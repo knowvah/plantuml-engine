@@ -1,0 +1,12 @@
+@startuml
+<style>
+activityDiagram {
+  activity {
+    RoundCorner true
+  }
+}
+</style>
+start
+:first action;
+stop
+@enduml

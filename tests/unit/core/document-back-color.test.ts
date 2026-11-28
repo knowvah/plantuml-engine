@@ -7,7 +7,7 @@ import { renderSync } from '../../../src/index.js';
 import { currentStyleBuilderOf, documentBackColor, styleNameOf } from '../../../src/core/document-back-color.js';
 import { withPrevious } from '../../../src/core/nested-previous.js';
 import { preprocess, type PreprocessorResult } from '../../../src/core/preprocessor.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 
 const GREY = '#AAAAAA';
 const GREY_PAIR = { background: GREY };
@@ -96,7 +96,7 @@ describe('documentBackColor: the merged { root, document, <diagram> } style (Tit
     expect(read(style(`yamlDiagram {\n document {\n BackgroundColor ${GREY}\n }\n}`), 'hcl')).toEqual(GREY_PAIR);
   });
 
-  it('the last declared wins, whatever its depth (StyleStorage.java:102-116)', () => {
+  it('the last declared wins, whatever its depth (StyleIndex.java:220-229)', () => {
     expect(
       read(
         style(`sequenceDiagram {\n document {\n BackgroundColor red\n }\n}\ndocument {\n BackgroundColor ${GREY}\n}`),
@@ -118,9 +118,10 @@ describe('documentBackColor: the merged { root, document, <diagram> } style (Tit
 });
 
 describe('documentBackColor: no declaration reached the signature', () => {
-  it('a bare top-level <style> property is no selector: the flat value does not outlive it (jar #FFFFFF)', () => {
+  it('a bare top-level <style> property is refused (RawStyleParser.java:212-216): the flat path keeps it (D6)', () => {
+    // The render draws the style error page (tests/integration/index.test.ts); the theme is not drawn.
     expect(buildTheme(source(style('backgroundcolor: #CDE')), undefined, 'sequence').theme.colors.background).toBe(
-      '#FFFFFF',
+      '#CDE',
     );
   });
 
@@ -231,7 +232,7 @@ describe('documentBackColor: a caller-named theme', () => {
 
 describe('documentBackColor: malformed <style> (D6)', () => {
   it('a block the parser rejects keeps the flat path: undefined, no throw', () => {
-    expect(read(style('document {\n BackgroundColor\n}\n}'))).toBeUndefined();
+    expect(read(style('document {\n LineThickness abc\n}'))).toBeUndefined();
   });
 
   it('any other exception propagates', () => {
@@ -241,9 +242,9 @@ describe('documentBackColor: malformed <style> (D6)', () => {
 });
 
 describe('currentStyleBuilderOf (D1a): inherited skinparams never convert (SkinParam.java:217-218)', () => {
-  const NOTE = StyleSignatureBasic.of('root', 'element', 'classDiagram', 'note');
+  const NOTE = StyleQuery.of3('root', 'element', 'classDiagram', 'note');
   const noteBackground = (pre: PreprocessorResult): string | null | undefined =>
-    NOTE.getMergedStyle(currentStyleBuilderOf(pre))?.value('BackGroundColor').asString();
+    currentStyleBuilderOf(pre).getMergedStyle(NOTE)?.value('BackGroundColor').asString();
   const INHERITED = new Map([['notebackgroundcolor', '#BBBBBB']]);
   const NESTED_BODY = style('class {\n FontSize 12\n}');
 
@@ -296,7 +297,7 @@ describe('buildTheme applies the pair after the segments, before Stage 4', () =>
   });
 
   it('a malformed <style> keeps the flat value of a skinparam', () => {
-    const body = `skinparam backgroundColor ${GREY}\n${style('document {\n BackgroundColor\n}\n}')}`;
+    const body = `skinparam backgroundColor ${GREY}\n${style('document {\n LineThickness abc\n}')}`;
     expect(colors(body).background).toBe(GREY);
   });
 });

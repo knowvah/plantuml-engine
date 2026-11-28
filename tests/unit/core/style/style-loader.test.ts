@@ -19,7 +19,7 @@ import { PLANTUML_SKIN, STRICTUML_SKIN } from '../../../../src/core/style/skins/
 import { Style } from '../../../../src/core/style/Style.js';
 import { ValueImpl } from '../../../../src/core/style/ValueImpl.js';
 import { Specificity } from '../../../../src/core/style/Specificity.js';
-import { StyleSignatureBasic } from '../../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../../src/core/style/StyleQuery.js';
 import type { PName } from '../../../../src/core/style/PName.js';
 import type { Value } from '../../../../src/core/style/Value.js';
 import { skinStorageDump } from './helpers/style-fixture.js';
@@ -52,9 +52,9 @@ describe('StyleLoader.loadSkin', () => {
     const first = loadSkin('plantuml.skin');
     first.getNextInt();
     first.loadInternal(
-      StyleSignatureBasic.of('root'),
+      StyleQuery.of3('root'),
       new Style(
-        StyleSignatureBasic.of('root'),
+        StyleQuery.of3('root'),
         new Map<PName, Value>([['FontColor', ValueImpl.regular('red', Specificity.atOrder(999))]]),
       ),
     );

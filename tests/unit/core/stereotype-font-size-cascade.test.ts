@@ -66,7 +66,7 @@ describe('<style> front-end: <sname> { stereotype { .tag { FontSize N } } }', ()
     });
   });
 
-  it('CLEANS the tag token the way StyleSignatureBasic#clean does (case, `_`, `.`)', () => {
+  it('CLEANS the tag token the way StyleAtom#clean does (case, `_`, `.`)', () => {
     const buckets = collectElementStyleBuckets(
       parseStyleBlock('node {\n stereotype {\n  .My_Style {\n   FontSize 9\n  }\n }\n}'),
       'description',

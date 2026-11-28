@@ -220,9 +220,10 @@ describe('activity readers', () => {
     expect(inlineBack({})).toBeUndefined();
   });
 
-  it('reads a gradient `<<#a-b>>` label (Stereogroup.java:184-185, ColorParser.java:43)', () => {
-    expect(stereogroupBackColor('<<#0A0-00A>>')).toBe('#0A0-00A');
-    expect(stereogroupBackColor('<<#0A0|00A>> <<foo>>')).toBe('#0A0|00A');
+  it('reads a gradient `<<#a-b>>` label, resolved (Stereogroup.java:184-185, Colors.java:103, ColorParser.java:43)', () => {
+    // sie T18: the core Stereogroup resolves the label to an HColorGradient; the AST carries its hex token.
+    expect(stereogroupBackColor('<<#0A0-00A>>')).toBe('#00AA00-0000AA');
+    expect(stereogroupBackColor('<<#0A0|00A>> <<foo>>')).toBe('#00AA00|0000AA');
     expect(stereogroupBackColor('<<foo>>')).toBeUndefined();
   });
 

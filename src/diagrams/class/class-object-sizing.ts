@@ -130,7 +130,7 @@ function computeObjectTitle(classifier: Classifier, theme: Theme, measurer: Stri
   // (`EntityImageObject.java:132-134`) matches it by SET CONTAINMENT. So a
   // bare `skinparam object { FontSize 16 }` reaches the header even with no
   // header-specific override; a stereotype-scoped size wins over both
-  // (`withTOBECHANGED(stereotype)`, jar `object/tenalu-53-meri239`).
+  // (`withStereotype(stereotype)`, jar `object/tenalu-53-meri239`).
   // FontName / FontStyle resolve the same way (`object-kind-style.ts`).
   const nameFont = resolveHeaderFontOverride(
     theme,

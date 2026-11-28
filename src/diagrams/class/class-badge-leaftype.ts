@@ -1,5 +1,5 @@
 /**
- * `EntityImageClassHeader.java#getCircledChar`/`#spotStyleSignature`'s
+ * `EntityImageClassHeader.java#getCircledChar`/`#spotStyleQuery`'s
  * LeafType-specific badge letter/fill arms that `class-badge.ts`'s own
  * `badgeLetter`/`badgeFill` do not themselves distinguish -- split into
  * their own module (not just a sibling function in `class-badge.ts`)
@@ -56,7 +56,7 @@ export function leafTypeBadgeLetter(kind: ClassifierKind): BadgeLetter | undefin
 }
 
 /**
- * `spotStyleSignature(LeafType)`'s arms for the six `ClassifierKind`
+ * `spotStyleQuery(LeafType)`'s arms for the six `ClassifierKind`
  * members `class-badge.ts#badgeFill` does not itself distinguish.
  * dataclass/metaclass/stereotype/exception/record each have their OWN
  * `plantuml.skin` `spot<Kind>` block; protocol/struct have none, so they

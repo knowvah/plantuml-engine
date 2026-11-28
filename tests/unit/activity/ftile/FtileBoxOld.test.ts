@@ -40,29 +40,28 @@ const ROOT_SNAMES = ['element', 'mindmapDiagram', 'node', 'root'] as const;
 
 /** `DumpProbe walk` root style of bepinu-34-tiji715 / zenigi-93-gofu307 / rinamu-56-tabi421. */
 const ROOT_VALUES: DumpedStyle['values'] = {
-  Shadowing: ['0.0', null, 53],
-  FontName: ['SansSerif', null, 1],
-  FontColor: ['black', 'white', 4],
-  FontSize: ['14', null, 5],
-  FontStyle: ['plain', null, 6],
-  BackGroundColor: ['#f1f1f1', '#313139', 12],
-  RoundCorner: ['25', null, 155],
-  LineThickness: ['1.5', null, 156],
-  DiagonalCorner: ['0', null, 9],
-  HyperLinkColor: ['blue', 'blue', 2],
-  HyperlinkUnderlineThickness: ['1', null, 3],
-  LineColor: ['#181818', '#e7e7e7', 11],
-  Padding: ['10', null, 153],
-  Margin: ['10', null, 154],
-  HorizontalAlignment: ['left', null, 7],
+  Shadowing: ['0.0', null, '53'],
+  FontName: ['SansSerif', null, '1'],
+  FontColor: ['black', 'white', '4'],
+  FontSize: ['14', null, '5'],
+  FontStyle: ['plain', null, '6'],
+  BackGroundColor: ['#f1f1f1', '#313139', '12'],
+  RoundCorner: ['25', null, '155'],
+  LineThickness: ['1.5', null, '156'],
+  DiagonalCorner: ['0', null, '9'],
+  HyperLinkColor: ['blue', 'blue', '2'],
+  HyperlinkUnderlineThickness: ['1', null, '3'],
+  LineColor: ['#181818', '#e7e7e7', '11'],
+  Padding: ['10', null, '153'],
+  Margin: ['10', null, '154'],
+  HorizontalAlignment: ['left', null, '7'],
 };
 
 function rootStyle(extra: DumpedStyle['values'] = {}, snames: readonly string[] = ROOT_SNAMES): Style {
   return styleFromDump({
-    snames: snames as DumpedStyle['snames'],
+    atoms: snames,
     level: -1,
     star: false,
-    stereotypes: [],
     values: { ...ROOT_VALUES, ...extra },
   });
 }
@@ -161,8 +160,8 @@ describe('FtileBoxOld.createMindMap — multi-line node (rinamu-56-tabi421 "Linu
 describe('FtileBoxOld — horizontal alignment arms with MinimumWidth 200 (authored fixtures)', () => {
   const snames = [...ROOT_SNAMES, 'rootNode'];
   const extra = (align: string): DumpedStyle['values'] => ({
-    MinimumWidth: ['200', null, 327],
-    HorizontalAlignment: [align, null, 326],
+    MinimumWidth: ['200', null, '327'],
+    HorizontalAlignment: [align, null, '326'],
   });
 
   it('RIGHT: 200 wide box, text shifted by SheetBlock2 to x=132.513 (jar 142.513 at box x=10)', () => {
@@ -235,7 +234,7 @@ describe('FtileBoxOld — MyStencil and a null alignment (authored fixtures)', (
   });
 
   it('HorizontalAlignment foo: no drawU arm matches, so only the box is drawn (fixtures/root-align-invalid.puml)', () => {
-    const style = rootStyle({ HorizontalAlignment: ['foo', null, 326] }, [...ROOT_SNAMES, 'rootNode']);
+    const style = rootStyle({ HorizontalAlignment: ['foo', null, '326'] }, [...ROOT_SNAMES, 'rootNode']);
     const svg = svgOf(mindMapBox(style, Display.create('first node')));
     expect(elements(svg, 'rect')).toEqual([`<rect x="0" y="0" width="77.487" height="34" fill="#F1F1F1" ${STROKE}`]);
     expect(elements(svg, 'text')).toEqual([]);

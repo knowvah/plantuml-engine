@@ -18,7 +18,7 @@ import { TextBlockMemoized } from '../../klimt/shape/TextBlockMemoized.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { SName } from '../../style/SName.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
 import type { ISkinParamWithSimple } from '../../abel/ISkinParam.js';
 import type { AtomOps } from '../../klimt/creole/Sea.js';
 import { getStyleName } from '../diagram-type-style-name.js';
@@ -47,7 +47,7 @@ export abstract class AbstractEntityImage extends TextBlockMemoized {
   }
 
   /** @see AbstractEntityImage.java:50-52 */
-  getStyleSignature(): StyleSignature {
+  getStyleQuery(): StyleQuery {
     throw new Error('UnsupportedOperationException: wip');
   }
 

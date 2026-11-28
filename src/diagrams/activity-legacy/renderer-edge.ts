@@ -37,7 +37,7 @@ import {
 } from '../../core/svek/SvekEdge.js';
 import { EntityImageNoteLink } from '../../core/svek/image/EntityImageNoteLink.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { ValueNull } from '../../core/style/ValueNull.js';
 import type { ActivityLegacyClusterGeo, ActivityLegacyEdgeGeo, ActivityLegacyNodeGeo } from './layout.js';
@@ -62,9 +62,7 @@ const TRANSPARENT: Paint = 'none';
 function arrowStyleOf(link: Link): Style {
   const builder = link.getStyleBuilder();
   if (!(builder instanceof StyleBuilder)) throw new Error('ClassCastException: the link has no StyleBuilder');
-  const style = StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'arrow')
-    .withTOBECHANGED(link.getStereotype())
-    .getMergedStyle(builder);
+  const style = builder.getMergedStyle(StyleQueries.ARROW.add(STYLE_NAME).withStereotype(link.getStereotype()));
   if (style === undefined) throw new Error('NullPointerException: no arrow style merged for the link');
   return style;
 }

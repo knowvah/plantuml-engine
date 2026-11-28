@@ -42,7 +42,7 @@ import { jarMeasurer } from '../../core/measurer-jar.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { pngDefaultStringBounder } from '../../core/png-string-bounder.js';
 import { isExportScaled, resolveScaleFactor } from '../../core/scale-command.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { BODY_ANCHOR } from '../../core/TextBlockExporter.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { WireDiagram } from './WireDiagram.js';
@@ -95,9 +95,7 @@ function stringBounderFor(measurer: StringMeasurer): StringBounder {
 export function calculateBackColor(diagram: WireDiagram): HColorSimple | HColorGradient {
   const skinParam = diagram.getSkinParam();
   // `getMergedStyle` answers undefined only for an undefined builder; wire's always exists.
-  const style = StyleSignatureBasic.of('root', 'document', WIRE_STYLE_NAME).getMergedStyle(
-    skinParam.getCurrentStyleBuilder(),
-  )!;
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(WIRE_STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
   if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
   throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
@@ -137,9 +135,7 @@ export function muteColorMapper(diagram: WireDiagram): ColorMapper {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:510-516
  */
 export function calculateMargin(diagram: WireDiagram): ClockwiseTopRightBottomLeft {
-  const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-    diagram.getSkinParam().getCurrentStyleBuilder(),
-  );
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
   if (style?.hasValue('Margin') === true) return style.getMargin();
   return diagram.getDefaultMargins();
 }

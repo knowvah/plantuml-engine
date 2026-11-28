@@ -12,7 +12,7 @@ import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import { ValueNull } from '../../core/style/ValueNull.js';
 import { linkStylesOf, styleFont, stylePaint } from '../../core/style/style-reads.js';
 import type { EntitySizing } from '../../core/svek/image/LeafSizingSubject.js';
@@ -39,7 +39,7 @@ export interface DescriptionEntityStyle {
   readonly stereo?: Style;
   /** `Cluster#getStyle`, Cluster.java:384-390. */
   readonly cluster?: Style;
-  /** `EntityImageNote#getStyleSignature`, EntityImageNote.java:188-191. */
+  /** `EntityImageNote#getStyleQuery`, EntityImageNote.java:187-190. */
   readonly note?: Style;
   /** `ClusterHeader#getStyle`, ClusterHeader.java:142-147: the title. */
   readonly clusterTitle?: Style;
@@ -75,13 +75,12 @@ function stereotypeOf(node: DescriptiveNode): Stereotype | undefined {
  */
 function problemFramesGroupStyle(builder: StyleBuilder, node: DescriptiveNode): DescriptionEntityStyle {
   const stereotype = stereotypeOf(node);
-  const merged = (signature: StyleSignatureBasic): Style | undefined =>
-    signature.withTOBECHANGED(stereotype).getMergedStyle(builder);
-  const cluster = merged(StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'group', 'package_'));
-  const clusterTitle = merged(StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'composite', 'title'));
-  const clusterStereo = StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'group')
-    .forStereotypeItself(stereotype)
-    .getMergedStyle(builder);
+  const merged = (query: StyleQuery): Style | undefined => builder.getMergedStyle(query.withStereotype(stereotype));
+  const cluster = merged(StyleQuery.of3('root', 'element', STYLE_NAME, 'group', 'package_'));
+  const clusterTitle = merged(StyleQuery.of3('root', 'element', STYLE_NAME, 'composite', 'title'));
+  const clusterStereo = builder.getMergedStyle(
+    StyleQuery.of3('root', 'element', STYLE_NAME, 'group').forStereotypeItself(stereotype),
+  );
   return {
     ...(cluster === undefined ? {} : { cluster }),
     ...(clusterTitle === undefined ? {} : { clusterTitle }),
@@ -95,8 +94,7 @@ function problemFramesGroupStyle(builder: StyleBuilder, node: DescriptiveNode): 
  */
 function leafTypeStyle(builder: StyleBuilder, node: DescriptiveNode): DescriptionEntityStyle {
   const stereotype = stereotypeOf(node);
-  const merged = (signature: StyleSignatureBasic): Style | undefined =>
-    signature.withTOBECHANGED(stereotype).getMergedStyle(builder);
+  const merged = (query: StyleQuery): Style | undefined => builder.getMergedStyle(query.withStereotype(stereotype));
   if (node.leafType === 'requirement') {
     const requirement = merged(REQUIREMENT_STYLE_SIGNATURE);
     return requirement === undefined ? {} : { requirement };
@@ -122,29 +120,28 @@ export function descriptionEntityStyle(
   if (node.groupType !== undefined) return problemFramesGroupStyle(builder, node);
   if (node.symbol === 'note') {
     // `EntityImageNote.java:102,188-191`: the note signature with its stereotype, on the diagram's last builder.
-    const note = StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'note')
-      .withTOBECHANGED(stereotypeOf(node))
-      .getMergedStyle(builder);
+    const note = builder.getMergedStyle(
+      StyleQuery.of3('root', 'element', STYLE_NAME, 'note').withStereotype(stereotypeOf(node)),
+    );
     return note === undefined ? {} : { note };
   }
   const snames = node.archimate === true ? (['archimate'] as const) : symbolSNames(node.symbol, theme);
   if (snames === undefined) return {};
   const stereotype = stereotypeOf(node);
-  const merged = (signature: StyleSignatureBasic): Style | undefined =>
-    signature.withTOBECHANGED(stereotype).getMergedStyle(builder);
+  const merged = (query: StyleQuery): Style | undefined => builder.getMergedStyle(query.withStereotype(stereotype));
   const titleSNames = node.symbol === 'actor-business' ? (['actor', 'business'] as const) : snames;
-  const style = merged(StyleSignatureBasic.of('root', 'element', STYLE_NAME, ...snames));
+  const style = merged(StyleQuery.of3('root', 'element', STYLE_NAME, ...snames));
   // A usecase too: `GeneralImageBuilder.java:169-175` builds `EntityImageDescription` for `USECASE` and
   // `USECASE_BUSINESS` (the `EntityImageUseCase` constructions are commented out), whose `styleTitle` is
   // `{root, element, getStyleName(), symbol.getSNames(), title}` (`EntityImageDescription.java:142-153`).
-  const title = merged(StyleSignatureBasic.of('root', 'element', STYLE_NAME, ...titleSNames, 'title'));
-  const stereo = StyleSignatureBasic.of('root', 'element', STYLE_NAME, ...snames, 'stereotype')
-    .forStereotypeItself(stereotype)
-    .getMergedStyle(builder);
-  const clusterSignature = StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'group', ...snames);
+  const title = merged(StyleQuery.of3('root', 'element', STYLE_NAME, ...titleSNames, 'title'));
+  const stereo = builder.getMergedStyle(
+    StyleQuery.of3('root', 'element', STYLE_NAME, ...snames, 'stereotype').forStereotypeItself(stereotype),
+  );
+  const clusterSignature = StyleQuery.of3('root', 'element', STYLE_NAME, 'group', ...snames);
   const cluster = merged(clusterSignature);
-  const clusterTitle = merged(StyleSignatureBasic.of('root', 'element', STYLE_NAME, ...snames, 'composite', 'title'));
-  const clusterStereo = clusterSignature.forStereotypeItself(stereotype).getMergedStyle(builder);
+  const clusterTitle = merged(StyleQuery.of3('root', 'element', STYLE_NAME, ...snames, 'composite', 'title'));
+  const clusterStereo = builder.getMergedStyle(clusterSignature.forStereotypeItself(stereotype));
   return {
     ...(clusterTitle === undefined ? {} : { clusterTitle }),
     ...(clusterStereo === undefined ? {} : { clusterStereo }),

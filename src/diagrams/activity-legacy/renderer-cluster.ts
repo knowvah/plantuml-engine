@@ -16,7 +16,7 @@ import { Cluster, type ClusterGroupInfo, type ClusterStyleDefaults } from '../..
 import { PackageStyle, type PackageStyleName } from '../../core/svek/PackageStyle.js';
 import type { SName } from '../../core/style/SName.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { Style } from '../../core/style/Style.js';
 import type { ActivityLegacyClusterGeo } from './layout.js';
 import type { ActivityLegacySkinParam } from './activity-legacy-skin-param.js';
@@ -39,9 +39,9 @@ function paintOf(color: object | undefined): HColorOrPaint | null {
 
 /** `Cluster#getStyle`. @see Cluster.java:441-448 */
 function clusterStyleOf(cluster: ActivityLegacyClusterGeo, builder: StyleBuilder): Style {
-  const style = StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'group', 'package_')
-    .withTOBECHANGED(cluster.group.getStereotype())
-    .getMergedStyle(builder);
+  const style = builder.getMergedStyle(
+    StyleQueries.PACKAGE_GROUP.add(STYLE_NAME).withStereotype(cluster.group.getStereotype()),
+  );
   if (style === undefined) throw new Error('NullPointerException: no group style merged');
   return style;
 }

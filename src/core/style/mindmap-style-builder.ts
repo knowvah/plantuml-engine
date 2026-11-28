@@ -23,13 +23,14 @@
  * `params`, the flat skinparam map the style engine never reads.
  */
 import type { PreprocessorResult } from '../preprocessor.js';
-import { readLines, StyleParser, StyleParsingException } from './parser/StyleParser.js';
+import { StyleParsingException } from './parser/StyleParsingException.js';
+import { BlocLines } from '../utils/BlocLines.js';
 import { trin } from '../string-utils-trim.js';
 import { STRICTUML_SKIN } from './skins/plantuml-skin.js';
 import type { Style } from './Style.js';
 import { setDarkScheme, type StyleBuilder } from './StyleBuilder.js';
 import { convertSkinparam as convertSkinparamDefault } from './FromSkinparamToStyle.js';
-import { getMissingRootProperties, loadSkin, NoStyleAvailableException } from './StyleLoader.js';
+import { getMissingRootProperties, loadSkin, NoStyleAvailableException, parseStyleText } from './StyleLoader.js';
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:121 */
 export const DEFAULT_SKIN = 'plantuml.skin';
@@ -127,6 +128,36 @@ export function removeStartingQuote(lines: readonly string[]): string[] {
   return lines.filter((s) => !trin(s).startsWith("'"));
 }
 
+/** `text`'s lines, a trailing empty line dropped (`BlocLines.load`'s reader). */
+export function readLines(text: string): string[] {
+  if (text.length === 0) return [];
+  const lines = text.split(/\r\n|\r|\n/);
+  if (lines[lines.length - 1] === '') lines.pop();
+  return lines;
+}
+
+/**
+ * A `<style>` block's inner lines as `CommandStyleMultilinesCSS` hands them to the parser:
+ * `MultilinesStrategy.REMOVE_STARTING_QUOTE`, `Trim.BOTH` (CommandStyleMultilinesCSS.java:64).
+ */
+export function styleBlockLines(block: string): BlocLines {
+  return styleBlockBody(block).lines;
+}
+
+/**
+ * {@link styleBlockLines} plus, for each of its lines, the index of the `block` line it came from (the dropped quote
+ * lines shift them), so a parser line resolves to its own source line as `body.getAt(line)` does
+ * (CommandStyleMultilinesCSS.java:93-97).
+ */
+export function styleBlockBody(block: string): {
+  readonly lines: BlocLines;
+  readonly sourceIndexes: readonly number[];
+} {
+  const all = readLines(block);
+  const sourceIndexes = all.flatMap((s, i) => (trin(s).startsWith("'") ? [] : [i]));
+  return { lines: BlocLines.fromArray(sourceIndexes.map((i) => trin(all[i] as string))), sourceIndexes };
+}
+
 /**
  * The style members of upstream's `SkinParam`. Mutable, as upstream: the
  * builder is created on first use and replaced by every `muteStyle`, so a
@@ -193,13 +224,22 @@ export class SkinParam {
       this.muteStyle(this.convertSkinparam(key2, value, this.getCurrentStyleBuilder()));
 
     if (key.toLowerCase() === 'style' && value.toLowerCase() === 'strictuml')
-      this.muteStyle(new StyleParser(this.getCurrentStyleBuilder()).parse(readLines(STRICTUML_SKIN)));
+      // SkinParam.java:239-247: a sheet that does not parse is logged and ignored.
+      this.muteStyleText(BlocLines.load(STRICTUML_SKIN, undefined));
   }
 
   /** `CommandStyleMultilinesCSS.executeNow` on the block's inner lines. @see CommandStyleMultilinesCSS.java:85-90 */
   executeStyle(block: string): void {
-    const lines = removeStartingQuote(readLines(block));
-    this.muteStyle(new StyleParser(this.getCurrentStyleBuilder()).parse(lines));
+    this.muteStyle(parseStyleText(styleBlockLines(block), this.getCurrentStyleBuilder()));
+  }
+
+  /** `muteStyle(StyleLoader.parseStyleText(lines, builder))`, a `StyleParsingException` ignored. @see SkinParam.java:239-247 */
+  private muteStyleText(lines: BlocLines): void {
+    try {
+      this.muteStyle(parseStyleText(lines, this.getCurrentStyleBuilder()));
+    } catch (e) {
+      if (!(e instanceof StyleParsingException)) throw e;
+    }
   }
 }
 

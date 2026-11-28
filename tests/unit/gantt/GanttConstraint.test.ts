@@ -14,6 +14,7 @@ import { TaskAttribute } from '../../../src/diagrams/gantt/core/TaskAttribute.js
 import { TaskInstant } from '../../../src/diagrams/gantt/core/TaskInstant.js';
 import { TaskDrawRegistryData } from '../../../src/diagrams/gantt/data/TaskDrawRegistryData.js';
 import type { TaskDraw } from '../../../src/diagrams/gantt/draw/TaskDraw.js';
+import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { GanttArrow } from '../../../src/diagrams/gantt/GanttArrow.js';
 import { GanttConstraint } from '../../../src/diagrams/gantt/GanttConstraint.js';
 import { day, measurer, styleBuilder, taskOf, timeScale } from './draw/helpers/draw-fixture.js';
@@ -120,7 +121,8 @@ describe('GanttConstraint', () => {
 
   it('style signature is the names root, element, ganttDiagram, arrow (java:99-101)', () => {
     const link = constraint(new TaskInstant(a, END), new TaskInstant(b, START));
-    expect(link.getStyleSignature().toString()).toBe('[arrow, element, ganttDiagram, root]  []');
+    expect(link.getStyleSignature().equals(StyleQueries.GANTTDIAG_ARROW)).toBe(true);
+    expect(link.getStyleSignature().toString()).toContain('ganttDiagram');
   });
 
   it('goNorank does nothing (java:130-131)', () => {

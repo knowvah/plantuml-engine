@@ -15,7 +15,7 @@ import { symbolSNames } from '../../core/decoration/symbol/usymbol-resolve.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { SName } from '../../core/style/SName.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
 import { rawStereotypeLabels } from './class-stereotype.js';
@@ -76,9 +76,9 @@ export function annotateUSymbolTitleStyles(
     if (snames === undefined || builder === undefined) continue;
     const labels = classifier.stereotype === undefined ? [] : rawStereotypeLabels(classifier.stereotype);
     const stereotype = labels.length === 0 ? undefined : Stereotype.build(labels.join(''));
-    const style = StyleSignatureBasic.of('root', 'element', STYLE_NAME, ...snames)
-      .withTOBECHANGED(stereotype)
-      .getMergedStyle(builder);
+    const style = builder.getMergedStyle(
+      StyleQuery.of3('root', 'element', STYLE_NAME, ...snames).withStereotype(stereotype),
+    );
     if (style !== undefined) classifier.usymbolTitleStyle = style;
   }
 }

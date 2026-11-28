@@ -1,0 +1,7 @@
+@startuml
+fork <<BackGroundColor:blue;LineColor:red;>>
+:foo;
+fork again
+:bar;
+end fork
+@enduml

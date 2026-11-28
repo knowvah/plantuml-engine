@@ -297,7 +297,7 @@ export type GeoSpec =
       color?: string;
       /** stdd T3d: `group.getUrl99()` (`Cluster.java:338-342`). */
       url?: StateUrl;
-      /** stdd T3c: `group.getStereotype()` -- `withTOBECHANGED` on every zone style and `isWithOOSymbol`
+      /** stdd T3c: `group.getStereotype()` -- `withStereotype` on every zone style and `isWithOOSymbol`
        *  (`Cluster.java:464-470,505-507`). */
       stereotype?: string;
       /** stdd T3c: `Cluster.java:489-490` `nameHeight` = the title block's height + `MARGIN`.

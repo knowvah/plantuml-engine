@@ -15,8 +15,9 @@
 import type { PreprocessorResult } from './preprocessor.js';
 import type { Theme } from './theme.js';
 import { currentStyleBuilderOf } from './document-back-color.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
+import { StyleQueries } from './style/StyleQueries.js';
+import type { StyleQuery } from './style/StyleQuery.js';
 import type { StyleBuilder } from './style/StyleBuilder.js';
 
 /** The `Shadowing` each plain activity element casts (`Style#getShadowing`, 0 when none is declared). */
@@ -45,22 +46,21 @@ const DOCUMENT_STYLE_KEY: unique symbol = Symbol('activity.documentStyle');
 
 type ThemeWithDocumentStyle = Theme & { readonly [DOCUMENT_STYLE_KEY]?: ActivityDocumentStyle };
 
-const circle = (leaf: 'start' | 'stop' | 'end'): StyleSignatureBasic =>
-  StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'circle', leaf);
+const circle = (leaf: 'start' | 'stop' | 'end'): StyleQuery => StyleQueries.ACTIVITYDIAG_CIRCLE.add(leaf);
 
 /** `VCompactFactory.java:91-109`. */
 const START = circle('start');
 const STOP = circle('stop');
 const END = circle('end');
 /** `FtileBox.java:97-99`. */
-const BOX = StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'activity');
+const BOX = StyleQueries.ACTIVITYDIAG_ACTIVITY;
 
-function shadowingOf(signature: StyleSignatureBasic, builder: StyleBuilder): number {
-  return signature.getMergedStyle(builder)?.getShadowing() ?? 0;
+function shadowingOf(query: StyleQuery, builder: StyleBuilder): number {
+  return builder.getMergedStyle(query)?.getShadowing() ?? 0;
 }
 
-function thicknessOf(signature: StyleSignatureBasic, builder: StyleBuilder): number | undefined {
-  return signature.getMergedStyle(builder)?.getStroke().getThickness();
+function thicknessOf(query: StyleQuery, builder: StyleBuilder): number | undefined {
+  return builder.getMergedStyle(query)?.getStroke().getThickness();
 }
 
 /** The facts of one builder. */

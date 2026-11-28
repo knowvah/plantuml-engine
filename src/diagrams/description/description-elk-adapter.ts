@@ -343,7 +343,7 @@ export class DescriptionElkAdapter implements ElkDiagramAdapter {
     return { getTitleAndAttributeHeight: () => height, getTitle: () => header.title, getStereo: () => header.stereo };
   }
 
-  /** `MyElkCluster#drawU` (MyElkCluster.java:92-96,99-101): the style is merged WITHOUT `withTOBECHANGED(stereotype)`,
+  /** `MyElkCluster#drawU` (MyElkCluster.java:92-96,99-101): the style is merged WITHOUT `withStereotype(stereotype)`,
    *  so the drawn ELK cluster never reads a stereotype-scoped colour (unlike `Cluster#getStyle`, Cluster.java:364). */
   getClusterStyle(groupId: string): ElkClusterStyle {
     return this.clusterStyle(groupId, []);

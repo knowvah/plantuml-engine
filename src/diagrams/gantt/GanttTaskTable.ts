@@ -8,7 +8,7 @@ import { ULine } from '../../core/klimt/shape/ULine.js';
 import type { ISkinParam } from '../../core/abel/ISkinParam.js';
 import type { Style } from '../../core/style/Style.js';
 import { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { Locale } from '../../core/utils/I18nTimeData.js';
 import type { Task } from './core/Task.js';
 import { TaskImpl } from './core/TaskImpl.js';
@@ -184,8 +184,8 @@ export class GanttTaskTable {
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttTaskTable.java:198-201 */
   #getStyle(): Style {
-    const style = StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'timeline').getMergedStyle(
-      currentStyleBuilder(this.#timelineStyle.getSkinParam()),
+    const style = currentStyleBuilder(this.#timelineStyle.getSkinParam()).getMergedStyle(
+      StyleQueries.GANTTDIAG_TIMELINE,
     );
     if (style === undefined) throw new Error('NullPointerException: no style for gantt timeline');
     return style;

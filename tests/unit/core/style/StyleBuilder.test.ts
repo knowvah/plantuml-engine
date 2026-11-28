@@ -1,50 +1,35 @@
 /**
- * StyleBuilder — `style/StyleBuilder.java` (163 lines).
+ * StyleBuilder — `style/StyleBuilder.java` (161 lines), over upstream's `StyleIndex` (sie T8).
  *
- * Jar oracle (1.2026.8beta1 engine, 1.2026.11beta1 skin):
- * - `fixtures/plantuml-skin-storage.json` — the jar's `StyleBuilder`
- *   storage after `plantuml.skin` alone (`@startmindmap / * r`), dumped
- *   with priorities.
- * - `fixtures/mindmap-idea-styles.json` — for two `<style>` snippets
- *   (below), the jar's full storage and every `Idea.getStyle()`.
- * - `StyleProbe` (T0c, `plans/mindmap-engine-port/tools/probe/`) PName
- *   lines, quoted inline where pinned.
- *
- * The dumps hold the old engine's int priorities: there `Idea.getStyle()`
- * started at `STEP_BY_PARENT * 1000`, int-wrapped to 1411065408 (`:depth(2) *`
- * FontColor stored at 344 read back at 1411065752). c9d62097ff5 replaced that
- * lift by `Specificity`'s ancestor-cascade tier and rank (Idea.java:91-101);
- * `helpers/style-fixture.ts` reads a resolved specificity back to the old int,
- * which orders these scenarios identically.
+ * Jar oracle (`oracle/dist/plantuml-oracle.jar`, dumped by `fixtures/probe/`):
+ * - `fixtures/plantuml-skin-storage.json` — the jar's `StyleBuilder` index after `plantuml.skin`
+ *   alone (`@startmindmap / * r`), with specificities.
+ * - `fixtures/mindmap-idea-styles.json` — for two `<style>` snippets (the `depth` corpus row and
+ *   `probe/stereo.puml`), the jar's full index and every `Idea.getStyle()`.
+ * - `StyleProbe` (T0c, `plans/mindmap-engine-port/tools/probe/`) PName lines, quoted inline.
  */
 import { describe, expect, it } from 'vitest';
 import { StyleBuilder } from '../../../../src/core/style/StyleBuilder.js';
 import { Style } from '../../../../src/core/style/Style.js';
-import { StyleSignatureBasic } from '../../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../../src/core/style/StyleQuery.js';
 import { MergeStrategy } from '../../../../src/core/style/MergeStrategy.js';
 import { Specificity } from '../../../../src/core/style/Specificity.js';
 import { ValueImpl } from '../../../../src/core/style/ValueImpl.js';
 import type { PName } from '../../../../src/core/style/PName.js';
 import type { SName } from '../../../../src/core/style/SName.js';
 import type { Value } from '../../../../src/core/style/Value.js';
-import {
-  dumpStyle,
-  ideaScenarioDump,
-  skinStorageDump,
-  styleFromDump,
-  type DumpedStyle,
-} from './helpers/style-fixture.js';
+import { dumpStyle, ideaScenarioDump, skinStorageDump, styleFromDump } from './helpers/style-fixture.js';
 
 /** Idea.java:92 `int ancestorRank = 0`: the own node's level. */
 const OWN_RANK = 0;
 
 const NODE: readonly SName[] = ['root', 'element', 'mindmapDiagram', 'node'];
 
-function style(sig: StyleSignatureBasic, values: Record<string, [string, number]>): Style {
+function style(query: StyleQuery, values: Record<string, [string, number]>): Style {
   const map = new Map<PName, Value>();
   for (const [k, [v, order]] of Object.entries(values))
     map.set(k as PName, ValueImpl.regular(v, Specificity.atOrder(order)));
-  return new Style(sig, map);
+  return new Style(query, map);
 }
 
 /** Every stored PName as `asString()`, the shape `StyleProbe` prints. */
@@ -59,78 +44,10 @@ function skinBuilder(): StyleBuilder {
   return new StyleBuilder().muteStyle(skinStorageDump().map(styleFromDump));
 }
 
-/** `<style>` of cejije-94-xibi793, as `StyleParser` builds it (priorities jar-dumped). */
-const DEPTH_STYLES: readonly DumpedStyle[] = [
-  {
-    snames: [],
-    level: 2,
-    star: true,
-    stereotypes: [],
-    values: { FontColor: ['red', null, 344], BackGroundColor: ['blue', null, 345] },
-  },
-];
-
-/**
- * ```
- * mindmapDiagram {
- *   node { BackGroundColor lightGreen }
- *   :depth(1) { LineColor green  Padding 4 8 }
- *   .foo { BackGroundColor red  LineStyle 5-3  MaximumWidth 60 }
- *   .foo * { FontColor #00ff00 }
- *   leafNode { RoundCorner 3 }
- *   rootNode { FontStyle bold  FontWeight 300 }
- * }
- * ```
- * Stereotype styles carry `+ DELTA_PRIORITY_FOR_STEREOTYPE` (StyleLoader.java:178-183).
- */
-const STEREO_STYLES: readonly DumpedStyle[] = [
-  {
-    snames: ['mindmapDiagram', 'node'],
-    level: -1,
-    star: false,
-    stereotypes: [],
-    values: { BackGroundColor: ['lightGreen', null, 344] },
-  },
-  {
-    snames: ['mindmapDiagram'],
-    level: 1,
-    star: false,
-    stereotypes: [],
-    values: { LineColor: ['green', null, 345], Padding: ['4 8', null, 346] },
-  },
-  {
-    snames: ['mindmapDiagram'],
-    level: -1,
-    star: false,
-    stereotypes: ['foo'],
-    values: {
-      BackGroundColor: ['red', null, 1347],
-      LineStyle: ['5-3', null, 1348],
-      MaximumWidth: ['60', null, 1349],
-    },
-  },
-  {
-    snames: ['mindmapDiagram'],
-    level: -1,
-    star: true,
-    stereotypes: ['foo'],
-    values: { FontColor: ['#00ff00', null, 1350] },
-  },
-  {
-    snames: ['mindmapDiagram', 'leafNode'],
-    level: -1,
-    star: false,
-    stereotypes: [],
-    values: { RoundCorner: ['3', null, 351] },
-  },
-  {
-    snames: ['mindmapDiagram', 'rootNode'],
-    level: -1,
-    star: false,
-    stereotypes: [],
-    values: { FontStyle: ['bold', null, 352], FontWeight: ['300', null, 353] },
-  },
-];
+/** The jar's whole index for a scenario (skin + its `<style>`), as one builder. */
+function scenarioBuilder(name: 'depth' | 'stereo'): StyleBuilder {
+  return new StyleBuilder().muteStyle(ideaScenarioDump(name).storage.map(styleFromDump));
+}
 
 interface IdeaQuery {
   readonly snames: readonly SName[];
@@ -138,9 +55,9 @@ interface IdeaQuery {
 }
 
 /** `Idea.getDefaultStyleDefinitionNode(level)` (Idea.java:65-90) for a given node. */
-function nodeSignature(q: IdeaQuery, level: number): StyleSignatureBasic {
-  const sig = StyleSignatureBasic.of(...q.snames);
-  return (q.stereotype === undefined ? sig : sig.addStereotype(q.stereotype)).addLevel(level);
+function nodeSignature(q: IdeaQuery, level: number): StyleQuery {
+  const sig = StyleQuery.of3(...q.snames);
+  return (q.stereotype === undefined ? sig : sig.withStereotype(q.stereotype)).addLevel(level);
 }
 
 /**
@@ -160,7 +77,7 @@ function ideaGetStyle(builder: StyleBuilder, chain: readonly IdeaQuery[], level:
 }
 
 describe('StyleBuilder — muteStyle / loadInternal', () => {
-  const sig = StyleSignatureBasic.of('root', 'element');
+  const sig = StyleQuery.of3('root', 'element');
 
   it('muteStyle merges a second style on the same signature with OVERWRITE_EXISTING_VALUE', () => {
     const first = style(sig, { FontColor: ['black', 4], FontSize: ['14', 5] });
@@ -205,7 +122,7 @@ describe('StyleBuilder — muteStyle / loadInternal', () => {
 
 describe('StyleBuilder — getMergedStyle (StyleProbe merged)', () => {
   it('root node on plantuml.skin', () => {
-    const sig = StyleSignatureBasic.of('root', 'element', 'mindmapDiagram', 'node', 'rootNode').addLevel(0);
+    const sig = StyleQuery.of3('root', 'element', 'mindmapDiagram', 'node', 'rootNode').addLevel(0);
     expect(probeLines(skinBuilder().getMergedStyle(sig))).toEqual({
       Shadowing: '0.0',
       FontName: 'SansSerif',
@@ -226,7 +143,7 @@ describe('StyleBuilder — getMergedStyle (StyleProbe merged)', () => {
   });
 
   it('mindmap arrow on plantuml.skin (Idea.getStyleArrow signature)', () => {
-    const sig = StyleSignatureBasic.of('root', 'element', 'mindmapDiagram', 'arrow').addLevel(0);
+    const sig = StyleQuery.of3('root', 'element', 'mindmapDiagram', 'arrow').addLevel(0);
     expect(probeLines(skinBuilder().getMergedStyle(sig))).toEqual({
       Shadowing: '0.0',
       FontName: 'SansSerif',
@@ -245,10 +162,10 @@ describe('StyleBuilder — getMergedStyle (StyleProbe merged)', () => {
   });
 
   it('stereotyped level-1 node: a starred `.foo *` rule matches the unstarred query, no cascade tier', () => {
-    const b = skinBuilder().muteStyle(STEREO_STYLES.map(styleFromDump));
-    const sig = StyleSignatureBasic.of(...NODE)
+    const b = scenarioBuilder('stereo');
+    const sig = StyleQuery.of3(...NODE)
       .addLevel(1)
-      .addStereotype('foo');
+      .withStereotype('foo');
     const merged = b.getMergedStyle(sig);
     expect(probeLines(merged)).toMatchObject({
       FontColor: '#00ff00',
@@ -263,36 +180,46 @@ describe('StyleBuilder — getMergedStyle (StyleProbe merged)', () => {
     expect(merged?.value('FontColor').getSpecificity().toString()).toBe('350,stereo=1');
   });
 
-  it('caches per signature value: an equal signature returns the same Style instance', () => {
+  it('caches per query value: an equal query returns the same Style instance, shared through cloneMe', () => {
     const b = skinBuilder();
-    const a1 = b.getMergedStyle(StyleSignatureBasic.of('root', 'element').addLevel(0));
-    const a2 = b.getMergedStyle(StyleSignatureBasic.of('element', 'root').addLevel(0));
+    const a1 = b.getMergedStyle(StyleQuery.of3('root', 'element').addLevel(0));
+    const a2 = b.getMergedStyle(StyleQuery.of3('element', 'root').addLevel(0));
     expect(a2).toBe(a1);
-    expect(skinBuilder().getMergedStyle(StyleSignatureBasic.of('root', 'element').addLevel(0))).not.toBe(a1);
+    // StyleIndex#sharedMergedStyleCache: a clone shares the index, hence the stereotype-free cache
+    expect(b.cloneMe().getMergedStyle(StyleQuery.of3('root', 'element').addLevel(0))).toBe(a1);
+    expect(skinBuilder().getMergedStyle(StyleQuery.of3('root', 'element').addLevel(0))).not.toBe(a1);
+  });
+
+  it('caches a stereotyped query per builder: a clone resolves it again (StyleBuilder.java:56-65)', () => {
+    const b = skinBuilder();
+    const q = StyleQuery.of3('root', 'element').withStereotype('foo');
+    const first = b.getMergedStyle(q);
+    expect(b.getMergedStyle(q)).toBe(first);
+    expect(b.cloneMe().getMergedStyle(q)).not.toBe(first);
   });
 
   it('returns undefined when nothing matches, and does not cache the miss', () => {
     const b = new StyleBuilder();
-    const sig = StyleSignatureBasic.of('leafNode').addLevel(0);
+    const sig = StyleQuery.of3('leafNode').addLevel(0);
     expect(b.getMergedStyle(sig)).toBeUndefined();
-    b.loadInternal(StyleSignatureBasic.of('leafNode'), style(StyleSignatureBasic.of('leafNode'), { Margin: ['2', 1] }));
+    b.loadInternal(StyleQuery.of3('leafNode'), style(StyleQuery.of3('leafNode'), { Margin: ['2', 1] }));
     expect(b.getMergedStyle(sig)?.value('Margin').asString()).toBe('2');
   });
 
   it('`# no style matched signature [leafNode]  0 []` on plantuml.skin', () => {
-    expect(skinBuilder().getMergedStyle(StyleSignatureBasic.of('leafNode').addLevel(0))).toBeUndefined();
+    expect(skinBuilder().getMergedStyle(StyleQuery.of3('leafNode').addLevel(0))).toBeUndefined();
   });
 });
 
 describe('StyleBuilder — getMergedStyleSpecial (StyleProbe special)', () => {
   it('returns undefined (Java null) when no stored style matches', () => {
-    const sig = StyleSignatureBasic.of('leafNode').addLevel(0);
+    const sig = StyleQuery.of3('leafNode').addLevel(0);
     expect(skinBuilder().getMergedStyleSpecial(sig, OWN_RANK)).toBeUndefined();
   });
 
   it(':depth(2) * matches a level-2 node and puts only the starred declaration in the cascade tier', () => {
-    const b = skinBuilder().muteStyle(DEPTH_STYLES.map(styleFromDump));
-    const merged = b.getMergedStyleSpecial(StyleSignatureBasic.of(...NODE).addLevel(2), OWN_RANK);
+    const b = scenarioBuilder('depth');
+    const merged = b.getMergedStyleSpecial(StyleQuery.of3(...NODE).addLevel(2), OWN_RANK);
     expect(probeLines(merged)).toEqual({
       Shadowing: '0.0',
       FontName: 'SansSerif',
@@ -316,8 +243,8 @@ describe('StyleBuilder — getMergedStyleSpecial (StyleProbe special)', () => {
   });
 
   it('a starred level-3 query matches only starred declarations', () => {
-    const b = skinBuilder().muteStyle(DEPTH_STYLES.map(styleFromDump));
-    const sig = StyleSignatureBasic.of(...NODE)
+    const b = scenarioBuilder('depth');
+    const sig = StyleQuery.of3(...NODE)
       .addLevel(3)
       .addStar();
     const merged = b.getMergedStyleSpecial(sig, OWN_RANK - 1);
@@ -326,9 +253,9 @@ describe('StyleBuilder — getMergedStyleSpecial (StyleProbe special)', () => {
   });
 
   it('stereotyped root node', () => {
-    const b = skinBuilder().muteStyle(STEREO_STYLES.map(styleFromDump));
-    const sig = StyleSignatureBasic.of('root', 'element', 'mindmapDiagram', 'node', 'rootNode')
-      .addStereotype('foo')
+    const b = scenarioBuilder('stereo');
+    const sig = StyleQuery.of3('root', 'element', 'mindmapDiagram', 'node', 'rootNode')
+      .withStereotype('foo')
       .addLevel(0);
     expect(probeLines(b.getMergedStyleSpecial(sig, OWN_RANK))).toEqual({
       Shadowing: '0.0',
@@ -374,10 +301,10 @@ describe('StyleBuilder — Idea.getStyle() walk equals the jar (star + level + a
   };
 
   it.each([
-    ['depth', DEPTH_STYLES, depthChains],
-    ['stereo', STEREO_STYLES, stereoChains],
-  ] as const)('%s: every idea (values, priorities, merged signature)', (name, styles, chains) => {
-    const b = skinBuilder().muteStyle(styles.map(styleFromDump));
+    ['depth', depthChains],
+    ['stereo', stereoChains],
+  ] as const)('%s: every idea (values, specificities, merged query)', (name, chains) => {
+    const b = scenarioBuilder(name);
     const { ideas } = ideaScenarioDump(name);
     expect(ideas.length).toBeGreaterThan(3);
     for (const idea of ideas) {
@@ -398,8 +325,8 @@ describe('StyleBuilder — cloneMe / createStyleStereotype / getNextInt', () => 
     expect([b.getNextInt(), b.getNextInt(), b.getNextInt()]).toEqual([1, 2, 3]);
   });
 
-  it('cloneMe copies storage and counter into an independent builder', () => {
-    const sig = StyleSignatureBasic.of('root');
+  it('cloneMe shares the index and copies the counter into an independent builder', () => {
+    const sig = StyleQuery.of3('root');
     const b = new StyleBuilder();
     b.loadInternal(sig, style(sig, { FontColor: ['red', 1] }));
     b.getNextInt();
@@ -412,17 +339,17 @@ describe('StyleBuilder — cloneMe / createStyleStereotype / getNextInt', () => 
   });
 
   it('createStyleStereotype returns the stored stereotype style, lowercasing the name', () => {
-    const sig = StyleSignatureBasic.createStereotype('foo');
+    const sig = StyleQuery.empty().withStereotype('foo');
     const b = new StyleBuilder().muteStyle([style(sig, { BackGroundColor: ['red', 1] })]);
     const got = b.createStyleStereotype('FOO');
     expect(got.value('BackGroundColor').asString()).toBe('red');
-    expect(got.getSignature().equals(sig)).toBe(true);
+    expect(got.getQuery().equals(sig)).toBe(true);
   });
 
   it('createStyleStereotype returns an empty style when none is stored', () => {
     const got = new StyleBuilder().createStyleStereotype('Bar');
     expect(got.hasValue('BackGroundColor')).toBe(false);
-    expect([...got.getSignature().getStereotypes()]).toEqual(['bar']);
+    expect([...got.getQuery().getStereotypes()]).toEqual(['bar']);
   });
 
   it('createStyleStereotype rejects a name containing the star', () => {

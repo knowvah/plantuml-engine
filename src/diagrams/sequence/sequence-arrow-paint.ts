@@ -34,7 +34,8 @@ import { UStroke } from '../../core/klimt/UStroke.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { MessageGeo } from './geo-message.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
@@ -153,8 +154,8 @@ function withDashAndFont(
  */
 export function labelFont(style: Style, builder: StyleBuilder): FontConfiguration {
   const back = (): HColor =>
-    StyleSignatureBasic.of('root', 'document', 'sequenceDiagram')
-      .getMergedStyle(builder)!
+    builder
+      .getMergedStyle(StyleQuery.of3('root', 'document', 'sequenceDiagram'))!
       .value('BackGroundColor')
       .asColor(HColorSet.instance());
   return paintOf(withTextColorFor(style, back), HColorSet.instance()).font;
@@ -264,7 +265,7 @@ export function messagePosition(
   dir: ArrowDirectionKind,
   reverseDefine: boolean,
 ): HorizontalAlignment | undefined {
-  const style = StyleSignatureBasic.of('root', 'element', 'sequenceDiagram', 'arrow').getMergedStyle(builder);
+  const style = builder.getMergedStyle(StyleQueries.SEQUENCEDIAG_ARROW);
   const value = style?.value('HorizontalAlignment');
   switch (value?.asString()?.toLowerCase()) {
     case 'first':

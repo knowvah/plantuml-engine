@@ -55,7 +55,7 @@ const RE_NOTE_FLOATING_OPEN = new RegExp('^note\\s+as\\s+([\\w.]+)\\s*(.*)$', 'i
 // `$tag` support deferred — no corpus fixture exercises it on a note).
 // codd-T3: the `<<stereotype>>` (STEREO) and `#color` (ColorParser.simpleColor
 // (BACK)) tokens are CAPTURED -- `EntityImageNote.java:100-103` reads the colour
-// as the fill and `getStyleSignature().withTOBECHANGED(getStereo())` selects the
+// as the fill and `getStyleQuery().withStereotype(getStereo())` selects the
 // `.tag` style, so both reach the drawn note.
 const NOTE_STEREOTYPE_OPT = '(?:\\s+(<<[^>]+>>))?';
 // `ColorParser.simpleColor` is `COLORS_REGEXP` (`ColorParser.java:45-46,74-75`): the attribute form as well.

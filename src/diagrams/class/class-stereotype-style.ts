@@ -22,7 +22,7 @@ import { buildMindmapStyleBuilder } from '../../core/style/mindmap-style-builder
 import type { PName } from '../../core/style/PName.js';
 import type { SName } from '../../core/style/SName.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { Value } from '../../core/style/Value.js';
 import type { Classifier } from './ast.js';
 import { rawStereotypeLabels } from './class-stereotype.js';
@@ -43,7 +43,7 @@ export interface StereotypeFontValues {
  */
 export const STEREOTYPE_FONT_DEFAULTS = { size: 12, bold: false, italic: true, color: '#000000' } as const;
 
-/** `EntityImageClassHeader#getStyleSignature` is `StyleQueries.CLASSDIAG_CLASS_HEADER`; the label drops `header`. */
+/** `EntityImageClassHeader#getStyleQuery` is `StyleQueries.CLASSDIAG_CLASS_HEADER`; the label drops `header`. */
 const CLASS_SNAMES: readonly SName[] = ['root', 'element', 'classDiagram', 'class_'];
 
 /** `StyleQueries.OBJECTDIAG_OBJECT` / `_MAP` / `_JSON`. */
@@ -83,9 +83,9 @@ function valuesOf(
   kind: string,
   stereotype: Stereotype | undefined,
 ): StereotypeFontValues {
-  const signature = StyleSignatureBasic.of(...querySNames(kind), 'stereotype').forStereotypeItself(stereotype);
-  const style = signature.getMergedStyle(builder);
-  const untouched = signature.getMergedStyle(defaultBuilder);
+  const signature = StyleQuery.of3(...querySNames(kind), 'stereotype').forStereotypeItself(stereotype);
+  const style = builder.getMergedStyle(signature);
+  const untouched = defaultBuilder.getMergedStyle(signature);
   const out: Record<string, unknown> = {};
   for (const [field, [pname, convert]] of Object.entries(FIELD_READS)) {
     const value = style?.value(pname);

@@ -97,7 +97,7 @@ export const KEY_HANDLERS_C: ReadonlyArray<readonly [keys: readonly string[], ha
   // `activityFontName` key -> `PName.FontName` on `SName.activity`).
   // `activity` is already a per-element bucket SName (D3,
   // `skinparam-element-buckets.ts#ELEMENT_BUCKET_SNAMES`); diamond inherits
-  // it for free (`StyleSignatureBasic.java:271-273`: the diamond's own
+  // it for free (`StyleQueries.java:64`: the diamond's own
   // signature nests `SName.activity`), mirroring `activitydiamondfontname`
   // below for the diamond's OWN bucket.
   [

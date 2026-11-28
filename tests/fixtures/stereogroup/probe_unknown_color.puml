@@ -1,0 +1,4 @@
+@startuml
+:foo; <<#zzblue>>
+:bar;
+@enduml

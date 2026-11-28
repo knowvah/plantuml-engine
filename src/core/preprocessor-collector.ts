@@ -167,6 +167,8 @@ export class StyleAndSkinparamCollector {
   /** G2 N39: parallel to {@link styles} -- see `PreprocessorResult
    *  .stylePositions`'s doc comment. */
   readonly stylePositions: (number | undefined)[] = [];
+  /** sie T15: parallel to {@link styles} -- see `PreprocessorResult.styleLinePositions`'s doc comment. */
+  readonly styleLinePositions: ((number | undefined)[] | undefined)[] = [];
   readonly skinparam = new Map<string, string>();
   /** mission skin-file-loading Batch 1: see `PreprocessorResult.skin`'s
    *  own doc comment. Last `skin <name>` line in the document wins: each
@@ -213,6 +215,8 @@ export class StyleAndSkinparamCollector {
    */
   constructor(private readonly notAnOpening?: StringLocated) {}
   private readonly styleBuffer: string[] = [];
+  /** The document position of each {@link styleBuffer} line. */
+  private styleBufferPositions: (number | undefined)[] = [];
   /**
    * Upstream's `SkinLoader#context` (`SkinLoader.java:56`): the stack of
    * enclosing `NAME {` scopes inside a `skinparam` block. Non-empty exactly
@@ -251,7 +255,7 @@ export class StyleAndSkinparamCollector {
     const raw = line.getString();
     const trimmed = raw.trim();
 
-    if (this.inStyleBlock) return this.collectStyleLine(raw, trimmed);
+    if (this.inStyleBlock) return this.collectStyleLine(raw, trimmed, position);
 
     if (this.skinparamStack.length > 0) return this.collectSkinparamBlockEntry(trimmed);
 
@@ -302,6 +306,7 @@ export class StyleAndSkinparamCollector {
   /** One complete sheet, at this line's place on the declaration counter. */
   private pushStyle(sheet: string, position: number | undefined): void {
     this.styles.push(sheet);
+    this.styleLinePositions.push(undefined);
     this.stylePositions.push(position);
     this.styleOrder.push(this.sequence++);
   }
@@ -311,9 +316,11 @@ export class StyleAndSkinparamCollector {
     return this.inStyleBlock ? this.styleOpening : undefined;
   }
 
-  private collectStyleLine(raw: string, trimmed: string): boolean {
+  private collectStyleLine(raw: string, trimmed: string, position: number | undefined): boolean {
     if (RE_STYLE_CLOSE.test(trimmed)) {
       this.styles.push(this.styleBuffer.join('\n'));
+      this.styleLinePositions.push(this.styleBufferPositions);
+      this.styleBufferPositions = [];
       this.styleBuffer.length = 0;
       this.inStyleBlock = false;
     } else {
@@ -323,6 +330,7 @@ export class StyleAndSkinparamCollector {
       // the post-substitution stream, same as skinparam -- NOT verbatim.
       // @see ~/git/plantuml/.../tim/TContext.java#addPlain
       this.styleBuffer.push(raw);
+      this.styleBufferPositions.push(position);
     }
     return true;
   }

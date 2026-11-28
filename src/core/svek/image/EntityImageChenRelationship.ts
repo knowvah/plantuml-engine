@@ -4,6 +4,8 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageChenRelationship.java:68-185
  */
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 import type { Entity } from '../../abel/Entity.js';
 import type { StringBounder } from '../../klimt/font/StringBounder.js';
 import { XDimension2D } from '../../klimt/geom/XDimension2D.js';
@@ -13,8 +15,6 @@ import type { UShape } from '../../klimt/UShape.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Style } from '../../style/Style.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
 import type { Url } from '../../url/Url.js';
 import { ENTITY_IMAGE_MARGIN } from '../IEntityImage.js';
 import { ShapeType } from '../ShapeType.js';
@@ -61,8 +61,8 @@ export class EntityImageChenRelationship extends AbstractEntityImage {
   }
 
   /** `{root, element, chenEerDiagram, chenRelationship}`. @see EntityImageChenRelationship.java:97-100 */
-  override getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', 'chenEerDiagram', 'chenRelationship');
+  override getStyleQuery(): StyleQuery {
+    return StyleQueries.CHENEER_RELATIONSHIP; // EntityImageChenRelationship.java:98
   }
 
   /** @see EntityImageChenRelationship.java:113-116 */

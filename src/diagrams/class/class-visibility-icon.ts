@@ -145,7 +145,7 @@ const VISIBILITY_ICON_KIND: Record<Visibility, VisibilityIconKind> = {
  * (`theme.colors.graph.visibilityIconLineCascade`/
  * `visibilityIconBackgroundCascade`, `style-cascade-visibility-icon.ts`)
  * wins ABOVE this skinparam tier for `'*'` only (upstream's `SName
- * .IEMandatory` branch has a real StyleSignature, unlike its skinparam-
+ * .IEMandatory` branch has a real StyleQuery, unlike its skinparam-
  * bridge gap, so there is no skinparam tier for it to conflict with).
  *
  * For the other four kinds, the skinparam tier wins ABOVE the cascade --
@@ -255,7 +255,7 @@ export function renderVisibilityIcon(
 
 /**
  * {@link renderVisibilityIcon} for a member row, whose colours are the style engine's:
- * `StyleSignatureBasic.of(root, element, visibilityIcon, <kind>)` through the document's builder
+ * `StyleQuery.of3(root, element, visibilityIcon, <kind>)` through the document's builder
  * (`MethodsOrFieldsArea.java:360-366`), where the header's, a package title's and a link label's are `Rose`'s.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/MethodsOrFieldsArea.java:360-366
  */

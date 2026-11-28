@@ -479,12 +479,13 @@ describe('parses action color', () => {
     const node = firstNode(parse([':Action; <<#lightblue>>'])) as ActivityAction;
     expect(node.kind).toBe('action');
     expect(node.label).toBe('Action');
-    expect(node.color).toBe('#lightblue');
+    // `new Colors(label, set, BACK)` resolves it with `HColorSet#getColor` (Colors.java:103); the AST carries the hex.
+    expect(node.color).toBe('#ADD8E6');
   });
 
   it('the last `<<#color>>` wins (Colors#mergeWith)', () => {
     const node = firstNode(parse([':A; <<#red>> <<#blue>>'])) as ActivityAction;
-    expect(node.color).toBe('#blue');
+    expect(node.color).toBe('#0000FF');
   });
 
   it('`:x; #pink` matches no single-line command: it opens a multi-line activity', () => {

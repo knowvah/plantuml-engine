@@ -21,8 +21,8 @@ import { UTranslate } from '../../klimt/UTranslate.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { ColorType } from '../../abel/ColorType.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 import type { Url } from '../../url/Url.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
@@ -60,7 +60,7 @@ export class EntityImageActivity extends AbstractEntityImage {
     super(entity, skinParam);
     this.bibliotekon = bibliotekon;
 
-    const style = mergedStyleOf(this.getStyleSignature(), skinParam.getCurrentStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), skinParam.getCurrentStyleBuilder());
     const fontConfiguration = bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet()));
     const horizontalAlignment = style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT;
     this.shadowing = style.getShadowing();
@@ -117,7 +117,7 @@ export class EntityImageActivity extends AbstractEntityImage {
     const colored = this.applyColors(ug);
 
     const skinParam = this.getSkinParam();
-    const style = mergedStyleOf(this.getStyleSignature(), skinParam.getCurrentStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), skinParam.getCurrentStyleBuilder());
     const stroke = style.getStroke();
 
     colored.apply(stroke).draw(rect);
@@ -127,14 +127,14 @@ export class EntityImageActivity extends AbstractEntityImage {
   }
 
   /** `{root, element, activityDiagram, activity}` with the stereotype. @see EntityImageActivity.java:143-147 */
-  override getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'activity').withTOBECHANGED(this.getStereo());
+  override getStyleQuery(): StyleQuery {
+    return StyleQueries.ACTIVITYDIAG_ACTIVITY.withStereotype(this.getStereo()); // EntityImageActivity.java:143
   }
 
   /** The entity's BACK colour wins over the style's `BackGroundColor`. @see EntityImageActivity.java:149-160 */
   private applyColors(ug: UGraphic): UGraphic {
     const skinParam = this.getSkinParam();
-    const style = mergedStyleOf(this.getStyleSignature(), skinParam.getCurrentStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), skinParam.getCurrentStyleBuilder());
     const set = skinParam.getIHtmlColorSet();
     const borderColor = styleColor(style, 'LineColor', set);
     const entityBack = this.getEntity().getColors().getColor(ColorType.BACK);

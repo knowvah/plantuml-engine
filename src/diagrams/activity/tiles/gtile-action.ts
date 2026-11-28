@@ -6,7 +6,7 @@ import type { ActivityAction } from '../ast.js';
 import type { Theme } from '../../../core/theme.js';
 import { activityFontSize } from '../activity-style-defaults.js';
 import { withActivityBox } from '../activity-box-theme.js';
-import { activityBoxStyleAtOf } from '../../../core/activity-box-style.js';
+import { activityBoxStyleAtOf, activityBoxStyleOf } from '../../../core/activity-box-style.js';
 import type { Style } from '../../../core/style/Style.js';
 import type { StringBounder as KlimtStringBounder } from '../../../core/klimt/font/StringBounder.js';
 import type { StringMeasurer } from '../../../core/measurer.js';
@@ -206,8 +206,7 @@ export class GtileAction extends TileLeaf {
     this.shield = boxStyleShield(node.stereotype);
     const labels = node.stereotypes ?? [];
     const boxStyleAt = activityBoxStyleAtOf(theme);
-    this.boxStyle =
-      boxStyleAt === undefined ? theme.colors.graph.activity?.boxStyleOf?.(labels) : boxStyleAt(labels, node.position);
+    this.boxStyle = boxStyleAt === undefined ? activityBoxStyleOf(theme)?.(labels) : boxStyleAt(labels, node.position);
     this.url = node.url;
     const boxTheme = withActivityBox(theme, this.boxStyle);
     // `VCompactFactory.java:140-141`: an `<<icon>>` stereotype builds a `FtileBoxEmoji`, not a `FtileBox`.

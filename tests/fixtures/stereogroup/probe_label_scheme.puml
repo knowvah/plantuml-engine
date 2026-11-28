@@ -1,0 +1,5 @@
+@startuml
+start
+:schemed; <<#?pink:navy>>
+stop
+@enduml

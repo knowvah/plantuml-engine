@@ -23,7 +23,7 @@ import {
 import { convertSkinparam } from '../../core/style/FromSkinparamToStyle.js';
 import { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import { isExtended } from './json-family-style-input.js';
 import { applyDeclarations, extractStyle, skinErrorOf, upstreamSourceLines } from './StyleExtractor.js';
 
@@ -113,7 +113,7 @@ function extendedConverterFor(styleName: JsonSkinParam['styleName']): ConvertSki
   return (key, value, builder) => {
     const styles = convertSkinparam(key, value, builder);
     if (key !== DEFAULT_FONT_COLOR) return styles;
-    const signature = StyleSignatureBasic.of(styleName);
+    const signature = StyleQuery.of3(styleName);
     return [
       ...styles,
       ...styles

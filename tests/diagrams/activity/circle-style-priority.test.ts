@@ -5,7 +5,7 @@
  * declaration counter as its priority (`ValueImpl.java:51-55`) and a merge
  * keeps the higher one (`DarkString.java:54-57,73-78`), so the LATER
  * declaration wins whatever its selector's specificity
- * (`StyleStorage.java:101-115`): a theme's `root` beats plantuml.skin's
+ * (`StyleIndex.java:220-229`): a theme's `root` beats plantuml.skin's
  * `activityDiagram circle start, stop` rule (`plantuml.skin:376-381`), and
  * `circle` then `root` paints root while `root` then `circle` paints circle.
  * Goldens via `scripts/oracle-render.sh`.

@@ -1,0 +1,7 @@
+@startuml
+if (a) then (yes) <<BackGroundColor:blue;LineColor:red;>>
+  :foo;
+else (no)
+  :bar;
+endif
+@enduml

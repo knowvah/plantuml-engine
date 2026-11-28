@@ -98,7 +98,7 @@ describe('<style> stereotype selectors', () => {
   });
 
   // kucabo-74-cora635 / lovapo-83-xilo457: a bare `.tag` selector; the stereotype
-  // token keeps its space (`StyleSignatureBasic#clean` drops only `_` and `.`)
+  // token keeps its space (`StyleAtom#clean`, StyleAtom.java:96, drops only `_` and `.`)
   it('a bare `.static lib` selector matches <<static lib>> but not <<static_lib>>', () => {
     const p = paints(
       '<style>\n.static lib {\n    backgroundColor DarkKhaki\n}\n.shared lib {\n    backgroundColor Green\n}\n</style>\n' +

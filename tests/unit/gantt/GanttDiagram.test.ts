@@ -11,7 +11,7 @@ import { Display } from '../../../src/core/klimt/creole/Display.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { DayOfWeek } from '../../../src/core/time/DayOfWeek.js';
 import { Duration } from '../../../src/core/time/Duration.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { LocalDate } from '../../../src/core/time/LocalDate.js';
 import { LocalDateTime } from '../../../src/core/time/LocalDateTime.js';
 import { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
@@ -105,9 +105,7 @@ describe('GanttDiagram framework members', () => {
     const d = newGantt();
     expect(d.getStyle('timeline', 'day').value('FontSize').asDouble()).toBe(10);
     expect(d.getStyle('timeline', 'year').value('FontSize').asDouble()).toBe(14);
-    expect(d.getDefaultStyleDefinitionArrow().toString()).toBe(
-      StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'arrow').toString(),
-    );
+    expect(d.getDefaultStyleDefinitionArrow().toString()).toBe(StyleQueries.GANTTDIAG_ARROW.toString());
     expect(d.getDefaultStyleDefinitionArrow().toString()).toContain('ganttDiagram');
   });
 

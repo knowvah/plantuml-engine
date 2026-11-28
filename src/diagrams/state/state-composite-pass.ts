@@ -162,12 +162,12 @@ const STATE_DEFAULT_ROUND_CORNER = 25;
  * -471`: `group.getColors().getColor(ColorType.BACK)` if the group carries an
  * explicit inline override, else the `stateDiagram.state.body` style bucket,
  * which `src/main/resources/skin/plantuml.skin:266-271` defaults to
- * `transparent`. `StyleSignatureBasic#matchAll`
- * (`~/git/plantuml/.../style/StyleSignatureBasic.java:212-216`) admits any
+ * `transparent`. `StyleIndex#findMatching (the subset test)`
+ * (`~/git/plantuml/.../style/StyleIndex.java:184-187`) admits any
  * declaration whose style names are a SUBSET of the `{root, element,
  * stateDiagram, state, body}` query and whose stereotypes the element
- * carries, and `StyleStorage#computeMergedStyle`
- * (`.../style/StyleStorage.java:102-116`) keeps the higher-PRIORITY value
+ * carries, and `StyleIndex#computeMergedStyle`
+ * (`.../style/StyleIndex.java:220-229`) keeps the higher-PRIORITY value
  * (`.../style/DarkString.java:50-58`), priority being the monotonic load
  * counter -- so every user-authored `state`/`stateDiagram`/`root`/`element`
  * BackGroundColor declaration, loaded after the skin file, beats the skin's

@@ -9,7 +9,7 @@ import { themedIncludeStore } from '../../helpers/theme-packages-store.js';
  * (`EntityImageState.java:130`, `Style.java:299-305`: `LineThickness` merged over
  * `{root, element, stateDiagram, state}`), a cluster's the same (`Cluster.java:480-484`),
  * the start and end circles read `{root, element, stateDiagram, circle, start|end}`
- * (`EntityImageCircleStart.java:56-64`, `CircleStart.java:82`). `StyleStorage#computeMergedStyle`
+ * (`EntityImageCircleStart.java:56-64`, `CircleStart.java:82`). `StyleIndex#computeMergedStyle`
  * merges declarations in registration order, so a later `root { LineThickness 1 }` (the plain
  * theme) overrides the skin's `element { LineThickness 0.5 }` (`plantuml.skin:91-93`). Values
  * are the jar's `in.svg`.

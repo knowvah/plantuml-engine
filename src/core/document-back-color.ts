@@ -3,7 +3,7 @@
  * upstream's one read, `TitledDiagram#calculateBackColor`, over the ported
  * `StyleBuilder`:
  *
- *   StyleSignatureBasic.of(SName.root, SName.document, getDiagramType().getStyleName())
+ *   StyleQuery.of3(SName.root, SName.document, getDiagramType().getStyleName())
  *     .getMergedStyle(getSkinParam().getCurrentStyleBuilder())
  *
  * The result is the `(background, backgroundGradient)` pair `theme.colors`
@@ -12,7 +12,7 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:280-289
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/DiagramType.java:234-296
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleStorage.java:102-116
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
  */
 import type { DiagramType } from './block-extractor.js';
 import type { Gradient } from './paint.js';
@@ -22,10 +22,10 @@ import { resolveColor } from './skinparam-key-normalize.js';
 import { defaultTheme } from './theme.js';
 import { HColorSet } from './klimt/color/HColorSet.js';
 import { buildMindmapStyleBuilder, type MindmapStyleSource } from './style/mindmap-style-builder.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
 import type { SName } from './style/SName.js';
 import type { StyleBuilder } from './style/StyleBuilder.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleQueries } from './style/StyleQueries.js';
 import type { Value } from './style/Value.js';
 
 /**
@@ -109,8 +109,9 @@ export function currentStyleBuilderOf(pre: MindmapStyleSource): StyleBuilder {
 
 /** `.value(PName.BackGroundColor)` of the merged `{root, document, <diagram>}` style. @see TitledDiagram.java:281-284 */
 function backColorValue(builder: StyleBuilder, diagramType: DiagramType): Value | undefined {
-  const signature = StyleSignatureBasic.of('root', 'document', styleNameOf(diagramType));
-  return signature.getMergedStyle(builder)?.value('BackGroundColor');
+  // TitledDiagram.java:281
+  const query = StyleQueries.DOCUMENT.add(styleNameOf(diagramType));
+  return builder.getMergedStyle(query)?.value('BackGroundColor');
 }
 
 /** `SkinParam#getValue`'s lowercased key for `FromSkinparamToStyle.java:157`. */
@@ -133,7 +134,7 @@ export function documentStyleBuilder(pre: PreprocessorResult): StyleBuilder | un
 /**
  * The builder for a document D3's gate leaves out that still sets `skinparam defaultFontColor`: it converts to
  * `root { FontColor }` (`FromSkinparamToStyle.java:157`), which every element's signature merges
- * (`StyleSignatureBasic.java:194-220`), and most text readers have no flat tier for it. `undefined` otherwise.
+ * (`StyleIndex.java:53-56`), and most text readers have no flat tier for it. `undefined` otherwise.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/FromSkinparamToStyle.java:157
  */
 export function defaultFontStyleBuilder(pre: PreprocessorResult): StyleBuilder | undefined {

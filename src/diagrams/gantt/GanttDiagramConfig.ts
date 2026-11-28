@@ -3,7 +3,8 @@ import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { UmlSource } from '../../core/TitledDiagram.js';
 import { TitledDiagram } from '../../core/TitledDiagram.js';
@@ -117,14 +118,16 @@ export abstract class GanttDiagramConfig extends TitledDiagram implements GanttS
   public getStyle(param: SName, param2?: SName): Style {
     const names: SName[] = ['root', 'element', 'ganttDiagram', param];
     if (param2 !== undefined) names.push(param2);
-    const merged = StyleSignatureBasic.of(...names).getMergedStyle(this.getSkinParam().getCurrentStyleBuilder());
+    const query =
+      param2 === undefined ? StyleQueries.GANTTDIAG.add(param) : StyleQueries.GANTTDIAG.addSNames(param, param2);
+    const merged = this.getSkinParam().getCurrentStyleBuilder().getMergedStyle(query);
     if (merged === undefined) throw new Error('NullPointerException: no style for ' + names.join('.'));
     return merged;
   }
 
-  /** @see GanttDiagram.java:218-220 */
-  public getDefaultStyleDefinitionArrow(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'arrow');
+  /** Upstream dropped it; `GanttConstraint#getStyleSignature` is `StyleQueries.GANTTDIAG_ARROW` (GanttConstraint.java:98-100). */
+  public getDefaultStyleDefinitionArrow(): StyleQuery {
+    return StyleQueries.GANTTDIAG_ARROW;
   }
 
   /** `task` is unused upstream. @see GanttDiagram.java:222-224 */

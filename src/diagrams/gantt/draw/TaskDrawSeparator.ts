@@ -19,7 +19,8 @@ import type { Real } from '../../../core/real/Real.js';
 import type { Stereotype } from '../../../core/stereo/Stereotype.js';
 import type { Style } from '../../../core/style/Style.js';
 import type { StyleBuilder } from '../../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../../core/style/StyleQuery.js';
 import type { HColor, HColorSet } from '../../../core/style/Value.js';
 import type { LocalDate } from '../../../core/time/LocalDate.js';
 import type { Url } from '../../../core/url/Url.js';
@@ -107,13 +108,13 @@ export class TaskDrawSeparator implements TaskDraw {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawSeparator.java:115-117 */
-  #getStyleSignature(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'separator');
+  #getStyleSignature(): StyleQuery {
+    return StyleQueries.GANTTDIAG_SEPARATOR;
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawSeparator.java:119-121 */
   #getStyle(): Style {
-    const style = this.#getStyleSignature().getMergedStyle(this.#styleBuilder);
+    const style = this.#styleBuilder.getMergedStyle(this.#getStyleSignature());
     if (style === undefined) throw new Error('NullPointerException: no style for gantt separator');
     return style;
   }

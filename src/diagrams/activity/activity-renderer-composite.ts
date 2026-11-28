@@ -143,7 +143,7 @@ function compositeBucket(node: CompositeSubject): string {
   return compositeBucketOf(compositeSymbolOf(node));
 }
 
-/** The signature's back: its stereotype (`CommandPartition3.java:160`, `withTOBECHANGED`), else the merged value. */
+/** The signature's back: its stereotype (`CommandPartition3.java:160`, `withStereotype`), else the merged value. */
 function compositeBack(node: CompositeSubject, theme: Theme): Paint | undefined {
   return (
     stereotypeBack(theme, compositeSymbolOf(node), node.stereotype) ??
@@ -153,7 +153,7 @@ function compositeBack(node: CompositeSubject, theme: Theme): Paint | undefined 
   );
 }
 
-/** The signature's line: its stereotype (`CommandPartition3.java:160`, `withTOBECHANGED`), else the merged value. */
+/** The signature's line: its stereotype (`CommandPartition3.java:160`, `withStereotype`), else the merged value. */
 function compositeLine(node: CompositeSubject, theme: Theme): Paint | undefined {
   return stereotypeLine(theme, compositeSymbolOf(node), node.stereotype) ?? scopedLine(theme, compositeBucket(node));
 }
@@ -190,7 +190,7 @@ interface SymbolInk {
 }
 
 /**
- * What `FtileGroup.getStyleSignature(symbol)`'s signature
+ * What `FtileGroup.getStyleQuery(symbol)`'s query
  * (`FtileGroup.java:89-92`: `of(root, element, activityDiagram,
  * symbol.getSNames(), composite)`) lets a `skinparam` reach, by keyword:
  * `card`/`rectangle` -> their own `addMagic` block

@@ -1,0 +1,12 @@
+@startuml
+<style>
+activityDiagram {
+  activity {
+    LineThickness abc
+  }
+}
+</style>
+start
+:first action;
+stop
+@enduml

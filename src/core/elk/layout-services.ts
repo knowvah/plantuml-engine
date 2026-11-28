@@ -12,7 +12,7 @@ import type { DiagramPlugin } from '../dispatcher.js';
 import { currentStyleBuilderOf } from '../document-back-color.js';
 import { builderAtPosition, lastDeclarationPosition } from '../activity-box-builder-at.js';
 import type { PositionedStyleSource } from '../activity-box-builder-at.js';
-import { StyleParsingException } from '../style/parser/StyleParser.js';
+import { StyleParsingException } from '../style/parser/StyleParsingException.js';
 import type { StyleBuilder } from '../style/StyleBuilder.js';
 import type { RenderOptions } from '../render-options.js';
 import type { LayoutServices } from './elk-backend.js';

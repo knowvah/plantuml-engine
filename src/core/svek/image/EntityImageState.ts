@@ -27,8 +27,8 @@ import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { Style } from '../../style/Style.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 import type { Url } from '../../url/Url.js';
 import { ENTITY_IMAGE_MARGIN, ENTITY_IMAGE_MARGIN_LINE } from '../IEntityImage.js';
 import { ShapeType } from '../ShapeType.js';
@@ -39,18 +39,14 @@ import { applyBack, applyFore, asPaintColor, entityGroup, inGroup } from './leaf
 const MIN_WIDTH = 50;
 const MIN_HEIGHT = 50;
 
-/** `STYLE`. @see EntityImageStateCommon.java:60-61 */
-const STYLE = StyleSignatureBasic.of('root', 'element', 'stateDiagram', 'state');
+/** `STYLE`. @see EntityImageStateCommon.java:63 */
+const STYLE = StyleQueries.STATEDIAG_STATE;
 
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
 type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl(): void }>;
 
-function mergedOrThrow(
-  signature: StyleSignatureBasic,
-  stereotype: Stereotype | undefined,
-  builder: StyleBuilder,
-): Style {
-  const style = signature.withTOBECHANGED(stereotype).getMergedStyle(builder);
+function mergedOrThrow(query: StyleQuery, stereotype: Stereotype | undefined, builder: StyleBuilder): Style {
+  const style = builder.getMergedStyle(query.withStereotype(stereotype));
   if (style === undefined) throw new Error('NullPointerException: no state style merged');
   return style;
 }
@@ -66,7 +62,7 @@ export class EntityImageState extends AbstractEntityImage implements IEntityImag
   private readonly styleDescription: Style;
 
   /** @see EntityImageStateCommon.java:84-86 */
-  override getStyleSignature(): StyleSignature {
+  override getStyleQuery(): StyleQuery {
     return STYLE;
   }
 
@@ -79,8 +75,8 @@ export class EntityImageState extends AbstractEntityImage implements IEntityImag
     const builder = skinParam.getCurrentStyleBuilder();
     const set = skinParam.getIHtmlColorSet();
     this.style = mergedOrThrow(STYLE, stereotype, builder);
-    this.styleName = mergedOrThrow(STYLE.addSName('name'), stereotype, builder);
-    this.styleDescription = mergedOrThrow(STYLE.addSName('description'), stereotype, builder);
+    this.styleName = mergedOrThrow(STYLE.add('name'), stereotype, builder);
+    this.styleDescription = mergedOrThrow(STYLE.add('description'), stereotype, builder);
 
     const nameFc = bridgeFontConfiguration(this.styleName.getFontConfiguration(set, entity.getColors()));
     this.name = entity

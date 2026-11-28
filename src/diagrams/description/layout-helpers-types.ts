@@ -77,7 +77,7 @@ export interface DescriptionNodeGeo {
   stereotype?: readonly string[];
   /** The FULL stereotype list, set only when `hide stereotype` filtered {@link stereotype} down. Upstream
    *  styles an element from the whole `entity.getStereotype()` (`EntityImageDescription.java:151-159`:
-   *  `getStyleSignature().withTOBECHANGED(stereotype)`) and filters only the PRINTED labels through
+   *  `getStyleQuery().withStereotype(stereotype)`) and filters only the PRINTED labels through
    *  `portionShower.getVisibleStereotypeLabels(entity)` (`:193`). Renderers resolve style keys from
    *  `styleStereotype ?? stereotype`; `stereotype` stays the printed list. */
   styleStereotype?: readonly string[];

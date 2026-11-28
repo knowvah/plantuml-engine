@@ -5,8 +5,8 @@
  * authored row (`plans/diagram-style-scope/tools/gen-rows.py`); the jar's
  * `.svg` beside it (rendered with `scripts/oracle-render.sh`, never
  * hand-edited) is its oracle. The values under test are upstream's
- * `StyleSignatureBasic.of(<snames>).getMergedStyle(builder).value(<PName>)`
- * (`style/StyleSignatureBasic.java:194-220`, `style/StyleStorage.java:102-116`).
+ * `builder.getMergedStyle(StyleQuery.of3(<snames>)).value(<PName>)`
+ * (`style/StyleAtomTrie.java:123-137`, `style/StyleIndex.java:220-229`).
  *
  * Measurement reuses the document-background helpers verbatim: the same
  * jar-compatible composition (`renderSync` + `withJarCompatibleStyleInput` +

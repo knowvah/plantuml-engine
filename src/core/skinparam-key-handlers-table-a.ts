@@ -75,7 +75,7 @@ export const KEY_HANDLERS_A: ReadonlyArray<readonly [keys: readonly string[], ha
   // .java:157`), which the arrow signature inherits -- so it ALSO sets the
   // arrow-label colour. Handlers run in source order, so `ArrowFontColor
   // green` then `defaultFontColor red` -> red, and the reverse -> green
-  // (`StyleStorage#computeMergedStyle`'s OVERWRITE_EXISTING_VALUE, oracle
+  // (`StyleIndex#computeMergedStyle`'s OVERWRITE_EXISTING_VALUE, oracle
   // experiments b/g in plans/arrow-label-font-colour/decisions.md).
   [
     ['fontcolor', 'defaultfontcolor'],

@@ -6,10 +6,8 @@ import type { Style, StyleBuilder } from './ISkinParam.js';
  * `Entity#getStateDescription` opens with
  * `EntityImageStateCommon.getStyleStateDescription(stereotype, styleBuilder)`;
  * upstream that is
- * `STYLE.addSName(SName.description).withTOBECHANGED(stereotype).getMergedStyle(styleBuilder)`
- * — the `StyleSignatureBasic` merge machinery ADR-2 scopes out of SI1
- * (this port's `style/StyleSignatureBasic.ts` is a bare signature shape
- * with no merge support). Throws until the svek/image state slice
+ * `styleBuilder.getMergedStyle(STYLE.add(SName.description).withStereotype(stereotype))`
+ * — the style-merge machinery ADR-2 scopes out of SI1. Throws until the svek/image state slice
  * lands; move to `src/core/svek/image/EntityImageStateCommon.ts` then.
  * Journaled (T5).
  *
@@ -20,7 +18,7 @@ export const EntityImageStateCommon = {
     void stereotype;
     void styleBuilder;
     throw new Error(
-      'deferred per SI1/ADR-2: EntityImageStateCommon.getStyleStateDescription needs the StyleSignatureBasic merge machinery (style/) not yet ported',
+      'deferred per SI1/ADR-2: EntityImageStateCommon.getStyleStateDescription needs the style merge machinery (style/) not yet ported',
     );
   },
 } as const;

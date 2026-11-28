@@ -25,7 +25,7 @@ import {
   displayBlock,
   fore,
   getDefaultColor,
-  getPieStyleSignature,
+  getPieStyleQuery,
   lineColorOf,
   lineThicknessOf,
   stereotypedStyle,
@@ -163,7 +163,7 @@ export class PieRenderer {
   ) {
     this.series = pie.getSeries();
     this.legendPosition = pie.getLegendPosition();
-    this.style = stereotypedStyle(getPieStyleSignature(), this.series, skinParam);
+    this.style = stereotypedStyle(getPieStyleQuery(), this.series, skinParam);
     this.fontConfig = this.style.getFontConfiguration(skinParam.getIHtmlColorSet());
     for (const source of pie.getSlices()) {
       const color = this.series.getItemColor(source.index) ?? getDefaultColor(source.index, skinParam);

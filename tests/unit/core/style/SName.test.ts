@@ -3,8 +3,7 @@
  * `retrieve` lookup.
  */
 import { describe, expect, it } from 'vitest';
-import { SNAMES, retrieve } from '../../../../src/core/style/SName.js';
-import type { SName } from '../../../../src/core/style/StyleSignatureBasic.js';
+import { SNAMES, retrieve, type SName } from '../../../../src/core/style/SName.js';
 
 describe('SName', () => {
   it('carries every SName.java constant: 160 members at a720bdd, SName.java:42-205', () => {
@@ -23,7 +22,7 @@ describe('SName', () => {
     expect(underscored).toEqual(['class_', 'goto_', 'interface_', 'package_', 'private_', 'protected_', 'public_']);
   });
 
-  it('keeps the eight names VisibilityModifier emits assignable via the StyleSignatureBasic re-export', () => {
+  it('keeps the eight names VisibilityModifier emits assignable as SName', () => {
     const names: readonly SName[] = [
       'root',
       'element',

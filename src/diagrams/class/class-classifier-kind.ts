@@ -63,7 +63,7 @@ export type ClassifierKind =
    * newly refused once unrecognised lines stopped being silently dropped).
    * Renders as a plain rect, like `class`/`entity` -- `PROTOCOL` appears in
    * NO svek shape switch, only `EntityImageClassHeader`'s badge-letter/
-   * spot-style-name switch (`getCircledChar`/`spotStyleSignature`), so the
+   * spot-style-name switch (`getCircledChar`/`spotStyleQuery`), so the
    * only observable difference from a bare `class` is the badge glyph ('P',
    * `class-badge.ts#badgeLetter`). No `spotProtocol` default color exists in
    * upstream's own `rose.skin` (unlike `spotClass`/`spotInterface`/…), so

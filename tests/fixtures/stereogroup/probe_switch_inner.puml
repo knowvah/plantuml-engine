@@ -1,0 +1,8 @@
+@startuml
+switch (x?) <<BackGroundColor:blue;>>
+case (a)
+  :foo;
+case (b)
+  :bar;
+endswitch <<BackGroundColor:green;>>
+@enduml

@@ -1,7 +1,7 @@
 /**
  * stdd T2a: the state diagram's `<style>` arrow cascade, the state twin of `style-cascade-description.ts`.
- * `SvekEdge#drawU` merges `{root, element, stateDiagram, arrow}.withTOBECHANGED(stereotype)`
- * (`SvekEdge.java:816-821,874-876`); the per-tag tier is keyed by the cleaned tag (`StyleSignatureBasic#clean`).
+ * `SvekEdge#drawU` merges `{root, element, stateDiagram, arrow}.withStereotype(stereotype)`
+ * (`SvekEdge.java:816-821,874-876`); the per-tag tier is keyed by the cleaned tag (`StyleAtom#clean`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:816-821,874-905
  */
@@ -36,7 +36,7 @@ const STATE_NAME_SNAMES = [...STATE_SNAMES, 'name'] as const;
 const STATE_DESCRIPTION_SNAMES = [...STATE_SNAMES, 'description'] as const;
 
 /** `Style#getStroke` (`Style.java:299-305`): `LineThickness` of the merged style, declaration order
- *  (`StyleStorage#computeMergedStyle`); `undefined` where nothing declared it, so the renderer's
+ *  (`StyleIndex#computeMergedStyle`); `undefined` where nothing declared it, so the renderer's
  *  skin default stands (`element { LineThickness 0.5 }`, `plantuml.skin:91-93`; circles 1). */
 function cascadeThickness(
   styleMap: StyleMap,

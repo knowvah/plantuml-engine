@@ -1,0 +1,4 @@
+@startuml
+:foo; <<FontStyle:bold;>>
+:bar;
+@enduml

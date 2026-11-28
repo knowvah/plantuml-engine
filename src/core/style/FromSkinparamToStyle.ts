@@ -46,7 +46,8 @@ import type { PName } from './PName.js';
 import type { SName } from './SName.js';
 import { Style } from './Style.js';
 import { addStereotypeCount } from './StyleLoader.js';
-import { StyleSignatureBasic } from './StyleSignatureBasic.js';
+import { StyleQuery } from './StyleQuery.js';
+import { javaSplit, javaTokenize } from './java-string-split.js';
 import type { StyleBuilder } from './StyleBuilder.js';
 import type { Value } from './Value.js';
 import { ValueImpl } from './ValueImpl.js';
@@ -321,39 +322,6 @@ function buildKnowledge(): void {
 }
 buildKnowledge();
 
-/**
- * `new StringTokenizer(s, delimiters)` with `returnDelims=false`: every
- * maximal run of non-delimiter characters, dropping empty runs (so
- * consecutive delimiters, and a leading/trailing delimiter, produce no
- * empty token) -- unlike `String#split`, which keeps them.
- */
-function javaTokenize(s: string, delimiters: string): string[] {
-  const delimSet = new Set(delimiters);
-  const tokens: string[] = [];
-  let current = '';
-  for (const ch of s) {
-    if (delimSet.has(ch)) {
-      if (current.length > 0) tokens.push(current);
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  if (current.length > 0) tokens.push(current);
-  return tokens;
-}
-
-/**
- * `String#split("\\&").length`: Java drops trailing empty strings, and an
- * input with no delimiter is one element even when empty.
- */
-function javaSplitLength(s: string, delimiter: string): number {
-  const parts = s.split(delimiter);
-  if (parts.length === 1) return 1;
-  while (parts.length > 0 && parts[parts.length - 1] === '') parts.pop();
-  return parts.length;
-}
-
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/FromSkinparamToStyle.java:406-420 */
 function addStyle(
   styles: Style[],
@@ -363,10 +331,11 @@ function addStyle(
   styleNames: readonly SName[],
 ): void {
   let map: ReadonlyMap<PName, Value> = new Map([[propertyName, value]]);
-  let sig = StyleSignatureBasic.of(...styleNames);
+  let sig = StyleQuery.of3(...styleNames);
   if (stereo !== null) {
-    map = addStereotypeCount(map, javaSplitLength(stereo, '&'));
-    for (const s of javaTokenize(stereo, '&')) sig = sig.addStereotype(s);
+    const names = javaSplit(stereo, '&');
+    map = addStereotypeCount(map, names.length);
+    for (const s of names) sig = sig.withStereotype(s);
   }
   styles.push(new Style(sig, map));
 }

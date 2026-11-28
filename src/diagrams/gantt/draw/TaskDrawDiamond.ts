@@ -11,8 +11,8 @@ import type { TextBlock } from '../../../core/klimt/shape/TextBlock.js';
 import { UPolygon } from '../../../core/klimt/shape/UPolygon.js';
 import type { Real } from '../../../core/real/Real.js';
 import type { StyleBuilder } from '../../../core/style/StyleBuilder.js';
-import type { StyleSignature } from '../../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../../core/style/StyleSignatureBasic.js';
+import type { StyleQuery } from '../../../core/style/StyleQuery.js';
+import { StyleQueries } from '../../../core/style/StyleQueries.js';
 import type { HColorSet } from '../../../core/style/Value.js';
 import type { LabelStrategy } from '../LabelStrategy.js';
 import { GArrowType } from '../core/GArrowType.js';
@@ -50,8 +50,8 @@ export class TaskDrawDiamond extends AbstractTaskDraw {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawDiamond.java:74-76 */
-  protected getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'milestone');
+  protected getStyleQuery(): StyleQuery {
+    return StyleQueries.GANTTDIAG_MILESTONE;
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawDiamond.java:78-82 */

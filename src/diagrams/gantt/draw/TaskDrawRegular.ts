@@ -9,8 +9,8 @@ import type { TextBlock } from '../../../core/klimt/shape/TextBlock.js';
 import type { Real } from '../../../core/real/Real.js';
 import { Segment } from '../../../core/sequencediagram/graphic/Segment.js';
 import type { StyleBuilder } from '../../../core/style/StyleBuilder.js';
-import type { StyleSignature } from '../../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../../core/style/StyleQuery.js';
 import type { HColorSet } from '../../../core/style/Value.js';
 import type { LocalDate } from '../../../core/time/LocalDate.js';
 import type { GanttConstraint } from '../GanttConstraint.js';
@@ -108,7 +108,7 @@ export class TaskDrawRegular extends AbstractTaskDraw {
     const stringBounder = ug.getStringBounder();
     const dim = title.calculateDimension(stringBounder);
 
-    const style = mergedStyleOf(this.getStyleSignature(), this.getStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), this.getStyleBuilder());
     const margin = style.getMargin();
     const padding = style.getPadding();
 
@@ -178,11 +178,9 @@ export class TaskDrawRegular extends AbstractTaskDraw {
     return overflow;
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawRegular.java:187-190 */
-  protected getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'task').withTOBECHANGED(
-      this.getTask().getStereotype(),
-    );
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawRegular.java:186-188 */
+  protected getStyleQuery(): StyleQuery {
+    return StyleQueries.GANTTDIAG_TASK.withStereotype(this.getTask().getStereotype());
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawRegular.java:192-197 */
@@ -257,7 +255,7 @@ export class TaskDrawRegular extends AbstractTaskDraw {
     } else throw new Error('IllegalArgumentException');
 
     if (arrowType === GArrowType.OUTGOING) {
-      const style = mergedStyleOf(this.getStyleSignature(), this.getStyleBuilder());
+      const style = mergedStyleOf(this.getStyleQuery(), this.getStyleBuilder());
       const margin = style.getMargin();
       if (side === GSide.LEFT) x += margin.getLeft();
       else if (side === GSide.RIGHT) x -= margin.getLeft();
@@ -269,7 +267,7 @@ export class TaskDrawRegular extends AbstractTaskDraw {
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawRegular.java:271-306 */
   public drawShape(ug: UGraphic): void {
     ug = this.#applyColors(ug);
-    const style = mergedStyleOf(this.getStyleSignature(), this.getStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), this.getStyleBuilder());
     const margin = style.getMargin();
 
     const startPos = this.timeScale.getPosition(this.start) + margin.getLeft();
@@ -291,10 +289,7 @@ export class TaskDrawRegular extends AbstractTaskDraw {
       off.push(new Segment(x1, x2));
     }
 
-    const backUndone = mergedStyleOf(
-      StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'undone'),
-      this.getStyleBuilder(),
-    )
+    const backUndone = mergedStyleOf(StyleQueries.GANTTDIAG_UNDONE, this.getStyleBuilder())
       .value('BackGroundColor')
       .asColor(this.getColorSet());
 

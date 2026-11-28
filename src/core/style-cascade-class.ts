@@ -5,8 +5,8 @@
  * (the inline-`#color`-override precedent, `core/color-override.ts`). Own
  * module because `style-map-theme.ts` sits at the 500-line cap. See
  * `theme.ts`'s field doc comments for the upstream style-signature
- * derivation (`EntityImageClass.getStyleSignature()`, `SvekEdge.java:819`,
- * `EntityImageClassHeader.java#spotStyleSignature`) and `style-map-element
+ * derivation (`EntityImageClass.getStyleQuery()`, `SvekEdge.java:819`,
+ * `EntityImageClassHeader.java:198 (spot query)`) and `style-map-element
  * .ts#resolveStyleCascade` for the subset-match algorithm.
  */
 import type { Theme } from './theme.js';

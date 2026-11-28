@@ -3,10 +3,9 @@
  * commands in this port take one `StringLocated` (`SingleLineCommand2.ts`); the multi-line commands
  * (`CommandMultilines2`) take this.
  *
- * Not ported, with the reason: `load(SFile | InputStream)` (file and stream IO, never reached from the
- * browser-safe library), `expandsNewline` (`StringLocated#expandsNewline`, the Jaws triple-separator split, has no
- * port), `getWithNewlines` (the `Display.getWithNewlines3` copy has no caller). A caller that needs one ports it
- * here.
+ * Not ported, with the reason: `load(SFile)` (file IO, never reached from the browser-safe library; `load(InputStream)`
+ * is {@link BlocLines.load} over the text a resource holds), `expandsNewline` (`StringLocated#expandsNewline`, the Jaws triple-separator split, has no
+ * port). A caller that needs one ports it here.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/utils/BlocLines.java:56-413
  */
@@ -95,6 +94,26 @@ export class BlocLines implements Iterable<StringLocated> {
   /** @see BlocLines.java:142-148 */
   static fromArray(array: readonly string[]): BlocLines {
     return new BlocLines(array.map((s) => new StringLocated(s, undefined)));
+  }
+
+  /**
+   * `load(InputStream, location)` over the stream's text: one line per `BufferedReader#readLine`, which ends a line
+   * at `\n`, `\r` or `\r\n` and drops the terminator; a last line without one still counts.
+   * @see BlocLines.java:98-118
+   */
+  static load(text: string, location: LineLocation | undefined): BlocLines {
+    const lines = text.split(/\r\n|\r|\n/);
+    if (lines.at(-1) === '') lines.pop();
+    return new BlocLines(lines.map((s) => new StringLocated(s, location)));
+  }
+
+  /**
+   * One line per `Display.getWithNewlines3` piece: split on the two-character escape `\n`, never on a
+   * real newline (which stays inside its line).
+   * @see BlocLines.java:150-156
+   */
+  static getWithNewlines(s: string): BlocLines {
+    return new BlocLines((Display.getWithNewlines3(s) ?? []).map((cs) => new StringLocated(cs, undefined)));
   }
 
   /** @see BlocLines.java:158-160 */

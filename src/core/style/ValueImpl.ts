@@ -99,6 +99,15 @@ export class ValueImpl implements Value {
   }
 
   /**
+   * A value that may already carry both halves at an explicit specificity, from a resolved
+   * `PrioritizedValue` (`LegacyStyleFlattener#toValueMap`); either half (never both) may be null.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/value/ValueImpl.java:63-74
+   */
+  static of(light: string | undefined, dark: string | undefined, specificity: Specificity): ValueImpl {
+    return new ValueImpl(new DarkString(light ?? null, dark ?? null, specificity));
+  }
+
+  /**
    * Another `ValueImpl`: merged via {@link DarkString#mergeWith}. A
    * `ValueColor`: the strictly bigger specificity wins, else this. Anything
    * else throws. @see value/ValueImpl.java:76-87
@@ -186,7 +195,10 @@ export class ValueImpl implements Value {
     return this.asIntButMinusOneIfErrorCache;
   }
 
-  /** Digits and dots of `value1` through `Double.parseDouble`; NaN when none. @see ValueImpl.java:156-172 */
+  /**
+   * Digits and dots of `value1` through `Double.parseDouble`; NaN when none, and NaN for digits and dots that are not
+   * a number (`1.2.3`, 96380842043). @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/value/ValueImpl.java:173-195
+   */
   asDouble(): number {
     if (this.asDoubleCache === DOUBLE_MIN_VALUE) {
       const s = this.value.getValue1();
@@ -194,19 +206,15 @@ export class ValueImpl implements Value {
       let sb = '';
       for (const c of s) if ((c >= '0' && c <= '9') || c === '.') sb += c;
       if (sb.length === 0) this.asDoubleCache = Number.NaN;
-      else if (!JAVA_DOUBLE_OF_DIGITS_AND_DOTS.test(sb)) throw new Error(`NumberFormatException: ${sb}`);
-      else this.asDoubleCache = Number(sb);
+      else this.asDoubleCache = JAVA_DOUBLE_OF_DIGITS_AND_DOTS.test(sb) ? Number(sb) : Number.NaN;
     }
     return this.asDoubleCache;
   }
 
-  /**
-   * Upstream tests `s == Double.NaN`, which is always false in Java, so the
-   * default is never substituted: this is `asDouble()`. Preserved as-is.
-   * @see ValueImpl.java:174-179
-   */
-  asDoubleDefaultTo(_defaultValue: number): number {
-    return this.asDouble();
+  /** `defaultValue` where {@link asDouble} is NaN (`Double.isNaN`, 96380842043). @see value/ValueImpl.java:197-202 */
+  asDoubleDefaultTo(defaultValue: number): number {
+    const s = this.asDouble();
+    return Number.isNaN(s) ? defaultValue : s;
   }
 
   /**

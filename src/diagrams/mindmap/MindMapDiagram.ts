@@ -14,7 +14,7 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Paint } from '../../core/paint.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { TitledDiagram } from '../../core/TitledDiagram.js';
 import type { UmlSource } from '../../core/TitledDiagram.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -103,9 +103,7 @@ export class MindMapDiagram extends TitledDiagram {
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:279-289
    */
   calculateBackColor(): Paint {
-    const style = StyleSignatureBasic.of('root', 'document', 'mindmapDiagram').getMergedStyle(
-      this.skinParam.getCurrentStyleBuilder(),
-    );
+    const style = this.skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add('mindmapDiagram'));
     // java:284-285: a null answer is `HColors.transparent()`; any other `HColor`
     // (gradient included) is returned as is, with no cast.
     const backgroundColor =

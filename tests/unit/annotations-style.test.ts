@@ -345,9 +345,9 @@ describe('resolveAnnotationStyles — <style> overrides', () => {
 
 // ---------------------------------------------------------------------------
 // G2 N51: a BARE `<style> document { ... } }` block (no nested element
-// selector) cascades to EVERY chrome element -- StyleStorage#matchAll is
+// selector) cascades to EVERY chrome element -- StyleAtomTrie#findMatching is
 // pure set-containment, not ancestor-path specificity (jar-verified via
-// direct StyleStorage instrumentation, ledger.md N51).
+// direct instrumentation of the pre-c9d62097ff5 style storage, ledger.md N51).
 // ---------------------------------------------------------------------------
 describe('resolveAnnotationStyles — bare document {} cascade (G2 N51)', () => {
   it('document { BackGroundColor X } sets the background for EVERY chrome element with no more specific override', () => {

@@ -12,7 +12,7 @@
  * use a test double that implements the one `FromSkinparamToStyle` row they
  * reach: `addConvert("hyperlinkColor", PName.HyperLinkColor, SName.root)`
  * (FromSkinparamToStyle.java:135), converted by `convertNow` as
- * `ValueImpl.regular(value, counter)` on `StyleSignatureBasic.of(root)`
+ * `ValueImpl.regular(value, counter)` on `StyleQuery.of3(root)`
  * (FromSkinparamToStyle.java:355-356, 398-408). Every other key converts to
  * nothing, as `convertNow` does for a key with no row (java:328-335).
  */
@@ -27,7 +27,7 @@ import {
 import type { PName } from '../../../../src/core/style/PName.js';
 import { Style } from '../../../../src/core/style/Style.js';
 import type { StyleBuilder } from '../../../../src/core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../../src/core/style/StyleQuery.js';
 import type { Value } from '../../../../src/core/style/Value.js';
 import { ValueImpl } from '../../../../src/core/style/ValueImpl.js';
 import { type DumpedStyle, skinStorageDump } from './helpers/style-fixture.js';
@@ -37,13 +37,12 @@ import { dumpStorage, jarStorageCases } from './helpers/storage-dump.js';
 const hyperlinkColorOnly: ConvertSkinparam = (key: string, value: string, builder: StyleBuilder): Style[] => {
   if (key !== 'hyperlinkcolor') return [];
   const map = new Map<PName, Value>([['HyperLinkColor', ValueImpl.regular(value, builder)]]);
-  return [new Style(StyleSignatureBasic.of('root'), map)];
+  return [new Style(StyleQuery.of3('root'), map)];
 };
 
-/** The plain `root` style: storage lists stereotyped (legacy) styles first
- *  (StyleStorage.java:88-100), and `plantuml.skin` has some since 1.2026.11. */
+/** The plain `root` style of the builder's index. */
 function rootStyle(builder: StyleBuilder): DumpedStyle | undefined {
-  return dumpStorage(builder).find((s) => s.stereotypes.length === 0 && s.snames.join() === 'root');
+  return dumpStorage(builder).find((s) => s.atoms.join() === 'root' && s.level === -1 && !s.star);
 }
 
 function recordingConverter(calls: string[]): ConvertSkinparam {
@@ -97,21 +96,21 @@ describe('buildMindmapStyleBuilder: sources and order (SkinParam.java:155-265)',
     const builder = buildMindmapStyleBuilder(pre, recordingConverter(calls));
     expect(calls).toEqual(['a=1', 'b=2']);
     // the style block took the first user priority: nothing was converted before it
-    expect(rootStyle(builder)?.values.FontSize).toEqual(['9', null, 344]);
+    expect(rootStyle(builder)?.values.FontSize).toEqual(['9', null, '344']);
   });
 
   it('a hand-built result with no order: every skinparam, then every block', () => {
     const pre = handBuilt({ skinparam: new Map([['hyperlinkcolor', 'red']]), styles: ['root {\n  FontSize 9\n}'] });
     const root = rootStyle(buildMindmapStyleBuilder(pre, hyperlinkColorOnly));
     expect([root?.values.HyperLinkColor, root?.values.FontSize]).toEqual([
-      ['red', null, 344],
-      ['9', null, 345],
+      ['red', null, '344'],
+      ['9', null, '345'],
     ]);
   });
 
   it("a `'` line of a `<style>` block is dropped (MultilinesStrategy.java:52-63)", () => {
     const pre = handBuilt({ styles: ["root {\n  ' FontSize 3\n  FontSize 9\n}"] });
-    expect(rootStyle(buildMindmapStyleBuilder(pre))?.values.FontSize).toEqual(['9', null, 344]);
+    expect(rootStyle(buildMindmapStyleBuilder(pre))?.values.FontSize).toEqual(['9', null, '344']);
   });
 
   it('every cleaned key of a stereotyped skinparam is converted (SkinParam.java:227-234)', () => {
@@ -122,7 +121,7 @@ describe('buildMindmapStyleBuilder: sources and order (SkinParam.java:155-265)',
 
   it('`style strictuml` matches ignoring case; any other `style` value mutes nothing (SkinParam.java:235)', () => {
     const upper = rootStyle(buildMindmapStyleBuilder(handBuilt({ skinparam: new Map([['style', 'StrictUML']]) })));
-    expect(upper?.values.Shadowing).toEqual(['0.0', null, 344]);
+    expect(upper?.values.Shadowing).toEqual(['0.0', null, '344']);
     const other = dumpStorage(buildMindmapStyleBuilder(handBuilt({ skinparam: new Map([['style', 'other']]) })));
     expect(other).toEqual(skinStorageDump());
   });
@@ -135,8 +134,9 @@ describe('buildMindmapStyleBuilder: sources and order (SkinParam.java:155-265)',
     expect(dumpStorage(buildMindmapStyleBuilder(handBuilt({ skin: 'reddress' })))).toEqual(skinStorageDump());
   });
 
-  it('a `<style>` parse error propagates (CommandStyleMultilinesCSS.java:92-93)', () => {
-    expect(() => buildMindmapStyleBuilder(handBuilt({ styles: ['{'] }))).toThrow('Invalid open bracket');
+  it('a `<style>` parse error propagates (CommandStyleMultilinesCSS.java:93-98)', () => {
+    // RawStyleParser.java:111-122: a statement cannot start with '{'
+    expect(() => buildMindmapStyleBuilder(handBuilt({ styles: ['{'] }))).toThrow("Unexpected character '{'");
   });
 });
 

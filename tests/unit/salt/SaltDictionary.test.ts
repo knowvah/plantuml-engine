@@ -21,7 +21,7 @@ import type { Sprite } from '../../../src/core/klimt/sprite/Sprite.js';
 import { createSpriteRegistry, matchSpriteCommand } from '../../../src/core/sprite-commands.js';
 import type { ISkinSimple } from '../../../src/core/style/ISkinSimple.js';
 import { Style } from '../../../src/core/style/Style.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import { GUILLEMET_DEFAULT } from '../../../src/core/text/Guillemet.js';
 import { ElementEmpty } from '../../../src/diagrams/salt/element/ElementEmpty.js';
 import { ElementText } from '../../../src/diagrams/salt/element/ElementText.js';
@@ -105,7 +105,7 @@ describe('SaltDictionary ISkinSimple members (java:87-178)', () => {
     expect(dictionary.getTabSize()).toBe(8);
     expect(dictionary.getDpi()).toBe(96);
     expect(dictionary.getIHtmlColorSet()).toBe(HColorSet.instance());
-    expect(dictionary.minClassWidthTOBEREMOVED(new Style(StyleSignatureBasic.of('root'), new Map()))).toBe(0);
+    expect(dictionary.minClassWidthTOBEREMOVED(new Style(StyleQuery.of3('root'), new Map()))).toBe(0);
     expect(dictionary.transformStringForSizeHack('a b')).toBe('a b');
     expect(dictionary.getFromMd5('d41d8cd98f00b204e9800998ecf8427e')).toBeNull();
     expect(dictionary.getPragma()).not.toBe(dictionary.getPragma());

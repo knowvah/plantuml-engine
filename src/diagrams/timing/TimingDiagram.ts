@@ -13,7 +13,8 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Stereotype } from '../../core/stereo/Stereotype.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { HColor } from '../../core/style/Value.js';
 import { checkSimpleDateFormatPattern } from '../../core/tim/builtin/date-format.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -109,13 +110,13 @@ export class TimingDiagram extends TimingChrome implements Clocks {
     return TextBlockUtils.withMargin(result, DIAGRAM_MARGIN, DIAGRAM_MARGIN);
   }
 
-  private getStyleSignature(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'timingDiagram');
+  private getStyleSignature(): StyleQuery {
+    return StyleQueries.TIMINGDIAG; // TimingDiagram.java:118
   }
 
   /** @see TimingDiagram.java:120-124 */
   private black(): HColor {
-    const style = this.getStyleSignature().getMergedStyle(this.skinParam.getCurrentStyleBuilder());
+    const style = this.skinParam.getCurrentStyleBuilder().getMergedStyle(this.getStyleSignature());
     return style!.value('LineColor').asColor(this.skinParam.getIHtmlColorSet());
   }
 
@@ -199,7 +200,7 @@ export class TimingDiagram extends TimingChrome implements Clocks {
 
   /** @see TimingDiagram.java:185-187 */
   private getBorderStroke(): UStroke {
-    return this.getStyleSignature().getMergedStyle(this.skinParam.getCurrentStyleBuilder())!.getStroke();
+    return this.skinParam.getCurrentStyleBuilder().getMergedStyle(this.getStyleSignature())!.getStroke();
   }
 
   /** @see TimingDiagram.java:189-191 */

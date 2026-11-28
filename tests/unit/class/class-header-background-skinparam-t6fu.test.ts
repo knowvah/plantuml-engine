@@ -97,7 +97,7 @@ describe('T6FU: skinparam classHeaderBackgroundColor reaches the header split', 
 });
 
 /**
- * `StyleStorage#computeMergedStyle` (java:102-116) merges EVERY style whose
+ * `StyleIndex#computeMergedStyle` (StyleIndex.java:220-229) merges EVERY style whose
  * signature matches the query, in REGISTRATION order, with
  * `MergeStrategy.OVERWRITE_EXISTING_VALUE`; `DarkString#mergeWith`
  * (java:50-66) then keeps the bigger `AutomaticCounter` priority. Both

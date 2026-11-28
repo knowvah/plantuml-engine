@@ -18,7 +18,7 @@ import { bridgeFontConfiguration } from '../../../src/core/klimt/font/FontConfig
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-builder.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { GUILLEMET_DEFAULT } from '../../../src/core/text/Guillemet.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import { ITFLeaf } from '../../../src/diagrams/wbs/ITFLeaf.js';
@@ -99,7 +99,7 @@ describe('wbs SkinParam', () => {
 
   it('builds a CreoleParser sheet', () => {
     const skin = skinParam();
-    const root = StyleSignatureBasic.of('root').getMergedStyle(skin.getCurrentStyleBuilder())!;
+    const root = skin.getCurrentStyleBuilder().getMergedStyle(StyleQueries.ROOT)!;
     const font = bridgeFontConfiguration(root.getFontConfiguration(skin.getIHtmlColorSet()));
     expect(skin.sheet(font, HorizontalAlignment.LEFT, CreoleMode.FULL)).toBeInstanceOf(CreoleParser);
   });

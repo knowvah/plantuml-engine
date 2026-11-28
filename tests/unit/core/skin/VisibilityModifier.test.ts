@@ -227,16 +227,14 @@ describe('VisibilityModifier — accessors', () => {
   });
 
   it('getStyleSignature carries root/element/visibilityIcon plus the variant SName', () => {
-    expect(VisibilityModifier.IE_MANDATORY.getStyleSignature().names).toEqual([
-      'root',
-      'element',
-      'visibilityIcon',
-      'IEMandatory',
-    ]);
-    expect(VisibilityModifier.PUBLIC_FIELD.getStyleSignature().names[3]).toBe('public_');
-    expect(VisibilityModifier.PRIVATE_METHOD.getStyleSignature().names[3]).toBe('private_');
-    expect(VisibilityModifier.PROTECTED_METHOD.getStyleSignature().names[3]).toBe('protected_');
-    expect(VisibilityModifier.PACKAGE_PRIVATE_FIELD.getStyleSignature().names[3]).toBe('package_');
+    const names = (modifier: VisibilityModifier): Set<string> =>
+      new Set([...modifier.getStyleSignature().getAtoms()].filter((a) => a.isName()).map((a) => String(a.getSName())));
+    const withVariant = (variant: string): Set<string> => new Set(['root', 'element', 'visibilityIcon', variant]);
+    expect(names(VisibilityModifier.IE_MANDATORY)).toEqual(withVariant('IEMandatory'));
+    expect(names(VisibilityModifier.PUBLIC_FIELD)).toEqual(withVariant('public_'));
+    expect(names(VisibilityModifier.PRIVATE_METHOD)).toEqual(withVariant('private_'));
+    expect(names(VisibilityModifier.PROTECTED_METHOD)).toEqual(withVariant('protected_'));
+    expect(names(VisibilityModifier.PACKAGE_PRIVATE_FIELD)).toEqual(withVariant('package_'));
   });
 });
 

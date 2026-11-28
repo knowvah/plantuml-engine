@@ -126,21 +126,21 @@ function column(diagram: MindMapDiagram, name: PName): [string, unknown][] {
 describe('style blocks apply by source position (MindMap.java:124-125, SkinParam.java:164-167)', () => {
   it('somife-42-levu771: the root keeps the FIRST block, the children take the second (DumpProbe ideas)', () => {
     expect(column(parsePositioned(SOMIFE), 'BackGroundColor')).toEqual([
-      ['Hi', ['white', null, 344]],
-      ['some', ['yellow', null, 345]],
-      ['short', ['yellow', null, 345]],
-      ['ideas', ['yellow', null, 345]],
-      ['Hi', ['white', null, 344]],
+      ['Hi', ['white', null, '344']],
+      ['some', ['yellow', null, '345']],
+      ['short', ['yellow', null, '345']],
+      ['ideas', ['yellow', null, '345']],
+      ['Hi', ['white', null, '344']],
     ]);
   });
 
   it('petoda-11-duza898: America and its leaves precede the lightBlue block, Europe and its leaves follow it (DumpProbe ideas)', () => {
-    const green = ['green', null, 349];
-    const yellow = ['yellow', null, 351];
-    const lightBlue = ['lightBlue', null, 354];
+    const green = ['green', null, '349'];
+    const yellow = ['yellow', null, '351'];
+    const lightBlue = ['lightBlue', null, '354'];
     expect(column(parsePositioned(PETODA), 'BackGroundColor')).toEqual([
       ['World', green],
-      ['America', ['white', null, 346]],
+      ['America', ['white', null, '346']],
       ['Canada', yellow],
       ['Mexico', yellow],
       ['USA', yellow],
@@ -155,14 +155,14 @@ describe('style blocks apply by source position (MindMap.java:124-125, SkinParam
   it('a skinparam between a block and the next idea applies from that idea on; a trailing block reaches no idea (DumpProbe ideas)', () => {
     const diagram = parsePositioned(SKINPARAM_AFTER_ROOT);
     expect(column(diagram, 'BackGroundColor')).toEqual([
-      ['r', ['#f1f1f1', '#313139', 12]],
-      ['a', ['pink', null, 344]],
-      ['r', ['#f1f1f1', '#313139', 12]],
+      ['r', ['#f1f1f1', '#313139', '12']],
+      ['a', ['pink', null, '344']],
+      ['r', ['#f1f1f1', '#313139', '12']],
     ]);
     expect(column(diagram, 'FontColor')).toEqual([
-      ['r', ['black', 'white', 4]],
-      ['a', ['red', null, 345]],
-      ['r', ['black', 'white', 4]],
+      ['r', ['black', 'white', '4']],
+      ['a', ['red', null, '345']],
+      ['r', ['black', 'white', '4']],
     ]);
   });
 });

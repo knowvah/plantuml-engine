@@ -44,7 +44,7 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { resolveScaleFactor } from '../../core/scale-command.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { Theme } from '../../core/theme.js';
 import type { FilesDiagramAST } from './ast.js';
 import { filesStyleInput } from './files-style-input.js';
@@ -102,9 +102,7 @@ function stringBounderFor(measurer: StringMeasurer): StringBounder {
 export function calculateBackColor(diagram: FilesDiagram): HColorSimple | HColorGradient {
   const skinParam = diagram.getSkinParam();
   // `getMergedStyle` answers undefined only for an undefined builder; a files diagram's always exists.
-  const style = StyleSignatureBasic.of('root', 'document', FILES_STYLE_NAME).getMergedStyle(
-    skinParam.getCurrentStyleBuilder(),
-  )!;
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(FILES_STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
   if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
   throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
@@ -138,9 +136,7 @@ function backColorOf(diagram: FilesDiagram, theme: Theme): HColorSimple | HColor
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:510-516
  */
 export function calculateMargin(diagram: FilesDiagram): ClockwiseTopRightBottomLeft {
-  const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-    diagram.getSkinParam().getCurrentStyleBuilder(),
-  );
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
   if (style?.hasValue('Margin') === true) return style.getMargin();
   return diagram.getDefaultMargins();
 }

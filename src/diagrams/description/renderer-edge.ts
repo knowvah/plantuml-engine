@@ -120,8 +120,8 @@ function tabledLabelText(edge: DescriptionEdgeGeo, visibleStereotype: string | u
 
 /**
  * The stereotype-signed arrow style of a link: `getDefaultStyleDefinition(stereotype)` is the arrow signature
- * `.withTOBECHANGED(stereotype)` (`SvekEdge.java:816-821`). The link keeps one label (`DescriptiveLink.stereotype`);
- * the cascade is keyed by the cleaned tag (`StyleSignatureBasic#clean`).
+ * `.withStereotype(stereotype)` (`SvekEdge.java:816-821`). The link keeps one label (`DescriptiveLink.stereotype`);
+ * the cascade is keyed by the cleaned tag (`StyleAtom#clean`).
  */
 function tagStyle(
   edge: DescriptionEdgeGeo,

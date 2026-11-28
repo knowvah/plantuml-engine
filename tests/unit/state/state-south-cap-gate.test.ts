@@ -8,8 +8,8 @@
  * `ColorType.BACK` override on the group, else the
  * `stateDiagram.state.body` style bucket, which
  * `~/git/plantuml/src/main/resources/skin/plantuml.skin:266-271` defaults to
- * `transparent`. `StyleSignatureBasic#matchAll`
- * (`~/git/plantuml/.../style/StyleSignatureBasic.java:212-216`) admits any
+ * `transparent`. `StyleAtomTrie#findMatching`
+ * (`~/git/plantuml/.../style/StyleAtomTrie.java:123-137`) admits any
  * declaration whose style names are a SUBSET of that query's
  * `{root, element, stateDiagram, state, body}` — which is why a `state`- or
  * `stateDiagram`-scoped user declaration reaches the SOUTH cap, not just the

@@ -27,7 +27,7 @@ import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { MiddleDecor } from '../../core/svek/extremity/MiddleCircleDecor.js';
 import { SvekEdge, type SvekEdgeInput } from '../../core/svek/SvekEdge.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { ValueNull } from '../../core/style/ValueNull.js';
 import { labelFontOf, STYLE_NAME } from './cheneer-edge-text.js';
@@ -41,9 +41,9 @@ const TRANSPARENT: Paint = 'none';
 function arrowStyleOf(link: Link): Style {
   const builder = link.getStyleBuilder();
   if (!(builder instanceof StyleBuilder)) throw new Error('ClassCastException: the link has no StyleBuilder');
-  const style = StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'arrow')
-    .withTOBECHANGED(link.getStereotype())
-    .getMergedStyle(builder);
+  const style = builder.getMergedStyle(
+    StyleQuery.of3('root', 'element', STYLE_NAME, 'arrow').withStereotype(link.getStereotype()),
+  );
   if (style === undefined) throw new Error('NullPointerException: no arrow style merged for the link');
   return style;
 }

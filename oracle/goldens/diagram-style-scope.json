@@ -754,8 +754,7 @@
     },
     "activity__malformed-novalue": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "activity__malformed-straybrace": {
       "conformant": true,
@@ -1763,8 +1762,7 @@
     },
     "class__malformed-novalue": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "class__malformed-straybrace": {
       "conformant": true,
@@ -2632,8 +2630,7 @@
     },
     "component__malformed-novalue": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "component__malformed-straybrace": {
       "conformant": true,
@@ -3269,8 +3266,7 @@
     },
     "object__malformed-novalue": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "object__malformed-straybrace": {
       "conformant": true,
@@ -3554,8 +3550,7 @@
     },
     "sequence__malformed-novalue": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "sequence__malformed-straybrace": {
       "conformant": true,
@@ -3695,13 +3690,11 @@
     },
     "sequence__scope-malformed-brace": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "sequence__scope-malformed-colour": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "sequence__scope-media-dark-only": {
       "conformant": true,
@@ -4339,8 +4332,7 @@
     },
     "state__malformed-novalue": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "state__malformed-straybrace": {
       "conformant": true,
@@ -4732,8 +4724,7 @@
     },
     "usecase__malformed-novalue": {
       "conformant": true,
-      "diffCount": 0,
-      "stockError": true
+      "diffCount": 0
     },
     "usecase__malformed-straybrace": {
       "conformant": true,

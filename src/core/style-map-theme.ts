@@ -2,7 +2,7 @@
  * Selector → Theme field mapping (element-scoped <style> blocks).
  *
  * Extracted verbatim from src/index.ts to keep that entry module under the
- * line cap. Mirrors upstream StyleSignature resolution: selector paths map to
+ * line cap. Mirrors upstream StyleQuery resolution: selector paths map to
  * specific Theme color fields. `applyStyleMap` itself is a composition of
  * several table-driven sub-resolvers (`style-map-simple-fields.ts`,
  * `style-map-element.ts`,

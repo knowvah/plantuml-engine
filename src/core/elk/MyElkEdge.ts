@@ -181,7 +181,7 @@ export class MyElkEdge implements UDrawable {
     this.elkClusters = args.elkClusters;
   }
 
-  /** `StyleSignatureBasic.of(root, element, <style name>, arrow).withTOBECHANGED(stereotype)`, merged: `MyElkEdge.java:140-145`. */
+  /** `StyleQueries.ARROW.add(<style name>).withStereotype(stereotype)`, merged: `MyElkEdge.java:140-143`. */
   private getStyle(): ElkArrowStyle {
     return this.diagram.getArrowStyle(this.link);
   }

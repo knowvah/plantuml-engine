@@ -1,7 +1,7 @@
 /**
  * PORT-ONLY -- the klimt seams a timing class crosses, in one place so each ported method reads as its Java
  * line does (as `nwdiag-klimt.ts` does for nwdiag; copied, not imported, per timing-engine-port D2):
- * - `StyleSignatureBasic.of(root, element, timingDiagram, sname...).getMergedStyle(skinParam.getCurrentStyleBuilder())`
+ * - `skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.TIMINGDIAG.add(sname))`
  *   (`TimingRuler.java:196-205`);
  * - `ug.apply(color)`: the style layer's `HColor` is an `HColorSimple`/`HColorGradient`;
  * - `display.create(FontConfiguration.create(skinParam, style), alignment, skinParam)` (`Display.java:614-617`).
@@ -33,7 +33,7 @@ import type { HColorSet } from '../../core/style/Value.js';
 import type { ISkinSimple } from '../../core/style/ISkinSimple.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 
 /** The `ISkinParam` members the timing classes read. */
 export interface TimingSkinParam extends ISkinSimple {
@@ -65,24 +65,24 @@ export function timingStyle(skinParam: TimingSkinParam, ...snames: readonly SNam
  * `TimeArrow` keep `skinParam.getCurrentStyleBuilder()` in a field). An `undefined` builder is Java's `null`.
  */
 export function timingStyleFrom(builder: StyleBuilder | undefined, ...snames: readonly SName[]): Style {
-  const style = StyleSignatureBasic.of('root', 'element', 'timingDiagram', ...snames).getMergedStyle(builder);
+  const style = builder?.getMergedStyle(StyleQueries.TIMINGDIAG.addSNames(...snames));
   // `getMergedStyle` answers undefined only for an undefined builder; the skin param always has one.
   if (style === undefined) throw new Error('java.lang.NullPointerException: timing style builder answered no style');
   return style;
 }
 
 /**
- * `StyleSignatureBasic.of(root, element, timingDiagram, snames...).withTOBECHANGED(stereotype)
- * .getMergedStyle(builder)` (`Player.java:77-79,98-100`).
+ * `builder.getMergedStyle(StyleQueries.TIMINGDIAG.add(sname).withStereotype(stereotype))`
+ * (`Player.java:77,98`).
  */
 export function timingStyleStereotyped(
   skinParam: TimingSkinParam,
   stereotype: Stereotype | undefined,
   ...snames: readonly SName[]
 ): Style {
-  const style = StyleSignatureBasic.of('root', 'element', 'timingDiagram', ...snames)
-    .withTOBECHANGED(stereotype)
-    .getMergedStyle(skinParam.getCurrentStyleBuilder());
+  const style = skinParam
+    .getCurrentStyleBuilder()
+    ?.getMergedStyle(StyleQueries.TIMINGDIAG.addSNames(...snames).withStereotype(stereotype));
   if (style === undefined) throw new Error('java.lang.NullPointerException: timing style builder answered no style');
   return style;
 }

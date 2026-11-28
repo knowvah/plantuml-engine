@@ -15,9 +15,9 @@ import type { PreprocessorResult } from './preprocessor.js';
 import type { Theme } from './theme.js';
 import type { DiagramType } from './block-extractor.js';
 import { currentStyleBuilderOf, styleNameOf } from './document-back-color.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
 import { cleanForKeySlow } from './style/mindmap-style-builder.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleQueries } from './style/StyleQueries.js';
 
 /** What a note's merged style holds for the two properties. */
 export interface NoteStyleFacts {
@@ -39,7 +39,7 @@ const NO_NOTE_THICKNESS = 0.5;
 export function withNoteStyleFacts(theme: Theme, pre: PreprocessorResult, diagramType: DiagramType): Theme {
   try {
     const builder = currentStyleBuilderOf(pre);
-    const note = StyleSignatureBasic.of('root', 'element', styleNameOf(diagramType), 'note').getMergedStyle(builder);
+    const note = builder.getMergedStyle(StyleQueries.ELEMENT.add(styleNameOf(diagramType), 'note'));
     const facts: NoteStyleFacts = {
       shadowing: note?.getShadowing() ?? 0,
       thickness: note?.getStroke().getThickness() ?? NO_NOTE_THICKNESS,

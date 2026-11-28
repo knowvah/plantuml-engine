@@ -39,7 +39,7 @@ import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Pragma } from '../../skin/Pragma.js';
 import type { Style } from '../../style/Style.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 import type { EntityDecorationInfo } from '../DecorateEntityImage.js';
 import { ShapeType } from '../ShapeType.js';
 import { buildTextBlock } from './EntityImageDescriptionTextBlock.js';
@@ -85,10 +85,10 @@ export interface EntityImageJsonParams {
   readonly pragma?: Pragma;
 }
 
-/** `StyleSignatureBasic.of(root, element, objectDiagram, json)`. @see EntityImageJson.java:138-141 */
-export const JSON_STYLE_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'objectDiagram', 'json');
-/** `getStyleHeader`'s signature. @see EntityImageJson.java:148-151 */
-export const JSON_HEADER_STYLE_SIGNATURE = JSON_STYLE_SIGNATURE.addSName('header');
+/** `getStyleQuery()` = `StyleQueries.OBJECTDIAG_JSON`. @see EntityImageJson.java:145-147 */
+export const JSON_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_JSON;
+/** `getStyleHeader`'s query. @see EntityImageJson.java:154-156 */
+export const JSON_HEADER_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_JSON_HEADER;
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageJson.java:79 */
 export class EntityImageJson implements Stencil {

@@ -407,7 +407,7 @@ export function buildMemberRow(
  * this file's own doc comment) -- upstream mirror:
  * `MethodsOrFieldsArea#createTextBlock` (java:255-256/264-265) passes
  * `style.wrapWidth()` (`Style#wrapWidth`, `PName.MaximumWidth` resolved
- * against `EntityImageClass.getStyleSignature()` == `{root,element,
+ * against `EntityImageClass.getStyleQuery()` == `{root,element,
  * classDiagram,class_}` -- the SAME `CLASS_SNAMES` signature `style-cascade-
  * class.ts` already uses for `RoundCorner`) into the SAME `Display#create8`
  * call `buildMemberAtoms` mirrors -- so a member row wraps at WORD

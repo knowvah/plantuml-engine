@@ -46,7 +46,7 @@ import { bucketKey, resolveSolidBucketColor } from './activity-style-defaults.js
  * `addConvert("MinClassWidth", PName.MinimumWidth)`
  * (`style/FromSkinparamToStyle.java:241`) registers with NO `SName`
  * arguments, so the resulting style rule's signature is empty and an empty
- * signature matches every element (`style/StyleStorage.java:102-116`,
+ * signature matches every element (`style/StyleIndex.java:220-229`,
  * `OVERWRITE_EXISTING_VALUE` merge order) -- including `activity`. This is
  * exactly the two-tier shape `resolveElementMinimumWidth` already
  * implements for class/description/object (`theme-element-resolve.ts
@@ -72,7 +72,7 @@ const ACTIVITY_DIAGRAM_BUCKET = 'activitydiagram';
  * `PName.MaximumWidth`) for one activity SName -- the bucket's own
  * `MaximumWidth`, else a bare `activityDiagram { MaximumWidth N }`
  * (isw-T2b-ca: signed `{activityDiagram}`, merged into every activity
- * signature, `StyleStorage.java:102-116`), else `skinparam wrapWidth`,
+ * signature, `StyleIndex.java:220-229`), else `skinparam wrapWidth`,
  * which `FromSkinparamToStyle.java:250` registers on `SName.element` (a
  * member of every activity signature). No `plantuml.skin` block sets it, so
  * absent is `LineBreakStrategy.NONE`.
@@ -109,7 +109,7 @@ export const ACTIVITY_FONT_COLOR = resolveColorToSvgHex('black');
  * The root tier exists because `plantuml.skin`'s own `root { FontColor
  * black }` (`:9`) is merged FIRST and a theme's or `<style>`'s `root { }`
  * block is merged AFTER it in file order with `OVERWRITE_EXISTING_VALUE`
- * (`style/StyleStorage.java:102-116`) -- so it beats the skin's black for
+ * (`style/StyleIndex.java:220-229`) -- so it beats the skin's black for
  * every activity signature, exactly as `puml-theme-amiga.puml:35`'s `root
  * { FontColor #FFFFFF }` beats it for `!theme amiga` (D3, amended). The
  * port already carries that block as `theme.styleOverrides.root.fontcolor`
@@ -143,7 +143,7 @@ export function activityFontColor(theme: Theme, sname: ActivitySName): string {
   const bucket = resolveSolidBucketColor(theme.colors.elements?.[bucketKey(sname)]?.font);
   if (bucket !== undefined) return bucket;
   // add4-T2d (KLIMT-FLOOR, zepima-96-peco612): diamond's signature NESTS
-  // `SName.activity` (`StyleSignatureBasic.java:271-273`, `activityDiamond()`
+  // `SName.activity` (`StyleQueries.java:64`, `ACTIVITYDIAG_ACTIVITY_DIAMOND`
   // = root/element/activityDiagram/activity/diamond), so `skinparam
   // activityFontColor` (`FromSkinparamToStyle.java:144`, `addConFont(
   // "activity", SName.activity)`) reaches the diamond label absent a
@@ -250,7 +250,7 @@ export function activityNoteHorizontalAlignment(theme: Theme): 'left' | 'center'
  * `FromSkinparamToStyle.java:144` (`addConFont("activity", SName.activity)`
  * registers `activityFontName` -> `PName.FontName` on `SName.activity`);
  * diamond inherits the SAME bucket via its own style signature nesting
- * `SName.activity` (`StyleSignatureBasic.java:271-273`, `kafevi-44-
+ * `SName.activity` (`StyleQueries.java:64`, `kafevi-44-
  * tesu096`'s own precedent for a different property). Shaped exactly like
  * {@link activityFontColor}'s bucket tier.
  *

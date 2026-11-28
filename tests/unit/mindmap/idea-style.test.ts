@@ -130,16 +130,16 @@ mindmapDiagram {
         idea.getLabel().asList().join(''),
         style.values.FontSize?.[0],
         style.values.FontColor,
-        style.snames,
+        style.atoms.filter((a) => !a.startsWith('.')),
       ];
     });
     const boxless = ['boxless', 'element', 'mindmapDiagram', 'node', 'root'];
     expect(summary).toEqual([
-      ['regular', 'root', '30', ['darkgreen', null, 344], boxless],
-      ['regular', 'a1', '14', ['black', 'white', 4], ['element', 'mindmapDiagram', 'node', 'root']],
-      ['regular', 'a2', '30', ['darkgreen', null, 344], boxless],
-      ['regular', 'b1', '30', ['darkgreen', null, 344], boxless],
-      ['reverse', 'root', '30', ['darkgreen', null, 344], boxless],
+      ['regular', 'root', '30', ['darkgreen', null, '344'], boxless],
+      ['regular', 'a1', '14', ['black', 'white', '4'], ['element', 'mindmapDiagram', 'node', 'root']],
+      ['regular', 'a2', '30', ['darkgreen', null, '344'], boxless],
+      ['regular', 'b1', '30', ['darkgreen', null, '344'], boxless],
+      ['reverse', 'root', '30', ['darkgreen', null, '344'], boxless],
     ]);
   });
 });

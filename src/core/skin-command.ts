@@ -19,7 +19,7 @@ import type { UmlSource } from './block-extractor.js';
 import type { PreprocessorResult, SkinDirective } from './preprocessor.js';
 import { refuse, type ParseRefusal } from './parse-refusal.js';
 import { getMissingRootProperties, loadSkin, NoStyleAvailableException } from './style/StyleLoader.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
 import type { StyleBuilder } from './style/StyleBuilder.js';
 
 /** `TitledDiagram.loadSkin`'s `newSkin + ".skin"`. @see TitledDiagram.java:161 */

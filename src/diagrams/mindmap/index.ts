@@ -35,7 +35,7 @@ import { resolveScaleFactor } from '../../core/scale-command.js';
 import { BODY_ANCHOR } from '../../core/TextBlockExporter.js';
 import { TextBlockUtils } from '../../core/klimt/shape/TextBlockUtils.js';
 import type { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
 import { createMindMapDiagram } from './MindMapDiagramFactory.js';
 import type { MindMapDiagram } from './MindMapDiagram.js';
@@ -186,9 +186,7 @@ function drawFragment(
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:510-516
  */
 export function calculateMargin(diagram: MindMapDiagram): ClockwiseTopRightBottomLeft {
-  const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-    diagram.getSkinParam().getCurrentStyleBuilder(),
-  );
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
   if (style?.hasValue('Margin') === true) return style.getMargin();
   return diagram.getDefaultMargins();
 }

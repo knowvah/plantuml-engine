@@ -35,7 +35,7 @@ import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { StringMeasurer } from '../../measurer.js';
 import { isExportScaled, resolveScaleFactor } from '../../scale-command.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 import { BODY_ANCHOR } from '../../TextBlockExporter.js';
 import type { ListSpriteDiagram } from './ListSpriteDiagram.js';
 
@@ -80,9 +80,8 @@ function stringBounderFor(measurer: StringMeasurer): StringBounder {
 export function calculateBackColor(diagram: ListSpriteDiagram): HColorSimple | HColorGradient {
   const skinParam = diagram.getSkinParam();
   // `getMergedStyle` answers undefined only for an undefined builder; this diagram's always exists.
-  const style = StyleSignatureBasic.of('root', 'document', HELP_STYLE_NAME).getMergedStyle(
-    skinParam.getCurrentStyleBuilder(),
-  )!;
+  // `StyleQueries.DOCUMENT.add(getDiagramType().getStyleName())`. @see TitledDiagram.java:280-281
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(HELP_STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
   if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
   throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
@@ -122,9 +121,8 @@ export function muteColorMapper(diagram: ListSpriteDiagram): ColorMapper {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:510-516
  */
 export function calculateMargin(diagram: ListSpriteDiagram): ClockwiseTopRightBottomLeft {
-  const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-    diagram.getSkinParam().getCurrentStyleBuilder(),
-  );
+  // `getMergedStyle(StyleQueries.DOCUMENT)`. @see TextBlockExporter.java:655-656
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
   if (style?.hasValue('Margin') === true) return style.getMargin();
   return diagram.getDefaultMargins();
 }

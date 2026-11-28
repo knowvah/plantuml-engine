@@ -16,7 +16,7 @@ import { ULine } from '../../core/klimt/shape/ULine.js';
 import type { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { FtileBoxOld } from '../activity/ftile/vertical/FtileBoxOld.js';
 import { IdeaShape } from '../mindmap/IdeaShape.js';
 
@@ -101,10 +101,8 @@ export abstract class WBSTextBlock extends TextBlockMemoized {
    * @see WBSTextBlock.java:86-91
    */
   private getStyleUsed(): Style {
-    const signature = StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'arrow')
-      .addLevel(this.level)
-      .withTOBECHANGED(this.stereotype);
-    const style = signature.getMergedStyle(this.styleBuilder);
+    const signature = StyleQueries.WBSDIAG_ARROW.addLevel(this.level).withStereotype(this.stereotype);
+    const style = this.styleBuilder?.getMergedStyle(signature);
     if (style === undefined) throw new Error('NullPointerException: no wbs arrow style in the StyleBuilder');
     return style;
   }

@@ -79,7 +79,7 @@ describe('applyStyleMap -- root/element universal-selector cascade (D3)', () => 
  * `applyStyleMap`'s element buckets must merge per SName, mirroring
  * `StyleBuilder#muteStyle` (`~/git/plantuml/src/main/java/net/sourceforge/
  * plantuml/style/StyleBuilder.java:86-104`): the incoming styles are merged
- * into a COPY of the existing storage, one `StyleSignatureBasic` at a time
+ * into a COPY of the existing storage, one `StyleQuery` at a time
  * (`orig.mergeWith(modifiedStyle, MergeStrategy.OVERWRITE_EXISTING_VALUE)`),
  * so a `file` signature can never evict a `rectangle` signature. Before this
  * fix `buildStyleMapPartialTheme` replaced `colors.elements` wholesale, so
@@ -210,7 +210,7 @@ describe('applyStyleMap -- arrow-label font fold (T2, T6, D3, D4)', () => {
 // .cardinalityFontColor` (top-level fold). Oracle experiment ids refer to
 // `plans/arrow-label-font-colour/decisions.md`; `parseStyleBlock` keeps
 // declaration order, so `resolveStyleCascade`'s last-declared-wins walk
-// (`StyleStorage#computeMergedStyle`) reproduces i/k/l/m unchanged.
+// (`StyleIndex#computeMergedStyle`) reproduces i/k/l/m unchanged.
 // ---------------------------------------------------------------------------
 describe('applyStyleMap -- arrow / arrow.cardinality FontColor fold (SI26 T2)', () => {
   it('f/e: arrow { FontColor blue } -> arrowFontColor #0000FF; cardinalityFontColor #0000FF (superset match)', () => {

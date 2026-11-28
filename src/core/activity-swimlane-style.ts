@@ -13,11 +13,11 @@
 import type { PreprocessorResult } from './preprocessor.js';
 import type { Theme } from './theme.js';
 import { currentStyleBuilderOf } from './document-back-color.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
+import { StyleQueries } from './style/StyleQueries.js';
 
-/** `Swimlanes#getStyleSignature`. @see Swimlanes.java:128-133 */
-const SWIMLANE = StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'swimlane');
+/** `Swimlanes#getStyleQuery`. @see Swimlanes.java:127-130 */
+const SWIMLANE = StyleQueries.ACTIVITYDIAG_SWIMLANE;
 
 /** What the merged swimlane style holds for the two properties. */
 export interface ActivitySwimlaneStyle {
@@ -34,7 +34,7 @@ const finiteOrUndefined = (n: number): number | undefined => (Number.isFinite(n)
 /** `theme` carrying the merged swimlane style's facts, unchanged when a `<style>` block does not parse. */
 export function withActivitySwimlaneStyle(theme: Theme, pre: PreprocessorResult): Theme {
   try {
-    const style = SWIMLANE.getMergedStyle(currentStyleBuilderOf(pre));
+    const style = currentStyleBuilderOf(pre).getMergedStyle(SWIMLANE);
     if (style === undefined) return theme;
     const facts: ActivitySwimlaneStyle = {
       fontSize: finiteOrUndefined(style.value('FontSize').asDouble()),

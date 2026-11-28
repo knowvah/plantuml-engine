@@ -15,7 +15,7 @@ import type { HColor } from '../../core/style/Value.js';
 import type { ChartAxis } from './ChartAxis.js';
 import { MarkerShape, type ChartSeries } from './ChartSeries.js';
 import type { SkinParam } from './chart-skin-param.js';
-import { asNullable, back, drawLabel, fore, getScatterStyleSignature, mergedStyle, plotY } from './ChartStyles.js';
+import { asNullable, back, drawLabel, fore, getScatterStyleQuery, mergedStyle, plotY } from './ChartStyles.js';
 
 /** @see ScatterRenderer.java:115 */
 const DEFAULT_MARKER_SIZE = 8.0;
@@ -57,10 +57,10 @@ export class ScatterRenderer {
 
   /** @see ScatterRenderer.java:79-90 */
   private getScatterStyle(series: ChartSeries): Style {
-    const signature = getScatterStyleSignature();
+    const query = getScatterStyleQuery();
     const stereotype = series.getStereotype();
-    if (stereotype !== undefined) return mergedStyle(signature.withTOBECHANGED(stereotype), this.p.skinParam);
-    return mergedStyle(signature, this.p.skinParam);
+    if (stereotype !== undefined) return mergedStyle(query.withStereotype(stereotype), this.p.skinParam);
+    return mergedStyle(query, this.p.skinParam);
   }
 
   /** @see ScatterRenderer.java:92-183 */

@@ -52,7 +52,7 @@ export function renderEmptyPackageLeaf(
   if (Object.keys(colors).length > 0) nsGeo.colors = colors;
   // cdd3-T21 (E3-6): the measured stereo block + packageStyle symbol, and
   // the entity's style tags (`EntityImageEmptyPackage#getStyle`'s
-  // `withTOBECHANGED(stereotype)`, `EntityImageEmptyPackage.java:88-91`).
+  // `withStereotype(stereotype)`, `EntityImageEmptyPackage.java:88-91`).
   const icon = renderEmptyPackageIcon(nsGeo, theme, measurer, { tab: folderTab, tags: geo.stereotypeLabels ?? [] });
   // cdd5-T4e (empty-package-leaf-url-dropped): `EntityImageEmptyPackage
   // .java:148-149,168-169` brackets the drawn shapes in `ug.startUrl(url)`/

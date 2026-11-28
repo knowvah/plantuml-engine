@@ -17,7 +17,7 @@ import { UGroup, UGroupType } from '../../klimt/shape/UGroup.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import type { UStroke } from '../../klimt/UStroke.js';
 import type { Style } from '../../style/Style.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../style/StyleQuery.js';
 import type { Url } from '../../url/Url.js';
 import type { LeafImageSkinParam } from './AbstractEntityImage.js';
 import { applyBack, applyFore, asPaintColor, mergedStyleOf, styleColor } from './leaf-image-support.js';
@@ -27,7 +27,7 @@ type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl()
 /** The `startGroup`/`closeGroup` surface of concrete UGraphics. */
 type UGraphicWithGroup = UGraphic & Partial<{ startGroup(group: UGroup): void; closeGroup(): void }>;
 
-/** The four leaf names under `root/element/chenEerDiagram`. @see EntityImageChen*.java `getStyleSignature` */
+/** The four leaf names under `root/element/chenEerDiagram`. @see EntityImageChen*.java `getStyleQuery` */
 export type ChenLeafName = Extract<SName, 'chenEntity' | 'chenRelationship' | 'chenAttribute' | 'circle'>;
 
 /**
@@ -41,15 +41,14 @@ export function hasStereotype(entity: Entity, stereotype: string): boolean {
 }
 
 /**
- * `StyleSignatureBasic.of(root, element, chenEerDiagram, <leaf>[, title]).withTOBECHANGED(stereotype)
- * .getMergedStyle(skinParam.getCurrentStyleBuilder())`.
+ * `getMergedStyle(StyleQueries.CHENEER_<LEAF>[_TITLE].withStereotype(stereotype))`, spelled with `of3` over the same atoms.
  * @see EntityImageChenEntity.java:98-106
  */
 export function getChenStyle(leaf: ChenLeafName, entity: Entity, skinParam: LeafImageSkinParam, title: boolean): Style {
   const names: SName[] = ['root', 'element', 'chenEerDiagram', leaf];
   if (title) names.push('title');
-  const signature = StyleSignatureBasic.of(...names).withTOBECHANGED(entity.getStereotype());
-  return mergedStyleOf(signature, skinParam.getCurrentStyleBuilder());
+  const query = StyleQuery.of3(...names).withStereotype(entity.getStereotype());
+  return mergedStyleOf(query, skinParam.getCurrentStyleBuilder());
 }
 
 /**

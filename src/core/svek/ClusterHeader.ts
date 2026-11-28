@@ -20,7 +20,8 @@ import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
 import type { SName } from '../style/SName.js';
 import type { Style } from '../style/Style.js';
-import { StyleSignatureBasic } from '../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../style/StyleQueries.js';
+import type { StyleQuery } from '../style/StyleQuery.js';
 import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
 
 /** @see ClusterHeader.java:58-59 */
@@ -31,21 +32,30 @@ export interface ClusterHeaderResult {
   readonly stereo: TextBlock;
 }
 
-/** `getSignature`, for a group with no `USymbol` (the legacy activity partition). @see ClusterHeader.java:121-136 */
-function getSignature(styleName: SName, g: Entity): StyleSignatureBasic {
+/** `getSignature`, for a group with no `USymbol` (the legacy activity partition). @see ClusterHeader.java:152-165 */
+function getSignature(styleName: SName, g: Entity): StyleQuery {
+  if (g.getGroupType() === GroupType.STATE) return StyleQueries.STATEDIAG_STATE_NAME; // ClusterHeader.java:156-157
   if (g.getUSymbol() !== undefined) throw new Error('unported: ClusterHeader#getSignature for a USymbol group');
-  if (g.getGroupType() === GroupType.PACKAGE)
-    return StyleSignatureBasic.of('root', 'element', styleName, 'package_', 'title');
+  if (g.getGroupType() === GroupType.PACKAGE) return StyleQueries.PACKAGE_TITLE.add(styleName); // ClusterHeader.java:162-163
 
-  return StyleSignatureBasic.of('root', 'element', styleName, 'composite', 'title');
+  return StyleQueries.COMPOSITE_TITLE.add(styleName); // ClusterHeader.java:164-165
+}
+
+/**
+ * `Cluster.getDefaultStyleDefinition` for a group with no `USymbol`: the state diagram's group, a package's, else the
+ * plain group. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:288-298
+ */
+function defaultStyleDefinition(diagramStyleName: SName, groupType: GroupType | undefined): StyleQuery {
+  if (diagramStyleName === 'stateDiagram') return StyleQueries.STATEDIAG_STATE_GROUP;
+  if (groupType === GroupType.PACKAGE) return StyleQueries.PACKAGE_GROUP.add(diagramStyleName);
+  return StyleQueries.GROUP.add(diagramStyleName);
 }
 
 /** @see ClusterHeader.java:113-119 */
 function getStyle(styleName: SName, g: Entity, skinParam: LeafImageSkinParam): Style {
-  const style = getSignature(styleName, g)
-    .withTOBECHANGED(g.getStereotype())
-    .with(g.getStereostyles())
-    .getMergedStyle(skinParam.getCurrentStyleBuilder());
+  const style = skinParam
+    .getCurrentStyleBuilder()
+    .getMergedStyle(getSignature(styleName, g).withStereotype(g.getStereotype()).withStereostyles(g.getStereostyles()));
   if (style === undefined) throw new Error('NullPointerException: no title style merged for the group');
   return style;
 }
@@ -97,9 +107,11 @@ function getStereoBlock(
   const visibleStereotypes = drawnStereotypeLabels(g, skinParam, portionShower);
   if (visibleStereotypes.length === 0) return TextBlockUtils.empty(0, 0);
 
-  const style = StyleSignatureBasic.of('root', 'element', styleName, 'package_', 'group')
-    .forStereotypeItself(g.getStereotype())
-    .getMergedStyle(skinParam.getCurrentStyleBuilder());
+  // ClusterHeader.java:209-213: `Cluster.getDefaultStyleDefinition(diagram, uSymbol, groupType)`, for a group with no
+  // `USymbol` (`getSignature` refuses one).
+  const style = skinParam
+    .getCurrentStyleBuilder()
+    .getMergedStyle(defaultStyleDefinition(styleName, g.getGroupType()).forStereotypeItself(g.getStereotype()));
   if (style === undefined) throw new Error('NullPointerException: no stereotype style merged for the group');
 
   const fontConfiguration = bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet()));

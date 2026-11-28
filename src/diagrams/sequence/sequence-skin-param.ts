@@ -1,7 +1,7 @@
 /**
  * The sequence engine's style seam (sdd1 D1-D4): the style half of
  * upstream's `SkinParam` replayed per command, each sequence element's
- * `getStyleSignature`/`getUsedStyles`, and {@link paintOf}, the reads the
+ * `getStyleQuery`/`getUsedStyles`, and {@link paintOf}, the reads the
  * `skin/rose/ComponentRose*` classes make off the resulting `Style`.
  *
  * Upstream every event captures `getSkinParam().getCurrentStyleBuilder()`
@@ -36,13 +36,12 @@ import {
   type SkinParam as StyleSkinParam,
 } from '../../core/style/mindmap-style-builder.js';
 import { MergeStrategy } from '../../core/style/MergeStrategy.js';
-import { StyleParsingException } from '../../core/style/parser/StyleParser.js';
+import { StyleParsingException } from '../../core/style/parser/StyleParsingException.js';
 import { trin } from '../../core/string-utils-trim.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import type { StyleSignature } from '../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { Url } from '../../core/url/Url.js';
 
@@ -268,8 +267,8 @@ export type GroupingType = 'START' | 'START_PARTITION' | 'ELSE' | 'END';
 /** `SName.root, SName.element, SName.sequenceDiagram`, the head of every sequence signature. */
 const SEQUENCE: readonly SName[] = ['root', 'element', 'sequenceDiagram'];
 
-function sequenceSignature(...names: SName[]): StyleSignatureBasic {
-  return StyleSignatureBasic.of(...SEQUENCE, ...names);
+function sequenceQuery(...names: SName[]): StyleQuery {
+  return StyleQuery.of3(...SEQUENCE, ...names);
 }
 
 /** Each `ComponentType`'s SNames after `root, element, sequenceDiagram`. @see ComponentType.java:75-108 */
@@ -288,51 +287,51 @@ const COMPONENT_TYPE_SNAMES: Readonly<Record<SequenceComponentType, readonly SNa
 };
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/ComponentType.java:75-111 */
-export function componentTypeStyleSignature(type: SequenceComponentType): StyleSignatureBasic {
-  return sequenceSignature(...COMPONENT_TYPE_SNAMES[type]);
+export function componentTypeStyleQuery(type: SequenceComponentType): StyleQuery {
+  return sequenceQuery(...COMPONENT_TYPE_SNAMES[type]);
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/AbstractMessage.java:75-78 */
-export function messageStyleSignature(stereotype?: Stereotype): StyleSignature {
-  return sequenceSignature('arrow').withTOBECHANGED(stereotype);
+export function messageStyleQuery(stereotype?: Stereotype): StyleQuery {
+  return sequenceQuery('arrow').withStereotype(stereotype);
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/ParticipantType.java:54-82 */
-export function participantTypeStyleSignature(kind: SequenceParticipantSName): StyleSignatureBasic {
-  return sequenceSignature(kind);
+export function participantTypeStyleQuery(kind: SequenceParticipantSName): StyleQuery {
+  return sequenceQuery(kind);
 }
 
-/** `type.getStyleSignature().addClickable(getUrl())`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Participant.java:82-84 */
-export function participantStyleSignature(kind: SequenceParticipantSName, url?: Url): StyleSignatureBasic {
-  return participantTypeStyleSignature(kind).addClickable(url);
+/** `type.getStyleQuery().addClickable(getUrl())`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Participant.java:82-84 */
+export function participantStyleQuery(kind: SequenceParticipantSName, url?: Url): StyleQuery {
+  return participantTypeStyleQuery(kind).addClickable(url);
 }
 
 /** `getNoteStyle(keyword).getDefaultStyleDefinition()`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/NoteStyle.java:66-74 */
-export function noteStyleSignature(kind: SequenceNoteStyle): StyleSignatureBasic {
-  if (kind === 'note') return sequenceSignature('note');
-  return sequenceSignature('note', kind);
+export function noteStyleQuery(kind: SequenceNoteStyle): StyleQuery {
+  if (kind === 'note') return sequenceQuery('note');
+  return sequenceQuery('note', kind);
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Grouping.java:59-63 */
-export function groupingStyleSignature(type: GroupingType): StyleSignatureBasic {
-  if (type === 'START_PARTITION') return sequenceSignature('partition');
-  return sequenceSignature('group');
+export function groupingStyleQuery(type: GroupingType): StyleQuery {
+  if (type === 'START_PARTITION') return sequenceQuery('partition');
+  return sequenceQuery('group');
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Grouping.java:65-69 */
-export function groupingHeaderStyleSignature(type: GroupingType): StyleSignatureBasic {
-  if (type === 'START_PARTITION') return sequenceSignature('partition', 'header');
-  return sequenceSignature('groupHeader');
+export function groupingHeaderStyleQuery(type: GroupingType): StyleQuery {
+  if (type === 'START_PARTITION') return sequenceQuery('partition', 'header');
+  return sequenceQuery('groupHeader');
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Reference.java:66-68 */
-export function referenceStyleSignature(): StyleSignatureBasic {
-  return sequenceSignature('reference');
+export function referenceStyleQuery(): StyleQuery {
+  return sequenceQuery('reference');
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Reference.java:70-72 */
-export function referenceHeaderStyleSignature(): StyleSignatureBasic {
-  return sequenceSignature('referenceHeader');
+export function referenceHeaderStyleQuery(): StyleQuery {
+  return sequenceQuery('referenceHeader');
 }
 
 // ---------------------------------------------------------------------------
@@ -345,15 +344,15 @@ export function referenceHeaderStyleSignature(): StyleSignatureBasic {
  * one that does not, `StyleLoader#getMissingRootProperties`), so only a
  * hand-built empty builder reaches the throw.
  */
-function mergedStyle(signature: StyleSignature, builder: StyleBuilder): Style {
-  const style = signature.getMergedStyle(builder);
+function mergedStyle(signature: StyleQuery, builder: StyleBuilder): Style {
+  const style = builder.getMergedStyle(signature);
   if (style === undefined) throw new Error(`NullPointerException: no style matches ${signature.toString()}`);
   return style;
 }
 
-/** `type.getStyleSignature().withTOBECHANGED(stereotype).getMergedStyle(b)` (`MutingLine.java:105-106`, `LiveBoxesDrawer.java:140`). @see ComponentType.java:75-111 */
+/** `type.getStyleQuery().withStereotype(stereotype).getMergedStyle(b)` (`MutingLine.java:105-106`, `LiveBoxesDrawer.java:140`). @see ComponentType.java:75-111 */
 export function componentStyle(builder: StyleBuilder, type: SequenceComponentType, stereotype?: Stereotype): Style {
-  return mergedStyle(componentTypeStyleSignature(type).withTOBECHANGED(stereotype), builder);
+  return mergedStyle(componentTypeStyleQuery(type).withStereotype(stereotype), builder);
 }
 
 /** `ComponentType.NEWPAGE`, merged in the constructor. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Newpage.java:48-58 */
@@ -376,7 +375,7 @@ export function dividerStyle(builder: StyleBuilder): Style {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/AbstractMessage.java:67-73
  */
 export function messageStyle(builder: StyleBuilder, stereotype?: Stereotype, arrowColor?: HColor): Style {
-  return mergedStyle(messageStyleSignature(stereotype), builder).eventuallyOverride('LineColor', arrowColor);
+  return mergedStyle(messageStyleQuery(stereotype), builder).eventuallyOverride('LineColor', arrowColor);
 }
 
 /**
@@ -392,10 +391,10 @@ export function participantStyle(
   url?: Url,
   colors?: Colors,
 ): { readonly style: Style; readonly stereo: Style } {
-  const signature = participantStyleSignature(kind, url);
-  const style = mergedStyle(signature.withTOBECHANGED(stereotype), builder).eventuallyOverride(colors);
+  const signature = participantStyleQuery(kind, url);
+  const style = mergedStyle(signature.withStereotype(stereotype), builder).eventuallyOverride(colors);
   const stereo = style.mergeWith(
-    signature.forStereotypeItself(stereotype).getMergedStyle(builder),
+    builder.getMergedStyle(signature.forStereotypeItself(stereotype)),
     MergeStrategy.OVERWRITE_EXISTING_VALUE,
   );
   return { style, stereo };
@@ -413,19 +412,19 @@ export function noteStyle(
   stereotype?: Stereotype,
   colors?: Colors,
 ): Style {
-  let signature = noteStyleSignature(kind);
+  let signature = noteStyleQuery(kind);
   if (stereotype !== undefined) signature = signature.mergeWith(stereotypeStyles(stereotype, builder));
   return mergedStyle(signature, builder).eventuallyOverride(colors);
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Grouping.java:79-81 */
-function groupingNestedHeaderStyleSignature(): StyleSignatureBasic {
-  return sequenceSignature('group', 'header');
+function groupingNestedHeaderStyleQuery(): StyleQuery {
+  return sequenceQuery('group', 'header');
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Reference.java:82-84 */
-function referenceNestedHeaderStyleSignature(): StyleSignatureBasic {
-  return sequenceSignature('reference', 'header');
+function referenceNestedHeaderStyleQuery(): StyleQuery {
+  return sequenceQuery('reference', 'header');
 }
 
 /**
@@ -437,13 +436,13 @@ function referenceNestedHeaderStyleSignature(): StyleSignatureBasic {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Reference.java:85-97
  */
 function nestedHeaderStyle(
-  flatSignature: StyleSignature,
-  nestedSignature: StyleSignatureBasic,
+  flatSignature: StyleQuery,
+  nestedSignature: StyleQuery,
   parent: Style,
   builder: StyleBuilder,
 ): Style {
   const flat = mergedStyle(flatSignature, builder);
-  const nested = nestedSignature.getMergedStyle(builder);
+  const nested = builder.getMergedStyle(nestedSignature);
   return flat.mergeNestedChildOver(nested, parent, MergeStrategy.OVERWRITE_EXISTING_VALUE);
 }
 
@@ -457,14 +456,13 @@ function nestedHeaderStyle(
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Grouping.java:83-112
  */
 export function groupingStyle(builder: StyleBuilder, type: GroupingType, header: boolean, backColor?: HColor): Style {
-  if (!header)
-    return mergedStyle(groupingStyleSignature(type), builder).eventuallyOverride('BackGroundColor', backColor);
+  if (!header) return mergedStyle(groupingStyleQuery(type), builder).eventuallyOverride('BackGroundColor', backColor);
   if (type === 'START_PARTITION')
-    return mergedStyle(groupingHeaderStyleSignature(type), builder).eventuallyOverride('BackGroundColor', backColor);
-  const parent = mergedStyle(groupingStyleSignature(type), builder);
+    return mergedStyle(groupingHeaderStyleQuery(type), builder).eventuallyOverride('BackGroundColor', backColor);
+  const parent = mergedStyle(groupingStyleQuery(type), builder);
   return nestedHeaderStyle(
-    groupingHeaderStyleSignature(type),
-    groupingNestedHeaderStyleSignature(),
+    groupingHeaderStyleQuery(type),
+    groupingNestedHeaderStyleQuery(),
     parent,
     builder,
   ).eventuallyOverride('BackGroundColor', backColor);
@@ -478,9 +476,9 @@ export function groupingStyle(builder: StyleBuilder, type: GroupingType, header:
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Reference.java:66-112
  */
 export function referenceStyle(builder: StyleBuilder, header: boolean): Style {
-  const style = mergedStyle(referenceStyleSignature(), builder);
+  const style = mergedStyle(referenceStyleQuery(), builder);
   if (!header) return style;
-  return nestedHeaderStyle(referenceHeaderStyleSignature(), referenceNestedHeaderStyleSignature(), style, builder);
+  return nestedHeaderStyle(referenceHeaderStyleQuery(), referenceNestedHeaderStyleQuery(), style, builder);
 }
 
 /**
@@ -489,7 +487,7 @@ export function referenceStyle(builder: StyleBuilder, header: boolean): Style {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/Doll.java:103-114
  */
 export function dollStyle(builder: StyleBuilder, stereotype?: Stereotype, boxColor?: HColor): Style {
-  const signature = componentTypeStyleSignature('ENGLOBER').withTOBECHANGED(stereotype);
+  const signature = componentTypeStyleQuery('ENGLOBER').withStereotype(stereotype);
   return mergedStyle(signature, builder).eventuallyOverride('BackGroundColor', boxColor);
 }
 

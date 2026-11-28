@@ -61,7 +61,7 @@ export const ELEMENT_ROUND_CORNER = 5.0;
 /**
  * cdd7 T2b (xuloxo-85-vibu502): `EntityImageDescription.java:168-169` --
  * `styleTitle.value(PName.RoundCorner/DiagonalCorner)`, where `styleTitle`
- * is stereotype-signed (`withTOBECHANGED`, `:151-153`), so the
+ * is stereotype-signed (`withStereotype`, `:151-153`), so the
  * `<sname>RoundCorner<<label>>` / `<sname>DiagonalCorner<<label>>` tier
  * (`FromSkinparamToStyle.java:275-276`, +1000 at `:396-408`) outranks
  * {@link ELEMENT_ROUND_CORNER} and the `0` diagonal default. C4's
@@ -134,7 +134,7 @@ export function titleAlignmentFor(symbolKeyword: USymbol, theme: Pick<Theme, 'co
  */
 export function resolveBackcolor(classifier: ClassifierGeo, theme: ScaledTheme, symbolKeyword: USymbol): Paint {
   // cdd6 T2a (D2): below the inline colour, `styleTitle`'s BackGroundColor
-  // is stereotype-signed (`withTOBECHANGED`, `EntityImageDescription.java
+  // is stereotype-signed (`withStereotype`, `EntityImageDescription.java
   // :151-153`), so `<sname>BackgroundColor<<label>>` (+1000) outranks the
   // plain tier -- jar probe `rectangle<<person>> { BackgroundColor #08427B }`.
   const own = theme.colors.elements?.[symbolKeyword];
@@ -164,8 +164,8 @@ function resolvedPaint(spec: string | Paint): Paint {
   return typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
 }
 
-/** The leaf's style-matching stereotype labels (`withTOBECHANGED(stereotype)`
- *  matches every label, `StyleSignatureBasic.java:119-132`). */
+/** The leaf's style-matching stereotype labels (`withStereotype(stereotype)`
+ *  matches every label, `StyleQuery.java:93-104`). */
 export function leafTags(classifier: ClassifierGeo): readonly string[] {
   return classifier.stereotypeLabels ?? [];
 }
@@ -233,7 +233,7 @@ function recolor(font: FontConfiguration, color: string | undefined): FontConfig
 /**
  * The leaf's three text fonts (`EntityImageDescription.java:172-174`), each
  * through its own signature's T1a tiers: `fcTitle` (`{<sname>, title}`,
- * {@link elementTitleFontColor}), `fc` (`{<sname>}` withTOBECHANGED: the
+ * {@link elementTitleFontColor}), `fc` (`{<sname>}` withStereotype: the
  * `FontColor<<label>>` tier over the plain font `textFont` already reads),
  * `fcStereo` (`{<sname>, stereotype}` forStereotypeItself,
  * {@link elementStereoFontColor}). Jar probe: `Foo` (display == code) draws

@@ -14,7 +14,7 @@
  * (`style/ValueImpl.java:51-55`, `StyleBuilder.java:121-123`), skinparam
  * converts included (`FromSkinparamToStyle.java:357`), and a merge keeps
  * the higher priority (`DarkString.java:54-57,73-78`) whatever the
- * selector (`StyleStorage.java:101-115`). So a `<style> root {
+ * selector (`StyleIndex.java:220-229`). So a `<style> root {
  * BackgroundColor }` declared after `plantuml.skin`'s `activityDiagram {
  * circle { start, stop, end { ... } } }` (`plantuml.skin:376-381`) -- every
  * document declaration is, the document continues the skin's counter --
@@ -33,11 +33,11 @@ import type { Theme } from './theme.js';
 import { HColorSet } from './klimt/color/HColorSet.js';
 import { HColorSimple } from './klimt/color/HColorSimple.js';
 import { buildMindmapStyleBuilder } from './style/mindmap-style-builder.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
 import type { PName } from './style/PName.js';
 import type { Style } from './style/Style.js';
 import type { StyleBuilder } from './style/StyleBuilder.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleQueries } from './style/StyleQueries.js';
 
 /** One circle's two painted colours, `undefined` when unresolvable. */
 export interface ActivityCircleColors {
@@ -85,7 +85,9 @@ export function paintOf(style: Style, name: PName, isDark: boolean): Paint | und
 /** The merged style of `root, element, activityDiagram, circle, <leaf>`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/activitydiagram3/ftile/vcompact/VCompactFactory.java:99-109 */
 function circleColors(builder: StyleBuilder, leaf: 'start' | 'stop', isDark: boolean): ActivityCircleColors {
-  const style = StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'circle', leaf).getMergedStyle(builder);
+  // VCompactFactory.java:101,109
+  const query = leaf === 'start' ? StyleQueries.ACTIVITYDIAG_CIRCLE_START : StyleQueries.ACTIVITYDIAG_CIRCLE_STOP;
+  const style = builder.getMergedStyle(query);
   if (style === undefined) return { back: undefined, line: undefined };
   return { back: paintOf(style, 'BackGroundColor', isDark), line: paintOf(style, 'LineColor', isDark) };
 }

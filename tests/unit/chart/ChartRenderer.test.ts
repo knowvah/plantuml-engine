@@ -308,7 +308,7 @@ describe('series (T3b)', () => {
       'scatter [50]',
     ]);
     expect(svg).toContain('<rect x="265" y="205" width="10" height="10" fill="#F00"');
-    const unknown = drawStyled('chartDiagram {\nscatter {\nMarkerShape hexagon\nMarkerSize abc\n}\n}', [
+    const unknown = drawStyled('chartDiagram {\nscatter {\nMarkerShape hexagon\n}\n}', [
       'h-axis [A]',
       'v-axis 0 --> 100',
       'scatter [50]',
@@ -320,7 +320,10 @@ describe('series (T3b)', () => {
     const source = ['h-axis [A]', 'bar [50]'];
     expect(drawStyled('chartDiagram {\nbar {\nBarWidth 0.5\n}\n}', source)).toContain('width="200"');
     expect(drawStyled('chartDiagram {\nbar {\nBarWidth 2\n}\n}', source)).toContain('width="240"');
-    expect(drawStyled('chartDiagram {\nbar {\nBarWidth abc\n}\n}', source)).toContain('width="240"');
+    // A non-numeric BarWidth is a style error now (RawStyleParser.java:236-275, `isNumeric`).
+    expect(() => drawStyled('chartDiagram {\nbar {\nBarWidth abc\n}\n}', source)).toThrow(
+      "Invalid value 'abc' for BarWidth: a number is expected",
+    );
   });
 
   it('a stereotype reaches bar, line, area and scatter', () => {

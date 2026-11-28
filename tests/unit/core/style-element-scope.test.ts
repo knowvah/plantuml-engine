@@ -1,7 +1,7 @@
 /**
  * T2a: element colours through the StyleBuilder. Expected values are the jar's
- * (`StyleSignatureBasic.of(...).getMergedStyle(builder).value(...)`,
- * `StyleStorage.java:102-116`), each case citing the element's own Java.
+ * (`builder.getMergedStyle(StyleQuery.of3(...)).value(...)`,
+ * `StyleIndex.java:220-229`), each case citing the element's own Java.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -161,7 +161,7 @@ describe('elementScopeColors: D3, D3a', () => {
     expect(colors['note']).toEqual({ background: AAA, border: BBB, font: CCC });
   });
 
-  it('`root` and `element` reach them too (subset rule, StyleSignatureBasic.java:194-220)', () => {
+  it('`root` and `element` reach them too (subset rule, StyleAtomTrie.java:123-137)', () => {
     expect(scope(style(`root { LineColor ${BBB} }`), 'description')['node']?.border).toBe(BBB);
     expect(scope(style(`element { FontColor ${CCC} }`), 'class')['note']?.font).toBe(CCC);
   });
@@ -170,7 +170,7 @@ describe('elementScopeColors: D3, D3a', () => {
     expect(scope(style(`sequenceDiagram { BackgroundColor ${AAA} }`), 'class')['note']).toBeUndefined();
   });
 
-  it('the last declaration wins, even re-declaring a selector (StyleStorage.java:102-116, D1)', () => {
+  it('the last declaration wins, even re-declaring a selector (StyleIndex.java:220-229, D1)', () => {
     const css = `classDiagram {\n note { BackgroundColor ${AAA} }\n}\nnote { BackgroundColor ${BBB} }\nclassDiagram {\n note { BackgroundColor ${CCC} }\n}`;
     expect(scope(style(css), 'class')['note']?.background).toBe(CCC);
   });
@@ -335,7 +335,7 @@ describe('buildTheme merges the scope (D2)', () => {
     expect(resolveElementPaint(theme, 'component', 'background')).toBe(AAA);
   });
 
-  it('a stereotype value stays above it (StyleSignatureBasic#withTOBECHANGED, EntityImageDescription.java:152-160)', () => {
+  it('a stereotype value stays above it (StyleQuery#withStereotype, EntityImageDescription.java:152-160)', () => {
     const css = `component {\n BackgroundColor ${AAA}\n .tag { BackgroundColor ${BBB} }\n}`;
     const theme = themeOf(`${style(css)}\n[C] <<tag>>`, 'description');
     expect(resolveElementPaint(theme, 'component', 'background', ['tag'])).toBe(BBB);
@@ -371,7 +371,8 @@ describe('buildTheme merges the scope (D2)', () => {
   });
 
   it('a `<style>` the parser rejects keeps even a foreign prefix flat: no signature applies (D6, D6a)', () => {
-    const body = style(`objectDiagram {\n note { BackgroundColor ${AAA} }\n}\nnote { FontSize }\n}`);
+    // `LineThickness abc` is refused by RawStyleParser#checkNumericValue (RawStyleParser.java:259-283).
+    const body = style(`objectDiagram {\n note { BackgroundColor ${AAA} }\n}\nnote { LineThickness abc }\n}`);
     expect(themeOf(body, 'class').colors.elements?.['note']?.background).toBe(AAA);
   });
 

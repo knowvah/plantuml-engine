@@ -5,7 +5,7 @@
  *
  * Upstream: svek/ClusterDecoration.java (94 ln) — ported in full, adapted
  * for the missing `Style`/`StyleBuilder`/`PName`/`SName` system (grep of
- * this codebase confirms `StyleSignatureBasic`/`PName`/`SName`-as-a-real-
+ * this codebase confirms `StyleQuery`/`PName`/`SName`-as-a-real-
  * type do not exist here — a separate, unstarted mission). `backColor`/
  * `borderColor`/`shadowing`/`roundCorner`/`diagonalCorner`/both
  * alignments arrive here already resolved by the caller, the same

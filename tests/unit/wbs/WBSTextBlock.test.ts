@@ -27,7 +27,7 @@ import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import type { Style } from '../../../src/core/style/Style.js';
 import type { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import { FtileBoxOld } from '../../../src/diagrams/activity/ftile/vertical/FtileBoxOld.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import type { SkinParam } from '../../../src/diagrams/mindmap/mindmap-skin-param.js';
@@ -66,13 +66,13 @@ function fakeIdea(skin: SkinParam, spec: IdeaSpec = {}): WElementSlice {
   const names = shape === IdeaShape.NONE ? (['leafNode', 'boxless'] as const) : (['leafNode'] as const);
   const level = spec.level ?? 2;
   const stereotype = Stereotype.build(spec.stereotype);
-  const signature = StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node', ...names).addLevel(level);
+  const signature = StyleQuery.of3('root', 'element', 'wbsDiagram', 'node', ...names).addLevel(level);
   return {
     getLevel: () => level,
     getLabel: () => Display.getWithNewlines(Pragma.createEmpty(), spec.text ?? 'Line 1'),
     getShape: () => shape,
     getStereotype: () => stereotype,
-    getStyle: (): Style => signature.getMergedStyle(skin.getCurrentStyleBuilder())!,
+    getStyle: (): Style => skin.getCurrentStyleBuilder().getMergedStyle(signature)!,
     getStyleBuilder: () => skin.getCurrentStyleBuilder(),
     withBackColor: spec.withBackColor ?? ((s) => s),
     setGeometry: () => undefined,
@@ -285,7 +285,7 @@ wbsDiagram {
 
   it('no merged arrow style (null upstream) is the NPE Java hits in drawLine', () => {
     const skin = skinParam();
-    // StyleSignatureBasic.getMergedStyle(null) is null (StyleSignatureBasic.java:253-259).
+    // An absent builder answers no style (the old signature's `getMergedStyle(undefined)` was undefined).
     const idea = { ...fakeIdea(skin), getStyleBuilder: () => undefined as unknown as StyleBuilder };
     const p = new Probe(skin, idea, skin.atomOps);
     expect(() => p.line(svgGraphic(), 0, 0, 1, 0)).toThrow(/NullPointerException/);

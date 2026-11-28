@@ -103,6 +103,14 @@ export interface PreprocessorResult {
    */
   readonly stylePositions: readonly (number | undefined)[];
   /**
+   * sie T15: parallel to {@link styles}, the document position of each line of a multi-line `<style>` block's sheet
+   * (`styles[i].split('\n')[k]` stood at `styleLinePositions[i][k]`), as the `StringLocated`s
+   * `CommandStyleMultilinesCSS` hands the parser carry their own location (CommandStyleMultilinesCSS.java:88-98).
+   * `undefined` for a single-line `<style>` or an imported sheet (they report no line of their own, 96380842043) and
+   * on a hand-built result.
+   */
+  readonly styleLinePositions?: readonly (readonly (number | undefined)[] | undefined)[];
+  /**
    * cdd3-T27: upstream's `BlockUml#data` before `Jaws.mutateExpands1` -- the
    * TIM result list with the lines the collector consumed kept in place,
    * substituted, un-trimmed, and a stdlib sprite compiled to the one line the
@@ -425,6 +433,7 @@ function resultOf(context: TContext): PreprocessorResult {
     skinDirectives: collector.skinDirectives,
     styles: collector.styles,
     stylePositions: collector.stylePositions,
+    styleLinePositions: collector.styleLinePositions,
     skinparam: collector.skinparam,
     declarationOrder: { skinparam: collector.skinparamOrder, styles: collector.styleOrder },
     skinparamAssignments: collector.skinparamAssignments,

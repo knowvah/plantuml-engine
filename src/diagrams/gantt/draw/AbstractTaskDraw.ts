@@ -19,8 +19,8 @@ import type { Pragma } from '../../../core/skin/Pragma.js';
 import type { Stereotype } from '../../../core/stereo/Stereotype.js';
 import type { Style } from '../../../core/style/Style.js';
 import type { StyleBuilder } from '../../../core/style/StyleBuilder.js';
-import type { StyleSignature } from '../../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../../core/style/StyleSignatureBasic.js';
+import type { StyleQuery } from '../../../core/style/StyleQuery.js';
+import { StyleQueries } from '../../../core/style/StyleQueries.js';
 import type { HColorSet } from '../../../core/style/Value.js';
 import { Opale } from '../../../core/svek/image/Opale.js';
 import type { Url } from '../../../core/url/Url.js';
@@ -38,12 +38,12 @@ import type { FingerPrint } from './FingerPrint.js';
 import type { TaskDraw } from './TaskDraw.js';
 
 /**
- * `StyleSignature#getMergedStyle` answers `null` upstream when no style matches and the caller
+ * `StyleBuilder#getMergedStyle` answers `null` upstream when no style matches and the caller
  * dereferences it (NullPointerException); the port narrows with a throw.
  */
-export function mergedStyleOf(signature: StyleSignature, styleBuilder: StyleBuilder): Style {
-  const style = signature.getMergedStyle(styleBuilder);
-  if (style === undefined) throw new Error('NullPointerException: no style for ' + String(signature));
+export function mergedStyleOf(query: StyleQuery, styleBuilder: StyleBuilder): Style {
+  const style = styleBuilder.getMergedStyle(query);
+  if (style === undefined) throw new Error('NullPointerException: no style for ' + String(query));
   return style;
 }
 
@@ -68,7 +68,7 @@ export function closeUrl(ug: UGraphic): void {
  *
  * `colors` is `null` upstream when a task has none (`core/TaskImpl.java:329-331`), so it is
  * `CenterBorderColor | undefined` here and every read keeps the Java null check. The Java
- * package-private `getStyleSignature()` is `protected abstract`; `HColor#bg()` is `new Back(..)`
+ * package-private `getStyleQuery()` is `protected abstract`; `HColor#bg()` is `new Back(..)`
  * and `ug.apply(HColor)` is `new Fore(..)`.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/AbstractTaskDraw.java:71-240
@@ -133,11 +133,11 @@ export abstract class AbstractTaskDraw implements TaskDraw {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/AbstractTaskDraw.java:117 */
-  protected abstract getStyleSignature(): StyleSignature;
+  protected abstract getStyleQuery(): StyleQuery;
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/AbstractTaskDraw.java:119-121 */
-  #getStyleSignatureUnstarted(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'task', 'unstarted');
+  #getStyleSignatureUnstarted(): StyleQuery {
+    return StyleQueries.GANTTDIAG_TASK_UNSTARTED;
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/AbstractTaskDraw.java:123-128 */
@@ -166,12 +166,12 @@ export abstract class AbstractTaskDraw implements TaskDraw {
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/AbstractTaskDraw.java:141-143 */
   protected getStyle(): Style {
-    return mergedStyleOf(this.getStyleSignature(), this.#styleBuilder);
+    return mergedStyleOf(this.getStyleQuery(), this.#styleBuilder);
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/AbstractTaskDraw.java:145-149 */
   public getTitleWidth(stringBounder: StringBounder): number {
-    const style = mergedStyleOf(this.getStyleSignature(), this.getStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), this.getStyleBuilder());
     const margin = style.getMargin();
     return margin.getLeft() + this.getTitle().calculateDimension(stringBounder).getWidth() + margin.getRight();
   }
@@ -268,7 +268,7 @@ export abstract class AbstractTaskDraw implements TaskDraw {
    */
   protected getOpaleNote(): Opale {
     const style = mergedStyleOf(
-      StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'note').withTOBECHANGED(this.noteStereotype),
+      StyleQueries.GANTTDIAG_NOTE.withStereotype(this.noteStereotype),
       this.getStyleBuilder(),
     );
 

@@ -5,7 +5,7 @@ import { refuse, type ParseRefusal } from '../../core/parse-refusal.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
 import { matchSpriteCommand } from '../../core/sprite-commands.js';
 import { buildMindmapStyleBuilder } from '../../core/style/mindmap-style-builder.js';
-import { StyleParsingException } from '../../core/style/parser/StyleParser.js';
+import { StyleParsingException } from '../../core/style/parser/StyleParsingException.js';
 import { trin } from '../../core/string-utils-trim.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';

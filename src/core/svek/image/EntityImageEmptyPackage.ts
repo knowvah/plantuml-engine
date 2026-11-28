@@ -23,8 +23,8 @@ import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { UStroke } from '../../klimt/UStroke.js';
 import { ColorType } from '../../abel/ColorType.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
 import type { Url } from '../../url/Url.js';
 import { ClusterDecoration } from '../ClusterDecoration.js';
 import { PackageStyle, type PackageStyleName } from '../PackageStyle.js';
@@ -71,10 +71,10 @@ interface PackageLook {
 }
 
 /** `getStyle()` then `style.eventuallyOverride(colors)`, and the colours, stroke and title built from it. @see EntityImageEmptyPackage.java:98-120 */
-function readLook(entity: Entity, skinParam: EmptyPackageSkinParam, signature: StyleSignature): PackageLook {
+function readLook(entity: Entity, skinParam: EmptyPackageSkinParam, query: StyleQuery): PackageLook {
   const colors = entity.getColors();
   const set = skinParam.getIHtmlColorSet();
-  const merged = signature.withTOBECHANGED(entity.getStereotype()).getMergedStyle(skinParam.getCurrentStyleBuilder());
+  const merged = skinParam.getCurrentStyleBuilder().getMergedStyle(query.withStereotype(entity.getStereotype()));
   if (merged === undefined) throw new Error('NullPointerException: no package title style merged');
   const style = merged.eventuallyOverride(colors);
   const fontConfiguration = bridgeFontConfiguration(style.getFontConfiguration(set));
@@ -129,16 +129,16 @@ export class EntityImageEmptyPackage extends AbstractEntityImage {
   private readonly titleAlignment: HorizontalAlignment;
   private readonly stereotypeAlignment: HorizontalAlignment;
 
-  /** `{root, element, <diagram style name>, package_, title}`. @see EntityImageEmptyPackage.java:94-96 */
-  override getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', this.getStyleName(), 'package_', 'title');
+  /** `PACKAGE_TITLE.add(getStyleName())`. @see EntityImageEmptyPackage.java:87-89 */
+  override getStyleQuery(): StyleQuery {
+    return StyleQueries.PACKAGE_TITLE.add(this.getStyleName());
   }
 
   /** @see EntityImageEmptyPackage.java:103-143 */
   constructor(entity: Entity, skinParam: EmptyPackageSkinParam, portionShower: PortionShower) {
     super(entity, skinParam);
     this.url = entity.getUrl99();
-    const look = readLook(entity, skinParam, this.getStyleSignature());
+    const look = readLook(entity, skinParam, this.getStyleQuery());
     this.borderColor = look.borderColor;
     this.shadowing = look.shadowing;
     this.stroke = look.stroke;

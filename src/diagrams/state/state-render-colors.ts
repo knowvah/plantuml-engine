@@ -126,7 +126,7 @@ function resolveStateBackgroundByStereo(node: Pick<StateNodeGeo, 'stereotype'>, 
 
 /**
  * `resolveStateFill` PLUS the `state`-element bucket tier, for the call
- * sites that share jar's `EntityImageStateCommon` StyleSignature (plain
+ * sites that share jar's `EntityImageStateCommon` StyleQuery (plain
  * leaf box, composite box, choice/history/deepHistory pseudostates) -- NOT
  * initial/final/fork/join/syncBar, which keep their OWN distinct default
  * colors and stay on the plain {@link resolveStateFill} (module doc

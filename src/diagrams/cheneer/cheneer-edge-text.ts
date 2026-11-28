@@ -24,8 +24,7 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../../core/klimt/shape/TextBlockUtils.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import type { StyleSignature } from '../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerSkinParam } from './cheneer-skin-param.js';
 
 /** `getMessageTextAlignment`'s default for a non-state diagram. @see SvekEdge.java:376-381 */
@@ -59,15 +58,13 @@ export interface ChenEdgeTextContext {
 }
 
 /** `getDefaultStyleDefinitionArrow`. @see GraphvizImageBuilder.java:112-118 */
-function arrowSignature(link: Link): StyleSignature {
-  return StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'arrow').withTOBECHANGED(link.getStereotype());
+function arrowSignature(link: Link): StyleQuery {
+  return StyleQuery.of3('root', 'element', STYLE_NAME, 'arrow').withStereotype(link.getStereotype());
 }
 
 /** `getStyleArrowCardinality`. @see GraphvizImageBuilder.java:120-126 */
-function cardinalitySignature(link: Link): StyleSignature {
-  return StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'arrow', 'cardinality').withTOBECHANGED(
-    link.getStereotype(),
-  );
+function cardinalitySignature(link: Link): StyleQuery {
+  return StyleQuery.of3('root', 'element', STYLE_NAME, 'arrow', 'cardinality').withStereotype(link.getStereotype());
 }
 
 /** `link.getStyleBuilder()`: the builder current when the link was made (typed `object` on the `abel` stub). */
@@ -77,8 +74,8 @@ function styleBuilderOf(link: Link): StyleBuilder {
   return builder;
 }
 
-function fontOf(signature: StyleSignature, link: Link, skinParam: ChenEerSkinParam): FontConfiguration {
-  const style = signature.getMergedStyle(styleBuilderOf(link));
+function fontOf(signature: StyleQuery, link: Link, skinParam: ChenEerSkinParam): FontConfiguration {
+  const style = styleBuilderOf(link).getMergedStyle(signature);
   if (style === undefined) throw new Error('NullPointerException: no arrow style merged for the link');
   return bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet()));
 }
@@ -109,7 +106,7 @@ function addVisibilityModifier(block: TextBlock, link: Link): TextBlock {
  * (CucaDiagramFileMakerElk.java:213-224) build alike, before each adds its own margin.
  */
 export function createLabelBlock(link: Link, font: FontConfiguration, skinParam: ChenEerSkinParam): TextBlock {
-  const arrowStyle = arrowSignature(link).getMergedStyle(styleBuilderOf(link));
+  const arrowStyle = styleBuilderOf(link).getMergedStyle(arrowSignature(link));
   const styleWidth = arrowStyle?.wrapWidth();
   const wrapWidth = styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : skinParam.maxMessageSize();
   const alignment = skinParam.getDefaultTextAlignment(MESSAGE_ALIGNMENT_DEFAULT);

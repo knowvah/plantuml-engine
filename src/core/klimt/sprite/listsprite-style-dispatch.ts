@@ -16,7 +16,7 @@ import {
   type PositionedDeclaration,
   type SkinParam as StyleSkinParam,
 } from '../../style/mindmap-style-builder.js';
-import { StyleParsingException } from '../../style/parser/StyleParser.js';
+import { StyleParsingException } from '../../style/parser/StyleParsingException.js';
 
 /** A hand-built source's style sources: no skin, no skinparam, no style. */
 const EMPTY_STYLE_SOURCE: NonNullable<UmlSource['styleSource']> = {

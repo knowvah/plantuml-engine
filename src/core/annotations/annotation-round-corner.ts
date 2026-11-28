@@ -13,8 +13,9 @@
 import { currentStyleBuilderOf } from '../document-back-color.js';
 import type { SName } from '../style/SName.js';
 import type { StyleBuilder } from '../style/StyleBuilder.js';
-import { StyleParsingException } from '../style/parser/StyleParser.js';
-import { StyleSignatureBasic } from '../style/StyleSignatureBasic.js';
+import { StyleParsingException } from '../style/parser/StyleParsingException.js';
+import { StyleQueries } from '../style/StyleQueries.js';
+import type { StyleQuery } from '../style/StyleQuery.js';
 import type { StyleSkinparamSource } from '../style-skinparam-segments.js';
 import type { AnnotationElement } from './annotation-style-types.js';
 
@@ -30,11 +31,11 @@ const NO_MERGED_ROUND_CORNER: MergedRoundCorner = () => undefined;
  * Each element's signature: `DiagramChromeFactory.java:284,368,388,414,425`; the legend's
  * `EntityImageLegend.java:49-51`, with no style name for the diagram-agnostic one (`style.ts#resolveAnnotationStyles`).
  */
-function signatureOf(element: AnnotationElement, styleName: SName | undefined): StyleSignatureBasic {
-  if (element !== 'legend') return StyleSignatureBasic.of('root', 'document', element);
-  return styleName === undefined
-    ? StyleSignatureBasic.of('root', 'root', 'document', 'legend')
-    : StyleSignatureBasic.of('root', 'root', 'document', styleName, 'legend');
+function signatureOf(element: AnnotationElement, styleName: SName | undefined): StyleQuery {
+  if (element !== 'legend') return StyleQueries.DOCUMENT.add(element);
+  // `DOCUMENT.add(legend).add(<diagram style name>)`, EntityImageLegend.java:50-51
+  const legend = StyleQueries.DOCUMENT.add('legend');
+  return styleName === undefined ? legend : legend.add(styleName);
 }
 
 /** `CommandStyleMultilinesCSS.java:92-93`: a `<style>` the parser rejects leaves the document's style as it was. */
@@ -62,6 +63,6 @@ export function mergedRoundCornerReader(
       built = true;
     }
     if (builder === undefined) return undefined;
-    return signatureOf(element, styleName).getMergedStyle(builder)?.value('RoundCorner').asDouble();
+    return builder.getMergedStyle(signatureOf(element, styleName))?.value('RoundCorner').asDouble();
   };
 }

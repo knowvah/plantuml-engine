@@ -158,3 +158,16 @@ describe('StringLocated#substring', () => {
     expect(s.substring(1).getPreprocessorError()).toBe('boom');
   });
 });
+
+describe('BlocLines.load / getWithNewlines (BlocLines.java:98-118,150-156)', () => {
+  it('load splits like BufferedReader#readLine: \\n, \\r, \\r\\n; no empty last line', () => {
+    expect(BlocLines.load('a\nb\r\nc\rd\n', undefined).asList()).toEqual(['a', 'b', 'c', 'd']);
+    expect(BlocLines.load('a\n\nb', undefined).asList()).toEqual(['a', '', 'b']);
+    expect(BlocLines.load('', undefined).size()).toBe(0);
+  });
+
+  it('getWithNewlines splits on the \\n escape only, keeping real newlines inside a line', () => {
+    expect(BlocLines.getWithNewlines('a\\nb').asList()).toEqual(['a', 'b']);
+    expect(BlocLines.getWithNewlines('a\nb').asList()).toEqual(['a\nb']);
+  });
+});

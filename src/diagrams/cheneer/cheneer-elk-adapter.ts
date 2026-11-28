@@ -42,7 +42,7 @@ import type { Paint } from '../../core/paint.js';
 import { createEntityImageBlockInternal, type LegacyLeafImage } from '../../core/svek/GeneralImageBuilder.js';
 import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { NO_POLYGONS } from './cheneer-dot.js';
 import { createLabelBlock, labelFontOf } from './cheneer-edge-text.js';
@@ -307,9 +307,9 @@ export class ChenEerElkAdapter implements ElkDiagramAdapter {
     const link = this.link(linkId);
     const builder = link.getStyleBuilder();
     if (!(builder instanceof StyleBuilder)) throw new Error('ClassCastException: the link has no StyleBuilder');
-    const style = StyleSignatureBasic.of('root', 'element', ELK_EDGE_STYLE_NAME, 'arrow')
-      .withTOBECHANGED(link.getStereotype())
-      .getMergedStyle(builder);
+    const style = builder.getMergedStyle(
+      StyleQuery.of3('root', 'element', ELK_EDGE_STYLE_NAME, 'arrow').withStereotype(link.getStereotype()),
+    );
     if (style === undefined) throw new Error('NullPointerException: no arrow style merged for the link');
     const lineColor = style.value('LineColor').asColor(this.diagram.getSkinParam().getIHtmlColorSet());
     return { lineColor: lightPaintOf(lineColor), stroke: style.getStroke() };

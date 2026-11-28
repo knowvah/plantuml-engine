@@ -1,0 +1,12 @@
+@startpacketdiag
+<style>
+{ packetdiagDiagram
+  LineColor red
+  FontSize 12
+}
+</style>
+packetdiag {
+  0-15: Source Port
+  16-31: Destination Port
+}
+@endpacketdiag

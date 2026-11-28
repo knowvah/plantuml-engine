@@ -1,0 +1,6 @@
+@startuml
+repeat
+:foo;
+backward :back; <<BackGroundColor:blue;FontColor:red;>>
+repeat while (x?)
+@enduml

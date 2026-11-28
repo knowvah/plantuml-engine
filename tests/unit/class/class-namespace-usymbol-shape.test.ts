@@ -265,8 +265,8 @@ describe('renderNamespaceUSymbol — <<Database>> per-symbol paint + multi-line 
 });
 
 // cdd5-T5c (cluster-style-signature-unmerged, the border half that already
-// reaches the Theme): `Cluster.java:291` "StyleSignatureBasic.of(SName.root,
-// SName.element, diagramStyleName, SName.group, symbol.getSNames())" puts
+// reaches the Theme): `Cluster.java:293` "StyleQueries.GROUP.add(diagramStyleName)
+// .addSNames(symbol.getSNames())" puts
 // `group` in every USymbol cluster signature, and `FromSkinparamToStyle.java
 // :128` "addConvert(\"packageBorderColor\", PName.LineColor, SName.group)"
 // makes `skinparam packageBorderColor` a group LineColor -- so it strokes a

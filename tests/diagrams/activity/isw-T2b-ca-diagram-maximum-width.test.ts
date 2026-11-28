@@ -2,7 +2,7 @@
  * isw-T2b-ca: a bare `<style> activityDiagram { MaximumWidth N }` block is
  * signed `{activityDiagram}` (`style/parser/Context.java:68-100,127-139`)
  * and merged into every activity element's style
- * (`StyleStorage.java:102-116`, `StyleSignatureBasic.java:194-220`), so
+ * (`StyleIndex.java:220-229`, `StyleAtomTrie.java:123-137`), so
  * every `style.wrapWidth()` site wraps (`Style.java:330-333`). Fixtures
  * under `tests/fixtures/isw-T2b-ca/` carry their one-JVM jar render
  * (`scripts/oracle-render.sh`, seam #4) as `<name>.svg`.

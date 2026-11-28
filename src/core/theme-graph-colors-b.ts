@@ -7,7 +7,6 @@
 
 import type { Paint } from './paint.js';
 import type { ActivityCircleStyle } from './activity-circle-style.js';
-import type { ActivityBoxStyleResolver, ActivityCompositeStyleResolver } from './activity-box-style.js';
 
 export interface ThemeGraphColorsB {
   /** G2 N66: `EntityImageNote`'s OWN `Style#wrapWidth` cascade -- a
@@ -395,10 +394,9 @@ export interface ThemeGraphColorsB {
     // add4-T3f: the start/stop circles' MERGED-style colours, priority-
     // ordered (`activity-circle-style.ts`); set by `build-theme.ts`.
     circleStyle?: ActivityCircleStyle;
-    // ubt-T1b: a stereotyped box's ONE merged style (`activity-box-style.ts`); set by `build-theme.ts`.
-    boxStyleOf?: ActivityBoxStyleResolver;
-    // pso-T2: a group frame's ONE merged style (`activity-box-style.ts#withActivityCompositeStyle`); set by `build-theme.ts`.
-    compositeStyleOf?: ActivityCompositeStyleResolver;
+    // ubt-T1b / pso-T2: a stereotyped box's and a group frame's ONE merged style live on this object under symbol
+    // keys, outside this public type (`activity-box-style.ts#activityBoxStyleOf`, `#activityCompositeStyleOf`;
+    // sie T6a, ruling 2026-11-28).
     // D4 amendment (T1, 2026-09-09): SwimlaneBorderColor ->
     // PName.LineColor -- lane divider stroke.
     // `FromSkinparamToStyle.java:161`.

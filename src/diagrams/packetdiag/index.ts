@@ -40,7 +40,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { resolveScaleFactor } from '../../core/scale-command.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { BODY_ANCHOR } from '../../core/TextBlockExporter.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { PacketDiagram } from './PacketDiagram.js';
@@ -93,9 +93,7 @@ function stringBounderFor(measurer: StringMeasurer): StringBounder {
 export function calculateBackColor(diagram: PacketDiagram): HColorSimple | HColorGradient {
   const skinParam = diagram.getSkinParam();
   // `getMergedStyle` answers undefined only for an undefined builder; packet's always exists.
-  const style = StyleSignatureBasic.of('root', 'document', PACKET_STYLE_NAME).getMergedStyle(
-    skinParam.getCurrentStyleBuilder(),
-  )!;
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(PACKET_STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
   if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
   throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
@@ -135,9 +133,7 @@ export function muteColorMapper(diagram: PacketDiagram): ColorMapper {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:510-516
  */
 export function calculateMargin(diagram: PacketDiagram): ClockwiseTopRightBottomLeft {
-  const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-    diagram.getSkinParam().getCurrentStyleBuilder(),
-  );
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
   if (style?.hasValue('Margin') === true) return style.getMargin();
   return diagram.getDefaultMargins();
 }

@@ -246,7 +246,7 @@ export function renderHexagonOwnLabel(node: ActivityNodeGeo, theme: Theme): stri
 /**
  * J (T3d, `kafevi-44-tesu096`): the diamond's own style signature
  * `{root,element,activityDiagram,activity,diamond}` CONTAINS
- * `SName.activity` (`StyleSignatureBasic.java:271-273`), so `activity {
+ * `SName.activity` (`StyleQueries.java:64`), so `activity {
  * BackgroundColor/BorderColor }` cascades onto the diamond before the
  * global default -- the same tier order `activityLineThickness`'s own
  * `'arrow'` cascade already uses. Split out of `actColors`

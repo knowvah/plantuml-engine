@@ -15,7 +15,7 @@ import { TaskDrawRegistryData } from '../../../../src/diagrams/gantt/data/TaskDr
 import { mergedStyleOf } from '../../../../src/diagrams/gantt/draw/AbstractTaskDraw.js';
 import { TaskDrawRegular } from '../../../../src/diagrams/gantt/draw/TaskDrawRegular.js';
 import { CenterBorderColor } from '../../../../src/diagrams/gantt/lang/CenterBorderColor.js';
-import { StyleSignatureBasic } from '../../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../../src/core/style/StyleQueries.js';
 import { skinStorageDump, styleFromDump } from '../../core/style/helpers/style-fixture.js';
 import { placed, recorded } from './header/helpers/header-fixture.js';
 import {
@@ -85,11 +85,10 @@ describe('AbstractTaskDraw colours (AbstractTaskDraw.java:123-135, 94-101)', () 
   /** An `unstarted` task style with a red line and background, so the completion shading is visible. */
   function withUnstarted(): StyleBuilder {
     const unstarted = styleFromDump({
-      snames: ['root', 'element', 'ganttDiagram', 'task', 'unstarted'],
+      atoms: ['root', 'element', 'ganttDiagram', 'task', 'unstarted'],
       level: -1,
       star: false,
-      stereotypes: [],
-      values: { LineColor: ['#FF0000', null, 1000], BackGroundColor: ['#FF0000', null, 1000] },
+      values: { LineColor: ['#FF0000', null, '1000'], BackGroundColor: ['#FF0000', null, '1000'] },
     });
     return new StyleBuilder().muteStyle([...skinStorageDump().map(styleFromDump), unstarted]);
   }
@@ -241,9 +240,7 @@ describe('AbstractTaskDraw notes (AbstractTaskDraw.java:215-239)', () => {
 
   it('mergedStyleOf throws when no style matches the signature (java NullPointerException)', () => {
     const empty = new StyleBuilder();
-    expect(() => mergedStyleOf(StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'task'), empty)).toThrow(
-      'NullPointerException',
-    );
+    expect(() => mergedStyleOf(StyleQueries.GANTTDIAG_TASK, empty)).toThrow('NullPointerException');
   });
 });
 

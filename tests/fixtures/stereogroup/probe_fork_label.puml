@@ -1,0 +1,7 @@
+@startuml
+fork <<#pink>>
+:foo;
+fork again
+:bar;
+end fork
+@enduml

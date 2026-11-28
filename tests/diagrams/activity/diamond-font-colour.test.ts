@@ -1,6 +1,6 @@
 /**
  * add4-T2d (KLIMT-FLOOR fill): `activityDiamond()` = root/element/
- * activityDiagram/activity/diamond (`StyleSignatureBasic.java:271-273`), so
+ * activityDiagram/activity/diamond (`StyleQueries.java:58`), so
  * an `activity` FontColor -- `skinparam activityFontColor`
  * (`FromSkinparamToStyle.java:144`) or `<style> activityDiagram { activity
  * {...} }` -- reaches the diamond label; the arrow label keeps its own.

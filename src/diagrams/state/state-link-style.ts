@@ -109,7 +109,7 @@ function rainbow(transition: TransitionGeo, theme: Theme): { color: Paint; headC
   return { color, headColor: resolveColorToSvgHex(headRaw) };
 }
 
-/** `getDefaultStyleDefinition(stereotype)` -- `.withTOBECHANGED(stereotype)` (`SvekEdge.java:816-821`). */
+/** `getDefaultStyleDefinition(stereotype)` -- `.withStereotype(stereotype)` (`SvekEdge.java:816-821`). */
 function tagStyle(transition: TransitionGeo, theme: Theme): { color?: string; thickness?: number } | undefined {
   const cascade = theme.colors.graph.stateArrowTagCascade;
   if (transition.stereotype === undefined || cascade === undefined) return undefined;

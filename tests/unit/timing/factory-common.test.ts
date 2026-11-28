@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
 import { PragmaKey } from '../../../src/core/skin/PragmaKey.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 import type { TimingDiagram } from '../../../src/diagrams/timing/TimingDiagram.js';
 import { parseTiming } from '../../../src/diagrams/timing/TimingDiagramFactory.js';
@@ -111,9 +111,7 @@ describe('TimingDiagramFactory common commands', () => {
       }),
       new PreprocessingArtifact(),
     ) as TimingDiagram;
-    const document = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-      d.getSkinParam().getCurrentStyleBuilder(),
-    );
+    const document = d.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
     expect(document?.value('BackGroundColor').asString()).toBe('yellow');
   });
 

@@ -175,12 +175,14 @@ describe('ValueImpl', () => {
       expect(ValueImpl.regular('none', Specificity.atOrder(1)).asDouble()).toBeNaN();
     });
 
-    it('two dots is not a Java double literal -> NumberFormatException', () => {
-      expect(() => ValueImpl.regular('1.2.3', Specificity.atOrder(1)).asDouble()).toThrow('NumberFormatException');
+    it('two dots is not a Java double literal -> NaN (ValueImpl.java:187-192, 96380842043)', () => {
+      expect(ValueImpl.regular('1.2.3', Specificity.atOrder(1)).asDouble()).toBeNaN();
+      expect(ValueImpl.regular('.', Specificity.atOrder(1)).asDouble()).toBeNaN();
     });
 
-    it('asDoubleDefaultTo never substitutes: `s == Double.NaN` is always false (java:174-179)', () => {
-      expect(ValueImpl.regular('none', Specificity.atOrder(1)).asDoubleDefaultTo(4)).toBeNaN();
+    it('asDoubleDefaultTo substitutes the default for NaN (`Double.isNaN`, ValueImpl.java:197-202)', () => {
+      expect(ValueImpl.regular('none', Specificity.atOrder(1)).asDoubleDefaultTo(4)).toBe(4);
+      expect(ValueImpl.regular('1.2.3', Specificity.atOrder(1)).asDoubleDefaultTo(4)).toBe(4);
       expect(ValueImpl.regular('2.5', Specificity.atOrder(1)).asDoubleDefaultTo(4)).toBe(2.5);
     });
   });

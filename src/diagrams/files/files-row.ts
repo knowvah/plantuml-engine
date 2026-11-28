@@ -1,3 +1,4 @@
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { FontConfiguration as StyleFontConfiguration } from '../../core/abel/FontConfiguration.js';
 import { FontConfiguration } from '../../core/abel/FontConfiguration.js';
 import type { HColor } from '../../core/abel/Colors.js';
@@ -24,7 +25,7 @@ import { URectangle } from '../../core/klimt/shape/URectangle.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { Opale } from '../../core/svek/image/Opale.js';
 import type { FEntry } from './ast.js';
 import type { SkinParam } from './files-skin-param.js';
@@ -51,10 +52,10 @@ function paintOf(color: HColor): HColorOrPaint {
   throw new Error('ClassCastException: colour is not an HColorSimple');
 }
 
-/** `StyleQuery#withStereotype` for each of `stereotypes` (`FilesListing#withStereotypes`, java:162-166). */
-function withStereotypes(signature: StyleSignatureBasic, stereotypes: readonly string[]): StyleSignatureBasic {
-  let result = signature;
-  for (const s of stereotypes) result = result.addStereotype(s);
+/** `StyleQuery#withStereotype` for each of `stereotypes` (`FilesListing#withStereotypes`, java:168-172). */
+function withStereotypes(query: StyleQuery, stereotypes: readonly string[]): StyleQuery {
+  let result = query;
+  for (const s of stereotypes) result = result.withStereotype(s);
   return result;
 }
 
@@ -99,10 +100,10 @@ export class FilesRow extends TextBlockMemoized {
   }
 
   private styleOf(name: 'folder' | 'file' | 'description', entry: FEntry): Style {
-    const signature = StyleSignatureBasic.of('root', 'element', 'filesDiagram', name);
-    const style = withStereotypes(signature, entry.getStereotypes()).getMergedStyle(
-      this.skinParam.getCurrentStyleBuilder(),
-    );
+    const query = StyleQueries.FILESDIAG.add(name);
+    const style = this.skinParam
+      .getCurrentStyleBuilder()
+      .getMergedStyle(withStereotypes(query, entry.getStereotypes()));
     // A files diagram always has a style builder (`getMergedStyle` answers undefined only without one).
     return style as Style;
   }
@@ -169,9 +170,7 @@ export class FilesRow extends TextBlockMemoized {
    */
   private createOpale(note: readonly string[]): Opale {
     const skinParam = this.skinParam;
-    const style = StyleSignatureBasic.of('root', 'element', 'filesDiagram', 'note').getMergedStyle(
-      skinParam.getCurrentStyleBuilder(),
-    ) as Style;
+    const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.FILESDIAG_NOTE) as Style;
     const colorSet = skinParam.getIHtmlColorSet();
     const fc = FontConfiguration.create(
       style.getUFont(),

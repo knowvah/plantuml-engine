@@ -1,6 +1,7 @@
 import type { TextBlock } from '../../../../core/klimt/shape/TextBlock.js';
 import type { Style } from '../../../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../../../core/style/StyleQuery.js';
 import { mergedStyleOf, type PaintColor } from '../../../../core/svek/image/leaf-image-support.js';
 import { AbstractFtile, type FtileStyledSkin } from '../AbstractFtile.js';
 
@@ -56,7 +57,7 @@ export abstract class FtileDiamondWIP extends AbstractFtile {
   protected constructor(args: FtileDiamondWIPArgs) {
     super(args.skinParam);
     this.styledSkin = args.skinParam;
-    const style = mergedStyleOf(this.getStyleSignature(), args.skinParam.getCurrentStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), args.skinParam.getCurrentStyleBuilder());
     this.borderColor = args.borderColor;
     this.backColor = args.backColor;
     this.shadowing = style.getShadowing();
@@ -76,13 +77,13 @@ export abstract class FtileDiamondWIP extends AbstractFtile {
   }
 
   /** @see FtileDiamondWIP.java:75-77 */
-  getStyleSignature(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'activity', 'diamond');
+  getStyleQuery(): StyleQuery {
+    return StyleQueries.ACTIVITYDIAG_ACTIVITY_DIAMOND;
   }
 
   /** @see FtileDiamondWIP.java:79-81 */
   getStyle(): Style {
-    return mergedStyleOf(this.getStyleSignature(), this.styledSkin.getCurrentStyleBuilder());
+    return mergedStyleOf(this.getStyleQuery(), this.styledSkin.getCurrentStyleBuilder());
   }
 
   /** @see FtileDiamondWIP.java:84-86 */

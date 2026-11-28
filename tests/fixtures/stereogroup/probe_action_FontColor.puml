@@ -1,0 +1,4 @@
+@startuml
+:foo; <<FontColor:red;>>
+:bar;
+@enduml

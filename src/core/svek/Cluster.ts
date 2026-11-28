@@ -90,7 +90,7 @@
  *  - `getStyle`, `getDefaultStyleDefinition` — the upstream `Style`/
  *    `StyleBuilder`/`PName`/`SName`-as-real-type system these depend on
  *    does not exist in this codebase (grep confirms no
- *    `StyleSignatureBasic`/real `SName` type anywhere in `src/`) — a
+ *    `StyleQuery`/real `SName` type anywhere in `src/`) — a
  *    separate, unstarted mission. This port's `Cluster` accepts already-
  *    resolved style values (`ClusterStyleDefaults`) as a constructor
  *    input instead, mirroring this codebase's established Paint-for-

@@ -1,0 +1,9 @@
+@startuml
+if (a) then (yes)
+  :foo;
+elseif (b) then (maybe) <<BackGroundColor:blue;>>
+  :bar;
+else (no)
+  :baz;
+endif <<BackGroundColor:green;>>
+@enduml

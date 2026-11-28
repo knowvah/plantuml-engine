@@ -17,18 +17,18 @@ import { currentStyleBuilderOf, isDark } from './document-back-color.js';
 import { paintOf } from './activity-circle-style.js';
 import { HColorSet } from './klimt/color/HColorSet.js';
 import { HColorSimple } from './klimt/color/HColorSimple.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
+import { StyleQueries } from './style/StyleQueries.js';
 import { ValueNull } from './style/ValueNull.js';
 
 /** `EntityImageStateCommon.STYLE`. @see EntityImageStateCommon.java:62-63 */
-const STATE_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'stateDiagram', 'state');
+const STATE_QUERY = StyleQueries.STATEDIAG_STATE;
 
 /**
  * `EntityImageStateCommon.getStyleStateName`: the `state` signature plus `name`.
  * @see EntityImageStateCommon.java:91-94
  */
-const STATE_NAME_SIGNATURE = STATE_SIGNATURE.addSName('name');
+const STATE_NAME_QUERY = StyleQueries.STATEDIAG_STATE_NAME;
 
 const STATE_NAME_FONT_SIZE_KEY: unique symbol = Symbol('state.nameFontSize');
 
@@ -41,7 +41,7 @@ type ThemeWithStateNameFont = Theme & { readonly [STATE_NAME_FONT_SIZE_KEY]?: nu
  */
 export function withStateNameFont(theme: Theme, pre: PreprocessorResult): Theme {
   try {
-    const style = STATE_NAME_SIGNATURE.getMergedStyle(currentStyleBuilderOf(pre));
+    const style = currentStyleBuilderOf(pre).getMergedStyle(STATE_NAME_QUERY);
     if (style === undefined) return theme;
     return { ...theme, [STATE_NAME_FONT_SIZE_KEY]: style.getUFont().getSize() } as ThemeWithStateNameFont;
   } catch (e) {
@@ -58,7 +58,7 @@ export function stateNameFontSizeOf(theme: Pick<Theme, 'fontSize'>): number {
 /** `theme` with `shadowing` read off the merged state style, unchanged when a `<style>` block does not parse. */
 export function withStateShadowing(theme: Theme, pre: PreprocessorResult): Theme {
   try {
-    const shadowing = STATE_SIGNATURE.getMergedStyle(currentStyleBuilderOf(pre))?.getShadowing();
+    const shadowing = currentStyleBuilderOf(pre).getMergedStyle(STATE_QUERY)?.getShadowing();
     return shadowing === undefined ? theme : { ...theme, shadowing };
   } catch (e) {
     if (e instanceof StyleParsingException) return theme;
@@ -67,7 +67,7 @@ export function withStateShadowing(theme: Theme, pre: PreprocessorResult): Theme
 }
 
 /** `SvekEdge#getDefaultStyleDefinition` with no stereotype. @see SvekEdge.java:816-821 */
-const STATE_ARROW_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'stateDiagram', 'arrow');
+const STATE_ARROW_QUERY = StyleQueries.ELEMENT.add('stateDiagram', 'arrow');
 
 const STATE_ARROW_HEAD_KEY: unique symbol = Symbol('state.arrowHead');
 
@@ -85,7 +85,7 @@ type ThemeWithStateArrowHead = Theme & { readonly [STATE_ARROW_HEAD_KEY]?: State
  */
 export function withStateArrowHead(theme: Theme, pre: PreprocessorResult): Theme {
   try {
-    const style = STATE_ARROW_SIGNATURE.getMergedStyle(currentStyleBuilderOf(pre));
+    const style = currentStyleBuilderOf(pre).getMergedStyle(STATE_ARROW_QUERY);
     const value = style?.value('HeadColor');
     if (style === undefined || value === undefined || value instanceof ValueNull) return theme;
     const color = value.asColor(HColorSet.instance());

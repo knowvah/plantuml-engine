@@ -3,7 +3,7 @@
  * `Cluster#getStyle` (`Cluster.java:385-391`) merges the signature `root, element, <diagram>, group,
  * <uSymbol SNames>` (`Cluster.java:286-296`), and `Cluster.getBackColor` (`Cluster.java:701-710`) reads
  * `PName.BackGroundColor` from it. `plantuml.skin:102-103` gives `group` a `transparent` fill, but the user's
- * `root` declaration is merged after it (declaration order, `StyleStorage#computeMergedStyle`), so it wins.
+ * `root` declaration is merged after it (declaration order, `StyleIndex#computeMergedStyle`), so it wins.
  * Expected values: `test-results/dot-cache/unknown/rufopi-30-roro642/in.svg` (both container paths `fill="#DFD"`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:285-296,385-391,701-710

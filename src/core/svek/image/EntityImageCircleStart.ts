@@ -8,26 +8,26 @@ import { LeafType } from '../../abel/LeafType.js';
 import type { StringBounder } from '../../klimt/font/StringBounder.js';
 import type { XDimension2D } from '../../klimt/geom/XDimension2D.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import { CircleStart } from './CircleStart.js';
 import { entityGroup, inGroup, mergedStyleOf } from './leaf-image-support.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 
 /** @see EntityImageCircleStart.java:49 */
 export class EntityImageCircleStart extends AbstractEntityImage {
   private readonly circle: CircleStart;
 
   /** `{root, element, <diagram style name>, circle, start}`. @see EntityImageCircleStart.java:51-55 */
-  override getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', this.getStyleName(), 'circle', 'start');
+  override getStyleQuery(): StyleQuery {
+    return StyleQueries.CIRCLE_START.add(this.getStyleName()); // EntityImageCircleStart.java:58
   }
 
   /** A junction pseudostate shares this renderer but draws smaller. @see EntityImageCircleStart.java:61-69 */
   constructor(entity: Entity, skinParam: LeafImageSkinParam) {
     super(entity, skinParam);
-    const style = mergedStyleOf(this.getStyleSignature(), skinParam.getCurrentStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), skinParam.getCurrentStyleBuilder());
     const junction = entity.getLeafType() === LeafType.JUNCTION;
     this.circle = new CircleStart(skinParam, style, entity.getColors(), junction);
   }

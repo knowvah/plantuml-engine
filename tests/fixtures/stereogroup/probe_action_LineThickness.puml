@@ -1,0 +1,4 @@
+@startuml
+:foo; <<LineThickness:4;>>
+:bar;
+@enduml

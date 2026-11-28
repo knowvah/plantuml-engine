@@ -1,6 +1,6 @@
 /**
  * What an `object`, `map` or `json` image asks its two merged styles (odd T2a, D3): `getStyle()` and `getStyleHeader()`,
- * both `withTOBECHANGED(stereotype)` on the diagram's last builder. Written onto the classifier once per render, so the
+ * both `withStereotype(stereotype)` on the diagram's last builder. Written onto the classifier once per render, so the
  * sizer and the renderer read one answer.
  *
  * A value still equal to the skin's is left out unless the flat path holds that role, so the readers fall through to
@@ -18,7 +18,7 @@ import { buildMindmapStyleBuilder } from '../../core/style/mindmap-style-builder
 import type { PName } from '../../core/style/PName.js';
 import type { SName } from '../../core/style/SName.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { Value } from '../../core/style/Value.js';
 import type { ElementColors, Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
@@ -143,9 +143,9 @@ interface ScopeRead {
 
 /** The fields of one signature, by {@link FIELD_READS}. `Value#toString` carries the priority (`DarkString.java:86-88`). */
 function valuesOf(read: ScopeRead, snames: readonly SName[], flat: FlatRoles): ObjectStyleValues {
-  const signature = StyleSignatureBasic.of(...snames).withTOBECHANGED(read.stereotype);
-  const style = signature.getMergedStyle(read.builder);
-  const untouched = signature.getMergedStyle(read.defaultBuilder);
+  const signature = StyleQuery.of3(...snames).withStereotype(read.stereotype);
+  const style = read.builder.getMergedStyle(signature);
+  const untouched = read.defaultBuilder.getMergedStyle(signature);
   const out: Record<string, unknown> = {};
   for (const [field, [pname, convert]] of Object.entries(FIELD_READS)) {
     const value = style?.value(pname);

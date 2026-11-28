@@ -20,7 +20,7 @@ import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-builder.js';
 import { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { GUILLEMET_DEFAULT } from '../../../src/core/text/Guillemet.js';
 import { currentStyleBuilder } from '../../../src/diagrams/gantt/GanttTaskTable.js';
 import { SkinParam } from '../../../src/diagrams/gantt/gantt-skin-param.js';
@@ -100,7 +100,7 @@ describe('gantt SkinParam', () => {
 
   it('builds a CreoleParser sheet', () => {
     const skin = skinParam();
-    const root = StyleSignatureBasic.of('root').getMergedStyle(skin.getCurrentStyleBuilder())!;
+    const root = skin.getCurrentStyleBuilder().getMergedStyle(StyleQueries.ROOT)!;
     const font = bridgeFontConfiguration(root.getFontConfiguration(skin.getIHtmlColorSet()));
     expect(skin.sheet(font, HorizontalAlignment.LEFT, CreoleMode.FULL)).toBeInstanceOf(CreoleParser);
   });
@@ -168,7 +168,7 @@ describe('gantt SkinParam', () => {
 
   it('an embedded {{ }} block with no nested-diagram renderer registered degrades to the 42x42 fallback (EmbeddedDiagram.java:148-152)', () => {
     const skin = skinParam();
-    const root = StyleSignatureBasic.of('root').getMergedStyle(skin.getCurrentStyleBuilder())!;
+    const root = skin.getCurrentStyleBuilder().getMergedStyle(StyleQueries.ROOT)!;
     const font = bridgeFontConfiguration(root.getFontConfiguration(skin.getIHtmlColorSet()));
     const sheet = skin.sheet(font, HorizontalAlignment.LEFT, CreoleMode.FULL) as CreoleParser;
     const stripe = [...sheet.createSheet(Display.create('{{', '}}'))][0]!;

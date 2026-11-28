@@ -8,7 +8,7 @@
  *
  * **The tile style** is upstream's constructor order (rep D3): `new StyleExtractor(source.iterator2())`, then
  * `applyStyles(skinParam)` — the default skin, the `skin` line and every `<style>` block, theme's included — and
- * only then `ETile.getStyleSignature().getMergedStyle(…)`. No `skinparam` command has run yet, so none reaches a
+ * only then `ETile.getStyleQuery()` merged. No `skinparam` command has run yet, so none reaches a
  * tile; the document still reads the full builder later (`TitledDiagram#calculateBackColor`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/regexdiagram/PSystemRegex.java:82-97

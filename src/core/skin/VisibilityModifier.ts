@@ -11,10 +11,11 @@ import { UEllipse } from '../klimt/shape/UEllipse.js';
 import { UPolygon } from '../klimt/shape/UPolygon.js';
 import { XDimension2D } from '../klimt/geom/XDimension2D.js';
 import { ColorParam } from './ColorParam.js';
-import { StyleSignatureBasic } from '../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../style/StyleQueries.js';
+import type { StyleQuery } from '../style/StyleQuery.js';
 
 export { ColorParam } from './ColorParam.js';
-export type { SName, StyleSignatureBasic } from '../style/StyleSignatureBasic.js';
+export type { SName } from '../style/SName.js';
 
 /**
  * The `StringUtils` private-use-area placeholder chars each modifier
@@ -450,21 +451,20 @@ export class VisibilityModifier {
   }
 
   /** @see net/sourceforge/plantuml/skin/VisibilityModifier.java#getStyleSignature */
-  getStyleSignature(): StyleSignatureBasic {
-    if (this === VisibilityModifier.IE_MANDATORY)
-      return StyleSignatureBasic.of('root', 'element', 'visibilityIcon', 'IEMandatory');
+  getStyleSignature(): StyleQuery {
+    if (this === VisibilityModifier.IE_MANDATORY) return StyleQueries.VISIBILITYICON_IE_MANDATORY; // VisibilityModifier.java:339
 
     if (this === VisibilityModifier.PUBLIC_FIELD || this === VisibilityModifier.PUBLIC_METHOD)
-      return StyleSignatureBasic.of('root', 'element', 'visibilityIcon', 'public_');
+      return StyleQueries.VISIBILITYICON_PUBLIC; // VisibilityModifier.java:342
 
     if (this === VisibilityModifier.PRIVATE_FIELD || this === VisibilityModifier.PRIVATE_METHOD)
-      return StyleSignatureBasic.of('root', 'element', 'visibilityIcon', 'private_');
+      return StyleQueries.VISIBILITYICON_PRIVATE; // VisibilityModifier.java:345
 
     if (this === VisibilityModifier.PROTECTED_FIELD || this === VisibilityModifier.PROTECTED_METHOD)
-      return StyleSignatureBasic.of('root', 'element', 'visibilityIcon', 'protected_');
+      return StyleQueries.VISIBILITYICON_PROTECTED; // VisibilityModifier.java:348
 
     if (this === VisibilityModifier.PACKAGE_PRIVATE_FIELD || this === VisibilityModifier.PACKAGE_PRIVATE_METHOD)
-      return StyleSignatureBasic.of('root', 'element', 'visibilityIcon', 'package_');
+      return StyleQueries.VISIBILITYICON_PACKAGE; // VisibilityModifier.java:351
 
     // #lizard forgives -- faithful port of upstream's five paired-constant
     // if chains (VisibilityModifier.java#getStyleSignature);

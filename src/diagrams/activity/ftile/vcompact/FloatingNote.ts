@@ -35,7 +35,8 @@ import type { UGraphic } from '../../../../core/klimt/UGraphic.js';
 import type { SName } from '../../../../core/style/SName.js';
 import type { Style } from '../../../../core/style/Style.js';
 import type { StyleBuilder } from '../../../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../../../core/style/StyleQuery.js';
 import { Opale } from '../../../../core/svek/image/Opale.js';
 
 /** The `ISkinParam` members `FloatingNote`'s constructor reads, plus the port's `atomOps` seam. */
@@ -51,8 +52,8 @@ function paintOf(color: HColor): HColorOrPaint {
 }
 
 /** `getMergedStyle` answers `null` upstream only for a missing builder, which every diagram has. */
-function mergedStyleOf(signature: StyleSignatureBasic, skinParam: FloatingNoteSkinParam): Style {
-  const style = signature.getMergedStyle(skinParam.getCurrentStyleBuilder());
+function mergedStyleOf(signature: StyleQuery, skinParam: FloatingNoteSkinParam): Style {
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(signature);
   if (style === undefined) throw new Error('NullPointerException: no style for ' + String(signature));
   return style;
 }
@@ -62,7 +63,7 @@ export class FloatingNote implements Stencil, TextBlock {
 
   /** @see FloatingNote.java:67-87 */
   private constructor(note: Display, skinParam: FloatingNoteSkinParam, sname: SName, withLink: boolean) {
-    const style = mergedStyleOf(StyleSignatureBasic.of('root', 'element', sname, 'note'), skinParam);
+    const style = mergedStyleOf(StyleQueries.NOTE.add(sname), skinParam);
     const wrapWidth = style.wrapWidth();
     const colorSet = skinParam.getIHtmlColorSet();
     // FontConfiguration.create(skinParam, style) (FontConfiguration.java:209-220)

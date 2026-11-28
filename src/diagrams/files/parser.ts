@@ -15,7 +15,7 @@ import {
   executeDeclaration,
   positionedDeclarationsOf,
 } from '../../core/style/mindmap-style-builder.js';
-import { StyleParsingException } from '../../core/style/parser/StyleParser.js';
+import { StyleParsingException } from '../../core/style/parser/StyleParsingException.js';
 import { extractStyle, upstreamSourceLines } from '../json/StyleExtractor.js';
 import { TitledDiagram } from '../../core/TitledDiagram.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';

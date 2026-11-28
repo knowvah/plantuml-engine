@@ -5,7 +5,7 @@ import { ULine } from '../../core/klimt/shape/ULine.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { FEntry } from './ast.js';
 import type { FilesIcons } from './files-icons.js';
 import { BOX_MARGIN, CONNECTOR_GAP, FilesRow, INDENT, ROW_SPACING } from './files-row.js';
@@ -99,9 +99,7 @@ export class FilesListing extends TextBlockMemoized {
 
   /** @see FilesListing.java:137-142 */
   private drawConnector(ug: UGraphic, line: ULine): void {
-    const style = StyleSignatureBasic.of('root', 'element', 'filesDiagram').getMergedStyle(
-      this.skinParam.getCurrentStyleBuilder(),
-    ) as Style;
+    const style = this.skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.FILESDIAG) as Style;
     if (style.getStroke().getThickness() <= 0) return;
     style.applyStrokeAndLineColor(ug, this.skinParam.getIHtmlColorSet()).draw(line);
   }

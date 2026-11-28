@@ -1,0 +1,4 @@
+@startuml
+:foo; <<FontSize:20;>>
+:bar;
+@enduml

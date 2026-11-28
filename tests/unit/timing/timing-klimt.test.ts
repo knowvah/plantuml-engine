@@ -32,7 +32,7 @@ describe('timing-klimt', () => {
   });
 
   it('timingStyleStereotyped merges the stereotype rule, and throws when the builder answers no style', () => {
-    const skinParam = timingSkinParam('<style>\ntimingDiagram { .foo { concise { LineThickness 7 } } }\n</style>');
+    const skinParam = timingSkinParam('timingDiagram { .foo { concise { LineThickness 7 } } }');
     const foo = Stereotype.build('<<foo>>');
     expect(timingStyleStereotyped(skinParam, foo, 'concise').getStroke().getThickness()).toBe(7);
     expect(timingStyleStereotyped(skinParam, undefined, 'concise').getStroke().getThickness()).toBe(1.5);

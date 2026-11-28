@@ -15,7 +15,7 @@ import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
  * The pseudo-bucket holding a `<style> .tag { ... }` selector that names no
  * SName: its signature carries only the stereotype, so it matches every
  * element carrying that tag (`Context.java#push` `.`-branch ->
- * `StyleSignatureBasic.empty().addStereotype`; `StyleSignatureBasic
+ * `StyleQuery.empty().withStereotype`; `StyleQuery
  * #matchAllImpl`). Written by `style-map-element.ts#collectTagStyle`.
  */
 export const ANY_ELEMENT_BUCKET = '*';
@@ -24,7 +24,7 @@ export const ANY_ELEMENT_BUCKET = '*';
  * The gradient `bucket` holds for `role`, else `undefined`: the merged style of the element's signature
  * (`style-element-scope.ts`) where a flat tier that reader falls through to has only a `string` type and cannot hold one.
  * A solid value stays on that reader's own tiers.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleStorage.java:102-116
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
  */
 export function elementGradient(
   theme: Pick<Theme, 'colors'>,
@@ -43,7 +43,7 @@ const STEREOTYPE_PAINT_FIELD = {
 
 /**
  * The first of an element's labels, in the order the element declares them, that has a tagged value. Upstream fans the
- * signature out one label at a time (`StyleSignatureBasic#withTOBECHANGED`, StyleSignatureBasic.java:119-132) and merges
+ * signature out one label at a time (`StyleQuery#withStereotype`, StyleQuery.java:95-107) and merges
  * the per-label styles in that order; on a priority tie `DarkString#mergeWith` returns `other`, the PREVIOUS (earlier)
  * value (DarkString.java:50-57, `Style.java:132` `ent.getValue().mergeWith(previous)`), so the earliest label wins and
  * the declaration order of the skinparam/`<style>` lines does not matter (jar oracles gtc-T6j: label order alone decides,
@@ -75,7 +75,7 @@ function firstTaggedValue<T>(
  * priority (`FromSkinparamToStyle.java#addStyle`, `StyleLoader.java:178-186`
  * `addPriorityForStereotype`; `Context.java#toStyles` for the `<style>`
  * spelling). Keys are CLEANED tags; the FIRST label with a value wins,
- * mirroring `StyleSignatureBasic#withTOBECHANGED` fanning the signature out
+ * mirroring `StyleQuery#withStereotype` fanning the signature out
  * one label at a time and the merge keeping the last-registered value. The
  * SName's own bucket is consulted after the SName-less one.
  */
@@ -139,7 +139,7 @@ export function stereotypeFontColor(
  * `stereotypes` (codd-T1c): the element's OWN `<<label>>`s, raw as parsed.
  * Supplied only by callers whose upstream image merges a stereotype-re-signed
  * style (`EntityImageDescription.java:152-160`, `EntityImagePort.java:61-64`
- * via `withTOBECHANGED`); when omitted the cascade is exactly what it was.
+ * via `withStereotype`); when omitted the cascade is exactly what it was.
  * Only `background` and `border` have a stereotype tier.
  */
 export function resolveElementPaint(
@@ -172,7 +172,7 @@ export function resolveElementPaint(
 }
 
 /**
- * `StyleSignatureBasic#clean` (java) — lowercase every char, DROPPING `_` and
+ * `StyleAtom#clean` (java) — lowercase every char, DROPPING `_` and
  * `.` entirely. Duplicated from `style-map-element.ts#cleanStereotypeToken`
  * rather than imported: that module reaches this one through
  * `skinparam.ts` → `theme.ts` (which re-exports every `resolveElement*` here),
@@ -217,7 +217,7 @@ export function resolveElementFontSize(
     const byStereo = bucket.stereotypeFontSizeByStereo;
     if (byStereo !== undefined && stereotypes !== undefined) {
       // First matching label wins, in source order -- upstream builds the
-      // element's style signature one label at a time (`withTOBECHANGED`),
+      // element's style signature one label at a time (`withStereotype`),
       // so a diagram declaring two labels that BOTH carry a name-scoped
       // FontSize is already ambiguous upstream; no corpus fixture does.
       for (const label of stereotypes) {

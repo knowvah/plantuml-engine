@@ -30,8 +30,8 @@ import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { EntityImageNoteLink } from '../../core/svek/image/EntityImageNoteLink.js';
 import { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import type { StyleSignature } from '../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ActivityLegacySkinParam } from './activity-legacy-skin-param.js';
 
 /** `getMessageTextAlignment`'s default for a non-state diagram. @see SvekEdge.java:376-381 */
@@ -67,15 +67,13 @@ export interface EdgeTextContext {
 }
 
 /** `getDefaultStyleDefinitionArrow`. @see GraphvizImageBuilder.java:112-118 */
-export function arrowSignature(link: Link): StyleSignature {
-  return StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'arrow').withTOBECHANGED(link.getStereotype());
+export function arrowSignature(link: Link): StyleQuery {
+  return StyleQueries.ARROW.add(STYLE_NAME).withStereotype(link.getStereotype());
 }
 
 /** `getStyleArrowCardinality`. @see GraphvizImageBuilder.java:120-126 */
-function cardinalitySignature(link: Link): StyleSignature {
-  return StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'arrow', 'cardinality').withTOBECHANGED(
-    link.getStereotype(),
-  );
+function cardinalitySignature(link: Link): StyleQuery {
+  return StyleQueries.ARROW_CARDINALITY.add(STYLE_NAME).withStereotype(link.getStereotype());
 }
 
 /** `link.getStyleBuilder()`: the builder current when the link was made (typed `object` on the `abel` stub). */
@@ -85,8 +83,8 @@ export function styleBuilderOf(link: Link): StyleBuilder {
   return builder;
 }
 
-function fontOf(signature: StyleSignature, link: Link, skinParam: ActivityLegacySkinParam): FontConfiguration {
-  const style = signature.getMergedStyle(styleBuilderOf(link));
+function fontOf(signature: StyleQuery, link: Link, skinParam: ActivityLegacySkinParam): FontConfiguration {
+  const style = styleBuilderOf(link).getMergedStyle(signature);
   if (style === undefined) throw new Error('NullPointerException: no arrow style merged for the link');
   return bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet()));
 }
@@ -124,7 +122,7 @@ function buildLabelOnly(link: Link, font: FontConfiguration, ctx: EdgeTextContex
 
   if (label.hasSeveralGuideLines()) throw new Error('unported: StringWithArrow#addSeveralMagicArrows');
   const { skinParam } = ctx;
-  const arrowStyle = arrowSignature(link).getMergedStyle(styleBuilderOf(link));
+  const arrowStyle = styleBuilderOf(link).getMergedStyle(arrowSignature(link));
   const styleWidth = arrowStyle?.wrapWidth();
   const wrapWidth = styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : skinParam.maxMessageSize();
   const alignment = skinParam.getDefaultTextAlignment(MESSAGE_ALIGNMENT_DEFAULT);

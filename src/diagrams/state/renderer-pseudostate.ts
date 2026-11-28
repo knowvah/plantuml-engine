@@ -123,7 +123,7 @@ export function renderForkJoin(node: StateNodeGeo, theme: Theme): string {
   // dss T3e site 14: `EntityImageSynchroBar.java:62-63,81-84` reads BackGroundColor of
   // `root, element, activityDiagram, activityBar` and no inline colour for the signature; the
   // `.fork`/`.join` stereotype selectors (priority +1000) stay above it.
-  // stdd T3d: `skinparam ActivityBarColor<<fork>> green` -- the `withTOBECHANGED(stereotype)` tier
+  // stdd T3d: `skinparam ActivityBarColor<<fork>> green` -- the `withStereotype(stereotype)` tier
   // (`EntityImageSynchroBar.java:81-84`), above the bare `activityBar` bucket.
   const byStereo =
     node.stereotype === undefined

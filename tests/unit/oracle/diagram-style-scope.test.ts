@@ -183,12 +183,12 @@ describe('committed rows and pin', () => {
   it('pins a drawn row and a stock-error row (smc T1a, T1b)', () => {
     const { rows } = readScopePin();
     expect(rows['gantt__selector-own-doc']).toEqual({ conformant: true, diffCount: 0 });
-    expect(rows['sequence__scope-malformed-brace']).toEqual({ conformant: true, diffCount: 0, stockError: true });
+    expect(rows['sequence__scope-media-dark-only']).toEqual({ conformant: true, diffCount: 0, stockError: true });
   });
 
   it('measures a committed stock-error row to its pinned value under the error-page rule', () => {
-    const live = measureScopeRow('sequence__scope-malformed-brace', undefined, undefined, true);
-    expect(live).toEqual(readScopePin().rows['sequence__scope-malformed-brace']);
+    const live = measureScopeRow('sequence__scope-media-dark-only', undefined, undefined, true);
+    expect(live).toEqual(readScopePin().rows['sequence__scope-media-dark-only']);
   });
 
   it('roots the fixtures under tests/fixtures/diagram-style-scope', () => {

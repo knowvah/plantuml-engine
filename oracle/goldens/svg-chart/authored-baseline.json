@@ -595,15 +595,15 @@
       "slug": "cov-err-style",
       "topic": "T4e/T4c error or crash: err-style",
       "status": "baseline",
-      "weightedScore": 32,
-      "diffCount": 25,
-      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target. At the a720bdd pin the jar reports the style error from RawStyleParser.java:148 at the faulty line (upstream 96380842043 and c9d62097ff5, unported: ours keeps the old message).",
+      "weightedScore": 5,
+      "diffCount": 5,
+      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target. Same message, (line 3) and trace as the jar since sie T15 (RawStyleParser.java:111-122, CommandStyleMultilinesCSS.java:93-97); the 5 diffs are page geometry.",
       "jarError": {
         "line": 3,
         "message": "Error in style definition: Unexpected character '{' (Assumed diagram type: chart)"
       },
-      "measuredAt": "2026-11-20",
-      "measuredAgainstCommit": "525b1d7fb"
+      "measuredAt": "2026-11-28",
+      "measuredAgainstCommit": "577b64c6d"
     },
     {
       "type": "chart",

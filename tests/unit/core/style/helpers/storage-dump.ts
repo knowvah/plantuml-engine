@@ -1,27 +1,22 @@
 /**
- * Reads a port `StyleBuilder`'s storage back into the jar dump shape, and
- * expands the compact `../fixtures/style-parser-storage.json` cases into
- * the full storage the jar dumped.
+ * Reads a port `StyleBuilder`'s index back into the jar dump shape, and expands the compact
+ * `../fixtures/style-parser-storage.json` cases into the full index the jar dumped.
  *
- * Every case is dumped by `../fixtures/probe/run.sh new <case>.puml`: the
- * old-engine stock jar (97a5992, the `StyleStorage` engine the port
- * mirrors) loading the 1.2026.11beta1 oracle jar's `plantuml.skin` (the
- * final `MindMapDiagram.getCurrentStyleBuilder()`'s
- * `StyleStorage.getStyles()`, in iteration order). `run.sh old` reproduces
- * the earlier 1.2026.8beta1 dumps exactly. `corpus-<slug>` cases are
- * `test-results/dot-cache/mindmap/<slug>/in.puml` verbatim (every corpus
- * mindmap with a `<style>` block and no skinparam/`!theme`/`skin` line);
- * `authored-*` cases were written for parser branches the corpus lacks.
+ * Every case is dumped by `../fixtures/probe/run.sh <case>.puml`: the oracle jar's final
+ * `MindMapDiagram.getCurrentStyleBuilder()` index (`StyleIndex#getAllStyles`, load order).
+ * `corpus-<slug>` cases are `test-results/dot-cache/mindmap/<slug>/in.puml` verbatim (every corpus
+ * mindmap with a `<style>` block and no skinparam/`!theme`/`skin` line); `authored-*` cases were
+ * written for parser branches the corpus lacks.
  *
- * Storage is `legacy` (stereotyped styles) then `plain`
- * (StyleStorage.java:88-100). A case is stored either `full`, or as its
- * `legacy` styles plus the `plain` styles that differ, by index, from
- * `plantuml-skin-storage.json` (the dump of `plantuml.skin` alone).
+ * A `<style>` block folds into the skin's entries in place and appends new queries
+ * (StyleIndex.java:154-169), so a case is stored either `full`, or as its `length` plus the
+ * entries that differ, by position, from `plantuml-skin-storage.json` (the dump of
+ * `plantuml.skin` alone).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { StyleBuilder } from '../../../../../src/core/style/StyleBuilder.js';
-import type { StyleStorage } from '../../../../../src/core/style/StyleStorage.js';
+import type { StyleIndex } from '../../../../../src/core/style/StyleIndex.js';
 import { dumpStyle, skinStorageDump, type DumpedStyle } from './style-fixture.js';
 
 interface FullCase {
@@ -31,9 +26,8 @@ interface FullCase {
 
 interface DeltaCase {
   readonly source: string;
-  readonly legacy: readonly DumpedStyle[];
-  readonly plainLength: number;
-  readonly plainChanged: Readonly<Record<string, DumpedStyle>>;
+  readonly length: number;
+  readonly changed: Readonly<Record<string, DumpedStyle>>;
 }
 
 type StorageCase = FullCase | DeltaCase;
@@ -47,13 +41,13 @@ export interface JarStorageCase {
 function expand(c: StorageCase): readonly DumpedStyle[] {
   if ('full' in c) return c.full;
   const base = skinStorageDump();
-  const plain: DumpedStyle[] = [];
-  for (let i = 0; i < c.plainLength; i++) {
-    const style = c.plainChanged[String(i)] ?? base[i];
-    if (style === undefined) throw new Error(`case plain[${i}] has no base style`);
-    plain.push(style);
+  const result: DumpedStyle[] = [];
+  for (let i = 0; i < c.length; i++) {
+    const style = c.changed[String(i)] ?? base[i];
+    if (style === undefined) throw new Error(`case [${i}] has no base style`);
+    result.push(style);
   }
-  return [...c.legacy, ...plain];
+  return result;
 }
 
 /** Every jar-dumped case, expanded. */
@@ -63,8 +57,8 @@ export function jarStorageCases(): readonly JarStorageCase[] {
   return Object.entries(raw).map(([name, c]) => ({ name, source: c.source, storage: expand(c) }));
 }
 
-/** The builder's private `storage` (StyleBuilder.java:49), dumped in iteration order. */
+/** The builder's private `index` (StyleBuilder.java:52), dumped in load order. */
 export function dumpStorage(builder: StyleBuilder): readonly DumpedStyle[] {
-  const storage = (builder as unknown as { readonly storage: StyleStorage }).storage;
-  return storage.getStyles().map(dumpStyle);
+  const index = (builder as unknown as { readonly index: StyleIndex }).index;
+  return index.getAllStyles().map(dumpStyle);
 }

@@ -134,7 +134,7 @@ export interface TransitionGeo {
   creationIndex?: number;
   /** stdd T2a: the raw `-[...]->` bracket, for `Link#applyStyle` at draw time (`state-link-style.ts`). */
   arrowStyle?: string;
-  /** stdd T2a: the link's `<<stereotype>>`, the `withTOBECHANGED` tier of the arrow style. */
+  /** stdd T2a: the link's `<<stereotype>>`, the `withStereotype` tier of the arrow style. */
   stereotype?: string;
   /** stdd T2b: `Link#isInverted` -- a LEFT/UP link replaced by `getInv()` (`CommandLinkStateCommon.java:205-206`,
    *  `Link.java:145-151`). `from`/`to` are then the swapped `cl1`/`cl2` (target first), `points` run that way, and

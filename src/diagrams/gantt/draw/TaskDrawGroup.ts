@@ -10,8 +10,8 @@ import type { TextBlock } from '../../../core/klimt/shape/TextBlock.js';
 import { UPath } from '../../../core/klimt/shape/UPath.js';
 import type { Real } from '../../../core/real/Real.js';
 import type { StyleBuilder } from '../../../core/style/StyleBuilder.js';
-import type { StyleSignature } from '../../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../../core/style/StyleSignatureBasic.js';
+import type { StyleQuery } from '../../../core/style/StyleQuery.js';
+import { StyleQueries } from '../../../core/style/StyleQueries.js';
 import type { HColorSet } from '../../../core/style/Value.js';
 import type { LabelStrategy } from '../LabelStrategy.js';
 import type { GArrowType } from '../core/GArrowType.js';
@@ -116,8 +116,8 @@ export class TaskDrawGroup extends AbstractTaskDraw {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawGroup.java:143-145 */
-  protected getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'task');
+  protected getStyleQuery(): StyleQuery {
+    return StyleQueries.GANTTDIAG_TASK;
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawGroup.java:147-151 */
@@ -155,7 +155,7 @@ export class TaskDrawGroup extends AbstractTaskDraw {
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/TaskDrawGroup.java:178-195 */
   public getX(_stringBounder: StringBounder, side: GSide, _arrowType: GArrowType): number {
-    // final Style style = getStyleSignature().getMergedStyle(getStyleBuilder());
+    // final Style style = getStyleBuilder().getMergedStyle(getStyleQuery());
     // final ClockwiseTopRightBottomLeft margin = style.getMargin();
     const timeScale = this.timeScale;
     let x: number;

@@ -1,0 +1,9 @@
+@startchart
+<style>
+{ chartDiagram
+  LineColor red
+  FontSize 12
+}
+</style>
+bar [1, 2, 3]
+@endchart

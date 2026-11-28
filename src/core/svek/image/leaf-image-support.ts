@@ -18,15 +18,15 @@ import type { HColorSet } from '../../klimt/color/HColorSet.js';
 import type { PName } from '../../style/PName.js';
 import type { Style } from '../../style/Style.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
 
 /** A paintable colour: what `UGraphic#apply(HColor)` takes upstream. */
 export type PaintColor = HColorSimple | HColorGradient;
 
-/** `getStyleSignature().getMergedStyle(getSkinParam().getCurrentStyleBuilder())`: upstream dereferences the result. */
-export function mergedStyleOf(signature: StyleSignature, builder: StyleBuilder): Style {
-  const style = signature.getMergedStyle(builder);
-  if (style === undefined) throw new Error('NullPointerException: no style merged for the signature');
+/** `getSkinParam().getCurrentStyleBuilder().getMergedStyle(getStyleQuery())`: upstream dereferences the result. */
+export function mergedStyleOf(query: StyleQuery, builder: StyleBuilder): Style {
+  const style = builder.getMergedStyle(query);
+  if (style === undefined) throw new Error('NullPointerException: no style merged for the query');
   return style;
 }
 
