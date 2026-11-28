@@ -46,6 +46,7 @@ import type { DotLayoutResult } from '../../../src/core/graph-layout.js';
 import type { PassAccumulator } from '../../../src/diagrams/state/state-composite-pass-types.js';
 import type { State, StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import type { StateNodeGeo, TransitionGeo } from '../../../src/diagrams/state/state-geo-types.js';
+import { withStateModel } from '../../helpers/state-model.js';
 
 const A_RECT = { x: 0, y: 0, width: 100, height: 100 };
 
@@ -264,7 +265,8 @@ function nestedClusterDiagram(): StateDiagramAST {
       { from: 'P', to: 'Inner' },
     ],
   });
-  return { states: [outer], transitions: [] };
+  // cms T9: with its core model (`Entity#isAutarkic` reads the entities and links).
+  return withStateModel({ states: [outer], transitions: [] });
 }
 
 function findNode(nodes: readonly StateNodeGeo[], id: string): StateNodeGeo | undefined {

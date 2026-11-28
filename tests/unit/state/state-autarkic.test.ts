@@ -55,8 +55,8 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { parseSvekDot, dotInputToStructural, compareStructural } from '../../oracle/svek-dot.js';
-import type { State } from '../../../src/diagrams/state/ast.js';
-import { isAutarkic } from '../../../src/diagrams/state/state-composite-detect.js';
+import type { State, StateDiagramAST } from '../../../src/diagrams/state/ast.js';
+import { parseState } from '../../../src/diagrams/state/parser.js';
 import { classifyDiagram } from '../../../src/diagrams/state/state-composite-classify.js';
 
 const CACHE = join(dirname(fileURLToPath(import.meta.url)), '../../../test-results/dot-cache/state');
@@ -83,68 +83,66 @@ function captureAll(puml: string): DotInputGraph[] {
   return captured;
 }
 
-/** Minimal `State` builder for direct predicate-level unit tests — only the
- *  fields `isAutarkic`/`classifyDiagram` read are populated. */
-function mkState(overrides: Partial<State> & { id: string }): State {
-  return {
-    display: overrides.id,
-    kind: 'normal',
-    children: [],
-    concurrentRegions: [],
-    transitions: [],
-    ...overrides,
-  };
+function parsed(...lines: string[]): StateDiagramAST {
+  const result = parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
+  if (!('states' in result)) throw new Error(`refused: ${JSON.stringify(result)}`);
+  return result;
+}
+
+function find(states: readonly State[], id: string): State | undefined {
+  for (const s of states) {
+    if (s.id === id) return s;
+    const hit = find([...s.children, ...s.concurrentRegions.flat()], id);
+    if (hit !== undefined) return hit;
+  }
+  return undefined;
+}
+
+/** cms T9: the decision is core `Entity#isAutarkic` (`Entity.java:690-715`) on the parsed state's entity. */
+function autarkic(ast: StateDiagramAST, id: string): boolean | undefined {
+  return find(ast.states, id)?.entity?.isAutarkic();
 }
 
 // ---------------------------------------------------------------------------
-// Direct predicate unit tests (state-composite-detect.ts#isAutarkic)
+// Predicate tests: core Entity#isAutarkic over parsed sources (cms T9)
 // ---------------------------------------------------------------------------
 
 describe('isAutarkic — link touching the group itself', () => {
   it('a link from the group to its OWN DIRECT CHILD disqualifies (bupani-17-puxi938 shape)', () => {
-    const aInternal = mkState({ id: 'AInternal' });
-    const a = mkState({ id: 'A', children: [aInternal], transitions: [{ from: 'A', to: 'AInternal' }] });
-    expect(isAutarkic(a, [{ from: 'A', to: 'AInternal' }])).toBe(false);
+    expect(autarkic(parsed('state A {', 'state AInternal', 'A --> AInternal', '}'), 'A')).toBe(false);
   });
 
   it('a true self-loop on the group itself does NOT disqualify (dapunu-39-kava045 shape)', () => {
-    const waitingMeasure = mkState({ id: 'WaitingMeasure' });
-    const first = mkState({
-      id: 'Main_Connected_First',
-      children: [waitingMeasure],
-      transitions: [],
-    });
-    // The self-loop is written OUTSIDE Main_Connected_First's own block in
-    // the source (top-level scope) — passed in as part of the whole-diagram
-    // link set, exactly like classifyDiagram would supply it.
-    const allTransitions = [{ from: 'Main_Connected_First', to: 'Main_Connected_First' }];
-    expect(isAutarkic(first, allTransitions)).toBe(true);
+    const ast = parsed(
+      'state Main_Connected_First {',
+      'state WaitingMeasure',
+      '}',
+      'Main_Connected_First --> Main_Connected_First',
+    );
+    expect(autarkic(ast, 'Main_Connected_First')).toBe(true);
   });
 
   it('a link from an OUTSIDE entity to the group itself does not, by itself, disqualify (both containers agree: outside)', () => {
-    const child = mkState({ id: 'Child' });
-    const group = mkState({ id: 'G', children: [child] });
-    // Device_0_Function_2 --> SharedMemory shape (desebo): both endpoints'
-    // containers are the top-level scope — no crossing.
-    expect(isAutarkic(group, [{ from: 'Outside', to: 'G' }])).toBe(true);
+    expect(autarkic(parsed('state G {', 'state Child', '}', 'Outside --> G'), 'G')).toBe(true);
   });
 
   it('a link crossing from a nested descendant to an unrelated composite disqualifies (desebo Entry10-->Status_A shape)', () => {
-    const entry10 = mkState({ id: 'Entry10' });
-    const dataTable = mkState({ id: 'DataTable', children: [entry10] });
-    const sharedMemory = mkState({ id: 'SharedMemory', children: [dataTable] });
-    // Status_A lives entirely outside SharedMemory's subtree.
-    const allTransitions = [{ from: 'Entry10', to: 'Status_A' }];
-    expect(isAutarkic(sharedMemory, allTransitions)).toBe(false);
-    expect(isAutarkic(dataTable, allTransitions)).toBe(false);
+    const ast = parsed('state SharedMemory {', 'state DataTable {', 'state Entry10', '}', '}', 'Entry10 --> Status_A');
+    expect(autarkic(ast, 'SharedMemory')).toBe(false);
+    expect(autarkic(ast, 'DataTable')).toBe(false);
   });
 });
 
 describe('isAutarkic — entry/exit border-point leaf disqualifies regardless of links', () => {
   it('a composite with an entrypoint-stereotype leaf is never autarkic, even with zero transitions', () => {
-    const entry = mkState({ id: 'd', stereotype: 'entrypoint' });
-    const composite = mkState({ id: 'C', children: [entry] });
-    expect(isAutarkic(composite, [])).toBe(false);
+    expect(autarkic(parsed('state C {', 'state d <<entrypoint>>', '}'), 'C')).toBe(false);
+    expect(autarkic(parsed('state C {', 'state d', '}'), 'C')).toBe(true);
+  });
+
+  it('a composite with an inner [*] and an entry point is not autarkic, its [*] link being pure inner', () => {
+    const ast = parsed('state C {', '[*] --> a', 'state d <<entryPoint>>', '}');
+    expect(autarkic(ast, 'C')).toBe(false);
+    expect(classifyDiagram(ast.states, ast.transitions).kindOf.get('C')).toBe('cluster');
   });
 });
 
@@ -154,21 +152,15 @@ describe('isAutarkic — entry/exit border-point leaf disqualifies regardless of
 
 describe('classifyDiagram — top-level (out-of-scope) transitions participate in classification', () => {
   it('a composite disqualified ONLY by a top-level transition is classified cluster, not autonom', () => {
-    const child = mkState({ id: 'Inner' });
-    const group = mkState({ id: 'Group', children: [child] });
-    const other = mkState({ id: 'Other' });
-    // `Other --> Inner` written at top level (not in any State.transitions)
-    // must still disqualify Group.
-    const topLevelTransitions = [{ from: 'Other', to: 'Inner' }];
-    const result = classifyDiagram([group, other], topLevelTransitions);
-    expect(result.kindOf.get('Group')).toBe('cluster');
+    const crossed = parsed('state Group {', 'state Inner', '}', 'state Other', 'Other --> Inner');
+    expect(classifyDiagram(crossed.states, crossed.transitions).kindOf.get('Group')).toBe('cluster');
+    const alone = parsed('state Group {', 'state Inner', '}', 'state Other');
+    expect(classifyDiagram(alone.states, alone.transitions).kindOf.get('Group')).toBe('autonom');
   });
 
   it('with no topLevelTransitions argument, whole-diagram classification still works from nested scopes alone', () => {
-    const child = mkState({ id: 'Inner' });
-    const group = mkState({ id: 'Group', children: [child], transitions: [{ from: 'Group', to: 'Inner' }] });
-    const result = classifyDiagram([group]);
-    expect(result.kindOf.get('Group')).toBe('cluster');
+    const ast = parsed('state Group {', 'state Inner', 'Group --> Inner', '}');
+    expect(classifyDiagram(ast.states).kindOf.get('Group')).toBe('cluster');
   });
 });
 

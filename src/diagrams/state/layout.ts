@@ -21,8 +21,8 @@
 
 import type { StateDiagramAST } from './ast.js';
 import { hasLocalContent, noteScopesOf } from './state-composite-detect.js';
-import { computeHiddenIds, filterRemovedEntities } from './state-directives.js';
-import { markHidden } from './state-hidden.js';
+import { computeHiddenIds, computeHiddenLinkTicks, filterRemovedEntities } from './state-directives.js';
+import { applyHiddenFlags } from './state-hidden.js';
 import { attachLinkedNotes } from './state-note-attach.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -218,7 +218,7 @@ function buildFlatTransitionGeos(
     // stdd T2b: a LEFT/UP link is `link.getInv()` (`CommandLinkStateCommon.java:205-206`): the DOT
     // edge (`state-dot-graph.ts#buildDotEdges`) and this geometry run target -> source, as the jar's
     // `dotPath` does, and the renderer puts the head at the start.
-    const inverted = t.direction === 'left' || t.direction === 'up';
+    const inverted = t.link?.isInverted() === true;
     const source = endpointId(t.from, true);
     const target = endpointId(t.to, false);
     const from = inverted ? target : source;
@@ -445,7 +445,7 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
   // is a single end-of-pipeline merge rather than plumbing through every
   // intermediate flat/composite/margin-shift helper.
   // stdd T5a: `hide X` keeps the entity in the layout and marks it for `UHidden` (`state-hidden.ts`).
-  return markHidden(
+  return applyHiddenFlags(
     {
       ...applyStateDocumentMargin(
         raw,
@@ -457,6 +457,6 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
       ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
       ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
     },
-    computeHiddenIds(effAst),
+    { ids: computeHiddenIds(effAst), linkTicks: computeHiddenLinkTicks(effAst) },
   );
 }

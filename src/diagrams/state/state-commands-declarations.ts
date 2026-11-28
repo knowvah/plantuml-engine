@@ -12,15 +12,8 @@
 
 import type { State, StateKind } from './ast.js';
 import type { Command } from './state-commands.js';
-import {
-  makeState,
-  addDescriptionLine,
-  pushScope,
-  stereotypeToKind,
-  type ParseState,
-  type Pass,
-} from './state-parse-state.js';
-import { declareState } from './state-parse-resolve.js';
+import { makeState, addDescriptionLine, stereotypeToKind, type ParseState, type Pass } from './state-parse-state.js';
+import { declareGroup as declarePackageState, declareState, type FrameDeclaration } from './state-parse-resolve.js';
 import { extractDisplayAndId } from './state-parse-helpers.js';
 
 // ---------------------------------------------------------------------------
@@ -161,10 +154,8 @@ function parseTags(raw: string | undefined): string[] | undefined {
  *  (`CucaDiagram.java:349-365`), so the last entity a note may attach to stays
  *  whatever it was (`CommandFactoryNoteOnEntity.java:299`; `reallyCreateLeaf`,
  *  `CucaDiagram.java:230`, is the only other writer). */
-function declareGroup(ps: ParseState, state: State, pass: Pass): State {
-  const last = ps.lastEntity;
-  const declared = declareState(ps, state, pass, { phantomAncestors: true });
-  ps.lastEntity = last;
+function declareGroup(ps: ParseState, state: State, pass: Pass, frame?: FrameDeclaration): State {
+  const declared = declarePackageState(ps, state, pass, frame);
   // stdd T3c: `CommandCreatePackageState.java:178-179` `p.setStereotype(stereogroup.buildStereotype())`
   // -- `null` when the `{` line has none (`Stereogroup.java:94-97`), so `State AA <<O-O>>` then
   // `state AA {` has no stereotype (pesita-10: the jar draws no symbol). Pass one only, as the
@@ -207,16 +198,10 @@ export const DECLARATION_COMMANDS: readonly Command[] = [
         ...(tags !== undefined ? { tags } : {}),
         ...(urlRaw !== undefined ? { url: urlRaw } : {}),
       });
-      // pushScope the CANONICAL object declareState returns, not `s` --
-      // `s` is discarded (merged in-place) when this id was already
-      // auto-created by an earlier transition reference, OR when this is
-      // pass TWO replaying a declaration pass ONE already made canonical --
-      // pushing `s` would orphan the block's children (see declareState's
-      // doc). `phantomAncestors: true` -- a dotted id's auto-created
-      // ANCESTOR segments (`state S.I { ... }`'s phantom `S`) get upstream's
-      // GroupType.PACKAGE treatment, never autonom (declareState's doc,
-      // mission A4 Phase L iter 10).
-      pushScope(ps, declareGroup(ps, s, pass));
+      // `gotoGroup` enters the group (`CommandCreatePackageState`); `s` merges into the existing record when the
+      // id already has an entity. A dotted id's data-less ancestors (`state S.I { ... }`'s `S`) stay quarks until
+      // `eventuallyBuildPhantomGroups` makes them GroupType.PACKAGE at export (`state-ast-from-diagram.ts`).
+      declareGroup(ps, s, pass);
     },
   },
 
@@ -244,9 +229,8 @@ export const DECLARATION_COMMANDS: readonly Command[] = [
         container: 'frame',
         ...(urlRaw !== undefined ? { url: urlRaw } : {}),
       });
-      // See rule 6's comment: push the CANONICAL declareState() return, not
-      // `s` -- and mark auto-created ancestors phantom for the same reason.
-      pushScope(ps, declareGroup(ps, s, pass));
+      // `CommandCreatePackage2`: a PACKAGE group drawn as a frame, its stereotype only when written.
+      declareGroup(ps, s, pass, { stereotype: match[5] });
     },
   },
 

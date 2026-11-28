@@ -7,6 +7,8 @@
 // core/command/JsonNode.ts (mission shared-seam-extraction D7).
 // ---------------------------------------------------------------------------
 
+import type { Entity } from '../../core/abel/Entity.js';
+import type { Link } from '../../core/abel/Link.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 export type { JsonNode };
@@ -176,8 +178,8 @@ export interface State {
    * as soon as it finds a quark that already has Entity data -- so any
    * still-phantom ancestor a LATER leaf declare reaches gets promoted for
    * good).
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#eventuallyBuildPhantomGroups
-   * @see ~/git/plantuml/.../abel/Entity.java#isAutarkic (:691-692)
+   * cms T3: projected from the entity, a `GroupType.PACKAGE` group core `CucaDiagram#eventuallyBuildPhantomGroups`
+   * made at export (`state-ast-from-diagram.ts`); `Entity#isAutarkic` refuses it (`Entity.java:691-692`).
    */
   autoPhantom?: true;
   /**
@@ -229,11 +231,16 @@ export interface State {
    * re-packing) and still reproduce jar's real id GAP at that slot.
    * `undefined` for every hand-built AST literal predating this mission
    * (unit-test fixtures, `renderer-uid.ts`'s own dense-fallback path).
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#cpt1
-   * @see ~/git/plantuml/.../abel/Entity.java:171
+   * cms T3: projected from the entity's uid, the core `CucaDiagram#cpt1` tick its constructor took
+   * (`Entity.java:171`).
    * @see plans/g4-state-svg/ledger.md (S7)
    */
   creationIndex?: number;
+  /**
+   * cms D3: the core entity this record was projected from (`state-ast-from-diagram.ts`), so a downstream helper
+   * calls the `Entity` method instead of recomputing it. Optional: hand-built test ASTs carry none.
+   */
+  entity?: Entity;
 }
 
 // ---------------------------------------------------------------------------
@@ -315,7 +322,7 @@ export interface Transition {
    * stamped once, at the SINGLE true creation chokepoint
    * (`state-parse-state.ts#emitTransition`), AFTER both endpoints have
    * already been resolved-or-auto-created (`state-commands.ts`'s transition
-   * dispatch calls `ensureState(from)` then `ensureState(to)` before
+   * dispatch calls `endpointEntity(from)` then `endpointEntity(to)` before
    * `emitTransition` -- mirrors upstream `Link`'s own ctor tick
    * (`Link.java:135`, `getUniqueSequence("lnk")`), which always fires AFTER
    * `CommandLinkStateCommon#getEntity` has already resolved/created both
@@ -326,6 +333,12 @@ export interface Transition {
    * @see plans/g4-state-svg/ledger.md (S7)
    */
   creationIndex?: number;
+  /**
+   * cms D3: the core link this record belongs to (`state-link-add.ts`), so a downstream helper calls the `Link`
+   * method (`isInverted`, ...) instead of recomputing it. Absent on a note-alias transition (cms T8) and on
+   * hand-built test ASTs.
+   */
+  link?: Link;
 }
 
 import type { NotePosition, StateNote } from './ast-notes.js';
@@ -455,10 +468,9 @@ export interface StateDiagramAST {
    * port's own per-owner-local numbering to jar's diagram-global one --
    * the internal `concurrentRegionScopeId` dedup key ITSELF is unchanged
    * (still owner-local; every other internal lookup keeps using it as-is).
-   * Populated once, at end-of-parse, from `ParseState.concurrentGlobalIds`
-   * (mirrors `pseudoCreationIndex`'s own end-of-parse handoff above).
+   * Populated once, at end-of-parse, by the projection (`state-ast-from-diagram.ts#regionNumbers`).
    * `undefined` for every hand-built AST literal predating this mission.
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#cpt2
+   * cms T3: projected from each region group's `CONC<n>` name, core `CucaDiagram#getUniqueSequence2` (`cpt2`).
    * @see ~/git/plantuml/.../statediagram/StateDiagram.java:194-208
    * @see plans/g4-state-svg/ledger.md (S14)
    */

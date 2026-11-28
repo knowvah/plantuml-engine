@@ -47,7 +47,7 @@ import { noteLineGeo, noteLinesOf } from './state-note-lines.js';
  *  without a `creationIndex` sort to the end, preserving their pre-existing
  *  relative order (mirrors that function's own doc comment).
  *
- *  G7 T12: a `reversed` edgeSource (`isReversedDirection` above) had its DOT
+ *  G7 T12: a `reversed` edgeSource (`Link#isInverted` through `t.link`) had its DOT
  *  `from`/`to` swapped so graphviz ranks the semantic target above the
  *  semantic source; `edgeResult.points`/the resolved endpoint ids are
  *  un-swapped back to semantic source->target order HERE, before building

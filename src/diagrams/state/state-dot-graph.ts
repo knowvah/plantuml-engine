@@ -260,7 +260,7 @@ function buildDotEdges(ast: StateDiagramAST, theme: Theme, measurer: StringMeasu
     // default (`CommandLinkStateReverse.java:77-79`).
     // stdd T2b: `getEntity` resolves `[*]` by its written side (`*start*` for the source,
     // `*end*` for the target) BEFORE `getInv()` swaps the two (`CommandLinkStateCommon.java:175-206`).
-    const inverted = t.direction === 'left' || t.direction === 'up';
+    const inverted = t.link?.isInverted() === true;
     const source = endpointId(t.from, true);
     const target = endpointId(t.to, false);
     // stdd T6b: `Link.java:145-147` flags the swapped link; `svek-dot-top.ts` orders by it.

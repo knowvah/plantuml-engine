@@ -18,19 +18,11 @@
 import { RE_ASSUME_TRANSPARENT } from '../../core/assume-transparent.js';
 import type { Transition } from './ast.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
-import {
-  type ParseState,
-  type Pass,
-  currentScope,
-  addDescriptionLine,
-  popScope,
-  nextCreationIndex,
-  nextConcurrentGlobalId,
-  concurrentRegionScopeId,
-} from './state-parse-state.js';
+import { type ParseState, type Pass, addDescriptionLine, currentOwner } from './state-parse-state.js';
+import { ParserPass } from '../../core/command/ParserPass.js';
 import { emitTransition } from './state-link-add.js';
 import { createTransitionWithIntermediateNode, endpointName, shouldUseNodeStyle } from './state-node-style.js';
-import { ensureState, resolveDescriptionTarget } from './state-parse-resolve.js';
+import { endpointEntity, resolveDescriptionTarget } from './state-parse-resolve.js';
 import { parseLabel } from './state-parse-helpers.js';
 import { parseTransitionLine } from './state-transitions.js';
 import { NOTE_COMMANDS } from './state-commands-notes.js';
@@ -94,6 +86,13 @@ export interface Command {
 // Order matters: patterns are tested top-to-bottom; first match wins.
 // ---------------------------------------------------------------------------
 
+/** This port's pass names to upstream's `ParserPass`. */
+const PASS_OF: Readonly<Record<Pass, ParserPass>> = {
+  one: ParserPass.ONE,
+  two: ParserPass.TWO,
+  three: ParserPass.THREE,
+};
+
 export const COMMANDS: readonly Command[] = [
   // -------------------------------------------------------------------------
   // 1. hide|show empty description — CommandHideEmptyDescription. Tried
@@ -107,6 +106,7 @@ export const COMMANDS: readonly Command[] = [
     passes: ['one'],
     execute(ps, match) {
       ps.ast.hideEmptyDescription = match[1]!.toLowerCase() === 'hide';
+      ps.diagram.setHideEmptyDescription(ps.ast.hideEmptyDescription);
     },
   },
 
@@ -213,9 +213,12 @@ export const COMMANDS: readonly Command[] = [
     pattern: /^(remove|restore)\s+(\S.*)$/i,
     passes: ['one'],
     execute(ps, match) {
+      const restore = match[1]!.toLowerCase() === 'restore';
+      // cms T5: `diagram.removeOrRestore(what, show)` (`CommandRemoveRestore.java:84-90`); the AST keeps the list.
+      ps.diagram.removeOrRestore(match[2]!.trim(), restore);
       (ps.ast.removeDirectives ??= []).push({
         kind: 'removerestore',
-        action: match[1]!.toLowerCase() === 'restore' ? 'restore' : 'remove',
+        action: restore ? 'restore' : 'remove',
         what: match[2]!.trim(),
       });
     },
@@ -228,9 +231,12 @@ export const COMMANDS: readonly Command[] = [
     pattern: /^(hide|show)\s+(\S.*)$/i,
     passes: ['one'],
     execute(ps, match) {
+      const show = match[1]!.toLowerCase() === 'show';
+      // cms T5: `diagram.hideOrShow2(what, show)` (`CommandHideShow2.java`); the AST keeps the list.
+      ps.diagram.hideOrShow2(match[2]!.trim(), show);
       (ps.ast.hideDirectives ??= []).push({
         kind: 'removerestore',
-        action: match[1]!.toLowerCase() === 'show' ? 'show' : 'hide',
+        action: show ? 'show' : 'hide',
         what: match[2]!.trim(),
       });
     },
@@ -252,46 +258,14 @@ export const COMMANDS: readonly Command[] = [
     pattern: /^(--+|\|\|+)\s*$/,
     passes: ['one', 'two', 'three'],
     execute(ps, match, pass) {
-      const scope = currentScope(ps);
-      scope.hasConcurrency = true;
-      // G11 (mission state-declared-size-fix T10): `Separator.fromChar`
-      // (`ConcurrentStates.java:63-89`) reads the FIRST character of the
-      // matched run: '|' -> VERTICAL, '-' -> HORIZONTAL. jar's own
-      // `concurrentState()` sets this on EVERY eligible visit (last write
-      // wins), unconditionally -- mirrored here outside the pass-one-only
-      // block below (`StateDiagram.java:194-206`).
-      if (scope.owner) {
-        scope.owner.concurrentSeparator = match[1]!.startsWith('|') ? 'VERTICAL' : 'HORIZONTAL';
-      }
-      if (pass === 'one') {
-        scope.regions.push([]);
-        // mission G4 S7 (mechanism 10, sub-pattern a): jar's own
-        // `concurrentState()` constructs a real (ticked) `Entity` here
-        // (`GroupType.CONCURRENT_STATE`, `CucaDiagram#createGroup` -> `new
-        // Entity(...)`) that is NEVER individually rendered as its own box
-        // -- burn the tick (discard the value) so this region's own members
-        // correctly skip a slot, matching jar's real gap. Pass ONE only
-        // (mirrors `registerStateInto`'s own real-creation-only discipline
-        // -- pass TWO just re-navigates the already-built region tree, no
-        // new jar tick fires on the replay). See `ParseState
-        // .creationCounter`'s own doc comment (state-parse-state.ts).
-        // stdd T6a: the tick is kept -- it orders the region among the owner's leafs
-        // (`State.concurrentRegionCreationIndexes`).
-        scope.regionCreationIndexes.push(nextCreationIndex(ps));
-        // mission G4 S14 (CONC-region bare-name global numbering): burn a
-        // SEPARATE global `cpt2` tick too, mirroring jar's own
-        // `concurrentState()` (`getUniqueSequence2(CONCURRENT_PREFIX)`) --
-        // see `ParseState.concurrentGlobalCounter`'s own doc comment. The
-        // internal (owner-local) `concurrentRegionScopeId` key is computed
-        // from the region's local number, which at this exact point is
-        // `scope.regions.length - 1` (the array index the just-pushed
-        // region now occupies) -- identical to what `scope.regionCursor`
-        // becomes one line below.
-        const localRegionNumber = scope.regions.length - 1;
-        const ownerId = scope.owner?.id ?? '';
-        ps.concurrentGlobalIds.set(concurrentRegionScopeId(ownerId, localRegionNumber), nextConcurrentGlobalId(ps));
-      }
-      scope.regionCursor++;
+      // G11 (mission state-declared-size-fix T10): `Separator.fromChar` (`ConcurrentStates.java:63-89`) reads the
+      // FIRST character of the matched run: '|' -> VERTICAL, '-' -> HORIZONTAL, kept on the composite's record on
+      // every eligible visit, last write wins (cms T7a moves it onto the entity).
+      const owner = currentOwner(ps);
+      if (owner !== null) owner.concurrentSeparator = match[1]!.startsWith('|') ? 'VERTICAL' : 'HORIZONTAL';
+      // cms T3: the region is the diagram's own `CONCURRENT_STATE` group (one `cpt1` tick, and `CONC<cpt2>` as its
+      // name, both reset or replayed per pass exactly as upstream: `CucaDiagram#startingPass` zeroes `cpt2`).
+      ps.diagram.concurrentState(undefined, match[1]!.charAt(0), PASS_OF[pass]);
     },
   },
 
@@ -307,7 +281,9 @@ export const COMMANDS: readonly Command[] = [
     pattern: /^(?:\}|end\s?state)\s*$/i,
     passes: ['one', 'two', 'three'],
     execute(ps) {
-      popScope(ps);
+      // `CommandEndState`: `endGroup()` (a region closes with its composite, `StateDiagram#endGroup`). At root the
+      // old scope stack ignored the line; kept until a fixture shows the jar's "No inner state defined".
+      if (!ps.diagram.getCurrentGroup().isRoot()) ps.diagram.endGroup();
     },
   },
 
@@ -371,7 +347,7 @@ export const COMMANDS: readonly Command[] = [
   //     every pass, strictly BEFORE `isEligibleFor` is ever consulted.
   //     CommandLinkStateCommon#isEligibleFor -> ParserPass.TWO only -- this
   //     is what makes global by-name reuse (state-parse-state.ts's
-  //     `resolveExistingState`) safe: every declaration in the WHOLE
+  //     `CucaDiagram#quarkInContext`'s countByName reuse) safe: every declaration in the WHOLE
   //     document has already been created (pass ONE) by the time ANY
   //     transition resolves an endpoint here.
   // @see ~/git/plantuml/.../statediagram/command/CommandLinkState.java
@@ -395,10 +371,13 @@ export const COMMANDS: readonly Command[] = [
       // text -- `Transition.from`/`.to` must carry the id that actually
       // matches a real `State.id` in the tree (downstream FlatLink/
       // isAutarkic/DOT-endpoint resolution matches by exact id string), not
-      // the as-written text. `ensureState` returns `undefined` only for the
+      // the as-written text. `endpointEntity` returns `undefined` only for the
       // `'[*]'` sentinel, which stays literal (mission A4 Phase L iter 10).
-      const fromState = ensureState(ps, rest.from, undefined, true);
-      const toState = ensureState(ps, rest.to, undefined, false);
+      const fromEntity = endpointEntity(ps, rest.from, true);
+      const toEntity = endpointEntity(ps, rest.to, false);
+      const fromState = ps.stateOf.get(fromEntity);
+      const toState = ps.stateOf.get(toEntity);
+      const ends = [fromEntity, toEntity] as const;
 
       const labelParts = parseLabel(rawLabel);
       const t: Transition = {
@@ -411,15 +390,19 @@ export const COMMANDS: readonly Command[] = [
       // `Display#toString().trim()` is not empty build the label leaf and two links instead.
       if (rawLabel.trim() !== '' && shouldUseNodeStyle(t.arrowStyle, ps.transitionLabels.edgeLabelStyle)) {
         const sourceName = endpointName(ps, t.from, true);
-        createTransitionWithIntermediateNode(ps, {
-          sourceName,
-          targetName: endpointName(ps, t.to, false),
-          transition: t,
-          rawLabel,
-        });
+        createTransitionWithIntermediateNode(
+          ps,
+          {
+            sourceName,
+            targetName: endpointName(ps, t.to, false),
+            transition: t,
+            rawLabel,
+          },
+          ends,
+        );
         return;
       }
-      emitTransition(ps, t);
+      emitTransition(ps, t, ends);
     },
   },
 
@@ -440,7 +423,8 @@ export const COMMANDS: readonly Command[] = [
     passes: ['one'],
     execute(ps, match) {
       const raw = match[1]!;
-      ps.separator = /^(?:none|null)$/i.test(raw) ? null : raw;
+      // `CommandNamespaceSeparator.java:105-108`.
+      ps.diagram.setNamespaceSeparator(/^(?:none|null)$/i.test(raw) ? undefined : raw);
     },
   },
 ];

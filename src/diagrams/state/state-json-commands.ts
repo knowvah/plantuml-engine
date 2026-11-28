@@ -38,8 +38,11 @@
 
 import type { State } from './ast.js';
 import type { Command } from './state-commands.js';
-import { type ParseState, type Pass, makeState, currentScope } from './state-parse-state.js';
-import { declareState } from './state-parse-resolve.js';
+import { type ParseState, type Pass, makeState } from './state-parse-state.js';
+import { createLeafFor } from './state-parse-resolve.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { Stereotype } from '../../core/stereo/Stereotype.js';
+import { BodierJSon, type JsonValue } from '../../core/cucadiagram/BodierJSon.js';
 import {
   JSON_MULTILINE_DECL_RE,
   JSON_SINGLE_LINE_RE,
@@ -104,30 +107,6 @@ export function isJsonCloser(line: string): boolean {
  *  string `class-json-commands.ts`'s own `JSON_ALREADY_EXISTS` carries. */
 const JSON_ALREADY_EXISTS = 'JSON already exists: ';
 
-/**
- * Peek-only mirror of `state-parse-resolve.ts#resolveExistingState`'s TWO
- * lookup branches (diagram-wide `globalByName` when the id is globally
- * unique, else the CURRENT scope's own index) -- returns a boolean instead
- * of the `State`, so the duplicate check below can run BEFORE `makeState`/
- * `declareState` ever mutate anything, mirroring
- * `class-json-commands.ts#adapt`'s own pre-creation `state.classifierIndex
- * .has(id)` check. Duplicated here (not imported from
- * `state-parse-resolve.ts`) per this project's own "duplicated here rather
- * than imported across engine boundaries" convention
- * (`description/index.ts#annotationLines`'s doc) -- this file already owns
- * the ONE call site that needs a peek rather than a resolve-or-create.
- * Dotted (namespace-separator) ids are out of scope: no fixture in the
- * corpus declares a `json` leaf with a dotted id, duplicate or otherwise, so
- * `declareState`'s existing dotted-path branch is left untouched -- this
- * check only guards the flat-id branch it shares with everything else.
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#quarkInContextSafe
- */
-function stateAlreadyExists(ps: ParseState, id: string): boolean {
-  const globalMatches = ps.globalByName.get(id);
-  if (globalMatches !== undefined && globalMatches.length === 1) return true;
-  return currentScope(ps).stateIndex.has(id);
-}
-
 // ---------------------------------------------------------------------------
 // Host adapter — state's scope-stack `declareState`/`makeState` in place of
 // class's flat `Classifier` index. Bound to ONE pass, unlike class (which has
@@ -144,7 +123,7 @@ function stateAlreadyExists(ps: ParseState, id: string): boolean {
 // class (`class-json-commands.ts`'s own `resolve`) — but the check only runs
 // on pass 'one'. `parseState` never reaches pass 'two' once pass 'one'
 // refuses (`parser.ts`'s `if (refusalOne !== null) return refusalOne;`), and
-// `ParseState.globalByName` starts EMPTY at the top of every fresh parse
+// the diagram's quark namespace starts EMPTY at the top of every fresh parse
 // (`initParseState`) and is never reset between passes -- so every hit this
 // check finds during pass 'one' was necessarily created by an EARLIER
 // command in this SAME pass 'one' walk, never a legitimate pass-TWO replay
@@ -153,19 +132,29 @@ function stateAlreadyExists(ps: ParseState, id: string): boolean {
 // approved every `json` declaration in the document.
 // ---------------------------------------------------------------------------
 
+/**
+ * A later pass re-runs the json line over the leaf pass ONE made: its record, and `lastEntity` as the old
+ * `declareState` replay set it (a pass-THREE note with no `of` still attaches to it; notes move in cms T8).
+ */
+function replayed(ps: ParseState, data: Entity | undefined): State | undefined {
+  const record = data === undefined ? undefined : ps.stateOf.get(data);
+  if (record !== undefined) ps.lastEntity = record.id;
+  return record;
+}
+
 function adapt(ps: ParseState, pass: Pass): JsonCommandHost<State> {
   // A multi-line block's refusal, held for `beginBody` to park on `ps.pendingJson` until the closing line (D4).
   let blockRefusal: JsonBlockRefusal | undefined;
   return {
     resolve(rawId, rawDisplay, stereotype, color, reuseExisting) {
-      if (pass === 'one' && stateAlreadyExists(ps, rawId)) {
-        // CommandCreateJson.java:141-142 / CommandCreateJsonSingleLine.java
-        // :134-135 -- entity1 is null (a duplicate quark,
-        // CommandCreateJson.java:199-203), so executeNow/executeArg return
-        // an EXECUTION error that aborts the whole parse
-        // (parser.ts#dispatchCommand's `ps.executionError` check), not a
-        // silent no-op that keeps the first declaration.
-        // `reuseExisting` is the multi-line opener (`quarkInContext(true, ...)`): its refusal waits for the closer.
+      // cms T7b: `executeArg0` (`CommandCreateJson.java:204-226`, `CommandCreateJsonSingleLine.java:164-186`):
+      // `quarkInContext(true|false, cleanId(name))`; an entity already there is the "JSON already exists" error
+      // (`CommandCreateJson.java:146-148`), else a `LeafType.JSON` leaf (core `createLeaf` gives it a `BodierJSon`).
+      const quark = ps.diagram.quarkInContext(reuseExisting, ps.diagram.cleanId(rawId) as string);
+      const data = quark.getData();
+      if (pass !== 'one') return replayed(ps, data);
+      if (data !== undefined) {
+        // A refused multi-line opener parks its refusal for the closer (D4); a single line fails now.
         if (reuseExisting) blockRefusal = { message: JSON_ALREADY_EXISTS + rawId, score: 0 };
         else ps.executionError = JSON_ALREADY_EXISTS + rawId;
         return undefined;
@@ -174,7 +163,10 @@ function adapt(ps: ParseState, pass: Pass): JsonCommandHost<State> {
         ...(color !== undefined ? { color } : {}),
         ...(stereotype !== undefined ? { stereotype } : {}),
       });
-      return declareState(ps, s, pass);
+      const entity = createLeafFor(ps, quark, s);
+      if (stereotype !== undefined) entity.setStereotype(Stereotype.build(`<<${stereotype}>>`));
+      ps.lastEntity = s.id;
+      return s;
     },
     beginBody(entity) {
       // A refused block still consumes its body (to its closing line), so no body line reaches the dispatcher;
@@ -183,7 +175,12 @@ function adapt(ps: ParseState, pass: Pass): JsonCommandHost<State> {
       else ps.pendingJson = entity !== undefined ? { target: entity, lines: [] } : null;
     },
     setJsonValue(entity, value) {
-      if (pass === 'one') entity.jsonValue = value;
+      if (pass !== 'one') return;
+      // cms T7b: `((BodierJSon) entity.getBodier()).setJson(json)` (`CommandCreateJson.java:154`); the record keeps the
+      // parsed node layout reads (`BodierJSon` has no getter for it, `BodierJSon.java:52`).
+      const bodier = entity.entity?.getBodier();
+      if (bodier instanceof BodierJSon) bodier.setJson(value as JsonValue);
+      entity.jsonValue = value;
     },
     refuseExecution(message, score, block) {
       if (block) {

@@ -23,11 +23,14 @@ import { renderSync } from '../../../src/index.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 
+import { withStateModel } from '../../helpers/state-model.js';
+
 const CACHE = join(dirname(fileURLToPath(import.meta.url)), '../../../test-results/dot-cache/state');
 const measurer = new DeterministicMeasurer();
 
+/** A hand-built leaf with its core entity (cms T9: the border position is `Entity#getEntityPosition`). */
 function makeState(overrides: Partial<State> = {}): State {
-  return {
+  const state: State = {
     id: 'entry1',
     display: 'entry1',
     kind: 'normal',
@@ -36,6 +39,8 @@ function makeState(overrides: Partial<State> = {}): State {
     transitions: [],
     ...overrides,
   };
+  withStateModel({ states: [state], transitions: [] });
+  return state;
 }
 
 function makeCtx(overrides: Partial<LeafNodeCtx> = {}): LeafNodeCtx {

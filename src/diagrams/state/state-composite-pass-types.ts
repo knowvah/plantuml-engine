@@ -68,7 +68,7 @@ export interface PassAccumulator {
   /** (transition, edgeId) pairs for THIS pass — used post-layout to build
    *  TransitionGeo entries (label placement needs the routed points).
    *  `reversed` mirrors whether this edge's DOT `from`/`to` were swapped
-   *  for ranking (`isReversedDirection`, state-composite-pass-edges.ts) --
+   *  for ranking (`Link#isInverted`, state-composite-pass-edges.ts) --
    *  `undefined`/falsy for every un-hinted or `-right-`/`-down-` transition
    *  (the pre-existing, un-swapped shape). */
   edgeSources: { t: Transition; edgeId: string; reversed?: boolean }[];

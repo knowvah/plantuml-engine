@@ -5,6 +5,8 @@
 
 // ---------------------------------------------------------------------------
 
+import type { Entity } from '../../core/abel/Entity.js';
+
 export type NotePosition = 'left' | 'right' | 'top' | 'bottom';
 
 /**
@@ -46,25 +48,10 @@ export interface StateNote {
    */
   scopeId: string;
   /**
-   * mission G4 S10 (notes never render): the parse-time creation tick
-   * (`nextCreationIndex`) this note's own entity was stamped with -- same
-   * raw-value contract as `State.creationIndex`/`Transition.creationIndex`
-   * (see those fields' own doc comments). For an ATTACHED note (`target !==
-   * undefined`), upstream burns an EXTRA tick immediately before this one
-   * (`CommandFactoryNoteOnEntity.java:327`'s `diagram.getUniqueSequence("GMN")`
-   * -- generates the note's internal quark name, `reallyCreateLeaf` then
-   * ticks AGAIN for the entity's own id) -- the burned tick's result is
-   * discarded (the `GMN<n>` string only ever reaches `data-qualified-name`,
-   * which `tests/oracle/svg-conformance/normalize.ts` strips before
-   * comparison entirely, so this port never threads the string itself, only
-   * the tick-count it consumes) -- jar-verified `gedude-95-subi666`/
-   * `xodazu-26-cube992` (`id="ent0005"` after 4 prior ticks: start-pseudo,
-   * state1, the `[*]-->state1` transition, the burned GMN tick). A
-   * freestanding note (`CommandFactoryNote`, has an explicit `as <alias>`)
-   * never generates a GMN name (`quarkInContext` uses the alias directly),
-   * so it consumes exactly ONE tick. `undefined` only for a hand-built test
-   * literal predating this mission.
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#cpt1
+   * The note leaf's own `cpt1` tick (cms T8: its entity uid, `state-note-entities.ts`). An attached note's
+   * `getUniqueSequence("GMN")` name burns one tick before it (`CommandFactoryNoteOnEntity.java:327`) and its link one
+   * after (gedude-95-subi666/xodazu-26-cube992: `id="ent0005"` after start, state1, the link and GMN); a free note
+   * (`CommandFactoryNote`) takes its alias as its quark name, one tick. `undefined` only on a hand-built test literal.
    */
   creationIndex?: number;
   /**
@@ -87,4 +74,6 @@ export interface StateNote {
   color?: string;
   /** stdd T3d: the raw `[[...]]` token of a multi-line note opener (`CommandFactoryNoteOnEntity.java:241-244,336`). */
   url?: string;
+  /** cms T8: the note's NOTE leaf (`state-note-entities.ts`). Optional: hand-built test ASTs carry none. */
+  entity?: Entity;
 }

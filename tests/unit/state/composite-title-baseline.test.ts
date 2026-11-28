@@ -26,6 +26,7 @@ import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js'
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
+import { withStateModel } from '../../helpers/state-model.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -39,13 +40,14 @@ function state(id: string, overrides: Partial<State> = {}): State {
  *  layout pass and takes the autonom title rule instead of a cluster's. */
 function diagram(withPin: boolean): StateDiagramAST {
   const inner = withPin ? [state('pin', { stereotype: 'entrypoint' }), state('m')] : [state('m'), state('n')];
-  return {
+  // cms T9: with its core model (`Entity#getEntityPosition`, `#isAutarkic` read the entities).
+  return withStateModel({
     states: [state('C', { children: inner }), state('X')],
     transitions: [
       { from: 'm', to: withPin ? 'pin' : 'n' },
       { from: 'X', to: 'm' },
     ],
-  };
+  });
 }
 
 function findComposite(nodes: readonly StateNodeGeo[]): StateNodeGeo | undefined {

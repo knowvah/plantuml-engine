@@ -13,18 +13,19 @@
  * convention `renderer-arrowhead.ts` already relies on) stays the semantic
  * TARGET regardless of the underlying DOT swap.
  *
- * Every AST here is built with a dummy composite ancestor
- * (`makeState('Dummy', { children: [...] })`) so `layoutState` routes
- * through the COMPOSITE pipeline (`hasAnyComposite`, layout.ts) — this
- * mission's write-set — rather than the separate flat pipeline, which never
- * calls `addLevelEdges`/`sweepOrphanEdges` at all.
+ * Every AST here is parsed (cms T4: the inversion is the core link's own
+ * `isInverted`, reached through `Transition.link`) with a dummy composite
+ * (`state Dummy { state DummyInner }`) so `layoutState` routes through the
+ * COMPOSITE pipeline (`hasAnyComposite`, layout.ts) rather than the separate
+ * flat pipeline, which never calls `addLevelEdges`/`sweepOrphanEdges`.
  *
  * @see ~/git/plantuml/.../statediagram/command/CommandLinkStateCommon.java#executeArg
  * @see ~/git/plantuml/.../abel/Link.java#getInv
  */
 import { describe, it, expect } from 'vitest';
 import { layoutState } from '../../../src/diagrams/state/layout.js';
-import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
+import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
+import { parseState } from '../../../src/diagrams/state/parser.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
@@ -33,26 +34,19 @@ import type { DotInputGraph, DotInputEdge } from '../../../src/core/graph-layout
 const measurer = new FormulaMeasurer();
 const theme = defaultTheme;
 
-function makeState(id: string, overrides: Partial<State> = {}): State {
-  return {
-    id,
-    display: id,
-    kind: 'normal',
-    children: [],
-    concurrentRegions: [],
-    transitions: [],
-    ...overrides,
-  };
+function parsed(...lines: string[]): StateDiagramAST {
+  const result = parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
+  if (!('states' in result)) throw new Error(`refused: ${JSON.stringify(result)}`);
+  return result;
 }
 
-function makeTransition(from: string, to: string, overrides: Partial<Transition> = {}): Transition {
-  return { from, to, ...overrides };
-}
+/** Forces `hasAnyComposite` (layout.ts) true without affecting the edges under test. */
+const DUMMY_COMPOSITE = ['state Dummy {', 'state DummyInner', '}'];
 
-/** Forces `hasAnyComposite` (layout.ts) true without affecting the edges
- *  under test — the sole purpose is routing `layoutState` through the
- *  composite pipeline (`state-composite-pass.ts`), this mission's write-set. */
-const DUMMY_COMPOSITE = makeState('Dummy', { children: [makeState('DummyInner')] });
+/** The dummy composite, `A`, `B`, then `transition`. */
+function withAB(transition: string): StateDiagramAST {
+  return parsed(...DUMMY_COMPOSITE, 'state A', 'state B', transition);
+}
 
 /** Captures every `DotInputGraph` `layoutGraph()` receives; returns the
  *  LAST one (the top-level pass — `buildTopLevelPass`'s own doc comment:
@@ -92,10 +86,7 @@ function findEdge(graph: DotInputGraph, from: string, to: string): DotInputEdge 
 // ---------------------------------------------------------------------------
 
 describe('addLevelEdges — un-hinted transition (no Transition.direction)', () => {
-  const ast: StateDiagramAST = {
-    states: [DUMMY_COMPOSITE, makeState('A'), makeState('B')],
-    transitions: [makeTransition('A', 'B')],
-  };
+  const ast = withAB('A --> B');
 
   it('emits the DOT edge in literal from->to order (not reversed)', () => {
     const graph = captureTopLevelGraph(ast);
@@ -115,10 +106,7 @@ describe('addLevelEdges — un-hinted transition (no Transition.direction)', () 
 // ---------------------------------------------------------------------------
 
 describe('addLevelEdges — "-up->" transition (direction: "up")', () => {
-  const ast: StateDiagramAST = {
-    states: [DUMMY_COMPOSITE, makeState('A'), makeState('B')],
-    transitions: [makeTransition('A', 'B', { direction: 'up', length: 2 })],
-  };
+  const ast = withAB('A -up-> B');
 
   it('emits the DOT edge with tail/head swapped (B->A, not A->B)', () => {
     const graph = captureTopLevelGraph(ast);
@@ -128,7 +116,7 @@ describe('addLevelEdges — "-up->" transition (direction: "up")', () => {
 
   it('minlen is UNCHANGED by the swap (jar: LinkArg#getInv never touches length)', () => {
     const graph = captureTopLevelGraph(ast);
-    const unreversed = { ...ast, transitions: [makeTransition('A', 'B', { length: 2 })] };
+    const unreversed = withAB('A --> B');
     const unreversedGraph = captureTopLevelGraph(unreversed);
     expect(findEdge(graph, 'B', 'A')!.attributes?.minLen).toBe(findEdge(unreversedGraph, 'A', 'B')!.attributes?.minLen);
   });
@@ -170,10 +158,7 @@ describe('addLevelEdges — "-up->" transition (direction: "up")', () => {
 // ---------------------------------------------------------------------------
 
 describe('addLevelEdges — "-left->" transition (direction: "left")', () => {
-  const ast: StateDiagramAST = {
-    states: [DUMMY_COMPOSITE, makeState('A'), makeState('B')],
-    transitions: [makeTransition('A', 'B', { direction: 'left', length: 1 })],
-  };
+  const ast = withAB('A -left-> B');
 
   it('emits the DOT edge with tail/head swapped (B->A, not A->B)', () => {
     const graph = captureTopLevelGraph(ast);
@@ -188,20 +173,14 @@ describe('addLevelEdges — "-left->" transition (direction: "left")', () => {
 
 describe('addLevelEdges — "-down->"/"​-right->" are jar\'s no-op directions', () => {
   it('"-down->" leaves the DOT edge in literal from->to order', () => {
-    const ast: StateDiagramAST = {
-      states: [DUMMY_COMPOSITE, makeState('A'), makeState('B')],
-      transitions: [makeTransition('A', 'B', { direction: 'down', length: 2 })],
-    };
+    const ast = withAB('A -down-> B');
     const graph = captureTopLevelGraph(ast);
     expect(findEdge(graph, 'A', 'B')).toBeDefined();
     expect(findEdge(graph, 'B', 'A')).toBeUndefined();
   });
 
   it('"-right->" leaves the DOT edge in literal from->to order', () => {
-    const ast: StateDiagramAST = {
-      states: [DUMMY_COMPOSITE, makeState('A'), makeState('B')],
-      transitions: [makeTransition('A', 'B', { direction: 'right', length: 1 })],
-    };
+    const ast = withAB('A -right-> B');
     const graph = captureTopLevelGraph(ast);
     expect(findEdge(graph, 'A', 'B')).toBeDefined();
     expect(findEdge(graph, 'B', 'A')).toBeUndefined();
@@ -221,10 +200,7 @@ describe('addLevelEdges — bare reverse arrow default direction', () => {
     // OTHER test in this file, which exercises `state-composite-pass.ts`
     // in isolation from the regex layer covered by `state-transitions
     // .test.ts`).
-    const ast: StateDiagramAST = {
-      states: [DUMMY_COMPOSITE, makeState('A'), makeState('B')],
-      transitions: [makeTransition('B', 'A', { direction: 'left', length: 1 })],
-    };
+    const ast = withAB('A <-- B');
     const graph = captureTopLevelGraph(ast);
     expect(findEdge(graph, 'A', 'B')).toBeDefined();
     expect(findEdge(graph, 'B', 'A')).toBeUndefined();
@@ -238,10 +214,7 @@ describe('addLevelEdges — bare reverse arrow default direction', () => {
 
 describe('buildLevelTransitionGeos — crossStart/circleEnd survive the swap unchanged', () => {
   it('crossStart (source-side) and circleEnd (target-side) both round-trip for a reversed "-up->" transition', () => {
-    const ast: StateDiagramAST = {
-      states: [DUMMY_COMPOSITE, makeState('A'), makeState('B')],
-      transitions: [makeTransition('A', 'B', { direction: 'up', length: 2, crossStart: true, circleEnd: true })],
-    };
+    const ast = withAB('A x-up->o B');
     const geo = layoutState(ast, theme, measurer);
     // stdd T2b: the geo is the inverted link (`B` first); the flags stay as written, and the renderer
     // reads the decor sides off `LinkType#getInversed` (`state-link-style.ts`).
@@ -266,15 +239,14 @@ describe('addLevelEdges — "[*] -up-> Composite" (kotagu-43-miza629 shape)', ()
   // `zaent0003->sh0011` — SubComposite's own group-anchor node -> `[*]`'s
   // anchor, minlen=1 (`t.length=2` per CommandLinkStateCommon#executeArg:
   // UP does not force queue="-", so length is the real dash count).
-  const ast: StateDiagramAST = {
-    states: [
-      makeState('CompositeState', {
-        children: [makeState('SubComposite', { children: [makeState('Inner')] })],
-        transitions: [makeTransition('[*]', 'SubComposite', { direction: 'up', length: 2 })],
-      }),
-    ],
-    transitions: [],
-  };
+  const ast = parsed(
+    'state CompositeState {',
+    'state SubComposite {',
+    'state Inner',
+    '}',
+    '[*] -up-> SubComposite',
+    '}',
+  );
 
   it('reverses the DOT edge to SubComposite-anchor -> [*]-anchor (minlen=1)', () => {
     // CompositeState is its OWN autonom pass boundary (`resolveAllAutonomPasses`

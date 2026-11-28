@@ -830,27 +830,11 @@
     },
     {
       "file": "src/diagrams/state/ast-notes.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/state/ast-notes.ts",
       "upstream": "EntityImageNote"
     },
     {
       "file": "src/diagrams/state/ast.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/state/ast.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/state/ast.ts",
       "upstream": "EntityImageCircleStart"
-    },
-    {
-      "file": "src/diagrams/state/ast.ts",
-      "upstream": "Link"
     },
     {
       "file": "src/diagrams/state/ast.ts",
@@ -897,24 +881,12 @@
       "upstream": "Stereotag"
     },
     {
-      "file": "src/diagrams/state/state-composite-classify.ts",
-      "upstream": "Entity"
-    },
-    {
       "file": "src/diagrams/state/state-composite-description-block.ts",
       "upstream": "ClusterHeader"
     },
     {
       "file": "src/diagrams/state/state-composite-description-block.ts",
       "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-detect.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-detect.ts",
-      "upstream": "EntityUtils"
     },
     {
       "file": "src/diagrams/state/state-composite-drawn-rects.ts",
@@ -933,22 +905,6 @@
       "upstream": "ClusterHeader"
     },
     {
-      "file": "src/diagrams/state/state-composite-pass-edges.ts",
-      "upstream": "Link"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-pass-edges.ts",
-      "upstream": "LinkArg"
-    },
-    {
-      "file": "src/diagrams/state/state-directives.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/state/state-directives.ts",
-      "upstream": "HideOrShow"
-    },
-    {
       "file": "src/diagrams/state/state-dot-graph.ts",
       "upstream": "GeneralImageBuilder"
     },
@@ -957,32 +913,8 @@
       "upstream": "SvekEdge"
     },
     {
-      "file": "src/diagrams/state/state-entity-position.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/state/state-entity-position.ts",
-      "upstream": "EntityPosition"
-    },
-    {
-      "file": "src/diagrams/state/state-hidden.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/state/state-hidden.ts",
-      "upstream": "Link"
-    },
-    {
       "file": "src/diagrams/state/state-hidden.ts",
       "upstream": "SvekResult"
-    },
-    {
-      "file": "src/diagrams/state/state-json-commands.ts",
-      "upstream": "BodierJSon"
-    },
-    {
-      "file": "src/diagrams/state/state-json-commands.ts",
-      "upstream": "CucaDiagram"
     },
     {
       "file": "src/diagrams/state/state-json-layout.ts",
@@ -1003,26 +935,6 @@
     {
       "file": "src/diagrams/state/state-note-lines.ts",
       "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/state/state-notes.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/state/state-orphan-label.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/state/state-parse-resolve.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/state/state-parse-resolve.ts",
-      "upstream": "Quark"
-    },
-    {
-      "file": "src/diagrams/state/state-parse-state.ts",
-      "upstream": "CucaDiagram"
     },
     {
       "file": "src/diagrams/state/state-render-colors.ts",
