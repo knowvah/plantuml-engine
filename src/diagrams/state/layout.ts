@@ -19,6 +19,7 @@
  * composite check decides the WHOLE diagram's pipeline (`hasAnyComposite`).
  */
 
+import { arrowLookField, stateArrowFont } from './state-arrow-style.js';
 import type { StateDiagramAST } from './ast.js';
 import { hasLocalContent, noteScopesOf } from './state-composite-detect.js';
 import { computeHiddenIds, computeHiddenLinkTicks, filterRemovedEntities } from './state-directives.js';
@@ -45,6 +46,7 @@ import { applyCucaDocumentMargin } from '../../core/TextBlockExporter.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
 import { buildStateGeoTextFields, hidesEmptyDescription } from './state-sizing.js';
+import { withAnchorPseudoStyles } from './state-pseudo-style.js';
 import { buildFlatNoteGeos, type FlatNoteGeoCtx } from './renderer-note.js';
 import { buildNoteGraphPartsByScope } from './state-note-layout.js';
 import { noteLineGeo, noteLinesOf } from './state-note-lines.js';
@@ -57,7 +59,6 @@ import { noteLineGeo, noteLinesOf } from './state-note-lines.js';
  *  to EXACTLY `{ family: theme.fontFamily, size: 13 }`
  *  (`ARROW_LABEL_FONT_SIZE`, `klimt/font/FontParam.java:54`) -- byte-
  *  identical to the hardcoded value this replaces. */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
 
 /** A state (or top-level ast) is composite-free iff no state anywhere has
  *  local content (`hasLocalContent`, state-composite-detect.ts) OR its OWN
@@ -198,7 +199,6 @@ function buildFlatTransitionGeos(
   const nodeRects = new Map(result.nodes.map((n) => [n.id, n]));
   // T7/D3/D4: shared resolver, not `theme.fontSize` (state body/entity-name
   // text) -- see the import's own doc comment above.
-  const font = resolveArrowLabelFont(theme);
   const geos: TransitionGeo[] = [];
   for (let i = 0; i < ast.transitions.length; i++) {
     const t = ast.transitions[i]!;
@@ -207,7 +207,7 @@ function buildFlatTransitionGeos(
     // D1'a: label from the UNCLIPPED points, exactly as before -- see
     // `state-composite-pass.ts#buildLevelTransitionGeos`'s own note.
     const label = attachTransitionLabel(t, edgeResult.points, edgeResult, {
-      font,
+      font: stateArrowFont(t.link, theme),
       measurer,
       style: labelStyleOf(theme),
     });
@@ -232,6 +232,7 @@ function buildFlatTransitionGeos(
       ...(t.creationIndex !== undefined ? { creationIndex: t.creationIndex } : {}),
       ...(t.arrowStyle !== undefined ? { arrowStyle: t.arrowStyle } : {}),
       ...(t.stereotype !== undefined ? { stereotype: t.stereotype } : {}),
+      ...arrowLookField(t, theme),
       ...(inverted ? { inverted: true as const } : {}),
       ...transitionDecorFields(t),
     });
@@ -438,7 +439,11 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
     return { totalWidth: 0, totalHeight: 0, states: [], transitions: [] };
   }
 
-  const raw = !hasAnyComposite(effAst) ? layoutFlat(effAst, theme, measurer) : layoutComposite(effAst, theme, measurer);
+  const laid = !hasAnyComposite(effAst)
+    ? layoutFlat(effAst, theme, measurer)
+    : layoutComposite(effAst, theme, measurer);
+  // ssq T6: the synthesised `[*]` circles read the `*start*`/`*end*` entities' style off the document builder.
+  const raw = withAnchorPseudoStyles(laid, ast.styleBuilder, theme);
 
   // mission G4 S14: thread `ast.concurrentGlobalIds` through unchanged --
   // see `StateGeometry.concurrentGlobalIds`'s own doc comment for why this

@@ -356,15 +356,6 @@
     },
     {
       "match": {
-        "id": "svg-unknown/zinano-86-zeke427"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Syntax Error? (Assumed diagram type: sequence)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-ditaa/pibite-04-xiba436"
       },
       "scope": "svg-conformance ditaa ledger (MIT edition has no ditaa -- ruling 2026-11-04)",
@@ -1274,7 +1265,7 @@
       "reason": "Maintainer ruling 2026-10-10: where the jar errors and we draw, the row is an accepted divergence once the primary PlantUML release also errors, because the diagram parses fine for us. Verified 2026-10-10 against the official release plantuml-1.2026.8.jar (GitHub release v1.2026.8, 149874a; no -D flags, -stdrpt:1): exit 200 (ExitStatus.ERROR_200_SOME_DIAGRAMS_HAVE_ERROR), line 5, \"Syntax Error? (Assumed diagram type: ebnf)\". Same result as the stock record (oracle/goldens/stock-error-pages.json, built from 97a5992). The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
       "retiredAt": "2026-11-10",
       "retiredBy": "ebnf-engine-port T4a (#125); maintainer confirmed 2026-11-10 (#166)",
-      "retiredReason": "The EBNF engine (ebnf-engine-port T4a) now parses this source and refuses line 5, `?t? = 'chaud';`, with the jar's own message, \"Syntax Error? (Assumed diagram type: ebnf)\": no EBNF command accepts an id starting with `?` -- the single-line rule's ID is `[%pLN_][-%pLN_]*` (CommandEBnfSingleLine.java:71) and the multi-line start is `「〴an_」` (UBrexCommandEbnfMultilines.java:65). So the jar errors and we error: conformant under the 2026-10-10 error-page rule (the survey prints it conformant). The divergence this entry accepted -- we drew where the jar errored -- is gone."
+      "retiredReason": "The EBNF engine (ebnf-engine-port T4a) now parses this source and refuses line 5, `?t? = 'chaud';`, with the jar's own message, \"Syntax Error? (Assumed diagram type: ebnf)\": no EBNF command accepts an id starting with `?` -- the single-line rule's ID is `[%pLN_][-%pLN_]*` (CommandEBnfSingleLine.java:71) and the multi-line start is `\u300c\u3034an_\u300d` (UBrexCommandEbnfMultilines.java:65). So the jar errors and we error: conformant under the 2026-10-10 error-page rule (the survey prints it conformant). The divergence this entry accepted -- we drew where the jar errored -- is gone."
     },
     {
       "match": {
@@ -1317,6 +1308,18 @@
       "acceptedAt": "2026-11-17",
       "acceptedBy": "maintainer",
       "reason": "Maintainer ruling 2026-11-17 on #206 (option 1, accept as ledgered), under the ruling of 2026-11-09 on #155 (option c, see the svg-activity/rekefe-90-baju604 entry): `%version()` returns this port's version string. The source is `C4Version()` then `%version()`, which preprocess to `2.13.0` and the version. The oracle jar is an unfiltered development build, so its `%version()` is `$version$` (GetVersion.java:63-66, Version.java:47-49), a line it refuses (stock-error-pages.json: line 5, \"Syntax Error? (Assumed diagram type: class)\"); this port refused its old `unknown` the same way, so the row was conformant as a pair of error pages. Ours now reads `0.2.0`, and the jar accepts that text as well (verified 2026-11-16 through scripts/oracle-render.sh with the literal line: it draws), so we draw where the dev-build oracle errors. The release jar (plantuml-1.2026.8.jar, no -D flags) draws this row too, exit 0, because its `%version()` is its real version (checked 2026-11-16): only the dev build errors, so this is not the error-page acceptance of 2026-10-10, whose test is that the release jar also errors. Measured 2026-11-16 (version-builtin batch-1 close): diverged, firstDiff 'error-page'; refusal and routing baselines re-pinned (weErrored false, engine class). What we draw for that text is a class diagram where the jar falls through to description, a separate defect tracked as #205; fixing it would not make this row conformant. The survey still prints it diverged; this entry declares it, it does not special-case it."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/zinano-86-zeke427"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Syntax Error? (Assumed diagram type: sequence)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-11-28",
+      "retiredBy": "state-style-queries T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: ssq T4 (#306, baca81839) ported CommandCreateState.java:236-238, so a border point declared at the root ('state myExit <<exitpoint>>') is the command's execution error 'You cannot use this stereotype here', as in the jar. We now draw the same Welcome-preamble error page the jar draws (PSystemError.java:217-218); the batch-2 survey reads the row conformant (error pair) and measure.mts gives 4 diffs, all the version line. Refusal baseline re-pinned weErrored true / known-gap (the xozabi-32-tagi234 head-window precedent)."
     }
   ]
 }

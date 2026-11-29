@@ -56,6 +56,12 @@ import { createAnnotations, matchAnnotationCommand, type DiagramAnnotations } fr
 import { createSpriteRegistry, matchSpriteCommand, type SpriteRegistry } from '../../core/sprite-commands.js';
 import { type ParseState, type Pass, noteScopeId } from './state-parse-state.js';
 import { createStateDiagram } from './StateDiagram.js';
+import {
+  createStyleDispatch,
+  executeDeclarationsBefore,
+  markDarkScheme,
+  type StyleDispatch,
+} from '../../core/style/style-dispatch.js';
 import { stateAstFromDiagram } from './state-ast-from-diagram.js';
 import { ParserPass } from '../../core/command/ParserPass.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -260,6 +266,11 @@ function resetWalk(ps: ParseState, pass: Pass): void {
   ps.diagram.startingPass(PARSER_PASS[pass]);
 }
 
+/** Line `origLine`'s document position (`UmlSource.linePositions`); a hand-built source reads its index. */
+function linePositionOf(block: UmlSource, origLine: number): number {
+  return block.linePositions?.[origLine] ?? origLine;
+}
+
 /** This port's pass names to upstream's `ParserPass`. */
 const PARSER_PASS: Readonly<Record<Pass, ParserPass>> = {
   one: ParserPass.ONE,
@@ -300,7 +311,7 @@ function passTargets(
  * reaching its own later passes past the same `return`.
  * @see ~/git/plantuml/.../command/PSystemCommandFactory.java:127-140
  */
-function runPass(ps: ParseState, block: UmlSource, pass: Pass): ParseRefusal | null {
+function runPass(ps: ParseState, block: UmlSource, pass: Pass, dispatch?: StyleDispatch): ParseRefusal | null {
   resetWalk(ps, pass);
 
   const { lines, origIndex } = nonBlankLines(block);
@@ -333,13 +344,15 @@ function runPass(ps: ParseState, block: UmlSource, pass: Pass): ParseRefusal | n
   let opener: NoteOpener | undefined;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
+    const styleRefusal = dispatch && executeDeclarationsBefore(dispatch, linePositionOf(block, origIndex[i]!));
+    if (styleRefusal) return styleRefusal;
     const embedLast = stepNoteLine(ps, block, { lines, origIndex }, i);
     if (embedLast !== undefined) {
       i = embedLast;
       continue;
     }
     if (handlePendingNoteLine(ps, line, block.lines[origIndex[i]!]!, pass)) continue;
-    const position = block.linePositions?.[origIndex[i]!] ?? origIndex[i]!;
+    const position = linePositionOf(block, origIndex[i]!);
     const json = handlePendingJsonLine(ps, line, pass, { position, origLine: origIndex[i]! });
     if (json === true) continue;
     if (json !== false) return json;
@@ -375,7 +388,11 @@ function skinparamAssignmentsOf(block: UmlSource): UmlSource['skinparamAssignmen
   return block.skinparamAssignments ?? block.styleSource?.skinparamAssignments;
 }
 
-function initParseState(block: UmlSource, options?: ParseOptions): { ast: StateDiagramAST; ps: ParseState } {
+function initParseState(
+  block: UmlSource,
+  dispatch: StyleDispatch,
+  options?: ParseOptions,
+): { ast: StateDiagramAST; ps: ParseState } {
   const internalSprites = options?.assetStore === undefined ? undefined : internalSpriteStoreFrom(options.assetStore);
   const internalEmoji = options?.assetStore === undefined ? undefined : internalEmojiStoreFrom(options.assetStore);
   const ast: StateDiagramAST = {
@@ -386,7 +403,7 @@ function initParseState(block: UmlSource, options?: ParseOptions): { ast: StateD
     sprites: createSpriteRegistry(internalSprites, internalEmoji),
   };
   const ps: ParseState = {
-    diagram: createStateDiagram(block, new PreprocessingArtifact()),
+    diagram: createStateDiagram(block, new PreprocessingArtifact(), undefined, dispatch),
     stateOf: new Map(),
     noteOf: new Map(),
     transitionOf: new Map(),
@@ -412,13 +429,16 @@ function initParseState(block: UmlSource, options?: ParseOptions): { ast: StateD
  * `parseDescription` thread it, mirroring `class/parser.ts:317-318`.
  */
 export function parseState(block: UmlSource, options?: ParseOptions): StateDiagramAST | ParseRefusal {
-  const { ast, ps } = initParseState(block, options);
+  // ssq D2: upstream's `skinparam`/`<style>` commands mute the builder where they stand (`CommonCommands.java:78-81`).
+  // Pass ONE executes them; muting again on later passes gives the same builder, so they run once.
+  const dispatch = markDarkScheme(createStyleDispatch(block));
+  const { ast, ps } = initParseState(block, dispatch, options);
 
   // PASS ONE: declaration-family commands only — builds the complete tree.
   // A refusal here means pass TWO never runs at all — matches upstream's
   // own `createSystem`, which never reaches a later `ParserPass` once an
   // earlier one's line loop returns a `PSystemError` (see `runPass`'s doc).
-  const refusalOne = runPass(ps, block, 'one');
+  const refusalOne = runPass(ps, block, 'one', dispatch) ?? executeDeclarationsBefore(dispatch, Infinity);
   if (refusalOne !== null) return refusalOne;
 
   // PASS TWO: structural commands REOPEN the same scopes (identical

@@ -8,6 +8,7 @@ import type { StateStyledTextLine } from './state-sizing-creole.js';
 import type { StateLabelStripes } from './state-label-style.js';
 import type { StateNoteStripes } from './state-note-stripes.js';
 import type { StateTextLine } from './state-geo-types.js';
+import type { StateArrowLook } from './state-arrow-style.js';
 
 /**
  * A transition label's own INK contribution — the `UEmpty` upstream's
@@ -134,6 +135,9 @@ export interface TransitionGeo {
   creationIndex?: number;
   /** stdd T2a: the raw `-[...]->` bracket, for `Link#applyStyle` at draw time (`state-link-style.ts`). */
   arrowStyle?: string;
+  /** ssq T9 (#292): what `SvekEdge#drawU` and the label's font read off the link's merged arrow style
+   *  (`state-arrow-style.ts`). Absent on a hand-built geometry: the renderer reads the theme as before ssq. */
+  arrowLook?: StateArrowLook;
   /** stdd T2a: the link's `<<stereotype>>`, the `withStereotype` tier of the arrow style. */
   stereotype?: string;
   /** stdd T2b: `Link#isInverted` -- a LEFT/UP link replaced by `getInv()` (`CommandLinkStateCommon.java:205-206`,

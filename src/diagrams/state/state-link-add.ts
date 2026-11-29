@@ -11,6 +11,7 @@ import { Link } from '../../core/abel/Link.js';
 import { LinkArg } from '../../core/abel/LinkArg.js';
 import { LinkDecor } from '../../core/decoration/LinkDecor.js';
 import { LinkType } from '../../core/decoration/LinkType.js';
+import { Stereotype } from '../../core/stereo/Stereotype.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { ParseState } from './state-parse-state.js';
 import type { Transition } from './ast.js';
@@ -53,6 +54,8 @@ export function newLink(ps: ParseState, t: Transition, cl1: Entity, cl2: Entity)
   );
   if (t.direction === 'left' || t.direction === 'up') link = link.getInv();
   link.applyStyle(t.arrowStyle);
+  // `link.setStereotype(Stereotype.build(arg.get("STEREOTYPE", 0)))` (`CommandLinkStateCommon.java:208-212`).
+  if (t.stereotype !== undefined) link.setStereotype(Stereotype.build(`<<${t.stereotype}>>`));
   t.creationIndex = tickOf(link);
   t.link = link;
   return link;

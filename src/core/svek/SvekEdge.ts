@@ -27,6 +27,10 @@ import { Pragma } from '../skin/Pragma.js';
 import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import { strokeOfLink } from './svek-edge-stroke.js';
 import { ExtremityArrow } from './extremity/ExtremityArrow.js';
+import type { SName } from '../style/SName.js';
+import { StyleQueries } from '../style/StyleQueries.js';
+import type { StyleQuery } from '../style/StyleQuery.js';
+import type { Stereotype } from '../stereo/Stereotype.js';
 import { parseMagicArrowLabel, type MagicArrowDirection } from '../edge-label-box.js';
 import { TextBlockArrow2 } from '../klimt/shape/TextBlockArrow2.js';
 import type { AtomImageResolver } from '../creole-atoms.js';
@@ -95,6 +99,17 @@ function isTransparentPaint(paint: HColorOrPaint): boolean {
 export const EDGE_LABEL_MARGIN = 1;
 /** `SvekEdge.java:372-373`: the same margin for a self-loop. */
 export const SELF_LOOP_EDGE_LABEL_MARGIN = 6;
+
+/**
+ * `getDefaultStyleDefinition(stereotype)` (`SvekEdge.java:816-821`): the arrow query of a diagram kind
+ * (`diagram` is its `DiagramType#getStyleName`), with the link's stereotype. The label's font
+ * (`GraphvizImageBuilder.java:234-235`) and `EntityImageTransitionLabel.java:65-70` ask the same query.
+ *
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:816-821
+ */
+export function getDefaultStyleDefinition(diagram: SName, stereotype: Stereotype | undefined): StyleQuery {
+  return StyleQueries.ARROW.add(diagram).withStereotype(stereotype);
+}
 
 /** `CucaNote#getPosition()` of a `note on link` (`SvekEdge.java:318-325`). */
 export type SvekLinkNotePosition = 'left' | 'right' | 'top' | 'bottom';

@@ -325,8 +325,9 @@ export class Style {
   }
 
   /** @see Style.java:299-301 */
-  getStroke(): UStroke {
-    return this.getStrokeOf('LineThickness', 'LineStyle');
+  /** With `colors`, its specific line stroke wins (`getStroke(Colors)`, Style.java:339-345). @see Style.java:316-318 */
+  getStroke(colors?: Colors): UStroke {
+    return colors?.getSpecificLineStroke() ?? this.getStrokeOf('LineThickness', 'LineStyle');
   }
 
   /**

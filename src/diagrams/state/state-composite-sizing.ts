@@ -10,7 +10,6 @@
  */
 
 import type { Separator, State } from './ast.js';
-import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import type { Theme } from '../../core/theme.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import { splitStateDisplayLines } from './state-sizing.js';
@@ -21,7 +20,7 @@ import { splitStateDisplayLines } from './state-sizing.js';
 // `Display.create` (`Display.java:614`, `LineBreakStrategy.NONE`), so NO
 // `wrapWidth` here, unlike the leaf `create8` path.
 import { stateCreoleBlock, stateCreoleOpts } from './state-sizing-creole.js';
-import { stateFontFamily } from './state-render-colors.js';
+import { clusterFonts } from './state-cluster-style.js';
 
 interface Dim {
   width: number;
@@ -70,11 +69,12 @@ export function measureAutonomWrapper(
   childImg: Dim,
   theme: Theme,
   measurer: StringMeasurer,
+  // ssq T8: the `name` and `description` zones' fonts (`InnerStateAutonom.java:92-95`, `Entity.java:614-625`).
+  fonts: { name: FontSpec; description: FontSpec } = clusterFonts(undefined, theme),
 ): AutonomWrapper {
-  const font: FontSpec = { family: stateFontFamily(theme), size: stateNameFontSizeOf(theme) };
-  const text = measureLines(splitStateDisplayLines(state.display), font, measurer, theme);
+  const text = measureLines(splitStateDisplayLines(state.display), fonts.name, measurer, theme);
   const bodyLines = (state.description ?? []).flatMap(splitStateDisplayLines);
-  const attr = measureLines(bodyLines, font, measurer, theme);
+  const attr = measureLines(bodyLines, fonts.description, measurer, theme);
   const marginForFields = attr.height > 0 ? MARGIN : 0;
 
   const nameHeight = MARGIN + text.height + MARGIN_LINE;

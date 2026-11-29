@@ -27,6 +27,7 @@ import {
   styleNameOf,
 } from './document-back-color.js';
 import { asColorToken, parseConditionalColor } from './klimt/color/HColorSet.js';
+import { isUntouchedDefault } from './style-caller-theme.js';
 import { noGradient, parseColor } from './paint.js';
 import type { PreprocessorResult } from './preprocessor.js';
 import { buildMindmapStyleBuilder } from './style/mindmap-style-builder.js';
@@ -282,23 +283,13 @@ function classRows(): ElementSignature[] {
 
 const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'json']);
 
+/**
+ * A state document. ssq T10: every state box, composite, pseudo-state and transition reads its own merged style
+ * (`state-box-style.ts` and its siblings), so no `state`, `state.name`, `circle.*` or `diamond` row is written here any
+ * more; only the notes the engine still draws through `theme.colors.elements` (D1, #304).
+ */
 function stateRows(): ElementSignature[] {
-  const diagram: SName = 'stateDiagram';
-  const state: readonly SName[] = [...RE, diagram, 'state'];
-  return [
-    ...svekRows(diagram),
-    { bucket: 'state', snames: state }, // EntityImageStateCommon.java:61-62, ConcurrentStates.java:115-116
-    { bucket: clusterBucketOf('state'), snames: [...state, 'group'], shadows: 'state' }, // Cluster.java:288-289
-    { bucket: 'state.name', snames: [...state, 'name'], shadows: 'state' }, // EntityImageState.java:90, Cluster.java:464
-    // EntityImageState.java:92, Cluster.java:466
-    { bucket: 'state.description', snames: [...state, 'description'], shadows: 'state' },
-    { bucket: 'state.body', snames: [...state, 'body'], shadows: 'state' }, // Cluster.java:469-470
-    { bucket: 'circle.start', snames: [...RE, diagram, 'circle', 'start'] }, // EntityImageCircleStart.java:56-58
-    { bucket: 'circle.end', snames: [...RE, diagram, 'circle', 'end'] }, // EntityImageCircleEnd.java:57-59
-    { bucket: STATE_CHOICE_BUCKET, snames: [...RE, 'activityDiagram', 'activity', 'diamond'] }, // EntityImageBranch.java:62-63
-    { bucket: 'activitybar', snames: [...RE, 'activityDiagram', 'activityBar'] }, // EntityImageSynchroBar.java:62-63
-    { bucket: 'diamond', snames: [...RE, diagram, 'diamond'] }, // EntityImagePseudoState.java:70-71
-  ];
+  return svekRows('stateDiagram');
 }
 
 function activityRows(): ElementSignature[] {
@@ -411,7 +402,7 @@ function roleColor(
   const raw = writableColor(value);
   if (raw === undefined) return undefined;
   const untouched = read.defaultBuilder.getMergedStyle(query)?.value(ROLE_PNAMES[role]);
-  const isDefault = value?.toString() === untouched?.toString();
+  const isDefault = isUntouchedDefault(value, untouched);
   if (!read.dark && isDefault && (read.keepDefault || !heldByFlat(row, role, read.flat, out))) return undefined;
   return writtenColor(role, raw);
 }

@@ -72,7 +72,15 @@ export function renderFixtureState(markup: string, measurer: StringMeasurer, opt
   // cdd4-T7b: the shipped `buildTheme`, not a copy of it -- a copy measured a
   // path no shipped code takes once theme styling moved into it.
   const { theme, styleMap } = buildTheme(preprocessed, undefined, 'state');
-  const block = { ...first.source, rawStyles: preprocessed.styles };
+  // ssq T1: the block as `src/index.ts#umlSourceOfBlock` hands it to the engine, so the parse-time style dispatch
+  // (`src/core/style/style-dispatch.ts`) sees the same declarations the shipped path does.
+  const block = {
+    ...first.source,
+    rawStyles: preprocessed.styles,
+    stylePositions: preprocessed.stylePositions,
+    skinparamAssignments: preprocessed.skinparamAssignments,
+    styleSource: preprocessed,
+  };
   const ast = astOrThrow(parseState(block, { assetStore: options?.assetStore }), 'state');
   const geo = layoutState(ast, theme, measurer);
   const fragment = renderState(geo, theme);

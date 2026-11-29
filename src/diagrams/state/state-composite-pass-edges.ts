@@ -17,7 +17,6 @@
  */
 
 import type { State, StateDiagramAST, Transition } from './ast.js';
-import type { FontSpec } from '../../core/measurer.js';
 import type { DotInputCluster } from '../../core/graph-layout.js';
 import type { DiagramCtx, PassAccumulator } from './state-composite-pass-types.js';
 import type { NoteSpec } from './state-note-layout.js';
@@ -31,7 +30,7 @@ import { levelEndpointId } from './state-composite-pseudo.js';
  *  through the shared resolver -- same call as
  *  `description/renderer-edge.ts#arrowLabelFontConfig`'s own DOT-
  *  measurement site. */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
+import { stateArrowFont } from './state-arrow-style.js';
 
 let edgeCounter = 0;
 function nextEdgeId(): string {
@@ -104,7 +103,6 @@ export function addLevelEdges(
   // body/title-text default) -- WIDTH-ONLY in the sense that this swaps
   // ONLY the edge-label measurement call site, not state's body/title text
   // elsewhere (state-sizing.ts etc., unaffected).
-  const font: FontSpec = resolveArrowLabelFont(ctx.theme);
   for (const t of transitions) {
     const edgeId = nextEdgeId();
     const from = levelEndpointId(t.from, true, scopeId, ctx);
@@ -117,7 +115,7 @@ export function addLevelEdges(
       id: edgeId,
       from: reversed ? to : from,
       to: reversed ? from : to,
-      attributes: buildEdgeAttrs(t, font, ctx),
+      attributes: buildEdgeAttrs(t, stateArrowFont(t.link, ctx.theme), ctx),
       ...(reversed ? { inverted: true as const } : {}),
     });
     acc.edgeSources.push({ t, edgeId, ...(reversed ? { reversed: true } : {}) });
@@ -201,7 +199,6 @@ export function collectRegularTransitions(ast: StateDiagramAST): Transition[] {
 export function sweepOrphanEdges(acc: PassAccumulator, ctx: DiagramCtx): void {
   const nodeIds = new Set(acc.nodes.map((n) => n.id));
   // T7/D3/D4: same shared-resolver width-only fix as `addLevelEdges` above.
-  const font: FontSpec = resolveArrowLabelFont(ctx.theme);
   for (const t of ctx.pool) {
     if (ctx.consumed.has(t)) continue;
     const from = resolveEndpoint(t.from, ctx.classify);
@@ -216,7 +213,7 @@ export function sweepOrphanEdges(acc: PassAccumulator, ctx: DiagramCtx): void {
       id: edgeId,
       from: reversed ? to : from,
       to: reversed ? from : to,
-      attributes: buildEdgeAttrs(t, font, ctx),
+      attributes: buildEdgeAttrs(t, stateArrowFont(t.link, ctx.theme), ctx),
       ...(reversed ? { inverted: true as const } : {}),
     });
     acc.edgeSources.push({ t, edgeId, ...(reversed ? { reversed: true } : {}) });

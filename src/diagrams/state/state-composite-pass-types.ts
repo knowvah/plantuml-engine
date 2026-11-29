@@ -20,6 +20,7 @@
 
 import type { StateKind, Transition } from './ast.js';
 import type { StateColors } from './state-colors.js';
+import type { StateClusterStyle, StateFrameStyle } from './state-cluster-style.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
 import type { StateCreoleBlock } from './state-sizing-creole.js';
 import type { StateUrl } from './state-geo-types.js';
@@ -87,6 +88,8 @@ export interface PassAccumulator {
   measurer?: StringMeasurer;
   /** stdd T2c: `labelStyleOf(theme)`, the label block's alignment, wrap width and icon size. */
   labelStyle?: LabelStyle;
+  /** ssq T9: the theme the pass's transitions read their arrow look and label font with (`state-arrow-style.ts`). */
+  theme?: Theme;
 }
 
 export interface DiagramCtx {
@@ -238,6 +241,8 @@ export type GeoSpec =
       url?: StateUrl;
       /** stdd T3a -- see `StateNodeGeo.stateColors`. */
       stateColors?: StateColors;
+      /** ssq T8 -- see `StateNodeGeo.clusterStyle`. */
+      clusterStyle?: StateClusterStyle;
       /** mission G4 S9 -- see `StateNodeGeo.stereotype`'s own doc comment. */
       stereotype?: string;
       /** mission G4 S6, mechanism 13: for a CONCURRENT-region-owning
@@ -271,6 +276,9 @@ export type GeoSpec =
       creationIndex?: number;
       /** stdd T3a -- `Cluster.java:452-456,480-484` reads the group's `Colors`. */
       stateColors?: StateColors;
+      /** ssq T8 -- see `StateNodeGeo.clusterStyle` and `frameStyle`. */
+      clusterStyle?: StateClusterStyle;
+      frameStyle?: StateFrameStyle;
       /** stdd T1d: a `GroupType.PACKAGE` group (`State.autoPhantom`), whose title
        *  `ClusterHeader.java:161-162` styles `package { title }` -- bold. */
       packageTitle?: true;

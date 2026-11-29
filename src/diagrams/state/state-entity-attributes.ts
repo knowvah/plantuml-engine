@@ -35,9 +35,9 @@ const BAD_COLOR_SCORE = 10;
 /** `##[dotted|dashed|bold]colour`: `LINECOLOR` group 0 is the style word, group 1 the colour. */
 const LINE_COLOR_SPEC = /^##(?:\[(dotted|dashed|bold)\])?(\w*)$/;
 
-/** The written stereogroup (`<<a>><<b>>` inner text as the declaration regex captured it). */
+/** The written stereogroup, every `<<…>>` of it (`Stereogroup.build(arg)`, `Stereogroup.java:81-84`). */
 function stereogroupOf(source: State): Stereogroup {
-  return Stereogroup.build(source.stereotype === undefined ? undefined : `<<${source.stereotype}>>`);
+  return Stereogroup.build(source.stereogroup);
 }
 
 /**

@@ -11,32 +11,14 @@
  * @see ~/git/plantuml/.../svek/image/CircleEnd.java (final, SIZE=22, inner delta=5)
  * @see ~/git/plantuml/.../svek/image/EntityImageSynchroBar.java (fork/join/syncBar)
  * @see ~/git/plantuml/.../svek/image/EntityImageBranch.java (choice, SIZE*2=24)
- * @see ~/git/plantuml/.../svek/image/EntityImagePseudoState.java (history/deepHistory)
+ * History/deepHistory: the drawing the core `EntityImagePseudoState.ts` leaves unported (its `drawU`, until #303);
+ * the paints come from that core port through `state-pseudo-style.ts`.
  */
 import type { StateNodeGeo } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
-import type { Paint } from '../../core/paint.js';
-import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { ellipse, rect, diamond, text, attrs } from '../../core/svg.js';
-import {
-  STATE_DEFAULT_BACKGROUND,
-  STATE_BORDER_STROKE_WIDTH,
-  resolveStateFill,
-  resolveActivityBarForkColor,
-  resolveActivityBarJoinColor,
-  textAscent,
-  textDescent,
-} from './state-render-colors.js';
+import { STATE_DEFAULT_BACKGROUND, STATE_BORDER_STROKE_WIDTH, textAscent, textDescent } from './state-render-colors.js';
 import { historyLabelText } from './state-sizing.js';
-import {
-  STATE_ACTIVITY_BAR_BUCKET,
-  STATE_CHOICE_DIAMOND_BUCKET,
-  STATE_CIRCLE_END_BUCKET,
-  STATE_CIRCLE_START_BUCKET,
-  STATE_HISTORY_BUCKET,
-  stateBucketColor,
-  stateBucketPaint,
-} from './state-bucket-colors.js';
 
 /** `CircleStart`/`CircleEnd`'s own default fill+stroke — distinct from the
  *  general state-box default (`STATE_DEFAULT_BACKGROUND`), jar-verified
@@ -64,18 +46,15 @@ function pseudoCenter(node: StateNodeGeo): { cx: number; cy: number } {
  *  override was present -- correct only in the (much more common,
  *  already-pinned) no-override case, where fill and stroke coincidentally
  *  share the SAME `#222222` default value. */
-export function renderInitial(node: StateNodeGeo, theme: Theme): string {
+export function renderInitial(node: StateNodeGeo, _theme: Theme): string {
   const { cx, cy } = pseudoCenter(node);
   const r = node.width / 2;
-  // dss T3c: `CircleStart.java:68-69` reads the `circle.start` style's
-  // BackGroundColor and LineColor (`EntityImageCircleStart.java:56-58`).
-  const fill = resolveStateFill(
-    node,
-    stateBucketPaint(theme, STATE_CIRCLE_START_BUCKET, 'background') ?? PSEUDO_ANCHOR_COLOR,
-  );
-  const stroke = stateBucketPaint(theme, STATE_CIRCLE_START_BUCKET, 'border') ?? PSEUDO_ANCHOR_COLOR;
-  // stdd T3b: `CircleStart.java:82` applies `style.getStroke()`; the skin's circle default is 1.
-  return ellipse(cx, cy, r, r, { fill, stroke, 'stroke-width': theme.colors.graph.stateCircleStartLineThickness ?? 1 });
+  // ssq T6: `CircleStart.java:80-94` over the `circle.start` style (`EntityImageCircleStart.java:56-69`), the
+  // entity's colours first (`state-pseudo-style.ts`).
+  const style = node.pseudoStyle;
+  const fill = style?.fill ?? PSEUDO_ANCHOR_COLOR;
+  const stroke = style?.stroke ?? PSEUDO_ANCHOR_COLOR;
+  return ellipse(cx, cy, r, r, { fill, stroke, 'stroke-width': style?.strokeWidth ?? 1 });
 }
 
 /** `CircleEnd.java` (SIZE=22, inner `delta=5` inset): an unfilled outer ring
@@ -84,23 +63,18 @@ export function renderInitial(node: StateNodeGeo, theme: Theme): string {
  *  {@link renderInitial}'s own doc comment (jar-verified `ceruzi`'s `state
  *  end2 <<end>> #Green`: inner dot `fill="#008000"`, both `stroke:#222222`
  *  unchanged). */
-export function renderFinal(node: StateNodeGeo, theme: Theme): string {
+export function renderFinal(node: StateNodeGeo, _theme: Theme): string {
   const { cx, cy } = pseudoCenter(node);
   const outerR = node.width / 2;
   const innerR = outerR - 5;
-  // dss T3c: `CircleEnd.java:73-74,86-92` -- ring and dot stroke take LineColor,
-  // the dot fill BackGroundColor, both of the `circle.end` style
-  // (`EntityImageCircleEnd.java:57-59`).
-  const fill = resolveStateFill(
-    node,
-    stateBucketPaint(theme, STATE_CIRCLE_END_BUCKET, 'background') ?? PSEUDO_ANCHOR_COLOR,
-  );
-  const stroke = stateBucketPaint(theme, STATE_CIRCLE_END_BUCKET, 'border') ?? PSEUDO_ANCHOR_COLOR;
-  // stdd T3b: `CircleEnd.java:86` applies `style.getStroke()` to the outer circle only; the inner
-  // one (`:89-100`) draws on the unstroked `ug`, so it keeps `UStroke` 1. The skin default is 1.
-  const strokeWidth = theme.colors.graph.stateCircleEndLineThickness ?? 1;
+  // ssq T6: `CircleEnd.java:80-112` -- ring and dot stroke take LineColor, the dot fill BackGroundColor, both of the
+  // `circle.end` style (`EntityImageCircleEnd.java:57-64`) with the entity's colours first. `style.getStroke()` goes to
+  // the outer circle only; the inner one draws on the unstroked `ug` (stroke 1).
+  const style = node.pseudoStyle;
+  const fill = style?.fill ?? PSEUDO_ANCHOR_COLOR;
+  const stroke = style?.stroke ?? PSEUDO_ANCHOR_COLOR;
   return (
-    ellipse(cx, cy, outerR, outerR, { fill: 'none', stroke, 'stroke-width': strokeWidth }) +
+    ellipse(cx, cy, outerR, outerR, { fill: 'none', stroke, 'stroke-width': style?.strokeWidth ?? 1 }) +
     ellipse(cx, cy, innerR, innerR, { fill, stroke, 'stroke-width': 1 })
   );
 }
@@ -113,29 +87,10 @@ export function renderFinal(node: StateNodeGeo, theme: Theme): string {
  *  is looked up ONLY for `kind:'fork'`/`'join'` -- `syncBar` (a different
  *  upstream construct, no corpus evidence of a matching selector) keeps
  *  its pre-S16 `SYNCHRO_BAR_COLOR` default unconditionally. */
-export function renderForkJoin(node: StateNodeGeo, theme: Theme): string {
-  const bucketDefault =
-    node.kind === 'fork'
-      ? resolveActivityBarForkColor(theme)
-      : node.kind === 'join'
-        ? resolveActivityBarJoinColor(theme)
-        : undefined;
-  // dss T3e site 14: `EntityImageSynchroBar.java:62-63,81-84` reads BackGroundColor of
-  // `root, element, activityDiagram, activityBar` and no inline colour for the signature; the
-  // `.fork`/`.join` stereotype selectors (priority +1000) stay above it.
-  // stdd T3d: `skinparam ActivityBarColor<<fork>> green` -- the `withStereotype(stereotype)` tier
-  // (`EntityImageSynchroBar.java:81-84`), above the bare `activityBar` bucket.
-  const byStereo =
-    node.stereotype === undefined
-      ? undefined
-      : theme.colors.graph.activityBarColorByStereo?.[node.stereotype.toLowerCase()];
-  const fill = resolveStateFill(
-    node,
-    bucketDefault ??
-      (byStereo === undefined ? undefined : resolveColorToSvgHex(byStereo)) ??
-      stateBucketPaint(theme, STATE_ACTIVITY_BAR_BUCKET, 'background') ??
-      SYNCHRO_BAR_COLOR,
-  );
+export function renderForkJoin(node: StateNodeGeo, _theme: Theme): string {
+  // ssq T6: `EntityImageSynchroBar.java:77-87` -- `BackGroundColor` of `ACTIVITYDIAG_ACTIVITYBAR` with the entity's
+  // stereotype (so `.fork`/`.join` and `skinparam ActivityBarColor<<fork>>` reach it), no entity colour.
+  const fill = node.pseudoStyle?.fill ?? SYNCHRO_BAR_COLOR;
   return rect(node.x, node.y, node.width, node.height, { fill, stroke: 'none', strokeWidth: 1 });
 }
 
@@ -146,32 +101,19 @@ export function renderForkJoin(node: StateNodeGeo, theme: Theme): string {
  *  REQUIRED, not decorative. Its default fill/border/stroke-width are the
  *  plain leaf box's by value only: `EntityImageBranch.java:62-63` signs
  *  `activityDiagram, activity, diamond`, not `EntityImageStateCommon.STYLE`. */
-/** `skinparam activityBackgroundColor`'s raw token (`theme.colors.graph.activity.background`), resolved as
- *  `HColorSet#getColorOrWhite` does (`stateBucketPaint`'s own convention). */
-function activityBackground(theme: Theme): Paint | undefined {
-  const raw = theme.colors.graph.activity?.background;
-  return typeof raw === 'string' ? resolveColorToSvgHex(raw) : raw;
-}
-
 export function renderChoiceJunction(node: StateNodeGeo, theme: Theme): string {
   const { cx, cy } = pseudoCenter(node);
   const size = node.width / 2;
-  // dss T3c: `EntityImageBranch.java:62-63,77-82` reads the `activityDiagram,
-  // activity, diamond` style and no inline colour (jar: `state C <<choice>>
-  // #red` draws `#F1F1F1`), so the `state` bucket and `node.color` are not read.
-  // stdd T3d: `EntityImageBranch.java:62-63,79-81` merges `{root, element, activityDiagram, activity, diamond}`,
-  // so `skinparam activityBackgroundColor` (`activity { BackGroundColor }`) is the tier under the diamond's
-  // own (fakali-52: `#98FB98`).
-  const fill =
-    stateBucketPaint(theme, STATE_CHOICE_DIAMOND_BUCKET, 'background') ??
-    stateBucketPaint(theme, 'activity', 'background') ??
-    activityBackground(theme) ??
-    STATE_DEFAULT_BACKGROUND;
-  const stroke = stateBucketPaint(theme, STATE_CHOICE_DIAMOND_BUCKET, 'border') ?? theme.colors.border;
+  // ssq T6: `EntityImageBranch.java:77-99` merges `ACTIVITYDIAG_ACTIVITY_DIAMOND` and reads no stereotype and no
+  // entity colour (jar: `state C <<choice>> #red` draws `#F1F1F1`).
+  const style = node.pseudoStyle;
+  const fill = style?.fill ?? STATE_DEFAULT_BACKGROUND;
+  const stroke = style?.stroke ?? theme.colors.border;
+  const strokeWidth = style?.strokeWidth ?? STATE_BORDER_STROKE_WIDTH;
   const markup = diamond(cx, cy, size, {
     fill,
     stroke,
-    'stroke-width': STATE_BORDER_STROKE_WIDTH,
+    'stroke-width': strokeWidth,
     'stroke-linejoin': 'miter',
     'stroke-miterlimit': 10,
   });
@@ -203,7 +145,7 @@ function closeDiamondPoints(markup: string): string {
   return markup.replace('points="' + pts + '"', attrs([['points', closed]]).trimStart());
 }
 
-/** `EntityImagePseudoState.java`/`EntityImageDeepHistory.java` (SIZE=22):
+/** The history circle (SIZE=22, the core `EntityImagePseudoState.SIZE`):
  *  an unfilled-vs-box-default-filled `<ellipse>` (jar-verified: SAME
  *  fill/border/stroke-width as a plain leaf box, NOT `PSEUDO_ANCHOR_COLOR`)
  *  plus a centered "H"/"H*" label using the SAME `textLength`-based
@@ -218,12 +160,18 @@ function closeDiamondPoints(markup: string): string {
 export function renderHistory(node: StateNodeGeo, theme: Theme): string {
   const { cx, cy } = pseudoCenter(node);
   const r = node.width / 2;
-  // dss T3e sites 15-17: `EntityImagePseudoState.java:70-71,87-97` reads the `root, element,
-  // stateDiagram, diamond` style for fill, stroke and text, and no inline colour.
-  const fill = stateBucketPaint(theme, STATE_HISTORY_BUCKET, 'background') ?? STATE_DEFAULT_BACKGROUND;
-  const stroke = stateBucketPaint(theme, STATE_HISTORY_BUCKET, 'border') ?? theme.colors.border;
-  const textFill = stateBucketColor(theme, STATE_HISTORY_BUCKET, 'font') ?? DEFAULT_HISTORY_TEXT;
-  const shape = ellipse(cx, cy, r, r, { fill, stroke, 'stroke-width': STATE_BORDER_STROKE_WIDTH });
+  // ssq T6 (#238): `EntityImagePseudoState.java:87-132` -- the `DIAMOND.add(stateDiagram)` style with the entity's
+  // stereotype and the implicit `history`/`deepHistory` ones, the entity's colours first (`state-pseudo-style.ts`).
+  const style = node.pseudoStyle;
+  const fill = style?.fill ?? STATE_DEFAULT_BACKGROUND;
+  const stroke = style?.stroke ?? theme.colors.border;
+  const textFill = style?.textFill ?? DEFAULT_HISTORY_TEXT;
+  const shape = ellipse(cx, cy, r, r, {
+    fill,
+    stroke,
+    'stroke-width': style?.strokeWidth ?? STATE_BORDER_STROKE_WIDTH,
+    ...(style?.strokeDasharray !== undefined ? { 'stroke-dasharray': style.strokeDasharray } : {}),
+  });
   const label = node.headerLines?.[0];
   if (label === undefined) {
     const fallbackText = historyLabelText(node.kind);

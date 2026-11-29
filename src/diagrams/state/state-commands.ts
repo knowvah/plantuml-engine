@@ -291,7 +291,7 @@ export const COMMANDS: readonly Command[] = [
   // 6-9. State/frame declarations (composite state, frame, stereotyped leaf,
   //      plain leaf) -- moved to state-commands-declarations.ts (pure move,
   //      500-line file cap; mission A4 Phase L iter 13). See that file for
-  //      per-rule citations and the shared ID_ALT/STEREO_OPT/TAGS_OPT/etc.
+  //      per-rule citations and the shared ID_ALT/STEREOGROUP_OPT/TAGS_OPT/etc.
   //      grammar fragments.
   // -------------------------------------------------------------------------
   ...DECLARATION_COMMANDS,

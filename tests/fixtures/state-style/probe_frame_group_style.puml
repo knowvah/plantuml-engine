@@ -1,0 +1,19 @@
+@startuml
+<style>
+stateDiagram {
+  state {
+    group {
+      LineColor red
+      LineThickness 2
+      BackGroundColor yellow
+      RoundCorner 30
+    }
+  }
+}
+</style>
+frame F {
+  state a
+  state b
+  a --> b
+}
+@enduml

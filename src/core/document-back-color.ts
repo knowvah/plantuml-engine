@@ -155,7 +155,7 @@ function isDefaultSkinValue(value: Value | undefined, diagramType: DiagramType):
 }
 
 /** `SkinParam#isDark`, inherited params included (`getValue` reads `params`). @see SkinParam.java:114-116 */
-export function isDark(pre: PreprocessorResult): boolean {
+export function isDark(pre: { readonly skinparam: ReadonlyMap<string, string> }): boolean {
   return pre.skinparam.get(MODE_KEY)?.toLowerCase() === MODE_DARK;
 }
 

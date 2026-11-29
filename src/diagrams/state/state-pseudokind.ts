@@ -7,6 +7,8 @@
  * state machinery — a clean SRP split, not an arbitrary line-count cut.
  */
 
+import { LeafType } from '../../core/abel/LeafType.js';
+import type { Stereogroup } from '../../core/stereo/Stereogroup.js';
 import type { StateKind } from './ast.js';
 import { isSyncBarId } from './state-transitions.js';
 
@@ -28,47 +30,33 @@ const HISTORY_DEEP = '[H*]';
 // ---------------------------------------------------------------------------
 
 /**
- * Upstream resolves a pseudostate's leaf type from the FIRST `<<label>>` in
- * a state's stereotype group (`Stereogroup#getLeafType`) — only these
- * labels are recognized; anything else keeps `LeafType.STATE` (our
- * `'normal'`). `<<junction>>` is `LeafType.JUNCTION` since upstream
- * `a0a410773aa` (#2905, `Stereogroup.java:127-128`), a 12x12 circle
- * (livuni-63-fira764). `entrypoint`/`exitpoint` stay OUT of this table on
- * purpose (see the table's own comment) — a separate classification axis,
- * not a StateKind.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/stereo/Stereogroup.java:114-138
+ * `Stereogroup#getLeafType`'s answer as this port's `StateKind`: upstream reads the FIRST `<<label>>` of the group,
+ * lower-cased, against `choice`/`fork`/`join`/`start`/`junction`/`end`/`history`/`history*`; anything else keeps
+ * `LeafType.STATE` (our `'normal'`). `<<entrypoint>>`/`<<exitpoint>>` stay normal: the independent `EntityPosition`
+ * axis (`./state-entity-position.ts`) classifies them. ssq T4: read through the core `Stereogroup`, so the port's
+ * former `deephistory` key is gone (the jar draws `state x <<deepHistory>>` as a plain state, probe
+ * `probe_deephistory_label`).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/stereo/Stereogroup.java:113-138
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreateState.java:188-191
  */
-const STEREOTYPE_KIND_MAP: Readonly<Record<string, StateKind>> = {
-  choice: 'choice',
-  fork: 'fork',
-  join: 'join',
-  history: 'history',
-  // Real upstream key is `history*` (Stereogroup.java:127-128), not
-  // `deephistory` — both map here so pre-existing `<<deepHistory>>`
-  // fixtures/tests keep working while the faithful `<<history*>>` spelling
-  // now also resolves correctly.
-  'history*': 'deepHistory',
-  deephistory: 'deepHistory',
-  // Named (non-anonymous) initial/final pseudostates: `state X <<start>>` /
-  // `state X <<end>>` reuse the `'initial'`/`'final'` StateKind values that
-  // were previously reserved-but-unused (only the anonymous `[*]` sentinel
-  // used them, and `[*]` is never turned into a State node at all).
-  start: 'initial',
-  // Stereogroup.java:127-128 (a0a410773aa, #2905).
-  junction: 'junction',
-  end: 'final',
-  // `<<entrypoint>>`/`<<exitpoint>>` are deliberately ABSENT here (mission
-  // A4/T4 fact-4): Stereogroup.java has no such case, so upstream keeps
-  // these `LeafType.STATE` (kind:'normal') — classification into a
-  // border-point box happens via the INDEPENDENT `EntityPosition` axis
-  // (./state-entity-position.ts), not `StateKind`. A prior (invented)
-  // mapping to `'choice'` here rendered them as diamonds — wrong shape,
-  // wrong size (24x24 vs the correct 12x12 border-point box) — removed.
-};
+const KIND_OF_LEAF_TYPE: ReadonlyMap<LeafType, StateKind> = new Map<LeafType, StateKind>([
+  [LeafType.STATE_CHOICE, 'choice'],
+  [LeafType.PSEUDO_STATE, 'history'],
+  [LeafType.DEEP_HISTORY, 'deepHistory'],
+  [LeafType.CIRCLE_START, 'initial'],
+  [LeafType.CIRCLE_END, 'final'],
+  [LeafType.JUNCTION, 'junction'],
+]);
 
-export function stereotypeToKind(raw: string): StateKind {
-  const key = raw.toLowerCase();
-  return STEREOTYPE_KIND_MAP[key] ?? 'normal';
+/** `fork` and `join` share `LeafType.STATE_FORK_JOIN`; the port's kinds keep the written word. */
+const JOIN_LABEL = 'join';
+
+export function stereogroupKind(stereogroup: Stereogroup): StateKind {
+  const type = stereogroup.getLeafType();
+  if (type === undefined) return 'normal';
+  if (type === LeafType.STATE_FORK_JOIN)
+    return stereogroup.getLabels()[0]!.toLowerCase() === JOIN_LABEL ? 'join' : 'fork';
+  return KIND_OF_LEAF_TYPE.get(type) ?? 'normal';
 }
 
 /**

@@ -25,6 +25,7 @@ import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import { SkinParamFresh } from '../../core/skin/SkinParamFresh.js';
+import { createStyleDispatch, DispatchSkinParam, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import type { LineLocation } from '../../core/tim/LineLocation.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -302,12 +303,17 @@ function getGroupParentIfItIsConcurrentState(ent: Entity): Entity | undefined {
 
 /**
  * One diagram per call, never module-scoped: a `{{ }}` embed of the same engine re-enters the parser (cms D2).
+ * The skin param answers `getCurrentStyleBuilder()` with `dispatch`'s builder (the parser's; a hand-built diagram's
+ * holds no declaration), which the parse mutes as upstream's
+ * `skinparam`/`<style>` commands do (ssq D2, `CommonCommands.java:78-81`, `SkinParam.java:164-167`).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/StateDiagramFactory.java:77-81
  */
 export function createStateDiagram(
   source: UmlSource,
   preprocessing: PreprocessingArtifact,
   previous?: Previous,
+  dispatch: StyleDispatch = createStyleDispatch({}),
 ): StateDiagram {
-  return new StateDiagram(source, previous, preprocessing, new SkinParamFresh(undefined, preprocessing.getOptions()));
+  const skinParam = new DispatchSkinParam(new SkinParamFresh(undefined, preprocessing.getOptions()), dispatch.style);
+  return new StateDiagram(source, previous, preprocessing, skinParam);
 }

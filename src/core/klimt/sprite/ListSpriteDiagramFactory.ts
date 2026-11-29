@@ -42,7 +42,7 @@ import {
   executeDeclarationsBefore,
   positionOf,
   type StyleDispatch,
-} from './listsprite-style-dispatch.js';
+} from '../../style/style-dispatch.js';
 import { skinParamWarning } from '../../skinparam-warnings.js';
 
 /** The location description of a source string. @see LineLocation.getDescription */

@@ -24,32 +24,21 @@ import { ULine } from '../../klimt/shape/ULine.js';
 import { URectangle } from '../../klimt/shape/URectangle.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
-import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { Style } from '../../style/Style.js';
-import type { StyleBuilder } from '../../style/StyleBuilder.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
-import { StyleQueries } from '../../style/StyleQueries.js';
 import type { Url } from '../../url/Url.js';
 import { ENTITY_IMAGE_MARGIN, ENTITY_IMAGE_MARGIN_LINE } from '../IEntityImage.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
+import { getStyleState, getStyleStateDescription, getStyleStateName, STYLE } from './EntityImageStateCommon.js';
 import { applyBack, applyFore, asPaintColor, entityGroup, inGroup } from './leaf-image-support.js';
 
 /** @see EntityImageState.java:58-59 */
 const MIN_WIDTH = 50;
 const MIN_HEIGHT = 50;
 
-/** `STYLE`. @see EntityImageStateCommon.java:63 */
-const STYLE = StyleQueries.STATEDIAG_STATE;
-
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
 type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl(): void }>;
-
-function mergedOrThrow(query: StyleQuery, stereotype: Stereotype | undefined, builder: StyleBuilder): Style {
-  const style = builder.getMergedStyle(query.withStereotype(stereotype));
-  if (style === undefined) throw new Error('NullPointerException: no state style merged');
-  return style;
-}
 
 /** @see EntityImageState.java:56 */
 export class EntityImageState extends AbstractEntityImage implements IEntityImage {
@@ -74,9 +63,9 @@ export class EntityImageState extends AbstractEntityImage implements IEntityImag
 
     const builder = skinParam.getCurrentStyleBuilder();
     const set = skinParam.getIHtmlColorSet();
-    this.style = mergedOrThrow(STYLE, stereotype, builder);
-    this.styleName = mergedOrThrow(STYLE.add('name'), stereotype, builder);
-    this.styleDescription = mergedOrThrow(STYLE.add('description'), stereotype, builder);
+    this.style = getStyleState(stereotype, builder);
+    this.styleName = getStyleStateName(stereotype, builder);
+    this.styleDescription = getStyleStateDescription(stereotype, builder);
 
     const nameFc = bridgeFontConfiguration(this.styleName.getFontConfiguration(set, entity.getColors()));
     this.name = entity

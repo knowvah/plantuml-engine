@@ -7,6 +7,7 @@
  * module re-exports {@link buildLevelTransitionGeos}, so no importer changed.
  */
 
+import { arrowLookField, stateArrowFont } from './state-arrow-style.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import type { Transition } from './ast.js';
 import type { PassAccumulator } from './state-composite-pass-types.js';
@@ -155,7 +156,8 @@ function buildTransitionGeo(acc: PassAccumulator, p: PreparedTransition, clipped
     edgeResult,
     acc.labelFont !== undefined && acc.measurer !== undefined
       ? {
-          font: acc.labelFont,
+          // ssq T9: the link's own arrow style font (`GraphvizImageBuilder.java:234-235`), the theme's without a link.
+          font: acc.theme === undefined ? acc.labelFont : stateArrowFont(t.link, acc.theme),
           measurer: acc.measurer,
           ...(acc.labelStyle !== undefined ? { style: acc.labelStyle } : {}),
         }
@@ -169,6 +171,7 @@ function buildTransitionGeo(acc: PassAccumulator, p: PreparedTransition, clipped
     ...(t.creationIndex !== undefined ? { creationIndex: t.creationIndex } : {}),
     ...(t.arrowStyle !== undefined ? { arrowStyle: t.arrowStyle } : {}),
     ...(t.stereotype !== undefined ? { stereotype: t.stereotype } : {}),
+    ...(acc.theme !== undefined ? arrowLookField(t, acc.theme) : {}),
     ...(p.inverted ? { inverted: true as const } : {}),
     ...transitionDecorFields(t),
   };

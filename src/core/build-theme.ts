@@ -10,6 +10,7 @@ import type { DiagramType } from './block-extractor.js';
 import { documentBackColor, documentStyleBuilder, type DocumentBackColor } from './document-back-color.js';
 import type { PreprocessorResult } from './preprocessor.js';
 import { resolveTheme, deepMergeTheme } from './theme.js';
+import { withCallerTheme } from './style-caller-theme.js';
 import { resolveBaseTheme } from './packaged-theme-residue.js';
 import type { Theme } from './theme.js';
 import { resolveSkinparam } from './skinparam.js';
@@ -28,7 +29,7 @@ import { parseConditionalColor } from './klimt/color/HColorSet.js';
 import { parseClockwise } from './annotations/annotation-clockwise.js';
 import { withActivityCircleStyle } from './activity-circle-style.js';
 import { withClassShadowing } from './class-style-facts.js';
-import { withStateArrowHead, withStateNameFont, withStateShadowing } from './state-style-facts.js';
+import { withStateNameFont, withStateShadowing } from './state-style-facts.js';
 import { withActivityBoxStyle, withActivityCompositeStyle } from './activity-box-style.js';
 import { withActivityDiamondStyle } from './activity-diamond-style.js';
 import { withThemeAt } from './activity-theme-at.js';
@@ -159,10 +160,7 @@ export function buildTheme(
   // The state box's merged `Shadowing` replaces the flat root tier the state sites read (`state-style-facts.ts`).
   const withEngineFacts =
     diagramType === 'state'
-      ? withStateArrowHead(
-          withStateNameFont(withStateShadowing(withClassFacts, preprocessed), preprocessed),
-          preprocessed,
-        )
+      ? withStateNameFont(withStateShadowing(withClassFacts, preprocessed), preprocessed)
       : withClassFacts;
 
   // G2 N39: position-scoped classifier `.tagname` cascade generations --
@@ -209,10 +207,12 @@ export function buildTheme(
       : withScope;
 
   // Stage 4: caller Partial<Theme> wins over everything
-  const theme =
+  const merged =
     options?.theme !== undefined && typeof options.theme === 'object'
       ? deepMergeTheme(withElements, options.theme)
       : withElements;
+  // ssq D4: an engine reading per-element styles yields an untouched default to a caller theme.
+  const theme = withCallerTheme(merged, options?.theme);
   // #lizard forgives -- mechanical extraction of index.ts's own pre-existing
   // `buildTheme` (unchanged five-stage structure); was
   // never flagged in index.ts because that file's 500-line gate short-

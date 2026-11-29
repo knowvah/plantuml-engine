@@ -209,7 +209,7 @@ export function stateBorderStrokeAttrs(
   };
 }
 
-/** stdd T3b: the state style's `LineThickness` (`style-cascade-state.ts`), then `skinparam stateBorderThickness`,
+/** stdd T3b: the state style's `LineThickness` (`style-cascade-class-state-leaf.ts`, the class engine's fallback), then `skinparam stateBorderThickness`,
  *  which upstream converts to that same `state { LineThickness }` (`FromSkinparamToStyle.java:208`) and ours keeps
  *  in the `state` element bucket (`skinparam-key-handlers.ts#tryElementLineThicknessBucket`), else the skin's
  *  `element` 0.5. */
@@ -342,7 +342,7 @@ export function resolveStateBoxRadius(theme: Pick<Theme, 'colors'>, fallback: nu
   return raw !== undefined ? raw / 2 : fallback;
 }
 
-/** stdd T5a: the state style's `RoundCorner` (`style-cascade-state.ts`), else the bare `stateDiagram` read. */
+/** stdd T5a: the state style's `RoundCorner` (`style-cascade-class-state-leaf.ts`, the class engine's fallback), else the bare `stateDiagram` read. */
 export function stateRoundCornerOf(theme: Pick<Theme, 'colors'>): number | undefined {
   return theme.colors.graph.stateRoundCorner ?? theme.colors.graph.stateCascadeRoundCorner;
 }

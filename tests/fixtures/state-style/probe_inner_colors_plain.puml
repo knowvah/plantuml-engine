@@ -1,0 +1,3 @@
+@startuml
+state A <<#gold;line:red;text:blue>>
+@enduml

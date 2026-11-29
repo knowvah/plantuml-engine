@@ -39,6 +39,10 @@
 import type { State, StateKind } from './ast.js';
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import { stateColorsOf, type StateColors } from './state-colors.js';
+import { pseudoStyleFields, type StatePseudoStyle } from './state-pseudo-style.js';
+import { boxStyleOf, fallbackBoxStyle, zoneContexts, type StateBoxStyle } from './state-box-style.js';
+import { EntityImagePseudoState, HISTORY_TEXT } from '../../core/svek/image/EntityImagePseudoState.js';
+import { DEEP_HISTORY_TEXT } from '../../core/svek/image/EntityImageDeepHistory.js';
 // T1: the ONE `Display#getWithNewlines` port -- upstream builds a state's
 // display/description text via the SAME method (`CommandCreateState.java
 // :195,204`, `BodierSimple.java:61`'s `getWithNewlines2`), not the former
@@ -91,9 +95,8 @@ export function splitStateDisplayLines(text: string): readonly string[] {
 export const CIRCLE_START_SIZE = 20;
 /** CircleEnd.java:55 — `[*]` used as a transition TARGET, or `<<end>>`. */
 export const CIRCLE_END_SIZE = 22;
-/** EntityImagePseudoState.java:61 / EntityImageDeepHistory.java — SAME size
- *  for shallow and deep history (the "H"/"H*" text differs, not the box). */
-export const HISTORY_SIZE = 22;
+/** The core `EntityImagePseudoState.SIZE`, shallow and deep history alike (ssq T6: imported, not redeclared). */
+export const HISTORY_SIZE = EntityImagePseudoState.SIZE;
 /** EntityImageBranch.java:56 — `SIZE * 2` (choice diamond). */
 export const BRANCH_SIZE = 24;
 /** EntityImageSynchroBar.java:67-71 — 80x8 in TB rankdir, 8x80 in LR. */
@@ -217,11 +220,13 @@ interface TextCtx {
   readonly font: FontSpec;
   readonly measurer: StringMeasurer;
   readonly opts: StateCreoleOpts;
+  /** ssq T7: the description zone's font and options, where it differs from the name's. */
+  readonly fields?: { readonly font: FontSpec; readonly opts: StateCreoleOpts };
 }
 
-function measureLines(lines: readonly string[], ctx: TextCtx): Dim {
+function measureLines(lines: readonly string[], ctx: TextCtx, zone: Pick<TextCtx, 'font' | 'opts'> = ctx): Dim {
   if (lines.length === 0) return { width: 0, height: 0 };
-  const block = stateCreoleBlock(lines, ctx.font, ctx.measurer, ctx.opts);
+  const block = stateCreoleBlock(lines, zone.font, ctx.measurer, zone.opts);
   return { width: block.width, height: block.height };
 }
 
@@ -247,7 +252,7 @@ function measureEmptyDescription(state: State, ctx: TextCtx): Dim {
 function measureNormalState(state: State, ctx: TextCtx): Dim {
   const name = measureLines(splitStateDisplayLines(state.display), ctx);
   const bodyLines = (state.description ?? []).flatMap(splitStateDisplayLines);
-  const fields = measureLines(bodyLines, ctx);
+  const fields = measureLines(bodyLines, ctx, ctx.fields);
   const merged = { width: Math.max(name.width, fields.width), height: name.height + fields.height };
   const heightSymbol = isWithOOSymbol(state.stereotype) ? OO_SYMBOL_DELTA : 0;
   const width = Math.max(merged.width + STATE_MARGIN_DELTA + heightSymbol, STATE_MIN_WIDTH);
@@ -322,7 +327,8 @@ export function measureState(
   // unlike its `stateBackgroundColor<<X>>`/`stateFontColor<<X>>` siblings, which are render-time-only.
   const fontSize = resolveStateFontSize(state, theme, stateNameFontSizeOf(theme));
   const font: FontSpec = { family: stateFontFamily(theme), size: fontSize };
-  const ctx: TextCtx = { font, measurer, opts: stateCreoleOpts(theme, true) };
+  const zones = zoneContexts(boxStyleOf(state, theme, hideEmptyDescription), theme, true, font);
+  const ctx: TextCtx = { ...zones.name, measurer, fields: zones.fields };
   const { dim, shape } = measureNormalKind(state, hideEmptyDescription, ctx);
   return { ...dim, shape };
 }
@@ -381,13 +387,9 @@ export function measureBodyTextLines(
   return stateCreoleBlock((description ?? []).flatMap(splitStateDisplayLines), font, measurer, opts).lines;
 }
 
-/** `EntityImagePseudoState`/`EntityImageDeepHistory`'s own "H"/"H*" glyph —
- *  the SAME text for both shallow and deep history (only the box's shared
- *  fixed 22x22 size differs from every other pseudostate, not this label).
- *  @see ~/git/plantuml/.../svek/image/EntityImagePseudoState.java
- *  @see ~/git/plantuml/.../svek/image/EntityImageDeepHistory.java */
+/** The history glyph: the core images' letters (`EntityImagePseudoState.java:67-69`, `EntityImageDeepHistory.java:43`). */
 export function historyLabelText(kind: StateKind | 'note'): string {
-  return kind === 'deepHistory' ? 'H*' : 'H';
+  return kind === 'deepHistory' ? DEEP_HISTORY_TEXT : HISTORY_TEXT;
 }
 
 /** stdd T3d: `new UrlBuilder(skinParam.getValue("topurl"), UrlMode.STRICT).getUrl(urlString)`
@@ -425,6 +427,10 @@ export interface StateGeoTextFields {
   borderPointLabelHeight?: number;
   /** dss T3c -- a zoned leaf's `RoundedSouth` path; see `StateNodeGeo.southCapInk`. */
   southCapInk?: true;
+  /** ssq T6 -- see `StateNodeGeo.pseudoStyle`. */
+  pseudoStyle?: StatePseudoStyle;
+  /** ssq T7 -- see `StateNodeGeo.boxStyle`. */
+  boxStyle?: StateBoxStyle;
 }
 
 /**
@@ -455,23 +461,19 @@ export function buildStateGeoTextFields(
   // attribute matches jar's own larger/smaller glyph metrics.
   const fontSize = resolveStateFontSize(state, theme, stateNameFontSizeOf(theme));
   const font: FontSpec = { family: stateFontFamily(theme), size: fontSize };
-  // G1: `wrapWidth` only on the LEAF `EntityImageState*` branch, matching
-  // the SIZER's own `measureState` call above -- see `isLeafState`.
+  // G1: `wrapWidth` only on the LEAF branch, as `measureState` -- see `isLeafState`.
   const opts = stateCreoleOpts(theme, isLeafState(state));
-  const fields: StateGeoTextFields = {};
+  const boxStyle = isLeafState(state) ? boxStyleOf(state, theme, hideEmptyDescription) : undefined;
+  const zones = zoneContexts(boxStyle, theme, isLeafState(state), font);
+  const fields: StateGeoTextFields = boxStyle === undefined ? {} : { boxStyle };
   const hasBody = (state.description?.length ?? 0) > 0;
   if (state.kind === 'normal' && hideEmptyDescription && !hasBody) {
-    fields.headerLines = measureTextLines(state.display, font, measurer, opts);
+    fields.headerLines = measureTextLines(state.display, zones.name.font, measurer, zones.name.opts);
     fields.emptyDescription = true;
   } else if (state.kind === 'normal') {
-    fields.headerLines = measureTextLines(state.display, font, measurer, opts);
+    fields.headerLines = measureTextLines(state.display, zones.name.font, measurer, zones.name.opts);
     // stdd T3d: the fields are `FontConfiguration.create(skinParam, styleDescription)` (`EntityImageState.java:89-96`).
-    fields.bodyLines = measureBodyTextLines(
-      state.description,
-      font,
-      measurer,
-      stateCreoleOpts(theme, true, 'description'),
-    );
+    fields.bodyLines = measureBodyTextLines(state.description, zones.fields.font, measurer, zones.fields.opts);
   } else if (state.kind === 'history' || state.kind === 'deepHistory') {
     fields.headerLines = measureTextLines(historyLabelText(state.kind), font, measurer, opts);
   }
@@ -482,15 +484,15 @@ export function buildStateGeoTextFields(
   const stateColors = stateColorsOf(state);
   if (stateColors !== undefined) fields.stateColors = stateColors;
   if (state.stereotype !== undefined) fields.stereotype = state.stereotype;
+  Object.assign(fields, pseudoStyleFields(state, theme));
   // dss T3c: a leaf drawn through `RoundedContainer` ends in a `RoundedSouth` `UPath`
   // (`renderer-box-zones.ts`), whose ink `LimitFinder` takes uninset (`StateNodeGeo.southCapInk`).
-  if (fields.bodyLines !== undefined && isLeafState(state) && leafSouthZoneDrawn(state, theme)) {
-    fields.southCapInk = true;
-  }
+  const box = boxStyle ?? fallbackBoxStyle(fields, theme);
+  if (fields.bodyLines !== undefined && isLeafState(state) && leafSouthZoneDrawn(box, theme)) fields.southCapInk = true;
   // G9/T7: a border point's label is drawn OUTSIDE its symbol, so the ink
   // extent has to reserve it — see `StateNodeGeo.borderPointLabelHeight`.
   if (isBorderPoint(state) && fields.headerLines !== undefined) {
-    fields.borderPointLabelHeight = fields.headerLines.length * fontSize;
+    fields.borderPointLabelHeight = fields.headerLines.length * (boxStyle?.name.fontSize ?? fontSize);
   }
   return fields;
 }

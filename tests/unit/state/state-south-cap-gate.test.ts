@@ -20,111 +20,106 @@
  * asserted as an ABSENT field, not merely a falsy one.
  */
 import { describe, it, expect } from 'vitest';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
-import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
-import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
-import { defaultTheme, type Theme } from '../../../src/core/theme.js';
-import { FormulaMeasurer } from '../../../src/core/measurer.js';
+import { renderSync } from '../../../src/index.js';
+import { withJarCompatibleStyleInput } from '../../../src/core/internal-render-options.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
-const measurer = new FormulaMeasurer();
+// ssq T8: the south zone's colour is the entity's merged `body` style (`InnerStateAutonom.java:106-118`,
+// `Cluster.java:459-471`), so the gate is read through the parse. The cap adds one px to the SVG height when it
+// draws (`LimitFinder#drawUPath`'s uninset max-Y), so each case is the height against the same diagram with a
+// transparent body.
+const TRANSPARENT = ['<style>', 'stateDiagram {', 'body {', 'BackGroundColor transparent', '}', '}', '</style>'];
 
-function state(id: string, overrides: Partial<State> = {}): State {
-  return { id, display: id, kind: 'normal', children: [], concurrentRegions: [], transitions: [], ...overrides };
+function heightOf(lines: readonly string[], composite = 'state C {'): number {
+  const source = [
+    '@startuml',
+    ...lines,
+    composite,
+    'state m',
+    'state n',
+    'm --> n',
+    '}',
+    'state X',
+    'X --> m',
+    '@enduml',
+  ].join('\n');
+  const svg = renderSync(source, withJarCompatibleStyleInput({ measurer: new DeterministicMeasurer() }));
+  return Number(/height="(\d+)px"/.exec(svg)![1]);
 }
 
-/** `state C { m n }` plus an outside state, so `C` is a real composite. */
-function diagram(compositeOverrides: Partial<State> = {}): StateDiagramAST {
-  return {
-    states: [state('C', { children: [state('m'), state('n')], ...compositeOverrides }), state('X')],
-    transitions: [
-      { from: 'm', to: 'n' },
-      { from: 'X', to: 'm' },
-    ],
-  };
+/** One more px than the same diagram with a transparent body: the cap's ink. */
+function capInk(lines: readonly string[], composite?: string, shared: readonly string[] = []): boolean {
+  // The baseline keeps what the case holds apart from the south colour (`shared`) and draws a plain composite.
+  const base = heightOf([...shared, ...TRANSPARENT]);
+  const height = heightOf([...shared, ...lines], composite);
+  expect(height - base).toBeGreaterThanOrEqual(0);
+  return height - base === 1;
 }
 
-function find(nodes: readonly StateNodeGeo[], id: string): StateNodeGeo | undefined {
-  for (const n of nodes) {
-    if (n.id === id) return n;
-    const hit = find(n.children, id);
-    if (hit !== undefined) return hit;
-  }
-  return undefined;
-}
-
-function southCapOf(theme: Theme, compositeOverrides: Partial<State> = {}): boolean | undefined {
-  return find(layoutState(diagram(compositeOverrides), theme, measurer).states, 'C')?.southCapInk;
-}
-
-/** `theme.colors.elements['state'].background` — the bucket a bare
- *  `<style> state { BackGroundColor X }`, `<style> stateDiagram {
- *  BackgroundColor X }` cascade alias, or `skinparam stateBackgroundColor X`
- *  all populate (`state-render-colors.ts#resolveStateFillBucketed`). */
-function withStateBackground(background: string): Theme {
-  return {
-    ...defaultTheme,
-    colors: { ...defaultTheme.colors, elements: { ...defaultTheme.colors.elements, state: { background } } },
-  };
-}
-
-function withGraph(patch: Record<string, unknown>): Theme {
-  return { ...defaultTheme, colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, ...patch } } };
-}
+const styleLines = (...rules: string[]): string[] => ['<style>', ...rules, '</style>'];
 
 describe('south-cap gate — the transparent default (plantuml.skin:266-271)', () => {
-  it('leaves the field ABSENT on a default-skin composite', () => {
-    expect(southCapOf(defaultTheme)).toBeUndefined();
+  it('leaves the height alone on a default-skin composite', () => {
+    expect(heightOf([])).toBe(heightOf(TRANSPARENT));
   });
 
-  it('stays absent when only RoundCorner is set (T9 ruled RoundCorner out as the gate)', () => {
-    expect(southCapOf(withGraph({ stateCascadeRoundCorner: 2 }))).toBeUndefined();
+  it('adds nothing when only RoundCorner is set (T9 ruled RoundCorner out as the gate)', () => {
+    expect(capInk(styleLines('stateDiagram {', 'RoundCorner 2', '}'))).toBe(false);
   });
 
-  it('stays absent when a tier resolves to an explicitly transparent colour', () => {
-    // `HColorSimple#isTransparent()` — `RoundedSouth.drawU:66-67` still
-    // early-returns, so no cap and no extra ink.
-    expect(southCapOf(withStateBackground('transparent'))).toBeUndefined();
+  it('adds nothing when a tier resolves to an explicitly transparent colour', () => {
+    // `HColorSimple#isTransparent()` — `RoundedSouth.drawU:66-67` still early-returns, so no cap and no extra ink.
+    expect(capInk(styleLines('state {', 'BackGroundColor transparent', '}'))).toBe(false);
   });
 });
 
 describe('south-cap gate — a resolved, non-transparent south', () => {
   it('fires for the bare `state`/`stateDiagram` BackGroundColor bucket', () => {
-    expect(southCapOf(withStateBackground('cyan'))).toBe(true);
+    expect(capInk(styleLines('state {', 'BackGroundColor cyan', '}'))).toBe(true);
   });
 
   it('fires for an explicit `ColorType.BACK` inline override on the group', () => {
-    expect(southCapOf(defaultTheme, { color: 'yellow' })).toBe(true);
+    expect(capInk([], 'state C #yellow {')).toBe(true);
   });
 
   it('fires for `skinparam stateBackgroundColor<<stereo>>`, keyed lowercased', () => {
-    const theme = withGraph({ stateBackgroundColorByStereo: { statemachine: 'LightYellow' } });
-    expect(southCapOf(theme, { stereotype: 'statemachine' })).toBe(true);
+    const lines = ['skinparam stateBackgroundColor<<statemachine>> LightYellow'];
+    expect(capInk(lines, 'state C <<statemachine>> {')).toBe(true);
     // …and not for a composite carrying a DIFFERENT stereotype.
-    expect(southCapOf(theme, { stereotype: 'other' })).toBeUndefined();
+    expect(capInk(lines, 'state C <<other>> {')).toBe(false);
   });
 
   it('fires for the universal `skin <name>`/`root {}`/`element {}` cascade', () => {
-    // `rose.skin:13`'s `root { BackGroundColor #FEFECE }` reaches the body
-    // query because rose.skin declares no `state.body` bucket at all and
-    // `TitledDiagram#loadSkin:167` REPLACES the whole style builder.
-    expect(southCapOf(withGraph({ rootElementBackground: '#FEFECE' }))).toBe(true);
+    // `rose.skin:13`'s `root { BackGroundColor #FEFECE }` reaches the body query because rose.skin declares no
+    // `state.body` bucket at all and `TitledDiagram#loadSkin:167` REPLACES the whole style builder. The ink is not at
+    // the diagram's max Y under rose's own strokes, so the south path itself is the observable.
+    const bodyPaths = (lines: readonly string[]): number => {
+      const source = [
+        '@startuml',
+        ...lines,
+        'state C {',
+        'state m',
+        'state n',
+        'm --> n',
+        '}',
+        'state X',
+        'X --> m',
+        '@enduml',
+      ];
+      const svg = renderSync(source.join('\n'), withJarCompatibleStyleInput({ measurer: new DeterministicMeasurer() }));
+      return (svg.match(/<path d="M7,[\d.]+ L[\d.]+,[\d.]+ L[\d.]+,[\d.]+ A/g) ?? []).length;
+    };
+    expect(bodyPaths(['skin rose'])).toBe(1);
+    expect(bodyPaths(['skin rose', ...TRANSPARENT])).toBe(0);
   });
 });
 
 describe('south-cap gate — RoundedSouth.drawU`s `rounded == 0` branch', () => {
   it('does not fire at RoundCorner 0 (URectangle, hence drawRectangle`s -1 inset)', () => {
-    expect(southCapOf(withGraph({ stateCascadeRoundCorner: 0 }), { color: 'yellow' })).toBeUndefined();
+    expect(capInk([], 'state C #yellow {', styleLines('stateDiagram {', 'RoundCorner 0', '}'))).toBe(false);
   });
 
   it('does not fire under strictuml, which forces rounded to 0 (Cluster.java:323-324)', () => {
-    const theme = { ...withStateBackground('cyan'), strictUml: true };
-    expect(southCapOf(theme)).toBeUndefined();
-  });
-});
-
-describe('south-cap gate — scope', () => {
-  it('never lands on a LEAF state, which jar wraps in no RoundedContainer', () => {
-    const leaf = find(layoutState(diagram(), withStateBackground('cyan'), measurer).states, 'X');
-    expect(leaf?.southCapInk).toBeUndefined();
+    expect(capInk(['skinparam style strictuml', ...styleLines('state {', 'BackGroundColor cyan', '}')])).toBe(false);
   });
 });

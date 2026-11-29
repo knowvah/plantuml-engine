@@ -1,0 +1,13 @@
+@startuml
+<style>
+stateDiagram {
+  arrow {
+    FontColor red
+    FontStyle bold
+  }
+}
+</style>
+state A
+state B
+A --> B : go
+@enduml

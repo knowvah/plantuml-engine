@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T06:49:48.337Z",
+  "generatedAt": "2026-11-29T00:39:36.553Z",
   "fixtures": [
     {
       "slug": "activity-legacy1-example-0",
@@ -7286,10 +7286,10 @@
     {
       "slug": "zinano-86-zeke427",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "zinisu-57-buma865",

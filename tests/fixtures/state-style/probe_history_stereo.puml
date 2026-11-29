@@ -1,0 +1,8 @@
+@startuml
+<style>
+.history { LineColor red }
+</style>
+state h <<history>>
+state A
+h --> A
+@enduml

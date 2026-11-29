@@ -62,6 +62,7 @@ import { labelStyleOf } from './state-transition-label.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import type { TransitionGeo } from './state-geo-types.js';
 import { buildStateGeoTextFields } from './state-sizing.js';
+import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-style.js';
 import { measureAutonomWrapper, stackConcurrentRegions, type AutonomWrapper } from './state-composite-sizing.js';
 import { computeSvekResultGeometry } from './layout-ink-extent.js';
 import { materializeSpecs, clusterPosMapOf, edgePosMapOf, type PosMap } from './state-composite-geo.js';
@@ -230,7 +231,8 @@ export function buildConcurrentAutonomSpec(s: State, ctx: DiagramCtx): Extract<G
     passes.map((p) => regionInkGeometry(p, ctx.theme.shadowing ?? 0)),
     separator,
   );
-  const wrapper = measureAutonomWrapper(s, stacked, ctx.theme, ctx.measurer);
+  const clusterStyle = clusterStyleOf(s, ctx.theme, true);
+  const wrapper = measureAutonomWrapper(s, stacked, ctx.theme, ctx.measurer, clusterFonts(clusterStyle, ctx.theme));
   return combineConcurrentPasses(s, passes, wrapper, stacked, ctx);
 }
 
@@ -254,7 +256,7 @@ function buildConcurrentBranchAcc(
   // `attachTransitionLabel` so a region-local labeled transition reads
   // graphviz's real `labelX`/`labelY` instead of falling back to
   // `perpendicularOffsetLabel` (state-transition-label.ts:377-388).
-  const acc = newAccumulator(resolveArrowLabelFont(ctx.theme), ctx.measurer, labelStyleOf(ctx.theme));
+  const acc = newAccumulator(resolveArrowLabelFont(ctx.theme), ctx.measurer, labelStyleOf(ctx.theme), ctx.theme);
   // G5 C3, mechanism 16 shape half: `insideAutonomPass` -- a concurrent
   // region/branch is its OWN separately-fired pass (mirrors
   // `buildPlainAutonomSpec`'s identical scoping, state-composite-
@@ -374,6 +376,7 @@ function combineConcurrentPasses(
   stacked: { width: number; height: number },
   ctx: DiagramCtx,
 ): Extract<GeoSpec, { kind: 'autonom' }> {
+  const clusterStyle = clusterStyleOf(s, ctx.theme, true);
   const vertical = s.concurrentSeparator === 'VERTICAL';
   const stackExtent = vertical ? stacked.height : stacked.width;
   const localStates: GeoSpec[] = [];
@@ -439,6 +442,7 @@ function combineConcurrentPasses(
     },
     localTransitions,
     ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer),
+    ...clusterGeoFields(s, clusterStyle, ctx.theme, ctx.measurer),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
   };
   // #lizard forgives -- faithful port of ConcurrentStates' vertical stack;

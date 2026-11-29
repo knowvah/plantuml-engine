@@ -107193,11 +107193,12 @@
       "type": "unknown",
       "slug": "zinano-86-zeke427",
       "jarRendered": true,
-      "weErrored": false,
-      "engine": "state",
-      "status": "ok",
-      "measuredAt": "2026-11-03",
-      "measuredAgainstCommit": "6e11d963"
+      "weErrored": true,
+      "engine": "sequence",
+      "status": "known-gap",
+      "measuredAt": "2026-11-28",
+      "measuredAgainstCommit": "d2615c8ee",
+      "reason": "The jar's cached in.svg IS an error page, but its signature (PSystemError#header, PSystemError.java:148-155 / ReportLog.java:103-108) sits past the 4096-byte head window the gates read, because the page carries the Welcome preamble (PSystemError.java:217-218, addWelcome :260-263, getTotalLineCountLessThan5 UmlSource.java:243-244); the add4-T0b / xozabi-32-tagi234 precedent. ssq T4 (#306): the state command now refuses a border point at the root as upstream does ('You cannot use this stereotype here', CommandCreateState.java:236-238), so we error too and draw the same Welcome-preamble page (measure.mts: 4 diffs, score 4, the version line; was 227 when we drew STATE). Open -> #119 (unknown, jar error)."
     },
     {
       "tree": "dot-cache",

@@ -7,6 +7,7 @@
 // core/command/JsonNode.ts (mission shared-seam-extraction D7).
 // ---------------------------------------------------------------------------
 
+import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Link } from '../../core/abel/Link.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
@@ -130,7 +131,13 @@ export interface State {
    * @see ~/git/plantuml/.../statediagram/command/CommandCreateState.java:108
    */
   lineColor?: string;
+  /** The first `<<label>>` of {@link stereogroup}, as written (inner text, untrimmed). Read by the helpers that have
+   *  not moved onto `entity.getStereotype()` yet (ssq T5-T9). */
   stereotype?: string;
+  /** ssq T4 (#243): the whole written `<<a>> <<b>>` group (`Stereogroup.optionalStereogroup`,
+   *  `Stereogroup.java:76-79`); the entity's stereotype and inner colours are built from it
+   *  (`CommandCreateState.java:194,230`). */
+  stereogroup?: string;
   /**
    * Body/description lines added via `State : text` (either inline on the
    * `state X : text` declaration, or as a standalone line referencing an
@@ -455,6 +462,9 @@ export interface StateDiagramAST {
    * @see plans/g4-state-svg/ledger.md (S7)
    */
   pseudoCreationIndex?: ReadonlyMap<string, number>;
+  /** ssq T6: the document builder at the end of the parse (`entity.getSkinParam().getCurrentStyleBuilder()`), which
+   *  the `[*]` circles the layout synthesises read their style from. `undefined` for a hand-built AST. */
+  styleBuilder?: StyleBuilder;
   /**
    * mission G4 S14 (CONC-region bare-name global numbering): maps this
    * port's own internal, owner-local `concurrentRegionScopeId` key (e.g.

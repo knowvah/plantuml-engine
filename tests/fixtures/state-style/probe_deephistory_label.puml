@@ -1,0 +1,5 @@
+@startuml
+state x <<deepHistory>>
+state A
+x --> A
+@enduml

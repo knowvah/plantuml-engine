@@ -14,7 +14,6 @@ import {
   elementScopeColors,
   isForeignDiagramPrefix,
   LINK_NOTE_BUCKET,
-  STATE_CHOICE_BUCKET,
   clusterBucketOf,
 } from '../../../src/core/style-element-scope.js';
 import { resolveElementPaint } from '../../../src/core/theme-element-resolve.js';
@@ -102,15 +101,9 @@ describe('ELEMENT_SIGNATURES', () => {
     }
   });
 
-  it("state's choice is `activityDiagram`, its history `stateDiagram` (EntityImageBranch.java:62-63, EntityImagePseudoState.java:70-71)", () => {
-    expect(row('stateDiagram', STATE_CHOICE_BUCKET)?.snames).toEqual([
-      'root',
-      'element',
-      'activityDiagram',
-      'activity',
-      'diamond',
-    ]);
-    expect(row('stateDiagram', 'diamond')?.snames).toEqual(['root', 'element', 'stateDiagram', 'diamond']);
+  it('a state document holds only the svek rows: its boxes, pseudo-states and transitions read their own styles (ssq T10)', () => {
+    expect(ELEMENT_SIGNATURES['stateDiagram']?.map((r) => r.bucket)).toEqual(['note', LINK_NOTE_BUCKET, 'arrow']);
+    expect(row('stateDiagram', 'note')?.snames).toEqual(['root', 'element', 'stateDiagram', 'note']);
   });
 
   it('a spot names no diagram (EntityImageClassHeader.java:204)', () => {
@@ -266,13 +259,13 @@ describe('elementScopeColors: one key per signature (D2a)', () => {
     expect(colors[LINK_NOTE_BUCKET]?.background).toBe(SKIN_NOTE);
   });
 
-  it("state's choice takes `element` and not `stateDiagram`, its history both", () => {
+  it('a state note takes `stateDiagram`, its link note `sequenceDiagram`, and no box bucket is written', () => {
     const diag = scope(style(`stateDiagram { BackgroundColor ${AAA} }`), 'state');
-    expect(diag['diamond']?.background).toBe(AAA);
-    expect(diag[STATE_CHOICE_BUCKET]).toBeUndefined();
-    const element = scope(style(`element { BackgroundColor ${BBB} }`), 'state');
-    expect(element[STATE_CHOICE_BUCKET]?.background).toBe(BBB);
-    expect(element['diamond']?.background).toBe(BBB);
+    expect(diag['note']?.background).toBe(AAA);
+    expect(diag[LINK_NOTE_BUCKET]?.background).toBe(SKIN_NOTE);
+    for (const bucket of ['state', 'diamond', 'circle.start', 'circle.end', 'activitybar']) {
+      expect(diag[bucket]).toBeUndefined();
+    }
   });
 
   it('an object takes `objectDiagram`, not the `classDiagram` its document is named (EntityImageObject.java:123)', () => {
@@ -287,9 +280,8 @@ describe('isForeignDiagramPrefix (D5, D5a)', () => {
     ['objectdiagram', 'note', 'class', true],
     ['objectdiagram', 'object', 'class', false],
     ['classdiagram', 'object', 'class', true],
-    ['classdiagram', 'state', 'state', true],
-    ['statediagram', 'state', 'state', false],
-    ['activitydiagram', 'activitybar', 'state', false],
+    ['classdiagram', 'note', 'state', true],
+    ['statediagram', 'note', 'state', false],
     ['usecasediagram', 'usecase', 'description', true],
     ['componentdiagram', 'usecase', 'description', false],
     ['classdiagram', 'actor', 'sequence', true],

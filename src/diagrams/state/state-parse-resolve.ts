@@ -8,6 +8,7 @@
  */
 
 import type { Entity } from '../../core/abel/Entity.js';
+import { isNormal } from '../../core/abel/EntityPosition.js';
 import { GroupType } from '../../core/abel/GroupType.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import { DiagramRefusal } from '../../core/error/error-diagrams.js';
@@ -158,6 +159,7 @@ function applyDeclaredContent(target: State, source: State, pass: Pass): void {
   target.kind = source.kind;
   if (source.color !== undefined) target.color = source.color;
   if (source.stereotype !== undefined) target.stereotype = source.stereotype;
+  if (source.stereogroup !== undefined) target.stereogroup = source.stereogroup;
   // stdd T3d: `CommandCreateState.java` / `CommandCreatePackageState.java:181-186` `addUrl` when the line has one.
   if (source.url !== undefined) target.url = source.url;
   // `container` and `tags` are the entity's (`USymbols.FRAME`, `Entity#stereotags`), projected (cms T7a).
@@ -197,9 +199,28 @@ export function declareState(ps: ParseState, state: State, pass: Pass): State {
     applyDeclaredContent(record, state, pass);
   }
   ensureParentState(ps, quark);
-  if (pass === 'one') applyLeafAttributes(ps, entity, state, display);
+  if (pass === 'one') {
+    applyLeafAttributes(ps, entity, state, display);
+    checkBorderPointPlacement(ps, entity);
+  }
   ps.lastEntity = record.id;
   return record;
+}
+
+/** `CommandExecutionResult.error(...)`'s message for a border point outside a composite. */
+const BORDER_POINT_AT_ROOT = 'You cannot use this stereotype here';
+
+/**
+ * A border point (`<<entryPoint>>`, `<<exitPoint>>`, a pin, an expansion) declared at the root is the command's
+ * execution error, score 0 (`CommandExecutionResult.java:89-91`); a colour error raised first keeps its own.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreateState.java:236-238
+ */
+function checkBorderPointPlacement(ps: ParseState, entity: Entity): void {
+  if (ps.executionError !== undefined) return;
+  if (entity.getParentContainer()?.isRoot() === true && !isNormal(entity.getEntityPosition())) {
+    ps.executionError = BORDER_POINT_AT_ROOT;
+    ps.executionErrorScore = 0;
+  }
 }
 
 /** What a `frame X {` line adds over a composite opener: `CommandCreatePackage2`'s optional stereotype. */

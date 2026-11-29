@@ -1,0 +1,7 @@
+@startuml
+state c <<choice>> <<#gold;line:red>>
+state A
+state B
+c --> A
+c --> B
+@enduml

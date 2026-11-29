@@ -27,6 +27,8 @@ import {
 import type { StateGeometry, StateNodeGeo, TransitionGeo } from './layout.js';
 import type { StateUrl } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
+import type { Paint } from '../../core/paint.js';
+import { fallbackClusterStyle } from './state-cluster-style.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
@@ -65,7 +67,6 @@ import { renderBorderPoint } from './renderer-border-point.js';
 import {} from './state-render-colors.js';
 import { renderComposite } from './renderer-composite-box.js';
 import { renderStateNote } from './renderer-note.js';
-import { STATE_BUCKET, stateBucketPaint } from './state-bucket-colors.js';
 import { buildStateShadowFilterDef } from './state-shadow.js';
 import { noteStyleFactsOf } from '../../core/note-style-facts.js';
 import { renderTransitionWrapped } from './state-renderer-transitions.js';
@@ -206,11 +207,11 @@ function wrapClassFor(node: StateNodeGeo): 'entity' | 'start_entity' | 'end_enti
  *  jar constant, independent of theme border color/width elsewhere).
  *  jar-verified `nelupe-49-xova546`: `stroke:#181818;stroke-width:1.5;
  *  stroke-dasharray:8,10;`. */
-function renderSeparator(sep: { x1: number; y1: number; x2: number; y2: number }, theme: Theme): string {
+function renderSeparator(sep: { x1: number; y1: number; x2: number; y2: number }, stroke: Paint): string {
   return line(sep.x1, sep.y1, sep.x2, sep.y2, {
-    // dss T3e site 18: `ConcurrentStates.java:111-120` reads LineColor of `root, element,
-    // stateDiagram, state`.
-    stroke: stateBucketPaint(theme, STATE_BUCKET, 'border') ?? theme.colors.border,
+    // ssq T10: `ConcurrentStates.java:111-120` reads LineColor of `root, element, stateDiagram, state`
+    // (`StateClusterStyle.separator`).
+    stroke,
     strokeWidth: 1.5,
     strokeDasharray: '8,10',
   });
@@ -287,6 +288,10 @@ function renderShapeLinked(
   return url === undefined ? shape : linkWrap(shape, url);
 }
 
+function separatorOf(node: StateNodeGeo, theme: Theme): Paint {
+  return (node.clusterStyle ?? fallbackClusterStyle(node, theme)).separator;
+}
+
 /** The node's inner result: stacked regions with their separators (`ConcurrentStates.java:122-133`), or
  *  one child pass (`InnerStateAutonom.java:149`). */
 function renderInnerContent(node: StateNodeGeo, ctx: StateRenderCtx): string {
@@ -294,7 +299,7 @@ function renderInnerContent(node: StateNodeGeo, ctx: StateRenderCtx): string {
   const separators = node.separators ?? [];
   const blocks = node.concurrentRegions.map((region, i) => {
     const regionMarkup = renderSvekResult(region.children, region.transitions, ctx, false);
-    const sepMarkup = i < separators.length ? renderSeparator(separators[i]!, ctx.theme) : '';
+    const sepMarkup = i < separators.length ? renderSeparator(separators[i]!, separatorOf(node, ctx.theme)) : '';
     return regionMarkup + sepMarkup;
   });
   return blocks.join('');

@@ -1,0 +1,16 @@
+@startuml
+<style>
+.history {
+  BackGroundColor gold
+  LineColor red
+  FontColor blue
+}
+</style>
+state S {
+  [*] --> A
+  A --> [H]
+  A --> [H*]
+}
+state h <<history>>
+h --> S
+@enduml

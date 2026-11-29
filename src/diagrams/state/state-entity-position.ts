@@ -4,7 +4,7 @@
  * classification systems that both read the SAME `<<stereotype>>` text:
  *   - `Stereogroup#getLeafType` picks a pseudostate `StateKind`
  *     (choice/fork/join/…) — see `./state-parse-state.ts`'s
- *     `stereotypeToKind`.
+ *     `stereogroupKind`.
  *   - `Entity#getEntityPosition` (Entity.java:327-347) independently derives
  *     an `EntityPosition` (NORMAL/ENTRY_POINT/EXIT_POINT/…) via
  *     `EntityPosition.fromStereotype`, regardless of what Stereogroup says.

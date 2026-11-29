@@ -14,14 +14,12 @@
  */
 
 import type { State } from './ast.js';
-import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import type { TransitionGeo } from './state-geo-types.js';
 import { stateColorsOf } from './state-colors.js';
-import { stateFontFamily } from './state-render-colors.js';
-import type { FontSpec } from '../../core/measurer.js';
+import { clusterCreoleOpts, clusterFonts, clusterStyleOf, frameStyleOf } from './state-cluster-style.js';
 import type { DotInputNode, DotInputCluster } from '../../core/graph-layout.js';
 import { splitStateDisplayLines, stateUrlOf } from './state-sizing.js';
-import { stateCreoleBlock, stateCreoleOpts } from './state-sizing-creole.js';
+import { stateCreoleBlock } from './state-sizing-creole.js';
 import { ENTITY_IMAGE_MARGIN as MARGIN } from '../../core/svek/IEntityImage.js';
 import { stateDescriptionBlockWidth } from './state-composite-description-block.js';
 import { measureClusterTitle, titleAndAttributeWidth } from './state-composite-header.js';
@@ -206,7 +204,13 @@ export function resolveClusterComposite(
   parentClusterId: string | undefined,
 ): GeoSpec {
   const clusterId = nextClusterId();
-  const title = measureClusterTitle(s.display, ctx);
+  // ssq T8 (#244): the zones' own fonts (`ClusterHeader.java:135-146`, `Entity.java:614-625`); a frame keeps the theme's
+  // one name font (its title is `composite.title`, `frameStyleOf`).
+  const clusterStyle = s.container === 'frame' ? undefined : clusterStyleOf(s, ctx.theme, false);
+  const frameStyle = s.container === 'frame' ? frameStyleOf(s, ctx.theme) : undefined;
+  const fonts = clusterFonts(clusterStyle, ctx.theme);
+  const creole = clusterCreoleOpts(clusterStyle, ctx.theme);
+  const title = measureClusterTitle(s.display, ctx, fonts.name);
   // G7 T11: `attrLines` (count) feeds `computeTitleTableHeight` below;
   // `attrTextLines` (the underlying line array) additionally feeds
   // `titleAndAttributeWidth` via `measureLines` -- `s.description` is the
@@ -245,10 +249,9 @@ export function resolveClusterComposite(
   // unconditional for state, so no separate exclusion branch is needed.
   const stereoLines = 0;
   const stereoWidth = 0;
-  const headerFont: FontSpec = { family: stateFontFamily(ctx.theme), size: stateNameFontSizeOf(ctx.theme) };
   // `ClusterHeader.java:78`: the jar's creole sheet width (Bullet header
   // included), not the raw glyph width -- gopudo-91-bego999 jar 40 vs raw 38.
-  const attrWidth = stateDescriptionBlockWidth(attrTextLines, headerFont, ctx.measurer, ctx.theme);
+  const attrWidth = stateDescriptionBlockWidth(attrTextLines, fonts.description, ctx.measurer, ctx.theme);
   // The single jar-real `label` value (`titleAndAttributeWidth`'s own doc
   // comment) -- fed to BOTH `labelWidth`/`labelHeight` (unconditional,
   // below) and `titleTableWidth`/`titleTableHeight`
@@ -256,22 +259,17 @@ export function resolveClusterComposite(
   // cluster regardless of border-point routing, so both port fields must
   // carry the IDENTICAL formula output.
   const headerWidth = titleAndAttributeWidth(title.width, stereoWidth, attrWidth);
-  const headerHeight = computeTitleTableHeight(title.lineCount, stereoLines, attrLines, stateNameFontSizeOf(ctx.theme));
+  const headerHeight = computeTitleTableHeight(
+    Array.from({ length: title.lineCount }, () => fonts.name.size),
+    stereoLines,
+    attrLines,
+    fonts.description.size,
+  );
   // stdd T3c: the drawn blocks -- `ClusterHeader#getTitleBlock` (`ClusterHeader.java:151-170`,
   // `Display#create`, no wrap) and `Entity#getStateDescription` (`Entity.java:610-632`); the creole
   // block is what `RoundedContainer` measures (`Cluster.java:473-474,489-490`).
-  const titleBlock = stateCreoleBlock(
-    splitStateDisplayLines(s.display),
-    headerFont,
-    ctx.measurer,
-    stateCreoleOpts(ctx.theme, false),
-  );
-  const bodyBlock = stateCreoleBlock(
-    attrTextLines,
-    headerFont,
-    ctx.measurer,
-    stateCreoleOpts(ctx.theme, false, 'description'),
-  );
+  const titleBlock = stateCreoleBlock(splitStateDisplayLines(s.display), fonts.name, ctx.measurer, creole.name);
+  const bodyBlock = stateCreoleBlock(attrTextLines, fonts.description, ctx.measurer, creole.description);
   const directMembers = s.children;
   // G5 C3, mechanism 16 shape half: `applyBorderPointRanks`'s own real
   // eligibility test (below) -- NOT the broader `ctx.classify.needsAnchor`
@@ -411,6 +409,8 @@ export function resolveClusterComposite(
     ...(s.autoPhantom === true ? { packageTitle: true } : {}),
     ...(s.container === 'frame' ? { usymbol: 'frame' as const } : {}),
     ...(clusterColors !== undefined ? { stateColors: clusterColors } : {}),
+    ...(clusterStyle !== undefined ? { clusterStyle } : {}),
+    ...(frameStyle !== undefined ? { frameStyle } : {}),
   };
   // #lizard forgives -- faithful port of ClusterDotString's envelope assembly;
   // each block is one independently-conditional layer (mechanisms.md §2).

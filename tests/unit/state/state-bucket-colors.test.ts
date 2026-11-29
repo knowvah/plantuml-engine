@@ -13,7 +13,8 @@ import {
   resolveStateFillBucketed,
   resolveStateFontColor,
 } from '../../../src/diagrams/state/state-render-colors.js';
-import { leafSouthZoneDrawn, resolveLeafZoneFills } from '../../../src/diagrams/state/renderer-box-zones.js';
+import type { StateBoxStyle } from '../../../src/diagrams/state/state-box-style.js';
+import { leafSouthZoneDrawn } from '../../../src/diagrams/state/renderer-box-zones.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 
@@ -75,29 +76,27 @@ describe('zone tiers', () => {
   });
 });
 
-describe('leaf zones', () => {
-  const zoned = withElements({
-    'state.name': { background: '#AAAAAA' },
-    'state.description': { background: '#BBBBBB' },
-  });
-  it('are undefined when both zones resolve alike (one shape)', () => {
-    expect(resolveLeafZoneFills({}, defaultTheme)).toBeUndefined();
-  });
-  it('differ -> north/south fills', () => {
-    expect(resolveLeafZoneFills({}, zoned)).toEqual({ north: '#AAAAAA', south: '#BBBBBB' });
+describe('leaf south zone (ssq T7: the zones are read off the entity at layout, `state-box-style.ts`)', () => {
+  const text = { fill: '#000000', fontSize: 14, fontFamily: 'sans-serif', hyperlink: { underlineThickness: 1 } };
+  const box = (zones: StateBoxStyle['zones'], roundCorner = 25): StateBoxStyle => ({
+    fill: '#F1F1F1',
+    border: '#181818',
+    strokeWidth: 0.5,
+    roundCorner,
+    ...(zones === undefined ? {} : { zones }),
+    name: text,
+    description: text,
   });
   it('the south path is drawn for differing zones', () => {
-    expect(leafSouthZoneDrawn({}, zoned)).toBe(true);
-    expect(leafSouthZoneDrawn({}, defaultTheme)).toBe(false);
+    expect(leafSouthZoneDrawn(box({ north: '#AAA', south: '#BBB' }), defaultTheme)).toBe(true);
+    expect(leafSouthZoneDrawn(box(undefined), defaultTheme)).toBe(false);
   });
-  it('a transparent south, <<sdlreceive>> and a zero corner draw no south path', () => {
-    const transparent = withElements({
-      'state.name': { background: '#AAAAAA' },
-      'state.description': { background: 'transparent' },
-    });
-    expect(leafSouthZoneDrawn({}, transparent)).toBe(false);
-    expect(leafSouthZoneDrawn({ stereotype: 'sdlreceive' }, zoned)).toBe(false);
-    const square = deepMergeTheme(zoned, { colors: { graph: { stateCascadeRoundCorner: 0 } } });
-    expect(leafSouthZoneDrawn({}, square)).toBe(false);
+  it('a transparent south, a zero corner and strictuml draw no south path', () => {
+    expect(leafSouthZoneDrawn(box({ north: '#AAA', south: 'transparent' }), defaultTheme)).toBe(false);
+    expect(leafSouthZoneDrawn(box({ north: '#AAA', south: '#BBB' }, 0), defaultTheme)).toBe(false);
+    expect(leafSouthZoneDrawn(box({ north: '#AAA', south: '#BBB' }), { ...defaultTheme, strictUml: true })).toBe(false);
+  });
+  it('a hand-built geometry with no entity has no box style, so no south path', () => {
+    expect(leafSouthZoneDrawn(undefined, defaultTheme)).toBe(false);
   });
 });

@@ -49,7 +49,7 @@ export const FINAL_ID = '__final__';
  * `<style> arrow { ... }` / `skinparam arrowFont*` (D3), which the bare
  * `ARROW_LABEL_FONT_SIZE` constant this replaces could not.
  */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
+import { stateArrowFont } from './state-arrow-style.js';
 
 /** Resolve a transition endpoint id, redirecting the anonymous `[*]` token
  *  to the shared start (`from` position) or end (`to` position) anchor.
@@ -236,7 +236,6 @@ function moveLabelToXlabel(attrs: NonNullable<DotInputEdge['attributes']>): void
 }
 
 function buildDotEdges(ast: StateDiagramAST, theme: Theme, measurer: StringMeasurer): DotInputEdge[] {
-  const font = resolveArrowLabelFont(theme);
   return ast.transitions.map((t, i) => {
     // minlen = arrow dash-count - 1 (SvekEdge.java) — shared convention with
     // class/object, not state-specific (mechanisms.md §4).
@@ -245,7 +244,10 @@ function buildDotEdges(ast: StateDiagramAST, theme: Theme, measurer: StringMeasu
       // G20: the SAME expression the label half above reads elsewhere
       // (`theme.linetype`'s own D3 precedent) -- `SvekEdge.java:288-300`'s
       // inline-label `wrapWidth` (`skin/SkinParam.java:971-978`).
-      ...edgeLabelAttrs(t, font, measurer, { maxWidth: theme.maxMessageSize, sprites: theme.sprites }),
+      ...edgeLabelAttrs(t, stateArrowFont(t.link, theme), measurer, {
+        maxWidth: theme.maxMessageSize,
+        sprites: theme.sprites,
+      }),
     };
     if (theme.linetype === 'ortho') moveLabelToXlabel(attributes);
     // T2/B33: upstream inverts the Link when the arrow carries a `left`/`up`

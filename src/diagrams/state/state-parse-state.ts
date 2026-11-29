@@ -33,7 +33,7 @@ import type { TransitionLabelState } from './state-node-style.js';
  */
 export type Pass = 'one' | 'two' | 'three';
 
-export { PSEUDOSTATE, stereotypeToKind, pseudoKindForId, compoundHistoryKind } from './state-pseudokind.js';
+export { PSEUDOSTATE, stereogroupKind, pseudoKindForId, compoundHistoryKind } from './state-pseudokind.js';
 
 export function makeState(
   id: string,
@@ -43,6 +43,7 @@ export function makeState(
     color?: string;
     lineColor?: string;
     stereotype?: string;
+    stereogroup?: string;
     container?: 'frame';
     autoPhantom?: true;
     tags?: string[];
@@ -59,6 +60,7 @@ export function makeState(
     ...(opts?.color !== undefined ? { color: opts.color } : {}),
     ...(opts?.lineColor !== undefined ? { lineColor: opts.lineColor } : {}),
     ...(opts?.stereotype !== undefined ? { stereotype: opts.stereotype } : {}),
+    ...(opts?.stereogroup !== undefined ? { stereogroup: opts.stereogroup } : {}),
     ...(opts?.container !== undefined ? { container: opts.container } : {}),
     ...(opts?.autoPhantom !== undefined ? { autoPhantom: opts.autoPhantom } : {}),
     ...(opts?.tags !== undefined ? { tags: opts.tags } : {}),

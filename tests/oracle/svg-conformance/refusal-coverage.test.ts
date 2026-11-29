@@ -843,7 +843,10 @@ describe('refusal coverage — baseline shape', () => {
     // Derivation: 156 + 2 + 2 = 160.
     // 160 -> 157 at the a720bdd timing port (2026-11-20): unknown/Timing-short-alias-7..9 render here (see pinnedJarErrors).
     // Derivation: 160 - 3 = 157.
-    expect(pinnedErroring.length).toBe(157);
+    // 157 -> 158 at ssq/T4 (2026-11-28): unknown/zinano-86-zeke427 errors here as the jar does -- a border point at
+    // the root is CommandCreateState's error (CommandCreateState.java:236-238); the jar's page is a Welcome-preamble
+    // error page past the head window. Derivation: 157 + 1 = 158.
+    expect(pinnedErroring.length).toBe(158);
     // 5285 -> 5292 at class-divergence-drive-2/close-b1 (7 svg-class clones).
     // 5292 -> 5315 at class-divergence-drive-2/close-b2 (23 svg-class clones).
     // 5315 -> 5322 at class-divergence-drive-2/close-b3 (7 svg-class clones).
@@ -1167,7 +1170,9 @@ describe('refusal coverage — baseline shape', () => {
     // Derivation: 11399 + 2 = 11401.
     // 11401 -> 11403 at dhk/T1 (2026-11-21): +2 svg-dot golden clone(s) (quoted-labels, skinparam-font-color, the #186 accepted host-font rows).
     // Derivation: 11401 + 2 = 11403.
-    expect(pinnedRendering.length).toBe(11403);
+    // 11403 -> 11402 at ssq/T4 (2026-11-28): unknown/zinano-86-zeke427 errors here (see pinnedErroring).
+    // Derivation: 11403 - 1 = 11402.
+    expect(pinnedRendering.length).toBe(11402);
   });
 
   it('every known-gap pin names the unported Command that explains it', () => {
@@ -1269,7 +1274,9 @@ describe('refusal coverage — baseline shape', () => {
     // json, map, domain and requirement into description). Derivation: 67 - 16 - 3 = 48.
     // 48 -> 50 at the a720bdd re-pin (2026-11-20): kicizi-84-lexu138 in both walks, a jar error page whose
     // signature sits past the head window (PSystemError.java:261-262). Derivation: 48 + 2 = 50.
-    expect(gaps.length).toBe(50);
+    // 50 -> 51 at ssq/T4 (2026-11-28): unknown/zinano-86-zeke427, a jar error page past the head window that we now
+    // refuse too (CommandCreateState.java:236-238), the xozabi-32-tagi234 precedent. Derivation: 50 + 1 = 51.
+    expect(gaps.length).toBe(51);
     for (const g of gaps) {
       // The bar is a specific upstream ORIGIN, cited as `File.java:line`.
       //
