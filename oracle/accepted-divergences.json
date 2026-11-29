@@ -50,30 +50,12 @@
     },
     {
       "match": {
-        "id": "svg-c4/gikaju-64-bari602"
-      },
-      "scope": "svg-conformance c4 ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-10-10",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-10-10: where the jar errors and we draw, the row is an accepted divergence once the primary PlantUML release also errors, because the diagram parses fine for us. Verified 2026-10-10 against the official release plantuml-1.2026.8.jar (GitHub release v1.2026.8, 149874a; no -D flags, -stdrpt:1): exit 200 (ExitStatus.ERROR_200_SOME_DIAGRAMS_HAVE_ERROR), line 72, \"Use 'allowmixing' if you want to mix classes and other UML elements. (Assumed diagram type: class)\". Same result as the stock record (oracle/goldens/stock-error-pages.json, built from 97a5992). The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-chronology/lenudo-53-nade902"
       },
       "scope": "svg-conformance chronology ledger (jar errors, we draw -- ruling 2026-10-10)",
       "acceptedAt": "2026-10-10",
       "acceptedBy": "maintainer",
       "reason": "Maintainer ruling 2026-10-10: where the jar errors and we draw, the row is an accepted divergence once the primary PlantUML release also errors, because the diagram parses fine for us. Verified 2026-10-10 against the official release plantuml-1.2026.8.jar (GitHub release v1.2026.8, 149874a; no -D flags, -stdrpt:1): exit 200 (ExitStatus.ERROR_200_SOME_DIAGRAMS_HAVE_ERROR), no line or label; stdrpt prints only \"Some diagram description contains errors\". Same result as the stock record (oracle/goldens/stock-error-pages.json, built from 97a5992). The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/dagugu-60-zuli109"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-10-10",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-10-10: where the jar errors and we draw, the row is an accepted divergence once the primary PlantUML release also errors, because the diagram parses fine for us. Verified 2026-10-10 against the official release plantuml-1.2026.8.jar (GitHub release v1.2026.8, 149874a; no -D flags, -stdrpt:1): exit 200 (ExitStatus.ERROR_200_SOME_DIAGRAMS_HAVE_ERROR), line 6, \"This element (A) is already defined (Assumed diagram type: component)\". Same result as the stock record (oracle/goldens/stock-error-pages.json, built from 97a5992). The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
     },
     {
       "match": {
@@ -221,24 +203,6 @@
     },
     {
       "match": {
-        "id": "svg-unknown/mucajo-31-lifo004"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"This element (Provider) is already defined (Assumed diagram type: component)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/nekote-79-pori818"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"This element (sameid) is already defined (Assumed diagram type: component)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-unknown/notevi-43-sita948"
       },
       "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
@@ -293,15 +257,6 @@
     },
     {
       "match": {
-        "id": "svg-unknown/sabafe-32-viju467"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Syntax Error? (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-unknown/selopi-16-sizu607"
       },
       "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
@@ -335,15 +290,6 @@
       "acceptedAt": "2026-11-04",
       "acceptedBy": "maintainer",
       "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Not a package: Toto (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/xexuza-21-kifa053"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Not known: compo (Assumed diagram type: component)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
     },
     {
       "match": {
@@ -1320,6 +1266,78 @@
       "retiredAt": "2026-11-28",
       "retiredBy": "state-style-queries T4 (orchestrator; user review at squash)",
       "retiredReason": "Closed by a fix, not withdrawn: ssq T4 (#306, baca81839) ported CommandCreateState.java:236-238, so a border point declared at the root ('state myExit <<exitpoint>>') is the command's execution error 'You cannot use this stereotype here', as in the jar. We now draw the same Welcome-preamble error page the jar draws (PSystemError.java:217-218); the batch-2 survey reads the row conformant (error pair) and measure.mts gives 4 diffs, all the version line. Refusal baseline re-pinned weErrored true / known-gap (the xozabi-32-tagi234 head-window precedent)."
+    },
+    {
+      "match": {
+        "id": "svg-c4/gikaju-64-bari602"
+      },
+      "scope": "svg-conformance c4 ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-10-10",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-10-10: where the jar errors and we draw, the row is an accepted divergence once the primary PlantUML release also errors, because the diagram parses fine for us. Verified 2026-10-10 against the official release plantuml-1.2026.8.jar (GitHub release v1.2026.8, 149874a; no -D flags, -stdrpt:1): exit 200 (ExitStatus.ERROR_200_SOME_DIAGRAMS_HAVE_ERROR), line 72, \"Use 'allowmixing' if you want to mix classes and other UML elements. (Assumed diagram type: class)\". Same result as the stock record (oracle/goldens/stock-error-pages.json, built from 97a5992). The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-11-29",
+      "retiredBy": "cuca-model-description T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmde T4 (#310, 149e27cb0) moved description declarations onto core quarks (quarkInContext + reallyCreateLeaf/gotoGroup). Here Rel(WebAppContainer, someContainer) auto-creates someContainer, then Container(someContainer) inside System_Boundary redeclares it with another type; existsWithBadType3 / isGroup (CommandCreateElementFull.java:312,320-321) refuses 'This element (X) is already defined' as the jar does. The old port drew duplicate entities. The batch-2 survey reads the row conformant (verdict-diff vs 11e168849: diverged -> conformant)."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/dagugu-60-zuli109"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-10-10",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-10-10: where the jar errors and we draw, the row is an accepted divergence once the primary PlantUML release also errors, because the diagram parses fine for us. Verified 2026-10-10 against the official release plantuml-1.2026.8.jar (GitHub release v1.2026.8, 149874a; no -D flags, -stdrpt:1): exit 200 (ExitStatus.ERROR_200_SOME_DIAGRAMS_HAVE_ERROR), line 6, \"This element (A) is already defined (Assumed diagram type: component)\". Same result as the stock record (oracle/goldens/stock-error-pages.json, built from 97a5992). The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-11-29",
+      "retiredBy": "cuca-model-description T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmde T4 (#310, 149e27cb0) moved description declarations onto core quarks (quarkInContext + reallyCreateLeaf/gotoGroup). Here `folder A` inside `folder A {` redeclares the group as a leaf; existsWithBadType3 / isGroup (CommandCreateElementFull.java:312,320-321) refuses 'This element (X) is already defined' as the jar does. The old port drew duplicate entities. The batch-2 survey reads the row conformant (verdict-diff vs 11e168849: diverged -> conformant)."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/mucajo-31-lifo004"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"This element (Provider) is already defined (Assumed diagram type: component)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-11-29",
+      "retiredBy": "cuca-model-description T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmde T4 (#310, 149e27cb0) moved description declarations onto core quarks (quarkInContext + reallyCreateLeaf/gotoGroup). Here `[Provider]` after `component [Provider] {` redeclares the group as a leaf; existsWithBadType3 / isGroup (CommandCreateElementFull.java:312,320-321) refuses 'This element (X) is already defined' as the jar does. The old port drew duplicate entities. The batch-2 survey reads the row conformant (verdict-diff vs 11e168849: diverged -> conformant)."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/nekote-79-pori818"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"This element (sameid) is already defined (Assumed diagram type: component)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-11-29",
+      "retiredBy": "cuca-model-description T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmde T4 (#310, 149e27cb0) moved description declarations onto core quarks (quarkInContext + reallyCreateLeaf/gotoGroup). Here `rectangle sameid` after `usecase sameid` redeclares the leaf with another type; existsWithBadType3 / isGroup (CommandCreateElementFull.java:312,320-321) refuses 'This element (X) is already defined' as the jar does. The old port drew duplicate entities. The batch-2 survey reads the row conformant (verdict-diff vs 11e168849: diverged -> conformant)."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/sabafe-32-viju467"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Syntax Error? (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-11-29",
+      "retiredBy": "cuca-model-description T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmde T4 (#310, 149e27cb0) moved description declarations onto core quarks (quarkInContext + reallyCreateLeaf/gotoGroup). Here the second `note as _n` reuses an existing free-note code; CommandFactoryNote.java:206-209 refuses 'Note already created: _n', and the dispatcher then draws the jar's 'Syntax Error? (Assumed diagram type: class)' page at line 13. The old port drew duplicate entities. The batch-2 survey reads the row conformant (verdict-diff vs 11e168849: diverged -> conformant)."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/xexuza-21-kifa053"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Not known: compo (Assumed diagram type: component)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-11-29",
+      "retiredBy": "cuca-model-description T7 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmde T7 (#310, 46c878809) ported CommandFactoryNoteOnEntity.java:301-303, so `note left of compo` with no entity `compo` is the command's execution error 'Not known: compo', as in the jar; we now draw the jar's error page. The batch-3 survey reads the row conformant (verdict-diff vs 11e168849: diverged -> conformant)."
     }
   ]
 }

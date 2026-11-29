@@ -15,7 +15,10 @@ import { getRegexp } from '../../core/url/UrlBuilder.js';
 import type { DescriptiveLink, DescriptiveNode } from './ast.js';
 import { gatherMultilineBlock } from './command-entity-image-block.js';
 import { cleanId, finalizeDisplay, makeNode, stereotypeOfRun } from './parse-helpers.js';
-import { addLink, emitNode, nextCreationIndex, type ParseState } from './parse-state.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { addDescriptionLink, newMapLink } from './link-entities.js';
+import { declareNode, type ParseState } from './parse-state.js';
+import { quarkOf } from './parse-state-entities.js';
 
 /**
  * `^map NAME [<<stereo>>] [[[url]]] [#color] [##[style]linecolor] {$` (`CommandCreateMap.java:76-90`), NAME being
@@ -66,33 +69,22 @@ function mapColorSpec(g: Record<string, string | undefined>): string | undefined
 function createMapLeaf(state: ParseState, g: Record<string, string | undefined>): DescriptiveNode | undefined {
   const name = g['NAME']!;
   const id = cleanId(name);
-  if (state.nodesById.has(id)) return undefined;
+  // CommandCreateMap.java:207-209: `quarkInContext(true, cleanId(name))`, refused when it holds an entity.
+  const quark = quarkOf(state, true, id);
+  if (quark === undefined || quark.getData() !== undefined) return undefined;
   const run = g['STEREO'] === undefined ? undefined : stereotypeOfRun(g['STEREO']);
   const node = makeNode(id, finalizeDisplay(g['DISPLAY'] ?? name), 'rectangle', run?.stereotypes, mapColorSpec(g));
   node.leafType = 'map';
-  node.mapBodier = new BodierMap();
-  emitNode(state, node);
+  const entity = declareNode(state, node, { quark });
+  if (entity === undefined) return undefined;
+  // The MAP leaf's own `BodierMap` (`CucaDiagram#createLeaf`), which `executeNow` fills (CommandCreateMap.java:177).
+  node.mapBodier = entity.getBodier() as BodierMap;
   return node;
 }
 
 /** The link a `*->` row adds: `new LinkType(LinkDecor.ARROW, LinkDecor.NONE)`, `LinkArg.noDisplay(length)`. */
-function rowLink(
-  state: ParseState,
-  map: DescriptiveNode,
-  key: string,
-  target: string,
-  length: number,
-): DescriptiveLink {
-  return {
-    from: map.id,
-    to: target,
-    style: 'solid',
-    arrowHead: 'open',
-    headDecor: '>',
-    length,
-    tailPortMember: key,
-    creationIndex: nextCreationIndex(state),
-  };
+function rowLink(map: DescriptiveNode, key: string, target: string, length: number): DescriptiveLink {
+  return { from: map.id, to: target, style: 'solid', arrowHead: 'open', headDecor: '>', length, tailPortMember: key };
 }
 
 /** `executeNow`'s body loop: one row per line, and a link per linked entry. `undefined` on success. */
@@ -104,8 +96,12 @@ function readBody(state: ParseState, map: DescriptiveNode, body: readonly string
     if (link === undefined) continue;
     // `quarkInContext(true, dest)` must already hold an entity (`ident2.getData() == null` is an error).
     const target = cleanId(link.target);
-    if (!state.nodesById.has(target)) return NO_SUCH_ENTITY + target;
-    addLink(state, rowLink(state, map, link.key, target, link.length));
+    // CommandCreateMap.java:186-188: `quarkInContext(true, dest)` must hold an entity.
+    const ident2 = state.diagram.quarkInContextSafe(true, target);
+    const entity2 = ident2.isFail() ? undefined : ident2.get().getData();
+    if (entity2 === undefined) return NO_SUCH_ENTITY + target;
+    const record = rowLink(map, link.key, target, link.length);
+    addDescriptionLink(state, record, newMapLink(state, map.entity as Entity, entity2, link.key, link.length));
   }
   return undefined;
 }
@@ -119,7 +115,7 @@ export function tryMapBlock(state: ParseState, lines: readonly string[], i: numb
   const g = header.groups!;
   const map = createMapLeaf(state, g);
   if (map === undefined) {
-    state.executionError = MAP_ALREADY_EXISTS + g['NAME']!;
+    state.executionError ??= MAP_ALREADY_EXISTS + g['NAME']!;
     return block.consumed;
   }
   const error = readBody(state, map, block.body);

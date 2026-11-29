@@ -20,6 +20,7 @@ import type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
 import type { DescriptionTogether } from './together.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { BodierMap } from '../../core/cucadiagram/BodierMap.js';
+import type { Entity } from '../../core/abel/Entity.js';
 
 export type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
 
@@ -68,7 +69,7 @@ export interface DescriptiveNode {
    *  `namespace-groups.ts#buildNamespaceGroups`, and consumed by
    *  `magma.ts#magmaGroups` to exclude its members from standalone-chaining
    *  (they belong to no *materialized* group at magma time upstream).
-   *  @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:323-336,465,679-702 */
+   *  Upstream: `net/atmp/CucaDiagram.java:323-336,465,679-702`. */
   phantomGroup?: true;
   /** Auto-created from a bare/quoted link endpoint (LeafType.STILL_UNKNOWN);
    *  mutated to actor-or-interface at parse end (makeDiagramReady). Cleared
@@ -158,7 +159,7 @@ export interface DescriptiveNode {
    * `addAndGet(1)` per assignment: `getUniqueSequenceValue()` for an
    * `Entity`'s `ent%04d` uid, `getUniqueSequence("lnk")` for a `Link`'s
    * `lnkN` uid -- `abel/Entity.java:171`, `abel/Link.java:135`). Assigned by
-   * `parse-state.ts#emitNode` (every node, leaf or group alike -- the shared
+   * `parse-state.ts#declareNode` (every node, leaf or group alike -- the shared
    * `Entity` constructor assigns a uid unconditionally regardless of leaf
    * vs. group) at the exact moment the node is created (explicit
    * declaration OR link-endpoint auto-create, `ensureEndpoint`). Consumed
@@ -167,7 +168,7 @@ export interface DescriptiveNode {
    * it was assigned at declaration time (upstream never re-numbers on
    * removal; the value simply becomes an invisible gap once the removed
    * node is filtered out of `geo.nodes` at layout time).
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:127,725-730
+   * Upstream: `net/atmp/CucaDiagram.java:127,725-730`.
    */
   creationIndex?: number;
   /** `port`/`portin`/`portout` direction (abel/EntityPosition.java PORTIN/
@@ -177,6 +178,11 @@ export interface DescriptiveNode {
    *  (source/sink) and the Svek `ClusterDotString` port-placeholder
    *  mechanism at the layout stage. */
   position?: 'portin' | 'portout';
+  /**
+   * cmde D4: the core entity this node projects (`description-ast-from-diagram.ts`). Optional so hand-built test ASTs
+   * still type-check; layout reaches core methods through it.
+   */
+  entity?: Entity;
 }
 
 // Link: `ast-link.ts` (split for the 500-line cap).
@@ -188,10 +194,9 @@ import type { DescriptiveLink } from './ast-link.js';
 // ---------------------------------------------------------------------------
 
 export interface DescriptionDiagramAST {
-  /** `remove @unlinked` pending (HideOrShow.isAboutUnlinked) — evaluated
-   *  lazily in effectiveRemovedIds per Entity.isAloneAndUnlinked:457-476
-   *  (every touching link hidden or other-endpoint removed; groups qualify
-   *  when all children do). `restore @unlinked` clears it. */
+  /** `remove @unlinked` was written last (`restore @unlinked` clears it). Since cmde T8 the rule is core's
+   *  (`removeOrRestore`, `Entity#isAloneAndUnlinked`) and nothing reads this field: it stays so the AST snapshot is
+   *  field-identical until D4's projection is retired. */
   removeUnlinked?: true;
   /** Top-level nodes only; children are nested under their parent. */
   nodes: DescriptiveNode[];
@@ -316,7 +321,7 @@ export interface DescriptionDiagramAST {
    * `hide|show <id|$tag|*|<<stereotype>>>` entity-visibility rules
    * (classdiagram/command/CommandHideShow2.java -> `CucaDiagram#hideOrShow2`
    * -> `hides2: List<HideOrShow>`). An ORDERED list, folded per-entity in
-   * declaration order by `element-grammar.ts#effectiveHiddenIds` (last
+   * declaration order (last
    * matching rule wins, `HideOrShow#apply`) -- draw-time-only suppression,
    * NEVER removes a node from the DOT graph/geo tree (contrast `removed`
    * above; see ledger.md I-hideshow's jar-verified evidence: SvekResult
@@ -326,9 +331,10 @@ export interface DescriptionDiagramAST {
    * EVALUATED post-parse against the final node set -- several corpus
    * fixtures (berufi-69-dara369 et al.) declare a matching rule BEFORE any
    * entity exists.
-   * @see ~/git/plantuml/.../classdiagram/command/CommandHideShow2.java
-   * @see ~/git/plantuml/.../cucadiagram/HideOrShow.java
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:606-609,747-760
+   * Since cmde T8 the rule is core's (`CommandHideShow2` -> `CucaDiagram#hideOrShow2`, evaluated by
+   * `Entity#isHidden`) and layout no longer reads this list: it stays so the AST snapshot is field-identical until
+   * D4's projection is retired. Upstream: `classdiagram/command/CommandHideShow2.java`,
+   * `cucadiagram/HideOrShow.java`, `net/atmp/CucaDiagram.java:606-609,747-760`.
    */
   hideShowRules?: Array<{ what: string; show: boolean }>;
   /**
@@ -346,8 +352,7 @@ export interface DescriptionDiagramAST {
    * (`CucaDiagram#isStereotypeLabelShown`) -- LAZY for the identical reason
    * `hideShowRules` above is (`favega-89-rado990`'s `hide stereotype` is
    * the diagram's FIRST line, before any entity exists).
-   * @see ~/git/plantuml/.../classdiagram/command/CommandHideShowByGender.java
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:574-598
+   * Upstream: `classdiagram/command/CommandHideShowByGender.java`, `net/atmp/CucaDiagram.java:574-598`.
    */
   stereotypeVisibilityRules?: Array<{ pattern?: string; show: boolean }>;
   /** cdd3-T18: every `together { }` block, in opening order (`./together.ts`). */

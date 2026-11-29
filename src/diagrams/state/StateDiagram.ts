@@ -2,10 +2,8 @@
  * `StateDiagram`: the state diagram (`@startuml` routed to state), a `CucaDiagram` whose commands build its model
  * through the shared quark namespace, entity factory, group stack and link list (cms D2).
  *
- * Upstream extends `AbstractEntityDiagram` (`StateDiagram.java:56`), which this port has no class for; the cheneer
- * precedent (`ChenEerDiagram.ts:6-14`) checks its three members. `getDescription` and `packSomePackage` are not reached
- * by state. `getDotStrings` is abstract on core `CucaDiagram` (`CucaDiagramBase2.ts:27`), so it is ported below; only
- * the svek DOT builder reads it, which state does not route through core yet (#301).
+ * Extends core `AbstractEntityDiagram` as upstream does (`StateDiagram.java:56`), which supplies `getDotStrings`
+ * (`AbstractEntityDiagram.java:60-70`); state never calls `packSomePackage`.
  *
  * The skin param is the smallest one the model reaches while parsing (cms D2, journal T1): `createLeaf`/`createGroup`
  * store `getCurrentStyleBuilder()` on the entity unread, and `getPragma()` feeds `Display.getWithNewlines`, whose only
@@ -19,11 +17,10 @@ import { GroupType } from '../../core/abel/GroupType.js';
 import type { ISkinParam } from '../../core/abel/ISkinParam.js';
 import type { Link } from '../../core/abel/Link.js';
 import { LeafType } from '../../core/abel/LeafType.js';
+import { AbstractEntityDiagram } from '../../core/classdiagram/AbstractEntityDiagram.js';
 import { ParserPass } from '../../core/command/ParserPass.js';
-import { CucaDiagram } from '../../core/cucadiagram/CucaDiagram.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
-import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import { SkinParamFresh } from '../../core/skin/SkinParamFresh.js';
 import { createStyleDispatch, DispatchSkinParam, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
@@ -33,22 +30,11 @@ import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact
 /** @see StateDiagram.java:58 */
 const CONCURRENT_PREFIX = 'CONC';
 
-/**
- * `AbstractEntityDiagram#getDotStrings`' fixed lines.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/AbstractEntityDiagram.java:61-62
- */
-const DOT_STRINGS: readonly string[] = [
-  'nodesep=.35;',
-  'ranksep=0.8;',
-  'edge [fontsize=11,labelfontsize=11];',
-  'node [fontsize=11,height=.35,width=.55];',
-];
-
 /** @see StateDiagram.java:67 */
 const REQUIRED_PASS: ReadonlySet<ParserPass> = new Set([ParserPass.ONE, ParserPass.TWO, ParserPass.THREE]);
 
 /** @see StateDiagram.java:56 */
-export class StateDiagram extends CucaDiagram {
+export class StateDiagram extends AbstractEntityDiagram {
   private readonly skinParam: ISkinParam;
 
   /** @see StateDiagram.java:219 */
@@ -78,17 +64,6 @@ export class StateDiagram extends CucaDiagram {
 
   override getSkinParam(): ISkinParam {
     return this.skinParam;
-  }
-
-  /**
-   * `AbstractEntityDiagram#getDotStrings`: the fixed lines, then the `GRAPH_ATTRIBUTES` pragma when defined.
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/AbstractEntityDiagram.java:60-71
-   */
-  protected override getDotStrings(): readonly string[] {
-    if (!this.getPragma().isDefine(PragmaKey.GRAPH_ATTRIBUTES)) return DOT_STRINGS;
-
-    const attribute = this.getPragma().getValue(PragmaKey.GRAPH_ATTRIBUTES) as string;
-    return [...DOT_STRINGS, attribute];
   }
 
   /** @see StateDiagram.java:65-68 */

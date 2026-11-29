@@ -26,6 +26,7 @@ import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { descriptionAst } from './parse-description-ast.js';
+import { withDescriptionModel } from '../../helpers/description-model.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -681,18 +682,20 @@ describe('layoutDescription — link.removed (remove <<stereotype>>, I3)', () =>
     const a = comp('ServA');
     const b = comp('ServB');
     const kept = solid('ServA', 'ServB', 'TypeB');
-    const dropped: DescriptiveLink = { ...solid('ServA', 'ServB', 'TypeA'), removed: true };
+    // cmde T8: `remove <<TypeA>>` removes the link by its stereotype in core (`Link#isRemoved`).
+    const dropped: DescriptiveLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
     const ast = makeAst([a, b], [dropped, kept]);
-    const graph = captureGraphInput(ast);
+    const graph = captureGraphInput(withDescriptionModel(ast));
     expect(graph.edges).toHaveLength(1);
   });
 
   it('both endpoints survive even when their only differentiating link is removed', () => {
     const a = comp('ServA');
     const b = comp('ServB');
-    const dropped: DescriptiveLink = { ...solid('ServA', 'ServB', 'TypeA'), removed: true };
+    // cmde T8: `remove <<TypeA>>` removes the link by its stereotype in core (`Link#isRemoved`).
+    const dropped: DescriptiveLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
     const ast = makeAst([a, b], [dropped]);
-    const graph = captureGraphInput(ast);
+    const graph = captureGraphInput(withDescriptionModel(ast));
     expect(graph.edges).toHaveLength(0);
     expect(graph.nodes.map((n) => n.id).sort()).toEqual(['ServA', 'ServB']);
   });
@@ -718,7 +721,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const removedChild: DescriptiveNode = { ...comp('A'), removed: true };
     const f1 = container('f1', 'frame', [removedChild]);
     const ast = makeAst([f1], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     expect(geo.nodes).toHaveLength(1);
     const f1Geo = geo.nodes[0]!;
     expect(f1Geo.id).toBe('f1');
@@ -731,7 +734,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const bSub: DescriptiveNode = { ...comp('b_sub'), removed: true };
     const b = container('b', 'component', [bSub]);
     const ast = makeAst([a, b], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     expect(geo.nodes.map((n) => n.id)).toEqual(['b']);
     expect(geo.nodes[0]!.children).toHaveLength(0);
   });
@@ -741,7 +744,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const c = comp('C');
     const f1 = container('f1', 'frame', [removedA, c]);
     const ast = makeAst([f1], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     const f1Geo = geo.nodes.find((n) => n.id === 'f1')!;
     expect(f1Geo.children.map((n) => n.id)).toEqual(['C']);
   });
@@ -751,7 +754,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const l3 = container('l3', 'frame', [removedD]);
     const l2 = container('l2', 'frame', [l3]);
     const ast = makeAst([l2], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     const l2Geo = geo.nodes.find((n) => n.id === 'l2')!;
     expect(l2Geo.children.map((n) => n.id)).toEqual(['l3']);
     const l3Geo = l2Geo.children[0]!;
@@ -773,7 +776,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
       ...makeAst([comp1, comp2], [solid('comp1', 'comp2')]),
       hideShowRules: [{ what: 'comp2', show: false }],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     const g1 = geo.nodes.find((n) => n.id === 'comp1')!;
     const g2 = geo.nodes.find((n) => n.id === 'comp2')!;
     expect(g1.hidden).toBeUndefined();
@@ -796,7 +799,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
         { what: 'b_sub', show: false },
       ],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     const aGeo = geo.nodes.find((n) => n.id === 'a')!;
     const bGeo = geo.nodes.find((n) => n.id === 'b')!;
     expect(aGeo.hidden).toBe(true);
@@ -816,7 +819,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
         { what: '$tag1', show: true },
       ],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'comp1')!.hidden).toBeUndefined();
     expect(geo.nodes.find((n) => n.id === 'comp2')!.hidden).toBe(true);
     expect(geo.nodes.find((n) => n.id === 'comp3')!.hidden).toBe(true);
@@ -829,7 +832,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
       ...makeAst([comp1, comp2], [solid('comp1', 'comp2')]),
       hideShowRules: [{ what: 'comp2', show: false }],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     expect(geo.edges).toHaveLength(1);
     expect(geo.edges[0]!.hidden).toBe(true);
   });
@@ -838,7 +841,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
     const comp1 = comp('comp1');
     const comp2 = comp('comp2');
     const ast = makeAst([comp1, comp2], [solid('comp1', 'comp2')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     expect(geo.edges[0]!.hidden).toBeUndefined();
   });
 
@@ -852,7 +855,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
         { what: 'a_sub', show: true },
       ],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
     const aGeo = geo.nodes.find((n) => n.id === 'a')!;
     expect(aGeo.hidden).toBe(true);
     // The child's own `show a_sub` rule can never override an already-

@@ -8,14 +8,15 @@
  * line cap; order preserved (spread first in COMMANDS).
  */
 
+import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import type { Command } from './command-table-types.js';
 import { startNewPage } from './parse-state.js';
 import { removeMatching, removeMatchingLinks } from './element-grammar.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
 import { RE_ASSUME_TRANSPARENT } from '../../core/assume-transparent.js';
 import { cleanId } from './parse-helpers.js';
-import { openTogetherFrame } from './together.js';
-import { countQuarksByName, leafDisplayName, resolveQualifiedNode } from './namespace-groups.js';
+import { leafDisplayName } from './namespace-groups.js';
+import { recordsByName } from './parse-state-entities.js';
 import type { DescriptiveNode } from './ast.js';
 import type { ParseState } from './parse-state.js';
 
@@ -76,26 +77,28 @@ const RE_URL_STATEMENT = new RegExp(
 );
 
 /**
- * `CucaDiagram#quarkInContext(true, id)` (CucaDiagram.java:246-275) reduced
- * to the entity it yields (`Quark#getData()`): no separator -> global
- * `firstWithName`; a dotted path -> walk from the root; an undotted name ->
- * the unique quark of that name unless it is the current group, else a child
- * of the current group.
- * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:250-275 */
+ * `CommandUrl`'s target: `quarkInContext(true, cleanId(code))` and its entity, with the quark's name for the refusal.
+ * A name the separator makes bad has no entity.
+ * Core `quarkInContextSafe` is `net/atmp/CucaDiagram.java:250-288`.
+ */
 function resolveUrlTarget(state: ParseState, id: string): DescriptiveNode | undefined {
-  const sep = state.namespaceSeparator;
-  if (sep === null) return state.nodesById.get(id);
-  const dotted = resolveQualifiedNode(state.ast.nodes, id, sep);
-  if (dotted !== undefined || id.includes(sep)) return dotted?.node;
-  const current = state.containerStack[state.containerStack.length - 1];
-  const byName = state.nodesById.get(id);
-  if (byName !== undefined && byName !== current && countQuarksByName(state.ast.nodes, id, sep) === 1) return byName;
-  return (current?.children ?? state.ast.nodes).find((n) => n.id === id);
+  const quark = state.diagram.quarkInContextSafe(true, id);
+  if (quark.isFail()) return undefined;
+  const entity = quark.get().getData();
+  return entity === undefined ? undefined : state.diagram.getNode(entity);
 }
 
 /**
- * Order matters: patterns are tested top-to-bottom; first match wins.
+ * `CommandEndPackage` (`diagram.endGroup()`): leaves the current group or `together` block. A `}` with only the root
+ * on the stack is ignored, as before this move (upstream pops the root, `CucaDiagram.java:367-374`, and fails on the
+ * next `getCurrentGroup`; no fixture has one yet).
  */
+function endGroup(state: ParseState): void {
+  const d = state.diagram;
+  if (d.currentTogether() === undefined && d.getCurrentGroup().isRoot()) return;
+  d.endGroup();
+}
+
 export const DIRECTIVE_COMMANDS: readonly Command[] = [
   // 1. Comment lines
   {
@@ -152,7 +155,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     execute(state, match) {
       const value = match[1]!;
       const sep = /^(?:none|null)$/i.test(value) ? null : value;
-      state.namespaceSeparator = sep;
+      state.diagram.setNamespaceSeparator(sep ?? undefined);
       state.ast.namespaceSeparator = sep;
     },
   },
@@ -207,7 +210,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   {
     pattern: /^!pragma\s+useIntermediatePackages\s+(true|false)\s*$/i,
     execute(state, match) {
-      state.intermediatePackages = !/^false$/i.test(match[1]!);
+      state.diagram.getPragma().define(PragmaKey.USE_INTERMEDIATE_PACKAGES, match[1]!.toLowerCase());
     },
   },
 
@@ -290,7 +293,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
 
   // 2h. `hide|show <id|$tag|*|<<stereotype>>>` (mission G1 I-hideshow) --
   //     whole-entity draw-time visibility (CommandHideShow2.java). A LAZY
-  //     rule list (element-grammar.ts#effectiveHiddenIds's own doc
+  //     rule list (description-visibility.ts#hiddenNodeIds's own doc
   //     comment explains why, unlike remove/restore's parse-time-
   //     incremental marker below).
   {
@@ -298,6 +301,9 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     execute(state, match) {
       const show = match[1]!.toLowerCase() === 'show';
       const what = match[2]!.trim();
+      // CommandHideShow2.java: `diagram.hideOrShow2(what, show)`, evaluated lazily by `isHidden` (cmde T8). The
+      // AST keeps listing the rule, unread by layout, so the snapshot stays field-identical.
+      state.diagram.hideOrShow2(what, show);
       state.ast.hideShowRules ??= [];
       state.ast.hideShowRules.push({ what, show });
     },
@@ -325,7 +331,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
       const id = cleanId(rawCode.startsWith('"') ? rawCode.slice(1, -1) : rawCode);
       const target = resolveUrlTarget(state, id);
       if (target === undefined)
-        state.executionError = `${leafDisplayName(id, state.namespaceSeparator)} does not exist`; // quark.getName()
+        state.executionError = `${leafDisplayName(id, state.diagram.getNamespaceSeparator())} does not exist`; // quark.getName()
       else target.url = match[2]!;
     },
   },
@@ -349,17 +355,20 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
 
   // 3b. `remove|restore <id|$tag|*>` — CommandRemoveRestore.java. A LAZY
   //     marker (upstream isRemoved evaluates at print time): the note
-  //     cascade + filtering happen in layout via effectiveRemovedIds.
+  //     cascade + filtering happen in layout via description-visibility.ts#removedNodeIds (core Entity#isRemoved).
   {
     pattern: /^(remove|restore)\s+(\S+)\s*$/i,
     execute(state, match) {
       const isRemove = match[1]!.toLowerCase() === 'remove';
+      // CommandRemoveRestore.java: `diagram.removeOrRestore(what, show)`, `show` being `restore` (cmde T8). The AST
+      // markers below are unread by layout since then, kept so the snapshot stays field-identical.
+      state.diagram.removeOrRestore(match[2]!.trim(), !isRemove);
       if (match[2]!.toLowerCase() === '@unlinked') {
         if (isRemove) state.ast.removeUnlinked = true;
         else delete state.ast.removeUnlinked;
         return;
       }
-      removeMatching(match[2]!, state.nodesById, isRemove);
+      removeMatching(match[2]!, recordsByName(state), isRemove);
       // Link.isRemoved (net/sourceforge/plantuml/abel/Link.java:492-498):
       // the SAME <<stereotype>> pattern independently removes LINKS
       // carrying that stereotype, regardless of node.removed above -- a
@@ -378,7 +387,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   {
     pattern: /^together\s*\{\s*$/i,
     execute(state) {
-      openTogetherFrame(state);
+      state.diagram.gotoTogether();
     },
   },
 
@@ -386,7 +395,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   {
     pattern: /^\}\s*$/,
     execute(state) {
-      state.containerStack.pop();
+      endGroup(state);
     },
   },
 ];

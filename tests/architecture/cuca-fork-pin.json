@@ -729,32 +729,12 @@
       "upstream": "EntityImageDescription"
     },
     {
-      "file": "src/diagrams/description/ast-link.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/description/ast.ts",
       "upstream": "Cluster"
     },
     {
-      "file": "src/diagrams/description/ast.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/description/ast.ts",
-      "upstream": "HideOrShow"
-    },
-    {
-      "file": "src/diagrams/description/command-table-directives.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/description/description-cluster-header.ts",
       "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/description/description-elk-adapter.ts",
-      "upstream": "CucaDiagram"
     },
     {
       "file": "src/diagrams/description/description-elk-label.ts",
@@ -773,24 +753,12 @@
       "upstream": "EntityImageDescription"
     },
     {
-      "file": "src/diagrams/description/element-grammar.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/description/layout-helpers-types.ts",
       "upstream": "EntityImageNote"
     },
     {
       "file": "src/diagrams/description/link-note-block.ts",
       "upstream": "EntityImageNoteLink"
-    },
-    {
-      "file": "src/diagrams/description/namespace-groups.ts",
-      "upstream": "Plasma"
-    },
-    {
-      "file": "src/diagrams/description/namespace-pack.ts",
-      "upstream": "Entity"
     },
     {
       "file": "src/diagrams/description/renderer-cluster-note.ts",

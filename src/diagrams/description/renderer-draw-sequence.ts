@@ -21,6 +21,7 @@ import type { DescriptionGeometry, DescriptionNodeGeo, DescriptionEdgeGeo } from
 import type { UidPlan } from './renderer-uid.js';
 import { buildCluster } from './renderer-cluster.js';
 import { drawEntity, leafMagneticBorder } from './renderer-entity.js';
+import { UGraphicHidden } from './renderer-hidden-graphic.js';
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
 import { drawEdge, type EdgeMagnets } from './renderer-edge.js';
 
@@ -184,16 +185,14 @@ export function drawEntities(
 ): void {
   for (const node of leaves) {
     // G1 I-hideshow: see `drawClusters`'s doc comment for the
-    // `respectHidden`/LimitFinder split. `SvekResult#drawU`'s per-shape
-    // `getParam().isHidden()` gate (klimt/drawing/AbstractUGraphic.java
-    // :141) suppresses every rect/text a hidden leaf would otherwise draw
-    // on the REAL pass -- net visible output is identical to skipping the
-    // draw call outright (this port emits no XML-comment equivalent of
-    // jar's `<!--entity X-->`, so there is nothing else to preserve).
-    if (respectHidden && node.hidden === true) continue;
+    // `respectHidden`/LimitFinder split. cmde T9 (#272): on the REAL pass a
+    // hidden leaf draws through `ug.apply(UHidden.HIDDEN)` (SvekResult.java:84),
+    // which keeps its image's `<!--entity X-->` comment and nothing else
+    // (`renderer-hidden-graphic.ts`).
+    const target = respectHidden && node.hidden === true ? new UGraphicHidden(ug) : ug;
     const opale = findOpale(node, edges);
     const drawNode = opale !== undefined ? { ...node, opale } : node;
-    drawEntity(ug, drawNode, theme, plan.nodeUid.get(node.id)!, sprites);
+    drawEntity(target, drawNode, theme, plan.nodeUid.get(node.id)!, sprites);
   }
   // Faithful 1:1 port of `SvekResult#drawU`'s second loop signature --
   // PARAM count mirrors the real per-shape draw dependencies (ug, node

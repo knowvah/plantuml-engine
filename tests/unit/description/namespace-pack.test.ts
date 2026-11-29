@@ -8,7 +8,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
-import { countQuarksByName, scopedKey } from '../../../src/diagrams/description/namespace-groups.js';
+import { scopedKey } from '../../../src/diagrams/description/namespace-groups.js';
 
 function parse(lines: string[]): DescriptionDiagramAST {
   const block: UmlSource = { lines, type: 'description' };
@@ -111,7 +111,8 @@ describe('packSomePackage (useIntermediatePackages false)', () => {
   });
 });
 
-describe('countQuarksByName', () => {
+// cmde T4: the port's `countQuarksByName` copy is retired; the diagram's own `Plasma#countByName` answers.
+describe('countByName on the parsed diagram', () => {
   const ast = parse([
     'set separator .',
     'package first {',
@@ -124,11 +125,12 @@ describe('countQuarksByName', () => {
   ]);
 
   it('counts every distinct quark path carrying the name, dotted segments included', () => {
-    expect(countQuarksByName(ast.nodes, 'r', '.')).toBe(2);
-    expect(countQuarksByName(ast.nodes, 'xx', '.')).toBe(1);
-    expect(countQuarksByName(ast.nodes, 'yy', '.')).toBe(1);
-    expect(countQuarksByName(ast.nodes, 'l', '.')).toBe(1);
-    expect(countQuarksByName(ast.nodes, 'missing', '.')).toBe(0);
+    const diagram = ast.nodes[0]!.entity!.getDiagram();
+    expect(diagram.countByName('r')).toBe(2);
+    expect(diagram.countByName('xx')).toBe(1);
+    expect(diagram.countByName('yy')).toBe(1);
+    expect(diagram.countByName('l')).toBe(1);
+    expect(diagram.countByName('missing')).toBe(0);
   });
 });
 

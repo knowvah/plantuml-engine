@@ -846,7 +846,10 @@ describe('refusal coverage — baseline shape', () => {
     // 157 -> 158 at ssq/T4 (2026-11-28): unknown/zinano-86-zeke427 errors here as the jar does -- a border point at
     // the root is CommandCreateState's error (CommandCreateState.java:236-238); the jar's page is a Welcome-preamble
     // error page past the head window. Derivation: 157 + 1 = 158.
-    expect(pinnedErroring.length).toBe(158);
+    // 158 -> 159 at cmde/T4 (2026-11-29): unknown/nekote-79-pori818 errors here as the jar does -- `rectangle sameid`
+    // after `usecase sameid` is existsWithBadType3 (CommandCreateElementFull.java:320-321) now description creates
+    // through core quarks; the jar's page is a Welcome-preamble error page past the head window. Derivation: 158 + 1 = 159.
+    expect(pinnedErroring.length).toBe(159);
     // 5285 -> 5292 at class-divergence-drive-2/close-b1 (7 svg-class clones).
     // 5292 -> 5315 at class-divergence-drive-2/close-b2 (23 svg-class clones).
     // 5315 -> 5322 at class-divergence-drive-2/close-b3 (7 svg-class clones).
@@ -1172,7 +1175,9 @@ describe('refusal coverage — baseline shape', () => {
     // Derivation: 11401 + 2 = 11403.
     // 11403 -> 11402 at ssq/T4 (2026-11-28): unknown/zinano-86-zeke427 errors here (see pinnedErroring).
     // Derivation: 11403 - 1 = 11402.
-    expect(pinnedRendering.length).toBe(11402);
+    // 11402 -> 11401 at cmde/T4 (2026-11-29): unknown/nekote-79-pori818 errors here (see pinnedErroring).
+    // Derivation: 11402 - 1 = 11401.
+    expect(pinnedRendering.length).toBe(11401);
   });
 
   it('every known-gap pin names the unported Command that explains it', () => {
@@ -1276,7 +1281,9 @@ describe('refusal coverage — baseline shape', () => {
     // signature sits past the head window (PSystemError.java:261-262). Derivation: 48 + 2 = 50.
     // 50 -> 51 at ssq/T4 (2026-11-28): unknown/zinano-86-zeke427, a jar error page past the head window that we now
     // refuse too (CommandCreateState.java:236-238), the xozabi-32-tagi234 precedent. Derivation: 50 + 1 = 51.
-    expect(gaps.length).toBe(51);
+    // 51 -> 52 at cmde/T4 (2026-11-29): unknown/nekote-79-pori818, a jar error page past the head window that we now
+    // refuse too (CommandCreateElementFull.java:320-321), the zinano-86-zeke427 precedent. Derivation: 51 + 1 = 52.
+    expect(gaps.length).toBe(52);
     for (const g of gaps) {
       // The bar is a specific upstream ORIGIN, cited as `File.java:line`.
       //

@@ -9,7 +9,6 @@ import { describe, it, expect } from 'vitest';
 import {
   splitNamespacePath,
   leafDisplayName,
-  resolveQualifiedNode,
   buildNamespaceGroups,
   scopedKey,
   bareEntityName,
@@ -17,6 +16,8 @@ import {
   dotKeyFor,
 } from '../../../src/diagrams/description/namespace-groups.js';
 import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
+import { parseDescription } from '../../../src/diagrams/description/parser.js';
+import { descriptionAst } from './parse-description-ast.js';
 
 function leaf(id: string, display = id): DescriptiveNode {
   return { id, display, symbol: 'component', children: [] };
@@ -75,36 +76,38 @@ describe('leafDisplayName', () => {
 });
 
 // ---------------------------------------------------------------------------
-// resolveQualifiedNode
+// dotted endpoint resolution (cmde T4: the port's `resolveQualifiedNode` copy is retired; the parser walks the
+// diagram's quarks from the root, `parse-state-entities.ts#resolveEndpointNamespace`)
 // ---------------------------------------------------------------------------
 
-describe('resolveQualifiedNode', () => {
-  it('walks into an existing container to find a nested entity by dotted path, plus the walked segments', () => {
-    const br0 = leaf('br0');
-    const tree = [container('srv1', [br0]), container('srv2', [leaf('br0', 'br0')])];
-    const match = resolveQualifiedNode(tree, 'srv1.br0', '.');
-    expect(match?.node).toBe(br0);
-    expect(match?.segments).toEqual(['srv1', 'br0']);
+describe('dotted endpoint resolution through the diagram', () => {
+  const SRV = ['node srv1 {', 'portin br0', '}', 'node srv2 {', 'portin br0', '}'];
+  const linkEnds = (lines: string[]): [string, string] => {
+    const link = descriptionAst(parseDescription({ lines, type: 'description' })).links[0]!;
+    return [link.from, link.to];
+  };
+
+  it('walks into an existing container to find a nested entity by dotted path, keyed by the walked segments', () => {
+    expect(linkEnds(['set separator .', ...SRV, 'srv1.br0 --> srv2.br0'])).toEqual([
+      scopedKey(['srv1', 'br0']),
+      scopedKey(['srv2', 'br0']),
+    ]);
   });
 
-  it('returns undefined when the first segment does not exist', () => {
-    const tree = [container('srv1', [leaf('br0')])];
-    expect(resolveQualifiedNode(tree, 'srv9.br0', '.')).toBeUndefined();
+  it('keeps the written id when the first segment does not exist', () => {
+    expect(linkEnds(['set separator .', ...SRV, 'srv9.br0 --> srv1.br0'])[0]).toBe('srv9.br0');
   });
 
-  it('returns undefined when an intermediate segment does not exist', () => {
-    const tree = [container('srv1', [leaf('br0')])];
-    expect(resolveQualifiedNode(tree, 'srv1.missing.br0', '.')).toBeUndefined();
+  it('keeps the written id when an intermediate segment does not exist', () => {
+    expect(linkEnds(['set separator .', ...SRV, 'srv1.missing.br0 --> srv1.br0'])[0]).toBe('srv1.missing.br0');
   });
 
-  it('returns undefined for a non-qualified id', () => {
-    const tree = [leaf('br0')];
-    expect(resolveQualifiedNode(tree, 'br0', '.')).toBeUndefined();
+  it('keeps a non-qualified id', () => {
+    expect(linkEnds(['set separator .', ...SRV, 'br0 --> srv1.br0'])[0]).toBe('br0');
   });
 
-  it('returns undefined when the separator is disabled', () => {
-    const tree = [container('srv1', [leaf('br0')])];
-    expect(resolveQualifiedNode(tree, 'srv1.br0', null)).toBeUndefined();
+  it('keeps the written id when the separator is disabled', () => {
+    expect(linkEnds([...SRV, 'srv1.br0 --> br0'])[0]).toBe('srv1.br0');
   });
 });
 

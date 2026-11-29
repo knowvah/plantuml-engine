@@ -106006,11 +106006,12 @@
       "type": "unknown",
       "slug": "nekote-79-pori818",
       "jarRendered": true,
-      "weErrored": false,
-      "engine": "description",
-      "status": "ok",
-      "measuredAt": "2026-11-03",
-      "measuredAgainstCommit": "6e11d963"
+      "weErrored": true,
+      "engine": "component",
+      "status": "known-gap",
+      "measuredAt": "2026-11-29",
+      "measuredAgainstCommit": "6f1d806c",
+      "reason": "The jar's cached in.svg IS an error page, 'This element (sameid) is already defined (Assumed diagram type: component)' at line 3, but its signature (PSystemError#header, PSystemError.java:148-155 / ReportLog.java:103-108) sits past the 4096-byte head window the gates read, because the page carries the Welcome preamble (PSystemError.java:217-218, addWelcome :260-263); the zinano-86-zeke427 / xozabi-32-tagi234 precedent. cmde T4 (#310): description now creates through core quarks and refuses the redeclaration as upstream does (existsWithBadType3, CommandCreateElementFull.java:320-321), drawing the same Welcome-preamble page."
     },
     {
       "tree": "dot-cache",

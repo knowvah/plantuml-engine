@@ -48,6 +48,7 @@ import {
 } from './frontier-cluster-bbox.js';
 import { buildLinkEdgeAttributes, type EdgeFontSpecs } from './link-edge-attrs.js';
 import { visibleStereotypeLabels, nodeWithVisibleStereotype } from './element-grammar.js';
+import { isLinkStereotypeRemoved } from './description-visibility.js';
 import { dotKeyFor } from './namespace-groups.js';
 import type { ClassifyCtx, EdgeDotBuildResult } from './layout.js';
 import type { ContainerDesc } from './layout-types.js';
@@ -420,7 +421,7 @@ export function buildDotEdges(
     // its endpoints (see element-grammar.ts#removeMatchingLinks). Endpoint-
     // based removal is filtered separately, after this loop, via the
     // `removed` node-id set (runLayout's dotEdges.filter below).
-    if (link.removed === true) continue;
+    if (isLinkStereotypeRemoved(link)) continue;
     const fromRes = resolveEndpoint(
       link.from,
       ctx.leafIdSet,
@@ -618,7 +619,7 @@ function buildGeoNode(
   // G1 I-hideshow: a hidden CONTAINER draws NOTHING at all (jar-verified,
   // Cluster.java:298-300's own early return -- not even its border/title,
   // component/mavuxi-16-jafi782's `a` cluster) -- its descendants are
-  // ALSO hidden (`effectiveHiddenIds`'s ancestor-propagation closure), so
+  // ALSO hidden (`hiddenNodeIds`'s ancestor-propagation closure), so
   // this single flag suffices; `renderer.ts#drawClusters` never needs to
   // special-case "hidden container, visible descendant" (jar's own
   // `Entity#isHidden` parent short-circuit makes that combination

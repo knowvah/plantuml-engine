@@ -102,7 +102,7 @@ const PACKAGE_STYLE_BY_SETTING: Readonly<Record<PackageStyleSetting, PackageStyl
 
 /** `Theme.packageStyle` (lowercase setting) -> `USymbols.ts`'s `PackageStyle` as-const -- `SkinParam#packageStyle`
  *  (`SkinParam.java:820-826`): FOLDER when the skinparam is absent or unknown. */
-export function resolvePackageStyle(theme: Theme): PackageStyle {
+export function resolvePackageStyle(theme: Pick<Theme, 'packageStyle'>): PackageStyle {
   return PACKAGE_STYLE_BY_SETTING[theme.packageStyle ?? 'folder'];
 }
 

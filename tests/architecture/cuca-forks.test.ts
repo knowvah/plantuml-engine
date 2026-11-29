@@ -39,6 +39,14 @@ describe('forkedClassesIn', () => {
     expect(forkedClassesIn(source, core)).toEqual([]);
   });
 
+  it('does not count a cited class the file reaches through an imported core subclass', () => {
+    const source =
+      "import { AbstractEntityDiagram } from '../../core/classdiagram/AbstractEntityDiagram.js';\n/** @see CucaDiagram.java */";
+    const subclasses = new Map([['CucaDiagram', ['AbstractEntityDiagram']]]);
+    expect(forkedClassesIn(source, new Set(['CucaDiagram']), subclasses)).toEqual([]);
+    expect(forkedClassesIn(source, new Set(['CucaDiagram']))).toEqual(['CucaDiagram']);
+  });
+
   it('ignores classes core does not port and mentions outside @see', () => {
     const source = '/** @see GraphvizImageBuilder.java */\n// Entity.java is mentioned here only';
     expect(forkedClassesIn(source, core)).toEqual([]);

@@ -125,7 +125,7 @@ export interface DescriptionNodeGeo {
   portLabelAbove?: boolean;
   /** G1 I-hideshow: `true` when this node (or an ancestor container) is
    *  hidden by a `hide`/`show` entity-visibility rule
-   *  (`element-grammar.ts#effectiveHiddenIds`) -- draw-time-only, computed
+   *  (`description-visibility.ts#hiddenNodeIds`) -- draw-time-only, computed
    *  AFTER layout (position/size are unaffected, jar-verified: hidden
    *  entities still fully participate in the DOT graph, only their drawing
    *  is suppressed). Consumed by `renderer.ts#drawClusters`/

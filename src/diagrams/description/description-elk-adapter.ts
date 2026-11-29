@@ -5,8 +5,11 @@
  * component / deployment / use-case / C4 diagram with `!pragma layout elk`
  * takes `CucaDiagramFileMakerElk` exactly like a class diagram does. The maker
  * and `MyElkDrawing` read the abel model (`Entity`, `Link`, `Bibliotekon`,
- * `printEntityInternal`); this engine has no such model, so this adapter
- * answers each read from the pieces the dot path already builds:
+ * `printEntityInternal`). Since cmde (#310) this engine has that model behind
+ * its AST (each node's `entity`, each link's `link`), and the hidden/removed
+ * answers come from it (`description-visibility.ts`); routing the maker itself
+ * through core entities is #305. Until then this adapter answers each read from
+ * the pieces the dot path already builds:
  *
  *  - the `ClassifyCtx` (`layout-classify.ts`): which AST nodes are leaves and
  *    which are groups, and each group's direct leaves;
@@ -19,8 +22,8 @@
  * Identity: a leaf or group is named by its canonical key (`dotKeyFor`, the
  * `ClassifyCtx` key); a link by `link<index>` into `ast.links`.
  *
+ * The cuca-level dispatch is `net/atmp/CucaDiagram.java:478-479`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/CucaDiagramFileMakerElk.java
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/net/atmp/CucaDiagram.java
  */
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { styleFont, stylePaint } from './description-entity-style.js';
@@ -61,7 +64,7 @@ import { EntityImageDescription } from '../../core/svek/image/EntityImageDescrip
 import { PackageStyle, type PackageStyleName } from '../../core/svek/PackageStyle.js';
 import type { Theme } from '../../core/theme.js';
 import type { DescriptionDiagramAST, DescriptiveLink } from './ast.js';
-import { effectiveHiddenIds, effectiveRemovedIds } from './element-grammar.js';
+import { hiddenNodeIds, isLinkStereotypeRemoved, removedNodeIds } from './description-visibility.js';
 import { classifyAst } from './layout-classify.js';
 import { buildDotNodes, buildGeoTree } from './layout-dot-tree.js';
 import { buildNodeGeoIndex, resolveEndpoint } from './layout-helpers.js';
@@ -205,7 +208,7 @@ export class DescriptionElkAdapter implements ElkDiagramAdapter {
       return res === undefined ? undefined : { entity: res.containerAstId ?? res.dotNodeId, node: res.dotNodeId };
     };
     ast.links.forEach((link, index) => {
-      if (link.removed === true) return;
+      if (isLinkStereotypeRemoved(link)) return;
       const from = endpoint(link.from);
       const to = endpoint(link.to);
       if (from === undefined || to === undefined) return;
@@ -532,10 +535,10 @@ export function buildDescriptionElkContext(
   measurer: StringMeasurer,
 ): DescriptionElkContext {
   const ctx = createClassifyCtx(ast, theme);
-  const removed = effectiveRemovedIds(ast.nodes, ast.links, ast.removeUnlinked === true);
+  const removed = removedNodeIds(ast.nodes);
   classifyAst(buildNamespaceGroups(ast.nodes, ast.namespaceSeparator), ctx, removed);
   const dims = sizeLeaves(ast, theme, measurer, ctx);
-  const hidden = effectiveHiddenIds(ast.nodes, ast.hideShowRules ?? [], ast.links);
+  const hidden = hiddenNodeIds(ast.nodes);
   const tree = structuralGeoTree(ast, ctx, dims, removed, hidden);
   return {
     ast,

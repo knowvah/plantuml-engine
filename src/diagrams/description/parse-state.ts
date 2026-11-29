@@ -7,17 +7,16 @@
  * dispatch loop) and `command-table.ts` (the COMMANDS array).
  */
 
+import type { Entity } from '../../core/abel/Entity.js';
 import { createAnnotations } from '../../core/annotations/index.js';
-import { dropsAsSingleDuplicate } from '../../core/cucadiagram/linkDedup.js';
+import { INTERFACE } from '../../core/decoration/symbol/USymbols.js';
 import { createSpriteRegistry } from '../../core/sprite-commands.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
-import { countQuarksByName, scopedKey, splitNamespacePath } from './namespace-groups.js';
-import { packSomePackage } from './namespace-pack.js';
-import type { DescriptionDiagramAST, DescriptiveLink, DescriptiveNode } from './ast.js';
-import { makeNode, resolveNewlineEscapes } from './parse-helpers.js';
-import { joinCurrentTogether } from './together.js';
-import type { EndpointShape } from './link-grammar.js';
+import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
+import type { DescriptionDiagram } from './DescriptionDiagram.js';
+import { descriptionAstFromDiagram } from './description-ast-from-diagram.js';
+import { createLeafEntity, enterGroupEntity, type LeafOptions } from './parse-state-entities.js';
 import type { NoteDecor, NotePosition, NoteTerminator } from './note-grammar.js';
 
 // ---------------------------------------------------------------------------
@@ -38,36 +37,14 @@ export interface ParseState {
    *  F1-b), which could not express WHICH terminator the open block is
    *  waiting for. Read and written only by `parser.ts`. */
   pendingElement: PendingElementState | undefined;
-  /** Stack of open container nodes (package, node, folder, etc.). */
-  containerStack: DescriptiveNode[];
-  /** Every node created so far, by id — lets the link grammar auto-create
-   *  (CommandLinkElement.getDummy) skip endpoints that already exist. */
-  nodesById: Map<string, DescriptiveNode>;
-  /** The array (a container's `children`, or the AST's top-level `nodes`)
-   *  each node currently lives in — lets `remove <id>`/`remove $tag`
-   *  (CommandRemoveRestore, simple-identifier and Stereotag forms) splice it
-   *  back out regardless of whether its enclosing `{ }` block has already
-   *  been closed. */
-  parentArrayById: Map<string, DescriptiveNode[]>;
-  /** Container-scoped identity (mission I1b) — every node, ADDITIONALLY
-   *  keyed by its full ancestor-chain-qualified path (`scopedKey`,
-   *  namespace-groups.ts), alongside (never replacing) the bare-id
-   *  `nodesById` above. Closes the collision `nodesById` cannot: two
-   *  same-named children of two DIFFERENT real containers (e.g. `node srv1
-   *  { portin br0 }` / `node srv2 { portin br0 }`) are indistinguishable by
-   *  bare id alone once a dotted link-endpoint reference
-   *  (`command-table.ts#resolveEndpointNamespace`) resolves to one
-   *  SPECIFIC instance — `ensureEndpoint` consults this map so it
-   *  recognizes that instance as already-declared instead of auto-creating
-   *  a bogus duplicate. Mirrors `Quark`'s per-parent `children` map
-   *  (plasma/Quark.java:54); see the description-dot-100 decision journal
-   *  (I1b). */
-  qualifiedNodesById: Map<string, DescriptiveNode>;
-  /** `CucaDiagram.lastEntity` — the most recently created LEAF entity (any
-   *  symbol, notes included; `reallyCreateLeaf` sets it unconditionally).
-   *  Group/container creation (`createGroup`) never touches it. Resolves
-   *  `note <pos> : text` / `note <pos>` (CODE omitted) attachment targets. */
-  lastEntityId: string | undefined;
+  /**
+   * cmde D4/D7: the page's `DescriptionDiagram`, built by the factory; it owns the quark namespace, the group stack,
+   * `cpt1`, `lastEntity`, the separator and the pragma. One per page, never module-scoped (a `{{ }}` embed re-enters
+   * the parser).
+   */
+  diagram: DescriptionDiagram;
+  /** The factory `newpage` calls for the next page's diagram (D7). */
+  newDiagram: () => DescriptionDiagram;
   /** In-progress `CommandMultilines2` note block (floating, on-entity, or a
    *  dropped note-on-link). Every subsequent raw line is consumed as note
    *  body text until its terminator — never re-dispatched through COMMANDS,
@@ -78,23 +55,6 @@ export interface ParseState {
    *  `state.ast` — that is appended once parsing finishes.
    *  @see class/parser.ts's `ParseState.pages` (identical mechanism, T7). */
   pages: DescriptionDiagramAST[];
-  /** `set separator <sep>` / `set namespaceseparator <sep>`
-   *  (CommandNamespaceSeparator.java). `null` (the default) matches
-   *  upstream `TitledDiagram`'s own field default — see
-   *  `ast.ts#DescriptionDiagramAST.namespaceSeparator`'s doc for why this is
-   *  NOT "." for description diagrams. Mirrored onto `state.ast` by the
-   *  `set separator` command itself so `layoutDescription` can read it. */
-  namespaceSeparator: string | null;
-  /** `!pragma useIntermediatePackages` (default true, `PragmaKey.USE_INTERMEDIATE_PACKAGES`). False asks
-   *  `finalizePage` to run `AbstractEntityDiagram#packSomePackage`. */
-  intermediatePackages: boolean;
-  /** I3b write-set expansion (journaled): `net.atmp.CucaDiagram#cpt1` --
-   *  ONE shared `AtomicInteger`-equivalent counter feeding EVERY node's
-   *  `ent%04d` uid AND every link's `lnkN` uid, incremented in true
-   *  parse-time creation order (see `DescriptiveNode.creationIndex`'s doc
-   *  comment). Starts at 0, matching `new AtomicInteger(0)`; the first
-   *  `nextCreationIndex` call returns 1, matching `cpt1.addAndGet(1)`. */
-  uidCounter: number;
   /**
    * T7 (dispatch-by-parse-attempt): a command whose regex MATCHED but whose
    * upstream execution semantics reject the line sets this before returning,
@@ -182,207 +142,54 @@ export function makeDefaultAST(internal?: InternalSpriteStore, emoji?: InternalE
   };
 }
 
-/** `CucaDiagram#cpt1.addAndGet(1)` -- see `ParseState.uidCounter`'s doc
- *  comment. Every node AND link creation site (`emitNode`, plus the
- *  link-execute handler in `command-table.ts`, plus the note-attachment
- *  link push below) draws from this ONE sequence. */
+/** `CucaDiagram#cpt1.addAndGet(1)`: a tick the command burns without an entity or link yet (a link, `##`). */
 export function nextCreationIndex(state: ParseState): number {
-  state.uidCounter += 1;
-  return state.uidCounter;
+  return state.diagram.getUniqueSequenceValue();
 }
 
 /**
- * `CommandCreateElementFull.java:316,324-347`: `Entity entity = quark.getData();
- * if (entity == null) entity = diagram.reallyCreateLeaf(...)` -- a leaf declared
- * again (same quark, same type) is NOT a new entity: no new uid, no new
- * `lastEntity`; only `setDisplay`, a given `<<stereotype>>`, and
- * `setColors(colors)` (always, so an absent colour clears) apply to it.
+ * A declaration through the diagram (`parse-state-entities.ts`): a leaf, or a one-line container (`node X { [a] }`)
+ * entered and left at once. Undefined, with `state.executionError` set, when the command refuses.
  */
-function reuseLeaf(arr: readonly DescriptiveNode[], node: DescriptiveNode): boolean {
-  if (node.declaredAsGroup === true) return false;
-  const existing = arr.find((n) => n.id === node.id && n.declaredAsGroup !== true && n.symbol === node.symbol);
-  if (existing === undefined) return false;
-  existing.display = node.display;
-  if (node.stereotype !== undefined) existing.stereotype = node.stereotype;
-  if (node.color !== undefined) existing.color = node.color;
-  else delete existing.color;
-  return true;
-}
-
-export function emitNode(state: ParseState, node: DescriptiveNode): void {
-  const parent = state.containerStack[state.containerStack.length - 1];
-  const arr = parent !== undefined ? parent.children : state.ast.nodes;
-  if (reuseLeaf(arr, node)) return;
-  joinCurrentTogether(state, node);
-  arr.push(node);
-  state.nodesById.set(node.id, node);
-  state.parentArrayById.set(node.id, arr);
-  const ancestorIds = state.containerStack.map((c) => c.id);
-  state.qualifiedNodesById.set(scopedKey([...ancestorIds, node.id]), node);
-  // CucaDiagram.reallyCreateLeaf unconditionally sets `lastEntity` for every
-  // leaf (LeafType.NOTE included); createGroup (containers) never does.
-  if (node.declaredAsGroup !== true) state.lastEntityId = node.id;
-  // abel/Entity.java:171: `this.uid = StringUtils.getUid("ent",
-  // diagram.getUniqueSequenceValue())` -- assigned unconditionally at
-  // construction, group and leaf alike (see DescriptiveNode.creationIndex's
-  // doc comment).
-  node.creationIndex = nextCreationIndex(state);
-  node.styleGeneration = state.styleGeneration;
-}
-
-/** The node list of the innermost open container (`getCurrentGroup()`), or the root list. */
-function currentScope(state: ParseState): readonly DescriptiveNode[] {
-  return state.containerStack[state.containerStack.length - 1]?.children ?? state.ast.nodes;
+export function declareNode(state: ParseState, node: DescriptiveNode, options?: LeafOptions): Entity | undefined {
+  if (node.declaredAsGroup !== true) return createLeafEntity(state, node, options);
+  const group = enterGroupEntity(state, node);
+  if (group !== undefined) state.diagram.endGroup();
+  return group;
 }
 
 /**
- * `CucaDiagram#quarkInContextSafe` for a link endpoint (`reuseExistingChild=true`, CucaDiagram.java
- * :251-275). Without a separator the name is global (`firstWithName`, :252-256). With one, an undotted
- * name reuses an existing entity only when EXACTLY ONE quark carries it and that quark is not the
- * current group (:267-273); otherwise it is a child of the current group (:274).
+ * `makeDiagramReady` mutes each still-unknown leaf; its record takes the keyword of the `USymbol` it got (D3):
+ * `INTERFACE`, else the actor style's symbol, which layout resolves from `actor`.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/DescriptionDiagram.java:80-88
  */
-function endpointAlreadyKnown(state: ParseState, id: string): boolean {
-  const sep = state.namespaceSeparator;
-  if (sep === null || splitNamespacePath(id, sep) !== null) return state.nodesById.has(id);
-  if (currentScope(state).some((n) => n.id === id)) return true;
-  const current = state.containerStack[state.containerStack.length - 1];
-  const byName = state.nodesById.get(id);
-  return byName !== undefined && byName !== current && countQuarksByName(state.ast.nodes, id, sep) === 1;
-}
-
-/**
- * The group a container-open line (`package X {`) enters again, if any. `quarkInContext(false, id)`
- * (CommandPackageWithUSymbol.java:151-152): no separator -> a global lookup by name; with a separator an
- * undotted id is a child of the CURRENT group (CucaDiagram.java:274), so only a sibling matches.
- */
-export function findReopenedGroup(state: ParseState, id: string): DescriptiveNode | undefined {
-  const sep = state.namespaceSeparator;
-  const existing =
-    sep === null || splitNamespacePath(id, sep) !== null
-      ? state.nodesById.get(id)
-      : currentScope(state).find((n) => n.id === id);
-  return existing?.declaredAsGroup === true ? existing : undefined;
-}
-
-/**
- * `gotoGroup` with a quark that already holds a leaf: `ent.muteToGroupType(type)`, `ent.setUSymbol(usymbol)` and no
- * `setDisplay`, which only a new group gets (`CucaDiagram.java:351-359`). The command then sets the stereotype and the
- * colours (`CommandPackageWithUSymbol.java:204-216`).
- */
-export function muteLeafToGroup(state: ParseState, id: string, group: DescriptiveNode): DescriptiveNode | undefined {
-  const sep = state.namespaceSeparator;
-  const existing =
-    sep === null || splitNamespacePath(id, sep) !== null
-      ? state.nodesById.get(id)
-      : currentScope(state).find((n) => n.id === id);
-  if (existing === undefined || existing.declaredAsGroup === true) return undefined;
-  existing.declaredAsGroup = true;
-  existing.symbol = group.symbol;
-  delete existing.stillUnknown;
-  if (group.stereotype !== undefined) existing.stereotype = group.stereotype;
-  if (group.stereotypeSprite !== undefined) existing.stereotypeSprite = group.stereotypeSprite;
-  if (group.color === undefined) delete existing.color;
-  else existing.color = group.color;
-  return existing;
-}
-
-/**
- * CommandLinkElement.getDummy(): create a leaf for a link endpoint that has
- * no prior declaration. `emitNode` already places it in the innermost open
- * container (upstream `quarkInContext`), since `containerStack` reflects
- * whatever `{`-block is open at the point the link line is processed.
- */
-export function ensureEndpoint(state: ParseState, ep: EndpointShape): void {
-  if (state.qualifiedNodesById.has(ep.id) || endpointAlreadyKnown(state, ep.id)) return;
-  // The DISPLAY resolves `\n`/`\r`/`\l` escapes (`Display.getWithNewlines`,
-  // which `getDummy` routes the display through) while the ID stays raw —
-  // the same split `finalizeDisplay`'s own doc records, since `quark
-  // .getName()` never passes through getWithNewlines. Without this a
-  // multi-line endpoint like `(Transport der Sendung\nEP: …)` measured as
-  // ONE line, 6.27in wide against the jar's 2.89in (fepuvo-06-rugi981,
-  // S1L-e).
-  const node = makeNode(ep.id, resolveNewlineEscapes(ep.id), ep.symbol);
-  if (ep.stillUnknown === true) node.stillUnknown = true;
-  emitNode(state, node);
-}
-
-/** `DescriptiveLink` → its two connection identities, for the shared
- *  dedup's `Link.sameConnections` comparison (resolved canonical ids —
- *  both endpoints are namespace-resolved before `addLink` runs). */
-const descriptiveLinkConnection = (l: DescriptiveLink): readonly [string, string] => [l.from, l.to];
-
-/**
- * `CucaDiagram.addLink` (net.atmp.CucaDiagram.java:896-901): a `single` link
- * is silently dropped — not appended — when the diagram already holds any
- * OTHER link connecting the same two entities, regardless of that other
- * link's own style/type. Non-`single` links always append (upstream never
- * dedups them). Endpoints are still auto-created by the caller either way —
- * only the link record itself is skipped. SI1/T11: the formerly-inline
- * dedup now routes through the shared semantic hook (ADR-3) — identical
- * behavior, one implementation for all three cuca-family parsers.
- * @see src/core/cucadiagram/linkDedup.ts
- */
-export function addLink(state: ParseState, link: DescriptiveLink): void {
-  if (dropsAsSingleDuplicate(link.single === true, state.ast.links, link, descriptiveLinkConnection)) {
-    return;
+function muteStillUnknownRecords(diagram: DescriptionDiagram): void {
+  for (const entity of diagram.boundEntities()) {
+    const node = diagram.getNode(entity);
+    if (node?.stillUnknown !== true) continue;
+    node.symbol = entity.getUSymbol() === INTERFACE ? 'interface' : 'actor';
+    delete node.stillUnknown;
   }
-  link.styleGeneration = state.styleGeneration;
-  state.ast.links.push(link);
 }
 
 /**
- * DescriptionDiagram.makeDiagramReady (:81-88): STILL_UNKNOWN leaves mute to
- * the actor symbol when the diagram contains any usecase leaf or a plain
- * actor leaf (isUsecase(), :69-78), else to USymbols.INTERFACE — which then
- * gets svek's shielded plaintext shape.
- */
-export function resolveStillUnknown(nodes: DescriptiveNode[]): void {
-  let usecaseish = false;
-  const scan = (list: DescriptiveNode[]): void => {
-    for (const n of list) {
-      if (n.stillUnknown !== true && (n.symbol === 'usecase' || n.symbol === 'actor')) {
-        usecaseish = true;
-      }
-      scan(n.children);
-    }
-  };
-  scan(nodes);
-  const target = usecaseish ? 'actor' : 'interface';
-  const mute = (list: DescriptiveNode[]): void => {
-    for (const n of list) {
-      if (n.stillUnknown === true) {
-        n.symbol = target;
-        delete n.stillUnknown;
-      }
-      mute(n.children);
-    }
-  };
-  mute(nodes);
-}
-
-/**
- * End-of-page work, in `DescriptionDiagram`'s order: `makeDiagramReady` (still-unknown leaves mute),
- * then `checkFinalError` (:91-98), whose `packSomePackage` precedes `applySingleStrategy`.
+ * End-of-page work, in `DescriptionDiagram`'s order: `makeDiagramReady`, then `checkFinalError` (`packSomePackage`
+ * under `!pragma useIntermediatePackages false`, `applySingleStrategy`), then the projection (D4), which hoists the
+ * packed groups.
  */
 export function finalizePage(state: ParseState): void {
-  resolveStillUnknown(state.ast.nodes);
-  if (!state.intermediatePackages) packSomePackage(state.ast.nodes, state.ast.links, state.namespaceSeparator);
+  const diagram = state.diagram;
+  diagram.makeDiagramReady();
+  muteStillUnknownRecords(diagram);
+  diagram.checkFinalError();
+  descriptionAstFromDiagram(diagram, state.ast);
 }
 
 /**
- * `newpage` (CommandNewpage): finalize the current page and start an
- * entirely fresh one. Upstream creates a brand-new empty diagram and wraps
- * the pair in `NewpagedDiagram`, which routes every subsequent command to
- * `getLastDiagram()` — only `dpi` carries over, which this parser does not
- * model, so a page reset here means every mutable field returns to its
- * `makeInitialState` initial value. `resolveStillUnknown` must run on the
- * completing page HERE (not just once at the very end) — each page is an
- * independent diagram upstream, so a page's own leaf-symbol mix (any
- * usecase/actor leaf vs none) decides ITS still-unknown resolution, not the
- * source's overall mix.
- * @see ~/git/plantuml/.../descdiagram/command/CommandNewpage.java:76-88
- * @see ~/git/plantuml/.../NewpagedDiagram.java:61-162
- * @see class/parser.ts#startNewPage (identical mechanism, T7)
+ * `newpage` (`CommandNewpage`): finalize the page and start a fresh diagram from the factory, wrapped upstream in
+ * `NewpagedDiagram`; its `cpt1`, group stack, separator and pragma start over (D7). Only `dpi` carries over upstream,
+ * which this parser does not model.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandNewpage.java:82-93
  */
 export function startNewPage(state: ParseState): void {
   finalizePage(state);
@@ -390,17 +197,8 @@ export function startNewPage(state: ParseState): void {
   // A `newpage` starts an independent diagram, but the classpath bundle is
   // process-wide upstream — carry it across the page boundary.
   state.ast = makeDefaultAST(state.ast.sprites?.internal);
+  state.diagram = state.newDiagram();
   state.inSpriteBlock = false;
   state.pendingElement = undefined;
-  state.containerStack = [];
-  state.nodesById = new Map();
-  state.parentArrayById = new Map();
-  state.qualifiedNodesById = new Map();
-  state.lastEntityId = undefined;
   state.pendingNote = undefined;
-  state.namespaceSeparator = null;
-  state.intermediatePackages = true;
-  // NewpagedDiagram wraps a BRAND-NEW empty CucaDiagram per page -- a fresh
-  // `cpt1` counter starting at 0 (see ParseState.uidCounter's doc comment).
-  state.uidCounter = 0;
 }

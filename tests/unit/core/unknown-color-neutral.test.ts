@@ -16,8 +16,6 @@ describe('an unknown bare colour where the jar errors', () => {
     ['class spot', 'class A <<(F, zzgrey)>>'],
     ['class background', 'class A #zzblue'],
     ['class note', 'class A\nnote left of A #zzblue : n'],
-    ['component background', 'component C #zzblue'],
-    ['usecase background', '(U) #zzblue'],
     ['activity stereogroup', 'start\n:toto; <<#zzblue>>'],
     ['activity fork bar', 'start\nfork <<#zzblue>>\n:a;\nfork again\n:b;\nend fork'],
     ['activity partition', 'start\npartition P #zzblue {\n:a;\n}'],
@@ -29,6 +27,20 @@ describe('an unknown bare colour where the jar errors', () => {
 
   it('is LightGray', () => {
     expect(UNKNOWN_COLOR_NEUTRAL).toBe('#D3D3D3');
+  });
+});
+
+// cmde T6 (#310): description sets the parsed colours on the entity (`CommandCreateElementFull.java:347-354`), so an
+// unknown bare colour is the command's `NoSuchColorException` (`SingleLineCommand2.java:178-180`) and we draw the
+// jar's own error page; the neutral grey only applies where we still draw.
+describe('an unknown bare colour that now errors as the jar does', () => {
+  it.each([
+    ['component background', 'component C #zzblue'],
+    ['usecase background', '(U) #zzblue'],
+  ])('%s draws the "No such color" error page', (_name, body) => {
+    const svg = renderSync(uml(body));
+    expect(svg).toContain('No such color (Assumed diagram type: component)');
+    expect(svg).not.toContain(`fill="${UNKNOWN_COLOR_NEUTRAL}"`);
   });
 });
 

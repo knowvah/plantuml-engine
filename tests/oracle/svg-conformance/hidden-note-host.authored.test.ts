@@ -72,6 +72,21 @@ const ZERO: readonly string[] = [
   // control with nothing hidden; a lone state note under `hide N`.
   'hnh-desc-elk-hide-host',
   'hnh-desc-hide-lone-note',
+  // 2026-11-29 cmde T8 (#273): `hide @unlinked` goes through core `hideOrShow2`, whose `HideOrShow` hides an
+  // `isAloneAndUnlinked` entity (`HideOrShow.java:77-86`, `Entity.java:457-476`), so the lone note hides.
+  'hnh-desc-hide-unlinked-note',
+  // 2026-11-29 cmde T9 (#272): a hidden leaf draws through the hidden graphic (`SvekResult.java:84`), so it keeps its
+  // `<!--entity X-->` comment as the jar does (`AbstractUGraphic.java:199-202` before the hidden test at `:217`).
+  'hnh-desc-actor-host',
+  'hnh-desc-floating-note',
+  'hnh-desc-hide-by-stereotype',
+  'hnh-desc-hide-host',
+  'hnh-desc-show-note-hidden-host',
+  'hnh-desc-two-notes',
+  'hnh-uc-hide-host',
+  'hnh-uc-in-rectangle-hide-host',
+  'hnh-desc-hidden-link-to-note',
+  'hnh-desc-host-in-hidden-package',
   'hnh-lap-visible',
   'hnh-state-hide-lone-note',
   // 2026-11-23 hnh T2a: class and object. A note takes its hidden host's flag (`CucaDiagram.java:778-794`), or is
@@ -138,22 +153,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     reason: '#270: the opale choice skips note-to-note links',
   },
   'hnh-elk-hide-host': { maxDiffs: 6, maxComments: 2, reason: '#271: class ELK refuses notes' },
-  // 2026-11-23 hnh T2b: description. A note takes its hidden host's flag (`isNoteWithSingleLinkAttachedTo` in
-  // `effectiveHiddenIds`), so it draws nothing; the one comment left is the hidden host's `entity X`, #272. The push-
-  // forward probes: `show N` does not undo the host's flag, and a usecase inside a `rectangle` hides its note too.
-  'hnh-desc-actor-host': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-desc-floating-note': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-desc-hide-by-stereotype': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-desc-hide-host': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-desc-show-note-hidden-host': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-desc-two-notes': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-uc-hide-host': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-uc-in-rectangle-hide-host': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  // 2026-11-23 hnh T1: description side findings. A hidden entity writes no comment (#272); `hide @unlinked` hides
-  // nothing (#273).
-  'hnh-desc-hidden-link-to-note': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-desc-host-in-hidden-package': { maxDiffs: 0, maxComments: 1, reason: '#272: no entity comment when hidden' },
-  'hnh-desc-hide-unlinked-note': { maxDiffs: 15, maxComments: 0, reason: '#273: hide @unlinked hides nothing' },
   // 2026-11-23 hnh T2c: state. A note takes its hidden host's flag (`state-directives.ts#applyingIds`) and draws
   // nothing; the comment pair left is the note's link name, `__note_1` where the jar writes `GMN7`, #275.
   'hnh-state-two-notes': { maxDiffs: 0, maxComments: 2, reason: '#275: the note link comment names __note_N' },
