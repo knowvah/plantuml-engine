@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/plantuml-stdlib-all",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Meta-package: every non-GPL plantuml-engine stdlib package, re-exported",
   "license": "MIT",
   "type": "module",
@@ -29,9 +29,9 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@knowvah/plantuml-stdlib": "^0.1.0",
-    "@knowvah/plantuml-stdlib-aws": "^0.1.0",
-    "@knowvah/plantuml-stdlib-tupadr3": "^0.1.0"
+    "@knowvah/plantuml-stdlib": "^0.2.0",
+    "@knowvah/plantuml-stdlib-aws": "^0.2.0",
+    "@knowvah/plantuml-stdlib-tupadr3": "^0.2.0"
   },
   "peerDependencies": {
     "@knowvah/plantuml-engine": "^0.2.0"
@@ -41,6 +41,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   }
 }

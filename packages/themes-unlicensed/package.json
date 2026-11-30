@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/plantuml-themes-unlicensed",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "PlantUML themes whose authors stated no licence (amiga, blueprint, crt-amber, crt-green, mimeograph, plain, mono, carbon-gray) for plantuml-engine",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -38,6 +38,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   }
 }

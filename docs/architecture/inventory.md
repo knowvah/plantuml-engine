@@ -61,8 +61,9 @@ tool.
   (fitness functions: layering, catalog drift, seam rules), `tests/e2e`
   (Playwright). Coverage gate 90/90/90.
 - **CI:** `ci.yml` (static gates, 4 vitest shards, merged coverage, e2e),
-  `docs.yml` (VitePress → GitHub Pages at plantuml.knowvah.com). No
-  release workflow; publishing is manual (`RELEASING.md`).
+  `docs.yml` (VitePress → GitHub Pages at plantuml.knowvah.com),
+  `release.yml` (semantic-release; all ten packages in lockstep to npmjs
+  and GitHub Packages, `PUBLISHING.md`).
 
 ### dot-engine
 - Pipeline: DOT text → peggy parser → graph model → `GvcContext` layout →

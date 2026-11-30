@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/plantuml-sprites-archimate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vendored ArchiMate sprite artwork (MIT) for plantuml-engine <<$archimate/...>> stereotypes",
   "license": "MIT",
   "type": "module",
@@ -41,6 +41,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/plantuml-stdlib-aws",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vendored AWS Architecture Icons for PlantUML (awslib14) for plantuml-engine",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -49,6 +49,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   }
 }

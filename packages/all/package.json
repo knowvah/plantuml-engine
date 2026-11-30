@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/plantuml-all",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Meta-package: every plantuml-engine stdlib, sprite, emoji and unlicensed-theme package. NOTE: includes CC-BY-4.0 artwork and themes with no stated licence.",
   "license": "MIT",
   "type": "module",
@@ -30,10 +30,10 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@knowvah/plantuml-stdlib-all": "^0.1.0",
-    "@knowvah/plantuml-sprites-archimate": "^0.1.0",
-    "@knowvah/plantuml-emoji": "^0.1.0",
-    "@knowvah/plantuml-themes-unlicensed": "^0.1.0"
+    "@knowvah/plantuml-stdlib-all": "^0.2.0",
+    "@knowvah/plantuml-sprites-archimate": "^0.2.0",
+    "@knowvah/plantuml-emoji": "^0.2.0",
+    "@knowvah/plantuml-themes-unlicensed": "^0.2.0"
   },
   "peerDependencies": {
     "@knowvah/plantuml-engine": "^0.2.0"
@@ -43,6 +43,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   }
 }

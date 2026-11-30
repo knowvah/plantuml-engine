@@ -1,0 +1,112 @@
+name: Release
+
+# semantic-release: analyze the Conventional Commits on main since the last
+# `v<version>` tag and, when there is a releasable change, move all ten
+# packages (root + packages/*) to that version, publish them to npmjs via OIDC
+# trusted publishing (no NPM_TOKEN), push the `v<version>` tag, create a GitHub
+# Release with the generated notes, and publish the same versions to GitHub
+# Packages. Every release goes to both registries.
+# Nothing is committed back to main (main requires signed commits); the
+# changelog lives in the GitHub Release. PUBLISHING.md has the whole procedure.
+#
+# Manual trigger only until the bootstrap is done (PUBLISHING.md steps 1-4):
+# every package must exist on npmjs with a trusted publisher before a run, or
+# the publish fails AFTER semantic-release has pushed the tag. Step 5 adds the
+# `push: branches: [main]` trigger.
+#
+# Each package's trusted publisher on npmjs.com is pinned to THIS workflow file
+# (release.yml) and the "release" environment, so keep both names stable.
+on:
+  workflow_dispatch:
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  release:
+    # Releases are cut from main only, whatever ref a dispatch names.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: write # push the git tag + create the GitHub Release
+      issues: write # semantic-release release comments
+      pull-requests: write # semantic-release release comments
+      id-token: write # OIDC trusted publishing + provenance
+      packages: write # mirror the release to GitHub Packages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # semantic-release needs full history + tags
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: package.json
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+
+      # Trusted publishing (OIDC) requires npm >= 11.5.1. Node 26 bundles a
+      # newer npm; fail early if a runner image ever ships an older one,
+      # instead of installing an unpinned `npm@latest` into a release job.
+      - name: Require npm >= 11.5.1
+        run: |
+          set -euo pipefail
+          version="$(npm --version)"
+          echo "npm $version"
+          node -e '
+            const [major, minor, patch] = process.argv[1].split(".").map(Number);
+            const ok = major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1)));
+            process.exit(ok ? 0 : 1);
+          ' "$version"
+
+      # `@knowvah/theme` installs from GitHub Packages (see .npmrc), but
+      # setup-node above points at npmjs for OIDC publishing and can hold only
+      # one registry-url, so add the GitHub Packages auth separately. It also
+      # authenticates the mirror step. Each package's publishConfig pins
+      # `@knowvah:registry` to npmjs, which keeps the primary publish there.
+      - name: Authenticate to GitHub Packages
+        env:
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm config set //npm.pkg.github.com/:_authToken "$GH_PACKAGES_TOKEN"
+
+      - run: npm ci
+
+      # build:stdlib (semantic-release's prepare step) generates the stdlib
+      # packages from assets/stdlib, which is gitignored.
+      - uses: ./.github/actions/vendored-stdlib
+
+      - run: npm run typecheck
+
+      - run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Every release goes to BOTH registries (PUBLISHING.md). A consumer that
+      # needs the private @knowvah/theme points the whole @knowvah scope at
+      # GitHub Packages and must find these packages there too.
+      #
+      # npmjs publishes first, inside semantic-release, with provenance; this
+      # runs after it, so a failure here cannot affect npmjs, but it does fail
+      # the job: a release missing from GitHub Packages is incomplete. GitHub
+      # Packages supports neither OIDC nor provenance; GITHUB_TOKEN authenticates.
+      #
+      # semantic-release tags HEAD when it cuts a release, so no `v*` tag on
+      # HEAD means nothing was released and there is nothing to publish. On a
+      # re-run after this step failed, semantic-release cuts nothing, so the
+      # working copy is still at the committed version: rebuild the tagged
+      # release first. publish.sh skips what is already there.
+      - name: Publish to GitHub Packages
+        run: |
+          set -euo pipefail
+          tag="$(git tag --points-at HEAD --list 'v*' | sort -V | tail -1)"
+          if [ -z "$tag" ]; then
+            echo "No release was cut; nothing to publish."
+            exit 0
+          fi
+          version="${tag#v}"
+          if [ "$(node -p "require('./package.json').version")" != "$version" ]; then
+            npx --no-install jiti scripts/release/lockstep.ts set-version "$version"
+            npm run build:stdlib
+          fi
+          bash scripts/release/publish.sh github

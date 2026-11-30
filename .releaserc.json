@@ -1,0 +1,21 @@
+{
+  "branches": ["main"],
+  "tagFormat": "v${version}",
+  "plugins": [
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "releaseRules": [{ "breaking": true, "release": "minor" }]
+      }
+    ],
+    "@semantic-release/release-notes-generator",
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "npx --no-install jiti scripts/release/lockstep.ts set-version ${nextRelease.version} && npm run build:stdlib",
+        "publishCmd": "bash scripts/release/publish.sh npmjs"
+      }
+    ],
+    "@semantic-release/github"
+  ]
+}

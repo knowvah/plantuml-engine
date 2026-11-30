@@ -124,7 +124,7 @@ There is no deployed service. Artifacts are:
 
 | Artifact | Built by | Published to |
 |----------|----------|--------------|
-| `@knowvah/plantuml-engine` (`dist/plantuml-engine.{js,cjs}` + `image-providers`) | `npm run build` (Vite lib) | npmjs (manual, `RELEASING.md`; not yet published) |
+| `@knowvah/plantuml-engine` (`dist/plantuml-engine.{js,cjs}` + `image-providers`) | `npm run build` (Vite lib) | npmjs + GitHub Packages (semantic-release, `PUBLISHING.md`) |
 | `@knowvah/plantuml-stdlib*`, `-sprites-archimate`, `-emoji`, `-all` | `npm run build:stdlib` | npmjs (manual) |
 | `@knowvah/dot-engine` | esbuild + `tsc` declarations | npmjs via semantic-release; mirrored to GitHub Packages |
 | `@knowvah/theme` | tsup | GitHub Packages on `theme/v*` tags |

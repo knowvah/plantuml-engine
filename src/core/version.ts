@@ -15,7 +15,10 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/Version.java
  */
 
-/** plantuml-engine's own version — kept in step with `package.json#version`. */
+/**
+ * plantuml-engine's own version — kept in step with `package.json#version`;
+ * a release rewrites both before it builds (`scripts/release/lockstep.ts`).
+ */
 export const VERSION = '0.2.0';
 
 /** Build-stamped at release; the placeholder is what a dev build reports. */
@@ -43,7 +46,7 @@ export function fullDescription(): string {
  * it where the jar prints the `dot -V` answer, `<b>GraphViz</b> ""<version>""`
  * (#182 ruling 2, 2026-11-13). The package exports no version string and its
  * `exports` map has no `./package.json`, so it is a constant here, pinned to
- * the installed package and to `package.json`'s tarball by
+ * the installed package and to the floor of `package.json`'s range by
  * `tests/unit/core/version.test.ts` (vkt D4).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:122-126
  */

@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/plantuml-stdlib",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vendored PlantUML stdlib bundles (C4, Archimate, Cloudinsight, Cloudogu, Bootstrap Icons) for plantuml-engine",
   "license": "MIT",
   "type": "module",
@@ -59,6 +59,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   }
 }
