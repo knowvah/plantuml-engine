@@ -149,6 +149,14 @@ describe('committed manifests', () => {
     });
   });
 
+  // npm normalizes any other form at publish time and warns on every package
+  // (`npm pkg fix`); provenance checks this URL against the publishing repo.
+  it.each(manifests)('$dir names the repository in the form npm publishes', ({ manifest }) => {
+    expect((manifest['repository'] as { url?: unknown } | undefined)?.url).toBe(
+      'git+https://github.com/knowvah/plantuml-engine.git',
+    );
+  });
+
   it('src/core/version.ts VERSION equals the lockstep version', () => {
     const source = readFileSync(join(REPO, 'src', 'core', 'version.ts'), 'utf8');
     expect(withVersionConstant(source, rootVersion)).toBe(source);

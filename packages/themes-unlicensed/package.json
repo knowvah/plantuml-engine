@@ -7,7 +7,7 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/knowvah/plantuml-engine.git",
+    "url": "git+https://github.com/knowvah/plantuml-engine.git",
     "directory": "packages/themes-unlicensed"
   },
   "scripts": {
