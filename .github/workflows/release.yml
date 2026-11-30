@@ -9,15 +9,20 @@ name: Release
 # Nothing is committed back to main (main requires signed commits); the
 # changelog lives in the GitHub Release. PUBLISHING.md has the whole procedure.
 #
-# Manual trigger only until the bootstrap is done (PUBLISHING.md steps 1-4):
-# every package must exist on npmjs with a trusted publisher before a run, or
-# the publish fails AFTER semantic-release has pushed the tag. Step 5 adds the
-# `push: branches: [main]` trigger.
+# Runs on every push to main, and by hand for a retry. 0.2.0 was published by
+# hand (PUBLISHING.md bootstrap) and the `v0.2.0` tag marks it, so
+# semantic-release computes the next version from the commits after that tag.
+# A merge with no releasable commit (docs, chore, ci, test, refactor)
+# publishes nothing. Every package needs its npmjs trusted publisher, or the
+# publish fails AFTER semantic-release has pushed the tag (PUBLISHING.md,
+# "When a release run fails").
 #
 # Each package's trusted publisher on npmjs.com is pinned to THIS workflow file
 # (release.yml) and the "release" environment, so keep both names stable.
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
+  workflow_dispatch: # a manual retry of a failed run
 
 concurrency: release-${{ github.ref }}
 
