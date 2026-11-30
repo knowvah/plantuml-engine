@@ -17,7 +17,7 @@ import type { PName } from './PName.js';
 import type { SName } from './SName.js';
 import type { Style } from './Style.js';
 import type { StyleBuilder } from './StyleBuilder.js';
-import { StyleSignatureBasic } from './StyleSignatureBasic.js';
+import { StyleQueries } from './StyleQueries.js';
 
 /** `style.value(name).asColor(set)`, as this renderer's `Paint`; `undefined` where the style has no colour value. */
 export function stylePaint(style: Style | undefined, name: PName): Paint | undefined {
@@ -43,10 +43,11 @@ export function linkStylesOf(
   stereotype: Stereotype | undefined,
   diagram: SName,
 ): { arrowStyle: Style | undefined; cardinalityStyle: Style | undefined } {
-  const arrow = StyleSignatureBasic.of('root', 'element', diagram, 'arrow');
-  const cardinality = StyleSignatureBasic.of('root', 'element', diagram, 'arrow', 'cardinality');
+  // StyleQueries.ARROW.add(diagram) (GraphvizImageBuilder.java:116), ARROW_CARDINALITY.add(diagram) (:124)
+  const arrow = StyleQueries.ARROW.add(diagram);
+  const cardinality = StyleQueries.ARROW_CARDINALITY.add(diagram);
   return {
-    arrowStyle: arrow.withTOBECHANGED(stereotype).getMergedStyle(builder),
-    cardinalityStyle: cardinality.withTOBECHANGED(stereotype).getMergedStyle(builder),
+    arrowStyle: builder.getMergedStyle(arrow.withStereotype(stereotype)),
+    cardinalityStyle: builder.getMergedStyle(cardinality.withStereotype(stereotype)),
   };
 }

@@ -49,8 +49,9 @@ export function measureLines(
 export function measureClusterTitle(
   display: string,
   ctx: DiagramCtx,
+  // ssq T8: the `name` zone's font (`ClusterHeader.java:135-146`), the theme's one name font for a hand-built AST.
+  font: FontSpec = { family: stateFontFamily(ctx.theme), size: stateNameFontSizeOf(ctx.theme) },
 ): { width: number; height: number; lineCount: number } {
-  const font: FontSpec = { family: stateFontFamily(ctx.theme), size: stateNameFontSizeOf(ctx.theme) };
   const lines = splitStateDisplayLines(display);
   const dim = measureLines(lines, font, ctx);
   return { width: dim.width, height: dim.height, lineCount: lines.length };

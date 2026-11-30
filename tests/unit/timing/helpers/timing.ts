@@ -10,10 +10,18 @@ import { createSpriteRegistry } from '../../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../../src/core/style/mindmap-style-builder.js';
 import { SkinParam } from '../../../../src/diagrams/timing/timing-skin-param.js';
 
+/** `styleText` without its `<style>` / `</style>` lines: `CommandStyleMultilinesCSS`'s `lines.subExtract(1, 1)` (java:88). */
+function styleBody(styleText: string): string {
+  const lines = styleText.split('\n');
+  return lines[0]?.trim() === '<style>'
+    ? lines.slice(1, lines.at(-1)?.trim() === '</style>' ? -1 : undefined).join('\n')
+    : styleText;
+}
+
 /** A timing skin param over the default style, with the `skinparam`s given. */
 export function timingSkinParam(styleText?: string, skinparams: Record<string, string> = {}): TimingSkinParam {
   const style = createMindmapSkinParam({});
-  if (styleText !== undefined) style.executeStyle(styleText);
+  if (styleText !== undefined) style.executeStyle(styleBody(styleText));
   return new SkinParam({
     style,
     skinparam: new Map(Object.entries(skinparams)),

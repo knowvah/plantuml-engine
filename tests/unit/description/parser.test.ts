@@ -16,7 +16,8 @@ import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { measureLeafNode } from '../../../src/core/svek/image/leaf-sizing.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import type { FontSpec } from '../../../src/core/measurer.js';
-import { effectiveRemovedIds } from '../../../src/diagrams/description/element-grammar.js';
+// cmde T8: the removed set is core's (`Entity#isRemoved`) through the projection; `effectiveRemovedIds` is retired.
+import { removedNodeIds } from '../../../src/diagrams/description/description-visibility.js';
 import { scopedKey } from '../../../src/diagrams/description/namespace-groups.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { DescriptionDiagramAST, DescriptiveLink, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
@@ -707,22 +708,22 @@ describe('remove <id> (CommandRemoveRestore, simple-identifier form)', () => {
     // Upstream isRemoved is a lazy print-time marker: A stays in the AST
     // (magma/degenerate counts are unfiltered) but is effectively removed.
     expect(ast.nodes.map((n) => n.id)).toEqual(['A', 'B']);
-    expect([...effectiveRemovedIds(ast.nodes, ast.links)]).toEqual(['A']);
+    expect([...removedNodeIds(ast.nodes)]).toEqual(['A']);
   });
 
   it('restore clears the marker', () => {
     const ast = parse('component A\nremove A\nrestore A');
-    expect(effectiveRemovedIds(ast.nodes, ast.links).size).toBe(0);
+    expect(removedNodeIds(ast.nodes).size).toBe(0);
   });
 
   it('remove * marks everything; restore $tag brings tagged back', () => {
     const ast = parse('component a $t\ncomponent b\nremove *\nrestore $t');
-    expect([...effectiveRemovedIds(ast.nodes, ast.links)]).toEqual(['b']);
+    expect([...removedNodeIds(ast.nodes)]).toEqual(['b']);
   });
 
   it('removing a container removes its whole subtree (gogosu-37)', () => {
     const ast = parse('component a {\n component a_sub\n}\nremove a');
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     expect(removed.has('a')).toBe(true);
     expect(removed.has('a_sub')).toBe(true);
   });
@@ -731,14 +732,14 @@ describe('remove <id> (CommandRemoveRestore, simple-identifier form)', () => {
     const ast = parse('package P {\n  component A\n  component B\n}\nremove A');
     const pkg = ast.nodes.find((n) => n.id === 'P')!;
     expect(pkg.children.map((n) => n.id)).toEqual(['A', 'B']);
-    expect(effectiveRemovedIds(ast.nodes, ast.links).has('A')).toBe(true);
+    expect(removedNodeIds(ast.nodes).has('A')).toBe(true);
   });
 
   it('removes a leaf from a container whose block already closed', () => {
     // frame f1 { component A } — the block closes before `remove A` runs;
     // the marker must still find A via nodesById, not containerStack.
     const ast = parse('frame f1 {\n  component A\n}\ncomponent B\nremove A');
-    expect(effectiveRemovedIds(ast.nodes, ast.links).has('A')).toBe(true);
+    expect(removedNodeIds(ast.nodes).has('A')).toBe(true);
     expect(ast.nodes.map((n) => n.id)).toEqual(['f1', 'B']);
   });
 
@@ -1596,7 +1597,8 @@ describe('business element symbols', () => {
 
 describe('parseDescription — container-open keyword coverage', () => {
   it('component with quoted display + alias + braces parses as container', () => {
-    const ast = parse(['component "b\\n====\\ncan be used by a" as b {', '}', 'a -> b', 'actor a'].join('\n'));
+    // cmde T4: no trailing `actor a` -- declaring the auto-created `a` again is refused upstream (below).
+    const ast = parse(['component "b\\n====\\ncan be used by a" as b {', '}', 'a -> b'].join('\n'));
     const b = ast.nodes.find((n) => n.id === 'b');
     expect(b).toBeDefined();
     expect(b!.symbol).toBe('component');
@@ -1606,6 +1608,15 @@ describe('parseDescription — container-open keyword coverage', () => {
     expect(b!.display).toBe('b\n====\ncan be used by a');
     expect(ast.links).toHaveLength(1);
     expect(ast.links[0]!.to).toBe('b');
+  });
+
+  it('refuses redeclaring an auto-created endpoint with another type (existsWithBadType3)', () => {
+    // CommandCreateElementFull.java:320-321: `a` is STILL_UNKNOWN from `getDummy`, `actor a` is a DESCRIPTION.
+    // jar: the description parse fails at `actor a` (oracle-render, cmde T4).
+    const refusal = parseRefusal(['component b {', '}', 'a -> b', 'actor a'].join('\n'));
+    expect(refusal.kind).toBe('execution');
+    expect(refusal.line).toBe(3);
+    expect(refusal.message).toBe('This element (a) is already defined');
   });
 
   it.each(['artifact', 'card', 'queue', 'stack', 'hexagon', 'file'])('%s opens a brace group with children', (kw) => {
@@ -1805,10 +1816,11 @@ describe('notes — on entity (CommandFactoryNoteOnEntity)', () => {
     expect(ast.nodes.some((n) => n.symbol === 'note')).toBe(false);
   });
 
-  it('an unresolvable `of X` target is skipped entirely (no note, no link)', () => {
-    const ast = parse('component a\nnote right of nosuch: text');
-    expect(ast.nodes.some((n) => n.symbol === 'note')).toBe(false);
-    expect(ast.links).toHaveLength(0);
+  // cmde T7: `quarkInContext(true, idShort).getData() == null` is `error("Not known: " + idShort)`
+  // (CommandFactoryNoteOnEntity.java:301-303; jar on unknown/xexuza-21-kifa053), not a silent skip.
+  it('an unresolvable `of X` target refuses (Not known: X)', () => {
+    const refusal = parseRefusal('component a\nnote right of nosuch: text');
+    expect([refusal.kind, refusal.line, refusal.message]).toEqual(['execution', 1, 'Not known: nosuch']);
   });
 
   // T8b (unknown-bucket-routing-repair): `CommandFactoryNoteOnEntity
@@ -1999,24 +2011,24 @@ describe('Stereotag `$tag` declarations (Stereotag.pattern, CommandCreateClassMu
 describe('`remove $tag` (CommandRemoveRestore + HideOrShow#isApplyableTag, tag form)', () => {
   it('RT-1: kokebo-27-vafi688 shape — `remove $a` removes exactly the tagged entity', () => {
     const ast = parse(['component a $a {', '}', 'component b {', '}', 'remove $a'].join('\n'));
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     expect(removed.has('a')).toBe(true);
     expect(removed.has('b')).toBe(false);
   });
 
   it('RT-2: cenoja-47-rodu998 shape — `remove $tag1` removes every entity carrying it', () => {
     const ast = parse(['component foo1 $tag1', 'component foo2', 'component foo3 $tag1', 'remove $tag1'].join('\n'));
-    expect([...effectiveRemovedIds(ast.nodes, ast.links)].sort()).toEqual(['foo1', 'foo3']);
+    expect([...removedNodeIds(ast.nodes)].sort()).toEqual(['foo1', 'foo3']);
   });
 
   it('RT-3: `remove <id>` (plain identifier) still works alongside tag support', () => {
     const ast = parse('component a\ncomponent b\nremove a');
-    expect([...effectiveRemovedIds(ast.nodes, ast.links)]).toEqual(['a']);
+    expect([...removedNodeIds(ast.nodes)]).toEqual(['a']);
   });
 
   it('RT-4: removing an unused tag is a silent no-op', () => {
     const ast = parse('component a $x\nremove $nope');
-    expect(effectiveRemovedIds(ast.nodes, ast.links).size).toBe(0);
+    expect(removedNodeIds(ast.nodes).size).toBe(0);
   });
 });
 
@@ -2027,7 +2039,7 @@ describe('remove cascades to singly-attached notes (CucaDiagram.isRemoved + isNo
     );
     // The singly-attached note cascades: it is effectively removed too
     // (CucaDiagram.isNoteWithSingleLinkAttachedTo, evaluated lazily).
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     expect(removed.has('a')).toBe(true);
     const note = ast.nodes.find((n) => n.symbol === 'note')!;
     expect(removed.has(note.id)).toBe(true);
@@ -2036,7 +2048,7 @@ describe('remove cascades to singly-attached notes (CucaDiagram.isRemoved + isNo
 
   it('RT-6: a note attached to a NON-removed entity survives', () => {
     const ast = parse(['component a', 'component b', 'note right of b: keep me', 'remove a'].join('\n'));
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     const note = ast.nodes.find((n) => n.symbol === 'note')!;
     expect(removed.has(note.id)).toBe(false);
   });
@@ -2064,7 +2076,7 @@ describe('remove cascades to singly-attached notes (CucaDiagram.isRemoved + isNo
 describe('remove <<stereotype>> (HideOrShow stereotype form: nodes AND links)', () => {
   it('removes a node carrying the exact stereotype; untagged siblings survive', () => {
     const ast = parse(['node ServA', 'node ServB', 'node ServC <<TypeA>>', 'remove <<TypeA>>'].join('\n'));
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     expect(removed.has('ServC')).toBe(true);
     expect(removed.has('ServA')).toBe(false);
     expect(removed.has('ServB')).toBe(false);
@@ -2087,7 +2099,7 @@ describe('remove <<stereotype>> (HideOrShow stereotype form: nodes AND links)', 
     // only the stereotyped LINK is dropped (Link.isRemoved's independent
     // stereotype branch, distinct from its `cl1.isRemoved() || cl2.isRemoved()`
     // endpoint-cascade branch).
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     expect(removed.has('ServA')).toBe(false);
     expect(removed.has('ServB')).toBe(false);
   });
@@ -2103,7 +2115,7 @@ describe('remove <<stereotype>> (HideOrShow stereotype form: nodes AND links)', 
         'remove <<TypeA>>',
       ].join('\n'),
     );
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     expect(removed.has('ServC')).toBe(true);
     expect(ast.links[0]!.removed).toBe(true);
     expect(ast.links[1]!.removed).toBeUndefined();
@@ -2120,7 +2132,7 @@ describe('remove <<stereotype>> (HideOrShow stereotype form: nodes AND links)', 
 
   it('a stereotype pattern matching nothing is a silent no-op', () => {
     const ast = parse(['node ServA', 'ServA --> ServA <<TypeA>>', 'remove <<Ghost>>'].join('\n'));
-    expect(effectiveRemovedIds(ast.nodes, ast.links).size).toBe(0);
+    expect(removedNodeIds(ast.nodes).size).toBe(0);
     expect(ast.links[0]!.removed).toBeUndefined();
   });
 
@@ -2130,7 +2142,7 @@ describe('remove <<stereotype>> (HideOrShow stereotype form: nodes AND links)', 
   // a lone exact-string tag.
   it('removes a node if the pattern matches ANY of its several stereotype tags', () => {
     const ast = parse(['node ServA <<TypeA>> <<TypeB>>', 'node ServB <<TypeC>>', 'remove <<TypeB>>'].join('\n'));
-    const removed = effectiveRemovedIds(ast.nodes, ast.links);
+    const removed = removedNodeIds(ast.nodes);
     expect(removed.has('ServA')).toBe(true);
     expect(removed.has('ServB')).toBe(false);
   });
@@ -2200,9 +2212,11 @@ describe('parseDescription — a bare unquoted `<…>` display after a keyword r
   });
 
   it('a keyword carrying ONLY a `<<stereotype>>` decoration still parses (regression guard)', () => {
+    // cmde T4: upstream's regex reads `card` as the CODE of a symbol-less element (jar: an actor named card).
     const ast = parse('card <<x>>');
     expect(ast.nodes).toHaveLength(1);
     expect(ast.nodes[0]?.stereotype).toEqual(['x']);
+    expect([ast.nodes[0]?.id, ast.nodes[0]?.symbol]).toEqual(['card', 'actor']);
   });
 });
 

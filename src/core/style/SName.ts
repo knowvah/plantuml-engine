@@ -8,7 +8,7 @@
  * `digital` (upstream 3cdc46b2092, SName.java:88 at a720bdd), and `pie`,
  * `radar` (upstream e8ef39dd55c, SName.java:199-200 at a720bdd).
  *
- * Widened out of the 8-member consumed slice `StyleSignatureBasic.ts`
+ * Widened out of the 8-member consumed slice of the pre-c9d62097ff5 signature module
  * used to declare; that module now re-exports this type.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/SName.java

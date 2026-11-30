@@ -38,7 +38,6 @@ import { packageBorderColor } from '../../../src/diagrams/class/class-package-st
 import { resolveElementHeaderBackground } from '../../../src/diagrams/class/renderer-classifier-colors.js';
 import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
 import type { ScaledTheme } from '../../../src/diagrams/class/class-scale-geo.js';
-import { leafSouthZoneDrawn, resolveLeafZoneFills } from '../../../src/diagrams/state/renderer-box-zones.js';
 import { stateBucketColor, stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
 import { resolveStateBodyFill } from '../../../src/diagrams/state/state-render-colors.js';
 import { renderSync } from '../../../src/index.js';
@@ -111,11 +110,11 @@ describe('the font colour', () => {
   it('is written to a bucket as the first colour; LineColor and BackgroundColor stay whole', () => {
     const { elements } = themeOf(
       `root { FontColor ${TOKEN}\n LineColor ${TOKEN}\n BackgroundColor ${TOKEN} }`,
-      'state',
+      'class',
     ).colors;
-    expect(elements?.state?.font).toBe('#0A0');
-    expect(elements?.state?.border).toEqual(GRADIENT);
-    expect(elements?.state?.background).toEqual(GRADIENT);
+    expect(elements?.class?.font).toBe('#0A0');
+    expect(elements?.class?.border).toEqual(GRADIENT);
+    expect(elements?.class?.background).toEqual(GRADIENT);
   });
 
   it('flattens on the flat style path too', () => {
@@ -184,17 +183,18 @@ describe('state readers', () => {
   });
 
   it('two gradients are never equal: HColorGradient has no equals (EntityImageState.java:141)', () => {
-    const theme = withElements({
-      'state.name': { background: GRADIENT },
-      'state.description': { background: GRADIENT },
-    });
-    expect(resolveLeafZoneFills({}, theme)).toEqual({ north: GRADIENT, south: GRADIENT });
-    expect(leafSouthZoneDrawn({}, theme)).toBe(true);
+    const svg = render(
+      `@startuml\n<style>\nstateDiagram {\n  name {\n    BackGroundColor ${TOKEN}\n  }\n  description {\n    BackGroundColor ${TOKEN}\n  }\n}\n</style>\nstate A\nA : d1\n@enduml`,
+    );
+    // The `RoundedContainer` branch draws a north and a south path, each filled with its own gradient.
+    expect(svg.split('<path ').length - 1).toBe(2);
+    expect(svg.match(/<path [^>]*fill="url\(#/g)).toHaveLength(2);
   });
 
   it('equal solids take the single-shape branch', () => {
-    expect(resolveLeafZoneFills({}, defaultTheme)).toBeUndefined();
-    expect(leafSouthZoneDrawn({}, defaultTheme)).toBe(false);
+    const svg = render('@startuml\nstate A\nA : d1\n@enduml');
+    expect(svg.split('<path ').length - 1).toBe(0);
+    expect(svg).toContain('fill="#F1F1F1"');
   });
 
   it('a gradient body zone is drawn (RoundedSouth.java:66 skips a transparent colour only)', () => {
@@ -220,9 +220,10 @@ describe('activity readers', () => {
     expect(inlineBack({})).toBeUndefined();
   });
 
-  it('reads a gradient `<<#a-b>>` label (Stereogroup.java:184-185, ColorParser.java:43)', () => {
-    expect(stereogroupBackColor('<<#0A0-00A>>')).toBe('#0A0-00A');
-    expect(stereogroupBackColor('<<#0A0|00A>> <<foo>>')).toBe('#0A0|00A');
+  it('reads a gradient `<<#a-b>>` label, resolved (Stereogroup.java:184-185, Colors.java:103, ColorParser.java:43)', () => {
+    // sie T18: the core Stereogroup resolves the label to an HColorGradient; the AST carries its hex token.
+    expect(stereogroupBackColor('<<#0A0-00A>>')).toBe('#00AA00-0000AA');
+    expect(stereogroupBackColor('<<#0A0|00A>> <<foo>>')).toBe('#00AA00|0000AA');
     expect(stereogroupBackColor('<<foo>>')).toBeUndefined();
   });
 
@@ -307,33 +308,33 @@ describe('documents', () => {
 describe('skinparam defaultFontColor', () => {
   it('reaches every element signature as root FontColor, with no <style> (FromSkinparamToStyle.java:157)', () => {
     const pre = preprocess('@startuml\nskinparam defaultFontColor #0A0\n@enduml\n');
-    const scope = elementScopeColors(pre, 'state');
-    expect(scope.state).toEqual({ font: '#0A0' });
+    const scope = elementScopeColors(pre, 'class');
+    expect(scope.note).toEqual({ font: '#0A0' });
     expect(scope.note?.font).toBe('#0A0');
     expect(scope.arrow?.font).toBe('#0A0');
   });
 
   it('leaves the two other roles on the flat path (D3b)', () => {
     const pre = preprocess(
-      '@startuml\nskinparam defaultFontColor #0A0\nskinparam stateBackgroundColor #123456\nskinparam stateBorderColor #654321\n@enduml\n',
+      '@startuml\nskinparam defaultFontColor #0A0\nskinparam noteBackgroundColor #123456\nskinparam noteBorderColor #654321\n@enduml\n',
     );
-    expect(elementScopeColors(pre, 'state').state).toEqual({ font: '#0A0' });
+    expect(elementScopeColors(pre, 'class').note).toEqual({ font: '#0A0' });
   });
 
   it('merges by declaration order, the later one winning (DarkString.java:50-66)', () => {
-    const later = preprocess('@startuml\nskinparam defaultFontColor #0A0\nskinparam stateFontColor #00A\n@enduml\n');
-    const earlier = preprocess('@startuml\nskinparam stateFontColor #00A\nskinparam defaultFontColor #0A0\n@enduml\n');
-    expect(elementScopeColors(later, 'state').state?.font).toBe('#00A');
-    expect(elementScopeColors(earlier, 'state').state?.font).toBe('#0A0');
+    const later = preprocess('@startuml\nskinparam defaultFontColor #0A0\nskinparam noteFontColor #00A\n@enduml\n');
+    const earlier = preprocess('@startuml\nskinparam noteFontColor #00A\nskinparam defaultFontColor #0A0\n@enduml\n');
+    expect(elementScopeColors(later, 'class').note?.font).toBe('#00A');
+    expect(elementScopeColors(earlier, 'class').note?.font).toBe('#0A0');
   });
 
   it('opens nothing for a document with no such skinparam, or one the D3 gate already holds', () => {
-    expect(defaultFontStyleBuilder(preprocess('@startuml\nskinparam stateFontColor #00A\n@enduml\n'))).toBeUndefined();
+    expect(defaultFontStyleBuilder(preprocess('@startuml\nskinparam noteFontColor #00A\n@enduml\n'))).toBeUndefined();
     const styled = preprocess(
       '@startuml\nskinparam defaultFontColor #0A0\n<style>\nroot { FontColor #00A }\n</style>\n@enduml\n',
     );
     expect(defaultFontStyleBuilder(styled)).toBeUndefined();
-    expect(elementScopeColors(preprocess('@startuml\nskinparam stateFontColor #00A\n@enduml\n'), 'state')).toEqual({});
+    expect(elementScopeColors(preprocess('@startuml\nskinparam noteFontColor #00A\n@enduml\n'), 'class')).toEqual({});
   });
 });
 

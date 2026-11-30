@@ -185,7 +185,7 @@ describe('parseFiles -- style and sprites', () => {
   it('keeps a style error and carries on without the style (e.printStackTrace, FilesDiagram.java:68-70)', () => {
     const styleSource = { skinparam: new Map<string, string>(), styles: ['{{{'] };
     const ast = parseFiles(makeSource(['/a'], styleSource));
-    expect(ast.diagram.styleError?.message).toBe('Invalid open bracket');
+    expect(ast.diagram.styleError?.message).toBe("Unexpected character '{'"); // RawStyleParser.java:111-122
     expect(ast.root.children.map((c) => c.name)).toEqual(['a']);
   });
 

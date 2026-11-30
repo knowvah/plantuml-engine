@@ -34,7 +34,7 @@ import { UTranslate } from '../../../src/core/klimt/UTranslate.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import type { Style } from '../../../src/core/style/Style.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import type { SkinParam } from '../../../src/diagrams/mindmap/mindmap-skin-param.js';
 import type { ITF } from '../../../src/diagrams/wbs/ITF.js';
@@ -347,8 +347,17 @@ describe('ITFComposed.getLinkColor failures (ITFComposed.java:220-224)', () => {
   ];
 
   function drawWithLinkStyle(style: Style | undefined): () => void {
-    const { block } = build(PSEUDO_TREE);
-    vi.spyOn(StyleSignatureBasic.prototype, 'getMergedStyle').mockReturnValue(style);
+    const { block, idea } = build(PSEUDO_TREE);
+    // The stub answers only the exact query `getLinkColor` builds (ITFComposed.java:223-224);
+    // every other lookup keeps its real answer.
+    const linkQuery = idea.getStyle().getQuery().withStereotype(idea.getStereotype());
+    const original = Object.getOwnPropertyDescriptor(StyleBuilder.prototype, 'getMergedStyle')?.value as (
+      this: StyleBuilder,
+      query: Parameters<StyleBuilder['getMergedStyle']>[0],
+    ) => Style | undefined;
+    vi.spyOn(StyleBuilder.prototype, 'getMergedStyle').mockImplementation(function (this: StyleBuilder, query) {
+      return linkQuery.equals(query) ? style : original.call(this, query);
+    });
     return () => drawn(block, 0, 0);
   }
 

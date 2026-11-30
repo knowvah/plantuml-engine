@@ -53,7 +53,7 @@ import type { Paint } from '../../core/paint.js';
 import { createEntityImageBlockInternal, type LegacyLeafImage } from '../../core/svek/GeneralImageBuilder.js';
 import { EntityImageNoteLink } from '../../core/svek/image/EntityImageNoteLink.js';
 import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
 import { NodePolygonStore } from './activity-legacy-dot.js';
 import { arrowSignature, labelFontOf, styleBuilderOf } from './activity-legacy-edge-text.js';
@@ -311,7 +311,7 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
     if (link.getLabel().isNull) return TextBlockUtils.EMPTY_TEXT_BLOCK;
 
     const skinParam = this.diagram.getSkinParam();
-    const arrowStyle = arrowSignature(link).getMergedStyle(styleBuilderOf(link));
+    const arrowStyle = styleBuilderOf(link).getMergedStyle(arrowSignature(link));
     const styleWidth = arrowStyle?.wrapWidth();
     const wrapWidth =
       styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : skinParam.maxMessageSize();
@@ -396,9 +396,9 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
   getArrowStyle(linkId: string): ElkArrowStyle {
     const link = this.link(linkId);
     const skinParam = this.diagram.getSkinParam();
-    const style = StyleSignatureBasic.of('root', 'element', STYLE_NAME, 'arrow')
-      .withTOBECHANGED(link.getStereotype())
-      .getMergedStyle(skinParam.getCurrentStyleBuilder());
+    const style = skinParam
+      .getCurrentStyleBuilder()
+      .getMergedStyle(StyleQueries.ARROW.add(STYLE_NAME).withStereotype(link.getStereotype()));
     if (style === undefined) throw new Error('NullPointerException: no arrow style merged for the link');
     const lineColor = style.value('LineColor').asColor(skinParam.getIHtmlColorSet());
     return { lineColor: lightPaintOf(lineColor), stroke: style.getStroke() };

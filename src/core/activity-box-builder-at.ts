@@ -11,7 +11,7 @@
 import type { PreprocessorResult } from './preprocessor.js';
 import type { MindmapStyleSource } from './style/mindmap-style-builder.js';
 import { currentStyleBuilderOf } from './document-back-color.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
 import type { StyleBuilder } from './style/StyleBuilder.js';
 
 /** What {@link declaredBefore} reads: the style sources and the document line of each declaration. */

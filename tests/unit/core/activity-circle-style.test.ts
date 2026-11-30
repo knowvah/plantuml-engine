@@ -53,8 +53,8 @@ describe('resolveActivityCircleStyle', () => {
     expect(resolveActivityCircleStyle(source([dark]))?.start.back).toBeUndefined();
   });
 
-  it('gives up on a block upstream rejects (CommandStyleMultilinesCSS.java:92-93)', () => {
-    expect(resolveActivityCircleStyle(source(['root {\n  FontColor\n}']))).toBeUndefined();
+  it('gives up on a block upstream rejects (CommandStyleMultilinesCSS.java:93-98, RawStyleParser.java:263-275)', () => {
+    expect(resolveActivityCircleStyle(source(['root {\n  LineThickness abc\n}']))).toBeUndefined();
   });
 });
 
@@ -70,6 +70,6 @@ describe('withActivityCircleStyle', () => {
   });
 
   it('returns the theme itself when nothing resolves', () => {
-    expect(withActivityCircleStyle(defaultTheme, source(['root {\n  FontColor\n}']))).toBe(defaultTheme);
+    expect(withActivityCircleStyle(defaultTheme, source(['root {\n  LineThickness abc\n}']))).toBe(defaultTheme);
   });
 });

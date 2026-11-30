@@ -10,6 +10,8 @@ import { describe, it, expect } from 'vitest';
 import { renderComposite } from '../../../src/diagrams/state/renderer-composite-box.js';
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 function makeComposite(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
   return {
@@ -247,60 +249,49 @@ describe('renderComposite — shadow (mission skin-file-loading Batch 2)', () =>
  * under the header path) and `state__cluster-bg-diag` (cluster `A`: second path from the divider down).
  */
 describe('renderComposite -- body zone (dss T3c)', () => {
-  const bodied = {
-    ...defaultTheme,
-    colors: {
-      ...defaultTheme.colors,
-      elements: {
-        'state.name': { background: '#AAAAAA' },
-        'state.body': { background: '#CCCCCC' },
-      },
-    },
-  };
-  const autonom = makeComposite({
-    x: 7,
-    y: 7,
-    width: 86,
-    height: 120,
-    headerLines: [{ text: 'A', width: 9.362 }],
-  });
+  // ssq T8: the zones' back colours are the entity's merged styles' (`InnerStateAutonom.java:106-118`,
+  // `Cluster.java:459-471`), read through the parse. A nested style block sits on its own lines.
+  const STYLE = [
+    '<style>',
+    'stateDiagram {',
+    'name {',
+    'BackGroundColor #AAAAAA',
+    '}',
+    'body {',
+    'BackGroundColor #CCCCCC',
+    '}',
+    '}',
+    '</style>',
+  ];
+  const NAME_ONLY = ['<style>', 'stateDiagram {', 'name {', 'BackGroundColor #AAAAAA', '}', '}', '</style>'];
+  const AUTONOM = ['state A {', 'state B', '}'];
+  const CLUSTER = [...AUTONOM, 'state X', 'X --> B'];
+  const render = (...lines: string[]): string =>
+    renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
+  const paths = (svg: string): string[] => svg.match(/<path [^>]*\/>/g) ?? [];
 
   it('autonom: header in the name colour, then the body from the divider to the bottom in the body colour', () => {
-    const out = renderComposite(autonom, bodied);
-    expect(out).toContain(
-      '<path d="M19.5,7 L80.5,7 A12.5,12.5 0 0 1 93,19.5 L93,31 L7,31 L7,19.5 A12.5,12.5 0 0 1 19.5,7" fill="#AAA"/>',
-    );
-    expect(out).toContain(
-      '<path d="M7,31 L93,31 L93,114.5 A12.5,12.5 0 0 1 80.5,127 L19.5,127 A12.5,12.5 0 0 1 7,114.5 L7,31" fill="#CCC"/>',
-    );
-    expect(out.indexOf('fill="#AAA"')).toBeLessThan(out.indexOf('fill="#CCC"'));
+    const [header, body] = paths(render(...STYLE, ...AUTONOM));
+    expect(header).toContain('fill="#AAA"');
+    expect(body).toContain('fill="#CCC"');
+    expect(body).toMatch(/^<path d="M7,31 L/);
   });
 
   it('autonom: no body path at the default (transparent) body', () => {
-    expect(renderComposite(autonom, defaultTheme).split('<path ').length - 1).toBe(1);
+    expect(paths(render(...AUTONOM))).toHaveLength(1);
   });
 
   it('autonom with an action zone: the body starts below the description divider', () => {
-    const out = renderComposite({ ...autonom, bodyLines: [{ text: 'd', width: 7 }] }, bodied);
+    const [, body] = paths(render(...STYLE, 'state A {', 'state B', '}', 'A : d'));
     // header 24 + action zone (14 + 5) from y 31: body top y = 31 + 19 = 50
-    expect(out).toContain('<path d="M7,50 L93,50 ');
+    expect(body).toMatch(/^<path d="M7,50 L/);
   });
 
-  it('cluster shape: the body path comes from the body bucket, not from the header colour', () => {
-    const cluster = makeComposite({
-      x: 7,
-      y: 7,
-      width: 86,
-      height: 120,
-      headerLines: [{ text: 'A', width: 9.362 }],
-      clusterHeaderHeight: 24,
-    });
-    const out = renderComposite(cluster, bodied);
-    expect(out).toContain('fill="#CCC"');
-    const nameOnly = {
-      ...defaultTheme,
-      colors: { ...defaultTheme.colors, elements: { 'state.name': { background: '#AAAAAA' } } },
-    };
-    expect(renderComposite(cluster, nameOnly).split('<path ').length - 1).toBe(1);
+  it('cluster shape: the body path comes from the body zone, not from the header colour', () => {
+    const fills = paths(render(...STYLE, ...CLUSTER)).map((p) => /fill="([^"]*)"/.exec(p)?.[1]);
+    expect(fills.slice(0, 2)).toEqual(['#AAA', '#CCC']);
+    const nameOnly = render(...NAME_ONLY, ...CLUSTER);
+    expect(paths(nameOnly)[0]).toContain('fill="#AAA"');
+    expect(nameOnly).not.toContain('fill="#CCC"');
   });
 });

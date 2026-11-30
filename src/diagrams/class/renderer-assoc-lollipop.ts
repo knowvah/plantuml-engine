@@ -44,7 +44,7 @@ export function renderAssocPoint(geo: ClassifierGeo, theme: ScaledTheme): string
  * classifierFill}/{@link classBorderLine}/{@link classBorderStrokeWidth}
  * (jar-verified: cukaze's diamond `fill="#F1F1F1"`/`stroke="#181818"`/
  * `stroke-width="0.5"` are byte-identical to its own two classifier boxes'
- * -- this port has no separate `diamond` StyleSignature, so the shared
+ * -- this port has no separate `diamond` StyleQuery, so the shared
  * classifier-box resolution is the faithful approximation).
  *
  * UNWRAPPED like {@link renderAssocPoint} above -- `EntityImageAssociation`

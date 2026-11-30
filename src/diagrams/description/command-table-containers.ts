@@ -22,8 +22,14 @@ import {
 } from './parse-helpers.js';
 import { parseBracketDeclaration } from './element-grammar.js';
 import { RE_BARE_DECORATED_DECL, RE_BARE_QUOTED_DECL } from './element-grammar-nosymbol.js';
-import { ELEMENT_FULL_COMMAND, keywordLineSymbol, tryColonDisplayForm } from './command-create-element-full.js';
-import { emitNode, findReopenedGroup, muteLeafToGroup, nextCreationIndex, type ParseState } from './parse-state.js';
+import {
+  ELEMENT_FULL_COMMAND,
+  keywordLineSymbol,
+  tryColonDisplayForm,
+  tryKeywordAsCodeForm,
+} from './command-create-element-full.js';
+import { declareNode, nextCreationIndex, type ParseState } from './parse-state.js';
+import { enterGroupEntity } from './parse-state-entities.js';
 import { leafDisplayName } from './namespace-groups.js';
 
 /**
@@ -66,7 +72,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
     pattern: new RegExp('^\\[([^\\]]+)\\]' + BRACKET_TRAILER + '$'),
     execute(state, match) {
       const decl = parseBracketDeclaration(match[1]!, match[2] ?? '');
-      emitNode(
+      declareNode(
         state,
         makeNode(decl.id, decl.display, 'component', decl.stereotype, decl.color, undefined, decl.stereotypeSprite, {
           url: decl.url,
@@ -125,7 +131,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       for (const child of parseInlineBody(match[3]!)) {
         container.children.push(child);
       }
-      emitNode(state, container);
+      declareNode(state, container);
     },
   },
 
@@ -144,21 +150,10 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const section = parseNameSection(match[2]!.trim());
       const { id: code, display, stereotype, color, tags, stereotypeSprite, url } = section;
       const id = code.length === 0 ? anonymousGroupId(state) : code;
-      const existing = findReopenedGroup(state, id);
-      if (existing !== undefined) {
-        state.containerStack.push(existing);
-        return;
-      }
       const container = makeNode(id, display, symbol, stereotype, color, tags, stereotypeSprite, { url });
       container.declaredAsGroup = true;
       if (section.naturalAlignment !== undefined) container.naturalAlignment = section.naturalAlignment;
-      const muted = muteLeafToGroup(state, id, container);
-      if (muted !== undefined) {
-        state.containerStack.push(muted);
-        return;
-      }
-      emitNode(state, container);
-      state.containerStack.push(container);
+      enterGroupEntity(state, container);
     },
   },
 
@@ -178,7 +173,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       if (keywordSymbol === undefined) return;
       if (tryColonDisplayForm(state, match.input)) return;
       const symbol = keywordLineSymbol(match.input, keywordSymbol);
-      if (symbol === 'port' && state.containerStack.length === 0) {
+      if (symbol === 'port' && state.diagram.getCurrentGroup().isRoot()) {
         // CommandCreateElementFull.java:316-317: PORTIN/PORTOUT at root
         // level is an EXECUTION_ERROR upstream ("Port can only be used
         // inside an element and not at root level"), not a silent no-op --
@@ -208,7 +203,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const bracketAs = /^\[([^\]]*)\]\s+(as\s+.+)$/i.exec(match[2]!.trim());
       if (bracketAs !== null) {
         const bdecl = parseBracketDeclaration(bracketAs[1]!, bracketAs[2]!);
-        emitNode(
+        declareNode(
           state,
           makeNode(bdecl.id, bdecl.display, symbol, bdecl.stereotype, bdecl.color, undefined, bdecl.stereotypeSprite, {
             url: bdecl.url,
@@ -217,13 +212,14 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
         return;
       }
       const { id, display, stereotype, color, tags, stereotypeSprite, url } = parseNameSection(match[2]!);
+      if (id === '' && tryKeywordAsCodeForm(state, match.input)) return;
       // CommandCreateElementFull.java:317-318: `display = quark.getName()`
       // when no explicit alias/display was given — the LEAF segment only,
       // not the full dotted path, once `set separator` is active.
-      const finalDisplay = display === id ? leafDisplayName(id, state.namespaceSeparator) : display;
+      const finalDisplay = display === id ? leafDisplayName(id, state.diagram.getNamespaceSeparator()) : display;
       const decl = makeNode(id, finalDisplay, symbol, stereotype, color, tags, stereotypeSprite, { url });
       if (symbol === 'port') decl.position = kw === 'portout' ? 'portout' : 'portin';
-      emitNode(state, decl);
+      declareNode(state, decl);
     },
   },
 
@@ -243,7 +239,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
     pattern: RE_BARE_DECORATED_DECL,
     execute(state, match) {
       const { id, display, stereotype, color, tags, stereotypeSprite, url } = parseNameSection(match[0]);
-      emitNode(state, makeNode(id, display, 'actor', stereotype, color, tags, stereotypeSprite, { url }));
+      declareNode(state, makeNode(id, display, 'actor', stereotype, color, tags, stereotypeSprite, { url }));
     },
   },
 
@@ -258,7 +254,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
     pattern: RE_BARE_QUOTED_DECL,
     execute(state, match) {
       const { id, display, stereotype, color, tags, stereotypeSprite, url } = parseNameSection(match[0]);
-      emitNode(state, makeNode(id, display, 'actor', stereotype, color, tags, stereotypeSprite, { url }));
+      declareNode(state, makeNode(id, display, 'actor', stereotype, color, tags, stereotypeSprite, { url }));
     },
   },
 

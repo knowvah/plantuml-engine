@@ -653,7 +653,7 @@ describe('computeArrowFontOverride (T2, D3)', () => {
 // SI26 T2 (D4/D5): `arrow { FontColor }` / `arrow { cardinality { FontColor } }`
 // -- oracle experiment ids refer to `plans/arrow-label-font-colour/
 // decisions.md`. Precedence is `resolveStyleCascade`'s source-order walk
-// (`StyleStorage#computeMergedStyle`, `style/StyleStorage.java:102-116`),
+// (`StyleIndex#computeMergedStyle`, `style/StyleIndex.java:220-229`),
 // no specificity: i/k/l/m fall out with no new logic.
 // ---------------------------------------------------------------------------
 describe('computeArrowFontOverride / computeCardinalityFontOverride -- FontColor (SI26 T2)', () => {

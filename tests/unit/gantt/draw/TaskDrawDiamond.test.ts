@@ -223,11 +223,10 @@ describe('TaskDrawDiamond, colours and fonts (java:103-108, 210-216)', () => {
 
   it('an even font size is the diamond height as is (java:104-107)', () => {
     const even = styleFromDump({
-      snames: ['root', 'element', 'ganttDiagram', 'milestone'],
+      atoms: ['root', 'element', 'ganttDiagram', 'milestone'],
       level: -1,
       star: false,
-      stereotypes: [],
-      values: { FontSize: ['12', null, 1000] },
+      values: { FontSize: ['12', null, '1000'] },
     });
     const builder = new StyleBuilder().muteStyle([...skinStorageDump().map(styleFromDump), even]);
     const task = taskOf('Done');

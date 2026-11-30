@@ -8,11 +8,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { DescriptionDiagramAST } from '../../../src/diagrams/description/ast.js';
-import {
-  effectiveHiddenIds,
-  effectiveRemovedIds,
-  isNoteWithSingleLinkAttachedTo,
-} from '../../../src/diagrams/description/element-grammar.js';
+// cmde T8: the sets are core's answers through the projection (`description-visibility.ts`); the port's
+// `effectiveHiddenIds`/`effectiveRemovedIds`/`isNoteWithSingleLinkAttachedTo` copies are retired.
+import { hiddenNodeIds, removedNodeIds } from '../../../src/diagrams/description/description-visibility.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { descriptionAst } from './parse-description-ast.js';
 
@@ -22,24 +20,24 @@ function parse(lines: readonly string[]): DescriptionDiagramAST {
 }
 
 function hidden(ast: DescriptionDiagramAST): string[] {
-  return [...effectiveHiddenIds(ast.nodes, ast.hideShowRules ?? [], ast.links)].sort();
+  return [...hiddenNodeIds(ast.nodes)].sort();
 }
 
 function removed(ast: DescriptionDiagramAST): string[] {
-  return [...effectiveRemovedIds(ast.nodes, ast.links, ast.removeUnlinked === true)].sort();
+  return [...removedNodeIds(ast.nodes)].sort();
 }
 
 function noteId(ast: DescriptionDiagramAST): string {
   return ast.nodes.find((n) => n.symbol === 'note')!.id;
 }
 
-describe('hnh T2b: isNoteWithSingleLinkAttachedTo', () => {
-  it('returns the host of a single-link note, and undefined for a non-note or a two-link note', () => {
-    const one = parse(['component A', 'component B', 'A --> B', 'note right of B : a note']);
-    expect(isNoteWithSingleLinkAttachedTo(noteId(one), one.nodes, one.links)).toBe('B');
-    expect(isNoteWithSingleLinkAttachedTo('B', one.nodes, one.links)).toBeUndefined();
-    const two = parse(['component A', 'component B', 'note "n" as N', 'N .. A', 'N -[hidden]- B']);
-    expect(isNoteWithSingleLinkAttachedTo('N', two.nodes, two.links)).toBeUndefined();
+describe('hnh T2b: isNoteWithSingleLinkAttachedTo (through core isHidden)', () => {
+  it('a single-link note takes its host flag; a non-note and a two-link note keep their own', () => {
+    const one = parse(['component A', 'component B', 'A --> B', 'note right of B : a note', 'hide B']);
+    expect(one.nodes.find((n) => n.id === noteId(one))!.entity!.isHidden()).toBe(true);
+    expect(one.nodes.find((n) => n.id === 'A')!.entity!.isHidden()).toBe(false);
+    const two = parse(['component A', 'component B', 'note "n" as N', 'N .. A', 'N -[hidden]- B', 'hide B']);
+    expect(two.nodes.find((n) => n.id === 'N')!.entity!.isHidden()).toBe(false);
   });
 });
 

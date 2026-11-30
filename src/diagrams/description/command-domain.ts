@@ -16,7 +16,8 @@
  */
 import { compileUpstream, optionalStereotype } from '../../core/command/CommandCreateElementFull.js';
 import { finalizeDisplay, makeNode, stereotypeOfRun } from './parse-helpers.js';
-import { emitNode, type ParseState } from './parse-state.js';
+import { declareNode, type ParseState } from './parse-state.js';
+import { enterGroupEntity, quarkOf } from './parse-state-entities.js';
 
 /** `GenericRegexProducer#getGenericRegex` (`GenericRegexProducer.java:43-56`). */
 function genericRegex(level: number): string {
@@ -49,7 +50,10 @@ export function tryDomainLine(state: ParseState, line: string): number | null {
   const kind = g['TYPE']!.toLowerCase() === 'domain' ? 'domain' : 'requirement';
   const code = g['CODE']!;
   // `quarkInContext(true, cleanId(code))`: an existing entity is an error, leaf or group.
-  if (state.nodesById.has(code)) {
+  // CommandCreateDomain.java:111-113: `quarkInContext(true, cleanId(code))`, refused when it holds an entity.
+  const quark = quarkOf(state, true, code);
+  if (quark === undefined) return 1;
+  if (quark.getData() !== undefined) {
     state.executionError = OBJECT_ALREADY_EXISTS + code;
     return 1;
   }
@@ -59,11 +63,10 @@ export function tryDomainLine(state: ParseState, line: string): number | null {
   if (isGroup) {
     node.declaredAsGroup = true;
     node.groupType = kind;
-    emitNode(state, node);
-    state.containerStack.push(node);
+    enterGroupEntity(state, node, quark);
   } else {
     node.leafType = kind;
-    emitNode(state, node);
+    declareNode(state, node, { quark });
   }
   return 1;
 }

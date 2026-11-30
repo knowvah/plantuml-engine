@@ -2,7 +2,7 @@
  * Element colours through the style engine (dss T2a, D1, D1a, D2, D2a, D3, D3a,
  * D5, D5a): one table of what each element's own Java asks the `StyleBuilder`,
  *
- *   StyleSignatureBasic.of(<snames>).getMergedStyle(getSkinParam().getCurrentStyleBuilder())
+ *   StyleQuery.of3(<snames>).getMergedStyle(getSkinParam().getCurrentStyleBuilder())
  *
  * precomputed into `theme.colors.elements` (D2). A signature with a stereotype
  * stays on its existing tier: a snapshot per bucket cannot vary per instance.
@@ -15,8 +15,8 @@
  * (`sequence-skin-param.ts`, `diagrams/json`). Files and board discard the
  * style the jar's element ignores (`DIVERGENCES.md`, "Extensions").
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleStorage.java:102-116
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleSignatureBasic.java:194-220
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:53-56
  */
 import type { DiagramType } from './block-extractor.js';
 import {
@@ -27,14 +27,15 @@ import {
   styleNameOf,
 } from './document-back-color.js';
 import { asColorToken, parseConditionalColor } from './klimt/color/HColorSet.js';
+import { isUntouchedDefault } from './style-caller-theme.js';
 import { noGradient, parseColor } from './paint.js';
 import type { PreprocessorResult } from './preprocessor.js';
 import { buildMindmapStyleBuilder } from './style/mindmap-style-builder.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
 import type { PName } from './style/PName.js';
 import type { SName } from './style/SName.js';
 import { setDarkScheme, type StyleBuilder } from './style/StyleBuilder.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleQuery } from './style/StyleQuery.js';
 import type { Value } from './style/Value.js';
 import type { ElementColors } from './theme.js';
 
@@ -227,7 +228,7 @@ function svekRows(diagram: SName): ElementSignature[] {
   ];
 }
 
-/** Every `EntityImageClassHeader#spotStyleSignature` branch, which names no diagram (java:197-226). */
+/** Every `EntityImageClassHeader.java:198 (spot query)` branch, which names no diagram (java:197-226). */
 const SPOT_ROWS: readonly ElementSignature[] = (
   [
     ['spotannotation', 'spotAnnotation'],
@@ -282,23 +283,13 @@ function classRows(): ElementSignature[] {
 
 const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'json']);
 
+/**
+ * A state document. ssq T10: every state box, composite, pseudo-state and transition reads its own merged style
+ * (`state-box-style.ts` and its siblings), so no `state`, `state.name`, `circle.*` or `diamond` row is written here any
+ * more; only the notes the engine still draws through `theme.colors.elements` (D1, #304).
+ */
 function stateRows(): ElementSignature[] {
-  const diagram: SName = 'stateDiagram';
-  const state: readonly SName[] = [...RE, diagram, 'state'];
-  return [
-    ...svekRows(diagram),
-    { bucket: 'state', snames: state }, // EntityImageStateCommon.java:61-62, ConcurrentStates.java:115-116
-    { bucket: clusterBucketOf('state'), snames: [...state, 'group'], shadows: 'state' }, // Cluster.java:288-289
-    { bucket: 'state.name', snames: [...state, 'name'], shadows: 'state' }, // EntityImageState.java:90, Cluster.java:464
-    // EntityImageState.java:92, Cluster.java:466
-    { bucket: 'state.description', snames: [...state, 'description'], shadows: 'state' },
-    { bucket: 'state.body', snames: [...state, 'body'], shadows: 'state' }, // Cluster.java:469-470
-    { bucket: 'circle.start', snames: [...RE, diagram, 'circle', 'start'] }, // EntityImageCircleStart.java:56-58
-    { bucket: 'circle.end', snames: [...RE, diagram, 'circle', 'end'] }, // EntityImageCircleEnd.java:57-59
-    { bucket: STATE_CHOICE_BUCKET, snames: [...RE, 'activityDiagram', 'activity', 'diamond'] }, // EntityImageBranch.java:62-63
-    { bucket: 'activitybar', snames: [...RE, 'activityDiagram', 'activityBar'] }, // EntityImageSynchroBar.java:62-63
-    { bucket: 'diamond', snames: [...RE, diagram, 'diamond'] }, // EntityImagePseudoState.java:70-71
-  ];
+  return svekRows('stateDiagram');
 }
 
 function activityRows(): ElementSignature[] {
@@ -344,7 +335,7 @@ function signaturesOf(diagramType: DiagramType): readonly ElementSignature[] {
   return NO_ELEMENT_ROWS.has(diagramType) ? [] : (ELEMENT_SIGNATURES[styleNameOf(diagramType)] ?? []);
 }
 
-/** `StyleSignatureBasic#clean` for an SName: lowercase, `_` dropped. @see StyleSignatureBasic.java:226-235 */
+/** `StyleAtom#clean` for an SName: lowercase, `_` dropped. @see StyleAtom.java:96 */
 function cleanSName(sname: string): string {
   return sname.replaceAll('_', '').toLowerCase();
 }
@@ -352,7 +343,7 @@ function cleanSName(sname: string): string {
 /**
  * Whether `<prefix> { <bucket> { ... } }` (both lowercased, as `StyleMap` keys are) misses the signature `bucket` reads
  * in this document (D5, D5a): a declaration applies only if all its SNames are in the element's
- * (`StyleSignatureBasic.java:194-220`). So `classDiagram { object }` is foreign on a class document, though
+ * (`StyleIndex.java:53-56`). So `classDiagram { object }` is foreign on a class document, though
  * `classDiagram` is that document's own name. A bucket with no row is signed with the document's name.
  */
 export function isForeignDiagramPrefix(prefix: string, bucket: string, diagramType: DiagramType): boolean {
@@ -406,12 +397,12 @@ function roleColor(
   role: keyof typeof ROLE_PNAMES,
   out: Readonly<Partial<Record<string, ElementScopeColors>>>,
 ): ElementColors['background'] {
-  const signature = StyleSignatureBasic.of(...(role === 'font' ? (row.fontSnames ?? row.snames) : row.snames));
-  const value = signature.getMergedStyle(read.builder)?.value(ROLE_PNAMES[role]);
+  const query = StyleQuery.of3(...(role === 'font' ? (row.fontSnames ?? row.snames) : row.snames));
+  const value = read.builder.getMergedStyle(query)?.value(ROLE_PNAMES[role]);
   const raw = writableColor(value);
   if (raw === undefined) return undefined;
-  const untouched = signature.getMergedStyle(read.defaultBuilder)?.value(ROLE_PNAMES[role]);
-  const isDefault = value?.toString() === untouched?.toString();
+  const untouched = read.defaultBuilder.getMergedStyle(query)?.value(ROLE_PNAMES[role]);
+  const isDefault = isUntouchedDefault(value, untouched);
   if (!read.dark && isDefault && (read.keepDefault || !heldByFlat(row, role, read.flat, out))) return undefined;
   return writtenColor(role, raw);
 }
@@ -442,12 +433,8 @@ const FONT_ROLE: readonly (keyof typeof ROLE_PNAMES)[] = ['font'];
  */
 function titleFontOf(read: ScopeRead, row: ElementSignature): ElementColors['titleFont'] {
   if (row.fontSnames === undefined) return undefined;
-  const title = StyleSignatureBasic.of(...row.snames)
-    .getMergedStyle(read.builder)
-    ?.value('FontColor');
-  const plain = StyleSignatureBasic.of(...row.fontSnames)
-    .getMergedStyle(read.builder)
-    ?.value('FontColor');
+  const title = read.builder.getMergedStyle(StyleQuery.of3(...row.snames))?.value('FontColor');
+  const plain = read.builder.getMergedStyle(StyleQuery.of3(...row.fontSnames))?.value('FontColor');
   const raw = writableColor(title);
   if (raw === undefined) return undefined;
   const parted = title?.toString() !== plain?.toString();
@@ -457,7 +444,7 @@ function titleFontOf(read: ScopeRead, row: ElementSignature): ElementColors['tit
 /**
  * The colours `theme.colors.elements` takes for this document, under D3's gate: non-empty `styles` or a `skin` (D3b),
  * and a `<style>` the parser accepts (D6). `flat` is `elements` as the flat path left it.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleStorage.java:102-116
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
  */
 export function elementScopeColors(
   pre: PreprocessorResult,

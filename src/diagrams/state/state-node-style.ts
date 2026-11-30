@@ -15,9 +15,14 @@ import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { SkinparamAssignment } from '../../core/preprocessor.js';
 import { cleanForKeySlow } from '../../core/style/mindmap-style-builder.js';
 import type { Transition } from './ast.js';
-import { addLink } from './state-link-add.js';
-import { makeState, nextCreationIndex, noteScopeId, type ParseState } from './state-parse-state.js';
-import { registerNewState } from './state-parse-resolve.js';
+import { addLink, linkTypeOf, type LinkEnds } from './state-link-add.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { Link } from '../../core/abel/Link.js';
+import { Stereotype } from '../../core/stereo/Stereotype.js';
+import { LinkArg } from '../../core/abel/LinkArg.js';
+import { Display } from '../../core/klimt/creole/Display.js';
+import { makeState, type ParseState } from './state-parse-state.js';
+import { createLeafFor } from './state-parse-resolve.js';
 
 /** The `[*]` endpoint token a transition keeps for the start and end pseudostates. */
 const PSEUDOSTATE = '[*]';
@@ -31,6 +36,8 @@ const NONODE = 'nonode';
 export const TRANSITION_LABEL_STEREOTYPE = 'transition';
 /** `LinkArg.build(Display.NULL, 2, …)` for both links (`:343-344`, `:354-355`): minlen 1. */
 const NODE_LINK_LENGTH = 2;
+/** `firstLink.setWeight(10.0)` / `secondLink.setWeight(10.0)` (`:350`, `:361`). */
+const NODE_LINK_WEIGHT = 10;
 
 /** What the node-style branch needs from the parse: the skinparam value, the clock, and the leaf count (D1). */
 export interface TransitionLabelState {
@@ -110,10 +117,8 @@ export function filterNodeKeyword(arrowStyle: string): string {
  */
 export function endpointName(ps: ParseState, resolvedId: string, isFrom: boolean): string {
   if (resolvedId !== PSEUDOSTATE) return resolvedId;
-  const scopeId = noteScopeId(ps);
-  const region = ps.concurrentGlobalIds.get(scopeId);
-  const group = region === undefined ? scopeId : `CONC${String(region)}`;
-  return `${isFrom ? '*start*' : '*end*'}${group}`;
+  // The `[*]` leaf `endpointEntity` already made for this endpoint (`getStart`/`getEnd` reuse it): its name.
+  return (isFrom ? ps.diagram.getStart(undefined) : ps.diagram.getEnd(undefined)).getName();
 }
 
 /** The resolved endpoints and the parsed transition the node-style branch rebuilds. */
@@ -128,16 +133,23 @@ export interface NodeStyleInput {
 
 /**
  * The leaf: `quarkInContext(true, cleanId(id))` + `reallyCreateLeaf(…, STATE_TRANSITION_LABEL)` in the current group,
- * stereotype `<<transition>>`, and `lastEntity` (`:332-338`, `CucaDiagram.java:220-229`). Returns its id.
+ * stereotype `<<transition>>`, and `lastEntity` (`:332-338`, `CucaDiagram.java:220-229`). Returns its id and entity.
  */
-function createTransitionLabelLeaf(ps: ParseState, input: NodeStyleInput): string {
+function createTransitionLabelLeaf(ps: ParseState, input: NodeStyleInput): { id: string; leaf: Entity } {
   const labels = ps.transitionLabels;
   const millis = labels.clock.nowMillis() + labels.count;
   labels.count += 1;
   const id = generateTransitionNodeId(input.sourceName, input.targetName, input.rawLabel, millis);
-  registerNewState(ps, makeState(id, input.rawLabel, 'transitionLabel', { stereotype: TRANSITION_LABEL_STEREOTYPE }));
+  const quark = ps.diagram.quarkInContext(true, ps.diagram.cleanId(id) as string);
+  const record = makeState(quark.getName(), input.rawLabel, 'transitionLabel', {
+    stereotype: TRANSITION_LABEL_STEREOTYPE,
+  });
+  const leaf = createLeafFor(ps, quark, record);
+  // `transitionNode.setStereotype(Stereotype.build("<<transition>>"))` (`CommandLinkStateCommon.java:339`): what
+  // `hide <<transition>>` matches (`HideOrShow#isApplyableStereotype`, cms T5).
+  leaf.setStereotype(Stereotype.build(`<<${TRANSITION_LABEL_STEREOTYPE}>>`));
   ps.lastEntity = id;
-  return id;
+  return { id, leaf };
 }
 
 /** What both links share: length 2 (`:343-344`, `:354-355`), the direction (inverted together, `:361-364`) and the
@@ -151,31 +163,63 @@ function sharedLinkFields(t: Transition): Partial<Transition> {
   };
 }
 
+/** `new Link(location, diagram, styleBuilder, cl1, cl2, linkType, LinkArg.build(Display.NULL, 2, …))` with weight 10
+ *  (`:347-361`). */
+function nodeLink(ps: ParseState, t: Transition, cl1: Entity, cl2: Entity): Link {
+  const link = new Link(
+    undefined,
+    ps.diagram,
+    ps.diagram.getSkinParam().getCurrentStyleBuilder(),
+    cl1,
+    cl2,
+    linkTypeOf(t),
+    LinkArg.build(Display.NULL, NODE_LINK_LENGTH),
+  );
+  link.setWeight(NODE_LINK_WEIGHT);
+  return link;
+}
+
+/** Both links, both inverted after both constructors for `left`/`up` (`:363-366`), both styled (`:369-379`). */
+function nodeLinks(ps: ParseState, first: Transition, second: Transition, ends: NodeEnds): void {
+  let l1 = nodeLink(ps, first, ends[0], ends[1]);
+  let l2 = nodeLink(ps, second, ends[1], ends[2]);
+  if (first.direction === 'left' || first.direction === 'up') {
+    l1 = l1.getInv();
+    l2 = l2.getInv();
+  }
+  for (const [t, link] of [
+    [first, l1],
+    [second, l2],
+  ] as const) {
+    if (t.arrowStyle !== undefined) link.applyStyle(t.arrowStyle);
+    t.creationIndex = Number(link.getUid().slice(3));
+    t.link = link;
+    addLink(ps, t, link);
+  }
+}
+
+/** Source, label leaf, target. */
+type NodeEnds = readonly [Entity, Entity, Entity];
+
 /**
  * `createTransitionWithIntermediateNode`: the leaf (one entity uid), link 1 `source -> leaf` with no decors, link 2
  * `leaf -> target` with the original decors, both length 2 and unlabelled; `left`/`up` invert both (each `getInv()`
  * burns a `Link` ctor tick, after both ctors); the style without `node` on both; neither gets the transition's
  * stereotype. @see CommandLinkStateCommon.java:323-386
  */
-export function createTransitionWithIntermediateNode(ps: ParseState, input: NodeStyleInput): void {
+export function createTransitionWithIntermediateNode(ps: ParseState, input: NodeStyleInput, ends: LinkEnds): void {
   const t = input.transition;
-  const id = createTransitionLabelLeaf(ps, input);
+  const { id, leaf } = createTransitionLabelLeaf(ps, input);
   const shared = sharedLinkFields(t);
-  const first: Transition = { from: t.from, to: id, decorsNone: true, ...shared, creationIndex: nextCreationIndex(ps) };
+  const first: Transition = { from: t.from, to: id, decorsNone: true, ...shared };
   const second: Transition = {
     from: id,
     to: t.to,
     ...shared,
     ...(t.crossStart === true ? { crossStart: true } : {}),
     ...(t.circleEnd === true ? { circleEnd: true } : {}),
-    creationIndex: nextCreationIndex(ps),
   };
-  if (t.direction === 'left' || t.direction === 'up') {
-    first.creationIndex = nextCreationIndex(ps);
-    second.creationIndex = nextCreationIndex(ps);
-  }
-  addLink(ps, first);
-  addLink(ps, second);
+  nodeLinks(ps, first, second, [ends[0], leaf, ends[1]]);
 }
 
 /** `ParseState.transitionLabels` for a parse: the block's skinparam value and the render's clock (D1). */

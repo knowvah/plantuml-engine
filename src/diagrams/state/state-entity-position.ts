@@ -4,7 +4,7 @@
  * classification systems that both read the SAME `<<stereotype>>` text:
  *   - `Stereogroup#getLeafType` picks a pseudostate `StateKind`
  *     (choice/fork/join/…) — see `./state-parse-state.ts`'s
- *     `stereotypeToKind`.
+ *     `stereogroupKind`.
  *   - `Entity#getEntityPosition` (Entity.java:327-347) independently derives
  *     an `EntityPosition` (NORMAL/ENTRY_POINT/EXIT_POINT/…) via
  *     `EntityPosition.fromStereotype`, regardless of what Stereogroup says.
@@ -16,41 +16,41 @@
  *     the ORDINARY state-declaration path, not a dedicated command; only
  *     the EntityPosition read of the same stereotype text distinguishes
  *     them at layout time).
- * @see ~/git/plantuml/.../abel/EntityPosition.java
- * @see ~/git/plantuml/.../abel/Entity.java#getEntityPosition (:327-347)
+ * cms T9: both reads are core's now, `Entity#getEntityPosition` (`Entity.java:327-347`) on a state's entity and
+ * `EntityPosition.fromStereotype` on a geometry's stereotype text.
  */
 
+import type { EntityPosition } from '../../core/abel/EntityPosition.js';
+import { fromStereotype } from '../../core/abel/EntityPosition.js';
 import type { State } from './ast.js';
 
 export type EntityPositionKind =
   'normal' | 'entrypoint' | 'exitpoint' | 'inputpin' | 'outputpin' | 'expansioninput' | 'expansionoutput';
 
-/** EntityPosition.fromStereotype (case-insensitive `<<label>>` match) —
- *  reads the stereotype TEXT, so it serves both the AST (`getEntityPosition`)
- *  and the geometry, which carries the same string on `StateNodeGeo
- *  .stereotype` and never the `State` it came from. */
+/** Core `EntityPosition` to this port's lower-case kinds. State never makes a port (PORTIN/PORTOUT come from the
+ *  description diagram's own port syntax), so those read as normal. */
+const KIND_OF: Readonly<Record<EntityPosition, EntityPositionKind>> = {
+  NORMAL: 'normal',
+  ENTRY_POINT: 'entrypoint',
+  EXIT_POINT: 'exitpoint',
+  INPUT_PIN: 'inputpin',
+  OUTPUT_PIN: 'outputpin',
+  EXPANSION_INPUT: 'expansioninput',
+  EXPANSION_OUTPUT: 'expansionoutput',
+  PORTIN: 'normal',
+  PORTOUT: 'normal',
+};
+
+/** Core `EntityPosition.fromStereotype` over a geometry's stereotype text (`StateNodeGeo.stereotype`, which carries no
+ *  entity). */
 export function positionFromStereotype(stereotype: string | undefined): EntityPositionKind {
-  const key = stereotype?.toLowerCase();
-  switch (key) {
-    case 'entrypoint':
-      return 'entrypoint';
-    case 'exitpoint':
-      return 'exitpoint';
-    case 'inputpin':
-      return 'inputpin';
-    case 'outputpin':
-      return 'outputpin';
-    case 'expansioninput':
-      return 'expansioninput';
-    case 'expansionoutput':
-      return 'expansionoutput';
-    default:
-      return 'normal';
-  }
+  return stereotype === undefined ? 'normal' : KIND_OF[fromStereotype(`<<${stereotype}>>`)];
 }
 
+/** Core `Entity#getEntityPosition` through `State.entity` (cms T9); a state with no entity (a hand-built test AST) is
+ *  normal. */
 export function getEntityPosition(state: State): EntityPositionKind {
-  return positionFromStereotype(state.stereotype);
+  return state.entity === undefined ? 'normal' : KIND_OF[state.entity.getEntityPosition()];
 }
 
 export function isBorderPoint(state: State): boolean {

@@ -10,7 +10,7 @@
  * `SkinParam#getThickness/getColor/getFontSize(Param, Stereotype)`
  * stereotype-qualified-key lookups (a raw VALUE lookup keyed by
  * `param.name() + suffix + stereotype.getLabel(...)`, NOT the `<style>`/
- * StyleSignature cascade `.tagname` sub-selectors use).
+ * StyleQuery cascade `.tagname` sub-selectors use).
  */
 
 import type { SkinparamAccumulator } from './skinparam-accumulator.js';
@@ -50,7 +50,7 @@ const STATE_BORDER_COLOR_STEREO_RE = new RegExp('^statebordercolor<<(.+)>>$');
 const STATE_BACKGROUND_COLOR_STEREO_RE = new RegExp('^statebackgroundcolor<<(.+)>>$');
 const STATE_FONT_COLOR_STEREO_RE = new RegExp('^statefontcolor<<(.+)>>$');
 /** stdd T3d: `skinparam ActivityBarColor<<fork>> green` -- `EntityImageSynchroBar.java:62-63,81-84` signs
- *  `activityBar` `withTOBECHANGED(stereotype)` and reads its `BackGroundColor`. */
+ *  `activityBar` `withStereotype(stereotype)` and reads its `BackGroundColor`. */
 const ACTIVITY_BAR_COLOR_STEREO_RE = new RegExp('^activitybarcolor<<(.+)>>$');
 // mission G4 S16: `skinparam stateFontSize<<stereo>> N` -- the FontSize<<X>>
 // field S9/S14/S15's own queue notes deferred (jar-verified via
@@ -138,7 +138,7 @@ const CLASS_FONT_COLOR_STEREO_RE = new RegExp('^classfontcolor<<(.+)>>$');
 // tier `skinparam-element-buckets.ts#matchElementFontSizeKey` already reads.
 // The captured label needs no cleaning here: `normaliseKey` has already
 // lowercased the whole key and stripped `[_.]` from it, which is exactly
-// `StyleSignatureBasic#clean` -- so this front-end and the `<style>` one
+// `StyleAtom#clean` -- so this front-end and the `<style>` one
 // (`style-map-element.ts#collectStereotypeTagFontSize`) write the SAME
 // cleaned key into the SAME map. Jar-verified `toxine-81-xofo986`, whose
 // oracle DOT is byte-identical to `<style>`-spelled `loroto-06-fano471`.

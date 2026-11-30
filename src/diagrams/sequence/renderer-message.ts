@@ -117,8 +117,8 @@ function drawLabelRuns(ug: UGraphic, msg: MessageGeo): void {
  * exactly what upstream does).
  *
  * `<<stereotype>>` is, per the Java, ONLY a style-signature lookup key
- * (`AbstractMessage.java:60-65,74-77`, `getStyleSignature().
- * withTOBECHANGED(stereotype)`) -- confirmed on `terapo-81-puzi168`
+ * (`AbstractMessage.java:60-65,74-77`, `getStyleQuery().
+ * withStereotype(stereotype)`) -- confirmed on `terapo-81-puzi168`
  * (`<style>.a { Linecolor red }` + `alice -> bob <<a>> : red`): the golden
  * arrow LINE turns `stroke:#F00`, but the label text stays plain
  * `fill="#000"` with no guillemet run drawn anywhere. It reaches the line

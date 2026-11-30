@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Style } from '../../../../src/core/style/Style.js';
-import { StyleSignatureBasic } from '../../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../../src/core/style/StyleQuery.js';
 import { MergeStrategy } from '../../../../src/core/style/MergeStrategy.js';
 import { Specificity } from '../../../../src/core/style/Specificity.js';
 import { ValueImpl } from '../../../../src/core/style/ValueImpl.js';
@@ -40,11 +40,11 @@ import { UTranslate } from '../../../../src/core/klimt/UTranslate.js';
 import { HColors } from '../../../../src/core/klimt/color/HColors.js';
 import { ideaScenarioDump, styleFromDump } from './helpers/style-fixture.js';
 
-const SIG = StyleSignatureBasic.of('root', 'element');
+const SIG = StyleQuery.of3('root', 'element');
 const SET = HColorSet.instance();
 
 /** `[value, order]`, or `[value, order, stereotypeCount]` for a stereotype selector's value. */
-function style(values: Record<string, [string, number, number?]>, sig: StyleSignatureBasic = SIG): Style {
+function style(values: Record<string, [string, number, number?]>, sig: StyleQuery = SIG): Style {
   const map = new Map<PName, Value>();
   for (const [k, [v, order, count = 0]] of Object.entries(values))
     map.set(k as PName, ValueImpl.regular(v, Specificity.atOrder(order).withStereotypeCount(count)));
@@ -73,9 +73,9 @@ describe('Style — value / hasValue / toString', () => {
     expect(s.hasValue('Padding')).toBe(false);
   });
 
-  it('toString is signature + EnumMap (PName ordinal order)', () => {
+  it('toString is query + EnumMap (PName ordinal order) (Style.java:103-106)', () => {
     const s = style({ Padding: ['1', 3], FontName: ['X', 2] });
-    expect(s.toString()).toBe('[element, root]  [] {FontName=X/null (2), Padding=1/null (3)}');
+    expect(s.toString()).toBe('[element, root]  {FontName=X/null (2), Padding=1/null (3)}');
   });
 });
 
@@ -87,12 +87,12 @@ describe('Style — mergeWith', () => {
 
   it('OVERWRITE: the higher priority wins per key; keys union; signatures merge', () => {
     const a = style({ FontSize: ['14', 5], FontColor: ['black', 9] });
-    const b = style({ FontSize: ['20', 7], FontColor: ['red', 3], Margin: ['2', 1] }, StyleSignatureBasic.of('node'));
+    const b = style({ FontSize: ['20', 7], FontColor: ['red', 3], Margin: ['2', 1] }, StyleQuery.of3('node'));
     const m = a.mergeWith(b, MergeStrategy.OVERWRITE_EXISTING_VALUE);
     expect(m.value('FontSize').asString()).toBe('20');
     expect(m.value('FontColor').asString()).toBe('black');
     expect(m.value('Margin').asString()).toBe('2');
-    expect(m.getSignature().toString()).toBe('[element, node, root]  []');
+    expect(m.getQuery().toString()).toBe('[element, node, root] ');
     expect(a.value('FontSize').asString()).toBe('14');
   });
 
@@ -123,7 +123,7 @@ describe('Style — mergeWith', () => {
 
 describe('Style — mergeNestedChildOver (Style.java:137-173)', () => {
   const OVERWRITE = MergeStrategy.OVERWRITE_EXISTING_VALUE;
-  const NESTED_SIG = StyleSignatureBasic.of('root', 'element', 'group', 'header');
+  const NESTED_SIG = StyleQuery.of3('root', 'element', 'group', 'header');
 
   it('undefined nested returns this', () => {
     const s = style({ FontSize: ['14', 5] });
@@ -165,11 +165,11 @@ describe('Style — mergeNestedChildOver (Style.java:137-173)', () => {
     expect(own.mergeNestedChildOver(style({}, NESTED_SIG), parent, OVERWRITE)).toBe(own);
   });
 
-  it('the result signature is this.signature.mergeWith(nested.signature)', () => {
+  it('the result query is this.query.mergeWith(nested.query) (Style.java:189)', () => {
     const own = style({ FontSize: ['13', 1] });
     const nested = style({ FontSize: ['20', 9] }, NESTED_SIG);
     const m = own.mergeNestedChildOver(nested, undefined, OVERWRITE);
-    expect(m.getSignature().toString()).toBe(SIG.mergeWith(NESTED_SIG).toString());
+    expect(m.getQuery().equals(SIG.mergeWith(NESTED_SIG))).toBe(true);
   });
 
   it('the strategy is passed to mergeWith', () => {
@@ -185,7 +185,7 @@ describe('Style — withAncestorRank', () => {
     const s = style({ FontColor: ['red', 326, 1] }, SIG.addStar()).withAncestorRank(-2);
     expect(s.value('FontColor').getSpecificity().toString()).toBe('326,stereo=1,ancestor=-2');
     expect(s.value('FontColor').asString()).toBe('red');
-    expect(s.getSignature().isStarred()).toBe(true);
+    expect(s.getQuery().getLevelConstraint().isStar()).toBe(true);
   });
 
   it('throws UnsupportedOperationException on an unstarred style', () => {
@@ -333,9 +333,15 @@ describe('Style — getters equal the jar (stereo snippet ideas)', () => {
 });
 
 describe('Style — getter edge cases', () => {
-  it('getShadowing: 0 when absent, else asDoubleDefaultTo(1.5)', () => {
+  it('getShadowing: 0 when absent; true/yes -> 3, false/no -> 0, else asDoubleDefaultTo(0) (Style.java:116-132)', () => {
     expect(style({}).getShadowing()).toBe(0);
     expect(style({ Shadowing: ['2.0', 1] }).getShadowing()).toBe(2);
+    for (const v of ['true', 'yes', 'TRUE', ' Yes ']) expect(style({ Shadowing: [v, 1] }).getShadowing(), v).toBe(3);
+    for (const v of ['false', 'no', 'NO']) expect(style({ Shadowing: [v, 1] }).getShadowing(), v).toBe(0);
+    expect(style({ Shadowing: ['0', 1] }).getShadowing()).toBe(0);
+    expect(style({ Shadowing: ['3', 1] }).getShadowing()).toBe(3);
+    expect(style({ Shadowing: ['abc', 1] }).getShadowing()).toBe(0);
+    expect(style({ Shadowing: ['1.2.3', 1] }).getShadowing()).toBe(0);
   });
 
   it('getStroke: a single dash length is used for both; `;` and `,` also separate', () => {
@@ -384,8 +390,8 @@ describe('Style — getter edge cases', () => {
     ).toBe("'My Font'/12");
   });
 
-  it('getSignature returns the constructor signature', () => {
-    expect(style({}).getSignature()).toBe(SIG);
+  it('getQuery returns the constructor query (Style.java:242-244)', () => {
+    expect(style({}).getQuery()).toBe(SIG);
   });
 });
 

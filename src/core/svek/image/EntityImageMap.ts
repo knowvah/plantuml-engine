@@ -31,7 +31,7 @@ import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Pragma } from '../../skin/Pragma.js';
 import type { Style } from '../../style/Style.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 import type { EntityDecorationInfo } from '../DecorateEntityImage.js';
 import type { Ports } from '../Ports.js';
 import { ShapeType } from '../ShapeType.js';
@@ -43,10 +43,10 @@ const MAP_NAME_MARGIN = 2;
 /** `private int xMarginCircle = 5`. @see EntityImageMap.java:230 */
 const MAP_X_MARGIN_CIRCLE = 5;
 
-/** `StyleSignatureBasic.of(root, element, objectDiagram, map)`. @see EntityImageMap.java:137-139 */
-export const MAP_STYLE_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'objectDiagram', 'map');
-/** `getStyleHeader`'s signature. @see EntityImageMap.java:146-149 */
-export const MAP_HEADER_STYLE_SIGNATURE = MAP_STYLE_SIGNATURE.addSName('header');
+/** `getStyleQuery()` = `StyleQueries.OBJECTDIAG_MAP`. @see EntityImageMap.java:143-145 */
+export const MAP_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_MAP;
+/** `getStyleHeader`'s query. @see EntityImageMap.java:152-154 */
+export const MAP_HEADER_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_MAP_HEADER;
 
 /** What `EntityImageMap`'s constructor and `drawU` read off the entity, resolved by the caller. */
 export interface EntityImageMapParams {

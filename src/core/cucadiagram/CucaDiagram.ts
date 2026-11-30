@@ -179,7 +179,7 @@ export abstract class CucaDiagram extends CucaDiagramBase2 implements GroupHiera
     return result;
   }
 
-  /** @see net/atmp/CucaDiagram.java:763-776 */
+  /** @see net/atmp/CucaDiagram.java:778-794 */
   isHidden(leaf: Entity): boolean {
     if (leaf.isRoot()) return false;
 
@@ -189,10 +189,12 @@ export abstract class CucaDiagram extends CucaDiagramBase2 implements GroupHiera
     let hidden = false;
     for (const hide of this.hides2) hidden = hide.apply(hidden, leaf);
 
+    if (hidden === false && this.isOrphanedTransitionLabel(leaf)) hidden = true;
+
     return hidden;
   }
 
-  /** @see net/atmp/CucaDiagram.java:778-791 */
+  /** @see net/atmp/CucaDiagram.java:796-812 */
   isRemoved(leaf: Entity): boolean {
     if (leaf.isRoot()) return false;
 
@@ -202,7 +204,24 @@ export abstract class CucaDiagram extends CucaDiagramBase2 implements GroupHiera
     let result = false;
     for (const hide of this.removed) result = hide.apply(result, leaf);
 
+    if (result === false && this.isOrphanedTransitionLabel(leaf)) result = true;
+
     return result;
+  }
+
+  /** A node-style transition label leaf goes once an entity at the other end of one of its links is removed or
+   * hidden (it carries none of their tags, so `remove`/`hide` would otherwise leave it dangling).
+   * @see net/atmp/CucaDiagram.java:814-833 */
+  private isOrphanedTransitionLabel(leaf: Entity): boolean {
+    if (leaf.getLeafType() !== LeafType.STATE_TRANSITION_LABEL) return false;
+
+    for (const link of this.getLinks()) {
+      if (link.contains(leaf) === false) continue;
+      const other = link.getOther(leaf);
+      if (other !== leaf && (other.isRemoved() || other.isHidden())) return true;
+    }
+
+    return false;
   }
 
   /** The `TeaVM.a()`-gated assert is dropped (T5 precedent).

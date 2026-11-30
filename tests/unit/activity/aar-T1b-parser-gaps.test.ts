@@ -115,7 +115,8 @@ describe('CommandIf2: UrlBuilder.OPTIONAL then ColorParser.exp4', () => {
       kind: 'if',
       condition: '?',
       thenLabel: 'x',
-      color: '#ff8822',
+      // `Colors.parse` resolves the label through `HColorSet#getColor` (Colors.java:103); the AST carries the hex.
+      color: '#FF8822',
       url: '[[http://plantuml.com/sequence]]',
     });
   });

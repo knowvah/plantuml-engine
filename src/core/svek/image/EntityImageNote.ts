@@ -33,8 +33,8 @@ import { TextBlockUtils } from '../../klimt/shape/TextBlockUtils.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import type { Display } from '../../klimt/creole/Display.js';
 import type { Style } from '../../style/Style.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import {
@@ -83,7 +83,7 @@ export class EntityImageNote extends AbstractEntityImage {
     super(entity, skinParam);
     const strings = entity.getDisplay();
 
-    this.style = mergedStyleOf(this.getStyleSignature(), skinParam.getCurrentStyleBuilder());
+    this.style = mergedStyleOf(this.getStyleQuery(), skinParam.getCurrentStyleBuilder());
     const entityBack = entity.getColors().getColor(ColorType.BACK);
     const set = skinParam.getIHtmlColorSet();
     this.noteBackgroundColor =
@@ -148,8 +148,8 @@ export class EntityImageNote extends AbstractEntityImage {
   }
 
   /** `{root, element, <diagram style name>, note}` with the stereotype. @see EntityImageNote.java:154-158 */
-  override getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', this.getStyleName(), 'note').withTOBECHANGED(this.getStereo());
+  override getStyleQuery(): StyleQuery {
+    return StyleQueries.NOTE.add(this.getStyleName()).withStereotype(this.getStereo()); // EntityImageNote.java:188
   }
 
   /** @see EntityImageNote.java:339-341 */

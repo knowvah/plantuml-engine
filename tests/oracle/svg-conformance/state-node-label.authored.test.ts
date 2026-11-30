@@ -100,6 +100,9 @@ const ZERO: readonly string[] = [
   'snl-pf-quoted-state',
   'snl-pf-red-arrowcolor',
   'snl-pf-transition-stereo-style',
+  // 2026-11-28 ssq T9 (#292): `stateDiagram { arrow { FontStyle bold } }` reaches the label, which takes the link's
+  // merged `{stateDiagram, arrow}` style (GraphvizImageBuilder.java:234-235, EntityImageTransitionLabel.java:65-70).
+  'snl-style-statediagram-arrow',
 ];
 
 interface OpenRow {
@@ -110,14 +113,6 @@ interface OpenRow {
 
 /** Row -> the diffs and comment mismatch it may not exceed, and the task or issue that holds it. */
 const OPEN: Readonly<Record<string, OpenRow>> = {
-  // 2026-11-24 snl T5: `stateDiagram { arrow { FontStyle bold } }` never reaches the label font: the port's arrow-font
-  // cascade queries `classdiagram` for every engine (`style-cascade-class-snames.ts:13`), and a state-scoped field
-  // would change the published Theme type. Held on #292 (needs a ruling); the edge label shows the same gap.
-  'snl-style-statediagram-arrow': {
-    maxDiffs: 1,
-    maxComments: 0,
-    reason: '#292: stateDiagram arrow FontStyle never reaches the label',
-  },
   // 2026-11-24 snl T7: the state engine has no ELK path, so `!pragma layout elk` draws the dot layout (offset 5, ELK's
   // tighter ranks; the jar's ELK SVG writes no link comments). Large and separable (D6): #293.
   'snl-elk': { maxDiffs: 25, maxComments: 2, reason: '#293: state ignores !pragma layout elk' },

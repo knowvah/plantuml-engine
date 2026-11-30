@@ -30,7 +30,7 @@ import {
   type PositionedDeclaration,
   type SkinParam as StyleSkinParam,
 } from '../../core/style/mindmap-style-builder.js';
-import { StyleParsingException } from '../../core/style/parser/StyleParser.js';
+import { StyleParsingException } from '../../core/style/parser/StyleParsingException.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { getMissingRootProperties, loadSkin, NoStyleAvailableException } from '../../core/style/StyleLoader.js';
 

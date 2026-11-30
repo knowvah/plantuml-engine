@@ -16,8 +16,7 @@
  * `resetEdgeCounter` keeps working unchanged.
  */
 
-import type { State, StateDiagramAST, Transition, TransitionDirection } from './ast.js';
-import type { FontSpec } from '../../core/measurer.js';
+import type { State, StateDiagramAST, Transition } from './ast.js';
 import type { DotInputCluster } from '../../core/graph-layout.js';
 import type { DiagramCtx, PassAccumulator } from './state-composite-pass-types.js';
 import type { NoteSpec } from './state-note-layout.js';
@@ -31,7 +30,7 @@ import { levelEndpointId } from './state-composite-pseudo.js';
  *  through the shared resolver -- same call as
  *  `description/renderer-edge.ts#arrowLabelFontConfig`'s own DOT-
  *  measurement site. */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
+import { stateArrowFont } from './state-arrow-style.js';
 
 let edgeCounter = 0;
 function nextEdgeId(): string {
@@ -88,27 +87,12 @@ export function addScopeNotes(
 }
 
 /**
- * `CommandLinkStateCommon#executeArg`: `if (dir == Direction.LEFT || dir ==
- * Direction.UP) link = link.getInv();` — a `-left-`/`-up-` transition (or a
- * bare reverse arrow, `A <-- B`, which `getDefaultDirection()` defaults to
- * LEFT) has its `Link`'s cl1/cl2 (DOT tail/head) swapped so graphviz ranks
- * the semantic TARGET above the semantic SOURCE. `-right-`/`-down-` (and
- * every un-hinted `-->`) fall through unchanged — jar-verified on
- * `kotagu-43-miza629`'s `[*] -up-> SubComposite`: cached `svek-1.dot:24`
- * emits `zaent0003->sh0011` (SubComposite's own group anchor -> `[*]`'s
- * anchor), the reverse of the un-hinted `from->to` order `addLevelEdges`/
- * `sweepOrphanEdges` would otherwise emit. `LinkArg#getInv` only swaps
- * `quantifier1/2`/`role1/2` (association-end fields state transitions never
- * carry) — `length`/`minLen` are UNCHANGED by the swap, so `buildEdgeAttrs`
- * (already reading `t.length` directly) needs no change.
- * @see ~/git/plantuml/.../statediagram/command/CommandLinkStateCommon.java#executeArg
- * @see ~/git/plantuml/.../abel/Link.java#getInv
- * @see ~/git/plantuml/.../abel/LinkArg.java#getInv
+ * A `-left-`/`-up-` transition (or a bare reverse arrow, `A <-- B`, defaulting to LEFT) is `link.getInv()` at creation
+ * (`CommandLinkStateCommon.java:205-206`): its DOT tail/head are swapped, so graphviz ranks the semantic target above
+ * the source (kotagu-43-miza629's `[*] -up-> SubComposite`, cached `svek-1.dot:24` `zaent0003->sh0011`). Both edge
+ * builders read the core link's own flag (`isInverted`) through the transition's `link` (cms T4); `LinkArg#getInv`
+ * leaves `length` alone, so `buildEdgeAttrs` reads `t.length` unchanged.
  */
-function isReversedDirection(direction: TransitionDirection | undefined): boolean {
-  return direction === 'left' || direction === 'up';
-}
-
 export function addLevelEdges(
   scopeId: string,
   transitions: readonly Transition[],
@@ -119,12 +103,11 @@ export function addLevelEdges(
   // body/title-text default) -- WIDTH-ONLY in the sense that this swaps
   // ONLY the edge-label measurement call site, not state's body/title text
   // elsewhere (state-sizing.ts etc., unaffected).
-  const font: FontSpec = resolveArrowLabelFont(ctx.theme);
   for (const t of transitions) {
     const edgeId = nextEdgeId();
     const from = levelEndpointId(t.from, true, scopeId, ctx);
     const to = levelEndpointId(t.to, false, scopeId, ctx);
-    const reversed = isReversedDirection(t.direction);
+    const reversed = t.link?.isInverted() === true;
     // stdd T6b: `Link#getInv` sets `inverted` (`Link.java:145-147`); `Cluster#getNodesOrderedTop`
     // (`Cluster.java:195-209`) then declares the inverted link's start node first in its cluster, which
     // is also graphviz's first encounter -- `svek-dot-top.ts` reads this flag (zaloga-87's `action2`).
@@ -132,7 +115,7 @@ export function addLevelEdges(
       id: edgeId,
       from: reversed ? to : from,
       to: reversed ? from : to,
-      attributes: buildEdgeAttrs(t, font, ctx),
+      attributes: buildEdgeAttrs(t, stateArrowFont(t.link, ctx.theme), ctx),
       ...(reversed ? { inverted: true as const } : {}),
     });
     acc.edgeSources.push({ t, edgeId, ...(reversed ? { reversed: true } : {}) });
@@ -204,7 +187,7 @@ export function collectRegularTransitions(ast: StateDiagramAST): Transition[] {
  * ever valid NODE ids in exactly one pass's accumulator (entity ids are
  * globally unique), so attempting the pool at every pass boundary can never
  * produce a duplicate edge. Direction-hinted (`-left-`/`-up-`) orphans get
- * the SAME tail/head swap as `addLevelEdges` (`isReversedDirection` above) --
+ * the SAME tail/head swap as `addLevelEdges` (`Link#isInverted` through `t.link`) --
  * jar's `link.getInv()` fires at LINK-CREATION time, before the link is ever
  * added to the diagram, so an orphan resolved here is no different from one
  * resolved at its own declaring scope.
@@ -216,14 +199,13 @@ export function collectRegularTransitions(ast: StateDiagramAST): Transition[] {
 export function sweepOrphanEdges(acc: PassAccumulator, ctx: DiagramCtx): void {
   const nodeIds = new Set(acc.nodes.map((n) => n.id));
   // T7/D3/D4: same shared-resolver width-only fix as `addLevelEdges` above.
-  const font: FontSpec = resolveArrowLabelFont(ctx.theme);
   for (const t of ctx.pool) {
     if (ctx.consumed.has(t)) continue;
     const from = resolveEndpoint(t.from, ctx.classify);
     const to = resolveEndpoint(t.to, ctx.classify);
     if (!nodeIds.has(from) || !nodeIds.has(to)) continue;
     const edgeId = nextEdgeId();
-    const reversed = isReversedDirection(t.direction);
+    const reversed = t.link?.isInverted() === true;
     // stdd T6b: `Link#getInv` sets `inverted` (`Link.java:145-147`); `Cluster#getNodesOrderedTop`
     // (`Cluster.java:195-209`) then declares the inverted link's start node first in its cluster, which
     // is also graphviz's first encounter -- `svek-dot-top.ts` reads this flag (zaloga-87's `action2`).
@@ -231,7 +213,7 @@ export function sweepOrphanEdges(acc: PassAccumulator, ctx: DiagramCtx): void {
       id: edgeId,
       from: reversed ? to : from,
       to: reversed ? from : to,
-      attributes: buildEdgeAttrs(t, font, ctx),
+      attributes: buildEdgeAttrs(t, stateArrowFont(t.link, ctx.theme), ctx),
       ...(reversed ? { inverted: true as const } : {}),
     });
     acc.edgeSources.push({ t, edgeId, ...(reversed ? { reversed: true } : {}) });

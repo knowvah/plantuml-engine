@@ -267,9 +267,10 @@ describe('DescriptionElkAdapter edge cases', () => {
   });
 
   it('skips a removed link and a link whose end names nothing', () => {
-    const ast = parse('component A\ncomponent B\nA --> B');
+    // cmde T8: a link is removed by core (`Link#isRemoved`'s stereotype test), so the removed one is parsed.
+    const ast = parse('component A\ncomponent B\nA --> B\nA --> B <<gone>>\nremove <<gone>>');
     const link = ast.links[0]!;
-    ast.links.push({ ...link, removed: true }, { ...link, from: 'ZZ' }, { ...link, to: 'YY' });
+    ast.links.push({ ...link, from: 'ZZ' }, { ...link, to: 'YY' });
     const adapter = new DescriptionElkAdapter(buildDescriptionElkContext(ast, theme, measurer));
     expect(adapter.getLinks()).toEqual(['link0']);
   });

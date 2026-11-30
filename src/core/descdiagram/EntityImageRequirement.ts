@@ -25,15 +25,15 @@ import type { UGraphic } from '../klimt/UGraphic.js';
 import { UStroke } from '../klimt/UStroke.js';
 import type { UTranslate } from '../klimt/UTranslate.js';
 import type { Style } from '../style/Style.js';
-import { StyleSignatureBasic } from '../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../style/StyleQueries.js';
 import { buildTextBlock } from '../svek/image/EntityImageDescriptionTextBlock.js';
 import { descAtomOps } from '../svek/image/EntityImageDescriptionDelegates.js';
 import { buildCreate2Name } from '../svek/image/EntityImageDescriptionName.js';
 import type { GuillemetPair } from '../text/Guillemet.js';
 import { ShapeType } from '../svek/ShapeType.js';
 
-/** `StyleSignatureBasic.of(root, element, componentDiagram, requirement)`. @see EntityImageRequirement.java:97-100 */
-export const REQUIREMENT_STYLE_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'componentDiagram', 'requirement');
+/** `getStyleQuery()` = `StyleQueries.COMPONENTDIAG_REQUIREMENT`. @see EntityImageRequirement.java:97-100 */
+export const REQUIREMENT_STYLE_SIGNATURE = StyleQueries.COMPONENTDIAG_REQUIREMENT;
 
 /** `new UStroke(7, 7, 1.5)`, the default border. @see EntityImageRequirement.java:107-114 */
 const REQUIREMENT_DASH = 7;

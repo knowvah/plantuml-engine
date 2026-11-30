@@ -20,7 +20,7 @@ import type { LinkAnchorGeo } from './geo.js';
 import type { LinkAnchor, MessageEvent, MessageExoEvent, SequenceDiagramAST, SequenceEvent, TextRun } from './ast.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { labelFont, messagePaint } from './sequence-arrow-paint.js';
 import { ARROW_DELTA_X } from './sequence-arrowhead.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
@@ -124,11 +124,9 @@ function linkGeo(link: LinkAnchor, tiles: readonly [AnchoredTile, AnchoredTile],
   const x = (x1 + x2) / 2;
   const yMin = Math.min(g1.contactY, g2.contactY);
   const yMax = Math.max(g1.contactY, g2.contactY);
-  // The worm's style is `activityArrow()` (`Snake.java:136-137`), its colour
-  // the sequence arrow's `LineColor` (`LinkAnchor.java:100-101`).
-  const stroke = StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'arrow')
-    .getMergedStyle(ctx.endStyleBuilder)!
-    .getStroke();
+  // The worm's style is `StyleQueries.ACTIVITYDIAG_ACTIVITY_ARROW` (`Snake.create`, `Snake.java:138-139`), its
+  // colour the sequence arrow's `LineColor` (`LinkAnchor.java:100-101`).
+  const stroke = ctx.endStyleBuilder.getMergedStyle(StyleQueries.ACTIVITYDIAG_ACTIVITY_ARROW)!.getStroke();
   const paint = paintOf(messageStyle(ctx.endStyleBuilder), HColorSet.instance());
   // `FontConfiguration.create(skinParam, style)` of the sequence `arrow`
   // style (`LinkAnchor.java:102-104`), drawn on the document background.

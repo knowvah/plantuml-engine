@@ -9,7 +9,7 @@ import { KEYWORD_TO_SYMBOL } from '../../core/descriptive-keywords.js';
 import { COLOR_REGEXP, COLORS_REGEXP } from '../../core/klimt/color/ColorParser.js';
 import { getRegexp } from '../../core/url/UrlBuilder.js';
 import { extractNodeStereotype, makeNode, parseNameSection } from './parse-helpers.js';
-import { emitNode, type ParseState } from './parse-state.js';
+import { declareNode, type ParseState } from './parse-state.js';
 import { leafDisplayName } from './namespace-groups.js';
 
 /**
@@ -78,7 +78,7 @@ function tryArchimateMultilines(state: ParseState, line: string): boolean {
   // ceboti-36 fills `#C9FFC9`); the HashMap before kept the trailing, empty, leaf.
   const color = g['COLOR1'] ?? g['COLOR2'];
   const node = makeNode(code, code, 'rectangle', icon?.stereotypes, color, undefined, icon?.sprite);
-  emitNode(state, node);
+  declareNode(state, node);
   state.pendingElement = { terminator: 'archimate', node, lines: [], baseIndent: undefined };
   return true;
 }
@@ -91,13 +91,14 @@ export function tryArchimate(state: ParseState, line: string): number | null {
   if (symbol === undefined) return null;
   const color = m[1]!;
   const { id, display, stereotype, tags, stereotypeSprite } = parseNameSection(m[2]!);
-  const finalDisplay = display === id ? leafDisplayName(id, state.namespaceSeparator) : display;
+  const finalDisplay = display === id ? leafDisplayName(id, state.diagram.getNamespaceSeparator()) : display;
   const icon = archimateStereotype(stereotype);
   const node =
     icon === undefined
       ? makeNode(id, finalDisplay, symbol, stereotype, color, tags, stereotypeSprite)
       : makeNode(id, finalDisplay, symbol, icon.stereotypes, color, tags, icon.sprite);
   node.archimate = true;
-  emitNode(state, node);
+  // CommandArchimate.java:140: `quarkInContext(true, cleanId(code))`.
+  declareNode(state, node, { reuse: true });
   return 1;
 }

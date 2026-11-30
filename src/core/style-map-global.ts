@@ -14,7 +14,7 @@ import type { StyleMap } from './skinparam.js';
  * "root" or bare "element" (in textual/insertion order, mirroring
  * {@link resolveStyleCascade}'s own "no specificity, last-registered-wins"
  * algorithm above). Both selectors are UNIVERSAL fallbacks in upstream's
- * compound `StyleSignatureBasic` (every entity kind's own style signature
+ * compound `StyleQuery` (every entity kind's own style signature
  * includes both `root` and `element` as member SNames, per
  * `EntityImageStateCommon`/`EntityImageObject`'s own signature chains --
  * this module's head doc comment), so a bare declaration under either one

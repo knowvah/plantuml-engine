@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T06:28:46.155Z",
+  "generatedAt": "2026-11-29T06:34:01.750Z",
   "fixtures": [
     {
       "slug": "biluko-70-licu481",
@@ -25,10 +25,10 @@
     {
       "slug": "gikaju-64-bari602",
       "type": "c4",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "josimu-04-silu988",

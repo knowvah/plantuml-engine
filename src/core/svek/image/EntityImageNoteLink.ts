@@ -59,7 +59,7 @@ import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UStroke } from '../../klimt/UStroke.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Style } from '../../style/Style.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
 import { ValueNull } from '../../style/ValueNull.js';
 import { ShapeType } from '../ShapeType.js';
@@ -150,8 +150,8 @@ export class EntityImageNoteLink extends TextBlockMemoized {
     super();
     this.colors = colors;
     this.skinParam = skinParam;
-    const signature = StyleSignatureBasic.of('root', 'element', 'sequenceDiagram', 'note');
-    this.style = mergedStyleOf(signature, styleBuilder);
+    // `ComponentType.NOTE.getStyleQuery()` = `SEQUENCEDIAG_NOTE`. @see ComponentType.java:99-100, EntityImageNoteLink.java:63
+    this.style = mergedStyleOf(StyleQueries.SEQUENCEDIAG_NOTE, styleBuilder);
     // `display.withoutStereotypeIfNeeded(style)` (`AbstractTextualComponent.java:80`): only a style that hides
     // stereotypes changes the display, and the `Display` port has no stereotype-less copy yet.
     const showStereotype = this.style.value('ShowStereotype');

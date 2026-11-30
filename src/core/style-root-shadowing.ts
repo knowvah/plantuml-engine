@@ -59,9 +59,10 @@ function skinparamTarget(key: string, value: string): SkinparamTarget {
   let other = false;
   for (const cleaned of cleanForKeySlow(key)) {
     for (const style of convertSkinparam(cleaned, value, new StyleBuilder())) {
-      const signature = style.getSignature();
-      const isRoot = signature.names.length === 1 && signature.names[0] === 'root';
-      const stereotyped = signature.getStereotypes().size > 0;
+      const query = style.getQuery();
+      const names = [...query.getAtoms()].filter((atom) => atom.isName());
+      const isRoot = names.length === 1 && names[0]?.getSName() === 'root';
+      const stereotyped = query.hasStereotype();
       for (const [, pname] of ROOT_COLOURS) {
         if (!style.hasValue(pname)) continue;
         if (isRoot) root.add(pname);

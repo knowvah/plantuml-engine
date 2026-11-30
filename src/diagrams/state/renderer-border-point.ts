@@ -34,19 +34,12 @@
  */
 
 import type { StateNodeGeo } from './state-geo-types.js';
-import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import { isTransparentColor, type Paint } from '../../core/paint.js';
 import type { Theme } from '../../core/theme.js';
 import { ellipse, line, rect, text } from '../../core/svg.js';
 import { positionFromStereotype, type EntityPositionKind } from './state-entity-position.js';
-import {
-  STATE_DEFAULT_BACKGROUND,
-  resolveStateBorder,
-  resolveStateFillBucketed,
-  resolveStateFontColor,
-  resolveStateFontSize,
-  textAscent,
-} from './state-render-colors.js';
+import { textAscent } from './state-render-colors.js';
+import { fallbackBoxStyle } from './state-box-style.js';
 
 /** `EntityPosition.RADIUS` (`:56`). */
 import { RADIUS } from '../../core/abel/EntityPosition.js';
@@ -136,18 +129,19 @@ export function renderBorderPoint(node: StateNodeGeo, theme: Theme): string {
   const pos = positionFromStereotype(node.stereotype);
   // `EntityImageStateBorder.java:94-98`: a transparent back colour is replaced by the diagram's own
   // background (`skinParam.getBackgroundColor()`); stdd T6c, xipela-98's `StateBackgroundColor transparent`.
-  const styled = resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND);
+  const style = node.boxStyle ?? fallbackBoxStyle(node, theme);
+  const styled = style.fill;
   const fill = isTransparentColor(styled) ? resolveColorToSvgHex(theme.colors.background) : styled;
-  const stroke = resolveStateBorder(node, theme);
+  const stroke = style.border;
   const symbol = drawSymbol(node, pos, fill, stroke);
   const lines = node.headerLines ?? [];
   if (lines.length === 0) return symbol;
   // stdd T1b: `EntityImageStateBorder.java:89` draws `desc` before `:103`'s
   // `entityPosition.drawSymbol`, so the label precedes the symbol.
-  const fontSize = resolveStateFontSize(node, theme, stateNameFontSizeOf(theme));
+  const fontSize = style.name.fontSize;
   const descHeight = lines.length * fontSize;
   const labelTop = node.borderPointLabelAbove === true ? node.y - 2 * RADIUS - descHeight : node.y + 2 * RADIUS;
-  const fontColor = resolveStateFontColor(node, theme, '#000000');
+  const fontColor = style.name.fill;
   let out = '';
   lines.forEach((ln, i) => {
     out += text(
@@ -158,7 +152,7 @@ export function renderBorderPoint(node: StateNodeGeo, theme: Theme): string {
       ln.text,
       {
         fill: fontColor,
-        fontFamily: theme.fontFamily,
+        fontFamily: style.name.fontFamily,
         fontSize,
         lengthAdjust: 'spacing',
         textLength: ln.width,

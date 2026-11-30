@@ -5,7 +5,8 @@ import { LinkDecor } from '../../core/decoration/LinkDecor.js';
 import { LinkType } from '../../core/decoration/LinkType.js';
 import { WithLinkType } from '../../core/decoration/WithLinkType.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { HColor, HColorSet } from '../../core/style/Value.js';
 import type { Task } from './core/Task.js';
 import { TaskAttribute } from './core/TaskAttribute.js';
@@ -93,13 +94,13 @@ export class GanttConstraint extends WithLinkType {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttConstraint.java:99-101 */
-  public getStyleSignature(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'arrow');
+  public getStyleSignature(): StyleQuery {
+    return StyleQueries.GANTTDIAG_ARROW;
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttConstraint.java:103-108 */
   public getUDrawable(timeScale: TimeScale, toTaskDraw: TaskDrawRegistryData): UDrawable {
-    const merged = this.getStyleSignature().getMergedStyle(this.#styleBuilder);
+    const merged = this.#styleBuilder.getMergedStyle(this.getStyleSignature());
     if (merged === undefined) throw new Error('NullPointerException: no style for gantt arrow');
     let style = merged.eventuallyOverride('LineColor', styleColorOf(this.getSpecificColor()));
     style = style.eventuallyOverride(this.getType().getStroke3(style.getStroke()));

@@ -15,6 +15,9 @@ import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
 import type { StateNoteStripes } from './state-note-stripes.js';
 import type { StateCreoleBlock } from './state-sizing-creole.js';
+import type { StatePseudoStyle } from './state-pseudo-style.js';
+import type { StateBoxStyle } from './state-box-style.js';
+import type { StateClusterStyle, StateFrameStyle } from './state-cluster-style.js';
 
 /** One measured text line (`state-sizing.ts#measureTextLines`/
  *  `measureBodyTextLines`) — `width` is the line's own measured advance
@@ -113,6 +116,17 @@ export interface StateNodeGeo {
   /** stdd T3a: the `Colors` a state or group carries (`CommandCreateState.java:216-228`): its LINE
    *  colour, specific line stroke and TEXT colour, read before the style (`state-colors.ts`). */
   stateColors?: StateColors;
+  /** ssq T6 (#238): a pseudo-state's paints off its own image's merged style and the entity's colours
+   *  (`state-pseudo-style.ts`); absent for a normal state and a hand-built geometry. */
+  pseudoStyle?: StatePseudoStyle;
+  /** ssq T7 (#244): a leaf box's paints and fonts off its own images' merged styles (`state-box-style.ts`); absent for
+   *  every other kind and a hand-built geometry. */
+  boxStyle?: StateBoxStyle;
+  /** ssq T8 (#244): a composite's paints and zone fonts off its own merged styles (`state-cluster-style.ts`); absent
+   *  for a leaf and a hand-built geometry. */
+  clusterStyle?: StateClusterStyle;
+  /** ssq T8: a `frame X { }` group's paints (`state-cluster-style.ts#frameStyleOf`); absent for a hand-built geometry. */
+  frameStyle?: StateFrameStyle;
   /**
    * mission G4 S6, mechanism 13: for a CONCURRENT-region-owning composite
    * ONLY (`state X { region1 -- region2 -- ... }`) -- the SAME content as

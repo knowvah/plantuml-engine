@@ -1,0 +1,16 @@
+@startuml
+<style>
+stateDiagram {
+  state {
+    description {
+      FontColor red
+      FontSize 10
+      BackGroundColor pink
+    }
+  }
+}
+</style>
+state A
+A : a description line
+A : another one
+@enduml

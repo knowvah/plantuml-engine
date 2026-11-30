@@ -15,7 +15,7 @@ import { wrapGauge, type TileMetrics, type YGauge } from './sequence-y-gauge.js'
 import { messageExtent, noteAnchor } from './sequence-note-anchor.js';
 import { exoNoteSide } from './sequence-note-folding.js';
 import { selfDrawnSpan } from './sequence-layout-frame-extent.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { legacyOverTile, noteTile, notePadding, NOTE_COMPONENT_PADDING_Y } from './sequence-note-tile.js';
 import type { NotePadding, NoteTile, NoteTileInput } from './sequence-note-tile.js';
 
@@ -350,7 +350,7 @@ function wrapTopBottom(
 /** The line's paint: the sequence root style's `LineColor`, off the builder
  *  current when the tiles are built (`:72-74`). */
 function connectorPaint(ctx: EventProcessingContext): SequencePaint {
-  const style = StyleSignatureBasic.of('root', 'element', 'sequenceDiagram').getMergedStyle(ctx.endStyleBuilder);
+  const style = ctx.endStyleBuilder.getMergedStyle(StyleQueries.SEQUENCEDIAG);
   if (style === undefined) throw new Error('NullPointerException: no root/element/sequenceDiagram style');
   return paintOf(style, HColorSet.instance());
 }

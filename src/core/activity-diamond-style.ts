@@ -14,22 +14,16 @@ import { builderAtPosition, lastDeclarationPosition } from './activity-box-build
 import { builderOf, stereotypeOf } from './activity-box-style.js';
 import type { Style } from './style/Style.js';
 import type { StyleBuilder } from './style/StyleBuilder.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleQueries } from './style/StyleQueries.js';
 
 /** `FtileFactoryDelegator.getDefaultStyleDefinitionDiamond`. @see FtileFactoryDelegator.java:79-81 */
-const ACTIVITY_DIAMOND_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'activity', 'diamond');
+const ACTIVITY_DIAMOND_QUERY = StyleQueries.ACTIVITYDIAG_ACTIVITY_DIAMOND;
 
 /** `FtileFactoryDelegator.getDefaultStyleDefinitionArrow`. @see FtileFactoryDelegator.java:83-85 */
-const ACTIVITY_ARROW_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'arrow');
+const ACTIVITY_ARROW_QUERY = StyleQueries.ACTIVITYDIAG_ARROW;
 
-/** `StyleSignatureBasic.activityArrow`, the signature of the arrow's `Worm`. @see StyleSignatureBasic.java:275-277 */
-const ACTIVITY_ARROW_STROKE_SIGNATURE = StyleSignatureBasic.of(
-  'root',
-  'element',
-  'activityDiagram',
-  'activity',
-  'arrow',
-);
+/** `StyleQueries.ACTIVITYDIAG_ACTIVITY_ARROW`, the query of the arrow's `Worm`. @see Snake.java:139 */
+const ACTIVITY_ARROW_STROKE_QUERY = StyleQueries.ACTIVITYDIAG_ACTIVITY_ARROW;
 
 /**
  * A diamond's merged style. `tiers` is false where the style comes from the final builder with no stereotype: the flat
@@ -54,9 +48,9 @@ const DIAMOND_STYLE_KEY: unique symbol = Symbol('activity.diamondStyleAt');
 
 type ThemeWithDiamondStyle = Theme & { readonly [DIAMOND_STYLE_KEY]?: ActivityDiamondStyleResolver };
 
-/** `withTOBECHANGED(stereotype).getMergedStyle(builder)` for `labels` (`stereotypeOf`: none is "no change"). */
+/** `getMergedStyle(query.withStereotype(stereotype))` for `labels` (`stereotypeOf`: none is "no change"). */
 function diamondStyleFrom(builder: StyleBuilder, labels: readonly string[]): Style | undefined {
-  return ACTIVITY_DIAMOND_SIGNATURE.withTOBECHANGED(stereotypeOf(labels)).getMergedStyle(builder);
+  return builder.getMergedStyle(ACTIVITY_DIAMOND_QUERY.withStereotype(stereotypeOf(labels)));
 }
 
 /** `theme` carrying the diamond-style resolver over `pre`'s declarations. */
@@ -73,8 +67,8 @@ export function withActivityDiamondStyle(theme: Theme, pre: PreprocessorResult):
     return {
       style,
       tiers: !atFinal || labels.length > 0,
-      arrow: ACTIVITY_ARROW_SIGNATURE.getMergedStyle(builder),
-      arrowStroke: ACTIVITY_ARROW_STROKE_SIGNATURE.getMergedStyle(builder),
+      arrow: builder.getMergedStyle(ACTIVITY_ARROW_QUERY),
+      arrowStroke: builder.getMergedStyle(ACTIVITY_ARROW_STROKE_QUERY),
     };
   };
   return { ...theme, [DIAMOND_STYLE_KEY]: resolver } as ThemeWithDiamondStyle;

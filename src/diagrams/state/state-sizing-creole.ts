@@ -47,6 +47,7 @@
  * (`AtomMath.java:64-97`). Sizing and drawing stay in lockstep by
  * construction: one `renderLatexAsImage` call answers both.
  */
+import type { ArrowLabelFont } from '../../core/arrow-label-font.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import type { CreoleRunBullet } from '../../core/svek/image/creole-text-run-types.js';
 import type { CreoleRunImage, CreoleTextLine, CreoleTextRun } from '../../core/svek/image/creole-text-lines.js';
@@ -169,6 +170,8 @@ export interface StateStyledTextLine extends StateTextLine {
 /** A whole creole text block: `width` = widest line, `height` = summed line
  *  heights (`XDimension2D#mergeTB`'s own max-width/sum-height contract). */
 export interface StateCreoleBlock {
+  /** A `<<transition>>` label's font (`state-transition-label-node.ts`), read again when the block is drawn. */
+  readonly font?: ArrowLabelFont;
   readonly width: number;
   readonly height: number;
   readonly lines: readonly StateStyledTextLine[];

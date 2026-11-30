@@ -1,0 +1,12 @@
+@startuml
+<style>
+stateDiagram {
+  arrow {
+    .tag { LineColor green; FontColor blue }
+  }
+}
+</style>
+state A
+state B
+A -[#red]-> B <<tag>> : go
+@enduml

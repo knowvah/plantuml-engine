@@ -15,6 +15,7 @@ import type { State } from './ast.js';
 import { labelStyleOf } from './state-transition-label.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import { buildStateGeoTextFields } from './state-sizing.js';
+import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-style.js';
 import { measureAutonomWrapper } from './state-composite-sizing.js';
 import { computeSvekResultGeometry } from './layout-ink-extent.js';
 import { materializeSpecs, clusterPosMapOf, edgePosMapOf, type PosMap } from './state-composite-geo.js';
@@ -196,7 +197,7 @@ export function shiftDotLayoutResult(result: DotLayoutResult, dx: number, dy: nu
  * @see ~/git/plantuml/.../svek/GraphvizImageBuilder.java#buildImage (attempts
  *      EVERY diagram link; a missing SvekNode drops it at THIS pass only) */
 export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonomSpec {
-  const acc = newAccumulator(resolveArrowLabelFont(ctx.theme), ctx.measurer, labelStyleOf(ctx.theme));
+  const acc = newAccumulator(resolveArrowLabelFont(ctx.theme), ctx.measurer, labelStyleOf(ctx.theme), ctx.theme);
   // `insideAutonomPass` marks this as a FIRED pass boundary -- see that
   // field's own doc comment (state-composite-pass-types.ts). It no longer
   // gates title-table eligibility: G8 T2 removed the
@@ -279,7 +280,8 @@ export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonom
     height: geometry.height,
   };
 
-  const wrapper = measureAutonomWrapper(s, childImg, ctx.theme, ctx.measurer);
+  const clusterStyle = clusterStyleOf(s, ctx.theme, true);
+  const wrapper = measureAutonomWrapper(s, childImg, ctx.theme, ctx.measurer, clusterFonts(clusterStyle, ctx.theme));
   const shiftedResult = shiftDotLayoutResult(result, geometry.dx, geometry.dy);
   return {
     kind: 'autonom',
@@ -296,6 +298,7 @@ export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonom
       result.originShift?.x ?? 0,
     ),
     ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer),
+    ...clusterGeoFields(s, clusterStyle, ctx.theme, ctx.measurer),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
   };
   // #lizard forgives -- faithful single-pass assembly (build accumulator,

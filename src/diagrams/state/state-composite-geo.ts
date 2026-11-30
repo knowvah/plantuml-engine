@@ -148,6 +148,7 @@ function materializeAutonom(
     ...(spec.color !== undefined ? { color: spec.color } : {}),
     ...(spec.url !== undefined ? { url: spec.url } : {}),
     ...(spec.stateColors !== undefined ? { stateColors: spec.stateColors } : {}),
+    ...(spec.clusterStyle !== undefined ? { clusterStyle: spec.clusterStyle } : {}),
     ...(spec.stereotype !== undefined ? { stereotype: spec.stereotype } : {}),
     ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
     // mission skin-file-loading Batch 2: only the InnerStateAutonom/
@@ -295,6 +296,8 @@ function materializeCluster(
       ...(spec.url !== undefined ? { url: spec.url } : {}),
       ...(spec.stereotype !== undefined ? { stereotype: spec.stereotype } : {}),
       ...(spec.stateColors !== undefined ? { stateColors: spec.stateColors } : {}),
+      ...(spec.clusterStyle !== undefined ? { clusterStyle: spec.clusterStyle } : {}),
+      ...(spec.frameStyle !== undefined ? { frameStyle: spec.frameStyle } : {}),
       // stdd T3c: `Cluster#drawU` passes `style.getShadowing()` to `drawUState` (`Cluster.java:315,354`).
       ...(shadowing > 0 ? { shadowing } : {}),
       ...(spec.packageTitle === true ? { packageTitle: true } : {}),
@@ -348,10 +351,14 @@ function materializeCluster(
  *  With `undefined` the lookup missed, `materializeCluster` fell back to
  *  `boundingBox(children)`, and precisely that ink was dropped. */
 /** A leaf spec's kind content (`state-leaf-content.ts`): the json grid or the transition-label block, when present. */
-function leafContentOf(spec: Pick<StateNodeGeo, 'jsonLayout' | 'transitionLabel'>): Partial<StateNodeGeo> {
+function leafContentOf(
+  spec: Pick<StateNodeGeo, 'jsonLayout' | 'transitionLabel' | 'pseudoStyle' | 'boxStyle'>,
+): Partial<StateNodeGeo> {
   return {
     ...(spec.jsonLayout !== undefined ? { jsonLayout: spec.jsonLayout } : {}),
     ...(spec.transitionLabel !== undefined ? { transitionLabel: spec.transitionLabel } : {}),
+    ...(spec.pseudoStyle !== undefined ? { pseudoStyle: spec.pseudoStyle } : {}),
+    ...(spec.boxStyle !== undefined ? { boxStyle: spec.boxStyle } : {}),
   };
 }
 

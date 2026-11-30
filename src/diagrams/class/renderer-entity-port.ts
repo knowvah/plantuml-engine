@@ -58,7 +58,7 @@ import { entityPortRank } from './class-entity-port.js';
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImagePort.java:142-144 */
 const PORT_STROKE_THICKNESS = 1.5;
 
-/** `SName.port` -- the last element of `EntityImagePort#getStyleSignature`
+/** `SName.port` -- the last element of `EntityImagePort#getStyleQuery`
  *  (`root, element, <diagram>, port`).
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImagePort.java:70-73 */
 const PORT_SNAME = 'port';

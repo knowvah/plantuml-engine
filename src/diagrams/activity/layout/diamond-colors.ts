@@ -36,7 +36,7 @@ export function colorSpread(color: string | undefined): { color?: string } {
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vcompact/cond/ConditionalBuilder.java:179-189,300
  */
 export function ifDiamondColors(node: ActivityIf, dispatch: IfBuilderResult, theme: Theme): DiamondColors {
-  // `branch0.getColor() == null ? styleDiamond(withTOBECHANGED(stereotype)).BackGroundColor : ...` (`:81-83`).
+  // `branch0.getColor() == null ? styleDiamond(withStereotype(stereotype)).BackGroundColor : ...` (`:81-83`).
   const open = node.color ?? diamondStereoBack(theme, node.labels);
   if (dispatch.builder === 'long-vertical') return { open };
   if (dispatch.builder === 'long-horizontal')
@@ -71,8 +71,8 @@ export function repeatDiamondColors(
 
 /**
  * `colors.getColor(style, BackGroundColor)` of `Stereogroup#getHColor` (`Stereogroup.java:150-155`) past the inner
- * colours: the diamond style re-signed `withTOBECHANGED(labels)`. The diamond's signature nests `activity`
- * (`StyleSignatureBasic.java:271-273`), so an `activity<<x>>` rule (`skinparam activity { BackgroundColor<<x>> }`,
+ * colours: the diamond style re-signed `withStereotype(labels)`. The diamond's signature nests `activity`
+ * (`StyleQueries.java:64`), so an `activity<<x>>` rule (`skinparam activity { BackgroundColor<<x>> }`,
  * `kizofi-56`) reaches it too. aar-T4a.
  */
 export function diamondStereoBack(theme: Theme, labels: readonly string[] | undefined): string | undefined {

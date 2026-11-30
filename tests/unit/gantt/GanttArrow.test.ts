@@ -11,7 +11,7 @@ import { UPath } from '../../../src/core/klimt/shape/UPath.js';
 import type { UPolygon } from '../../../src/core/klimt/shape/UPolygon.js';
 import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
 import { RealUtils } from '../../../src/core/real/RealUtils.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import type { GArrowType } from '../../../src/diagrams/gantt/core/GArrowType.js';
 import type { GSide } from '../../../src/diagrams/gantt/core/GSide.js';
 import { TaskAttribute } from '../../../src/diagrams/gantt/core/TaskAttribute.js';
@@ -29,7 +29,7 @@ import { day, measurer, styleBuilder, taskOf, timeScale } from './draw/helpers/d
 const START = TaskAttribute.START;
 const END = TaskAttribute.END;
 const SET = HColorSet.instance();
-const style = StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'arrow').getMergedStyle(styleBuilder)!;
+const style = styleBuilder.getMergedStyle(StyleQueries.GANTTDIAG_ARROW)!;
 /** plantuml.skin:402-405 `ganttDiagram { arrow { LineThickness 1.5 } }`. */
 const ARROW_THICKNESS = 1.5;
 

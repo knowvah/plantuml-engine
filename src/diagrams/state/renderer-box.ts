@@ -45,25 +45,24 @@ import { rect, line, text, path } from '../../core/svg.js';
 // styled runs / table the sizer measured -- see `state-sizing-creole.ts`.
 import type { Paint } from '../../core/paint.js';
 import { styledLines } from './state-sizing-creole.js';
-import {
-  STATE_DEFAULT_BACKGROUND,
-  resolveStateFillBucketed,
-  resolveStateBorder,
-  resolveStateFontColor,
-  resolveStateFontSize,
-  resolveStateBoxRadius,
-  textAscent,
-  stateBorderStrokeAttrs,
-  stateFontFamily,
-} from './state-render-colors.js';
-import { STATE_DESCRIPTION_BUCKET, STATE_NAME_BUCKET } from './state-bucket-colors.js';
-import { nameBlockLeft, renderZonedLeafBox, resolveLeafZoneFills } from './renderer-box-zones.js';
+import { textAscent, stateFontFamily } from './state-render-colors.js';
+import { fallbackBoxStyle, type StateBoxStyle } from './state-box-style.js';
+import { nameBlockLeft, renderZonedLeafBox } from './renderer-box-zones.js';
 import { stateShadowFilterUrl } from './state-shadow.js';
 import { isOOSymbolStereotype, renderOOSymbol } from './renderer-box-symbol.js';
 
 export { isOOSymbolStereotype, renderOOSymbol };
 
-const STATE_BOX_RX = 12.5;
+/** The box's stroke attributes off its style (`Style#getStroke(Colors)`, `Style.java:339-345`). */
+function strokeAttrs(box: StateBoxStyle): { strokeWidth: number; strokeDasharray?: string } {
+  return {
+    strokeWidth: box.strokeWidth,
+    ...(box.strokeDasharray !== undefined ? { strokeDasharray: box.strokeDasharray } : {}),
+  };
+}
+
+/** `URectangle`'s halving: the SVG `rx` of a `RoundCorner` (`UGraphicSvg`/`DriverRectangleSvg`). */
+const radiusOf = (box: StateBoxStyle): number => box.roundCorner / 2;
 import {
   ENTITY_IMAGE_MARGIN as MARGIN,
   ENTITY_IMAGE_MARGIN_LINE as MARGIN_LINE,
@@ -107,6 +106,8 @@ export function renderStateTextLines(
   opts: {
     readonly fill?: string;
     readonly fontSize?: number;
+    /** ssq T7: the zone's family; the theme's state family when absent. */
+    readonly fontFamily?: string;
     readonly back?: Paint;
     readonly fontWeight?: '700';
     /** stdd T5a -- see `renderStateTable`'s `ruleStroke`. */
@@ -116,8 +117,9 @@ export function renderStateTextLines(
   // mission G4 S16: `skinparam stateFontSize<<X>>` -- see
   // `state-render-colors.ts#resolveStateFontSize`'s own doc comment.
   const fontSize = opts.fontSize ?? stateNameFontSizeOf(theme);
+  const fontFamily = opts.fontFamily ?? stateFontFamily(theme);
   const style = {
-    fontFamily: stateFontFamily(theme),
+    fontFamily,
     fill: opts.fill ?? '#000000',
     ...(opts.back !== undefined ? { back: opts.back } : {}),
     ...(opts.fontWeight !== undefined ? { fontWeight: opts.fontWeight } : {}),
@@ -129,7 +131,7 @@ export function renderStateTextLines(
     const height = ln.height === 0 ? fontSize : ln.height;
     if (ln.table !== undefined) {
       out += renderStateTable(ln.table, xForLine(ln), lineTop + TABLE_STRIPE_MARGIN_Y, {
-        fontFamily: stateFontFamily(theme),
+        fontFamily,
         fontSize,
         fill: style.fill,
         ascent,
@@ -183,11 +185,9 @@ function renderUnmeasuredFallback(node: StateNodeGeo, theme: Theme, box: string)
  * 109.8889`, EXACT match.
  * @see ~/git/plantuml/.../svek/image/EntityImageStateEmptyDescription.java
  */
-function renderEmptyDescription(node: StateNodeGeo, theme: Theme, box: string, fill: Paint): string {
+function renderEmptyDescription(node: StateNodeGeo, theme: Theme, box: string, style: StateBoxStyle): string {
   const headerLines = node.headerLines!;
-  // mission G4 S16: `skinparam stateFontSize<<X>>` -- see
-  // `state-render-colors.ts#resolveStateFontSize`'s own doc comment.
-  const fontSize = resolveStateFontSize(node, theme, stateNameFontSizeOf(theme));
+  const fontSize = style.name.fontSize;
   const ascent = textAscent(fontSize);
   const textBlockHeight = headerLines.length * fontSize;
   const yDesc = (node.height - textBlockHeight) / 2;
@@ -198,7 +198,7 @@ function renderEmptyDescription(node: StateNodeGeo, theme: Theme, box: string, f
     () => nameBlockLeft(node, headerLines),
     node.y + yDesc + ascent,
     theme,
-    { fill: '#000000', fontSize, back: fill },
+    { fill: style.name.fill, fontSize, fontFamily: style.name.fontFamily, back: style.fill },
   );
   return box + headerMarkup;
 }
@@ -226,15 +226,14 @@ function renderEmptyDescription(node: StateNodeGeo, theme: Theme, box: string, f
  * @see plans/g4-state-svg/ledger.md (S14)
  */
 export function renderSdlReceive(node: StateNodeGeo, theme: Theme): string {
-  const fill = resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND);
-  const border = resolveStateBorder(node, theme);
-  // mission G6 T4: `<style> stateDiagram { RoundCorner N } }` cascade --
-  // see `resolveStateBoxRadius`'s own doc comment.
-  const radius = resolveStateBoxRadius(theme, STATE_BOX_RX);
+  const style = node.boxStyle ?? fallbackBoxStyle(node, theme);
+  const { fill, border } = style;
+  const stroke = strokeAttrs(style);
+  const radius = radiusOf(style);
   const box = rect(node.x, node.y, node.width, node.height, {
     fill,
     stroke: border,
-    ...stateBorderStrokeAttrs(node, theme),
+    ...stroke,
     rx: radius,
     ry: radius,
   });
@@ -250,16 +249,14 @@ export function renderSdlReceive(node: StateNodeGeo, theme: Theme): string {
     lineTo(x0 + textWidth - cornerSize, y0 + textHeight),
     lineTo(x0, y0 + textHeight),
   ].join(' ');
-  const notch = path(d, { stroke: border, ...stateBorderStrokeAttrs(node, theme) });
+  const notch = path(d, { stroke: border, ...stroke });
 
-  // mission G4 S16: `skinparam stateFontSize<<X>>` -- see
-  // `state-render-colors.ts#resolveStateFontSize`'s own doc comment.
-  const fontSize = resolveStateFontSize(node, theme, stateNameFontSizeOf(theme));
+  const fontSize = style.name.fontSize;
   const ascent = textAscent(fontSize);
   // dss T3e site 19: `EntityImageState2.java:80-86,98-99`: the `state` style's FontColor, as a leaf's.
   const label = text(node.x + SDL_MARGIN.x1 + BODY_MARGIN_X, node.y + SDL_MARGIN.y1 + ascent, node.display, {
-    fill: resolveStateFontColor(node, theme, '#000000'),
-    fontFamily: stateFontFamily(theme),
+    fill: style.name.fill,
+    fontFamily: style.name.fontFamily,
     fontSize,
     lengthAdjust: 'spacing',
     textLength: node.headerLines?.[0]?.width ?? 0,
@@ -269,25 +266,23 @@ export function renderSdlReceive(node: StateNodeGeo, theme: Theme): string {
 }
 
 export function renderNormal(node: StateNodeGeo, theme: Theme): string {
-  // mission G4 S10: `state`-element bucket tier -- see `resolveStateFillBucketed`'s own doc comment.
-  const fill = resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND);
-  // G4 S9: `StateBorderColor<<X>>` cascade -- see `resolveStateBorder`'s own
-  // doc comment.
-  const border = resolveStateBorder(node, theme);
-  // mission G6 T4: `<style> stateDiagram { RoundCorner N } }` cascade --
-  // see `resolveStateBoxRadius`'s own doc comment.
-  const radius = resolveStateBoxRadius(theme, STATE_BOX_RX);
+  // ssq T7: the box paints off its own images' merged styles (`state-box-style.ts`), the skin's defaults for a
+  // hand-built geometry with no entity.
+  const style = node.boxStyle ?? fallbackBoxStyle(node, theme);
+  const { fill, border } = style;
+  const stroke = strokeAttrs(style);
+  const radius = radiusOf(style);
   // mission skin-file-loading Batch 2: `EntityImageStateCommon#getShape`
   // sets `deltaShadow` directly on this SAME outline rect (jar draws ONE
   // rect, fill+shadow combined -- unlike the composite shape's own
   // separate shadow-only duplicate, `renderer-composite-box.ts
-  // #renderCompositeMeasured`) -- see `StateNodeGeo.shadowing`'s own doc
-  // comment for the per-kind eligibility gate this reads (`undefined`/`0`
+  // #renderCompositeMeasured`) -- see `StateNodeGeo.shadowing`'s own
+  // doc comment for the per-kind eligibility gate this reads (`undefined`/`0`
   // for every pre-Batch-2 fixture, byte-identical `rect()` call).
   const box = rect(node.x, node.y, node.width, node.height, {
     fill,
     stroke: border,
-    ...stateBorderStrokeAttrs(node, theme),
+    ...stroke,
     rx: radius,
     ry: radius,
     ...(node.shadowing !== undefined && node.shadowing > 0 ? { filter: stateShadowFilterUrl() } : {}),
@@ -298,48 +293,42 @@ export function renderNormal(node: StateNodeGeo, theme: Theme): string {
   }
 
   if (node.emptyDescription === true) {
-    return renderEmptyDescription(node, theme, box, fill);
+    return renderEmptyDescription(node, theme, box, style);
   }
 
-  // mission G4 S16: `skinparam stateFontSize<<X>>` -- see
-  // `state-render-colors.ts#resolveStateFontSize`'s own doc comment; jar-
-  // verified `laferu-31-tice836` (font-size 30, box widened to match the
-  // `state-sizing.ts` measurement this SAME resolution feeds at layout
-  // time).
-  const fontSize = resolveStateFontSize(node, theme, stateNameFontSizeOf(theme));
-  const ascent = textAscent(fontSize);
-  // mission G4 S15: `StateFontColor<<X>>` cascade -- see
-  // `resolveStateFontColor`'s own doc comment.
-  // dss T3c: the name and the description are two zones (`EntityImageState.java:89-92`), each with its own FontColor.
-  const nameFont = resolveStateFontColor(node, theme, '#000000', STATE_NAME_BUCKET);
-  const descriptionFont = resolveStateFontColor(node, theme, '#000000', STATE_DESCRIPTION_BUCKET);
+  // dss T3c: the name and the description are two zones (`EntityImageState.java:89-92`), each with its own font.
+  const { name, description } = style;
+  const nameAscent = textAscent(name.fontSize);
   // unwind2-S11: `applyColor` puts the fill on the `ug` both text blocks
   // draw with (`EntityImageState.java` `drawU`), a sprite's tint back.
-  const textOpts = { fill: nameFont, fontSize, back: fill };
+  const nameOpts = { fill: name.fill, fontSize: name.fontSize, fontFamily: name.fontFamily, back: fill };
   // ubt-T2b: `ug = ug.apply(stroke)` (`EntityImageState.java:130-132`) is the `ug` the
   // fields draw with (`:162`), so a creole table's rules take the state's own stroke.
-  const bodyOpts = { ...textOpts, fill: descriptionFont, tableRuleStroke: stateBorderStrokeAttrs(node, theme) };
+  const bodyOpts = {
+    fill: description.fill,
+    fontSize: description.fontSize,
+    fontFamily: description.fontFamily,
+    back: fill,
+    tableRuleStroke: stroke,
+  };
   const headerMarkup = renderStateTextLines(
     node.headerLines,
     () => nameBlockLeft(node, node.headerLines!),
-    node.y + MARGIN + ascent,
+    node.y + MARGIN + nameAscent,
     theme,
-    textOpts,
+    nameOpts,
   );
 
   // `yLine = MARGIN + dimName.getHeight() + MARGIN_LINE` (EntityImageState.java:136): the name block's own height,
   // each line's as `renderStateTextLines` advances it (a rolled-back formula is 24 high, not one font size).
-  const dividerY = node.y + MARGIN + nameBlockHeight(node.headerLines, fontSize) + MARGIN_LINE;
-  const divider = line(node.x, dividerY, node.x + node.width, dividerY, {
-    stroke: border,
-    ...stateBorderStrokeAttrs(node, theme),
-  });
+  const dividerY = node.y + MARGIN + nameBlockHeight(node.headerLines, name.fontSize) + MARGIN_LINE;
+  const divider = line(node.x, dividerY, node.x + node.width, dividerY, { stroke: border, ...stroke });
 
   const bodyLines = node.bodyLines ?? [];
   const bodyMarkup = renderStateTextLines(
     bodyLines,
     () => node.x + MARGIN,
-    dividerY + MARGIN_LINE + ascent,
+    dividerY + MARGIN_LINE + textAscent(description.fontSize),
     theme,
     bodyOpts,
   );
@@ -351,7 +340,9 @@ export function renderNormal(node: StateNodeGeo, theme: Theme): string {
     : '';
 
   // dss T3c: zones that differ are drawn by `RoundedContainer`, which replaces the single filled rect.
-  const zones = resolveLeafZoneFills(node, theme);
-  const shape = zones === undefined ? box : renderZonedLeafBox(node, { zones, border, radius, dividerY, theme });
+  const shape =
+    style.zones === undefined
+      ? box
+      : renderZonedLeafBox(node, { zones: style.zones, border, radius, dividerY, stroke });
   return shape + divider + symbol + headerMarkup + bodyMarkup;
 }

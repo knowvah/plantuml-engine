@@ -21,7 +21,8 @@ import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Stereotype } from '../../core/stereo/Stereotype.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import { EntityImageState } from '../../core/svek/image/EntityImageState.js';
 import { InnerActivity } from '../../core/svek/InnerActivity.js';
 import { asPaintColor, type PaintColor } from '../../core/svek/image/leaf-image-support.js';
@@ -113,8 +114,8 @@ export class GroupMakerActivity {
   }
 
   /** `{root, element, activityDiagram, group}`. @see GroupMakerActivity.java:108-110 */
-  getDefaultStyleDefinitionGroup(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'group');
+  getDefaultStyleDefinitionGroup(): StyleQuery {
+    return StyleQueries.ACTIVITYDIAG_GROUP;
   }
 
   /** `new DotData(diagram, group, links, group.leafs(), new InnerGroupHierarchy(), ALL)`. @see GroupMakerActivity.java:120-121 */
@@ -145,7 +146,7 @@ export class GroupMakerActivity {
     const back = this.group.getColors().getColor(ColorType.BACK);
     const backColor = back === undefined ? getHtmlColor(diagram, stereo, BACKGROUND) : asPaintColor(back);
 
-    const style = this.getDefaultStyleDefinitionGroup().getMergedStyle(skinParam.getCurrentStyleBuilder());
+    const style = skinParam.getCurrentStyleBuilder().getMergedStyle(this.getDefaultStyleDefinitionGroup());
     if (style === undefined) throw new Error('NullPointerException: no group style merged');
 
     const image = new ActivityLegacySvekResult({

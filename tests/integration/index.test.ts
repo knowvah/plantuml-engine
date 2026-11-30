@@ -357,14 +357,12 @@ describe('three-stage theme resolution', () => {
     expect(svg).toContain('background:#CCDDEE;');
   });
 
-  it('a bare top-level <style> backgroundcolor is no selector: the jar keeps #FFFFFF (dss T1a)', async () => {
+  it('a bare top-level <style> property is a style error, as the jar (RawStyleParser.java:212-216, sie T8)', async () => {
     const source = ['@startuml', '<style>', 'backgroundcolor: #CDE', '</style>', 'Alice -> Bob : hi', '@enduml'].join(
       '\n',
     );
     const svg = await render(source);
-    expectNoErrorDiagram(svg);
-    expect(svg).toContain('background:#FFFFFF;');
-    expect(svg).not.toContain('#CDE');
+    expect(svg).toContain("Error in style definition: Property 'backgroundcolor' declared outside of any block");
   });
 
   it('output is unchanged when no skinparam or style blocks are present', async () => {

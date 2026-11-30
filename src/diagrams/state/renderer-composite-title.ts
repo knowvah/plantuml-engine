@@ -4,7 +4,6 @@
  * out of `renderer-composite-box.ts` (500-line cap).
  */
 import type { StateNodeGeo, StateTextLine } from './state-geo-types.js';
-import type { Theme } from '../../core/theme.js';
 import { ENTITY_IMAGE_MARGIN as MARGIN } from '../../core/svek/IEntityImage.js';
 
 /** The creole block's width: the widest line (`XDimension2D#mergeTB`). */
@@ -14,9 +13,10 @@ export function textBlockWidth(lines: readonly StateTextLine[]): number {
   return out;
 }
 
-/** `state.name { HorizontalAlignment }` (`plantuml.skin:284` center), a skin's root included. */
-export function stateNameAlignment(theme: Theme): 'left' | 'center' | 'right' {
-  return theme.colors.graph.stateNameHorizontalAlignment ?? 'center';
+/** `state.name { HorizontalAlignment }` (`plantuml.skin:284` center), read by `state-cluster-style.ts`; the skin's
+ *  default for a hand-built geometry. */
+export function stateNameAlignment(node: StateNodeGeo): 'left' | 'center' | 'right' {
+  return node.clusterStyle?.alignment ?? 'center';
 }
 
 /** `HorizontalAlignment#draw` (`HorizontalAlignment.java:79-90`) over the cluster's width with `xpadding = MARGIN`. */
@@ -31,9 +31,8 @@ export function titleLineX(
   node: StateNodeGeo,
   lines: readonly StateTextLine[],
   blockX: number,
-  theme: Theme,
 ): (ln: StateTextLine) => number {
-  const align = stateNameAlignment(theme);
+  const align = stateNameAlignment(node);
   const blockWidth = textBlockWidth(lines);
   return (ln) => {
     if (align === 'left') return node.x + blockX;

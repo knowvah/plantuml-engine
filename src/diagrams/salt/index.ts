@@ -45,7 +45,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { resolveScaleFactor } from '../../core/scale-command.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { BODY_ANCHOR } from '../../core/TextBlockExporter.js';
 import type { PSystemSalt } from './PSystemSalt.js';
 import { createSaltDiagram } from './PSystemSaltFactory.js';
@@ -198,9 +198,7 @@ function textBlockInk(textBlock: TextBlock, stringBounder: StringBounder): InkBo
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:510-516
  */
 function calculateMargin(diagram: PSystemSalt): ClockwiseTopRightBottomLeft {
-  const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-    diagram.getSkinParam().getCurrentStyleBuilder(),
-  );
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
   if (style?.hasValue('Margin') === true) return style.getMargin();
   return diagram.getDefaultMargins();
 }

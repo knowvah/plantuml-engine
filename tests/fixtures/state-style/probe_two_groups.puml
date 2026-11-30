@@ -1,0 +1,9 @@
+@startuml
+<style>
+stateDiagram {
+  .one { BackGroundColor lightblue }
+  .two { FontColor red }
+}
+</style>
+state A <<one>> <<two>>
+@enduml

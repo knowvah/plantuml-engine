@@ -59,8 +59,8 @@ function arrowFontFace(raw: string | undefined): Pick<FontSpec, 'weight' | 'styl
  * resolves to EXACTLY `{ family: theme.fontFamily, size: 13, color:
  * '#000000' }`. `color` falls through `arrowFontColor` (`<style> arrow
  * { FontColor }` / `skinparam arrowFontColor` / `skinparam
- * defaultFontColor`, last-declared-wins per `StyleStorage
- * #computeMergedStyle`, `style/StyleStorage.java:102-116`) to
+ * defaultFontColor`, last-declared-wins per `StyleIndex
+ * #computeMergedStyle`, `style/StyleIndex.java:220-229`) to
  * {@link ARROW_LABEL_DEFAULT_COLOR}.
  */
 export function resolveArrowLabelFont(theme: Theme): ArrowLabelFont {

@@ -9,7 +9,18 @@
  *      (registers CommandFactoryNoteOnEntity/NoteOnLink/Note for "state")
  */
 
+import type { Entity } from '../../core/abel/Entity.js';
 import type { StateDiagramAST, NotePosition, Transition } from './ast.js';
+import type { ParseState } from './state-parse-state.js';
+import {
+  createAttachedNote,
+  createFreeNote,
+  lastLinkTransition,
+  noteColorsOf,
+  POSITION_OF,
+} from './state-note-entities.js';
+import { CucaNote } from '../../core/abel/CucaNote.js';
+import { Display } from '../../core/klimt/creole/Display.js';
 import { removeEmptyColumns } from '../../core/annotations/commands.js';
 
 /**
@@ -69,6 +80,8 @@ export type PendingNote =
       color?: string;
       /** stdd T3d: the opener's raw `[[...]]` token (`CommandFactoryNoteOnEntity.java:241-244`). */
       url?: string;
+      /** cms T8: the host entity, resolved by the opener on pass THREE (`state-note-entities.ts#noteHost`). */
+      host?: Entity;
       /**
        * `'brace'` for the `note <pos> [of X] {` opener, closed by a bare
        * `}` instead of `end note`.
@@ -77,7 +90,7 @@ export type PendingNote =
       closer?: 'brace';
     }
   | { kind: 'freestanding'; alias: string; textLines: string[]; color?: string }
-  | { kind: 'link'; transitions: readonly Transition[]; position: NotePosition; textLines: string[]; color?: string };
+  | { kind: 'link'; position: NotePosition; textLines: string[]; color?: string };
 
 /** True if `line` is the closer for `note` (`}` for a brace note, else `end note`). */
 export function isNoteCloser(note: PendingNote, line: string): boolean {
@@ -100,8 +113,9 @@ export function stripQuotes(s: string): string {
  *
  * Append an attached (`note <pos> [of <State>]`) note with a generated id.
  * Returns the generated id so the caller can update `lastEntity` — upstream
- * unconditionally sets `lastEntity` to every leaf it creates, notes included.
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:218-228
+ * unconditionally sets `lastEntity` to every leaf it creates, notes included
+ * (`reallyCreateLeaf`, `CucaDiagram.java:218-228`; the note's own leaf is made
+ * by `state-note-entities.ts`, cms T8).
  */
 export function addNote(
   ast: StateDiagramAST,
@@ -145,57 +159,35 @@ export function addFreestandingNote(
 }
 
 /**
- * Returns the created note's id (to become the new `lastEntity`), or
- * `undefined` if the note was dropped — an `attached` note whose target
- * could not be resolved (no explicit `of <State>` and no `lastEntity` to
- * fall back to) mirrors upstream's
- * `CommandExecutionResult.error("Nothing to note to")` — here, a silent
- * no-op instead of a thrown error. A `link` note never has an id (it
- * attaches to a transition, not a leaf) and never updates `lastEntity` —
- * mirrors `CommandFactoryNoteOnLink#executeInternal`, which only calls
- * `link.addNote(...)`, never `diagram.setLastEntity(...)`.
- *
- * mission G4 S10: `nextTick` is a caller-supplied `ps.creationCounter`
- * consumer (`() => nextCreationIndex(ps)`) rather than a raw number — an
- * ATTACHED note burns ONE extra tick (`StateNote.creationIndex`'s own doc
- * comment) before its own, so this needs two SEQUENTIAL calls, not one
- * value; `undefined` for a `'link'` note (never ticked, see
- * `applyNoteOnLink`'s own doc comment) or when the caller passes none (test
- * literals predating this mission).
- * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java:298-301
+ * Finalizes a multi-line note at its closer, on the note kind's own pass: an attached note becomes its NOTE leaf and
+ * link on its host (`createAttachedNote`), a free note its NOTE leaf (`createFreeNote`), a link note goes on
+ * `getLastLink()`'s transition. The opener already raised each command's error. Returns the new leaf's record id
+ * (the new `lastEntity`); a link note has none (`CommandFactoryNoteOnLink` never sets `lastEntity`).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:298-301
  */
-export function finalizePendingNote(
-  ast: StateDiagramAST,
-  note: PendingNote,
-  scopeId: string,
-  nextTick?: () => number,
-): string | undefined {
+export function finalizePendingNote(ps: ParseState, note: PendingNote, scopeId: string): string | undefined {
   const text = removeEmptyColumns(note.textLines).join('\n');
   if (note.kind === 'attached') {
-    if (note.target === undefined) return undefined;
-    nextTick?.(); // burned GMN quark-name tick -- see StateNote.creationIndex's doc
-    const creationIndex = nextTick?.();
-    const id = addNote(ast, note.position, note.target, text, {
+    if (note.host === undefined || note.target === undefined) return undefined;
+    const id = addNote(ps.ast, note.position, note.target, text, {
       implicitTarget: note.implicitTarget,
       scopeId,
-      ...(creationIndex !== undefined ? { creationIndex } : {}),
       ...(note.color !== undefined ? { color: note.color } : {}),
       ...(note.url !== undefined ? { url: note.url } : {}),
     });
-    // The note's `Link` ctor ticks too (`CommandFactoryNoteOnEntity.java:344-355`,
-    // `Link.java:135`); the next entity skips that slot.
-    nextTick?.();
+    createAttachedNote(ps, note.host, ps.ast.notes!.at(-1)!, note.position);
     return id;
   }
   if (note.kind === 'link') {
-    applyNoteOnLink(note.transitions, text, note.position, note.color);
+    const t = lastLinkTransition(ps);
+    if (typeof t !== 'string') applyNoteOnLink(ps, t, text, note.position, note.color);
     return undefined;
   }
-  const creationIndex = nextTick?.();
-  return addFreestandingNote(ast, note.alias, text, scopeId, {
-    ...(creationIndex !== undefined ? { creationIndex } : {}),
+  const id = addFreestandingNote(ps.ast, note.alias, text, scopeId, {
     ...(note.color !== undefined ? { color: note.color } : {}),
   });
+  createFreeNote(ps, note.alias, ps.ast.notes!.at(-1)!);
+  return id;
 }
 
 /**
@@ -229,24 +221,19 @@ export const NOTE_ON_LINK_MULTI_RE = new RegExp(
 );
 
 /**
- * Attach `text` as the `linkNote` (+ `linkNotePosition`) of the last
- * transition — mirrors `Link#addNote`/`diagram.getLastLink()`. Silent
- * no-op with no prior transition (upstream:
- * `CommandExecutionResult.error("No link defined")`).
- *
- * Takes the LIVE transitions array of whichever scope is currently open
- * (the caller passes `currentScope(ps).transitions`) rather than the root
- * AST — a `note on link` line inside a composite state must attach to the
- * last transition parsed WITHIN that composite's scope, not a top-level one.
+ * Attach `text` as the `linkNote` (+ `linkNotePosition`) of `last`, the transition of `getLastLink()` (cms T8,
+ * `state-note-entities.ts#lastLinkTransition`): `link.addNote(CucaNote.build(display, position, colors))`.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnLink.java#executeInternal
  */
 export function applyNoteOnLink(
-  transitions: readonly Transition[],
+  ps: ParseState,
+  last: Transition,
   text: string,
   position: NotePosition,
   color?: string,
 ): void {
-  const last = transitions.at(-1);
-  if (last === undefined) return;
+  const display = Display.getWithNewlines(ps.diagram.getPragma(), text);
+  last.link?.addNote(CucaNote.build(display, POSITION_OF[position], noteColorsOf(color)));
   last.linkNote = text;
   last.linkNotePosition = position;
   // stdd T5b: `link.addNote(CucaNote.build(display, position, colors))` (`CommandFactoryNoteOnLink.java:217-218`).

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T06:49:48.337Z",
+  "generatedAt": "2026-11-29T08:08:06.465Z",
   "fixtures": [
     {
       "slug": "activity-legacy1-example-0",
@@ -941,10 +941,10 @@
     {
       "slug": "dagugu-60-zuli109",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "dajafo-57-fexi530",
@@ -3787,10 +3787,10 @@
     {
       "slug": "mucajo-31-lifo004",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "mufepu-87-vuje381",
@@ -4001,10 +4001,10 @@
     {
       "slug": "nekote-79-pori818",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "nepevi-24-dune081",
@@ -5227,10 +5227,10 @@
     {
       "slug": "sabafe-32-viju467",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "sabini-14-zeto228",
@@ -6796,10 +6796,10 @@
     {
       "slug": "xexuza-21-kifa053",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "xibuvu-39-nasi818",
@@ -7286,10 +7286,10 @@
     {
       "slug": "zinano-86-zeke427",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "zinisu-57-buma865",

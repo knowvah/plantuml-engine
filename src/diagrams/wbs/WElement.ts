@@ -15,7 +15,8 @@ import type { Stereotype } from '../../core/stereo/Stereotype.js';
 import { MergeStrategy } from '../../core/style/MergeStrategy.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import { IdeaShape } from '../mindmap/IdeaShape.js';
 
 /** Java dereferences a `null` merged style (an NPE); the port throws at the same point, as `mindmap/Idea.ts`. */
@@ -118,35 +119,21 @@ export class WElement {
    * Upstream: `@DuplicateCode(reference = "Idea")`.
    * @see WElement.java:75-101
    */
-  private getDefaultStyleDefinitionNode(level: number): StyleSignatureBasic {
+  private getDefaultStyleDefinitionNode(level: number): StyleQuery {
     if (level === 0)
       if (this.shape === IdeaShape.NONE)
-        return StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node', 'rootNode', 'boxless')
-          .addStereotype(this.stereotype)
-          .addLevel(level);
-      else
-        return StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node', 'rootNode')
-          .addStereotype(this.stereotype)
-          .addLevel(level);
+        return StyleQueries.WBSDIAG_NODE_ROOT_BOXLESS.withStereotype(this.stereotype).addLevel(level);
+      else return StyleQueries.WBSDIAG_NODE_ROOT.withStereotype(this.stereotype).addLevel(level);
 
     if (this.shape === IdeaShape.NONE && this.isLeaf())
-      return StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node', 'leafNode', 'boxless')
-        .addStereotype(this.stereotype)
-        .addLevel(level);
+      return StyleQueries.WBSDIAG_NODE_LEAF_BOXLESS.withStereotype(this.stereotype).addLevel(level);
 
-    if (this.isLeaf())
-      return StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node', 'leafNode')
-        .addStereotype(this.stereotype)
-        .addLevel(level);
+    if (this.isLeaf()) return StyleQueries.WBSDIAG_NODE_LEAF.withStereotype(this.stereotype).addLevel(level);
 
     if (this.shape === IdeaShape.NONE)
-      return StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node', 'boxless')
-        .addStereotype(this.stereotype)
-        .addLevel(level);
+      return StyleQueries.WBSDIAG_NODE_BOXLESS.withStereotype(this.stereotype).addLevel(level);
 
-    return StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node')
-      .addStereotype(this.stereotype)
-      .addLevel(level);
+    return StyleQueries.WBSDIAG_NODE.withStereotype(this.stereotype).addLevel(level);
   }
 
   /**

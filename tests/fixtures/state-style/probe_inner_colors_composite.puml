@@ -1,0 +1,5 @@
+@startuml
+state C <<#gold;line:red;text:blue>> {
+  state D
+}
+@enduml

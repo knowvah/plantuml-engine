@@ -31,7 +31,7 @@ import type { XDimension2D } from '../../../src/core/klimt/geom/XDimension2D.js'
 import { XPoint2D } from '../../../src/core/klimt/geom/XPoint2D.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import type { Style } from '../../../src/core/style/Style.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import type { SkinParam } from '../../../src/diagrams/mindmap/mindmap-skin-param.js';
 import { ITFLeaf } from '../../../src/diagrams/wbs/ITFLeaf.js';
@@ -68,7 +68,7 @@ interface FakeIdea extends WElementSlice {
 
 function fakeIdea(skin: SkinParam, text: string, shape: IdeaShape, level = 2): FakeIdea {
   const names = shape === IdeaShape.NONE ? (['leafNode', 'boxless'] as const) : (['leafNode'] as const);
-  const signature = StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'node', ...names).addLevel(level);
+  const signature = StyleQuery.of3('root', 'element', 'wbsDiagram', 'node', ...names).addLevel(level);
   const geometry: { position: UTranslate; dimension: XDimension2D }[] = [];
   return {
     geometry,
@@ -76,7 +76,7 @@ function fakeIdea(skin: SkinParam, text: string, shape: IdeaShape, level = 2): F
     getLabel: () => Display.getWithNewlines(Pragma.createEmpty(), text),
     getShape: () => shape,
     getStereotype: () => undefined,
-    getStyle: (): Style => signature.getMergedStyle(skin.getCurrentStyleBuilder())!,
+    getStyle: (): Style => skin.getCurrentStyleBuilder().getMergedStyle(signature)!,
     getStyleBuilder: () => skin.getCurrentStyleBuilder(),
     withBackColor: (s) => s,
     setGeometry: (position, dimension) => geometry.push({ position, dimension }),

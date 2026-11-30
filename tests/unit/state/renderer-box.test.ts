@@ -14,8 +14,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { renderNormal } from '../../../src/diagrams/state/renderer-box.js';
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
-import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
+import { defaultTheme } from '../../../src/core/theme.js';
 
 function makeNode(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
   return {
@@ -33,44 +35,36 @@ function makeNode(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
   };
 }
 
-describe('renderNormal — stateFontSize<<X>> (mission G4 S16)', () => {
+/** The state source's SVG through the real pipeline (parse, entity styles, layout, render). */
+function render(...lines: string[]): string {
+  return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
+}
+
+describe('renderNormal — stateFontSize<<X>> (mission G4 S16, ssq T7: the name zone style)', () => {
+  const OVERRIDE = 'skinparam stateFontSize<<Foo>> 30';
+
   it('renders the header text at the theme default font-size with no override', () => {
-    const svg = renderNormal(makeNode(), defaultTheme);
-    expect(svg).toContain(`font-size="${defaultTheme.fontSize}"`);
+    expect(render('state state1')).toContain(`font-size="${defaultTheme.fontSize}"`);
   });
 
   it('renders the header text at the stereotype-scoped font-size override', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateFontSizeByStereo: { foo: 30 } } },
-    });
-    const svg = renderNormal(makeNode({ stereotype: 'Foo' }), theme);
-    expect(svg).toContain('font-size="30"');
+    expect(render(OVERRIDE, 'state state1 <<Foo>>')).toContain('font-size="30"');
   });
 
   it('positions the divider line using the OVERRIDDEN font size (jar-verified laferu-31-tice836: y="47")', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateFontSizeByStereo: { foo: 30 } } },
-    });
-    const svg = renderNormal(makeNode({ stereotype: 'Foo' }), theme);
-    expect(svg).toContain('y1="47"');
+    expect(render(OVERRIDE, 'state state1 <<Foo>>')).toMatch(/<line x1="7" y1="47" /);
   });
 
-  it("positions the header baseline using the OVERRIDDEN font size (jar-verified laferu-31-tice836: y=35.3333, formatted to 3dp downstream by core/svg.ts#attrs -- T7 dropped the state engine's own pre-rounding, so assert the raw pre-emission value)", () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateFontSizeByStereo: { foo: 30 } } },
-    });
-    const svg = renderNormal(makeNode({ stereotype: 'Foo' }), theme);
-    const match = /text x="17" y="([\d.]+)"/.exec(svg);
+  it('positions the header baseline using the OVERRIDDEN font size (laferu-31-tice836: y=35.3333)', () => {
+    const match = /<text [^>]*y="([\d.]+)"[^>]*font-size="30"/.exec(render(OVERRIDE, 'state state1 <<Foo>>'));
     expect(match).not.toBeNull();
     expect(Number(match![1])).toBeCloseTo(35.3333, 3);
   });
 
   it('does not apply the override to a state with a DIFFERENT stereotype', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateFontSizeByStereo: { foo: 30 } } },
-    });
-    const svg = renderNormal(makeNode({ stereotype: 'bar' }), theme);
+    const svg = render(OVERRIDE, 'state state1 <<bar>>');
     expect(svg).toContain(`font-size="${defaultTheme.fontSize}"`);
+    expect(svg).not.toContain('font-size="30"');
   });
 });
 
@@ -99,55 +93,45 @@ describe('renderNormal — shadow (mission skin-file-loading Batch 2)', () => {
  * leaf `A`: two paths (`#AAA`, `#BBB`), `rect fill="none"`, two identical `<line>`s, name text
  * `#111`, description text `#222`.
  */
-describe('renderNormal -- name/description zones (dss T3c)', () => {
-  const zoned = deepMergeTheme(defaultTheme, {
-    colors: {
-      elements: {
-        'state.name': { background: '#AAAAAA', font: '#111111' },
-        'state.description': { background: '#BBBBBB', font: '#222222' },
-      },
-    },
-  });
-  const node = makeNode({
-    x: 7,
-    y: 32,
-    width: 50,
-    height: 50,
-    headerLines: [{ text: 'A', width: 9.362 }],
-    bodyLines: [{ text: 'd1', width: 15.575 }],
-  });
+describe('renderNormal -- name/description zones (dss T3c, ssq T7)', () => {
+  const zoneStyle = (name: string, description: string): string[] => [
+    '<style>',
+    'stateDiagram {',
+    `  name { BackGroundColor ${name}`,
+    '    FontColor #111111 }',
+    `  description { BackGroundColor ${description}`,
+    '    FontColor #222222 }',
+    '}',
+    '</style>',
+  ];
+  const zoned = (...extra: string[]): string => render(...zoneStyle('#AAAAAA', '#BBBBBB'), ...extra, 'A : d1');
+  const count = (svg: string, needle: string): number => svg.split(needle).length - 1;
 
   it('draws the north and south zone paths with their own fills, an unfilled outline, and both dividers', () => {
-    const svg = renderNormal(node, zoned);
-    expect(svg).toContain(
-      '<path d="M19.5,32 L44.5,32 A12.5,12.5 0 0 1 57,44.5 L57,56 L7,56 L7,44.5 A12.5,12.5 0 0 1 19.5,32" fill="#AAA"/>',
-    );
-    expect(svg).toContain(
-      '<path d="M7,56 L57,56 L57,69.5 A12.5,12.5 0 0 1 44.5,82 L19.5,82 A12.5,12.5 0 0 1 7,69.5 L7,56" fill="#BBB"/>',
-    );
+    const svg = zoned('state A');
+    expect(count(svg, '<path ')).toBe(2);
+    expect(svg).toMatch(/<path d="[^"]*" fill="#AAA"\/>/);
+    expect(svg).toMatch(/<path d="[^"]*" fill="#BBB"\/>/);
     expect(svg).toContain('fill="none"');
-    expect(svg.split('<line ').length - 1).toBe(2);
+    expect(count(svg, '<line ')).toBe(2);
   });
 
   it('colours the name and description text from their own zones', () => {
-    const svg = renderNormal(node, zoned);
-    expect(svg).toContain('fill="#111"');
-    expect(svg).toContain('fill="#222"');
+    const svg = zoned('state A');
+    expect(svg).toMatch(/<text [^>]*fill="#111"[^>]*>A<\/text>/);
+    expect(svg).toMatch(/<text [^>]*fill="#222"[^>]*>d1<\/text>/);
   });
 
   it('keeps one filled rect when both zones resolve to the same colour', () => {
-    const same = deepMergeTheme(defaultTheme, {
-      colors: { elements: { 'state.name': { background: '#AAAAAA' }, 'state.description': { background: '#AAAAAA' } } },
-    });
-    const svg = renderNormal(node, same);
+    const svg = render(...zoneStyle('#AAAAAA', '#AAAAAA'), 'state A', 'A : d1');
     // `applyColor` fills the one shape with the `state` style (EntityImageState.java:134-135), not the zone's.
     expect(svg).toContain('fill="#F1F1F1"');
-    expect(svg.split('<path ').length - 1).toBe(0);
-    expect(svg.split('<line ').length - 1).toBe(1);
+    expect(count(svg, '<path ')).toBe(0);
+    expect(count(svg, '<line ')).toBe(1);
   });
 
   it('ignores an inline colour for the zones when they differ (EntityImageState.java:131-133)', () => {
-    const svg = renderNormal({ ...node, color: '#Red' }, zoned);
+    const svg = zoned('state A #Red');
     expect(svg).toContain('fill="#AAA"');
     expect(svg).not.toContain('#F00');
   });

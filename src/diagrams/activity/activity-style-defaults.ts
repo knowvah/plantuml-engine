@@ -7,7 +7,7 @@
  *
  * WHY THE DEFAULTS LIVE HERE AND NOT IN THE THEME (D2). Upstream's style
  * signature is DIAGRAM-SCOPED -- every activity element resolves through
- * `StyleSignatureBasic.of(root, element, activityDiagram, <sname>)`
+ * `StyleQueries.ACTIVITYDIAG.add(<sname>)` (root, element, activityDiagram, <sname>)
  * (`activitydiagram3/ftile/vertical/FtileBox.java:98` for the action box,
  * `ftile/FtileFactoryDelegator.java:80,84` for the diamond and the arrow,
  * `ftile/Swimlanes.java:127` and `ftile/LaneDivider.java:72` for the
@@ -219,7 +219,7 @@ export const CIRCLE_LINE_THICKNESS = 1;
 /** `activityDiagram { circle { end { LineThickness 1.5 } } }` — the `end`
  * terminal ALONE, overriding the `start, stop, end` block above it. Kept as
  * its own constant rather than folded into a conditional at the call site:
- * upstream gives `end` its own StyleSignature
+ * upstream gives `end` its own StyleQuery
  * (`ftile/vcompact/VCompactFactory.java:97`) distinct from `stop`'s
  * (`:101`) and `start`'s (`:109`), and the split is the whole reason the
  * two values differ.
@@ -237,7 +237,7 @@ export const NOTE_LINE_THICKNESS = 0.5;
 /** `element { LineThickness 0.5 }` — beats the root block's own
  * `LineThickness 1.0` (`:15`) for every SName whose upstream signature
  * contains `SName.element`, via the file-order `OVERWRITE_EXISTING_VALUE`
- * merge (`style/StyleStorage.java:102-116`). `activity`
+ * merge (`style/StyleIndex.java:220-229`). `activity`
  * (`ftile/vertical/FtileBox.java:97-99`), `diamond`
  * (`ftile/FtileFactoryDelegator.java:80`) and `activityBar`
  * (`ftile/vertical/FtileBlackBlock.java:97-99`) each declare no
@@ -265,7 +265,7 @@ const LINE_THICKNESS_DEFAULTS: Readonly<Record<ActivitySName, number>> = {
  * (`activity-text-style.ts`): `element { LineThickness 0.5 }`
  * (`plantuml.skin:93`, D4) beats the skin's own root `1.0`, but a theme's or
  * `<style>`'s `root { }` is merged AFTER `element` in file order with
- * `OVERWRITE_EXISTING_VALUE` (`style/StyleStorage.java:102-116`) and so
+ * `OVERWRITE_EXISTING_VALUE` (`style/StyleIndex.java:220-229`) and so
  * beats IT in turn — `puml-theme-amiga.puml:39`'s `root { LineThickness 1 }`
  * draws `!theme amiga`'s boxes at 1, not the `element` tier's 0.5 (D4,
  * amended). Read via `theme.styleOverrides.root.linethickness`
@@ -282,25 +282,25 @@ const LINE_THICKNESS_DEFAULTS: Readonly<Record<ActivitySName, number>> = {
  * BorderThickness }`, already wired by `skinparam-element-buckets.ts
  * #matchElementLineThicknessKey` for the action box's own border). Jar
  * mechanism: `Snake.create` resolves the edge's `Style` through
- * `StyleSignatureBasic.activityArrow()`, whose SName set is `{root,
+ * `StyleQueries.ACTIVITYDIAG_ACTIVITY_ARROW`, whose SName set is `{root,
  * element, activityDiagram, activity, arrow}` — nested UNDER `activity`,
- * not a sibling of it (`style/StyleSignatureBasic.java:275-277`). A stored
+ * not a sibling of it (`StyleQueries.java:62`). A stored
  * rule matches a lookup when the rule's own SName set is a SUBSET of the
- * lookup's (`StyleSignatureBasic.java:211` `matchAllImpl`,
+ * lookup's (`StyleIndex` matching,
  * `element.key.snames.containsAll(declaration.key.snames)`), so the
  * `activity`-scoped `LineThickness` (declaration `{root,element,
  * activityDiagram,activity}`) qualifies for the arrow lookup too, while
  * the un-nested default `activityDiagram{arrow{LineThickness 1}}`
  * (`plantuml.skin:374`) is a BASE-skin rule loaded before any user
  * skinparam and so loses the `OVERWRITE_EXISTING_VALUE` merge
- * (`style/StyleStorage.java:102-116`) once `ActivityBorderThickness` is
+ * (`style/StyleIndex.java:220-229`) once `ActivityBorderThickness` is
  * set -- `fonebe-54-save009`'s edge draws at stroke-width 10, not 1.
  *
  * add3-T3f: `sname === 'diamond'` carries the SAME tier, for the SAME
- * reason -- `StyleSignatureBasic.activityDiamond()` (`:270-272`) is
+ * reason -- `StyleQueries.ACTIVITYDIAG_ACTIVITY_DIAMOND` (`StyleQueries.java:64`) is
  * `{root, element, activityDiagram, activity, diamond}`, identical in
- * shape to `activityArrow()`'s signature above; `ConditionalBuilder
- * #getStyleSignatureDiamond` (`:101-106`) redeclares that tuple to
+ * shape to `ACTIVITYDIAG_ACTIVITY_ARROW`'s query above; `ConditionalBuilder
+ * #getStyleQueryDiamond` (`:101-106`) redeclares that tuple to
  * resolve the diamond's own border stroke (`:244-246`). `xovano-23-
  * tazo278`: `ActivityBorderThickness 0.1` must reach its `while`
  * diamond's border too, not just its boxes and arrows.

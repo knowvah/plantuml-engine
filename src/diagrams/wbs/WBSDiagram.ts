@@ -23,7 +23,7 @@ import type { ScaleSpec } from '../../core/scale-command.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import { NoStyleAvailableException } from '../../core/style/StyleLoader.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { TitledDiagram } from '../../core/TitledDiagram.js';
 import type { UmlSource } from '../../core/TitledDiagram.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -310,9 +310,9 @@ export class WBSDiagram extends TitledDiagram implements TextBlock {
     let color = colors.getColor(ColorType.LINE);
 
     if (color === undefined) {
-      const style = StyleSignatureBasic.of('root', 'element', 'wbsDiagram', 'arrow')
-        .withTOBECHANGED(stereotype)
-        .getMergedStyle(this.skinParam.getCurrentStyleBuilder());
+      const style = this.skinParam
+        .getCurrentStyleBuilder()
+        .getMergedStyle(StyleQueries.WBSDIAG_ARROW.withStereotype(stereotype));
       if (style === undefined) throw new Error('NullPointerException: no wbsDiagram arrow style');
 
       color = style.value('LineColor').asColor(this.skinParam.getIHtmlColorSet());

@@ -28,7 +28,7 @@
  * param interfaces, and the `EntityImageDescription` class itself.
  *
  * Adaptation seam (this task's explicit charter): upstream's constructor
- * takes an `Entity` backed by `Style`/`StyleSignatureBasic`/`Colors`/
+ * takes an `Entity` backed by `Style`/`StyleQuery`/`Colors`/
  * `Stereotype`/`PortionShower`/`BodyFactory`/`Display` — none of which
  * exist anywhere in this codebase (verified by grep). This port's
  * constructor takes the ALREADY-RESOLVED values those upstream types
@@ -76,7 +76,7 @@
  * file) collapses that two-file interaction into one function — the
  * "IMPORTANT verified finding" the mission brief calls out.
  *
- * Dropped (reported, zero observable effect): `getStyleSignature()`
+ * Dropped (reported, zero observable effect): `getStyleQuery()`
  * (needs the unported `Style` system, same exclusion `Cluster.ts`
  * documents for `getStyle`); `useRankSame` field (grep-verified: assigned
  * once, never read again anywhere in `EntityImageDescription.java` —

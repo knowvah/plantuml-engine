@@ -133,7 +133,8 @@ describe('classification reads note links (`Entity.java:706-708`)', () => {
   it('a note inside a composite linked out makes the composite a cluster', () => {
     const parsed = ast('state Z', 'state A {', 'state B', 'note left of Z : k', '}');
     expect(classifyDiagram(parsed.states, parsed.transitions, parsed.notes).kindOf.get('A')).toBe('cluster');
-    expect(classifyDiagram(parsed.states, parsed.transitions).kindOf.get('A')).toBe('autonom');
+    // cms T9: core `Entity#isAutarkic` reads the note's link from the diagram itself, not from the notes argument.
+    expect(classifyDiagram(parsed.states, parsed.transitions).kindOf.get('A')).toBe('cluster');
   });
 
   it('a note outside linked to a composite inside it leaves the composite autonom', () => {

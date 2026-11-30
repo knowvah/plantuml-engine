@@ -264,14 +264,11 @@ export class ITFComposed extends WBSTextBlock implements ITF {
    * `LineColor` of this node's own style signature, per stereotype. Java
    * dereferences a `null` merged style (an NPE); the port throws there.
    * The colour is overridden by `drawLine`'s `applyStrokeAndLineColor`.
-   * @see ITFComposed.java:220-224
+   * @see ITFComposed.java:222-226
    */
   private getLinkColor(): HColorOrPaint {
-    const styleArrow = this.getIdea()
-      .getStyle()
-      .getSignature()
-      .withTOBECHANGED(this.getIdea().getStereotype())
-      .getMergedStyle(this.getIdea().getStyleBuilder());
+    const query = this.getIdea().getStyle().getQuery().withStereotype(this.getIdea().getStereotype());
+    const styleArrow = this.getIdea().getStyleBuilder().getMergedStyle(query);
     if (styleArrow === undefined) throw new Error('NullPointerException: no wbs link style in the StyleBuilder');
     return asForeground(styleArrow.value('LineColor').asColor(this.skinParam.getIHtmlColorSet()));
   }

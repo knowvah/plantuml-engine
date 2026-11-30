@@ -22,7 +22,8 @@ import { SkinParamColors } from '../../../../core/skin/SkinParamColors.js';
 import type { Stereotype } from '../../../../core/stereo/Stereotype.js';
 import type { Style } from '../../../../core/style/Style.js';
 import type { StyleBuilder } from '../../../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../../../core/style/StyleQuery.js';
 import type { HColor } from '../../../../core/style/Value.js';
 import { asPaintColor, mergedStyleOf } from '../../../../core/svek/image/leaf-image-support.js';
 import { OptionKey } from '../../../../core/tim/EaterOption.js';
@@ -100,13 +101,13 @@ export class FtileBox extends AbstractFtile implements TextBlock {
   private readonly boxSkin: FtileBoxSkin;
 
   /** @see FtileBox.java:97-99 */
-  static getStyleSignature(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'activity');
+  static getStyleQuery(): StyleQuery {
+    return StyleQueries.ACTIVITYDIAG_ACTIVITY;
   }
 
   /** @see FtileBox.java:101-103 */
-  static getStyleSignatureArrow(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'arrow');
+  static getStyleSignatureArrow(): StyleQuery {
+    return StyleQueries.ACTIVITYDIAG_ARROW;
   }
 
   /** @see FtileBox.java:138-149 */
@@ -114,7 +115,7 @@ export class FtileBox extends AbstractFtile implements TextBlock {
     let stereotype = args.stereotype;
     if (stereotype === undefined && args.boxStyle !== undefined) stereotype = args.boxStyle.getStereotype();
     const styleBuilder = args.styleBuilder ?? args.skinParam.getCurrentStyleBuilder();
-    const style = mergedStyleOf(FtileBox.getStyleSignature().withTOBECHANGED(stereotype), styleBuilder);
+    const style = mergedStyleOf(FtileBox.getStyleQuery().withStereotype(stereotype), styleBuilder);
     // `boxStyle` is dereferenced unconditionally in `drawU`/`calculateDimensionFtile` (java:212,240).
     if (args.boxStyle === undefined) throw new Error('NullPointerException: FtileBox has no BoxStyle');
     return new FtileBox(args.skinParam, args.label, args.boxStyle, style);

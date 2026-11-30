@@ -3,7 +3,7 @@
  * `state-commands.ts` purely for the project's 500-line file cap (pure
  * move, no logic changes; mission A4 Phase L iter 13). The declaration
  * family is self-contained: no other rule in `state-commands.ts` reads
- * `ID_ALT`/`STEREO_OPT`/`URL_OPT`/`COLOR_OPT`/`LINECOLOR_OPT`/`TAGS_OPT`/
+ * `ID_ALT`/`STEREOGROUP_OPT`/`STEREOTYPE_OPT`/`URL_OPT`/`COLOR_OPT`/`LINECOLOR_OPT`/`TAGS_OPT`/
  * `BRACE_OR_BEGIN`/`parseTags`. Spread into `COMMANDS` at the same priority
  * position (rules 6-9, composite state / frame / stereotyped leaf / plain
  * leaf) — see `state-commands.ts`'s ordering doc for why order matters.
@@ -12,15 +12,9 @@
 
 import type { State, StateKind } from './ast.js';
 import type { Command } from './state-commands.js';
-import {
-  makeState,
-  addDescriptionLine,
-  pushScope,
-  stereotypeToKind,
-  type ParseState,
-  type Pass,
-} from './state-parse-state.js';
-import { declareState } from './state-parse-resolve.js';
+import { Stereogroup } from '../../core/stereo/Stereogroup.js';
+import { makeState, addDescriptionLine, stereogroupKind, type ParseState, type Pass } from './state-parse-state.js';
+import { declareGroup as declarePackageState, declareState, type FrameDeclaration } from './state-parse-resolve.js';
 import { extractDisplayAndId } from './state-parse-helpers.js';
 
 // ---------------------------------------------------------------------------
@@ -57,7 +51,7 @@ const DQUOTE = '\u0022';
  *  `[%pLN_.]+` (unicode letter/digit/underscore/dot -> ASCII `\w.` here; see
  *  state-transitions.ts's ENT doc for why the ASCII-only charset is an
  *  acknowledged divergence). This must NOT be `\S+`: with everything after
- *  the id optional (STEREO_OPT/URL_OPT/COLOR_OPT), a greedy `\S+` swallows
+ *  the id optional (STEREOGROUP_OPT/URL_OPT/COLOR_OPT), a greedy `\S+` swallows
  *  an immediately-adjacent `<<stereotype>>` whole (no backtrack is ever
  *  forced) — a bare-word alias directly followed by `<<comp>>` (no space)
  *  captured the whole `a<<comp>>` blob as the alias instead of just `a`, so
@@ -65,17 +59,29 @@ const DQUOTE = '\u0022';
  * @see ~/git/plantuml/.../statediagram/command/CommandCreateState.java:84-98 (CODE1-4/DISPLAY1-2) */
 const ID_ALT = String.raw`(?:([\w.]+)(?:\s+as\s+(?:'|${DQUOTE})([^'${DQUOTE}]+)(?:'|${DQUOTE}))?|(?:'|${DQUOTE})([^'${DQUOTE}]+)(?:'|${DQUOTE})(?:\s+as\s+([\w.]+))?)`;
 
-/** Optional `<<stereotype>>` — upstream's real grammar accepts one or more
- *  of anything but `<`/`>` (`StereotypePattern.umandatory`'s UBrex
- *  `<< 〇+「〤<>」>>`, equivalently the legacy `(\<\<.+?\>\>)`), NOT a
- *  word-charset: real corpus stereotypes contain hyphens (`<<O-O>>`,
- *  dogeji-46-sapo750) and other punctuation. A `[\w*]+` charset silently
- *  fails to match those, dropping the WHOLE declaration line (no later rule
- *  matches the unconsumed `<<O-O>>` tail either) — the state is never
- *  created in pass ONE, so a later reference inside a composite's block
- *  auto-creates it as a bogus LOCAL child instead of reusing the (missing)
- *  global entity (mission A4 Phase L iter 12). */
-const STEREO_OPT = String.raw`(?:<<([^<>]+)>>)?`;
+/** `Stereogroup.optionalStereogroup()`: one or more `<<…>>` groups, `[%s]*` apart, captured whole (ssq T4, #243).
+ *  The label charset is anything but `<`/`>`: real corpus stereotypes carry hyphens (`<<O-O>>`, dogeji-46-sapo750),
+ *  and a narrower charset drops the whole declaration line (mission A4 Phase L iter 12).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/stereo/Stereogroup.java:76-79 */
+const STEREOGROUP = String.raw`(<<[^<>]+>>(?:\s*<<[^<>]+>>)*)`;
+const STEREOGROUP_OPT = `${STEREOGROUP}?`;
+/** `StereotypePattern.optional("STEREOTYPE")` of `CommandCreatePackage2` (a `frame`): one `<<…>>`, its inner text.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreatePackage2.java:101 */
+const STEREOTYPE_OPT = String.raw`(?:<<([^<>]+)>>)?`;
+/** The first `<<label>>`'s inner text, as the declaration wrote it. */
+const FIRST_LABEL = /<<([^<>]+)>>/;
+
+/** A declaration's `stereogroup` (the whole group) and `stereotype` (its first label) record fields. */
+function stereogroupFields(group: string | undefined): { stereogroup?: string; stereotype?: string } {
+  if (group === undefined) return {};
+  return { stereogroup: group, stereotype: FIRST_LABEL.exec(group)![1]! };
+}
+
+/** The pseudostate kind the group's first label names (`CommandCreateState.java:188-191`). */
+function kindOf(group: string | undefined): StateKind {
+  return group === undefined ? 'normal' : stereogroupKind(Stereogroup.build(group));
+}
+
 /** Optional `[[url]]` / `[[{tooltip}]]` / `[[url{tooltip}label]]` —
  *  matched and discarded; `State` carries no url field, same
  *  matching-and-discarding precedent as class-object-commands.ts's `URL`
@@ -161,15 +167,16 @@ function parseTags(raw: string | undefined): string[] | undefined {
  *  (`CucaDiagram.java:349-365`), so the last entity a note may attach to stays
  *  whatever it was (`CommandFactoryNoteOnEntity.java:299`; `reallyCreateLeaf`,
  *  `CucaDiagram.java:230`, is the only other writer). */
-function declareGroup(ps: ParseState, state: State, pass: Pass): State {
-  const last = ps.lastEntity;
-  const declared = declareState(ps, state, pass, { phantomAncestors: true });
-  ps.lastEntity = last;
+function declareGroup(ps: ParseState, state: State, pass: Pass, frame?: FrameDeclaration): State {
+  const declared = declarePackageState(ps, state, pass, frame);
   // stdd T3c: `CommandCreatePackageState.java:178-179` `p.setStereotype(stereogroup.buildStereotype())`
   // -- `null` when the `{` line has none (`Stereogroup.java:94-97`), so `State AA <<O-O>>` then
   // `state AA {` has no stereotype (pesita-10: the jar draws no symbol). Pass one only, as the
   // content side effects (`applyDeclaredContent`).
-  if (pass === 'one' && state.stereotype === undefined) delete declared.stereotype;
+  if (pass === 'one' && state.stereogroup === undefined) {
+    delete declared.stereotype;
+    delete declared.stereogroup;
+  }
   // stdd T6c: a `{ }` block makes a GROUP even when it stays empty (`State.explicitComposite`).
   declared.explicitComposite = true;
   return declared;
@@ -187,36 +194,29 @@ export const DECLARATION_COMMANDS: readonly Command[] = [
   // -------------------------------------------------------------------------
   {
     pattern: new RegExp(
-      `^state\\s+${ID_ALT}${TAGS_OPT}\\s*${STEREO_OPT}${URL_OPT}\\s*${COLOR_OPT}\\s*${LINECOLOR_OPT}${BRACE_OR_BEGIN}`,
+      `^state\\s+${ID_ALT}${TAGS_OPT}\\s*${STEREOGROUP_OPT}${URL_OPT}\\s*${COLOR_OPT}\\s*${LINECOLOR_OPT}${BRACE_OR_BEGIN}`,
       'i',
     ),
     passes: ['one', 'two', 'three'],
     execute(ps, match, pass) {
       const { display, id } = extractDisplayAndId(match, 1, 2, 3, 4);
       const tags = parseTags(match[5]);
-      const stereotypeRaw = match[6];
+      const group = match[6];
       const urlRaw = match[7];
       const colorRaw = match[8];
       const lineColorRaw = match[9];
-      const kind: StateKind = stereotypeRaw !== undefined ? stereotypeToKind(stereotypeRaw) : 'normal';
 
-      const s = makeState(id, display, kind, {
+      const s = makeState(id, display, kindOf(group), {
         ...(colorRaw !== undefined ? { color: colorRaw } : {}),
         ...(lineColorRaw !== undefined ? { lineColor: lineColorRaw } : {}),
-        ...(stereotypeRaw !== undefined ? { stereotype: stereotypeRaw } : {}),
+        ...stereogroupFields(group),
         ...(tags !== undefined ? { tags } : {}),
         ...(urlRaw !== undefined ? { url: urlRaw } : {}),
       });
-      // pushScope the CANONICAL object declareState returns, not `s` --
-      // `s` is discarded (merged in-place) when this id was already
-      // auto-created by an earlier transition reference, OR when this is
-      // pass TWO replaying a declaration pass ONE already made canonical --
-      // pushing `s` would orphan the block's children (see declareState's
-      // doc). `phantomAncestors: true` -- a dotted id's auto-created
-      // ANCESTOR segments (`state S.I { ... }`'s phantom `S`) get upstream's
-      // GroupType.PACKAGE treatment, never autonom (declareState's doc,
-      // mission A4 Phase L iter 10).
-      pushScope(ps, declareGroup(ps, s, pass));
+      // `gotoGroup` enters the group (`CommandCreatePackageState`); `s` merges into the existing record when the
+      // id already has an entity. A dotted id's data-less ancestors (`state S.I { ... }`'s `S`) stay quarks until
+      // `eventuallyBuildPhantomGroups` makes them GroupType.PACKAGE at export (`state-ast-from-diagram.ts`).
+      declareGroup(ps, s, pass);
     },
   },
 
@@ -228,7 +228,7 @@ export const DECLARATION_COMMANDS: readonly Command[] = [
   // -------------------------------------------------------------------------
   {
     pattern: new RegExp(
-      `^frame\\s+${ID_ALT}\\s*${STEREO_OPT}${URL_OPT}\\s*${COLOR_OPT}\\s*${LINECOLOR_OPT}${BRACE_OR_BEGIN}`,
+      `^frame\\s+${ID_ALT}\\s*${STEREOTYPE_OPT}${URL_OPT}\\s*${COLOR_OPT}\\s*${LINECOLOR_OPT}${BRACE_OR_BEGIN}`,
       'i',
     ),
     passes: ['one', 'two', 'three'],
@@ -244,9 +244,8 @@ export const DECLARATION_COMMANDS: readonly Command[] = [
         container: 'frame',
         ...(urlRaw !== undefined ? { url: urlRaw } : {}),
       });
-      // See rule 6's comment: push the CANONICAL declareState() return, not
-      // `s` -- and mark auto-created ancestors phantom for the same reason.
-      pushScope(ps, declareGroup(ps, s, pass));
+      // `CommandCreatePackage2`: a PACKAGE group drawn as a frame, its stereotype only when written.
+      declareGroup(ps, s, pass, { stereotype: match[5] });
     },
   },
 
@@ -259,21 +258,20 @@ export const DECLARATION_COMMANDS: readonly Command[] = [
   // -------------------------------------------------------------------------
   {
     pattern: new RegExp(
-      `^state\\s+${ID_ALT}\\s*<<([^<>]+)>>${TAGS_OPT}${URL_OPT}\\s*${COLOR_OPT}\\s*${LINECOLOR_OPT}\\s*$`,
+      `^state\\s+${ID_ALT}\\s*${STEREOGROUP}${TAGS_OPT}${URL_OPT}\\s*${COLOR_OPT}\\s*${LINECOLOR_OPT}\\s*$`,
       'i',
     ),
     passes: ['one', 'two', 'three'],
     execute(ps, match, pass) {
       const { display, id } = extractDisplayAndId(match, 1, 2, 3, 4);
-      const stereotypeRaw = match[5]!;
+      const group = match[5]!;
       const tags = parseTags(match[6]);
       const urlRaw = match[7];
       const colorRaw = match[8];
       const lineColorRaw = match[9];
-      const kind = stereotypeToKind(stereotypeRaw);
 
-      const s = makeState(id, display, kind, {
-        stereotype: stereotypeRaw,
+      const s = makeState(id, display, kindOf(group), {
+        ...stereogroupFields(group),
         ...(colorRaw !== undefined ? { color: colorRaw } : {}),
         ...(lineColorRaw !== undefined ? { lineColor: lineColorRaw } : {}),
         ...(tags !== undefined ? { tags } : {}),

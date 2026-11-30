@@ -1,0 +1,5 @@
+@startuml
+state h1 <<history>> #gold;line:red;text:blue
+state A
+h1 --> A
+@enduml

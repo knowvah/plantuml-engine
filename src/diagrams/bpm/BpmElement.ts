@@ -1,3 +1,4 @@
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { Colors } from '../../core/abel/Colors.js';
 import { FontConfiguration } from '../../core/abel/FontConfiguration.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
@@ -16,7 +17,6 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { ActivityColorParam } from '../../core/skin/ColorParam.js';
 import { getColor } from '../../core/skin/SkinParamUtils.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
 import { asPaintColor, mergedStyleOf } from '../../core/svek/image/leaf-image-support.js';
 import { BoxStyle } from '../activity/ftile/BoxStyle.js';
 import { FtileBox } from '../activity/ftile/vertical/FtileBox.js';
@@ -100,10 +100,9 @@ export class BpmElement extends AbstractConnectorPuzzle {
     if (w === Where.SOUTH) ug.apply(new UTranslate(width / 2, height)).draw(ULine.vline(STUB));
   }
 
-  /** @see BpmElement.java:142-148 */
+  /** @see BpmElement.java:143-145 (getSignatureCircle), :147-153 */
   private getStyle(skinParam: BpmSkinParam): Style {
-    const signature = StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'circle');
-    return mergedStyleOf(signature, skinParam.getCurrentStyleBuilder());
+    return mergedStyleOf(StyleQueries.ACTIVITYDIAG_CIRCLE, skinParam.getCurrentStyleBuilder());
   }
 
   /** @see BpmElement.java:150-170 */

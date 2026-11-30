@@ -24,7 +24,7 @@ const MINDMAP_CORPUS_DIR = new URL('../../../../test-results/dot-cache/mindmap/'
 function pin(styles: readonly ReturnType<typeof convertSkinparam>[number][], index: number, propertyName: string) {
   const style = styles[index];
   if (style === undefined) throw new Error(`no Style at index ${String(index)}`);
-  return { names: style.getSignature().names, value: style.value(propertyName as never).asString() };
+  return { names: [...style.getQuery().getAtoms()].map(String), value: style.value(propertyName as never).asString() };
 }
 
 describe('convertSkinparam — mindmap corpus keys', () => {

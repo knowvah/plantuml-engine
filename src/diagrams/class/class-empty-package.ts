@@ -62,7 +62,7 @@ import {
 
 /**
  * The leaf's `...package_,title` style defaults (`EntityImageEmptyPackage
- * #getStyleSignature`, NOT the cluster's `...package_,group`): the generic
+ * #getStyleQuery`, NOT the cluster's `...package_,group`): the generic
  * element `LineThickness 0.5` (`plantuml.skin:91-93`), `theme.colors.border`
  * (#181818), `classBackground` (#F1F1F1) -- jar-verified `gatula-10-bifu561`.
  * `<style> package {}` (the element bucket) wins over `skinparam
@@ -315,7 +315,7 @@ function emptyPackageFill(theme: ScaledTheme): Paint {
 
 /** The leaf entity's own draw inputs beyond its box: the measured stereo
  *  block + symbol ({@link EmptyPackageLeafDim}) and its style-matching
- *  stereotype tags (`withTOBECHANGED(stereotype)`, `:88-91`). */
+ *  stereotype tags (`withStereotype(stereotype)`, `:88-91`). */
 export interface EmptyPackageLeafExtras {
   readonly tab?: Pick<EmptyPackageLeafDim, 'stereo' | 'rect' | 'roundCorner'>;
   readonly tags?: readonly string[];

@@ -210,8 +210,8 @@ export function classStereotypeBackground(geo: ClassifierGeo, theme: Theme): Pai
 }
 
 export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
-  // Upstream has no `enum`/`interface` StyleSignature for the box fill --
-  // `EntityImageClassHeader#getStyleSignature` (and the lollipop-interface
+  // Upstream has no `enum`/`interface` StyleQuery for the box fill --
+  // `EntityImageClassHeader#getStyleQuery` (and the lollipop-interface
   // eye's own `ColorParam.classBackground` read) both key on `SName.class_`
   // UNCONDITIONALLY for every leaf kind; only the small spot-badge circle
   // varies per-LeafType (`spotClass`/`spotEnum`/`spotInterface`, already
@@ -241,10 +241,10 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
     const parsed = parseColor(override);
     return typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
   }
-  // G3/O1: `object`/`map`/`json` each carry their OWN StyleSignature
+  // G3/O1: `object`/`map`/`json` each carry their OWN StyleQuery
   // upstream (`SName.object`/`map`/`json` under `SName.objectDiagram`),
   // independent of class's `SName.class_` (`EntityImageObject`/`Map`/
-  // `Json#getStyleSignature`) -- so they read their OWN `skinparam
+  // `Json#getStyleQuery`) -- so they read their OWN `skinparam
   // {object,map,json}BackgroundColor` bucket instead of the class
   // `.tagname`/ancestor cascade below, which is genuinely class-only
   // upstream (jar-verified: `skinparam objectBackgroundColor` never tints a
@@ -380,7 +380,7 @@ export function classBorderLine(geo: ClassifierGeo, theme: Theme): string {
  * G2 N51: box/divider stroke WIDTH -- the classifier box outline's and
  * every divider line's own `stroke-width`, jar default `0.5`
  * (`EntityImageClass.java`'s `getStyle().value(PName.LineThickness)`, the
- * SAME `element.class_` StyleSignature `classBorder` above reads for
+ * SAME `element.class_` StyleQuery `classBorder` above reads for
  * LineColor). Per-stereotype `classBorderThickness<<X>>` wins over the
  * plain `classBorderThickness` skinparam, which wins over the `0.5`
  * default -- see `theme.ts#classBorderThicknessByStereo`'s own doc

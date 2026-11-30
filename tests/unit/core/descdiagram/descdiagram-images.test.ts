@@ -138,7 +138,7 @@ describe('EntityImageMachine and EntityImageDesignedDomain (dei-domain-each)', (
 });
 
 describe('EntityImageRequirement (EntityImageRequirement.java:77-149)', () => {
-  const style = REQUIREMENT_STYLE_SIGNATURE.getMergedStyle(loadSkin('plantuml.skin'))!;
+  const style = loadSkin('plantuml.skin').getMergedStyle(REQUIREMENT_STYLE_SIGNATURE)!;
   const params = {
     display: 'Top need',
     stereoLabel: undefined,

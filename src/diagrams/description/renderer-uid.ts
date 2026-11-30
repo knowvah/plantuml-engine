@@ -12,7 +12,7 @@
  * I3b write-set expansion (journaled — see the mission decision journal):
  * this port's parser now threads that true parse-time creation order
  * directly onto the AST (`DescriptiveNode.creationIndex` /
- * `DescriptiveLink.creationIndex`, assigned by `parse-state.ts#emitNode` and
+ * `DescriptiveLink.creationIndex`, assigned by `parse-state.ts#declareNode` and
  * the link-execute handler in `command-table.ts`), carried through
  * `layout.ts`/`layout-geo-post.ts` onto `DescriptionNodeGeo`/
  * `DescriptionEdgeGeo` unchanged. `buildUidPlan` below simply FORMATS those

@@ -1,0 +1,117 @@
+/**
+ * Authored `state-style` gate (ssq T3, issue #306 and its members #292, #238, #244, #243): a state image's style is the
+ * merged style of its upstream query, read through the entity (`EntityImageStateCommon.java:63,91-108`,
+ * `EntityImagePseudoState.java:72-94`, `EntityImageDeepHistory.java:48`, `Cluster.java:288-298`,
+ * `SvekEdge.java:816-821`, `EntityImageTransitionLabel.java:65-70`), and a state command reads its `<<…>>` groups
+ * whole through the core `Stereogroup` (`CommandCreateState.java:230`, `Stereogroup.java:76-79,163-213`).
+ * Rows are exactly the `.puml` files under `tests/fixtures/state-style/`: upstream's six
+ * `vega/nonreg/group2681/*.puml` under their own names, the issue repros (`m<issue>_*`), and `probe_*` rows for what
+ * they do not cover. Each has its jar `.svg` beside it (`scripts/oracle-render.sh`).
+ *
+ * - A ZERO row renders at 0 diffs, or is an error pair (error-page geometry is never compared).
+ * - An OPEN row's diff count never rises, and its `reason` names the member issue and mechanism that hold it.
+ *
+ * Measured by `style-error-pair.ts` (the survey's render options, the fixture's file name as `filename`).
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { measureStyleRow } from './style-error-pair.js';
+
+const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/state-style');
+
+/** Rows at 0 diffs, or an error pair. */
+const ZERO: readonly string[] = [
+  'probe_composite_description',
+  // 2026-11-28 ssq T4 (#243): `<<deepHistory>>` names no leaf type (Stereogroup.java:113-138), a plain state.
+  'probe_deephistory_label',
+  // 2026-11-28 ssq T4 (#243): a second group no longer refuses; the first label makes the choice
+  // (Stereogroup.java:76-79,113-138) and the diamond takes its inner colours.
+  'probe_inner_colors_choice',
+  // 2026-11-28 ssq T4: a border point at the root is the command's error (CommandCreateState.java:236-238); an
+  // error pair.
+  'probe_border_point_at_root',
+  // 2026-11-28 ssq T6 (#238): the history circles read `DIAMOND.add(stateDiagram)` with the entity's stereotype, the
+  // implicit `history`/`deepHistory` ones and the entity's colours (EntityImagePseudoState.java:84-132,
+  // EntityImageDeepHistory.java:46-49).
+  'history_deep_class',
+  'history_in_composite',
+  'history_inline_color',
+  'history_style_all_forms',
+  'm238_history_inline',
+  'm238_history_style',
+  'probe_deep_history_only',
+  'probe_history_deep',
+  'probe_history_shallow',
+  'probe_history_stereo',
+  // 2026-11-28 ssq T7 (#244): a leaf box paints and sizes from its own `state`/`name`/`description` styles and the
+  // entity's Colors (EntityImageState.java:75-96,138-150, EntityImageStateCommon.java:75-82,131-151).
+  'probe_description_zone',
+  'probe_inner_colors_plain',
+  'probe_name_zone',
+  // EntityImageStateEmptyDescription.java:72, EntityImageStateCommon.java:113-116: the name zone's back colour.
+  'probe_name_zone_hide_empty',
+  'probe_two_groups',
+  // 2026-11-28 ssq T8 (#244/#243): a composite paints and sizes from its own styles and the entity's Colors: the zone
+  // back colours and outline (InnerStateAutonom.java:76-118, Cluster.java:450-484), the title font
+  // (InnerStateAutonom.java:76,92-93; ClusterHeader.java:113-146), the description font (Entity.java:614-625).
+  'inline_stereotype_style',
+  'name_description_body',
+  'probe_inner_colors_composite',
+  // A `frame` reads the group style (`Cluster.java:353-376,387-393`): LineColor, LineThickness, RoundCorner, the back colour.
+  'probe_frame_group_style',
+  // 2026-11-28 ssq T9 (#292): the label's font is the link's `{stateDiagram, arrow}` style, bold and red here
+  // (GraphvizImageBuilder.java:234-235).
+  'm292_arrow_font_style',
+  // 2026-11-28 ssq T9 (#292): the node-style label takes the same style over its leaf's skin param
+  // (EntityImageTransitionLabel.java:65-70).
+  'probe_arrow_font_node_label',
+  // 2026-11-28 ssq T9 (#292): the link's `<<tag>>` is the query's stereotype, so its label colour is the tag's
+  // (SvekEdge.java:816-821); the link's own `-[#red]->` still wins over the tag's LineColor (SvekEdge.java:906-915).
+  'probe_arrow_stereo_tag',
+];
+
+/** Row -> the diff count it may not exceed, and the mechanism that holds it. */
+const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {};
+
+function rowsOnDisk(): string[] {
+  return readdirSync(FIXTURES)
+    .filter((f) => f.endsWith('.puml'))
+    .map((f) => f.slice(0, -'.puml'.length))
+    .sort();
+}
+
+function measure(row: string): { readonly diffs: number } {
+  return measureStyleRow(FIXTURES, row);
+}
+
+describe('state-style authored fixtures — manifest shape', () => {
+  it('rows are exactly the .puml files on disk, each listed once, each with its jar .svg', () => {
+    const listed = [...ZERO, ...Object.keys(OPEN)].sort();
+    expect(listed).toEqual(rowsOnDisk());
+    expect(new Set(listed).size).toBe(listed.length);
+    for (const row of listed) expect(readFileSync(join(FIXTURES, `${row}.svg`), 'utf8')).toContain('<svg');
+  });
+
+  it('every open row states its member issue (#292, #238, #244, #243) or residual', () => {
+    expect(Object.entries(OPEN).filter(([, v]) => !/#292|#238|#244|#243|\bresidual\b/.test(v.reason))).toEqual([]);
+  });
+});
+
+describe('state-style authored fixtures — zero rows', () => {
+  for (const row of ZERO) {
+    it(`${row}: 0 diffs or an error pair`, () => {
+      expect(measure(row).diffs).toBe(0);
+    });
+  }
+});
+
+describe('state-style authored fixtures — open rows never rise', () => {
+  for (const [row, { maxDiffs, reason }] of Object.entries(OPEN)) {
+    it(`${row}: at most ${String(maxDiffs)} (${reason})`, () => {
+      expect(measure(row).diffs).toBeLessThanOrEqual(maxDiffs);
+    });
+  }
+});

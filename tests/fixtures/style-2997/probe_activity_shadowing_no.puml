@@ -1,0 +1,13 @@
+@startuml
+<style>
+activityDiagram {
+  activity {
+    Shadowing no
+  }
+}
+</style>
+start
+:first action;
+:second action;
+stop
+@enduml

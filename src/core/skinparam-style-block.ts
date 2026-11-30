@@ -6,7 +6,32 @@
  */
 
 import type { StyleMap } from './skinparam-types.js';
-import { CssVariables } from './style/parser/CssVariables.js';
+
+/** `var\(-*([_\w][-_\w]+)\)`, used with `matches()`. @see 97a5992 style/parser/CssVariables.java:48 */
+const VAR_RETRIEVE = /^var\(-*([_\w][-_\w]+)\)$/;
+
+/**
+ * The `--name value` declarations this port-only flat reader has seen, and its whole-value `var(--name)` lookup.
+ * Moved here from the old engine's `CssVariables` (removed upstream in c9d62097ff5, sie T13) unchanged, because this
+ * flat `StyleMap` path kept that engine's lookup; the style engine itself resolves variables in `RawStyleParser`.
+ * Mutable: one instance per parsed block, fed in text order.
+ * @see 97a5992 style/parser/CssVariables.java:43-74
+ */
+class StyleBlockVariables {
+  private readonly variables = new Map<string, string>();
+
+  /** A name, `--` stripped, and its already-read value. @see CssVariables.java:58-62 */
+  learn(name: string, value: string): void {
+    this.variables.set(name.startsWith('--') ? name.substring(2) : name, value);
+  }
+
+  /** The variable's value for a `var(...)` reference it knows, else `v`. @see CssVariables.java:64-73 */
+  value(v: string): string {
+    if (!v.startsWith('var(')) return v;
+    const m = VAR_RETRIEVE.exec(v);
+    return (m === null ? undefined : this.variables.get(m[1] as string)) ?? v;
+  }
+}
 
 /**
  * Normalize raw style block content so that braces appear on their own lines.
@@ -157,7 +182,7 @@ const DECLARATION_RE = /^\s*([\w-]+)(?:\s*:\s*|\s+)(.+)$/;
  * skipped. `stack` holds, per nesting depth, the list of comma-separated
  * selector alternatives (usually one) — see {@link computeSelectorPaths}.
  */
-function processStyleLine(line: string, stack: string[][], result: StyleMap, variables: CssVariables): void {
+function processStyleLine(line: string, stack: string[][], result: StyleMap, variables: StyleBlockVariables): void {
   const openMatch = SELECTOR_OPEN_RE.exec(line);
   if (openMatch !== null) {
     const alternatives = openMatch[1]!
@@ -243,7 +268,7 @@ export function parseStyleBlock(raw: string): StyleMap {
   // every frame's alternatives -- for all-single-token frames this is exactly
   // the old `stack.join('.')`, so non-comma input is byte-identical.
   const stack: string[][] = [];
-  const variables = new CssVariables();
+  const variables = new StyleBlockVariables();
 
   for (const rawLine of normalized.split('\n')) {
     // Strip trailing \r so that CRLF line endings are handled cleanly.
@@ -254,7 +279,7 @@ export function parseStyleBlock(raw: string): StyleMap {
   // mission G6 T4: bare `<style> stateDiagram { BackgroundColor/LineColor/
   // FontColor ... } }` (NO nested selector) cascades to EVERY element
   // reachable from a state diagram -- boxes, composite/cluster boxes, AND
-  // edges -- per upstream's compound StyleSignature (`StyleSignatureBasic.of
+  // edges -- per upstream's compound StyleQuery (`StyleQuery.of
   // (root, element, stateDiagram, state)` for a box, `(root, arrow,
   // stateDiagram)` for an edge: the bare "stateDiagram" selector token alone
   // satisfies both chains). Jar-verified `decede-10-buvu414`: a lone

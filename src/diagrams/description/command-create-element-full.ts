@@ -22,7 +22,7 @@ import {
 import { COLORS_REGEXP } from '../../core/klimt/color/ColorParser.js';
 import type { Command } from './command-table-types.js';
 import { cleanId, extractTags, finalizeDisplay, makeNode, stereotypeOfRun } from './parse-helpers.js';
-import { emitNode, type ParseState } from './parse-state.js';
+import { declareNode, type ParseState } from './parse-state.js';
 
 /**
  * `getRegexConcat`, behind `isForbidden`'s whole-line test as a lookahead
@@ -74,7 +74,7 @@ function executeElementFull(state: ParseState, match: RegExpExecArray): void {
   const run = g['STEREOTYPE'] ?? g['STEREOTYPE2'] ?? g['STEREOTYPE3'] ?? g['STEREOTYPE4'];
   const stereotype = run === undefined ? undefined : stereotypeOfRun(run);
   const tags = extractTags(g['TAGS1'] ?? g['TAGS2'] ?? '').tags;
-  emitNode(
+  declareNode(
     state,
     makeNode(
       id,
@@ -110,6 +110,18 @@ export function keywordLineSymbol(line: string, keyword: USymbol): USymbol {
 export function tryColonDisplayForm(state: ParseState, line: string): boolean {
   const match = RE_ELEMENT_FULL.exec(line);
   if (match?.groups?.['DISPLAY2']?.startsWith(':') !== true) return false;
+  executeElementFull(state, match);
+  return true;
+}
+
+/**
+ * `card <<x>>`: no CODE follows the keyword, so upstream's regex cannot take `card` as the SYMBOL (it needs a CODE
+ * after it) and reads it as the CODE of a symbol-less element, an actor (`CommandCreateElementFull.java:278-280`;
+ * jar: an actor named `card` with stereotype x). True when the line was that form and has been executed.
+ */
+export function tryKeywordAsCodeForm(state: ParseState, line: string): boolean {
+  const match = RE_ELEMENT_FULL.exec(line);
+  if (match === null || match.groups?.['SYMBOL'] !== undefined) return false;
   executeElementFull(state, match);
   return true;
 }

@@ -5,12 +5,12 @@
  * split-for-size precedent.
  *
  * Upstream (`VisibilityModifier.java:336-350`) resolves a per-visibility-
- * char `StyleSignatureBasic.of(SName.root, SName.element,
+ * char `StyleQuery.of3(SName.root, SName.element,
  * SName.visibilityIcon, SName.<kind>)`, one signature per member-row icon
  * (`public_`/`private_`/`protected_`/`package_`/`IEMandatory`), via
  * `getMergedStyle` (`MethodsOrFieldsArea.java:360-364`) -- the SAME Style
  * system every other `<style>` cascade in this port resolves through, just
- * with NO prior port implementing this particular StyleSignature at all
+ * with NO prior port implementing this particular StyleQuery at all
  * (confirmed by exhaustive grep, `plans/class-divergence-drive-2/diagnosis
  * /S.md` S-7). `resolveStyleCascade`'s existing subset-match algorithm
  * (`style-map-element.ts`) already generalizes correctly here: a bare

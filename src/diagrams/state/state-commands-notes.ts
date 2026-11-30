@@ -10,9 +10,17 @@
  */
 
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
-import type { NotePosition } from './ast.js';
+import type { NotePosition, Transition } from './ast.js';
 import type { Command } from './state-commands.js';
-import { currentScope, noteScopeId, nextCreationIndex, type ParseState } from './state-parse-state.js';
+import { noteScopeId, type ParseState } from './state-parse-state.js';
+import {
+  badNoteColor,
+  createAttachedNote,
+  createFreeNote,
+  lastLinkTransition,
+  noteHost,
+  recordIdOf,
+} from './state-note-entities.js';
 import {
   NOTE_COLOR_CAPTURE,
   NOTE_STEREO,
@@ -23,7 +31,6 @@ import {
   addNote,
   addFreestandingNote,
   applyNoteOnLink,
-  stripQuotes,
 } from './state-notes.js';
 
 /** Parse an optional `left|right|top|bottom` capture, defaulting to BOTTOM
@@ -33,51 +40,22 @@ function linkNotePosition(raw: string | undefined): NotePosition {
 }
 
 /** Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:301`. */
-const NOTHING_TO_NOTE_TO = 'Nothing to note to';
-
-/**
- * T9b (unknown-bucket-routing-repair): "no `of <State>` AND no
- * `lastEntity`" guard shared in SPIRIT by rules 10/11 — both dispatch
- * through the ONE upstream `CommandFactoryNoteOnEntity#executeInternal`
- * (`command/note/CommandFactoryNoteOnEntity.java:293-303`), which resolves
- * `cl1` to `diagram.getLastEntity()` when `idShort == null` and returns
- * `CommandExecutionResult.error("Nothing to note to")` when THAT is also
- * null — an EXECUTION-error refusal that aborts the whole state attempt
- * (`command/PSystemCommandFactory.java:169-175`), not a silent no-op.
- * Registered for state at `statediagram/StateDiagramFactory.java:97-100`.
- * Rule 11 (below) inlines the equivalent check on its own ALREADY-resolved
- * `target` local instead of calling this — TypeScript cannot narrow
- * `target: string | undefined` to `string` for `addNote`'s call across a
- * separate helper call, only across a same-scope `if`.
- */
-function needsNothingToNoteTo(ps: ParseState, target: string | undefined): boolean {
-  return target === undefined && ps.lastEntity === null;
+/** A link note's transition (`getLastLink()`), or its error: "No link defined", then "No such color" (score 10). */
+function linkNoteTarget(ps: ParseState, color: string | undefined): Transition | string {
+  const last = lastLinkTransition(ps);
+  if (typeof last === 'string') return last;
+  if (!badNoteColor(color)) return last;
+  ps.executionErrorScore = BAD_COLOR_SCORE;
+  return 'No such color';
 }
 
-/** `CommandFactoryNoteOnEntity.java:304-307`: `quarkInContext(true, idShort)`
- *  then `Not known` on a quark holding no entity. A bare name resolves through
- *  `countByName(full) == 1` unless that one entity is the current group, whose
- *  own `child(full)` is empty (`CucaDiagram.java:267-274`); a name no entity has
- *  fails the same way. Dotted names and a name several entities share take paths
- *  the by-name index cannot answer, so they stay accepted: under-refusing keeps
- *  today's output, over-refusing would lose a diagram the jar draws. */
-function noteTargetError(ps: ParseState, target: string): string | undefined {
-  const name = stripQuotes(target);
-  if (ps.separator !== null && name.includes(ps.separator)) return undefined;
-  return isKnownNoteHost(ps, name) ? undefined : `Not known: ${name}`;
-}
+/** `CommandExecutionResult.badColor()`'s score (`CommandExecutionResult.java:85-87`). */
+const BAD_COLOR_SCORE = 10;
 
-/** {@link noteTargetError}'s bare-name test. */
-function isKnownNoteHost(ps: ParseState, name: string): boolean {
-  const states = ps.globalByName.get(name) ?? [];
-  if (states.length === 1 && states[0] === currentScope(ps).owner) return false;
-  return states.length > 0 || (ps.ast.notes ?? []).some((n) => n.id === name);
-}
-
-/** Upstream's refusal for a note's target on pass THREE, or `undefined`. */
-function attachedNoteError(ps: ParseState, target: string | undefined): string | undefined {
-  if (needsNothingToNoteTo(ps, target)) return NOTHING_TO_NOTE_TO;
-  return target === undefined ? undefined : noteTargetError(ps, target);
+/** `CommandFactoryNote`'s error for a name an entity already holds (`CommandFactoryNote.java#executeInternal`). */
+function freeNoteError(ps: ParseState, alias: string): string | undefined {
+  const quark = ps.diagram.quarkInContext(false, ps.diagram.cleanId(alias) as string);
+  return quark.getData() === undefined ? undefined : `Note already created: ${quark.getName()}`;
 }
 
 export const NOTE_COMMANDS: readonly Command[] = [
@@ -120,14 +98,16 @@ export const NOTE_COMMANDS: readonly Command[] = [
     execute(ps, match, pass) {
       const position = match[1]!.toLowerCase() as NotePosition;
       const target = match[2];
-      if (pass === 'three') {
-        ps.executionError = attachedNoteError(ps, target);
-        if (ps.executionError !== undefined) return;
+      const host = pass === 'three' ? noteHost(ps, target) : undefined;
+      if (typeof host === 'string') {
+        ps.executionError = host;
+        return;
       }
       ps.pendingNote = {
         kind: 'attached',
-        target: target ?? ps.lastEntity ?? undefined,
+        target: target ?? (host === undefined ? undefined : recordIdOf(ps, host)),
         implicitTarget: target === undefined,
+        ...(host !== undefined ? { host } : {}),
         position,
         textLines: [],
         ...(match[3] !== undefined ? { color: match[3] } : {}),
@@ -161,12 +141,14 @@ export const NOTE_COMMANDS: readonly Command[] = [
     ),
     passes: ['three'],
     execute(ps, match) {
-      ps.executionError = attachedNoteError(ps, match[2]);
-      if (ps.executionError !== undefined) return;
-      const target = match[2] ?? ps.lastEntity!;
+      const host = noteHost(ps, match[2]);
+      if (typeof host === 'string') {
+        ps.executionError = host;
+        return;
+      }
+      const target = match[2] ?? recordIdOf(ps, host);
       // mission G4 S10: burned GMN quark-name tick -- see
       // `StateNote.creationIndex`'s own doc comment.
-      nextCreationIndex(ps);
       // `match[4]` is the url, which the single-line form ignores (`CommandFactoryNoteOnEntity.java:180-183`).
       // stdd T5b: the one-line form is `Display.getWithNewlines(pragma, note)` (`CommandFactoryNoteOnEntity.java:
       // 300-303`), so a literal `\n` breaks the line; the multi-line form's `BlocLines#toDisplay` does not.
@@ -174,10 +156,9 @@ export const NOTE_COMMANDS: readonly Command[] = [
       const id = addNote(ps.ast, match[1]!.toLowerCase() as NotePosition, target, text, {
         implicitTarget: match[2] === undefined,
         scopeId: noteScopeId(ps),
-        creationIndex: nextCreationIndex(ps),
         ...(match[3] !== undefined ? { color: match[3] } : {}),
       });
-      nextCreationIndex(ps); // the note's `Link` -- see `finalizePendingNote`'s doc
+      createAttachedNote(ps, host, ps.ast.notes!.at(-1)!, match[1]!.toLowerCase() as NotePosition);
       ps.lastEntity = id;
     },
   },
@@ -195,7 +176,9 @@ export const NOTE_COMMANDS: readonly Command[] = [
     pattern: NOTE_ON_LINK_RE,
     passes: ['two'],
     execute(ps, match) {
-      applyNoteOnLink(currentScope(ps).transitions, match[3]!.trim(), linkNotePosition(match[1]), match[2]);
+      const last = linkNoteTarget(ps, match[2]);
+      if (typeof last === 'string') ps.executionError = last;
+      else applyNoteOnLink(ps, last, match[3]!.trim(), linkNotePosition(match[1]), match[2]);
     },
   },
 
@@ -210,10 +193,14 @@ export const NOTE_COMMANDS: readonly Command[] = [
   {
     pattern: NOTE_ON_LINK_MULTI_RE,
     passes: ['one', 'two', 'three'],
-    execute(ps, match) {
+    execute(ps, match, pass) {
+      const last = pass === 'two' ? linkNoteTarget(ps, match[2]) : undefined;
+      if (typeof last === 'string') {
+        ps.executionError = last;
+        return;
+      }
       ps.pendingNote = {
         kind: 'link',
-        transitions: currentScope(ps).transitions,
         position: linkNotePosition(match[1]),
         textLines: [],
         ...(match[2] !== undefined ? { color: match[2] } : {}),
@@ -236,7 +223,12 @@ export const NOTE_COMMANDS: readonly Command[] = [
       'i',
     ),
     passes: ['one', 'two', 'three'],
-    execute(ps, match) {
+    execute(ps, match, pass) {
+      const error = pass === 'one' ? freeNoteError(ps, match[1]!) : undefined;
+      if (error !== undefined) {
+        ps.executionError = error;
+        return;
+      }
       ps.pendingNote = {
         kind: 'freestanding',
         alias: match[1]!,
@@ -263,9 +255,13 @@ export const NOTE_COMMANDS: readonly Command[] = [
     passes: ['one'],
     execute(ps, match) {
       const id = addFreestandingNote(ps.ast, match[2]!, match[1]!, noteScopeId(ps), {
-        creationIndex: nextCreationIndex(ps),
         ...(match[3] !== undefined ? { color: match[3] } : {}),
       });
+      const error = createFreeNote(ps, match[2]!, ps.ast.notes!.at(-1)!);
+      if (error !== undefined) {
+        ps.executionError = error;
+        return;
+      }
       ps.lastEntity = id;
     },
   },

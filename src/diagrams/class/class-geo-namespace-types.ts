@@ -124,7 +124,7 @@ export interface NamespaceGeo {
   clusterHeaderStereo?: ClusterHeaderStereo;
   /** cdd3-T21 (E3-1): the group's style-matching stereotype tags
    *  (`splitStereotypeStyleTags(Namespace.stereotype)`) -- `Cluster#getStyle`
-   *  / `ClusterHeader#getStyle` resolve through `.withTOBECHANGED(group
+   *  / `ClusterHeader#getStyle` resolve through `.withStereotype(group
    *  .getStereotype())` (`Cluster.java:386-392`, `ClusterHeader.java:
    *  144-150`), so a `package<Role><<label>>` skinparam reaches this group
    *  only. Absent == no stereotype. */

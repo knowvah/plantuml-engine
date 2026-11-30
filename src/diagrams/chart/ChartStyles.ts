@@ -28,8 +28,8 @@ import type { UStroke } from '../../core/klimt/UStroke.js';
 import { isLongValued, javaFormatE, javaFormatF, javaFormatLong } from '../../core/java-number-format.js';
 import { MergeStrategy } from '../../core/style/MergeStrategy.js';
 import type { Style } from '../../core/style/Style.js';
-import type { StyleSignature } from '../../core/style/StyleSignature.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { ChartAnnotation } from './ChartAnnotation.js';
 import type { ChartAxis, LabelPosition } from './ChartAxis.js';
@@ -117,9 +117,9 @@ export function asNullable(color: HColor): HColor | undefined {
   return color;
 }
 
-/** `signature.getMergedStyle(skinParam.getCurrentStyleBuilder())`; the builder always exists here. */
-export function mergedStyle(signature: StyleSignature, skinParam: SkinParam): Style {
-  const style = signature.getMergedStyle(skinParam.getCurrentStyleBuilder());
+/** `skinParam.getCurrentStyleBuilder().getMergedStyle(query)`; the builder always exists here. */
+export function mergedStyle(query: StyleQuery, skinParam: SkinParam): Style {
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(query);
   if (style === undefined) throw new Error('NullPointerException: chart style builder answered no style');
   return style;
 }
@@ -135,100 +135,100 @@ export function lineThicknessOf(style: Style): number {
 }
 
 /** @see ChartRenderer.java:951-953 */
-export function getStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram');
+export function getStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG;
 }
 
 /** @see ChartRenderer.java:955-957 */
-export function getBarStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'bar');
+export function getBarStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_BAR;
 }
 
 /** @see ChartRenderer.java:980-982 */
-export function getLineStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'line');
+export function getLineStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_LINE;
 }
 
 /** @see ChartRenderer.java:1004-1006 */
-export function getAreaStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'area');
+export function getAreaStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_AREA;
 }
 
 /** @see ChartRenderer.java:1037-1039 */
-export function getScatterStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'scatter');
+export function getScatterStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_SCATTER;
 }
 
 /** @see StyleQueries.java:108 (CHARTDIAG_PIE) */
-export function getPieStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'pie');
+export function getPieStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_PIE;
 }
 
 /** @see StyleQueries.java:110 (CHARTDIAG_RADAR) */
-export function getRadarStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'radar');
+export function getRadarStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_RADAR;
 }
 
 /** `CHARTDIAG_AXIS`, without `hAxis` or `vAxis`: the radar's spokes and names. @see StyleQueries.java:98 */
-export function getPolarAxisStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'axis');
+export function getPolarAxisStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_AXIS;
 }
 
 /** @see ChartRenderer.java:1061-1064 */
-export function getAxisStyleSignature(horizontal: boolean): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'axis', horizontal ? 'hAxis' : 'vAxis');
+export function getAxisStyleSignature(horizontal: boolean): StyleQuery {
+  return StyleQueries.CHARTDIAG_AXIS.add(horizontal ? 'hAxis' : 'vAxis');
 }
 
 /** @see ChartRenderer.java:1066-1068 */
-export function getGridStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'grid');
+export function getGridStyleSignature(): StyleQuery {
+  return StyleQueries.CHARTDIAG_GRID;
 }
 
 /** @see ChartRenderer.java:1070-1072 */
-export function getLegendStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'legend');
+export function getLegendStyleSignature(): StyleQuery {
+  return StyleQueries.CHARTDIAG_LEGEND;
 }
 
 /** @see ChartRenderer.java:1074-1076 */
-export function getAnnotationStyleSignature(): StyleSignatureBasic {
-  return StyleSignatureBasic.of('root', 'element', 'chartDiagram', 'annotation');
+export function getAnnotationStyleSignature(): StyleQuery {
+  return StyleQueries.CHARTDIAG_ANNOTATION;
 }
 
 /**
  * The body of `ChartRenderer#getBarStyle`, `getLineStyle`, `getAreaStyle` and
- * `getScatterStyle`: `withTOBECHANGED` merged with `forStereotypeItself`.
+ * `getScatterStyle`: `withStereotype` merged with `forStereotypeItself`.
  * `BarRenderer` and `ScatterRenderer` have their own that do not merge the
  * second, so stereotype selectors reach colour and border differently. Upstream
  * names the shared body `getSeriesStyle` since e8ef39dd55c, for the pie and radar.
  * @see ChartRenderer.java:959-978
  * @see ChartRenderer.java:768-777 (a720bdd getSeriesStyle)
  */
-export function stereotypedStyle(signature: StyleSignatureBasic, series: ChartSeries, skinParam: SkinParam): Style {
+export function stereotypedStyle(query: StyleQuery, series: ChartSeries, skinParam: SkinParam): Style {
   const stereotype = series.getStereotype();
-  if (stereotype === undefined) return mergedStyle(signature, skinParam);
-  const style = mergedStyle(signature.withTOBECHANGED(stereotype), skinParam);
-  const stereoStyle = mergedStyle(signature.forStereotypeItself(stereotype), skinParam);
+  if (stereotype === undefined) return mergedStyle(query, skinParam);
+  const style = mergedStyle(query.withStereotype(stereotype), skinParam);
+  const stereoStyle = mergedStyle(query.forStereotypeItself(stereotype), skinParam);
   return style.mergeWith(stereoStyle, MergeStrategy.OVERWRITE_EXISTING_VALUE);
 }
 
 /** @see ChartRenderer.java:959-978 */
 export function getBarStyle(series: ChartSeries, skinParam: SkinParam): Style {
-  return stereotypedStyle(getBarStyleSignature(), series, skinParam);
+  return stereotypedStyle(getBarStyleQuery(), series, skinParam);
 }
 
 /** @see ChartRenderer.java:984-1002 */
 export function getLineStyle(series: ChartSeries, skinParam: SkinParam): Style {
-  return stereotypedStyle(getLineStyleSignature(), series, skinParam);
+  return stereotypedStyle(getLineStyleQuery(), series, skinParam);
 }
 
 /** @see ChartRenderer.java:1008-1026 */
 export function getAreaStyle(series: ChartSeries, skinParam: SkinParam): Style {
-  return stereotypedStyle(getAreaStyleSignature(), series, skinParam);
+  return stereotypedStyle(getAreaStyleQuery(), series, skinParam);
 }
 
 /** @see ChartRenderer.java:1041-1059 */
 export function getScatterStyle(series: ChartSeries, skinParam: SkinParam): Style {
-  return stereotypedStyle(getScatterStyleSignature(), series, skinParam);
+  return stereotypedStyle(getScatterStyleQuery(), series, skinParam);
 }
 
 /**

@@ -38,6 +38,7 @@ import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { addClusters } from '../../../src/core/graph-layout-build.js';
+import { withStateModel } from '../../helpers/state-model.js';
 
 const measurer = new FormulaMeasurer();
 const theme = defaultTheme;
@@ -62,7 +63,8 @@ function captureFirst(ast: StateDiagramAST): DotInputGraph {
   const captured: DotInputGraph[] = [];
   setLayoutInputObserver(({ graph: g }) => captured.push(g));
   try {
-    layoutState(ast, theme, measurer);
+    // cms T9: the hand-built AST with its core model (`Entity#getEntityPosition`, `#isAutarkic`).
+    layoutState(withStateModel(ast), theme, measurer);
   } finally {
     setLayoutInputObserver(undefined);
   }

@@ -1,0 +1,16 @@
+@startuml
+!pragma teoz true
+<style>
+activityDiagram {
+  activity {
+    arrow {
+      LineThickness 3
+    }
+  }
+}
+</style>
+{start} Alice -> Bob : start
+Bob -> Carol : middle
+{end} Carol -> Alice : end
+{start} <-> {end} : some time
+@enduml

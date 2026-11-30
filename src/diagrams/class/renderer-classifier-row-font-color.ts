@@ -73,7 +73,7 @@ const DEFAULT_STEREOTYPE_FONT_COLOR = '#000000';
  *  -- own `theme.colors.elements[kind].font` bucket FIRST (`<style>
  *  objectDiagram { object { FontColor ... } } }`/bare `object { FontColor
  *  ... }`, the OBJECT-specific override -- `EntityImageObject`/`Map`/
- *  `Json#getStyleSignature` has NO `classDiagram`/`class` token, so a
+ *  `Json#getStyleQuery` has NO `classDiagram`/`class` token, so a
  *  class-only `.tagname` cascade must never apply), `<style> <sname> {
  *  header { FontColor } } }` winning over the bare bucket's own FontColor
  *  ONLY for the NAME row (`isHeader && !isStereoLabelRow` --

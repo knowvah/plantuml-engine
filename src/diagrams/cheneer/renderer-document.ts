@@ -12,16 +12,15 @@ import { fromString as colorOrderFromString } from '../../core/klimt/color/Color
 import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { STYLE_NAME } from './cheneer-edge-text.js';
 
 /** `TitledDiagram#calculateBackColor`. @see TitledDiagram.java:279-289 */
 export function calculateBackColor(diagram: ChenEerDiagram): HColorSimple | HColorGradient {
   const skinParam = diagram.getSkinParam();
-  const style = StyleSignatureBasic.of('root', 'document', STYLE_NAME).getMergedStyle(
-    skinParam.getCurrentStyleBuilder(),
-  )!;
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQuery.of3('root', 'document', STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
   if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
   throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
@@ -47,9 +46,7 @@ export function muteColorMapper(diagram: ChenEerDiagram): ColorMapper {
 
 /** `TextBlockExporter.Builder#calculateMargin`. @see TextBlockExporter.java:510-516 */
 export function calculateMargin(diagram: ChenEerDiagram): ClockwiseTopRightBottomLeft {
-  const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-    diagram.getSkinParam().getCurrentStyleBuilder(),
-  );
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
   if (style?.hasValue('Margin') === true) return style.getMargin();
   return diagram.getDefaultMargins();
 }

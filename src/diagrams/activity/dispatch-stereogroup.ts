@@ -3,14 +3,20 @@
  * trailing stereogroup (`<<a>> <<b>>`), split out of `dispatch-support.ts`
  * (500-line cap).
  *
- * `Stereogroup#getLabels` (`stereo/Stereogroup.java:134-144`) is every
- * `<<([^<>]+)>>` match, trimmed; `getBoxStyle` (`:100-107`) is the FIRST
+ * `Stereogroup#getLabels` (`stereo/Stereogroup.java:140-150`) is every
+ * `<<([^<>]+)>>` match, trimmed; `getBoxStyle` (`:103-111`) is the FIRST
  * label `BoxStyle.fromString` maps to a non-PLAIN style. The AST keeps one
  * field, so it carries that label when there is one, else the first label
- * (the pre-existing single-stereotype behaviour), lowercased.
+ * (the pre-existing single-stereotype behaviour), lowercased. The colours are
+ * the core {@link Stereogroup}'s `getInnerColors` (`Stereogroup.java:163-213`), as strings.
  */
+import { ColorType } from '../../core/abel/ColorType.js';
+import type { Colors, HColor } from '../../core/abel/Colors.js';
 import { COLOR_REGEXP } from '../../core/klimt/color/ColorParser.js';
-import { colorOrNeutral } from '../../core/klimt/color/HColorSet.js';
+import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
+import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
+import { HColorSet, UNKNOWN_COLOR_NEUTRAL, toSvgHex, type ParsedColor } from '../../core/klimt/color/HColorSet.js';
+import { Stereogroup } from '../../core/stereo/Stereogroup.js';
 import { boxStyleName } from './tiles/gtile-action.js';
 import { Warning } from '../../core/warning/Warning.js';
 
@@ -46,19 +52,16 @@ export function ignoredLeadingColorWarning(color: string): Warning {
   return new Warning(`This syntax is deprecated, you must add <<${color}>> at the end of the line`);
 }
 
-/** `Stereogroup.java:70`'s `pattern`. */
-const STEREO_LABEL = /<<([^<>]+)>>/g;
-
 /** See module doc. `undefined` when there is no stereogroup. */
 export function stereogroupStereotype(group: string | undefined): string | undefined {
   if (group === undefined) return undefined;
-  const labels = [...group.matchAll(STEREO_LABEL)].map((m) => m[1]!.trim().toLowerCase());
+  const labels = stereogroupLabels(group).map((l) => l.toLowerCase());
   return labels.find((l) => boxStyleName(l) !== undefined) ?? labels[0];
 }
 
-/** `Stereogroup#getLabels` (`Stereogroup.java:134-144`): every label, trimmed, in group order. */
+/** `Stereogroup#getLabels` (`Stereogroup.java:140-150`): every label, trimmed, in group order. */
 export function stereogroupLabels(group: string | undefined): readonly string[] {
-  return group === undefined ? [] : [...group.matchAll(STEREO_LABEL)].map((m) => m[1]!.trim());
+  return Stereogroup.build(group).getLabels();
 }
 
 /** The `stereotypes` an action or backward node carries: every label of `group`, absent when there is none. */
@@ -67,56 +70,69 @@ export function stereotypesSpread(group: string | undefined): { stereotypes?: re
   return labels.length === 0 ? {} : { stereotypes: labels };
 }
 
-/** A bare `#color` label, the slice of `Stereogroup#getInnerColors`
- *  (`Stereogroup.java:184-185`, `new Colors(label, set, ColorType.BACK)`)
- *  this port reads. `##`/`###` (line/text colour) and `name:value;` style
- *  labels (`:150-190`) are not ported. */
-const BACK_COLOR_LABEL = /^#\w+(?:[-\\|/]\w+)?$/;
+/**
+ * The colour set `Stereogroup#getInnerColors` reads. Its `Colors.parse` calls `HColorSet#getColor` on a bare `#colour`
+ * label (`Colors.java:103`), which throws `NoSuchColorException` on an unknown one; `SingleLineCommand2.java:178-180`
+ * turns that into `CommandExecutionResult.badColor()`, an error page. We draw instead, the unknown colour neutral
+ * grey (`colorOrNeutral`, maintainer ruling 2026-11-04, DIVERGENCES.md "We draw where the jar errors"). Every other
+ * read (`getColorOrNull`, `getColorOrWhite`) is the core set's own.
+ */
+const NEUTRAL_COLOR_SET: HColorSet = Object.create(HColorSet.instance(), {
+  getColor: {
+    value: (s: string): ParsedColor => HColorSet.instance().getColorOrNull(s) ?? neutralColor(),
+  },
+}) as HColorSet;
 
-/** The BACK colour of the stereogroup's `<<#color>>` labels -- the LAST one
- *  wins, `Colors#mergeWith`'s `putAll` (`klimt/color/Colors.java:80-90`). */
-export function stereogroupBackColor(group: string | undefined): string | undefined {
-  if (group === undefined) return undefined;
-  const colors = stereogroupLabels(group)
-    .map((l) => (l.startsWith('#') && l.includes(';') ? l.split(';')[0]! : l))
-    .filter((l) => BACK_COLOR_LABEL.test(l));
-  const last = colors.at(-1);
-  // `new Colors(label, set, ColorType.BACK)` throws on an unknown one: `colorOrNeutral`'s doc.
-  return last === undefined ? undefined : colorOrNeutral(last);
+/** {@link UNKNOWN_COLOR_NEUTRAL} as the colour `HColorSet#getColor` would have answered. */
+function neutralColor(): ParsedColor {
+  return HColorSet.instance().getColor(UNKNOWN_COLOR_NEUTRAL);
+}
+
+/** `Stereogroup#getInnerColors` (`Stereogroup.java:163-213`) of `group`, read through {@link NEUTRAL_COLOR_SET}. */
+function innerColors(group: string | undefined): Colors {
+  return Stereogroup.build(group).getInnerColors(NEUTRAL_COLOR_SET);
+}
+
+/** `#RRGGBB` (`#00000000` transparent) of one `HColorSimple`, the form `parseColor` and `isTransparentColor` read. */
+function simpleToken(c: HColorSimple): string {
+  return toSvgHex(c.getAwtColor());
 }
 
 /**
- * `Stereogroup#getInnerColors`' `#`-label arm: `new Colors(label, colorSet, ColorType.BACK)` (`Stereogroup.java:184-185`,
- * `Colors.java:95-124`) also reads `line:<c>` and `text:<c>` tokens (`ColorType.getType`, `ColorType.java:41-47`);
- * the LAST one of a type wins (`Colors#mergeWith`'s `putAll`, `:80-90`). `start <<#green;line:red>>` strokes red
- * (aar, `tusaxu-17-rasi651`).
+ * The string form the AST carries for an inner colour: `HColorSimple` as its hex, `HColorGradient` as
+ * `#RRGGBB<policy>RRGGBB` (the token `HColorSet#parseColor` splits, `HColorSet.java:109-116`). `HColorAutomagic` and
+ * `HColorScheme` have no token the renderers read; they answer `undefined`, as an absent colour.
  */
-function stereogroupTokenColor(group: string | undefined, type: 'line' | 'text'): string | undefined {
-  if (group === undefined) return undefined;
-  const wanted = new RegExp(`^${type}:(.+)$`, 'i');
-  let found: string | undefined;
-  for (const label of stereogroupLabels(group)) {
-    if (!label.startsWith('#')) continue;
-    for (const token of label.split(';')) {
-      const m = wanted.exec(token.trim());
-      if (m !== null) found = colorOrNeutral(m[1]!);
-    }
-  }
-  return found;
+function colorToken(color: HColor | undefined): string | undefined {
+  if (color instanceof HColorSimple) return simpleToken(color);
+  if (color instanceof HColorGradient)
+    return `${simpleToken(color.getColor1())}${color.getPolicy()}${simpleToken(color.getColor2()).slice(1)}`;
+  return undefined;
 }
 
-/** The `line:` colour of the stereogroup's `#` labels: a terminal circle's stroke, an action box's border. */
+/** One slot of `Stereogroup#getInnerColors`: BACK a `<<#c>>` / `BackGroundColor`, LINE a `<<##c>>` / `LineColor`, TEXT
+ *  a `<<###c>>` / `FontColor`. The LAST label of a slot wins, `Colors#mergeWith`'s `putAll` (`Colors.java:80-89`). */
+function innerColor(group: string | undefined, type: ColorType): string | undefined {
+  return colorToken(innerColors(group).getColor(type));
+}
+
+/** The BACK colour of the stereogroup (`colors.getColor(ColorType.BACK)`, `CommandIf2.java:158`). */
+export function stereogroupBackColor(group: string | undefined): string | undefined {
+  return innerColor(group, ColorType.BACK);
+}
+
+/** The LINE colour: a terminal circle's stroke, an action box's border. */
 export function stereogroupLineColor(group: string | undefined): string | undefined {
-  return stereogroupTokenColor(group, 'line');
+  return innerColor(group, ColorType.LINE);
 }
 
-/** The `text:` colour (`ColorType.TEXT`) of the stereogroup's `#` labels: an action box's `FontColor`
- *  (`Style#eventuallyOverride(Colors)`, `Style.java:206-208`, called by `FtileBox.java:155`). */
+/** The TEXT colour: an action box's `FontColor` (`Style#eventuallyOverride(Colors)`, `Style.java:206-208`, called by
+ *  `FtileBox.java:155`). */
 export function stereogroupTextColor(group: string | undefined): string | undefined {
-  return stereogroupTokenColor(group, 'text');
+  return innerColor(group, ColorType.TEXT);
 }
 
-/** The `line:` and `text:` colours a box node carries, absent when there are none. */
+/** The LINE and TEXT colours a box node carries, absent when there are none. */
 export function innerColorsSpread(group: string | undefined): { lineColor?: string; textColor?: string } {
   const lineColor = stereogroupLineColor(group);
   const textColor = stereogroupTextColor(group);

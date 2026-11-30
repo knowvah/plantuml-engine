@@ -1,7 +1,7 @@
 /**
  * T2a: element colours through the StyleBuilder. Expected values are the jar's
- * (`StyleSignatureBasic.of(...).getMergedStyle(builder).value(...)`,
- * `StyleStorage.java:102-116`), each case citing the element's own Java.
+ * (`builder.getMergedStyle(StyleQuery.of3(...)).value(...)`,
+ * `StyleIndex.java:220-229`), each case citing the element's own Java.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -14,7 +14,6 @@ import {
   elementScopeColors,
   isForeignDiagramPrefix,
   LINK_NOTE_BUCKET,
-  STATE_CHOICE_BUCKET,
   clusterBucketOf,
 } from '../../../src/core/style-element-scope.js';
 import { resolveElementPaint } from '../../../src/core/theme-element-resolve.js';
@@ -102,15 +101,9 @@ describe('ELEMENT_SIGNATURES', () => {
     }
   });
 
-  it("state's choice is `activityDiagram`, its history `stateDiagram` (EntityImageBranch.java:62-63, EntityImagePseudoState.java:70-71)", () => {
-    expect(row('stateDiagram', STATE_CHOICE_BUCKET)?.snames).toEqual([
-      'root',
-      'element',
-      'activityDiagram',
-      'activity',
-      'diamond',
-    ]);
-    expect(row('stateDiagram', 'diamond')?.snames).toEqual(['root', 'element', 'stateDiagram', 'diamond']);
+  it('a state document holds only the svek rows: its boxes, pseudo-states and transitions read their own styles (ssq T10)', () => {
+    expect(ELEMENT_SIGNATURES['stateDiagram']?.map((r) => r.bucket)).toEqual(['note', LINK_NOTE_BUCKET, 'arrow']);
+    expect(row('stateDiagram', 'note')?.snames).toEqual(['root', 'element', 'stateDiagram', 'note']);
   });
 
   it('a spot names no diagram (EntityImageClassHeader.java:204)', () => {
@@ -161,7 +154,7 @@ describe('elementScopeColors: D3, D3a', () => {
     expect(colors['note']).toEqual({ background: AAA, border: BBB, font: CCC });
   });
 
-  it('`root` and `element` reach them too (subset rule, StyleSignatureBasic.java:194-220)', () => {
+  it('`root` and `element` reach them too (subset rule, StyleAtomTrie.java:123-137)', () => {
     expect(scope(style(`root { LineColor ${BBB} }`), 'description')['node']?.border).toBe(BBB);
     expect(scope(style(`element { FontColor ${CCC} }`), 'class')['note']?.font).toBe(CCC);
   });
@@ -170,7 +163,7 @@ describe('elementScopeColors: D3, D3a', () => {
     expect(scope(style(`sequenceDiagram { BackgroundColor ${AAA} }`), 'class')['note']).toBeUndefined();
   });
 
-  it('the last declaration wins, even re-declaring a selector (StyleStorage.java:102-116, D1)', () => {
+  it('the last declaration wins, even re-declaring a selector (StyleIndex.java:220-229, D1)', () => {
     const css = `classDiagram {\n note { BackgroundColor ${AAA} }\n}\nnote { BackgroundColor ${BBB} }\nclassDiagram {\n note { BackgroundColor ${CCC} }\n}`;
     expect(scope(style(css), 'class')['note']?.background).toBe(CCC);
   });
@@ -266,13 +259,13 @@ describe('elementScopeColors: one key per signature (D2a)', () => {
     expect(colors[LINK_NOTE_BUCKET]?.background).toBe(SKIN_NOTE);
   });
 
-  it("state's choice takes `element` and not `stateDiagram`, its history both", () => {
+  it('a state note takes `stateDiagram`, its link note `sequenceDiagram`, and no box bucket is written', () => {
     const diag = scope(style(`stateDiagram { BackgroundColor ${AAA} }`), 'state');
-    expect(diag['diamond']?.background).toBe(AAA);
-    expect(diag[STATE_CHOICE_BUCKET]).toBeUndefined();
-    const element = scope(style(`element { BackgroundColor ${BBB} }`), 'state');
-    expect(element[STATE_CHOICE_BUCKET]?.background).toBe(BBB);
-    expect(element['diamond']?.background).toBe(BBB);
+    expect(diag['note']?.background).toBe(AAA);
+    expect(diag[LINK_NOTE_BUCKET]?.background).toBe(SKIN_NOTE);
+    for (const bucket of ['state', 'diamond', 'circle.start', 'circle.end', 'activitybar']) {
+      expect(diag[bucket]).toBeUndefined();
+    }
   });
 
   it('an object takes `objectDiagram`, not the `classDiagram` its document is named (EntityImageObject.java:123)', () => {
@@ -287,9 +280,8 @@ describe('isForeignDiagramPrefix (D5, D5a)', () => {
     ['objectdiagram', 'note', 'class', true],
     ['objectdiagram', 'object', 'class', false],
     ['classdiagram', 'object', 'class', true],
-    ['classdiagram', 'state', 'state', true],
-    ['statediagram', 'state', 'state', false],
-    ['activitydiagram', 'activitybar', 'state', false],
+    ['classdiagram', 'note', 'state', true],
+    ['statediagram', 'note', 'state', false],
     ['usecasediagram', 'usecase', 'description', true],
     ['componentdiagram', 'usecase', 'description', false],
     ['classdiagram', 'actor', 'sequence', true],
@@ -335,7 +327,7 @@ describe('buildTheme merges the scope (D2)', () => {
     expect(resolveElementPaint(theme, 'component', 'background')).toBe(AAA);
   });
 
-  it('a stereotype value stays above it (StyleSignatureBasic#withTOBECHANGED, EntityImageDescription.java:152-160)', () => {
+  it('a stereotype value stays above it (StyleQuery#withStereotype, EntityImageDescription.java:152-160)', () => {
     const css = `component {\n BackgroundColor ${AAA}\n .tag { BackgroundColor ${BBB} }\n}`;
     const theme = themeOf(`${style(css)}\n[C] <<tag>>`, 'description');
     expect(resolveElementPaint(theme, 'component', 'background', ['tag'])).toBe(BBB);
@@ -371,7 +363,8 @@ describe('buildTheme merges the scope (D2)', () => {
   });
 
   it('a `<style>` the parser rejects keeps even a foreign prefix flat: no signature applies (D6, D6a)', () => {
-    const body = style(`objectDiagram {\n note { BackgroundColor ${AAA} }\n}\nnote { FontSize }\n}`);
+    // `LineThickness abc` is refused by RawStyleParser#checkNumericValue (RawStyleParser.java:259-283).
+    const body = style(`objectDiagram {\n note { BackgroundColor ${AAA} }\n}\nnote { LineThickness abc }\n}`);
     expect(themeOf(body, 'class').colors.elements?.['note']?.background).toBe(AAA);
   });
 

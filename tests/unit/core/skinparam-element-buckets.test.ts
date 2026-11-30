@@ -112,7 +112,7 @@ describe('end-to-end: an activity override reaches resolveElement*', () => {
     // `activitydiagram.activity`, and before that entry existed the selector
     // matched neither a bare bucket name nor a recognized prefix and was
     // silently dropped. Upstream's own signature is diagram-scoped in exactly
-    // this shape -- `StyleSignatureBasic.of(root, element, activityDiagram,
+    // this shape -- `StyleQuery.of3(root, element, activityDiagram,
     // activity)`, `activitydiagram3/ftile/vertical/FtileBox.java:98`.
     const theme = themeFor(
       '@startuml\n<style>\nactivityDiagram {\n  activity { FontSize 20 }\n}\n</style>\n:hello;\n@enduml',

@@ -8,7 +8,7 @@
  *
  * `class Foo<T>`'s generic tag fill/border --
  * `EntityImageClassHeader.java:138-149`: `styleGeneric.value(BackGroundColor)`
- * / `.value(LineColor)`, resolved from `StyleSignatureBasic.of(root,
+ * / `.value(LineColor)`, resolved from `StyleQuery.of3(root,
  * element, classDiagram, class_, generic)` -- see `style-cascade-class-
  * snames.ts#GENERIC_SNAMES`'s own doc comment for why a bare `class {
  * BackgroundColor }` (no nested `generic` block) already matches this

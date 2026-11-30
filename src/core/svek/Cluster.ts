@@ -90,7 +90,7 @@
  *  - `getStyle`, `getDefaultStyleDefinition` — the upstream `Style`/
  *    `StyleBuilder`/`PName`/`SName`-as-real-type system these depend on
  *    does not exist in this codebase (grep confirms no
- *    `StyleSignatureBasic`/real `SName` type anywhere in `src/`) — a
+ *    `StyleQuery`/real `SName` type anywhere in `src/`) — a
  *    separate, unstarted mission. This port's `Cluster` accepts already-
  *    resolved style values (`ClusterStyleDefaults`) as a constructor
  *    input instead, mirroring this codebase's established Paint-for-
@@ -119,6 +119,10 @@ import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import type { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import type { USymbol } from '../decoration/symbol/USymbol.js';
+import { GroupType } from '../abel/GroupType.js';
+import type { SName } from '../style/SName.js';
+import { StyleQueries } from '../style/StyleQueries.js';
+import type { StyleQuery } from '../style/StyleQuery.js';
 import { UComment } from '../klimt/shape/UComment.js';
 import { ULine } from '../klimt/shape/ULine.js';
 import { Fore } from '../klimt/Fore.js';
@@ -303,6 +307,23 @@ function buildClusterGroup(group: ClusterGroupInfo): UGroup {
  * geometry (from `layout.ts`) and already-resolved style/header inputs.
  */
 export class Cluster {
+  /**
+   * The group style query: a state diagram's group, a symbol's, a package's, else the plain group.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:288-298
+   */
+  static getDefaultStyleDefinition(
+    diagramStyleName: SName,
+    symbol: USymbol | undefined,
+    groupType: GroupType | undefined,
+  ): StyleQuery {
+    if (diagramStyleName === 'stateDiagram') return StyleQueries.STATEDIAG_STATE_GROUP;
+    if (symbol !== undefined)
+      return StyleQueries.GROUP.add(diagramStyleName).addSNames(...(symbol.getSNames() as readonly SName[]));
+    if (groupType === GroupType.PACKAGE) return StyleQueries.PACKAGE_GROUP.add(diagramStyleName);
+
+    return StyleQueries.GROUP.add(diagramStyleName);
+  }
+
   constructor(
     private readonly group: ClusterGroupInfo,
     private readonly header: ClusterHeaderInfo,

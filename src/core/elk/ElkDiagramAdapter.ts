@@ -15,9 +15,9 @@
  * calls a method ON an entity or link, the member takes that id first.
  *
  * Style: upstream resolves colours, strokes, shadowing and round corners
- * through `StyleSignatureBasic#getMergedStyle`, which this port does not
- * have as an object; those members return the already-merged value, and each
- * names the signature it stands for.
+ * through `StyleBuilder#getMergedStyle(StyleQuery)`, which this port does not
+ * reach from here; those members return the already-merged value, and each
+ * names the query it stands for.
  *
  * Read by `CucaDiagramFileMakerElk.ts` (T2a) and the `MyElkDrawing`,
  * `MyElkCluster` and `MyElkEdge` ports (T2b-T2d).
@@ -76,8 +76,7 @@ export interface ElkClusterStyle {
 
 /**
  * The merged arrow `Style` facts `MyElkEdge#drawU` reads: the style of
- * `StyleSignatureBasic.of(root, element, <diagram style name>, arrow)
- * .withTOBECHANGED(link.getStereotype())`.
+ * `StyleQueries.ARROW.add(<diagram style name>).withStereotype(link.getStereotype())`.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/MyElkEdge.java:140-145
  */
@@ -167,14 +166,14 @@ export interface ElkDiagramAdapter {
   /** `new ClusterHeader(g, diagram, stringBounder)`: `CucaDiagramFileMakerElk.java:329`, `MyElkCluster.java:109`, `:154`. */
   getClusterHeader(groupId: string, stringBounder: StringBounder): ElkClusterHeader;
   /**
-   * `Cluster.getDefaultStyleDefinition(diagramType.getStyleName(), group.getUSymbol(),
-   * group.getGroupType()).getMergedStyle(skinParam.getCurrentStyleBuilder())`:
+   * `skinParam.getCurrentStyleBuilder().getMergedStyle(Cluster.getDefaultStyleDefinition(
+   * diagramType.getStyleName(), group.getUSymbol(), group.getGroupType()))`:
    * `MyElkCluster.java:93-95`.
    */
   getClusterStyle(groupId: string): ElkClusterStyle;
   /**
    * `Cluster.getDefaultStyleDefinition(SName.classDiagram, uSymbol, group.getGroupType())
-   * .withTOBECHANGED(group.getStereotype()).getMergedStyle(...)`, with the
+   * .withStereotype(group.getStereotype())` merged by the style builder, with the
    * FOLDER-guessed `uSymbol`: `MyElkCluster.java:145-149`.
    */
   getClusterStyleForMagneticBorder(groupId: string, uSymbol: USymbol): ElkClusterStyle;

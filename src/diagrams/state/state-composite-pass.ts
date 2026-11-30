@@ -57,11 +57,11 @@ import { hasLocalContent } from './state-composite-detect.js';
 import { buildLeafNode } from './state-leaf-node.js';
 import { resolveAllAutonomPasses } from './state-composite-autonom.js';
 import { resolveClusterComposite } from './state-composite-cluster.js';
-import { isTransparentColor, type Paint } from '../../core/paint.js';
-import { STATE_BODY_BUCKET, STATE_BUCKET, stateBucketPaint } from './state-bucket-colors.js';
-import { inlineBack, stateRoundCornerOf } from './state-render-colors.js';
+import { isTransparentColor } from '../../core/paint.js';
+import type { StateClusterStyle } from './state-cluster-style.js';
+import { inlineBack, resolveStateBodyFill, stateRoundCornerOf } from './state-render-colors.js';
+import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
-import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { buildNoteGraphPartsByScope, sweepOrphanNoteEdges } from './state-note-layout.js';
 // mission G4 S7: pseudo-anchor id resolution + creation-order sibling
 // sorting moved to ./state-composite-pseudo.ts (500-line file-cap
@@ -117,6 +117,7 @@ export function newAccumulator(
   labelFont?: FontSpec,
   measurer?: StringMeasurer,
   labelStyle?: LabelStyle,
+  theme?: Theme,
 ): PassAccumulator {
   return {
     nodes: [],
@@ -127,6 +128,7 @@ export function newAccumulator(
     ...(labelFont !== undefined ? { labelFont } : {}),
     ...(measurer !== undefined ? { measurer } : {}),
     ...(labelStyle !== undefined ? { labelStyle } : {}),
+    ...(theme !== undefined ? { theme } : {}),
   };
 }
 
@@ -162,12 +164,12 @@ const STATE_DEFAULT_ROUND_CORNER = 25;
  * -471`: `group.getColors().getColor(ColorType.BACK)` if the group carries an
  * explicit inline override, else the `stateDiagram.state.body` style bucket,
  * which `src/main/resources/skin/plantuml.skin:266-271` defaults to
- * `transparent`. `StyleSignatureBasic#matchAll`
- * (`~/git/plantuml/.../style/StyleSignatureBasic.java:212-216`) admits any
+ * `transparent`. `StyleIndex#findMatching (the subset test)`
+ * (`~/git/plantuml/.../style/StyleIndex.java:184-187`) admits any
  * declaration whose style names are a SUBSET of the `{root, element,
  * stateDiagram, state, body}` query and whose stereotypes the element
- * carries, and `StyleStorage#computeMergedStyle`
- * (`.../style/StyleStorage.java:102-116`) keeps the higher-PRIORITY value
+ * carries, and `StyleIndex#computeMergedStyle`
+ * (`.../style/StyleIndex.java:220-229`) keeps the higher-PRIORITY value
  * (`.../style/DarkString.java:50-58`), priority being the monotonic load
  * counter -- so every user-authored `state`/`stateDiagram`/`root`/`element`
  * BackGroundColor declaration, loaded after the skin file, beats the skin's
@@ -188,47 +190,42 @@ const STATE_DEFAULT_ROUND_CORNER = 25;
  * cap undrawn, which `isTransparentColor` (`HColorSimple#isTransparent`)
  * decides.
  */
-function resolvesSouthCapInk(s: State, theme: Theme): boolean {
+function resolvesSouthCapInk(s: State, theme: Theme, style: StateClusterStyle | undefined): boolean {
   // `RoundedSouth.drawU:68-70` -- a ZERO corner radius draws a `URectangle`,
   // not a `UPath`, so `drawRectangle`'s `-1` inset applies and there is no
   // extra px. `Cluster.java:321` reads the radius off `PName.RoundCorner`
   // and `Cluster.java:323-324` forces it to 0 under `strictUmlStyle()`.
-  const rounded = theme.strictUml === true ? 0 : (stateRoundCornerOf(theme) ?? STATE_DEFAULT_ROUND_CORNER);
+  const rounded = theme.strictUml === true ? 0 : (style?.roundCorner ?? STATE_DEFAULT_ROUND_CORNER);
   if (rounded === 0) return false;
-  const resolved = resolveSouthBackColor(s, theme);
-  return resolved !== undefined && !isTransparentColor(resolved);
-}
-
-/** {@link resolvesSouthCapInk}'s colour half -- `Cluster.java:459-471`'s own
- *  resolution order, `undefined` when NO tier fires (the skin default, i.e.
- *  `body { BackGroundColor transparent }`). Split out to keep
- *  `resolvesSouthCapInk` under the project's per-function complexity cap. */
-function resolveSouthBackColor(s: State, theme: Theme): Paint | undefined {
+  // ssq T8: the south zone's colour is the entity's BACK colour, else the `body` zone's merged style
+  // (`InnerStateAutonom.java:106-118`, `Cluster.java:459-471`), read once by `clusterStyleOf`; with no entity (a
+  // hand-built AST) only the inline colour can reach it, the skin's `body` being transparent.
+  if (style !== undefined) return style.southFill !== undefined;
   const inline = resolveBareOrBackColor(s.color);
-  if (inline !== undefined) return inlineBack(inline);
-  const byStereo =
-    s.stereotype !== undefined
-      ? theme.colors.graph.stateBackgroundColorByStereo?.[s.stereotype.toLowerCase()]
-      : undefined;
-  const bucket = stateBucketPaint(theme, STATE_BUCKET, 'background');
-  // dss T3c: the `body` zone's own signature (`Cluster.java:469-470`, the
-  // `state.body` bucket) is narrower than `state`, so it is read first --
-  // the same order as `state-render-colors.ts#resolveStateBodyFill`, which
-  // draws the cap this answer reserves ink for.
-  const zone = stateBucketPaint(theme, STATE_BODY_BUCKET, 'background');
-  const raw = byStereo ?? zone ?? bucket ?? theme.colors.graph.rootElementBackground;
-  return typeof raw === 'string' ? resolveColorToSvgHex(raw) : raw;
+  return inline !== undefined && !isTransparentColor(inlineBack(inline));
 }
 
 /** Attaches {@link resolvesSouthCapInk}'s verdict to a COMPOSITE GeoSpec
  *  (`'autonom'`/`'cluster'`). A `'state'` spec is a leaf, which upstream
  *  never wraps in a `RoundedContainer` at all
  *  (`~/git/plantuml/.../svek/Cluster.java:354` reaches `drawUState` only for
- *  a group), so it is returned untouched. Only ever ADDS the field, never
+ *  a group), so it is returned untouched. A frame is drawn by
+ *  `ClusterDecoration`, not `RoundedSouth` (`Cluster.java:353-376`): it has no cap. Only ever ADDS the field, never
  *  sets it `false`, keeping the transparent-south path byte-identical. */
-function withSouthCapInk(spec: GeoSpec, southCap: boolean): GeoSpec {
-  if (!southCap || spec.kind === 'state' || spec.kind === 'note') return spec;
+function withSouthCapInk(spec: GeoSpec, s: State, theme: Theme): GeoSpec {
+  if (spec.kind === 'state' || spec.kind === 'note') return spec;
+  if (spec.kind === 'cluster' && spec.frameStyle !== undefined) {
+    // ssq D4: no ink without a caller theme; with one, what the theme's buckets reached before the move.
+    const legacy = hasCallerTheme(theme) && resolveStateBodyFill(s, theme) !== undefined;
+    return legacy && !roundless(theme) ? { ...spec, southCapInk: true } : spec;
+  }
+  if (!resolvesSouthCapInk(s, theme, spec.clusterStyle)) return spec;
   return { ...spec, southCapInk: true };
+}
+
+/** `Cluster.java:323-324`: strictUml draws no corner; the skin's own radius is 25 (`STATE_DEFAULT_ROUND_CORNER`). */
+function roundless(theme: Theme): boolean {
+  return theme.strictUml === true || stateRoundCornerOf(theme) === 0;
 }
 
 export function resolveMember(
@@ -252,7 +249,6 @@ export function resolveMember(
       ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
     };
   }
-  const southCap = resolvesSouthCapInk(s, ctx.theme);
   if (ctx.classify.kindOf.get(s.id) === 'autonom') {
     const spec = ctx.resolvedAutonom.get(s.id);
     if (spec === undefined) {
@@ -270,9 +266,9 @@ export function resolveMember(
     // that the autonom pass (fired earlier, from `resolveAllAutonomPasses`)
     // did not -- attached here, where BOTH the `State` AST node and
     // `ctx.theme` are in scope. See `StateNodeGeo.southCapInk`'s doc comment.
-    return withSouthCapInk(spec, southCap);
+    return withSouthCapInk(spec, s, ctx.theme);
   }
-  return withSouthCapInk(resolveClusterComposite(s, acc, ctx, parentClusterId), southCap);
+  return withSouthCapInk(resolveClusterComposite(s, acc, ctx, parentClusterId), s, ctx.theme);
 }
 
 export function runPass(acc: PassAccumulator, ctx: DiagramCtx): DotLayoutResult {
@@ -326,7 +322,7 @@ export function buildTopLevelPass(
     pseudoCreationIndex: ast.pseudoCreationIndex ?? new Map(),
   };
   resolveAllAutonomPasses(ctx);
-  const acc = newAccumulator(resolveArrowLabelFont(theme), measurer, labelStyleOf(theme));
+  const acc = newAccumulator(resolveArrowLabelFont(theme), measurer, labelStyleOf(theme), theme);
   // stdd T6b: root leafs and the root `[*]` in creation order (`Entity.java:649-657`,
   // `GraphvizImageBuilder.java:348-354`), as `resolveClusterComposite` does for a cluster.
   const specById = new Map<string, GeoSpec>();

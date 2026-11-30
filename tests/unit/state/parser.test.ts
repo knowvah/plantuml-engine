@@ -278,7 +278,9 @@ describe('stereotype kinds', () => {
   const cases: Array<[string, string]> = [
     ['join', 'join'],
     ['history', 'history'],
-    ['deepHistory', 'deepHistory'],
+    ['history*', 'deepHistory'],
+    // ssq T4: `Stereogroup.java:113-138` has no `deephistory` key; the jar draws a plain state (probe_deephistory_label).
+    ['deepHistory', 'normal'],
   ];
 
   for (const [stereotype, expectedKind] of cases) {

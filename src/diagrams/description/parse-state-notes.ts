@@ -12,7 +12,15 @@ import {
   type NoteOpenMatch,
   type NotePosition,
 } from './note-grammar.js';
-import { emitNode, nextCreationIndex, type ParseState } from './parse-state.js';
+import type { DescriptiveNode } from './ast.js';
+import { declareNode, type ParseState } from './parse-state.js';
+import { addDescriptionLink, newNoteLink } from './link-entities.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { Colors } from '../../core/abel/Colors.js';
+import { CucaNote } from '../../core/abel/CucaNote.js';
+import { Position } from '../../core/abel/Position.js';
+import { Display } from '../../core/klimt/creole/Display.js';
+import type { LeafOptions } from './parse-state-entities.js';
 
 // ---------------------------------------------------------------------------
 // Note commands (CommandFactoryNote / CommandFactoryNoteOnEntity /
@@ -20,10 +28,16 @@ import { emitNode, nextCreationIndex, type ParseState } from './parse-state.js';
 // state mutation (node/link creation, lastEntityId) stays here.
 // ---------------------------------------------------------------------------
 
-/** Notes are ordinary leaves upstream (EntityImageNote/svek) — `emitNode`
+/** Notes are ordinary leaves upstream (EntityImageNote/svek) — `declareNode`
  *  already updates `lastEntityId` since a note node never sets
  *  `declaredAsGroup`. */
-function emitNoteLeaf(state: ParseState, id: string, text: string, decor?: NoteDecor): void {
+function emitNoteLeaf(
+  state: ParseState,
+  id: string,
+  text: string,
+  decor?: NoteDecor,
+  options?: LeafOptions,
+): Entity | undefined {
   // A note's text is a Display like any other, so `\n`/`\r`/`\l` escapes
   // split it into lines (`Display.getWithNewlines`, which every note command
   // routes its text through). Without this a `note left: a\nb\nc` measured
@@ -32,7 +46,7 @@ function emitNoteLeaf(state: ParseState, id: string, text: string, decor?: NoteD
   // CommandFactoryNoteOnEntity.java:331-336: `note.setStereotype(stereotype)`,
   // `note.setColors(colors)`.
   const labels = decor?.stereotype === undefined ? [] : (extractNodeStereotype(decor.stereotype)?.stereotypes ?? []);
-  emitNode(
+  return declareNode(
     state,
     makeNode(
       id,
@@ -44,19 +58,37 @@ function emitNoteLeaf(state: ParseState, id: string, text: string, decor?: NoteD
       undefined,
       { url: decor?.url },
     ),
+    options,
   );
 }
+
+/** A free note's code must be new: `CommandFactoryNote.java:206-209` refuses `Note already created: <name>`. */
+const FREE_NOTE: LeafOptions = { existsError: 'Note already created: ' };
 
 /** Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:301`. */
 const NOTHING_TO_NOTE_TO = 'Nothing to note to';
 const NO_SUCH_COLOR = 'No such color';
+/** @see CommandFactoryNoteOnEntity.java:303 */
+const NOT_KNOWN = 'Not known: ';
 
 /** `CommandFactoryNoteOnEntity.java:327`: `diagram.getUniqueSequence("GMN")`
  *  draws one value from the shared `cpt1` counter (the quark name
  *  `GMN<n>`) BEFORE `reallyCreateLeaf` (:329) assigns the leaf's own uid. */
-function emitGeneratedNoteLeaf(state: ParseState, id: string, text: string, decor: NoteDecor): void {
-  nextCreationIndex(state);
-  emitNoteLeaf(state, id, text, decor);
+function emitGeneratedNoteLeaf(state: ParseState, text: string, decor: NoteDecor): [string, Entity | undefined] {
+  const id = state.diagram.getUniqueSequence('GMN');
+  return [id, emitNoteLeaf(state, id, text, decor)];
+}
+
+/** The note's host: the named entity (`quarkInContext(true, id)`), else the last leaf created. */
+function noteHost(state: ParseState, targetId: string | undefined): DescriptiveNode | undefined {
+  const d = state.diagram;
+  if (targetId === undefined) {
+    const last = d.getLastEntity();
+    return last === undefined ? undefined : d.getNode(last);
+  }
+  const quark = d.quarkInContextSafe(true, targetId);
+  const entity = quark.isFail() ? undefined : quark.get().getData();
+  return entity === undefined ? undefined : d.getNode(entity);
 }
 
 /**
@@ -80,16 +112,20 @@ function attachNoteToEntity(
   text: string,
   decor: NoteDecor,
 ): void {
-  const resolvedTarget = targetId ?? state.lastEntityId;
-  if (resolvedTarget === undefined || !state.nodesById.has(resolvedTarget)) return;
+  const target = noteHost(state, targetId);
+  if (target === undefined) {
+    // CommandFactoryNoteOnEntity.java:301-303: a named host whose quark holds no entity.
+    if (targetId !== undefined) state.executionError = NOT_KNOWN + targetId;
+    return;
+  }
+  const resolvedTarget = targetId ?? target.id;
   // CommandFactoryNoteOnEntity.java:322: `if (kermor && cl1.isGroup())
   // { cl1.addNote(display, position, colors); return; }` -- under
   // `!pragma kermor on`, a note attached to a GROUP entity is stored
   // directly on the Entity (read back by ClusterDotStringKermor via
   // `Cluster.getCucaNote`, `getNotes(position).get(0)`), never as a separate
   // note leaf + edge. Only TOP/BOTTOM are read (`useAlphaAndBeta`).
-  const target = state.nodesById.get(resolvedTarget);
-  if (state.ast.kermor === true && target?.declaredAsGroup === true) {
+  if (state.ast.kermor === true && target.declaredAsGroup === true) {
     const slot = resolvePosition(position, state.ast.rankdir);
     if (slot === 'top' || slot === 'bottom') {
       target.kermorNotes ??= {};
@@ -103,22 +139,29 @@ function attachNoteToEntity(
   const pos = resolvePosition(position, state.ast.rankdir);
   // `CommandFactoryNoteOnEntity.java:327`: the note's quark name is `GMN<n>`, `n` being the
   // `getUniqueSequence("GMN")` value `emitGeneratedNoteLeaf` draws next from the shared counter.
-  const noteId = `GMN${state.uidCounter + 1}`;
-  emitGeneratedNoteLeaf(state, noteId, text, decor);
-  const link = noteAttachment(pos, resolvedTarget, noteId);
+  const [noteId, note] = emitGeneratedNoteLeaf(state, text, decor);
+  if (note === undefined) return;
+  const ends = noteAttachment(pos, resolvedTarget, noteId);
   // CommandFactoryNoteOnEntity.java:342-360: a real `new Link(...)` (goDashed
   // LinkType), consuming its own `lnkN` uid from the shared counter -- see
   // DescriptiveLink.creationIndex's doc comment.
-  state.ast.links.push({
-    ...link,
-    style: 'dashed',
-    arrowHead: 'none',
-    creationIndex: nextCreationIndex(state),
-  });
+  const host = target.entity as Entity;
+  const fromNote = ends.from === noteId;
+  const link = newNoteLink(state, fromNote ? note : host, fromNote ? host : note, ends.length);
+  // The note link's record never carried `styleGeneration` (layout reads the note's own); kept as it was.
+  addDescriptionLink(state, { ...ends, style: 'dashed', arrowHead: 'none' }, link, false);
 }
 
 /** Runs a fully-resolved single-line note command, or opens a pending
  *  multi-line block for the parser loop to accumulate lines into. */
+/** `Position.valueOf(POSITION)`, BOTTOM when absent (`CommandFactoryNoteOnLink.java:196-199`). */
+function noteLinkPosition(position: NotePosition | undefined): Position {
+  if (position === 'top') return Position.TOP;
+  if (position === 'left') return Position.LEFT;
+  if (position === 'right') return Position.RIGHT;
+  return Position.BOTTOM;
+}
+
 /**
  * `CommandFactoryNoteOnLink#executeInternal`: `diagram.getLastLink()`, error
  * out when there is none, then `link.addNote(CucaNote.build(display,
@@ -145,7 +188,19 @@ function attachNoteToLastLink(
   position: NotePosition | undefined,
   color: string | undefined,
 ): void {
-  const link = state.ast.links[state.ast.links.length - 1];
+  const last = state.diagram.getLastLink();
+  if (last === undefined) {
+    state.executionError = NO_LINK_DEFINED;
+    return;
+  }
+  last.addNote(
+    CucaNote.build(
+      Display.getWithNewlines(state.diagram.getPragma(), text),
+      noteLinkPosition(position),
+      Colors.empty(),
+    ),
+  );
+  const link = state.diagram.getLinkRecord(last);
   if (link === undefined) return;
   link.linkNote = text;
   link.linkNotePosition = position ?? 'bottom';
@@ -167,7 +222,7 @@ function attachNoteToLastLink(
  * `class/class-command-notes.ts`'s `refuseNothingToNoteTo`, T7).
  */
 function needsNothingToNoteTo(state: ParseState, targetId: string | undefined): boolean {
-  return targetId === undefined && state.lastEntityId === undefined;
+  return targetId === undefined && state.diagram.getLastEntity() === undefined;
 }
 
 /** The `on-entity-single` and `on-entity-open` arms of `executeNoteOpen`,
@@ -200,7 +255,7 @@ const NO_LINK_DEFINED = 'No link defined';
 export function executeNoteOpen(state: ParseState, m: NoteOpenMatch): void {
   if (m.kind === 'on-link-single') {
     // `CommandFactoryNoteOnLink.java:204-206`: `getLastLink() == null` -> error("No link defined").
-    if (state.ast.links.length === 0) {
+    if (state.diagram.getLastLink() === undefined) {
       state.executionError = NO_LINK_DEFINED;
       return;
     }
@@ -223,7 +278,7 @@ export function executeNoteOpen(state: ParseState, m: NoteOpenMatch): void {
     return;
   }
   if (m.kind === 'floating-single') {
-    emitNoteLeaf(state, m.id, m.text, m.decor);
+    emitNoteLeaf(state, m.id, m.text, m.decor, FREE_NOTE);
     return;
   }
   if (m.kind === 'floating-open') {
@@ -245,7 +300,7 @@ export function closePendingNote(state: ParseState): void {
   }
   const text = removeEmptyColumns(pending.lines).join('\n');
   if (pending.kind === 'floating') {
-    emitNoteLeaf(state, pending.id, text, pending.decor);
+    emitNoteLeaf(state, pending.id, text, pending.decor, FREE_NOTE);
     return;
   }
   attachNoteToEntity(state, pending.position, pending.targetId, text, pending.decor);

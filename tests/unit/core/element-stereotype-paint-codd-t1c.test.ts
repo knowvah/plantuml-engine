@@ -5,7 +5,7 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/parser/Context.java:62-92,115-127
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/FromSkinparamToStyle.java:251-261,290-302,396-410
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleSignatureBasic.java:226-235
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleQuery.java:66-71
  */
 import { describe, it, expect } from 'vitest';
 import { preprocess } from '../../../src/core/preprocessor.js';

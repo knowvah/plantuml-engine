@@ -65,7 +65,7 @@ describe('sequence participant background', () => {
   it('yields to a later root BackgroundColor, as !theme plain declares one', () => {
     // `puml-theme-plain.puml:35-37` declares `<style> root { BackgroundColor
     // $BGCOLOR }` AFTER `plantuml.skin`'s participant rule, and
-    // `StyleStorage#computeMergedStyle:102-114` merges in declaration order
+    // `StyleIndex#computeMergedStyle (StyleIndex.java:220-229)` merges in declaration order
     // with OVERWRITE_EXISTING_VALUE, so the root rule wins. Jar-verified on
     // `xiceso-64-pelu456` (10 heads #FFF) and `birefi-44-bata482` (6 #FFF).
     expect(headFills('@startuml\n!theme plain\nAlice -> Bob : hello\n@enduml')).toEqual(Array(4).fill('#FFF'));

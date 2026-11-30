@@ -118,7 +118,7 @@ function hyperlinkColorField(color: string | undefined): { hyperlinkColor?: stri
  * `FromSkinparamToStyle.java:185`), re-signed `.addStereotype(label)` at
  * +1000 priority by `addStyle` (`FromSkinparamToStyle.java:396-410`,
  * `StyleLoader.java:178-186`) and picked up by the header's own
- * `withTOBECHANGED(stereotype)` merge — so a matching label WINS over every
+ * `withStereotype(stereotype)` merge — so a matching label WINS over every
  * unstereotyped tier. Same LOWERCASED-label, first-hit-wins shape as
  * {@link attributeFontSizeByStereo}; see `theme-graph-colors-a.ts
  * #classFontSizeByStereo` for the `tabaxa-70-pomu341` jar evidence.

@@ -1,7 +1,7 @@
 /**
  * `activity-text-style.ts#activityFontFamily` (add2 T3e, family K).
  * @see net/sourceforge/plantuml/style/FromSkinparamToStyle.java:144
- * @see net/sourceforge/plantuml/style/StyleSignatureBasic.java:271-273
+ * @see net/sourceforge/plantuml/style/StyleQueries.java:58
  */
 import { describe, it, expect } from 'vitest';
 import { resolveTheme } from '../../../src/core/theme.js';
@@ -61,7 +61,7 @@ describe('activityFontFamily', () => {
 });
 
 // add4-T2d (KLIMT-FLOOR, zepima-96-peco612): `activityDiamond()` nests
-// `SName.activity` (`StyleSignatureBasic.java:271-273`), so `skinparam
+// `SName.activity` (`StyleQueries.java:58`), so `skinparam
 // activityFontColor` reaches the diamond label too.
 describe('activityFontColor -- diamond inherits the activity bucket', () => {
   const RED = '#FF0000';

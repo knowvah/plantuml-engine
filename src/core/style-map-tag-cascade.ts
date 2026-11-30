@@ -1,6 +1,6 @@
 /**
- * The `.tagname` stereotype sub-selector cascade (`StyleSignatureBasic
- * #matchAllImpl` / `StyleStorage#computeMergedStyle`, G2 N36/N37) -- moved
+ * The `.tagname` stereotype sub-selector cascade (`StyleQuery
+ * #matchAllImpl` / `StyleIndex#computeMergedStyle`, G2 N36/N37) -- moved
  * verbatim out of `style-map-element.ts` to keep that module under the
  * 500-line cap (cdd6 T1a, a pure file-cap move; `style-map-element.ts`
  * re-exports every public function so every importer is unchanged).
@@ -11,7 +11,7 @@ import type { StyleMap } from './skinparam.js';
 import { parseColor } from './paint.js';
 
 /**
- * `StyleSignatureBasic#clean` (java): lowercase every char, DROPPING `_`
+ * `StyleAtom#clean` (java): lowercase every char, DROPPING `_`
  * and `.` entirely (not just case-folding) -- upstream's own stereotype-
  * token normalization, applied to BOTH a `.tagname` selector's own token
  * and the element's resolved stereotype label(s) before comparing, so
@@ -79,13 +79,13 @@ export function collectStyleTagNames(styleMap: StyleMap): ReadonlySet<string> {
  * `.tagname` sub-selector) the caller's `stereotypeTags`.
  *
  * Mirrors upstream's real style-matching algorithm far more faithfully than
- * a fixed precedence array: `StyleSignatureBasic
+ * a fixed precedence array: `StyleQuery
  * #matchAllImpl` runs TWO independent subset tests -- SName
  * (`element.key.snames.containsAll(declaration.key.snames)`) AND
  * stereotype (`element.stereotypes.containsAll(declaration.stereotypes)`,
  * where the element side is built one-label-at-a-time via
- * `withTOBECHANGED`, so a declaration's tag matches when it equals ANY ONE
- * of the element's own stereotype labels) -- and `StyleStorage
+ * `withStereotype`, so a declaration's tag matches when it equals ANY ONE
+ * of the element's own stereotype labels) -- and `StyleIndex
  * #computeMergedStyle` merges every matching declaration, LAST-REGISTERED
  * wins per property (`MergeStrategy.OVERWRITE_EXISTING_VALUE`), with NO
  * specificity-based reordering (a plain `LinkedHashMap` walk). Since

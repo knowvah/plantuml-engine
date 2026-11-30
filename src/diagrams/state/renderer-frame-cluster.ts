@@ -13,58 +13,35 @@
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { StateNodeGeo } from './state-geo-types.js';
-import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
-import { FontStyle } from '../../core/klimt/shape/UText.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { TextBlockUtils } from '../../core/klimt/shape/TextBlockUtils.js';
 import { buildTextBlock } from '../../core/svek/image/EntityImageDescriptionSupport.js';
 import { ClusterDecoration } from '../../core/svek/ClusterDecoration.js';
 import { FRAME } from '../../core/decoration/symbol/USymbols.js';
 import { renderDrawableToFragment } from '../../core/klimt/document-shell.js';
-import {
-  STATE_BORDER_STROKE_WIDTH,
-  stateFontFamily,
-  resolveStateBorder,
-  resolveStateBoxRadius,
-  resolveStateFontColor,
-} from './state-render-colors.js';
-import { STATE_NAME_BUCKET } from './state-bucket-colors.js';
-
-/** `group { BackGroundColor transparent }`: the frame's rectangle takes no fill (`fill="none"`). */
-const TRANSPARENT_BACK = 'transparent';
-/** `stateDiagram { state { RoundCorner 25 } }` (`plantuml.skin:278`), as the corner radius `renderer-box.ts` draws. */
-const STATE_BOX_RX = 12.5;
+import { fallbackFrameStyle } from './state-cluster-style.js';
 
 export function renderFrameCluster(node: StateNodeGeo, theme: Theme, measurer: StringMeasurer): string {
-  const fontColor = resolveStateFontColor(node, theme, '#000000', STATE_NAME_BUCKET);
-  const font: FontConfiguration = {
-    family: stateFontFamily(theme),
-    size: theme.fontSize,
-    color: fontColor,
-    styles: new Set([FontStyle.BOLD]),
-  };
-  const title = buildTextBlock(node.display, font, HorizontalAlignment.CENTER);
+  const style = node.frameStyle ?? fallbackFrameStyle(node, theme);
+  const title = buildTextBlock(node.display, style.title, HorizontalAlignment.CENTER);
   const decoration = new ClusterDecoration(
     null,
     FRAME,
     title,
     TextBlockUtils.empty(0, 0),
     { position: new UTranslate(node.x, node.y), width: node.width, height: node.height },
-    UStroke.withThickness(STATE_BORDER_STROKE_WIDTH),
+    style.stroke,
   );
-  const border = resolveStateBorder(node, theme);
-  const roundCorner = 2 * resolveStateBoxRadius(theme, STATE_BOX_RX);
   const fragment = renderDrawableToFragment(
     {
       drawU(ug) {
         decoration.drawU(
           ug,
-          TRANSPARENT_BACK,
-          border,
+          style.fill,
+          style.border,
           0,
-          roundCorner,
+          style.roundCorner,
           HorizontalAlignment.CENTER,
           HorizontalAlignment.CENTER,
           0,

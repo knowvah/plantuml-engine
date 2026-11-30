@@ -8,7 +8,7 @@ import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.j
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import { TextBlockMemoized } from '../../core/klimt/shape/TextBlockMemoized.js';
 import { URectangle } from '../../core/klimt/shape/URectangle.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { Locale } from '../../core/utils/I18nTimeData.js';
 import type { DisplayConfigData } from './data/DisplayConfigData.js';
 import type { GanttModelData } from './data/GanttModelData.js';
@@ -109,8 +109,8 @@ export class GanttDiagramMainBlock extends TextBlockMemoized {
     // if (displayConfig.getLabelStrategy().titleInFirstColumn()) ug = ug.apply(UTranslate.dx(layout.getTitlesWidth()));
     // (commented out upstream, java:115-116)
 
-    const merged = StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'timeline').getMergedStyle(
-      currentStyleBuilder(this.#timelineStyle.getSkinParam()),
+    const merged = currentStyleBuilder(this.#timelineStyle.getSkinParam()).getMergedStyle(
+      StyleQueries.GANTTDIAG_TIMELINE,
     );
     if (merged === undefined) throw new Error('NullPointerException: no style for gantt timeline');
 

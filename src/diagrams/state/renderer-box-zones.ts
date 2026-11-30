@@ -22,47 +22,19 @@ import { isTransparentColor, type Paint } from '../../core/paint.js';
 import { roundedBottomRectD, roundedTopRectD } from '../../core/svg-path-builder.js';
 import { line, path, rect } from '../../core/svg.js';
 import type { Theme } from '../../core/theme.js';
-import { STATE_DESCRIPTION_BUCKET, STATE_NAME_BUCKET } from './state-bucket-colors.js';
-import type { State } from './ast.js';
+import type { StateBoxStyle, StateBoxZones } from './state-box-style.js';
 import type { StateNodeGeo, StateTextLine } from './state-geo-types.js';
-import {
-  resolveStateFillBucketed,
-  STATE_DEFAULT_BACKGROUND,
-  stateBorderStrokeAttrs,
-  stateRoundCornerOf,
-} from './state-render-colors.js';
 import { stateShadowFilterUrl } from './state-shadow.js';
-
-/** The two zone fills of a leaf. */
-export interface LeafZoneFills {
-  readonly north: Paint;
-  readonly south: Paint;
-}
-
-/**
- * The `name` and `description` fills, or `undefined` when they are equal (the single-shape branch).
- * No `color`: the zones read the style alone (`EntityImageState.java:138-139`).
- *
- * Two gradients are never equal (`EntityImageState.java:141`): `HColorGradient` declares no `equals`
- * (`HColorSimple.java:85` is the only one), and `ValueImpl#asColor` (`ValueImpl.java:92-103`) parses a new one per read
- * (`HColorSet.java:109-116`). So a gradient state always takes `RoundedContainer`, identical stops included.
- */
-export function resolveLeafZoneFills(node: Pick<StateNodeGeo, 'stereotype'>, theme: Theme): LeafZoneFills | undefined {
-  const styleOnly = node.stereotype === undefined ? {} : { stereotype: node.stereotype };
-  const north = resolveStateFillBucketed(styleOnly, theme, STATE_DEFAULT_BACKGROUND, STATE_NAME_BUCKET);
-  const south = resolveStateFillBucketed(styleOnly, theme, STATE_DEFAULT_BACKGROUND, STATE_DESCRIPTION_BUCKET);
-  return typeof north === 'string' && north === south ? undefined : { north, south };
-}
 
 /** What {@link renderZonedLeafBox} draws with. */
 export interface ZonedLeafGeometry {
-  readonly zones: LeafZoneFills;
+  readonly zones: StateBoxZones;
   readonly border: Paint;
   readonly radius: number;
   /** The y of the name/description divider (`yLine`, `EntityImageState.java:136`). */
   readonly dividerY: number;
-  /** stdd T3b: for the state style's `LineThickness` (`stateBorderStrokeAttrs`). */
-  readonly theme: Pick<Theme, 'colors'>;
+  /** The box's stroke attributes (`StateBoxStyle.strokeWidth`, `strokeDasharray`). */
+  readonly stroke: { readonly strokeWidth: number; readonly strokeDasharray?: string };
 }
 
 /**
@@ -84,7 +56,7 @@ export function renderZonedLeafBox(node: StateNodeGeo, geometry: ZonedLeafGeomet
   const y1 = node.y + node.height;
   const outline = {
     stroke: border,
-    ...stateBorderStrokeAttrs(node, geometry.theme),
+    ...geometry.stroke,
     rx: radius,
     ry: radius,
   };
@@ -97,12 +69,9 @@ export function renderZonedLeafBox(node: StateNodeGeo, geometry: ZonedLeafGeomet
     roundedZone(roundedTopRectD(node.x, node.y, x1, dividerY, radius), zones.north) +
     roundedZone(roundedBottomRectD(node.x, dividerY, x1, y1, radius), zones.south) +
     rect(node.x, node.y, node.width, node.height, { fill: 'none', ...outline }) +
-    line(node.x, dividerY, x1, dividerY, { stroke: border, ...stateBorderStrokeAttrs(node, geometry.theme) })
+    line(node.x, dividerY, x1, dividerY, { stroke: border, ...geometry.stroke })
   );
 }
-
-/** `skinparam`-less default of the radius the south path rounds with (`plantuml.skin:277-278`, `RoundCorner 25`). */
-const STATE_DEFAULT_ROUND_CORNER = 25;
 
 /**
  * stdd T3c: a leaf's name block is created with the `state` style's `HorizontalAlignment`
@@ -121,11 +90,9 @@ export function nameBlockLeft(node: Pick<StateNodeGeo, 'x' | 'width'>, lines: re
  * (`EntityImageState.java:141-150`), the south colour is not transparent
  * (`RoundedSouth.java:60-61`) and the corner is not 0 (`RoundedSouth.java:62-64`
  * draws a `URectangle`, whose ink has the `-1` inset). `<<sdlreceive>>` is
- * `EntityImageState2`, which has no zones (`GeneralImageBuilder.java:138-141`).
+ * `EntityImageState2`, which has no zones (`GeneralImageBuilder.java:138-141`), so its box style carries none.
  */
-export function leafSouthZoneDrawn(state: Pick<State, 'stereotype'>, theme: Theme): boolean {
-  if (state.stereotype?.toLowerCase() === 'sdlreceive') return false;
-  const zones = resolveLeafZoneFills(state, theme);
-  if (zones === undefined || isTransparentColor(zones.south)) return false;
-  return (theme.strictUml === true ? 0 : (stateRoundCornerOf(theme) ?? STATE_DEFAULT_ROUND_CORNER)) !== 0;
+export function leafSouthZoneDrawn(box: StateBoxStyle | undefined, theme: Pick<Theme, 'strictUml'>): boolean {
+  if (box?.zones === undefined || isTransparentColor(box.zones.south)) return false;
+  return (theme.strictUml === true ? 0 : box.roundCorner) !== 0;
 }

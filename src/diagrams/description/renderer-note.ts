@@ -9,7 +9,7 @@
  *
  * Paints (`EntityImageNote.java:100-108`): the fill is the entity's own `#color`
  * BACK when set, else the style `BackGroundColor` -- the note's `<<stereotype>>`
- * `.tag` sub-selector (`getStyleSignature().withTOBECHANGED(getStereo())`), then
+ * `.tag` sub-selector (`getStyleQuery().withStereotype(getStereo())`), then
  * the bare `note {}` bucket, then `plantuml.skin`'s `#FEFFDD`
  * (`theme.colors.noteBackground`). The border is the style `LineColor`; an
  * inline `line:` token is NOT read for a note.
@@ -104,7 +104,7 @@ export function buildNoteBlock(
 function tagBackground(theme: Theme, labels: readonly string[]): Paint | undefined {
   const cascade = theme.colors.noteTagCascade;
   if (cascade === undefined) return undefined;
-  // The FIRST label with a value wins (StyleSignatureBasic.java:119-132; DarkString.java:50-57).
+  // The FIRST label with a value wins (StyleQuery.java:93-104; DarkString.java:50-57).
   for (const label of labels) {
     const hit = cascade[cleanStereotypeToken(label)]?.background;
     if (hit !== undefined) return hit;

@@ -1,12 +1,13 @@
-"""Re-dump the three style storage fixtures through probe/run.sh new.
+"""Re-dump the three style storage fixtures through probe/run.sh.
 
 Usage: python3 -I regen-fixtures.py <repo> <outdir>, then prettier --write
 Writes plantuml-skin-storage.json, mindmap-idea-styles.json and
 style-parser-storage.json into <outdir> (unformatted; prettier afterwards).
 style-parser-storage.json keeps each case's existing form: `full` cases are
-stored whole; delta cases store the leading stereotyped (legacy) styles plus
-every plain style that differs, by index, from the skin dump
-(storage-dump.ts expand()).
+stored whole; delta cases store the index length plus every style that
+differs, by position, from the skin dump (storage-dump.ts expand()). A
+<style> block folds into the skin's entries in place and appends new queries
+(StyleIndex.java:154-169), so positions line up with the skin dump.
 """
 import json
 import os
@@ -20,7 +21,7 @@ run = os.path.join(fx, 'probe/run.sh')
 
 
 def dump(puml, *extra):
-    out = subprocess.run(['bash', run, 'new', puml, *extra], check=True,
+    out = subprocess.run(['bash', run, puml, *extra], check=True,
                          capture_output=True, text=True).stdout
     return json.loads(out)
 
@@ -52,12 +53,6 @@ for name, c in cases.items():
     if 'full' in c:
         result[name] = {'source': c['source'], 'full': full}
         continue
-    n = 0
-    while n < len(full) and full[n]['stereotypes']:
-        n += 1
-    legacy, plain = full[:n], full[n:]
-    assert all(not s['stereotypes'] for s in plain), name
-    changed = {str(i): s for i, s in enumerate(plain) if i >= len(skin) or skin[i] != s}
-    result[name] = {'source': c['source'], 'legacy': legacy,
-                    'plainLength': len(plain), 'plainChanged': changed}
+    changed = {str(i): s for i, s in enumerate(full) if i >= len(skin) or skin[i] != s}
+    result[name] = {'source': c['source'], 'length': len(full), 'changed': changed}
 write('style-parser-storage.json', result)

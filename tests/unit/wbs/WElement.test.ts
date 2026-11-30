@@ -23,12 +23,17 @@ import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import { MergeStrategy } from '../../../src/core/style/MergeStrategy.js';
 import { Style } from '../../../src/core/style/Style.js';
 import { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
-import type { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import type { WElementDecoration } from '../../../src/diagrams/wbs/WElement.js';
 import { WElement } from '../../../src/diagrams/wbs/WElement.js';
 
 const RED = HColorSet.instance().getColor('#FF0000');
+
+/** The atoms are an ordinal-ordered set, so compare the names regardless of order. */
+function sortedNames(names: readonly string[]): readonly string[] {
+  return [...names].sort();
+}
 
 const NODE = ['root', 'element', 'wbsDiagram', 'node'] as const;
 
@@ -44,20 +49,19 @@ interface SpecialCall {
 /** A real builder whose `getMergedStyleSpecial` records each call and answers a fresh empty style on the signature. */
 function spyBuilder(calls: SpecialCall[]): StyleBuilder {
   const builder = new StyleBuilder();
-  vi.spyOn(builder, 'getMergedStyleSpecial').mockImplementation(
-    (signature: StyleSignatureBasic, ancestorRank: number) => {
-      const returned = new Style(signature, new Map());
-      calls.push({
-        names: signature.names,
-        level: signature.getKey().level,
-        starred: signature.isStarred(),
-        stereotypes: [...signature.getStereotypes()],
-        ancestorRank,
-        returned,
-      });
-      return returned;
-    },
-  );
+  vi.spyOn(builder, 'getMergedStyleSpecial').mockImplementation((query, ancestorRank: number) => {
+    if (!(query instanceof StyleQuery)) throw new Error('wbs looks styles up with a StyleQuery');
+    const returned = new Style(query, new Map());
+    calls.push({
+      names: sortedNames([...query.getAtoms()].filter((a) => a.isName()).map((a) => String(a.getSName()))),
+      level: query.getLevelConstraint().getLevel(),
+      starred: query.getLevelConstraint().isStar(),
+      stereotypes: [...query.getStereotypes()],
+      ancestorRank,
+      returned,
+    });
+    return returned;
+  });
   return builder;
 }
 
@@ -154,14 +158,14 @@ describe('WElement.getDefaultStyleDefinitionNode — the six signatures (WElemen
 
   it('level 0, shape NONE: root element wbsDiagram node rootNode boxless', () => {
     const root = rootOf(IdeaShape.NONE, spyBuilder(calls));
-    expect(ownSignature(root, calls)).toMatchObject({ names: [...NODE, 'rootNode', 'boxless'], level: 0 });
+    expect(ownSignature(root, calls)).toMatchObject({ names: sortedNames([...NODE, 'rootNode', 'boxless']), level: 0 });
   });
 
   it('level 0, shape BOX (even with children): root element wbsDiagram node rootNode', () => {
     const builder = spyBuilder(calls);
     const root = rootOf(IdeaShape.BOX, builder);
     root.createElement(decoration('a', IdeaShape.BOX, builder), 1, Direction.RIGHT);
-    expect(ownSignature(root, calls)).toMatchObject({ names: [...NODE, 'rootNode'], level: 0 });
+    expect(ownSignature(root, calls)).toMatchObject({ names: sortedNames([...NODE, 'rootNode']), level: 0 });
   });
 
   it('shape NONE and leaf: … node leafNode boxless', () => {
@@ -171,7 +175,7 @@ describe('WElement.getDefaultStyleDefinitionNode — the six signatures (WElemen
       1,
       Direction.RIGHT,
     );
-    expect(ownSignature(a, calls)).toMatchObject({ names: [...NODE, 'leafNode', 'boxless'], level: 1 });
+    expect(ownSignature(a, calls)).toMatchObject({ names: sortedNames([...NODE, 'leafNode', 'boxless']), level: 1 });
   });
 
   it('leaf (BOX or PSEUDO): … node leafNode', () => {
@@ -179,8 +183,8 @@ describe('WElement.getDefaultStyleDefinitionNode — the six signatures (WElemen
     const root = rootOf(IdeaShape.BOX, builder);
     const box = root.createElement(decoration('a', IdeaShape.BOX, builder), 1, Direction.RIGHT);
     const pseudo = root.createElement(decoration('p', IdeaShape.PSEUDO, builder), 1, Direction.RIGHT);
-    expect(ownSignature(box, calls)).toMatchObject({ names: [...NODE, 'leafNode'], level: 1 });
-    expect(ownSignature(pseudo, calls)).toMatchObject({ names: [...NODE, 'leafNode'], level: 1 });
+    expect(ownSignature(box, calls)).toMatchObject({ names: sortedNames([...NODE, 'leafNode']), level: 1 });
+    expect(ownSignature(pseudo, calls)).toMatchObject({ names: sortedNames([...NODE, 'leafNode']), level: 1 });
   });
 
   it('shape NONE, not a leaf: … node boxless', () => {
@@ -191,14 +195,14 @@ describe('WElement.getDefaultStyleDefinitionNode — the six signatures (WElemen
       Direction.RIGHT,
     );
     a.createElement(decoration('b', IdeaShape.BOX, builder), 2, Direction.RIGHT);
-    expect(ownSignature(a, calls)).toMatchObject({ names: [...NODE, 'boxless'], level: 1 });
+    expect(ownSignature(a, calls)).toMatchObject({ names: sortedNames([...NODE, 'boxless']), level: 1 });
   });
 
   it('shape BOX, not a leaf: root element wbsDiagram node', () => {
     const builder = spyBuilder(calls);
     const a = rootOf(IdeaShape.BOX, builder).createElement(decoration('a', IdeaShape.BOX, builder), 1, Direction.RIGHT);
     a.createElement(decoration('b', IdeaShape.BOX, builder), 2, Direction.LEFT);
-    expect(ownSignature(a, calls)).toMatchObject({ names: [...NODE], level: 1 });
+    expect(ownSignature(a, calls)).toMatchObject({ names: sortedNames([...NODE]), level: 1 });
   });
 
   it('adds the stereotype (addStereotype(stereotype)) and leaves the own signature unstarred', () => {
@@ -218,10 +222,10 @@ describe('WElement.getStyle — the ancestor-rank merge (WElement.java:109-119)'
     calls.length = 0;
     b.getStyle();
     expect(calls.map(({ returned: _, ...call }) => call)).toEqual([
-      { names: [...NODE, 'leafNode'], level: 2, starred: false, stereotypes: [], ancestorRank: 0 },
-      { names: [...NODE, 'boxless'], level: 2, starred: true, stereotypes: [], ancestorRank: -1 },
+      { names: sortedNames([...NODE, 'leafNode']), level: 2, starred: false, stereotypes: [], ancestorRank: 0 },
+      { names: sortedNames([...NODE, 'boxless']), level: 2, starred: true, stereotypes: [], ancestorRank: -1 },
       // The root is asked at b's level 2, not its own 0 (java:116): the non-root, non-leaf signature.
-      { names: [...NODE], level: 2, starred: true, stereotypes: ['top'], ancestorRank: -2 },
+      { names: sortedNames([...NODE]), level: 2, starred: true, stereotypes: ['top'], ancestorRank: -2 },
     ]);
     expect(merges.mock.calls).toEqual([
       [calls[1]!.returned, MergeStrategy.OVERWRITE_EXISTING_VALUE],

@@ -1,0 +1,12 @@
+@startuml
+<style>
+stateDiagram {
+  .deepHistory { BackGroundColor gold }
+}
+</style>
+state S {
+  [*] --> A
+  A --> [H]
+  A --> [H*]
+}
+@enduml

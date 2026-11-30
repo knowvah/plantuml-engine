@@ -157,7 +157,7 @@ export function hasBadge(kind: ClassifierKind): boolean {
 }
 
 /**
- * `EntityImageClassHeader.java#getCircledCharacter`'s `spotStyleSignature`
+ * `EntityImageClassHeader.java#getCircledCharacter`'s `spotStyleQuery`
  * -> `~/git/plantuml/src/main/resources/skin/plantuml.skin`'s `spot { ... }`
  * block, the default (light-theme) `BackGroundColor` for each
  * `spot<Kind>` style class -- jar-verified against 146+ `class`-badge
@@ -213,7 +213,7 @@ export function resolveBadgeFill(
   spotBackground?: Paint,
   // G2 N36: `theme.colors.graph.spotCascadeBackground` -- a bare `<style>
   // root { BackGroundColor } }` ancestor-cascade fallback (`EntityImage
-  // ClassHeader#spotStyleSignature`'s `{root,element,spot,spot<Kind>}`
+  // ClassHeader#spotStyleQuery`'s `{root,element,spot,spot<Kind>}`
   // signature has NO `classDiagram` token, so ONLY `root` can ever reach
   // it -- see `style-cascade-class.ts`'s own doc comment). Sits BELOW the
   // `spot<Kind>` bucket above, ABOVE the hardcoded kind default.
@@ -274,7 +274,7 @@ export function resolveBadgeGlyphColor(
 /**
  * `ClassifierKind` -> the `spot<Kind>` element-bucket SName
  * (`skinparam.ts#ELEMENT_BUCKET_SNAMES`'s own doc comment for the upstream
- * `spotStyleSignature` mapping) -- `undefined` for every kind neither this
+ * `spotStyleQuery` mapping) -- `undefined` for every kind neither this
  * function nor {@link leafTypeSpotSname} distinguishes (they share
  * `spotClass`'s default there, but have no OWN override bucket -- narrower
  * scope than `badgeFill`'s existing "default" precedent, matches this

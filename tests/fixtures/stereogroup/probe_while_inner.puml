@@ -1,0 +1,5 @@
+@startuml
+while (x?) <<BackGroundColor:blue;LineColor:red;>>
+:foo;
+endwhile
+@enduml

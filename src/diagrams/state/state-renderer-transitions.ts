@@ -20,7 +20,7 @@ import { applyHeadTrim, type TransitionArrowhead } from './renderer-arrowhead.js
 import { buildTransitionDecors } from './state-transition-decors.js';
 import {} from './renderer-pseudostate.js';
 import {} from './renderer-box.js';
-import { STATE_ARROW_BUCKET, stateBucketColor } from './state-bucket-colors.js';
+import { legacyLabelColor } from './state-arrow-style.js';
 import { TransitionLink, resolveTransitionPaint } from './state-link-style.js';
 import { renderStateRuns } from './renderer-box.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
@@ -36,7 +36,7 @@ import { renderNoteOnLink } from './renderer-note.js';
 import { drawEmbedStripe } from './state-embed-draw.js';
 import {} from './state-shadow.js';
 
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
+import { resolveArrowLabelFont, type ArrowLabelFont } from '../../core/arrow-label-font.js';
 
 /**
  * mission G4 S8 (mechanism 19): `TransitionGeo.points` is a well-formed
@@ -139,14 +139,13 @@ function localScopeName(scopeId: string, concurrentGlobalIds: ReadonlyMap<string
  *  `:306-310` sets no FontColor of its own -- D3). Mirrors
  *  `description/renderer-edge.ts#arrowLabelFontConfig`'s weight/style
  *  mapping. */
-function transitionLabelFontAttrs(theme: Theme): {
+function transitionLabelFontAttrs(font: ArrowLabelFont): {
   fontFamily: string;
   fontSize: number;
   fontWeight?: 'bold';
   fontStyle?: 'italic';
   color: string;
 } {
-  const font = resolveArrowLabelFont(theme);
   return {
     fontFamily: font.family,
     fontSize: font.size,
@@ -154,6 +153,12 @@ function transitionLabelFontAttrs(theme: Theme): {
     ...(font.style === 'italic' ? { fontStyle: 'italic' } : {}),
     color: font.color,
   };
+}
+
+/** ssq T9 (#292): the label's font is the link's arrow style's (`state-arrow-style.ts`), the theme's answer as
+ *  before ssq for a geometry with no look (hand-built). */
+function labelFontOf(transition: Pick<TransitionGeo, 'arrowLook'>, theme: Theme): ArrowLabelFont {
+  return transition.arrowLook?.font ?? { ...resolveArrowLabelFont(theme), color: legacyLabelColor(theme) };
 }
 
 /** Split out of {@link buildTransitionInnerMarkup} to stay under this
@@ -168,18 +173,14 @@ function transitionLabelFontAttrs(theme: Theme): {
  *  (`TransitionGeo.label`'s own doc comment), not a baseline anchor. */
 function buildTransitionLabelMarkup(transition: TransitionGeo, theme: Theme): string {
   if (transition.label === undefined) return '';
-  if (transition.label.noteLines !== undefined) return buildLinkNoteMarkup(transition.label, theme);
-  return buildInlineLabelMarkup(transition.label, theme);
+  if (transition.label.noteLines !== undefined) return buildLinkNoteMarkup(transition, transition.label, theme);
+  return buildInlineLabelMarkup(transition.label, theme, labelFontOf(transition, theme));
 }
 
 /** An ordinary inline label: the `arrow` signature's font colour, the label's own font. */
-function buildInlineLabelMarkup(label: InlineLabel, theme: Theme): string {
-  const { color, ...fontAttrs } = transitionLabelFontAttrs(theme);
-  // dss T3c site 9: the label's FontColor is the `arrow` style's
-  // (`SvekEdge.java:817-819`); `core/arrow-label-font.ts` is outside T3c's
-  // write-set, so the scoped colour overrides its answer here.
-  const fill = stateBucketColor(theme, STATE_ARROW_BUCKET, 'font') ?? color;
-  if (label.lines !== undefined && label.ascent !== undefined) return buildLabelBlockMarkup(label, theme, fill);
+function buildInlineLabelMarkup(label: InlineLabel, theme: Theme, font: ArrowLabelFont): string {
+  const { color: fill, ...fontAttrs } = transitionLabelFontAttrs(font);
+  if (label.lines !== undefined && label.ascent !== undefined) return buildLabelBlockMarkup(label, theme, font);
   return text(label.x, label.y, label.text, {
     ...fontAttrs,
     fill,
@@ -198,8 +199,7 @@ type InlineLabel = Pick<
  * spaces, `textLength` per run), after `addVisibilityModifier`'s icon (`:363-374`) when the first line
  * carried a visibility character. `y` is the first line's baseline, so the block top is `y - ascent`.
  */
-function buildLabelBlockMarkup(label: InlineLabel, theme: Theme, fill: string): string {
-  const font = resolveArrowLabelFont(theme);
+function buildLabelBlockMarkup(label: InlineLabel, theme: Theme, font: ArrowLabelFont): string {
   const lines = label.lines!;
   const blockWidth = label.blockWidth ?? Math.max(0, ...lines.map((l) => l.width));
   const iconWidth = label.visibility?.iconWidth ?? 0;
@@ -207,10 +207,10 @@ function buildLabelBlockMarkup(label: InlineLabel, theme: Theme, fill: string): 
   const top = label.y - label.ascent!;
   const style = {
     fontFamily: font.family,
-    fill,
+    fill: font.color,
     ...(font.weight === 'bold' ? { fontWeight: '700' as const } : {}),
   };
-  let out = label.visibility === undefined ? '' : buildLabelVisibilityIcon(label, theme, top);
+  let out = label.visibility === undefined ? '' : buildLabelVisibilityIcon(label, theme, top, font);
   if (label.stripes !== undefined) return out + buildLabelStripesMarkup(label.stripes, { x: textLeft, y: top }, style);
   let lineTop = top;
   for (const line of lines) {
@@ -257,12 +257,11 @@ function alignedLineOffset(align: HorizontalAlignment | undefined, blockWidth: n
  * `withMargin(0, 1, 2, 0)`, merged LR with the text block, `VerticalAlignment.CENTER`: the icon's own
  * `size + 1` box sits 2 below the merged block's top, centred against the text height.
  */
-function buildLabelVisibilityIcon(label: InlineLabel, theme: Theme, blockTop: number): string {
+function buildLabelVisibilityIcon(label: InlineLabel, theme: Theme, blockTop: number, font: ArrowLabelFont): string {
   const vis = label.visibility!;
   const modifier = VISIBILITY_BY_NAME[vis.modifier];
   const icon = ICON_SKINPARAM_COLOR[vis.modifier];
   if (modifier === undefined || icon === undefined) return '';
-  const font = resolveArrowLabelFont(theme);
   const textHeight = label.lines!.reduce((sum, l) => sum + (l.height === 0 ? font.size : l.height), 0);
   const mergedHeight = Math.max(textHeight, vis.iconHeight);
   const y = blockTop + (mergedHeight - vis.iconHeight) / 2 + VISIBILITY_ICON_MARGIN_TOP;
@@ -301,7 +300,11 @@ const ICON_SKINPARAM_COLOR: Record<string, (theme: Theme) => Paint | undefined> 
 /** A link's note, with its inline label when it has one. dss T3e: `SvekEdge.java:307-325,950-954` draws
  *  both operands of the merged block, in `TextBlockVertical`/`TextBlockHorizontal` order (the note first
  *  for `Position.LEFT`/`TOP`, else the label first). */
-function buildLinkNoteMarkup(label: NonNullable<TransitionGeo['label']>, theme: Theme): string {
+function buildLinkNoteMarkup(
+  transition: TransitionGeo,
+  label: NonNullable<TransitionGeo['label']>,
+  theme: Theme,
+): string {
   const { x, y, width = 0, height = 0, noteLines = [], linkLabel } = label;
   const body = { lines: noteLines, stripes: label.noteStripes };
   const note = renderNoteOnLink({ x, y, width, height }, body, theme, label.noteColor);
@@ -314,6 +317,7 @@ function buildLinkNoteMarkup(label: NonNullable<TransitionGeo['label']>, theme: 
       ...(linkLabel.textLength !== undefined ? { textLength: linkLabel.textLength } : {}),
     },
     theme,
+    labelFontOf(transition, theme),
   );
   return label.noteFirst === true ? note + inline : inline + note;
 }

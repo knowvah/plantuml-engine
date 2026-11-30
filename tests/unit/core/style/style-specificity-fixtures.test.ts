@@ -27,14 +27,6 @@ const DIR = 'tests/fixtures/style-specificity';
  */
 const SMETANA_FIXTURES = new Set(['style-highlight-with-style-tags', 'theme-with-empty-style-block']);
 
-/**
- * `Stereogroup#getInnerColors`'s `label.contains(":") && label.contains(";")` branch (an inline
- * `<<Prop:value;Prop:value;>>` list, Stereogroup.java:192) has no port yet; the jar paints
- * `:foo1;` blue with red text. Not a precedence outcome: it renders the same before and after
- * c9d62097ff5.
- */
-const UNPORTED_FIXTURES = new Set(['inline-semicolon-property-list']);
-
 /** A diff on an attribute that only the layout engine decides. */
 const GEOMETRY_ATTRIBUTE = /@(x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|width|height|points|textLength|d\[\d+\]|viewBox\[\d+\])$/;
 
@@ -51,15 +43,11 @@ describe('c9d62097ff5 style-engine fixtures against the jar', () => {
     expect(names.length).toBe(8);
   });
 
-  it.each(names.filter((name) => !SMETANA_FIXTURES.has(name) && !UNPORTED_FIXTURES.has(name)))('%s', (name) => {
+  it.each(names.filter((name) => !SMETANA_FIXTURES.has(name)))('%s', (name) => {
     expect(diffs(name)).toEqual([]);
   });
 
   it.each([...SMETANA_FIXTURES])('%s: every colour and text matches (Smetana geometry accepted)', (name) => {
     expect(nonGeometric(diffs(name))).toEqual([]);
-  });
-
-  it.fails.each([...UNPORTED_FIXTURES])('%s: the inline stereogroup property list is unported', (name) => {
-    expect(diffs(name)).toEqual([]);
   });
 });

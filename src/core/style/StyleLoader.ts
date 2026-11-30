@@ -1,9 +1,16 @@
 import { BUILTIN_SKINS } from '../skins-builtin.js';
-import { parseStyles, StyleParsingException } from './parser/StyleParser.js';
+import { BlocLines } from '../utils/BlocLines.js';
+import { LineLocationImpl } from '../tim/LineLocationImpl.js';
+import type { AutomaticCounter } from './AutomaticCounter.js';
+import { flatten } from './LegacyStyleFlattener.js';
+import { MergedStyleNode } from './parser/MergedStyleNode.js';
+import { RawStyleParser } from './parser/RawStyleParser.js';
+import { StyleParsingException } from './parser/StyleParsingException.js';
 import { PNAMES, type PName } from './PName.js';
 import { PLANTUML_SKIN, STRICTUML_SKIN } from './skins/plantuml-skin.js';
+import type { Style } from './Style.js';
 import { StyleBuilder } from './StyleBuilder.js';
-import { StyleSignatureBasic } from './StyleSignatureBasic.js';
+import { StyleQueries } from './StyleQueries.js';
 import type { Value } from './Value.js';
 import { ValueImpl } from './ValueImpl.js';
 
@@ -46,18 +53,36 @@ export function loadSkin(filename: string): StyleBuilder {
   return builder.cloneMe();
 }
 
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleLoader.java:89-110 */
+/**
+ * A fragment of `.skin`/`<style>` text as flat `Style`s, each property's priority drawn from
+ * `counter` (almost always the builder the result is loaded or muted into, so an overlay
+ * outranks what that builder holds): `RawStyleParser` → `MergedStyleNode#mergeAll` →
+ * `LegacyStyleFlattener.flatten`.
+ * @throws StyleParsingException when the text does not parse.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleLoader.java:93-121
+ */
+export function parseStyleText(lines: BlocLines, counter: AutomaticCounter): Style[] {
+  if (lines.size() === 0) return [];
+
+  const raw = RawStyleParser.parse(lines);
+  const root = MergedStyleNode.newTopLevelContainer();
+  root.mergeAll(raw, counter);
+  return flatten(root);
+}
+
+/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleLoader.java:123-141 */
 function loadSkinSlow(filename: string): StyleBuilder {
   const styleBuilder = new StyleBuilder();
 
   const internalIs = getInputStreamForStyle(filename);
   if (internalIs === undefined) throw new NoStyleAvailableException();
 
-  const styles = parseStyles(internalIs, styleBuilder);
-  // A text that parses but defines no style is not a style sheet (java:99-104).
+  const lines2 = BlocLines.load(internalIs, new LineLocationImpl(filename, undefined));
+  const styles = parseStyleText(lines2, styleBuilder);
+  // A text that parses but defines no style is not a style sheet (java:131-135).
   if (styles.length === 0) throw new StyleParsingException(`No style found in ${filename}`);
 
-  for (const newStyle of styles) styleBuilder.loadInternal(newStyle.getSignature(), newStyle);
+  for (const newStyle of styles) styleBuilder.loadInternal(newStyle.getQuery(), newStyle);
 
   return styleBuilder;
 }
@@ -105,7 +130,7 @@ const MANDATORY_ROOT_PROPERTIES: readonly PName[] = [
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleLoader.java:166-176
  */
 export function getMissingRootProperties(styleBuilder: StyleBuilder | undefined): readonly PName[] {
-  const root = styleBuilder?.getMergedStyle(StyleSignatureBasic.of('root'));
+  const root = styleBuilder?.getMergedStyle(StyleQueries.ROOT);
   return MANDATORY_ROOT_PROPERTIES.filter((property) => root === undefined || !root.hasValue(property));
 }
 

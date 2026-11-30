@@ -1,0 +1,14 @@
+@startuml
+<style>
+stateDiagram {
+  name {
+    FontColor blue
+    BackGroundColor aliceblue
+  }
+}
+</style>
+hide empty description
+state A
+state B
+A --> B
+@enduml

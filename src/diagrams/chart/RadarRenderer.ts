@@ -30,9 +30,9 @@ import {
   fore,
   getDefaultColor,
   getGridStyleSignature,
-  getPolarAxisStyleSignature,
-  getRadarStyleSignature,
-  getStyleSignature,
+  getPolarAxisStyleQuery,
+  getRadarStyleQuery,
+  getStyleQuery,
   lineColorOf,
   lineThicknessOf,
   mergedStyle,
@@ -65,9 +65,7 @@ export class RadarRenderer {
     private readonly skinParam: SkinParam,
     private readonly chart: RadarChart,
   ) {
-    this.axisFont = mergedStyle(getPolarAxisStyleSignature(), skinParam).getFontConfiguration(
-      skinParam.getIHtmlColorSet(),
-    );
+    this.axisFont = mergedStyle(getPolarAxisStyleQuery(), skinParam).getFontConfiguration(skinParam.getIHtmlColorSet());
   }
 
   /** @see RadarRenderer.java:96-98 */
@@ -101,7 +99,7 @@ export class RadarRenderer {
 
   /** @see RadarRenderer.java:124-126 */
   private getStyle(s: ChartSeries): Style {
-    return stereotypedStyle(getRadarStyleSignature(), s, this.skinParam);
+    return stereotypedStyle(getRadarStyleQuery(), s, this.skinParam);
   }
 
   /**
@@ -112,7 +110,7 @@ export class RadarRenderer {
   private getStyledColor(s: ChartSeries, name: 'LineColor' | 'BackGroundColor'): HColor | undefined {
     const set = this.skinParam.getIHtmlColorSet();
     const color = asNullable(this.getStyle(s).value(name).asColor(set));
-    const inherited = mergedStyle(getStyleSignature(), this.skinParam).value(name).asColor(set);
+    const inherited = mergedStyle(getStyleQuery(), this.skinParam).value(name).asColor(set);
     if (color === undefined || sameColor(color, inherited)) return undefined;
     return color;
   }
@@ -181,7 +179,7 @@ export class RadarRenderer {
       else ugGrid.draw(this.polygon(r));
     }
 
-    const axisStyle = mergedStyle(getPolarAxisStyleSignature(), this.skinParam);
+    const axisStyle = mergedStyle(getPolarAxisStyleQuery(), this.skinParam);
     const axisColor = asNullable(axisStyle.value('LineColor').asColor(set)) ?? gridColor;
     const ugAxis = ug.apply(fore(axisColor)).apply(UStroke.withThickness(lineThicknessOf(axisStyle)));
     for (const [i, category] of categories.entries()) {

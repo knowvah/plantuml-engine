@@ -287,8 +287,8 @@ export interface Relationship {
    * Upstream `CommandLinkClass.java:368-371` builds a `Stereotype` from the
    * arrow's STEREOTYPE group and sets it on the `Link`; `SvekEdge.java
    * :817-822` then folds it into the arrow's style signature via
-   * `withTOBECHANGED`, which fans out one signature per label
-   * (`StyleSignatureBasic.java:119-132`) so a `<style> .tag {}` declaration
+   * `withStereotype`, which fans out one signature per label
+   * (`StyleQuery.java:93-104`) so a `<style> .tag {}` declaration
    * matches by the stereotype half of the two-subset test. Read by
    * `renderer-edge.ts` through `theme.colors.graph.arrowTagCascade`.
    *

@@ -15,7 +15,6 @@
 
 import type { State, StateNote } from './ast.js';
 import {
-  isAutarkic,
   collectAllTransitions,
   isGroupTouched,
   hasBorderPointDescendant,
@@ -120,9 +119,8 @@ export interface ClassifyResult {
    * upstream Entity for region-0, it IS the composite's own direct content)
    * now naturally lands at the composite's TRUE depth, correctly
    * interleaved with every other same-depth entry tree-wide.
+   * The region's own autonomy is core `Entity#isAutarkic`'s CONCURRENT_STATE short-circuit (`Entity.java:700-701`).
    * @see ~/git/plantuml/.../dot/CucaDiagramSimplifierState.java#getOrdered
-   * @see ~/git/plantuml/.../abel/Entity.java#isAutarkic (CONCURRENT_STATE
-   *      short-circuit, line 700-701)
    */
   firingOrder: readonly FiringUnit[];
 }
@@ -160,12 +158,10 @@ function walkClassify(
       kindOf.set(s.id, 'leaf');
       continue;
     }
-    // `autoPhantom` (mission A4 Phase L iter 10) mirrors upstream's
-    // GroupType.PACKAGE -- Entity.isAutarkic's very first line
-    // unconditionally disqualifies it, before any link analysis runs.
-    // stdd T6c: `frame X {` is `CommandCreatePackage2`'s `GroupType.PACKAGE` with `USymbols.FRAME`, and
-    // `isAutarkic()` refuses a PACKAGE outright (`Entity.java:691-692`) -- tucotu-42's `svek-1.dot` cluster.
-    const autonom = !s.autoPhantom && s.container !== 'frame' && isAutarkic(s, allTransitions);
+    // cms T9: core `Entity#isAutarkic` (`Entity.java:690-715`): a PACKAGE (a phantom ancestor, a `frame`) is never
+    // autarkic, a CONCURRENT_STATE always is, else every diagram link is pure inner and no direct leaf is a border
+    // point. A state with no entity (a hand-built test AST) is not.
+    const autonom = s.entity?.isAutarkic() === true;
     kindOf.set(s.id, autonom ? 'autonom' : 'cluster');
     depthEntries.push({ unit: { kind: 'composite', id: s.id, state: s }, depth });
     // Children (and concurrent regions) MUST be classified before `s`'s own

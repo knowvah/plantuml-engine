@@ -1,7 +1,7 @@
 /**
  * `sequence-skin-param.ts` — the sequence style seam (sdd1 T1a): the
  * per-command style dispatch (`WBSDiagramFactory.ts` precedent), each
- * upstream `getStyleSignature`/`getUsedStyles`, and `paintOf`, the reads
+ * upstream `getStyleQuery`/`getUsedStyles`, and `paintOf`, the reads
  * the `skin/rose/ComponentRose*` classes make.
  *
  * Every expected default-skin value cites the `plantuml.skin` line it comes
@@ -17,32 +17,33 @@ import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
-import { StyleSignatureBasic, type SName } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
+import type { SName } from '../../../src/core/style/SName.js';
 import { Url } from '../../../src/core/url/Url.js';
 import {
   componentStyle,
-  componentTypeStyleSignature,
+  componentTypeStyleQuery,
   createSequenceStyleDispatch,
   currentStyleBuilder,
   delayStyle,
   dividerStyle,
   dollStyle,
   executeDeclarationsBefore,
-  groupingHeaderStyleSignature,
+  groupingHeaderStyleQuery,
   groupingStyle,
-  groupingStyleSignature,
+  groupingStyleQuery,
   messageStyle,
-  messageStyleSignature,
+  messageStyleQuery,
   newpageStyle,
   noteStyle,
-  noteStyleSignature,
+  noteStyleQuery,
   paintOf,
   participantStyle,
-  participantStyleSignature,
-  participantTypeStyleSignature,
-  referenceHeaderStyleSignature,
+  participantStyleQuery,
+  participantTypeStyleQuery,
+  referenceHeaderStyleQuery,
   referenceStyle,
-  referenceStyleSignature,
+  referenceStyleQuery,
   type SequenceComponentType,
   type SequenceNoteStyle,
   type SequenceParticipantSName,
@@ -72,11 +73,11 @@ function builderOf(body: string): StyleBuilder {
 /** The default skin: a hand-built source with no style source at all. */
 const DEFAULT = currentStyleBuilder(createSequenceStyleDispatch({ lines: [], type: 'sequence' }));
 
-function of(...names: SName[]): StyleSignatureBasic {
-  return StyleSignatureBasic.of(...SEQ, ...names);
+function of(...names: SName[]): StyleQuery {
+  return StyleQuery.of3(...SEQ, ...names);
 }
 
-describe('ComponentType.getStyleSignature (ComponentType.java:75-111)', () => {
+describe('ComponentType.getStyleQuery (ComponentType.java:75-111)', () => {
   const rows: readonly (readonly [SequenceComponentType, readonly SName[]])[] = [
     ['PARTICIPANT_HEAD', ['participant']],
     ['PARTICIPANT_TAIL', ['participant']],
@@ -91,11 +92,11 @@ describe('ComponentType.getStyleSignature (ComponentType.java:75-111)', () => {
     ['DELAY_LINE', ['lifeLine', 'delay']],
   ];
   it.each(rows)('%s merges root, element, sequenceDiagram, %j', (type, names) => {
-    expect(componentTypeStyleSignature(type).equals(of(...names))).toBe(true);
+    expect(componentTypeStyleQuery(type).equals(of(...names))).toBe(true);
   });
 });
 
-describe('ParticipantType.getStyleSignature (ParticipantType.java:54-82)', () => {
+describe('ParticipantType.getStyleQuery (ParticipantType.java:54-82)', () => {
   const kinds: readonly SequenceParticipantSName[] = [
     'participant',
     'actor',
@@ -107,21 +108,21 @@ describe('ParticipantType.getStyleSignature (ParticipantType.java:54-82)', () =>
     'collections',
   ];
   it.each(kinds)('%s merges its own SName', (kind) => {
-    expect(participantTypeStyleSignature(kind).equals(of(kind))).toBe(true);
+    expect(participantTypeStyleQuery(kind).equals(of(kind))).toBe(true);
   });
 
   it('adds clickable only for a participant with a url (Participant.java:82-84)', () => {
-    expect(participantStyleSignature('actor').equals(of('actor'))).toBe(true);
+    expect(participantStyleQuery('actor').equals(of('actor'))).toBe(true);
     const url = new Url('http://x', null, null);
-    expect(participantStyleSignature('actor', url).equals(of('actor', 'clickable'))).toBe(true);
+    expect(participantStyleQuery('actor', url).equals(of('actor', 'clickable'))).toBe(true);
   });
 });
 
 describe('the other event signatures', () => {
   it('a message is arrow, every stereotype label folded into one query (AbstractMessage.java:79-81)', () => {
-    expect(messageStyleSignature().toString()).toBe(of('arrow').toString());
-    expect(messageStyleSignature(Stereotype.build('<<a>><<b>>')).toString()).toBe(
-      of('arrow').addStereotype('a').addStereotype('b').toString(),
+    expect(messageStyleQuery().toString()).toBe(of('arrow').toString());
+    expect(messageStyleQuery(Stereotype.build('<<a>><<b>>')).toString()).toBe(
+      of('arrow').withStereotype('a').withStereotype('b').toString(),
     );
   });
 
@@ -131,20 +132,20 @@ describe('the other event signatures', () => {
     ['rnote', ['note', 'rnote']],
   ];
   it.each(notes)('a %s note (NoteStyle.java:66-74)', (kind, names) => {
-    expect(noteStyleSignature(kind).equals(of(...names))).toBe(true);
+    expect(noteStyleQuery(kind).equals(of(...names))).toBe(true);
   });
 
   it('a grouping is group, a partition partition (Grouping.java:59-69)', () => {
-    expect(groupingStyleSignature('START').equals(of('group'))).toBe(true);
-    expect(groupingStyleSignature('ELSE').equals(of('group'))).toBe(true);
-    expect(groupingStyleSignature('START_PARTITION').equals(of('partition'))).toBe(true);
-    expect(groupingHeaderStyleSignature('START').equals(of('groupHeader'))).toBe(true);
-    expect(groupingHeaderStyleSignature('START_PARTITION').equals(of('partition', 'header'))).toBe(true);
+    expect(groupingStyleQuery('START').equals(of('group'))).toBe(true);
+    expect(groupingStyleQuery('ELSE').equals(of('group'))).toBe(true);
+    expect(groupingStyleQuery('START_PARTITION').equals(of('partition'))).toBe(true);
+    expect(groupingHeaderStyleQuery('START').equals(of('groupHeader'))).toBe(true);
+    expect(groupingHeaderStyleQuery('START_PARTITION').equals(of('partition', 'header'))).toBe(true);
   });
 
   it('a reference is reference, its header referenceHeader (Reference.java:66-72)', () => {
-    expect(referenceStyleSignature().equals(of('reference'))).toBe(true);
-    expect(referenceHeaderStyleSignature().equals(of('referenceHeader'))).toBe(true);
+    expect(referenceStyleQuery().equals(of('reference'))).toBe(true);
+    expect(referenceHeaderStyleQuery().equals(of('referenceHeader'))).toBe(true);
   });
 });
 
@@ -400,7 +401,7 @@ describe('paintOf edge cases', () => {
     });
   });
 
-  it('an empty builder has no style for any signature (StyleSignatureBasic.java:253-259)', () => {
+  it('an empty builder has no style for any signature (StyleBuilder.getMergedStyle)', () => {
     expect(() => componentStyle(new StyleBuilder(), 'NOTE')).toThrow(/no style/);
   });
 });

@@ -23,7 +23,7 @@
  *                 `EntityImageStateCommon.java:61-62` + `addSName`,
  *                 `InnerStateAutonom.java:107-117`, `Cluster.java:464-470`
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleSignatureBasic.java:194-220
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:184-187
  */
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import type { Paint } from '../../core/paint.js';
@@ -61,7 +61,7 @@ export const STATE_BODY_BUCKET = 'state.body';
 /**
  * What a bucket holds for `role`, a solid resolved to its SVG colour and a gradient whole
  * (`DriverRectangleSvg.java:97-111`, `DriverPathSvg.java:64-77`), or `undefined` when the bucket is absent.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleStorage.java:102-116
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
  */
 export function stateBucketPaint(
   theme: Pick<Theme, 'colors'>,
@@ -75,7 +75,7 @@ export function stateBucketPaint(
 /**
  * The resolved SVG colour a bucket holds for `role`, or `undefined` when the
  * bucket is absent (the reader keeps its default) or holds a gradient.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleStorage.java:102-116
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
  */
 export function stateBucketColor(
   theme: Pick<Theme, 'colors'>,

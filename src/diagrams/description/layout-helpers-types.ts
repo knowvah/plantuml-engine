@@ -77,7 +77,7 @@ export interface DescriptionNodeGeo {
   stereotype?: readonly string[];
   /** The FULL stereotype list, set only when `hide stereotype` filtered {@link stereotype} down. Upstream
    *  styles an element from the whole `entity.getStereotype()` (`EntityImageDescription.java:151-159`:
-   *  `getStyleSignature().withTOBECHANGED(stereotype)`) and filters only the PRINTED labels through
+   *  `getStyleQuery().withStereotype(stereotype)`) and filters only the PRINTED labels through
    *  `portionShower.getVisibleStereotypeLabels(entity)` (`:193`). Renderers resolve style keys from
    *  `styleStereotype ?? stereotype`; `stereotype` stays the printed list. */
   styleStereotype?: readonly string[];
@@ -125,7 +125,7 @@ export interface DescriptionNodeGeo {
   portLabelAbove?: boolean;
   /** G1 I-hideshow: `true` when this node (or an ancestor container) is
    *  hidden by a `hide`/`show` entity-visibility rule
-   *  (`element-grammar.ts#effectiveHiddenIds`) -- draw-time-only, computed
+   *  (`description-visibility.ts#hiddenNodeIds`) -- draw-time-only, computed
    *  AFTER layout (position/size are unaffected, jar-verified: hidden
    *  entities still fully participate in the DOT graph, only their drawing
    *  is suppressed). Consumed by `renderer.ts#drawClusters`/

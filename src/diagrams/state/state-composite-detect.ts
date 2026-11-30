@@ -1,8 +1,8 @@
 /**
- * Autonom ("autarkic") predicate — mission A4/T4, mechanisms.md §3.
+ * Composite-classification helpers around the autonom ("autarkic") decision -- mission A4/T4, mechanisms.md §3. The
+ * decision itself is core `Entity#isAutarkic` through `State.entity` (cms T9, `state-composite-classify.ts`); these
+ * keep the state-only reads beside it (local content, border points, the group-touch anchor).
  *
- * @see ~/git/plantuml/.../abel/Entity.java#isAutarkic (:690-715)
- * @see ~/git/plantuml/.../abel/EntityUtils.java#isPureInnerLink3 (:76-88)
  * @see ~/git/plantuml/.../dot/CucaDiagramSimplifierState.java (bottom-up
  *      driver loop — our recursion in ./state-composite-layout.ts achieves
  *      the same dump order structurally, see that file's module doc)
@@ -35,22 +35,6 @@ export function noteFlatLinks(notes: readonly StateNote[] | undefined): FlatLink
   return out;
 }
 
-/** All descendant ids of `state` (children recursively + concurrent-region
- *  members recursively) — NOT including `state.id` itself (isPureInnerLink3
- *  checks LEAF containers, and the group's own id is never "inside its own
- *  subtree" for boundary purposes). */
-export function subtreeIds(state: State): Set<string> {
-  const ids = new Set<string>();
-  const walk = (s: State): void => {
-    ids.add(s.id);
-    for (const c of s.children) walk(c);
-    for (const region of s.concurrentRegions) for (const c of region) walk(c);
-  };
-  for (const c of state.children) walk(c);
-  for (const region of state.concurrentRegions) for (const c of region) walk(c);
-  return ids;
-}
-
 /**
  * True iff `state` (already a real composite -- a `{`/`begin` block was
  * opened for it) has at least one LOCAL child entity: a literal declared or
@@ -58,7 +42,7 @@ export function subtreeIds(state: State): Set<string> {
  * referencing `'[*]'` (which upstream materializes as a real scope-local
  * pseudostate CHILD -- `CommandLinkStateCommon`'s endpoint resolution
  * creates it as a genuine `LeafType.PSEUDO_STATE` entity, unlike our port's
- * `ensureState`, which deliberately never turns `'[*]'` into a `State` AST
+ * `endpointEntity`, which deliberately never turns `'[*]'` into a `State` AST
  * node, mechanisms.md's `[*]`-is-scope-local convention -- so this predicate
  * re-derives the count from `s.transitions` instead).
  *
@@ -181,74 +165,6 @@ export function collectAllTransitions(states: readonly State[]): FlatLink[] {
   };
   for (const s of states) walk(s);
   return out;
-}
-
-/**
- * Entity.isAutarkic: a composite is autonom iff every diagram link is "pure
- * inner" w.r.t. it AND no descendant is a border point.
- *
- * "Pure inner" (`EntityUtils.isPureInnerLink3`) compares, for each endpoint,
- * whether that endpoint's CONTAINER (its immediate enclosing group — for an
- * endpoint that IS `state` itself, that's `state`'s own PARENT, i.e.
- * outside `state`) is `state` or a descendant of `state`. A link is pure
- * inner iff both endpoints' containers agree (both inside-or-equal, or both
- * outside) — it disqualifies `state` exactly when it crosses the boundary,
- * one side in and the other out.
- *
- * `subtreeIds(state)` (descendants only, `state.id` itself excluded) is
- * exactly this "container inside-or-equal to state" test for ANY endpoint
- * id X, including X===state.id: a leaf/group's container is inside-or-equal
- * to `state` iff that leaf/group is itself somewhere in `state`'s subtree
- * (added by `subtreeIds`'s walk) — EXCEPT when X===state.id, whose
- * container is `state`'s own parent (outside), matching `subtreeIds`'
- * exclusion of `state.id`. So `fromIn`/`toIn` below need NO special case
- * for an endpoint that literally IS `state` — a link with one endpoint
- * equal to `state` and the other endpoint a genuine descendant (e.g.
- * `state A { A --> AInternal }`, bupani-17-puxi938) DOES disqualify (fromIn
- * false, toIn true — mismatch), while a true self-loop on the group itself
- * (`X --> X` where X===state.id) does NOT disqualify (fromIn===toIn===false
- * — both read as "outside", matching Java: both containers are the SAME
- * outside parent).
- *
- * `[*]` endpoints are always scope-local (each usage gets its own scoped
- * pseudostate entity, never a diagram-wide identity), but that does NOT
- * mean they never count as crossing — a scope-local `[*]`'s CONTAINER is
- * the composite that WROTE the transition (`FlatLink.scopeId`), and that
- * container must go through the SAME inside/outside test as any other
- * endpoint (`pseudoIn` below, mission A4 Phase L iter 5, corrected from an
- * earlier unconditional `continue` that skipped the whole link — verified
- * wrong on cekavi-25-cija650: `state State1 { State1 --> [*] }` writes a
- * link whose real endpoint (`State1`, container = State1's own PARENT →
- * outside) crosses into the LOCAL final pseudostate it declares (container
- * = State1 itself → inside) — a genuine boundary crossing the blanket skip
- * hid, wrongly classifying State1 autonom instead of oracle's non-autonom
- * cluster-with-zaent-anchor).
- *
- * PACKAGE-type groups and the CONCURRENT_STATE short-circuit (individual
- * `--`-region groups are ALWAYS autonom) are handled by the caller
- * (./state-composite-layout.ts) — this predicate covers the general STATE
- * group case only (the only GroupType our AST's `State.children`/
- * `concurrentRegions` composite node represents).
- */
-export function isAutarkic(state: State, allTransitions: readonly FlatLink[]): boolean {
-  // stdd T6a: `for (Entity leaf : leafs()) if (leaf.getEntityPosition() != NORMAL) return false`
-  // (`Entity.java:706-708`) reads the group's DIRECT leafs only; a border point nested in a child
-  // group disqualifies that child, not this group (fejuja-91: `Foo { Bar { xuq3 <<exitPoint>> } }`
-  // -- Bar is a cluster of Foo's own svek pass, Foo an autonom leaf of the root, `svek-2.dot`).
-  if (hasDirectBorderPointChild(state)) return false;
-  const subtree = subtreeIds(state);
-  // A `[*]` endpoint's container is the scope that wrote it: inside iff
-  // that scope IS `state` itself or a descendant of `state` (top-level
-  // '[*]' transitions carry no scopeId, which is never `state.id` and
-  // never in `subtree` — correctly "outside" any composite).
-  const pseudoIn = (scopeId: string | undefined): boolean =>
-    scopeId === state.id || (scopeId !== undefined && subtree.has(scopeId));
-  for (const t of allTransitions) {
-    const fromIn = t.from === '[*]' ? pseudoIn(t.scopeId) : subtree.has(t.from);
-    const toIn = t.to === '[*]' ? pseudoIn(t.scopeId) : subtree.has(t.to);
-    if (fromIn !== toIn) return false;
-  }
-  return true;
 }
 
 /** True iff some diagram link references `id` directly as an endpoint (the

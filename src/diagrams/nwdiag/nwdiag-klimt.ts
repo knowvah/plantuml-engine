@@ -1,8 +1,7 @@
 /**
  * PORT-ONLY — the three klimt seams every nwdiag class crosses, kept in one
  * place so each ported method reads as its Java line does:
- * - `StyleSignatureBasic.of(root, element, nwdiagDiagram, sname)
- *   .getMergedStyle(skinParam.getCurrentStyleBuilder())`
+ * - `skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.NWDIAG.add(sname))`
  *   (`NServer.java:153-155`, `NwGroup.java:139-141`,
  *   `GridTextBlockDecorated.java:134-136`, `NwDiagram.java:319-321`);
  * - `ug.apply(color)` / `ug.apply(color.bg())`: the style layer's `HColor` is
@@ -23,7 +22,7 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { ISkinSimple } from '../../core/style/ISkinSimple.js';
 import { SymbolContext } from '../../core/decoration/symbol/SymbolContext.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { SkinParam } from './nwdiag-skin-param.js';
 
@@ -32,9 +31,7 @@ export type NwdiagSName = 'network' | 'server' | 'arrow' | 'group';
 
 /** `root, element, nwdiagDiagram, sname`, merged against the current builder. */
 export function nwdiagStyle(sname: NwdiagSName, skinParam: SkinParam): Style {
-  const style = StyleSignatureBasic.of('root', 'element', 'nwdiagDiagram', sname).getMergedStyle(
-    skinParam.getCurrentStyleBuilder(),
-  );
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.NWDIAG.add(sname));
   // `getMergedStyle` answers undefined only for an undefined builder; the skin param always has one.
   if (style === undefined) throw new Error('NullPointerException: nwdiag style builder answered no style');
   return style;

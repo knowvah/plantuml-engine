@@ -180,7 +180,7 @@ export function renderNamespaceFolder(geo: NamespaceGeo, theme: ScaledTheme, mea
   // "materialize the fallback" rule (`renderer-classifier-rows.ts
   // #attributeFontSize`'s own doc comment) applies here identically.
   // cdd3-T21 (E3-1): each through the group's `package<Role><<label>>`
-  // tier first (`Cluster#getStyle`'s `withTOBECHANGED`, `Cluster.java:386-
+  // tier first (`Cluster#getStyle`'s `withStereotype`, `Cluster.java:386-
   // 392`) -- giraca-14's `packageBorderThickness<<stereo>> 1.5`.
   const tags = geo.stereotypeTags ?? [];
   const specific = groupSpecificStroke(geo, theme.scaleK);

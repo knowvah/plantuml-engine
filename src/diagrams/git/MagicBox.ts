@@ -13,7 +13,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { SkinParamFresh } from '../../core/skin/SkinParamFresh.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { GNode } from './GNode.js';
 
@@ -37,7 +37,7 @@ export type GitSkinParam = SkinParamFresh;
 
 /** The `{root, element, gitDiagram}` style every git drawing reads. @see MagicBox.java:66-67, SmetanaForGit.java:87-90 */
 export function gitStyleOf(skinParam: GitSkinParam) {
-  return StyleSignatureBasic.of('root', 'element', 'gitDiagram').getMergedStyle(skinParam.getCurrentStyleBuilder())!;
+  return skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.GITDIAG)!;
 }
 
 /**

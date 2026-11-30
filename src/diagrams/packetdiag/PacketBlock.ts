@@ -21,7 +21,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { SkinParam } from './packet-skin-param.js';
 
 /** The space above and below the label. @see PacketBlock.java:256 */
@@ -127,9 +127,7 @@ export class PacketBlock {
   /** @see PacketBlock.java:218-221 */
   getStyle(): Style {
     // `getMergedStyle` answers undefined only for an undefined builder; the skin param always has one.
-    return StyleSignatureBasic.of('root', 'element', 'packetdiagDiagram', 'rectangle').getMergedStyle(
-      this.skinParam.getCurrentStyleBuilder(),
-    )!;
+    return this.skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.PACKETDIAG_RECTANGLE)!;
   }
 
   /** @see PacketBlock.java:223-225 */

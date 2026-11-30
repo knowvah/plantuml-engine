@@ -48,8 +48,8 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorSet.java:122-133
  *   (single-hex-digit gray shorthand `#8` -> `#888888`, `#D` -> `#DDDDDD` —
  *   ported in `annotation-color.ts`)
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/DiagramChromeFactory.java:263
- *   (`StyleSignatureBasic.of(SName.root, SName.document, SName.mainframe)` —
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/DiagramChromeFactory.java:283
+ *   (`StyleQueries.DOCUMENT_MAINFRAME` —
  *   confirms `mainframe` is a bare, non-diagram-type-scoped `<style>` selector,
  *   same tier as title/caption/header/footer; only `legend` is diagram-type
  *   scoped per decisions.md D7)
@@ -65,7 +65,7 @@ import type { AnnotationBoxStyle, AnnotationElement, ResolvedAnnotationStyles } 
 import type { DiagramType } from '../TitledDiagram.js';
 import type { SName } from '../style/SName.js';
 import { PNAMES } from '../style/PName.js';
-import { StyleSignatureBasic } from '../style/StyleSignatureBasic.js';
+import { StyleQueries } from '../style/StyleQueries.js';
 import { mergedRoundCornerReader, type MergedRoundCorner } from './annotation-round-corner.js';
 import { loadSkin } from '../style/StyleLoader.js';
 import { skinRunsOf } from '../skin-loader.js';
@@ -143,7 +143,7 @@ export function resolveAnnotationStyles(
         };
   for (const element of ANNOTATION_ELEMENTS) result[element] = mapped(resolveElement(element, ctx, undefined));
   // wep-T5b: one legend per style name, resolved on first use (upstream
-  // memoizes `getMergedStyle` per signature, StyleBuilder.java:126-129).
+  // memoizes `getMergedStyle` per query, StyleBuilder.java:134-136).
   const legends = new Map<SName, AnnotationBoxStyle>();
   const legendFor = (diagramType: string | undefined): AnnotationBoxStyle => {
     if (diagramType === undefined) return result.legend;
@@ -190,8 +190,8 @@ function resolveElement(
   // `PName.FontName` at `SName.root` (`FromSkinparamToStyle.java:156`,
   // `addConvert("defaultFontName", PName.FontName, SName.root)`) --
   // root is the common ancestor of every chrome element's OWN style
-  // cascade (`StyleSignatureBasic.of(SName.root, SName.document,
-  // SName.title)` etc, this module's own doc comment), so a global
+  // cascade (`StyleQueries.DOCUMENT_TITLE`
+  // etc, this module's own doc comment), so a global
   // `DefaultFontName` overrides every element's `ROOT_FONT_FAMILY`
   // default UNLESS that element sets its own more-specific FontName
   // (per-element skinparam/`<style>`, applied AFTER this and so still
@@ -265,9 +265,9 @@ export function getStyleName(diagramType: string): SName {
 /**
  * Per style name, the declarations the default skin adds to the legend once
  * the style name joins its signature: every property of
- * `StyleSignatureBasic.of(root, root, document, <styleName>, legend)
- * .getMergedStyle(skin)` (EntityImageLegend.java:49-51) whose winning value is
- * not the one `of(root, root, document, legend)` already merges -- the
+ * `getMergedStyle(DOCUMENT.add(legend).add(<styleName>))` over the skin
+ * (EntityImageLegend.java:50-51) whose winning value is
+ * not the one `getMergedStyle(DOCUMENT.add(legend))` already merges -- the
  * declarations `BASE_DEFAULTS` (plantuml.skin `root {}` + `document { legend
  * {} }`) does not transcribe. Each skin value carries its own declaration
  * counter (`ValueImpl.regular(value, counter)`, StyleParser.java:137), so a
@@ -283,8 +283,9 @@ function skinLegendDeclarations(styleName: SName): ReadonlyMap<string, string> {
   const cached = skinLegendCache.get(styleName);
   if (cached !== undefined) return cached;
   const skin = loadSkin(DEFAULT_SKIN);
-  const scoped = StyleSignatureBasic.of('root', 'root', 'document', styleName, 'legend').getMergedStyle(skin);
-  const base = StyleSignatureBasic.of('root', 'root', 'document', 'legend').getMergedStyle(skin);
+  const legend = StyleQueries.DOCUMENT.add('legend'); // EntityImageLegend.java:50-51
+  const scoped = skin.getMergedStyle(legend.add(styleName));
+  const base = skin.getMergedStyle(legend);
   const declarations = new Map<string, string>();
   for (const name of PNAMES) {
     if (scoped === undefined || !scoped.hasValue(name)) continue;

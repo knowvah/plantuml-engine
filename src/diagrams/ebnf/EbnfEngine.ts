@@ -39,9 +39,9 @@ function bigger(fc: FontConfiguration, delta: number): FontConfiguration {
   return { ...fc, size: Math.fround(fc.size + delta) };
 }
 
-/** `ETile.getStyleSignature().getMergedStyle(…)`; `null` only for a missing builder, which a diagram always has. */
+/** `ETile.getStyleQuery()` merged; `null` only for a missing builder, which a diagram always has. */
 export function ebnfStyleOf(skinParam: SkinParam): Style {
-  const style = ETile.getStyleSignature().getMergedStyle(skinParam.getCurrentStyleBuilder());
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(ETile.getStyleQuery());
   if (style === undefined) throw new Error('NullPointerException: no ebnf style');
   return style;
 }

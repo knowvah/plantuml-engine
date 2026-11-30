@@ -15,8 +15,8 @@ import { ARROW_SNAMES, CARDINALITY_SNAMES } from './style-cascade-class-snames.j
 
 /** SI26 D4/D5: `arrow { FontColor }` / `arrow { cardinality { FontColor } }`
  *  (`GraphvizImageBuilder.java:234-241`; skinparam twin `FromSkinparamToStyle
- *  .java:149,424-429`), merged last-declared-wins by `StyleStorage
- *  #computeMergedStyle` (`style/StyleStorage.java:102-116`) = `resolveStyle
+ *  .java:149,424-429`), merged last-declared-wins by `StyleIndex
+ *  #computeMergedStyle` (`style/StyleIndex.java:220-229`) = `resolveStyle
  *  Cascade`'s source-order walk, no specificity. With `backgroundHex` (the
  *  canvas the label paints on) `#?light:dark` resolves via {@link
  *  cascadeFontColorHex}; without one, plain {@link cascadeHex}. */

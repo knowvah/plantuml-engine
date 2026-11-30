@@ -19,10 +19,11 @@
  * composite check decides the WHOLE diagram's pipeline (`hasAnyComposite`).
  */
 
+import { arrowLookField, stateArrowFont } from './state-arrow-style.js';
 import type { StateDiagramAST } from './ast.js';
 import { hasLocalContent, noteScopesOf } from './state-composite-detect.js';
-import { computeHiddenIds, filterRemovedEntities } from './state-directives.js';
-import { markHidden } from './state-hidden.js';
+import { computeHiddenIds, computeHiddenLinkTicks, filterRemovedEntities } from './state-directives.js';
+import { applyHiddenFlags } from './state-hidden.js';
 import { attachLinkedNotes } from './state-note-attach.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -45,6 +46,7 @@ import { applyCucaDocumentMargin } from '../../core/TextBlockExporter.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
 import { buildStateGeoTextFields, hidesEmptyDescription } from './state-sizing.js';
+import { withAnchorPseudoStyles } from './state-pseudo-style.js';
 import { buildFlatNoteGeos, type FlatNoteGeoCtx } from './renderer-note.js';
 import { buildNoteGraphPartsByScope } from './state-note-layout.js';
 import { noteLineGeo, noteLinesOf } from './state-note-lines.js';
@@ -57,7 +59,6 @@ import { noteLineGeo, noteLinesOf } from './state-note-lines.js';
  *  to EXACTLY `{ family: theme.fontFamily, size: 13 }`
  *  (`ARROW_LABEL_FONT_SIZE`, `klimt/font/FontParam.java:54`) -- byte-
  *  identical to the hardcoded value this replaces. */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
 
 /** A state (or top-level ast) is composite-free iff no state anywhere has
  *  local content (`hasLocalContent`, state-composite-detect.ts) OR its OWN
@@ -198,7 +199,6 @@ function buildFlatTransitionGeos(
   const nodeRects = new Map(result.nodes.map((n) => [n.id, n]));
   // T7/D3/D4: shared resolver, not `theme.fontSize` (state body/entity-name
   // text) -- see the import's own doc comment above.
-  const font = resolveArrowLabelFont(theme);
   const geos: TransitionGeo[] = [];
   for (let i = 0; i < ast.transitions.length; i++) {
     const t = ast.transitions[i]!;
@@ -207,7 +207,7 @@ function buildFlatTransitionGeos(
     // D1'a: label from the UNCLIPPED points, exactly as before -- see
     // `state-composite-pass.ts#buildLevelTransitionGeos`'s own note.
     const label = attachTransitionLabel(t, edgeResult.points, edgeResult, {
-      font,
+      font: stateArrowFont(t.link, theme),
       measurer,
       style: labelStyleOf(theme),
     });
@@ -218,7 +218,7 @@ function buildFlatTransitionGeos(
     // stdd T2b: a LEFT/UP link is `link.getInv()` (`CommandLinkStateCommon.java:205-206`): the DOT
     // edge (`state-dot-graph.ts#buildDotEdges`) and this geometry run target -> source, as the jar's
     // `dotPath` does, and the renderer puts the head at the start.
-    const inverted = t.direction === 'left' || t.direction === 'up';
+    const inverted = t.link?.isInverted() === true;
     const source = endpointId(t.from, true);
     const target = endpointId(t.to, false);
     const from = inverted ? target : source;
@@ -232,6 +232,7 @@ function buildFlatTransitionGeos(
       ...(t.creationIndex !== undefined ? { creationIndex: t.creationIndex } : {}),
       ...(t.arrowStyle !== undefined ? { arrowStyle: t.arrowStyle } : {}),
       ...(t.stereotype !== undefined ? { stereotype: t.stereotype } : {}),
+      ...arrowLookField(t, theme),
       ...(inverted ? { inverted: true as const } : {}),
       ...transitionDecorFields(t),
     });
@@ -438,14 +439,18 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
     return { totalWidth: 0, totalHeight: 0, states: [], transitions: [] };
   }
 
-  const raw = !hasAnyComposite(effAst) ? layoutFlat(effAst, theme, measurer) : layoutComposite(effAst, theme, measurer);
+  const laid = !hasAnyComposite(effAst)
+    ? layoutFlat(effAst, theme, measurer)
+    : layoutComposite(effAst, theme, measurer);
+  // ssq T6: the synthesised `[*]` circles read the `*start*`/`*end*` entities' style off the document builder.
+  const raw = withAnchorPseudoStyles(laid, ast.styleBuilder, theme);
 
   // mission G4 S14: thread `ast.concurrentGlobalIds` through unchanged --
   // see `StateGeometry.concurrentGlobalIds`'s own doc comment for why this
   // is a single end-of-pipeline merge rather than plumbing through every
   // intermediate flat/composite/margin-shift helper.
   // stdd T5a: `hide X` keeps the entity in the layout and marks it for `UHidden` (`state-hidden.ts`).
-  return markHidden(
+  return applyHiddenFlags(
     {
       ...applyStateDocumentMargin(
         raw,
@@ -457,6 +462,6 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
       ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
       ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
     },
-    computeHiddenIds(effAst),
+    { ids: computeHiddenIds(effAst), linkTicks: computeHiddenLinkTicks(effAst) },
   );
 }

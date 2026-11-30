@@ -1,8 +1,7 @@
 /**
  * resolveJsonStyles — the json family's styles at the jar's six signatures.
  *
- * Every `Style` is `StyleSignatureBasic.of(root, element, <T>, …)
- * .getMergedStyle(styleBuilder)` with `<T>` the diagram's own `SName`
+ * Every `Style` is `styleBuilder.getMergedStyle(StyleQueries.<X>.add(<T>))` with `<T>` the diagram's own `SName`
  * (`jsonDiagram` or `yamlDiagram`, `TextBlockJson.java:114`,
  * `SmetanaForJson.java:112-116`):
  * - node: `root,element,<T>,node` (`TextBlockJson.java:151`, `:269-270`,
@@ -22,8 +21,8 @@ import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
-import type { StyleSignature } from '../../core/style/StyleSignature.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 
 /**
  * The part of the family SkinParam the resolver reads: `Pick<JsonSkinParam,
@@ -45,9 +44,9 @@ export interface JsonStyleSet {
 }
 
 /** A merged style; a builder always matches `root`, so `undefined` is a broken invariant. */
-function merged(signature: StyleSignature, builder: StyleBuilder): Style {
-  const style = signature.getMergedStyle(builder);
-  if (style === undefined) throw new Error(`json style: no declaration matches ${signature.toString()}`);
+function merged(query: StyleQuery, builder: StyleBuilder): Style {
+  const style = builder.getMergedStyle(query);
+  if (style === undefined) throw new Error(`json style: no declaration matches ${query.toString()}`);
   return style;
 }
 
@@ -68,16 +67,17 @@ function highlightStereotype(styleClass: string): Stereotype | undefined {
 export function resolveJsonStyles(skin: JsonStyleInput): JsonStyleSet {
   const builder = skin.getCurrentStyleBuilder();
   const type: SName = skin.styleName;
-  const of = (...names: SName[]): StyleSignatureBasic => StyleSignatureBasic.of('root', 'element', type, ...names);
 
   // TextBlockJson.java:151 / :269-270 / SmetanaForJson.java:124-126
-  const node = merged(of('node'), builder);
+  const node = merged(StyleQueries.NODE.add(type), builder);
   // TextBlockJson.java:149
-  const nodeHeader = merged(of('header', 'node'), builder);
-  // TextBlockJson.java:286-288
-  const separator = merged(node.getSignature().addSName('separator'), builder);
-  // SmetanaForJson.java:119-122
-  const arrow = merged(of('arrow'), builder);
+  const nodeHeader = merged(StyleQueries.NODE_HEADER.add(type), builder);
+  // TextBlockJson.java:283-284
+  const separatorQuery = StyleQueries.NODE_SEPARATOR.add(type);
+  const separator = builder.getMergedStyle(separatorQuery);
+  if (separator === undefined) throw new Error(`json style: no declaration matches ${separatorQuery.toString()}`);
+  // SmetanaForJson.java:119 (StyleQueries.ARROW.add)
+  const arrow = merged(StyleQueries.ARROW.add(type), builder);
 
   return {
     node,
@@ -87,8 +87,8 @@ export function resolveJsonStyles(skin: JsonStyleInput): JsonStyleSet {
     highlight(styleClass: string, header: boolean): Style {
       const stereotype = highlightStereotype(styleClass);
       // TextBlockJson.java:141-146; row fill :296-299 is the non-header one
-      const signature = header ? of('header', 'node', 'highlight') : of('node', 'highlight');
-      return merged(signature.withTOBECHANGED(stereotype), builder);
+      const query = header ? StyleQueries.NODE_HEADER_HIGHLIGHT.add(type) : StyleQueries.NODE_HIGHLIGHT.add(type);
+      return merged(query.withStereotype(stereotype), builder);
     },
   };
 }

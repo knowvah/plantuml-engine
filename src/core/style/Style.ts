@@ -14,17 +14,22 @@ import { UFontFactory } from '../klimt/font/UFontFactory.js';
 import { ClockwiseTopRightBottomLeft } from '../klimt/geom/ClockwiseTopRightBottomLeft.js';
 import type { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import { javaDoubleToString } from '../decoration/LinkStyle.js';
+import { javaTrim } from '../java-number-format.js';
 import { MergeStrategy } from './MergeStrategy.js';
 import { PNAMES, type PName } from './PName.js';
 import { Specificity } from './Specificity.js';
-import type { StyleSignatureBasic } from './StyleSignatureBasic.js';
+import type { StyleQuery } from './StyleQuery.js';
 import type { HColor, HColorSet, Value } from './Value.js';
 import { ValueColor } from './ValueColor.js';
 import { ValueImpl } from './ValueImpl.js';
 import { ValueNull } from './ValueNull.js';
 
-/** `getShadowing`'s `asDoubleDefaultTo` argument (Style.java:114). */
-const SHADOWING_DEFAULT = 1.5;
+/** `getShadowing`'s `asDoubleDefaultTo` argument (Style.java:131; 1.5 before 96380842043). */
+const SHADOWING_DEFAULT = 0;
+/** `Shadowing true|yes`, the legacy skinparam's meaning (Style.java:125-126, FromSkinparamToStyle#getShadowingValue). */
+const SHADOWING_ON = 3;
+const SHADOWING_TRUE: readonly string[] = ['true', 'yes'];
+const SHADOWING_FALSE: readonly string[] = ['false', 'no'];
 /** `getUFont`'s fallback when `FontSize` carries no digits (Style.java:244-245). */
 const DEFAULT_FONT_SIZE = 14;
 /** `UFontWeight`'s normal CSS weight, the "no FontWeight override" test (Style.java:249). */
@@ -94,7 +99,7 @@ function parseDash(dash: string): [number, number] | undefined {
 }
 
 /**
- * Style — a signature plus its `PName → Value` map. Immutable, as
+ * Style — a {@link StyleQuery} plus its `PName → Value` map. Immutable, as
  * upstream: every `mergeWith`/`deltaPriority`/`eventuallyOverride`
  * returns a new `Style` over a copied map.
  *
@@ -116,10 +121,13 @@ function parseDash(dash: string): [number, number] | undefined {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java:62-387
  */
 export class Style {
-  /** @see Style.java:67-70 */
+  /** `"*"`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java:69 */
+  static readonly STAR = '*';
+
+  /** @see Style.java:74-77 */
   constructor(
-    /** @see Style.java:65 */
-    private readonly signature: StyleSignatureBasic,
+    /** @see Style.java:72 */
+    private readonly query: StyleQuery,
     /** @see Style.java:64 */
     private readonly map: ReadonlyMap<PName, Value>,
   ) {}
@@ -130,17 +138,17 @@ export class Style {
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java:79-88
    */
   withAncestorRank(rank: number): Style {
-    if (!this.signature.isStarred()) throw new Error('UnsupportedOperationException');
+    if (!this.query.getLevelConstraint().isStar()) throw new Error('UnsupportedOperationException');
 
     const copy = new Map<PName, Value>();
     for (const [key, value] of this.map) copy.set(key, asValueImpl(value).withAncestorRank(rank));
-    return new Style(this.signature, copy);
+    return new Style(this.query, copy);
   }
 
-  /** `signature + " " + map`. @see Style.java:96-99 */
+  /** `query + " " + map`. @see Style.java:103-106 */
   toString(): string {
     const entries = PNAMES.filter((p) => this.map.has(p)).map((p) => `${p}=${this.value(p).toString()}`);
-    return `${this.signature.toString()} {${entries.join(', ')}}`;
+    return `${this.query.toString()} {${entries.join(', ')}}`;
   }
 
   /** The stored value, else `ValueNull.NULL`. @see Style.java:101-107 */
@@ -148,10 +156,21 @@ export class Style {
     return this.map.get(name) ?? ValueNull.NULL;
   }
 
-  /** 0 when unset, else `asDoubleDefaultTo(1.5)`. @see Style.java:109-115 */
+  /**
+   * 0 when unset; `true`/`yes` (any case, trimmed) 3 and `false`/`no` 0, as `skinparam shadowing` means them; else
+   * `asDoubleDefaultTo(0)`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java:116-132
+   */
   getShadowing(): number {
-    if (!this.map.has('Shadowing')) return 0;
-    return this.value('Shadowing').asDoubleDefaultTo(SHADOWING_DEFAULT);
+    const result = this.map.get('Shadowing');
+    if (result === undefined) return 0;
+
+    const raw = result.asString();
+    if (raw !== null) {
+      const s = javaTrim(raw).toLowerCase();
+      if (SHADOWING_TRUE.includes(s)) return SHADOWING_ON;
+      if (SHADOWING_FALSE.includes(s)) return 0;
+    }
+    return result.asDoubleDefaultTo(SHADOWING_DEFAULT);
   }
 
   /** @see Style.java:117-119 */
@@ -179,7 +198,7 @@ export class Style {
         continue;
       both.set(key, asValueImpl(value).mergeWith(previous));
     }
-    return new Style(this.signature.mergeWith(other.getSignature()), both);
+    return new Style(this.query.mergeWith(other.query), both);
   }
 
   /**
@@ -203,7 +222,7 @@ export class Style {
 
     if (divergentOnly.size === 0) return this;
 
-    return this.mergeWith(new Style(nested.signature, divergentOnly), strategy);
+    return this.mergeWith(new Style(nested.query, divergentOnly), strategy);
   }
 
   /**
@@ -241,7 +260,7 @@ export class Style {
   private eventuallyOverrideString(param: PName, value: string): Style {
     const result = new Map<PName, Value>(this.map);
     result.set(param, ValueImpl.regular(value, Specificity.forcedOverride()));
-    return new Style(this.signature, result);
+    return new Style(this.query, result);
   }
 
   /** `LineThickness` then `LineStyle` = `visible + "-" + space` (Java `double` concatenation). @see Style.java:288-296 */
@@ -260,12 +279,12 @@ export class Style {
     const old = result.get(param);
     if (old === undefined) throw new Error('NullPointerException');
     result.set(param, new ValueColor(color, old.getSpecificity()));
-    return new Style(this.signature, result);
+    return new Style(this.query, result);
   }
 
-  /** @see Style.java:225-227 */
-  getSignature(): StyleSignatureBasic {
-    return this.signature;
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java:242-244 */
+  getQuery(): StyleQuery {
+    return this.query;
   }
 
   /**
@@ -306,8 +325,9 @@ export class Style {
   }
 
   /** @see Style.java:299-301 */
-  getStroke(): UStroke {
-    return this.getStrokeOf('LineThickness', 'LineStyle');
+  /** With `colors`, its specific line stroke wins (`getStroke(Colors)`, Style.java:339-345). @see Style.java:316-318 */
+  getStroke(colors?: Colors): UStroke {
+    return colors?.getSpecificLineStroke() ?? this.getStrokeOf('LineThickness', 'LineStyle');
   }
 
   /**
@@ -379,11 +399,11 @@ export class Style {
 
 /**
  * PORT-ONLY: `style` with every value as `ColorMapper.DARK_MODE` paints it ({@link ValueImpl#darkScheme}), same
- * signature. A free function, not a member: `Style` is in the public d.ts, which smc D2 keeps unchanged.
+ * query. A free function, not a member (kept from smc D2, when `Style` was in the public d.ts).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/ColorMapper.java:68-72
  */
 export function darkSchemeStyle(style: Style): Style {
   const result = new Map<PName, Value>();
   for (const name of PNAMES) if (style.hasValue(name)) result.set(name, asValueImpl(style.value(name)).darkScheme());
-  return new Style(style.getSignature(), result);
+  return new Style(style.getQuery(), result);
 }

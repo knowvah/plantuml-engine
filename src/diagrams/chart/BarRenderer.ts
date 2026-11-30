@@ -24,7 +24,7 @@ import {
   drawLabel,
   fore,
   formatValue,
-  getBarStyleSignature,
+  getBarStyleQuery,
   lineColorOf,
   mergedStyle,
   plotY,
@@ -87,10 +87,10 @@ export class BarRenderer {
 
   /** @see BarRenderer.java:88-94 */
   private getBarStyle(series: ChartSeries): Style {
-    const signature = getBarStyleSignature();
+    const query = getBarStyleQuery();
     const stereotype = series.getStereotype();
-    if (stereotype !== undefined) return mergedStyle(signature.withTOBECHANGED(stereotype), this.p.skinParam);
-    return mergedStyle(signature, this.p.skinParam);
+    if (stereotype !== undefined) return mergedStyle(query.withStereotype(stereotype), this.p.skinParam);
+    return mergedStyle(query, this.p.skinParam);
   }
 
   /** @see BarRenderer.java:96-102 */
@@ -193,7 +193,7 @@ export class BarRenderer {
     const groupWidth = categoryWidth * GROUP_WIDTH_RATIO;
     const barWidth = groupWidth / barSeries.length;
     const groupOffset = (categoryWidth - groupWidth) / 2;
-    const barStyle = mergedStyle(getBarStyleSignature(), skinParam);
+    const barStyle = mergedStyle(getBarStyleQuery(), skinParam);
     const stroke = strokeOf(barStyle);
 
     this.forEachValue(slice, (series, seriesIndex, categoryIndex, value) => {
@@ -236,7 +236,7 @@ export class BarRenderer {
     }
 
     const categoryWidth = plotWidth / categoryCount;
-    const barStyle = mergedStyle(getBarStyleSignature(), skinParam);
+    const barStyle = mergedStyle(getBarStyleQuery(), skinParam);
     const barWidth = categoryWidth * barWidthRatioOf(barStyle);
     const barOffset = (categoryWidth - barWidth) / 2;
     const stack = StackLayout.bars(barSeries);
@@ -277,7 +277,7 @@ export class BarRenderer {
     const groupHeight = categoryHeight * GROUP_WIDTH_RATIO;
     const barHeight = groupHeight / slice.series.length;
     const groupOffset = (categoryHeight - groupHeight) / 2;
-    const barStyle = mergedStyle(getBarStyleSignature(), skinParam);
+    const barStyle = mergedStyle(getBarStyleQuery(), skinParam);
     const stroke = strokeOf(barStyle);
 
     this.forEachValue(slice, (series, seriesIndex, categoryIndex, value) => {
@@ -293,7 +293,7 @@ export class BarRenderer {
   private drawStackedHorizontal(ug: UGraphic, slice: BarSlice): void {
     const { plotHeight, plotWidth, categoryCount, skinParam, axis } = this.p;
     const categoryHeight = plotHeight / categoryCount;
-    const barStyle = mergedStyle(getBarStyleSignature(), skinParam);
+    const barStyle = mergedStyle(getBarStyleQuery(), skinParam);
     const barHeight = categoryHeight * barWidthRatioOf(barStyle);
     const barOffset = (categoryHeight - barHeight) / 2;
     const stroke = strokeOf(barStyle);

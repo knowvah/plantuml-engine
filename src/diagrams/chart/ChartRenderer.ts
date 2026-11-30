@@ -37,7 +37,7 @@ import {
   getDefaultColor,
   getLineStyle,
   getScatterStyle,
-  getStyleSignature,
+  getStyleQuery,
   LEGEND_MARGIN,
   lineColorOf,
   lineThicknessOf,
@@ -140,7 +140,7 @@ export class ChartRenderer {
   drawU(ugIn: UGraphic): void {
     const { skinParam, legendPosition, orientation, y2Axis, yAxis } = this.s;
     const set = skinParam.getIHtmlColorSet();
-    const style = mergedStyle(getStyleSignature(), skinParam);
+    const style = mergedStyle(getStyleQuery(), skinParam);
     const lineColor = lineColorOf(style, skinParam);
     const fontColor = style.value('FontColor').asColor(set);
 

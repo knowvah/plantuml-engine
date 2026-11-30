@@ -19,8 +19,8 @@ import { drawnBody } from '../../../../helpers/chen-leaf-images.js';
 import { testStringBounder } from '../../../../helpers/legacy-leaf-images.js';
 
 const BUILDER = loadSkin('plantuml.skin');
-const STYLE = JSON_STYLE_SIGNATURE.getMergedStyle(BUILDER)!;
-const STYLE_HEADER = JSON_HEADER_STYLE_SIGNATURE.getMergedStyle(BUILDER)!;
+const STYLE = BUILDER.getMergedStyle(JSON_STYLE_SIGNATURE)!;
+const STYLE_HEADER = BUILDER.getMergedStyle(JSON_HEADER_STYLE_SIGNATURE)!;
 const STEREO_FONT = {
   family: 'SansSerif',
   size: 12,

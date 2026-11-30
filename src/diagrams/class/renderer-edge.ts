@@ -200,7 +200,7 @@ export function uniqLinkId(ids: Set<string>, base: string): string {
  * Theme-build time (`style-cascade-class.ts#arrowTagCascadeEntry`) because
  * the renderer has no `StyleMap` — only the resolved Theme. Where a link
  * carries several labels, the LAST matching one wins, mirroring
- * `StyleStorage#computeMergedStyle`'s own last-registered-wins merge rather
+ * `StyleIndex#computeMergedStyle`'s own last-registered-wins merge rather
  * than inventing a specificity rule upstream does not have.
  */
 function resolveArrowTagStyle(
@@ -271,7 +271,7 @@ function styledLabelFont(
  * shape is shared with description/other diagram types).
  * B7/M8: a link's own `<<tag>>` resolves against the ARROW signature with
  * the tag as its stereotype label (`SvekEdge.java:817-822` ->
- * `StyleSignatureBasic#withTOBECHANGED`'s per-label fan-out), and both the
+ * `StyleQuery#withStereotype`'s per-label fan-out), and both the
  * colour and the thickness come off that ONE merged style
  * (`SvekEdge.java:874-876`). It sits BELOW an explicit `-[#color]->`
  * bracket override and ABOVE the diagram-wide arrow cascade -- the same

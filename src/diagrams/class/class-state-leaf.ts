@@ -9,7 +9,7 @@
 import type { StringMeasurer } from '../../core/measurer.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import { withDeferredFormat } from '../../core/svg-format.js';
 import type { Theme } from '../../core/theme.js';
 import { scaleActivityBody } from '../../core/TextBlockExporter.js';
@@ -101,8 +101,8 @@ export function renderStateLeaf(geo: ClassifierGeo, fields: StateGeoTextFields, 
 }
 
 /** `EntityImageStateCommon.java:61-62`: `root, element, stateDiagram, state`, with the leaf's stereotype. */
-const STATE_STYLE = StyleSignatureBasic.of('root', 'element', 'stateDiagram', 'state');
-const SDL_STYLE = StyleSignatureBasic.of('root', 'element', 'classDiagram', 'state');
+const STATE_STYLE = StyleQuery.of3('root', 'element', 'stateDiagram', 'state');
+const SDL_STYLE = StyleQuery.of3('root', 'element', 'classDiagram', 'state');
 
 /** The two merged values the state draw reads off its theme: the corner, and the shadow its `getShape` sets. */
 export function annotateStateLeafStyles(classifiers: readonly Classifier[], builder: StyleBuilder): void {
@@ -113,8 +113,8 @@ export function annotateStateLeafStyles(classifiers: readonly Classifier[], buil
     // `EntityImageState2` reads `getStyleName()`'s diagram (`EntityImageState2.java:83-90`), with no stereotype.
     const sdl = labels.join('').toLowerCase() === `<<${SDL_RECEIVE}>>`;
     const style = sdl
-      ? SDL_STYLE.getMergedStyle(builder)
-      : STATE_STYLE.withTOBECHANGED(stereotype).getMergedStyle(builder);
+      ? builder.getMergedStyle(SDL_STYLE)
+      : builder.getMergedStyle(STATE_STYLE.withStereotype(stereotype));
     if (style === undefined) continue;
     classifier.stateRoundCorner = style.value('RoundCorner').asDouble();
     classifier.stateShadowing = style.getShadowing();

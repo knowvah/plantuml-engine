@@ -119,7 +119,10 @@ describe('multi-line attached note', () => {
 describe('freestanding notes', () => {
   it('note "text" as N1 creates an unattached note immediately', () => {
     const ast = parse('note "hi there" as N1');
-    expect(ast.notes?.[0]).toEqual({ id: 'N1', text: 'hi there', scopeId: '', creationIndex: 1 });
+    // cms T8: the record also carries its NOTE leaf (`StateNote.entity`).
+    const { entity, ...note } = ast.notes![0]!;
+    expect(note).toEqual({ id: 'N1', text: 'hi there', scopeId: '', creationIndex: 1 });
+    expect(entity?.getUid()).toBe('ent0001');
   });
 
   it('note as N1 ... end note accumulates multi-line text', () => {
@@ -216,10 +219,13 @@ describe('note on link', () => {
     expect(s?.transitions[0]?.linkNote).toBe('inner link note');
   });
 
-  it('note on link with no prior transition is a silent no-op', () => {
-    const ast = parse('note on link : orphan');
-    expect(ast.transitions).toHaveLength(0);
-    expect(ast.notes).toHaveLength(0);
+  it('note on link with no prior transition is "No link defined" (CommandFactoryNoteOnLink, jar-checked)', () => {
+    expect(
+      parseState({ lines: ['state A', 'note on link : orphan'] } as unknown as Parameters<typeof parseState>[0]),
+    ).toMatchObject({
+      refused: true,
+      message: 'No link defined',
+    });
   });
 
   it('note on link : text with no explicit position defaults to bottom', () => {

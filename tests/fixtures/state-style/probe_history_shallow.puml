@@ -1,0 +1,9 @@
+@startuml
+<style>
+.history { BackGroundColor gold }
+</style>
+state S {
+  [*] --> A
+  A --> [H]
+}
+@enduml

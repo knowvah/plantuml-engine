@@ -144,7 +144,7 @@ export const KEY_HANDLERS_B: ReadonlyArray<readonly [keys: readonly string[], ha
       // `{element, class_, header}` one -- and BOTH match the
       // `{root, element, classDiagram, class_, header}` signature
       // `EntityImageClass#getStyleHeader` (java:174-177) queries.
-      // `StyleStorage#computeMergedStyle` (java:102-116) merges every
+      // `StyleIndex#computeMergedStyle` (StyleIndex.java:220-229) merges every
       // matching style in REGISTRATION order with OVERWRITE_EXISTING_VALUE,
       // and `DarkString#mergeWith` (java:50-66) keeps the bigger
       // `AutomaticCounter` priority -- so on equal specificity the LAST

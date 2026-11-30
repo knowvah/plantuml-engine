@@ -229,8 +229,8 @@ function rootBackground(theme: Theme): string | undefined {
 /**
  * gtc T1/T2: a container's fill. `Cluster#getStyle` (`Cluster.java:385-391`) merges every declaration matching
  * `root, element, <diagram>, group, <uSymbol SNames>` (`:286-296`); `Cluster.getBackColor` (`:701-710`) reads
- * `BackGroundColor` off it. Upstream the LATER declaration wins (`StyleStorage#computeMergedStyle`,
- * `StyleStorage.java:102-116`, OVERWRITE_EXISTING_VALUE), over `plantuml.skin:102-103`'s `group { BackGroundColor
+ * `BackGroundColor` off it. Upstream the LATER declaration wins (`StyleIndex#computeMergedStyle`,
+ * `StyleIndex.java:220-229`, OVERWRITE_EXISTING_VALUE), over `plantuml.skin:102-103`'s `group { BackGroundColor
  * transparent }`. The theme keeps no declaration order, so the tiers run most-specific first (the container's own
  * USymbol bucket, the `group` bucket, the `package` bucket, then `root`), which agrees with source order whenever the
  * style is written general-to-specific. Under D3's gate `group.<symbol>` holds that merged value itself and is read

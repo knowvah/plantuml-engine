@@ -8,10 +8,11 @@ import type { StringBounder } from '../../klimt/font/StringBounder.js';
 import { XDimension2D } from '../../klimt/geom/XDimension2D.js';
 import { UPolygon } from '../../klimt/shape/UPolygon.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage } from './AbstractEntityImage.js';
 import { applyBack, applyFore, entityGroup, inGroup, mergedStyleOf, styleColor } from './leaf-image-support.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 
 /** @see EntityImageBranch.java:55 */
 const SIZE = 12;
@@ -19,8 +20,8 @@ const SIZE = 12;
 /** @see EntityImageBranch.java:53 */
 export class EntityImageBranch extends AbstractEntityImage {
   /** `{root, element, activityDiagram, activity, diamond}`. @see EntityImageBranch.java:61-63 */
-  override getStyleSignature(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'activity', 'diamond');
+  override getStyleQuery(): StyleQuery {
+    return StyleQueries.ACTIVITYDIAG_ACTIVITY_DIAMOND; // EntityImageBranch.java:65
   }
 
   /** @see EntityImageBranch.java:65-68 */
@@ -38,7 +39,7 @@ export class EntityImageBranch extends AbstractEntityImage {
     diams.addPoint(SIZE, 0);
 
     const skinParam = this.getSkinParam();
-    const style = mergedStyleOf(this.getStyleSignature(), skinParam.getCurrentStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), skinParam.getCurrentStyleBuilder());
     const set = skinParam.getIHtmlColorSet();
     const border = styleColor(style, 'LineColor', set);
     const back = styleColor(style, 'BackGroundColor', set);

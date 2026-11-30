@@ -17,12 +17,17 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
+import { layoutState as layoutStateOf } from '../../../src/diagrams/state/layout.js';
+import { withStateModel } from '../../helpers/state-model.js';
 import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
+
+/** cms T9: every AST here is hand-built; the layout reads its core model (`Entity#isAutarkic`, `#getEntityPosition`,
+ *  `Link#isInverted`), which `withStateModel` builds for it. */
+const layoutState: typeof layoutStateOf = (ast, ...rest) => layoutStateOf(withStateModel(ast), ...rest);
 
 const measurer = new FormulaMeasurer();
 const theme = defaultTheme;

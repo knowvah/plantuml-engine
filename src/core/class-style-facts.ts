@@ -2,7 +2,7 @@
  * The merged class style's `Shadowing` (smc T4c).
  *
  * `EntityImageClass.java:197` reads `shadow = getStyle().getShadowing()` off the merged
- * `{root, element, classDiagram, class_}` style (`EntityImageClass.java` `getStyleSignature`), which the builder folds
+ * `{root, element, classDiagram, class_}` style (`EntityImageClass.java` `getStyleQuery`), which the builder folds
  * every `skinparam` and `<style>` into by counter (`SkinParam.java:227-234`, `ValueImpl.java:51-55`). The flat
  * `theme.shadowing` holds only the root tier, so a `<style> class { Shadowing N }` declared after a theme's
  * `skinparam shadowing false` never reached the class box.
@@ -13,20 +13,20 @@
 import type { PreprocessorResult } from './preprocessor.js';
 import type { Theme } from './theme.js';
 import { currentStyleBuilderOf } from './document-back-color.js';
-import { StyleParsingException } from './style/parser/StyleParser.js';
-import { StyleSignatureBasic } from './style/StyleSignatureBasic.js';
+import { StyleParsingException } from './style/parser/StyleParsingException.js';
+import { StyleQueries } from './style/StyleQueries.js';
 
 const CLASS_SHADOWING_KEY: unique symbol = Symbol('class.shadowing');
 
 type ThemeWithClassShadowing = Theme & { readonly [CLASS_SHADOWING_KEY]?: number };
 
-/** `EntityImageClass#getStyleSignature`: `{root, element, classDiagram, class_}`. */
-const CLASS_SIGNATURE = StyleSignatureBasic.of('root', 'element', 'classDiagram', 'class_');
+/** `EntityImageClass#getStyleQuery`: `{root, element, classDiagram, class_}`. */
+const CLASS_QUERY = StyleQueries.CLASSDIAG_CLASS;
 
 /** `theme` carrying the class style's `Shadowing`, unchanged when a `<style>` block does not parse. */
 export function withClassShadowing(theme: Theme, pre: PreprocessorResult): Theme {
   try {
-    const shadowing = CLASS_SIGNATURE.getMergedStyle(currentStyleBuilderOf(pre))?.getShadowing();
+    const shadowing = currentStyleBuilderOf(pre).getMergedStyle(CLASS_QUERY)?.getShadowing();
     return shadowing === undefined
       ? theme
       : ({ ...theme, [CLASS_SHADOWING_KEY]: shadowing } as ThemeWithClassShadowing);

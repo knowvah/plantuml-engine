@@ -1,0 +1,4 @@
+@startuml
+:foo; <<BackGroundColor:blue;>>
+:bar;
+@enduml

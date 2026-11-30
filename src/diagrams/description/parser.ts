@@ -7,7 +7,7 @@
  * tested against each trimmed line in priority order — first match wins.
  *
  * The command dispatch table (COMMANDS) and the mutable-state helpers
- * (ParseState, emitNode, note handling, …) live in `command-table.ts` /
+ * (ParseState, declareNode, note handling, …) live in `command-table.ts` /
  * `parse-state.ts` respectively — split out of this file (mission G0b/T6)
  * purely to stay under the project's 500-line file cap; this file owns only
  * the top-level line loop and its dispatch priority.
@@ -37,7 +37,7 @@ import {
   trySkinparamBlock,
 } from './parse-helpers.js';
 import {
-  emitNode,
+  declareNode,
   makeDefaultAST,
   finalizePage,
   type ElementBlockTerminator,
@@ -50,6 +50,10 @@ import { tryJsonBlock, tryJsonSingleLine } from './command-json.js';
 import { tryMapBlock } from './command-map.js';
 import { tryDomainLine } from './command-domain.js';
 import { tryArchimate } from './command-archimate.js';
+import { createStyleDispatch } from '../../core/style/style-dispatch.js';
+import { Display } from '../../core/klimt/creole/Display.js';
+import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
+import { createDescriptionDiagram, type DescriptionDiagram } from './DescriptionDiagram.js';
 
 export { CONTAINER_SYMBOLS } from './parse-helpers.js';
 
@@ -57,22 +61,20 @@ export { CONTAINER_SYMBOLS } from './parse-helpers.js';
 // Main entry point
 // ---------------------------------------------------------------------------
 
-function makeInitialState(internal?: InternalSpriteStore, emoji?: InternalEmojiStore): ParseState {
+function makeInitialState(block: UmlSource, internal?: InternalSpriteStore, emoji?: InternalEmojiStore): ParseState {
+  // D3/D7: each page's diagram reads the block's skinparams; one diagram per page, built here per call.
+  const dispatch = createStyleDispatch(block);
+  const newDiagram = (): DescriptionDiagram =>
+    createDescriptionDiagram(block, new PreprocessingArtifact(), undefined, dispatch);
   return {
     inSpriteBlock: false,
     styleGeneration: 0,
     pendingElement: undefined,
     ast: makeDefaultAST(internal, emoji),
-    containerStack: [],
-    nodesById: new Map(),
-    parentArrayById: new Map(),
-    qualifiedNodesById: new Map(),
-    lastEntityId: undefined,
+    diagram: newDiagram(),
+    newDiagram,
     pendingNote: undefined,
     pages: [],
-    namespaceSeparator: null,
-    intermediatePackages: true,
-    uidCounter: 0,
     executionError: undefined,
   };
 }
@@ -154,7 +156,11 @@ function pushElementBody(pending: PendingElementState, raw: string): void {
  *  block unconditionally; there is no "fall back to the code" branch. */
 function finishElementBlock(state: ParseState): void {
   const pending = state.pendingElement;
-  if (pending !== undefined) pending.node.display = pending.lines.join('\n');
+  if (pending !== undefined) {
+    pending.node.display = pending.lines.join('\n');
+    // CommandCreateElementMultilines.java:191-214: the block's lines are the entity's display.
+    pending.node.entity?.setDisplay(Display.create(pending.lines));
+  }
   state.pendingElement = undefined;
 }
 
@@ -226,7 +232,7 @@ function openElementBlock(
   const code = open[2]!;
   const node = makeNode(code, code, symbol);
   applyElementDecorations(node, open[3]!);
-  emitNode(state, node);
+  declareNode(state, node);
   const pending: PendingElementState = {
     terminator,
     node,
@@ -340,7 +346,8 @@ function dispatchCommand(
       cmd.execute(state, match);
       if (state.executionError !== undefined) {
         const message = state.executionError;
-        return refuse('execution', rawLine, i + 1, message);
+        // The failed result's score (`PSystemCommandFactory.java:183`): `badColor()` is 10, a `Failable` keeps its own.
+        return refuse('execution', rawLine, i + 1, message, state.executionErrorScore);
       }
       return 1;
     }
@@ -443,7 +450,7 @@ export function parseDescription(
   internalSprites?: InternalSpriteStore,
   internalEmoji?: InternalEmojiStore,
 ): DescriptionDiagramAST | ParseRefusal {
-  const state = makeInitialState(internalSprites, internalEmoji);
+  const state = makeInitialState(block, internalSprites, internalEmoji);
   state.linePositions = block.linePositions;
   const lines = block.lines;
 

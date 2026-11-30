@@ -54,7 +54,7 @@ function ellipsePaint(paint: Paint): Paint {
  * add4-T3f: a circle's merged-style colours (`core/activity-circle-style
  * .ts`) -- priority-ordered, so a later `<style> root` (a theme's) or a
  * `skin` beats plantuml.skin's circle rule exactly as upstream merges
- * (`StyleStorage.java:101-115`, `DarkString.java:54-57,73-78`). Each half
+ * (`StyleIndex.java:220-229`, `DarkString.java:54-57,73-78`). Each half
  * falls back to the pre-existing default only when absent (a hand-built
  * `Theme`, or an unparsable `<style>` block).
  */

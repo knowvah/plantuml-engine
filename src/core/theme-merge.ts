@@ -12,7 +12,7 @@ import type { ElementColors, Theme, ThemeOverride } from './theme.js';
  * **per SName**, mirroring `StyleBuilder#muteStyle`
  * (`~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/
  * StyleBuilder.java:86-104`): the incoming styles are merged into a COPY of
- * the existing storage one `StyleSignatureBasic` at a time — absent
+ * the existing storage one `StyleQuery` at a time — absent
  * signature → `put`, present signature → `orig.mergeWith(modifiedStyle,
  * MergeStrategy.OVERWRITE_EXISTING_VALUE)`. So the incoming block wins
  * FIELD-BY-FIELD inside its own signature, and can never evict a signature

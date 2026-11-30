@@ -7,12 +7,12 @@ import type { Entity } from '../../abel/Entity.js';
 import type { StringBounder } from '../../klimt/font/StringBounder.js';
 import { XDimension2D } from '../../klimt/geom/XDimension2D.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
-import { StyleSignatureBasic } from '../../style/StyleSignatureBasic.js';
-import type { StyleSignature } from '../../style/StyleSignature.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import { CircleEnd } from './CircleEnd.js';
 import { entityGroup, inGroup, mergedStyleOf } from './leaf-image-support.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
 
 /** @see EntityImageCircleEnd.java:49 */
 const SIZE = 22;
@@ -22,14 +22,14 @@ export class EntityImageCircleEnd extends AbstractEntityImage {
   private readonly circle: CircleEnd;
 
   /** `{root, element, <diagram style name>, circle, end}`. @see EntityImageCircleEnd.java:52-56 */
-  override getStyleSignature(): StyleSignature {
-    return StyleSignatureBasic.of('root', 'element', this.getStyleName(), 'circle', 'end');
+  override getStyleQuery(): StyleQuery {
+    return StyleQueries.CIRCLE_END.add(this.getStyleName()); // EntityImageCircleEnd.java:58
   }
 
   /** @see EntityImageCircleEnd.java:58-62 */
   constructor(entity: Entity, skinParam: LeafImageSkinParam) {
     super(entity, skinParam);
-    const style = mergedStyleOf(this.getStyleSignature(), skinParam.getCurrentStyleBuilder());
+    const style = mergedStyleOf(this.getStyleQuery(), skinParam.getCurrentStyleBuilder());
     this.circle = new CircleEnd(skinParam, style, entity.getColors());
   }
 

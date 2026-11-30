@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { activityCompositeStyleOf } from '../../../src/core/activity-box-style.js';
 import { resolveTheme, type Theme } from '../../../src/core/theme.js';
 import { renderComposite } from '../../../src/diagrams/activity/activity-renderer-composite.js';
 import type { ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
@@ -126,7 +127,7 @@ describe('pso T2: a hand-built theme with no compositeStyleOf keeps the flat tie
   it('reads graph.partition* when the node carries no compositeStyle', () => {
     const node: ActivityNodeGeo = { id: 'n', kind: 'partition', x: 10, y: 10, width: 60, height: 40, label: 'F' };
     const theme = flatTheme();
-    expect(theme.colors.graph.activity?.compositeStyleOf).toBeUndefined();
+    expect(activityCompositeStyleOf(theme)).toBeUndefined();
     const ink = frameInk(renderComposite(node, theme));
     expect(ink).toEqual({ fill: FLAT, stroke: FLAT, tabStroke: FLAT, title: '#000' });
   });

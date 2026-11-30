@@ -1,0 +1,4 @@
+@startuml
+:foo; <<#pink>>
+:bar;
+@enduml

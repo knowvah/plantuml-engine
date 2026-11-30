@@ -2,7 +2,8 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { HColorSet } from '../../core/style/Value.js';
 import { paintOf } from './draw/header/TimeHeader.js';
 import { GArrowType } from './core/GArrowType.js';
@@ -149,7 +150,7 @@ export class GanttArrow implements UDrawable {
   }
 
   /** Private and unused upstream (java:170-173); kept for parity. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttArrow.java:170-173 */
-  #getStyleSignatureTask(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'ganttDiagram', 'task');
+  #getStyleSignatureTask(): StyleQuery {
+    return StyleQueries.GANTTDIAG_TASK;
   }
 }

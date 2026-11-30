@@ -19,7 +19,7 @@ import { DeterministicMeasurer } from '../../../../src/core/measurer-determinist
 import { ActivityColorParam } from '../../../../src/core/skin/ColorParam.js';
 import { SkinParamFresh } from '../../../../src/core/skin/SkinParamFresh.js';
 import { getColor } from '../../../../src/core/skin/SkinParamUtils.js';
-import { StyleSignatureBasic } from '../../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../../src/core/style/StyleQueries.js';
 import { asPaintColor, mergedStyleOf } from '../../../../src/core/svek/image/leaf-image-support.js';
 import { OptionKey } from '../../../../src/core/tim/EaterOption.js';
 import { BoxStyle } from '../../../../src/diagrams/activity/ftile/BoxStyle.js';
@@ -66,10 +66,7 @@ function diamond(skin: SkinParamFresh): FtileDiamond {
 
 describe('FtileCircleStart (bibuka-01 start)', () => {
   const skin = new SkinParamFresh();
-  const style = mergedStyleOf(
-    StyleSignatureBasic.of('root', 'element', 'activityDiagram', 'circle'),
-    skin.getCurrentStyleBuilder(),
-  );
+  const style = mergedStyleOf(StyleQueries.ACTIVITYDIAG_CIRCLE, skin.getCurrentStyleBuilder());
   const circle = new FtileCircleStart(skin, undefined, style, Colors.empty());
 
   it('is a 20x20 tile entered at its top centre', () => {

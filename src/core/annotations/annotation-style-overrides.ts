@@ -162,8 +162,8 @@ function applyDeclarations(
  *
  * wep-T5b: with the diagram's `styleName` (`DiagramType#getStyleName`,
  * `style.ts#getStyleName`) the legend takes every further selector whose
- * names all belong to that signature (`StyleSignatureBasic#matchAll`, pure
- * set containment, java:194-220) -- the bare `<styleName>` block and
+ * names all belong to that signature (`StyleIndex` matching, pure
+ * set containment) -- the bare `<styleName>` block and
  * `<styleName>.legend` among them, another diagram type's `.legend` not --
  * in the map's order, after the fixed `root`/`document`/`legend`/
  * `document.legend` steps above. Without one (a producer that sets no
@@ -187,11 +187,11 @@ export function applyStyleOverrides(
 
   // G2 N51: a BARE `<style> document { ... } }` block (NO nested element
   // selector) is a genuine member of every chrome element's `{root,
-  // document,<element>}` style signature -- `StyleStorage#computeMergedStyle`
-  // matches by pure SET-CONTAINMENT (`StyleSignatureBasic#matchAll`, java),
+  // document,<element>}` style signature -- `StyleIndex#computeMergedStyle`
+  // matches by pure SET-CONTAINMENT (`StyleIndex` matching),
   // not ancestor-path specificity, so it applies to EVERY element unless a
   // more specific selector below overwrites the SAME property -- jar-
-  // verified via direct `StyleStorage` instrumentation (`plans/g2-class-svg/
+  // verified via direct instrumentation of the pre-c9d62097ff5 style storage (`plans/g2-class-svg/
   // ledger.md` N51, mumefa-23-xoxe715 trace) confirming the bare `document`
   // entry wins over the skin-default `BASE_DEFAULTS` (`annotation-defaults.ts`'s
   // own `#D` legend default, etc.) exactly like `root` above, and is in turn
@@ -234,8 +234,8 @@ const LEGEND_FIXED_SELECTORS: ReadonlySet<string> = new Set(['root', 'document',
 /**
  * Which remaining selectors reach the legend: with a style name, those whose
  * every name is one of `root`, `document`, `<styleName>`, `legend`
- * (`StyleSignatureBasic.of(root, root, document, styleName, legend)`,
- * EntityImageLegend.java:49-51, under `matchAll`); without, any `*.legend`.
+ * (`StyleQueries.DOCUMENT.add(legend).add(styleName)`,
+ * EntityImageLegend.java:50-51); without, any `*.legend`.
  */
 function legendSelectorMatcher(diagramStyleName: string | undefined): (selector: string) => boolean {
   if (diagramStyleName === undefined) {

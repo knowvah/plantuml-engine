@@ -13,6 +13,19 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTransitionLabel.java:55-139
  */
 import { rect } from '../../svg-shapes.js';
+import type { SName } from '../../style/SName.js';
+import { StyleQueries } from '../../style/StyleQueries.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import type { Stereotype } from '../../stereo/Stereotype.js';
+
+/**
+ * The label's font query: `StyleQueries.ARROW.add(SName.<diagram>).withStereotype(stereotype)`, merged over the
+ * skin param's current builder (`:65-70`), so the label takes the arrow style's font as an edge label does.
+ * @see EntityImageTransitionLabel.java:65-70
+ */
+export function transitionLabelStyleQuery(diagram: SName, stereotype: Stereotype | undefined): StyleQuery {
+  return StyleQueries.ARROW.add(diagram).withStereotype(stereotype);
+}
 
 /** @see EntityImageTransitionLabel.java:59 */
 export const TRANSITION_LABEL_MARGIN = 4;

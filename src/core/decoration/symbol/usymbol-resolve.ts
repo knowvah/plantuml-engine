@@ -102,7 +102,7 @@ const PACKAGE_STYLE_BY_SETTING: Readonly<Record<PackageStyleSetting, PackageStyl
 
 /** `Theme.packageStyle` (lowercase setting) -> `USymbols.ts`'s `PackageStyle` as-const -- `SkinParam#packageStyle`
  *  (`SkinParam.java:820-826`): FOLDER when the skinparam is absent or unknown. */
-export function resolvePackageStyle(theme: Theme): PackageStyle {
+export function resolvePackageStyle(theme: Pick<Theme, 'packageStyle'>): PackageStyle {
   return PACKAGE_STYLE_BY_SETTING[theme.packageStyle ?? 'folder'];
 }
 
@@ -244,7 +244,7 @@ export function stereotypeTextFont(
 /**
  * gtc T2b: the bucket's own `FontStyle` (`<style> <sname> { FontStyle italic }`) REPLACES the caller's default face --
  * `Style.java:241-253 getUFont` builds the face from the merged `PName.FontStyle`, and a user declaration overwrites
- * the skin's (`StyleStorage.java:102-116`). `undefined` when the bucket declares none.
+ * the skin's (`StyleIndex.java:220-229`). `undefined` when the bucket declares none.
  */
 function styleOverride(theme: Theme, symbol: string): ReadonlySet<FontStyle> | undefined {
   const flags = theme.colors.elements?.[symbol]?.fontStyle;

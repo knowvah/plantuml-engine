@@ -2,7 +2,7 @@
  * Style resolution for the three object-diagram entity images --
  * `object` (`EntityImageObject`), `map` (`EntityImageMap`) and `json`
  * (`EntityImageJson`). Each reads ITS OWN style signature
- * `{root, element, objectDiagram, <sname>}` (`getStyleSignature()`, merged
+ * `{root, element, objectDiagram, <sname>}` (`getStyleQuery()`, merged
  * with the entity stereotype) for the box and the member rows, and the
  * nested `{..., <sname>, header}` signature for the name row
  * (`getStyleHeader()`); neither involves the `class` SName.
@@ -52,7 +52,7 @@ function fontFlags(style: ElementColors['fontStyle']): { bold: boolean; italic: 
   return { bold: style?.bold === true, italic: style?.italic === true };
 }
 
-/** First stereotype-scoped `FontSize` hit (`withTOBECHANGED(stereotype)`,
+/** First stereotype-scoped `FontSize` hit (`withStereotype(stereotype)`,
  *  `EntityImageObject.java:132-134`): it wins over the plain and header
  *  sizes alike -- jar-verified `object/tenalu-53-meri239`. */
 function stereoFontSize(bucket: ElementColors | undefined, tags: readonly string[]): number | undefined {

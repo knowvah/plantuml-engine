@@ -1,7 +1,7 @@
 /**
  * cdd6 T1a -- family A, core half (decision D2): cluster/element style
  * values reach `theme.colors.elements[<sname>]`, keyed by the upstream
- * `StyleSignatureBasic` SName. Data only; the renderer consumes them in T2a.
+ * `StyleQuery` SName. Data only; the renderer consumes them in T2a.
  *
  * Numeric dash expectations are the pinned jar's own output for probe
  * fixtures rendered with `scripts/oracle-render.sh` (quoted per test).

@@ -68,9 +68,11 @@ describe('history* stereotype (faithful upstream spelling)', () => {
     expect(findState(ast, 'S')?.kind).toBe('history');
   });
 
-  it('pre-existing <<deepHistory>> spelling still resolves (backward compat)', () => {
+  // ssq T4: read through the core `Stereogroup#getLeafType` (`Stereogroup.java:113-138`), which has no `deephistory`
+  // key: the jar draws `state x <<deepHistory>>` as a plain state (tests/fixtures/state-style/probe_deephistory_label).
+  it('<<deepHistory>> is a plain state, as the jar draws it', () => {
     const ast = parse('state S <<deepHistory>>');
-    expect(findState(ast, 'S')?.kind).toBe('deepHistory');
+    expect(findState(ast, 'S')?.kind).toBe('normal');
   });
 
   it('stores the raw stereotype string as written ("history*")', () => {

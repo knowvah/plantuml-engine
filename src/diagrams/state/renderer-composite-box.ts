@@ -92,16 +92,8 @@ import { rect, line, text } from '../../core/svg.js';
 // `renderer-box.ts`'s own doc comments for each.
 import { renderStateTextLines, renderOOSymbol, isOOSymbolStereotype } from './renderer-box.js';
 import { styledLines } from './state-sizing-creole.js';
-import {
-  STATE_DEFAULT_BACKGROUND,
-  resolveStateFillBucketed,
-  resolveStateBodyFill,
-  resolveStateBorder,
-  resolveStateFontColor,
-  resolveStateBoxRadius,
-  textAscent,
-  stateBorderStrokeAttrs,
-} from './state-render-colors.js';
+import { textAscent } from './state-render-colors.js';
+import { fallbackClusterStyle, type StateClusterStyle } from './state-cluster-style.js';
 import { roundedZone } from './renderer-box-zones.js';
 import { clusterTitleBlockX, stateNameAlignment, textBlockWidth, titleLineX } from './renderer-composite-title.js';
 import { stateShadowFilterUrl } from './state-shadow.js';
@@ -109,16 +101,7 @@ import { stateShadowFilterUrl } from './state-shadow.js';
 /** `UStroke.simple()` (`UStroke.java:75-77`), the thickness of a `ug` no style stroke was applied to: `Cluster#drawUState`
  *  draws the symbol on the raw `ug` (`Cluster.java:505-507`), unlike the leaf (`EntityImageState.java:129-133`). */
 const DEFAULT_STROKE_WIDTH = 1;
-import { STATE_DESCRIPTION_BUCKET, STATE_NAME_BUCKET } from './state-bucket-colors.js';
 
-/** `URectangle.halfRounded`'s own `roundCorner/2` — SAME `rx`/`ry` value as
- *  a leaf box's own outline (`renderer-box.ts#STATE_BOX_RX`), duplicated
- *  per this codebase's established per-module constant convention
- *  (`state-sizing.ts`'s own "D1, duplicate consciously" doc comment). Passed
- *  as EVERY call site's own `fallback` to `resolveStateBoxRadius` (mission
- *  G6 T4) -- overridden per-diagram by a `<style> stateDiagram { RoundCorner
- *  N } }` cascade, unchanged otherwise. */
-const STATE_BOX_RX = 12.5;
 import {
   ENTITY_IMAGE_MARGIN as MARGIN,
   ENTITY_IMAGE_MARGIN_LINE as MARGIN_LINE,
@@ -183,7 +166,12 @@ function renderCompositeTextLines(
   // `state-render-colors.ts#resolveStateFontColor`'s own doc comment.
   // Defaults to jar's own hardcoded `#000000` title-text default (every
   // pre-T4 call site's unchanged behavior).
-  style: { readonly fill?: string; readonly fontWeight?: '700' } = {},
+  style: {
+    readonly fill?: string;
+    readonly fontWeight?: '700';
+    readonly fontSize?: number;
+    readonly fontFamily?: string;
+  } = {},
 ): string {
   return renderStateTextLines(lines, xForLine, startY, theme, { fill: style.fill ?? '#000000', ...style });
 }
@@ -192,10 +180,23 @@ function renderCompositeTextLines(
  *  measured line heights, not `count * fontSize`: a creole TABLE stripe is
  *  one line whose height is the whole grid box (`state-sizing-creole.ts
  *  #tableLine`). Identical to `count * fontSize` for every ordinary line. */
-function textBlockHeight(lines: readonly StateTextLine[], theme: Theme): number {
+function textBlockHeight(lines: readonly StateTextLine[], fontSize: number): number {
   let out = 0;
-  for (const ln of styledLines(lines)) out += ln.height === 0 ? stateNameFontSizeOf(theme) : ln.height;
+  for (const ln of styledLines(lines)) out += ln.height === 0 ? fontSize : ln.height;
   return out;
+}
+
+/** `RoundedContainer`'s stroke: the style's, or the group's own (`Cluster.java:480-484`). */
+function strokeAttrsOf(cs: StateClusterStyle): { strokeWidth: number; strokeDasharray?: string } {
+  return {
+    strokeWidth: cs.strokeWidth,
+    ...(cs.strokeDasharray === undefined ? {} : { strokeDasharray: cs.strokeDasharray }),
+  };
+}
+
+/** A zone's text paint: the zone's fill, its own size and family. */
+function zoneTextStyle(zone: StateClusterStyle['name']): { fill: string; fontSize: number; fontFamily: string } {
+  return { fill: zone.fill, fontSize: zone.fontSize, fontFamily: zone.fontFamily };
 }
 
 /** Pre-mechanism-6 shape — dashed outer rect + a single centered,
@@ -227,6 +228,7 @@ function renderCompositeFallback(node: StateNodeGeo, theme: Theme): string {
 function buildCoreLayers(
   node: StateNodeGeo,
   theme: Theme,
+  cs: StateClusterStyle,
 ): {
   header: string;
   outline: string;
@@ -239,28 +241,20 @@ function buildCoreLayers(
   fontColor: string;
 } {
   const headerLines = node.headerLines!;
-  // mission G4 S10: `state`-element bucket tier -- see `resolveStateFillBucketed`'s own doc comment.
-  // dss T3c: the header is the `name` zone (`InnerStateAutonom.java:107-109`).
-  const fill = resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND, STATE_NAME_BUCKET);
-  // G4 S9: `StateBorderColor<<X>>` cascade -- see `resolveStateBorder`'s own
-  // doc comment. Jar-verified `semala-31-joji042`'s own composite `a`.
-  const border = resolveStateBorder(node, theme);
-  // mission G6 T4: `<style> stateDiagram { RoundCorner N } }` cascade --
-  // see `resolveStateBoxRadius`'s own doc comment.
-  const radius = resolveStateBoxRadius(theme, STATE_BOX_RX);
-  // mission G6 T4: `StateFontColor<<X>>`/the `stateDiagram { FontColor } }`
-  // cascade -- see `resolveStateFontColor`'s own doc comment.
-  // dss T3c: the title is the `name` zone (`InnerStateAutonom.java:102`, `ClusterHeader.java:156-157`).
-  const fontColor = resolveStateFontColor(node, theme, '#000000', STATE_NAME_BUCKET);
-  const ascent = textAscent(stateNameFontSizeOf(theme));
-  const headerHeight = MARGIN + headerLines.length * stateNameFontSizeOf(theme) + MARGIN_LINE;
+  // ssq T8: the header is the `name` zone (`InnerStateAutonom.java:107-109`), the outline `getStyleState`
+  // (`InnerStateAutonom.java:99-104`); `state-cluster-style.ts` resolves them.
+  const { fill, border } = cs;
+  const radius = cs.roundCorner / 2;
+  const fontColor = cs.name.fill;
+  const ascent = textAscent(cs.name.fontSize);
+  const headerHeight = MARGIN + headerLines.length * cs.name.fontSize + MARGIN_LINE;
   const dividerY1 = node.y + headerHeight;
 
   const header = compositeHeaderPath(node.x, node.y, node.width, headerHeight, fill, radius);
   const outline = rect(node.x, node.y, node.width, node.height, {
     fill: 'none',
     stroke: border,
-    ...stateBorderStrokeAttrs(node, theme),
+    ...strokeAttrsOf(cs),
     rx: radius,
     ry: radius,
   });
@@ -279,7 +273,7 @@ function buildCoreLayers(
       ? rect(node.x, node.y, node.width, node.height, {
           fill: 'none',
           stroke: border,
-          ...stateBorderStrokeAttrs(node, theme),
+          ...strokeAttrsOf(cs),
           rx: radius,
           ry: radius,
           filter: stateShadowFilterUrl(),
@@ -287,16 +281,16 @@ function buildCoreLayers(
       : '';
   const divider1 = line(node.x, dividerY1, node.x + node.width, dividerY1, {
     stroke: border,
-    ...stateBorderStrokeAttrs(node, theme),
+    ...strokeAttrsOf(cs),
   });
   // `name.drawU(translate((total.width - text.width) / 2, MARGIN))` (`InnerStateAutonom.java:150`): the block is
   // centred; its lines follow the `name` style's alignment (`:91`, stdd T5a).
   const title = renderCompositeTextLines(
     headerLines,
-    titleLineX(node, headerLines, (node.width - textBlockWidth(headerLines)) / 2, theme),
+    titleLineX(node, headerLines, (node.width - textBlockWidth(headerLines)) / 2),
     node.y + MARGIN + ascent,
     theme,
-    { fill: fontColor },
+    zoneTextStyle(cs.name),
   );
 
   return { header, outline, shadowRect, divider1, title, dividerY1, ascent, fill, fontColor };
@@ -318,14 +312,15 @@ const EMPTY_ACTION_ZONE: ActionZone = { bottomY: 0, bg: '', divider2: '', text: 
  *  with the core layers' own 3/4a/5 in the jar's real draw order — see this
  *  module's top doc comment (layer 6 for the jar-verified `dividerY1 +
  *  ascent` offset). */
-function buildActionZone(node: StateNodeGeo, theme: Theme, dividerY1: number, ascent: number): ActionZone {
+function buildActionZone(node: StateNodeGeo, theme: Theme, cs: StateClusterStyle, dividerY1: number): ActionZone {
   const bodyLines = node.bodyLines ?? [];
   if (bodyLines.length === 0) return { ...EMPTY_ACTION_ZONE, bottomY: dividerY1 };
-  const border = resolveStateBorder(node, theme);
-  const actionZoneHeight = textBlockHeight(bodyLines, theme) + MARGIN;
+  const { border } = cs;
+  const ascent = textAscent(cs.description.fontSize);
+  const actionZoneHeight = textBlockHeight(bodyLines, cs.description.fontSize) + MARGIN;
   const dividerY2 = dividerY1 + actionZoneHeight;
   // dss T3c: the action zone is the `description` zone (`InnerStateAutonom.java:110-112`).
-  const zoneFill = resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND, STATE_DESCRIPTION_BUCKET);
+  const zoneFill = cs.centerFill;
   const bg = rect(node.x, dividerY1, node.width, actionZoneHeight, {
     fill: zoneFill,
     stroke: zoneFill,
@@ -333,17 +328,22 @@ function buildActionZone(node: StateNodeGeo, theme: Theme, dividerY1: number, as
   });
   const divider2 = line(node.x, dividerY2, node.x + node.width, dividerY2, {
     stroke: border,
-    ...stateBorderStrokeAttrs(node, theme),
+    ...strokeAttrsOf(cs),
   });
-  const text_ = renderCompositeTextLines(bodyLines, () => node.x + MARGIN, dividerY1 + ascent, theme, {
-    fill: resolveStateFontColor(node, theme, '#000000', STATE_DESCRIPTION_BUCKET),
-  });
+  const text_ = renderCompositeTextLines(
+    bodyLines,
+    () => node.x + MARGIN,
+    dividerY1 + ascent,
+    theme,
+    zoneTextStyle(cs.description),
+  );
   return { bottomY: dividerY2, bg, divider2, text: text_ };
 }
 
 function renderCompositeMeasured(node: StateNodeGeo, theme: Theme): string {
-  const core = buildCoreLayers(node, theme);
-  const action = buildActionZone(node, theme, core.dividerY1, core.ascent);
+  const cs = node.clusterStyle ?? fallbackClusterStyle(node, theme);
+  const core = buildCoreLayers(node, theme, cs);
+  const action = buildActionZone(node, theme, cs, core.dividerY1);
   // mission skin-file-loading Batch 2: `core.shadowRect` (empty string when
   // `node.shadowing` is unset/0 -- byte-identical to the pre-Batch-2 return
   // for every shadow-off fixture) is drawn FIRST, matching jar's own
@@ -355,11 +355,11 @@ function renderCompositeMeasured(node: StateNodeGeo, theme: Theme): string {
   // (draw-only -- `calculateDimensionSlow:186-197` has no `heightSymbol`
   // term, unlike the leaf `EntityImageState`).
   const symbol = isOOSymbolStereotype(node.stereotype)
-    ? renderOOSymbol(node.x + node.width, node.y + node.height, core.fill, resolveStateBorder(node, theme))
+    ? renderOOSymbol(node.x + node.width, node.y + node.height, core.fill, cs.border)
     : '';
   // dss T3c site 6: `RoundedContainer.drawU` (`RoundedContainer.java:84-85`) draws the
   // south zone after the centre one; `RoundedSouth` skips a transparent colour.
-  const bodyFill = resolveStateBodyFill(node, theme);
+  const bodyFill = cs.southFill;
   const body =
     bodyFill === undefined
       ? ''
@@ -370,7 +370,7 @@ function renderCompositeMeasured(node: StateNodeGeo, theme: Theme): string {
           node.height,
           action.bottomY - node.y,
           bodyFill,
-          resolveStateBoxRadius(theme, STATE_BOX_RX),
+          cs.roundCorner / 2,
         );
   return (
     core.shadowRect +
@@ -402,18 +402,16 @@ function renderClusterMeasured(node: StateNodeGeo, theme: Theme): string {
   const headerLines = node.headerLines!;
   const bodyLines = node.bodyLines ?? [];
   const nameHeight = node.clusterHeaderHeight!;
-  const descriptionHeight = bodyLines.length === 0 ? 0 : textBlockHeight(bodyLines, theme) + MARGIN;
+  const cs = node.clusterStyle ?? fallbackClusterStyle(node, theme);
+  const descriptionHeight = bodyLines.length === 0 ? 0 : textBlockHeight(bodyLines, cs.description.fontSize) + MARGIN;
   const titleMargin = node.clusterTitleBaselineMargin ?? MARGIN;
   // `Cluster.java:459-470`: the group's BACK colour for every zone, else `name`/`description`/`body`.
-  const fill = resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND, STATE_NAME_BUCKET);
-  const centerFill = resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND, STATE_DESCRIPTION_BUCKET);
-  const bodyFill = resolveStateBodyFill(node, theme);
-  const border = resolveStateBorder(node, theme);
-  const radius = resolveStateBoxRadius(theme, STATE_BOX_RX);
-  const fontColor = resolveStateFontColor(node, theme, '#000000', STATE_NAME_BUCKET);
-  const ascent = textAscent(stateNameFontSizeOf(theme));
-  const outlineAttrs = { fill: 'none', stroke: border, ...stateBorderStrokeAttrs(node, theme), rx: radius, ry: radius };
-  const strokeAttrs = { stroke: border, ...stateBorderStrokeAttrs(node, theme) };
+  const { fill, centerFill, border } = cs;
+  const bodyFill = cs.southFill;
+  const radius = cs.roundCorner / 2;
+  const ascent = textAscent(cs.name.fontSize);
+  const outlineAttrs = { fill: 'none', stroke: border, ...strokeAttrsOf(cs), rx: radius, ry: radius };
+  const strokeAttrs = { stroke: border, ...strokeAttrsOf(cs) };
   const hline = (dy: number): string => line(node.x, node.y + dy, node.x + node.width, node.y + dy, strokeAttrs);
 
   const shadowRect =
@@ -443,20 +441,20 @@ function renderClusterMeasured(node: StateNodeGeo, theme: Theme): string {
   // `getTitleHorizontalAlignment().draw(ug, title, MARGIN, 0, width)` (`Cluster.java:495-497`,
   // `HorizontalAlignment.java:79-90`): LEFT at `MARGIN`, RIGHT at `width - block - MARGIN`, CENTER in the
   // middle; the lines inside follow the same `name` style (stdd T5a, niveno-60).
-  const blockX = clusterTitleBlockX(node, textBlockWidth(headerLines), stateNameAlignment(theme));
+  const blockX = clusterTitleBlockX(node, textBlockWidth(headerLines), stateNameAlignment(node));
   const title = renderCompositeTextLines(
     headerLines,
-    titleLineX(node, headerLines, blockX, theme),
+    titleLineX(node, headerLines, blockX),
     node.y + titleMargin + ascent,
     theme,
-    { fill: fontColor, ...(node.packageTitle === true ? { fontWeight: '700' as const } : {}) },
+    { ...zoneTextStyle(cs.name), ...(node.packageTitle === true ? { fontWeight: '700' as const } : {}) },
   );
   const description = renderCompositeTextLines(
     bodyLines,
     () => node.x + MARGIN,
-    node.y + nameHeight + MARGIN / 2 + ascent,
+    node.y + nameHeight + MARGIN / 2 + textAscent(cs.description.fontSize),
     theme,
-    { fill: resolveStateFontColor(node, theme, '#000000', STATE_DESCRIPTION_BUCKET) },
+    zoneTextStyle(cs.description),
   );
   const symbol = isOOSymbolStereotype(node.stereotype)
     ? renderOOSymbol(node.x + node.width, node.y + node.height, 'none', border, DEFAULT_STROKE_WIDTH)

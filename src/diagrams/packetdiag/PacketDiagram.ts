@@ -14,7 +14,7 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { TitledDiagram, type UmlSource } from '../../core/TitledDiagram.js';
 import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -217,9 +217,7 @@ export class PacketDiagram extends TitledDiagram {
   /** `root, element, packetdiagDiagram`, cached. @see PacketDiagram.java:356-362 */
   getStyle(): Style {
     // `getMergedStyle` answers undefined only for an undefined builder; the skin param always has one.
-    this.style ??= StyleSignatureBasic.of('root', 'element', 'packetdiagDiagram').getMergedStyle(
-      this.getSkinParam().getCurrentStyleBuilder(),
-    )!;
+    this.style ??= this.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.PACKETDIAG)!;
     return this.style;
   }
 

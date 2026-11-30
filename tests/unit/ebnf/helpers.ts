@@ -30,9 +30,9 @@ export function ebnfSkinParam(skinparam: Record<string, string> = {}): SkinParam
   });
 }
 
-/** `EbnfEngine`'s constructor: `ETile.getStyleSignature().getMergedStyle(…)` and its font (EbnfEngine.java:67-68). */
+/** `EbnfEngine`'s constructor: `ETile.getStyleQuery()` merged and its font (EbnfEngine.java:67-68). */
 export function ebnfStyle(skinParam: SkinParam): { style: Style; fc: FontConfiguration } {
-  const style = ETile.getStyleSignature().getMergedStyle(skinParam.getCurrentStyleBuilder());
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(ETile.getStyleQuery());
   if (style === undefined) throw new Error('no ebnf style');
   return { style, fc: bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet())) };
 }

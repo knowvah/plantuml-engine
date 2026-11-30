@@ -128,7 +128,7 @@ describe('the ported plantuml.skin constants', () => {
 
   it('matches `element { LineThickness 0.5 }`, which beats the root 1.0 (D4)', () => {
     // plantuml.skin:93. File-order OVERWRITE_EXISTING_VALUE merge
-    // (StyleStorage.java:102-116) lets `element` beat root :15 for every
+    // (StyleIndex.java:220-229) lets `element` beat root :15 for every
     // signature containing `SName.element`.
     expect(ELEMENT_LINE_THICKNESS).toBe(0.5);
     expect(ELEMENT_LINE_THICKNESS).not.toBe(1);
@@ -262,7 +262,7 @@ describe('activityLineThickness — root style-override tier (T4b, D4 amended)',
 
   it('`root { LineThickness 1 }` beats the `element` default of 0.5 for activity/diamond/activityBar', () => {
     // puml-theme-amiga.puml:39, merged AFTER `element` in file order
-    // (StyleStorage.java:102-116, OVERWRITE_EXISTING_VALUE).
+    // (StyleIndex.java:220-229, OVERWRITE_EXISTING_VALUE).
     const theme = themeWithRootStyleOverride({ linethickness: '1' });
     expect(activityLineThickness(theme, 'activity')).toBe(1);
     expect(activityLineThickness(theme, 'diamond')).toBe(1);
@@ -291,11 +291,11 @@ describe('activityLineThickness — root style-override tier (T4b, D4 amended)',
 
 describe('activityLineThickness — arrow inherits the activity bucket (T2c, fonebe-54-save009)', () => {
   it('`skinparam ActivityBorderThickness 10` moves the edge stroke too, not only the box', () => {
-    // `StyleSignatureBasic.activityArrow()` is `{root,element,
-    // activityDiagram,activity,arrow}` (StyleSignatureBasic.java:275-277) --
+    // `StyleQueries.ACTIVITYDIAG_ACTIVITY_ARROW` is `{root,element,
+    // activityDiagram,activity,arrow}` (StyleQueries.java:62) --
     // nested UNDER `activity`, so a stored `activity`-scoped LineThickness
     // rule is a SUBSET match for the arrow lookup too
-    // (`matchAllImpl`/`containsAll`, StyleSignatureBasic.java:211) and wins
+    // (`matchAllImpl`/`containsAll`, StyleAtomTrie.java:123-137) and wins
     // the OVERWRITE_EXISTING_VALUE merge over the un-nested base-skin
     // default `activityDiagram { arrow { LineThickness 1 } }`
     // (plantuml.skin:374).
@@ -447,7 +447,7 @@ describe('activityMinimumWidth (mission activity-min-box-width, T1, D1)', () => 
 
   it('a bare `skinparam minClassWidth 200` floors the box (FromSkinparamToStyle.java:241)', () => {
     // `addConvert("MinClassWidth", PName.MinimumWidth)` registers with NO
-    // SName arguments, so `StyleStorage`'s empty-key match reaches the
+    // SName arguments, so `StyleIndex`'s empty-atom match reaches the
     // activity box too (D1) — the bare `theme.minimumWidth` tier.
     const theme: Theme = { ...DEFAULT, minimumWidth: 200 };
     expect(activityMinimumWidth(theme)).toBe(200);
@@ -483,7 +483,7 @@ describe('activityFontColor (mission activity-min-box-width, T1, D3)', () => {
     const theme = themeWithBucket('activity', { font: 'red' });
     expect(activityFontColor(theme, 'activity')).toBe('#FF0000');
     // add4-T2d: `activityDiamond()` nests `SName.activity`
-    // (`StyleSignatureBasic.java:271-273`), so the activity rule reaches the
+    // (`StyleQueries.java:58`), so the activity rule reaches the
     // diamond label -- jar-verified, tests/fixtures/activity/add4-T2d/
     // style-activity-fontcolor ("cond?" is #F00).
     expect(activityFontColor(theme, 'diamond')).toBe('#FF0000');
@@ -515,7 +515,7 @@ describe('activityFontColor — root style-override tier (T4b, D3 amended)', () 
 
   it('`root { FontColor #FFFFFF }` beats the skin black default for every sname', () => {
     // puml-theme-amiga.puml:35, merged AFTER plantuml.skin in file order
-    // (StyleStorage.java:102-116, OVERWRITE_EXISTING_VALUE). The SVG
+    // (StyleIndex.java:220-229, OVERWRITE_EXISTING_VALUE). The SVG
     // emission layer's shortenColor (svg.ts#resolvePaint) is what turns
     // this into the jar's `#FFF` at write time -- this resolver's contract
     // is the same unshortened form every other constant here returns.
@@ -532,7 +532,7 @@ describe('activityFontColor — root style-override tier (T4b, D3 amended)', () 
     };
     expect(activityFontColor(theme, 'activity')).toBe('#FF0000');
     // add4-T2d: `activityDiamond()` nests `SName.activity`
-    // (`StyleSignatureBasic.java:271-273`), so the activity rule reaches the
+    // (`StyleQueries.java:58`), so the activity rule reaches the
     // diamond label -- jar-verified, tests/fixtures/activity/add4-T2d/
     // style-activity-fontcolor ("cond?" is #F00).
     expect(activityFontColor(theme, 'diamond')).toBe('#FF0000');

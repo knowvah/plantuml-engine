@@ -8,8 +8,8 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTransitionLabel.java
  */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import { resolveArrowLabelFont, type ArrowLabelFont } from '../../core/arrow-label-font.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import {
@@ -20,25 +20,21 @@ import {
 import type { DotInputNodeShape } from '../../core/graph-layout.js';
 import type { State } from './ast.js';
 import { renderStateRuns } from './renderer-box-runs.js';
-import { STATE_ARROW_BUCKET, stateBucketColor } from './state-bucket-colors.js';
-import { cleanStereotypeToken } from '../../core/style-map-tag-cascade.js';
+import { legacyLabelColor, legacyTagLabelColor, transitionLabelFont } from './state-arrow-style.js';
 import type { StateNodeGeo } from './state-geo-types.js';
 import { stateCreoleBlock, stateCreoleOpts, type StateCreoleBlock } from './state-sizing-creole.js';
 
-/** The label font: family, size and face of the arrow style (`:65-70`). */
-function labelFont(theme: Theme): FontSpec {
-  const { color: _color, ...font } = resolveArrowLabelFont(theme);
-  return font;
+/** The label font: the arrow style merged over the leaf's skin param (`:65-70`, `state-arrow-style.ts`). */
+function labelFont(state: State, theme: Theme): ArrowLabelFont {
+  return transitionLabelFont(state.entity, theme, legacyTagLabelColor(state, theme));
 }
 
 /** The label's text block (`:76-79`), centred lines in the arrow font. */
 export function transitionLabelBlock(state: State, theme: Theme, measurer: StringMeasurer): StateCreoleBlock {
-  return stateCreoleBlock(
-    splitDisplayLines(state.display).lines,
-    labelFont(theme),
-    measurer,
-    stateCreoleOpts(theme, false),
-  );
+  const font = labelFont(state, theme);
+  const { color: _color, ...spec } = font;
+  const block = stateCreoleBlock(splitDisplayLines(state.display).lines, spec, measurer, stateCreoleOpts(theme, false));
+  return { ...block, font };
 }
 
 /** The DOT node: the block plus the margin (`:89-98`), `shape=rect` (`:135-138`). */
@@ -51,16 +47,6 @@ export function measureTransitionLabelState(
 }
 
 /**
- * The label's FontColor: the leaf's stereotype tier first (`withStereotype(<<transition>>)`, `:67-68`; the state arrow
- * tag cascade, `style-cascade-state.ts`), then the `stateDiagram, arrow` bucket, then the arrow font's colour.
- */
-function labelColor(node: StateNodeGeo, theme: Theme, fallback: string): string {
-  const tag = node.stereotype === undefined ? undefined : cleanStereotypeToken(node.stereotype);
-  const tagColor = tag === undefined ? undefined : theme.colors.graph.stateArrowTagCascade?.[tag]?.fontColor;
-  return tagColor ?? stateBucketColor(theme, STATE_ARROW_BUCKET, 'font') ?? fallback;
-}
-
-/**
  * `drawU` (`:117-133`): the frame, then each line of the block centred in it, in the arrow style's font colour, the
  * colour the edge label takes too (`state-renderer-transitions.ts#buildInlineLabelMarkup`), with the leaf's
  * `<<transition>>` tier above it.
@@ -68,10 +54,10 @@ function labelColor(node: StateNodeGeo, theme: Theme, fallback: string): string 
 export function renderTransitionLabel(node: StateNodeGeo, theme: Theme): string {
   const block = node.transitionLabel;
   if (block === undefined) return '';
-  const font = resolveArrowLabelFont(theme);
+  const font = block.font ?? { ...resolveArrowLabelFont(theme), color: legacyLabelColor(theme) };
   const style = {
     fontFamily: font.family,
-    fill: labelColor(node, theme, font.color),
+    fill: font.color,
     ...(font.weight === 'bold' ? { fontWeight: '700' as const } : {}),
   };
   return drawTransitionLabel(node.x, node.y, block, (left, top) => {

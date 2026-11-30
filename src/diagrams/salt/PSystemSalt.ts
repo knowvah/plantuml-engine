@@ -26,7 +26,7 @@ import { cleanForKeySlow } from '../../core/style/mindmap-style-builder.js';
 import { trin } from '../../core/string-utils-trim.js';
 import { javaTrim } from '../../core/java-number-format.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { TitledDiagram, type UmlSource } from '../../core/TitledDiagram.js';
 import { DataSourceImpl } from './DataSourceImpl.js';
@@ -373,9 +373,7 @@ export class PSystemSalt extends TitledDiagram {
    */
   calculateBackColor(): HColorSimple | HColorGradient {
     // `getMergedStyle` answers undefined only for an undefined builder; salt's always exists.
-    const style = StyleSignatureBasic.of('root', 'document', SALT_STYLE_NAME).getMergedStyle(
-      this.skinParam.getCurrentStyleBuilder(),
-    )!;
+    const style = this.skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(SALT_STYLE_NAME))!;
     // java:284-285's `== null` fallback to `HColors.transparent()` is not
     // ported: the port's `asColor` is typed non-null (ValueImpl.java:92-108
     // throws or answers a colour; ValueNull answers BLACK).

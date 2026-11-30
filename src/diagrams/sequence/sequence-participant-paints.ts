@@ -30,7 +30,7 @@ import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { HColor } from '../../core/style/Value.js';
 import { ValueNull } from '../../core/style/ValueNull.js';
 import { Url } from '../../core/url/Url.js';
@@ -111,7 +111,7 @@ function participantUrl(p: Participant): Url | undefined {
 function textBack(p: Participant, style: Style): HColor {
   if (p.type === 'participant' || p.type === 'collections' || p.type === 'queue')
     return style.value('BackGroundColor').asColor(COLOR_SET);
-  const document = StyleSignatureBasic.of('root', 'document', 'sequenceDiagram').getMergedStyle(p.styleBuilder);
+  const document = p.styleBuilder.getMergedStyle(StyleQuery.of3('root', 'document', 'sequenceDiagram'));
   return document!.value('BackGroundColor').asColor(COLOR_SET);
 }
 

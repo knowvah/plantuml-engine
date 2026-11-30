@@ -85,7 +85,7 @@ export class PSystemRegex extends TitledDiagram {
   constructor(source: UmlSource, preprocessing: PreprocessingArtifact, skinParam: SkinParam) {
     super(source, 'REGEX', undefined, preprocessing);
     this.skinParam = skinParam;
-    const style = ETile.getStyleSignature().getMergedStyle(tileStyleBuilder(source));
+    const style = tileStyleBuilder(source).getMergedStyle(ETile.getStyleQuery());
     // `getMergedStyle` answers null only for a missing builder, which `applyStyles` always builds.
     if (style === undefined) throw new Error('NullPointerException: no regex tile style');
     this.style = style;

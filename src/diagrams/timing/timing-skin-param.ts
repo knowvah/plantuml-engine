@@ -48,7 +48,7 @@ import { getSprite, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { cleanForKeySlow, type SkinParam as StyleSkinParam } from '../../core/style/mindmap-style-builder.js';
 import { trin } from '../../core/string-utils-trim.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { Stereotype } from '../../core/stereo/Stereotype.js';
 import { GUILLEMET_DEFAULT, type GuillemetPair } from '../../core/text/Guillemet.js';
 import { timingFont, timingFontHtmlColor } from './timing-font-param.js';
@@ -265,7 +265,7 @@ export class SkinParam implements ISkinParamWithSimple {
       if (lower === 'transparent' || lower === 'none') return HColors.transparent();
       return this.getIHtmlColorSet().getColorOrWhite(value);
     }
-    const style = StyleSignatureBasic.of('root', 'document').getMergedStyle(this.getCurrentStyleBuilder());
+    const style = this.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
     if (style === undefined) throw new Error('java.lang.NullPointerException: no document style');
     return style.value('BackGroundColor').asColor(this.getIHtmlColorSet());
   }
@@ -324,7 +324,7 @@ function lazyAtomOps(create: () => AtomOps): AtomOps {
 /** The root style's font — the base configuration the shared `AtomOps`
  *  resolves inline sprites/images against (T4a's wiring). */
 function rootFont(styleBuilder: StyleBuilder): FontConfiguration {
-  const root = StyleSignatureBasic.of('root').getMergedStyle(styleBuilder);
+  const root = styleBuilder.getMergedStyle(StyleQueries.ROOT);
   if (root === undefined) throw new Error('timing: the style builder has no root style');
   return bridgeFontConfiguration(root.getFontConfiguration(HColorSet.instance()));
 }

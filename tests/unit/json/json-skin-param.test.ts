@@ -7,8 +7,8 @@ import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
 import type * as StyleLoaderModule from '../../../src/core/style/StyleLoader.js';
-import { StyleParsingException } from '../../../src/core/style/parser/StyleParser.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleParsingException } from '../../../src/core/style/parser/StyleParsingException.js';
+import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import {
   createJsonSkinParam,
   jsonFamilyJarStyleSource,
@@ -26,7 +26,7 @@ const FAULTY = 'faulty';
 
 vi.mock('../../../src/core/style/StyleLoader.js', async (importOriginal) => {
   const original = await importOriginal<typeof StyleLoaderModule>();
-  const { StyleParsingException: Parsing } = await import('../../../src/core/style/parser/StyleParser.js');
+  const { StyleParsingException: Parsing } = await import('../../../src/core/style/parser/StyleParsingException.js');
   return {
     ...original,
     loadSkin: (filename: string) => {
@@ -61,12 +61,12 @@ function sourceOf(type: JsonFamilyType, directives: string, extended = false): U
 }
 
 function nodeFill(skin: JsonSkinParam, name: JsonSkinParam['styleName']): string | null {
-  const style = StyleSignatureBasic.of('root', 'element', name, 'node').getMergedStyle(skin.getCurrentStyleBuilder());
+  const style = skin.getCurrentStyleBuilder().getMergedStyle(StyleQuery.of3('root', 'element', name, 'node'));
   return style!.value('BackGroundColor').asString();
 }
 
 function rootFill(skin: JsonSkinParam): string | null {
-  const style = StyleSignatureBasic.of('root').getMergedStyle(skin.getCurrentStyleBuilder());
+  const style = skin.getCurrentStyleBuilder().getMergedStyle(StyleQuery.of3('root'));
   return style!.value('BackGroundColor').asString();
 }
 
@@ -152,12 +152,12 @@ describe('createJsonSkinParam', () => {
   });
 
   it('a rejected <style> block is kept on styleError and NO block applies (StyleExtractor.java:132-135)', () => {
-    // One StyleParser#parse over every <style> line: it throws before muteStyle. Jar oracle (2026-10-29,
+    // One StyleLoader#parseStyleText over every <style> line (StyleExtractor.java:132-135): it throws before muteStyle. Jar oracle (2026-10-29,
     // scripts/oracle-render.sh): `jsonDiagram { node { BackGroundColor red } }` + `<style>{ }</style>`
     // draws the node #F1F1F1.
     const skin = createJsonSkinParam(sourceOf('json', `${NODE_RED('jsonDiagram')}\n<style>\n{ }\n</style>`), 'json');
     expect(skin.styleError).toBeInstanceOf(StyleParsingException);
-    expect(skin.styleError?.message).toBe('Invalid open bracket');
+    expect(skin.styleError?.message).toBe("Unexpected character '{'"); // RawStyleParser.java:111-122
     expect(nodeFill(skin, 'jsonDiagram')).toBe('#f1f1f1');
   });
 
@@ -173,9 +173,7 @@ describe('createJsonSkinParam', () => {
 
 /** A property of the merged `root.element.<name>.node` style. */
 function nodeValue(skin: JsonSkinParam, property: 'FontColor' | 'FontName' | 'FontSize'): string | null {
-  const style = StyleSignatureBasic.of('root', 'element', skin.styleName, 'node').getMergedStyle(
-    skin.getCurrentStyleBuilder(),
-  );
+  const style = skin.getCurrentStyleBuilder().getMergedStyle(StyleQuery.of3('root', 'element', skin.styleName, 'node'));
   return style!.value(property).asString();
 }
 
@@ -219,7 +217,7 @@ describe('extended mode (DIVERGENCES.md "Extensions")', () => {
 
   it("no other directive is wrapped: defaultFontName leaves the family font name at the skin's", () => {
     const skin = extended('json', 'skinparam defaultFontName Courier');
-    const family = StyleSignatureBasic.of('jsonDiagram').getMergedStyle(skin.getCurrentStyleBuilder());
+    const family = skin.getCurrentStyleBuilder().getMergedStyle(StyleQuery.of3('jsonDiagram'));
     expect(family!.hasValue('FontName')).toBe(false);
   });
 
@@ -242,7 +240,7 @@ describe('extended mode (DIVERGENCES.md "Extensions")', () => {
 
   it('a rejected <style> block still mutes every block, but the extended skinparams stay applied', () => {
     const skin = extended('json', `skinparam defaultFontSize 20\n${NODE_RED('jsonDiagram')}\n<style>\n{ }\n</style>`);
-    expect(skin.styleError?.message).toBe('Invalid open bracket');
+    expect(skin.styleError?.message).toBe("Unexpected character '{'"); // RawStyleParser.java:111-122
     expect(nodeFill(skin, 'jsonDiagram')).toBe('#f1f1f1');
     expect(nodeValue(skin, 'FontSize')).toBe('20');
   });

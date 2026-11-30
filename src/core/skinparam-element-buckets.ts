@@ -58,7 +58,7 @@ export const ELEMENT_BUCKET_SNAMES = new Set([
   'storage',
   'label',
   // G2 N32: the class-diagram kind BADGE's own spot color (`element.spot
-  // .spot<Kind>`, `EntityImageClassHeader.java#spotStyleSignature` /
+  // .spot<Kind>`, `EntityImageClassHeader.java:198 (spot query)` /
   // `FromSkinparamToStyle.java:254-267`) -- reachable via a bare `<style>
   // spotClass { BackgroundColor; LineColor; FontColor }` selector (this
   // bucket mechanism, for FREE) AND the legacy flat `stereotype<X>
@@ -88,18 +88,18 @@ export const ELEMENT_BUCKET_SNAMES = new Set([
   'spotrecord',
   'spotprotocol',
   // G2 N34: class-diagram note bucket (`<style> note { BackgroundColor ...
-  // } </style>`, `EntityImageNote.java#getStyleSignature` -- `SName.note`
+  // } </style>`, `EntityImageNote.java#getStyleQuery` -- `SName.note`
   // under `SName.element`) -- reachable for FREE via this same generic
   // per-element-bucket mechanism, mirroring N32's `spotclass` precedent.
   // The nested `.tagname` sub-selector (`note { .faint { ... } }`, matching
-  // a note's OWN `<<stereotype>>` via `withTOBECHANGED`) is a SEPARATE,
+  // a note's OWN `<<stereotype>>` via `withStereotype`) is a SEPARATE,
   // deeper mechanism -- surveyed, not built (G2 N34 ledger).
   'note',
-  // G3/O1: `object`/`map`/`json` each carry their OWN StyleSignature
-  // upstream (`EntityImageObject`/`Map`/`Json#getStyleSignature` --
+  // G3/O1: `object`/`map`/`json` each carry their OWN StyleQuery
+  // upstream (`EntityImageObject`/`Map`/`Json#getStyleQuery` --
   // `SName.object`/`map`/`json`, all under `SName.objectDiagram`),
   // independent of class's `SName.class_` -- UNLIKE class/interface/enum,
-  // which upstream coincidentally share ONE StyleSignature
+  // which upstream coincidentally share ONE StyleQuery
   // (`renderer-classifier-box.ts#classifierFill`'s own doc comment). Reused
   // for FREE via this same generic per-element bucket for the PLAIN
   // `skinparam {object,map,json}BackgroundColor` form (jar-verified against
@@ -138,7 +138,7 @@ export const ELEMENT_BUCKET_SNAMES = new Set([
   'diamond',
   'swimlane',
   // mission G4 S10: `EntityImageState`/`EntityImageStateCommon`'s own
-  // `StyleSignatureBasic.of(root, element, stateDiagram, state)` -- the SAME
+  // `StyleQuery.of3(root, element, stateDiagram, state)` -- the SAME
   // generic per-element bucket mechanism `object`/`map`/`json` already reuse
   // for FREE (G3/O1 precedent above), for the PLAIN `skinparam
   // {state}BackgroundColor`/`{state}BorderColor`/`{state}FontColor`/
@@ -148,9 +148,9 @@ export const ELEMENT_BUCKET_SNAMES = new Set([
   // #resolveStateFillBucketed`) to the plain leaf box, composite box, and
   // choice/history/deepHistory pseudostates only -- initial/final/fork/
   // join/syncBar keep their OWN distinct default colors (`PSEUDO_ANCHOR_
-  // COLOR`/`SYNCHRO_BAR_COLOR`, unrelated `state` StyleSignature) and never
+  // COLOR`/`SYNCHRO_BAR_COLOR`, unrelated `state` StyleQuery) and never
   // consult this bucket, mirroring `EntityImagePseudoState`'s real upstream
-  // per-kind StyleSignature split.
+  // per-kind StyleQuery split.
   'state',
 ]);
 

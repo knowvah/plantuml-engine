@@ -110,7 +110,7 @@ const DIAGRAM_TYPE_SELECTOR_NAMES = [
   'objectdiagram',
   // mission activity-style-defaults T1: `activitydiagram3`'s own style
   // signatures are diagram-scoped in exactly this shape --
-  // `StyleSignatureBasic.of(root, element, activityDiagram, <sname>)` at
+  // `StyleQuery.of3(root, element, activityDiagram, <sname>)` at
   // `activitydiagram3/ftile/vertical/FtileBox.java:98` (activity),
   // `ftile/FtileFactoryDelegator.java:84` (arrow),
   // `ftile/Swimlanes.java:127` + `ftile/LaneDivider.java:72` (swimlane) and
@@ -139,8 +139,8 @@ const DIAGRAM_TYPE_SELECTOR_NAMES = [
  * Resolves a StyleMap selector path to the {@link ELEMENT_BUCKET_SNAMES}
  * bucket it feeds, or `undefined` if it targets neither a bare bucket name
  * nor a `<diagramType>.<bucket>` nesting. G3/O2: `EntityImageObject`'s own
- * StyleSignature chain is `root -> element -> objectDiagram -> object`
- * (`EntityImageObject#getStyleSignature`, upstream Java) -- a `<style>`
+ * StyleQuery chain is `root -> element -> objectDiagram -> object`
+ * (`EntityImageObject#getStyleQuery`, upstream Java) -- a `<style>`
  * block may write the `object`/`map`/`json` bucket bare OR nested under its
  * owning diagram-type selector (`objectDiagram { object { BackgroundColor
  * ... } } }`), and both forms feed the SAME bucket. Jar-verified
@@ -168,9 +168,9 @@ function resolveElementBucketSelector(selector: string): string | undefined {
  * 100 }`) is its own bucket, keyed by the diagram SName. Upstream the
  * block's own declarations become a `Style` signed `{activityDiagram}`
  * (`style/parser/Context.java:68-100,127-139`), and
- * `StyleStorage#computeMergedStyle` (`StyleStorage.java:102-116`) merges it
+ * `StyleIndex#computeMergedStyle` (`StyleIndex.java:220-229`) merges it
  * into every element whose signature `containsAll` its SNames
- * (`StyleSignatureBasic.java:194-220`) -- every element of that diagram.
+ * (`StyleIndex.java:53-56`) -- every element of that diagram.
  * The flat bucket map cannot express that scope, so the diagram's own
  * engine reads this bucket as the tier under the element's own
  * (`activity-text-style.ts#activityWrapWidth`).
@@ -210,7 +210,7 @@ function parseTagSubSelector(selector: string): { sname: string | undefined; tag
 
 /**
  * cdd6 T1a: `<sname> { .tag { FontColor X } } }` -- the stereotype-re-signed
- * FontColor (`StyleSignatureBasic#withTOBECHANGED` matching the tag against
+ * FontColor (`StyleQuery#withStereotype` matching the tag against
  * the element's own stereotype, `Cluster.java:388-389`), merged into
  * `elements[sname].fontByStereo` under the CLEANED tag -- the same map the
  * skinparam `<sname>FontColor<<label>>` front-end writes. The caller has
@@ -348,7 +348,7 @@ function collectStereotypeTagFontSize(
 /**
  * D5, D5a: `<diagram>.<bucket>`, with `<diagram>` missing the signature the
  * bucket's element reads. Its colours would land on an element the jar's
- * subset rule never reaches (`StyleSignatureBasic.java:194-220`):
+ * subset rule never reaches (`StyleIndex.java:53-56`):
  * `objectDiagram { note }` on a class note, `classDiagram { state }` on a state.
  */
 function isForeignColourSelector(selector: string, bucketName: string, diagramType: DiagramType | undefined): boolean {

@@ -2,6 +2,7 @@
  * The `DescriptiveLink` half of `ast.ts`, split out (a pure move) to keep that file under the 500-line cap when
  * dei T2b added `DescriptiveNode.leafType`; `ast.ts` re-exports both names, so every import path is unchanged.
  */
+import type { Link } from '../../core/abel/Link.js';
 import type { MiddleDecor } from '../../core/svek/extremity/MiddleCircleDecor.js';
 import type { Style } from '../../core/style/Style.js';
 import type { NotePosition } from './note-grammar.js';
@@ -125,14 +126,14 @@ export interface DescriptiveLink {
    * Upstream ARROW_STYLE `single` keyword (`WithLinkType.goSingle` /
    * `isSingle`) — NOT a render style despite living in the same style-token
    * grammar as dashed/bold/hidden. It is a link-ADD-time dedup flag consumed
-   * by `CucaDiagram.addLink` (`net.atmp.CucaDiagram.java:880-893`): when a
+   * by `CucaDiagram.addLink` (`net/atmp/CucaDiagram.java:896-901`): when a
    * new link has `single === true` and the diagram already holds any other
    * link connecting the same two entities (`Link.sameConnections` —
    * endpoint identity match in either direction, ignoring style/type), the
-   * new link is silently dropped instead of appended. Consumed at the
-   * `state.ast.links.push` call site in parser.ts, not at render time.
+   * new link is silently dropped instead of appended. Since cmde T5 the core
+   * link carries it (`Link#applyStyle`) and core `addLink` drops it
+   * (`link-entities.ts#addDescriptionLink`); this field only records it.
    * @see ~/git/plantuml/.../decoration/WithLinkType.java:110-116,151-152
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:880-893
    */
   single?: boolean;
   /**
@@ -206,6 +207,8 @@ export interface DescriptiveLink {
    * `from`'s shape line is declared (`Cluster.java:195-212,515-523`).
    */
   inverted?: true;
+  /** cmde D4: the core link this record projects; set when `addLink` keeps it. */
+  link?: Link;
   /**
    * `note [pos] on|of link` -- upstream `Link#getNote()`'s `CucaNote`
    * display, kept OUT of `label` (`abel/Link.java:328-334`;

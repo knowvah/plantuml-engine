@@ -20,10 +20,12 @@ import {
   parseJsonNode,
   type JsonCommandHost,
 } from '../../core/command/CommandCreateJson.js';
+import { BodierJSon, type JsonValue } from '../../core/cucadiagram/BodierJSon.js';
 import type { DescriptiveNode } from './ast.js';
 import { gatherMultilineBlock } from './command-entity-image-block.js';
 import { cleanId, finalizeDisplay, makeNode, stereotypeOfRun } from './parse-helpers.js';
-import { emitNode, type ParseState } from './parse-state.js';
+import { declareNode, type ParseState } from './parse-state.js';
+import { quarkOf } from './parse-state-entities.js';
 
 /** `CommandCreateJson#executeNow`'s duplicate refusal (`CommandCreateJson.java:142`). */
 const JSON_ALREADY_EXISTS = 'JSON already exists: ';
@@ -37,18 +39,25 @@ function jsonBodyComplete(body: readonly string[]): boolean {
 }
 
 /** `executeArg0`: `quarkInContext(true, idShort)` with data is a duplicate (`CommandCreateJson.java:197-222`). */
-function host(state: ParseState, created: { node?: DescriptiveNode }): JsonCommandHost<DescriptiveNode> {
+function host(
+  state: ParseState,
+  created: { node?: DescriptiveNode },
+  reuse: boolean,
+): JsonCommandHost<DescriptiveNode> {
   return {
     resolve(rawId, rawDisplay, stereotype, color) {
       const id = cleanId(rawId);
-      if (state.nodesById.has(id)) {
+      // CommandCreateJson.java:206-208 (`quarkInContext(true, …)`), CommandCreateJsonSingleLine.java:166-168 (`false`).
+      const quark = quarkOf(state, reuse, id);
+      if (quark === undefined) return undefined;
+      if (quark.getData() !== undefined) {
         state.executionError = JSON_ALREADY_EXISTS + rawId;
         return undefined;
       }
       const run = stereotype === undefined ? undefined : stereotypeOfRun(`<<${stereotype}>>`);
       const node = makeNode(id, finalizeDisplay(rawDisplay ?? id), 'rectangle', run?.stereotypes, color);
       node.leafType = 'json';
-      emitNode(state, node);
+      declareNode(state, node, { quark });
       created.node = node;
       return node;
     },
@@ -56,6 +65,10 @@ function host(state: ParseState, created: { node?: DescriptiveNode }): JsonComma
       // The body is gathered by `tryJsonBlock` before the header runs; nothing to open.
     },
     setJsonValue(entity, value) {
+      // `BodierJSon#setJson` (CommandCreateJson.java:154); the record keeps the parsed node, which the bodier never
+      // returns (`BodierJSon.java:52`, transitional D6).
+      const bodier = entity.entity?.getBodier();
+      if (bodier instanceof BodierJSon) bodier.setJson(value as JsonValue);
       entity.jsonValue = value;
     },
     refuseExecution(message, score) {
@@ -75,7 +88,7 @@ export function tryJsonBlock(state: ParseState, lines: readonly string[], i: num
   const block = gatherMultilineBlock(lines, i, jsonBodyComplete);
   if (block === null) return null;
   const created: { node?: DescriptiveNode } = {};
-  applyJsonMultilineOpen(host(state, created), header);
+  applyJsonMultilineOpen(host(state, created, true), header);
   // The block's refusal lands on its last line (`PSystemCommandFactory.java:218-225`, ocr D4).
   if (state.executionError !== undefined) state.executionErrorSpan = block.consumed;
   // `executeNow` creates the leaf before validating the data and keeps it on "Bad data" (`:139-150`).
@@ -88,7 +101,7 @@ export function tryJsonSingleLine(state: ParseState, line: string): number | nul
   const match = JSON_SINGLE_LINE_RE.exec(line);
   if (match === null) return null;
   const created: { node?: DescriptiveNode } = {};
-  applyJsonSingleLine(host(state, created), match);
+  applyJsonSingleLine(host(state, created, false), match);
   // `executeArg`: a value that does not parse is `error("Bad data")` (`CommandCreateJsonSingleLine.java:150-151`).
   // A refused colour already ended the command (`executeArg0` throws before `getJsonValue`, `:138-145`).
   if (state.executionError !== undefined) return 1;

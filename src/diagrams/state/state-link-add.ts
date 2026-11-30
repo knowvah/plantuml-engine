@@ -1,72 +1,74 @@
 /**
- * The state engine's link-add chokepoint (SI1/T11) — `emitTransition`,
- * split out of `state-parse-state.ts` under the 500-line file cap. This is
- * the state-side `CucaDiagram.addLink` seam: every parsed transition passes
- * through here exactly once, so the shared `-[single]->` add-time dedup
- * (`net.atmp.CucaDiagram.java:896-901` via `core/cucadiagram/linkDedup.ts`,
- * ADR-3) lives here.
+ * The state engine's link-add chokepoint (cms T4): every parsed transition becomes a core `Link` built the way
+ * `CommandLinkStateCommon#executeArg` builds it, inverted with `Link#getInv` for `left`/`up`, styled with
+ * `applyStyle`, and handed to `CucaDiagram#addLink`, whose `-[single]->` dedup (`CucaDiagram.java:896-901`) drops a
+ * duplicate after its constructor ticks (`Link.java:135`). The `Transition` record keeps the attributes the layout
+ * reads (`ParseState.transitionOf`, transitional until the svek umbrellas, cms D3).
+ * A `note as N` end is the note's own NOTE leaf (cms T8).
  */
-import { arrowStyleHasSingle, dropsAsSingleDuplicate } from '../../core/cucadiagram/linkDedup.js';
-import { currentScope, nextCreationIndex, noteScopeId, pseudoTickKey, type ParseState } from './state-parse-state.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { Link } from '../../core/abel/Link.js';
+import { LinkArg } from '../../core/abel/LinkArg.js';
+import { LinkDecor } from '../../core/decoration/LinkDecor.js';
+import { LinkType } from '../../core/decoration/LinkType.js';
+import { Stereotype } from '../../core/stereo/Stereotype.js';
+import { Display } from '../../core/klimt/creole/Display.js';
+import type { ParseState } from './state-parse-state.js';
 import type { Transition } from './ast.js';
 
-/** A transition endpoint's connection identity for the `-[single]->` dedup
- *  (`ParseState.linkConnections`'s doc comment): the resolved canonical
- *  state id, except the `[*]` sentinel, which maps to the per-scope-and-
- *  region start/final pseudo key — upstream `getStart()`/`getEnd()` are
- *  distinct per-group `*start*`/`*end*` entities
- *  (`statediagram/command/CommandLinkStateCommon.java#getStateOrGroup`). */
-function transitionEndpointKey(ps: ParseState, id: string, which: 'start' | 'end'): string {
-  return id === '[*]' ? pseudoTickKey(noteScopeId(ps), which) : id;
+/** A transition's two ends. */
+export type LinkEnds = readonly [Entity, Entity];
+
+/** `new LinkType(circleEnd ? ARROW_AND_CIRCLE : ARROW, crossStart ? CIRCLE_CROSS : NONE)`, or NONE/NONE for the first
+ *  link of a node-style transition (`CommandLinkStateCommon.java:344`). */
+export function linkTypeOf(t: Transition): LinkType {
+  if (t.decorsNone === true) return new LinkType(LinkDecor.NONE, LinkDecor.NONE);
+  return new LinkType(
+    t.circleEnd === true ? LinkDecor.ARROW_AND_CIRCLE : LinkDecor.ARROW,
+    t.crossStart === true ? LinkDecor.CIRCLE_CROSS : LinkDecor.NONE,
+  );
 }
 
-/** Emit a transition into the current scope -- stamps `t.creationIndex`
- *  (mission G4 S7) at the SINGLE true creation chokepoint, mirroring
- *  upstream `Link`'s own ctor tick (`Link.java:135`), which always fires
- *  AFTER both endpoints are already resolved/auto-created (callers
- *  `ensureState` both endpoints before calling this — see `Transition
- *  .creationIndex`'s own doc comment, ast.ts).
- *
- *  SI1/T11: also the state engine's `CucaDiagram.addLink` seam — the
- *  `-[single]->` add-time dedup (net.atmp.CucaDiagram.java:896-901, via
- *  the shared hook `core/cucadiagram/linkDedup.ts`, ADR-3) runs HERE,
- *  AFTER the creationIndex stamp: upstream's `Link` ctor burns its `lnk`
- *  uid tick (abel/Link.java:135) before `addLink`'s dedup ever runs, so a
- *  dropped-as-duplicate transition still burns its tick and both endpoints
- *  stay auto-created — only the transition record itself is skipped. The
- *  gate is upstream's exactly: the link is `single` (the `single`
- *  ARROW_STYLE token, `WithLinkType.goSingle`/`isSingle`) AND any
- *  already-kept link connects the same two endpoints in either direction
- *  (`Link.sameConnections`). */
-export function emitTransition(ps: ParseState, t: Transition): void {
-  // T2/B33: a `left`/`up` transition costs TWO ticks upstream, not one.
-  // `CommandLinkStateCommon.java:205-206` calls `link.getInv()`, which
-  // CONSTRUCTS a second `Link` (`abel/Link.java:145-146`), and every `Link`
-  // ctor burns a `cpt1` slot (`:135`). The first is discarded; the second is
-  // what renders. Jar-verified against `susena-02-gusa448`, whose link uids
-  // are `lnk3, lnk5, lnk8, lnk11, lnk13` -- the gaps at its `-left-` and
-  // `-up-` transitions are exactly the discarded ctors (we emitted
-  // `lnk3, 5, 7, 9, 11` before this). Unlike class, state keeps RAW
-  // creationIndex values with no dense re-packing, so burning the tick here
-  // is the whole fix -- no phantom rank is needed.
-  if (t.direction === 'left' || t.direction === 'up') nextCreationIndex(ps);
-  t.creationIndex = nextCreationIndex(ps);
-  addLink(ps, t);
+/** The number in a `lnk<N>` uid (`CucaDiagram#getUniqueSequence("lnk")`): the link's `cpt1` tick. */
+function tickOf(link: Link): number {
+  return Number(link.getUid().slice(3));
 }
 
 /**
- * `CucaDiagram#addLink` (`net/atmp/CucaDiagram.java:896-901`): the `-[single]->` dedup and the push, for a transition
- * whose `creationIndex` its caller already ticked. {@link emitTransition} ticks one link; the node-style branch ticks
- * two links in upstream's order before adding either (`state-node-style.ts`, `CommandLinkStateCommon.java:340-383`).
+ * `new Link(location, diagram, styleBuilder, cl1, cl2, linkType, linkArg)`, then `getInv()` for `left`/`up` (a
+ * second constructor, a second tick: susena-02-gusa448's `lnk3, lnk5, lnk8, lnk11, lnk13`), then
+ * `applyStyle(ARROW_STYLE)`. `linkArg`'s label is the parsed label; the record keeps the parts layout reads.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandLinkStateCommon.java:178-219
  */
-export function addLink(ps: ParseState, t: Transition): void {
-  const connection: readonly [string, string] = [
-    transitionEndpointKey(ps, t.from, 'start'),
-    transitionEndpointKey(ps, t.to, 'end'),
-  ];
-  if (dropsAsSingleDuplicate(arrowStyleHasSingle(t.arrowStyle), ps.linkConnections, connection, (pair) => pair)) {
-    return;
-  }
-  ps.linkConnections.push(connection);
-  currentScope(ps).transitions.push(t);
+export function newLink(ps: ParseState, t: Transition, cl1: Entity, cl2: Entity): Link {
+  const label = Display.getWithNewlines(ps.diagram.getPragma(), t.label ?? null);
+  const length = t.length ?? 2;
+  let link = new Link(
+    undefined,
+    ps.diagram,
+    ps.diagram.getSkinParam().getCurrentStyleBuilder(),
+    cl1,
+    cl2,
+    linkTypeOf(t),
+    LinkArg.build(label, length),
+  );
+  if (t.direction === 'left' || t.direction === 'up') link = link.getInv();
+  link.applyStyle(t.arrowStyle);
+  // `link.setStereotype(Stereotype.build(arg.get("STEREOTYPE", 0)))` (`CommandLinkStateCommon.java:208-212`).
+  if (t.stereotype !== undefined) link.setStereotype(Stereotype.build(`<<${t.stereotype}>>`));
+  t.creationIndex = tickOf(link);
+  t.link = link;
+  return link;
+}
+
+/** Emit a parsed transition as its link. */
+export function emitTransition(ps: ParseState, t: Transition, ends: LinkEnds): void {
+  addLink(ps, t, newLink(ps, t, ends[0], ends[1]));
+}
+
+/** `diagram.addLink(link)` (`CucaDiagram.java:896-901`); a kept link's record is filed for the projection. */
+export function addLink(ps: ParseState, t: Transition, link: Link): void {
+  const before = ps.diagram.getLinks().length;
+  ps.diagram.addLink(link);
+  if (ps.diagram.getLinks().length !== before) ps.transitionOf.set(link, t);
 }

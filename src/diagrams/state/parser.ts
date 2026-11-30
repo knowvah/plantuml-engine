@@ -7,10 +7,9 @@
  * runs (see `state-commands.ts`'s `Command.passes` doc).
  *
  * TWO-PASS architecture (mission A4/Phase L, ParserPass port): the ENTIRE
- * source is walked twice, against ONE PERSISTENT `ParseState` (shared scope
- * tree, `globalByName` registry, and `lastEntity`) — mirroring upstream's
- * single entity/group tree visited three times, not rebuilt each visit
- * (`ParseState.scopeByOwner`'s doc in state-parse-state.ts). Pass ONE runs
+ * source is walked three times, against ONE PERSISTENT `StateDiagram`
+ * (`ParseState.diagram`, cms T3) — upstream's single entity/group tree
+ * visited three times, not rebuilt each visit. Pass ONE runs
  * only declaration-family commands (composite/frame open+close, concurrent
  * regions, plain/pseudostate declarations, standalone description lines,
  * freestanding notes) and builds the COMPLETE state/composite tree, each
@@ -55,19 +54,18 @@ import { stepPendingJson } from './state-json-commands.js';
 import { noteOpenerAfter, pendingNoteRefusal, stepNoteLine, type NoteOpener } from './state-note-multiline.js';
 import { createAnnotations, matchAnnotationCommand, type DiagramAnnotations } from '../../core/annotations/index.js';
 import { createSpriteRegistry, matchSpriteCommand, type SpriteRegistry } from '../../core/sprite-commands.js';
+import { type ParseState, type Pass, noteScopeId } from './state-parse-state.js';
+import { createStateDiagram } from './StateDiagram.js';
 import {
-  type ParseState,
-  type Pass,
-  makeScope,
-  noteScopeId,
-  nextCreationIndex,
-  popScope,
-  syncAutoScopes,
-  DEFAULT_SEPARATOR,
-} from './state-parse-state.js';
-import { buildPhantomGroups } from './state-parse-phantom.js';
+  createStyleDispatch,
+  executeDeclarationsBefore,
+  markDarkScheme,
+  type StyleDispatch,
+} from '../../core/style/style-dispatch.js';
+import { stateAstFromDiagram } from './state-ast-from-diagram.js';
+import { ParserPass } from '../../core/command/ParserPass.js';
+import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
-import { checkFinalError } from './state-check-final.js';
 import { initTransitionLabels } from './state-node-style.js';
 
 /**
@@ -97,7 +95,7 @@ function handlePendingNoteLine(ps: ParseState, line: string, raw: string, pass: 
   if (isNoteCloser(ps.pendingNote, line)) {
     if (pass === noteFinalizePass(ps.pendingNote.kind)) {
       const scopeId = noteScopeId(ps);
-      const id = finalizePendingNote(ps.ast, ps.pendingNote, scopeId, () => nextCreationIndex(ps));
+      const id = finalizePendingNote(ps, ps.pendingNote, scopeId);
       if (id !== undefined) ps.lastEntity = id;
     }
     ps.pendingNote = null;
@@ -261,13 +259,24 @@ function fallbackOrRefuse(
 
 /** `runPass`'s walk-position reset: `pendingNote`/`pendingJson` never leak from one pass's walk into the next's, and
  *  `CucaDiagram#startingPass` (`CucaDiagram.java:160-166`) clears `lastEntity` and the scope cursor. */
-function resetWalk(ps: ParseState): void {
+function resetWalk(ps: ParseState, pass: Pass): void {
   ps.pendingNote = null;
   ps.pendingJson = null;
   ps.lastEntity = null;
-  ps.scopeStack = [ps.scopeStack[0]];
-  ps.scopeStack[0].regionCursor = 0;
+  ps.diagram.startingPass(PARSER_PASS[pass]);
 }
+
+/** Line `origLine`'s document position (`UmlSource.linePositions`); a hand-built source reads its index. */
+function linePositionOf(block: UmlSource, origLine: number): number {
+  return block.linePositions?.[origLine] ?? origLine;
+}
+
+/** This port's pass names to upstream's `ParserPass`. */
+const PARSER_PASS: Readonly<Record<Pass, ParserPass>> = {
+  one: ParserPass.ONE,
+  two: ParserPass.TWO,
+  three: ParserPass.THREE,
+};
 
 /** Pass ONE commits annotations and sprites onto `ps.ast`; a later pass matches the same lines into throwaway
  *  targets (see the comment in {@link runPass}). */
@@ -279,19 +288,14 @@ function passTargets(
   return { annotationTarget: ps.ast.annotations!, spriteTarget: ps.ast.sprites! };
 }
 
-/** Close any unclosed composite scopes (the best-effort recovery for a missing `}`/`end state`). */
-function closeScopes(ps: ParseState): void {
-  while (ps.scopeStack.length > 1) popScope(ps);
-}
-
 /**
  * Run one full top-to-bottom walk of `block` against the SHARED `ps` for
  * the given pass. `pendingNote` resets to `null` first — it is a
  * walk-position construct (are we currently inside an unclosed block, in
  * THIS scan), not a diagram-level value, so it must not leak from one
  * pass's walk into the next's (see `ParseState.pendingNote`'s doc).
- * `scopeStack`/`lastEntity`/`globalByName` are deliberately NOT reset —
- * they are diagram-level and persist across both passes.
+ * The diagram persists across passes; `CucaDiagram#startingPass` resets its
+ * group stack, `lastEntity` and `cpt2` at the start of each (`CucaDiagram.java:160-166`).
  *
  * Returns a {@link ParseRefusal} the moment a line matches nothing (mission
  * dispatch-by-parse-attempt, T8) — mirrors upstream `PSystemCommandFactory
@@ -307,8 +311,8 @@ function closeScopes(ps: ParseState): void {
  * reaching its own later passes past the same `return`.
  * @see ~/git/plantuml/.../command/PSystemCommandFactory.java:127-140
  */
-function runPass(ps: ParseState, block: UmlSource, pass: Pass): ParseRefusal | null {
-  resetWalk(ps);
+function runPass(ps: ParseState, block: UmlSource, pass: Pass, dispatch?: StyleDispatch): ParseRefusal | null {
+  resetWalk(ps, pass);
 
   const { lines, origIndex } = nonBlankLines(block);
 
@@ -340,13 +344,15 @@ function runPass(ps: ParseState, block: UmlSource, pass: Pass): ParseRefusal | n
   let opener: NoteOpener | undefined;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
+    const styleRefusal = dispatch && executeDeclarationsBefore(dispatch, linePositionOf(block, origIndex[i]!));
+    if (styleRefusal) return styleRefusal;
     const embedLast = stepNoteLine(ps, block, { lines, origIndex }, i);
     if (embedLast !== undefined) {
       i = embedLast;
       continue;
     }
     if (handlePendingNoteLine(ps, line, block.lines[origIndex[i]!]!, pass)) continue;
-    const position = block.linePositions?.[origIndex[i]!] ?? origIndex[i]!;
+    const position = linePositionOf(block, origIndex[i]!);
     const json = handlePendingJsonLine(ps, line, pass, { position, origLine: origIndex[i]! });
     if (json === true) continue;
     if (json !== false) return json;
@@ -363,7 +369,6 @@ function runPass(ps: ParseState, block: UmlSource, pass: Pass): ParseRefusal | n
     i += result;
   }
 
-  closeScopes(ps);
   return pendingNoteRefusal(ps, opener);
 }
 
@@ -383,7 +388,11 @@ function skinparamAssignmentsOf(block: UmlSource): UmlSource['skinparamAssignmen
   return block.skinparamAssignments ?? block.styleSource?.skinparamAssignments;
 }
 
-function initParseState(block: UmlSource, options?: ParseOptions): { ast: StateDiagramAST; ps: ParseState } {
+function initParseState(
+  block: UmlSource,
+  dispatch: StyleDispatch,
+  options?: ParseOptions,
+): { ast: StateDiagramAST; ps: ParseState } {
   const internalSprites = options?.assetStore === undefined ? undefined : internalSpriteStoreFrom(options.assetStore);
   const internalEmoji = options?.assetStore === undefined ? undefined : internalEmojiStoreFrom(options.assetStore);
   const ast: StateDiagramAST = {
@@ -394,21 +403,15 @@ function initParseState(block: UmlSource, options?: ParseOptions): { ast: StateD
     sprites: createSpriteRegistry(internalSprites, internalEmoji),
   };
   const ps: ParseState = {
-    scopeStack: [makeScope(null)],
+    diagram: createStateDiagram(block, new PreprocessingArtifact(), undefined, dispatch),
+    stateOf: new Map(),
+    noteOf: new Map(),
+    transitionOf: new Map(),
     ast,
     pendingNote: null,
     pendingJson: null,
     lastEntity: null,
     executionError: undefined,
-    globalByName: new Map(),
-    scopeByOwner: new Map(),
-    linkConnections: [],
-    phantoms: [],
-    separator: DEFAULT_SEPARATOR,
-    creationCounter: 0,
-    pseudoCreationIndex: new Map(),
-    concurrentGlobalCounter: 0,
-    concurrentGlobalIds: new Map(),
     // snl D1: `SkinParam#getValue` over the block's skinparams, and the injected clock for the leaf ids.
     transitionLabels: initTransitionLabels(skinparamAssignmentsOf(block), options?.clock),
   };
@@ -419,21 +422,23 @@ function initParseState(block: UmlSource, options?: ParseOptions): { ast: StateD
  * Parse a PlantUML state diagram block into a StateDiagramAST — or a
  * {@link ParseRefusal} (T8, mission dispatch-by-parse-attempt, D0/D1) when
  * some line matches no registered command, or the finished diagram fails
- * {@link checkFinalError}. A successful (non-refused) parse is byte-identical
+ * `StateDiagram#checkFinalError`. A successful (non-refused) parse is byte-identical
  * to what this function produced before T8 — refusal is strictly additive,
  * never changing what a fully-recognised source parses to. D6 (cdd6-T1c):
  * `options.assetStore` reaches `initParseState` the same way `parseClass`/
  * `parseDescription` thread it, mirroring `class/parser.ts:317-318`.
  */
 export function parseState(block: UmlSource, options?: ParseOptions): StateDiagramAST | ParseRefusal {
-  const { ast, ps } = initParseState(block, options);
-  const topScope = ps.scopeStack[0];
+  // ssq D2: upstream's `skinparam`/`<style>` commands mute the builder where they stand (`CommonCommands.java:78-81`).
+  // Pass ONE executes them; muting again on later passes gives the same builder, so they run once.
+  const dispatch = markDarkScheme(createStyleDispatch(block));
+  const { ast, ps } = initParseState(block, dispatch, options);
 
   // PASS ONE: declaration-family commands only — builds the complete tree.
   // A refusal here means pass TWO never runs at all — matches upstream's
   // own `createSystem`, which never reaches a later `ParserPass` once an
   // earlier one's line loop returns a `PSystemError` (see `runPass`'s doc).
-  const refusalOne = runPass(ps, block, 'one');
+  const refusalOne = runPass(ps, block, 'one', dispatch) ?? executeDeclarationsBefore(dispatch, Infinity);
   if (refusalOne !== null) return refusalOne;
 
   // PASS TWO: structural commands REOPEN the same scopes (identical
@@ -450,24 +455,9 @@ export function parseState(block: UmlSource, options?: ParseOptions): StateDiagr
   const refusalThree = runPass(ps, block, 'three');
   if (refusalThree !== null) return refusalThree;
 
-  // End-of-parse sweep (mission A4 Phase L iter 10, upstream
-  // `eventuallyBuildPhantomGroups`): materializes `children` for any
-  // composite that exists ONLY as a byproduct of dotted-hierarchy
-  // auto-creation (state-parse-resolve.ts#resolveOrCreateDottedPath) and
-  // therefore never went through pushScope/popScope.
-  buildPhantomGroups(ps);
-  syncAutoScopes(ps);
-
-  ast.states = topScope.states;
-  ast.transitions = topScope.transitions;
-  // mission G4 S7: hand off the parse-time pseudostate creation-index map
-  // (see `StateDiagramAST.pseudoCreationIndex`'s own doc comment, ast.ts) --
-  // mirrors the `ast.states`/`ast.transitions` handoff immediately above.
-  ast.pseudoCreationIndex = ps.pseudoCreationIndex;
-  // mission G4 S14: hand off the parse-time CONC-region global-numbering
-  // translation map (see `StateDiagramAST.concurrentGlobalIds`'s own doc
-  // comment, ast.ts) -- mirrors the `pseudoCreationIndex` handoff above.
-  ast.concurrentGlobalIds = ps.concurrentGlobalIds;
+  // cms D3: the AST layout reads, projected once from the finished diagram (phantom groups first, as upstream's
+  // export does, `CucaDiagram#getTextBlock`, `CucaDiagram.java:464`).
+  stateAstFromDiagram(ps.diagram, ast, ps);
 
   // Upstream's fourth refusal point, `finalizeDiagram`'s `checkFinalError`
   // call (`PSystemCommandFactory.java:150-153`) -- a whole-diagram validity
@@ -478,7 +468,7 @@ export function parseState(block: UmlSource, options?: ParseOptions): StateDiagr
   // dance, `PSystemCommandFactory.java:131-133`), so by the time
   // `finalizeDiagram` reads `it.getTrace()` its size is always exactly 1,
   // regardless of source length or pass count -- not an invented value.
-  const finalError = checkFinalError(ps, ast);
+  const finalError = ps.diagram.checkFinalError();
   if (finalError !== undefined) return refuse('final', 0, 1, finalError);
 
   return ast;

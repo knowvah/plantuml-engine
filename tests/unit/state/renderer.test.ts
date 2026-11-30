@@ -1,3 +1,5 @@
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { describe, it, expect } from 'vitest';
 import { renderState } from '../../../src/diagrams/state/renderer.js';
 import { assembleSvg } from '../../../src/index.js';
@@ -176,25 +178,20 @@ describe('renderState — fork node', () => {
 // mission G4 S16: <style> activityBar { .fork {...} .join {...} } } --
 // jar-verified koguvo-74-kubo455: fork bar fill="#008000", join bar
 // fill="#FFA500".
-describe('renderState — fork/join activityBar cascade (mission G4 S16)', () => {
-  it('applies activityBarForkColor to a fork bar', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { activityBarForkColor: 'green' } },
-    });
-    const node = makeNode({ kind: 'fork', width: 60, height: 8 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, theme));
-    expect(result).toContain('fill="#008000"');
+describe('renderState — fork/join activityBar style (mission G4 S16, ssq T6)', () => {
+  // ssq T6: `EntityImageSynchroBar.java:77-87` merges `ACTIVITYDIAG_ACTIVITYBAR` with the entity's stereotype, so the
+  // `.fork`/`.join` selectors reach the bar through the parse (koguvo-74-kubo455's source).
+  const style =
+    '<style>\nactivityBar {\n.fork { BackGroundColor: green; }\n.join { BackGroundColor: orange; }\n}\n</style>';
+  const render = (...lines: string[]): string =>
+    renderSync(['@startuml', style, ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
+
+  it('applies the .fork style to a fork bar', () => {
+    expect(render('state f <<fork>>')).toContain('fill="#008000"');
   });
 
-  it('applies activityBarJoinColor to a join bar', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { activityBarJoinColor: 'orange' } },
-    });
-    const node = makeNode({ kind: 'join', width: 60, height: 8 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, theme));
-    expect(result).toContain('fill="#FFA500"');
+  it('applies the .join style to a join bar', () => {
+    expect(render('state j <<join>>')).toContain('fill="#FFA500"');
   });
 
   it('does NOT apply activityBarForkColor to a syncBar (different upstream construct)', () => {

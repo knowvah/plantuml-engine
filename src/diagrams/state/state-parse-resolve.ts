@@ -1,505 +1,275 @@
 /**
- * Name-resolution mechanics for the state parser — split out of
- * `state-parse-state.ts` under the 500-line file cap (mission A4 Phase L
- * iter 10). Owns `ensureState`/`declareState` (the two entry points every
- * command in `state-commands.ts` calls to turn an id into a canonical
- * `State`) and the machinery behind them: flat diagram-wide by-name reuse,
- * and the dotted-id hierarchical-split branch
- * (`resolveOrCreateDottedPath`) ported this iteration.
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#quarkInContextSafe
+ * Name resolution for the state parser, through the diagram (cms T3). Each entry point mirrors the command whose
+ * action it is: `endpointEntity` is `CommandLinkStateCommon#getEntity`/`getEntityStart`/`getEntityEnd`, `declareState`
+ * is `CommandCreateState` (a leaf) and `declareGroup` is `CommandCreatePackageState` (a composite opener),
+ * `resolveDescriptionTarget` is `CommandAddField`. Names resolve with `CucaDiagram#quarkInContext`, entities come
+ * from `reallyCreateLeaf`/`gotoGroup`, and each entity's `State` record (the attributes the entity does not carry
+ * yet, `ParseState.stateOf`) is bound here. The core methods it calls are `CucaDiagram.java:220-288` upstream.
  */
 
+import type { Entity } from '../../core/abel/Entity.js';
+import { isNormal } from '../../core/abel/EntityPosition.js';
+import { GroupType } from '../../core/abel/GroupType.js';
+import { LeafType } from '../../core/abel/LeafType.js';
+import { DiagramRefusal } from '../../core/error/error-diagrams.js';
+import { Display } from '../../core/klimt/creole/Display.js';
+import type { Quark } from '../../core/plasma/Quark.js';
 import type { State, StateKind } from './ast.js';
 import {
   type ParseState,
-  type Scope,
   type Pass,
   PSEUDOSTATE,
   pseudoKindForId,
   compoundHistoryKind,
   makeState,
-  currentScope,
-  currentRegionStates,
-  rootScope,
-  scopeOf,
-  nextCreationIndex,
-  pseudoTickKey,
-  noteScopeId,
 } from './state-parse-state.js';
 import { stripSyncBarEquals } from './state-transitions.js';
-import { ensureParentState } from './state-parse-phantom.js';
-import { assertConcurrentStateOk, assertDottedParentHasData } from './state-parse-helpers.js';
+import { applyFrameAttributes, applyGroupAttributes, applyLeafAttributes } from './state-entity-attributes.js';
+import { FRAME } from '../../core/decoration/symbol/USymbols.js';
 
-/** True iff `id` should be resolved via the dotted hierarchical-split
- *  branch of `quarkInContextSafe` — the active separator is set (`set
- *  separator none`/`null` disables it entirely) AND `id` actually contains
- *  it. */
-function hasSeparator(ps: ParseState, id: string): boolean {
-  return ps.separator !== null && id.includes(ps.separator);
+/** The leaf type each record kind is created with (`Stereogroup#getLeafType`, `Stereogroup.java:114-136`, and the
+ *  commands' own types: `CommandLinkStateCommon.java` SYNCHRO_BAR/STATE_TRANSITION_LABEL, `CommandCreateJson` JSON). */
+const LEAF_TYPE_OF_KIND: Readonly<Record<StateKind, LeafType>> = {
+  normal: LeafType.STATE,
+  initial: LeafType.CIRCLE_START,
+  final: LeafType.CIRCLE_END,
+  junction: LeafType.JUNCTION,
+  history: LeafType.PSEUDO_STATE,
+  deepHistory: LeafType.DEEP_HISTORY,
+  fork: LeafType.STATE_FORK_JOIN,
+  join: LeafType.STATE_FORK_JOIN,
+  choice: LeafType.STATE_CHOICE,
+  syncBar: LeafType.SYNCHRO_BAR,
+  json: LeafType.JSON,
+  transitionLabel: LeafType.STATE_TRANSITION_LABEL,
+};
+
+function refuse(message: string): never {
+  throw new DiagramRefusal(message, undefined, 'state');
 }
 
-/**
- * Resolve an id to an ALREADY-EXISTING State it should reuse, per upstream
- * `quarkInContextSafe`'s non-null-separator, no-separator-in-id branch:
- * reuse the SOLE diagram-wide entity with this id when exactly one exists
- * (regardless of which scope/pass created it), otherwise fall back to the
- * CURRENT scope's own local index. Returns `undefined` when no state with
- * this id exists anywhere yet — the caller must create one. Only ever
- * called with an id that does NOT hit the dotted branch (callers route a
- * `hasSeparator` id through `resolveOrCreateDottedPath` first) — matches
- * upstream's `sep==null` branch too (`firstWithName` is likewise an
- * unconditional-match global search; the `set separator none` case is
- * proven functionally identical to the `countByName==1` gate below for
- * undotted ids, since `reuseExistingChild` is `true` at every state-diagram
- * call site — a name's count can never organically exceed 1).
- *
- * Callers are responsible for the id === currentScope.owner.id self-loop
- * check (`CommandLinkStateCommon#getEntity`'s
- * `getCurrentGroup().getName().equals(code)` short-circuit) and for
- * excluding bare `[H]`/`[H*]` shorthand from the global search (see
- * `ensureState`'s doc) — both apply only to specific callers, not to this
- * shared resolver.
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#quarkInContextSafe
- */
-function resolveExistingState(ps: ParseState, id: string): State | undefined {
-  const globalMatches = ps.globalByName.get(id);
-  if (globalMatches !== undefined && globalMatches.length === 1) return globalMatches[0];
-  return currentScope(ps).stateIndex.get(id);
+/** Binds a record to its entity both ways: the side table and the `State.entity` back-pointer (cms D3). */
+function bindRecord(ps: ParseState, entity: Entity, record: State): void {
+  ps.stateOf.set(entity, record);
+  record.entity = entity;
 }
 
-/**
- * Register a BRAND NEW state into an EXPLICIT target scope: local scope
- * bookkeeping (index/states/region arrays) plus the diagram-wide
- * `globalByName` registry — mirrors upstream `Plasma#register`, which grows
- * the by-name `PEntry` list every quark constructs, regardless of which
- * group it was created under. Only call this for an id that has never been
- * seen in ANY prior pass/visit of `scope`.
- */
-function registerStateInto(ps: ParseState, scope: Scope, state: State): void {
-  // mission G4 S7: the SINGLE true "brand new state" chokepoint -- every
-  // creation path (declare, dotted-path, history/deepHistory shorthand,
-  // compound-history graft, transition-endpoint auto-create) funnels through
-  // here exactly once per state, in true parse-time order. See `State
-  // .creationIndex`'s own doc comment (ast.ts) for the full mechanism.
-  // stdd T1d: a phantom ancestor has no entity yet; `state-parse-phantom.ts` ticks it.
-  if (state.autoPhantom === true) ps.phantoms.push(state);
-  else state.creationIndex = nextCreationIndex(ps);
-  scope.stateIndex.set(state.id, state);
-  scope.states.push(state);
-  currentRegionStates(scope).push(state);
-
-  const entries = ps.globalByName.get(state.id);
-  if (entries !== undefined) entries.push(state);
-  else ps.globalByName.set(state.id, [state]);
+/** `reallyCreateLeaf` on `quark` (`CucaDiagram.java:220-244`), binding `record` to the new entity. */
+export function createLeafFor(ps: ParseState, quark: Quark<Entity>, record: State): Entity {
+  const display = Display.getWithNewlines(ps.diagram.getPragma(), record.display);
+  const entity = ps.diagram.reallyCreateLeaf(undefined, quark, display, LEAF_TYPE_OF_KIND[record.kind], undefined);
+  bindRecord(ps, entity, record);
+  return entity;
 }
 
-/**
- * Register a BRAND NEW state into the CURRENT scope — thin wrapper over
- * `registerStateInto` for the (common) non-dotted creation path. Because
- * the scope tree is PERSISTENT (`ParseState.scopeByOwner`), an id that
- * already exists must NOT be re-registered here on a later pass/visit — it
- * is already present in its owning scope's arrays from the visit that
- * first created it.
- */
-export function registerNewState(ps: ParseState, state: State): void {
-  registerStateInto(ps, currentScope(ps), state);
-}
-
-/**
- * Resolve (or create) the State at the end of a DOTTED id's hierarchical
- * path — upstream `quarkInContextSafe`'s `full.indexOf(sep) != -1` branch
- * (`CucaDiagram.java:263-284`) + `Quark#child`'s per-segment walk
- * (`plasma/Quark.java:116-132`). Each segment becomes (or reuses) a DIRECT
- * child of the previous segment's own scope, auto-creating any missing
- * intermediate composite along the way.
- *
- * Anchor selection mirrors upstream exactly: if the id's FIRST segment
- * already exists as a genuine TOP-LEVEL state (`this.root.childIfExists`),
- * the WHOLE path resolves relative to the diagram ROOT, regardless of the
- * CURRENT parsing scope — this is what lets a top-level transition
- * (`Somp.entry1`, written outside any block) reach into an
- * already-declared composite's children. Otherwise the path resolves
- * relative to the CURRENT scope (`currentQuark.child(full)`) — new,
- * scope-local nesting (fugedo-34-fice721: a dotted reference whose first
- * segment is a SIBLING, not root-level/current-scope, manufactures a brand
- * new nested duplicate instead of reaching across. A `mode==='neutral'`
- * walk that freshly creates the duplicate's DIRECT parent refuses the
- * diagram instead — `assertDottedParentHasData`, T5).
- *
- * The FINAL segment itself is NEVER marked phantom or upgraded (it is the
- * thing actually being declared/referenced) regardless of caller — see
- * `DottedAncestorMode`'s doc for what each `mode` does to the ANCESTOR
- * segments along the way.
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#quarkInContextSafe
- * @see ~/git/plantuml/.../plasma/Quark.java#child
- */
-/**
- * Which auto-promotion a dotted path's NEWLY-created (or already-existing)
- * ANCESTOR segments get, keyed to the THREE distinct upstream call sites:
- *  - `'phantom'` — composite/frame BLOCK opener (rule 6/7). New ancestors
- *    become `autoPhantom` (`GroupType.PACKAGE`); an existing ancestor is
- *    left exactly as-is (never re-flagged either direction).
- *  - `'promote'` — LEAF-style declare (rule 8/9, `CommandCreateState`).
- *    Mirrors upstream `ensureParentState`: new ancestors are ordinary
- *    (never phantom), and an EXISTING still-phantom ancestor is upgraded
- *    in place (flag cleared) — `ensureParentState` permanently promotes
- *    any ancestor it walks through.
- *  - `'neutral'` — transition-endpoint resolution (`ensureState`). Upstream
- *    `CommandLinkStateCommon#getEntity` never calls `ensureParentState` at
- *    all; a brand-new ancestor is just ordinary (no fixture in the corpus
- *    exercises this path creating a genuinely NEW ancestor — the one that
- *    does, fugedo-34-fice721, is an upstream parse-error case, ledgered
- *    separately), and an existing ancestor's flag is left untouched either
- *    way.
- */
-type DottedAncestorMode = 'phantom' | 'promote' | 'neutral';
-
-function resolveOrCreateDottedPath(
-  ps: ParseState,
-  segments: readonly string[],
-  mode: DottedAncestorMode,
-  fullId: string,
-): State {
-  const anchorIsRoot = rootScope(ps).stateIndex.has(segments[0]!);
-  let scope: Scope = anchorIsRoot ? rootScope(ps) : currentScope(ps);
-  let state: State | undefined;
-  // Whether the FINAL segment's DIRECT parent (the second-to-last segment)
-  // was manufactured brand-new by THIS walk -- see `assertDottedParentHasData`'s
-  // doc for why only the direct parent (not any earlier ancestor) matters.
-  let directParentWasFreshlyCreated = false;
-  const ancestors: State[] = [];
-  for (let i = 0; i < segments.length; i++) {
-    const seg = segments[i]!;
-    const isLast = i === segments.length - 1;
-    const existing = scope.stateIndex.get(seg);
-    if (existing !== undefined) {
-      state = existing;
-      if (!isLast) directParentWasFreshlyCreated = false;
-    } else {
-      // stdd T1d: `quarkInContext` makes every missing segment a quark; only the
-      // last gets an entity now. The others stay data-less, whatever the caller.
-      state = makeState(seg, seg, 'normal', isLast ? undefined : { autoPhantom: true });
-      registerStateInto(ps, scope, state);
-      if (!isLast) directParentWasFreshlyCreated = true;
-    }
-    if (!isLast) ancestors.push(state);
-    scope = scopeOf(ps, state);
+/** The record of an entity the diagram made on its own (`ensureParentState`, `getHistorical`'s group). */
+function recordOf(ps: ParseState, entity: Entity, kind: StateKind = 'normal'): State {
+  let record = ps.stateOf.get(entity);
+  if (record === undefined) {
+    record = makeState(entity.getName(), entity.getName(), kind);
+    bindRecord(ps, entity, record);
   }
-  if (mode === 'promote') ensureParentState(ps, ancestors);
-  assertDottedParentHasData(mode === 'neutral', directParentWasFreshlyCreated, fullId);
-  return state!;
+  return record;
+}
+
+/** Records for the groups `StateDiagram#ensureParentState` just made above `quark`. @see StateDiagram.java:268-280 */
+function ensureParentState(ps: ParseState, quark: Quark<Entity>): void {
+  ps.diagram.ensureParentState(undefined, quark);
+  for (let q = quark.getParent(); q !== undefined && !q.isRoot(); q = q.getParent()) {
+    const data = q.getData();
+    if (data !== undefined) recordOf(ps, data);
+  }
 }
 
 /**
- * Ensure a named state exists, resolving it diagram-wide when its id is
- * globally unique. '[*]' is never auto-created as a State node. '[H]',
- * '[H*]', and '==name==' (2-or-more '=' each side) are auto-created as
- * history/deepHistory/syncBar pseudostates respectively (sync bars under
- * their CANONICAL stripped name -- see `stripSyncBarEquals`).
- *
- * Resolution order (mirrors `CommandLinkStateCommon#getEntity` +
- * `CucaDiagram#quarkInContextSafe`):
- *   1. An id equal to the CURRENTLY OPEN composite's own name self-loops to
- *      that composite (`getCurrentGroup().getName().equals(code)`) — this
- *      check happens at the CALLER (`getEntity`), before `quarkInContext`
- *      is even reached, so it takes priority over every other rule. Upstream
- *      compares against `getCurrentGroup().getName()` -- the quark's LOCAL
- *      (unqualified) segment name, not its full qualified id -- so for a
- *      DOTTED id this comparison is always against a shorter local segment,
- *      never the full dotted string; excluded here for the same reason.
- *      The hierarchical walk below independently converges dotted
- *      self-references (`state S.I { S.I --> S.I }`) back onto the SAME
- *      currently-open entity anyway (verified against the oracle,
- *      tuvugi-94-gapi519) — just via full-path resolution landing on it,
- *      not this fast local-name shortcut.
- *   2. Bare `[H]`/`[H*]` shorthand resolves to a SYNTHETIC composite-
- *      namespaced id (`ensureHistoryShorthand`/`historicalId`,
- *      `"*historical*"/"*deephistory*" + groupName`, mission A4 Phase L
- *      iter 14) mirroring `StateDiagram#getHistorical`/`getDeepHistory`'s
- *      0-arg overload exactly, instead of the literal bracket text — two
- *      different composites' own bare `[H]`/`[H*]` are always DISTINCT
- *      entities even though the SOURCE TEXT is identical. `=name=` sync
- *      bars are NOT namespaced this way — upstream calls `quarkInContext`
- *      directly for them with no synthetic-id wrapping, so a same-named
- *      sync bar genuinely IS meant to be diagram-wide.
- *   3. Compound `StateId[H]`/`StateId[H*]` resolves via
- *      `ensureCompoundHistory`, the `getHistorical`/`getDeepHistory`
- *      2-arg overload: `StateId` resolves/creates as an ordinary state,
- *      then the SAME synthetic id from point 2 is grafted directly INTO
- *      that composite's own scope (reusing its bare `[H]`/`[H*]` child if
- *      it already declared one).
- *   4. A dotted id (active separator, `hasSeparator`) resolves/creates via
- *      the hierarchical walk (`resolveOrCreateDottedPath`), ancestors
- *      promoted to ordinary (non-phantom) composites — mission A4 Phase L
- *      iter 10.
- *   5. Otherwise, the shared `resolveExistingState` diagram-wide/scope-local
- *      resolution applies; if nothing exists yet, create a new state in the
- *      CURRENT scope and register it (both locally and diagram-wide). This
- *      is only reachable from pass-TWO transitions or pass-ONE standalone
- *      description lines (each a single-pass-eligible caller — see
- *      `Pass`'s doc), so there is no cross-pass double-creation risk.
- * @see ~/git/plantuml/.../statediagram/command/CommandLinkStateCommon.java#getEntity
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#quarkInContextSafe
+ * `getHistorical`/`getDeepHistory`, both overloads, binding records to what they created (`StateDiagram.java:
+ * 125-192`). The one-argument forms name the leaf after the CURRENT group (`*historical*` + its name).
  */
-function isHistoryShorthandKind(pseudoKind: StateKind | undefined): boolean {
-  return pseudoKind === 'history' || pseudoKind === 'deepHistory';
+function historyEntity(ps: ParseState, kind: 'history' | 'deepHistory', idShort?: string): Entity {
+  const entity =
+    kind === 'history' ? ps.diagram.getHistorical(undefined, idShort) : ps.diagram.getDeepHistory(undefined, idShort);
+  const parent = entity.getParentContainer();
+  if (idShort !== undefined && parent !== undefined) recordOf(ps, parent);
+  const created = !ps.stateOf.has(entity);
+  const record = recordOf(ps, entity, kind);
+  if (created) ps.lastEntity = record.id;
+  return entity;
 }
 
-/** Synthetic composite-namespaced history/deepHistory id -- upstream
- *  `StateDiagram#getHistorical`/`getDeepHistory`'s `"*historical*" +
- *  groupName` / `"*deephistory*" + groupName` (root scope: no suffix at
- *  all, `groupId` passed as `''`). Shared by the bare shorthand and the
- *  compound `StateId[H]`/`StateId[H*]` form below -- both canonicalize to
- *  the IDENTICAL id for the same owning composite, so a composite that
- *  declares its own bare `[H]` AND is also referenced via `Other -->
- *  Comp[H]` gets exactly one history node, reused by both (jar-verified:
- *  `"*historical*" + g.getName()` depends only on the CURRENT group, never
- *  on which call site produced it).
- * @see ~/git/plantuml/.../statediagram/StateDiagram.java#getHistorical
- * @see ~/git/plantuml/.../statediagram/StateDiagram.java#getDeepHistory
- */
-function historicalId(pseudoKind: StateKind, groupId: string): string {
-  return (pseudoKind === 'deepHistory' ? '*deephistory*' : '*historical*') + groupId;
+/** The record behind an existing entity reached by a transition endpoint. */
+function existingRecord(ps: ParseState, entity: Entity): State | undefined {
+  return ps.stateOf.get(entity);
 }
 
-/** Bare `[H]`/`[H*]` shorthand -- scope-local ONLY (`ensureState`'s doc,
- *  point 2). A composite's own literal id is NEVER reused directly (that
- *  collided across sibling composites -- two DIFFERENT composites each
- *  declaring their own bare `[H]` produced two DISTINCT `State` objects
- *  that nonetheless shared the string id `'[H]'`, corrupting every
- *  id-keyed consumer downstream: `subtreeIds`/`isAutarkic`'s whole-diagram
- *  boundary-crossing check saw a transition's endpoint as simultaneously
- *  "inside" whichever sibling composite's subtree also happened to declare
- *  a `[H]`, and the DOT-node-id assignment emitted the SAME synthetic node
- *  id into two different clusters. Verified: movuva-53-jude799/
- *  pasosa-28-zudu135 (`Playing1`'s own `[H]` colliding with `State2`'s own
- *  `[H]` wrongly disqualified `Playing1` from autonom -- oracle 2 passes,
- *  ours 1, both sibling composites' content flattened into one cluster
- *  pass with a DUPLICATE `sh000N` node id spanning both `subgraph`
- *  blocks). Factored out to keep `ensureState`'s own CCN under the
- *  complexity cap. */
-function ensureHistoryShorthand(ps: ParseState, pseudoKind: StateKind): State {
-  const owner = currentScope(ps).owner;
-  const canonicalId = historicalId(pseudoKind, owner === null ? '' : owner.id);
-  const existing = currentScope(ps).stateIndex.get(canonicalId);
-  if (existing !== undefined) return existing;
-  const s = makeState(canonicalId, canonicalId, pseudoKind);
-  registerNewState(ps, s);
-  ps.lastEntity = canonicalId;
-  return s;
+/** `quarkInContext(true, cleanId(code))` (`CucaDiagram.java:246-248`). */
+function quarkOf(ps: ParseState, code: string): Quark<Entity> {
+  return ps.diagram.quarkInContext(true, ps.diagram.cleanId(code) as string);
 }
 
 /**
- * Compound `StateId[H]`/`StateId[H*]` endpoint -- `StateDiagram
- * #getHistorical(location, idShort)`/`getDeepHistory(location, idShort)`:
- * resolve-or-create `idShort` as an ordinary state (upstream's direct
- * `quarkInContext` call, NOT routed back through `getEntity` -- so no
- * self-loop/history/dotted special-casing applies to `idShort` itself,
- * mirrored here via the shared `resolveExistingState` + create-in-current-
- * scope tail, same as `ensureState`'s own generic branch), then
- * resolve-or-create the history node INSIDE that composite's own
- * (possibly not-yet-existing, possibly already-closed) scope --
- * upstream's `gotoGroup(...)`/`endGroup()` bracket, ported here as a
- * direct `scopeOf`+`registerStateInto` graft (see `syncAutoScopes`'s doc,
- * state-parse-state.ts, for why grafting into an ALREADY-CLOSED scope is
- * still picked up correctly at end-of-parse). A brand-new `idShort`
- * becomes an ordinary state in the CURRENT scope, exactly like any other
- * forward reference -- it then immediately gains one child (the history
- * node), making it a composite where it previously would not have been
- * one (nenita-48-zuze128/vubale-26-daza585: `a[H]`/`a[H*]` reference a
- * name declared nowhere else).
- * @see ~/git/plantuml/.../statediagram/StateDiagram.java#getHistorical(LineLocation,String)
- * @see ~/git/plantuml/.../statediagram/StateDiagram.java#getDeepHistory(LineLocation,String)
+ * `CommandLinkStateCommon#getEntityStart`/`getEntityEnd`/`getEntity`, in upstream's branch order: a transition
+ * endpoint's entity. `isFrom` picks `getStart` or `getEnd` for `[*]` (leaves with no `State` record); a `note as N`
+ * alias is its NOTE leaf (cms T8).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandLinkStateCommon.java#getEntity
  */
-function ensureCompoundHistory(ps: ParseState, idShort: string, pseudoKind: StateKind): State {
-  let composite = resolveExistingState(ps, idShort);
-  if (composite === undefined) {
-    composite = makeState(idShort, idShort, 'normal');
-    registerNewState(ps, composite);
-  }
-  const scope = scopeOf(ps, composite);
-  const canonicalId = historicalId(pseudoKind, composite.id);
-  const existing = scope.stateIndex.get(canonicalId);
-  if (existing !== undefined) return existing;
-  const s = makeState(canonicalId, canonicalId, pseudoKind);
-  registerStateInto(ps, scope, s);
-  ps.lastEntity = canonicalId;
-  return s;
-}
+export function endpointEntity(ps: ParseState, id: string, isFrom: boolean, kind: StateKind = 'normal'): Entity {
+  // #lizard forgives -- CCN 14: `getEntityStart`/`getEntityEnd`/`getEntity`'s own branch chain
+  // (CommandLinkStateCommon.java), in upstream order; do-not-refactor-while-porting.
+  if (id === PSEUDOSTATE) return isFrom ? ps.diagram.getStart(undefined) : ps.diagram.getEnd(undefined);
 
-export function ensureState(
-  ps: ParseState,
-  id: string,
-  kind: StateKind = 'normal',
-  isFrom?: boolean,
-): State | undefined {
-  // mission G4 S7: `'[*]'` is never a real `State` node (unchanged), but
-  // upstream's own `getStart(location)`/`getEnd(location)` DOES lazily
-  // construct a real (ticked) `Entity` the FIRST time a scope references it
-  // -- `isFrom` distinguishes which one (a `[*]` written as a transition's
-  // `from` resolves `getStart`; as `to`, `getEnd`), matching the call site's
-  // own `ensureState(ps, rest.from, undefined, true)`/`ensureState(ps,
-  // rest.to, undefined, false)`. Idempotent per scope (memoized in
-  // `ps.pseudoCreationIndex`), mirroring `quark.getData() == null` guarding
-  // `reallyCreateLeaf` inside `getStart`/`getEnd`. `isFrom === undefined`
-  // (every OTHER caller, none of which can pass the literal `'[*]'` token)
-  // skips this entirely -- see `Transition.creationIndex`'s own doc comment.
-  if (id === PSEUDOSTATE) {
-    if (isFrom !== undefined) {
-      const key = pseudoTickKey(noteScopeId(ps), isFrom ? 'start' : 'end');
-      if (!ps.pseudoCreationIndex.has(key)) ps.pseudoCreationIndex.set(key, nextCreationIndex(ps));
-    }
-    return undefined;
-  }
-
-  // Sync-bar ids resolve/create under their CANONICAL stripped name (`B1`,
-  // not `==B1==`/`===B1===`) -- upstream's `removeEquals()` runs before the
-  // `quarkInContext` lookup, so the `=`-count is not part of the entity's
-  // identity (jar-verified: `==B1==` and `===B1===` unify to one entity).
-  // See `stripSyncBarEquals`'s doc comment.
   const pseudoKind = pseudoKindForId(id);
-  const canonicalId = pseudoKind === 'syncBar' ? stripSyncBarEquals(id) : id;
+  if (pseudoKind === 'history' || pseudoKind === 'deepHistory') return historyEntity(ps, pseudoKind);
+  const compound = compoundHistoryKind(id);
+  if (compound !== undefined) return historyEntity(ps, compound.kind as 'history' | 'deepHistory', compound.idShort);
 
-  const owner = currentScope(ps).owner;
-  const dotted = hasSeparator(ps, canonicalId);
-  if (owner !== null && !dotted && owner.id === canonicalId) return owner;
+  if (pseudoKind === 'syncBar') return syncBar(ps, stripSyncBarEquals(id));
 
-  if (isHistoryShorthandKind(pseudoKind)) return ensureHistoryShorthand(ps, pseudoKind!);
+  const current = ps.diagram.getCurrentGroup();
+  if (current.getName() === id) return current;
 
-  const compound = compoundHistoryKind(canonicalId);
-  if (compound !== undefined) return ensureCompoundHistory(ps, compound.idShort, compound.kind);
+  const quark = quarkOf(ps, id);
+  if (!ps.diagram.checkConcurrentStateOk(quark)) refuse(`The state ${id} cannot be used here.`);
+  const data = quark.getData();
+  if (data !== undefined) return data;
+  if (quark.getParent()?.getData() === undefined) refuse(`The state ${id} cannot be used here.`);
 
-  if (dotted) {
-    const state = resolveOrCreateDottedPath(ps, canonicalId.split(ps.separator!), 'neutral', canonicalId);
-    ps.lastEntity = state.id;
-    return state;
-  }
-
-  const existing = resolveExistingState(ps, canonicalId);
-  if (existing !== undefined) {
-    // decisions.md#D2, StateDiagram.java:70-90 via CommandLinkStateCommon
-    // .java:166-174,271 (cagego-53, xacona-99, zecivu-62).
-    assertConcurrentStateOk(ps, existing, `The state ${canonicalId} cannot be used here.`);
-    return existing;
-  }
-
-  // stdd T5b: `getOrCreateLeaf` finds a `note as N` leaf by its alias (`CucaDiagram#getOrCreateLeaf`,
-  // `quarkInContext`), so `B --> N` never makes a state; the link attaches the note (`state-note-attach.ts`).
-  if ((ps.ast.notes ?? []).some((n) => n.id === canonicalId && n.target === undefined)) return undefined;
-
-  const s = makeState(canonicalId, canonicalId, pseudoKind ?? kind);
-  registerNewState(ps, s);
-  ps.lastEntity = canonicalId;
-  // #lizard forgives -- CCN 12: faithful port of CommandLinkStateCommon#getEntity's
-  // real branch count (self-loop / history / dotted / sync-bar canonicalization /
-  // existing / create), not incidental complexity.
-  return s;
+  const record = makeState(quark.getName(), quark.getName(), kind);
+  ps.lastEntity = record.id;
+  return createLeafFor(ps, quark, record);
 }
 
-/** Apply a declaration's content (display/kind/color/stereotype/container/
- *  tags) onto the CANONICAL target state — shared by `declareState`'s
- *  dotted and flat branches. Gated to pass `'one'` only, mirroring
- *  upstream's `if (currentPass == ParserPass.ONE) { ent.setDisplay(...);
- *  ... }` guard inside `CommandCreateState`/`CommandCreatePackageState`
- *  (both structurally eligible for EVERY pass, but only apply their content
- *  side effects once). */
+/** `getEntity`'s `=name=` branch: the stripped name, a SYNCHRO_BAR leaf. @see CommandLinkStateCommon.java#getEntity */
+function syncBar(ps: ParseState, code: string): Entity {
+  const quark = quarkOf(ps, code);
+  const data = quark.getData();
+  if (data !== undefined) return data;
+  const record = makeState(quark.getName(), quark.getName(), 'syncBar');
+  ps.lastEntity = record.id;
+  return createLeafFor(ps, quark, record);
+}
+
+/**
+ * Apply a declaration's content onto the canonical record, on pass ONE only (`CommandCreateState`'s
+ * `if (currentPass == ParserPass.ONE)` guard). A defaulted display (no `as`, `display === id`) is the quark's own
+ * name (`CommandCreateState.java:181-183`), so `state B.A.X` shows `X`.
+ */
 function applyDeclaredContent(target: State, source: State, pass: Pass): void {
   if (pass !== 'one') return;
-  // Upstream `CommandCreateState.java:181-183`: `display = arg.getLazzy(
-  // "DISPLAY", 0); if (display == null) display = quark.getName();` -- an
-  // EXPLICIT `as "..."` alias always wins outright; a DEFAULTED display (no
-  // `as` clause -- `extractDisplayAndId`'s `display ?? bareId` fallback,
-  // state-parse-helpers.ts -- always sets `source.display === source.id`,
-  // since both come from the SAME raw token) is re-derived from the
-  // QUARK's own POST-SPLIT local name (`quark.getName()`), never the
-  // pre-split full dotted id. `target.id` IS that local name already --
-  // `resolveOrCreateDottedPath`'s `makeState(seg, seg, ...)` set it to the
-  // FINAL segment when this declaration walked a dotted path, and for a
-  // flat (non-dotted) declaration `target.id === source.id` trivially, so
-  // this is a no-op there. Without this, `state B.A.X` (no alias) clobbered
-  // leaf "X"'s correctly-split display back to the full "B.A.X" (G10,
-  // fovafu-44-mifu394#a / tubojo-49-tudu915).
   target.display = source.display === source.id ? target.id : source.display;
   target.kind = source.kind;
   if (source.color !== undefined) target.color = source.color;
   if (source.stereotype !== undefined) target.stereotype = source.stereotype;
+  if (source.stereogroup !== undefined) target.stereogroup = source.stereogroup;
   // stdd T3d: `CommandCreateState.java` / `CommandCreatePackageState.java:181-186` `addUrl` when the line has one.
   if (source.url !== undefined) target.url = source.url;
-  if (source.container !== undefined) target.container = source.container;
-  // Tags ACCUMULATE (upstream `Entity#addStereotag` adds into a `Set`, so a
-  // re-declaration's tags join the earlier ones instead of replacing them —
-  // matches class-declaration-parser.ts's identical precedent).
-  if (source.tags !== undefined && source.tags.length > 0) {
-    target.tags = [...new Set([...(target.tags ?? []), ...source.tags])];
-  }
+  // `container` and `tags` are the entity's (`USymbols.FRAME`, `Entity#stereotags`), projected (cms T7a).
 }
 
 /**
- * Add an explicitly declared state (overrides auto-created entry). Returns
- * the CANONICAL State object backing this id — the pre-existing object
- * when one already exists (auto-created by an earlier transition
- * reference, e.g. `Run --> Stop` before `state Run{`, a diagram-wide-unique
- * entity declared/referenced in a DIFFERENT scope, OR — on pass TWO — this
- * SAME declaration having already run during pass ONE), or `state` itself
- * when this id has never been seen before. Callers that go on to
- * `pushScope` (composite/frame openers) MUST push the returned object, not
- * their own throwaway `state` — pushing the throwaway orphans the block's
- * children (popScope writes `owner.children`, and only the CANONICAL object
- * is reachable from the tree afterwards). This was a real bug caught during
- * mission A4/T4: every fixture referencing a composite as a transition
- * endpoint before its own `{ }`/`begin` block silently dropped that
- * composite's entire body.
- *
- * `opts.phantomAncestors` selects which auto-promotion a dotted id's
- * INTERMEDIATE ancestors get (mission A4 Phase L iter 10,
- * `resolveOrCreateDottedPath`'s doc): `true` for composite/frame BLOCK
- * openers (rule 6/7, `GroupType.PACKAGE` — never autonom), `false`
- * (default) for LEAF-style declares (rule 8/9, `GroupType.STATE` —
- * autonom-eligible, upstream `ensureParentState`).
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#quarkInContextSafe
- * @see ~/git/plantuml/.../statediagram/command/CommandCreateState.java (ParserPass.ONE gate)
+ * The record a fresh entity of a declaration gets: the declaration's own record when its id is the quark's name
+ * (an undotted id), else a fresh record named after the quark with the declaration's content applied.
  */
-export function declareState(ps: ParseState, state: State, pass: Pass, opts?: { phantomAncestors?: boolean }): State {
-  if (hasSeparator(ps, state.id)) {
-    const resolved = resolveOrCreateDottedPath(
-      ps,
-      state.id.split(ps.separator!),
-      opts?.phantomAncestors === true ? 'phantom' : 'promote',
-      state.id,
-    );
-    applyDeclaredContent(resolved, state, pass);
-    ps.lastEntity = resolved.id;
-    return resolved;
-  }
-
-  const existing = resolveExistingState(ps, state.id);
-  if (existing !== undefined) {
-    // decisions.md#D2, StateDiagram.java:70-90 via CommandCreateState
-    // .java:189-191 -- same guard as ensureState's (upstream calls it from
-    // both commands); zecivu-62's ensureState touch fires first here.
-    assertConcurrentStateOk(
-      ps,
-      existing,
-      `The state ${state.id} has been created in a concurrent state : it cannot be used here.`,
-    );
-    applyDeclaredContent(existing, state, pass);
-    ps.lastEntity = existing.id;
-    return existing;
-  }
-  registerNewState(ps, state);
-  ps.lastEntity = state.id;
-  return state;
+function freshRecord(source: State, quark: Quark<Entity>, pass: Pass): State {
+  if (source.id === quark.getName()) return source;
+  const record = makeState(quark.getName(), quark.getName(), 'normal');
+  applyDeclaredContent(record, source, pass);
+  return record;
 }
 
 /**
- * Resolve the target State for a standalone `CODE : text` description line
- * (CommandAddField): the CURRENT scope's own composite (self-reference,
- * `state Foo { Foo : text }`) if the id matches its owner, otherwise an
- * existing-or-auto-created state in the current scope.
- * @see ~/git/plantuml/.../statediagram/command/CommandAddField.java:92-100
+ * `CommandCreateState#executeArg`: resolve, check the concurrent region, create the leaf or reuse the entity
+ * (`setLastEntity`), `ensureParentState`, then the pass-ONE content. Returns the canonical record.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreateState.java#executeArg
+ */
+export function declareState(ps: ParseState, state: State, pass: Pass): State {
+  const quark = quarkOf(ps, state.id);
+  if (!ps.diagram.checkConcurrentStateOk(quark))
+    refuse(`The state ${state.id} has been created in a concurrent state : it cannot be used here.`);
+  const data = quark.getData();
+  const display = state.display === state.id ? quark.getName() : state.display;
+  let record: State;
+  let entity: Entity;
+  if (data === undefined) {
+    record = freshRecord(state, quark, pass);
+    entity = createLeafFor(ps, quark, record);
+  } else {
+    ps.diagram.setLastEntity(data);
+    entity = data;
+    record = recordOf(ps, data);
+    applyDeclaredContent(record, state, pass);
+  }
+  ensureParentState(ps, quark);
+  if (pass === 'one') {
+    applyLeafAttributes(ps, entity, state, display);
+    checkBorderPointPlacement(ps, entity);
+  }
+  ps.lastEntity = record.id;
+  return record;
+}
+
+/** `CommandExecutionResult.error(...)`'s message for a border point outside a composite. */
+const BORDER_POINT_AT_ROOT = 'You cannot use this stereotype here';
+
+/**
+ * A border point (`<<entryPoint>>`, `<<exitPoint>>`, a pin, an expansion) declared at the root is the command's
+ * execution error, score 0 (`CommandExecutionResult.java:89-91`); a colour error raised first keeps its own.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreateState.java:236-238
+ */
+function checkBorderPointPlacement(ps: ParseState, entity: Entity): void {
+  if (ps.executionError !== undefined) return;
+  if (entity.getParentContainer()?.isRoot() === true && !isNormal(entity.getEntityPosition())) {
+    ps.executionError = BORDER_POINT_AT_ROOT;
+    ps.executionErrorScore = 0;
+  }
+}
+
+/** What a `frame X {` line adds over a composite opener: `CommandCreatePackage2`'s optional stereotype. */
+export interface FrameDeclaration {
+  readonly stereotype: string | undefined;
+}
+
+/**
+ * `CommandCreatePackageState#executeArg`: `quarkInContext(true, idShort)` (no `cleanId`), then `gotoGroup(…, STATE)`,
+ * which creates the group or mutes an existing leaf into one, then the attributes on every pass. A `frame` is
+ * `CommandCreatePackage2`: `quarkInContext(true, cleanId(idShort))` and `gotoGroup(…, PACKAGE, USymbols.FRAME)`.
+ * `lastEntity` is untouched (`gotoGroup` never sets it).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreatePackageState.java#executeArg
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreatePackage2.java#executeArg
+ */
+export function declareGroup(ps: ParseState, state: State, pass: Pass, frame?: FrameDeclaration): State {
+  const quark = frame === undefined ? ps.diagram.quarkInContext(true, state.id) : quarkOf(ps, state.id);
+  const existing = quark.getData();
+  const explicitDisplay = state.display !== state.id;
+  const display = Display.getWithNewlines(ps.diagram.getPragma(), explicitDisplay ? state.display : quark.getName());
+  if (frame === undefined) ps.diagram.gotoGroup(undefined, quark, display, GroupType.STATE);
+  else ps.diagram.gotoGroup(undefined, quark, display, GroupType.PACKAGE, FRAME);
+  const group = ps.diagram.getCurrentGroup();
+  if (frame === undefined) applyGroupAttributes(ps, group, state, explicitDisplay);
+  else applyFrameAttributes(ps, group, state, frame.stereotype);
+  let record: State;
+  if (existing === undefined) {
+    record = freshRecord(state, quark, pass);
+    bindRecord(ps, group, record);
+  } else {
+    record = recordOf(ps, group);
+    applyDeclaredContent(record, state, pass);
+  }
+  return record;
+}
+
+/**
+ * `CommandAddField#executeArg`: the current group when the code is its name, else `quarkInContext`, creating a STATE
+ * leaf when the quark has no entity.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandAddField.java#executeArg
  */
 export function resolveDescriptionTarget(ps: ParseState, code: string): State | undefined {
-  const owner = currentScope(ps).owner;
-  if (owner !== null && owner.id === code) return owner;
-  return ensureState(ps, code);
+  const current = ps.diagram.getCurrentGroup();
+  if (current.getName() === code) return existingRecord(ps, current);
+  const quark = quarkOf(ps, code);
+  const data = quark.getData();
+  if (data !== undefined) return existingRecord(ps, data);
+  const record = makeState(quark.getName(), quark.getName(), 'normal');
+  createLeafFor(ps, quark, record);
+  ps.lastEntity = record.id;
+  return record;
 }

@@ -1,0 +1,14 @@
+@startuml
+start
+if (cond?) then (yes) <<FontColor:red;>>
+  :yes action;
+else (no)
+  :no action;
+endif
+fork <<LineColor:green;>>
+  :a;
+fork again
+  :b;
+end fork
+stop
+@enduml

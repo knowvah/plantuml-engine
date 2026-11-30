@@ -10,7 +10,7 @@
 import type { Command } from './command-table-types.js';
 import { SHORTHAND_TRAILER, shorthandNode } from './command-table-helpers.js';
 import { makeNode, parseNameSection } from './parse-helpers.js';
-import { emitNode } from './parse-state.js';
+import { declareNode } from './parse-state.js';
 import {
   RE_BARE_AS_DECORATED,
   RE_CODE_AS_QUOTED_DISPLAY,
@@ -73,7 +73,7 @@ export const SHORTHAND_COMMANDS: readonly Command[] = [
     pattern: RE_BARE_AS_DECORATED,
     execute(state, match) {
       const decl = parseBareAsDecorated(match[1]!, match[2]!);
-      emitNode(state, makeNode(decl.id, decl.display, decl.symbol));
+      declareNode(state, makeNode(decl.id, decl.display, decl.symbol));
     },
   },
 
@@ -104,7 +104,7 @@ export const SHORTHAND_COMMANDS: readonly Command[] = [
       // runs alone (no CODE/DISPLAY text) so this rule inherits that
       // extraction rather than duplicating it.
       const deco = parseNameSection((match[2] ?? '') + (match[4] ?? ''));
-      emitNode(
+      declareNode(
         state,
         makeNode(decl.id, decl.display, decl.symbol, deco.stereotype, deco.color, deco.tags, deco.stereotypeSprite),
       );

@@ -1,8 +1,13 @@
-import { getType } from './ColorType.js';
-import type { ColorType } from './ColorType.js';
+import { ColorType, getType } from './ColorType.js';
 import type { HColorSet } from '../klimt/color/HColorSet.js';
 import { LinkStyle } from '../decoration/LinkStyle.js';
 import type { UStroke } from '../klimt/UStroke.js';
+import type { PName } from '../style/PName.js';
+import type { Style } from '../style/Style.js';
+import type { HColorSet as StyleHColorSet } from '../style/Value.js';
+
+/** The one member of `Style` that `applyStyle` and `getColor(Style, …)` read. */
+type ColorsStyle = Pick<Style, 'value'>;
 
 /**
  * HColor — opaque stand-in for `klimt/color/HColor.java`. Everything in
@@ -121,16 +126,48 @@ export class Colors {
   /** Both upstream overloads: `getColor(key)` and `getColor(key1, key2)`
    * (first non-null wins).
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/Colors.java:126-136 */
-  getColor(key1: ColorType, key2?: ColorType): HColor | undefined {
+  getColor(key1: ColorType, key2?: ColorType): HColor | undefined;
+  getColor(style: ColorsStyle, name: PName, colorSet: StyleHColorSet): HColor;
+  getColor(key1: ColorType | ColorsStyle, key2?: ColorType | PName, colorSet?: StyleHColorSet): HColor | undefined {
+    if (typeof key1 !== 'string') return this.getColorOfStyle(key1, key2 as PName, colorSet as StyleHColorSet);
     const result = this.map.get(key1);
     if (result !== undefined) return result;
-    if (key2 !== undefined) return this.map.get(key2);
+    if (key2 !== undefined) return this.map.get(key2 as ColorType);
     return undefined;
   }
 
   /** `add(ColorType, HColor)` — copy-on-write put; a null color is a
    * no-op returning `this`.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/Colors.java:145-152 */
+  /**
+   * `getColor(Style, PName, HColorSet)`: this BACK colour for `BackGroundColor`, this LINE colour for `LineColor`, else
+   * the style's value. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/Colors.java:238-251
+   */
+  private getColorOfStyle(style: ColorsStyle, name: PName, colorSet: StyleHColorSet): HColor {
+    if (name === 'BackGroundColor') {
+      const color = this.map.get(ColorType.BACK);
+      if (color !== undefined) return color;
+    }
+    if (name === 'LineColor') {
+      const color = this.map.get(ColorType.LINE);
+      if (color !== undefined) return color;
+    }
+    return style.value(name).asColor(colorSet);
+  }
+
+  /**
+   * BACK from `BackGroundColor`, LINE and ARROW from `LineColor`, TEXT from `FontColor`. `Style#value` is never null
+   * (an absent property is `ValueNull`, whose colour is black, ValueNull.java:87-89), so all three always land.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/Colors.java:221-236
+   */
+  applyStyle(style: ColorsStyle, colorSet: StyleHColorSet): Colors {
+    const line = style.value('LineColor').asColor(colorSet);
+    return this.add(ColorType.BACK, style.value('BackGroundColor').asColor(colorSet))
+      .add(ColorType.LINE, line)
+      .add(ColorType.ARROW, line)
+      .add(ColorType.TEXT, style.value('FontColor').asColor(colorSet));
+  }
+
   add(type: ColorType, color: HColor | undefined): Colors {
     if (color === undefined) return this;
 

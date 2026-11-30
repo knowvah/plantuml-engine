@@ -353,7 +353,7 @@ describe('resolveStyleCascade — `.tagname` stereotype sub-selector (G2 N37)', 
     expect(resolveStyleCascade(m, CLASS_SNAMES, 'backgroundcolor', ['z'])).toBeUndefined();
   });
 
-  it('a stereotype tag is matched case-insensitively and _/. stripped (StyleSignatureBasic#clean)', () => {
+  it('a stereotype tag is matched case-insensitively and _/. stripped (StyleAtom#clean)', () => {
     const m = styleMap({ '.MyStyle': { fontcolor: 'red' } });
     expect(resolveStyleCascade(m, CLASS_SNAMES, 'fontcolor', ['my_style'])).toBe('red');
     expect(resolveStyleCascade(m, CLASS_SNAMES, 'fontcolor', ['MYSTYLE'])).toBe('red');
@@ -370,7 +370,7 @@ describe('resolveStyleCascade — `.tagname` stereotype sub-selector (G2 N37)', 
   });
 });
 
-describe('cleanStereotypeToken (StyleSignatureBasic#clean, G2 N37)', () => {
+describe('cleanStereotypeToken (StyleAtom#clean, G2 N37)', () => {
   it('lowercases and strips underscores/dots', () => {
     expect(cleanStereotypeToken('My_Style.Name')).toBe('mystylename');
   });

@@ -1,0 +1,952 @@
+{
+  "forks": [
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-dot-ends.ts",
+      "upstream": "Bibliotekon"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-dot-ends.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-dot.ts",
+      "upstream": "Bibliotekon"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-dot.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-edge-text.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-elk-adapter.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-elk-adapter.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-elk-adapter.ts",
+      "upstream": "MyElkDrawing"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-elk-adapter.ts",
+      "upstream": "MyElkEdge"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-elk-cluster.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-elk-cluster.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-elk-cluster.ts",
+      "upstream": "MyElkCluster"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/activity-legacy-spacing.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/layout-geometry.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/layout-geometry.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/renderer-edge.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/renderer-svek-result.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/renderer-svek-result.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/renderer.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/activity/activity-layout-constants.ts",
+      "upstream": "CircleEnd"
+    },
+    {
+      "file": "src/diagrams/activity/activity-renderer-terminals.ts",
+      "upstream": "CircleEnd"
+    },
+    {
+      "file": "src/diagrams/activity/arrows-regular.ts",
+      "upstream": "Direction"
+    },
+    {
+      "file": "src/diagrams/activity/layout/canvas-origin-fudge.ts",
+      "upstream": "CircleStart"
+    },
+    {
+      "file": "src/diagrams/activity/layout/snake-merge-worm.ts",
+      "upstream": "Direction"
+    },
+    {
+      "file": "src/diagrams/activity/layout/swimlane-context.ts",
+      "upstream": "ISkinParam"
+    },
+    {
+      "file": "src/diagrams/activity/layout/swimlane-loop-translate-if-links.ts",
+      "upstream": "Direction"
+    },
+    {
+      "file": "src/diagrams/activity/note-dispatch.ts",
+      "upstream": "Colors"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-dot.ts",
+      "upstream": "Bibliotekon"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-dot.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-dot.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-edge-text.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-elk-adapter.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-elk-adapter.ts",
+      "upstream": "MyElkDrawing"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-elk-adapter.ts",
+      "upstream": "MyElkEdge"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-spacing.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/cheneer/layout-geometry.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/cheneer/renderer-edge.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/class/ast.ts",
+      "upstream": "BodierMap"
+    },
+    {
+      "file": "src/diagrams/class/ast.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/class/ast.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/ast.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/ast.ts",
+      "upstream": "Entity"
+    },
+    {
+      "file": "src/diagrams/class/class-arrow-decor-map.ts",
+      "upstream": "Link"
+    },
+    {
+      "file": "src/diagrams/class/class-arrow-grammar.ts",
+      "upstream": "Link"
+    },
+    {
+      "file": "src/diagrams/class/class-arrow-grammar.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-assoc-circle-group.ts",
+      "upstream": "Link"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced-embeds.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced-layout.ts",
+      "upstream": "BodyEnhancedAbstract"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced-layout.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced-ports.ts",
+      "upstream": "BodyEnhanced1"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced-special-blocks.ts",
+      "upstream": "BodyEnhanced1"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced.ts",
+      "upstream": "BodyEnhanced1"
+    },
+    {
+      "file": "src/diagrams/class/class-body-enhanced.ts",
+      "upstream": "BodyEnhancedAbstract"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-ast.ts",
+      "upstream": "BodierAbstract"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-ast.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-ast.ts",
+      "upstream": "Entity"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-ast.ts",
+      "upstream": "Link"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-ast.ts",
+      "upstream": "Stereotag"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-ink-reservation.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-kind.ts",
+      "upstream": "BodierJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-kind.ts",
+      "upstream": "BodierMap"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-kind.ts",
+      "upstream": "LeafType"
+    },
+    {
+      "file": "src/diagrams/class/class-cluster-corner.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/class/class-cluster-header.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-cluster-header.ts",
+      "upstream": "DecorateEntityImage"
+    },
+    {
+      "file": "src/diagrams/class/class-container.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-declaration-extractors.ts",
+      "upstream": "Colors"
+    },
+    {
+      "file": "src/diagrams/class/class-declaration-parser.ts",
+      "upstream": "Stereotag"
+    },
+    {
+      "file": "src/diagrams/class/class-directives-hide-cascade.ts",
+      "upstream": "Entity"
+    },
+    {
+      "file": "src/diagrams/class/class-directives-removal.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-directives-removal.ts",
+      "upstream": "Entity"
+    },
+    {
+      "file": "src/diagrams/class/class-directives-removal.ts",
+      "upstream": "HideOrShow"
+    },
+    {
+      "file": "src/diagrams/class/class-edge-geo.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-edge-group-inheritance.ts",
+      "upstream": "Neighborhood"
+    },
+    {
+      "file": "src/diagrams/class/class-edge-label-attach.ts",
+      "upstream": "Link"
+    },
+    {
+      "file": "src/diagrams/class/class-edge-label-attach.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-edge-label-sprite-runs.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-elk-adapter.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/class/class-elk-text.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-elk-text.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/class/class-elk-usymbol-cluster.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-elk-usymbol-cluster.ts",
+      "upstream": "MyElkCluster"
+    },
+    {
+      "file": "src/diagrams/class/class-empty-package.ts",
+      "upstream": "ClusterDecoration"
+    },
+    {
+      "file": "src/diagrams/class/class-empty-package.ts",
+      "upstream": "EntityImageEmptyPackage"
+    },
+    {
+      "file": "src/diagrams/class/class-entity-port.ts",
+      "upstream": "EntityPosition"
+    },
+    {
+      "file": "src/diagrams/class/class-geo-builders-port.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/class/class-geo-json-types.ts",
+      "upstream": "TextBlockCucaJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-hideshow-ast.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-ink-dot-path.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-ink-note.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-ink-shapes.ts",
+      "upstream": "TextBlockCucaJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-json-commands.ts",
+      "upstream": "BodierJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-json-sizing.ts",
+      "upstream": "BodierJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-json-sizing.ts",
+      "upstream": "TextBlockCucaJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-kal-overlap.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/class/class-layout-generic-classifier-sections.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-leaf-magnetic-border.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-map-commands.ts",
+      "upstream": "BodierMap"
+    },
+    {
+      "file": "src/diagrams/class/class-map-port-rows.ts",
+      "upstream": "TextBlockMap"
+    },
+    {
+      "file": "src/diagrams/class/class-map-sizing.ts",
+      "upstream": "BodierMap"
+    },
+    {
+      "file": "src/diagrams/class/class-map-sizing.ts",
+      "upstream": "EntityImageMap"
+    },
+    {
+      "file": "src/diagrams/class/class-map-sizing.ts",
+      "upstream": "TextBlockMap"
+    },
+    {
+      "file": "src/diagrams/class/class-member-ast.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-member-ast.ts",
+      "upstream": "Member"
+    },
+    {
+      "file": "src/diagrams/class/class-member-ast.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-member-parser.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-member-parser.ts",
+      "upstream": "Member"
+    },
+    {
+      "file": "src/diagrams/class/class-member-portion.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-member-rows.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-member-rows.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-colors.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-colors.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-pack.ts",
+      "upstream": "Entity"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-resolve.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-resolve.ts",
+      "upstream": "LeafType"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-resolve.ts",
+      "upstream": "Plasma"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-shape.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-title-table.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-title-wrap.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace-title-wrap.ts",
+      "upstream": "EntityImageEmptyPackage"
+    },
+    {
+      "file": "src/diagrams/class/class-namespace.ts",
+      "upstream": "EntityImageEmptyPackage"
+    },
+    {
+      "file": "src/diagrams/class/class-nested-diagram-renderer.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-node-map-order.ts",
+      "upstream": "Bibliotekon"
+    },
+    {
+      "file": "src/diagrams/class/class-note-decl-ast.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-note-endpoint.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-note-on-link.ts",
+      "upstream": "Colors"
+    },
+    {
+      "file": "src/diagrams/class/class-notes.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-object-commands.ts",
+      "upstream": "BodyEnhancedAbstract"
+    },
+    {
+      "file": "src/diagrams/class/class-object-commands.ts",
+      "upstream": "Member"
+    },
+    {
+      "file": "src/diagrams/class/class-object-display.ts",
+      "upstream": "Member"
+    },
+    {
+      "file": "src/diagrams/class/class-object-fields.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-object-fields.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-object-map-header.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-object-map-header.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-object-sizing.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-object-sizing.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/class-object-style.ts",
+      "upstream": "EntityImageJson"
+    },
+    {
+      "file": "src/diagrams/class/class-object-style.ts",
+      "upstream": "EntityImageMap"
+    },
+    {
+      "file": "src/diagrams/class/class-package-style.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/class/class-package-style.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/class/class-package-style.ts",
+      "upstream": "EntityImageEmptyPackage"
+    },
+    {
+      "file": "src/diagrams/class/class-parse-state.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-relationship-ast.ts",
+      "upstream": "Link"
+    },
+    {
+      "file": "src/diagrams/class/class-relationship-ast.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-relationship-colors.ts",
+      "upstream": "Colors"
+    },
+    {
+      "file": "src/diagrams/class/class-relationship-id-grammar.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-role-margins.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-shield-helpers.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/class/class-state-leaf.ts",
+      "upstream": "EntityImageState"
+    },
+    {
+      "file": "src/diagrams/class/class-state-leaf.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/class/class-stereotype-style.ts",
+      "upstream": "EntityImageJson"
+    },
+    {
+      "file": "src/diagrams/class/class-stereotype-style.ts",
+      "upstream": "EntityImageMap"
+    },
+    {
+      "file": "src/diagrams/class/class-together.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/class-usymbol-alignment.ts",
+      "upstream": "EntityImageDescription"
+    },
+    {
+      "file": "src/diagrams/class/class-usymbol-title-style.ts",
+      "upstream": "Entity"
+    },
+    {
+      "file": "src/diagrams/class/class-usymbol-title-style.ts",
+      "upstream": "EntityImageDescription"
+    },
+    {
+      "file": "src/diagrams/class/class-usymbol-title-style.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/class/class-visibility-icon.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/layout.ts",
+      "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/note-hidden.ts",
+      "upstream": "CucaDiagram"
+    },
+    {
+      "file": "src/diagrams/class/note-hidden.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/class/note-layout-types.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/class/note-layout-types.ts",
+      "upstream": "LeafType"
+    },
+    {
+      "file": "src/diagrams/class/note-opale.ts",
+      "upstream": "BodierAbstract"
+    },
+    {
+      "file": "src/diagrams/class/note-tips-resolve.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/class/object-kind-style.ts",
+      "upstream": "EntityImageMap"
+    },
+    {
+      "file": "src/diagrams/class/renderer-assoc-lollipop.ts",
+      "upstream": "EntityImageBranch"
+    },
+    {
+      "file": "src/diagrams/class/renderer-body-enhanced.ts",
+      "upstream": "BodyEnhanced1"
+    },
+    {
+      "file": "src/diagrams/class/renderer-body-enhanced.ts",
+      "upstream": "MethodsOrFieldsArea"
+    },
+    {
+      "file": "src/diagrams/class/renderer-classifier-colors.ts",
+      "upstream": "BodyEnhancedAbstract"
+    },
+    {
+      "file": "src/diagrams/class/renderer-classifier-colors.ts",
+      "upstream": "EntityImageMap"
+    },
+    {
+      "file": "src/diagrams/class/renderer-edge-extras.ts",
+      "upstream": "Kal"
+    },
+    {
+      "file": "src/diagrams/class/renderer-edge.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/renderer-empty-package-leaf.ts",
+      "upstream": "EntityImageEmptyPackage"
+    },
+    {
+      "file": "src/diagrams/class/renderer-group.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/class/renderer-group.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/class/renderer-note-connector.ts",
+      "upstream": "Link"
+    },
+    {
+      "file": "src/diagrams/class/renderer-note-dispatch.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/class/renderer-note-stroke.ts",
+      "upstream": "EntityImageNote"
+    },
+    {
+      "file": "src/diagrams/class/renderer-note.ts",
+      "upstream": "EntityImageNote"
+    },
+    {
+      "file": "src/diagrams/class/renderer-usymbol-entity-style.ts",
+      "upstream": "EntityImageDescription"
+    },
+    {
+      "file": "src/diagrams/description/ast.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/description/description-cluster-header.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/description/description-elk-label.ts",
+      "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/description/description-entity-image.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/description/description-entity-style.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/description/description-entity-style.ts",
+      "upstream": "EntityImageDescription"
+    },
+    {
+      "file": "src/diagrams/description/layout-helpers-types.ts",
+      "upstream": "EntityImageNote"
+    },
+    {
+      "file": "src/diagrams/description/link-note-block.ts",
+      "upstream": "EntityImageNoteLink"
+    },
+    {
+      "file": "src/diagrams/description/renderer-cluster-note.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/description/renderer-cluster-note.ts",
+      "upstream": "EntityImageNoteLink"
+    },
+    {
+      "file": "src/diagrams/description/renderer-note-opale.ts",
+      "upstream": "EntityImageNote"
+    },
+    {
+      "file": "src/diagrams/description/renderer-note.ts",
+      "upstream": "EntityImageNote"
+    },
+    {
+      "file": "src/diagrams/description/renderer-uid.ts",
+      "upstream": "Plasma"
+    },
+    {
+      "file": "src/diagrams/ebnf/EbnfEngine.ts",
+      "upstream": "FontConfiguration"
+    },
+    {
+      "file": "src/diagrams/gantt/command/CommandNoteBottom.ts",
+      "upstream": "Stereotag"
+    },
+    {
+      "file": "src/diagrams/regex/PSystemRegex.ts",
+      "upstream": "FontConfiguration"
+    },
+    {
+      "file": "src/diagrams/salt/Position.ts",
+      "upstream": "Position"
+    },
+    {
+      "file": "src/diagrams/state/ast-notes.ts",
+      "upstream": "EntityImageNote"
+    },
+    {
+      "file": "src/diagrams/state/ast.ts",
+      "upstream": "EntityImageCircleStart"
+    },
+    {
+      "file": "src/diagrams/state/ast.ts",
+      "upstream": "Stereotag"
+    },
+    {
+      "file": "src/diagrams/state/ast.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/state/renderer-box-symbol.ts",
+      "upstream": "EntityImageState"
+    },
+    {
+      "file": "src/diagrams/state/renderer-box-zones.ts",
+      "upstream": "EntityImageState"
+    },
+    {
+      "file": "src/diagrams/state/renderer-box.ts",
+      "upstream": "EntityImageState"
+    },
+    {
+      "file": "src/diagrams/state/renderer-box.ts",
+      "upstream": "EntityImageStateCommon"
+    },
+    {
+      "file": "src/diagrams/state/renderer-pseudostate.ts",
+      "upstream": "CircleEnd"
+    },
+    {
+      "file": "src/diagrams/state/renderer-pseudostate.ts",
+      "upstream": "CircleStart"
+    },
+    {
+      "file": "src/diagrams/state/renderer-pseudostate.ts",
+      "upstream": "EntityImageBranch"
+    },
+    {
+      "file": "src/diagrams/state/renderer-pseudostate.ts",
+      "upstream": "EntityImageSynchroBar"
+    },
+    {
+      "file": "src/diagrams/state/state-commands-declarations.ts",
+      "upstream": "Stereotag"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-description-block.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-description-block.ts",
+      "upstream": "Entity"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-drawn-rects.ts",
+      "upstream": "Cluster"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-drawn-rects.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-edge-label.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-header.ts",
+      "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/state/state-dot-graph.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/state/state-dot-graph.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/state/state-hidden.ts",
+      "upstream": "SvekResult"
+    },
+    {
+      "file": "src/diagrams/state/state-json-layout.ts",
+      "upstream": "TextBlockCucaJSon"
+    },
+    {
+      "file": "src/diagrams/state/state-json-sizing.ts",
+      "upstream": "BodierJSon"
+    },
+    {
+      "file": "src/diagrams/state/state-json-sizing.ts",
+      "upstream": "TextBlockCucaJSon"
+    },
+    {
+      "file": "src/diagrams/state/state-link-note-merge.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/state/state-note-lines.ts",
+      "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/state/state-render-colors.ts",
+      "upstream": "EntityImageStateCommon"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "BodyEnhanced1"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "BodyEnhancedAbstract"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "CircleEnd"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "EntityImageBranch"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "EntityImageJson"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "EntityImageState"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "EntityImageStateCommon"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "EntityImageSynchroBar"
+    },
+    {
+      "file": "src/diagrams/state/state-sizing.ts",
+      "upstream": "GeneralImageBuilder"
+    },
+    {
+      "file": "src/diagrams/wire/wire-skin-param.ts",
+      "upstream": "FontConfiguration"
+    }
+  ]
+}

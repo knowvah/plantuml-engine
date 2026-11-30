@@ -1,0 +1,6 @@
+@startuml
+state C {
+  C : composite description
+  state D
+}
+@enduml

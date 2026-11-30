@@ -2,27 +2,36 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 
 import net.sourceforge.plantuml.BlockUml;
 import net.sourceforge.plantuml.SourceStringReader;
 import net.sourceforge.plantuml.TitledDiagram;
 import net.sourceforge.plantuml.core.Diagram;
+import net.sourceforge.plantuml.style.LevelConstraint;
 import net.sourceforge.plantuml.style.PName;
 import net.sourceforge.plantuml.style.Style;
+import net.sourceforge.plantuml.style.StyleAtom;
 import net.sourceforge.plantuml.style.StyleBuilder;
-import net.sourceforge.plantuml.style.StyleKey;
-import net.sourceforge.plantuml.style.Value;
+import net.sourceforge.plantuml.style.StyleIndex;
+import net.sourceforge.plantuml.style.StyleQuery;
+import net.sourceforge.plantuml.style.value.Value;
 
 /**
- * Dumps the StyleBuilder storage (StyleStorage#getStyles, iteration order) of
- * the diagram parsed from argv[0] in the shape of
- * tests/unit/core/style/fixtures/*-storage.json. Run against the OLD-engine
- * stock jar (97a5992); put a directory holding skin/plantuml.skin first on
- * the classpath to load another skin through the same engine.
+ * Dumps the final StyleBuilder's StyleIndex (StyleIndex#getAllStyles, load order) of the diagram
+ * parsed from argv[0], in the shape of tests/unit/core/style/fixtures/*-storage.json. Compiled
+ * against oracle/dist/plantuml-oracle.jar alone (upstream's c9d62097ff5 engine).
+ *
+ * Each style: {atoms, level, star, values: {PName: [light, dark, specificity]}}, where atoms is
+ * the query's AtomArray in its own (sorted) order, StyleAtom#toString each (an SName, or
+ * ".stereotype"); level/star are the LevelConstraint's; specificity is Specificity#toString.
+ *
+ * Private members read by reflection, none with a public accessor:
+ *   StyleBuilder.index (StyleBuilder.java:52), StyleQuery.atoms and StyleQuery.levelConstraint
+ *   (StyleQuery.java:57-58; getAtoms/getLevelConstraint are package-private), Style.map
+ *   (Style.java:71), ValueImpl.value (value/ValueImpl.java), DarkString.value1/value2/specificity
+ *   (value/DarkString.java:40-42), and the mindmap Idea/Branch fields walked for "ideas".
  */
 public class StorageDump {
 	static Object field(Object o, String name) throws Exception {
@@ -60,10 +69,8 @@ public class StorageDump {
 		BlockUml b = r.getBlocks().get(0);
 		Diagram d = b.getDiagram();
 		StyleBuilder sb = ((TitledDiagram) d).getCurrentStyleBuilder();
-		Object storage = field(sb, "storage");
-		@SuppressWarnings("unchecked")
-		Collection<Style> styles = (Collection<Style>) storage.getClass().getMethod("getStyles").invoke(storage);
-		String storageJson = stylesJson(styles);
+		StyleIndex index = (StyleIndex) field(sb, "index");
+		String storageJson = stylesJson(index.getAllStyles());
 		if (args.length < 2 || !args[1].equals("ideas")) {
 			System.out.println(storageJson);
 			return;
@@ -96,7 +103,7 @@ public class StorageDump {
 			walk(c, branch, out);
 	}
 
-	static String stylesJson(Collection<Style> styles) throws Exception {
+	static String stylesJson(List<Style> styles) throws Exception {
 		List<String> out = new ArrayList<>();
 		for (Style st : styles)
 			out.add(styleJson(st));
@@ -104,41 +111,30 @@ public class StorageDump {
 	}
 
 	static String styleJson(Style st) throws Exception {
-		{
-			StyleKey key = st.getSignature().getKey();
-			StringBuilder s = new StringBuilder("{\"snames\":[");
-			boolean first = true;
-			for (Object n : key.snames) {
-				s.append(first ? "" : ",").append(q(n.toString()));
-				first = false;
-			}
-			s.append("],\"level\":").append(key.level).append(",\"star\":").append(key.isStared);
-			s.append(",\"stereotypes\":[");
-			first = true;
-			for (String t : new TreeSet<>(st.getSignature().getStereotypes())) {
-				s.append(first ? "" : ",").append(q(t));
-				first = false;
-			}
-			s.append("],\"values\":{");
-			@SuppressWarnings("unchecked")
-			Map<PName, Value> map = (Map<PName, Value>) field(st, "map");
-			first = true;
-			for (PName p : PName.values()) {
-				Value v = map.get(p);
-				if (v == null)
-					continue;
-				Object ds = field(v, "value");
-				String txt = ds.toString();
-				int slash = txt.lastIndexOf(" (");
-				String prio = txt.substring(slash + 2, txt.length() - 1);
-				Object v1 = field(ds, "value1");
-				Object v2 = field(ds, "value2");
-				s.append(first ? "" : ",").append(q(p.name())).append(":[").append(q((String) v1)).append(",")
-						.append(q((String) v2)).append(",").append(prio).append("]");
-				first = false;
-			}
-			s.append("}}");
-			return s.toString();
+		StyleQuery query = st.getQuery();
+		StringBuilder s = new StringBuilder("{\"atoms\":[");
+		boolean first = true;
+		for (StyleAtom atom : (Iterable<StyleAtom>) field(query, "atoms")) {
+			s.append(first ? "" : ",").append(q(atom.toString()));
+			first = false;
 		}
+		LevelConstraint lc = (LevelConstraint) field(query, "levelConstraint");
+		s.append("],\"level\":").append(lc.getLevel()).append(",\"star\":").append(lc.isStar());
+		s.append(",\"values\":{");
+		@SuppressWarnings("unchecked")
+		Map<PName, Value> map = (Map<PName, Value>) field(st, "map");
+		first = true;
+		for (PName p : PName.values()) {
+			Value v = map.get(p);
+			if (v == null)
+				continue;
+			Object ds = field(v, "value");
+			s.append(first ? "" : ",").append(q(p.name())).append(":[").append(q((String) field(ds, "value1")))
+					.append(",").append(q((String) field(ds, "value2"))).append(",")
+					.append(q(field(ds, "specificity").toString())).append("]");
+			first = false;
+		}
+		s.append("}}");
+		return s.toString();
 	}
 }

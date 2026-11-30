@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
-import { StyleSignatureBasic } from '../../../src/core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 import type { PSystemRegex } from '../../../src/diagrams/regex/PSystemRegex.js';
 import { parseRegex } from '../../../src/diagrams/regex/PSystemRegexFactory.js';
@@ -94,9 +94,7 @@ describe('PSystemRegexFactory common commands', () => {
       }),
       new PreprocessingArtifact(),
     ) as PSystemRegex;
-    const document = StyleSignatureBasic.of('root', 'document').getMergedStyle(
-      d.getSkinParam().getCurrentStyleBuilder(),
-    );
+    const document = d.getSkinParam().getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
     expect(document?.value('BackGroundColor').asString()).toBe('yellow');
   });
 });

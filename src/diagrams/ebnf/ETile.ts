@@ -7,6 +7,8 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/ebnf/ETile.java:49-167
  */
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { CopyForegroundColorToBackgroundColor } from '../../core/klimt/CopyForegroundColorToBackgroundColor.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -15,7 +17,6 @@ import { ULine } from '../../core/klimt/shape/ULine.js';
 import { UPath } from '../../core/klimt/shape/UPath.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
 
 /** A four-point arrow head, `moveTo(0,0)` then the three points and back (`ETile.java:111-153`). */
 function arrow(p1: readonly [number, number], p2: readonly [number, number], p3: readonly [number, number]): UPath {
@@ -36,9 +37,9 @@ export interface ArrowPlacement {
 }
 
 export abstract class ETile extends TextBlockMemoized {
-  /** @see ETile.java:53-55 */
-  static getStyleSignature(): StyleSignatureBasic {
-    return StyleSignatureBasic.of('root', 'element', 'ebnf');
+  /** @see ETile.java:54-56 */
+  static getStyleQuery(): StyleQuery {
+    return StyleQueries.EBNF;
   }
 
   /** @see ETile.java:57 */

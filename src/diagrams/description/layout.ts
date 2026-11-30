@@ -50,7 +50,7 @@ import { sizingAtomImageResolverFor } from '../../core/svek/image/leaf-sizing-en
 import { emojiArtworkResolverFor } from '../../core/internal-emoji-store.js';
 import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
 import { buildMagmaEdges, magmaGroups } from './magma.js';
-import { effectiveRemovedIds, effectiveHiddenIds } from './element-grammar.js';
+import { hiddenNodeIds, removedNodeIds } from './description-visibility.js';
 import { orderLinks } from './link-order.js';
 import { buildNamespaceGroups, findCollidingIds } from './namespace-groups.js';
 import {
@@ -225,7 +225,7 @@ function buildGeoAndEdges(
   // membership filter, contrast `removed` above) -- computed here, once,
   // from the SAME final `ast.nodes` this function already threads through
   // `buildGeoTree`/`buildEdgeGeos`.
-  const hidden = effectiveHiddenIds(ast.nodes, ast.hideShowRules ?? [], ast.links);
+  const hidden = hiddenNodeIds(ast.nodes);
   const stereotypeRules = ast.stereotypeVisibilityRules ?? [];
   const leafPosMap = new Map(result.nodes.map((n) => [n.id, n]));
   // The tree the layout classified (`layoutDescription`'s `groupedNodes`): `CucaDiagram#eventuallyBuildPhantomGroups`
@@ -399,7 +399,7 @@ export function layoutDescription(
   // collision. See namespace-groups.ts's `dotKeyFor` doc.
   const ctx = createClassifyCtx(ast, theme);
   const collidingIds = ctx.collidingIds;
-  const removed = effectiveRemovedIds(ast.nodes, ast.links, ast.removeUnlinked === true);
+  const removed = removedNodeIds(ast.nodes);
   // Phantom `set separator`-derived package nesting (namespace-groups.ts) is
   // synthesized HERE, at layout time, mirroring upstream's own
   // `eventuallyBuildPhantomGroups` timing (called from `getTextBlock`,

@@ -69,7 +69,7 @@ describe('resolveElementMaximumWidth (Style#wrapWidth)', () => {
 
 // isw-T2b-ca: a bare diagram-type selector's own declarations are signed
 // `{<diagram>}` (`style/parser/Context.java:68-100,127-139`) and reach every
-// element of that diagram (`StyleStorage.java:102-116`) -- collected into a
+// element of that diagram (`StyleIndex.java:220-229`) -- collected into a
 // bucket keyed by the diagram SName, beside (not into) the nested buckets.
 describe('collectElementStyleBuckets — bare diagram-type selector', () => {
   it('activityDiagram { MaximumWidth N } -> the activitydiagram bucket', () => {

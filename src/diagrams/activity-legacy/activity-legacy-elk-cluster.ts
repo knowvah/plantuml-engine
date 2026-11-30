@@ -25,7 +25,8 @@ import { createClusterHeader } from '../../core/svek/ClusterHeader.js';
 import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleSignatureBasic } from '../../core/style/StyleSignatureBasic.js';
+import { StyleQueries } from '../../core/style/StyleQueries.js';
+import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
 import { lightPaintOf } from './renderer-edge.js';
 
@@ -41,17 +42,16 @@ function getDefaultStyleDefinition(
   diagramStyleName: SName,
   symbol: USymbol | undefined,
   groupType: GroupType | undefined,
-): StyleSignatureBasic {
+): StyleQuery {
   // `decoration/symbol/USymbol.ts` types its names as plain strings; they are style `SName`s upstream.
   if (symbol !== undefined)
-    return StyleSignatureBasic.of('root', 'element', 'group', diagramStyleName, ...(symbol.getSNames() as SName[]));
-  if (groupType === GroupType.PACKAGE)
-    return StyleSignatureBasic.of('root', 'element', 'package_', 'group', diagramStyleName);
-  return StyleSignatureBasic.of('root', 'element', 'group', diagramStyleName);
+    return StyleQueries.GROUP.add(diagramStyleName).addSNames(...(symbol.getSNames() as SName[]));
+  if (groupType === GroupType.PACKAGE) return StyleQueries.PACKAGE_GROUP.add(diagramStyleName);
+  return StyleQueries.GROUP.add(diagramStyleName);
 }
 
-function merged(diagram: ActivityDiagram, signature: StyleSignatureBasic): Style {
-  const style = signature.getMergedStyle(diagram.getSkinParam().getCurrentStyleBuilder());
+function merged(diagram: ActivityDiagram, signature: StyleQuery): Style {
+  const style = diagram.getSkinParam().getCurrentStyleBuilder().getMergedStyle(signature);
   if (style === undefined) throw new Error('NullPointerException: no group style merged');
   return style;
 }
@@ -99,7 +99,7 @@ export function elkClusterStyleForMagneticBorder(
   g: Entity,
   uSymbol: USymbol,
 ): ElkClusterStyle {
-  const signature = getDefaultStyleDefinition(MAGNETIC_BORDER_STYLE_NAME, uSymbol, g.getGroupType()).withTOBECHANGED(
+  const signature = getDefaultStyleDefinition(MAGNETIC_BORDER_STYLE_NAME, uSymbol, g.getGroupType()).withStereotype(
     g.getStereotype(),
   );
   return elkStyleOf(diagram, merged(diagram, signature));

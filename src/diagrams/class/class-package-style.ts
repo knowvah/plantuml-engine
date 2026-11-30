@@ -10,7 +10,7 @@
  * no existing import path changed.
  *
  * Style tiers (cdd3-T21, E3-1/E3-2/E3-5). Upstream resolves every value
- * below through a merged `Style` (`StyleSignatureBasic.withTOBECHANGED(
+ * below through a merged `Style` (`StyleQuery.withStereotype(
  * stereotype).getMergedStyle(...)`); a skinparam key carrying `<<label>>` is
  * re-signed with that label at +1000 priority (`FromSkinparamToStyle.java:
  * 292-302,396-408`, `StyleLoader.java:178-186`), so a stereotype-qualified
@@ -70,7 +70,7 @@ function packageBucket(theme: Theme): ElementColors | undefined {
   return theme.colors.elements?.package;
 }
 
-/** `StyleSignatureBasic#clean`: lowercase, `_`/`.` stripped -- the SAME
+/** `StyleAtom#clean`: lowercase, `_`/`.` stripped -- the SAME
  *  cleaning `skinparam-key-normalize.ts` applies to the `<<label>>` half of
  *  the key, so the two sides of the lookup agree. */
 function cleanStyleTag(tag: string): string {
@@ -111,7 +111,7 @@ export function titleFontColor(theme: Theme): string {
 
 /** Title colour of a cluster (`ClusterHeader#getTitleBlock`) or empty leaf
  *  (`EntityImageEmptyPackage`'s `desc`): `{..., package_, title}
- *  .withTOBECHANGED(stereotype)` -- the `packageFontColor<<label>>` tier
+ *  .withStereotype(stereotype)` -- the `packageFontColor<<label>>` tier
  *  first (E3-1), then the plain one. */
 export function packageTitleFontColor(theme: Theme, tags: readonly string[]): string {
   // cdd6 T2a: `<style> package { title { FontColor } }` (T1a's `titleFont`)
@@ -131,7 +131,7 @@ function plainString(paint: Paint | undefined): string | undefined {
  * cdd6 T2a (D2): the title colour of a USymbol cluster (`ClusterHeader
  * #getTitleBlock`, `ClusterHeader.java:120-122` over the `{root, element,
  * <diagram>, <usymbol>, composite, title}` signature `:158-160`,
- * `.withTOBECHANGED(stereotype)` `:146-147`) or of an `EntityImageDescription`
+ * `.withStereotype(stereotype)` `:146-147`) or of an `EntityImageDescription`
  * leaf's `fcTitle` (`EntityImageDescription.java:147-153,172`): the
  * `<sname>FontColor<<label>>` / `.label { FontColor }` tier, then `<sname> {
  * title { FontColor } }`, then `<sname> { FontColor }`. `undefined` = no
@@ -146,7 +146,7 @@ export function elementTitleFontColor(theme: Theme, sname: string, tags: readonl
  * cdd6 T2a (D2): the stereotype colour of a USymbol cluster
  * (`ClusterHeader.java:211-215`, `Cluster.getDefaultStyleDefinition(...)
  * .forStereotypeItself(stereotype)` = `{..., group, <usymbol>, stereotype}`
- * + the label, `StyleSignatureBasic.java:134-148`) or an
+ * + the label, `StyleQuery.java:116-130`) or an
  * `EntityImageDescription` leaf's `fcStereo` (`EntityImageDescription.java
  * :155-157,174`). Both +1000 tiers match that signature: `<sname>
  * StereotypeFontColor<<label>>` ({stereotype, <sname>} + label) and
