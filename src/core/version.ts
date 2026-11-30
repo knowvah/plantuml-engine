@@ -46,8 +46,8 @@ export function fullDescription(): string {
  * it where the jar prints the `dot -V` answer, `<b>GraphViz</b> ""<version>""`
  * (#182 ruling 2, 2026-11-13). The package exports no version string and its
  * `exports` map has no `./package.json`, so it is a constant here, pinned to
- * the installed package and to the floor of `package.json`'s range by
+ * the installed package and to `package.json`'s exact pin by
  * `tests/unit/core/version.test.ts` (vkt D4).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:122-126
  */
-export const DOT_ENGINE_VERSION = '2.12.3';
+export const DOT_ENGINE_VERSION = '2.13.1';
