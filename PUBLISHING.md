@@ -145,6 +145,10 @@ semantic-release pushes the tag **before** its publish step. Which recovery appl
 
 A missing trusted publisher shows up as a 404 or `E403` from `npm publish` for that one package (step 3).
 
+**A package missing from npmjs after a green run is usually not a failure.** The registry shows an accepted publish
+after a delay: in 0.2.1, `npm publish` succeeded for all ten around 22:53 UTC, but `stdlib-tupadr3` only appeared at
+23:05:55 and the root at 22:57:14. Check again after about 15 minutes before deleting a tag or re-running anything.
+
 ## What gets published
 
 | Package                               | Contents                                                                                     |

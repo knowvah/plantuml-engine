@@ -15,3 +15,9 @@
 - **Finding**: `gh api /orgs/knowvah/packages/npm/<name>` (2026-11-30): dot-engine, elk-engine and theme are `private`, each linked to its own repo. Needs a `gh` token with `read:packages` (`gh auth refresh -h github.com -s read:packages`).
 - **Impact**: PUBLISHING.md bootstrap step 4 tells the maintainer to keep the plantuml-* packages private to match.
 - **Confidence**: High
+
+## Observation: npmjs shows an accepted publish minutes later, up to ~13 min
+- **Context**: Verifying the first automated release, 0.2.1 (run 46530807193, 2026-11-30).
+- **Finding**: `npm publish` printed `+ <name>@0.2.1` and a provenance log entry for all ten around 22:53 UTC, but cache-busted registry reads showed four versions only later: plantuml-engine 22:57:14, stdlib-aws 22:57:36, stdlib 22:59:29, stdlib-tupadr3 23:05:55 (registry `time` field). The smaller packages appeared 2–3 minutes after publish. The delay is registry-side. What sets its length is not established: it does not track tarball size (root, 14.3 MB, took ~4 min) or file count cleanly (tupadr3, 6,858 files, took ~13 min).
+- **Impact**: A package missing from npmjs for several minutes after a green release run is not a failure; do not re-run or delete the tag. Re-check after ~15 minutes before treating it as one.
+- **Confidence**: High (timestamps from the registry and run log); Medium on the ~15-minute bound.
