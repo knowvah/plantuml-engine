@@ -20,7 +20,7 @@ no long-lived npm token, and nobody runs `npm publish` by hand again.
 | Piece                           | What it does                                                                                                                                                                            |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.releaserc.json`               | Branch `main`, tags `v<version>`. commit-analyzer, release-notes-generator, `@semantic-release/exec` (set the version, build, publish to npmjs), github                                 |
-| `.github/workflows/release.yml` | Runs semantic-release, then publishes the same versions to GitHub Packages. Environment `release`. **Manual trigger until bootstrap step 5**                                            |
+| `.github/workflows/release.yml` | Runs semantic-release, then publishes the same versions to GitHub Packages. Environment `release`. Runs on every push to `main`                                            |
 | `scripts/release/lockstep.ts`   | `set-version <v>`: every `package.json` `version`, every internal `dependencies`/`peerDependencies` range (`^<v>`), and `src/core/version.ts` `VERSION`. `order`: the publish order     |
 | `scripts/release/publish.sh`    | `npmjs` or `github`: publishes all ten in order, skipping any version already on that registry, so a failed run can be repeated                                                       |
 | `publishConfig` (all ten)       | `access: public`; `registry` and `@knowvah:registry` both `https://registry.npmjs.org/` (below)                                                                                       |
@@ -100,7 +100,7 @@ linked to its own repository (checked 2026-11-30); leave these private too unles
 
 ### 5. Switch the release trigger
 
-In `.github/workflows/release.yml`, replace `on: workflow_dispatch:` with
+**Done** (merge this change only after steps 1-4). `.github/workflows/release.yml` now has
 
 ```yaml
 on:
@@ -109,7 +109,7 @@ on:
   workflow_dispatch: # a manual retry of a failed run
 ```
 
-and remove the "Manual trigger only" paragraph from its header. From then on every merge to `main` runs semantic-release.
+Every merge to `main` runs semantic-release; `workflow_dispatch` stays for a manual retry.
 
 ### 6. Optional: require an approval per release
 
