@@ -84,7 +84,7 @@
     "codeql": "bash scripts/codeql-gate.sh"
   },
   "dependencies": {
-    "@knowvah/dot-engine": "^2.13.1",
+    "@knowvah/dot-engine": "2.13.1",
     "@xmldom/xmldom": "^0.9.12",
     "elkjs": "0.12.2",
     "katex": "^0.19.1",
