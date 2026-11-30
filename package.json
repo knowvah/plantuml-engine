@@ -21,7 +21,8 @@
   ],
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   },
   "type": "module",
   "main": "./dist/plantuml-engine.cjs",
@@ -33,6 +34,7 @@
   ],
   "exports": {
     ".": {
+      "types": "./dist/plantuml-engine.d.ts",
       "import": "./dist/plantuml-engine.js",
       "require": "./dist/plantuml-engine.cjs"
     },
@@ -75,12 +77,14 @@
     "docs:preview": "vitepress preview docs-site",
     "prepare": "husky",
     "prepublishOnly": "npm run build",
+    "publish:check": "npm run typecheck && npm run build:stdlib && npm pack --dry-run --workspaces --include-workspace-root",
+    "release": "semantic-release",
     "format": "prettier --write",
     "format:check": "prettier --check .",
     "codeql": "bash scripts/codeql-gate.sh"
   },
   "dependencies": {
-    "@knowvah/dot-engine": "https://registry.npmjs.org/@knowvah/dot-engine/-/dot-engine-2.12.3.tgz",
+    "@knowvah/dot-engine": "^2.12.3",
     "@xmldom/xmldom": "^0.9.12",
     "elkjs": "0.12.1",
     "katex": "^0.19.1",
@@ -91,6 +95,10 @@
     "@knowvah/theme": "0.3.0",
     "@microsoft/api-extractor": "^7.60.1",
     "@playwright/test": "^1.65.1",
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/github": "^12.0.11",
+    "@semantic-release/release-notes-generator": "^14.1.1",
     "@shikijs/themes": "^4.6.0",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.1",
@@ -100,6 +108,7 @@
     "jsdom": "^31.0.1",
     "lint-staged": "^17.6.1",
     "prettier": "^3.10.1",
+    "semantic-release": "^25.0.9",
     "shiki": "^4.6.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",

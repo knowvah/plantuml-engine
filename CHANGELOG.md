@@ -3,10 +3,11 @@
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
-This project does not yet follow Semantic Versioning releases; entries are
-grouped by mission/PR until a first tagged release exists.
+Entries before 0.2.0 are grouped by mission/PR. 0.2.0 is the first release
+published to npm; from then on release notes live in the GitHub Releases that
+semantic-release creates, not in this file (`PUBLISHING.md`).
 
-## [Unreleased]
+## [0.2.0]
 
 ### Changed — nine themes move to opt-in packages (BREAKING for `!theme` users)
 

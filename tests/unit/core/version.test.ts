@@ -5,7 +5,7 @@
  * (ufp journal row 36).
  *
  * `DOT_ENGINE_VERSION` is pinned the same way to the installed
- * `@knowvah/dot-engine` and to the tarball `package.json` names (vkt D4): the
+ * `@knowvah/dot-engine` and to the floor of `package.json`'s range (vkt D4): the
  * package exports no version, so a bump that forgets the constant fails here.
  */
 import { readFileSync } from 'node:fs';
@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
 import { DOT_ENGINE_VERSION, VERSION } from '../../../src/core/version.js';
 
 const DOT_ENGINE = '@knowvah/dot-engine';
-/** The dependency is a registry tarball URL ending `dot-engine-<v>.tgz`. */
-const TARBALL_VERSION = /dot-engine-(\d+\.\d+\.\d+)\.tgz$/;
+/** The dependency is a caret range, `^<v>`. */
+const RANGE_FLOOR = /^\^(\d+\.\d+\.\d+)$/;
 
 interface PackageJson {
   version: string;
@@ -36,8 +36,8 @@ describe('DOT_ENGINE_VERSION', () => {
     expect(DOT_ENGINE_VERSION).toBe(readPackageJson(`../../../node_modules/${DOT_ENGINE}/package.json`).version);
   });
 
-  it("equals the version of package.json's @knowvah/dot-engine tarball", () => {
+  it("equals the floor of package.json's @knowvah/dot-engine range", () => {
     const dependency = readPackageJson('../../../package.json').dependencies[DOT_ENGINE] ?? '';
-    expect(TARBALL_VERSION.exec(dependency)?.[1]).toBe(DOT_ENGINE_VERSION);
+    expect(RANGE_FLOOR.exec(dependency)?.[1]).toBe(DOT_ENGINE_VERSION);
   });
 });

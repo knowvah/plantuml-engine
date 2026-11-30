@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/plantuml-themes-gpl",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The GPL-3.0-or-later PlantUML theme sunlust for plantuml-engine",
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -38,6 +38,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
   }
 }
