@@ -13,7 +13,6 @@
  * the top-level line loop and its dispatch priority.
  */
 
-import { countStyleBlocksBefore } from '../../core/style-generation.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import { matchAnnotationCommand } from '../../core/annotations/index.js';
 import { matchSpriteCommand } from '../../core/sprite-commands.js';
@@ -50,7 +49,8 @@ import { tryJsonBlock, tryJsonSingleLine } from './command-json.js';
 import { tryMapBlock } from './command-map.js';
 import { tryDomainLine } from './command-domain.js';
 import { tryArchimate } from './command-archimate.js';
-import { createStyleDispatch } from '../../core/style/style-dispatch.js';
+import type { StyleDispatch } from '../../core/style/style-dispatch.js';
+import { executeStyleBefore, firstPageStyleDispatch, styleLineReader } from './parse-style.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { createDescriptionDiagram, type DescriptionDiagram } from './DescriptionDiagram.js';
@@ -61,16 +61,23 @@ export { CONTAINER_SYMBOLS } from './parse-helpers.js';
 // Main entry point
 // ---------------------------------------------------------------------------
 
-function makeInitialState(block: UmlSource, internal?: InternalSpriteStore, emoji?: InternalEmojiStore): ParseState {
+function makeInitialState(
+  block: UmlSource,
+  dispatch: StyleDispatch,
+  sprites?: InternalSpriteStore,
+  emoji?: InternalEmojiStore,
+): ParseState {
   // D3/D7: each page's diagram reads the block's skinparams; one diagram per page, built here per call.
-  const dispatch = createStyleDispatch(block);
+  // Code review: every page's DescriptionDiagram shares the first page's style dispatch, so a page 2+ entity would
+  // capture page 1's final builder, while upstream's CommandNewpage starts an empty diagram. Revisit if pages beyond
+  // the first are ever rendered.
   const newDiagram = (): DescriptionDiagram =>
     createDescriptionDiagram(block, new PreprocessingArtifact(), undefined, dispatch);
   return {
     inSpriteBlock: false,
     styleGeneration: 0,
     pendingElement: undefined,
-    ast: makeDefaultAST(internal, emoji),
+    ast: makeDefaultAST(sprites, emoji),
     diagram: newDiagram(),
     newDiagram,
     pendingNote: undefined,
@@ -450,28 +457,30 @@ export function parseDescription(
   internalSprites?: InternalSpriteStore,
   internalEmoji?: InternalEmojiStore,
 ): DescriptionDiagramAST | ParseRefusal {
-  const state = makeInitialState(block, internalSprites, internalEmoji);
+  const dispatch = firstPageStyleDispatch(block); // dsq T1: `parse-style.ts`
+  const state = makeInitialState(block, dispatch, internalSprites, internalEmoji);
   state.linePositions = block.linePositions;
   const lines = block.lines;
+  const styleBeforeLine = styleLineReader(block, dispatch); // dsq T1: `parse-style.ts`
 
   for (let i = 0; i < lines.length;) {
     if (lines[i]!.trim() === '') {
       i++;
       continue;
     }
-    const rawLine = block.linePositions?.[i] ?? i;
-    state.styleGeneration = countStyleBlocksBefore(block.stylePositions ?? [], rawLine);
+    const rawLine = styleBeforeLine(state, i);
+    if (typeof rawLine !== 'number') return rawLine;
     const result = processLine(state, lines, i, rawLine);
     if (result === false) break;
     if (typeof result !== 'number') return result;
     i += result;
   }
 
+  const trailingRefusal = executeStyleBefore(state.diagram, dispatch, Number.POSITIVE_INFINITY);
+  if (trailingRefusal !== null) return trailingRefusal;
   finalizePage(state);
 
-  if (state.pages.length === 0) {
-    return state.ast;
-  }
+  if (state.pages.length === 0) return state.ast;
 
   // Multi-page: the first page carries `pages` (itself included), per the
   // ast.ts `DescriptionDiagramAST.pages` interface contract consumed by

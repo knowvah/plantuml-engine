@@ -73,6 +73,7 @@ export type { DescriptionNodeGeo, DescriptionEdgeGeo, DescriptionGeometry } from
 // re-exported below so every existing `from './layout.js'` import works)
 import type { ClassifyCtx, EdgeDotBuildResult } from './layout-types.js';
 import { leafImageEnv } from './description-entity-image.js';
+import { leafSizingOpts } from './leaf-sizing-opts.js';
 export type { ClassifyCtx, ContainerDesc, EdgeDotBuildResult } from './layout-types.js';
 
 /** D3/D4: the arrow-label font resolver -- `layoutDescription`'s
@@ -418,17 +419,12 @@ export function layoutDescription(
   const degenerate = degenerateSingleLeaf(ast, rawContainers, fontSpec, measurer, {
     componentStyle: theme.componentStyle,
     actorStyle: theme.actorStyle,
-    // Single-leaf diagram: resolve the floor for THAT leaf's own USymbol so a
-    // scoped `<style> <sname> { MinimumWidth }` applies (S1L-b T5).
-    minimumWidth: resolveElementMinimumWidth(theme, ast.nodes[0]?.symbol ?? ''),
     // The same options `layout-dot-tree.ts#buildDotNodes` sizes a leaf with: `EntityImageDegenerated` wraps the one
-    // `EntityImageDescription`, so its box reads the same fonts, wrap width and guillemet (`EntityImageDescription.java:172-201`).
-    wrapWidth: ctx.wrapWidth,
+    // `EntityImageDescription`, so its box reads the same fonts, wrap width and guillemet (`EntityImageDescription.java:172-201`);
+    // the one leaf's own styles (dsq T5), else its USymbol's theme tiers (S1L-b T5).
     guillemet: ctx.guillemet,
     leafImageEnv: ctx.leafImageEnv,
-    fontSize: ctx.fontSizeFor(ast.nodes[0]?.symbol ?? ''),
-    stereotypeFontSize: ctx.stereotypeFontSizeFor(ast.nodes[0]?.symbol ?? '', ast.nodes[0]?.stereotype),
-    lineThickness: ctx.lineThicknessFor(ast.nodes[0]?.symbol ?? ''),
+    ...(ast.nodes[0] === undefined ? {} : leafSizingOpts(ctx, ast.nodes[0], ast.nodes[0].stereotype)),
     ...(theme.topurl !== undefined ? { topurl: theme.topurl } : {}),
   });
   if (degenerate !== undefined) {

@@ -1,0 +1,7 @@
+@startuml
+<style>
+.right { HorizontalAlignment right }
+</style>
+rectangle "first line\nsecond longer line" as a <<right>>
+rectangle "first line\nsecond longer line" as b
+@enduml

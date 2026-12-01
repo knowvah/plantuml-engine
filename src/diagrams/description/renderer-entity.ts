@@ -16,23 +16,19 @@
  * (neither symbol appears in the T17 zero-diff conformance fixture).
  */
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
-import { styleFont, stylePaint } from './description-entity-style.js';
+import { portStyleQuery, styleFont, stylePaint } from './description-entity-style.js';
+import { callerFont, callerPaint } from './description-caller-tier.js';
+import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import { rawStereotypeLabels } from './parse-helpers.js';
 import { bareEntityName } from './namespace-groups.js';
 import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { Theme } from '../../core/theme.js';
-import { resolveElementPaint, resolveElementShadowing, resolveElementLineThickness } from '../../core/theme.js';
-import {
-  resolveElementMinimumWidth,
-  resolveElementRoundCorner,
-  stereotypeFontColor,
-} from '../../core/theme-element-resolve.js';
+import { resolveElementPaint } from '../../core/theme.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { URectangle } from '../../core/klimt/shape/URectangle.js';
-import { FontStyle, type FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { UPolygon } from '../../core/klimt/shape/UPolygon.js';
 import { hexagonPolygonPoints } from '../../core/svek/hexagon-polygon.js';
 import { Fore } from '../../core/klimt/Fore.js';
@@ -43,7 +39,6 @@ import {
   type EntityImageDescriptionParams,
   type EntityImageDescriptionStereotypeSprite,
 } from '../../core/svek/image/EntityImageDescription.js';
-import { titleAlignmentFor } from '../../core/svek/image/leaf-sizing-entity.js';
 import { buildTextBlock } from '../../core/svek/image/EntityImageDescriptionSupport.js';
 import {
   decorateEntityDrawing,
@@ -54,9 +49,6 @@ import {
   upstreamKeyword,
   mapComponentStyle,
   textFont,
-  stereotypeTextFont,
-  entityTitleStyles,
-  paintTextColor,
   resolveActorStyle,
 } from '../../core/decoration/symbol/usymbol-resolve.js';
 import { type SpriteRegistry, spriteDimsLookupFor } from '../../core/sprite-commands.js';
@@ -65,26 +57,11 @@ import { makeAtomImageResolverFor } from '../../core/creole-atoms-image-resolver
 import { drawNote } from './renderer-note.js';
 import { leafImageEnv, leafTypeImageFor } from './description-entity-image.js';
 import { lineStyleStroke, parseColorOverride, type ColorOverride } from './renderer-color-override.js';
-
-/** Jar-verified default entity corner radius / stroke width for the
- *  rectangle-family `USymbol`s (`test-results/dot-cache/component/
- *  sacuso-94-gugi476/in.svg`: `rx="2.5" ry="2.5"`,
- *  `style="stroke:...;stroke-width:0.5;"`). A uniform baseline across every
- *  `USymbol` — some (ellipse/actor families) ignore `roundCorner` entirely,
- *  matching upstream's own per-symbol `SymbolContext` consumption.
- *
- *  Value is 5.0, not the jar's rendered `rx="2.5"`: `driver-rectangle-svg
- *  .ts` halves `roundCorner` at serialization (`rx: rx / 2`, mirroring
- *  upstream `URectangle`'s own convention — see that driver's note), so a
- *  `roundCorner` of 5 emits `rx="2.5"`. */
-const ENTITY_ROUND_CORNER = 5.0;
-const ENTITY_STROKE_WIDTH = 0.5;
-/** Stereotype text style flags — italic only, SAME size as the entity
- *  title (`klimt/font/FontParam.java`'s `*_STEREOTYPE` entries, e.g.
- *  `COMPONENT_STEREOTYPE(14, UFontFace.italic())` vs `COMPONENT(14, ...)`
- *  — see `renderer-symbol.ts#textFont`'s doc comment, G1 I2 finding: a
- *  prior `theme.fontSize - 2` delta here was not faithful to the jar). */
-const STEREOTYPE_STYLES: ReadonlySet<FontStyle> = new Set([FontStyle.ITALIC]);
+import { ENTITY_STROKE_WIDTH, leafLooks, stereotypeAlignmentOf } from './renderer-entity-looks.js';
+import { PAINT_NONE } from '../../core/svg.js';
+import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
+import type { Paint } from '../../core/paint.js';
+import type { Style } from '../../core/style/Style.js';
 
 /** Narrows `ug` to `UGraphicWithGroups` (duplicated locally per this
  *  codebase's established one-helper-per-call-site convention — see
@@ -134,43 +111,12 @@ export function buildEntityParams(
   const stereotypeLabels = node.stereotype ?? [];
   const styleLabels = node.styleStereotype ?? stereotypeLabels;
   const override = node.color !== undefined ? parseColorOverride(node.color) : {};
-  // cdd3-T28 (E3-14): `fcTitle` (styleTitle, bold for `package`) vs `fc`
-  // (style) -- java:172-173; `buildDesc` draws a label that differs from the
-  // code name in `fontBody`.
-  // `<sname>FontColor<<label>>` is a stereotype-signed style (+1000 priority), over the plain element font colour.
-  const titleColor = stereotypeFontColor(theme, node.symbol, 'title', styleLabels);
-  const stereoColor = stereotypeFontColor(theme, node.symbol, 'stereotype', styleLabels);
-  const recolor = (font: FontConfiguration, color: string | undefined): FontConfiguration =>
-    color === undefined ? font : { ...font, color };
-  const titleFont = textFont(theme, node.symbol, 0, entityTitleStyles(node.symbol));
-  // dss T3a: `fcTitle` reads `styleTitle`'s own `FontColor` (`EntityImageDescription.java:152-153,172`), which
-  // `style-element-scope.ts` writes to `titleFont` where a `title` declaration parts it from `font` (`fc`, :173).
-  const ownTitle = theme.colors.elements?.[node.symbol]?.titleFont;
-  const fontTitle = recolor(
-    ownTitle === undefined ? titleFont : { ...titleFont, color: paintTextColor(ownTitle) },
-    titleColor,
-  );
-  const fontBody = recolor(textFont(theme, node.symbol), titleColor);
-  const fontStereo = recolor(stereotypeTextFont(theme, node.symbol, styleLabels, STEREOTYPE_STYLES), stereoColor);
-  // `fcTitle`, `fc`, `fcStereo` (`EntityImageDescription.java:172-174`).
-  const entityStyle = node.entityStyle;
-  const fcTitle = styleFont(entityStyle?.title) ?? fontTitle;
-  const fc = styleFont(entityStyle?.body) ?? fontBody;
-  const fcStereo = styleFont(entityStyle?.stereo) ?? fontStereo;
-  // D3 (cdd6 T1b/T2f): this entity's own resolved LineThickness -- the SAME
-  // value `paint.stroke` below draws the body's border with -- doubles as
-  // the sprite decomposition's ambient stroke seed (`SvgNanoParser.java
-  // :187-215#applyFillAndStroke` only overrides the CALLER's active stroke
-  // when the path declares its own `stroke-width`; `plantuml.skin:93`
-  // `element { LineThickness 0.5 }` for a card/state body, `:15`'s root
-  // `1.0` for a note -- `SpritePrimitiveCollector.create`'s own doc
-  // comment). Computed ONCE and reused by both `paint.stroke` and
-  // `atomImageResolverFor` below, so the body border and its own sprite
-  // atoms can never disagree on this entity's ambient thickness.
-  // `styleTitle.getStroke(colors)` (`EntityImageDescription.java:171`): thickness and dash, per stereotype and per symbol.
-  const styleStroke = node.entityStyle?.title?.getStroke();
-  const lineThickness =
-    styleStroke?.getThickness() ?? resolveElementLineThickness(theme, node.symbol) ?? ENTITY_STROKE_WIDTH;
+  // dsq T5: the leaf's own `styleTitle`/`style`/`styleStereo` (`EntityImageDescription.java:149-175`), else the
+  // entity-less fallback (`renderer-entity-looks.ts`).
+  const looks = leafLooks(node, theme, override, styleLabels);
+  // D3 (cdd6 T1b/T2f): the border's thickness doubles as the sprite decomposition's ambient stroke seed
+  // (`SvgNanoParser.java:187-215#applyFillAndStroke`), so the body border and its sprite atoms agree.
+  const lineThickness = looks.lineThickness;
   return {
     entity: { name: bareEntityName(node.id), uid: '', qualifiedName: node.id, location: null, url: node.url ?? null },
     symbol: {
@@ -192,69 +138,25 @@ export function buildEntityParams(
       ...spriteLabel(node, sprites),
     },
     paint: {
-      // EntityImageDescription.java:152-166: `<<labels>>` re-sign the style.
-      forecolor:
-        override.line ??
-        stylePaint(entityStyle?.title, 'LineColor') ??
-        resolveElementPaint(theme, node.symbol, 'border', styleLabels),
-      // dss T3a: a business actor/use case reads its own signature's `BackGroundColor` like every other symbol
-      // (`EntityImageDescription.java:143-152,164-166`, `{..., actor, business, title}`); `style-element-scope.ts`
-      // writes it to the `actor-business`/`usecase-business` buckets. The jar has no separate business fill: `actor/`,
-      // `usecase/` draw `#F1F1F1` (jar: `unknown/xisora-84-faca166`).
-      backcolor:
-        override.back ??
-        stylePaint(entityStyle?.title, 'BackGroundColor') ??
-        resolveElementPaint(theme, node.symbol, 'background', styleLabels),
-      // `styleTitle.value(PName.RoundCorner)`, `.value(PName.DiagonalCorner)` (`EntityImageDescription.java:168-169`).
-      roundCorner:
-        node.entityStyle?.title?.value('RoundCorner').asDouble() ??
-        resolveElementRoundCorner(theme, node.symbol) ??
-        ENTITY_ROUND_CORNER,
-      diagonalCorner: node.entityStyle?.title?.value('DiagonalCorner').asDouble() ?? 0,
-      // mission skin-file-loading (deferred D3 item): was hardcoded 0 --
-      // `EntityImageDescription.ts:251`'s `.withShadow(params.paint
-      // .deltaShadow)` already draws the shadow given a nonzero value (the
-      // klimt `LimitFinder`/`SvgGraphics` shadow machinery is shared,
-      // jar-verified byte-exact); this was the entity-leaf call site
-      // suppressing it. `resolveElementShadowing` cascades this entity's
-      // OWN USymbol bucket (`skinparam <sname> { Shadowing N }`) over the
-      // diagram-wide `theme.shadowing` (`skin rose`/`<style> element {
-      // Shadowing N } }`), matching jar's `EntityImageDescription`-family
-      // shared `getStyle().getShadowing()` read. Jar-verified
-      // malado-53-noso561.
-      // `styleTitle.getShadowing()` (`EntityImageDescription.java:170`), where a builder answers.
-      deltaShadow: node.entityStyle?.title?.getShadowing() ?? resolveElementShadowing(theme, node.symbol, styleLabels),
-      stroke: lineStyleStroke(override.lineStyle) ?? styleStroke ?? overrideStroke(undefined, lineThickness),
-      fontTitle: override.text !== undefined ? { ...fcTitle, color: override.text } : fcTitle,
-      fontBody: override.text !== undefined ? { ...fc, color: override.text } : fc,
-      fontStereo: override.text !== undefined ? { ...fcStereo, color: override.text } : fcStereo,
-      // `defaultAlign = styleTitle.getHorizontalAlignment()` (`EntityImageDescription.java:175`).
-      titleAlignment:
-        entityStyle?.title?.getHorizontalAlignment() ??
-        titleAlignmentFor(node.symbol, {
-          own: theme.colors.elements?.[node.symbol]?.horizontalAlignment,
-          root: theme.colors.elements?.root?.horizontalAlignment,
-        }),
-      // `BodyEnhancedAbstract#getDefaultThickness`: `style.value(LineThickness)` of the style `BodyFactory.create3` was
-      // given (`EntityImageDescription.java:188-191`), the same read the sizer makes.
-      defaultThickness: entityStyle?.body?.getStroke().getThickness() ?? lineThickness,
-      minimumWidth: node.entitySizing?.minimumWidth ?? resolveElementMinimumWidth(theme, node.symbol) ?? 0,
+      forecolor: looks.forecolor,
+      backcolor: looks.backcolor,
+      roundCorner: looks.roundCorner,
+      diagonalCorner: looks.diagonalCorner,
+      deltaShadow: looks.deltaShadow,
+      stroke: lineStyleStroke(override.lineStyle) ?? looks.styleStroke ?? overrideStroke(undefined, lineThickness),
+      fontTitle: override.text !== undefined ? { ...looks.fcTitle, color: override.text } : looks.fcTitle,
+      fontBody: override.text !== undefined ? { ...looks.fc, color: override.text } : looks.fc,
+      fontStereo: override.text !== undefined ? { ...looks.fcStereo, color: override.text } : looks.fcStereo,
+      titleAlignment: looks.titleAlignment,
+      defaultThickness: looks.defaultThickness,
+      minimumWidth: looks.minimumWidth,
       ...(node.entitySizing?.minimumWidthTitle === undefined
         ? {}
         : { minimumWidthTitle: node.entitySizing.minimumWidthTitle }),
-      // `styleStereo.getHorizontalAlignment()` (`EntityImageDescription.java:207`).
-      stereotypeAlignment: entityStyle?.stereo?.getHorizontalAlignment() ?? HorizontalAlignment.CENTER,
-      ...(node.entitySizing?.wrapWidth !== undefined
-        ? { wrapWidth: node.entitySizing.wrapWidth }
-        : theme.wrapWidth !== undefined
-          ? { wrapWidth: theme.wrapWidth }
-          : {}),
+      stereotypeAlignment: stereotypeAlignmentOf(node),
+      ...(looks.wrapWidth === undefined ? {} : { wrapWidth: looks.wrapWidth }),
       // `styleTitle.wrapWidth()` for `name` (`MethodsOrFieldsArea.java:255`), the same read the sizer makes.
-      ...(node.entitySizing?.wrapWidthTitle !== undefined
-        ? { wrapWidthTitle: node.entitySizing.wrapWidthTitle }
-        : theme.wrapWidth !== undefined
-          ? { wrapWidthTitle: theme.wrapWidth }
-          : {}),
+      ...(looks.wrapWidthTitle === undefined ? {} : { wrapWidthTitle: looks.wrapWidthTitle }),
       guillemet: {
         start: theme.colors.graph.guillemetStart ?? GUILLEMET_DEFAULT.start,
         end: theme.colors.graph.guillemetEnd ?? GUILLEMET_DEFAULT.end,
@@ -283,6 +185,58 @@ export function buildEntityParams(
   // faithfully-ported code during an unrelated change.
 }
 
+/**
+ * dsq T5: `FontConfiguration.create(skinParam, getStyle())` (`AbstractEntityImageBorder.java:78-82`) and
+ * `EntityImagePort.java:122-131`: inline colours, then the port style; the theme only for a node with no style (D2).
+ */
+function portLooks(node: DescriptionNodeGeo, theme: Theme): PortLooks {
+  const override = node.color !== undefined ? parseColorOverride(node.color) : {};
+  const port = node.entityStyle?.port;
+  const looks = port === undefined ? legacyPortLooks(node, theme) : styledPortLooks(node, theme, port);
+  return { font: looks.font, fill: override.back ?? looks.fill, border: override.line ?? looks.border };
+}
+
+/** A port's font and paints. */
+interface PortLooks {
+  readonly font: FontConfiguration;
+  readonly fill: Paint;
+  readonly border: Paint;
+}
+
+/** The pre-dsq theme reads: a port with no style (D2), and the D4 caller tier's legacy values. */
+function legacyPortLooks(node: DescriptionNodeGeo, theme: Theme): PortLooks {
+  const stereotypes = node.styleStereotype ?? node.stereotype ?? [];
+  return {
+    font: textFont(theme, 'port'),
+    fill: resolveElementPaint(theme, 'port', 'background', stereotypes),
+    border: resolveElementPaint(theme, 'port', 'border', stereotypes),
+  };
+}
+
+/**
+ * The port style's reads; D4: under a caller theme each keeps its pre-dsq theme value where the style is the skin's.
+ * Without a caller theme the legacy values are never read, so they are not built.
+ */
+function styledPortLooks(node: DescriptionNodeGeo, theme: Theme, port: Style): PortLooks {
+  const styled: PortLooks = {
+    font: styleFont(port),
+    fill: stylePaint(port, 'BackGroundColor') ?? PAINT_NONE,
+    border: stylePaint(port, 'LineColor') ?? PAINT_NONE,
+  };
+  if (!hasCallerTheme(theme)) return styled;
+  const legacy = legacyPortLooks(node, theme);
+  // Code review: styledPortLooks rebuilds the port style query from the geo node's printed stereotype, not its
+  // styleStereotype, so under `hide stereotype` plus a caller theme it can differ from the query that produced the
+  // stored style. Revisit if ports gain stereotype-keyed styling in the caller-theme tier, or store the query on the
+  // style as clusterQuery does.
+  const read = { theme, style: port, query: portStyleQuery(node) };
+  return {
+    font: callerFont(read, legacy.font, styled.font),
+    fill: callerPaint(read, 'BackGroundColor', legacy.fill, styled.fill),
+    border: callerPaint(read, 'LineColor', legacy.border, styled.border),
+  };
+}
+
 /** Jar-verified port box border thickness (`EntityImagePort
  *  .getUStroke()`, svek/image/EntityImagePort.java:139-141) -- FIXED at
  *  1.5, independent of `ENTITY_STROKE_WIDTH`'s 0.5 (the regular-entity
@@ -308,12 +262,7 @@ const PORT_STROKE_WIDTH = 1.5;
  *  `#F1F1F1`/`#181818` by default), NOT `theme.colors.border` for both. */
 function drawPortFallback(ug: UGraphic, node: DescriptionNodeGeo, theme: Theme, uid: string): void {
   const info: EntityDecorationInfo = { name: bareEntityName(node.id), qualifiedName: node.id, uid, location: null };
-  const font = textFont(theme, 'port');
-  // EntityImagePort.java:121-130: inline colours, then the port style + `<<labels>>`.
-  const override = node.color !== undefined ? parseColorOverride(node.color) : {};
-  const stereotypes = node.styleStereotype ?? node.stereotype ?? [];
-  const fill = override.back ?? resolveElementPaint(theme, 'port', 'background', stereotypes);
-  const border = override.line ?? resolveElementPaint(theme, 'port', 'border', stereotypes);
+  const { font, fill, border } = portLooks(node, theme);
   decorateEntityDrawing(
     requireGroups(ug),
     info,

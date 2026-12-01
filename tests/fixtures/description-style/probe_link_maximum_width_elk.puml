@@ -1,0 +1,9 @@
+@startuml
+!pragma layout elk
+<style>
+arrow { MaximumWidth 50 }
+</style>
+component a
+component b
+a --> b : a label long enough to wrap
+@enduml

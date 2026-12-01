@@ -18,6 +18,7 @@ import type { Theme } from './core/theme.js';
 import type { StyleMap } from './core/skinparam.js';
 import type { StringMeasurer } from './core/measurer.js';
 import { upstreamTypeOf, type DiagramType, type UmlSource } from './core/block-extractor.js';
+import { umlSourceOfBlock } from './core/uml-source-of-block.js';
 import { humanReadableName } from './core/diagram-type-set.js';
 import { prepareIncludeStore } from './core/include-resolver.js';
 import { surfaceSpriteWarnings, type SpriteRegistry } from './core/sprite-commands.js';
@@ -87,20 +88,6 @@ export { combineAssetStores, type AssetPayload, type AssetStore } from './core/a
 registerPlugins(registry);
 
 const DESCRIPTION_PLUGIN = 'description';
-
-/** The block's preprocessed interior plus the style sources the interpreter pulled out of THAT block. */
-function umlSourceOfBlock(block: BlockUmlOk): UmlSource {
-  return {
-    ...block.source,
-    rawStyles: block.preprocessed.styles,
-    stylePositions: block.preprocessed.stylePositions,
-    skinparamAssignments: block.preprocessed.skinparamAssignments,
-    styleSource: block.preprocessed,
-    // The seed inputs -- see `UmlSource.seedSourceLines`/`rawSourceLines`.
-    rawSourceLines: block.rawSource.map((s) => s.getString()),
-    seedSourceLines: block.seedSource,
-  };
-}
 
 /**
  * Structural annotations getter (decisions.md D3). `ast` is `unknown` here

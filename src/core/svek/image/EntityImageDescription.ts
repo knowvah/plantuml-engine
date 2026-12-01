@@ -132,6 +132,14 @@ import {
 } from './EntityImageDescriptionDelegates.js';
 
 export { ShapeType, Margins, resolveDescriptionUSymbol, type HexagonPolygon };
+/** The constructor's style part (dsq D3), split out for the 500-line cap. @see EntityImageDescription.java:111-157 */
+export {
+  getDescriptionStyles,
+  getQueryStereo,
+  getQueryTitle,
+  getStyleQuery,
+  type EntityImageDescriptionStyles,
+} from './EntityImageDescriptionStyle.js';
 
 // ---------------------------------------------------------------------------
 // Constructor param bundles (adaptation seam — see module doc comment)

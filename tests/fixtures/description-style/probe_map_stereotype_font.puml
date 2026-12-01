@@ -1,0 +1,10 @@
+@startuml
+<style>
+map {
+  stereotype { FontColor red; FontSize 16 }
+}
+</style>
+map m <<tag>> {
+  k => v
+}
+@enduml

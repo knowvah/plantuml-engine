@@ -1,0 +1,9 @@
+@startuml
+<style>
+</style>
+package p {
+  component a
+}
+actor u
+u --> a : uses
+@enduml

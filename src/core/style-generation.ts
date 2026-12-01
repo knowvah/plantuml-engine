@@ -17,3 +17,25 @@ export function countStyleBlocksBefore(
   }
   return count;
 }
+
+/**
+ * {@link countStyleBlocksBefore} over one fixed position list, for a caller that asks it once per source line: the
+ * defined positions are sorted once, and each count is the binary-searched number of positions strictly before
+ * `currentLine` (the same answer, whatever the list's order).
+ */
+export function styleBlockCounter(
+  stylePositions: readonly (number | undefined)[],
+): (currentLine: number | undefined) => number {
+  const sorted = stylePositions.filter((pos): pos is number => pos !== undefined).sort((a, b) => a - b);
+  return (currentLine) => {
+    if (currentLine === undefined) return 0;
+    let low = 0;
+    let high = sorted.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (sorted[mid]! < currentLine) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  };
+}

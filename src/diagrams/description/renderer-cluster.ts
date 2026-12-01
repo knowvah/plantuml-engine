@@ -6,6 +6,8 @@
  * un-translated `ug` (see `Cluster.ts`'s `ClusterDecoration#drawU`).
  */
 import { styleFont, stylePaint, type DescriptionEntityStyle } from './description-entity-style.js';
+import { callerPaint, callerValue, type CallerRead } from './description-caller-tier.js';
+import { PAINT_NONE } from '../../core/svg.js';
 import { bareEntityName } from './namespace-groups.js';
 import type { Theme } from '../../core/theme.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
@@ -168,22 +170,31 @@ function headerTitle(
   });
 }
 
-export function buildHeader(node: DescriptionNodeGeo, theme: Theme, options?: HeaderOptions): ClusterHeaderInfo {
-  // `ClusterHeader.java:111`: the title font is built with `g.getColors()`, so an inline `text:` colour wins.
-  const text = node.color === undefined ? undefined : parseColorOverride(node.color).text;
-  // `<sname>FontColor<<label>>` re-signs the group's style (+1000, `Cluster.java:384-390` signs the stereotype); the
-  // group's own inline `text:` is applied last.
-  const styleLabels = node.styleStereotype ?? node.stereotype ?? [];
+/** The pre-dsq title font, for a group with no stored title style (D2's entity-less fallback). */
+function legacyTitleFont(node: DescriptionNodeGeo, theme: Theme, styleLabels: readonly string[]): FontConfiguration {
   const symbolFont = textFont(theme, node.symbol, 0, TITLE_STYLES);
   // dss T3a: `ClusterHeader.java:157-165` signs the title `..., <uSymbol>, composite, title`; the style engine's value
   // for it (`style-element-scope.ts#clusterTitleRows`) replaces the symbol bucket's `font`.
   const scoped = theme.colors.elements?.[clusterTitleBucketOf(node.symbol)]?.font;
   const baseFont = scoped === undefined ? symbolFont : { ...symbolFont, color: paintTextColor(scoped) };
   const tagged = stereotypeFontColor(theme, node.symbol, 'title', styleLabels);
-  const styled = styleFont(node.entityStyle?.clusterTitle);
-  const base = styled ?? (tagged === undefined ? baseFont : { ...baseFont, color: tagged });
+  return tagged === undefined ? baseFont : { ...baseFont, color: tagged };
+}
+
+export function buildHeader(node: DescriptionNodeGeo, theme: Theme, options?: HeaderOptions): ClusterHeaderInfo {
+  // `ClusterHeader.java:111`: the title font is built with `g.getColors()`, so an inline `text:` colour wins.
+  const text = node.color === undefined ? undefined : parseColorOverride(node.color).text;
+  // `<sname>FontColor<<label>>` re-signs the group's style (+1000, `Cluster.java:387-392` signs the stereotype); the
+  // group's own inline `text:` is applied last.
+  const styleLabels = node.styleStereotype ?? node.stereotype ?? [];
+  // dsq T6: `ClusterHeader#getStyle`'s font (`ClusterHeader.java:121-123,142-147`); the theme only without one (D2).
+  const clusterTitle = node.entityStyle?.clusterTitle;
+  const base = styleFont(clusterTitle) ?? legacyTitleFont(node, theme, styleLabels);
   const titleFont = text === undefined ? base : { ...base, color: text };
-  const styleAlignment = node.entityStyle?.clusterTitle?.getHorizontalAlignment();
+  const styleAlignment =
+    clusterTitle === undefined
+      ? resolveClusterTitleAlignment(theme, node.symbol)
+      : (clusterTitle.getHorizontalAlignment() ?? HorizontalAlignment.LEFT);
   // `ClusterHeader.java:117-119` builds the title with the full `Display#create`, so a `<$sprite>` in a
   // group's label measures and draws; the ELK path (cdd8 T3b) also passes `style.getHorizontalAlignment()`.
   const natural =
@@ -192,7 +203,7 @@ export function buildHeader(node: DescriptionNodeGeo, theme: Theme, options?: He
       : node.naturalAlignment === 'left'
         ? HorizontalAlignment.LEFT
         : HorizontalAlignment.RIGHT;
-  const alignment = natural ?? options?.alignment ?? styleAlignment ?? resolveClusterTitleAlignment(theme, node.symbol);
+  const alignment = natural ?? options?.alignment ?? styleAlignment;
   const title = headerTitle(node, titleFont, alignment, options);
   // G1 I5b: one guillemet line per stereotype tag, same convention as
   // `EntityImageDescriptionSupport.ts#buildStereo` -- ClusterHeader.java
@@ -216,7 +227,7 @@ export function buildHeader(node: DescriptionNodeGeo, theme: Theme, options?: He
   return {
     title,
     stereo,
-    titleHorizontalAlignment: styleAlignment ?? resolveClusterTitleAlignment(theme, node.symbol),
+    titleHorizontalAlignment: styleAlignment,
   };
 }
 
@@ -227,8 +238,8 @@ function rootBackground(theme: Theme): string | undefined {
 }
 
 /**
- * gtc T1/T2: a container's fill. `Cluster#getStyle` (`Cluster.java:385-391`) merges every declaration matching
- * `root, element, <diagram>, group, <uSymbol SNames>` (`:286-296`); `Cluster.getBackColor` (`:701-710`) reads
+ * gtc T1/T2: a container's fill. `Cluster#getStyle` (`Cluster.java:387-392`) merges every declaration matching
+ * `root, element, <diagram>, group, <uSymbol SNames>` (`:288-298`); `Cluster.getBackColor` (`:704-715`) reads
  * `BackGroundColor` off it. Upstream the LATER declaration wins (`StyleIndex#computeMergedStyle`,
  * `StyleIndex.java:220-229`, OVERWRITE_EXISTING_VALUE), over `plantuml.skin:102-103`'s `group { BackGroundColor
  * transparent }`. The theme keeps no declaration order, so the tiers run most-specific first (the container's own
@@ -244,7 +255,7 @@ function clusterBackground(theme: Theme, symbol: USymbol, stereotypes: readonly 
     theme.colors.elements?.[GROUP_SNAME]?.background ??
     theme.colors.graph.packageBackground ??
     rootBackground(theme) ??
-    'none'
+    PAINT_NONE
   );
 }
 
@@ -279,47 +290,56 @@ export function buildStyleDefaults(
   stereotypes: readonly string[] = [],
   entityStyle?: DescriptionEntityStyle,
 ): ClusterStyleDefaults {
+  const cluster = entityStyle?.cluster;
+  return cluster === undefined
+    ? legacyStyleDefaults(theme, symbol, stereotypes)
+    : styledDefaults({ theme, style: cluster.style, query: cluster.query }, symbol, stereotypes);
+}
+
+/**
+ * dsq T6 (#250): `Cluster#drawU` off `getStyle()` (`Cluster.java:310-366,387-392`): `style.getShadowing()` (`:316-317`),
+ * `LineColor` (`:319`), `RoundCorner` (`:321`), `DiagonalCorner` (`:328`), `getStrokeInternal` (`:402-407`) and
+ * `getBackColor(style)` (`:686-695`, the group's inline BACK first, applied by core `Cluster`). D4: a caller theme kept
+ * its pre-dsq reach on the fill and the shadow, both theme reads before.
+ */
+function styledDefaults(read: CallerRead, symbol: USymbol, stereotypes: readonly string[]): ClusterStyleDefaults {
+  const style = read.style;
+  const legacyBack = clusterBackground(read.theme, symbol, stereotypes);
+  const legacyShadow = resolveElementShadowing(read.theme, symbol, stereotypes);
+  return {
+    shadowing: callerValue(read, 'Shadowing', legacyShadow, style.getShadowing()),
+    roundCorner: style.value('RoundCorner').asDouble(),
+    strictUmlStyle: false,
+    diagonalCorner: style.value('DiagonalCorner').asDouble(),
+    lineColorDefault: stylePaint(style, 'LineColor') ?? PAINT_NONE,
+    backGroundColorDefault: callerPaint(
+      read,
+      'BackGroundColor',
+      legacyBack,
+      stylePaint(style, 'BackGroundColor') ?? PAINT_NONE,
+    ),
+    strokeDefault: style.getStroke(),
+  };
+}
+
+/** The pre-dsq theme expressions, for a group with no stored style (D2's entity-less fallback). */
+function legacyStyleDefaults(theme: Theme, symbol: USymbol, stereotypes: readonly string[]): ClusterStyleDefaults {
   const folder = isFolderStyled(symbol);
   return {
-    // mission skin-file-loading (deferred D3 item): was hardcoded 0 --
-    // `Cluster.ts:319`'s `decoration.drawU(..., style.shadowing, ...)`
-    // already draws the shadow given a nonzero value; this was the ONE
-    // call site suppressing it. `resolveElementShadowing` cascades this
-    // container's OWN USymbol bucket (`skin <name>`/`skinparam <sname> {
-    // Shadowing N }`) over the diagram-wide `theme.shadowing` (`skin
-    // rose`/`<style> element { Shadowing N } }`), matching jar's
-    // `Cluster.java` shared `getStyle().getShadowing()` read.
     shadowing: resolveElementShadowing(theme, symbol, stereotypes),
-    // G1 I10: folder-style clusters use the SAME roundCorner as every
-    // other container (5 -- jar-verified `A2.5,2.5`/`A3.75,3.75` arcs on
-    // component/fetefi-28-figu176, sacuso-94-gugi476, texacu-57-daci050,
-    // vovuru-39-sula650's outer cluster path), NOT 0. I7's own fix
-    // (folder ? 0 : NON_FOLDER_ROUND_CORNER) only jar-verified folder's
-    // border COLOR/stroke-width, not its shape -- `USymbolFolder#drawFolder`
-    // draws a FLAT `UPolygon` only when roundCorner===0; the jar's real
-    // unstyled folder default is rounded (a `UPath` with `arcTo` corners),
-    // same as every non-folder container.
-    // `style.value(PName.RoundCorner)`, `.value(PName.DiagonalCorner)` (`Cluster.java:321,326`).
-    roundCorner:
-      entityStyle?.cluster?.value('RoundCorner').asDouble() ??
-      resolveElementRoundCorner(theme, symbol) ??
-      NON_FOLDER_ROUND_CORNER,
+    // G1 I10: folder-style clusters use the same roundCorner as every other container (jar-verified `A2.5,2.5`
+    // arcs on component/fetefi-28-figu176, sacuso-94-gugi476, texacu-57-daci050, vovuru-39-sula650).
+    roundCorner: resolveElementRoundCorner(theme, symbol) ?? NON_FOLDER_ROUND_CORNER,
     strictUmlStyle: false,
-    diagonalCorner: entityStyle?.cluster?.value('DiagonalCorner').asDouble() ?? 0,
-    // `style.value(PName.LineColor)` (`Cluster.java:319`).
-    lineColorDefault:
-      stylePaint(entityStyle?.cluster, 'LineColor') ??
-      clusterBorder(theme, symbol, folder ? FOLDER_BORDER_DEFAULT : NON_FOLDER_BORDER_DEFAULT, stereotypes),
-    // CDD T18b: `theme.colors.graph.packageBackground` is optional now
-    // (theme.ts no longer bakes the cluster's own unstyled default in --
-    // see that field's doc comment) -- this call site supplies its own
-    // `'none'` (`Cluster.java:285-296`'s unstyled `BackGroundColor`,
-    // `plantuml.skin:102-114`) explicitly, matching the pre-T18b value.
+    diagonalCorner: 0,
+    lineColorDefault: clusterBorder(
+      theme,
+      symbol,
+      folder ? FOLDER_BORDER_DEFAULT : NON_FOLDER_BORDER_DEFAULT,
+      stereotypes,
+    ),
     backGroundColorDefault: clusterBackground(theme, symbol, stereotypes),
-    // `getStrokeInternal` (`Cluster.java:402-407`): `style.getStroke()` unless the group has a specific line stroke.
-    strokeDefault:
-      entityStyle?.cluster?.getStroke() ??
-      UStroke.withThickness(folder ? CLUSTER_STROKE_WIDTH : NON_FOLDER_STROKE_WIDTH),
+    strokeDefault: UStroke.withThickness(folder ? CLUSTER_STROKE_WIDTH : NON_FOLDER_STROKE_WIDTH),
   };
 }
 

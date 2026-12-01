@@ -1,0 +1,12 @@
+@startuml
+<style>
+.none { Shadowing 0 }
+.deep { Shadowing 3 }
+</style>
+package P <<deep>> {
+  component a <<deep>>
+}
+package Q <<none>> {
+  component b <<none>>
+}
+@enduml

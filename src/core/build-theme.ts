@@ -353,11 +353,15 @@ function applySegment(theme: Theme, segment: StyleSkinparamSegment, diagramType:
  * the cascade value it supersedes is dropped and `colors.arrow` -- which it
  * just set -- is what the edge draws (unwind2-S5).
  */
+// Code review: withoutSupersededArrowCascade no longer drops a caller-set descriptionCascadeArrowColor when a skinparam
+// ArrowColor follows, so on the unannotated caller-themed dark path (renderer-edge.ts#edgeLineColor) the caller field
+// outranks the document's ArrowColor; no test pins that precedence. Revisit if #312 makes the caller theme config that
+// the document's later declarations override.
 function withoutSupersededArrowCascade(theme: Theme, entries: ReadonlyMap<string, string>): Theme {
   const graph = theme.colors.graph;
-  if (graph.classCascadeArrowColor === undefined && graph.descriptionCascadeArrowColor === undefined) return theme;
+  if (graph.classCascadeArrowColor === undefined) return theme;
   if (![...entries.keys()].some((key) => cleanForKeySlow(key).includes('arrowcolor'))) return theme;
-  const { classCascadeArrowColor: _superseded, descriptionCascadeArrowColor: _superseded2, ...rest } = graph;
+  const { classCascadeArrowColor: _superseded, ...rest } = graph;
   return { ...theme, colors: { ...theme.colors, graph: rest } };
 }
 

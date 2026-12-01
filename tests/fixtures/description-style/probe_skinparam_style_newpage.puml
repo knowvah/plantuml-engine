@@ -1,0 +1,10 @@
+@startuml
+skinparam componentBackgroundColor lightblue
+<style>
+component { BackgroundColor pink }
+</style>
+component a
+newpage
+skinparam componentBackgroundColor yellow
+component b
+@enduml

@@ -1,0 +1,9 @@
+@startuml
+!pragma layout elk
+<style>
+arrow { cardinality { FontSize 18 } }
+</style>
+component a
+component b
+a "1" --> "many" b
+@enduml

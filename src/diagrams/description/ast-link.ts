@@ -94,12 +94,18 @@ export interface DescriptiveLink {
   middleDecor?: MiddleDecor;
   /** The pre-colon `<<a>><<b>>` run whole: `Stereotype.build(arg.get("STEREOTYPE"))`, every label signs the arrow style. */
   stereotypeRun?: string;
-  /** `<style>` blocks executed before this link's line: its `Link#getStyleBuilder` (`CommandLinkElement.java:322`). */
+  /** `<style>` blocks executed before this link's line: its `Link#getStyleBuilder` (`CommandLinkElement.java:351`). */
   styleGeneration?: number;
-  /** `getDefaultStyleDefinition(stereotype).getMergedStyle(link.getStyleBuilder())` (`SvekEdge.java:816-821,874-875`). */
+  /** `getDefaultStyleDefinition(stereotype).getMergedStyle(link.getStyleBuilder())` (`SvekEdge.java:843-846,899-900`). */
   arrowStyle?: Style;
   /** `GraphvizImageBuilder#getStyleArrowCardinality` (`:124-130`, `:237`). */
   cardinalityStyle?: Style;
+  /**
+   * The arrow style the svek label wraps at: `skinParam.getCurrentStyleBuilder().getMergedStyle(
+   * getDefaultStyleDefinition(link.getStereotype()))` (`SvekEdge.java:289-294`), the diagram's last builder, not the link's
+   * own. ELK reads {@link arrowStyle} instead (`CucaDiagramFileMakerElk.java:218-221`).
+   */
+  labelArrowStyle?: Style;
   /** `Link#getSupplementaryColors`: a bracket's later `;` segments (`WithLinkType.java:68-74`). */
   supplementaryColors?: readonly string[];
   /**
@@ -187,7 +193,7 @@ export interface DescriptiveLink {
    * .creationIndex`'s doc comment for the shared-counter mechanism. A
    * LEFT/UP-direction-inverted link burns TWO values (the discarded
    * pre-inversion `Link`, then the surviving inverted one) --
-   * `descdiagram/command/CommandLinkElement.java:322-326`: `Link link = new
+   * `descdiagram/command/CommandLinkElement.java:351-353`: `Link link = new
    * Link(...); if (dir == LEFT || dir == UP) link = link.getInv();` --
    * `Link#getInv()` (`abel/Link.java:145-147`) constructs a WHOLE NEW `Link`
    * (fresh `cucaDiagram.getUniqueSequence("lnk")` call), discarding the

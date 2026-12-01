@@ -51,6 +51,7 @@ import { visibleStereotypeLabels, nodeWithVisibleStereotype } from './element-gr
 import { isLinkStereotypeRemoved } from './description-visibility.js';
 import { dotKeyFor } from './namespace-groups.js';
 import type { ClassifyCtx, EdgeDotBuildResult } from './layout.js';
+import { leafSizingOpts } from './leaf-sizing-opts.js';
 import type { ContainerDesc } from './layout-types.js';
 import { isEffectiveCluster } from './layout.js';
 import { copyGroupFields, copyLeafType, leafTypeDotNode, withTailPort } from './layout-leaf-type.js';
@@ -204,17 +205,10 @@ export function buildDotNodes(
     const sizingOpts = {
       componentStyle: ctx.componentStyle,
       actorStyle: ctx.actorStyle,
-      minimumWidth: ctx.minimumWidthFor(node.symbol),
-      wrapWidth: ctx.wrapWidth,
       guillemet: ctx.guillemet,
-      fontSize: ctx.fontSizeFor(node.symbol),
-      // S1L-tail G4: keyed off the FILTERED (`sizedNode`) stereotype list,
-      // not `node.stereotype` -- a `hide stereotype`d label reserves no
-      // block, so a name-scoped `<<tag>> { FontSize }` for a hidden label
-      // must not resize anything either. Same reasoning as `sizedNode`
-      // itself (see the comment above it).
-      stereotypeFontSize: ctx.stereotypeFontSizeFor(node.symbol, sizedNode.stereotype),
-      lineThickness: ctx.lineThicknessFor(node.symbol),
+      // dsq T5: a styled leaf sizes from its own styles (`entitySizing`), a style-less one from the theme (D2). The
+      // stereotype size is keyed off the FILTERED (`sizedNode`) list (S1L-tail G4): a hidden label reserves no block.
+      ...leafSizingOpts(ctx, node, sizedNode.stereotype),
       // Wave 3: without this the SIZER draws the platform-glyph fallback
       // into `Footprint` while the RENDERER draws the real Twemoji artwork,
       // so a `usecase "<:rocket:> ..."` ellipse is fitted to the wrong

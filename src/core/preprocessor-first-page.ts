@@ -35,12 +35,20 @@ export function firstPageAssignments(
   return limit === undefined ? assignments : assignments.filter((a) => isBefore(a.position, limit));
 }
 
+/** The members {@link firstPageOf} reads: a whole `PreprocessorResult`, or a parse's `UmlSource` style view. */
+export type FirstPageInput = Pick<
+  PreprocessorResult,
+  'lines' | 'linePositions' | 'skinparam' | 'skinparamAssignments' | 'stylePositions' | 'styles' | 'declarationOrder'
+>;
+
 /** `preprocessed` with the declarations after the first `newpage` removed; the same object when nothing moves. */
-export function firstPageOf(preprocessed: PreprocessorResult): PreprocessorResult {
+export function firstPageOf<T extends FirstPageInput>(preprocessed: T): T {
   const { lines, linePositions, skinparamAssignments, stylePositions, styles, declarationOrder } = preprocessed;
   const limit = firstNewpagePosition(lines, linePositions);
   if (limit === undefined || skinparamAssignments === undefined) return preprocessed;
   const assignments = firstPageAssignments(skinparamAssignments, lines, linePositions);
+  // Code review: firstPageOf assumes stylePositions is index-parallel to styles; a shorter array silently drops the
+  // trailing styles. Revisit if a producer other than the preprocessor collector builds a FirstPageInput.
   const keptStyles = stylePositions.map((position) => isBefore(position, limit));
   if (assignments.length === skinparamAssignments.length && keptStyles.every(Boolean)) return preprocessed;
   const skinparam = skinparamOf(assignments);
@@ -54,7 +62,8 @@ export function firstPageOf(preprocessed: PreprocessorResult): PreprocessorResul
       ? {}
       : {
           declarationOrder: {
-            skinparam: new Map([...declarationOrder.skinparam].filter(([key]) => skinparam.has(key))),
+            // A key's place is its last first-page assignment's, not a later page's (`activity-box-builder-at.ts:33-37`).
+            skinparam: new Map(assignments.map((a) => [a.key, a.order])),
             styles: declarationOrder.styles.filter((_, i) => keptStyles[i]),
           },
         }),

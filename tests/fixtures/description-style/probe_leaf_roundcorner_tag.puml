@@ -1,0 +1,7 @@
+@startuml
+<style>
+.round { RoundCorner 20 }
+</style>
+component a <<round>>
+component b
+@enduml

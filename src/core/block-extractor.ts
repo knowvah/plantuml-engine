@@ -108,7 +108,7 @@ export interface UmlSource {
    * (`svg-graphics-core.ts#seedOf`). {@link lines} is the DIRECTIVE-STRIPPED
    * interior, so seeding over it omits directive lines and diverges from the
    * jar's seed for any diagram carrying one (surfacing as a mismatched
-   * shadow/gradient/uid id). Populated by `index.ts#umlSourceOfBlock`; absent
+   * shadow/gradient/uid id). Populated by `uml-source-of-block.ts#umlSourceOfBlock`; absent
    * for a hand-built literal fixture (the seed falls back to the wrapped
    * {@link lines}, unchanged for the directive-free diagrams those fixtures
    * always are).
@@ -129,7 +129,7 @@ export interface UmlSource {
    * style engine while parsing (mindmap, `mindmap-style-builder.ts`, D2)
    * needs them at `parse()` time, where the directive-stripped
    * {@link lines} no longer carry them. Populated by
-   * `index.ts#umlSourceOfBlock`; absent for a hand-built literal fixture,
+   * `uml-source-of-block.ts#umlSourceOfBlock`; absent for a hand-built literal fixture,
    * which reads as "no skin, no skinparam, no style".
    */
   readonly styleSource?: Pick<

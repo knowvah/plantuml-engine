@@ -101,6 +101,10 @@ const ZERO: readonly string[] = [
   'ptw-leaf-newline',
   'ptw-leaf-newline-title-font',
   'ptw-newline',
+  // 2026-12-01 dsq T4 (#280): a `package` leaf's symbol is the command's `USymbols.fromString(symbol, skinParam)`,
+  // `PACKAGE` whatever the package style (`USymbols.java:130-131`), so its title reads `{package_, title}`, bold. The
+  // style now comes from the entity's `getUSymbol()` (`EntityImageDescription.java:142-147`), not the theme's style.
+  'ptw-psr-leaf',
 ];
 
 interface OpenRow {
@@ -117,11 +121,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   'ptw-nested': { maxDiffs: 39, maxComments: 0, reason: "#278: an empty sub-package precedes its cluster's leaves" },
   // 2026-11-24 ptw T2b push-forward side findings, each reproduced with no wrap setting.
   'ptw-elk': { maxDiffs: 39, maxComments: 0, reason: '#279: ELK lays out an empty package unlike the jar' },
-  'ptw-psr-leaf': {
-    maxDiffs: 1,
-    maxComments: 0,
-    reason: '#280: a package element under packageStyle rect is not bold',
-  },
 };
 
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());

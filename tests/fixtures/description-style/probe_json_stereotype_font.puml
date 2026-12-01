@@ -1,0 +1,8 @@
+@startuml
+<style>
+json { stereotype { FontColor red } }
+</style>
+json J <<tagged>> {
+  "a": 1
+}
+@enduml

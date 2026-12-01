@@ -19,6 +19,7 @@ import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
 import type { SName } from '../style/SName.js';
+import { usymbolSNames } from '../style/usymbol-snames.js';
 import type { Style } from '../style/Style.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
@@ -33,22 +34,28 @@ export interface ClusterHeaderResult {
   readonly stereo: TextBlock;
 }
 
+/**
+ * The members of the group entity the title and stereotype queries read; description's entity-less test nodes pass
+ * an adapter (dsq D2).
+ */
+export type ClusterHeaderGroup = Pick<Entity, 'getGroupType' | 'getUSymbol' | 'getStereotype' | 'getStereostyles'>;
+
 /** `getSignature` (`ClusterHeader.java:152-165`), the title's query: the state name, a symbol's composite title, the package's. */
-function getSignature(styleName: SName, g: Entity): StyleQuery {
+function getSignature(styleName: SName, g: ClusterHeaderGroup): StyleQuery {
   if (g.getGroupType() === GroupType.STATE) return StyleQueries.STATEDIAG_STATE_NAME; // ClusterHeader.java:156-157
   const symbol = g.getUSymbol();
   if (symbol !== undefined) {
-    return StyleQueries.COMPOSITE_TITLE.add(styleName).addSNames(...(symbol.getSNames() as readonly SName[])); // :158-159
+    return StyleQueries.COMPOSITE_TITLE.add(styleName).addSNames(...usymbolSNames(symbol)); // :158-159
   }
   if (g.getGroupType() === GroupType.PACKAGE) return StyleQueries.PACKAGE_TITLE.add(styleName); // ClusterHeader.java:162-163
 
   return StyleQueries.COMPOSITE_TITLE.add(styleName); // ClusterHeader.java:164-165
 }
 
-/** The title's merged style, with the stereotype and stereostyles. @see ClusterHeader.java:113-119 */
+/** The title's merged style, with the stereotype and stereostyles. @see ClusterHeader.java:145-150 */
 export function getStyle(
   styleName: SName,
-  g: Entity,
+  g: ClusterHeaderGroup,
   skinParam: Pick<LeafImageSkinParam, 'getCurrentStyleBuilder'>,
 ): Style {
   const style = skinParam
@@ -58,8 +65,29 @@ export function getStyle(
   return style;
 }
 
+/**
+ * The stereotype labels' style: the group's default definition for its own `USymbol` and `GroupType`, for the
+ * stereotype itself, on the diagram's builder.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:210-214
+ */
+export function getStereoStyle(
+  styleName: SName,
+  g: ClusterHeaderGroup,
+  skinParam: Pick<LeafImageSkinParam, 'getCurrentStyleBuilder'>,
+): Style {
+  const style = skinParam
+    .getCurrentStyleBuilder()
+    .getMergedStyle(
+      Cluster.getDefaultStyleDefinition(styleName, g.getUSymbol(), g.getGroupType()).forStereotypeItself(
+        g.getStereotype(),
+      ),
+    );
+  if (style === undefined) throw new Error('NullPointerException: no stereotype style merged for the group');
+  return style;
+}
+
 /** `getTitleBlock`: `label.create9(fontConfiguration, alignment, g.getSkinParam(), style.wrapWidth())` -- upstream
- *  927f7531ddf wraps the title at the title style's `MaximumWidth`. @see ClusterHeader.java:117-145 */
+ *  927f7531ddf wraps the title at the title style's `MaximumWidth`. @see ClusterHeader.java:116-143 */
 function getTitleBlock(styleName: SName, g: Entity, skinParam: LeafImageSkinParam): TextBlock {
   const label = g.getDisplay();
   const style = getStyle(styleName, g, skinParam);
@@ -76,7 +104,7 @@ function getTitleBlock(styleName: SName, g: Entity, skinParam: LeafImageSkinPara
   );
 }
 
-/** The labels `getStereoBlockWithoutLegend` draws, none when the block is empty. @see ClusterHeader.java:160-176 */
+/** The labels `getStereoBlockWithoutLegend` draws, none when the block is empty. @see ClusterHeader.java:183-208 */
 function drawnStereotypeLabels(
   g: Entity,
   skinParam: LeafImageSkinParam,
@@ -92,7 +120,7 @@ function drawnStereotypeLabels(
   return portionShower.getVisibleStereotypeLabels(g) ?? [];
 }
 
-/** `getStereoBlockWithoutLegend`. @see ClusterHeader.java:152-190 */
+/** `getStereoBlockWithoutLegend`. @see ClusterHeader.java:182-220 */
 function getStereoBlock(
   styleName: SName,
   g: Entity,
@@ -105,15 +133,7 @@ function getStereoBlock(
   const visibleStereotypes = drawnStereotypeLabels(g, skinParam, portionShower);
   if (visibleStereotypes.length === 0) return TextBlockUtils.empty(0, 0);
 
-  // ClusterHeader.java:209-213: `Cluster.getDefaultStyleDefinition(diagram, uSymbol, groupType)`, for a group with no
-  // `USymbol` (`getSignature` refuses one).
-  const style = skinParam
-    .getCurrentStyleBuilder()
-    .getMergedStyle(
-      Cluster.getDefaultStyleDefinition(styleName, undefined, g.getGroupType()).forStereotypeItself(g.getStereotype()),
-    );
-  if (style === undefined) throw new Error('NullPointerException: no stereotype style merged for the group');
-
+  const style = getStereoStyle(styleName, g, skinParam);
   const fontConfiguration = bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet()));
   const horizontalAlignment = getStyle(styleName, g, skinParam).getHorizontalAlignment() ?? HorizontalAlignment.LEFT;
   return Display.create(visibleStereotypes).create(

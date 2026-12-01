@@ -1,0 +1,10 @@
+@startuml
+<style>
+component {
+  stereotype { FontColor red }
+}
+.tag { FontColor blue }
+</style>
+component a <<tag>>
+node n <<tag>>
+@enduml

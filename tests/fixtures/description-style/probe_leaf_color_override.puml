@@ -1,0 +1,9 @@
+@startuml
+<style>
+component { BackgroundColor pink; LineColor green }
+</style>
+component a #lightgreen;line:red;text:blue
+component b #yellow
+node n #line.dashed:orange
+a --> b
+@enduml

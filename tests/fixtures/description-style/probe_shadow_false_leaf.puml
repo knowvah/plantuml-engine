@@ -1,0 +1,8 @@
+@startuml
+skinparam shadowing true
+<style>
+.flat { Shadowing false }
+</style>
+component a <<flat>>
+component b
+@enduml

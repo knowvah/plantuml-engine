@@ -18,8 +18,16 @@ import { resolveElementFontSize } from '../../theme.js';
 import { isTransparentColor, type Paint } from '../../paint.js';
 import { FontStyle, type FontConfiguration } from '../../klimt/shape/UText.js';
 import { ActorStyle } from '../../skin/ActorStyle.js';
-import { ComponentStyle, PackageStyle, fromString, packageStyleToUSymbol } from './USymbols.js';
+import {
+  ACTOR_STICKMAN_BUSINESS,
+  ComponentStyle,
+  PackageStyle,
+  USECASE_BUSINESS,
+  fromString,
+  packageStyleToUSymbol,
+} from './USymbols.js';
 import type { SName } from '../../style/SName.js';
+import { usymbolSNames } from '../../style/usymbol-snames.js';
 import { resolveDescriptionUSymbol } from '../../svek/image/EntityImageDescription.js';
 import type { USymbol as UpstreamUSymbol } from './USymbol.js';
 import type { USymbol } from '../../descriptive-keywords.js';
@@ -114,16 +122,29 @@ export function resolvePackageStyle(theme: Pick<Theme, 'packageStyle'>): Package
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbols.java#fromString
  */
 export function symbolSNames(symbol: USymbol, theme: Theme): readonly SName[] | undefined {
-  if (symbol === 'usecase-business') return ['usecase', 'business'];
+  const leaf = descriptionLeafUSymbol(symbol, theme);
+  return leaf === undefined ? undefined : usymbolSNames(leaf);
+}
+
+/**
+ * The `USymbol` an `EntityImageDescription` leaf draws for a record's keyword, for a node with no core entity to ask
+ * (`Entity#getUSymbol`, `Entity.java:409-417`). Undefined where `USymbols.fromString` has no symbol.
+ *
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbols.java#fromString
+ */
+export function descriptionLeafUSymbol(symbol: USymbol, theme: Theme): UpstreamUSymbol | undefined {
+  // `Entity.java:410-411`: a business use case's leaf type answers `USECASE_BUSINESS`.
+  if (symbol === 'usecase-business') return USECASE_BUSINESS;
   // `actor/` is `ACTOR_STICKMAN_BUSINESS` whatever the style (`USymbols.java`), whose name is `business` alone.
-  if (symbol === 'actor-business') return ['business'];
-  const usymbol = fromString(
-    upstreamKeyword(symbol),
-    resolveActorStyle(theme.actorStyle),
-    mapComponentStyle(theme.componentStyle),
-    resolvePackageStyle(theme),
+  if (symbol === 'actor-business') return ACTOR_STICKMAN_BUSINESS;
+  return (
+    fromString(
+      upstreamKeyword(symbol),
+      resolveActorStyle(theme.actorStyle),
+      mapComponentStyle(theme.componentStyle),
+      resolvePackageStyle(theme),
+    ) ?? undefined
   );
-  return usymbol?.getSNames() as readonly SName[] | undefined;
 }
 
 /** Resolves the `USymbol` for a description-diagram node/container symbol,

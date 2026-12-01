@@ -24,6 +24,7 @@ import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
 import { GUILLEMET_DEFAULT, manageGuillemet, type GuillemetPair } from '../../core/text/Guillemet.js';
 import type { Theme } from '../../core/theme.js';
+import { styleFont } from './description-entity-style.js';
 import type { DescriptiveNode } from './ast.js';
 import { bareEntityName } from './namespace-groups.js';
 import { rawStereotypeLabels } from './parse-helpers.js';
@@ -113,7 +114,8 @@ export function jsonImageFor(node: EntityImageSubject, env: LeafImageEnv, uid = 
     json: node.jsonValue,
     style,
     styleHeader,
-    stereoFont: env.objectStereotypeFont,
+    // dsq T5: `getStereotypeFontConfiguration` reads the json stereotype's style (`EntityImageJson.java:138-141`).
+    stereoFont: styleFont(node.entityStyle?.jsonStereo) ?? env.objectStereotypeFont,
     backColor: backColorOf(node),
   });
 }
@@ -130,7 +132,8 @@ export function mapImageFor(node: EntityImageSubject, env: LeafImageEnv, uid = '
     map: node.mapBodier?.getMap() ?? new Map(),
     style,
     styleHeader,
-    stereoFont: env.objectStereotypeFont,
+    // dsq T5: the map stereotype's style (`EntityImageMap.java:136-140`).
+    stereoFont: styleFont(node.entityStyle?.mapStereo) ?? env.objectStereotypeFont,
     lineColor: lineColorOf(node),
     backColor: backColorOf(node),
   });
