@@ -1,0 +1,7 @@
+@startuml
+<style>
+.narrow { MaximumWidth 60 }
+</style>
+rectangle "a rather long description that wraps" as a <<narrow>>
+rectangle "another long description here" as b
+@enduml

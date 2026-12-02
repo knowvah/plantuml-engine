@@ -87,15 +87,14 @@
  *    `EntityImageState`/`EntityImageStateCommon`, none of which are
  *    ported in this codebase yet (a state-diagram mission's job, not
  *    this one's).
- *  - `getStyle`, `getDefaultStyleDefinition` — the upstream `Style`/
- *    `StyleBuilder`/`PName`/`SName`-as-real-type system these depend on
- *    does not exist in this codebase (grep confirms no
- *    `StyleQuery`/real `SName` type anywhere in `src/`) — a
- *    separate, unstarted mission. This port's `Cluster` accepts already-
- *    resolved style values (`ClusterStyleDefaults`) as a constructor
- *    input instead, mirroring this codebase's established Paint-for-
- *    HColor / SName-as-string adaptation (see `SymbolContext.ts`'s D9
- *    note, `USymbol.ts`'s `SName` doc).
+ *  - `getStyle` (`Cluster.java:387-392`) and `getDefaultStyleDefinition`
+ *    (`:288-298`) are ported as statics that take the group's parts
+ *    (builder, diagram style name, `USymbol`, `GroupType`, stereotype)
+ *    rather than the group, since this port's `Cluster` is not built
+ *    from an `Entity` (#303). `drawU` still reads already-resolved style
+ *    values (`ClusterStyleDefaults`), which each engine computes from
+ *    `getStyle`'s answer, mirroring this codebase's Paint-for-HColor
+ *    adaptation (see `SymbolContext.ts`'s D9 note).
  *  - `ClusterHeader` (svek/ClusterHeader.java) is not ported as a class:
  *    its job — building `title`/`stereo` `TextBlock`s from an `Entity`'s
  *    `Display`/`FontConfiguration`/creole markup — belongs to a BodyFactory-
@@ -119,8 +118,13 @@ import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import type { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import type { USymbol } from '../decoration/symbol/USymbol.js';
+import { PACKAGE } from '../decoration/symbol/USymbols.js';
+import type { Stereotype } from '../stereo/Stereotype.js';
+import type { Style } from '../style/Style.js';
+import type { StyleBuilder } from '../style/StyleBuilder.js';
 import { GroupType } from '../abel/GroupType.js';
 import type { SName } from '../style/SName.js';
+import { usymbolSNames } from '../style/usymbol-snames.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
 import { UComment } from '../klimt/shape/UComment.js';
@@ -195,7 +199,7 @@ export interface ClusterGroupInfo {
 
 /**
  * Already-resolved style facts `Cluster#drawU` would otherwise pull off
- * a `Style` object via `getStyle()` (unported — see module doc comment).
+ * a `Style` object via `getStyle()` (`Cluster.getStyle`; see module doc comment).
  */
 export interface ClusterStyleDefaults<C extends HColorOrPaint = Paint> {
   readonly shadowing: number;
@@ -317,11 +321,37 @@ export class Cluster {
     groupType: GroupType | undefined,
   ): StyleQuery {
     if (diagramStyleName === 'stateDiagram') return StyleQueries.STATEDIAG_STATE_GROUP;
-    if (symbol !== undefined)
-      return StyleQueries.GROUP.add(diagramStyleName).addSNames(...(symbol.getSNames() as readonly SName[]));
+    if (symbol !== undefined) return StyleQueries.GROUP.add(diagramStyleName).addSNames(...usymbolSNames(symbol));
     if (groupType === GroupType.PACKAGE) return StyleQueries.PACKAGE_GROUP.add(diagramStyleName);
 
     return StyleQueries.GROUP.add(diagramStyleName);
+  }
+
+  /**
+   * The group's style: its symbol's (`USymbols.PACKAGE` when it has none) with its stereotype, on `builder`, the
+   * diagram's `skinParam.getCurrentStyleBuilder()` upstream. Static with the group's parts as parameters: this port's
+   * `Cluster` takes resolved values, not the group (module doc, #303).
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:387-392
+   */
+  static getStyle(
+    builder: StyleBuilder,
+    diagramStyleName: SName,
+    groupSymbol: USymbol | undefined,
+    groupType: GroupType | undefined,
+    stereotype: Stereotype | undefined,
+  ): Style | undefined {
+    return builder.getMergedStyle(Cluster.getStyleQuery(diagramStyleName, groupSymbol, groupType, stereotype));
+  }
+
+  /** {@link getStyle}'s query. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:388-391 */
+  static getStyleQuery(
+    diagramStyleName: SName,
+    groupSymbol: USymbol | undefined,
+    groupType: GroupType | undefined,
+    stereotype: Stereotype | undefined,
+  ): StyleQuery {
+    const uSymbol = groupSymbol ?? PACKAGE;
+    return Cluster.getDefaultStyleDefinition(diagramStyleName, uSymbol, groupType).withStereotype(stereotype);
   }
 
   constructor(

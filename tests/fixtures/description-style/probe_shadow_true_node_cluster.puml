@@ -1,0 +1,8 @@
+@startuml
+<style>
+.shadow { Shadowing true }
+</style>
+node N <<shadow>> {
+  component a
+}
+@enduml

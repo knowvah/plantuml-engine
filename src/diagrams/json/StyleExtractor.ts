@@ -152,7 +152,7 @@ export function payloadOf(extractor: StyleExtractor): readonly string[] {
 /**
  * The lines upstream's `StyleExtractor` iterates: `UmlSource#iterator2()`, the
  * block's preprocessed source with `@start`/`@end` (`UmlSource.seedSourceLines`,
- * populated by `index.ts#umlSourceOfBlock`). A hand-built `UmlSource` carries
+ * populated by `uml-source-of-block.ts#umlSourceOfBlock`). A hand-built `UmlSource` carries
  * only the interior `lines`, so the missing wrapper lines are restored --
  * without them {@link payloadOf} would drop real payload.
  */

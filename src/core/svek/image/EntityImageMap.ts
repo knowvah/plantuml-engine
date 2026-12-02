@@ -32,6 +32,8 @@ import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Pragma } from '../../skin/Pragma.js';
 import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { EntityDecorationInfo } from '../DecorateEntityImage.js';
 import type { Ports } from '../Ports.js';
 import { ShapeType } from '../ShapeType.js';
@@ -47,6 +49,11 @@ const MAP_X_MARGIN_CIRCLE = 5;
 export const MAP_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_MAP;
 /** `getStyleHeader`'s query. @see EntityImageMap.java:152-154 */
 export const MAP_HEADER_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_MAP_HEADER;
+/** `getStereotypeFontConfiguration`'s query: `getStyleQuery().add(stereotype).forStereotypeItself(stereotype)`.
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageMap.java:136-140 */
+export function mapStereotypeStyleQuery(stereotype: Stereotype | undefined): StyleQuery {
+  return MAP_STYLE_SIGNATURE.add('stereotype').forStereotypeItself(stereotype);
+}
 
 /** What `EntityImageMap`'s constructor and `drawU` read off the entity, resolved by the caller. */
 export interface EntityImageMapParams {

@@ -20,6 +20,10 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:1092
  */
 export interface ThemeGraphColorsC {
+  // Code review: this JSDoc still names the deleted style-cascade-description.ts as the writer of
+  // descriptionCascadeArrowColor and the `<style> arrow` half of descriptionArrowTagCascade; nothing in src writes them
+  // from `<style>` now (only a caller or skinparam arrow<<tag>> does). Revisit if the d.ts byte-identity constraint
+  // (dsq D4) is lifted (#312/#313).
   /** gtc T2b: `<style> arrow { LineColor }` over a description diagram's link signature `{root, element,
    *  componentDiagram, arrow}` (`SvekEdge.java:816-821`); `style-cascade-description.ts`. Read by
    *  `description/renderer-edge.ts` below an inline link colour and above `theme.colors.arrow`. */

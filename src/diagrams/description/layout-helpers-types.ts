@@ -249,6 +249,8 @@ export interface DescriptionEdgeGeo {
   /** `DescriptiveLink.arrowStyle`, `.cardinalityStyle`, `.middleDecor`, `.supplementaryColors`. */
   arrowStyle?: Style;
   cardinalityStyle?: Style;
+  /** `DescriptiveLink.labelArrowStyle`: the svek label's wrap width (`SvekEdge.java:289-294`). */
+  labelArrowStyle?: Style;
   /** `Link.inverted` (`Link.java:145-147`). */
   linkInverted?: boolean;
   middleDecor?: MiddleDecor;

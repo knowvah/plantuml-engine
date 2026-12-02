@@ -16,7 +16,8 @@ import { elementGradient } from '../../core/theme-element-resolve.js';
 import { bareEntityName } from './namespace-groups.js';
 import { resolveArrowLabelFont, resolveCardinalityFont } from '../../core/arrow-label-font.js';
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
-import { headPaint, styleFont, stylePaint } from './description-entity-style.js';
+import { headPaint, styleFont, stylePaint, svekLabelWrapWidth } from './description-entity-style.js';
+import { PAINT_NONE } from '../../core/svg.js';
 import { makeAtomImageResolverFor } from '../../core/creole-atoms-image-resolver.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { SvekEdgeEndText } from '../../core/svek/SvekEdge.js';
@@ -43,18 +44,20 @@ export function arrowLabelFontConfig(theme: Theme): FontConfiguration {
   return { family: font.family, size: font.size, color: font.color, styles };
 }
 
+/** The pre-dsq label font: `{root,element,<diagram>,arrow}`'s `FontColor` as the style engine wrote it to the theme. */
+function legacyLabelFont(theme: Theme): FontConfiguration {
+  const resolved = arrowLabelFontConfig(theme);
+  const scoped = theme.colors.elements?.arrow?.font;
+  return scoped === undefined ? resolved : { ...resolved, color: paintTextColor(scoped) };
+}
+
 /** `SvekEdge.java:260-262`: the link's own `Colors` mute the label font (TEXT). */
 function edgeLabelFont(edge: DescriptionEdgeGeo, theme: Theme): FontConfiguration {
-  const resolved = arrowLabelFontConfig(theme);
-  // dss T3a site 1: `{root,element,<diagram>,arrow}`'s `FontColor` as the style engine resolved it (`T2a`,
-  // `style-element-scope.ts`); `graph.arrowFontColor` is the flat path it supersedes (`GraphvizImageBuilder.java:234-235`).
-  const scoped = theme.colors.elements?.arrow?.font;
   // `getDefaultStyleDefinitionArrow(stereotype).getMergedStyle(link.getStyleBuilder()).getFontConfiguration`
-  // (`GraphvizImageBuilder.java:235-236`).
-  const font =
-    styleFont(edge.arrowStyle) ?? (scoped === undefined ? resolved : { ...resolved, color: paintTextColor(scoped) });
+  // (`GraphvizImageBuilder.java:235-236`); the theme's arrow font only for a link with no stored style (D2).
+  const font = styleFont(edge.arrowStyle) ?? legacyLabelFont(theme);
   // The link's own `Colors` mute the style-resolved font AFTER it (SvekEdge.java:260-262), so `text:` outranks the
-  // stereotype-signed arrow `FontColor` (`SvekEdge.java:816-821`), which outranks the theme's arrow font colour.
+  // stereotype-signed arrow `FontColor` (`SvekEdge.java:843-846`), which outranks the theme's arrow font colour.
   const color = edge.styleTextColor ?? (edge.arrowStyle === undefined ? tagStyle(edge, theme)?.fontColor : undefined);
   return color === undefined ? font : { ...font, color };
 }
@@ -120,7 +123,7 @@ function tabledLabelText(edge: DescriptionEdgeGeo, visibleStereotype: string | u
 
 /**
  * The stereotype-signed arrow style of a link: `getDefaultStyleDefinition(stereotype)` is the arrow signature
- * `.withStereotype(stereotype)` (`SvekEdge.java:816-821`). The link keeps one label (`DescriptiveLink.stereotype`);
+ * `.withStereotype(stereotype)` (`SvekEdge.java:843-846`). The link keeps one label (`DescriptiveLink.stereotype`);
  * the cascade is keyed by the cleaned tag (`StyleAtom#clean`).
  */
 function tagStyle(
@@ -177,8 +180,7 @@ function labelFields(
   theme: Theme,
   sprites: SpriteRegistry | undefined,
 ): Pick<SvekEdgeInput, 'linkInverted' | 'labelMaxWidth' | 'resolveAtomImage'> {
-  const styleWidth = edge.arrowStyle?.wrapWidth().getMaxWidth() ?? 0;
-  const maxWidth = styleWidth > 0 ? styleWidth : (theme.maxMessageSize ?? 0);
+  const maxWidth = svekLabelWrapWidth(edge.labelArrowStyle, theme.maxMessageSize);
   return {
     ...(edge.linkInverted === true ? { linkInverted: true } : {}),
     ...(maxWidth > 0 ? { labelMaxWidth: maxWidth } : {}),
@@ -208,11 +210,16 @@ function edgeLabel(edge: DescriptionEdgeGeo, theme: Theme, blockText: string | u
   };
 }
 
-/** `SvekEdge.java:874-876`, line colour: the bracket's, the link tag's, then the `arrow` signature's merged `LineColor`. */
+/**
+ * `SvekEdge.java:899-916`, line colour: the bracket's, else `Rainbow.build(styleLine)`'s, the link's merged arrow style
+ * with its stereotype (`getDefaultStyleDefinition(stereotype)`, `:843-846`). A link with no stored style keeps the
+ * pre-dsq theme expression whole: a hand-built AST (dsq D2), and a caller-themed `skinparam mode dark` render, which
+ * stays unannotated (`index.ts#layoutSync`), so a caller's `descriptionCascadeArrowColor` still reaches it (D4).
+ */
 function edgeLineColor(edge: DescriptionEdgeGeo, theme: Theme): Paint {
+  if (edge.styleColor !== undefined) return edge.styleColor;
+  if (edge.arrowStyle !== undefined) return stylePaint(edge.arrowStyle, 'LineColor') ?? PAINT_NONE;
   return (
-    edge.styleColor ??
-    stylePaint(edge.arrowStyle, 'LineColor') ??
     tagStyle(edge, theme)?.color ??
     elementGradient(theme, 'arrow', 'border') ??
     theme.colors.graph.descriptionCascadeArrowColor ??

@@ -745,14 +745,6 @@
       "upstream": "GeneralImageBuilder"
     },
     {
-      "file": "src/diagrams/description/description-entity-style.ts",
-      "upstream": "Cluster"
-    },
-    {
-      "file": "src/diagrams/description/description-entity-style.ts",
-      "upstream": "EntityImageDescription"
-    },
-    {
       "file": "src/diagrams/description/layout-helpers-types.ts",
       "upstream": "EntityImageNote"
     },

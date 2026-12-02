@@ -1,0 +1,9 @@
+@startuml
+<style>
+component { BackgroundColor pink }
+</style>
+skinparam componentBackgroundColor lightblue
+component a
+component b <<tag>>
+a --> b
+@enduml

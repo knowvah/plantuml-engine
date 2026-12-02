@@ -80,7 +80,7 @@ export function descriptionClusterTitleTable(
   const labelHeight = dimLabel.getWidth() > 0 ? truncated(dimLabel.getHeight() + suppHeight) : 0;
   // `getStyle().value(PName.MinimumWidth)` (`Cluster.java:262`).
   const minimumWidth = Math.ceil(
-    container.entityStyle?.cluster?.value('MinimumWidth').asDouble() ??
+    container.entityStyle?.cluster?.style.value('MinimumWidth').asDouble() ??
       resolveElementMinimumWidth(theme, container.symbol) ??
       0,
   );

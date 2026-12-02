@@ -425,12 +425,10 @@ export class DescriptionElkAdapter implements ElkDiagramAdapter {
     const { link } = this.resolved(linkId);
     if (link.label === undefined) return TextBlockUtils.empty(0, 0);
     // `getFontForLink`: the arrow style with the link's stereotype (`CucaDiagramFileMakerElk.java:157-163`).
-    const block = this.displayBlock(
-      link.label,
-      CreoleMode.SIMPLE_LINE,
-      this.maxMessageSize(),
-      styleFont(link.arrowStyle),
-    );
+    // `CucaDiagramFileMakerElk.java:220-222`: the arrow style's wrap width when set, else `maxMessageSize()`.
+    const styleWidth = link.arrowStyle?.wrapWidth();
+    const wrap = styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : this.maxMessageSize();
+    const block = this.displayBlock(link.label, CreoleMode.SIMPLE_LINE, wrap, styleFont(link.arrowStyle));
     // CucaDiagramFileMakerElk.java:158 (addVisibilityModifier's margin) then :228-229.
     const marged = TextBlockUtils.withMargin(block, LABEL_MARGIN, LABEL_MARGIN);
     // The `isEmpty` test of :228 is never true here: the margin above already makes the block non-empty.

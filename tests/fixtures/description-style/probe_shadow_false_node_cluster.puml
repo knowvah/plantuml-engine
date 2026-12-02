@@ -1,0 +1,12 @@
+@startuml
+skinparam shadowing true
+<style>
+.flat { Shadowing false }
+</style>
+node N <<flat>> {
+  component a
+}
+node M {
+  component b
+}
+@enduml

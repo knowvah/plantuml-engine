@@ -127,6 +127,7 @@ function assembleEdgeGeo(
   if (link.textColor !== undefined) geo.styleTextColor = link.textColor;
   if (link.arrowStyle !== undefined) geo.arrowStyle = link.arrowStyle;
   if (link.cardinalityStyle !== undefined) geo.cardinalityStyle = link.cardinalityStyle;
+  if (link.labelArrowStyle !== undefined) geo.labelArrowStyle = link.labelArrowStyle;
   if (link.middleDecor !== undefined) geo.middleDecor = link.middleDecor;
   if (link.inverted === true) geo.linkInverted = true;
   if (link.supplementaryColors !== undefined) geo.supplementaryColors = link.supplementaryColors;

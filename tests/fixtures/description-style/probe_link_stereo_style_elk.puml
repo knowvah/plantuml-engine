@@ -1,0 +1,17 @@
+@startuml
+!pragma layout elk
+<style>
+arrow {
+  .tagged {
+    LineColor red
+    LineThickness 3
+    FontColor blue
+  }
+}
+</style>
+component a
+component b
+component c
+a --> b <<tagged>> : tagged
+a --> c : plain
+@enduml

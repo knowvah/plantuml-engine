@@ -1,0 +1,7 @@
+@startuml
+<style>
+.wide { MinimumWidth 200 }
+</style>
+component a <<wide>>
+component b
+@enduml

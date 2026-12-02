@@ -1,0 +1,14 @@
+@startuml
+<style>
+package {
+  FontStyle italic
+}
+.bold { FontStyle bold }
+</style>
+package P {
+  component a
+}
+package Q <<bold>> {
+  component b
+}
+@enduml

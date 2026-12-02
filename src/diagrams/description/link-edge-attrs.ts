@@ -23,7 +23,7 @@ import { buildTextBlock } from '../../core/svek/image/EntityImageDescriptionText
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { edgeLabelSheetBlock } from '../../core/svek/edge-label-embed.js';
 import { sizingAtomImageResolverFor } from '../../core/svek/image/leaf-sizing-entity.js';
-import { styleFont } from './description-entity-style.js';
+import { styleFont, svekLabelWrapWidth } from './description-entity-style.js';
 import { LABEL_SHIELD } from '../../core/svek/extremity/MiddleCircleDecor.js';
 import type { DescriptiveLink } from './ast.js';
 import type { Theme } from '../../core/theme.js';
@@ -74,6 +74,8 @@ interface MeasureCtx {
    *  resolves the `note` element's own font from it). Absent for callers
    *  that never build one -- see {@link EdgeFontSpecs.noteTheme}. */
   theme: Theme | undefined;
+  /** The main label's wrap width ({@link svekLabelWrapWidth}); absent for the dzeta, which measures no main label box. */
+  labelMaxWidth?: number;
 }
 
 /**
@@ -211,19 +213,10 @@ export function computeGraphSpacing(
   kermor = false,
   sprites?: SpriteDimsLookup,
 ): { nodeSep: number; rankSep: number } {
-  // `cardinalityFontSpec` is unused on this path -- `dzetaTexts`/
-  // `computeLinkDzeta` measure every text (main label AND qualifiers) at
-  // `ctx.fontSpec` uniformly, a pre-existing, named, verified-inert gap this
-  // task does not touch (see this file's own T7 doc comment above
-  // `dzetaTexts`). Filled with `fontSpec` only to satisfy `MeasureCtx`'s
-  // shape -- never read.
-  const ctx: MeasureCtx = {
-    fontSpec,
-    cardinalityFontSpec: fontSpec,
-    measurer,
-    sprites,
-    theme: undefined,
-  };
+  // `cardinalityFontSpec` is unused on this path -- `dzetaTexts`/`computeLinkDzeta` measure every text (main label AND
+  // qualifiers) at `ctx.fontSpec` uniformly, a pre-existing, named, verified-inert gap (see the T7 doc comment above
+  // `dzetaTexts`). Filled with `fontSpec` only to satisfy `MeasureCtx`'s shape -- never read.
+  const ctx: MeasureCtx = { fontSpec, cardinalityFontSpec: fontSpec, measurer, sprites, theme: undefined };
   let maxHorizontal = 0;
   let maxVertical = 0;
   for (const link of links) {
@@ -277,7 +270,7 @@ function measureMainLabelBox(text: string, isSelfLoop: boolean, ctx: MeasureCtx)
   const font: FontConfiguration = { color: '#000000', styles: new Set(), ...ctx.fontSpec };
   const parsed = parseWithNewlines(Pragma.createEmpty(), text)!;
   const resolver = sizingAtomImageResolverFor(ctx.sprites)(font);
-  const maxWidth = ctx.theme?.maxMessageSize ?? 0;
+  const maxWidth = ctx.labelMaxWidth ?? 0;
   const textBlock = (lines: readonly string[]): TextBlock =>
     buildTextBlock(lines.join('\n'), font, HorizontalAlignment.CENTER, resolver, maxWidth);
   // ele T2a: a `{{` line reserves the stacked block `SvekEdge#drawLabelBlock` draws (`CreoleParser.java:146-170`).
@@ -505,6 +498,7 @@ export function buildLinkEdgeAttributes(
     measurer,
     sprites,
     theme: fonts.noteTheme,
+    labelMaxWidth: svekLabelWrapWidth(link.labelArrowStyle, fonts.noteTheme?.maxMessageSize),
   };
   const attrs: NonNullable<DotInputEdge['attributes']> = { minLen: link.length - 1 };
   // `-[hidden]-` does NOT produce `style=invis`, despite the name. Upstream

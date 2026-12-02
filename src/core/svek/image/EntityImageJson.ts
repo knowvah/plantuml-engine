@@ -40,6 +40,8 @@ import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Pragma } from '../../skin/Pragma.js';
 import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
+import type { StyleQuery } from '../../style/StyleQuery.js';
+import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { EntityDecorationInfo } from '../DecorateEntityImage.js';
 import { ShapeType } from '../ShapeType.js';
 import { buildTextBlock } from './EntityImageDescriptionTextBlock.js';
@@ -89,6 +91,11 @@ export interface EntityImageJsonParams {
 export const JSON_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_JSON;
 /** `getStyleHeader`'s query. @see EntityImageJson.java:154-156 */
 export const JSON_HEADER_STYLE_SIGNATURE = StyleQueries.OBJECTDIAG_JSON_HEADER;
+/** `getStereotypeFontConfiguration`'s query: `getStyleQuery().add(stereotype).forStereotypeItself(stereotype)`.
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageJson.java:138-141 */
+export function jsonStereotypeStyleQuery(stereotype: Stereotype | undefined): StyleQuery {
+  return JSON_STYLE_SIGNATURE.add('stereotype').forStereotypeItself(stereotype);
+}
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageJson.java:79 */
 export class EntityImageJson implements Stencil {

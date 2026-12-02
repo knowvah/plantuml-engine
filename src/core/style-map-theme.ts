@@ -25,7 +25,6 @@ import {
   resolveGlobalBorder,
 } from './style-map-element.js';
 import { computeClassStyleCascadeOverrides } from './style-cascade-class.js';
-import { computeDescriptionStyleCascadeOverrides } from './style-cascade-description.js';
 import { computeStateLeafStyleCascadeOverrides } from './style-cascade-class-state-leaf.js';
 // T11 (cdd3): moved to a sibling module (500-line cap on style-cascade-
 // class.ts) -- see that file's own doc comment.
@@ -52,7 +51,6 @@ function computeGraphOverride(styleMap: StyleMap, base: Theme): Partial<GraphCol
   // B4 (A2s): `skinparam wrapWidth` seeds the MaximumWidth cascade defaults;
   // an explicit <style> MaximumWidth still wins (per-field ??= inside).
   Object.assign(graphOverride, computeClassStyleCascadeOverrides(styleMap, base.wrapWidth));
-  Object.assign(graphOverride, computeDescriptionStyleCascadeOverrides(styleMap));
   Object.assign(graphOverride, computeStateLeafStyleCascadeOverrides(styleMap));
   // D3/D4 (T2 + T6): `<style> arrow { FontName/FontSize/FontStyle }` cascade
   // -- all three fields land in `graphOverride`, mirroring
