@@ -18,8 +18,8 @@ const read = (name: string, ext: string): string => readFileSync(new URL(`${name
 
 /** The page's `<text>` values, without the footer the error-page ruling exempts. */
 function pageText(svg: string): string[] {
-  return (svg.match(/<text[^>]*>[^<]*<\/text>/g) ?? [])
-    .map((t) => t.replace(/<[^>]+>/g, ''))
+  return [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
+    .map((m) => m[1] ?? '')
     .filter((t) => !/^(PlantUML|plantuml-engine) version/.test(t) && !t.startsWith('[From ') && t.trim() !== '');
 }
 
