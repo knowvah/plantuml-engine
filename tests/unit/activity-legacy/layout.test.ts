@@ -1,17 +1,26 @@
 /**
- * laep T2b: the geometry `layoutActivityLegacy` hands the renderer, against the positions the jar drew
- * (cached `in.svg` of the rows; the jar's frame is ours plus a constant translation, which T2c owns, so the
- * checks are distances inside one frame and the numbers the engine reports).
+ * laep T2b: the solved root pass of a legacy activity diagram, against the positions the jar drew (cached `in.svg` of
+ * the rows; the jar's frame is ours plus a constant translation, which `SvekResult#calculateDimension` owns, so the
+ * checks are distances inside one frame). Since sdc T9a the pass is the core svek driver's (`dotOf`), read before
+ * `calculateDimension` moves it.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { EntityImageSimpleEmpty } from '../../../src/core/svek/EntityImageSimpleEmpty.js';
+import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
+import { SvekResult } from '../../../src/core/svek/SvekResult.js';
 import { activityLegacyPlugin } from '../../../src/diagrams/activity-legacy/index.js';
 import { layoutActivityLegacy } from '../../../src/diagrams/activity-legacy/layout.js';
-import { MEASURER, parseThroughPreprocessor, rowSource } from '../../helpers/legacy-activity-dot.js';
+import { dotOf, MEASURER, parseThroughPreprocessor, rowSource } from '../../helpers/legacy-activity-dot.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { emptyDiagram } from './helpers.js';
+import { compareSvg } from '../../oracle/svg-conformance/compare.js';
+import { renderLegacy } from '../../helpers/legacy-activity-render.js';
 
-const geometryOf = (slug: string) =>
-  layoutActivityLegacy(parseThroughPreprocessor(rowSource('activity', slug)), MEASURER);
+const FIXTURES = join(import.meta.dirname, 'fixtures');
+
+const geometryOf = (slug: string) => dotOf(parseThroughPreprocessor(rowSource('activity', slug)));
 
 describe('layoutActivityLegacy', () => {
   it('bokuba-91-poda774: one column, the jar ranks 60/72/48/48/72 apart (oracle in.svg tops 6/66/138/186/234/306)', () => {
@@ -32,15 +41,16 @@ describe('layoutActivityLegacy', () => {
   it('bokuba-91-poda774: the first spline starts under the start circle (oracle path M86.37,26.44 - 7, 6)', () => {
     const edge = geometryOf('bokuba-91-poda774').edges[0]!;
 
-    expect(edge.points[0]!.x).toBeCloseTo(79.37, 2);
-    expect(edge.points[0]!.y).toBeCloseTo(20.44, 2);
-    expect(edge.points.at(-1)!.y).toBeCloseTo(59.56, 2);
+    const points = edge.line.getSolved()!.points;
+    expect(points[0]!.x).toBeCloseTo(79.37, 2);
+    expect(points[0]!.y).toBeCloseTo(20.44, 2);
+    expect(points.at(-1)!.y).toBeCloseTo(59.56, 2);
     expect(edge.link.getEntity1().getName()).toBe('start');
   });
 
   it('cozepi-30-jenu085: two partitions boxed 66 wide around their nodes, 105 between the two activities', () => {
     const geometry = geometryOf('cozepi-30-jenu085');
-    const [first, second] = geometry.clusters;
+    const [first, second] = geometry.clusters.map((c) => ({ group: c.getGroup(), ...c.getRectangleArea()! }));
     const [start, a1, a2] = geometry.nodes;
 
     expect(first!.group.getName()).toBe('P1');
@@ -50,7 +60,11 @@ describe('layoutActivityLegacy', () => {
     expect(a1!.y - start!.y).toBe(60);
     expect(first!.x).toBeLessThan(a1!.x);
     expect(first!.y + first!.height).toBeLessThan(second!.y + second!.height);
-    expect(first!.label?.width).toBe(17);
+    // The title table's min corner `solveClusters` read (label centre less half its size), in the svek frame.
+    const title = geometry.clusters[0]!.getTitlePosition()!;
+    expect(title.x).toBeCloseTo(8.85, 9);
+    expect(title.y).toBe(-29);
+    expect(geometry.graph.clusters![0]!.titleTableWidth).toBe(17);
   });
 
   it('a note link keeps its label table centre (guzecu-01-didu313: two minlen 0 links, no label)', () => {
@@ -58,29 +72,57 @@ describe('layoutActivityLegacy', () => {
 
     expect(geometry.edges).toHaveLength(4);
     expect(geometry.edges.filter((e) => e.link.getLength() === 1)).toHaveLength(2);
-    expect(geometry.edges.every((e) => e.points.length >= 4)).toBe(true);
+    expect(geometry.edges.every((e) => e.line.getSolved()!.points.length >= 4)).toBe(true);
   });
 
   it('a labelled link reports the label centre (petora-44-nafe514: [true] is 20 wide)', () => {
     const geometry = geometryOf('petora-44-nafe514');
-    const labelled = geometry.edges.filter((e) => e.labelX !== undefined);
+    const labelled = geometry.edges.filter((e) => e.line.getSolved()!.labelX !== undefined);
+    const widthOf = (id: string) => geometry.graph.edges.find((g) => g.id === id)?.attributes?.labelWidth;
 
     expect(labelled.length).toBeGreaterThan(0);
-    expect(labelled.some((e) => e.labelWidth === 20)).toBe(true);
+    expect(labelled.some((e) => widthOf(e.line.id) === 20)).toBe(true);
   });
 
   it('a diagram with nothing in it is the 10x10 of EntityImageSimpleEmpty', () => {
-    const geometry = layoutActivityLegacy(emptyDiagram(), MEASURER);
+    const block = layoutActivityLegacy(emptyDiagram(), MEASURER);
+    const dim = block.calculateDimension(new MeasurerStringBounder(MEASURER));
 
-    expect([geometry.width, geometry.height, geometry.nodes.length]).toEqual([10, 10, 0]);
+    expect(block).toBeInstanceOf(EntityImageSimpleEmpty);
+    expect([dim.getWidth(), dim.getHeight()]).toEqual([10, 10]);
+  });
+
+  it('an empty partition alone is a group, not a degenerated diagram (DotData.java:68-70): muted to a node, as the jar', () => {
+    // `printGroup` mutes it to an EMPTY_PACKAGE node (GraphvizImageBuilder.java:416-418), so the pass lays one node
+    // out; the jar's svg is `scripts/oracle-render.sh`'s.
+    const puml = readFileSync(join(FIXTURES, 'empty-partition-alone.puml'), 'utf8');
+    const oracle = readFileSync(join(FIXTURES, 'empty-partition-alone.svg'), 'utf8');
+
+    expect(dotOf(parseThroughPreprocessor(puml)).nodes.map((n) => n.entity.getName())).toEqual(['P']);
+    expect(compareSvg(renderLegacy(puml), oracle, 'deterministic').diffs).toEqual([]);
+  });
+
+  it('a note embedding another legacy activity ({{ }}) draws both, each through its own maker, as the jar', () => {
+    // Two makers, two `Bibliotekon`s and colour sequences: the nested one draws `ent0001`-numbered ids of its own.
+    const puml = readFileSync(join(FIXTURES, 'nested-legacy-note.puml'), 'utf8');
+    const oracle = readFileSync(join(FIXTURES, 'nested-legacy-note.svg'), 'utf8');
+    const svg = renderLegacy(puml);
+
+    expect(compareSvg(svg, oracle, 'deterministic').diffs).toEqual([]);
+    const href = /<image [^>]*xlink:href="data:image\/svg\+xml;base64,([^"]+)"/.exec(svg)![1]!;
+    const nested = atob(href);
+    expect(nested.match(/<ellipse /g)).toHaveLength(3);
+    expect(nested).toContain('>B</text>');
   });
 
   it('the plugin lays out through layoutActivityLegacy', () => {
     const diagram = parseThroughPreprocessor(rowSource('activity', 'bokuba-91-poda774'));
-    const { geometry } = activityLegacyPlugin.layoutSync(diagram, defaultTheme, MEASURER);
+    const { textBlock } = activityLegacyPlugin.layoutSync(diagram, defaultTheme, MEASURER);
 
-    expect(geometry.nodes).toHaveLength(6);
-    expect(geometry.dot.rankDir).toBeUndefined();
+    expect(textBlock).toBeInstanceOf(SvekResult);
+    const factory = (textBlock as SvekResult).getDotStringFactory();
+    expect(factory.getBibliotekon().allNodes()).toHaveLength(6);
+    expect(factory.getDotInput()!.rankDir).toBeUndefined();
   });
 
   it('an autarkic group is one leaf of the parent pass: start and the 61.625 x 115 group (fozoxu-26-fibu076)', () => {

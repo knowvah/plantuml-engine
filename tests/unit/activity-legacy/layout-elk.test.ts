@@ -11,11 +11,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ElkBackend } from '../../../src/core/elk/elk-backend.js';
 import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../../src/core/elk/layout-services.js';
 import { loadElk } from '../../../src/core/elk/load-elk.js';
+import { MyElkDrawing } from '../../../src/core/elk/MyElkDrawing.js';
+import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
+import { SvekResult } from '../../../src/core/svek/SvekResult.js';
 import { activityLegacyPlugin } from '../../../src/diagrams/activity-legacy/index.js';
 import { renderSync } from '../../../src/index.js';
 import { layoutActivityLegacy } from '../../../src/diagrams/activity-legacy/layout.js';
 import { calculateMargin } from '../../../src/diagrams/activity-legacy/renderer-document.js';
-import { MEASURER, parseThroughPreprocessor } from '../../helpers/legacy-activity-dot.js';
+import { MEASURER, parseThroughPreprocessor, rootPassOf } from '../../helpers/legacy-activity-dot.js';
 
 const FIXTURES = join(import.meta.dirname, '../../fixtures/activity-legacy');
 
@@ -42,18 +45,18 @@ describe('layoutActivityLegacy under !pragma layout elk', () => {
 
   it("returns the MyElkDrawing, sized as the jar's svg less the document margins", () => {
     const diagram = diagramOf('pragma-elk');
-    const geometry = layoutActivityLegacy(diagram, MEASURER, elk);
+    const block = layoutActivityLegacy(diagram, MEASURER, elk);
     const margin = calculateMargin(diagram);
     const [jarWidth, jarHeight] = jarSizeOf('pragma-elk');
 
-    expect(geometry.elk).toBeDefined();
-    expect(geometry.nodes).toEqual([]);
-    expect(geometry.dot).toEqual({ nodes: [], edges: [] });
-    expect(geometry.width).toBeCloseTo(49.0125, 3);
-    expect(geometry.height).toBe(173);
+    expect(block).toBeInstanceOf(MyElkDrawing);
+    const dim = block.calculateDimension(new MeasurerStringBounder(MEASURER));
+    const [width, height] = [dim.getWidth(), dim.getHeight()];
+    expect(width).toBeCloseTo(49.0125, 3);
+    expect(height).toBe(173);
     // `SvgGraphics#ensureVisible`: the canvas is `(int) x + 1` of the margined block (svg-graphics-core.ts:179-182).
-    expect(Math.trunc(geometry.width + margin.getLeft() + margin.getRight()) + 1).toBe(jarWidth);
-    expect(Math.trunc(geometry.height + margin.getTop() + margin.getBottom()) + 1).toBe(jarHeight);
+    expect(Math.trunc(width + margin.getLeft() + margin.getRight()) + 1).toBe(jarWidth);
+    expect(Math.trunc(height + margin.getTop() + margin.getBottom()) + 1).toBe(jarHeight);
   });
 
   it('runs no simplifier: an inner activity stays a group (an ELK cluster)', () => {
@@ -65,10 +68,10 @@ describe('layoutActivityLegacy under !pragma layout elk', () => {
 
   it('a diagram without the pragma keeps the svek path, backend or not', () => {
     const diagram = diagramOf('lap-basic');
-    const geometry = layoutActivityLegacy(diagram, MEASURER, elk);
+    const block = layoutActivityLegacy(diagram, MEASURER, elk);
 
-    expect(geometry.elk).toBeUndefined();
-    expect(geometry.nodes.map((n) => n.entity)).toEqual(diagram.leafs());
+    expect(block).toBeInstanceOf(SvekResult);
+    expect(rootPassOf(block).nodes.map((n) => n.entity)).toEqual(diagram.leafs());
   });
 });
 

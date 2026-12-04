@@ -28,7 +28,7 @@ import type { Style } from '../../core/style/Style.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
-import { lightPaintOf } from './renderer-edge.js';
+import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
 
 /** `DiagramType.CLASS.getStyleName()`: `MyElkCluster#getMagneticBorder`'s fixed diagram type. @see MyElkCluster.java:138 */
 const MAGNETIC_BORDER_STYLE_NAME: SName = 'classDiagram';

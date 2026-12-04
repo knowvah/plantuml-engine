@@ -27,6 +27,7 @@ import type { Url } from '../../url/Url.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import { asPaintColor, applyBack, applyFore, mergedStyleOf, styleColor } from './leaf-image-support.js';
+import { NullPointerException } from '../../real/AbstractReal.js';
 
 /** The octagon `SvekNode#getPolygon` answers: a shape with a shadow. */
 export interface OctagonPolygon extends UShape {
@@ -35,8 +36,14 @@ export interface OctagonPolygon extends UShape {
 
 /** The slice of `Bibliotekon` this image reads: `getNode(entity).getPolygon()`, null when there is none. */
 export interface NodePolygons {
-  getNode(entity: Entity): { getPolygon(): OctagonPolygon | undefined };
+  getNode(entity: Entity): { getPolygon(): OctagonPolygon | undefined } | undefined;
 }
+
+/**
+ * A registry whose every node has no polygon: what the ELK maker's leaf images read, since it creates a `SvekNode` per
+ * leaf that its path never solves (the octagon draws normal). @see CucaDiagramFileMakerElk.java:380
+ */
+export const NO_POLYGONS: NodePolygons = { getNode: () => ({ getPolygon: () => undefined }) };
 
 /** `CORNER`. @see EntityImageActivity.java:66 */
 export const CORNER = 25;
@@ -93,6 +100,7 @@ export class EntityImageActivity extends AbstractEntityImage {
   /** @see EntityImageActivity.java:110-121 */
   private drawOctagon(ug: UGraphic): UGraphic {
     const node = this.bibliotekon.getNode(this.getEntity());
+    if (node === undefined) throw new NullPointerException('NullPointerException: the octagon has no SvekNode');
     const octagon = node.getPolygon();
     if (octagon === undefined) return this.drawNormal(ug);
 

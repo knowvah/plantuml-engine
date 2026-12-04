@@ -15,12 +15,14 @@ import type { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/Clockwis
 import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
-import { STYLE_NAME } from './cheneer-edge-text.js';
+import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
 
 /** `TitledDiagram#calculateBackColor`. @see TitledDiagram.java:279-289 */
 export function calculateBackColor(diagram: ChenEerDiagram): HColorSimple | HColorGradient {
   const skinParam = diagram.getSkinParam();
-  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQuery.of3('root', 'document', STYLE_NAME))!;
+  const style = skinParam
+    .getCurrentStyleBuilder()
+    .getMergedStyle(StyleQuery.of3('root', 'document', getStyleName(diagram.getDiagramType())))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
   if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
   throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');

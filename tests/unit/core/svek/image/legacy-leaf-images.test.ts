@@ -9,7 +9,7 @@ import { Margins } from '../../../../../src/core/svek/image/EntityImageDescripti
 import { ShapeType } from '../../../../../src/core/svek/ShapeType.js';
 import { PortionShower } from '../../../../../src/core/cucadiagram/PortionShower.js';
 import { createEntityImageBlockInternal } from '../../../../../src/core/svek/GeneralImageBuilder.js';
-import { EntityImageActivity, type NodePolygons } from '../../../../../src/core/svek/image/EntityImageActivity.js';
+import { EntityImageActivity, NO_POLYGONS } from '../../../../../src/core/svek/image/EntityImageActivity.js';
 import { EntityImageBranch } from '../../../../../src/core/svek/image/EntityImageBranch.js';
 import { EntityImageCircleEnd } from '../../../../../src/core/svek/image/EntityImageCircleEnd.js';
 import { EntityImageCircleStart } from '../../../../../src/core/svek/image/EntityImageCircleStart.js';
@@ -19,8 +19,6 @@ import { LeafType } from '../../../../../src/core/abel/LeafType.js';
 import { Rankdir } from '../../../../../src/core/klimt/geom/Rankdir.js';
 import { UPolygon } from '../../../../../src/core/klimt/shape/UPolygon.js';
 import { drawnAt, leafNamed, parseLegacy, testStringBounder } from '../../../../helpers/legacy-leaf-images.js';
-
-const NO_POLYGONS: NodePolygons = { getNode: () => ({ getPolygon: () => undefined }) };
 
 /** `test-results/dot-cache/activity/bokuba-91-poda774/in.puml` (oracle `in.svg`, DOT `svek-1.dot`). */
 const BOKUBA = `@startuml

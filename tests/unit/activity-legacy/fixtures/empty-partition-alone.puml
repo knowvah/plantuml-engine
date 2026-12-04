@@ -1,0 +1,4 @@
+@startuml
+partition P {
+}
+@enduml

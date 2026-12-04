@@ -1,0 +1,10 @@
+@startuml
+(*) --> A
+note right
+{{
+(*) --> B
+B --> (*)
+}}
+end note
+A --> (*)
+@enduml

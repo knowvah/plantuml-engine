@@ -1,13 +1,18 @@
 /**
- * The Chen DOT build and layout (cheneer T2c): the DOT graph the engine hands the one dot-engine seam, compared
- * structurally with the jar's `svek-1.dot` of the planning probes, and the one-leaf short-circuit that never
- * reaches graphviz (`GraphvizImageBuilder.java:145-158`).
+ * The Chen DOT build and layout (cheneer T2c), since sdc T10 the core svek driver's: the DOT graph it hands the one
+ * dot-engine seam, compared structurally with the jar's `svek-1.dot` of the planning probes, and the one-leaf
+ * short-circuit that never reaches graphviz (`GraphvizImageBuilder.java:145-158`).
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
+import { Bibliotekon } from '../../../src/core/svek/Bibliotekon.js';
+import { EntityImageDegenerated } from '../../../src/core/svek/EntityImageDegenerated.js';
+import { createEntityImageBlockInternal } from '../../../src/core/svek/GeneralImageBuilder.js';
 import { layoutChen } from '../../../src/diagrams/cheneer/layout.js';
+import { rootPassOf } from '../../helpers/svek-root-pass.js';
 import { compareStructural, dotInputToStructural, parseSvekDot } from '../../oracle/svek-dot.js';
 import { structuralFailures } from '../../oracle/dot-parity-backlogs.js';
 import { graphvizProbeSlugs, oracleDot, parseProbe, probeSource } from './oracle-fixtures.js';
@@ -54,26 +59,31 @@ describe('layoutChen: the DOT against the jar svek-1.dot', () => {
 
 describe('layoutChen: a diagram with one leaf and no link', () => {
   it('sends no graph to the observer and answers the leaf with its 7px delta', () => {
-    const geometry = layoutChen(parseProbe('cov-entity-empty'), measurer);
+    const diagram = parseProbe('cov-entity-empty');
+    const block = layoutChen(diagram, measurer);
     expect(captured).toEqual([]);
-    expect(geometry.degenerate).toBe(true);
-    expect(geometry.nodes).toHaveLength(1);
+    expect(block).toBeInstanceOf(EntityImageDegenerated);
+    // `orig.calculateDimension(...).delta(delta * 2, delta * 2)`, delta 7 (EntityImageDegenerated.java:49, 66-69).
+    const sb = new MeasurerStringBounder(measurer);
+    const leaf = diagram.leafs()[0]!;
+    const orig = createEntityImageBlockInternal(leaf, diagram.getSkinParam(), new Bibliotekon([]), diagram);
+    expect(block.calculateDimension(sb).getWidth()).toBe(orig.calculateDimension(sb).getWidth() + 14);
+    expect(block.calculateDimension(sb).getHeight()).toBe(orig.calculateDimension(sb).getHeight() + 14);
   });
 
   it('answers a relationship the same way', () => {
-    const geometry = layoutChen(parseProbe('cov-relationship'), measurer);
+    const block = layoutChen(parseProbe('cov-relationship'), measurer);
     expect(captured).toEqual([]);
-    expect(geometry.degenerate).toBe(true);
+    expect(block).toBeInstanceOf(EntityImageDegenerated);
   });
 });
 
 describe('layoutChen: the solved geometry', () => {
   it('places every leaf and gives every link a spline', () => {
-    const geometry = layoutChen(parseProbe('cov-cardinality'), measurer);
-    expect(geometry.degenerate).toBe(false);
-    expect(geometry.nodes.length).toBeGreaterThan(1);
-    expect(geometry.edges.length).toBe(geometry.dot.edges.length);
-    expect(geometry.edges.every((e) => e.points.length >= 4)).toBe(true);
+    const pass = rootPassOf(layoutChen(parseProbe('cov-cardinality'), measurer));
+    expect(pass.nodes.length).toBeGreaterThan(1);
+    expect(pass.edges.length).toBe(pass.graph.edges.length);
+    expect(pass.edges.every((e) => e.line.getSolved()!.points.length >= 4)).toBe(true);
   });
 });
 

@@ -5,6 +5,7 @@ import { Rankdir } from '../../../src/core/klimt/geom/Rankdir.js';
 import { initCommandsList } from '../../../src/diagrams/cheneer/ChenEerDiagramFactory.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { chenPlugin } from '../../../src/diagrams/cheneer/index.js';
+import { rootPassOf } from '../../helpers/svek-root-pass.js';
 import { parseLines, parseOk, parseRefused, sourceOf } from './helpers.js';
 
 /** `ChenEerDiagramFactory.java:58-69`, one entry per `cmds.add`. */
@@ -35,7 +36,7 @@ describe('plugin', () => {
     const diagram = parseOk('entity A {', '}', 'entity B {', '}', 'A -1- B');
     const measurer = new DeterministicMeasurer();
     const layout = chenPlugin.layoutSync(diagram, undefined as never, measurer, undefined);
-    expect(layout.geometry.nodes).toHaveLength(2);
+    expect(rootPassOf(layout.textBlock).nodes).toHaveLength(2);
     const fragment = chenPlugin.render(layout, undefined as never, undefined) as { diagramType: string };
     expect(fragment.diagramType).toBe('CHEN_EER');
   });

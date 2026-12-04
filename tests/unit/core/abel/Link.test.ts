@@ -8,7 +8,7 @@ import { NoteLinkStrategy } from '../../../../src/core/abel/NoteLinkStrategy.js'
 import { Position } from '../../../../src/core/abel/Position.js';
 import { Colors } from '../../../../src/core/abel/Colors.js';
 import { EntityPort } from '../../../../src/core/abel/EntityPort.js';
-import type { Bibliotekon } from '../../../../src/core/abel/Bibliotekon.js';
+import type { Bibliotekon } from '../../../../src/core/svek/Bibliotekon.js';
 import { LeafType } from '../../../../src/core/abel/LeafType.js';
 import type { Entity } from '../../../../src/core/abel/Entity.js';
 import { LinkType } from '../../../../src/core/decoration/LinkType.js';
@@ -33,7 +33,7 @@ function makeLink(
   return new Link(undefined, world.diagram, { mock: 'sb' }, e1, e2, type, linkArg);
 }
 
-const mockBibliotekon: Bibliotekon = { getNodeUid: (leaf) => `uid_${leaf.getName()}` };
+const mockBibliotekon: Pick<Bibliotekon, 'getNodeUid'> = { getNodeUid: (leaf) => `uid_${leaf.getName()}` };
 
 describe('Link constructor', () => {
   it('rejects length < 1', () => {

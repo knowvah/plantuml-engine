@@ -16,7 +16,13 @@ import { InnerActivity } from '../../../src/core/svek/InnerActivity.js';
 import { layoutActivityLegacy } from '../../../src/diagrams/activity-legacy/layout.js';
 import { compareStructural, dotInputToStructural, parseSvekDot } from '../../oracle/svek-dot.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
-import { MEASURER, oracleDotOf, parseThroughPreprocessor, rowSource } from '../../helpers/legacy-activity-dot.js';
+import {
+  MEASURER,
+  oracleDotOf,
+  parseThroughPreprocessor,
+  rootPassOf,
+  rowSource,
+} from '../../helpers/legacy-activity-dot.js';
 import { probeSource, renderLegacy, rowDiffs } from '../../helpers/legacy-activity-render.js';
 
 /** Float slack of a 6dp inches string, as the DOT-parity gates allow. */
@@ -30,7 +36,7 @@ function layoutCalls(puml: string) {
   setLayoutInputObserver(({ graph }) => graphs.push(graph));
   try {
     const diagram = parseThroughPreprocessor(puml);
-    return { graphs, diagram, geometry: layoutActivityLegacy(diagram, MEASURER) };
+    return { graphs, diagram, geometry: rootPassOf(layoutActivityLegacy(diagram, MEASURER)) };
   } finally {
     setLayoutInputObserver(undefined);
   }
