@@ -25,6 +25,14 @@ describe('eventuallyRemoveStartingAndEndingDoubleQuote (StringUtils slice)', () 
     expect(eventuallyRemoveStartingAndEndingDoubleQuote('"', '"')).toBe('"');
   });
 
+  it('defaults to the one-argument overload format "([: (StringUtils.java:87-92)', () => {
+    expect(eventuallyRemoveStartingAndEndingDoubleQuote('"abc"')).toBe('abc');
+    expect(eventuallyRemoveStartingAndEndingDoubleQuote('(abc)')).toBe('abc');
+    expect(eventuallyRemoveStartingAndEndingDoubleQuote('[abc]')).toBe('abc');
+    expect(eventuallyRemoveStartingAndEndingDoubleQuote(':abc:')).toBe('abc');
+    expect(eventuallyRemoveStartingAndEndingDoubleQuote('{abc}')).toBe('{abc}');
+  });
+
   it('passes null through', () => {
     expect(eventuallyRemoveStartingAndEndingDoubleQuote(null, '"')).toBeNull();
   });

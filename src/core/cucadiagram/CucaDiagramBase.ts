@@ -335,6 +335,14 @@ export abstract class CucaDiagramBase extends TitledDiagram {
     return CommandExecutionResult.ok();
   }
 
+  /**
+   * Port-own: whether `stacks` is empty, the condition `endGroup` answers by (`CucaDiagram.java:368`). A command that
+   * reads the group it is about to close asks first, since `getCurrentGroup` throws on an empty stack (`:177-186`).
+   */
+  isStacksEmpty(): boolean {
+    return this.stacks.length === 0;
+  }
+
   /** @see net/atmp/CucaDiagram.java:367-374 */
   endGroup(): boolean {
     if (this.stacks.length > 0) {

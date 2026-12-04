@@ -224,11 +224,21 @@ describe('svg-format', () => {
       expect(escapeComment('x--y')).toBe('x- -y');
     });
 
-    it('splits every -- occurrence left to right, non-overlapping (---)', () => {
-      // '---'.split('--') consumes the leading '--' first, leaving a lone
-      // trailing '-': ['', '-'].join('- -') -> '- --', which itself ends
-      // in '-' so the trailing-space rule applies once more.
-      expect(escapeComment('---')).toBe('- -- ');
+    // Security divergence (#311 ruling 2026-12-04, knowvah/plantuml#6): the
+    // jar's single non-overlapping pass leaves `--` after a run of 3+ dashes
+    // (`---` -> `- --`), so the replacement repeats until none remains.
+    it('leaves no -- after a run of three dashes (jar: "- -- ")', () => {
+      expect(escapeComment('---')).toBe('- - - ');
+    });
+
+    it('leaves no -- after a run of four dashes (jar: "- -- -")', () => {
+      expect(escapeComment('----')).toBe('- - - - ');
+    });
+
+    it('cannot be closed early by a ---> payload (jar: "x- -->")', () => {
+      const safe = escapeComment('x---><script>alert(1)</script>');
+      expect(safe).toBe('x- - -><script>alert(1)</script>');
+      expect(safe.includes('--')).toBe(false);
     });
 
     it('appends a space when the defanged value ends in -', () => {

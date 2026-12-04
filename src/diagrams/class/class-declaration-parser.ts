@@ -5,20 +5,24 @@
  * parser.ts under the repo's 500-line-per-file cap.
  */
 
-import type { Classifier, ClassifierKind, RelationshipType, Visibility } from './ast.js';
+import type { Classifier, ClassifierKind, Relationship, RelationshipType, Visibility } from './ast.js';
+import { addClassLink, newExtendsLink } from './class-link-entities.js';
 import {
   DESCRIPTIVE_LEAF_KEYWORDS,
   USECASE_LEAF_KEYWORDS,
   STATE_LEAF_KEYWORD,
   ALL_DESCRIPTIVE_LEAF,
 } from './class-descriptive-leaf-keywords.js';
-import { ensureClassifier, type ParseState } from './parser.js';
-import { idLeaf } from './class-relationship-parser.js';
+import type { ParseState } from './parser.js';
 import { type UrlInfo } from './class-url.js';
-import { refuse } from '../../core/parse-refusal.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { entityAt, leafAt, quarkAt, quarkFor } from './class-ensure-classifier.js';
+import { leafTypeOfKind, usymbolOf } from './class-parse-entities.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../../core/url/Url.js';
 import { extractBody, extractDecorations, extractInheritance, parseIdDisplay } from './class-declaration-extractors.js';
 import { extractNodeStereotype } from '../description/parse-helpers.js';
+import { applyDeclAttributes } from './class-entity-attributes.js';
+import { refuseExecution } from './class-parse-state.js';
 
 // ---------------------------------------------------------------------------
 // Classifier declaration parser
@@ -53,6 +57,10 @@ export interface ClassifierDecl {
   /** cdd5-T4b: the leading VISIBILITY char -- see `Classifier.
    *  visibilityModifier`'s own doc comment. */
   visibilityModifier?: Visibility;
+  /** The `[[...]]` text as written (cmc T6). */
+  urlText?: string | undefined;
+  /** `TYPE` holds `STATIC` (`CommandCreateClass.java:248-249`). */
+  isStatic?: true;
 }
 
 /**
@@ -176,7 +184,7 @@ export function parseClassifierDecl(line: string): ClassifierDecl | null {
   // (CommandCreateClass.java:99-108), so they must be stripped first — color
   // extraction is anchored to the current end of the remainder.
   const { rest: afterInheritance, extendsIds, implementsIds } = extractInheritance(body);
-  const { rest, stereotype, color, tags, url } = extractDecorations(afterInheritance);
+  const { rest, stereotype, color, tags, url, urlText } = extractDecorations(afterInheritance);
   const { id, display, typeParams, typeParamsRawText } = parseDeclIdDisplay(kind, rest);
   if (id === '' || display === '') return null;
 
@@ -192,7 +200,8 @@ export function parseClassifierDecl(line: string): ClassifierDecl | null {
     ...(stereotype !== undefined ? { stereotype } : {}),
     ...(color !== undefined ? { color } : {}),
     ...(usymbol !== undefined ? { usymbol } : {}),
-    ...(url !== undefined ? { url } : {}),
+    ...(url !== undefined ? { url, urlText } : {}),
+    ...(/static/i.test(kindMatch[2]!) ? { isStatic: true as const } : {}),
     ...(typeParamsRawText !== undefined ? { typeParamsRawText } : {}),
     ...(kindMatch[1] !== undefined ? { visibilityModifier: kindMatch[1] as Visibility } : {}),
   };
@@ -203,10 +212,6 @@ export function parseClassifierDecl(line: string): ClassifierDecl | null {
  *  class-command TYPE. */
 const ELEMENT_FULL2_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierKind>(['descriptive', 'usecase', 'state']);
 
-/** `StringUtils.eventuallyRemoveStartingAndEndingDoubleQuote(String)`'s
- *  one-arg format, `StringUtils.java:83-87`. */
-const ELEMENT_CODE_STRIP_FORMAT = '"([:';
-
 const QUOTED_CODE_RE = new RegExp(String.raw`^"[^"]*"$`);
 const AS_RE = new RegExp(String.raw`\s+as\s+`);
 /** CODE_CORE's decorated alternatives (`CommandCreateElementFull.java:126`):
@@ -215,8 +220,9 @@ const DECORATED_CODE_RE = new RegExp(String.raw`^(?:\([^()]+\)|\[[^[\]]+\]|:[^:]
 /** `DISPLAY2 as CODE2` with a bare (unquoted) display. */
 const BARE_ALIAS_RE = new RegExp(String.raw`^[^"\s]\S*\s+as\s+[^"\s]\S*$`);
 
+/** The one-argument `StringUtils.eventuallyRemoveStartingAndEndingDoubleQuote(String)`. @see StringUtils.java:87-92 */
 function stripOnce(s: string): string {
-  return eventuallyRemoveStartingAndEndingDoubleQuote(s, ELEMENT_CODE_STRIP_FORMAT) ?? s;
+  return eventuallyRemoveStartingAndEndingDoubleQuote(s);
 }
 
 /**
@@ -328,14 +334,13 @@ export function parseTagTokens(raw: string): string[] {
  *      (reallyCreateLeaf only — no explicit setLastEntity)
  */
 export function applyClassifierDecl(state: ParseState, decl: ClassifierDecl, alwaysSetLastEntity: boolean): void {
-  const before = state.ast.classifiers.length;
-  const classifier = ensureClassifier(state, decl.id, decl.kind, decl.display);
-  if (alwaysSetLastEntity) {
-    const existed = state.ast.classifiers.length === before && state.classifierIndex.has(classifier.id);
-    if (existed && refuseFailedMute(state, decl, classifier.kind)) return;
-    state.lastEntity = classifier.id;
-    applyVisibilityModifier(classifier, decl.visibilityModifier);
-  }
+  // `CommandCreateClass.java:193` keeps the safe lookup; `CommandCreateElementFull2.java:267` throws and reuses.
+  const quark = alwaysSetLastEntity ? quarkFor(state, decl.id, false) : quarkAt(state, decl.id, true);
+  if (quark === undefined) return;
+  const existing = quark.getData();
+  const classifier = leafAt(state, quark, decl.id, { kind: decl.kind, display: decl.display, usymbol: decl.usymbol });
+  const entity = entityAt(quark);
+  if (alwaysSetLastEntity && refusedClassCommand(state, decl, { classifier, entity, existing })) return;
   classifier.kind = decl.kind;
   copyDeclDecorations(classifier, decl);
   // Accumulate + dedup — upstream Entity#addStereotag adds into a Set, so a
@@ -343,8 +348,34 @@ export function applyClassifierDecl(state: ParseState, decl: ClassifierDecl, alw
   if (decl.tags.length > 0) {
     classifier.tags = [...new Set([...(classifier.tags ?? []), ...decl.tags])];
   }
-  applyInheritanceClauses(state, classifier.id, decl);
+  const mode = { classCommand: alwaysSetLastEntity, redeclared: existing !== undefined };
+  if (!applyDeclAttributes(state, entity, decl, mode)) return;
+  applyInheritanceClauses(state, classifier, entity, decl);
   if (decl.opensBody) state.pendingBodyId = classifier.id;
+}
+
+/** The declaration fields {@link refusedClassCommand} reads. */
+export type ClassCommandDecl = Pick<ClassifierDecl, 'id' | 'kind' | 'opensBody' | 'usymbol' | 'visibilityModifier'>;
+
+/** What a class command checks and sets on the leaf it declared. */
+export interface DeclaredLeaf {
+  readonly classifier: Classifier;
+  readonly entity: Entity;
+  /** The entity the quark held before the command, if any. */
+  readonly existing: Entity | undefined;
+}
+
+/**
+ * The class commands' own steps (both set the last entity and the visibility modifier, after the mute and hierarchy
+ * checks; `CommandCreateElementFull2` does neither). True when one refused, with the refusal set.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateClass.java:195-210
+ */
+export function refusedClassCommand(state: ParseState, decl: ClassCommandDecl, leaf: DeclaredLeaf): boolean {
+  if (leaf.existing !== undefined && refuseFailedMute(state, decl, leaf.existing)) return true;
+  if (refuseBadHierarchy(state, leaf.entity)) return true;
+  state.diagram.setLastEntity(leaf.entity);
+  applyVisibilityModifier(leaf.classifier, decl.visibilityModifier);
+  return false;
 }
 
 /** The declaration's optional usymbol/generic/stereotype/color/url fields --
@@ -366,26 +397,6 @@ function copyDeclDecorations(classifier: Classifier, decl: ClassifierDecl): void
   if (decl.url !== undefined) classifier.url = decl.url;
 }
 
-/** `Entity#muteToType`'s `CLASS_LIKE_TYPES` (`abel/Entity.java:208-213`, widened
- *  by upstream `592901f0c42` #3006): the kinds an existing entity may mute
- *  FROM, and (plus OBJECT, :226) TO. Port kinds: `abstract` is
- *  `LeafType.ABSTRACT_CLASS` (`LeafType.java:72-73`). */
-const CLASS_LIKE_TYPES: ReadonlySet<ClassifierKind> = new Set<ClassifierKind>([
-  'annotation',
-  'abstract',
-  'class',
-  'enum',
-  'interface',
-  'record',
-  'dataclass',
-  'protocol',
-  'struct',
-  'exception',
-  'metaclass',
-  'stereotype',
-  'entity',
-]);
-
 /** `CommandCreateClass.java:196` ("Bad name") and
  *  `CommandCreateClassMultilines.java:246`'s message. */
 const BAD_NAME = 'Bad name';
@@ -393,7 +404,7 @@ const BAD_NAME = 'Bad name';
 /**
  * cdd5-T4b: an existing entity re-declared with another TYPE must pass
  * `Entity#muteToType` (`abel/Entity.java:215-236`: "if (newType ==
- * this.leafType) return true;" then both `CLASS_LIKE_TYPES` tests, else
+ * this.leafType) return true;" then both `CLASS_LIKE_TYPES` tests (core `EntityBase#muteToType`), else
  * "return false;").
  * On failure both class commands return an execution error before touching
  * the entity -- the single-line one "Bad name" (`CommandCreateClass.java:
@@ -410,25 +421,28 @@ const BAD_NAME = 'Bad name';
  * finalized by `parser.ts#handlePendingBodyLine` once it consumes the
  * matching `}`.
  */
-function refuseFailedMute(state: ParseState, decl: ClassifierDecl, oldKind: ClassifierKind): boolean {
-  if (oldKind === decl.kind) return false;
-  if (CLASS_LIKE_TYPES.has(oldKind) && (CLASS_LIKE_TYPES.has(decl.kind) || decl.kind === 'object')) return false;
+function refuseFailedMute(state: ParseState, decl: ClassCommandDecl, existing: Entity): boolean {
+  if (existing.muteToType(leafTypeOfKind(decl.kind), usymbolOf(state.diagram, decl.usymbol))) return false;
   const message = decl.opensBody ? `Cannot create ${decl.id} because it already exists` : BAD_NAME;
   if (decl.opensBody) {
     state.pendingBodyRefusal = { message };
     return true;
   }
-  const line = state.currentLine ?? 0;
-  state.executionRefusal = refuse('execution', line, line, message, 0);
+  refuseExecution(state, message);
+  return true;
+}
+
+/** `diagram.checkIfPackageHierarchyIsOk(entity)` (`CommandCreateClass.java:208-210`): a leaf under a leaf refuses. */
+function refuseBadHierarchy(state: ParseState, entity: Entity): boolean {
+  const check = state.diagram.checkIfPackageHierarchyIsOk(entity);
+  if (check.isOk()) return false;
+  refuseExecution(state, check.getError());
   return true;
 }
 
 /**
- * cdd5-T4b: `entity.setVisibilityModifier(visibilityModifier)` runs
- * unconditionally after `setLastEntity` in both class commands, so a plain
- * redeclaration clears an earlier marker (`null`). Descriptive leaves
- * (`CommandCreateElementFull2`) have no VISIBILITY slot and never call it --
- * hence gated on the same `alwaysSetLastEntity` flag.
+ * cdd5-T4b: both class commands set the modifier after `setLastEntity`, so a plain redeclaration clears it;
+ * `CommandCreateElementFull2` has no VISIBILITY slot (hence the `alwaysSetLastEntity` gate).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateClass.java:202-203
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateClassMultilines.java:254-256
  */
@@ -440,9 +454,18 @@ function applyVisibilityModifier(classifier: Classifier, modifier: Visibility | 
 /** `extends A, B` / `implements C`: create each parent (scope-local lookup —
  *  mirrors manageExtends' quarkInContext(false, ...)) and link back to
  *  `childId`. @see resolveInheritance */
-function applyInheritanceClauses(state: ParseState, childId: string, decl: ClassifierDecl): void {
+function applyInheritanceClauses(
+  state: ParseState,
+  child: Classifier,
+  childEntity: Entity,
+  decl: ClassifierDecl,
+): void {
   for (const parent of resolveInheritance(decl.kind, decl.extendsIds, decl.implementsIds)) {
-    const p = ensureClassifier(state, parent.id, parent.kind);
+    // `manageExtends`: `cl2 = quark.getData()`, a new leaf only when the quark holds none, so a parent naming a
+    // package or a note links to that entity (`CommandCreateClassMultilines.java:356-360`).
+    const quark = quarkAt(state, parent.id, false); // `CommandCreateClassMultilines.java:357`, the throwing lookup
+    const p = leafAt(state, quark, parent.id, { kind: parent.kind });
+    const parentEntity = entityAt(quark);
     // G2 N43 (tebito-30-cozi447/xemife-30-cada335, jar-verified uid off-by-
     // one): stamp AFTER the parent endpoint resolves/auto-creates -- mirrors
     // the primary relationship-dispatch site's own identical ordering
@@ -454,12 +477,10 @@ function applyInheritanceClauses(state: ParseState, childId: string, decl: Class
     // for ANY diagram containing one, silently dropping the WHOLE diagram to
     // the less-precise fallback numbering -- not just the inheritance edge's
     // own id.
-    state.creationCounter.value += 1;
-    state.ast.relationships.push({
-      from: childId,
+    const rel: Relationship = {
+      from: child.id,
       to: p.id,
       type: parent.relType,
-      creationIndex: state.creationCounter.value,
       // `manageExtends` builds `Link(cl1 = parent, cl2 = child)` and never
       // reverses it (see the jar-verified note below), so the parent leads
       // in dot regardless of which side was written first.
@@ -469,26 +490,11 @@ function applyInheritanceClauses(state: ParseState, childId: string, decl: Class
       // the dot edge runs `to -> from`. Stated explicitly rather than
       // inferred from ids, same as the arrow-grammar path.
       dotEdgeReversed: true,
-      // G2 N9: inline `extends`/`implements` builds the relationship
-      // OUTSIDE the arrow-token grammar entirely (no `parseRelationshipLine`
-      // call, hence no `swapDirection`/`upOrLeft` machinery) -- Java's own
-      // `CommandCreateClassMultilines#manageExtends` always constructs
-      // `Link(location, ..., cl1=parent, cl2=child, ...)`, decor at the
-      // PARENT's end only (the triangle), NEVER reversed -- jar-verified
-      // against every inline form (fexedu-26-dira713's four relationships,
-      // fijali-69-pina030's "Servlet-backto-GenericServlet"): always
-      // "parent-backto-child", never "child-to-parent". No `codeLine`
-      // either (jar-verified: 0/5 sampled inline-extends edges carry one,
-      // unlike arrow-token relationships) -- `sourceLine` deliberately
-      // left unset.
-      idEntity1: idLeaf(parent.id, state.namespaceSeparator),
-      idEntity2: idLeaf(decl.id, state.namespaceSeparator),
-      idEntity1Decor: 'triangle',
-      idEntity2Decor: 'none',
-      // G2 N30: full (non-leaf) ids for the SAME parent-backto-child pair --
-      // see `ast.ts#Relationship.idEntity1FullId`'s doc comment.
-      idEntity1FullId: parent.id,
-      idEntity2FullId: decl.id,
-    });
+      // No `codeLine` (jar-verified: 0/5 sampled inline-extends edges carry one, unlike arrow-token relationships):
+      // `sourceLine` deliberately left unset. The core link's ends name the `<path id>`, parent first.
+    };
+    // cmc T5: the core link `manageExtends` builds (`CommandCreateClassMultilines.java:362-370`), ticked from its uid.
+    const link = newExtendsLink(state.diagram, parentEntity, childEntity, parent.relType === 'implementation');
+    if (addClassLink(state.diagram, rel, link, false)) state.ast.relationships.push(rel);
   }
 }

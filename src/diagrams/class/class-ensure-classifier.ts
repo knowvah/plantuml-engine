@@ -1,148 +1,65 @@
 /**
- * `ensureClassifier` — the class parser's single classifier-creation
- * chokepoint — split out of `parser.ts` (which sat exactly at the 500-line
- * module cap) and re-exported from it, so every existing
- * `import { ensureClassifier } from './parser.js'` site is unchanged.
+ * `ensureClassifier` — the class parser's leaf-reference chokepoint, through `ClassDiagram` (cmc T4a): resolve the
+ * reference to a quark with core `quarkInContext` (`quarkInContextSafe` at the two sites upstream keeps it), reuse
+ * `quark.getData()` when it already holds an entity, and only call core `reallyCreateLeaf` (the `cpt1` tick, `lastEntity`, the like-class phantom sweep) when it does not.
  *
- * Mirrors upstream `CommandLinkClass`'s endpoint resolution
- * (`classdiagram/command/CommandLinkClass.java:320-334`): resolve the
- * reference to a quark, reuse `quark.getData()` when it already exists, and
- * only call `CucaDiagram#reallyCreateLeaf` (`net/atmp/CucaDiagram.java:
- * 218-245`, the `cpt1` tick) when it does not.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateClass.java:190-205
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandLinkClass.java:326-343
  */
-
-import { countStyleBlocksBefore } from '../../core/style-generation.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import type { Quark } from '../../core/plasma/Quark.js';
 import type { Classifier, ClassifierKind } from './ast.js';
-import { makeClassifier, quarkNameOf, registerInNamespace, resolveReference } from './class-namespace.js';
-import { eventuallyBuildPhantomGroups, isLikeClass } from './class-namespace-resolve.js';
+import {
+  createLeafRecord,
+  idOfQuark,
+  newClassifierRecord,
+  quarkOf,
+  recordIdOf,
+  type LeafCreation,
+} from './class-parse-entities.js';
 import { stripQuotes } from './class-relationship-parser.js';
 import type { ParseState } from './class-parse-state.js';
 
-/** Phase-1 output: a reference resolved to its quark (id + owning
- *  namespace + default display), no leaf created yet. */
-export interface ClassifierRef {
-  readonly id: string;
-  readonly nsId: string | null;
-  readonly display: string | undefined;
-}
-
 /**
- * Phase 1 of `CommandLinkClass#executeArg` -- `quarkInContextSafe`
- * (`CommandLinkClass.java:320-325`): resolve a raw reference to its
- * fully-qualified id, registering its namespace chain (data-less quarks, no
- * tick). `pendingQuarks` are leaves registered by an EARLIER phase-1 call of
- * the same command but not yet created: upstream's `countByName`
- * (`plasma/Plasma.java:104-108`) already counts their quarks.
+ * The display a command passes, or undefined for the quark's own name: the written name passed again as its display
+ * is the default (`CommandCreateClass.java:199-201`, `CommandLinkClass.java:333-339`).
  */
-export function resolveClassifierRef(
-  state: ParseState,
-  rawName: string,
-  display: string | undefined,
-  reuseExistingChild: boolean,
-  pendingQuarks: readonly Classifier[] = [],
-): ClassifierRef {
-  return resolveReference({
-    namespaces: state.ast.namespaces,
-    sep: state.namespaceSeparator,
-    activeNamespace: state.activeNamespace,
-    // Strip surrounding quotes so a quoted name (`"side1"`) resolves to the same
-    // id whether it comes from a declaration, a relationship, or an assoc-couple.
-    name: stripQuotes(rawName),
-    display,
-    classifiers: pendingQuarks.length === 0 ? state.ast.classifiers : [...state.ast.classifiers, ...pendingQuarks],
-    reuseExistingChild,
-  });
-}
-
-/** Whether `ref` names a quark this port has not registered yet: neither a
- *  classifier nor a namespace node (a namespace id -- data-less or not -- is
- *  already a child of its parent through `parentId`). */
-function isUnregisteredQuark(state: ParseState, ref: ClassifierRef): boolean {
-  if (state.classifierIndex.has(ref.id)) return false;
-  return !state.ast.namespaces.some((n) => n.id === ref.id);
+function explicitDisplay(display: string | undefined, name: string): string | undefined {
+  return display === undefined || display === name ? undefined : display;
 }
 
 /**
- * cdd3-T9 S-1b: register a to-be-created leaf's quark as a child of its
- * namespace NOW (`Quark#child` registers it at resolution time,
- * `plasma/Quark.java:57-66`), so a sweep run by another endpoint's creation
- * in between counts it (`countChildren > 0`). Returns the unregistered stub
- * a later phase-1 call counts by name, or undefined when the quark was
- * already registered.
+ * The record of the entity `quark` holds, else a detached record for the caller to read and discard: a group or a
+ * note named where a leaf was expected keeps its own entity (`quark.getData() != null` creates nothing, so no `cpt1`
+ * tick), and the caller still gets the resolved id.
  */
-export function registerPendingLeaf(state: ParseState, ref: ClassifierRef): Classifier | undefined {
-  if (!isUnregisteredQuark(state, ref)) return undefined;
-  registerInNamespace(state.ast.namespaces, ref.nsId, ref.id);
-  return makeClassifier(
-    ref.id,
-    'class',
-    ref.display,
-    ref.nsId,
-    quarkNameOf(ref.id, ref.nsId, state.namespaceSeparator),
-  );
+function recordAt(state: ParseState, quark: Quark<Entity>, existing: Entity, kind: ClassifierKind): Classifier {
+  // Code review: ensureClassifier reports a non-leaf quark by returning a detached record the caller must
+  // discard; callers read a bound record's entity through boundEntityOf, which throws on a detached one. Revisit if a new caller reads `record.entity` without an
+  // earlier refusal check, or if group/note stereotype and colour start to be drawn.
+  const bound = state.diagram.classifierOf(existing);
+  if (bound !== undefined) return bound;
+  const detached = newClassifierRecord(quark, kind, quark.getName());
+  detached.id = recordIdOf(state.diagram, existing) ?? idOfQuark(quark);
+  return detached;
+}
+
+/** The leaf at `quark`: its existing record, else a freshly created one. */
+export function classifierAt(state: ParseState, quark: Quark<Entity>, creation: LeafCreation): Classifier {
+  const existing = quark.getData();
+  if (existing === undefined) return createLeafRecord(state, quark, creation);
+  return recordAt(state, quark, existing, creation.kind);
 }
 
 /**
- * Phase 2 -- `reallyCreateLeaf` (`net/atmp/CucaDiagram.java:218-245`) when
- * the quark has no data, else the existing entity. `registered` is true when
- * {@link registerPendingLeaf} already added the id to its namespace.
- */
-export function materializeClassifier(
-  state: ParseState,
-  ref: ClassifierRef,
-  kind: ClassifierKind,
-  registered = false,
-): Classifier {
-  const { id, nsId, display: disp } = ref;
-  const existing = state.classifierIndex.get(id);
-  if (existing !== undefined) {
-    return state.ast.classifiers[existing]!;
-  }
-  const groupAlias = existingGroupAlias(state, id, kind, disp, nsId);
-  if (groupAlias !== undefined) return groupAlias;
-  const classifier = makeClassifier(id, kind, disp, nsId, quarkNameOf(id, nsId, state.namespaceSeparator)); // ccb D3
-  // G2 N2 (mechanism 3): this is the single classifier-creation chokepoint
-  // (declarations AND relationship-endpoint auto-create both funnel
-  // through here — see this function's own doc comment) — see
-  // ast.ts#Classifier.creationIndex's doc comment.
-  state.creationCounter.value += 1;
-  classifier.creationIndex = state.creationCounter.value;
-  // G2 N39: mirrors upstream `CucaDiagram#createLeaf` capturing
-  // `getCurrentStyleBuilder()` AT THIS SAME CHOKEPOINT — see
-  // ast.ts#Classifier.styleGeneration's doc comment.
-  classifier.styleGeneration = countStyleBlocksBefore(state.stylePositions, state.currentLine);
-  const idx = state.ast.classifiers.length;
-  state.ast.classifiers.push(classifier);
-  state.classifierIndex.set(id, idx);
-  if (!registered) registerInNamespace(state.ast.namespaces, nsId, id);
-  // Mirrors upstream `reallyCreateLeaf` (CucaDiagram.java:218-228), which
-  // unconditionally sets `lastEntity` on every leaf creation. ensureClassifier
-  // is the single creation chokepoint for both declarations and
-  // relationship-endpoint auto-create, so this covers both call sites —
-  // matching upstream, where both paths also funnel through reallyCreateLeaf.
-  state.lastEntity = id;
-  // cdd-T1: the TAIL of `reallyCreateLeaf` -- CucaDiagram.java:239-240, `if
-  // (type.isLikeClass()) eventuallyBuildPhantomGroups(location);`.
-  if (isLikeClass(kind)) {
-    eventuallyBuildPhantomGroups(state.ast.namespaces, state.ast.classifiers, state.creationCounter);
-  }
-  return classifier;
-}
-
-/**
- * Ensure a classifier exists for the raw reference; create if absent. The
- * reference is resolved to a fully-qualified (namespace-aware) id, so the
- * returned `id` may differ from `rawName` — callers storing the reference
- * elsewhere (relationships, body opener) must use the returned `id`.
+ * Ensure a leaf exists for the raw reference; create it if the quark holds no entity. The returned record's `id` is
+ * the quark's qualified id, which may differ from `rawName`: callers storing the reference elsewhere (relationships,
+ * the body opener) use the returned `id`.
  *
- * `reuseExistingChild` mirrors upstream `quarkInContext`'s flag of the same
- * name: true at relation-endpoint sites (a bare name may resolve to an
- * existing classifier declared elsewhere), false at declaration sites
- * (always scope-local, upstream `CommandCreateClass`). Defaults to false so
- * every pre-existing declaration call site is unaffected; endpoint call
- * sites pass `true` explicitly. A single-reference command resolves and
- * creates back to back; a TWO-endpoint link uses the phases separately
- * (`class-command-relationships.ts`, cdd3-T9 S-1b).
+ * `reuseExistingChild` is `quarkInContext`'s flag: true at relation-endpoint sites (a bare name may resolve to a
+ * unique entity declared elsewhere), false at declaration sites. Every caller's upstream command uses the throwing
+ * lookup, so a bad name throws (`CommandAddMethod.java:96`, `CommandCreateElementMultilines.java:211`,
+ * `CommandCreateEntityObjectMultilines.java:160`).
  */
 export function ensureClassifier(
   state: ParseState,
@@ -151,40 +68,91 @@ export function ensureClassifier(
   display?: string,
   reuseExistingChild = false,
 ): Classifier {
-  return materializeClassifier(state, resolveClassifierRef(state, rawName, display, reuseExistingChild), kind);
+  return leafAt(state, quarkAt(state, rawName, reuseExistingChild), rawName, { kind, display });
 }
+
 /**
- * cdd-T3 (A1 SB4): upstream's `quarkInContextSafe` hands back the
- * ALREADY-EXISTING quark when the reference names one
- * (`net/atmp/CucaDiagram.java:249-286`), and `CommandLinkClass` then reads
- * `quark.getData()` and only falls through to `reallyCreateLeaf` when that
- * data is `null` (`CommandLinkClass.java:326-334`). For a reference naming
- * a declared `package`/`namespace` the data is the GROUP `Entity`, so NO
- * `Entity` constructor runs and NO `cpt1` tick is burned
- * (`abel/Entity.java:171`) — `p1 -> p2` links the two cluster Entities.
+ * `diagram.quarkInContext(reuse, cleanId(rawName))`, upstream's throwing lookup: a bad name fails `Failable.get()`
+ * with `IllegalStateException`, which the jar draws as its crash page. Every command uses it except the four
+ * `quarkInContextSafe` sites ({@link quarkFor}). It calls core's own `quarkInContext`, the port of
+ * `net/atmp/CucaDiagram.java:246-248`.
  *
- * This port has no unified quark tree: groups live in `ast.namespaces` and
- * leaves in `ast.classifiers`, and `ensureClassifier`'s `classifierIndex`
- * reuse check therefore misses the group case entirely, minting a phantom
- * leaf row (and a tick) for every package-named endpoint. Returning an
- * UNREGISTERED stub here reproduces upstream: the caller still gets the
- * group's resolved `id` for its relationship endpoint (so `renderer-uid.ts
- * #resolveEntityUid` finds it in `namespaceUid`), while `ast.classifiers`,
- * `classifierIndex`, `lastEntity` and the counter are all left untouched.
- *
- * `creationIndex !== undefined` is this port's `quark.getData() != null`:
- * an implicit namespace segment that has not yet been materialised by
- * `eventuallyBuildPhantomGroups` is still a data-less quark (cdd-T1), and
- * upstream WOULD create a leaf for it.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/Failable.java:68-73
  */
-function existingGroupAlias(
-  state: ParseState,
-  id: string,
-  kind: ClassifierKind,
-  display: string | undefined,
-  nsId: string | null,
-): Classifier | undefined {
-  const group = state.ast.namespaces.find((n) => n.id === id && n.creationIndex !== undefined);
-  if (group === undefined) return undefined;
-  return makeClassifier(id, kind, display, nsId, quarkNameOf(id, nsId, state.namespaceSeparator));
+export function quarkAt(state: ParseState, rawName: string, reuse: boolean): Quark<Entity> {
+  return state.diagram.quarkInContext(reuse, stripQuotes(rawName));
+}
+
+/**
+ * `diagram.quarkInContextSafe(reuse, idShort)`, or undefined with the command's refusal set: upstream keeps the safe
+ * lookup only in `CommandCreateClass` (`:193`), `CommandCreateClassMultilines` (`:241`) and `CommandLinkClass`'s
+ * endpoint pair (`:328,331`, {@link resolveEndpointPair}); every other command uses {@link quarkAt}.
+ */
+export function quarkFor(state: ParseState, rawName: string, reuse: boolean): Quark<Entity> | undefined {
+  return quarkOf(state, reuse, stripQuotes(rawName));
+}
+
+/**
+ * The entity a classifier record is bound to (`ClassDiagram#bindClassifier`): a record read as bound with none is a
+ * detached record ({@link recordAt}) reaching a caller that never checked for one.
+ */
+export function boundEntityOf(record: Classifier): Entity {
+  if (record.entity === undefined)
+    throw new Error(`IllegalStateException: classifier ${record.id} has no bound entity`);
+  return record.entity;
+}
+
+/** The entity `quark` holds once {@link leafAt} or {@link classifierAt} has run: it creates one when absent. */
+export function entityAt(quark: Quark<Entity>): Entity {
+  const entity = quark.getData();
+  if (entity === undefined) throw new Error(`IllegalStateException: quark ${quark.getName()} holds no entity`);
+  return entity;
+}
+
+/** The leaf at a quark {@link quarkFor} resolved from `rawName`: existing, else created with `creation`. */
+export function leafAt(state: ParseState, quark: Quark<Entity>, rawName: string, creation: LeafCreation): Classifier {
+  return classifierAt(state, quark, { ...creation, display: explicitDisplay(creation.display, stripQuotes(rawName)) });
+}
+
+/** An endpoint pair: the two record ids and the two entities, in the order given. */
+export interface EndpointPair {
+  readonly ids: [string, string];
+  readonly entities: [Entity, Entity];
+}
+
+/**
+ * `CommandLinkClass#executeArg`'s endpoint pair: both quarks resolve first (`quarkInContextSafe(true, ...)`,
+ * `:326-331`, registering any new quark), then each data-less one gets its `CLASS` leaf in source order
+ * (`reallyCreateLeaf`, `:333-341`), so the first leaf's sweep already numbers the second endpoint's fresh package
+ * chain. An endpoint naming a group or a note is that entity. Undefined with `state.executionRefusal` set when a
+ * name is refused (the error drops the score, `:327-331`).
+ */
+export function resolveEndpointPair(state: ParseState, first: string, second: string): EndpointPair | undefined {
+  const quark1 = quarkOf(state, true, stripQuotes(first), false);
+  if (quark1 === undefined) return undefined;
+  const quark2 = quarkOf(state, true, stripQuotes(second), false);
+  if (quark2 === undefined) return undefined;
+  const cl1 = endpointOf(state, quark1);
+  const cl2 = endpointOf(state, quark2);
+  return { ids: [cl1.id, cl2.id], entities: [cl1.entity, cl2.entity] };
+}
+
+/** One endpoint: the entity the quark holds, else a new `CLASS` leaf. @see CommandLinkClass.java:333-341 */
+function endpointOf(state: ParseState, quark: Quark<Entity>): { id: string; entity: Entity } {
+  const existing = quark.getData();
+  if (existing === undefined) {
+    const record = createLeafRecord(state, quark, { kind: 'class' });
+    return { id: record.id, entity: boundEntityOf(record) };
+  }
+  return { id: recordIdOf(state.diagram, existing) ?? idOfQuark(quark), entity: existing };
+}
+
+/**
+ * Whether `rawName` names an entity, without creating anything: `quarkInContext(true, name).getData() != null`. A bad
+ * name throws, and the quark core registered on the way stays registered, as upstream's does.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:319-322
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryTipOnEntity.java:216
+ */
+export function existingEntityOf(state: ParseState, rawName: string): Entity | undefined {
+  return quarkAt(state, rawName, true).getData();
 }

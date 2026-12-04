@@ -147,7 +147,7 @@ export type RoleLinesGeo = readonly [readonly QuantifierLineGeo[], readonly Quan
  * found this relationship's index in `EdgeGeoTextContext
  * .sametailByRelIndex` -- i.e. an extends-like link `skinparam
  * groupInheritance` grouped. `parentId` is the protected parent's
- * classifier id (`Relationship.idEntity1FullId`, upstream's
+ * classifier id (`class-edge-group-inheritance.ts#linkEndIds`, upstream's
  * `link.getEntity1()` -- `dot/DotData.java:126`); `contact` is that
  * parent's RAW (pre-clip, padded-node) spline contact point --
  * `normalizedPts[0]`, since `normalizeEdgePoints` runs entity1 -> entity2

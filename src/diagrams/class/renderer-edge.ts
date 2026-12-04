@@ -18,11 +18,9 @@ import { path, linkWrap } from '../../core/svg.js';
 import {} from '../../core/usymbol-shapes.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import {} from '../../core/klimt/color/fragment-color-mapper.js';
-import { buildEdgeArrowheads, decorName, applyDecorTrim, buildMiddleDecorMarkup } from './renderer-arrowhead.js';
+import { buildEdgeArrowheads, applyDecorTrim, buildMiddleDecorMarkup } from './renderer-arrowhead.js';
 import type { ContactRect } from './renderer-arrowhead-contact.js';
-import { looksLikeRevertedForSvg, looksLikeNoDecorAtAllSvg } from '../../core/svek/extremity/link-decor.js';
 import {} from './renderer-uid.js';
-import { leafPortion } from './renderer-group.js';
 import {} from './class-lollipop.js';
 import {} from './renderer-classifier-box.js';
 import {} from './class-namespace-shape.js';
@@ -62,59 +60,6 @@ function buildPathData(points: EdgeGeo['points']): string {
 }
 
 /**
- * G2 N1 (mechanism 2 part C): arrowheads are drawn as inline
- * polygons/paths (`renderer-arrowhead.ts#buildEdgeArrowheads`), matching
- * jar's class-diagram corpus (zero `<marker>`/`markerEnd` anywhere,
- * `plans/g2-class-svg/ledger.md` N0) -- the old `targetMarker`/
- * `sourceMarker` (`url(#...)` SVG-`<marker>`-reference) functions are
- * removed, not just unused, since `svgRoot`'s automatic `ALL_ARROW_TYPES`
- * marker-def injection no longer runs for class at all (`renderClass` sets
- * `diagramType: 'CLASS'`, bypassing `svgRoot` entirely -- `core/assemble-
- * svg.ts` routes through `assembleDocumentShell`, which emits an empty
- * `<defs/>`, matching jar).
- *
- * Returns `extraDefs` alongside `body` so `renderClass` can thread any
- * non-empty extremity `<defs>` payload (gradients -- see
- * `buildEdgeArrowheads`'s own doc comment) into the fragment's overall
- * `extraDefs`, the same role `svgRoot`'s `extraDefs` param used to serve.
- */
-/**
- * Upstream: `Link#idCommentForSvg()` (Link.java:106-114), the `<path
- * id="...">` attribute -- a three-way branch on whether the arrowhead
- * sits at `idEntity1`'s end, `idEntity2`'s end, both, or neither. Reads
- * `EdgeGeo.idEntity1`/`.idEntity2`/`.idEntity1Decor`/`.idEntity2Decor`
- * (Java's cl1/cl2 + LinkType.decor2/decor1 -- see `ast.ts
- * #Relationship.idEntity1`'s doc comment for why these are DISTINCT from
- * `.from`/`.to`/`.sourceDecor`/`.targetDecor`, which are swapped for DOT
- * layout direction instead of `Link#getInv()`'s `-left-`/`-up-` swap).
- * Falls back to `.from`/`.to` + `.sourceDecor`/`.targetDecor` for
- * relationships built outside the arrow-token grammar (no `idEntity1`/
- * `idEntity2` -- couples/lollipop/map rows; documented best-effort, out
- * of this iteration's arrow-matrix scope). `ids` de-dupes a diagram-wide
- * collision exactly like `core/svek/SvekEdge.ts#uniq` (Link.java's own
- * `SvekEdge#uniq`, duplicated per this codebase's small-helper-per-call-
- * site convention -- see `renderer-group.ts`'s own `escAttr` precedent).
- */
-function linkEnds(geo: EdgeGeo, syntheticNames: ReadonlyMap<string, string>) {
-  return {
-    ent1: geo.idEntity1 ?? syntheticNames.get(geo.from) ?? leafPortion(geo.from),
-    ent2: geo.idEntity2 ?? syntheticNames.get(geo.to) ?? leafPortion(geo.to),
-    decorAtEnt1: decorName(geo.idEntity1Decor ?? geo.sourceDecor),
-    decorAtEnt2: decorName(geo.idEntity2Decor ?? geo.targetDecor),
-  };
-}
-
-/**
- * `Link#commentForSvg` (`Link.java:116-121`): `getName()` is the quark's own name, not its qualified one
- * (`Entity.java:686-688`, `Quark.java:84-86`), in the link's own entity order -- the ends {@link linkIdForSvg} reads.
- */
-export function linkCommentOf(geo: EdgeGeo, syntheticNames: ReadonlyMap<string, string>): string {
-  const { ent1, ent2, decorAtEnt1, decorAtEnt2 } = linkEnds(geo, syntheticNames);
-  const word = looksLikeRevertedForSvg(decorAtEnt2, decorAtEnt1) ? 'reverse link' : 'link';
-  return `${word} ${ent1} to ${ent2}`;
-}
-
-/**
  * ccb D2: what a hidden link writes. `SvekResult#drawU` draws every edge, a hidden one through `UHidden`
  * (`SvekResult.java:97-101`), and `SvekEdge#drawU` returns early only for `opale` and `link.isInvis()`
  * (`SvekEdge.java:833-837`), so it writes `Link#commentForSvg` (`:844`; `AbstractUGraphic#draw` writes a `UComment`
@@ -124,36 +69,18 @@ export function linkCommentOf(geo: EdgeGeo, syntheticNames: ReadonlyMap<string, 
  * at `link.isHidden()` (`SmetanaEdge.java:108-109`).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:830-944
  */
-export function hiddenLinkMarkup(geo: EdgeGeo, ids: Set<string>, syntheticNames: ReadonlyMap<string, string>): string {
+export function hiddenLinkMarkup(geo: EdgeGeo, ids: Set<string>): string {
   if (geo.smetana === true) return '';
-  linkIdForSvg(geo, ids, syntheticNames);
-  return '<!--' + escapeComment(linkCommentOf(geo, syntheticNames)) + '-->';
+  linkIdForSvg(geo, ids);
+  return geo.linkSvgComment === undefined ? '' : '<!--' + escapeComment(geo.linkSvgComment) + '-->';
 }
 
-export function linkIdForSvg(geo: EdgeGeo, ids: Set<string>, syntheticNames: ReadonlyMap<string, string>): string {
-  // G2 N9: `idEntity1`/`idEntity2` are ALREADY the nsSep-aware leaf name
-  // (`class-relationship-parser.ts#idLeaf`, computed at parse time from the
-  // diagram's ACTUAL `set namespaceSeparator` -- see that function's doc
-  // comment for why a blind `.`-split is wrong here). The fallback
-  // (`.from`/`.to`, used when no arrow-token endpoint exists -- couples/
-  // lollipop/map rows) needs `syntheticNames` FIRST (G2 N19: the jar
-  // `Entity.getName()` value for an assoc-circle/lollipop endpoint --
-  // `"apointN"`/`"<existing>lolN"`, NOT the raw AST id `leafPortion` would
-  // otherwise return), falling back further to `leafPortion` for every
-  // other (real, user-declared) endpoint.
-  // SI-saea T3a/D2: raw here -- `path()`'s `attrs()` now escapes `id`
-  // (a classifier name may carry `<`/`&`/`"`, e.g. a C++ template type,
-  // nagega-30-poso418: `boost::function<ResultE(...)>`). A local pre-escape
-  // here (removed) double-escaped once `attrs()` started escaping.
-  const { ent1, ent2, decorAtEnt1, decorAtEnt2 } = linkEnds(geo, syntheticNames);
-  let base: string;
-  if (looksLikeRevertedForSvg(decorAtEnt2, decorAtEnt1)) base = `${ent1}-backto-${ent2}`;
-  else if (looksLikeNoDecorAtAllSvg(decorAtEnt2, decorAtEnt1)) base = `${ent1}-${ent2}`;
-  else base = `${ent1}-to-${ent2}`;
-  return uniqLinkId(ids, base);
-  // #lizard forgives -- pre-existing (unrelated to T7b): three-way
-  // idEntity1/idEntity2-vs-from/to fallback chain mirrors Link
-  // #idCommentForSvg's own branching (module doc comment above).
+/**
+ * The `<path id>`: `SvekEdge#uniq(ids, link.idCommentForSvg())` (`SvekEdge.java:944`), the core link's answer
+ * (`EdgeGeo.linkSvgId`, cmc T10) made unique over the diagram's shared set. Raw here: `path()`'s `attrs()` escapes it.
+ */
+export function linkIdForSvg(geo: EdgeGeo, ids: Set<string>): string | undefined {
+  return geo.linkSvgId === undefined ? undefined : uniqLinkId(ids, geo.linkSvgId);
 }
 
 /** Upstream: `SvekEdge#uniq` (SvekEdge.java:1093), verbatim -- same
@@ -388,7 +315,7 @@ function buildFlatEdgePath(d: string, geo: EdgeGeo, theme: ScaledTheme, style: E
 }
 
 /**
- * cdd-T7: `ids`/`syntheticNames` (pre-existing) plus `measurer` (new,
+ * cdd-T7: `ids` (pre-existing) plus `measurer` (new,
  * optional) folded into one options object -- a bare 5th positional
  * parameter would have crossed this repo's hook-enforced param cap.
  * `measurer` is `undefined` only for a hand-built `ClassGeometry` test
@@ -397,19 +324,35 @@ function buildFlatEdgePath(d: string, geo: EdgeGeo, theme: ScaledTheme, style: E
  */
 export interface RenderEdgeContext {
   readonly ids: Set<string>;
-  readonly syntheticNames: ReadonlyMap<string, string>;
   readonly measurer?: StringMeasurer | undefined;
   /** cdd3-T33 (C-11): `classifierId -> rect` — see `renderer-arrowhead-
    *  contact.ts`'s doc comment. Built once per diagram (`renderer.ts`). */
   readonly contactRects?: ReadonlyMap<string, ContactRect>;
 }
 
+/**
+ * G2 N1 (mechanism 2 part C): arrowheads are drawn as inline
+ * polygons/paths (`renderer-arrowhead.ts#buildEdgeArrowheads`), matching
+ * jar's class-diagram corpus (zero `<marker>`/`markerEnd` anywhere,
+ * `plans/g2-class-svg/ledger.md` N0) -- the old `targetMarker`/
+ * `sourceMarker` (`url(#...)` SVG-`<marker>`-reference) functions are
+ * removed, not just unused, since `svgRoot`'s automatic `ALL_ARROW_TYPES`
+ * marker-def injection no longer runs for class at all (`renderClass` sets
+ * `diagramType: 'CLASS'`, bypassing `svgRoot` entirely -- `core/assemble-
+ * svg.ts` routes through `assembleDocumentShell`, which emits an empty
+ * `<defs/>`, matching jar).
+ *
+ * Returns `extraDefs` alongside `body` so `renderClass` can thread any
+ * non-empty extremity `<defs>` payload (gradients -- see
+ * `buildEdgeArrowheads`'s own doc comment) into the fragment's overall
+ * `extraDefs`, the same role `svgRoot`'s `extraDefs` param used to serve.
+ */
 export function renderEdge(
   geo: EdgeGeo,
   theme: ScaledTheme,
   ctx: RenderEdgeContext,
 ): { body: string; extraDefs: string } {
-  const { ids, syntheticNames, measurer, contactRects } = ctx;
+  const { ids, measurer, contactRects } = ctx;
   // T3c (D8, `smetana-pragma-ignored`): `!pragma layout smetana` swaps the
   // whole document onto `SmetanaEdge#drawU`, whose STRUCTURAL draw shape
   // differs from `SvekEdge#drawU`'s in exactly the two ways gated below --
@@ -431,7 +374,7 @@ export function renderEdge(
   const d = buildPathData(trimmedPoints);
   // G2 N9 / T3c D8: a smetana edge never reserves an id-collision slot --
   // see {@link EdgePathStyle}'s doc comment.
-  const linkId = smetana ? undefined : linkIdForSvg(geo, ids, syntheticNames);
+  const linkId = smetana ? undefined : linkIdForSvg(geo, ids);
   const pathMarkup = buildEdgePathMarkup(d, geo, theme, {
     strokeColor,
     edgeStrokeWidth,

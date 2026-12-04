@@ -15,7 +15,6 @@
 
 import type { Classifier } from './ast.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { ClassifierGeo } from './layout.js';
 // T1: the ONE `Display#getWithNewlines` port -- replaces this file's own
 // `splitEdgeLabelLines` import, see `class-edge-label-lines.ts`'s own doc
 // comment.
@@ -26,8 +25,6 @@ import {
   resolveVisibleStereotypeLabels,
   measureStereoLabelWidths,
   stereoBlockDim,
-  buildStereoRows,
-  buildHeaderRows,
   computeHeaderInfo,
   measureGenericTagDim,
   buildGenericTagGeo,
@@ -38,7 +35,9 @@ import { buildBadgeCharFields, buildHeaderLineMetrics, computeBadgeSpriteBox } f
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { atomTextLineHeight } from './class-stereotype-layout.js';
 import type { ClassFontSpecs } from './class-layout-generic-classifier-types.js';
-import { mergeNameWithVisibility, attachHeaderVisibilityIcon } from './class-header-visibility-geo.js';
+import { mergeNameWithVisibility } from './class-header-visibility-geo.js';
+import { buildStereoAndHeaderRowsGeo } from './class-layout-header-rows-geo.js';
+import { circleShown } from './class-visibility.js';
 
 export type { ClassFontSpecs };
 
@@ -118,7 +117,7 @@ export function computeHeaderNameGeo(
   options: HeaderGeoOptions,
 ) {
   const { strictUml, headerMaxWidth, sprites, genericDisplayOld, classAttributeIconSize } = options;
-  const badgeShown = hasBadge(classifier.kind) && classifier.hideCircle !== true && !strictUml;
+  const badgeShown = hasBadge(classifier.kind) && circleShown(classifier) && !strictUml;
   // R2c (sovuxo-25 dummy): each member row advances by its creole line
   // height, floored at 10px (`AtomText.java:179-181` via `MethodsOrFields
   // Area#calculateDimensionOnlyMembers`'s `y += dim.getHeight()`) --
@@ -203,7 +202,7 @@ function computeStereoBlockGeo(
   options: StereoBlockOptions,
 ) {
   const { guillemet, badgeShown, badgeRadius, nameWidth } = options;
-  // `visibleStereotypeLabels` is pre-filtered by `class-directives.ts
+  // `visibleStereotypeLabels` is pre-filtered by `class-stereotype.ts
   // #applyStereotypeHideShow` (`hide|show [<<pattern>>] stereotype(s)`).
   const stereoLabels = resolveVisibleStereotypeLabels(classifier);
   const stereoLabelWidths = measureStereoLabelWidths(
@@ -393,107 +392,6 @@ function computeGenericTagSlackGeo(
   const genericTagField: CommonHeaderFields = genericTagGeo !== undefined ? { genericTag: genericTagGeo } : {};
   const { h1, h2 } = computeHeaderSlack(width, stereoGeo.headerWidth, stereoGeo.circleWidth);
   return { genericTagField, h1, h2 };
-}
-
-/**
- * Builds the stacked `<<stereotype>>` label row(s) above the classifier
- * name. Split out of `measureGenericClassifier` purely to keep that
- * function's NLOC/CCN under the project's per-function caps -- see that
- * function's own doc comment for the upstream derivation.
- */
-function buildStereoRowsGeo(
-  fonts: ClassFontSpecs,
-  headerGeo: HeaderGeoBundle,
-  slack: ReturnType<typeof computeGenericTagSlackGeo>,
-  options: StereoGeoOptions,
-) {
-  const { guillemet, stereoFont } = options;
-  const { headerNameGeo, stereoGeo } = headerGeo;
-  const { h1, h2 } = slack;
-  return buildStereoRows({
-    labels: stereoGeo.stereoLabels,
-    labelWidths: stereoGeo.stereoLabelWidths,
-    fontFamily: stereoFont.family,
-    circleWidth: stereoGeo.circleWidth,
-    widthStereoAndName: stereoGeo.widthStereoAndName,
-    blockDim: stereoGeo.blockDim,
-    h1,
-    h2,
-    headerRowHeight: stereoGeo.headerRowHeight,
-    // R2c/A2s R2i: the SAME summed per-line name-block height
-    // `computeHeaderDimsGeo`'s headerRowHeight term uses -- keeps the
-    // stereo/name vertical split consistent with the row height.
-    nameLineHeight: headerNameGeo.nameBlockHeight,
-    stereoBaselineOffset: stereoGeo.stereoBaselineOffset,
-    guillemet,
-    fontSize: stereoFont.size,
-    bold: stereoFont.bold,
-    italic: stereoFont.italic,
-  });
-}
-
-/**
- * Builds the classifier NAME row(s) below the stereo block. Split out of
- * `measureGenericClassifier` purely to keep that function's NLOC/CCN under
- * the project's per-function caps -- see that function's own doc comment
- * for the upstream derivation.
- */
-function buildHeaderNameRowsGeo(
-  fonts: ClassFontSpecs,
-  headerGeo: HeaderGeoBundle,
-  slack: ReturnType<typeof computeGenericTagSlackGeo>,
-  nameTop: number,
-  options: StereoGeoOptions,
-) {
-  const { badgeRadius } = options;
-  const { header: headerFont } = fonts;
-  const { headerNameGeo, stereoGeo } = headerGeo;
-  // G2 N64 item 45: `headerRowCount` now also grows for a multi-line NAME
-  // (not just stacked stereotype rows) -- `nameRowCount` tells
-  // `renderer-classifier-box.ts#buildHeaderPrimitive` how many of the
-  // TRAILING header rows are name lines. A2s R2i: rows carry the DISPLAY
-  // text (markup consumed, escapes/emoji decoded); widths stay the atom-
-  // measured values, so a mono/emoji header renders at the correct width.
-  // cdd5-T4b: text right of the visibility block, CENTER-offset in the merge.
-  const rows = buildHeaderRows({
-    header: headerNameGeo.header,
-    lines: headerNameGeo.headerDisplayLines,
-    lineWidths: headerNameGeo.headerLineWidths,
-    align: headerNameGeo.headerAlign,
-    circleWidth: stereoGeo.circleWidth + (headerNameGeo.visibilityBlock?.width ?? 0),
-    widthStereoAndName: stereoGeo.widthStereoAndName,
-    nameWidth: headerNameGeo.nameWidth,
-    h1: slack.h1,
-    h2: slack.h2,
-    nameTop: nameTop + headerNameGeo.nameTextDy,
-    baselineOffset: stereoGeo.headerBaselineOffset,
-    fontSpec: headerFont,
-    headerTextWidth: headerNameGeo.headerTextWidth,
-    badgeRadius,
-    blankLineRenderWidth: headerNameGeo.blankLineRenderWidth,
-    lineAtoms: headerNameGeo.headerLineAtoms,
-    lineHeights: headerNameGeo.headerLineHeights,
-    lineRender: headerNameGeo.headerLineRender,
-  });
-  return attachHeaderVisibilityIcon(rows, headerNameGeo, nameTop);
-}
-
-/** Thin composition of {@link buildStereoRowsGeo} + {@link
- *  buildHeaderNameRowsGeo} -- kept as a single call site for
- *  `measureGenericClassifier` while each half stays under the project's
- *  per-function NLOC cap. */
-function buildStereoAndHeaderRowsGeo(
-  fonts: ClassFontSpecs,
-  headerGeo: HeaderGeoBundle,
-  slack: ReturnType<typeof computeGenericTagSlackGeo>,
-  options: StereoGeoOptions,
-) {
-  const { rows: stereoRows, nameTop } = buildStereoRowsGeo(fonts, headerGeo, slack, options);
-  const headerRows = buildHeaderNameRowsGeo(fonts, headerGeo, slack, nameTop, options);
-  const totalHeaderRows = stereoRows.length + headerRows.length;
-  const headerRowCountField: CommonHeaderFields = totalHeaderRows > 1 ? { headerRowCount: totalHeaderRows } : {};
-  const nameRowCountField: CommonHeaderFields = headerRows.length > 1 ? { nameRowCount: headerRows.length } : {};
-  return { rows: [...stereoRows, ...headerRows] as ClassifierGeo['rows'], headerRowCountField, nameRowCountField };
 }
 
 /** Thin composition of {@link computeGenericTagSlackGeo} +

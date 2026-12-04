@@ -4,6 +4,7 @@
  * `import type { Classifier, ClassifierKind } from './ast.js'` sites work.
  */
 
+import type { Entity } from '../../core/abel/Entity.js';
 import type { Member, Visibility } from './class-member-ast.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { UrlInfo } from './class-url.js';
@@ -58,7 +59,7 @@ export interface Classifier {
   /**
    * G2 N24: the classifier's stereotype, split into individual labels and
    * filtered through `hide|show [<<pattern>>] stereotype(s)` directives
-   * (`class-directives.ts#applyStereotypeHideShow`) -- populated for EVERY
+   * (`class-stereotype.ts#applyStereotypeHideShow`) -- populated for EVERY
    * classifier with a `stereotype`, even when no directive hides anything
    * (in which case it equals the full unfiltered split). Absent when
    * `stereotype` is undefined, or for AST literals built by hand (unit
@@ -101,46 +102,13 @@ export interface Classifier {
    */
   url?: UrlInfo;
   /** `$tag` names from `class Foo $a $b` — upstream `Entity#stereotags()`;
-   *  read by `remove`/`restore $tag` (class-directives.ts#computeRemovedIds).
+   *  mirrored onto the entity's stereotags, read by core `hide`/`remove $tag` (cmc T8).
    * @see ~/git/plantuml/.../stereo/Stereotag.java
    * @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java#addTags */
   tags?: string[];
   /** cdd5-T4b: `+class A`'s VISIBILITY char (`Entity#setVisibilityModifier`, METHOD variant).
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:109-121 */
   visibilityModifier?: Visibility;
-  /** Set to true by hide/show post-processing when the circle badge should be suppressed. */
-  hideCircle?: boolean;
-  /**
-   * G3/O4: `hide <entity|TYPE_KEYWORD> stereotype(s)` -- the GENDER/PORTION
-   * form (`EntityPortion.STEREOTYPE`, `CucaDiagram#showPortion`), distinct
-   * from the LABEL-pattern `hide|show [<<pattern>>] stereotype(s)` command
-   * ({@link HideStereotypeDirective}/`isStereotypeLabelHidden`) -- jar-
-   * verified `kocupi-02-ripa662` (`hide object stereotypes`). Consumed ONLY
-   * by object/map/json's own `measureStereo`/`headerRows`
-   * (`class-object-map-sizing.ts`) -- class/interface/enum/etc read
-   * `visibleStereotypeLabels` (the label-pattern mechanism) exclusively and
-   * never consult this flag, matching upstream: `EntityImageClassHeader`
-   * has no `showPortion(STEREOTYPE, ...)` call at all, only `EntityImage
-   * Object`/`Map`/`Json` do.
-   */
-  hideStereotype?: boolean;
-  /**
-   * G2 N26: entity-qualified `hide <entity> members|fields|attributes|
-   * methods` (`CommandHideShowByGender`'s GENDER=entity-id form, applied
-   * post-parse by `class-directives.ts#applyHideShowEntityDirectives`) --
-   * reuses the SAME per-compartment suppression `preMeasureClassifiers`
-   * (layout.ts) already computes for the diagram-global `hide empty
-   * fields`/`hide empty methods`/`hide members` directives (N10), just
-   * scoped to ONE classifier instead of every classifier. `members` sets
-   * BOTH flags (jar-verified: an entity-scoped `hide X members` fully
-   * collapses the box exactly like `hide fields` + `hide methods`
-   * together, `nirija-04-veti140`).
-   */
-  suppressFields?: boolean;
-  suppressMethods?: boolean;
-  /** odd T4a: the source order of the command that set each flag (`class-member-portion.ts`). */
-  suppressFieldsSeq?: number;
-  suppressMethodsSeq?: number;
   /**
    * For `kind: 'descriptive'`, the source keyword (`database`, `node`, …) — the
    * upstream USymbol. Preserved for rendering; does not affect DOT structure.
@@ -198,16 +166,21 @@ export interface Classifier {
    * G2 N2 (mechanism 3, entity/cluster/link `<g>` wrapping + uid assignment):
    * parse-time creation order, mirroring upstream `CucaDiagram#cpt1`'s
    * shared `AtomicInteger` (`getUniqueSequenceValue()`) -- stamped once, at
-   * the single classifier-creation chokepoint (`parser.ts#ensureClassifier`),
+   * the single classifier-creation chokepoint (`class-ensure-classifier.ts#ensureClassifier`),
    * for BOTH an explicit declaration (`class Foo`) and an auto-created
    * relationship-endpoint reference. Absent for a classifier built by hand
    * (most unit tests) or reached via a relationship-creation code path this
    * iteration did not wire (`class-map-commands.ts`/`class-declaration-
-   * parser.ts`/`class-lollipop.ts`/`class-assoc-couple.ts` -- see
+   * parser.ts`/`class-lollipop.ts`/`class-assoc-entities.ts` -- see
    * `class/renderer-uid.ts`'s doc comment for the exact/fallback gate this
    * feeds and `plans/g2-class-svg/ledger.md` N2 for the named remainder).
    */
   creationIndex?: number;
+  /**
+   * cmc D4: the core entity this record projects; absent only on a hand-built AST. Retired with the projection
+   * (#301/#303).
+   */
+  entity?: Entity;
   /** odd T3c: a `state` leaf's merged `RoundCorner` and shadow (`class-state-leaf.ts`). */
   stateRoundCorner?: number;
   stateShadowing?: number;
@@ -231,7 +204,7 @@ export interface Classifier {
    * (`net/atmp/CucaDiagram.java:808-819`), NOT re-resolved against later
    * `<style>` block mutations. Stamped at the SAME chokepoint as
    * {@link creationIndex}
-   * (`parser.ts#ensureClassifier`), unconditionally -- like `creationIndex`,
+   * (`class-ensure-classifier.ts#ensureClassifier`), unconditionally -- like `creationIndex`,
    * absent only for a classifier built by hand (most unit tests construct
    * `Classifier` literals directly, bypassing `ensureClassifier`). Computes
    * to `0` for every classifier when the source carries 0 or 1 `<style>`
@@ -243,42 +216,11 @@ export interface Classifier {
    */
   styleGeneration?: number;
   /**
-   * G2 N19: for `kind: 'assoc-circle'`/`kind: 'lollipop'` only -- the jar
-   * `Entity.getName()` value used for the `<path id="...">` edge-id
-   * attribute (`Link#idCommentForSvg()`), DISTINCT from `Classifier.id`
-   * (this port's own internal AST key, `__assocN`/`__lolN`) and
-   * `Classifier.display` (the rendered label, e.g. a lollipop's own name).
-   * `"apoint" + N` for assoc-circle (`AbstractClassOrObjectDiagram
-   * .Association`'s ctor, `getUniqueSequence("apoint")`); `"<existingRaw
-   * Name>lol" + N` for lollipop (`CommandLinkLollipop`'s `suffix`,
-   * `getUniqueSequence("lol")`). `N` is the RAW shared jar creation-counter
-   * value at the phantom slot immediately preceding this classifier's own
-   * `creationIndex` (see {@link phantomSlot}) -- NOT a dense rank, since
-   * this string is directly OBSERVABLE in rendered SVG output (unlike
-   * `ent%04d`/`lnkN` uids, which `renderer-uid.ts` deliberately dense-
-   * renumbers). Absent for every other classifier kind, and for the
-   * `(A,B) arrow (C,D)` double-couple (`associationClass`'s 4-entity
-   * overload, module-level `insertPointBetween`) sub-case -- it burns cpt1
-   * in a DIFFERENT relative order than the single-coupling `Association`
-   * class this field's derivation matches exactly; named remainder,
-   * `plans/g2-class-svg/ledger.md` N19. G2 N20: repeat-coupling
-   * (`Association#createSecondAssociation`/`createInSecond`) DOES use this
-   * SAME ctor-burn shape for its own SECOND circle (`new Association(...)`
-   * inside `createSecondAssociation` runs the identical constructor) --
-   * landed, see {@link invertedClassEdgeOldCreationIndex}/
-   * {@link repeatCoupleInvisLinkCreationIndex} for the two ADDITIONAL
-   * repeat-coupling-only burns this field alone doesn't cover.
-   * @see ~/git/plantuml/.../objectdiagram/AbstractClassOrObjectDiagram.java:120-121,226,237-248,303-341
-   * @see ~/git/plantuml/.../classdiagram/command/CommandLinkLollipop.java:180
-   * @see ~/git/plantuml/.../abel/Link.java:106-114 idCommentForSvg
-   */
-  syntheticIdName?: string;
-  /**
    * G2 N19: true when this classifier's `creationIndex` was preceded by a
    * discarded phantom counter slot -- mirrors `ClassNote.phantomSlot`'s
    * doc comment (G2 N15) exactly: jar's shared `cpt1` counter burns TWO
    * consecutive slots per single-coupled assoc-circle/lollipop entity (one
-   * for {@link syntheticIdName}'s embedded value, one for the entity's own
+   * for the `apointN`/`<name>lolN` entity name's embedded value, one for the entity's own
    * uid), with no other creation event in between. `renderer-uid.ts` folds
    * the discarded slot into the SAME dense-renumbering merge as a note's
    * `phantomSlot` (a `type: 'phantom'` `Ranked` entry at `creationIndex -
@@ -303,7 +245,7 @@ export interface Classifier {
   /**
    * G2 N19: for `kind: 'assoc-circle'` only -- the `creationIndex` of an
    * explicit A-B association this circle SUBSUMED and removed
-   * (`class-assoc-subsume.ts#subsumeExplicitAssociation`). Jar's shared
+   * (`class-assoc-entities.ts#projectHalves`). Jar's shared
    * counter already advanced past that relationship's OWN real `Link()`
    * construction when first parsed; `Association#createNew`'s
    * `removeLink(existingLink)` (no NEW `Link()` call) does not un-burn
@@ -325,7 +267,7 @@ export interface Classifier {
    * fresh `getUniqueSequence("lnk")` burn) -- the edge's rendered `<g
    * class="link" id="lnkN">` uid must reflect that NEW, later burn (already
    * overwritten onto the SAME `Relationship.creationIndex` in place by
-   * `class-assoc-couple.ts#invertPriorClassEdge`), while this field
+   * `class-assoc-entities.ts#reinvert`), while this field
    * preserves the ORPHANED old rank so `renderer-uid.ts` still consumes it
    * as a phantom (the gap it left in jar's real counter must not be
    * silently collapsed by dense re-numbering -- same principle as {@link
@@ -342,7 +284,7 @@ export interface Classifier {
    * (`AbstractClassOrObjectDiagram.java:335-339`, `new Link(...,
    * NONE/NONE, ...); lnode.setInvis(true); addLink(lnode);`). The
    * corresponding `Relationship` (pushed with `invis: true`,
-   * `class-assoc-couple.ts#makeCoupleCircle`) is filtered OUT of
+   * `class-assoc-entities.ts#projectAssociation`) is filtered OUT of
    * `geo.edges` entirely at layout time (`buildEdgeGeos`'s `if (rel.invis)
    * continue` -- a load-bearing invariant `note-freestanding.ts` also
    * depends on, so it cannot carry its own `creationIndex` through the
@@ -393,8 +335,8 @@ export interface Classifier {
    * (`Link#setPortMembers`, `abel/Link.java:515-522`, invoked once at that
    * link's own creation, independent of the link's later lifecycle). An
    * association-class couple `(A,B) arrow C` that subsumes an explicit
-   * `Foo::method --> Bar` association (`class-assoc-couple.ts
-   * #makeCoupleCircle`) still shields `Foo` even though the couple's own
+   * `Foo::method --> Bar` association (`class-assoc-entities.ts
+   * #keepPorts`) still shields `Foo` even though the couple's own
    * replacement edges (`entity1ToPoint`/`pointToEntity2`,
    * `AbstractClassOrObjectDiagram.java:264-273`) are built from a fresh
    * `LinkArg` that names no port of its own — this field is that surviving

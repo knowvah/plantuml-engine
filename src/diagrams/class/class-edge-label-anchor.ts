@@ -310,9 +310,8 @@ export interface PortLabelContext {
    *  `class-dot-graph.ts` sizes the tail/head boxes with. Consumed by
    *  {@link quantifierLineAnchors} only; `tailLabel`/`headLabel` keep
    *  their pre-existing `{ fontFamily, CARDINALITY_FONT_SIZE }` font
-   *  unchanged, so no fixture's current ink moves -- the named follow-on
-   *  in `class-edge-geo.ts#EdgeGeoTextContext` stays open until T7
-   *  switches the renderer onto `quantifierLines`. */
+   *  unchanged, so no fixture's current ink moves. The renderer draws
+   *  `quantifierLines` when present (cdd-T7, `renderer-edge-extras.ts:286`). */
   readonly cardinalityFont?: FontSpec | undefined;
   /** a5731db447f: `SkinParam#classAttributeIconSize()` -- a role's leading
    *  visibility character becomes an icon of this size (`RoleLabels#create`). */

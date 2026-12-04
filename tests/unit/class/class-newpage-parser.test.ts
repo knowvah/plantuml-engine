@@ -15,6 +15,7 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { extractBlocks } from '../../../src/core/block-extractor.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { drawnOf } from '../../helpers/class-model.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -179,9 +180,9 @@ describe('newpage — three pages', () => {
 
     const pages = ast.pages!;
     expect(pages).toHaveLength(2);
-    expect(pages[0]!.directives).toHaveLength(1);
-    // Page 2 never saw the directive — a fresh diagram, matching upstream.
-    expect(pages[1]!.directives).toHaveLength(0);
+    // A's empty methods compartment is hidden; page 2 never saw the command — a fresh diagram, matching upstream.
+    expect(drawnOf(pages[0]!.classifiers[0]!)).toMatchObject({ fields: ['field1'], methods: null });
+    expect(drawnOf(pages[1]!.classifiers[0]!)).toMatchObject({ fields: ['field2'], methods: [] });
   });
 });
 

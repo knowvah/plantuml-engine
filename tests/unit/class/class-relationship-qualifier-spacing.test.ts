@@ -7,7 +7,8 @@
  * at `PSystemBuilder.java:137` claims it).
  */
 import { describe, it, expect } from 'vitest';
-import { parseRelationshipLine, REL_DISPATCH_RE } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { REL_DISPATCH_RE } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 
 describe('relationship qualifier spacing (CommandLinkClass.java:120-126, 145-151)', () => {
   it('refuses `-down[hidden]-> Describe` (no space before the bracket)', () => {

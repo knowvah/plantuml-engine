@@ -64,15 +64,15 @@ const ZERO: readonly string[] = [
   'hidden-group-usymbol',
   'hidden-lollipop',
   'hidden-usymbol-entity',
+  // 2026-12-03 cmc T4 (#203): names resolve through the diagram's own `Plasma` (`quarkInContextSafe`,
+  // `CucaDiagram.java:250-288`), so `C` after `set namespaceSeparator ::` reuses `a.b.C` by `countByName`, and `Q`
+  // after `none` then `.` is a new leaf, as the jar resolves them.
+  'separator-changed-mid',
+  'separator-none-then-dot',
 ];
 
 /** Row -> the mismatch it may not exceed, and the mechanism (decisions.md) or issue that holds it. */
-const OPEN: Readonly<Record<string, { readonly maxMismatch: number; readonly reason: string }>> = {
-  // 2026-11-16 ccb push-forward: the comments name the right quarks, but a name written after `set namespaceSeparator`
-  // changes resolves against the new separator, not the quark names `Plasma` registered (`Plasma.java:63-108`).
-  'separator-changed-mid': { maxMismatch: 1, reason: '#203: an extra leaf C, so an extra class C comment' },
-  'separator-none-then-dot': { maxMismatch: 1, reason: '#203: no new leaf Q, so no class Q comment' },
-};
+const OPEN: Readonly<Record<string, { readonly maxMismatch: number; readonly reason: string }>> = {};
 
 function rowsOnDisk(): string[] {
   return [

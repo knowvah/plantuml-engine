@@ -1127,6 +1127,7 @@ describe('renderClass — edges', () => {
       edges: [
         makeEdgeGeo({
           sourceDecor: 'square',
+          linkSvgId: 'A-backto-B',
           points: [
             { x: 70, y: 70 },
             { x: 70, y: 90 },
@@ -1137,8 +1138,7 @@ describe('renderClass — edges', () => {
       ],
     });
     const svg = assembleSvg(renderClass(geo, defaultTheme));
-    // A decorated source end takes the "-backto-" id form (`linkIdForSvg`'s
-    // `looksLikeRevertedForSvg` branch), matching `Link#idCommentForSvg()`.
+    // The path is found by the core link's `idCommentForSvg()` the geo carries (cmc T10).
     const pathMatch = /<path d="([^"]+)"[^>]*id="A-backto-B"/.exec(svg);
     expect(pathMatch).not.toBeNull();
     // The raw layout start point is (70,70); SQUARE's decorationLength (5)

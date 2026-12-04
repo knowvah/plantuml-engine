@@ -13,9 +13,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { parseArrowDecors, parseArrowDecorsRaw } from '../../../src/diagrams/class/class-arrow-decor-map.js';
+import { parseArrowDecors } from '../../../src/diagrams/class/class-arrow-decor-map.js';
 import { renderSync } from '../../../src/index.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -289,7 +289,6 @@ describe('LinkDecor.CIRCLE ("0") — zefefo-37-xigo245', () => {
   // LinkDecor.java:90: CIRCLE(decors1("0"), decors2("0"), 0, false, 0.5)
   it.each(['0--0', '0-[dashed]--0'])('maps both `0` heads of %s to circle', (arrow) => {
     expect(parseArrowDecors(arrow, false)).toEqual({ sourceDecor: 'circle', targetDecor: 'circle' });
-    expect(parseArrowDecorsRaw(arrow)).toEqual({ decor1: 'circle', decor2: 'circle' });
   });
 
   it('draws two circle extremities and no data-link-type (LinkType.java:301-307 returns null)', () => {
@@ -332,7 +331,6 @@ describe('LinkDecor.ARROW_TRIANGLE ("<<"/">>") — xuloxo-85-vibu502, gikaju-64-
   it('resolves both heads to the arrowTriangle decor, independent of side', () => {
     expect(parseArrowDecors('-->>', false)).toEqual({ sourceDecor: 'none', targetDecor: 'arrowTriangle' });
     expect(parseArrowDecors('<<--', false)).toEqual({ sourceDecor: 'arrowTriangle', targetDecor: 'none' });
-    expect(parseArrowDecorsRaw('-->>')).toEqual({ decor1: 'none', decor2: 'arrowTriangle' });
   });
 
   it('auto-creates both endpoints via full parseClass (routes CLASS, not DESCRIPTION)', () => {

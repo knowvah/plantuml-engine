@@ -117,12 +117,12 @@ describe('displayed stereotype of a direct-keyword container (CommandPackageWith
 describe('visible stereotype labels (CucaDiagram.java:596-620)', () => {
   it('drops a label hidden by hide <<st>> stereotype', () => {
     const ast = parse(['hide <<st>> stereotype', 'package p <<st>> {', 'class a', '}']);
-    expect(visibleNamespaceStereotypeLabels(ns(ast, 'p'), ast.hideStereotypeDirectives ?? [])).toEqual([]);
+    expect(visibleNamespaceStereotypeLabels(ns(ast, 'p'))).toEqual([]);
   });
 
   it('keeps every label when no directive matches', () => {
     const ast = parse(['package p <<st>> {', 'class a', '}']);
-    expect(visibleNamespaceStereotypeLabels(ns(ast, 'p'), ast.hideStereotypeDirectives ?? [])).toEqual(['st']);
+    expect(visibleNamespaceStereotypeLabels(ns(ast, 'p'))).toEqual(['st']);
   });
 });
 

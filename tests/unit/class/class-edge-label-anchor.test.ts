@@ -25,7 +25,7 @@ import {
   spriteLabelAnchor,
 } from '../../../src/diagrams/class/class-edge-label-anchor.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import type { EdgeGeo } from '../../../src/diagrams/class/layout.js';
 
 const measurer = new DeterministicMeasurer();

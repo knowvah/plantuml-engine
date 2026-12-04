@@ -257,9 +257,17 @@ export function escapeText(input: string): string {
  * `xml-writer.ts#comment` and the plain-string `renderer-group.ts` comment
  * sinks share one implementation instead of `xml-writer.ts` alone mirroring
  * the jar.
+ *
+ * Security divergence (#311 ruling 2026-12-04, DIVERGENCES.md "SVG comments
+ * cannot be closed early", knowvah/plantuml#6): upstream's single
+ * non-overlapping `replace("--", "- -")` (`XmlWriter.java:119`) leaves `--`
+ * after a run of 3+ dashes, so `x--->` becomes `x- -->` and closes the
+ * comment. The replacement repeats until no `--` remains; values without a
+ * 3+ dash run come out byte-identical to the jar's.
  * @see .../klimt/drawing/svg/XmlWriter.java#comment (:114-127)
  */
 export function escapeComment(value: string): string {
-  const safe = value.split('--').join('- -');
-  return safe.endsWith('-') ? safe + ' ' : safe;
+  let safe = value;
+  while (safe.includes('--')) safe = safe.split('--').join('- -');
+  return safe.endsWith('-') ? `${safe} ` : safe;
 }

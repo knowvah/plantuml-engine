@@ -1,13 +1,20 @@
 /**
  * `note on link` + `constraint on links` — split out of `class-notes.ts`
  * (500-line file cap, cdd5-T3c) to make room for the namespace-qualification
- * fix in that file. Pure move, no behavior change; re-exported from
- * `class-notes.ts` so existing `from './class-notes.js'` import sites are
- * unchanged.
+ * fix in that file; re-exported from `class-notes.ts`. cmc T7: both act on the
+ * diagram's core links (`getLastLink`, `getTwoLastLinks`).
  */
 
-import type { ClassDiagramAST, NotePosition } from './ast.js';
-import { isNoteId } from './class-notes.js';
+import { Colors } from '../../core/abel/Colors.js';
+import { ColorType } from '../../core/abel/ColorType.js';
+import { CucaNote } from '../../core/abel/CucaNote.js';
+import { fromString } from '../../core/abel/Position.js';
+import { HColorSet } from '../../core/klimt/color/HColorSet.js';
+import { NoSuchColorException } from '../../core/klimt/color/NoSuchColorException.js';
+import type { Display } from '../../core/klimt/creole/Display.js';
+import { BlocLines } from '../../core/utils/BlocLines.js';
+import type { NotePosition } from './ast.js';
+import { refuseExecution, type ParseState } from './class-parse-state.js';
 
 // T14 (dispatch-by-parse-attempt): `note on link`'s color group cannot reuse
 // the shared `NOTE_COLOR` approximation below -- that charset admits a bare
@@ -125,7 +132,7 @@ function applyColorToken(token: string, state: { back?: string; line?: string })
 
 export function parseNoteOnLinkColors(spec: string | undefined): NoteOnLinkColors {
   if (spec === undefined) return {};
-  const data = spec.toLowerCase().replace(/#/g, '');
+  const data = spec.toLowerCase().replaceAll('#', '');
   const state: { back?: string; line?: string } = {};
   for (const token of data.split(';')) {
     if (token !== '') applyColorToken(token, state); // `StringTokenizer` yields no empty token
@@ -145,27 +152,39 @@ export function resolveLinkNotePosition(raw: string | undefined): NotePosition {
   return (raw?.toLowerCase() as NotePosition | undefined) ?? 'bottom';
 }
 
+/** `color().getColor(arg, set)`, neutral where the set knows no colour (class notes keep the 2026-11-04 ruling). */
+function noteColorsOf(spec: string | undefined): Colors {
+  if (spec === undefined) return Colors.empty();
+  try {
+    return Colors.parse(spec, HColorSet.instance(), ColorType.BACK);
+  } catch (error) {
+    if (!(error instanceof NoSuchColorException)) throw error;
+    return Colors.empty();
+  }
+}
+
 /**
- * Attach `text` as the `linkNote` (+ `linkNotePosition`) of the last
- * relationship — mirrors `Link#addNote`/`diagram.getLastLink()`. Silent
- * no-op with no prior relationship (upstream:
- * `CommandExecutionResult.error("No link defined")`). class-assoc-couple.ts
- * moves this text onto an association-class couple's circle edges if that
- * relationship later gets subsumed (position is NOT carried across that
- * move -- see `class-assoc-couple.ts`'s own doc comment, untouched by T10).
+ * `note [pos] on link`: `getLastLink()` (the last link with no NOTE end; refused `No link defined` without one), then
+ * `link.addNote(CucaNote.build(display, position, colors))`. The record bound to that link takes the text, position
+ * and paint the renderer reads (cmc D6); a link with no record (a tip's invisible link) draws nothing, as in the jar.
  *
- * cdd2-T19c: `colorSpec` is the raw `NOTE_ON_LINK_COLOR` capture (group 2
- * of `NOTE_ON_LINK_RE`/`NOTE_ON_LINK_MULTI_RE`) — parsed via
- * {@link parseNoteOnLinkColors} and stored as `linkNoteBack`/`linkNoteLine`,
- * mirroring `CommandFactoryNoteOnLink.java:217-218`'s `colors =
- * color().getColor(arg, ...)` + `link.addNote(CucaNote.build(display,
- * position, colors))`. Like `linkNote`/`linkNotePosition` above, NOT
- * carried by `class-assoc-couple.ts`'s subsumed-note move -- no corpus
- * fixture combines a coloured note-on-link with an association-class
- * couple; named remainder if one surfaces.
+ * cdd2-T19c: the paint comes from {@link parseNoteOnLinkColors} (`linkNoteBack`/`linkNoteLine`).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnLink.java:194-221
  */
-export function applyNoteOnLink(ast: ClassDiagramAST, position: NotePosition, text: string, colorSpec?: string): void {
-  const last = ast.relationships.at(-1);
+export function applyNoteOnLink(
+  state: ParseState,
+  position: NotePosition,
+  display: Display,
+  text: string,
+  colorSpec?: string,
+): void {
+  const link = state.diagram.getLastLink();
+  if (link === undefined) {
+    refuseExecution(state, 'No link defined');
+    return;
+  }
+  link.addNote(CucaNote.build(display, fromString(position), noteColorsOf(colorSpec)));
+  const last = state.diagram.relationshipOf(link);
   if (last === undefined) return;
   last.linkNote = text.trim();
   last.linkNotePosition = position;
@@ -181,15 +200,27 @@ export function applyNoteOnLink(ast: ClassDiagramAST, position: NotePosition, te
  *  712). svek then emits a fixed 10x10 label spot on each constrained edge
  *  carrying no note/label text (SvekEdge.java:430; CONSTRAINT_SPOT at :122)
  *  plus the constraint's own TEXT, drawn post-layout
- *  (SvekEdge.java:993-1011's `linkConstraint.drawMe`). Fewer than two links
- *  → upstream errors; here a consumed no-op. Group 1 is the display text
+ *  (SvekEdge.java:993-1011's `linkConstraint.drawMe`). Group 1 is the display text
  *  (T5/M9 — previously captured then discarded at the call site). */
 export const CONSTRAINT_ON_LINKS_RE = /^constraint\s*on\s+links\s*(?:#\w+\s*)?:\s*(.*)$/i;
 
-export function applyConstraintOnLinks(ast: ClassDiagramAST, text: string): void {
-  const links = ast.relationships.filter((r) => !isNoteId(ast, r.from) && !isNoteId(ast, r.to));
-  if (links.length < 2) return;
+/**
+ * `getTwoLastLinks()` (refused `Cannot put constraint on two last links` without two), then `constraintOnLinks`;
+ * the two links' records share the constraint text layout reads (cmc D6).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandConstraintOnLinks.java:92-100
+ */
+export function applyConstraintOnLinks(state: ParseState, text: string): void {
+  const d = state.diagram;
+  const links = d.getTwoLastLinks();
+  if (links === undefined) {
+    refuseExecution(state, 'Cannot put constraint on two last links');
+    return;
+  }
+  const [link1, link2] = links;
+  d.constraintOnLinks(link1, link2, BlocLines.getWithNewlines(text).toDisplay());
   const constraint = { text: text.trim() };
-  links[links.length - 1]!.linkConstraint = constraint;
-  links[links.length - 2]!.linkConstraint = constraint;
+  for (const link of links) {
+    const record = d.relationshipOf(link);
+    if (record !== undefined) record.linkConstraint = constraint;
+  }
 }

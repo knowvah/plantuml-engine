@@ -26,6 +26,7 @@ import { isEnhancedBody } from './class-body-enhanced.js';
 import { measureEnhancedBody } from './class-body-enhanced-layout.js';
 import { memberIconBlockHeight } from './class-visibility-icon.js';
 import type { computeStereoAndTagGeo } from './class-layout-header-geo.js';
+import { shownMembers, shownRawBodyLines } from './class-visibility.js';
 
 /** Params bundle for {@link computeMemberSectionsGeo} -- kept under the
  *  project's per-function param cap. */
@@ -67,7 +68,7 @@ export function computeMemberSectionsGeo(
   // Only include visible (non-hidden) members in layout; split into the two
   // upstream compartments (fields first, then methods — declaration order
   // preserved within each).
-  const visibleMembers = classifier.members.filter((m) => m.hidden !== true);
+  const visibleMembers = shownMembers(classifier);
   const fields = visibleMembers.filter((m) => !isMethodMember(m));
   const methods = visibleMembers.filter(isMethodMember);
   const fieldTexts = fields.map((m) => formatMemberText(m, noIcon));
@@ -137,8 +138,9 @@ export function computeEnhancedBodyGeo(
   },
 ) {
   const { sprites, suppress } = options;
-  if (!isEnhancedBody(classifier.rawBodyLines) || (suppress.fields && suppress.methods)) return undefined;
-  return measureEnhancedBody(classifier.rawBodyLines!, {
+  const rawBodyLines = shownRawBodyLines(classifier);
+  if (!isEnhancedBody(rawBodyLines) || (suppress.fields && suppress.methods)) return undefined;
+  return measureEnhancedBody(rawBodyLines!, {
     fontSpec,
     measurer,
     sprites,

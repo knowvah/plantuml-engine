@@ -88,7 +88,6 @@ describe('computeLeafDrawOrder (T2, leaf-draw-order)', () => {
         ],
         relationships: [],
         namespaces: [{ id: 'NS', display: 'NS', classifiers: [] }],
-        directives: [],
         notes: [{ id: 'n1', text: 'hi' }],
       };
       expect(computeLeafDrawOrder(ast)).toEqual(['a', 'b', 'n1']);
@@ -120,7 +119,6 @@ describe('computeLeafDrawOrder (T2, leaf-draw-order)', () => {
         classifiers: [{ id: 'a', display: 'a', kind: 'class', typeParams: [], members: [] }],
         relationships: [],
         namespaces: [],
-        directives: [],
         notes: [{ id: 'n1', target: 'a', position: 'right', targetPort: 'x', text: 'hi' }],
       };
       expect(computeLeafDrawOrder(ast)).toEqual(['a', 'n1']);

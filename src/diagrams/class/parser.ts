@@ -5,27 +5,20 @@
  * tested against each trimmed line in priority order. First match wins.
  */
 
+import { feedClosedBody } from './class-entity-attributes.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import type { ParseOptions } from '../../core/dispatcher.js';
 import { internalSpriteStoreFrom } from '../../core/internal-sprite-store.js';
 import { internalEmojiStoreFrom } from '../../core/internal-emoji-store.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
-import type { ClassDiagramAST } from './ast.js';
-import {
-  applyDirectives,
-  applyHideShowEntityDirectives,
-  applyHideShowKindDirectives,
-  applyVisibilityHideShow,
-  applyStereotypeHideShow,
-} from './class-directives.js';
+import type { ClassDiagramAST, Classifier, Member } from './ast.js';
 import { handlePendingNoteLine } from './class-notes.js';
 import { createAnnotations, matchAnnotationCommand } from '../../core/annotations/index.js';
 import type { DisplayPositioned } from '../../core/annotations/index.js';
+import { DisplayPositioned as CoreDisplayPositioned } from '../../core/abel/DisplayPositioned.js';
+import { Display } from '../../core/klimt/creole/Display.js';
 import { createSpriteRegistry, matchSpriteCommand } from '../../core/sprite-commands.js';
-import { normalizeSameConnectionLengths } from './class-namespace.js';
-import { packSomePackage } from './class-namespace-pack.js';
-import { eventuallyBuildPhantomGroups } from './class-namespace-resolve.js';
 export { ensureClassifier } from './class-ensure-classifier.js';
 import { parseMemberLine } from './class-member-parser.js';
 import { parseObjectField } from './class-object-commands.js';
@@ -47,7 +40,9 @@ import { refuse, syntaxErrorMessageOf } from '../../core/parse-refusal.js';
 import type { ParseState } from './class-parse-state.js';
 import { adjudicateAllowMixing } from './class-descriptive-leaf-command.js';
 import { continueMultilineElement, tryOpenMultilineElement } from './class-multiline-element.js';
-import { recordTogetherEvent, resolveTogetherMembers } from './class-together.js';
+import { beginPage, finishPage, pageDiagramFactory } from './class-page-finish.js';
+import { namespaceRecordOf } from './class-parse-entities.js';
+import { pendingBodyRecord } from './class-parse-state.js';
 export type { ParseState };
 
 /**
@@ -62,25 +57,10 @@ function makeDefaultAST(internal?: InternalSpriteStore, emoji?: InternalEmojiSto
     classifiers: [],
     relationships: [],
     namespaces: [],
-    directives: [],
     notes: [],
     annotations: createAnnotations(),
     sprites: createSpriteRegistry(internal, emoji),
-    // cdd-T31 (E5 defect a): mirrors ParseState.namespaceSeparator's own
-    // default ('.', set below and in startNewPage) -- see
-    // ClassDiagramAST.namespaceSeparator's own doc comment.
-    namespaceSeparator: '.',
   };
-}
-
-/**
- * cdd3-T9 S-1: `ClassDiagram#checkFinalError`'s pack step, right after the
- * same-pair length normalization and before `getTextBlock`'s closing sweep
- * -- gated on the pragma's value at the END of the diagram.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/ClassDiagram.java:74-85
- */
-function packIfNoIntermediatePackages(state: ParseState): void {
-  if (!state.intermediatePackages) packSomePackage(state.ast, state.namespaceSeparator);
 }
 
 /**
@@ -94,38 +74,14 @@ function packIfNoIntermediatePackages(state: ParseState): void {
  * @see ~/git/plantuml/.../NewpagedDiagram.java:61-162
  */
 export function startNewPage(state: ParseState): void {
-  // checkFinalError's same-pair length normalization runs per finished
-  // diagram (ClassDiagram.java:74-82) — a page is a finished diagram.
-  normalizeSameConnectionLengths(state.ast.relationships);
-  packIfNoIntermediatePackages(state);
-  resolveTogetherMembers(state);
-  // cdd-T1: `getTextBlock`'s own closing sweep (CucaDiagram.java:464) -- a
-  // page IS a finished diagram, rendered through its own getTextBlock.
-  eventuallyBuildPhantomGroups(state.ast.namespaces, state.ast.classifiers, state.creationCounter);
-  applyDirectives(state.ast);
-  // A2s F-A / B2: kind BEFORE entity/stereotype -- see finalizeParse's
-  // identical ordering note.
-  applyHideShowKindDirectives(state.ast);
-  applyHideShowEntityDirectives(state.ast);
-  applyVisibilityHideShow(state.ast);
-  applyStereotypeHideShow(state.ast);
-  state.pages.push(state.ast);
-  state.ast = makeDefaultAST(state.internalSprites, state.internalEmoji);
-  state.classifierIndex = new Map();
+  state.pages.push(finishPage(state));
+  state.diagram = state.newDiagram();
+  state.ast = beginPage(state.diagram, makeDefaultAST(state.internalSprites, state.internalEmoji));
   state.pendingBodyId = null;
   state.pendingJsonLines = [];
-  state.activeNamespace = null;
   state.pendingNote = null;
   state.pendingNoteTags = [];
-  state.namespaceSeparator = '.';
-  state.intermediatePackages = true;
   state.descriptiveContainers = new Map();
-  state.namespaceStack = [];
-  state.togetherStack = [];
-  state.togetherEvents = [];
-  state.lastEntity = null;
-  state.creationCounter = { value: 0 };
-  state.tipGroupsSeen = new Set();
 }
 
 // ---------------------------------------------------------------------------
@@ -133,19 +89,15 @@ export function startNewPage(state: ParseState): void {
 // ---------------------------------------------------------------------------
 
 /**
- * Parse a preprocessed PlantUML class diagram block into an AST.
- */
-/**
  * Close a pending `json { ... }` body, finalizing the accumulated raw lines
- * into `classifier.jsonValue` (class-json-commands.ts#finalizeJsonBody) —
+ * into `classifier.jsonValue` (`core/command/CommandCreateJson.ts#finalizeJsonBody`) —
  * called just before `handlePendingBodyLine` clears `pendingBodyId` on a
  * closing `}`. A no-op for every other pending kind (map/object/class), and
- * for the `''` duplicate-name sentinel (class-json-commands.ts#applyJsonOpen)
- * since `classifierIndex.get('')` always misses.
+ * for the `''` duplicate-name sentinel (class-json-commands.ts's `beginBody`)
+ * since no record has the id `''`.
  */
 function closeJsonBodyIfPending(state: ParseState): void {
-  const idx = state.pendingBodyId !== null ? state.classifierIndex.get(state.pendingBodyId) : undefined;
-  const classifier = idx !== undefined ? state.ast.classifiers[idx] : undefined;
+  const classifier = pendingBodyRecord(state);
   if (classifier !== undefined && classifier.kind === 'json') {
     finalizeJsonBody(classifier, state.pendingJsonLines);
   }
@@ -158,8 +110,7 @@ function closeJsonBodyIfPending(state: ParseState): void {
  *  pending-body kind already follows) does not yet parse as complete,
  *  balanced JSON. Always `false` for every other pending kind. */
 function isUnclosedJsonBody(state: ParseState): boolean {
-  const idx = state.pendingBodyId !== null ? state.classifierIndex.get(state.pendingBodyId) : undefined;
-  const classifier = idx !== undefined ? state.ast.classifiers[idx] : undefined;
+  const classifier = pendingBodyRecord(state);
   if (classifier === undefined || classifier.kind !== 'json') return false;
   return !isPendingJsonBodyComplete(state.pendingJsonLines);
 }
@@ -174,8 +125,7 @@ function isUnclosedJsonBody(state: ParseState): boolean {
  * mechanism this fixes.
  */
 function dedentPendingRawBodyLines(state: ParseState): void {
-  const idx = state.pendingBodyId !== null ? state.classifierIndex.get(state.pendingBodyId) : undefined;
-  const classifier = idx !== undefined ? state.ast.classifiers[idx] : undefined;
+  const classifier = pendingBodyRecord(state);
   if (classifier?.rawBodyLines !== undefined) {
     classifier.rawBodyLines = dedentRawLines(classifier.rawBodyLines);
   }
@@ -195,70 +145,78 @@ function handlePendingBodyLine(state: ParseState, line: string): boolean {
   if (state.pendingBodyId === null) return false;
   if (!advanceBodyEmbed(state, line) && /^\}\s*$/.test(line) && !isUnclosedJsonBody(state)) {
     closeJsonBodyIfPending(state);
+    const closed = pendingBodyRecord(state);
+    if (closed !== undefined) feedClosedBody(state.diagram, closed);
     dedentPendingRawBodyLines(state);
     filterPendingBodyBlanks(state);
     state.pendingBodyId = null;
     return true;
   }
-  const idx = state.classifierIndex.get(state.pendingBodyId);
-  if (idx !== undefined) {
-    const classifier = state.ast.classifiers[idx];
-    if (classifier !== undefined) {
-      if (classifier.kind === 'map') {
-        // Map bodies (`map Name { key => value / key *-> dest }`) collect
-        // MapRow entries (and, for a linked entry, a Relationship) under
-        // wholly different semantics than a member line — see
-        // class-map-commands.ts#applyMapBodyLine's doc.
-        applyMapBodyLine(state, classifier, line);
-      } else if (classifier.kind === 'json') {
-        // json bodies are not line-parseable individually (a bare
-        // `"name": "component c1",` is not valid JSON on its own) — see
-        // ParseState.pendingJsonLines' doc.
-        state.pendingJsonLines.push(line);
-      } else {
-        // Object bodies (`object Foo { ... }`) collect raw field lines under
-        // different semantics than class member lines — route by kind. See
-        // class-object-commands.ts#parseObjectField's doc for why.
-        // A member is built from the raw body line (`addFieldOrMethod(s.getString())`,
-        // CommandCreateClassMultilines.java:311-316): `line` lost a U+00A0 indent to JS `trim`.
-        const member =
-          classifier.kind === 'object' ? parseObjectField(line) : parseMemberLine(state.currentRawLine ?? line);
-        if (member !== null) {
-          classifier.members.push(member);
-        } else if (line === '' && classifier.kind !== 'object') {
-          // A2s F-A / A3: an interior blank body line enters `rawBody` as
-          // an empty `Member` candidate (`addFieldOrMethod` takes every
-          // interior line, empty included) -- which rows actually DISPLAY
-          // is decided at body close by `filterBodyBlankMembers` below,
-          // mirroring `getFieldsToDisplay`/`getMethodsToDisplay`'s empties
-          // filtering. `parseMemberLine('')` returns null, so build the
-          // placeholder here.
-          // @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:303-307
-          classifier.members.push({ visibility: '+', name: '', isStatic: false, isAbstract: false });
-        }
-        // G2 N42, G3/O4 (correction): parallel raw-line capture for
-        // class/interface/enum/... AND object bodies alike -- upstream's
-        // `BodierLikeClassOrObject#addFieldOrMethod` collects EVERY kind's
-        // raw line into the SAME `rawBody` list unconditionally
-        // (`isBodyEnhanced()`'s own scan has no kind gate); OBJECT's own
-        // `getBody` ALWAYS routes through `BodyFactory.create1`
-        // (`BodyEnhanced1`) when `showFields`, whether or not a separator
-        // is present -- the pre-O4 "object -- no enhanced-body reach"
-        // comment was a genuine gap, jar-verified `linazi-45-gevo553`
-        // (`--`/`==`/`..`/`__` separators inside an object body). See
-        // `Classifier.rawBodyLines`'s own doc comment. `state.currentRawLine`
-        // (trailing-whitespace-only trimmed) is used instead of `line`
-        // (fully trimmed by `mergeStandaloneBraces`) so a `|_` tree-list
-        // line's leading indentation survives -- falls back to `line` only
-        // for a hand-built `ParseState` that bypasses the main loop (never
-        // sets `currentRawLine`, zero corpus reach).
-        (classifier.rawBodyLines ??= []).push(state.currentRawLine ?? line);
-      }
-    }
-  }
+  const classifier = pendingBodyRecord(state);
+  if (classifier !== undefined) addBodyLine(state, classifier, line);
   return true;
-  // #lizard forgives -- pre-existing violation (CCN 13 vs cap 10), unchanged
-  // by the allowmixing gate: `git diff` shows zero overlap with this function.
+}
+
+/** One line of an open body, by the record's kind. */
+function addBodyLine(state: ParseState, classifier: Classifier, line: string): void {
+  if (classifier.kind === 'map') {
+    // Map bodies (`map Name { key => value / key *-> dest }`) collect
+    // MapRow entries (and, for a linked entry, a Relationship) under
+    // wholly different semantics than a member line — see
+    // class-map-commands.ts#applyMapBodyLine's doc.
+    applyMapBodyLine(state, classifier, line);
+  } else if (classifier.kind === 'json') {
+    // json bodies are not line-parseable individually (a bare
+    // `"name": "component c1",` is not valid JSON on its own) — see
+    // ParseState.pendingJsonLines' doc.
+    state.pendingJsonLines.push(line);
+  } else {
+    addMemberBodyLine(state, classifier, line);
+  }
+}
+
+/** A class-like or object body line: its member (or interior blank) and its raw line. */
+function addMemberBodyLine(state: ParseState, classifier: Classifier, line: string): void {
+  const member = bodyMemberOf(state, classifier, line);
+  if (member !== null) classifier.members.push(member);
+  // G2 N42, G3/O4 (correction): parallel raw-line capture for
+  // class/interface/enum/... AND object bodies alike -- upstream's
+  // `BodierLikeClassOrObject#addFieldOrMethod` collects EVERY kind's
+  // raw line into the SAME `rawBody` list unconditionally
+  // (`isBodyEnhanced()`'s own scan has no kind gate); OBJECT's own
+  // `getBody` ALWAYS routes through `BodyFactory.create1`
+  // (`BodyEnhanced1`) when `showFields`, whether or not a separator
+  // is present -- the pre-O4 "object -- no enhanced-body reach"
+  // comment was a genuine gap, jar-verified `linazi-45-gevo553`
+  // (`--`/`==`/`..`/`__` separators inside an object body). See
+  // `Classifier.rawBodyLines`'s own doc comment. `state.currentRawLine`
+  // (trailing-whitespace-only trimmed) is used instead of `line`
+  // (fully trimmed by `mergeStandaloneBraces`) so a `|_` tree-list
+  // line's leading indentation survives -- falls back to `line` only
+  // for a hand-built `ParseState` that bypasses the main loop (never
+  // sets `currentRawLine`, zero corpus reach).
+  (classifier.rawBodyLines ??= []).push(state.currentRawLine ?? line);
+}
+
+/** The member a body line adds, or null for a line that is none. */
+function bodyMemberOf(state: ParseState, classifier: Classifier, line: string): Member | null {
+  // Object bodies (`object Foo { ... }`) collect raw field lines under
+  // different semantics than class member lines — route by kind. See
+  // class-object-commands.ts#parseObjectField's doc for why.
+  // A member is built from the raw body line (`addFieldOrMethod(s.getString())`,
+  // CommandCreateClassMultilines.java:311-316): `line` lost a U+00A0 indent to JS `trim`.
+  if (classifier.kind === 'object') return parseObjectField(line);
+  const member = parseMemberLine(state.currentRawLine ?? line);
+  if (member !== null || line !== '') return member;
+  // A2s F-A / A3: an interior blank body line enters `rawBody` as
+  // an empty `Member` candidate (`addFieldOrMethod` takes every
+  // interior line, empty included) -- which rows actually DISPLAY
+  // is decided at body close by `filterBodyBlankMembers` below,
+  // mirroring `getFieldsToDisplay`/`getMethodsToDisplay`'s empties
+  // filtering. `parseMemberLine('')` returns null, so build the
+  // placeholder here.
+  // @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:303-307
+  return { visibility: '+', name: '', isStatic: false, isAbstract: false };
 }
 
 /** Dispatch a line to the first matching command. Returns whether a
@@ -319,34 +277,31 @@ function buildSyntaxRefusal(state: ParseState, loopIndex: number, text: string):
   return refuse('syntax', line, line, syntaxErrorMessageOf(text));
 }
 
+/**
+ * Parse a preprocessed PlantUML class diagram block into an AST.
+ */
 export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagramAST | ParseRefusal {
   // C-3 (cdd3-T23): resolved ONCE, at the same point `description/index.ts
   // #descriptionPlugin.parse` resolves its own pair -- see `ParseState
   // .internalSprites`'s own doc comment for why both live on `state`.
   const internalSprites = options?.assetStore === undefined ? undefined : internalSpriteStoreFrom(options.assetStore);
   const internalEmoji = options?.assetStore === undefined ? undefined : internalEmojiStoreFrom(options.assetStore);
+  const newDiagram = pageDiagramFactory(block);
+  const diagram = newDiagram();
   const state: ParseState = {
-    ast: makeDefaultAST(internalSprites, internalEmoji),
-    classifierIndex: new Map(),
+    ast: beginPage(diagram, makeDefaultAST(internalSprites, internalEmoji)),
+    diagram,
+    newDiagram,
     stylePositions: block.stylePositions ?? [],
-    namespaceSeparator: '.',
-    intermediatePackages: true,
     pendingBodyId: null,
     pendingJsonLines: [],
-    activeNamespace: null,
     allowMixing: false,
     gatedLeafSeen: false,
     pendingNote: null,
     pendingNoteTags: [],
     descriptiveContainers: new Map(),
     pendingContainerTags: new Map(),
-    namespaceStack: [],
-    togetherStack: [],
-    togetherEvents: [],
-    lastEntity: null,
     pages: [],
-    creationCounter: { value: 0 },
-    tipGroupsSeen: new Set(),
     internalSprites,
     internalEmoji,
   };
@@ -379,14 +334,19 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
     state.currentLine = merged.positions[i];
     // G2 N42: see `ParseState.currentRawLine`'s own doc comment.
     state.currentRawLine = merged.rawLines[i];
-    recordTogetherEvent(state);
-    if (handlePendingNoteLine(state, line)) continue;
+    if (handlePendingNoteLine(state, line)) {
+      // The block's command runs at its closer (`CommandMultilines2`), so a refusal there ends the parse.
+      if (state.executionRefusal !== undefined) return state.executionRefusal;
+      continue;
+    }
     if (handlePendingBodyLine(state, line)) {
       if (state.executionRefusal !== undefined) return state.executionRefusal;
       continue;
     }
     const multilineConsumed = continueMultilineElement(state, lines, merged.rawLines, i);
     if (multilineConsumed > 0) {
+      // The element's command ran (`CommandCreateElementMultilines`); a refusal ends the parse as any command's does.
+      if (state.executionRefusal !== undefined) return state.executionRefusal;
       i += multilineConsumed - 1;
       continue;
     }
@@ -401,7 +361,10 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
     // unanchored dispatch-gating patterns that would otherwise steal or
     // silently swallow a TYPE0/TYPE1 opener before it ever reached here
     // (see class-multiline-element.ts's own module doc comment).
-    if (tryOpenMultilineElement(state, lines, i, line)) continue;
+    if (tryOpenMultilineElement(state, lines, i, line)) {
+      if (state.executionRefusal !== undefined) return state.executionRefusal;
+      continue;
+    }
     if (dispatchCommand(state, line)) {
       // A command matched but reported failure. Upstream builds the
       // EXECUTION_ERROR and `createSystem` returns it at once
@@ -453,39 +416,35 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
  * command executed while the current group is NOT the root goes to that
  * group (`currentGroup.setLegend(legend)`) and leaves the diagram's own
  * legend untouched; only a root-level legend reaches `TitledDiagram
- * #setLegend`. The shared annotation matcher always writes the diagram slot,
- * so a legend it just stored inside a group is moved onto the Namespace and
- * the diagram slot restored to `before`.
+ * #setLegend`. The shared annotation matcher always writes the AST's diagram
+ * slot, so the legend it just stored is handed to core `diagram.setLegend`,
+ * which routes it; a group's legend is then copied onto its Namespace record
+ * and the diagram slot restored to `before`.
  */
 function routeGroupLegend(state: ParseState, before: DisplayPositioned): void {
   const annotations = state.ast.annotations!;
-  if (state.activeNamespace === null || annotations.legend === before) return;
-  const ns = state.ast.namespaces.find((n) => n.id === state.activeNamespace);
-  if (ns === undefined) return;
-  ns.legend = annotations.legend;
+  const legend = annotations.legend;
+  if (legend === before) return;
+  // Past the guard, `legend` is one a legend command just wrote, and both of `annotations/commands.ts`'s `setLegend`
+  // calls set both alignments (only `none()` leaves them null).
+  const routed = CoreDisplayPositioned.single(
+    Display.create(legend.display ?? []),
+    legend.horizontalAlignment!,
+    legend.verticalAlignment!,
+  );
+  state.diagram.setLegend(routed);
+  if (state.diagram.getLegend() === routed) return; // the root: the diagram's own legend
+  namespaceRecordOf(state.diagram, state.diagram.getCurrentGroup()).legend = legend;
   annotations.legend = before;
 }
 
-/** Post-processing: same-pair length normalization (checkFinalError,
- *  ClassDiagram.java:74-82), hide/show directives, then page assembly. */
-function finalizeParse(state: ParseState): ClassDiagramAST {
+/** Post-processing: the allowmixing gate, the finished page (`finishPage`), then page assembly. */
+function finalizeParse(state: ParseState): ClassDiagramAST | ParseRefusal {
+  // A refusal no line returned (`createSystem` stops at the first error, `PSystemCommandFactory.java:136-139`).
+  if (state.executionRefusal !== undefined) return state.executionRefusal;
   adjudicateAllowMixing(state);
 
-  normalizeSameConnectionLengths(state.ast.relationships);
-  packIfNoIntermediatePackages(state);
-  resolveTogetherMembers(state);
-  // cdd-T1: `getTextBlock`'s closing sweep (CucaDiagram.java:464, as in
-  // startNewPage) -- numbers any package no like-class leaf ever swept.
-  eventuallyBuildPhantomGroups(state.ast.namespaces, state.ast.classifiers, state.creationCounter);
-  applyDirectives(state.ast);
-  // A2s F-A / B2: kind BEFORE entity/stereotype -- entity `show` now clears
-  // flags (CucaDiagram#showPortion's last-matching-rule fold), so the more-
-  // specific entity/`<<stereotype>>` pass must run after the type-keyword
-  // pass (`hide class circled` + `show <<even>> circled`, xofumu-51-jozi528).
-  applyHideShowKindDirectives(state.ast);
-  applyHideShowEntityDirectives(state.ast);
-  applyVisibilityHideShow(state.ast);
-  applyStereotypeHideShow(state.ast);
+  state.ast = finishPage(state);
 
   // Single page (the common case): no `pages` field, AST unchanged.
   if (state.pages.length === 0) {

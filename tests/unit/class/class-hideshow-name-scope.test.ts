@@ -6,9 +6,9 @@
  *     segment; upstream (`HideOrShow#match`, cucadiagram/HideOrShow.java:
  *     107-122) strips only when the id contains `Plasma.MAGIC_SEPARATOR`
  *     (`\u0001`) -- which a class diagram's default `.`-separator
- *     (AbstractClassOrObjectDiagram.java:65) never produces. Only `set
- *     separator none` (plasma/Plasma.java:52,85-88) restores that.
- * (b) `computeHiddenIds` never walked `ast.namespaces`, and never cascaded a
+ *     (AbstractClassOrObjectDiagram.java:65) never produces; only a quark
+ *     created under `set separator none` (plasma/Plasma.java:52,85-88) has it.
+ * (b) the hidden fold never walked `ast.namespaces`, and never cascaded a
  *     hidden container's status to its children (`Entity#isHidden`,
  *     abel/Entity.java:428-440: `parentContainer.isHidden()` recurses up).
  * (c) A pattern-form directive parsed inside a `package {}` block never
@@ -21,8 +21,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { computeHiddenIds } from '../../../src/diagrams/class/class-directives.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { hiddenClassIds as computeHiddenIds } from '../../../src/diagrams/class/class-visibility.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -44,20 +43,17 @@ describe('matchEntityName is separator-aware (defect a, cicovi-23-zipe215)', () 
     expect(computeHiddenIds(ast).size).toBe(0);
   });
 
-  it('under "set separator none", the bare pattern strips to the leaf and matches', () => {
-    // Foo1 is qualified ("pack1.Foo1") while the default "." separator is
-    // still active; `set separator none` AFTER that flips the diagram-level
-    // flag `matchEntityName` reads (ast.namespaceSeparator's own doc
-    // comment on why this is diagram-level, not per-entity-creation-time)
-    // -- the leftover "." in the already-built id is what the strip finds.
+  it('a class created before "set separator none" keeps its "."-joined name, so the bare pattern misses it', () => {
+    // cmc T8: `Quark`'s qualified name is fixed at creation (`Quark.java:61-64`, `pack1` + `.` + `Foo1`), and
+    // `HideOrShow#match` strips only at `Plasma.MAGIC_SEPARATOR` (`HideOrShow.java:107-111`). Jar-verified: this
+    // source draws `pack1.Foo1` (`data-qualified-name="pack1.Foo1"`); the pre-T8 fold hid it.
     const ast = parse(['package pack1 {', 'class Foo1', '}', 'set separator none', 'hide Foo1'].join('\n'));
-    expect(ast.namespaceSeparator).toBeNull();
-    expect([...computeHiddenIds(ast)]).toEqual(['pack1.Foo1']);
+    expect(computeHiddenIds(ast).size).toBe(0);
   });
 
-  it('the default (unset) namespaceSeparator behaves as "." (no strip)', () => {
-    const ast = parse(['package pack1 {', 'class Foo1', '}', 'hide Foo1'].join('\n'));
-    expect(ast.namespaceSeparator).toBe('.');
+  it('under the default "." separator the qualified pattern hides the class', () => {
+    const ast = parse(['package pack1 {', 'class Foo1', '}', 'hide pack1.Foo1'].join('\n'));
+    expect([...computeHiddenIds(ast)]).toEqual(['pack1.Foo1']);
   });
 });
 
@@ -68,14 +64,12 @@ describe('matchEntityName is separator-aware (defect a, cicovi-23-zipe215)', () 
 describe('pattern-form hide/show carries the fixWhat scope prefix (defect c)', () => {
   it('an in-package "hide Foo1" DOES hide its same-package sibling pack1.Foo1', () => {
     const ast = parse(['package pack1 {', 'class Foo1', 'hide Foo1', '}', 'class Foo2'].join('\n'));
-    expect(ast.hidePatternDirectives).toHaveLength(1);
-    expect(ast.hidePatternDirectives![0]!.scopeNsId).toBe('pack1');
     expect([...computeHiddenIds(ast)]).toEqual(['pack1.Foo1']);
   });
 
-  it('a root-level pattern directive carries no scopeNsId', () => {
+  it('a root-level pattern directive matches the root entity unprefixed', () => {
     const ast = parse(['class Foo1', 'hide Foo1'].join('\n'));
-    expect(ast.hidePatternDirectives![0]!.scopeNsId).toBeUndefined();
+    expect([...computeHiddenIds(ast)]).toEqual(['Foo1']);
   });
 
   it('the in-package prefix does not reach a same-named ROOT entity', () => {
@@ -137,27 +131,15 @@ describe('computeHiddenIds walks namespaces and cascades to children (defect b, 
 });
 
 // ---------------------------------------------------------------------------
-// (b) $tag fold on Namespace -- readiness test (verufu-58-jile750's shape).
-// The real parser does not yet populate Namespace.tags (class-command-
-// containers.ts's `package` regex still discards its TAGS runs -- a stop-
-// condition-1 gap outside this task's write-set); this constructs the AST
-// directly to prove the FOLD+CASCADE logic in computeHiddenIds is correct
-// and ready for whenever that population lands.
+// (b) $tag fold on a tagged group (verufu-58-jile750's shape): the group's
+// stereotags are on its entity (cmc T6), so `hide $txn` hides it and its
+// children through `Entity#isHidden`.
 // ---------------------------------------------------------------------------
 
-describe('computeHiddenIds folds $tag against a tagged Namespace (verufu-58-jile750 shape)', () => {
-  const ast: ClassDiagramAST = {
-    classifiers: [
-      { id: 'foo1', display: 'foo1', kind: 'class', typeParams: [], members: [], tags: ['tag1'] },
-      { id: 'p1.inside1', display: 'inside1', kind: 'class', typeParams: [], members: [], namespace: 'p1' },
-      { id: 'foo3', display: 'foo3', kind: 'class', typeParams: [], members: [] },
-    ],
-    relationships: [],
-    namespaces: [{ id: 'p1', display: 'p1', classifiers: ['p1.inside1'], tags: ['txn'] }],
-    directives: [],
-    notes: [],
-    hidePatternDirectives: [{ kind: 'hideshowpattern', action: 'hide', what: '$txn' }],
-  };
+describe('hide $tag reaches a tagged package (verufu-58-jile750 shape)', () => {
+  const ast = parse(
+    ['class foo1 $tag1', 'package p1 $txn {', 'class inside1', '}', 'class foo3', 'hide $txn'].join('\n'),
+  );
 
   it('hides the tagged namespace p1', () => {
     expect(computeHiddenIds(ast).has('p1')).toBe(true);

@@ -13,7 +13,7 @@
  * for the full key list).
  */
 import { describe, it, expect } from 'vitest';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 
 describe('withOptionalFields round-trip (via parseRelationshipLine)', () => {
   it('carries multiplicities, roles, ports, qualifiers, label, weight, ids, and #color/thickness overrides', () => {
@@ -30,12 +30,6 @@ describe('withOptionalFields round-trip (via parseRelationshipLine)', () => {
     expect(r.label).toBe('mylabel');
     expect(r.length).toBe(2);
     expect(r.weight).toBe(2.5);
-    expect(r.idEntity1).toBe('A');
-    expect(r.idEntity2).toBe('B');
-    expect(r.idEntity1Decor).toBe('open');
-    expect(r.idEntity2Decor).toBe('none');
-    expect(r.idEntity1FullId).toBe('A');
-    expect(r.idEntity2FullId).toBe('B');
     expect(r.thicknessOverride).toBe(3);
     expect(r.colorOverride).toBe('blue');
     expect(r.swapDirection).toBe(true);

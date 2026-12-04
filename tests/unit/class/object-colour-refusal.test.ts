@@ -73,8 +73,16 @@ describe('object refuses a name:value colour (CommandCreateEntityObject.java:145
     expect((ast as { classifiers: Classifier[] }).classifiers.map((c) => c.color)).toEqual(['#red']);
   });
 
-  it('an unknown bare colour still draws (the 2026-11-04 neutral ruling)', () => {
-    expect(refusalOf(parseClass(block('object O #zzblue', 'class')))).toBeUndefined();
+  // cmc T6: the class commands refuse where `getColor` throws, as the jar does (cmde journal 21; jar "No such color").
+  it('an unknown bare colour refuses too (CommandCreateEntityObject.java:145-147)', () => {
+    expect(refusalOf(parseClass(block('object O #zzblue', 'class')))).toEqual(noSuchColorAt(0));
+    expect(refusalOf(parseClass(block('object O #zzblue {\nx = 1\n}', 'class')))).toEqual(noSuchColorAt(2));
+  });
+
+  it('json and map refuse an unknown bare colour (CommandCreateJson.java:223-225, CommandCreateMap.java:184)', () => {
+    expect(refusalOf(parseClass(block('json J #zzblue {"a": 1}', 'class')))).toEqual(noSuchColorAt(0));
+    expect(refusalOf(parseClass(block('json J #zzblue {\n"a": {\n"b": 1\n}\n}', 'class')))).toEqual(noSuchColorAt(4));
+    expect(refusalOf(parseClass(block('map M #zzblue {\nk => v\n}', 'class')))).toEqual(noSuchColorAt(2));
   });
 });
 

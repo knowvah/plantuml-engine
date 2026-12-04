@@ -29,6 +29,7 @@ import { measureClassifier } from '../../../src/diagrams/class/class-layout-help
 import type { Classifier } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { withClassModel } from '../../helpers/class-model.js';
 
 const measurer = new DeterministicMeasurer();
 const STEREO_FONT = { family: 'sans-serif', size: CLASS_STEREOTYPE_FONT_SIZE };
@@ -42,6 +43,12 @@ function makeClassifier(overrides?: Partial<Classifier>): Classifier {
     members: [],
     ...overrides,
   };
+}
+
+/** `classifier` bound to a core model that ran `line` (`tests/helpers/class-model.ts`). */
+function modelled(classifier: Classifier, line: string): Classifier {
+  return withClassModel({ classifiers: [classifier], relationships: [], namespaces: [], notes: [] }, [line])
+    .classifiers[0]!;
 }
 
 describe('measureGenericTagDim with \\n line breaks (R2c item 1)', () => {
@@ -127,10 +134,12 @@ describe('member-row / header-line 10px atom floor (R2c item 4a)', () => {
     const classifier = makeClassifier({
       id: 'foo',
       display: 'foo',
-      hideCircle: true,
       members: [member],
     });
-    const m = measureClassifier(classifier, theme, measurer, { fields: false, methods: false });
+    const m = measureClassifier(modelled(classifier, 'hide circle'), theme, measurer, {
+      fields: false,
+      methods: false,
+    });
     // header (10 + 10) + fields (8 + 14) + methods 8.
     expect(m.height).toBe(50);
   });

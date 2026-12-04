@@ -61,7 +61,7 @@ const PACKAGE_LINE_COLOR = '#000000';
 
 /** What the adapter reads: the class model after the svek path's own pre-steps. */
 export interface ClassElkModel {
-  /** The page AST after `collapseEmptyNamespacesFinal` and `filterRemovedEntities` (`layout.ts`). */
+  /** The page AST after `collapseEmptyNamespacesFinal` and `exportVisibility` (`layout.ts`). */
   readonly ast: ClassDiagramAST;
   readonly theme: Theme;
   readonly measurer: StringMeasurer;

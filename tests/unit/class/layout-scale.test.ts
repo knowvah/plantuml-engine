@@ -25,7 +25,6 @@ function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
     classifiers: [{ id: 'Foo1', display: 'Foo1', kind: 'class', typeParams: [], members: [] }],
     relationships: [],
     namespaces: [],
-    directives: [],
     notes: [],
     ...overrides,
   };

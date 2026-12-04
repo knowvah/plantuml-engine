@@ -10,21 +10,6 @@
 
 import type { Classifier, ClassifierKind, ClassDiagramAST, Namespace } from './ast.js';
 
-/**
- * Register an id (classifier or note) as a direct member of the given
- * namespace, if one is set. Shared by `parser.ts` (classifiers) and
- * `class-notes.ts` (notes) — both are leaves that must land in
- * `Namespace.classifiers`, the sole source `buildDotClusters` (class-dot-graph.ts)
- * reads for cluster membership.
- */
-export function registerInNamespace(namespaces: Namespace[], nsId: string | null, id: string): void {
-  if (nsId === null) return;
-  const ns = namespaces.find((n) => n.id === nsId);
-  if (ns !== undefined) {
-    ns.classifiers.push(id);
-  }
-}
-
 /** Build a fresh Classifier assigned to the given namespace id (or none). */
 export function makeClassifier(
   id: string,
@@ -42,19 +27,6 @@ export function makeClassifier(
     members: [],
     ...(nsId !== null ? { namespace: nsId } : {}),
   };
-}
-
-/**
- * ccb D3: the name `Quark#child` gives a leaf resolved to `id` under the namespace `nsId` (`plasma/Quark.java:84-121`).
- * Our ids join a namespace and its child with the separator active at resolution, or `.` under `set separator none`
- * (`class-namespace-resolve.ts#qualifiedId`, `ensureNamespaceChain`), so the quark's name is the id past that prefix:
- * the last segment under a separator, and the reference as written under `none`, where `quarkInContextSafe` makes a
- * direct child of the current group (`net/atmp/CucaDiagram.java:250-255`, `Quark#getDirectChild`). Read at creation,
- * with the separator of that moment, as upstream fixes the quark's name when it is made.
- */
-export function quarkNameOf(id: string, nsId: string | null, sep: string | null): string {
-  const prefix = nsId === null ? undefined : nsId + (sep ?? '.');
-  return prefix !== undefined && id.startsWith(prefix) ? id.slice(prefix.length) : id;
 }
 
 /**
@@ -80,6 +52,8 @@ function copyMutedEntityFields(ns: Namespace, classifier: Classifier): void {
   // cdd3-T10 (S-11): and its url (`Entity#addUrl`, `CommandPackageWithUSymbol
   // .java:212`) -- the SAME entity draws it after the mute.
   if (ns.url !== undefined) classifier.url = ns.url;
+  // cmc T8: and the entity itself, whose hidden and removed answers the leaf reads (`class-visibility.ts`).
+  if (ns.entity !== undefined) classifier.entity = ns.entity;
   // cdd6-T3d (bijufi): and its legend, `((Entity) entity).getLegend()`,
   // which becomes the leaf's stereo block.
   // @see ~/git/plantuml/.../svek/image/EntityImageEmptyPackage.java:121-124
@@ -104,8 +78,8 @@ function copyMutedEntityFields(ns: Namespace, classifier: Classifier): void {
  * three flat `shape=rect` leaves, no cluster).
  *
  * "Empty" means no direct classifier members AND no live child namespace —
- * `ns.classifiers` tracks only direct classifier ids (registered by
- * `registerInNamespace`), not nested sub-namespaces, which are separate
+ * `ns.classifiers` tracks only direct classifier ids (filed by
+ * `ClassDiagram#fileMember`), not nested sub-namespaces, which are separate
  * `Namespace` objects until THEY collapse or close. A namespace whose only
  * content is a still-open child namespace (e.g. `package P { rectangle R {
  * class C } }` closing `P` after `R` closed non-empty) is not empty, even
@@ -161,11 +135,9 @@ export function collapseEmptyNamespace(
  * collapse. Mirrors upstream `GraphvizImageBuilder#printGroups`
  * (svek/GraphvizImageBuilder.java:406-419), which mutes ANY still-empty
  * `GroupType.PACKAGE` to `LeafType.EMPTY_PACKAGE` at DOT-export time, on the
- * COMPLETE diagram model — not per-block-close. Call after
- * `filterRemovedEntities` (class-directives.ts) so a namespace emptied only
- * because its sole member was excluded by `remove`/`restore` (which already
- * strips removed ids from `Namespace.classifiers`) is caught too, alongside
- * one declared empty in source.
+ * COMPLETE diagram model — not per-block-close. `layout.ts` calls it before
+ * `exportVisibility` (class-visibility.ts), which drops the removed records
+ * and mutes the core groups (cmc T8).
  *
  * A namespace closed empty at parse time but later reopened with real
  * content (`namespace f1 {}` … `namespace f1.function { class Fox }`) is
@@ -198,19 +170,7 @@ export function collapseEmptyNamespacesFinal(ast: ClassDiagramAST): ClassDiagram
   return { ...ast, namespaces, classifiers };
 }
 
-// Namespace-qualified id parsing & reference resolution moved to a sibling
-// module (line cap); re-exported so `from './class-namespace.js'` is unchanged.
-export {
-  splitTopLevelCommas,
-  splitOnSeparator,
-  ensureNamespaceChain,
-  qualifiedId,
-  countByName,
-  firstWithName,
-  resolveReference,
-  normalizeSameConnectionLengths,
-  GENERIC_BODY_PATTERN,
-  GENERIC_CLAUSE_RE,
-} from './class-namespace-resolve.js';
-export type { ResolveInput, ResolvedRef } from './class-namespace-resolve.js';
-export { packedGroupRanksField } from './class-namespace-pack.js';
+// The generic-clause grammar lives in a sibling module (line cap); re-exported so `from './class-namespace.js'` is
+// unchanged.
+export { splitTopLevelCommas, GENERIC_BODY_PATTERN, GENERIC_CLAUSE_RE } from './class-namespace-resolve.js';
+export { packedGroupRanksField } from './class-final-error.js';

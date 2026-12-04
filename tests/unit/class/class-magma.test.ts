@@ -7,7 +7,6 @@ function ast(partial: Partial<ClassDiagramAST>): ClassDiagramAST {
     classifiers: [],
     relationships: [],
     namespaces: [],
-    directives: [],
     notes: [],
     ...partial,
   };

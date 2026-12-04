@@ -5,7 +5,7 @@
  * './class-container.js'` call sites are unaffected, mirroring `ast.ts`'s
  * own split-and-re-export convention for the same reason.
  */
-import type { ParseState } from './parser.js';
+import type { Namespace } from './ast.js';
 import { parseUrlBracket } from './class-url.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
 import { parseDeclarationColors } from './class-declaration-extractors.js';
@@ -20,12 +20,10 @@ import { parseDeclarationColors } from './class-declaration-extractors.js';
  * same-line `package X [[url]] {}` collapses to a Classifier via
  * `collapseEmptyNamespace` immediately after this call site runs).
  */
-export function setNamespaceUrl(state: ParseState, nsId: string, bracket: string | undefined): void {
+export function setNamespaceUrl(ns: Namespace, bracket: string | undefined): void {
   if (bracket === undefined) return;
   const url = parseUrlBracket(bracket);
-  if (url === undefined) return;
-  const ns = state.ast.namespaces.find((n) => n.id === nsId);
-  if (ns !== undefined) ns.url = url;
+  if (url !== undefined) ns.url = url;
 }
 
 /**
@@ -36,9 +34,7 @@ export function setNamespaceUrl(state: ParseState, nsId: string, bracket: string
  * comment for why this resolves at parse time rather than storing the raw
  * compound spec.
  */
-export function setNamespaceColor(state: ParseState, nsId: string, colorSpec: string | undefined): void {
-  const ns = state.ast.namespaces.find((n) => n.id === nsId);
-  if (ns === undefined) return;
+export function setNamespaceColor(ns: Namespace, colorSpec: string | undefined): void {
   const color = resolveBareOrBackColor(colorSpec);
   if (color !== undefined) ns.color = color;
   if (colorSpec !== undefined) ns.colorSpec = colorSpec;

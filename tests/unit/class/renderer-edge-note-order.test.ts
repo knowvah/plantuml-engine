@@ -13,7 +13,7 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 
 const theme = scaleClassTheme(defaultTheme, 1);
-const ctx = { ids: new Set<string>(), syntheticNames: new Map<string, string>() };
+const ctx = { ids: new Set<string>() };
 
 function makeEdgeGeo(overrides?: Partial<EdgeGeo>): EdgeGeo {
   return {

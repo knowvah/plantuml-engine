@@ -64,8 +64,7 @@ import {
 import { usecaseOrActorAlignment } from './class-usymbol-alignment.js';
 import { measureUsecaseOrActor, measureLollipop, measureAssociationDiamond } from './class-layout-leaf-shapes.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
-// Re-exported for existing external consumers (class-directives.ts, layout.ts,
-// note-layout.ts) -- G2/N14 moved the implementations to class-member-rows.ts
+// Re-exported for existing external consumers (layout.ts, note-layout.ts) -- G2/N14 moved the implementations to class-member-rows.ts
 // to keep this file under the 500-line cap; the public import path is unchanged.
 export { ROW_TEXT_LEFT_MARGIN, isMethodMember };
 // Re-exported for existing external consumers (renderer-edge.ts, tests) --

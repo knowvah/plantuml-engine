@@ -125,8 +125,9 @@ export interface EdgeGeo {
   /** cdd-T6 (A2a/M10): the SAME two quantifiers, `\n`-split into one anchor
    *  per physical line — see {@link QuantifierLinesGeo}. Present whenever
    *  either end carries a placed quantifier; `tailLabel`/`headLabel` stay
-   *  set alongside it (the single-line, unsplit form) until T7 switches the
-   *  renderer over. */
+   *  set alongside it (the single-line, unsplit form). The renderer draws
+   *  `quantifierLines` when present (cdd-T7, `renderer-edge-extras.ts:286`)
+   *  and the unsplit labels otherwise. */
   quantifierLines?: QuantifierLinesGeo;
   /** cdd-T17 (M8): the ADDITIVE role label, present only when an end
    *  carries BOTH a quantifier and a role — see {@link RoleLinesGeo}. The
@@ -201,15 +202,16 @@ export interface EdgeGeo {
    *  through the classifier/namespace uid maps. */
   from: string;
   to: string;
-  /** G2 N9: copied from `Relationship.idEntity1`/`.idEntity2`/
-   *  `.idEntity1Decor`/`.idEntity2Decor`/`.sourceLine` -- the `<path
-   *  id="..." codeLine="...">` attributes (`renderer.ts#linkIdForSvg`).
-   *  See `ast.ts#Relationship.idEntity1`'s doc comment. */
-  idEntity1?: string;
-  idEntity2?: string;
-  idEntity1Decor?: LinkDecor;
-  idEntity2Decor?: LinkDecor;
+  /** G2 N9: copied from `Relationship.sourceLine` -- the `<path codeLine>` attribute. */
   sourceLine?: number;
+  /**
+   * cmc T10: the core link's `idCommentForSvg()` and `commentForSvg()` (`abel/Link.java:106-121`), the `<path id>`
+   * before `SvekEdge#uniq` and the `<!--link ...-->` comment. Every edge `buildEdgeGeos` builds from a parsed page
+   * carries both (each AST relationship is a bound link's record, `class-ast-from-diagram.ts#relationshipsOf`); a
+   * hand-built geometry without a diagram has neither, and draws no id.
+   */
+  linkSvgId?: string;
+  linkSvgComment?: string;
   /**
    * G2/N16 Kind B: true when this edge's OWN connector was consumed by a
    * freestanding note's Opale zigzag notch (`note-freestanding.ts`) --

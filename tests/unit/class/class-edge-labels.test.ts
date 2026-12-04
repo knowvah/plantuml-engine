@@ -14,7 +14,7 @@
  *   whole line.
  */
 import { describe, it, expect } from 'vitest';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
@@ -36,7 +36,6 @@ function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
     ],
     relationships: [],
     namespaces: [],
-    directives: [],
     notes: [],
     ...overrides,
   };

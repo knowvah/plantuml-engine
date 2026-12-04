@@ -9,9 +9,12 @@ import type { UrlInfo } from './class-url.js';
 import type { RelationshipType, LinkDecor } from './class-relationship-decor-ast.js';
 import type { Style } from '../../core/style/Style.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
+import type { Link } from '../../core/abel/Link.js';
 export type { MiddleDecor, RelationshipType, LinkDecor };
 
 export interface Relationship {
+  /** cmc T5 (D4/D6): the core link this record was kept with; absent on a record no link backs yet. */
+  link?: Link;
   /** `styleLine.getStroke()` (`MyElkEdge.java:170`) off the merged style (`class-cluster-corner.ts`); the ELK path's. */
   arrowStroke?: UStroke;
   /**
@@ -33,7 +36,7 @@ export interface Relationship {
   targetDecor?: LinkDecor;
   /**
    * Body dash-style override, independent of {@link RelationshipType}'s own
-   * `EDGE_DECORATION_MAP` default -- G2 N8, `class-assoc-couple.ts`'s
+   * `EDGE_DECORATION_MAP` default -- G2 N8, `class-assoc-entities.ts`'s
    * `(A,B)` couple mechanism: the couple's class-link edge keeps its own
    * arrow token's dashed-ness (`Association#createNew`'s `linkType` param;
    * upstream `decoration/LinkType.java`'s `linkStyle`, carried unchanged
@@ -102,7 +105,7 @@ export interface Relationship {
    * (`(A,B) .. C`) that subsumes this link moves the text onto the new
    * circle edge(s), splitting it across both when the couple's own length
    * flips (`Association.createNew`'s `NoteLinkStrategy.HALF_PRINTED_FULL`/
-   * `HALF_NOT_PRINTED`; class-assoc-couple.ts).
+   * `HALF_NOT_PRINTED`; class-assoc-entities.ts).
    */
   linkNote?: string;
   /**
@@ -122,7 +125,7 @@ export interface Relationship {
    * BOTH new circle edges reserve half the merged note+label box when the
    * couple's class-link length flips to 2 (`Association#createNew`'s
    * `length == 1` branch, `AbstractClassOrObjectDiagram.java:280-285`); only
-   * meaningful together with {@link linkNote}; set by class-assoc-couple.ts
+   * meaningful together with {@link linkNote}; set by class-assoc-entities.ts
    * alongside it, never by `applyNoteOnLink` (an ordinary, un-split
    * `note on link` always reserves the NORMAL, unhalved box).
    */
@@ -133,7 +136,7 @@ export interface Relationship {
    * but `SvekEdge#drawU` never draws it (`svek/SvekEdge.java:950-951`'s
    * `getStrategy() != HALF_NOT_PRINTED` guard); the A-side's
    * `HALF_PRINTED_FULL` draws the full merged block. Set only by
-   * class-assoc-couple.ts, on `pointToEntity2`
+   * class-assoc-entities.ts, on `pointToEntity2`
    * (`objectdiagram/AbstractClassOrObjectDiagram.java:282-284`).
    */
   linkNoteNotPrinted?: boolean;
@@ -143,7 +146,7 @@ export interface Relationship {
    * through `Labels`/`StringWithArrow`, `descdiagram/command/Labels.java:64`); the association-class paths
    * (`executeArgSpecial1/2/3`, `:414`, `:449`, `:487`) hand `LABEL_LINK` straight to `Display.getWithNewlines`
    * and `LinkArg.build`, so the link keeps `LinkArrow.NONE_OR_SEVERAL` and `SvekEdge.java:290-299` measures and
-   * draws the text including the `>`. Set by class-assoc-couple.ts on the couple's own labelled edge.
+   * draws the text including the `>`. Set by class-assoc-entities.ts on the couple's own labelled edge.
    */
   labelVerbatim?: boolean;
   /**
@@ -226,61 +229,10 @@ export interface Relationship {
    * same exact/fallback gate). Stamped only at the primary relationship-
    * dispatch site (`class-commands.ts`'s `REL_DISPATCH_RE` handler) --
    * absent for relationships built via `class-map-commands.ts`/`class-
-   * declaration-parser.ts`/`class-lollipop.ts`/`class-assoc-couple.ts`
+   * declaration-parser.ts`/`class-lollipop.ts`/`class-assoc-entities.ts`
    * (named remainder, `plans/g2-class-svg/ledger.md` N2).
    */
   creationIndex?: number;
-  /**
-   * G2 N9: Java's `Link#getEntity1()`/`getEntity2()` (cl1/cl2) -- the bare
-   * (unqualified, `::port`-stripped) declaration-order entity names the
-   * `<path id="...">` attribute is built from (`Link#idCommentForSvg()`,
-   * Link.java:106-114). DISTINCT from `from`/`to` above: those are swapped
-   * by `swapDirection` (arrowhead-direction, for DOT layout); these are
-   * swapped ONLY by `ArrowInfo.upOrLeft` (the explicit `-left-`/`-up-`
-   * direction word, `Link#getInv()`) -- the one swap Java's cl1/cl2
-   * actually undergo. `class1 [Qualifier] <-- class2` and `MainWindow <|--
-   * Gtk::Window` (baneru-00-kuro607, bicabi-42-coto932 -- the two samples
-   * that contradicted a naive `sourceDecor`/`targetDecor`-based reading)
-   * both resolve correctly under THIS pair: `idEntity1`="class1"/
-   * "MainWindow" (cl1, unswapped -- no direction word), `idEntity1Decor`=
-   * 'open'/'triangle' (the arrowhead sits at ENT1, decor-at-cl1 nonzero
-   * while decor-at-cl2 is 'none' -> `looksLikeRevertedForSvg` -> "backto").
-   * Absent for relationships built outside the arrow-token grammar
-   * (couples/lollipop/map rows) -- `renderer.ts` falls back to
-   * `from`/`to` + `sourceDecor`/`targetDecor` for those (documented
-   * best-effort, out of this iteration's arrow-matrix scope).
-   * @see ~/git/plantuml/.../classdiagram/command/CommandLinkClass.java:490-497
-   * @see ~/git/plantuml/.../abel/Link.java:106-114,145-156
-   * @see ~/git/plantuml/.../decoration/LinkType.java:55-68
-   */
-  idEntity1?: string;
-  idEntity2?: string;
-  /** Decoration AT `idEntity1`'s end (Java: the value attached to cl1's
-   *  end via `LinkType.decor2`, which is always adjacent to `getEntity1()`
-   *  -- see this field's sibling doc comment above for the derivation). */
-  idEntity1Decor?: LinkDecor;
-  /** Decoration AT `idEntity2`'s end (Java: `LinkType.decor1`, adjacent to
-   *  `getEntity2()`). */
-  idEntity2Decor?: LinkDecor;
-  /**
-   * G2 N30: the FULL (namespace-qualified, un-leaf-stripped) DOT-node id
-   * `idEntity1`/`idEntity2` were leaf-stripped FROM (`left.id`/`right.id`
-   * picked via the same `upOrLeft` swap, before `idLeaf()`) -- distinct
-   * from `idEntity1`/`idEntity2` (display-name use, the `<path id>`
-   * string) and from `from`/`to` (DOT-layout use, swapped by
-   * `swapDirection` instead). Consumed ONLY by `class-geo-builders.ts
-   * #buildEdgeGeos`'s path-direction normalization, jar's `SvekEdge.java
-   * #solveLine:637-654`: after layout, if the raw dot-returned spline's
-   * start point sits closer to `idEntity2FullId`'s node center than
-   * `idEntity1FullId`'s (and its end point correspondingly closer to
-   * `idEntity1FullId`'s), the WHOLE point list is reversed so the drawn
-   * `<path d>` always runs `idEntity1FullId` -> `idEntity2FullId` --
-   * independent of any DOT-ranking swap applied for hierarchical
-   * (extension/implementation) edges. Absent under the same conditions as
-   * `idEntity1`/`idEntity2` (couples/lollipop/map rows) -- those edges
-   * fall back to the pre-existing `swappedEdges`-index reversal.
-   * @see ~/git/plantuml/.../svek/SvekEdge.java:637-654
-   */
   /**
    * B7/M8: the link's own `<<tag>>` style-class label(s), cleaned.
    *
@@ -304,7 +256,7 @@ export interface Relationship {
    * away. It is exactly "this port normalized `from`/`to` by the arrowhead,
    * so they are no longer upstream's `cl1`/`cl2`".
    *
-   * B6 inferred the same fact by comparing `idEntity1FullId`/`idEntity2FullId`
+   * B6 inferred the same fact by comparing the written-order endpoint ids
    * against `from`/`to`. That is unsound: `class-command-relationships.ts`
    * rewrites `from`/`to` through `resolveRelationshipEndpoints` AFTER the
    * parser stamps the FullId pair from raw ids, so inside a `namespace` or
@@ -324,13 +276,11 @@ export interface Relationship {
    *  same phenomenon that flag already models. */
   invertedLinkBurnsTick?: true;
 
-  idEntity1FullId?: string;
-  idEntity2FullId?: string;
   /**
    * G2 N9: 0-indexed source line (jar's `<path codeLine="...">`, `Link
    * #getCodeLine()` -> `location.getPosition()`), stamped from `ParseState
    * .currentLine` at the same dispatch site as `creationIndex` above.
-   * Absent under the same conditions as `idEntity1`/`idEntity2`, PLUS
+   * Absent for relationships built outside the arrow-token grammar, and
    * whenever the block's `UmlSource` carries no `linePositions` (e.g. a
    * hand-built literal fixture in a unit test).
    */
@@ -353,7 +303,7 @@ export interface Relationship {
    * than a parallel one — see `invertedLinkBurnsTick`.
    *
    * Set on the FIRST edge
-   * (`class-assoc-couple.ts`'s `aEdge`) synthesised immediately after this
+   * (`class-assoc-entities.ts`'s `projectHalves` `a`, the `entity1ToPoint` record) synthesised immediately after this
    * burn, when the couple's own A-B pair had NO subsumed explicit
    * association to reuse (`buvake-41-vulu531`'s `(A,B) .. C` with no prior
    * `A--B` line, jar-verified: the couple's edges numbered one higher than
@@ -431,7 +381,7 @@ export interface Relationship {
    * `to`", `class-arrow-grammar.ts`'s own doc comment) -- `true` only when
    * the arrowhead/`LinkType` swapped `from`/`to` relative to pure
    * left-to-right SOURCE TEXT order (`class-relationship-parser.ts#pickDirectional`).
-   * DISTINCT from `idEntity1FullId`/`idEntity2FullId`'s own swap (`upOrLeft`
+   * DISTINCT from the core link's own swap (`upOrLeft`, `Link#getInv()`
    * -- the explicit `-left-`/`-up-` direction word ONLY): jar's REAL
    * classifier auto-creation order (`CommandLinkClass.executeArg`'s
    * `ent1String`/`ent2String` -> `quarkInContextSafe` -> `reallyCreateLeaf`)

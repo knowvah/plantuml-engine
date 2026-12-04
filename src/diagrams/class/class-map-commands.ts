@@ -25,12 +25,22 @@
  * @see ~/git/plantuml/.../objectdiagram/ClassDiagramFactory.java (registration)
  */
 
+import {
+  applyClassAttributes,
+  classColorsOf,
+  classStereotypeOf,
+  colorAccepted,
+  refuseBadColor,
+} from './class-entity-attributes.js';
 import { DiagramRefusal } from '../../core/error/error-diagrams.js';
 import type { Classifier, MapRow, Relationship } from './ast.js';
 import { MAP_POINT_SENTINEL } from './ast.js';
-import { resolveExistingId } from './class-existing-entity.js';
-import { resolveReference, splitOnSeparator } from './class-namespace.js';
-import { ensureClassifier, type ParseState } from './parser.js';
+import type { ParseState } from './parser.js';
+import { refusedClassCommand } from './class-declaration-parser.js';
+import { boundEntityOf, entityAt, leafAt, quarkAt, quarkFor } from './class-ensure-classifier.js';
+import { idOfQuark, recordIdOf } from './class-parse-entities.js';
+import { addClassLink, newMapLink } from './class-link-entities.js';
+import type { Entity } from '../../core/abel/Entity.js';
 
 // ---------------------------------------------------------------------------
 // Header grammar (CommandCreateMap.getRegexConcat())
@@ -164,40 +174,48 @@ function parseMapMatch(match: RegExpExecArray): MapMatch {
 function applyMapOpen(state: ParseState, match: RegExpExecArray): void {
   const { rawCode, rawDisplay, stereotype, color } = parseMapMatch(match);
 
-  const { id } = resolveReference({
-    namespaces: state.ast.namespaces,
-    sep: state.namespaceSeparator,
-    activeNamespace: state.activeNamespace,
-    name: rawCode,
-    display: rawDisplay,
-    classifiers: state.ast.classifiers,
-    reuseExistingChild: true,
-  });
-  if (state.classifierIndex.has(id)) {
+  const quark = quarkAt(state, rawCode, true); // `CommandCreateMap.java:207`, the throwing lookup
+  if (quark.getData() !== undefined) {
     // `CommandCreateMap.java:165-166`: `error("Map already exists: " + line0.get("NAME", 1))`, the id as written.
     state.pendingBodyRefusal = { message: `Map already exists: ${rawCode}` };
     return;
   }
 
-  const classifier = ensureClassifier(state, rawCode, 'map', rawDisplay, true);
+  const classifier = leafAt(state, quark, rawCode, { kind: 'map', display: rawDisplay });
   if (stereotype !== undefined) classifier.stereotype = stereotype;
   if (color !== undefined) classifier.color = color;
+  // cmc T6: `executeArg0`'s stereotype and colours on the entity (`CommandCreateMap.java:172-189`).
+  if (!applyMapAttributes(boundEntityOf(classifier), stereotype, color)) return refuseBadColor(state, true);
   state.pendingBodyId = classifier.id;
 }
 
+/** The map's stereotype, then `setColors`; false when a colour is unknown. @see CommandCreateMap.java:172-189 */
+function applyMapAttributes(entity: Entity, stereotype: string | undefined, color: string | undefined): boolean {
+  if (stereotype !== undefined) entity.setStereotype(classStereotypeOf(`<<${stereotype}>>`));
+  return colorAccepted(() => entity.setColors(classColorsOf(color)));
+}
+
 /**
- * Bare `map Name` declaration (CommandCreateClass TYPE=map → empty MAP
- * leaf). Duplicate-name behavior follows CommandCreateClass, i.e. the
- * class-declaration path (existing entity reused, header decorations
- * re-applied), NOT CommandCreateMap's hard "already exists" error — there
- * is no body to consume, so no sentinel is needed.
- * @see ~/git/plantuml/.../classdiagram/command/CommandCreateClass.java:87,171
+ * Bare `map Name` declaration: `CommandCreateClass` with TYPE `map` (`CommandCreateClass.java:96`), an empty MAP leaf.
+ * A duplicate name follows that command, not `CommandCreateMap`'s "already exists": the quark resolves without reusing
+ * a unique child elsewhere (`quarkInContextSafe(false, idShort)`, `:193-195`), an existing entity must pass `muteToType`
+ * ("Bad name", `:204-205`), then the hierarchy check (`:208-210`), `setLastEntity` and the visibility modifier
+ * (`:212-213`) run before the stereotype and colours (`:214-246`).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateClass.java:186-262
  */
 function applyBareMapDecl(state: ParseState, match: RegExpExecArray): void {
   const { rawCode, rawDisplay, stereotype, color } = parseMapMatch(match);
-  const classifier = ensureClassifier(state, rawCode, 'map', rawDisplay, true);
+  const quark = quarkFor(state, rawCode, false);
+  if (quark === undefined) return;
+  const existing = quark.getData();
+  const classifier = leafAt(state, quark, rawCode, { kind: 'map', display: rawDisplay });
+  const entity = entityAt(quark);
+  const decl = { id: rawCode, kind: 'map', opensBody: false } as const;
+  if (refusedClassCommand(state, decl, { classifier, entity, existing })) return;
   if (stereotype !== undefined) classifier.stereotype = stereotype;
   if (color !== undefined) classifier.color = color;
+  const written = { stereotype: stereotype === undefined ? undefined : `<<${stereotype}>>`, color, isStatic: false };
+  if (!applyClassAttributes(state.diagram, entity, written)) refuseBadColor(state, false);
 }
 
 // ---------------------------------------------------------------------------
@@ -306,45 +324,56 @@ export function applyMapBodyLine(state: ParseState, classifier: Classifier, rawL
     return;
   }
   // `addFieldOrMethod` runs before the link is read, but a refusal keeps nothing, so the order cannot show.
+  classifier.entity?.getBodier().addFieldOrMethod(line);
   const link = computeMapLink(line);
-  if (link !== null) {
-    const destId = resolveExistingId(state, link.dest);
-    if (destId === undefined) {
-      state.pendingBodyRefusal = { message: `${NO_SUCH_ENTITY_ERROR} ${quarkName(state, link.dest)}` };
-      return;
-    }
-    row.linkedCode = destId;
-    const rel: Relationship = {
-      from: classifier.id,
-      to: destId,
-      // LinkType(LinkDecor.ARROW, LinkDecor.NONE) — verified (via
-      // CommandLinkClass#getLinkType/executeArg) to be EXACTLY the LinkType
-      // a plain `entity1 -> entity2` relationship line produces: LinkType's
-      // decor1 field holds the decor found near ENT2 (the arrow's target
-      // head), decor2 holds the decor found near ENT1 (the source) — see
-      // `getLinkType`'s `new LinkType(decors2, decors1)` swap. So this
-      // reuses the same type/decor pair `resolveArrow('->')` /
-      // `parseArrowDecors('->', false)` compute for a bare `->` token:
-      // association, source undecorated, target open-arrowhead.
-      type: 'association',
-      sourceDecor: 'none',
-      targetDecor: 'open',
-      fromPort: link.key,
-      length: link.length,
-    };
-    // `CommandCreateMap#executeNow` runs `new Link(...)` inside its row loop and `Link.java:135` takes the uid from
-    // the counter `Entity.java:171` shares, so the link numbers before the next statement's entity. A block command
-    // runs at `}`, and no other statement can interleave a map's body, so stamping per line gives the same order.
-    state.creationCounter.value += 1;
-    rel.creationIndex = state.creationCounter.value;
-    state.ast.relationships.push(rel);
-  }
+  if (link !== null && !linkMapRow(state, classifier, row, link)) return;
   putMapRow((classifier.rows ??= []), row);
 }
 
-/** `Quark#getName`: the last segment of `quarkInContext(true, dest)`, which is what `No such entity` prints. */
-export function quarkName(state: ParseState, dest: string): string {
-  return splitOnSeparator(dest, state.namespaceSeparator)?.at(-1) ?? dest;
+/**
+ * `CommandCreateMap#executeNow`'s linked row: the dest must exist, else the block refuses with
+ * `error("No such entity " + ident2.getName())` (carried to the `}` by {@link ParseState.pendingBodyRefusal}, false
+ * here); then the row names the dest and the core link is built. Split out of {@link applyMapBodyLine} for its caps.
+ */
+function linkMapRow(
+  state: ParseState,
+  classifier: Classifier,
+  row: NonNullable<ReturnType<typeof computeMapRow>>,
+  link: NonNullable<ReturnType<typeof computeMapLink>>,
+): boolean {
+  const dest = state.diagram.quarkInContextSafe(true, link.dest);
+  const entity2 = dest.isFail() ? undefined : dest.get().getData();
+  if (entity2 === undefined) {
+    const name = dest.isFail() ? link.dest : dest.get().getName();
+    state.pendingBodyRefusal = { message: `${NO_SUCH_ENTITY_ERROR} ${name}` };
+    return false;
+  }
+  const destId = recordIdOf(state.diagram, entity2) ?? idOfQuark(entity2.getQuark());
+  row.linkedCode = destId;
+  const rel: Relationship = {
+    from: classifier.id,
+    to: destId,
+    // LinkType(LinkDecor.ARROW, LinkDecor.NONE) — verified (via
+    // CommandLinkClass#getLinkType/executeArg) to be EXACTLY the LinkType
+    // a plain `entity1 -> entity2` relationship line produces: LinkType's
+    // decor1 field holds the decor found near ENT2 (the arrow's target
+    // head), decor2 holds the decor found near ENT1 (the source) — see
+    // `getLinkType`'s `new LinkType(decors2, decors1)` swap. So this
+    // reuses the same type/decor pair `resolveArrow('->')` /
+    // `parseArrowDecors('->', false)` compute for a bare `->` token:
+    // association, source undecorated, target open-arrowhead.
+    type: 'association',
+    sourceDecor: 'none',
+    targetDecor: 'open',
+    fromPort: link.key,
+    length: link.length,
+  };
+  // `CommandCreateMap#executeNow` runs `new Link(...)` inside its row loop and `Link.java:135` takes the uid from
+  // the counter `Entity.java:171` shares, so the link numbers before the next statement's entity. A block command
+  // runs at `}`, and no other statement can interleave a map's body, so stamping per line gives the same order.
+  const mapLink = newMapLink(state.diagram, boundEntityOf(classifier), entity2, link.key, link.length);
+  if (addClassLink(state.diagram, rel, mapLink, false)) state.ast.relationships.push(rel);
+  return true;
 }
 
 /**

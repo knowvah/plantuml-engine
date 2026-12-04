@@ -1,0 +1,4 @@
+@startuml
+class A
+hide constructor members
+@enduml

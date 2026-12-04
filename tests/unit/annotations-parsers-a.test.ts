@@ -105,8 +105,8 @@ describe('class — annotation commands land in ast.annotations', () => {
     // reads `quark.getData()` and never reaches `reallyCreateLeaf`
     // (`classdiagram/command/CommandLinkClass.java:326-334`), so no leaf row
     // (and no `cpt1` tick) exists for it. This port used to mint a phantom
-    // `Classifier` here; `class-ensure-classifier.ts#existingGroupAlias` no
-    // longer does.
+    // `Classifier` here; `class-ensure-classifier.ts#ensureClassifier` no
+    // longer does (it reuses the group's entity via `existingEntityOf`).
     expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['cl2', 'p1.cl1']);
     expect(ast.relationships).toHaveLength(1);
   });

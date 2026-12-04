@@ -6,8 +6,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:180-186,218-225
  */
 import { isJsonBodyComplete } from '../../core/command/CommandCreateJson.js';
-import { refuse } from '../../core/parse-refusal.js';
-import type { ParseState } from './class-parse-state.js';
+import { refuseExecution, type ParseState } from './class-parse-state.js';
 
 /** `CommandMultilines2`'s END for every class block (`^\s*\}\s*$`). */
 const BLOCK_END = /^\}\s*$/;
@@ -26,7 +25,6 @@ export function consumeRefusedBodyLine(state: ParseState, line: string): void {
     jsonLines?.push(line);
     return;
   }
-  const at = state.currentLine ?? 0;
-  state.executionRefusal = refuse('execution', at, at, pending.message, pending.score);
+  refuseExecution(state, pending.message, pending.score);
   state.pendingBodyRefusal = undefined;
 }

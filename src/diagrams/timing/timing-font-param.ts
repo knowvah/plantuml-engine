@@ -40,10 +40,10 @@ function getFontSize(skinParam: Pick<ISkinSimple, 'getValue'>): number {
 /** `getFontFamily` (SkinParam.java:460-481) without a stereotype. */
 function getFontFamily(skinParam: Pick<ISkinSimple, 'getValue'>): string {
   let value = timingValue(skinParam, 'fontname');
-  if (value !== null) return eventuallyRemoveStartingAndEndingDoubleQuote(value, QUOTE_FORMAT) as string;
+  if (value !== null) return eventuallyRemoveStartingAndEndingDoubleQuote(value, QUOTE_FORMAT);
 
   value = skinParam.getValue('defaultfontname');
-  if (value !== null) return eventuallyRemoveStartingAndEndingDoubleQuote(value, QUOTE_FORMAT) as string;
+  if (value !== null) return eventuallyRemoveStartingAndEndingDoubleQuote(value, QUOTE_FORMAT);
 
   return FONT_FAMILY_DEFAULT;
 }

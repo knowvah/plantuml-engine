@@ -1,111 +1,129 @@
 /**
- * cdd5-T3c: pins the upstream `quarkInContext(true, idShort)` qualification
- * `class-notes.ts#addNote` now applies to a note's own `of <Entity>` target,
- * mirroring the classifier reference resolver
- * (`class-namespace-resolve.ts#resolveReference`).
+ * cdd5-T3c / cmc T4: a note's `of <Entity>` target is the entity
+ * `quarkInContext(true, cleanId(idShort))` holds, so a bare target written
+ * inside a namespace (or naming a unique entity elsewhere) is the qualified
+ * record id, and a `Class::member` target is a tip on that host.
  *
  * Rows closed: cejegu-93-kobo234, muvici-42-dumo371, rilere-84-seba785,
  * tenule-05-fovi294 (note-target-not-namespace-qualified).
  *
- * `free-note-alias-not-quark-qualified` (pojeje-60-vata579,
- * rexupa-61-nezi165, tamovu-79-fifo533, ticemi-41-laze086) is NOT closed --
- * see `addFreestandingNote`'s own doc comment in class-notes.ts for the
- * measured collateral regression that stopped it, and this task's final
- * report.
- *
- * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java:304
- * @see ~/git/plantuml/.../command/note/CommandFactoryTipOnEntity.java:206
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:310-323
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryTipOnEntity.java:206-232
  */
 import { describe, it, expect } from 'vitest';
-import { addNote, finalizePendingNote, type PendingNote } from '../../../src/diagrams/class/class-notes.js';
-import { makeClassifier } from '../../../src/diagrams/class/class-namespace.js';
+import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { parseClass } from '../../../src/diagrams/class/parser.js';
 
-// ---------------------------------------------------------------------------
-// Test helpers
-// ---------------------------------------------------------------------------
-
-function makeAst(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
-  return { classifiers: [], relationships: [], namespaces: [], directives: [], notes: [], ...overrides };
+function parse(source: string): ClassDiagramAST {
+  const block: UmlSource = {
+    lines: source
+      .trim()
+      .split('\n')
+      .map((l) => l.trim()),
+    type: 'class',
+  };
+  const ast = parseClass(block);
+  if (!('classifiers' in ast)) throw new Error(`refused: ${JSON.stringify(ast)}`);
+  return ast;
 }
 
-// ---------------------------------------------------------------------------
-// addNote: `note ... of X` target qualification (S2-edge.md
-// note-target-not-namespace-qualified) -- the single-line direct-call path
-// (class-command-notes.ts rule 6b), exercised by rilere-84-seba785's
-// `note left of A: note`.
-// ---------------------------------------------------------------------------
-
-describe('addNote target qualification', () => {
-  it('qualifies a bare target against the active namespace -- cejegu-93-kobo234', () => {
-    const ast = makeAst({
-      namespaces: [{ id: 'pragma', display: 'pragma', classifiers: ['pragma.PragmaStringMultiTest'] }],
-      classifiers: [
-        makeClassifier('pragma.PragmaStringMultiTest', 'class', undefined, 'pragma', 'PragmaStringMultiTest'),
-      ],
-    });
-    addNote(ast, 'left', 'PragmaStringMultiTest', 'text', {
-      namespace: 'pragma',
-      implicitTarget: false,
-      sep: '.',
-    });
+describe('attached note target qualification', () => {
+  it('qualifies a bare target against the current group -- cejegu-93-kobo234', () => {
+    const ast = parse(`
+      package pragma {
+        class PragmaStringMultiTest
+        note left of PragmaStringMultiTest : text
+      }
+    `);
     expect(ast.notes[0]!.target).toBe('pragma.PragmaStringMultiTest');
+    expect(ast.notes[0]!.namespace).toBe('pragma');
   });
 
   it('qualifies a bare target via unique-name reuse across namespaces -- rilere-84-seba785', () => {
-    const ast = makeAst({
-      namespaces: [
-        { id: 'p1', display: 'p1', classifiers: ['p1.A'] },
-        { id: 'p2', display: 'p2', classifiers: ['p2.B'] },
-      ],
-      classifiers: [
-        makeClassifier('p1.A', 'class', undefined, 'p1', 'A'),
-        makeClassifier('p2.B', 'class', undefined, 'p2', 'B'),
-      ],
-    });
-    addNote(ast, 'left', 'A', 'note', { namespace: 'p1', implicitTarget: false, sep: '.' });
+    const ast = parse(`
+      package p1 {
+        class A
+      }
+      package p2 {
+        class B
+        note left of A : note
+      }
+    `);
     expect(ast.notes[0]!.target).toBe('p1.A');
   });
 
-  it('leaves a root-level target unqualified when there is no active namespace', () => {
-    const ast = makeAst({ classifiers: [makeClassifier('Foo', 'class', undefined, null, 'Foo')] });
-    addNote(ast, 'left', 'Foo', 'text', { namespace: null, implicitTarget: false, sep: '.' });
+  it('leaves a root-level target unqualified', () => {
+    const ast = parse(`
+      class Foo
+      note left of Foo : text
+    `);
     expect(ast.notes[0]!.target).toBe('Foo');
+    expect(ast.notes[0]!.namespace).toBeUndefined();
   });
 
-  it('preserves a `Class::member` tip target suffix while qualifying the host -- CommandFactoryTipOnEntity', () => {
-    const ast = makeAst({
-      namespaces: [{ id: 'p1', display: 'p1', classifiers: ['p1.A'] }],
-      classifiers: [makeClassifier('p1.A', 'class', undefined, 'p1', 'A')],
-    });
-    addNote(ast, 'left', 'A::field', 'text', { namespace: 'p1', implicitTarget: false, sep: '.' });
+  it('keeps a `Class::member` tip suffix while qualifying the host -- CommandFactoryTipOnEntity', () => {
+    const ast = parse(`
+      package p1 {
+        class A {
+          field
+        }
+        note left of A::field
+          text
+        end note
+      }
+    `);
     expect(ast.notes[0]!.target).toBe('p1.A');
     expect(ast.notes[0]!.targetPort).toBe('field');
   });
+
+  it('qualifies an attached multi-line note target -- muvici-42-dumo371/tenule-05-fovi294 shape', () => {
+    const ast = parse(`
+      namespace ns {
+        class X
+        note right of X
+          hello
+        end note
+      }
+    `);
+    expect(ast.notes[0]!.target).toBe('ns.X');
+    expect(ast.notes[0]!.text).toBe('hello');
+  });
 });
 
-// ---------------------------------------------------------------------------
-// finalizePendingNote: threads PendingNote.sep through to addNote's
-// 'attached' branch (the multi-line `note ... of X / end note` path
-// muvici-42-dumo371 and tenule-05-fovi294 exercise).
-// ---------------------------------------------------------------------------
+describe('note entity ticks (cmc T4)', () => {
+  it('burns GMN, the NOTE leaf, then its link: the next leaf is ent0004', () => {
+    const ast = parse(`
+      class A
+      note right of A : n
+      class B
+    `);
+    expect(ast.notes[0]!.creationIndex).toBe(3);
+    expect(ast.notes[0]!.phantomSlot).toBe(true);
+    expect(ast.classifiers.find((c) => c.id === 'B')!.creationIndex).toBe(5);
+  });
 
-describe('finalizePendingNote threads sep through to the attached branch', () => {
-  it('qualifies an attached multi-line note target -- muvici-42-dumo371/tenule-05-fovi294 shape', () => {
-    const ast = makeAst({
-      namespaces: [{ id: 'ns', display: 'ns', classifiers: ['ns.X'] }],
-      classifiers: [makeClassifier('ns.X', 'class', undefined, 'ns', 'X')],
-    });
-    const pending: PendingNote = {
-      kind: 'attached',
-      target: 'X',
-      implicitTarget: false,
-      position: 'right',
-      textLines: ['hello'],
-      namespace: 'ns',
-      sep: '.',
-    };
-    finalizePendingNote(ast, pending);
-    expect(ast.notes[0]!.target).toBe('ns.X');
+  it('creates one TIPS leaf per host and side, ticking only on the first tip', () => {
+    const ast = parse(`
+      class A {
+        x
+        y
+      }
+      note left of A::x
+        one
+      end note
+      note left of A::y
+        two
+      end note
+      class B
+    `);
+    expect(ast.notes.map((n) => n.tipGroupPhantomIndex)).toEqual([2, undefined]);
+    expect(ast.classifiers.find((c) => c.id === 'B')!.creationIndex).toBe(4);
+  });
+
+  it('refuses a free note whose alias already holds an entity', () => {
+    const block: UmlSource = { lines: ['class N', 'note "t" as N'], type: 'class' };
+    const result = parseClass(block);
+    expect('message' in result ? result.message : undefined).toBe('Note already created: N');
   });
 });

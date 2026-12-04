@@ -5,8 +5,7 @@
  * parser.ts under the repo's 500-line-per-file cap.
  */
 
-import type { Classifier, Relationship, MiddleDecor, UrlInfo } from './ast.js';
-import { splitOnSeparator } from './class-namespace.js';
+import type { Relationship, MiddleDecor, UrlInfo } from './ast.js';
 import {
   ARROW_DIR,
   ARROW_STYLE,
@@ -16,6 +15,7 @@ import {
   parseArrowStyleOverrides,
   extractMiddleDecor,
   invertMiddleDecor,
+  type ArrowInfo,
 } from './class-arrow-grammar.js';
 import { parseUrlBracket } from './class-url.js';
 import { COLORS_REGEXP } from '../../core/klimt/color/ColorParser.js';
@@ -28,10 +28,10 @@ import {
 // CLASS_ID/stripQuotes/splitEndpointPort moved to
 // class-relationship-id-grammar.ts (500-line cap split, T4 Mechanism C) --
 // re-exported so every existing import site (class-lollipop.ts,
-// class-notes.ts, class-stereotype-command.ts, class-url-command.ts,
-// parser.ts, class-container.ts, class-assoc-couple.ts) keeps working
+// class-note-entities.ts, class-note-target.ts, class-ensure-classifier.ts,
+// class-command-containers.ts, class-container.ts) keeps working
 // unchanged.
-import { CLASS_ID, stripQuotes, splitEndpointPort } from './class-relationship-id-grammar.js';
+import { CLASS_ID, stripQuotes, splitEndpointPort, type QuarkNames } from './class-relationship-id-grammar.js';
 export { CLASS_ID, stripQuotes, splitEndpointPort };
 
 // ---------------------------------------------------------------------------
@@ -183,7 +183,7 @@ const REL_STEREO = String.raw`<<[^<>]*>>`;
  * Optional leading `@<weight>` header (CommandLinkClass.java:111,
  * `HEADER = "@([\d.]+)"`, one space-run required after it) — a numeric DOT
  * edge weight (rank-assignment tie-breaker), `link.setWeight(...)` at
- * CommandLinkClass.java:381-383. Non-capturing here; `parseRelationshipLine`
+ * CommandLinkClass.java:381-383. Non-capturing here; `parseRelationshipWithArrow`
  * strips and parses it itself before running {@link REL_RE} against the
  * remainder, so it need not renumber every other capture group.
  */
@@ -244,7 +244,7 @@ const REL_COLOR_CAPTURE_RE = new RegExp(
 /**
  * Non-capturing dispatch-only variant of REL_RE, used by the COMMANDS table
  * to decide whether a line is a relationship line before running the full
- * (capturing) parseRelationshipLine.
+ * (capturing) parseRelationshipWithArrow.
  */
 export const REL_DISPATCH_RE = new RegExp(
   String.raw`^${REL_HEADER}(?:${CLASS_ID})` +
@@ -277,12 +277,6 @@ export interface OptionalRelFields {
   toQualifier?: string | undefined;
   length?: number | undefined;
   weight?: number | undefined;
-  idEntity1?: string | undefined;
-  idEntity2?: string | undefined;
-  idEntity1Decor?: Relationship['idEntity1Decor'];
-  idEntity2Decor?: Relationship['idEntity2Decor'];
-  idEntity1FullId?: string | undefined;
-  idEntity2FullId?: string | undefined;
   lineStyleOverride?: Relationship['lineStyleOverride'];
   thicknessOverride?: number | undefined;
   colorOverride?: string | undefined;
@@ -310,6 +304,12 @@ export interface OptionalRelFields {
   middleDecor?: MiddleDecor | undefined;
 }
 
+/** The `URL` and `COLOR` groups as written, for the core link `CommandLinkClass#executeArg` builds (`:365-376`). */
+export interface WrittenLinkArgs {
+  readonly url?: string | undefined;
+  readonly color?: string | undefined;
+}
+
 /** Assemble a Relationship, omitting undefined optional fields (and an
  *  empty-string `label` — the one field the grammar can capture as ''). */
 function withOptionalFields(
@@ -335,12 +335,6 @@ function withOptionalFields(
   return rel;
 }
 
-/**
- * `nsSep`/`classifiers` (the diagram's configured `set namespaceSeparator`
- * and classifiers declared so far) are forwarded to {@link splitEndpointPort}
- * for both endpoints — see its doc for the two guards that suppress
- * `entity::port` splitting.
- */
 /** Sided (from/to) fields carried by REL_RE's optional groups: cardinality,
  *  role (FIRST_ROLE/SECOND_ROLE, CommandLinkClass.java:127,144 — bare or
  *  quoted, stripped here), `Class::member` port, and `[Qualifier]`. */
@@ -382,90 +376,67 @@ export function sidedRelFields(
 export { decomposeLabel } from './class-relationship-label-decompose.js';
 
 /**
- * G2 N9: the bare (leaf) portion of an endpoint's RAW parsed text, per the
- * diagram's ACTUAL configured namespace separator -- Java's `Entity
- * .getName()` (what `Link#idCommentForSvg()` reads) always returns the
- * resolved entity's own simple name, never how it was spelled at the
- * reference site. `leafPortion` (`renderer-group.ts`) is unusable here: it
- * hardcodes a `.`-split regardless of `set namespaceSeparator` (fine for
- * its own use, a non-conformance-affecting `<!--comment-->`), but `set
- * namespaceseparator none` fixtures have LITERAL dots in their classifier
- * names (pexivi-54-ceri875: `class X.Y.Z` -> jar id "X.Y.Z-to-A.B.C", not
- * "Z-to-C") -- a blind split there is a REAL conformance regression.
- * `splitOnSeparator` already implements the nsSep-aware, validated split
- * every other namespace-resolution call site uses; reused verbatim.
+ * The record fields the arrow token and the `[[url]]` group carry. G2 N26: the bracket-modifier render overrides
+ * (`-[color]->`, `-[bold]->`, `-[thickness=N]->`; see `Relationship.lineStyleOverride`'s doc comment for the upstream
+ * method this mirrors). T5/M3: `m[10]` is REL_RE's url group, the full bracket text fed to `parseUrlBracket`
+ * unchanged. T5/M6: the INSIDE mid-body marker (`-0)-`, `Relationship.middleDecor`'s doc comment). The arrow length
+ * drives dot minlen (length - 1): the body char count, or 1 for a horizontal arrow (`-left-`/`-right-`, see
+ * arrowLength). T5/M4/M12: dashedBody and hidden ride straight off info and the style overrides (ArrowInfo.dashedBody
+ * and Relationship.hidden's own doc comments).
  */
-export function idLeaf(rawId: string, nsSep: string | null): string {
-  // `.BaseClass` -- CLASS_ID's own optional `\.?` ROOT-namespace-reference
-  // marker (this file's `CLASS_ID` doc comment) is only a MARKER (stripped
-  // from the resolved Entity's name) while namespaces are actually active
-  // (`nsSep !== null`, dudimi-83-mimo845: jar id "BaseClass-backto-...").
-  // Under `set namespaceSeparator none` the leading dot is just an ordinary
-  // character of a flat, unsplit id -- jar keeps it (momoba-92-bole393:
-  // jar id ".BaseClass-backto-Person", WITH the dot).
-  const withoutRootMarker = nsSep !== null && rawId.startsWith('.') ? rawId.slice(1) : rawId;
-  const parts = splitOnSeparator(withoutRootMarker, nsSep);
-  return parts === null ? withoutRootMarker : parts[parts.length - 1]!;
+function arrowRenderFields(m: RegExpExecArray, arrow: string, info: ArrowInfo) {
+  const styleOverrides = parseArrowStyleOverrides(arrow);
+  return {
+    styleOverrides,
+    url: m[10] !== undefined ? parseUrlBracket(m[10]) : undefined,
+    middleDecor: invertMiddleDecor(extractMiddleDecor(arrow), info.upOrLeft),
+    length: arrowLength(arrow),
+    dashedBody: info.dashedBody,
+    hidden: styleOverrides.hidden,
+  };
 }
 
-export function parseRelationshipLine(
+/**
+ * S-4 (cdd2-T7): the trailing `#color;text:...` spec (REL_COLOR, matched and discarded by REL_RE itself -- see
+ * REL_COLOR_CAPTURE_RE's own doc comment), applied to `rel` and returned as written. The line colour is applied only
+ * when the bracket form (`-[#color]->`) left `colorOverride` unset -- that form is the more specific, already-wired
+ * override and wins on the rare line carrying both. cdd3-T10 (S-4t): the `;text:COLOR` half -- see `parseRelColors`.
+ */
+function applyTrailingColors(rel: Relationship, body: string): string | undefined {
+  const spec = REL_COLOR_CAPTURE_RE.exec(body)?.groups?.color;
+  const colors = parseRelColors(spec);
+  if (rel.colorOverride === undefined && colors.line !== undefined) rel.colorOverride = colors.line;
+  if (colors.text !== undefined) rel.labelTextColor = colors.text;
+  return spec;
+}
+
+/**
+ * A relationship line's record with the arrow token it matched, which `CommandLinkClass#executeArg` reads its
+ * `LinkType`, direction and queue from (cmc T5, `class-link-type.ts`). `quarks` is the diagram the endpoints resolve
+ * against (its namespace separator included); tests build a fresh one (`tests/helpers/class-relationship-line.ts`).
+ */
+export function parseRelationshipWithArrow(
   line: string,
-  nsSep: string | null = null,
-  classifiers: readonly Classifier[] = [],
-): Relationship | null {
+  quarks: QuarkNames,
+): { rel: Relationship; arrow: string; written: WrittenLinkArgs } | null {
   const header = REL_HEADER_RE.exec(line);
   const weight = header !== null ? Number(header[1]) : undefined;
-  const m = REL_RE.exec(header !== null ? line.slice(header[0].length) : line);
+  const body = header !== null ? line.slice(header[0].length) : line;
+  const m = REL_RE.exec(body);
   if (m === null) return null;
 
   const arrow = m[5]!;
   const info = resolveArrow(arrow);
   if (info === null) return null;
   const decors = parseArrowDecors(arrow, info.swapDirection);
-  // G2 N9/N30 (idEntity1/idEntity1FullId) and the label/stereotype
-  // decomposition are split into class-relationship-field-builder.ts to
-  // stay under this function's own NLOC/CCN cap -- pure relocation, see
-  // that file's doc comments for the Java citations each field mirrors.
-  const { id, idNames, idFullNames, idDecors, sided } = resolveRelationshipEndpoints(m, nsSep, classifiers, info);
+  // The endpoints and the label/stereotype decomposition are split into class-relationship-field-builder.ts to
+  // stay under this function's own NLOC/CCN cap.
+  const { id, sided } = resolveRelationshipEndpoints(m, quarks, info);
   const { stereotypeTags, label } = resolveRelationshipLabel(m, info, sided);
-  // Arrow length drives dot minlen (length - 1): body char count, or 1 when the
-  // arrow is horizontally oriented (`-left-`/`-right-`). See arrowLength.
-  const length = arrowLength(arrow);
-  // G2 N26: bracket-modifier render overrides (`-[#color]->`/`-[bold]->`/
-  // `-[thickness=N]->`) -- see `Relationship.lineStyleOverride`'s doc
-  // comment (ast.ts) for the upstream method this mirrors.
-  const styleOverrides = parseArrowStyleOverrides(arrow);
-  // T5/M3: `[[url]]` on the relationship line -- m[10] is REL_RE's url group
-  // (see that file's own group-numbering doc comment); the FULL bracket
-  // text is fed to `parseUrlBracket` unchanged.
-  const url = m[10] !== undefined ? parseUrlBracket(m[10]) : undefined;
-  // T5/M6: the INSIDE mid-body marker (`-0)-`) -- see
-  // `Relationship.middleDecor`'s doc comment (class-relationship-ast.ts).
-  const middleDecor = invertMiddleDecor(extractMiddleDecor(arrow), info.upOrLeft);
-
-  // T5/M4/M12: dashedBody/hidden ride straight off info/styleOverrides --
-  // see ArrowInfo.dashedBody and Relationship.hidden's own doc comments.
-  const fields = { sided, label, length, weight, idNames, idDecors, idFullNames };
-  const overrides = {
-    styleOverrides,
-    stereotypeTags,
-    info,
-    dashedBody: info.dashedBody,
-    hidden: styleOverrides.hidden,
-  };
+  const fields = { sided, label, weight, stereotypeTags, info, ...arrowRenderFields(m, arrow, info) };
   const rel = withOptionalFields(
     { from: id.from, to: id.to, type: info.type, ...decors },
-    buildRelOptionalFields({ ...fields, ...overrides, url, middleDecor }),
+    buildRelOptionalFields(fields),
   );
-  // S-4 (cdd2-T7): the trailing `#color;text:...` spec (REL_COLOR, matched
-  // and discarded by REL_RE itself -- see REL_COLOR_CAPTURE_RE's own doc
-  // comment). Only applied when the bracket form (`-[#color]->`) left
-  // `colorOverride` unset -- that form is the more specific, already-wired
-  // override and wins on the rare line carrying both.
-  // cdd3-T10 (S-4t): the `;text:COLOR` half -- see `parseRelColors`.
-  const spec = REL_COLOR_CAPTURE_RE.exec(header !== null ? line.slice(header[0].length) : line)?.groups?.color;
-  const colors = parseRelColors(spec);
-  if (rel.colorOverride === undefined && colors.line !== undefined) rel.colorOverride = colors.line;
-  if (colors.text !== undefined) rel.labelTextColor = colors.text;
-  return rel;
+  return { rel, arrow, written: { url: m[10], color: applyTrailingColors(rel, body) } };
 }

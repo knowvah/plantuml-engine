@@ -16,7 +16,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseArrowStyleOverrides } from '../../../src/diagrams/class/class-arrow-grammar.js';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 

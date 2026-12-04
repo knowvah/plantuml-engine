@@ -28,12 +28,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
-import {
-  computeRemovedIds,
-  computeHiddenIds,
-  filterRemovedEntities,
-  parseHideShowPatternDirective,
-} from '../../../src/diagrams/class/class-directives.js';
+import { hiddenClassIds, removedClassIds, withoutRemoved } from '../../../src/diagrams/class/class-visibility.js';
+import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
@@ -41,6 +37,13 @@ import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
 const measurer = new FormulaMeasurer();
+
+// cmc T8: the core answers through the records' entities (`class-visibility.ts`).
+const computeRemovedIds = removedClassIds;
+const computeHiddenIds = hiddenClassIds;
+function filterRemovedEntities(ast: ClassDiagramAST): ClassDiagramAST {
+  return withoutRemoved(ast, removedClassIds(ast));
+}
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -106,13 +109,10 @@ describe('$tag parsing on classifier declarations', () => {
   });
 });
 
-describe('remove/restore directive parsing', () => {
-  it('stores directives raw, in source order', () => {
-    const ast = parse(['class A', 'remove *', 'restore $z'].join('\n'));
-    expect(ast.removeDirectives).toEqual([
-      { kind: 'removerestore', action: 'remove', what: '*' },
-      { kind: 'removerestore', action: 'restore', what: '$z' },
-    ]);
+describe('remove/restore runs on the diagram in source order', () => {
+  it('`remove *` then `restore $z` keeps only the tagged classifier', () => {
+    const ast = parse(['class A', 'class B $z', 'remove *', 'restore $z'].join('\n'));
+    expect([...computeRemovedIds(ast)]).toEqual(['A']);
   });
 });
 
@@ -265,63 +265,27 @@ describe('filterRemovedEntities at the layout boundary', () => {
   });
 });
 
-describe('parseHideShowPatternDirective (G2 N7, hide/show entity-selector)', () => {
-  it('parses a bare entity name', () => {
-    expect(parseHideShowPatternDirective('hide aaa')).toEqual({
-      kind: 'hideshowpattern',
-      action: 'hide',
-      what: 'aaa',
-    });
+describe('CommandHideShow2 (G2 N7, hide/show entity-selector) after the earlier class commands', () => {
+  it.each([
+    ['class aaa\nclass bbb\nhide aaa', ['aaa']],
+    ['class a\nclass b $z\nhide *\nshow $z', ['a']],
+    ['class a <<My Stereo>>\nclass b\nhide <<My Stereo>>', ['a']],
+    ['class a\nclass b\na -- b\nclass c\nhide @unlinked', ['c']],
+  ])('%j hides %j', (source, hidden) => {
+    expect([...computeHiddenIds(parse(source))].sort()).toEqual(hidden);
   });
 
-  it('parses show with a $tag target', () => {
-    expect(parseHideShowPatternDirective('show $z')).toEqual({
-      kind: 'hideshowpattern',
-      action: 'show',
-      what: '$z',
-    });
-  });
+  it.each(['hide members', 'hide circle', 'hide empty members'])(
+    '`%s` is CommandHideShowByGender, never an entity named after the portion',
+    (line) => {
+      const ast = parse(`class members\nclass circle\nclass empty\n${line}`);
+      expect(computeHiddenIds(ast).size).toBe(0);
+    },
+  );
 
-  it('parses a wildcard target', () => {
-    expect(parseHideShowPatternDirective('hide *')).toEqual({
-      kind: 'hideshowpattern',
-      action: 'hide',
-      what: '*',
-    });
-  });
-
-  it('parses a <<stereotype>> target with internal whitespace', () => {
-    expect(parseHideShowPatternDirective('hide << My Stereo >>')).toEqual({
-      kind: 'hideshowpattern',
-      action: 'hide',
-      what: '<< My Stereo >>',
-    });
-  });
-
-  it('parses @unlinked', () => {
-    expect(parseHideShowPatternDirective('hide @unlinked')).toEqual({
-      kind: 'hideshowpattern',
-      action: 'hide',
-      what: '@unlinked',
-    });
-  });
-
-  it('returns null for a known global target (members/circle/empty *)', () => {
-    expect(parseHideShowPatternDirective('hide members')).toBeNull();
-    expect(parseHideShowPatternDirective('hide circle')).toBeNull();
-    expect(parseHideShowPatternDirective('hide empty members')).toBeNull();
-  });
-
-  it('returns null for a compound qualifier form (belongs to an unported command)', () => {
-    // `hide C2 circle` / `hide Dummy2 methods` — two whitespace-separated,
-    // non-bracketed tokens; upstream's CommandHideShow2 regex does not match
-    // this shape either (CommandHideShowByGender's territory instead).
-    expect(parseHideShowPatternDirective('hide C2 circle')).toBeNull();
-    expect(parseHideShowPatternDirective('hide Dummy2 methods')).toBeNull();
-  });
-
-  it('returns null for a non hide/show line', () => {
-    expect(parseHideShowPatternDirective('class Foo')).toBeNull();
+  it('`hide C2 circle` / `hide Dummy2 methods` are the gender form: the entity stays drawn', () => {
+    const ast = parse('class C2\nclass Dummy2\nhide C2 circle\nhide Dummy2 methods');
+    expect(computeHiddenIds(ast).size).toBe(0);
   });
 });
 
@@ -353,10 +317,11 @@ describe('computeHiddenIds semantics (mirrors computeRemovedIds)', () => {
 
 // G2 N21: `hide-class`/`show-class` are literal alternate spellings upstream
 // accepts for BOTH keywords (`CommandHideShow2.java`'s own regex --
-// `(hide|hide-class|show|show-class)`) -- `parseHideShowPatternDirective`
-// already matched the suffix, but the command DISPATCH gate in
-// `class-commands.ts` required whitespace immediately after "hide"/"show",
-// so a `hide-class Foo` line never reached that parser at all. Jar-verified
+// `(hide|hide-class|show|show-class)`) -- the old
+// `parseHideShowPatternDirective` already matched the suffix, but the command DISPATCH gate
+// required whitespace immediately after "hide"/"show", so a `hide-class Foo`
+// line never reached that parser at all; `class-hide-commands.ts` now matches
+// `(hide|hide-class|show|show-class)` directly. Jar-verified
 // against `nekali-92-loda300` (zero-diff after this fix).
 describe('hide-class / show-class dispatch (G2 N21)', () => {
   it('"hide-class <name>" reaches the AST through the full command dispatcher', () => {

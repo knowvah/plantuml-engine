@@ -18,7 +18,7 @@ import type { JsonBodyItem } from './class-geo-json-types.js';
 export interface ClassGeometry {
   /** The AST's skinparam warnings, drawn as a banner by the plugin (`class-warnings.ts`). */
   warnings?: readonly Warning[];
-  /** cdd-T3 (A1 SB5): `class-directives-removal.ts#computeRemovedRanks`'s output (see its doc comment). */
+  /** cdd-T3 (A1 SB5): `class-visibility.ts#computeRemovedRanks`'s output (see its doc comment). */
   removedRanks?: readonly number[];
   /** cdd3-T9 S-1: `creationIndex` of every packed group (`Namespace.packed`)
    *  -- burned uid ticks with no drawn cluster (`renderer-uid.ts`). */

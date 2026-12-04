@@ -8,6 +8,7 @@
 // './ast.js'` still works for existing/expected import sites.
 // ---------------------------------------------------------------------------
 
+import type { Entity } from '../../core/abel/Entity.js';
 import type { Member, Visibility } from './class-member-ast.js';
 export type { Member, Visibility };
 import type { UrlInfo } from './class-url.js';
@@ -86,26 +87,6 @@ import type { RelationshipType, LinkDecor, MiddleDecor, Relationship } from './c
 export type { RelationshipType, LinkDecor, MiddleDecor, Relationship };
 import type { NotePosition, ClassNote } from './class-note-decl-ast.js';
 export type { NotePosition, ClassNote };
-import type {
-  HideTarget,
-  HideShowDirective,
-  HideStereotypeDirective,
-  RemoveRestoreDirective,
-  HideShowPatternDirective,
-  HideShowEntityDirective,
-  HideShowKindDirective,
-  HideShowVisibilityDirective,
-} from './class-hideshow-ast.js';
-export type {
-  HideTarget,
-  HideShowDirective,
-  HideStereotypeDirective,
-  RemoveRestoreDirective,
-  HideShowPatternDirective,
-  HideShowEntityDirective,
-  HideShowKindDirective,
-  HideShowVisibilityDirective,
-};
 
 // ---------------------------------------------------------------------------
 // Namespace types
@@ -116,7 +97,7 @@ export interface Namespace {
   display: string;
   /**
    * ccb D3: the group quark's own name (`Quark#getName`, `plasma/Quark.java:84-86`), stamped where the group is made
-   * (`class-namespace-resolve.ts#ensureNamespaceChain`, `class-container.ts#openNamespaceBlock`). `Cluster#drawU`'s
+   * (`class-group-entities.ts#openNamespaceBlock`, `class-ast-from-diagram.ts` projecting the group quark). `Cluster#drawU`'s
    * comment prints it (`svek/Cluster.java:309-311`), and so does the leaf a collapsed group mutes to.
    */
   quarkName?: string;
@@ -142,6 +123,11 @@ export interface Namespace {
    * same exact/fallback gate).
    */
   creationIndex?: number;
+  /**
+   * cmc D4: the core entity this record projects; absent only on a hand-built AST. Retired with the projection
+   * (#301/#303).
+   */
+  entity?: Entity;
   /**
    * A2s F-G mechanism A8: the `<<stereotype>>` off a `package`/`namespace`
    * header (inner text, `<<`/`>>` stripped -- same storage convention as
@@ -233,14 +219,13 @@ export interface Namespace {
   usymbol?: string;
   /**
    * cdd-T31 (E5 defect b): `package NAME $tag {`'s `$tag` tokens
-   * (`Stereotag.pattern()`, `CommandPackage.java:88-90`) -- lets
-   * `computeHiddenIds` fold `hide $tag` on a package. Population is a
-   * separate change (the `package` regex still discards its TAGS runs);
-   * absent == `[]`.
+   * (`Stereotag.pattern()`, `CommandPackage.java:88-90`), set by
+   * `setNamespaceTags`. `hide $tag` on a package reads the group entity's
+   * stereotags in core (`CucaDiagram#isHidden`, cmc T8); absent == `[]`.
    */
   tags?: string[];
   /**
-   * cdd3-T9 S-1: set by `class-namespace-pack.ts#packSomePackage` under
+   * cdd3-T9 S-1: set by `class-final-error.ts` from core `packSomePackage` under
    * `!pragma useIntermediatePackages false` -- a single-child group whose
    * first display line was prepended to its child's. It keeps its
    * `creationIndex` (the uid tick is already burned), but emits no DOT
@@ -288,73 +273,17 @@ export interface ClassDiagramAST {
   relationships: Relationship[];
   namespaces: Namespace[];
   /**
-   * cdd-T31 (A2b E5 defect a): ACTIVE `set separator` value, mirrored from
-   * `ParseState.namespaceSeparator` (`description/ast.ts` precedent). Class
-   * default `"."`, not `null` (`AbstractClassOrObjectDiagram.java:65` ->
-   * `CucaDiagram.java:144-148`). `null` = `set separator none` (upstream's
-   * `Plasma.MAGIC_SEPARATOR` reset, plasma/Plasma.java:52,85-88) -- read by
-   * `class-directives-removal.ts#matchEntityName` as a diagram-level strip
-   * flag (this port never threads a real magic sentinel through ids).
-   */
-  namespaceSeparator?: string | null;
-  directives: HideShowDirective[];
-  /**
    * Command-execution errors that make the whole diagram unrenderable, in
    * source order — upstream's `CommandExecutionResult.error(...)`, which
    * aborts the diagram and draws an error page instead. Currently only the
    * `allowmixing` gate populates this.
    *
-   * Additive/optional for the same reason as `removeDirectives` below:
-   * absent is equivalent to `[]` for every reader, so existing AST literal
-   * constructors (object-diagram reuse, unit-test fixtures) are unaffected.
+   * Optional: absent is equivalent to `[]` for every reader, so existing AST
+   * literal constructors (object-diagram reuse, unit-test fixtures) are unaffected.
    */
   errors?: string[];
   /** 0-indexed source line the refusal in `errors` belongs to. */
   errorLine?: number | undefined;
-  /**
-   * Additive (optional, unlike `directives` above) so existing AST literal
-   * constructors elsewhere (object-diagram parser reuse, unit-test fixtures)
-   * are unaffected — absent is equivalent to `[]` everywhere this is read
-   * (class-directives.ts#computeRemovedIds, layout.ts).
-   */
-  removeDirectives?: RemoveRestoreDirective[];
-  /**
-   * `hide`/`show` entity-pattern directives (G2 N7) -- see
-   * {@link HideShowPatternDirective}. Additive/optional for the same reason
-   * as `removeDirectives`: absent is equivalent to `[]` everywhere this is
-   * read (class-directives.ts#computeHiddenIds, layout.ts).
-   */
-  hidePatternDirectives?: HideShowPatternDirective[];
-  /**
-   * `hide`/`show <entity> circle|members|fields|methods` directives (G2
-   * N26) -- see {@link HideShowEntityDirective}. Additive/optional for the
-   * same reason as `removeDirectives`/`hidePatternDirectives` -- absent is
-   * equivalent to `[]` everywhere this is read
-   * (class-directives.ts#applyHideShowEntityDirectives).
-   */
-  hideEntityDirectives?: HideShowEntityDirective[];
-  /**
-   * `hide`/`show <TYPE_KEYWORD> circle|members|fields|methods` directives
-   * (G3/O3) -- see {@link HideShowKindDirective}. Additive/optional for the
-   * same reason as `hideEntityDirectives` -- absent is equivalent to `[]`
-   * everywhere this is read (class-directives.ts#applyHideShowKindDirectives).
-   */
-  hideKindDirectives?: HideShowKindDirective[];
-  /**
-   * `hide`/`show <visibility> members|fields|methods` directives (G2 N12) --
-   * see {@link HideShowVisibilityDirective}. Additive/optional for the same
-   * reason as `removeDirectives`/`hidePatternDirectives` -- absent is
-   * equivalent to `[]` everywhere this is read
-   * (class-directives.ts#applyVisibilityHideShow).
-   */
-  hideVisibilityDirectives?: HideShowVisibilityDirective[];
-  /**
-   * `hide`/`show [<<pattern>>] stereotype(s)` directives (G2 N24) -- see
-   * {@link HideStereotypeDirective}. Additive/optional for the same reason
-   * as `hideVisibilityDirectives` -- absent is equivalent to `[]` everywhere
-   * this is read (`class-directives.ts#isStereotypeLabelHidden`).
-   */
-  hideStereotypeDirectives?: HideStereotypeDirective[];
   notes: ClassNote[];
   /**
    * Set to `'LR'` by `left to right direction` (upstream CommandRankDir →
@@ -422,9 +351,9 @@ export interface ClassDiagramAST {
    * actually exercises the smetana draw shape -- is a one-line addition in
    * `class-edge-geo.ts#buildEdgeGeos` (already receives `ast` as its first
    * parameter), outside this file's write-set; named remainder, T3c's own
-   * report.
+   * report. Projected from core `isUseElk`/`isUseSmetana` (`CucaDiagram.java:478-481`;
+   * `class-ast-from-diagram.ts#layoutEngineOf`, cmc T10).
    * @see ~/git/plantuml/.../command/CommandPragma.java:104-117
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:480-481
    *
    * cdd8 T1b: `'elk'` is `!pragma layout elk` -- `CommandPragma.java:128-129`
    * (`setUseElk(true)`), read first by `CucaDiagram.java:478-479` to swap in

@@ -48,7 +48,7 @@ export class SvgAttributes {
   static build(args: string): SvgAttributes {
     const found = new Map<string, string>();
     for (const m of args.matchAll(ATTRIBUTE_PATTERN))
-      found.set(m[1]!, eventuallyRemoveStartingAndEndingDoubleQuote(m[2]!, QUOTE_FORMAT) as string);
+      found.set(m[1]!, eventuallyRemoveStartingAndEndingDoubleQuote(m[2]!, QUOTE_FORMAT));
     return new SvgAttributes(sortedByKey(found));
   }
 

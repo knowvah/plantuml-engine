@@ -1,223 +1,143 @@
 /**
- * G2 N26 — entity-qualified `hide <entity> circle|members|fields|methods`
- * (upstream `CommandHideShowByGender`, GENDER = a single entity id) — the
- * compound form `HideShowPatternDirective`'s own doc comment named as
- * unported since G2 N7.
+ * G2 N26 — entity-qualified `hide <entity> circle|members|fields|methods|stereotype`
+ * (upstream `CommandHideShowByGender`, GENDER = a single entity id or a
+ * `<<stereotype>>`). cmc T8: the command runs on the core diagram
+ * (`class-hide-commands.ts`) and layout asks `CucaDiagram#showPortion`; these
+ * tests read that answer (`drawnOf`).
  *
- * Three layers, jar-verified where a clean (single-mechanism) fixture
- * exists in `test-results/dot-cache/class/`:
- *  - `parseHideShowEntityDirective` (class-directives.ts): pure parse.
- *  - `applyHideShowEntityDirectives`: AST post-processing.
- *  - `renderFixtureClass` (real pipeline): `dokego-92-zilu832` (entity +
- *    circle) and `nirija-04-veti140` (entity + members) both carry ONLY
- *    this one mechanism (no confounding `hide class circled`/badge/url
- *    directives), so their classifier `<rect>` dimensions are byte-
- *    verifiable end to end.
+ * The end-to-end render tests are jar-verified: `dokego-92-zilu832` (entity +
+ * circle) and `nirija-04-veti140` (entity + members) both carry ONLY this one
+ * mechanism, so their classifier `<rect>` dimensions are byte-verifiable.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  parseHideShowEntityDirective,
-  applyHideShowEntityDirectives,
-} from '../../../src/diagrams/class/class-directives.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
-import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
+import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { hiddenClassIds } from '../../../src/diagrams/class/class-visibility.js';
+import { drawnOf, type DrawnPortions } from '../../helpers/class-model.js';
+import { parseClass } from './parse-helper.js';
 
 const measurer = new DeterministicMeasurer();
 
-function makeClassifier(id: string, overrides?: Partial<Classifier>): Classifier {
-  return { id, display: id, kind: 'class', typeParams: [], members: [], ...overrides };
-}
+const C1_C2 = ['class C1', 'class C2'];
+const MEMBERED = ['class X {', 'f', 'm()', '}'];
 
-function makeAST(classifiers: Classifier[]): ClassDiagramAST {
-  return {
-    classifiers,
-    relationships: [],
-    namespaces: [],
-    directives: [],
-    notes: [],
-  };
+function drawn(...lines: string[]): Map<string, DrawnPortions> {
+  const block: UmlSource = { lines, type: 'class' };
+  return new Map(parseClass(block).classifiers.map((c) => [c.id, drawnOf(c)]));
 }
 
 // ---------------------------------------------------------------------------
-// parseHideShowEntityDirective — pure parse
+// The entity GENDER through showPortion
 // ---------------------------------------------------------------------------
 
-describe('parseHideShowEntityDirective', () => {
-  it('parses a bare entity id + circle', () => {
-    expect(parseHideShowEntityDirective('hide C2 circle')).toEqual({
-      kind: 'hideshowentity',
-      action: 'hide',
-      entityId: 'C2',
-      target: 'circle',
-    });
+describe('entity gender through showPortion', () => {
+  it('`hide C2 circle` hides the circle of C2 only', () => {
+    const d = drawn(...C1_C2, 'hide C2 circle');
+    expect(d.get('C1')!.circle).toBe(true);
+    expect(d.get('C2')!.circle).toBe(false);
   });
 
-  it('parses a quoted entity id', () => {
-    expect(parseHideShowEntityDirective('hide "EventEmitter" circle')).toEqual({
-      kind: 'hideshowentity',
-      action: 'hide',
-      entityId: 'EventEmitter',
-      target: 'circle',
-    });
+  it('a quoted entity id', () => {
+    expect(drawn('class EventEmitter', 'hide "EventEmitter" circle').get('EventEmitter')!.circle).toBe(false);
   });
 
-  it('maps members/member to the members target', () => {
-    expect(parseHideShowEntityDirective('hide X members')?.target).toBe('members');
-    expect(parseHideShowEntityDirective('hide X member')?.target).toBe('members');
+  it.each([
+    ['members', { fields: null, methods: null }],
+    ['member', { fields: null, methods: null }],
+    ['fields', { fields: null, methods: ['m'] }],
+    ['field', { fields: null, methods: ['m'] }],
+    ['attributes', { fields: null, methods: ['m'] }],
+    ['attribute', { fields: null, methods: ['m'] }],
+    ['methods', { fields: ['f'], methods: null }],
+    ['method', { fields: ['f'], methods: null }],
+  ])('`hide X %s` suppresses %j', (portion, expected) => {
+    expect(drawn(...MEMBERED, `hide X ${portion}`).get('X')).toMatchObject(expected);
   });
 
-  it('maps fields/attributes (and singulars) to the fields target', () => {
-    expect(parseHideShowEntityDirective('hide Dummy3 fields')?.target).toBe('fields');
-    expect(parseHideShowEntityDirective('hide Dummy3 field')?.target).toBe('fields');
-    expect(parseHideShowEntityDirective('hide Dummy3 attributes')?.target).toBe('fields');
-    expect(parseHideShowEntityDirective('hide Dummy3 attribute')?.target).toBe('fields');
-  });
-
-  it('maps methods/method to the methods target', () => {
-    expect(parseHideShowEntityDirective('hide Dummy2 methods')?.target).toBe('methods');
-    expect(parseHideShowEntityDirective('hide Dummy2 method')?.target).toBe('methods');
-  });
-
-  it('maps circles/circled (plural/adjective) to the circle target', () => {
-    expect(parseHideShowEntityDirective('hide Foo circles')?.target).toBe('circle');
-    expect(parseHideShowEntityDirective('hide Foo circled')?.target).toBe('circle');
-  });
-
-  it('recognizes show as well as hide', () => {
-    expect(parseHideShowEntityDirective('show C2 circle')).toMatchObject({ action: 'show' });
+  it.each(['circles', 'circled'])('`hide C2 %s` hides the circle', (portion) => {
+    expect(drawn(...C1_C2, `hide C2 ${portion}`).get('C2')!.circle).toBe(false);
   });
 
   it('is case-insensitive on both keyword and portion word', () => {
-    expect(parseHideShowEntityDirective('HIDE C2 CIRCLE')).toMatchObject({
-      action: 'hide',
-      entityId: 'C2',
-      target: 'circle',
-    });
+    expect(drawn(...C1_C2, 'HIDE C2 CIRCLE').get('C2')!.circle).toBe(false);
   });
 
-  it('rejects visibility keywords as an entity id (owned by HideShowVisibilityDirective)', () => {
-    expect(parseHideShowEntityDirective('hide private members')).toBeNull();
-    expect(parseHideShowEntityDirective('hide public fields')).toBeNull();
-    expect(parseHideShowEntityDirective('hide protected methods')).toBeNull();
-    expect(parseHideShowEntityDirective('hide package members')).toBeNull();
+  it('a visibility keyword is the visibility command, not an entity (no portion hidden)', () => {
+    expect(drawn(...MEMBERED, 'hide private members').get('X')).toMatchObject({ fields: ['f'], methods: ['m'] });
   });
 
-  it('rejects type keywords as an entity id (deferred GENDER form)', () => {
-    expect(parseHideShowEntityDirective('hide class circled')).toBeNull();
-    expect(parseHideShowEntityDirective('hide interface circled')).toBeNull();
+  it('a type keyword is the kind gender (`hide class circled` reaches every class)', () => {
+    const d = drawn(...C1_C2, 'hide class circled');
+    expect([d.get('C1')!.circle, d.get('C2')!.circle]).toEqual([false, false]);
   });
 
-  // G3/O4 CORRECTION: `hide <entityId> stereotype(s)` is a GENUINE,
-  // legitimate entity-scoped directive upstream (`CommandHideShowByGender`'s
-  // shared PORTION grammar, `(members?|attributes?|fields?|methods?|
-  // circles?|circled?|stereotypes?)`, applies identically to BOTH the
-  // entity-id and type-keyword GENDER alternatives) -- jar-verified via
-  // `kocupi-02-ripa662`'s own KIND-scoped sibling (`hide object
-  // stereotypes`). The pre-G3/O4 assumption that this form was "owned by
-  // parseHideStereotypeDirective's own grammar" was a misdiagnosis: that
-  // parser's regex requires NO entity id at all (`hide [<<pattern>>]
-  // stereotypes` only) -- the two commands are genuinely independent
-  // upstream mechanisms (label-pattern filtering vs. entity/kind-gender
-  // portion suppression, `ast.ts#Classifier.hideStereotype`'s own doc
-  // comment), not overlapping grammar for the SAME feature.
-  it('parses the entity-scoped stereotype portion (target: "stereotype")', () => {
-    expect(parseHideShowEntityDirective('hide Dummy2 stereotype')).toEqual({
-      kind: 'hideshowentity',
-      action: 'hide',
-      entityId: 'Dummy2',
-      target: 'stereotype',
-    });
-    expect(parseHideShowEntityDirective('show Dummy2 stereotypes')).toEqual({
-      kind: 'hideshowentity',
-      action: 'show',
-      entityId: 'Dummy2',
-      target: 'stereotype',
-    });
+  // G3/O4: `hide <entityId> stereotype(s)` is the shared PORTION grammar of
+  // `CommandHideShowByGender`, independent of `hide <<pattern>> stereotypes`.
+  it('the entity-scoped stereotype portion, hidden then shown', () => {
+    const d = drawn('class C1 <<S>>', 'class C2 <<S>>', 'hide C2 stereotype');
+    expect([d.get('C1')!.stereotype, d.get('C2')!.stereotype]).toEqual([true, false]);
+    expect(drawn('class C2 <<S>>', 'hide C2 stereotype', 'show C2 stereotypes').get('C2')!.stereotype).toBe(true);
   });
 
-  it('rejects a single-token line (owned by parseHideShowPatternDirective)', () => {
-    expect(parseHideShowEntityDirective('hide C2')).toBeNull();
-    expect(parseHideShowEntityDirective('hide *')).toBeNull();
+  it('a later show cancels an earlier hide (last matching rule, CucaDiagram.java:585-595)', () => {
+    expect(drawn(...C1_C2, 'hide C1 circle', 'show C1 circle').get('C1')!.circle).toBe(true);
   });
 
-  it('rejects an unrecognized portion word', () => {
-    expect(parseHideShowEntityDirective('hide C2 sprockets')).toBeNull();
+  it('an unresolvable entity id refuses the source ("No such element", CommandHideShowByGender)', () => {
+    expect(() => drawn(...C1_C2, 'hide NoSuchEntity circle')).toThrow(/No such element NoSuchEntity/);
+  });
+
+  it('a single-token line is the entity hide (`hide C2` hides C2 itself, no portion)', () => {
+    const ast = parseClass({ lines: [...C1_C2, 'hide C2'], type: 'class' });
+    expect([...hiddenClassIds(ast)]).toEqual(['C2']);
+    expect(drawnOf(ast.classifiers[1]!).circle).toBe(true);
+  });
+
+  it('an unrecognized portion word hides no portion', () => {
+    expect(drawn(...C1_C2, 'hide C2 sprockets').get('C2')).toMatchObject({ circle: true, fields: [], methods: [] });
   });
 });
 
 // ---------------------------------------------------------------------------
-// applyHideShowEntityDirectives — AST post-processing
+// A2s F-A / B2 — `<<stereotype>>` GENDER form (upstream CommandHideShowByGender
+// GENDER `\<\<.*\>\>` → EntityGenderUtils.byStereotype, abel/EntityGenderUtils
+// .java:68-82: exact per-label equality, no wildcard match).
 // ---------------------------------------------------------------------------
 
-describe('applyHideShowEntityDirectives', () => {
-  it('sets hideCircle only on the targeted classifier', () => {
-    const ast = makeAST([makeClassifier('C1'), makeClassifier('C2')]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: 'C2', target: 'circle' }];
-    applyHideShowEntityDirectives(ast);
-    expect(ast.classifiers.find((c) => c.id === 'C1')?.hideCircle).toBeUndefined();
-    expect(ast.classifiers.find((c) => c.id === 'C2')?.hideCircle).toBe(true);
+describe('<<stereotype>> gender through showPortion (B2)', () => {
+  it('suppresses methods on every classifier whose stereotype label matches exactly', () => {
+    const d = drawn('class D1 {', 'm()', '}', 'class D2 <<even>> {', 'm()', '}', 'hide <<even>> methods');
+    expect(d.get('D2')!.methods).toBeNull();
+    expect(d.get('D1')!.methods).toEqual(['m']);
   });
 
-  it('sets BOTH suppressFields and suppressMethods for target=members', () => {
-    const ast = makeAST([makeClassifier('X')]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: 'X', target: 'members' }];
-    applyHideShowEntityDirectives(ast);
-    const x = ast.classifiers[0]!;
-    expect(x.suppressFields).toBe(true);
-    expect(x.suppressMethods).toBe(true);
+  it('matches any one label of a stacked stereotype', () => {
+    expect(drawn('class C <<Green>> <<Blue>>', 'hide <<Blue>> fields').get('C')!.fields).toBeNull();
   });
 
-  it('sets only suppressFields for target=fields', () => {
-    const ast = makeAST([makeClassifier('Dummy3')]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: 'Dummy3', target: 'fields' }];
-    applyHideShowEntityDirectives(ast);
-    const d = ast.classifiers[0]!;
-    expect(d.suppressFields).toBe(true);
-    expect(d.suppressMethods).toBeUndefined();
+  it('compares the raw run, padding included (label.equals(gender), EntityGenderUtils.java:68-82)', () => {
+    // The label is `<< Blue>>`, not `<<Blue>>` (jar: tests/fixtures/isw-T2c-stereo/class-hide-gender).
+    expect(drawn('class C <<Green >>  << Blue>>', 'hide <<Blue>> fields').get('C')!.fields).toEqual([]);
   });
 
-  it('sets only suppressMethods for target=methods', () => {
-    const ast = makeAST([makeClassifier('Dummy2')]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: 'Dummy2', target: 'methods' }];
-    applyHideShowEntityDirectives(ast);
-    const d = ast.classifiers[0]!;
-    expect(d.suppressMethods).toBe(true);
-    expect(d.suppressFields).toBeUndefined();
+  it('does not match a different label (exact equality, byStereotype has no wildcards)', () => {
+    expect(drawn('class C <<even>> {', 'm()', '}', 'hide <<odd>> methods').get('C')!.methods).toEqual(['m']);
   });
 
-  it('sets hideStereotype only on the targeted classifier (G3/O4)', () => {
-    const ast = makeAST([makeClassifier('C1'), makeClassifier('C2')]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: 'C2', target: 'stereotype' }];
-    applyHideShowEntityDirectives(ast);
-    expect(ast.classifiers.find((c) => c.id === 'C1')?.hideStereotype).toBeUndefined();
-    expect(ast.classifiers.find((c) => c.id === 'C2')?.hideStereotype).toBe(true);
+  it('`show <<even>> circled` re-shows a hidden circle (last-writer fold)', () => {
+    expect(drawn('class C <<even>>', 'hide C circle', 'show <<even>> circled').get('C')!.circle).toBe(true);
   });
 
-  it('last-writer-wins per (entityId, target): a later show cancels an earlier hide', () => {
-    const ast = makeAST([makeClassifier('C1')]);
-    ast.hideEntityDirectives = [
-      { kind: 'hideshowentity', action: 'hide', entityId: 'C1', target: 'circle' },
-      { kind: 'hideshowentity', action: 'show', entityId: 'C1', target: 'circle' },
-    ];
-    applyHideShowEntityDirectives(ast);
-    // A2s F-A / B2: `show` now writes `false` explicitly (showPortion's
-    // last-matching-rule fold) instead of skipping -- same falsy meaning.
-    expect(ast.classifiers[0]!.hideCircle).toBe(false);
-  });
-
-  it('is a no-op for an unresolvable entity id', () => {
-    const ast = makeAST([makeClassifier('C1')]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: 'NoSuchEntity', target: 'circle' }];
-    expect(() => applyHideShowEntityDirectives(ast)).not.toThrow();
-    expect(ast.classifiers[0]!.hideCircle).toBeUndefined();
-  });
-
-  it('is a no-op when hideEntityDirectives is absent', () => {
-    const ast = makeAST([makeClassifier('C1')]);
-    expect(() => applyHideShowEntityDirectives(ast)).not.toThrow();
+  it('the bare `hide <<even>>` form is the entity hide, not a portion', () => {
+    const ast = parseClass({ lines: ['class C <<even>>', 'hide <<even>>'], type: 'class' });
+    expect(drawnOf(ast.classifiers[0]!).circle).toBe(true);
   });
 });
+
+// ---------------------------------------------------------------------------
+// End-to-end render — byte-verified against real oracle SVGs
+// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // End-to-end render — byte-verified against real oracle SVGs
@@ -281,82 +201,5 @@ hide C2 circle
     );
     // C1 keeps its ellipse badge (no hide directive targets it).
     expect(svg).toContain('<ellipse');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// A2s F-A / B2 — `<<stereotype>>` GENDER form (upstream CommandHideShowByGender
-// GENDER `\<\<.*\>\>` → EntityGenderUtils.byStereotype, abel/EntityGenderUtils
-// .java:68-82: exact per-label equality, no wildcard match).
-// ---------------------------------------------------------------------------
-
-describe('parseHideShowEntityDirective — <<stereotype>> gender (B2)', () => {
-  it('parses `hide <<even>> methods` with the raw bracketed gender as entityId', () => {
-    expect(parseHideShowEntityDirective('hide <<even>> methods')).toEqual({
-      kind: 'hideshowentity',
-      action: 'hide',
-      entityId: '<<even>>',
-      target: 'methods',
-    });
-  });
-
-  it('parses `show <<even>> circled` (show + circled alias)', () => {
-    expect(parseHideShowEntityDirective('show <<even>> circled')).toEqual({
-      kind: 'hideshowentity',
-      action: 'show',
-      entityId: '<<even>>',
-      target: 'circle',
-    });
-  });
-
-  it('leaves the bare `hide <<even>>` entity-pattern form unmatched (needs a portion token)', () => {
-    expect(parseHideShowEntityDirective('hide <<even>>')).toBeNull();
-  });
-});
-
-describe('applyHideShowEntityDirectives — <<stereotype>> gender (B2)', () => {
-  it('suppresses methods on every classifier whose stereotype label matches exactly', () => {
-    const even = makeClassifier('D2', { stereotype: 'even' });
-    const odd = makeClassifier('D1');
-    const ast = makeAST([odd, even]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: '<<even>>', target: 'methods' }];
-    applyHideShowEntityDirectives(ast);
-    expect(even.suppressMethods).toBe(true);
-    expect(odd.suppressMethods).toBeUndefined();
-  });
-
-  it('matches any one label of a stacked stereotype', () => {
-    // Source `<<Green>> <<Blue>>`: the blob is the text between the outermost `<<`/`>>`.
-    const c = makeClassifier('C', { stereotype: 'Green>> <<Blue' });
-    const ast = makeAST([c]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: '<<Blue>>', target: 'fields' }];
-    applyHideShowEntityDirectives(ast);
-    expect(c.suppressFields).toBe(true);
-  });
-
-  it('compares the raw run, padding included (label.equals(gender), EntityGenderUtils.java:68-82)', () => {
-    // Source `<<Green >>  << Blue>>`: the label is `<< Blue>>`, not `<<Blue>>`
-    // (jar: tests/fixtures/isw-T2c-stereo/class-hide-gender).
-    const c = makeClassifier('C', { stereotype: 'Green >>  << Blue' });
-    const ast = makeAST([c]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: '<<Blue>>', target: 'fields' }];
-    applyHideShowEntityDirectives(ast);
-    expect(c.suppressFields).toBeUndefined();
-  });
-
-  it('does not match a different label (exact equality, byStereotype has no wildcards)', () => {
-    const c = makeClassifier('C', { stereotype: 'even' });
-    const ast = makeAST([c]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'hide', entityId: '<<odd>>', target: 'methods' }];
-    applyHideShowEntityDirectives(ast);
-    expect(c.suppressMethods).toBeUndefined();
-  });
-
-  it('`show` explicitly clears a previously-set flag (CucaDiagram#showPortion last-writer fold)', () => {
-    const c = makeClassifier('C', { stereotype: 'even', hideCircle: true });
-    const ast = makeAST([c]);
-    ast.hideEntityDirectives = [{ kind: 'hideshowentity', action: 'show', entityId: '<<even>>', target: 'circle' }];
-    applyHideShowEntityDirectives(ast);
-    expect(c.hideCircle).toBe(false);
   });
 });

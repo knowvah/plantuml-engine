@@ -54,13 +54,18 @@ export interface NoteGeo {
    */
   kind: NoteLeafType;
   /**
-   * hnh T2a (#204): the `NOTE` leaf's own hidden flag, `CucaDiagram#isHidden`
-   * (`net/atmp/CucaDiagram.java:778-794`): its single-link host's flag, or its
-   * own `hide`/`show` fold. Set by `note-hidden.ts#markHiddenNotes`, never on a
-   * `'tips'` geo. A hidden note keeps its node, layout and uid, and draws
-   * through `UHidden` (`svek/SvekResult.java:82-90`): nothing.
+   * hnh T2a (#204): the `NOTE` or `TIPS` leaf's own hidden flag, `CucaDiagram#isHidden`
+   * (`net/atmp/CucaDiagram.java:778-794`): a note's single-link host's flag, or
+   * the leaf's own `hide`/`show` fold (always, for a `TIPS` leaf, `:836-837`; #277).
+   * Set by `note-hidden.ts#markHiddenNotes`. A hidden note keeps its node, layout
+   * and uid, and draws through `UHidden` (`svek/SvekResult.java:82-90`): nothing.
    */
   hidden?: true;
+  /**
+   * cmc T10: the attached note's core link is hidden (`Link#isHidden`, `abel/Link.java:458-459`: the link's own flag
+   * or either end hidden). Set by `note-hidden.ts#markHiddenNotes`; the connector then writes only its comment.
+   */
+  connectorHidden?: true;
   x: number;
   y: number;
   width: number;

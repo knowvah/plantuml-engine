@@ -7,11 +7,13 @@
  *
  * @see ~/git/plantuml/.../classdiagram/command/CommandUrl.java
  */
-import { refuse } from '../../core/parse-refusal.js';
-import { resolveReference } from './class-namespace.js';
-import { stripQuotes } from './class-relationship-parser.js';
+import { UrlBuilder } from '../../core/url/UrlBuilder.js';
+import { UrlMode } from '../../core/url/UrlMode.js';
+import { quarkAt } from './class-ensure-classifier.js';
+import { recordOfEntity } from './class-parse-entities.js';
 import { parseUrlBracket } from './class-url.js';
 import type { ParseState } from './parser.js';
+import { refuseExecution } from './class-parse-state.js';
 
 /**
  * `url [of|for] <Code> [is] [[...]]` (`CommandUrl.java:62-75`). `CODE` is
@@ -29,32 +31,23 @@ export const URL_STATEMENT_RE = new RegExp(
  * `quark.getData() == null` branch errors rather than creating a phantom
  * entity, and this port's silent-no-op posture for that case must still
  * not draw a node the diagram never declared) and, if found, sets its
- * `url` field from the parsed `[[...]]` bracket. No-ops (does not mutate
- * `state.ast.namespaces`) when `rawCode` doesn't resolve to a known
- * classifier — `resolveReference`'s own intermediate-namespace-creation
- * side effect only fires for a dotted qualifier that resolves to a REAL
- * namespace chain, the same shared code path relationship endpoints and
- * `class-json-commands.ts#applyJsonOpen` already exercise.
+ * `url` field from the parsed `[[...]]` bracket. A `rawCode` that doesn't resolve to an
+ * entity is refused (`${name} does not exist`), never created; the lookup is
+ * `class-ensure-classifier.ts#quarkFor`, the same one relationship endpoints use.
  */
 export function applyUrlStatement(state: ParseState, rawCode: string, bracket: string): void {
   const url = parseUrlBracket(bracket);
   if (url === undefined) return;
 
-  const { id } = resolveReference({
-    namespaces: state.ast.namespaces,
-    sep: state.namespaceSeparator,
-    activeNamespace: state.activeNamespace,
-    name: stripQuotes(rawCode),
-    display: undefined,
-    classifiers: state.ast.classifiers,
-    reuseExistingChild: true,
-  });
-  const idx = state.classifierIndex.get(id);
-  if (idx === undefined) {
+  const quark = quarkAt(state, rawCode, true); // `CommandUrl.java:96`, the throwing lookup
+  const entity = quark.getData();
+  if (entity === undefined) {
     // `CommandUrl.java:53-55`: `error(quark.getName() + " does not exist")`.
-    const at = state.currentLine ?? 0;
-    state.executionRefusal = refuse('execution', at, at, `${stripQuotes(rawCode)} does not exist`);
+    refuseExecution(state, `${quark.getName()} does not exist`);
     return;
   }
-  state.ast.classifiers[idx]!.url = url;
+  recordOfEntity(state.diagram, entity).url = url;
+  // cmc T6: `entity.addUrl(new UrlBuilder(topurl, STRICT).getUrl(urlString))` (`CommandUrl.java:57-61`).
+  const built = new UrlBuilder(state.diagram.getSkinParam().getValue('topurl') ?? null, UrlMode.STRICT).getUrl(bracket);
+  if (built !== null) entity.addUrl(built);
 }

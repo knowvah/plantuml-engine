@@ -11,7 +11,8 @@
  * Symptom fixture: jecopa-66-vepe168 (`hide methods` + `hide enum fields`
  * inside `package example { }`) — jar keeps root-level Dummy1's methods
  * (2.261806x1.444444) while our port hid them globally (1.222222x0.944444,
- * delta 1.039584).
+ * delta 1.039584). cmc T8: the command runs on the core diagram and these
+ * tests read `CucaDiagram#showPortion` through `drawnOf`.
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
@@ -20,6 +21,7 @@ import type { Classifier } from '../../../src/diagrams/class/ast.js';
 import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
+import { drawnOf } from '../../helpers/class-model.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -39,52 +41,55 @@ function classifier(ast: ReturnType<typeof parseClass>, id: string): Classifier 
 }
 
 // ---------------------------------------------------------------------------
-// Parse — the enclosing group is captured onto the directive
+// The enclosing group scopes each GENDER form (cmc T8: read through core)
 // ---------------------------------------------------------------------------
 
-describe('hide/show directive package scope — parse capture', () => {
-  it('stamps scopeNsId on a global-portion directive inside a package', () => {
+describe('hide/show package scope — each command form', () => {
+  it('a global-portion directive inside a package reaches that package only', () => {
     const ast = parse(`
+      class R {
+        +m()
+      }
       package example {
-        class A
+        class A {
+          +m()
+        }
         hide methods
       }
     `);
-    expect(ast.directives).toHaveLength(1);
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'methods',
-      scopeNsId: 'example',
-    });
+    expect(drawnOf(classifier(ast, 'example.A')).methods).toBeNull();
+    expect(drawnOf(classifier(ast, 'R')).methods).toEqual(['m']);
   });
 
-  it('leaves scopeNsId unset for a root-level directive', () => {
+  it('a root-level directive is global', () => {
     const ast = parse(`
-      class A
+      class A {
+        +m()
+      }
+      package example {
+        class B {
+          +m()
+        }
+      }
       hide methods
     `);
-    expect(ast.directives).toHaveLength(1);
-    expect(ast.directives[0]!.scopeNsId).toBeUndefined();
+    expect(drawnOf(classifier(ast, 'A')).methods).toBeNull();
+    expect(drawnOf(classifier(ast, 'example.B')).methods).toBeNull();
   });
 
-  it('stamps scopeNsId on a kind directive inside a package', () => {
+  it('a kind directive inside a package reaches that package only', () => {
     const ast = parse(`
+      enum Root
       package example {
         enum Foo2
         hide enum fields
       }
     `);
-    expect(ast.hideKindDirectives).toHaveLength(1);
-    expect(ast.hideKindDirectives![0]).toMatchObject({
-      kind: 'hideshowkind',
-      classifierKind: 'enum',
-      target: 'fields',
-      scopeNsId: 'example',
-    });
+    expect(drawnOf(classifier(ast, 'example.Foo2')).fields).toBeNull();
+    expect(drawnOf(classifier(ast, 'Root')).fields).toEqual([]);
   });
 
-  it('stamps scopeNsId on an entity-qualified directive inside a package', () => {
+  it('an entity-qualified directive inside a package reaches the in-package entity', () => {
     const ast = parse(`
       package example {
         class A {
@@ -93,24 +98,25 @@ describe('hide/show directive package scope — parse capture', () => {
         hide A methods
       }
     `);
-    expect(ast.hideEntityDirectives).toHaveLength(1);
-    expect(ast.hideEntityDirectives![0]).toMatchObject({
-      kind: 'hideshowentity',
-      target: 'methods',
-      scopeNsId: 'example',
-    });
+    expect(drawnOf(classifier(ast, 'example.A')).methods).toBeNull();
   });
 
-  it('stamps the NESTED package id when the directive sits in a subpackage', () => {
+  it('a directive in a subpackage is scoped to the NESTED package', () => {
     const ast = parse(`
       package outer {
+        class O {
+          +m()
+        }
         package inner {
-          class C
+          class C {
+            +m()
+          }
           hide methods
         }
       }
     `);
-    expect(ast.directives[0]!.scopeNsId).toBe('outer.inner');
+    expect(drawnOf(classifier(ast, 'outer.inner.C')).methods).toBeNull();
+    expect(drawnOf(classifier(ast, 'outer.O')).methods).toEqual(['m']);
   });
 });
 
@@ -136,19 +142,16 @@ const JECOPA_SHAPE = `
 `;
 
 describe('hide/show directive package scope — application', () => {
-  it('hides methods only on the package direct children (member.hidden marking)', () => {
+  it('hides methods only on the package direct children', () => {
     const ast = parse(JECOPA_SHAPE);
-    const d1 = classifier(ast, 'Dummy1');
-    const d3 = classifier(ast, 'example.Dummy3');
-    expect(d1.members.every((m) => m.hidden !== true)).toBe(true);
-    expect(d3.members.filter((m) => m.params !== undefined).every((m) => m.hidden === true)).toBe(true);
-    expect(d3.members.filter((m) => m.params === undefined).every((m) => m.hidden !== true)).toBe(true);
+    expect(drawnOf(classifier(ast, 'Dummy1'))).toMatchObject({ fields: ['String a1'], methods: ['m1'] });
+    expect(drawnOf(classifier(ast, 'example.Dummy3'))).toMatchObject({ fields: ['String a1'], methods: null });
   });
 
-  it('applies the kind directive only inside the package (suppressFields)', () => {
+  it('applies the kind directive only inside the package', () => {
     const ast = parse(JECOPA_SHAPE);
-    expect(classifier(ast, 'example.Foo2').suppressFields).toBe(true);
-    expect(classifier(ast, 'Foo1').suppressFields).not.toBe(true);
+    expect(drawnOf(classifier(ast, 'example.Foo2')).fields).toBeNull();
+    expect(drawnOf(classifier(ast, 'Foo1')).fields).toEqual([]);
   });
 
   it('does NOT reach a nested subpackage (jar probe h1: direct children only)', () => {
@@ -168,9 +171,9 @@ describe('hide/show directive package scope — application', () => {
         +m()
       }
     `);
-    expect(classifier(ast, 'outer.Direct').members[0]!.hidden).toBe(true);
-    expect(classifier(ast, 'outer.inner.Nested').members[0]!.hidden).not.toBe(true);
-    expect(classifier(ast, 'Outside').members[0]!.hidden).not.toBe(true);
+    expect(drawnOf(classifier(ast, 'outer.Direct')).methods).toBeNull();
+    expect(drawnOf(classifier(ast, 'outer.inner.Nested')).methods).toEqual(['m']);
+    expect(drawnOf(classifier(ast, 'Outside')).methods).toEqual(['m']);
   });
 
   it('scopes hide circle to the package direct children', () => {
@@ -181,8 +184,8 @@ describe('hide/show directive package scope — application', () => {
         hide circle
       }
     `);
-    expect(classifier(ast, 'A').hideCircle).not.toBe(true);
-    expect(classifier(ast, 'p.B').hideCircle).toBe(true);
+    expect(drawnOf(classifier(ast, 'A')).circle).toBe(true);
+    expect(drawnOf(classifier(ast, 'p.B')).circle).toBe(false);
   });
 
   it('does not let a scoped entity directive reach a same-named root entity', () => {
@@ -195,7 +198,7 @@ describe('hide/show directive package scope — application', () => {
         hide A methods
       }
     `);
-    expect(classifier(ast, 'A').suppressMethods).not.toBe(true);
+    expect(drawnOf(classifier(ast, 'A')).methods).toEqual(['m']);
   });
 
   it('a later root-level directive still applies globally (last writer wins per entity)', () => {
@@ -211,8 +214,8 @@ describe('hide/show directive package scope — application', () => {
       }
       hide methods
     `);
-    expect(classifier(ast, 'A').members[0]!.hidden).toBe(true);
-    expect(classifier(ast, 'p.B').members[0]!.hidden).toBe(true);
+    expect(drawnOf(classifier(ast, 'A')).methods).toBeNull();
+    expect(drawnOf(classifier(ast, 'p.B')).methods).toBeNull();
   });
 });
 

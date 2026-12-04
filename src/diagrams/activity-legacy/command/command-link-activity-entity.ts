@@ -19,9 +19,7 @@ const DEFAULT_QUOTE_FORMAT = '"([:';
 
 /** `StringUtils.eventuallyRemoveStartingAndEndingDoubleQuote(s)`, the one-argument overload. */
 export function removeQuotes(s: string | undefined): string | undefined {
-  return s === undefined
-    ? undefined
-    : (eventuallyRemoveStartingAndEndingDoubleQuote(s, DEFAULT_QUOTE_FORMAT) as string);
+  return s === undefined ? undefined : eventuallyRemoveStartingAndEndingDoubleQuote(s, DEFAULT_QUOTE_FORMAT);
 }
 
 /** `diagram.quarkInContext(true, diagram.cleanId(id))`, in every branch of the Java. */

@@ -45,7 +45,7 @@
  */
 import type { Theme } from '../../core/theme.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
-import type { ClassDiagramAST, HideStereotypeDirective, Namespace } from './ast.js';
+import type { ClassDiagramAST, Namespace } from './ast.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { AnnotationBlock } from '../../core/annotations/index.js';
@@ -74,12 +74,7 @@ import {
   spriteColor4096ToPngDataUri,
 } from '../../core/klimt/sprite/sprite-raster.js';
 import { escapeComment, withDeferredFormat } from '../../core/svg-format.js';
-import {
-  isStereotypeLabelHidden,
-  splitStereotypeStyleTags,
-  wrapGuillemet,
-  type GuillemetPair,
-} from './class-stereotype.js';
+import { coreVisibleLabels, splitStereotypeStyleTags, wrapGuillemet, type GuillemetPair } from './class-stereotype.js';
 import {
   clusterStereoFontColor,
   elementStereoFontColor,
@@ -105,8 +100,8 @@ export interface ClusterHeaderStereo {
 /**
  * `CucaDiagram#getVisibleStereotypeLabels` (`CucaDiagram.java:596-620`):
  * every label of the group's stereotype that no `hide|show [<<label>>]
- * stereotype` directive hides -- the SAME last-matching-rule fold
- * `class-stereotype.ts#isStereotypeLabelHidden` applies to classifiers.
+ * stereotype` directive hides, asked of core through the group's entity
+ * (`class-stereotype.ts#coreVisibleLabels`, cmc T10).
  *
  * cdd5-T5c: a group's stereotype is `Stereotype.build(stereotype)`
  * (`CommandPackage.java:196`) -> `StereotypeDecoration.buildSimple`, which
@@ -115,15 +110,11 @@ export interface ClusterHeaderStereo {
  * 186-195`) -- no `($sprite)`/`(C)` decoration strip, unlike a classifier's
  * `buildComplex`. So an unresolved `<<$nope>>` still shows `«$nope»`.
  */
-export function visibleNamespaceStereotypeLabels(
-  ns: Namespace,
-  directives: readonly HideStereotypeDirective[],
-): string[] {
+export function visibleNamespaceStereotypeLabels(ns: Namespace): string[] {
   if (ns.stereotype === undefined) return [];
   const blob = `<<${ns.stereotype}>>`;
   // Hide/show compares the DOUBLE_COMPARATOR (raw) label; display uses NONE.
-  const raw = cutLabels(blob, GUILLEMET_DOUBLE_COMPARATOR);
-  return cutLabels(blob, GUILLEMET_NONE).filter((l, i) => !isStereotypeLabelHidden(raw[i] ?? `<<${l}>>`, directives));
+  return coreVisibleLabels(ns.entity, cutLabels(blob, GUILLEMET_NONE), cutLabels(blob, GUILLEMET_DOUBLE_COMPARATOR));
 }
 
 /**
@@ -216,7 +207,7 @@ function buildStereoText(ns: Namespace, ast: ClassDiagramAST, theme: Theme, meas
   // `ClusterHeader.java:199-201`: the sprite is tried before the labels.
   const sprite = buildStereoSprite(ns, ast.sprites, theme);
   if (sprite !== undefined) return sprite;
-  const labels = visibleNamespaceStereotypeLabels(ns, ast.hideStereotypeDirectives ?? []);
+  const labels = visibleNamespaceStereotypeLabels(ns);
   if (labels.length === 0) return undefined;
   const font = stereoFont(theme, ns);
   const guillemet = resolveGuillemet(theme);

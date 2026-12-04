@@ -506,6 +506,32 @@ their diffs did not follow from image size: `pedulu-06-xomo122` (a 2 px y offset
 typesets). Both were port defects and are conformant since aar-T6a: an image-only label leaves no compression slot
 (`SlotFinder.java:84-109`), and JLaTeXMath skips a `$` in a formula's default math mode.
 
+### SVG comments cannot be closed early — security-forced
+
+**Upstream:** every entity, cluster and link name is written into an XML comment
+(`<!--class NAME-->`, `<!--cluster NAME-->`, `<!--link A to B-->`) through
+`XmlWriter#comment`, which defangs `--` in one non-overlapping pass
+(`XmlWriter.java:114-127`: `value.replace("--", "- -")`, then a space after a
+trailing `-`). A run of three or more dashes leaves a `--` behind: `x--->`
+becomes `x- -->`, which closes the comment, and the rest of the name is emitted
+as live markup. `class "x---><script>alert(1)</script>"` makes the jar emit a
+live `<script>` element (verified 2026-12-03 with the pinned oracle jar). A
+leftover `--` is also illegal inside an XML comment, so the jar's SVG can fail
+to parse (`usecase/fepuvo-06`, below). Filed as knowvah/plantuml#6.
+
+**This port (#311, maintainer ruling 2026-12-04):** `escapeComment`
+(`src/core/svg-format.ts`), the one defang for every comment sink, repeats the
+replacement until no `--` remains, then keeps the trailing-`-` space. A value
+without a run of three or more dashes comes out byte-identical to the jar's.
+
+**Rows:** no conformant row moves. The only corpus row with such a name,
+`usecase/fepuvo-06-rugi981`, is `oracle-error` because the jar's own comment is
+malformed. Pinned by `tests/unit/core/svg-format.test.ts` (`escapeComment`) and
+`tests/unit/description/ddd-t5e-named-ends.test.ts`.
+
+**Category:** security-forced (maintainer-signed 2026-12-04). Retire it when
+upstream fixes `XmlWriter#comment` and the oracle jar is re-pinned.
+
 ### SVG emission tracks upstream's reduced form (0.2.0) — no longer a divergence
 
 **Status:** resolved — this entry exists so a reader of the old output does
@@ -787,8 +813,10 @@ still inject another answer through the seam.
   `$version$` line is refused at line 5, as `unknown` was here, so both sides
   drew error pages. `0.2.0` is a line the jar accepts too (verified with the
   literal text through `scripts/oracle-render.sh`), so we now draw where the
-  dev-build oracle errors. What we draw for that text differs from what the jar
-  draws (a class diagram where the jar falls through to description): #205.
+  dev-build oracle errors. For that text we draw what the jar draws: since cmc
+  T4 (#311) the class parse refuses `0.2` ("Not a package: 0") and falls
+  through to description, as the jar does (#205; 0 diffs,
+  `tests/unit/class/class-dotted-fallthrough-205.test.ts`).
 
 `unknown/duluve-89-mati167` also calls `%version()` in its footer; it is
 already ledgered as jar-errors-we-draw (#143), and its verdict did not move.
@@ -867,8 +895,9 @@ failed past ~546 before this bound). **Category:** limitation.
 The jar writes an entity name holding `----` into `<!--entity ...-->`
 (`EntityImageDescription.java:295`) and `<!--link ...-->`, which is not
 well-formed XML, so `compareSvg` cannot parse the oracle and the survey reports
-`oracle-error`. Our output carries the same bytes. With comments stripped from
-both sides the row has zero diffs (`tests/unit/description/ddd-t5e-named-ends.test.ts`).
+`oracle-error`. Since 2026-12-04 our comments differ there: no `--` survives
+(Output format, "SVG comments cannot be closed early"). With comments stripped
+from both sides the row has zero diffs (`tests/unit/description/ddd-t5e-named-ends.test.ts`).
 
 <!--
 RESOLVED 2026-06-26 — "Descriptive diagrams — edge routing": an earlier draft
@@ -1498,9 +1527,9 @@ Two cases with no corpus row, accepted by the maintainer on 2026-11-03 (#110). B
 - **A gradient `LineColor` reaching `partition`** (`root { LineColor #0A0-#00A }`): the jar throws `UnsupportedOperationException` at `HColor.withDark` (`HColor.java:126`), from `ValueImpl.asColor` (`ValueImpl.java:106`) and `FtileGroup.<init>` (`FtileGroup.java:102`). We draw the partition.
 - **`:a| <<foo>>`:** the jar reports `Syntax Error?` on that line. We draw an activity box, with the stereotype and any lines after it in the label.
 
-On 2026-11-04 the maintainer accepted 26 more rows #109 captured, after reviewing each drawing beside the jar's error page (#143). All 26 exit 200 under v1.2026.8, and 24 remain signed in the ledger. The ruling on #152 (2026-11-05) retired `dulone-62` and `losote-76`: a duplicate `map` or `object` now errors as the jar does (`CommandCreateMap.java:165-166`, `CommandCreateEntityObject.java:121-122`).
+On 2026-11-04 the maintainer accepted 26 more rows #109 captured, after reviewing each drawing beside the jar's error page (#143). All 26 exited 200 under v1.2026.8. Ten remain signed in `oracle/accepted-divergences.json`; the rest sit in its `retired` list, each with its `retiredBy`. The ruling on #152 (2026-11-05) retired `dulone-62` and `losote-76`: a duplicate `map` or `object` now errors as the jar does (`CommandCreateMap.java:165-166`, `CommandCreateEntityObject.java:121-122`).
 
-An unknown bare colour (`#zzblue`, `<<(F, zzgrey)>>`) is one such case: the jar raises `NoSuchColorException` (`Colors.java:103`, `StereotypeDecoration.java:163`). We paint it neutral grey, LightGray `#D3D3D3` (`HColorSet.ts`, `colorOrNeutral`), by maintainer ruling on 2026-11-04. Activity diagrams do the same at every such site (#189): arrow colours (`HtmlColorAndStyle.java:100`, which also reads `thickness=N`, `plain` and `norank` as colours), `link #c` (`CommandLink3.java:84`), swimlanes (`CommandSwimlane.java:98`; `CommandSwimlane2.java:105` once that command is ported, #231) and notes (`Colors.java:103` via `CommandNote3.java:127` and `CommandNoteLong3.java:129`). A `name:value` part such as `#line:zzblue` is different: `Colors.java:112` reads it with `getColorOrNull`, the jar draws, and we mirror the jar. The ruling ends at `object` and `json` declarations and at a new sequence participant, which hand the whole capture to `getColor` (`CommandCreateEntityObject.java:145-147`, `CommandCreateJson.java:223-225`, `CommandParticipant.java:183-185`): there a `name:value` capture such as `#line:red` errors with `No such color`, and the port errors too (`HColorSet.ts`, `refusesAsBareColor`; #190, #191). For the sequence participant that failure hands the source to the next diagram type, which usually draws it. This adds no divergence.
+An unknown bare colour (`#zzblue`, `<<(F, zzgrey)>>`) is one such case: the jar raises `NoSuchColorException` (`Colors.java:103`, `StereotypeDecoration.java:163`). We paint it neutral grey, LightGray `#D3D3D3` (`HColorSet.ts`, `colorOrNeutral`), by maintainer ruling on 2026-11-04. Where a command sets the colour on its entity, the throw is the command's `badColor()` and we draw the jar's own error page instead: description's components and use cases (cmde T6), and every class declaration, `object`, `map`, `json`, `package`, `namespace` and mixed element (cuca-model-class T6; `CommandCreateClass.java:237-246`, `CommandCreateEntityObject.java:145-147`, `CommandNamespace.java:126-128`). The neutral stays for a class's spot stereotype and notes. Activity diagrams do the same at every such site (#189): arrow colours (`HtmlColorAndStyle.java:100`, which also reads `thickness=N`, `plain` and `norank` as colours), `link #c` (`CommandLink3.java:84`), swimlanes (`CommandSwimlane.java:98`; `CommandSwimlane2.java:105` once that command is ported, #231) and notes (`Colors.java:103` via `CommandNote3.java:127` and `CommandNoteLong3.java:129`). A `name:value` part such as `#line:zzblue` is different: `Colors.java:112` reads it with `getColorOrNull`, the jar draws, and we mirror the jar. The ruling ends at `object` and `json` declarations and at a new sequence participant, which hand the whole capture to `getColor` (`CommandCreateEntityObject.java:145-147`, `CommandCreateJson.java:223-225`, `CommandParticipant.java:183-185`): there a `name:value` capture such as `#line:red` errors with `No such color`, and the port errors too (`HColorSet.ts`, `refusesAsBareColor`; #190, #191). For the sequence participant that failure hands the source to the next diagram type, which usually draws it. This adds no divergence.
 
 ### Ditaa is not included
 

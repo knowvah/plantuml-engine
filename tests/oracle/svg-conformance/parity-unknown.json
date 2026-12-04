@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T08:08:06.465Z",
+  "generatedAt": "2026-12-04T16:00:50.904Z",
   "fixtures": [
     {
       "slug": "activity-legacy1-example-0",
@@ -1421,10 +1421,10 @@
     {
       "slug": "fegafi-82-xiri255",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "felixe-38-dilu011",
@@ -1638,10 +1638,10 @@
     {
       "slug": "foxufo-19-nuco936",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "fubuja-64-vane162",
@@ -2291,10 +2291,10 @@
     {
       "slug": "jicogu-02-cani636",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "jifoke-84-jude859",
@@ -4181,10 +4181,10 @@
     {
       "slug": "notevi-43-sita948",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "noxebo-98-foga433",
@@ -4459,10 +4459,10 @@
     {
       "slug": "pedoze-30-xoxo765",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "pefigi-94-raxa740",
@@ -4915,10 +4915,10 @@
     {
       "slug": "revosa-68-goci965",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "rexobo-28-rite508",
@@ -5065,10 +5065,10 @@
     {
       "slug": "rogoxa-80-mori838",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "rojida-14-fuli428",
@@ -5643,10 +5643,10 @@
     {
       "slug": "sunuli-13-geju490",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "susocu-86-goje356",
@@ -6603,10 +6603,10 @@
     {
       "slug": "xadepe-11-noja686",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "xadudi-62-pupa491",
@@ -7082,10 +7082,10 @@
     {
       "slug": "zalulo-78-voma912",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "zamiba-19-zafa358",

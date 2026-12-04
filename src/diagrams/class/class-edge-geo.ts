@@ -10,6 +10,9 @@ import type { DotLayoutResult } from '../../core/graph-layout.js';
 import {
   EDGE_DECORATION_MAP,
   groupInheritanceOverride,
+  linkEndIds,
+  recordIdsByEntity,
+  type LinkEndIds,
   computeLeafContacts,
   resolveEdgeDecor,
 } from './class-edge-group-inheritance.js';
@@ -30,6 +33,12 @@ import { drawnEdgePoints } from './class-ink-dot-path.js';
 // this file past the 500-line hook cap (pre-authorised split re-export) --
 // a pure move, re-exported below so no consumer's import path changed.
 export type { EdgeGeoTextContext } from './class-edge-label-attach.js';
+
+/** The core link's two svg names (`EdgeGeo.linkSvgId`); none on a record built without a diagram. */
+function linkSvgNamesOf(rel: Relationship): { linkSvgId?: string; linkSvgComment?: string } {
+  if (rel.link === undefined) return {};
+  return { linkSvgId: rel.link.idCommentForSvg(), linkSvgComment: rel.link.commentForSvg().getComment() };
+}
 
 /** Node-center lookup for `normalizeEdgePoints` below -- resolves a
  *  namespace endpoint through its DOT point anchor the same way
@@ -60,9 +69,9 @@ function pointDist(a: { x: number; y: number }, b: { x: number; y: number }): nu
  * -- the POST-`resolveRelationshipEndpoints` ids `posMap` is actually keyed
  * by -- and re-ordered into upstream's `cl1`/`cl2` pair by the parser's own
  * {@link Relationship.dotEdgeReversed} flag. The previous code keyed the
- * lookup on `idEntity1FullId`/`idEntity2FullId`, which the parser stamps
- * from the RAW arrow-token ids (`class-relationship-field-builder.ts:45`)
- * BEFORE `class-command-relationships.ts` qualifies the endpoints, so
+ * lookup on `idEntity1FullId`/`idEntity2FullId` (fields since removed from
+ * `Relationship`), which the parser stamped from the RAW arrow-token ids
+ * BEFORE `class-relationship-field-builder.ts#resolveRelationshipEndpoints` qualified the endpoints, so
  * inside a `namespace`/`package` a bare id (`Rabbit`) never matched the
  * laid-out node (`issues.Rabbit`), `nodeCenter` returned `undefined`, the
  * distance verdict was skipped entirely, and `reversed` kept its `dotSwap`
@@ -83,9 +92,9 @@ function pointDist(a: { x: number; y: number }, b: { x: number; y: number }): nu
  *
  * Returns `matchesFromTo` alongside `points` so the caller can keep
  * `sourceDecor`/`targetDecor` correctly paired with `points[0]`/
- * `points[last]` WITHOUT reading `idEntity1Decor`/`idEntity2Decor` --
- * those track a separately-computed decor pair
- * (`class-relationship-parser.ts#parseArrowDecorsRaw`) that a jar-verified
+ * `points[last]` WITHOUT reading `idEntity1Decor`/`idEntity2Decor` (since
+ * removed from `Relationship`) -- those tracked a separately-computed decor pair
+ * (`class-arrow-decor-map.ts#parseArrowDecors`) that a jar-verified
  * corpus probe (G2 N30, `bob x--> alice`) found genuinely diverges from
  * `sourceDecor`/`targetDecor` for cross (`x`) notation -- an unrelated,
  * pre-existing bug in that OTHER field, out of this mechanism's scope
@@ -236,7 +245,7 @@ function toConstraintLinks(entries: readonly ConstraintEntry[]): ConstraintLink[
 /** One edge awaiting {@link attachLeafContacts}. */
 interface LeafEnd {
   edgeGeo: EdgeGeo;
-  rel: Relationship;
+  ends: LinkEndIds;
   grouped: ReturnType<typeof groupInheritanceOverride>;
 }
 
@@ -255,7 +264,7 @@ interface LeafEnd {
  * contacts the jar emits see pass 0's moves only.
  */
 function attachLeafContacts(end: LeafEnd, protectedIds: ReadonlySet<string> | undefined): void {
-  const contacts = computeLeafContacts(end.rel, protectedIds, end.grouped, drawnEdgePoints(end.edgeGeo));
+  const contacts = computeLeafContacts(end.ends, protectedIds, end.grouped, drawnEdgePoints(end.edgeGeo));
   if (contacts !== undefined) end.edgeGeo.leafContacts = contacts;
 }
 
@@ -267,7 +276,7 @@ function attachLeafContacts(end: LeafEnd, protectedIds: ReadonlySet<string> | un
  * Build EdgeGeo entries from the dot layout result, normalizing each edge's
  * drawn direction (see `normalizeEdgePoints`). G2 N8: an `invis: true`
  * relationship (the association-class-couple sibling-circle connector,
- * `class-assoc-couple.ts#makeCoupleCircle`) is skipped entirely -- it still
+ * `class-assoc-entities.ts#projectAssociation`) is skipped entirely -- it still
  * constrains the DOT layout (`style=invis`, `class-dot-graph.ts`) but is
  * NEVER drawn, matching upstream's own early-return for an invisible link
  * (`svek/SvekEdge.java#drawU`/`#solveLine`, both `if (link.isInvis())
@@ -317,6 +326,7 @@ export function buildEdgeGeos(
   const placedKals: PlacedKal[] = [];
   const clusterEnds: Array<{ edgeGeo: EdgeGeo; startId: string; endId: string }> = [];
   const leafEnds: LeafEnd[] = [];
+  const idsByEntity = recordIdsByEntity(ast);
   for (let i = 0; i < ast.relationships.length; i++) {
     const rel = ast.relationships[i]!;
     if (rel.invis === true) continue;
@@ -339,7 +349,8 @@ export function buildEdgeGeos(
     const relKals = (text.kals ?? []).filter((k) => k.relIndex === i);
     // cdd-T16 (M7): grouped overrides decor/dash/stroke uniformly -- see
     // {@link groupInheritanceOverride}'s own doc comment.
-    const grouped = groupInheritanceOverride(rel, i, text.sametailByRelIndex, normalizedPts);
+    const ends = linkEndIds(rel, idsByEntity);
+    const grouped = groupInheritanceOverride(rel, i, text.sametailByRelIndex, normalizedPts, ends);
     const resolved = resolveEdgeDecor(rel, decor, matchesFromTo, grouped, defaultArrowThickness);
     const edgeGeo: EdgeGeo = {
       id: edgeResult.id,
@@ -356,11 +367,8 @@ export function buildEdgeGeos(
       from: rel.from,
       to: rel.to,
       ...(rel.creationIndex !== undefined ? { creationIndex: rel.creationIndex } : {}),
-      ...(rel.idEntity1 !== undefined ? { idEntity1: rel.idEntity1 } : {}),
-      ...(rel.idEntity2 !== undefined ? { idEntity2: rel.idEntity2 } : {}),
-      ...(rel.idEntity1Decor !== undefined ? { idEntity1Decor: rel.idEntity1Decor } : {}),
-      ...(rel.idEntity2Decor !== undefined ? { idEntity2Decor: rel.idEntity2Decor } : {}),
       ...(rel.sourceLine !== undefined ? { sourceLine: rel.sourceLine } : {}),
+      ...linkSvgNamesOf(rel),
       ...(rel.phantomSlot === true ? { phantomSlot: true as const } : {}),
       // cdd-T7 (flagged extension, `.agent-notes/cdd-T7.md`): carry-only,
       // same pattern as the fields immediately above.
@@ -378,14 +386,13 @@ export function buildEdgeGeos(
       // this one pragma. `renderer-edge.ts#renderEdge` reads this to mirror
       // `SmetanaEdge#drawU`'s structural draw shape instead of
       // `SvekEdge#drawU`'s (`class-geo-types.ts#EdgeGeo.smetana`'s doc
-      // comment).
-      // @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:480-481
+      // comment), as `CucaDiagram.java:480-481` chooses it.
       ...(ast.layoutEngine === 'smetana' ? { smetana: true as const } : {}),
     };
 
     if (relKals.length > 0) placedKals.push(...attachKalBoxes(edgeGeo, relKals, normalizedPts, rel));
     clusterEnds.push({ edgeGeo, startId, endId });
-    leafEnds.push({ edgeGeo, rel, grouped });
+    leafEnds.push({ edgeGeo, ends, grouped });
     attachEdgeLabel(edgeGeo, rel, edgeResult, text, matchesFromTo ? pts : [...pts].reverse());
     attachNoteAndConstraintSpot(edgeGeo, rel, edgeResult, text, constrained);
     // `result.nodes` is the collision set — the closest analogue to

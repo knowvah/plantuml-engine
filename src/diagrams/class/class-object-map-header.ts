@@ -50,6 +50,7 @@ import { resolveVisibleStereotypeLabels, stereoLineHeight } from './class-stereo
 import { objectDisplayText } from './class-object-display.js';
 import { plainRowRender } from './class-driver-text-placement.js';
 import { headerFontSpec, type HeaderFontOverride } from './object-kind-style.js';
+import { stereotypeShown } from './class-visibility.js';
 
 // ---------------------------------------------------------------------------
 // Local interfaces (grouped at top — a declaration sitting between two
@@ -197,10 +198,10 @@ export function titleDimension(nameDim: Dim, stereoDim: Dim): Dim {
  */
 export function measureStereo(classifier: Classifier, theme: Theme, measurer: StringMeasurer): Dim {
   // G3/O4: `hide <object|...> stereotypes` (`EntityPortion.STEREOTYPE`,
-  // `CucaDiagram#showPortion`) -- object/map/json ONLY consult this flag
-  // (`ast.ts#Classifier.hideStereotype`'s own doc comment); jar-verified
+  // `CucaDiagram#showPortion`) -- object/map/json ONLY consult this portion
+  // (`EntityImageObject`/`EntityImageMap`; class headers read the labels); jar-verified
   // `kocupi-02-ripa662`.
-  if (classifier.stereotype === undefined || classifier.hideStereotype === true) return { width: 0, height: 0 };
+  if (classifier.stereotype === undefined || !stereotypeShown(classifier)) return { width: 0, height: 0 };
   const labels = resolveVisibleStereotypeLabels(classifier);
   if (labels.length === 0) return { width: 0, height: 0 };
   const face = stereoFace(theme, classifier.stereotypeFont);
@@ -214,7 +215,7 @@ export function measureStereo(classifier: Classifier, theme: Theme, measurer: St
  * clears the rect's `y - 1` (`:185`): `9.333 - 10.5 = -1.167`, dss follow-on 22.
  */
 function stereoTextInkTop(classifier: Classifier, theme: Theme, measurer: StringMeasurer): number | undefined {
-  if (classifier.stereotype === undefined || classifier.hideStereotype === true) return undefined;
+  if (classifier.stereotype === undefined || !stereotypeShown(classifier)) return undefined;
   const [label] = resolveVisibleStereotypeLabels(classifier);
   if (label === undefined) return undefined;
   const face = stereoFace(theme, classifier.stereotypeFont);
@@ -336,7 +337,7 @@ function buildStereoHeaderRows(
   const face = stereoFace(theme, classifier.stereotypeFont);
   const stereoFontSpec = { family: face.family, size: face.size };
   const stereoLabels =
-    classifier.stereotype === undefined || classifier.hideStereotype === true
+    classifier.stereotype === undefined || !stereotypeShown(classifier)
       ? []
       : resolveVisibleStereotypeLabels(classifier);
   const stereoWidths = stereoLabelWidths(stereoLabels, face, measurer);

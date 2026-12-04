@@ -125,14 +125,13 @@ describe('renderNoteConnectorLink (cdd-T9b, fogexa-30-zupo141 exact group shape)
     expect(link).toContain('id="GMN2-dummy-1"');
   });
 
-  // hnh T2a (#204): `Link#isHidden` ORs both ends (`abel/Link.java:458-459`); a hidden link writes its comment, takes
-  // its id, and draws nothing (`svek/SvekResult.java:97-101`).
-  it('a hidden host or a hidden note: the comment only, and the id is still taken', () => {
-    for (const hidden of [fogexaNote.target!, fogexaNote.id]) {
-      const ids = new Set<string>();
-      const link = renderNoteConnectorLink({ note: fogexaNote }, theme, fakeUidPlan(), ids, new Set([hidden]));
-      expect(link).toBe('<!--link GMN2 to dummy-->');
-      expect([...ids]).toEqual(['GMN2-dummy']);
-    }
+  // hnh T2a (#204): a hidden link writes its comment, takes its id, and draws nothing (`svek/SvekResult.java:97-101`).
+  // cmc T10: the flag is the record's core `Link#isHidden` (`note-hidden.ts#markHiddenNotes`).
+  it('a hidden connector: the comment only, and the id is still taken', () => {
+    const ids = new Set<string>();
+    const note: NoteGeo = { ...fogexaNote, connectorHidden: true };
+    const link = renderNoteConnectorLink({ note }, theme, fakeUidPlan(), ids);
+    expect(link).toBe('<!--link GMN2 to dummy-->');
+    expect([...ids]).toEqual(['GMN2-dummy']);
   });
 });

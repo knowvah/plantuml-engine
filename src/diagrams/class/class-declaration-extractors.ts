@@ -158,25 +158,10 @@ export function parseDeclarationColors(color: string | undefined): DeclarationCo
 }
 
 /**
- * T5b (jixipo-21-mefu703/zivenu-37-nace681 secondary, found while verifying
- * the case-insensitive `as` fix above): true when `index` sits inside an
- * ODD count of `"` characters counted from the start of `s` -- i.e. inside
- * an open quoted span. Guards {@link extractDecorations}'s `[[...]]`
- * url-decoration strip from matching a bracket that is part of a QUOTED
- * ALIAS's own display text (`class TRES as "[[http://x tres]]"`) rather
- * than the classifier's OWN trailing url decoration. Upstream's grammar
- * never lets the two overlap: `DISPLAY_WITH_GENERIC`'s lazy `(.+?)` capture
- * (`command/NameAndCodeParser.java:47`) consumes the ENTIRE quoted span --
- * brackets included -- as ONE atomic token, deterministically, before
- * `UrlBuilder.OPTIONAL` (which sits to the RIGHT of TAGS2, i.e. AFTER the
- * alias is already fully consumed) ever runs. This port instead free-text-
- * scans decorations off the whole remainder BEFORE splitting id/display, so
- * without this guard a `[[...]]` inside the quotes was stripped as if it
- * were the decoration, leaving `id as ""` -- an empty display that
- * `parseClassifierDecl`'s `id === '' || display === ''` guard then rejects
- * outright, orphaning every later body line (the "Syntax Error?" page).
- * @see ~/git/plantuml/.../command/NameAndCodeParser.java:47,52-67
- * @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:108-116 (TAGS1/STEREO/TAGS2/URL/COLOR order, all AFTER the alias)
+ * True when `index` sits inside an open quoted span of `s` (an odd count of `"` before it), so the `[[...]]` strip
+ * below leaves a bracket that belongs to a quoted alias (`class TRES as "[[http://x tres]]"`) alone: upstream's
+ * `DISPLAY_WITH_GENERIC` consumes the whole quoted span before `UrlBuilder.OPTIONAL` runs (T5b, jixipo-21-mefu703).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/NameAndCodeParser.java:47,52-67
  */
 function isInsideQuotedSpan(s: string, index: number): boolean {
   let quoteCount = 0;
@@ -198,9 +183,12 @@ export function extractDecorations(rest: string): {
   color: string | undefined;
   tags: string[];
   url: UrlInfo | undefined;
+  /** The `[[...]]` text as written, for `UrlBuilder#getUrl` (cmc T6). */
+  urlText: string | undefined;
 } & DeclarationColors {
   const urlMatch = URL_BRACKET_RE.exec(rest);
-  const url = urlMatch !== null && !isInsideQuotedSpan(rest, urlMatch.index) ? parseUrlBracket(urlMatch[0]) : undefined;
+  const urlText = urlMatch !== null && !isInsideQuotedSpan(rest, urlMatch.index) ? urlMatch[0] : undefined;
+  const url = urlText === undefined ? undefined : parseUrlBracket(urlText);
   let out = rest
     .replace(/\s*\[\[[^\]]*\]\]/g, (m, offset: number) => (isInsideQuotedSpan(rest, offset) ? m : ''))
     .trim();
@@ -246,7 +234,7 @@ export function extractDecorations(rest: string): {
   // CDD T18: the `line:`/`text:`/`line.<style>`/`##[style]colour` parts of
   // the SAME raw token, named for T19/T20. Every field is `undefined` for
   // every spec that carried none, so no consumer's behaviour changes.
-  return { rest: out, stereotype, color, tags, url, ...parseDeclarationColors(color) };
+  return { rest: out, stereotype, color, tags, url, urlText, ...parseDeclarationColors(color) };
 }
 
 /**
@@ -256,8 +244,8 @@ export function extractDecorations(rest: string): {
  * any-separator-shaped-character grammar rule, not parameterized by the
  * diagram's configured separator — the CODE grammar accepts any of them, and
  * the *configured* separator only decides how the resolved id later splits
- * into namespaces (`splitOnSeparator`/`resolveReference` in
- * class-namespace.ts). Matches a literal double-backslash or `::`
+ * into namespaces (core `quarkInContext`, reached through
+ * `class-ensure-classifier.ts#quarkFor`). Matches a literal double-backslash or `::`
  * (`SEPARATOR_CHAR_DOUBLE`), or else any single character that is not a
  * Unicode letter/digit, whitespace, `_`, `$`, `#`, `:`, a brace/angle
  * bracket, or a quote/guillemet (`SEPARATOR_CHAR_SINGLE`) — so custom

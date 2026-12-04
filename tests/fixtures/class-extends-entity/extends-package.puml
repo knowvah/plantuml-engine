@@ -1,0 +1,6 @@
+@startuml
+package p {
+}
+class A extends p
+interface I extends p
+@enduml

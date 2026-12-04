@@ -13,6 +13,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
+import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
+import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 
@@ -53,5 +55,30 @@ describe('bare map declaration (CommandCreateClass TYPE=map)', () => {
   it('map <|-- Foo stays a relationship (name-start guard unaffected)', () => {
     const ast = parse('class map\nclass Foo\nmap <|-- Foo');
     expect(ast.relationships).toHaveLength(1);
+  });
+
+  // CommandCreateClass.java:186-262, checked against the jar with scripts/oracle-render.sh (cmc review 2).
+  it('resolves without reusing a unique name elsewhere: map X in a package is p.X (java:193)', () => {
+    const ast = parse('class X\npackage p {\nmap X\n}');
+    expect(ast.classifiers.map((c) => ({ id: c.id, kind: c.kind }))).toEqual([
+      { id: 'X', kind: 'class' },
+      { id: 'p.X', kind: 'map' },
+    ]);
+  });
+
+  it('refuses a name another leaf type holds with "Bad name" (muteToType, java:204-205)', () => {
+    const refusal = parseRefusalOf(parseClassRaw({ lines: ['class A', 'map A'], type: 'class' }));
+    expect(refusal).toMatchObject({ refused: true, message: 'Bad name' });
+  });
+
+  it('refuses a leaf under a leaf (checkIfPackageHierarchyIsOk, java:208-210)', () => {
+    const refusal = parseRefusalOf(parseClassRaw({ lines: ['class A', 'class A.B', 'map A.B.C'], type: 'class' }));
+    expect(refusal).toMatchObject({ message: 'Not a package: A' });
+  });
+
+  it('becomes the last entity, so a following note attaches to it (setLastEntity, java:212)', () => {
+    const ast = parse('map M\nnote right : n');
+    expect(ast.notes).toHaveLength(1);
+    expect(ast.notes[0]!.target).toBe('M');
   });
 });

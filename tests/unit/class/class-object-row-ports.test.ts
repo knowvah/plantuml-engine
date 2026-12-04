@@ -88,7 +88,6 @@ function astWith(kind: ClassifierKind): ClassDiagramAST {
     classifiers: [classifier('Foo', kind), classifier('Bar', 'class')],
     relationships: [{ from: 'Foo', to: 'Bar', type: 'association', fromPort: 'USA' }],
     namespaces: [],
-    directives: [],
     notes: [],
   };
 }
@@ -261,15 +260,18 @@ describe('SI20 review -- suppressed vs empty-but-shown reaches the DOT node', ()
     'Shown --> Peer',
     '@enduml',
   ].join('\n');
+  // cmc T8: `hide Hidden members` follows the declaration -- written first, the
+  // jar errors (CommandHideShowByGender: "No such element") and so
+  // do we (oracle /tmp/cmc-t8p/si20).
   const SUPPRESSED = [
     '@startuml',
-    'hide Hidden members',
     'object Hidden {',
     ' alpha',
     '}',
     'object Peer {',
     ' x',
     '}',
+    'hide Hidden members',
     'Hidden --> Peer',
     '@enduml',
   ].join('\n');

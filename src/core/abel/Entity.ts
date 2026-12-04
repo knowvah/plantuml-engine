@@ -235,8 +235,8 @@ export class Entity extends EntityBase implements SpecificBackcolorable, Hideabl
     this.portShortNames.add(portShortName);
   }
 
-  /** @see abel/Entity.java:542-545 */
-  setVisibilityModifier(visibility: VisibilityModifier): void {
+  /** `null` (here `undefined`) clears it, as a redeclaration without a VISIBILITY does. @see abel/Entity.java:542-545 */
+  setVisibilityModifier(visibility: VisibilityModifier | undefined): void {
     this.visibility = visibility;
   }
 

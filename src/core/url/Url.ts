@@ -30,7 +30,7 @@ export class Url implements EnsureVisible {
 
   /** @see net/sourceforge/plantuml/url/Url.java (constructor) */
   constructor(url: string, tooltip: string | null, label: string | null) {
-    url = eventuallyRemoveStartingAndEndingDoubleQuote(url, '\x22') as string;
+    url = eventuallyRemoveStartingAndEndingDoubleQuote(url, '\x22');
     this.url = url;
     if (tooltip === null) this.tooltip = url;
     else this.tooltip = tooltip;
@@ -121,15 +121,29 @@ export class Url implements EnsureVisible {
 }
 
 /**
+ * The format the one-argument `eventuallyRemoveStartingAndEndingDoubleQuote(String)` passes on.
+ *
+ * @see net/sourceforge/plantuml/StringUtils.java:87-92
+ */
+const DEFAULT_QUOTE_FORMAT = '"([:';
+
+/**
  * The `StringUtils` slice `Url`'s constructor consumes (ADR-2 consumed-
  * slice pattern — the full `StringUtils.java` port is future missions'
  * work; move this there when it lands). Strips one pair of surrounding
  * quotes/parens/brackets/colons, but only the pair kinds present in
- * `format`.
+ * `format`. Without `format` it is the one-argument overload, whose format is `"([:`; a non-null `s` never
+ * returns null.
  *
  * @see net/sourceforge/plantuml/StringUtils.java#eventuallyRemoveStartingAndEndingDoubleQuote(String,String)
+ * @see net/sourceforge/plantuml/StringUtils.java:87-92
  */
-export function eventuallyRemoveStartingAndEndingDoubleQuote(s: string | null, format: string): string | null {
+export function eventuallyRemoveStartingAndEndingDoubleQuote(s: string, format?: string): string;
+export function eventuallyRemoveStartingAndEndingDoubleQuote(s: string | null, format: string): string | null;
+export function eventuallyRemoveStartingAndEndingDoubleQuote(
+  s: string | null,
+  format: string = DEFAULT_QUOTE_FORMAT,
+): string | null {
   if (s === null) return null;
 
   if (format.includes('\x22') && s.length > 1 && isDoubleQuote(s.charAt(0)) && isDoubleQuote(s.charAt(s.length - 1)))

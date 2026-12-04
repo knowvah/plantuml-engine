@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseRelColors } from '../../../src/diagrams/class/class-relationship-colors.js';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 

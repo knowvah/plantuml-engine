@@ -405,11 +405,11 @@ export function classPortRows(
  * later lifecycle (`~/git/plantuml/.../abel/Link.java:515-524` ->
  * `Entity#addPortShortName`, `abel/Entity.java:538`). `Relationship
  * .fromPort`/`.toPort` already carry the raw (un-encoded) name
- * (`class-relationship-parser.ts:314`, `class-map-commands.ts:365`) for any
+ * (`class-relationship-parser.ts`'s `fromPort`/`toPort`, `class-map-commands.ts:364`) for any
  * edge that is STILL alive -- this collects them per classifier id, matching
  * `Entity#portShortNames`'s `Set` semantics (each name registered at most
  * once, regardless of how many edges name it). B2 (SI17): a subsumed edge's
- * OWN port does not survive here -- `class-assoc-couple.ts` no longer copies
+ * OWN port does not survive here -- `class-assoc-entities.ts#keepPorts` no longer copies
  * it onto a live relationship (upstream's replacement edges name no port of
  * their own); see {@link classPortShortNamesById}'s doc comment for where
  * that history is actually preserved.
@@ -443,7 +443,7 @@ export function classifierPortShortNames(
  * B2 (SI17): unions in {@link Classifier.portShortNames} -- the classifier's
  * OWN persistent registry (`Entity#portShortNames`, `abel/Entity.java:112`),
  * which is how a subsumed `Class::member` association-class-couple edge
- * keeps shielding its classifier after `class-assoc-couple.ts` removes the
+ * keeps shielding its classifier after `class-assoc-entities.ts` removes the
  * link, without that history leaking onto the couple's port-free replacement
  * edge (`edgePortAttrs` reads ONLY `rel.fromPort`/`.toPort`, never this
  * field, so the union here cannot put a port back onto a DOT edge).

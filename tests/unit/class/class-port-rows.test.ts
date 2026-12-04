@@ -215,7 +215,6 @@ describe('classPortShortNamesById (B2, SI17: unions Classifier.portShortNames)',
       ],
       relationships: [{ from: 'Foo', to: 'Bar', type: 'association' }],
       namespaces: [],
-      directives: [],
       notes: [],
     };
 
@@ -235,7 +234,6 @@ describe('classPortShortNamesById (B2, SI17: unions Classifier.portShortNames)',
       ],
       relationships: [{ from: 'Foo', to: 'Bar', type: 'association', fromPort: 'field2' }],
       namespaces: [],
-      directives: [],
       notes: [],
     };
 

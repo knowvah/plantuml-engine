@@ -9,6 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { renderSync } from '../../../src/index.js';
+import { Display } from '../../../src/core/klimt/creole/Display.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { measureEmptyPackageLeafDim } from '../../../src/diagrams/class/class-empty-package.js';
@@ -36,6 +37,22 @@ describe('empty-package leaf legend', () => {
     expect(dim.width).toBeCloseTo(Math.max(plain.width - 20, sw) + 20, 6);
     const descH = (plain.height - 20) / 2;
     expect(dim.height).toBeCloseTo(Math.max(descH + sh, 2 * descH) + 20, 6);
+  });
+
+  it('routes the legend through core setLegend: onto the group entity, the diagram legend untouched', () => {
+    const ast = parseClass({ lines: [...SOURCE, 'class A'], type: 'class' });
+    const diagram = ast.classifiers.find((c) => c.id === 'A')!.entity!.getDiagram();
+    const group = diagram.getRootGroup().groups()[0]!;
+    expect(group.getLegend()?.getDisplay().asList().map(String)).toEqual(['P legend']);
+    expect(Display.isNull(diagram.getLegend().getDisplay())).toBe(true);
+    expect(ast.annotations?.legend.display).toBeNull();
+  });
+
+  it('routes a root legend to the diagram (AbstractClassOrObjectDiagram.java:352-363)', () => {
+    const ast = parseClass({ lines: ['class A', 'legend', 'root legend', 'end legend'], type: 'class' });
+    const diagram = ast.classifiers[0]!.entity!.getDiagram();
+    expect(diagram.getLegend().getDisplay().asList().map(String)).toEqual(['root legend']);
+    expect(ast.annotations?.legend.display).toEqual(['root legend']);
   });
 
   it('draws the legend inside the leaf', () => {

@@ -151,6 +151,27 @@ export const ALLOWLIST: readonly AllowlistEntry[] = [
       'a ported constant and violate no-magic-strings.',
   },
   {
+    from: 'src/diagrams/class/class-skin-param.ts',
+    to: 'src/diagrams/description/description-skin-param.ts',
+    why:
+      'upstream has ONE SkinParam answering actorStyle/componentStyle/' +
+      'packageStyle (SkinParam.java:839-861,1251-1261) for every diagram; the ' +
+      'class commands read them through USymbols.fromString ' +
+      '(CommandCreateElementFull2, CommandPackageWithUSymbol.java:203) just ' +
+      'as the description commands do. ClassSkinParam extends the description ' +
+      'port of those answers rather than copying them (cmc D3).',
+  },
+  {
+    from: 'src/diagrams/class/class-page-finish.ts',
+    to: 'src/diagrams/description/parse-style.ts',
+    why:
+      "upstream builds each diagram's ONE SkinParam from the declarations of its own page " +
+      '(SkinParam.java:583-585 classAttributeIconSize, :1007-1009 strictUmlStyle; CommandNewpage.java:68-73 ' +
+      'starts a fresh diagram). ClassSkinParam extends the description port (entry above), so the class page ' +
+      'reads the same first-page StyleDispatch the description parser builds, firstPageStyleDispatch, ' +
+      'rather than a second copy of that scoping (cmc review 2, D1).',
+  },
+  {
     from: 'src/diagrams/class/class-multiline-element.ts',
     to: 'src/diagrams/description/parse-helpers.ts',
     why:

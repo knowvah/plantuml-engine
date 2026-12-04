@@ -11,7 +11,8 @@
  * (`abel/Entity.java:717-741`) and prepend its first display line to the
  * child's. A packed group emits no `subgraph` (`svek/ClusterDotString.java:
  * 83-88`) and is never drawn (`svek/SvekResult.java:72-74`) — but its uid
- * tick stays burned.
+ * tick stays burned. cmc T7: core `ClassDiagram#checkFinalError` packs the
+ * entities; `class-final-error.ts` copies the result onto the records.
  */
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
@@ -19,7 +20,8 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
-import { packSomePackage } from '../../../src/diagrams/class/class-namespace-pack.js';
+import type { ClassDiagram } from '../../../src/diagrams/class/ClassDiagram.js';
+import { copyFinalErrorToRecords } from '../../../src/diagrams/class/class-final-error.js';
 
 const PRAGMA = '!pragma useIntermediatePackages false';
 
@@ -84,41 +86,44 @@ describe('packSomePackage — parse side (AbstractEntityDiagram.java:85-106)', (
   });
 
   it('does not pack onto a child group with no children (Entity.java:728-730)', () => {
-    const ast: ClassDiagramAST = {
-      ...parse('class Q'),
-      namespaces: [
-        { id: 'A', display: 'A', classifiers: [], creationIndex: 1 },
-        { id: 'A.B', display: 'B', classifiers: [], parentId: 'A', creationIndex: 2 },
-      ],
-    };
-    packSomePackage(ast, '.');
-    expect(ast.namespaces.map((n) => n.packed === true)).toEqual([false, false]);
+    const ast = parse(`${PRAGMA}\npackage A {\npackage B {\n}\n}`);
+    expect(ast.namespaces.map((n) => [n.id, n.display, n.packed === true])).toEqual([
+      ['A', 'A', false],
+      ['A.B', 'B', false],
+    ]);
   });
 
-  it('uses the active separator and keeps only the FIRST display line of the packed group', () => {
-    const ast: ClassDiagramAST = {
-      ...parse('class Q'),
-      namespaces: [
-        { id: 'A', display: 'A\\nsecond', classifiers: [], creationIndex: 1 },
-        { id: 'A::B', display: 'B', classifiers: ['A::B::Z'], parentId: 'A', creationIndex: 2 },
-      ],
-    };
-    packSomePackage(ast, '::');
-    expect(ast.namespaces[1]!.display).toBe('A::B');
-    expect(ast.namespaces[0]!.packed).toBe(true);
+  it('uses the active separator (AbstractEntityDiagram.java:87-88)', () => {
+    const ast = parse(`${PRAGMA}\nset separator ::\nclass A::B::Z`);
+    expect(ast.namespaces.map((n) => [n.id, n.display, n.packed === true])).toEqual([
+      ['A', 'A', true],
+      ['A::B', 'A::B', false],
+    ]);
+  });
+
+  it('keeps only the FIRST display line of the packed group', () => {
+    const ast = parse(`${PRAGMA}\npackage "A\\nsecond" as A {\npackage B {\nclass Z\n}\n}`);
+    expect(ast.namespaces.map((n) => [n.display, n.packed === true])).toEqual([
+      ['A\\nsecond', true],
+      ['A.B', false],
+    ]);
   });
 
   it('re-escapes a backslash in the packed first line so the child display re-parses to it', () => {
-    const ast: ClassDiagramAST = {
-      ...parse('class Q'),
-      namespaces: [
-        { id: 'A', display: 'x\\\\y', classifiers: [], creationIndex: 1 },
-        { id: 'A.B', display: 'B', classifiers: ['A.B.Z'], parentId: 'A', creationIndex: 2 },
-      ],
-    };
-    packSomePackage(ast, null);
+    const ast = parse(`${PRAGMA}\npackage "x\\\\y" as A {\npackage B {\nclass Z\n}\n}`);
     // Display line 0 of `x\\y` is `x\y`; prepended as the raw `x\\y.`.
     expect(ast.namespaces[1]!.display).toBe('x\\\\y.B');
+  });
+
+  it('copies the packing onto the records once: a second copy changes no display (cmc review 2)', () => {
+    const ast = parse(`${PRAGMA}\nclass A.B.C.Z {\n}`);
+    const diagram = ast.classifiers[0]!.entity!.getDiagram() as ClassDiagram;
+    copyFinalErrorToRecords(diagram);
+    expect(ast.namespaces.map((n) => [n.display, n.packed === true])).toEqual([
+      ['A', true],
+      ['A.B', true],
+      ['A.B.C', false],
+    ]);
   });
 });
 

@@ -14,59 +14,42 @@
  * already-length-1 pair kept its own default length
  * (givoli-70-rade072, nadepi-13-mufu566, tedeba-19-lisi250).
  *
- * NOT WIRED IN: this pass must run once, after all lines are parsed, over
- * the complete `ast.relationships` list — the only such hook is
- * `parseClass`'s post-loop finalize in parser.ts (alongside its existing
- * `applyDirectives(state.ast)` call), which is outside this task's write-set
- * (parser.ts is not in {class-declaration-parser, class-relationship-parser,
- * class-namespace, class-magma, class-commands}.ts). See mission report.
+ * cmc T7: core `ClassDiagram#checkFinalError` runs the pass on the links;
+ * `class-final-error.ts` copies each shortened link's length to its record.
  *
  * @see ~/git/plantuml/.../classdiagram/ClassDiagram.java:74-82 (checkFinalError)
  * @see ~/git/plantuml/.../abel/Link.java:462-470 (sameConnections)
  */
 import { describe, it, expect } from 'vitest';
-import { normalizeSameConnectionLengths } from '../../../src/diagrams/class/class-namespace.js';
-import type { Relationship } from '../../../src/diagrams/class/ast.js';
+import { parseClass } from './parse-helper.js';
 
-function rel(from: string, to: string, length?: number): Relationship {
-  return { from, to, type: 'association', ...(length !== undefined ? { length } : {}) };
+/** Each relationship's length after `checkFinalError` (cmc T7: on the core links, copied to the records). */
+function lengthsOf(lines: string[]): number[] {
+  return parseClass({ lines, type: 'class' }).relationships.map((r) => r.length ?? 2);
 }
 
-describe('normalizeSameConnectionLengths', () => {
-  it('forces a same-pair relationship (default length 2) to length 1', () => {
-    const rels = [rel('Potential', 'CompositePotential', 1), rel('Potential', 'CompositePotential')];
-    normalizeSameConnectionLengths(rels);
-    expect(rels[1]!.length).toBe(1);
+describe('checkFinalError same-connection lengths (ClassDiagram.java:74-82)', () => {
+  it('forces a same-pair relationship (length 2) to length 1', () => {
+    expect(lengthsOf(['Potential <|- CompositePotential', 'Potential o-- CompositePotential'])).toEqual([1, 1]);
   });
 
   it('matches the pair regardless of direction (reversed from/to)', () => {
-    const rels = [rel('Graphic', 'GraphicDecorator', 1), rel('GraphicDecorator', 'Graphic')];
-    normalizeSameConnectionLengths(rels);
-    expect(rels[1]!.length).toBe(1);
+    expect(lengthsOf(['Graphic -> GraphicDecorator', 'GraphicDecorator --> Graphic'])).toEqual([1, 1]);
   });
 
   it('leaves an unrelated pair untouched', () => {
-    const rels = [rel('A', 'B', 1), rel('C', 'D')];
-    normalizeSameConnectionLengths(rels);
-    expect(rels[1]!.length).toBeUndefined();
+    expect(lengthsOf(['A -> B', 'C --> D'])).toEqual([1, 2]);
   });
 
   it('forces every relationship in a >2-way same-pair group', () => {
-    const rels = [rel('A', 'B'), rel('A', 'B', 1), rel('B', 'A'), rel('A', 'B', 3)];
-    normalizeSameConnectionLengths(rels);
-    expect(rels.map((r) => r.length)).toEqual([1, 1, 1, 1]);
+    expect(lengthsOf(['A --> B', 'A -> B', 'B --> A', 'A ---> B'])).toEqual([1, 1, 1, 1]);
   });
 
   it('is a no-op when no relationship in a pair has length 1', () => {
-    const rels = [rel('A', 'B', 2), rel('A', 'B', 3)];
-    normalizeSameConnectionLengths(rels);
-    expect(rels[0]!.length).toBe(2);
-    expect(rels[1]!.length).toBe(3);
+    expect(lengthsOf(['A --> B', 'A ---> B'])).toEqual([2, 3]);
   });
 
   it('does not touch a relationship whose length is already 1', () => {
-    const rels = [rel('A', 'B', 1), rel('A', 'B', 1)];
-    normalizeSameConnectionLengths(rels);
-    expect(rels.map((r) => r.length)).toEqual([1, 1]);
+    expect(lengthsOf(['A -> B', 'A -> B'])).toEqual([1, 1]);
   });
 });

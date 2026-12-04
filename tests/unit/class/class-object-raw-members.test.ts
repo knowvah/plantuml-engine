@@ -196,7 +196,6 @@ describe('measureObjectClassifier — raw member rows size the box (nukera-08-di
       ],
       relationships: [],
       namespaces: [],
-      directives: [],
       notes: [],
     };
     const geo = layoutClass(ast, theme, measurer);

@@ -110,8 +110,8 @@ function buildNamespaceRankMap(namespaces: readonly Namespace[]): Map<string, nu
  * package can never interleave with its parent's real leaf classifiers even
  * when it was declared earlier in source. `Classifier.creationIndex` and
  * `Namespace.creationIndex` share ONE counter
- * (`class-parse-state.ts#creationCounter`, confirmed by
- * `renderer-uid.ts:35`'s own worked example interleaving namespace=1,
+ * (the core entity uid counter, `class-parse-entities.ts#tickOf`, confirmed by
+ * `renderer-uid.ts`'s own worked example interleaving namespace=1,
  * classifier=2,3), so a collapsed classifier's rank is directly comparable
  * against sibling `Namespace.creationIndex` values -- no new tick.
  * @see ~/git/plantuml/.../svek/GraphvizImageBuilder.java:425-435 printGroup

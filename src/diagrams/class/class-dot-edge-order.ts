@@ -55,7 +55,7 @@ export const HIERARCHICAL = new Set<RelationshipType>(['extension', 'implementat
  * and composition emitting backwards.
  *
  * T1/B33 replaced B6's own mechanism. B6 inferred the reversal by comparing
- * `idEntity1FullId`/`idEntity2FullId` against `from`/`to`, which holds only
+ * the removed `idEntity1FullId`/`idEntity2FullId` against `from`/`to`, which held only
  * until endpoint resolution rewrites `from`/`to` — see the inline note below
  * and `Relationship.dotEdgeReversed`'s doc comment.
  *
@@ -67,9 +67,9 @@ export const HIERARCHICAL = new Set<RelationshipType>(['extension', 'implementat
 export function dotEdgeRunsReversed(rel: Relationship): boolean {
   // T1/B33: read the flag the PARSER set, never infer it by comparing ids.
   //
-  // B6 compared `idEntity1FullId`/`idEntity2FullId` against `from`/`to`. Those
-  // agree only until `class-command-relationships.ts:107-113` rewrites
-  // `from`/`to` through `resolveRelationshipEndpoints`, which the FullId pair
+  // B6 compared the removed `idEntity1FullId`/`idEntity2FullId` against `from`/`to`.
+  // Those agreed only until `class-relationship-field-builder.ts#resolveRelationshipEndpoints`
+  // rewrote `from`/`to`, which the FullId pair
   // never sees — so inside a `namespace`/`package`, or with an `as "alias"`
   // declaration, the comparison reported "not reversed" AND returned early,
   // never reaching the fallback below. That was 28 of the 32 fixtures in

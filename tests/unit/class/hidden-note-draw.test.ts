@@ -2,8 +2,9 @@
  * hnh T2a (#204): a class/object `NOTE` draws under its own hidden flag, which it takes from its single-link host
  * (`CucaDiagram#isHidden`, `net/atmp/CucaDiagram.java:778-794`); `SvekResult#drawU` draws a hidden node through
  * `UHidden` (`svek/SvekResult.java:82-90`), so it draws nothing, and a link touching it writes only its comment
- * (`abel/Link.java:458-459`). A member tip is never delegated (`CucaDiagram.java:836-837`) and keeps drawing on a
- * hidden host (D2). Expected comments are the jar's (`tests/fixtures/hidden-note-host/*.svg`).
+ * (`abel/Link.java:458-459`). A member tip is never delegated (`CucaDiagram.java:836-837`): it keeps drawing on a
+ * hidden host (D2) and folds its own `hide`/`show` (#277, cmc T9). Expected comments are the jar's
+ * (`tests/fixtures/hidden-note-host/*.svg`).
  */
 import { describe, expect, it } from 'vitest';
 
@@ -12,6 +13,7 @@ import { markHiddenNotes } from '../../../src/diagrams/class/note-hidden.js';
 import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
 import { renderSync } from '../../../src/index.js';
 import { svgComments } from '../../oracle/svg-conformance/svg-comments.js';
+import { parseClass } from './parse-helper.js';
 
 function render(lines: readonly string[]): string {
   return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
@@ -63,19 +65,47 @@ describe('hnh T2a: a note on a hidden class draws nothing', () => {
     expect(svg).toContain('>a tip<');
     expect(hidden).toContain('>a tip<');
   });
+
+  it('#277: a member tip folds its own hide (hide * then show A hides the tip, not A)', () => {
+    const svg = render([
+      'class A {',
+      '  m()',
+      '}',
+      'class B',
+      'A --> B',
+      'note right of A::m()',
+      '  a tip',
+      'end note',
+      'hide *',
+      'show A',
+    ]);
+    expect(svg).toContain('>m()<');
+    expect(svg).not.toContain('>a tip<');
+    expect(svgComments(svg)).toEqual(['class A', 'class B', 'link A to B']);
+  });
 });
 
 describe('markHiddenNotes', () => {
   const geo = (id: string, kind: NoteGeo['kind']): NoteGeo => ({ id, kind }) as NoteGeo;
 
-  it('marks a hidden note and leaves a visible note and a tip unchanged', () => {
-    const notes = [geo('N1', 'note'), geo('N2', 'note'), geo('T1', 'tips')];
+  it('marks a hidden note and a hidden tip, and leaves a visible note and tip unchanged', () => {
+    const notes = [geo('N1', 'note'), geo('N2', 'note'), geo('T1', 'tips'), geo('T2', 'tips')];
     const marked = markHiddenNotes(notes, new Set(['N1', 'T1']));
     expect(marked.map((n) => [n.id, n.hidden])).toEqual([
       ['N1', true],
       ['N2', undefined],
-      ['T1', undefined],
+      ['T1', true],
+      ['T2', undefined],
     ]);
     expect(marked[1]).toBe(notes[1]);
+  });
+
+  it('marks the connector hidden from the record core link (Link#isHidden: either end hidden)', () => {
+    const ast = parseClass({ lines: ['class A', 'class B', 'note right of B : n', 'hide B'], type: 'class' });
+    const record = ast.notes[0]!;
+    const marked = markHiddenNotes([geo(record.id, 'note')], new Set(), ast.notes);
+    expect(record.link?.isHidden()).toBe(true);
+    expect(marked[0]!.connectorHidden).toBe(true);
+    expect(marked[0]!.hidden).toBeUndefined();
   });
 });

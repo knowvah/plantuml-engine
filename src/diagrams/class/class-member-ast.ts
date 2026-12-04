@@ -59,8 +59,6 @@ export interface Member {
    * @see ~/git/plantuml/.../cucadiagram/BodierLikeClassOrObject.java:102-111 (isMethod)
    */
   forcedBucket?: 'method' | 'field';
-  /** Set to true by hide/show post-processing when this member should not be rendered. */
-  hidden?: boolean;
   /**
    * Raw, unstructured display text for an OBJECT-leaf member line that
    * doesn't fit the `name = value` / bare `name` shapes this AST otherwise

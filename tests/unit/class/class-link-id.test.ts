@@ -10,9 +10,8 @@
  * FIRST-written one) — and `Link#getInv()` (the `-left-`/`-up-` direction
  * word) is the ONLY thing that swaps cl1/cl2 themselves. This is a
  * DIFFERENT swap than `Relationship.from`/`.to`/`.sourceDecor`/
- * `.targetDecor` (arrowhead-driven, for DOT layout direction) — see
- * `ast.ts#Relationship.idEntity1`'s doc comment and `class-arrow-grammar.ts
- * #ArrowInfo.upOrLeft`'s.
+ * `.targetDecor` (arrowhead-driven, for DOT layout direction). Since cmc T10
+ * the id is the core link's own `idCommentForSvg()`.
  *
  * Cases below are jar-verified against `test-results/dot-cache/class/`
  * fixtures (cited per case) — see `plans/g2-class-svg/ledger.md` N9 for the
@@ -20,8 +19,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { renderFixture } from '../../helpers/render.js';
-import { parseRelationshipLine, idLeaf } from '../../../src/diagrams/class/class-relationship-parser.js';
-import { resolveArrow, parseArrowDecorsRaw } from '../../../src/diagrams/class/class-arrow-grammar.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
+import { resolveArrow } from '../../../src/diagrams/class/class-arrow-grammar.js';
 
 /** Extract the FIRST `<path id="..." ...>` block's `id`/`codeLine` pair,
  *  or `undefined` if no such attribute is present (the arrowhead
@@ -40,8 +39,8 @@ describe('class edge <path id> — the decor/direction matrix (G2 N9)', () => {
   // baneru-00-kuro607: `class1 [Qualifier] <-- class2` -> jar
   // id="class1-backto-class2" codeLine="5". The naive "decor1==NONE &&
   // decor2!=NONE -> backto" reading over sourceDecor/targetDecor is
-  // CONTRADICTED here (those are DOT-swapped); the fix reads
-  // idEntity1Decor/idEntity2Decor instead.
+  // CONTRADICTED here (those are DOT-swapped); the core link's own
+  // `LinkType` is read instead.
   it('arrowhead only at the FIRST-written entity -> backto', () => {
     const svg = renderFixture('@startuml\nclass class1\nclass class2\nclass1 <-- class2\n@enduml');
     expect(firstLinkIdAndCodeLine(svg)?.id).toBe('class1-backto-class2');
@@ -146,7 +145,7 @@ describe('class edge <path id> — the decor/direction matrix (G2 N9)', () => {
   // the attribute quote char are strictly required by the XML spec).
   it('escapes XML-unsafe id characters, matching jar\'s own (no ">") set', () => {
     // Referenced by its quoted display text directly (no `as` alias) so
-    // `idEntity1` carries the literal `<` through unaliased.
+    // the entity name carries the literal `<` through unaliased.
     const svg = renderFixture('@startuml\nclass "A<B"\nclass C\n"A<B" --> C\n@enduml');
     expect(firstLinkIdAndCodeLine(svg)?.id).toBe('A&lt;B-to-C');
   });
@@ -172,50 +171,10 @@ describe('class-arrow-grammar — id/decor matrix building blocks (G2 N9)', () =
     expect(resolveArrow('+-l->')?.upOrLeft).toBe(true);
     expect(resolveArrow('-u->')?.upOrLeft).toBe(true);
   });
-
-  it('parseArrowDecorsRaw keys decor1/decor2 to TEXTUAL (left/right) order, unlike parseArrowDecors', () => {
-    // '<--': decor at the LEFT (first-written) operand only.
-    expect(parseArrowDecorsRaw('<--')).toEqual({ decor1: 'open', decor2: 'none' });
-    // '+-l->': PLUS (left) counts as decorated. G2 N28 widened
-    // `headToDecor` to resolve PLUS to its own real `LinkDecor` ('plus',
-    // no longer the `idDecorForHead` 'open' placeholder D6 previously
-    // needed for it) -- decor1 is now the REAL PLUS decor; ARROW (right)
-    // is unaffected, still a real 'open'.
-    expect(parseArrowDecorsRaw('+-l->')).toEqual({ decor1: 'plus', decor2: 'open' });
-  });
 });
 
-describe('idLeaf — nsSep-aware leaf extraction for the SVG id (G2 N9)', () => {
-  it('splits on the active separator and takes the last segment', () => {
-    expect(idLeaf('app.drawables.DrawableAdapter', '.')).toBe('DrawableAdapter');
-  });
-
-  it('strips the CLASS_ID root-namespace "." marker when nsSep is active', () => {
-    expect(idLeaf('.BaseClass', '.')).toBe('BaseClass');
-  });
-
-  it('keeps a literal "." verbatim when namespaces are disabled (nsSep null)', () => {
-    expect(idLeaf('X.Y.Z', null)).toBe('X.Y.Z');
-    expect(idLeaf('.BaseClass', null)).toBe('.BaseClass');
-  });
-});
-
-describe('parseRelationshipLine — idEntity1/idEntity2/decor fields (G2 N9)', () => {
-  it('sets idEntity1/idEntity2 to Java cl1/cl2 order, unswapped by decor direction', () => {
-    const rel = parseRelationshipLine('class1 <-- class2');
-    expect(rel).toMatchObject({
-      idEntity1: 'class1',
-      idEntity2: 'class2',
-      idEntity1Decor: 'open',
-      idEntity2Decor: 'none',
-      // DOT-layout from/to IS decor-swapped (arrowhead points at class1) --
-      // the two field pairs deliberately disagree.
-      from: 'class2',
-      to: 'class1',
-    });
-  });
-
-  it('leaves idEntity1/idEntity2 undefined for relationships with no explicit endpoint', () => {
+describe('parseRelationshipLine — a couple endpoint is not an arrow-token endpoint (G2 N9)', () => {
+  it('returns null for a relationship with no explicit endpoint', () => {
     // A COUPLE endpoint ('(A,B)') never reaches this branch of the grammar.
     const rel = parseRelationshipLine('(A,B) .. C');
     expect(rel).toBeNull();
@@ -224,8 +183,8 @@ describe('parseRelationshipLine — idEntity1/idEntity2/decor fields (G2 N9)', (
 
 // ---------------------------------------------------------------------------
 // G2 N19: couple/lollipop synthetic-entity naming feeds `<path id>` through
-// this SAME `linkIdForSvg` fallback chain (`syntheticNames.get(geo.from) ??
-// leafPortion(geo.from)`) -- end-to-end verification through the full
+// the core link's `idCommentForSvg()` (cmc T10: the association point and the
+// lollipop are core entities named `apointN`/`<existing>lolN`) -- end-to-end verification through the full
 // parse -> layout -> render pipeline (`renderFixture`), matching the exact
 // corpus fixtures `plans/g2-class-svg/ledger.md` N19 jar-verified.
 // ---------------------------------------------------------------------------

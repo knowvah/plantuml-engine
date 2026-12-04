@@ -30,7 +30,6 @@ function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
     classifiers: [],
     relationships: [],
     namespaces: [],
-    directives: [],
     notes: [],
     ...overrides,
   };
