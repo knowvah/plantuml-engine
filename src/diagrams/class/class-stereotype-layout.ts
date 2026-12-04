@@ -469,6 +469,6 @@ export function buildGenericTagGeo(
 
 // ---------------------------------------------------------------------------
 // `hide|show [<<pattern>>] stereotype(s)` directive (G2 N24) -- lives here
-// (not class-directives.ts, already at the 500-line cap) since it operates
+// since it operates
 // on the SAME `splitStereotypeLabels` output this file already owns.
 // ---------------------------------------------------------------------------

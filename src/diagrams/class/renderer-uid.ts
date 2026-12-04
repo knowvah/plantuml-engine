@@ -14,10 +14,9 @@
  * description's own module doc comment already verified), at
  * ENTITY-CREATION time during parsing. This port's class parser threads
  * that creation order onto the AST (`Classifier.creationIndex`/
- * `Namespace.creationIndex`/`Relationship.creationIndex`, stamped at the
- * single creation chokepoints — `parser.ts#ensureClassifier`,
- * `class-namespace.ts#ensureNamespaceChain`, and the primary
- * relationship-dispatch site in `class-commands.ts`), carried through
+ * `Namespace.creationIndex`/`Relationship.creationIndex`, each the uid
+ * tick of the core entity/link the parse created — `class-parse-entities.ts#tickOf`,
+ * projected by `class-ast-from-diagram.ts`), carried through
  * `layout.ts` onto `ClassifierGeo`/`NamespaceGeo`/`EdgeGeo` unchanged.
  *
  * DENSE RE-NUMBERING (the key difference from a literal counter replay):
@@ -32,7 +31,7 @@
  * phantom `Classifier` row AND burn a `cpt1` tick for it; upstream burns
  * neither (`CommandLinkClass.java:326-334` reads `quark.getData()` and
  * skips `reallyCreateLeaf`), so `class-ensure-classifier.ts
- * #existingGroupAlias` now returns an unregistered stub and the row is gone
+ * #ensureClassifier` reuses the group's own entity (`existingEntityOf`) and the row is gone
  * — `bajotu-30-soku184`'s creationIndex values are namespace=1,
  * classifier=2, classifier=3, relationship=4, matching jar's
  * ent0001/ent0002/ent0003/lnk4 directly.)
@@ -187,8 +186,8 @@ export interface ClassUidPlanInput {
     readonly connector?: ReadonlyArray<unknown>;
   }[];
   readonly edges: readonly { readonly creationIndex?: number; readonly phantomSlot?: true }[];
-  /** cdd-T3 (A1 SB5): ranks burned by entities `filterRemovedEntities` dropped
-   *  before geometry existed -- see `class-directives-removal.ts
+  /** cdd-T3 (A1 SB5): ranks burned by entities `withoutRemoved` dropped
+   *  before geometry existed -- see `class-visibility.ts
    *  #computeRemovedRanks`. Re-injected as uid-less phantom ranks so dense
    *  re-numbering leaves the same holes jar's export-time `isRemoved()` skip
    *  does. */

@@ -35,6 +35,7 @@ import {
 import type { ClassifierGeo, NamespaceGeo, ClassGeometry } from './layout.js';
 import { clusterFrontierBox, graphvizClusterBoxes, stampEntityPortLeaves } from './class-geo-builders-port.js';
 import { resolveNamespaceInkShape } from './class-namespace-ink-shape.js';
+import { circleShown } from './class-visibility.js';
 
 /**
  * The drawn box for a laid-out leaf — `SvekNode#getRectangleArea()`
@@ -119,25 +120,8 @@ export function buildClassifierGeos(
       dividerYs: measured.dividerYs,
       rows: measured.rows,
       ...protectedBorderField(classifier, options.protectedIds),
-      ...(measured.headerRowCount !== undefined ? { headerRowCount: measured.headerRowCount } : {}),
-      ...(measured.nameRowCount !== undefined ? { nameRowCount: measured.nameRowCount } : {}),
-      ...badgeFields(measured),
-      ...inkBodyFields(measured),
-      ...(measured.genericTag !== undefined ? { genericTag: measured.genericTag } : {}),
-      ...(measured.folderTab !== undefined ? { folderTab: measured.folderTab } : {}),
-      ...(measured.enhancedBody !== undefined ? { enhancedBody: measured.enhancedBody } : {}),
-      ...(measured.jsonBody !== undefined ? { jsonBody: measured.jsonBody } : {}),
-      ...(classifier.hideCircle === true ? { hideCircle: true } : {}),
-      ...(classifier.usymbol !== undefined ? { usymbol: classifier.usymbol } : {}),
-      ...(classifier.creationIndex !== undefined ? { creationIndex: classifier.creationIndex } : {}),
-      ...(classifier.url !== undefined ? { url: classifier.url } : {}),
-      ...(classifier.color !== undefined ? { color: classifier.color } : {}),
-      ...mergedStyleFields(classifier),
-      ...(classifier.syntheticIdName !== undefined ? { syntheticIdName: classifier.syntheticIdName } : {}),
-      ...(classifier.quarkName !== undefined ? { quarkName: classifier.quarkName } : {}),
-      ...(classifier.phantomSlot === true ? { phantomSlot: true as const } : {}),
-      ...(classifier.noUidSlot === true ? { noUidSlot: true as const } : {}),
-      ...assocCircleBookkeepingFields(classifier),
+      ...measuredBoxFields(measured),
+      ...classifierDrawFields(classifier),
       ...(options.hiddenIds.has(classifier.id) ? { hidden: true } : {}),
       ...stereotypeLabelFields(classifier),
       ...(classifier.styleGeneration !== undefined ? { styleGeneration: classifier.styleGeneration } : {}),
@@ -150,6 +134,36 @@ export function buildClassifierGeos(
     markHeaderSplitInk(classifiers.at(-1)!, options.theme);
   }
   return classifiers;
+}
+
+/** The measured box's optional fields, in `ClassifierGeo` order (split out for the CCN cap). */
+function measuredBoxFields(measured: MeasuredClassifier) {
+  return {
+    ...(measured.headerRowCount !== undefined ? { headerRowCount: measured.headerRowCount } : {}),
+    ...(measured.nameRowCount !== undefined ? { nameRowCount: measured.nameRowCount } : {}),
+    ...badgeFields(measured),
+    ...inkBodyFields(measured),
+    ...(measured.genericTag !== undefined ? { genericTag: measured.genericTag } : {}),
+    ...(measured.folderTab !== undefined ? { folderTab: measured.folderTab } : {}),
+    ...(measured.enhancedBody !== undefined ? { enhancedBody: measured.enhancedBody } : {}),
+    ...(measured.jsonBody !== undefined ? { jsonBody: measured.jsonBody } : {}),
+  };
+}
+
+/** The record's optional draw fields, in `ClassifierGeo` order (split out for the CCN cap). */
+function classifierDrawFields(classifier: Classifier) {
+  return {
+    ...(circleShown(classifier) ? {} : { hideCircle: true }),
+    ...(classifier.usymbol !== undefined ? { usymbol: classifier.usymbol } : {}),
+    ...(classifier.creationIndex !== undefined ? { creationIndex: classifier.creationIndex } : {}),
+    ...(classifier.url !== undefined ? { url: classifier.url } : {}),
+    ...(classifier.color !== undefined ? { color: classifier.color } : {}),
+    ...mergedStyleFields(classifier),
+    ...(classifier.quarkName !== undefined ? { quarkName: classifier.quarkName } : {}),
+    ...(classifier.phantomSlot === true ? { phantomSlot: true as const } : {}),
+    ...(classifier.noUidSlot === true ? { noUidSlot: true as const } : {}),
+    ...assocCircleBookkeepingFields(classifier),
+  };
 }
 
 /**
@@ -269,7 +283,7 @@ export interface NamespaceGeoInputs {
   clusters: DotLayoutResult['clusters'];
   clusterIdByNs: ReadonlyMap<string, string>;
   /** cdd-T31 round 2 (E5 defect b): see `NamespaceGeo.hidden`'s own doc
-   *  comment -- same `computeHiddenIds` set `buildClassifierGeos` already
+   *  comment -- same `hiddenClassIds` set `buildClassifierGeos` already
    *  consumes, just also threaded here. */
   hiddenIds: ReadonlySet<string>;
   /** cdd7-T2a: the laid-out leaves (`buildClassifierGeos`) -- the port
@@ -355,15 +369,8 @@ function buildDegenerateClassifierLeaf(
     height: measured.height,
     dividerYs: measured.dividerYs,
     rows: measured.rows,
-    ...(measured.headerRowCount !== undefined ? { headerRowCount: measured.headerRowCount } : {}),
-    ...(measured.nameRowCount !== undefined ? { nameRowCount: measured.nameRowCount } : {}),
-    ...badgeFields(measured),
-    ...inkBodyFields(measured),
-    ...(measured.genericTag !== undefined ? { genericTag: measured.genericTag } : {}),
-    ...(measured.folderTab !== undefined ? { folderTab: measured.folderTab } : {}),
-    ...(measured.enhancedBody !== undefined ? { enhancedBody: measured.enhancedBody } : {}),
-    ...(measured.jsonBody !== undefined ? { jsonBody: measured.jsonBody } : {}),
-    ...(classifier.hideCircle === true ? { hideCircle: true } : {}),
+    ...measuredBoxFields(measured),
+    ...(circleShown(classifier) ? {} : { hideCircle: true }),
     ...(classifier.usymbol !== undefined ? { usymbol: classifier.usymbol } : {}),
     ...(classifier.url !== undefined ? { url: classifier.url } : {}),
     ...(classifier.color !== undefined ? { color: classifier.color } : {}),

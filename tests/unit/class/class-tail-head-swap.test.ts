@@ -29,7 +29,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { renderSync } from '../../../src/index.js';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { dotEdgeRunsReversed } from '../../../src/diagrams/class/class-dot-edge-order.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import type { ClassDiagramAST, Relationship } from '../../../src/diagrams/class/ast.js';
@@ -51,7 +51,6 @@ function makeAST(rel: Relationship): ClassDiagramAST {
     ],
     relationships: [rel],
     namespaces: [],
-    directives: [],
     notes: [],
   };
 }

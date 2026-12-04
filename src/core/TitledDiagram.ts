@@ -1,4 +1,7 @@
+import { DisplayPositioned } from './abel/DisplayPositioned.js';
 import type { ISkinParam } from './abel/ISkinParam.js';
+import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
+import { VerticalAlignment } from './klimt/geom/VerticalAlignment.js';
 import type { Pragma } from './skin/Pragma.js';
 import type { PreprocessingArtifact } from './tim/PreprocessingArtifact.js';
 import { Warning } from './warning/Warning.js';
@@ -106,9 +109,11 @@ export interface Previous {
  *   Concrete diagrams (and tests) supply one.
  * - `getPragma()` reads through `getSkinParam()` instead of the
  *   private `skinParam` field (same object upstream).
- * - Title/caption/legend/header/footer state, sprites, `loadSkin`,
+ * - Title/caption/header/footer state, sprites, `loadSkin`,
  *   annotations, and the export chain (`UgDiagram`/`AbstractPSystem`
  *   supers) stay unported — nothing in this closure consumes them.
+ *   The legend field and its accessors are ported: the class diagram's
+ *   `setLegend` override calls `super.setLegend` (cmc T1).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:84
  */
@@ -158,6 +163,19 @@ export abstract class TitledDiagram {
   /** @see TitledDiagram.java:125-127 */
   getNamespaceSeparator(): string | undefined {
     return this.namespaceSeparator;
+  }
+
+  /** @see TitledDiagram.java:94 */
+  private legend: DisplayPositioned = DisplayPositioned.none(HorizontalAlignment.CENTER, VerticalAlignment.BOTTOM);
+
+  /** @see TitledDiagram.java:235-238 */
+  getLegend(): DisplayPositioned {
+    return this.legend;
+  }
+
+  /** @see TitledDiagram.java:240-242 */
+  setLegend(legend: DisplayPositioned): void {
+    this.legend = legend;
   }
 
   /** @see TitledDiagram.java:133-135 */

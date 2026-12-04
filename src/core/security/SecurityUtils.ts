@@ -21,6 +21,9 @@
  */
 let allowJavascript = false;
 
+// Code review: only the javascript: scheme is neutralised in links (mirrors SecurityUtils.java:84-88,207-209); data: and
+// vbscript: hrefs pass through to the SVG. Revisit if untrusted diagram source is rendered into a context that honours
+// those schemes, or if SecurityProfile is documented as filtering link schemes.
 /** @see ~/git/plantuml/.../security/SecurityUtils.java:193-195 */
 function isJavascriptLink(url: string): boolean {
   return url

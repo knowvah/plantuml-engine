@@ -54,7 +54,7 @@ export interface ClassifierGeo {
   hideCircle?: boolean; // suppress the circle badge (hide circle directive)
   /**
    * G2 N7: true when `hide <entity|$tag|<<stereotype>>|*|@unlinked>`
-   * (`class-directives.ts#computeHiddenIds`) matched this classifier — the
+   * (core `CucaDiagram#isHidden`, read by `class-visibility.ts#hiddenClassIds`) matched this classifier — the
    * renderer skips ALL drawn content for it, but layout/uid numbering runs
    * exactly as if it were visible (matches jar: the entity keeps its svek
    * node/creationIndex slot, only its `<g class="entity">` disappears).
@@ -82,10 +82,6 @@ export interface ClassifierGeo {
   url?: UrlInfo;
   /** ccb D3: copied unchanged from `Classifier.quarkName` -- the name every entity comment prints. */
   quarkName?: string;
-  /** G2 N19: copied unchanged from `Classifier.syntheticIdName` (`ast.ts`'s
-   *  doc comment) — feeds `renderer.ts#linkIdForSvg`'s couple/lollipop
-   *  synthetic-name resolution. */
-  syntheticIdName?: string;
   /** G2 N19: copied unchanged from `Classifier.phantomSlot` (`ast.ts`'s doc
    *  comment) — feeds `renderer-uid.ts#buildClassUidPlan`'s phantom-rank
    *  bookkeeping. */

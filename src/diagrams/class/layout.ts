@@ -27,20 +27,19 @@
  * this file under the 500-line cap after adding shadow support.
  */
 
-import { memberPortionSuppressed } from './class-member-portion.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { layoutGraph as layout } from '../../core/graph-layout.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
 import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
-import { filterRemovedEntities, computeHiddenIds, computeRemovedRanks } from './class-directives.js';
-import { foldEffectiveActions } from './class-directives-removal.js';
+import { exportVisibility, portionShown } from './class-visibility.js';
+import { EntityPortion } from '../../core/abel/EntityPortion.js';
 import { collapseEmptyNamespacesFinal, packedGroupRanksField } from './class-namespace.js';
 import { mapNoteGeos, type NoteGeo } from './note-layout.js';
 import { markHiddenNotes } from './note-hidden.js';
 import { findFreestandingNoteConnectors } from './note-freestanding.js';
-import { measureClassifier, isMethodMember, type MeasuredClassifier } from './class-layout-helpers.js';
+import { measureClassifier, type MeasuredClassifier } from './class-layout-helpers.js';
 import { measureCircleInterface } from './class-layout-leaf-shapes.js';
 import { buildDotGraph, inNodeMapOrder } from './class-dot-graph.js';
 import { computeLeafDrawOrder } from './class-leaf-order.js';
@@ -103,20 +102,9 @@ function measureLeaf(
 }
 
 /**
- * Pre-measure every classifier, honoring "hide members" / "hide empty
- * members" / "hide empty fields" / "hide empty methods".
- *
- * G2 N10: `hide empty members` is NOT "hide the whole section when BOTH
- * compartments are empty" (the port's original reading) — upstream expands
- * it into TWO independent per-portion directives, one per compartment
- * (`CommandHideShowByGender.java:267-279`'s `emptyMembers` special case:
- * `hideOrShow(FIELD, emptyByGender(FIELD))` + `hideOrShow(METHOD,
- * emptyByGender(METHOD))`), so a classifier with fields but no methods gets
- * ONLY its (empty) methods compartment suppressed, fields stay fully drawn.
- * `hide empty fields`/`hide empty methods` map directly to one portion each
- * and were previously parsed into the AST but never consulted here at all
- * (dead directives) — jar-verified `mezucu-18-lozi106` (`hide empty
- * members` + a field-only class: jar draws ONE divider, not two).
+ * Pre-measure every classifier, each compartment suppressed when core's `showPortion` hides it
+ * (`EntityImageClass.java:90-91`, `EntityImageObject.java:109`): every hide/show portion command, in source order,
+ * with `hide empty members` already split into its two portions (`CommandHideShowByGender.java:267-279`).
  */
 export function preMeasureClassifiers(
   ast: ClassDiagramAST,
@@ -125,46 +113,12 @@ export function preMeasureClassifiers(
 ): Map<string, MeasuredClassifier> {
   const measuredMap = new Map<string, MeasuredClassifier>();
   for (const classifier of ast.classifiers) {
-    // A2s R2g: the directive fold is PER CLASSIFIER — a directive parsed
-    // inside a `package { }` reaches only that package's direct children
-    // (CommandHideShowByGender.java:272-273's byPackage AND; see
-    // class-directives-removal.ts#directiveAppliesTo).
-    const effectiveActions = foldEffectiveActions(ast.directives, classifier);
-    const hideMembers = effectiveActions.get('members') === 'hide';
-    const hideEmptyMembers = effectiveActions.get('empty members') === 'hide';
-    const hideEmptyFields = effectiveActions.get('empty fields') === 'hide';
-    const hideEmptyMethods = effectiveActions.get('empty methods') === 'hide';
-    // A2s F-A / A5: global `hide fields`/`hide methods` (G2 N27) suppress the
-    // WHOLE compartment, not just its rows -- upstream's `getBody` returns the
-    // fields-only / methods-only / empty block with NO `MethodsOrFieldsArea`
-    // at all for the hidden portion (jar-verified `vegubu-29-bomu147`: `hide
-    // methods` box is 40px, not 40px + the empty-compartment chrome).
-    // @see ~/git/plantuml/.../cucadiagram/BodierLikeClassOrObject.java:240-244
-    const hideFields = effectiveActions.get('fields') === 'hide';
-    const hideMethods = effectiveActions.get('methods') === 'hide';
-    const visibleMembers = classifier.members.filter((m) => m.hidden !== true);
-    // Object leaves route EVERY member into "fields" regardless of
-    // method-like syntax (`BodierLikeClassOrObject#getFieldsToDisplay`'s
-    // `type != LeafType.OBJECT` guard) — no separate methods compartment.
-    const isObjectLike = classifier.kind === 'object';
-    const fieldsEmpty = isObjectLike
-      ? visibleMembers.length === 0
-      : visibleMembers.filter((m) => !isMethodMember(m)).length === 0;
-    const methodsEmpty = isObjectLike ? true : visibleMembers.filter(isMethodMember).length === 0;
-    // G2 N26: entity-qualified `hide <entity> members|fields|attributes|methods` stamped these flags post-parse.
-    const globalFields = hideMembers || hideFields || ((hideEmptyMembers || hideEmptyFields) && fieldsEmpty);
-    const globalMethods = hideMembers || hideMethods || ((hideEmptyMembers || hideEmptyMethods) && methodsEmpty);
-    const suppressFields = memberPortionSuppressed(classifier, ast.directives, 'fields', globalFields);
-    const suppressMethods = memberPortionSuppressed(classifier, ast.directives, 'methods', globalMethods);
-    measuredMap.set(
-      classifier.id,
-      measureLeaf(classifier, theme, measurer, { fields: suppressFields, methods: suppressMethods }, ast.sprites),
-    );
+    const suppress = {
+      fields: !portionShown(classifier, EntityPortion.FIELD),
+      methods: !portionShown(classifier, EntityPortion.METHOD),
+    };
+    measuredMap.set(classifier.id, measureLeaf(classifier, theme, measurer, suppress, ast.sprites));
   }
-  // #lizard forgives -- pre-existing hide/show directive resolution (4
-  // independent boolean flags feeding 2 OR-chains); porting discipline
-  // forbids restructuring faithfully-ported logic during an unrelated
-  // change (CLAUDE.md "do not refactor while porting").
   return measuredMap;
 }
 
@@ -287,16 +241,9 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
   const degenerate = degenerateSingleClassifier(pageAst, measuredMap, ast.namespaces.length, theme, measurer);
   if (degenerate !== undefined) return degenerate;
 
-  // remove/restore exclusion at the layout-input boundary — the port's
-  // equivalent of upstream's export-time isRemoved() skips in
-  // GraphvizImageBuilder (printEntities:350, printGroups:413, link:230).
-  // Same object back when no remove directives exist (the common path).
-  // Everything below — dot graph, note synthesis, geo building — sees only
-  // the surviving entities, keeping edge-index alignment consistent.
-  const effAst = filterRemovedEntities(pageAst);
-  // cdd-T3 (A1 SB5): ranks filtering just dropped -- jar burned them at parse
-  // time, skipped only at EXPORT time (`computeRemovedRanks`'s doc comment).
-  const removedRanks = computeRemovedRanks(pageAst);
+  // cmc T8: the export's `isRemoved()` skips (GraphvizImageBuilder printEntities:350, printGroups:413, link:230), the
+  // ranks the removed rows had burned, then the empty-package mute and `isHidden()` (`class-visibility.ts`).
+  const { effAst, removedRanks, hiddenIds } = exportVisibility(pageAst);
 
   // Build dot graph (classifiers + notes flattened into root graph, D5)
   const { dotGraph, swappedEdges, noteParts, anchors, clusterIdByNs, kals, sametailByRelIndex, protectedIds } =
@@ -306,7 +253,6 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
 
   // Build position map from dot layout result
   const posMap = new Map(result.nodes.map((n) => [n.id, n]));
-  const hiddenIds = computeHiddenIds(effAst);
   const classifiers = buildClassifierGeos(effAst, measuredMap, posMap, { hiddenIds, theme, protectedIds });
   // cdd8 T1e: `DotStringFactory.java:414-420` polygon + its `LimitFinder` ink;
   // Smetana never calls `SvekNode#setPolygon`, so its hexagon draws no outline.
@@ -404,6 +350,7 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
   const notes: NoteGeo[] = markHiddenNotes(
     mapNoteGeos(effAst.notes, result, noteParts, { theme, measurer }, { freestandingConnectors, clusterRects }),
     hiddenIds,
+    effAst.notes,
   );
   const opaleNoteIds = new Set(notes.filter((n) => n.opale !== undefined).map((n) => n.id));
   const consumedEdgeIds = new Set(
@@ -436,7 +383,7 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
   // namespace-collapse, hide/show resolution, pre-measure, degenerate skip,
   // dot-graph build+layout, geo builders, final assembly), each step ALREADY
   // its own named helper (`class-geo-builders.ts`/`class-layout-helpers.ts`/
-  // `class-directives.ts`) -- one extra assembly-call line over the NLOC cap
+  // `class-visibility.ts`) -- one extra assembly-call line over the NLOC cap
   // after G2/N11's `assembleShiftedGeometry` split; not reducible further
   // without a step count no upstream boundary justifies.
 }

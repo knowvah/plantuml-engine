@@ -6,8 +6,6 @@
  * — pure move for the helpers, no behavior change beyond the T4 fix itself
  * (see CLASS_ID's own doc comment below).
  */
-import type { Classifier } from './ast.js';
-import { firstWithName } from './class-namespace.js';
 
 // Atom charset is upstream getClassIdentifier()'s `[%pLN_$]+` — Unicode
 // letter/number plus underscore and dollar (regex/Pattern2.java:56), NOT
@@ -21,8 +19,8 @@ const ID_ATOM = String.raw`[\p{L}\p{N}_$]+`;
 // syntactically-reserved one) OR `SEPARATOR_CHAR_DOUBLE` (`\\{2}|::`)
 // (`CommandLinkClass.java:81-95`), assembled into `getClassIdentifier()` =
 // `SEP?ATOM(?:SEP ATOM)*` (`:177-178`). The diagram's ACTUAL configured
-// separator only matters at SPLIT time (`idLeaf`/`splitOnSeparator`,
-// class-relationship-parser.ts, already correct) -- the MATCHING grammar
+// separator only matters at SPLIT time (core
+// `quarkInContext`, via `class-parse-entities.ts`/`class-ensure-classifier.ts`) -- the MATCHING grammar
 // accepts whatever separator character the source actually used,
 // generically, subsuming the previous `\.?` leading-root-marker special
 // case (a bare `.` is just one instance of SEPARATOR_CHAR_SINGLE now, not a
@@ -49,43 +47,37 @@ export function stripQuotes(s: string): string {
 }
 
 /**
- * A classifier id with an optional `::port` member-name suffix split off.
- * Exported for reuse by class-notes.ts — `note left of Class::member` uses
- * the same entity-ref grammar as a relationship endpoint's `Class::member`
- * (upstream: both ultimately resolve via `CucaDiagram` port-aware lookup).
- *
- * `nsSep` is the diagram's CONFIGURED namespace separator (`state
- * .namespaceSeparator`); `classifiers` is every classifier declared so far.
- * Two upstream guards (both in `CommandLinkClass.executeArg`) suppress the
- * `entity::port` split, in order:
- *  - when `nsSep` is itself `::`, `getPortId`/`removePortId` unconditionally
- *    disable the split — a `::` inside a reference is always a namespace
- *    join in that case, never a port marker;
- *  - otherwise, when the WHOLE raw endpoint already matches an existing
- *    classifier's simple/leaf name (`firstWithName(ent1String) != null`,
- *    line 309/314), the reference resolves to that classifier as-is — a
- *    class explicitly DECLARED with a literal `::` in its name (`class
- *    Role::BadPix` under the default `.` separator, where `::` is just
- *    ordinary name characters, not a separator) must resolve as itself when
- *    later referenced, not get mis-split into a port reference.
- * Both default to values that preserve the unconditional split (`null`/`[]`)
- * for the one caller (class-notes.ts) that does not thread the diagram's
- * separator/classifiers through yet.
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:298-316 (removePortId/getPortId)
- * @see ~/git/plantuml/.../classdiagram/command/CommandLinkClass.java:306-317
+ * What a link endpoint's `::` port split asks of the diagram (`CommandLinkClass.java:316-321`): the quark already
+ * named by the whole endpoint, and the core port split. The parser passes its `ClassDiagram` (cmc T10).
  */
-export function splitEndpointPort(
-  endpoint: string,
-  nsSep: string | null = null,
-  classifiers: readonly Classifier[] = [],
-): { id: string; port?: string } {
-  // `diagram.cleanId(arg.get("ENT1", 0))` strips the quotes BEFORE the `::` test
-  // (`CommandLinkClass.java:303-310`), so a quoted `"Customer::Account"` is split into entity and port just like a
-  // bare one.
+export interface QuarkNames {
+  firstWithName(name: string): unknown;
+  getPortId(id: string): string | undefined;
+  removePortId(id: string): string;
+}
+
+/**
+ * A link endpoint with its `::port` split off as `CommandLinkClass#executeArg` does (`:303-321`): `cleanId` strips
+ * the quotes, and only an endpoint containing `::` that names no existing quark is split, by the diagram's
+ * `getPortId`/`removePortId` (which keep the whole id under `set separator ::`).
+ * @see ~/git/plantuml/.../classdiagram/command/CommandLinkClass.java:303-321
+ */
+export function splitLinkEndpoint(endpoint: string, quarks: QuarkNames): { id: string; port?: string } {
   const raw = endpoint.startsWith('"') ? stripQuotes(endpoint) : endpoint;
-  if (nsSep === '::') return { id: raw };
+  if (!raw.includes('::') || quarks.firstWithName(raw) !== undefined) return { id: raw };
+  const port = quarks.getPortId(raw);
+  return { id: quarks.removePortId(raw), ...(port !== undefined ? { port } : {}) };
+}
+
+/**
+ * A note target with its `::member` split off: `note <pos> of Class::member` is a member tip
+ * (`NameAndCodeParser.codeWithMemberForClass`, `CommandFactoryTipOnEntity`), split at the first `::`; the quotes
+ * are stripped first.
+ * @see ~/git/plantuml/.../command/note/CommandFactoryTipOnEntity.java:85-106
+ */
+export function splitEndpointPort(endpoint: string): { id: string; port?: string } {
+  const raw = endpoint.startsWith('"') ? stripQuotes(endpoint) : endpoint;
   const sepIdx = raw.indexOf('::');
   if (sepIdx === -1) return { id: raw };
-  if (firstWithName(classifiers, nsSep, raw) !== undefined) return { id: raw };
   return { id: raw.slice(0, sepIdx), port: raw.slice(sepIdx + 2) };
 }

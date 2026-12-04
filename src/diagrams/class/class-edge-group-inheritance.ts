@@ -4,7 +4,8 @@
  * computation. Split out of `class-edge-geo.ts` (500-line hook cap) --
  * a pure move, `class-edge-geo.ts` imports every symbol below.
  */
-import type { Relationship } from './ast.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import type { ClassDiagramAST, Relationship } from './ast.js';
 import type { LinkDecor } from './class-relationship-ast.js';
 import { EDGE_DECORATION_MAP, type EdgeDecoration } from './class-dot-edges.js';
 import { strokeForStyle } from '../../core/svek/svek-edge-stroke.js';
@@ -12,6 +13,23 @@ import type { SametailGeo } from './class-geo-edge-extras.js';
 import type { EdgeGeo } from './layout.js';
 
 export { EDGE_DECORATION_MAP };
+
+/** The ids of a page's bound records by entity: what `link.getEntity1()`/`getEntity2()` name in layout (cmc T10). */
+export function recordIdsByEntity(ast: ClassDiagramAST): ReadonlyMap<Entity, string> {
+  const ids = new Map<Entity, string>();
+  for (const r of [...ast.classifiers, ...ast.namespaces]) if (r.entity !== undefined) ids.set(r.entity, r.id);
+  return ids;
+}
+
+/** A link's two ends as record ids, in the core link's own order (`getEntity1()`, `getEntity2()`). */
+export type LinkEndIds = readonly [string | undefined, string | undefined];
+
+/** {@link LinkEndIds} of a record: none on a record built without a diagram. */
+export function linkEndIds(rel: Relationship, ids: ReadonlyMap<Entity, string>): LinkEndIds {
+  const link = rel.link;
+  if (link === undefined) return [undefined, undefined];
+  return [ids.get(link.getEntity1()), ids.get(link.getEntity2())];
+}
 
 /**
  * G2 N26: `-[#color]->`/`-[bold]->`/`-[thickness=N]->` bracket-modifier
@@ -87,7 +105,7 @@ export class MissingSametailContactError extends Error {
  * `LinkStyle.NORMAL()` (`decoration/LinkType.java:71-72`'s 2-arg ctor,
  * always solid); only `stereotypeTags` survives (a link's `<<tag>>` is a
  * SEPARATE draw upstream, unrelated to `getType()`). `sametail` carries
- * the protected parent's classifier id (`Relationship.idEntity1FullId`,
+ * the protected parent's classifier id (`ends[0]`,
  * upstream's `link.getEntity1()` -- `dot/DotData.java:126`) and its RAW
  * spline contact point (`normalizedPts[0]`, entity1's end -- mirrors
  * `SvekEdge#getStartContactPoint()`, `dot/Neighborhood.java:74-76`) for
@@ -99,6 +117,7 @@ export function groupInheritanceOverride(
   i: number,
   sametailByRelIndex: ReadonlyMap<number, string> | undefined,
   normalizedPts: ReadonlyArray<{ x: number; y: number }>,
+  ends: LinkEndIds,
 ): { dashed: false; decor: 'none'; strokeExtra: Pick<EdgeGeo, 'stereotypeTags'>; sametail?: SametailGeo } | undefined {
   if (sametailByRelIndex?.has(i) !== true) return undefined;
   const strokeExtra =
@@ -113,7 +132,7 @@ export function groupInheritanceOverride(
   // center, null)` throws (`Neighborhood.java:151`) -- the jar's crash page.
   // The port's lost edge is an empty point list (`dot-engine` result).
   if (contact === undefined) throw new MissingSametailContactError(rel.from, rel.to);
-  const sametail = rel.idEntity1FullId !== undefined ? { parentId: rel.idEntity1FullId, contact } : undefined;
+  const sametail = ends[0] !== undefined ? { parentId: ends[0], contact } : undefined;
   return { dashed: false, decor: 'none', strokeExtra, ...(sametail !== undefined ? { sametail } : {}) };
 }
 
@@ -145,14 +164,14 @@ function leafContactAt(
 }
 
 export function computeLeafContacts(
-  rel: Relationship,
+  ends: LinkEndIds,
   protectedIds: ReadonlySet<string> | undefined,
   grouped: ReturnType<typeof groupInheritanceOverride>,
   drawnPts: ReadonlyArray<{ x: number; y: number }>,
 ): SametailGeo[] | undefined {
   if (protectedIds === undefined || protectedIds.size === 0) return undefined;
-  const start = leafContactAt(rel.idEntity1FullId, drawnPts[0], protectedIds, grouped !== undefined);
-  const end = leafContactAt(rel.idEntity2FullId, drawnPts[drawnPts.length - 1], protectedIds, false);
+  const start = leafContactAt(ends[0], drawnPts[0], protectedIds, grouped !== undefined);
+  const end = leafContactAt(ends[1], drawnPts[drawnPts.length - 1], protectedIds, false);
   const out = [start, end].filter((c): c is SametailGeo => c !== undefined);
   return out.length > 0 ? out : undefined;
 }

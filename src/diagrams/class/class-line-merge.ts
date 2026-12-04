@@ -2,7 +2,7 @@
  * Standalone-`{` line merging for the class parser's pre-dispatch pass.
  *
  * Split out of `parser.ts` to keep that file within the module line budget
- * (same precedent as `class-directives.ts`'s own header note) when A2s F-A /
+ * when A2s F-A /
  * A3 grew `mergeStandaloneBraces` — no behavior lives here that `parser.ts`
  * did not previously own.
  *

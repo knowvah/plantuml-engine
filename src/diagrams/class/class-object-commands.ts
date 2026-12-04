@@ -30,22 +30,20 @@
  * @see ~/git/plantuml/.../objectdiagram/ClassDiagramFactory.java (registration)
  */
 
+import { ColorType } from '../../core/abel/ColorType.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { addUrl, BAD_COLOR, classStereotypeOf, colorAccepted, refuseBadColor } from './class-entity-attributes.js';
 import type { Classifier, Member, Visibility } from './ast.js';
 import { parseUrlBracket } from './class-url.js';
-import { resolveReference } from './class-namespace.js';
 import { ensureClassifier, type ParseState } from './parser.js';
-import { quarkName } from './class-map-commands.js';
-import { refuse } from '../../core/parse-refusal.js';
-import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { refusesAsBareColor } from '../../core/klimt/color/HColorSet.js';
+import { boundEntityOf, leafAt, quarkAt } from './class-ensure-classifier.js';
+import { HColorSet, refusesAsBareColor } from '../../core/klimt/color/HColorSet.js';
 // The canonical `' = '` spelling is shared with `class-object-sizing.ts
 // #formatObjectMemberText`, the other half of the round-trip; it lives in the
 // leaf `class-object-display.ts` because this module is in an import cycle
 // with `parser.ts`. See that constant's own doc comment.
 import { CANONICAL_OBJECT_SEPARATOR } from './class-object-display.js';
-
-/** `CommandExecutionResult.badColor()` (`command/CommandExecutionResult.java:85-86`): a colour `getColor` refuses. */
-const BAD_COLOR = CommandExecutionResult.badColor();
+import { refuseExecution } from './class-parse-state.js';
 
 // ---------------------------------------------------------------------------
 // Grammar fragments (NameAndCodeParser.nameAndCode() + ColorParser.exp1())
@@ -215,42 +213,48 @@ function parseObjectMatch(match: RegExpExecArray): ObjectMatch {
  * re-declaration and the auto-created-endpoint case above, since both leave
  * `quark.getData() != null`.
  *
- * The resolved id is computed via `resolveReference` (the same helper
- * `ensureClassifier` uses internally) BEFORE calling `ensureClassifier`,
- * because `ensureClassifier`'s return value alone cannot distinguish
- * "found existing" from "just created" — the duplicate check needs that
- * distinction, `ensureClassifier` does not expose it.
+ * The quark resolves once (`quarkFor`) and its `getData()` answers the duplicate check before `leafAt` creates
+ * (cmc T4).
  */
 function applyObjectDecl(state: ParseState, match: RegExpExecArray): void {
   const { rawId, rawDisplay, stereotype, url, color } = parseObjectMatch(match);
 
-  const { id } = resolveReference({
-    namespaces: state.ast.namespaces,
-    sep: state.namespaceSeparator,
-    activeNamespace: state.activeNamespace,
-    name: rawId,
-    display: rawDisplay,
-    classifiers: state.ast.classifiers,
-    reuseExistingChild: true,
-  });
-  if (state.classifierIndex.has(id)) {
+  const quark = quarkAt(state, rawId, true); // `CommandCreateEntityObject.java:122`, the throwing lookup
+  if (quark.getData() !== undefined) {
     // `CommandCreateEntityObject.java:121-122`: `error("Object already exists: " + quark.getName())`, the short name.
-    const at = state.currentLine ?? 0;
-    state.executionRefusal = refuse('execution', at, at, `Object already exists: ${quarkName(state, rawId)}`);
+    refuseExecution(state, `Object already exists: ${quark.getName()}`);
     return;
   }
 
-  const classifier = ensureClassifier(state, rawId, 'object', rawDisplay, true);
+  const classifier = leafAt(state, quark, rawId, { kind: 'object', display: rawDisplay });
   if (stereotype !== undefined) classifier.stereotype = stereotype;
   applyObjectUrl(classifier, url);
   // `CommandCreateEntityObject.java:145-147`: the whole capture goes to the throwing `getColor`, which
   // `SingleLineCommand2.java:176-179` turns into `badColor()`.
   if (color !== undefined && refusesAsBareColor(color)) {
-    const at = state.currentLine ?? 0;
-    state.executionRefusal = refuse('execution', at, at, BAD_COLOR.getError(), BAD_COLOR.getScore());
+    refuseExecution(state, BAD_COLOR.getError(), BAD_COLOR.getScore());
     return;
   }
   if (color !== undefined) classifier.color = color;
+  // cmc T6: the entity's stereotype, url and background (`CommandCreateEntityObject.java:131-147`); `getColor` throws on
+  // an unknown name, the command's `badColor()`.
+  if (!applyObjectAttributes(state, boundEntityOf(classifier), { stereotype, url, color }))
+    refuseBadColor(state, false);
+}
+
+/** `CommandCreateEntityObject`'s stereotype, url and background; false when the colour is unknown. */
+function applyObjectAttributes(state: ParseState, entity: Entity, written: ObjectWritten): boolean {
+  if (written.stereotype !== undefined) entity.setStereotype(classStereotypeOf(`<<${written.stereotype}>>`));
+  addUrl(state.diagram, entity, written.url);
+  const color = written.color;
+  if (color === undefined) return true;
+  return colorAccepted(() => entity.setSpecificColorTOBEREMOVED(ColorType.BACK, HColorSet.instance().getColor(color)));
+}
+
+interface ObjectWritten {
+  readonly stereotype?: string | undefined;
+  readonly url?: string | undefined;
+  readonly color?: string | undefined;
 }
 
 /**
@@ -276,6 +280,9 @@ function applyObjectMultilineOpen(state: ParseState, match: RegExpExecArray): vo
     return;
   }
   if (color !== undefined) classifier.color = color;
+  // cmc T6: `executeArg0`'s stereotype and background, no url (`CommandCreateEntityObjectMultilines.java:170-180`).
+  if (classifier.entity !== undefined && !applyObjectAttributes(state, classifier.entity, { stereotype, color }))
+    return refuseBadColor(state, true);
   state.pendingBodyId = classifier.id;
 }
 

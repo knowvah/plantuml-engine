@@ -4,17 +4,23 @@
  * `import { ..., type ParseState } from './parser.js'` site is unchanged.
  */
 
-import type { ParseRefusal } from '../../core/parse-refusal.js';
+import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
-import type { ClassDiagramAST } from './ast.js';
-import type { PendingNote, TipGroupSeenSet } from './class-notes.js';
-import type { TogetherEvent, TogetherFrame } from './class-together.js';
+import type { ClassDiagramAST, Classifier } from './ast.js';
+import type { PendingNote } from './class-notes.js';
+import type { ClassDiagram } from './ClassDiagram.js';
 
 export interface ParseState {
   ast: ClassDiagramAST;
-  /** Map from classifier id to its index in ast.classifiers. */
-  classifierIndex: Map<string, number>;
+  /**
+   * cmc D7: the current page's diagram, which owns the model -- the quark namespace, the entities, the group and
+   * together stack, `cpt1`, `lastEntity`, the separator and the pragma. One per page (`newpage` builds a fresh one),
+   * never module-scoped (a `{{ }}` embed re-enters the parser).
+   */
+  diagram: ClassDiagram;
+  /** Builds the next page's diagram (`newpage`, `CommandNewpage.java:77-88`): the block's source, a fresh model. */
+  newDiagram: () => ClassDiagram;
   /**
    * When non-null we are inside an open brace body for this classifier id.
    * Lines are parsed as member definitions until `}` closes it.
@@ -30,11 +36,6 @@ export interface ParseState {
    * body close and on `newpage`.
    */
   pendingJsonLines: string[];
-  /**
-   * When non-null we are inside a namespace block.
-   * New classifiers get this namespace assigned.
-   */
-  activeNamespace: string | null;
   /**
    * `allowmixing` / `allow_mixing` seen in this block. Upstream's
    * `CommandAllowMixing` flips exactly this flag on `ClassDiagram`, and
@@ -81,8 +82,6 @@ export interface ParseState {
    */
   pendingBodyRefusal?:
     { readonly message: string; readonly score?: number; readonly jsonLines?: string[] | undefined } | undefined;
-  /** odd T4a: the hide/show commands seen so far (`class-hideshow-dispatch.ts`). */
-  hideShowSeq?: number;
   /**
    * dss T3b: how deep inside a `{{ ... }}` embedded diagram the open brace body is. While above 0 no line is the
    * body's closing `}`: `PSystemCommandFactory.addOneSingleLineManageEmbedded2` (`:288-307`) swallows the whole
@@ -109,16 +108,6 @@ export interface ParseState {
    */
   pendingNoteTags: string[];
   /**
-   * The namespace separator for splitting dotted ids into nested namespaces.
-   * Defaults to `.` (AbstractEntityDiagram.java:88); `set namespaceSeparator`
-   * or `set separator` overrides it, and `none` (→ null) disables splitting.
-   */
-  namespaceSeparator: string | null;
-  /** `!pragma useIntermediatePackages` (default true). False packs every
-   *  single-child group at end of parse (`class-namespace-pack.ts`,
-   *  `ClassDiagram.java:84-85`); resolution is unaffected. */
-  intermediatePackages: boolean;
-  /**
    * Namespace id → usymbol for *descriptive* containers (`rectangle`/`component`/
    * `stack`/… opened with a `{` body — not a plain `package`). Used on `}` close
    * to convert an EMPTY descriptive container into a rect leaf (upstream renders
@@ -131,61 +120,11 @@ export interface ParseState {
    *  effective id; consumed and cleared by `closeContainer`. */
   pendingContainerTags: Map<string, string[]>;
   /**
-   * Enclosing-container ids saved when a brace container opens, so a `}`
-   * restores the parent container. The flat `activeNamespace` alone cannot nest
-   * brace-delimited containers (`package { rectangle { … } }`).
-   */
-  namespaceStack: (string | null)[];
-  /**
-   * Namespace ids active when each open `together {` block started
-   * (CommandTogether → CucaDiagram#gotoTogether pushes a Together entry on
-   * the same stacks list as groups). Lets the `}` handler pop the innermost
-   * together instead of the enclosing namespace — see closeBraceScope
-   * (class-container.ts).
-   */
-  togetherStack: TogetherFrame[];
-  /**
-   * cdd3-T18: `currentTogether()` before each dispatched line, recorded only
-   * when it changes: `at` is `creationCounter.value` at that point. An entity
-   * whose `creationIndex` follows an entry was created under its `id`
-   * (`class-together.ts#resolveTogetherMembers`). Reset on `newpage`.
-   */
-  togetherEvents: TogetherEvent[];
-  /**
-   * The most recently created entity's id — classifier OR note (upstream
-   * `CucaDiagram#lastEntity`, set unconditionally by every `reallyCreateLeaf`
-   * call). Used to resolve a `note <pos>` line whose `of <Entity>` clause is
-   * omitted. `null` before any entity has been created, or right after a
-   * `newpage` resets the diagram.
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:140,218-228,675-676
-   */
-  lastEntity: string | null;
-  /**
-   * Completed pages, in source order, accumulated by `newpage`
-   * (upstream `NewpagedDiagram`). Does NOT include the in-progress
-   * `state.ast` — that is appended once parsing finishes.
+   * Completed pages' projections, in source order, accumulated by `newpage`
+   * (upstream `NewpagedDiagram`'s diagram list, cmc D7). Does NOT include the
+   * in-progress page -- that is projected once parsing finishes.
    */
   pages: ClassDiagramAST[];
-  /**
-   * G2 N2 (mechanism 3, entity/cluster/link `<g>` wrapping + uid
-   * assignment): shared parse-time creation counter, mirroring upstream
-   * `CucaDiagram#cpt1` (`AtomicInteger`, `getUniqueSequenceValue()`).
-   * Stamped onto `Classifier.creationIndex`/`Namespace.creationIndex`/
-   * `Relationship.creationIndex` at their respective creation chokepoints
-   * (`ensureClassifier` below, `ensureNamespaceChain`, and the primary
-   * relationship-dispatch site in `class-commands.ts`) — see those
-   * fields' own doc comments for the exact/fallback gate this feeds.
-   * Reset on `newpage` (a fresh page is a fresh upstream `CucaDiagram`).
-   */
-  creationCounter: { value: number };
-  /**
-   * G2 N53: shared parse-time dedup set for member-tip note groups -- see
-   * `ClassNote.tipGroupPhantomIndex`'s doc comment (ast.ts) and
-   * `class-notes.ts#TipGroupSeenSet`. Reset alongside `creationCounter` on
-   * `newpage` (a fresh page is a fresh upstream `CucaDiagram`, with its own
-   * fresh `identTip` Quark namespace).
-   */
-  tipGroupsSeen: TipGroupSeenSet;
   /**
    * G2 N9: 0-indexed source line of the CURRENT line being dispatched
    * (`UmlSource.linePositions[i]`, minimal "command-dispatch level"
@@ -254,3 +193,35 @@ export interface PendingMultilineElement {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * The record whose brace body is open (`pendingBodyId`), or undefined: a refused duplicate's `''` sentinel, or a
+ * reference to a group or note, which holds no classifier record (D6).
+ */
+export function pendingBodyRecord(state: ParseState): Classifier | undefined {
+  return state.pendingBodyId === null ? undefined : recordById(state, state.pendingBodyId);
+}
+
+/** The classifier record whose id is `id` (one per quark holding a leaf), or undefined. */
+export function recordById(state: ParseState, id: string): Classifier | undefined {
+  return state.diagram.classifierWithId(id);
+}
+
+/**
+ * The command's `CommandExecutionResult.error(message)` at the dispatched line: score 0 unless the result carries one
+ * (`CommandExecutionResult.java:81-83`). A block with no position data leaves `currentLine` undefined (see its doc),
+ * and refuses at line 0.
+ */
+export function refuseExecution(state: ParseState, message: string, score = 0): void {
+  const at = state.currentLine ?? 0;
+  state.executionRefusal = refuse('execution', at, at, message, score);
+}
+
+/**
+ * A line the matched command's Java regex rejects: no command takes it, so `PSystemCommandFactory.java:169-175`
+ * builds "Syntax Error?" at it, as `parser.ts#buildSyntaxRefusal` does for a line no pattern matched.
+ */
+export function refuseSyntax(state: ParseState): void {
+  const at = state.currentLine ?? 0;
+  state.executionRefusal = refuse('syntax', at, at, syntaxErrorMessageOf(state.currentRawLine?.trim() ?? ''));
+}

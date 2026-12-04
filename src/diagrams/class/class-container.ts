@@ -12,22 +12,25 @@
  * under it (`namespace f1 {}` … `namespace f1.function { class Fox }` — `f1`
  * is empty at ITS OWN close, not empty once `f1.function` exists under it).
  * Collapsing `f1` eagerly here would strand it as a classifier while a LATER
- * `ensureNamespaceChain` call for `f1.function` recreates a fresh, disconnected
- * `f1` namespace — a stray duplicate node with no way to reconcile the two
- * without re-scanning the whole array. Confirmed via regression on the oracle
+ * `namespace f1.function` opener (`class-group-entities.ts#openNamespaceBlock`)
+ * finds a leaf where its parent group should be. Confirmed via regression on the oracle
  * DOT for delano-03-xino845/faxoga-34-moja699/jabeme-35-logi109 (all reopen a
  * previously-empty-closed namespace) when this collapse was broadened to
  * plain containers. The general (reopen-safe) collapse for plain
  * `package`/`namespace` instead runs ONCE on the fully-parsed AST, at the
  * layout-input boundary — see `collapseEmptyNamespacesFinal`
  * (class-namespace.ts), called from `layout.ts` alongside
- * `filterRemovedEntities` — mirroring upstream's real timing:
+ * `exportVisibility` — mirroring upstream's real timing:
  * `GraphvizImageBuilder#printGroups` (svek/GraphvizImageBuilder.java:406-419)
  * mutes an empty `GroupType.PACKAGE` to `LeafType.EMPTY_PACKAGE` at
  * DOT-export time, on the complete diagram model, not per-block-close.
  */
+import { applyGroupAttributes } from './class-entity-attributes.js';
 import type { ParseState } from './parser.js';
-import { splitOnSeparator, ensureNamespaceChain, collapseEmptyNamespace, qualifiedId } from './class-namespace.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import type { Namespace } from './ast.js';
+import { collapseIfEmpty, openNamespaceBlock } from './class-group-entities.js';
+import { namespaceRecordOf } from './class-parse-entities.js';
 import { NOTE_URL, NOTE_COLOR } from './class-notes.js';
 import { stripQuotes } from './class-relationship-parser.js';
 import { parseTagTokens } from './class-declaration-parser.js';
@@ -36,205 +39,35 @@ import { Pragma } from '../../core/skin/Pragma.js';
 // T11: split out to keep this file under the line cap; re-exported below
 // so existing/expected `from './class-container.js'` import sites work.
 import { setNamespaceUrl, setNamespaceColor } from './class-namespace-decorations.js';
-import { joinGroupTogether } from './class-together.js';
-export { setNamespaceUrl, setNamespaceColor };
+import { refuseExecution } from './class-parse-state.js';
+export { setNamespaceUrl, setNamespaceColor, openNamespaceBlock };
 
 /**
- * Quark collision: a `package`/`namespace` block reuses the SAME name as an
- * already-declared classifier at the same qualified position (e.g. `class
- * Toto` then `package Toto { class Titi }`). Upstream's Quark tree has one
- * node per qualified name shared by leaves and groups (Quark.java:134-141,
- * `getDirectChild` returns the EXISTING child rather than creating a new
- * one); `CucaDiagram#gotoGroup` (CucaDiagram.java:342-363) finds the quark's
- * data already set (the leaf `Toto` entity) and calls
- * `ent.muteToGroupType(type)` (abel/Entity.java:201-204) — mutating that SAME
- * entity into a group in place, rather than creating a second entity. The
- * leaf's own node therefore never reaches DOT; only its (now-)children do.
- * Ported as: drop the pre-existing classifier before registering the
- * namespace at the same id, so no node is emitted for it and its former
- * top-level slot is simply superseded by the cluster.
+ * A descriptive container's `}`: the container takes its usymbol, and an empty one is drawn as a leaf from here on
+ * (`collapseIfEmpty`): the usymbol, the opener's `$tags` (`CommandPackageWithUSymbol.java:214`) and its display with
+ * `\n` resolved. A plain package/namespace is left to `collapseEmptyNamespacesFinal` at layout (module doc).
  */
-/** Returns the muted classifier's own `creationIndex` (undefined when
- *  nothing was muted, or the muted row never had one) -- G2 N8, so the
- *  caller can hand it to the replacement `Namespace` instead of letting it
- *  consume a brand-new counter slot (see `ensureNamespaceChain`'s
- *  `reuseCreationIndex` param doc, class-namespace.ts). */
-function muteClassifierToGroup(state: ParseState, effectiveId: string): number | undefined {
-  const idx = state.classifierIndex.get(effectiveId);
-  if (idx === undefined) return undefined;
-  const creationIndex = state.ast.classifiers[idx]!.creationIndex;
-  state.ast.classifiers.splice(idx, 1);
-  state.classifierIndex.delete(effectiveId);
-  for (const [id, i] of state.classifierIndex) {
-    if (i > idx) state.classifierIndex.set(id, i - 1);
-  }
-  for (const ns of state.ast.namespaces) {
-    const pos = ns.classifiers.indexOf(effectiveId);
-    if (pos !== -1) ns.classifiers.splice(pos, 1);
-  }
-  return creationIndex;
-}
-
-/**
- * Which same-line `X {}` command opened a block, for the title it gives a dotted name. Unlike their opening-brace
- * siblings (`display = quark.getName()`, `CommandPackage.java:160`, `CommandNamespace.java:117`), the empty forms
- * name the leaf in full: `CommandPackageEmpty` passes the dotted name as typed (`idShort`, `:127-139`, so
- * `package java.lang {}` shows `java.lang`) and `CommandNamespaceEmpty` the quark's qualified name (`:113`).
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandPackageEmpty.java:119-139
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandNamespaceEmpty.java:105-115
- */
-export type EmptyBlockForm = 'package' | 'namespace';
-
-/**
- * Open a `package`/`namespace`/descriptive-container block: mark it the active
- * container, splitting a dotted name into a nested chain. All map to the same
- * GroupType.PACKAGE container upstream; the USymbol difference does not affect
- * DOT cluster structure. A dotted id is qualified under the enclosing
- * container unless its first segment already names an EXISTING top-level
- * namespace — `qualifiedId` (class-namespace.ts) ports this exact
- * `CucaDiagram#quarkInContextSafe` rule (CucaDiagram.java:248-286) shared
- * with classifier-reference resolution, so two `package ddf.sub {}` blocks
- * under two different enclosing packages build two independent `ddf`
- * clusters instead of merging into one global `ddf` (tibatu-28-jiro743).
- */
-export function openNamespaceBlock(state: ParseState, id: string, display: string, emptyForm?: EmptyBlockForm): string {
-  // Restore point for the enclosing container on the matching `}`.
-  const enclosing = state.activeNamespace;
-  state.namespaceStack.push(enclosing);
-
-  const sep = state.namespaceSeparator ?? '.';
-  const ns = state.ast.namespaces;
-  const effectiveId = qualifiedId(id, enclosing, state.namespaceSeparator, ns);
-  const created = !ns.some((n) => n.id === effectiveId);
-  const mutedCreationIndex = muteClassifierToGroup(state, effectiveId);
-  // cdd3-T18: `gotoGroup` sets `currentTogether()` on a group it creates.
-  joinGroupTogether(state, effectiveId, created, mutedCreationIndex);
-  // G2 N8: thread the muted classifier's OWN creationIndex to whichever
-  // namespace path below actually creates the `effectiveId` group, so it
-  // reuses that slot instead of consuming a fresh one (see
-  // `ensureNamespaceChain`'s `reuseCreationIndex` doc comment).
-  const reuseCreationIndex =
-    mutedCreationIndex !== undefined ? { id: effectiveId, creationIndex: mutedCreationIndex } : undefined;
-
-  const segments = splitOnSeparator(effectiveId, state.namespaceSeparator);
-  if (segments !== null) {
-    // A2s R2d (rakuci-96-tuti371): a nested container's id qualifies to a
-    // dotted path, and `ensureNamespaceChain` creates each level with
-    // `display: seg` -- losing an explicit quoted display (`rectangle " YY "
-    // as YYY {`). Upstream threads the DISPLAY capture verbatim into
-    // `gotoGroup`, which sets it on the NEWLY-created group only (an
-    // existing group keeps its display -- `setDisplay` runs under
-    // `quark.getData() == null`). Mirror both halves: override the chain
-    // leaf's display iff the caller passed a display distinct from the id
-    // (a bare/dotted name keeps segment semantics) AND this call created it.
-    // @see ~/git/plantuml/.../descdiagram/command/CommandPackageWithUSymbol.java:182-198
-    // @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:349-355
-    const existedBefore = ns.some((n) => n.id === effectiveId);
-    state.activeNamespace = ensureNamespaceChain(ns, sep, segments, state.creationCounter, reuseCreationIndex);
-    if (!existedBefore && (display !== id || emptyForm !== undefined)) {
-      const leaf = ns.find((n) => n.id === state.activeNamespace);
-      if (leaf !== undefined) leaf.display = emptyForm === 'namespace' ? effectiveId : display;
-    }
-    return state.activeNamespace;
-  }
-  state.activeNamespace = effectiveId;
-  if (ns.find((n) => n.id === effectiveId) === undefined) {
-    // G2 N2 (mechanism 3): a non-dotted namespace open bypasses
-    // ensureNamespaceChain's own chokepoint -- stamp creationIndex here
-    // too, same counter, same semantics (see ast.ts#Classifier
-    // .creationIndex's doc comment). G2 N8: reuse the muted classifier's
-    // own index (see `reuseCreationIndex` above) instead of bumping the
-    // counter, when applicable.
-    let creationIndex: number;
-    if (reuseCreationIndex !== undefined) {
-      creationIndex = reuseCreationIndex.creationIndex;
-    } else {
-      state.creationCounter.value += 1;
-      creationIndex = state.creationCounter.value;
-    }
-    // cdd5-T4e: nest under the current group when `sep === null` too (CucaDiagram.java:252-256).
-    const parentId = enclosing !== null ? { parentId: enclosing } : {};
-    // ccb D3: the quark `quarkInContextSafe` makes for an unsplit name is `child(id)` of the current group.
-    ns.push({ id: effectiveId, display, quarkName: id, classifiers: [], creationIndex, ...parentId });
-  }
-  // #lizard forgives -- pre-existing 32 NLOC / 7 CCN (unchanged by A2s F-G;
-  // the branch structure ports CucaDiagram#quarkInContextSafe + G2 N8's
-  // creationIndex reuse and must not be refactored mid-port).
-  return effectiveId;
-}
-
-/**
- * On `}` close of the namespace `nsId`: if it is an EMPTY descriptive container,
- * drop the (member-less) namespace and add a `descriptive` rect-leaf classifier
- * in its place, carrying the container's USymbol. A non-empty descriptive
- * container is left as a cluster. A no-op for any other container kind (plain
- * `package`/`namespace`) — see the file doc for why that collapse is deferred
- * to `collapseEmptyNamespacesFinal`. Delegates the actual collapse to
- * `collapseEmptyNamespace` (class-namespace.ts), shared with the same-line
- * `X {}` path.
- */
-export function closeContainer(state: ParseState, nsId: string): void {
-  const usymbol = state.descriptiveContainers.get(nsId);
+export function closeContainer(state: ParseState, group: Entity): void {
+  const ns = namespaceRecordOf(state.diagram, group);
+  const usymbol = state.descriptiveContainers.get(ns.id);
   if (usymbol === undefined) return;
-  const ns = state.ast.namespaces.find((n) => n.id === nsId);
-  if (ns === undefined) return;
-
-  // cdd2-T7b (R-8, `lojiga-09-meka859`): upstream's `gotoGroup(location,
-  // ident, display, GroupType.PACKAGE, usymbol)`
-  // (`CommandPackageWithUSymbol.java:197-198`) stamps the group's `USymbol`
-  // UNCONDITIONALLY at open time, whether the container ends up empty or
-  // not -- there is no upstream branch that withholds it from a non-empty
-  // cluster. This port's own OPEN-time handler
-  // (`class-command-containers.ts` rule 5b') only records the keyword into
-  // `state.descriptiveContainers` (consumed below for the empty->leaf
-  // collapse), never onto the `Namespace` itself, so a non-empty `stack a {
-  // ... }` carried `usymbol: undefined` through to `NamespaceGeo` and the
-  // render dispatch fell through to the generic folder-tab outline
-  // (`class-namespace-shape.ts#renderNamespaceFolder`) instead of
-  // `USymbolStack`'s own `asBig` chrome
-  // (`class-namespace-usymbol-shape.ts#renderNamespaceUSymbol`).
-  //
-  // Unconditional for every `USYMBOL_NAMES` keyword (mirrors upstream's own
-  // unconditional stamp exactly -- no per-keyword special case): widening
-  // past `stack` reaches `USymbolComponent`/`USymbolRectangle`'s `asBig`
-  // chrome for the first time via a NON-empty direct-keyword container
-  // (previously only the GATED `package X <<Node>>` route,
-  // `applyNamespaceUsymbol`, exercised it) and moves two ALREADY-diverged
-  // fixtures' diff counts -- `xadado-92-lazo250` and `xenere-07-kuji864`,
-  // both with a stated mechanism/artifact in
-  // `plans/class-divergence-drive-2/.agent-notes/cdd2-T7b.md` (mission D4:
-  // a rise is acceptable once its mechanism is stated, not a bar to the
-  // structurally-correct port).
   ns.usymbol = usymbol;
-  if (ns.classifiers.length > 0) return;
-
-  state.ast.namespaces = collapseEmptyNamespace(
-    state.ast.namespaces,
-    state.classifierIndex,
-    state.ast.classifiers,
-    nsId,
-  );
-  const idx = state.classifierIndex.get(nsId);
-  if (idx !== undefined) {
-    const leaf = state.ast.classifiers[idx]!;
-    leaf.usymbol = usymbol;
-    const pending = state.pendingContainerTags.get(nsId);
-    if (pending !== undefined) {
-      leaf.tags = [...new Set([...(leaf.tags ?? []), ...pending])];
-      state.pendingContainerTags.delete(nsId);
-    }
-    // A2s R2h (daxeno-00): upstream routes EVERY package/container display
-    // through `Display.getWithNewlines` when the group is created
-    // (CommandPackage.java:182-183's gotoGroup call), so a literal `\n`
-    // break sequence in the header title is already split into real lines
-    // by the time `EntityImageDescription` measures the collapsed leaf.
-    // Mirror it here, where the USymbol leaf materializes -- the ported
-    // scanner (`DisplayNewlines.ts#parseWithNewlines`) is the same one the
-    // note pipeline uses. Verified: with real newlines the description
-    // sizing reproduces daxeno's golden node byte-exact (1.575694x0.847222).
-    const parsed = parseWithNewlines(Pragma.createEmpty(), leaf.display);
-    if (parsed !== null) leaf.display = parsed.lines.join('\n');
+  const leaf = collapseIfEmpty(state, group);
+  if (leaf === undefined) return;
+  leaf.usymbol = usymbol;
+  const pending = state.pendingContainerTags.get(ns.id);
+  if (pending !== undefined) {
+    leaf.tags = [...new Set([...(leaf.tags ?? []), ...pending])];
+    state.pendingContainerTags.delete(ns.id);
   }
+  const parsed = parseWithNewlines(Pragma.createEmpty(), leaf.display);
+  if (parsed !== null) leaf.display = parsed.lines.join('\n');
+}
+
+/** A one-line `{}` form: the group just opened is drawn as a leaf when empty, then left (`diagram.endGroup()`). */
+export function closeEmptyBlock(state: ParseState): void {
+  collapseIfEmpty(state, state.diagram.getCurrentGroup());
+  state.diagram.endGroup();
 }
 
 interface Command {
@@ -351,6 +184,19 @@ const USYMBOL_REGISTRY_TO_KEYWORD: ReadonlyMap<string, string> = new Map([
 ]);
 
 /**
+ * T11: applies a gated stereotype's mapped USymbol keyword to BOTH
+ * `state.descriptiveContainers` (the EMPTY-collapse path's source of
+ * truth, unchanged) and the Namespace itself (a copy, for the
+ * non-collapsed real-cluster case -- see `Namespace.usymbol`'s doc
+ * comment). Split out of `setNamespaceStereotype` to keep that function's
+ * complexity under the project cap.
+ */
+function applyNamespaceUsymbol(state: ParseState, ns: Namespace, keyword: string): void {
+  state.descriptiveContainers.set(ns.id, keyword);
+  ns.usymbol = keyword;
+}
+
+/**
  * Store a `package`/`namespace` header's `<<stereotype>>` on its Namespace
  * (A2s F-G mechanism A8; consumed by `collapseEmptyNamespace`,
  * class-namespace.ts, when the group ends EMPTY). `stereoRaw` is the full
@@ -373,39 +219,25 @@ const USYMBOL_REGISTRY_TO_KEYWORD: ReadonlyMap<string, string> = new Map([
  * @see ~/git/plantuml/.../command/CommandNamespace.java:113-124
  * @see ~/git/plantuml/.../command/CommandNamespace2.java:122-124
  */
-/**
- * T11: applies a gated stereotype's mapped USymbol keyword to BOTH
- * `state.descriptiveContainers` (the EMPTY-collapse path's source of
- * truth, unchanged) and the Namespace itself (a copy, for the
- * non-collapsed real-cluster case -- see `Namespace.usymbol`'s doc
- * comment). Split out of `setNamespaceStereotype` to keep that function's
- * complexity under the project cap.
- */
-function applyNamespaceUsymbol(state: ParseState, nsId: string, keyword: string): void {
-  state.descriptiveContainers.set(nsId, keyword);
-  const ns = state.ast.namespaces.find((n) => n.id === nsId);
-  if (ns !== undefined) ns.usymbol = keyword;
-}
-
 export function setNamespaceStereotype(
   state: ParseState,
-  nsId: string,
+  ns: Namespace,
   stereoRaw: string | undefined,
   gated: boolean,
-): void {
-  if (stereoRaw === undefined) return;
+): string | undefined {
+  if (stereoRaw === undefined) return undefined;
   const registryName = stereoRaw.replace(/\W/g, '').toUpperCase();
   if (gated && USYMBOL_NAMES.has(registryName)) {
     const keyword = USYMBOL_REGISTRY_TO_KEYWORD.get(registryName);
-    if (keyword !== undefined) applyNamespaceUsymbol(state, nsId, keyword);
-    return;
+    if (keyword !== undefined) applyNamespaceUsymbol(state, ns, keyword);
+    return undefined;
   }
   // Kept verbatim: StereotypePattern.java:68 captures `<<.+?>>` untrimmed and
   // Guillemet.java:87-100 drops one padding space per side at use.
   const inner = /<<(.+)>>/.exec(stereoRaw)?.[1];
-  if (inner === undefined || inner.length === 0) return;
-  const ns = state.ast.namespaces.find((n) => n.id === nsId);
-  if (ns !== undefined) ns.stereotype = inner;
+  if (inner === undefined || inner.length === 0) return undefined;
+  ns.stereotype = inner;
+  return `<<${inner}>>`;
 }
 
 /**
@@ -420,11 +252,22 @@ export function setNamespaceStereotype(
  * runs joined with a space (mirrors upstream's single lazy "TAGS" group
  * spanning both regex slots); a no-op when neither run matched.
  */
-export function setNamespaceTags(state: ParseState, nsId: string, raw: string): void {
+export function setNamespaceTags(ns: Namespace, raw: string): void {
   const tags = parseTagTokens(raw);
   if (tags.length === 0) return;
-  const ns = state.ast.namespaces.find((n) => n.id === nsId);
-  if (ns !== undefined) ns.tags = [...new Set([...(ns.tags ?? []), ...tags])];
+  ns.tags = [...new Set([...(ns.tags ?? []), ...tags])];
+}
+
+/**
+ * `CommandNamespaceEmpty` refuses a name whose quark already holds an entity. The quark stays registered, as
+ * upstream's `quarkInContext(false, ...)` leaves it.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandNamespaceEmpty.java:78-81
+ */
+function refuseExistingNamespace(state: ParseState, nsId: string): boolean {
+  const safe = state.diagram.quarkInContextSafe(false, nsId);
+  if (safe.isFail() || safe.get().getData() === undefined) return false;
+  refuseExecution(state, `Already exists ${safe.get().getName()}`);
+  return true;
 }
 
 /**
@@ -451,28 +294,23 @@ export const NAMESPACE_COMMANDS: readonly Command[] = [
     ),
     execute(state, match) {
       const display = match[1]!;
-      const nsId = match[2]!;
-      const effectiveId = openNamespaceBlock(state, nsId, display);
+      const ns = openNamespaceBlock(state, match[2]!, display);
+      if (ns === undefined) return;
       // A2s F-G mechanism A8: stereo capture (group 3) -- UNGATED,
       // CommandNamespace2.java:122-124 calls setStereotype without any
       // `USymbols.fromString` check (unlike CommandNamespace/CommandPackage).
-      setNamespaceStereotype(state, effectiveId, match[3], false);
+      const stereotype = setNamespaceStereotype(state, ns, match[3], false);
       // G2 N34/N70: NOTE_COLOR/NOTE_URL are capturing (url group 4, color
       // group 5); A8's stereo group above shifted url/color/brace by one
       // more -- the same-line-brace group is match[6]. T11 (E4/M3): both
       // are now read onto the Namespace (setNamespaceUrl/setNamespaceColor,
       // class-namespace-decorations.ts).
-      setNamespaceUrl(state, effectiveId, match[4]);
-      setNamespaceColor(state, effectiveId, match[5]);
-      if (match[6] !== undefined) {
-        state.ast.namespaces = collapseEmptyNamespace(
-          state.ast.namespaces,
-          state.classifierIndex,
-          state.ast.classifiers,
-          effectiveId,
-        );
-        state.activeNamespace = state.namespaceStack.pop() ?? null;
-      }
+      setNamespaceUrl(ns, match[4]);
+      setNamespaceColor(ns, match[5]);
+      // cmc T6: `CommandNamespace2.java:118-130` on the group.
+      const written = { stereotype, url: match[4], color: match[5], automaticPackageStyle: true, colors: false };
+      if (!applyGroupAttributes(state, state.diagram.getCurrentGroup(), written)) return;
+      if (match[6] !== undefined) closeEmptyBlock(state);
     },
   },
 
@@ -487,27 +325,25 @@ export const NAMESPACE_COMMANDS: readonly Command[] = [
     ),
     execute(state, match) {
       const nsId = stripQuotes(match[1]!);
-      const effectiveId = openNamespaceBlock(state, nsId, nsId, match[5] !== undefined ? 'namespace' : undefined);
+      const empty = match[5] !== undefined;
+      if (empty && refuseExistingNamespace(state, nsId)) return;
+      const ns = openNamespaceBlock(state, nsId, nsId, empty ? 'namespace' : undefined);
+      if (ns === undefined) return;
       // A2s F-G mechanism A8: stereo capture (group 2) -- GATED, a
       // USymbol-naming stereotype selects the shape instead
       // (CommandNamespace.java:113-124).
-      setNamespaceStereotype(state, effectiveId, match[2], true);
+      const stereotype = setNamespaceStereotype(state, ns, match[2], true);
       // G2 N34/N70: NOTE_COLOR/NOTE_URL are capturing (url group 3, color
       // group 4); A8's stereo group above shifted url/color/brace by one
       // more -- the same-line-brace group is match[5]. T11 (E4/M3): both
       // are now read onto the Namespace (setNamespaceUrl/setNamespaceColor,
       // class-namespace-decorations.ts).
-      setNamespaceUrl(state, effectiveId, match[3]);
-      setNamespaceColor(state, effectiveId, match[4]);
-      if (match[5] !== undefined) {
-        state.ast.namespaces = collapseEmptyNamespace(
-          state.ast.namespaces,
-          state.classifierIndex,
-          state.ast.classifiers,
-          effectiveId,
-        );
-        state.activeNamespace = state.namespaceStack.pop() ?? null;
-      }
+      setNamespaceUrl(ns, match[3]);
+      setNamespaceColor(ns, match[4]);
+      // cmc T6: `CommandNamespace.java:113-128` (`CommandNamespaceEmpty` the same) on the group.
+      const written = { stereotype, url: match[3], color: match[4], automaticPackageStyle: true, colors: false };
+      if (!applyGroupAttributes(state, state.diagram.getCurrentGroup(), written)) return;
+      if (empty) closeEmptyBlock(state);
     },
   },
 ];

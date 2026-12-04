@@ -5,22 +5,37 @@
  *  - the general relationship arrow's single `(`/`)` decor glyph
  *    (class-relationship-parser.ts, `CommandLinkClass` — decorates an edge
  *    between two ALREADY-DECLARED classifiers, no new entity created), and
- *  - the standalone `() "name"` declaration (class-commands.ts rule 5b'',
+ *  - the standalone `() "name"` declaration (class-command-containers.ts rule 5b'',
  *    `CommandCreateElementParenthesis` — `shape=plaintext`, no link).
  *
  * `CommandLinkLollipop` both creates a brand-new small-circle leaf (the
- * lollipop) AND links it to an entity that must already exist. Split into its
- * own module (mirrors class-assoc-couple.ts's precedent for a similarly
+ * lollipop) AND links it to an entity that must already exist. Since cmc T5 both go through `ClassDiagram`: the
+ * leaf is a `LOLLIPOP_FULL`/`LOLLIPOP_HALF` entity and the link a core `Link` (D6 binds their records). Split into its
+ * own module (mirrors class-assoc-entities.ts's precedent for a similarly
  * classifier-synthesising relationship shorthand) to keep both
  * class-commands.ts and class-relationship-parser.ts under the repo's
  * 500-line-per-file cap.
  *
- * @see ~/git/plantuml/.../classdiagram/command/CommandLinkLollipop.java
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandLinkLollipop.java:176-275
  */
 
-import type { ClassDiagramAST, Classifier, Relationship } from './ast.js';
-import { makeClassifier, registerInNamespace } from './class-namespace.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { LeafType } from '../../core/abel/LeafType.js';
+import { Link } from '../../core/abel/Link.js';
+import { LinkArg } from '../../core/abel/LinkArg.js';
+import { LinkDecor } from '../../core/decoration/LinkDecor.js';
+import { LinkType } from '../../core/decoration/LinkType.js';
+import { Display } from '../../core/klimt/creole/Display.js';
+import type { Quark } from '../../core/plasma/Quark.js';
+import { parentOf } from './ClassDiagram.js';
+import { trin } from '../../core/string-utils-trim.js';
+import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../../core/url/Url.js';
+import type { Classifier, Relationship } from './ast.js';
+import { newClassifierRecord, recordIdOf, tickOf } from './class-parse-entities.js';
+import type { ParseState } from './class-parse-state.js';
+import { addLinkKept, keepRelationship, NO_CLASS } from './class-link-entities.js';
 import { CLASS_ID, stripQuotes } from './class-relationship-parser.js';
+import { boundEntityOf } from './class-ensure-classifier.js';
 
 /** Fixed circle diameter (px, pre-/72 inch conversion) — matches upstream's
  *  `EntityImageLollipopInterface.SIZE = 10`; the node is never text-measured. */
@@ -30,12 +45,12 @@ export const LOLLIPOP_SIZE = 10;
  * Fixed circle diameter (px, pre-/72 inch conversion) for an
  * association-class-couple "point" entity (`(A,B) .. C`) — matches
  * upstream's `EntityImageAssociationPoint.SIZE = 4`; the node is never
- * text-measured (G2 N8, `class-assoc-couple.ts`'s `kind: 'assoc-circle'`
+ * text-measured (G2 N8, `class-assoc-entities.ts`'s `kind: 'assoc-circle'`
  * classifiers). Lives alongside {@link LOLLIPOP_SIZE} (both are
  * fixed-diameter, non-text-measured dot-graph node sizes reused by
  * `class-dot-graph.ts`'s node-sizing AND `renderer.ts`'s draw radius) rather
- * than in `class-assoc-couple.ts` itself, to avoid a cycle: that module
- * already needs `class-dot-graph.ts#EDGE_DECORATION_MAP` for the couple's
+ * than in `class-assoc-entities.ts` itself, to avoid a cycle: that module
+ * already needs `class-dot-edges.ts#EDGE_DECORATION_MAP` for the couple's
  * class-link decor (G2 N8), and `class-dot-graph.ts` needs this constant.
  */
 export const ASSOC_POINT_SIZE = 4;
@@ -64,82 +79,9 @@ export const LOLLIPOP_RE = new RegExp(
   'u',
 );
 
-/** `()`/`((`/`))` → half (required interface, socket) when doubled, else full
- *  (provided interface) — CommandLinkLollipop#getType. */
-function lollipopKindOf(parens: string): 'full' | 'half' {
-  return parens.charAt(0) === parens.charAt(1) ? 'half' : 'full';
-}
-
-/**
- * Count already-added relationships with length 1 that connect `normalEntityId`
- * to a lollipop-kind classifier — mirrors upstream
- * `AbstractClassOrObjectDiagram#getNbOfHozizontalLollipop`, used to bump a
- * third+ horizontal (same-rank) lollipop down a rank so it does not overlap.
- */
-function countHorizontalLollipopLinks(ast: ClassDiagramAST, normalEntityId: string): number {
-  const lollipopIds = new Set(ast.classifiers.filter((c) => c.kind === 'lollipop').map((c) => c.id));
-  let count = 0;
-  for (const r of ast.relationships) {
-    if (r.length !== 1) continue;
-    const other = r.from === normalEntityId ? r.to : r.to === normalEntityId ? r.from : undefined;
-    if (other !== undefined && lollipopIds.has(other)) count++;
-  }
-  return count;
-}
-
-/**
- * G2 N19: shared parse-time creation counter, same shape as `ParseState
- * .creationCounter`/class-notes.ts's `NoteCreationCounter`/class-assoc-
- * couple.ts's `AssocCoupleCounter` -- optional so hand-built
- * `ClassDiagramAST` fixtures that call `applyLollipop` directly (most unit
- * tests) keep working unchanged.
- */
-export interface LollipopCounter {
-  value: number;
-}
-
-/**
- * Create the new lollipop leaf classifier (never reused/deduped by id — every
- * `()--` line synthesises a fresh circle, even re-using the same display name
- * as an earlier one) and register it in the active namespace.
- *
- * Takes `ast`/`activeNamespace` directly rather than the parser's `ParseState`
- * (mirrors class-assoc-couple.ts's `ensure` callback pattern) so this module
- * does not depend on parser.ts — parser.ts depends on class-commands.ts, which
- * depends on this module, so a parser.ts import here would cycle.
- *
- * G2 N19: `CommandLinkLollipop#executeArg` burns jar's shared counter TWICE,
- * consecutively -- once for the `suffix` (`getUniqueSequence("lol")`,
- * embedded in this classifier's `Classifier.syntheticIdName` below) and once
- * for the leaf's own uid (`reallyCreateLeaf`, `Classifier.creationIndex`).
- * `existingRawName` is the RAW (unresolved, `cleanId`/`stripQuotes`d) text of
- * the ALREADY-DECLARED "existing" side as written on this line -- jar's
- * `cleanId(ent1/ent2)`, not the resolved/qualified classifier id (see
- * `Classifier.syntheticIdName`'s doc comment, ast.ts).
- */
-function createLollipopLeaf(
-  ast: ClassDiagramAST,
-  activeNamespace: string | null,
-  name: string,
-  kind: 'full' | 'half',
-  existingRawName: string,
-  counter?: LollipopCounter,
-): string {
-  const id = `__lol${ast.classifiers.filter((c) => c.kind === 'lollipop').length}`;
-  // ccb D3: a lollipop's entity name is its synthetic one (`syntheticIdName`, below).
-  const classifier = makeClassifier(id, 'lollipop', stripQuotes(name), activeNamespace, id);
-  classifier.lollipopKind = kind;
-  if (counter !== undefined) {
-    counter.value += 1;
-    classifier.syntheticIdName = `${stripQuotes(existingRawName)}lol${counter.value}`;
-    classifier.quarkName = classifier.syntheticIdName;
-    counter.value += 1;
-    classifier.creationIndex = counter.value;
-    classifier.phantomSlot = true;
-  }
-  ast.classifiers.push(classifier);
-  registerInNamespace(ast.namespaces, activeNamespace, id);
-  return id;
+/** `getType`: a doubled symbol (`((`, `))`) is a half circle, `()` a full one. @see CommandLinkLollipop.java:118-123 */
+function getType(parens: string): LeafType {
+  return parens.charAt(0) === parens.charAt(1) ? LeafType.LOLLIPOP_HALF : LeafType.LOLLIPOP_FULL;
 }
 
 interface LollipopMatch {
@@ -166,106 +108,144 @@ function resolveMatch(m: RegExpExecArray): LollipopMatch {
   };
 }
 
-/** dot minlen = length - 1 (class-dot-graph.ts); a lone horizontal (length 1)
- *  lollipop bumps to length 2 once a third one piles onto the same entity
- *  (upstream `getNbOfHozizontalLollipop(normalEntity) > 1`). */
-function resolveLength(dashes: string, ast: ClassDiagramAST, existingId: string): number {
-  const base = dashes.length;
-  return base === 1 && countHorizontalLollipopLinks(ast, existingId) > 1 ? base + 1 : base;
+/** The link's quantifiers and label after `LABEL_LINK`'s quote split. */
+interface LollipopLabels {
+  readonly first?: string | undefined;
+  readonly second?: string | undefined;
+  readonly labelLink?: string | undefined;
 }
 
-/** Build the optional/omittable fields shared by both branches. */
-function buildLinkExtras(
-  firstLabel: string | undefined,
-  secondLabel: string | undefined,
-  labelLink: string | undefined,
-  weight: string | undefined,
-): Partial<Relationship> {
-  const extras: Partial<Relationship> = {};
-  if (firstLabel !== undefined) extras.fromMultiplicity = firstLabel;
-  if (secondLabel !== undefined) extras.toMultiplicity = secondLabel;
-  if (labelLink !== undefined && labelLink.trim() !== '') extras.label = labelLink.trim();
-  if (weight !== undefined) extras.weight = Number(weight);
-  return extras;
+const LABELS_BOTH = /^"([^"]+)"([^"]+)"([^"]+)"$/;
+const LABELS_FIRST = /^"([^"]+)"([^"]+)$/;
+const LABELS_SECOND = /^([^"]+)"([^"]+)"$/;
+
+/** `trin(eventuallyRemoveStartingAndEndingDoubleQuote(trin(s)))`, the middle of a split label. */
+function splitMiddle(s: string): string {
+  return trin(eventuallyRemoveStartingAndEndingDoubleQuote(trin(s)));
 }
 
-/** {@link applyLollipop}'s per-line outcome: no match at all, a successful
- *  apply, or a T5 M3 existence-check refusal (unknown-bucket-routing-repair)
- *  carrying upstream's own error text for the caller to thread through
- *  `state.executionRefusal`. */
+/** A label with no `FIRST_LABEL`/`SECOND_LABEL` may carry them in quotes. @see CommandLinkLollipop.java:236-262 */
+function splitLabelLink(labelLink: string): LollipopLabels | undefined {
+  const m1 = LABELS_BOTH.exec(labelLink);
+  if (m1 !== null) return { first: m1[1], labelLink: splitMiddle(m1[2]!), second: m1[3] };
+  const m2 = LABELS_FIRST.exec(labelLink);
+  if (m2 !== null) return { first: m2[1], labelLink: splitMiddle(m2[2]!) };
+  const m3 = LABELS_SECOND.exec(labelLink);
+  if (m3 !== null) return { labelLink: splitMiddle(m3[1]!), second: m3[2] };
+  return undefined;
+}
+
+/** @see CommandLinkLollipop.java:228-265 */
+function lollipopLabels(
+  first: string | undefined,
+  second: string | undefined,
+  raw: string | undefined,
+): LollipopLabels {
+  if (raw === undefined) return { first, second };
+  const split = first === undefined && second === undefined ? splitLabelLink(raw) : undefined;
+  const labels = split ?? { first, second, labelLink: raw };
+  return { ...labels, labelLink: eventuallyRemoveStartingAndEndingDoubleQuote(labels.labelLink ?? raw) };
+}
+
+/**
+ * The lollipop leaf on `cleanId(existing) + suffix` (`:190-196`, `:206-212`) and its record: the synthetic id the
+ * layout reads, the quark's name as the entity name (ccb D3), the leaf's tick, and the `lol` suffix's tick before it
+ * as the record's phantom slot.
+ */
+function createLollipopLeaf(state: ParseState, idNewLong: Quark<Entity>, m: LollipopMatch): Classifier {
+  const d = state.diagram;
+  const type = getType(m.parens);
+  const lollipop = d.reallyCreateLeaf(
+    undefined,
+    idNewLong,
+    Display.getWithNewlines(d.getPragma(), m.lollipopName),
+    type,
+    undefined,
+  );
+  const record = newClassifierRecord(idNewLong, 'lollipop', stripQuotes(m.lollipopName));
+  record.id = `__lol${d.countClassifiers('lollipop')}`;
+  record.lollipopKind = type === LeafType.LOLLIPOP_HALF ? 'half' : 'full';
+  record.creationIndex = tickOf(lollipop);
+  record.phantomSlot = true;
+  d.bindClassifier(lollipop, record);
+  d.fileMember(parentOf(idNewLong), record.id);
+  return record;
+}
+
+/**
+ * The link `new Link(cl1, cl2, NONE/NONE, ...)` (`:217-270`): the queue, one longer for a horizontal third lollipop
+ * on the same entity, the label and quantifiers, then `resetPragmaLabel` and `addLink` with the weight.
+ */
+function addLollipopLink(
+  state: ParseState,
+  ends: [Entity, Entity],
+  normal: Entity,
+  m: RegExpExecArray,
+  queue: string,
+): { readonly link: Link; readonly kept: boolean } {
+  const d = state.diagram;
+  let length = trin(queue).length;
+  if (length === 1 && d.getNbOfHozizontalLollipop(normal) > 1) length++;
+  const labels = lollipopLabels(m[3], m[8], m[10]);
+  const linkArg = LinkArg.build(
+    Display.getWithNewlines(d.getPragma(), labels.labelLink ?? null),
+    length,
+    d.getSkinParam().classAttributeIconSize() > 0,
+  );
+  const type = new LinkType(LinkDecor.NONE, LinkDecor.NONE);
+  const link = new Link(
+    undefined,
+    d,
+    d.getSkinParam().getCurrentStyleBuilder(),
+    ends[0],
+    ends[1],
+    type,
+    linkArg.withQuantifier(labels.first, labels.second).withDistanceAngle(d.getLabeldistance(), d.getLabelangle()),
+  );
+  d.resetPragmaLabel();
+  const kept = addLinkKept(d, link);
+  if (m[1] !== undefined) link.setWeight(Number(m[1]));
+  return { link, kept };
+}
+
+/** {@link executeLollipop}'s per-line outcome: no match, applied, or upstream's "No class X" execution error. */
 export type LollipopOutcome = 'no-match' | 'ok' | { refusalMessage: string };
 
 /**
- * Parse + apply one `Name ()-- Existing` / `Existing --() Name` line.
- * `ensure` resolves/creates the "existing"-side classifier by name (the
- * parser's `ensureClassifier`) AND reports whether it existed BEFORE this
- * call, mirroring class-assoc-couple.ts's `applyAssocCouple` for the
- * resolve/create half.
- *
- * T5 M3 (unknown-bucket-routing-repair): the "existing" side must already be
- * a declared classifier upstream (`CommandLinkLollipop.java:183-186,203-206`:
- * `quark.getData() == null` -> `CommandExecutionResult.error("No class " +
- * quark.getName())`, an EXECUTION-error refusal that aborts the whole class
- * attempt) — this port previously had no way to report that (no site in
- * class-commands.ts surfaced diagnostics) and leniently auto-created the
- * "existing" side instead; `existed` now lets the caller refuse exactly like
- * upstream, via the SAME `state.executionRefusal` channel
- * `class-descriptive-leaf-command.ts`/`class-command-notes.ts` already use.
- *
- * Does not update `lastEntity` on success (matches the pre-existing
- * class-assoc-couple.ts precedent for a synthesised connector leaf) — a
- * `note left` with no `of <Entity>` immediately after a `()--` line will not
- * attach to the new lollipop. Logged as a known gap, not fixed here (out of
- * this task's scope).
+ * One `Name ()-- Existing` / `Existing --() Name` line, as `CommandLinkLollipop#executeArg` runs it: the `lol` suffix
+ * tick, the existing side's quark (`quarkInContext(true, cleanId(...))`, "No class X" when it holds no entity), the
+ * lollipop leaf, then the link. The record keeps what layout reads: `from`/`to` are the ENT1/ENT2 record ids, the
+ * dashed queue picks the `usage` type, and neither end is decorated.
  */
-export function applyLollipop(
-  ast: ClassDiagramAST,
-  ensure: (id: string) => { classifier: Classifier; existed: boolean },
-  activeNamespace: string | null,
-  line: string,
-  counter?: LollipopCounter,
-): LollipopOutcome {
+export function executeLollipop(state: ParseState, line: string): LollipopOutcome {
   const m = LOLLIPOP_RE.exec(line);
   if (m === null) return 'no-match';
-
-  const { isLolThenEnt, parens, dashes, lollipopName, existingName } = resolveMatch(m);
-  const { classifier: existing, existed } = ensure(existingName);
-  if (!existed) return { refusalMessage: `No class ${existingName}` };
-  const lollipopId = createLollipopLeaf(
-    ast,
-    activeNamespace,
-    lollipopName,
-    lollipopKindOf(parens),
-    existingName,
-    counter,
-  );
-  const length = resolveLength(dashes, ast, existing.id);
-  const dashed = dashes.includes('.');
-
-  // The lollipop link is never arrow-decorated at either end
-  // (CommandLinkLollipop#getLinkType is hardcoded LinkDecor.NONE/NONE);
-  // `dashed` alone (no override field for it — see layout.ts's
-  // `dashed: decor.dashed`) picks a RelationshipType whose EDGE_DECORATION_MAP
-  // entry is undashed/dashed respectively while sourceDecor/targetDecor:'none'
-  // overrides that type's default decor (extension/hierarchical types are
-  // avoided so the edge is never rank-swapped). cl1 (ENT1-side) is always
-  // `from`, cl2 (ENT2-side) always `to`, regardless of which side is the
-  // lollipop (CommandLinkLollipop always builds `new Link(..., cl1, cl2, ...)`).
+  const d = state.diagram;
+  const lol = resolveMatch(m);
+  const suffix = d.getUniqueSequence('lol');
+  const existingId = d.cleanId(lol.existingName) ?? lol.existingName;
+  const quark = d.quarkInContext(true, existingId);
+  const normal = quark.getData();
+  if (normal === undefined) return { refusalMessage: NO_CLASS + quark.getName() };
+  const record = createLollipopLeaf(state, d.quarkInContext(true, existingId + suffix), lol);
+  const lollipop = boundEntityOf(record);
+  const ends: [Entity, Entity] = lol.isLolThenEnt ? [lollipop, normal] : [normal, lollipop];
+  const { link, kept } = addLollipopLink(state, ends, normal, m, lol.dashes);
+  const normalId = recordIdOf(d, normal) ?? quark.getName();
+  const labels = lollipopLabels(m[3], m[8], m[10]);
   const rel: Relationship = {
-    from: isLolThenEnt ? lollipopId : existing.id,
-    to: isLolThenEnt ? existing.id : lollipopId,
-    type: dashed ? 'usage' : 'association',
+    from: lol.isLolThenEnt ? record.id : normalId,
+    to: lol.isLolThenEnt ? normalId : record.id,
+    type: lol.dashes.includes('.') ? 'usage' : 'association',
     sourceDecor: 'none',
     targetDecor: 'none',
-    length,
-    ...buildLinkExtras(m[3], m[8], m[10], m[1]),
+    length: link.getLength(),
+    ...(labels.first !== undefined ? { fromMultiplicity: labels.first } : {}),
+    ...(labels.second !== undefined ? { toMultiplicity: labels.second } : {}),
+    ...(labels.labelLink !== undefined && labels.labelLink.trim() !== '' ? { label: labels.labelLink.trim() } : {}),
+    ...(m[1] !== undefined ? { weight: Number(m[1]) } : {}),
+    creationIndex: tickOf(link),
   };
-  // G2 N19: `new Link(cl1, cl2, ...)` is the THIRD/final jar burn, right
-  // after the leaf's own two (`createLollipopLeaf`'s doc comment).
-  if (counter !== undefined) {
-    counter.value += 1;
-    rel.creationIndex = counter.value;
-  }
-  ast.relationships.push(rel);
+  if (kept) keepRelationship(state, link, rel);
   return 'ok';
 }

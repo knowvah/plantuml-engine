@@ -28,7 +28,7 @@
       "scope": "svg-conformance unknown ledger (nested {{yaml}} image size -- Smetana path, cdd7 D8)",
       "acceptedAt": "2026-09-30",
       "acceptedBy": "maintainer",
-      "reason": "The description leaf embeds a `{{yaml ...}}` sub-diagram. cdd6 T2b made the outer canvas exact (0/5 -> 0/3, `svg/@width` 211 = jar) and cdd6 T3b/T5e closed the ink family; the residual is the embedded `<image>` width/height, off by 1 px, which is the nested yaml diagram's OWN size. `@startyaml` is a JsonDiagram laid out by Smetana in the jar and by @knowvah/dot-engine here (CLAUDE.md, one layout engine, ruling 2026-08-09; DIVERGENCES.md `Smetana-backed diagram types`), so the delta is the accepted Smetana geometry delta of the nested diagram, surfaced through the embed slot -- not a class or description defect. Mechanism: cdd6 decision-journal row 73 (T3b) and the cdd6 ledger row for gubeca (`open -> cdd7 (nested yaml image \u03941, Smetana path)`). Signed by the maintainer's approval of plans/class-divergence-drive-7/decisions.md#D8 (2026-09-30). The survey keeps printing `structural-match`; a fix in the yaml engine that makes the row conformant retires this entry via the ledger gate. Re-verified 2026-10-09 (instrument-space-width, oracle seam #4: U+0020 = 44 tenths, widths float-rounded; whole oracle re-captured) with render-diff: pass=false structural=0 numeric=11. Numbers above this line were measured with the zero-width-space instrument (or, for embedded-diagram rows, before lgm's seam #3) and are superseded by this line."
+      "reason": "The description leaf embeds a `{{yaml ...}}` sub-diagram. cdd6 T2b made the outer canvas exact (0/5 -> 0/3, `svg/@width` 211 = jar) and cdd6 T3b/T5e closed the ink family; the residual is the embedded `<image>` width/height, off by 1 px, which is the nested yaml diagram's OWN size. `@startyaml` is a JsonDiagram laid out by Smetana in the jar and by @knowvah/dot-engine here (CLAUDE.md, one layout engine, ruling 2026-08-09; DIVERGENCES.md `Smetana-backed diagram types`), so the delta is the accepted Smetana geometry delta of the nested diagram, surfaced through the embed slot -- not a class or description defect. Mechanism: cdd6 decision-journal row 73 (T3b) and the cdd6 ledger row for gubeca (`open -> cdd7 (nested yaml image Δ1, Smetana path)`). Signed by the maintainer's approval of plans/class-divergence-drive-7/decisions.md#D8 (2026-09-30). The survey keeps printing `structural-match`; a fix in the yaml engine that makes the row conformant retires this entry via the ledger gate. Re-verified 2026-10-09 (instrument-space-width, oracle seam #4: U+0020 = 44 tenths, widths float-rounded; whole oracle re-captured) with render-diff: pass=false structural=0 numeric=11. Numbers above this line were measured with the zero-width-space instrument (or, for embedded-diagram rows, before lgm's seam #3) and are superseded by this line."
     },
     {
       "match": {
@@ -37,7 +37,7 @@
       "scope": "svg-conformance unknown ledger (nested {{yaml}} image size -- Smetana path, cdd7 D8)",
       "acceptedAt": "2026-09-30",
       "acceptedBy": "maintainer",
-      "reason": "The description leaf embeds a `{{yaml ...}}` sub-diagram. cdd6 T2b made the outer canvas exact (0/5 -> 0/3, `svg/@width` 211 = jar) and cdd6 T3b/T5e closed the ink family; the residual is the embedded `<image>` width/height, off by 1 px, which is the nested yaml diagram's OWN size. `@startyaml` is a JsonDiagram laid out by Smetana in the jar and by @knowvah/dot-engine here (CLAUDE.md, one layout engine, ruling 2026-08-09; DIVERGENCES.md `Smetana-backed diagram types`), so the delta is the accepted Smetana geometry delta of the nested diagram, surfaced through the embed slot -- not a class or description defect. Mechanism: cdd6 decision-journal row 73 (T3b) and the cdd6 ledger row for jixibu (`open -> cdd7 (nested yaml image \u03941, Smetana path)`). Signed by the maintainer's approval of plans/class-divergence-drive-7/decisions.md#D8 (2026-09-30). The survey keeps printing `structural-match`; a fix in the yaml engine that makes the row conformant retires this entry via the ledger gate. Re-verified 2026-10-09 (instrument-space-width, oracle seam #4: U+0020 = 44 tenths, widths float-rounded; whole oracle re-captured) with render-diff: pass=false structural=0 numeric=11. Numbers above this line were measured with the zero-width-space instrument (or, for embedded-diagram rows, before lgm's seam #3) and are superseded by this line."
+      "reason": "The description leaf embeds a `{{yaml ...}}` sub-diagram. cdd6 T2b made the outer canvas exact (0/5 -> 0/3, `svg/@width` 211 = jar) and cdd6 T3b/T5e closed the ink family; the residual is the embedded `<image>` width/height, off by 1 px, which is the nested yaml diagram's OWN size. `@startyaml` is a JsonDiagram laid out by Smetana in the jar and by @knowvah/dot-engine here (CLAUDE.md, one layout engine, ruling 2026-08-09; DIVERGENCES.md `Smetana-backed diagram types`), so the delta is the accepted Smetana geometry delta of the nested diagram, surfaced through the embed slot -- not a class or description defect. Mechanism: cdd6 decision-journal row 73 (T3b) and the cdd6 ledger row for jixibu (`open -> cdd7 (nested yaml image Δ1, Smetana path)`). Signed by the maintainer's approval of plans/class-divergence-drive-7/decisions.md#D8 (2026-09-30). The survey keeps printing `structural-match`; a fix in the yaml engine that makes the row conformant retires this entry via the ledger gate. Re-verified 2026-10-09 (instrument-space-width, oracle seam #4: U+0020 = 44 tenths, widths float-rounded; whole oracle re-captured) with render-diff: pass=false structural=0 numeric=11. Numbers above this line were measured with the zero-width-space instrument (or, for embedded-diagram rows, before lgm's seam #3) and are superseded by this line."
     },
     {
       "match": {
@@ -149,39 +149,12 @@
     },
     {
       "match": {
-        "id": "svg-unknown/fegafi-82-xiri255"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad name (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/foxufo-19-nuco936"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad name (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-unknown/gucijo-35-jolo092"
       },
       "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
       "acceptedAt": "2026-11-04",
       "acceptedBy": "maintainer",
       "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Scale cannot be zero (Assumed diagram type: sequence)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/jicogu-02-cani636"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Cannot create Order because it already exists (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
     },
     {
       "match": {
@@ -203,30 +176,12 @@
     },
     {
       "match": {
-        "id": "svg-unknown/notevi-43-sita948"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Cannot create Order because it already exists (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-unknown/nudoji-00-mafe679"
       },
       "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
       "acceptedAt": "2026-11-04",
       "acceptedBy": "maintainer",
       "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Syntax Error? (Assumed diagram type: sequence)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/pedoze-30-xoxo765"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad hierarchy for class javax.sound.sampled.AudioFormat.Encoding (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
     },
     {
       "match": {
@@ -239,24 +194,6 @@
     },
     {
       "match": {
-        "id": "svg-unknown/revosa-68-goci965"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Not a package: b (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/rogoxa-80-mori838"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad name (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-unknown/selopi-16-sizu607"
       },
       "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
@@ -266,39 +203,12 @@
     },
     {
       "match": {
-        "id": "svg-unknown/sunuli-13-geju490"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad hierarchy for class com.Toto.Internal (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-unknown/xabipu-35-kece197"
       },
       "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
       "acceptedAt": "2026-11-04",
       "acceptedBy": "maintainer",
       "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"No inner state defined (Assumed diagram type: state)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/xadepe-11-noja686"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Not a package: Toto (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
-        "id": "svg-unknown/zalulo-78-voma912"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.IllegalStateException (Assumed diagram\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
     },
     {
       "match": {
@@ -1038,7 +948,7 @@
       "scope": "svg-conformance class ledger (dot-engine known divergence A3 -- cdd4 D6)",
       "acceptedAt": "2026-09-26",
       "acceptedBy": "maintainer",
-      "reason": "One flat labelled `minlen=0` edge (`sh0006->sh0007`) routes around the mirrored side of its label box. docs/graphviz-issues/23 / TRACKER 23: dot-engine accepted this as an instance of its docs/known-divergences.md A3 (spline-routing tie-break). A symmetric label corridor makes the two candidate split corners an exact tie, and C graphviz and the port resolve the tie on floating-point noise, so there is no upstream fix to wait for. Re-verified 2026-09-26 (cdd4 T1) on dot-engine 1.6.1: render-diff structural=0, numeric=23, all on that edge's path and arrowhead polygon (max \u039416.06, label side mirrored); every other element exact. Signed by the maintainer 2026-09-26 (cdd4 D6). Re-verified 2026-09-27 against 1.2026.8beta1 (cdd5 T0f): render-diff structural=0 numeric=23, identical to the 7beta11 measurement; oracle bytes unchanged by the re-pin. Re-verified 2026-10-09 (instrument-space-width, oracle seam #4: U+0020 = 44 tenths, widths float-rounded; whole oracle re-captured) with render-diff: pass=false structural=0 numeric=23. Numbers above this line were measured with the zero-width-space instrument (or, for embedded-diagram rows, before lgm's seam #3) and are superseded by this line. Re-ruled 2026-10-11: no dot-engine fix pursued (cdd8 D5).",
+      "reason": "One flat labelled `minlen=0` edge (`sh0006->sh0007`) routes around the mirrored side of its label box. docs/graphviz-issues/23 / TRACKER 23: dot-engine accepted this as an instance of its docs/known-divergences.md A3 (spline-routing tie-break). A symmetric label corridor makes the two candidate split corners an exact tie, and C graphviz and the port resolve the tie on floating-point noise, so there is no upstream fix to wait for. Re-verified 2026-09-26 (cdd4 T1) on dot-engine 1.6.1: render-diff structural=0, numeric=23, all on that edge's path and arrowhead polygon (max Δ16.06, label side mirrored); every other element exact. Signed by the maintainer 2026-09-26 (cdd4 D6). Re-verified 2026-09-27 against 1.2026.8beta1 (cdd5 T0f): render-diff structural=0 numeric=23, identical to the 7beta11 measurement; oracle bytes unchanged by the re-pin. Re-verified 2026-10-09 (instrument-space-width, oracle seam #4: U+0020 = 44 tenths, widths float-rounded; whole oracle re-captured) with render-diff: pass=false structural=0 numeric=23. Numbers above this line were measured with the zero-width-space instrument (or, for embedded-diagram rows, before lgm's seam #3) and are superseded by this line. Re-ruled 2026-10-11: no dot-engine fix pursued (cdd8 D5).",
       "retiredAt": "2026-10-14",
       "retiredBy": "dot-engine 2.4.0 bump (chore/dot-engine-2.4.0)",
       "retiredReason": "Retired: the divergence no longer exists. dot-engine fixed TRACKER 23 in PR #85 (cdf597bc, reallyroutespline's max-deviation split now matches C bit for bit: libm hypot, strict `>`, clang fp-contract fusion), published in 2.3.1 and carried into 2.4.0; dot-engine retired its A3 known divergence. Measured 2026-10-14 on the pinned 2.4.0 tarball: render-diff structural=0 numeric=0 (was 0/23 on 2.3.0), survey verdict structural-match -> conformant, census diffCount 23 -> 0. Pinned into oracle/goldens/svg-class/ratchet.json (source dot-engine-2.4.0). The A3 premise that C resolves the tie on floating-point noise was wrong: the two corners differ by 1 ULP and C decides deterministically."
@@ -1211,7 +1121,7 @@
       "reason": "Maintainer ruling 2026-10-10: where the jar errors and we draw, the row is an accepted divergence once the primary PlantUML release also errors, because the diagram parses fine for us. Verified 2026-10-10 against the official release plantuml-1.2026.8.jar (GitHub release v1.2026.8, 149874a; no -D flags, -stdrpt:1): exit 200 (ExitStatus.ERROR_200_SOME_DIAGRAMS_HAVE_ERROR), line 5, \"Syntax Error? (Assumed diagram type: ebnf)\". Same result as the stock record (oracle/goldens/stock-error-pages.json, built from 97a5992). The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
       "retiredAt": "2026-11-10",
       "retiredBy": "ebnf-engine-port T4a (#125); maintainer confirmed 2026-11-10 (#166)",
-      "retiredReason": "The EBNF engine (ebnf-engine-port T4a) now parses this source and refuses line 5, `?t? = 'chaud';`, with the jar's own message, \"Syntax Error? (Assumed diagram type: ebnf)\": no EBNF command accepts an id starting with `?` -- the single-line rule's ID is `[%pLN_][-%pLN_]*` (CommandEBnfSingleLine.java:71) and the multi-line start is `\u300c\u3034an_\u300d` (UBrexCommandEbnfMultilines.java:65). So the jar errors and we error: conformant under the 2026-10-10 error-page rule (the survey prints it conformant). The divergence this entry accepted -- we drew where the jar errored -- is gone."
+      "retiredReason": "The EBNF engine (ebnf-engine-port T4a) now parses this source and refuses line 5, `?t? = 'chaud';`, with the jar's own message, \"Syntax Error? (Assumed diagram type: ebnf)\": no EBNF command accepts an id starting with `?` -- the single-line rule's ID is `[%pLN_][-%pLN_]*` (CommandEBnfSingleLine.java:71) and the multi-line start is `「〴an_」` (UBrexCommandEbnfMultilines.java:65). So the jar errors and we error: conformant under the 2026-10-10 error-page rule (the survey prints it conformant). The divergence this entry accepted -- we drew where the jar errored -- is gone."
     },
     {
       "match": {
@@ -1338,6 +1248,126 @@
       "retiredAt": "2026-11-29",
       "retiredBy": "cuca-model-description T7 (orchestrator; user review at squash)",
       "retiredReason": "Closed by a fix, not withdrawn: cmde T7 (#310, 46c878809) ported CommandFactoryNoteOnEntity.java:301-303, so `note left of compo` with no entity `compo` is the command's execution error 'Not known: compo', as in the jar; we now draw the jar's error page. The batch-3 survey reads the row conformant (verdict-diff vs 11e168849: diverged -> conformant)."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/fegafi-82-xiri255"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad name (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, CommandCreateClass.java:206 (`muteToType` fails: \"Bad name\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/foxufo-19-nuco936"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad name (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, CommandCreateClass.java:206 (`muteToType` fails: \"Bad name\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/jicogu-02-cani636"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Cannot create Order because it already exists (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, CommandCreateClassMultilines.java:254 (\"Cannot create X because it already exists\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/notevi-43-sita948"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Cannot create Order because it already exists (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, CommandCreateClassMultilines.java:254 (\"Cannot create X because it already exists\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/pedoze-30-xoxo765"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad hierarchy for class javax.sound.sampled.AudioFormat.Encoding (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, ClassDiagram.java:95 (`checkIfPackageHierarchyIsOk`: \"Bad hierarchy for class\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/revosa-68-goci965"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Not a package: b (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, net/atmp/CucaDiagram.java:282 (`quarkInContextSafe`: \"Not a package\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/rogoxa-80-mori838"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad name (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, CommandCreateClass.java:206 (`muteToType` fails: \"Bad name\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/sunuli-13-geju490"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Bad hierarchy for class com.Toto.Internal (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, ClassDiagram.java:95 (`checkIfPackageHierarchyIsOk`: \"Bad hierarchy for class\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/xadepe-11-noja686"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Not a package: Toto (Assumed diagram type: class)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-03",
+      "retiredBy": "cuca-model-class T4 (orchestrator; user review at squash)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc T4 (#311, 8b78ee53c) routes class declarations and endpoints through core ClassDiagram/CucaDiagram, so the command now returns the jar's execution error, net/atmp/CucaDiagram.java:282 (`quarkInContextSafe`: \"Not a package\"); the row draws the jar's error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/zalulo-78-voma912"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.IllegalStateException (Assumed diagram\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-04",
+      "retiredBy": "cuca-model-class review 2 (orchestrator; user review at amend)",
+      "retiredReason": "Closed by a fix, not withdrawn: cmc review 2 (#311) mirrors CommandEndPackage.java:71-78, so the stray `}` closing the `class Message { class Subfield { ... } }` body pops the root group (net/atmp/CucaDiagram.java:367-374) and the next command reads the popped current group: IllegalStateException, the jar's crash; the row draws an error page and the survey prints it conformant."
     }
   ]
 }

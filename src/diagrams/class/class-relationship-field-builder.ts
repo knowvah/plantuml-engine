@@ -1,50 +1,32 @@
 /**
- * `parseRelationshipLine`'s per-section field resolution — split out of
+ * `parseRelationshipWithArrow`'s per-section field resolution — split out of
  * class-relationship-parser.ts (mechanical extraction: identical logic and
  * Java citations, purely relocated) to keep that function under the repo's
  * per-function NLOC/CCN complexity-hook cap.
  */
 
-import type { Classifier } from './ast.js';
+import type { QuarkNames } from './class-relationship-id-grammar.js';
 import type { ArrowInfo, ArrowStyleOverrides, MiddleDecor } from './class-arrow-grammar.js';
-import { parseArrowDecorsRaw } from './class-arrow-grammar.js';
 import type { UrlInfo } from './class-url.js';
-import { splitEndpointPort, stripQuotes } from './class-relationship-id-grammar.js';
+import { splitLinkEndpoint, stripQuotes } from './class-relationship-id-grammar.js';
 import { decomposeLabel } from './class-relationship-label-decompose.js';
-import { idLeaf, pickDirectional, sidedRelFields, type OptionalRelFields } from './class-relationship-parser.js';
+import { pickDirectional, sidedRelFields, type OptionalRelFields } from './class-relationship-parser.js';
 import { cleanStereotypeToken } from '../../core/style-map-element.js';
 
 type FromTo<T> = { from: T; to: T };
-type IdDecor = OptionalRelFields['idEntity1Decor'];
-
-/** Endpoint id/decor/sided-field resolution for `parseRelationshipLine`'s
- *  arrow-token path. `m`/`nsSep`/`classifiers`/`info` are exactly that
- *  function's own locals; see `Relationship.idEntity1`'s doc comment
- *  (class-relationship-ast.ts) for the `upOrLeft`-vs-`swapDirection` split
- *  this mirrors (G2 N9/N30). */
+/** Endpoint id and sided-field resolution for `parseRelationshipWithArrow`'s arrow-token path: the record's
+ *  `from`/`to` follow the arrowhead (`swapDirection`); the core link keeps the written order. */
 type EndpointFields = {
   id: FromTo<string>;
-  idNames: FromTo<string>;
-  idFullNames: FromTo<string>;
-  idDecors: FromTo<IdDecor>;
   sided: ReturnType<typeof sidedRelFields>;
 };
 
-export function resolveRelationshipEndpoints(
-  m: RegExpExecArray,
-  nsSep: string | null,
-  classifiers: readonly Classifier[],
-  info: ArrowInfo,
-): EndpointFields {
-  const rawDecors = parseArrowDecorsRaw(m[5]!);
-  const idDecors = pickDirectional(info.upOrLeft, rawDecors.decor1, rawDecors.decor2);
-  const left = splitEndpointPort(m[1]!, nsSep, classifiers);
-  const right = splitEndpointPort(m[9]!, nsSep, classifiers);
+export function resolveRelationshipEndpoints(m: RegExpExecArray, quarks: QuarkNames, info: ArrowInfo): EndpointFields {
+  const left = splitLinkEndpoint(m[1]!, quarks);
+  const right = splitLinkEndpoint(m[9]!, quarks);
   const id = pickDirectional(info.swapDirection, left.id, right.id);
-  const idNames = pickDirectional(info.upOrLeft, idLeaf(left.id, nsSep), idLeaf(right.id, nsSep));
-  const idFullNames = pickDirectional(info.upOrLeft, left.id, right.id);
   const sided = sidedRelFields(m, info.swapDirection, left, right);
-  return { id, idNames, idFullNames, idDecors, sided };
+  return { id, sided };
 }
 
 /**
@@ -88,41 +70,21 @@ type IdentityInput = {
   label: string | undefined;
   length: number;
   weight: number | undefined;
-  idNames: FromTo<string>;
-  idDecors: FromTo<IdDecor>;
-  idFullNames: FromTo<string>;
   styleOverrides: ArrowStyleOverrides;
 };
 type IdentityFields = Pick<
   OptionalRelFields,
-  | 'label'
-  | 'length'
-  | 'weight'
-  | 'idEntity1'
-  | 'idEntity2'
-  | 'idEntity1Decor'
-  | 'idEntity2Decor'
-  | 'idEntity1FullId'
-  | 'idEntity2FullId'
-  | 'lineStyleOverride'
-  | 'thicknessOverride'
-  | 'colorOverride'
+  'label' | 'length' | 'weight' | 'lineStyleOverride' | 'thicknessOverride' | 'colorOverride'
 >;
 
 /** The id/label/style half of `buildRelOptionalFields`'s record -- split out
  *  purely to stay under the complexity hook's per-function NLOC cap. */
 function buildIdentityFields(input: IdentityInput): IdentityFields {
-  const { label, length, weight, idNames, idDecors, idFullNames, styleOverrides } = input;
+  const { label, length, weight, styleOverrides } = input;
   return {
     label,
     length,
     weight,
-    idEntity1: idNames.from,
-    idEntity2: idNames.to,
-    idEntity1Decor: idDecors.from,
-    idEntity2Decor: idDecors.to,
-    idEntity1FullId: idFullNames.from,
-    idEntity2FullId: idFullNames.to,
     lineStyleOverride: styleOverrides.lineStyle,
     thicknessOverride: styleOverrides.thickness,
     colorOverride: styleOverrides.color,

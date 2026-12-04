@@ -29,7 +29,7 @@ function circleIds(ast: ClassDiagramAST): string[] {
 // ---------------------------------------------------------------------------
 // Group 11 — association-class couple gaps
 // (Association#createNew / insertPointBetween / AbstractClassOrObjectDiagram,
-// see class-assoc-couple.ts's file doc for the exact upstream mechanism.)
+// see class-assoc-entities.ts's file doc for the exact upstream mechanism.)
 // ---------------------------------------------------------------------------
 
 describe('association-class couple: subsumed-edge length transfer', () => {
@@ -249,8 +249,8 @@ describe('association-class couple: subsumed-edge length transfer', () => {
  * though the couple lists A first. `A -up-> B` is parsed with
  * `swapDirection=true` (`CommandLinkClass.java:363-364`'s `getInv()`
  * swap), so this port's own `Relationship.from`/`.to` already carry B/A
- * -- `subsumeExplicitAssociation` must read them raw, not re-orient by
- * `aId`.
+ * -- `class-assoc-entities.ts#projectHalves` must follow the subsumed link's
+ * own ends (core `Association#createNew`), not re-orient by `aId`.
  */
 describe('association-class couple: E3-17 entity-circle orientation follows the subsumed link, not (A,B) syntax order', () => {
   it('A -up-> B then (A, B) . C attaches the labeled a-edge to B, not A', () => {
@@ -561,7 +561,7 @@ describe('association-class couple: (A,B) referencing a note id', () => {
 
 // ---------------------------------------------------------------------------
 // G2 N19 — couple synthetic-entity naming (jar "apointN") + creationIndex/
-// phantom-slot numbering. See class-assoc-couple.ts's own doc comments for
+// phantom-slot numbering. See class-assoc-entities.ts's own doc comments for
 // the jar citations (`AbstractClassOrObjectDiagram.Association`'s ctor +
 // `createNew`) and `plans/g2-class-svg/ledger.md` N19 for the corpus
 // validation (buvake-41-vulu531, jaloja-18-tisu915).
@@ -588,7 +588,7 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
 
       // Association ctor: name-slot burn (4) then the circle's own (never
       // rendered) uid burn (5).
-      expect(circle.syntheticIdName).toBe('apoint4');
+      expect(circle.entity?.getName()).toBe('apoint4');
       expect(circle.creationIndex).toBe(5);
       expect(circle.phantomSlot).toBe(true);
       expect(circle.noUidSlot).toBe(true);
@@ -629,7 +629,7 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       // resolved BEFORE the circle) took rank 4.
       expect(enrollment.creationIndex).toBe(4);
 
-      expect(circle.syntheticIdName).toBe('apoint5');
+      expect(circle.entity?.getName()).toBe('apoint5');
       expect(circle.creationIndex).toBe(6);
       expect(circle.subsumedLinkCreationIndex).toBe(3);
 
@@ -667,7 +667,7 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       // The FIRST coupling is not itself a repeat (isRepeatCouple only applies
       // to the SECOND circle created on an already-coupled pair) -- it gets
       // stamped like any other single coupling. R1=1,R2=2,A=3,B=4.
-      expect(circles[0]!.syntheticIdName).toBe('apoint5');
+      expect(circles[0]!.entity?.getName()).toBe('apoint5');
       expect(circles[0]!.creationIndex).toBe(6);
       // aEdge/bEdge: phantom(7), aEdge(8), bEdge(9); classEdge (R1->circle,
       // C->circle default for trailing form) burns 10.
@@ -682,7 +682,7 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       // The SECOND (repeat) circle now DOES get stamped -- G2 N20's landed
       // mechanism (`createInSecond`'s own ctor+phantom+aEdge+bEdge burns,
       // identical shape to a non-repeat coupling).
-      expect(circles[1]!.syntheticIdName).toBe('apoint11');
+      expect(circles[1]!.entity?.getName()).toBe('apoint11');
       expect(circles[1]!.creationIndex).toBe(12);
       expect(circles[1]!.phantomSlot).toBe(true);
       expect(circles[1]!.noUidSlot).toBe(true);
@@ -723,7 +723,7 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
 
       // R1=1, R2=2, A=3, B=4 (auto-created), the A-B relationship=5.
       expect(circles[0]!.creationIndex).toBe(7);
-      expect(circles[0]!.syntheticIdName).toBe('apoint6');
+      expect(circles[0]!.entity?.getName()).toBe('apoint6');
       expect(circles[0]!.subsumedLinkCreationIndex).toBe(5);
 
       // The first coupling was LEADING ("(A,B) .. R1") -> its OWN class edge
@@ -734,7 +734,7 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       expect(circles[0]!.invertedClassEdgeOldCreationIndex).toBe(10);
 
       expect(circles[1]!.creationIndex).toBe(12);
-      expect(circles[1]!.syntheticIdName).toBe('apoint11');
+      expect(circles[1]!.entity?.getName()).toBe('apoint11');
       const aEdge2 = findRel(ast, ast.classifiers.find((c) => c.display === 'A')!.id, circles[1]!.id);
       const bEdge2 = findRel(ast, circles[1]!.id, ast.classifiers.find((c) => c.display === 'B')!.id);
       expect(aEdge2.creationIndex).toBe(14);
@@ -783,18 +783,17 @@ describe('double association-class couple: shared-counter burns (cdd-T3 SB3)', (
     // A0=1, B1=2, C2=3, A0*--B1=lnk4, A0*--C2=lnk5.
     expect(circle0).toMatchObject({
       apointNameCreationIndex: 6,
-      syntheticIdName: 'apoint6',
       creationIndex: 8,
       noUidSlot: true,
     });
     expect(circle1).toMatchObject({
       apointNameCreationIndex: 7,
-      syntheticIdName: 'apoint7',
       creationIndex: 9,
       noUidSlot: true,
     });
     // `phantomSlot` (a rank at `creationIndex - 1`) cannot express a name
     // tick two ranks below the entity -- it must stay unset on this path.
+    expect([circle0.entity?.getName(), circle1.entity?.getName()]).toEqual(['apoint6', 'apoint7']);
     expect(circle0.phantomSlot).toBeUndefined();
     expect(circle1.phantomSlot).toBeUndefined();
   });

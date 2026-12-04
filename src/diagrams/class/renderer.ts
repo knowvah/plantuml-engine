@@ -82,7 +82,7 @@ function renderNamespace(geo: NamespaceGeo, theme: ScaledTheme, measurer: String
 // Edge
 // ---------------------------------------------------------------------------
 
-import { hiddenLinkMarkup, linkCommentOf, renderEdge } from './renderer-edge.js';
+import { hiddenLinkMarkup, renderEdge } from './renderer-edge.js';
 import { renderNoteConnectorLink } from './renderer-note-connector.js';
 import { interleaveNoteLinks, relIndexOfDotEdgeId } from './class-link-order.js';
 
@@ -223,15 +223,6 @@ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment
   // `-1`/`-2` suffix scheme (`linkIdForSvg`/`uniqLinkId`), one Set for every
   // edge in the diagram (matches `core/svek/SvekEdge.ts#setSharedIds`'s own
   // per-diagram scope).
-  // G2 N19: `Classifier.id` (`__assocN`/`__lolN`) -> jar's real
-  // `Entity.getName()` for an assoc-circle/lollipop endpoint -- see
-  // `linkIdForSvg`'s doc comment.
-  const syntheticNames = new Map<string, string>();
-  for (const classifier of classifiers) {
-    if (classifier.syntheticIdName !== undefined) {
-      syntheticNames.set(classifier.id, classifier.syntheticIdName);
-    }
-  }
   const linkIds = new Set<string>();
   // cdd3-T33 (C-11): `SvekNode.getRectangleArea()`, keyed by classifier id
   // -- `getExtremitySimplier`'s `nodeContact.getRectangleArea()
@@ -250,17 +241,17 @@ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment
     // sets `hidden` (`WithLinkType#goHidden`, `WithLinkType.java:149-150`). Such a link draws under `UHidden`
     // (`SvekResult.java:97-101`): its comment and its id, nothing else -- see `hiddenLinkMarkup`.
     if (edge.hidden === true || hiddenClassifierIds.has(edge.from) || hiddenClassifierIds.has(edge.to)) {
-      children.push(hiddenLinkMarkup(edge, linkIds, syntheticNames));
+      children.push(hiddenLinkMarkup(edge, linkIds));
       return;
     }
-    const rendered = renderEdge(edge, theme, { ids: linkIds, syntheticNames, measurer: geo.measurer, contactRects });
+    const rendered = renderEdge(edge, theme, { ids: linkIds, measurer: geo.measurer, contactRects });
     extraDefs += rendered.extraDefs;
     children.push(
       wrapLink(
         {
           from: edge.from,
           to: edge.to,
-          comment: linkCommentOf(edge, syntheticNames),
+          ...(edge.linkSvgComment !== undefined ? { comment: edge.linkSvgComment } : {}),
           uid: uidPlan.edgeUid[i] ?? '',
           fromUid: uidPlan.resolveEntityUid(edge.from),
           toUid: uidPlan.resolveEntityUid(edge.to),
@@ -289,7 +280,7 @@ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment
     (connector) => connector.note.linkSlot,
   )) {
     if ('rel' in item) drawEdge(item.rel.edge, item.rel.i);
-    else children.push(renderNoteConnectorLink(item.note, theme, uidPlan, linkIds, hiddenClassifierIds));
+    else children.push(renderNoteConnectorLink(item.note, theme, uidPlan, linkIds));
   }
 
   // SI14 T4 (ADR-2): de-dup usecase/actor fragment defs (e.g. gradients)

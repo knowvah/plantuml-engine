@@ -56,8 +56,10 @@ describe('T11 — Namespace.color', () => {
     expect(namespace(ast, 'foo')?.color).toBe('#DDD');
   });
 
-  it('captures a namespace #back:blue compound spec, resolved to its back half', () => {
-    const ast = parse('namespace foo #back:blue;text:red {\nclass Bar\n}');
+  // cmc T6: a namespace hands its colour to `getColor` whole (`CommandNamespace.java:126-128`), which refuses a
+  // compound spec (jar: "No such color"); a package parses it (`CommandPackage.java:208-209`, jar draws).
+  it('captures a package #back:blue compound spec, resolved to its back half', () => {
+    const ast = parse('package foo #back:blue;text:red {\nclass Bar\n}');
     expect(namespace(ast, 'foo')?.color).toBe('blue');
   });
 

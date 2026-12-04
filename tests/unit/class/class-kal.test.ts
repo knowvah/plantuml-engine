@@ -33,7 +33,7 @@ import {
   KAL_TEXT_DX,
   KAL_TEXT_DY,
 } from '../../../src/diagrams/class/class-kal.js';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 
 const measurer = new DeterministicMeasurer();

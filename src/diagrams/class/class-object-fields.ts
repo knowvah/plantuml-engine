@@ -44,6 +44,7 @@ import { Pragma } from '../../core/skin/Pragma.js';
 import { memberIconBlockHeight, visibilityMemberStep } from './class-visibility-icon.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { FlatMemberRows } from './class-member-rows.js';
+import { shownMembers } from './class-visibility.js';
 
 interface FieldsResult {
   dim: Dim;
@@ -196,7 +197,7 @@ export function measureObjectFields(
   showFields: boolean,
   bodyFont: ObjectKindFont,
 ): FieldsResult {
-  const declared = classifier.members.filter((m) => m.hidden !== true);
+  const declared = shownMembers(classifier);
   if (!showFields) return { dim: { width: 0, height: 0 }, rows: [], flat: toFlatMemberRows([], [], []) };
   if (declared.length === 0) return { dim: OBJECT_EMPTY_FIELDS, rows: [], flat: toFlatMemberRows([], [], []) };
 

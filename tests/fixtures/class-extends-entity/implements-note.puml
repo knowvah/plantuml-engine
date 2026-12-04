@@ -1,0 +1,4 @@
+@startuml
+note "n" as N
+class A implements N
+@enduml

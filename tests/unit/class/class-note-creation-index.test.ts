@@ -110,7 +110,7 @@ describe('note creation-index / phantom-slot threading (G2 N15)', () => {
 // `Link`'s (`abel/Link.java:135`) have already burned their `cpt1` ranks by
 // the time `GraphvizImageBuilder#printEntities`/`#printGroups` consults
 // `isRemoved()`. This port drops removed rows at the layout-input boundary
-// (`class-directives-removal.ts#filterRemovedEntities`), which took their
+// (`class-visibility.ts#withoutRemoved`), which took their
 // ranks with them and let the dense re-numbering close the gap.
 // ---------------------------------------------------------------------------
 

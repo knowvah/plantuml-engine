@@ -15,10 +15,10 @@
  */
 
 import type { RelationshipType } from './ast.js';
-import { parseArrowDecors, parseArrowDecorsRaw } from './class-arrow-decor-map.js';
+import { parseArrowDecors } from './class-arrow-decor-map.js';
 import { colorOrWhite } from '../../core/klimt/color/HColorSet.js';
 import { LINE_STYLE } from '../../core/link-style-regex.js';
-export { parseArrowDecors, parseArrowDecorsRaw };
+export { parseArrowDecors };
 
 /**
  * Direction and type info for a parsed arrow.
@@ -29,19 +29,11 @@ export interface ArrowInfo {
   type: RelationshipType;
   swapDirection: boolean;
   /**
-   * Whether `CommandLinkClass.java:363-364`'s `link = link.getInv()` swap
-   * applies (the arrow carries an explicit `-left-`/`-up-` orientation
-   * word) -- INDEPENDENT of `swapDirection`, which also folds in the
-   * arrowhead-driven DOT-layout swap (`decorSwap`, see `resolveArrow`'s
-   * body). `getInv()` is the ONLY swap Java's `Link#getEntity1()`/
-   * `getEntity2()` (cl1/cl2) and `LinkType#decor1`/`decor2` ever undergo --
-   * an arrowhead pointing left/up (`class1 <-- class2`) does NOT swap them
-   * (cl1 stays the textually-first identifier). `class-relationship-parser
-   * .ts` uses this alone (never `swapDirection`) to build `Relationship
-   * .idEntity1`/`.idEntity2`/`.idEntity1Decor`/`.idEntity2Decor` for the
-   * `<path id="...">` attribute -- see that file's own doc comment for the
-   * two formerly-contradicting samples this resolves.
-   * @see ~/git/plantuml/.../abel/Link.java:145-156 (getInv)
+   * Whether the arrow carries an explicit `-left-`/`-up-` orientation word (`CommandLinkClass.java:362-363`'s
+   * `dir == LEFT || dir == UP`) -- INDEPENDENT of `swapDirection`, which also folds in the arrowhead-driven DOT-layout
+   * swap (`decorSwap`, see `resolveArrow`'s body). The core link takes its `getInv()` from the same test
+   * (`class-link-entities.ts#newClassLink`, the inversion in `Link.java` at lines 145-156); the record keeps it for the
+   * DOT edge order (`dotEdgeReversed`), the second tick and the middle decor.
    */
   upOrLeft: boolean;
   /**

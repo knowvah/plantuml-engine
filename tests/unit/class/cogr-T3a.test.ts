@@ -11,7 +11,7 @@ import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import { toSvekDot } from '../../../src/core/svek-dot-emit.js';
-import { ASSOC_COUPLE_RE } from '../../../src/diagrams/class/class-assoc-couple.js';
+import { ASSOC_COUPLE_RE } from '../../../src/diagrams/class/class-assoc-entities.js';
 
 function render(lines: readonly string[]): string {
   return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });

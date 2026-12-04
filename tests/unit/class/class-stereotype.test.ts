@@ -11,8 +11,6 @@ import {
   measureStereoLabelWidths,
   stereoBlockDim,
   buildStereoRows,
-  parseHideStereotypeDirective,
-  isStereotypeLabelHidden,
   applyStereotypeHideShow,
   measureGenericTagDim,
   buildGenericTagGeo,
@@ -25,8 +23,9 @@ import { parseClass } from './parse-helper.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { ClassDiagramAST, HideStereotypeDirective } from '../../../src/diagrams/class/ast.js';
+import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { withClassModel } from '../../helpers/class-model.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -35,7 +34,6 @@ function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
     classifiers: [],
     relationships: [],
     namespaces: [],
-    directives: [],
     notes: [],
     ...overrides,
   };
@@ -318,71 +316,40 @@ describe('stereoBlockDim / buildStereoRows — 10px line-height floor (AtomText.
 });
 
 // ---------------------------------------------------------------------------
-// parseHideStereotypeDirective
+// `hide|show [<<pattern>>] stereotype(s)` through core (cmc T10: `CucaDiagram#getVisibleStereotypeLabels`, the
+// label compared raw with the gender, `CucaDiagram.java:604-614`)
 // ---------------------------------------------------------------------------
 
-describe('parseHideStereotypeDirective', () => {
-  it('a bare "hide stereotype" matches with no pattern', () => {
-    expect(parseHideStereotypeDirective('hide stereotype')).toEqual({
-      kind: 'hidestereotype',
-      action: 'hide',
-    });
+/** `visibleStereotypeLabels` of `id` after parsing `lines`. */
+function visibleOf(id: string, ...lines: string[]): readonly string[] | undefined {
+  const block: UmlSource = { lines, type: 'class' };
+  return parseClass(block).classifiers.find((c) => c.id === id)!.visibleStereotypeLabels;
+}
+
+describe('stereotype label hide/show through core', () => {
+  it('default (no directive) keeps every label', () => {
+    expect(visibleOf('C', 'class C <<stereo1>> <<stereo2>>')).toEqual(['stereo1', 'stereo2']);
   });
 
-  it('a bare "show stereotypes" (plural) matches', () => {
-    expect(parseHideStereotypeDirective('show stereotypes')).toEqual({
-      kind: 'hidestereotype',
-      action: 'show',
-    });
-  });
-
-  it('"hide <<pattern>> stereotype" captures the pattern', () => {
-    expect(parseHideStereotypeDirective('hide <<stereo1>> stereotype')).toEqual({
-      kind: 'hidestereotype',
-      action: 'hide',
-      pattern: 'stereo1',
-    });
-  });
-
-  it('keeps the pattern untrimmed (gender.equals(label))', () => {
-    expect(parseHideStereotypeDirective('hide << x >> stereotype')?.pattern).toBe(' x ');
-  });
-
-  it('returns null for an unrelated line', () => {
-    expect(parseHideStereotypeDirective('hide members')).toBeNull();
-    expect(parseHideStereotypeDirective('class Foo')).toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// isStereotypeLabelHidden
-// ---------------------------------------------------------------------------
-
-// The label is the raw `<<...>>` DOUBLE_COMPARATOR label (CucaDiagram.java:608-616).
-describe('isStereotypeLabelHidden', () => {
-  it('default (no directives) is visible', () => {
-    expect(isStereotypeLabelHidden('<<stereo1>>', [])).toBe(false);
-  });
-
-  it('a pattern-less hide directive hides every label', () => {
-    const directives: HideStereotypeDirective[] = [{ kind: 'hidestereotype', action: 'hide' }];
-    expect(isStereotypeLabelHidden('<<stereo1>>', directives)).toBe(true);
-    expect(isStereotypeLabelHidden('<<anything>>', directives)).toBe(true);
+  it.each(['hide stereotype', 'hide stereotypes'])('a pattern-less `%s` hides every label', (line) => {
+    expect(visibleOf('C', 'class C <<stereo1>> <<anything>>', line)).toEqual([]);
   });
 
   it('a patterned hide only hides the matching label', () => {
-    const directives: HideStereotypeDirective[] = [{ kind: 'hidestereotype', action: 'hide', pattern: 'stereo1' }];
-    expect(isStereotypeLabelHidden('<<stereo1>>', directives)).toBe(true);
-    expect(isStereotypeLabelHidden('<<stereo2>>', directives)).toBe(false);
+    expect(visibleOf('C', 'class C <<stereo1>> <<stereo2>>', 'hide <<stereo1>> stereotype')).toEqual(['stereo2']);
   });
 
-  it('later directives win (last-match-wins scan)', () => {
-    const directives: HideStereotypeDirective[] = [
-      { kind: 'hidestereotype', action: 'hide' },
-      { kind: 'hidestereotype', action: 'show', pattern: 'stereo1' },
-    ];
-    expect(isStereotypeLabelHidden('<<stereo1>>', directives)).toBe(false);
-    expect(isStereotypeLabelHidden('<<stereo2>>', directives)).toBe(true);
+  it('keeps the pattern untrimmed (gender.equals(label)): `<< x >>` does not match `<<x>>`', () => {
+    expect(visibleOf('C', 'class C <<x>>', 'hide << x >> stereotype')).toEqual(['x']);
+  });
+
+  it('later rules win (last-match-wins scan)', () => {
+    const lines = ['class C <<stereo1>> <<stereo2>>', 'hide stereotypes', 'show <<stereo1>> stereotype'];
+    expect(visibleOf('C', ...lines)).toEqual(['stereo1']);
+  });
+
+  it('an entity gender never matches a label (`getGender()` is the uid, EntityGenderUtils.java:62-64)', () => {
+    expect(visibleOf('C', 'class C <<S>>', 'hide C stereotype')).toEqual(['S']);
   });
 });
 
@@ -407,13 +374,8 @@ describe('applyStereotypeHideShow', () => {
     expect(ast.classifiers[0]!.visibleStereotypeLabels).toBeUndefined();
   });
 
-  it('filters out a hidden label', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [], stereotype: 'stereo1' }],
-      hideStereotypeDirectives: [{ kind: 'hidestereotype', action: 'hide', pattern: 'stereo1' }],
-    });
-    applyStereotypeHideShow(ast);
-    expect(ast.classifiers[0]!.visibleStereotypeLabels).toEqual([]);
+  it('filters out a label core hides', () => {
+    expect(visibleOf('C', 'class C <<stereo1>>', 'hide <<stereo1>> stereotype')).toEqual([]);
   });
 });
 
@@ -485,9 +447,8 @@ describe('layoutClass — stereotype row', () => {
     () => {
       const ast = makeAST({
         classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [], stereotype: 'Test' }],
-        directives: [{ kind: 'hideshow', action: 'hide', target: 'members' }],
       });
-      const result = layoutClass(ast, defaultTheme, measurer);
+      const result = layoutClass(withClassModel(ast, ['hide members']), defaultTheme, measurer);
       const geo = classifierLeaves(result.leaves)[0]!;
       const nameH = measurer.measure('C', { family: defaultTheme.fontFamily, size: defaultTheme.fontSize }).height;
       const expectedHeaderRowHeight = Math.max(32, CLASS_STEREOTYPE_FONT_SIZE + nameH + 10);
@@ -525,12 +486,10 @@ describe('layoutClass — item 45, multi-line classifier display-name header', (
             kind: 'class',
             typeParams: [],
             members: [],
-            hideCircle: true,
           },
         ],
-        directives: [{ kind: 'hideshow', action: 'hide', target: 'members' }],
       });
-      const result = layoutClass(ast, defaultTheme, detMeasurer);
+      const result = layoutClass(withClassModel(ast, ['hide members', 'hide circle']), defaultTheme, detMeasurer);
       const geo = classifierLeaves(result.leaves)[0]!;
       expect(geo.headerRowCount).toBe(2);
       expect(geo.rows).toHaveLength(2);
@@ -582,12 +541,10 @@ describe('layoutClass — item 45, multi-line classifier display-name header', (
             kind: 'class',
             typeParams: [],
             members: [],
-            hideCircle: true,
           },
         ],
-        directives: [{ kind: 'hideshow', action: 'hide', target: 'members' }],
       });
-      const result = layoutClass(ast, defaultTheme, detMeasurer);
+      const result = layoutClass(withClassModel(ast, ['hide members', 'hide circle']), defaultTheme, detMeasurer);
       const geo = classifierLeaves(result.leaves)[0]!;
       expect(geo.rows[0]!.indent).toBe(geo.rows[1]!.indent);
     },

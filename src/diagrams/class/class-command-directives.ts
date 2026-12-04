@@ -8,6 +8,7 @@
  * `remove`/`restore`. Split out of class-commands.ts to stay under the
  * line cap; order preserved (spread first in COMMANDS).
  */
+import { runRemoveRestoreCommand } from './class-hide-commands.js';
 import { RE_ASSUME_TRANSPARENT } from '../../core/assume-transparent.js';
 import type { Command } from './class-command-types.js';
 import { executeHideShow } from './class-hideshow-dispatch.js';
@@ -88,47 +89,37 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     },
   },
 
-  // 2a-bis. `layout_new_line` (CommandLayoutNewLine) — registered right after
-  //     CommandAllowMixing upstream (ClassDiagramFactory.java:125, next to
-  //     :124's CommandAllowMixing). T14 (dispatch-by-parse-attempt): a corpus
-  //     fixture (deboga-81-zuza232) newly refused once unrecognised lines
-  //     stopped being silently dropped. `executeArg` calls
-  //     `diagram.layoutNewLine()` (ClassDiagram.java:67-70), which increments
-  //     an `Entity`-stamped counter (`abel/Entity.java:117`) feeding
-  //     `FullLayout`/`RowLayout` — a row-grid layout mode for UNLINKED
-  //     entities that this port's svek/dot-engine pipeline has no
-  //     counterpart for. Recognised, no modeled effect — same
-  //     "recognised, no observable effect" posture as `!pragma`'s general
-  //     form below.
-  //     @see ~/git/plantuml/.../classdiagram/command/CommandLayoutNewLine.java:55-59,71-74
+  // 2a-bis. `layout_new_line` (CommandLayoutNewLine), registered right after CommandAllowMixing upstream
+  //     (ClassDiagramFactory.java:124-125). `executeArg` calls `diagram.layoutNewLine()` (`ClassDiagram.java:67-70`),
+  //     whose raw-layout counter is stamped on every entity created after it (`CucaDiagram#reallyCreateLeaf`).
+  //     @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandLayoutNewLine.java:76-79
   {
     pattern: /^layout_new_line\s*$/i,
-    execute() {
-      /* recognised, no modeled effect -- see comment above */
+    execute(state) {
+      state.diagram.layoutNewLine();
     },
   },
 
   // 2b. Namespace separator directive: `set namespaceSeparator ::`,
-  //     `set separator .`, or `set separator none` (disables splitting).
-  //     cdd-T31 (E5 defect a): mirrored onto `state.ast` too (description/
-  //     command-table-directives.ts's identical "set separator" precedent)
-  //     so `class-directives-removal.ts#computeHiddenIds` can read the
-  //     diagram's active separator post-parse.
+  //     `set separator .`, or `set separator none` (disables splitting);
+  //     the core diagram owns it (`HideOrShow.match` strips at
+  //     `Plasma.MAGIC_SEPARATOR`, cmc T8).
   {
     pattern: /^set\s+(?:namespace)?separator\s+(\S+)\s*$/i,
     execute(state, match) {
+      // CommandNamespaceSeparator.java:72-78: `none` and `null` are a null separator.
       const value = match[1]!;
-      state.namespaceSeparator = /^none$/i.test(value) ? null : value;
-      state.ast.namespaceSeparator = state.namespaceSeparator;
+      state.diagram.setNamespaceSeparator(/^(?:none|null)$/i.test(value) ? undefined : value);
     },
   },
 
   // 2c. `!pragma useIntermediatePackages false` — read at end of parse by
-  //     `packSomePackage` (class-namespace-pack.ts, ClassDiagram.java:84-85).
+  //     `packSomePackage` (core, via `ClassDiagram#checkFinalError`, ClassDiagram.java:84-85).
   {
     pattern: /^!pragma\s+useintermediatepackages\s+(true|false)\s*$/i,
     execute(state, match) {
-      state.intermediatePackages = !/^false$/i.test(match[1]!);
+      // CommandPragma: `system.getPragma().define(name, value)`, read by `ClassDiagram#checkFinalError`.
+      state.diagram.getPragma().define('useintermediatepackages', match[1]!);
     },
   },
 
@@ -137,8 +128,9 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   //     VALUE) calls `system.setUseSmetana(true)` for this ONE name/value
   //     pair, which `CucaDiagram#getCucaDiagramFileMaker` later reads
   //     (`net/atmp/CucaDiagram.java:480-481`) to swap the WHOLE document
-  //     onto `CucaDiagramFileMakerSmetana`/`SmetanaEdge`. Captured onto
-  //     `state.ast.layoutEngine` (see `ast.ts`'s doc comment) BEFORE the
+  //     onto `CucaDiagramFileMakerSmetana`/`SmetanaEdge`. Set on the diagram
+  //     (cmc T10; the projection reads `isUseElk`/`isUseSmetana` into
+  //     `ClassDiagramAST.layoutEngine`) BEFORE the
   //     general `!pragma` no-op below so a real value survives -- same
   //     precedent as `useIntermediatePackages` above. `!pragma layout elk`/
   //     `vizjs`/anything else still falls through to the general no-op
@@ -148,9 +140,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   {
     pattern: /^!pragma\s+layout\s+smetana\s*$/i,
     execute(state) {
-      // Upstream sets two independent flags and tests `isUseElk()` first
-      // (CucaDiagram.java:478-481), so a prior `layout elk` is not undone.
-      if (state.ast.layoutEngine !== 'elk') state.ast.layoutEngine = 'smetana';
+      state.diagram.setUseSmetana(true);
     },
   },
 
@@ -158,11 +148,11 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   //     calls `system.setUseElk(true)` (CommandPragma.java:128-129, same
   //     case-insensitive NAME/VALUE match), which `CucaDiagram#
   //     getCucaDiagramFileMaker` reads first (CucaDiagram.java:478-479) to
-  //     swap in `CucaDiagramFileMakerElk`. Captured onto `layoutEngine`.
+  //     swap in `CucaDiagramFileMakerElk`. Set on the diagram (cmc T10).
   {
     pattern: /^!pragma\s+layout\s+elk\s*$/i,
     execute(state) {
-      state.ast.layoutEngine = 'elk';
+      state.diagram.setUseElk(true);
     },
   },
 
@@ -256,45 +246,25 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     },
   },
 
-  // 3. hide/show directives, tried in order: (a) global targets (empty
-  //    members/members/circle/empty fields/empty methods), (b) entity-
-  //    selector forms (`hide $tag`/`*`/name/<<stereotype>>/@unlinked,
-  //    upstream hideOrShow2 -> hides2, G2 N7), (c) entity-QUALIFIED compound
-  //    forms (`hide C2 circle`/`hide X members`/`hide Dummy2 methods`,
-  //    upstream CommandHideShowByGender, entity-id GENDER only, G2 N26 --
-  //    the type-keyword/`<<stereotype>>` GENDER forms remain unported, see
-  //    `parseHideShowEntityDirective`'s doc comment), (d) visibility-qualified
-  //    member forms (`hide private members`/`hide public fields`, upstream
-  //    CommandHideShowByVisibility, G2 N12). All four only ever gate SVG
-  //    drawing, never the svek DOT export — a hidden entity/member still
-  //    occupies its node/row (oracle: doseko-41's `hide *`+`show $z` DOT
-  //    equals directive-free sevaxa-72). See class-hideshow-dispatch.ts for
-  //    the resolver chain.
+  // 3. hide/show: `CommandHideShowByVisibility`, `CommandHideShowByGender`, `CommandHideShow2` on the diagram (cmc
+  //    T8, `class-hideshow-dispatch.ts`). They gate drawing only, never the svek DOT export: a hidden entity keeps its
+  //    node (oracle: doseko-41's `hide *`+`show $z` DOT equals directive-free sevaxa-72).
   {
     // G2 N21: `-class` is a literal alternate spelling upstream accepts
     // for BOTH keywords (`CommandHideShow2.java`'s own regex: `(hide|hide-
-    // class|show|show-class)`) -- `parseHideShowPatternDirective` already
-    // matched it, but this dispatch gate (which decides whether the line
-    // even reaches that parser) required whitespace immediately after
-    // "hide"/"show", so `hide-class Foo` never routed here at all (jar-
-    // verified against `nekali-92-loda300`).
+    // class|show|show-class)`), so this gate must not require whitespace
+    // right after "hide"/"show" (jar-verified against `nekali-92-loda300`).
     pattern: /^(hide|show)(-class)?\s/i,
     execute: executeHideShow,
   },
 
-  // 3b. remove/restore (CommandRemoveRestore) — unlike hide, excludes the
-  //     matched entities from the DOT export entirely. Stored raw; evaluated
-  //     lazily at the layout-input boundary (layout.ts → filterRemovedEntities),
-  //     mirroring upstream's export-time isRemoved().
+  // 3b. remove/restore (`CommandRemoveRestore`, cmc T8): `CucaDiagram#removeOrRestore` on the diagram; the export
+  //     skips what `isRemoved()` answers (`class-visibility.ts#exportVisibility`).
   //     @see ~/git/plantuml/.../classdiagram/command/CommandRemoveRestore.java:55-90
   {
     pattern: /^(remove|restore)\s+(\S.*)$/i,
     execute(state, match) {
-      (state.ast.removeDirectives ??= []).push({
-        kind: 'removerestore',
-        action: match[1]!.toLowerCase() === 'restore' ? 'restore' : 'remove',
-        what: match[2]!.trim(),
-      });
+      runRemoveRestoreCommand(state, match.input);
     },
   },
 ];

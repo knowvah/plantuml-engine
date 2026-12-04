@@ -21,9 +21,10 @@ import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
-import type { Classifier, ClassifierKind, ClassDiagramAST, Relationship } from '../../../src/diagrams/class/ast.js';
+import type { Classifier, ClassifierKind, ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { measureClassifier, type MeasuredClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
 import { tryMeasureDescriptionLeaf } from '../../../src/diagrams/class/class-layout-generic-classifier.js';
+import { parseClass } from './parse-helper.js';
 import {
   buildDotGraph,
   applySameClassWidthFloor,
@@ -36,10 +37,6 @@ const SUPPRESS = { fields: false, methods: false };
 
 function classifier(id: string, kind: ClassifierKind, usymbol?: string): Classifier {
   return { id, display: id, kind, typeParams: [], members: [], ...(usymbol !== undefined ? { usymbol } : {}) };
-}
-
-function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
-  return { classifiers: [], relationships: [], namespaces: [], directives: [], notes: [], ...overrides };
 }
 
 // ---------------------------------------------------------------------------
@@ -232,18 +229,9 @@ describe('B7 — sameClassWidth floors every like-class width to the max', () =>
 // ---------------------------------------------------------------------------
 
 describe('A10/B3 — groupInheritance shared-tail parent gets +40px on both dims', () => {
-  function extendsRel(parent: string, child: string): Relationship {
-    return {
-      from: child,
-      to: parent,
-      type: 'extension',
-      idEntity1: parent,
-      idEntity2: child,
-      idEntity1FullId: parent,
-      idEntity2FullId: child,
-      idEntity1Decor: 'triangle',
-      idEntity2Decor: 'none',
-    };
+  // The sametail count reads each record's core link (`DotData.java:122-162`, cmc T10), so these pages are parsed.
+  function parsedAst(...lines: string[]): ClassDiagramAST {
+    return parseClass({ lines, type: 'class' });
   }
 
   function layoutNodes(ast: ClassDiagramAST, theme: Theme) {
@@ -253,10 +241,7 @@ describe('A10/B3 — groupInheritance shared-tail parent gets +40px on both dims
     return { map, nodes: new Map(dotGraph.nodes.map((n) => [n.id, n])) };
   }
 
-  const A3_AST = makeAST({
-    classifiers: ['A3', 'B3', 'C3', 'D3'].map((id) => classifier(id, 'class')),
-    relationships: [extendsRel('A3', 'B3'), extendsRel('A3', 'C3'), extendsRel('A3', 'D3')],
-  });
+  const A3_AST = parsedAst('class A3', 'class B3', 'class C3', 'class D3', 'A3 <|-- B3', 'A3 <|-- C3', 'A3 <|-- D3');
 
   it('inflates the shared tail by exactly 2*20px on BOTH dims when count >= limit (mefike-75: +0.555555in)', () => {
     const theme = { ...defaultTheme, groupInheritance: 3 } as Theme & ThemeGroupInheritance;
@@ -281,31 +266,14 @@ describe('A10/B3 — groupInheritance shared-tail parent gets +40px on both dims
   });
 
   it('duplicate extends-links each count (zuduxu-90: two `class B extends A` at limit 2 protect A)', () => {
-    const ast = makeAST({
-      classifiers: [classifier('A', 'class'), classifier('B', 'class')],
-      relationships: [extendsRel('A', 'B'), extendsRel('A', 'B')],
-    });
+    const ast = parsedAst('class A', 'class B', 'A <|-- B', 'A <|-- B');
     const theme = { ...defaultTheme, groupInheritance: 2 } as Theme & ThemeGroupInheritance;
     const { map, nodes } = layoutNodes(ast, theme);
     expect(nodes.get('A')!.width).toBeCloseTo(map.get('A')!.width + 40, 6);
   });
 
   it('ignores links whose entity1-side decor is not the triangle (upstream: `B --|> A` never counts)', () => {
-    const reversed: Relationship = {
-      from: 'B',
-      to: 'A',
-      type: 'extension',
-      idEntity1: 'B',
-      idEntity2: 'A',
-      idEntity1FullId: 'B',
-      idEntity2FullId: 'A',
-      idEntity1Decor: 'none',
-      idEntity2Decor: 'triangle',
-    };
-    const ast = makeAST({
-      classifiers: [classifier('A', 'class'), classifier('B', 'class')],
-      relationships: [reversed, reversed],
-    });
+    const ast = parsedAst('class A', 'class B', 'B --|> A', 'B --|> A');
     const theme = { ...defaultTheme, groupInheritance: 2 } as Theme & ThemeGroupInheritance;
     const { map, nodes } = layoutNodes(ast, theme);
     expect(nodes.get('A')!.width).toBeCloseTo(map.get('A')!.width, 6);

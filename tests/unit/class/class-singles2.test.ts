@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { parseClassifierDecl } from '../../../src/diagrams/class/class-declaration-parser.js';
 import { parseClass } from './parse-helper.js';
 import { edgeLabelAttrs } from '../../../src/diagrams/class/class-layout-helpers.js';
@@ -233,16 +233,15 @@ describe('gujigi-63-roki030: constraint on links marks the two last links', () =
     expect(loopAttrs.label).toBe('underarkiv');
   });
 
-  it('fewer than two links is a consumed no-op', () => {
-    const ast = parse(`
+  it('fewer than two links refuses, as the jar does (CommandConstraintOnLinks.java:94-96)', () => {
+    expect(() =>
+      parse(`
       class a
       class b
       a -- b
       constraint on links : xor
-    `);
-    expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.linkConstraint).toBeUndefined();
-    expect(ast.classifiers.map((c) => c.id)).toEqual(['a', 'b']);
+    `),
+    ).toThrow('Cannot put constraint on two last links');
   });
 });
 

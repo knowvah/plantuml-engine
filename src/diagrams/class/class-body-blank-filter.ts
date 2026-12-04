@@ -7,7 +7,7 @@
  */
 
 import type { Classifier } from './ast.js';
-import type { ParseState } from './class-parse-state.js';
+import { pendingBodyRecord, type ParseState } from './class-parse-state.js';
 import { isMethodMember } from './class-layout-helpers.js';
 
 /** True for an A3 blank-line placeholder member (real members never parse to
@@ -56,8 +56,7 @@ function stripCompartmentEdgeBlanks(members: Classifier['members'], wantMethod: 
 /** Close-time A3 hook: runs {@link filterBodyBlankMembers} for the classic
  *  member path only (object/map/json bodies keep their own semantics). */
 export function filterPendingBodyBlanks(state: ParseState): void {
-  const idx = state.pendingBodyId !== null ? state.classifierIndex.get(state.pendingBodyId) : undefined;
-  const classifier = idx !== undefined ? state.ast.classifiers[idx] : undefined;
+  const classifier = pendingBodyRecord(state);
   if (classifier === undefined) return;
   if (classifier.kind === 'object' || classifier.kind === 'map' || classifier.kind === 'json') return;
   filterBodyBlankMembers(classifier.members);

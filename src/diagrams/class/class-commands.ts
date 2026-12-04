@@ -3,8 +3,7 @@
  *
  * Split out of parser.ts (which is at the lint line cap) to make room for new
  * commands. See parser.ts for `ParseState`, the `ensureClassifier` helper,
- * and the `parseClass` driver loop; `registerInNamespace` lives in
- * class-namespace.ts.
+ * and the `parseClass` driver loop.
  *
  * The COMMANDS array itself was further split into grouped sub-tables (this
  * file's own line cap) — each group lives in its own module and is

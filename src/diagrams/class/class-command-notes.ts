@@ -8,17 +8,16 @@
  */
 import type { NotePosition } from './ast.js';
 import { parseTagTokens } from './class-declaration-parser.js';
-import { addFreestandingNote, addNote, NOTE_STEREO_CAPTURE, NOTE_COLOR, NOTE_URL, NOTE_TARGET } from './class-notes.js';
+import { NOTE_STEREO_CAPTURE, NOTE_COLOR, NOTE_URL, NOTE_TARGET } from './class-notes.js';
 import { refuseUnknownNoteTarget } from './class-note-target.js';
 import { parseUrlBracket } from './class-url.js';
 import type { Command } from './class-command-types.js';
-import { refuse } from '../../core/parse-refusal.js';
-import type { ParseState } from './class-parse-state.js';
-
-/** Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:301`. */
-const NOTHING_TO_NOTE_TO = 'Nothing to note to';
+import { refuseExecution } from './class-parse-state.js';
+import { addFreeNote, addNoteOn } from './class-note-entities.js';
 
 /**
+ * Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:301`.
+ *
  * T2 M8 (unknown-bucket-routing-repair): upstream's matching command,
  * `CommandFactoryNoteOnEntity#executeArg0`
  * (`CommandFactoryNoteOnEntity.java:293-303`), does the SAME `of`-then-
@@ -28,9 +27,7 @@ const NOTHING_TO_NOTE_TO = 'Nothing to note to';
  * EXECUTION-error refusal that aborts the whole class attempt, not a
  * silent no-op that leaves an empty diagram.
  */
-function refuseNothingToNoteTo(state: ParseState): void {
-  state.executionRefusal = refuse('execution', state.currentLine ?? 0, state.currentLine ?? 0, NOTHING_TO_NOTE_TO, 0);
-}
+const NOTHING_TO_NOTE_TO = 'Nothing to note to';
 
 /** A run of `$tag` tokens — upstream `Stereotag.pattern()` (the TAGS/TAGS1/
  *  TAGS2 note-command slots). Non-capturing form = acceptance only (attached
@@ -98,8 +95,8 @@ export const NOTE_COMMANDS: readonly Command[] = [
       // this class attempt aborts either way; the exact refusal line
       // number is not otherwise observable through the routing/refusal
       // gates (D3), and no assigned fixture exercises this multi-line form.
-      if (match[2] === undefined && state.lastEntity === null) {
-        refuseNothingToNoteTo(state);
+      if (match[2] === undefined && state.diagram.getLastEntity() === undefined) {
+        refuseExecution(state, NOTHING_TO_NOTE_TO);
         return;
       }
       // G2 N70: NOTE_URL is now capturing (group 5) -- the brace-closer
@@ -108,11 +105,9 @@ export const NOTE_COMMANDS: readonly Command[] = [
       state.pendingNote = {
         kind: 'attached',
         position: match[1]!.toLowerCase() as NotePosition,
-        target: match[2] ?? state.lastEntity ?? undefined,
+        target: match[2],
         implicitTarget: match[2] === undefined,
         textLines: [],
-        namespace: state.activeNamespace,
-        sep: state.namespaceSeparator,
         // G2 N37: NOTE_STEREO_CAPTURE is now capturing (group 3) -- COLOR
         // shifted from match[3] to match[4].
         ...(match[3] !== undefined ? { stereotype: match[3] } : {}),
@@ -142,34 +137,23 @@ export const NOTE_COMMANDS: readonly Command[] = [
       'i',
     ),
     execute(state, match) {
-      const target = match[2] ?? state.lastEntity ?? undefined;
-      if (target === undefined) {
-        refuseNothingToNoteTo(state);
+      const target = match[2];
+      if (target === undefined && state.diagram.getLastEntity() === undefined) {
+        refuseExecution(state, NOTHING_TO_NOTE_TO);
         return;
       }
-      if (refuseUnknownNoteTarget(state, target, match[2] === undefined, true)) return;
+      if (refuseUnknownNoteTarget(state, target, target === undefined, true)) return;
       // G2 N37: NOTE_STEREO_CAPTURE is now capturing (group 3) -- COLOR
       // shifted from match[3] to match[4].
       // G2 N70: NOTE_URL is now capturing (group 5) -- the text group shifted
       // from match[5] to match[6]. See NOTE_URL's own doc comment.
       const url = match[5] !== undefined ? parseUrlBracket(match[5]) : undefined;
-      const id = addNote(
-        state.ast,
-        match[1]!.toLowerCase() as NotePosition,
-        target,
-        match[6]!.trim(),
-        {
-          namespace: state.activeNamespace,
-          implicitTarget: match[2] === undefined,
-          sep: state.namespaceSeparator,
-          ...(match[3] !== undefined ? { stereotype: match[3] } : {}),
-          ...(match[4] !== undefined ? { color: match[4] } : {}),
-          ...(url !== undefined ? { url } : {}),
-        },
-        state.creationCounter,
-        state.tipGroupsSeen,
-      );
-      state.lastEntity = id;
+      addNoteOn(state, target, match[1]!.toLowerCase() as NotePosition, match[6]!.trim(), {
+        implicitTarget: target === undefined,
+        color: match[4],
+        stereotype: match[3],
+        url,
+      });
     },
   },
 
@@ -189,7 +173,6 @@ export const NOTE_COMMANDS: readonly Command[] = [
         kind: 'freestanding',
         alias: match[1]!,
         textLines: [],
-        namespace: state.activeNamespace,
         // G2 N37: NOTE_STEREO_CAPTURE is now capturing, group 3 (after
         // alias/tags) -- COLOR shifted from match[3] to match[4].
         ...(match[3] !== undefined ? { stereotype: match[3] } : {}),
@@ -219,23 +202,14 @@ export const NOTE_COMMANDS: readonly Command[] = [
     execute(state, match) {
       // G2 N37: NOTE_STEREO_CAPTURE is now capturing, group 4 (after
       // text/alias/tags) -- COLOR shifted from match[4] to match[5].
-      const id = addFreestandingNote(
-        state.ast,
-        match[2]!,
-        // CommandFactoryNote.java:124 -- `Display.getWithNewlines(.., arg.get("DISPLAY", 0))`, no trim: the
-        // first line keeps its leading whitespace (cogr T4g).
-        match[1]!,
-        state.activeNamespace,
-        match[5],
-        state.creationCounter,
-        match[4],
-      );
+      // CommandFactoryNote.java:124 -- `Display.getWithNewlines(.., arg.get("DISPLAY", 0))`, no trim: the
+      // first line keeps its leading whitespace (cogr T4g).
+      const id = addFreeNote(state, match[2]!, match[1]!, { color: match[5], stereotype: match[4] });
       const tags = parseTagTokens(match[3] ?? '');
-      if (tags.length > 0) {
-        const note = state.ast.notes.find((n) => n.id === id);
+      if (id !== undefined && tags.length > 0) {
+        const note = state.diagram.getNoteRecords().find((n) => n.id === id);
         if (note !== undefined) note.tags = tags;
       }
-      state.lastEntity = id;
     },
   },
 ];

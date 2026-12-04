@@ -32,7 +32,7 @@ import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
 import { preMeasureClassifiers } from './layout.js';
 import { collapseEmptyNamespacesFinal, packedGroupRanksField } from './class-namespace.js';
 import { applyTopUrlToClassifiers } from './class-url.js';
-import { filterRemovedEntities, computeHiddenIds, computeRemovedRanks } from './class-directives.js';
+import { exportVisibility, type ExportVisibility } from './class-visibility.js';
 import { buildClassifierGeos } from './class-geo-builders.js';
 import { buildInkBox } from './class-ink-box.js';
 import { shiftClassifierGeo } from './class-layout-shift.js';
@@ -110,13 +110,13 @@ function magmaLinks(ast: ClassDiagramAST): Relationship[] {
 }
 
 function buildModel(
-  effAst: ClassDiagramAST,
+  visibility: ExportVisibility,
   theme: Theme,
   measurer: StringMeasurer,
   pageAst: ClassDiagramAST,
 ): ClassElkModel {
+  const { effAst, hiddenIds } = visibility;
   const measuredMap = preMeasureClassifiers(pageAst, theme, measurer);
-  const hiddenIds = computeHiddenIds(effAst);
   const geos = buildClassifierGeos(effAst, measuredMap, originPositions(effAst, measuredMap), {
     hiddenIds,
     theme,
@@ -139,9 +139,9 @@ export function layoutClassElk(
 ): ClassGeometry {
   const theme = ast.sprites === undefined ? skinTheme : { ...skinTheme, sprites: ast.sprites };
   const pageAst = classElkPageAst(ast, theme);
-  const effAst = filterRemovedEntities(pageAst);
-  const removedRanks = computeRemovedRanks(pageAst);
-  const model = buildModel(effAst, theme, measurer, pageAst);
+  const visibility = exportVisibility(pageAst);
+  const { effAst, removedRanks } = visibility;
+  const model = buildModel(visibility, theme, measurer, pageAst);
   const adapter = createClassElkAdapter(model, inkLeafDrawer(model));
   const result = makeElkLayout(adapter, backend, newMyElkDrawing);
   // `TextBlockExporter#calculateFinalDimension` (`TextBlockExporter.java:199-203`)

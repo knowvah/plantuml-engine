@@ -274,7 +274,7 @@ function computeNoteMergedLabelAttrs(
     position: rel.linkNotePosition ?? 'bottom',
     // `NoteLinkStrategy.HALF_NOT_PRINTED`/`HALF_PRINTED_FULL` fire only on
     // the association-class couple's split-note path (`Association
-    // .createNew`, class-assoc-couple.ts), which stamps `linkNoteHalfWidth`
+    // .createNew`, class-assoc-entities.ts#moveNote), which stamps `linkNoteHalfWidth`
     // on both new circle edges when the class-link length flips. An
     // ordinary `note on link` carries NORMAL and stays unhalved
     // (SvekEdge.java:314-317,280-285).

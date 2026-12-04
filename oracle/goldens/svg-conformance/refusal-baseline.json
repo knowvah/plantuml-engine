@@ -105219,11 +105219,12 @@
       "type": "unknown",
       "slug": "fegafi-82-xiri255",
       "jarRendered": true,
-      "weErrored": false,
+      "weErrored": true,
       "engine": "class",
-      "status": "ok",
-      "measuredAt": "2026-11-03",
-      "measuredAgainstCommit": "6e11d963"
+      "status": "known-gap",
+      "measuredAt": "2026-12-03",
+      "measuredAgainstCommit": "304a1c34",
+      "reason": "jar PSystemError page whose signature sits past this gate's 4096-byte head window: the source is under five lines, so PSystemError.java:260-262 puts PSystemWelcome above the error and the banner lands at byte ~5354. The jar errors with the identical message at the identical line; cmc T4 routes the class leaf through core quarkInContextSafe and Entity#muteToType, which refuse as upstream does (\"Bad name\": CommandCreateClass.java:203-205, muteToType of the group AudioFormat). Tracked: .agent-notes/cmc-review.md (refusal gate head window)."
     },
     {
       "tree": "dot-cache",
@@ -106363,11 +106364,12 @@
       "type": "unknown",
       "slug": "revosa-68-goci965",
       "jarRendered": true,
-      "weErrored": false,
+      "weErrored": true,
       "engine": "class",
-      "status": "ok",
-      "measuredAt": "2026-11-03",
-      "measuredAgainstCommit": "6e11d963"
+      "status": "known-gap",
+      "measuredAt": "2026-12-03",
+      "measuredAgainstCommit": "304a1c34",
+      "reason": "jar PSystemError page whose signature sits past this gate's 4096-byte head window: the source is under five lines, so PSystemError.java:260-262 puts PSystemWelcome above the error and the banner lands at byte ~5354. The jar errors with the identical message at the identical line; cmc T4 routes the class leaf through core quarkInContextSafe and Entity#muteToType, which refuse as upstream does (\"Not a package: b\": CucaDiagram.java:280-281, the endpoint b.b under the leaf b). Tracked: .agent-notes/cmc-review.md (refusal gate head window)."
     },
     {
       "tree": "dot-cache",

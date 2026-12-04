@@ -3,6 +3,8 @@
  * `ast.ts` (line cap); re-exported from `ast.ts` for existing import sites.
  */
 
+import type { Entity } from '../../core/abel/Entity.js';
+import type { Link } from '../../core/abel/Link.js';
 import type { UrlInfo } from './class-url.js';
 
 export type NotePosition = 'left' | 'right' | 'top' | 'bottom';
@@ -71,7 +73,7 @@ export interface ClassNote {
    * these are rarely consulted directly: a note used as a relationship
    * endpoint delegates its `remove`/`restore` status entirely to that
    * neighbor (upstream `CucaDiagram#isNoteWithSingleLinkAttachedTo` —
-   * see class-directives.ts#computeRemovedIds), so this field only matters
+   * core `CucaDiagram#isRemoved`, cmc T8), so this field only matters
    * when the note has no single non-invisible neighbor to delegate to.
    * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java
    */
@@ -82,8 +84,9 @@ export interface ClassNote {
    * (`id` above) is registered bare into `Namespace.classifiers` (same as any
    * other member), which is the sole source `buildDotClusters` uses for
    * cluster membership; upstream has no separate field since notes and
-   * classifiers are both leaves in the same Quark tree.
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:175-184 getCurrentGroup
+   * classifiers are both leaves in the same Quark tree. Set from the
+   * diagram's current group when the note's command runs
+   * (`class-note-entities.ts#attachedRecord`).
    */
   namespace?: string;
   /**
@@ -128,17 +131,27 @@ export interface ClassNote {
    *    `CommandFactoryTipOnEntity`) ALSO has no GMN call, but MERGES: only
    *    the group's FIRST tip (per host+position) creates a real `Entity`
    *    (`if (tips == null) { tips = reallyCreateLeaf(...); }`), later
-   *    members of the same group reuse it and consume NOTHING. This port
-   *    does not model that merge at parse time (grouping is computed later,
-   *    in `note-layout.ts`) -- left `undefined` for tip notes, which keeps
-   *    N13's already jar-verified tip numbering on the pre-existing
-   *    fallback path (`renderer-uid.ts`'s doc comment).
+   *    members of the same group reuse it and consume NOTHING. Left
+   *    `undefined` for tip notes: the group leader's TIPS tick is
+   *    {@link tipGroupPhantomIndex}.
+   *  cmc T7: projected from the record's entity (`class-ast-from-diagram.ts
+   *  #withEntityTick`), the uid tick of `abel/Entity.java:173`.
    * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java:327
    * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java:197
    * @see ~/git/plantuml/.../command/note/CommandFactoryTipOnEntity.java:218-220
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:725-731
+   * @see ~/git/plantuml/.../abel/Entity.java:173
    */
   creationIndex?: number;
+  /**
+   * cmc D4: the core entity this record projects; absent only on a hand-built AST. Retired with the projection
+   * (#301/#303).
+   */
+  entity?: Entity;
+  /**
+   * Transitional (cmc D6), removed with D4's projection: a tip after the first on its (host, side) has no entity of its
+   * own; this is the shared `TIPS` leaf it was put on (`putTip`, `CommandFactoryTipOnEntity.java:212-232`).
+   */
+  tipsEntity?: Entity;
   /**
    * G2 N15: true when this note's `creationIndex` was preceded by a
    * discarded phantom "GMN" counter slot (see {@link creationIndex}'s doc
@@ -152,6 +165,11 @@ export interface ClassNote {
    * note is `ent0003`, with `ent0002` never assigned to anything).
    */
   phantomSlot?: true;
+  /**
+   * cmc T10: the dashed core link an attached note added (`CommandFactoryNoteOnEntity.java:356-374`), whose
+   * `isHidden()` layout carries onto the note's connector (`note-hidden.ts#markHiddenNotes`).
+   */
+  link?: Link;
   /**
    * G2 N53: the ENTITY rank consumed by a member-tip note's GROUP LEADER --
    * the first `note <pos> of Class::member` for a given (target, position)
@@ -181,8 +199,10 @@ export interface ClassNote {
    * `id="ent0001"` total, for the classifier itself, confirming the second
    * note reuses the group leader's already-created entity+link with no
    * additional rank burn).
+   * cmc T7: projected from the TIPS entity's uid (`class-ast-from-diagram.ts
+   * #withEntityTick`).
    * @see ~/git/plantuml/.../command/note/CommandFactoryTipOnEntity.java:214-231
-   * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:725-731
+   * @see ~/git/plantuml/.../abel/Entity.java:173
    */
   tipGroupPhantomIndex?: number;
 }

@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 
 import { parseDeclarationColors } from '../../../src/diagrams/class/class-declaration-extractors.js';
 import { parseRelColors } from '../../../src/diagrams/class/class-relationship-colors.js';
-import { parseRelationshipLine } from '../../../src/diagrams/class/class-relationship-parser.js';
+import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { resolveBareOrBackColor } from '../../../src/core/color-override.js';
 
 describe('class declaration name:value parts (M2)', () => {

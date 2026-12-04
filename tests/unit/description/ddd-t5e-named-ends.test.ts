@@ -1,7 +1,8 @@
 /**
  * ddd-T5e, D8: `usecase/fepuvo-06` is unreadable by `compareSvg` because the jar's own comment holds `--`. Stripped of
- * comments both sides are equal, and our comment carries the same malformed bytes (`Cluster.java:311`,
- * `EntityImageDescription.java:295`): mirroring, named in DIVERGENCES.md.
+ * comments both sides are equal. Our comments no longer carry the jar's malformed bytes (`Cluster.java:311`,
+ * `EntityImageDescription.java:295`): `escapeComment` repeats its `--` replacement until none remains, a security
+ * divergence from `XmlWriter.java:114-127` (#311 ruling 2026-12-04, knowvah/plantuml#6), named in DIVERGENCES.md.
  */
 import { readFileSync } from 'node:fs';
 
@@ -35,8 +36,10 @@ describe('usecase/fepuvo-06 (D8)', () => {
     expect(compareSvg(strip(ours), strip(jar), 'deterministic').diffs).toEqual([]);
   });
 
-  it('writes the same malformed comments as the jar', () => {
+  it("keeps the jar's two malformed comments out of ours: no comment body holds --", () => {
     expect(malformed(jar).length).toBe(2);
-    expect(malformed(ours)).toEqual(malformed(jar));
+    expect(malformed(ours)).toEqual([]);
+    const bodies = (ours.match(COMMENT) ?? []).map((comment) => comment.slice('<!--'.length, -'-->'.length));
+    expect(bodies.filter((body) => body.includes('--'))).toEqual([]);
   });
 });

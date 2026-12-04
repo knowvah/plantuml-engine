@@ -7,7 +7,10 @@
  * size cap; behavior is unchanged (pure move).
  */
 
-import type { Classifier, ClassDiagramAST } from './ast.js';
+import type { Classifier, ClassDiagramAST, Relationship } from './ast.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { isExtendsLike } from '../../core/decoration/LinkDecor.js';
+import { recordIdsByEntity } from './class-edge-group-inheritance.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DotInputGraph, DotInputNode, DotInputEdge } from '../../core/graph-layout.js';
@@ -137,8 +140,8 @@ export interface ThemeGroupInheritance {
  * `'triangle'` decor) sets `sametail = entity1.uid`; a tail counted >=
  * `skinParam.groupInheritance()` times gets a `Neighborhood`, which
  * `createEntityImageBlockInternal` wraps in `EntityImageProtected(_, 20, ..)`
- * (GeneralImageBuilder.java:110-116). `Relationship.idEntity1FullId`/
- * `.idEntity1Decor` ARE Java's `getEntity1()`/decor-at-entity1 (G2 N9) --
+ * (GeneralImageBuilder.java:110-116). The record's core link answers
+ * `getEntity1()` and `getType().getDecor2()` (cmc T10) --
  * note `B --|> A` genuinely does NOT count upstream (decor2 at B is NONE),
  * and this port preserves that. Limit semantics: `getAsInt(
  * "groupinheritance", MAX)`, `value <= 1 -> MAX` (SkinParam.java:1041-1044).
@@ -168,6 +171,16 @@ interface DotNodesAndEdges {
   protectedIds: ReadonlySet<string>;
 }
 
+/**
+ * `if (link.getType().getDecor2().isExtendsLike()) link.setSametail(link.getEntity1().getUid())`
+ * (`dot/DotData.java:125-126`), on the record's core link, as the tail's record id.
+ */
+function sametailOf(rel: Relationship, ids: ReadonlyMap<Entity, string>): string | undefined {
+  const link = rel.link;
+  if (link === undefined || !isExtendsLike(link.getType().getDecor2())) return undefined;
+  return ids.get(link.getEntity1());
+}
+
 function computeGroupInheritance(
   ast: ClassDiagramAST,
   theme: Theme,
@@ -183,19 +196,17 @@ function computeGroupInheritance(
   // nulls out the ones below the limit -- the two-phase shape is preserved
   // here rather than collapsed, because the count is over the pre-filter
   // population.
+  const ids = recordIdsByEntity(ast);
+  const tails = ast.relationships.map((rel) => sametailOf(rel, ids));
   const counts = new Map<string, number>();
-  for (const rel of ast.relationships) {
-    if (rel.idEntity1Decor !== 'triangle' || rel.idEntity1FullId === undefined) continue;
-    counts.set(rel.idEntity1FullId, (counts.get(rel.idEntity1FullId) ?? 0) + 1);
-  }
+  for (const tail of tails) if (tail !== undefined) counts.set(tail, (counts.get(tail) ?? 0) + 1);
   const protectedIds = new Set<string>();
   for (const [id, n] of counts) if (n >= raw) protectedIds.add(id);
 
   const sametailByRelIndex = new Map<number, string>();
-  ast.relationships.forEach((rel, i) => {
-    if (rel.idEntity1Decor !== 'triangle' || rel.idEntity1FullId === undefined) return;
-    if (!protectedIds.has(rel.idEntity1FullId)) return;
-    const uid = uidOf(rel.idEntity1FullId);
+  tails.forEach((tail, i) => {
+    if (tail === undefined || !protectedIds.has(tail)) return;
+    const uid = uidOf(tail);
     if (uid !== undefined) sametailByRelIndex.set(i, uid);
   });
   return { protectedIds, sametailByRelIndex };

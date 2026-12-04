@@ -6,6 +6,7 @@
  */
 import { resolveSpriteLabelRuns, spriteRunsLabelAnchor } from './class-edge-label-sprite-runs.js';
 import type { Relationship } from './ast.js';
+import { LinkArrow } from '../../core/abel/LinkArrow.js';
 import type { ClipRect } from './class-shield-helpers.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
@@ -75,16 +76,16 @@ function trimmedFromToPoints(
 }
 
 /**
- * cdd3-T16: `Link#getLinkArrow` (`abel/Link.java:423-428`) returns
- * `linkArrow.reverse()` for an inverted link (`getInv()`, a `-up-`/`-left-`
- * direction word), and `SvekEdge#getArrowDirectionInRadian` (`:201-205`)
- * adds `Math.PI` for `BACKWARD`.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Link.java:423-428
+ * The glyph's direction: the record's core link answers `Link#getLinkArrow` (`abel/Link.java:423-428`, reversed for
+ * an inverted link, a `-up-`/`-left-` direction word), and `SvekEdge#getArrowDirectionInRadian` (`:201-205`) adds
+ * `Math.PI` for `BACKWARD`. A record whose link carries no arrow (a lollipop or association link, which never call
+ * `setLinkArrow`) keeps the label's own direction.
  */
 function linkArrowOf(direction: MagicArrowDirection, rel: Relationship): MagicArrowDirection {
-  if (rel.invertedLinkBurnsTick !== true) return direction;
-  return direction === 'backward' ? 'forward' : 'backward';
+  const arrow = rel.link?.getLinkArrow();
+  if (arrow === LinkArrow.BACKWARD) return 'backward';
+  if (arrow === LinkArrow.DIRECT_NORMAL) return 'forward';
+  return direction;
 }
 
 /**

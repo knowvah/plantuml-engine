@@ -9,9 +9,14 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { computeRemovedIds, filterRemovedEntities } from '../../../src/diagrams/class/class-directives.js';
-import { computeRemovedRanks } from '../../../src/diagrams/class/class-directives-remove-ranks.js';
+import { computeRemovedRanks, removedClassIds, withoutRemoved } from '../../../src/diagrams/class/class-visibility.js';
+import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+
+/** The page without what core removes (`class-visibility.ts#withoutRemoved`). */
+function filterRemovedEntities(ast: ClassDiagramAST): ClassDiagramAST {
+  return withoutRemoved(ast, removedClassIds(ast));
+}
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -25,7 +30,7 @@ function parse(source: string): ReturnType<typeof parseClass> {
 describe('remove folds over groups and cascades to their contents', () => {
   it('`remove *` removes the package, so `restore P.A` cannot bring A back (jititi)', () => {
     const ast = parse('package P {\nclass A $shared\nclass B\n}\nremove *\nrestore P.A');
-    expect([...computeRemovedIds(ast)].sort()).toEqual(['P', 'P.A', 'P.B']);
+    expect([...removedClassIds(ast)].sort()).toEqual(['P', 'P.A', 'P.B']);
     const filtered = filterRemovedEntities(ast);
     expect(filtered.classifiers).toEqual([]);
     expect(filtered.namespaces).toEqual([]);
@@ -33,7 +38,7 @@ describe('remove folds over groups and cascades to their contents', () => {
 
   it('`remove Foo.Bar` removes the nested namespace and its class only (xamive)', () => {
     const ast = parse('namespace Foo {\nnamespace Bar {\nclass Quz\n}\nclass Quz\n}\nnamespace Bar {}\nremove Foo.Bar');
-    expect([...computeRemovedIds(ast)].sort()).toEqual(['Foo.Bar', 'Foo.Bar.Quz']);
+    expect([...removedClassIds(ast)].sort()).toEqual(['Foo.Bar', 'Foo.Bar.Quz']);
     const filtered = filterRemovedEntities(ast);
     expect(filtered.classifiers.map((c) => c.id)).not.toContain('Foo.Bar.Quz');
     expect(filtered.classifiers.map((c) => c.id)).toContain('Foo.Quz');
@@ -43,7 +48,7 @@ describe('remove folds over groups and cascades to their contents', () => {
 
   it('`remove @unlinked` removes a group only when every child is unlinked', () => {
     const ast = parse('package P {\nclass A\n}\npackage Q {\nclass B\n}\nclass C\nB -- C\nremove @unlinked');
-    expect([...computeRemovedIds(ast)].sort()).toEqual(['P', 'P.A']);
+    expect([...removedClassIds(ast)].sort()).toEqual(['P', 'P.A']);
   });
 });
 
@@ -57,7 +62,7 @@ describe('a removed group keeps its burned uid rank (cdd5 close-b5, xamive)', ()
     const nsBar = ast.namespaces.find((n) => n.id === 'Foo.Bar');
     const inner = ast.classifiers.find((c) => c.id === 'Foo.Bar.Quz');
     expect(nsBar?.creationIndex).toBeDefined();
-    expect(computeRemovedRanks(ast).sort((a, b) => a - b)).toEqual(
+    expect(computeRemovedRanks(ast, removedClassIds(ast)).sort((a, b) => a - b)).toEqual(
       [nsBar!.creationIndex!, inner!.creationIndex!].sort((a, b) => a - b),
     );
   });

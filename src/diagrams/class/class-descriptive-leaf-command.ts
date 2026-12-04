@@ -25,6 +25,7 @@ import { refuse } from '../../core/parse-refusal.js';
 import { applyClassifierDecl, parseClassifierDecl } from './class-declaration-parser.js';
 import { ALL_DESCRIPTIVE_LEAF } from './class-descriptive-leaf-keywords.js';
 import type { ParseState } from './parser.js';
+import { refuseExecution } from './class-parse-state.js';
 
 interface Command {
   pattern: RegExp;
@@ -136,7 +137,7 @@ function executeDescriptiveLeaf(state: ParseState, match: RegExpExecArray): void
     // Upstream returns the error BEFORE applying anything, so the
     // declaration below must not run. `error(String)` carries score 0
     // (`CommandExecutionResult.java:81-83`).
-    state.executionRefusal = refuse('execution', state.currentLine ?? 0, state.currentLine ?? 0, ALLOW_MIXING_ERROR, 0);
+    refuseExecution(state, ALLOW_MIXING_ERROR);
     return;
   }
   const decl = parseClassifierDecl(line);

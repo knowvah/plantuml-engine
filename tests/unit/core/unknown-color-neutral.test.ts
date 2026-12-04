@@ -14,7 +14,6 @@ const RAW_UNKNOWN = /\b(?:fill|stroke)="#?zz/;
 describe('an unknown bare colour where the jar errors', () => {
   it.each([
     ['class spot', 'class A <<(F, zzgrey)>>'],
-    ['class background', 'class A #zzblue'],
     ['class note', 'class A\nnote left of A #zzblue : n'],
     ['activity stereogroup', 'start\n:toto; <<#zzblue>>'],
     ['activity fork bar', 'start\nfork <<#zzblue>>\n:a;\nfork again\n:b;\nend fork'],
@@ -33,13 +32,22 @@ describe('an unknown bare colour where the jar errors', () => {
 // cmde T6 (#310): description sets the parsed colours on the entity (`CommandCreateElementFull.java:347-354`), so an
 // unknown bare colour is the command's `NoSuchColorException` (`SingleLineCommand2.java:178-180`) and we draw the
 // jar's own error page; the neutral grey only applies where we still draw.
+// cmc T6: class declarations set their colours on the entity too (`CommandCreateClass.java:237-246`,
+// `CommandCreateElementFull2.java:197-199`); jar oracles in /tmp/cmc-t6p (all four "No such color", line kept).
 describe('an unknown bare colour that now errors as the jar does', () => {
   it.each([
-    ['component background', 'component C #zzblue'],
-    ['usecase background', '(U) #zzblue'],
-  ])('%s draws the "No such color" error page', (_name, body) => {
+    ['component background', 'component C #zzblue', 'component'],
+    ['usecase background', '(U) #zzblue', 'component'],
+    ['class background', 'class A #zzblue', 'class'],
+    ['class block background', 'class A #zzblue {\n  x\n}', 'class'],
+    ['class line colour', 'class A ##zzblue', 'class'],
+    ['mixed element background', 'allowmixing\nclass B\nnode N #zzblue', 'class'],
+    ['package background', 'package P #zzblue {\nclass A\n}', 'class'],
+    ['namespace compound spec', 'namespace foo #back:blue;text:red {\nclass Bar\n}', 'class'],
+    ['container background', 'rectangle R #zzblue {\nclass A\n}', 'class'],
+  ])('%s draws the "No such color" error page', (_name, body, type) => {
     const svg = renderSync(uml(body));
-    expect(svg).toContain('No such color (Assumed diagram type: component)');
+    expect(svg).toContain(`No such color (Assumed diagram type: ${type})`);
     expect(svg).not.toContain(`fill="${UNKNOWN_COLOR_NEUTRAL}"`);
   });
 });

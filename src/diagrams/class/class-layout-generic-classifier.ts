@@ -87,7 +87,7 @@ export function tryMeasureDescriptionLeaf(
   if (classifier.kind !== 'descriptive' || classifier.usymbol === undefined) return undefined;
   const symbol = KEYWORD_TO_SYMBOL.get(classifier.usymbol);
   if (symbol === undefined || symbol === 'actor') return undefined;
-  if (classifier.members.some((m) => m.hidden !== true)) return undefined;
+  if (classifier.members.some((m) => memberShown(classifier, m))) return undefined;
   const node = {
     ...leafSizingSubjectOf(classifier, symbol),
     // cuts T3: the box is sized for `styleTitle`'s stroke (`EntityImageDescription.java:168,177`).
@@ -144,6 +144,7 @@ function buildDescriptionLeafOpts(theme: Theme, symbol: LeafSizingSubject['symbo
 // cdd7 T2b: `MeasureGenericClassifierOptions` moved to
 // `class-layout-generic-classifier-types.ts` (500-line cap) -- a pure move.
 import type { MeasureGenericClassifierOptions } from './class-layout-generic-classifier-types.js';
+import { memberShown } from './class-visibility.js';
 export type { MeasureGenericClassifierOptions };
 
 /** Every piece `measureGenericClassifier` needs to assemble its 3 possible

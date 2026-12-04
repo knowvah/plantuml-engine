@@ -1,0 +1,5 @@
+@startuml
+class A <<  q  >>
+class B <<q>>
+hide << q >>
+@enduml

@@ -89,16 +89,16 @@ export abstract class CucaDiagram extends CucaDiagramBase2 implements GroupHiera
   }
 
   /** Java returns `Collections.unmodifiableList` when two are found,
-   * `null` otherwise → `readonly Link[] | undefined`.
+   * `null` otherwise → a 2-tuple or `undefined`, latest link first.
    * @see net/atmp/CucaDiagram.java:676-689 */
-  getTwoLastLinks(): readonly Link[] | undefined {
-    const result: Link[] = [];
+  getTwoLastLinks(): readonly [Link, Link] | undefined {
+    let later: Link | undefined;
     const links = this.getLinks();
     for (let i = links.length - 1; i >= 0; i--) {
       const link = links[i] as Link;
       if (link.getEntity1().getLeafType() !== LeafType.NOTE && link.getEntity2().getLeafType() !== LeafType.NOTE) {
-        result.push(link);
-        if (result.length === 2) return result;
+        if (later !== undefined) return [later, link];
+        later = link;
       }
     }
     return undefined;

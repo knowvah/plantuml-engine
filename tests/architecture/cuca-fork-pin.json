@@ -161,28 +161,8 @@
       "upstream": "ClusterHeader"
     },
     {
-      "file": "src/diagrams/class/ast.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/class/ast.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/class/class-arrow-decor-map.ts",
-      "upstream": "Link"
-    },
-    {
-      "file": "src/diagrams/class/class-arrow-grammar.ts",
-      "upstream": "Link"
-    },
-    {
       "file": "src/diagrams/class/class-arrow-grammar.ts",
       "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/class/class-assoc-circle-group.ts",
-      "upstream": "Link"
     },
     {
       "file": "src/diagrams/class/class-body-enhanced-embeds.ts",
@@ -226,14 +206,6 @@
     },
     {
       "file": "src/diagrams/class/class-classifier-ast.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/class/class-classifier-ast.ts",
-      "upstream": "Link"
-    },
-    {
-      "file": "src/diagrams/class/class-classifier-ast.ts",
       "upstream": "Stereotag"
     },
     {
@@ -265,10 +237,6 @@
       "upstream": "DecorateEntityImage"
     },
     {
-      "file": "src/diagrams/class/class-container.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/class/class-declaration-extractors.ts",
       "upstream": "Colors"
     },
@@ -277,32 +245,8 @@
       "upstream": "Stereotag"
     },
     {
-      "file": "src/diagrams/class/class-directives-hide-cascade.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/class/class-directives-removal.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/class/class-directives-removal.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/class/class-directives-removal.ts",
-      "upstream": "HideOrShow"
-    },
-    {
-      "file": "src/diagrams/class/class-edge-geo.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/class/class-edge-group-inheritance.ts",
       "upstream": "Neighborhood"
-    },
-    {
-      "file": "src/diagrams/class/class-edge-label-attach.ts",
-      "upstream": "Link"
     },
     {
       "file": "src/diagrams/class/class-edge-label-attach.ts",
@@ -353,10 +297,6 @@
       "upstream": "TextBlockCucaJSon"
     },
     {
-      "file": "src/diagrams/class/class-hideshow-ast.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/class/class-ink-dot-path.ts",
       "upstream": "SvekEdge"
     },
@@ -367,10 +307,6 @@
     {
       "file": "src/diagrams/class/class-ink-shapes.ts",
       "upstream": "TextBlockCucaJSon"
-    },
-    {
-      "file": "src/diagrams/class/class-json-commands.ts",
-      "upstream": "BodierJSon"
     },
     {
       "file": "src/diagrams/class/class-json-sizing.ts",
@@ -433,10 +369,6 @@
       "upstream": "Member"
     },
     {
-      "file": "src/diagrams/class/class-member-portion.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/class/class-member-rows.ts",
       "upstream": "BodierLikeClassOrObject"
     },
@@ -451,22 +383,6 @@
     {
       "file": "src/diagrams/class/class-namespace-colors.ts",
       "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-pack.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-resolve.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-resolve.ts",
-      "upstream": "LeafType"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-resolve.ts",
-      "upstream": "Plasma"
     },
     {
       "file": "src/diagrams/class/class-namespace-shape.ts",
@@ -495,22 +411,6 @@
     {
       "file": "src/diagrams/class/class-node-map-order.ts",
       "upstream": "Bibliotekon"
-    },
-    {
-      "file": "src/diagrams/class/class-note-decl-ast.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/class/class-note-endpoint.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/class/class-note-on-link.ts",
-      "upstream": "Colors"
-    },
-    {
-      "file": "src/diagrams/class/class-notes.ts",
-      "upstream": "CucaDiagram"
     },
     {
       "file": "src/diagrams/class/class-object-commands.ts",
@@ -569,24 +469,12 @@
       "upstream": "EntityImageEmptyPackage"
     },
     {
-      "file": "src/diagrams/class/class-parse-state.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/class/class-relationship-ast.ts",
-      "upstream": "Link"
-    },
-    {
       "file": "src/diagrams/class/class-relationship-ast.ts",
       "upstream": "SvekEdge"
     },
     {
       "file": "src/diagrams/class/class-relationship-colors.ts",
       "upstream": "Colors"
-    },
-    {
-      "file": "src/diagrams/class/class-relationship-id-grammar.ts",
-      "upstream": "CucaDiagram"
     },
     {
       "file": "src/diagrams/class/class-role-margins.ts",
@@ -613,10 +501,6 @@
       "upstream": "EntityImageMap"
     },
     {
-      "file": "src/diagrams/class/class-together.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
       "file": "src/diagrams/class/class-usymbol-alignment.ts",
       "upstream": "EntityImageDescription"
     },
@@ -637,12 +521,8 @@
       "upstream": "MethodsOrFieldsArea"
     },
     {
-      "file": "src/diagrams/class/layout.ts",
+      "file": "src/diagrams/class/class-visibility.ts",
       "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/note-hidden.ts",
-      "upstream": "CucaDiagram"
     },
     {
       "file": "src/diagrams/class/note-hidden.ts",
@@ -707,10 +587,6 @@
     {
       "file": "src/diagrams/class/renderer-group.ts",
       "upstream": "SvekResult"
-    },
-    {
-      "file": "src/diagrams/class/renderer-note-connector.ts",
-      "upstream": "Link"
     },
     {
       "file": "src/diagrams/class/renderer-note-dispatch.ts",

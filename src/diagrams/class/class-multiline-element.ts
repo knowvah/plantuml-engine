@@ -40,7 +40,7 @@ import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import { parseUrlBracket, URL_BRACKET_RE } from './class-url.js';
 import { scanEmbeddedElementBlock } from './class-embedded-block.js';
 import { ensureClassifier, type ParseState } from './parser.js';
-import type { PendingMultilineElement } from './class-parse-state.js';
+import { recordById, type PendingMultilineElement } from './class-parse-state.js';
 
 /**
  * TYPE keywords this port's rule 7 (`class-command-declarations.ts`'s
@@ -98,8 +98,7 @@ function ensureMultilineLeaf(state: ParseState, code: string, usymbol: string): 
  *  `#Motivation`. */
 function applyDecorations(state: ParseState, classifierId: string, run: string): void {
   if (run.trim() === '') return;
-  const idx = state.classifierIndex.get(classifierId);
-  const classifier = idx !== undefined ? state.ast.classifiers[idx] : undefined;
+  const classifier = recordById(state, classifierId);
   if (classifier === undefined) return;
   const sr = extractNodeStereotype(run);
   if (sr !== undefined) classifier.stereotype = sr.stereotypes.join(', ');
@@ -173,8 +172,7 @@ function pushBodyLine(pending: PendingMultilineElement, raw: string): void {
 /** Close the pending block: the accumulated body IS the classifier's
  *  display, unconditionally (even when empty) — mirrors `finishElementBlock`. */
 function finishBlock(state: ParseState, pending: PendingMultilineElement): void {
-  const idx = state.classifierIndex.get(pending.classifierId);
-  const classifier = idx !== undefined ? state.ast.classifiers[idx] : undefined;
+  const classifier = recordById(state, pending.classifierId);
   if (classifier !== undefined) classifier.display = pending.lines.join('\n');
   state.pendingMultilineElement = undefined;
 }

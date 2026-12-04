@@ -5,14 +5,12 @@
  * helpers operate only on the public `ClassDiagramAST` (no parse state).
  */
 
+import { BlocLines } from '../../core/utils/BlocLines.js';
 import { removeEmptyColumns } from './class-note-columns.js';
-import type { ClassDiagramAST, NotePosition } from './ast.js';
+import type { NotePosition } from './ast.js';
 import type { UrlInfo } from './class-url.js';
-import { registerInNamespace } from './class-namespace.js';
-import { resolveReference, type ResolvedRef } from './class-namespace-resolve.js';
-import { noteSeparator } from './class-note-endpoint.js';
 import { applyNoteOnLink } from './class-note-on-link.js';
-import { splitEndpointPort, stripQuotes } from './class-relationship-parser.js';
+import { addFreeNote, addNoteOn } from './class-note-entities.js';
 import type { ParseState } from './class-parse-state.js';
 import { refuseUnknownNoteTarget } from './class-note-target.js';
 
@@ -86,11 +84,6 @@ export const NOTE_TARGET = `(${NOTE_TARGET_CODE}(?:::(?:${NOTE_TARGET_CODE}|"[^"
  *  - `attached`: `note <pos> of <Entity>` — has a host + position.
  *  - `freestanding`: `note as <alias>` — no host; the alias becomes the note's
  *    id so later relationship lines (`alias .> Something`) can reference it.
- *
- * `namespace` is captured at note-OPEN time (the active namespace when the
- * `note ...` line was seen), not at `end note` — mirrors upstream, where the
- * note leaf is created under `getCurrentGroup()` as soon as the command runs
- * (`CommandFactoryNote.java:197`), before any body lines are consumed.
  */
 export type PendingNote =
   | {
@@ -110,12 +103,6 @@ export type PendingNote =
       implicitTarget: boolean;
       position: NotePosition;
       textLines: string[];
-      namespace: string | null;
-      /** T3c: the diagram's active `set separator`
-       *  (`ParseState.namespaceSeparator`) at note-OPEN time — same capture
-       *  timing as `namespace` above; needed to qualify `target` against it
-       *  (`resolveNoteHostId`'s doc comment). */
-      sep: string | null;
       /**
        * `'brace'` for the `note <pos> [of X] {` opener, closed by a bare `}`
        * instead of `end note` — upstream registers this as a SEPARATE
@@ -141,7 +128,6 @@ export type PendingNote =
       kind: 'freestanding';
       alias: string;
       textLines: string[];
-      namespace: string | null;
       /** G2 N34: see the `attached` variant's identical field above. */
       color?: string;
       /** G2 N37: see the `attached` variant's identical field above. */
@@ -169,268 +155,28 @@ export function isNoteCloser(note: PendingNote, line: string): boolean {
 }
 
 /**
- * Append an attached (`note <pos> [of <Entity>]`) note with a generated id.
- * Returns the generated id so the caller (parser.ts / class-commands.ts) can
- * update `ParseState.lastEntity` — upstream's `reallyCreateLeaf` unconditionally
- * sets `lastEntity` to every leaf it creates, including notes.
- * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:218-228
- *
- * `namespace` is the active namespace at note-creation time — notes are
- * leaves in the same Quark tree as classifiers (`CucaDiagram.java:175-184
- * getCurrentGroup`), so they register into `Namespace.classifiers` the same
- * way `ensureClassifier`/`registerInNamespace` do for classifiers.
+ * Creates the note a closed multi-line block holds, returning its record id, or undefined when it was dropped or
+ * refused (no host, a duplicate free note). A `'link'` note never has an id: `CommandFactoryNoteOnLink` only calls
+ * `link.addNote(...)` (same posture as `state-notes.ts#finalizePendingNote`'s `'link'` branch).
  */
-/**
- * G2 N15: shared parse-time creation counter, same shape as `ParseState
- * .creationCounter` (mutable `{value}` box rather than a plain number so
- * every consumer sees the SAME running total) -- optional so hand-built
- * `ClassDiagramAST` fixtures that call `addNote`/`addFreestandingNote`
- * directly (most unit tests) keep working unchanged, same "absent when
- * built by hand" posture `Classifier.creationIndex`'s doc comment already
- * establishes.
- */
-export interface NoteCreationCounter {
-  value: number;
-}
-
-/**
- * G2 N53: shared parse-time dedup set for member-tip note groups, keyed
- * `${target}|${position}` (the SAME (host, side) pair `CommandFactory
- * TipOnEntity`'s `identTip` Quark dedups on, `idShort + "$$$" +
- * position.name()`) — mirrors `NoteCreationCounter`'s "mutable box shared
- * across every `addNote` call in one parse" shape. See `ClassNote
- * .tipGroupPhantomIndex`'s doc comment (ast.ts) for the burn this drives.
- */
-export type TipGroupSeenSet = Set<string>;
-
-/**
- * T3c (note-target-not-namespace-qualified): both `CommandFactoryNoteOnEntity`
- * (plain attached note) and `CommandFactoryTipOnEntity` (member-tip note)
- * resolve their host id via `diagram.quarkInContext(true, idShort)` BEFORE
- * reading its Entity -- reuse the SAME reference resolver a classifier
- * endpoint uses (`class-ensure-classifier.ts#resolveClassifierRef`'s
- * identical `reuseExistingChild: true`), so a bare `of X` inside a namespace
- * resolves to the namespace-qualified id, exactly as the host classifier's
- * own id does. Diagnosed in diagnosis/S2-edge.md
- * (note-target-not-namespace-qualified): a `note left of X` inside
- * `namespace ns { }` kept the bare target `X` while the class id was `ns.X`,
- * dropping the note's DOT edge and its opale connector. Split out of
- * `addNote` to stay under the function NLOC cap.
- * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java:304
- * @see ~/git/plantuml/.../command/note/CommandFactoryTipOnEntity.java:206
- */
-function resolveNoteHostId(ast: ClassDiagramAST, hostId: string, namespace: string | null, sep: string | null): string {
-  return resolveReference({
-    namespaces: ast.namespaces,
-    sep,
-    activeNamespace: namespace,
-    name: stripQuotes(hostId),
-    display: undefined,
-    classifiers: ast.classifiers,
-    reuseExistingChild: true,
-  }).id;
-}
-
-export function addNote(
-  ast: ClassDiagramAST,
-  position: NotePosition,
-  target: string,
-  text: string,
-  // T3c: `sep` is the diagram's active `set separator`
-  // (`ParseState.namespaceSeparator`) -- see `resolveNoteHostId`'s doc
-  // comment for why the target needs it.
-  opts: {
-    namespace: string | null;
-    implicitTarget: boolean;
-    sep: string | null;
-    color?: string;
-    stereotype?: string;
-    url?: UrlInfo;
-  },
-  counter?: NoteCreationCounter,
-  tipGroupsSeen?: TipGroupSeenSet,
-): string {
-  const { namespace, implicitTarget, sep, color, stereotype, url } = opts;
-  const id = `__note_${ast.notes.length}`;
-  // `Class::member`/`Class::"quoted member"` (NOTE_TARGET grammar above) — the
-  // note anchors to the host classifier; the member suffix is metadata only
-  // (targetPort), not a separate classifier (mirrors the relationship
-  // parser's `Class::member` endpoint handling).
-  const { id: hostId, port } = splitEndpointPort(target);
-  // T3c: qualify the host id against the active namespace -- see
-  // `resolveNoteHostId`'s own doc comment for the upstream citation.
-  const resolvedHostId = resolveNoteHostId(ast, hostId, namespace, sep);
-  // G2 N15 (ast.ts#ClassNote.creationIndex's doc comment): a non-tip
-  // attached note (no `::member`) is `CommandFactoryNoteOnEntity`, which
-  // ALWAYS burns one phantom `getUniqueSequence("GMN")` slot before its own
-  // `Entity` ctor slot — consume two counter increments, keep only the
-  // second.
-  let creationIndex: number | undefined;
-  let phantomSlot: true | undefined;
-  if (counter !== undefined && port === undefined) {
-    counter.value += 1; // phantom GMN slot -- consumes a rank, never an entity
-    counter.value += 1;
-    creationIndex = counter.value;
-    // G2 N68: `CommandFactoryNoteOnEntity` (jar) ALSO creates the note's
-    // note<->host CONNECTOR `Link` (a `noDisplay` dashed link, added via
-    // `diagram.addLink` right after the note Leaf) -- it burns ONE more
-    // shared-counter rank AFTER the note entity. Invisible when the note is
-    // the last emitted element (its slot lands past the last id), but shifts
-    // every element declared after the note (jar-verified `lenunu-95-bame774`:
-    // note-left's connector burns the slot between it and the auto-created
-    // `Data`). Recorded as a `type: 'phantom'` Ranked entry at
-    // `creationIndex + 1` in `renderer-uid.ts`.
-    counter.value += 1;
-    phantomSlot = true;
-  }
-  // G2 N53 (ast.ts#ClassNote.tipGroupPhantomIndex's doc comment): a
-  // member-tip note (`port !== undefined`, `CommandFactoryTipOnEntity`) has
-  // no GMN call, but its FIRST occurrence per (target, position) burns TWO
-  // phantom ranks (the TIPS entity + its invisible link) -- every LATER
-  // member of the same group reuses the leader's already-created entity,
-  // consuming nothing.
-  let tipGroupPhantomIndex: number | undefined;
-  if (counter !== undefined && port !== undefined) {
-    const groupKey = `${resolvedHostId}|${position}`;
-    if (tipGroupsSeen === undefined || !tipGroupsSeen.has(groupKey)) {
-      counter.value += 1; // TIPS entity's own phantom ent-slot
-      tipGroupPhantomIndex = counter.value;
-      counter.value += 1; // its invisible Link's phantom lnk-slot
-      tipGroupsSeen?.add(groupKey);
-    }
-  }
-  ast.notes.push({
-    id,
-    target: resolvedHostId,
-    ...(port !== undefined ? { targetPort: stripQuotes(port) } : {}),
-    ...(implicitTarget ? { implicitTarget: true } : {}),
-    position,
-    text,
-    ...(namespace !== null ? { namespace } : {}),
-    ...(creationIndex !== undefined ? { creationIndex } : {}),
-    ...(phantomSlot !== undefined ? { phantomSlot } : {}),
-    ...(tipGroupPhantomIndex !== undefined ? { tipGroupPhantomIndex } : {}),
-    ...(color !== undefined ? { color } : {}),
-    ...(stereotype !== undefined ? { stereotype } : {}),
-    ...(url !== undefined ? { url } : {}),
-  });
-  registerInNamespace(ast.namespaces, namespace, id);
-  return id;
-}
-
-/**
- * cdd5-T5d (free-note-alias-not-quark-qualified): the note's own id is its
- * alias resolved against the current group, exactly like a declared
- * classifier's -- "final Quark<Entity> quark = diagram.quarkInContext(false,
- * diagram.cleanId(idShort));" -- so `note as _n` in packages `x` and `y` is
- * `x._n` and `y._n`, and `note as X.n` at root is child `n` of group `X`
- * (the chain `resolveReference` registers). The separator is the diagram's
- * live `set separator` (`ast.namespaceSeparator`, kept in step with
- * `ParseState` by `class-command-directives.ts`). Relationship endpoints
- * find the qualified id through `class-note-endpoint.ts#resolveNoteEndpoint`.
- * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java:192-197
- */
-/** `quarkInContext(false, cleanId(idShort))` for a freestanding note's
- *  alias (`CommandFactoryNote.java:192`), split out of
- *  {@link addFreestandingNote} for the function-length cap. */
-function resolveFreestandingNoteId(ast: ClassDiagramAST, alias: string, namespace: string | null): ResolvedRef {
-  return resolveReference({
-    namespaces: ast.namespaces,
-    sep: noteSeparator(ast),
-    activeNamespace: namespace,
-    name: stripQuotes(alias),
-    display: undefined,
-    classifiers: ast.classifiers,
-    reuseExistingChild: false,
-  });
-}
-
-export function addFreestandingNote(
-  ast: ClassDiagramAST,
-  alias: string,
-  text: string,
-  namespace: string | null,
-  color?: string,
-  counter?: NoteCreationCounter,
-  stereotype?: string,
-): string {
-  const { id, nsId } = resolveFreestandingNoteId(ast, alias, namespace);
-  // G2 N15: `CommandFactoryNote` (freestanding) has no GMN call — only the
-  // `Entity` ctor's own slot is consumed, one increment.
-  let creationIndex: number | undefined;
-  if (counter !== undefined) {
-    counter.value += 1;
-    creationIndex = counter.value;
-  }
-  ast.notes.push({
-    id,
-    text,
-    ...(nsId !== null ? { namespace: nsId } : {}),
-    ...(creationIndex !== undefined ? { creationIndex } : {}),
-    ...(color !== undefined ? { color } : {}),
-    ...(stereotype !== undefined ? { stereotype } : {}),
-  });
-  registerInNamespace(ast.namespaces, nsId, id);
-  return id;
-}
-
-/**
- * Returns the created note's id (to become the new `lastEntity`), or
- * `undefined` if the note was dropped — an `attached` note whose target could
- * not be resolved (no explicit `of <Entity>` and no `lastEntity` to fall back
- * to) mirrors upstream's `CommandExecutionResult.error("Nothing to note to")`
- * (`CommandFactoryNoteOnEntity.java:299-301`): our parser's posture for an
- * unresolvable command is a silent no-op, not a thrown error. A `'link'`
- * note (T10) never has an id and never updates `lastEntity` either — mirrors
- * `CommandFactoryNoteOnLink#executeInternal`, which only calls
- * `link.addNote(...)`, never `diagram.setLastEntity(...)`; same posture as
- * `state-notes.ts#finalizePendingNote`'s identical `'link'` branch.
- */
-/** {@link finalizePendingNote}'s `'attached'`-branch, split out (cdd5-T3c) so
- *  threading `note.sep` through to `addNote` does not grow that function's
- *  own NLOC past its pre-existing cap. */
-function finalizeAttachedNote(
-  ast: ClassDiagramAST,
-  note: Extract<PendingNote, { kind: 'attached' }>,
-  text: string,
-  counter?: NoteCreationCounter,
-  tipGroupsSeen?: TipGroupSeenSet,
-): string | undefined {
-  if (note.target === undefined) return undefined;
-  return addNote(
-    ast,
-    note.position,
-    note.target,
-    text,
-    {
-      namespace: note.namespace,
-      implicitTarget: note.implicitTarget,
-      sep: note.sep,
-      ...(note.color !== undefined ? { color: note.color } : {}),
-      ...(note.stereotype !== undefined ? { stereotype: note.stereotype } : {}),
-      ...(note.url !== undefined ? { url: note.url } : {}),
-    },
-    counter,
-    tipGroupsSeen,
-  );
-}
-
-export function finalizePendingNote(
-  ast: ClassDiagramAST,
-  note: PendingNote,
-  counter?: NoteCreationCounter,
-  tipGroupsSeen?: TipGroupSeenSet,
-): string | undefined {
+export function finalizePendingNote(state: ParseState, note: PendingNote): string | undefined {
   // isw-T2-cls F3: BlocLines#removeEmptyColumns only -- trailing and interior
   // whitespace survive (the lines are the RAW source lines, see
   // handlePendingNoteLine).
   const text = removeEmptyColumns(note.textLines).join('\n');
-  if (note.kind === 'attached') return finalizeAttachedNote(ast, note, text, counter, tipGroupsSeen);
+  if (note.kind === 'attached') {
+    return addNoteOn(state, note.target, note.position, text, {
+      implicitTarget: note.implicitTarget,
+      color: note.color,
+      stereotype: note.stereotype,
+      url: note.url,
+    });
+  }
   if (note.kind === 'link') {
-    applyNoteOnLink(ast, note.position, text, note.color);
+    applyNoteOnLink(state, note.position, BlocLines.fromArray(text.split('\n')).toDisplay(), text, note.color);
     return undefined;
   }
-  return addFreestandingNote(ast, note.alias, text, note.namespace, note.color, counter, note.stereotype);
+  return addFreeNote(state, note.alias, text, { color: note.color, stereotype: note.stereotype });
 }
 
 /**
@@ -450,9 +196,8 @@ export function handlePendingNoteLine(state: ParseState, line: string): boolean 
       state.pendingNote = null;
       return true;
     }
-    const id = finalizePendingNote(state.ast, state.pendingNote, state.creationCounter, state.tipGroupsSeen);
+    const id = finalizePendingNote(state, state.pendingNote);
     if (id !== undefined) {
-      state.lastEntity = id;
       // Attach `$tag`s captured on the opener (multi-line freestanding note).
       if (state.pendingNoteTags.length > 0) {
         const note = state.ast.notes.find((n) => n.id === id);
@@ -465,11 +210,6 @@ export function handlePendingNoteLine(state: ParseState, line: string): boolean 
     state.pendingNote.textLines.push(state.currentRawLine ?? line);
   }
   return true;
-}
-
-/** True if `id` refers to an already-parsed note (attached or freestanding). */
-export function isNoteId(ast: ClassDiagramAST, id: string): boolean {
-  return ast.notes.some((n) => n.id === id);
 }
 
 // cdd5-T3c (file-cap push-forward): `note on link` + `constraint on links`

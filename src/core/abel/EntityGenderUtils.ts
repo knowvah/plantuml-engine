@@ -11,24 +11,12 @@ import { GUILLEMET_DOUBLE_COMPARATOR } from '../stereo/StereotypeDecoration.js';
  *
  * SI1/T5 — full port (9/9 factories).
  *
- * ## Consolidation note (batch-2 sub-task)
+ * ## Consolidation note
  *
- * The class engine carries a SCOPED equivalent of `byStereotype`/
- * `byPackage`: `src/diagrams/class/class-directives.ts` (the
- * gender-portion matcher mirroring `byStereotype`'s exact per-label
- * equality) and `class-directives-removal.ts`/`class-hideshow-dispatch.ts`
- * (the `byPackage` direct-parent-equality AND). That version is NOT a
- * type-compatible drop-in for this one: it matches over the class
- * engine's OWN AST (classifiers holding a raw `string` stereotype field
- * and string-keyed package membership), not `abel/Entity` +
- * `stereo/Stereotype` — the same shape gap `stereo/Stereotype.ts`'s own
- * header documents for `class-stereotype.ts`. Making the class engine
- * import this base would mean rewiring its matchers onto the abel
- * model, i.e. the engine migration ADR-1 explicitly defers to a
- * follow-on mission. Both encode the same upstream semantics
- * (`EntityGenderUtils.java:68-104`, cited in the class engine's own doc
- * comments); this file is the base's faithful home, the class engine
- * keeps its scoped copy until its migration mission.
+ * The class engine's scoped copy of `byStereotype`/`byPackage` (its own
+ * hide/show/remove folds over the class AST) was retired at cmc T8: the
+ * class commands now compose these factories on the core diagram
+ * (`src/diagrams/class/class-hide-commands.ts`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/EntityGenderUtils.java:40
  */

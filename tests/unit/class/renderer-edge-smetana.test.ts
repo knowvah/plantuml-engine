@@ -32,8 +32,8 @@ const theme = scaleClassTheme(defaultTheme, 1);
  *  collision set `linkIdForSvg` mutates on every non-smetana render, so a
  *  shared module-level instance would leak a `-1` suffix into whichever
  *  test runs second (`uniqLinkId`'s own doc comment). */
-function makeCtx(): { ids: Set<string>; syntheticNames: Map<string, string> } {
-  return { ids: new Set<string>(), syntheticNames: new Map<string, string>() };
+function makeCtx(): { ids: Set<string> } {
+  return { ids: new Set<string>() };
 }
 
 function makeEdgeGeo(overrides?: Partial<EdgeGeo>): EdgeGeo {
@@ -74,7 +74,8 @@ describe('renderEdge — smetana draw shape (T3c, D8)', () => {
   });
 
   it('keeps id/codeLine on the path when NOT smetana — regression', () => {
-    const geo = makeEdgeGeo({ sourceLine: 3 });
+    // The id is the core link's `idCommentForSvg()`, carried on the geo (cmc T10).
+    const geo = makeEdgeGeo({ sourceLine: 3, linkSvgId: 'A-B' });
     const { body } = renderEdge(geo, theme, makeCtx());
     expect(body).toBe('<path d="M70,70 L70,140" fill="none" stroke="#181818" stroke-width="1" id="A-B" codeLine="3"/>');
   });

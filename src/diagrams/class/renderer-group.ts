@@ -65,8 +65,7 @@ import { noGradient } from '../../core/paint.js';
  *  .from`/`.to`: a fixed `.` split, not the diagram's real separator. ccb
  *  D3: no entity comment reads it any more -- those print the quark name
  *  stamped at creation (`Classifier.quarkName`, {@link entityCommentName}).
- *  Still the fallback for a hand-built geo with no quark name, for a link
- *  end with no `idEntity1`/`idEntity2` (`renderer-edge.ts#linkEnds`), a
+ *  Still the fallback for a hand-built geo with no quark name, a
  *  port's name (`renderer-entity-port.ts`), a note connector's host
  *  (`renderer-note-connector.ts`) and the association diamond's uncommented
  *  wrap (`renderer-assoc-lollipop.ts`). */

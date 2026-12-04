@@ -24,12 +24,13 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
+import { withClassModel } from '../../helpers/class-model.js';
 
 const measurer = new DeterministicMeasurer();
 const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
 
 function makeAST(classifiers: Classifier[], relationships: ClassDiagramAST['relationships'] = []): ClassDiagramAST {
-  return { classifiers, relationships, namespaces: [], directives: [], notes: [] };
+  return { classifiers, relationships, namespaces: [], notes: [] };
 }
 
 function objectClassifier(id: string, display: string, overrides?: Partial<Classifier>): Classifier {
@@ -683,10 +684,10 @@ describe('measureObjectClassifier — skinparam style strictuml underline (jotag
 // stereo row entirely (G3/O4)
 // ---------------------------------------------------------------------------
 
-describe('measureObjectClassifier -- hideStereotype (kocupi-02-ripa662)', () => {
+describe('measureObjectClassifier -- hidden STEREOTYPE portion (kocupi-02-ripa662)', () => {
   it('draws NO stereo row and collapses the title to the name-only height', () => {
-    const ast = makeAST([objectClassifier('foo', 'foo', { stereotype: 'Foo', hideStereotype: true })]);
-    const geo = layoutClass(ast, theme, measurer);
+    const ast = makeAST([objectClassifier('foo', 'foo', { stereotype: 'Foo' })]);
+    const geo = layoutClass(withClassModel(ast, ['hide object stereotypes']), theme, measurer);
     const c = classifierLeaves(geo.leaves)[0]!;
     // header(name only, no stereo) + empty-fields placeholder -- no
     // divider between them since showFields defaults true with zero
@@ -696,7 +697,7 @@ describe('measureObjectClassifier -- hideStereotype (kocupi-02-ripa662)', () => 
     expect(c.height).toBeCloseTo(18 + 16, 5); // nameHeight(18) + OBJECT_EMPTY_FIELDS.height(16)
   });
 
-  it('draws the stereo row normally when hideStereotype is unset (zero behavior change)', () => {
+  it('draws the stereo row normally when the STEREOTYPE portion is shown (zero behavior change)', () => {
     const ast = makeAST([objectClassifier('foo', 'foo', { stereotype: 'Foo' })]);
     const geo = layoutClass(ast, theme, measurer);
     const c = classifierLeaves(geo.leaves)[0]!;

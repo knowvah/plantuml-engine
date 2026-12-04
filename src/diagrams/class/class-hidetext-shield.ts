@@ -44,7 +44,7 @@ type ShieldMargins = NonNullable<DotInputNode['shieldMargins']>;
  * LinkType.java:51-53`) always reads a FULLY resolved decor pair upstream.
  * `length` defaults to 2 (`rel.length ?? 2`, matching every other reader of
  * this optional field -- `class-dot-edges.ts`/`class-kal.ts`/
- * `class-namespace-resolve.ts#effectiveLength`).
+ * `class-final-error.ts`).
  */
 /** One relationship's `EntityImageDescriptionLinkInfo`, from `id`'s own
  *  side -- split out of {@link linksTouching} purely to keep that loop's

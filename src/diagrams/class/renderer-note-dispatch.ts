@@ -57,6 +57,15 @@ function hiddenNoteResult(note: NoteGeo): NoteDrawResult {
 }
 
 /**
+ * A `TIPS` leaf's output (`EntityImageTips`): nothing for a dropped tip. cmc T9 (#277): a hidden one draws through
+ * `UHidden` too, and `EntityImageTips#drawU` writes no comment (`EntityImageTips.java:132-181`), so nothing is left.
+ */
+function tipsResult(note: NoteGeo, tip: TipResolution | undefined, theme: ScaledTheme): NoteDrawResult {
+  const drawn = note.hidden !== true && tip !== undefined && tip !== 'dropped';
+  return { entity: drawn ? [renderTipNote(note, tip, theme)] : [] };
+}
+
+/**
  * G2 N52 / mission leaf-draw-order T4: one note's own draw output -- called
  * once per `'note'`/`'tips'` leaf from `renderClass`'s single ordered
  * `geo.leaves` loop, the same dispatch site every `ClassifierGeo` leaf goes
@@ -66,8 +75,8 @@ function hiddenNoteResult(note: NoteGeo): NoteDrawResult {
  * when its OWN flag is set (`:84`). A `NOTE` takes that flag from its
  * single-link host (`CucaDiagram#isHidden`, `net/atmp/CucaDiagram.java:778-794`)
  * or folds `hide`/`show` itself, so a hidden note draws nothing
- * (`NoteGeo.hidden`); a `TIPS` leaf is never delegated (`:836-837`) and draws
- * whatever its host's flag. `NoteGeo`'s own doc comments (`note-layout.ts`)
+ * (`NoteGeo.hidden`); a `TIPS` leaf is never delegated (`:836-837`): it draws
+ * whatever its host's flag, and not at all when its own fold hides it (#277). `NoteGeo`'s own doc comments (`note-layout.ts`)
  * cover the tip/opale/plain shape choice this mirrors unchanged.
  *
  * cdd-T9 (E6 mechanism a): a PLAIN note's dashed connector is upstream's own
@@ -89,10 +98,7 @@ export function renderOneNote(note: NoteGeo, ctx: NoteRenderContext, theme: Scal
   // the notch against the host at DRAW time (mission note-leaf-model D3,
   // `note-tips-resolve.ts`) and draws NOTHING for a dropped tip;
   // `LeafType.NOTE -> EntityImageNote` (:118-119), plain or opalisable.
-  if (note.kind === 'tips') {
-    const tip = tips.get(note.id);
-    return { entity: tip === undefined || tip === 'dropped' ? [] : [renderTipNote(note, tip, theme)] };
-  }
+  if (note.kind === 'tips') return tipsResult(note, tips.get(note.id), theme);
   if (note.hidden === true) return hiddenNoteResult(note);
   const uid = uidPlan.noteUid.get(note.id) ?? '';
   let raw: string;

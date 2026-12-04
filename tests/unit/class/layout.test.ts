@@ -15,6 +15,7 @@ import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { LOLLIPOP_SIZE } from '../../../src/diagrams/class/class-lollipop.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
+import { withClassModel } from '../../helpers/class-model.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -42,7 +43,6 @@ function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
     classifiers: [],
     relationships: [],
     namespaces: [],
-    directives: [],
     notes: [],
     ...overrides,
   };
@@ -1083,12 +1083,11 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
           display: 'C',
           kind: 'class',
           typeParams: [],
-          hideCircle: true,
           members: [{ visibility: '+', name: 'symmetric', isStatic: false, isAbstract: false }],
         },
       ],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
     const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
     const textWidth = measurer.measure('symmetric', fontSpec).width;
     // memberAreaWidth = textWidth + 0 (no icon reserve) + 12 (6px margin each side)
@@ -1103,7 +1102,6 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
           display: 'C',
           kind: 'class',
           typeParams: [],
-          hideCircle: true,
           members: [
             { visibility: '+', name: 'longestone', isStatic: false, isAbstract: false, visibilityExplicit: true },
             { visibility: '+', name: 'plain', isStatic: false, isAbstract: false },
@@ -1111,7 +1109,7 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
         },
       ],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
     const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
     const textWidth = measurer.measure('longestone', fontSpec).width;
     // memberAreaWidth = maxRowTextWidth + 14 (icon reserve, once) + 12 (margin)
@@ -1126,7 +1124,6 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
           display: 'C',
           kind: 'class',
           typeParams: [],
-          hideCircle: true,
           members: [
             { visibility: '+', name: 'marked', isStatic: false, isAbstract: false, visibilityExplicit: true },
             { visibility: '+', name: 'unmarked', isStatic: false, isAbstract: false },
@@ -1134,7 +1131,7 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
         },
       ],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
     const rows = classifierLeaves(result.leaves)[0]!.rows;
     // rows[0] is the header; rows[1]/rows[2] are the two field members.
     expect(rows[1]!.indent).toBe(20); // marked: ROW_TEXT_LEFT_MARGIN(6) + ROW_ICON_ZONE_WIDTH(14)
@@ -1342,7 +1339,6 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
           display: 'C',
           kind: 'class',
           typeParams: [],
-          hideCircle: true,
           members: [
             { visibility: '+', name: 'x', isStatic: false, isAbstract: false, visibilityExplicit: true },
             { visibility: '+', name: 'runlonger', params: [], isStatic: false, isAbstract: false },
@@ -1350,7 +1346,7 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
         },
       ],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
     const rows = classifierLeaves(result.leaves)[0]!.rows;
     // rows[0]=header, rows[1]=field 'x' (its own section has an icon -> wide
     // indent), rows[2]=method 'runlonger()' (its own section has NO icon).
@@ -1663,9 +1659,7 @@ describe('layoutClass — hierarchical layout direction', () => {
   // (`CommandLinkClass.java:362-363`, whose `getDirection` at `:517-527`
   // strips `<`/`>`/`|`/`*` before classifying), so `A <-- B` is emitted
   // `A -> B` and ranks A above B. This port normalizes `from`/`to` by the
-  // arrowhead instead, and carried upstream's order separately as
-  // `idEntity1FullId`/`idEntity2FullId` (G2 N9/N30) without ever emitting
-  // from it.
+  // arrowhead instead; `dotEdgeReversed` restores upstream's order.
   it('a left-headed association (`Animal <-- Dog`) ranks the ARROWHEAD end above', () => {
     const ast: ClassDiagramAST = makeAST({
       classifiers: twoClasses,
@@ -1676,8 +1670,6 @@ describe('layoutClass — hierarchical layout direction', () => {
           from: 'Dog',
           to: 'Animal',
           type: 'association',
-          idEntity1FullId: 'Animal',
-          idEntity2FullId: 'Dog',
           dotEdgeReversed: true,
         },
       ],
@@ -1690,8 +1682,7 @@ describe('layoutClass — hierarchical layout direction', () => {
 
   // T1/B33: the orientation must survive endpoint RESOLUTION. `from`/`to` are
   // rewritten by `class-command-relationships.ts`'s
-  // `resolveRelationshipEndpoint` after the parser stamped the FullId pair
-  // from raw ids, so inside a `namespace` (or with an `as "alias"`
+  // `resolveRelationshipEndpoint` after the parser saw the raw ids, so inside a `namespace` (or with an `as "alias"`
   // declaration) the two no longer agree. B6 decided orientation by comparing
   // them, which silently returned "not reversed" for 28 of the 32 fixtures in
   // `direction-backlog.json` — `class/famizo-04-joxe063` emitted `d1 -> c1`
@@ -1705,13 +1696,9 @@ describe('layoutClass — hierarchical layout direction', () => {
       classifiers: nsClasses,
       relationships: [
         {
-          // Resolved ids on from/to; RAW ids on the FullId pair — exactly the
-          // mismatch resolution produces.
           from: 'net.sourceforge.Dog',
           to: 'net.sourceforge.Animal',
           type: 'association',
-          idEntity1FullId: 'Animal',
-          idEntity2FullId: 'Dog',
           dotEdgeReversed: true,
         },
       ],
@@ -1730,8 +1717,6 @@ describe('layoutClass — hierarchical layout direction', () => {
           from: 'Animal',
           to: 'Dog',
           type: 'association',
-          idEntity1FullId: 'Animal',
-          idEntity2FullId: 'Dog',
         },
       ],
     });
@@ -1742,9 +1727,9 @@ describe('layoutClass — hierarchical layout direction', () => {
   });
 
   // The fallback path: relationships built outside the arrow grammar (inline
-  // `extends`, magma chaining, note connectors) carry no FullId pair, so the
+  // `extends`, magma chaining, note connectors) carry no `dotEdgeReversed`, so the
   // pre-B6 `parentIsLinkEntity1` rule still governs them unchanged.
-  it('falls back to parentIsLinkEntity1 when the FullId pair is absent', () => {
+  it('falls back to parentIsLinkEntity1 when dotEdgeReversed is absent', () => {
     const ast: ClassDiagramAST = makeAST({
       classifiers: twoClasses,
       relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', parentIsLinkEntity1: true }],
@@ -1769,12 +1754,11 @@ describe('layoutClass — hide/show directives', () => {
           display: 'Foo',
           kind: 'class',
           typeParams: [],
-          members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false, hidden: true }],
+          members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false }],
         },
       ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'members' }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide members']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(0);
   });
 
@@ -1788,25 +1772,22 @@ describe('layoutClass — hide/show directives', () => {
     };
     const astWithMembers = makeAST({
       classifiers: [{ id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [memberSpec] }],
-      directives: [],
     });
     const astHideMembers = makeAST({
-      classifiers: [
-        { id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [{ ...memberSpec, hidden: true }] },
-      ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'members' }],
+      classifiers: [{ id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [{ ...memberSpec }] }],
     });
     const heightWith = classifierLeaves(layoutClass(astWithMembers, defaultTheme, measurer).leaves)[0]!.height;
-    const heightHidden = classifierLeaves(layoutClass(astHideMembers, defaultTheme, measurer).leaves)[0]!.height;
+    const heightHidden = classifierLeaves(
+      layoutClass(withClassModel(astHideMembers, ['hide members']), defaultTheme, measurer).leaves,
+    )[0]!.height;
     expect(heightHidden).toBeLessThan(heightWith);
   });
 
   it('hide empty members: dividerYs is empty when classifier has no members', () => {
     const ast = makeAST({
       classifiers: [{ id: 'Empty', display: 'Empty', kind: 'class', typeParams: [], members: [] }],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'empty members' }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide empty members']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(0);
   });
 
@@ -1821,9 +1802,8 @@ describe('layoutClass — hide/show directives', () => {
           members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false }],
         },
       ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'empty members' }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide empty members']), defaultTheme, measurer);
     // G2 N10 (corrects an unverified N3-era claim): `hide empty members`
     // expands to a PER-COMPARTMENT hide (CommandHideShowByGender.java:
     // 267-279's `emptyMembers` special case) -- `x` (no params) is a field,
@@ -1845,9 +1825,8 @@ describe('layoutClass — hide/show directives', () => {
           members: [{ visibility: '+', name: 'run', params: [], isStatic: false, isAbstract: false }],
         },
       ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'empty members' }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide empty members']), defaultTheme, measurer);
     // Symmetric case: fields empty (suppressed), methods non-empty (kept).
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
   });
@@ -1863,9 +1842,8 @@ describe('layoutClass — hide/show directives', () => {
           members: [{ visibility: '+', name: 'run', params: [], isStatic: false, isAbstract: false }],
         },
       ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'empty fields' }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide empty fields']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
   });
 
@@ -1880,9 +1858,8 @@ describe('layoutClass — hide/show directives', () => {
           members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false }],
         },
       ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'empty methods' }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide empty methods']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
   });
 
@@ -1900,9 +1877,8 @@ describe('layoutClass — hide/show directives', () => {
           ],
         },
       ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'empty fields' }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide empty fields']), defaultTheme, measurer);
     // Neither compartment is empty — both stay, both dividers drawn.
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(2);
   });
@@ -1910,7 +1886,6 @@ describe('layoutClass — hide/show directives', () => {
   it('no directives: dividerYs has two entries for an empty class (empty fields + empty methods compartments)', () => {
     const ast = makeAST({
       classifiers: [{ id: 'Empty', display: 'Empty', kind: 'class', typeParams: [], members: [] }],
-      directives: [],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
     // G2 N3: upstream always draws BOTH compartments (fields, methods) by
@@ -1918,12 +1893,11 @@ describe('layoutClass — hide/show directives', () => {
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(2);
   });
 
-  it('hide circle: hideCircle is propagated to ClassifierGeo', () => {
+  it('hide circle: the core CIRCLED portion answer reaches ClassifierGeo.hideCircle', () => {
     const ast = makeAST({
-      classifiers: [{ id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [], hideCircle: true }],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'circle' }],
+      classifiers: [{ id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [] }],
     });
-    const result = layoutClass(ast, defaultTheme, measurer);
+    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.hideCircle).toBe(true);
   });
 
@@ -2057,34 +2031,28 @@ describe('layoutClass — global hide fields/methods compartment suppression (A5
 
   it('`hide methods` suppresses the compartment exactly like the jar-verified entity-scoped flag (vegubu-29 shape)', () => {
     const withGlobal = makeAST({
-      classifiers: [
-        { id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, { ...method, hidden: true }] },
-      ],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'methods' }],
+      classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, { ...method }] }],
     });
     // Entity-scoped suppression (G2 N26, jar-verified nirija-04-veti140)
     // already drops the whole compartment -- the global form must match it,
-    // and both must be SHORTER than the row-hidden-only rendering.
+    // and both must be SHORTER than hiding the method row only (a private
+    // method under `hide private methods` keeps its compartment).
     const withFlag = makeAST({
-      classifiers: [
-        {
-          id: 'C',
-          display: 'C',
-          kind: 'class',
-          typeParams: [],
-          members: [field, { ...method, hidden: true }],
-          suppressMethods: true,
-        },
-      ],
+      classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, method] }],
     });
+    const privateMethod = { ...method, visibility: '-' as const, visibilityExplicit: true };
     const rowsOnly = makeAST({
-      classifiers: [
-        { id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, { ...method, hidden: true }] },
-      ],
+      classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, privateMethod] }],
     });
-    const a = classifierLeaves(layoutClass(withGlobal, defaultTheme, measurer).leaves)[0]!;
-    const b = classifierLeaves(layoutClass(withFlag, defaultTheme, measurer).leaves)[0]!;
-    const c = classifierLeaves(layoutClass(rowsOnly, defaultTheme, measurer).leaves)[0]!;
+    const a = classifierLeaves(
+      layoutClass(withClassModel(withGlobal, ['hide methods']), defaultTheme, measurer).leaves,
+    )[0]!;
+    const b = classifierLeaves(
+      layoutClass(withClassModel(withFlag, ['hide C methods']), defaultTheme, measurer).leaves,
+    )[0]!;
+    const c = classifierLeaves(
+      layoutClass(withClassModel(rowsOnly, ['hide private methods']), defaultTheme, measurer).leaves,
+    )[0]!;
     expect(a.height).toBe(b.height);
     expect(a.height).toBeLessThan(c.height);
   });
@@ -2097,38 +2065,30 @@ describe('layoutClass — global hide fields/methods compartment suppression (A5
           display: 'C',
           kind: 'class',
           typeParams: [],
-          members: [
-            { ...field, hidden: true },
-            { ...method, hidden: true },
-          ],
+          members: [{ ...field }, { ...method }],
         },
-      ],
-      directives: [
-        { kind: 'hideshow', action: 'hide', target: 'fields' },
-        { kind: 'hideshow', action: 'hide', target: 'methods' },
       ],
     });
     const bare = makeAST({
       classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [] }],
-      directives: [{ kind: 'hideshow', action: 'hide', target: 'members' }],
     });
-    const a = classifierLeaves(layoutClass(bothHidden, defaultTheme, measurer).leaves)[0]!;
-    const b = classifierLeaves(layoutClass(bare, defaultTheme, measurer).leaves)[0]!;
+    const a = classifierLeaves(
+      layoutClass(withClassModel(bothHidden, ['hide fields', 'hide methods']), defaultTheme, measurer).leaves,
+    )[0]!;
+    const b = classifierLeaves(layoutClass(withClassModel(bare, ['hide members']), defaultTheme, measurer).leaves)[0]!;
     expect(a.height).toBe(b.height);
   });
 
   it('`show methods` (last writer) restores the compartment', () => {
     const ast = makeAST({
       classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, method] }],
-      directives: [
-        { kind: 'hideshow', action: 'hide', target: 'methods' },
-        { kind: 'hideshow', action: 'show', target: 'methods' },
-      ],
     });
     const plain = makeAST({
       classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, method] }],
     });
-    const a = classifierLeaves(layoutClass(ast, defaultTheme, measurer).leaves)[0]!;
+    const a = classifierLeaves(
+      layoutClass(withClassModel(ast, ['hide methods', 'show methods']), defaultTheme, measurer).leaves,
+    )[0]!;
     const b = classifierLeaves(layoutClass(plain, defaultTheme, measurer).leaves)[0]!;
     expect(a.height).toBe(b.height);
   });

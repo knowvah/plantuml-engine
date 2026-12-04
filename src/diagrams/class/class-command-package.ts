@@ -77,8 +77,7 @@ export interface CommandPackageArgs {
  */
 export function commandPackageArgs(match: RegExpExecArray): CommandPackageArgs {
   const raw = commandPackageRaw(match);
-  const idRaw = eventuallyRemoveStartingAndEndingDoubleQuote(raw.code, '"([:')!;
-  const display =
-    raw.display === undefined ? undefined : eventuallyRemoveStartingAndEndingDoubleQuote(raw.display, '"([:')!;
+  const idRaw = eventuallyRemoveStartingAndEndingDoubleQuote(raw.code);
+  const display = raw.display === undefined ? undefined : eventuallyRemoveStartingAndEndingDoubleQuote(raw.display);
   return { idRaw, display };
 }

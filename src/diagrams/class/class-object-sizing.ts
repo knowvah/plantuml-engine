@@ -68,6 +68,7 @@ import { measureObjectFields, methodOrFieldHeight } from './class-object-fields.
 import { resolveStyleStereotypeTags } from './class-stereotype.js';
 import { headerFontSpec, resolveHeaderFontOverride, resolveObjectBodyFont } from './object-kind-style.js';
 import type { HeaderFontOverride } from './object-kind-style.js';
+import { shownRawBodyLines } from './class-visibility.js';
 
 // ---------------------------------------------------------------------------
 // Local interfaces (grouped at top — a declaration sitting between two
@@ -319,8 +320,8 @@ export function measureObjectClassifier(
   );
   const fontSpec = { family: bodyFont.family, size: bodyFont.size };
   const enhancedBody =
-    isEnhancedBody(classifier.rawBodyLines) && showFields
-      ? measureEnhancedBody(objectBodyLines(classifier.rawBodyLines!), {
+    isEnhancedBody(shownRawBodyLines(classifier)) && showFields
+      ? measureEnhancedBody(objectBodyLines(shownRawBodyLines(classifier)!), {
           fontSpec,
           measurer,
           sprites,

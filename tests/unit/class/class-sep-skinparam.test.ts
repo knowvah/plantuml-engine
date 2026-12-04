@@ -25,7 +25,6 @@ const ast: ClassDiagramAST = {
   ],
   relationships: [{ from: 'A', to: 'B', type: 'extension' }],
   namespaces: [],
-  directives: [],
   notes: [],
 };
 

@@ -26,7 +26,6 @@ function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
     classifiers: [],
     relationships: [],
     namespaces: [{ id: 'p', display: 'p', classifiers: ['c'] }],
-    directives: [],
     notes: [],
     ...overrides,
   };
@@ -158,7 +157,6 @@ describe('buildEdgeGeos — tail/head multiplicity-label width stays unrounded (
       ],
       relationships: [{ from: 'A', to: 'B', type: 'association', fromMultiplicity: '1', toMultiplicity: '0..*' }],
       namespaces: [],
-      directives: [],
       notes: [],
     };
     const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
@@ -198,7 +196,6 @@ describe('buildEdgeGeos — plain edge label position/width (G2 N62)', () => {
       ],
       relationships: [{ from: 'Foo', to: 'Bar', type: 'association', label: 'demo' }],
       namespaces: [],
-      directives: [],
       notes: [],
     };
     const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
@@ -235,7 +232,6 @@ describe('buildEdgeGeos — plain edge label position/width (G2 N62)', () => {
       ],
       relationships: [{ from: 'Foo', to: 'Bar', type: 'association' }],
       namespaces: [],
-      directives: [],
       notes: [],
     };
     const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
@@ -257,7 +253,6 @@ describe('buildEdgeGeos — skinparam arrowThickness default (G2 N51)', () => {
       { id: 'B', display: 'B', kind: 'class', typeParams: [], members: [] },
     ],
     namespaces: [],
-    directives: [],
     notes: [],
     relationships: [{ from: 'A', to: 'B', type: 'association' }],
   };
@@ -305,7 +300,6 @@ describe('buildEdgeGeos — multi-line edge label layout (G2 item 43)', () => {
       { id: 'cl4', display: 'cl4', kind: 'class', typeParams: [], members: [] },
     ],
     namespaces: [],
-    directives: [],
     notes: [],
     relationships: [
       { from: 'cl1', to: 'cl2', type: 'association', label: 'this is\\non several\\nlines' },
@@ -379,7 +373,6 @@ describe('buildEdgeGeos — magic-arrow edge label (G2 item 44)', () => {
       { id: 'B', display: 'B', kind: 'class', typeParams: [], members: [] },
     ],
     namespaces: [],
-    directives: [],
     notes: [],
     relationships: [{ from: 'A', to: 'B', type: 'association', label: 'ok >' }],
   };
@@ -497,7 +490,6 @@ describe('buildEdgeGeos — per-line guide-line glyphs (SI25 D1/D3/D4)', () => {
   const astFor = (label: string): ClassDiagramAST => ({
     classifiers: [cls('A'), cls('B')],
     namespaces: [],
-    directives: [],
     notes: [],
     relationships: [{ from: 'A', to: 'B', type: 'association', label }],
   });

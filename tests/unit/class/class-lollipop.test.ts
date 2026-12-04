@@ -4,7 +4,6 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
-import { applyLollipop } from '../../../src/diagrams/class/class-lollipop.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -277,7 +276,7 @@ describe('interface lollipop shorthand: G2 N19 synthetic-id naming', () => {
       const dummy = ast.classifiers.find((c) => c.kind === 'class')!;
       expect(dummy.creationIndex).toBe(1);
       const lollipops = ast.classifiers.filter((c) => c.kind === 'lollipop');
-      expect(lollipops.map((c) => c.syntheticIdName)).toEqual(['dummylol2', 'dummylol5', 'dummylol8']);
+      expect(lollipops.map((c) => c.entity?.getName())).toEqual(['dummylol2', 'dummylol5', 'dummylol8']);
       expect(lollipops.map((c) => c.creationIndex)).toEqual([3, 6, 9]);
       for (const lol of lollipops) expect(lol.phantomSlot).toBe(true);
 
@@ -295,32 +294,73 @@ describe('interface lollipop shorthand: G2 N19 synthetic-id naming', () => {
       "My Class" --() Iface
     `);
       const lol = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-      expect(lol.syntheticIdName).toBe('My Classlol2');
+      expect(lol.entity?.getName()).toBe('My Classlol2');
     },
   );
+});
 
-  it(
-    'leaves creationIndex/syntheticIdName entirely unstamped when called ' +
-      'directly without a counter (hand-built `ClassDiagramAST` fixtures -- ' +
-      'the "absent when built by hand" posture every other creationIndex ' +
-      'field in this file establishes)',
-    () => {
-      const ast: ClassDiagramAST = { classifiers: [], relationships: [], namespaces: [], notes: [], directives: [] };
-      const dummy: ClassDiagramAST['classifiers'][number] = {
-        id: 'dummy',
-        display: 'dummy',
-        kind: 'class',
-        typeParams: [],
-        members: [],
-      };
-      ast.classifiers.push(dummy);
-      const applied = applyLollipop(ast, () => ({ classifier: dummy, existed: true }), null, 'toto1 ()-- dummy');
-      expect(applied).toBe('ok');
-      const lol = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-      expect(lol.syntheticIdName).toBeUndefined();
-      expect(lol.creationIndex).toBeUndefined();
-      expect(lol.phantomSlot).toBeUndefined();
-      expect(ast.relationships[0]!.creationIndex).toBeUndefined();
-    },
-  );
+/**
+ * cmc T5: the lollipop leaf and its link through `ClassDiagram`, as `CommandLinkLollipop#executeArg` builds them.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandLinkLollipop.java:176-275
+ */
+describe('lollipop entities and links through ClassDiagram (cmc T5)', () => {
+  it('creates a LOLLIPOP_FULL or LOLLIPOP_HALF leaf and links it in ENT1/ENT2 order', () => {
+    const ast = parse(`
+      class A
+      I1 ()-- A
+      A --(( I2
+    `);
+    const [full, half] = ast.classifiers.filter((c) => c.kind === 'lollipop');
+    expect(full!.entity!.getLeafType()).toBe('LOLLIPOP_FULL');
+    expect(half!.entity!.getLeafType()).toBe('LOLLIPOP_HALF');
+    const [l1, l2] = ast.relationships.map((r) => r.link!);
+    expect([l1!.getEntity1().getName(), l1!.getEntity2().getName()]).toEqual(['Alol2', 'A']);
+    expect([l2!.getEntity1().getName(), l2!.getEntity2().getName()]).toEqual(['A', 'Alol5']);
+  });
+
+  it('lengthens a horizontal third lollipop on the same entity (getNbOfHozizontalLollipop)', () => {
+    const ast = parse(`
+      class A
+      I1 ()- A
+      I2 ()- A
+      I3 ()- A
+    `);
+    expect(ast.relationships.map((r) => r.link!.getLength())).toEqual([1, 1, 2]);
+  });
+
+  it('splits quoted quantifiers out of LABEL_LINK when neither end carries one (:236-262)', () => {
+    const ast = parse(`
+      class A
+      I1 ()-- A : "1" uses "*"
+      I2 ()-- A : "1" uses
+      I3 ()-- A : uses "*"
+      I4 ()-- A : "plain"
+    `);
+    const args = ast.relationships.map((r) => r.link!.getLinkArg());
+    expect(args.map((a) => [a.getQuantifier1(), a.getLabel().asList()[0], a.getQuantifier2()])).toEqual([
+      ['1', 'uses', '*'],
+      ['1', 'uses', undefined],
+      [undefined, 'uses', '*'],
+      [undefined, 'plain', undefined],
+    ]);
+    expect(ast.relationships.map((r) => r.label)).toEqual(['uses', 'uses', 'uses', 'plain']);
+  });
+
+  it('carries the weight onto the link', () => {
+    const ast = parse(`
+      class A
+      @3 I1 ()-- A
+    `);
+    expect(ast.relationships[0]!.link!.getWeight()).toBe(3);
+  });
+
+  it('makes the lollipop the last entity, so a bare note attaches to it', () => {
+    const ast = parse(`
+      class A
+      I1 ()-- A
+      note left : on the lollipop
+    `);
+    const lol = ast.classifiers.find((c) => c.kind === 'lollipop')!;
+    expect(ast.notes[0]!.target).toBe(lol.id);
+  });
 });

@@ -4,6 +4,7 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Classifier, Member, Relationship } from '../../../src/diagrams/class/ast.js';
+import { drawnOf } from '../../helpers/class-model.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -632,12 +633,10 @@ describe('ignored lines', () => {
     expect(ast.classifiers).toHaveLength(1);
   });
 
-  it('hide empty members is parsed as a directive (not silently dropped)', () => {
+  it('hide empty members runs on the diagram (not silently dropped)', () => {
     const ast = parse('hide empty members\nclass Foo');
     expect(ast.classifiers).toHaveLength(1);
-    expect(ast.directives).toHaveLength(1);
-    expect(ast.directives[0]?.action).toBe('hide');
-    expect(ast.directives[0]?.target).toBe('empty members');
+    expect(drawnOf(ast.classifiers[0]!)).toEqual({ circle: true, stereotype: true, fields: null, methods: null });
   });
 
   it("comment lines starting with ' are ignored", () => {
@@ -723,214 +722,56 @@ describe('default AST shape', () => {
     expect(ast.classifiers).toEqual([]);
     expect(ast.relationships).toEqual([]);
     expect(ast.namespaces).toEqual([]);
-    expect(ast.directives).toMatchObject([]);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Hide/show directives — parsing
+// Hide/show commands — what each classifier draws, from core (cmc T8)
 // ---------------------------------------------------------------------------
 
-describe('hide/show directives — parsing', () => {
-  it('hide empty members stores directive', () => {
-    const ast = parse('hide empty members\nclass Foo');
-    expect(ast.directives).toHaveLength(1);
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'empty members',
-    });
-  });
+const SHOWN = { circle: true, stereotype: true };
 
-  it('hide members stores directive', () => {
-    const ast = parse('hide members\nclass Foo');
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'members',
-    });
-  });
-
-  it('hide circle stores directive', () => {
-    const ast = parse('hide circle\nclass Foo');
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'circle',
-    });
-  });
-
-  it('hide empty fields stores directive', () => {
-    const ast = parse('hide empty fields\nclass Foo');
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'empty fields',
-    });
-  });
-
-  it('hide empty methods stores directive', () => {
-    const ast = parse('hide empty methods\nclass Foo');
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'empty methods',
-    });
-  });
-
-  // G2 N27: bare (non-"empty") global `hide fields`/`hide methods` --
-  // `CommandHideShowByGender` with GENDER absent (matches every classifier)
-  // and no `empty` qualifier -- distinct from `hide empty fields`/`hide
-  // empty methods` above (those only hide an ALREADY-empty compartment).
-  it('hide fields stores directive', () => {
-    const ast = parse('hide fields\nclass Foo');
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'fields',
-    });
-  });
-
-  it('hide methods stores directive', () => {
-    const ast = parse('hide methods\nclass Foo');
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'hide',
-      target: 'methods',
-    });
-  });
-
-  it('show empty members stores show directive', () => {
-    const ast = parse('show empty members\nclass Foo');
-    expect(ast.directives[0]).toMatchObject({
-      kind: 'hideshow',
-      action: 'show',
-      target: 'empty members',
-    });
-  });
-
-  it('multiple directives are all stored in order', () => {
-    const ast = parse('hide members\nhide circle\nclass Foo');
-    expect(ast.directives).toHaveLength(2);
-    expect(ast.directives[0]?.target).toBe('members');
-    expect(ast.directives[1]?.target).toBe('circle');
-  });
-
-  it('unrecognised hide target is silently ignored', () => {
-    const ast = parse('hide something_unknown\nclass Foo');
-    expect(ast.directives).toHaveLength(0);
+describe('hide/show commands — drawn portions', () => {
+  const FOO_FIELD_METHOD = 'class Foo {\n  +name: String\n  +run(): void\n}';
+  const FOO_FIELD = 'class Foo {\n  +name: String\n}';
+  it.each([
+    ['hide empty members\nclass Foo', { ...SHOWN, fields: null, methods: null }],
+    ['hide members\nclass Foo', { ...SHOWN, fields: null, methods: null }],
+    ['hide circle\nclass Foo', { ...SHOWN, circle: false, fields: [], methods: [] }],
+    ['hide empty fields\nclass Foo', { ...SHOWN, fields: null, methods: [] }],
+    ['hide empty methods\nclass Foo', { ...SHOWN, fields: [], methods: null }],
+    // G2 N27: bare global `hide fields`/`hide methods` hide unconditionally.
+    ['hide fields\nclass Foo', { ...SHOWN, fields: null, methods: [] }],
+    ['hide methods\nclass Foo', { ...SHOWN, fields: [], methods: null }],
+    ['show empty members\nclass Foo', { ...SHOWN, fields: [], methods: [] }],
+    ['hide members\nhide circle\nclass Foo', { ...SHOWN, circle: false, fields: null, methods: null }],
+    // `CommandHideShow2` hides an entity of that name; none exists.
+    ['hide something_unknown\nclass Foo', { ...SHOWN, fields: [], methods: [] }],
+    [`hide members\n${FOO_FIELD_METHOD}`, { ...SHOWN, fields: null, methods: null }],
+    [`hide empty members\n${FOO_FIELD}`, { ...SHOWN, fields: ['name'], methods: null }],
+    [`hide members\nshow members\n${FOO_FIELD}`, { ...SHOWN, fields: ['name'], methods: [] }],
+    [`show members\nhide members\n${FOO_FIELD}`, { ...SHOWN, fields: null, methods: null }],
+    [FOO_FIELD, { ...SHOWN, fields: ['name'], methods: [] }],
+    [`hide circle\n${FOO_FIELD}`, { ...SHOWN, circle: false, fields: ['name'], methods: [] }],
+    ['hide empty fields\nclass Foo {\n  +run(): void\n}', { ...SHOWN, fields: null, methods: ['run'] }],
+    [`hide empty methods\n${FOO_FIELD}`, { ...SHOWN, fields: ['name'], methods: null }],
+    [`hide members\nhide circle\n${FOO_FIELD}`, { ...SHOWN, circle: false, fields: null, methods: null }],
+    [`hide fields\n${FOO_FIELD_METHOD}`, { ...SHOWN, fields: null, methods: ['run'] }],
+    [`hide methods\n${FOO_FIELD_METHOD}`, { ...SHOWN, fields: ['name'], methods: null }],
+  ])('%j draws Foo as %j', (source, drawn) => {
+    const ast = parse(source);
     expect(ast.classifiers).toHaveLength(1);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Hide/show directives — post-processing applied to AST
-// ---------------------------------------------------------------------------
-
-describe('hide/show directives — effect on AST', () => {
-  it('hide members marks all members hidden on a class with members', () => {
-    const ast = parse('hide members\nclass Foo {\n  +name: String\n  +run(): void\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members).toHaveLength(2);
-    expect(c.members[0]?.hidden).toBe(true);
-    expect(c.members[1]?.hidden).toBe(true);
+    expect(drawnOf(ast.classifiers[0]!)).toEqual(drawn);
   });
 
-  it('hide members leaves the classifier present in the AST', () => {
-    const ast = parse('hide members\nclass Foo {\n  +name: String\n}');
-    expect(ast.classifiers).toHaveLength(1);
-    expect(ast.classifiers[0]?.id).toBe('Foo');
-  });
-
-  it('hide circle sets hideCircle on all classifiers', () => {
+  it('hide circle reaches every classifier', () => {
     const ast = parse('hide circle\nclass Foo\ninterface Bar');
-    expect(ast.classifiers[0]?.hideCircle).toBe(true);
-    expect(ast.classifiers[1]?.hideCircle).toBe(true);
+    expect(ast.classifiers.map((c) => drawnOf(c).circle)).toEqual([false, false]);
   });
 
-  it('hide empty members does not mark members hidden when class has members', () => {
-    const ast = parse('hide empty members\nclass Foo {\n  +name: String\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members[0]?.hidden).toBeUndefined();
-  });
-
-  it('show after hide — last directive wins for the same target', () => {
-    const ast = parse('hide members\nshow members\nclass Foo {\n  +name: String\n}');
-    const c = ast.classifiers[0] as Classifier;
-    // show wins — members should not be hidden
-    expect(c.members[0]?.hidden).toBeUndefined();
-  });
-
-  it('hide after show — last directive wins for the same target', () => {
-    const ast = parse('show members\nhide members\nclass Foo {\n  +name: String\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members[0]?.hidden).toBe(true);
-  });
-
-  it('no hide/show directives → members have no hidden flag', () => {
-    const ast = parse('class Foo {\n  +name: String\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members[0]?.hidden).toBeUndefined();
-    expect(c.hideCircle).toBeUndefined();
-  });
-
-  it('no hide/show directives → directives array is empty', () => {
-    const ast = parse('class Foo');
-    expect(ast.directives).toMatchObject([]);
-  });
-
-  it('hide circle does not affect member hidden flags', () => {
-    const ast = parse('hide circle\nclass Foo {\n  +name: String\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.hideCircle).toBe(true);
-    expect(c.members[0]?.hidden).toBeUndefined();
-  });
-
-  it('hide empty fields marks attributes hidden when class has no attributes', () => {
-    const ast = parse('hide empty fields\nclass Foo {\n  +run(): void\n}');
-    // Foo has only a method, no attributes — but hide empty fields does not affect
-    // methods; the class has no fields to hide so nothing gets marked hidden
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members[0]?.hidden).toBeUndefined();
-  });
-
-  it('hide empty methods marks methods hidden when class has no methods', () => {
-    const ast = parse('hide empty methods\nclass Foo {\n  +name: String\n}');
-    // Foo has only an attribute, no methods — but hide empty methods does not
-    // affect attributes; the class has no methods to hide
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members[0]?.hidden).toBeUndefined();
-  });
-
-  it('hide members combined with hide circle — both applied independently', () => {
-    const ast = parse('hide members\nhide circle\nclass Foo {\n  +name: String\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.hideCircle).toBe(true);
-    expect(c.members[0]?.hidden).toBe(true);
-  });
-
-  // G2 N27: bare global `hide fields`/`hide methods` -- unconditionally
-  // hides EVERY classifier's field/method members (no emptiness gate,
-  // unlike `hide empty fields`/`hide empty methods`; no entity-id gate,
-  // unlike G2 N26's entity-scoped `hide <entity> fields`).
-  it('hide fields marks every field hidden, methods untouched', () => {
-    const ast = parse('hide fields\nclass Foo {\n  +name: String\n  +run(): void\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members[0]?.hidden).toBe(true); // +name: String (field)
-    expect(c.members[1]?.hidden).toBeUndefined(); // +run(): void (method)
-  });
-
-  it('hide methods marks every method hidden, fields untouched', () => {
-    const ast = parse('hide methods\nclass Foo {\n  +name: String\n  +run(): void\n}');
-    const c = ast.classifiers[0] as Classifier;
-    expect(c.members[0]?.hidden).toBeUndefined(); // +name: String (field)
-    expect(c.members[1]?.hidden).toBe(true); // +run(): void (method)
-  });
-
-  it('hide fields applies across every classifier, unlike entity-scoped hide', () => {
+  it('hide fields reaches every classifier, unlike an entity-scoped hide', () => {
     const ast = parse('hide fields\nclass Foo {\n  +a: int\n}\nclass Bar {\n  +b: int\n}');
-    expect((ast.classifiers[0] as Classifier).members[0]?.hidden).toBe(true);
-    expect((ast.classifiers[1] as Classifier).members[0]?.hidden).toBe(true);
+    expect(ast.classifiers.map((c) => drawnOf(c).fields)).toEqual([null, null]);
   });
 });
 
@@ -1501,32 +1342,19 @@ describe('A3 — interior blank lines in multiline constructs', () => {
 // ---------------------------------------------------------------------------
 
 describe('A6 — singular/alias global hide targets', () => {
-  it('parses `hide method` as the global methods target (zofabi-70 shape)', () => {
-    const ast = parse('class M {\nfoo()\n}\nhide method');
-    expect(ast.directives).toMatchObject([{ kind: 'hideshow', action: 'hide', target: 'methods' }]);
+  it.each([
+    ['class M {\nfoo()\n}\nhide method', { fields: [], methods: null }],
+    ['class M\nhide field', { fields: null, methods: [] }],
+    ['class M\nhide attribute', { fields: null, methods: [] }],
+    ['class M\nhide attributes', { fields: null, methods: [] }],
+    ['class M\nhide member', { fields: null, methods: null }],
+    ['class M\nhide empty method', { fields: [], methods: null }],
+  ])('%j suppresses as %j', (source, portions) => {
+    expect(drawnOf(parse(source).classifiers[0]!)).toMatchObject(portions);
   });
 
-  it('parses `hide field` / `hide attribute` / `hide attributes` as the fields target', () => {
-    for (const line of ['hide field', 'hide attribute', 'hide attributes']) {
-      const ast = parse(`class M\n${line}`);
-      expect(ast.directives).toMatchObject([{ kind: 'hideshow', action: 'hide', target: 'fields' }]);
-    }
-  });
-
-  it('parses `hide circled` / `hide circles` as the circle target', () => {
-    for (const line of ['hide circled', 'hide circles']) {
-      const ast = parse(`class M\n${line}`);
-      expect(ast.directives).toMatchObject([{ kind: 'hideshow', action: 'hide', target: 'circle' }]);
-    }
-  });
-
-  it('parses `hide member` and `hide empty method` via the same aliases', () => {
-    expect(parse('class M\nhide member').directives).toMatchObject([
-      { kind: 'hideshow', action: 'hide', target: 'members' },
-    ]);
-    expect(parse('class M\nhide empty method').directives).toMatchObject([
-      { kind: 'hideshow', action: 'hide', target: 'empty methods' },
-    ]);
+  it.each(['hide circled', 'hide circles'])('`%s` hides the circle', (line) => {
+    expect(drawnOf(parse(`class M\n${line}`).classifiers[0]!).circle).toBe(false);
   });
 });
 
@@ -1551,14 +1379,14 @@ hide <<even>> methods`;
   it('suppresses methods only on stereotype-matching classifiers (jijovu-48 shape)', () => {
     const ast = parse(source);
     const byId = new Map(ast.classifiers.map((c) => [c.id, c]));
-    expect(byId.get('Dummy2')!.suppressMethods).toBe(true);
-    expect(byId.get('Dummy1')!.suppressMethods).toBeUndefined();
+    expect(drawnOf(byId.get('Dummy2')!).methods).toBeNull();
+    expect(drawnOf(byId.get('Dummy1')!).methods).toEqual(['m']);
   });
 
   it('`show <<even>> circled` overrides the earlier `hide class circled` for matching classifiers (xofumu-51 shape)', () => {
     const ast = parse(source);
     const byId = new Map(ast.classifiers.map((c) => [c.id, c]));
-    expect(byId.get('Dummy1')!.hideCircle).toBe(true);
-    expect(byId.get('Dummy2')!.hideCircle).toBe(false);
+    expect(drawnOf(byId.get('Dummy1')!).circle).toBe(false);
+    expect(drawnOf(byId.get('Dummy2')!).circle).toBe(true);
   });
 });

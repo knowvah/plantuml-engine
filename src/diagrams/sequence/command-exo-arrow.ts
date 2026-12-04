@@ -367,7 +367,7 @@ function exoOptionalFields(g: Groups): Pick<MessageExoEvent, 'url' | 'lifeColor'
  *  alternative captures its own quotes, hence the strip.
  *  @see ~/git/plantuml/.../command/CommandExoArrowAny.java:76-78 */
 function getOrCreateParticipant(state: ParseState, g: Groups): string {
-  const code = eventuallyRemoveStartingAndEndingDoubleQuote(g['PARTICIPANT'] ?? '', '"([:') as string;
+  const code = eventuallyRemoveStartingAndEndingDoubleQuote(g['PARTICIPANT'] ?? '', '"([:');
   ensureParticipant(state, code);
   return code;
 }

@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
+import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -23,10 +24,9 @@ describe('standalone `<Name> <<stereotype>>` post-hoc statement', () => {
     expect(ast.classifiers[0]).toMatchObject({ id: 'MonEnum', stereotype: 'Test' });
   });
 
-  it('targeting a nonexistent classifier is a silent no-op, not a throw', () => {
-    expect(() => parse('Nonexistent <<Test>>')).not.toThrow();
-    const ast = parse('Nonexistent <<Test>>');
-    expect(ast.classifiers).toEqual([]);
+  it('refuses a nonexistent target: `No such class` (CommandStereotype.java:83-85, cmc T4)', () => {
+    const refusal = parseClassRaw({ lines: ['Nonexistent <<Test>>'], type: 'class' }) as { message?: string };
+    expect(refusal.message).toBe('No such class Nonexistent');
   });
 
   it('overwrites an earlier inline stereotype (last-writer-wins)', () => {

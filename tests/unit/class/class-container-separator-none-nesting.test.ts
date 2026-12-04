@@ -1,13 +1,11 @@
 /**
  * cdd5-T4e (`separator-none-namespace-parent`, `unknown/cilibi-66-tasa181`):
- * under `set separator none`, `splitOnSeparator` returns `null`
- * unconditionally (`class-namespace-resolve.ts:78`: "if (sep === null ...)
- * return null;"), even for an id `qualifiedId` itself dot-joined as a
- * fallback (`class-namespace-resolve.ts:293`: "activeNamespace + (sep ??
- * '.') + name" -- the `?? '.'` fires precisely when `sep` is `null`). A
- * nested `namespace f2 { }` inside `namespace f1 { }` therefore builds
- * `effectiveId = 'f1.f2'` but takes `openNamespaceBlock`'s NON-chain branch
- * (`class-container.ts`), which pushed the new `Namespace` with no
+ * under `set separator none`, the retired `splitOnSeparator` returned `null`
+ * unconditionally and the retired `qualifiedId` dot-joined as a fallback
+ * (`activeNamespace + (sep ?? '.') + name`, the `?? '.'` firing precisely when
+ * `sep` was `null`). A nested `namespace f2 { }` inside `namespace f1 { }`
+ * therefore built `effectiveId = 'f1.f2'` but took the NON-chain branch of
+ * `class-group-entities.ts#openNamespaceBlock`, which pushed the new `Namespace` with no
  * `parentId` before this fix -- `f1` then looked empty (collapsed to a
  * leaf) and `f2` was emitted as a ROOT cluster instead of nested under `f1`.
  *

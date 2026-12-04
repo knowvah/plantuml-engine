@@ -7,13 +7,13 @@
  * class-commands.ts to stay under the line cap; order preserved (spread
  * second in COMMANDS, right after the directive group).
  */
-import { applyAssocCouple, ASSOC_COUPLE_RE, ASSOC_DOUBLE_COUPLE_RE } from './class-assoc-couple.js';
-import { applyDoubleCouple } from './class-assoc-double-couple.js';
-import { refuse } from '../../core/parse-refusal.js';
+import { applyGroupAttributes } from './class-entity-attributes.js';
+import { ASSOC_COUPLE_RE, ASSOC_DOUBLE_COUPLE_RE, executeCouple, executeDoubleCouple } from './class-assoc-entities.js';
+import { Display } from '../../core/klimt/creole/Display.js';
 import type { Command } from './class-command-types.js';
 import type { Visibility } from './ast.js';
-import type { ParseState } from './parser.js';
 import {
+  closeEmptyBlock,
   openNamespaceBlock,
   setNamespaceStereotype,
   setNamespaceTags,
@@ -21,7 +21,7 @@ import {
   setNamespaceColor,
   NAMESPACE_COMMANDS,
 } from './class-container.js';
-import { collapseEmptyNamespace } from './class-namespace.js';
+import type { Namespace } from './ast.js';
 import { closeBraceScope, openTogetherBlock } from './class-together.js';
 import {
   applyConstraintOnLinks,
@@ -34,8 +34,32 @@ import {
 } from './class-notes.js';
 import { applyUrlStatement, URL_STATEMENT_RE } from './class-url-command.js';
 import { ensureClassifier } from './parser.js';
+import { classifierAt } from './class-ensure-classifier.js';
+import { refuseExecution, type ParseState } from './class-parse-state.js';
+import { stripQuotes } from './class-relationship-parser.js';
 import { COMMAND_PACKAGE_RE, commandPackageArgs } from './class-command-package.js';
 import { parseTagTokens } from './class-declaration-parser.js';
+
+/**
+ * `CommandPackageEmpty`'s group (`:73-84`): no CODE and an empty DISPLAY names it `##<cpt1>`
+ * (`getUniqueSequence("##")`, one tick) with a null display.
+ */
+function openEmptyPackage(state: ParseState, match: RegExpExecArray): Namespace | undefined {
+  const name = match[2] ?? match[3];
+  const code = match[4];
+  if (code !== undefined) return openNamespaceBlock(state, code, name ?? code, 'package');
+  if (name === undefined || name === '') return openNamespaceBlock(state, state.diagram.getUniqueSequence('##'), '');
+  return openNamespaceBlock(state, name, name, 'package');
+}
+
+/** `CommandPackageEmpty`'s stereotype, tags, url, colour and visibility on the open group. */
+function decorateEmptyPackage(state: ParseState, ns: Namespace, match: RegExpExecArray): void {
+  setNamespaceStereotype(state, ns, match[6], true);
+  setNamespaceTags(ns, `${match[5] ?? ''} ${match[7] ?? ''}`);
+  setNamespaceUrl(ns, match[8]);
+  setNamespaceColor(ns, match[9]);
+  setNamespaceVisibility(ns, match[1]);
+}
 
 /**
  * Order matters: patterns are tested top-to-bottom; first match wins.
@@ -99,10 +123,8 @@ function usymbolContainerHead(match: RegExpExecArray): { code: string; display: 
  * variant, which the drawn `<g data-visibility-modifier>` names.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandPackage.java:189-192
  */
-function setNamespaceVisibility(state: ParseState, nsId: string, visibility: string | undefined): void {
-  if (visibility === undefined) return;
-  const ns = state.ast.namespaces.find((n) => n.id === nsId);
-  if (ns !== undefined) ns.visibilityModifier = visibility as Visibility;
+function setNamespaceVisibility(ns: Namespace, visibility: string | undefined): void {
+  if (visibility !== undefined) ns.visibilityModifier = visibility as Visibility;
 }
 
 export const CONTAINER_COMMANDS: readonly Command[] = [
@@ -140,18 +162,29 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       // `CommandPackage.java:201-202`: an empty CODE is an execution error, so the next
       // factory runs (`PSystemBuilder.java:136-140`, D10).
       if (idRaw.length === 0) {
-        const at = state.currentLine ?? 0;
-        state.executionRefusal = refuse('execution', at, at, 'Error in name', 0);
+        refuseExecution(state, 'Error in name');
         return;
       }
       // `displayResolved = display == null ? quark.getName() : display` (java:205): passing the id
       // as display keeps `openNamespaceBlock`'s segment (quark-name) title.
-      const effectiveId = openNamespaceBlock(state, idRaw, display ?? idRaw);
-      setNamespaceStereotype(state, effectiveId, match[7], true);
-      setNamespaceTags(state, effectiveId, `${match[6] ?? ''} ${match[8] ?? ''}`);
-      setNamespaceUrl(state, effectiveId, match[9]);
-      setNamespaceColor(state, effectiveId, match[10]);
-      setNamespaceVisibility(state, effectiveId, match[1]);
+      const ns = openNamespaceBlock(state, idRaw, display ?? idRaw);
+      if (ns === undefined) return;
+      const stereotype = setNamespaceStereotype(state, ns, match[7], true);
+      const tags = `${match[6] ?? ''} ${match[8] ?? ''}`;
+      setNamespaceTags(ns, tags);
+      setNamespaceUrl(ns, match[9]);
+      setNamespaceColor(ns, match[10]);
+      setNamespaceVisibility(ns, match[1]);
+      // cmc T6: `CommandPackage.java:186-210` on the group.
+      applyGroupAttributes(state, state.diagram.getCurrentGroup(), {
+        visibility: match[1],
+        stereotype,
+        tags: parseTagTokens(tags),
+        url: match[9],
+        color: match[10],
+        automaticPackageStyle: true,
+        colors: true,
+      });
     },
   },
 
@@ -169,26 +202,13 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       'i',
     ),
     execute(state, match) {
-      const name = match[2] ?? match[3];
-      let effectiveId: string;
-      if (name !== undefined) {
-        effectiveId = openNamespaceBlock(state, match[4] ?? name, name, 'package');
-      } else {
-        const id = '__pkg' + String(state.ast.namespaces.length);
-        effectiveId = openNamespaceBlock(state, id, '');
-      }
-      setNamespaceStereotype(state, effectiveId, match[6], true);
-      setNamespaceTags(state, effectiveId, `${match[5] ?? ''} ${match[7] ?? ''}`);
-      setNamespaceUrl(state, effectiveId, match[8]);
-      setNamespaceColor(state, effectiveId, match[9]);
-      setNamespaceVisibility(state, effectiveId, match[1]);
-      state.ast.namespaces = collapseEmptyNamespace(
-        state.ast.namespaces,
-        state.classifierIndex,
-        state.ast.classifiers,
-        effectiveId,
-      );
-      state.activeNamespace = state.namespaceStack.pop() ?? null;
+      const ns = openEmptyPackage(state, match);
+      if (ns === undefined) return;
+      decorateEmptyPackage(state, ns, match);
+      // cmc T6: `CommandPackageEmpty.java:95-97` sets only the background on the group.
+      const back = { color: match[9], automaticPackageStyle: true, colors: false };
+      if (!applyGroupAttributes(state, state.diagram.getCurrentGroup(), back)) return;
+      closeEmptyBlock(state);
     },
   },
 
@@ -233,25 +253,36 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
     execute(state, match) {
       const usymbol = match[1]!.toLowerCase();
       const head = usymbolContainerHead(match);
-      const effectiveId = openNamespaceBlock(state, head.code, head.display);
-      state.descriptiveContainers.set(effectiveId, usymbol);
+      const ns = openNamespaceBlock(state, head.code, head.display);
+      if (ns === undefined) return;
+      state.descriptiveContainers.set(ns.id, usymbol);
       // cdd2-T19b: `if (stereotype != null) p.setStereotype(Stereotype
       // .build(stereotype, false))` -- UNGATED (the SYMBOL token already
       // named the shape), so the stereotype is displayed in the cluster
       // header (`CommandPackageWithUSymbol.java:204-206`).
-      setNamespaceStereotype(state, effectiveId, head.stereotype ?? match[14], false);
+      const stereotype = setNamespaceStereotype(state, ns, head.stereotype ?? match[14], false);
       // `addTags(p, arg.getLazzy("TAGS", 0))` -- upstream applies BOTH tag
       // runs to the group it just created (`CommandPackageWithUSymbol
       // .java:214`). `remove $tag` / `restore $tag` resolve against them, so
       // discarding them here would leave `component a $a {}` un-removable
       // (kokebo-27-vafi688).
       const tags = parseTagTokens(`${match[13] ?? ''} ${match[15] ?? ''}`);
-      if (tags.length > 0) state.pendingContainerTags.set(effectiveId, tags);
+      if (tags.length > 0) state.pendingContainerTags.set(ns.id, tags);
       // cdd3-T10 (S-11): `p.addUrl(url)` (`CommandPackageWithUSymbol.java:
       // 208-213`) and `p.setColors(color().getColor(...))` with
       // `ColorType.BACK` (`:215-216`, `color()` at `:132-134`).
-      setNamespaceUrl(state, effectiveId, match[16]);
-      setNamespaceColor(state, effectiveId, match[17]);
+      setNamespaceUrl(ns, match[16]);
+      setNamespaceColor(ns, match[17]);
+      // cmc T6: `CommandPackageWithUSymbol.java:204-216` on the group.
+      const written = {
+        stereotype,
+        tags,
+        url: match[16],
+        color: match[17],
+        automaticPackageStyle: false,
+        colors: true,
+      };
+      applyGroupAttributes(state, state.diagram.getCurrentGroup(), written);
     },
   },
 
@@ -281,60 +312,34 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
   {
     pattern: /^<>\s+(\S+)\s*$/,
     execute(state, match) {
-      // cdd-T34 (E14, luzive-62-zote562): `CommandDiamondAssociation
-      // .executeArg` (`classdiagram/command/CommandDiamondAssociation.java:
-      // 73-84`) refuses UNCONDITIONALLY whenever `quark.getData() != null`
-      // -- i.e. whenever ANY entity already exists at this id, whatever its
-      // origin (an explicit `class X {}` declaration, OR an earlier
-      // relationship endpoint that auto-vivified a placeholder) -- "Unlike
-      // most creation commands, executeArg fails if the name already
-      // exists" (that method's own `explainArg` comment). `ensureClassifier`
-      // passes `kind: 'association'` as the CREATE-time default, so a
-      // freshly-minted classifier already has `.kind === 'association'`
-      // the instant it's created -- nothing else in this port ever creates
-      // one with that kind, so `classifier.kind !== 'association'` here is
-      // exactly upstream's `quark.getData() != null`: this id already
-      // named something before this line ran.
-      const classifier = ensureClassifier(state, match[1]!, 'association');
-      if (classifier.kind !== 'association') {
-        (state.ast.errors ??= []).push(`Already existing : ${classifier.id}`);
+      // `CommandDiamondAssociation.executeArg` refuses whenever any entity already holds the quark
+      // (`classdiagram/command/CommandDiamondAssociation.java:73-84`; cdd-T34, luzive-62-zote562).
+      const quark = state.diagram.quarkInContext(true, stripQuotes(match[1]!)); // `:85`, the throwing lookup
+      if (quark.getData() !== undefined) {
+        (state.ast.errors ??= []).push(`Already existing : ${quark.getName()}`);
         state.ast.errorLine = state.currentLine;
         return;
       }
-      classifier.kind = 'association';
+      classifierAt(state, quark, { kind: 'association' });
     },
   },
 
-  // 5d. Association-class couple. Double `(A,B).(C,D)` before single `(A,B)..C`.
-  // Endpoint resolution mirrors CommandLinkClass's couple handling
-  // (executeArgSpecial1/2/3, reuseExistingChild=true for every A/B/C/D
-  // endpoint) — a bare endpoint name may reuse an existing classifier.
+  // 5d. Association-class couple. Double `(A,B).(C,D)` before single `(A,B)..C`: `CommandLinkClass`'s
+  // `executeArgSpecial3`/`1`/`2`, through core `associationClass` (cmc T5, `class-assoc-entities.ts`).
   {
     pattern: ASSOC_DOUBLE_COUPLE_RE,
-    execute(state, match) {
-      // cdd-T3 (A1 SB3): the double couple burns jar's shared counter too --
-      // see `stampDoubleCouple` (class-assoc-double-couple.ts).
-      applyDoubleCouple(
-        state.ast,
-        (id) => ensureClassifier(state, id, undefined, undefined, true),
-        match.input,
-        state.creationCounter,
-        state.activeNamespace,
-      );
+    execute(state, m) {
+      executeDoubleCouple(state, { names: [m[1]!, m[2]!, m[4]!, m[5]!], arrow: m[3]!, label: m[6] });
     },
   },
   {
     pattern: ASSOC_COUPLE_RE,
-    execute(state, match) {
-      // G2 N19: single-coupling-only creationIndex/synthetic-name tracking
-      // -- see `AssocCoupleCounter`'s doc comment (class-assoc-couple.ts).
-      applyAssocCouple(
-        state.ast,
-        (id) => ensureClassifier(state, id, undefined, undefined, true),
-        match.input,
-        state.creationCounter,
-        state.activeNamespace,
-      );
+    execute(state, m) {
+      const line =
+        m[1] !== undefined
+          ? { a: m[1], b: m[2]!, associed: m[4]!, arrow: m[3]!, label: m[5], mode: 1 as const }
+          : { a: m[8]!, b: m[9]!, associed: m[6]!, arrow: m[7]!, label: m[10], mode: 2 as const };
+      executeCouple(state, line);
     },
   },
 
@@ -344,15 +349,14 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
   // parses it via `parseNoteOnLinkColors`; text is group 3.
   {
     pattern: NOTE_ON_LINK_RE,
-    execute: (state, match) => {
-      // `CommandFactoryNoteOnLink.java:204-206`: `getLastLink() == null` -> error("No link defined").
-      if (state.ast.relationships.length === 0) {
-        const at = state.currentLine ?? 0;
-        state.executionRefusal = refuse('execution', at, at, 'No link defined', 0);
-        return;
-      }
-      applyNoteOnLink(state.ast, resolveLinkNotePosition(match[1]), match[3]!, match[2]);
-    },
+    execute: (state, match) =>
+      applyNoteOnLink(
+        state,
+        resolveLinkNotePosition(match[1]),
+        Display.getWithNewlines(state.diagram.getPragma(), match[3]!),
+        match[3]!,
+        match[2],
+      ),
   },
 
   // 5e-multi. `note [pos] on|of link [#color]` (no colon) — opens a
@@ -373,7 +377,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
   },
 
   // 5f. `constraint on links` — see CONSTRAINT_ON_LINKS_RE (class-notes.ts).
-  { pattern: CONSTRAINT_ON_LINKS_RE, execute: (state, match) => applyConstraintOnLinks(state.ast, match[1] ?? '') },
+  { pattern: CONSTRAINT_ON_LINKS_RE, execute: (state, match) => applyConstraintOnLinks(state, match[1] ?? '') },
 
   // 5g. `url [of|for] <Code> [is] [[...]]` — CommandUrl.java (README item
   //     #7, G2 N15). Attaches a url to an ALREADY-DECLARED classifier;

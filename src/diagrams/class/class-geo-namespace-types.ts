@@ -103,8 +103,8 @@ export interface NamespaceGeo {
   url?: UrlInfo;
   /**
    * cdd-T31 (A2b E5 defect b, round 2): true when `hide <entity|$tag|
-   * <<stereotype>>|*>` (`class-directives.ts#computeHiddenIds`, which now
-   * folds `ast.namespaces` and cascades to nested groups) matched this
+   * <<stereotype>>|*>` (core `CucaDiagram#isHidden` via
+   * `class-visibility.ts#hiddenClassIds`, nested groups inheriting) matched this
    * namespace — the renderer skips its ENTIRE cluster (border, title,
    * decoration), matching `Cluster#drawU`'s own early return
    * (`svek/Cluster.java:298-300`, `if (group.isHidden()) return;`). DOT

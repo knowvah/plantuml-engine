@@ -67,6 +67,10 @@ const ZERO: readonly string[] = [
   // draws on a hidden host (D2).
   'hnh-tips-on-member',
   'hnh-tips-visible',
+  // 2026-12-03 cmc T9 (#277 ruling 2026-11-24): a member tip folds its own `hide`/`show` (`isHidden`, the TIPS leaf
+  // never delegated, `CucaDiagram.java:836-837`), so `hide *` hides it whether or not `show` names its host.
+  'hnh-tips-hide-star',
+  'hnh-tips-hide-star-show-host',
   // 2026-11-23 hnh T1: controls. Description under ELK draws the note on a hidden host as the jar does
   // (`MyElkDrawing.java:163` checks only `isRemoved`); a lone description note under `hide N`; the legacy activity
   // control with nothing hidden; a lone state note under `hide N`.
@@ -139,10 +143,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     maxComments: 0,
     reason: 'ruling 2026-08-09: Smetana geometry only (dot-engine, not Smetana)',
   },
-  // 2026-11-23 hnh T2a push-forward: a member tip folds its own `hide`/`show` (`hide *` hides it, its host shown or
-  // not); whether the port should follow is #277.
-  'hnh-tips-hide-star': { maxDiffs: 1, maxComments: 0, reason: '#277: a tip ignores its own hide fold' },
-  'hnh-tips-hide-star-show-host': { maxDiffs: 1, maxComments: 0, reason: '#277: a tip ignores its own hide fold' },
   // 2026-11-23 hnh T1: class side findings. The opale choice drops note-to-note and group links before it counts
   // (#270); `!pragma layout elk` refuses notes in class diagrams (#271).
   'hnh-hidden-link-remove': { maxDiffs: 2, maxComments: 1, reason: '#270: the opale choice skips note-to-note links' },

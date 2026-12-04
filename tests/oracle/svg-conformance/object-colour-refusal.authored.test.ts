@@ -101,6 +101,9 @@ const ERROR_PAGE: readonly string[] = [
   // `CommandCreateJsonSingleLine.java:183-185`), with `badColor()`'s message and score. Fewer than 5 lines, so the
   // Welcome block is drawn and the page width is the jar's.
   'ocr-back-red',
+  // 2026-12-03 cmc T6: the class commands set the colour on the entity, so `getColor` throwing on an unknown bare
+  // name refuses as the jar does (cmde journal 21; was OPEN, drawn neutral under the 2026-11-04 ruling).
+  'ocr-unknown-bare',
   'ocr-dashed',
   'ocr-desc-json-single',
   'ocr-issue',
@@ -150,7 +153,6 @@ const classError = (label: string, line: number, welcome: boolean): JarError => 
   line,
   welcome,
 });
-const CLASS_LINE_2 = classError(NO_SUCH_COLOR, 2, true);
 
 const OPEN_283 = '#283 (needs-ruling): the page width follows the version line when no Welcome block is drawn';
 const STATE_NESTED_JSON =
@@ -162,9 +164,6 @@ const LISTS_STRIPPED =
 const MAP_AT_OPENER =
   '#286: a multi-line `map` refusal in description is reported on the opener line (`description/parser.ts`, ' +
   '`tryMapBlock` sets no `executionErrorSpan`)';
-const NEUTRAL_RULING =
-  '#190: the 2026-11-04 neutral ruling paints an unknown bare colour LightGray (DIVERGENCES.md "We draw where the ' +
-  'jar errors")';
 const TRANSPARENT =
   '#289: `#transparent` resolves to `#00000000`, which `fillAttrsOf` (`svg-shapes.ts:56-63`) writes as `#000` at ' +
   'opacity 0 where `SvgGraphics#fixColor` writes `none` (`SvgGraphics.java:527`); also `class C #transparent`';
@@ -248,8 +247,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     issue283: true,
     ourLine: 3,
   },
-  // 2026-11-24 ocr T1: an unknown bare colour; the jar errors, we draw the neutral by ruling. Must not move.
-  'ocr-unknown-bare': { maxDiffs: 5, reason: NEUTRAL_RULING, jar: CLASS_LINE_2, drawn: true },
   // 2026-11-24 ocr T1: the jar draws `fill="none"` (`HColorSet.java:82-83`); not the object command. Filed at exit.
   'ocr-ctl-transparent': { maxDiffs: 2, reason: TRANSPARENT },
 };
