@@ -57,30 +57,38 @@ function goldenSources(): { slug: string; source: string }[] {
     .map(({ slug, input }) => ({ slug, source: readFileSync(input, 'utf8') }));
 }
 
-describe('CucaDiagramFileMakerSvek over every legacy activity golden', () => {
-  it('two makers over one source hand layoutGraph the same graphs and draw the same SVG at the same size', () => {
-    let compared = 0;
-    let nested = 0;
-    for (const { slug, source } of goldenSources()) {
-      let first: ReturnType<typeof coreOf>;
-      try {
-        if (parseThroughPreprocessor(source).isUseElk()) continue;
-        first = coreOf(source);
-      } catch {
-        continue;
-      }
-      if (!(first.block instanceof SvekResult)) continue;
+// Lays out every legacy activity golden (~225) twice in one test: 6.9 s on a CI
+// shard with coverage on (PR #337), past vitest's 5 s default.
+const ALL_GOLDENS_TIMEOUT_MS = 60_000;
 
-      const second = coreOf(source);
-      expect(second.graphs, slug).toEqual(first.graphs);
-      expect([second.width, second.height], slug).toEqual([first.width, first.height]);
-      expect(second.svg, slug).toBe(first.svg);
-      compared += 1;
-      if (first.graphs.length > 1) nested += 1;
-    }
-    expect(compared).toBeGreaterThan(200);
-    expect(nested).toBeGreaterThan(0);
-  });
+describe('CucaDiagramFileMakerSvek over every legacy activity golden', () => {
+  it(
+    'two makers over one source hand layoutGraph the same graphs and draw the same SVG at the same size',
+    { timeout: ALL_GOLDENS_TIMEOUT_MS },
+    () => {
+      let compared = 0;
+      let nested = 0;
+      for (const { slug, source } of goldenSources()) {
+        let first: ReturnType<typeof coreOf>;
+        try {
+          if (parseThroughPreprocessor(source).isUseElk()) continue;
+          first = coreOf(source);
+        } catch {
+          continue;
+        }
+        if (!(first.block instanceof SvekResult)) continue;
+
+        const second = coreOf(source);
+        expect(second.graphs, slug).toEqual(first.graphs);
+        expect([second.width, second.height], slug).toEqual([first.width, first.height]);
+        expect(second.svg, slug).toBe(first.svg);
+        compared += 1;
+        if (first.graphs.length > 1) nested += 1;
+      }
+      expect(compared).toBeGreaterThan(200);
+      expect(nested).toBeGreaterThan(0);
+    },
+  );
 });
 
 describe('CucaDiagramFileMakerSvek', () => {
