@@ -13,22 +13,11 @@ import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { ChenEerElkAdapter } from './cheneer-elk-adapter.js';
-import type { ChenGeometry } from './layout-geometry.js';
 
-/** Lays `diagram` out through `backend`: the geometry carries the `MyElkDrawing` the renderer draws as is. */
-export function layoutChenElk(diagram: ChenEerDiagram, measurer: StringMeasurer, backend: ElkBackend): ChenGeometry {
+/** Lays `diagram` out through `backend`: the `MyElkDrawing` the renderer draws as is. */
+export function layoutChenElk(diagram: ChenEerDiagram, measurer: StringMeasurer, backend: ElkBackend): MyElkDrawing {
   const stringBounder = new MeasurerStringBounder(measurer);
   const adapter = new ChenEerElkAdapter(diagram, stringBounder);
   const result = makeElkLayout(adapter, backend, newMyElkDrawing);
-  const drawing = new MyElkDrawing(adapter, result.minMax, result);
-  const dim = drawing.calculateDimension(stringBounder);
-  return {
-    dot: { nodes: [], edges: [] },
-    nodes: [],
-    edges: [],
-    width: dim.getWidth(),
-    height: dim.getHeight(),
-    degenerate: false,
-    elk: drawing,
-  };
+  return new MyElkDrawing(adapter, result.minMax, result);
 }

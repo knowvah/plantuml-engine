@@ -30,6 +30,14 @@ export class UnsupportedOperationException extends Error {
   }
 }
 
+/** `java.lang.NullPointerException`, where upstream dereferences a value the port reads as `undefined`. */
+export class NullPointerException extends Error {
+  constructor(message?: string) {
+    super(message);
+    this.name = 'NullPointerException';
+  }
+}
+
 /** `java.lang.ClassCastException`, for the `(AbstractReal)`/`(RealMoveable)` casts. */
 export class ClassCastException extends Error {
   constructor(message?: string) {

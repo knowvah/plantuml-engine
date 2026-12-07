@@ -15,7 +15,7 @@ import { parseActivityLegacy } from './ActivityDiagramFactory.js';
 import { layoutActivityLegacy } from './layout.js';
 import { renderActivityLegacy, type ActivityLegacyRenderInput } from './renderer.js';
 
-/** What `layoutSync` hands `render`: the geometry, the diagram it was laid out from and the measurer. */
+/** What `layoutSync` hands `render`: the maker's text block, the diagram it was laid out from and the measurer. */
 export type ActivityLegacyLayout = ActivityLegacyRenderInput;
 
 /** The `!option` directives the preprocessor collected, as `EaterOption` defines them on the artifact. */
@@ -40,7 +40,7 @@ export const activityLegacyPlugin: SyncPlugin<ActivityDiagram, ActivityLegacyLay
   },
 
   layoutSync(ast, _theme, measurer, services) {
-    return { geometry: layoutActivityLegacy(ast, measurer, services?.elk), diagram: ast, measurer };
+    return { textBlock: layoutActivityLegacy(ast, measurer, services?.elk), diagram: ast, measurer };
   },
 
   render(layout) {

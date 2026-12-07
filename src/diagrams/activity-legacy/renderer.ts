@@ -1,6 +1,6 @@
 /**
- * Legacy activity export: `TextBlockExporter`'s export of the {@link ActivityLegacySvekResult} on the klimt
- * substrate (the board plugin's shape, `board/index.ts`). Canvas = the block's `calculateDimension` plus
+ * Legacy activity export: `TextBlockExporter`'s export of the maker's text block (the core `SvekResult`, or the ELK
+ * drawing) on the klimt substrate (the board plugin's shape, `board/index.ts`). Canvas = the block's `calculateDimension` plus
  * `calculateMargin`, the block drawn translated by the top-left margin, `scale`/`dpi` resolved against that final
  * dimension. With chrome the fragment is the raw block around `BODY_ANCHOR` carrying its margin as `exportMargin`:
  * chrome composes around the raw block and `finalizeTitledDiagramFragment` applies the margin and scale after.
@@ -33,22 +33,19 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { isExportScaled, resolveScaleFactor } from '../../core/scale-command.js';
 import { BODY_ANCHOR } from '../../core/TextBlockExporter.js';
-import { runInkWalk, driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
+import { driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
-import type { ActivityLegacyGeometry } from './layout.js';
+import type { ActivityLegacyTextBlock } from './layout.js';
 import { calculateBackColor, calculateMargin, muteColorMapper } from './renderer-document.js';
-import { ActivityLegacySvekResult } from './renderer-svek-result.js';
 
 /** The routing key `assemble-svg.ts` finalizes with the titled-diagram tail (D4). */
 export const ACTIVITY_LEGACY_ROUTE = 'ACTIVITY_LEGACY';
 /** `DiagramType.ACTIVITY.name()`, the printed `data-diagram-type`. @see TextBlockExporter.java:292-294 */
 export const DIAGRAM_TYPE_ACTIVITY = 'ACTIVITY';
-/** `EntityImageSimpleEmpty#calculateDimension`. @see GraphvizImageBuilder.java:184 */
-const EMPTY_SIZE = 10;
 
-/** The geometry and what the draw needs besides it. */
+/** The maker's text block and what the draw needs besides it. */
 export interface ActivityLegacyRenderInput {
-  readonly geometry: ActivityLegacyGeometry;
+  readonly textBlock: ActivityLegacyTextBlock;
   readonly diagram: ActivityDiagram;
   readonly measurer: StringMeasurer;
 }
@@ -193,31 +190,12 @@ function rawTextBlock(
   return diagram.scale === undefined ? anchored : { ...anchored, scaleSpec: diagram.scale };
 }
 
-/** `EntityImageSimpleEmpty`: a block of nothing, 10x10. @see GraphvizImageBuilder.java:146-147, 184 */
-function emptyBlock(): TextBlock {
-  return TextBlockUtils.empty(EMPTY_SIZE, EMPTY_SIZE);
-}
-
-/** The text block `getTextBlock` returns for `input`. */
-function textBlockOf(input: ActivityLegacyRenderInput, stringBounder: StringBounder): TextBlock {
-  const { geometry, diagram, measurer } = input;
-  // `CucaDiagramFileMakerElk#getTextBlock` returns the drawing itself (lae D2). @see CucaDiagramFileMakerElk.java:477-500
-  if (geometry.elk !== undefined) return geometry.elk;
-  if (geometry.nodes.length === 0) return emptyBlock();
-  return new ActivityLegacySvekResult({
-    geometry,
-    skinParam: diagram.getSkinParam(),
-    inkWalk: (draw) => runInkWalk(draw, driverBounderFor(measurer), measurer),
-    stringBounder,
-  });
-}
-
 /** The diagram as the fragment `src/index.ts` chromes and assembles. */
 export function renderActivityLegacy(input: ActivityLegacyRenderInput): RenderFragment {
   const { diagram, measurer } = input;
   const stringBounder = stringBounderFor(measurer);
   // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:128).
-  const textBlock = addWarnings(textBlockOf(input, stringBounder), diagram.getWarnings(), muteColorMapper(diagram));
+  const textBlock = addWarnings(input.textBlock, diagram.getWarnings(), muteColorMapper(diagram));
   const block: ExportedBlock = {
     textBlock,
     dim: textBlock.calculateDimension(stringBounder),

@@ -1,13 +1,10 @@
 /**
  * laep T2b: the DOT input of the legacy activity engine, against the jar's `svek-1.dot` of cached rows
- * (`test-results/dot-cache/activity/<slug>/svek-1.dot`, `-DPLANTUML_DUMP_DOT`, deterministic text).
+ * (`test-results/dot-cache/activity/<slug>/svek-1.dot`, `-DPLANTUML_DUMP_DOT`, deterministic text). Since sdc T9a the
+ * engine lays out through the core svek driver: the root pass is `CucaDiagramFileMakerSvek`'s (`dotOf`).
  */
 import { describe, expect, it } from 'vitest';
 import { LeafType } from '../../../src/core/abel/LeafType.js';
-import { ShapeType } from '../../../src/core/svek/ShapeType.js';
-import { getOrderedLinks } from '../../../src/diagrams/activity-legacy/activity-legacy-links.js';
-import { dotShapeOf } from '../../../src/diagrams/activity-legacy/activity-legacy-dot.js';
-import { getMinNodeSep, getMinRankSep } from '../../../src/diagrams/activity-legacy/activity-legacy-spacing.js';
 import { parseLegacy } from '../../helpers/legacy-leaf-images.js';
 import { toSvekDot } from '../../../src/core/svek-dot-emit.js';
 import {
@@ -67,9 +64,9 @@ describe('graph attributes', () => {
     expect(ourDotText('@startuml\n(*) --> A\n@enduml')).not.toContain('rankdir');
   });
 
-  it('getMinNodeSep and getMinRankSep are the ACTIVITY floors (DotStringFactory.java:243-258)', () => {
-    expect(getMinNodeSep()).toBe(20);
-    expect(getMinRankSep()).toBe(40);
+  it('getMinNodeSep and getMinRankSep are the ACTIVITY floors: 20 and 40 (DotStringFactory.java:144-158, 269-285)', () => {
+    // One short link: both dzetas fall under the floors, and no skinparam replaces them.
+    expect(ourDotText('@startuml\n(*) --> A\n@enduml')).toContain('nodesep=0.277778;\nranksep=0.555556;');
   });
 
   it('a non-zero skinparam nodesep and ranksep replace the floor outright', () => {
@@ -144,11 +141,13 @@ describe('nodes and edges', () => {
   });
 });
 
-describe('getOrderedLinks (CucaDiagramFileMakerSvek.java:90-114)', () => {
+describe('getOrderedLinks: the root pass lines in its order (CucaDiagramFileMakerSvek.java:90-114)', () => {
   it('groups the links of the same two entities after the first of them, either direction', () => {
     const diagram = parseLegacy('@startuml\n(*) --> A\nA --> B\nB --> A\nB --> (*)\n@enduml');
 
-    const names = getOrderedLinks(diagram).map((l) => `${l.getEntity1().getName()}>${l.getEntity2().getName()}`);
+    const names = dotOf(diagram).edges.map(
+      ({ link }) => `${link.getEntity1().getName()}>${link.getEntity2().getName()}`,
+    );
 
     expect(names).toEqual(['start>A', 'A>B', 'B>A', 'B>end']);
   });
@@ -156,18 +155,15 @@ describe('getOrderedLinks (CucaDiagramFileMakerSvek.java:90-114)', () => {
   it('moves a later link next to an earlier one it duplicates', () => {
     const diagram = parseLegacy('@startuml\nA --> B\nB --> C\nB --> A\n@enduml');
 
-    const names = getOrderedLinks(diagram).map((l) => `${l.getEntity1().getName()}>${l.getEntity2().getName()}`);
+    const names = dotOf(diagram).edges.map(
+      ({ link }) => `${link.getEntity1().getName()}>${link.getEntity2().getName()}`,
+    );
 
     expect(names).toEqual(['A>B', 'B>A', 'B>C']);
   });
 });
 
-describe('unported seams throw naming their owner', () => {
-  it('dotShapeOf refuses a shape SvekNode does not write', () => {
-    expect(() => dotShapeOf(ShapeType.PORT)).toThrow('unported: SvekNode shape PORT');
-    expect(dotShapeOf(ShapeType.OCTAGON)).toBe('octagon');
-  });
-
+describe('empty groups', () => {
   it('an empty partition is muted to EMPTY_PACKAGE and printed as a node, not a cluster (GraphvizImageBuilder.java:416-418)', () => {
     const dot = dotOf(parseLegacy('@startuml\npartition P {\n}\n(*) --> A\n@enduml'));
 

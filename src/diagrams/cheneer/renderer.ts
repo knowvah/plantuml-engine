@@ -1,6 +1,6 @@
 /**
- * Chen EER export: `TextBlockExporter`'s export of the {@link ChenSvekResult} on the klimt substrate (the board
- * plugin's shape, `board/index.ts`). Canvas = the block's `calculateDimension` plus `calculateMargin`, the block
+ * Chen EER export: `TextBlockExporter`'s export of the maker's text block (the core `SvekResult`, its degenerated or
+ * empty images, or the ELK drawing) on the klimt substrate (the board plugin's shape, `board/index.ts`). Canvas = the block's `calculateDimension` plus `calculateMargin`, the block
  * drawn translated by the top-left margin, `scale`/`dpi` resolved against that final dimension. With chrome the
  * fragment is the raw block around `BODY_ANCHOR` carrying its margin as `exportMargin`: chrome composes around the
  * raw block and `finalizeTitledDiagramFragment` applies the margin and scale after. Adapted from
@@ -33,24 +33,20 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { isExportScaled, resolveScaleFactor } from '../../core/scale-command.js';
 import { BODY_ANCHOR } from '../../core/TextBlockExporter.js';
-import { runInkWalk, driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
+import { driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
-import { EntityImageDegenerated } from '../../core/svek/EntityImageDegenerated.js';
-import type { ChenGeometry } from './layout.js';
+import type { ChenTextBlock } from './layout.js';
 import { calculateBackColor, calculateMargin, muteColorMapper } from './renderer-document.js';
-import { ChenSvekResult } from './renderer-svek-result.js';
 
 /**
  * `DiagramType.CHEN_EER.name()`: the printed `data-diagram-type` and the routing key `assemble-svg.ts` finalizes
  * with the titled-diagram tail (D4). @see TextBlockExporter.java:292-294
  */
 export const CHEN_EER_ROUTE = 'CHEN_EER';
-/** `EntityImageSimpleEmpty#calculateDimension`. @see GraphvizImageBuilder.java:184 */
-const EMPTY_SIZE = 10;
 
-/** The geometry and what the draw needs besides it. */
+/** The maker's text block and what the draw needs besides it. */
 export interface ChenRenderInput {
-  readonly geometry: ChenGeometry;
+  readonly textBlock: ChenTextBlock;
   readonly diagram: ChenEerDiagram;
   readonly measurer: StringMeasurer;
 }
@@ -195,30 +191,12 @@ function rawTextBlock(
   return diagram.scale === undefined ? anchored : { ...anchored, scaleSpec: diagram.scale };
 }
 
-/** `EntityImageSimpleEmpty`: a block of nothing, 10x10. @see GraphvizImageBuilder.java:146-147, 184 */
-function emptyBlock(): TextBlock {
-  return TextBlockUtils.empty(EMPTY_SIZE, EMPTY_SIZE);
-}
-
-/** The text block `getTextBlock` returns for `input`. @see GraphvizImageBuilder.java:145-158 */
-function textBlockOf(input: ChenRenderInput): TextBlock {
-  const { geometry, diagram, measurer } = input;
-  if (geometry.elk !== undefined) return geometry.elk;
-  if (geometry.nodes.length === 0) return emptyBlock();
-  if (geometry.degenerate) return new EntityImageDegenerated(geometry.nodes[0]!.image);
-  return new ChenSvekResult({
-    geometry,
-    skinParam: diagram.getSkinParam(),
-    inkWalk: (draw) => runInkWalk(draw, driverBounderFor(measurer), measurer),
-  });
-}
-
 /** The diagram as the fragment `src/index.ts` chromes and assembles. */
 export function renderChen(input: ChenRenderInput): RenderFragment {
   const { diagram, measurer } = input;
   const stringBounder = stringBounderFor(measurer);
   // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:128).
-  const textBlock = addWarnings(textBlockOf(input), diagram.getWarnings(), muteColorMapper(diagram));
+  const textBlock = addWarnings(input.textBlock, diagram.getWarnings(), muteColorMapper(diagram));
   const block: ExportedBlock = {
     textBlock,
     dim: textBlock.calculateDimension(stringBounder),

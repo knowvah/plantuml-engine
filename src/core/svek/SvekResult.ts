@@ -1,6 +1,8 @@
 /**
- * The two constants `SvekResult#calculateDimension` applies to every svek
- * diagram's ink extent — the single owner for all engines.
+ * SvekResult: the `SvekResult` class a solved svek pass answers (legacy activity and Chen EER draw through it, sdc T8),
+ * and the two constants its `calculateDimension` applies to every svek diagram's ink extent (`INK_DELTA`,
+ * `JAR_INK_MARGIN`) with the ink-extent helpers built on them. The constants are the single owner for all engines:
+ * class, description and state read them while they keep their own pipelines (sdc D7).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java
  *
@@ -30,6 +32,23 @@
  * they are `SvekResult`'s, not `LimitFinder`'s privates, and nothing ever
  * blocked sharing them. The convention had been applied by association.
  */
+
+import type { HColor } from '../abel/Colors.js';
+import type { DotData } from '../dot/DotData.js';
+import type { StringBounder } from '../klimt/font/StringBounder.js';
+import type { MinMax } from '../klimt/geom/MinMax.js';
+import { XDimension2D } from '../klimt/geom/XDimension2D.js';
+import type { UGraphic } from '../klimt/UGraphic.js';
+import { UTranslate } from '../klimt/UTranslate.js';
+import { StyleQueries } from '../style/StyleQueries.js';
+import type { DotStringFactory } from './DotStringFactory.js';
+import { Margins } from './image/EntityImageDescriptionSupport.js';
+import { ShapeType } from './ShapeType.js';
+import type { SvekEdgeInput } from './SvekEdge.js';
+import type { SvekEdgeLine } from './svek-edge-line.js';
+import { drawEdges, edgeInputsOf } from './svek-result-edges.js';
+import { buildCluster } from './svek-result-cluster.js';
+import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
 
 /** `SvekResult#calculateDimension`'s `.delta(15, 15)` padding. */
 export const INK_DELTA = 15;
@@ -89,4 +108,144 @@ export function svekDimension(box: InkExtent): { width: number; height: number }
 export function svekInkShift(box: InkExtent): { dx: number; dy: number } {
   if (!Number.isFinite(box.minX)) return { dx: 0, dy: 0 };
   return { dx: JAR_INK_MARGIN - box.minX, dy: JAR_INK_MARGIN - box.minY };
+}
+
+/** The seam that measures the ink of a drawing: `TextBlockUtils.getMinMax(this, stringBounder, false)`. */
+export type InkWalk = (draw: (ug: UGraphic) => void) => MinMax;
+
+/** What `SvekResult` reads besides its dot data and factory: the ink walk and the edge inputs' context. */
+export interface SvekResultSeams {
+  readonly inkWalk: InkWalk;
+  readonly skinParam: SvekSkinParam;
+  /** The bounder the edge inputs measure their texts with. */
+  readonly stringBounder: StringBounder;
+}
+
+function inkOf(minMax: MinMax): InkExtent {
+  return { minX: minMax.getMinX(), minY: minMax.getMinY(), maxX: minMax.getMaxX(), maxY: minMax.getMaxY() };
+}
+
+/**
+ * SvekResult: the text block a solved svek pass draws. `drawU` is upstream's sequence (every cluster not packed,
+ * every node image at its corner, `computeKal`, every line); `calculateDimension` measures that drawing's ink once and
+ * moves every node, line and cluster in place by `moveDelta(6 - minX, 6 - minY)`, answering the ink plus 15.
+ *
+ * Port-only: positions are the svek frame less `originShift`. Off swimlanes the ink shift cancels it; under swimlanes
+ * (`useSwimlanes`) everything is drawn `originShift` further, since the lane lines start at the svek frame's y = 0
+ * (`Cluster#drawSwinLinesState`), and a swimlane only takes the x of `moveDelta` (`Cluster.java:129-136, 438-446`). A
+ * hidden node is skipped where upstream applies `UHidden.HIDDEN`; `Untranslated` images have no port.
+ *
+ * Mutable by contract, as upstream: `calculateDimension` moves the factory's `Bibliotekon` once.
+ *
+ * Merged from `activity-legacy/renderer-svek-result.ts` and `cheneer/renderer-svek-result.ts` (sdc T8).
+ *
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java:59-152
+ */
+export class SvekResult {
+  private readonly dotData: DotData;
+  private readonly clusterManager: DotStringFactory;
+  private readonly seams: SvekResultSeams;
+  private minMax: InkExtent | undefined;
+  // Code review: svek layout mutates the AST (overrideImage, simplifier) and
+  // SvekResult caches edge inputs on first drawU, so a second layout or draw of
+  // the same diagram is not supported, as upstream. Revisit if a caller re-lays
+  // out the same diagram object.
+  private inputs: Map<SvekEdgeLine, SvekEdgeInput> | undefined;
+
+  /** @see SvekResult.java:64-67 */
+  constructor(dotData: DotData, clusterManager: DotStringFactory, seams: SvekResultSeams) {
+    this.dotData = dotData;
+    this.clusterManager = clusterManager;
+    this.seams = seams;
+  }
+
+  /**
+   * Port-only read of the solved pass (upstream keeps `clusterManager` private): what the DOT tests read, where the
+   * jar's `svek-N.dot` dump is the observable.
+   */
+  getDotStringFactory(): DotStringFactory {
+    return this.clusterManager;
+  }
+
+  private swimlanes(): boolean {
+    return useSwimlanes(this.dotData.geDiagramType(), this.seams.skinParam);
+  }
+
+  /** The translation of the svek frame: `originShift` under swimlanes, else none (class comment). */
+  private origin(): UTranslate {
+    const shift = this.clusterManager.getOriginShift();
+    return this.swimlanes() && shift !== undefined ? new UTranslate(shift.x, shift.y) : UTranslate.none();
+  }
+
+  /** @see SvekResult.java:69-100 */
+  drawU(ug: UGraphic): void {
+    const bibliotekon = this.clusterManager.getBibliotekon();
+    const diagramType = this.dotData.geDiagramType();
+    const { skinParam, stringBounder } = this.seams;
+    const origin = this.origin();
+    const ugO = ug.apply(origin);
+    const clusterUg = this.swimlanes() ? ug.apply(UTranslate.dx(origin.getDx())) : ugO;
+    for (const cluster of bibliotekon.allCluster())
+      if (!cluster.getGroup().isPacked()) buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
+
+    for (const node of bibliotekon.allNodes()) {
+      if (node.isHidden()) continue;
+      node.getImage().drawU(ugO.apply(new UTranslate(node.getMinX(), node.getMinY())));
+    }
+
+    this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder });
+    this.computeKal();
+    drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection());
+  }
+
+  /** {@link drawEdges}' frame correction: `originShift.x` once moved, off swimlanes (`svek-result-edges.ts`). */
+  private frameCorrection(): number {
+    if (this.minMax === undefined || this.swimlanes()) return 0;
+    return this.clusterManager.getOriginShift()?.x ?? 0;
+  }
+
+  // Code review: computeKal skips SvekEdge#computeKal (SvekEdge.java:1100-1109)
+  // because SvekEdgeLine's constructor throws on Kal (svek-edge-line.ts:70-71),
+  // so no line has a kal to translate. Revisit if Kal support is ported.
+  /** @see SvekResult.java:103-108 */
+  private computeKal(): void {
+    for (const node of this.clusterManager.getBibliotekon().allNodes()) node.fixOverlap();
+  }
+
+  /** The document style's background. @see SvekResult.java:117-121 */
+  getBackcolor(): HColor | null {
+    const style = this.seams.skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
+    return style?.value('BackGroundColor').asColor(this.seams.skinParam.getIHtmlColorSet()) ?? null;
+  }
+
+  /** @see SvekResult.java:126-135 */
+  calculateDimension(_stringBounder: StringBounder): XDimension2D {
+    if (this.minMax === undefined) {
+      this.minMax = inkOf(this.seams.inkWalk((ug) => this.drawU(ug)));
+      const { dx, dy } = svekInkShift(this.minMax);
+      this.clusterManager.moveDelta(dx, dy);
+    }
+    const { width, height } = svekDimension(this.minMax);
+    return new XDimension2D(width, height);
+  }
+
+  /** @see SvekResult.java:137-139 */
+  getShapeType(): ShapeType {
+    return ShapeType.RECTANGLE;
+  }
+
+  /** @see SvekResult.java:141-143 */
+  getShield(_stringBounder: StringBounder): Margins {
+    return Margins.NONE;
+  }
+
+  /** @see SvekResult.java:145-147 */
+  isHidden(): boolean {
+    return false;
+  }
+
+  /** @see SvekResult.java:149-151 */
+  getOverscanX(_stringBounder: StringBounder): number {
+    return 0;
+  }
 }

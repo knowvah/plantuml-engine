@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2718 modules · 9052 exported names.
+2726 modules · 9038 exported names.
 
 ## `src/`
 
@@ -240,7 +240,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `Bag.ts` | `Bag` | Bag — upstream marker interface shared by `Entity` and `Together` (an empty tagging interface; no members — kept genuinely empty so classes can `implements` it without TS's weak-type check rejecting them). |
-| `Bibliotekon.ts` | `Bibliotekon` |  |
 | `Colors.ts` | `HColor`, `Colors` |  |
 | `ColorType.ts` | `ColorType`, `getType` | ColorType — which slot of an element's color set a color applies to (`klimt/color/ColorType.java`). |
 | `CucaNote.ts` | `CucaNote` |  |
@@ -467,6 +466,13 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `EntityImageDomain.ts` | `EntityImageDomainParams`, `EntityImageDomain` | `EntityImageDomain` — a Problem Frames domain: the name in a box, a `BoxedCharacter` letter in the bottom right corner below the title (`X` lexical or given, `C` causal, `B` biddable or uncertain, `P` otherwise, `GeneralImageBuilder.java:24 |
 | `EntityImageMachine.ts` | `EntityImageMachine` | `EntityImageMachine` — a Problem Frames machine (`<<Machine>>`, `<<M>>`, `<<S>>`, `<<Spec>>`, `<<Specification>>`, `Stereotype.java:229-233`): the name in a box with a second, 4px-wide box 4px in from its left edge; the title is drawn 5px r |
 | `EntityImageRequirement.ts` | `REQUIREMENT_STYLE_SIGNATURE`, `EntityImageRequirementParams`, `EntityImageRequirement` | `EntityImageRequirement` — a Problem Frames requirement: its text (under its stereotype, when it has one) in a dashed ellipse fitted by `TextBlockInEllipse`. |
+
+## `src/core/dot/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `CucaDiagramSimplifierActivity.ts` | `CucaDiagramSimplifierActivity` | CucaDiagramSimplifierActivity: turns every autarkic group into a leaf. |
+| `DotData.ts` | `DotDataInit`, `DotData` | DotData: what one `GraphvizImageBuilder` pass lays out. |
 
 ## `src/core/elk/`
 
@@ -964,7 +970,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `AbstractReal.ts` | `IllegalStateException`, `IllegalArgumentException`, `UnsupportedOperationException`, `ClassCastException`, `javaDoubleToString`, `AbstractReal`, `castAbstractReal` |  |
+| `AbstractReal.ts` | `IllegalStateException`, `IllegalArgumentException`, `UnsupportedOperationException`, `NullPointerException`, `ClassCastException`, `javaDoubleToString`, `AbstractReal`, `castAbstractReal` |  |
 | `PositiveForce.ts` | `PositiveForce` |  |
 | `Real.ts` | `Real` | `Real` — a one-dimensional coordinate that lazily resolves to a `double`. |
 | `RealDebug.ts` | `RealDebug` | `RealDebug` — the opt-in creation-point capture for `Real`s. |
@@ -1101,19 +1107,33 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
+| `Bibliotekon.ts` | `BibliotekonLine`, `Bibliotekon` | Bibliotekon: the registry of one svek pass. |
 | `Boundary.ts` | `Boundary` |  |
 | `CircleInterface2.ts` | `CircleInterface2` |  |
+| `cluster-dot-string.ts` | `clusterIdOf`, `printClusters` | `ClusterDotString#printInternal`, as the seam takes it: one `DotInputCluster` per opened cluster (in `Bibliotekon#allCluster` order, parented by `getParentCluster`), the nodes printed into it, its title table, its wrappers, and the special |
+| `cluster-layout.ts` | `ClusterLayoutDiagram`, `ClusterLayoutNode`, `ClusterPoint`, `ClusterLayout` | The layout half of upstream `Cluster`: the tree of clusters one svek pass opens (`ClusterManager#openCluster`), the nodes printed into each, the four `ColorSequence` values each consumes, and the box and title position `DotStringFactory#sol |
 | `Cluster.ts` | `ClusterGeometry`, `CENTER_ID`, `getSpecialPointId`, `ClusterUrl`, `ClusterGroupInfo`, `ClusterStyleDefaults`, `ClusterHeaderInfo`, `ClusterSymbolInfo`, `resolveBorderColor`, `resolveRoundCorner`, `getStrokeInternal`, `resolveBackColor`, `Cluster` | Cluster — the DRAWING half of a description/component/usecase-diagram container (a `package`, `frame`, `node`, or component/interface acting as a group): the `<!--cluster X-->` comment, the `<g class="cluster" data-qualified-name="..." id=" |
 | `ClusterDecoration.ts` | `ClusterGeometry`, `ClusterDecoration` | ClusterDecoration — resolves a Cluster's `USymbol` (an explicit one, or a `PackageStyle` fallback) and draws its `asBig` chrome (body outline + title + stereotype) at the cluster's own geometry. |
 | `ClusterHeader.ts` | `ClusterHeaderResult`, `ClusterHeaderGroup`, `getStyle`, `getStereoStyle`, `createClusterHeader` | `ClusterHeader` — the title block of a group and the `(int)` size of the title table the DOT reserves for it (`ClusterDotString` writes `getTitleAndAttributeWidth()` by `getTitleAndAttributeHeight() - 5`). |
+| `ClusterManager.ts` | `ClusterManager` | ClusterManager: the cursor `GraphvizImageBuilder` prints into. |
+| `ColorSequence.ts` | `ColorSequence` | ColorSequence: the counter whose values are the svek nodes', edges' and clusters' colours (and so the `sh####` ids upstream writes in the DOT). |
 | `Control.ts` | `Control` |  |
+| `CucaDiagramFileMaker.ts` | `CucaDiagramFileMaker` | CucaDiagramFileMaker: the base of the cuca file makers. |
+| `CucaDiagramFileMakerSvek.ts` | `CucaDiagramFileMakerSvek`, `addLinkNew` | CucaDiagramFileMakerSvek: the svek file maker. |
 | `DecorateEntityImage.ts` | `UGraphicWithGroups`, `DecorateEntityImage`, `EntityDecorationInfo`, `decorateEntityDrawing` |  |
 | `diagram-type-style-name.ts` | `getStyleName` | `DiagramType#getStyleName`: the `SName` a diagram kind's style signatures carry (`activityDiagram` for every kind the table does not list, as upstream's trailing `return`). |
+| `dot-string-factory-align.ts` | `rebuildPathWithCorner`, `alignEdgesAtLabelNodes` | `DotStringFactory#alignEdgesAtLabelNodes` and its helpers: under `splines=ortho`, the two lines through a `transition_…` label node are rebuilt with right-angle corners so they meet at the node's centre x. |
+| `DotMode.ts` | `DotMode` | `DotMode`: how `GraphvizImageBuilder` asks for the DOT. |
+| `DotStringFactory.ts` | `SEAM_GRAPHVIZ_VERSION`, `DotStringFactory` | DotStringFactory: the DOT of one svek pass and the read of its layout. |
 | `edge-label-embed.ts` | `EdgeLabelSegment`, `splitEdgeLabelEmbeds`, `edgeLabelEmbedAtom`, `edgeLabelEmbedDimension`, `StackedEdgeLabel`, `stackEdgeLabelStripes`, `edgeLabelSheetBlock` | edge-label-embed.ts — a svek link label whose display holds a `{{ … }}` line (ele T1a, issue #144). |
 | `EntityDomain.ts` | `EntityDomain` |  |
 | `EntityImageDegenerated.ts` | `DEGENERATED_DELTA`, `EntityImageDegenerated` | `EntityImageDegenerated`: what `GraphvizImageBuilder#buildImage` returns for a diagram with exactly one leaf, no link and no group: the leaf's own image, translated by `delta` and padded by `delta` on every side, with no graphviz pass. |
+| `EntityImageSimpleEmpty.ts` | `SIMPLE_EMPTY_SIZE`, `EntityImageSimpleEmpty` | `GraphvizImageBuilder.EntityImageSimpleEmpty`: what `buildImage` returns for a pass with no entity, no group and no link: a 10x10 block that draws nothing. |
 | `FrontierCalculator.ts` | `RectangleArea`, `Point`, `ENTITY_POSITION_RADIUS`, `FrontierRankdir`, `frontierCalculator`, `ensureMinWidth`, `ProjectionClusterSpec`, `entryExitPointRect`, `ClusterRectangles`, `projectionClusterOf` | FrontierCalculator — the post-layout box-correction jar applies to a cluster's own graphviz-assigned rectangle before drawing it, whenever the cluster carries `<<entrypoint>>`/`<<exitpoint>>` (port) members alongside or instead of normal-po |
 | `GeneralImageBuilder.ts` | `LegacyLeafImage`, `createEntityImageBlockInternal` | `GeneralImageBuilder#createEntityImageBlockInternal`, for the leaf types of the legacy activity engine only: `NOTE`, `ACTIVITY`, `CIRCLE_START`, `CIRCLE_END`, `BRANCH`/`STATE_CHOICE` and `SYNCHRO_BAR`/`STATE_FORK_JOIN`, in upstream's order, |
+| `graphviz-image-builder-opale.ts` | `isOpalisable`, `foldOpaleNote` | The opale fold of `GraphvizImageBuilder#buildImage`: a note leaf with exactly one visible link, to a non-note, is handed that link (`EntityImageNote#setOpaleLine`) and the link is marked opale, so the note draws notched towards the entity a |
+| `GraphvizImageBuilder.ts` | `GraphvizImageBuilderInit`, `GraphvizImage`, `GraphvizImageBuilder` | GraphvizImageBuilder: one svek pass. |
+| `GroupMakerActivity.ts` | `GroupMakerActivity` | GroupMakerActivity: the image of an autarkic activity group. |
 | `hexagon-polygon.ts` | `hexagonPolygonPoints` | hexagon-polygon.ts -- the svek node polygon of a `USymbols.HEXAGON` leaf, shared by the engines that draw `EntityImageDescription#drawHexagon`. |
 | `IEntityImage.ts` | `ENTITY_IMAGE_MARGIN`, `ENTITY_IMAGE_MARGIN_LINE` | `IEntityImage` — the margins every svek entity image insets its content by. |
 | `InnerActivity.ts` | `THICKNESS_BORDER`, `InnerImage`, `InnerActivity` | `InnerActivity` — the image of an autarkic activity group: the nested svek result inside a rounded rectangle filled with the group's back colour and framed in its border colour (`THICKNESS_BORDER` 1.5). |
@@ -1124,11 +1144,23 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `quantifier-collision.ts` | `manageCollision` | `SvekEdge#manageCollision` (`svek/SvekEdge.java:1205-1218`): a quantifier that overlaps a node, plus a margin of 8, is moved away from it. |
 | `RoleLabels.ts` | `Pt`, `Dim`, `RoleLabelBoxes`, `RoleLabelLine`, `RoleBlock`, `createRoleBlock`, `getPosition` | Role labels of an association (`A "1"/"owner" --> B`): where the block is drawn. |
 | `ShapeType.ts` | `ShapeType` | `ShapeType` — the geometric family svek and the DOT emitter branch on. |
+| `svek-driver-seams.ts` | `SvekDriverSeams`, `SvekDiagram`, `svekDriverSeamsOf` | What the svek driver reads from outside a diagram: the measuring seams upstream's `FileFormatOption` gives (`getDefaultStringBounder`), and the diagram typed with the skin param the driver reads. |
+| `svek-edge-dot-line.ts` | `DotLineEdge`, `appendLine` | `SvekEdge#appendLine`: the `DotInputEdge` the seam takes for one line. |
+| `svek-edge-dzeta.ts` | `DzetaEdge`, `getHorizontalDzeta`, `getVerticalDzeta` | `SvekEdge#getHorizontalDzeta`/`getVerticalDzeta`: the room one link asks of the graph spacing — the sum of its label, tail and head text sizes along one axis (a horizontal link's widths, any other's heights) plus its two decor margins; a se |
 | `svek-edge-extremity.ts` | `PlacedExtremity`, `place`, `placeTailExtremity`, `placeHeadExtremity` |  |
 | `svek-edge-geometry.ts` | `buildDotPathFromSplinePoints`, `edgeMidpoint` |  |
+| `svek-edge-input.ts` | `SvekEdgeInputContext`, `lightPaintOf`, `createSvekEdgeInput` | `SvekEdge.create`: a solved {@link SvekEdgeLine} becomes the `SvekEdgeInput` the shared klimt drawing half (`SvekEdge.ts`) takes. |
+| `svek-edge-line.ts` | `SvekEdgeLine` | The construction half of upstream `SvekEdge`: what the constructor builds (the two DOT ends, `ltail`/`lhead`, the four colours, the texts), `appendLine`, the dzetas and `solveLine`. |
+| `svek-edge-solve.ts` | `SolvedLine`, `solveLine` | `SvekEdge#solveLine`, as the seam answers it: the spline comes from the `DotLayoutResult` edge (read by `graph-layout-svek-read.ts`, not from SVG text, sdc D2), trimmed by `DotPath#simulateCompound` to the `ltail`/`lhead` cluster box when a |
 | `svek-edge-stroke.ts` | `strokeForStyle`, `strokeOfLink` |  |
+| `svek-edge-texts.ts` | `EdgeTexts`, `EdgeTextContext`, `arrowSignature`, `styleBuilderOf`, `labelFontOf`, `cardinalityFontOf`, `createLabelBlock`, `labelPlainText`, `notePositionOf`, `buildEdgeTexts` | The texts a `SvekEdge` builds in its constructor and that the DOT reserves a box for: the label (with the `note on link` merged onto it), the quantifiers and the roles, and `labelShield`. |
+| `svek-result-cluster.ts` | `packageStyleOf`, `buildCluster` | One solved cluster as `Cluster#drawU` draws it: the layout half (`ClusterLayout`, its box, title position and header) becomes the inputs of the shared drawing half (`Cluster.ts`). |
+| `svek-result-edges.ts` | `SvekResultEdgeContext`, `edgeInputsOf`, `drawEdges` | The line loop of `SvekResult#drawU`: one drawing-half `SvekEdge` per solved `SvekEdgeLine`, translated by the line's accumulated `moveDelta` (and, for a group's auto-link, the cluster's width), sharing one id set. |
+| `svek-skin-param.ts` | `SvekSkinParam`, `useSwimlanes` | The skin-param surface the core svek driver reads (`ISkinParam` upstream): the leaf images' slice plus the members `SvekEdge`, `DotStringFactory` and `GraphvizImageBuilder` read. |
 | `SvekEdge.ts` | `SvekLinkStyle`, `EDGE_LABEL_MARGIN`, `SELF_LOOP_EDGE_LABEL_MARGIN`, `getDefaultStyleDefinition`, `SvekLinkNotePosition`, `SvekEdgeLabelNote`, `SvekEdgeLabel`, `SvekEdgeEndText`, `SvekEdgeInput`, `SvekEdge` |  |
-| `SvekResult.ts` | `INK_DELTA`, `JAR_INK_MARGIN`, `InkExtent`, `svekDimension`, `svekInkShift` | The two constants `SvekResult#calculateDimension` applies to every svek diagram's ink extent — the single owner for all engines. |
+| `SvekNode.ts` | `SvekNodeImage`, `SvekNode` | SvekNode: one leaf of a svek pass. |
+| `SvekResult.ts` | `INK_DELTA`, `JAR_INK_MARGIN`, `InkExtent`, `svekDimension`, `svekInkShift`, `InkWalk`, `SvekResultSeams`, `SvekResult` | SvekResult: the `SvekResult` class a solved svek pass answers (legacy activity and Chen EER draw through it, sdc T8), and the two constants its `calculateDimension` applies to every svek diagram's ink extent (`INK_DELTA`, `JAR_INK_MARGIN`) |
+| `UnportedError.ts` | `UnportedError` | UnportedError: an upstream branch this port has not built yet. |
 | `WithPorts.ts` | `WithPorts` |  |
 
 ## `src/core/svek/extremity/`
@@ -1178,7 +1210,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `creole-sea-line.ts` | `ATOM_TEXT_MIN_HEIGHT`, `SeaLineOps`, `SeaLineLayout`, `bulletDimension`, `creoleAtomStartingAltitude`, `verticalAtomBox`, `layoutLineThroughSea`, `measurerSeaLineOps` | creole-sea-line — the vertical half of one physical (post-word-wrap) creole line: `Sea` placement, the line's own height, and the per-run baseline offset a `<sup>`/`<sub>` run needs (SI30 `decisions.md#D2`). |
 | `creole-text-lines.ts` | `CreoleRunImage`, `CreoleTextLine`, `CreoleTextRun`, `FontStyleFlags`, `CreoleHyperlinkStyle`, `creoleTextLines` | creole-text-lines — the ONE core creole-text seam shared by the state sizer (T6) and the state renderer (T7), per `plans/state-declared-size-fix/ decisions.md#D1`. |
 | `creole-text-run-types.ts` | `FontStyleFlags`, `CreoleRunImage`, `CreoleTextRun`, `CreoleRunRollback`, `CreoleRunBullet`, `CreoleTextLine` | creole-text-run-types — the public run/line shape `creole-text-lines.ts` reports (`FontStyleFlags`, `CreoleRunImage`, `CreoleTextRun`, `CreoleTextLine`). |
-| `EntityImageActivity.ts` | `OctagonPolygon`, `NodePolygons`, `CORNER`, `EntityImageActivity` | `EntityImageActivity` — an activity box of a legacy activity diagram: a rounded rect (`CORNER` 25 → `rx` 12.5) with its text, drawn with no `<g>` around either (the jar's own quirk, D9). |
+| `EntityImageActivity.ts` | `OctagonPolygon`, `NodePolygons`, `NO_POLYGONS`, `CORNER`, `EntityImageActivity` | `EntityImageActivity` — an activity box of a legacy activity diagram: a rounded rect (`CORNER` 25 → `rx` 12.5) with its text, drawn with no `<g>` around either (the jar's own quirk, D9). |
 | `EntityImageBranch.ts` | `EntityImageBranch` | `EntityImageBranch` — the `if` diamond of a legacy activity diagram, in an `entity` group with no `data-source-line` (upstream builds `new UGroup()`). |
 | `EntityImageChenAttribute.ts` | `EntityImageChenAttribute` | `EntityImageChenAttribute` — the ellipse of a Chen EER attribute, sized by `TextBlockInEllipse`. |
 | `EntityImageChenCircle.ts` | `EntityImageChenCircle` | `EntityImageChenCircle` — the fixed 25x25 circle of a Chen EER subclass connector, its title centred. |
@@ -1616,32 +1648,20 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `activity-legacy-dot-ends.ts` | `edgeEndsOf`, `isThereALinkFromOrToGroup`, `specialPointNode`, `implicitSpecialPoints` | The two DOT ends of a legacy activity `SvekEdge` and the special point of a linked partition: `Bibliotekon #getNodeUid` names a leaf's node, else a group's `Cluster.getSpecialPointId`; an end that is a special point records the group's clus |
-| `activity-legacy-dot.ts` | `ActivityLegacyDotScope`, `rootScope`, `ActivityLegacyDotContext`, `ActivityLegacyDotNode`, `ActivityLegacyDotEdge`, `ActivityLegacyDotCluster`, `ActivityLegacyDot`, `NodePolygonStore`, `dotShapeOf`, `buildActivityLegacyDot` | The DOT input of a legacy activity diagram: `GraphvizImageBuilder#buildImage`'s `printGroups` / `printEntities` (one `SvekNode` per leaf, one `Cluster` per partition, created in that order) and the `SvekEdge` of each link of `getOrderedLink |
-| `activity-legacy-edge-text.ts` | `EdgeTexts`, `EdgeTextContext`, `arrowSignature`, `styleBuilderOf`, `labelFontOf`, `cardinalityFontOf`, `buildEdgeTexts`, `LABEL_SHIELD` | The texts a `SvekEdge` builds in its constructor and that the DOT reserves a box for: the label (with the `note on link` merged onto it), the quantifiers (the `if` condition is the second one) and the roles. |
 | `activity-legacy-elk-adapter.ts` | `ActivityLegacyElkAdapter` | `ElkDiagramAdapter` over the legacy activity engine (lae D1, #158). |
 | `activity-legacy-elk-cluster.ts` | `elkClusterHeader`, `elkClusterStyle`, `elkClusterStyleForMagneticBorder`, `elkClusterBackColor`, `elkPackageTitleAlignment` | The cluster half of {@link ActivityLegacyElkAdapter} (lae T2b): what `MyElkCluster` and the maker's group walk read off a legacy activity group. |
 | `activity-legacy-font-param.ts` | `arrowFontConfiguration` | `FontConfiguration.create(skinParam, FontParam.ARROW, null)` for the legacy activity engine: the skin-parameter font (not the style one) the ELK maker gives a link's quantifier and role (`CucaDiagramFileMakerElk.java:257`, `:272`). |
-| `activity-legacy-links.ts` | `getOrderedLinks` | `CucaDiagramFileMakerSvek#getOrderedLinks`: the links svek lays out and draws, regrouped so that links with the same two entities (in either direction) sit next to each other, a new one after the last of its group. |
 | `activity-legacy-skin-param.ts` | `SkinParamSource`, `SkinParam`, `ActivityLegacySkinParam` | The legacy activity engine's `SkinParam` -- the slice of upstream's `skin/SkinParam.java` an `ActivityDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, the rank di |
-| `activity-legacy-spacing.ts` | `DzetaEdge`, `getHorizontalDzeta`, `getVerticalDzeta`, `getMinRankSep`, `getMinNodeSep`, `getSeparators` | The graph spacing `DotStringFactory#createDotString` writes (`nodesep`, `ranksep`): the largest dzeta of any link divided by ten, floored at the activity minimum, replaced outright by a non-zero `skinparam nodesep`/`ranksep`. |
 | `ActivityDiagram.ts` | `ActivityDiagram` | `ActivityDiagram`: the legacy (`(*) --> "act"`) activity diagram, a `CucaDiagram` drawn through svek. |
 | `ActivityDiagramFactory.ts` | `CommandInput`, `LegacyCommand`, `initCommandsList`, `createEmptyDiagram`, `parseActivityLegacy` | `ActivityDiagramFactory`: the legacy activity diagram's command list, in upstream's order, and `PSystemCommandFactory#createSystem`'s per-line loop over it. |
 | `common-commands-1.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `ActivityDiagramFactory` registers it (second, after `UBrexCommandFootboxIgnored`): the title commands, `addCommonCommands2`, the scale commands and the hides. |
 | `ConditionalContext.ts` | `ConditionalContext` |  |
-| `CucaDiagramSimplifierActivity.ts` | `CucaDiagramSimplifierActivity` | `CucaDiagramSimplifierActivity`: turns every autarkic group (an `INNER_ACTIVITY`, a `CONCURRENT_ACTIVITY`) into a leaf. |
-| `GroupMakerActivity.ts` | `GroupMakerActivity` | `GroupMakerActivity`: the image of an autarkic activity group. |
 | `index.ts` | `ActivityLegacyLayout`, `activityLegacyPlugin` | Legacy activity diagram plugin (`(*) --> "act"`): `ActivityDiagramFactory` (parse) and the svek DOT and layout (`layout.ts`; `layout-elk.ts` under `!pragma layout elk`); and the render (`renderer.ts`), registered in `registered-plugins.ts`. |
-| `layout-elk.ts` | `layoutActivityLegacyElk` | Layout of a legacy activity diagram under `!pragma layout elk` (lae D2, #158): `CucaDiagram#getTextBlock` picks `CucaDiagramFileMakerElk` (`CucaDiagram.java:478-479`), whose `getTextBlock` lays the leaves and groups out with ELK and measure |
-| `layout-geometry.ts` | `ActivityLegacyNodeGeo`, `ActivityLegacyEdgeGeo`, `ActivityLegacyClusterGeo`, `ActivityLegacyGeometry`, `solveActivityLegacy` | The solved geometry of one `GraphvizImageBuilder#buildImage` pass: the DOT of a scope goes through the one dot-engine seam, and what comes back is mapped onto the leaves, links and partitions it was built from. |
-| `layout.ts` | `ActivityLegacyClusterGeo`, `ActivityLegacyEdgeGeo`, `ActivityLegacyGeometry`, `ActivityLegacyNodeGeo`, `layoutActivityLegacy` | Layout of a legacy activity diagram: `CucaDiagramFileMakerSvek#getTextBlock` up to `DotStringFactory#solve`. |
+| `layout-elk.ts` | `layoutActivityLegacyElk` | Layout of a legacy activity diagram under `!pragma layout elk` (lae D2, #158): `CucaDiagram#getTextBlock` picks `CucaDiagramFileMakerElk` (`CucaDiagram.java:478-479`), whose `getTextBlock` lays the leaves and groups out with ELK and answers |
+| `layout.ts` | `ActivityLegacyTextBlock`, `layoutActivityLegacy` | Layout of a legacy activity diagram: `CucaDiagram#createImage`'s maker choice. |
 | `legacy-style-dispatch.ts` | `StyleDispatch`, `createStyleDispatch`, `executeDeclarationsBefore`, `positionOf` | The `skinparam`/`<style>` commands the preprocessor pulled out of the source, executed where they occur. |
-| `renderer-cluster.ts` | `packageStyleOf`, `buildCluster`, `drawCluster` | One legacy activity partition as `Cluster#drawU` draws it: the solved {@link ActivityLegacyClusterGeo} becomes the inputs of the shared drawing half (`core/svek/Cluster.ts`). |
 | `renderer-document.ts` | `calculateBackColor`, `muteColorMapper`, `calculateMargin` | The document-level reads of `TitledDiagram` for the legacy activity export: the back colour, the colour mapper and the exporter's margin. |
-| `renderer-edge.ts` | `lightPaintOf`, `EdgeContext`, `edgeInputOf`, `drawEdge` | One legacy activity link as `SvekEdge#drawU` draws it: the solved {@link ActivityLegacyEdgeGeo} becomes the `SvekEdgeInput` the shared klimt drawing half (`core/svek/SvekEdge.ts`) takes. |
-| `renderer-opale.ts` | `bindOpaleNotes` | The notes `GraphvizImageBuilder#buildImage` opalises: a `note` leaf with exactly one visible link, to a non-note, is drawn notched towards that entity and its link is not drawn (`SvekEdge#drawU` returns when `opale`). |
-| `renderer-svek-result.ts` | `InkWalk`, `SvekResultInput`, `ActivityLegacySvekResult` | `SvekResult` for the legacy activity engine: the text block `GraphvizImageBuilder#buildImage` returns. |
-| `renderer.ts` | `ACTIVITY_LEGACY_ROUTE`, `DIAGRAM_TYPE_ACTIVITY`, `ActivityLegacyRenderInput`, `renderActivityLegacy` | Legacy activity export: `TextBlockExporter`'s export of the {@link ActivityLegacySvekResult} on the klimt substrate (the board plugin's shape, `board/index.ts`). |
+| `renderer.ts` | `ACTIVITY_LEGACY_ROUTE`, `DIAGRAM_TYPE_ACTIVITY`, `ActivityLegacyRenderInput`, `renderActivityLegacy` | Legacy activity export: `TextBlockExporter`'s export of the maker's text block (the core `SvekResult`, or the ELK drawing) on the klimt substrate (the board plugin's shape, `board/index.ts`). |
 
 ## `src/diagrams/activity-legacy/command/`
 
@@ -1946,24 +1966,17 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `cheneer-dot.ts` | `NO_POLYGONS`, `ChenDotContext`, `ChenDotNode`, `ChenDotEdge`, `ChenDot`, `dotShapeOf`, `buildChenDot` | The DOT input of a Chen EER diagram: `GraphvizImageBuilder#buildImage`'s `printEntities` (one `SvekNode` per leaf, in leaf order) and the `SvekEdge` of each link of `getOrderedLinks`, handed to the one dot-engine seam as a `DotInputGraph`. |
-| `cheneer-edge-text.ts` | `STYLE_NAME`, `ChenEdgeTexts`, `ChenEdgeTextContext`, `labelFontOf`, `cardinalityFontOf`, `createLabelBlock`, `buildEdgeTexts` | The texts a `SvekEdge` builds in its constructor and that the DOT reserves a box for: the label (a Chen cardinality, `CommandAssociate.java:112-117`), the quantifiers and the roles. |
 | `cheneer-elk-adapter.ts` | `ChenEerElkAdapter` | `ElkDiagramAdapter` over the Chen engine (ceep T3d). |
-| `cheneer-links.ts` | `getOrderedLinks` | `CucaDiagramFileMakerSvek#getOrderedLinks`: the links svek lays out and draws, regrouped so that links with the same two entities (in either direction) sit next to each other, a new one after the last of its group. |
 | `cheneer-skin-param.ts` | `SkinParamSource`, `SkinParam`, `ChenEerSkinParam` | The Chen EER engine's `SkinParam` -- the slice of upstream's `skin/SkinParam.java` a `ChenEerDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, the rank direction ` |
-| `cheneer-spacing.ts` | `DzetaEdge`, `getHorizontalDzeta`, `getVerticalDzeta`, `getSeparators` | The graph spacing `DotStringFactory#createDotString` writes (`nodesep`, `ranksep`) for a diagram that is not `DiagramType.ACTIVITY`: the largest dzeta of any link divided by ten, floored at 35 and 60 (40 under kermor), replaced outright by |
 | `cheneer-style-dispatch.ts` | `StyleDispatch`, `createStyleDispatch`, `executeDeclarationsBefore`, `positionOf` | The `skinparam`/`<style>` commands the preprocessor pulled out of the source, executed where they occur. |
 | `ChenEerDiagram.ts` | `ChenEerDiagram` | `ChenEerDiagram`: the Chen entity-relationship diagram (`@startchen`), a `CucaDiagram` drawn through svek. |
 | `ChenEerDiagramFactory.ts` | `CommandInput`, `ChenCommand`, `initCommandsList`, `createEmptyDiagram`, `parseChen` | `ChenEerDiagramFactory`: the Chen diagram's command list, in upstream's order, and `PSystemCommandFactory#createSystem`'s per-line loop over it. |
 | `common-commands-1.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `ChenEerDiagramFactory` registers it (first, java:58): the title commands, `addCommonCommands2`, the scale commands and the hides. |
 | `index.ts` | `ChenLayout`, `chenPlugin` | Chen EER diagram plugin (`@startchen`): `ChenEerDiagramFactory` (parse). |
 | `layout-elk.ts` | `layoutChenElk` | Layout of a Chen diagram under `!pragma layout elk`: `CucaDiagram#getTextBlock` picks `CucaDiagramFileMakerElk` (`CucaDiagram.java:478-479`), whose `getTextBlock` (`CucaDiagramFileMakerElk.java:477-499`) lays the leaves out with ELK and mea |
-| `layout-geometry.ts` | `ChenNodeGeo`, `ChenEdgeGeo`, `ChenGeometry`, `solveChen` | The solved geometry of the one `GraphvizImageBuilder#buildImage` pass of a Chen diagram: the DOT goes through the one dot-engine seam, and what comes back is mapped onto the leaves and links it was built from. |
-| `layout.ts` | `ChenEdgeGeo`, `ChenGeometry`, `ChenNodeGeo`, `layoutChen` | Layout of a Chen EER diagram: `CucaDiagramFileMakerSvek#getTextBlock` up to `DotStringFactory#solve`, as `GraphvizImageBuilder#buildImage` runs it. |
+| `layout.ts` | `ChenTextBlock`, `layoutChen` | Layout of a Chen EER diagram: `CucaDiagram#createImage`'s maker choice. |
 | `renderer-document.ts` | `calculateBackColor`, `muteColorMapper`, `calculateMargin` | The document-level reads of `TitledDiagram` for the Chen export: the back colour, the colour mapper and the exporter's margin, over this diagram. |
-| `renderer-edge.ts` | `lightPaintOf`, `edgeInputOf`, `drawEdge` | One Chen link as `SvekEdge#drawU` draws it: the solved {@link ChenEdgeGeo} becomes the `SvekEdgeInput` the shared klimt drawing half (`core/svek/SvekEdge.ts`) takes. |
-| `renderer-svek-result.ts` | `InkWalk`, `SvekResultInput`, `ChenSvekResult` | `SvekResult` for the Chen engine: the text block `GraphvizImageBuilder#buildImage` returns. |
-| `renderer.ts` | `CHEN_EER_ROUTE`, `ChenRenderInput`, `renderChen` | Chen EER export: `TextBlockExporter`'s export of the {@link ChenSvekResult} on the klimt substrate (the board plugin's shape, `board/index.ts`). |
+| `renderer.ts` | `CHEN_EER_ROUTE`, `ChenRenderInput`, `renderChen` | Chen EER export: `TextBlockExporter`'s export of the maker's text block (the core `SvekResult`, its degenerated or empty images, or the ELK drawing) on the klimt substrate (the board plugin's shape, `board/index.ts`). |
 
 ## `src/diagrams/cheneer/command/`
 

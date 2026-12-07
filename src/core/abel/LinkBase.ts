@@ -4,7 +4,7 @@ import type { LinkArg } from './LinkArg.js';
 import type { CucaNote } from './CucaNote.js';
 import type { Hideable } from './Hideable.js';
 import type { Removeable } from './Removeable.js';
-import type { Bibliotekon } from './Bibliotekon.js';
+import type { Bibliotekon } from '../svek/Bibliotekon.js';
 import type { StyleBuilder } from './ISkinParam.js';
 import { LinkArrow } from './LinkArrow.js';
 import { LinkStrategy } from './LinkStrategy.js';
@@ -212,17 +212,21 @@ export abstract class LinkBase extends WithLinkType implements Hideable, Removea
   }
 
   /** @see abel/Link.java:219-221 */
-  getEntityPort1(bibliotekon: Bibliotekon): EntityPort {
+  getEntityPort1(bibliotekon: Pick<Bibliotekon, 'getNodeUid'>): EntityPort {
     return this.getEntityPort(this.cl1, this.port1, bibliotekon);
   }
 
   /** @see abel/Link.java:223-225 */
-  getEntityPort2(bibliotekon: Bibliotekon): EntityPort {
+  getEntityPort2(bibliotekon: Pick<Bibliotekon, 'getNodeUid'>): EntityPort {
     return this.getEntityPort(this.cl2, this.port2, bibliotekon);
   }
 
   /** @see abel/Link.java:227-231 */
-  private getEntityPort(leaf: Entity, port: string | undefined, bibliotekon: Bibliotekon): EntityPort {
+  private getEntityPort(
+    leaf: Entity,
+    port: string | undefined,
+    bibliotekon: Pick<Bibliotekon, 'getNodeUid'>,
+  ): EntityPort {
     if (usePortP(leaf.getEntityPosition())) return EntityPort.forPort(bibliotekon.getNodeUid(leaf));
     return EntityPort.create(bibliotekon.getNodeUid(leaf), port);
   }

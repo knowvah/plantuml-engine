@@ -12,12 +12,12 @@ import { internalEmojiStoreFrom } from '../../core/internal-emoji-store.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { parseChen } from './ChenEerDiagramFactory.js';
-import { layoutChen, type ChenGeometry } from './layout.js';
+import { layoutChen, type ChenTextBlock } from './layout.js';
 import { renderChen } from './renderer.js';
 
-/** What `layoutSync` hands `render`: the geometry, the diagram it was laid out from and the measurer. */
+/** What `layoutSync` hands `render`: the maker's text block, the diagram it was laid out from and the measurer. */
 export interface ChenLayout {
-  readonly geometry: ChenGeometry;
+  readonly textBlock: ChenTextBlock;
   readonly diagram: ChenEerDiagram;
   readonly measurer: StringMeasurer;
 }
@@ -44,7 +44,7 @@ export const chenPlugin: SyncPlugin<ChenEerDiagram, ChenLayout> = {
   },
 
   layoutSync(ast, _theme, measurer, services) {
-    return { geometry: layoutChen(ast, measurer, services?.elk), diagram: ast, measurer };
+    return { textBlock: layoutChen(ast, measurer, services?.elk), diagram: ast, measurer };
   },
 
   render(layout) {

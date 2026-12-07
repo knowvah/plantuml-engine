@@ -9,6 +9,7 @@
 import type { IEntityImage } from '../abel/IEntityImage.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { XDimension2D } from '../klimt/geom/XDimension2D.js';
+import { Margins } from './image/EntityImageDescriptionSupport.js';
 import { URectangle } from '../klimt/shape/URectangle.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
@@ -64,8 +65,18 @@ export class InnerActivity implements IEntityImage, TextBlock {
     return ShapeType.ROUND_RECTANGLE;
   }
 
+  /** @see InnerActivity.java:88-90 */
+  getShield(_stringBounder: StringBounder): Margins {
+    return Margins.NONE;
+  }
+
   /** @see InnerActivity.java:92-94 */
   isHidden(): boolean {
     return this.im.isHidden();
+  }
+
+  /** @see InnerActivity.java:96-98 */
+  getOverscanX(_stringBounder: StringBounder): number {
+    return 0;
   }
 }

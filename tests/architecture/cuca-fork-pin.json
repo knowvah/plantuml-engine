@@ -1,26 +1,6 @@
 {
   "forks": [
     {
-      "file": "src/diagrams/activity-legacy/activity-legacy-dot-ends.ts",
-      "upstream": "Bibliotekon"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/activity-legacy-dot-ends.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/activity-legacy-dot.ts",
-      "upstream": "Bibliotekon"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/activity-legacy-dot.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/activity-legacy-edge-text.ts",
-      "upstream": "SvekEdge"
-    },
-    {
       "file": "src/diagrams/activity-legacy/activity-legacy-elk-adapter.ts",
       "upstream": "CucaDiagram"
     },
@@ -47,34 +27,6 @@
     {
       "file": "src/diagrams/activity-legacy/activity-legacy-elk-cluster.ts",
       "upstream": "MyElkCluster"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/activity-legacy-spacing.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/layout-geometry.ts",
-      "upstream": "CucaDiagramFileMakerElk"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/layout-geometry.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/renderer-edge.ts",
-      "upstream": "SvekResult"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/renderer-svek-result.ts",
-      "upstream": "Cluster"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/renderer-svek-result.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/renderer.ts",
-      "upstream": "CucaDiagramFileMakerElk"
     },
     {
       "file": "src/diagrams/activity/activity-layout-constants.ts",
@@ -109,22 +61,6 @@
       "upstream": "Colors"
     },
     {
-      "file": "src/diagrams/cheneer/cheneer-dot.ts",
-      "upstream": "Bibliotekon"
-    },
-    {
-      "file": "src/diagrams/cheneer/cheneer-dot.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/cheneer/cheneer-dot.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/cheneer/cheneer-edge-text.ts",
-      "upstream": "SvekEdge"
-    },
-    {
       "file": "src/diagrams/cheneer/cheneer-elk-adapter.ts",
       "upstream": "CucaDiagramFileMakerElk"
     },
@@ -135,18 +71,6 @@
     {
       "file": "src/diagrams/cheneer/cheneer-elk-adapter.ts",
       "upstream": "MyElkEdge"
-    },
-    {
-      "file": "src/diagrams/cheneer/cheneer-spacing.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/cheneer/layout-geometry.ts",
-      "upstream": "CucaDiagram"
-    },
-    {
-      "file": "src/diagrams/cheneer/renderer-edge.ts",
-      "upstream": "SvekResult"
     },
     {
       "file": "src/diagrams/class/ast.ts",
@@ -245,6 +169,14 @@
       "upstream": "Stereotag"
     },
     {
+      "file": "src/diagrams/class/class-dot-clusters.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
+      "file": "src/diagrams/class/class-dot-together.ts",
+      "upstream": "SvekNode"
+    },
+    {
       "file": "src/diagrams/class/class-edge-group-inheritance.ts",
       "upstream": "Neighborhood"
     },
@@ -289,12 +221,20 @@
       "upstream": "EntityPosition"
     },
     {
+      "file": "src/diagrams/class/class-entity-port.ts",
+      "upstream": "SvekNode"
+    },
+    {
       "file": "src/diagrams/class/class-geo-builders-port.ts",
       "upstream": "Cluster"
     },
     {
       "file": "src/diagrams/class/class-geo-json-types.ts",
       "upstream": "TextBlockCucaJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-hexagon-leaf.ts",
+      "upstream": "DotStringFactory"
     },
     {
       "file": "src/diagrams/class/class-ink-dot-path.ts",
@@ -327,6 +267,14 @@
     {
       "file": "src/diagrams/class/class-leaf-magnetic-border.ts",
       "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-leaf-magnetic-border.ts",
+      "upstream": "SvekNode"
+    },
+    {
+      "file": "src/diagrams/class/class-leaf-order.ts",
+      "upstream": "GraphvizImageBuilder"
     },
     {
       "file": "src/diagrams/class/class-map-commands.ts",
@@ -478,6 +426,10 @@
     },
     {
       "file": "src/diagrams/class/class-role-margins.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
+      "file": "src/diagrams/class/class-role-margins.ts",
       "upstream": "SvekEdge"
     },
     {
@@ -523,6 +475,10 @@
     {
       "file": "src/diagrams/class/class-visibility.ts",
       "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/note-freestanding.ts",
+      "upstream": "GraphvizImageBuilder"
     },
     {
       "file": "src/diagrams/class/note-hidden.ts",
@@ -621,12 +577,36 @@
       "upstream": "GeneralImageBuilder"
     },
     {
+      "file": "src/diagrams/description/layout-classify.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
+      "file": "src/diagrams/description/layout-geo-post.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
+      "file": "src/diagrams/description/layout-helpers-shape-endpoint.ts",
+      "upstream": "SvekNode"
+    },
+    {
       "file": "src/diagrams/description/layout-helpers-types.ts",
       "upstream": "EntityImageNote"
     },
     {
+      "file": "src/diagrams/description/layout-helpers-types.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
+      "file": "src/diagrams/description/layout-leaf-type.ts",
+      "upstream": "SvekNode"
+    },
+    {
       "file": "src/diagrams/description/link-note-block.ts",
       "upstream": "EntityImageNoteLink"
+    },
+    {
+      "file": "src/diagrams/description/link-order.ts",
+      "upstream": "CucaDiagramFileMakerSvek"
     },
     {
       "file": "src/diagrams/description/renderer-cluster-note.ts",
@@ -717,6 +697,10 @@
       "upstream": "Stereotag"
     },
     {
+      "file": "src/diagrams/state/state-composite-autonom.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
       "file": "src/diagrams/state/state-composite-description-block.ts",
       "upstream": "ClusterHeader"
     },
@@ -739,6 +723,14 @@
     {
       "file": "src/diagrams/state/state-composite-header.ts",
       "upstream": "ClusterHeader"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-pass-edges.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
+      "file": "src/diagrams/state/state-dot-graph.ts",
+      "upstream": "DotStringFactory"
     },
     {
       "file": "src/diagrams/state/state-dot-graph.ts",
@@ -765,8 +757,20 @@
       "upstream": "TextBlockCucaJSon"
     },
     {
+      "file": "src/diagrams/state/state-leaf-node.ts",
+      "upstream": "SvekNode"
+    },
+    {
       "file": "src/diagrams/state/state-link-note-merge.ts",
       "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/state/state-note-attach.ts",
+      "upstream": "GraphvizImageBuilder"
+    },
+    {
+      "file": "src/diagrams/state/state-note-lines.ts",
+      "upstream": "GraphvizImageBuilder"
     },
     {
       "file": "src/diagrams/state/state-note-lines.ts",

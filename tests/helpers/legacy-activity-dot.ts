@@ -1,6 +1,6 @@
 /**
  * Shared fixtures for the legacy activity DOT tests: a cached oracle row (`test-results/dot-cache/<bucket>/<slug>`:
- * `in.puml` and the jar's `svek-1.dot`), the DOT our engine builds for its source, and the structural comparison the
+ * `in.puml` and the jar's `svek-1.dot`), the root pass the core svek driver lays its source out with, and the structural comparison the
  * DOT-parity gates use.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -14,17 +14,17 @@ import { parseRefusalOf } from '../../src/core/parse-refusal.js';
 import { PreprocessingArtifact } from '../../src/core/tim/PreprocessingArtifact.js';
 import { parseActivityLegacy } from '../../src/diagrams/activity-legacy/ActivityDiagramFactory.js';
 import { DeterministicMeasurer } from '../../src/core/measurer-deterministic.js';
-import { MeasurerStringBounder } from '../../src/core/measurer-bounder.js';
 import { toSvekDot } from '../../src/core/svek-dot-emit.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../src/core/graph-layout.js';
 import { layoutActivityLegacy } from '../../src/diagrams/activity-legacy/layout.js';
 import type { ActivityDiagram } from '../../src/diagrams/activity-legacy/ActivityDiagram.js';
-import {
-  buildActivityLegacyDot,
-  type ActivityLegacyDot,
-} from '../../src/diagrams/activity-legacy/activity-legacy-dot.js';
+import { CucaDiagramFileMakerSvek } from '../../src/core/svek/CucaDiagramFileMakerSvek.js';
+import { svekDriverSeamsOf } from '../../src/core/svek/svek-driver-seams.js';
+import { rootPassOf, type RootPass } from './svek-root-pass.js';
 import { compareStructural, dotInputToStructural, parseSvekDot, type StructuralDiff } from '../oracle/svek-dot.js';
 import { parseLegacy, type StyleInputs } from './legacy-leaf-images.js';
+
+export { rootPassOf, type RootPass, type RootPassNode } from './svek-root-pass.js';
 
 const CACHE = join(import.meta.dirname, '../../test-results/dot-cache');
 
@@ -66,9 +66,16 @@ export function parseThroughPreprocessor(source: string): ActivityDiagram {
   return result as ActivityDiagram;
 }
 
-/** The DOT input our engine builds for `diagram`. */
-export function dotOf(diagram: ActivityDiagram): ActivityLegacyDot {
-  return buildActivityLegacyDot({ diagram, stringBounder: new MeasurerStringBounder(MEASURER), measurer: MEASURER });
+/** The svek seams of {@link MEASURER}. */
+export const SEAMS = svekDriverSeamsOf(MEASURER);
+
+/**
+ * The root pass the core driver lays `diagram` out with (`CucaDiagramFileMakerSvek#getTextBlock`, the simplifier's
+ * nested passes first), solved and not yet moved by `calculateDimension`. A degenerated diagram lays nothing out: it
+ * throws.
+ */
+export function dotOf(diagram: ActivityDiagram): RootPass {
+  return rootPassOf(new CucaDiagramFileMakerSvek(diagram).getTextBlock(SEAMS));
 }
 
 /** Our DOT text for `puml`, as the Svek-DOT emitter writes it. */

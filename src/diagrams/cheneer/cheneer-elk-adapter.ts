@@ -44,9 +44,9 @@ import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
-import { NO_POLYGONS } from './cheneer-dot.js';
-import { createLabelBlock, labelFontOf } from './cheneer-edge-text.js';
-import { lightPaintOf } from './renderer-edge.js';
+import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
+import { createLabelBlock, labelFontOf } from '../../core/svek/svek-edge-texts.js';
+import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
 
 /** `CucaDiagram#getRootGroup()`'s id: no leaf uid is empty. */
 const ROOT_GROUP = '';
@@ -270,7 +270,12 @@ export class ChenEerElkAdapter implements ElkDiagramAdapter {
     if (link.getLabel().isNull) return TextBlockUtils.empty(0, 0);
 
     const skinParam = this.diagram.getSkinParam();
-    const block = createLabelBlock(link, labelFontOf(link, skinParam), skinParam);
+    const block = createLabelBlock(
+      link,
+      labelFontOf(link, this.diagram.getDiagramType(), skinParam),
+      this.diagram.getDiagramType(),
+      skinParam,
+    );
     const labelOnly = TextBlockUtils.withMargin(block, MARGIN_LABEL, MARGIN_LABEL);
     return TextBlockUtils.isEmpty(labelOnly, stringBounder)
       ? labelOnly

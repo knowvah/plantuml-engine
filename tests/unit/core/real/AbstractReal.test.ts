@@ -5,6 +5,7 @@ import {
   IllegalArgumentException,
   IllegalStateException,
   javaDoubleToString,
+  NullPointerException,
   UnsupportedOperationException,
 } from '../../../../src/core/real/AbstractReal.js';
 import type { AbstractReal } from '../../../../src/core/real/AbstractReal.js';
@@ -43,6 +44,8 @@ describe('AbstractReal', () => {
     expect(new IllegalArgumentException().name).toBe('IllegalArgumentException');
     expect(new UnsupportedOperationException().name).toBe('UnsupportedOperationException');
     expect(new ClassCastException().name).toBe('ClassCastException');
+    expect(new NullPointerException('n').name).toBe('NullPointerException');
+    expect(new NullPointerException('n').message).toBe('n');
     expect(new IllegalStateException('m').message).toBe('m');
   });
 });

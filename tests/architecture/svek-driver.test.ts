@@ -1,0 +1,128 @@
+/**
+ * sdc T11: the svek driver lives once, in core (#301, step 1).
+ *
+ * - No legacy activity or Chen EER file forks a class of this layer: each cites the class only while importing its
+ *   core port (`forkedClassesIn`, the re-mirror rule of `cuca-fork-pin.json`). The layer is counted here over its own
+ *   classes, `src/core/dot/` included (`DotData`, `CucaDiagramSimplifierActivity`), which the general pin's
+ *   `CORE_CUCA_DIRS` does not scan.
+ * - State, description and class still fork it: their counts are pinned per engine (2026-12-05, sdc T11), so each
+ *   step mission sees its target. The pin is exact: a step that retires forks lowers its engine's count here in the
+ *   same commit, and no count may rise.
+ * - `src/core/` holds exactly one module declaring each class, and none of the driver's modules imports an engine
+ *   (decisions.md D5).
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { coreSubclasses, forkedClassesIn } from '../helpers/cuca-forks.js';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const DIAGRAMS_DIR = 'src/diagrams';
+const CORE_DIR = 'src/core';
+/** The driver's homes: the modules this layer added and their siblings. */
+const DRIVER_DIRS = ['src/core/svek', 'src/core/dot'];
+/** The upstream classes of the svek driver layer (README "Objective"). */
+const LAYER_CLASSES = [
+  'GraphvizImageBuilder',
+  'CucaDiagramFileMakerSvek',
+  'CucaDiagramFileMaker',
+  'DotStringFactory',
+  'SvekNode',
+  'SvekEdge',
+  'SvekResult',
+  'Bibliotekon',
+  'DotData',
+  'ClusterManager',
+  'ColorSequence',
+  'GroupMakerActivity',
+  'CucaDiagramSimplifierActivity',
+] as const;
+/** The engines on the core driver: no fork of the layer left. */
+const ON_CORE = ['activity-legacy', 'cheneer'];
+/** Per engine, per class: the forks left for the state, description and class step missions (measured at T11). */
+const STEP_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  state: { GraphvizImageBuilder: 4, SvekEdge: 5, SvekResult: 2, DotStringFactory: 1, SvekNode: 1 },
+  description: { GraphvizImageBuilder: 3, SvekNode: 2, CucaDiagramFileMakerSvek: 1 },
+  class: { SvekEdge: 9, GraphvizImageBuilder: 4, SvekResult: 4, SvekNode: 3, DotStringFactory: 1, Bibliotekon: 1 },
+};
+
+function tsFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return tsFiles(path);
+    return path.endsWith('.ts') && !path.endsWith('.d.ts') ? [path] : [];
+  });
+}
+
+const posix = (path: string): string => relative(REPO, path).split(sep).join('/');
+
+/** Every `[engine, file, class]` fork of the layer under `src/diagrams/`. */
+export function layerForks(sources: ReadonlyMap<string, string>): [string, string, string][] {
+  const layer = new Set<string>(LAYER_CLASSES);
+  const subclasses = coreSubclasses(REPO);
+  const out: [string, string, string][] = [];
+  for (const [file, source] of sources) {
+    const engine = file.slice(DIAGRAMS_DIR.length + 1).split('/')[0]!;
+    for (const name of forkedClassesIn(source, layer, subclasses)) out.push([engine, file, name]);
+  }
+  return out;
+}
+
+/** `layerForks` counted per engine and class. */
+function countsOf(forks: readonly [string, string, string][]): Record<string, Record<string, number>> {
+  const counts: Record<string, Record<string, number>> = {};
+  for (const [engine, , name] of forks) {
+    const perEngine = (counts[engine] ??= {});
+    perEngine[name] = (perEngine[name] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function diagramSources(): Map<string, string> {
+  return new Map(tsFiles(join(REPO, DIAGRAMS_DIR)).map((path) => [posix(path), readFileSync(path, 'utf8')]));
+}
+
+describe('the svek driver lives once, in core (sdc T11)', () => {
+  const sources = diagramSources();
+  const forks = layerForks(sources);
+
+  it('legacy activity and Chen EER fork no class of the layer', () => {
+    expect(forks.filter(([engine]) => ON_CORE.includes(engine)).map(([, file, name]) => `${file} ${name}`)).toEqual([]);
+  });
+
+  it('fails on an activity-legacy file that cites GraphvizImageBuilder.java without importing core', () => {
+    const file = `${DIAGRAMS_DIR}/activity-legacy/renderer.ts`;
+    const cited = new Map([[file, `${sources.get(file)!}\n/** @see GraphvizImageBuilder.java */\n`]]);
+    expect(layerForks(cited)).toEqual([['activity-legacy', file, 'GraphvizImageBuilder']]);
+  });
+
+  it('state, description and class fork it exactly as pinned', () => {
+    const counts = countsOf(forks);
+    expect(Object.keys(counts).sort()).toEqual(Object.keys(STEP_COUNTS).sort());
+    for (const engine of Object.keys(STEP_COUNTS)) expect(counts[engine], engine).toEqual(STEP_COUNTS[engine]);
+  });
+
+  it('src/core declares each class of the layer in exactly one module', () => {
+    const core = tsFiles(join(REPO, CORE_DIR)).map((path) => ({
+      file: posix(path),
+      source: readFileSync(path, 'utf8'),
+    }));
+    const homes = Object.fromEntries(
+      LAYER_CLASSES.map((name) => {
+        const declares = new RegExp(`export\\s+(?:abstract\\s+)?class\\s+${name}\\b`);
+        return [name, core.filter(({ source }) => declares.test(source)).map(({ file }) => file)];
+      }),
+    );
+    for (const name of LAYER_CLASSES) expect(homes[name], name).toHaveLength(1);
+    expect(homes.DotData).toEqual(['src/core/dot/DotData.ts']);
+    expect(homes.GraphvizImageBuilder).toEqual(['src/core/svek/GraphvizImageBuilder.ts']);
+  });
+
+  it('no module of the driver imports an engine (D5)', () => {
+    const offenders = DRIVER_DIRS.flatMap((dir) => tsFiles(join(REPO, dir)))
+      .filter((path) => /from '[^']*\/diagrams\//.test(readFileSync(path, 'utf8')))
+      .map(posix);
+    expect(offenders).toEqual([]);
+  });
+});

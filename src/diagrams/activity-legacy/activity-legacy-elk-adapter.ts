@@ -4,7 +4,7 @@
  * which reads the abel model directly. This engine keeps that model (`Entity`, `Link`), so each member is the Java
  * call it names, answered from it, as `cheneer-elk-adapter.ts` does for Chen. A leaf is the entity's
  * `printEntityInternal` image: `GeneralImageBuilder.createEntityImageBlock`, the image the svek path sizes
- * (`activity-legacy-dot.ts`). The simplifier never runs on the ELK path (`CucaDiagramFileMakerSvek.java:67` is the
+ * (`core/svek/SvekNode.ts`). The simplifier never runs on the ELK path (`CucaDiagramFileMakerSvek.java:67` is the
  * svek maker's), so `getSvekImage()` is never set and never read.
  *
  * Identity: a leaf or a group is named by its uid, the root group by `''`, a link by `link<index into getLinks()>`.
@@ -51,12 +51,12 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
 import { createEntityImageBlockInternal, type LegacyLeafImage } from '../../core/svek/GeneralImageBuilder.js';
+import { NO_POLYGONS, type NodePolygons } from '../../core/svek/image/EntityImageActivity.js';
 import { EntityImageNoteLink } from '../../core/svek/image/EntityImageNoteLink.js';
 import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
+import { arrowSignature, labelFontOf, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
-import { NodePolygonStore } from './activity-legacy-dot.js';
-import { arrowSignature, labelFontOf, styleBuilderOf } from './activity-legacy-edge-text.js';
 import {
   elkClusterBackColor,
   elkClusterHeader,
@@ -65,8 +65,8 @@ import {
   elkPackageTitleAlignment,
 } from './activity-legacy-elk-cluster.js';
 import { arrowFontConfiguration } from './activity-legacy-font-param.js';
-import { packageStyleOf } from './renderer-cluster.js';
-import { lightPaintOf } from './renderer-edge.js';
+import { packageStyleOf } from '../../core/svek/svek-result-cluster.js';
+import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
 
 /** `CucaDiagram#getRootGroup()`'s id: no entity uid is empty. */
 const ROOT_GROUP = '';
@@ -99,8 +99,12 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
   private readonly entities = new Map<string, Entity>();
   private readonly images = new Map<string, LegacyLeafImage>();
   private readonly links = new Map<string, Link>();
-  /** `getBibliotekon()` as the octagon image reads it: never solved on this path. */
-  private readonly polygons = new NodePolygonStore();
+  /**
+   * `getBibliotekon()` as the octagon image reads it: the maker creates a `SvekNode` per leaf (`:380`) that this path
+   * never solves, so `getPolygon()` is always null and the octagon draws normal.
+   * @see CucaDiagramFileMakerElk.java:380
+   */
+  private readonly polygons: NodePolygons = NO_POLYGONS;
 
   constructor(
     private readonly diagram: ActivityDiagram,
@@ -247,7 +251,7 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
 
   // --- Skin parameters ---------------------------------------------------------
 
-  /** `skinParam.packageStyle()`: `renderer-cluster.ts#packageStyleOf`, the svek cluster's reading. @see SkinParam.java:819-826 */
+  /** `skinParam.packageStyle()`: `svek-result-cluster.ts#packageStyleOf`, the svek cluster's reading. @see SkinParam.java:819-826 */
   packageStyle(): PackageStyleName {
     return packageStyleOf(this.diagram.getSkinParam());
   }
@@ -311,7 +315,7 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
     if (link.getLabel().isNull) return TextBlockUtils.EMPTY_TEXT_BLOCK;
 
     const skinParam = this.diagram.getSkinParam();
-    const arrowStyle = styleBuilderOf(link).getMergedStyle(arrowSignature(link));
+    const arrowStyle = styleBuilderOf(link).getMergedStyle(arrowSignature(link, this.diagram.getDiagramType()));
     const styleWidth = arrowStyle?.wrapWidth();
     const wrapWidth =
       styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : skinParam.maxMessageSize();
@@ -319,7 +323,12 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
     const alignment = skinParam.getDefaultTextAlignment(HorizontalAlignment.CENTER);
     const block = link
       .getLabel()
-      .create0(this.contextOf(labelFontOf(link, skinParam)), alignment, wrapWidth, CreoleMode.SIMPLE_LINE);
+      .create0(
+        this.contextOf(labelFontOf(link, this.diagram.getDiagramType(), skinParam)),
+        alignment,
+        wrapWidth,
+        CreoleMode.SIMPLE_LINE,
+      );
     // A visibility modifier (`LinkArg.build`'s leading `+`/`-`/`#`/`~`) needs `VisibilityModifier#getUBlock`.
     if (link.getVisibilityModifier() !== undefined) throw new Error('unported: ELK label visibility modifier');
     return TextBlockUtils.withMargin(block, MARGIN_LABEL, MARGIN_LABEL);
