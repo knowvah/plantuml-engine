@@ -69,28 +69,19 @@
  */
 import type { Paint } from '../../core/paint.js';
 import { lineTo, moveTo } from '../../core/svg-path-builder.js';
-import type { StateDiagramAST } from './ast.js';
 import type { StateNodeGeo, StateTextLine } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
-import type { StringMeasurer } from '../../core/measurer.js';
 import type { DotLayoutResult } from '../../core/graph-layout.types.js';
 import { path } from '../../core/svg.js';
-import { buildNoteGraphPartsByScope, stateNoteFontSize, type NoteSpec } from './state-note-layout.js';
+import { stateNoteFontSize, type NoteSpec } from './state-note-layout.js';
 import type { StateNoteRule, StateNoteStripes } from './state-note-stripes.js';
 import { drawEmbedStripe, drawNoteRule, noteRuleTitleOrigin } from './state-embed-draw.js';
-import { inlineBack, resolveStateFill, textAscent } from './state-render-colors.js';
-import { resolveBareOrBackColor } from '../../core/color-override.js';
-import {
-  STATE_LINK_NOTE_BUCKET,
-  STATE_NOTE_BUCKET,
-  stateBucketColor,
-  stateBucketPaint,
-} from './state-bucket-colors.js';
+import { resolveStateFill, textAscent } from './state-render-colors.js';
+import { STATE_NOTE_BUCKET, stateBucketColor, stateBucketPaint } from './state-bucket-colors.js';
 // SI30 T5: notes draw the SAME per-run styled sequence the header/body path
 // draws with -- one emitter, one baseline formula (`renderer-box.ts
 // #runBaseline`'s own doc comment), no per-engine-zone duplication.
-import { renderStateRuns, renderStateTextLines } from './renderer-box.js';
-import { styledLines } from './state-sizing-creole.js';
+import { renderStateTextLines } from './renderer-box.js';
 import {
   opalePolygonLeft,
   opalePolygonRight,
@@ -108,12 +99,12 @@ import {
 import { noteRoundCornerOfTheme, noteStyleFactsOf } from '../../core/note-style-facts.js';
 import { opaleRoundedCorner, opaleRoundedOutline } from '../../core/svek/image/opale-rounded-path.js';
 import { stateShadowFilterUrl } from './state-shadow.js';
-import { NOTE_FONT_SIZE } from '../../core/klimt/font/FontParam.js';
 import { OPALE_MARGIN_X1 as NOTE_MARGIN_X1 } from '../../core/svek/image/Opale.js';
 import { OPALE_MARGIN_Y as NOTE_MARGIN_Y } from '../../core/svek/image/Opale.js';
 /** `Opale.java`'s `cornersize` — the folded-corner triangle size, SAME
  *  constant `../class/note-opale.ts#OPALE_CORNER_SIZE` already uses. */
 import { OPALE_CORNERSIZE as NOTE_FOLD } from '../../core/svek/image/Opale.js';
+import { NOTE_EDGE_ID_PREFIX } from './state-endpoint-ids.js';
 const NOTE_STROKE_WIDTH = 0.5;
 /** `UStroke`'s bare default width — `drawNormal`'s UN-stroked corner draw
  *  call (module doc comment's freestanding-shape derivation). */
@@ -129,31 +120,17 @@ type DotEdge = DotLayoutResult['edges'][number];
 /** A pass's own edges by id, where an attached note finds its connector. */
 export type NoteEdgePosMap = ReadonlyMap<string, DotEdge>;
 
-/** Resolve an attached note's Opale notch direction/anchors from its own
- *  routed connector-edge spline (`state-note-layout.ts#buildNoteGraphPartsByScope`
- *  contributes a `__noteedge_<id>` DOT edge for every attached note). `undefined` when the connector edge never resolved
- *  (freestanding note, or an edge id genuinely absent from this pass's own
- *  result set) — the caller falls back to the plain folded-corner box. */
+/** Resolve an attached note's Opale notch direction/anchors from its own routed connector line. The pass carries a
+ *  note's line only when core folded it into the notch (`state-svek-composite.ts#edgeNamesOf`); `undefined` otherwise
+ *  (freestanding note, or a note on a cluster) -- the caller falls back to the plain folded-corner box. */
 function resolveNoteOpale(
   spec: NoteSpec,
   pos: Pick<DotNode, 'x' | 'y' | 'width' | 'height'>,
   edgePosMap: NoteEdgePosMap,
 ): StateNodeGeo['noteOpale'] {
-  if (!spec.opalisable) return undefined;
-  const edge = edgePosMap.get(`__noteedge_${spec.id}`);
+  const edge = edgePosMap.get(`${NOTE_EDGE_ID_PREFIX}${spec.id}`);
   if (edge === undefined) return undefined;
   return resolveOpaleConnector({ width: pos.width, height: pos.height }, { x: pos.x, y: pos.y }, edge.points);
-}
-
-/** Parameter bundle for {@link buildFlatNoteGeos} — collapsed from 5
- *  positional args into one object to stay inside this project's
- *  per-function param-count budget (mirrors `renderer-group.ts
- *  #WrapLinkInfo`'s own precedent). */
-export interface FlatNoteGeoCtx {
-  readonly posMap: ReadonlyMap<string, DotNode>;
-  readonly edgePosMap: NoteEdgePosMap;
-  readonly theme: Theme;
-  readonly measurer: StringMeasurer;
 }
 
 /** One note spec -> a renderable `StateNodeGeo`, read from its own pass's
@@ -175,7 +152,6 @@ export function materializeNoteSpec(
     width: pos.width,
     height: pos.height,
     children: [],
-    transitions: [],
     noteLines: spec.lines,
     ...(spec.noteStripes !== undefined ? { noteStripes: spec.noteStripes } : {}),
     ...(opale !== undefined ? { noteOpale: opale } : {}),
@@ -183,24 +159,6 @@ export function materializeNoteSpec(
     ...(spec.color !== undefined ? { color: spec.color } : {}),
     ...(spec.url !== undefined ? { url: spec.url } : {}),
   };
-}
-
-/**
- * Map a composite-free diagram's notes into renderable `StateNodeGeo` entries —
- * the flat pipeline's own note materialization (`layout.ts#buildFlatStateGeos`'s
- * missing piece named by S9's own diagnosis). The composite pipeline's notes
- * ride each pass's `GeoSpec` tree instead (`state-composite-geo.ts
- * #materializeSpecs`); a flat diagram has the top scope only.
- */
-export function buildFlatNoteGeos(ast: StateDiagramAST, ctx: FlatNoteGeoCtx): StateNodeGeo[] {
-  const rankdir = ast.rankdir === 'left-to-right' ? 'LR' : 'TB';
-  const specs = buildNoteGraphPartsByScope(ast.notes ?? [], ctx.theme, ctx.measurer, rankdir).get('')?.specs ?? [];
-  const geos: StateNodeGeo[] = [];
-  for (const spec of specs) {
-    const geo = materializeNoteSpec(spec, ctx.posMap, ctx.edgePosMap);
-    if (geo !== undefined) geos.push(geo);
-  }
-  return geos;
 }
 
 // ---------------------------------------------------------------------------
@@ -401,139 +359,4 @@ export function renderStateNoteOpale(node: StateNodeGeo, theme: Theme): string {
  *  (freestanding, or an attached note whose connector never resolved). */
 export function renderStateNote(node: StateNodeGeo, theme: Theme): string {
   return node.noteOpale !== undefined ? renderStateNoteOpale(node, theme) : renderStateNoteFreestanding(node, theme);
-}
-
-// ---------------------------------------------------------------------------
-// `note ... on link` (T4, `note-on-link`/`state-declared-size-fix`) — drawn
-// INSIDE the transition's own `<g class="link">`, no host `<g class="entity">`
-// at all: the THIRD note shape this module's own top doc comment queued
-// (`vateco-92-pece508`).
-// ---------------------------------------------------------------------------
-
-/** `Rose.java:65-66` — `paddingX`/`paddingY`, both 5, `Rose#createComponentNote`
- *  passes into every `ComponentRoseNote` (`Rose.java:114-115`); the SAME
- *  constant `core/rose-note-dim.ts`'s own (unexported) `ROSE_NOTE_PADDING`
- *  sizes into `measureLinkNoteDim`'s box — duplicated here (not exported
- *  cross-file, D1) because the renderer additionally needs it as a DRAW
- *  offset, not just a dimension term. */
-const ROSE_NOTE_PADDING = 5;
-
-/** dss T3e site 13: `EntityImageNoteLink.java:64` signs `ComponentType.NOTE`'s `root, element,
- *  sequenceDiagram, note` (`ComponentType.java:98-99`), so `stateDiagram { }` never reaches it; the
- *  `note.link` bucket holds the builder's merge of that signature (`style-element-scope.ts`); the flat
- *  `theme.colors.noteBackground` holds a bare `note { BackGroundColor }` (`FromSkinparamToStyle.java:125`). */
-function linkNoteInk(theme: Theme): { fill: Paint; stroke: Paint } {
-  return {
-    fill: stateBucketPaint(theme, STATE_LINK_NOTE_BUCKET, 'background') ?? theme.colors.noteBackground,
-    stroke: stateBucketPaint(theme, STATE_LINK_NOTE_BUCKET, 'border') ?? theme.colors.border,
-  };
-}
-
-/** `ComponentRoseNote#drawInternalU` (`skin/rose/ComponentRoseNote.java`):
- *  `box` is `TransitionGeo.label`'s own `{x,y,width,height}` — already the
- *  FULL preferred box (`core/rose-note-dim.ts#roseNoteDim`'s derivation,
- *  `pure + 31` wide / `pure + 20` tall). The polygon+corner are inset by
- *  {@link ROSE_NOTE_PADDING} on every side (`getPolygonNormal`/`getCorner`
- *  draw at `x2 = getTextWidth`, `textHeight = getTextHeight` — both already
- *  `2 * ROSE_NOTE_PADDING` SMALLER than the preferred box); the text a
- *  further `NOTE_MARGIN_X1`/`NOTE_MARGIN_Y` inside that (`drawInternalU`'s
- *  `position === LEFT` translate by `(getOldPaddingX1, getOldPaddingY)` —
- *  state's own default `noteTextAlignment`, non-CENTER). BOTH `<path>`s
- *  share ONE stroke-width (0.5) — `drawInternalU` draws the polygon AND the
- *  corner through the SAME `ug` (`symbolContext.apply(ug)`), unlike
- *  {@link renderStateNoteFreestanding}'s asymmetric split (module doc
- *  comment) — jar-verified against `vateco-92-pece508`'s own canonical SVG
- *  (both `<path>`s there carry `stroke-width:0.5`).
- *
- *  `drawInternalU`'s `x2` never stretches past `getTextWidth` (`area.width >
- *  getPreferredWidth` never holds: the area is the note operand's own
- *  preferred box, `EntityImageNoteLink.java:69-73`). A note merged with an
- *  inline label draws that label beside it (`buildLinkNoteMarkup`, dss T3e);
- *  no note `#color` override (`Transition.linkNoteColor` gap,
- *  `state-notes.ts`'s own doc comment). */
-export function renderNoteOnLink(
-  box: { x: number; y: number; width: number; height: number },
-  body: LinkNoteBody,
-  theme: Theme,
-  noteColor?: string,
-): string {
-  const px = box.x + ROSE_NOTE_PADDING;
-  const py = box.y + ROSE_NOTE_PADDING;
-  const pw = box.width - 2 * ROSE_NOTE_PADDING;
-  const ph = box.height - 2 * ROSE_NOTE_PADDING;
-  const c = NOTE_FOLD;
-  const outline = [
-    moveTo(px, py),
-    lineTo(px, py + ph),
-    lineTo(px + pw, py + ph),
-    lineTo(px + pw, py + c),
-    lineTo(px + pw - c, py),
-    lineTo(px, py),
-  ].join(' ');
-  const corner = [
-    moveTo(px + pw - c, py),
-    lineTo(px + pw - c, py + c),
-    lineTo(px + pw, py + c),
-    lineTo(px + pw - c, py),
-  ].join(' ');
-  // stdd T5b: `Style#getSymbolContext(set, colors)` (`Style.java:371-373`): the note's BACK colour wins the fill.
-  const override = noteColor === undefined ? undefined : resolveBareOrBackColor(noteColor);
-  const ink = linkNoteInk(theme);
-  const paint = {
-    ...ink,
-    ...(override !== undefined ? { fill: inlineBack(override) } : {}),
-    strokeWidth: NOTE_STROKE_WIDTH,
-  };
-  return path(outline, paint) + path(corner, paint) + linkNoteBody({ x: px, y: py, width: pw }, body, theme, paint);
-}
-
-/** A link note's lines and, when a line opens an embed, its stripes (sne T2a). */
-export interface LinkNoteBody {
-  readonly lines: readonly StateTextLine[];
-  readonly stripes?: StateNoteStripes | undefined;
-}
-
-/** A link note's body from its polygon's top-left: its lines at `(marginX1, marginY)`, or (sne T2a) the stripes of a
- *  body that opens an embed, the polygon being the stencil (`ComponentRoseNote.java:140-146`, `0 .. getTextWidth`). */
-function linkNoteBody(
-  polygon: { readonly x: number; readonly y: number; readonly width: number },
-  body: LinkNoteBody,
-  theme: Theme,
-  ink: NoteInk,
-): string {
-  const drawText: NoteTextDraw = (ls, x, top) => linkNoteTextMarkup(ls, x, top, theme, ink.fill);
-  if (body.stripes === undefined) return drawText(body.lines, polygon.x + NOTE_MARGIN_X1, polygon.y + NOTE_MARGIN_Y);
-  return renderNoteStripes(polygon, body.stripes, { ink, drawText, ruleThickness: NOTE_STROKE_WIDTH });
-}
-
-/** Split out of {@link renderNoteOnLink} to stay under this project's
- *  per-function NLOC cap — the note body text, one `<text>` per RUN,
- *  LEFT-anchored (mirrors {@link renderNoteTextLines}'s own per-run loop),
- *  from `(left, top)`: the INSET polygon origin plus `(marginX1, marginY)`
- *  for the whole body, or a stripe's own place (sne T2a). `lines` narrows through {@link styledLines}
- *  the SAME way `renderNoteTextLines` does — this label's own producer
- *  (`state-composite-edge-label.ts#measureLinkNoteDim`'s
- *  `state-note-layout.ts#measureNote` reuse) already builds the styled shape. */
-function linkNoteTextMarkup(
-  lines: readonly StateTextLine[],
-  left: number,
-  top: number,
-  theme: Theme,
-  back: Paint,
-): string {
-  const styled = styledLines(lines, NOTE_FONT_SIZE);
-  const parts: string[] = [];
-  let lineTop = top;
-  for (const ln of styled) {
-    const height = ln.height === 0 ? NOTE_FONT_SIZE : ln.height;
-    parts.push(
-      renderStateRuns(ln.runs, left, lineTop, height, {
-        fontFamily: theme.fontFamily,
-        fill: stateBucketColor(theme, STATE_LINK_NOTE_BUCKET, 'font') ?? '#000000',
-        back,
-      }),
-    );
-    lineTop += height;
-  }
-  return parts.join('');
 }

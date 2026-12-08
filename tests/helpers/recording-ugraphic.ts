@@ -19,6 +19,7 @@ import { Fore } from '../../src/core/klimt/Fore.js';
 import { UStroke } from '../../src/core/klimt/UStroke.js';
 import { UTranslate } from '../../src/core/klimt/UTranslate.js';
 import { HColorSimple } from '../../src/core/klimt/color/HColorSimple.js';
+import { type UGroup, UGroupType } from '../../src/core/klimt/shape/UGroup.js';
 import { UCenteredCharacter } from '../../src/core/klimt/shape/UCenteredCharacter.js';
 import { UEllipse } from '../../src/core/klimt/shape/UEllipse.js';
 import { UImage } from '../../src/core/klimt/shape/UImage.js';
@@ -31,7 +32,9 @@ import { UText } from '../../src/core/klimt/shape/UText.js';
 export type RecordedEvent =
   | { readonly draw: string; readonly chain: readonly string[] }
   | { readonly startUrl: string }
-  | { readonly closeUrl: true };
+  | { readonly closeUrl: true }
+  | { readonly startGroup: string }
+  | { readonly closeGroup: true };
 
 function paintLabel(paint: unknown): string {
   if (typeof paint === 'string') return paint;
@@ -67,9 +70,9 @@ export function shapeLabel(shape: UShape): string {
 /** The recorder; `log` is shared by every instance an `apply` derives. */
 export class RecordingUGraphic implements UGraphic {
   constructor(
-    private readonly measurer: StringMeasurer,
+    protected readonly measurer: StringMeasurer,
     readonly log: RecordedEvent[] = [],
-    private readonly chain: readonly string[] = [],
+    protected readonly chain: readonly string[] = [],
   ) {}
 
   apply(change: UChange): UGraphic {
@@ -99,6 +102,31 @@ export class RecordingUGraphic implements UGraphic {
   getStringBounder(): StringBounder {
     return new MeasurerStringBounder(this.measurer);
   }
+}
+
+/**
+ * A recorder that also logs `startGroup` (the group's `ID`) and `closeGroup` (ssd T4: the group images open an entity
+ * group). Opt-in: drawers that duck-type `startGroup` skip groups on the plain recorder, and their logs pin that.
+ */
+export class GroupRecordingUGraphic extends RecordingUGraphic {
+  override apply(change: UChange): UGraphic {
+    return new GroupRecordingUGraphic(this.measurer, this.log, [...this.chain, changeLabel(change)]);
+  }
+
+  startGroup(group: UGroup): void {
+    this.log.push({ startGroup: group.asMap().get(UGroupType.ID) ?? '' });
+  }
+
+  closeGroup(): void {
+    this.log.push({ closeGroup: true });
+  }
+}
+
+/** Run `draw` on a fresh {@link GroupRecordingUGraphic} and return its log. */
+export function recordWithGroups(measurer: StringMeasurer, draw: (ug: UGraphic) => void): RecordedEvent[] {
+  const ug = new GroupRecordingUGraphic(measurer);
+  draw(ug);
+  return ug.log;
 }
 
 /** Run `draw` on a fresh recorder and return its log. */

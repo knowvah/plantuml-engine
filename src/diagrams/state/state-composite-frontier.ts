@@ -3,8 +3,8 @@
  * engine (`StateNodeGeo`/`DotLayoutResult['clusters']` entries use `Box`;
  * `core/svek/FrontierCalculator.ts` operates in upstream's `RectangleArea`
  * shape). The frontier algorithm itself, `Cluster.java#manageEntryExitPoint`
- * (:410-436), lives once in the core module and is driven for the drawn box by
- * `state-composite-drawn-rects.ts` (lgm-T1d).
+ * (:410-436), lives once in the core module and is driven for the drawn box by core's
+ * `ClusterLayout` (read back through `state-svek-pass-read.ts#drawnClustersOf`, lgm-T1d).
  */
 
 import type { RectangleArea } from '../../core/svek/FrontierCalculator.js';

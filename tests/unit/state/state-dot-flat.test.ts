@@ -2,7 +2,7 @@
  * Flat-state svek DOT parity + sizing tests (mission A4 state-dot-sync, T3
  * batch-2). Written TDD-first against `plans/state-dot-sync/mechanisms.md`'s
  * evidence set (all four fixtures below are single-svek-dump, i.e.
- * composite-free — the FLAT pipeline in layout.ts/state-dot-graph.ts).
+ * composite-free — the FLAT pipeline, then layout.ts/state-dot-graph.ts, now core's svek driver).
  *
  * Two kinds of assertion, mirroring the project's precedent test files:
  *   - Sizing/layout px assertions via WidthTableMeasurer, mirroring

@@ -37,11 +37,13 @@ function tickOf(link: Link): number {
 /**
  * `new Link(location, diagram, styleBuilder, cl1, cl2, linkType, linkArg)`, then `getInv()` for `left`/`up` (a
  * second constructor, a second tick: susena-02-gusa448's `lnk3, lnk5, lnk8, lnk11, lnk13`), then
- * `applyStyle(ARROW_STYLE)`. `linkArg`'s label is the parsed label; the record keeps the parts layout reads.
+ * `applyStyle(ARROW_STYLE)`. `linkArg`'s label is the raw `LABEL` group, guard and action included
+ * (`Display.getWithNewlines(diagram.getPragma(), arg.get("LABEL", 0))`, `:186`); the record keeps the parsed parts
+ * layout reads. An absent group is `null`; the regex's `.+` never captures an empty one.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandLinkStateCommon.java:178-219
  */
-export function newLink(ps: ParseState, t: Transition, cl1: Entity, cl2: Entity): Link {
-  const label = Display.getWithNewlines(ps.diagram.getPragma(), t.label ?? null);
+export function newLink(ps: ParseState, t: Transition, cl1: Entity, cl2: Entity, rawLabel: string): Link {
+  const label = Display.getWithNewlines(ps.diagram.getPragma(), rawLabel === '' ? null : rawLabel);
   const length = t.length ?? 2;
   let link = new Link(
     undefined,
@@ -50,7 +52,7 @@ export function newLink(ps: ParseState, t: Transition, cl1: Entity, cl2: Entity)
     cl1,
     cl2,
     linkTypeOf(t),
-    LinkArg.build(label, length),
+    LinkArg.build(label, length, ps.diagram.getSkinParam().classAttributeIconSize() > 0),
   );
   if (t.direction === 'left' || t.direction === 'up') link = link.getInv();
   link.applyStyle(t.arrowStyle);
@@ -61,9 +63,9 @@ export function newLink(ps: ParseState, t: Transition, cl1: Entity, cl2: Entity)
   return link;
 }
 
-/** Emit a parsed transition as its link. */
-export function emitTransition(ps: ParseState, t: Transition, ends: LinkEnds): void {
-  addLink(ps, t, newLink(ps, t, ends[0], ends[1]));
+/** Emit a parsed transition as its link; `rawLabel` is the command's `LABEL` group, `''` when absent. */
+export function emitTransition(ps: ParseState, t: Transition, ends: LinkEnds, rawLabel: string): void {
+  addLink(ps, t, newLink(ps, t, ends[0], ends[1], rawLabel));
 }
 
 /** `diagram.addLink(link)` (`CucaDiagram.java:896-901`); a kept link's record is filed for the projection. */

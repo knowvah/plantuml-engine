@@ -109,6 +109,21 @@ function handlePendingNoteLine(ps: ParseState, line: string, raw: string, pass: 
 }
 
 /**
+ * Consume a line inside an open multi-line note (`handlePendingNoteLine`) or json body (`handlePendingJsonLine`):
+ * true when consumed, false when neither is open, else the refusal at that line. A multi-line note's command executes
+ * at its closer, so its `badColor()` (`CommandMultilines2.java:121-122`) is refused there.
+ */
+function handlePendingLine(
+  ps: ParseState,
+  raw: string,
+  pass: Pass,
+  at: { line: string; position: number; origLine: number },
+): boolean | ParseRefusal {
+  if (handlePendingNoteLine(ps, at.line, raw, pass)) return executionRefusal(ps, at.position, at.origLine) ?? true;
+  return handlePendingJsonLine(ps, at.line, pass, { position: at.position, origLine: at.origLine });
+}
+
+/**
  * Consume a line while inside a `json Name { ... }` multi-line body (`stepPendingJson`): true when consumed, false
  * when no body is open, and on the closing line of a refused block its refusal, at that line's position
  * (`PSystemCommandFactory.java:218-225`, ocr D4).
@@ -158,16 +173,21 @@ function dispatchCommand(
     if (cmd.confirm !== undefined && !cmd.confirm(match)) continue;
     if (cmd.passes.includes(pass)) {
       cmd.execute(ps, match, pass);
-      if (ps.executionError !== undefined) {
-        const message = ps.executionError;
-        ps.executionError = undefined;
-        // stdd T5b: the document position for the page, the block index for `consumed`.
-        return refuse('execution', position, origLine + 1, message, ps.executionErrorScore);
-      }
+      const refusal = executionRefusal(ps, position, origLine);
+      if (refusal !== undefined) return refusal;
     }
     return true;
   }
   return false;
+}
+
+/** The refusal for an `execute` that set `ps.executionError` (cleared here), else `undefined`. */
+function executionRefusal(ps: ParseState, position: number, origLine: number): ParseRefusal | undefined {
+  if (ps.executionError === undefined) return undefined;
+  const message = ps.executionError;
+  ps.executionError = undefined;
+  // stdd T5b: the document position for the page, the block index for `consumed`.
+  return refuse('execution', position, origLine + 1, message, ps.executionErrorScore);
 }
 
 /**
@@ -351,11 +371,11 @@ function runPass(ps: ParseState, block: UmlSource, pass: Pass, dispatch?: StyleD
       i = embedLast;
       continue;
     }
-    if (handlePendingNoteLine(ps, line, block.lines[origIndex[i]!]!, pass)) continue;
     const position = linePositionOf(block, origIndex[i]!);
-    const json = handlePendingJsonLine(ps, line, pass, { position, origLine: origIndex[i]! });
-    if (json === true) continue;
-    if (json !== false) return json;
+    const at = { line, position, origLine: origIndex[i]! };
+    const pending = handlePendingLine(ps, block.lines[at.origLine]!, pass, at);
+    if (pending === true) continue;
+    if (pending !== false) return pending;
     const dispatched = dispatchCommand(ps, line, pass, origIndex[i]!, position);
     opener = noteOpenerAfter(ps, opener, position, origIndex[i]!);
     if (dispatched === true) continue;
@@ -403,7 +423,7 @@ function initParseState(
     sprites: createSpriteRegistry(internalSprites, internalEmoji),
   };
   const ps: ParseState = {
-    diagram: createStateDiagram(block, new PreprocessingArtifact(), undefined, dispatch),
+    diagram: createStateDiagram(block, new PreprocessingArtifact(), undefined, dispatch, ast.sprites),
     stateOf: new Map(),
     noteOf: new Map(),
     transitionOf: new Map(),
@@ -458,6 +478,7 @@ export function parseState(block: UmlSource, options?: ParseOptions): StateDiagr
   // cms D3: the AST layout reads, projected once from the finished diagram (phantom groups first, as upstream's
   // export does, `CucaDiagram#getTextBlock`, `CucaDiagram.java:464`).
   stateAstFromDiagram(ps.diagram, ast, ps);
+  ast.diagram = ps.diagram;
 
   // Upstream's fourth refusal point, `finalizeDiagram`'s `checkFinalError`
   // call (`PSystemCommandFactory.java:150-153`) -- a whole-diagram validity

@@ -2,8 +2,7 @@
  * state-embed-draw.ts — the core-drawn pieces of a state label's or note's stripes (sne D3, issue #168).
  *
  * An embed stripe is one `EmbeddedDiagram` atom whose `drawU` draws a `UImageSvg` (`EmbeddedDiagram.java:165-174`);
- * labels (`state-renderer-transitions.ts#buildLabelStripesMarkup`, ele T1c) and notes (`renderer-note.ts`) both draw
- * it through {@link drawEmbedStripe}. A note's block separator is the `UHorizontalLine` a `TextBlockLineBefore` draws
+ * notes (`renderer-note.ts`) draw it through {@link drawEmbedStripe} (a link label's is core `SvekEdge`'s, ssd T10). A note's block separator is the `UHorizontalLine` a `TextBlockLineBefore` draws
  * (`BodyEnhancedAbstract#decorate`) inside the `UGraphicStencil` `EntityImageNote#drawU` opens over the note
  * (`EntityImageNote.java:207`, stencil `0 .. width` at `:366-372`), drawn by {@link drawNoteRule}.
  *

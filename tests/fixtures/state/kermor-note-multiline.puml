@@ -1,0 +1,11 @@
+@startuml
+!pragma kermor true
+state P {
+  state A
+}
+A --> B
+note top of P
+  first line
+  second **bold**
+end note
+@enduml

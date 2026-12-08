@@ -16,6 +16,8 @@ import { ExtremityFactoryCircleConnect } from './ExtremityCircleConnect.js';
 import { ExtremityFactoryPlus } from './ExtremityPlus.js';
 import { ExtremityFactoryExtendsLike } from './ExtremityExtendsLike.js';
 import { ExtremityFactoryHalfArrow } from './ExtremityHalfArrow.js';
+import { ExtremityFactoryArrowAndCircle } from './ExtremityArrowAndCircle.js';
+import { ExtremityFactoryCircleCross } from './ExtremityCircleCross.js';
 import { trin } from '../../string-utils-trim.js';
 
 /**
@@ -33,7 +35,9 @@ import { trin } from '../../string-utils-trim.js';
  * are BOTH `null` upstream (no text token can ever select them):
  * `ARROW_AND_CIRCLE`, `CIRCLE_CROSS`, and `SQUARE_toberemoved` (dead/
  * deprecated upstream itself, per its own name). Every other LinkDecor
- * is reachable and mapped below.
+ * is reachable and mapped below. `ARROW_AND_CIRCLE` and `CIRCLE_CROSS`
+ * (a state link's `-->o` and `x-->`) are built from the parsed `LinkType`,
+ * and reach the drawing half by name (`lookupDecors1`, ssd T9).
  *
  * `EXTENDS` always resolves via `LinkDecor.getExtremityFactoryComplete`
  * (`ExtremityFactoryTriangle(null, 18, 6, 18)`), not
@@ -66,7 +70,9 @@ export type LinkDecorName =
   | 'SQUARE'
   | 'PLUS'
   | 'HALF_ARROW_UP'
-  | 'HALF_ARROW_DOWN';
+  | 'HALF_ARROW_DOWN'
+  | 'ARROW_AND_CIRCLE'
+  | 'CIRCLE_CROSS';
 
 /** `LinkDecor#isFill()` for each reachable entry — read by
  *  `SvekEdge.ts`'s `drawRainbow`-equivalent to decide `Back(color)` vs
@@ -93,6 +99,8 @@ const IS_FILL: Record<LinkDecorName, boolean> = {
   PLUS: false,
   HALF_ARROW_UP: false,
   HALF_ARROW_DOWN: false,
+  ARROW_AND_CIRCLE: false,
+  CIRCLE_CROSS: false,
 };
 
 /** `LinkDecor.lookupDecors1` — `DECORS1.getOrDefault(token, NONE)`,
@@ -152,18 +160,30 @@ const DECORS2: Record<string, LinkDecorName> = {
   '//': 'HALF_ARROW_DOWN',
 };
 
+/**
+ * Port-only: the decors with no token (`decors1`/`decors2` null, `LinkDecor.java:88,96`) travel to the drawing half
+ * under their own name, as `svek-edge-input.ts#decorToken` writes them. No link syntax token is an upper-case word.
+ */
+const TOKENLESS: readonly LinkDecorName[] = ['ARROW_AND_CIRCLE', 'CIRCLE_CROSS'];
+
+function tokenless(token: string): LinkDecorName | undefined {
+  return TOKENLESS.find((name) => name === token);
+}
+
 /** `LinkDecor.lookupDecors1(s)` — `StringUtils.trin(s)` then
  *  table lookup, `NONE` (`undefined` here) on no match or an
- *  empty/absent token. */
+ *  empty/absent token; a token-less decor by its name. */
 export function lookupDecors1(token: string | undefined): LinkDecorName | undefined {
   if (token === undefined) return undefined;
-  return DECORS1[trin(token)];
+  const trimmed = trin(token);
+  return DECORS1[trimmed] ?? tokenless(trimmed);
 }
 
 /** `LinkDecor.lookupDecors2(s)` — see {@link lookupDecors1}. */
 export function lookupDecors2(token: string | undefined): LinkDecorName | undefined {
   if (token === undefined) return undefined;
-  return DECORS2[trin(token)];
+  const trimmed = trin(token);
+  return DECORS2[trimmed] ?? tokenless(trimmed);
 }
 
 export function isFillDecor(name: LinkDecorName): boolean {
@@ -200,6 +220,8 @@ const BUILDERS: Record<LinkDecorName, (backgroundColor: Paint) => ExtremityFacto
   CIRCLE: (bg) => new ExtremityFactoryCircle(false, bg),
   CIRCLE_FILL: (bg) => new ExtremityFactoryCircle(true, bg),
   CIRCLE_CONNECT: (bg) => new ExtremityFactoryCircleConnect(bg),
+  ARROW_AND_CIRCLE: (bg) => new ExtremityFactoryArrowAndCircle(bg),
+  CIRCLE_CROSS: (bg) => new ExtremityFactoryCircleCross(bg),
   PARENTHESIS: () => new ExtremityFactoryParenthesis(),
   SQUARE: (bg) => new ExtremityFactorySquare(bg),
   PLUS: (bg) => new ExtremityFactoryPlus(bg),

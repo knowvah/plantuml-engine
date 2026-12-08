@@ -10,22 +10,17 @@
  * SI1/T2 (batch 1); ADR-1 — the base's own faithful abel version
  * (the state engine's `state-entity-position.ts` is untouched).
  *
- * DEFERRED members (reported in the T2 report; ActorStyle.ts precedent —
- * blocked, not skipped):
- * - `drawSymbol(UGraphic, Rankdir)` (:82-118) and
- *   `getDimension(Rankdir)` (:120-128) — `Rankdir`
- *   (klimt/geom/Rankdir.java, 2 values) is unported and its home
- *   `src/core/klimt/geom/` is T4's write-set this batch, so the
- *   parameter type cannot be created here. The drawing deps
- *   (`UGraphic`, `UEllipse.build`, `URectangle.build`,
- *   `ULine.hline/vline`, `UTranslate`, `XPoint2D`) are already ported.
- * - `getShapeType()` (:143-150) — needs the full 12-value
- *   svek/ShapeType.java incl. `RECTANGLE_PORT`; the existing port
- *   (`src/core/svek/image/EntityImageDescriptionSupport.ts`) carries
- *   only 5 values and is an engine file this task must not modify.
+ * DEFERRED member (reported in the T2 report; ActorStyle.ts precedent —
+ * blocked, not skipped): `drawSymbol(UGraphic, Rankdir)` (:82-118).
+ * `getDimension(Rankdir)` (:120-128) and `getShapeType()` (:143-151)
+ * are ported (ssd T13).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/EntityPosition.java:54
  */
+import { XDimension2D } from '../klimt/geom/XDimension2D.js';
+import { Rankdir } from '../klimt/geom/Rankdir.js';
+import { IllegalStateException } from '../real/AbstractReal.js';
+import { ShapeType } from '../svek/ShapeType.js';
 export const EntityPosition = {
   NORMAL: 'NORMAL',
   ENTRY_POINT: 'ENTRY_POINT',
@@ -156,4 +151,30 @@ export function isPort(position: EntityPosition): boolean {
  */
 export function usePortP(position: EntityPosition): boolean {
   return isPort(position) || position === EntityPosition.EXIT_POINT || position === EntityPosition.ENTRY_POINT;
+}
+
+/**
+ * `EntityPosition#getDimension(Rankdir)` — an expansion point is four radii long across the rankdir, any other
+ * position two radii square.
+ *
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/EntityPosition.java:120-128
+ */
+export function getDimension(position: EntityPosition, rankdir: Rankdir): XDimension2D {
+  if (position === EntityPosition.EXPANSION_INPUT || position === EntityPosition.EXPANSION_OUTPUT) {
+    if (rankdir === Rankdir.TOP_TO_BOTTOM) return new XDimension2D(RADIUS * 2 * 4, RADIUS * 2);
+    return new XDimension2D(RADIUS * 2, RADIUS * 2 * 4);
+  }
+  return new XDimension2D(RADIUS * 2, RADIUS * 2);
+}
+
+/**
+ * `EntityPosition#getShapeType()` — entry and exit points are port rectangles; `NORMAL` has none.
+ *
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/EntityPosition.java:143-151
+ */
+export function getShapeType(position: EntityPosition): ShapeType {
+  if (position === EntityPosition.NORMAL) throw new IllegalStateException();
+  if (position === EntityPosition.ENTRY_POINT || position === EntityPosition.EXIT_POINT)
+    return ShapeType.RECTANGLE_PORT;
+  return ShapeType.RECTANGLE;
 }

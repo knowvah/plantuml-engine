@@ -89,8 +89,10 @@ Two things this pins down:
 `plantuml-ts` moves a transition label to `xlabel` under `linetype ortho`,
 mirroring upstream PlantUML's own fork at
 `svek/SvekEdge.java:433-437` (`state-dot-graph.ts#moveLabelToXlabel` sets
-`xlabel`/`xlabelWidth`/`xlabelHeight` and deletes `label`). Because the
-snapshot then reports no position, `state-transition-label.ts`'s
+`xlabel`/`xlabelWidth`/`xlabelHeight` and deletes `label`; retired in the
+state svek-driver step (#334), now core `SvekEdge`/`svek-edge-texts.ts`).
+Because the snapshot then reports no position, `state-transition-label.ts`'s
+(likewise retired in #334)
 `edgeResult?.labelX !== undefined` gate fails and every such label falls
 through to `perpendicularOffsetLabel(points)` — a spline-midpoint plus a fixed
 perpendicular offset, with no relation to the force-search.

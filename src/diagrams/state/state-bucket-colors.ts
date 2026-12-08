@@ -27,7 +27,7 @@
  */
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import type { Paint } from '../../core/paint.js';
-import { LINK_NOTE_BUCKET, STATE_CHOICE_BUCKET } from '../../core/style-element-scope.js';
+import { STATE_CHOICE_BUCKET } from '../../core/style-element-scope.js';
 import type { Theme } from '../../core/theme.js';
 
 /** The one colour role a bucket read takes. */
@@ -41,8 +41,6 @@ export const STATE_CIRCLE_END_BUCKET = 'circle.end';
 export const STATE_CHOICE_DIAMOND_BUCKET: string = STATE_CHOICE_BUCKET;
 /** `EntityImageNote.java:188-189`. */
 export const STATE_NOTE_BUCKET = 'note';
-/** `EntityImageNoteLink.java:64` -> `ComponentType.java:98-99`: a link's note signs as a sequence note. */
-export const STATE_LINK_NOTE_BUCKET: string = LINK_NOTE_BUCKET;
 /** `EntityImageSynchroBar.java:62-63`: fork, join and syncBar sign as an activity bar. */
 export const STATE_ACTIVITY_BAR_BUCKET = 'activitybar';
 /** `EntityImagePseudoState.java:70-71`: `[H]` and `[H*]`. */

@@ -3,164 +3,17 @@
  * Fixture-level coverage lives in the golden ratchet
  * (`state.golden.ratchet.test.ts`, `labono-83-nega255`/`gedude-95-subi666`/
  * `pexuve-81-suxi717`/`xodazu-26-cube992`) — these tests isolate the two
- * PURE pieces that ratchet only exercises indirectly: geo materialization
- * (`buildFlatNoteGeos`) and the two render shapes
- * (`renderStateNoteFreestanding`/`renderStateNoteOpale`), including branches
- * no single fixture reaches on its own (a note absent from `posMap`, an
- * attached note whose connector edge never resolves).
+ * render shapes (`renderStateNoteFreestanding`/`renderStateNoteOpale`) that
+ * ratchet only exercises indirectly.
  */
 import { describe, it, expect } from 'vitest';
-import type { StateDiagramAST, StateNote } from '../../../src/diagrams/state/ast.js';
 import {
-  buildFlatNoteGeos,
   renderStateNote,
   renderStateNoteFreestanding,
   renderStateNoteOpale,
-  type FlatNoteGeoCtx,
 } from '../../../src/diagrams/state/renderer-note.js';
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-
-const measurer = new DeterministicMeasurer();
-
-function note(overrides: Partial<StateNote> & Pick<StateNote, 'id' | 'text' | 'scopeId'>): StateNote {
-  return overrides;
-}
-
-function ctx(overrides: Partial<FlatNoteGeoCtx> = {}): FlatNoteGeoCtx {
-  return {
-    posMap: new Map(),
-    edgePosMap: new Map(),
-    theme: defaultTheme,
-    measurer,
-    ...overrides,
-  };
-}
-
-describe('buildFlatNoteGeos', () => {
-  it('materializes a freestanding note as a kind:"note" StateNodeGeo with no noteOpale', () => {
-    const ast: StateDiagramAST = {
-      states: [],
-      transitions: [],
-      notes: [note({ id: 'N1', text: 'hi there', scopeId: '', creationIndex: 3 })],
-    };
-    const posMap = new Map([['N1', { id: 'N1', x: 10, y: 20, width: 100, height: 30 }]]);
-    const geos = buildFlatNoteGeos(ast, ctx({ posMap }));
-    expect(geos).toHaveLength(1);
-    expect(geos[0]).toMatchObject({
-      id: 'N1',
-      kind: 'note',
-      x: 10,
-      y: 20,
-      width: 100,
-      height: 30,
-      creationIndex: 3,
-    });
-    expect(geos[0]!.noteOpale).toBeUndefined();
-    // SI30 T5: `noteLines` now carries the SAME per-run size/dy shape the
-    // header/body path draws with (`state-note-layout.ts#buildRenderLines`)
-    // — a plain NORMAL run reports `size: NOTE_FONT_SIZE` (13), `dy: 0`.
-    expect(geos[0]!.noteLines).toEqual([
-      {
-        text: 'hi there',
-        width: expect.any(Number) as number,
-        height: 13,
-        runs: [
-          {
-            text: 'hi there',
-            width: expect.any(Number) as number,
-            bold: false,
-            italic: false,
-            underline: false,
-            strike: false,
-            size: 13,
-            dy: 0,
-          },
-        ],
-      },
-    ]);
-  });
-
-  it('skips a composite-scoped note entirely (scopeId !== "") — flat pipeline only this iteration', () => {
-    const ast: StateDiagramAST = {
-      states: [],
-      transitions: [],
-      notes: [note({ id: 'N1', text: 'inner', scopeId: 'Composite' })],
-    };
-    const posMap = new Map([['N1', { id: 'N1', x: 0, y: 0, width: 10, height: 10 }]]);
-    expect(buildFlatNoteGeos(ast, ctx({ posMap }))).toHaveLength(0);
-  });
-
-  it('skips a note absent from posMap (no own DOT-layout position)', () => {
-    const ast: StateDiagramAST = { states: [], transitions: [], notes: [note({ id: 'N1', text: 'x', scopeId: '' })] };
-    expect(buildFlatNoteGeos(ast, ctx())).toHaveLength(0);
-  });
-
-  it('an attached note with a resolved connector edge gets noteOpale', () => {
-    const ast: StateDiagramAST = {
-      states: [],
-      transitions: [],
-      notes: [note({ id: '__note_0', target: 'X', position: 'left', text: 'hi', scopeId: '' })],
-    };
-    const posMap = new Map([['__note_0', { id: '__note_0', x: 0, y: 0, width: 60, height: 30 }]]);
-    const edgePosMap = new Map([
-      [
-        '__noteedge___note_0',
-        {
-          id: '__noteedge___note_0',
-          points: [
-            { x: 0, y: 15 },
-            { x: 100, y: 15 },
-          ],
-        },
-      ],
-    ]);
-    const geos = buildFlatNoteGeos(ast, ctx({ posMap, edgePosMap }));
-    expect(geos).toHaveLength(1);
-    expect(geos[0]!.noteOpale).toBeDefined();
-    expect(geos[0]!.noteOpale!.direction).toBe('left');
-  });
-
-  it('an attached note whose connector edge never resolves falls back to no noteOpale', () => {
-    const ast: StateDiagramAST = {
-      states: [],
-      transitions: [],
-      notes: [note({ id: '__note_0', target: 'X', position: 'left', text: 'hi', scopeId: '' })],
-    };
-    const posMap = new Map([['__note_0', { id: '__note_0', x: 0, y: 0, width: 60, height: 30 }]]);
-    // no matching `__noteedge_...` entry in edgePosMap at all.
-    const geos = buildFlatNoteGeos(ast, ctx({ posMap }));
-    expect(geos[0]!.noteOpale).toBeUndefined();
-  });
-
-  it('an ast with no notes array at all produces zero geos', () => {
-    const ast: StateDiagramAST = { states: [], transitions: [] };
-    expect(buildFlatNoteGeos(ast, ctx())).toHaveLength(0);
-  });
-
-  it("threads a note's #color override onto the materialized StateNodeGeo (mission G4 S12)", () => {
-    const ast: StateDiagramAST = {
-      states: [],
-      transitions: [],
-      notes: [note({ id: 'N1', text: 'hi', scopeId: '', color: '#FF0000' })],
-    };
-    const posMap = new Map([['N1', { id: 'N1', x: 0, y: 0, width: 50, height: 20 }]]);
-    const geos = buildFlatNoteGeos(ast, ctx({ posMap }));
-    expect(geos[0]!.color).toBe('#FF0000');
-  });
-
-  it('omits the color field entirely when the note has no override', () => {
-    const ast: StateDiagramAST = {
-      states: [],
-      transitions: [],
-      notes: [note({ id: 'N1', text: 'hi', scopeId: '' })],
-    };
-    const posMap = new Map([['N1', { id: 'N1', x: 0, y: 0, width: 50, height: 20 }]]);
-    const geos = buildFlatNoteGeos(ast, ctx({ posMap }));
-    expect(geos[0]!.color).toBeUndefined();
-  });
-});
 
 function baseNoteGeo(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
   return {
@@ -172,7 +25,6 @@ function baseNoteGeo(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
     width: 100,
     height: 30,
     children: [],
-    transitions: [],
     noteLines: [{ text: 'hi there', width: 50 }],
     ...overrides,
   };

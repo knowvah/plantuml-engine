@@ -9,12 +9,16 @@
  * @see ~/git/plantuml/.../statediagram/StateDiagramFactory.java
  */
 
+import { Display } from '../../core/klimt/creole/Display.js';
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { NotePosition, Transition } from './ast.js';
 import type { Command } from './state-commands.js';
 import { noteScopeId, type ParseState } from './state-parse-state.js';
 import {
+  BAD_COLOR_SCORE,
+  NO_SUCH_COLOR,
   badNoteColor,
+  addKermorGroupNote,
   createAttachedNote,
   createFreeNote,
   lastLinkTransition,
@@ -33,10 +37,16 @@ import {
   applyNoteOnLink,
 } from './state-notes.js';
 
+/** A `(left|right|top|bottom)` capture (every note regex here admits only those, case-insensitively) as its
+ *  `NotePosition`. */
+function notePosition(raw: string): NotePosition {
+  return raw.toLowerCase() as NotePosition;
+}
+
 /** Parse an optional `left|right|top|bottom` capture, defaulting to BOTTOM
  *  (`CommandFactoryNoteOnLink.java:203`) — shared by rules 12/12b. */
 function linkNotePosition(raw: string | undefined): NotePosition {
-  return (raw?.toLowerCase() as NotePosition | undefined) ?? 'bottom';
+  return raw === undefined ? 'bottom' : notePosition(raw);
 }
 
 /** Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:301`. */
@@ -46,11 +56,8 @@ function linkNoteTarget(ps: ParseState, color: string | undefined): Transition |
   if (typeof last === 'string') return last;
   if (!badNoteColor(color)) return last;
   ps.executionErrorScore = BAD_COLOR_SCORE;
-  return 'No such color';
+  return NO_SUCH_COLOR;
 }
-
-/** `CommandExecutionResult.badColor()`'s score (`CommandExecutionResult.java:85-87`). */
-const BAD_COLOR_SCORE = 10;
 
 /** `CommandFactoryNote`'s error for a name an entity already holds (`CommandFactoryNote.java#executeInternal`). */
 function freeNoteError(ps: ParseState, alias: string): string | undefined {
@@ -91,12 +98,15 @@ export const NOTE_COMMANDS: readonly Command[] = [
         NOTE_STEREO +
         NOTE_COLOR_CAPTURE +
         NOTE_URL +
-        String.raw`\s*(\{)?\s*$`,
+        // The with- and without-brace forms (`CommandFactoryNoteOnEntity.java:148-150`, `:170-172`) as one tail,
+        // `\s*(\{)?\s*$` with the brace's trailing run inside the optional group: the same language and group 5, but
+        // linear, where two adjacent `\s*` runs split a long blank tail N^2 ways.
+        String.raw`\s*(?:(\{)\s*)?$`,
       'i',
     ),
     passes: ['one', 'two', 'three'],
     execute(ps, match, pass) {
-      const position = match[1]!.toLowerCase() as NotePosition;
+      const position = notePosition(match[1]!);
       const target = match[2];
       const host = pass === 'three' ? noteHost(ps, target) : undefined;
       if (typeof host === 'string') {
@@ -153,12 +163,14 @@ export const NOTE_COMMANDS: readonly Command[] = [
       // stdd T5b: the one-line form is `Display.getWithNewlines(pragma, note)` (`CommandFactoryNoteOnEntity.java:
       // 300-303`), so a literal `\n` breaks the line; the multi-line form's `BlocLines#toDisplay` does not.
       const text = splitDisplayLines(match[5]!.trim()).lines.join('\n');
-      const id = addNote(ps.ast, match[1]!.toLowerCase() as NotePosition, target, text, {
+      const display = Display.getWithNewlines(ps.diagram.getPragma(), match[5]!.trim()); // `:201`
+      if (addKermorGroupNote(ps, host, notePosition(match[1]!), display, match[3])) return;
+      const id = addNote(ps.ast, notePosition(match[1]!), target, text, {
         implicitTarget: match[2] === undefined,
         scopeId: noteScopeId(ps),
         ...(match[3] !== undefined ? { color: match[3] } : {}),
       });
-      createAttachedNote(ps, host, ps.ast.notes!.at(-1)!, match[1]!.toLowerCase() as NotePosition);
+      createAttachedNote(ps, host, ps.ast.notes!.at(-1)!, notePosition(match[1]!));
       ps.lastEntity = id;
     },
   },
@@ -178,7 +190,11 @@ export const NOTE_COMMANDS: readonly Command[] = [
     execute(ps, match) {
       const last = linkNoteTarget(ps, match[2]);
       if (typeof last === 'string') ps.executionError = last;
-      else applyNoteOnLink(ps, last, match[3]!.trim(), linkNotePosition(match[1]), match[2]);
+      else {
+        // `Display.getWithNewlines(diagram.getPragma(), arg.get("NOTE", 0))`. @see CommandFactoryNoteOnLink.java:183
+        const display = Display.getWithNewlines(ps.diagram.getPragma(), match[3]!.trim());
+        applyNoteOnLink(last, display, linkNotePosition(match[1]), match[2]);
+      }
     },
   },
 

@@ -7,7 +7,7 @@ import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 /**
  * SI31 T1 (`docs/graphviz-issues/16-edge-xlabel-position-not-in-getlayout.md`):
  * `addEdges` had no `xlabel` branch, so a transition moved to `xlabel` under
- * `linetype ortho` (`state-dot-graph.ts#moveLabelToXlabel`,
+ * `linetype ortho` (the former `state-dot-graph.ts#moveLabelToXlabel`, retired by #334,
  * `class-dot-edges.ts#moveLabelToXlabel` -- both mirror `SvekEdge.java
  * :433-437`'s `dotSplines == ORTHO` fork) reached @knowvah/dot-engine with NO
  * label text at all -- the attribute was declared on `DotInputEdge

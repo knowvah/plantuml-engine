@@ -110,8 +110,8 @@ export interface ClassifyResult {
    * lands one slot too early relative to a same-depth region belonging to
    * an ENTIRELY DIFFERENT composite elsewhere in the tree. Promoting each
    * region to its own firing-order entry — resolved by
-   * `resolveAllAutonomPasses` into `ctx.resolvedRegions`
-   * (./state-composite-pass.ts), keyed by `concurrentRegionScopeId` — and
+   * state-svek-composite.ts#resolveRegion into `ctx.resolvedRegions`
+   * (asked by the core driver's `minMaxOf` seam), keyed by `concurrentRegionScopeId` — and
    * having `buildConcurrentAutonomSpec` (./state-composite-concurrent.ts)
    * LOOK UP each region's already-resolved pass instead of building it
    * inline, fixes this: a composite's own region-0 build (still fired

@@ -1,0 +1,9 @@
+@startuml
+!pragma kermor true
+left to right direction
+state P {
+  state A
+}
+A --> B
+note top of P : lr top
+@enduml

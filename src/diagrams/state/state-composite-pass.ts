@@ -1,22 +1,16 @@
 /**
  * Svek-pass builder (mission A4/T4) — walks the composite tree, building one
  * `DotInputGraph` per "pass boundary" (the top-level diagram, or an autonom
- * composite). Pass FIRING order and tree-assembly RECURSION are decoupled
- * (mission A4 Phase L iteration 17 — `CucaDiagramSimplifierState.getOrdered`
- * port, state-composite-classify.ts's `firingOrder` doc has the full
- * mechanism): `resolveAllAutonomPasses` (./state-composite-autonom.ts,
- * mission G4 S3, moved out for the 500-line file cap) fires every autonom
- * composite's own `layoutGraph()` call ONCE, up front, strictly in
- * `ctx.classify.firingOrder` order (deepest nesting level first, source
- * order as tie-break within a level, WHOLE-TREE-WIDE) — NOT per-branch
- * depth-first. `resolveMember`'s tree-assembly recursion (still depth-first,
- * unchanged in shape) merely READS each autonom composite's already-computed
- * result from `ctx.resolvedAutonom` when it reaches one; it never fires a
- * pass itself. Firing-order correctness guarantees the lookup always hits:
- * any autonom composite `resolveMember` can reach during a shallower
- * composite's (or the top level's) own build is, by construction, one of
- * ITS descendants, hence strictly deeper, hence already resolved earlier in
- * the SAME firing-order loop.
+ * composite). ssd T10: nothing here lays a pass out. The core svek driver
+ * (`CucaDiagramFileMakerSvek#getTextBlock`, ./state-svek-composite.ts) runs
+ * every pass in upstream's own order, and asks each nested pass's dimension
+ * of the `minMaxOf` seam deepest first; state builds that composite's spec
+ * there, and `runPass` hands the accumulator to `ctx.layoutPass`, which
+ * reads the core pass back in state ids. `resolveMember`'s tree-assembly
+ * recursion READS each autonom composite's already-built result from
+ * `ctx.resolvedAutonom` when it reaches one; the driver's order guarantees
+ * the lookup hits, as any autonom composite it reaches is a descendant,
+ * hence printed (and resolved) earlier.
  *
  * Non-autonom composites are NOT a pass boundary: their members recurse
  * straight into the CURRENT pass's node/edge/cluster accumulator, nested via
@@ -30,13 +24,12 @@
  * DOT-emitted) and a `GeoSpec` TREE (what the renderer needs — real visual
  * nesting, not the emitter's flat `parentId` scheme).
  *
- * Edge/note accumulation (`addScopeNotes`/`addLevelEdges`/
- * `collectRegularTransitions`/`sweepOrphanEdges`/the edge-id and cluster-id
- * counters) lives in ./state-composite-pass-edges.ts (500-line file-cap
- * compliance, split the same way ./state-composite-cluster.ts et al. were
- * earlier) -- imported here for `buildTopLevelPass`'s own use, and
- * re-exported so every pre-existing EXTERNAL importer of THIS module keeps
- * working unchanged. `PassAccumulator` itself moved to
+ * The cluster-id counter and `addScopeNotes` live in
+ * ./state-composite-pass-edges.ts (500-line file-cap compliance, split the
+ * same way ./state-composite-cluster.ts et al. were earlier); every user
+ * imports them from there.
+ * The edges themselves are core's: `CucaDiagramFileMakerSvek` builds them
+ * from the AST's links (#334). `PassAccumulator` itself moved to
  * ./state-composite-pass-types.ts alongside `DiagramCtx`/`GeoSpec` (same
  * split, same rationale: both this file and state-composite-pass-edges.ts
  * need the type, so it has to live below both in the import DAG).
@@ -46,16 +39,14 @@
  */
 
 import type { State, StateDiagramAST } from './ast.js';
-import { labelStyleOf, type LabelStyle } from './state-transition-label.js';
+import { labelStyleOf, type LabelStyle } from './state-label-style.js';
 import type { Theme } from '../../core/theme.js';
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
-import { layoutGraph } from '../../core/graph-layout.js';
-import type { DotInputGraph, DotLayoutResult } from '../../core/graph-layout.js';
+import type { StringMeasurer } from '../../core/measurer.js';
+import type { DotLayoutResult } from '../../core/graph-layout.js';
 import { buildStateGeoTextFields, hidesEmptyDescription } from './state-sizing.js';
 import { classifyDiagram, resolveEndpoint } from './state-composite-classify.js';
 import { hasLocalContent } from './state-composite-detect.js';
-import { buildLeafNode } from './state-leaf-node.js';
-import { resolveAllAutonomPasses } from './state-composite-autonom.js';
+import { stateLeafSize } from './state-leaf-node.js';
 import { resolveClusterComposite } from './state-composite-cluster.js';
 import { isTransparentColor } from '../../core/paint.js';
 import type { StateClusterStyle } from './state-cluster-style.js';
@@ -78,22 +69,12 @@ import {
 } from './state-composite-pseudo.js';
 export { scopedPseudoIds, sortSpecsByCreationIndex, sortSpecsByDocumentOrder, addLocalPseudoNodes, levelEndpointId };
 
-// Edge/note accumulation -- imported for `buildTopLevelPass`'s own use below
-// AND re-exported (`addScopeNotes`/`addLevelEdges`/`sweepOrphanEdges`/
-// `nextClusterId`/`resetEdgeCounter`) so every pre-existing EXTERNAL
-// importer of THIS module keeps working unchanged. `collectRegularTransitions`
-// was never externally exported, so it's imported for internal use only.
-import {
-  addScopeNotes,
-  addLevelEdges,
-  collectRegularTransitions,
-  sweepOrphanEdges,
-  nextClusterId,
-  resetEdgeCounter,
-} from './state-composite-pass-edges.js';
-export { addScopeNotes, addLevelEdges, sweepOrphanEdges, nextClusterId, resetEdgeCounter };
+// Note accumulation and the cluster-id counter, for `buildTopLevelPass`'s own use below.
+import { addScopeNotes, resetClusterCounter } from './state-composite-pass-edges.js';
 
-import type { DiagramCtx, GeoSpec, PassAccumulator } from './state-composite-pass-types.js';
+import type { CorePassLinesOf, DiagramCtx, GeoSpec, PassAccumulator } from './state-composite-pass-types.js';
+import type { InkLines } from './layout-ink-transition.js';
+import { tbLrOf } from './state-ast-walk.js';
 // Re-exported so every pre-existing EXTERNAL importer of THIS module
 // (`DiagramCtx`/`GeoSpec`/`PassAccumulator` from './state-composite-pass.js')
 // keeps working unchanged after the types-leaf split (this file's own doc
@@ -106,27 +87,12 @@ export type { DiagramCtx, GeoSpec, PassAccumulator };
  *  this same constant, not a re-derived copy. */
 export const ANCHOR_SIZE = 0.72;
 
-/** T7/D3/D4: the transition/edge-label font, distinct from
- *  `theme.fontSize`/`STATE(14, normal)` (state body/title text), resolved
- *  through the shared resolver -- same call as
- *  `description/renderer-edge.ts#arrowLabelFontConfig`'s own DOT-
- *  measurement site. */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
-
-export function newAccumulator(
-  labelFont?: FontSpec,
-  measurer?: StringMeasurer,
-  labelStyle?: LabelStyle,
-  theme?: Theme,
-): PassAccumulator {
+export function newAccumulator(labelStyle?: LabelStyle, theme?: Theme): PassAccumulator {
   return {
     nodes: [],
     edges: [],
     clusters: [],
-    borderPointClusters: [],
-    edgeSources: [],
-    ...(labelFont !== undefined ? { labelFont } : {}),
-    ...(measurer !== undefined ? { measurer } : {}),
+    clusterIds: new Map(),
     ...(labelStyle !== undefined ? { labelStyle } : {}),
     ...(theme !== undefined ? { theme } : {}),
   };
@@ -136,9 +102,10 @@ export function newAccumulator(
  *  non-autonom-cluster. Always pushes flat DOT data into `acc` (the pass's
  *  own shared accumulator, regardless of cluster nesting depth); always
  *  returns a proper GeoSpec TREE node for the renderer. The autonom branch
- *  is a pure LOOKUP (mission A4 Phase L iter 17) -- `resolveAllAutonomPasses`
- *  has already fired every autonom composite's own pass, in the correct
- *  GLOBAL order, before any `resolveMember` walk begins. */
+ *  is a pure LOOKUP (mission A4 Phase L iter 17) -- the core driver has already
+ *  built every nested autonom composite's own pass, in upstream's order, through
+ *  its `minMaxOf` seam (state-svek-composite.ts#minMaxSeamOf), by the time the
+ *  `resolveMember` walk reaches it. */
 /** `stateDiagram { state { RoundCorner 25 } }` -- the jar's own default
  *  corner radius for every state-diagram box shape
  *  (`~/git/plantuml/src/main/resources/skin/plantuml.skin:266-268`, and
@@ -239,7 +206,9 @@ export function resolveMember(
   // (GroupMakerState.getImage()'s countChildren()==0 leaf fallback).
   const isComposite = hasLocalContent(s, ctx.noteParts);
   if (!isComposite) {
-    acc.nodes.push(buildLeafNode(s, ctx));
+    // The pass names this leaf by id; core's own `SvekNode` writes its DOT (ssd T10).
+    const { width, height } = stateLeafSize(s, ctx);
+    acc.nodes.push({ id: s.id, width, height });
     return {
       kind: 'state',
       id: s.id,
@@ -256,14 +225,15 @@ export function resolveMember(
       // its doc, state-composite-classify.ts) -- every autonom composite
       // `resolveMember` can reach is, by construction, strictly deeper than
       // whichever composite/top-level is CURRENTLY being assembled, hence
-      // already resolved earlier in the same `resolveAllAutonomPasses` loop.
+      // already resolved earlier by the driver's `minMaxOf` seam
+      // (state-svek-composite.ts#minMaxSeamOf).
       // Thrown (not silently defaulted) so a future firing-order regression
       // fails loudly instead of emitting a bogus zero-size node.
       throw new Error(`autonom composite "${s.id}" resolved out of firing order`);
     }
     acc.nodes.push({ id: spec.id, width: spec.width, height: spec.height, shape: 'rounded' });
     // SI31 T4 (G5): the south-cap ink bit is the only thing this walk knows
-    // that the autonom pass (fired earlier, from `resolveAllAutonomPasses`)
+    // that the autonom pass (built earlier, through the driver's `minMaxOf` seam)
     // did not -- attached here, where BOTH the `State` AST node and
     // `ctx.theme` are in scope. See `StateNodeGeo.southCapInk`'s doc comment.
     return withSouthCapInk(spec, s, ctx.theme);
@@ -271,48 +241,38 @@ export function resolveMember(
   return withSouthCapInk(resolveClusterComposite(s, acc, ctx, parentClusterId), s, ctx.theme);
 }
 
+/** The pass's layout: the core pass that laid this graph out, in state ids (`DiagramCtx.layoutPass`, ssd T10). */
 export function runPass(acc: PassAccumulator, ctx: DiagramCtx): DotLayoutResult {
   if (acc.nodes.length === 0) return { nodes: [], edges: [], width: 0, height: 0 };
-  const graph: DotInputGraph = {
-    nodes: acc.nodes,
-    edges: acc.edges,
-    rankDir: ctx.rankdir,
-    omitSepAttrs: true,
-    ...(acc.clusters.length > 0 ? { clusters: acc.clusters } : {}),
-    // D3 (plans/linetype-ortho-routing/decisions.md): same expression as
-    // the label half (state-composite-edge-label.ts:98) -- omitSepAttrs
-    // above is irrelevant here, per D2 the splines/forcelabels pair is
-    // emitted OUTSIDE that guard by the shared emitter.
-    ...(ctx.theme.linetype !== undefined ? { linetype: ctx.theme.linetype } : {}),
-    // mission G4 S8 mechanism 19 -- see state-dot-graph.ts#buildDotGraph's
-    // doc comment for the full derivation (mirrors G2 N29).
-    manualArrowheads: true,
-  };
-  return layoutGraph(graph);
+  return ctx.layoutPass(acc);
 }
 
-export { buildLevelTransitionGeos } from './state-composite-transition-geo.js';
+/**
+ * What a pass's `SvekResult#calculateDimension` ink walk folds for its lines: the core pass's lines, unmoved (ssd T10);
+ * none for a pass core never laid out (no node, so no line).
+ */
+export function passInkLines(lines: CorePassLinesOf | undefined): InkLines {
+  return { linesInk: lines?.unmovedInk };
+}
 
-/** Top-level entry point: resolve the whole diagram's top scope into ONE
- *  final pass (dumped LAST, carrying nodesep/ranksep — mechanisms.md §3). */
-export function buildTopLevelPass(
+/** The diagram-wide context every pass shares; `core` answers each pass from the core driver (ssd T10). */
+export function newDiagramCtx(
   ast: StateDiagramAST,
   theme: Theme,
   measurer: StringMeasurer,
-): { acc: PassAccumulator; result: DotLayoutResult; ctx: DiagramCtx; specs: GeoSpec[] } {
-  resetEdgeCounter();
-  const rankdir: 'TB' | 'LR' = ast.rankdir === 'left-to-right' ? 'LR' : 'TB';
+  core: Pick<DiagramCtx, 'layoutPass' | 'passLines'>,
+): DiagramCtx {
+  resetClusterCounter();
+  const rankdir = tbLrOf(ast);
   const classify = classifyDiagram(ast.states, ast.transitions, ast.notes);
-  const pool = collectRegularTransitions(ast);
   const noteParts = buildNoteGraphPartsByScope(ast.notes ?? [], theme, measurer, rankdir);
   const notePool = [...noteParts.values()].flatMap((p) => p.candidates);
-  const ctx: DiagramCtx = {
+  return {
+    ...core,
     theme,
     measurer,
     rankdir,
     classify,
-    pool,
-    consumed: new Set(),
     noteParts,
     notePool,
     consumedNotes: new Set(),
@@ -321,8 +281,17 @@ export function buildTopLevelPass(
     hideEmptyDescription: ast.hideEmptyDescription ?? false,
     pseudoCreationIndex: ast.pseudoCreationIndex ?? new Map(),
   };
-  resolveAllAutonomPasses(ctx);
-  const acc = newAccumulator(resolveArrowLabelFont(theme), measurer, labelStyleOf(theme), theme);
+}
+
+/** Top-level entry point: resolve the whole diagram's top scope into ONE
+ *  final pass (dumped LAST, carrying nodesep/ranksep — mechanisms.md §3), every nested pass already resolved into
+ *  `ctx` (ssd T10: by the core driver, in its order). */
+export function buildTopLevelPass(
+  ast: StateDiagramAST,
+  ctx: DiagramCtx,
+): { acc: PassAccumulator; result: DotLayoutResult; specs: GeoSpec[] } {
+  const { theme } = ctx;
+  const acc = newAccumulator(labelStyleOf(theme), theme);
   // stdd T6b: root leafs and the root `[*]` in creation order (`Entity.java:649-657`,
   // `GraphvizImageBuilder.java:348-354`), as `resolveClusterComposite` does for a cluster.
   const specById = new Map<string, GeoSpec>();
@@ -335,35 +304,17 @@ export function buildTopLevelPass(
     ...pseudoNodeItems('', ast.transitions, acc, ctx.pseudoCreationIndex, (spec) => pseudoSpecs.push(spec)),
   ]);
   const specs = ast.states.map((s) => specById.get(s.id)!);
-  const noteSpecs = addScopeNotes('', ctx, acc, [...specs, ...pseudoSpecs]);
-  addLevelEdges('', ast.transitions, acc, ctx);
-  sweepOrphanEdges(acc, ctx);
+  const noteSpecs = addScopeNotes('', ctx, acc);
   sweepOrphanNoteEdges(acc, ctx.notePool, ctx.consumedNotes, (id) => resolveEndpoint(id, ctx.classify));
   if (acc.nodes.length === 0) {
-    return { acc, result: { nodes: [], edges: [], width: 0, height: 0 }, ctx, specs: [] };
+    return { acc, result: { nodes: [], edges: [], width: 0, height: 0 }, specs: [] };
   }
-  const graph: DotInputGraph = {
-    nodes: acc.nodes,
-    edges: acc.edges,
-    rankDir: rankdir,
-    nodeSep: theme.nodeSep ?? 35,
-    rankSep: theme.rankSep ?? 60,
-    ...(theme.nodeSep !== undefined ? { nodeSepExplicit: true } : {}),
-    ...(theme.rankSep !== undefined ? { rankSepExplicit: true } : {}),
-    ...(acc.clusters.length > 0 ? { clusters: acc.clusters } : {}),
-    // D3 (plans/linetype-ortho-routing/decisions.md): same expression as
-    // the label half (state-composite-edge-label.ts:98).
-    ...(theme.linetype !== undefined ? { linetype: theme.linetype } : {}),
-    // mission G4 S8 mechanism 19 -- see state-dot-graph.ts#buildDotGraph's
-    // doc comment for the full derivation (mirrors G2 N29).
-    manualArrowheads: true,
-  };
-  const result = layoutGraph(graph);
+  const result = ctx.layoutPass(acc);
   // mission G4 S5: real states/composites FIRST, pseudo start/end LAST --
   // matches jar's own document order (`bajelo-54-dixe684`: `Track_FSM`
   // entity first, `.start.`/`.end.` pseudo entities last) and the FLAT
-  // pipeline's own existing convention (`layout.ts#buildFlatStateGeos`
-  // pushes `buildPseudoNodeGeos` AFTER the real states). The pre-S5
+  // pipeline's own existing convention (the flat geometry builder
+  // `buildFlatStateGeos`, d2dbfba4c's layout.ts, pushed `buildPseudoNodeGeos` AFTER the real states). The pre-S5
   // `[...pseudoSpecs, ...specs]` order was backward -- previously masked
   // by the flat-transitions childCount short-circuit (S1), only visible
   // once that mismatch was fixed (S5's own transition-nesting mechanism).
@@ -382,5 +333,5 @@ export function buildTopLevelPass(
   // own body is byte-identical before/after this task's edit -- confirmed
   // via `git stash`). Sequential top-level assembly steps, not branchy
   // logic; out of T12's write-set scope to restructure.
-  return { acc, result, ctx, specs: sortSpecsByDocumentOrder([...specs, ...pseudoSpecs, ...noteSpecs]) };
+  return { acc, result, specs: sortSpecsByDocumentOrder([...specs, ...pseudoSpecs, ...noteSpecs]) };
 }

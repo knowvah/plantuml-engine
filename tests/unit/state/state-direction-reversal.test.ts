@@ -1,34 +1,36 @@
 /**
- * G7 T12 — `Transition.direction` DOT edge reversal (`state-composite-pass
- * .ts#addLevelEdges`/`#sweepOrphanEdges`/`#buildLevelTransitionGeos`).
+ * ssd T10: the two state builders named below are gone; core `GraphvizImageBuilder` writes every edge, and these
+ * cases now pin core's DOT edges (`captureStatePasses`).
+ *
+ * G7 T12 — `Transition.direction` DOT edge reversal (formerly
+ * `state-composite-pass.ts#addLevelEdges`/`#sweepOrphanEdges`, retired by
+ * #334; now core `GraphvizImageBuilder`'s edges).
  *
  * jar's `CommandLinkStateCommon#executeArg`: `if (dir == Direction.LEFT ||
  * dir == Direction.UP) link = link.getInv();` — a `-left-`/`-up-` transition
  * (or a bare reverse arrow, `A <-- B`, whose `getDefaultDirection()` is
  * LEFT) has its DOT tail/head swapped so graphviz ranks the semantic TARGET
  * above the semantic SOURCE; `-right-`/`-down-` (and every un-hinted `-->`)
- * are left exactly as parsed. `state-composite-pass.ts` un-swaps the routed
- * points/resolved endpoint ids back to semantic source->target order before
- * building the `TransitionGeo`, so `points[length-1]` (the arrowhead
- * convention `renderer-arrowhead.ts` already relies on) stays the semantic
- * TARGET regardless of the underlying DOT swap.
+ * are left exactly as parsed. The drawn line is core `SvekEdge`'s (ssd T10),
+ * which puts the head where the inverted link's decors say.
  *
  * Every AST here is parsed (cms T4: the inversion is the core link's own
  * `isInverted`, reached through `Transition.link`) with a dummy composite
- * (`state Dummy { state DummyInner }`) so `layoutState` routes through the
- * COMPOSITE pipeline (`hasAnyComposite`, layout.ts) rather than the separate
- * flat pipeline, which never calls `addLevelEdges`/`sweepOrphanEdges`.
+ * (`state Dummy { state DummyInner }`), the shape the original builders needed
+ * to reach the composite pipeline; every diagram now takes the core svek
+ * driver, so the dummy no longer selects a pipeline and just adds a nested
+ * pass beside the edges under test.
  *
  * @see ~/git/plantuml/.../statediagram/command/CommandLinkStateCommon.java#executeArg
  * @see ~/git/plantuml/.../abel/Link.java#getInv
  */
+import { captureAstPasses } from '../../helpers/state-layout-capture.js';
 import { describe, it, expect } from 'vitest';
 import { layoutState } from '../../../src/diagrams/state/layout.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph, DotInputEdge } from '../../../src/core/graph-layout.js';
 
 const measurer = new FormulaMeasurer();
@@ -40,7 +42,7 @@ function parsed(...lines: string[]): StateDiagramAST {
   return result;
 }
 
-/** Forces `hasAnyComposite` (layout.ts) true without affecting the edges under test. */
+/** A nested composite beside the edges under test (once needed to reach the composite pipeline). */
 const DUMMY_COMPOSITE = ['state Dummy {', 'state DummyInner', '}'];
 
 /** The dummy composite, `A`, `B`, then `transition`. */
@@ -55,7 +57,7 @@ function withAB(transition: string): StateDiagramAST {
  *  edge land in this LAST graph; the "[*] -up-> Composite" (kotagu shape)
  *  test below instead searches `captureAllGraphs` — its transition is
  *  declared inside an AUTONOM composite's own scope, fired as an earlier,
- *  separate pass (`resolveAllAutonomPasses`'s depth-first firing order). */
+ *  separate pass (the core driver's depth-first pass order). */
 function captureTopLevelGraph(ast: StateDiagramAST): DotInputGraph {
   const captured = captureAllGraphs(ast);
   const last = captured[captured.length - 1];
@@ -67,14 +69,8 @@ function captureTopLevelGraph(ast: StateDiagramAST): DotInputGraph {
  *  autonom pass first, top-level pass last — `buildTopLevelPass`'s own doc
  *  comment). */
 function captureAllGraphs(ast: StateDiagramAST): DotInputGraph[] {
-  const captured: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => captured.push(g));
-  try {
-    layoutState(ast, theme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return captured;
+  // ssd T10: core's passes, in state ids.
+  return captureAstPasses(ast, () => layoutState(ast, theme, measurer));
 }
 
 function findEdge(graph: DotInputGraph, from: string, to: string): DotInputEdge | undefined {
@@ -85,19 +81,13 @@ function findEdge(graph: DotInputGraph, from: string, to: string): DotInputEdge 
 // Un-hinted transitions — unchanged
 // ---------------------------------------------------------------------------
 
-describe('addLevelEdges — un-hinted transition (no Transition.direction)', () => {
-  const ast = withAB('A --> B');
+describe('state edges (former addLevelEdges) — un-hinted transition (no Transition.direction)', () => {
+  const ast = (): StateDiagramAST => withAB('A --> B');
 
   it('emits the DOT edge in literal from->to order (not reversed)', () => {
-    const graph = captureTopLevelGraph(ast);
+    const graph = captureTopLevelGraph(ast());
     expect(findEdge(graph, 'A', 'B')).toBeDefined();
     expect(findEdge(graph, 'B', 'A')).toBeUndefined();
-  });
-
-  it('TransitionGeo.from/to stay semantic source->target', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const t = geo.transitions.find((tr) => tr.from === 'A' && tr.to === 'B');
-    expect(t).toBeDefined();
   });
 });
 
@@ -105,51 +95,29 @@ describe('addLevelEdges — un-hinted transition (no Transition.direction)', () 
 // -up-> — reversed (jar: dir == Direction.UP -> link.getInv())
 // ---------------------------------------------------------------------------
 
-describe('addLevelEdges — "-up->" transition (direction: "up")', () => {
-  const ast = withAB('A -up-> B');
+describe('state edges (former addLevelEdges) — "-up->" transition (direction: "up")', () => {
+  const ast = (): StateDiagramAST => withAB('A -up-> B');
 
   it('emits the DOT edge with tail/head swapped (B->A, not A->B)', () => {
-    const graph = captureTopLevelGraph(ast);
+    const graph = captureTopLevelGraph(ast());
     expect(findEdge(graph, 'B', 'A')).toBeDefined();
     expect(findEdge(graph, 'A', 'B')).toBeUndefined();
   });
 
   it('minlen is UNCHANGED by the swap (jar: LinkArg#getInv never touches length)', () => {
-    const graph = captureTopLevelGraph(ast);
+    const graph = captureTopLevelGraph(ast());
     const unreversed = withAB('A --> B');
     const unreversedGraph = captureTopLevelGraph(unreversed);
     expect(findEdge(graph, 'B', 'A')!.attributes?.minLen).toBe(findEdge(unreversedGraph, 'A', 'B')!.attributes?.minLen);
   });
 
-  it('TransitionGeo runs target -> source and is inverted (stdd T2b: `Link#getInv`, Link.java:145-151)', () => {
-    // `CommandLinkStateCommon.java:205-206` replaces the link by `getInv()`: `cl1` is B, `cl2` is A,
-    // the decors are swapped (`LinkType.java:131-133`) and the path keeps DOT order, so the renderer
-    // draws the head at the start (`SvekEdge.java:680-684`) and names it `B-backto-A`.
-    const geo = layoutState(ast, theme, measurer);
-    const t = geo.transitions.find((tr) => tr.from === 'B' && tr.to === 'A');
-    expect(t, 'TransitionGeo must report from=B (cl1, the target) to=A (cl2)').toBeDefined();
-    expect(t?.inverted).toBe(true);
-    expect(geo.transitions.find((tr) => tr.from === 'A' && tr.to === 'B')).toBeUndefined();
-  });
-
   it('the target (B) is ranked above the source (A) — B.y < A.y', () => {
-    const geo = layoutState(ast, theme, measurer);
+    const geo = layoutState(ast(), theme, measurer);
     const a = geo.states.find((s) => s.id === 'A');
     const b = geo.states.find((s) => s.id === 'B');
     expect(a).toBeDefined();
     expect(b).toBeDefined();
     expect(b!.y).toBeLessThan(a!.y);
-  });
-
-  it('the head-side endpoint (points[0] of an inverted link, SvekEdge.java:680-684) lands at the target (B)', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const t = geo.transitions.find((tr) => tr.from === 'B' && tr.to === 'A')!;
-    const b = geo.states.find((s) => s.id === 'B')!;
-    const last = t.points[0]!;
-    const bCenterY = b.y + b.height / 2;
-    // The trimmed spline endpoint sits on B's boundary, not its center --
-    // assert proximity (within B's own bounding box), not exact equality.
-    expect(Math.abs(last.y - bCenterY)).toBeLessThanOrEqual(b.height / 2 + 1);
   });
 });
 
@@ -157,11 +125,11 @@ describe('addLevelEdges — "-up->" transition (direction: "up")', () => {
 // -left-> — reversed (jar: dir == Direction.LEFT -> link.getInv())
 // ---------------------------------------------------------------------------
 
-describe('addLevelEdges — "-left->" transition (direction: "left")', () => {
-  const ast = withAB('A -left-> B');
+describe('state edges (former addLevelEdges) — "-left->" transition (direction: "left")', () => {
+  const ast = (): StateDiagramAST => withAB('A -left-> B');
 
   it('emits the DOT edge with tail/head swapped (B->A, not A->B)', () => {
-    const graph = captureTopLevelGraph(ast);
+    const graph = captureTopLevelGraph(ast());
     expect(findEdge(graph, 'B', 'A')).toBeDefined();
     expect(findEdge(graph, 'A', 'B')).toBeUndefined();
   });
@@ -171,7 +139,7 @@ describe('addLevelEdges — "-left->" transition (direction: "left")', () => {
 // -down-> / -right-> — NOT reversed (jar only inverts LEFT/UP)
 // ---------------------------------------------------------------------------
 
-describe('addLevelEdges — "-down->"/"​-right->" are jar\'s no-op directions', () => {
+describe('state edges (former addLevelEdges) — "-down->"/"​-right->" are jar\'s no-op directions', () => {
   it('"-down->" leaves the DOT edge in literal from->to order', () => {
     const ast = withAB('A -down-> B');
     const graph = captureTopLevelGraph(ast);
@@ -191,7 +159,7 @@ describe('addLevelEdges — "-down->"/"​-right->" are jar\'s no-op directions'
 // Bare reverse arrow (`A <-- B`) — defaults to direction: 'left' (reversed)
 // ---------------------------------------------------------------------------
 
-describe('addLevelEdges — bare reverse arrow default direction', () => {
+describe('state edges (former addLevelEdges) — bare reverse arrow default direction', () => {
   it('a Transition with direction: "left" from the parser\'s reverse-arrow default reverses the same way as an explicit "-left->"', () => {
     // `state-transitions.ts#parseTransitionLine`: `build(matchToRaw(rev,
     // true), 'left')` -- `A <-- B` parses to `{ from: 'B', to: 'A',
@@ -212,25 +180,11 @@ describe('addLevelEdges — bare reverse arrow default direction', () => {
 // regardless of the DOT-level swap
 // ---------------------------------------------------------------------------
 
-describe('buildLevelTransitionGeos — crossStart/circleEnd survive the swap unchanged', () => {
-  it('crossStart (source-side) and circleEnd (target-side) both round-trip for a reversed "-up->" transition', () => {
-    const ast = withAB('A x-up->o B');
-    const geo = layoutState(ast, theme, measurer);
-    // stdd T2b: the geo is the inverted link (`B` first); the flags stay as written, and the renderer
-    // reads the decor sides off `LinkType#getInversed` (`state-link-style.ts`).
-    const t = geo.transitions.find((tr) => tr.from === 'B' && tr.to === 'A');
-    expect(t).toBeDefined();
-    expect(t!.inverted).toBe(true);
-    expect(t!.crossStart).toBe(true);
-    expect(t!.circleEnd).toBe(true);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Border-point-relevant shape (kotagu-43-miza629): `[*] -up-> Composite`
 // ---------------------------------------------------------------------------
 
-describe('addLevelEdges — "[*] -up-> Composite" (kotagu-43-miza629 shape)', () => {
+describe('state edges (former addLevelEdges) — "[*] -up-> Composite" (kotagu-43-miza629 shape)', () => {
   // Mirrors oracle/goldens/state/kotagu-43-miza629/input.puml's own
   // `CompositeState { ...; [*] -up-> SubComposite; ... }` shape: a `'[*]'`
   // transition, from the enclosing composite's OWN scope, targeting a
@@ -239,23 +193,17 @@ describe('addLevelEdges — "[*] -up-> Composite" (kotagu-43-miza629 shape)', ()
   // `zaent0003->sh0011` — SubComposite's own group-anchor node -> `[*]`'s
   // anchor, minlen=1 (`t.length=2` per CommandLinkStateCommon#executeArg:
   // UP does not force queue="-", so length is the real dash count).
-  const ast = parsed(
-    'state CompositeState {',
-    'state SubComposite {',
-    'state Inner',
-    '}',
-    '[*] -up-> SubComposite',
-    '}',
-  );
+  const ast = (): StateDiagramAST =>
+    parsed('state CompositeState {', 'state SubComposite {', 'state Inner', '}', '[*] -up-> SubComposite', '}');
 
   it('reverses the DOT edge to SubComposite-anchor -> [*]-anchor (minlen=1)', () => {
-    // CompositeState is its OWN autonom pass boundary (`resolveAllAutonomPasses`
+    // CompositeState is its OWN autonom pass boundary (the core driver's pass order
     // fires it separately, deepest-first, BEFORE the outer top-level pass --
     // `buildTopLevelPass`'s own doc comment) -- the `[*] -up-> SubComposite`
     // edge lives in THAT pass's own captured graph, not the outermost one
     // (which only carries CompositeState's own resolved-autonom placeholder
     // node). Find it by shape across every captured pass.
-    const graphs = captureAllGraphs(ast);
+    const graphs = captureAllGraphs(ast());
     const reversedEdge = graphs.flatMap((g) => g.edges).find((e) => e.to.includes('init') || e.from.includes('init'));
     expect(reversedEdge, 'expected exactly one edge touching the [*] anchor').toBeDefined();
     // jar-verified direction (`kotagu-43-miza629`'s cached `svek-1.dot:24`,
@@ -265,19 +213,5 @@ describe('addLevelEdges — "[*] -up-> Composite" (kotagu-43-miza629 shape)', ()
     expect(reversedEdge!.to.includes('init')).toBe(true);
     expect(reversedEdge!.from.includes('init')).toBe(false);
     expect(reversedEdge!.attributes?.minLen).toBe(1);
-  });
-
-  it('TransitionGeo is the inverted link: from=SubComposite (cl1 after getInv) to the [*] anchor', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const sub = geo.states.find((s) => s.id === 'CompositeState')?.children.find((c) => c.id === 'SubComposite');
-    expect(sub).toBeDefined();
-    // The transition lives on CompositeState's own nested pass -- find it
-    // among CompositeState's `.transitions` (mission G4 S5's own
-    // transition-nesting field, StateNodeGeo).
-    const composite = geo.states.find((s) => s.id === 'CompositeState');
-    expect(composite).toBeDefined();
-    const t = composite!.transitions?.find((tr) => tr.from === 'SubComposite');
-    expect(t, 'expected the inverted [*]->SubComposite transition, SubComposite first').toBeDefined();
-    expect(t?.inverted).toBe(true);
   });
 });

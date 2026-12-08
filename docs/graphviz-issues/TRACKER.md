@@ -85,7 +85,9 @@ either diagnosed as correct-by-oracle, or reclassified as our work.
         runs on graphviz's DEFAULT CURVED routing where the jar runs ortho.
         `theme.linetype` is parsed and plumbed to the per-edge
         moveLabelToXlabel switch ONLY (state-dot-graph.ts:238,
-        state-composite-edge-label.ts:98, link-edge-attrs.ts:361) -- issue 16
+        state-composite-edge-label.ts:98, link-edge-attrs.ts:361; the two state
+        files retired in the state svek-driver step (#334), now core
+        svek-edge-texts.ts) -- issue 16
         wired the label half of the feature, the routing half was never
         wired. Upstream emits both attrs at DotStringFactory.java:161-169,
         between searchsize=500 (:154) and rankdir=LR (:171), exactly the gap
@@ -297,7 +299,8 @@ either diagnosed as correct-by-oracle, or reclassified as our work.
         cause).
 
         RULED OUT: (1) getMinXY's 2-decimal SVG-scrape quantization
-        (state-transition-label.ts#svgPrecision) -- bounded at <=0.005px,
+        (state-transition-label.ts#svgPrecision, retired in #334; now core
+        svek-edge-texts.ts) -- bounded at <=0.005px,
         two orders of magnitude too small. (2) labelShield
         (SvekEdge.java:353-356) -- proven 0 via jar's own cached DOT
         (WIDTH="54" matches this port's unshielded reservation exactly; a

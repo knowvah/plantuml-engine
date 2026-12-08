@@ -1,7 +1,7 @@
 /**
  * Note-on-entity DOT node + connector-edge construction for state diagrams
- * (mission A4 Phase L iter 9) — shared by both the flat (state-dot-graph.ts)
- * and composite (state-composite-pass.ts) DOT builders. A `StateDiagramAST`'s
+ * (mission A4 Phase L iter 9) — shared by the composite (state-composite-pass.ts)
+ * DOT builder and the core svek driver's note edges. A `StateDiagramAST`'s
  * `notes` array is diagram-wide (no State-tree membership of its own), so
  * this module is factored out of both consumers rather than duplicated —
  * unlike class/state's D1 duplication (which is about NOT sharing across
@@ -35,15 +35,13 @@ import type { DotInputNode } from '../../core/graph-layout.js';
 import type { FontConfiguration, FontStyle } from '../../core/klimt/shape/UText.js';
 import { buildNoteBody } from '../../core/svek/image/leaf-sizing.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
-import { measureLinkNoteDim, type PureNoteTextDim } from '../../core/svek/image/EntityImageNoteLink.js';
-import type { RoseNoteDim } from '../../core/rose-note-dim.js';
-import { splitEdgeLabelEmbeds } from '../../core/svek/edge-label-embed.js';
+import { type PureNoteTextDim } from '../../core/svek/image/EntityImageNoteLink.js';
 // SI30 T5: the SAME per-run size/dy/tab-stop conversion the header/body
 // path uses -- one core-vs-state-local seam, not a second one for notes
 // (`state-sizing-creole.ts#toStyledLine`'s own doc comment).
 import { stateCreoleBlock, type StateStyledTextLine } from './state-sizing-creole.js';
 import type { StateUrl } from './state-geo-types.js';
-import { stateUrlOf } from './state-sizing.js';
+import { stateUrlOf } from './state-url.js';
 import { noteStripesOf, type NoteStripeCtx, type StateNoteStripes } from './state-note-stripes.js';
 
 /**
@@ -69,6 +67,7 @@ import { NOTE_FONT_SIZE } from '../../core/klimt/font/FontParam.js';
 import { OPALE_MARGIN_X1 as NOTE_MARGIN_X1 } from '../../core/svek/image/Opale.js';
 import { OPALE_MARGIN_X2 as NOTE_MARGIN_X2 } from '../../core/svek/image/Opale.js';
 import { OPALE_MARGIN_Y as NOTE_MARGIN_Y } from '../../core/svek/image/Opale.js';
+import { NOTE_EDGE_ID_PREFIX } from './state-endpoint-ids.js';
 
 /** One measured line's own styled runs (SI30 T5: {@link StateStyledTextLine},
  *  the SAME per-run size/dy shape the header/body path draws with) — the
@@ -136,24 +135,7 @@ export function measureNote(text: string, theme: Theme, measurer: StringMeasurer
 
 /**
  * The note body's PURE (un-padded) content dimension — the shared half of
- * {@link measureNote} above. Exported as the
- * ready-made `pureText` strategy for `core/svek/image/EntityImageNoteLink.ts
- * #measureLinkNoteDim` (`shared-seam-extraction`/SI27's D1 extension point).
- * sne T2a wires it, in all three callers at once, for a link note whose body
- * opens an embed ({@link measureStateLinkNoteDim}); an embed-free one is still
- * NOT wired into `state-composite-edge-label.ts`'s own `measureLinkNoteDim`
- * call this task, because `state-dot-graph.ts` (the FLAT pipeline's
- * byte-identical call, `computeEdgeLabelBox`, out of this task's write-set)
- * would then diverge from it — wiring only one of the two note-on-link call
- * sites breaks sizer/renderer LOCKSTEP (D1) between the flat and composite
- * pipelines, worse than the naive-default status quo both already share.
- * `state-composite-edge-label.ts`'s own SI28-flagged "duplicate" was already
- * resolved by SI27 into `EntityImageNoteLink.ts`'s one shared body (this
- * file's own top-of-file comment); the ONLY remaining gap is that shared
- * body's naive default for state, and closing it is a task for whoever owns
- * BOTH `state-dot-graph.ts` and `state-composite-edge-label.ts` at once. A
- * no-op today regardless: `EntityImageNoteLink.ts`'s own doc comment records
- * that no `note ... on link` fixture in the corpus carries creole markup. */
+ * {@link measureNote} above. A link note's box is core's (`EntityImageNoteLink`, drawn through `SvekEdge`; ssd T10). */
 export function measureNotePureText(
   text: string,
   fontFamily: string,
@@ -167,34 +149,6 @@ export function measureNotePureText(
   const opts = sprites === undefined ? undefined : { atomImageResolverFor: makeAtomImageResolverFor(sprites) };
   const dim = buildNoteBody(text, font, opts).calculateDimension(new MeasurerStringBounder(measurer));
   return { width: dim.getWidth(), height: dim.getHeight() };
-}
-
-/**
- * sne T2a (issue #168): a `note on link`'s box, `EntityImageNoteLink#calculateDimensionSlow`
- * (`EntityImageNoteLink.java:69-73`). Its `ComponentRoseNote` builds the body as an entity note does,
- * `BodyFactory.create3` (`AbstractTextualComponent.java:88-89`, `enhanced` is `true` at `ComponentRoseNote.java:68`),
- * so a body that opens an embed is sized by {@link measureNotePureText}. An embed-free body keeps the core's naive
- * default byte for byte (D2; the reason it was never wired is the doc comment above). One function for the flat, the
- * composite and the render-time callers, which must agree (D1 lockstep).
- */
-export function measureStateLinkNoteDim(text: string, fontFamily: string, measurer: StringMeasurer): RoseNoteDim {
-  const embeds = splitEdgeLabelEmbeds(text.split('\n')) !== undefined;
-  return measureLinkNoteDim(
-    text,
-    { family: fontFamily },
-    measurer,
-    embeds ? (body, m) => measureNotePureText(body, fontFamily, m) : undefined,
-  );
-}
-
-/** sne T2a: a `note on link` body's stripes, as {@link measureNote} builds an entity note's (`undefined` when no line
- *  opens an embed). */
-export function linkNoteStripes(
-  text: string,
-  fontFamily: string,
-  measurer: StringMeasurer,
-): StateNoteStripes | undefined {
-  return noteStripesOf(text.split('\n'), noteCreoleCtx({ fontFamily }, measurer));
 }
 
 /** `SkinParam#getTabSize` default (`SkinParam.java:1073`) — notes have no
@@ -284,8 +238,6 @@ export interface NoteEdgeCandidate {
   target: string;
   fromNote: boolean;
   minLen: number;
-  /** {@link NoteSpec.opalisable}, for the line drawn in the notch's stead. */
-  opalisable: boolean;
   /** The note's `GMN<n>` quark name (`CommandFactoryNoteOnEntity.java:327`), in the line's id. */
   gmnName: string;
   /** The `Link` ctor's tick, right after the note's (`Link.java:135`). */
@@ -300,8 +252,6 @@ export interface NoteSpec {
   id: string;
   /** `StateNodeGeo.noteLines`. */
   lines: readonly StateStyledTextLine[];
-  /** `GraphvizImageBuilder#isOpalisable`: the `__noteedge_<id>` connector may become its notch. */
-  opalisable: boolean;
   creationIndex?: number;
   color?: string;
   /** stdd T3d: `EntityImageNote.java:194,204-205` `ug.startUrl(getEntity().getUrl99())`. */
@@ -320,12 +270,11 @@ export interface ScopeNoteParts {
 const GMN_PREFIX = 'GMN';
 
 /** {@link NoteSpec} of `note`, from its own {@link measureNote}. */
-function noteSpecOf(note: StateNote, m: NoteMeasurement, opalisable: boolean): NoteSpec {
+function noteSpecOf(note: StateNote, m: NoteMeasurement): NoteSpec {
   return {
     kind: 'note',
     id: note.id,
     lines: m.lines,
-    opalisable,
     ...(note.creationIndex !== undefined ? { creationIndex: note.creationIndex } : {}),
     ...(note.color !== undefined ? { color: note.color } : {}),
     ...(m.url !== undefined ? { url: m.url } : {}),
@@ -365,7 +314,6 @@ function buildScopeParts(
   scopeNotes: readonly StateNote[],
   measurements: Map<string, NoteMeasurement>,
   rankdir: 'TB' | 'LR',
-  isOpalisable: (note: StateNote) => boolean,
 ): ScopeNoteParts {
   const nodes: DotInputNode[] = [];
   const candidates: NoteEdgeCandidate[] = [];
@@ -373,32 +321,20 @@ function buildScopeParts(
   for (const note of scopeNotes) {
     const m = measurements.get(note.id)!;
     nodes.push({ id: note.id, width: m.width, height: m.height });
-    const opalisable = isOpalisable(note);
-    specs.push(noteSpecOf(note, m, opalisable));
+    specs.push(noteSpecOf(note, m));
     if (note.target === undefined || note.position === undefined) continue; // freestanding — no connector
     const dir = NOTE_EDGE[rotateForRankdir(note.position, rankdir)];
     candidates.push({
-      id: `__noteedge_${note.id}`,
+      id: `${NOTE_EDGE_ID_PREFIX}${note.id}`,
       noteId: note.id,
       target: note.target,
       fromNote: dir.fromNote,
       minLen: dir.minLen,
-      opalisable,
       gmnName: `${GMN_PREFIX}${(note.creationIndex ?? 1) - 1}`,
       ...(note.creationIndex !== undefined ? { creationIndex: note.creationIndex + 1 } : {}),
     });
   }
   return { nodes, candidates, specs };
-}
-
-/** `GraphvizImageBuilder#isOpalisable` (`GraphvizImageBuilder.java:133-148`):
- *  not under `strictUml`, the note's only link, and that link's other end no
- *  note. A note another note targets holds a second link. */
-function noteOpalisable(notes: readonly StateNote[], theme: Theme): (note: StateNote) => boolean {
-  const ids = new Set(notes.map((n) => n.id));
-  const targets = new Set(notes.map((n) => n.target));
-  return (note) =>
-    theme.strictUml !== true && note.target !== undefined && !ids.has(note.target) && !targets.has(note.id);
 }
 
 /**
@@ -415,10 +351,9 @@ export function buildNoteGraphPartsByScope(
 ): Map<string, ScopeNoteParts> {
   const measurements = measureAllNotes(notes, theme, measurer);
   const byScope = partitionByScope(notes);
-  const isOpalisable = noteOpalisable(notes, theme);
   const out = new Map<string, ScopeNoteParts>();
   for (const [scopeId, scopeNotes] of byScope) {
-    out.set(scopeId, buildScopeParts(scopeNotes, measurements, rankdir, isOpalisable));
+    out.set(scopeId, buildScopeParts(scopeNotes, measurements, rankdir));
   }
   return out;
 }
@@ -431,7 +366,7 @@ export function buildNoteGraphPartsByScope(
 export interface NoteEdgeSweepTarget {
   nodes: readonly { id: string }[];
   edges: { id: string; from: string; to: string; attributes?: { minLen?: number } }[];
-  /** The candidates this pass attached (`state-note-lines.ts#noteLinesOf`). */
+  /** The candidates this pass attached: the join of each note link to its core line (`state-svek-composite.ts`). */
   noteLinks?: NoteEdgeCandidate[];
 }
 
@@ -439,7 +374,7 @@ export interface NoteEdgeSweepTarget {
  * Attempt every not-yet-consumed note-edge candidate against THIS pass's own
  * node set, resolving the host id via `resolveTarget` (the caller's
  * `resolveEndpoint`, e.g. redirecting a cluster composite to its zaent
- * anchor) — mirrors `state-composite-pass.ts#sweepOrphanEdges`'s
+ * anchor) — mirrors the former `sweepOrphanEdges`'s (retired by #334)
  * opportunistic per-pass attach model 1:1 (same upstream mechanism: a note's
  * `Link` is attempted at every `GraphvizImageBuilder#buildImage` pass and
  * silently dropped where an endpoint has no `SvekNode`). A candidate's OWN
@@ -464,9 +399,7 @@ export function sweepOrphanNoteEdges(
       to: cand.fromNote ? hostId : cand.noteId,
       attributes: { minLen: cand.minLen },
     });
-    // `GraphvizImageBuilder.java:245-259`: a group has no `SvekNode`, so a note on a
-    // cluster composite (its zaent point here) keeps its line.
-    (acc.noteLinks ??= []).push(hostId === cand.target ? cand : { ...cand, opalisable: false });
+    (acc.noteLinks ??= []).push(cand);
     consumed.add(cand);
   }
 }

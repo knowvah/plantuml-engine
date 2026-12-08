@@ -16,8 +16,9 @@ const render = (skin: string): string =>
   renderSync(`@startuml\n${skin}${BODY}@enduml`, { measurer: new DeterministicMeasurer() });
 const rootG = (svg: string): string => /<g[^>]*>/.exec(svg.slice(svg.indexOf('<defs')))?.[0] ?? '';
 
-// sha256 of the pre-change render of the unset diagram (D4: byte-identical).
-const UNSET_SHA256 = '170a435c897b96f207b09b4414b9cdcee39aab07c9cdbde8e76bb9308710de01';
+// sha256 of the pre-change render of the unset diagram (D4: byte-identical). Re-pinned at ssd T9: core `SvekEdge`
+// writes the line's stroke as the jar's `style` and the label's `fill` before `font-size`; every value is unchanged.
+const UNSET_SHA256 = '5bb06d23b63df790033db99fa1489184354a8aeb28d7018d1cf9dddc10462e5b';
 
 describe('state skinparam lengthAdjust', () => {
   it('none: root group has no lengthAdjust and no text has textLength (SvgGraphics.java:155-158,703)', () => {

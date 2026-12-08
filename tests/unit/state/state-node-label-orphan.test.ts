@@ -8,11 +8,8 @@ import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { State, StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
-import {
-  computeHiddenIds,
-  computeRemovedIds,
-  filterRemovedEntities,
-} from '../../../src/diagrams/state/state-directives.js';
+import { computeRemovedIds, filterRemovedEntities } from '../../../src/diagrams/state/state-directives.js';
+import { hiddenStateIds } from '../../helpers/state-model.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 
 const NODE_SKINPARAM = [{ key: 'statediagramedgelabelstyle', value: 'node', position: 0, order: 0 }];
@@ -31,20 +28,20 @@ function ids(states: readonly State[]): string[] {
 // through `Entity#isHidden`/`isRemoved`; these cases drive it with `hide`/`remove` lines instead of hand-made sets.
 describe('snl T6: CucaDiagram#isOrphanedTransitionLabel', () => {
   it('holds when either end is hidden or removed, and only for transitionLabel leaves', () => {
-    expect([...computeHiddenIds(parse(['A --> B : go']))]).toEqual([]);
-    expect([...computeHiddenIds(parse(['A --> B : go', 'hide B']))].sort()).toEqual(['B', LABEL]);
+    expect([...hiddenStateIds(parse(['A --> B : go']))]).toEqual([]);
+    expect([...hiddenStateIds(parse(['A --> B : go', 'hide B']))].sort()).toEqual(['B', LABEL]);
     expect([...computeRemovedIds(parse(['A --> B : go', 'remove A']))].sort()).toEqual(['A', LABEL]);
   });
 
   it('holds when the other end sits in a hidden parent (Entity#isHidden)', () => {
     const ast = parse(['state P {', 'state B', '}', 'A --> B : go', 'hide P']);
-    expect([...computeHiddenIds(ast)].sort()).toEqual(['B', 'P', LABEL]);
+    expect([...hiddenStateIds(ast)].sort()).toEqual(['B', 'P', LABEL]);
   });
 
   it('is empty for a diagram without node style', () => {
     const block: UmlSource = { lines: ['A --> B : go', 'hide A', 'remove B'], type: 'state' };
     const ast = parseAst(statePlugin, block);
-    expect([...computeHiddenIds(ast)]).toEqual(['A']);
+    expect([...hiddenStateIds(ast)]).toEqual(['A']);
     expect([...computeRemovedIds(ast)]).toEqual(['B']);
   });
 });
@@ -52,7 +49,7 @@ describe('snl T6: CucaDiagram#isOrphanedTransitionLabel', () => {
 describe('snl T6: the hide and remove folds take the label with its host', () => {
   it('hide B: the label is hidden AND removed (the cross, CucaDiagram.java:827)', () => {
     const ast = parse(['A --> B : go', 'hide B']);
-    expect([...computeHiddenIds(ast)].sort()).toEqual(['B', LABEL]);
+    expect([...hiddenStateIds(ast)].sort()).toEqual(['B', LABEL]);
     expect([...computeRemovedIds(ast)]).toEqual([LABEL]);
     const kept = filterRemovedEntities(ast);
     expect(ids(kept.states)).toEqual(['A', 'B']);

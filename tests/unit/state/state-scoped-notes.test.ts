@@ -12,11 +12,11 @@ import { parseState } from '../../../src/diagrams/state/parser.js';
 import { layoutState } from '../../../src/diagrams/state/layout.js';
 import { classifyDiagram } from '../../../src/diagrams/state/state-composite-classify.js';
 import { noteFlatLinks, noteScopesOf, hasLocalContent } from '../../../src/diagrams/state/state-composite-detect.js';
-import type { NoteEdgeCandidate, NoteSpec } from '../../../src/diagrams/state/state-note-layout.js';
-import { moveNotesToCreationOrder, noteLineGeo, noteLinesOf } from '../../../src/diagrams/state/state-note-lines.js';
 import type { StateDiagramAST, StateNote } from '../../../src/diagrams/state/ast.js';
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
+import { rootLinesOf } from '../../helpers/state-layout-capture.js';
+import { linkNoteText } from '../../helpers/state-model.js';
 
 function block(...lines: string[]): UmlSource {
   return { lines, type: 'state' };
@@ -105,12 +105,12 @@ describe('note body lines (`BlocLines#removeEmptyColumns`, `BlocLines.java:234-2
 
   it('applies to a link note, keeping its relative indent', () => {
     const parsed = ast('A --> B', 'note on link', ' aaa', '  bbb', 'end note');
-    expect(parsed.transitions[0]?.linkNote).toBe('aaa\n bbb');
+    expect(linkNoteText(parsed.transitions[0])).toBe('aaa\n bbb');
   });
 
   it('trims a one-line link note', () => {
     const parsed = ast('A --> B', 'note on link :   aaa  ');
-    expect(parsed.transitions[0]?.linkNote).toBe('aaa');
+    expect(linkNoteText(parsed.transitions[0])).toBe('aaa');
   });
 });
 
@@ -197,9 +197,13 @@ describe('notes in the geometry tree (rows `state__probe-note-in-*`)', () => {
     const geo = geometry('state A {', 'state B', '}', 'note left of A : k', 'C --> B');
     const note = geo.states.find((s) => s.kind === 'note')!;
     expect(note.noteOpale).toBeUndefined();
-    const line = geo.transitions.find((t) => t.noteLinkId !== undefined)!;
-    expect(line.noteLinkId).toBe('GMN5-A');
-    expect(line.creationIndex).toBe(7);
+    // The note's link is a core line of the root pass: `lnk7`, from the note (`GMN5`) to `A`.
+    expect(rootLinesOf(geo).find((l) => l.from === 'GMN5')).toEqual({
+      uid: 'lnk7',
+      from: 'GMN5',
+      to: 'A',
+      hidden: false,
+    });
   });
 
   it('a composite inks a `||` separator past its own box (`LimitFinder.java:179-182`)', () => {
@@ -207,105 +211,5 @@ describe('notes in the geometry tree (rows `state__probe-note-in-*`)', () => {
     const geo = geometry('state A {', 'state B', '||', 'state C', '}');
     expect(geo.states[0]!.separators?.[0]?.y2).toBeCloseTo(109, 2);
     expect(geo.totalHeight).toBe(124);
-  });
-});
-
-describe('moveNotesToCreationOrder (`GraphvizImageBuilder.java:348-355`)', () => {
-  const spec = (id: string, creationIndex?: number): NoteSpec => ({
-    kind: 'note',
-    id,
-    lines: [],
-    opalisable: false,
-    ...(creationIndex !== undefined ? { creationIndex } : {}),
-  });
-  const ids = (x: string): string => x;
-
-  it('moves a note ahead of the first sibling created after it', () => {
-    const list = ['B', 'C', 'N'];
-    moveNotesToCreationOrder(
-      list,
-      ids,
-      [spec('N', 2)],
-      [
-        { id: 'B', creationIndex: 3 },
-        { id: 'C', creationIndex: 4 },
-      ],
-    );
-    expect(list).toEqual(['N', 'B', 'C']);
-  });
-
-  it('keeps two notes in their own order', () => {
-    const list = ['B', 'N1', 'N2'];
-    moveNotesToCreationOrder(list, ids, [spec('N1', 1), spec('N2', 2)], [{ id: 'B', creationIndex: 3 }]);
-    expect(list).toEqual(['N1', 'N2', 'B']);
-  });
-
-  it('leaves a later note last, and one with no tick where it is', () => {
-    const list = ['B', 'N', 'M'];
-    moveNotesToCreationOrder(list, ids, [spec('N', 9), spec('M')], [{ id: 'B', creationIndex: 3 }]);
-    expect(list).toEqual(['B', 'N', 'M']);
-  });
-
-  it('passes over a node no sibling names', () => {
-    const list = ['clusterMember', 'B', 'N'];
-    moveNotesToCreationOrder(list, ids, [spec('N', 2)], [{ id: 'B', creationIndex: 3 }]);
-    expect(list).toEqual(['clusterMember', 'N', 'B']);
-  });
-});
-
-describe('noteLinesOf (`SvekEdge.java:769-770,833-834`)', () => {
-  const link = (over: Partial<NoteEdgeCandidate> = {}): NoteEdgeCandidate => ({
-    id: 'e',
-    noteId: 'n',
-    target: 'B',
-    fromNote: true,
-    minLen: 0,
-    opalisable: true,
-    gmnName: 'GMN2',
-    creationIndex: 4,
-    ...over,
-  });
-  const p = (n: number) => Array.from({ length: n }, (_, i) => ({ x: i, y: i }));
-  const ends = () => ({ from: 'n', to: 'B' });
-
-  it('draws nothing for one bezier on an opalisable note', () => {
-    expect(noteLinesOf([link()], () => ({ points: p(4) }), ends)).toEqual([]);
-  });
-
-  it('draws a line for more than one bezier', () => {
-    const [line] = noteLinesOf([link()], () => ({ points: p(7) }), ends);
-    expect(line).toMatchObject({ key: 'e', from: 'n', to: 'B', svgId: 'GMN2-B', creationIndex: 4 });
-    expect(noteLineGeo(line!, line!.points)).toMatchObject({ noteLinkId: 'GMN2-B', creationIndex: 4, from: 'n' });
-  });
-
-  it('draws a line for a note that is not opalisable, host first when the host leads', () => {
-    const [line] = noteLinesOf([link({ opalisable: false, fromNote: false })], () => ({ points: p(4) }), ends);
-    expect(line?.svgId).toBe('B-GMN2');
-  });
-
-  it('skips a link whose edge or endpoints the pass did not lay out', () => {
-    expect(noteLinesOf([link()], () => undefined, ends)).toEqual([]);
-    expect(
-      noteLinesOf(
-        [link({ opalisable: false })],
-        () => ({ points: p(4) }),
-        () => undefined,
-      ),
-    ).toEqual([]);
-  });
-
-  it('omits the tick when the note had none', () => {
-    const noTick: NoteEdgeCandidate = {
-      id: 'e',
-      noteId: 'n',
-      target: 'B',
-      fromNote: true,
-      minLen: 0,
-      opalisable: false,
-      gmnName: 'GMN0',
-    };
-    const [line] = noteLinesOf([noTick], () => ({ points: p(4) }), ends);
-    expect(line?.creationIndex).toBeUndefined();
-    expect(noteLineGeo(line!, line!.points).creationIndex).toBeUndefined();
   });
 });

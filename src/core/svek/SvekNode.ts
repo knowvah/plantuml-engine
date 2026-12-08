@@ -16,7 +16,7 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekNode.java:60-513
  */
 import type { Entity } from '../abel/Entity.js';
-import type { EntityPosition } from '../abel/EntityPosition.js';
+import { usePortP, type EntityPosition } from '../abel/EntityPosition.js';
 import type { Kal } from '../abel/Kal.js';
 import type { Together } from '../abel/Together.js';
 import { Direction } from '../abel/Direction.js';
@@ -53,7 +53,17 @@ export interface SvekNodeImage {
   getMaxWidthFromLabelForEntryExit?(stringBounder: StringBounder): number;
   /** `EntityImageLollipopInterface#addImpact`. */
   addImpact?(angle: number): void;
+  /** Port-only: each nested svek pass this image draws, at the corner `drawU` draws it (`PassVisitor`). Retired by
+   *  #302/#303 with it. */
+  walkPasses?(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void;
 }
+
+/**
+ * Port-only: called once per nested svek pass with the corner its `drawU` translates it to, relative to where the
+ * walk started. An engine whose images cannot draw yet (state, ssd D3) draws each pass's lines there. Retired by
+ * #302/#303, when state's clusters and leaves draw through core and `drawU` reaches every pass itself.
+ */
+export type PassVisitor = (pass: SvekNodeImage, x: number, y: number) => void;
 
 /** `appendShapeInternal`'s shapes. @see SvekNode.java:313-338 */
 const DOT_SHAPE: Partial<Record<ShapeType, DotInputNodeShape>> = {
@@ -75,9 +85,15 @@ const SHIELDABLE: ReadonlySet<ShapeType> = new Set([
   ShapeType.RECTANGLE_WITH_CIRCLE_INSIDE,
 ]);
 
-/** `appendLabelHtmlSpecialForPort`: the label width less this, floored at {@link MIN_PORT_PAD}. @see SvekNode.java:195 */
+/**
+ * `appendLabelHtmlSpecialForPort`: a label wider than this takes the HTML table, padded by the label less this and
+ * floored at {@link MIN_PORT_PAD}; a narrower one, the plain rect. The jar's pin (`oracle/pin.json`, `b066ee08c31`
+ * `SvekNode.java:180-186`) has the gate; upstream `3ab290b8c93` (#1236) removed it after the pin.
+ */
+// Code review: SvekNode.ts mixes Java line numbers from oracle pin b066ee08c31 (port-label gate) with working-tree
+// numbers elsewhere. Revisit if oracle/pin.json advances past 3ab290b8c93; drop the gate and re-point all cites then.
 const PORT_LABEL_INSET = 40;
-/** @see SvekNode.java:199-200 */
+/** @see SvekNode.java:190-191 (at the pin) */
 const MIN_PORT_PAD = 10;
 
 /** `drawKals`' order. @see SvekNode.java:438-441 */
@@ -157,8 +173,19 @@ export class SvekNode {
     return this.getDimImage().getHeight();
   }
 
-  /** The node the DOT names for this leaf (module comment). @see SvekNode.java:132-172 */
+  /**
+   * The node the DOT names for this leaf (module comment). Port-only, by the seam: a `usePortP` entity carries
+   * `isPort`, so the emitter writes the `:P` the jar's `Link#getEntityPort` puts on its line ends
+   * (`Link.java:227-231`) whatever its shape.
+   * @see SvekNode.java:132-172
+   */
   appendShape(stringBounder: StringBounder): DotInputNode {
+    const node = this.appendShapeOfType(stringBounder);
+    return usePortP(this.entityPosition) ? { ...node, isPort: true } : node;
+  }
+
+  /** @see SvekNode.java:132-172 */
+  private appendShapeOfType(stringBounder: StringBounder): DotInputNode {
     if (this.type === ShapeType.RECTANGLE_HTML_FOR_PORTS) return this.appendLabelHtmlSpecialForLink(stringBounder);
     if (this.type === ShapeType.RECTANGLE_PORT) return this.appendLabelHtmlSpecialForPort(stringBounder);
     if (this.type === ShapeType.RECTANGLE_WITH_CIRCLE_INSIDE) return this.appendHtml();
@@ -191,10 +218,16 @@ export class SvekNode {
     return this.image.getMaxWidthFromLabelForEntryExit(stringBounder);
   }
 
-  /** `PORT="P"` cell between two blank rows `fullWidth` wide. @see SvekNode.java:193-213 */
+  /** @see SvekNode.java:180-186 (at the pin, {@link PORT_LABEL_INSET}) */
   private appendLabelHtmlSpecialForPort(stringBounder: StringBounder): DotInputNode {
     const width2 = Math.trunc(this.getMaxWidthFromLabelForEntryExit(stringBounder));
-    const fullWidth = Math.max(width2 - PORT_LABEL_INSET, MIN_PORT_PAD);
+    if (width2 > PORT_LABEL_INSET) return this.appendLabelHtmlSpecialForPortHtml(width2 - PORT_LABEL_INSET);
+    return this.appendLabelHtmlSpecialForPortBasic();
+  }
+
+  /** `PORT="P"` cell between two blank rows `fullWidth` wide. @see SvekNode.java:189-205 (at the pin) */
+  private appendLabelHtmlSpecialForPortHtml(width: number): DotInputNode {
+    const fullWidth = Math.max(width, MIN_PORT_PAD);
     return {
       id: this.uid,
       width: this.getWidth(),
@@ -203,6 +236,11 @@ export class SvekNode {
       isPort: true,
       portPad: fullWidth,
     };
+  }
+
+  /** `shape=rect,label=""` at the image's size. @see SvekNode.java:207-220 (at the pin) */
+  private appendLabelHtmlSpecialForPortBasic(): DotInputNode {
+    return { id: this.uid, width: this.getWidth(), height: this.getHeight(), shape: 'rect' };
   }
 
   /** @see SvekNode.java:215-224 */

@@ -211,7 +211,6 @@ describe('measureNote / renderStateNoteFreestanding — <sub> per-run size+dy (S
       width: m.width,
       height: m.height,
       children: [],
-      transitions: [],
       noteLines: m.lines,
     };
     const svg = renderStateNoteFreestanding(geo, defaultTheme);

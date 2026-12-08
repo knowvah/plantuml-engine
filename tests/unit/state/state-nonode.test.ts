@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
-import { TransitionLink } from '../../../src/diagrams/state/state-link-style.js';
 import { parseTransitionLine } from '../../../src/diagrams/state/state-transitions.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { parseAst } from '../../helpers/parse-ast.js';
@@ -35,12 +34,12 @@ describe('snl T2: nonode in state', () => {
   });
 
   it('nonode,dashed is dashed with no specific colour', () => {
-    const link = new TransitionLink({ arrowStyle: 'nonode,dashed' });
+    // The core link the parse built (`CommandLinkStateCommon.java:208` applies the bracket style).
+    const linkOf = (line: string) => parse([line]).transitions[0]!.link!;
+    const link = linkOf('A -[nonode,dashed]-> B');
     expect(link.getSpecificColor()).toBeUndefined();
     expect(link.useNodeStyle()).toBe(false);
-    expect(link.getType().getStyle().toString()).toBe(
-      new TransitionLink({ arrowStyle: 'dashed' }).getType().getStyle().toString(),
-    );
+    expect(link.getType().getStyle().toString()).toBe(linkOf('A -[dashed]-> B').getType().getStyle().toString());
   });
 });
 

@@ -657,10 +657,6 @@
       "upstream": "Stereotag"
     },
     {
-      "file": "src/diagrams/state/ast.ts",
-      "upstream": "SvekEdge"
-    },
-    {
       "file": "src/diagrams/state/renderer-box-symbol.ts",
       "upstream": "EntityImageState"
     },
@@ -669,12 +665,24 @@
       "upstream": "EntityImageState"
     },
     {
+      "file": "src/diagrams/state/renderer-box-zones.ts",
+      "upstream": "RoundedContainer"
+    },
+    {
+      "file": "src/diagrams/state/renderer-box-zones.ts",
+      "upstream": "RoundedNorth"
+    },
+    {
       "file": "src/diagrams/state/renderer-box.ts",
       "upstream": "EntityImageState"
     },
     {
       "file": "src/diagrams/state/renderer-box.ts",
       "upstream": "EntityImageStateCommon"
+    },
+    {
+      "file": "src/diagrams/state/renderer-composite-box.ts",
+      "upstream": "InnerStateAutonom"
     },
     {
       "file": "src/diagrams/state/renderer-pseudostate.ts",
@@ -693,12 +701,28 @@
       "upstream": "EntityImageSynchroBar"
     },
     {
+      "file": "src/diagrams/state/state-cluster-style.ts",
+      "upstream": "InnerStateAutonom"
+    },
+    {
       "file": "src/diagrams/state/state-commands-declarations.ts",
       "upstream": "Stereotag"
     },
     {
       "file": "src/diagrams/state/state-composite-autonom.ts",
-      "upstream": "GraphvizImageBuilder"
+      "upstream": "GroupMakerState"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-cluster.ts",
+      "upstream": "GroupMakerState"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-concurrent.ts",
+      "upstream": "ConcurrentStates"
+    },
+    {
+      "file": "src/diagrams/state/state-composite-concurrent.ts",
+      "upstream": "GroupMakerState"
     },
     {
       "file": "src/diagrams/state/state-composite-description-block.ts",
@@ -709,40 +733,24 @@
       "upstream": "Entity"
     },
     {
-      "file": "src/diagrams/state/state-composite-drawn-rects.ts",
-      "upstream": "Cluster"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-drawn-rects.ts",
-      "upstream": "SvekResult"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-edge-label.ts",
-      "upstream": "SvekEdge"
+      "file": "src/diagrams/state/state-composite-detect.ts",
+      "upstream": "GroupMakerState"
     },
     {
       "file": "src/diagrams/state/state-composite-header.ts",
       "upstream": "ClusterHeader"
     },
     {
-      "file": "src/diagrams/state/state-composite-pass-edges.ts",
-      "upstream": "GraphvizImageBuilder"
+      "file": "src/diagrams/state/state-composite-pass.ts",
+      "upstream": "GroupMakerState"
     },
     {
-      "file": "src/diagrams/state/state-dot-graph.ts",
-      "upstream": "DotStringFactory"
+      "file": "src/diagrams/state/state-composite-sizing.ts",
+      "upstream": "ConcurrentStates"
     },
     {
-      "file": "src/diagrams/state/state-dot-graph.ts",
-      "upstream": "GeneralImageBuilder"
-    },
-    {
-      "file": "src/diagrams/state/state-dot-graph.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/state/state-hidden.ts",
-      "upstream": "SvekResult"
+      "file": "src/diagrams/state/state-composite-sizing.ts",
+      "upstream": "InnerStateAutonom"
     },
     {
       "file": "src/diagrams/state/state-json-layout.ts",
@@ -757,28 +765,12 @@
       "upstream": "TextBlockCucaJSon"
     },
     {
-      "file": "src/diagrams/state/state-leaf-node.ts",
-      "upstream": "SvekNode"
-    },
-    {
-      "file": "src/diagrams/state/state-link-note-merge.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/state/state-note-attach.ts",
-      "upstream": "GraphvizImageBuilder"
-    },
-    {
-      "file": "src/diagrams/state/state-note-lines.ts",
-      "upstream": "GraphvizImageBuilder"
-    },
-    {
-      "file": "src/diagrams/state/state-note-lines.ts",
-      "upstream": "SvekEdge"
+      "file": "src/diagrams/state/state-render-colors.ts",
+      "upstream": "EntityImageStateCommon"
     },
     {
       "file": "src/diagrams/state/state-render-colors.ts",
-      "upstream": "EntityImageStateCommon"
+      "upstream": "RoundedSouth"
     },
     {
       "file": "src/diagrams/state/state-sizing.ts",

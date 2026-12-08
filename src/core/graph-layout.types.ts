@@ -296,8 +296,8 @@ export interface DotInputEdge {
     /**
      * G20b (`docs/graphviz-issues/16-edge-xlabel-position-not-in-getlayout
      * .md`, SI31 T1): `label` moved to `xlabel` under `linetype ortho`
-     * (`state-dot-graph.ts#moveLabelToXlabel`, `class-dot-edges.ts
-     * #moveLabelToXlabel` — both mirror `SvekEdge.java:433-437`'s
+     * (`class-dot-edges.ts#moveLabelToXlabel`, and state's former
+     * `state-dot-graph.ts` copy, retired by #334 — both mirror `SvekEdge.java:433-437`'s
      * `dotSplines == ORTHO` fork). Like `tailLabel`/`headLabel` above, this
      * text IS fed into the real @knowvah/dot-engine layout call
      * (`graph-layout-build-edges.ts#addEdges`) — no longer emitter-only —
@@ -313,9 +313,9 @@ export interface DotInputEdge {
      * that fires in this port. Before dot-engine 1.6.0 these three fields
      * were declared here but dead on the layout path — `getLayout()`
      * published no `xlabel` position for anything to read, so every ortho
-     * transition's inline label fell through to
-     * `state-transition-label.ts#perpendicularOffsetLabel`, the spline-
-     * midpoint heuristic that fallback exists for.
+     * transition's inline label fell through to the former
+     * `state-transition-label.ts#perpendicularOffsetLabel` (retired by
+     * #334), the spline-midpoint heuristic that fallback existed for.
      */
     xlabel?: string;
     xlabelWidth?: number;

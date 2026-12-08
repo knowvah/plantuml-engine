@@ -33,6 +33,8 @@
  * blocked sharing them. The convention had been applied by association.
  */
 
+import type { Entity } from '../abel/Entity.js';
+import type { IEntityImage } from '../abel/IEntityImage.js';
 import type { HColor } from '../abel/Colors.js';
 import type { DotData } from '../dot/DotData.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
@@ -46,6 +48,7 @@ import { Margins } from './image/EntityImageDescriptionSupport.js';
 import { ShapeType } from './ShapeType.js';
 import type { SvekEdgeInput } from './SvekEdge.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
+import type { PassVisitor } from './SvekNode.js';
 import { drawEdges, edgeInputsOf } from './svek-result-edges.js';
 import { buildCluster } from './svek-result-cluster.js';
 import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
@@ -116,6 +119,8 @@ export type InkWalk = (draw: (ug: UGraphic) => void) => MinMax;
 /** What `SvekResult` reads besides its dot data and factory: the ink walk and the edge inputs' context. */
 export interface SvekResultSeams {
   readonly inkWalk: InkWalk;
+  /** Port-only (ssd D4, `svek-driver-seams.ts#MinMaxOf`): the extent in place of the ink walk. */
+  readonly minMaxOf?: (result: SvekResult) => MinMax;
   readonly skinParam: SvekSkinParam;
   /** The bounder the edge inputs measure their texts with. */
   readonly stringBounder: StringBounder;
@@ -141,7 +146,8 @@ function inkOf(minMax: MinMax): InkExtent {
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java:59-152
  */
-export class SvekResult {
+export class SvekResult implements IEntityImage {
+  readonly __iEntityImageBrand?: never;
   private readonly dotData: DotData;
   private readonly clusterManager: DotStringFactory;
   private readonly seams: SvekResultSeams;
@@ -167,6 +173,11 @@ export class SvekResult {
     return this.clusterManager;
   }
 
+  /** The group this pass lays out, `dotData.getTopParent()` (port-only accessor, as `getDotStringFactory`). */
+  getTopParent(): Entity {
+    return this.dotData.getTopParent();
+  }
+
   private swimlanes(): boolean {
     return useSwimlanes(this.dotData.geDiagramType(), this.seams.skinParam);
   }
@@ -179,6 +190,15 @@ export class SvekResult {
 
   /** @see SvekResult.java:69-100 */
   drawU(ug: UGraphic): void {
+    this.drawAll(ug, true);
+  }
+
+  /**
+   * `drawU`. A hidden node or line is drawn through `UHidden.HIDDEN` (`SvekResult.java:84,97`), which the
+   * `LimitFinder` of the ink walk takes and still measures (`LimitFinder.java:79`): the walk passes `respectHidden`
+   * false.
+   */
+  private drawAll(ug: UGraphic, respectHidden: boolean): void {
     const bibliotekon = this.clusterManager.getBibliotekon();
     const diagramType = this.dotData.geDiagramType();
     const { skinParam, stringBounder } = this.seams;
@@ -189,13 +209,31 @@ export class SvekResult {
       if (!cluster.getGroup().isPacked()) buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
 
     for (const node of bibliotekon.allNodes()) {
-      if (node.isHidden()) continue;
+      if (respectHidden && node.isHidden()) continue;
       node.getImage().drawU(ugO.apply(new UTranslate(node.getMinX(), node.getMinY())));
     }
 
     this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder });
     this.computeKal();
-    drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection());
+    drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection(), respectHidden);
+  }
+
+  /**
+   * Port-only: this pass, then each pass a node image draws, at the corner `drawU` draws it (`drawAll`: the svek
+   * frame's origin, then the node's corner).
+   */
+  walkPasses(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void {
+    visit(this, x, y);
+    const origin = this.origin();
+    for (const node of this.clusterManager.getBibliotekon().allNodes())
+      node
+        .getImage()
+        .walkPasses?.(x + origin.getDx() + node.getMinX(), y + origin.getDy() + node.getMinY(), stringBounder, visit);
+  }
+
+  /** Port-only: {@link drawEdges}' frame correction for this pass's lines (an engine drawing them itself, ssd D3). */
+  getFrameCorrection(): number {
+    return this.frameCorrection();
   }
 
   /** {@link drawEdges}' frame correction: `originShift.x` once moved, off swimlanes (`svek-result-edges.ts`). */
@@ -218,10 +256,16 @@ export class SvekResult {
     return style?.value('BackGroundColor').asColor(this.seams.skinParam.getIHtmlColorSet()) ?? null;
   }
 
-  /** @see SvekResult.java:126-135 */
+  /**
+   * The ink walk, or the engine's extent where its images cannot draw (`minMaxOf`, ssd D4), then the one move.
+   * @see SvekResult.java:126-135
+   */
   calculateDimension(_stringBounder: StringBounder): XDimension2D {
     if (this.minMax === undefined) {
-      this.minMax = inkOf(this.seams.inkWalk((ug) => this.drawU(ug)));
+      const { minMaxOf } = this.seams;
+      this.minMax = inkOf(
+        minMaxOf === undefined ? this.seams.inkWalk((ug) => this.drawAll(ug, false)) : minMaxOf(this),
+      );
       const { dx, dy } = svekInkShift(this.minMax);
       this.clusterManager.moveDelta(dx, dy);
     }

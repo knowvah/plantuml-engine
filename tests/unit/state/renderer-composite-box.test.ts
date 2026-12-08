@@ -32,10 +32,8 @@ function makeComposite(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
         width: 50,
         height: 50,
         children: [],
-        transitions: [],
       },
     ],
-    transitions: [],
     ...overrides,
   };
 }

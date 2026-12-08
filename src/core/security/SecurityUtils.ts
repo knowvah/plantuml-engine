@@ -21,10 +21,12 @@
  */
 let allowJavascript = false;
 
-// Code review: only the javascript: scheme is neutralised in links (mirrors SecurityUtils.java:84-88,207-209); data: and
-// vbscript: hrefs pass through to the SVG. Revisit if untrusted diagram source is rendered into a context that honours
-// those schemes, or if SecurityProfile is documented as filtering link schemes.
-/** @see ~/git/plantuml/.../security/SecurityUtils.java:193-195 */
+// Maintainer ruling 2026-12-07 (#334 review): mirror the jar. Only the javascript: scheme is neutralised in links
+// (SecurityUtils.java:85-89,224-226); data: and vbscript: hrefs pass through to the SVG as they do on the jar, with no
+// scheme allowlist and no RenderOptions field. Browsers block top-level navigation to data: URLs and vbscript: ran only
+// in Internet Explorer, so this is not a live injection like the comment breakout (#311). Revisit only if untrusted
+// diagram source is rendered into a context that honours those schemes.
+/** @see ~/git/plantuml/.../security/SecurityUtils.java:224-226 */
 function isJavascriptLink(url: string): boolean {
   return url
     .toLowerCase()
@@ -32,7 +34,7 @@ function isJavascriptLink(url: string): boolean {
     .startsWith('javascript');
 }
 
-/** @see ~/git/plantuml/.../security/SecurityUtils.java:197-200 */
+/** @see ~/git/plantuml/.../security/SecurityUtils.java:228-230 */
 function allowJavascriptInLink(): boolean {
   return allowJavascript;
 }
@@ -41,7 +43,7 @@ function allowJavascriptInLink(): boolean {
  * True when `url` must not be emitted as a link target: a `javascript:` url
  * while the opt-in is off. The caller (`svg.ts#linkWrap`, upstream's
  * `SvgGraphics.LinkData` constructor) then emits `""` in its place.
- * @see ~/git/plantuml/.../security/SecurityUtils.java:88-94
+ * @see ~/git/plantuml/.../security/SecurityUtils.java:85-89
  */
 export function ignoreThisLink(url: string): boolean {
   if (!allowJavascriptInLink() && isJavascriptLink(url)) return true;

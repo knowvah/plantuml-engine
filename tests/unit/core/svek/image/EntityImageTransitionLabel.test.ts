@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { ShapeType } from '../../../../../src/core/svek/ShapeType.js';
 import {
   drawTransitionLabel,
   transitionLabelDimension,
   TRANSITION_LABEL_MARGIN,
   TRANSITION_LABEL_ROUND_CORNER,
-  TRANSITION_LABEL_SHAPE,
+  TRANSITION_LABEL_SHAPE_TYPE,
 } from '../../../../../src/core/svek/image/EntityImageTransitionLabel.js';
 
 // EntityImageTransitionLabel.java:59 (MARGIN 4), :89-98 (dimension), :117-133 (drawU), :135-138 (RECTANGLE).
@@ -16,7 +17,7 @@ describe('EntityImageTransitionLabel', () => {
   });
 
   it('is a plain DOT rectangle, rounded 5 when drawn', () => {
-    expect(TRANSITION_LABEL_SHAPE).toBe('rect');
+    expect(TRANSITION_LABEL_SHAPE_TYPE).toBe(ShapeType.RECTANGLE);
     expect(TRANSITION_LABEL_ROUND_CORNER).toBe(5);
   });
 

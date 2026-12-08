@@ -1,0 +1,7 @@
+@startuml
+state P {
+  state A
+}
+A --> B
+note top of P : on the group
+@enduml

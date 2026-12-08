@@ -1,0 +1,10 @@
+@startuml
+!pragma kermor true
+state P {
+  state A
+}
+A --> B
+note top of P : first
+note top of P : second
+note left of A : leaf note
+@enduml

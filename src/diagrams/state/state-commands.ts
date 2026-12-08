@@ -28,6 +28,7 @@ import { parseTransitionLine } from './state-transitions.js';
 import { NOTE_COMMANDS } from './state-commands-notes.js';
 import { JSON_COMMANDS } from './state-json-commands.js';
 import { DECLARATION_COMMANDS } from './state-commands-declarations.js';
+import { rankdirOf } from './state-ast-walk.js';
 
 /**
  * Shares field NAMES (`pattern`/`execute`/`passes`) with the generic
@@ -120,6 +121,8 @@ export const COMMANDS: readonly Command[] = [
     passes: ['one'],
     execute(ps, match) {
       ps.ast.rankdir = match[1]!.toLowerCase().startsWith('left') ? 'left-to-right' : 'top-to-bottom';
+      // ssd T3: `diagram.getSkinParam().setRankdir(...)`, which the core svek driver reads (CommandRankDir.java:80).
+      ps.diagram.getSkinParam().setRankdir(rankdirOf(ps.ast));
     },
   },
 
@@ -167,19 +170,21 @@ export const COMMANDS: readonly Command[] = [
   //    a corpus fixture (dobexo-69-zeki749, `!pragma svek_trace on`) newly
   //    refused without this once unrecognised lines stopped being silently
   //    dropped -- upstream accepts it (a real, universally-registered
-  //    Command), so this port must too. No-op body: `!pragma`'s only
-  //    non-storage side effects (svgsize, `layout smetana/elk/vizjs`
-  //    selection) have no representation in `StateDiagramAST` -- same
-  //    "recognised, no observable effect" precedent as rule 3's skinparam/
-  //    scale/hide/show above.
+  //    Command), so this port must too. It defines the pragma on the core
+  //    diagram; its other side effects (svgsize, `layout smetana/elk/vizjs`
+  //    selection) have no representation in `StateDiagramAST`.
   // @see ~/git/plantuml/.../command/CommandPragma.java:60-69
   // @see ~/git/plantuml/.../command/CommonCommands.java:63
   // -------------------------------------------------------------------------
   {
-    pattern: /^!pragma\s+[A-Za-z_][A-Za-z_0-9]*(?:\s+.*)?$/,
+    pattern: /^!pragma\s+([A-Za-z_][A-Za-z_0-9]*)(?:\s+(.*))?$/,
     passes: ['one'],
-    execute() {
-      /* ignored -- see rule 3a's doc comment */
+    execute(ps, match) {
+      // ssd T12: `system.getPragma().define(name, value)` (`CommandPragma.java:122-123` at the pin), read by core (the
+      // KERMOR cluster, `DotStringFactory#isKermor`, and the note branch, `CommandFactoryNoteOnEntity.java:337-340`).
+      // `svgsize` sets the skin param instead (`:117-121`), which has no state representation.
+      const name = match[1]!.toLowerCase();
+      if (name !== 'svgsize') ps.diagram.getPragma().define(name, match[2] ?? null);
     },
   },
 
@@ -402,7 +407,7 @@ export const COMMANDS: readonly Command[] = [
         );
         return;
       }
-      emitTransition(ps, t, ends);
+      emitTransition(ps, t, ends, rawLabel);
     },
   },
 

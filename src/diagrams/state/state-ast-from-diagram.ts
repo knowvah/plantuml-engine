@@ -8,7 +8,6 @@
  *
  * Transitional: when the svek umbrellas (#301/#303) move layout onto core entities, this projection goes.
  */
-import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import { GroupType } from '../../core/abel/GroupType.js';
 import { LeafType } from '../../core/abel/LeafType.js';
@@ -194,7 +193,7 @@ export function stateAstFromDiagram(
   base.states = rootStates(diagram, tables);
   base.transitions = transitionsInScope(diagram, tables, diagram.getRootGroup());
   base.pseudoCreationIndex = pseudoTicks(diagram, tables);
-  base.styleBuilder = diagram.getSkinParam().getCurrentStyleBuilder() as StyleBuilder;
+  base.styleBuilder = diagram.getSkinParam().getCurrentStyleBuilder();
   base.concurrentGlobalIds = regionNumbers(diagram);
   base.notes = notesOf(diagram, tables);
   return base;

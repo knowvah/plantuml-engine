@@ -26,6 +26,8 @@ import { parseWithNewlines } from '../klimt/creole/DisplayNewlines.js';
 import { Pragma } from '../skin/Pragma.js';
 import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import { strokeOfLink } from './svek-edge-stroke.js';
+import { mergeNote } from './svek-edge-note-merge.js';
+import type { SvekEdgeLabel, SvekEdgeTextLabel } from './svek-edge-label.js';
 import { ExtremityArrow } from './extremity/ExtremityArrow.js';
 import type { SName } from '../style/SName.js';
 import { StyleQueries } from '../style/StyleQueries.js';
@@ -39,6 +41,13 @@ import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { UStroke } from '../klimt/UStroke.js';
 import { getLinkTypeName, looksLikeRevertedForSvg, lookupDecors1, lookupDecors2 } from './extremity/link-decor.js';
 import type { LinkDecorName } from './extremity/link-decor.js';
+export type {
+  SvekEdgeBlockLabel,
+  SvekEdgeLabel,
+  SvekEdgeLabelNote,
+  SvekEdgeTextLabel,
+  SvekLinkNotePosition,
+} from './svek-edge-label.js';
 
 /**
  * SvekEdge.ts — the DRAWING half of `svek/SvekEdge.java` (~1361 ln):
@@ -109,34 +118,6 @@ export const SELF_LOOP_EDGE_LABEL_MARGIN = 6;
  */
 export function getDefaultStyleDefinition(diagram: SName, stereotype: Stereotype | undefined): StyleQuery {
   return StyleQueries.ARROW.add(diagram).withStereotype(stereotype);
-}
-
-/** `CucaNote#getPosition()` of a `note on link` (`SvekEdge.java:318-325`). */
-export type SvekLinkNotePosition = 'left' | 'right' | 'top' | 'bottom';
-
-/** The `EntityImageNoteLink` block `SvekEdge.java:312-326` merges with the label text. */
-export interface SvekEdgeLabelNote {
-  readonly block: TextBlock;
-  readonly position: SvekLinkNotePosition;
-}
-
-export interface SvekEdgeLabel {
-  readonly text: string;
-  /** A `note on link`: the label block becomes `mergeLR/TB(labelOnly, note)` by `position`, drawn at the table
-   *  corner (`SvekEdge.java:951-954`). Needs `w`/`h`. */
-  readonly note?: SvekEdgeLabelNote;
-  /** With `w`/`h`: the CENTRE of the DOT label table the engine placed
-   *  (the jar's corner is `SvekEdge#getXY`, the table polygon's min). */
-  readonly x: number;
-  readonly y: number;
-  /** The label table graphviz was given (`SvekEdge#appendTable`'s
-   *  `(int)`-truncated `WIDTH`/`HEIGHT`). When both are present the label
-   *  is drawn as `SvekEdge#drawU` does (`:951-954`): the text block at the
-   *  table corner plus `labelShield`, inside its `marginLabel`. Absent for
-   *  the link-note labels (a distinct mechanism), which keep `x`/`y` as the
-   *  text origin. */
-  readonly w?: number;
-  readonly h?: number;
 }
 
 /** A quantifier text, at the corner the layout resolved (`SvekEdge.java:750-767,1205-1218`). */
@@ -484,6 +465,18 @@ export class SvekEdge implements UDrawable {
     const font = this.input.labelFont;
     if (font === undefined) return;
     const label = this.input.label;
+    const shield = this.input.middleDecor === undefined ? 0 : LABEL_SHIELD;
+    if (label?.block !== undefined) {
+      // Code review: the block-label draw position assumes label.w excludes labelShield, but the DOT table is
+      // w + 2*labelShield, so a link with a middle decor would draw 7px off SvekEdge.java:1004. Revisit if activity,
+      // chen or state links can carry a LinkMiddleDecor.
+      label.block.drawU(
+        ug.apply(
+          new UTranslate(label.x - Math.trunc(label.w) / 2 + shield, label.y - Math.trunc(label.h) / 2 + shield),
+        ),
+      );
+      return;
+    }
     if (label?.w !== undefined && label.h !== undefined) {
       this.drawLabelBlock(ug, { ...label, w: label.w, h: label.h }, font);
       return;
@@ -492,8 +485,8 @@ export class SvekEdge implements UDrawable {
       const mid = edgeMidpoint(this.input.points);
       ug.apply(new UTranslate(mid.x, mid.y - 6)).draw(UText.build(`«${this.input.stereotype}»`, font));
     }
-    if (this.input.label !== undefined) {
-      const { text, x, y } = this.input.label;
+    if (label !== undefined) {
+      const { text, x, y } = label;
       ug.apply(new UTranslate(x, y)).draw(UText.build(text, font));
     }
   }
@@ -568,18 +561,4 @@ export class SvekEdge implements UDrawable {
   }
 }
 
-type LabelWithTable = SvekEdgeLabel & { readonly w: number; readonly h: number };
-
-/** `SvekEdge.java:318-325`. */
-function mergeNote(labelOnly: TextBlock, note: TextBlock, position: SvekLinkNotePosition): TextBlock {
-  switch (position) {
-    case 'left':
-      return TextBlockUtils.mergeLR(note, labelOnly, VerticalAlignment.CENTER);
-    case 'right':
-      return TextBlockUtils.mergeLR(labelOnly, note, VerticalAlignment.CENTER);
-    case 'top':
-      return TextBlockUtils.mergeTB(note, labelOnly, HorizontalAlignment.CENTER);
-    case 'bottom':
-      return TextBlockUtils.mergeTB(labelOnly, note, HorizontalAlignment.CENTER);
-  }
-}
+type LabelWithTable = SvekEdgeTextLabel & { readonly w: number; readonly h: number };

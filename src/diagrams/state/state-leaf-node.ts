@@ -1,37 +1,24 @@
 /**
- * Leaf-node DOT sizing/shape (mission A4/T4 + Phase L Gap 1) — originally a
- * pure move out of state-composite-pass.ts to keep that file under the
- * repo's 500-line cap (`buildLeafNode` grew past the cap once the Gap 1
- * border-point plaintext/rect shape branch was added). SI28/state-declared-
- * size-fix T2 (G7) later ported EXPANSION_INPUT/EXPANSION_OUTPUT's
- * rankdir-swapped dimension (G9 deferred — see `buildLeafNode`).
+ * A state leaf's size and shape type, as the core driver's `SvekNode` reads them off its image (ssd D2,
+ * `state-leaf-image.ts`): `measureState`'s box and shape, the border point's fixed box, the JSON table. A border
+ * point's shape type and box are core `EntityPosition#getShapeType`/`#getDimension`'s; an entry/exit point answers its
+ * label width and core `SvekNode` chooses the port table or the plain rect.
  *
  * @see ~/git/plantuml/.../svek/image/EntityImageStateBorder.java
- * @see ~/git/plantuml/.../svek/SvekNode.java#appendLabelHtmlSpecialForPort
+ * @see ~/git/plantuml/.../abel/EntityPosition.java
  */
-
 import type { State } from './ast.js';
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
-import type { DotInputNode } from '../../core/graph-layout.js';
+import { ShapeType } from '../../core/svek/ShapeType.js';
 import { measureState, hidesEmptyDescription } from './state-sizing.js';
 import { stateFontFamily } from './state-render-colors.js';
-import {
-  getEntityPosition,
-  usesPortShape,
-  getBorderPointDimension,
-  BORDER_POINT_SIZE,
-  PORT_LABEL_WIDE_THRESHOLD,
-  PORT_TABLE_PAD_FLOOR,
-} from './state-entity-position.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { EntityPosition, getDimension, getShapeType } from '../../core/abel/EntityPosition.js';
+import { Rankdir } from '../../core/klimt/geom/Rankdir.js';
 
-/** The subset of `DiagramCtx` (state-composite-pass.ts) `buildLeafNode`
- *  actually reads — kept narrow/structural rather than importing the full
- *  `DiagramCtx` type to avoid a needless coupling to that module's other
- *  (pass-bookkeeping) fields. `DiagramCtx` satisfies this structurally (it
- *  carries every field below plus more), so `buildTopLevelPass`'s call site
- *  needs no separate construction. */
+/** What the leaf sizer reads: the layout's theme, measurer, rankdir and `hide empty description`. */
 export interface LeafNodeCtx {
   theme: Theme;
   measurer: StringMeasurer;
@@ -40,72 +27,37 @@ export interface LeafNodeCtx {
   hideEmptyDescription: boolean;
 }
 
-/** A leaf node's DOT sizing — normal-kind measurement or the fixed
- *  border-point box (EntityPosition != NORMAL overrides StateKind sizing
- *  regardless of stereotype-derived kind — mechanisms.md §1). */
-export function buildLeafNode(s: State, ctx: LeafNodeCtx): DotInputNode {
-  const pos = getEntityPosition(s);
-  if (pos !== 'normal') {
-    if (!usesPortShape(pos)) {
-      // INPUT_PIN/OUTPUT_PIN/EXPANSION_* — EntityPosition.getShapeType()
-      // stays plain RECTANGLE; no :P suffix (usePortP() false). Dimensions:
-      // fixed BORDER_POINT_SIZE square for INPUT_PIN/OUTPUT_PIN;
-      // rankdir-swapped for EXPANSION_INPUT/EXPANSION_OUTPUT — see
-      // getBorderPointDimension (state-entity-position.ts,
-      // EntityPosition.java:120-128, G7).
-      const { width, height } = getBorderPointDimension(pos, ctx.rankdir);
-      return { id: s.id, width, height, shape: 'rect' };
-    }
-    // ENTRY_POINT/EXIT_POINT: isPort stays true regardless of the shape
-    // branch below (EntityPosition.usePortP() — drives the `:P` edge-ref
-    // suffix AND the cluster emitter's port/rank-group placement,
-    // state-entity-position.ts, resolveClusterComposite in
-    // state-composite-pass.ts).
-    // SvekNode#appendLabelHtmlSpecialForPort (EntityImageStateBorder
-    // #getMaxWidthFromLabelForEntryExit): the entity's OWN display-text
-    // width picks plaintext HTML port table (>40px) vs a plain small rect.
-    const font: FontSpec = { family: stateFontFamily(ctx.theme), size: stateNameFontSizeOf(ctx.theme) };
-    const labelWidth = ctx.measurer.measure(s.display, font).width;
-    const node: DotInputNode = {
-      id: s.id,
-      width: BORDER_POINT_SIZE,
-      height: BORDER_POINT_SIZE,
-      isPort: true,
-      shape: 'rect',
-    };
-    if (labelWidth > PORT_LABEL_WIDE_THRESHOLD) {
-      node.shape = 'plaintext';
-      node.portPad = Math.max(PORT_TABLE_PAD_FLOOR, labelWidth - PORT_LABEL_WIDE_THRESHOLD);
-    }
-    return node;
-  }
-  // G9 (SI28 findings/pseudo-state.md, bitaxo-18-tamo974) is deliberately
-  // NOT threaded here yet: `GeneralImageBuilder.java:135-136` routes a real
-  // LeafType.STATE leaf through `EntityImageStateEmptyDescription` (50x40)
-  // when `hide empty description` is set, but a childless GROUP
-  // (`state B {}`) short-circuits in `GroupMakerState.java:113-114` to a
-  // plain `EntityImageState` (50x50). This port's AST discards "declared
-  // with `{`" once children resolve to [] (`state-parse-state.ts#makeState`),
-  // so this function cannot tell A from B; passing the flag would move
-  // bitaxo's 10 px from A to B rather than remove it. Needs an
-  // explicit-composite marker on `State` — SI29 decision-journal T2.
-  // stdd T6c closes G9: `State.explicitComposite` tells `state A` from `state B {}`
-  // (`GeneralImageBuilder.java:135-136` against `GroupMakerState.java:113-114`).
-  const measured = measureState(
-    s,
-    hidesEmptyDescription(s, ctx.hideEmptyDescription),
-    ctx.theme,
-    ctx.measurer,
-    ctx.rankdir,
-  );
-  // stdd T5a: `EntityImageJson#getShapeType` is `RECTANGLE_HTML_FOR_PORTS` (`EntityImageJson.java:240-242`), which
-  // `SvekNode#appendShape` (`SvekNode.java:133-136`) emits as the one-cell `shape=plaintext` HTML table
-  // (`appendLabelHtmlSpecialForLink`): `rowPortTable` with no rows (maruju-55: 9px of graphviz margin).
-  return {
-    id: s.id,
-    width: measured.width,
-    height: measured.height,
-    shape: measured.shape,
-    ...(s.kind === 'json' ? { portRows: [] } : {}),
-  };
+/** What a state sizer answered for one leaf, as an `IEntityImage` reads it. */
+export interface StateLeafSize {
+  readonly width: number;
+  readonly height: number;
+  readonly shapeType: ShapeType;
+  /** `EntityImageStateBorder#getMaxWidthFromLabelForEntryExit`, for a `RECTANGLE_PORT` leaf. */
+  readonly labelWidth?: number;
+}
+
+/** A border point: core `EntityPosition#getShapeType` at its `getDimension` box (`EntityImageStateBorder`). */
+function borderPointSize(entity: Entity, s: State, ctx: LeafNodeCtx): StateLeafSize {
+  const pos = entity.getEntityPosition();
+  const dim = getDimension(pos, ctx.rankdir === 'LR' ? Rankdir.LEFT_TO_RIGHT : Rankdir.TOP_TO_BOTTOM);
+  const size = { width: dim.getWidth(), height: dim.getHeight(), shapeType: getShapeType(pos) };
+  if (size.shapeType !== ShapeType.RECTANGLE_PORT) return size;
+  // ENTRY_POINT/EXIT_POINT: the width of the entity's own description, for core `SvekNode` to choose the port table
+  // (`EntityImageStateBorder#getMaxWidthFromLabelForEntryExit`, `EntityImageStateBorder.java:110-114`).
+  const font: FontSpec = { family: stateFontFamily(ctx.theme), size: stateNameFontSizeOf(ctx.theme) };
+  return { ...size, labelWidth: ctx.measurer.measure(s.display, font).width };
+}
+
+/**
+ * A leaf's size and shape type: the border-point box when the entity position is not NORMAL (it overrides the
+ * stereotype-derived kind, mechanisms.md §1), else `measureState`. `State.explicitComposite` tells `state A` from
+ * `state B {}` for `hide empty description` (stdd T6c, `GeneralImageBuilder.java:135-136` against
+ * `GroupMakerState.java:113-114`).
+ */
+export function stateLeafSize(s: State, ctx: LeafNodeCtx): StateLeafSize {
+  if (s.entity !== undefined && s.entity.getEntityPosition() !== EntityPosition.NORMAL)
+    return borderPointSize(s.entity, s, ctx);
+  const hides = hidesEmptyDescription(s, ctx.hideEmptyDescription);
+  const { width, height, shapeType } = measureState(s, hides, ctx.theme, ctx.measurer, ctx.rankdir);
+  return { width, height, shapeType };
 }

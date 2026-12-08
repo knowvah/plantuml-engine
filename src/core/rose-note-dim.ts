@@ -7,8 +7,9 @@
  * sits at exactly the project's 500-line cap and every line in it carries an
  * upstream citation; the seam is unchanged -- the merge model still owns its
  * operand's padding. `shared-seam-extraction` T6 collapsed the former three
- * engine copies (`state-dot-graph.ts:172`, `state-composite-edge-label.ts
- * :49`, `class-note-link-box.ts:70`) onto ONE shared entry point,
+ * engine copies (the former state `state-dot-graph.ts:172` and
+ * `state-composite-edge-label.ts:49`, both retired by #334, and
+ * `class-note-link-box.ts:70`) onto ONE shared entry point,
  * `core/svek/image/EntityImageNoteLink.ts#measureLinkNoteDim`, which applies
  * THIS module's padding formula to whatever pure text dimension the caller
  * supplies (or its own naive fallback) -- this file's own seam (padding

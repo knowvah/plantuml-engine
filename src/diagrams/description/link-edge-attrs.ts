@@ -411,7 +411,7 @@ function applyMainLabel(
     // and the engine measures it, reserving a constant ~16.5 per line instead
     // of the declared height -- which lands as rank separation, since a
     // labelled edge spans the rank gap. Same pair the state pipeline has set
-    // since G8/T2 (`state-composite-edge-label.ts`).
+    // since G8/T2 (former `state-composite-edge-label.ts`, now core svek).
     //
     // These are `m.width`/`m.height` because AFTER T4 those ARE the reserved,
     // margined, floored box. The batch-2 brief's "do not reuse raw

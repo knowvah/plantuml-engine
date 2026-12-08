@@ -1,15 +1,15 @@
 /**
  * `hide`/`show`/`remove`/`restore` for state diagrams, read from the core model (cms T5). The commands feed
  * `CucaDiagram#hideOrShow2`/`removeOrRestore` (`CommandHideShow2`, `CommandRemoveRestore`); upstream asks each entity at
- * export whether it is removed (`GraphvizImageBuilder` skips it) or hidden (`SvekResult.java:85,98` draws it through
- * `UHidden`). Here the layout-input boundary asks the same questions of every projected state's and note's entity:
- * `Entity#isRemoved`/`isHidden`, which fold `HideOrShow` over the entity, follow a single-link note to its host,
+ * export whether it is removed (`GraphvizImageBuilder` skips it) or hidden (drawn through `UHidden`, which core's
+ * passes answer: `state-hidden.ts`). Here the layout-input boundary asks the first question of every projected state's
+ * and note's entity: `Entity#isRemoved`, which folds `HideOrShow` over the entity, follow a single-link note to its host,
  * walk the parents, and drop a node-style transition label whose other end is gone (core `CucaDiagram`, upstream
  * `CucaDiagram.java:778-833`). A hand-built AST with no entities removes and hides nothing.
  */
 
 import type { Entity } from '../../core/abel/Entity.js';
-import type { State, StateDiagramAST, StateNote, Transition } from './ast.js';
+import type { State, StateDiagramAST, StateNote } from './ast.js';
 
 /** Every projected state (any depth, regions included) and note that has an entity, by its AST id. */
 function entitiesById(ast: StateDiagramAST): [string, Entity][] {
@@ -34,30 +34,6 @@ function idsWhere(ast: StateDiagramAST, ask: (entity: Entity) => boolean): Set<s
 /** The ids of every removed state and note (`Entity#isRemoved`, `Entity.java:443-455`). */
 export function computeRemovedIds(ast: StateDiagramAST): Set<string> {
   return idsWhere(ast, (entity) => entity.isRemoved());
-}
-
-/** The ids of every hidden state and note (`Entity#isHidden`, `Entity.java:429-441`), descendants included. */
-export function computeHiddenIds(ast: StateDiagramAST): Set<string> {
-  return idsWhere(ast, (entity) => entity.isHidden());
-}
-
-/** The creation ticks of every hidden transition link (`Link#isHidden`, `Link.java:458-460`). */
-export function computeHiddenLinkTicks(ast: StateDiagramAST): Set<number> {
-  const out = new Set<number>();
-  const add = (transitions: readonly Transition[]): void => {
-    for (const t of transitions)
-      if (t.link?.isHidden() === true && t.creationIndex !== undefined) out.add(t.creationIndex);
-  };
-  const walk = (states: readonly State[]): void => {
-    for (const s of states) {
-      add(s.transitions);
-      walk(s.children);
-      for (const region of s.concurrentRegions) walk(region);
-    }
-  };
-  add(ast.transitions);
-  walk(ast.states);
-  return out;
 }
 
 function pruneState(s: State, removed: ReadonlySet<string>): State {

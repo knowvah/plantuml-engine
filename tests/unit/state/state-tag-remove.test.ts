@@ -190,10 +190,11 @@ describe('filterRemovedEntities at the layout boundary', () => {
   });
 
   it('DOT graph excludes the removed state and its transition (xoravu-40-gebe122 shape)', () => {
-    const g = captureDotGraph(
-      ['state "A" as a $tagA {', '}', 'state "B" as b $tagB {', '}', 'remove $tagA'].join('\n'),
-    );
-    expect(nodeIds(g)).toEqual(['b']);
+    const source = ['state "A" as a $tagA {', '}', 'state "B" as b $tagB {', '}', 'remove $tagA'].join('\n');
+    const g = captureDotGraph(source);
+    // ssd T8: the flat pass is core's, whose DOT names each node by its entity uid.
+    const b = parse(source).states.find((s) => s.id === 'b')!;
+    expect(nodeIds(g)).toEqual([b.entity!.getUid()]);
   });
 
   it('drops a note whose target state was removed', () => {

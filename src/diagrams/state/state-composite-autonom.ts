@@ -1,9 +1,8 @@
 /**
- * Autonom-composite pass building (`resolveAllAutonomPasses`,
- * `buildAutonomSpec`, `buildPlainAutonomSpec`) — split out of
+ * Autonom-composite pass building (`buildAutonomSpec`, `buildPlainAutonomPass`) — split out of
  * ./state-composite-pass.ts (mission G4 S3, 500-line file-cap compliance;
  * pure move, PLUS the mechanism-6 `headerLines`/`bodyLines`/`color` threading
- * — see `buildPlainAutonomSpec`'s own doc comment).
+ * — see `buildPlainAutonomPass`'s own doc comment).
  * Mirrors state-composite-cluster.ts's / state-composite-concurrent.ts's
  * existing identical split (same file-cap rationale).
  *
@@ -12,27 +11,25 @@
  */
 
 import type { State } from './ast.js';
-import { labelStyleOf } from './state-transition-label.js';
+import { labelStyleOf } from './state-label-style.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import { buildStateGeoTextFields } from './state-sizing.js';
 import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-style.js';
 import { measureAutonomWrapper } from './state-composite-sizing.js';
 import { computeSvekResultGeometry } from './layout-ink-extent.js';
+import type { InkBox } from './layout-ink-transition.js';
 import { materializeSpecs, clusterPosMapOf, edgePosMapOf, type PosMap } from './state-composite-geo.js';
-import { buildConcurrentAutonomSpec, buildConcurrentRegionPass } from './state-composite-concurrent.js';
+import { buildConcurrentAutonomSpec } from './state-composite-concurrent.js';
 import {
   type DiagramCtx,
   type GeoSpec,
   newAccumulator,
   resolveMember,
-  addScopeNotes,
-  addLevelEdges,
-  sweepOrphanEdges,
   runPass,
-  buildLevelTransitionGeos,
+  passInkLines,
   sortSpecsByCreationIndex,
 } from './state-composite-pass.js';
-import { shiftGroupAutoLinks } from './state-composite-transition-geo.js';
+import { addScopeNotes } from './state-composite-pass-edges.js';
 // SI31 T6 (G20a): imported DIRECTLY, not through `state-composite-pass.ts`'s
 // re-export barrel -- that file is outside this task's write-set.
 import { pushLocalNodesInCreationOrder } from './state-composite-pseudo.js';
@@ -40,12 +37,6 @@ import { sweepOrphanNoteEdges } from './state-note-layout.js';
 import { resolveEndpoint } from './state-composite-classify.js';
 
 type ExtractAutonomSpec = Extract<GeoSpec, { kind: 'autonom' }>;
-
-/** T7/D3/D4: the transition/edge-label font this pass's own accumulator
- *  needs for `buildLevelTransitionGeos`'s label-anchor conversion (G8 T2),
- *  resolved through the shared resolver -- same call as
- *  `state-composite-pass.ts`'s own identical site. */
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
 
 type OutCluster = NonNullable<DotLayoutResult['clusters']>[number];
 
@@ -108,7 +99,7 @@ export function shiftDotLayoutResult(result: DotLayoutResult, dx: number, dy: nu
 }
 
 /** Build ONE plain (region-free) composite's own child pass: recurse its
- *  children/inner transitions into a FRESH accumulator, run `layoutGraph()`
+ *  children/inner transitions into a FRESH accumulator, lay it out
  *  (the dump — no nodeSep/rankSep, mechanisms.md §3), wrap the result per
  *  InnerStateAutonom's title+body+child-image formula.
  *
@@ -133,7 +124,7 @@ export function shiftDotLayoutResult(result: DotLayoutResult, dx: number, dy: nu
  *  derived from the SAME ink walk — `layout-ink-extent.ts
  *  #computeSvekResultGeometry`'s own doc comment has the full mechanism and
  *  jar-derivation, INCLUDING why it excludes arrowhead ink for THIS call
- *  site specifically). `result` (this pass's own raw `layoutGraph()`
+ *  site specifically). `result` (this pass's own raw dot
  *  output) is neither the right SIZE (bakes in a generic per-graph canvas
  *  margin, `MARGIN=12`, unrelated to `SvekResult`'s own `delta(15,15)`) nor
  *  the right POSITION (never gets `SvekResult`'s own internal `moveDelta`
@@ -160,11 +151,10 @@ export function shiftDotLayoutResult(result: DotLayoutResult, dx: number, dy: nu
  *
  *  `childImg` is `geometry.*` alone (G8 T2 CLOSED this iteration's own
  *  Queued-for-S5 item): the composite-width gap S4 named above --
- *  `TransitionGeo.label` not carrying edge-label ink -- is now closed by
- *  {@link computeSvekResultGeometry}'s own `labelInk` box fold (spec.md
- *  §1a/§2, `layout-ink-extent.ts`), which folds each labeled transition's
- *  REAL reserved box at its jar-faithful graphviz-returned anchor, not a
- *  guessed inline measurement. The previous `Math.max(geometry.*,
+ *  the transition label not carrying edge-label ink -- is closed: the pass's
+ *  line ink is core `SvekEdge`'s own `LimitFinder` walk, labels included
+ *  (`state-composite-pass.ts#passInkLines`, ssd T10), not a guessed inline
+ *  measurement. The previous `Math.max(geometry.*,
  *  result.*)` FLOOR (guarding against the still-undercounting ink-extent
  *  computation) is PROVEN REDUNDANT now that the box fold lands: the full
  *  149-measurement size-delta harness (`scripts/measure-state-size-
@@ -175,29 +165,10 @@ export function shiftDotLayoutResult(result: DotLayoutResult, dx: number, dy: nu
  *  comment per D6's own "remove it only if the full sweep shows zero
  *  widenings without it" rule.
  *
- *  `s.transitions` can hold a SELF-referencing entry (`Radio_Configuring -->
- *  Vendor_Radio_Enabled`, written literally inside `state Radio_Configuring {
- *  ... }` — upstream's per-state `:`/`-->` scoping convention repeats the
- *  CURRENT state's own name as a prefix) whose `from`/`to === s.id` resolves
- *  to the composite's OWN id — which is never a node in ITS OWN content pass
- *  (only its CHILDREN are; the composite re-enters its PARENT pass as a
- *  proxy, `resolveMember`'s autonom branch). Unlike `resolveClusterComposite`
- *  (whose `acc` is the SHARED, still-growing pass accumulator — a sibling
- *  resolved LATER in the same walk can supply the missing node before that
- *  pass's own single, deferred `layoutGraph()` call), THIS accumulator is
- *  fresh and gets its own immediate `runPass()` a few lines down: nothing
- *  will ever be added to it after this point, so a self-referencing entry
- *  can never resolve here regardless of order. Excluded from THIS call
- *  (not `addLocalPseudoNodes`, which only reads `'[*]'` endpoints and is
- *  unaffected) so it is never marked `ctx.consumed` here; `collectRegularTransitions`
- *  already pools every composite's own `.transitions` (self-referencing or
- *  not), so `sweepOrphanEdges` retries it — successfully, once against
- *  whichever pass's accumulator DOES contain this composite's re-entry proxy
- *  node (mission A4 Phase L iter 18, giniti-22-fexo000).
- * @see ~/git/plantuml/.../svek/GraphvizImageBuilder.java#buildImage (attempts
- *      EVERY diagram link; a missing SvekNode drops it at THIS pass only) */
-export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonomSpec {
-  const acc = newAccumulator(resolveArrowLabelFont(ctx.theme), ctx.measurer, labelStyleOf(ctx.theme), ctx.theme);
+ *  Answers the spec with the pass's ink extent (`SvekResultGeometry.ink`), which the core pass takes (D4).
+ */
+export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: ExtractAutonomSpec; ink: InkBox } {
+  const acc = newAccumulator(labelStyleOf(ctx.theme), ctx.theme);
   // `insideAutonomPass` marks this as a FIRED pass boundary -- see that
   // field's own doc comment (state-composite-pass-types.ts). It no longer
   // gates title-table eligibility: G8 T2 removed the
@@ -226,10 +197,7 @@ export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonom
     (c: State) => resolveMember(c, acc, childCtx, undefined),
     { id: s.id, transitions: s.transitions, pseudoCreationIndex: ctx.pseudoCreationIndex },
   );
-  const noteSpecs = addScopeNotes(s.id, childCtx, acc, [...memberSpecs, ...pseudoSpecs]);
-  const localTransitions = s.transitions.filter((t) => t.from !== s.id && t.to !== s.id);
-  addLevelEdges(s.id, localTransitions, acc, childCtx);
-  sweepOrphanEdges(acc, childCtx);
+  const noteSpecs = addScopeNotes(s.id, childCtx, acc);
   sweepOrphanNoteEdges(acc, ctx.notePool, ctx.consumedNotes, (id) => resolveEndpoint(id, ctx.classify));
   const result = runPass(acc, childCtx);
 
@@ -273,8 +241,7 @@ export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonom
     ctx.theme.shadowing ?? 0,
     edgePosMapOf(result),
   );
-  const inkTransitions = buildLevelTransitionGeos(acc, result);
-  const geometry = computeSvekResultGeometry(inkStates, inkTransitions);
+  const geometry = computeSvekResultGeometry(inkStates, passInkLines(ctx.passLines(acc)));
   const childImg = {
     width: geometry.width,
     height: geometry.height,
@@ -283,7 +250,7 @@ export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonom
   const clusterStyle = clusterStyleOf(s, ctx.theme, true);
   const wrapper = measureAutonomWrapper(s, childImg, ctx.theme, ctx.measurer, clusterFonts(clusterStyle, ctx.theme));
   const shiftedResult = shiftDotLayoutResult(result, geometry.dx, geometry.dy);
-  return {
+  const spec: ExtractAutonomSpec = {
     kind: 'autonom',
     id: s.id,
     display: s.display,
@@ -292,51 +259,17 @@ export function buildPlainAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonom
     height: wrapper.height,
     localStates: localSpecs,
     localPositions: shiftedResult,
-    localTransitions: shiftGroupAutoLinks(
-      buildLevelTransitionGeos(acc, shiftedResult),
-      geometry.dx,
-      result.originShift?.x ?? 0,
-    ),
     ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer),
     ...clusterGeoFields(s, clusterStyle, ctx.theme, ctx.measurer),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
   };
+  return { spec, ink: geometry.ink };
   // #lizard forgives -- faithful single-pass assembly (build accumulator,
   // run layout, compute ink-extent geometry, wrap, shift, return); each
   // line is one straight-line step of InnerStateAutonom's own build
   // sequence, not decision complexity to simplify.
 }
 
-function buildAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonomSpec {
-  return s.concurrentRegions.length > 0 ? buildConcurrentAutonomSpec(s, ctx) : buildPlainAutonomSpec(s, ctx);
-}
-
-/**
- * Fire every autonom composite's own svek pass AND every concurrent
- * region's own pass ONCE, in `ctx.classify.firingOrder` order (deepest
- * nesting level first, source order as tie-break within a level — mission
- * A4 Phase L iteration 17, extended iteration 19 to cover regions;
- * `CucaDiagramSimplifierState.getOrdered` port; firingOrder's doc,
- * state-composite-classify.ts, has the full equivalence argument). Must run
- * BEFORE any `resolveMember` walk (top-level or nested) so every lookup in
- * `resolveMember`'s autonom branch hits, AND before any
- * `buildConcurrentAutonomSpec` call so every region lookup hits too.
- *
- * `buildAutonomSpec`/`buildConcurrentAutonomSpec` are otherwise UNCHANGED
- * (still recurse via `resolveMember` for their own children, and now via a
- * pure `ctx.resolvedRegions` lookup for their own regions) — firing order
- * correctness alone guarantees any autonom composite or region reachable
- * from a shallower build is already resolved, so decoupling firing from
- * assembly required no change to `resolveClusterComposite` either, only to
- * WHEN and WHERE each lookup reads its result from.
- * @see ~/git/plantuml/.../dot/CucaDiagramSimplifierState.java#simplify
- */
-export function resolveAllAutonomPasses(ctx: DiagramCtx): void {
-  for (const unit of ctx.classify.firingOrder) {
-    if (unit.kind === 'composite') {
-      ctx.resolvedAutonom.set(unit.id, buildAutonomSpec(unit.state, ctx));
-    } else {
-      ctx.resolvedRegions.set(unit.id, buildConcurrentRegionPass(unit.owner, unit.regionIndex, unit.members, ctx));
-    }
-  }
+export function buildAutonomSpec(s: State, ctx: DiagramCtx): ExtractAutonomSpec {
+  return s.concurrentRegions.length > 0 ? buildConcurrentAutonomSpec(s, ctx) : buildPlainAutonomPass(s, ctx).spec;
 }

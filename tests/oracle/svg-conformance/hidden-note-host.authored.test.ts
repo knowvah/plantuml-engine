@@ -125,6 +125,12 @@ const ZERO: readonly string[] = [
   // already skips a hidden note node, opale or flat (`SvekResult.java:85`).
   'hnh-state-hide-host',
   'hnh-state-multiline-note',
+  // 2026-12-07 ssd T9 (#276): core `SvekResult`'s ink walk draws a hidden node and line whole, as the `LimitFinder`
+  // takes `UHidden` and still measures (`SvekResult.java:84,97`, `LimitFinder.java:79`).
+  'hnh-lap-hide-host',
+  // 2026-12-07 ssd T9 (#275): a flat state link is drawn by core `SvekEdge`, whose comment names the note entity as the
+  // jar does (`GMN7`, `Link.java:117-119`).
+  'hnh-state-two-notes',
 ];
 
 interface OpenRow {
@@ -153,16 +159,12 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     reason: '#270: the opale choice skips note-to-note links',
   },
   'hnh-elk-hide-host': { maxDiffs: 6, maxComments: 2, reason: '#271: class ELK refuses notes' },
-  // 2026-11-23 hnh T2c: state. A note takes its hidden host's flag (`state-directives.ts#applyingIds`) and draws
-  // nothing; the comment pair left is the note's link name, `__note_1` where the jar writes `GMN7`, #275.
-  'hnh-state-two-notes': { maxDiffs: 0, maxComments: 2, reason: '#275: the note link comment names __note_N' },
   // 2026-11-23 hnh T1: state and legacy activity side findings, each reproduced without a note.
   'hnh-state-host-in-hidden-composite': {
     maxDiffs: 25,
     maxComments: 0,
     reason: '#274: a hidden composite changes the document size',
   },
-  'hnh-lap-hide-host': { maxDiffs: 4, maxComments: 0, reason: '#276: a hidden entity drops out of the document size' },
 };
 
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());

@@ -57,10 +57,12 @@
  *   - `choice` (diamond `UPolygon`): the REAL `LimitFinder#drawUPolygon`
  *     rule (`HACK_X_FOR_POLYGON=10`-padded x, unpadded y — ported directly
  *     from `LimitFinder.ts#drawUPolygon`, the SAME constant class's own
- *     `addFolderPolygonInk`/`renderer-arrowhead.ts#edgeExtremityInk` reuse).
+ *     `addFolderPolygonInk` and core `SvekEdge`'s extremity polygons reuse).
  *
+ * A pass's lines fold as core `SvekEdge` drew them, arrowheads included
+ * (ssd T10, `InkLines`). The history of that fold, before core drew them:
  * Mission G4 S4 (mechanism 7) excluded ALL arrowhead ink from a composite's
- * childImg pass over a suspected `transitionArrowheadInk` over-reach.
+ * childImg pass over a suspected arrowhead-ink over-reach.
  * Mission state-declared-size-fix T9 (SI28 T2's `findings/composite-b.md`)
  * found the over-reach real but NOT self-loop-specific, and scoped the fold
  * to `from===to` because unioning every arrowhead GREW `fovafu-44-mifu394`
@@ -86,12 +88,13 @@
  * @see plans/g4-state-svg/ledger.md (S1, mechanism 4; S4, mechanism 7)
  * @see class/layout-ink-extent.ts (the class-engine precedent this mirrors)
  */
-import type { StateNodeGeo, TransitionGeo } from './state-geo-types.js';
+import type { StateNodeGeo } from './state-geo-types.js';
+import { flatLinesInk, type FlatSvekLines } from './state-svek-lines.js';
 import { RADIUS } from '../../core/abel/EntityPosition.js';
 import { svekDimension, svekInkShift } from '../../core/svek/SvekResult.js';
 import { applyCucaDocumentMargin } from '../../core/TextBlockExporter.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
-import { type InkBox, newInkBox, addPoint, addTransitionInk } from './layout-ink-transition.js';
+import { type InkBox, type InkLines, newInkBox, addPoint, addLinesInk } from './layout-ink-transition.js';
 import { positionFromStereotype, usesPortShape } from './state-entity-position.js';
 import { textAscent } from './state-render-colors.js';
 
@@ -293,7 +296,13 @@ function addSouthCapInk(box: InkBox, node: StateNodeGeo): void {
  *  covered before the restructuring (previously via a flat
  *  `outTransitions` accumulator merged into the top-level `transitions`
  *  array by the caller). */
-function addNodeInk(box: InkBox, node: StateNodeGeo, labelInk: boolean): void {
+/** The core lines a composite's inner result draws: its own pass's, or each region's. */
+function innerLinesOf(node: StateNodeGeo): FlatSvekLines[] {
+  const regions = (node.concurrentRegions ?? []).flatMap((r) => (r.svekLines === undefined ? [] : [r.svekLines]));
+  return node.svekLines === undefined ? regions : [node.svekLines, ...regions];
+}
+
+function addNodeInk(box: InkBox, node: StateNodeGeo): void {
   if (node.children.length > 0) {
     // A composite's own outer box draws no divider line, but this call is
     // deliberately left at the pre-existing `hasDivider: true` ink: the
@@ -318,8 +327,9 @@ function addNodeInk(box: InkBox, node: StateNodeGeo, labelInk: boolean): void {
       addPoint(box, sep.x1, sep.y1);
       addPoint(box, sep.x2, sep.y2);
     }
-    for (const child of node.children) addNodeInk(box, child, labelInk);
-    for (const t of node.transitions) addTransitionInk(box, t, labelInk);
+    for (const child of node.children) addNodeInk(box, child);
+    // ssd T10: the inner pass's lines, as core drew them (`LimitFinder` walks `InnerStateAutonom#drawU` into them).
+    for (const lines of innerLinesOf(node)) addLinesInk(box, { linesInk: flatLinesInk(lines) });
     return;
   }
   // G9/T7: a border point is a different image class upstream, not a state
@@ -368,25 +378,20 @@ function addNodeInk(box: InkBox, node: StateNodeGeo, labelInk: boolean): void {
 
 /** The shared ink-point accumulation walk {@link computeStateDocumentDims},
  *  {@link computeStateInkShift}, and {@link computeSvekResultGeometry} consume. */
-function buildInkBox(
-  states: readonly StateNodeGeo[],
-  transitions: readonly TransitionGeo[],
-  labelInk: boolean,
-): InkBox {
+function buildInkBox(states: readonly StateNodeGeo[], lines: InkLines): InkBox {
   const box = newInkBox();
-  for (const n of states) addNodeInk(box, n, labelInk);
-  for (const t of transitions) addTransitionInk(box, t, labelInk);
+  for (const n of states) addNodeInk(box, n);
+  addLinesInk(box, lines);
   return box;
 }
 
 /**
  * lgm-T1c: the `LimitFinder` ink {@link computeStateDocumentDims} and
  * {@link computeStateInkShift} measure, un-reduced -- what a mainframe frames
- * (`BigFrame.java:77-91`, `DiagramChromeFactory.java:332-337`). Same
- * `labelInk: true` fold as the two document-level functions.
+ * (`BigFrame.java:77-91`, `DiagramChromeFactory.java:332-337`).
  */
-export function computeStateInkBox(states: readonly StateNodeGeo[], transitions: readonly TransitionGeo[]): InkBox {
-  return buildInkBox(states, transitions, true);
+export function computeStateInkBox(states: readonly StateNodeGeo[], lines: InkLines): InkBox {
+  return buildInkBox(states, lines);
 }
 
 export interface StateDocumentDims {
@@ -396,21 +401,17 @@ export interface StateDocumentDims {
 
 /**
  * The `SvekResult`/`TextBlockExporter`/`SvgGraphics` recipe (see module doc
- * comment), applied to state's own plain-geometry `StateNodeGeo`/
- * `TransitionGeo` arrays instead of a klimt `UGraphic` draw pass. Returns
+ * comment), applied to state's own plain-geometry `StateNodeGeo` tree and
+ * its passes' core line ink instead of a klimt `UGraphic` draw pass. Returns
  * `{width: 0, height: 0}` for an empty diagram (no ink at all) rather than
  * `NaN` from an unbounded `Infinity` box.
  */
 export function computeStateDocumentDims(
   states: readonly StateNodeGeo[],
-  transitions: readonly TransitionGeo[],
+  lines: InkLines,
   margin?: DocumentMargin,
 ): StateDocumentDims {
-  // `labelInk: true` -- the label's `TextBlockMarged` draws its whole-block
-  // `UEmpty` (`TextBlockMarged.java:79-87`, `SvekEdge.java:950-953`), which
-  // `LimitFinder#drawEmpty` folds (`LimitFinder.java:159-162`); gtc T7b
-  // (pavuzo-79-zodu430: ortho xlabel box at x=0 -> shift 6, canvas 219).
-  const raw = svekDimension(buildInkBox(states, transitions, true));
+  const raw = svekDimension(buildInkBox(states, lines));
   // Empty diagram (no ink at all): stay {0, 0} rather than applying the
   // margin to nothing, which would yield 6x6. The pre-refactor code got this
   // from an early `return {width: 0, height: 0}` before the margin
@@ -435,13 +436,8 @@ export interface StateInkShift {
  * Mirrors `class/layout-ink-extent.ts#computeClassInkShift`'s identical
  * mechanism. Returns `{dx: 0, dy: 0}` for an empty diagram.
  */
-export function computeStateInkShift(
-  states: readonly StateNodeGeo[],
-  transitions: readonly TransitionGeo[],
-): StateInkShift {
-  // `labelInk: true` -- same box fold as `computeStateDocumentDims` above
-  // (shares its own ink-extent bbox mechanism, must stay consistent with it).
-  return svekInkShift(buildInkBox(states, transitions, true));
+export function computeStateInkShift(states: readonly StateNodeGeo[], lines: InkLines): StateInkShift {
+  return svekInkShift(buildInkBox(states, lines));
 }
 
 export interface SvekResultGeometry {
@@ -449,6 +445,8 @@ export interface SvekResultGeometry {
   readonly height: number;
   readonly dx: number;
   readonly dy: number;
+  /** The ink extent itself, before the delta and the move: what `minMaxOf` answers the core pass with (D4). */
+  readonly ink: InkBox;
 }
 
 /**
@@ -471,29 +469,17 @@ export interface SvekResultGeometry {
  * by the SAME ink-extent bbox, not two independent formulas) — jar-verified
  * byte-exact width/height/child-position on `coteta-47-mare883` (1 nesting
  * level) and `lonuti-97-voko521` (2 levels) once wired through
- * `state-composite-autonom.ts#buildPlainAutonomSpec`. See plans/g4-state-svg
+ * `state-composite-autonom.ts#buildPlainAutonomPass`. See plans/g4-state-svg
  * /ledger.md S4 for the full hand-derivation (why the shift is `(7,7)`, not
  * the naively-expected `(6,6)`).
  *
- * Folds arrowhead ink for `from===to` transitions via {@link buildInkBox}
- * (mission T9, this module's own mechanism-7 paragraph). `buildPlainAutonom
- * Spec`'s own `Math.max(geometry.*, result.*)` floor is a SEPARATE, second
- * guard (the still-not-fully-closed edge-label-width gap — see that site).
+ * The pass's lines fold as core drew them (`InkLines`, ssd T10).
  * @see ~/git/plantuml/.../svek/SvekResult.java:130-135
  */
-export function computeSvekResultGeometry(
-  states: readonly StateNodeGeo[],
-  transitions: readonly TransitionGeo[],
-): SvekResultGeometry {
-  // `labelInk: true` -- G8 T2 (mission g7-borderpoint-rank T20b's verified
-  // mechanism): fold each labeled transition's own reserved BOX, not just
-  // its anchor point, into the composite's own content ink -- this is the
-  // aggregation gap `buildPlainAutonomSpec`'s `Math.max` floor used to
-  // compensate for (see that call site's own doc comment: proven redundant
-  // once this box fold lands, D6, and removed there).
+export function computeSvekResultGeometry(states: readonly StateNodeGeo[], lines: InkLines): SvekResultGeometry {
   // The SAME `SvekResult#calculateDimension` recipe the document-level
   // functions above use — dimension and moveDelta together, which is what
   // that one upstream method returns. This was a third inline copy.
-  const box = buildInkBox(states, transitions, true);
-  return { ...svekDimension(box), ...svekInkShift(box) };
+  const box = buildInkBox(states, lines);
+  return { ...svekDimension(box), ...svekInkShift(box), ink: box };
 }

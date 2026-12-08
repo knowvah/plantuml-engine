@@ -14,7 +14,7 @@ import { CreoleMode } from '../../klimt/creole/CreoleMode.js';
 import type { TextBlock } from '../../klimt/shape/TextBlock.js';
 import { FontStyle, type FontConfiguration } from '../../klimt/shape/UText.js';
 import { UGroup, UGroupType } from '../../klimt/shape/UGroup.js';
-import type { UGraphic } from '../../klimt/UGraphic.js';
+import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import type { UStroke } from '../../klimt/UStroke.js';
 import type { Style } from '../../style/Style.js';
 import { StyleQuery } from '../../style/StyleQuery.js';
@@ -23,7 +23,6 @@ import type { LeafImageSkinParam } from './AbstractEntityImage.js';
 import { applyBack, applyFore, asPaintColor, mergedStyleOf, styleColor } from './leaf-image-support.js';
 
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
-type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl(): void }>;
 /** The `startGroup`/`closeGroup` surface of concrete UGraphics. */
 type UGraphicWithGroup = UGraphic & Partial<{ startGroup(group: UGroup): void; closeGroup(): void }>;
 
@@ -120,7 +119,7 @@ export function startChenGroup(ug: UGraphic, entity: Entity, url: Url | undefine
   if (grouped.startGroup === undefined || grouped.closeGroup === undefined)
     throw new Error('EntityImageChen: ug does not support startGroup/closeGroup (see UGraphicSvg)');
   grouped.startGroup(UGroup.singletonMap(UGroupType.ID, entity.getQuark().toStringPoint()));
-  if (url !== undefined) (ug as UGraphicWithUrl).startUrl?.(url);
+  if (url !== undefined) (ug as UGraphicWithUrl<Url>).startUrl?.(url);
 }
 
 /**
@@ -128,6 +127,6 @@ export function startChenGroup(ug: UGraphic, entity: Entity, url: Url | undefine
  * @see EntityImageChenEntity.java:140-144
  */
 export function closeChenGroup(ug: UGraphic, url: Url | undefined): void {
-  if (url !== undefined) (ug as UGraphicWithUrl).closeUrl?.();
+  if (url !== undefined) (ug as UGraphicWithUrl<Url>).closeUrl?.();
   (ug as UGraphicWithGroup).closeGroup?.();
 }

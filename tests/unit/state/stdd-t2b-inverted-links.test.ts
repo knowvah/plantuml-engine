@@ -24,7 +24,7 @@ function render(slug: string): string {
 }
 
 const JAR_B_BACKTO_A =
-  '<path d="M62.23,32 C73.75,32 80.27,32 91.79,32" fill="none" stroke="#181818" stroke-width="1" id="b-backto-a"/>' +
+  '<path d="M62.23,32 C73.75,32 80.27,32 91.79,32" style="stroke:#181818;stroke-width:1;" fill="none" id="b-backto-a"/>' +
   '<polygon points="57.23,32,66.23,36,62.23,32,66.23,28,57.23,32" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>';
 
 describe('stdd T2b: inverted links', () => {

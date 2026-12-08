@@ -36,7 +36,6 @@ function borderPoint(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
     width: 12,
     height: 12,
     children: [],
-    transitions: [],
     stereotype: 'entrypoint',
     headerLines: [{ text: 'en1', width: 23.363 }],
     borderPointLabelHeight: 14,

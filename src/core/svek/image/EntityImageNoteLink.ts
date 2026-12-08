@@ -1,8 +1,8 @@
 /**
  * ONE port of `EntityImageNoteLink`'s dimension -- collapses the FOUR former
- * copies (`class/class-note-link-box.ts:70`, `state/state-dot-graph.ts:172`,
- * `state/state-composite-edge-label.ts:49` -- the last two byte-identical
- * private duplicates -- and `description/link-note-box.ts:58`, which already
+ * copies (`class/class-note-link-box.ts:70`, the former
+ * `state/state-dot-graph.ts:172` and `state/state-composite-edge-label.ts:49`
+ * -- byte-identical private duplicates, retired by #334 -- and `description/link-note-box.ts:58`, which already
  * routed its padding through `core/rose-note-dim.ts#roseNoteDim`) onto one
  * function. `shared-seam-extraction` (SI27) T6, D1.
  *
@@ -87,7 +87,7 @@ export interface PureNoteTextDim {
 export type PureNoteTextMeasurer = (text: string, measurer: StringMeasurer) => PureNoteTextDim;
 
 /**
- * State's own former measurement (`state-dot-graph.ts:172-181`,
+ * State's own former measurement (the since-retired `state-dot-graph.ts:172-181`,
  * `state-composite-edge-label.ts:49-58`, byte-identical duplicates before
  * this task): split on literal `\n` only (no creole scan, no block/bullet/
  * table handling), measure each line RAW at `{ family, size: NOTE_FONT_SIZE

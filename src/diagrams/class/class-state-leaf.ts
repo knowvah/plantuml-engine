@@ -90,7 +90,6 @@ export function renderStateLeaf(geo: ClassifierGeo, fields: StateGeoTextFields, 
     width: geo.width / k,
     height: geo.height / k,
     children: [],
-    transitions: [],
     ...fields,
     ...(geo.shadowing !== undefined ? { shadowing: geo.shadowing / k } : {}),
   };

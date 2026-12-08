@@ -4,6 +4,7 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/GraphvizImageBuilder.java:150-200
  */
+import type { IEntityImage } from '../abel/IEntityImage.js';
 import type { HColor } from '../abel/Colors.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
@@ -17,7 +18,8 @@ import { ShapeType } from './ShapeType.js';
 export const SIMPLE_EMPTY_SIZE = 10;
 
 /** @see GraphvizImageBuilder.java:150 */
-export class EntityImageSimpleEmpty {
+export class EntityImageSimpleEmpty implements IEntityImage {
+  readonly __iEntityImageBrand?: never;
   private readonly backColor: HColor;
 
   /** @see GraphvizImageBuilder.java:154-156 */

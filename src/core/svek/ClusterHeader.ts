@@ -2,15 +2,16 @@
  * `ClusterHeader` — the title block of a group and the `(int)` size of the title table the DOT reserves for it
  * (`ClusterDotString` writes `getTitleAndAttributeWidth()` by `getTitleAndAttributeHeight() - 5`).
  *
- * Port notes (laep T2b): the legend (`DecorateEntityImage`), the visibility modifier and a non-empty state
- * description are branches no legacy activity group reaches (a partition has none of them), and throw
- * `unported:` rather than answer a guess. The `STATE` signature is not ported either: the group's diagram type
- * is read from the skin param by upstream, here the caller passes the style name.
+ * Port notes (laep T2b): the legend (`DecorateEntityImage`) and the visibility modifier
+ * are branches no legacy activity group reaches (a partition has none of them), and throw
+ * `unported:` rather than answer a guess. The group's diagram type is read from the skin param by upstream; here the
+ * caller passes the style name, and the STATE stereotype suppression reads the group's diagram type.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:56-215
  */
 import type { Entity } from '../abel/Entity.js';
 import { GroupType } from '../abel/GroupType.js';
+import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { PortionShower } from '../cucadiagram/PortionShower.js';
 import { Display } from '../klimt/creole/Display.js';
 import { bridgeFontConfiguration } from '../klimt/font/FontConfigurationBridge.js';
@@ -113,6 +114,9 @@ function drawnStereotypeLabels(
   const stereotype = g.getStereotype();
   if (stereotype === undefined) return [];
 
+  // A composite state with no USymbol is drawn by `Cluster#drawUState`, which never paints the stereotype block.
+  if (g.getDiagramType() === UpstreamDiagramType.STATE && g.getUSymbol() === undefined) return []; // ClusterHeader.java:194-195
+
   if (stereotype.getSprite(undefined) !== undefined) throw new Error('unported: ClusterHeader stereotype sprite');
 
   if (stereotype.getLabels(skinParam.guillemet()).length === 0) return [];
@@ -143,25 +147,22 @@ function getStereoBlock(
 }
 
 /**
- * `g.getStateDescription(skinParam).calculateDimension(stringBounder)`. `Entity#getStateDescription` is a deferred
- * port (SI1/ADR-2: its style lookup throws), but with no body line upstream answers `new TextBlockEmpty()`
- * (Entity.java:615-617), a 0x0 block, which is every partition: that case is read directly here, a body is not.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Entity.java:610-633
+ * `g.getStateDescription(skinParam).calculateDimension(stringBounder)`: 0x0 with no body line (`TextBlockEmpty`).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Entity.java:614-633
  */
 function stateDescriptionDim(
   g: Entity,
   skinParam: LeafImageSkinParam,
   stringBounder: StringBounder,
 ): { width: number; height: number } {
-  if (g.getBodier().getRawBody().length === 0) return { width: 0, height: 0 };
-
   const dim = g.getStateDescription(skinParam).calculateDimension(stringBounder);
   return { width: dim.getWidth(), height: dim.getHeight() };
 }
 
 /**
- * The constructor: the merged stereotype-and-title block, and its `(int)` size when it has a width.
- * @see ClusterHeader.java:61-83
+ * The constructor: the merged stereotype-and-title block, and its `(int)` size when it has a width, plus the
+ * symbol's shape supplements.
+ * @see ClusterHeader.java:75-98
  */
 export function createClusterHeader(
   g: Entity,
@@ -178,10 +179,14 @@ export function createClusterHeader(
   let titleAndAttributeHeight = 0;
   if (dimLabel.getWidth() > 0) {
     const dimAttribute = stateDescriptionDim(g, skinParam, stringBounder);
-    if (g.getUSymbol() !== undefined) throw new Error('unported: ClusterHeader USymbol supplements');
     const marginForFields = dimAttribute.height > 0 ? MARGIN : 0;
-    titleAndAttributeWidth = Math.trunc(Math.max(dimLabel.getWidth(), dimAttribute.width));
-    titleAndAttributeHeight = Math.trunc(dimLabel.getHeight() + dimAttribute.height + marginForFields);
+    const uSymbol = g.getUSymbol();
+    const suppHeightBecauseOfShape = uSymbol === undefined ? 0 : uSymbol.suppHeightBecauseOfShape();
+    const suppWidthBecauseOfShape = uSymbol === undefined ? 0 : uSymbol.suppWidthBecauseOfShape();
+    titleAndAttributeWidth = Math.trunc(Math.max(dimLabel.getWidth(), dimAttribute.width)) + suppWidthBecauseOfShape;
+    titleAndAttributeHeight = Math.trunc(
+      dimLabel.getHeight() + dimAttribute.height + marginForFields + suppHeightBecauseOfShape,
+    );
   }
   return { titleAndAttributeWidth, titleAndAttributeHeight, title, stereo };
 }

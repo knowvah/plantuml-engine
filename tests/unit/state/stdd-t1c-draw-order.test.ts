@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { orderLinks } from '../../../src/diagrams/state/state-svek-draw-order.js';
-import type { TransitionGeo } from '../../../src/diagrams/state/state-geo-types.js';
 
 /**
  * stdd T1c: `SvekResult#drawU` (`svek/SvekResult.java:70-100`) draws every
@@ -37,8 +35,6 @@ const topLevelGroups = (svg: string): string[] =>
 const pathIds = (svg: string): string[] =>
   [...svg.matchAll(/<path [^>]*\bid="([^"]*)"/g)].map((m) => m[1]!.replace(/^(.*)-backto-(.*)$/, '$2-to-$1'));
 
-const t = (from: string, to: string, creationIndex: number): TransitionGeo => ({ from, to, points: [], creationIndex });
-
 describe('stdd T1c: clusters, then nodes, then lines', () => {
   it('vogotu-43: both clusters, then both empty composites as nodes, then the start, then the links', () => {
     const groups = topLevelGroups(render('vogotu-43-puli923'));
@@ -67,29 +63,5 @@ describe('stdd T1c: clusters, then nodes, then lines', () => {
 
   it('jatiko-65: a later link with the same two states is inserted after the first', () => {
     expect(pathIds(render('jatiko-65-bijo831'))).toEqual(pathIds(jar('jatiko-65-bijo831')));
-  });
-});
-
-describe('orderLinks: CucaDiagramFileMakerSvek#addLinkNew', () => {
-  it('groups a link after every earlier link with the same connections, either direction', () => {
-    const a = t('A', 'B', 1);
-    const b = t('B', 'C', 2);
-    const c = t('B', 'A', 3);
-    const d = t('A', 'B', 4);
-    expect(orderLinks([a, b, c, d], true)).toEqual([a, c, d, b]);
-  });
-
-  it('a cluster endpoint compares by the cluster name, not its zaent anchor', () => {
-    const a = t('__zaent_S', 'B', 1);
-    const b = t('B', 'C', 2);
-    const c = t('B', 'S', 3);
-    expect(orderLinks([a, b, c], true)).toEqual([a, c, b]);
-  });
-
-  it('an inner result keeps plain creation order', () => {
-    const a = t('A', 'B', 1);
-    const b = t('B', 'C', 2);
-    const c = t('B', 'A', 3);
-    expect(orderLinks([c, a, b], false)).toEqual([a, b, c]);
   });
 });

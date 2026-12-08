@@ -31,7 +31,7 @@ const ARROW_STYLE = [
 describe('state transition arrow style', () => {
   it('draws line, head and thickness from the arrow style', () => {
     const svg = render([...ARROW_STYLE, 'state A', 'state B', 'A --> B : go']);
-    expect(svg).toContain('fill="none" stroke="#008000" stroke-width="3" id="A-to-B"');
+    expect(svg).toContain('style="stroke:#008000;stroke-width:3;" fill="none" id="A-to-B"');
     expect(svg).toMatch(/<polygon [^>]*fill="#00F" style="stroke:#00F;stroke-width:3;/);
   });
 
@@ -43,7 +43,7 @@ describe('state transition arrow style', () => {
 
   it("keeps the link's own colour over the style's LineColor", () => {
     const svg = render([...ARROW_STYLE, 'state A', 'state B', 'A -[#red]-> B']);
-    expect(svg).toContain('fill="none" stroke="#F00" stroke-width="3" id="A-to-B"');
+    expect(svg).toContain('style="stroke:#F00;stroke-width:3;" fill="none" id="A-to-B"');
     expect(svg).toMatch(/<polygon [^>]*fill="#F00" style="stroke:#F00;/);
   });
 
@@ -60,7 +60,7 @@ describe('state transition arrow style', () => {
       'state B',
       'A --> B <<tag>> : go',
     ]);
-    expect(svg).toContain('fill="none" stroke="#008000" stroke-width="1" id="A-to-B"');
+    expect(svg).toContain('style="stroke:#008000;stroke-width:1;" fill="none" id="A-to-B"');
     expect(svg).toMatch(/<text[^>]*fill="#00F"[^>]*>go<\/text>/);
   });
 
@@ -77,12 +77,12 @@ describe('state transition arrow style', () => {
 
   it('lets a caller theme keep its reach where the document leaves the style at its default', () => {
     const svg = render(['state A', 'state B', 'A --> B : go'], { theme: 'dark' });
-    expect(svg).toContain('fill="none" stroke="#CCC" stroke-width="1" id="A-to-B"');
+    expect(svg).toContain('style="stroke:#CCC;stroke-width:1;" fill="none" id="A-to-B"');
   });
 
   it('draws the jar default without a document style or a caller theme', () => {
     const svg = render(['state A', 'state B', 'A --> B : go']);
-    expect(svg).toContain('fill="none" stroke="#181818" stroke-width="1" id="A-to-B"');
+    expect(svg).toContain('style="stroke:#181818;stroke-width:1;" fill="none" id="A-to-B"');
   });
 });
 

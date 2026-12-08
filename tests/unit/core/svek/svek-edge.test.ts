@@ -552,6 +552,11 @@ describe('lookupDecors1/lookupDecors2', () => {
     expect(lookupDecors1('\\\\')).toBeUndefined();
     expect(lookupDecors1('//')).toBeUndefined();
   });
+  test('a token-less decor resolves by its own name, trimmed, on both sides (svek-edge-input.ts#decorToken)', () => {
+    expect(lookupDecors1('ARROW_AND_CIRCLE')).toBe('ARROW_AND_CIRCLE');
+    expect(lookupDecors2(' CIRCLE_CROSS ')).toBe('CIRCLE_CROSS');
+    expect(lookupDecors1('arrow_and_circle')).toBeUndefined();
+  });
 });
 
 describe('getLinkTypeName (LinkType#getLinkTypeName)', () => {

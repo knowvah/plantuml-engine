@@ -1,3 +1,7 @@
+import type { TextBlock } from '../shape/TextBlock.js';
+import type { UGraphic } from '../UGraphic.js';
+import { UTranslate } from '../UTranslate.js';
+
 /**
  * HorizontalAlignment — the 3-way text/label alignment `USymbol#asSmall`/
  * `asBig` (decoration/symbol/USymbol.java) take for the stereotype and,
@@ -42,4 +46,29 @@ export function horizontalAlignmentFromString(s: string | null): HorizontalAlign
   const upper = s.toUpperCase();
   if (upper === 'LEFT' || upper === 'CENTER' || upper === 'RIGHT') return HorizontalAlignment[upper];
   return undefined;
+}
+
+/**
+ * `HorizontalAlignment#draw(ug, tb, xpadding, ypadding, width)`: `tb` at `xpadding` (LEFT), `xpadding` in from the
+ * right edge of `width` (RIGHT), or centred in `width` (CENTER), at `ypadding`. `getGraphVizValue`, `getPosition` and
+ * `asPlacementStrategy` are not ported (no consumer). The const's JSDoc predates this port and ships in the public
+ * `dist/*.d.ts`, so it is left as written.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/geom/HorizontalAlignment.java:79-91
+ */
+export function drawHorizontalAlignment(
+  alignment: HorizontalAlignment,
+  ug: UGraphic,
+  tb: TextBlock,
+  padding: { readonly x: number; readonly y: number },
+  width: number,
+): void {
+  if (alignment === HorizontalAlignment.LEFT) {
+    tb.drawU(ug.apply(new UTranslate(padding.x, padding.y)));
+  } else if (alignment === HorizontalAlignment.RIGHT) {
+    const dimTb = tb.calculateDimension(ug.getStringBounder());
+    tb.drawU(ug.apply(new UTranslate(width - dimTb.getWidth() - padding.x, padding.y)));
+  } else if (alignment === HorizontalAlignment.CENTER) {
+    const dimTb = tb.calculateDimension(ug.getStringBounder());
+    tb.drawU(ug.apply(new UTranslate((width - dimTb.getWidth()) / 2, padding.y)));
+  }
 }

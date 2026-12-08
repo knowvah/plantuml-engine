@@ -2,12 +2,15 @@
  * Mission `linetype-ortho-routing` T4: `theme.linetype` forwarded onto the
  * `DotInputGraph` at all THREE state assembly sites (decisions.md D3 — same
  * expression, `theme.linetype`, as each site's own label half already
- * reads):
- *   - `state-dot-graph.ts#buildDotGraph` (flat pipeline) — label half at
- *     line 238.
+ * reads). The sites below are history: `state-dot-graph.ts` and
+ * `state-composite-edge-label.ts` were retired in the state svek-driver step
+ * (#334); core `GraphvizImageBuilder`/`DotStringFactory` now writes every
+ * pass's `splines` and `svek-edge-texts.ts` its labels.
+ *   - the former `state-dot-graph.ts#buildDotGraph` (flat pipeline) — label
+ *     half at line 238.
  *   - `state-composite-pass.ts#runPass` (per-cluster composite pass,
- *     `omitSepAttrs: true`) — label half at `state-composite-edge-label.ts
- *     :98`.
+ *     `omitSepAttrs: true`) — label half at the former
+ *     `state-composite-edge-label.ts:98`.
  *   - `state-composite-pass.ts#buildTopLevelPass` (the diagram's own top
  *     scope, no `omitSepAttrs`) — same label half.
  *
@@ -47,7 +50,7 @@ function captureAll(puml: string): DotInputGraph[] {
   return captured;
 }
 
-describe('state-dot-graph.ts buildDotGraph — flat pipeline forwards theme.linetype', () => {
+describe('flat state pipeline (former state-dot-graph.ts buildDotGraph) — forwards theme.linetype', () => {
   it('carries linetype: "ortho" on the flat DotInputGraph', () => {
     const puml = ['@startuml', 'skinparam linetype ortho', 'state A', 'A --> B : go', '@enduml'].join('\n');
     const [graph] = captureAll(puml);

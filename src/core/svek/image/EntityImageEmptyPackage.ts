@@ -19,7 +19,7 @@ import { HorizontalAlignment, horizontalAlignmentFromString } from '../../klimt/
 import type { XDimension2D } from '../../klimt/geom/XDimension2D.js';
 import type { TextBlock } from '../../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../../klimt/shape/TextBlockUtils.js';
-import type { UGraphic } from '../../klimt/UGraphic.js';
+import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { UStroke } from '../../klimt/UStroke.js';
 import { ColorType } from '../../abel/ColorType.js';
@@ -41,7 +41,6 @@ export interface EmptyPackageSkinParam extends LeafImageSkinParam {
 const MARGIN = 10;
 
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
-type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl(): void }>;
 
 /** `SkinParam#packageStyle`: `packageStyle`, else FOLDER. @see SkinParam.java:819-826 */
 function packageStyleOf(skinParam: EmptyPackageSkinParam): PackageStyleName {
@@ -167,7 +166,7 @@ export class EntityImageEmptyPackage extends AbstractEntityImage {
 
   /** @see EntityImageEmptyPackage.java:153-173 */
   drawU(ug: UGraphic): void {
-    const withUrl = ug as UGraphicWithUrl;
+    const withUrl = ug as UGraphicWithUrl<Url>;
     if (this.url !== undefined) withUrl.startUrl?.(this.url);
 
     const dimTotal = this.calculateDimension(ug.getStringBounder());

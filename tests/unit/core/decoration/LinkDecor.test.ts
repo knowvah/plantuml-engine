@@ -21,6 +21,8 @@ import {
 } from '../../../../src/core/decoration/LinkDecor.js';
 import { ExtremityFactoryTriangle } from '../../../../src/core/svek/extremity/ExtremityTriangle.js';
 import { ExtremityFactoryDiamond } from '../../../../src/core/svek/extremity/ExtremityDiamond.js';
+import { ExtremityFactoryCircleCross } from '../../../../src/core/svek/extremity/ExtremityCircleCross.js';
+import { ExtremityFactoryArrowAndCircle } from '../../../../src/core/svek/extremity/ExtremityArrowAndCircle.js';
 
 describe('LinkDecor values (java:71-100)', () => {
   it('has exactly the 25 upstream values, in declaration order', () => {
@@ -210,8 +212,8 @@ describe('extremity factory dispatch (java:168-224)', () => {
     }
   });
 
-  it('throws (BLOCKED members, reported) for the two token-unreachable decors', () => {
-    expect(() => getExtremityFactoryLegacy(LinkDecor.CIRCLE_CROSS, BG)).toThrow(/not ported/);
-    expect(() => getExtremityFactoryLegacy(LinkDecor.ARROW_AND_CIRCLE, BG)).toThrow(/not ported/);
+  it('maps the two token-unreachable decors to their ports (ssd T9)', () => {
+    expect(getExtremityFactoryLegacy(LinkDecor.CIRCLE_CROSS, BG)).toBeInstanceOf(ExtremityFactoryCircleCross);
+    expect(getExtremityFactoryLegacy(LinkDecor.ARROW_AND_CIRCLE, BG)).toBeInstanceOf(ExtremityFactoryArrowAndCircle);
   });
 });

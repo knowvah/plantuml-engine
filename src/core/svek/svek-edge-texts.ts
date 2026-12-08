@@ -8,10 +8,8 @@
  * activity nor the Chen commands set a link arrow, and a label whose lines start with `<` or `>` is the only way into
  * the guide-line branch.
  *
- * The `note on link` merge uses the string measurer's `computeMergedLabelBox` (the state/description engines' shared
- * seam) for the label side, not `TextBlockUtils.mergeLR`/`mergeTB` of the two blocks (`SvekEdge.java:305-325`); the
- * note operand is the dimension of the `EntityImageNoteLink` block the drawing half draws, as `SvekEdge.java:311-312`
- * merges the block it draws.
+ * The `note on link` merge is upstream's: `TextBlockUtils.mergeLR`/`mergeTB` of the `EntityImageNoteLink` block and
+ * `labelOnly` (`SvekEdge.java:307-326`), so the DOT reserves the size of the block the drawing half draws (ssd D6).
  *
  * Moved from `activity-legacy-edge-text.ts` and its twin `cheneer-edge-text.ts` (sdc T5): the arrow style name is the
  * diagram type's (`DiagramType#getStyleName`), `activityDiagram` for both.
@@ -21,42 +19,46 @@
 import type { Link } from '../abel/Link.js';
 import { LinkArrow } from '../abel/LinkArrow.js';
 import { NoteLinkStrategy } from '../abel/NoteLinkStrategy.js';
-import type { Position } from '../abel/Position.js';
+import { Position } from '../abel/Position.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import { LinkMiddleDecor } from '../decoration/LinkMiddleDecor.js';
-import { computeMergedLabelBox } from '../edge-label-box-note-merge.js';
+import { ColorMapper, toSvgPaint } from '../klimt/color/ColorMapper.js';
 import { Display } from '../klimt/creole/Display.js';
 import { CreoleMode } from '../klimt/creole/CreoleMode.js';
 import type { CreoleRenderContext } from '../klimt/creole/DisplayCreole.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import { bridgeFontConfiguration } from '../klimt/font/FontConfigurationBridge.js';
-import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
+import { HorizontalAlignment, horizontalAlignmentFromString } from '../klimt/geom/HorizontalAlignment.js';
+import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
+import { VerticalAlignment } from '../klimt/geom/VerticalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
 import type { FontConfiguration } from '../klimt/shape/UText.js';
-import type { StringMeasurer } from '../measurer.js';
 import { StyleBuilder } from '../style/StyleBuilder.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
 import { getStyleName } from './diagram-type-style-name.js';
+import { LABEL_SHIELD } from './extremity/MiddleCircleDecor.js';
 import { EntityImageNoteLink } from './image/EntityImageNoteLink.js';
-import type { SvekLinkNotePosition } from './SvekEdge.js';
+import { roseHtmlColor } from './rose-html-color.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
 import { UnportedError } from './UnportedError.js';
 import { ClassCastException, NullPointerException } from '../real/AbstractReal.js';
 
-/** `getMessageTextAlignment`'s default for a non-state diagram. @see SvekEdge.java:376-381 */
+/** `getMessageTextAlignment`'s default, and `stateMessageAlignment`'s. @see SvekEdge.java:402-407, SkinParam.java:743 */
 const MESSAGE_ALIGNMENT_DEFAULT = HorizontalAlignment.CENTER;
+/** `AlignmentParam.stateMessageAlignment.name()`, the key `getValue` reads. @see AlignmentParam.java:42 */
+const STATE_MESSAGE_ALIGNMENT_KEY = 'stateMessageAlignment';
+/** `getHorizontalAlignment`'s `first` value. @see SkinParam.java:704 */
+const ALIGNMENT_FIRST = 'first';
 /** `marginLabel` of a link between two different entities (`6` for a self link). @see SvekEdge.java:372 */
 const MARGIN_LABEL = 1;
 const MARGIN_LABEL_SELF = 6;
-/** `labelShield` of a link with a middle decor (0 without). @see SvekEdge.java:353-356 */
-const LABEL_SHIELD_MIDDLE_DECOR = 7;
 
 /** What the DOT and the drawing half read from one link's texts. */
 export interface EdgeTexts {
-  /** The label block when the link has no `note on link`, `undefined` when it has none (the empty block). */
-  readonly labelBlock: TextBlock | undefined;
+  /** `labelText`: `labelOnly`, merged with the `note on link`; `undefined` for `EMPTY_TEXT_BLOCK`. @see SvekEdge.java:307-326 */
+  readonly labelText: TextBlock | undefined;
   /** `labelText.calculateDimension` after the note merge, `undefined` for `EMPTY_TEXT_BLOCK`. */
   readonly labelDim: { readonly width: number; readonly height: number } | undefined;
   readonly startTailText: TextBlock | undefined;
@@ -69,13 +71,11 @@ export interface EdgeTexts {
   readonly labelShield: number;
 }
 
-/** What `new SvekEdge(...)` reads: the diagram type, the skin param and the two measuring seams. */
+/** What `new SvekEdge(...)` reads: the diagram type, the skin param and the string bounder. */
 export interface EdgeTextContext {
   readonly diagramType: DiagramType;
   readonly skinParam: SvekSkinParam;
   readonly stringBounder: StringBounder;
-  /** The string measurer the `note on link` merge uses (see the module comment). */
-  readonly measurer: StringMeasurer;
 }
 
 /** `getDefaultStyleDefinitionArrow`. @see GraphvizImageBuilder.java:112-118 */
@@ -116,8 +116,23 @@ function contextOf(font: FontConfiguration, skinParam: SvekSkinParam): CreoleRen
   return { fontConfiguration: font, spriteContainer: skinParam, atomOps: skinParam.atomOps };
 }
 
-/** `addVisibilityModifier` without a visibility modifier: just the margin (6 for a self link). @see SvekEdge.java:362-374 */
-function addVisibilityModifier(block: TextBlock, link: Link): TextBlock {
+/**
+ * The link's visibility icon (the `+`/`-`/`#`/`~` `LinkArg.build` took off the label) left of the label, then the
+ * margin (6 for a self link). `new Rose().getHtmlColor(skinParam, fore)` is `roseHtmlColor` with no stereotype.
+ * @see SvekEdge.java:389-400
+ */
+function addVisibilityModifier(block0: TextBlock, link: Link, skinParam: SvekSkinParam): TextBlock {
+  let block = block0;
+  const visibilityModifier = link.getVisibilityModifier();
+  if (visibilityModifier !== undefined) {
+    const fore = toSvgPaint(
+      roseHtmlColor(skinParam, undefined, visibilityModifier.getForeground()),
+      ColorMapper.IDENTITY,
+    );
+    let visibility = visibilityModifier.getUBlock(skinParam.classAttributeIconSize(), fore, null, false);
+    visibility = TextBlockUtils.withMargin(visibility, 0, 1, 2, 0);
+    block = TextBlockUtils.mergeLR(visibility, block, VerticalAlignment.CENTER);
+  }
   const marginLabel = link.getEntity1() === link.getEntity2() ? MARGIN_LABEL_SELF : MARGIN_LABEL;
   return TextBlockUtils.withMargin(block, marginLabel, marginLabel);
 }
@@ -136,18 +151,36 @@ export function createLabelBlock(
   const arrowStyle = styleBuilderOf(link).getMergedStyle(arrowSignature(link, diagramType));
   const styleWidth = arrowStyle?.wrapWidth();
   const wrapWidth = styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : skinParam.maxMessageSize();
-  const alignment = skinParam.getDefaultTextAlignment(MESSAGE_ALIGNMENT_DEFAULT);
+  const alignment = getMessageTextAlignment(diagramType, skinParam);
   return link.getLabel().create0(contextOf(font, skinParam), alignment, wrapWidth, CreoleMode.SIMPLE_LINE);
 }
 
+/**
+ * `skinParam.getHorizontalAlignment(stateMessageAlignment, null, false, null)`. With no arrow direction, `first` is
+ * LEFT, and `direction`/`reversedirection` match no arm and fall through to `fromString`, which does not know them;
+ * a value `fromString` does not know is `getDefaultTextAlignment(CENTER)`.
+ * @see SkinParam.java:691-747
+ */
+function stateMessageAlignment(skinParam: SvekSkinParam): HorizontalAlignment {
+  const value = skinParam.getValue(STATE_MESSAGE_ALIGNMENT_KEY);
+  if (value !== null && value.toLowerCase() === ALIGNMENT_FIRST) return HorizontalAlignment.LEFT;
+  return horizontalAlignmentFromString(value) ?? skinParam.getDefaultTextAlignment(MESSAGE_ALIGNMENT_DEFAULT);
+}
+
+/** A state link's label reads `stateMessageAlignment`; every other the default text alignment. @see SvekEdge.java:402-407 */
+export function getMessageTextAlignment(diagramType: DiagramType, skinParam: SvekSkinParam): HorizontalAlignment {
+  if (diagramType === UpstreamDiagramType.STATE) return stateMessageAlignment(skinParam);
+  return skinParam.getDefaultTextAlignment(MESSAGE_ALIGNMENT_DEFAULT);
+}
+
 /** The `labelOnly` block. @see SvekEdge.java:279-303 */
-function buildLabelOnly(link: Link, font: FontConfiguration, ctx: EdgeTextContext): TextBlock {
+export function buildLabelOnly(link: Link, font: FontConfiguration, ctx: EdgeTextContext): TextBlock {
   if (link.getLinkArrow() !== LinkArrow.NONE_OR_SEVERAL) throw new UnportedError('StringWithArrow#addMagicArrow');
   const label = link.getLabel();
   if (label.isNull) return TextBlockUtils.EMPTY_TEXT_BLOCK;
 
   if (label.hasSeveralGuideLines()) throw new UnportedError('StringWithArrow#addSeveralMagicArrows');
-  return addVisibilityModifier(createLabelBlock(link, font, ctx.diagramType, ctx.skinParam), link);
+  return addVisibilityModifier(createLabelBlock(link, font, ctx.diagramType, ctx.skinParam), link, ctx.skinParam);
 }
 
 /** The `labelOnly`'s text, for the string-based note merge: one line per display element. */
@@ -156,45 +189,30 @@ export function labelPlainText(link: Link): string {
   return label.isNull ? '' : label.asList().map(String).join('\n');
 }
 
-/** A link note's `Position`, as the drawing half's `SvekLinkNotePosition` names it. */
-const NOTE_POSITIONS: Readonly<Record<Position, SvekLinkNotePosition>> = {
-  LEFT: 'left',
-  RIGHT: 'right',
-  TOP: 'top',
-  BOTTOM: 'bottom',
-};
-
-/** `note.getPosition()` in the drawing half's lower-case form. */
-export function notePositionOf(position: Position): SvekLinkNotePosition {
-  return NOTE_POSITIONS[position];
-}
-
-/** The note merged onto the label: `HALF_*` strategies halve the width (`dimNote` is divided at the DOT). */
-function mergedNoteDim(
+/**
+ * `labelText` with a `note on link`: the `EntityImageNoteLink` block merged with `labelOnly`, LEFT/RIGHT side by side
+ * (`mergeLR`, vertically centred), TOP/BOTTOM stacked (`mergeTB`, horizontally centred). `HALF_*` strategies set
+ * `divideLabelWidthByTwo`, applied at the DOT (`eventuallyDivideByTwo`), not here.
+ * @see SvekEdge.java:307-326
+ */
+export function mergedLabelText(
   link: Link,
-  font: FontConfiguration,
+  labelOnly: TextBlock,
   ctx: EdgeTextContext,
-): { dim: { width: number; height: number }; half: boolean } {
+): { text: TextBlock; half: boolean } {
   const note = link.getNote()!;
+  const noteOnly = new EntityImageNoteLink(note.getDisplay(), note.getColors(), ctx.skinParam, styleBuilderOf(link));
   const strategy = note.getStrategy();
   const half = strategy === NoteLinkStrategy.HALF_NOT_PRINTED || strategy === NoteLinkStrategy.HALF_PRINTED_FULL;
-  // SvekEdge.java:311-312: the drawn block itself, so creole the block applies (a hidden stereotype) is measured too.
-  const noteBlock = new EntityImageNoteLink(note.getDisplay(), note.getColors(), ctx.skinParam, styleBuilderOf(link));
-  const drawn = noteBlock.calculateDimension(ctx.stringBounder);
-  const noteDim = { width: drawn.getWidth(), height: drawn.getHeight() };
-  // `half` is applied by `eventuallyDivideByTwo` at the DOT, not here: the merge is full-width.
-  const box = computeMergedLabelBox({
-    label: labelPlainText(link),
-    noteDim,
-    position: notePositionOf(note.getPosition()),
-    halfWidth: false,
-    hasMiddleDecor: false,
-    font: { family: font.family, size: font.size },
-    measurer: ctx.measurer,
-    maxWidth: ctx.skinParam.maxMessageSize().getMaxWidth(),
-  });
-  // The un-truncated merge: `getHorizontalDzeta` sums the raw `calculateDimension`, `(int)` is the DOT's. @see SvekEdge.java:1170
-  return { dim: { width: box.measuredWidth, height: box.measuredHeight }, half };
+
+  let text: TextBlock;
+  const position = note.getPosition();
+  if (position === Position.LEFT) text = TextBlockUtils.mergeLR(noteOnly, labelOnly, VerticalAlignment.CENTER);
+  else if (position === Position.RIGHT) text = TextBlockUtils.mergeLR(labelOnly, noteOnly, VerticalAlignment.CENTER);
+  else if (position === Position.TOP) text = TextBlockUtils.mergeTB(noteOnly, labelOnly, HorizontalAlignment.CENTER);
+  else text = TextBlockUtils.mergeTB(labelOnly, noteOnly, HorizontalAlignment.CENTER);
+
+  return { text, half };
 }
 
 function quantifierBlock(
@@ -210,6 +228,15 @@ function quantifierBlock(
 }
 
 /**
+ * The un-truncated size of a non-empty `labelText`: `getHorizontalDzeta` sums the raw `calculateDimension`, `(int)`
+ * is the DOT's. @see SvekEdge.java:1170
+ */
+function labelDimOf(labelText: TextBlock, ctx: EdgeTextContext): NonNullable<EdgeTexts['labelDim']> {
+  const dim = labelText.calculateDimension(ctx.stringBounder);
+  return { width: dim.getWidth(), height: dim.getHeight() };
+}
+
+/**
  * The texts of `link`, as `SvekEdge`'s constructor builds them.
  * @see SvekEdge.java:279-358
  */
@@ -217,23 +244,18 @@ export function buildEdgeTexts(link: Link, ctx: EdgeTextContext): EdgeTexts {
   const font = labelFontOf(link, ctx.diagramType, ctx.skinParam);
   const cardinalityFont = cardinalityFontOf(link, ctx.diagramType, ctx.skinParam);
   const labelOnly = buildLabelOnly(link, font, ctx);
-  const merged = link.getNote() !== undefined ? mergedNoteDim(link, font, ctx) : undefined;
-
-  let labelDim: EdgeTexts['labelDim'];
-  if (merged !== undefined) labelDim = merged.dim;
-  else if (labelOnly !== TextBlockUtils.EMPTY_TEXT_BLOCK) {
-    const dim = labelOnly.calculateDimension(ctx.stringBounder);
-    labelDim = { width: dim.getWidth(), height: dim.getHeight() };
-  }
+  const merged = link.getNote() !== undefined ? mergedLabelText(link, labelOnly, ctx) : undefined;
+  const labelText = merged?.text ?? labelOnly;
+  const empty = labelText === TextBlockUtils.EMPTY_TEXT_BLOCK;
 
   return {
-    labelBlock: merged === undefined && labelOnly !== TextBlockUtils.EMPTY_TEXT_BLOCK ? labelOnly : undefined,
-    labelDim,
+    labelText: empty ? undefined : labelText,
+    labelDim: empty ? undefined : labelDimOf(labelText, ctx),
     startTailText: quantifierBlock(link.getQuantifier1(), cardinalityFont, ctx),
     endHeadText: quantifierBlock(link.getQuantifier2(), cardinalityFont, ctx),
     startTailRoleText: quantifierBlock(link.getRole1(), cardinalityFont, ctx),
     endHeadRoleText: quantifierBlock(link.getRole2(), cardinalityFont, ctx),
     divideLabelWidthByTwo: merged?.half ?? false,
-    labelShield: link.getType().getMiddleDecor() === LinkMiddleDecor.NONE ? 0 : LABEL_SHIELD_MIDDLE_DECOR,
+    labelShield: link.getType().getMiddleDecor() === LinkMiddleDecor.NONE ? 0 : LABEL_SHIELD,
   };
 }

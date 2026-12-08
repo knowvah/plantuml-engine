@@ -33,7 +33,6 @@ function pseudoNode(kind: 'initial' | 'final', overrides: Partial<StateNodeGeo> 
     width: kind === 'initial' ? 20 : 22,
     height: kind === 'initial' ? 20 : 22,
     children: [],
-    transitions: [],
     ...overrides,
   };
 }

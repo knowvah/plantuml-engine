@@ -56,7 +56,7 @@ const EXPANSION_POSITIONS: ReadonlySet<EntityPositionKind> = new Set(['expansion
 
 /** `EntityPosition#drawSymbol` for EXPANSION_INPUT/EXPANSION_OUTPUT (`EntityPosition.java:100-116`): a
  *  `RADIUS*2*4` by `RADIUS*2` bar split by three lines under `TOP_TO_BOTTOM`, its transpose otherwise; the
- *  node already carries that dimension (`getBorderPointDimension`, `EntityPosition.java:120-127`).
+ *  node already carries that dimension (core `EntityPosition.ts#getDimension`, `EntityPosition.java:120-127`).
  *  stdd T6c, bujuta-44's `<<expansionInput>>` under `left to right direction`. */
 function expansionSymbol(node: StateNodeGeo, fill: Paint, stroke: Paint): string {
   const lineOpts = { stroke, strokeWidth: BORDER_POINT_STROKE_WIDTH };

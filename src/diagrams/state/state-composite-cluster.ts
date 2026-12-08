@@ -14,35 +14,31 @@
  */
 
 import type { State } from './ast.js';
-import type { TransitionGeo } from './state-geo-types.js';
 import { stateColorsOf } from './state-colors.js';
 import { clusterCreoleOpts, clusterFonts, clusterStyleOf, frameStyleOf } from './state-cluster-style.js';
 import type { DotInputNode, DotInputCluster } from '../../core/graph-layout.js';
-import { splitStateDisplayLines, stateUrlOf } from './state-sizing.js';
+import { splitStateDisplayLines } from './state-sizing.js';
+import { stateUrlOf } from './state-url.js';
 import { stateCreoleBlock } from './state-sizing-creole.js';
 import { ENTITY_IMAGE_MARGIN as MARGIN } from '../../core/svek/IEntityImage.js';
 import { stateDescriptionBlockWidth } from './state-composite-description-block.js';
 import { measureClusterTitle, titleAndAttributeWidth } from './state-composite-header.js';
 import { computeTitleTableHeight } from '../../core/cluster-title-table.js';
 import { zaentId } from './state-composite-classify.js';
-import { isGroupTouched, recordBorderPointCluster } from './state-composite-detect.js';
+import { isGroupTouched } from './state-composite-detect.js';
 import { getEntityPosition, isInputPosition, isOutputPosition } from './state-entity-position.js';
 import { concurrentRegionScopeId } from './state-parse-state.js';
 import { regionInkGeometry, type ConcurrentRegionPassResult } from './state-composite-concurrent.js';
 import { pseudoNodeItems, runInCreationOrder, type CreationOrdered } from './state-composite-pseudo.js';
-import { shiftGroupAutoLinks } from './state-composite-transition-geo.js';
 import {
   type DiagramCtx,
   type PassAccumulator,
   type GeoSpec,
   ANCHOR_SIZE,
-  nextClusterId,
   resolveMember,
-  addScopeNotes,
-  addLevelEdges,
-  buildLevelTransitionGeos,
   sortSpecsByCreationIndex,
 } from './state-composite-pass.js';
+import { nextClusterId, addScopeNotes } from './state-composite-pass-edges.js';
 
 /** The BORDER-POINT family's own title offset — `IEntityImage.MARGIN`,
  *  literally (`svek/IEntityImage.java:45`). A composite whose title moved onto
@@ -95,19 +91,12 @@ function resolvedRegionOf(regionId: string, ctx: DiagramCtx): ConcurrentRegionPa
   if (resolved === undefined) {
     // Cannot occur given firingOrder's depth-descending guarantee -- a
     // region is strictly deeper than its owning composite, hence already
-    // resolved earlier in the same `resolveAllAutonomPasses` loop (mirrors
+    // resolved earlier in the same driver-ordered `minMaxOf` seam (mirrors
     // `buildConcurrentAutonomSpec`'s identical guard,
     // state-composite-concurrent.ts).
     throw new Error(`concurrent region "${regionId}" resolved out of firing order`);
   }
   return resolved;
-}
-
-/** The region's own transitions, a composite self-link among them taking the region's `moveDelta` again
- *  (`shiftGroupAutoLinks`). */
-function regionLeafTransitions(resolved: ConcurrentRegionPassResult, passDx: number): TransitionGeo[] {
-  const geos = buildLevelTransitionGeos(resolved.acc, resolved.result);
-  return shiftGroupAutoLinks(geos, passDx, resolved.result.originShift?.x ?? 0);
 }
 
 function buildConcurrentRegionLeaf(
@@ -137,7 +126,6 @@ function buildConcurrentRegionLeaf(
       height: geom.height,
       localStates: resolved.specs,
       localPositions: resolved.result,
-      localTransitions: regionLeafTransitions(resolved, geom.dx),
       regionLeaf: true,
       ...tick,
     },
@@ -324,7 +312,7 @@ export function resolveClusterComposite(
   // != 14, jar emits `cluster<N>p0 > cluster<N> (104x38 TABLE) > p1`).
   // G8 T2: `ctx.insideAutonomPass !== true` REMOVED -- jar's own eligibility
   // test has no concept of "which port pass" a cluster resolves in; the
-  // `buildPlainAutonomSpec` `Math.max` floor this guarded against is now
+  // `buildPlainAutonomPass` `Math.max` floor this guarded against is now
   // provably redundant once the `labelInk` ink-walk fold lands (D6). See
   // `plans/g8-label-placement/` decision journal for the full writeup.
   // G5 C7 (ledger.md §C7, `DotInputCluster.innerMarginLevels`'s doc has the
@@ -363,10 +351,10 @@ export function resolveClusterComposite(
     ...(parentClusterId !== undefined ? { parentId: parentClusterId } : {}),
   };
   acc.clusters.push(cluster);
-  if (hasBorderPointChildren) recordBorderPointCluster(acc, ctx.rankdir, s.id, cluster, borderPointMemberIds);
+  acc.clusterIds.set(s.id, clusterId);
 
   const { childSpecs, regionSpecs, pseudoSpecs } = resolveLeafsInCreationOrder(s, directMembers, acc, ctx, cluster);
-  const noteSpecs = addScopeNotes(s.id, ctx, acc, [...pseudoSpecs, ...childSpecs, ...regionSpecs], cluster);
+  const noteSpecs = addScopeNotes(s.id, ctx, acc, cluster);
   if (ctx.classify.needsAnchor.has(s.id)) {
     // The POINT NODE is strictly narrower than the port-block gate itself
     // (ClassifyResult.needsZaentPoint's doc, state-composite-classify.ts) --
@@ -382,7 +370,6 @@ export function resolveClusterComposite(
     }
     applyBorderPointRanks(directMembers, cluster, anchorId);
   }
-  addLevelEdges(s.id, s.transitions, acc, ctx);
 
   const clusterColors = stateColorsOf(s);
   const clusterUrl = stateUrlOf(s, ctx.theme);
@@ -403,7 +390,7 @@ export function resolveClusterComposite(
     // reads graphviz's title table (`Cluster#setTitlePosition`, gtc T8/D3).
     ...(hasBorderPointChildren ? { titleBaselineMargin: BORDER_POINT_TITLE_BASELINE_MARGIN } : {}),
     // lgm-T1d: `solveAcc` lets `materializeCluster` replay this pass's
-    // `Cluster#manageEntryExitPoint` calls (`state-composite-drawn-rects.ts`).
+    // `Cluster#manageEntryExitPoint` calls (core `ClusterLayout`, `state-svek-pass-read.ts#drawnClustersOf`).
     ...(hasBorderPointChildren ? { borderPointMemberIds, solveAcc: acc } : {}),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
     ...(s.autoPhantom === true ? { packageTitle: true } : {}),

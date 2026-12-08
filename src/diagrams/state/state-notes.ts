@@ -13,6 +13,7 @@ import type { Entity } from '../../core/abel/Entity.js';
 import type { StateDiagramAST, NotePosition, Transition } from './ast.js';
 import type { ParseState } from './state-parse-state.js';
 import {
+  addKermorGroupNote,
   createAttachedNote,
   createFreeNote,
   lastLinkTransition,
@@ -20,7 +21,8 @@ import {
   POSITION_OF,
 } from './state-note-entities.js';
 import { CucaNote } from '../../core/abel/CucaNote.js';
-import { Display } from '../../core/klimt/creole/Display.js';
+import type { Display } from '../../core/klimt/creole/Display.js';
+import { BlocLines } from '../../core/utils/BlocLines.js';
 import { removeEmptyColumns } from '../../core/annotations/commands.js';
 
 /**
@@ -41,8 +43,9 @@ export const NOTE_URL = '(?:\\s*(\\[\\[[^\\]]*\\]\\]))?';
  * rules 10/11/13/14). `note on link`'s own rules (12/12b) keep the
  * non-capturing `NOTE_COLOR` above unchanged -- `note on link`'s own
  * `#color` support is a SEPARATE, not-yet-built item (blocked on the
- * `Transition.linkNoteColor` field + the edge-label real-size injection gap
- * that already blocks `note on link` from reaching byte-exact regardless,
+ * link's `linkNoteColor` field (ast-link.ts) + the edge-label real-size
+ * injection gap that blocked `note on link` from reaching byte-exact
+ * regardless (since closed by core `SvekEdge` labels, #334;
  * `plans/g4-state-svg/ledger.md` S11/S12) -- keeping ITS capture-group count
  * unchanged avoids an unrelated, unverified risk to `NOTE_ON_LINK_RE`/
  * `NOTE_ON_LINK_MULTI_RE`'s own downstream `match[N]` indices.
@@ -107,7 +110,7 @@ export function stripQuotes(s: string): string {
  * Notes accumulate on the ROOT `StateDiagramAST.notes` array, tagged with the
  * composite scope active when parsed (`scopeId` — mission A4 Phase L iter 9;
  * see `StateNote.scopeId`'s doc, ast.ts) — the DOT-graph builders
- * (state-dot-graph.ts / state-composite-pass.ts) route each note into the
+ * (state-composite-pass.ts / the core svek driver) route each note into the
  * svek pass that owns its declaring scope, mirroring upstream's
  * `quarkInContext`-based leaf placement.
  *
@@ -169,6 +172,9 @@ export function finalizePendingNote(ps: ParseState, note: PendingNote, scopeId: 
   const text = removeEmptyColumns(note.textLines).join('\n');
   if (note.kind === 'attached') {
     if (note.host === undefined || note.target === undefined) return undefined;
+    // `lines.subExtract(1, 1).expandsNewline(false).removeEmptyColumns().toDisplay()` (`CommandFactoryNoteOnEntity.java:251-253`).
+    const display = BlocLines.fromArray(note.textLines).removeEmptyColumns().toDisplay();
+    if (addKermorGroupNote(ps, note.host, note.position, display, note.color)) return undefined;
     const id = addNote(ps.ast, note.position, note.target, text, {
       implicitTarget: note.implicitTarget,
       scopeId,
@@ -180,7 +186,10 @@ export function finalizePendingNote(ps: ParseState, note: PendingNote, scopeId: 
   }
   if (note.kind === 'link') {
     const t = lastLinkTransition(ps);
-    if (typeof t !== 'string') applyNoteOnLink(ps, t, text, note.position, note.color);
+    // `lines.subExtract(1, 1).expandsNewline(false).removeEmptyColumns().toDisplay()`: one element per line.
+    // @see CommandFactoryNoteOnLink.java:147-151
+    const display = BlocLines.fromArray(note.textLines).removeEmptyColumns().toDisplay();
+    if (typeof t !== 'string') applyNoteOnLink(t, display, note.position, note.color);
     return undefined;
   }
   const id = addFreestandingNote(ps.ast, note.alias, text, scopeId, {
@@ -221,21 +230,11 @@ export const NOTE_ON_LINK_MULTI_RE = new RegExp(
 );
 
 /**
- * Attach `text` as the `linkNote` (+ `linkNotePosition`) of `last`, the transition of `getLastLink()` (cms T8,
+ * Attach the note `display` to the core link of `last`, the transition of `getLastLink()` (cms T8,
  * `state-note-entities.ts#lastLinkTransition`): `link.addNote(CucaNote.build(display, position, colors))`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnLink.java#executeInternal
  */
-export function applyNoteOnLink(
-  ps: ParseState,
-  last: Transition,
-  text: string,
-  position: NotePosition,
-  color?: string,
-): void {
-  const display = Display.getWithNewlines(ps.diagram.getPragma(), text);
-  last.link?.addNote(CucaNote.build(display, POSITION_OF[position], noteColorsOf(color)));
-  last.linkNote = text;
-  last.linkNotePosition = position;
+export function applyNoteOnLink(last: Transition, display: Display, position: NotePosition, color?: string): void {
   // stdd T5b: `link.addNote(CucaNote.build(display, position, colors))` (`CommandFactoryNoteOnLink.java:217-218`).
-  if (color !== undefined) last.linkNoteColor = color;
+  last.link?.addNote(CucaNote.build(display, POSITION_OF[position], noteColorsOf(color)));
 }

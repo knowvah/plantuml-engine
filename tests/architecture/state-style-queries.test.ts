@@ -16,8 +16,9 @@ import { describe, expect, it } from 'vitest';
 const STATE_DIR = 'src/diagrams/state';
 const DELETED_CASCADE = 'src/core/style-cascade-state.ts';
 
-/** Notes stay on the per-diagram theme until #304 re-mirrors `EntityImageNote` (D1). */
-export const NOTE_BUCKETS: ReadonlySet<string> = new Set(['STATE_NOTE_BUCKET', 'STATE_LINK_NOTE_BUCKET']);
+/** Notes stay on the per-diagram theme until #304 re-mirrors `EntityImageNote` (D1); a `note on link` is core's
+ *  (`SvekEdge` draws it, ssd T10), so no state bucket is left for it. */
+export const NOTE_BUCKETS: ReadonlySet<string> = new Set(['STATE_NOTE_BUCKET']);
 
 /** One theme read: a state bucket constant, a `state*ByStereo` map or a `graph.state*` field. */
 const THEME_READ = /\bSTATE(?:_[A-Z]+)*_BUCKET\b|\bstate\w*ByStereo\b|\bgraph\.state\w+/g;
@@ -90,10 +91,10 @@ describe('state style queries (ssq)', () => {
     expect(idle).toEqual([]);
   });
 
-  it('the notes keep their two buckets', () => {
+  it('the notes keep their bucket, and the link note left with the line core draws', () => {
     const source = stripComments(readFileSync(join(STATE_DIR, 'renderer-note.ts'), 'utf8'));
     expect(source).toContain('STATE_NOTE_BUCKET');
-    expect(source).toContain('STATE_LINK_NOTE_BUCKET');
+    expect(source).not.toContain('STATE_LINK_NOTE_BUCKET');
     expect(themeReadsOf(source)).toEqual([]);
   });
 

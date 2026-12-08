@@ -1,0 +1,7 @@
+@startuml
+!pragma kermor true
+state P {
+  state A
+}
+A --> B
+@enduml

@@ -1,0 +1,8 @@
+@startuml
+!pragma kermor true
+state P {
+  state A
+}
+A --> B
+note right of P : on the group
+@enduml

@@ -20,8 +20,6 @@ import type { Link } from '../abel/Link.js';
 import { PortionShower } from '../cucadiagram/PortionShower.js';
 import type { GroupHierarchy } from '../cucadiagram/GroupHierarchy.js';
 import { DotData } from '../dot/DotData.js';
-import { HColorSet } from '../klimt/color/HColorSet.js';
-import type { Stereotype } from '../stereo/Stereotype.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
 import { Bibliotekon } from './Bibliotekon.js';
@@ -31,8 +29,9 @@ import { DotMode } from './DotMode.js';
 import { DotStringFactory } from './DotStringFactory.js';
 import { GraphvizImageBuilder } from './GraphvizImageBuilder.js';
 import { EntityImageState } from './image/EntityImageState.js';
-import { asPaintColor, type PaintColor } from './image/leaf-image-support.js';
+import { asPaintColor } from './image/leaf-image-support.js';
 import { InnerActivity } from './InnerActivity.js';
+import { roseHtmlColor } from './rose-html-color.js';
 import type { SvekDiagram, SvekDriverSeams } from './svek-driver-seams.js';
 import { NullPointerException, UnsupportedOperationException } from '../real/AbstractReal.js';
 
@@ -40,35 +39,6 @@ import { NullPointerException, UnsupportedOperationException } from '../real/Abs
 const ACTIVITY_BORDER = { name: 'activityBorder', defaultValue: '#A80036' } as const;
 /** `ColorParam.background`: its name and default, `HColors.WHITE`. @see ColorParam.java:43, HColors.java:87 */
 const BACKGROUND = { name: 'background', defaultValue: '#FFFFFF' } as const;
-/** `SkinParam#getParamName`'s suffix. @see SkinParam.java:431 */
-const COLOR_SUFFIX = 'color';
-
-/**
- * `Rose#getHtmlColor(skinParam, stereotype, colorParam)` over `SkinParam#getHtmlColor`: the stereotype's own
- * `<param>color<<label>>`, then `<param>color`, else the parameter's default.
- * @see Rose.java:72-80, SkinParam.java:371-396
- */
-function getHtmlColor(
-  diagram: SvekDiagram,
-  stereo: Stereotype | undefined,
-  param: { readonly name: string; readonly defaultValue: string },
-): PaintColor {
-  const skinParam = diagram.getSkinParam();
-  const set = HColorSet.instance();
-  if (stereo !== undefined)
-    for (const s of stereo.getMultipleLabels()) {
-      const value = skinParam.getValue(`${param.name}${COLOR_SUFFIX}<<${s}>>`);
-      if (value !== null) return asPaintColor(set.getColorOrWhite(value));
-    }
-  const value = skinParam.getValue(`${param.name}${COLOR_SUFFIX}`);
-  if (value !== null) {
-    if (param === BACKGROUND && (value.toLowerCase() === 'transparent' || value.toLowerCase() === 'none'))
-      return asPaintColor(set.getColorOrWhite('transparent'));
-
-    return asPaintColor(set.getColorOrWhite(value));
-  }
-  return asPaintColor(set.getColorOrWhite(param.defaultValue));
-}
 
 /** @see GroupMakerActivity.java:62 */
 export class GroupMakerActivity {
@@ -160,7 +130,6 @@ export class GroupMakerActivity {
         diagramType: diagram.getDiagramType(),
         skinParam,
         stringBounder: seams.stringBounder,
-        measurer: seams.measurer,
       },
       inkWalk: seams.inkWalk,
     });
@@ -177,9 +146,10 @@ export class GroupMakerActivity {
       throw new UnsupportedOperationException(`UnsupportedOperationException: ${String(this.group.getGroupType())}`);
 
     const stereo = this.group.getStereotype();
-    const borderColor = getHtmlColor(this.diagram, stereo, ACTIVITY_BORDER);
+    const borderColor = roseHtmlColor(this.diagram.getSkinParam(), stereo, ACTIVITY_BORDER);
     const back = this.group.getColors().getColor(ColorType.BACK);
-    const backColor = back === undefined ? getHtmlColor(this.diagram, stereo, BACKGROUND) : asPaintColor(back);
+    const backColor =
+      back === undefined ? roseHtmlColor(this.diagram.getSkinParam(), stereo, BACKGROUND) : asPaintColor(back);
 
     const style = this.diagram
       .getSkinParam()

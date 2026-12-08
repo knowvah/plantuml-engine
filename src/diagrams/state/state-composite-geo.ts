@@ -2,7 +2,8 @@
  * GeoSpec → StateGeometry materialization (mission A4/T4). Walks the
  * `GeoSpec` tree built by ./state-composite-pass.ts and, using the real
  * positions from each pass's own `DotLayoutResult`, produces the renderer's
- * `StateNodeGeo`/`TransitionGeo` tree:
+ * `StateNodeGeo` tree (each pass's lines are core's, hung on it by
+ * `state-svek-composite.ts#withCompositeLines`):
  *   - `'state'` leaves read their position directly off the (shared) pass's
  *     posMap.
  *   - `'cluster'` composites share the SAME pass's posMap as their members
@@ -15,18 +16,14 @@
  */
 
 import type { DotLayoutResult } from '../../core/graph-layout.js';
-import type { GeoSpec } from './state-composite-pass.js';
-import { buildTopLevelPass, buildLevelTransitionGeos } from './state-composite-pass.js';
+import type { GeoSpec, PassAccumulator } from './state-composite-pass.js';
 import { materializeNoteSpec, type NoteEdgePosMap } from './renderer-note.js';
 import type { StateNodeGeo, StateGeometry, StateRegionGeo } from './state-geo-types.js';
-import type { StateDiagramAST } from './ast.js';
 import type { Theme } from '../../core/theme.js';
-import type { StringMeasurer } from '../../core/measurer.js';
-import { fromRect, type Box } from './state-composite-frontier.js';
-import { drawnClusterRects } from './state-composite-drawn-rects.js';
-import { shiftGeo, shiftTransition, boundingBox } from './state-composite-geo-shift.js';
+import type { Box } from './state-composite-frontier.js';
+import { shiftGeo, boundingBox } from './state-composite-geo-shift.js';
 
-/** Exported (mission G4 S4): `state-composite-autonom.ts#buildPlainAutonomSpec`
+/** Exported (mission G4 S4): `state-composite-autonom.ts#buildPlainAutonomPass`
  *  reuses this SAME node-position lookup shape to build a LOCAL (pre-outer-
  *  shift) posMap for its own child pass's ink-extent computation — see that
  *  module's own doc comment. */
@@ -52,7 +49,7 @@ export function edgePosMapOf(result: DotLayoutResult): NoteEdgePosMap {
 }
 
 /** Exported (SI29 F7): the ink-extent seams in
- *  `state-composite-autonom.ts#buildPlainAutonomSpec` and
+ *  `state-composite-autonom.ts#buildPlainAutonomPass` and
  *  `state-composite-concurrent.ts#regionInkGeometry` build their own
  *  `ClusterPosMap` from their own pass's `DotLayoutResult` the SAME way
  *  `layoutComposite` below does for the top-level pass — see
@@ -69,17 +66,9 @@ export function clusterPosMapOf(result: DotLayoutResult): ClusterPosMap {
  *  pass.ts) so `renderer-composite-box.ts#renderComposite` falls back to
  *  the pre-mechanism-6 shape for that case, unchanged.
  *
- *  mission G4 S5 (transition-nesting mechanism): `spec.localTransitions`
- *  (THIS pass's own edges, pre-shift) attach directly onto the returned
- *  node's own `StateNodeGeo.transitions` field, shifted into the SAME
- *  absolute frame as `children` — no longer bubbled up through an
- *  `outTransitions` accumulator param (the pre-S5 flat-sibling
- *  simplification). A NESTED autonom composite reachable via
- *  `spec.localStates` attaches ITS OWN `localTransitions` onto ITS OWN
- *  node during the SAME recursive `materializeSpecs` call below — nothing
- *  bubbles past its own pass boundary, matching jar's real per-pass
- *  nesting (`renderer-group.ts`'s own doc comment, `bajelo-54-dixe684`
- *  jar-verified). */
+ *  The pass's lines are core's: `state-svek-composite.ts#withCompositeLines`
+ *  hangs them on this node afterwards (ssd T10), per pass, as the jar nests
+ *  them (`bajelo-54-dixe684`). */
 function materializeAutonom(
   spec: Extract<GeoSpec, { kind: 'autonom' }>,
   posMap: PosMap,
@@ -99,20 +88,16 @@ function materializeAutonom(
   const localClusterPosMap = clusterPosMapOf(spec.localPositions);
   const localEdgePosMap = edgePosMapOf(spec.localPositions);
   // mission G4 S6, mechanism 13: `spec.regions` (concurrent-region-owning
-  // composites ONLY) drives `children`/`transitions` too -- built by
-  // CONCATENATING the per-region materialized results, never the reverse,
-  // so `concurrentRegions[i].children`/`.transitions` and the flat
-  // `children`/`transitions` share the SAME object instances
-  // (`renderer-uid.ts`'s `edgeUid` Map is keyed by `TransitionGeo` object
-  // identity -- see `StateNodeGeo.concurrentRegions`'s own doc comment,
-  // state-geo-types.ts). `undefined` for every plain (non-concurrent)
+  // composites ONLY) drives `children` too -- built by CONCATENATING the
+  // per-region materialized results, never the reverse, so
+  // `concurrentRegions[i].children` and the flat `children` share the SAME
+  // object instances (`StateNodeGeo.concurrentRegions`, state-geo-types.ts). `undefined` for every plain (non-concurrent)
   // autonom composite, which keeps the pre-S6 flat-materialization path
   // unchanged.
   const regionsOut: StateRegionGeo[] | undefined = spec.regions?.map((r) => ({
     children: materializeSpecs(r.specs, localPosMap, localClusterPosMap, shadowing, localEdgePosMap).map((g) =>
       shiftGeo(g, dx, dy),
     ),
-    transitions: r.transitions.map((t) => shiftTransition(t, dx, dy)),
   }));
   const children =
     regionsOut !== undefined
@@ -120,10 +105,6 @@ function materializeAutonom(
       : materializeSpecs(spec.localStates, localPosMap, localClusterPosMap, shadowing, localEdgePosMap).map((g) =>
           shiftGeo(g, dx, dy),
         );
-  const transitions =
-    regionsOut !== undefined
-      ? regionsOut.flatMap((r) => r.transitions)
-      : spec.localTransitions.map((t) => shiftTransition(t, dx, dy));
   const separators = spec.separators?.map((sep) => ({
     x1: sep.x1 + dx,
     y1: sep.y1 + dy,
@@ -139,7 +120,6 @@ function materializeAutonom(
     width: pos.width,
     height: pos.height,
     children,
-    transitions,
     ...(regionsOut !== undefined ? { concurrentRegions: regionsOut } : {}),
     ...(separators !== undefined ? { separators } : {}),
     ...(spec.headerLines !== undefined ? { headerLines: spec.headerLines } : {}),
@@ -159,12 +139,9 @@ function materializeAutonom(
   };
 }
 
-/** mission G4 S5: a non-autonom `cluster` never owns any transitions of its
- *  own — it shares its container pass's edges (`state-composite-geo.ts`'s
- *  own module doc comment, `'cluster'` branch), so `transitions` is always
- *  `[]` here (any NESTED autonom within `spec.children` still attaches its
- *  own edges to ITS OWN node via the SAME recursive `materializeSpecs`
- *  call, unaffected by this node owning none).
+/** mission G4 S5: a non-autonom `cluster` never owns any lines of its own —
+ *  it shares its container pass's (`state-composite-geo.ts`'s own module doc
+ *  comment, `'cluster'` branch).
  *
  *  G5 C3, mechanism 16 shape half: when `spec.clusterId` resolves to a real
  *  bbox in `clusterPosMap` (this iteration's eligibility gate held --
@@ -183,7 +160,8 @@ function materializeAutonom(
  * shared `rectangleArea` on every call (`:430`) -- once per projecting line in
  * the solve loop, then once per `drawU` -- so the DRAWN box is the rectangle
  * after L + 2 calls and the INK pass sees the one after L + 1
- * (`state-composite-drawn-rects.ts`, which replays that sequence).
+ * (core `ClusterLayout` replays that sequence; read back through
+ * `state-svek-pass-read.ts#drawnClustersOf`).
  *
  * The ink pass's box is returned as an OVERFLOW over the drawn one so it
  * survives the shift passes (`shiftGeo`, `layout.ts#shiftStateNode`)
@@ -202,13 +180,12 @@ function materializeAutonom(
 function borderPointBox(
   spec: Extract<GeoSpec, { kind: 'cluster' }>,
   children: readonly StateNodeGeo[],
-  posMap: PosMap,
-  clusterPosMap: ClusterPosMap,
+  real: Box,
 ): { box: Box; inkOverflow: StateNodeGeo['inkOverflow'] } | undefined {
-  const rects = drawnClusterRects(spec.solveAcc!, posMap, clusterPosMap).get(spec.clusterId!);
+  const rects = spec.solveAcc?.drawnClusters?.get(spec.clusterId!);
   if (rects === undefined) return undefined;
-  const box = fromRect(rects.drawn);
-  const ink = fromRect(rects.ink);
+  const at = (b: Box): Box => ({ ...b, x: b.x + real.x - rects.solved.x, y: b.y + real.y - rects.solved.y });
+  const [box, ink] = [at(rects.drawn), at(rects.ink)];
   const centerY = box.y + box.height / 2;
   const borderSet = new Set(spec.borderPointMemberIds);
   for (const c of children) if (borderSet.has(c.id)) c.borderPointLabelAbove = c.y < centerY;
@@ -275,7 +252,7 @@ function materializeCluster(
     // every other cluster (the pre-T14b path) keeps using `real` directly,
     // byte-identical to before this task.
     const hasBorderPoints = spec.borderPointMemberIds !== undefined && spec.borderPointMemberIds.length > 0;
-    const corrected = hasBorderPoints ? borderPointBox(spec, children, posMap, clusterPosMap) : undefined;
+    const corrected = hasBorderPoints ? borderPointBox(spec, children, real) : undefined;
     const box = corrected?.box ?? real;
     const inkOverflow = corrected?.inkOverflow;
     return {
@@ -288,7 +265,6 @@ function materializeCluster(
       height: box.height,
       ...(inkOverflow !== undefined ? { inkOverflow } : {}),
       children,
-      transitions: [],
       headerLines: spec.headerLines,
       ...(spec.bodyLines !== undefined ? { bodyLines: spec.bodyLines } : {}),
       clusterHeaderHeight: spec.clusterHeaderHeight,
@@ -316,29 +292,24 @@ function materializeCluster(
     width: box.width,
     height: box.height,
     children,
-    transitions: [],
     ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
   };
 }
 
-/** Exported (mission G4 S4): `state-composite-autonom.ts#buildPlainAutonomSpec`
+/** Exported (mission G4 S4): `state-composite-autonom.ts#buildPlainAutonomPass`
  *  reuses this SAME dispatch to materialize its own child pass's content
- *  into `StateNodeGeo`/`TransitionGeo` — needed so the mechanism-7 ink-
+ *  into `StateNodeGeo` — needed so the mechanism-7 ink-
  *  extent computation (`layout-ink-extent.ts#computeSvekResultGeometry`)
  *  sees the EXACT same shapes (including nested autonom/cluster composites)
  *  the top-level assembly below would eventually produce, rather than a
- *  parallel, possibly-drifting re-derivation. mission G4 S5: no longer
- *  takes an `outTransitions` accumulator — every pass's own edges now
- *  attach directly to that pass's own returned `StateNodeGeo.transitions`
- *  (see `materializeAutonom`'s own doc comment); `computeSvekResultGeometry`'s
- *  ink walk (`layout-ink-extent.ts#addNodeInk`) recurses into this SAME
- *  `.transitions` field, so ink coverage is unchanged.
+ *  parallel, possibly-drifting re-derivation. A pass's line ink is core's
+ *  (`state-composite-pass.ts#passInkLines`, ssd T10).
  *
  *  `clusterPosMap` defaults to empty only for a caller whose pass genuinely
  *  laid out no clusters; every real call site now passes its OWN pass's
  *  {@link clusterPosMapOf}. SI29 F7 (SI28 G4, 9 fixtures, up to 300 px)
  *  closed the two that used to pass `undefined` -- `state-composite-
- *  autonom.ts#buildPlainAutonomSpec` and `state-composite-concurrent.ts
+ *  autonom.ts#buildPlainAutonomPass` and `state-composite-concurrent.ts
  *  #regionInkGeometry`, both ink-extent seams. Upstream draws a nested
  *  cluster's `rectangleArea` -- graphviz's box widened by
  *  `FrontierCalculator` + `ensureMinWidth(getTitleAndAttributeWidth() + 10)`
@@ -393,7 +364,6 @@ export function materializeSpecs(
         width: pos.width,
         height: pos.height,
         children: [],
-        transitions: [],
         ...(spec.headerLines !== undefined ? { headerLines: spec.headerLines } : {}),
         ...(spec.bodyLines !== undefined ? { bodyLines: spec.bodyLines } : {}),
         ...(spec.color !== undefined ? { color: spec.color } : {}),
@@ -439,14 +409,15 @@ export function materializeSpecs(
 }
 
 /** Composite (non-flat) pipeline entry point — mission A4/T4 replacement for
- *  ./layout.ts's legacy `legacyLayoutLevel` recursion. mission G4 S5:
- *  `transitions` is now ONLY the top-level pass's own edges (every nested
- *  pass's own edges live on its own `StateNodeGeo.transitions` instead,
- *  attached during `materializeSpecs` above). */
-export function layoutComposite(ast: StateDiagramAST, theme: Theme, measurer: StringMeasurer): StateGeometry {
-  const { acc, result, specs } = buildTopLevelPass(ast, theme, measurer);
+ *  ./layout.ts's legacy `legacyLayoutLevel` recursion. Every pass's lines
+ *  are core's (`state-svek-composite.ts#withCompositeLines`, ssd T10). */
+export function layoutComposite(
+  pass: { acc: PassAccumulator; result: DotLayoutResult; specs: readonly GeoSpec[] },
+  theme: Theme,
+): StateGeometry {
+  const { acc, result, specs } = pass;
   if (acc.nodes.length === 0) {
-    return { totalWidth: 0, totalHeight: 0, states: [], transitions: [] };
+    return { totalWidth: 0, totalHeight: 0, states: [] };
   }
   const posMap: PosMap = new Map(result.nodes.map((n) => [n.id, n]));
   // mission skin-file-loading Batch 2: `theme.shadowing` (Batch 1's resolved
@@ -454,14 +425,12 @@ export function layoutComposite(ast: StateDiagramAST, theme: Theme, measurer: St
   // tree from this single top-level entry point -- see `materializeSpecs`'s
   // own doc comment.
   const states = materializeSpecs(specs, posMap, clusterPosMapOf(result), theme.shadowing ?? 0, edgePosMapOf(result));
-  const transitions = buildLevelTransitionGeos(acc, result);
   // lgm-T1c: a framed diagram draws the raw svek frame (DiagramChromeFactory.java:278-337
   // never runs SvekResult.java:130-135's moveDelta), so layout.ts needs the top pass's shift.
   return {
     totalWidth: result.width,
     totalHeight: result.height,
     states,
-    transitions,
     ...(result.originShift !== undefined ? { originShift: result.originShift } : {}),
   };
 }

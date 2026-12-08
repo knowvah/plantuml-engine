@@ -52,7 +52,7 @@ function builderOf(diagram: ActivityDiagram, links: readonly Link[], leafs: read
     dotMode: DotMode.NORMAL,
     dotStringFactory: factory,
     clusterManager: new ClusterManager(bib, root),
-    edgeContext: { diagramType: 'ACTIVITY', skinParam: diagram.getSkinParam(), stringBounder: SB, measurer: MEASURER },
+    edgeContext: { diagramType: 'ACTIVITY', skinParam: diagram.getSkinParam(), stringBounder: SB },
     inkWalk: (draw) => runInkWalk(draw, driverBounderFor(MEASURER), MEASURER),
   });
   return { builder, factory, bib };

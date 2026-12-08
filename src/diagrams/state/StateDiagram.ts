@@ -14,18 +14,18 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { GroupType } from '../../core/abel/GroupType.js';
-import type { ISkinParam } from '../../core/abel/ISkinParam.js';
 import type { Link } from '../../core/abel/Link.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import { AbstractEntityDiagram } from '../../core/classdiagram/AbstractEntityDiagram.js';
 import { ParserPass } from '../../core/command/ParserPass.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
-import { SkinParamFresh } from '../../core/skin/SkinParamFresh.js';
-import { createStyleDispatch, DispatchSkinParam, type StyleDispatch } from '../../core/style/style-dispatch.js';
+import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
+import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import type { LineLocation } from '../../core/tim/LineLocation.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
+import { StateSkinParam } from './state-skin-param.js';
 
 /** @see StateDiagram.java:58 */
 const CONCURRENT_PREFIX = 'CONC';
@@ -35,7 +35,7 @@ const REQUIRED_PASS: ReadonlySet<ParserPass> = new Set([ParserPass.ONE, ParserPa
 
 /** @see StateDiagram.java:56 */
 export class StateDiagram extends AbstractEntityDiagram {
-  private readonly skinParam: ISkinParam;
+  private readonly skinParam: StateSkinParam;
 
   /** @see StateDiagram.java:219 */
   private hideEmptyDescription = false;
@@ -55,14 +55,14 @@ export class StateDiagram extends AbstractEntityDiagram {
     source: UmlSource,
     previous: Previous | undefined,
     preprocessing: PreprocessingArtifact,
-    skinParam: ISkinParam,
+    skinParam: StateSkinParam,
   ) {
     super(source, 'STATE', previous, preprocessing);
     this.skinParam = skinParam;
     this.setNamespaceSeparator('.');
   }
 
-  override getSkinParam(): ISkinParam {
+  override getSkinParam(): StateSkinParam {
     return this.skinParam;
   }
 
@@ -278,9 +278,9 @@ function getGroupParentIfItIsConcurrentState(ent: Entity): Entity | undefined {
 
 /**
  * One diagram per call, never module-scoped: a `{{ }}` embed of the same engine re-enters the parser (cms D2).
- * The skin param answers `getCurrentStyleBuilder()` with `dispatch`'s builder (the parser's; a hand-built diagram's
- * holds no declaration), which the parse mutes as upstream's
- * `skinparam`/`<style>` commands do (ssq D2, `CommonCommands.java:78-81`, `SkinParam.java:164-167`).
+ * The skin param (`StateSkinParam`, ssd T3) answers `getCurrentStyleBuilder()` with `dispatch`'s builder (the parser's;
+ * a hand-built diagram's holds no declaration), which the parse mutes as upstream's `skinparam`/`<style>` commands do
+ * (ssq D2, `CommonCommands.java:78-81`, `SkinParam.java:164-167`), and `getValue` over `dispatch`'s skinparams.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/StateDiagramFactory.java:77-81
  */
 export function createStateDiagram(
@@ -288,7 +288,13 @@ export function createStateDiagram(
   preprocessing: PreprocessingArtifact,
   previous?: Previous,
   dispatch: StyleDispatch = createStyleDispatch({}),
+  sprites: SpriteRegistry = createSpriteRegistry(),
 ): StateDiagram {
-  const skinParam = new DispatchSkinParam(new SkinParamFresh(undefined, preprocessing.getOptions()), dispatch.style);
+  const skinParam = new StateSkinParam({
+    style: dispatch.style,
+    skinparam: dispatch.skinparam,
+    sprites,
+    options: preprocessing.getOptions(),
+  });
   return new StateDiagram(source, previous, preprocessing, skinParam);
 }

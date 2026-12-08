@@ -1,6 +1,6 @@
 /**
  * State-node sizing — svek-faithful dimension formulas for the state diagram
- * layout engine (./layout.ts). Split out of layout.ts/state-dot-graph.ts to
+ * layout engine (./layout.ts). Split out of layout.ts (and the former state-dot-graph.ts, retired by #334) to
  * keep every function under the project's per-function complexity/size caps
  * and files under the 500-line cap (mirrors class engine's
  * class-layout-helpers.ts / class-object-map-sizing.ts precedent — D1,
@@ -51,11 +51,10 @@ import { DEEP_HISTORY_TEXT } from '../../core/svek/image/EntityImageDeepHistory.
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { Theme } from '../../core/theme.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
-import type { DotInputNodeShape } from '../../core/graph-layout.js';
+import { ShapeType } from '../../core/svek/ShapeType.js';
 import type { StateTextLine, StateUrl } from './state-geo-types.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
-import { UrlBuilder } from '../../core/url/UrlBuilder.js';
-import { UrlMode } from '../../core/url/UrlMode.js';
+import { stateUrlOf } from './state-url.js';
 import { measureJsonState } from './state-json-sizing.js';
 import { resolveStateFontSize, stateFontFamily } from './state-render-colors.js';
 import { leafSouthZoneDrawn } from './renderer-box-zones.js';
@@ -121,20 +120,20 @@ const FIXED_PSEUDOSTATE_DIM: Partial<Record<StateKind, Dim>> = {
   choice: { width: BRANCH_SIZE, height: BRANCH_SIZE },
 };
 
-/** DOT shape per fixed-size pseudostate kind (bar kinds included — their
+/** Each fixed-size pseudostate image's `getShapeType()` (bar kinds included — their
  *  shape doesn't depend on rankdir, only their dimensions do). */
-const FIXED_PSEUDOSTATE_SHAPE: Partial<Record<StateKind, DotInputNodeShape>> = {
-  initial: 'circle',
+const FIXED_PSEUDOSTATE_SHAPE: Partial<Record<StateKind, ShapeType>> = {
+  initial: ShapeType.CIRCLE,
   // EntityImageCircleStart#getShapeType (EntityImageCircleStart.java:88-90).
-  junction: 'circle',
-  final: 'circle',
-  history: 'circle',
-  deepHistory: 'circle',
-  choice: 'diamond',
+  junction: ShapeType.CIRCLE,
+  final: ShapeType.CIRCLE,
+  history: ShapeType.CIRCLE,
+  deepHistory: ShapeType.CIRCLE,
+  choice: ShapeType.DIAMOND,
   // NOT rounded — EntityImageSynchroBar.getShapeType() is RECTANGLE.
-  fork: 'rect',
-  join: 'rect',
-  syncBar: 'rect',
+  fork: ShapeType.RECTANGLE,
+  join: ShapeType.RECTANGLE,
+  syncBar: ShapeType.RECTANGLE,
 };
 
 const BAR_KINDS: ReadonlySet<StateKind> = new Set(['fork', 'join', 'syncBar']);
@@ -273,15 +272,15 @@ function measureNormalKind(
   state: State,
   hideEmptyDescription: boolean,
   ctx: TextCtx,
-): { dim: Dim; shape: DotInputNodeShape } {
+): { dim: Dim; shapeType: ShapeType } {
   const hasBody = (state.description?.length ?? 0) > 0;
   if (hideEmptyDescription && !hasBody) {
-    return { dim: measureEmptyDescription(state, ctx), shape: 'rounded' };
+    return { dim: measureEmptyDescription(state, ctx), shapeType: ShapeType.ROUND_RECTANGLE };
   }
   if (state.stereotype?.toLowerCase() === 'sdlreceive') {
-    return { dim: measureSdlReceive(state, ctx), shape: 'rect' };
+    return { dim: measureSdlReceive(state, ctx), shapeType: ShapeType.RECTANGLE };
   }
-  return { dim: measureNormalState(state, ctx), shape: 'rounded' };
+  return { dim: measureNormalState(state, ctx), shapeType: ShapeType.ROUND_RECTANGLE };
 }
 
 /** `EntityImageState*` is the LEAF branch of
@@ -300,7 +299,8 @@ function isLeafState(state: State): boolean {
 export interface MeasuredState {
   width: number;
   height: number;
-  shape: DotInputNodeShape;
+  /** The image's `getShapeType()`, which core `SvekNode` writes to DOT. */
+  shapeType: ShapeType;
 }
 
 /**
@@ -316,11 +316,13 @@ export function measureState(
   measurer: StringMeasurer,
   rankdir: 'TB' | 'LR',
 ): MeasuredState {
-  if (state.kind === 'json') return { ...measureJsonState(state, theme, measurer), shape: 'plaintext' };
+  // stdd T5a: `EntityImageJson#getShapeType` is `RECTANGLE_HTML_FOR_PORTS` (`EntityImageJson.java:240-242`).
+  if (state.kind === 'json')
+    return { ...measureJsonState(state, theme, measurer), shapeType: ShapeType.RECTANGLE_HTML_FOR_PORTS };
   if (state.kind === 'transitionLabel') return measureTransitionLabelState(state, theme, measurer); // snl T4
   const fixedDim = fixedPseudostateDim(state.kind, rankdir);
   if (fixedDim !== undefined) {
-    return { ...fixedDim, shape: FIXED_PSEUDOSTATE_SHAPE[state.kind]! };
+    return { ...fixedDim, shapeType: FIXED_PSEUDOSTATE_SHAPE[state.kind]! };
   }
   // mission G4 S16: `skinparam stateFontSize<<X>> N` -- see `resolveStateFontSize`'s doc comment
   // (state-render-colors.ts) for why this is a LAYOUT-time concern (feeds the DOT node's width/height),
@@ -329,8 +331,8 @@ export function measureState(
   const font: FontSpec = { family: stateFontFamily(theme), size: fontSize };
   const zones = zoneContexts(boxStyleOf(state, theme, hideEmptyDescription), theme, true, font);
   const ctx: TextCtx = { ...zones.name, measurer, fields: zones.fields };
-  const { dim, shape } = measureNormalKind(state, hideEmptyDescription, ctx);
-  return { ...dim, shape };
+  const { dim, shapeType } = measureNormalKind(state, hideEmptyDescription, ctx);
+  return { ...dim, shapeType };
 }
 
 // ---------------------------------------------------------------------------
@@ -392,20 +394,11 @@ export function historyLabelText(kind: StateKind | 'note'): string {
   return kind === 'deepHistory' ? DEEP_HISTORY_TEXT : HISTORY_TEXT;
 }
 
-/** stdd T3d: `new UrlBuilder(skinParam.getValue("topurl"), UrlMode.STRICT).getUrl(urlString)`
- *  (`CommandCreatePackageState.java:181-186`, `CommandCreateState.java`) over the declaration's raw
- *  `[[...]]` token. `undefined` when the state has none or the token does not parse. */
-export function stateUrlOf(state: Pick<State, 'url'>, theme: Pick<Theme, 'topurl'>): StateUrl | undefined {
-  if (state.url === undefined) return undefined;
-  const url = new UrlBuilder(theme.topurl ?? null, UrlMode.STRICT).getUrl(state.url);
-  return url === null ? undefined : { url: url.getUrl(), tooltip: url.getTooltip() };
-}
-
 /** Optional `StateNodeGeo` fields a leaf `state` spec/geo carries for
  *  render-time text layout (mission G4 S2) — `headerLines`/`bodyLines` for
  *  `kind:'normal'`, the single "H"/"H*" label for `kind:'history'`/
  *  `'deepHistory'`, `color` (raw, unresolved) for every kind. Shared by
- *  both the flat pipeline (`layout.ts#buildFlatStateGeos`) and the
+ *  both the former flat pipeline (`buildFlatStateGeos`, retired by #334) and the
  *  composite pipeline (`state-composite-pass.ts#resolveMember`) so the two
  *  don't independently re-derive the same per-kind dispatch. */
 export interface StateGeoTextFields {

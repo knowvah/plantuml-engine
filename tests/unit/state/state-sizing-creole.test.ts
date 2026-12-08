@@ -51,7 +51,7 @@ function makeState(overrides: Partial<State> = {}): State {
 }
 
 /** A leaf box geo built from the SAME state the sizer measured — the pairing
- *  this suite exists to enforce (`layout.ts#buildFlatStateGeos` does exactly
+ *  this suite exists to enforce (the former `layout.ts#buildFlatStateGeos`, retired by #334, did exactly
  *  this in production). */
 function leafGeo(state: State, t = theme, hideEmptyDescription = false): StateNodeGeo {
   const dim = measureState(state, hideEmptyDescription, t, measurer, 'TB');
@@ -64,7 +64,6 @@ function leafGeo(state: State, t = theme, hideEmptyDescription = false): StateNo
     width: dim.width,
     height: dim.height,
     children: [],
-    transitions: [],
     ...buildStateGeoTextFields(state, t, measurer, hideEmptyDescription),
   };
 }
@@ -274,7 +273,6 @@ describe('G23 — creole table (`StripeTable`/`AtomTable`) in a composite descri
       width: wrapper.width,
       height: wrapper.height,
       children: [],
-      transitions: [],
       ...buildStateGeoTextFields(composite, theme, measurer),
     };
     const svg = renderComposite(geo, theme);

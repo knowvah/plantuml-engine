@@ -28,33 +28,34 @@ const linkPaths = (svg: string): string[] => [...svg.matchAll(/<g class="link"[^
 describe('stdd T2a: link colour, style and stereotype', () => {
   it('xomize-22: `-[#blue]->` colours the line and the head', () => {
     const [link] = linkPaths(render('xomize-22-poro350'));
-    expect(link).toMatch(/<path [^>]*stroke="#00F"/);
+    // A composite row: core `SvekEdge` draws its lines since ssd T10, in the jar's form (svg-state golden).
+    expect(link).toMatch(/<path [^>]*style="stroke:#00F;stroke-width:1;"/);
     expect(link).toMatch(/<polygon [^>]*fill="#00F" style="stroke:#00F;/);
   });
 
   it('papifi-44: `-[dotted]->` is `UStroke(1, 3, 1)`', () => {
     const [link] = linkPaths(render('papifi-44-caxo706'));
-    expect(link).toMatch(/<path [^>]*stroke-dasharray="1,3"/);
-    expect(link).toMatch(/<path [^>]*stroke-width="1"/);
+    expect(link).toMatch(/<path [^>]*style="stroke:#181818;stroke-width:1;stroke-dasharray:1,3;"/);
   });
 
   it('livama-83: `<<mystyle>>` takes the tag style, colour and thickness 3, on line and head', () => {
     const [link] = linkPaths(render('livama-83-toci194'));
-    expect(link).toMatch(/<path [^>]*stroke="#00F"[^>]*stroke-width="3"/);
+    expect(link).toMatch(/<path [^>]*style="stroke:#00F;stroke-width:3;"/);
     expect(link).toMatch(/<polygon [^>]*fill="#00F" style="stroke:#00F;stroke-width:3;/);
   });
 
   it('gokife-89: `-[#blue,bold]->` is blue at thickness 2', () => {
     const svg = render('gokife-89-boja382');
-    expect(svg).toMatch(/<path [^>]*stroke="#00F"[^>]*stroke-width="2"/);
+    // A composite row: core `SvekEdge` draws its lines since ssd T10, in the jar's form (svg-state golden).
+    expect(svg).toMatch(/<path [^>]*style="stroke:#00F;stroke-width:2;"/);
     expect(svg).toMatch(/<polygon [^>]*fill="#00F" style="stroke:#00F;stroke-width:2;/);
   });
 
   it('xupine-90: `-[#red,dashed]->` is red with `7,7`; `-[dotted,#blue]->` blue with `1,3`', () => {
     const svg = render('xupine-90-cupu906');
-    expect(svg).toMatch(/<path [^>]*stroke="#F00"[^>]*stroke-dasharray="7,7"/);
-    expect(svg).toMatch(/<path [^>]*stroke="#00F"[^>]*stroke-dasharray="1,3"/);
-    expect(svg).toMatch(/<path [^>]*stroke="#D0A"/);
+    expect(svg).toMatch(/<path [^>]*style="stroke:#F00;stroke-width:1;stroke-dasharray:7,7;"/);
+    expect(svg).toMatch(/<path [^>]*style="stroke:#00F;stroke-width:1;stroke-dasharray:1,3;"/);
+    expect(svg).toMatch(/<path [^>]*style="stroke:#D0A;/);
   });
 
   it('sokiga-03: `HeadColor none` draws the arrow as a line from tip to contact, in the line colour', () => {

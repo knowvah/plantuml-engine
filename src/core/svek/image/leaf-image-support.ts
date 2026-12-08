@@ -57,6 +57,14 @@ export function colorsGetColor(colors: Colors, style: Style, name: PName, set: H
   return styleColor(style, name, set);
 }
 
+/**
+ * `HColor#isTransparent`: `HColorSimple` answers its alpha; `HColor`'s default, which `HColorGradient` keeps, is
+ * `false`. @see HColor.java:137-139, HColorSimple.java:126
+ */
+export function isPaintColorTransparent(color: PaintColor): boolean {
+  return 'isTransparent' in color && color.isTransparent();
+}
+
 /** `ug.apply(HColor)`. */
 export function applyFore(ug: UGraphic, color: PaintColor): UGraphic {
   return ug.apply(new Fore(color));
