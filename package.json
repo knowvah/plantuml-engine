@@ -84,7 +84,7 @@
     "codeql": "bash scripts/codeql-gate.sh"
   },
   "dependencies": {
-    "@knowvah/dot-engine": "2.13.2",
+    "@knowvah/dot-engine": "2.13.5",
     "@xmldom/xmldom": "^0.9.12",
     "elkjs": "0.12.2",
     "katex": "^0.19.1",
@@ -94,7 +94,7 @@
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@knowvah/theme": "0.3.0",
     "@microsoft/api-extractor": "^7.60.2",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/github": "^12.0.11",
@@ -107,7 +107,7 @@
     "jiti": "^2.7.0",
     "jsdom": "^31.0.1",
     "lint-staged": "^17.6.3",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "semantic-release": "^25.0.9",
     "shiki": "^4.6.0",
     "typescript": "^6.0.3",

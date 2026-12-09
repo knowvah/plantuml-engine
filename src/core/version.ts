@@ -50,4 +50,4 @@ export function fullDescription(): string {
  * `tests/unit/core/version.test.ts` (vkt D4).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:122-126
  */
-export const DOT_ENGINE_VERSION = '2.13.2';
+export const DOT_ENGINE_VERSION = '2.13.5';
