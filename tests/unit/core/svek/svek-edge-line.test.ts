@@ -21,7 +21,13 @@ import { MagneticBorderNone } from '../../../../src/core/klimt/geom/MagneticBord
 import type { SvekEdgeInput } from '../../../../src/core/svek/SvekEdge.js';
 import type { ActivityDiagram } from '../../../../src/diagrams/activity-legacy/ActivityDiagram.js';
 import { CucaDiagramFileMakerSvek } from '../../../../src/core/svek/CucaDiagramFileMakerSvek.js';
-import { dotOf, MEASURER, parseThroughPreprocessor, SEAMS } from '../../../helpers/legacy-activity-dot.js';
+import {
+  ALL_GOLDENS_TIMEOUT_MS,
+  dotOf,
+  MEASURER,
+  parseThroughPreprocessor,
+  SEAMS,
+} from '../../../helpers/legacy-activity-dot.js';
 import { rootPassOf } from '../../../helpers/svek-root-pass.js';
 import { parseOk as parseChenOk } from '../../cheneer/helpers.js';
 
@@ -69,42 +75,46 @@ function registry(diagram: ActivityDiagram, geometry: Pass): Bibliotekon {
 }
 
 describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy activity golden', () => {
-  it('names the same ends, solves the same spline and builds the same SvekEdgeInput', () => {
-    let compared = 0;
-    for (const slug of readdirSync(GOLDENS)) {
-      let diagram: ActivityDiagram;
-      let geometry: Pass;
-      try {
-        diagram = parseThroughPreprocessor(readFileSync(join(GOLDENS, slug, 'input.puml'), 'utf8'));
-        geometry = passOf(diagram);
-      } catch {
-        continue;
-      }
-      if (geometry.clusters.length > 0) continue;
+  it(
+    'names the same ends, solves the same spline and builds the same SvekEdgeInput',
+    { timeout: ALL_GOLDENS_TIMEOUT_MS },
+    () => {
+      let compared = 0;
+      for (const slug of readdirSync(GOLDENS)) {
+        let diagram: ActivityDiagram;
+        let geometry: Pass;
+        try {
+          diagram = parseThroughPreprocessor(readFileSync(join(GOLDENS, slug, 'input.puml'), 'utf8'));
+          geometry = passOf(diagram);
+        } catch {
+          continue;
+        }
+        if (geometry.clusters.length > 0) continue;
 
-      const bib = registry(diagram, geometry);
-      const result = layoutGraph(geometry.dot);
-      const ctx = {
-        diagramType: 'ACTIVITY' as const,
-        skinParam: diagram.getSkinParam(),
-        stringBounder: SB,
-        measurer: MEASURER,
-      };
-      const inputCtx = { ...ctx, nodes: geometry.nodes, magnetOf: () => new MagneticBorderNone() };
-      for (const edge of geometry.edges) {
-        const line = new SvekEdgeLine(edge.id, edge.link, ctx, bib);
-        bib.addLine(line);
-        expect([line.startUid, line.endUid], slug).toEqual([edge.startUid, edge.endUid]);
-        line.solveLine(result.edges.find((e) => e.id === edge.id)!);
-        expect(line.getSolved()!.points, slug).toEqual(edge.points);
-        expect(comparable(createSvekEdgeInput(line, inputCtx)), slug).toEqual(
-          comparable(createSvekEdgeInput(edge.line, inputCtx)),
-        );
-        compared += 1;
+        const bib = registry(diagram, geometry);
+        const result = layoutGraph(geometry.dot);
+        const ctx = {
+          diagramType: 'ACTIVITY' as const,
+          skinParam: diagram.getSkinParam(),
+          stringBounder: SB,
+          measurer: MEASURER,
+        };
+        const inputCtx = { ...ctx, nodes: geometry.nodes, magnetOf: () => new MagneticBorderNone() };
+        for (const edge of geometry.edges) {
+          const line = new SvekEdgeLine(edge.id, edge.link, ctx, bib);
+          bib.addLine(line);
+          expect([line.startUid, line.endUid], slug).toEqual([edge.startUid, edge.endUid]);
+          line.solveLine(result.edges.find((e) => e.id === edge.id)!);
+          expect(line.getSolved()!.points, slug).toEqual(edge.points);
+          expect(comparable(createSvekEdgeInput(line, inputCtx)), slug).toEqual(
+            comparable(createSvekEdgeInput(edge.line, inputCtx)),
+          );
+          compared += 1;
+        }
       }
-    }
-    expect(compared).toBeGreaterThan(600);
-  });
+      expect(compared).toBeGreaterThan(600);
+    },
+  );
 
   it('takes four colours after the nodes, and answers the registry queries', () => {
     const diagram = parseThroughPreprocessor('@startuml\n(*) --> A\nA -> B\n@enduml\n');

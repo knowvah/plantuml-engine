@@ -22,7 +22,12 @@ import type { TextBlock } from '../../../../src/core/klimt/shape/TextBlock.js';
 import { basicSvgOption } from '../../../../src/core/klimt/drawing/svg/svg-graphics-core.js';
 import { UGraphicSvg } from '../../../../src/core/klimt/drawing/svg/u-graphic-svg.js';
 import { VERSION_PLACEHOLDER } from '../../../../src/core/klimt/document-shell.js';
-import { MEASURER, parseThroughPreprocessor, SEAMS } from '../../../helpers/legacy-activity-dot.js';
+import {
+  ALL_GOLDENS_TIMEOUT_MS,
+  MEASURER,
+  parseThroughPreprocessor,
+  SEAMS,
+} from '../../../helpers/legacy-activity-dot.js';
 
 const SB = new MeasurerStringBounder(MEASURER);
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/activity-legacy');
@@ -58,10 +63,6 @@ function goldenSources(): { slug: string; source: string }[] {
     .filter(({ input }) => existsSync(input))
     .map(({ slug, input }) => ({ slug, source: readFileSync(input, 'utf8') }));
 }
-
-// Lays out every legacy activity golden (~225) twice in one test: 6.9 s on a CI
-// shard with coverage on (PR #337), past vitest's 5 s default.
-const ALL_GOLDENS_TIMEOUT_MS = 60_000;
 
 describe('CucaDiagramFileMakerSvek over every legacy activity golden', () => {
   it(
