@@ -46,7 +46,8 @@ export interface EdgeNoteLine {
 
 /**
  * A2a/M5: the `note on link` box, mirroring the state engine's already
- * jar-verified `noteBoxFields` shape (`state-transition-label.ts:290-306`)
+ * jar-verified `noteBoxFields` shape (the former `state-transition-label.ts:290-306`,
+ * retired by #334; now `core/svek/image/EntityImageNoteLink.ts#measureLinkNoteDim`)
  * with the anchor folded in — there it rides on the transition label's own
  * `x`/`y`, here the note is only ONE operand of the merged label block so
  * it needs its own.
@@ -57,7 +58,7 @@ export interface EdgeNoteLine {
  * preferred box, and `inkBox` the smaller rectangle `ComponentRoseNote
  * #drawInternalU` actually paints (inset by `Rose.java:65-66`'s
  * `paddingX`/`paddingY`, both 5) — the same two-box distinction
- * `state-transition-label.ts#noteBoxFields` documents in full.
+ * the former `state-transition-label.ts#noteBoxFields` documented in full.
  */
 export interface EdgeNoteBoxGeo {
   readonly x: number;

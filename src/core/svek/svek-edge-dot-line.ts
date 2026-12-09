@@ -38,10 +38,10 @@ export interface DotLineEdge {
     | 'endHeadText'
     | 'endHeadRoleText'
   >;
-  /** `startUid.getFullString()`. @see SvekEdge.java:424 */
-  readonly startUid: string;
-  /** `endUid.getFullString()`. @see SvekEdge.java:426 */
-  readonly endUid: string;
+  /** `startUid.getFullString()` as the seam names it (`SvekEdgeLine#dotStartId`). @see SvekEdge.java:424 */
+  readonly dotStartId: string;
+  /** `endUid.getFullString()` as the seam names it (`SvekEdgeLine#dotEndId`). @see SvekEdge.java:426 */
+  readonly dotEndId: string;
 }
 
 /** `hasNoteLabelText() ? labelText.calculateDimension : CONSTRAINT_SPOT`, grown and halved. @see SvekEdge.java:455-469, 508-513 */
@@ -111,8 +111,8 @@ export function appendLine(edge: DotLineEdge, xlabel: boolean, stringBounder: St
 
   return {
     id,
-    from: edge.startUid,
-    to: edge.endUid,
+    from: edge.dotStartId,
+    to: edge.dotEndId,
     attributes,
     ...(link.isInverted() ? { inverted: true as const } : {}),
   };

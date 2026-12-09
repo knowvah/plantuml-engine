@@ -7,6 +7,8 @@
 // core/command/JsonNode.ts (mission shared-seam-extraction D7).
 // ---------------------------------------------------------------------------
 
+import type { Separator } from '../../core/svek/ConcurrentStates.js';
+import type { StateDiagram } from './StateDiagram.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Link } from '../../core/abel/Link.js';
@@ -77,13 +79,11 @@ export interface HistoryPseudostate {
 }
 
 /**
- * `--`/`||` separator orientation — name/members mirror upstream
- * `ConcurrentStates.Separator` verbatim. `HORIZONTAL` (`--`, a horizontal
- * LINE) stacks regions top-to-bottom; `VERTICAL` (`||`, a vertical LINE)
- * stacks regions side-by-side.
- * @see ~/git/plantuml/.../svek/ConcurrentStates.java:63-89 (fromChar, .add)
+ * `--`/`||` separator orientation: core `ConcurrentStates`' `Separator`. `HORIZONTAL` (`--`, a horizontal LINE)
+ * stacks regions top-to-bottom; `VERTICAL` (`||`, a vertical LINE) side by side.
+ * @see ~/git/plantuml/.../svek/ConcurrentStates.java:62-100
  */
-export type Separator = 'HORIZONTAL' | 'VERTICAL';
+export type { Separator };
 
 // ---------------------------------------------------------------------------
 // State node
@@ -120,7 +120,7 @@ export interface State {
   color?: string;
   /** stdd T3d: the raw `[[...]]` token of the declaration (`CommandCreateState.java` / `CommandCreatePackageState
    *  .java:181-186`, `arg.get(UrlBuilder.URL_KEY, 0)`); built into a `Url` with the theme's `topurl` at layout
-   *  (`state-sizing.ts#stateUrlOf`), as upstream reads `skinParam.getValue("topurl")` there. */
+   *  (`state-url.ts#stateUrlOf`), as upstream reads `skinParam.getValue("topurl")` there. */
   url?: string;
   /**
    * Raw `##[dotted|dashed|bold]colorname` line-color spec, stored
@@ -306,24 +306,6 @@ export interface Transition {
    */
   length?: number;
   /**
-   * Text from a `note [pos] on|of link : text` command attached to this
-   * (the most-recently-parsed) transition.
-   * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnLink.java
-   */
-  linkNote?: string;
-  /**
-   * Position of `linkNote` relative to the transition's own label — LEFT/TOP
-   * put the note ahead of the label in the merged edge label, RIGHT/BOTTOM
-   * put it after (`CucaNote#getPosition`, default BOTTOM when unwritten).
-   * Only meaningful when `linkNote` is set.
-   * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnLink.java#executeInternal
-   * @see ~/git/plantuml/.../svek/SvekEdge.java (SvekEdge.java:308-326, mergeLR/mergeTB)
-   */
-  linkNotePosition?: NotePosition;
-  /** stdd T5b: the `note on link #colour` BACK colour (`CucaNote#getColors`, `CommandFactoryNoteOnLink.java:217`),
-   *  `Style#getSymbolContext`'s override of the rose note's fill (`Style.java:371-373`). */
-  linkNoteColor?: string;
-  /**
    * mission G4 S7 (mechanism 10, id-numbering creation-index gap): the
    * parse-time tick this transition's `lnkN` uid slot was assigned --
    * stamped once, at the SINGLE true creation chokepoint
@@ -348,7 +330,7 @@ export interface Transition {
   link?: Link;
 }
 
-import type { NotePosition, StateNote } from './ast-notes.js';
+import type { StateNote } from './ast-notes.js';
 
 export type { NotePosition, StateNote } from './ast-notes.js';
 
@@ -485,4 +467,10 @@ export interface StateDiagramAST {
    * @see plans/g4-state-svg/ledger.md (S14)
    */
   concurrentGlobalIds?: ReadonlyMap<string, number>;
+  /**
+   * ssd T3: the finished core diagram the AST was projected from (`parseState`), which the core svek driver lays out
+   * (`CucaDiagramFileMakerSvek#getTextBlock`). `undefined` for a hand-built AST, which `layout.ts#layoutState` lays
+   * out only when it is empty.
+   */
+  diagram?: StateDiagram;
 }

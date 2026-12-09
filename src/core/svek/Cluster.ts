@@ -72,21 +72,21 @@
  *    `getTitleDimension`, `isLabel`, `getColor`, `getTitleColor`,
  *    `getColorNoteTop`, `getColorNoteBottom`, `isClusterOf` — layout-
  *    sizing/dot-identifier accessors with no drawing role.
- *  - `getCucaNote`, and `drawU`'s KERMOR-pragma branch that calls it —
- *    a niche activity-diagram/state-note integration
- *    (`CucaNote`/`EntityImageNoteLink`) gated behind
- *    `PragmaKey.KERMOR`, orthogonal to component/package container
- *    drawing and not exercised by any of this task's acceptance
- *    criteria.
+ *  - `drawU`'s KERMOR-pragma branch, which draws `getCucaNote` (placed on
+ *    the layout half, `cluster-layout.ts`, ssd T7; drawn by
+ *    `cluster-kermor-notes.ts#drawKermorNotes`, which the state renderer
+ *    calls from `state/state-svek-lines.ts`) — not part of this class's
+ *    own `drawU`.
  *  - `drawU`'s `skinParam.useSwimlanes(...)` branch is ported, opt-in through
  *    `ClusterGeometry.swimlaneTitleX` (laep T3b-2): only the legacy activity
  *    engine sets it (`skinParam.useSwimlanes` is ACTIVITY-only, never true
  *    for description/component/usecase diagrams).
  *  - `drawUState` and `drawU`'s `isState` branch — diagram-type-gated to
- *    `DiagramType.STATE` only; needs `RoundedContainer`/
- *    `EntityImageState`/`EntityImageStateCommon`, none of which are
- *    ported in this codebase yet (a state-diagram mission's job, not
- *    this one's).
+ *    `DiagramType.STATE` only. Its pieces are ported (`RoundedContainer`,
+ *    `InnerStateAutonom`, `ConcurrentStates`, the `EntityImageState*`
+ *    statics) but this class's `drawU` still does not call them: the
+ *    state renderer draws the composite itself
+ *    (`state/renderer-composite-box.ts`).
  *  - `getStyle` (`Cluster.java:387-392`) and `getDefaultStyleDefinition`
  *    (`:288-298`) are ported as statics that take the group's parts
  *    (builder, diagram style name, `USymbol`, `GroupType`, stereotype)

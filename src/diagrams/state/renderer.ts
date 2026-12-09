@@ -8,7 +8,7 @@
  * (T8: `core/assemble-svg.ts`'s state finalize function, mechanism 1) with one outer
  * content `<g>` and per-entity/per-link `<g>` wrapping (`renderer-
  * group.ts`, mechanism 2), inline-`<polygon>` transition arrowheads
- * (`renderer-arrowhead.ts`, mechanism 3), and the real `SvekResult`-style
+ * (core `SvekEdge` extremities, mechanism 3), and the real `SvekResult`-style
  * document margin (`layout.ts#applyStateDocumentMargin` /
  * `layout-ink-extent.ts`, mechanism 4) — see `plans/g4-state-svg/
  * ledger.md` S1 for the full jar-verified mechanism writeups. mission G4
@@ -24,7 +24,7 @@ import {
   colorMapperOf,
   mapDocumentBackground,
 } from '../../core/klimt/color/fragment-color-mapper.js';
-import type { StateGeometry, StateNodeGeo, TransitionGeo } from './layout.js';
+import type { StateGeometry, StateNodeGeo } from './layout.js';
 import type { StateUrl } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
@@ -33,10 +33,9 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
 import { isExportScaled } from '../../core/scale-command.js';
-import { withDeferredFormat } from '../../core/svg-format.js';
+import { escapeComment, withDeferredFormat } from '../../core/svg-format.js';
 import { line, linkWrap } from '../../core/svg.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import {} from './state-dot-graph.js';
 
 /** `net.sourceforge.plantuml.core.DiagramType#STATE` -- verified against
  *  every cached jar state-diagram fixture's `data-diagram-type` root
@@ -44,15 +43,9 @@ import {} from './state-dot-graph.js';
  *  T8: was `state/renderer-shell.ts`'s own copy of this constant. */
 const DIAGRAM_TYPE_STATE = 'STATE';
 
-/** `plantuml.skin`'s `arrow { FontSize 13 }` block -- the transition/edge-
- *  label font this file's own transition-label draw site renders at (G8
- *  T2). Duplicated locally (D1, avoid-import-cycle convention) rather than
- *  imported from `state-dot-graph.ts` -- same value as `description/
- *  renderer-edge.ts`'s own `ARROW_LABEL_FONT_SIZE`. */
 import { buildStateUidPlan } from './renderer-uid.js';
 import type { StateUidPlan } from './renderer-uid.js';
 import { wrapEntity, wrapCluster, wrapStartEntity, wrapEndEntity } from './renderer-group.js';
-import {} from './renderer-arrowhead.js';
 import {
   renderInitial,
   renderFinal,
@@ -69,8 +62,9 @@ import { renderComposite } from './renderer-composite-box.js';
 import { renderStateNote } from './renderer-note.js';
 import { buildStateShadowFilterDef } from './state-shadow.js';
 import { noteStyleFactsOf } from '../../core/note-style-facts.js';
-import { renderTransitionWrapped } from './state-renderer-transitions.js';
-import { allCluster, allLines, allNodes } from './state-svek-draw-order.js';
+import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
+import { IllegalStateException } from '../../core/real/AbstractReal.js';
+import { drawClusterKermorNotes, drawFlatLines, type FlatSvekLines } from './state-svek-lines.js';
 
 // ---------------------------------------------------------------------------
 // Node shape renderers
@@ -218,18 +212,17 @@ function renderSeparator(sep: { x1: number; y1: number; x2: number; y2: number }
 }
 
 /** mission G4 S6, mechanism 13: a CONCURRENT-region-owning composite
- *  interleaves each stacked region's own states+transitions with a dashed
+ *  interleaves each stacked region's own states and lines with a dashed
  *  `renderSeparator` line BETWEEN each pair -- jar's real document
  *  structure never wraps a region in its own `<g>`
  *  (`ConcurrentStates.java#drawU` draws each `inner`'s content directly,
  *  then the separator, in one flat sequence inside the OWNING composite's
  *  own image). Every other node (`node.concurrentRegions === undefined`)
- *  keeps the pre-S6 "all children, then this node's own transitions"
- *  layout unchanged. */
+ *  keeps the pre-S6 "all children, then this node's own lines" layout
+ *  unchanged. */
 interface StateRenderCtx {
   readonly theme: Theme;
   readonly uidPlan: StateUidPlan;
-  readonly concurrentGlobalIds: ReadonlyMap<string, number>;
   /** stdd T6c -- `StateGeometry.measurer`. */
   readonly measurer?: StringMeasurer;
   /** stdd T3d: the enclosing entity's open link (`SvgGraphics#startGroup` re-opens the active link inside
@@ -237,35 +230,83 @@ interface StateRenderCtx {
   readonly activeUrl?: StateUrl;
 }
 
-/**
- * One svek result (stdd T1c, D2): `SvekResult#drawU` (`svek/SvekResult.java:70-100`)
- * draws every cluster of the pass, then every node, then every line, each list in
- * `Bibliotekon` order (`state-svek-draw-order.ts`). A cluster's own `<g>` wraps only
- * its shape; its members and lines are flat siblings in this same result. The
- * root pass and each `InnerStateAutonom`/`ConcurrentStates` inner are each one
- * result, and each gets its own `ids` set for `SvekEdge#uniq` (`SvekResult.java:93`).
- */
-function renderSvekResult(
+/** A `'cluster'`-classified composite: a nested `Cluster`, its members in this pass. */
+function isSvekCluster(node: StateNodeGeo): boolean {
+  return node.clusterHeaderHeight !== undefined;
+}
+
+/** A pass's nodes by state id: its own, and each cluster's members, which sit in the same `Bibliotekon` while the
+ *  geometry nests them under the cluster (stdd T1c, D2). */
+function passNodesById(
   nodes: readonly StateNodeGeo[],
-  transitions: readonly TransitionGeo[],
-  ctx: StateRenderCtx,
-  atRoot: boolean,
-): string {
-  const { theme, uidPlan, concurrentGlobalIds } = ctx;
-  const sharedIds = new Set<string>();
+  out = new Map<string, StateNodeGeo>(),
+): Map<string, StateNodeGeo> {
+  for (const n of nodes) {
+    out.set(n.id, n);
+    if (isSvekCluster(n)) passNodesById(n.children, out);
+  }
+  return out;
+}
+
+/** One pass's clusters and nodes in `SvekResult#drawU` order, each with the state geometry that draws it. */
+interface PassDrawOrder {
+  readonly clusters: readonly { readonly geo: StateNodeGeo; readonly cluster: ClusterLayout }[];
+  readonly nodes: readonly StateNodeGeo[];
+}
+
+/** The pass's `Bibliotekon#allCluster` and `#allNodes` (`svek/Bibliotekon.java:52-120,166-184`) as state's nodes. */
+function drawOrderOf(nodes: readonly StateNodeGeo[], lines: FlatSvekLines): PassDrawOrder {
+  const byId = passNodesById(nodes);
+  const geoOf = (uid: string): StateNodeGeo => {
+    const node = byId.get(lines.names.get(uid) ?? '');
+    if (node === undefined) throw new IllegalStateException(`the pass entity ${uid} has no state geometry`);
+    return node;
+  };
+  return {
+    clusters: lines.bibliotekon.allCluster().map((cluster) => ({ geo: geoOf(cluster.getGroup().getUid()), cluster })),
+    nodes: lines.bibliotekon.allNodes().map((n) => geoOf(n.getUid())),
+  };
+}
+
+/** `Cluster#drawU`'s comment before the cluster group, unless the group's name starts with `##` (`Cluster.java:313-315`
+ *  at the pin). */
+function clusterComment(fullName: string): string {
+  // Code review: escapeComment does not strip U+0000, so a NUL in a cluster name yields an ill-formed XML comment
+  // (jar-identical). Revisit if SVG output is ever consumed by a strict XML parser or a finalizer that strips illegal
+  // XML chars is added.
+  return fullName.startsWith('##') ? '' : '<!--cluster ' + escapeComment(fullName) + '-->';
+}
+
+/**
+ * One svek result (stdd T1c, D2): `SvekResult#drawU` (`svek/SvekResult.java:70-100`) draws every cluster of the pass,
+ * then every node, then every line, each list in its core pass's `Bibliotekon` order. A cluster's own `<g>` wraps only
+ * its shape; its members and lines are flat siblings in this same result. The root pass and each
+ * `InnerStateAutonom`/`ConcurrentStates` inner are each one result, and each gets its own `ids` set for `SvekEdge#uniq`
+ * (`SvekResult.java:93`). Only an empty diagram has no pass.
+ */
+function renderSvekResult(nodes: readonly StateNodeGeo[], ctx: StateRenderCtx, svekLines?: FlatSvekLines): string {
+  if (svekLines === undefined) {
+    if (nodes.length > 0) throw new IllegalStateException('a state pass drawn without its core pass');
+    return '';
+  }
+  const { theme, uidPlan } = ctx;
+  // Code review: renderState omits every line and kermor note when StateGeometry.measurer is undefined; layoutState
+  // always sets it. Revisit if a caller other than layoutState builds a StateGeometry.
+  const order = drawOrderOf(nodes, svekLines);
   // stdd T5a: a hidden node draws through `UHidden` (`SvekResult.java:85`): nothing, uid kept.
-  const clusters = allCluster(nodes)
-    .filter((c) => c.hidden !== true)
-    .map((c) =>
-      wrapCluster(c.id, uidPlan.nodeUid.get(c.id) ?? '', renderShapeLinked(c, theme, ctx.activeUrl, ctx.measurer)),
+  const clusters = order.clusters
+    .filter(({ geo }) => geo.hidden !== true)
+    .map(
+      ({ geo: c, cluster }) =>
+        // `Cluster#drawU`: the kermor notes, the comment, then the group (`Cluster.java:300-315` at the pin).
+        (ctx.measurer === undefined ? '' : drawClusterKermorNotes(svekLines, cluster, ctx.measurer)) +
+        clusterComment(cluster.getGroup().getName()) +
+        wrapCluster(c.id, uidPlan.nodeUid.get(c.id) ?? '', renderShapeLinked(c, theme, ctx.activeUrl, ctx.measurer)),
     )
     .join('');
-  const nodeMarkup = allNodes(nodes)
-    .map((n) => renderNodeWrapped(n, ctx))
-    .join('');
-  const lines = allLines(nodes, transitions, atRoot)
-    .map((t) => renderTransitionWrapped(t, theme, { uidPlan, concurrentGlobalIds, sharedIds }, ctx.activeUrl))
-    .join('');
+  const nodeMarkup = order.nodes.map((n) => renderNodeWrapped(n, ctx)).join('');
+  // ssd T10: the pass's lines, drawn by core `SvekEdge` (`SvekResult.java:91-100`).
+  const lines = ctx.measurer === undefined ? '' : drawFlatLines(svekLines, ctx.measurer, ctx.activeUrl);
   return clusters + nodeMarkup + lines;
 }
 
@@ -295,10 +336,10 @@ function separatorOf(node: StateNodeGeo, theme: Theme): Paint {
 /** The node's inner result: stacked regions with their separators (`ConcurrentStates.java:122-133`), or
  *  one child pass (`InnerStateAutonom.java:149`). */
 function renderInnerContent(node: StateNodeGeo, ctx: StateRenderCtx): string {
-  if (node.concurrentRegions === undefined) return renderSvekResult(node.children, node.transitions, ctx, false);
+  if (node.concurrentRegions === undefined) return renderSvekResult(node.children, ctx, node.svekLines);
   const separators = node.separators ?? [];
   const blocks = node.concurrentRegions.map((region, i) => {
-    const regionMarkup = renderSvekResult(region.children, region.transitions, ctx, false);
+    const regionMarkup = renderSvekResult(region.children, ctx, region.svekLines);
     const sepMarkup = i < separators.length ? renderSeparator(separators[i]!, separatorOf(node, ctx.theme)) : '';
     return regionMarkup + sepMarkup;
   });
@@ -309,7 +350,7 @@ function renderNodeWrapped(node: StateNodeGeo, outer: StateRenderCtx): string {
   if (node.hidden === true) return '';
   // stdd T6a: a region leaf's image is the raw `SvekResult` (`GroupMakerState.java:116-117`); its `drawU`
   // paints clusters, nodes and lines with no group and no box of its own (`SvekResult.java:69-95`).
-  if (node.regionLeaf === true) return renderSvekResult(node.children, node.transitions, outer, false);
+  if (node.regionLeaf === true) return renderSvekResult(node.children, outer, node.svekLines);
   const ownShape = renderShapeLinked(node, outer.theme, outer.activeUrl, outer.measurer);
   // The inner result (`InnerStateAutonom.java:149`, `ConcurrentStates.java:122-133`) draws while this
   // entity's url is open (`InnerStateAutonom.java:141-157`); a cluster closes it first (`Cluster.java:380`).
@@ -324,10 +365,6 @@ function renderNodeWrapped(node: StateNodeGeo, outer: StateRenderCtx): string {
   return wrapEntity(node.id, uid, inner);
 }
 
-// ---------------------------------------------------------------------------
-// Transition renderer
-// ---------------------------------------------------------------------------
-
 /** A `note` node anywhere in the tree: notes sit in their owner's `children` as in the top-level array. */
 function hasNote(nodes: readonly StateNodeGeo[]): boolean {
   return nodes.some((n) => n.kind === 'note' || hasNote(n.children));
@@ -340,7 +377,6 @@ export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragmen
   // unwind2-S11: the layout's `sprite` map (`layoutState`).
   const theme = geo.sprites === undefined ? skinTheme : { ...skinTheme, sprites: geo.sprites };
   const uidPlan = buildStateUidPlan(geo);
-  const concurrentGlobalIds = geo.concurrentGlobalIds ?? new Map<string, number>();
 
   // stdd T4a: a scaled document is formatted ONCE by the export's scale pass, as `SvgGraphics#format` multiplies
   // then rounds (`SvgGraphics.java:468-475`, `TextBlockExporter.java:165-177`); see `withDeferredFormat`.
@@ -348,9 +384,12 @@ export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragmen
   const body = withDeferredFormat(deferred, () =>
     renderSvekResult(
       geo.states,
-      geo.transitions,
-      { theme, uidPlan, concurrentGlobalIds, ...(geo.measurer !== undefined ? { measurer: geo.measurer } : {}) },
-      true,
+      {
+        theme,
+        uidPlan,
+        ...(geo.measurer !== undefined ? { measurer: geo.measurer } : {}),
+      },
+      geo.flatLines,
     ),
   );
 

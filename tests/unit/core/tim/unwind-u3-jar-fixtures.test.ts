@@ -108,7 +108,7 @@ describe('unwind-U3 divergence 2: %newline()/%breakline() BLOCK_E1 sentinels', (
   });
 
   // stdd T2c decodes it for a state transition label (`CommandLinkStateCommon.java:189`,
-  // `Display.getWithNewlines`; `state-transition-label.ts#labelDisplayBlock`).
+  // `Display.getWithNewlines`; core `svek-edge-texts.ts`'s label block, formerly `state-transition-label.ts#labelDisplayBlock`).
   it('newline-state: the state link label decodes BLOCK_E1_NEWLINE', () => {
     expectLikeJar('newline-state', 'texts');
   });

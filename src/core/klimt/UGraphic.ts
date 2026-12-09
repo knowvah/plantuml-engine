@@ -67,3 +67,10 @@ export interface UGraphic {
    */
   getColorMapper?(): ColorMapper;
 }
+
+/**
+ * A `UGraphic` whose driver may open a link around what it draws next: `UGraphic#startUrl`/`closeUrl`
+ * (`klimt/drawing/UGraphic.java:62-64`). This interface leaves them off, so a caller narrows to this and calls them
+ * optionally; `U` is the link value its driver takes.
+ */
+export type UGraphicWithUrl<U> = UGraphic & Partial<{ startUrl(url: U): void; closeUrl(): void }>;

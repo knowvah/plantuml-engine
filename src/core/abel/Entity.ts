@@ -1,5 +1,5 @@
 import { EntityBase } from './EntityBase.js';
-import { Display } from '../klimt/creole/Display.js';
+import type { Display } from '../klimt/creole/Display.js';
 import { LeafType } from './LeafType.js';
 import { GroupType } from './GroupType.js';
 import { EntityPosition } from './EntityPosition.js';
@@ -16,14 +16,14 @@ import type { DisplayPositioned } from './DisplayPositioned.js';
 import type { CucaDiagram, DiagramType } from '../cucadiagram/CucaDiagram.js';
 import { FontParam, type ISkinParam, type StyleBuilder } from './ISkinParam.js';
 import { FontConfiguration } from './FontConfiguration.js';
-import { EntityImageStateCommon } from './EntityImageStateCommon.js';
+import { stateDescriptionOf } from './entity-state-description.js';
+import type { LeafImageSkinParam } from '../svek/image/AbstractEntityImage.js';
 import type { USymbol } from '../decoration/symbol/USymbol.js';
 import { USymbols } from '../decoration/symbol/USymbols.js';
 import type { PackageStyleName } from '../svek/PackageStyle.js';
 import type { VisibilityModifier } from '../skin/VisibilityModifier.js';
 import type { LineLocation } from '../tim/LineLocation.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
-import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
 import type { Bag } from './Bag.js';
 import type { Hideable } from './Hideable.js';
 import type { Removeable } from './Removeable.js';
@@ -42,8 +42,8 @@ import { isPureInnerLink12, isPureInnerLink3 } from './EntityUtils.js';
  * split along — journaled): `EntityBase.ts` carries the fields,
  * constructor, and members :91-363; this file carries :365-773. TS
  * adaptations, each documented at its member: the merged constructor,
- * the name-keyed tag map, the `staticFlag` field name, and the
- * ADR-2-deferred style seams inside `getStateDescription`.
+ * the name-keyed tag map and the `staticFlag` field name.
+ * `getStateDescription`'s style seams are ported in `entity-state-description.ts`.
  * `TeaVM.a()`-gated asserts are dropped (build-target machinery; the
  * preceding throw already guards).
  *
@@ -302,42 +302,14 @@ export class Entity extends EntityBase implements SpecificBackcolorable, Hideabl
   // For group
 
   /**
-   * Faithful body up to the style/render seam. The opening
-   * `EntityImageStateCommon.getStyleStateDescription` call is an ADR-2
-   * deferred stub (throws today), and the terminal upstream line
-   * `display.create(fontConfiguration, horizontalAlignment, skinParam)`
-   * needs the ADR-9 `AtomOps` render seam this layer does not hold —
-   * it is replaced by a deferred throw until the style slice lands.
-   * Journaled (T5).
-   *
-   * @see abel/Entity.java:610-633
+   * The composite's description block (`entity-state-description.ts`). The skin param is the leaf images' slice
+   * (`LeafImageSkinParam`), narrower than upstream's `ISkinParam`: the block renders through `Display#create`, which
+   * needs its colour set and creole atoms, and every caller (core `ClusterHeader`, `InnerStateAutonom`) holds one.
+   * @see abel/Entity.java:614-633
    */
-  getStateDescription(skinParam: ISkinParam): TextBlock {
+  getStateDescription(skinParam: LeafImageSkinParam): TextBlock {
     this.checkGroup();
-    const style = EntityImageStateCommon.getStyleStateDescription(
-      this.getStereotype(),
-      skinParam.getCurrentStyleBuilder(),
-    );
-    const details = this.getBodier().getRawBody();
-
-    // Upstream `new TextBlockEmpty()` — 0×0, same as TextBlockUtils.empty(0, 0).
-    if (details.length === 0) return TextBlockUtils.empty(0, 0);
-
-    if (style === undefined) throw new Error('IllegalArgumentException');
-    const fontConfiguration = FontConfiguration.create(skinParam, style);
-
-    let display: Display | undefined = undefined;
-    for (const s of details)
-      if (display === undefined) display = Display.getWithNewlines(skinParam.getPragma(), s);
-      else display = display.addAll(Display.getWithNewlines(skinParam.getPragma(), s));
-
-    const horizontalAlignment = style.getHorizontalAlignment();
-    void fontConfiguration;
-    void horizontalAlignment;
-    void display;
-    throw new Error(
-      'deferred per SI1/ADR-2: Entity.getStateDescription needs the Display render seam (display.create(fontConfiguration, horizontalAlignment, skinParam)) not yet ported',
-    );
+    return stateDescriptionOf(this, skinParam);
   }
 
   /** Parameter widened to `| undefined` by T10: Java's is nullable and

@@ -2,7 +2,7 @@
  * Notes attached to states — DOT node + connector-edge emission (mission A4
  * Phase L iter 9). Before this iteration `note <pos> [of <State>]` / `note
  * "text" as <alias>` were fully PARSED (`ast.notes`, state-notes.ts) but
- * never reached DOT graph construction at all — `state-dot-graph.ts` (flat
+ * never reached DOT graph construction at all — the former `state-dot-graph.ts` (flat
  * pipeline) and `state-composite-pass.ts` (composite pipeline) both ignored
  * `ast.notes` entirely, so an attached note's oracle-emitted seam node +
  * connector edge was silently dropped (nodeCount/edgeCount/degree/shape
@@ -152,14 +152,15 @@ describe('note ... on link (T4, state-declared-size-fix)', () => {
     // unlike a freestanding note's asymmetric split) plus the LEFT-anchored
     // body text, byte-exact against jar's own canonical SVG (2-dp since
     // cdd3-T-D3 read the layout at `-Tsvg` precision)
-    // (test-results/visual-qa-svg/canonical/state/tumaba-64-tosu281.svg).
+    // (test-results/visual-qa-svg/canonical/state/tumaba-64-tosu281.svg). ssd T10: core `SvekEdge` draws it, in the
+    // jar's own form (`oracle/goldens/svg-state/tumaba-64-tosu281/golden.svg`).
     expect(svg).toContain(
-      '<path d="M54.21,315 L54.21,338 L92.21,338 L92.21,325 L82.21,315 L54.21,315" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>',
+      '<path d="M54.21,315 L54.21,338 L92.21,338 L92.21,325 L82.21,315 L54.21,315" style="stroke:#181818;stroke-width:0.5;" fill="#FEFFDD"/>',
     );
     expect(svg).toContain(
-      '<path d="M82.21,315 L82.21,325 L92.21,325 L82.21,315" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>',
+      '<path d="M82.21,315 L82.21,325 L92.21,325 L82.21,315" style="stroke:#181818;stroke-width:0.5;" fill="#FEFFDD"/>',
     );
-    expect(svg).toContain('<text x="60.21" y="330.111" font-size="13" fill="#000" textLength="17.388">hi1</text>');
+    expect(svg).toContain('<text x="60.21" y="330.111" fill="#000" font-size="13" textLength="17.388">hi1</text>');
   });
 
   it("tumaba-64-tosu281: SubState (the composite host) reserves the note's real width", () => {

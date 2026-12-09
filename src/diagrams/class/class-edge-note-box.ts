@@ -30,9 +30,9 @@ import type { EdgeNoteBoxGeo } from './class-geo-edge-extras.js';
 
 /** `Rose.java:65-66` — `paddingX`/`paddingY`, both 5; the inset between
  *  `EntityImageNoteLink`'s reported preferred box and the polygon
- *  `ComponentRoseNote#drawInternalU` actually paints. The state engine's
- *  `state-transition-label.ts#ROSE_NOTE_PADDING` carries the identical
- *  constant and the full jar derivation. */
+ *  `ComponentRoseNote#drawInternalU` actually paints. The former state
+ *  engine's `state-transition-label.ts#ROSE_NOTE_PADDING` (retired by #334)
+ *  carried the identical constant; core `rose-note-dim.ts` now owns it. */
 const ROSE_NOTE_PADDING = 5;
 
 /**

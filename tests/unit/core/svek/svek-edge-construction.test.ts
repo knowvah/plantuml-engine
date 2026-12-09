@@ -31,7 +31,7 @@ function dimOf(block: TextBlock | undefined): [number, number] | undefined {
 function numbers(texts: Omit<EdgeTexts, 'labelShield'> & { labelShield?: number }): unknown {
   return {
     labelDim: texts.labelDim,
-    labelBlock: dimOf(texts.labelBlock),
+    labelText: dimOf(texts.labelText),
     half: texts.divideLabelWidthByTwo,
     tail: dimOf(texts.startTailText),
     head: dimOf(texts.endHeadText),
@@ -45,7 +45,6 @@ function coreTexts(diagram: ActivityDiagram, link: Parameters<typeof buildEdgeTe
     diagramType: 'ACTIVITY',
     skinParam: diagram.getSkinParam(),
     stringBounder: SB,
-    measurer: MEASURER,
   });
 }
 
@@ -81,7 +80,13 @@ describe('core SvekEdge construction, every legacy activity golden link', () => 
         const texts = coreTexts(diagram, driven.link);
         expect(numbers(texts), slug).toEqual(numbers(driven.texts));
         expect(texts.labelShield, slug).toBe(0);
-        const line = { id: driven.id, link: driven.link, texts, startUid: driven.startUid, endUid: driven.endUid };
+        const line = {
+          id: driven.id,
+          link: driven.link,
+          texts,
+          dotStartId: driven.dotStartId,
+          dotEndId: driven.dotEndId,
+        };
         const laidOut = dot.graph.edges.find((e) => e.id === driven.id);
         expect(appendLine(line, ortho, SB), slug).toEqual(laidOut);
         expect(getHorizontalDzeta(line, SB), slug).toBe(driven.getHorizontalDzeta(SB));
@@ -141,7 +146,7 @@ describe('appendLine branches no golden reaches (SvekEdge.java:455-503)', () => 
 
   it('writes an xlabel table, halved for a HALF_* note and grown by twice the shield', () => {
     const texts = { ...none, labelDim: { width: 41, height: 13.5 }, divideLabelWidthByTwo: true, labelShield: 7 };
-    const edge = appendLine({ id: 'edge-0', link: ab!, texts, startUid: 'a', endUid: 'b' }, true, SB);
+    const edge = appendLine({ id: 'edge-0', link: ab!, texts, dotStartId: 'a', dotEndId: 'b' }, true, SB);
     expect(edge.attributes).toMatchObject({ xlabel: '', xlabelWidth: 27, xlabelHeight: 27 });
     expect(edge.attributes?.label).toBeUndefined();
   });
@@ -150,13 +155,13 @@ describe('appendLine branches no golden reaches (SvekEdge.java:455-503)', () => 
     ab!.setLinkConstraint(new LinkConstraint(ab!, bc!, Display.getWithNewlines(diagram.getPragma(), 'c')));
     ab!.setSametail('t1');
     ab!.setInvis(true);
-    const edge = appendLine({ id: 'edge-0', link: ab!, texts: none, startUid: 'a', endUid: 'b' }, false, SB);
+    const edge = appendLine({ id: 'edge-0', link: ab!, texts: none, dotStartId: 'a', dotEndId: 'b' }, false, SB);
     expect(edge.attributes).toMatchObject({ labelWidth: 10, labelHeight: 10, sametail: 't1', invis: true });
   });
 
   it('a non-constraint link writes constraint=false', () => {
     bc!.setConstraint(false);
-    const edge = appendLine({ id: 'edge-1', link: bc!, texts: none, startUid: 'b', endUid: 'c' }, false, SB);
+    const edge = appendLine({ id: 'edge-1', link: bc!, texts: none, dotStartId: 'b', dotEndId: 'c' }, false, SB);
     expect(edge.attributes?.constraint).toBe(false);
   });
 });

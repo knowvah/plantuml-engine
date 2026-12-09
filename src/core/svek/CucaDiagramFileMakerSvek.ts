@@ -11,13 +11,13 @@
 import type { Link } from '../abel/Link.js';
 import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import { CucaDiagramSimplifierActivity } from '../dot/CucaDiagramSimplifierActivity.js';
+import { CucaDiagramSimplifierState } from '../dot/CucaDiagramSimplifierState.js';
 import { DotData } from '../dot/DotData.js';
 import { CucaDiagramFileMaker } from './CucaDiagramFileMaker.js';
 import { DotMode } from './DotMode.js';
 import { DotStringFactory } from './DotStringFactory.js';
 import { GraphvizImageBuilder, type GraphvizImage } from './GraphvizImageBuilder.js';
-import type { SvekDriverSeams } from './svek-driver-seams.js';
-import { UnportedError } from './UnportedError.js';
+import { engineSeamsOf, type SvekDriverSeams } from './svek-driver-seams.js';
 
 /** @see CucaDiagramFileMakerSvek.java:53 */
 export class CucaDiagramFileMakerSvek extends CucaDiagramFileMaker {
@@ -27,7 +27,7 @@ export class CucaDiagramFileMakerSvek extends CucaDiagramFileMaker {
     if (diagramType === UpstreamDiagramType.ACTIVITY)
       new CucaDiagramSimplifierActivity().simplify(this.diagram, seams, DotMode.NORMAL);
     else if (diagramType === UpstreamDiagramType.STATE)
-      throw new UnportedError('CucaDiagramSimplifierState', 'the state step');
+      new CucaDiagramSimplifierState().simplify(this.diagram, seams, DotMode.NORMAL);
 
     return this.imageBuilder(seams).buildImage(seams.stringBounder, this.diagram.getDotStringSkek());
   }
@@ -53,8 +53,9 @@ export class CucaDiagramFileMakerSvek extends CucaDiagramFileMaker {
       dotMode: DotMode.NORMAL,
       dotStringFactory,
       clusterManager: this.clusterManager,
-      edgeContext: { diagramType, skinParam, stringBounder: seams.stringBounder, measurer: seams.measurer },
+      edgeContext: { diagramType, skinParam, stringBounder: seams.stringBounder },
       inkWalk: seams.inkWalk,
+      ...engineSeamsOf(seams),
     });
   }
 

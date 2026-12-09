@@ -120,7 +120,7 @@ function resolveDirection(raw: string | undefined): TransitionDirection | undefi
 
 /** Fields extracted from a matched transition line, before label splitting
  *  (guard/action/label parsing stays in parser.ts — parseLabel). */
-export type ParsedTransition = Omit<Transition, 'guard' | 'action' | 'label' | 'linkNote'> & {
+export type ParsedTransition = Omit<Transition, 'guard' | 'action' | 'label'> & {
   rawLabel: string;
 };
 

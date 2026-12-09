@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { LeafType } from '../../../src/core/abel/LeafType.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
+import { linkNoteText } from '../../helpers/state-model.js';
 
 function parseLines(...lines: string[]): ReturnType<typeof parseState> {
   return parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
@@ -42,7 +43,7 @@ describe('state notes as entities (cms T8)', () => {
     const ast = parse('A --> B', 'note on link : on it');
 
     expect(ast.transitions[0]!.link?.getNote()?.getPosition()).toBe('BOTTOM');
-    expect(ast.transitions[0]!.linkNote).toBe('on it');
+    expect(linkNoteText(ast.transitions[0])).toBe('on it');
   });
 
   it('makes a free note a NOTE leaf a transition reaches by its alias', () => {

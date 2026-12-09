@@ -115,7 +115,7 @@ describe('SvekNode#appendShape branches (SvekNode.java:132-338)', () => {
     expect(() => leafNode(ShapeType.RECTANGLE_HTML_FOR_PORTS).appendShape(SB)).toThrow(/^ClassCastException/);
   });
 
-  it('a port is a P cell padded to its label less 40, floored at 10', () => {
+  it('a port wider than 40 is a P cell padded to its label less 40, floored at 10 (the oracle pin)', () => {
     const wide = leafNode(ShapeType.RECTANGLE_PORT, { getMaxWidthFromLabelForEntryExit: () => 75.9 }, 12, 12);
     expect(wide.appendShape(SB)).toEqual({
       id: wide.getUid(),
@@ -125,9 +125,17 @@ describe('SvekNode#appendShape branches (SvekNode.java:132-338)', () => {
       isPort: true,
       portPad: 35,
     });
-    const narrow = leafNode(ShapeType.RECTANGLE_PORT, { getMaxWidthFromLabelForEntryExit: () => 20 }, 12, 12);
-    expect(narrow.appendShape(SB)).toMatchObject({ portPad: 10 });
+    const floored = leafNode(ShapeType.RECTANGLE_PORT, { getMaxWidthFromLabelForEntryExit: () => 45 }, 12, 12);
+    expect(floored.appendShape(SB)).toMatchObject({ shape: 'plaintext', portPad: 10 });
     expect(() => leafNode(ShapeType.RECTANGLE_PORT).appendShape(SB)).toThrow(/^UnsupportedOperationException/);
+  });
+
+  it('a port whose label is 40 or narrower is the plain rect (`appendLabelHtmlSpecialForPortBasic`)', () => {
+    for (const label of [20, 40.9]) {
+      const narrow = leafNode(ShapeType.RECTANGLE_PORT, { getMaxWidthFromLabelForEntryExit: () => label }, 12, 12);
+      // `isPort` is the entity position's (`usePortP`), not the shape's: this leaf is NORMAL.
+      expect(narrow.appendShape(SB)).toEqual({ id: narrow.getUid(), width: 12, height: 12, shape: 'rect' });
+    }
   });
 
   it('a shielded rectangle is the 3x3 table, named through :h', () => {

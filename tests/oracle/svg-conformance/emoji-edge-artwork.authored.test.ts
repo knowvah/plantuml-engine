@@ -47,6 +47,9 @@ const ZERO: readonly string[] = [
   // `SvekEdge` input takes the registry's resolver: the emoji draws its artwork and the sprite draws.
   'legacy-activity-edge-emoji',
   'legacy-activity-edge-sprite',
+  // 2026-12-07 ssd T9 (#201): a flat state link is drawn by core `SvekEdge` from the block the DOT measured
+  // (`SvekEdge.java:286-299,1002-1005`), so the emoji atom sizes and draws its artwork.
+  'state-edge-emoji',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
@@ -55,7 +58,6 @@ const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason
   'class-edge-emoji': { maxDiffs: 58, reason: '#199: the class edge label measures <:name:> as text' },
   'class-quantifier-emoji': { maxDiffs: 97, reason: '#199: the class quantifier measures <:name:> as text' },
   'desc-cluster-title-emoji': { maxDiffs: 39, reason: '#200: a group title draws the glyph and moves the tab' },
-  'state-edge-emoji': { maxDiffs: 3, reason: '#201: the state label block takes no emoji atom' },
   // 2026-11-16 eea T1b/T2: a note body goes through `buildDesc`/`descAtomOps`, not `buildTextBlock`, and gets no emoji
   // artwork (`leaf-sizing.ts#buildNoteBody`); the `XX` control of each is 0, filed.
   'desc-note-emoji': { maxDiffs: 9, reason: '#202: buildNoteBody passes descAtomOps no emoji artwork' },

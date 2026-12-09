@@ -197,7 +197,9 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   },
   // 2026-11-24 ocr T3b: the jar draws; the accepted nested body now reaches state's json renderer, which draws it
   // differently from class's (`state-json-sizing.ts`).
-  'ocr-ctl-state-json-nested': { maxDiffs: 15, reason: STATE_NESTED_JSON },
+  // 2026-12-07 ssd T8: 15 -> 5, the core pass gives the json leaf its `RECTANGLE_HTML_FOR_PORTS` rows
+  // (`SvekNode.java:263-291`), so the leaf's width is the jar's.
+  'ocr-ctl-state-json-nested': { maxDiffs: 5, reason: STATE_NESTED_JSON },
   // 2026-11-24 ocr T3: refused on the block's last line in state (`stepPendingJson`) and description
   // (`executionErrorSpan`), as the jar's (`PSystemCommandFactory.java:218-225`); the page width is #283's.
   'ocr-state-json': {

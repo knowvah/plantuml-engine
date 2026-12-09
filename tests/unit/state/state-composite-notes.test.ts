@@ -1,8 +1,8 @@
 /**
  * dss T3c (D7): the composite pipeline lays a top-level note out as a DOT node
  * (`state-composite-pass-edges.ts#addScopeNotes`) and must also materialise it
- * (`StateNodeGeo.kind === 'note'`), as the flat pipeline does
- * (`layout.ts#buildFlatStateGeos`). Oracle: row `state__cascade-none`, whose jar
+ * (`StateNodeGeo.kind === 'note'`), as the former flat pipeline did
+ * (`layout.ts#buildFlatStateGeos`, retired by #334). Oracle: row `state__cascade-none`, whose jar
  * SVG draws the note (`ent0012`) in creation order after the composite.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:118-119

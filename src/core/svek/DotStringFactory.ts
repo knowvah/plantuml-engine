@@ -17,6 +17,7 @@
  */
 import { layoutGraph } from '../graph-layout.js';
 import type { DotLayoutResult } from '../graph-layout-result.types.js';
+import { kermorNoteClusterId, type KermorNoteSlot } from '../graph-layout-build-kermor.js';
 import type { DotInputGraph } from '../graph-layout.types.js';
 import { Position } from '../abel/Position.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
@@ -27,7 +28,7 @@ import { IllegalStateException, UnsupportedOperationException } from '../real/Ab
 import { PragmaKey } from '../skin/PragmaKey.js';
 import type { Bibliotekon } from './Bibliotekon.js';
 import { clusterIdOf, printClusters } from './cluster-dot-string.js';
-import type { ClusterLayout } from './cluster-layout.js';
+import type { ClusterLayout, ClusterPoint } from './cluster-layout.js';
 import { alignEdgesAtLabelNodes } from './dot-string-factory-align.js';
 import { DotMode } from './DotMode.js';
 import { ShapeType } from './ShapeType.js';
@@ -93,10 +94,21 @@ interface Separators {
   readonly ranksep: number;
 }
 
-/** @see DotStringFactory.java:460, 465 */
-function hasTopOrBottomNotes(cluster: ClusterLayout): boolean {
+/** One solved cluster box of the seam's result. */
+type SolvedCluster = NonNullable<DotLayoutResult['clusters']>[number];
+
+/** The min corner of a kermor note table the seam placed: `getMinXY` of its polygon, `label` being its centre. */
+function noteTableMin(clusters: ReadonlyMap<string, SolvedCluster>, id: string, slot: KermorNoteSlot): ClusterPoint {
+  const label = clusters.get(kermorNoteClusterId(id, slot))?.label;
+  if (label === undefined) throw new IllegalStateException(`Cannot find the ${slot} note table of cluster ${id}`);
+  return { x: label.x - label.width / 2, y: label.y - label.height / 2 };
+}
+
+/** The TOP and BOTTOM note positions under kermor. @see DotStringFactory.java:468-478 */
+function solveKermorNotes(cluster: ClusterLayout, id: string, clusters: ReadonlyMap<string, SolvedCluster>): void {
   const group = cluster.getGroup();
-  return group.getNotes(Position.TOP).length > 0 || group.getNotes(Position.BOTTOM).length > 0;
+  if (group.getNotes(Position.TOP).length > 0) cluster.setNoteTopPosition(noteTableMin(clusters, id, 'top'));
+  if (group.getNotes(Position.BOTTOM).length > 0) cluster.setNoteBottomPosition(noteTableMin(clusters, id, 'bottom'));
 }
 
 /** The first entry per id: what `find` over the list answered, indexed once per `solve`. */
@@ -120,6 +132,7 @@ export class DotStringFactory {
   private newrank = false;
   private dotInput: DotInputGraph | undefined;
   private originShift: { readonly x: number; readonly y: number } | undefined;
+  private layoutResult: DotLayoutResult | undefined;
 
   /** @see DotStringFactory.java:77-82 */
   constructor(bibliotekon: Bibliotekon, root: ClusterLayout, diagramType: DiagramType, skinParam: SvekSkinParam) {
@@ -225,7 +238,10 @@ export class DotStringFactory {
     const kermor = this.isKermor();
     const dotSplines = this.skinParam.getDotSplines();
     const xlabel = dotSplines === DOT_SPLINES_ORTHO || dotMode === DotMode.NO_LEFT_RIGHT_AND_XLABEL;
-    const { clusters, specialPoints } = printClusters(this.bibliotekon, this.diagramType, kermor);
+    const { clusters, specialPoints } = printClusters(this.bibliotekon, this.diagramType, kermor, {
+      skinParam: this.skinParam,
+      stringBounder,
+    });
     return {
       nodes: [...this.bibliotekon.allNodes().map((node) => node.appendShape(stringBounder)), ...specialPoints],
       edges: this.lines().map((line) => line.appendLine(xlabel, stringBounder)),
@@ -271,6 +287,16 @@ export class DotStringFactory {
     return this.dotInput;
   }
 
+  /**
+   * The layout `solve` read: upstream's `SvgResult`, which it parses and drops (`:393-492`). Port-only, for an engine
+   * that still reads geometry the solved objects do not hold: state's composite read-back
+   * (`state-svek-pass-read.ts#renamePass`) re-reads each pass for its own builders. Retired by #302/#303, when state's
+   * clusters and leaves draw through core. `undefined` before `solve`.
+   */
+  getLayoutResult(): DotLayoutResult | undefined {
+    return this.layoutResult;
+  }
+
   /** There is no dot executable to be illegal. @see DotStringFactory.java:376-384 */
   illegalDotExe(): boolean {
     return false;
@@ -283,6 +309,7 @@ export class DotStringFactory {
 
   /** @see DotStringFactory.java:393-492 */
   solve(result: DotLayoutResult): void {
+    this.layoutResult = result;
     this.originShift = result.originShift;
     this.solveNodes(result);
     this.solveClusters(result);
@@ -323,11 +350,7 @@ export class DotStringFactory {
       const { label } = box;
       if (label !== undefined)
         cluster.setTitlePosition({ x: label.x - label.width / 2, y: label.y - label.height / 2 });
-      if (this.isKermor() && hasTopOrBottomNotes(cluster))
-        throw new UnportedError(
-          'kermor cluster notes',
-          'the seam reports no note table, DotStringFactory.java:468-478',
-        );
+      if (this.isKermor()) solveKermorNotes(cluster, id, clusters);
     }
   }
 

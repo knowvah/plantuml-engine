@@ -9,23 +9,13 @@
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
-import type { ReservedLabelBox } from '../../core/edge-label-box.js';
-import type { TransitionGeo } from './state-geo-types.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
-import { parseWithNewlines } from '../../core/klimt/creole/DisplayNewlines.js';
-import { Pragma } from '../../core/skin/Pragma.js';
-import { VisibilityModifier } from '../../core/skin/VisibilityModifier.js';
-import {
-  CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT,
-  applyVisibilityIcon,
-  computeReservedLabelBox,
-} from '../../core/edge-label-box.js';
+import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../../core/edge-label-box.js';
 import { stateCreoleBlock, type StateStyledTextLine } from './state-sizing-creole.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import {
   edgeLabelEmbedAtom,
   edgeLabelEmbedDimension,
-  splitEdgeLabelEmbeds,
   stackEdgeLabelStripes,
   type EdgeLabelSegment,
 } from '../../core/svek/edge-label-embed.js';
@@ -56,9 +46,6 @@ export function labelStyleOf(theme: Theme): LabelStyle {
     ...(theme.sprites !== undefined ? { sprites: theme.sprites } : {}),
   };
 }
-
-/** `AtomText`'s tab stop is eight spaces (`AtomText.java:219`, `getTabSize`). */
-const LABEL_TAB_SIZE = 8;
 
 /**
  * ele T1b: one stripe of a label whose display holds a `{{ … }}` line, offset from the block's top-left. A text
@@ -126,112 +113,4 @@ export function placeStripes(
       : { kind: 'image', block: stripe.block, width: stripe.width, height: stripe.height, dx, dy };
   });
   return { width: stacked.width, height: stacked.height, items };
-}
-
-/** The label's stripes when a line opens an embed, else `undefined` (D2: the flat creole block stays). Text runs
- *  keep the state creole block; an embed stripe is the atom's own dimension. `maxMessageSize` cannot split an
- *  embed: `Fission#getSplitted` wraps only at a `ZWSP_SEPARATOR` neutron (`Fission.java:64-79`), and the
- *  atom is one neutron (`EmbeddedDiagram.java:252-255`). */
-function labelStripes(
-  displayLines: readonly string[],
-  ctx: StripeCreoleCtx,
-  align: HorizontalAlignment | undefined,
-): StateLabelStripes | undefined {
-  const segments = splitEdgeLabelEmbeds(displayLines);
-  if (segments === undefined) return undefined;
-  return placeStripes(segmentStripes(segments, ctx), align);
-}
-
-/** Whether the label's first stripe is an embed: no `<text>` then reaches above the marged box
- *  (`LimitFinder#drawText`, `LimitFinder.java:217-224`). */
-export function labelOpensWithEmbed(labelText: string): boolean {
-  const parsed = parseWithNewlines(Pragma.createEmpty(), labelText);
-  return splitEdgeLabelEmbeds(parsed?.lines.slice(0, 1) ?? [])?.[0]?.kind === 'embed';
-}
-
-/** `Display.getWithNewlines(label)` with the first line's visibility character stripped (`LinkArg.build`),
- *  then `create0(font, alignment, wrapWidth, SIMPLE_LINE)` as the state creole block. */
-function labelCreoleBlock(
-  labelText: string,
-  font: FontSpec,
-  measurer: StringMeasurer,
-  options: {
-    maxWidth?: number | undefined;
-    classAttributeIconSize?: number | undefined;
-    sprites?: SpriteRegistry | undefined;
-    alignment?: HorizontalAlignment | undefined;
-  },
-): {
-  parsed: NonNullable<ReturnType<typeof parseWithNewlines>>;
-  vis: ReturnType<typeof applyVisibilityIcon>;
-  block: ReturnType<typeof stateCreoleBlock>;
-  stripes: StateLabelStripes | undefined;
-} {
-  const parsed = parseWithNewlines(Pragma.createEmpty(), labelText)!;
-  const first = parsed.lines[0] ?? '';
-  const vis = applyVisibilityIcon(first, options.classAttributeIconSize ?? CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT);
-  const displayLines = [vis.iconWidth > 0 ? vis.text : first, ...parsed.lines.slice(1)];
-  const creole: CreoleOptions = {
-    ...(options.maxWidth !== undefined && options.maxWidth > 0 ? { wrapWidth: options.maxWidth } : {}),
-    tabSize: LABEL_TAB_SIZE,
-    ...(options.sprites !== undefined ? { spriteRegistry: options.sprites } : {}),
-  };
-  const align = parsed.naturalHorizontalAlignment ?? options.alignment;
-  const stripes = labelStripes(displayLines, { font, measurer, creole }, align);
-  const block = stateCreoleBlock(displayLines, font, measurer, creole);
-  return { parsed, vis, block, stripes };
-}
-
-/** The drawn block (`SvekEdge.java:287-300`, `Display#create0`): the `\n`-split lines, the first without its
- *  visibility character, through the state creole block with `maxMessageSize` as the wrap width. */
-export function labelDisplayBlock(
-  labelText: string,
-  ctx: { readonly font: FontSpec; readonly measurer: StringMeasurer },
-  style: LabelStyle,
-): Pick<NonNullable<TransitionGeo['label']>, 'lines' | 'align' | 'blockWidth' | 'visibility' | 'stripes'> {
-  const { parsed, vis, block, stripes } = labelCreoleBlock(labelText, ctx.font, ctx.measurer, style);
-  const modifier = vis.iconWidth > 0 ? VisibilityModifier.getVisibilityModifier(parsed.lines[0] ?? '', false) : null;
-  return {
-    lines: block.lines,
-    align: parsed.naturalHorizontalAlignment ?? style.alignment,
-    blockWidth: stripes?.width ?? block.width,
-    ...(stripes === undefined ? {} : { stripes }),
-    ...(modifier === null
-      ? {}
-      : { visibility: { modifier: modifier.name, iconWidth: vis.iconWidth, iconHeight: vis.iconHeight } }),
-  };
-}
-
-/**
- * stdd T2c: the label's reserved box, with the text's extent taken from the creole block the renderer
- * draws (`SvekEdge.java:300`: `labelText` IS the `create0` block, and `:504-507` reserves its dimension),
- * so a tab stop (`AtomText.java:219-224`) or a run-level size widens the DOT box as it widens the jar's.
- * The margins, floors and icon fold stay `computeReservedLabelBox`'s.
- */
-export function measureStateLabelBox(
-  text: string,
-  font: FontSpec,
-  measurer: StringMeasurer,
-  isSelfLoop: boolean,
-  options: {
-    maxWidth?: number | undefined;
-    classAttributeIconSize?: number | undefined;
-    sprites?: SpriteRegistry | undefined;
-  } = {},
-): ReservedLabelBox {
-  const box = computeReservedLabelBox(text, font, measurer, isSelfLoop, {
-    ...(options.maxWidth !== undefined ? { maxWidth: options.maxWidth } : {}),
-    ...(options.classAttributeIconSize !== undefined ? { classAttributeIconSize: options.classAttributeIconSize } : {}),
-  });
-  const { vis, block, stripes } = labelCreoleBlock(text, font, measurer, options);
-  // ele T1b: a label with an embed reserves the stacked stripes (`SheetBlock1#calculateDimension`).
-  const measuredWidth = (stripes ?? block).width + vis.iconWidth;
-  const measuredHeight = Math.max((stripes ?? block).height, vis.iconHeight);
-  return {
-    ...box,
-    measuredWidth,
-    measuredHeight,
-    reservedWidth: Math.floor(measuredWidth + 2 * box.marginLabel),
-    reservedHeight: measuredHeight + 2 * box.marginLabel,
-  };
 }

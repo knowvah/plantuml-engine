@@ -1,6 +1,11 @@
 /**
  * Link-hoisting — mission A4 Phase L iteration 6.
  *
+ * History note: `addLevelEdges`, `collectRegularTransitions`, `sweepOrphanEdges`,
+ * `hasAnyComposite` and `buildFlatTransitionGeos`, named below, were retired in
+ * the state svek-driver step (#334); core `GraphvizImageBuilder` now attempts
+ * every link at every pass, as upstream does, and these cases pin its DOT.
+ *
  * Upstream link ownership is by ENDPOINT ENTITY CONTAINER, not by the
  * syntactic scope that wrote the transition
  * (`~/git/plantuml/.../abel/EntityUtils.java#isPureInnerLink12`,
@@ -56,14 +61,13 @@
  * block was opened at all).
  */
 
+import { captureStatePasses } from '../../helpers/state-layout-capture.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { parseSvekDot, dotInputToStructural, compareStructural } from '../../oracle/svek-dot.js';
 
@@ -82,14 +86,8 @@ function svekFiles(slug: string): string[] {
 }
 
 function captureAll(puml: string): DotInputGraph[] {
-  const captured: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => captured.push(g));
-  try {
-    renderSync(puml, { measurer });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return captured;
+  // ssd T10: core's passes, in state ids.
+  return captureStatePasses(puml, measurer);
 }
 
 function expectStructurallyEqual(oracleFile: string, candidate: DotInputGraph): void {
@@ -193,7 +191,7 @@ describe("link-hoisting — composite's OWN transitions self-reference its own i
   // convention repeats the CURRENT state's own name), which is never a node
   // in Radio_Configuring's OWN content pass (only its CHILDREN are). Both
   // only resolve once Radio_Configuring's autonom re-entry PROXY node exists
-  // in the top-level pass. `buildPlainAutonomSpec` excludes self-referencing
+  // in the top-level pass. `buildPlainAutonomPass` excludes self-referencing
   // entries from its OWN `addLevelEdges` call (a FRESH, immediately-finalized
   // accumulator can never grow the missing node later); `collectRegularTransitions`
   // still pools them (only the STATE's own transitions were previously

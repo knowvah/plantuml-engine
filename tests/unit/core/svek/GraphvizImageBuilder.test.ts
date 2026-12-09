@@ -29,7 +29,12 @@ import { MagneticBorderNone } from '../../../../src/core/klimt/geom/MagneticBord
 import { CucaDiagramSimplifierActivity } from '../../../../src/core/dot/CucaDiagramSimplifierActivity.js';
 import { addLinkNew } from '../../../../src/core/svek/CucaDiagramFileMakerSvek.js';
 import type { ActivityDiagram } from '../../../../src/diagrams/activity-legacy/ActivityDiagram.js';
-import { MEASURER, parseThroughPreprocessor, SEAMS } from '../../../helpers/legacy-activity-dot.js';
+import {
+  ALL_GOLDENS_TIMEOUT_MS,
+  MEASURER,
+  parseThroughPreprocessor,
+  SEAMS,
+} from '../../../helpers/legacy-activity-dot.js';
 
 const SB = new MeasurerStringBounder(MEASURER);
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/activity-legacy');
@@ -52,7 +57,7 @@ function builderOf(diagram: ActivityDiagram, links: readonly Link[], leafs: read
     dotMode: DotMode.NORMAL,
     dotStringFactory: factory,
     clusterManager: new ClusterManager(bib, root),
-    edgeContext: { diagramType: 'ACTIVITY', skinParam: diagram.getSkinParam(), stringBounder: SB, measurer: MEASURER },
+    edgeContext: { diagramType: 'ACTIVITY', skinParam: diagram.getSkinParam(), stringBounder: SB },
     inkWalk: (draw) => runInkWalk(draw, driverBounderFor(MEASURER), MEASURER),
   });
   return { builder, factory, bib };
@@ -79,46 +84,50 @@ function coreSolve(source: string) {
 }
 
 describe('GraphvizImageBuilder over every legacy activity golden', () => {
-  it('lays out every node and visible line, and solves every node, cluster and line', () => {
-    let compared = 0;
-    for (const slug of readdirSync(GOLDENS)) {
-      const input = join(GOLDENS, slug, 'input.puml');
-      if (!existsSync(input)) continue;
-      const source = readFileSync(input, 'utf8');
-      let solved: ReturnType<typeof coreSolve>;
-      try {
-        if (parseThroughPreprocessor(source).isUseElk()) continue;
-        solved = coreSolve(source);
-      } catch {
-        continue;
-      }
-      const { factory, bib } = solved;
-      const graph = factory.getDotInput();
-      if (graph === undefined) continue;
+  it(
+    'lays out every node and visible line, and solves every node, cluster and line',
+    { timeout: ALL_GOLDENS_TIMEOUT_MS },
+    () => {
+      let compared = 0;
+      for (const slug of readdirSync(GOLDENS)) {
+        const input = join(GOLDENS, slug, 'input.puml');
+        if (!existsSync(input)) continue;
+        const source = readFileSync(input, 'utf8');
+        let solved: ReturnType<typeof coreSolve>;
+        try {
+          if (parseThroughPreprocessor(source).isUseElk()) continue;
+          solved = coreSolve(source);
+        } catch {
+          continue;
+        }
+        const { factory, bib } = solved;
+        const graph = factory.getDotInput();
+        if (graph === undefined) continue;
 
-      const lines = bib.allLines();
-      // `isLayoutComplete`'s reading: every node and every visible line is in the graph (beside the special points).
-      const ids = new Set([...graph.nodes.map((n) => n.id), ...graph.edges.map((e) => e.id)]);
-      expect(
-        bib.allNodes().filter((n) => !ids.has(n.getUid())),
-        slug,
-      ).toEqual([]);
-      expect(
-        lines.filter((l) => !l.getLink().isInvis() && !ids.has(l.id)).map((l) => l.id),
-        slug,
-      ).toEqual([]);
-      expect(
-        bib.allCluster().every((c) => c.getRectangleArea() !== undefined),
-        slug,
-      ).toBe(true);
-      expect(
-        lines.every((l) => l.getLink().isInvis() || l.getSolved()!.points.length >= 4),
-        slug,
-      ).toBe(true);
-      compared += 1;
-    }
-    expect(compared).toBeGreaterThan(200);
-  });
+        const lines = bib.allLines();
+        // `isLayoutComplete`'s reading: every node and every visible line is in the graph (beside the special points).
+        const ids = new Set([...graph.nodes.map((n) => n.id), ...graph.edges.map((e) => e.id)]);
+        expect(
+          bib.allNodes().filter((n) => !ids.has(n.getUid())),
+          slug,
+        ).toEqual([]);
+        expect(
+          lines.filter((l) => !l.getLink().isInvis() && !ids.has(l.id)).map((l) => l.id),
+          slug,
+        ).toEqual([]);
+        expect(
+          bib.allCluster().every((c) => c.getRectangleArea() !== undefined),
+          slug,
+        ).toBe(true);
+        expect(
+          lines.every((l) => l.getLink().isInvis() || l.getSolved()!.points.length >= 4),
+          slug,
+        ).toBe(true);
+        compared += 1;
+      }
+      expect(compared).toBeGreaterThan(200);
+    },
+  );
 });
 
 describe('GraphvizImageBuilder#buildImage', () => {

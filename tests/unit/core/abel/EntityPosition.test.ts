@@ -9,15 +9,19 @@ import {
   EntityPosition,
   RADIUS,
   fromStereotype,
+  getDimension,
   getInputs,
   getNormals,
   getOutputs,
+  getShapeType,
   isInput,
   isNormal,
   isOutput,
   isPort,
   usePortP,
 } from '../../../../src/core/abel/EntityPosition.js';
+import { Rankdir } from '../../../../src/core/klimt/geom/Rankdir.js';
+import { ShapeType } from '../../../../src/core/svek/ShapeType.js';
 
 describe('EntityPosition values (java:54) and RADIUS (java:56)', () => {
   it('has exactly the 9 upstream values, in declaration order', () => {
@@ -116,5 +120,33 @@ describe('isPort/usePortP (java:182-188)', () => {
     expect(usePortP(EntityPosition.EXIT_POINT)).toBe(true);
     expect(usePortP(EntityPosition.INPUT_PIN)).toBe(false);
     expect(usePortP(EntityPosition.NORMAL)).toBe(false);
+  });
+});
+
+describe('EntityPosition#getDimension (EntityPosition.java:120-128)', () => {
+  it('an expansion point is four radii long across the rankdir', () => {
+    const tb = getDimension(EntityPosition.EXPANSION_INPUT, Rankdir.TOP_TO_BOTTOM);
+    const lr = getDimension(EntityPosition.EXPANSION_OUTPUT, Rankdir.LEFT_TO_RIGHT);
+    expect([tb.getWidth(), tb.getHeight(), lr.getWidth(), lr.getHeight()]).toEqual([48, 12, 12, 48]);
+  });
+
+  it('every other position is two radii square', () => {
+    const d = getDimension(EntityPosition.ENTRY_POINT, Rankdir.LEFT_TO_RIGHT);
+    expect([d.getWidth(), d.getHeight()]).toEqual([12, 12]);
+  });
+});
+
+describe('EntityPosition#getShapeType (EntityPosition.java:143-151)', () => {
+  it('entry and exit points are port rectangles, the rest plain rectangles', () => {
+    expect(getShapeType(EntityPosition.ENTRY_POINT)).toBe(ShapeType.RECTANGLE_PORT);
+    expect(getShapeType(EntityPosition.EXIT_POINT)).toBe(ShapeType.RECTANGLE_PORT);
+    expect(getShapeType(EntityPosition.INPUT_PIN)).toBe(ShapeType.RECTANGLE);
+    expect(getShapeType(EntityPosition.EXPANSION_OUTPUT)).toBe(ShapeType.RECTANGLE);
+  });
+
+  it('NORMAL has none', () => {
+    expect(() => getShapeType(EntityPosition.NORMAL)).toThrow(
+      expect.objectContaining({ name: 'IllegalStateException' }),
+    );
   });
 });

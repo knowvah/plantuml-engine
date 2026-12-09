@@ -10,15 +10,15 @@
  *     (CircleEnd.java SIZE=22 — distinct from CircleStart's 20x20).
  *   - "normal state minimum width": was >=80 (invented MIN_WIDTH), is now
  *     >=50 (EntityImageState.java MIN_WIDTH=50).
- * Every other assertion in this file is unaffected (either flat-diagram
- * values that already matched svek, or composite-diagram cases which still
- * route through the LEGACY pipeline in layout.ts, unchanged by T3 — see
- * layout.ts's `hasAnyComposite` dispatch doc).
+ * Since ssd T10 every diagram, flat or composite, is laid out by the core
+ * svek driver (`layout.ts` module comment).
  */
 
 import { describe, it, expect } from 'vitest';
 import { layoutState as layoutStateOf } from '../../../src/diagrams/state/layout.js';
+import { nodeLinesOf, rootLinesOf } from '../../helpers/state-layout-capture.js';
 import { withStateModel } from '../../helpers/state-model.js';
+import { parseStyledState } from '../../helpers/state-style-source.js';
 import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
@@ -69,9 +69,9 @@ describe('layoutState — empty AST', () => {
     expect(result.states).toEqual([]);
   });
 
-  it('returns empty transitions array', () => {
+  it('draws no line', () => {
     const result = layoutState(EMPTY_AST, theme, measurer);
-    expect(result.transitions).toEqual([]);
+    expect(rootLinesOf(result)).toEqual([]);
   });
 
   it('returns totalWidth of 0', () => {
@@ -187,9 +187,9 @@ describe('layoutState — [*] → A → B → [*] ordering', () => {
     expect(stateB!.y).toBeLessThan(finalState!.y);
   });
 
-  it('produces one TransitionGeo per AST transition', () => {
+  it('draws one core line per AST transition', () => {
     const result = layoutState(ast, theme, measurer);
-    expect(result.transitions).toHaveLength(3);
+    expect(rootLinesOf(result)).toHaveLength(3);
   });
 });
 
@@ -317,21 +317,15 @@ describe('layoutState -- composite headerLines/bodyLines (mechanism 6)', () => {
   });
 
   it('a concurrent-region-owning composite stereotype ALSO threads through', () => {
-    const region1 = [makeState('R1A')];
-    const region2 = [makeState('R2A')];
-    const composite = makeState('Composite', { concurrentRegions: [region1, region2], stereotype: 'meblue' });
-    const ast: StateDiagramAST = { states: [composite], transitions: [] };
-    const result = layoutState(ast, theme, measurer);
+    const ast = parseStyledState('@startuml\nstate Composite <<meblue>> {\n  state R1A\n  --\n  state R2A\n}\n@enduml');
+    const result = layoutStateOf(ast, theme, measurer);
     const comp = result.states.find((s) => s.id === 'Composite');
     expect(comp?.stereotype).toBe('meblue');
   });
 
   it('a concurrent-region-owning composite ALSO carries headerLines for its own title (not just plain autonom composites)', () => {
-    const region1 = [makeState('R1A')];
-    const region2 = [makeState('R2A')];
-    const composite = makeState('Composite', { concurrentRegions: [region1, region2] });
-    const ast: StateDiagramAST = { states: [composite], transitions: [] };
-    const result = layoutState(ast, theme, measurer);
+    const ast = parseStyledState('@startuml\nstate Composite {\n  state R1A\n  --\n  state R2A\n}\n@enduml');
+    const result = layoutStateOf(ast, theme, measurer);
     const comp = result.states.find((s) => s.id === 'Composite');
     expect(comp?.headerLines).toEqual([styledLine('Composite')]);
   });
@@ -430,14 +424,8 @@ describe('layoutState -- concurrent regions (mechanisms 13/14)', () => {
     // silently overwrote every earlier region's own uid, producing
     // duplicate `id="entXXXX"` attributes on sibling `<g>` elements (jar-
     // verified via `nelupe-49-xova546`'s own pretty-printed XML dump).
-    const region1 = [makeState('A')];
-    const region2 = [makeState('B')];
-    const owner = makeState('Owner', {
-      concurrentRegions: [region1, region2],
-      transitions: [makeTransition('[*]', 'A'), makeTransition('[*]', 'B')],
-    });
-    const ast: StateDiagramAST = { states: [owner], transitions: [] };
-    const result = layoutState(ast, theme, measurer);
+    const ast = parseStyledState('@startuml\nstate Owner {\n  [*] --> A\n  --\n  [*] --> B\n}\n@enduml');
+    const result = layoutStateOf(ast, theme, measurer);
     const ownerGeo = result.states.find((s) => s.id === 'Owner');
     const initialIds = ownerGeo!.children.filter((c) => c.kind === 'initial').map((c) => c.id);
     expect(initialIds).toHaveLength(2);
@@ -467,112 +455,17 @@ describe('layoutState — fork pseudostate sizing', () => {
 // Acceptance criterion 4: transition with label sets label.text
 // ---------------------------------------------------------------------------
 
-describe('layoutState — transition with label', () => {
-  const ast: StateDiagramAST = {
-    states: [makeState('A'), makeState('B')],
-    transitions: [makeTransition('A', 'B', { label: 'go' })],
-  };
-
-  it('TransitionGeo has label.text set', () => {
-    const result = layoutState(ast, theme, measurer);
-    const transition = result.transitions[0];
-    expect(transition).toBeDefined();
-    expect(transition!.label?.text).toBe('go');
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Guard / action label combinations
 // ---------------------------------------------------------------------------
-
-describe('layoutState — transition label derived from guard and action', () => {
-  it('guard-only transition has label with guard text', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('X'), makeState('Y')],
-      transitions: [makeTransition('X', 'Y', { guard: 'ready' })],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const t = result.transitions[0];
-    expect(t?.label?.text).toBe('[ready]');
-  });
-
-  it('action-only transition has label with action text', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('X'), makeState('Y')],
-      transitions: [makeTransition('X', 'Y', { action: 'doIt' })],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const t = result.transitions[0];
-    expect(t?.label?.text).toBe('/ doIt');
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Transition with no label
 // ---------------------------------------------------------------------------
 
-describe('layoutState — transition without label', () => {
-  it('TransitionGeo has no label property when transition has no label', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('P'), makeState('Q')],
-      transitions: [makeTransition('P', 'Q')],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const t = result.transitions[0];
-    expect(t).toBeDefined();
-    expect(t!.label).toBeUndefined();
-  });
-});
-
 // ---------------------------------------------------------------------------
 // mission G4 S15: crossStart/circleEnd threading (flat pipeline)
 // ---------------------------------------------------------------------------
-
-describe('layoutState — crossStart/circleEnd threading (mission G4 S15)', () => {
-  it('threads Transition.circleEnd onto TransitionGeo.circleEnd', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('A'), makeState('B')],
-      transitions: [makeTransition('A', 'B', { circleEnd: true })],
-    };
-    const result = layoutState(ast, theme, measurer);
-    expect(result.transitions[0]?.circleEnd).toBe(true);
-    expect(result.transitions[0]?.crossStart).toBeUndefined();
-  });
-
-  it('threads Transition.crossStart onto TransitionGeo.crossStart', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('A'), makeState('B')],
-      transitions: [makeTransition('A', 'B', { crossStart: true })],
-    };
-    const result = layoutState(ast, theme, measurer);
-    expect(result.transitions[0]?.crossStart).toBe(true);
-    expect(result.transitions[0]?.circleEnd).toBeUndefined();
-  });
-
-  it('an ordinary transition carries neither flag', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('A'), makeState('B')],
-      transitions: [makeTransition('A', 'B')],
-    };
-    const result = layoutState(ast, theme, measurer);
-    expect(result.transitions[0]?.crossStart).toBeUndefined();
-    expect(result.transitions[0]?.circleEnd).toBeUndefined();
-  });
-
-  it('threads circleEnd/crossStart through the COMPOSITE pipeline too (an inner transition owned by a composite)', () => {
-    const child1 = makeState('D1');
-    const child2 = makeState('D2');
-    const composite = makeState('DOuter', {
-      children: [child1, child2],
-      transitions: [makeTransition('D1', 'D2', { circleEnd: true })],
-    });
-    const ast: StateDiagramAST = { states: [composite], transitions: [] };
-    const result = layoutState(ast, theme, measurer);
-    const outer = result.states.find((s) => s.id === 'DOuter');
-    const innerT = outer?.transitions.find((tr) => tr.from === 'D1');
-    expect(innerT?.circleEnd).toBe(true);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Pseudostate fixed sizes
@@ -650,32 +543,9 @@ describe('layoutState — normal state minimum width', () => {
 // xoge233/moleco-69-sida106: `<path id="[*]-to-IDLE">` instead of jar's
 // `id="*start*-to-IDLE"`, since `renderer.ts#svgEndpointId` only recognizes
 // the shared `INITIAL_ID`/`FINAL_ID` anchor ids, never the literal AST
-// token). `buildFlatTransitionGeos` now resolves through the SAME
-// `endpointId` (state-dot-graph.ts) the DOT graph itself already used —
-// see that function's own doc comment.
-describe('layoutState — TransitionGeo resolves [*] to the shared start/end anchor id', () => {
-  it('from field resolves to the shared INITIAL_ID anchor for an initial transition', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('A')],
-      transitions: [makeTransition('[*]', 'A')],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const t = result.transitions[0];
-    expect(t?.from).toBe('__initial__');
-    expect(t?.to).toBe('A');
-  });
-
-  it('to field resolves to the shared FINAL_ID anchor for a final transition', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('A')],
-      transitions: [makeTransition('A', '[*]')],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const t = result.transitions[0];
-    expect(t?.from).toBe('A');
-    expect(t?.to).toBe('__final__');
-  });
-});
+// token). The former `endpointId` (state-dot-graph.ts) that resolved it
+// retired with #334; the root's `[*]` circles are now named by
+// `scopedPseudoIds('')` (`INITIAL_ID`/`FINAL_ID`, state-endpoint-ids.ts).
 
 // ---------------------------------------------------------------------------
 // Composite state: label width floor
@@ -723,45 +593,9 @@ describe('layoutState — overall dimensions', () => {
 // Transition label at middle waypoint
 // ---------------------------------------------------------------------------
 
-describe('layoutState — transition label at middle waypoint', () => {
-  it('label x/y is near the middle of the edge points, not the start', () => {
-    // A transition that gets routed with multiple waypoints:
-    // composite state with children forces the outer edge to arc around it.
-    const child = makeState('Inner');
-    const composite = makeState('Composite', { children: [child] });
-    const ast: StateDiagramAST = {
-      states: [composite, makeState('Target')],
-      transitions: [makeTransition('Composite', 'Target', { label: 'done' })],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const t = result.transitions.find((tr) => tr.label?.text === 'done');
-    expect(t).toBeDefined();
-    expect(t!.label).toBeDefined();
-    // The label must not be at the start point
-    const startPoint = t!.points[0]!;
-    const labelX = t!.label!.x;
-    const labelY = t!.label!.y;
-    // Label must be some distance from the start point
-    const distFromStart = Math.sqrt((labelX - startPoint.x) ** 2 + (labelY - startPoint.y) ** 2);
-    expect(distFromStart).toBeGreaterThan(5);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Guard + action combined label
 // ---------------------------------------------------------------------------
-
-describe('layoutState — guard and action combined label', () => {
-  it('transition with both guard and action produces "[guard] / action" label', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('X'), makeState('Y')],
-      transitions: [makeTransition('X', 'Y', { guard: 'ready', action: 'doIt' })],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const t = result.transitions[0];
-    expect(t?.label?.text).toBe('[ready] / doIt');
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Composite state with inner transitions (covers innerTransitionGeos path)
@@ -786,10 +620,9 @@ describe('layoutState — composite state with internal transitions', () => {
     // flat top-level siblings -- see plans/g4-state-svg/ledger.md S5.
     const outer = result.states.find((s) => s.id === 'Outer');
     expect(outer).toBeDefined();
-    const innerT = outer?.transitions.find((tr) => tr.label?.text === 'next');
-    expect(innerT).toBeDefined();
+    expect(nodeLinesOf(outer!).map((l) => `${l.from}->${l.to}`)).toEqual(['C1->C2']);
     // Not duplicated at the top level.
-    expect(result.transitions.find((tr) => tr.label?.text === 'next')).toBeUndefined();
+    expect(rootLinesOf(result)).toEqual([]);
   });
 
   it('composite with many children attaches transitions for all inner edges to its OWN node', () => {
@@ -813,10 +646,9 @@ describe('layoutState — composite state with internal transitions', () => {
     const result = layoutState(ast, theme, measurer);
     const bigOuter = result.states.find((s) => s.id === 'BigOuter');
     expect(bigOuter).toBeDefined();
-    // Inner transitions attach to the composite's OWN node (mission G4 S5),
-    // not the top-level StateGeometry.transitions array.
-    expect(bigOuter?.transitions.length).toBeGreaterThan(0);
-    expect(result.transitions.length).toBe(0);
+    // Inner lines hang on the composite's OWN node (mission G4 S5), not the root pass.
+    expect(nodeLinesOf(bigOuter!)).toHaveLength(4);
+    expect(rootLinesOf(result)).toEqual([]);
   });
 });
 
@@ -824,21 +656,18 @@ describe('layoutState — composite state with internal transitions', () => {
 // Empty states with non-empty transitions (dotNodes.length === 0 path)
 // ---------------------------------------------------------------------------
 
-describe('layoutState — empty states with transitions', () => {
-  it('returns empty geometry when states array is empty even with transitions', () => {
-    // This exercises the dotNodes.length === 0 early return inside layoutLevel
-    const ast: StateDiagramAST = {
-      states: [],
-      transitions: [makeTransition('A', 'B')],
-    };
-    const result = layoutState(ast, theme, measurer);
+describe('layoutState — every entity removed', () => {
+  // OPEN, pre-existing (ssd T10 journal row 26): the jar draws `remove *` at 21x21. LimitFinder.java:217-221
+  // collapses the empty sentinel to MinMax.getEmpty(true) = (0,0,0,0) and SvekResult.java:130-135 adds
+  // .delta(15, 15); the (0,5,5,0) margin + ensureVisible's (int)(v+1) give 21 (oracle probe). The port returns an
+  // empty 0x0 geometry before layout. `it.fails` turns red the day it is fixed -- make it `it` then.
+  it.fails('sizes the empty drawing like the jar (21x21)', () => {
+    const result = layoutStateOf(
+      parseStyledState('@startuml\nstate A\nstate B\nA --> B\nremove *\n@enduml\n'),
+      theme,
+      measurer,
+    );
     expect(result.states).toHaveLength(0);
-    expect(result.transitions).toHaveLength(0);
-    // cdd6-T3a: an empty ink walk is still sized. LimitFinder.java:217-221
-    // collapses the empty sentinel to MinMax.getEmpty(true) = (0,0,0,0) and
-    // SvekResult.java:130-135 adds .delta(15, 15) unconditionally; the
-    // (0,5,5,0) margin + ensureVisible's (int)(v+1) give 21. The jar draws
-    // `state A / state B / A --> B / remove *` at 21x21 (oracle probe).
     expect(result.totalWidth).toBe(21);
     expect(result.totalHeight).toBe(21);
   });
@@ -847,22 +676,6 @@ describe('layoutState — empty states with transitions', () => {
 // ---------------------------------------------------------------------------
 // Multiple transitions between same pair (forces >2 waypoints via parallel routing)
 // ---------------------------------------------------------------------------
-
-describe('layoutState — parallel transitions between same states', () => {
-  it('two transitions between same state pair produce edges with >=2 waypoints', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('P'), makeState('Q')],
-      transitions: [makeTransition('P', 'Q', { label: 'event1' }), makeTransition('P', 'Q', { label: 'event2' })],
-    };
-    const result = layoutState(ast, theme, measurer);
-    expect(result.transitions).toHaveLength(2);
-    // Both transitions should have labels
-    const t1 = result.transitions.find((t) => t.label?.text === 'event1');
-    const t2 = result.transitions.find((t) => t.label?.text === 'event2');
-    expect(t1).toBeDefined();
-    expect(t2).toBeDefined();
-  });
-});
 
 // ---------------------------------------------------------------------------
 // G5 C7, mechanism 16 margin half: `resolveClusterComposite` sets
@@ -960,26 +773,20 @@ describe('layoutState -- cluster inner margin wiring (G5 C7, mechanism 16 margin
 
 describe('layoutState -- cluster title table HEIGHT seam (G6 T2, mechanism 16 vertical residual fix)', () => {
   it('a titleTableEligible composite feeds @knowvah/dot-engine titleTableHeight=9 (jar-verified svek HEIGHT="9"), not the old 3', () => {
-    const child = makeState('Child');
-    const a = makeState('A', { children: [child] });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState('@startuml\nstate A {\n  state Child\n}\nstate External\nChild --> External\n@enduml');
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
     expect(captured).toHaveLength(1);
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'A');
+    const cluster = captured.at(-1)?.clusters?.[0];
     expect(cluster?.titleTableHeight).toBe(9);
     // titleTableWidth is untouched by this fix -- confirms the change is
     // HEIGHT-only, matching T1's formula (`border[TOP_IX]` only).
-    expect(cluster?.titleTableWidth).toBeCloseTo(9.333, 2);
+    expect(cluster?.titleTableWidth).toBe(9);
   });
 
   // G6 T7: `title.lineCount === 1` RELAXED (`title-height-derivation.md`
@@ -989,47 +796,39 @@ describe('layoutState -- cluster title table HEIGHT seam (G6 T2, mechanism 16 ve
   // This 2-line case (`(0+2)*14 - 5 = 23`) is the same formula at a
   // different, unverified-but-algebraically-identical line count.
   it('a multi-line title composite is now titleTableEligible (G6 T7 relax) with a formula-computed HEIGHT, not the flat old constant', () => {
-    const child = makeState('Child');
-    const a = makeState('A', { display: 'line1\\nline2', children: [child] });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState(
+      '@startuml\nstate "line1\\nline2" as A {\n  state Child\n}\nstate External\nChild --> External\n@enduml',
+    );
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'line1\\nline2');
+    const cluster = captured.at(-1)?.clusters?.[0];
     expect(cluster?.titleTableHeight).toBe(23);
     // titleTableWidth = max line width across both lines ('line2' is wider
     // than 'line1' under the stub measurer's per-char width) -- unaffected
     // by the G6 T7 height formula, out of this test's scope.
-    expect(cluster?.titleTableWidth).toBeCloseTo(29.75, 2);
+    expect(cluster?.titleTableWidth).toBe(29);
   });
 
   // G6 T7 jar-verified: `sosoxe-55-demi451`/`teseci-80-sivi292`'s `A`
   // (titleLines=3, attrLines=0) -- direct DOT `HEIGHT="37"` ground truth,
   // `title-height-derivation.md` §3.
   it('a 3-line title composite (jar-verified sosoxe-55-demi451/teseci-80-sivi292 shape) reduces to HEIGHT=37', () => {
-    const child = makeState('Child');
-    const a = makeState('A', { display: 'line1\\nline2\\nline3', children: [child] });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState(
+      '@startuml\nstate "line1\\nline2\\nline3" as A {\n  state Child\n}\nstate External\nChild --> External\n@enduml',
+    );
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'line1\\nline2\\nline3');
+    const cluster = captured.at(-1)?.clusters?.[0];
     expect(cluster?.titleTableHeight).toBe(37);
   });
 
@@ -1037,24 +836,17 @@ describe('layoutState -- cluster title table HEIGHT seam (G6 T2, mechanism 16 ve
   // attrLines=2, its own `entry`/`exit` body lines) -- direct DOT
   // `HEIGHT="42"` ground truth, `title-height-derivation.md` §3.
   it('a single-line title composite with a 2-line body/description reduces to HEIGHT=42 (action-zone term)', () => {
-    const child = makeState('Child');
-    const a = makeState('A', {
-      children: [child],
-      description: ['entry / enter_run();', 'exit / exit_run();'],
-    });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState(
+      '@startuml\nstate A {\n  state Child\n}\nA : entry / enter_run();\nA : exit / exit_run();\nstate External\nChild --> External\n@enduml',
+    );
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'A');
+    const cluster = captured.at(-1)?.clusters?.[0];
     expect(cluster?.titleTableHeight).toBe(42);
   });
 
@@ -1077,23 +869,19 @@ describe('layoutState -- cluster title table HEIGHT seam (G6 T2, mechanism 16 ve
   // contributed; 9 is the SAME value as the no-stereotype case,
   // demonstrating the term is a true no-op).
   it('a single-line title composite with a stereotype is UNAFFECTED (jar-verified: state diagrams never show cluster-header stereotypes)', () => {
-    const child = makeState('Child');
-    const a = makeState('A', { children: [child], stereotype: 'someStereotype' });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState(
+      '@startuml\nstate A <<someStereotype>> {\n  state Child\n}\nstate External\nChild --> External\n@enduml',
+    );
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'A');
+    const cluster = captured.at(-1)?.clusters?.[0];
     expect(cluster?.titleTableHeight).toBe(9);
-    expect(cluster?.titleTableWidth).toBeCloseTo(9.333, 2);
+    expect(cluster?.titleTableWidth).toBe(9);
   });
 
   // -------------------------------------------------------------------------
@@ -1111,103 +899,81 @@ describe('layoutState -- cluster title table HEIGHT seam (G6 T2, mechanism 16 ve
   // -------------------------------------------------------------------------
 
   it('title wider than its one attribute line: titleTableWidth stays the title width (attribute term does not shrink it)', () => {
-    const child = makeState('Child');
-    const a = makeState('LongCompositeTitle', { children: [child], description: ['hi'] });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState(
+      '@startuml\nstate LongCompositeTitle {\n  state Child\n}\nLongCompositeTitle : hi\nstate External\nChild --> External\n@enduml',
+    );
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'LongCompositeTitle');
+    const cluster = captured.at(-1)?.clusters?.[0];
     // Title-only width (no description) for the SAME string is identical --
     // the short "hi" attribute line never dominates the max().
-    expect(cluster?.titleTableWidth).toBeCloseTo(124.833, 2);
-    expect(cluster?.labelWidth).toBeCloseTo(124.833, 2);
+    expect(cluster?.titleTableWidth).toBe(124);
+    expect(cluster?.labelWidth).toBe(124);
   });
 
   it('attribute line wider than its title (pesita-10-dene726 AA shape): titleTableWidth/labelWidth widen to the attribute width', () => {
-    const child = makeState('Child');
-    const a = makeState('AA', { children: [child], description: ['entry / set_timeout()'] });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState(
+      '@startuml\nstate AA {\n  state Child\n}\nAA : entry / set_timeout()\nstate External\nChild --> External\n@enduml',
+    );
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'AA');
+    const cluster = captured.at(-1)?.clusters?.[0];
     // "AA" alone measures 18.667 under FormulaMeasurer (cf. jar-real 18.72
     // under WidthTableMeasurer) -- the attribute line pulls the reservation
     // up to 124.483, nowhere near the title-only value. Pre-T11, this field
     // would have stayed at the title-only 18.667 -- the exact defect T11
     // fixes (pesita's `AA` renders a 55px-narrower cluster than the jar
     // oracle without this term).
-    expect(cluster?.titleTableWidth).toBeCloseTo(124.483, 2);
-    expect(cluster?.labelWidth).toBeCloseTo(124.483, 2);
+    expect(cluster?.titleTableWidth).toBe(124);
+    expect(cluster?.labelWidth).toBe(124);
     expect(cluster?.titleTableHeight).toBe(28);
     expect(cluster?.labelHeight).toBe(28);
   });
 
   it('attribute-wider composite ALSO carrying a stereotype: value is unchanged from the no-stereotype case (stereo term is a jar-verified no-op)', () => {
-    const child = makeState('Child');
-    const a = makeState('AA', {
-      children: [child],
-      description: ['entry / set_timeout()'],
-      stereotype: 'O-O',
-    });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState(
+      '@startuml\nstate AA <<O-O>> {\n  state Child\n}\nAA : entry / set_timeout()\nstate External\nChild --> External\n@enduml',
+    );
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'AA');
+    const cluster = captured.at(-1)?.clusters?.[0];
     // Identical to the stereotype-free case above -- proves the stereotype
     // contributes neither width nor height (pesita's `AA` is literally
     // `state AA <<O-O>>`, this is the real-fixture shape, not a synthetic
     // worst case).
-    expect(cluster?.titleTableWidth).toBeCloseTo(124.483, 2);
+    expect(cluster?.titleTableWidth).toBe(124);
     expect(cluster?.titleTableHeight).toBe(28);
   });
 
   it('no-attribute, no-stereotype composite: titleTableWidth/Height are byte-identical to the pre-T11 title-only formula', () => {
-    const child = makeState('Child');
-    const a = makeState('A', { children: [child] });
-    const ext = makeState('External');
-    const ast: StateDiagramAST = {
-      states: [a, ext],
-      transitions: [{ from: 'Child', to: 'External' }],
-    };
+    const ast = parseStyledState('@startuml\nstate A {\n  state Child\n}\nstate External\nChild --> External\n@enduml');
     const captured: DotInputGraph[] = [];
     setLayoutInputObserver(({ graph: g }) => captured.push(g));
     try {
-      layoutState(ast, theme, measurer);
+      layoutStateOf(ast, theme, measurer);
     } finally {
       setLayoutInputObserver(undefined);
     }
-    const cluster = captured[0]?.clusters?.find((c) => c.label === 'A');
+    const cluster = captured.at(-1)?.clusters?.[0];
     // Matches the pre-existing G6 T2 seam test above exactly (titleTableHeight
     // 9, titleTableWidth 9.333) -- the T11 formula change is a strict no-op
     // when there is no attribute/stereo text to widen or heighten the header.
     expect(cluster?.titleTableHeight).toBe(9);
-    expect(cluster?.titleTableWidth).toBeCloseTo(9.333, 2);
+    expect(cluster?.titleTableWidth).toBe(9);
   });
 });

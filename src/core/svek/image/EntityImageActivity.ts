@@ -18,7 +18,7 @@ import { URectangle } from '../../klimt/shape/URectangle.js';
 import type { UShape } from '../../klimt/UShape.js';
 import { UStroke } from '../../klimt/UStroke.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
-import type { UGraphic } from '../../klimt/UGraphic.js';
+import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { ColorType } from '../../abel/ColorType.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
@@ -53,7 +53,6 @@ const MARGIN = 10;
 const OCTAGON_THICKNESS = 1.5;
 
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
-type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl(): void }>;
 
 /** @see EntityImageActivity.java:64 */
 export class EntityImageActivity extends AbstractEntityImage {
@@ -86,7 +85,7 @@ export class EntityImageActivity extends AbstractEntityImage {
 
   /** @see EntityImageActivity.java:92-107 */
   drawU(ug: UGraphic): void {
-    const withUrl = ug as UGraphicWithUrl;
+    const withUrl = ug as UGraphicWithUrl<Url>;
     if (this.url !== undefined) withUrl.startUrl?.(this.url);
 
     let drawn: UGraphic;
@@ -94,7 +93,7 @@ export class EntityImageActivity extends AbstractEntityImage {
     else if (this.getShapeType() === ShapeType.OCTAGON) drawn = this.drawOctagon(ug);
     else throw new Error('UnsupportedOperationException');
 
-    if (this.url !== undefined) (drawn as UGraphicWithUrl).closeUrl?.();
+    if (this.url !== undefined) (drawn as UGraphicWithUrl<Url>).closeUrl?.();
   }
 
   /** @see EntityImageActivity.java:110-121 */

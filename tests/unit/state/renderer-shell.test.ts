@@ -24,6 +24,7 @@ import { renderState } from '../../../src/diagrams/state/renderer.js';
 import { assembleSvg } from '../../../src/index.js';
 import type { StateGeometry, StateNodeGeo } from '../../../src/diagrams/state/layout.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
+import { withStubPasses } from '../../helpers/state-stub-passes.js';
 
 function makeNode(overrides: Partial<StateNodeGeo> & Pick<StateNodeGeo, 'kind'>): StateNodeGeo {
   return {
@@ -34,19 +35,17 @@ function makeNode(overrides: Partial<StateNodeGeo> & Pick<StateNodeGeo, 'kind'>)
     width: 80,
     height: 40,
     children: [],
-    transitions: [],
     ...overrides,
   };
 }
 
 function makeGeo(overrides: Partial<StateGeometry> = {}): StateGeometry {
-  return {
+  return withStubPasses({
     totalWidth: 155,
     totalHeight: 121,
     states: [],
-    transitions: [],
     ...overrides,
-  };
+  });
 }
 
 describe('renderState — explicit background rect for non-default background', () => {

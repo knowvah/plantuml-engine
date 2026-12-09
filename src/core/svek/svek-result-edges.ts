@@ -6,8 +6,9 @@
  * - the `SvekEdgeInput` of a line is built once, at the first draw: that is `calculateDimension`'s ink walk, before
  *   its `moveDelta`, so the node boxes `manageCollision` reads and the cluster magnets share the solved points'
  *   frame, as upstream's `solve` builds them (`DotStringFactory.java:489-490`).
- * - a hidden link draws `drawHiddenU` (its comment only), where upstream applies `UHidden.HIDDEN`; an invisible or
- *   opale line draws nothing (`SvekEdge#drawU` returns, `SvekEdge.java:884-888`).
+ * - a hidden link draws `drawHiddenU` (its comment only), where upstream applies `UHidden.HIDDEN`; the ink walk passes
+ *   `respectHidden` false and draws it whole, as `LimitFinder#apply` takes `UHidden` and still measures
+ *   (`LimitFinder.java:79`). An invisible or opale line draws nothing (`SvekEdge#drawU` returns, `SvekEdge.java:884-888`).
  * - positions are the svek frame less `originShift` (`DotStringFactory#getOriginShift`); see {@link autoLinkDx}.
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java:91-100
@@ -65,12 +66,18 @@ function autoLinkDx(line: SvekEdgeLine, bibliotekon: Bibliotekon, frameCorrectio
   return box.width - (start.x - box.x) - frameCorrection;
 }
 
-/** Draws every visible line under `ug`. `frameCorrection` is {@link autoLinkDx}'s. */
+/**
+ * Draws every visible line under `ug`. `frameCorrection` is {@link autoLinkDx}'s.
+ * @param respectHidden `true` for the render, where a hidden line draws through `UHidden.HIDDEN` (`drawHiddenU`,
+ *   `SvekResult.java:97`); `false` for the ink walk, whose `LimitFinder` takes `UHidden` and still measures the line
+ *   (`LimitFinder.java:79`), so the walk draws it whole.
+ */
 export function drawEdges(
   ug: UGraphic,
   bibliotekon: Bibliotekon,
   inputs: ReadonlyMap<SvekEdgeLine, SvekEdgeInput>,
   frameCorrection: number,
+  respectHidden = true,
 ): void {
   const ids = new Set<string>();
   for (const line of bibliotekon.allLines()) {
@@ -82,7 +89,7 @@ export function drawEdges(
     const svekEdge = new SvekEdge(inputs.get(line)!);
     svekEdge.setSharedIds(ids);
     const ug2 = ug.apply(new UTranslate(x, delta.y));
-    if (link.isHidden()) svekEdge.drawHiddenU(ug2);
+    if (respectHidden && link.isHidden()) svekEdge.drawHiddenU(ug2);
     else svekEdge.drawU(ug2);
   }
 }

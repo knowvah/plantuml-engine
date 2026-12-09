@@ -38,10 +38,14 @@ import { EntityImageDegenerated } from './EntityImageDegenerated.js';
 import { EntityImageSimpleEmpty } from './EntityImageSimpleEmpty.js';
 import { createEntityImageBlockInternal, type LegacyLeafImage } from './GeneralImageBuilder.js';
 import { foldOpaleNote, isOpalisable } from './graphviz-image-builder-opale.js';
+import type { IEntityImage } from '../abel/IEntityImage.js';
 import { InnerActivity } from './InnerActivity.js';
+import { InnerStateAutonom } from './InnerStateAutonom.js';
 import { EntityImageState } from './image/EntityImageState.js';
 import { SvekEdgeLine } from './svek-edge-line.js';
+import type { LeafImageOf, MinMaxOf } from './svek-driver-seams.js';
 import type { EdgeTextContext } from './svek-edge-texts.js';
+import type { SvekNodeImage } from './SvekNode.js';
 import { SvekResult, type InkWalk } from './SvekResult.js';
 import { UnportedError } from './UnportedError.js';
 
@@ -51,14 +55,34 @@ export interface GraphvizImageBuilderInit {
   readonly dotMode: DotMode;
   readonly dotStringFactory: DotStringFactory;
   readonly clusterManager: ClusterManager;
-  /** What `new SvekEdge(...)` reads: the diagram type, the skin param and the two measuring seams. */
+  /** What `new SvekEdge(...)` reads: the diagram type, the skin param and the string bounder. */
   readonly edgeContext: EdgeTextContext;
   /** The ink walk of the `SvekResult` a solved pass answers. */
   readonly inkWalk: InkWalk;
+  /** Port-only (ssd D2): the engine's leaf images (`svek-driver-seams.ts#LeafImageOf`). */
+  readonly leafImageOf?: LeafImageOf;
+  /** Port-only (ssd D4): the pass's extent (`svek-driver-seams.ts#MinMaxOf`). */
+  readonly minMaxOf?: MinMaxOf;
 }
 
 /** What `buildImage` returns. */
 export type GraphvizImage = EntityImageSimpleEmpty | EntityImageDegenerated | SvekResult;
+
+/**
+ * The images `Entity#overrideImage` stores: `GroupMakerActivity`'s `InnerActivity`, `GroupMakerState`'s
+ * `InnerStateAutonom` and a concurrent region's bare pass (`SvekResult`, or `EntityImageSimpleEmpty` when empty), and
+ * the empty group's `EntityImageState`. Upstream returns any `getSvekImage()` (`GraphvizImageBuilder.java:401`); core's
+ * `IEntityImage` is a brand, so the override is narrowed to the classes that set it.
+ */
+export function isOverrideImage(image: IEntityImage): image is SvekNodeImage & IEntityImage {
+  return (
+    image instanceof InnerActivity ||
+    image instanceof EntityImageState ||
+    image instanceof InnerStateAutonom ||
+    image instanceof SvekResult ||
+    image instanceof EntityImageSimpleEmpty
+  );
+}
 
 /** @see GraphvizImageBuilder.java:90 */
 export class GraphvizImageBuilder {
@@ -68,6 +92,8 @@ export class GraphvizImageBuilder {
   private readonly clusterManager: ClusterManager;
   private readonly edgeContext: EdgeTextContext;
   private readonly inkWalk: InkWalk;
+  private readonly leafImageOf: LeafImageOf | undefined;
+  private readonly minMaxOf: MinMaxOf | undefined;
   private maxX: ReadonlyMap<string, number> | undefined;
 
   /** @see GraphvizImageBuilder.java:104-114 */
@@ -78,6 +104,8 @@ export class GraphvizImageBuilder {
     this.clusterManager = init.clusterManager;
     this.edgeContext = init.edgeContext;
     this.inkWalk = init.inkWalk;
+    this.leafImageOf = init.leafImageOf;
+    this.minMaxOf = init.minMaxOf;
   }
 
   /** @see GraphvizImageBuilder.java:207-318 */
@@ -108,6 +136,7 @@ export class GraphvizImageBuilder {
     const { skinParam, stringBounder: edgeBounder } = this.edgeContext;
     const svekResult = new SvekResult(this.dotData, this.dotStringFactory, {
       inkWalk: this.inkWalk,
+      ...(this.minMaxOf === undefined ? {} : { minMaxOf: this.minMaxOf }),
       skinParam,
       stringBounder: edgeBounder,
     });
@@ -176,18 +205,21 @@ export class GraphvizImageBuilder {
   }
 
   /**
-   * The leaf's own image, or the one an autarkic group was overridden with (`InnerActivity`, or the empty inner
-   * activity's `EntityImageState`). @see GraphvizImageBuilder.java:386-402
+   * The leaf's own image, or the one an autarkic group was overridden with ({@link isOverrideImage}).
+   * @see GraphvizImageBuilder.java:386-402
+   *
+   * Port-only (ssd D2): with no override, the engine's `leafImageOf` answers before core `GeneralImageBuilder`.
    */
-  private printEntityInternal(ent: Entity): LegacyLeafImage {
+  private printEntityInternal(ent: Entity): SvekNodeImage {
     if (ent.isRemoved()) throw new IllegalStateException(ent.toString());
 
     const override = ent.getSvekImage();
-    if (override === undefined) return this.createEntityImageBlock(ent);
+    if (override === undefined) return this.leafImageOf?.(ent) ?? this.createEntityImageBlock(ent);
 
-    if (override instanceof InnerActivity || override instanceof EntityImageState) return override;
+    if (isOverrideImage(override)) return override;
 
-    throw new UnportedError('an svek image override other than InnerActivity or EntityImageState');
+    // The entity's name, not the image's class name, which a minifier renames.
+    throw new UnportedError(`an svek image override that no ported group maker builds, on ${ent.getName()}`);
   }
 
   /** `GeneralImageBuilder.createEntityImageBlock(ent, ..., bibliotekon, ...)`. @see GraphvizImageBuilder.java:396-399 */
@@ -226,12 +258,13 @@ export class GraphvizImageBuilder {
   /**
    * A cluster: its own leaves first, then its sub-groups. An INNER_ACTIVITY inside an INNER_ACTIVITY reaches here as
    * a group: the jar's `Cluster#getStyle` crashes on `Entity#checkGroup` (`UnsupportedOperationException`, an error
-   * page, Entity.java:355, Cluster.java:388), mirrored as an error.
-   * @see GraphvizImageBuilder.java:447-456
+   * page, Entity.java:355, Cluster.java:388), mirrored as an error. A PACKAGE and a non-autarkic STATE (ssd T10a)
+   * open a cluster; upstream has no type test here, other types throw until an engine reaches them.
+   * @see GraphvizImageBuilder.java:445-456
    */
   private printGroup(stringBounder: StringBounder, g: Entity): void {
     if (g.getGroupType() === GroupType.CONCURRENT_STATE) return;
-    if (g.getGroupType() !== GroupType.PACKAGE)
+    if (g.getGroupType() !== GroupType.PACKAGE && g.getGroupType() !== GroupType.STATE)
       throw new UnsupportedOperationException(
         `UnsupportedOperationException: group type ${String(g.getGroupType())} drawn as a cluster`,
       );

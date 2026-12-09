@@ -30,7 +30,7 @@ import { HorizontalAlignment } from '../../klimt/geom/HorizontalAlignment.js';
 import { XDimension2D } from '../../klimt/geom/XDimension2D.js';
 import type { TextBlock } from '../../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../../klimt/shape/TextBlockUtils.js';
-import type { UGraphic } from '../../klimt/UGraphic.js';
+import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import type { Display } from '../../klimt/creole/Display.js';
 import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
@@ -64,7 +64,6 @@ export interface OpaleLine {
 }
 
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
-type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl(): void }>;
 
 /** `CornerParam.DEFAULT.getRoundKey()`. @see CornerParam.java */
 const ROUND_CORNER_KEY = 'roundcorner';
@@ -177,11 +176,11 @@ export class EntityImageNote extends AbstractEntityImage {
     const entity = this.getEntity();
     const url = entity.getUrl99();
     inGroup(ug, entityGroup(entity, 'entity', true), () => {
-      if (url !== undefined) (ug as UGraphicWithUrl).startUrl?.(url);
+      if (url !== undefined) (ug as UGraphicWithUrl<Url>).startUrl?.(url);
       const ug2 = UGraphicStencil.create(ug, this, UStroke.simple());
       if (this.opaleLine === undefined || !this.opaleLine.isOpale()) this.drawNormal(ug2);
       else this.drawOpale(ug2, this.opaleLine);
-      if (url !== undefined) (ug as UGraphicWithUrl).closeUrl?.();
+      if (url !== undefined) (ug as UGraphicWithUrl<Url>).closeUrl?.();
     });
   }
 

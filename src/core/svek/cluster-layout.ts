@@ -15,31 +15,44 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:112-300, 546-548, 707-739
  */
 import type { Entity } from '../abel/Entity.js';
-import type { EntityPosition } from '../abel/EntityPosition.js';
+import { EntityPosition } from '../abel/EntityPosition.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import type { LineLocation } from '../tim/LineLocation.js';
 import type { Pragma } from '../skin/Pragma.js';
+import type { Position } from '../abel/Position.js';
+import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
+import { EntityImageNoteLink } from './image/EntityImageNoteLink.js';
 import { getStyleName } from './diagram-type-style-name.js';
 import { Cluster } from './Cluster.js';
 import type { ClusterHeaderResult } from './ClusterHeader.js';
 import type { ColorSequence } from './ColorSequence.js';
 import { IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
 import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
+import type { StringBounder } from '../klimt/font/StringBounder.js';
+import { manageEntryExitPoint, type FrontierNode } from './cluster-layout-frontier.js';
 
 /** What a cluster reads of the diagram: its type and its skin param (`group.getColors().mute(...)` is not applied). */
 export interface ClusterLayoutDiagram {
   getDiagramType(): DiagramType;
   /** `root.diagram.getPragma()`, read by `DotStringFactory` (kermor). */
   getPragma(): Pragma;
-  getSkinParam(): Pick<SvekSkinParam, 'getCurrentStyleBuilder' | 'swimlanes'>;
+  getSkinParam(): Pick<SvekSkinParam, 'getCurrentStyleBuilder' | 'swimlanes' | 'getRankdir'>;
 }
 
 /** What a cluster reads of a node. @see SvekNode.java:76-88 */
-export interface ClusterLayoutNode {
+export interface ClusterLayoutNode extends FrontierNode {
   /** The DOT id `ClusterDotString` lists the node under. @see SvekNode.java:346-351 */
   getUid(): string;
   getEntityPosition(): EntityPosition;
   setCluster(cluster: ClusterLayout): void;
+}
+
+/** `Cluster#getRectangleArea`: the solved box's top-left corner and size. @see Cluster.java:283-285 */
+export interface ClusterRectangleArea {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 /** A point of the read (`XPoint2D`), in the frame of the `DotLayoutResult`. */
@@ -174,8 +187,7 @@ export class ClusterLayout {
   }
 
   /** The solved box, `undefined` before `solve`. @see Cluster.java:283-285 */
-  getRectangleArea():
-    { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined {
+  getRectangleArea(): ClusterRectangleArea | undefined {
     return this.box;
   }
 
@@ -189,6 +201,29 @@ export class ClusterLayout {
     return this.xyTitle;
   }
 
+  /** The TOP note's min corner `solve` read under kermor, `undefined` without one; `drawU` reads it. @see Cluster.java:316-317 */
+  getNoteTopPosition(): ClusterPoint | undefined {
+    return this.xyNoteTop;
+  }
+
+  /** The BOTTOM note's min corner `solve` read under kermor. @see Cluster.java:318-319 */
+  getNoteBottomPosition(): ClusterPoint | undefined {
+    return this.xyNoteBottom;
+  }
+
+  /**
+   * The group's first note at `position`, as the `EntityImageNoteLink` kermor sizes and draws, else `undefined`.
+   * Port-only: the skin param is a parameter. Upstream reads the cluster's own (`Cluster.java:418-419`), the
+   * diagram's; `ClusterLayout` holds the svek slice, so `DotStringFactory` passes the diagram's.
+   * @see Cluster.java:415-422
+   */
+  getCucaNote(position: Position, skinParam: LeafImageSkinParam): EntityImageNoteLink | undefined {
+    const notes = this.group.getNotes(position);
+    if (notes.length === 0) return undefined;
+    const note = notes[0]!;
+    return new EntityImageNoteLink(note.getDisplay(), note.getColors(), skinParam, skinParam.getCurrentStyleBuilder());
+  }
+
   /** @see Cluster.java:291-293 */
   setNoteTopPosition(pos: ClusterPoint): void {
     this.xyNoteTop = pos;
@@ -197,6 +232,32 @@ export class ClusterLayout {
   /** @see Cluster.java:295-297 */
   setNoteBottomPosition(pos: ClusterPoint): void {
     this.xyNoteBottom = pos;
+  }
+
+  /**
+   * Moves the frame onto the entry and exit points on its border, as drawing does; for a caller that needs the final
+   * frame before anything is drawn.
+   * @see Cluster.java:437-440
+   */
+  fitToEntryExitPoints(stringBounder: StringBounder): void {
+    if (this.nodes.some((sh) => sh.getEntityPosition() !== EntityPosition.NORMAL))
+      this.manageEntryExitPoint(stringBounder);
+  }
+
+  /** The box `FrontierCalculator` suggests, and the title centred on it. @see Cluster.java:442-465 */
+  manageEntryExitPoint(stringBounder: StringBounder): void {
+    if (this.box === undefined) throw new NullPointerException('NullPointerException: the cluster is not solved');
+    const { box, xyTitle } = manageEntryExitPoint({
+      box: this.box,
+      nodes: this.nodes,
+      children: this.children.map((child) => child.getRectangleArea()),
+      rankdir: this.diagram.getSkinParam().getRankdir(),
+      titleAndAttributeWidth: this.getTitleAndAttributeWidth(),
+      titleAndAttributeHeight: this.getTitleAndAttributeHeight(),
+      widthTitle: this.getClusterHeader().title.calculateDimension(stringBounder).getWidth(),
+    });
+    this.box = box;
+    this.xyTitle = xyTitle;
   }
 
   /** `RectangleArea.build(min, max)`, held as corner and size (module comment). @see Cluster.java:546-548 */

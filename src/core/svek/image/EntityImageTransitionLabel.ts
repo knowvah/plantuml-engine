@@ -2,7 +2,7 @@
  * `EntityImageTransitionLabel` — a `STATE_TRANSITION_LABEL` leaf (`stateDiagramEdgeLabelStyle node`, #235): the
  * transition's label drawn as a node. Its size is the label's text block plus {@link TRANSITION_LABEL_MARGIN} on every
  * side; it draws an unfilled, unstroked rectangle rounded {@link TRANSITION_LABEL_ROUND_CORNER}, then the text block
- * centred inside it. `drawU` opens no group, and the DOT shape is a plain rectangle ({@link TRANSITION_LABEL_SHAPE}).
+ * centred inside it. `drawU` opens no group, and the shape type is a plain rectangle ({@link TRANSITION_LABEL_SHAPE_TYPE}).
  *
  * The text block is the caller's. Upstream builds it from the entity's display in the font of the merged
  * `StyleQueries.ARROW.add(SName.<diagram>).withStereotype(stereotype)` style (`:65-82`); the diagram's `SName` is the
@@ -12,6 +12,7 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTransitionLabel.java:55-139
  */
+import { ShapeType } from '../ShapeType.js';
 import { rect } from '../../svg-shapes.js';
 import type { SName } from '../../style/SName.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
@@ -34,7 +35,7 @@ export const TRANSITION_LABEL_MARGIN = 4;
 export const TRANSITION_LABEL_ROUND_CORNER = 5;
 
 /** `getShapeType()` is `ShapeType.RECTANGLE` (`:135-138`): DOT `shape=rect`, not rounded. */
-export const TRANSITION_LABEL_SHAPE = 'rect';
+export const TRANSITION_LABEL_SHAPE_TYPE = ShapeType.RECTANGLE;
 
 /** A width and a height (`XDimension2D`). */
 export interface TransitionLabelDim {

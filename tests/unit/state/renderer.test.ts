@@ -3,8 +3,9 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { describe, it, expect } from 'vitest';
 import { renderState } from '../../../src/diagrams/state/renderer.js';
 import { assembleSvg } from '../../../src/index.js';
-import type { StateGeometry, StateNodeGeo, TransitionGeo } from '../../../src/diagrams/state/layout.js';
+import type { StateGeometry, StateNodeGeo } from '../../../src/diagrams/state/layout.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
+import { withStubPasses } from '../../helpers/state-stub-passes.js';
 
 // ---------------------------------------------------------------------------
 // Geometry factories — construct geometry manually, no ELK involved
@@ -19,32 +20,17 @@ function makeNode(overrides: Partial<StateNodeGeo> & Pick<StateNodeGeo, 'kind'>)
     width: 80,
     height: 40,
     children: [],
-    transitions: [],
     ...overrides,
   };
 }
 
 function makeGeo(overrides: Partial<StateGeometry> = {}): StateGeometry {
-  return {
+  return withStubPasses({
     totalWidth: 300,
     totalHeight: 200,
     states: [],
-    transitions: [],
     ...overrides,
-  };
-}
-
-function makeTransition(overrides: Partial<TransitionGeo> = {}): TransitionGeo {
-  return {
-    from: 'A',
-    to: 'B',
-    points: [
-      { x: 10, y: 20 },
-      { x: 10, y: 80 },
-      { x: 100, y: 80 },
-    ],
-    ...overrides,
-  };
+  });
 }
 
 /**
@@ -528,223 +514,6 @@ describe('renderState — composite state', () => {
 
 // ---------------------------------------------------------------------------
 // Transitions
-// ---------------------------------------------------------------------------
-
-describe('renderState — transitions', () => {
-  it('renders a <path> element for each transition', () => {
-    const t = makeTransition();
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('<path');
-  });
-
-  it('transition path uses an inline arrowhead polygon, not a marker ref (mission G4 S1 mechanism 3)', () => {
-    const t = makeTransition();
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).not.toContain('marker-end');
-    expect(result).toContain('<polygon');
-  });
-
-  // mission G4 S16: <style> stateDiagram { arrow { LineColor HeadColor
-  // } } } -- jar-verified nanozi-96-foda024: path stroke="#00F"
-  // (LineColor), polygon fill="#F00" stroke="#FF0000" (HeadColor).
-  it('applies the statediagram.arrow LineColor cascade to the path stroke', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateArrowLineColor: 'blue' } },
-    });
-    const t = makeTransition();
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, theme));
-    expect(result).toContain('stroke="#00F"');
-  });
-
-  it('applies the statediagram.arrow HeadColor cascade to the arrowhead polygon fill+stroke', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateArrowHeadColor: 'red' } },
-    });
-    const t = makeTransition();
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, theme));
-    expect(result).toContain('fill="#F00"');
-    const polygonMatch = /<polygon[^>]*>/.exec(result);
-    expect(polygonMatch).not.toBeNull();
-    expect(polygonMatch![0]).toContain('stroke:#F00');
-  });
-
-  it('transition with label renders text element', () => {
-    const t = makeTransition({ label: { text: 'trigger', x: 55, y: 80 } });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('trigger');
-  });
-
-  it('transition with no points renders nothing for that transition', () => {
-    const t = makeTransition({ points: [] });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    // No <path> in diagram content for a transition with empty points
-    const content = contentAfterDefs(result);
-    expect(content).not.toContain('<path');
-  });
-
-  it('transition with exactly one point renders a path with just a move', () => {
-    // Covers the points.length === 1 branch in buildPathD
-    const t = makeTransition({ points: [{ x: 10, y: 20 }] });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    // A single-point path should still produce a <path> with an M command
-    expect(result).toContain('<path');
-    expect(result).toContain('M10,20');
-  });
-
-  // mission G4 S8 (mechanism 19): buildPathD now mirrors class/renderer.ts
-  // #buildPathData exactly -- a 2-point list is NOT a valid 1+3n bezier
-  // spline, so it falls back to a straight L segment (jar's own DotPath
-  // never smooths a raw 2-point secant into a curve; the pre-S8 Catmull-Rom
-  // smoothing here was an un-jar-verified invention).
-  it('transition with exactly two points falls back to a straight L segment (not a bezier spline)', () => {
-    const t = makeTransition({
-      points: [
-        { x: 10, y: 10 },
-        { x: 90, y: 90 },
-      ],
-    });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('<path');
-    expect(result).toContain('M10,10');
-    expect(result).toContain('L');
-  });
-
-  // mission G4 S8 (mechanism 19): a 3-point list is ALSO not `1 + 3*n`
-  // (n must be a whole number of 3-point groups after the initial M), so it
-  // falls back to straight L segments too -- only EXACTLY `1 + 3*n` point
-  // lists (4, 7, 10, ...) are real dot-layout bezier splines.
-  it('a non-bezier (3-point) point list falls back to straight L segments, not a curve', () => {
-    const t = makeTransition({
-      points: [
-        { x: 5, y: 10 },
-        { x: 50, y: 10 },
-        { x: 50, y: 90 },
-      ],
-    });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('M5,10');
-    expect(result).toContain('L50,10');
-    expect(result).not.toContain('<path d="M5,10 C');
-  });
-
-  // mission G4 S8 (mechanism 19): a real `1 + 3*1` = 4-point dot-layout
-  // spline renders as a SINGLE M...C... segment, byte-matching jar's own
-  // `DotPath` output (nelupe-49-xova546's `*start*s7_2-to-chat1`:
-  // `M46.11,62.31 C46.11,71.35 46.11,80.49 46.11,92.73`).
-  it('a real 4-point (1+3*1) bezier spline renders as ONE M...C... segment, not a polyline', () => {
-    const t = makeTransition({
-      points: [
-        { x: 5, y: 10 },
-        { x: 5, y: 30 },
-        { x: 5, y: 60 },
-        { x: 5, y: 90 },
-      ],
-    });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('M5,10');
-    expect(result).toContain('C5,30 5,55 5,85'); // last two points shifted by the arrowhead trim
-    expect(result).not.toContain('<path d="M5,10 L');
-  });
-
-  // mission G4 S15: `-->o`/`x-->` decorations (`TransitionGeo.circleEnd`/
-  // `.crossStart`) -- jar-verified against xexika-61-fedu273 (see
-  // renderer-arrowhead-decor.test.ts for the pure-function geometry tests;
-  // these cover the FULL `renderState` wiring: dispatch, draw order, and
-  // the `Link#idCommentForSvg` id-separator rule).
-  it('circleEnd draws an ellipse AFTER the arrowhead polygon, using -to- in the path id', () => {
-    const t = makeTransition({ circleEnd: true });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('id="A-to-B"');
-    const polygonIdx = result.indexOf('<polygon');
-    const ellipseIdx = result.indexOf('<ellipse');
-    expect(polygonIdx).toBeGreaterThan(-1);
-    expect(ellipseIdx).toBeGreaterThan(polygonIdx);
-  });
-
-  it('crossStart draws an ellipse+lines BEFORE the arrowhead polygon, collapsing the id separator to a bare dash', () => {
-    const t = makeTransition({ crossStart: true });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    // `looksLikeNoDecorAtAllSvg`: a plain forward transition's head decor
-    // (ARROW) is always non-NONE, so a non-NONE tail decor (crossStart)
-    // makes BOTH sides non-NONE -- jar collapses to "A-B", not "A-to-B".
-    expect(result).toContain('id="A-B"');
-    expect(result).not.toContain('id="A-to-B"');
-    const ellipseIdx = result.indexOf('<ellipse');
-    const polygonIdx = result.indexOf('<polygon');
-    expect(ellipseIdx).toBeGreaterThan(-1);
-    expect(polygonIdx).toBeGreaterThan(ellipseIdx);
-  });
-
-  it('neither decoration flag draws no extra ellipse/line markup', () => {
-    const t = makeTransition();
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).not.toContain('<ellipse');
-    expect(result).toContain('id="A-to-B"');
-  });
-
-  // SI26/T5: the transition-label fill colour comes from
-  // `resolveArrowLabelFont(theme).color` (D2/D3), NOT `theme.colors.text`.
-  // Oracle experiments d/e (`plans/arrow-label-font-colour/decisions.md`):
-  // `<style> stateDiagram { arrow { FontColor blue } }` and bare
-  // `arrow { FontColor blue }` both draw `#00F` on the transition label.
-  it('transition label fill follows theme.colors.graph.arrowFontColor (D2/D3, oracle d/e)', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { arrowFontColor: '#0000FF' } },
-    });
-    const t = makeTransition({ label: { text: 'trigger', x: 55, y: 80 } });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, theme));
-    const textMatch = /<text[^>]*>trigger<\/text>/.exec(result);
-    expect(textMatch).not.toBeNull();
-    // core/svg.ts#resolvePaint shortens #RRGGBB -> #RGB when possible.
-    expect(textMatch![0]).toContain('fill="#00F"');
-  });
-
-  // D3 pin: with no override the label defaults to the jar's root
-  // `FontColor black` (`skin/plantuml.skin:9`), `#000000` -- NEVER
-  // `theme.colors.text` (`#181818`, the canvas/body text colour).
-  it('transition label fill defaults to #000000, not theme.colors.text (D3 pin)', () => {
-    const t = makeTransition({ label: { text: 'trigger', x: 55, y: 80 } });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    const textMatch = /<text[^>]*>trigger<\/text>/.exec(result);
-    expect(textMatch).not.toBeNull();
-    // core/svg.ts#resolvePaint shortens #000000 -> #000.
-    expect(textMatch![0]).toContain('fill="#000"');
-    expect(textMatch![0]).not.toContain(defaultTheme.colors.text);
-  });
-
-  // D3: `theme.colors.text` alone does not route into the arrow-label
-  // resolver -- only `arrowFontColor` (set directly, or by the
-  // `skinparam defaultFontColor` handler at the skinparam layer, tested
-  // there, not here) does.
-  it('transition label fill ignores theme.colors.text overrides (D3)', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { text: '#FF0000' } });
-    const t = makeTransition({ label: { text: 'trigger', x: 55, y: 80 } });
-    const geo = makeGeo({ transitions: [t] });
-    const result = assembleSvg(renderState(geo, theme));
-    const textMatch = /<text[^>]*>trigger<\/text>/.exec(result);
-    expect(textMatch).not.toBeNull();
-    // core/svg.ts#resolvePaint shortens #000000 -> #000.
-    expect(textMatch![0]).toContain('fill="#000"');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// statePlugin.accepts (AC #4, #5, #6)
 // ---------------------------------------------------------------------------
 
 describe('statePlugin.accepts', () => {});

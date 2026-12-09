@@ -21,21 +21,14 @@
  */
 import { describe, it, expect, afterEach } from 'vitest';
 
-import { renderSync } from '../../../src/index.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
+import { captureStatePasses } from '../../helpers/state-layout-capture.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 
 /** Every `DotInputGraph` one render fed to the layout engine, in pass order —
- *  nested (autonom/region) passes fire before their containing pass. */
+ *  nested (autonom/region) passes fire before their containing pass — in state ids (ssd T10: core's passes). */
 function capturePasses(src: string): DotInputGraph[] {
-  const captured: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => captured.push(g));
-  try {
-    renderSync(src);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return captured;
+  return captureStatePasses(src);
 }
 
 const nodeIds = (g: DotInputGraph): string[] => g.nodes.map((n) => n.id);

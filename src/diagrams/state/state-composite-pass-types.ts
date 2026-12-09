@@ -18,111 +18,90 @@
  * "types-leaf-first" rationale as `DiagramCtx`/`GeoSpec` above.
  */
 
-import type { StateKind, Transition } from './ast.js';
+import type { StateKind } from './ast.js';
+import type { PassLinesOf } from './state-svek-lines.js';
+import type { InkBox } from './layout-ink-transition.js';
 import type { StateColors } from './state-colors.js';
 import type { StateClusterStyle, StateFrameStyle } from './state-cluster-style.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
 import type { StateCreoleBlock } from './state-sizing-creole.js';
 import type { StateUrl } from './state-geo-types.js';
-import type { LabelStyle } from './state-transition-label.js';
+import type { LabelStyle } from './state-label-style.js';
 import type { Theme } from '../../core/theme.js';
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import type { DotLayoutResult, DotInputNode, DotInputEdge, DotInputCluster } from '../../core/graph-layout.js';
 import type { AutonomOffset } from './state-composite-sizing.js';
 import type { ClassifyResult } from './state-composite-classify.js';
 import type { ConcurrentRegionPassResult } from './state-composite-concurrent.js';
-import type { TransitionGeo, StateTextLine } from './state-geo-types.js';
+import type { StateTextLine } from './state-geo-types.js';
 import type { NoteEdgeCandidate, NoteSpec, ScopeNoteParts } from './state-note-layout.js';
-
-/**
- * One composite cluster of a pass that has border-point (entry/exit/pin)
- * members — the clusters `ClusterDotString#printInternal` makes the
- * `projectionCluster` of every line touching them
- * (`svek/ClusterDotString.java:101-105`, gated on
- * `entityPositionsExceptNormal().size() > 0`). Recorded in the order
- * `resolveClusterComposite` visits them, which is `printInternal`'s own
- * parent-before-child print order.
- */
-export interface BorderPointClusterInfo {
-  /** The composite's state id (what a `__zaent_<id>` endpoint addresses). */
-  stateId: string;
-  /** The pass's `DotInputCluster.id` for it. */
-  clusterId: string;
-  /** Direct border-point member node ids (`Cluster.nodes` that are not
-   *  `EntityPosition.NORMAL`). */
-  portNodeIds: readonly string[];
-  /** `Cluster.getTitleAndAttributeWidth()` (`Math.floor` of the measured
-   *  header width, `SvekEdge.appendTable`'s `(int)` cast) and
-   *  `getTitleAndAttributeHeight()`. */
-  titleAndAttributeWidth: number;
-  titleAndAttributeHeight: number;
-  rankdir: 'TB' | 'LR';
-}
+import type { Box } from './state-composite-frontier.js';
 
 export interface PassAccumulator {
   nodes: DotInputNode[];
   edges: DotInputEdge[];
   clusters: DotInputCluster[];
-  /** The composites among `clusters` with border-point members, in print
-   *  order — see {@link BorderPointClusterInfo}. */
-  borderPointClusters: BorderPointClusterInfo[];
-  /** (transition, edgeId) pairs for THIS pass — used post-layout to build
-   *  TransitionGeo entries (label placement needs the routed points).
-   *  `reversed` mirrors whether this edge's DOT `from`/`to` were swapped
-   *  for ranking (`Link#isInverted`, state-composite-pass-edges.ts) --
-   *  `undefined`/falsy for every un-hinted or `-right-`/`-down-` transition
-   *  (the pre-existing, un-swapped shape). */
-  edgeSources: { t: Transition; edgeId: string; reversed?: boolean }[];
   /** dss T3f: the note connectors attached to THIS pass
    *  (`state-note-layout.ts#sweepOrphanNoteEdges`); absent until one is. */
   noteLinks?: NoteEdgeCandidate[];
-  /** G8 T2: the transition/edge-label font (`ARROW_LABEL_FONT_SIZE`, 13pt)
-   *  + measurer this pass's own `buildLevelTransitionGeos` call needs to
-   *  convert a labeled edge's graphviz-returned centre into a draw anchor
-   *  (`state-transition-label.ts#attachTransitionLabel`). Optional: passes
-   *  built by a `newAccumulator()` call outside this task's write-set
-   *  (state-composite-concurrent.ts's own concurrent-region passes) don't
-   *  set these, and `attachTransitionLabel` degrades gracefully to its
-   *  pre-existing perpendicular-only, no-box formula when they're absent. */
-  labelFont?: FontSpec;
-  measurer?: StringMeasurer;
   /** stdd T2c: `labelStyleOf(theme)`, the label block's alignment, wrap width and icon size. */
   labelStyle?: LabelStyle;
   /** ssq T9: the theme the pass's transitions read their arrow look and label font with (`state-arrow-style.ts`). */
   theme?: Theme;
+  /** ssd T10a: each cluster's DOT id by its composite's state id, for the core pass's read-back. */
+  clusterIds: Map<string, string>;
+  /** ssd T10a: each border-point cluster's boxes off the core pass (`state-svek-pass-read.ts#drawnClustersOf`), by
+   *  cluster DOT id; set when core lays the pass out. */
+  drawnClusters?: ReadonlyMap<string, DrawnClusterRect>;
+}
+
+/** A border-point cluster's rectangle after each of the jar's two `drawU` walks (`SvekResult.java:71-74`). */
+export interface DrawnClusterRect {
+  /** After the walk inside `SvekResult#calculateDimension`'s `getMinMax` (the ink pass, `SvekResult.java:130-136`). */
+  readonly ink: Box;
+  /** After the walk of the real render. */
+  readonly drawn: Box;
+  /** Graphviz's box of the cluster in the same frame: a moved pass (`DotStringFactory#moveDelta`) moves the other two
+   *  by the move of this one. */
+  readonly solved: Box;
+}
+
+/** A core pass's lines and their unmoved ink (`DiagramCtx.passLines`). */
+export interface CorePassLinesOf {
+  readonly lines: PassLinesOf;
+  readonly unmovedInk: InkBox | undefined;
 }
 
 export interface DiagramCtx {
+  /** ssd T10: the core pass this accumulator's graph was laid out by, read back in state ids
+   *  (`state-svek-composite.ts`). State lays nothing out itself. */
+  layoutPass: (acc: PassAccumulator) => DotLayoutResult;
+  /**
+   * ssd T10: the lines of the core pass `acc` was laid out by, for core `SvekEdge` to draw (`PassLinesOf`), and their
+   * ink as `SvekResult#calculateDimension` walks it, before the pass's `moveDelta` (measured when `layoutPass` ran).
+   */
+  passLines: (acc: PassAccumulator) => CorePassLinesOf | undefined;
   theme: Theme;
   measurer: StringMeasurer;
   rankdir: 'TB' | 'LR';
   classify: ClassifyResult;
-  /** Every REGULAR (non-`'[*]'`) transition in the WHOLE diagram, flattened
-   *  regardless of syntactic declaring scope -- see `collectRegularTransitions`
-   *  and `sweepOrphanEdges` below (mission A4 Phase L iter 6, link-hoisting
-   *  doc). */
-  pool: readonly Transition[];
-  /** Transition objects already added to SOME pass's `PassAccumulator` --
-   *  tracked by object identity so `sweepOrphanEdges` only ever supplies the
-   *  ones the existing per-scope `addLevelEdges` mechanism never reached. */
-  consumed: Set<Transition>;
   /** Note DOT nodes + connector-edge candidates, keyed by declaring scope --
    *  see `state-note-layout.ts`'s doc (mission A4 Phase L iter 9). */
   noteParts: ReadonlyMap<string, ScopeNoteParts>;
-  /** Every attached note's connector-edge candidate, diagram-wide -- the
-   *  note-edge analogue of `pool`/`consumed` above (same opportunistic
-   *  per-pass attach model, `sweepOrphanNoteEdges`). */
+  /** Every attached note's connector-edge candidate, diagram-wide: each pass
+   *  attempts the ones not yet consumed (`sweepOrphanNoteEdges`). */
   notePool: readonly NoteEdgeCandidate[];
   consumedNotes: Set<NoteEdgeCandidate>;
   /** Every 'autonom' composite's fully-built `GeoSpec`, keyed by id --
-   *  populated by `resolveAllAutonomPasses` (called once, before any
-   *  `resolveMember` walk) in `ctx.classify.firingOrder` order. Progressively
+   *  populated through the core driver's `minMaxOf` seam
+   *  (state-svek-composite.ts#minMaxSeamOf), in upstream's order, before the
+   *  `resolveMember` walk reads it. Progressively
    *  filled the same way `consumed`/`consumedNotes` are (mutated in place as
    *  a shared, single-owner accumulator), not a snapshot. */
   resolvedAutonom: Map<string, ExtractAutonomSpec>;
   /** Every `--`-delimited concurrent region's raw pass result, keyed by
    *  `concurrentRegionScopeId` -- populated the SAME way `resolvedAutonom`
-   *  is, by the SAME `resolveAllAutonomPasses` firing-order loop (mission
+   *  is, by the SAME driver-ordered `minMaxOf` seam (mission
    *  A4 Phase L iteration 19: a region is its own unconditionally-autarkic
    *  `Entity` upstream, `ClassifyResult.firingOrder`'s doc,
    *  state-composite-classify.ts, has the full mechanism).
@@ -132,7 +111,7 @@ export interface DiagramCtx {
   /** mission G4 S5: `ast.hideEmptyDescription`, threaded onto `ctx` so
    *  `resolveMember`'s LEAF branch can pass it to `buildStateGeoTextFields`
    *  (`StateNodeGeo.emptyDescription`'s own doc comment) -- a composite's
-   *  own title (`buildPlainAutonomSpec`/`combineConcurrentPasses`) never
+   *  own title (`buildPlainAutonomPass`/`combineConcurrentPasses`) never
    *  reads this field, since composites are never eligible for the
    *  EmptyDescription shape upstream (leaf-only branch). */
   hideEmptyDescription: boolean;
@@ -144,7 +123,7 @@ export interface DiagramCtx {
   /**
    * G5 C3, mechanism 16 shape half: `true` while resolving a SEPARATELY-
    * FIRED pass boundary's own content -- an autonom composite's child pass
-   * (`state-composite-autonom.ts#buildPlainAutonomSpec`) or a concurrent
+   * (`state-composite-autonom.ts#buildPlainAutonomPass`) or a concurrent
    * region/branch's own pass (`state-composite-concurrent.ts
    * #buildConcurrentBranchAcc`, covers both region-0 and a real `--` region
    * via `buildConcurrentRegionPass`). `undefined`/falsy at the TOP-LEVEL
@@ -154,8 +133,8 @@ export interface DiagramCtx {
    * `titleTableWidth`/`titleTableHeight`/render-shape eligibility on THIS
    * being falsy -- jar-verified diagnosis (ledger.md §C3): a nested
    * cluster's real HTML title-table reservation changes that SPECIFIC
-   * pass's own `layoutGraph()`-computed `result.width`/`height` (not just
-   * its OWN bbox), which feeds `buildPlainAutonomSpec`'s `Math.max
+   * pass's own dot-computed `result.width`/`height` (not just
+   * its OWN bbox), which feeds `buildPlainAutonomPass`'s `Math.max
    * (geometry.width, result.width)` floor (the ALREADY-PARKED "Queued for
    * S5" gap, `state-composite-autonom.ts`'s own doc comment) -- confirmed
    * on `fotuje-06-fifa085`/`rovese-43-tadu368` (both regress `state-dot-
@@ -167,7 +146,7 @@ export interface DiagramCtx {
    * a minority of nested-cluster fixtures, not a no-op, but the SAFE
    * default given the floor formula itself is PARKED and this iteration's
    * write-set forbids touching it). The TOP-LEVEL pass has no equivalent
-   * `Math.max` floor (`buildTopLevelPass`'s own `layoutGraph()` result
+   * `Math.max` floor (`buildTopLevelPass`'s own dot result
    * becomes the diagram's own total canvas size directly), so top-level
    * clusters are unconditionally safe and stay eligible.
    */
@@ -217,13 +196,12 @@ export type GeoSpec =
       height: number;
       localStates: readonly GeoSpec[];
       localPositions: DotLayoutResult;
-      localTransitions: readonly TransitionGeo[];
       /** mission G4 S3 (mechanism 6) -- the composite box's OWN title
        *  (`headerLines`, from `state.display`) and optional entry/exit
        *  action-zone text (`bodyLines`, from `state.description`), measured
        *  the SAME way a leaf `'state'` spec is (`state-sizing.ts
        *  #buildStateGeoTextFields`) -- see `state-composite-autonom.ts
-       *  #buildPlainAutonomSpec`'s own doc comment for the jar-verified
+       *  #buildPlainAutonomPass`'s own doc comment for the jar-verified
        *  fixtures. `undefined` for a concurrent-region LEAF (`state-
        *  composite-cluster.ts#buildConcurrentRegionLeaf`), which upstream
        *  never wraps in `InnerStateAutonom`'s own title/border box at all
@@ -246,16 +224,14 @@ export type GeoSpec =
       /** mission G4 S9 -- see `StateNodeGeo.stereotype`'s own doc comment. */
       stereotype?: string;
       /** mission G4 S6, mechanism 13: for a CONCURRENT-region-owning
-       *  composite ONLY -- `localStates`/`localTransitions` above stay a
-       *  flat, region-order concatenation (unchanged, still consumed
-       *  whenever `regions` is `undefined`), but this field groups the SAME
-       *  specs/transitions per stacked region so `state-composite-geo.ts
-       *  #materializeAutonom` can build BOTH the flat arrays (by
-       *  concatenating these, preserving object identity for
-       *  `renderer-uid.ts`'s identity-keyed `edgeUid` Map) AND the
-       *  interleaved `StateNodeGeo.concurrentRegions` the renderer needs.
+       *  composite ONLY -- `localStates` above stays a flat, region-order
+       *  concatenation (still consumed whenever `regions` is `undefined`),
+       *  but this field groups the SAME specs per stacked region so
+       *  `state-composite-geo.ts#materializeAutonom` can build BOTH the flat
+       *  array (by concatenating these) AND the interleaved
+       *  `StateNodeGeo.concurrentRegions` the renderer needs.
        *  See `state-composite-concurrent.ts#combineConcurrentPasses`. */
-      regions?: readonly { specs: readonly GeoSpec[]; transitions: readonly TransitionGeo[] }[];
+      regions?: readonly { specs: readonly GeoSpec[] }[];
       /** mission G4 S6, mechanism 13: LOCAL (pre dx/dy-shift) dashed
        *  separator-line coordinates between stacked regions -- see
        *  `StateNodeGeo.separators`'s own doc comment (state-geo-types.ts). */
@@ -331,9 +307,10 @@ export type GeoSpec =
        *  `real`-bbox-direct shape applies unchanged. */
       borderPointMemberIds?: readonly string[];
       /** lgm-T1d: the pass accumulator this composite was resolved into --
-       *  what `state-composite-drawn-rects.ts#drawnClusterRects` replays
-       *  (solve-loop `manageEntryExitPoint` calls + the two draw passes) to
-       *  get the rectangle the jar draws. Set together with
+       *  what core's `ClusterLayout` refits (solve-loop
+       *  `manageEntryExitPoint` calls + the two draw passes), read back as
+       *  `drawnClusters` (state-svek-pass-read.ts#drawnClustersOf) -- the
+       *  rectangle the jar draws. Set together with
        *  `borderPointMemberIds`; absent on a hand-built test geometry, which
        *  then keeps the single-call frontier. */
       solveAcc?: PassAccumulator;

@@ -28,6 +28,7 @@
  * @see ~/git/plantuml/.../svek/ClusterDotString.java
  */
 
+import { captureAstPasses, captureStatePasses } from '../../helpers/state-layout-capture.js';
 import { describe, it, expect } from 'vitest';
 import { createGraph } from '@knowvah/dot-engine';
 import type { Graph } from '@knowvah/dot-engine';
@@ -35,7 +36,6 @@ import { layoutState } from '../../../src/diagrams/state/layout.js';
 import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { addClusters } from '../../../src/core/graph-layout-build.js';
 import { withStateModel } from '../../helpers/state-model.js';
@@ -60,14 +60,10 @@ function makeTransition(from: string, to: string, overrides: Partial<Transition>
 }
 
 function captureFirst(ast: StateDiagramAST): DotInputGraph {
-  const captured: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => captured.push(g));
-  try {
-    // cms T9: the hand-built AST with its core model (`Entity#getEntityPosition`, `#isAutarkic`).
-    layoutState(withStateModel(ast), theme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  // cms T9: the hand-built AST with its core model (`Entity#getEntityPosition`, `#isAutarkic`); ssd T10: core's
+  // passes, in state ids.
+  const modelled = withStateModel(ast);
+  const captured = captureAstPasses(modelled, () => layoutState(modelled, theme, measurer));
   expect(captured.length).toBeGreaterThan(0);
   return captured[0]!;
 }
@@ -105,7 +101,7 @@ describe('resolveClusterComposite -- border-point rank-branch structure (G7 T14b
       ],
     };
     const graph = captureFirst(ast);
-    const cluster = graph.clusters?.find((cl) => cl.label === 'C');
+    const cluster = graph.clusters?.find((cl) => cl.nodeIds.includes('inPoint'));
     expect(cluster).toBeDefined();
     expect(cluster?.portRanksLabelOnEe).toBe(true);
     const ranks = cluster?.portRanks?.map((r) => r.rank).sort();
@@ -155,7 +151,7 @@ describe('borderPointAncestorWrap -- gated on isGroupTouched, NOT the broader ne
     const b = makeState('B');
     const ast: StateDiagramAST = { states: [a, b, c], transitions: [] };
     const graph = captureFirst(ast);
-    const cluster = graph.clusters?.find((cl) => cl.label === 'C');
+    const cluster = graph.clusters?.find((cl) => cl.nodeIds.includes('d'));
     expect(cluster?.portRanksLabelOnEe).toBe(true);
     expect(cluster?.borderPointAncestorWrap).toBeUndefined();
   });
@@ -177,9 +173,27 @@ describe('borderPointAncestorWrap -- gated on isGroupTouched, NOT the broader ne
       transitions: [makeTransition('[*]', 'AA'), makeTransition('AA', 'Closing')],
     };
     const graph = captureFirst(ast);
-    const cluster = graph.clusters?.find((cl) => cl.label === 'AA');
+    const cluster = graph.clusters?.find((cl) => cl.nodeIds.includes('aa_ok_ex'));
     expect(cluster?.portRanksLabelOnEe).toBe(true);
     expect(cluster?.borderPointAncestorWrap).toBe(true);
+  });
+
+  it("pesita-10-dene726 AA's title table: `<<O-O>>` contributes no stereotype line", () => {
+    // ssd T10: the hand-built AST carries no attribute into its core entity, so the cross-check parses the
+    // fixture's own shape.
+    const source = [
+      '@startuml',
+      'State AA <<O-O>>',
+      'state AA {',
+      '  AA: entry / set_timeout()',
+      '  state "ok_ex" as aa_ok_ex <<exitpoint>>',
+      '}',
+      '[*] --> AA',
+      'AA --> Closing',
+      '@enduml',
+    ].join('\n');
+    const graph = captureStatePasses(source).at(-1)!;
+    const cluster = graph.clusters?.find((cl) => cl.nodeIds.includes('aa_ok_ex'));
     // Cross-check (T11 generalization holds for the border-point family
     // too): with a 1-line title + a 1-line attribute + `<<O-O>>`,
     // `computeTitleTableHeight(1, stereoLines, 1, 14) = (stereoLines+1)*14

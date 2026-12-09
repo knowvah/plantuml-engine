@@ -10,6 +10,8 @@ import { HorizontalAlignment } from '../../../../src/core/klimt/geom/HorizontalA
 import { VerticalAlignment } from '../../../../src/core/klimt/geom/VerticalAlignment.js';
 import { PackageStyle } from '../../../../src/core/svek/PackageStyle.js';
 import { makeWorld, makeLeaf, makeGroup, MockLink, MockSkinParam } from './helpers.js';
+import { MeasurerStringBounder } from '../../../../src/core/measurer-bounder.js';
+import { captureStateLayout } from '../../../helpers/state-layout-capture.js';
 
 /** Behavior tests from abel/Entity.java (group/hierarchy/diagram half). */
 describe('Entity (hierarchy half)', () => {
@@ -180,13 +182,20 @@ describe('Entity (hierarchy half)', () => {
     expect(skinParam.fontHtmlColorCalls[1]).toEqual([FontParam.STATE, FontParam.PACKAGE]);
   });
 
-  it('getStateDescription is group-only and currently ADR-2 deferred', () => {
-    const world = makeWorld();
-    const leaf = makeLeaf(world, 'A');
-    const skinParam = new MockSkinParam();
-    expect(() => leaf.getStateDescription(skinParam)).toThrow('UnsupportedOperationException');
-    const group = makeGroup(world, 'P');
-    expect(() => group.getStateDescription(skinParam)).toThrow('deferred per SI1/ADR-2');
+  it('getStateDescription is group-only: 0x0 with no body, else the body in the description style', () => {
+    const cap = captureStateLayout(
+      '@startuml\nstate S {\n  state A\n}\nstate T {\n  state B\n}\nT : first line\nT : 2nd\n@enduml',
+    )!;
+    const skinParam = cap.ast.diagram!.getSkinParam();
+    const sb = new MeasurerStringBounder(cap.measurer);
+    const [s, t] = cap.ast.states;
+    expect(() => s!.children[0]!.entity!.getStateDescription(skinParam)).toThrow('UnsupportedOperationException');
+    const empty = s!.entity!.getStateDescription(skinParam).calculateDimension(sb);
+    expect([empty.getWidth(), empty.getHeight()]).toEqual([0, 0]);
+    // The description block of `T` (two lines) as the current behaviour measures it; state's own copy of the block is
+    // cross-checked in `tests/unit/state/state-entity-description-block.test.ts`.
+    const dim = t!.entity!.getStateDescription(skinParam).calculateDimension(sb);
+    expect([dim.getWidth(), dim.getHeight()]).toEqual([48.212501525878906, 28]);
   });
 
   it('getCurrentStyleBuilder prefers the skinparam builder once skinparam was used (#2171)', () => {

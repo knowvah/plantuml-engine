@@ -127,7 +127,7 @@ describe('unwind2-S3: tabs in link labels', () => {
   });
 
   // stdd T2c: a state transition label goes through `Display.getWithNewlines` and the creole block
-  // (`state-transition-label.ts#labelDisplayBlock`), so the `\t` escape is a tab stop.
+  // (core `svek-edge-texts.ts`'s label block; formerly `state-transition-label.ts#labelDisplayBlock`), so the `\t` escape is a tab stop.
   it('state-transition-tab: the state link label decodes the \\t escape', () => {
     expectConformant('state-transition-tab');
   });

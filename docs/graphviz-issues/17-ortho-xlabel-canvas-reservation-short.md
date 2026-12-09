@@ -17,7 +17,8 @@ runs on graphviz's default *curved* routing.
   emission anywhere in `src/`.
 - `theme.linetype` IS parsed and IS plumbed — but only to the per-edge
   `moveLabelToXlabel` switch (`state-dot-graph.ts:238`,
-  `state-composite-edge-label.ts:98`, `link-edge-attrs.ts:361`). Issue 16
+  `state-composite-edge-label.ts:98`, `link-edge-attrs.ts:361`; the two state sites were retired in the state
+  svek-driver step (#334), now core `svek-edge-texts.ts`). Issue 16
   wired the label half of the feature; the routing half was never wired.
 
 Upstream emits both attrs at `DotStringFactory.java:161-169`, between
@@ -247,7 +248,8 @@ not a third cause.
 ## Ruled out
 
 1. **`getMinXY`'s 2-decimal SVG-scrape quantization**
-   (`state-transition-label.ts#svgPrecision`) — bounded at <= `0.005 px`, two
+   (`state-transition-label.ts#svgPrecision`, retired in #334; now core
+   `svek-edge-texts.ts`) — bounded at <= `0.005 px`, two
    orders of magnitude too small.
 2. **`labelShield`** (`SvekEdge.java:353-356`) — proven 0 against the jar's own
    cached DOT (`WIDTH="54"` matches this port's unshielded reservation exactly;

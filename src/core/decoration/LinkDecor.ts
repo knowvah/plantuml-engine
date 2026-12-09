@@ -20,6 +20,8 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/LinkDecor.java:71-100
  */
+import { ExtremityFactoryArrowAndCircle } from '../svek/extremity/ExtremityArrowAndCircle.js';
+import { ExtremityFactoryCircleCross } from '../svek/extremity/ExtremityCircleCross.js';
 import type { Paint } from '../paint.js';
 import type { ExtremityFactory } from '../svek/extremity/ExtremityFactory.js';
 import { ExtremityFactoryArrow } from '../svek/extremity/ExtremityArrow.js';
@@ -211,12 +213,7 @@ export function getRegexDecors2(): string {
  * 21-arm switch trips the lizard CCN budget). `backgroundColor` is
  * upstream's `HColor`, this port's `Paint`. Decors absent here fall to
  * upstream's `default: return null` (NONE, EXTENDS,
- * SQUARE_toberemoved). BLOCKED members (reported, not skipped):
- * `CIRCLE_CROSS` → `ExtremityFactoryCircleCross` and
- * `ARROW_AND_CIRCLE` → `ExtremityFactoryArrowAndCircle` are unported
- * repo-wide (both are token-unreachable — their `decors1`/`decors2` are
- * null) and their home `src/core/svek/extremity/` is outside this
- * task's write-set; those two branches throw until the classes land.
+ * SQUARE_toberemoved).
  */
 const LEGACY_FACTORIES: Partial<Record<LinkDecor, (bg: Paint) => ExtremityFactory>> = {
   PLUS: (bg) => new ExtremityFactoryPlus(bg),
@@ -231,13 +228,9 @@ const LEGACY_FACTORIES: Partial<Record<LinkDecor, (bg: Paint) => ExtremityFactor
   LINE_CROWFOOT: () => new ExtremityFactoryLineCrowfoot(),
   CIRCLE_LINE: () => new ExtremityFactoryCircleLine(),
   DOUBLE_LINE: () => new ExtremityFactoryDoubleLine(),
-  CIRCLE_CROSS: () => {
-    throw new Error('ExtremityFactoryCircleCross not ported (SI1/T2 blocked member — see report)');
-  },
+  CIRCLE_CROSS: (bg) => new ExtremityFactoryCircleCross(bg),
   ARROW: () => new ExtremityFactoryArrow(),
-  ARROW_AND_CIRCLE: () => {
-    throw new Error('ExtremityFactoryArrowAndCircle not ported (SI1/T2 blocked member — see report)');
-  },
+  ARROW_AND_CIRCLE: (bg) => new ExtremityFactoryArrowAndCircle(bg),
   NOT_NAVIGABLE: () => new ExtremityFactoryNotNavigable(),
   AGGREGATION: () => new ExtremityFactoryDiamond(false),
   COMPOSITION: () => new ExtremityFactoryDiamond(true),

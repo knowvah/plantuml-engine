@@ -17,6 +17,7 @@ import type { State, Transition } from './ast.js';
 import type { GeoSpec, PassAccumulator, DiagramCtx } from './state-composite-pass.js';
 import { CIRCLE_START_SIZE, CIRCLE_END_SIZE } from './state-sizing.js';
 import { resolveEndpoint } from './state-composite-classify.js';
+import { FINAL_ID, INITIAL_ID } from './state-endpoint-ids.js';
 import { pseudoTickKey } from './state-parse-state.js';
 
 /** One `[*]`-referencing scope's local start/end anchor ids — scoped per
@@ -24,7 +25,7 @@ import { pseudoTickKey } from './state-parse-state.js';
  *  convention, StateDiagram#getStart/getEnd). */
 export function scopedPseudoIds(scopeId: string): { initialId: string; finalId: string } {
   return scopeId === ''
-    ? { initialId: '__initial__', finalId: '__final__' }
+    ? { initialId: INITIAL_ID, finalId: FINAL_ID }
     : { initialId: `__init_${scopeId}`, finalId: `__final_${scopeId}` };
 }
 
@@ -211,7 +212,7 @@ function reorderAccNodes(acc: PassAccumulator, runs: readonly NodeRun[]): void {
  * {@link sortSpecsByCreationIndex} materialization step.
  *
  * **Why the raw push order matters at all.** `state-composite-pass.ts
- * #runPass` feeds `acc.nodes` to `layoutGraph` verbatim, and real graphviz's
+ * #runPass` fed `acc.nodes` to its dot graph verbatim (before ssd T10), and graphviz's
  * edge-label force-search reads node/edge declaration order — so a pass that
  * declares `[Idle, Configuring, __init_NotShooting]` where jar declared
  * `[circle, Idle, Configuring]` gets a different label box out of the SAME

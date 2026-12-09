@@ -8,7 +8,8 @@
  * Mission A4 Phase L iteration 19 (joleju-94-maru748): each `--`-delimited
  * region's OWN pass is now built at the region's OWN, globally-ordered
  * firing-order turn (`buildConcurrentRegionPass`, called from
- * `resolveAllAutonomPasses` in ./state-composite-pass.ts) rather than
+ * state-svek-composite.ts#resolveRegion, itself asked by the core driver's
+ * `minMaxOf` seam) rather than
  * inline, eagerly, from inside `buildConcurrentAutonomSpec` — a region is
  * ITS OWN `Entity` upstream (`GroupType.CONCURRENT_STATE`), unconditionally
  * autarkic (`Entity.isAutarkic`, abel/Entity.java:700-701), participating in
@@ -30,7 +31,7 @@
  * plain (region-free) autonom composite (`measureAutonomWrapper` is already
  * called for this case, above) -- only its INNER content differs (stacked
  * region images instead of a single child pass). See
- * `state-composite-autonom.ts#buildPlainAutonomSpec`'s identical threading
+ * `state-composite-autonom.ts#buildPlainAutonomPass`'s identical threading
  * for the region-free case.
  *
  * Mission G4 S4 (mechanism 7's own concurrent-composite companion --
@@ -39,8 +40,8 @@
  * calculateDimension()` (the value both `ConcurrentStates.calculateDimensionSlow`'s
  * `Separator.add` stacking-sum AND `drawU`'s `separator.move(dim)` cursor
  * advance use) is `SvekResult#calculateDimension()` -- the SAME ink-extent
- * formula `state-composite-autonom.ts#buildPlainAutonomSpec` already applies
- * for a plain composite's own wrapped child pass, NOT the raw `layoutGraph()`
+ * formula `state-composite-autonom.ts#buildPlainAutonomPass` already applies
+ * for a plain composite's own wrapped child pass, NOT the raw dot
  * canvas size `p.result.width/height` this file used exclusively before.
  * `buildConcurrentAutonomSpec`'s own `regionDims` (below) and
  * `combineConcurrentPasses`'s own `yShift` BOTH now use this SAME ink-based
@@ -58,13 +59,13 @@
  */
 
 import type { State, Transition } from './ast.js';
-import { labelStyleOf } from './state-transition-label.js';
+import { labelStyleOf } from './state-label-style.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
-import type { TransitionGeo } from './state-geo-types.js';
 import { buildStateGeoTextFields } from './state-sizing.js';
 import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-style.js';
 import { measureAutonomWrapper, stackConcurrentRegions, type AutonomWrapper } from './state-composite-sizing.js';
-import { computeSvekResultGeometry } from './layout-ink-extent.js';
+import { computeSvekResultGeometry, type SvekResultGeometry } from './layout-ink-extent.js';
+import type { InkBox } from './layout-ink-transition.js';
 import { materializeSpecs, clusterPosMapOf, edgePosMapOf, type PosMap } from './state-composite-geo.js';
 import {
   type DiagramCtx,
@@ -72,19 +73,17 @@ import {
   type GeoSpec,
   newAccumulator,
   resolveMember,
-  addLevelEdges,
-  addScopeNotes,
   runPass,
-  buildLevelTransitionGeos,
+  passInkLines,
   sortSpecsByCreationIndex,
 } from './state-composite-pass.js';
+import { addScopeNotes } from './state-composite-pass-edges.js';
+import type { CorePassLinesOf } from './state-composite-pass-types.js';
 // SI31 T6 (G20a): imported DIRECTLY, not through `state-composite-pass.ts`'s
 // re-export barrel -- that file is outside this task's write-set.
 import { pushLocalNodesInCreationOrder } from './state-composite-pseudo.js';
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
 import { concurrentRegionScopeId } from './state-parse-state.js';
 import { shiftDotLayoutResult } from './state-composite-autonom.js';
-import { shiftGroupAutoLinks } from './state-composite-transition-geo.js';
 import { sweepOrphanNoteEdges } from './state-note-layout.js';
 import { resolveEndpoint } from './state-composite-classify.js';
 
@@ -98,12 +97,21 @@ export interface ConcurrentRegionPassResult {
   acc: PassAccumulator;
   result: DotLayoutResult;
   specs: GeoSpec[];
+  /** ssd T10: the core pass's lines, `undefined` for a pass with no node (`DiagramCtx.passLines`). */
+  lines?: CorePassLinesOf;
+}
+
+/** A region pass with its core lines. */
+function regionPass(acc: PassAccumulator, specs: GeoSpec[], ctx: DiagramCtx): ConcurrentRegionPassResult {
+  const result = runPass(acc, ctx);
+  const lines = ctx.passLines(acc);
+  return { acc, result, specs, ...(lines === undefined ? {} : { lines }) };
 }
 
 /** Mission G4 S4: `inner.calculateDimension()` — `SvekResult#calculateDimension()`'s
  *  ink-extent-aware bbox of a region's own drawn content, `Math.max`-floored
- *  against the raw `layoutGraph()` canvas size for the SAME non-regressing-
- *  floor reason `state-composite-autonom.ts#buildPlainAutonomSpec`'s own
+ *  against the raw dot canvas size for the SAME non-regressing-
+ *  floor reason `state-composite-autonom.ts#buildPlainAutonomPass`'s own
  *  `childImg` computation is (see that call site's doc comment — a
  *  composite-internal-labeled-transition residual not yet fully closed).
  *
@@ -111,7 +119,7 @@ export interface ConcurrentRegionPassResult {
  *  `semala-31-joji042`/`nivanu-50-zajo916`): ALSO returns `computeSvekResult
  *  Geometry`'s own `dx`/`dy` (the SAME `SvekResult#calculateDimension()`
  *  `moveDelta` position correction `state-composite-autonom.ts
- *  #buildPlainAutonomSpec` already applies via `shiftDotLayoutResult` for a
+ *  #buildPlainAutonomPass` already applies via `shiftDotLayoutResult` for a
  *  PLAIN composite's own child pass) — pre-S6 this file discarded dx/dy
  *  entirely (used ONLY for sizing), leaving every concurrent region's own
  *  member content un-shifted (a consistent +7,+7 absolute-position gap on
@@ -134,26 +142,35 @@ export function regionInkGeometry(
   // `materializeSpecs` call site in this codebase now does.
   shadowing = 0,
 ): { width: number; height: number; dx: number; dy: number } {
-  const posMap: PosMap = new Map(p.result.nodes.map((n) => [n.id, n]));
-  // mission G4 S5: `materializeSpecs` no longer takes an `outTransitions`
-  // accumulator -- see `state-composite-geo.ts#materializeAutonom`'s own
-  // doc comment; `computeSvekResultGeometry`'s ink walk recurses into each
-  // materialized node's own `.transitions` field directly.
-  // SI29 F7 (SI28 G4): this region's OWN `clusterPosMapOf(p.result)` -- see
-  // the identical fix at `state-composite-autonom.ts#buildPlainAutonomSpec`
-  // for the jar derivation. `ConcurrentStates#calculateDimensionSlow` sums
-  // each region's `inner.calculateDimension()` (`ConcurrentStates.java:
-  // 133-141`), and jar's `inner` is the REAL laid-out SvekResult with every
-  // cluster's header-inclusive `rectangleArea` already painted into it.
-  const states = materializeSpecs(p.specs, posMap, clusterPosMapOf(p.result), shadowing, edgePosMapOf(p.result));
-  const transitions = buildLevelTransitionGeos(p.acc, p.result);
-  const ink = computeSvekResultGeometry(states, transitions);
+  const ink = regionGeometry(p, shadowing);
   return {
     width: Math.max(ink.width, p.result.width),
     height: Math.max(ink.height, p.result.height),
     dx: ink.dx,
     dy: ink.dy,
   };
+}
+
+/** A region pass's `SvekResult#calculateDimension` geometry over what it materializes. */
+function regionGeometry(p: ConcurrentRegionPassResult, shadowing: number): SvekResultGeometry {
+  const posMap: PosMap = new Map(p.result.nodes.map((n) => [n.id, n]));
+  // mission G4 S5: `materializeSpecs` no longer takes an `outTransitions`
+  // accumulator -- see `state-composite-geo.ts#materializeAutonom`'s own
+  // doc comment; `computeSvekResultGeometry`'s ink walk recurses into each
+  // materialized node's own `.transitions` field directly.
+  // SI29 F7 (SI28 G4): this region's OWN `clusterPosMapOf(p.result)` -- see
+  // the identical fix at `state-composite-autonom.ts#buildPlainAutonomPass`
+  // for the jar derivation. `ConcurrentStates#calculateDimensionSlow` sums
+  // each region's `inner.calculateDimension()` (`ConcurrentStates.java:
+  // 133-141`), and jar's `inner` is the REAL laid-out SvekResult with every
+  // cluster's header-inclusive `rectangleArea` already painted into it.
+  const states = materializeSpecs(p.specs, posMap, clusterPosMapOf(p.result), shadowing, edgePosMapOf(p.result));
+  return computeSvekResultGeometry(states, passInkLines(p.lines));
+}
+
+/** A region pass's ink extent: what the core region pass takes from `minMaxOf` (ssd D4). */
+export function regionInk(p: ConcurrentRegionPassResult, shadowing = 0): InkBox {
+  return regionGeometry(p, shadowing).ink;
 }
 
 /** ConcurrentStates: region 0 (`s.children` — S's own direct pre-separator
@@ -175,6 +192,23 @@ export function regionInkGeometry(
  * @see ~/git/plantuml/.../dot/CucaDiagramSimplifierState.java#simplify
  * @see ~/git/plantuml/.../svek/GroupMakerState.java#getImage
  */
+/** The key `ctx.resolvedRegions` holds a concurrent owner's own pass under: region 0, before the first `--`. */
+export function concurrentOwnPassKey(ownerId: string): string {
+  return concurrentRegionScopeId(ownerId, 0);
+}
+
+/**
+ * The owner's own pass, `createGeneralImageBuilder(filter(group.leafs()))` (`GroupMakerState.java:121-125`): its
+ * direct members and notes, when it has any (dss T3f: a note is a leaf of region 0 too).
+ */
+export function buildConcurrentOwnPass(s: State, ctx: DiagramCtx): ConcurrentRegionPassResult | undefined {
+  if (s.children.length === 0 && !ctx.noteParts.has(s.id)) return undefined;
+  const ownIds = new Set(s.children.map((c) => c.id));
+  const transitions = s.transitions.filter((t) => ownIds.has(t.from) || ownIds.has(t.to));
+  const ownBuild = buildConcurrentBranchAcc(s.children, transitions, s.id, s.id, ctx);
+  return regionPass(ownBuild.acc, ownBuild.specs, ctx);
+}
+
 /** `ConcurrentStates.java#Separator.drawSeparator`'s local `DASH` constant --
  *  the dashed separator line's own length is `dimTotal.getWidth() + DASH`
  *  (8), NOT the bare content width -- jar-verified `nelupe-49-xova546`
@@ -184,24 +218,12 @@ export function regionInkGeometry(
 const SEPARATOR_LINE_DASH = 8;
 
 export function buildConcurrentAutonomSpec(s: State, ctx: DiagramCtx): Extract<GeoSpec, { kind: 'autonom' }> {
-  const ownIds = new Set(s.children.map((c) => c.id));
-  const transitionsFor = (ids: ReadonlySet<string>): Transition[] =>
-    s.transitions.filter((t) => ids.has(t.from) || ids.has(t.to));
-
-  // dss T3f: a note is a leaf of region 0 too (`GroupMakerState.java:125`,
-  // `filter(group.leafs())`).
-  const ownBuild =
-    s.children.length > 0 || ctx.noteParts.has(s.id)
-      ? buildConcurrentBranchAcc(s.children, transitionsFor(ownIds), s.id, s.id, ctx)
-      : undefined;
-  const ownPass: ConcurrentRegionPassResult | undefined =
-    ownBuild !== undefined
-      ? { acc: ownBuild.acc, result: runPass(ownBuild.acc, ctx), specs: ownBuild.specs }
-      : undefined;
+  // ssd T10: the core driver resolved the own pass when it asked its extent (`state-svek-composite.ts`).
+  const ownPass = ctx.resolvedRegions.get(concurrentOwnPassKey(s.id)) ?? buildConcurrentOwnPass(s, ctx);
 
   // Every region is strictly DEEPER than `s` (firingOrder's doc,
   // state-composite-classify.ts), hence already resolved earlier in the
-  // same `resolveAllAutonomPasses` loop -- a pure lookup, never a build.
+  // same driver-ordered `minMaxOf` seam -- a pure lookup, never a build.
   const regionPasses = s.concurrentRegions.map((_, i) => {
     const key = concurrentRegionScopeId(s.id, i + 1);
     const resolved = ctx.resolvedRegions.get(key);
@@ -237,7 +259,7 @@ export function buildConcurrentAutonomSpec(s: State, ctx: DiagramCtx): Extract<G
 }
 
 /** Build and run ONE region's (or region-0's) pass — called either directly
- *  from `resolveAllAutonomPasses`'s firing-order loop (a real `--` region,
+ *  from state-svek-composite.ts#resolveRegion (a real `--` region,
  *  via `buildConcurrentRegionPass` below) or inline from
  *  `buildConcurrentAutonomSpec` (region-0, `s.children`, which has no
  *  separate upstream Entity/firing-order entry of its own). */
@@ -248,23 +270,17 @@ function buildConcurrentBranchAcc(
   noteScopeId: string,
   ctx: DiagramCtx,
 ): { acc: PassAccumulator; specs: GeoSpec[] } {
-  // SI31 T3 (G21, plans/state-declared-size-fix/findings/G21-dot-identical-
-  // geometry.md): mirrors both sibling `newAccumulator` call sites
-  // (state-composite-pass.ts:281, state-composite-autonom.ts:195) -- a
-  // region's own pass needs the same `labelFont`/`measurer` its
-  // `buildLevelTransitionGeos` call (below) threads into
-  // `attachTransitionLabel` so a region-local labeled transition reads
-  // graphviz's real `labelX`/`labelY` instead of falling back to
-  // `perpendicularOffsetLabel` (state-transition-label.ts:377-388).
-  const acc = newAccumulator(resolveArrowLabelFont(ctx.theme), ctx.measurer, labelStyleOf(ctx.theme), ctx.theme);
+  // Mirrors both sibling `newAccumulator` call sites (state-composite-pass.ts,
+  // state-composite-autonom.ts): a region's pass sizes its labels alike.
+  const acc = newAccumulator(labelStyleOf(ctx.theme), ctx.theme);
   // G5 C3, mechanism 16 shape half: `insideAutonomPass` -- a concurrent
   // region/branch is its OWN separately-fired pass (mirrors
-  // `buildPlainAutonomSpec`'s identical scoping, state-composite-
+  // `buildPlainAutonomPass`'s identical scoping, state-composite-
   // autonom.ts's own doc comment) whose `result.width`/`height` feeds
   // `measureAutonomWrapper`/`stackConcurrentRegions` -- the SAME class of
   // ALREADY-PARKED floor-formula risk, deferred for the same reason.
   const childCtx: DiagramCtx = { ...ctx, insideAutonomPass: true };
-  // SI31 T6 (G20a): mirrors `state-composite-autonom.ts#buildPlainAutonomSpec`
+  // SI31 T6 (G20a): mirrors `state-composite-autonom.ts#buildPlainAutonomPass`
   // -- a region's own pass declares its nodes to graphviz in jar creation
   // order too (`pushLocalNodesInCreationOrder`'s doc comment has the read).
   const { memberSpecs, pseudoSpecs } = pushLocalNodesInCreationOrder(
@@ -273,9 +289,8 @@ function buildConcurrentBranchAcc(
     (c: State) => resolveMember(c, acc, childCtx, undefined),
     { id: scopeId, transitions, pseudoCreationIndex: ctx.pseudoCreationIndex },
   );
-  const noteSpecs = addScopeNotes(noteScopeId, childCtx, acc, [...memberSpecs, ...pseudoSpecs]);
-  addLevelEdges(scopeId, transitions, acc, childCtx);
-  // dss T3f: `state-composite-autonom.ts#buildPlainAutonomSpec`'s sweep; a note's
+  const noteSpecs = addScopeNotes(noteScopeId, childCtx, acc);
+  // dss T3f: `state-composite-autonom.ts#buildPlainAutonomPass`'s sweep; a note's
   // `Link` is attempted at this pass too (`GroupMakerState.java:101-108`).
   sweepOrphanNoteEdges(acc, ctx.notePool, ctx.consumedNotes, (id) => resolveEndpoint(id, ctx.classify));
   return { acc, specs: sortSpecsByCreationIndex([...pseudoSpecs, ...memberSpecs, ...noteSpecs]) };
@@ -289,12 +304,12 @@ function runOneConcurrentBranch(
   ctx: DiagramCtx,
 ): ConcurrentRegionPassResult {
   const { acc, specs } = buildConcurrentBranchAcc(states, transitions, scopeId, noteScopeId, ctx);
-  return { acc, result: runPass(acc, ctx), specs };
+  return regionPass(acc, specs, ctx);
 }
 
 /** Build ONE `--`-delimited region's own pass — mission A4 Phase L
  *  iteration 19's firing-order entry point, called from
- *  `resolveAllAutonomPasses` (./state-composite-pass.ts) at the region's
+ *  state-svek-composite.ts#resolveRegion at the region's
  *  OWN (globally-ordered) turn, never from `buildConcurrentAutonomSpec`
  *  directly. `owner.transitions` is filtered to this region's member ids —
  *  same best-effort endpoint-id partitioning `buildConcurrentAutonomSpec`
@@ -321,32 +336,9 @@ export function buildConcurrentRegionPass(
   return runOneConcurrentBranch(members, transitions, scopeId, scopeId, ctx);
 }
 
-/** Shift a TransitionGeo's points AND label (if any) vertically by the
- *  region's stack offset — omitting the label shift was a real bug caught
- *  during T4's own review (a label would render at its PRE-stack y). */
-function shiftTransitionY(t: TransitionGeo, dy: number): TransitionGeo {
-  return {
-    ...t,
-    points: t.points.map((pt) => ({ x: pt.x, y: pt.y + dy })),
-    ...(t.label !== undefined ? { label: { ...t.label, y: t.label.y + dy } } : {}),
-  };
-}
-
-/** G11 (state-declared-size-fix T10): the `||` (VERTICAL separator)
- *  counterpart to `shiftTransitionY` — regions stack side-by-side, so the
- *  stack offset moves along x instead of y. */
-function shiftTransitionX(t: TransitionGeo, dx: number): TransitionGeo {
-  return {
-    ...t,
-    points: t.points.map((pt) => ({ x: pt.x + dx, y: pt.y })),
-    ...(t.label !== undefined ? { label: { ...t.label, x: t.label.x + dx } } : {}),
-  };
-}
-
 /**
- * mission G4 S6, mechanism 13: builds BOTH the flat `localStates`/
- * `localTransitions` (unchanged shape/consumers, a plain region-order
- * concatenation) AND the per-region-grouped `regions` field, plus the
+ * mission G4 S6, mechanism 13: builds BOTH the flat `localStates` (a plain
+ * region-order concatenation) AND the per-region-grouped `regions` field, plus the
  * dashed `separators` between each pair of stacked regions --
  * `ConcurrentStates.java#drawU`'s own loop: draw region i's content, move
  * the cursor by region i's own extent, THEN (if not the last region) draw a
@@ -380,8 +372,7 @@ function combineConcurrentPasses(
   const vertical = s.concurrentSeparator === 'VERTICAL';
   const stackExtent = vertical ? stacked.height : stacked.width;
   const localStates: GeoSpec[] = [];
-  const localTransitions: TransitionGeo[] = [];
-  const regions: { specs: readonly GeoSpec[]; transitions: readonly TransitionGeo[] }[] = [];
+  const regions: { specs: readonly GeoSpec[] }[] = [];
   const separators: { x1: number; y1: number; x2: number; y2: number }[] = [];
   let shift = 0;
   const allNodes: DotLayoutResult['nodes'] = [];
@@ -406,14 +397,8 @@ function combineConcurrentPasses(
     allNodes.push(...placed.nodes);
     allEdges.push(...placed.edges);
     if (placed.clusters !== undefined) allClusters.push(...placed.clusters);
-    const regionTransitions = shiftGroupAutoLinks(
-      buildLevelTransitionGeos(p.acc, shiftedResult),
-      geom.dx,
-      p.result.originShift?.x ?? 0,
-    ).map((t) => (vertical ? shiftTransitionX(t, shift) : shiftTransitionY(t, shift)));
     localStates.push(...p.specs);
-    localTransitions.push(...regionTransitions);
-    regions.push({ specs: p.specs, transitions: regionTransitions });
+    regions.push({ specs: p.specs });
     shift += vertical ? geom.width : geom.height;
     if (i < passes.length - 1) {
       separators.push(
@@ -440,7 +425,6 @@ function combineConcurrentPasses(
       width: wrapper.width,
       height: wrapper.height,
     },
-    localTransitions,
     ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer),
     ...clusterGeoFields(s, clusterStyle, ctx.theme, ctx.measurer),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),

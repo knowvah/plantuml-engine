@@ -10,7 +10,8 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
-import { computeHiddenIds, computeRemovedIds } from '../../../src/diagrams/state/state-directives.js';
+import { computeRemovedIds } from '../../../src/diagrams/state/state-directives.js';
+import { hiddenStateIds } from '../../helpers/state-model.js';
 import { renderSync } from '../../../src/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import { svgComments } from '../../oracle/svg-conformance/svg-comments.js';
@@ -24,22 +25,22 @@ function noteIds(ast: StateDiagramAST): string[] {
   return (ast.notes ?? []).map((n) => n.id);
 }
 
-describe('hnh T2c: computeHiddenIds delegates a single-link note to its host', () => {
+describe('hnh T2c: hiddenStateIds delegates a single-link note to its host', () => {
   it('note right of B + hide B: B and its note', () => {
     const ast = parse(['state A', 'state B', 'A --> B', 'note right of B : a note', 'hide B']);
-    expect([...computeHiddenIds(ast)].sort()).toEqual(['B', ...noteIds(ast)].sort());
+    expect([...hiddenStateIds(ast)].sort()).toEqual(['B', ...noteIds(ast)].sort());
   });
 
   it('a lone note + hide N: N', () => {
     const ast = parse(['state A', 'note "alone" as N', 'hide N']);
-    expect([...computeHiddenIds(ast)]).toEqual(['N']);
+    expect([...hiddenStateIds(ast)]).toEqual(['N']);
   });
 
   it('hide <note id> while its host B is visible: nothing (the note reads B, never its own rule)', () => {
     const base = parse(['state A', 'state B', 'A --> B', 'note right of B : a note']);
     const [id] = noteIds(base);
     const ast = parse(['state A', 'state B', 'A --> B', 'note right of B : a note', `hide ${id!}`]);
-    expect([...computeHiddenIds(ast)]).toEqual([]);
+    expect([...hiddenStateIds(ast)]).toEqual([]);
   });
 
   it('remove takes the note with its host the same way', () => {
@@ -67,6 +68,7 @@ describe('hnh T2c: a note on a hidden state draws nothing', () => {
     expect(svg).not.toContain('>first<');
     expect(svg).not.toContain('>second<');
     expect(svg).toContain('>on A<');
-    expect(svgComments(svg)).toEqual(['link A to B', 'link __note_1 to B']);
+    // The jar's `hnh-state-two-notes.svg`: the note link's comment names the note's `GMN` code (ssd T9, core `SvekEdge`).
+    expect(svgComments(svg)).toEqual(['link A to B', 'link GMN7 to B']);
   });
 });

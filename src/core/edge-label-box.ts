@@ -11,8 +11,8 @@
  * `edge-label-box-and-class-ports` T1) because it was correct and reachable
  * only by the state engine, while class and description each measured their
  * labels a different, wrong way. A pure move: the state engine's DOT output
- * is byte-identical across the relocation. `state-sizing.ts`/
- * `state-transition-label.ts` re-export from here, so no import changed.
+ * is byte-identical across the relocation. `state-sizing.ts` re-exports
+ * from here (the former `state-transition-label.ts` did too until #334).
  */
 import type { FontSpec, StringMeasurer } from './measurer.js';
 // G20: `skinparam maxMessageSize`/`wrapMessageWidth` edge-label word-wrap --
@@ -346,7 +346,7 @@ export function computeReservedLabelBox(
   const rawLines = splitDisplayLines(text).lines;
   const vis = applyVisibilityIcon(rawLines[0] ?? '', classAttributeIconSize);
   // Resolve BEFORE measuring: colour tags are formatting, `<size:N>` rewrites
-  // the font; `lines` only feeds a descent measurement (`state-transition-label.ts:60`).
+  // the font; `lines` only feeds a descent measurement (first read by the former `state-transition-label.ts`, #334).
   const resolved = [vis.text, ...rawLines.slice(1)].map((l) => resolveLineFont(l, font));
   const wrapped = maxWidth > 0 ? resolved.flatMap((r) => wrapResolvedLine(r, maxWidth, measurer)) : resolved;
   const lines = wrapped.map((r) => r.text);

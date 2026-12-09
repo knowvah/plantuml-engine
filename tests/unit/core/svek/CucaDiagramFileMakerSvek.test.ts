@@ -5,6 +5,9 @@
  * file pins what a maker owns: two makers over the same source share nothing (no `Bibliotekon`, no counter).
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/CucaDiagramFileMakerSvek.java:53-114
  */
+import { InnerStateAutonom } from '../../../../src/core/svek/InnerStateAutonom.js';
+import { captureStateLayout } from '../../../helpers/state-layout-capture.js';
+import { stateCoreSeams } from '../../../helpers/state-core-seams.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
@@ -12,7 +15,6 @@ import type { Link } from '../../../../src/core/abel/Link.js';
 import type { DotInputGraph } from '../../../../src/core/graph-layout.types.js';
 import { setLayoutInputObserver } from '../../../../src/core/graph-layout.js';
 import { CucaDiagramFileMakerSvek, addLinkNew } from '../../../../src/core/svek/CucaDiagramFileMakerSvek.js';
-import type { SvekDiagram } from '../../../../src/core/svek/svek-driver-seams.js';
 import { SvekResult } from '../../../../src/core/svek/SvekResult.js';
 import { MeasurerStringBounder } from '../../../../src/core/measurer-bounder.js';
 import { driverBounderFor } from '../../../../src/core/klimt/drawing/ink-walk.js';
@@ -20,7 +22,12 @@ import type { TextBlock } from '../../../../src/core/klimt/shape/TextBlock.js';
 import { basicSvgOption } from '../../../../src/core/klimt/drawing/svg/svg-graphics-core.js';
 import { UGraphicSvg } from '../../../../src/core/klimt/drawing/svg/u-graphic-svg.js';
 import { VERSION_PLACEHOLDER } from '../../../../src/core/klimt/document-shell.js';
-import { MEASURER, parseThroughPreprocessor, SEAMS } from '../../../helpers/legacy-activity-dot.js';
+import {
+  ALL_GOLDENS_TIMEOUT_MS,
+  MEASURER,
+  parseThroughPreprocessor,
+  SEAMS,
+} from '../../../helpers/legacy-activity-dot.js';
 
 const SB = new MeasurerStringBounder(MEASURER);
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/activity-legacy');
@@ -56,10 +63,6 @@ function goldenSources(): { slug: string; source: string }[] {
     .filter(({ input }) => existsSync(input))
     .map(({ slug, input }) => ({ slug, source: readFileSync(input, 'utf8') }));
 }
-
-// Lays out every legacy activity golden (~225) twice in one test: 6.9 s on a CI
-// shard with coverage on (PR #337), past vitest's 5 s default.
-const ALL_GOLDENS_TIMEOUT_MS = 60_000;
 
 describe('CucaDiagramFileMakerSvek over every legacy activity golden', () => {
   it(
@@ -104,12 +107,21 @@ describe('CucaDiagramFileMakerSvek', () => {
     expect(result).toEqual([ab1, ab2, ab3, cd]);
   });
 
-  it('a STATE diagram needs CucaDiagramSimplifierState, which is the state step', () => {
-    const diagram = parseThroughPreprocessor('@startuml\n(*) --> A\n@enduml\n');
-    const state = Object.create(diagram, { getDiagramType: { value: () => 'STATE' } }) as SvekDiagram;
-    expect(() => new CucaDiagramFileMakerSvek(state).getTextBlock(SEAMS)).toThrow(
-      /unported: CucaDiagramSimplifierState/,
-    );
+  it('a STATE diagram runs CucaDiagramSimplifierState before the root pass (:66-69)', () => {
+    const cap = captureStateLayout('@startuml\n[*] --> S\nstate S {\n  [*] --> A\n}\n@enduml\n')!;
+    const diagram = cap.ast.diagram!;
+    const graphs: string[][] = [];
+    setLayoutInputObserver(({ graph }) => graphs.push(graph.nodes.map((n) => n.id)));
+    try {
+      new CucaDiagramFileMakerSvek(diagram).getTextBlock(stateCoreSeams(cap));
+    } finally {
+      setLayoutInputObserver(undefined);
+    }
+    const s = diagram.leafs().find((e) => e.getName() === 'S')!;
+    expect(s.getSvekImage()).toBeInstanceOf(InnerStateAutonom);
+    // S's own pass first, then the root pass with S as one leaf beside the start.
+    expect(graphs).toHaveLength(2);
+    expect(graphs[1]).toContain(s.getUid());
   });
 
   it('a SvekResult shifts once: a second calculateDimension answers the same size and moves nothing', () => {

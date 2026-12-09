@@ -26,8 +26,8 @@ import type { Side } from './extremity/Side.js';
  * (`class/renderer-arrowhead.ts`) resolves it from the contact classifier's
  * rect via `getClosestSide` (`extremity/closest-side.ts`) and passes it
  * through; every other reachable call site (`SvekEdge.ts`'s
- * `placeTailExtremity`/`placeHeadExtremity`, `state/renderer-arrowhead.ts`)
- * omits it and keeps the pre-existing `null` behavior — see
+ * `placeTailExtremity`/`placeHeadExtremity`; state's former
+ * `renderer-arrowhead.ts`, retired by #334) omits it and keeps the pre-existing `null` behavior — see
  * `ExtremityCrowfoot.ts`'s doc comment for why `null` was previously
  * unconditional.
  *

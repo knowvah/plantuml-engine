@@ -24,9 +24,10 @@ import { Position, withRankdir } from '../../core/abel/Position.js';
 import { LinkDecor } from '../../core/decoration/LinkDecor.js';
 import { LinkType } from '../../core/decoration/LinkType.js';
 import { Display } from '../../core/klimt/creole/Display.js';
-import { Rankdir } from '../../core/klimt/geom/Rankdir.js';
+import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import type { NotePosition, StateNote, Transition } from './ast.js';
 import type { ParseState } from './state-parse-state.js';
+import { rankdirOf } from './state-ast-walk.js';
 
 /** `CommandExecutionResult.error` texts of the three commands. */
 const NOTHING_TO_NOTE_TO = 'Nothing to note to';
@@ -44,6 +45,10 @@ export const POSITION_OF: Readonly<Record<NotePosition, Position>> = {
 export function noteColorsOf(color: string | undefined): Colors {
   return color === undefined ? Colors.empty() : Colors.parse(color, HColorSet.instance(), ColorType.BACK);
 }
+
+/** `CommandExecutionResult.badColor()`'s message and score (`CommandExecutionResult.java:85-87`). */
+export const NO_SUCH_COLOR = 'No such color';
+export const BAD_COLOR_SCORE = 10;
 
 /** "No such color" (`CommandExecutionResult.badColor()`, score 10) when the note's colour token names no colour. */
 export function badNoteColor(color: string | undefined): boolean {
@@ -100,7 +105,7 @@ function noteLink(ps: ParseState, host: Entity, note: Entity, position: Position
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java#executeInternal
  */
 export function createAttachedNote(ps: ParseState, host: Entity, note: StateNote, position: NotePosition): void {
-  const rankdir = ps.ast.rankdir === 'left-to-right' ? Rankdir.LEFT_TO_RIGHT : Rankdir.TOP_TO_BOTTOM;
+  const rankdir = rankdirOf(ps.ast);
   const tmp = ps.diagram.getUniqueSequence('GMN');
   const quark = ps.diagram.quarkInContext(true, tmp);
   const display = Display.getWithNewlines(ps.diagram.getPragma(), note.text);
@@ -108,6 +113,31 @@ export function createAttachedNote(ps: ParseState, host: Entity, note: StateNote
   note.creationIndex = Number(entity.getUid().slice(3));
   bindNote(ps, entity, note);
   ps.diagram.addLink(noteLink(ps, host, entity, withRankdir(POSITION_OF[position], rankdir)));
+}
+
+/**
+ * `CommandFactoryNoteOnEntity.java:337-340` (at the pin): under `!pragma kermor`, a note on a group stays on the group
+ * (`Entity#addNote`, which keeps TOP and BOTTOM and drops any other side, `Entity.java:139-144`), before the `GMN`
+ * tick: no leaf, no link, no record. True when the group took the note, or refused it: the colours are built first
+ * (`:327`), and a colour that names none is `SingleLineCommand2.java:178-180`'s / `CommandMultilines2.java:121-122`'s
+ * `badColor()`, set on `ps.executionError`.
+ */
+export function addKermorGroupNote(
+  ps: ParseState,
+  host: Entity,
+  position: NotePosition,
+  display: Display,
+  color: string | undefined,
+): boolean {
+  if (!ps.diagram.getPragma().isTrue(PragmaKey.KERMOR) || !host.isGroup()) return false;
+  if (badNoteColor(color)) {
+    ps.executionError = NO_SUCH_COLOR;
+    ps.executionErrorScore = BAD_COLOR_SCORE;
+    return true;
+  }
+  const rankdir = rankdirOf(ps.ast);
+  host.addNote(display, withRankdir(POSITION_OF[position], rankdir), noteColorsOf(color));
+  return true;
 }
 
 /**

@@ -123,9 +123,9 @@ export function addEdges(b: GvGraphBuilder, input: DotInputGraph): EdgeIndex {
     if (a?.constraint === false) attrs.constraint = 'false';
     // G8 T2 (spec.md §1a, mirrors `addClusters`' own `hasTitleTable` gate
     // — that seam is T1c's, unmodified here): a caller that supplies BOTH
-    // `labelBoxWidth`/`labelBoxHeight` (currently only the state composite
-    // pipeline's own plain, note-free labels, `state-composite-edge-label.ts
-    // #edgeLabelAttrs`) gets a REAL jar-faithful `<TABLE FIXEDSIZE="TRUE"
+    // `labelBoxWidth`/`labelBoxHeight` (first the state composite pipeline's
+    // own plain, note-free labels, the former `state-composite-edge-label.ts
+    // #edgeLabelAttrs`, retired by #334) gets a REAL jar-faithful `<TABLE FIXEDSIZE="TRUE"
     // WIDTH=".." HEIGHT="..">` label reservation instead of the plain-text
     // `label` attr below — the SAME margin+floor box `state-transition-
     // label.ts#attachTransitionLabel` independently recomputes for the draw
@@ -149,8 +149,8 @@ export function addEdges(b: GvGraphBuilder, input: DotInputGraph): EdgeIndex {
       attrs.fontname = 'Times';
     }
     // G20b (docs/graphviz-issues/16): `label` moved to `xlabel` under
-    // `linetype ortho` (`state-dot-graph.ts#moveLabelToXlabel`,
-    // `class-dot-edges.ts#moveLabelToXlabel` -- SvekEdge.java:433-437's
+    // `linetype ortho` (`class-dot-edges.ts#moveLabelToXlabel`, and the former
+    // `state-dot-graph.ts` copy retired by #334 -- SvekEdge.java:433-437's
     // `dotSplines == ORTHO` fork) had no forwarding branch here at all, so
     // @knowvah/dot-engine never saw the text and placed nothing --
     // `getLayout()` published no position for the label to read (dot-engine

@@ -36,6 +36,6 @@ describe('state shadowing from the merged state style', () => {
 describe('state arrow thickness after a theme', () => {
   it('skinparam arrow { Thickness 3 } beats the theme root LineThickness 1 (jar: 3.125 at dpi 100)', () => {
     const svg = svgOf('@startuml\n!theme cerulean\nstate S\nS --> T\n@enduml\n');
-    expect(svg).toContain('stroke-width="3.125"');
+    expect(svg).toContain('style="stroke:#2FA4E7;stroke-width:3.125;" fill="none" id="S-to-T"');
   });
 });

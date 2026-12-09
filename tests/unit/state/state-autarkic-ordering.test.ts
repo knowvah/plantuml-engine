@@ -118,7 +118,7 @@ describe('global autarkic-pass ordering — jijuze-43-ceva131 (region under a no
     // autarkic regardless (`Entity.isAutarkic`'s `GroupType.CONCURRENT_STATE`
     // short-circuit) and still gets its own firing-order pass. Mission A4
     // Phase L iteration 19 promoted every region to a firing-order entry
-    // (`resolveAllAutonomPasses` -> `ctx.resolvedRegions`), but
+    // (the core driver's `minMaxOf` seam -> `ctx.resolvedRegions`), but
     // `resolveClusterComposite`'s PRE-EXISTING iteration-16
     // `buildConcurrentRegionLeaf` mechanism (state-composite-cluster.ts)
     // independently rebuilt the SAME region inline, producing a spurious

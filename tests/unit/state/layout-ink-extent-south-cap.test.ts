@@ -25,6 +25,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeStateDocumentDims } from '../../../src/diagrams/state/layout-ink-extent.js';
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
+import { NO_LINES } from '../../helpers/state-model.js';
 
 /** A composite (`children.length > 0`) at `x=10,y=20,w=100,h=50` holding one
  *  leaf well inside it, so the composite's OWN box is what bounds the
@@ -41,7 +42,6 @@ function composite(southCapInk?: boolean): StateNodeGeo {
     width: 100,
     height: 50,
     headerLines: [{ text: 'c1', width: 20 }],
-    transitions: [],
     children: [
       {
         id: 'leaf',
@@ -53,7 +53,6 @@ function composite(southCapInk?: boolean): StateNodeGeo {
         height: 10,
         headerLines: [{ text: 'leaf', width: 10 }],
         children: [],
-        transitions: [],
       },
     ],
     ...(southCapInk !== undefined ? { southCapInk } : {}),
@@ -62,17 +61,17 @@ function composite(southCapInk?: boolean): StateNodeGeo {
 
 describe('composite south-cap ink — transparent south (the skin default)', () => {
   it('reserves no extra ink when southCapInk is absent', () => {
-    expect(computeStateDocumentDims([composite()], [])).toEqual({ width: 122, height: 71 });
+    expect(computeStateDocumentDims([composite()], NO_LINES)).toEqual({ width: 122, height: 71 });
   });
 
   it('reserves no extra ink when southCapInk is explicitly false', () => {
-    expect(computeStateDocumentDims([composite(false)], [])).toEqual({ width: 122, height: 71 });
+    expect(computeStateDocumentDims([composite(false)], NO_LINES)).toEqual({ width: 122, height: 71 });
   });
 
   it('is byte-identical to a geometry that has never heard of the field', () => {
     const withoutField = composite();
     const withFalse = composite(false);
-    expect(computeStateDocumentDims([withFalse], [])).toEqual(computeStateDocumentDims([withoutField], []));
+    expect(computeStateDocumentDims([withFalse], NO_LINES)).toEqual(computeStateDocumentDims([withoutField], NO_LINES));
   });
 });
 
@@ -81,12 +80,12 @@ describe('composite south-cap ink — non-transparent south', () => {
     // height 71 -> 72; width UNCHANGED (the composite branch's own
     // `hasDivider: true` already contributes the uninset `x + w`, which is
     // the SAME max-X the south cap's `UPath` reaches).
-    expect(computeStateDocumentDims([composite(true)], [])).toEqual({ width: 122, height: 72 });
+    expect(computeStateDocumentDims([composite(true)], NO_LINES)).toEqual({ width: 122, height: 72 });
   });
 
   it('leaves the min corner untouched', () => {
-    const on = computeStateDocumentDims([composite(true)], []);
-    const off = computeStateDocumentDims([composite(false)], []);
+    const on = computeStateDocumentDims([composite(true)], NO_LINES);
+    const off = computeStateDocumentDims([composite(false)], NO_LINES);
     expect(on.width).toBe(off.width);
     expect(on.height).toBe(off.height + 1);
   });
@@ -102,17 +101,16 @@ describe('south-cap ink — leaf scope', () => {
     width: 100,
     height: 50,
     children: [],
-    transitions: [],
     headerLines: [{ text: 's1', width: 20 }],
     ...(southCapInk ? { southCapInk: true } : {}),
   });
 
   it('a plain leaf (flag unset) keeps the rect-only ink: one filled shape, no RoundedContainer', () => {
-    expect(computeStateDocumentDims([leaf(false)], [])).toEqual({ width: 122, height: 71 });
+    expect(computeStateDocumentDims([leaf(false)], NO_LINES)).toEqual({ width: 122, height: 71 });
   });
 
   it('a zoned leaf (dss T3c: name != description, EntityImageState.java:137-142) folds its RoundedSouth path', () => {
     // `renderer-box-zones.ts#leafSouthZoneDrawn` sets the flag; the path is uninset, 1 px past the rect.
-    expect(computeStateDocumentDims([leaf(true)], [])).toEqual({ width: 122, height: 72 });
+    expect(computeStateDocumentDims([leaf(true)], NO_LINES)).toEqual({ width: 122, height: 72 });
   });
 });

@@ -13,6 +13,7 @@ import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
+import { linkNoteText, linkNotePositionOf } from '../../helpers/state-model.js';
 
 function parse(source: string): StateDiagramAST {
   const lines = source
@@ -205,7 +206,7 @@ describe('note #color override', () => {
 describe('note on link', () => {
   it('note on link : text attaches to the last-parsed transition', () => {
     const ast = parse('A --> B\nnote on link : the link note');
-    expect(ast.transitions.find((t) => t.from === 'A' && t.to === 'B')?.linkNote).toBe('the link note');
+    expect(linkNoteText(ast.transitions.find((t) => t.from === 'A' && t.to === 'B'))).toBe('the link note');
   });
 
   it('note on link scoped inside a composite attaches to the inner transition', () => {
@@ -216,7 +217,7 @@ describe('note on link', () => {
       }
     `);
     const s = ast.states.find((st) => st.id === 'S');
-    expect(s?.transitions[0]?.linkNote).toBe('inner link note');
+    expect(linkNoteText(s?.transitions[0])).toBe('inner link note');
   });
 
   it('note on link with no prior transition is "No link defined" (CommandFactoryNoteOnLink, jar-checked)', () => {
@@ -230,13 +231,13 @@ describe('note on link', () => {
 
   it('note on link : text with no explicit position defaults to bottom', () => {
     const ast = parse('A --> B\nnote on link : bottom by default');
-    expect(ast.transitions[0]?.linkNotePosition).toBe('bottom');
+    expect(linkNotePositionOf(ast.transitions[0])).toBe('bottom');
   });
 
   it('note right on link : text captures the explicit position', () => {
     const ast = parse('A --> B\nnote right on link : right side');
-    expect(ast.transitions[0]?.linkNote).toBe('right side');
-    expect(ast.transitions[0]?.linkNotePosition).toBe('right');
+    expect(linkNoteText(ast.transitions[0])).toBe('right side');
+    expect(linkNotePositionOf(ast.transitions[0])).toBe('right');
   });
 
   it('multi-line note on link ... end note accumulates text (fotigo-style)', () => {
@@ -246,8 +247,8 @@ describe('note on link', () => {
       Should be red
       end note
     `);
-    expect(ast.transitions[0]?.linkNote).toBe('Should be red');
-    expect(ast.transitions[0]?.linkNotePosition).toBe('bottom');
+    expect(linkNoteText(ast.transitions[0])).toBe('Should be red');
+    expect(linkNotePositionOf(ast.transitions[0])).toBe('bottom');
   });
 
   it('multi-line note right on link ... end note captures position (tumaba-style)', () => {
@@ -257,8 +258,8 @@ describe('note on link', () => {
       hi1
       end note
     `);
-    expect(ast.transitions[0]?.linkNote).toBe('hi1');
-    expect(ast.transitions[0]?.linkNotePosition).toBe('right');
+    expect(linkNoteText(ast.transitions[0])).toBe('hi1');
+    expect(linkNotePositionOf(ast.transitions[0])).toBe('right');
   });
 
   it('multiple note-on-link blocks attach to their own last-parsed transition', () => {
@@ -273,8 +274,8 @@ describe('note on link', () => {
       end note
     `);
     expect(ast.transitions).toHaveLength(2);
-    expect(ast.transitions[0]?.linkNote).toBe('Should be red');
-    expect(ast.transitions[1]?.linkNote).toBe('Should be blue');
+    expect(linkNoteText(ast.transitions[0])).toBe('Should be red');
+    expect(linkNoteText(ast.transitions[1])).toBe('Should be blue');
   });
 });
 

@@ -15,9 +15,9 @@ import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import {
   drawTransitionLabel,
   transitionLabelDimension,
-  TRANSITION_LABEL_SHAPE,
+  TRANSITION_LABEL_SHAPE_TYPE,
 } from '../../core/svek/image/EntityImageTransitionLabel.js';
-import type { DotInputNodeShape } from '../../core/graph-layout.js';
+import type { ShapeType } from '../../core/svek/ShapeType.js';
 import type { State } from './ast.js';
 import { renderStateRuns } from './renderer-box-runs.js';
 import { legacyLabelColor, legacyTagLabelColor, transitionLabelFont } from './state-arrow-style.js';
@@ -37,18 +37,21 @@ export function transitionLabelBlock(state: State, theme: Theme, measurer: Strin
   return { ...block, font };
 }
 
-/** The DOT node: the block plus the margin (`:89-98`), `shape=rect` (`:135-138`). */
+/** The node: the block plus the margin (`:89-98`), `getShapeType()` RECTANGLE (`:135-138`). */
 export function measureTransitionLabelState(
   state: State,
   theme: Theme,
   measurer: StringMeasurer,
-): { width: number; height: number; shape: DotInputNodeShape } {
-  return { ...transitionLabelDimension(transitionLabelBlock(state, theme, measurer)), shape: TRANSITION_LABEL_SHAPE };
+): { width: number; height: number; shapeType: ShapeType } {
+  return {
+    ...transitionLabelDimension(transitionLabelBlock(state, theme, measurer)),
+    shapeType: TRANSITION_LABEL_SHAPE_TYPE,
+  };
 }
 
 /**
  * `drawU` (`:117-133`): the frame, then each line of the block centred in it, in the arrow style's font colour, the
- * colour the edge label takes too (`state-renderer-transitions.ts#buildInlineLabelMarkup`), with the leaf's
+ * colour core `SvekEdge` gives the edge label too, with the leaf's
  * `<<transition>>` tier above it.
  */
 export function renderTransitionLabel(node: StateNodeGeo, theme: Theme): string {

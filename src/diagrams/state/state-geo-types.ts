@@ -6,6 +6,7 @@
  */
 
 import type { StateKind } from './ast.js';
+import type { FlatSvekLines } from './state-svek-lines.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -56,21 +57,10 @@ export interface StateNodeGeo {
   height: number;
   children: StateNodeGeo[];
   /**
-   * mission G4 S5 (transition-nesting mechanism): the transitions belonging
-   * to THIS node's own svek pass (only ever non-empty for an 'autonom'
-   * composite pass boundary -- a plain leaf or non-autonom `cluster` node
-   * never owns any transitions of its own, since clusters share their
-   * container pass's edges). Rendered as siblings of `children` INSIDE this
-   * node's own `<g>` wrap (`renderer.ts#renderNodeWrapped`), matching jar's
-   * real nesting (`GroupMakerState#getImage` draws a pass's own edges as
-   * direct children of that pass's own image, never at the outer document
-   * level) -- replaces the pre-S5 flat-sibling simplification named in
-   * `renderer-group.ts`'s own "Transitions render as FLAT siblings" doc
-   * comment. jar-verified `bajelo-54-dixe684` (`lnk10`/`lnk11` both nest
-   * inside `Track_FSM`'s own `<g>`, siblings of its entity/cluster children,
-   * not inside the specific entity/cluster their endpoints happen to sit in).
+   * ssd T10: the lines of the pass this composite draws inside (`InnerStateAutonom`), drawn by core `SvekEdge` as
+   * siblings of `children` inside this node's own `<g>` (`SvekResult.java:91-100`; bajelo-54-dixe684).
    */
-  transitions: TransitionGeo[];
+  svekLines?: FlatSvekLines;
   /**
    * mission G4 S2 (mechanism 5): pre-measured header (display/name) line(s)
    * for `kind:'normal'`/`'json'` leaf boxes, or the single short pseudostate
@@ -130,29 +120,26 @@ export interface StateNodeGeo {
   /**
    * mission G4 S6, mechanism 13: for a CONCURRENT-region-owning composite
    * ONLY (`state X { region1 -- region2 -- ... }`) -- the SAME content as
-   * `children`/`transitions` (which stay a flat, region-order concatenation,
-   * unchanged in shape, for `layout-ink-extent.ts#addNodeInk`'s and
-   * `renderer-uid.ts#buildStateUidPlan`'s existing flat walks) but GROUPED
+   * `children` (which stays a flat, region-order concatenation, for
+   * `layout-ink-extent.ts#addNodeInk`'s and
+   * `renderer-uid.ts#buildStateUidPlan`'s flat walks) but GROUPED
    * per stacked region, so `renderer.ts#renderNodeWrapped` can interleave
-   * each region's own states+transitions and draw a dashed `separators`
+   * each region's own states and lines and draw a dashed `separators`
    * line BETWEEN each pair -- jar's real document structure never wraps a
    * region in its own `<g>` (`ConcurrentStates.java#drawU` draws each
    * `inner`'s content directly, then the separator, in a single flat
    * sequence inside the OWNING composite's own image) -- `undefined` for
-   * every non-concurrent node. The SAME `StateNodeGeo`/`TransitionGeo`
-   * object instances appear in both `concurrentRegions[i].children`/
-   * `.transitions` and the flat `children`/`transitions` arrays
-   * (`state-composite-geo.ts#materializeAutonom` builds the flat arrays BY
-   * CONCATENATING the per-region ones, not the reverse) -- `renderer-uid.ts`'s
-   * `edgeUid` Map is keyed by `TransitionGeo` object IDENTITY, so this
-   * sharing is load-bearing, not an optimization.
+   * every non-concurrent node. The SAME `StateNodeGeo` object instances
+   * appear in both `concurrentRegions[i].children` and the flat `children`
+   * array (`state-composite-geo.ts#materializeAutonom` builds the flat array
+   * BY CONCATENATING the per-region ones, not the reverse).
    */
   concurrentRegions?: readonly StateRegionGeo[];
   /** mission G4 S6, mechanism 13: dashed separator lines between stacked
    *  concurrent regions (`ConcurrentStates.java#Separator.drawSeparator`,
    *  `stroke-width:1.5;stroke-dasharray:8,10;`) -- length `concurrentRegions!.
    *  length - 1`, absolute (already dx/dy-shifted into this node's own
-   *  coordinate frame, same convention as `children`/`transitions`).
+   *  coordinate frame, same convention as `children`).
    *  `undefined` for every non-concurrent node. */
   separators?: readonly StateSeparatorGeo[];
   /**
@@ -347,7 +334,8 @@ export interface StateNodeGeo {
  *  `StateNodeGeo.concurrentRegions`'s own doc comment. */
 export interface StateRegionGeo {
   readonly children: readonly StateNodeGeo[];
-  readonly transitions: readonly TransitionGeo[];
+  /** ssd T10: this region's pass lines (`ConcurrentStates`' inner), drawn by core `SvekEdge`. */
+  readonly svekLines?: FlatSvekLines;
 }
 
 /** One dashed separator line between two stacked concurrent regions -- see
@@ -359,10 +347,6 @@ export interface StateSeparatorGeo {
   readonly y2: number;
 }
 
-import type { TransitionGeo } from './state-transition-geo-types.js';
-
-export type { LabelInkBox, LinkLabelGeo, TransitionGeo } from './state-transition-geo-types.js';
-
 export interface StateGeometry {
   totalWidth: number;
   totalHeight: number;
@@ -372,7 +356,6 @@ export interface StateGeometry {
   /** stdd T4a -- `StateDiagramAST.scale`, for the fragment's `scaleSpec`. */
   scale?: ScaleSpec;
   states: StateNodeGeo[];
-  transitions: TransitionGeo[];
   /**
    * mission G4 S14: `StateDiagramAST.concurrentGlobalIds`, carried through
    * layout unchanged so the renderer can translate a CONC-region pseudo-
@@ -412,4 +395,6 @@ export interface StateGeometry {
    * frame, the frame a framed body is drawn in. Set by the flat pipeline.
    */
   originShift?: { readonly x: number; readonly y: number };
+  /** ssd T9/T10: the root pass's lines, drawn by core `SvekEdge` (`state-svek-lines.ts`). */
+  flatLines?: FlatSvekLines;
 }

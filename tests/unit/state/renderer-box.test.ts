@@ -29,7 +29,6 @@ function makeNode(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
     width: 101.5625,
     height: 50,
     children: [],
-    transitions: [],
     headerLines: [{ text: 'state1', width: 81.5625 }],
     ...overrides,
   };

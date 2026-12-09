@@ -77,7 +77,10 @@ describe('clusterIdOf and printClusters (ClusterDotString.java:79-170)', () => {
         .leafs()
         .find((e) => e.getName() === name)!
         .getUid();
-    const { clusters, specialPoints } = printClusters(bibliotekon, 'ACTIVITY', false);
+    const { clusters, specialPoints } = printClusters(bibliotekon, 'ACTIVITY', false, {
+      skinParam: diagram.getSkinParam(),
+      stringBounder: SEAMS.stringBounder,
+    });
     expect(clusters.map((c) => [c.id, c.nodeIds, c.innerMarginLevels, c.parentId])).toEqual([
       ['cluster1', [uidOf('start'), uidOf('A')], 1, undefined],
       ['cluster2', [uidOf('B')], 1, undefined],

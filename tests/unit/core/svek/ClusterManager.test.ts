@@ -3,6 +3,7 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterManager.java:40-74
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:161-180, 258-264
  */
+import { Rankdir } from '../../../../src/core/klimt/geom/Rankdir.js';
 import { describe, it, expect } from 'vitest';
 import { IllegalStateException } from '../../../../src/core/real/AbstractReal.js';
 import { Bibliotekon } from '../../../../src/core/svek/Bibliotekon.js';
@@ -36,6 +37,7 @@ function diagram(swimlanes: boolean): ClusterLayoutDiagram {
         throw new Error('the cluster reads no style in these tests');
       },
       swimlanes: () => swimlanes,
+      getRankdir: () => Rankdir.TOP_TO_BOTTOM,
     }),
   };
 }
@@ -90,6 +92,7 @@ describe('ClusterManager (ClusterManager.java:40-74)', () => {
       getUid: () => 'n1',
       getEntityPosition: () => EntityPosition.NORMAL,
       setCluster: (c) => seen.push(c),
+      getRectangleArea: () => ({ minX: 0, minY: 0, maxX: 0, maxY: 0 }),
     };
     manager.openCluster(makeGroup(world, 'g'), HEADER);
     manager.addNode(node);

@@ -3,9 +3,9 @@
  * (`SvekEdge.ts`) takes. Colour, stroke and the label font are read the way `SvekEdge#drawU` and
  * `GraphvizImageBuilder#buildImage` read them: the merged `arrow` style, then the link's own colours.
  *
- * Port-only substitutions: the label and quantifier are drawn from their plain text by `SvekEdge.ts`'s string-based
- * block builder, not from the `create0` block the DOT measured; a head or tail decor other than the plain arrow, or a
- * middle decor other than subset/superset, throws `unported:` (the drawing half's token set).
+ * The label and the quantifiers are the blocks the DOT measured (`labelText`, `startTailText`/`endHeadText`, ssd T9).
+ * Port-only: a head or tail decor other than the plain arrow, or a middle decor other than subset/superset, throws
+ * `unported:` (the drawing half's token set).
  *
  * Moved from `activity-legacy/renderer-edge.ts#edgeInputOf` and `cheneer/renderer-edge.ts#edgeInputOf` (sdc T5).
  *
@@ -14,8 +14,8 @@
  */
 import { ColorType } from '../abel/ColorType.js';
 import type { Link } from '../abel/Link.js';
+import { NoteLinkStrategy } from '../abel/NoteLinkStrategy.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
-import { makeAtomImageResolverFor } from '../creole-atoms-image-resolver.js';
 import { LinkDecor } from '../decoration/LinkDecor.js';
 import { LinkMiddleDecor } from '../decoration/LinkMiddleDecor.js';
 import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
@@ -23,7 +23,6 @@ import { HColorGradient } from '../klimt/color/HColorGradient.js';
 import type { ResolvedColor } from '../klimt/color/HColorSet.js';
 import { HColorSimple } from '../klimt/color/HColorSimple.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
-import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { PositionableImpl } from '../klimt/geom/PositionableImpl.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
@@ -34,19 +33,11 @@ import type { Style } from '../style/Style.js';
 import { ValueNull } from '../style/ValueNull.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import type { MiddleDecor } from './extremity/MiddleCircleDecor.js';
-import { EntityImageNoteLink } from './image/EntityImageNoteLink.js';
 import { manageCollision } from './quantifier-collision.js';
-import type { SvekEdgeEndText, SvekEdgeInput, SvekEdgeLabelNote } from './SvekEdge.js';
+import type { SvekEdgeEndText, SvekEdgeInput } from './SvekEdge.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { SolvedLine } from './svek-edge-solve.js';
-import {
-  arrowSignature,
-  cardinalityFontOf,
-  labelFontOf,
-  labelPlainText,
-  notePositionOf,
-  styleBuilderOf,
-} from './svek-edge-texts.js';
+import { arrowSignature, cardinalityFontOf, labelFontOf, styleBuilderOf } from './svek-edge-texts.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
 import { UnportedError } from './UnportedError.js';
 import { ClassCastException, IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
@@ -137,10 +128,14 @@ function strokeOf(link: Link, style: Style, defaultThickness: UStroke | null): U
   return link.getColors().getSpecificLineStroke() ?? stroke;
 }
 
-/** The decor a `LinkType` side carries as the token `SvekEdge.ts` resolves; only the plain arrow is drawn. */
+/** The decors with no token (`LinkDecor.java:88,96`), under the name `link-decor.ts#lookupDecors1/2` reads. */
+const TOKENLESS_DECORS: ReadonlySet<LinkDecor> = new Set([LinkDecor.ARROW_AND_CIRCLE, LinkDecor.CIRCLE_CROSS]);
+
+/** The decor a `LinkType` side carries as the token `SvekEdge.ts` resolves: the plain arrow and the token-less decors. */
 function decorToken(decor: LinkDecor, arrow: string, link: Link): string | undefined {
   if (decor === LinkDecor.NONE) return undefined;
   if (decor === LinkDecor.ARROW) return arrow;
+  if (TOKENLESS_DECORS.has(decor)) return decor;
   throw new UnportedError(`link decor ${String(decor)} on ${link.getUid()}`);
 }
 
@@ -211,40 +206,26 @@ function quantifierFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeI
   };
 }
 
-/** The `EntityImageNoteLink` merged beside the label. @see SvekEdge.java:310-312 */
-function labelNoteOf(link: Link, skinParam: SvekSkinParam): SvekEdgeLabelNote | undefined {
-  const note = link.getNote();
-  if (note === undefined) return undefined;
-  return {
-    block: new EntityImageNoteLink(note.getDisplay(), note.getColors(), skinParam, styleBuilderOf(link)),
-    position: notePositionOf(note.getPosition()),
-  };
-}
-
-/** The main label, centred on its table; a `note on link` is merged beside it. @see SvekEdge.java:951-954 */
+/**
+ * The main label: `labelText`, the block the DOT table measured (`labelOnly` merged with the `note on link`), drawn at
+ * the table corner. A `HALF_NOT_PRINTED` note's link draws no label text.
+ * @see SvekEdge.java:1002-1005
+ */
 function labelFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
   const { link, texts } = line;
-  const { skinParam } = ctx;
-  const note = labelNoteOf(link, skinParam);
-  // A note with no label text still draws: `labelOnly` is `EMPTY_TEXT_BLOCK` (`SvekEdge.java:281-283`).
-  const text = link.getLabel().isNull ? (note === undefined ? undefined : '') : labelPlainText(link);
-  const { labelDim } = texts;
-  if (text === undefined || labelDim === undefined || solved.labelX === undefined || solved.labelY === undefined)
+  const { labelText, labelDim } = texts;
+  if (labelText === undefined || labelDim === undefined || solved.labelX === undefined || solved.labelY === undefined)
     return {};
+  if (link.getNote()?.getStrategy() === NoteLinkStrategy.HALF_NOT_PRINTED) return {};
   return {
     label: {
-      text,
-      ...(note === undefined ? {} : { note }),
+      block: labelText,
       x: solved.labelX,
       y: solved.labelY,
       w: Math.trunc(labelDim.width),
       h: Math.trunc(labelDim.height),
     },
-    labelFont: labelFontOf(link, ctx.diagramType, skinParam),
-    labelAlignment: skinParam.getDefaultTextAlignment(HorizontalAlignment.CENTER),
-    // eea D2: the label's `create0` reads the diagram's `skinParam` (`SvekEdge.java:286-299`): its sprites, and the
-    // emoji table the registry carries (`Emoji.java:111-118`).
-    resolveAtomImage: makeAtomImageResolverFor(skinParam.getSprites()),
+    labelFont: labelFontOf(link, ctx.diagramType, ctx.skinParam),
   };
 }
 

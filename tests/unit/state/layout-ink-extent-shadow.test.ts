@@ -23,6 +23,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeStateDocumentDims, computeSvekResultGeometry } from '../../../src/diagrams/state/layout-ink-extent.js';
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
+import { NO_LINES } from '../../helpers/state-model.js';
 
 /** `headerLines` is REQUIRED for this derivation to hold: it is what makes
  *  `renderer-box.ts#renderNormal` draw the divider `<line>` whose uninset
@@ -40,7 +41,6 @@ function leaf(shadowing?: number): StateNodeGeo {
     width: 100,
     height: 50,
     children: [],
-    transitions: [],
     headerLines: [{ text: 's1', width: 20 }],
     ...(shadowing !== undefined ? { shadowing } : {}),
   };
@@ -48,33 +48,33 @@ function leaf(shadowing?: number): StateNodeGeo {
 
 describe('addStateBoxInk shadow reservation — computeStateDocumentDims', () => {
   it('reserves no extra ink when shadowing is absent', () => {
-    expect(computeStateDocumentDims([leaf()], [])).toEqual({ width: 122, height: 71 });
+    expect(computeStateDocumentDims([leaf()], NO_LINES)).toEqual({ width: 122, height: 71 });
   });
 
   it('reserves no extra ink when shadowing is explicitly 0', () => {
-    expect(computeStateDocumentDims([leaf(0)], [])).toEqual({ width: 122, height: 71 });
+    expect(computeStateDocumentDims([leaf(0)], NO_LINES)).toEqual({ width: 122, height: 71 });
   });
 
   it('reserves +7 width / +8 height for a shadowing=4 leaf (asymmetric per-axis rule)', () => {
-    expect(computeStateDocumentDims([leaf(4)], [])).toEqual({ width: 129, height: 79 });
+    expect(computeStateDocumentDims([leaf(4)], NO_LINES)).toEqual({ width: 129, height: 79 });
   });
 
   it('scales the reservation with a different shadowing magnitude (shadowing=1 -> +2/+2)', () => {
     // shadow=1: maxX=max(100,100-1+2=101)=101 (+1 vs baseline 100),
     // maxY=max(49,49+2=51)=51 (+2 vs baseline 49) -> width +1, height +2.
-    expect(computeStateDocumentDims([leaf(1)], [])).toEqual({ width: 123, height: 73 });
+    expect(computeStateDocumentDims([leaf(1)], NO_LINES)).toEqual({ width: 123, height: 73 });
   });
 });
 
 describe('addStateBoxInk shadow reservation — computeSvekResultGeometry (the nimana-36-veco708 mechanism)', () => {
   it('reserves no extra ink when shadowing is absent', () => {
-    const geom = computeSvekResultGeometry([leaf()], []);
+    const geom = computeSvekResultGeometry([leaf()], NO_LINES);
     expect(geom.width).toBe(116);
     expect(geom.height).toBe(65);
   });
 
   it('reserves +7 width / +8 height for a shadowing=4 leaf, growing a wrapped autonom pass own reported size', () => {
-    const geom = computeSvekResultGeometry([leaf(4)], []);
+    const geom = computeSvekResultGeometry([leaf(4)], NO_LINES);
     expect(geom.width).toBe(123);
     expect(geom.height).toBe(73);
   });
@@ -100,17 +100,15 @@ describe('addStateBoxInk shadow reservation — composite (children.length > 0) 
           width: 20,
           height: 20,
           children: [],
-          transitions: [],
         },
       ],
-      transitions: [],
       ...(shadowing !== undefined ? { shadowing } : {}),
     };
   }
 
   it('reserves the composite own shadow ink identically to a leaf box', () => {
-    const unshadowed = computeStateDocumentDims([composite()], []);
-    const shadowed = computeStateDocumentDims([composite(4)], []);
+    const unshadowed = computeStateDocumentDims([composite()], NO_LINES);
+    const shadowed = computeStateDocumentDims([composite(4)], NO_LINES);
     expect(shadowed.width).toBe(unshadowed.width + 7);
     expect(shadowed.height).toBe(unshadowed.height + 8);
   });
@@ -149,15 +147,15 @@ describe('addStateBoxInk divider-line precondition on the uninset max-X', () => 
 
   it('uses the uninset x+w when the box draws a divider (headerLines present)', () => {
     const withDivider: StateNodeGeo = { ...base, headerLines: [{ text: 's1', width: 20 }] };
-    expect(computeStateDocumentDims([withDivider], [])).toEqual({ width: 122, height: 71 });
+    expect(computeStateDocumentDims([withDivider], NO_LINES)).toEqual({ width: 122, height: 71 });
   });
 
   it('uses the rect-inset x+w-1 for an empty-description box (no divider drawn)', () => {
     const empty: StateNodeGeo = { ...base, headerLines: [{ text: 's1', width: 20 }], emptyDescription: true };
-    expect(computeStateDocumentDims([empty], [])).toEqual({ width: 121, height: 71 });
+    expect(computeStateDocumentDims([empty], NO_LINES)).toEqual({ width: 121, height: 71 });
   });
 
   it('uses the rect-inset x+w-1 for an unmeasured box (fallback renderer, no divider)', () => {
-    expect(computeStateDocumentDims([{ ...base }], [])).toEqual({ width: 121, height: 71 });
+    expect(computeStateDocumentDims([{ ...base }], NO_LINES)).toEqual({ width: 121, height: 71 });
   });
 });

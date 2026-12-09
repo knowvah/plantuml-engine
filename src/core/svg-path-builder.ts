@@ -63,8 +63,8 @@ export function arcTo(x: number, y: number, radius: number, largeArcFlag: 0 | 1,
  * plain polyline, which is what a degenerate 2-point secant or a
  * hand-constructed test path produces.
  *
- * Shared because `class/renderer-edge.ts#buildPathData` and
- * `state/state-renderer-transitions.ts#buildPathD` were byte-identical
+ * Shared because `class/renderer-edge.ts#buildPathData` and the former
+ * `state/state-renderer-transitions.ts#buildPathD` (retired by #334) were byte-identical
  * copies of this function, and both carried the same unformatted-coordinate
  * defect. Upstream has one path-emission seam (`DotPath`/`UPath` fed to
  * `SvgGraphics#svgPath`), not one per diagram type.

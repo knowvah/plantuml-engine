@@ -31,6 +31,12 @@ const CACHE = join(import.meta.dirname, '../../test-results/dot-cache');
 /** The measurer the oracles' text widths come from (`-DPLANTUML_DETERMINISTIC_TEXT=true`). */
 export const MEASURER = new DeterministicMeasurer();
 
+/**
+ * Budget for a test that lays out every legacy activity golden (~225) in one case. On a CI shard with coverage on these
+ * run 6.7-9 s (PRs #337 and #341), past vitest's 5 s default.
+ */
+export const ALL_GOLDENS_TIMEOUT_MS = 60_000;
+
 /** The source of a cached row (`in.puml`), as written. */
 export function rowSource(bucket: string, slug: string): string {
   return readFileSync(join(CACHE, bucket, slug, 'in.puml'), 'utf8');

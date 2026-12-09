@@ -114,7 +114,8 @@ class Builder {
         cl1,
         cl2,
         type,
-        LinkArg.build(Display.NULL, t.length ?? 2),
+        // The parse's raw label (`newLink`, `CommandLinkStateCommon.java:186`): a hand-built AST carries its parts.
+        LinkArg.build(labelOf(t), t.length ?? 2),
       );
       if (t.direction === 'left' || t.direction === 'up') link = link.getInv();
       this.diagram.addLink(link);
@@ -132,9 +133,16 @@ class Builder {
   }
 }
 
-/** Builds and binds the core model of a hand-built AST (see the file doc). Returns `ast`. */
+/** The link label, one display line per text line, `Display.NULL` when the transition has none. */
+function labelOf(t: Transition): Display {
+  const text = transitionLabelText(t);
+  return text === undefined ? Display.NULL : Display.create(text.split('\n'));
+}
+
+/** Builds and binds the core model of a hand-built AST (see the file doc), and sets `ast.diagram`. Returns `ast`. */
 export function withStateModel(ast: StateDiagramAST): StateDiagramAST {
   const builder = new Builder(createStateDiagram({ lines: [] }, new PreprocessingArtifact()));
+  ast.diagram = builder.diagram;
   builder.addStates(ast.states);
   builder.addTransitions(ast.transitions);
   builder.addScopedTransitions(ast.states);
@@ -165,4 +173,46 @@ export function withStateModel(ast: StateDiagramAST): StateDiagramAST {
     }
   }
   return ast;
+}
+
+/** An ink walk's lines when the geometry under test draws none (`layout-ink-transition.ts#InkLines`). */
+export const NO_LINES = { linesInk: undefined } as const;
+
+/** The text of the core `CucaNote` a `note on link` put on `t.link` (`CommandFactoryNoteOnLink.java:217-218`),
+ *  one display line per `\n`. */
+export function linkNoteText(t: Transition | undefined): string | undefined {
+  const note = t?.link?.getNote();
+  return note?.getDisplay().asList().map(String).join('\n');
+}
+
+/** The `Position` of that note, lower-cased as the parser's `NotePosition` names it. */
+export function linkNotePositionOf(t: Transition | undefined): string | undefined {
+  return t?.link?.getNote()?.getPosition().toLowerCase();
+}
+
+/** The AST ids of every state (any depth, regions included) and note whose core entity is hidden (`Entity#isHidden`,
+ *  `Entity.java:434-446`: `HideOrShow`, a single-link note's host, the parent chain). */
+export function hiddenStateIds(ast: StateDiagramAST): Set<string> {
+  const out = new Set<string>();
+  const walk = (states: readonly State[]): void => {
+    for (const s of states) {
+      if (s.entity?.isHidden() === true) out.add(s.id);
+      walk(s.children);
+      for (const region of s.concurrentRegions) walk(region);
+    }
+  };
+  walk(ast.states);
+  for (const n of ast.notes ?? []) if (n.entity?.isHidden() === true) out.add(n.id);
+  return out;
+}
+
+/** Guard/action/plain label text for a transition, as the parser builds a link's label (the AST's `label`, else
+ *  `[guard] / action`). Moved here from `src/diagrams/state/state-endpoint-ids.ts`: no production code reads it
+ *  since state's link labels come from the core link (#334). */
+function transitionLabelText(t: Transition): string | undefined {
+  if (t.label !== undefined) return t.label;
+  if (t.guard !== undefined && t.action !== undefined) return `[${t.guard}] / ${t.action}`;
+  if (t.guard !== undefined) return `[${t.guard}]`;
+  if (t.action !== undefined) return `/ ${t.action}`;
+  return undefined;
 }

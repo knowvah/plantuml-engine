@@ -20,6 +20,7 @@ import type { StringBounder } from '../klimt/font/StringBounder.js';
 import { IllegalArgumentException, IllegalStateException } from '../real/AbstractReal.js';
 import type { Bibliotekon, BibliotekonLine } from './Bibliotekon.js';
 import { CENTER_ID } from './Cluster.js';
+import { usePortP } from '../abel/EntityPosition.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import type { DotPath } from '../klimt/shape/DotPath.js';
 import { appendLine } from './svek-edge-dot-line.js';
@@ -51,6 +52,14 @@ export class SvekEdgeLine implements BibliotekonLine {
   readonly texts: EdgeTexts;
   readonly startUid: string;
   readonly endUid: string;
+  /** `startUid.getPrefix()`. @see SvekEdge.java:551-553 */
+  readonly startUidPrefix: string;
+  /**
+   * The ends as the seam names them: a `forPort` end (`usePortP`, `Link.java:227-231`) by its bare uid, since the
+   * emitter writes the `:P` from the node's `isPort` (`svek-dot-emit.ts#edgeRef`); any other end as `getFullString`.
+   */
+  readonly dotStartId: string;
+  readonly dotEndId: string;
   readonly ltail: ClusterLayout | undefined;
   readonly lhead: ClusterLayout | undefined;
   readonly lineColor: number;
@@ -58,6 +67,10 @@ export class SvekEdgeLine implements BibliotekonLine {
   readonly startTailColor: number;
   readonly endHeadColor: number;
   private solved: SolvedLine | undefined;
+  /** Set while printing a cluster with entry/exit points; `solveLine` fits it first. @see SvekEdge.java:158 */
+  private projectionCluster: ClusterLayout | undefined;
+  /** @see SvekEdge.java:142 */
+  private readonly stringBounder: StringBounder;
   /** @see SvekEdge.java:157 */
   private opale = false;
   /** The translation `moveDelta` accumulates; the drawing half is drawn under it. @see SvekEdge.java:1272-1275 */
@@ -72,8 +85,13 @@ export class SvekEdgeLine implements BibliotekonLine {
 
     this.id = id;
     this.link = link;
-    this.startUid = link.getEntityPort1(bibliotekon).getFullString();
-    this.endUid = link.getEntityPort2(bibliotekon).getFullString();
+    const port1 = link.getEntityPort1(bibliotekon);
+    const port2 = link.getEntityPort2(bibliotekon);
+    this.startUid = port1.getFullString();
+    this.startUidPrefix = port1.getPrefix();
+    this.endUid = port2.getFullString();
+    this.dotStartId = usePortP(link.getEntity1().getEntityPosition()) ? port1.getPrefix() : this.startUid;
+    this.dotEndId = usePortP(link.getEntity2().getEntityPosition()) ? port2.getPrefix() : this.endUid;
     this.ltail = this.startUid.startsWith(CENTER_ID) ? getCluster2(bibliotekon, link.getEntity1()) : undefined;
     this.lhead = this.endUid.startsWith(CENTER_ID) ? getCluster2(bibliotekon, link.getEntity2()) : undefined;
 
@@ -83,6 +101,12 @@ export class SvekEdgeLine implements BibliotekonLine {
     this.startTailColor = colorSequence.getValue();
     this.endHeadColor = colorSequence.getValue();
     this.texts = buildEdgeTexts(link, ctx);
+    this.stringBounder = ctx.stringBounder;
+  }
+
+  /** @see SvekEdge.java:1309-1312 */
+  setProjectionCluster(cluster: ClusterLayout): void {
+    this.projectionCluster = cluster;
   }
 
   /** @see SvekEdge.java:409-411 */
@@ -105,8 +129,13 @@ export class SvekEdgeLine implements BibliotekonLine {
     return getVerticalDzeta(this, stringBounder);
   }
 
-  /** Reads this line's spline and label positions from the layout. @see SvekEdge.java:675-824 */
+  /**
+   * Reads this line's spline and label positions from the layout. The projection cluster takes its entry/exit box
+   * before the path is clipped to `lhead`/`ltail` (`SvekEdge.java:712-722`).
+   * @see SvekEdge.java:675-824
+   */
   solveLine(edge: DotLayoutResult['edges'][number]): void {
+    this.projectionCluster?.manageEntryExitPoint(this.stringBounder);
     this.solved = solveLine(edge, this.ltail, this.lhead);
     if (!this.isOpalisable()) this.setOpale(false);
   }

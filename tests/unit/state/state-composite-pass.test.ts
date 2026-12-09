@@ -1,6 +1,10 @@
 /**
- * Mission G5/C1, sites 2 and 3, LANDED via G8/T2 -- `state-composite-pass.ts
- * #addLevelEdges` (site 2) and `#sweepOrphanEdges` (site 3) measure
+ * ssd T10: the two state builders named below are gone; core `GraphvizImageBuilder` writes every edge, and these
+ * cases now pin core's DOT edges (`captureStatePasses`).
+ *
+ * Mission G5/C1, sites 2 and 3, LANDED via G8/T2 -- the former
+ * `state-composite-pass.ts#addLevelEdges` (site 2) and `#sweepOrphanEdges`
+ * (site 3), retired by #334 (now core `SvekEdge` labels), measure
  * transition-label text at upstream's `FontParam.ARROW` default size (13),
  * not `theme.fontSize` (14) — every assertion below is jar-verified (real
  * oracle `textLength` values from `in.svg`). (Site 2 is also the S13
@@ -14,7 +18,7 @@
  * edge label actually needs) was not yet closed. G8/T2 closes that
  * companion gap atomically alongside this fix: the FIXEDSIZE edge-label
  * box reservation (`graph-layout-build.ts#addEdges`) + the jar-faithful
- * centre->anchor placement (`state-transition-label.ts`) + the ink-walk
+ * centre->anchor placement (the former `state-transition-label.ts`) + the ink-walk
  * `labelInk` box fold (`layout-ink-extent.ts#computeSvekResultGeometry`)
  * + the jar-derived relaxation of `state-composite-cluster.ts`'s title-
  * eligibility guard together reproduce jar's real composite sizing, so
@@ -27,18 +31,18 @@
  * exercises BOTH call sites in one diagram:
  *   - `no --> yes : go to yes` / `yes --> no : go to no` are declared at
  *     the diagram's TOP scope, both endpoints top-level states — resolved
- *     directly by `addLevelEdges('', ast.transitions, ...)` (site 2's own
- *     top-level call, `state-composite-pass.ts`'s last two lines).
+ *     directly by the former `addLevelEdges('', ast.transitions, ...)` (site 2's
+ *     own top-level call, `state-composite-pass.ts`'s last two lines).
  *   - `yesno --> yesyes : go to yes-yes` / `yesyes --> yesno : go to
  *     yes-no` are declared OUTSIDE the `yes { ... }` block but nested
- *     inside it (real endpoints), so `addLevelEdges` never claims them at
+ *     inside it (real endpoints), so the former `addLevelEdges` never claimed them at
  *     any scope — they land in `ctx.pool` and are picked up by
- *     `sweepOrphanEdges` (site 3) at whichever pass boundary first sees
+ *     the former `sweepOrphanEdges` (site 3) at whichever pass boundary first sees
  *     both endpoints resolved.
  *
  * `bemena-23-zebu249`'s `Configuring { ... NewValuePreview --> NewValueSelection
  * : EvNewValueSaved }` block additionally covers site 2 for a NON-top-level
- * scope call (`state-composite-cluster.ts`'s `addLevelEdges(s.id, ...)`) —
+ * scope call (`state-composite-cluster.ts`'s former `addLevelEdges(s.id, ...)`) —
  * the exact S13 founding-evidence call site.
  */
 import { describe, it, expect } from 'vitest';
@@ -91,7 +95,7 @@ const reserved = (measuredWidth: number): number => Math.floor(measuredWidth + 2
 // New-jar widths (seam #4 v2, spaces 3.575 @13): nimana-36-veco708 in.svg
 // textLength 52.65 / 77.188 / 71.419 (3-decimal rounding of 52.65 / 77.1875 /
 // 71.4187).
-describe('state-composite-pass.ts addLevelEdges — site 2, top-level scope call', () => {
+describe('composite state edges (former addLevelEdges) — site 2, top-level scope call', () => {
   const graphs = captureAll(readPuml('nimana-36-veco708'));
 
   it('measures "go to yes" at font-size 13 (jar-exact 52.65px), not 14', () => {
@@ -108,7 +112,7 @@ describe('state-composite-pass.ts addLevelEdges — site 2, top-level scope call
   });
 });
 
-describe('state-composite-pass.ts addLevelEdges — non-top-level scope call (bemena-23-zebu249, S13 founding evidence)', () => {
+describe('composite state edges (former addLevelEdges) — non-top-level scope call (bemena-23-zebu249, S13 founding evidence)', () => {
   const graphs = captureAll(readPuml('bemena-23-zebu249'));
 
   it('measures "EvNewValueSaved" at font-size 13 (jar-exact 111.475px), not 14 (120.05px)', () => {
@@ -120,7 +124,7 @@ describe('state-composite-pass.ts addLevelEdges — non-top-level scope call (be
   });
 });
 
-describe('state-composite-pass.ts sweepOrphanEdges — site 3', () => {
+describe('composite state edges (former sweepOrphanEdges) — site 3', () => {
   const graphs = captureAll(readPuml('nimana-36-veco708'));
 
   it('measures "go to yes-yes" at font-size 13 (jar-exact 77.1875px), not 14', () => {

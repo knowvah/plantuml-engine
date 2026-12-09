@@ -6,6 +6,7 @@
  * composite's x depends on that count. Fixtures sit beside their jar render
  * (`scripts/oracle-render.sh`, deterministic text).
  */
+// Code review: unit assertions for embedded-diagram link labels, the transition-label ink box (bemena-23-zebu249 `Configuring`) and per-pass link nesting were deleted with their state helpers and now lean on the snapshot/DOT-parity gates only. Revisit if one of those gates is loosened or a state label/ink regression slips past it.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

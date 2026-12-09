@@ -17,12 +17,13 @@ import { CreoleMode } from '../../klimt/creole/CreoleMode.js';
 import { Display } from '../../klimt/creole/Display.js';
 import { bridgeFontConfiguration } from '../../klimt/font/FontConfigurationBridge.js';
 import type { StringBounder } from '../../klimt/font/StringBounder.js';
-import { HorizontalAlignment } from '../../klimt/geom/HorizontalAlignment.js';
+import { drawHorizontalAlignment, HorizontalAlignment } from '../../klimt/geom/HorizontalAlignment.js';
 import type { XDimension2D } from '../../klimt/geom/XDimension2D.js';
 import type { TextBlock } from '../../klimt/shape/TextBlock.js';
+import { UEllipse } from '../../klimt/shape/UEllipse.js';
 import { ULine } from '../../klimt/shape/ULine.js';
 import { URectangle } from '../../klimt/shape/URectangle.js';
-import type { UGraphic } from '../../klimt/UGraphic.js';
+import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { Style } from '../../style/Style.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
@@ -37,8 +38,27 @@ import { applyBack, applyFore, asPaintColor, entityGroup, inGroup } from './leaf
 const MIN_WIDTH = 50;
 const MIN_HEIGHT = 50;
 
+/** The OO symbol's two rings and their link. @see EntityImageState.java:71-74 */
+const SMALL_RADIUS = 3;
+const SMALL_LINE = 3;
+const SMALL_MARGIN_X = 7;
+const SMALL_MARGIN_Y = 4;
+
+/**
+ * The OO symbol: two small rings joined by a line, its right/bottom edge inset from `(xSymbol, ySymbol)`.
+ * `InnerStateAutonom#drawU` draws it at the composite's bottom-right corner.
+ * @see EntityImageState.java:174-181
+ */
+export function drawSymbol(ug: UGraphic, xSymbol0: number, ySymbol0: number): void {
+  const xSymbol = xSymbol0 - (4 * SMALL_RADIUS + SMALL_LINE + SMALL_MARGIN_X);
+  const ySymbol = ySymbol0 - (2 * SMALL_RADIUS + SMALL_MARGIN_Y);
+  const small = UEllipse.build(2 * SMALL_RADIUS, 2 * SMALL_RADIUS);
+  ug.apply(new UTranslate(xSymbol, ySymbol)).draw(small);
+  ug.apply(new UTranslate(xSymbol + SMALL_LINE + 2 * SMALL_RADIUS, ySymbol)).draw(small);
+  ug.apply(new UTranslate(xSymbol + 2 * SMALL_RADIUS, ySymbol + SMALL_LINE)).draw(ULine.hline(SMALL_LINE));
+}
+
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
-type UGraphicWithUrl = UGraphic & Partial<{ startUrl(url: Url): void; closeUrl(): void }>;
 
 /** @see EntityImageState.java:56 */
 export class EntityImageState extends AbstractEntityImage implements IEntityImage {
@@ -115,7 +135,7 @@ export class EntityImageState extends AbstractEntityImage implements IEntityImag
   }
 
   private drawBody(ug0: UGraphic): void {
-    const withUrl = ug0 as UGraphicWithUrl;
+    const withUrl = ug0 as UGraphicWithUrl<Url>;
     if (this.url !== undefined) withUrl.startUrl?.(this.url);
 
     const stringBounder = ug0.getStringBounder();
@@ -141,10 +161,10 @@ export class EntityImageState extends AbstractEntityImage implements IEntityImag
     const xDesc = (dimTotal.getWidth() - dimName.getWidth()) / 2;
     this.name.drawU(ug.apply(new UTranslate(xDesc, ENTITY_IMAGE_MARGIN)));
 
-    drawAligned(
+    drawHorizontalAlignment(
+      this.styleDescription.getHorizontalAlignment() ?? HorizontalAlignment.LEFT,
       ug,
       this.fields,
-      this.styleDescription.getHorizontalAlignment() ?? HorizontalAlignment.LEFT,
       { x: ENTITY_IMAGE_MARGIN, y: yLine + ENTITY_IMAGE_MARGIN_LINE },
       dimTotal.getWidth(),
     );
@@ -163,22 +183,4 @@ function sameColor(a: object, b: object): boolean {
   return (
     a === b || String((a as { asString(): string }).asString()) === String((b as { asString(): string }).asString())
   );
-}
-
-/** `HorizontalAlignment#draw(ug, tb, xpadding, ypadding, width)`. @see HorizontalAlignment.java:79-90 */
-function drawAligned(
-  ug: UGraphic,
-  block: TextBlock,
-  alignment: HorizontalAlignment,
-  padding: { x: number; y: number },
-  width: number,
-): void {
-  if (alignment === HorizontalAlignment.LEFT) {
-    block.drawU(ug.apply(new UTranslate(padding.x, padding.y)));
-    return;
-  }
-  const dim = block.calculateDimension(ug.getStringBounder());
-  if (alignment === HorizontalAlignment.RIGHT)
-    block.drawU(ug.apply(new UTranslate(width - dim.getWidth() - padding.x, padding.y)));
-  else block.drawU(ug.apply(new UTranslate((width - dim.getWidth()) / 2, padding.y)));
 }

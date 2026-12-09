@@ -5,8 +5,9 @@
  * `getSNames()` is `package_` (`Cluster.java:451-457`).
  *
  * Port-only: `group.getColors().mute(skinParam)`'s muted builder is the diagram's; the group's own LINE and BACK colours
- * reach `Cluster#drawU` as overrides. Every group this driver prints is a `PACKAGE` with no `USymbol` (`printGroup`
- * refuses any other type).
+ * reach `Cluster#drawU` as overrides. `printGroup` prints `PACKAGE` and `STATE` groups; state draws its clusters itself
+ * (ssd D3) and reads only `getMagneticBorder` here, which is `MagneticBorderNone` for a group with no `USymbol` that is
+ * not a `PACKAGE` (`Cluster.java:889-892`).
  *
  * Moved from `activity-legacy/renderer-cluster.ts` (sdc T8).
  *
@@ -14,6 +15,7 @@
  */
 import { ColorType } from '../abel/ColorType.js';
 import type { Entity } from '../abel/Entity.js';
+import { GroupType } from '../abel/GroupType.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 import { HColorGradient } from '../klimt/color/HColorGradient.js';
@@ -98,7 +100,7 @@ export function buildCluster(cluster: ClusterLayout, diagramType: DiagramType, s
   const style = clusterStyleOf(group, diagramType, skinParam);
   const header = cluster.getClusterHeader();
   const box = cluster.getRectangleArea();
-  if (box === undefined) throw new IllegalStateException('IllegalStateException: the cluster is not solved');
+  if (box === undefined) throw new IllegalStateException('the cluster is not solved');
   return new Cluster(
     groupInfoOf(group),
     {
@@ -113,13 +115,18 @@ export function buildCluster(cluster: ClusterLayout, diagramType: DiagramType, s
       ...swimlaneTitle(cluster, useSwimlanes(diagramType, skinParam)),
     },
     styleDefaultsOf(style, skinParam),
-    {
-      symbol: null,
-      packageGroup: true,
-      packageStyle: group.getPackageStyle() ?? null,
-      defaultPackageStyle: packageStyleOf(skinParam),
-      stereoAlignment:
-        horizontalAlignmentFromString(skinParam.getValue('stereotypealignment')) ?? HorizontalAlignment.CENTER,
-    },
+    symbolOptionsOf(group, skinParam),
   );
+}
+
+/** The group's symbol, package style and stereotype alignment, as `Cluster`'s constructor reads them. */
+function symbolOptionsOf(group: Entity, skinParam: SvekSkinParam) {
+  return {
+    symbol: group.getUSymbol() ?? null,
+    ...(group.getGroupType() === GroupType.PACKAGE ? { packageGroup: true as const } : {}),
+    packageStyle: group.getPackageStyle() ?? null,
+    defaultPackageStyle: packageStyleOf(skinParam),
+    stereoAlignment:
+      horizontalAlignmentFromString(skinParam.getValue('stereotypealignment')) ?? HorizontalAlignment.CENTER,
+  };
 }

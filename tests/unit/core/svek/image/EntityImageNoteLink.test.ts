@@ -4,13 +4,13 @@
  *
  * The fontFamily-only call shape (no `pureText` strategy) is the state
  * engine's former call -- `state-dot-graph.ts`/`state-composite-edge-label
- * .ts` each used to build this dimension privately via a raw `\n` split +
+ * .ts` (both retired by #334) each used to build this dimension privately via a raw `\n` split +
  * flat `measurer.measure` per line, then the SAME Opale/Rose padding this
  * module now applies via `roseNoteDim`. Pinned against `fotigo-12-gufu949`
  * (`test-results/dot-cache/state/fotigo-12-gufu949/in.puml`), whose two
  * `note on link` bodies are "Should be red" / "Should be blue" at the note
  * font (13pt, `sans-serif` -- `defaultTheme.fontFamily`) -- the SAME
- * fixture `state-dot-graph.ts`'s own former doc comment cited (oracle
+ * fixture the retired `state-dot-graph.ts`'s own former doc comment cited (oracle
  * `WIDTH="104"`/`WIDTH="110"`, `HEIGHT="33"` both, after the DOT-gate's own
  * `Math.floor`, which this test does not apply -- it pins the RAW
  * `measureLinkNoteDim` output the DOT gate floors downstream).
@@ -31,7 +31,7 @@ const FONT_FAMILY = 'sans-serif';
 /** `Rose.java:65-66` -- `paddingX`/`paddingY`, both 5. */
 const ROSE_NOTE_PADDING = 5;
 
-/** State's own former formula (`state-dot-graph.ts:172-181`'s pre-T6 body),
+/** State's own former formula (the retired `state-dot-graph.ts:172-181`'s pre-T6 body),
  *  reproduced here from the SAME cited constants so the pin below asserts
  *  independently of the port rather than re-deriving it. */
 function stateFormerDim(text: string): { width: number; height: number } {

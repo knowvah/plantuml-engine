@@ -18,6 +18,8 @@ import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
 export interface SvekSkinParam extends LeafImageSkinParam {
   /** `wrapmessagewidth`, then `maxmessagesize`. @see SkinParam.java:970-976 */
   maxMessageSize(): LineBreakStrategy;
+  /** `getAsInt("classAttributeIconSize", 10)`: a link label's visibility icon size. @see SkinParam.java:583-585 */
+  classAttributeIconSize(): number;
   /** `getHtmlColor(ColorParam.background, null, false)`, else the document style's. @see SkinParam.java:314-321 */
   getBackgroundColor(): HColor;
   /** `getThickness(param, null)`: `<param>thickness` as a plain stroke. @see SkinParam.java (`getThickness`) */
