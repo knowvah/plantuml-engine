@@ -46,6 +46,7 @@ import { BOOTSTRAP_SPRITE_SPLIT, PACKAGE_SPECS } from '../../scripts/build-stdli
 import type { SpriteSplitManifest } from '../../scripts/split-sprite-bundle/split.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
+import { packResultOf } from '../helpers/npm-pack-result.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PACKAGES_DIR = join(REPO_ROOT, 'packages');
@@ -90,12 +91,7 @@ function npmPackDryRun(): PackResult {
       cwd: join(PACKAGES_DIR, PACKAGE_DIR),
       encoding: 'utf8',
     });
-    const parsed = JSON.parse(stdout) as PackResult[];
-    const result = parsed[0];
-    if (result === undefined) {
-      throw new Error(`npm pack --dry-run produced no output for packages/${PACKAGE_DIR}`);
-    }
-    return result;
+    return packResultOf<PackResult>(stdout, PACKAGE_DIR);
   });
 }
 

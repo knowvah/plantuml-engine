@@ -35,6 +35,7 @@ import { stdlibStore, withStdlib, type BundleData } from '../../src/core/tim/Std
 import { renderSync } from '../../src/index.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
+import { packResultOf } from '../helpers/npm-pack-result.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ASSETS_STDLIB_DIR = join(REPO_ROOT, 'assets', 'stdlib');
@@ -363,12 +364,7 @@ function npmPackDryRun(packageDir: string): PackResult {
       cwd: join(PACKAGES_DIR, packageDir),
       encoding: 'utf8',
     });
-    const parsed = JSON.parse(stdout) as PackResult[];
-    const result = parsed[0];
-    if (result === undefined) {
-      throw new Error(`npm pack --dry-run produced no output for packages/${packageDir}`);
-    }
-    return result;
+    return packResultOf<PackResult>(stdout, packageDir);
   });
 }
 
