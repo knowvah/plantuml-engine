@@ -78,6 +78,12 @@ export interface RenderSequencerDeps {
   renderSync: (src: string, store: PlaygroundIncludeStore) => string;
   /** The library's async path, whose own error page covers every other failure (`render`). */
   renderAsync: (src: string) => Promise<string>;
+  /**
+   * The library's async path with an image provider (`render` with
+   * `imageProvider`): the only path that fetches `<img:http(s)://…>` sources,
+   * because `renderSync` cannot await (`src/core/remote-image-prefetch.ts`).
+   */
+  renderRemote: (src: string) => Promise<string>;
 }
 
 /**
@@ -90,13 +96,19 @@ export interface RenderSequencerDeps {
  *   error page, and the playground reports it in the error pane instead.
  * - Any other rejection from `prepare` goes to `renderAsync`, whose catch draws
  *   the library's own error page (`src/index.ts`, `render`).
+ * - With `remoteImages` on, the whole render goes through `renderRemote`,
+ *   which resolves includes and fetches remote images itself.
  */
 export function createRenderSequencer(
   deps: RenderSequencerDeps,
-): (src: string) => Promise<PlaygroundResult | undefined> {
+): (src: string, remoteImages?: boolean) => Promise<PlaygroundResult | undefined> {
   let latest = 0;
-  return async (src) => {
+  return async (src, remoteImages = false) => {
     const id = ++latest;
+    if (remoteImages) {
+      const svg = await deps.renderRemote(src);
+      return id === latest ? { svg, error: '' } : undefined;
+    }
     let store: PlaygroundIncludeStore;
     try {
       store = await deps.prepare(src);
