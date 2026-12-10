@@ -4,6 +4,7 @@ import { ref, onMounted, watch } from 'vue';
 // Aliased in .vitepress/config.ts to the real library source (src/index.ts,
 // D2), so the playground always runs exactly what ships.
 import { prepareIncludeStore, render, renderSync } from '@knowvah/plantuml-engine';
+import { createNetworkImageProvider } from '@knowvah/plantuml-engine/image-providers';
 import { createRenderSequencer, playgroundRegistry } from './playground-render';
 // Client-side PlantUML syntax highlighting, reusing the SAME grammar the docs
 // code blocks use (single source of truth). Shiki runs in the browser here
@@ -96,10 +97,15 @@ function syncScroll(e: Event): void {
 // #172). Each bundle's chunk loads on first use; remote bundles fetch from
 // `/stdlib/<bundle>/`, filled by docs-site/copy-stdlib-assets.mjs.
 const stdlibRegistry = playgroundRegistry(import.meta.env.BASE_URL);
+// Off by default: with it on, every render fetches each `<img:http(s)://…>`
+// source over the network instead of drawing the jar's "Cannot decode" text.
+const remoteImages = ref(false);
+const imageProvider = createNetworkImageProvider();
 const renderLatest = createRenderSequencer({
   prepare: (src) => prepareIncludeStore(src, { stdlibRegistry }),
   renderSync: (src, includeStore) => renderSync(src, { includeStore }),
   renderAsync: (src) => render(src, { stdlibRegistry }),
+  renderRemote: (src) => render(src, { stdlibRegistry, imageProvider }),
 });
 let renderId = 0;
 
@@ -110,7 +116,7 @@ async function renderNow(): Promise<void> {
   const id = ++renderId;
   pending.value = true;
   try {
-    const result = await renderLatest(source.value);
+    const result = await renderLatest(source.value, remoteImages.value);
     // undefined: a newer render started while this one awaited, so drop it.
     if (result !== undefined) {
       svg.value = result.svg;
@@ -217,6 +223,7 @@ async function exportPng(): Promise<void> {
 }
 
 watch(svg, fitSvg, { flush: 'post' });
+watch(remoteImages, () => void renderNow());
 
 watch(source, () => {
   paintHighlight();
@@ -229,6 +236,10 @@ watch(source, () => {
     <div class="pu-toolbar">
       <span v-if="pending" class="pu-pending" role="status">Loading stdlib…</span>
       <span v-if="exportError" class="pu-export-error" role="alert">{{ exportError }}</span>
+      <label class="pu-remote-images">
+        <input v-model="remoteImages" type="checkbox" />
+        Fetch remote images
+      </label>
       <div class="pu-export">
         <button type="button" :disabled="!svg || !!error" @click="exportSvg">Export SVG</button>
         <button type="button" :disabled="!svg || !!error" @click="exportPng">Export PNG</button>
@@ -272,6 +283,12 @@ watch(source, () => {
   background: var(--vp-c-bg-soft);
   border-bottom: 1px solid var(--vp-c-divider);
   font-size: 0.85rem;
+}
+.pu-remote-images {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  cursor: pointer;
 }
 .pu-export {
   display: flex;

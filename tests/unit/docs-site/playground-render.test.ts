@@ -18,6 +18,8 @@ const STDLIB_ASSETS = join(REPO_ROOT, 'assets', 'stdlib');
 const SITE_BASE = '/';
 const SVG_SYNC = '<svg>sync</svg>';
 const SVG_ASYNC = '<svg>async</svg>';
+const SVG_REMOTE = '<svg>remote</svg>';
+const REMOTE_IMAGES_ON = true;
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -42,6 +44,7 @@ function depsWith(prepared: Promise<PlaygroundIncludeStore>[], renderAsync = vi.
     prepare: vi.fn(() => queue.shift()!),
     renderSync: vi.fn((src: string) => `${SVG_SYNC}:${src}`),
     renderAsync,
+    renderRemote: vi.fn((src: string) => Promise.resolve(`${SVG_REMOTE}:${src}`)),
   };
   return deps;
 }
@@ -105,6 +108,32 @@ describe('createRenderSequencer', () => {
     await vi.waitFor(() => expect(deps.renderAsync).toHaveBeenCalledTimes(1));
     expect(await run('new')).toEqual({ svg: `${SVG_SYNC}:new`, error: '' });
     page.resolve(SVG_ASYNC);
+    expect(await older).toBeUndefined();
+  });
+
+  it('renders through renderRemote when remote images are on, without the sync path', async () => {
+    const deps = depsWith([]);
+    const result = await createRenderSequencer(deps)('A', REMOTE_IMAGES_ON);
+    expect(result).toEqual({ svg: `${SVG_REMOTE}:A`, error: '' });
+    expect(deps.renderRemote).toHaveBeenCalledWith('A');
+    expect(deps.prepare).not.toHaveBeenCalled();
+    expect(deps.renderSync).not.toHaveBeenCalled();
+  });
+
+  it('keeps the sync path when remote images are off', async () => {
+    const deps = depsWith([Promise.resolve(new MapIncludeStore())]);
+    expect(await createRenderSequencer(deps)('A', !REMOTE_IMAGES_ON)).toEqual({ svg: `${SVG_SYNC}:A`, error: '' });
+    expect(deps.renderRemote).not.toHaveBeenCalled();
+  });
+
+  it('drops a remote render that a newer render overtook', async () => {
+    const page = deferred<string>();
+    const deps = depsWith([Promise.resolve(new MapIncludeStore())]);
+    deps.renderRemote = vi.fn(() => page.promise);
+    const run = createRenderSequencer(deps);
+    const older = run('old', REMOTE_IMAGES_ON);
+    expect(await run('new')).toEqual({ svg: `${SVG_SYNC}:new`, error: '' });
+    page.resolve(SVG_REMOTE);
     expect(await older).toBeUndefined();
   });
 });
