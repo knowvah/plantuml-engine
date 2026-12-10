@@ -1,0 +1,3 @@
+{
+  "puml/theme_same_as_legacy#svg": "#344: the class engine scales the body but not the chrome under !theme cerulean's skinparam dpi 100 (UgDiagram.java:169-190, TextBlockExporter.java:159-170); not a Python defect"
+}

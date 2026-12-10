@@ -20,4 +20,16 @@ Errors are `Error`s whose message is `Throwable#toString` (`java.lang.NumberForm
   `longValueExact` (`TimingFormat.java:63`)
 - `toPlainString` (`TimingFormat.java:65`), `toString` (`layoutChars`)
 
-Not ported (not reached): `abs`, `max`, `min`, `negate`, `divide`, `setScale`, `equals`, `hashCode`, `MathContext`.
+Added for `sanskrit` (ppp T2; Java at b066ee08c). `BigDecimal-round.ts` holds `MathContext`, `RoundingMode`,
+`divideAndRound` and the double decomposition (the 500-line limit):
+
+- `new BigDecimal(double)` -> `fromDouble(d)`: exact binary value from the IEEE-754 bits (`Fmt.java:25,76,98,125`,
+  `Builtins.java:275`, `MathLib.java:134`); `new BigDecimal(int)` -> `valueOf` (`Builtins.java:259`)
+- `round(MathContext)` (`Fmt.java:30,33,98,125`); `new MathContext(p, mode)` -> `new MathContext(p, mode)`
+- `setScale(n, RoundingMode)` (`Fmt.java:78`, `Builtins.java:259,275`)
+- `unscaledValue()` (a `bigint`), `scale()` (`Fmt.java:39-40,77,99,126`); `BigDecimal.ZERO.add` and `doubleValue`
+  (`MathLib.java:124,134,141`)
+- Rounding modes: `HALF_EVEN`, `UP`, `DOWN` only (`Fmt.java:30,33`). `RoundingMode` is a string union.
+
+Not ported (not reached): `abs`, `max`, `min`, `negate`, `divide`, `equals`, `hashCode`, `MathContext` constants and
+the modes `CEILING`, `FLOOR`, `HALF_UP`, `HALF_DOWN`, `UNNECESSARY`.

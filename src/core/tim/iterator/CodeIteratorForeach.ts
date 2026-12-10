@@ -28,6 +28,11 @@ export class CodeIteratorForeach extends AbstractCodeIterator {
   private readonly context: TContext;
   private readonly memory: TMemory;
   private readonly logs: StringLocated[];
+  /**
+   * The `!foreach` lines opened in the body this iterator reads and not closed yet.
+   * @see CodeIteratorForeach.java:58-59 at b066ee08c
+   */
+  private readonly opened: StringLocated[] = [];
 
   constructor(source: CodeIterator, context: TContext, memory: TMemory, logs: StringLocated[]) {
     super(source);
@@ -41,7 +46,14 @@ export class CodeIteratorForeach extends AbstractCodeIterator {
     let level = 0;
     while (true) {
       const result = this.source.peek();
-      if (result === null) return null;
+      if (result === null) {
+        const open = this.opened.at(-1);
+        if (open === undefined) return null;
+
+        // the error is reported on the last line of the debug list: the line left open
+        this.logs.push(open);
+        throw new EaterException('!foreach without !endfor', open);
+      }
 
       const foreach = this.memory.peekForeach();
       if (foreach !== undefined && foreach.isSkipMe()) {
@@ -51,6 +63,7 @@ export class CodeIteratorForeach extends AbstractCodeIterator {
           level--;
           if (level === -1) {
             this.memory.pollForeach();
+            this.opened.pop();
             level = 0;
           }
         }
@@ -60,6 +73,7 @@ export class CodeIteratorForeach extends AbstractCodeIterator {
 
       if (result.getType() === 'FOREACH') {
         this.logs.push(result);
+        this.opened.push(result);
         this.executeForeach(this.memory, result.getTrimmed());
         this.next();
         continue;
@@ -70,6 +84,7 @@ export class CodeIteratorForeach extends AbstractCodeIterator {
         foreach.inc();
         if (foreach.isSkipMe()) {
           this.memory.pollForeach();
+          this.opened.pop();
         } else {
           this.setLoopVariable(this.memory, foreach, result);
           this.source.jumpToCodePosition(foreach.getStartForeach(), result);

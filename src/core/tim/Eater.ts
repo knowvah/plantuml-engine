@@ -104,8 +104,7 @@ export abstract class Eater {
     const ch = this.peekChar();
     if (ch === '{' || ch === '[') {
       const data = this.eatAllToEnd();
-      const json = JSON.parse(data) as JsonValue;
-      return TValue.fromJson(json);
+      return TValue.fromJson(parseJson(data));
     }
     const tokenStack = this.eatTokenStack();
     return tokenStack.getResult(this.getStringLocated(), context, memory);
@@ -407,5 +406,28 @@ export abstract class Eater {
     location: StringLocated,
   ): TFunctionImpl {
     return this.eatDeclareFunction(context, memory, unquoted, location, false, TFunctionType.PROCEDURE);
+  }
+}
+
+/**
+ * The failure of `Json.parse` (minimal-json's `ParseException`), so that a caller catches a malformed JSON
+ * value and nothing else: `JSON.parse` throws a `SyntaxError`, which a bad regex or a port bug throws too
+ * (review D2).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/json/ParseException.java
+ */
+export class ParseException extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'ParseException';
+  }
+}
+
+/** `Json.parse(data)`: the JSON value, or a {@link ParseException}. @see Eater.java:87 */
+function parseJson(data: string): JsonValue {
+  try {
+    return JSON.parse(data) as JsonValue;
+  } catch (e) {
+    if (e instanceof SyntaxError) throw new ParseException(e.message, { cause: e });
+    throw e;
   }
 }

@@ -60,10 +60,12 @@ function syntaxErrorLineOf(svg: string): { line: string | undefined; syntaxError
 
 describe('unwind-U3 divergence 1: `!undef` only (TLineType.java:87)', () => {
   // `simpleKeyword("!undef")` is `^\s*!undef\b` (TLineType.java:53-56): the
-  // `\b` fails between `f` and `i`, so `!undefine FOO` is a PLAIN line. Its
-  // `FOO` is substituted (`!define FOO Alice`) and the diagram parser refuses
-  // `!undefine Alice` -- the jar draws a syntax-error page at line 3.
-  it('`!undefine` is not a directive: the jar renders a syntax error', () => {
+  // `\b` fails between `f` and `i`, so `!undefine FOO` is no directive. It is a
+  // Python statement line (TLineType.java:266): the jar draws the Python syntax
+  // error page at line 3 (the fixture SVG was re-rendered with the oracle jar
+  // at the pin, ppp T22; before the Python preprocessor the line was text).
+  it('`!undefine` is not a directive: the jar renders a Python syntax error', () => {
+    expectLikeJar('undefine-alias-error', 'errorMessage');
     expectLikeJar('undefine-alias-error', 'syntaxErrorLine');
   });
 

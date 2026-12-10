@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-07T08:24:19.339Z",
-  "measuredAgainstCommit": "105adf32f",
+  "generatedAt": "2026-12-10T04:59:08.589Z",
+  "measuredAgainstCommit": "1ab8e9d98",
   "type": "sequence",
   "measurer": "deterministic",
   "fixtures": [
@@ -493,8 +493,8 @@
     {
       "slug": "camuxi-33-nopo108",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 2,
+      "bucket": "1-3"
     },
     {
       "slug": "carose-61-seko055",
@@ -1069,8 +1069,8 @@
     {
       "slug": "dociti-46-podu738",
       "status": "ok",
-      "diffCount": 22,
-      "bucket": "11-30"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "dofefe-55-kejo043",
@@ -2683,8 +2683,8 @@
     {
       "slug": "kikate-70-xevi302",
       "status": "ok",
-      "diffCount": 16,
-      "bucket": "11-30"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "kikuba-19-varo358",
@@ -3505,8 +3505,8 @@
     {
       "slug": "mefeke-43-xotu192",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "mefone-86-soca963",
@@ -5453,6 +5453,72 @@
       "bucket": "0"
     },
     {
+      "slug": "sogr-anchor-end-note",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-anchor-note-left",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-colors",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-else",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-nested-group",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-parallel",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-skinparam",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-style-body",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-style-header",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-titled-long",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
+      "slug": "sogr-partition-with-notes",
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
+    },
+    {
       "slug": "sojufi-84-bexi933",
       "status": "ok",
       "diffCount": 0,
@@ -5641,8 +5707,8 @@
     {
       "slug": "taduce-47-saka647",
       "status": "ok",
-      "diffCount": 36,
-      "bucket": "31+"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "taduka-03-kosu047",
@@ -5749,8 +5815,8 @@
     {
       "slug": "tenibi-81-sede977",
       "status": "ok",
-      "diffCount": 116,
-      "bucket": "31+"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "tenifo-99-roxi031",
@@ -5773,15 +5839,14 @@
     {
       "slug": "teoz-ng-001-1",
       "status": "ok",
-      "diffCount": 18,
-      "bucket": "11-30"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "teoz-ng-001-11",
-      "status": "error",
-      "diffCount": null,
-      "bucket": null,
-      "reason": "sequence refused this source at line 1 (syntax): Syntax Error?"
+      "status": "ok",
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "teoz-ng-001-12",
@@ -5834,8 +5899,8 @@
     {
       "slug": "teoz-ng-001-5",
       "status": "ok",
-      "diffCount": 9,
-      "bucket": "4-10"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "teoz-ng-001-6",
@@ -6128,8 +6193,8 @@
     {
       "slug": "tupema-84-tako461",
       "status": "ok",
-      "diffCount": 2,
-      "bucket": "1-3"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "tupogo-51-zeso391",

@@ -26,7 +26,7 @@ import type { LineLocation } from './tim/LineLocation.js';
 import { TContext } from './tim/TContext.js';
 import type { Clock } from './clock.js';
 import { createDefaultTimEnvironment } from './tim/builtin/TimEnvironment.js';
-import type { TimEnvironment } from './tim/builtin/TimEnvironment.js';
+import type { TimEnvironment, TimRandomSource } from './tim/builtin/TimEnvironment.js';
 import { TMemoryGlobal } from './tim/TMemoryGlobal.js';
 import { TValue } from './tim/expression/TValue.js';
 import { TVariableScope } from './tim/TVariableScope.js';
@@ -203,11 +203,22 @@ export interface PreprocessOptions {
    */
   readonly clock?: Clock | undefined;
   /**
+   * The injected RNG behind `%random(...)` and `puml.random` (`RandomFunction.java:62,65-67`). Omitted -> the
+   * default environment's `nextInt: () => 0`. Internal: a conformance seam only
+   * (`InternalRenderOptions#random`), never part of the published options.
+   */
+  readonly random?: TimRandomSource | undefined;
+  /**
    * The description every source line carries (`readLines`), printed by the
    * error page as `[From <description> (line N) ]`. Omitted -> `"string"`;
    * an embed's nested render passes `"block"` (`BlockUml.java:119-127`).
    */
   readonly sourceDescription?: string | undefined;
+  /**
+   * The lines of the diagram's YAML header (`ReadLineWithYamlHeader#getYamlHeader`), which Python reads as
+   * `puml.metadata`: upstream's `TimLoader#setYamlHeader` (`BlockUml.java:154`, `TimLoader.java:70-72`).
+   */
+  readonly yamlHeader?: readonly StringLocated[] | undefined;
 }
 
 /**
@@ -355,9 +366,10 @@ function nameNoExtension(name: string): string {
  * when the name is non-null; every other environment name stays `undefined`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/Defines.java:89-94
  */
-function filenameEnvironment(filename: string | undefined, clock?: Clock): TimEnvironment {
+function filenameEnvironment(filename: string | undefined, clock?: Clock, random?: TimRandomSource): TimEnvironment {
   const seeded = createDefaultTimEnvironment();
-  const base: TimEnvironment = clock === undefined ? seeded : { ...seeded, clock, zone: clock.zone };
+  const clocked: TimEnvironment = clock === undefined ? seeded : { ...seeded, clock, zone: clock.zone };
+  const base: TimEnvironment = random === undefined ? clocked : { ...clocked, random };
   if (filename === undefined) return base;
   return {
     ...base,
@@ -389,9 +401,12 @@ export function preprocessLinesOrError(
 ): PreprocessOutcome {
   const context = new TContext({
     includeStore: options?.includeStore,
-    env: filenameEnvironment(options?.filename, options?.clock),
+    env: filenameEnvironment(options?.filename, options?.clock, options?.random),
   });
   const memory = new TMemoryGlobal();
+  // upstream's `TimLoader` constructor: `context.setArguments(defines.asStrings())` (TimLoader.java:61)
+  context.setArguments(defines ?? new Map());
+  context.setYamlHeader(options?.yamlHeader ?? []);
 
   if (defines !== undefined)
     for (const [name, value] of defines)

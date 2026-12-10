@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  alphaPercentToAlpha255,
   colorToString,
   darken,
   grayScale,
@@ -65,6 +66,10 @@ describe('colorToString', () => {
   });
   it('formats a transparent color as lowercase #AARRGGBB', () => {
     expect(colorToString({ r: 1, g: 2, b: 3, a: 128 })).toBe('#80010203');
+  });
+  // HColorSimple.java:69-70,126-127; jar: `%hsl_color(10, 50, 50, 0)` preprocesses to `transparent`.
+  it('names an alpha-0 color transparent, as HColorSimple.asString does', () => {
+    expect(colorToString({ r: 191, g: 85, b: 64, a: 0 })).toBe('transparent');
   });
 });
 
@@ -161,8 +166,8 @@ describe('grayScale / isDark', () => {
 });
 
 describe('reverseRgb', () => {
-  it('complements every channel, preserves alpha', () => {
-    expect(reverseRgb({ r: 0x12, g: 0x34, b: 0x56, a: 200 })).toEqual({ r: 0xed, g: 0xcb, b: 0xa9, a: 200 });
+  it('complements every channel and drops the alpha (new XColor(r, g, b), ColorOrder.java:65-68)', () => {
+    expect(reverseRgb({ r: 0x12, g: 0x34, b: 0x56, a: 200 })).toEqual({ r: 0xed, g: 0xcb, b: 0xa9, a: 255 });
   });
 });
 
@@ -181,5 +186,23 @@ describe('reverseHsluv', () => {
   it('matches the jar where every channel has a fraction >= .5', () => {
     expect(colorToString(reverseHsluv({ r: 24, g: 24, b: 24, a: 255 }))).toBe('#868686');
     expect(colorToString(reverseHsluv({ r: 168, g: 48, b: 48, a: 255 }))).toBe('#EFB5B5');
+  });
+});
+
+// Expectations from the jar (scripts/oracle-render.sh on `%hsl_color(120, 50, 50, a)`): a=200 -> `#40BF40`,
+// a=-5 -> `transparent`, a=50 -> `#8040bf40`, a=1 -> `#0340bf40` (HSLColor.java:335-338 clamp, XColor.java:49-50).
+describe('alphaPercentToAlpha255', () => {
+  const hslWith = (percent: number): string => colorToString(hslToRgb([120, 50, 50], alphaPercentToAlpha255(percent)));
+  it('clamps an alpha above 100 percent to opaque', () => {
+    expect(alphaPercentToAlpha255(200)).toBe(255);
+    expect(hslWith(200)).toBe('#40BF40');
+  });
+  it('clamps a negative alpha to transparent', () => {
+    expect(alphaPercentToAlpha255(-5)).toBe(0);
+    expect(hslWith(-5)).toBe('transparent');
+  });
+  it('rounds in range alphas as XColor.fromFloat does', () => {
+    expect(hslWith(50)).toBe('#8040bf40');
+    expect(hslWith(1)).toBe('#0340bf40');
   });
 });

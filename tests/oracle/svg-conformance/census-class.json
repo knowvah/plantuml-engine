@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-22T01:34:31.764Z",
-  "measuredAgainstCommit": "cdd4e1abc",
+  "generatedAt": "2026-12-10T04:58:04.771Z",
+  "measuredAgainstCommit": "1ab8e9d98",
   "type": "class",
   "measurer": "deterministic",
   "fixtures": [
@@ -1156,8 +1156,8 @@
       "slug": "delaja-41-liju424",
       "tree": "class",
       "status": "ok",
-      "diffCount": 54,
-      "bucket": "31+"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "delano-03-xino845",
@@ -1604,7 +1604,7 @@
       "slug": "fegafi-82-xiri255",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 5,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -1877,7 +1877,7 @@
       "slug": "foxufo-19-nuco936",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -2682,8 +2682,8 @@
       "slug": "jicogu-02-cani636",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 14,
-      "bucket": "11-30"
+      "diffCount": 4,
+      "bucket": "4-10"
     },
     {
       "slug": "jigafa-29-cusa565",
@@ -4614,7 +4614,7 @@
       "slug": "notevi-43-sita948",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -4936,7 +4936,7 @@
       "slug": "pedoze-30-xoxo765",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -5657,7 +5657,7 @@
       "slug": "rogoxa-80-mori838",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -6392,7 +6392,7 @@
       "slug": "sunuli-13-geju490",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 5,
       "bucket": "4-10"
     },
     {
@@ -7358,7 +7358,7 @@
       "slug": "xadepe-11-noja686",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -7799,8 +7799,8 @@
       "slug": "zalulo-78-voma912",
       "tree": "unknown",
       "status": "ok",
-      "diffCount": 6,
-      "bucket": "4-10"
+      "diffCount": 67,
+      "bucket": "31+"
     },
     {
       "slug": "zapibo-38-kope984",

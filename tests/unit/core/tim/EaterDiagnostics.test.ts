@@ -22,7 +22,7 @@ describe('EaterLog', () => {
   it('applies functions/variables and logs with a [Log] prefix', () => {
     const memory = new TMemoryGlobal();
     const ctx = fakeContext({ applyFunctionsAndVariables: () => 'resolved log text' });
-    const spy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     new EaterLog(new StringLocated('!log $x', LOC)).analyze(ctx, memory);
     expect(spy).toHaveBeenCalledWith('[Log] resolved log text');
     spy.mockRestore();

@@ -57,4 +57,24 @@ export class JavaRandom {
   nextDouble(): number {
     return (this.next(26) * 2 ** 27 + this.next(27)) * DOUBLE_UNIT;
   }
+
+  /**
+   * `public int nextInt(int bound)`: the legacy algorithm of `java.util.Random` (JDK 17+ keeps it for `Random`
+   * itself): a power-of-two bound takes the high bits, any other bound rejects the draws that would bias the
+   * modulus (`u - r + m < 0` is the Java `int` overflow test, written here with the explicit int32 wrap).
+   * Used by `%random` / `puml.random` under an injected seed (`RandomFunction.java:62,65-67`).
+   *
+   * Precondition: `bound` is a Java `int`, an integer from 1 to 2^31 - 1. A bound of 0 or less throws, as Java's
+   * `IllegalArgumentException("bound must be positive")` does; a bound above 2^31 - 1 or a fraction is not an `int`
+   * (`bound & m` wraps it to int32) and gives no meaningful draw.
+   */
+  nextInt(bound: number): number {
+    if (bound <= 0) throw new Error('bound must be positive');
+    let r = this.next(31);
+    const m = bound - 1;
+    // Java's (int) ((bound * (long) r) >> 31): bound is a power of two, so the division is exact in a double
+    if ((bound & m) === 0) return Math.floor(r / (2 ** 31 / bound));
+    for (let u = r; ((u - (r = u % bound) + m) | 0) < 0; u = this.next(31));
+    return r;
+  }
 }

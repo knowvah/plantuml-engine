@@ -96,11 +96,18 @@ export interface RgbaBitmap {
   readonly height: number;
 }
 
+/**
+ * A missing colour, or one that is transparent (alpha 0, as `transparent` and `background` resolve), is replaced by
+ * `fallback`: `if (backcolor == null || backcolor.isTransparent()) backcolor = WHITE` and the same for the font
+ * colour with BLACK.
+ * @see SpriteMonochrome.java:181-185 `toUImage`
+ * @see HColorSimple.java:69-70 `isTransparent`
+ */
 function resolveColor(colorString: string | undefined, fallback: RgbColor): RgbColor {
   if (colorString === undefined) return fallback;
   const parsed = parseColorString(colorString);
   if (parsed === undefined) throw new Error(`spriteToRgba: unknown color '${colorString}'`);
-  return parsed;
+  return parsed.a === 0 ? fallback : parsed;
 }
 
 function computeMaxCoef(sprite: SpriteLike, maxLevel: number): number {

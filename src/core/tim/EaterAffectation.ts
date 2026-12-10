@@ -15,15 +15,7 @@ import { lazzyParse } from './TVariableScope.js';
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/EaterAffectation.java
  */
 export class EaterAffectation extends Eater {
-  /**
-   * @param ranAsPython PORT ONLY (#214): a `!name = value` line upstream runs
-   *   as Python reaches this eater only because this port has no Python
-   *   preprocessor (`CodeIteratorAffectation`); upstream never warns on it.
-   */
-  constructor(
-    sl: StringLocated,
-    private readonly ranAsPython = false,
-  ) {
+  constructor(sl: StringLocated) {
     super(sl.getTrimmed());
   }
 
@@ -44,7 +36,7 @@ export class EaterAffectation extends Eater {
         varname = this.eatAndGetVarname();
       }
     }
-    if (!this.ranAsPython) this.checkVariableStartsWithDollar(context, varname);
+    this.checkVariableStartsWithDollar(context, varname);
     this.skipSpaces();
     let conditional = false;
     if (this.peekChar() === '?') {

@@ -89,6 +89,14 @@ export const ALLOWLIST: readonly AllowlistEntry[] = [
       'the core home mirrors the Java package.',
   },
   {
+    from: 'src/core/tim/TContextPython.ts',
+    to: 'src/diagrams/yaml/',
+    why:
+      'ppp D8 — upstream tim reads the YAML header of the diagram through the yaml parser: ' +
+      'TContext.java:79-80 imports net.sourceforge.plantuml.yaml.parser.MonomorphToPlain and YamlParser, ' +
+      'java:435-452 parseYamlHeader calls them.',
+  },
+  {
     from: 'src/core/klimt/sprite/listsprite-skin-param.ts',
     to: 'src/diagrams/ebnf/ebnf-skin-param.ts',
     why:

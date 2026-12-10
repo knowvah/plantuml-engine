@@ -1,0 +1,4 @@
+@startuml
+!foreach $x in ["a", "b"]
+Alice -> Bob : $x
+@enduml

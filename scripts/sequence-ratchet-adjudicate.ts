@@ -532,11 +532,11 @@ function argValue(argv: readonly string[], flag: string): string | undefined {
 }
 
 /**
- * Sentinels around the JSON block. They are not decoration: measurement
- * itself writes to stdout — `!log` in a fixture reaches `console.info`
- * (`src/core/tim/EaterLog.ts:35`), and the sequence corpus contains fixtures
- * that use it — so a consumer cannot simply `JSON.parse` the captured
- * stdout. Slice between these two lines instead.
+ * Sentinels around the JSON block. They are not decoration: measurement may
+ * write to stdout — `!log` reached `console.info` until `EaterLog.write`
+ * (`src/core/tim/EaterLog.ts`) moved it to `console.error`, and any renderer
+ * `console.log`/`info` still lands there — so a consumer cannot simply
+ * `JSON.parse` the captured stdout. Slice between these two lines instead.
  */
 export const JSON_BEGIN = '--- BEGIN ADJUDICATION JSON ---';
 export const JSON_END = '--- END ADJUDICATION JSON ---';

@@ -182,6 +182,20 @@ export class IncludeExecutor {
    *                               resolves it.
    */
   private load(what: string, directive: string, s: StringLocated): string {
+    const found = this.find(what);
+    if (found !== undefined) return found;
+
+    const stdlib = stdlibPathOf(what);
+    if (stdlib !== undefined) {
+      if (directive === '!include') throwJarStdlibMiss(stdlib, s);
+      throw new StdlibNotBundledError(what, stdlib);
+    }
+
+    throw new IncludeNotFoundError(what, directive);
+  }
+
+  /** The content the store serves for `what`: its key, an imported location, a bundled stdlib file. */
+  private find(what: string): string | undefined {
     const direct = this.store.get(what);
     if (direct !== undefined) return direct;
 
@@ -192,15 +206,17 @@ export class IncludeExecutor {
     }
 
     const stdlib = stdlibPathOf(what);
-    if (stdlib !== undefined) {
-      const bundled = this.store.getPumlResource?.(stdlib);
-      if (bundled !== undefined) return bundled;
+    return stdlib === undefined ? undefined : this.store.getPumlResource?.(stdlib);
+  }
 
-      if (directive === '!include') throwJarStdlibMiss(stdlib, s);
-      throw new StdlibNotBundledError(what, stdlib);
-    }
-
-    throw new IncludeNotFoundError(what, directive);
+  /**
+   * The text of a file found like an included one (puml.read): the same finder, so the same places as
+   * !include. The line ends are those of Python in text mode (universal newlines): every "\r\n" and "\r"
+   * becomes "\n". Undefined (upstream's `null`) if it cannot be read.
+   * @see TContext.java:939-967 `readResource` at b066ee08c
+   */
+  readResource(what: string): string | undefined {
+    return this.find(what)?.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   }
 }
 

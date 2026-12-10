@@ -7,7 +7,7 @@
 import { TValue } from '../expression/TValue.js';
 import { TFunctionSignature } from '../TFunctionSignature.js';
 import { SimpleReturnFunction } from './SimpleReturnFunction.js';
-import { colorToString, hslToRgb } from './color-utils.js';
+import { alphaPercentToAlpha255, colorToString, hslToRgb } from './color-utils.js';
 
 const SIGNATURE = new TFunctionSignature('%hsl_color', 3);
 
@@ -30,7 +30,7 @@ export class HslColor extends SimpleReturnFunction {
     const h = values[0]!.toInt();
     const s = values[1]!.toInt();
     const l = values[2]!.toInt();
-    const alpha255 = values.length === 4 ? Math.round((values[3]!.toInt() / 100) * 255) : 255;
+    const alpha255 = values.length === 4 ? alphaPercentToAlpha255(values[3]!.toInt()) : 255;
     return TValue.fromString(colorToString(hslToRgb([h, s, l], alpha255)));
   }
 }

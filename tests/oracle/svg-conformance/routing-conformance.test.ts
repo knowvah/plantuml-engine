@@ -913,7 +913,13 @@ describe('routing conformance — jar-error classification', () => {
     // Derivation: 11370 + 2 = 11372.
     // 11372 -> 11374 at dhk/T1 (2026-11-21): +2 svg-dot golden clone(s) (quoted-labels, skinparam-font-color, the #186 accepted host-font rows).
     // Derivation: 11372 + 2 = 11374.
-    expect(pinnedAgree.length).toBe(11374);
+    // 11374 -> 11378 at ppp/T22 (2026-12-09): zoriso-46-vata931 and zarelu-57-xika172 (both walks) flip known-misroute ->
+    // agree. TContext now runs the Python lines through the interpreter, so `!foo = $myjson.root` ends in the jar's
+    // 'Python syntax error: invalid character '$' (column 7)' page (TContext.java:353-367, 574-586), and our page reads
+    // NONE as the jar's does (the gate's head window). Derivation: 11374 + 4 = 11378.
+    // 11378 -> 11380 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520), pinned
+    // by pin-goldens now that the Python port draws them as the jar does. Derivation: 11378 + 2 = 11380.
+    expect(pinnedAgree.length).toBe(11380);
     // 629 -> 375 at gep/close-b7: the same 254 gantt rows.
     // 375 -> 374 at ddc/close-b0 (2026-10-28): the files authored row above.
     // 374 -> 546 at ogc/T5: +172 known-misroute, every one with a ledger reason (ogc-T4a/b/c):
@@ -955,7 +961,8 @@ describe('routing conformance — jar-error classification', () => {
     // 14 -> 24 at the a720bdd re-pin (2026-11-20): the 10 #214 Python rows. Derivation: 14 + 10 = 24.
     // 24 -> 18 at the #3032 re-capture (2026-11-21): pegali, fidoba, joleka (both walks) flip to agree (see
     // pinnedAgree); zoriso and zarelu stay under #214. Derivation: 24 - 6 = 18.
-    expect(pinnedMisroutes.length).toBe(18);
+    // 18 -> 14 at ppp/T22 (2026-12-09): zoriso and zarelu (both walks) flip to agree (see pinnedAgree). Derivation: 18 - 4 = 14.
+    expect(pinnedMisroutes.length).toBe(14);
     // 86 -> 162 at ogc/T5: +76 jar error pages whose signature sits in the head window
     // (dot 8, unknown 68). Derivation: 86 + 76 = 162.
     // 162 -> 170 at dogr/T1b (2026-11-14): +8 svg-dot jar-error golden clone(s) (the 8 #109 @startdot jar error pages, 2026-10-10 rule, #141).
@@ -1150,7 +1157,9 @@ describe('routing conformance — jar-error classification', () => {
     // Derivation: 11556 + 2 = 11558.
     // 11558 -> 11560 at dhk/T1 (2026-11-21): +2 svg-dot golden clone(s) (quoted-labels, skinparam-font-color, the #186 accepted host-font rows).
     // Derivation: 11558 + 2 = 11560.
-    expect(manifest.fixtures.length).toBe(11560);
+    // 11560 -> 11562 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520).
+    // Derivation: 11560 + 2 = 11562.
+    expect(manifest.fixtures.length).toBe(11562);
   });
 
   it('every jar-error entry carries jarErrored: true, and no other entry does', () => {
@@ -1255,7 +1264,8 @@ describe('routing conformance — jar-error classification', () => {
     // json, map, domain and requirement into description). Derivation: 33 - 16 - 3 = 14.
     // 14 -> 24 at the a720bdd re-pin (2026-11-20): the 10 #214 Python rows, each citing TLineType.java:266.
     // 24 -> 18 at the #3032 re-capture (2026-11-21): the 6 rows the fix restores. Derivation: 24 - 6 = 18.
-    expect(censused.length).toBe(18);
+    // 18 -> 14 at ppp/T22 (2026-12-09): the 4 #214 rows flip to agree. Derivation: 18 - 4 = 14.
+    expect(censused.length).toBe(14);
     expect(censused.length).toBe(pinnedMisroutes.length);
     for (const m of censused) {
       expect(m.reason ?? '', `${keyOf(m)} must cite its upstream origin`).toMatch(/\w+\.java:\d+/);

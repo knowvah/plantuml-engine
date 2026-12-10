@@ -2228,12 +2228,11 @@
     {
       "type": "sequence",
       "slug": "femixi-54-maja138",
-      "status": "baseline",
-      "weightedScore": 139,
-      "diffCount": 62,
-      "measuredAt": "2026-11-20",
-      "measuredAgainstCommit": "525b1d7f",
-      "reason": "Python-preprocessor row: line 3 `!ijk = 'foo'` is a Python statement upstream (PythonLine.isStatementLine, PythonLine.java; not isLegacyAffectation: no \"$\", no scope, no \"?=\"), so the a720bdd jar does not define it as a legacy variable and the later `!if`/`!elseif` on it takes neither branch, so the jar draws two messages where this port draws three; this port has no Python preprocessor and still defines it. Every remaining diff follows from that. Open -> #214"
+      "status": "pinned",
+      "weightedScore": 0,
+      "diffCount": 0,
+      "measuredAt": "2026-12-09",
+      "measuredAgainstCommit": "15200863"
     },
     {
       "type": "sequence",
@@ -7905,12 +7904,11 @@
     {
       "type": "sequence",
       "slug": "sarico-38-foxo520",
-      "status": "baseline",
-      "weightedScore": 139,
-      "diffCount": 62,
-      "measuredAt": "2026-11-20",
-      "measuredAgainstCommit": "525b1d7f",
-      "reason": "Python-preprocessor row: line 3 `!ijk = 'foo'` is a Python statement upstream (PythonLine.isStatementLine, PythonLine.java; not isLegacyAffectation: no \"$\", no scope, no \"?=\"), so the a720bdd jar does not define it as a legacy variable and the later `!if`/`!elseif` on it takes neither branch, so the jar draws two messages where this port draws three; this port has no Python preprocessor and still defines it. Every remaining diff follows from that. Open -> #214"
+      "status": "pinned",
+      "weightedScore": 0,
+      "diffCount": 0,
+      "measuredAt": "2026-12-09",
+      "measuredAgainstCommit": "15200863"
     },
     {
       "type": "sequence",

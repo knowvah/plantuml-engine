@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BigDecimal } from '../../../../src/core/decimal/BigDecimal.js';
+import { BigDecimal, MathContext } from '../../../../src/core/decimal/BigDecimal.js';
 
 const NFE = 'java.lang.NumberFormatException';
 const AE = 'java.lang.ArithmeticException';
@@ -131,5 +131,32 @@ describe('BigDecimal factories and arithmetic', () => {
 
   it('multiply sums the scales', () => {
     expect(new BigDecimal('1.5').multiply(new BigDecimal('2.00')).toString()).toBe('3.000');
+  });
+
+  it('builds results from their parts with the scale of the string form', () => {
+    const big = new BigDecimal('1E-2147483647');
+    expect(big.scale()).toBe(2147483647);
+    expect(big.multiply(new BigDecimal('1')).scale()).toBe(2147483647);
+    expect(new BigDecimal('-0.25').multiply(new BigDecimal('4')).toString()).toBe('-1.00');
+  });
+
+  // Expected values printed by JDK 21.0.1 (`BigDecimal.java:4683-4693`, `checkScale(long)`).
+  it('refuses a product scale outside the int range with ArithmeticException, as checkScale does', () => {
+    const big = new BigDecimal('1E-2147483647');
+    expect(() => big.multiply(new BigDecimal('0.1'))).toThrow(`${AE}: Underflow`);
+    expect(() => new BigDecimal('1E+2147483647').multiply(new BigDecimal('1E+2'))).toThrow(`${AE}: Overflow`);
+    expect(() => big.multiply(new BigDecimal('0.0'))).toThrow(`${AE}: Underflow`);
+  });
+
+  it('saturates the product scale when this value is zero', () => {
+    expect(new BigDecimal('0E-2147483647').multiply(new BigDecimal('0.1')).scale()).toBe(2147483647);
+    expect(new BigDecimal('0E+2147483647').multiply(new BigDecimal('1E+2')).scale()).toBe(-2147483648);
+  });
+
+  // JDK 21.0.1: `doRound` checks each step with `checkScaleNonZero`, whose `(int)` narrowing names a scale just
+  // below the range "Underflow" (`BigDecimal.java:4789-4795`).
+  it('refuses a rounded scale outside the int range, named as checkScaleNonZero names it', () => {
+    const mc = new MathContext(1, 'HALF_EVEN');
+    expect(() => new BigDecimal('123E+2147483647').round(mc)).toThrow(`${AE}: Underflow`);
   });
 });

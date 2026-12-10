@@ -1,0 +1,882 @@
+[
+  {
+    "cmd": "text",
+    "input": "A -> B",
+    "expected": "puml._text(\"\" + \"A -> B\")"
+  },
+  {
+    "cmd": "text",
+    "input": "",
+    "expected": "puml._text(\"\")"
+  },
+  {
+    "cmd": "text",
+    "input": "!!important",
+    "expected": "puml._text(\"\" + \"!important\")"
+  },
+  {
+    "cmd": "text",
+    "input": "  !!important",
+    "expected": "puml._text(\"\" + \"  !important\")"
+  },
+  {
+    "cmd": "text",
+    "input": "!!{x}",
+    "expected": "puml._text(\"\" + \"!{x}\")"
+  },
+  {
+    "cmd": "text",
+    "input": "  !!{x} and !!{y}",
+    "expected": "puml._text(\"\" + \"  !{x} and !{y}\")"
+  },
+  {
+    "cmd": "text",
+    "input": "A -> !{b}",
+    "expected": "puml._text(\"\" + \"A -> \" + str((b)))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{a} -> !{b} end",
+    "expected": "puml._text(\"\" + str((a)) + \" -> \" + str((b)) + \" end\")"
+  },
+  {
+    "cmd": "text",
+    "input": "say \"hi\" \\ there",
+    "expected": "puml._text(\"\" + \"say \\\"hi\\\" \\\\ there\")"
+  },
+  {
+    "cmd": "text",
+    "input": "!{d[\"a:b\"]}",
+    "expected": "puml._text(\"\" + str((d[\"a:b\"])))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{d['}']}",
+    "expected": "puml._text(\"\" + str((d['}'])))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x:>5}",
+    "expected": "puml._text(\"\" + format((x), \">5\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x!r}",
+    "expected": "puml._text(\"\" + repr((x)))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x!s:>3}",
+    "expected": "puml._text(\"\" + format(str((x)), \">3\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x!r:10}",
+    "expected": "puml._text(\"\" + format(repr((x)), \"10\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x!z}",
+    "expected": "puml._text(\"\" + puml.error(\"invalid conversion in !{x!z}: use !r or !s\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x!}",
+    "expected": "puml._text(\"\" + puml.error(\"invalid conversion in !{x!}: use !r or !s\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x!r5}",
+    "expected": "puml._text(\"\" + puml.error(\"invalid conversion in !{x!r5}: use !r or !s\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{}",
+    "expected": "puml._text(\"\" + puml.error(\"empty expression in !{}\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{  }",
+    "expected": "puml._text(\"\" + puml.error(\"empty expression in !{}\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x:{w}}",
+    "expected": "puml._text(\"\" + puml.error(\"nested format specs are not supported in !{x:{w}}\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{a != b}",
+    "expected": "puml._text(\"\" + str((a != b)))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{l[1:2]}",
+    "expected": "puml._text(\"\" + str((l[1:2])))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{f(a, {1: 2})}",
+    "expected": "puml._text(\"\" + str((f(a, {1: 2}))))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{(lambda: 1)()}",
+    "expected": "puml._text(\"\" + str(((lambda: 1)())))"
+  },
+  {
+    "cmd": "text",
+    "input": "open !{x",
+    "expected": "puml._text(\"\" + \"open !{x\")"
+  },
+  {
+    "cmd": "text",
+    "input": "tail !{x} \\\"q\\\"",
+    "expected": "puml._text(\"\" + \"tail \" + str((x)) + \" \\\\\\\"q\\\\\\\"\")"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x:}",
+    "expected": "puml._text(\"\" + format((x), \"\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x:a:b}",
+    "expected": "puml._text(\"\" + format((x), \"a:b\"))"
+  },
+  {
+    "cmd": "text",
+    "input": "!{\"a\\\"b\"}",
+    "expected": "puml._text(\"\" + str((\"a\\\"b\")))"
+  },
+  {
+    "cmd": "text",
+    "input": "éè !{é} 😀",
+    "expected": "puml._text(\"\" + \"éè \" + str((é)) + \" 😀\")"
+  },
+  {
+    "cmd": "text",
+    "input": "!{x} !{y!r} !{z:>2}",
+    "expected": "puml._text(\"\" + str((x)) + \" \" + repr((y)) + \" \" + format((z), \">2\"))"
+  },
+  {
+    "cmd": "interp",
+    "input": "x",
+    "expected": "str((x))"
+  },
+  {
+    "cmd": "interp",
+    "input": " x ",
+    "expected": "str(( x ))"
+  },
+  {
+    "cmd": "interp",
+    "input": "x:>5",
+    "expected": "format((x), \">5\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!r",
+    "expected": "repr((x))"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!s",
+    "expected": "str((x))"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!r:>5",
+    "expected": "format(repr((x)), \">5\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!s:",
+    "expected": "format(str((x)), \"\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!",
+    "expected": "puml.error(\"invalid conversion in !{x!}: use !r or !s\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!q",
+    "expected": "puml.error(\"invalid conversion in !{x!q}: use !r or !s\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!rr",
+    "expected": "puml.error(\"invalid conversion in !{x!rr}: use !r or !s\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!r5",
+    "expected": "puml.error(\"invalid conversion in !{x!r5}: use !r or !s\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "a != b",
+    "expected": "str((a != b))"
+  },
+  {
+    "cmd": "interp",
+    "input": "a!=b",
+    "expected": "str((a!=b))"
+  },
+  {
+    "cmd": "interp",
+    "input": "",
+    "expected": "puml.error(\"empty expression in !{}\")"
+  },
+  {
+    "cmd": "interp",
+    "input": " ",
+    "expected": "puml.error(\"empty expression in !{}\")"
+  },
+  {
+    "cmd": "interp",
+    "input": ":5",
+    "expected": "puml.error(\"empty expression in !{}\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "!r",
+    "expected": "puml.error(\"empty expression in !{}\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x:{w}",
+    "expected": "puml.error(\"nested format specs are not supported in !{x:{w}}\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x:a}",
+    "expected": "puml.error(\"nested format specs are not supported in !{x:a}}\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "l[1:2]",
+    "expected": "str((l[1:2]))"
+  },
+  {
+    "cmd": "interp",
+    "input": "d[\"a:b\"]",
+    "expected": "str((d[\"a:b\"]))"
+  },
+  {
+    "cmd": "interp",
+    "input": "d['a!b']",
+    "expected": "str((d['a!b']))"
+  },
+  {
+    "cmd": "interp",
+    "input": "(a if b else c)",
+    "expected": "str(((a if b else c)))"
+  },
+  {
+    "cmd": "interp",
+    "input": "f(x, y)[0]:5",
+    "expected": "format((f(x, y)[0]), \"5\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "\"s\\\"t:u\"",
+    "expected": "str((\"s\\\"t:u\"))"
+  },
+  {
+    "cmd": "interp",
+    "input": "'a\\'b:c'",
+    "expected": "str(('a\\'b:c'))"
+  },
+  {
+    "cmd": "interp",
+    "input": "a:b:c",
+    "expected": "format((a), \"b:c\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "x!r:{",
+    "expected": "puml.error(\"nested format specs are not supported in !{x!r:{}\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "{1: 2}",
+    "expected": "str(({1: 2}))"
+  },
+  {
+    "cmd": "interp",
+    "input": "x:\\",
+    "expected": "format((x), \"\\\\\")"
+  },
+  {
+    "cmd": "interp",
+    "input": "\"unterminated:5",
+    "expected": "str((\"unterminated:5))"
+  },
+  {
+    "cmd": "close",
+    "input": "abc}",
+    "start": 0,
+    "expected": 3
+  },
+  {
+    "cmd": "close",
+    "input": "{a}}",
+    "start": 0,
+    "expected": 3
+  },
+  {
+    "cmd": "close",
+    "input": "\"}\"}",
+    "start": 0,
+    "expected": 3
+  },
+  {
+    "cmd": "close",
+    "input": "'}\\''}",
+    "start": 0,
+    "expected": 5
+  },
+  {
+    "cmd": "close",
+    "input": "a{b{c}d}e}f",
+    "start": 0,
+    "expected": 9
+  },
+  {
+    "cmd": "close",
+    "input": "no close",
+    "start": 0,
+    "expected": -1
+  },
+  {
+    "cmd": "close",
+    "input": "\"open}",
+    "start": 0,
+    "expected": -1
+  },
+  {
+    "cmd": "close",
+    "input": "x}",
+    "start": 5,
+    "expected": -1
+  },
+  {
+    "cmd": "close",
+    "input": "!{a}",
+    "start": 2,
+    "expected": 3
+  },
+  {
+    "cmd": "close",
+    "input": "{}}",
+    "start": 0,
+    "expected": 2
+  },
+  {
+    "cmd": "close",
+    "input": "\"a\\\"}\"}",
+    "start": 0,
+    "expected": 6
+  },
+  {
+    "cmd": "close",
+    "input": "\\}}",
+    "start": 0,
+    "expected": 1
+  },
+  {
+    "cmd": "close",
+    "input": "",
+    "start": 0,
+    "expected": -1
+  },
+  {
+    "cmd": "unescape",
+    "input": "!!foo",
+    "expected": "!foo"
+  },
+  {
+    "cmd": "unescape",
+    "input": "  !!foo",
+    "expected": "  !foo"
+  },
+  {
+    "cmd": "unescape",
+    "input": "!!{x}",
+    "expected": "!!{x}"
+  },
+  {
+    "cmd": "unescape",
+    "input": "  !!{x}",
+    "expected": "  !!{x}"
+  },
+  {
+    "cmd": "unescape",
+    "input": "!foo",
+    "expected": "!foo"
+  },
+  {
+    "cmd": "unescape",
+    "input": "foo",
+    "expected": "foo"
+  },
+  {
+    "cmd": "unescape",
+    "input": "",
+    "expected": ""
+  },
+  {
+    "cmd": "unescape",
+    "input": "   ",
+    "expected": "   "
+  },
+  {
+    "cmd": "unescape",
+    "input": "!!",
+    "expected": "!"
+  },
+  {
+    "cmd": "unescape",
+    "input": "!!!x",
+    "expected": "!!x"
+  },
+  {
+    "cmd": "unescape",
+    "input": "\t!!x",
+    "expected": "\t!x"
+  },
+  {
+    "cmd": "unescape",
+    "input": "! !x",
+    "expected": "! !x"
+  },
+  {
+    "cmd": "collapse",
+    "input": ["A -> B", "B -> C"],
+    "expected": [
+      {
+        "line": "A -> B"
+      },
+      {
+        "line": "B -> C"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!x = 1", "!y = 2"],
+    "expected": [
+      {
+        "code": "x = 1\ny = 2\n",
+        "sources": ["!x = 1", "!y = 2"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!x = 1", "A -> B : x", "!y = 2"],
+    "expected": [
+      {
+        "code": "x = 1\n",
+        "sources": ["!x = 1"]
+      },
+      {
+        "line": "A -> B : x"
+      },
+      {
+        "code": "y = 2\n",
+        "sources": ["!y = 2"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!x = 1", "!define A 1", "!y = 2"],
+    "expected": [
+      {
+        "code": "x = 1\n",
+        "sources": ["!x = 1"]
+      },
+      {
+        "line": "!define A 1"
+      },
+      {
+        "code": "y = 2\n",
+        "sources": ["!y = 2"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!$x = 1", "!x = 2", "!if $x == 1", "!endif"],
+    "expected": [
+      {
+        "line": "!$x = 1"
+      },
+      {
+        "code": "x = 2\n",
+        "sources": ["!x = 2"]
+      },
+      {
+        "line": "!if $x == 1"
+      },
+      {
+        "line": "!endif"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f(x):", "  A -> !{x}", "!    return 1", "A -> B : y"],
+    "expected": [
+      {
+        "code": "def f(x):\n puml._text(\"\" + \"A -> \" + str((x)))\n    return 1\n",
+        "sources": ["!def f(x):", "  A -> !{x}", "!    return 1"]
+      },
+      {
+        "line": "A -> B : y"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!class A:", "  A -> B", "!  pass"],
+    "expected": [
+      {
+        "code": "class A:\n puml._text_in_class()\n  pass\n",
+        "sources": ["!class A:", "  A -> B", "!  pass"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!class A:", "  def_text", "!  def m(self):", "      A -> !{self}", "!      pass"],
+    "expected": [
+      {
+        "code": "class A:\n puml._text_in_class()\n  def m(self):\n     puml._text(\"\" + \"A -> \" + str((self)))\n      pass\n",
+        "sources": ["!class A:", "  def_text", "!  def m(self):", "      A -> !{self}", "!      pass"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "\tA -> B"],
+    "expected": [
+      {
+        "code": "def f():\n\tpuml._text(\"\" + \"A -> B\")\n",
+        "sources": ["!def f():", "\tA -> B"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "  ' a comment", "  A -> B"],
+    "expected": [
+      {
+        "code": "def f():\n puml._text(\"\" + \"A -> B\")\n",
+        "sources": ["!def f():", "  A -> B"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "  /' c '/", "  A -> B"],
+    "expected": [
+      {
+        "code": "def f():\n puml._text(\"\" + \"A -> B\")\n",
+        "sources": ["!def f():", "  A -> B"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["  !python", "  x = 1", "    y = 2", "!endpy"],
+    "expected": [
+      {
+        "code": "x = 1\n  y = 2\n",
+        "sources": ["  x = 1", "    y = 2"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!python", "'x'", "!x", "!endpy", "A -> B"],
+    "expected": [
+      {
+        "code": "'x'\n!x\n",
+        "sources": ["'x'", "!x"]
+      },
+      {
+        "line": "A -> B"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!python", "x = 1"],
+    "expected": [
+      {
+        "code": "puml.error(\"!python without !endpy\")\n",
+        "sources": ["!python"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!endpy", "A -> B"],
+    "expected": [
+      {
+        "code": "puml.error(\"!endpy without !python\")\n",
+        "sources": ["!endpy"]
+      },
+      {
+        "line": "A -> B"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!for i in range(2):", "  !!text", "  !!{x}", "  !{a}-!{b}"],
+    "expected": [
+      {
+        "code": "for i in range(2):\n puml._text(\"\" + \"!text\")\n puml._text(\"\" + \"!{x}\")\n puml._text(\"\" + str((a)) + \"-\" + str((b)))\n",
+        "sources": ["!for i in range(2):", "  !!text", "  !!{x}", "  !{a}-!{b}"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!if x:", "", "  A", "", "!  pass"],
+    "expected": [
+      {
+        "code": "if x:\n puml._text(\"\" + \"A\")\n",
+        "sources": ["!if x:", "  A"]
+      },
+      {
+        "line": ""
+      },
+      {
+        "code": "  pass\n",
+        "sources": ["!  pass"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", ""],
+    "expected": [
+      {
+        "code": "def f():\n",
+        "sources": ["!def f():"]
+      },
+      {
+        "line": ""
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!for i in range(2):", "  !$x = 1"],
+    "expected": [
+      {
+        "code": "for i in range(2):\n",
+        "sources": ["!for i in range(2):"]
+      },
+      {
+        "line": "  !$x = 1"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "  A", "B", "!x = 1"],
+    "expected": [
+      {
+        "code": "def f():\n puml._text(\"\" + \"A\")\n",
+        "sources": ["!def f():", "  A"]
+      },
+      {
+        "line": "B"
+      },
+      {
+        "code": "x = 1\n",
+        "sources": ["!x = 1"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f(x):", "!    if x:", "       A -> B", "!        pass", "    C -> D"],
+    "expected": [
+      {
+        "code": "def f(x):\n    if x:\n      puml._text(\"\" + \"A -> B\")\n        pass\n   puml._text(\"\" + \"C -> D\")\n",
+        "sources": ["!def f(x):", "!    if x:", "       A -> B", "!        pass", "    C -> D"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!  x = 1", "!y = 2"],
+    "expected": [
+      {
+        "code": "  x = 1\ny = 2\n",
+        "sources": ["!  x = 1", "!y = 2"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!if x:", "    hello \"q\" \\ !{x}", "!else:", "    b"],
+    "expected": [
+      {
+        "code": "if x:\n   puml._text(\"\" + \"hello \\\"q\\\" \\\\ \" + str((x)))\nelse:\n   puml._text(\"\" + \"b\")\n",
+        "sources": ["!if x:", "    hello \"q\" \\ !{x}", "!else:", "    b"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "  !include foo", "!x = 1"],
+    "expected": [
+      {
+        "code": "def f():\n",
+        "sources": ["!def f():"]
+      },
+      {
+        "line": "  !include foo"
+      },
+      {
+        "code": "x = 1\n",
+        "sources": ["!x = 1"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!x = 1", "", "!y = 2"],
+    "expected": [
+      {
+        "code": "x = 1\n",
+        "sources": ["!x = 1"]
+      },
+      {
+        "line": ""
+      },
+      {
+        "code": "y = 2\n",
+        "sources": ["!y = 2"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "  A", "", "", "  B", "!  pass"],
+    "expected": [
+      {
+        "code": "def f():\n puml._text(\"\" + \"A\")\n puml._text(\"\" + \"B\")\n  pass\n",
+        "sources": ["!def f():", "  A", "  B", "!  pass"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!@macro(\"$c\")", "!def f():", "  A", "!  pass"],
+    "expected": [
+      {
+        "code": "@macro(\"$c\")\ndef f():\n puml._text(\"\" + \"A\")\n  pass\n",
+        "sources": ["!@macro(\"$c\")", "!def f():", "  A", "!  pass"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!x = 1", "' !y = 2", "!z = 3"],
+    "expected": [
+      {
+        "code": "x = 1\n",
+        "sources": ["!x = 1"]
+      },
+      {
+        "line": "' !y = 2"
+      },
+      {
+        "code": "z = 3\n",
+        "sources": ["!z = 3"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "  A é !{é}"],
+    "expected": [
+      {
+        "code": "def f():\n puml._text(\"\" + \"A é \" + str((é)))\n",
+        "sources": ["!def f():", "  A é !{é}"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!if x:", " A", " B", "!else:", " C", "D"],
+    "expected": [
+      {
+        "code": "if x:\n",
+        "sources": ["!if x:"]
+      },
+      {
+        "line": " A"
+      },
+      {
+        "line": " B"
+      },
+      {
+        "code": "else:\n",
+        "sources": ["!else:"]
+      },
+      {
+        "line": " C"
+      },
+      {
+        "line": "D"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", " ", "  A"],
+    "expected": [
+      {
+        "code": "def f():\n",
+        "sources": ["!def f():"]
+      },
+      {
+        "line": " "
+      },
+      {
+        "line": "  A"
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "\u0001", "  A"],
+    "expected": [
+      {
+        "code": "def f():\n puml._text(\"\" + \"A\")\n",
+        "sources": ["!def f():", "  A"]
+      }
+    ]
+  },
+  {
+    "cmd": "collapse",
+    "input": ["!def f():", "  A  \u0001"],
+    "expected": [
+      {
+        "code": "def f():\n puml._text(\"\" + \"A \")\n",
+        "sources": ["!def f():", "  A  \u0001"]
+      }
+    ]
+  }
+]

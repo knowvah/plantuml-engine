@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T06:54:24.810Z",
+  "generatedAt": "2026-12-10T04:17:20.250Z",
   "fixtures": [
     {
       "slug": "babafi-51-dixi026",
@@ -2605,10 +2605,10 @@
     {
       "slug": "zoriso-46-vata931",
       "type": "usecase",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "zotiru-33-legi180",

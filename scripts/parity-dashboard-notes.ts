@@ -14,7 +14,7 @@
  * 2026-11-04 numbers after #109's capture:
  * `plans/oracle-gap-capture/measurements/note-audit.md`. The re-pin to a720bdd
  * (2026-11-21) re-wrote the rows its survey moved; each loss is a Python row
- * (#214) or a formula row (DIVERGENCES.md), checked against that survey. The
+ * (#214, conformant since its port) or a formula row (DIVERGENCES.md), checked against that survey. The
  * #3032 re-capture (2026-11-21) took the Python rows that fix restores back out.
  */
 
@@ -106,9 +106,10 @@ const ROW_NOTES: Readonly<Record<string, RowNote>> = {
   class: {
     noteClass: 'openDefect',
     detail:
-      'Not a regression: 2 rows short of conformant. In `delaja-41` the jar now drops the leading `!` of each `!!` ' +
-      'sprite row (PythonLine.unescapeBang, #214) (the a720bdd re-pin, 2026-11-20); `vanadi` is a structural match #109 captured on 2026-11-04, ' +
-      'not yet diagnosed. `xonoru-58` conforms under the pinned jar, which carries the plantuml/plantuml#3032 fix.',
+      'Not a regression: 1 row short of conformant. `vanadi` is a structural match #109 captured on 2026-11-04, ' +
+      'not yet diagnosed. `delaja-41` (the jar drops the leading `!` of each `!!` sprite row, PythonLine.unescapeBang) ' +
+      'conforms since the Python preprocessor port (#214), and `xonoru-58` under the pinned jar, which carries the ' +
+      'plantuml/plantuml#3032 fix.',
   },
   dot: {
     noteClass: 'openDefect',
@@ -117,11 +118,11 @@ const ROW_NOTES: Readonly<Record<string, RowNote>> = {
   sequence: {
     noteClass: 'openDefect',
     detail:
-      'Not a regression: the 4 rows short of conformant all moved at the a720bdd re-pin (2026-11-20). Two carry ' +
-      'a `!name = …` line the jar now runs as Python (#214) (femixi, sarico) and two a formula the jar now draws as ' +
-      'JLaTeXMath glyph paths and we as a KaTeX image (DIVERGENCES.md, LaTeX rendering engine) (camuxi, mefeke). Seven ' +
-      'more `!name = …` rows (fidoba, gugena, gunabi, joleka, jorari, supezo, vodiba) conform under the ' +
-      'pinned jar, which carries the plantuml/plantuml#3032 fix.',
+      'Not a regression: the 2 rows short of conformant moved at the a720bdd re-pin (2026-11-20): camuxi and mefeke ' +
+      'draw a formula the jar now draws as JLaTeXMath glyph paths and we as a KaTeX image (DIVERGENCES.md, LaTeX ' +
+      'rendering engine). Seven `!name = …` rows (fidoba, gugena, gunabi, joleka, jorari, supezo, vodiba) conform ' +
+      'under the pinned jar, which carries the plantuml/plantuml#3032 fix, and two (femixi, sarico), whose line the ' +
+      'jar runs as Python, since the Python preprocessor port (#214).',
   },
   c4: {
     noteClass: 'jarDeclines',
@@ -157,8 +158,8 @@ const ROW_NOTES: Readonly<Record<string, RowNote>> = {
     detail:
       'description-divergence-drive (#113, 2026-11-04) took 23 of the 24 open rows to conformant. `fepuvo-06` cannot ' +
       "be compared because the jar's comment is not well-formed; with comments stripped it has zero diffs. " +
-      '`zoriso-46` carries a line the jar now runs as Python (#214) (the a720bdd re-pin, 2026-11-20); the ' +
-      'plantuml/plantuml#3032 fix leaves it Python, since its name is in no text line.',
+      '`zoriso-46` carries a line the jar runs as Python (the a720bdd re-pin, 2026-11-20); the plantuml/plantuml#3032 ' +
+      'fix left it Python, since its name is in no text line, and it conforms since the Python preprocessor port (#214).',
   },
   mindmap: {
     noteClass: 'openDefect',

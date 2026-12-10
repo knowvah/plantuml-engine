@@ -10,20 +10,20 @@
  * dollar_*` files (front matter stripped), each `.svg` rendered by the fixed
  * oracle jar with `-DPLANTUML_DETERMINISTIC_TEXT=true`.
  *
- * This port has no Python preprocessor (#214): a line the rule routes to
- * Python still runs through the legacy preprocessor, without the warning. So
- * where upstream's expectation needs the Python interpreter, only the routing
- * (the warning) is asserted.
+ * A line the rule routes to Python runs in the interpreter, as the jar runs it.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { preprocess, preprocessOrError } from '../../../../src/core/preprocessor.js';
 import { renderSync } from '../../../../src/index.js';
 import { DeterministicMeasurer } from '../../../../src/core/measurer-deterministic.js';
+import { createDefaultTimEnvironment } from '../../../../src/core/tim/builtin/TimEnvironment.js';
 import { FunctionsSet } from '../../../../src/core/tim/FunctionsSet.js';
 import { readLines } from '../../../../src/core/tim/ReadLineReader.js';
-import { containsWord, TContextPython } from '../../../../src/core/tim/TContextPython.js';
+import { containsWord, TContextPython, type TContextPythonHost } from '../../../../src/core/tim/TContextPython.js';
+import { TContext } from '../../../../src/core/tim/TContext.js';
 import { TFunctionType } from '../../../../src/core/tim/TFunctionType.js';
+import type { StringLocated } from '../../../../src/core/tim/StringLocated.js';
 import { compareSvg } from '../../../oracle/svg-conformance/compare.js';
 
 const DIR = new URL('../../../fixtures/py-legacy-3032/', import.meta.url);
@@ -70,15 +70,16 @@ describe('AffectationWithoutDollarTest.java (#3032)', () => {
     expect(warnings(source)).toEqual([deprecated('t')]);
   });
 
-  it('beside Python it is Python: no warning (the Python output itself is #214)', () => {
-    // upstream: "[Alice -> Bob : t, title 4]"
-    const source = block('!def twice(n):', '!    return 2 * n', 'Alice -> Bob : t', '!t = "x"', 'title !{t}');
+  it('beside Python it is Python', () => {
+    const source = block('!def twice(n):', '!    return 2 * n', 'Alice -> Bob : t', '!t = twice(2)', 'title !{t}');
+    expect(preprocessed(source)).toEqual(['Alice -> Bob : t', 'title 4']);
     expect(warnings(source)).toEqual([]);
   });
 
-  it('with an interpolation it is Python: no warning (the Python output itself is #214)', () => {
-    // upstream: "[Alice -> Bob : t 42]"
-    expect(warnings(block('!t = 42', 'Alice -> Bob : t !{t}'))).toEqual([]);
+  it('with an interpolation it is Python', () => {
+    const source = block('!t = 42', 'Alice -> Bob : t !{t}');
+    expect(preprocessed(source)).toEqual(['Alice -> Bob : t 42']);
+    expect(warnings(source)).toEqual([]);
   });
 
   it('a name that is not in the text is Python', () => {
@@ -128,13 +129,24 @@ describe('the routing, case by case (fixed jar, scripts/oracle-render.sh flags)'
   });
 
   it('another Python line makes the diagram a Python diagram', () => {
-    expect(warnings(block('!t = "x"', 'A -> B : t', '!foo(1)'))).toEqual([]);
+    // the jar's error page for `!emit("hi")` shows the preprocessed lines: "A -> B : t" and "hi"
+    const source = block('!t = "x"', 'A -> B : t', '!emit("hi")');
+    expect(preprocessed(source)).toEqual(['A -> B : t', 'hi']);
+    expect(warnings(source)).toEqual([]);
   });
 
   it('a JSON value of a legacy assignment cannot continue on the next lines', () => {
     const outcome = preprocessOrError(block('!t = {', '"a": 1', '}', 'A -> B : t'));
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) expect(String(outcome.failure.cause)).toContain('Error in JSON format');
+  });
+
+  it('only a JSON failure is "Error in JSON format": a bad regex is a fatal parsing error', () => {
+    // TContext.java:566-572 catches the JSON ParseException only; String.split's PatternSyntaxException
+    // reaches executeOneLineSafe (TContext.java:290-300), which reports "Fatal parsing error".
+    const outcome = preprocessOrError(block('!t = %splitstr_regex("a", "(")', 'A -> B : t'));
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(String(outcome.failure.cause)).toContain('Fatal parsing error');
   });
 
   it("an inner comment at the chunk's end rebuilds it: the lookup misses and the line stays Python", () => {
@@ -162,35 +174,49 @@ describe('vega/python/legacy fixtures (#3032)', () => {
       expect(compareSvg(ours, read(`${name}.svg`), 'deterministic').diffs).toEqual([]);
     },
   );
-
-  it('assignment_without_dollar_beside_python: the assignment is routed to Python (running it is #214)', () => {
-    // The legacy preprocessor cannot evaluate `twice(2)`, so the routing is read off TContextPython.
-    const body = readLines(read('assignment_without_dollar_beside_python.puml'));
-    const python = new TContextPython(new FunctionsSet());
-    python.collapsePython(body, undefined);
-    const assignment = body.find((l) => l.getString() === '!t = twice(2)')!;
-    expect(python.legacyLineOf(assignment)).toBeUndefined();
-  });
 });
 
-describe('TContextPython (TContext.java:473-560 at 908fb9df265)', () => {
-  const routed = (...lines: string[]): (string | undefined)[] => {
-    const body = readLines(block(...lines));
-    const python = new TContextPython(new FunctionsSet());
-    python.collapsePython(body, undefined);
-    return body.filter((l) => l.getString().startsWith('!')).map((l) => python.legacyLineOf(l)?.getString());
+/** A host that holds nothing: enough for the routing, which never runs the interpreter. */
+function hostOf(functionsSet: FunctionsSet): TContextPythonHost {
+  const unused = (): never => {
+    throw new Error('the routing does not run Python');
+  };
+  return {
+    context: new TContext(),
+    functionsSet,
+    env: createDefaultTimEnvironment(),
+    debug: [],
+    addPlain: unused,
+    simulatePlain: unused,
+    addToResultList: unused,
+    getXargs: unused,
+    themeMetadataAsStrings: unused,
+    readResource: unused,
+    addWarning: unused,
+  };
+}
+
+describe('TContextPython (TContext.java:473-560 at b066ee08c)', () => {
+  const isChunk = (l: StringLocated): boolean => l.getType() === 'PYTHON';
+
+  /** For each Python chunk of the body: its lines when it runs as before Python, undefined when it runs as Python. */
+  const routed = (...lines: string[]): (string[] | undefined)[] => {
+    const python = new TContextPython(hostOf(new FunctionsSet()));
+    const chunks = python.collapsePython(readLines(block(...lines)), undefined).filter(isChunk);
+    return chunks.map((chunk) => python.legacyLines(chunk)?.map((l) => l.getString()));
   };
 
-  it('answers the chunk line itself for a legacy chunk, undefined for a Python one', () => {
-    expect(routed('!t = "x"', 'A -> B : t')).toEqual(['!t = "x"']);
+  it('answers the lines of a legacy chunk, undefined for a Python one', () => {
+    expect(routed('!t = "x"', 'A -> B : t')).toEqual([['!t = "x"']]);
     expect(routed('!t = "x"', 'A -> B : u')).toEqual([undefined]);
   });
 
-  it('does not collapse a function body a second time', () => {
-    const body = readLines(block('!u = 1', 'A -> B : x'));
-    const python = new TContextPython(new FunctionsSet());
-    python.collapsePython(body, TFunctionType.PROCEDURE);
-    expect(python.legacyLineOf(body.find((l) => l.getString() === '!u = 1')!)).toBeUndefined();
+  it('does not record the body of a function as a body of the diagram', () => {
+    const python = new TContextPython(hostOf(new FunctionsSet()));
+    python.collapsePython(readLines(block('!procedure p()', 'A -> B : t', '!endprocedure')), TFunctionType.PROCEDURE);
+    const chunks = python.collapsePython(readLines(block('!t = "x"')), undefined).filter(isChunk);
+    // `t` is in the text of the procedure only: it is not in the text of the diagram (TContext.java:218-219)
+    expect(python.legacyLines(chunks[0]!)).toBeUndefined();
   });
 
   it.each([

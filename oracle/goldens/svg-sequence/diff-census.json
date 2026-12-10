@@ -2,11 +2,11 @@
   "$comment": "Cause census for the committed SEQUENCE oracle corpus. Every count is produced MECHANICALLY by tests/oracle/svg-conformance/sequence-diff-census.ts from the path/actual/expected fields of the Diff records compare.ts emits -- never by reading an SVG (D5, plans/sequence-oracle-harness/decisions.md). The bucket set is closed at six; adding a seventh is stop 9. Fixtures come from diff-baseline.json: status \"baseline\" entries are censused, status \"error\" entries are carried in \"errors\" and contribute NOTHING to \"totals\" -- an unrenderable fixture has no bucket counts and must never read as zero diffs. Regenerate with: npx jiti tests/oracle/svg-conformance/sequence-diff-census.ts -- the output is a pure function of the committed corpus and carries no timestamp, so re-running is byte-identical.",
   "totals": {
     "missing-element": 1,
-    "extra-element": 6,
-    "geometry": 72,
-    "text-metrics": 12,
+    "extra-element": 0,
+    "geometry": 0,
+    "text-metrics": 0,
     "format-units": 0,
-    "other": 36
+    "other": 2
   },
   "fixtures": [
     {
@@ -22,18 +22,6 @@
       }
     },
     {
-      "slug": "femixi-54-maja138",
-      "diffCount": 62,
-      "buckets": {
-        "missing-element": 0,
-        "extra-element": 3,
-        "geometry": 36,
-        "text-metrics": 6,
-        "format-units": 0,
-        "other": 17
-      }
-    },
-    {
       "slug": "mefeke-43-xotu192",
       "diffCount": 1,
       "buckets": {
@@ -43,18 +31,6 @@
         "text-metrics": 0,
         "format-units": 0,
         "other": 1
-      }
-    },
-    {
-      "slug": "sarico-38-foxo520",
-      "diffCount": 62,
-      "buckets": {
-        "missing-element": 0,
-        "extra-element": 3,
-        "geometry": 36,
-        "text-metrics": 6,
-        "format-units": 0,
-        "other": 17
       }
     }
   ],

@@ -1,0 +1,7 @@
+# Upstream's Python tests, copied byte-for-byte at the oracle pin (ppp T1, D10). Some lines end in load-bearing
+# whitespace: tests/fixtures/python/scripts/cases/parser_invalid.cases:63,71,78 (`x = `, `lambda x: `, `a = b = `)
+# are parse errors only with their trailing space. -whitespace stops `git diff --check`, `git apply
+# --whitespace=fix` and `git rebase --whitespace=fix` from flagging or stripping it; -text keeps line endings
+# exactly as imported (the scripts' `.out` files are CPython's output).
+tests/fixtures/python/scripts/** -whitespace -text
+tests/fixtures/python/vega/** -whitespace -text

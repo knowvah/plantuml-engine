@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2736 modules · 9031 exported names.
+2865 modules · 9545 exported names.
 
 ## `src/`
 
@@ -68,6 +68,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `dot-engine-measurer.ts` | _(none)_ | The single install point for `@knowvah/dot-engine`'s text measurer. |
 | `dot-engine-messages.ts` | `withEngineMessagesDropped`, `withEngineMessagesCollected` | Keeps `@knowvah/dot-engine`'s graphviz messages off the host's console. |
 | `dot-splines.ts` | `dotSplinesAttrs` | Translates the `linetype` semantic enum on `DotInputGraph` into the DOT attribute pairs upstream emits for it. |
+| `double-bits.ts` | `doubleToRawLongBits`, `doubleToRawBitsUnsigned`, `highWord`, `fromHighWord`, `signBit` | double-bits.ts — port-only leaf module: the raw IEEE-754 bits of a JS number, as Java reads them with `Double.doubleToRawLongBits` and fdlibm's `__HI`/`__LO`. |
 | `edge-label-box-note-merge.ts` | `NoteOnLinkPosition`, `MergedLabelBoxInput`, `computeMergedLabelBox` | The `note on link` merge half of `edge-label-box.ts` — the note operand, the four `Position` merges and the shield. |
 | `edge-label-box.ts` | `stripCreoleMarkup`, `resolveLineFont`, `ReservedLabelBox`, `CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT`, `VisibilityIconAdjustment`, `applyVisibilityIcon`, `applyGuillemet`, `MagicArrowDirection`, `MagicArrowLabel`, `parseMagicArrowLabel`, `ReservedLabelBoxOptions`, `computeReservedLabelBox`, `QuantifierBox`, `stripLeadingEscapedChar`, `computeQuantifierBox`, `computeMergedLabelBox`, `MergedLabelBoxInput`, `NoteOnLinkPosition` | The reserved box an edge label occupies in the DOT handed to graphviz. |
 | `element-open-pattern.ts` | `ALL_KW_ALT`, `ELEMENT_DECORATION_RUN`, `ELEMENT_MULTILINE_OPEN_RE` | The `CommandCreateElementMultilines` opener patterns, shared by the description parser and by `preprocessor-collector.ts` (core), which must know where a `[ ... |
@@ -92,7 +93,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `include-resolver-timeout.ts` | `withIncludeTimeout` | Bounding one include fetch by time -- the port of upstream's `Future#get(SecurityUtils.getSecurityProfile().getTimeout(), MILLISECONDS)` around every URL read (`security/SURL.java:357-358`, :402, :438). |
 | `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore` | The ASYNC half of the include seam. |
 | `internal-emoji-store.ts` | `INTERNAL_EMOJI_ASSET_PREFIX`, `internalEmojiAssetKey`, `InternalEmojiStore`, `EmojiArtworkResolver`, `emojiArtworkResolverFor`, `internalEmojiStoreFrom` | The Twemoji artwork half of `<:name:>` emoji rendering. |
-| `internal-render-options.ts` | `InternalRenderOptions`, `isJarCompatibleStyleInput`, `withJarCompatibleStyleInput`, `clockOfOptions`, `sourceDescriptionOf`, `withSourceDescription`, `withClock` |  |
+| `internal-render-options.ts` | `InternalRenderOptions`, `isJarCompatibleStyleInput`, `withJarCompatibleStyleInput`, `clockOfOptions`, `sourceDescriptionOf`, `withSourceDescription`, `withClock`, `randomOfOptions`, `withRandom`, `injectedSeamsOf` |  |
 | `internal-sprite-store.ts` | `INTERNAL_SPRITE_ASSET_PREFIX`, `internalSpriteAssetKey`, `InternalSpriteStore`, `readPng`, `internalSpriteStoreFrom`, `matchJarSpriteLine` | `SpriteImage.fromInternal` (java `klimt/sprite/SpriteImage.java:100-128`) — the jar-internal `/sprites/**` bundle, ported onto ADR-2's synchronous asset channel (`plans/s1l-tail-fix/decisions.md`). |
 | `java-hash-set.ts` | `javaDoubleHashCode`, `javaHashSetOrder` | java-hash-set.ts — the iteration order of a `java.util.HashSet` built by successive `add` calls, for code upstream iterates straight out of a `HashSet` (e.g. |
 | `java-number-format.ts` | `javaTrim`, `javaFormatF`, `javaFormatE`, `javaFormatLong`, `isLongValued`, `javaDoubleToString`, `parseDouble` | Java's number text: `String.format("%.Nf" \| "%.Ne" \| "%d")` (Locale.US) and `Double.parseDouble`'s grammar. |
@@ -233,6 +234,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `uml-source-lines.ts` | `mutateExpandsBreakline`, `loadInternal`, `patchBase64Line`, `umlSourceSeedLines` | The line list upstream's `UmlSource#seed()` walks -- `BlockUml#data` as `PSystemBuilder#createPSystem` turns it into a `UmlSource`. |
 | `uml-source-of-block.ts` | `umlSourceOfBlock` | The `UmlSource` a diagram engine parses for one block: its preprocessed interior plus the style sources the interpreter pulled out of THAT block. |
 | `usymbol-shapes.ts` | `IconGeo`, `renderDatabaseIcon`, `renderComponentIcon`, `renderActorIcon`, `renderUseCaseIcon`, `renderUSymbolIcon` | Shared per-USymbol leaf-shape renderers — the SVG for a descriptive element's icon (component notch, database cylinder, actor stick-figure, usecase ellipse). |
+| `utf16.ts` | `MIN_SURROGATE`, `MAX_HIGH_SURROGATE`, `MIN_LOW_SURROGATE`, `MAX_SURROGATE`, `MIN_SUPPLEMENTARY_CODE_POINT`, `isSurrogate`, `isHighSurrogate`, `isLowSurrogate`, `toCodePoint` | utf16.ts — port-only leaf module: the UTF-16 surrogate tests of `java.lang.Character`, written once for the Python interpreter (`PyStr`, `PyOps-compare`, `JsonLib-parse`) and the Python line scanner (`PythonLine`). |
 | `version.ts` | `VERSION`, `COMMIT`, `COMPILE_TIME_STRING`, `versionString`, `fullDescription`, `DOT_ENGINE_VERSION` | The version banner the error diagram prints above the source listing. |
 
 ## `src/core/abel/`
@@ -406,7 +408,8 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `BigDecimal.ts` | `BigDecimal` |  |
+| `BigDecimal-round.ts` | `RoundingMode`, `MathContext`, `divideAndRound`, `decomposeDouble` | Rounding half of the `java.math.BigDecimal` subset: `MathContext`, the rounding modes `sanskrit` uses, the exact `double` decomposition and `divideAndRound` (split from `BigDecimal.ts` for the 500-line limit). |
+| `BigDecimal.ts` | `MathContext`, `RoundingMode`, `Parts`, `BigDecimal` |  |
 
 ## `src/core/decoration/`
 
@@ -1001,6 +1004,131 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `RegexPartialMatch.ts` | `RegexPartialMatch` | `RegexPartialMatch` -- the captured strings of one named regex node. |
 | `RegexResult.ts` | `RegexResult` | `RegexResult` -- result of a command pattern match, backed either by the named groups `RegexComposed#matcher` fills in (the regex/`RegexConcat` world) or by a ubrex {@link UMatcher}. |
 
+## `src/core/sanskrit/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `Ast-base.ts` | `AstEnum`, `Ctx`, `Operator`, `UnaryOperator`, `BoolOperator`, `CmpOperator`, `Stmt`, `Expr`, `CtxExpr` | The enums and abstract bases of the syntax tree. |
+| `Ast-expr.ts` | `BoolOp`, `BinOp`, `UnaryOp`, `Lambda`, `IfExp`, `SetExpr`, `DictExpr`, `CompExpr`, `ListComp`, `GeneratorExp`, `SetComp`, `DictComp`, `Compare` | The operator, lambda, display and comprehension expression nodes of the syntax tree. |
+| `Ast-names.ts` | `ConstantValue`, `Call`, `FormattedValue`, `JoinedStr`, `Constant`, `Attribute`, `Subscript`, `Starred`, `Name`, `ListExpr`, `TupleExpr`, `Slice` | The call, f-string, literal, name, target and slice expression nodes of the syntax tree. |
+| `Ast-nodes.ts` | `ExceptHandler`, `Alias`, `Arg`, `ArgumentsInit`, `Arguments`, `Keyword`, `Comprehension` | The nodes that are neither statements nor expressions: handlers, aliases, parameters, keywords and comprehension clauses. |
+| `Ast-stmt.ts` | `Module`, `FunctionDefInit`, `FunctionDef`, `ClassDefInit`, `ClassDef`, `Return`, `Delete`, `Assign`, `AugAssign`, `ForInit`, `For`, `While`, `If`, `Raise`, `Try`, `Assert`, `Import`, `ImportFrom`, `NameDeclaration`, `Global`, `Nonlocal`, `ExprStmt`, `Pass`, `Break`, `Continue` | The module and statement nodes of the syntax tree. |
+| `Ast.ts` | `* from ./Ast-base.js`, `* from ./Ast-expr.js`, `* from ./Ast-names.js`, `* from ./Ast-nodes.js`, `* from ./Ast-stmt.js` | The kinds of syntax tree nodes. |
+| `AstDump.ts` | `AstDump` | Text form of a syntax tree. |
+| `AstEnum.ts` | `AstEnum` | The part of `java.lang.Enum` the syntax tree uses: `name()`. |
+| `BoundMethod.ts` | `BoundMethod` | A method bound to its object: either a method of a builtin value, e.g. |
+| `Builtin.ts` | `BuiltinFn`, `BuiltinKwFn`, `KwOnlyFn`, `Builtin` | A function implemented in the host. |
+| `Builtins-attr.ts` | `isInstance`, `isSubclass`, `attrName`, `attrOrNull` | The type and attribute builtins: `isinstance`, `issubclass`, `hasattr`, `getattr`, `setattr`, `delattr`. |
+| `Builtins-build-class.ts` | `BUILD_CLASS` | `Builtins.BUILD_CLASS`, the function the code of a class statement calls: `BUILD_CLASS(body, name, qualname[, base])`. |
+| `Builtins-convert.ts` | `count`, `noKw`, `parseInt`, `toInt`, `toIntKw`, `toFloat`, `makeDict`, `makeRange` | The conversions of the builtin types: `int()`, `float()`, `dict()`, `range()` and the helpers they share (`count`, `noKw`). |
+| `Builtins-functions.ts` | `functions` | The table of the builtin functions (`Builtins.FUNCTIONS`, filled by the second half of `Builtins.init()`). |
+| `Builtins-init.ts` | `makeExceptionInit`, `makeObjectInit` | The two `__init__` functions of the builtin types, made by a function so that `Builtin` is defined when they are (see `Builtins.ts`). |
+| `Builtins-iter.ts` | `items`, `minmax`, `enumerate`, `sum`, `sorted`, `reversed`, `zip`, `map`, `filter`, `anyAll` | The builtins that read an iterable: `min`, `max`, `sum`, `sorted`, `reversed`, `enumerate`, `zip`, `map`, `filter`, `any`, `all`, and the `items` helper `list()`, `tuple()`, `sorted()` and `reversed()` share. |
+| `Builtins-numeric.ts` | `round`, `divmod`, `pow`, `radix` | The numeric builtins: `round`, `divmod`, `pow`, `hex`/`oct`/`bin`. |
+| `Builtins-types.ts` | `installConstructors` | The constructors of the builtin types (`Types.INT.ctor = ...`, the first half of `Builtins.init()`). |
+| `Builtins.ts` | `Builtins` | The builtin functions, types and exception classes. |
+| `Cell.ts` | `Cell` | A variable shared between a function and the functions nested in it. |
+| `Code.ts` | `CodeInit`, `Code` | A compiled function body, or a whole module. |
+| `CodeGen-control.ts` | `ifStatement`, `whileStatement`, `forStatement`, `assertStatement`, `raiseStatement`, `tryStatement` | The compound statements of `CodeGen`: `if`, `while`, `for`, `assert`, `raise` and `try` (CodeGen.java:711-854). |
+| `CodeGen-defs.ts` | `genModule`, `makeFunction`, `loadDecorators`, `applyDecorators`, `classDef`, `mangle`, `qualname` | The first half of `CodeGen`: modules, function and lambda bodies, comprehensions, functions, decorators and classes (CodeGen.java:237-448). |
+| `CodeGen-expressions.ts` | `expression` | The expression half of `CodeGen`: the dispatch on the kind of expression, displays, unary and comparison operators, and calls (CodeGen.java:856-1176). |
+| `CodeGen-labels.ts` | `Label`, `Loop`, `Entry` | The small records `CodeGen` keeps while it emits: jump labels, the loops around the statement being compiled, and exception-table entries. |
+| `CodeGen-statements.ts` | `statements`, `statement`, `store`, `binOp` | The statement half of `CodeGen`: the dispatch on the kind of statement and the statements that bind and delete (CodeGen.java:483-709). |
+| `CodeGen.ts` | `CodeGen` | Compiles the syntax tree of a module to {@link Code}, one function at a time. |
+| `DatetimeLib-date.ts` | `fillDate` | The methods of `datetime.date` (inherited by `datetime` unless it replaces them). |
+| `DatetimeLib-datetime.ts` | `fillDatetime` | The methods of `datetime.datetime`. |
+| `DatetimeLib-fields.ts` | `ORDINAL_1970`, `REQUIRED`, `checkDate`, `checkTime`, `field`, `intArg`, `strArg`, `Params`, `params`, `bind`, `noTimezone`, `pad`, `isoDate`, `isoDatetime`, `checkOrdinal`, `timestamp`, `parseDate`, `parseTime`, `invalidIso` | The pieces of `DatetimeLib` that need neither of its two classes: field access, checks, argument binding, the ISO text and the timestamp arithmetic. |
+| `DatetimeLib-register.ts` | `method`, `methodKw`, `classFn`, `exactlyOne`, `count`, `comparisons` | The registration helpers of `DatetimeLib` and the methods the two classes share: `__eq__`, `__hash__` and the four ordering methods. |
+| `DatetimeLib.ts` | `DatetimeLib` | The `datetime` module, a first version: the classes `date` and `datetime` of CPython, for naive objects in UTC. |
+| `ExecutionLimitError.ts` | `ExecutionLimitError` | The program used up its instruction budget. |
+| `FdLibm.ts` | `getExponent`, `scalbOne`, `hypot` | Port-only: the parts of `java.lang.FdLibm` and `java.lang.Math` that `MathLib` reaches and whose result JS `Math` does not reproduce. |
+| `Fmt-float.ts` | `repr`, `general`, `floatBody`, `negative`, `parseFloat` | The float half of `Fmt`: `repr(float)`, the fixed, scientific and general presentations, and `float(text)`. |
+| `Fmt-format.ts` | `format`, `formatInt`, `formatFloat` | `format(value, spec)`: the str, int and float presentations. |
+| `Fmt-percent.ts` | `percent`, `percentOne` | The `%` operator on a str. |
+| `Fmt-repr.ts` | `hexEscape`, `printable`, `reprStr`, `asciiStr` | The str half of `Fmt`: `repr(str)` and the `ascii` escapes. |
+| `Fmt-spec.ts` | `MAX_FIELD_DIGITS`, `SPACE`, `ZERO_FILL`, `ASCII_ZERO`, `CHAR_RANGE_MESSAGE`, `NONE`, `Spec`, `isDigitAt`, `parseSpec`, `checkSize`, `cpLength`, `pad`, `groupPadded`, `group`, `signOf` | The format-spec half of `Fmt`: `Spec`, its parser and the padding and grouping every presentation shares. |
+| `Fmt-strformat.ts` | `strFormat` | `str.format(*args, **kw)`. |
+| `Fmt.ts` | `Fmt` | Number and string formatting: repr of floats, format specs, the `%` operator. |
+| `int-bounds.ts` | `INT_MAX`, `MAX_CODE_POINT`, `arityExpectation` | int-bounds.ts — port-only leaf module (no imports, so any module may import it at load without a cycle): the `Integer.MAX_VALUE` and `Character.MAX_CODE_POINT` that sanskrit modules used to declare under several names, and the "takes N argu |
+| `Interp-bind.ts` | `ArgSpan`, `KwArgs`, `arraycopy`, `bind` | `Interp.bind`: the slow path of a call, which binds positional and keyword arguments to the slots of a new frame. |
+| `Interp-callable.ts` | `isCallable` | `Interp.isCallable`, in a module of its own so that `Builtins` (whose `callable()` uses it) need not import `Interp`, which imports `Builtins` and the code generator (module-load-order test). |
+| `Interp-calls.ts` | `isStackOverflow`, `instantiate_init`, `asPyError`, `withSelf`, `callGeneric_target`, `callBuiltin` | Helpers of `Interp`'s call path, kept out of `Interp.ts` (D1: part files hold free functions taking the instance): the `__init__` half of `instantiate`, the target of a builtin call and the stack-overflow net of `execute`. |
+| `Interp-frame.ts` | `Frame`, `Handler`, `findHandler`, `unbound`, `excMatches` | The frame record of the interpreter loop and the helpers `Interp.execute` and `Interp.run` share (D4): the exception-table search, the "unbound" errors and the `except` match. |
+| `Interp-ops-build.ts` | `BUILD_HANDLERS` | The handlers of the opcodes that build containers and strings or add to them, and `UNPACK`: the `case`s of `Interp.run` from `Op.BUILD_LIST` to `Op.UNPACK` (D4). |
+| `Interp-ops-data.ts` | `DATA_HANDLERS` | The handlers of the attribute, operator, comparison, subscript and slice opcodes: the `case`s of `Interp.run` from `Op.LOAD_ATTR` to `Op.BUILD_SLICE`, and `Op.STORE_ATTR`/`Op.DELETE_ATTR` (D4). |
+| `Interp-ops-flow.ts` | `FLOW_HANDLERS` | The handlers of the control-flow, call, exception, import and formatting opcodes: the `case`s of `Interp.run` from `Op.JUMP` to `Op.FORMAT_VALUE` (D4). |
+| `Interp-ops-stack.ts` | `STACK_HANDLERS` | The handlers of the stack, local, cell and global variable opcodes: the `case`s of `Interp.run` from `Op.NOP` to `Op.DELETE_GLOBAL_Q` (D4). |
+| `Interp-run.ts` | `HANDLERS`, `run` | The dispatch loop of `Interp.run` (D4): a table of handlers indexed by opcode, one handler per `case Op.X` of Java's `switch (ins & 0xff)`. |
+| `Interp.ts` | `Output`, `Interp` | The interpreter: runs compiled code on a stack machine. |
+| `java-hash.ts` | `javaDoubleHashCode`, `javaStringHashCode`, `javaIntegerHashCode`, `javaBooleanHashCode`, `javaArraysHashCode` | java-hash.ts — the JDK `hashCode` functions the Python interpreter's dict and set keys rely on (`PyDict.norm` keys are Java `String`, `Integer`, `Double` and `PyTuple` values, hashed by their own `hashCode`, `PyDict.java:29-75`, `PyTuple.ja |
+| `java-object.ts` | `JavaObject`, `javaEquals`, `javaHashCode`, `javaKeyKind`, `javaStructuralKey`, `javaArraysEquals`, `javaArraysHashCodeOf` | java-object.ts — port-only (decision D3): Java's `Object.equals` and `Object.hashCode` for the values a `PyDict`/`PySet` key can be, so that `PyTuple.equals` (`Arrays.equals`) and `PyTuple.hashCode` (`Arrays.hashCode`) mean what they mean i |
+| `JavaIterator.ts` | `JavaIterator` | port-only: `java.util.Iterator` (`hasNext`/`next`) over a JS iterator, with the one-element look-ahead `hasNext` needs. |
+| `JavaLinkedHashMap.ts` | `KeyKind`, `JavaLinkedHashMap` | JavaLinkedHashMap.ts — port-only (decision D3): the `LinkedHashMap<Object, ...>` that `PyDict.map` and `PySet.map` are (`PyDict.java:21`, `PySet.java:18`), with the key's Java `equals`/`hashCode` supplied as functions because a TS value has |
+| `JsonLib-dump.ts` | `dumps` | The writer of `json.dumps`. |
+| `JsonLib-limits.ts` | `MAX_DEPTH` | The limit `JsonLib-parse` and `JsonLib-dump` share: one field of the single Java class, split per D4. |
+| `JsonLib-parse.ts` | `JsonParser` | The reader of `json.loads`: a hand-written recursive descent parser, so that the result is the same on every edition (JsonLib.java:3-11). |
+| `JsonLib.ts` | `JsonLib` | The `json` module: `loads(s)` and `dumps(obj)`, written by hand (no regex, no reflection) so that the result is the same on every edition. |
+| `limit-messages.ts` | `INSTRUCTION_LIMIT_EXCEEDED`, `OUT_OF_MEMORY`, `STRING_TOO_LARGE`, `LIST_TOO_LARGE`, `TUPLE_TOO_LARGE`, `RANGE_TOO_LARGE`, `SEQUENCE_TOO_LARGE`, `RECURSION_EXCEEDED`, `RECURSION_EXCEEDED_IN_COMPARISON`, `RECURSION_EXCEEDED_IN_REPR`, `RECURSION_EXCEEDED_IN_JSON_ENCODE`, `RECURSION_EXCEEDED_IN_JSON_DECODE`, `multipleValuesForKeyword` | The messages of the interpreter's limits, written once; upstream repeats each literal at every site. |
+| `MathLib.ts` | `MathLib` | The `math` module. |
+| `Memory.ts` | `Memory` | The estimate of the memory held by the values of a program, in units (about a byte): one per character of a str, `SLOT` per item of a list or a tuple, `ENTRY` per entry of a dict, `ATTR` per attribute of an object, and `OBJECT` for the valu |
+| `Methods-case.ts` | `isDigit`, `isLetter`, `isLetterOrDigit`, `isUpperCase`, `isLowerCase`, `isTitleCase`, `isCased`, `isCaseIgnorable`, `lowerAt`, `titleOf` | The character predicates and case mappings `Methods` uses for `str` (`upper`, `lower`, `title`, `capitalize`, `swapcase`, `isalpha`, ...), split from `Methods.ts` (D1, D4). |
+| `Methods-dict.ts` | `update`, `dictMethods` | The method table of `dict` (`Methods.dictMethods()`) and `Methods.update`, split from `Methods.ts` (D1, D4). |
+| `Methods-list.ts` | `listMethods`, `tupleMethods` | The method tables of `list` and `tuple` (`Methods.listMethods()`, `tupleMethods()`), split from `Methods.ts` (D1, D4). |
+| `Methods-str.ts` | `strMethods` | The method table of `str` (`Methods.strMethods()`), split from `Methods.ts` (D1, D4) at upstream statement boundaries: one helper per run of `def(...)` statements. |
+| `Methods-strmodes.ts` | `PAD_MODE`, `STR_KIND` | The int codes Java's `Methods` passes to its str helpers, named. |
+| `Methods-strutil.ts` | `strArg`, `self`, `isSpace`, `optIndex`, `window`, `find`, `stripWith`, `split`, `pad`, `allChars`, `affix`, `replace`, `splitlines` | The text helpers of the `str` methods: windows, search, strip, split, pad, affixes, replace and splitlines. |
+| `Methods-table.ts` | `def`, `defKw`, `forStr` | The registration helpers of the method tables and the wrapper every method of `str` goes through. |
+| `Methods.ts` | `Methods` | Methods of str, list, dict and tuple (those of set are in `PySet`). |
+| `Node.ts` | `Node` | A node of the syntax tree. |
+| `Op.ts` | `OPCODE_MASK`, `ARG_SHIFT`, `MAX_ARG`, `OPERATOR_MASK`, `IS_NOT`, `NOT_IN`, `CALL_EX_KWARGS`, `MAKE_FUNCTION_DEFAULTS`, `MAKE_FUNCTION_KWDEFAULTS`, `MAKE_FUNCTION_CLOSURE`, `FORMAT_CONVERSION_MASK`, `FORMAT_STR`, `FORMAT_REPR`, `FORMAT_ASCII`, `FORMAT_SPEC`, `Op` | Instruction set of the stack machine. |
+| `PyDict.ts` | `Entry`, `PyDict` | A Python dict, in insertion order. |
+| `PyError.ts` | `PyError` | A Python exception travelling through host code. |
+| `PyException.ts` | `PyException` | An exception instance, as seen by the program. |
+| `PyFloat.ts` | `PyFloat` | Port-only (decision D2): a Python `float`. |
+| `PyFunction.ts` | `PyFunction` | A function defined by the program. |
+| `PyHashKey.ts` | `PyHashKey` | The key of a dict for an instance of a native class that has `__hash__` and `__eq__` (datetime.date...): two keys are the same if the hashes are and the instances are equal, as in CPython. |
+| `PyInstance.ts` | `PyInstance` | An instance of a class defined by the program (not of an exception class: those are `PyException`). |
+| `PyInt.ts` | `PyInt` | The integers of the interpreter. |
+| `PyIter.ts` | `PyIter`, `ListIter`, `ArrayIter`, `StrIter`, `RangeIter`, `DICT_CHANGED`, `DictIter` | An iterator over a builtin value. |
+| `PyLexer-chars.ts` | `KEYWORDS`, `OPS3`, `OPS2`, `OPS1`, `LETTER`, `DECIMAL_DIGIT`, `isLetter`, `isDecimalDigit`, `javaDigit`, `parseLong` | The keyword and operator tables of the lexer, and the JDK character and number predicates `PyLexer` calls (`Character.isLetter`, `isDigit`, `digit`, `Long.parseLong`), ported to the JDK definitions for a UTF-16 unit (see task-contract "Java |
+| `PyLexer.ts` | `PyLexer` | The lexer of the Python subset: source text to tokens, with INDENT, DEDENT and NEWLINE as CPython makes them. |
+| `PyList.ts` | `PyList` | A Python list. |
+| `PyModule.ts` | `PyModule` | A builtin module such as math. |
+| `PyNone.ts` | `PyNone` | The value `None`. |
+| `PyNotImplemented.ts` | `PyNotImplemented` | The value `NotImplemented`: what a comparison method returns to say that it does not know the other operand, so that Python tries the other side. |
+| `PyOps-attr.ts` | `getattr`, `setattr`, `delattr` | PyOps part 7: attributes. |
+| `PyOps-compare.ts` | `sameObject`, `eq`, `eqItem`, `callNative`, `compareStrings`, `compare`, `order`, `contains` | `PyOps`, part 2 (T13a): identity, equality, ordering and `in`. |
+| `PyOps-iter.ts` | `extend`, `isIterable`, `getIter`, `toArrayList` | PyOps part 4: iteration. |
+| `PyOps-numbers.ts` | `MAX_NESTING`, `rint`, `copySign`, `isTrue`, `checkList`, `checkString`, `size`, `isIntLike`, `isNum`, `asInt`, `asDouble`, `asIndex`, `floatMod`, `floatFloorDiv`, `cPow`, `floatPow`, `binary`, `inplace`, `negate`, `plus`, `invert` | `PyOps`, part 1 (T13a): truthiness, size limits, the numbers, the binary, in-place and unary operators. |
+| `PyOps-repr.ts` | `repr`, `str`, `excText` | PyOps part 6: `repr`, `str` and the text of an exception. |
+| `PyOps-sort.ts` | `sortList` | PyOps part 5: the sort of `list.sort` and `sorted`. |
+| `PyOps-subscript.ts` | `normIndex`, `SliceRange`, `sliceRange`, `getitem`, `setitem`, `delitem`, `len` | PyOps part 3: subscripts. |
+| `PyOps.ts` | `PyOps` | PyOps — the statics of `PyOps.java` (1407 lines). |
+| `PyParser-atoms.ts` | `atom`, `comprehensions` | The atoms of the parser: names, numbers, strings, keywords-as-values, and the parenthesized, list, dict, set and comprehension forms. |
+| `PyParser-escapes.ts` | `unescape` | The escape sequences of a non-raw string literal body: the part of `PyParser`'s string reading that `PyParser-strings.ts` hands each literal text to (D1; split from it for the 500-line file limit). |
+| `PyParser-expressions.ts` | `startsExpression`, `testList`, `targetList`, `test`, `orTest` | The expressions of the parser, from `test` down to the postfix operators (call, subscript, attribute). |
+| `PyParser-messages.ts` | `MSG_STARRED`, `MSG_DICT_UNPACKING`, `MSG_ASYNC`, `MSG_FINALLY`, `MSG_WALRUS`, `notSupported` | The messages of the parser that more than one of its part files raises. |
+| `PyParser-simple.ts` | `simpleStatement`, `setContext` | The simple statements of the parser: pass, return, raise, assert, global, del, imports, expression statements and assignments, and the assignment targets (`setContext`). |
+| `PyParser-statements.ts` | `module`, `statement`, `parameters` | The compound statements and the parameters of the parser: module, block, if / while / for / try, def and class. |
+| `PyParser-strings.ts` | `strings`, `LineCounter` | The string literals of the parser: adjacent literals, f-strings (literal parts, replacement fields, conversions, format specs). |
+| `PyParser.ts` | `PyParser` | Recursive descent parser for the Python subset described in upstream's `PYTHON_PREPROCESSOR.md` (at the root of the PlantUML repository, pin b066ee08c; not copied here). |
+| `PyRange.ts` | `PyRange` | `range(start, stop, step)`, all 32-bit. |
+| `PySet-methods.ts` | `setMethods` | The method table of `set` (`PySet.methods()`), split from `PySet.ts` (D1, D4) at upstream statement boundaries: one helper per run of `def(...)` statements. |
+| `PySet.ts` | `PySet`, `SetIter` | A Python set. |
+| `PySlice.ts` | `PySlice` | `slice(lower, upper, step)`; each part is an int (`number`) or `None`. |
+| `PyStr.ts` | `PyStr` | The strings of the interpreter. |
+| `PySyntaxError.ts` | `PySyntaxError` | A syntax error found while reading Python source. |
+| `PyTuple.ts` | `PyTuple` | An immutable sequence; equality and hash code are structural (`Arrays.equals`/`Arrays.hashCode`, here `java-object.ts`). |
+| `PyType.ts` | `PyTypeInit`, `PyType` | A type that is a value: int, str, ..., the exception classes and the classes defined by the program. |
+| `PyView.ts` | `PyView` | `dict.keys()`, `dict.values()` or `dict.items()`: a live view of the dict. |
+| `Resolver-expressions.ts` | `resolveExpression`, `comprehension` | The expression half of `Resolver`: `expression` (split by kind of node, D4) and `comprehension`. |
+| `Resolver.ts` | `Resolver` | Decides, for every name of every scope, whether it is local, global, a cell (local captured by an inner function) or free (captured from an enclosing function). |
+| `Scope.ts` | `MODULE_SCOPE_NAME`, `LAMBDA_SCOPE_NAME`, `COMPREHENSION_PARAM`, `Scope` | The names of one module, function, lambda, comprehension or class body, and how each is stored. |
+| `TimeLib-format.ts` | `SECONDS_PER_DAY`, `SECONDS_PER_HOUR`, `SECONDS_PER_MINUTE`, `MILLIS_PER_SECOND`, `MICROS_PER_SECOND`, `MICROS_PER_MILLI`, `floorDiv`, `floorMod`, `daysFromCivil`, `civilFromDays`, `TimeTuple`, `TimeField`, `HmsuTuple`, `fields`, `isoWeek`, `format` | The calendar arithmetic and the `strftime` of the C locale that `TimeLib` and `DatetimeLib` share. |
+| `TimeLib.ts` | `TimeLib` | The `time` module: the functions of CPython's `time` that a diagram can use, with the same names and the same results, in UTC and in English. |
+| `Token.ts` | `StringLit`, `TokenValue`, `Token` | A lexical token of the Python subset, and the value of a string literal token. |
+| `Types.ts` | `ASSERTION_ERROR_NAME`, `Types` | The builtin types and exception classes. |
+
 ## `src/core/security/`
 
 | Module | Exports | Purpose |
@@ -1286,14 +1414,14 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `BackSlash.ts` | `BackSlash` | BackSlash — line-separator/escape constants and the `\n` hide/reveal-via-private-use-block round trip `preproc/Define.java` uses to protect a literal `\n` inside a `!define` macro body from the preprocessor's own line splitting. |
 | `Guillemet.ts` | `GuillemetPair`, `GUILLEMET_DEFAULT`, `manageGuillemet` | `Guillemet` — the `<<x>>` -> `«x»` display-text substitution. |
-| `PythonLine.ts` | `startsWithEscapedBang`, `startsWithInterpolation`, `isDecoratorLine`, `isKeywordLine`, `isLegacyAffectation`, `nameAssignedWithoutDollar`, `isStatementLine` | Tells a legacy preprocessor line from a Python line, by hand (no regex). |
+| `PythonLine.ts` | `unescapeBang`, `startsWithEscapedBang`, `startsWithInterpolation`, `isDecoratorLine`, `isKeywordLine`, `isLegacyAffectation`, `nameAssignedWithoutDollar`, `isStatementLine` | Tells a legacy preprocessor line from a Python line, by hand (no regex). |
 
 ## `src/core/tim/`
 
 | Module | Exports | Purpose |
 |---|---|---|
 | `DiagramExtractor.ts` | `extractDiagram` | `!include file.puml` where the included file is itself a full `@startuml ... |
-| `Eater.ts` | `Eater` | Character-cursor base class for every TIM directive parser (`!procedure`, `!function`, `!if`, `!foreach`, ...). |
+| `Eater.ts` | `Eater`, `ParseException` | Character-cursor base class for every TIM directive parser (`!procedure`, `!function`, `!if`, `!foreach`, ...). |
 | `EaterAffectation.ts` | `EaterAffectation` | `!$var = <expr>` (and `!local`/`!global $var = <expr>`, `!$var ?= <expr>` conditional assignment). |
 | `EaterAffectationDefine.ts` | `EaterAffectationDefine` | `!define $var <rest of line>` -- a simple-form global assignment whose value is the rest of the line after functions/variables are applied (distinct from `EaterLegacyDefine`'s multi-arg `!define name(args) body` form). |
 | `EaterAssert.ts` | `EaterAssert` | `!assert <expr>` (optionally `: <message>`). |
@@ -1328,7 +1456,13 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `LineLocation.ts` | `LineLocation` | Where a line of source came from: its 0-based position, the resource that produced it, and — for a line pulled in by `!include` — the location of the `!include` line that pulled it. |
 | `LineLocationImpl.ts` | `LineLocationImpl` | The only `LineLocation` implementation, exactly as upstream: an immutable `(description, parent, position)` triple whose `oneLineRead()` returns the NEXT position rather than mutating. |
 | `PreprocessingArtifact.ts` | `PreprocessingArtifact` | `PreprocessingArtifact` + `ConfigurationStore<OptionKey>` -- the two `net.sourceforge.plantuml.preproc` types `EaterOption` (`!option`) needs. |
-| `PythonChunks.ts` | `PythonSources`, `typeWithPython`, `collapse` | Groups the Python lines of a body into chunks, as upstream does before the legacy preprocessor looks at them. |
+| `PythonChunks-text.ts` | `OPEN`, `PUML_MODULE`, `PUML_TEXT`, `PUML_TEXT_IN_CLASS`, `PUML_ERROR`, `PUML_EMIT`, `PUML_MACRO`, `ESCAPE`, `textToPython`, `interpolationCode`, `pythonString`, `closingBrace` | The text-line half of `PythonChunks`: a PlantUML text line inside a Python block, as the `puml._text(...)` statement that emits it, with its `!{expr}` interpolations as f-string fields. |
+| `PythonChunks.ts` | `closingBrace`, `interpolationCode`, `pythonString`, `textToPython`, `PythonSources`, `collapse`, `code` | Groups the Python lines of a body into chunks, as upstream does before the legacy preprocessor looks at them. |
+| `PythonColorModule.ts` | `create` | The text Python module `color`: the colour functions of the legacy preprocessor (`%darken`, `%lighten`, `%is_dark`, `%is_light`, `%reverse_color`, `%reverse_hsluv_color`, `%hsl_color`), which call the same code, so that the result is the sa |
+| `PythonHint.ts` | `HINT`, `hint` | The hint added to a legacy error on a line that would be a Python block opener if it ended with a colon (section 6 of PYTHON_PREPROCESSOR.md). |
+| `PythonMacros.ts` | `LegacyNames`, `PythonMacros`, `splitArguments`, `closingParentheses`, `closingParenthesis` | The macros of text Python (section 5 of PYTHON_PREPROCESSOR.md): Python functions declared with `@macro` (or `@puml.macro`) and called by name from the text lines of the diagram, the way the legacy `!define` and `!unquoted procedure` are ca |
+| `PythonRunner-puml.ts` | `PumlInit`, `DiagramStrings`, `PumlHooks`, `createPumlModule` | The builtin module `puml` of `PythonRunner`: the part of upstream's `PythonRunner` constructor that fills it (`PythonRunner.java:102-183`), split into one function per statement group (D4) and the helpers it calls (`putConstant`, `string`, |
+| `PythonRunner.ts` | `DiagramStrings`, `PythonRunnerInit`, `EaterExceptionMessage`, `PythonRunner` | The Python state of one diagram. |
 | `ReadFilterMergeLines.ts` | `endsWithBackslash`, `mergeEndingBackslashLines` | Trailing-`\` line continuation: a source line ending in a bare `\` merges with the NEXT physical line, before `@start`/`@end` block splitting or command dispatch sees the document. |
 | `ReadLineReader.ts` | `SOURCE_STRING_DESCRIPTION`, `SOURCE_BLOCK_DESCRIPTION`, `readLines` | Raw text -> the `StringLocated` list the interpreter executes. |
 | `StartUtils.ts` | `isStartDirective`, `isEndDirective`, `isPauseDirective`, `isUnpauseDirective`, `isExit`, `possibleAppend` | The two directive probes `DiagramExtractor` needs: is this line a `@start...` / `@end...` (or the backslash spelling, `\startuml`)? |
@@ -1342,8 +1476,8 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `StringLocated.ts` | `LineLocation`, `TLineType`, `StringLocated` | Minimal port of the surface this batch's write-set (`tim/` memory, function, and `Eater` primitives) actually calls on `net.sourceforge.plantuml.text.StringLocated` and `net.sourceforge.plantuml.utils.LineLocation`. |
 | `TContext.ts` | `TContextOptions`, `TContext` | The TIM interpreter: owns the function registry (`FunctionsSet`), builds the `CodeIterator` decorator chain, executes one line at a time, and performs inline `$variable` / `%function()` substitution. |
 | `TContextOptions.ts` | `TContextOptions` | Construction-time seams for {@link TContext}. |
-| `TContextPython.ts` | `TContextPython`, `containsWord` | The part of upstream's `TContext` that decides whether a Python chunk runs as Python or as before Python existed, with the fix proposed for plantuml/plantuml#3032 (upstream 908fb9df265): a `!name = value` line, without '$', stays the legacy |
-| `TContextSubstitution.ts` | `TContextSubstitutionHost`, `applyFunctionsAndVariablesImpl`, `getFunctionNameAt` | The inline `%function(...)` / `$variable` substitution engine used by `TContext#applyFunctionsAndVariables`. |
+| `TContextPython.ts` | `TContextPythonHost`, `TContextPython`, `containsWord` | The Python half of upstream's `TContext` (D7): the chunks the body is replaced by, the decision whether a chunk runs as Python or as before Python existed, and the calls into {@link PythonRunner}. |
+| `TContextSubstitution.ts` | `TContextSubstitutionHost`, `applyFunctionsAndVariablesImpl`, `getFunctionNameAt`, `withStoredSpelling`, `isLegacyDefineImpl`, `isUnquotedImpl`, `extractFromResultListImpl` | The inline `%function(...)` / `$variable` substitution engine used by `TContext#applyFunctionsAndVariables`. |
 | `TFunction.ts` | `TWarning`, `TPreprocessingOptionStore`, `TPreprocessingArtifact`, `TContext`, `TFunction` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TFunction.java |
 | `TFunctionArgument.ts` | `TFunctionArgument` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TFunctionArgument.java |
 | `TFunctionImpl.ts` | `MAX_CALL_DEPTH`, `TFunctionImpl` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TFunctionImpl.java |
@@ -1351,7 +1485,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `TFunctionType.ts` | `TFunctionType`, `isLegacyTFunctionType` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TFunctionType.java |
 | `ThemeExecutor.ts` | `ThemeMetadata`, `ThemeExecutor` | `TContext#executeTheme` and the state upstream's `TContext` keeps for it (`themeMetadata`), plus the name `preprocess()` surfaces as `PreprocessorResult.theme`. |
 | `ThemeStore.ts` | `PackagedTheme`, `ThemePackage`, `ThemeStore`, `themeStore`, `withThemes` | Theme packages: themes that core does not bundle, registered by the host. |
-| `TLineType.ts` | `getFromLineInternal`, `TLineTypeWithPython`, `getFromLineWithPython`, `PYTHON_MARKER`, `isQuote`, `isLatinDigit`, `isLetterOrEmojiOrUnderscoreOrDigit` | The `TLineType` CLASSIFIER -- the regex cascade that decides which TIM directive (if any) a raw source line is. |
+| `TLineType.ts` | `getFromLineInternal`, `PYTHON_MARKER`, `PYTHON_START`, `isQuote`, `isLatinDigit`, `isLetterOrEmojiOrUnderscoreOrDigit` | The `TLineType` CLASSIFIER -- the regex cascade that decides which TIM directive (if any) a raw source line is. |
 | `TMemory.ts` | `ExecutionContextIf`, `ExecutionContextWhile`, `ExecutionContextForeach`, `ExecutionContexts`, `TMemory` | The TIM variable-scoping contract (`TMemory`) plus the shared execution- context stack (`ExecutionContexts`) that both `TMemoryGlobal` and `TMemoryLocal` extend, plus the three `!if` / `!while` / `!foreach` execution-context value classes t |
 | `TMemoryGlobal.ts` | `TMemoryGlobal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryGlobal.java |
 | `TMemoryLocal.ts` | `TMemoryLocal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryLocal.java |
@@ -1373,7 +1507,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `Breakline.ts` | `Breakline` | `%breakline()` -- returns the private-use "breakline" sentinel (distinct from `%newline()`'s sentinel -- see `Jaws#splitLine`, out of this port's scope, for how the two differ downstream). |
 | `CallUserFunction.ts` | `CallUserFunction` | `%call_user_func(name, arg1, ...)` -- computes a function name at runtime and dispatches to it as a RETURN function (looked up by signature via `TContext#getFunctionSmart`, unlike `%invoke_procedure`'s name+arity lookup through `FunctionsSe |
 | `Chr.ts` | `Chr` | `%chr(codePoint)` -- code point to character. |
-| `color-utils.ts` | `RgbColor`, `NoSuchColorError`, `parseColorString`, `requireColor`, `colorToString`, `Hsl`, `rgbToHsl`, `hslToRgb`, `lighten`, `darken`, `grayScale`, `isDark`, `reverseRgb`, `reverseHsluv` | Minimal color-math helpers for the seven color builtins (`Darken`, `Lighten`, `HslColor`, `IsDark`, `IsLight`, `ReverseColor`, `ReverseHsluvColor`). |
+| `color-utils.ts` | `RgbColor`, `NoSuchColorError`, `parseColorString`, `requireColor`, `colorToString`, `Hsl`, `rgbToHsl`, `hslToRgb`, `alphaPercentToAlpha255`, `lighten`, `darken`, `grayScale`, `isDark`, `reverseRgb`, `reverseHsluv` | Minimal color-math helpers for the seven color builtins (`Darken`, `Lighten`, `HslColor`, `IsDark`, `IsLight`, `ReverseColor`, `ReverseHsluvColor`). |
 | `context-ext.ts` | `WithGetFunctionSmart`, `WithXargs`, `WithResultList` | Local, widened structural extensions of `TContext` (`../TFunction.js`) for the handful of builtins that need one additional lookup upstream's real (36KB) `net.sourceforge.plantuml.tim.TContext` carries but the shared narrow stand-in omits p |
 | `Darken.ts` | `Darken` | `%darken(color, ratio)` -- reduces `color`'s HSL luminance by `ratio` percent (relative, not absolute). |
 | `date-format.ts` | `formatDate`, `checkSimpleDateFormatPattern` | A disclosed subset of Java's `SimpleDateFormat` pattern language, used only by `DateFunction` (`%date`). |

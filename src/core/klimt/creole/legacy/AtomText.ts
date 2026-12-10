@@ -13,7 +13,8 @@
  * The rule, exactly as upstream states it: `x` starts at 0 **inside the run**,
  * each non-tab token advances `x` by its measured width, and each tab token
  * advances `x` to the NEXT MULTIPLE of the tab stop —
- * `x += tabSize - (x % tabSize)`. A tab that lands exactly on a stop boundary
+ * `x += tabSize - remainder` with
+ *  `remainder = tabSize > 0 ? x % tabSize : 0` (AtomText.java:224-225, 249-250). A tab that lands exactly on a stop boundary
  * therefore advances a FULL stop (remainder 0 -> `x += tabSize`), never zero.
  *
  * ## The stop is the measured width of `tabString()`; `fontSize * 4` is the zero fallback
@@ -126,10 +127,12 @@ export function tabStopWidth(tabStringWidth: number, fontSize: number): number {
 }
 
 /** Upstream `AtomText#getWidth`'s tab branch (java:247-250):
- *  `x += tabSize - (x % tabSize)`. Advances to the NEXT stop, so a position
+ *  `x += tabSize - remainder` with
+ *  `remainder = tabSize > 0 ? x % tabSize : 0` (AtomText.java:224-225, 249-250). Advances to the NEXT stop, so a position
  *  already ON a stop boundary advances a full `tabStop`, not zero. */
 export function advanceToTabStop(currentX: number, tabStop: number): number {
-  return currentX + (tabStop - (currentX % tabStop));
+  const remainder = tabStop > 0 ? currentX % tabStop : 0;
+  return currentX + (tabStop - remainder);
 }
 
 /** One `StringTokenizer(text, TAB_CHARS, true)` token: upstream returns each

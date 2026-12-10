@@ -218,8 +218,8 @@ export type PlainValue = string | PlainValue[] | Map<string, PlainValue>;
  * empty map.
  *
  * Upstream's one caller is `TContext#parseYamlHeader` (the Python
- * preprocessor's view of the YAML header, TContext.java:430), which this port
- * does not have (issue #214).
+ * preprocessor's view of the YAML header, TContext.java:431-453), ported in
+ * `src/core/tim/TContextPython.ts`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/yaml/parser/MonomorphToPlain.java:49-66
  */
 export function monomorphToPlain(input: Monomorph): PlainValue {

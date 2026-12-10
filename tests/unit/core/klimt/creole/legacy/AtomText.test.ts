@@ -83,6 +83,10 @@ describe('tabStopWidth — upstream getTabSize', () => {
 });
 
 describe('advanceToTabStop — upstream x += tabSize - (x % tabSize)', () => {
+  test('a zero tab size gives no remainder (AtomText.java:224)', () => {
+    expect(advanceToTabStop(10, 0)).toBe(10);
+  });
+
   test('advances a mid-stop position to the next stop', () => {
     expect(advanceToTabStop(10, 56)).toBe(56);
     expect(advanceToTabStop(55.5, 56)).toBe(56);

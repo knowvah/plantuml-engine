@@ -1,4 +1,5 @@
 import type { Clock } from './clock.js';
+import type { TimRandomSource } from './tim/builtin/TimEnvironment.js';
 import type { RenderOptions } from './render-options.js';
 
 /**
@@ -6,6 +7,12 @@ import type { RenderOptions } from './render-options.js';
  * public {@link RenderOptions}. Deliberately NOT re-exported from
  * `src/index.ts` and not a field of `RenderOptions`: the published `.d.ts` is
  * unchanged (lengthadjust-document-wide D9, decisions.md Amendment 1).
+ *
+ * Not a security boundary: the readers below cast the public options, so an
+ * embedder who passes an object carrying `clock` or `random` (a plain
+ * JavaScript caller, or a TypeScript caller through a cast) sets that seam.
+ * That only makes `%now`/`%date`/`%random` and `puml.random` deterministic in
+ * the caller's own render; it reaches nothing outside it.
  */
 export interface InternalRenderOptions extends RenderOptions {
   /**
@@ -23,6 +30,12 @@ export interface InternalRenderOptions extends RenderOptions {
    * jar's recorded capture clock (`oracle/capture-clock.json`).
    */
   readonly clock?: Clock;
+  /**
+   * The injected RNG for TIM `%random` and Python's `puml.random`. Unset: the default
+   * environment's constant 0 (the jar draws from `new Random()`, `RandomFunction.java:62`, so a
+   * fixture that needs real draws injects a seeded `java.util.Random` port). Conformance only.
+   */
+  readonly random?: TimRandomSource;
   /**
    * The description the source's lines carry (`LineLocationImpl#desc`), printed by
    * the error page as `[From <description> (line N) ]` (`PSystemError.java:282`).
@@ -62,4 +75,22 @@ export function withSourceDescription(options: RenderOptions | undefined, descri
 /** `options` with the injected `clock` (conformance renders of clock-dependent sources). */
 export function withClock(options: RenderOptions, clock: Clock | undefined): InternalRenderOptions {
   return clock === undefined ? options : { ...options, clock };
+}
+
+/** The explicitly injected `%random` source, or `undefined` when the render was given none. */
+export function randomOfOptions(options: RenderOptions | undefined): TimRandomSource | undefined {
+  return (options as InternalRenderOptions | undefined)?.random;
+}
+
+/** `options` with the injected `%random` source (conformance renders of draw-dependent sources). */
+export function withRandom(options: RenderOptions, random: TimRandomSource): InternalRenderOptions {
+  return { ...options, random };
+}
+
+/** The injected clock and `%random` source, as `PreprocessOptions` fields (each omitted when not injected). */
+export function injectedSeamsOf(options: RenderOptions | undefined): {
+  clock: Clock | undefined;
+  random: TimRandomSource | undefined;
+} {
+  return { clock: clockOfOptions(options), random: randomOfOptions(options) };
 }

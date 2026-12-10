@@ -79,6 +79,13 @@ export class ThemeExecutor {
     return this.themeName;
   }
 
+  /** The metadata of the current theme (a theme gives strings only), for Python.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:969-975 `themeMetadataAsStrings` */
+  getThemeMetadataAsStrings(): ReadonlyMap<string, string> {
+    // Code review: new Map(Object.entries(...)) reorders integer-like keys ahead of the others, unlike upstream's insertion-ordered LinkedHashMap. Revisit if a theme header can carry numeric keys and a script iterates puml.theme().
+    return new Map(Object.entries(this.themeMetadata));
+  }
+
   /** @see ~/git/plantuml/.../tim/TContext.java#getThemeMetadata */
   getThemeMetadata(): ThemeMetadata {
     return this.themeMetadata;

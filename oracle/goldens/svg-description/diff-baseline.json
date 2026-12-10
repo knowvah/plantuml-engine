@@ -208,21 +208,21 @@
       "type": "usecase",
       "slug": "zoriso-46-vata931",
       "group": 4,
-      "status": "baseline",
-      "diffCount": 5,
-      "reason": "Python-preprocessor row: line 6 `!foo = $myjson.root` is a statement upstream (isStatementLine, PythonLine.java), so the a720bdd jar runs it as Python and draws an error page (\"Python syntax error: invalid character '$' (column 7)\", the stock-jar record in oracle/goldens/stock-error-pages.json agrees); this port has no Python preprocessor and draws the diagram. Every remaining diff is that error page against our diagram. Open -> #214",
-      "measuredAt": "2026-11-20",
-      "measuredAgainstCommit": "525b1d7f"
+      "status": "error",
+      "diffCount": null,
+      "reason": "Python-preprocessor row, now an error on BOTH sides: line 6 `!foo = $myjson.root` is a statement upstream (TLineType.java:266 -> PythonLine.isStatementLine, PythonLine.java:187-198), so the jar runs it as Python and draws an error page (\"Python syntax error: invalid character '$' (column 7)\", oracle/goldens/stock-error-pages.json agrees; the cached in.svg is that page). Since ppp/T22 (2026-12-09) the ported interpreter (src/core/sanskrit) fails on the same line with the same message, so renderFixture throws (renderSync drew an error page) and no numeric diff count exists. Was 5 (our diagram against the jar's error page), #214.",
+      "measuredAt": "2026-12-09",
+      "measuredAgainstCommit": "3487437a1"
     },
     {
       "type": "unknown",
       "slug": "zarelu-57-xika172",
       "group": 4,
-      "status": "baseline",
-      "diffCount": 5,
-      "reason": "Python-preprocessor row: line 37 `!foo = $myjson.root` is a statement upstream (isStatementLine, PythonLine.java), so the a720bdd jar runs it as Python and draws an error page (\"Python syntax error: invalid character '$' (column 7)\", the stock-jar record in oracle/goldens/stock-error-pages.json agrees); this port has no Python preprocessor and draws the diagram. Every remaining diff is that error page against our diagram. Open -> #214",
-      "measuredAt": "2026-11-20",
-      "measuredAgainstCommit": "525b1d7f"
+      "status": "error",
+      "diffCount": null,
+      "reason": "Python-preprocessor row, now an error on BOTH sides: line 37 `!foo = $myjson.root` is a statement upstream (TLineType.java:266 -> PythonLine.isStatementLine, PythonLine.java:187-198), so the jar runs it as Python and draws an error page (\"Python syntax error: invalid character '$' (column 7)\", oracle/goldens/stock-error-pages.json agrees; the cached in.svg is that page). Since ppp/T22 (2026-12-09) the ported interpreter (src/core/sanskrit) fails on the same line with the same message, so renderFixture throws (renderSync drew an error page) and no numeric diff count exists. Was 5 (our diagram against the jar's error page), #214.",
+      "measuredAt": "2026-12-09",
+      "measuredAgainstCommit": "3487437a1"
     },
     {
       "type": "component",
