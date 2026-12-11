@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2865 modules · 9545 exported names.
+2869 modules · 9557 exported names.
 
 ## `src/`
 
@@ -68,7 +68,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `dot-engine-measurer.ts` | _(none)_ | The single install point for `@knowvah/dot-engine`'s text measurer. |
 | `dot-engine-messages.ts` | `withEngineMessagesDropped`, `withEngineMessagesCollected` | Keeps `@knowvah/dot-engine`'s graphviz messages off the host's console. |
 | `dot-splines.ts` | `dotSplinesAttrs` | Translates the `linetype` semantic enum on `DotInputGraph` into the DOT attribute pairs upstream emits for it. |
-| `double-bits.ts` | `doubleToRawLongBits`, `doubleToRawBitsUnsigned`, `highWord`, `fromHighWord`, `signBit` | double-bits.ts — port-only leaf module: the raw IEEE-754 bits of a JS number, as Java reads them with `Double.doubleToRawLongBits` and fdlibm's `__HI`/`__LO`. |
+| `double-bits.ts` | `doubleToRawLongBits`, `doubleToRawBitsUnsigned`, `highWord`, `lowWord`, `withHighWord`, `withLowWord`, `fromHighWord`, `signBit` | double-bits.ts — port-only leaf module: the raw IEEE-754 bits of a JS number, as Java reads them with `Double.doubleToRawLongBits` and fdlibm's `__HI`/`__LO`. |
 | `edge-label-box-note-merge.ts` | `NoteOnLinkPosition`, `MergedLabelBoxInput`, `computeMergedLabelBox` | The `note on link` merge half of `edge-label-box.ts` — the note operand, the four `Position` merges and the shield. |
 | `edge-label-box.ts` | `stripCreoleMarkup`, `resolveLineFont`, `ReservedLabelBox`, `CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT`, `VisibilityIconAdjustment`, `applyVisibilityIcon`, `applyGuillemet`, `MagicArrowDirection`, `MagicArrowLabel`, `parseMagicArrowLabel`, `ReservedLabelBoxOptions`, `computeReservedLabelBox`, `QuantifierBox`, `stripLeadingEscapedChar`, `computeQuantifierBox`, `computeMergedLabelBox`, `MergedLabelBoxInput`, `NoteOnLinkPosition` | The reserved box an edge label occupies in the DOT handed to graphviz. |
 | `element-open-pattern.ts` | `ALL_KW_ALT`, `ELEMENT_DECORATION_RUN`, `ELEMENT_MULTILINE_OPEN_RE` | The `CommandCreateElementMultilines` opener patterns, shared by the description parser and by `preprocessor-collector.ts` (core), which must know where a `[ ... |
@@ -1041,6 +1041,10 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `DatetimeLib-register.ts` | `method`, `methodKw`, `classFn`, `exactlyOne`, `count`, `comparisons` | The registration helpers of `DatetimeLib` and the methods the two classes share: `__eq__`, `__hash__` and the four ordering methods. |
 | `DatetimeLib.ts` | `DatetimeLib` | The `datetime` module, a first version: the classes `date` and `datetime` of CPython, for naive objects in UTC. |
 | `ExecutionLimitError.ts` | `ExecutionLimitError` | The program used up its instruction budget. |
+| `FdLibm-exp.ts` | `exp` | Port-only: `java.lang.FdLibm.Exp` of JDK 21, the `StrictMath.exp` (StrictMath.java:274) that `FdLibm.Sinh` and `FdLibm.Cosh` call (FdLibm.java:3156,3164,3225,3231,3239). |
+| `FdLibm-hyperbolic.ts` | `sinh`, `cosh`, `tanh` | Port-only: `java.lang.FdLibm.Sinh`, `Cosh` and `Tanh` of JDK 21, which `Math.sinh`, `Math.cosh` and `Math.tanh` delegate to through `StrictMath` (Math.java:2670,2698,2738; StrictMath.java:2117,2143,2176). |
+| `FdLibm-log1p-expm1.ts` | `log1p`, `expm1` | Port-only: `java.lang.FdLibm.Log1p` and `Expm1` of JDK 21, which `Math.log1p` and `Math.expm1` delegate to through `StrictMath` (Math.java:2806,2843; StrictMath.java:2232,2265). |
+| `FdLibm-trig.ts` | `asin`, `acos`, `atan` | Port-only: `java.lang.FdLibm.Asin`, `Acos` and `Atan` of JDK 21, which `Math.asin`, `Math.acos` and `Math.atan` delegate to through `StrictMath` (Math.java:240,258,279; StrictMath.java:194,209,227). |
 | `FdLibm.ts` | `getExponent`, `scalbOne`, `hypot` | Port-only: the parts of `java.lang.FdLibm` and `java.lang.Math` that `MathLib` reaches and whose result JS `Math` does not reproduce. |
 | `Fmt-float.ts` | `repr`, `general`, `floatBody`, `negative`, `parseFloat` | The float half of `Fmt`: `repr(float)`, the fixed, scientific and general presentations, and `float(text)`. |
 | `Fmt-format.ts` | `format`, `formatInt`, `formatFloat` | `format(value, spec)`: the str, int and float presentations. |

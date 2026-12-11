@@ -1,15 +1,20 @@
 /**
  * The `math` module.
  *
- * Java's `Math.*` become JS `Math.*` except `hypot`, which is the JDK's fdlibm (`FdLibm.ts`): the JDK's
- * `sin`, `cos`, `exp`, `log` ... and V8's agree to the last digit only most of the time (task T17: a script
- * whose `.out` differs in the last digit is journaled with its input, not rounded).
+ * Java's `Math.*` become the JDK's fdlibm where JDK 21's `Math` delegates to `StrictMath` (`hypot` in `FdLibm.ts`;
+ * `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `expm1`, `log1p` in `FdLibm-*.ts`, maintainer ruling 2026-12-11,
+ * PR #346): there the jar's value is the same on every JVM and V8's is not on every platform. The intrinsic
+ * candidates (`sin`, `cos`, `tan`, `exp`, `log`, `log10`, `atan2`, `pow`; Math.java:184-750) stay JS `Math.*`; the
+ * JDK's and V8's agree to the last digit only most of the time (task T17: journaled with its input, not rounded).
  * Maintainer ruling 2026-12-10 (#214 review): recorded in DIVERGENCES.md as forced by the JS runtime.
  *
  * @see sanskrit/MathLib.java:3-250 at b066ee08c
  */
 import { BigDecimal } from '../decimal/BigDecimal.js';
 import { Builtin, type BuiltinFn } from './Builtin.js';
+import { cosh, sinh, tanh } from './FdLibm-hyperbolic.js';
+import { expm1, log1p as fdlibmLog1p } from './FdLibm-log1p-expm1.js';
+import { acos, asin, atan } from './FdLibm-trig.js';
 import { getExponent, hypot, scalbOne } from './FdLibm.js';
 import { Methods } from './Methods.js';
 import { Op } from './Op.js';
@@ -86,7 +91,7 @@ function log1p(a: unknown[]): PyFloat {
   count('log1p', a, 1);
   const x = arg(a, 0);
   if (x <= -1) throw PyOps.err(Types.VALUE_ERROR, DOMAIN_ERROR);
-  return new PyFloat(Math.log1p(x));
+  return new PyFloat(fdlibmLog1p(x));
 }
 
 /** @see sanskrit/MathLib.java:77-86 at b066ee08c */
@@ -230,10 +235,10 @@ function createConstantsAndBasics(m: PyModule): void {
   m.members.set('inf', new PyFloat(Infinity));
   m.members.set('nan', new PyFloat(NaN));
   m.members.set('tau', new PyFloat(2 * Math.PI));
-  one(m, 'sinh', Math.sinh, false);
-  one(m, 'cosh', Math.cosh, false);
-  one(m, 'tanh', Math.tanh, false);
-  one(m, 'expm1', Math.expm1, false);
+  one(m, 'sinh', sinh, false);
+  one(m, 'cosh', cosh, false);
+  one(m, 'tanh', tanh, false);
+  one(m, 'expm1', expm1, false);
   one(m, 'degrees', (x) => x * RADIANS_TO_DEGREES, false);
   one(m, 'radians', (x) => x * DEGREES_TO_RADIANS, false);
   put(m, 'log1p', (_in, a) => log1p(a));
@@ -268,9 +273,9 @@ function createTrigExpLog(m: PyModule): void {
   one(m, 'sin', Math.sin, true);
   one(m, 'cos', Math.cos, true);
   one(m, 'tan', Math.tan, true);
-  one(m, 'asin', Math.asin, true);
-  one(m, 'acos', Math.acos, true);
-  one(m, 'atan', Math.atan, false);
+  one(m, 'asin', asin, true);
+  one(m, 'acos', acos, true);
+  one(m, 'atan', atan, false);
   one(m, 'exp', Math.exp, false);
   one(m, 'fabs', Math.abs, false);
   put(m, 'sqrt', (_in, a) => {

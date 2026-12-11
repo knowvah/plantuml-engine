@@ -32,6 +32,26 @@ export function highWord(d: number): number {
   return SCRATCH.getInt32(0);
 }
 
+/** The low 32 bits of a double as a signed int (fdlibm `__LO`, FdLibm.java:85-88). */
+export function lowWord(d: number): number {
+  SCRATCH.setFloat64(0, d);
+  return SCRATCH.getInt32(LOW_WORD_OFFSET);
+}
+
+/** `d` with its high word replaced by `h`, the low word kept (fdlibm `__HI(x, high)`, FdLibm.java:112-116). */
+export function withHighWord(d: number, h: number): number {
+  SCRATCH.setFloat64(0, d);
+  SCRATCH.setInt32(0, h);
+  return SCRATCH.getFloat64(0);
+}
+
+/** `d` with its low word replaced by `l`, the high word kept (fdlibm `__LO(x, low)`, FdLibm.java:94-98). */
+export function withLowWord(d: number, l: number): number {
+  SCRATCH.setFloat64(0, d);
+  SCRATCH.setInt32(LOW_WORD_OFFSET, l);
+  return SCRATCH.getFloat64(0);
+}
+
 /** The double whose high word is `h` and whose low word is 0 (fdlibm `__HI(x) = h` on a fresh `x`). */
 export function fromHighWord(h: number): number {
   SCRATCH.setInt32(0, h);

@@ -920,26 +920,38 @@ memory counting; F33: `is`).
 **Upstream:** `sanskrit/MathLib.java` calls `java.lang.Math` (`sin`, `cos`,
 `tan`, `log`, `cosh`, `tanh` :66, `acos` :157, `atan2` :193, `pow` :201-216,
 ...), and the `**` operator calls `Math.pow` too (`PyInt.java:105` for an int
-base and a negative exponent, `PyOps.java:199-203` for floats). On JDK 21 these
-equal `StrictMath` (fdlibm) except `sin` and `cos`, which HotSpot runs as
-intrinsics whose last bit may vary by JVM and CPU.
+base and a negative exponent, `PyOps.java:199-203` for floats). On JDK 21,
+`asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `expm1` and `log1p` delegate to
+`StrictMath`, which is fdlibm on every JVM (`Math.java:240,258,279,2670,2698,
+2738,2806,2843`). `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `atan2` and `pow`
+are `@IntrinsicCandidate` (`Math.java:184-750`): HotSpot may replace them per
+CPU, so the jar's own last bit can vary with the JVM (on aarch64 macOS only
+`sin` and `cos` were measured to differ from `StrictMath`).
 
-**This port:** `src/core/sanskrit/MathLib.ts` calls JS `Math`; `hypot` alone is
-ported bit-exact from the JDK's `FdLibm.Hypot` (`FdLibm.ts`). Over 5218 inputs,
-JS and JDK 21 differ in the last bit on sin 197, cos 182, tan 37, log 11,
-cosh 6 and a few others. `tests/unit/core/sanskrit/MathLib.ulp.test.ts` pins 16
-rows: the port's value, the JDK's, and that they are one ulp apart. No fixture
-reaches one. The `**` operator (`PyInt.ts`, `PyOps-numbers.ts`) and `math.pow`,
-`acos`, `tanh` and `atan2` differ the same way, because JS `Math.pow` and its
-siblings are not fdlibm: `(-7) ** -2` is `0.02040816326530612` here and
-`0.020408163265306124` in the jar, `math.pow(1e10, -2.0)` is `1e-20` here and
-`1.0000000000000001e-20` there, and 18 of 1300 random float powers differ (the
-#214 review's differential run).
+**This port:** `src/core/sanskrit/MathLib.ts` calls the JDK's fdlibm, ported
+statement for statement, for `hypot` (`FdLibm.ts`) and for the eight
+`StrictMath` functions (`FdLibm-trig.ts`, `FdLibm-hyperbolic.ts`,
+`FdLibm-log1p-expm1.ts`, with `FdLibm-exp.ts` for the `exp` that `sinh` and
+`cosh` use). `tests/unit/core/sanskrit/FdLibm.jdk.test.ts` checks them bit for
+bit against JDK 21 over 7902 inputs. The intrinsic candidates call JS `Math`,
+whose last bit depends on V8's platform: Node 26.15.0 gives the JDK's value for
+some inputs on linux-x64 and not on darwin-arm64 (PR #346 CI). Over 5218
+inputs, JS and JDK 21 differed in the last bit on sin 197, cos 182, tan 37,
+log 11 and a few others. `tests/unit/core/sanskrit/MathLib.ulp.test.ts` pins 8
+rows on darwin-arm64, where they were measured, and elsewhere checks that the
+port prints the pinned value or the JDK's. No fixture reaches one. The `**`
+operator (`PyInt.ts`, `PyOps-numbers.ts`) and `math.pow` and `atan2` differ the
+same way, because JS `Math.pow` and its siblings are not fdlibm: `(-7) ** -2`
+is `0.02040816326530612` here and `0.020408163265306124` in the jar,
+`math.pow(1e10, -2.0)` is `1e-20` here and `1.0000000000000001e-20` there, and
+18 of 1300 random float powers differ (the #214 review's differential run).
 
-**Why:** the runtime supplies the math routines. Porting fdlibm for every
-function, as was done for `hypot`, was weighed and declined: no fixture reaches
-a difference, and `sin`/`cos` would still vary with the JVM. Maintainer ruling
-2026-12-10 (#214 review).
+**Why:** for the intrinsic candidates the runtime supplies the math routines,
+and the jar's own value varies with the JVM, so no single value is the target.
+Porting fdlibm for every function was declined (maintainer ruling 2026-12-10,
+#214 review); the eight functions whose jar value is the same on every JVM were
+then ported (maintainer ruling 2026-12-11, PR #346), after CI showed V8's value
+for them depends on the platform.
 **Category:** runtime-forced.
 
 ### Python: Unicode 17 character data, not the JDK's Unicode 15 (runtime-forced)
