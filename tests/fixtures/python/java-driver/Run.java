@@ -23,5 +23,5 @@ public class Run { public static void main(String[] a) throws Exception {
   try { in.run(src, "t.py"); } catch (PyError e) { sb.append("PYERR ").append(e.getMessage()).append("\n"); }
   catch (PySyntaxError e) { sb.append("SYNERR ").append(e.getMessage()).append("\n"); }
   catch (RuntimeException e) { sb.append("EXC ").append(e).append("\n"); }
-  java.io.PrintStream o = new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), false, "UTF-8");
-  o.print(sb); o.flush(); } }
+  // the UTF-8 bytes straight to System.out: no stream of our own to leave open
+  System.out.write(sb.toString().getBytes("UTF-8")); System.out.flush(); } }
