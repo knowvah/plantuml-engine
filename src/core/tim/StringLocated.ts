@@ -85,7 +85,8 @@ export type TLineType =
   | 'DUMP_MEMORY'
   | 'COMMENT_SIMPLE'
   | 'COMMENT_LONG_START'
-  | 'OPTION';
+  | 'OPTION'
+  | 'PYTHON';
 
 /**
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/text/StringLocated.java
@@ -146,6 +147,27 @@ export class StringLocated {
 
   length(): number {
     return this.s.length;
+  }
+
+  /**
+   * The line as upstream writes it: after a "(SL) " prefix, or a marker for the empty string.
+   * `TContext#getXargs` reads it (the first blank is the one of the prefix).
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/text/StringLocated.java:155-160 at b066ee08c
+   */
+  toString(): string {
+    if (this.s.length === 0) return '<<<EMPTY STRING>>>';
+    return `(SL) ${this.s}`;
+  }
+
+  /**
+   * False when the line cannot hold a `!{expr}` (one of the characters `!`, `{`, `}` is missing); true only
+   * means that the three are somewhere in the line, not that they form `!{`. Upstream answers the same
+   * question from the fox signature, one bit per character (FoxSignature.java:46-60); testing the three
+   * characters directly gives the same answer as those three bits.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/text/StringLocated.java:278-287 at b066ee08c
+   */
+  mayContainInterpolation(): boolean {
+    return this.s.includes('!') && this.s.includes('{') && this.s.includes('}');
   }
 
   charAt(i: number): string {

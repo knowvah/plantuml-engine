@@ -24,6 +24,11 @@ export class CodeIteratorWhile extends AbstractCodeIterator {
   private readonly context: TContext;
   private readonly memory: TMemory;
   private readonly logs: StringLocated[];
+  /**
+   * The `!while` lines opened in the body this iterator reads and not closed yet.
+   * @see CodeIteratorWhile.java:57-58 at b066ee08c
+   */
+  private readonly opened: StringLocated[] = [];
 
   constructor(source: CodeIterator, context: TContext, memory: TMemory, logs: StringLocated[]) {
     super(source);
@@ -37,7 +42,14 @@ export class CodeIteratorWhile extends AbstractCodeIterator {
     let level = 0;
     while (true) {
       const result = this.source.peek();
-      if (result === null) return null;
+      if (result === null) {
+        const open = this.opened.at(-1);
+        if (open === undefined) return null;
+
+        // the error is reported on the last line of the debug list: the line left open
+        this.logs.push(open);
+        throw new EaterException('!while without !endwhile', open);
+      }
 
       const currentWhile = this.memory.peekWhile();
       if (currentWhile !== undefined && currentWhile.isSkipMe()) {
@@ -47,6 +59,7 @@ export class CodeIteratorWhile extends AbstractCodeIterator {
           level--;
           if (level === -1) {
             this.memory.pollWhile();
+            this.opened.pop();
             level = 0;
           }
         }
@@ -56,6 +69,7 @@ export class CodeIteratorWhile extends AbstractCodeIterator {
 
       if (result.getType() === 'WHILE') {
         this.logs.push(result);
+        this.opened.push(result);
         this.executeWhile(this.memory, result.getTrimmed());
         this.next();
         continue;
@@ -65,7 +79,10 @@ export class CodeIteratorWhile extends AbstractCodeIterator {
 
         const value = currentWhile.conditionValue(result, this.context, this.memory);
         if (value.toBoolean()) this.source.jumpToCodePosition(currentWhile.getStartWhile(), result);
-        else this.memory.pollWhile();
+        else {
+          this.memory.pollWhile();
+          this.opened.pop();
+        }
 
         this.next();
         continue;

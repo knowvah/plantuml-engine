@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T16:00:50.904Z",
+  "generatedAt": "2026-12-10T04:03:11.554Z",
   "fixtures": [
     {
       "slug": "activity-legacy1-example-0",
@@ -7104,10 +7104,10 @@
     {
       "slug": "zarelu-57-xika172",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "zasuxe-15-lugo662",

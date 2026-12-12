@@ -46,7 +46,22 @@ export const ATTRIBUTE_SINK_RULE_CONFIG: ConfigWithExtends = {
 
 export default tseslint.config([
   {
-    ignores: ['dist/**', 'dist-demo/**', 'coverage/**', 'node_modules/**'],
+    // `plans/**/*`: mission measurement scripts, outside `npm run lint`'s scope and every tsconfig. Its `.mjs`/`.cjs`
+    // scripts from earlier missions carry ~13k untyped-rule errors (measured 2026-12-10), so the tree stays out;
+    // without this, lint-staged's eslint run fails any commit that stages one. The python-preprocessor-port scripts
+    // are lint-clean and stay linted (untyped, block below). `plans/**/*`, not `plans/**`: a negation can only
+    // re-include files whose directory is not itself ignored. A script that matters beyond its mission belongs in
+    // `scripts/`, which `npm run lint` covers.
+    ignores: [
+      'dist/**',
+      'dist-demo/**',
+      'coverage/**',
+      'node_modules/**',
+      'plans/**/*',
+      '!plans/python-preprocessor-port/',
+      '!plans/python-preprocessor-port/measurements/',
+      '!plans/python-preprocessor-port/measurements/*.{mjs,mts}',
+    ],
   },
   ...tseslint.configs.recommendedTypeChecked,
   {
@@ -54,6 +69,12 @@ export default tseslint.config([
     // tsconfig includes, so the type-checked rules cannot resolve services
     // for them. Lint them untyped rather than excluding them outright.
     files: ['**/*.mjs', '**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    // The python-preprocessor-port measurement scripts (re-included above) are in no tsconfig: lint them untyped,
+    // as the `.mjs` helpers.
+    files: ['plans/python-preprocessor-port/measurements/*.mts'],
     ...tseslint.configs.disableTypeChecked,
   },
   {
@@ -139,8 +160,9 @@ export default tseslint.config([
   },
   {
     // The only sanctioned console writers, all pre-existing:
-    // - EmbeddedDiagram, svek/Cluster: faithful ports of upstream Logme.error.
-    // - tim/EaterLog, TMemoryGlobal/Local: the user's own !log / !dump_memory.
+    // - EmbeddedDiagram, svek/Cluster, tim/TContext: faithful ports of upstream Logme.error.
+    // - tim/EaterLog, TMemoryGlobal/Local: the user's own !log / !dump_memory (EaterLog.write is also what
+    //   `puml.log` from Python calls, PythonRunner-puml.ts).
     // - svg-nanoparser-transform: no warning carrier in scope yet
     //   (.agent-notes/cr-core.md).
     // - activity tile-layout (unreachable exhaustiveness default) and
@@ -152,6 +174,9 @@ export default tseslint.config([
       'src/core/klimt/sprite/svg-nanoparser-transform.ts',
       'src/core/svek/Cluster.ts',
       'src/core/tim/EaterLog.ts',
+      // executeOneLineSafe's TContext.java:291-298 Logme.error mirror, same faithful-port reason as
+      // EmbeddedDiagram.ts above.
+      'src/core/tim/TContext.ts',
       'src/core/tim/TMemoryGlobal.ts',
       'src/core/tim/TMemoryLocal.ts',
       'src/diagrams/activity/layout/tile-layout.ts',

@@ -8,10 +8,11 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java
  */
-import { describe, expect, it } from 'vitest';
-import { preprocess } from '../../../../src/core/preprocessor.js';
+import { describe, expect, it, vi } from 'vitest';
+import { preprocess, preprocessOrError } from '../../../../src/core/preprocessor.js';
 import { StringLocated } from '../../../../src/core/tim/StringLocated.js';
 import { LineLocationImpl } from '../../../../src/core/tim/LineLocationImpl.js';
+import { EaterException } from '../../../../src/core/tim/EaterException.js';
 import { TContext } from '../../../../src/core/tim/TContext.js';
 import { TMemoryGlobal } from '../../../../src/core/tim/TMemoryGlobal.js';
 import { TFunctionSignature } from '../../../../src/core/tim/TFunctionSignature.js';
@@ -114,9 +115,12 @@ describe('TContext — line execution', () => {
     expect(output(context)).toEqual(['class Foo {']);
   });
 
-  it('extracts the @startuml arguments via getXargs', () => {
-    expect(run(['@startuml alpha beta']).context.getXargs()).toBe('alpha beta');
-    expect(run(['@startuml']).context.getXargs()).toBeUndefined();
+  // TContext.java:1264-1286 reads the first line as `StringLocated.toString()` writes it ("(SL) " first), so the
+  // first blank is the prefix's and the whole line comes back, `@startuml` included. The jar draws
+  // `title [!{puml.xargs}] [%xargs()]` over a bare `@startuml` as "[@startuml] [@startuml]".
+  it('gives the first line of the diagram, @startuml included, via getXargs', () => {
+    expect(run(['@startuml alpha beta']).context.getXargs()).toBe('@startuml alpha beta');
+    expect(run(['@startuml']).context.getXargs()).toBe('@startuml');
     expect(new TContext().getXargs()).toBeUndefined();
   });
 });
@@ -137,7 +141,8 @@ describe('TContext — side-effect directives', () => {
 
   it('!option records a known option on the preprocessing artifact', () => {
     const { context } = run(['!option handwritten true']);
-    expect(context.getPreprocessingArtifact()).toBeDefined();
+    expect([...context.getPreprocessingArtifact().getOptions()]).toEqual([['HANDWRITTEN', 'true']]);
+    expect(context.getPreprocessingArtifact().getWarnings()).toEqual([]);
     expect(output(context)).toEqual([]);
   });
 
@@ -163,11 +168,17 @@ describe('TContext — plantuml-engine divergences (each preserves pre-TIM behav
   });
 
   // unwind-U3 RETIRED the former DIVERGENCES 4 and 5. Upstream's PATTERN_UNDEF
-  // is `simpleKeyword("!undef")` (TLineType.java:87), so `!undefine` is a PLAIN
-  // line; `EaterUndef` removes a variable only (EaterUndef.java:48-54).
-  it('unwind-U3: !undef drops the variable; !undefine is a plain line', () => {
+  // is `simpleKeyword("!undef")` (TLineType.java:87), so `!undefine` is no
+  // directive; since the Python preprocessor it is a Python statement line
+  // (`PythonLine.isStatementLine`, TLineType.java:266), and the jar answers
+  // "Python syntax error: expected end of line but found 'FOO' (column 10)".
+  // `EaterUndef` removes a variable only (EaterUndef.java:48-54).
+  it('unwind-U3: !undef drops the variable; !undefine is a Python statement', () => {
     expect(preprocess('!define FOO bar\n!undef FOO\ntext FOO').lines).toEqual(['text FOO']);
-    expect(preprocess('!define FOO bar\n!undefine FOO\ntext FOO').lines).toEqual(['!undefine bar', 'text bar']);
+    const outcome = preprocessOrError('!define FOO bar\n!undefine FOO\ntext FOO');
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok)
+      expect(String(outcome.failure.cause)).toContain("Python syntax error: expected end of line but found 'FOO'");
   });
 
   it('unwind-U3: !undef leaves a like-named macro in place', () => {
@@ -194,5 +205,32 @@ describe('TContext — nesting the flat loop could not express', () => {
       '!endwhile',
     ]);
     expect(output(context)).toEqual(['even 0', 'even 2']);
+  });
+});
+
+describe('TContext — a failure of the host in a line (TContext.java:291-298)', () => {
+  it('is "Fatal parsing error" on the line, logged, with the failure as its cause', () => {
+    const failure = new TypeError('host failure');
+    const notSafe = vi
+      .spyOn(TContext.prototype as unknown as { executeOneLineNotSafe: () => never }, 'executeOneLineNotSafe')
+      .mockImplementation(() => {
+        throw failure;
+      });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      let caught: unknown;
+      try {
+        run(['hello']);
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught).toBeInstanceOf(EaterException);
+      expect((caught as EaterException).message).toBe('Fatal parsing error');
+      expect((caught as EaterException).cause).toBe(failure);
+      expect(logged).toHaveBeenCalledWith('TContext.executeOneLineSafe: Fatal parsing error', failure);
+    } finally {
+      notSafe.mockRestore();
+      logged.mockRestore();
+    }
   });
 });

@@ -6,9 +6,9 @@
  * (`AffectationWithoutDollar.test.ts`).
  */
 import { describe, expect, it } from 'vitest';
-import { collapse, type PythonSources } from '../../../../src/core/tim/PythonChunks.js';
+import { collapse, interpolationCode, type PythonSources } from '../../../../src/core/tim/PythonChunks.js';
 import { StringLocated } from '../../../../src/core/tim/StringLocated.js';
-import { PYTHON_MARKER, getFromLineWithPython } from '../../../../src/core/tim/TLineType.js';
+import { PYTHON_MARKER, getFromLineInternal } from '../../../../src/core/tim/TLineType.js';
 
 /** The collapsed body: a chunk as `[its source lines]`, any other line as itself. */
 function grouped(...lines: string[]): (string | string[])[] {
@@ -78,7 +78,7 @@ describe('PythonChunks.collapse', () => {
   });
 });
 
-describe('getFromLineWithPython (TLineType.java:149-269)', () => {
+describe('getFromLineInternal (TLineType.java:149-269)', () => {
   it.each([
     ["' !x = 1", 'COMMENT_SIMPLE'],
     ["/' c '/", 'COMMENT_SIMPLE'],
@@ -94,6 +94,17 @@ describe('getFromLineWithPython (TLineType.java:149-269)', () => {
     ['!x = 1', 'PYTHON'],
     ['!"text"', 'PLAIN'],
   ])('%s -> %s', (line, type) => {
-    expect(getFromLineWithPython(line)).toBe(type);
+    expect(getFromLineInternal(line)).toBe(type);
+  });
+});
+
+// PythonChunks.java:308 trims with `String.trim()`, which keeps U+00A0 (a JS `trim()` would strip it and report "empty").
+describe('PythonChunks.interpolationCode trims as Java does', () => {
+  it('reads an NBSP-only expression as an expression, not as empty', () => {
+    expect(interpolationCode('\u00a0')).not.toContain('empty expression');
+    expect(interpolationCode('\u00a0')).toBe('str((\u00a0))');
+  });
+  it('still reports a blank expression as empty', () => {
+    expect(interpolationCode('  ')).toContain('empty expression in !{}');
   });
 });

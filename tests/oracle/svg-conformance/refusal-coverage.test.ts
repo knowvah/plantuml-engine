@@ -746,7 +746,9 @@ describe('refusal coverage — baseline shape', () => {
     // Derivation: 11556 + 2 = 11558.
     // 11558 -> 11560 at dhk/T1 (2026-11-21): +2 svg-dot golden clone(s) (quoted-labels, skinparam-font-color, the #186 accepted host-font rows).
     // Derivation: 11558 + 2 = 11560.
-    expect(manifest.fixtures.length).toBe(11560);
+    // 11560 -> 11562 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520), pinned
+    // by pin-goldens now that the Python port draws them as the jar does. Derivation: 11560 + 2 = 11562.
+    expect(manifest.fixtures.length).toBe(11562);
     // 86 -> 162 at ogc/T5: +76 jar error pages in the head window (dot 8, unknown 68); 24 more
     // unknown error pages sit past the window behind the Welcome preamble (PSystemError.java:217-218)
     // and are pinned known-gap or known-misroute from the ledger (ogc-T4c) instead.
@@ -853,7 +855,11 @@ describe('refusal coverage — baseline shape', () => {
     // unknown/revosa-68-goci965 ("Not a package: b", CucaDiagram.java:280-281) error here as the jar does, now class
     // creates through core quarks; both jar pages are Welcome-preamble error pages past the head window.
     // Derivation: 159 + 2 = 161.
-    expect(pinnedErroring.length).toBe(161);
+    // 161 -> 165 at ppp/T22 (2026-12-09): usecase/zoriso-46-vata931 and unknown/zarelu-57-xika172 in both walks error
+    // here as the jar does -- `!foo = $myjson.root` is run as Python (TLineType.java:266, PythonLine.java:187-198) and
+    // fails with `invalid character '$' (column 7)` in the jar and in the ported interpreter. The jar's page is a
+    // Welcome-preamble error page past the head window. Derivation: 161 + 2 + 2 = 165.
+    expect(pinnedErroring.length).toBe(165);
     // 5285 -> 5292 at class-divergence-drive-2/close-b1 (7 svg-class clones).
     // 5292 -> 5315 at class-divergence-drive-2/close-b2 (23 svg-class clones).
     // 5315 -> 5322 at class-divergence-drive-2/close-b3 (7 svg-class clones).
@@ -1183,7 +1189,11 @@ describe('refusal coverage — baseline shape', () => {
     // Derivation: 11402 - 1 = 11401.
     // 11401 -> 11399 at cmc/T4 (2026-12-03): unknown/fegafi-82-xiri255 and unknown/revosa-68-goci965 error here
     // (see pinnedErroring). Derivation: 11401 - 2 = 11399.
-    expect(pinnedRendering.length).toBe(11399);
+    // 11399 -> 11395 at ppp/T22 (2026-12-09): the 4 zoriso-46 / zarelu-57 rows (see pinnedErroring).
+    // Derivation: 11399 - 4 = 11395.
+    // 11395 -> 11397 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520), both
+    // rendering. Derivation: 11395 + 2 = 11397.
+    expect(pinnedRendering.length).toBe(11397);
   });
 
   it('every known-gap pin names the unported Command that explains it', () => {
@@ -1291,7 +1301,10 @@ describe('refusal coverage — baseline shape', () => {
     // refuse too (CommandCreateElementFull.java:320-321), the zinano-86-zeke427 precedent. Derivation: 51 + 1 = 52.
     // 52 -> 54 at cmc/T4 (2026-12-03): unknown/fegafi-82-xiri255 and unknown/revosa-68-goci965, jar error pages past
     // the head window that class now refuses too, the nekote-79-pori818 precedent. Derivation: 52 + 2 = 54.
-    expect(gaps.length).toBe(54);
+    // 54 -> 58 at ppp/T22 (2026-12-09): usecase/zoriso-46-vata931 and unknown/zarelu-57-xika172 in both walks, jar error
+    // pages past the head window that we now refuse too (PythonLine.java:187-198), the nekote-79-pori818 precedent.
+    // Derivation: 54 + 4 = 58.
+    expect(gaps.length).toBe(58);
     for (const g of gaps) {
       // The bar is a specific upstream ORIGIN, cited as `File.java:line`.
       //

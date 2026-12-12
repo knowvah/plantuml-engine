@@ -79,9 +79,18 @@ function scanLegacyMatches(): Map<string, number> {
   return matches;
 }
 
+/** Scan budget: well under CI's 600 s per test file. */
+const SCAN_TIMEOUT_MS = 60_000;
+
 describe('legacy name plantuml-ts (issue #173, D4)', () => {
-  it('appears in no tracked file outside ALLOWED_PREFIXES', () => {
-    const offenders = [...scanLegacyMatches()].map(([path, line]) => `${path}:${line}`);
-    expect(offenders, `legacy name found in:\n${offenders.join('\n')}`).toEqual([]);
-  });
+  it(
+    'appears in no tracked file outside ALLOWED_PREFIXES',
+    () => {
+      const offenders = [...scanLegacyMatches()].map(([path, line]) => `${path}:${line}`);
+      expect(offenders, `legacy name found in:\n${offenders.join('\n')}`).toEqual([]);
+      // It reads every tracked file (~5 s unloaded at 94bb84511), so vitest's 5 s default
+      // fails it under machine load with no diff (.agent-notes/ppp-plan.md).
+    },
+    SCAN_TIMEOUT_MS,
+  );
 });

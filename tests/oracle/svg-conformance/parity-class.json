@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T06:30:29.378Z",
+  "generatedAt": "2026-12-10T04:14:48.537Z",
   "fixtures": [
     {
       "slug": "bajotu-30-soku184",
@@ -877,9 +877,7 @@
       "type": "class",
       "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "structural-match",
-      "maxDelta": 1.0769999999999982,
-      "maxDeltaPath": "svg/g[1]/g[1]/text[2]/@x"
+      "verdict": "conformant"
     },
     {
       "slug": "delano-03-xino845",

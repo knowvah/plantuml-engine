@@ -50,12 +50,14 @@ type ConsoleSink = Record<'log' | 'info' | 'debug', (...args: unknown[]) => unkn
 
 /**
  * Enforces the header's "stdout carries the protocol and NOTHING else" inside
- * the worker (cdd5-T5). Renderer console output on stdout corrupts a frame,
- * and `!log` produces exactly that by design (`src/core/tim/EaterLog.ts`, a
- * faithful port of upstream's EaterLog): its `[Log] ...` line reached the
- * parent as the frame and surfaced as `errored: unparseable worker frame`
- * (unknown/puvako-69-suxo633, sufura-56-muke185). Routes the console methods
- * that write to stdout into the stderr sink instead.
+ * the worker (cdd5-T5). Renderer console output on stdout corrupts a frame:
+ * `!log` did exactly that while `src/core/tim/EaterLog.ts` wrote with
+ * `console.info` — its `[Log] ...` line reached the parent as the frame and
+ * surfaced as `errored: unparseable worker frame` (unknown/puvako-69-suxo633,
+ * sufura-56-muke185). `EaterLog.write` now uses `console.error` (upstream's
+ * System.err), but any other `console.log`/`info`/`debug` would do the same, so
+ * the console methods that write to stdout are still routed into the stderr
+ * sink.
  */
 export function routeConsoleToStderr(con: ConsoleSink, write: (s: string) => void): void {
   const toStderr = (...args: unknown[]): void => {

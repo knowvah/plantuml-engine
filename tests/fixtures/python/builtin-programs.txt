@@ -1,0 +1,1325 @@
+### str-case-mapping
+def cps(s):
+    print([ord(c) for c in s])
+cps('straße'.upper())
+cps('ǆungla'.title())
+cps('ǆ'.capitalize())
+cps('ß'.title())
+cps('ŉ'.title())
+cps('ǅ'.swapcase())
+cps('ǅ'.upper())
+cps('ǅ'.lower())
+cps('ı'.upper())
+cps('İ'.lower())
+cps('ﬁ'.upper())
+cps('ﬁ'.title())
+cps('ﬁx'.capitalize())
+cps('ა'.title())
+cps('ა'.capitalize())
+cps('ა'.upper())
+cps('ᾳ'.title())
+cps('ᾳ'.upper())
+cps("they're bill's 3rd".title())
+cps('Hello World ß'.swapcase())
+cps(''.capitalize())
+cps('x'.capitalize())
+cps('ΑΣ'.lower())
+cps('ΑΣ Σ'.lower())
+cps('ΑΣΑ'.lower())
+cps('Σ'.lower())
+cps('Α.Σ'.lower())
+cps('ΆΣ́'.lower())
+cps('ΑΣ'.swapcase())
+cps('ǅ ǆ ǈ'.title())
+### str-case-astral
+def cps(s):
+    print([ord(c) for c in s])
+cps('𐐨'.upper())
+cps('𐐀'.lower())
+cps('𐐨x'.title())
+cps('𐐨'.capitalize())
+cps('a𐐀Σ'.lower())
+cps('𐐀Σ'.lower())
+cps('A\U0001d7ceΣ'.lower())
+print('𐐀'.isupper(), '𐐨'.islower(), '𐐀'.isalpha())
+### str-predicates
+print('123'.isdigit(), '²'.isdigit(), '٣'.isdigit(), ''.isdigit(), '1a'.isdigit())
+print('abc'.isalpha(), 'ab1'.isalpha(), ''.isalpha(), 'é'.isalpha())
+print('ab1'.isalnum(), 'ab_'.isalnum(), ''.isalnum())
+print(' \t\n'.isspace(), ''.isspace(), 'a '.isspace(), ' '.isspace(), '​'.isspace(), '\x1f'.isspace())
+print('ABC'.isupper(), 'AbC'.isupper(), '123'.isupper(), 'ABC1'.isupper(), 'ǅ'.isupper(), ''.isupper())
+print('abc'.islower(), 'aBc'.islower(), '123'.islower(), 'abc1'.islower(), 'ǅ'.islower(), ''.islower())
+### str-strip-split
+print('|'.join(['  x  '.strip(), '  x  '.lstrip(), '  x  '.rstrip()]))
+print('|'.join(['xxaxx'.strip('x'), 'xxaxx'.lstrip('x'), 'xxaxx'.rstrip('x'), 'abc'.strip(''), 'abc'.strip(None)]))
+print('|'.join([' x　'.strip(), '\x1cx\x1f'.strip()]))
+print('|'.join('a,b,,c'.split(',')))
+print(len('a,b,,c'.split(',')))
+print('|'.join('  a  b   c '.split()))
+print('|'.join('  a  b   c '.split(None, 1)))
+print('|'.join('  a  b   c '.rsplit(None, 1)))
+print('|'.join('a,b,c,d'.split(',', 2)))
+print('|'.join('a,b,c,d'.rsplit(',', 2)))
+print('|'.join('a,b,c,d'.rsplit(',', 0)))
+print('|'.join('a,b,c,d'.split(sep=',', maxsplit=1)))
+print('|'.join('a,b,c,d'.rsplit(maxsplit=1, sep=',')))
+print('|'.join('a<>b<>c'.split('<>')))
+print('|'.join('a<>b<>c'.rsplit('<>')))
+print(len(''.split(',')), len(''.split()), len(','.split(',')))
+print('|'.join('a b'.split(maxsplit=0)), '|'.join(' a b '.split(maxsplit=0)))
+print('|'.join(' a b '.rsplit(maxsplit=0)))
+print(len('😀 a 😀'.split()))
+try:
+    'a'.split('')
+except ValueError as e:
+    print(e)
+try:
+    'a'.split(1)
+except TypeError as e:
+    print(e)
+try:
+    'a'.split(foo=1)
+except TypeError as e:
+    print(e)
+try:
+    'a'.split(',', 1, 2)
+except TypeError as e:
+    print(e)
+try:
+    'a'.strip(1)
+except TypeError as e:
+    print(e)
+### str-partition-affix
+print('|'.join('a=b=c'.partition('=')))
+print('|'.join('a=b=c'.rpartition('=')))
+print('|'.join('abc'.partition('=')))
+print('|'.join('abc'.rpartition('=')))
+try:
+    'a'.partition('')
+except ValueError as e:
+    print(e)
+try:
+    'a'.rpartition(1)
+except TypeError as e:
+    print(e)
+print('abcabc'.removeprefix('abc'), 'abc'.removeprefix('x'), 'abcabc'.removesuffix('abc'), 'abc'.removesuffix(''), 'abc'.removesuffix('x'))
+print('abc'.startswith('ab'), 'abc'.startswith('bc'), 'abc'.endswith('bc'), 'abc'.endswith('ab'))
+print('abc'.startswith(('x', 'a')), 'abc'.startswith(('x', 'y')), 'abc'.endswith(('c',)), 'abc'.endswith(()))
+print('abcdef'.startswith('cd', 2), 'abcdef'.startswith('cd', 3), 'abcdef'.endswith('cd', 0, 4), 'abcdef'.startswith('', 6), 'abcdef'.startswith('', 7))
+print('abcdef'.startswith('ab', -6), 'abcdef'.endswith('ef', -2), 'abcdef'.endswith('de', -3, -1), 'abcdef'.startswith('b', 1, 0))
+try:
+    'a'.startswith(1)
+except TypeError as e:
+    print(e)
+try:
+    'a'.endswith(('a', 1))
+except TypeError as e:
+    print(e)
+try:
+    'a'.startswith()
+except TypeError as e:
+    print(e)
+### str-search-replace
+print('abcabc'.find('c'), 'abcabc'.rfind('c'), 'abcabc'.find('x'), 'abcabc'.rfind('x'), 'abcabc'.index('b'), 'abcabc'.rindex('b'))
+print('abcabc'.find('c', 3), 'abcabc'.find('c', 0, 2), 'abcabc'.rfind('c', 0, 4), 'abcabc'.find('', 6), 'abcabc'.find('', 7), 'abcabc'.rfind('', 0, 3))
+print('abcabc'.find('a', -3), 'abcabc'.find('c', -100, 100), 'abcabc'.rfind('abc', 0, 5), 'abcabc'.find('abc', 1, 5))
+print('a😀b😀'.find('b'), 'a😀b😀'.rfind('😀'), 'a😀b😀'.find('😀', 2), 'a😀b😀'.count('😀'))
+try:
+    'abc'.index('x')
+except ValueError as e:
+    print(e)
+try:
+    'abc'.rindex('x')
+except ValueError as e:
+    print(e)
+try:
+    'abc'.find(1)
+except TypeError as e:
+    print(e)
+print('abcabc'.count('a'), 'abcabc'.count('abc'), 'aaaa'.count('aa'), 'abc'.count(''), 'abc'.count('', 1), 'abc'.count('', 4), 'abc'.count('a', 1), 'abcabc'.count('c', 0, 3), 'abc'.count('a', 2, 1))
+print('a😀'.count(''), 'a😀b'.count('', 1, 2))
+print('a-b-c'.replace('-', '+'), 'a-b-c'.replace('-', '+', 1), 'a-b-c'.replace('-', '+', 0), 'a-b-c'.replace('-', '+', -1), 'abc'.replace('', '-'), 'abc'.replace('', '-', 2), 'a😀'.replace('', '-'), 'abc'.replace('x', 'y'), 'aaa'.replace('aa', 'b'), 'abc'.replace('b', ''))
+try:
+    'abc'.replace('a')
+except TypeError as e:
+    print(e)
+try:
+    'abc'.replace(1, 2)
+except TypeError as e:
+    print(e)
+try:
+    ('a' * 40000000).replace('a', 'bbbb')
+except MemoryError as e:
+    print(e)
+### str-join-justify
+print(','.join(['a', 'b', 'c']), ','.join([]), ','.join(['a']), ''.join(('x', 'y')), '-'.join({'k': 1}), '-'.join('abc'))
+try:
+    ','.join(['a', 1])
+except TypeError as e:
+    print(e)
+try:
+    ','.join(5)
+except TypeError as e:
+    print(e)
+print('ab'.ljust(5, '*') + '|', 'ab'.rjust(5, '*'), 'ab'.center(5, '*'), 'ab'.center(6, '*'), 'abc'.center(6, '*'), 'abc'.center(5), 'abc'.ljust(2), 'abc'.rjust(3), 'a'.center(2, '-'), 'a'.center(4, '-'), 'ab'.center(3, '-'))
+try:
+    'ab'.ljust(5, 'xx')
+except TypeError as e:
+    print(e)
+try:
+    'ab'.rjust(5, 1)
+except TypeError as e:
+    print(e)
+try:
+    'ab'.center(100000000, 'x')
+except MemoryError as e:
+    print(e)
+try:
+    'ab'.ljust('x')
+except TypeError as e:
+    print(e)
+print('42'.zfill(5), '-42'.zfill(5), '+42'.zfill(5), ''.zfill(2), 'ab'.zfill(1), '-'.zfill(3), '😀'.zfill(3) == '00😀')
+try:
+    'a'.zfill(100000000)
+except MemoryError as e:
+    print(e)
+try:
+    'a'.zfill(1, 2)
+except TypeError as e:
+    print(e)
+### str-splitlines
+print(len('a\nb\r\nc\rd'.splitlines()), '|'.join('a\nb\r\nc\rd'.splitlines()))
+print(len('a\nb\r\n'.splitlines(True)), len('a\nb\r\n'.splitlines(keepends=True)), len('a\nb\r\n'.splitlines(False)))
+print([len(x) for x in 'a\x0bb\x0cc\x1cd\x1de\x1ef\x85g h i'.splitlines()])
+print([len(x) for x in '\n\n'.splitlines()], len(''.splitlines()), len('abc'.splitlines()), [len(x) for x in 'a\r\n\r\nb'.splitlines(True)])
+try:
+    'a'.splitlines(foo=1)
+except TypeError as e:
+    print(e)
+### str-arity-and-types
+try:
+    'a'.upper(1)
+except TypeError as e:
+    print(e)
+try:
+    'a'.find()
+except TypeError as e:
+    print(e)
+try:
+    'a'.find('a', 1, 2, 3)
+except TypeError as e:
+    print(e)
+try:
+    'a'.removeprefix()
+except TypeError as e:
+    print(e)
+try:
+    'a'.nope()
+except AttributeError as e:
+    print(e)
+s = 'x'
+print(s.upper == s.upper, callable(s.upper))
+### list-methods
+l = [3, 1, 2]
+l.append(4)
+l.extend([5, 6])
+l.insert(0, 0)
+l.insert(-1, 99)
+l.insert(100, 7)
+l.insert(-100, -1)
+print(l)
+print(l.pop(), l.pop(0), l.pop(-1), l)
+l.remove(99)
+print(l, l.index(2), l.index(2, 1), l.index(2, 0, 100), l.count(1), l.count(42))
+l.reverse()
+print(l)
+l.sort()
+print(l)
+l.sort(reverse=True)
+print(l)
+l.sort(key=lambda x: -x)
+print(l)
+l.sort(key=lambda x: x % 2, reverse=True)
+print(l)
+c = l.copy()
+c.append(1000)
+print(len(l), len(c))
+l.clear()
+print(l, c[:2])
+try:
+    [].pop()
+except IndexError as e:
+    print(e)
+try:
+    [1].pop(5)
+except IndexError as e:
+    print(e)
+try:
+    [1].remove(5)
+except ValueError as e:
+    print(e)
+try:
+    [1].index(5)
+except ValueError as e:
+    print(e)
+try:
+    [1].index(1, 1)
+except ValueError as e:
+    print(e)
+try:
+    [1].append()
+except TypeError as e:
+    print(e)
+try:
+    [1].insert(1)
+except TypeError as e:
+    print(e)
+try:
+    [1].sort(1)
+except TypeError as e:
+    print(e)
+try:
+    [1].sort(foo=1)
+except TypeError as e:
+    print(e)
+try:
+    [1, 'a'].sort()
+except TypeError as e:
+    print(e)
+try:
+    [1].extend(5)
+except TypeError as e:
+    print(e)
+### list-sort-order-of-calls
+log = []
+class K:
+    def __init__(self, v):
+        self.v = v
+    def __lt__(self, other):
+        log.append((self.v, other.v))
+        return self.v < other.v
+items = [K(5), K(2), K(8), K(1), K(9), K(3)]
+items.sort()
+print([k.v for k in items])
+print(log)
+log.clear()
+items.sort(reverse=True)
+print([k.v for k in items])
+print(log)
+r = sorted([K(2), K(1), K(2)], key=lambda k: k)
+print([k.v for k in r], len(log))
+### list-stable-key
+words = ['bb', 'a', 'cc', 'd', 'ee', 'f']
+words.sort(key=len)
+print('|'.join(words))
+words.sort(key=len, reverse=True)
+print('|'.join(words))
+print('|'.join(sorted(words, key=lambda w: w[-1], reverse=True)))
+print(sorted([3, 1, 2], key=lambda x: -x), ''.join(sorted('cab')), sorted((2, 1)), sorted({3: 1, 1: 1}), sorted([]))
+big = list(range(100))
+big.sort(key=lambda x: (x * 7) % 10)
+print(big[:12])
+big.sort(key=lambda x: -x, reverse=True)
+print(big[:5])
+### tuple-methods
+t = (1, 2, 1, 3)
+print(t.count(1), t.count(5), t.index(1), t.index(1, 1), t.index(3, 0, 4), t.index(2, -3))
+try:
+    t.index(9)
+except ValueError as e:
+    print(e)
+try:
+    t.count()
+except TypeError as e:
+    print(e)
+try:
+    t.nope
+except AttributeError as e:
+    print(e)
+### dict-methods
+d = {'a': 1, 'b': 2}
+print(d.get('a'), d.get('z'), d.get('z', 5), d.get('b', 5))
+print(len(d.keys()), len(d.values()), len(d.items()))
+print(','.join(d.keys()), list(d.values()))
+print(d.pop('a'), d.pop('zz', 7), len(d))
+d['c'] = 3
+d['d'] = 4
+print(d.popitem()[1], d.popitem()[1], len(d))
+d.update({'x': 10, 'y': 20})
+d.update([('p', 1), ['q', 2]])
+d.update(r=3, s=4)
+d.update({'x': 11}, z=5)
+print(','.join(sorted(d.keys())), d['x'])
+a = d.setdefault('new', [])
+b = d.setdefault('new', [1])
+print(a is b, a)
+print(d.setdefault('w'), d.setdefault('v', 4))
+e = d.copy()
+e['extra'] = 1
+print(len(d), len(e), 'extra' in d)
+d.clear()
+print(len(d), d.popitem if False else 'ok')
+try:
+    {}.popitem()
+except KeyError as e:
+    print(e.args[0])
+try:
+    {1: 2}.pop(3)
+except KeyError as e:
+    print(e)
+try:
+    {}.get()
+except TypeError as e:
+    print(e)
+try:
+    {}.update(1, 2)
+except TypeError as e:
+    print(e)
+try:
+    {}.update([1])
+except TypeError as e:
+    print(e)
+try:
+    {}.update([[1, 2, 3]])
+except ValueError as e:
+    print(e)
+try:
+    {}.update(5)
+except TypeError as e:
+    print(e)
+try:
+    {}.keys(1)
+except TypeError as e:
+    print(e)
+x = {1: 'a'}
+for k, v in x.items():
+    print(k, v)
+try:
+    for k in x.keys():
+        x[k + 1] = 1
+except RuntimeError as e:
+    print(e)
+print({1: 1.0}.get(True) == 1, {True: 5}.get(1), {(1, 2): 3}.get((1, 2)))
+### conv-int-float
+print(int(), int(5), int(True), int('12'), int('  -7  '), int('+3'), int('12', 16), int('ff', 16), int('0xff', 16), int('0xff', 0), int('0b101', 0), int('0o17', 0), int('1_000'), int('0x_f', 16), int('z', 36), int('11', 2), int(-3.9), int(3.9))
+print(int(text='12', base=8) if False else int('12', base=8), int('0o12', 8), int('0b11', 2), int('-0x1f', 0), int('00', 0), int('0_0', 0))
+try:
+    int('99999999999')
+except OverflowError as e:
+    print(e)
+try:
+    int(1, 2)
+except TypeError as e:
+    print(e)
+try:
+    int([1])
+except TypeError as e:
+    print(e)
+try:
+    int(1, 2, 3)
+except TypeError as e:
+    print(e)
+try:
+    int(base=2)
+except TypeError as e:
+    print(e)
+try:
+    int('1', base=2, x=1)
+except TypeError as e:
+    print(e)
+try:
+    int(1, base=2)
+except TypeError as e:
+    print(e)
+try:
+    int('1', 2, base=2)
+except TypeError as e:
+    print(e)
+try:
+    int('1', 99)
+except ValueError as e:
+    print(e)
+print(int(2147483647), int(-2147483648), int('2147483647'), int('-2147483648'))
+try:
+    int('2147483648')
+except OverflowError as e:
+    print(e)
+try:
+    int(1e10)
+except OverflowError as e:
+    print(e)
+print(bool(), bool(0), bool(1), bool(''), bool('a'), bool([]), bool([0]), bool(None), bool({}), bool(()))
+try:
+    bool(1, 2)
+except TypeError as e:
+    print(e)
+print(str(), str(5), str(None), str(True), str([1, 2]), str((1,)), str({1: 2}), str('s'))
+try:
+    str(1, 2)
+except TypeError as e:
+    print(e)
+### fmt-int-literals
+for bad in ['x', '', ' ', '1.5', '1__0', '_1', '1_', '010', '0x', '1 2', '+', '-', '12abc']:
+    try:
+        int(bad)
+    except ValueError as e:
+        print(e)
+for bad in [('0x1g', 16), ('9', 8), ('2', 2), ('010', 0), ('0b2', 0), ('1', 1), ('1', 37)]:
+    try:
+        int(*bad)
+    except ValueError as e:
+        print(e)
+### conv-containers
+print(list(), list('ab') == ['a', 'b'], list((1, 2)), list(range(3)), list({1: 2}), list({3}), list(range(0)))
+print(tuple(), tuple([1, 2]), tuple('ab') == ('a', 'b'), tuple((1, 2)), tuple(range(2)))
+t = (1, 2)
+print(tuple(t) is t)
+print(dict(), dict({1: 2}), dict([(1, 2), (3, 4)]), dict(a=1) == {'a': 1}, dict({1: 2}, b=3) == {1: 2, 'b': 3})
+print(set(), len(set([1, 1, 2])), len(set('aab')))
+print(list(range(5)), list(range(2, 5)), list(range(5, 0, -2)), list(range(0, 10, 3)), len(range(10)), range(3)[1], 2 in range(3), 3 in range(3))
+for bad in [(), (1, 2, 3, 4), ('a',), (1.5,), (1, 0, 0)]:
+    try:
+        range(*bad)
+    except (TypeError, ValueError) as e:
+        print(e)
+try:
+    list(1)
+except TypeError as e:
+    print(e)
+try:
+    list(1, 2)
+except TypeError as e:
+    print(e)
+try:
+    tuple(1)
+except TypeError as e:
+    print(e)
+try:
+    dict(1)
+except TypeError as e:
+    print(e)
+try:
+    dict(1, 2)
+except TypeError as e:
+    print(e)
+try:
+    set(1)
+except TypeError as e:
+    print(e)
+try:
+    object(1)
+except TypeError as e:
+    print(e)
+o = object()
+print(type(o) is object, type(1) is int, type('a') is str, type(None).__name__ if False else 'ok')
+print(type(1), type([]), type(len))
+try:
+    type(1, 2)
+except TypeError as e:
+    print(e)
+### builtins-iteration
+print(sum([1, 2, 3]), sum([1, 2, 3], 10), sum([]), sum([[1], [2]], []), sum([True, True]), sum(range(5), start=1), sum((1, 2)))
+try:
+    sum(['a'], '')
+except TypeError as e:
+    print(e)
+try:
+    sum([1], foo=1)
+except TypeError as e:
+    print(e)
+try:
+    sum()
+except TypeError as e:
+    print(e)
+try:
+    sum(5)
+except TypeError as e:
+    print(e)
+print(min(3, 1, 2), max(3, 1, 2), min([4, 2, 8]), max([4, 2, 8]), min('bca'), max((1, 5, 2)))
+print(min([], default=7), max([], default=8), min(1, 2, key=lambda x: -x), max(['aa', 'b'], key=len), min([5, 3], default=0))
+print(min(['b', 'a', 'c'], key=lambda s: s), max([(1, 'a'), (1, 'b')])[1])
+try:
+    min()
+except TypeError as e:
+    print(e)
+try:
+    max([])
+except ValueError as e:
+    print(e)
+try:
+    min(1, 2, default=3)
+except TypeError as e:
+    print(e)
+try:
+    max(1, foo=2)
+except TypeError as e:
+    print(e)
+try:
+    max(1)
+except TypeError as e:
+    print(e)
+try:
+    min(1, 'a')
+except TypeError as e:
+    print(e)
+print(list(reversed([1, 2, 3])), list(reversed((1, 2))), list(reversed('ab')) == ['b', 'a'], list(reversed(range(3))), list(reversed({1: 2, 3: 4})), list(reversed({1: 2}.values())))
+try:
+    reversed(5)
+except TypeError as e:
+    print(e)
+try:
+    reversed({1})
+except TypeError as e:
+    print(e)
+try:
+    reversed()
+except TypeError as e:
+    print(e)
+print(list(enumerate('ab')) == [(0, 'a'), (1, 'b')], list(enumerate([5, 6], 10)), list(enumerate([7], start=3)), list(enumerate([])))
+try:
+    enumerate()
+except TypeError as e:
+    print(e)
+try:
+    enumerate([1], foo=1)
+except TypeError as e:
+    print(e)
+try:
+    enumerate([1], 1, 2)
+except TypeError as e:
+    print(e)
+try:
+    enumerate(5)
+except TypeError as e:
+    print(e)
+try:
+    list(enumerate([1], 2147483647))
+    list(enumerate([1, 2], 2147483647))
+except OverflowError as e:
+    print(e)
+print(list(zip([1, 2], 'ab')) == [(1, 'a'), (2, 'b')], list(zip([1, 2, 3], [4])), list(zip()), list(zip([1])), list(zip(range(2), range(5), [7, 8, 9])))
+try:
+    zip(1)
+except TypeError as e:
+    print(e)
+print(list(map(lambda x: x + 1, [1, 2])), list(map(lambda x, y: x * y, [1, 2], [3, 4, 5])), list(map(str, [1, 2])) == ['1', '2'], list(map(abs, [-1, 2])))
+try:
+    map(len)
+except TypeError as e:
+    print(e)
+try:
+    map(len, 5)
+except TypeError as e:
+    print(e)
+print(list(filter(None, [0, 1, '', 'a'])) == [1, 'a'], list(filter(lambda x: x > 1, [1, 2, 3])), list(filter(bool, [])))
+try:
+    filter(None)
+except TypeError as e:
+    print(e)
+print(any([]), any([0, 1]), any([0, '']), all([]), all([1, 2]), all([1, 0]), any(x > 1 for x in [1, 2]), all(x > 1 for x in [2, 3]))
+try:
+    any()
+except TypeError as e:
+    print(e)
+try:
+    all(1)
+except TypeError as e:
+    print(e)
+print(''.join(sorted({'b': 1, 'a': 2})), sorted([3, 1, 2], reverse=True), sorted('hello') == list('ehllo'))
+try:
+    sorted()
+except TypeError as e:
+    print(e)
+try:
+    sorted([1], foo=1)
+except TypeError as e:
+    print(e)
+try:
+    sorted([1], 2)
+except TypeError as e:
+    print(e)
+### builtins-numeric
+print(abs(-3), abs(3), abs(True), abs(-2147483647))
+try:
+    abs(-2147483648)
+except OverflowError as e:
+    print(e)
+try:
+    abs('a')
+except TypeError as e:
+    print(e)
+try:
+    abs()
+except TypeError as e:
+    print(e)
+print(round(5), round(5, 2), round(1234, -1), round(1250, -2), round(1350, -2), round(-1250, -2), round(1234, -11), round(True), round(15, -1), round(25, -1), round(5, None))
+try:
+    round(2147483647, -1)
+except OverflowError as e:
+    print(e)
+try:
+    round('a')
+except TypeError as e:
+    print(e)
+try:
+    round()
+except TypeError as e:
+    print(e)
+try:
+    round([], 1)
+except TypeError as e:
+    print(e)
+print(divmod(7, 2), divmod(-7, 2), divmod(7, -2), divmod(-7, -2), divmod(0, 5), divmod(True, 2))
+try:
+    divmod(1, 0)
+except ZeroDivisionError as e:
+    print(e)
+try:
+    divmod(1)
+except TypeError as e:
+    print(e)
+try:
+    divmod('a', 1)
+except TypeError as e:
+    print(e)
+try:
+    divmod(1.5, 0)
+except ZeroDivisionError as e:
+    print(e)
+print(pow(2, 10), pow(2, 3, 5), pow(3, 4, -5), pow(-3, 3, 7), pow(2, 0, 1), pow(10, 9, 1000000007), pow(2147483647, 2147483646, 2147483647), pow(7, 5, -2147483648))
+try:
+    pow(2, 3, 0)
+except ValueError as e:
+    print(e)
+try:
+    pow(2, -1, 5)
+except ValueError as e:
+    print(e)
+try:
+    pow(2, 3.0, 5)
+except TypeError as e:
+    print(e)
+try:
+    pow(2)
+except TypeError as e:
+    print(e)
+print(hex(255), hex(-255), hex(0), oct(8), oct(-8), bin(5), bin(-5), bin(0), hex(True))
+try:
+    hex(1.5)
+except TypeError as e:
+    print(e)
+try:
+    bin('a')
+except TypeError as e:
+    print(e)
+print(ord('a'), ord('😀'), ord('\ud83d'), chr(97) == 'a', chr(128512) == '😀', ord(chr(0x10ffff)), len(chr(0)))
+try:
+    ord('ab')
+except TypeError as e:
+    print(e)
+try:
+    ord('')
+except TypeError as e:
+    print(e)
+try:
+    ord(1)
+except TypeError as e:
+    print(e)
+try:
+    chr(-1)
+except ValueError as e:
+    print(e)
+try:
+    chr(0x110000)
+except ValueError as e:
+    print(e)
+try:
+    chr('a')
+except TypeError as e:
+    print(e)
+print(callable(len), callable(1), callable(int), callable(lambda: 1), callable(object()), callable('x'.upper))
+class C:
+    pass
+print(callable(C), callable(C()))
+### builtins-attr-types
+class A:
+    x = 1
+    def m(self):
+        return 2
+class B(A):
+    pass
+a = B()
+print(isinstance(a, A), isinstance(a, B), isinstance(a, (int, A)), isinstance(1, int), isinstance(True, int), isinstance(1, bool), isinstance('a', (int, str)), isinstance(1, ()), isinstance(None, object))
+print(issubclass(B, A), issubclass(A, B), issubclass(B, (int, A)), issubclass(bool, int), issubclass(ValueError, Exception), issubclass(KeyError, LookupError), issubclass(int, ()))
+for f, args in [(isinstance, (1, 2)), (isinstance, (1, (int, 2))), (issubclass, (1, int)), (issubclass, (int, 1)), (issubclass, (int, (int, 1)))]:
+    try:
+        f(*args)
+    except TypeError as e:
+        print(e)
+print(hasattr(a, 'x'), hasattr(a, 'y'), hasattr(a, 'm'), getattr(a, 'x'), getattr(a, 'y', 5), getattr(a, 'x', 5))
+setattr(a, 'y', 10)
+print(a.y, getattr(a, 'y'), hasattr(a, 'y'))
+delattr(a, 'y')
+print(hasattr(a, 'y'))
+try:
+    getattr(a, 'zz')
+except AttributeError as e:
+    print(e)
+try:
+    hasattr(a, 1)
+except TypeError as e:
+    print(e)
+try:
+    getattr(a)
+except TypeError as e:
+    print(e)
+try:
+    setattr(a, 'q')
+except TypeError as e:
+    print(e)
+try:
+    delattr(a, 'nope')
+except AttributeError as e:
+    print(e)
+try:
+    delattr(a, 2)
+except TypeError as e:
+    print(e)
+try:
+    hasattr([], 1.5)
+except TypeError as e:
+    print(e)
+print(hasattr([], 'append'), hasattr('', 'upper'), hasattr(1, 'nope'))
+### builtins-print
+print()
+print('a', 'b')
+print('a', 'b', sep='-')
+print('a', 'b', end='!\n')
+print('a', 'b', sep='', end='')
+print()
+print(1, 'a', None, True, sep='-')
+print('x', sep=None, end=None)
+print('x', flush=True)
+print(*[1, 2, 3], sep=', ')
+try:
+    print(1, sep=1)
+except TypeError as e:
+    print(e)
+try:
+    print(1, end=2)
+except TypeError as e:
+    print(e)
+try:
+    print(1, foo=2)
+except TypeError as e:
+    print(e)
+print(len('abc'), len([1]), len((1, 2)), len({}), len(range(4)), len({1, 2}))
+try:
+    len()
+except TypeError as e:
+    print(e)
+try:
+    len(1)
+except TypeError as e:
+    print(e)
+print(repr(1), repr(None), repr(True), repr([1]), repr((1, 2)))
+try:
+    repr()
+except TypeError as e:
+    print(e)
+### builtins-class-and-exception
+class E(Exception):
+    def __init__(self, a, b):
+        Exception.__init__(self, a)
+        self.b = b
+try:
+    raise E(1, 2)
+except E as e:
+    print(e.args, e.b)
+class F(ValueError):
+    pass
+try:
+    raise F('x', 'y')
+except ValueError as e:
+    print(len(e.args), e.args[0], e.args[1])
+class G(Exception):
+    def __init__(self):
+        super_called = 1
+try:
+    raise G()
+except G as e:
+    print(e.args)
+class H(Exception):
+    def __init__(self, *a):
+        Exception.__init__(self)
+        self.a = a
+try:
+    raise H(1, 2)
+except H as e:
+    print(e.args, e.a)
+class P:
+    def __init__(self, v):
+        object.__init__(self)
+        self.v = v
+print(P(3).v)
+try:
+    class Q:
+        def __init__(self):
+            object.__init__(self, 1)
+    Q()
+except TypeError as e:
+    print(e)
+try:
+    class R(Exception):
+        def __init__(self):
+            Exception.__init__(1)
+    R()
+except TypeError as e:
+    print(e)
+try:
+    class S(1):
+        pass
+except TypeError as e:
+    print(e)
+try:
+    class T(int):
+        pass
+except TypeError as e:
+    print(e)
+try:
+    class U(list):
+        pass
+except TypeError as e:
+    print(e)
+class V(object):
+    pass
+class W(V):
+    z = 1
+print(W.z, W().z, isinstance(W(), V))
+class X:
+    pass
+print(X.__name__ if hasattr(X, '__name__') else 'noname')
+try:
+    X(1)
+except TypeError as e:
+    print(e)
+try:
+    E()
+except TypeError as e:
+    print(e)
+print(ValueError('a').args[0], KeyError(1).args, Exception().args, ValueError(1, 2).args)
+try:
+    raise ValueError
+except ValueError as e:
+    print(e.args)
+### str-method-memory-limits
+s = 'a' * 1000
+print(len(s.upper()), len(s.split('a')), len(s.replace('a', 'bb')), len(s.splitlines()), len((s + ' ') * 3 .split() if False else s.split()))
+try:
+    ('x ' * 9000000).split()
+except MemoryError as e:
+    print(e)
+try:
+    ('x' * 9000000).splitlines()
+    ('x\n' * 9000000).splitlines()
+except MemoryError as e:
+    print(e)
+try:
+    ','.join(['x' * 30000000, 'y' * 30000000, 'z' * 30000000])
+except MemoryError as e:
+    print(e)
+try:
+    list('x' * 20000000)
+except MemoryError as e:
+    print(e)
+try:
+    [1] * 20000000
+except MemoryError as e:
+    print(e)
+l = []
+try:
+    for i in range(20000000):
+        l.append(i)
+except MemoryError as e:
+    print(e)
+### str-pystr-receiver
+s = str('a😀b😀c')
+print(s.find('b'), s.rfind('😀'), s.count('😀'), len(s.upper()), s.index('c'))
+print('|'.join(s.split(sep=str('😀'))), '|'.join(s.rsplit(str('😀'), 1)))
+print(s.startswith('a😀'), s.endswith(str('c')), s.startswith('😀', 1), s.endswith('b😀', 0, 4))
+print('|'.join(s.partition('b')), s.center(9, '-') == '--a😀b😀c--', s.zfill(8) == '000a😀b😀c', s.ljust(7, '😀') == 'a😀b😀c😀😀')
+print('|'.join(s.splitlines()), len(s.replace('😀', '')), s.strip('a😀c') == 'b😀', s.lstrip('a😀') == 'b😀c', s.rstrip('😀c') == 'a😀b')
+print(s.isalpha(), s[1] == '😀', s[::-1] == 'c😀b😀a', len(list(s)))
+print(s.split(sep=str('b'), maxsplit=1)[1] == '😀c')
+print(str('A b').lower() == 'a b', str('a b').title() == 'A B', str('a').capitalize() == 'A', str('aB').swapcase() == 'Ab')
+print(str('a,b').splitlines(keepends=str('x'))[0] == 'a,b')
+### set-methods-via-lookup
+s = {1, 2}
+s.add(3)
+s.discard(9)
+s.remove(1)
+print(sorted(s), s.issubset({2, 3, 4}), s.issuperset({2}), s.isdisjoint({7}))
+c = s.copy()
+c.add(10)
+print(len(s), len(c))
+try:
+    s.remove(99)
+except KeyError as e:
+    print(e.args[0])
+try:
+    s.add()
+except TypeError as e:
+    print(e)
+### fmt-str-format
+print('{}-{}'.format(1, 2))
+print('{a}{b}'.format(a=1, b=2))
+print(str('{:>4}').format(5))
+print('{0}{0}'.format('ab'))
+### fmt-str-float
+print(float('1.5'), float(3), float(), float(True), abs(-1.5), round(2.5), round(1.2345, 2), round(-0.0004, 3), round(1e300, -300), round(5.5, 0), round(1.5, 400), round(1.5, -401))
+print(divmod(7.5, 2), divmod(-7.5, 2), divmod(7, 2.5))
+print(sum([0.5, 1]), sum([1, 2.5], 0.5), min(1.5, 2), max(2, 1.5), pow(2, -1), pow(2.0, 3))
+print(int(3.9), int(-3.9), int('1e3') if False else 1)
+try:
+    float('x')
+except ValueError as e:
+    print(e)
+try:
+    float([])
+except TypeError as e:
+    print(e)
+try:
+    float(1, 2)
+except TypeError as e:
+    print(e)
+try:
+    round(float('nan'))
+except ValueError as e:
+    print(e)
+try:
+    round(float('inf'))
+except OverflowError as e:
+    print(e)
+print(round(float('nan'), 2), round(float('inf'), 2), float('  2.5  '), float('-inf'), float('1_0'))
+### fmt-float-repr
+print(repr(0.1), repr(1e16), repr(1/3), repr(1e15), repr(123456789012345678.0), repr(1e-4), repr(1e-5), repr(0.00012345))
+print(repr(-2.5), repr(0.0), repr(-0.0), repr(1e300*1e300), repr(-1e300*1e300), repr(1e300*1e300-1e300*1e300))
+print(repr(5e-324), repr(1.7976931348623157e308), repr(2.2250738585072014e-308), repr(9007199254740993.0), repr(1.5e-7))
+print(repr(100.0), repr(1e22), repr(1e21), repr(123456789.125), repr(4.35), repr(2.675), repr(0.3), repr(0.1+0.2))
+print(repr(2.0**-1074), repr(2.0**53), repr(2.0**63), repr(1/7), repr(5e-5), repr(8.41e21), repr(9.5e-5))
+print([1.5, 2.0, -0.5], (0.25,), {1.5: 2.25})
+### fmt-str-repr
+print(repr('abc'), repr("it's"), repr('say "hi"'), repr('both \' and "'), repr(''))
+print(repr('a\nb\rc\td\\e'), repr('\x00\x01\x1f\x7f\x80\x9f\xa0\xad'), repr('caf\u00e9'), repr('\u2028\u2029\u200b\ue000'))
+print(repr('\u0378'), repr('\U0001f600'), repr('\U0010ffff'), repr('\ud800'), repr('\u00ff\u0100\uffff'), repr(' '))
+print('%a' % 'café', '%a' % '\U0001f600', '%a' % ['é', 'a'], '%a' % "it's", '%a' % 'Ā\x7f', '{!a}'.format('\ud800ÿ'))
+print(repr("a'b"), repr('\''), repr('"'), repr('\'"'))
+### fmt-format-int
+print(format(42, ''), format(42, 'd'), format(42, '5'), format(42, '<5') + '|', format(42, '^6') + '|', format(42, '>6'), format(42, '*^7'), format(42, '=+6'))
+print(format(-42, '06'), format(42, '+'), format(42, ' '), format(-42, '+'), format(42, '-'), format(42, '+05'), format(-5, '=5'), format(-5, '*=5'))
+print(format(255, 'x'), format(255, 'X'), format(255, '#x'), format(255, '#X'), format(255, 'o'), format(255, '#o'), format(5, 'b'), format(5, '#b'), format(-255, '#x'))
+print(format(1234567, ','), format(1234567, '_'), format(-1234567, ','), format(1234567, '012,'), format(1234567, '014,'), format(123, ','), format(1234, '_d'))
+print(format(255, '_x'), format(255, '_b'), format(65535, '#_x'), format(65535, '012_x'), format(65535, '#015_x'), format(5, '010_b'), format(255, '_o'))
+print(format(65, 'c'), format(0x1f600, 'c'), format(65, '3c') + '|', format(65, '<3c') + '|', format(True, ''), format(True, 'd'), format(False, '3'), format(True, 'x'))
+print(format(42, 'n'), format(1234, 'n'), format(42, '<+8d'), format(42, 'x^+9'), format(0, '+'), format(7, '.0f'), format(7, '.2f'), format(7, '8.1e'), format(1234567, ',.2f'), format(7, '%'), format(1, '.1%'), format(7, 'e'), format(7, 'G'), format(7, 'g'))
+print(format(-2147483647 - 1, 'd'), format(-2147483647 - 1, 'x'), format(2147483647, ','), format(2147483647, '#b'))
+print(format(0, ''), format(0, '0'), format(0, '00'), format(5, '1'), format(5, '0>3'), format(5, '0<3'), format(5, 'é^5'), format(5, '\U0001f600^5'))
+for spec in ['s', 'z', '.2', '.2d', ',x', '_c', ',b', ',,', ',_', '_,', '_,d', '1000000000d', '.1000000000f', '+c', '#c', 'q', 'dd', '.', ' +', '5.2.3', '1_000_000_000d', ',c', '_n', ',n']:
+    try:
+        print(format(5, spec))
+    except ValueError as e:
+        print(spec, e)
+    except OverflowError as e:
+        print(spec, e)
+    except MemoryError as e:
+        print(spec, e)
+for spec in ['c']:
+    for v in [-1, 1114112]:
+        try:
+            print(format(v, spec))
+        except OverflowError as e:
+            print(v, e)
+### fmt-format-float
+print(format(1.5, ''), format(1.5, 'f'), format(1.5, '.0f'), format(2.5, '.0f'), format(3.5, '.0f'), format(0.125, '.2f'), format(2.675, '.2f'), format(1e22, 'f'), format(1e-7, 'f'), format(123456789.0, '.3f'))
+print(format(1234.5678, 'e'), format(1234.5678, '.2e'), format(1234.5678, '.0e'), format(1234.5678, '#.0e'), format(1234.5678, 'E'), format(0.0, 'e'), format(0.0, '.3e'), format(-1e-10, '.1e'), format(1e100, '.3E'))
+print(format(1234.5678, 'g'), format(1234.5678, '.2g'), format(0.0001234, 'g'), format(0.00001234, 'g'), format(123456789.0, 'g'), format(1e16, 'g'), format(1.0, 'g'), format(1.0, '#g'), format(1.5, '.0g'), format(1.5, '#.0g'), format(100.0, '.2g'), format(0.0, 'g'), format(1.0, 'G'), format(1e-10, 'G'))
+print(format(1234.5678, '.2'), format(1.0, '.2'), format(1e16, '.2'), format(1234.5678, '.10'), format(0.1, '.20'), format(1e-5, '.3'), format(12345678.0, '.3'), format(3.14159, '.0'), format(100.0, '.3'), format(1.5, '.1'))
+print(format(0.5, '%'), format(0.5, '.0%'), format(0.123456, '.2%'), format(1.5, '#.0%'), format(-0.5, '%'), format(1e300, '.1%'), format(0.5, '8.1%'), format(0.5, '<8.1%') + '|')
+print(format(1234567.891, ','), format(1234567.891, ',.2f'), format(1234567.891, '_.2f'), format(-1234567.891, '020,.2f'), format(1234567.891, '020,.2f'), format(1e20, ','), format(1.5e-7, ','), format(1234567.0, ',e'), format(1234567.0, ',.3e'), format(0.5, ','), format(1234.0, ',.1%'))
+print(format(float('inf'), ''), format(float('-inf'), 'f'), format(float('nan'), 'f'), format(float('nan'), 'F'), format(float('inf'), 'E'), format(float('inf'), '010'), format(float('-inf'), '010,'), format(float('nan'), '+'), format(float('inf'), '+.2f'), format(float('inf'), '%'), format(float('nan'), ',') , format(float('nan'), '.2'), format(float('inf'), 'g'), format(float('inf'), 'G'))
+print(format(-0.0, ''), format(-0.0, 'f'), format(-0.0, '.1f'), format(0.0, '+.1f'), format(-0.0, 'e'), format(-0.0, 'g'), format(-0.0, '010.2f'), format(0.0, ' .1f'))
+print(format(5.5, '10'), format(5.5, '<10') + '|', format(5.5, '^10') + '|', format(5.5, '010'), format(-5.5, '010'), format(5.5, '*>10'), format(5.5, '=+10'), format(5.5, '+.1f'), format(5.5, 'n'), format(5.5, '10n'), format(123456789.5, 'n'))
+print(format(1e300, '.2f') == '1' + '0' * 300 + '.00', len(format(1e300, 'f')), len(format(2.0**-1074, '.1074f')), format(1e22, '.2f'), format(123456789012345678.0, '.1f'))
+print(format(1e15, ''), format(1e16, ''), format(0.0001, ''), format(0.00001, ''), format(1e15, '10'), format(1e16, '10'), format(1.0, '5'), format(1.0, '.3'), format(12345.0, '.3'), format(12.0, '#'), format(1e-7, '#.3'))
+for spec in ['d', 'x', 'b', 'o', 'c', 's', ',d', 'q', '=', '#', '.f', '5z', '1000000000f']:
+    try:
+        print(format(1.5, spec))
+    except ValueError as e:
+        print(spec, e)
+    except MemoryError as e:
+        print(spec, e)
+### fmt-format-str
+print(format('ab', ''), format('ab', 's'), format('ab', '5'), format('ab', '<5') + '|', format('ab', '>5'), format('ab', '^5') + '|', format('ab', '^6') + '|', format('ab', '*^7'), format('abc', '.2'), format('abc', '5.2') + '|', format('abc', '.0') + '|', format('abc', '.10'))
+print(format('ab', '05'), format('ab', '0>5'), format('ab', 'é>5'), format('\U0001f600b', '>4'), format('\U0001f600bc', '.2'))
+for spec in ['d', 'x', '+', ' ', '#', '=5', '*=5', '+s', '-s', ' s', '#s', ',', '_', ',s', '10000000000', '.5x', 'ss', '<<5', '5.2.1']:
+    try:
+        print(format('ab', spec))
+    except ValueError as e:
+        print(spec, e)
+    except MemoryError as e:
+        print(spec, e)
+for v in [None, [1], (1,), {1: 2}, {1}, range(2), len]:
+    try:
+        print(format(v, '>5'))
+    except TypeError as e:
+        print(e)
+print(format(None, ''), format([1, 2], ''), format({1: 2}, ''))
+### fmt-percent
+print('%5.1f|%-4d|' % (3.14159, 7), '%s' % 'x', '%s' % 5, '%s' % None, '%s' % [1, 2], '%s' % (1, 2) if False else 1)
+print('%d' % 42, '%5d|' % 42, '%-5d|' % 42, '%05d' % 42, '%+d' % 42, '% d' % 42, '%+05d' % 42, '%d' % -42, '%05d' % -42, '%i' % 7, '%u' % 7, '%d' % 3.9, '%d' % -3.9, '%d' % True, '%.3d' % 5, '%5.3d|' % 5, '%-5.3d|' % 5, '%05.3d' % 5, '%+.3d' % 5, '%.0d' % 0)
+print('%x' % 255, '%X' % 255, '%#x' % 255, '%#X' % 255, '%o' % 8, '%#o' % 8, '%x' % -255, '%#x' % -255, '%08x' % 255, '%.4x' % 255, '%#.4x' % 255, '%#.4X' % 255, '%#.4o' % 8, '%#5.3x|' % 255, '%-#8x|' % 255)
+print('%f' % 3.14159, '%.2f' % 3.14159, '%10.3f|' % 3.14159, '%-10.3f|' % 3.14159, '%010.3f' % 3.14159, '%+f' % 1.5, '% f' % 1.5, '%f' % 3, '%.0f' % 2.5, '%#.0f' % 2.5, '%e' % 12345.678, '%E' % 12345.678, '%.2e' % 0.000123, '%g' % 12345.678, '%g' % 1234567.0, '%G' % 1e-10, '%.3g' % 3.14159, '%#g' % 1.0, '%f' % True)
+print('%s %s' % ('a', 'b'), '%s%%' % 5, '%%', '100%%', '%5s|' % 'ab', '%-5s|' % 'ab', '%.1s' % 'ab', '%5.1s|' % 'ab', '%05s' % 'ab', '%r' % 'a', '%r' % 1.5, '%a' % 'café', '%a' % ['é'], '%5r|' % 'a', '%.2r' % 'abc', '%s' % 'café')
+print('%c' % 'a', '%c' % 65, '%c' % True, '%3c|' % 'a', '%-3c|' % 'a', '%c' % 0x1f600, '%c' % '\U0001f600')
+print('%*d|' % (5, 42), '%-*d|' % (5, 42), '%*d|' % (-5, 42), '%.*f' % (2, 3.14159), '%.*f' % (-2, 3.14159), '%*.*f|' % (8, 2, 3.14159), '%.f' % 2.5, '%.d' % 5)
+print('%(a)s %(b)d' % {'a': 'x', 'b': 3}, '%(a)s' % {'a': 1, 'b': 2}, '%(a)5s|' % {'a': 'x'}, '%(a)s%%' % {'a': 1}, '%(a(b))s' % {'a(b)': 7}, '%(a)s %(a)s' % {'a': 1}, '%s' % {'a': 1}, '%d' % {'a': 1} if False else 1)
+print('%s' % (1,), '%s %s' % (1, 2), '%s' % ((1, 2),), '%s' % [1], '%s' % ([1],), 'abc' % (), 'abc' % {}, 'abc' % [], '%s' % {}, '' % ())
+for fmt, arg in [('%s %s', (1,)), ('%s', (1, 2)), ('%s', ()), ('%d', 'x'), ('%d', 1.5 if False else None), ('%x', 1.5), ('%o', 2.5), ('%f', 'x'), ('%f', None), ('%c', 'ab'), ('%c', 1.5), ('%c', -1), ('%c', 1114112), ('%z', 1), ('%', ()), ('%5', 1), ('%(a', {'a': 1}), ('%(a)s', 1), ('%(a)s', (1,)), ('%(a)s', 'x'), ('%(a)s', {}), ('%*d', (1,)), ('%*d', ('a', 1)), ('%.*d', (1,)), ('%.*d', ('a', 1)), ('%1000000000d', 1), ('%.1000000000d', 1), ('%10000000000d', 1), ('%.10000000000f', 1), ('%é', 1), ('%\U0001f600', 1), ('a%é', 1), ('%(a)z', {'a': 1}), ('%s', 'a', 'b') if False else ('%d %d', (1, 'x')), ('%s%s', ('a',)), ('%ld', 5), ('%hd', 5), ('%Ld', 5), ('%lld', 5), ('%s', None), ('%x', 'a'), ('%i', 'a'), ('%u', [1])]:
+    try:
+        print(fmt % arg)
+    except Exception as e:
+        print(type(e).__name__, e)
+print(len('%67108864s' % 'a'))
+try:
+    print(len('%67108865s' % 'a'))
+except MemoryError as e:
+    print(e)
+try:
+    '%s%s' % ('a' * 40000000, 'b' * 40000000)
+except MemoryError as e:
+    print(e)
+### fmt-str-format-all
+print('{}'.format(1), '{0}{1}{0}'.format('a', 'b'), '{a}'.format(a=1), '{{}}'.format(), '{{{}}}'.format(5), '}}{{'.format(), '{:>5}|'.format('a'), '{:5}|'.format(1), '{:<5}|'.format('a'))
+print('{!r}'.format('a'), '{!s}'.format(5), '{!a}'.format('café'), '{!r:>8}'.format('a'), '{0!r:5}|'.format('a'), '{a!r}'.format(a='x'), '{!s:^6}|'.format(1))
+print('{:{}}|'.format(5, 4), '{:{}{}}|'.format(5, '>', 4), '{0:{1}}|'.format(5, 4), '{:{w}}|'.format(5, w=4), '{:{}.{}f}'.format(3.14159, 8, 2), '{:>{}}'.format('a', 3), '{0:{0}}|'.format(3))
+print('{0[0]}'.format([5, 6]), '{0[1]}'.format((5, 6)), '{a[x]}'.format(a={'x': 9}), '{0[1:2]}'.format({'1:2': 3}), '{0[]}'.format({'': 4}), '{[0]}'.format([7]), '{:[}'.format(5) if False else 1, '{0[:]}'.format({':': 2}))
+print('{:,}'.format(1234567), '{:.2f}'.format(2.675), '{:>8.3f}'.format(3.14159), '{:08.3f}'.format(-3.14159), '{:+d}'.format(5), '{:#x}'.format(255), '{:%}'.format(0.25), '{:c}'.format(65), '{:e}'.format(1234.5))
+print('{0}{1}'.format(1, 2, 3), '{}'.format(1, 2), 'abc'.format(), 'abc'.format(1, a=2), '{a}'.format(a=1, b=2), '{}'.format(None), '{}'.format(1.5), '{}'.format([1]), '{}'.format(True), '{:5}|'.format(True), '{:d}'.format(True), '{:5}|'.format(None) if False else 1)
+for fmt, args, kw in [('{', (), {}), ('}', (), {}), ('a}', (), {}), ('{}', (), {}), ('{1}', (1,), {}), ('{x}', (), {}), ('{0}{}', (1,), {}), ('{}{0}', (1,), {}), ('{0}{}', (1, 2), {}), ('{a.b}', (), {'a': 1}), ('{0.real}', (1,), {}), ('{0[0}', ([1],), {}), ('{0[0]x}', ([1],), {}), ('{0[5]}', ([1],), {}), ('{0[x]}', ([1],), {}), ('{!x}', (1,), {}), ('{!}', (1,), {}), ('{:{:{}}}', (1, 2, 3), {}), ('{:{}', (1, 2), {}), ('{:{{}}}', (1,), {}), ('{:q}', (1,), {}), ('{:.}', (1,), {}), ('{0:{}}', (1, 2), {}), ('{:{}}{0}', (1, 2), {}), ('{[}', (1,), {}), ('{0[}', (1,), {}), ('{:}}', (1,), {}), ('{!r!s}', (1,), {}), ('{0!}', (1,), {}), ('{5}', (1,), {}), ('{:>{}', (1, 2), {}), ('{.}', (1,), {}), ('{a[0]}', (), {'a': 5})]:
+    try:
+        print(fmt.format(*args, **kw))
+    except Exception as e:
+        print(type(e).__name__, e)
+try:
+    print('{:1000000000}'.format(1))
+except MemoryError as e:
+    print(e)
+try:
+    print(('{}' * 30000000).format(*[1] * 30000000) if False else 1)
+except MemoryError as e:
+    print(e)
+### fmt-float-parse
+for t in ['1.5', ' 2 ', '-3', '+4.', '.5', '-.5', '1e3', '1E-3', '1e+3', '1_0.0_1', '1__0', '_1', '1_', '1_.0', '1._0', '1.0_', 'inf', '-Infinity', '+INF', 'nan', '-NaN', 'infinit', '', ' ', '-', '+', '.', 'e5', '1e', '1e+', '1.5e', '1 2', '0x10', '1,5', '\t7\n', '١٢', '1e999', '-1e999', '1e-999', '00012', '0e0', '-0', '+-1', '--1', '1.2.3', '12abc', 'in', 'nan1', ' 1', '1 ', '1e5_0', '1_e5', '1.5_5e1_0']:
+    try:
+        print(repr(t), float(t))
+    except ValueError as e:
+        print(repr(t), e)
+### fmt-nul-spec
+print(format(5, '\x00'), format(1.5, '\x00'), format('a', '\x00'), format(5, '5\x00'), format(5, '<\x00'))
+print('%s' % 'a\x00b', repr('a\x00b'))
+### lib-math-values
+import math
+print(math.pi, math.e, math.inf, math.nan, math.tau, -math.inf)
+def t(name, *a):
+    try:
+        print(name, a, getattr(math, name)(*a))
+    except Exception as e:
+        print(name, a, type(e).__name__, e)
+for name, a in [('sinh', (1.5,)), ('cosh', (0.5,)), ('tanh', (0.25,)), ('expm1', (1e-5,)), ('degrees', (math.pi,)), ('radians', (180,)), ('radians', (90.0,)), ('degrees', (1,)), ('log1p', (0.5,)), ('log1p', (-1,)), ('log1p', (-2.0,)), ('log2', (8,)), ('log2', (10,)), ('log2', (0.125,)), ('log2', (0,)), ('log2', (-1,)), ('log2', (math.inf,)), ('log2', (5e-324,)), ('log2', (2.0**-1023,)), ('log2', (1.5e300,)), ('hypot', (3, 4)), ('hypot', (1e200, 1e200)), ('hypot', (1e-200, 1e-200)), ('hypot', (5e-324, 5e-324)), ('hypot', (0.1, 0.2)), ('hypot', (math.inf, math.nan)), ('hypot', (math.nan, 1)), ('copysign', (3, -0.0)), ('copysign', (-2.5, 1)), ('copysign', (math.nan, -1)), ('isfinite', (1,)), ('isfinite', (math.inf,)), ('isfinite', (math.nan,)), ('isnan', (math.nan,)), ('isnan', (1,)), ('isinf', (-math.inf,)), ('isinf', (1.5,)), ('fabs', (-3,)), ('fabs', (-0.0,)), ('sqrt', (2,)), ('sqrt', (-1,)), ('sqrt', (math.inf,)), ('sqrt', (4.0,))]:
+    t(name, *a)
+### lib-math-trig
+import math
+def t(name, *a):
+    try:
+        print(name, a, getattr(math, name)(*a))
+    except Exception as e:
+        print(name, a, type(e).__name__, e)
+for name, a in [('sin', (0,)), ('sin', (math.pi / 2,)), ('sin', (1.0,)), ('sin', (math.inf,)), ('sin', (math.nan,)), ('cos', (0,)), ('cos', (math.pi,)), ('cos', (2.0,)), ('cos', (-math.inf,)), ('tan', (0.5,)), ('tan', (math.inf,)), ('asin', (0.5,)), ('asin', (2,)), ('asin', (-1,)), ('acos', (0.5,)), ('acos', (-2.0,)), ('acos', (1,)), ('atan', (1,)), ('atan', (math.inf,)), ('atan', (0.5,)), ('atan2', (1, 1)), ('atan2', (-1, -1)), ('atan2', (0, -1)), ('atan2', (0.0, 0.0)), ('atan2', (math.nan, 1)), ('exp', (0,)), ('exp', (-1.5,)), ('exp', (710,)), ('exp', (-1000,)), ('exp', (math.inf,)), ('exp', (-math.inf,)), ('log', (1,)), ('log', (10,)), ('log', (8, 2)), ('log', (100, 10)), ('log', (0,)), ('log', (-1,)), ('log', (2, 0)), ('log', (2, -1)), ('log', (2, 1)), ('log', ()), ('log', (1, 2, 3)), ('log10', (1000,)), ('log10', (2,)), ('log10', (0,)), ('log10', (-5,)), ('log10', (1e-300,))]:
+    t(name, *a)
+### lib-math-ints
+import math
+def t(name, *a):
+    try:
+        print(name, a, getattr(math, name)(*a))
+    except Exception as e:
+        print(name, a, type(e).__name__, e)
+for name, a in [('gcd', ()), ('gcd', (12,)), ('gcd', (12, 18)), ('gcd', (-12, 18)), ('gcd', (0, 0)), ('gcd', (4, 6, 10)), ('gcd', (True, 4)), ('gcd', (2.5, 4)), ('gcd', ('a',)), ('gcd', (-2147483648,)), ('gcd', (2147483647, 2147483646)), ('factorial', (0,)), ('factorial', (1,)), ('factorial', (5,)), ('factorial', (12,)), ('factorial', (13,)), ('factorial', (-1,)), ('factorial', (2.0,)), ('factorial', ()), ('factorial', (True,)), ('factorial', (1, 2)), ('floor', (2.7,)), ('floor', (-2.5,)), ('floor', (5,)), ('floor', (True,)), ('floor', (1e30,)), ('floor', (math.nan,)), ('floor', (math.inf,)), ('floor', ('x',)), ('ceil', (2.1,)), ('ceil', (-2.5,)), ('ceil', (7,)), ('ceil', (2147483647.5,)), ('trunc', (2.9,)), ('trunc', (-2.9,)), ('trunc', (4,)), ('trunc', (-2147483648.0,)), ('trunc', (-2147483649.0,))]:
+    t(name, *a)
+### lib-math-misc
+import math
+def t(name, *a, **k):
+    try:
+        print(name, a, k, getattr(math, name)(*a, **k))
+    except Exception as e:
+        print(name, a, k, type(e).__name__, e)
+print(math.fsum([0.1] * 10), sum([0.1] * 10), math.fsum([]), math.fsum([1e100, 1.0, -1e100]), math.fsum((1, 2, 3)), math.fsum([math.inf, 1]), math.fsum([math.inf, -math.inf]), math.fsum([math.nan, 1]), math.fsum([-math.inf, -math.inf]), math.fsum([1e308, 1e308]), math.fsum([5e-324, 5e-324]), math.fsum(x / 7 for x in range(10)) if False else 1)
+for name, a, k in [('fsum', ([1, 'a'],), {}), ('fsum', (5,), {}), ('fsum', (), {}), ('fsum', ([1], [2]), {}), ('isclose', (1.0, 1.0 + 1e-10), {}), ('isclose', (1.0, 1.1), {}), ('isclose', (1.0, 1.1), {'rel_tol': 0.2}), ('isclose', (0.0, 1e-12), {}), ('isclose', (0.0, 1e-12), {'abs_tol': 1e-9}), ('isclose', (math.inf, math.inf), {}), ('isclose', (math.inf, 1e308), {}), ('isclose', (1, 2), {'bad': 1}), ('isclose', (1,), {}), ('isclose', (1, 2, 3), {}), ('isclose', (math.nan, math.nan), {}), ('isclose', (-1.0, 1.0), {'rel_tol': 2, 'abs_tol': 0}), ('pow', (2, 10), {}), ('pow', (2, 0.5), {}), ('pow', (0, -1), {}), ('pow', (-8, 1 / 3), {}), ('pow', (-8, 3), {}), ('pow', (10, 400), {}), ('pow', (math.inf, 2), {}), ('pow', (1, math.nan), {}), ('pow', (math.nan, 0), {}), ('pow', (-1, math.inf), {}), ('pow', (0, 0), {}), ('pow', (2, -2), {}), ('pow', (-2, -2.0), {}), ('pow', (2,), {}), ('fmod', (7, 3), {}), ('fmod', (-7, 3), {}), ('fmod', (7.5, 2), {}), ('fmod', (1, 0), {}), ('fmod', (math.inf, 1), {}), ('fmod', (math.nan, 0), {}), ('fmod', (1, math.inf), {}), ('fmod', (5, math.nan), {}), ('sqrt', (), {}), ('sqrt', (1, 2), {}), ('sin', ('x',), {}), ('sin', (None,), {}), ('hypot', (1,), {}), ('atan2', (1, 2, 3), {})]:
+    t(name, *a, **k)
+print(math.gcd(6, 4) + 1, type(math.gcd(6, 4)).__name__, type(math.factorial(3)).__name__, type(math.floor(2.5)).__name__, type(math.pi).__name__, math.isclose(1, 1))
+### lib-json
+import json
+def d(v):
+    try:
+        print(json.dumps(v))
+    except Exception as e:
+        print(type(e).__name__, e)
+for v in [{'a': [1, 2.5, None, True]}, [], {}, (), (1, 'x'), 'plain', 'q"uote\\back', 'tab\tnl\ncr\rbs\bff\f', '\x00\x1f\x7f', 'caf\u00e9', '\u2028', '\U0001f600', '\ud800', '\ud83d\ude00', '~', ' ', True, False, None, 0, -5, 2147483647, 1.0, -0.0, 1e16, 1e-5, 0.1, 1.5e300, float('nan'), float('inf'), float('-inf'), [[1, [2]], {'k': {'k2': []}}], {1: 'a', 2.5: 'b', True: 'c', None: 'd', 'e': 'f'}, {'b': 1, 'a': 2}, [1, 'a', [2.0]], {(1, 2): 3}, {frozenset: 1} if False else {}, [len], len, range(2), {1}, [{3}], {'a': len}, type]:
+    d(v)
+x = []
+for i in range(210):
+    x = [x]
+d(x)
+y = []
+for i in range(201):
+    y = [y]
+d(y)
+z = {}
+for i in range(150):
+    z = {'a': z}
+d(z)
+try:
+    json.dumps()
+except TypeError as e:
+    print(e)
+try:
+    json.dumps(1, 2)
+except TypeError as e:
+    print(e)
+print(json.dumps({'a': 1}) == '{"a": 1}', type(json.dumps(1)).__name__, json.dumps(json.dumps('x')))
+### lib-json-loads
+import json
+def l(s):
+    try:
+        v = json.loads(s)
+        print(repr(v), type(v).__name__)
+    except Exception as e:
+        print(repr(s)[:40], type(e).__name__, e)
+for s in ['1', '-1', '0', '-0', '12', '1.5', '-0.5', '1e3', '1E-3', '1.5e+2', '2147483647', '-2147483648', '2147483648', '-2147483649', '99999999999', '0123', '1.', '.5', '-', '--1', '1e', '1e+', '1.e3', '01', 'true', 'false', 'null', 'True', 'nul', 'tru', 'truex', 'nullnull', '"abc"', '""', '"a\\nb"', '"\\u00e9"', '"\\uD83D\\uDE00"', '"\\ud800"', '"\\ud800x"', '"\\ud800\\u0041"', '"\\udc00"', '"\\uD83D\\u00e9"', '"\\u12"', '"\\u12G4"', '"\\uzzzz"', '"\\u\uff11\uff12\uff13\uff14"', '"\\q"', '"\\/\\b\\f\\r\\t\\"\\\\"', '"abc', '"abc\\', '"a\nb"', '"\x1f"', '[]', '[1,2,3]', '[1, [2, [3]]]', ' [ 1 , 2 ] ', '[1,]', '[,1]', '[1 2]', '[1', '[', ']', '{}', '{"a":1}', '{"a": {"b": [1, 2.5, null, true]}}', '{"a":1,"a":2}', '{"b":1,"a":2}', '{a:1}', '{"a" 1}', '{"a":}', '{"a":1,}', '{"a":1', '{', '{1:2}', "{'a':1}", '', ' ', '1 2', '[] x', '\t\n\r 7 \t', 'NaN', 'Infinity', '-Infinity', '+1', '\u00a01', '1\u00a0']:
+    l(s)
+deep = '[' * 201 + ']' * 201
+l(deep)
+l('[' * 202 + ']' * 202)
+l('[' * 205)
+l('{"a":' * 201 + '1' + '}' * 201)
+for bad in [1, None, [1], 2.5, {}]:
+    try:
+        json.loads(bad)
+    except Exception as e:
+        print(type(e).__name__, e)
+try:
+    json.loads()
+except TypeError as e:
+    print(e)
+try:
+    json.loads('1', '2')
+except TypeError as e:
+    print(e)
+v = json.loads('{"x": [1, 2, {"y": "z"}], "w": null}')
+print(v['x'][2]['y'], v['w'], len(v), json.dumps(v), json.loads(json.dumps(v)) == v)
+print(json.loads('"' + 'a' * 100000 + '"') == 'a' * 100000)
+### lib-time
+import time
+def t(f, *a):
+    try:
+        print(f.__name__ if False else '', a, f(*a))
+    except Exception as e:
+        print('', a, type(e).__name__, e)
+print(time.time(), type(time.time()).__name__, time.timezone, time.altzone, time.daylight, time.tzname)
+print(time.gmtime(), time.localtime(), time.gmtime(0), time.gmtime(86400), time.gmtime(-1), time.gmtime(1.9), time.gmtime(-0.5), time.localtime(951782400))
+print(time.gmtime(253402300799.0), time.gmtime(-62135596800.0), time.gmtime(1789430400))
+print(time.asctime(), time.ctime(), time.ctime(0), time.ctime(86400 * 365), time.asctime(time.gmtime(0)), time.asctime((2000, 2, 29, 23, 59, 59, 1, 60, 0)))
+print(time.mktime(time.gmtime(1000000)), time.mktime((1970, 1, 1, 0, 0, 0, 0, 1, 0)), time.mktime((1970, 13, 1, 0, 0, 0, 0, 1, 0)), time.mktime((2000, 0, 1, 0, 0, 0, 0, 1, 0)), time.mktime((2000, 1, 32, 25, 61, 61, 0, 1, 0)), time.mktime((1969, 12, 31, 23, 59, 59, 0, 1, 0)), time.mktime((2000, -13, 1, 0, 0, 0, 0, 1, 0)))
+for f, a in [(time.time, (1,)), (time.gmtime, (1, 2)), (time.gmtime, ('x',)), (time.gmtime, (None,)), (time.gmtime, (True,)), (time.gmtime, (float('nan'),)), (time.gmtime, (float('inf'),)), (time.gmtime, (253402300800.0,)), (time.gmtime, (-62135596801.0,)), (time.gmtime, (253402300800.0,)), (time.gmtime, (-62135596800.5,)), (time.localtime, (1, 2)), (time.mktime, ()), (time.mktime, (1,)), (time.mktime, ((1, 2),)), (time.mktime, ((1, 2, 3, 4, 5, 6, 7, 8, 'x'),)), (time.mktime, ((1.5, 2, 3, 4, 5, 6, 7, 8, 9),)), (time.mktime, ((300000000, 1, 1, 0, 0, 0, 0, 1, 0),)), (time.mktime, ((10000, 1, 1, 0, 0, 0, 0, 1, 0),)), (time.mktime, ((2147483647, 12, 1, 0, 0, 0, 0, 1, 0),)), (time.mktime, ((1, 1, 1, 0, 0, 0, 0, 1, 0),)), (time.mktime, ((0, 12, 31, 23, 59, 59, 0, 1, 0),)), (time.asctime, (1, 2)), (time.asctime, (5,)), (time.asctime, ((1, 2, 3),)), (time.asctime, ((2000, 13, 1, 0, 0, 0, 0, 1, 0),)), (time.asctime, ((2000, 1, 32, 0, 0, 0, 0, 1, 0),)), (time.asctime, ((2000, 1, 1, 24, 0, 0, 0, 1, 0),)), (time.asctime, ((2000, 1, 1, 0, 60, 0, 0, 1, 0),)), (time.asctime, ((2000, 1, 1, 0, 0, 62, 0, 1, 0),)), (time.asctime, ((2000, 1, 1, 0, 0, 61, 7, 1, 0),)), (time.asctime, ((2000, 1, 1, 0, 0, 61, 6, 0, 0),)), (time.asctime, ((2000, 1, 1, 0, 0, 61, 6, 367, 0),)), (time.asctime, ((2000, 1, 1, 0, 0, 61, 6, 366, 0),)), (time.ctime, (1, 2)), (time.ctime, ('x',)), (time.ctime, (1e12,)), (time.ctime, (-1.5,))]:
+    t(f, *a)
+### lib-time-strftime
+import time
+def s(fmt, *t):
+    try:
+        print(repr(fmt), repr(time.strftime(fmt, *t)))
+    except Exception as e:
+        print(repr(fmt), type(e).__name__, e)
+tt = time.gmtime(1000000000)
+print(tt)
+for fmt in ['%a %A %b %B %c', '%C %d %D %e %F', '%g %G %h %H %I %j', '%m %M %n %p %r %R', '%S %t %T %u %U %V %w %W', '%x %X %y %Y %z %Z %%', '%Y-%m-%d %H:%M:%S', 'plain', '', '%', 'a%', '%E', '%Q', '%-d', '%5d', '%f', '%k', '%s', '%P', '%y%y']:
+    s(fmt, tt)
+for secs in [0, 86400 * 59, 86400 * 60, 951782400, 1230768000, 1262304000, 1293840000, 1325376000, 1388534400, 1420070400, 1609459200, 1735689600, 253402300799.0, -62135596800.0, 946684800, 978307200, 1104537600, 1136073600, 1167609600, 1199145600, 1230681600, 1262217600, -86400, -2208988800.0, 4102444800.0, 1234567890]:
+    for fmt in ['%a %d %b %Y %j %U %W %V %G %g %u %w %y %C', '%I:%M:%S %p']:
+        s(fmt, time.gmtime(secs))
+print(time.strftime('%Y-%m-%d %H:%M:%S'), time.strftime('%a %b %e'), time.strftime('%j'))
+for args in [(), (1, 2, 3), (5,), (1,), ('%Y', 5), ('%Y', (1, 2, 3)), ('%Y', 1, 2), ('%Y', (2000, 0, 1, 0, 0, 0, 0, 1, 0)), ('%Y', (2000, 1, 1, 0, 0, 0, 0, 1, 0)), ('%Y', (1, 1, 1, 0, 0, 0, 0, 1, 0)), ('%Y', (-5, 1, 1, 0, 0, 0, 0, 1, 0)), ('%C %y', (-5, 1, 1, 0, 0, 0, 0, 1, 0)), ('%Y', (12345, 1, 1, 0, 0, 0, 0, 1, 0)), ('%I', (2000, 1, 1, 0, 0, 0, 0, 1, 0)), ('%I', (2000, 1, 1, 12, 0, 0, 0, 1, 0)), ('%I', (2000, 1, 1, 13, 0, 0, 0, 1, 0)), ('%e|%d|%j', (2000, 1, 1, 0, 0, 0, 0, 5, 0)), ('%G-%V', (2021, 1, 3, 0, 0, 0, 6, 3, 0)), ('%G-%V', (2020, 12, 31, 0, 0, 0, 3, 366, 0)), ('%G-%V', (2026, 12, 31, 0, 0, 0, 3, 365, 0)), ('%G-%V', (2024, 12, 30, 0, 0, 0, 0, 365, 0)), ('%G-%V-%g', (1999, 1, 1, 0, 0, 0, 4, 1, 0))]:
+    try:
+        print(args, repr(time.strftime(*args)))
+    except Exception as e:
+        print(args, type(e).__name__, e)
+try:
+    time.strftime('%Y' * 20000000)
+except Exception as e:
+    print(type(e).__name__, e)
+try:
+    time.strftime('%c' * 6000000, time.gmtime(0))
+except Exception as e:
+    print(type(e).__name__, e)
+### lib-datetime-date
+import datetime
+D = datetime.date
+def k(f):
+    try:
+        print(f())
+    except Exception as e:
+        print(type(e).__name__, e)
+d = D(2024, 2, 29)
+print(d, repr(d), d.year, d.month, d.day, d.isoformat(), d.weekday(), d.isoweekday(), d.isocalendar(), d.toordinal(), d.timetuple(), d.ctime(), type(d).__name__, d.strftime('%Y/%m/%d %a %b %j %f|%z|%Z|'))
+print(D.min, D.max, repr(D.min), datetime.MINYEAR, datetime.MAXYEAR, D.today(), D.fromordinal(1), D.fromordinal(738000), D.fromordinal(3652059), D.fromtimestamp(0), D.fromtimestamp(86400 * 365.5), D.fromtimestamp(-1), D.fromtimestamp(1.5), D.fromisoformat('2020-02-29'), D.fromisoformat('0001-01-01'))
+print(d.replace(year=2023, day=28), d.replace(month=3), d.replace(2000), d.replace(), D(year=1, month=1, day=1), D(day=3, month=2, year=2001), D(True, 1, 1))
+print(d == D(2024, 2, 29), d == D(2024, 2, 28), d != D(2024, 2, 28), d < D(2024, 3, 1), d <= d, d > D(1, 1, 1), d >= D(2025, 1, 1), d == 5, d == datetime.datetime(2024, 2, 29), d.__hash__() == D(2024, 2, 29).__hash__(), d.__hash__(), D(1, 1, 1).__hash__(), D(9999, 12, 31).__hash__(), {d: 1}[D(2024, 2, 29)], len({d, D(2024, 2, 29), D(2024, 3, 1)}))
+print(sorted([D(2024, 3, 1), D(2023, 1, 1), D(2024, 2, 29)]), max(D(2020, 1, 1), D(2021, 1, 1)))
+print(str(D(1, 2, 3)), repr(D(1, 2, 3)), D(12, 11, 10).ctime(), D(1999, 12, 31).isocalendar(), D(2021, 1, 3).isocalendar(), D(2020, 12, 31).isocalendar(), D(2018, 12, 31).isocalendar())
+for f in [lambda: D(), lambda: D(1), lambda: D(2000, 1), lambda: D(2000, 1, 1, 1), lambda: D(0, 1, 1), lambda: D(10000, 1, 1), lambda: D(2000, 0, 1), lambda: D(2000, 13, 1), lambda: D(2000, 2, 30), lambda: D(2001, 2, 29), lambda: D(1900, 2, 29), lambda: D(2000, 2, 29), lambda: D(2000, 4, 31), lambda: D(2000, 1, 0), lambda: D('2000', 1, 1), lambda: D(2000.5, 1, 1), lambda: D(2000, 1, 1, year=1), lambda: D(2000, 1, bad=1), lambda: D(year=2000), lambda: D(2000, 1, 1).replace(1, 2, 3, 4), lambda: D(2000, 1, 1).replace(foo=1), lambda: D(2000, 1, 1).replace(2001, year=2), lambda: D(2000, 1, 1).replace(month=13), lambda: D(2000, 1, 1).replace(year='x'), lambda: D(2000, 1, 1).strftime(), lambda: D(2000, 1, 1).strftime(1), lambda: D(2000, 1, 1).strftime('%Q'), lambda: D(2000, 1, 1).strftime('%'), lambda: D(2000, 1, 1).strftime('a', 'b'), lambda: D(2000, 1, 1).isoformat(1), lambda: D(2000, 1, 1).weekday(1), lambda: D(2000, 1, 1).toordinal(1), lambda: D(2000, 1, 1).timetuple(1), lambda: D(2000, 1, 1).isocalendar(1), lambda: D(2000, 1, 1).ctime(1), lambda: D.today(1), lambda: D.fromordinal(0), lambda: D.fromordinal(-5), lambda: D.fromordinal(3652060), lambda: D.fromordinal('x'), lambda: D.fromordinal(), lambda: D.fromordinal(1, 2), lambda: D.fromtimestamp(), lambda: D.fromtimestamp('x'), lambda: D.fromtimestamp(float('nan')), lambda: D.fromtimestamp(1e12), lambda: D.fromtimestamp(-1e12), lambda: D.fromtimestamp(253402300800.0), lambda: D.fromtimestamp(253402300799.0), lambda: D.fromtimestamp(253402300800.0), lambda: D.fromtimestamp(0, 1), lambda: D.fromisoformat(5), lambda: D.fromisoformat(), lambda: D.fromisoformat('2020-1-1'), lambda: D.fromisoformat('20200101'), lambda: D.fromisoformat('2020-01-01T00:00'), lambda: D.fromisoformat(''), lambda: D.fromisoformat('2020-13-01'), lambda: D.fromisoformat('2020-02-30'), lambda: D.fromisoformat('0000-01-01'), lambda: D.fromisoformat('abcd-ef-gh'), lambda: D.__lt__(5, 6), lambda: D.weekday(5), lambda: D.weekday(), lambda: D.__eq__(datetime.date(1, 1, 1), 5), lambda: D(2000, 1, 1) < 5, lambda: D(2000, 1, 1) < datetime.datetime(2000, 1, 1), lambda: D(2000, 1, 1) + 1]:
+    k(f)
+try:
+    d.year = 5
+except Exception as e:
+    print(type(e).__name__, e)
+try:
+    d.foo
+except Exception as e:
+    print(type(e).__name__, e)
+try:
+    class Sub(datetime.date):
+        pass
+except Exception as e:
+    print(type(e).__name__, e)
+### lib-datetime-datetime
+import datetime
+DT = datetime.datetime
+def k(f):
+    try:
+        print(f())
+    except Exception as e:
+        print(type(e).__name__, e)
+x = DT(2024, 2, 29, 13, 5, 9, 123456)
+print(x, repr(x), x.year, x.month, x.day, x.hour, x.minute, x.second, x.microsecond, x.tzinfo, x.isoformat(), x.isoformat(' '), x.isoformat('T', 'seconds'), x.isoformat(sep='_', timespec='milliseconds'), x.isoformat(timespec='hours'), x.isoformat(timespec='minutes'), x.isoformat(timespec='microseconds'), x.isoformat(timespec='auto'))
+print(x.date(), x.weekday(), x.isoweekday(), x.isocalendar(), x.toordinal(), x.timetuple(), x.ctime(), x.timestamp(), x.strftime('%Y-%m-%d %H:%M:%S.%f %p %I|%z|%Z|%%'), type(x).__name__, x.date().__class__.__name__ if False else 1)
+print(DT.min, DT.max, repr(DT.min), repr(DT.max), DT.now(), DT.today(), DT.now(None), DT.fromordinal(1), DT.fromordinal(738000), DT.fromordinal(3652059), DT.fromtimestamp(0), DT.fromtimestamp(86400.5), DT.fromtimestamp(-1), DT.fromtimestamp(-0.5), DT.fromtimestamp(1.0000005), DT.fromtimestamp(1.0000015), DT.fromtimestamp(0.9999995), DT.fromtimestamp(1e9 + 0.123456), DT.fromtimestamp(2.5e-7), DT.fromtimestamp(-2.5e-7), DT.fromtimestamp(0, None), DT.fromtimestamp(253402300799.9999995) if False else 1)
+print(DT.fromisoformat('2020-02-29'), DT.fromisoformat('2020-02-29T13'), DT.fromisoformat('2020-02-29 13:05'), DT.fromisoformat('2020-02-29X13:05:09'), DT.fromisoformat('2020-02-29T13:05:09.5'), DT.fromisoformat('2020-02-29T13:05:09,123456789'), DT.fromisoformat('2020-02-29T13:05:09.000001'), DT.fromisoformat('2020-02-29T00:00:00.0'), repr(DT.fromisoformat('2020-02-29T13:05:09.1')), DT.fromisoformat('0001-01-01T00:00:00'), DT.fromisoformat('9999-12-31T23:59:59.999999'))
+print(x.replace(year=2000), x.replace(hour=0, minute=0), x.replace(microsecond=0), x.replace(tzinfo=None), x.replace(2001, 2, 3, 4, 5, 6, 7), x.replace(), x.replace(second=0, microsecond=1))
+print(DT(2000, 1, 1), DT(2000, 1, 1, 0, 0, 0, 0, None), DT(2000, 1, 1, tzinfo=None), DT(year=2000, month=1, day=1, hour=5), DT(2000, 1, 1, 23, 59, 59, 999999), repr(DT(2000, 1, 1, 1, 0)), repr(DT(2000, 1, 1, 1, 2, 3)), repr(DT(2000, 1, 1, 1, 2, 0, 5)), repr(DT(2000, 1, 1)), str(DT(2000, 1, 1, 1, 2, 3, 4)))
+print(x == DT(2024, 2, 29, 13, 5, 9, 123456), x == DT(2024, 2, 29, 13, 5, 9), x != x, x < DT(2025, 1, 1), x <= x, x > DT(2000, 1, 1), x >= DT(2024, 2, 29, 13, 5, 9, 123457), x == datetime.date(2024, 2, 29), datetime.date(2024, 2, 29) == x, x == 1, x.__hash__() == DT(2024, 2, 29, 13, 5, 9, 123456).__hash__(), x.__hash__(), DT.min.__hash__(), DT.max.__hash__(), {x: 1}[DT(2024, 2, 29, 13, 5, 9, 123456)], len({x, DT(2024, 2, 29, 13, 5, 9, 123456), DT(2024, 2, 29)}), sorted([DT(2024, 1, 1), DT(2023, 1, 1, 5), DT(2023, 1, 1)]))
+print(x.timestamp(), DT(1970, 1, 1).timestamp(), DT(1969, 12, 31, 23, 59, 59, 500000).timestamp(), DT.fromtimestamp(x.timestamp()) == x, DT(2000, 1, 1).timestamp(), type(x.timestamp()).__name__)
+for f in [lambda: DT(), lambda: DT(2000), lambda: DT(2000, 1), lambda: DT(2000, 1, 1, 24), lambda: DT(2000, 1, 1, -1), lambda: DT(2000, 1, 1, 0, 60), lambda: DT(2000, 1, 1, 0, 0, 60), lambda: DT(2000, 1, 1, 0, 0, 0, 1000000), lambda: DT(2000, 1, 1, 0, 0, 0, -1), lambda: DT(0, 1, 1), lambda: DT(2000, 2, 30), lambda: DT(2000, 1, 1, tzinfo=5), lambda: DT(2000, 1, 1, 0, 0, 0, 0, 5), lambda: DT(2000, 1, 1, 0, 0, 0, 0, None, 1), lambda: DT(2000, 1, 1, foo=1), lambda: DT(2000, 1, 1, year=5), lambda: DT(2000, 1, 'x'), lambda: DT(2000, 1, 1, 1.5), lambda: x.replace(tzinfo=1), lambda: x.replace(hour=24), lambda: x.replace(minute='x'), lambda: x.replace(1, 2, 3, 4, 5, 6, 7, 8, 9), lambda: x.isoformat(timespec='days'), lambda: x.isoformat(1), lambda: x.isoformat(timespec=1), lambda: x.isoformat('T', 'auto', 'x'), lambda: x.isoformat(foo=1), lambda: x.isoformat(sep='a', sep2='b'), lambda: x.isoformat('a', sep='b'), lambda: x.timestamp(1), lambda: x.date(1), lambda: x.strftime(), lambda: x.strftime('%Q'), lambda: DT.now(5), lambda: DT.now(None, None), lambda: DT.now(tz=None), lambda: DT.today(1), lambda: DT.fromordinal(0), lambda: DT.fromordinal(3652060), lambda: DT.fromordinal(), lambda: DT.fromordinal('x'), lambda: DT.fromtimestamp(), lambda: DT.fromtimestamp(1, 2, 3), lambda: DT.fromtimestamp(0, 5), lambda: DT.fromtimestamp('x'), lambda: DT.fromtimestamp(None), lambda: DT.fromtimestamp(float('nan')), lambda: DT.fromtimestamp(253402300800.0), lambda: DT.fromtimestamp(253402300800.0), lambda: DT.fromtimestamp(-62135596800.0), lambda: DT.fromtimestamp(-62135596801.0), lambda: DT.fromtimestamp(-62135596800.0), lambda: DT.fromtimestamp(-62135596801.0), lambda: DT.fromisoformat(), lambda: DT.fromisoformat(5), lambda: DT.fromisoformat(''), lambda: DT.fromisoformat('2020'), lambda: DT.fromisoformat('2020-02-29T'), lambda: DT.fromisoformat('2020-02-29T1'), lambda: DT.fromisoformat('2020-02-29T13:'), lambda: DT.fromisoformat('2020-02-29T13:5'), lambda: DT.fromisoformat('2020-02-29T13:05:'), lambda: DT.fromisoformat('2020-02-29T13:05:09.'), lambda: DT.fromisoformat('2020-02-29T13:05:09x'), lambda: DT.fromisoformat('2020-02-29T13:05x'), lambda: DT.fromisoformat('2020-02-29T13x'), lambda: DT.fromisoformat('2020-02-29T13:05:09.5x'), lambda: DT.fromisoformat('2020-02-29T13:05:09Z'), lambda: DT.fromisoformat('2020-02-29T13:05:09+01:00'), lambda: DT.fromisoformat('2020-02-29T25:00'), lambda: DT.fromisoformat('2020-02-29T13:60'), lambda: DT.fromisoformat('2020-02-29T13:05:60'), lambda: DT.fromisoformat('2020-13-29'), lambda: DT.fromisoformat('2020-02-30T01'), lambda: DT.fromisoformat('020-02-29'), lambda: DT.fromisoformat('2020-02-2'), lambda: DT.fromisoformat('\u00e9020-02-29'), lambda: DT.fromisoformat("2020-'-29"), lambda: DT.fromisoformat('2020-02-29T1\u0663'), lambda: x + 1, lambda: x - x, lambda: x < datetime.date(2000, 1, 1), lambda: DT.__lt__(x, 5), lambda: x.nosuch]:
+    k(f)
+print(datetime.date.today() == DT.today().date(), DT.now().date() == datetime.date.today(), DT.fromtimestamp(DT.now().timestamp()) == DT.now())
+d1 = datetime.date(2024, 3, 1)
+d0 = datetime.date(2024, 2, 1)
+print(d1.toordinal() - d0.toordinal(), datetime.date.fromordinal(d0.toordinal() + 7), DT.fromtimestamp(x.timestamp() + 3600))
+print(isinstance(x, datetime.date), isinstance(x, DT), isinstance(d1, DT), issubclass(DT, datetime.date), type(x) is DT, DT.__name__, datetime.date.__name__, str(DT), repr(datetime.date), datetime.datetime.__module__)

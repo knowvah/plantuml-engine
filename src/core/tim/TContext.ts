@@ -39,6 +39,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java
  */
 
+import { javaTrim } from '../java-number-format.js';
 import { EaterAffectationDefine } from './EaterAffectationDefine.js';
 import { EaterAssert } from './EaterAssert.js';
 import { EaterDumpMemory } from './EaterDumpMemory.js';
@@ -55,13 +56,18 @@ import { StringLocated, type LineLocation, type TLineType } from './StringLocate
 import { ThemeExecutor, type ThemeMetadata } from './ThemeExecutor.js';
 import type { TContext as TContextInterface, TFunction, TPreprocessingArtifact } from './TFunction.js';
 import { TContextPython } from './TContextPython.js';
-import { applyFunctionsAndVariablesImpl } from './TContextSubstitution.js';
+import {
+  applyFunctionsAndVariablesImpl,
+  extractFromResultListImpl,
+  isLegacyDefineImpl,
+  isUnquotedImpl,
+  withStoredSpelling,
+} from './TContextSubstitution.js';
 import type { TFunctionSignature } from './TFunctionSignature.js';
 import { TFunctionType } from './TFunctionType.js';
 import type { TContextOptions } from './TContextOptions.js';
 import type { TMemory } from './TMemory.js';
 import { createStandardFunctions } from './builtin/index.js';
-import { BLOCK_E1_NEWLINE } from './builtin/jaws-constants.js';
 import { createDefaultTimEnvironment, type TimEnvironment } from './builtin/TimEnvironment.js';
 import type { Knowledge } from './expression/Knowledge.js';
 import type { JsonValue } from './expression/Token.js';
@@ -69,7 +75,6 @@ import { TValue } from './expression/TValue.js';
 import { buildCodeIterator } from './iterator/buildCodeIterator.js';
 import type { CodeIterator } from './iterator/CodeIterator.js';
 import type { Sub } from './iterator/Sub.js';
-import { alias } from './VariableAlias.js';
 
 export type { TContextOptions } from './TContextOptions.js';
 
@@ -85,8 +90,8 @@ export class TContext implements TContextInterface {
 
   private readonly subs = new Map<string, Sub>();
 
-  /** Upstream's `bodies`, `pythonSources` and `legacyLines` (plantuml/plantuml#3032 fix), see the class. */
-  private readonly python = new TContextPython(this.functionsSet);
+  /** The Python half: upstream's `python`, `bodies`, `pythonSources` and `legacyLines`. @see TContextPython */
+  private readonly python: TContextPython;
   private readonly preprocessingArtifact = new PreprocessingArtifact();
 
   /** Upstream's `PathSystem` + `filesUsedCurrent` + `DefinitionsContainer`, behind the sync seam. */
@@ -98,9 +103,29 @@ export class TContext implements TContextInterface {
   private pendingAdd: string | undefined;
 
   constructor(options: TContextOptions = {}) {
+    const env = options.env ?? createDefaultTimEnvironment();
     this.includeExecutor = new IncludeExecutor(this.subs, options.includeStore);
     this.themeExecutor = new ThemeExecutor(options.includeStore);
-    this.addStandardFunctions(options.env ?? createDefaultTimEnvironment());
+    this.addStandardFunctions(env);
+    this.python = new TContextPython({
+      context: this,
+      functionsSet: this.functionsSet,
+      env,
+      addPlain: (memory, line) => {
+        this.addPlain(memory, line);
+      },
+      simulatePlain: (memory, line) => {
+        this.simulatePlain(memory, line);
+      },
+      debug: this.debug,
+      addToResultList: (line) => {
+        this.resultList.push(line);
+      },
+      getXargs: () => this.getXargs(),
+      themeMetadataAsStrings: () => this.themeExecutor.getThemeMetadataAsStrings(),
+      readResource: (name) => this.includeExecutor.readResource(name),
+      addWarning: (warning) => this.preprocessingArtifact.addWarning(warning),
+    });
   }
 
   /** @see ~/git/plantuml/.../tim/TContext.java#addStandardFunctions */
@@ -142,30 +167,39 @@ export class TContext implements TContextInterface {
     ftype: TFunctionType | undefined,
     modeSpecial: boolean,
   ): TValue | undefined {
-    // upstream: `buildCodeIterator(memory, body, ftype)` -> `collapsePython(body, ftype)` (TContext.java:224-226)
-    this.python.collapsePython(body, ftype);
-    // @see `iterator/buildCodeIterator.ts` -- the chain, and why its order matters.
-    const it: CodeIterator = buildCodeIterator(body, {
-      context: this,
-      memory,
-      functionsSet: this.functionsSet,
-      subs: this.subs,
-      debug: this.debug,
-    });
+    try {
+      // upstream: `buildCodeIterator(memory, body, ftype)` iterates `collapsePython(body, ftype)` (TContext.java:224-226)
+      // @see `iterator/buildCodeIterator.ts` -- the chain, and why its order matters.
+      const it: CodeIterator = buildCodeIterator(this.python.collapsePython(body, ftype), {
+        context: this,
+        memory,
+        functionsSet: this.functionsSet,
+        subs: this.subs,
+        debug: this.debug,
+      });
 
-    let s: StringLocated | null;
-    while ((s = it.peek()) !== null) {
-      const result = this.executeOneLineSafe(memory, s, ftype, modeSpecial);
-      if (result !== undefined) return result;
+      let s: StringLocated | null;
+      while ((s = it.peek()) !== null) {
+        const result = this.executeOneLineSafe(memory, s, ftype, modeSpecial);
+        if (result !== undefined) return result;
 
-      it.next();
+        it.next();
+      }
+      return undefined;
+    } catch (e) {
+      // TContext.java:258-261
+      throw e instanceof EaterException ? this.python.withPythonHint(e) : e;
     }
-    return undefined;
   }
 
-  /** @see TContextPython.legacyLineOf */
-  legacyLineOf(line: StringLocated): StringLocated | undefined {
-    return this.python.legacyLineOf(line);
+  /** The variables defined from outside: `puml.args` of Python. @see TContext.java:393-395 `setArguments` */
+  setArguments(args: ReadonlyMap<string, string>): void {
+    this.python.setArguments(args);
+  }
+
+  /** The lines of the YAML header of the diagram: `puml.metadata` of Python. @see TContext.java:400-402 `setYamlHeader` */
+  setYamlHeader(yamlHeader: readonly StringLocated[]): void {
+    this.python.setYamlHeader(yamlHeader);
   }
 
   /** @see ~/git/plantuml/.../tim/TContext.java#executeOneLineSafe */
@@ -187,7 +221,10 @@ export class TContext implements TContextInterface {
       // contract; upstream never lands here because it just opens the file.
       if (e instanceof IncludeError) throw e;
 
-      throw new EaterException('Fatal parsing error', s);
+      // upstream: Logme.error(e), the project's console.error (EmbeddedDiagram.ts, Cluster.ts); the cause is kept on
+      // the error so a host can still inspect it
+      console.error('TContext.executeOneLineSafe: Fatal parsing error', e);
+      throw new EaterException('Fatal parsing error', s, { cause: e });
     }
   }
 
@@ -215,6 +252,10 @@ export class TContext implements TContextInterface {
     }
     if (ftype === TFunctionType.RETURN_FUNCTION && type === 'PLAIN') {
       this.simulatePlain(memory, s);
+      return undefined;
+    }
+    if (type === 'PYTHON') {
+      this.python.executePythonChunk(memory, s, ftype);
       return undefined;
     }
     if (type === 'AFFECTATION_DEFINE') {
@@ -294,16 +335,17 @@ export class TContext implements TContextInterface {
     return true;
   }
 
-  /** @see ~/git/plantuml/.../tim/TContext.java#addPlain */
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:588-604 `addPlain` */
   private addPlain(memory: TMemory, s: StringLocated): void {
-    const tmp = this.applyFunctionsAndVariablesInternal(memory, s);
+    // "!!text" is the text "!text" (section 8 of PYTHON_PREPROCESSOR.md)
+    const tmp = this.applyFunctionsAndVariablesInternal(memory, this.python.withBangUnescaped(s));
     if (tmp === undefined) return;
 
     if (this.pendingAdd !== undefined) {
       tmp[0] = new StringLocated(this.pendingAdd + tmp[0]!.getString(), tmp[0]!.getLocation());
       this.pendingAdd = undefined;
     }
-    for (const line of tmp) this.resultList.push(line);
+    for (const line of tmp) this.python.addExpandingMacros(this.python.interpolatePython(line));
   }
 
   /** @see ~/git/plantuml/.../tim/TContext.java#simulatePlain */
@@ -382,21 +424,12 @@ export class TContext implements TContextInterface {
 
   /** @see ~/git/plantuml/.../tim/TContext.java#isLegacyDefine */
   isLegacyDefine(functionName: string): boolean {
-    for (const func of this.functionsSet.getFunctionsByName(functionName))
-      if (
-        func.getFunctionType() === TFunctionType.LEGACY_DEFINE ||
-        func.getFunctionType() === TFunctionType.LEGACY_DEFINELONG
-      )
-        return true;
-
-    return false;
+    return isLegacyDefineImpl(this.functionsSet, functionName);
   }
 
   /** @see ~/git/plantuml/.../tim/TContext.java#isUnquoted */
   isUnquoted(functionName: string): boolean {
-    for (const func of this.functionsSet.getFunctionsByName(functionName)) if (func.isUnquoted()) return true;
-
-    return false;
+    return isUnquotedImpl(this.functionsSet, functionName);
   }
 
   /** @see ~/git/plantuml/.../tim/TContext.java#doesFunctionExist */
@@ -423,13 +456,7 @@ export class TContext implements TContextInterface {
    * @see ~/git/plantuml/.../tim/TContext.java#extractFromResultList
    */
   extractFromResultList(n1: number): string {
-    let sb = '';
-    while (this.resultList.length > n1) {
-      sb += this.resultList[n1]!.getString();
-      this.resultList.splice(n1, 1);
-      if (this.resultList.length > n1) sb += BLOCK_E1_NEWLINE;
-    }
-    return sb;
+    return extractFromResultListImpl(this.resultList, n1);
   }
 
   /** @see ~/git/plantuml/.../tim/TContext.java#appendEndOfLine */
@@ -442,42 +469,25 @@ export class TContext implements TContextInterface {
     return this.functionsSet.getFunctionSmart(signature);
   }
 
-  /** Data given after `@startuml`. Java `Optional<String>` -> `string | undefined`.
-   * @see ~/git/plantuml/.../tim/TContext.java#getXargs */
+  /**
+   * The first line of the diagram, `@startuml` included. Upstream reads it as {@link StringLocated.toString}
+   * writes it, after its "(SL) " prefix: the first blank is the one of the prefix, so the whole line is
+   * returned. Java `Optional<String>` -> `string | undefined`.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:1264-1286 `getXargs` at b066ee08c
+   */
   getXargs(): string | undefined {
     const first = this.resultList[0];
     if (first === undefined) return undefined;
 
-    const idx = first.getString().indexOf(' ');
+    const text = first.toString();
+    const idx = text.indexOf(' ');
     if (idx === -1) return undefined;
 
-    return first
-      .getString()
-      .substring(idx + 1)
-      .trim();
+    return javaTrim(text.substring(idx + 1));
   }
 
   /** @see ~/git/plantuml/.../tim/TContext.java#getPreprocessingArtifact */
   getPreprocessingArtifact(): TPreprocessingArtifact {
     return this.preprocessingArtifact;
   }
-}
-
-/**
- * `foo.field` or `foo[1]` may refer to the variable `$foo` (or the opposite):
- * the text replacement only knows the spelling the variable was created with.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java#withStoredSpelling (upstream 9d5e0d8d0cc)
- */
-function withStoredSpelling(memory: TMemory, name: string): string {
-  let end = 0;
-  while (end < name.length && name.charAt(end) !== '.' && name.charAt(end) !== '[') end++;
-  const root = name.substring(0, end);
-  if (memory.getVariable(root) === undefined || memory.variablesNames3().getLonguestMatchStartingIn(root, 0) === root)
-    return name;
-
-  const other = alias(root);
-  if (other !== undefined && memory.variablesNames3().getLonguestMatchStartingIn(other, 0) === other)
-    return other + name.substring(end);
-
-  return name;
 }

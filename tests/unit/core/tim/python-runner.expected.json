@@ -1,0 +1,6230 @@
+[
+  {
+    "group": "color",
+    "name": "color.darken(\"#336699\", 20)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#336699\", 20))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#29527A"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.lighten(\"#336699\", 20)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.lighten(\"#336699\", 20))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#3D7AB8"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"red\", 10)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"red\", 10))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#E60000"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.lighten(\"white\", 50)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.lighten(\"white\", 50))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#FFFFFF"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_color(\"#336699\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_color(\"#336699\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#CC9966"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_hsluv_color(\"#336699\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_hsluv_color(\"#336699\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#B1CCF4"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark(\"#000000\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark(\"#000000\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark(\"white\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark(\"white\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["False"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_light(\"white\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_light(\"white\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_light(\"#000\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_light(\"#000\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["False"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(120, 50, 50)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(120, 50, 50))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#40BF40"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(120, 50, 50, 50)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(120, 50, 50, 50))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#8040bf40"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(0, 100, 50, 100)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(0, 100, 50, 100))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#FF0000"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(300, 0, 100, 0)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(300, 0, 100, 0))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["transparent"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#80336699\", 20)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#80336699\", 20))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#662952"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.lighten(\"#80336699\", 20)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.lighten(\"#80336699\", 20))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#9A3D7A"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_color(\"#80336699\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_color(\"#80336699\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#7FCC99"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_hsluv_color(\"#80336699\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_hsluv_color(\"#80336699\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#E7A5CC"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark(\"#80ffffff\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark(\"#80ffffff\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["False"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"transparent\", 10)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"transparent\", 10))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#000000"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.lighten(\"transparent\", 10)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.lighten(\"transparent\", 10))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#000000"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_color(\"transparent\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_color(\"transparent\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#FFFFFF"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_hsluv_color(\"transparent\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_hsluv_color(\"transparent\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#767676"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark(\"transparent\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark(\"transparent\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_light(\"#00ffffff\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_light(\"#00ffffff\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_color(\"background\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_color(\"background\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#FFFFFF"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#FF0000\", 100)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#FF0000\", 100))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#000000"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#FF0000\", -50)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#FF0000\", -50))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#FF8080"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.lighten(\"#FF0000\", 300)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.lighten(\"#FF0000\", 300))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#FFFFFF"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"RED\", 10)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"RED\", 10))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#E60000"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#f00\", 10)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#f00\", 10))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#E60000"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#abc\", 10)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#abc\", 10))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["#93A8BE"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"red-blue\", 1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"red-blue\", 1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["?HColorGradient"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark(\"red|blue\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark(\"red|blue\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark(\"#automagic\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark(\"#automagic\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: No such color",
+          "at": "@1 emit(str(color.is_dark(\"#automagic\")))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#0000\", 1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#0000\", 1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: No such color",
+          "at": "@1 emit(color.darken(\"#0000\", 1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#ff00\", 1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#ff00\", 1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: No such color",
+          "at": "@1 emit(color.darken(\"#ff00\", 1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#336699\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#336699\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: darken() takes exactly 2 arguments (1 given)",
+          "at": "@1 emit(color.darken(\"#336699\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"#336699\", 1, 2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"#336699\", 1, 2))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: darken() takes exactly 2 arguments (3 given)",
+          "at": "@1 emit(color.darken(\"#336699\", 1, 2))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.lighten()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.lighten())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: lighten() takes exactly 2 arguments (0 given)",
+          "at": "@1 emit(color.lighten())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_color()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_color())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: reverse_color() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(color.reverse_color())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_color(\"red\", \"blue\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_color(\"red\", \"blue\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: reverse_color() takes exactly 1 argument (2 given)",
+          "at": "@1 emit(color.reverse_color(\"red\", \"blue\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.reverse_hsluv_color()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.reverse_hsluv_color())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: reverse_hsluv_color() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(color.reverse_hsluv_color())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark()))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: is_dark() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(str(color.is_dark()))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_light(\"red\", 1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_light(\"red\", 1)))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: is_light() takes exactly 1 argument (2 given)",
+          "at": "@1 emit(str(color.is_light(\"red\", 1)))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_dark(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_dark(1)))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: is_dark() colour must be str",
+          "at": "@1 emit(str(color.is_dark(1)))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"red\", \"x\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"red\", \"x\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: darken() argument must be int",
+          "at": "@1 emit(color.darken(\"red\", \"x\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"red\", 1.5)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"red\", 1.5))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: darken() argument must be int",
+          "at": "@1 emit(color.darken(\"red\", 1.5))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"red\", True)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"red\", True))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: darken() argument must be int",
+          "at": "@1 emit(color.darken(\"red\", True))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(None, 1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(None, 1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: darken() colour must be str",
+          "at": "@1 emit(color.darken(None, 1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.darken(\"nosuchcolour\", 1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.darken(\"nosuchcolour\", 1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: No such color",
+          "at": "@1 emit(color.darken(\"nosuchcolour\", 1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.is_light(\"nosuchcolour\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(color.is_light(\"nosuchcolour\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: No such color",
+          "at": "@1 emit(str(color.is_light(\"nosuchcolour\")))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(1, 2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(1, 2))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: hsl_color() takes 3 or 4 arguments (2 given)",
+          "at": "@1 emit(color.hsl_color(1, 2))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(1, 2, 3, 4, 5)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(1, 2, 3, 4, 5))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: hsl_color() takes 3 or 4 arguments (5 given)",
+          "at": "@1 emit(color.hsl_color(1, 2, 3, 4, 5))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(1, 2, \"x\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(1, 2, \"x\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: hsl_color() argument must be int",
+          "at": "@1 emit(color.hsl_color(1, 2, \"x\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(\"x\", 2, 3)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(\"x\", 2, 3))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: hsl_color() argument must be int",
+          "at": "@1 emit(color.hsl_color(\"x\", 2, 3))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "color",
+    "name": "color.hsl_color(1, 2, 3, \"x\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(color.hsl_color(1, 2, 3, \"x\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: hsl_color() argument must be int",
+          "at": "@1 emit(color.hsl_color(1, 2, 3, \"x\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!if x",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!if x"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": " (looks like Python, is the ':' missing?)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!if len(x) > 1",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!if len(x) > 1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": " (looks like Python, is the ':' missing?)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!while x > 1",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!while x > 1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": " (looks like Python, is the ':' missing?)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!else",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!else"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": " (looks like Python, is the ':' missing?)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!else foo",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!else foo"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!if x:",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!if x:"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!if x :  ",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!if x :  "]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!while True:",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!while True:"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!else:",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!else:"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!if $x == 1",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!if $x == 1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!if x ==",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!if x =="]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!if x = 1",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!if x = 1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!while",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!while"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "  !  if  x  ",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["  !  if  x  "]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!ifdef X",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!ifdef X"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!elseif x",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!elseif x"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!endif",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!endif"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "if x",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["if x"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "A -> B",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["A -> B"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": [""]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!foreach x in y",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!foreach x in y"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "hint",
+    "name": "!def f(x)",
+    "steps": [
+      {
+        "kind": "hint",
+        "fields": ["!def f(x)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare, expand",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef box(name):\n    emit(\"rectangle \" + name)", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["A -> box(\"x\")"]
+      },
+      {
+        "kind": "ismacro",
+        "fields": ["box"]
+      },
+      {
+        "kind": "ismacro",
+        "fields": ["nope"]
+      },
+      {
+        "kind": "hasmacros",
+        "fields": []
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "A -> rectangle x"
+        },
+        {
+          "ok": true
+        },
+        {
+          "ok": false
+        },
+        {
+          "ok": true
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "no macro, no scan",
+    "steps": [
+      {
+        "kind": "hasmacros",
+        "fields": []
+      },
+      {
+        "kind": "expand",
+        "fields": ["A -> box(\"x\")"]
+      },
+      {
+        "kind": "run",
+        "fields": ["x = 1", "1"]
+      },
+      {
+        "kind": "hasmacros",
+        "fields": []
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": false
+        },
+        {
+          "ok": "A -> box(\"x\")"
+        },
+        {
+          "ok": []
+        },
+        {
+          "ok": false
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "return value",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef two(a, b=\"z\"):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["a two(1, 2) b two(1) c"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "a 12 b 1z c"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "none return, several emits",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    emit(\"l1\")\n    emit(\"l2\")\n    return None", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["x f() y"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "x l1\nl2 y"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "emits then return",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    emit(\"l1\")\n    return \"ret\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f()"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "l1\nret"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "named with $",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro(\"$col\")\ndef c(v):\n    return \"<\" + v + \">\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["$col(1) and col(2)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "<1> and col(2)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "named plain",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro(\"alias\")\ndef c(v):\n    return \"<\" + v + \">\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["alias(7) c(7)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "<7> c(7)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "macro() form",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["def g():\n    return \"G\"\nmacro(g)", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["g()"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "G"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "puml.macro form",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@puml.macro\ndef g():\n    return \"G\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["g() g"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "G g"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "not scanned again",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef h():\n    return \"h()\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["h() h()"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "h() h()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "nested parentheses, quotes",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef m(a, b):\n    return a + \"|\" + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["m(f(1), \"a,b\") m(\"a (b\", \"c)\")"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "f(1)|a,b a (b|c)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "word boundaries",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef m():\n    return \"M\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["xm() m() _m() m_() $m() a$m() m (1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "xm() M _m() m_() $m() a$M m (1)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "dollar word",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro(\"$m\")\ndef f():\n    return \"M\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["$m() a$m() $m(1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() takes 0 positional arguments but 1 was given",
+          "at": "AT $m() a$m() $m(1)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "unclosed call stays",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef m(a):\n    return \"M\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["m(\"x\" and m(1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "m(\"x\" and m(1"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "text without parenthesis",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef m():\n    return \"M\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["m and m"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "m and m"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "unicode names",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef été(a):\n    return \"E\" + a", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["été(1) été1(2)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "E1 été1(2)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show()"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show( )",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show( )"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(,)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(,)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('', '') []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(\"a\" , b )",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(\"a\" , b )"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('a', 'b') []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(\"a,b\", c)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(\"a,b\", c)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('a,b', 'c') []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(\")\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(\")\")"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "(')',) []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(\")\"",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(\")\""]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "show(\")\""
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(\"\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(\"\")"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('',) []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(\")"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "show(\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(a=1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(a=1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() [('a', '1')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show($a=1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show($a=1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() [('a', '1')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(name = \"v\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(name = \"v\")"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() [('name', 'v')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(a == b)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(a == b)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('a == b',) []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(a= =b)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(a= =b)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() [('a', '=b')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(1=2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(1=2)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('1=2',) []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(a=1, a=2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(a=1, a=2)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() [('a', '2')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(a, b=2, c)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(a, b=2, c)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('a', 'c') [('b', '2')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show($ a=1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show($ a=1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('$ a=1',) []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show( $a = \"x y\" , \"z\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show( $a = \"x y\" , \"z\")"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('z',) [('a', 'x y')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(a=)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(a=)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "() [('a', '')]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show(=1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show(=1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('=1',) []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "arguments show((1,2), [3])",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef show(*a, **k):\n    return str(a) + \" \" + str(sorted(k.items()))", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["show((1,2), [3])"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "('(1,2)', '[3]') []"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(b=\"1\", a=\"2\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(b=\"1\", a=\"2\")"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "21"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(1, a=2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(1, a=2)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() got multiple values for argument 'a'",
+          "at": "AT f(1, a=2)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(z=1, y=2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(z=1, y=2)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() got an unexpected keyword argument 'z'",
+          "at": "AT f(z=1, y=2)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(y=1, z=2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(y=1, z=2)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() got an unexpected keyword argument 'y'",
+          "at": "AT f(y=1, z=2)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(1, 2, 3)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(1, 2, 3)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() takes 2 positional arguments but 3 were given",
+          "at": "AT f(1, 2, 3)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() missing 1 required positional argument: 'b'",
+          "at": "AT f(1)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(a=1, a=2, z=3)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(a=1, a=2, z=3)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() got an unexpected keyword argument 'z'",
+          "at": "AT f(a=1, a=2, z=3)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(y=1, z=2, y=3)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(y=1, z=2, y=3)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() got an unexpected keyword argument 'y'",
+          "at": "AT f(y=1, z=2, y=3)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "binding f(1, 2, b=3)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a, b):\n    return a + b", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(1, 2, b=3)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: TypeError: f() got multiple values for argument 'b'",
+          "at": "AT f(1, 2, b=3)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "error in macro",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    raise ValueError(\"bad\")", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["a f() b"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: ValueError: bad",
+          "at": "@3     raise ValueError(\"bad\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "puml.error in macro",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    puml.error(\"bad\")", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["a f() b"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "bad",
+          "at": "@3     puml.error(\"bad\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "puml.error in macro, no lines",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    puml.error(\"bad\")", "0"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f()"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "bad",
+          "at": "AT f()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "error in macro, no lines",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    1 / 0", "0"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f()"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": "AT f()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "step limit in macro",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    while True:\n        pass", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f()"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: instruction limit exceeded",
+          "at": "AT f()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "macro calls _text",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f(a):\n    emit(\"in\")\n    puml._text(\"x\" + a)\n    return \"r\"", "1"]
+      },
+      {
+        "kind": "expand",
+        "fields": ["f(1)"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "in\nx1\nr"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "_text expands macros",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    return \"F\"\npuml._text(\"a f() b\")\npuml._text(\"c f( d\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["a F b", "c f( d"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare arity",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro()", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: macro() takes exactly 1 argument (0 given)",
+          "at": "@1 macro()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare arity 2",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"a\", \"b\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: macro() takes exactly 1 argument (2 given)",
+          "at": "@1 macro(\"a\", \"b\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare number",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(1)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: macro() argument must be a function or a name",
+          "at": "@1 macro(1)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare none",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(None)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: macro() argument must be a function or a name",
+          "at": "@1 macro(None)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare bad name digit",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"1bad\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: invalid macro name '1bad': a macro name is an identifier, optionally preceded by $",
+          "at": "@1 macro(\"1bad\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare bad name dollar",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"$\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: invalid macro name '$': a macro name is an identifier, optionally preceded by $",
+          "at": "@1 macro(\"$\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare bad name dollar digit",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"$1\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: invalid macro name '$1': a macro name is an identifier, optionally preceded by $",
+          "at": "@1 macro(\"$1\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare bad name space",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"a b\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: invalid macro name 'a b': a macro name is an identifier, optionally preceded by $",
+          "at": "@1 macro(\"a b\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare bad name empty",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: invalid macro name '': a macro name is an identifier, optionally preceded by $",
+          "at": "@1 macro(\"\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare decorates a function",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"x\")(1)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: macro(\"x\") decorates a function",
+          "at": "@1 macro(\"x\")(1)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare decorates 2 args",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"x\")(len, len)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: macro(\"x\") decorates a function",
+          "at": "@1 macro(\"x\")(len, len)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare lambda",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(lambda: 1)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: invalid macro name '<lambda>': a macro name is an identifier, optionally preceded by $",
+          "at": "@1 macro(lambda: 1)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare class has no name",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["class A:\n    pass\nmacro(A)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: macro() needs a name for this object: use @macro(\"name\")",
+          "at": "@3 macro(A)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare builtin function",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(len)\nemit(str(puml.macro is macro))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare bound method",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["macro(\"x\".upper)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare duplicate",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    pass\nmacro(f)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: macro 'f' is already declared",
+          "at": "@4 macro(f)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare duplicate by name",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    pass\n@macro(\"f\")\ndef g():\n    pass", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: macro 'f' is already declared",
+          "at": "@4 @macro(\"f\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare legacy",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro(\"legacy\")\ndef g():\n    pass", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: macro 'legacy' is also a legacy !define, !function or !procedure of the diagram",
+          "at": "@1 @macro(\"legacy\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare legacy by function",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef legacy():\n    pass", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: macro 'legacy' is also a legacy !define, !function or !procedure of the diagram",
+          "at": "@1 @macro"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare decorator returns the function",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro\ndef f():\n    pass\nemit(f.__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["f"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "macro",
+    "name": "declare named decorator returns the function",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["@macro(\"g\")\ndef f():\n    pass\nemit(f.__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["f"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "type(puml.version).__name__",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(type(puml.version).__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["str"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.version",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.version)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["V1"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.edition",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.edition)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["jar"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.args)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.args))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["{'a': '1', 'b': 'two'}"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.args[\"b\"]",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.args[\"b\"])", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["two"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.metadata)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.metadata))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["{'title': 'T', 'list': ['x', 'y'], 'nested': {'k': 'v'}}"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.metadata[\"nested\"][\"k\"]",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.metadata[\"nested\"][\"k\"])", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["v"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.metadata[\"list\"])",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.metadata[\"list\"]))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["['x', 'y']"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.filename",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.filename)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["f.puml"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.dirpath",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.dirpath)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["/d"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.filedate",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.filedate)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["2020-01-02"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.xargs",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.xargs)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["@startuml x y"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.feature(\"style\"))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.feature(\"style\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.feature(\"THEME\"))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.feature(\"THEME\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.feature(\"nope\"))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.feature(\"nope\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["False"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.theme())",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.theme()))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["{'name': 't', 'version': '1'}"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.file_exists(\"/nonexistent/for/sure.txt\"))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.file_exists(\"/nonexistent/for/sure.txt\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["False"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.getenv(\"NOPE_NOT_SET_ANYWHERE_XYZ\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.getenv(\"NOPE_NOT_SET_ANYWHERE_XYZ\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": [""]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.getenv(\"NOPE_NOT_SET_ANYWHERE_XYZ\", \"dflt\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.getenv(\"NOPE_NOT_SET_ANYWHERE_XYZ\", \"dflt\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["dflt"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.read(\"a.txt\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.read(\"a.txt\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["text of a.txt"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.log(\"hello\"))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.log(\"hello\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["None"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(ord(puml.newline()))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(ord(puml.newline())))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["57600"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(ord(puml.n()))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(ord(puml.n())))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["57600"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(ord(puml.breakline()))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(ord(puml.breakline())))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["57603"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(ord(puml.tab()))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(ord(puml.tab())))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["57617"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(ord(puml.left_align()))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(ord(puml.left_align())))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["57601"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(ord(puml.right_align()))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(ord(puml.right_align())))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["57602"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(ord(puml.backslash()))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(ord(puml.backslash())))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["57616"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.random(3, 4))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.random(3, 4)))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["3"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(0 <= puml.random() < 2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(0 <= puml.random() < 2))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(0 <= puml.random(5) < 5)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(0 <= puml.random(5) < 5))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(2 <= puml.random(2, 9) < 9)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(2 <= puml.random(2, 9) < 9))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(0 <= puml.random(0, 2147483647) < 2147483647)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(0 <= puml.random(0, 2147483647) < 2147483647))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(emit is puml.emit)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(emit is puml.emit))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(macro is puml.macro)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(macro is puml.macro))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["True"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(puml.emit(\"x\"))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(puml.emit(\"x\")))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["x", "None"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "str(math.floor(2.5))",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(str(math.floor(2.5)))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["2"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "json.dumps({\"a\": 1})",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(json.dumps({\"a\": 1}))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["{\"a\": 1}"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "type(math).__name__",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(type(math).__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["module"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "type(json).__name__",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(type(json).__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["module"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "type(color).__name__",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(type(color).__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["module"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "type(time).__name__",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(type(time).__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["module"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "type(datetime).__name__",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(type(datetime).__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["module"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "type(puml).__name__",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(type(puml).__name__)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["module"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.feature()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.feature())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: feature() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(puml.feature())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.feature(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.feature(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: feature() argument must be str",
+          "at": "@1 emit(puml.feature(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.feature(\"a\", \"b\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.feature(\"a\", \"b\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: feature() takes exactly 1 argument (2 given)",
+          "at": "@1 emit(puml.feature(\"a\", \"b\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.getenv()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.getenv())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: getenv() takes 1 or 2 arguments (0 given)",
+          "at": "@1 emit(puml.getenv())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.getenv(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.getenv(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: getenv() arguments must be str",
+          "at": "@1 emit(puml.getenv(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.getenv(\"a\", 1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.getenv(\"a\", 1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: getenv() arguments must be str",
+          "at": "@1 emit(puml.getenv(\"a\", 1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.getenv(\"a\", \"b\", \"c\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.getenv(\"a\", \"b\", \"c\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: getenv() takes 1 or 2 arguments (3 given)",
+          "at": "@1 emit(puml.getenv(\"a\", \"b\", \"c\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.file_exists()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.file_exists())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: file_exists() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(puml.file_exists())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.file_exists(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.file_exists(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: file_exists() argument must be str",
+          "at": "@1 emit(puml.file_exists(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.log()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.log())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: log() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(puml.log())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.log(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.log(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: log() argument must be str",
+          "at": "@1 emit(puml.log(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.log(\"a\", \"b\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.log(\"a\", \"b\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: log() takes exactly 1 argument (2 given)",
+          "at": "@1 emit(puml.log(\"a\", \"b\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.warning()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.warning())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: warning() takes at least 1 argument (0 given)",
+          "at": "@1 emit(puml.warning())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.warning(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.warning(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: warning() arguments must be str",
+          "at": "@1 emit(puml.warning(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.warning(\"a\", 2)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.warning(\"a\", 2))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: warning() arguments must be str",
+          "at": "@1 emit(puml.warning(\"a\", 2))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.newline(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.newline(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: newline() takes no argument (1 given)",
+          "at": "@1 emit(puml.newline(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.n(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.n(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: n() takes no argument (1 given)",
+          "at": "@1 emit(puml.n(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.breakline(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.breakline(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: breakline() takes no argument (1 given)",
+          "at": "@1 emit(puml.breakline(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.tab(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.tab(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: tab() takes no argument (1 given)",
+          "at": "@1 emit(puml.tab(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.left_align(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.left_align(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: left_align() takes no argument (1 given)",
+          "at": "@1 emit(puml.left_align(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.right_align(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.right_align(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: right_align() takes no argument (1 given)",
+          "at": "@1 emit(puml.right_align(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.backslash(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.backslash(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: backslash() takes no argument (1 given)",
+          "at": "@1 emit(puml.backslash(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(1, 2, 3)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(1, 2, 3))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: random() takes at most 2 arguments (3 given)",
+          "at": "@1 emit(puml.random(1, 2, 3))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(\"a\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(\"a\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: random() arguments must be int",
+          "at": "@1 emit(puml.random(\"a\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(1.5)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(1.5))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: random() arguments must be int",
+          "at": "@1 emit(puml.random(1.5))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(0)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(0))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: random(n) needs n > 0",
+          "at": "@1 emit(puml.random(0))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(-3)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(-3))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: random(n) needs n > 0",
+          "at": "@1 emit(puml.random(-3))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(5, 5)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(5, 5))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: random(a, b) needs a < b",
+          "at": "@1 emit(puml.random(5, 5))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(5, 4)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(5, 4))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: random(a, b) needs a < b",
+          "at": "@1 emit(puml.random(5, 4))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(-2147483647 - 1, 2147483647)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(-2147483647 - 1, 2147483647))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: random(a, b): the range is too large",
+          "at": "@1 emit(puml.random(-2147483647 - 1, 2147483647))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(-2147483647, 2147483647)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(-2147483647, 2147483647))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: random(a, b): the range is too large",
+          "at": "@1 emit(puml.random(-2147483647, 2147483647))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.random(-1, 2147483647)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.random(-1, 2147483647))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: random(a, b): the range is too large",
+          "at": "@1 emit(puml.random(-1, 2147483647))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.read()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.read())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: read() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(puml.read())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.read(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.read(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: read() argument must be str",
+          "at": "@1 emit(puml.read(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.read(\"missing\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.read(\"missing\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: RuntimeError: cannot read 'missing'",
+          "at": "@1 emit(puml.read(\"missing\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.theme(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.theme(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: theme() takes no argument (1 given)",
+          "at": "@1 emit(puml.theme(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.emit()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.emit())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: emit() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(puml.emit())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.emit(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.emit(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: emit() argument must be str",
+          "at": "@1 emit(puml.emit(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.emit(\"a\", \"b\")",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.emit(\"a\", \"b\"))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: emit() takes exactly 1 argument (2 given)",
+          "at": "@1 emit(puml.emit(\"a\", \"b\"))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.error()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.error())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: error() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(puml.error())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.error(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.error(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: error() argument must be str",
+          "at": "@1 emit(puml.error(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml._text()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml._text())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: _text() takes exactly 1 argument (0 given)",
+          "at": "@1 emit(puml._text())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml._text(1)",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml._text(1))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: TypeError: _text() argument must be str",
+          "at": "@1 emit(puml._text(1))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml._text_in_class()",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml._text_in_class())", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: RuntimeError: a text line cannot be directly in the body of a class: put it in a method",
+          "at": "@1 emit(puml._text_in_class())"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.nosuch",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(puml.nosuch)", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: AttributeError: module 'puml' has no attribute 'nosuch'",
+          "at": "@1 emit(puml.nosuch)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.warning lines",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["puml.warning(\"w1\", \"w2\")\nputs = 1\npuml.warning(\"w3\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        }
+      ],
+      "warnings": ["w1\nw2", "w3"]
+    }
+  },
+  {
+    "group": "runner",
+    "name": "emit lines",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["puml.emit(\"a\\r\\nb\\nc\")\nemit(\"\")\nemit(\"x\\n\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["a", "b", "c", "", "x", ""]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "emit is cleared between runs",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(\"one\")", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["emit(\"two\")", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["x = 1", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["one"]
+        },
+        {
+          "ok": ["two"]
+        },
+        {
+          "ok": []
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "print is dropped",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["print(\"hi\")\nemit(\"after\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["after"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "state kept between runs",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = 41", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["emit(str(x + 1))", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["def f():\n    return x\nemit(str(f()))", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["emit(str(f()))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": ["42"]
+        },
+        {
+          "ok": ["41"]
+        },
+        {
+          "ok": ["41"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "import math",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["import math\nemit(str(math.pi))", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["3.141592653589793"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.error plain message",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["emit(\"a\")\npuml.error(\"boom\")\nemit(\"b\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "boom",
+          "at": "@2 puml.error(\"boom\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.error, no lines",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["puml.error(\"boom\")", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "boom",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.error caught",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["try:\n    puml.error(\"x\")\nexcept RuntimeError:\n    emit(\"caught\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": ["caught"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.error caught then same text raised",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["try:\n    puml.error(\"x\")\nexcept RuntimeError:\n    pass\nraise RuntimeError(\"x\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "x",
+          "at": "@5 raise RuntimeError(\"x\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "puml.error then other error",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["try:\n    puml.error(\"x\")\nexcept RuntimeError:\n    pass\nraise ValueError(\"x\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: x",
+          "at": "@5 raise ValueError(\"x\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "pumlError reset by the next run",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["try:\n    puml.error(\"x\")\nexcept RuntimeError:\n    pass", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["raise RuntimeError(\"x\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: RuntimeError: x",
+          "at": "@1 raise RuntimeError(\"x\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error: type and text",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["raise ValueError(\"a b\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError: a b",
+          "at": "@1 raise ValueError(\"a b\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error: no text",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["raise ValueError()", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ValueError",
+          "at": "@1 raise ValueError()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error: third line",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = 1\ny = 2\nz = 1 / 0\nw = 3", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": "@3 z = 1 / 0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error: no lines",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["z = 1 / 0", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error: user class",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["class MyError(Exception):\n    pass\nraise MyError(\"m\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: MyError: m",
+          "at": "@3 raise MyError(\"m\")"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error: name",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = undefined_name", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: NameError: name 'undefined_name' is not defined",
+          "at": "@1 x = undefined_name"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error in a function of an earlier chunk",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["def f():\n    return 1 / 0\n", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["x = 1\ny = f()", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": "@2     return 1 / 0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "error in a function of a no-lines run",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["def f():\n    return 1 / 0\n", "0"]
+      },
+      {
+        "kind": "run",
+        "fields": ["x = 1\ny = f()", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "syntax error",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = 1\ny = = 2", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python syntax error: invalid syntax near '=' (column 5)",
+          "at": "@2 y = = 2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "syntax error, no lines",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["y = = 2", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python syntax error: invalid syntax near '=' (column 5)",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "syntax error, indentation",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = 1\n  y = 2", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python syntax error: unexpected indent (column 1)",
+          "at": "@2   y = 2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "syntax error, unterminated string",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"abc", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python syntax error: unterminated string literal (column 5)",
+          "at": "@1 x = \"abc"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "syntax error, last line",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = (1", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python syntax error: unexpected end of file: unclosed bracket (column 7)",
+          "at": "@1 x = (1"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "step limit",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["while True:\n    pass", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: instruction limit exceeded",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "memory limit",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"a\" * 1000\nwhile True:\n    x = x + x", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: MemoryError: string too large",
+          "at": "@3     x = x + x"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "recursion limit",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["def f():\n    return f()\nf()", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: RecursionError: maximum recursion depth exceeded",
+          "at": "@2     return f()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "run after an error keeps going",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = 1 / 0", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["emit(\"ok\")", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": "@1 x = 1 / 0"
+        },
+        {
+          "ok": ["ok"]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "class text",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["class A:\n    puml._text_in_class()", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: RuntimeError: a text line cannot be directly in the body of a class: put it in a method",
+          "at": "@2     puml._text_in_class()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "runner",
+    "name": "chunk numbering",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["def f():\n    return 1 / 0", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["x = 1", "0"]
+      },
+      {
+        "kind": "run",
+        "fields": ["y = 2", "1"]
+      },
+      {
+        "kind": "run",
+        "fields": ["f()", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": []
+        },
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": "@2     return 1 / 0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "a !{1 + 1} b keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["a !{1 + 1} b", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "a 2 b"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{\"x\"} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{\"x\"}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "x"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!!{x} and !!{y} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!!{x} and !!{y}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "!{x} and !{y}"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "val"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x!r} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x!r}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "'val'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x:>5} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x:>5}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "  val"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x!s:>5} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x!s:>5}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "  val"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "empty expression in !{}",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{1/0} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{1/0}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{1/0} keep=true",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{1/0}", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "!{1/0}"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "a !{1/0} b !{2} c keep=true",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["a !{1/0} b !{2} c", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "a !{1/0} b 2 c"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "a !{1/0} b !{2} c keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["a !{1/0} b !{2} c", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "!{x"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x} !{ keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x} !{", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "val !{"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "no interpolation keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["no interpolation", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "no interpolation"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": " keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": ""
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{puml.error(\"e\")} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{puml.error(\"e\")}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "e",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{puml.error(\"e\")} keep=true",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{puml.error(\"e\")}", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "!{puml.error(\"e\")}"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{undefined_name} keep=true",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{undefined_name}", "1"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "!{undefined_name}"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x!z} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x!z}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "invalid conversion in !{x!z}: use !r or !s",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{x:{w}} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{x:{w}}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "err": "nested format specs are not supported in !{x:{w}}",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{ \"}\" } keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{ \"}\" }", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "}"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{\"\\u00e9\"} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{\"\\u00e9\"}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "é"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{[1, 2][0]} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{[1, 2][0]}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "1"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "!{{1: 2}[1]} keep=false",
+    "steps": [
+      {
+        "kind": "run",
+        "fields": ["x = \"val\"", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{{1: 2}[1]}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": []
+        },
+        {
+          "ok": "2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "chunk numbering untouched",
+    "steps": [
+      {
+        "kind": "interp",
+        "fields": ["!{1}", "0"]
+      },
+      {
+        "kind": "run",
+        "fields": ["1 / 0", "1"]
+      },
+      {
+        "kind": "interp",
+        "fields": ["!{1}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "ok": "1"
+        },
+        {
+          "err": "Python error: ZeroDivisionError: division by zero",
+          "at": "@1 1 / 0"
+        },
+        {
+          "ok": "1"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "group": "interpolate",
+    "name": "integer overflow",
+    "steps": [
+      {
+        "kind": "interp",
+        "fields": ["!{sum(range(100000000))}", "0"]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "err": "Python error: OverflowError: integer overflow (this interpreter has 32-bit integers)",
+          "at": null
+        }
+      ],
+      "warnings": []
+    }
+  }
+]

@@ -40,9 +40,10 @@ import type { PSystemUnsupported } from './PSystemUnsupported.js';
 // are not `PSystemError`s and never notify. Undefined (no-op) by default and in
 // every production path; deliberately not exported from `src/index.ts`.
 // Code review: errorPageObserver is a shared module-level global set via setErrorPageObserver; concurrent render() calls from the same process that both install an observer will race. Revisit if oracle/parity tests are ever parallelized within a single worker.
-let errorPageObserver: (() => void) | undefined;
+let errorPageObserver: ((system: PSystemError) => void) | undefined;
 
-export function setErrorPageObserver(fn: (() => void) | undefined): void {
+/** The observer receives the `PSystemError` it is drawing (so a test can read `getFirstError()`); a `() => void` still fits. */
+export function setErrorPageObserver(fn: ((system: PSystemError) => void) | undefined): void {
   errorPageObserver = fn;
 }
 
@@ -68,7 +69,7 @@ const ARECIBO = 'arecibo';
  * which is what every cached error-page golden shows.
  */
 export function renderPSystemError(system: PSystemError, measurer: StringMeasurer): string {
-  errorPageObserver?.();
+  errorPageObserver?.(system);
   let result: ErrorBlock = errorPageBlock(system, measurer);
   if (system.getTotalLineCountLessThan5()) {
     const welcome = new PSystemWelcome(WELCOME_ON_ERROR);

@@ -21,7 +21,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/ColorOrder.java
  */
 
-import { parseSimpleColor } from '../../klimt/color/HColorSet.js';
+import { parseColor } from '../../klimt/color/HColorSet.js';
 import { to255 } from '../../klimt/color/ColorUtils.js';
 
 /** Stand-in for `net.sourceforge.plantuml.klimt.awt.XColor`: 8-bit RGBA. */
@@ -42,15 +42,18 @@ export class NoSuchColorError extends Error {
 }
 
 /**
- * Parse a color string (hex or named). `klimt/color/HColorSet.ts#parseSimpleColor`
- * IS `HColorSet#parseSimpleColor` (hex 1/3/6/8-digit forms, then the full
- * ~150-name `ColorTrieNode` table); `RgbColor` and `ResolvedColor` are the
- * same shape, so this is a direct re-export under this file's own type
- * name (kept for its established call sites' import stability).
- * `undefined` where upstream returns Java `null` (unresolvable).
+ * Parse a color string as `HColorSet#getColor` does for the seven builtins
+ * (`HColorSet.java:70-76`, then `parseColor` `:78-92`): the `transparent` /
+ * `background` keywords collapse to `HColors.none()` (`XColor(0, 0, 0, 0)`,
+ * `HColors.java:129-135`), anything else is `HColorSet#parseSimpleColor` (hex
+ * 1/3/6/8-digit forms, then the full ~150-name `ColorTrieNode` table).
+ * `klimt/color/HColorSet.ts#parseColor` IS that head; `RgbColor` and
+ * `ResolvedColor` are the same shape. `undefined` where upstream throws
+ * `NoSuchColorException` (unresolvable). A caller that must not see the alpha-0 result of those keywords
+ * substitutes as its Java does (`SpriteMonochrome.java:181-185`: `klimt/sprite/sprite-raster.ts#resolveColor`).
  */
 export function parseColorString(sIn: string): RgbColor | undefined {
-  return parseSimpleColor(sIn);
+  return parseColor(sIn);
 }
 
 /** @throws NoSuchColorError mirroring `HColorSet#getColor`. */
@@ -61,12 +64,14 @@ export function requireColor(s: string): RgbColor {
 }
 
 /**
- * `HColorSimple#asString`: `#RRGGBB` when fully opaque, else `#AARRGGBB`
- * (alpha-first, matching upstream's `"#%02x%02x%02x%02x", alpha, red,
- * green, blue` format string exactly -- not the more common RRGGBBAA order).
+ * `HColorSimple#asString`: `transparent` when alpha is 0 (`isTransparent`,
+ * HColorSimple.java:69-70,126-127), `#RRGGBB` when fully opaque, else
+ * `#AARRGGBB` (alpha-first, matching upstream's `"#%02x%02x%02x%02x", alpha,
+ * red, green, blue` format string exactly -- not the more common RRGGBBAA order).
  */
 export function colorToString(c: RgbColor): string {
   const hex2 = (n: number): string => n.toString(16).padStart(2, '0');
+  if (c.a === 0) return 'transparent';
   if (c.a === 255) return `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`.toUpperCase();
   return `#${hex2(c.a)}${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`;
 }
@@ -150,6 +155,18 @@ export function hslToRgb([hIn, sIn, lIn]: Hsl, alpha255 = 255): RgbColor {
 }
 
 /**
+ * The 0-255 alpha of `new HSLColor(h, s, l, (float) (percent / 100.0))` (HslColor.java:62): the float alpha is clamped
+ * to [0, 1] by `toRGB` (HSLColor.java:335-338), then `XColor.fromFloat` takes `Math.round(a * 255.0f)` with the
+ * product rounded to float first (XColor.java:49-50).
+ * @see HSLColor.java:335-338
+ * @see XColor.java:41-50 `fromFloat`
+ */
+export function alphaPercentToAlpha255(percent: number): number {
+  const alpha = Math.min(1, Math.max(0, f32(percent / 100)));
+  return floatToChannel(alpha);
+}
+
+/**
  * `hsl[2] += hsl[2] * (ratio / 100.0)`: the product and sum are DOUBLE
  * (`ratio / 100.0`), narrowed to float only on the store (HColorSimple.java:102).
  * `new HSLColor(hsl)` builds with alpha `1.0f` (HSLColor.java:74-76), so the
@@ -181,9 +198,14 @@ export function isDark(c: RgbColor): boolean {
   return grayScale(c) < 128;
 }
 
-/** `ColorOrder.RGB.getReverse`: per-channel 255-complement, no channel reorder. */
+/**
+ * `ColorOrder.RGB.getReverse`: per-channel 255-complement, no channel reorder.
+ * The result is `new XColor(r, g, b)`, so it is opaque whatever the alpha of
+ * `c` (ColorOrder.java:65-68 at b066ee08c; the jar answers `#FFFFFF` for the
+ * reverse of `transparent`).
+ */
 export function reverseRgb(c: RgbColor): RgbColor {
-  return { r: 255 - c.r, g: 255 - c.g, b: 255 - c.b, a: c.a };
+  return { r: 255 - c.r, g: 255 - c.g, b: 255 - c.b, a: 255 };
 }
 
 // ---------------------------------------------------------------------------
@@ -334,5 +356,6 @@ export function reverseHsluv(c: RgbColor): RgbColor {
   l += 0.25 * (50 - l);
 
   const rgb = hsluvToRgbUnit([h, s, l]);
-  return { r: to255(rgb[0]), g: to255(rgb[1]), b: to255(rgb[2]), a: c.a };
+  // `new XColor(red2, green2, blue2)`: opaque, whatever the alpha of `c` (ColorUtils.java:112 at b066ee08c)
+  return { r: to255(rgb[0]), g: to255(rgb[1]), b: to255(rgb[2]), a: 255 };
 }

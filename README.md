@@ -170,6 +170,63 @@ this library vendors no stdlib content itself. There is **no built-in
 local-filesystem `!include` resolver** — a Node host that wants one
 supplies its own `options.fetcher` reading from `node:fs`.
 
+### Python in the preprocessor
+
+The preprocessor runs Python, as the jar's does (a port of upstream's own interpreter, `src/core/sanskrit/`). These
+lines are Python, not PlantUML text:
+
+- a `!` line that is not a legacy directive: `!x = 1` (no `$`), `!def`/`!for`/`!class`/`!try` and the other Python
+  keywords, `!if`/`!while`/`!else` when the line ends with a colon, `!f(1)`, `!(…)`, `![…]`, and `!@macro`
+  (`src/core/text/PythonLine.ts`, `src/core/tim/TLineType.ts`). The legacy forms (`!$x = 1`, `!local`, `!global`,
+  `!x ?= 1`, `!define`, `!if`, `!function`, `!include`, …) stay legacy. Two exceptions keep a Python-looking line
+  legacy, decided when its chunk runs (`TContextPython.legacyLines`, TContext.java:456-490): `!name(...)` where `name`
+  is a legacy function or procedure declared in the diagram, and `!name = value` when the diagram has no other Python
+  and one of the names so assigned is used in a text line;
+- every line between `!python` and `!endpy`;
+- `!{expr}` inside a text line, replaced by `str(expr)`. `!!text` is the text `!text`, and `!!{` is a literal `!{`. In a
+  diagram with no other Python, a `!{expr}` that fails stays in the text as written instead of being an error.
+
+Limits, on the whole diagram: the program may run 10,000,000 interpreter steps (`MAX_STEPS`,
+`src/core/tim/PythonRunner.ts`), and the values it holds are bounded (`Memory.MAX_LIVE`, `src/core/sanskrit/Memory.ts`;
+the bound is counted in units calibrated to Java object sizes, not a measure of real memory). Going over a limit gives
+the error page with `Python error: instruction limit exceeded` (not catchable by `try/except`) or
+`Python error: MemoryError: out of memory`. The interpreter's own bounds are upstream's: ints are 32-bit (an
+overflowing result raises `OverflowError`, it never wraps), calls nest at most 1000 deep (`RecursionError`), and the
+source nests at most 200 deep in brackets and blocks (a syntax error). The call depth also depends on the host's JS stack: recursion through a builtin
+(`list(map(f, …))`, `sorted(key=…)`) uses more host frames per Python call and can raise `RecursionError` from a few
+hundred calls deep, where the jar goes on. Any other Python failure is `Python error: <Type>: <message>` or
+`Python syntax error: <detail> (column N)`, on the diagram line that caused it: an error inside a function is reported
+on the diagram line where it was raised (the innermost frame), with no traceback. There is no wall-clock limit.
+
+What the limits do not bound, as in the jar: the step budget is shared by every chunk and `!{…}` of the diagram, and
+measured on an Apple M-series laptop (Node 26) 10,000,000 steps take about 0.8 to 1.5 seconds. Work outside the
+interpreter takes no steps: expanding macros on long text lines, deciding which `!name = value` chunks stay legacy
+(quadratic in their number), and what `puml.emit` writes, which is counted against neither the steps nor the memory
+bound (a loop can emit a large string many times). The memory bound is in Java-calibrated units, so real use runs
+higher: 3,000,000 one-element lists stay inside it and take about 730 MB of JS heap (0.9 GB resident) in Node.
+
+What the program can reach goes through the seams the legacy preprocessor uses: `print` writes nowhere (upstream drops
+it; use `puml.emit`), `puml.getenv` and `puml.file_exists` answer what `%getenv` and `%file_exists` answer (this
+library's default environment has no variables and no files: `getenv` gives its default, `file_exists` is false;
+`src/core/tim/builtin/TimEnvironment.ts`), and `puml.read` reads what `!include` finds in `options.includeStore` (the same finder,
+`IncludeExecutor.readResource`). `puml.read` sees only what is in the include store when the diagram runs: a file that
+`options.fetcher` could serve but that no `!include` of the source names is not there. `puml.random` draws from the same
+source as `%random`, and `datetime`/`time` read the render clock that `%now` reads (both inert by default; see
+DIVERGENCES.md, "File, environment, clock, and RNG builtins are inert by default"). `puml.log` writes `[Log] …` on the
+standard error (`console.error`), as `!log` does and as the jar writes its user log to `System.err`
+(`Log.java:129-134`); nothing caps how much a diagram logs, and a host cannot redirect it. A fatal error while
+preprocessing a line is also written to `console.error` (`TContext.executeOneLineSafe`, the jar's `Logme.error`) as
+well as drawn on the error page. `puml.xargs` and the legacy `%xargs()` both give the whole first line of the diagram,
+`@startuml` included (`@startuml foo bar`), as the jar does (`TContext.java:1264-1286`).
+
+There is no switch to turn the Python preprocessor off: upstream has none, and this port mirrors it. No
+`securityProfile` turns it off either (`SANDBOX` restricts `!include` urls and leaves Python running). Do not render
+diagram source you do not trust without bounding the work on your side (a worker with a timeout, a memory limit, a
+restrictive `securityProfile` for `!include` urls, and an `includeStore`/`fetcher` that only serve what the author may read): the step
+limit stops a runaway loop, but only after 10 million steps, and a diagram can still make your host fetch and read
+anything those seams serve, fill its standard error through `puml.log`/`!log`, and hold far more memory than the
+interpreter's bound suggests (see the limits above).
+
 ## Security
 
 `render()` fetches `!include http(s)://…` targets on the diagram author's

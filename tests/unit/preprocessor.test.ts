@@ -42,14 +42,20 @@ describe('preprocessor', () => {
     expect(result).toEqual(['text FOO']);
   });
 
-  it('!undefine is NOT a directive: a plain line, substituted like any other', () => {
+  it('!undefine is NOT a directive: it runs as Python and is a syntax error', () => {
     // Upstream's PATTERN_UNDEF is `simpleKeyword("!undef")` (TLineType.java:87),
     // `^\s*!undef\b` (java:53-56): the `\b` fails between `f` and `i`, so the
-    // line is PLAIN, FOO is still defined, and the diagram parser sees
-    // `!undefine bar` (the jar renders a syntax error --
-    // tests/fixtures/unwind-U3/undefine-alias-error.svg).
-    const result = run(['!define FOO bar', '!undefine FOO', 'text FOO']);
-    expect(result).toEqual(['!undefine bar', 'text bar']);
+    // line is not UNDEF. Since 0537b558644 the last rule routes it to Python:
+    // `PythonLine.isStatementLine` (TLineType.java:266, PythonLine.java:187-198)
+    // is true because `undefine` is not in NOT_PYTHON_WORDS
+    // (PythonLine.java:172-177, which lists only `undef`). The interpreter then
+    // fails on `FOO`; the jar renders the error page `Python syntax error:
+    // expected end of line but found 'FOO' (column 10)` on line 3
+    // (scripts/oracle-render.sh probe: !define FOO bar / !undefine FOO /
+    // Alice -> Bob : FOO, ppp/T22 2026-12-09).
+    expect(() => run(['!define FOO bar', '!undefine FOO', 'text FOO'])).toThrow(
+      "Python syntax error: expected end of line but found 'FOO' (column 10)",
+    );
   });
 
   it('!ifdef includes block when token is defined', () => {

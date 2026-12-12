@@ -10,6 +10,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java#getFunctionNameAt
  */
 
+import { BLOCK_E1_NEWLINE } from './builtin/jaws-constants.js';
 import { EaterException } from './EaterException.js';
 import { EaterFunctionCall } from './EaterFunctionCall.js';
 import type { FunctionsSet } from './FunctionsSet.js';
@@ -19,6 +20,7 @@ import { TFunctionSignature } from './TFunctionSignature.js';
 import { TFunctionType } from './TFunctionType.js';
 import { isLetterOrEmojiOrUnderscoreOrDigit } from './TLineType.js';
 import type { TMemory } from './TMemory.js';
+import { alias } from './VariableAlias.js';
 import { VariableManager } from './VariableManager.js';
 
 /**
@@ -145,4 +147,55 @@ export function getFunctionNameAt(functionsSet: FunctionsSet, s: string, pos: nu
   if (fname.length === 0) return undefined;
 
   return fname.substring(0, fname.length - 1);
+}
+
+/**
+ * `foo.field` or `foo[1]` may refer to the variable `$foo` (or the opposite):
+ * the text replacement only knows the spelling the variable was created with.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java#withStoredSpelling (upstream 9d5e0d8d0cc)
+ */
+export function withStoredSpelling(memory: TMemory, name: string): string {
+  let end = 0;
+  while (end < name.length && name.charAt(end) !== '.' && name.charAt(end) !== '[') end++;
+  const root = name.substring(0, end);
+  if (memory.getVariable(root) === undefined || memory.variablesNames3().getLonguestMatchStartingIn(root, 0) === root)
+    return name;
+
+  const other = alias(root);
+  if (other !== undefined && memory.variablesNames3().getLonguestMatchStartingIn(other, 0) === other)
+    return other + name.substring(end);
+
+  return name;
+}
+
+/** @see ~/git/plantuml/.../tim/TContext.java#isLegacyDefine */
+export function isLegacyDefineImpl(functionsSet: FunctionsSet, functionName: string): boolean {
+  for (const func of functionsSet.getFunctionsByName(functionName))
+    if (
+      func.getFunctionType() === TFunctionType.LEGACY_DEFINE ||
+      func.getFunctionType() === TFunctionType.LEGACY_DEFINELONG
+    )
+      return true;
+
+  return false;
+}
+
+/** @see ~/git/plantuml/.../tim/TContext.java#isUnquoted */
+export function isUnquotedImpl(functionsSet: FunctionsSet, functionName: string): boolean {
+  for (const func of functionsSet.getFunctionsByName(functionName)) if (func.isUnquoted()) return true;
+
+  return false;
+}
+
+/**
+ * Removes every line from index `n1` on and returns them joined with {@link BLOCK_E1_NEWLINE}
+ * (`TContext#extractFromResultList`, which carries the rationale for the sentinel).
+ * @see ~/git/plantuml/.../tim/TContext.java#extractFromResultList
+ */
+export function extractFromResultListImpl(resultList: StringLocated[], n1: number): string {
+  // Java removes the lines one by one (ArrayList.remove(n1)); one splice removes the same lines in the same order
+  return resultList
+    .splice(n1)
+    .map((line) => line.getString())
+    .join(BLOCK_E1_NEWLINE);
 }

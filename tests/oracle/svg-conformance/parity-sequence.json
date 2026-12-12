@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T06:47:29.149Z",
+  "generatedAt": "2026-12-10T04:01:13.389Z",
   "fixtures": [
     {
       "slug": "bacupi-77-fuke586",
@@ -1625,10 +1625,7 @@
       "type": "sequence",
       "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "maxDelta": 207.213,
-      "firstDiff": "svg/g[1]/g[1]/@id",
-      "maxDeltaPath": "svg/g[1]/g[3]/rect[1]/@x"
+      "verdict": "conformant"
     },
     {
       "slug": "fenino-82-nusu462",
@@ -6040,10 +6037,7 @@
       "type": "sequence",
       "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "maxDelta": 207.213,
-      "firstDiff": "svg/g[1]/g[1]/@id",
-      "maxDeltaPath": "svg/g[1]/g[3]/rect[1]/@x"
+      "verdict": "conformant"
     },
     {
       "slug": "sarobu-65-kise064",

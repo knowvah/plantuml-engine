@@ -11,6 +11,15 @@ import { SimpleReturnFunction } from './SimpleReturnFunction.js';
 const SIGNATURE = new TFunctionSignature('%feature', 1);
 
 export class Feature extends SimpleReturnFunction {
+  /**
+   * True if the feature exists in this version. Shared by `%feature` and `puml.feature`.
+   * @see Feature.java:67-70 `isAvailable` at b066ee08c
+   */
+  static isAvailable(name: string): boolean {
+    const arg = name.toLowerCase();
+    return arg === 'style' || arg === 'theme';
+  }
+
   getSignature(): TFunctionSignature {
     return SIGNATURE;
   }
@@ -26,9 +35,6 @@ export class Feature extends SimpleReturnFunction {
     values: readonly TValue[],
     _named: ReadonlyMap<string, TValue>,
   ): TValue {
-    const arg = values[0]!.toString().toLowerCase();
-    if (arg === 'style' || arg === 'theme') return TValue.fromInt(1);
-
-    return TValue.fromInt(0);
+    return TValue.fromInt(Feature.isAvailable(values[0]!.toString()) ? 1 : 0);
   }
 }

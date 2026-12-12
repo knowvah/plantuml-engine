@@ -1,0 +1,4 @@
+@startuml
+!while 0 == 1
+Alice -> Bob : hi
+@enduml

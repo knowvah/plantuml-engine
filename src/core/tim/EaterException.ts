@@ -37,11 +37,11 @@ export class EaterException extends Error {
    * verbatim rather than dropped, per this port's don't-refactor-while-
    * porting discipline.
    */
-  constructor(message: string, location: HasLocation) {
+  constructor(message: string, location: HasLocation, options?: ErrorOptions) {
     if (message === null || message === undefined) throw new TypeError('message must not be null/undefined');
     if (location === null || location === undefined) throw new TypeError('location must not be null/undefined');
 
-    super(message);
+    super(message, options);
     this.name = 'EaterException';
     this.location = location;
   }

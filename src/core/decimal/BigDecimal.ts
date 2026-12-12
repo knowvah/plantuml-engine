@@ -1,4 +1,7 @@
 import { javaDoubleToString } from '../java-number-format.js';
+import { decomposeDouble, divideAndRound, type MathContext, type RoundingMode } from './BigDecimal-round.js';
+
+export { MathContext, type RoundingMode } from './BigDecimal-round.js';
 
 /**
  * The `java.math.BigDecimal` subset the timing engine reaches (timing-engine-port D3).
@@ -13,7 +16,13 @@ import { javaDoubleToString } from '../java-number-format.js';
 
 const JAVA_NFE = 'java.lang.NumberFormatException';
 const JAVA_AE = 'java.lang.ArithmeticException';
+/**
+ * `Integer.MAX_VALUE`, the bound of a scale. Declared here, not imported from `sanskrit/int-bounds.ts`: `decimal/`
+ * sits below `sanskrit/` (the interpreter and the timing diagrams both use it), so it imports nothing from there.
+ */
 const MAX_INT = 2_147_483_647;
+/** `Integer.MIN_VALUE`, the other bound of a scale. */
+const MIN_INT = -MAX_INT - 1;
 const MAX_LONG = (1n << 63n) - 1n;
 const MIN_LONG = -(1n << 63n);
 const LONG_BITS = 64;
@@ -25,6 +34,12 @@ const LONG_DIGITS = 19;
 /** `Character.isDigit` restricted to the ASCII digits the JDK's `BigDecimal(char[])` accepts for ASCII input. */
 const DECIMAL_GRAMMAR = /^([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?)([0-9]+))?$/;
 
+/** `BigDecimal#precision()` of an unscaled value: its decimal digit count (1 for zero). */
+function digitCount(unscaled: bigint): number {
+  return (unscaled < 0n ? -unscaled : unscaled).toString().length;
+}
+
+// Code review: pow10 (10n ** scale difference) is unguarded, so a scale gap near 2^31 would spend seconds before a RangeError. Revisit if BigDecimal is given scales from untrusted input beyond the Fmt/round callers.
 function pow10(n: number): bigint {
   return TEN ** BigInt(n);
 }
@@ -36,6 +51,18 @@ function numberFormat(detail: string | null): Error {
 
 function arithmetic(detail: string): Error {
   return new Error(`${JAVA_AE}: ${detail}`);
+}
+
+/**
+ * `BigDecimal.checkScaleNonZero(long)`: a scale outside the int range is an ArithmeticException, named by the sign
+ * of the scale narrowed to an int as Java's `(int)` does (so a scale just below the range is "Underflow").
+ *
+ * @see java.math.BigDecimal#checkScaleNonZero(long) (JDK 21: java.base/java/math/BigDecimal.java:4789-4795)
+ */
+function checkScaleNonZero(val: number): number {
+  const asInt = val | 0;
+  if (asInt !== val) throw arithmetic(asInt > 0 ? 'Underflow' : 'Overflow');
+  return asInt;
 }
 
 /**
@@ -74,7 +101,8 @@ function diagnoseExponent(rest: string): Error {
   return numberFormat(/^[0-9]+$/.test(digits) ? 'Too many nonzero exponent digits.' : 'Not a digit.');
 }
 
-interface Parts {
+/** An unscaled value and its scale. */
+export interface Parts {
   readonly unscaled: bigint;
   readonly scale: number;
 }
@@ -110,12 +138,13 @@ export class BigDecimal {
 
   /**
    * `new BigDecimal(String)`: optional sign, digits with an optional point (`.5`, `5.`), optional exponent.
-   * Throws an `Error` whose message starts `java.lang.NumberFormatException` otherwise.
+   * Throws an `Error` whose message starts `java.lang.NumberFormatException` otherwise. The parts form is
+   * {@link BigDecimal.#of}'s, whose scale is already an int.
    *
    * @see java.math.BigDecimal#BigDecimal(String)
    */
-  public constructor(s: string) {
-    const parsed = parseDecimal(s);
+  public constructor(s: string | Parts) {
+    const parsed = typeof s === 'string' ? parseDecimal(s) : s;
     this.#unscaled = parsed.unscaled;
     this.#scale = parsed.scale;
   }
@@ -141,9 +170,80 @@ export class BigDecimal {
     return new BigDecimal(javaDoubleToString(d));
   }
 
-  /** Build from parts through the string grammar, so the scale range check is the constructor's. */
+  /**
+   * `new BigDecimal(double)`: the exact binary value (`0.1` has 55 fraction digits), from the IEEE-754 bits.
+   * NaN and the infinities throw `NumberFormatException: Infinite or NaN`.
+   *
+   * @see java.math.BigDecimal#BigDecimal(double)
+   * @see Fmt.java:25,76,98,125 and MathLib.java:134 (b066ee08c)
+   */
+  public static fromDouble(d: number): BigDecimal {
+    if (!Number.isFinite(d)) throw numberFormat('Infinite or NaN');
+    const parts = decomposeDouble(d);
+    return BigDecimal.#of(parts.unscaled, parts.scale);
+  }
+
+  /**
+   * `BigDecimal#round(MathContext)`: drops digits beyond `mc.precision` (0 means unlimited) with
+   * `mc.roundingMode`, repeating when a carry adds a digit (`9.99` to 2 digits is `10`, scale 0).
+   *
+   * @see java.math.BigDecimal#round(MathContext)
+   * @see java.math.BigDecimal#doRound(BigDecimal, MathContext) (JDK 21: java.base/java/math/BigDecimal.java:4843,4858)
+   * @see Fmt.java:30,33,98,125 (b066ee08c)
+   */
+  public round(mc: MathContext): BigDecimal {
+    let unscaled = this.#unscaled;
+    let scale = this.#scale;
+    for (;;) {
+      const drop = digitCount(unscaled) - mc.precision;
+      if (mc.precision === 0 || drop <= 0) break;
+      scale = checkScaleNonZero(scale - drop);
+      unscaled = divideAndRound(unscaled, pow10(drop), mc.roundingMode);
+    }
+    return BigDecimal.#of(unscaled, scale);
+  }
+
+  /**
+   * `BigDecimal#setScale(int, RoundingMode)`: a larger scale appends zeros, a smaller one rounds.
+   *
+   * @see java.math.BigDecimal#setScale(int, RoundingMode)
+   * @see Fmt.java:78 and Builtins.java:259,275 (b066ee08c)
+   */
+  public setScale(newScale: number, mode: RoundingMode): BigDecimal {
+    if (newScale >= this.#scale) return BigDecimal.#of(this.#rescaled(newScale), newScale);
+    return BigDecimal.#of(divideAndRound(this.#unscaled, pow10(this.#scale - newScale), mode), newScale);
+  }
+
+  /** `BigDecimal#unscaledValue()` (a `BigInteger`, here a `bigint`). @see Fmt.java:39,99,126 (b066ee08c) */
+  public unscaledValue(): bigint {
+    return this.#unscaled;
+  }
+
+  /** `BigDecimal#scale()`. @see Fmt.java:40,77,99,126 (b066ee08c) */
+  public scale(): number {
+    return this.#scale;
+  }
+
+  /**
+   * Build from parts. Every caller hands an int scale: `multiply` and `round` check theirs as the JDK does
+   * ({@link BigDecimal.#checkScale}, {@link checkScaleNonZero}), `add` takes the larger of two scales, `setScale`'s
+   * is an `int` parameter, `valueOf` and `fromDouble` give 0 and at most 1074.
+   */
   static #of(unscaled: bigint, scale: number): BigDecimal {
-    return new BigDecimal(`${unscaled}E${-scale}`);
+    return new BigDecimal({ unscaled, scale });
+  }
+
+  /**
+   * `BigDecimal#checkScale(long)`: a scale outside the int range saturates when this value is zero and is an
+   * ArithmeticException otherwise, "Underflow" above the range and "Overflow" below it.
+   *
+   * @see java.math.BigDecimal#checkScale(long) (JDK 21: java.base/java/math/BigDecimal.java:4683-4693)
+   */
+  #checkScale(val: number): number {
+    if ((val | 0) === val) return val;
+    const asInt = val > MAX_INT ? MAX_INT : MIN_INT;
+    if (this.#unscaled !== 0n) throw arithmetic(asInt > 0 ? 'Underflow' : 'Overflow');
+    return asInt;
   }
 
   /** `BigDecimal#add(BigDecimal)`: result scale is `max(this.scale, o.scale)`. */
@@ -152,9 +252,15 @@ export class BigDecimal {
     return BigDecimal.#of(this.#rescaled(scale) + o.#rescaled(scale), scale);
   }
 
-  /** `BigDecimal#multiply(BigDecimal)`: result scale is the sum of the scales. */
+  /**
+   * `BigDecimal#multiply(BigDecimal)`: result scale is the sum of the scales, checked against this value (not the
+   * product: `1E-2147483647 * 0.0` is an ArithmeticException).
+   *
+   * @see java.math.BigDecimal#multiply(BigDecimal) (JDK 21: java.base/java/math/BigDecimal.java:1574-1575)
+   */
   public multiply(o: BigDecimal): BigDecimal {
-    return BigDecimal.#of(this.#unscaled * o.#unscaled, this.#scale + o.#scale);
+    const productScale = this.#checkScale(this.#scale + o.#scale);
+    return BigDecimal.#of(this.#unscaled * o.#unscaled, productScale);
   }
 
   /** `BigDecimal#compareTo(BigDecimal)`: numeric, ignoring scale (`1` and `1.0` compare 0). */
@@ -181,6 +287,7 @@ export class BigDecimal {
    * `BigDecimal#longValue()`: truncates toward zero, keeping the low 64 bits as Java's narrowing does.
    * The result is a JS `number`, exact up to 2^53.
    */
+  // Code review: longValue() returns a JS number, imprecise above 2^53 although Java returns a long. Revisit if a caller passes a BigDecimal whose long value can exceed 2^53.
   public longValue(): number {
     return Number(BigInt.asIntN(LONG_BITS, this.#truncated()));
   }
@@ -226,7 +333,7 @@ export class BigDecimal {
 
   /** `BigDecimal#precision()`: the number of digits of the unscaled value. */
   #precision(): number {
-    return (this.#unscaled < 0n ? -this.#unscaled : this.#unscaled).toString().length;
+    return digitCount(this.#unscaled);
   }
 
   #rescaled(scale: number): bigint {

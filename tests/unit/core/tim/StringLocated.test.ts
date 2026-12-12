@@ -97,3 +97,26 @@ describe('StringLocated#removeInnerComment (batch 2b addition)', () => {
     expect(sl.removeInnerComment()).toBe(sl);
   });
 });
+
+describe('StringLocated#toString (StringLocated.java:155-160 at b066ee08c)', () => {
+  it('writes the line after a "(SL) " prefix', () => {
+    expect(new StringLocated('@startuml foo', undefined).toString()).toBe('(SL) @startuml foo');
+  });
+
+  it('writes a marker for the empty string', () => {
+    expect(new StringLocated('', undefined).toString()).toBe('<<<EMPTY STRING>>>');
+  });
+});
+
+describe('StringLocated#mayContainInterpolation (StringLocated.java:278-287 at b066ee08c)', () => {
+  it.each([
+    ['title !{x}', true],
+    ['a } b { c !', true],
+    ['title ${x}', false],
+    ['title {x}', false],
+    ['!x', false],
+    ['{}', false],
+  ])('%s -> %s', (text, expected) => {
+    expect(new StringLocated(text, undefined).mayContainInterpolation()).toBe(expected);
+  });
+});

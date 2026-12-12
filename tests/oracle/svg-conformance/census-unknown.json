@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-12T01:52:26.168Z",
-  "measuredAgainstCommit": "028c79c9c",
+  "generatedAt": "2026-12-10T04:58:38.411Z",
+  "measuredAgainstCommit": "1ab8e9d98",
   "type": "unknown",
   "measurer": "deterministic",
   "fixtures": [
@@ -115,8 +115,8 @@
     {
       "slug": "barufu-21-bedo723",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 58,
+      "bucket": "31+"
     },
     {
       "slug": "basoto-36-resu245",
@@ -175,8 +175,8 @@
     {
       "slug": "bemixo-79-xulu250",
       "status": "ok",
-      "diffCount": 61,
-      "bucket": "31+"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "benogu-57-mefi213",
@@ -475,8 +475,8 @@
     {
       "slug": "caruta-83-deta919",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "casuzi-30-veta388",
@@ -739,8 +739,8 @@
     {
       "slug": "cukuba-10-cipo394",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "culije-05-madi150",
@@ -751,8 +751,8 @@
     {
       "slug": "cunotu-47-bute165",
       "status": "ok",
-      "diffCount": 16,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "curojo-96-rara225",
@@ -793,7 +793,7 @@
     {
       "slug": "dagugu-60-zuli109",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 5,
       "bucket": "4-10"
     },
     {
@@ -835,8 +835,8 @@
     {
       "slug": "dativu-03-fiba342",
       "status": "ok",
-      "diffCount": 19,
-      "bucket": "11-30"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "decato-52-soki987",
@@ -1135,8 +1135,8 @@
     {
       "slug": "fajagi-98-funo863",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "fajesi-79-pode068",
@@ -1195,7 +1195,7 @@
     {
       "slug": "fegafi-82-xiri255",
       "status": "ok",
-      "diffCount": 5,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -1219,8 +1219,8 @@
     {
       "slug": "fepopu-85-pida073",
       "status": "ok",
-      "diffCount": 20,
-      "bucket": "11-30"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "fepudo-00-ziro735",
@@ -1339,8 +1339,8 @@
     {
       "slug": "folutu-01-xuzo995",
       "status": "ok",
-      "diffCount": 43,
-      "bucket": "31+"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "fomopo-28-fabe385",
@@ -1375,7 +1375,7 @@
     {
       "slug": "foxufo-19-nuco936",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -1447,8 +1447,8 @@
     {
       "slug": "gacoxo-93-guti295",
       "status": "ok",
-      "diffCount": 6,
-      "bucket": "4-10"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "galata-74-luka487",
@@ -1537,8 +1537,8 @@
     {
       "slug": "geravi-79-nafu641",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "gerebe-26-neli152",
@@ -1681,8 +1681,8 @@
     {
       "slug": "gogumi-05-lare595",
       "status": "ok",
-      "diffCount": 24,
-      "bucket": "11-30"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "golamo-46-lume529",
@@ -1711,8 +1711,8 @@
     {
       "slug": "gucijo-35-jolo092",
       "status": "ok",
-      "diffCount": 65,
-      "bucket": "31+"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "gucipa-88-xoti966",
@@ -1741,7 +1741,7 @@
     {
       "slug": "gujeku-90-jisa609",
       "status": "ok",
-      "diffCount": 59,
+      "diffCount": 46,
       "bucket": "31+"
     },
     {
@@ -1921,8 +1921,8 @@
     {
       "slug": "jicogu-02-cani636",
       "status": "ok",
-      "diffCount": 14,
-      "bucket": "11-30"
+      "diffCount": 4,
+      "bucket": "4-10"
     },
     {
       "slug": "jifoke-84-jude859",
@@ -1981,8 +1981,8 @@
     {
       "slug": "jivufi-79-simi298",
       "status": "ok",
-      "diffCount": 120,
-      "bucket": "31+"
+      "diffCount": 21,
+      "bucket": "11-30"
     },
     {
       "slug": "jixibu-01-xave465",
@@ -2023,8 +2023,8 @@
     {
       "slug": "jodesa-24-lovo810",
       "status": "ok",
-      "diffCount": 120,
-      "bucket": "31+"
+      "diffCount": 21,
+      "bucket": "11-30"
     },
     {
       "slug": "jofetu-26-nofo513",
@@ -2101,8 +2101,8 @@
     {
       "slug": "jugepi-77-xude968",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "jugome-34-disa058",
@@ -2239,8 +2239,8 @@
     {
       "slug": "kebadi-11-fula439",
       "status": "ok",
-      "diffCount": 52,
-      "bucket": "31+"
+      "diffCount": 4,
+      "bucket": "4-10"
     },
     {
       "slug": "kebola-08-zoxe844",
@@ -2359,8 +2359,8 @@
     {
       "slug": "kicizi-84-lexu138",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "kifogu-44-zebo642",
@@ -2407,8 +2407,8 @@
     {
       "slug": "kisaze-31-tumo454",
       "status": "ok",
-      "diffCount": 23,
-      "bucket": "11-30"
+      "diffCount": 4,
+      "bucket": "4-10"
     },
     {
       "slug": "kojuja-62-xesu266",
@@ -2419,7 +2419,7 @@
     {
       "slug": "kokofa-47-deni140",
       "status": "ok",
-      "diffCount": 9,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -2431,8 +2431,8 @@
     {
       "slug": "komoso-43-xika169",
       "status": "ok",
-      "diffCount": 19,
-      "bucket": "11-30"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "komuvi-52-vave599",
@@ -2455,8 +2455,8 @@
     {
       "slug": "kubuju-35-neji041",
       "status": "ok",
-      "diffCount": 120,
-      "bucket": "31+"
+      "diffCount": 21,
+      "bucket": "11-30"
     },
     {
       "slug": "kucije-25-rizo578",
@@ -2497,8 +2497,8 @@
     {
       "slug": "kunuja-48-ropa074",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "kupofu-67-cupo145",
@@ -2509,8 +2509,8 @@
     {
       "slug": "kurugo-90-pabi007",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "kusiju-68-talu345",
@@ -2725,8 +2725,8 @@
     {
       "slug": "liripi-72-kefa167",
       "status": "ok",
-      "diffCount": 6,
-      "bucket": "4-10"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "lirumo-81-jega996",
@@ -2803,8 +2803,8 @@
     {
       "slug": "losizo-97-tiki566",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "losote-76-beki147",
@@ -2941,8 +2941,8 @@
     {
       "slug": "marese-34-xaro137",
       "status": "ok",
-      "diffCount": 14,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "maxeme-36-rale224",
@@ -3061,7 +3061,7 @@
     {
       "slug": "mimumu-93-fota059",
       "status": "ok",
-      "diffCount": 2,
+      "diffCount": 1,
       "bucket": "1-3"
     },
     {
@@ -3091,8 +3091,8 @@
     {
       "slug": "mizoso-04-susi104",
       "status": "ok",
-      "diffCount": 19,
-      "bucket": "11-30"
+      "diffCount": 4,
+      "bucket": "4-10"
     },
     {
       "slug": "mizuri-13-pubu657",
@@ -3145,7 +3145,7 @@
     {
       "slug": "mucajo-31-lifo004",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -3403,8 +3403,8 @@
     {
       "slug": "ninimo-77-buda609",
       "status": "ok",
-      "diffCount": 29,
-      "bucket": "11-30"
+      "diffCount": 4,
+      "bucket": "4-10"
     },
     {
       "slug": "ninipe-96-roro815",
@@ -3475,7 +3475,7 @@
     {
       "slug": "notevi-43-sita948",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -3511,8 +3511,8 @@
     {
       "slug": "nujapi-78-mota753",
       "status": "ok",
-      "diffCount": 43,
-      "bucket": "31+"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "nulevu-49-bovi390",
@@ -3541,8 +3541,8 @@
     {
       "slug": "nurile-03-kumi912",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "nuvapa-57-joxi089",
@@ -3697,13 +3697,13 @@
     {
       "slug": "pecafo-64-rili177",
       "status": "ok",
-      "diffCount": 23,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "pedoze-30-xoxo765",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -3739,8 +3739,8 @@
     {
       "slug": "petiku-70-fogu777",
       "status": "ok",
-      "diffCount": 5,
-      "bucket": "4-10"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "petuju-02-zino378",
@@ -3757,8 +3757,8 @@
     {
       "slug": "pevoma-08-vido726",
       "status": "ok",
-      "diffCount": 17,
-      "bucket": "11-30"
+      "diffCount": 37,
+      "bucket": "31+"
     },
     {
       "slug": "pexaxo-70-dofe187",
@@ -4057,8 +4057,8 @@
     {
       "slug": "renice-72-peda344",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "reromi-71-nona507",
@@ -4075,7 +4075,7 @@
     {
       "slug": "revezi-19-kuki251",
       "status": "ok",
-      "diffCount": 2355,
+      "diffCount": 2349,
       "bucket": "31+"
     },
     {
@@ -4207,7 +4207,7 @@
     {
       "slug": "rogoxa-80-mori838",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -4225,14 +4225,14 @@
     {
       "slug": "roxita-24-tixu731",
       "status": "ok",
-      "diffCount": 7,
-      "bucket": "4-10"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "rozesu-56-suve592",
       "status": "ok",
-      "diffCount": 51,
-      "bucket": "31+"
+      "diffCount": 3,
+      "bucket": "1-3"
     },
     {
       "slug": "rozugu-82-pera583",
@@ -4297,8 +4297,8 @@
     {
       "slug": "rukitu-26-seme622",
       "status": "ok",
-      "diffCount": 59,
-      "bucket": "31+"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "rumepo-86-tima388",
@@ -4339,7 +4339,7 @@
     {
       "slug": "sabafe-32-viju467",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -4357,8 +4357,8 @@
     {
       "slug": "sadadi-28-xago848",
       "status": "ok",
-      "diffCount": 19,
-      "bucket": "11-30"
+      "diffCount": 4,
+      "bucket": "4-10"
     },
     {
       "slug": "saduse-90-jama680",
@@ -4405,8 +4405,8 @@
     {
       "slug": "sapofa-97-gizu737",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 8,
+      "bucket": "4-10"
     },
     {
       "slug": "sasafi-70-gano653",
@@ -4417,8 +4417,8 @@
     {
       "slug": "savudo-32-lopu722",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "saxomu-54-deza117",
@@ -4459,14 +4459,14 @@
     {
       "slug": "selopi-16-sizu607",
       "status": "ok",
-      "diffCount": 54,
-      "bucket": "31+"
+      "diffCount": 6,
+      "bucket": "4-10"
     },
     {
       "slug": "seluva-39-xebe172",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "semutu-45-zeno907",
@@ -4585,8 +4585,8 @@
     {
       "slug": "sozeke-50-rilu829",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "sprite-SVG-fill-management-0",
@@ -4681,7 +4681,7 @@
     {
       "slug": "sunuli-13-geju490",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 5,
       "bucket": "4-10"
     },
     {
@@ -4813,7 +4813,7 @@
     {
       "slug": "teoz-ng-001-10",
       "status": "ok",
-      "diffCount": 47,
+      "diffCount": 96,
       "bucket": "31+"
     },
     {
@@ -4873,8 +4873,8 @@
     {
       "slug": "tijica-43-sesu519",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "tikiti-02-bagu049",
@@ -4909,20 +4909,20 @@
     {
       "slug": "Timing-short-alias-7",
       "status": "ok",
-      "diffCount": 7,
-      "bucket": "4-10"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "Timing-short-alias-8",
       "status": "ok",
-      "diffCount": 7,
-      "bucket": "4-10"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "Timing-short-alias-9",
       "status": "ok",
-      "diffCount": 7,
-      "bucket": "4-10"
+      "diffCount": 0,
+      "bucket": "0"
     },
     {
       "slug": "tinizu-50-vamu491",
@@ -5059,8 +5059,8 @@
     {
       "slug": "torazi-09-gago377",
       "status": "ok",
-      "diffCount": 44,
-      "bucket": "31+"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "toxeto-79-kile546",
@@ -5245,8 +5245,8 @@
     {
       "slug": "velono-84-vude605",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "vemuti-86-jiga057",
@@ -5365,14 +5365,14 @@
     {
       "slug": "vocalo-20-dixu237",
       "status": "ok",
-      "diffCount": 30,
-      "bucket": "11-30"
+      "diffCount": 49,
+      "bucket": "31+"
     },
     {
       "slug": "vofomo-62-gure525",
       "status": "ok",
-      "diffCount": 120,
-      "bucket": "31+"
+      "diffCount": 21,
+      "bucket": "11-30"
     },
     {
       "slug": "vofumu-22-juge103",
@@ -5479,7 +5479,7 @@
     {
       "slug": "xadepe-11-noja686",
       "status": "ok",
-      "diffCount": 6,
+      "diffCount": 7,
       "bucket": "4-10"
     },
     {
@@ -5527,8 +5527,8 @@
     {
       "slug": "xanuke-94-tope429",
       "status": "ok",
-      "diffCount": 9,
-      "bucket": "4-10"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "xapeli-43-vuvu895",
@@ -5707,8 +5707,8 @@
     {
       "slug": "xirine-12-zife795",
       "status": "ok",
-      "diffCount": 18,
-      "bucket": "11-30"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "xirupa-50-dedu497",
@@ -5881,8 +5881,8 @@
     {
       "slug": "zalulo-78-voma912",
       "status": "ok",
-      "diffCount": 6,
-      "bucket": "4-10"
+      "diffCount": 67,
+      "bucket": "31+"
     },
     {
       "slug": "zamiba-19-zafa358",
@@ -5899,8 +5899,8 @@
     {
       "slug": "zarelu-57-xika172",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "zasuxe-15-lugo662",
@@ -5989,8 +5989,8 @@
     {
       "slug": "zetebu-58-capa762",
       "status": "ok",
-      "diffCount": 20,
-      "bucket": "11-30"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "zetedu-83-bugu867",
@@ -6025,8 +6025,8 @@
     {
       "slug": "ziboza-73-cexo876",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "zicejo-69-teko349",
@@ -6049,7 +6049,7 @@
     {
       "slug": "zinano-86-zeke427",
       "status": "ok",
-      "diffCount": 5,
+      "diffCount": 4,
       "bucket": "4-10"
     },
     {
@@ -6169,8 +6169,8 @@
     {
       "slug": "zonidi-66-buge014",
       "status": "ok",
-      "diffCount": 24,
-      "bucket": "11-30"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "zopebe-86-xusi460",
@@ -6211,8 +6211,8 @@
     {
       "slug": "zoziko-62-toko934",
       "status": "ok",
-      "diffCount": 11,
-      "bucket": "11-30"
+      "diffCount": 1,
+      "bucket": "1-3"
     },
     {
       "slug": "zucave-84-moki390",

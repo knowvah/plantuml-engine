@@ -52,11 +52,6 @@ const PATTERN_LEGACY_DEFINELONG = new RegExp(`^${SPACE_CLASS}*!definelong${SPACE
 
 const PATTERN_AFFECTATION_DEFINE = new RegExp(`^${SPACE_CLASS}*!define${SPACE_CLASS}+${IDENTIFIER}\\b`, 'u');
 
-const PATTERN_AFFECTATION = new RegExp(
-  `^${SPACE_CLASS}*!${SPACE_CLASS}*(local|global)?${SPACE_CLASS}*\\$?${IDENTIFIER}${SPACE_CLASS}*\\??=`,
-  'u',
-);
-
 const PATTERN_COMMENT_SIMPLE1 = new RegExp(`^${SPACE_CLASS}*'`, 'u');
 
 const PATTERN_COMMENT_SIMPLE2 = new RegExp(`^${SPACE_CLASS}*/'.*'/${SPACE_CLASS}*$`, 'su');
@@ -138,7 +133,6 @@ const EXCLAMATION_CASCADE: readonly (readonly [RegExp, TLineType])[] = [
   [PATTERN_LEGACY_DEFINE, 'LEGACY_DEFINE'],
   [PATTERN_LEGACY_DEFINELONG, 'LEGACY_DEFINELONG'],
   [PATTERN_AFFECTATION_DEFINE, 'AFFECTATION_DEFINE'],
-  [PATTERN_AFFECTATION, 'AFFECTATION'],
   [PATTERN_IFDEF, 'IFDEF'],
   [PATTERN_UNDEF, 'UNDEF'],
   [PATTERN_IFNDEF, 'IFNDEF'],
@@ -168,56 +162,29 @@ const EXCLAMATION_CASCADE: readonly (readonly [RegExp, TLineType])[] = [
 ];
 
 /**
- * Classify one raw source line.
- *
- * @see ~/git/plantuml/.../text/TLineType.java#getFromLineInternal
- */
-export function getFromLineInternal(s: string): TLineType {
-  if (PATTERN_COMMENT_SIMPLE1.test(s)) return 'COMMENT_SIMPLE';
-
-  if (PATTERN_COMMENT_SIMPLE2.test(s)) return 'COMMENT_SIMPLE';
-
-  if (PATTERN_COMMENT_LONG_START.test(s) && !s.includes("'/")) return 'COMMENT_LONG_START';
-
-  if (!s.includes('!')) return 'PLAIN';
-
-  for (const [pattern, type] of EXCLAMATION_CASCADE) if (pattern.test(s)) return type;
-
-  return 'PLAIN';
-}
-
-/** {@link TLineType} plus upstream's `PYTHON`, which this port's execution never sees (#214). */
-export type TLineTypeWithPython = TLineType | 'PYTHON';
-
-/**
- * Upstream's classifier since the Python preprocessor (0537b558644), at
- * 908fb9df265: `!x = 1`, `!def ...:`, `!f(1)` are `PYTHON`.
- *
- * {@link getFromLineInternal} stays the classifier that EXECUTES the line,
- * as before Python, because this port has no Python preprocessor (#214). This
- * one only tells which lines upstream groups into Python chunks, for the
- * routing of `!name = value` (`PythonChunks.ts`, `TContextPython.ts`). The
- * two agree on every line upstream does not call `PYTHON`, except the
- * `!name = value` lines the pre-Python `PATTERN_AFFECTATION` still matches.
+ * Classify one raw source line: upstream's classifier since the Python
+ * preprocessor (0537b558644). `!$x = 1` is `AFFECTATION`; `!x = 1`, `!def f():`
+ * and `!f(1)` are `PYTHON`, which `TContext` runs from a chunk
+ * (`TContext.java:353-367`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/text/TLineType.java:149-269
  */
-export function getFromLineWithPython(s: string): TLineTypeWithPython {
+export function getFromLineInternal(s: string): TLineType {
   if (PATTERN_COMMENT_SIMPLE1.test(s) || PATTERN_COMMENT_SIMPLE2.test(s)) return 'COMMENT_SIMPLE';
   if (PATTERN_COMMENT_LONG_START.test(s) && !s.includes("'/")) return 'COMMENT_LONG_START';
   if (!s.includes('!')) return 'PLAIN';
   if (s.startsWith(PYTHON_MARKER)) return 'PYTHON';
   if (startsWithInterpolation(s)) return 'PLAIN';
-  return exclamationWithPython(s);
+  return exclamationCascade(s);
 }
 
-/** The `!` half of {@link getFromLineWithPython}, from `PATTERN_LEGACY_DEFINE` on (TLineType.java:170-269). */
-function exclamationWithPython(s: string): TLineTypeWithPython {
+/** The `!` half of {@link getFromLineInternal}, from `PATTERN_LEGACY_DEFINE` on (TLineType.java:170-269). */
+function exclamationCascade(s: string): TLineType {
   const define = cascadeMatch(s, 0, AFFECTATION_INDEX);
   if (define !== undefined) return define;
   if (isLegacyAffectation(s)) return 'AFFECTATION';
   if (isKeywordLine(s) || isDecoratorLine(s)) return 'PYTHON';
-  const directive = cascadeMatch(s, AFFECTATION_INDEX + 1, EXCLAMATION_CASCADE.length);
+  const directive = cascadeMatch(s, AFFECTATION_INDEX, EXCLAMATION_CASCADE.length);
   if (directive !== undefined) return directive;
   return isStatementLine(s) ? 'PYTHON' : 'PLAIN';
 }
@@ -231,10 +198,11 @@ function cascadeMatch(s: string, from: number, to: number): TLineType | undefine
 /** Marker put at the start of a collapsed Python chunk.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/text/TLineType.java:71 */
 export const PYTHON_MARKER = '!python\n';
+/** The directive that opens a Python block, the first line of {@link PYTHON_MARKER}. @see PythonChunks.java:62 */
+export const PYTHON_START = PYTHON_MARKER.trimEnd();
 
-/** Where upstream's `PythonLine.isLegacyAffectation` replaced the pre-Python `PATTERN_AFFECTATION`
- * (TLineType.java:179-183). */
-const AFFECTATION_INDEX = EXCLAMATION_CASCADE.findIndex(([, type]) => type === 'AFFECTATION');
+/** Where `PythonLine.isLegacyAffectation` sits in the cascade: right after `AFFECTATION_DEFINE` (TLineType.java:179-183). */
+const AFFECTATION_INDEX = EXCLAMATION_CASCADE.findIndex(([, type]) => type === 'AFFECTATION_DEFINE') + 1;
 
 /** @see ~/git/plantuml/.../text/TLineType.java#isQuote */
 export function isQuote(ch: string): boolean {

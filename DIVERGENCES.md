@@ -800,7 +800,10 @@ unfiltered development build, so it prints the placeholder `$version$`.
 **This port:** the default `TimEnvironment` answers `versionString()`
 (`src/core/version.ts`, `VERSION`, kept equal to `package.json#version` by
 `tests/unit/core/version.test.ts`), so `%version()` prints `0.2.0`. A host can
-still inject another answer through the seam.
+still inject another answer through the seam. The Python constant `puml.version`
+reads the same seam (`TContextPython` passes `getVersionString()`), so it prints
+what `%version()` prints, as upstream's reads the same `Version.versionString()`
+through `PLANTUML_VERSION` (`preproc/Defines.java:70`, `tim/TContext.java:422`).
 
 **Rows**, each ledgered in `oracle/accepted-divergences.json` under this ruling:
 
@@ -887,6 +890,83 @@ port-local bound with ~2x headroom below that ceiling, so the failure is
 deterministic and names the line on every engine. **Cost:** a legitimate
 recursion 257–~1000 deep that the jar renders is refused here (it already
 failed past ~546 before this bound). **Category:** limitation.
+
+### Python: strings have no identity — `is` and the memory limit (runtime-forced)
+
+**Upstream:** `sanskrit/Memory.java:111-117` counts each `String` object of 16
+characters or more once per object, through an `IdentityHashMap` (line 113):
+two equal texts built apart count twice, one shared text counts once.
+
+**This port:** `src/core/sanskrit/Memory.ts` `visit_string` keys the `seen` set
+on the string value, so equal texts of 16 characters or more count once however
+they were built. A program holding many separately built copies of one long
+string (300k copies, measured in the #214 review) gets no `MemoryError` where
+the jar raises one.
+
+The same cause reaches `is`: `sameObject` (`src/core/sanskrit/PyOps-compare.ts`)
+is `===`, so two equal bare strings are the same object here, where the jar's
+`PyOps.java:427-433` (`a == b` on two `String` objects) tells strings built
+apart from each other. A `PyStr` keeps its identity, as in Java.
+
+**Why:** JS strings are values with no identity; no host API can tell two equal
+strings apart. Counting every reference instead would overcount `[s]*n`, which
+the jar counts once, so either choice differs from the jar somewhere; counting
+once can only lower the total. Maintainer rulings 2026-12-10 (#214 review:
+memory counting; F33: `is`).
+**Category:** runtime-forced.
+
+### Python `math`: last-digit differences from the JDK (runtime-forced)
+
+**Upstream:** `sanskrit/MathLib.java` calls `java.lang.Math` (`sin`, `cos`,
+`tan`, `log`, `cosh`, `tanh` :66, `acos` :157, `atan2` :193, `pow` :201-216,
+...), and the `**` operator calls `Math.pow` too (`PyInt.java:105` for an int
+base and a negative exponent, `PyOps.java:199-203` for floats). On JDK 21,
+`asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `expm1` and `log1p` delegate to
+`StrictMath`, which is fdlibm on every JVM (`Math.java:240,258,279,2670,2698,
+2738,2806,2843`). `sin`, `cos`, `tan`, `exp`, `log`, `log10`, `atan2` and `pow`
+are `@IntrinsicCandidate` (`Math.java:184-750`): HotSpot may replace them per
+CPU, so the jar's own last bit can vary with the JVM (on aarch64 macOS only
+`sin` and `cos` were measured to differ from `StrictMath`).
+
+**This port:** `src/core/sanskrit/MathLib.ts` calls the JDK's fdlibm, ported
+statement for statement, for `hypot` (`FdLibm.ts`) and for the eight
+`StrictMath` functions (`FdLibm-trig.ts`, `FdLibm-hyperbolic.ts`,
+`FdLibm-log1p-expm1.ts`, with `FdLibm-exp.ts` for the `exp` that `sinh` and
+`cosh` use). `tests/unit/core/sanskrit/FdLibm.jdk.test.ts` checks them bit for
+bit against JDK 21 over 7902 inputs. The intrinsic candidates call JS `Math`,
+whose last bit depends on V8's platform: Node 26.15.0 gives the JDK's value for
+some inputs on linux-x64 and not on darwin-arm64 (PR #346 CI). Over 5218
+inputs, JS and JDK 21 differed in the last bit on sin 197, cos 182, tan 37,
+log 11 and a few others. `tests/unit/core/sanskrit/MathLib.ulp.test.ts` pins 8
+rows on darwin-arm64, where they were measured, and elsewhere checks that the
+port prints the pinned value or the JDK's. No fixture reaches one. The `**`
+operator (`PyInt.ts`, `PyOps-numbers.ts`) and `math.pow` and `atan2` differ the
+same way, because JS `Math.pow` and its siblings are not fdlibm: `(-7) ** -2`
+is `0.02040816326530612` here and `0.020408163265306124` in the jar,
+`math.pow(1e10, -2.0)` is `1e-20` here and `1.0000000000000001e-20` there, and
+18 of 1300 random float powers differ (the #214 review's differential run).
+
+**Why:** for the intrinsic candidates the runtime supplies the math routines,
+and the jar's own value varies with the JVM, so no single value is the target.
+Porting fdlibm for every function was declined (maintainer ruling 2026-12-10,
+#214 review); the eight functions whose jar value is the same on every JVM were
+then ported (maintainer ruling 2026-12-11, PR #346), after CI showed V8's value
+for them depends on the platform.
+**Category:** runtime-forced.
+
+### Python: Unicode 17 character data, not the JDK's Unicode 15 (runtime-forced)
+
+**Upstream:** `Character.isLetter`, `isDigit`, case mapping and the other
+predicates `sanskrit` uses read the JDK's tables: Unicode 15.0 on JDK 21.
+
+**This port:** the same predicates read the JS runtime's tables (Unicode 17 on
+Node 26). They differ on 9733 code points assigned after 15.0, on U+0295 and
+U+1171E, and on 55 case mappings in newly cased scripts. No fixture reaches
+them.
+
+**Why:** the runtime supplies the Unicode data, and the jar's answer also changes
+with the JDK it runs on. Maintainer ruling 2026-12-10 (#214 review).
+**Category:** runtime-forced.
 
 ## Descriptive diagrams
 
@@ -1558,7 +1638,7 @@ is geometric — the image size and the title and box sizes and x/y it shifts �
 
 ### ~~Rows pinned to unreleased upstream fixes (plantuml/plantuml#3030, #3032)~~ — RETIRED (re-pin to b066ee08c, 2026-11-23)
 
-Upstream merged all three fixes: #3030 (`3a4d96cb3`), #3031 (`93ebfacc5`) and #3032 (`fe547cc6f`, the merged form of #3033). The oracle jar is now built from upstream master b066ee08c plus the five seam commits, so every row that took its oracle from a patched fork build is an ordinary conformant row under the pinned jar. The port mirrors the merged forms (`ChartNumber`, `ChartAxis#withNiceRange`, `checkRange`, `checkAutomaticRanges`; `PythonLine`, `PythonChunks`, `TContextPython`). The five Python rows the #3032 fix does not change, `sequence/femixi-54`, `sequence/sarico-38`, `unknown/zarelu-57`, `usecase/zoriso-46` and `class/delaja-41`, stay pinned under #214 (the Python preprocessor is unported).
+Upstream merged all three fixes: #3030 (`3a4d96cb3`), #3031 (`93ebfacc5`) and #3032 (`fe547cc6f`, the merged form of #3033). The oracle jar is now built from upstream master b066ee08c plus the five seam commits, so every row that took its oracle from a patched fork build is an ordinary conformant row under the pinned jar. The port mirrors the merged forms (`ChartNumber`, `ChartAxis#withNiceRange`, `checkRange`, `checkAutomaticRanges`; `PythonLine`, `PythonChunks`, `TContextPython`).
 
 ### Chronology draws, though the jar has no such diagram
 

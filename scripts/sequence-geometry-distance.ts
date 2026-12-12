@@ -44,9 +44,10 @@
  * measures the working tree and prints the totals; `--snapshot <path>` also
  * writes the snapshot JSON there, and `--compare <baseline.json>` also prints
  * the per-attribute and per-fixture movement against that baseline. Rendering
- * writes to stdout (`!log` reaches `console.info`,
- * `src/core/tim/EaterLog.ts:35`), so machine-readable output is delimited by
- * `JSON_BEGIN`/`JSON_END` exactly as the adjudicator's is.
+ * may write to stdout (any renderer `console.log`/`info`; `!log` now goes to
+ * `console.error` through `EaterLog.write`, `src/core/tim/EaterLog.ts`), so
+ * machine-readable output is delimited by `JSON_BEGIN`/`JSON_END` exactly as
+ * the adjudicator's is.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

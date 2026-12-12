@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-05T03:53:41.868Z",
-  "measuredAgainstCommit": "44cf019dd",
+  "generatedAt": "2026-12-10T04:58:15.863Z",
+  "measuredAgainstCommit": "1ab8e9d98",
   "type": "usecase",
   "measurer": "deterministic",
   "fixtures": [
@@ -560,8 +560,8 @@
     {
       "slug": "zoriso-46-vata931",
       "status": "ok",
-      "diffCount": 0,
-      "bucket": "0"
+      "diffCount": 5,
+      "bucket": "4-10"
     },
     {
       "slug": "zotiru-33-legi180",

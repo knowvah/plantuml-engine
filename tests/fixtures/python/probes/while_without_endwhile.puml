@@ -1,0 +1,6 @@
+@startuml
+!$i = 0
+!while $i < 2
+!$i = $i + 1
+Alice -> Bob : hi
+@enduml

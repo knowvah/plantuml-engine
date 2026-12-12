@@ -37,3 +37,11 @@ planning/
 src/core/themes-builtin-a-m.ts
 src/core/themes-builtin-p-v.ts
 src/core/openiconic-glyphs-data.ts
+
+# Upstream's Python tests copied byte-for-byte at the oracle pin (ppp T1, D10):
+# `measurements/import-fixtures.mjs` rewrites these two trees (its copy list),
+# and a script's `.out` is CPython's output, so reformatting one changes the
+# oracle. The rest of tests/fixtures/python/ is ours (the make-*.mjs
+# generators, the sha manifests) and is formatted like any other source.
+tests/fixtures/python/scripts/
+tests/fixtures/python/vega/

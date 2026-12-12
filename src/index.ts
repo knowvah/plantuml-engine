@@ -27,7 +27,7 @@ import { inheritingRenderFn, takePendingPrevious, withPrevious } from './core/ne
 import { DiagramRefusal, emptySvg, errorSvg, preprocessorErrorSvg, welcomeSvg } from './core/error/error-diagrams.js';
 import { parseOptionsOf, resolveMeasurer, type RenderOptions } from './core/render-options.js';
 import {
-  clockOfOptions,
+  injectedSeamsOf,
   isJarCompatibleStyleInput,
   sourceDescriptionOf,
   withSourceDescription,
@@ -349,7 +349,7 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
     const blocks = buildBlockUmls(source, {
       includeStore: options?.includeStore,
       filename: options?.filename,
-      clock: clockOfOptions(options),
+      ...injectedSeamsOf(options),
       sourceDescription: sourceDescriptionOf(options),
     });
     if (blocks.length === 0) return [welcomeSvg(options)];
@@ -388,7 +388,7 @@ export async function render(source: string, options?: RenderOptions): Promise<s
     const blocks = buildBlockUmls(source, {
       includeStore,
       filename: options?.filename,
-      clock: clockOfOptions(options),
+      ...injectedSeamsOf(options),
     });
     if (blocks.length === 0) return welcomeSvg(options);
 
@@ -409,7 +409,7 @@ export async function renderPages(source: string, options?: RenderOptions): Prom
     const blocks = buildBlockUmls(source, {
       includeStore,
       filename: options?.filename,
-      clock: clockOfOptions(options),
+      ...injectedSeamsOf(options),
     });
     const first = blocks[0];
     if (first === undefined) return [welcomeSvg(options)];
@@ -448,7 +448,7 @@ async function renderRawBlock(raw: RawBlock, options: RenderOptions | undefined)
   const text = raw.lines.map((s) => s.getString()).join('\n');
   try {
     const includeStore = await prepareIncludeStore(text, options);
-    return await renderBlock(buildBlockUml(raw, { includeStore, clock: clockOfOptions(options) }), options);
+    return await renderBlock(buildBlockUml(raw, { includeStore, ...injectedSeamsOf(options) }), options);
   } catch (err) {
     return errorSvg(text, err, options);
   }

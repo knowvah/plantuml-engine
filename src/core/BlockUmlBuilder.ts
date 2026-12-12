@@ -76,6 +76,8 @@ export interface RawBlock {
   readonly suffix: string;
   /** `@start` line, interior, `@end` line -- the block's own lines, unprocessed. */
   readonly lines: readonly StringLocated[];
+  /** The lines of the YAML header, separators excluded (`getYamlHeader`): what Python reads as `puml.metadata`. */
+  readonly yamlHeader: readonly StringLocated[];
 }
 
 interface BlockUmlBase {
@@ -196,7 +198,7 @@ function splitRawBlocks(lines: readonly StringLocated[]): RawBlock[] {
 
     if (isEndDirective(line) && current !== undefined) {
       if (paused) current.push(s);
-      blocks.push({ suffix, lines: removeYamlHeader(current) });
+      blocks.push({ suffix, lines: removeYamlHeader(current), yamlHeader: getYamlHeader(current) });
       current = undefined;
       paused = false;
     }
@@ -223,8 +225,7 @@ function yamlHeaderEnd(input: readonly StringLocated[]): number {
  *
  * Upstream's `BlockUml` constructor hands it to `TimLoader#setYamlHeader`
  * (`BlockUml.java:145-155`), whose one reader is the Python preprocessor
- * (`TContext#parseYamlHeader`, TContext.java:420-440) -- not in this port
- * (issue #214), so nothing here calls it yet.
+ * (`TContext#parseYamlHeader`, TContext.java:431-453): `buildBlockUml` does the same.
  * @see ~/git/plantuml/.../preproc/ReadLineWithYamlHeader.java:98-107
  */
 export function getYamlHeader(input: readonly StringLocated[]): StringLocated[] {
@@ -253,7 +254,8 @@ function removeYamlHeader(input: StringLocated[]): StringLocated[] {
  * `IncludeStore` is ready, rather than re-splitting the whole document.
  */
 export function buildBlockUml(raw: RawBlock, options?: PreprocessOptions): BlockUml {
-  const outcome = preprocessLinesOrError(raw.lines, undefined, options);
+  // upstream: `timLoader.setYamlHeader(yamlHeader)` before `timLoader.load(rawSource)` (BlockUml.java:152-155)
+  const outcome = preprocessLinesOrError(raw.lines, undefined, { ...options, yamlHeader: raw.yamlHeader });
   if (!outcome.ok) return { ok: false, suffix: raw.suffix, rawSource: raw.lines, failure: outcome.failure };
 
   const interior = interiorOf(outcome.result.lines, outcome.result.linePositions);

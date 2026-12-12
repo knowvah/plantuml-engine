@@ -3,20 +3,33 @@
  * Every line given here is already known to contain a `!`; the rules are those
  * of section 6 of upstream's PYTHON_PREPROCESSOR.md.
  *
- * This port has no Python preprocessor (#214). The class is ported for the
- * routing the legacy preprocessor still does: which `!name = value` lines are
- * legacy affectations (`TLineType.java:179`), which lines upstream groups into
- * Python chunks (`TLineType.java:182-266`, `PythonChunks.java`), and which of
- * those chunks the fix proposed for plantuml/plantuml#3032 runs as legacy
- * (`TContext.java:473`). `unescapeBang` belongs to the Python interpreter's
- * text lines and is not ported.
+ * It tells which `!name = value` lines are legacy affectations
+ * (`TLineType.java:179`), which lines upstream groups into Python chunks
+ * (`TLineType.java:182-266`, `PythonChunks.java`), which of those chunks the
+ * plantuml/plantuml#3032 fix runs as legacy (`TContext.java:473`), and how a
+ * `!!text` line is unescaped (`unescapeBang`, used by `PythonChunks`).
  *
- * Line numbers are upstream's at 908fb9df265 (the #3032 fix).
+ * Line numbers are upstream's at b066ee08c (the oracle pin).
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/text/PythonLine.java
+ * @see PythonLine.java:35-232
  */
 import { isJavaWhitespaceAt } from '../java-whitespace.js';
 import { isLetterOrEmojiOrUnderscoreOrDigit } from '../tim/TLineType.js';
+import { isSurrogate } from '../utf16.js';
+
+/**
+ * The escape of a text line that starts with "!" (section 8 of
+ * PYTHON_PREPROCESSOR.md): "!!important" is the text "!important". The first
+ * "!" is removed when the line starts, after its blanks, with "!!" not
+ * followed by "{" ("!!{" is the escape of an interpolation, which gives "!{"
+ * by itself). Any other line is returned as it is.
+ * @see PythonLine.java:52-64 `unescapeBang`
+ */
+export function unescapeBang(s: string): string {
+  const i = skipSpaces(s, 0);
+  if (!s.startsWith('!!', i) || s.startsWith('!!{', i)) return s;
+  return s.substring(0, i) + s.substring(i + 1);
+}
 
 /** True for a text line that starts with the escape "!!".
  * @see PythonLine.java:66-70 `startsWithEscapedBang` */
@@ -218,7 +231,7 @@ function skipSpaces(s: string, from: number): number {
 /** `Character.isLetter(ch) || ch == '_' || Character.isSurrogate(ch)`, on one UTF-16 unit. */
 function isIdentifierStart(ch: string): boolean {
   const code = ch.charCodeAt(0);
-  return /\p{L}/u.test(ch) || ch === '_' || (code >= 0xd800 && code <= 0xdfff);
+  return /\p{L}/u.test(ch) || ch === '_' || isSurrogate(code);
 }
 
 function identifierEnd(s: string, from: number): number {

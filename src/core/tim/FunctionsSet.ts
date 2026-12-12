@@ -52,6 +52,28 @@ export class FunctionsSet {
   /** Java `null` (no function currently being declared) -> `undefined`. */
   private pending: TFunctionImpl | undefined;
 
+  /**
+   * Names that a legacy function, procedure or !define may not take: the Python macros of the diagram.
+   * Java `null` -> `undefined`.
+   * @see FunctionsSet.java:114-121 `ReservedNames`, `reservedNames`, `setReservedNames` at b066ee08c
+   */
+  private reservedNames: ((name: string) => boolean) | undefined;
+
+  /** @see FunctionsSet.java:121-123 `setReservedNames` at b066ee08c */
+  setReservedNames(reservedNames: (name: string) => boolean): void {
+    this.reservedNames = reservedNames;
+  }
+
+  /**
+   * @throws EaterException (thrown, not returned) when the name is a Python macro.
+   * @see FunctionsSet.java:125-129 `checkNotReserved` at b066ee08c
+   */
+  private checkNotReserved(signature: TFunctionSignature, s: StringLocated): void {
+    const name = signature.getFunctionName();
+    if (this.reservedNames?.(name) === true)
+      throw new EaterException(`'${name}' is already a Python macro of the diagram`, s);
+  }
+
   /** @see FunctionsSet#getFunctionSmart */
   getFunctionSmart(searched: TFunctionSignature): TFunction | undefined {
     const func = this.functions.get(signatureKey(searched));
@@ -117,6 +139,7 @@ export class FunctionsSet {
     const legacyDefine = new EaterLegacyDefine(s);
     legacyDefine.analyze(context, memory);
     const func = legacyDefine.getFunction();
+    this.checkNotReserved(func.getSignature(), s); // FunctionsSet.java:186
     // Upstream deliberately inlines the three `addFunction` steps here rather
     // than calling `addFunction` -- a LEGACY_DEFINE must NOT go through
     // `finalizeEnddefinelong`. Preserved verbatim.
@@ -131,6 +154,7 @@ export class FunctionsSet {
 
     const legacyDefineLong = new EaterLegacyDefineLong(s);
     legacyDefineLong.analyze(context, memory);
+    this.checkNotReserved(legacyDefineLong.getFunction().getSignature(), s); // FunctionsSet.java:199
     this.pending = legacyDefineLong.getFunction();
   }
 
@@ -155,6 +179,7 @@ export class FunctionsSet {
   /** The shared tail of `executeDeclareReturnFunction` / `executeDeclareProcedure`
    * -- upstream duplicates it verbatim in both methods. */
   private declare(func: TFunctionImpl, finalFlag: boolean, s: StringLocated): void {
+    this.checkNotReserved(func.getSignature(), s); // FunctionsSet.java:212,236
     const declaredSignature = signatureKey(func.getSignature());
     const previous = this.functions.get(declaredSignature);
     if (previous !== undefined && (finalFlag || this.functionsFinal.has(declaredSignature)))
