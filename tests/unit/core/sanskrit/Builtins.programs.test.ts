@@ -33,8 +33,12 @@ function runLikeJava(source: string): string {
   return out;
 }
 
-/** Some cases allocate up to the memory limit on purpose (20 million items): about 5 s here. */
-const CASE_TIMEOUT_MS = 60_000;
+/**
+ * Some cases run up to a limit on purpose: `str-method-memory-limits` appends to a list until `PyOps.MAX_LIST`
+ * (1 << 24), 16.8 million interpreted iterations: 11.5 s without coverage on an aarch64 Mac. The CI shards run under V8
+ * coverage, where it took 57.2 s and then over 60 s (PR #346); the limit leaves four times that.
+ */
+const CASE_TIMEOUT_MS = 240_000;
 
 describe('programs against the upstream interpreter', () => {
   it.each(BUILTIN_CASES.map((c) => [c.name, c] as const))(
