@@ -21,6 +21,12 @@ export interface Row {
   readonly expected: { readonly steps: readonly StepResult[]; readonly warnings: readonly string[] };
 }
 
+/**
+ * The time a case gets. The `step limit` cases run `MAX_STEPS` (PythonRunner.ts) interpreter steps:
+ * 0.7 s alone, over vitest's 5 s default in a full suite on a busy machine.
+ */
+export const CASE_TIMEOUT_MS = 120_000;
+
 export const ROWS = JSON.parse(
   readFileSync(new URL('./python-runner.expected.json', import.meta.url), 'utf8'),
 ) as Row[];

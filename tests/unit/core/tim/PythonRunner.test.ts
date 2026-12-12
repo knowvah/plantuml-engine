@@ -15,7 +15,7 @@ import { createDefaultTimEnvironment, type TimEnvironment } from '../../../../sr
 import { EaterExceptionMessage, PythonRunner, type PythonRunnerInit } from '../../../../src/core/tim/PythonRunner.js';
 import { StringLocated } from '../../../../src/core/tim/StringLocated.js';
 import { LOC, NO_NAMED, fakeContext } from '../../../helpers/tim-builtin.js';
-import { ROWS, type Row, type Step, type StepResult } from './python-expected.js';
+import { CASE_TIMEOUT_MS, ROWS, type Row, type Step, type StepResult } from './python-expected.js';
 
 /** The legacy name the driver's runner knows (`RunnerDriver.runner`). */
 const LEGACY = 'legacy';
@@ -91,7 +91,7 @@ function observed(runner: PythonRunner, step: Step): StepResult {
   }
 }
 
-describe('PythonRunner against the jar classes (RunnerDriver)', () => {
+describe('PythonRunner against the jar classes (RunnerDriver)', { timeout: CASE_TIMEOUT_MS }, () => {
   it.each(ROWS.filter((r: Row) => r.group !== 'hint'))('$group: $name', (row) => {
     const warnings: string[] = [];
     const runner = new PythonRunner(init(warnings));
