@@ -23,6 +23,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { readersDirFor } from '../../scripts/build-stdlib-packages/reader-registry.js';
+import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
+import { overlappingReaderWorkerSource } from '../helpers/overlapping-reader-worker.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -95,40 +97,6 @@ function collectExit(child: ChildProcess): Promise<{ stdout: string; exitCode: n
   return new Promise((resolve) => {
     child.on('close', (exitCode) => resolve({ stdout, exitCode }));
   });
-}
-
-/**
- * "Shared reader" worker: calls `withStdlibBuildLock` with NO `mode`
- * option -- proving the HELPER's own default, not an explicit caller
- * request for shared mode. Writes its acquisition timestamp (not just a
- * sentinel) so the test can check for genuine time-window overlap between
- * two such workers, holds for `holdMs`, then releases.
- */
-function sharedReaderWorkerSource(): string {
-  return `
-import { writeFileSync } from 'node:fs';
-
-const [, , jitiModuleUrl, helperModuleUrl, lockPath, readySentinelPath, holdMsArg] = process.argv;
-const holdMs = Number(holdMsArg);
-
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-
-async function main() {
-  const { createJiti } = await import(jitiModuleUrl);
-  const { withStdlibBuildLock } = await createJiti(process.cwd()).import(helperModuleUrl);
-  withStdlibBuildLock(() => {
-    writeFileSync(readySentinelPath, String(Date.now()), 'utf8');
-    sleepSync(holdMs);
-  }, { lockPath });
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
-`;
 }
 
 // ---------------------------------------------------------------------------
@@ -291,77 +259,28 @@ describe('withStdlibBuildLock -- explicit mode override', () => {
 // ---------------------------------------------------------------------------
 
 describe('withStdlibBuildLock -- shared mode across processes (D1)', () => {
-  it('two default (no explicit mode) acquisitions in DIFFERENT processes both proceed concurrently', async () => {
-    const scratch = makeTempDir('with-stdlib-build-lock-shared-concurrent-');
-    const workerScriptPath = join(scratch, 'shared-reader.mjs');
-    writeFileSync(workerScriptPath, sharedReaderWorkerSource(), 'utf8');
-    const lockPath = join(scratch, 'shared.lock');
-    const holdMs = 400;
-    const readyA = join(scratch, 'ready-a');
-    const readyB = join(scratch, 'ready-b');
+  it(
+    'two default (no explicit mode) acquisitions in DIFFERENT processes both proceed concurrently',
+    async () => {
+      const scratch = makeTempDir('with-stdlib-build-lock-shared-concurrent-');
+      const workerScriptPath = join(scratch, 'overlapping-reader.mjs');
+      const holdLock = 'lockModule.withStdlibBuildLock(holdUntilPeer, { lockPath });';
+      writeFileSync(workerScriptPath, overlappingReaderWorkerSource(holdLock), 'utf8');
+      const lockPath = join(scratch, 'shared.lock');
+      const readyA = join(scratch, 'ready-a');
+      const readyB = join(scratch, 'ready-b');
 
-    const start = Date.now();
-    const workerA = spawnWorker(workerScriptPath, [
-      JITI_MODULE_URL,
-      HELPER_MODULE_URL,
-      lockPath,
-      readyA,
-      String(holdMs),
-    ]);
-    const workerB = spawnWorker(workerScriptPath, [
-      JITI_MODULE_URL,
-      HELPER_MODULE_URL,
-      lockPath,
-      readyB,
-      String(holdMs),
-    ]);
-    liveChildren = [workerA, workerB];
+      const workerA = spawnWorker(workerScriptPath, [JITI_MODULE_URL, HELPER_MODULE_URL, lockPath, readyA, readyB]);
+      const workerB = spawnWorker(workerScriptPath, [JITI_MODULE_URL, HELPER_MODULE_URL, lockPath, readyB, readyA]);
+      liveChildren = [workerA, workerB];
 
-    const [resultA, resultB] = await Promise.all([collectExit(workerA), collectExit(workerB)]);
-    const elapsed = Date.now() - start;
-
-    expect(resultA.exitCode).toBe(0);
-    expect(resultB.exitCode).toBe(0);
-
-    const acquiredA = Number(readFileSync(readyA, 'utf8'));
-    const acquiredB = Number(readFileSync(readyB, 'utf8'));
-
-    // Serialised acquisition would take at least 2*holdMs; concurrent
-    // holding completes in about one holdMs.
-    //
-    // Measured from the FIRST acquisition, not from `start`, and that
-    // distinction is the whole point. Each worker boots node, imports
-    // jiti, and has jiti TRANSPILE the helper module before it can
-    // acquire anything -- startup cost that has nothing to do with the
-    // lock. Timing from `start` charges that to the lock and makes the
-    // threshold a measure of the runner's CPU: this assertion read
-    // `expect(elapsed).toBeLessThan(holdMs * 1.6)` and failed on CI three
-    // consecutive runs at 660, 769 and 793 ms while passing locally at
-    // 483 ms, because startup costs ~64 ms on a 12-core dev machine and
-    // 260-390 ms on a 2-core runner -- consuming the entire 240 ms of
-    // slack the 1.6 multiplier leaves above holdMs.
-    //
-    // The concurrent phase itself is load-independent, which is what
-    // makes it the right thing to bound. Instrumented locally
-    // (`.agent-notes/shared-mode-timing-is-spawn-bound.md`): 420 ms quiet
-    // at load1 16, and 413/430/413 ms at load1 41-50, while spawn moved
-    // 64 -> 79-100 ms over the same range.
-    //
-    // Discrimination is unchanged: serialisation puts the second acquire
-    // after the first release, so this quantity becomes ~2*holdMs and
-    // still blows the same 1.6*holdMs threshold. Narrowing WHAT is timed
-    // is not a loosening -- the serialisation floor it must stay under is
-    // identical, and the overlap assertions below remain the rigorous
-    // proof in any case.
-    const firstAcquired = Math.min(acquiredA, acquiredB);
-    const concurrentPhaseMs = elapsed - (firstAcquired - start);
-    expect(concurrentPhaseMs).toBeLessThan(holdMs * 1.6);
-    // Each holder's [acquired, acquired+holdMs] window must overlap the
-    // other's -- proof neither waited for the other, with no `lockPath`-
-    // adjacent `mode` override anywhere in this worker script.
-    expect(acquiredA).toBeLessThan(acquiredB + holdMs);
-    expect(acquiredB).toBeLessThan(acquiredA + holdMs);
-  }, 20_000);
+      // Exit 0 means the worker saw its peer take the lock while it still held its own.
+      const [resultA, resultB] = await Promise.all([collectExit(workerA), collectExit(workerB)]);
+      expect(resultA.exitCode, resultA.stdout).toBe(0);
+      expect(resultB.exitCode, resultB.stdout).toBe(0);
+    },
+    LOCK_PRESSURE_BUDGET_MS,
+  );
 });
 
 // ---------------------------------------------------------------------------
