@@ -23,6 +23,7 @@ no long-lived npm token, and nobody runs `npm publish` by hand again.
 | `.github/workflows/release.yml` | Runs semantic-release, then publishes the same versions to GitHub Packages. Environment `release`. Runs on every push to `main`                                            |
 | `scripts/release/lockstep.ts`   | `set-version <v>`: every `package.json` `version`, every internal `dependencies`/`peerDependencies` range (`^<v>`), and `src/core/version.ts` `VERSION`. `order`: the publish order     |
 | `scripts/release/publish.sh`    | `npmjs` or `github`: publishes all ten in order, skipping any version already on that registry, so a failed run can be repeated                                                       |
+| `scripts/release/no-npm-plugin` | Replaces `@semantic-release/npm` (`devDependencies` and `overrides` in `package.json`). semantic-release depends on that plugin, `.releaserc.json` does not use it, and it brings a second `npm` whose bundled packages carry advisories no override can fix |
 | `publishConfig` (all ten)       | `access: public`; `registry` and `@knowvah:registry` both `https://registry.npmjs.org/` (below)                                                                                       |
 | `npm run publish:check`         | Typecheck, `build:stdlib` (which builds the root too), `npm pack --dry-run` for all ten: shows exactly what would ship                                                                 |
 | `tests/unit/scripts/release-lockstep.test.ts` | Fails if any committed manifest is off the lockstep version, has an internal range other than `^<version>`, or lacks the registry pins                                   |
@@ -171,6 +172,8 @@ npm always adds `package.json`, `README.md` and the licence file. `npm run publi
 
 - Trusted publishing requires npm 11.5.1 or newer. The workflow uses the `volta.node` pin (Node 26), which bundles a
   newer npm, and fails early if a runner ever ships an older one.
+  `publish.sh` runs that same npm: with the stub above, `npx semantic-release` has no `npm` of its own to put first on
+  the `PATH`.
 - Provenance is automatic with trusted publishing; no `--provenance` flag.
 - `npm run release` runs semantic-release locally. Do not use it: releases are cut by the workflow, which holds the
   OIDC identity.

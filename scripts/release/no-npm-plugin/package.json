@@ -1,0 +1,9 @@
+{
+  "name": "@semantic-release/npm",
+  "version": "14.0.0-stub.0",
+  "private": true,
+  "description": "Stands in for the semantic-release npm plugin this repository does not use (PUBLISHING.md).",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.js"
+}
