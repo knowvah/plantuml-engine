@@ -1,6 +1,13 @@
 # `with-stdlib-build-lock.test.ts:299` — the CI failure was measuring node
 # startup, not the lock
 
+> **Superseded 2026-12-12.** The concurrent phase below is not load-independent: timed from the first
+> acquisition, it still includes the gap between the two workers' starts. CI measured 982 ms against the
+> 640 ms limit (run 49031059347, shard 4). Locally, starting the second worker 250 ms late gives 659 ms and
+> 550 ms late gives 963 ms, with 0 ms spent waiting for the lock. The overlap assertions fail the same way
+> once the gap passes `holdMs`. Neither test compares durations now: each worker holds its lock until it
+> sees its peer holding one (`tests/helpers/overlapping-reader-worker.ts`).
+
 Diagnosed and fixed 2026-08-23. The assertion failed on **three consecutive
 CI runs** while passing locally every time.
 

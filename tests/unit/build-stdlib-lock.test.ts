@@ -46,6 +46,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { isGeneratedDirUpToDate } from '../../scripts/build-stdlib-packages.js';
 import { acquireBuildLock } from '../../scripts/build-stdlib-packages/build-lock.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
+import { overlappingReaderWorkerSource } from '../helpers/overlapping-reader-worker.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BUILD_LOCK_MODULE_URL = pathToFileURL(join(REPO_ROOT, 'scripts', 'build-stdlib-packages', 'build-lock.ts')).href;
@@ -212,9 +213,8 @@ main().catch((err) => {
 
 /**
  * stdlib-lock-sharing T1 -- "shared reader" worker: acquires the lock in
- * shared mode, writes its acquisition timestamp (not just a sentinel) to
- * `readySentinelPath` so the test can check for genuine time-window
- * overlap between two such workers, holds for `holdMs`, then releases.
+ * shared mode, writes `readySentinelPath` once it holds it, holds for
+ * `holdMs`, then releases.
  */
 function sharedReaderWorkerSource(): string {
   return `
@@ -603,48 +603,31 @@ describe('acquireBuildLock -- concurrent builders', () => {
 // ---------------------------------------------------------------------------
 
 describe('acquireBuildLock -- shared mode: concurrency (D1)', () => {
-  it('two shared acquisitions in DIFFERENT processes both proceed concurrently, neither waiting on the other', async () => {
-    const scratch = makeTempDir('build-stdlib-lock-shared-concurrent-');
-    const workerScriptPath = join(scratch, 'shared-reader.mjs');
-    writeFileSync(workerScriptPath, sharedReaderWorkerSource(), 'utf8');
-    const lockPath = join(scratch, 'shared.lock');
-    const holdMs = 400;
-    const readyA = join(scratch, 'ready-a');
-    const readyB = join(scratch, 'ready-b');
+  it(
+    'two shared acquisitions in DIFFERENT processes both proceed concurrently, neither waiting on the other',
+    async () => {
+      const scratch = makeTempDir('build-stdlib-lock-shared-concurrent-');
+      const workerScriptPath = join(scratch, 'overlapping-reader.mjs');
+      const holdLock = `
+      const release = lockModule.acquireBuildLock('unused-repo-root', { lockPath, mode: 'shared' });
+      holdUntilPeer();
+      release();`;
+      writeFileSync(workerScriptPath, overlappingReaderWorkerSource(holdLock), 'utf8');
+      const lockPath = join(scratch, 'shared.lock');
+      const readyA = join(scratch, 'ready-a');
+      const readyB = join(scratch, 'ready-b');
 
-    const start = Date.now();
-    const workerA = spawnWorker(workerScriptPath, [
-      JITI_MODULE_URL,
-      BUILD_LOCK_MODULE_URL,
-      lockPath,
-      readyA,
-      String(holdMs),
-    ]);
-    const workerB = spawnWorker(workerScriptPath, [
-      JITI_MODULE_URL,
-      BUILD_LOCK_MODULE_URL,
-      lockPath,
-      readyB,
-      String(holdMs),
-    ]);
-    liveChildren = [workerA, workerB];
+      const workerA = spawnWorker(workerScriptPath, [JITI_MODULE_URL, BUILD_LOCK_MODULE_URL, lockPath, readyA, readyB]);
+      const workerB = spawnWorker(workerScriptPath, [JITI_MODULE_URL, BUILD_LOCK_MODULE_URL, lockPath, readyB, readyA]);
+      liveChildren = [workerA, workerB];
 
-    const [resultA, resultB] = await Promise.all([collectExit(workerA), collectExit(workerB)]);
-    const elapsed = Date.now() - start;
-
-    expect(resultA.exitCode).toBe(0);
-    expect(resultB.exitCode).toBe(0);
-    // Serialised acquisition would take at least 2*holdMs; concurrent
-    // holding completes in about one holdMs plus process-spawn overhead.
-    expect(elapsed).toBeLessThan(holdMs * 1.6);
-
-    const acquiredA = Number(readFileSync(readyA, 'utf8'));
-    const acquiredB = Number(readFileSync(readyB, 'utf8'));
-    // Each holder's [acquired, acquired+holdMs] window must overlap the
-    // other's -- proof neither waited for the other to release.
-    expect(acquiredA).toBeLessThan(acquiredB + holdMs);
-    expect(acquiredB).toBeLessThan(acquiredA + holdMs);
-  }, 20_000);
+      // Exit 0 means the worker saw its peer take the lock while it still held its own.
+      const [resultA, resultB] = await Promise.all([collectExit(workerA), collectExit(workerB)]);
+      expect(resultA.exitCode, resultA.stdout).toBe(0);
+      expect(resultB.exitCode, resultB.stdout).toBe(0);
+    },
+    LOCK_PRESSURE_BUDGET_MS,
+  );
 
   it('a writer waits for a held shared lock to drain, then proceeds', async () => {
     const scratch = makeTempDir('build-stdlib-lock-shared-drain-');
