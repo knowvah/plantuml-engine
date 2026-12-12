@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { closingParentheses, closingParenthesis, splitArguments } from '../../../../src/core/tim/PythonMacros.js';
-import { ROWS, rowsOf, type Row } from './python-expected.js';
+import { CASE_TIMEOUT_MS, ROWS, rowsOf, type Row } from './python-expected.js';
 import { MiniRunner } from './python-mini-runner.js';
 
 /** A step's answer in the shape `MiniRunner` gives, or undefined when it needs the real runner. */
@@ -34,11 +34,15 @@ function withoutLine(results: Row['expected']['steps']): unknown[] {
   return results.map((r) => ('err' in r ? { err: r.err } : r));
 }
 
-describe.each(['macro', 'color'] as const)('PythonMacros / PythonColorModule: group %s', (group) => {
-  it.each(rowsOf(group).filter((r) => !r.name.includes('puml.error')))('$name', (row) => {
-    expect(viaMini(row)).toEqual(withoutLine(row.expected.steps));
-  });
-});
+describe.each(['macro', 'color'] as const)(
+  'PythonMacros / PythonColorModule: group %s',
+  { timeout: CASE_TIMEOUT_MS },
+  (group) => {
+    it.each(rowsOf(group).filter((r) => !r.name.includes('puml.error')))('$name', (row) => {
+      expect(viaMini(row)).toEqual(withoutLine(row.expected.steps));
+    });
+  },
+);
 
 // PythonMacros.java:187-191: no '\n' is written while the accumulated text is still empty, so leading empty lines vanish.
 describe('PythonMacros.call joins the lines a macro emitted', () => {
