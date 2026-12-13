@@ -122,9 +122,25 @@ their own copies; (c) defer entirely. Per-bundle license audit completed
 | `archimate` | MIT | none (pure macro lib) | **VENDOR-OK** |
 | `tupadr3` | MIT | CC BY 4.0 (Font Awesome) / MIT (Devicons) / Apache-2.0 (Material) | **VENDOR-OK, attribution required** |
 | `cloudinsight` | MIT | SIL OFL 1.1 + MIT | **VENDOR-OK, attribution required** |
-| `aws`, `awslib`, `awslib14`, `awslib10` | MIT (`LICENSE-CODE`) | CC BY-ND 2.0 (`LICENSE`) | **VENDOR-OK — verbatim only, attribution + license text required** |
+| `awslib`, `awslib14`, `awslib10` | MIT (`LICENSE-CODE`) | CC BY-ND 2.0 (`LICENSE`) | **VENDOR-OK — verbatim only, attribution + license text required** |
+| `aws` (legacy v1; row corrected 2026-12-13) | MIT, (c) 2015 Chris Passarello ([milo-minderbinder/AWS-PlantUML](https://github.com/milo-minderbinder/AWS-PlantUML)) | Not confirmed: sprites generated from Amazon's "AWS Simple Icons" set, no separate licence found | **VENDOR-OK by maintainer ruling on #226** |
 | `bootstrap` (added 2026-07-13) | — | MIT (Bootstrap Icons, twbs/icons, per stdlib metadata v1.13.1) | **VENDOR-OK** |
 | `cloudogu` (added 2026-07-13) | — | MIT (cloudogu/plantuml-cloudogu-sprites; stdlib metadata license field is empty but the source repo is MIT) | **VENDOR-OK** |
+
+### `aws` v1 — CORRECTED 2026-12-13
+
+The table used to list `aws` with `awslib*`, under the CC BY-ND 2.0 licence of
+`awslabs/aws-icons-for-plantuml`. That was wrong: the two share a name, not a
+source. `assets/stdlib.manifest.json` gives `aws` the source
+https://github.com/milo-minderbinder/AWS-PlantUML, whose `LICENSE` is MIT,
+(c) 2015 Chris Passarello. Its README says the sprites were generated from
+Amazon's "AWS Simple Icons" set, version 17.10.18; no separate licence for that
+artwork was found, so its terms are not independently confirmed. The maintainer
+ruled on 2026-11-23 to publish the bundle (#226). Evidence:
+`plans/stdlib-aws-v1/decisions.md` D2.
+
+Everything below, "AWS — CORRECTED 2026-07-12" included, is about `awslib*`
+only, even where it says `aws`.
 
 ### AWS — CORRECTED 2026-07-12
 

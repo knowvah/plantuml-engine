@@ -3,6 +3,8 @@
 // (scripts/oracle-render.sh; plans/playground-stdlib/decision-journal.md, T1).
 import { test, expect, type Page } from '@playwright/test';
 
+import { AWS_V1_DIAGRAM } from '../helpers/aws-v1-diagram.js';
+import { DOCS_SITE_URL } from '../helpers/docs-site.js';
 import { FIRST_LOAD_TIMEOUT_MS, openWith, PLAYGROUND_URL, TEST_TIMEOUT_MS } from '../helpers/playground.js';
 
 const RENDER_SYNC_GUARD = 'not supported in renderSync';
@@ -33,27 +35,12 @@ const AWSLIB14_DIAGRAM = `@startuml
 SimpleStorageService(site, "www.insecurity.co", "")
 @enduml`;
 
-// The issue's exact repro. Legacy `aws` v1 is in no workspace package (si5b D2,
-// plans/si5b-stdlib/decisions.md:22-26), so the playground cannot serve it.
 // archimate is registered (D1), but the include prefetch walk fails on the
 // relative include in Archimate.puml's dead `!if ($ARCH_LOCAL)` branch, so the
 // library draws its include error page (knowvah/plantuml-engine#228).
 const ARCHIMATE_DIAGRAM = `@startuml
 !include <archimate/Archimate>
 archimate #LightGreen "Competency" as SMC <<strategy-resource>>
-@enduml`;
-
-const AWS_V1_DIAGRAM = `@startuml
-!include <aws/common>
-!include <aws/Storage/AmazonS3/AmazonS3>
-!include <aws/Storage/AmazonS3/bucket/bucket>
-
-AMAZONS3(s3) {
-    BUCKET(site,www.insecurity.co)
-    BUCKET(logs,logs.insecurity.co)
-}
-
-site .r.> logs : events
 @enduml`;
 
 // The C4 chunk: `c4.js` on the dev server (packages/stdlib/generated/c4.js),
@@ -103,13 +90,29 @@ test.describe('playground stdlib includes', () => {
     await expect(page.locator('.pu-error')).toContainText("Failed to load the 'c4' stdlib bundle");
   });
 
-  // Needs a maintainer ruling on packaging or serving legacy `aws` v1
-  // (plans/playground-stdlib decisions.md D1; knowvah/plantuml-engine#226).
-  test.fixme('draws the issue repro (legacy aws v1)', async ({ page }) => {
+  test('draws the issue repro (legacy aws v1)', async ({ page }) => {
     await openWith(page, AWS_V1_DIAGRAM);
     await expect(drawnLabel(page, 'www.insecurity.co')).toHaveCount(1);
     await expect(drawnLabel(page, 'logs.insecurity.co')).toHaveCount(1);
   });
+
+  // stdlib-aws holds two bundles under different licences: awslib14's artwork
+  // is CC BY-ND 2.0 and aws v1 is MIT (plans/stdlib-aws-v1/decisions.md D5).
+  for (const { bundle, own, other } of [
+    { bundle: 'aws', own: 'Copyright (c) 2015 Chris Passarello', other: 'Creative Commons' },
+    { bundle: 'awslib14', own: 'Creative Commons Attribution-NoDerivs 2.0', other: 'Chris Passarello' },
+  ]) {
+    test(`serves the ${bundle} bundle with its own licence`, async ({ request }) => {
+      const license = await request.get(`${DOCS_SITE_URL}/stdlib/${bundle}/LICENSE`);
+      expect(license.status()).toBe(200);
+      expect(await license.text()).toContain(own);
+      expect(await license.text()).not.toContain(other);
+
+      const index = await request.get(`${DOCS_SITE_URL}/stdlib/${bundle}/LICENSES.md`);
+      expect(index.status()).toBe(200);
+      expect(await index.text()).toContain('# Licenses — @knowvah/plantuml-stdlib-aws');
+    });
+  }
 
   // Needs a ruling on the include prefetch walk (knowvah/plantuml-engine#228).
   test.fixme('draws an archimate bundle diagram', async ({ page }) => {

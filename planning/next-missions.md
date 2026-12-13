@@ -80,13 +80,19 @@ Follow-ons:
 1. **D7 question on #182** (review comment, not a block): should `version` adopt rulings 2-4 so it prints the same Graphviz block as `testdot`, as upstream's two pages do?
 2. **`build-authored-baseline.mts` lags `authored-baseline.json`** (`.agent-notes/vkt-T2a.md`): its SPECS still carry pre-rename reasons and listsprite's pre-port `parityGap`, and `cov-refuse-about`, `cov-charlie-leading-tab`, `cov-noise-not-noise` measure 5 against pins 7/6/7 (already at the base). Bring SPECS up to the JSON and re-pin before the next full `--write`.
 
+## stdlib-aws-v1 (sa1) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #226; per-task history on the local tag `stdlib-aws-v1/pre-squash`)
+
+`@knowvah/plantuml-stdlib-aws` ships the legacy `aws` (v1) bundle as `./aws.remote` (`awsRemote`, 1313 files, byte for byte), re-exported by `-stdlib-all` and `-all`; the docs playground serves it at `/stdlib/aws/` and draws #172's own repro. **Licence: MIT**, (c) 2015 Chris Passarello (milo-minderbinder/AWS-PlantUML), not the CC BY-ND 2.0 that #226 assumed (that is `awslib*`, from awslabs); the terms of the icon artwork, Amazon's "AWS Simple Icons", are not confirmed. The package goes from 8.3 MB to 122.2 MB unpacked (7.2 MB download), capped by a test at 140 MiB because jsDelivr stops at 150 MB. `docs-site` `dist/` is 154 MB. No `src/` change. Brief: `plans/stdlib-aws-v1/`.
+
+Follow-ons: none filed. `.agent-notes/sa1-T5.md` lists two stale statements in other packages.
+
 ## playground-stdlib (ps) — DONE 2026-11-21 (one commit on `feature/parity-queue`, #172; per-task history on the local tag `playground-stdlib/pre-squash`)
 
 `!include <bundle/…>` works in the docs playground for every bundle the workspace stdlib packages ship (`C4`, `archimate`, `cloudinsight`, `cloudogu`, `bootstrap`, `bootstrap1.13.1`, `awslib14`, `awslib`, `tupadr3`). `docs-site/.vitepress/theme/playground-render.ts` builds a `stdlibRegistry` of static `import()` thunks, and a sequencer awaits `prepareIncludeStore` then calls `renderSync`, dropping superseded results; `StdlibChunkLoadError` goes to the error pane. `npm run docs:stdlib` copies the remote bundles' assets, with their licence files, to `/stdlib/<bundle>/`. `docs.yml` and the `e2e` job restore the vendored stdlib and run `build:stdlib` (unverified until CI runs). No `src/` change; `dist/*.d.ts` identical. Each stdlib bundle is its own lazy chunk (entry chunk +22.8 KB); the site grows by 37 MB of `/stdlib/` assets.
 
 Follow-ons:
 
-1. **Legacy `aws` v1** (the issue's own repro) is in no package: ruling #226 (package it as a remote manifest, or keep it deferred). e2e `test.fixme`.
+1. ~~**Legacy `aws` v1** (the issue's own repro) is in no package~~: done 2026-12-13 by sa1 (#226), entry above; its e2e case is a `test`.
 2. **Jar-internal sprites and emoji** draw without artwork in the browser: `assetStore` is synchronous and nothing prefetches those assets (#227, D5 verdict "needed", measured 9/9/1 diffs → 0).
 3. **`archimate` via `render()`/`prepareIncludeStore`** errors: the prefetch walk fetches the relative include in `Archimate.puml`'s dead `!if ($ARCH_LOCAL)` branch and treats the failure as fatal (`src/core/include-resolver.ts:313`, `:364`). Ruling #228 on the walk's error contract. e2e `test.fixme`.
 

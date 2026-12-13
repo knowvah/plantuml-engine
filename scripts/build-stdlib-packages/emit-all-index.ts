@@ -9,8 +9,8 @@
  * re-export list is explicit and enumerated by name (auditable, and pinnable
  * by `tests/unit/stdlib-all-exports.test.ts`) rather than `export *`:
  * `stdlib`'s five eager bundles (six export bindings -- `bootstrap` carries
- * both the alias and its `bootstrap1_13_1` target) plus the three remote
- * manifests `awslib14Remote`, `awslibRemote`, `tupadr3Remote`.
+ * both the alias and its `bootstrap1_13_1` target) plus the four remote
+ * manifests `awslib14Remote`, `awslibRemote`, `awsRemote`, `tupadr3Remote`.
  */
 
 const GENERATED_HEADER =
@@ -21,7 +21,7 @@ function reExportAllLines(): string {
   return (
     'export { c4, archimate, cloudinsight, cloudogu, bootstrap, bootstrap1_13_1 } ' +
     "from '@knowvah/plantuml-stdlib';\n" +
-    "export { awslib14Remote, awslibRemote } from '@knowvah/plantuml-stdlib-aws';\n" +
+    "export { awslib14Remote, awslibRemote, awsRemote } from '@knowvah/plantuml-stdlib-aws';\n" +
     "export { tupadr3Remote } from '@knowvah/plantuml-stdlib-tupadr3';\n"
   );
 }

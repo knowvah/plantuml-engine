@@ -19,6 +19,7 @@ const renderTimeEl = getEl<HTMLDivElement>('render-time');
 const themeEl = getEl<HTMLSelectElement>('theme');
 
 let debounceTimer = 0;
+let editorTouched = false;
 
 async function doRender(): Promise<void> {
   const source = sourceEl.value;
@@ -38,6 +39,7 @@ async function doRender(): Promise<void> {
 }
 
 sourceEl.addEventListener('input', () => {
+  editorTouched = true;
   clearTimeout(debounceTimer);
   debounceTimer = window.setTimeout(() => void doRender(), 200);
 });
@@ -69,6 +71,8 @@ document.querySelectorAll('[data-type]').forEach((btn) => {
 const sequenceLoader = examples['./examples/sequence/canonical.puml'];
 if (sequenceLoader) {
   const src = await sequenceLoader();
-  sourceEl.value = src;
+  // The editor and the nav buttons are live while the example loads: keep what
+  // either put there, and keep an editor that was typed in and then cleared.
+  if (!editorTouched && sourceEl.value === '') sourceEl.value = src;
   void doRender();
 }
