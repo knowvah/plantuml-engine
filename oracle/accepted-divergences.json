@@ -235,7 +235,7 @@
       "scope": "authored utility rows (tests/fixtures/utility/, oracle/goldens/svg-utility/authored-baseline.json) -- version-family pages adapted to plantuml-engine (ruling 2026-11-13, #182)",
       "acceptedAt": "2026-11-13",
       "acceptedBy": "maintainer (ruling 2026-11-13, #182)",
-      "reason": "Maintainer ruling 2026-11-13 on #182, ruling 1: \"Inspired by, not conformant. [...] Every row is an accepted divergence, signed against this ruling.\" Measured 2026-11-21 (vkt T2a, measureAuthoredUtility): `testdot`, 23 diffs, weightedScore 29. vkt D5 testdot lines: line 1 is this port's fullDescription() where the jar prints its own (PSystemVersion.java:236); line 2 is <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" (DOT_ENGINE_VERSION) where the jar prints <b>GraphViz</b> and its dot -V answer (GraphvizUtils.java:126, ruling 2); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (35 vs 47 px). No \"dot too old\" branch (ruling 3) on either side here."
+      "reason": "Maintainer ruling 2026-11-13 on #182, ruling 1: \"Inspired by, not conformant. [...] Every row is an accepted divergence, signed against this ruling.\" Measured 2026-11-21 (vkt T2a, measureAuthoredUtility): `testdot`, 23 diffs, weightedScore 29. vkt D5 testdot lines: line 1 is this port's fullDescription() where the jar prints its own (PSystemVersion.java:237); line 2 is <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" (DOT_ENGINE_VERSION) where the jar prints <b>GraphViz</b> and its dot -V answer (GraphvizUtils.java:126, ruling 2); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (35 vs 47 px). No \"dot too old\" branch (ruling 3) on either side here."
     },
     {
       "match": {
@@ -244,7 +244,16 @@
       "scope": "authored utility rows (tests/fixtures/utility/, oracle/goldens/svg-utility/authored-baseline.json) -- version-family pages adapted to plantuml-engine (ruling 2026-11-13, #182)",
       "acceptedAt": "2026-11-13",
       "acceptedBy": "maintainer (ruling 2026-11-13, #182)",
-      "reason": "Maintainer ruling 2026-11-13 on #182, ruling 1: \"Inspired by, not conformant. [...] Every row is an accepted divergence, signed against this ruling.\" Measured 2026-11-21 (vkt T2a, measureAuthoredUtility): `TESTDOT  `, the same page, 23 diffs, weightedScore 29. vkt D5 testdot lines: line 1 is this port's fullDescription() where the jar prints its own (PSystemVersion.java:236); line 2 is <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" (DOT_ENGINE_VERSION) where the jar prints <b>GraphViz</b> and its dot -V answer (GraphvizUtils.java:126, ruling 2); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (35 vs 47 px). No \"dot too old\" branch (ruling 3) on either side here."
+      "reason": "Maintainer ruling 2026-11-13 on #182, ruling 1: \"Inspired by, not conformant. [...] Every row is an accepted divergence, signed against this ruling.\" Measured 2026-11-21 (vkt T2a, measureAuthoredUtility): `TESTDOT  `, the same page, 23 diffs, weightedScore 29. vkt D5 testdot lines: line 1 is this port's fullDescription() where the jar prints its own (PSystemVersion.java:237); line 2 is <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" (DOT_ENGINE_VERSION) where the jar prints <b>GraphViz</b> and its dot -V answer (GraphvizUtils.java:126, ruling 2); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (35 vs 47 px). No \"dot too old\" branch (ruling 3) on either side here."
+    },
+    {
+      "match": {
+        "id": "authored-utility/cov-version"
+      },
+      "scope": "authored utility rows (tests/fixtures/utility/, oracle/goldens/svg-utility/authored-baseline.json) -- version-family pages adapted to plantuml-engine (ruling 2026-11-13, #182)",
+      "acceptedAt": "2026-11-23",
+      "acceptedBy": "maintainer (ruling 2026-11-23, #232)",
+      "reason": "Maintainer ruling on #182, ruling 1: \"Inspired by, not conformant. [...] Every row is an accepted divergence, signed against this ruling.\", extended to `version` with rulings 2-4 on 2026-11-23 (#232). Measured 2026-12-13 (vds T1, measureAuthoredUtility): `version`, 97 diffs, weightedScore 130, page 311x107 px vs the jar's 420x191. Line 6 is <b>@knowvah/dot-engine</b> \"\"2.13.5\"\" (DOT_ENGINE_VERSION) where the jar prints <b>GraphViz</b> and its dot -V answer (GraphvizUtils.java:126, ruling 2); the jar's line 7 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4. No \"dot too old\" branch (ruling 3) on either side here. The older causes stand: this port's own name, version, commit and build time (PSystemVersion.java:157-159, D14), the MIT edition for GPL (java:162, D13), no JVM or environment block (java:177-181, OptionPrint.java:62-88) and the appended port-author credit (ruling 2026-10-14)."
     },
     {
       "match": {

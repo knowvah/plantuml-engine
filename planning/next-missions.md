@@ -35,6 +35,12 @@ post-D7 measurements.
 
 ---
 
+## version-dot-status (vds) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #232; per-task history on the local tag `version-dot-status/pre-squash`)
+
+The `version` page prints the same Graphviz line as `testdot`, `<b>@knowvah/dot-engine</b> ""2.13.5""`, from one `addDotStatus` in `src/diagrams/version/PSystemVersion.ts`, as upstream's two pages do (`PSystemVersion.java:175`, `:238`). The maintainer ruled on 2026-11-23 that #182's rulings 2 to 4 cover both pages. The `library is used!` line, the file-generation probe and its messages are gone, so the page no longer runs a layout. `authored-utility/cov-version` is signed against #182's ruling 1. Its pin went up from 120 to 130 (79 to 97 diffs), because the ruled page pairs its runs differently. `testdot` is byte-identical, no other authored row moved, and d.ts is byte-identical. Brief: `plans/version-dot-status/`.
+
+No follow-on and no issue filed.
+
 ## swimlane-keyword (swk) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #231; per-task history on the local tag `swimlane-keyword/pre-squash`)
 
 `swimlane [#colour] NAME [as LABEL]` draws lanes; it drew our error page before. `src/diagrams/activity/swimlane-dispatch.ts` holds both lane commands and one port of `ActivityDiagram3#swimlane`. The `|...|` form gained what it lacked from the same Java: two-colour gradients (`|#red|blue|L1|`), its trailing `;`, and line breaks in names and titles. `|#a|L1|`, `|#light blue|L1|` and `|#line:red|L1|` are error pages now, as in the jar. 86 authored rows in `tests/oracle/svg-conformance/activity-swimlane-keyword.authored.test.ts`: 66 at 0 diffs, 11 refused on both sides, 4 neutral (the jar errors on the colour), 5 open (#357, #358, #359). One corpus render moved, `zezaju-29-duni146`, still an error page. Brief: `plans/swimlane-keyword/`.
@@ -122,8 +128,8 @@ Follow-ons:
 
 Follow-ons:
 
-1. **D7 question on #182** (review comment, not a block): should `version` adopt rulings 2-4 so it prints the same Graphviz block as `testdot`, as upstream's two pages do?
-2. **`build-authored-baseline.mts` lags `authored-baseline.json`** (`.agent-notes/vkt-T2a.md`): its SPECS still carry pre-rename reasons and listsprite's pre-port `parityGap`, and `cov-refuse-about`, `cov-charlie-leading-tab`, `cov-noise-not-noise` measure 5 against pins 7/6/7 (already at the base). Bring SPECS up to the JSON and re-pin before the next full `--write`.
+1. **D7 question on #182** (review comment, not a block): should `version` adopt rulings 2-4 so it prints the same Graphviz block as `testdot`, as upstream's two pages do? **Answered 2026-11-23: yes (#232); done in `version-dot-status`, 2026-12-13.**
+2. **`build-authored-baseline.mts` lags `authored-baseline.json`** (`.agent-notes/vkt-T2a.md`): its SPECS still carry pre-rename reasons and listsprite's pre-port `parityGap`, and `cov-refuse-about`, `cov-charlie-leading-tab`, `cov-noise-not-noise` measure 5 against pins 7/6/7 (already at the base). The `cov-version` and `cov-testdot` SPECS are current (`version-dot-status`, 2026-12-13). Bring the rest up to the JSON and re-pin before the next full `--write`.
 
 ## stdlib-aws-v1 (sa1) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #226; per-task history on the local tag `stdlib-aws-v1/pre-squash`)
 

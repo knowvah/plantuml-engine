@@ -11,7 +11,9 @@
  * - `govuca-53-mili511` (`stdlib`): the cached corpus oracle, zero diffs.
  * - `@startuml\nversion\n@enduml` (authored probe, 2026-10-13): the jar's
  *   page prints its host's Graphviz/JVM/environment; the port prints its own
- *   values (decisions.md D14), so lines are compared one by one.
+ *   values (decisions.md D14) and the Graphviz block `testdot` prints (#182
+ *   rulings 2-4, extended to `version` on 2026-11-23, #232), so lines are
+ *   compared one by one.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,11 +35,8 @@ import {
 import { STDLIB_CATALOG } from '../../../src/diagrams/version/stdlib-catalog.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 
-/** Replaces `renderSvg` for one test; `undefined` passes through to the engine. */
-const engine = vi.hoisted(() => ({
-  calls: [] as [string, string][],
-  renderSvg: undefined as ((dot: string, name: string) => string) | undefined,
-}));
+/** Records every `renderSvg` call: neither page runs a layout (#182 ruling 4). */
+const engine = vi.hoisted(() => ({ calls: [] as [string, string][] }));
 
 vi.mock('@knowvah/dot-engine', async (importOriginal) => {
   const actual = await importOriginal<typeof DotEngine>();
@@ -45,7 +44,7 @@ vi.mock('@knowvah/dot-engine', async (importOriginal) => {
     ...actual,
     renderSvg: (dot: string, name: string): string => {
       engine.calls.push([dot, name]);
-      return (engine.renderSvg ?? actual.renderSvg)(dot, name);
+      return actual.renderSvg(dot, name);
     },
   };
 });
@@ -268,8 +267,20 @@ const JAR_VERSION_HEIGHT = 191;
 const JAR_LOGO_Y = 114;
 const JAR_LINE_STEP = 12;
 const JAR_LINES = 15;
+const PORT_LINES = 8;
 /** The ` ` run's advance between a label and its `""` value (61.025 - 57.725). */
 const JAR_SPACE_ADVANCE = 3.3;
+
+/** A `<b>label</b> ""value""` line is three runs: label, space, value. A blank line is one. */
+const LABEL_LINE_RUNS = 3;
+/** First run of each line from the fifth on; the two pages agree up to the engine line. */
+const OPENING_BLANK_RUN = 4 * LABEL_LINE_RUNS;
+const ENGINE_RUN = OPENING_BLANK_RUN + 1;
+const CLOSING_BLANK_RUN = ENGINE_RUN + LABEL_LINE_RUNS;
+/** The jar's "Installation seems OK" line is one run before its closing blank. */
+const JAR_CLOSING_BLANK_RUN = CLOSING_BLANK_RUN + 1;
+const CREDIT_RUN = CLOSING_BLANK_RUN + 1;
+const PORT_RUNS = CREDIT_RUN + LABEL_LINE_RUNS;
 
 interface TextRun {
   readonly attrs: Readonly<Record<string, string>>;
@@ -296,52 +307,37 @@ function versionPage(): PSystemVersion {
   return PSystemVersion.createShowVersion(SOURCE, new PreprocessingArtifact());
 }
 
-describe('PSystemVersion.createShowVersion — lines (java:172-202, D14)', () => {
-  it("prints this port's values and its layout engine's file-generation test", () => {
+function testDotPage(): PSystemVersion {
+  return PSystemVersion.createTestDot(SOURCE, new PreprocessingArtifact());
+}
+
+describe('PSystemVersion.createShowVersion — lines (java:155-185, D14, #232)', () => {
+  it("prints this port's values and its layout engine's version", () => {
     expect(versionPage().getLines()).toEqual([
       `<b>plantuml-engine</b> ""${VERSION}""`,
       `<b>Git Commit</b> ""${COMMIT}""`,
       '<b>Build Time</b> ""Unknown compile time""',
       `<b>License</b> ""${License.getCurrent().toString()}""`,
       ' ',
-      '@knowvah/dot-engine library is used!',
-      '<b>Installation seems OK. File generation OK',
+      `<b>@knowvah/dot-engine</b> ""${DOT_ENGINE_VERSION}""`,
       ' ',
       PORT_CREDIT_VERSION,
     ]);
   });
 
-  it("lays out getTestCreateSimpleFile's graph with the dot engine (GraphvizUtils.java:161-162)", () => {
-    engine.calls.length = 0;
-    versionPage();
-    expect(engine.calls).toEqual([['digraph foo { test; }', 'dot']]);
+  it("holds the Graphviz line of the testdot page, as upstream's two addDotStatus calls do (java:175, :238)", () => {
+    expect(versionPage().getLines()[5]).toBe(testDotPage().getLines()[1]);
   });
+});
 
+describe('PSystemVersion — the pages that print addDotStatus', () => {
   it.each([
-    ['an empty file', '', 'Error: dot generates empty file. Check you dot installation.'],
-    ['no <svg', '<?xml?>', 'Error: dot generates unreadable SVG file. Check you dot installation.'],
-  ])('reports %s in red (GraphvizUtils.java:170-175, :100)', (_name, output, message) => {
-    engine.renderSvg = () => output;
-    try {
-      expect(versionPage().getLines()[6]).toBe(`<b><color:red>${message}`);
-    } finally {
-      engine.renderSvg = undefined;
-    }
-  });
-
-  it("reports a thrown engine error in red as Java's toString (GraphvizUtils.java:102-103)", () => {
-    engine.renderSvg = () => {
-      throw new TypeError('no layout');
-    };
-    try {
-      expect(versionPage().getLines().slice(5, 8)).toEqual([
-        '@knowvah/dot-engine library is used!',
-        '<b><color:red>TypeError: no layout',
-        ' ',
-      ]);
-    } finally {
-      engine.renderSvg = undefined;
-    }
+    ['version', versionPage],
+    ['testdot', testDotPage],
+  ] as const)('%s runs no file-generation probe (#182 ruling 4, #232)', (_name, page) => {
+    engine.calls.length = 0;
+    page();
+    expect(engine.calls).toEqual([]);
   });
 });
 
@@ -349,10 +345,10 @@ describe('PSystemVersion.createShowVersion — geometry against the jar probe', 
   const svg = versionPage().exportDiagram(0, measurer);
   const texts = textsOf(svg);
 
-  it('draws nine lines: four label/value lines of three runs, four single runs, then the credit', () => {
-    expect(texts).toHaveLength(19);
+  it('draws eight lines: four label/value lines of three runs, the engine line between blanks, then the credit', () => {
+    expect(texts).toHaveLength(PORT_RUNS);
     // The jar's label / space / monospace-value line shape, one 12 px step below the closing blank.
-    const [label, space, value] = texts.slice(16).map(runOf);
+    const [label, space, value] = texts.slice(CREDIT_RUN).map(runOf);
     expect([label?.text, space?.text.trim(), value?.text]).toEqual([
       'TypeScript port',
       '',
@@ -361,7 +357,7 @@ describe('PSystemVersion.createShowVersion — geometry against the jar probe', 
     expect(label?.attrs['font-weight']).toBe('700');
     expect(Number(value?.attrs['x']) - Number(space?.attrs['x'])).toBeCloseTo(JAR_SPACE_ADVANCE, 3);
     expect(value?.attrs['font-family']).toBe('monospace');
-    expect(Number(label?.attrs['y']) - Number(runOf(texts[15] ?? '').attrs['y'])).toBe(JAR_LINE_STEP);
+    expect(Number(label?.attrs['y']) - Number(runOf(texts[CLOSING_BLANK_RUN] ?? '').attrs['y'])).toBe(JAR_LINE_STEP);
   });
 
   it('kept label lines (Git Commit, Build Time, License): label and space runs equal the jar, value run placed as the jar', () => {
@@ -387,23 +383,28 @@ describe('PSystemVersion.createShowVersion — geometry against the jar probe', 
     expect(value?.text).toBe(VERSION);
   });
 
-  it("blank, file-generation and closing blank lines equal the jar's (lines 5, 7, 8)", () => {
-    expect(texts[12]).toBe(JAR_VERSION_TEXTS[12]);
-    expect(texts.slice(14, 16)).toEqual(JAR_VERSION_TEXTS.slice(16, 18));
+  it("the blank before the block equals the jar's (line 5); the one after it sits one step higher (line 7)", () => {
+    expect(texts[OPENING_BLANK_RUN]).toBe(JAR_VERSION_TEXTS[OPENING_BLANK_RUN]);
+    const jarClosing = runOf(JAR_VERSION_TEXTS[JAR_CLOSING_BLANK_RUN] ?? '');
+    const closing = runOf(texts[CLOSING_BLANK_RUN] ?? '');
+    expect(closing.text).toBe(jarClosing.text);
+    expect(closing.attrs).toEqual({ ...jarClosing.attrs, y: String(Number(jarClosing.attrs['y']) - JAR_LINE_STEP) });
   });
 
-  it("line 6 (the engine) sits where the jar's GraphViz line does, plain as the VizJs arm (GraphvizUtils.java:94)", () => {
-    const { attrs, text } = runOf(texts[13] ?? '');
-    expect(text).toBe('@knowvah/dot-engine library is used!');
-    expect({ x: attrs['x'], y: attrs['y'], weight: attrs['font-weight'] }).toEqual({
-      x: '5',
-      y: runOf(JAR_VERSION_TEXTS[13]).attrs['y'],
-      weight: undefined,
-    });
+  it("line 6 (the engine) sits where the jar's GraphViz line does, in its three runs (GraphvizUtils.java:126)", () => {
+    const [label, space, value] = texts.slice(ENGINE_RUN, CLOSING_BLANK_RUN).map(runOf);
+    expect(label?.text).toBe('@knowvah/dot-engine');
+    expect(placementOf(texts[ENGINE_RUN] ?? '')).toEqual(placementOf(JAR_VERSION_TEXTS[ENGINE_RUN] ?? ''));
+    const spaceX = 5 + Number(label?.attrs['textLength']);
+    expect(Number(space?.attrs['x'])).toBeCloseTo(spaceX, 3);
+    expect(Number(value?.attrs['x'])).toBeCloseTo(spaceX + JAR_SPACE_ADVANCE, 3);
+    expect(value?.attrs['y']).toBe(label?.attrs['y']);
+    expect(value?.attrs['font-family']).toBe('monospace');
+    expect(value?.text).toBe(DOT_ENGINE_VERSION);
   });
 
-  it("is six lines shorter than the jar's 15 (seven JVM/environment lines omitted, one credit added), logo at height - 77", () => {
-    const height = JAR_VERSION_HEIGHT - (JAR_LINES - 9) * JAR_LINE_STEP;
+  it("is seven lines shorter than the jar's 15 (file generation and seven JVM/environment lines omitted, one credit added), logo at height - 77", () => {
+    const height = JAR_VERSION_HEIGHT - (JAR_LINES - PORT_LINES) * JAR_LINE_STEP;
     expect(svg).toContain(`height="${height}px"`);
     expect(svg).toMatch(
       new RegExp(`<image width="80" height="71" x="[\\d.]+" y="${height - (JAR_VERSION_HEIGHT - JAR_LOGO_Y)}"`),
@@ -417,28 +418,24 @@ describe('PSystemVersion.createShowVersion — geometry against the jar probe', 
 });
 
 /**
- * `createTestDot` (java:234-240): `fullDescription()` and the executable arm's
+ * `createTestDot` (java:234-240): `fullDescription()` and `addDotStatus`'s
  * version line, with `@knowvah/dot-engine` for `GraphViz` (#182 ruling 2) and
  * neither the version checks (ruling 3) nor the file-generation probe
- * (ruling 4). Jar probe (2026-11-21): the description, `<b>GraphViz</b>
- * ""dot - graphviz version ...""` and `<b>Installation seems OK. File
- * generation OK`.
+ * (ruling 4). `version` prints the same line from the same function (#232), so
+ * the probe test above covers both pages. Jar probe (2026-11-21): the
+ * description, `<b>GraphViz</b> ""dot - graphviz version ...""` and
+ * `<b>Installation seems OK. File generation OK`.
  */
 describe('PSystemVersion.createTestDot (java:234-240, #182 rulings 2-4)', () => {
-  const page = (): PSystemVersion => PSystemVersion.createTestDot(SOURCE, new PreprocessingArtifact());
-
   it('prints the full description, then the engine and its version', () => {
-    expect(page().getLines()).toEqual([fullDescription(), `<b>@knowvah/dot-engine</b> ""${DOT_ENGINE_VERSION}""`]);
-  });
-
-  it('runs no file-generation probe (ruling 4)', () => {
-    engine.calls.length = 0;
-    page();
-    expect(engine.calls).toEqual([]);
+    expect(testDotPage().getLines()).toEqual([
+      fullDescription(),
+      `<b>@knowvah/dot-engine</b> ""${DOT_ENGINE_VERSION}""`,
+    ]);
   });
 
   it('draws no image (withImage = false, java:239)', () => {
-    const svg = page().exportDiagram(0, measurer);
+    const svg = testDotPage().exportDiagram(0, measurer);
     expect(svg).not.toContain('<image');
     expect(svg).toContain('font-family="monospace">' + DOT_ENGINE_VERSION + '</text>');
   });
@@ -447,7 +444,7 @@ describe('PSystemVersion.createTestDot (java:234-240, #182 rulings 2-4)', () => 
 describe('PSystemVersion.createKeyDistributor (java:242-258)', () => {
   const page = (): PSystemVersion => PSystemVersion.createKeyDistributor(SOURCE, new PreprocessingArtifact());
 
-  it('prints "No license found": retrieveDistributor() is null here (java:246-247)', () => {
+  it('prints "No license found": retrieveDistributor() is null here (java:247-248)', () => {
     expect(page().getLines()).toEqual(['No license found']);
   });
 

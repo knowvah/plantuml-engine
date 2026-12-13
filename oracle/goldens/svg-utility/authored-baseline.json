@@ -708,7 +708,7 @@
       "status": "baseline",
       "weightedScore": 29,
       "diffCount": 23,
-      "reason": "#182 ruling 1, inspired by, not conformant (rulings 2-4, 2026-11-13): line 1 is our fullDescription() \"plantuml-engine version 0.2.0 / unknown [Unknown compile time]\" vs the jar's \"PlantUML version $version$ / $git.commit.id$\" (src/diagrams/version/PSystemVersion.ts:286 vs PSystemVersion.java:236, the 2026-10-08 own-version ruling); line 2 <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" vs <b>GraphViz</b> \"\"dot - graphviz version 16.1.1 ...\"\" (PSystemVersion.ts:206 addDotVersionStatus vs GraphvizUtils.java:126, ruling 2, DOT_ENGINE_VERSION); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (47 -> 35 px) and the runs after line 1 re-align: 23 diffs.",
+      "reason": "#182 ruling 1, inspired by, not conformant (rulings 2-4, 2026-11-13): line 1 is our fullDescription() \"plantuml-engine version 0.2.0 / unknown [Unknown compile time]\" vs the jar's \"PlantUML version $version$ / $git.commit.id$\" (src/diagrams/version/PSystemVersion.ts createTestDot vs PSystemVersion.java:237, the 2026-10-08 own-version ruling); line 2 <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" vs <b>GraphViz</b> \"\"dot - graphviz version 16.1.1 ...\"\" (PSystemVersion.ts addDotStatus vs GraphvizUtils.java:126, ruling 2, DOT_ENGINE_VERSION); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (47 -> 35 px) and the runs after line 1 re-align: 23 diffs.",
       "measuredAt": "2026-11-21",
       "measuredAgainstCommit": "01738d37a"
     },
@@ -719,7 +719,7 @@
       "status": "baseline",
       "weightedScore": 29,
       "diffCount": 23,
-      "reason": "#182 ruling 1, inspired by, not conformant (rulings 2-4, 2026-11-13): line 1 is our fullDescription() \"plantuml-engine version 0.2.0 / unknown [Unknown compile time]\" vs the jar's \"PlantUML version $version$ / $git.commit.id$\" (src/diagrams/version/PSystemVersion.ts:286 vs PSystemVersion.java:236, the 2026-10-08 own-version ruling); line 2 <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" vs <b>GraphViz</b> \"\"dot - graphviz version 16.1.1 ...\"\" (PSystemVersion.ts:206 addDotVersionStatus vs GraphvizUtils.java:126, ruling 2, DOT_ENGINE_VERSION); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (47 -> 35 px) and the runs after line 1 re-align: 23 diffs.",
+      "reason": "#182 ruling 1, inspired by, not conformant (rulings 2-4, 2026-11-13): line 1 is our fullDescription() \"plantuml-engine version 0.2.0 / unknown [Unknown compile time]\" vs the jar's \"PlantUML version $version$ / $git.commit.id$\" (src/diagrams/version/PSystemVersion.ts createTestDot vs PSystemVersion.java:237, the 2026-10-08 own-version ruling); line 2 <b>@knowvah/dot-engine</b> \"\"2.12.3\"\" vs <b>GraphViz</b> \"\"dot - graphviz version 16.1.1 ...\"\" (PSystemVersion.ts addDotStatus vs GraphvizUtils.java:126, ruling 2, DOT_ENGINE_VERSION); the jar's line 3 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4, so the page is one line shorter (47 -> 35 px) and the runs after line 1 re-align: 23 diffs.",
       "measuredAt": "2026-11-21",
       "measuredAgainstCommit": "01738d37a"
     },
@@ -728,11 +728,11 @@
       "slug": "cov-version",
       "topic": "`version` (PSystemVersion#createShowVersion)",
       "status": "baseline",
-      "weightedScore": 120,
-      "diffCount": 79,
-      "reason": "D14 (+D13 License row): the port prints its own page (src/diagrams/version/PSystemVersion.ts, PSystemVersion.java:172-202) -- plantuml-engine / 0.2.0 / unknown for PlantUML / $version$ / $git.commit.id$, MIT for GPL, \"@knowvah/dot-engine library is used!\" (GraphvizUtils.java:94 arm) for the oracle host's \"dot - graphviz version 16.1.0 (20260904.0139)\", and no JVM/env block (OptionPrint.java:62-63/:85 omit it under TeaVM too): 8 text rows vs the jar's 15. No cheap experiment: the jar rows are the oracle host's state, which D14 forbids printing. Plus the port-author credit line appended last (user ruling 2026-10-14, DIVERGENCES.md).",
-      "measuredAt": "2026-10-14",
-      "measuredAgainstCommit": "650f08bcc"
+      "weightedScore": 130,
+      "diffCount": 97,
+      "reason": "#182 ruling 1, inspired by, not conformant; rulings 2-4 extended to `version` on 2026-11-23 (#232), and D14 (+D13 License row): the port prints its own page (src/diagrams/version/PSystemVersion.ts createShowVersion vs PSystemVersion.java:155-185) -- plantuml-engine / 0.2.0 / unknown for PlantUML / $version$ / $git.commit.id$, MIT for GPL; line 6 <b>@knowvah/dot-engine</b> \"\"2.13.5\"\" vs <b>GraphViz</b> \"\"dot - graphviz version 16.1.1 ...\"\" (PSystemVersion.ts addDotStatus vs GraphvizUtils.java:126, ruling 2, DOT_ENGINE_VERSION); the jar's line 7 \"Installation seems OK. File generation OK\" (GraphvizUtils.java:137-141) is dropped by ruling 4; no JVM/env block (OptionPrint.java:63/:86 omit it under TeaVM too); the port-author credit line is appended last (user ruling 2026-10-14): 8 text rows vs the jar's 15 (107 vs 191 px). The score rose from 120 (79 diffs) to 130 (97 diffs) with the ruled text: the page is one line shorter than before and its line 6 has three runs, not one, so compareSvg pairs the runs after it differently.",
+      "measuredAt": "2026-12-13",
+      "measuredAgainstCommit": "2d37bf4b1"
     },
     {
       "type": "utility",
