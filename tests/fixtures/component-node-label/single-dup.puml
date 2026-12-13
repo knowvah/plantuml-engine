@@ -1,0 +1,8 @@
+@startuml
+component A
+component B
+A -[node,single]-> B : one
+A -[node,single]-> B : two
+A -[node]-> B : three
+note on link : beside
+@enduml

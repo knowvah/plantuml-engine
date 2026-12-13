@@ -1,6 +1,6 @@
 /**
  * cmc T8: the hidden, removed and portion answers class layout, ELK and the member rows read, from core through the
- * projection's back-pointers (cmde `description-visibility.ts` precedent): `Entity#isHidden`/`isRemoved` (the parent
+ * projection's back-pointers: `Entity#isHidden`/`isRemoved` (the parent
  * chain, `CucaDiagram#isHidden`/`isRemoved` with the single-link note delegation, the `@unlinked` rule through
  * `Entity#isAloneAndUnlinked`), `Link#isRemoved`, `CucaDiagram#showPortion` and the hidden visibility modifiers the
  * bodier filters a member by.

@@ -13,7 +13,9 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:219-412, 675-824, 1283-1343
  */
 import type { Entity } from '../abel/Entity.js';
+import type { EntityPort } from '../abel/EntityPort.js';
 import type { Link } from '../abel/Link.js';
+import { LinkArrow } from '../abel/LinkArrow.js';
 import type { DotInputEdge } from '../graph-layout.types.js';
 import type { DotLayoutResult } from '../graph-layout-result.types.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
@@ -22,14 +24,18 @@ import type { Bibliotekon, BibliotekonLine } from './Bibliotekon.js';
 import { CENTER_ID } from './Cluster.js';
 import { usePortP } from '../abel/EntityPosition.js';
 import type { ClusterLayout } from './cluster-layout.js';
+import type { GuideLine } from './GuideLine.js';
 import type { DotPath } from '../klimt/shape/DotPath.js';
-import { appendLine } from './svek-edge-dot-line.js';
+import type { SvekEdge } from './SvekEdge.js';
+import { appendLine, type DotEnd } from './svek-edge-dot-line.js';
 import { buildDotPathFromSplinePoints } from './svek-edge-geometry.js';
 import { getHorizontalDzeta, getVerticalDzeta } from './svek-edge-dzeta.js';
 import { solveLine, type SolvedLine } from './svek-edge-solve.js';
 import { buildEdgeTexts, type EdgeTextContext, type EdgeTexts } from './svek-edge-texts.js';
 import { UnportedError } from './UnportedError.js';
 
+/** DOT's `node:port:compass` separator. @see EntityPort.java:58-63 */
+const PORT_SEPARATOR = ':';
 /** The control points of one bezier. */
 const SINGLE_BEZIER_POINTS = 4;
 
@@ -45,8 +51,28 @@ function getCluster2(bibliotekon: Bibliotekon, entityMutable: Entity): ClusterLa
   throw new IllegalArgumentException(`IllegalArgumentException: SvekEdge#getCluster2 (${entityMutable.getName()})`);
 }
 
+/**
+ * One end for the seam, which takes a node id and a port apart: `getFullString` is DOT's `uid:port:compass`, the uid
+ * carrying `:h` when the node is shielded (`Bibliotekon.java:124-138`) and the link's own port after it
+ * (`Link.java:227-231`). A shielded node with a member port is `uid:h:p<md5>`: graphviz reads `h` as the port and
+ * ignores the rest as an unknown compass point (`lib/common/shapes.c:2892-2897`, `poly_port`), so `h` is the port.
+ *
+ * A `usePortP` end has no port here: the seam writes its `P` from the node's `isPort`
+ * (`graph-layout-build-edges.ts`, `svek-dot-emit.ts#edgeRef`).
+ * @see EntityPort.java:50-75
+ */
+function dotEndOf(port: EntityPort, entity: Entity): DotEnd {
+  const id = port.getPrefix();
+  if (usePortP(entity.getEntityPosition())) return { id };
+  const [portName] = port
+    .getFullString()
+    .slice(id.length + PORT_SEPARATOR.length)
+    .split(PORT_SEPARATOR);
+  return portName === undefined || portName === '' ? { id } : { id, port: portName };
+}
+
 /** @see SvekEdge.java:110 */
-export class SvekEdgeLine implements BibliotekonLine {
+export class SvekEdgeLine implements BibliotekonLine, GuideLine {
   readonly id: string;
   readonly link: Link;
   readonly texts: EdgeTexts;
@@ -54,12 +80,9 @@ export class SvekEdgeLine implements BibliotekonLine {
   readonly endUid: string;
   /** `startUid.getPrefix()`. @see SvekEdge.java:551-553 */
   readonly startUidPrefix: string;
-  /**
-   * The ends as the seam names them: a `forPort` end (`usePortP`, `Link.java:227-231`) by its bare uid, since the
-   * emitter writes the `:P` from the node's `isPort` (`svek-dot-emit.ts#edgeRef`); any other end as `getFullString`.
-   */
-  readonly dotStartId: string;
-  readonly dotEndId: string;
+  /** The two ends as the seam takes them. */
+  readonly dotStart: DotEnd;
+  readonly dotEnd: DotEnd;
   readonly ltail: ClusterLayout | undefined;
   readonly lhead: ClusterLayout | undefined;
   readonly lineColor: number;
@@ -73,6 +96,8 @@ export class SvekEdgeLine implements BibliotekonLine {
   private readonly stringBounder: StringBounder;
   /** @see SvekEdge.java:157 */
   private opale = false;
+  /** The drawing half the label is being drawn by ({@link SvekEdgeLine#setDrawn}). */
+  private drawn: Pick<SvekEdge, 'getArrowDirectionInRadianInternal'> | undefined;
   /** The translation `moveDelta` accumulates; the drawing half is drawn under it. @see SvekEdge.java:1272-1275 */
   private dx = 0;
   private dy = 0;
@@ -90,8 +115,8 @@ export class SvekEdgeLine implements BibliotekonLine {
     this.startUid = port1.getFullString();
     this.startUidPrefix = port1.getPrefix();
     this.endUid = port2.getFullString();
-    this.dotStartId = usePortP(link.getEntity1().getEntityPosition()) ? port1.getPrefix() : this.startUid;
-    this.dotEndId = usePortP(link.getEntity2().getEntityPosition()) ? port2.getPrefix() : this.endUid;
+    this.dotStart = dotEndOf(port1, link.getEntity1());
+    this.dotEnd = dotEndOf(port2, link.getEntity2());
     this.ltail = this.startUid.startsWith(CENTER_ID) ? getCluster2(bibliotekon, link.getEntity1()) : undefined;
     this.lhead = this.endUid.startsWith(CENTER_ID) ? getCluster2(bibliotekon, link.getEntity2()) : undefined;
 
@@ -100,8 +125,23 @@ export class SvekEdgeLine implements BibliotekonLine {
     this.noteLabelColor = colorSequence.getValue();
     this.startTailColor = colorSequence.getValue();
     this.endHeadColor = colorSequence.getValue();
-    this.texts = buildEdgeTexts(link, ctx);
+    this.texts = buildEdgeTexts(link, ctx, this);
     this.stringBounder = ctx.stringBounder;
+  }
+
+  /**
+   * Port-only: the drawing half, before it draws. It holds the path shortened for its extremities, which upstream's
+   * one object reads a magic arrow's direction from.
+   */
+  setDrawn(drawn: Pick<SvekEdge, 'getArrowDirectionInRadianInternal'>): void {
+    this.drawn = drawn;
+  }
+
+  /** @see SvekEdge.java:200-206 */
+  getArrowDirectionInRadian(): number {
+    if (this.drawn === undefined) throw new IllegalStateException('IllegalStateException: the line is not drawn');
+    const internal = this.drawn.getArrowDirectionInRadianInternal();
+    return this.link.getLinkArrow() === LinkArrow.BACKWARD ? Math.PI + internal : internal;
   }
 
   /** @see SvekEdge.java:1309-1312 */

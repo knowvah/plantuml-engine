@@ -1,0 +1,5 @@
+@startuml
+left to right direction
+:User: -[node]-> (Login) : first line\n**second** line
+(Login) <-[node]- :Admin: : back
+@enduml

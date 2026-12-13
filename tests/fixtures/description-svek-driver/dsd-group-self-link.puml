@@ -1,0 +1,8 @@
+@startuml
+node G {
+  component c
+}
+G --> G : again
+component o
+o --> G
+@enduml

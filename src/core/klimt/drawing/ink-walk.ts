@@ -1,10 +1,8 @@
 /**
  * The `LimitFinder` ink walk every svek engine's `SvekResult#calculateDimension`
  * runs (`TextBlockUtils.getMinMax`, klimt/shape/TextBlockUtils.java), with the
- * string-bounder adapters the real draw pass uses. Moved verbatim from
- * `diagrams/description/renderer-ink-extent.ts` (laep batch 2 close) so a
- * second svek engine (`activity-legacy`) reaches it without a
- * diagrams→diagrams import; description re-exports it unchanged.
+ * string-bounder adapters the real draw pass uses. In core so that
+ * every svek engine reaches it without a diagrams→diagrams import.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/TextBlockUtils.java
  */
 import type { UGraphic } from '../UGraphic.js';
@@ -101,14 +99,9 @@ export function klimtStringBounderFor(
 }
 
 /**
- * G1b/J1 (mechanism C write-set expansion, journaled): the shared
- * `LimitFinder` ink-walk primitive both `computeDocumentDims` (below) and
- * `layout-ink-shift.ts#computeInkShift` (the `SvekResult#calculateDimension`
- * shift half of the SAME upstream recipe -- see that module's own doc
- * comment) need: run `draw` through a group-capable `LimitFinder` and hand
- * back the raw `MinMax` accumulator. Pure extraction of what
- * `computeDocumentDims` already did inline -- behavior-preserving, not a
- * new mechanism.
+ * The `LimitFinder` ink-walk primitive (G1b/J1): runs `draw` through a
+ * group-capable `LimitFinder` and hands back the raw `MinMax` accumulator,
+ * which `SvekResult#calculateDimension` places and sizes the pass from.
  */
 export function runInkWalk(
   draw: (ug: UGraphic) => void,
@@ -147,9 +140,9 @@ function walkLimitFinder(
 
 /**
  * G1b/J1 write-set expansion (journaled): moved here from `renderer.ts`
- * (unchanged) so `layout-ink-shift.ts#computeInkShift` can share the exact
+ * (unchanged) so the layout's ink walk can share the exact
  * same `DriverStringBounder` adapter the real draw pass uses, without
- * `layout-ink-shift.ts` importing from `renderer.ts` (would create an
+ * the layout importing from `renderer.ts` (would create an
  * import-graph loop through `renderer.ts`'s own type-only `layout.js`
  * import -- see decision-journal.md G1b/J1). See this function's original
  * doc comment (still accurate, reproduced verbatim below).

@@ -268,7 +268,7 @@ export function creoleVisibleText(line: string, fontSpec: FontSpec): string {
  *  (D9) — the shared lexer (`buildLineAtoms`) recognizes `<img>`/`<$sprite>`
  *  markup and carves it OUT of `creoleVisibleText`'s returned text (unlike
  *  the pre-ADR-1 `parseCreole` output, whose untouched markup let
- *  `measureLineWithAtoms`'s own regex re-detect and add it), so this restores
+ *  a regex re-detect add it), so this restores
  *  that width contribution directly from the already-parsed atom list, via
  *  the SAME `measureInlineAtom` (`creole-atoms.ts`) the renderer's own
  *  `measureAtomsWidthHeight` sums — drawn and measured width agree. Returns 0
@@ -288,9 +288,7 @@ export function inlineAtomWidth(line: string, fontSpec: FontSpec, sprites: Sprit
  *  decoded by `creoleVisibleText` (it now shares the renderer's lexer,
  *  creole-lexer-unification ADR-1, which decodes internally per-line —
  *  no separate outer `resolveTextEscapes` pass needed here anymore, unlike
- *  pre-ADR-1). `measureLineWithAtoms` (`creole-atoms.ts`) still runs its own
- *  atom-aware scan over that (now atom-markup-free) text — a no-op scan, so
- *  it is a zero-diff drop-in for `measurer.measure(ln, fontSpec).width` —
+ *  pre-ADR-1). The text left is atom-markup-free --
  *  `inlineAtomWidth` (D9) adds back each line's own `<img>`/`<$sprite>`
  *  contribution the shared lexer already carved out of `ln`. */
 export function maxLineWidth(

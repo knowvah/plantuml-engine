@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { toSvekDot } from '../../../src/core/svek-dot-emit.js';
 
@@ -32,13 +32,9 @@ const PROBE = [
 const JAR_NODE_ORDER = ['sh0008', 'sh0006', 'sh0007'];
 
 function capture(): DotInputGraph {
-  const inputs: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph }) => inputs.push(graph));
-  try {
+  const inputs = captureGraphs(() => {
     renderSync(PROBE, { measurer: new DeterministicMeasurer() });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  });
   return inputs[0]!;
 }
 

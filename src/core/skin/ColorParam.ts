@@ -1,3 +1,4 @@
+import { ColorType } from '../abel/ColorType.js';
 import type { Paint } from '../paint.js';
 
 /**
@@ -57,3 +58,9 @@ export const ActivityColorParam = {
   activityBackground: { name: 'activityBackground', defaultValue: '#FEFECE', isBackground: true },
   activityBorder: { name: 'activityBorder', defaultValue: '#A80036', isBackground: false },
 } as const satisfies Record<string, ColorParam>;
+
+/** The two constants `Colors#applyStereotypeForNote` takes, with the slot each colours. @see ColorParam.java:55 */
+export const NoteColorParam = {
+  noteBackground: { name: 'noteBackground', defaultValue: '#FBFB77', isBackground: true, colorType: ColorType.BACK },
+  noteBorder: { name: 'noteBorder', defaultValue: '#A80036', isBackground: false, colorType: ColorType.LINE },
+} as const satisfies Record<string, ColorParam & { readonly colorType: ColorType }>;

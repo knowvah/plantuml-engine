@@ -1,12 +1,12 @@
 /**
- * dsq T5: the sizer's per-symbol inputs for a description leaf (`BoxSizingOpts`). Split out of `layout-dot-tree.ts`
- * (over the 500-line cap already). Not a port: it feeds the core sizer (`leaf-sizing-entity.ts`) what
+ * dsq T5: the sizer's per-symbol inputs for a description leaf (`BoxSizingOpts`). Not a port: it feeds the core sizer
+ * (`leaf-sizing-entity.ts`) what
  * `EntityImageDescription.java:172-191` reads.
  */
 import type { BoxSizingOpts } from '../../core/svek/image/leaf-sizing-consts.js';
 import type { DescriptiveNode } from './ast.js';
 import { leafStylesOf } from './description-entity-style.js';
-import type { ClassifyCtx } from './layout.js';
+import type { LeafSizingCtx } from './leaf-sizing-ctx.js';
 
 /**
  * The sizer's per-symbol inputs: an `EntityImageDescription` leaf with stored styles reads them (`EntityImageDescription.java:172-191`), a leaf
@@ -14,7 +14,7 @@ import type { ClassifyCtx } from './layout.js';
  */
 export function leafSizingOpts(
   ctx: Pick<
-    ClassifyCtx,
+    LeafSizingCtx,
     'minimumWidthFor' | 'wrapWidth' | 'fontSizeFor' | 'stereotypeFontSizeFor' | 'lineThicknessFor'
   >,
   node: DescriptiveNode,

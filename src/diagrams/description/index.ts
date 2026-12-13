@@ -81,12 +81,11 @@ function layoutElkGeometry(
   measurer: StringMeasurer,
   backend: ElkBackend,
 ): DescriptionGeometry {
-  const { drawing, block } = layoutDescriptionElk(ast, theme, measurer, backend);
+  const { drawing, block } = layoutDescriptionElk({ ast, theme, measurer }, backend);
   return {
     totalWidth: block.getWidth() + CUCA_DOCUMENT_MARGIN_LEFT + CUCA_DOCUMENT_MARGIN_RIGHT,
     totalHeight: block.getHeight() + CUCA_DOCUMENT_MARGIN_TOP + CUCA_DOCUMENT_MARGIN_BOTTOM,
     nodes: [],
-    edges: [],
     elk: drawing,
     preChromeWidth: block.getWidth(),
     preChromeHeight: block.getHeight(),

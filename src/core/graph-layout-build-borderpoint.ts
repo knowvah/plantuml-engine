@@ -18,8 +18,8 @@
  * or title-table reservation) — that mechanism stays exactly as-is in
  * `graph-layout-build.ts#addClusters`'s own plain-cluster branch, for
  * genuine PORTIN/PORTOUT ports (`c.portRanks` set WITHOUT
- * `portRanksLabelOnEe`, `src/diagrams/description/layout-dot-tree.ts
- * #buildDotClusters`), which this function does not touch.
+ * `portRanksLabelOnEe`, `svek/cluster-dot-string.ts`), which this
+ * function does not touch.
  *
  * @see ~/git/plantuml/.../svek/ClusterDotString.java:91-201,254-287
  * @see ~/git/plantuml/.../svek/Cluster.java (RANK_SOURCE/RANK_SINK)

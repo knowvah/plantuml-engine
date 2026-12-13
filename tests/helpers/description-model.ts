@@ -1,93 +1,174 @@
 /**
- * cmde T8/T10: the core model behind a hand-built `DescriptionDiagramAST`. Layout asks each node's entity and each
- * link's core link whether it is hidden or removed (`description-visibility.ts`), so a hand-built AST, which has
- * neither, needs the diagram the parser would have built: one entity per node under its parent group, one link per
- * link, and the AST's hide/remove directives as core rules (`hideOrShow2`, `removeOrRestore`).
+ * The core model behind a hand-built `DescriptionDiagramAST`. The layout runs on the parsed `DescriptionDiagram`
+ * (dsd T12), so an AST a test writes by hand needs the diagram the parser would have built: each node is created by the
+ * parse's own `createLeafEntity`/`enterGroupEntity`, each link by its `executeLinkLine`, and the AST's directives are
+ * given to the diagram as the directive commands give them. `finalizePage` then ends the page.
  *
- * Mutates and returns `ast` (each node gains `entity`, each link `link`), as the parser's projection does.
+ * Mutates and returns `ast`, as the parser's projection does.
  */
 import type { Entity } from '../../src/core/abel/Entity.js';
-import { GroupType } from '../../src/core/abel/GroupType.js';
-import { LeafType } from '../../src/core/abel/LeafType.js';
-import { Link } from '../../src/core/abel/Link.js';
-import { LinkArg } from '../../src/core/abel/LinkArg.js';
-import { Stereotag } from '../../src/core/abel/Stereotag.js';
-import { LinkDecor } from '../../src/core/decoration/LinkDecor.js';
-import { LinkType } from '../../src/core/decoration/LinkType.js';
+import { CucaNote } from '../../src/core/abel/CucaNote.js';
+import { Colors } from '../../src/core/abel/Colors.js';
+import { ColorType } from '../../src/core/abel/ColorType.js';
+import { HColorSet } from '../../src/core/klimt/color/HColorSet.js';
 import { Display } from '../../src/core/klimt/creole/Display.js';
-import { Stereotype } from '../../src/core/stereo/Stereotype.js';
+import { Rankdir } from '../../src/core/klimt/geom/Rankdir.js';
+import { createStyleDispatch } from '../../src/core/style/style-dispatch.js';
+import { fromString as positionOf } from '../../src/core/abel/Position.js';
 import { PreprocessingArtifact } from '../../src/core/tim/PreprocessingArtifact.js';
-import type { DescriptionDiagramAST, DescriptiveNode } from '../../src/diagrams/description/ast.js';
-import {
-  createDescriptionDiagram,
-  type DescriptionDiagram,
-} from '../../src/diagrams/description/DescriptionDiagram.js';
+import type { DescriptionDiagramAST, DescriptiveLink, DescriptiveNode } from '../../src/diagrams/description/ast.js';
+import { createDescriptionDiagram } from '../../src/diagrams/description/DescriptionDiagram.js';
+import { executeLinkLine } from '../../src/diagrams/description/link-entities.js';
+import { Labels } from '../../src/diagrams/description/link-labels.js';
+import { finalizePage, type ParseState } from '../../src/diagrams/description/parse-state.js';
+import { createLeafEntity, enterGroupEntity } from '../../src/diagrams/description/parse-state-entities.js';
 
-const LINK_ARROW_STYLE_HIDDEN = 'hidden';
+/** The queue character `getLinkType` reads each record style from (`CommandLinkElement.java:152-158`). */
+const QUEUE_OF_STYLE: Readonly<Record<DescriptiveLink['style'], string>> = {
+  solid: '-',
+  dashed: '.',
+  dotted: '~',
+  bold: '=',
+};
 
-function attributes(entity: Entity, node: DescriptiveNode): void {
-  if (node.stereotype !== undefined && node.stereotype.length > 0)
-    entity.setStereotype(Stereotype.build(`<<${node.stereotype.join('>><<')}>>`));
-  for (const tag of node.tags ?? []) entity.addStereotag(new Stereotag(tag));
+/** The HEAD2 token of a record that says only how its head is filled (`LinkDecor.ARROW`, `ARROW_TRIANGLE`). */
+const HEAD_OF_ARROW: Readonly<Record<NonNullable<DescriptiveLink['arrowHead']>, string>> = {
+  open: '>',
+  filled: '>>',
+  none: '',
+};
+
+/** A fresh parse state over `ast`, its `linetype` given as the `skinparam` it records. */
+function newState(ast: DescriptionDiagramAST): ParseState {
+  const skinparam = new Map<string, string>(ast.linetype === undefined ? [] : [['linetype', ast.linetype]]);
+  const newDiagram = () =>
+    createDescriptionDiagram(
+      {},
+      new PreprocessingArtifact(),
+      undefined,
+      createStyleDispatch({ styleSource: { skin: undefined, skinparam, styles: [] } }),
+      ast.sprites,
+    );
+  return {
+    ast,
+    styleGeneration: 0,
+    inSpriteBlock: false,
+    pendingElement: undefined,
+    diagram: newDiagram(),
+    newDiagram,
+    pendingNote: undefined,
+    pages: [],
+    executionError: undefined,
+  };
 }
 
-function build(d: DescriptionDiagram, nodes: readonly DescriptiveNode[], byId: Map<string, Entity>): void {
+/** The directives a diagram must know before its first entity. */
+function applyDirectives(state: ParseState): void {
+  const { ast, diagram } = state;
+  if (ast.namespaceSeparator !== undefined) diagram.setNamespaceSeparator(ast.namespaceSeparator ?? undefined);
+  if (ast.rankdir === 'LR') diagram.getSkinParam().setRankdir(Rankdir.LEFT_TO_RIGHT);
+}
+
+function backColors(color: string | undefined): Colors {
+  return color === undefined ? Colors.empty() : Colors.parse(color, HColorSet.instance(), ColorType.BACK);
+}
+
+function build(state: ParseState, nodes: readonly DescriptiveNode[], byId: Map<string, Entity>): void {
   for (const node of nodes) {
-    const quark = d.quarkInContext(false, node.id);
-    const display = Display.getWithNewlines(d.getPragma(), node.display);
-    if (node.children.length > 0 || node.declaredAsGroup === true) {
-      d.gotoGroup(undefined, quark, display, GroupType.PACKAGE);
-      const group = d.getCurrentGroup();
-      node.entity = group;
-      byId.set(node.id, group);
-      attributes(group, node);
-      build(d, node.children, byId);
-      d.endGroup();
-      continue;
-    }
-    const type = node.symbol === 'note' ? LeafType.NOTE : LeafType.DESCRIPTION;
-    const entity = d.reallyCreateLeaf(undefined, quark, display, type, undefined);
-    node.entity = entity;
+    const isGroup = node.children.length > 0 || node.declaredAsGroup === true;
+    const { children } = node;
+    // The projection refiles each child under the group it is declared in.
+    node.children = [];
+    if (isGroup) node.declaredAsGroup = true;
+    const entity = isGroup ? enterGroupEntity(state, node, { display: node.display }) : createLeafEntity(state, node);
+    if (entity === undefined) throw new Error(state.executionError);
     byId.set(node.id, entity);
-    attributes(entity, node);
+    if (!isGroup) continue;
+    build(state, children, byId);
+    state.diagram.endGroup();
   }
 }
 
-function rules(d: DescriptionDiagram, ast: DescriptionDiagramAST, nodes: readonly DescriptiveNode[]): void {
+/** The `[...]` a record's bracket fields were read from, when it does not keep the written one. */
+function bracketOf(record: DescriptiveLink): string | undefined {
+  if (record.rawStyle !== undefined) return record.rawStyle;
+  const tokens = [
+    ...(record.hidden === true ? ['hidden'] : []),
+    ...(record.norank === true ? ['norank'] : []),
+    ...(record.single === true ? ['single'] : []),
+    ...(record.thicknessOverride === undefined ? [] : [`thickness=${String(record.thicknessOverride)}`]),
+    ...(record.colorOverride === undefined ? [] : [`#${record.colorOverride}`]),
+  ];
+  return tokens.length === 0 ? undefined : tokens.join(',');
+}
+
+/** The regex groups `CommandLinkElement` would have matched for `record`. */
+function groupsOf(record: DescriptiveLink) {
+  const style1 = bracketOf(record);
+  const color = record.textColor === undefined ? undefined : `#text:${record.textColor}`;
+  // `getInv()` swaps the ends again, so an inverted record's decors go back to the written side.
+  const head = record.headDecor ?? (record.tailDecor === undefined ? HEAD_OF_ARROW[record.arrowHead ?? 'none'] : '');
+  const [head1, head2] = record.inverted === true ? [head, record.tailDecor] : [record.tailDecor, head];
+  return {
+    body1: QUEUE_OF_STYLE[record.style].repeat(record.length),
+    ...(head1 === undefined ? {} : { head1 }),
+    ...(head2 === undefined ? {} : { head2 }),
+    ...(style1 === undefined ? {} : { style1 }),
+    ...(color === undefined ? {} : { color }),
+  };
+}
+
+/** `: <<label>> text`, as the written label of a record whose stereotype is its label. */
+function writtenLabel(record: DescriptiveLink): string | undefined {
+  if (record.stereotypeIsLinkLabel !== true || record.stereotype === undefined) return record.label;
+  return `<<${record.stereotype}>>${record.label === undefined ? '' : ` ${record.label}`}`;
+}
+
+function link(state: ParseState, record: DescriptiveLink, byId: ReadonlyMap<string, Entity>): void {
+  const from = byId.get(record.from);
+  const to = byId.get(record.to);
+  if (from === undefined || to === undefined) return;
+  const inverted = record.inverted === true;
+  const [firstLabel, secondLabel] = inverted
+    ? [record.secondLabel, record.firstLabel]
+    : [record.firstLabel, record.secondLabel];
+  const labels = new Labels({ firstLabel, secondLabel, label: writtenLabel(record) });
+  if (record.stereotype !== undefined && record.stereotypeIsLinkLabel !== true)
+    record.stereotypeRun ??= `<<${record.stereotype}>>`;
+  const ends = {
+    from: { id: record.from, symbol: 'component' as const, entity: from },
+    to: { id: record.to, symbol: 'component' as const, entity: to },
+  };
+  executeLinkLine(state, groupsOf(record), { ...ends, link: record, labels, inverted }, ends.from, ends.to);
+  if (record.linkNote !== undefined) {
+    const display = Display.getWithNewlines(state.diagram.getPragma(), record.linkNote);
+    const position = positionOf(record.linkNotePosition ?? 'bottom');
+    record.link?.addNote(CucaNote.build(display, position, backColors(record.linkNoteColor)));
+  }
+  if (record.removed === true && record.stereotype !== undefined)
+    state.diagram.removeOrRestore(`<<${record.stereotype}>>`, false);
+}
+
+function removeRecords(state: ParseState, nodes: readonly DescriptiveNode[]): void {
   for (const node of nodes) {
-    if (node.removed === true) d.removeOrRestore(node.id, false);
-    rules(d, ast, node.children);
+    if (node.removed === true) state.diagram.removeOrRestore(node.id, false);
+    removeRecords(state, node.children);
   }
 }
 
 /** Builds the core model for `ast` and binds it; see the module comment. */
 export function withDescriptionModel(ast: DescriptionDiagramAST): DescriptionDiagramAST {
-  const d = createDescriptionDiagram({}, new PreprocessingArtifact());
+  const state = newState(ast);
   const byId = new Map<string, Entity>();
-  build(d, ast.nodes, byId);
-  for (const record of ast.links) {
-    const e1 = byId.get(record.from);
-    const e2 = byId.get(record.to);
-    if (e1 === undefined || e2 === undefined) continue;
-    const type = new LinkType(LinkDecor.NONE, LinkDecor.NONE);
-    const link = new Link(
-      undefined,
-      d,
-      d.getSkinParam().getCurrentStyleBuilder(),
-      e1,
-      e2,
-      type,
-      LinkArg.noDisplay(record.length),
-    );
-    if (record.hidden === true) link.applyStyle(LINK_ARROW_STYLE_HIDDEN);
-    if (record.stereotype !== undefined) link.setStereotype(Stereotype.build(`<<${record.stereotype}>>`));
-    d.addLink(link);
-    record.link = link;
-    if (record.removed === true && record.stereotype !== undefined)
-      d.removeOrRestore(`<<${record.stereotype}>>`, false);
-  }
-  rules(d, ast, ast.nodes);
-  if (ast.removeUnlinked === true) d.removeOrRestore('@unlinked', false);
-  for (const rule of ast.hideShowRules ?? []) d.hideOrShow2(rule.what, rule.show);
+  const { links, nodes } = ast;
+  ast.links = [];
+  applyDirectives(state);
+  build(state, nodes, byId);
+  for (const record of links) link(state, record, byId);
+  finalizePage(state);
+  // Directives an entity answers when asked: their place among the declarations does not matter.
+  removeRecords(state, ast.nodes);
+  if (ast.removeUnlinked === true) state.diagram.removeOrRestore('@unlinked', false);
+  for (const rule of ast.hideShowRules ?? []) state.diagram.hideOrShow2(rule.what, rule.show);
   return ast;
 }

@@ -1,6 +1,7 @@
 /**
- * The skin param `DescriptionDiagram` and its commands read (cmde D3): the dispatch skin param state uses
- * (`StateDiagram.ts#createStateDiagram`), plus the three symbol-style members upstream's `ISkinParam` declares and the
+ * The skin param `DescriptionDiagram`, its commands and the core svek driver read (cmde D3, dsd T8): the cuca one state
+ * uses (`StateDiagram.ts#createStateDiagram`), plus the three symbol-style members upstream's `ISkinParam` declares and
+ * the
  * description commands call while they execute: `actorStyle()` (`DescriptionDiagram.java:73,84`,
  * `USymbols.fromString`), `componentStyle()` (`CommandCreateElementFull.java:282,303`) and `packageStyle()`
  * (`CommandPackageWithUSymbol.java:202`).
@@ -23,8 +24,7 @@ import {
 } from '../../core/decoration/symbol/usymbol-resolve.js';
 import { createSkinparamAccumulator } from '../../core/skinparam-accumulator.js';
 import { applyNormalKey } from '../../core/skinparam-key-handlers.js';
-import type { ISkinParamWithSimple } from '../../core/abel/ISkinParam.js';
-import { DispatchSkinParam, type StyleDispatch } from '../../core/style/style-dispatch.js';
+import { CucaSkinParam, type CucaSkinParamSource } from '../../core/skin/CucaSkinParam.js';
 
 /** The skinparam keys whose handlers set the three symbol styles (`skinparam-key-handlers-table-a.ts`). */
 const SYMBOL_STYLE_KEYS: readonly string[] = ['actorstyle', 'componentstyle', 'packagestyle'];
@@ -39,16 +39,16 @@ export interface DescriptionSymbolStyles extends SkinParamSymbolStyles {
  * `mapComponentStyle(theme.componentStyle)` does not either, and the model must read what layout reads (D3).
  * @see SkinParam.java:839-846 (`packageStyle`), :1251-1261 (`actorStyle`), :849-861 (`componentStyle`)
  */
-export class DescriptionSkinParam extends DispatchSkinParam implements DescriptionSymbolStyles {
+export class DescriptionSkinParam extends CucaSkinParam implements DescriptionSymbolStyles {
   private readonly actor: ActorStyle;
   private readonly component: ComponentStyle;
   private readonly packageStyleValue: PackageStyle;
 
-  constructor(skinParam: ISkinParamWithSimple, dispatch: StyleDispatch) {
-    super(skinParam, dispatch.style);
+  constructor(source: CucaSkinParamSource) {
+    super(source);
     const acc = createSkinparamAccumulator();
     for (const key of SYMBOL_STYLE_KEYS) {
-      const value = dispatch.skinparam.get(key);
+      const value = source.skinparam.get(key);
       if (value !== undefined) applyNormalKey(acc, key, value);
     }
     this.actor = resolveActorStyle(acc.actorStyle);

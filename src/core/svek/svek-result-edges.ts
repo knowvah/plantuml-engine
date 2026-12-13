@@ -4,8 +4,8 @@
  *
  * Port-only:
  * - the `SvekEdgeInput` of a line is built once, at the first draw: that is `calculateDimension`'s ink walk, before
- *   its `moveDelta`, so the node boxes `manageCollision` reads and the cluster magnets share the solved points'
- *   frame, as upstream's `solve` builds them (`DotStringFactory.java:489-490`).
+ *   its `moveDelta`, so the node boxes `manageCollision` reads share the solved points' frame, as upstream's `solve`
+ *   builds them (`DotStringFactory.java:457-458`). The magnetic borders are read at the draw, as upstream's are.
  * - a hidden link draws `drawHiddenU` (its comment only), where upstream applies `UHidden.HIDDEN`; the ink walk passes
  *   `respectHidden` false and draws it whole, as `LimitFinder#apply` takes `UHidden` and still measures
  *   (`LimitFinder.java:79`). An invisible or opale line draws nothing (`SvekEdge#drawU` returns, `SvekEdge.java:884-888`).
@@ -14,11 +14,14 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java:91-100
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:882-924
  */
+import type { Entity } from '../abel/Entity.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
+import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { UTranslate } from '../klimt/UTranslate.js';
 import type { Bibliotekon } from './Bibliotekon.js';
+import type { ClusterLayout } from './cluster-layout.js';
 import { SvekEdge, type SvekEdgeInput } from './SvekEdge.js';
 import { createSvekEdgeInput } from './svek-edge-input.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
@@ -37,11 +40,24 @@ export function edgeInputsOf(bibliotekon: Bibliotekon, ctx: SvekResultEdgeContex
   const nodes = bibliotekon
     .allNodes()
     .map((n) => ({ x: n.getMinX(), y: n.getMinY(), width: n.getWidth(), height: n.getHeight() }));
+  const borders = new Map<ClusterLayout, { box: unknown; border: MagneticBorder }>();
   const inputCtx = {
     ...ctx,
     nodes,
-    magnetOf: (cluster: Parameters<typeof buildCluster>[0]) =>
-      buildCluster(cluster, ctx.diagramType, ctx.skinParam).getMagneticBorder(),
+    nodeMagnetOf: (entity: Entity) => bibliotekon.getNode(entity)?.getMagneticBorder(),
+    // Built when asked: the cluster box moves with the pass, as a node's does, so each is kept per box.
+    magnetOf: (cluster: ClusterLayout): MagneticBorder => ({
+      getForceAt: (position, stringBounder) => {
+        const box = cluster.getRectangleArea();
+        const kept = borders.get(cluster);
+        const border =
+          kept !== undefined && kept.box === box
+            ? kept.border
+            : buildCluster(cluster, ctx.diagramType, ctx.skinParam).getMagneticBorder();
+        borders.set(cluster, { box, border });
+        return border.getForceAt(position, stringBounder);
+      },
+    }),
   };
   const inputs = new Map<SvekEdgeLine, SvekEdgeInput>();
   for (const line of bibliotekon.allLines()) inputs.set(line, createSvekEdgeInput(line, inputCtx));
@@ -88,6 +104,7 @@ export function drawEdges(
     const x = autoLinkDx(line, bibliotekon, frameCorrection) + delta.x;
     const svekEdge = new SvekEdge(inputs.get(line)!);
     svekEdge.setSharedIds(ids);
+    line.setDrawn(svekEdge);
     const ug2 = ug.apply(new UTranslate(x, delta.y));
     if (respectHidden && link.isHidden()) svekEdge.drawHiddenU(ug2);
     else svekEdge.drawU(ug2);

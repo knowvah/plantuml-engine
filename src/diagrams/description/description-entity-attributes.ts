@@ -17,26 +17,33 @@ import { Colors } from '../../core/abel/Colors.js';
 import { ColorType } from '../../core/abel/ColorType.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import { Stereotag } from '../../core/abel/Stereotag.js';
-import { HColorSet } from '../../core/klimt/color/HColorSet.js';
+import { HColorSet, parseSimpleColor } from '../../core/klimt/color/HColorSet.js';
 import { NoSuchColorException } from '../../core/klimt/color/NoSuchColorException.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import { UrlBuilder } from '../../core/url/UrlBuilder.js';
 import { UrlMode } from '../../core/url/UrlMode.js';
 import type { DescriptiveNode } from './ast.js';
-import { rawStereotypeLabels } from './parse-helpers-strings.js';
+import { writtenStereotypeRun } from './parse-helpers-stereotype.js';
 import type { ParseState } from './parse-state.js';
 
 /** `CommandExecutionResult.badColor()`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandExecutionResult.java:85-87 */
 const BAD_COLOR = 'No such color';
 const BAD_COLOR_SCORE = 10;
 
+/**
+ * The entity's `Stereotype`, from the written `<<...>>` runs when the parser kept them: their inner spacing decides
+ * `HideOrShow`'s label match (jar: `hide << q >>` leaves `<<  q  >>` drawn, isw-T2c description-hide-entity), and
+ * `<<$sprite>>` gives no label at all. A group takes `Stereotype.build(stereotype, false)`, a leaf the complex build.
+ * @see CommandPackageWithUSymbol.java:212-214, CommandCreateElementFull.java:333-336
+ */
 function setStereotype(entity: Entity, node: DescriptiveNode): void {
   const labels = node.stereotype;
-  if (labels === undefined || labels.length === 0) return;
-  // The written `<<...>>` runs when the parser kept them: upstream builds from the written text, whose inner spacing
-  // decides `HideOrShow`'s label match (jar: `hide << q >>` leaves `<<  q  >>` drawn, isw-T2c description-hide-entity).
-  const raw = rawStereotypeLabels(labels);
-  entity.setStereotype(Stereotype.build(raw !== undefined ? raw.join('') : `<<${labels.join('>><<')}>>`));
+  if (labels === undefined) return;
+  const run = writtenStereotypeRun(labels) ?? (labels.length === 0 ? undefined : `<<${labels.join('>><<')}>>`);
+  if (run === undefined) return;
+  entity.setStereotype(
+    entity.isGroup() ? Stereotype.build(run, false) : Stereotype.build(run, 0, undefined, parseSimpleColor),
+  );
 }
 
 function addTags(entity: Entity, node: DescriptiveNode): void {
@@ -49,19 +56,33 @@ function addUrl(state: ParseState, entity: Entity, node: DescriptiveNode): void 
   if (url !== null) entity.addUrl(url);
 }
 
-/** False, with the refusal set, when a colour is unknown. */
-function setColors(state: ParseState, entity: Entity, node: DescriptiveNode): boolean {
+/** `make`'s colours; undefined, with the refusal set, when a colour is unknown (`NoSuchColorException`). */
+export function colorsOrRefusal(state: ParseState, make: () => Colors): Colors | undefined {
   try {
-    const colors =
-      node.color === undefined ? Colors.empty() : Colors.parse(node.color, HColorSet.instance(), ColorType.BACK);
-    entity.setColors(colors);
-    return true;
+    return make();
   } catch (error) {
     if (!(error instanceof NoSuchColorException)) throw error;
     state.executionError = BAD_COLOR;
     state.executionErrorScore = BAD_COLOR_SCORE;
-    return false;
+    return undefined;
   }
+}
+
+/** `color().getColor(arg, colorSet)` over a command's `#...` token. */
+export function writtenColors(raw: string | undefined, mainType: ColorType): Colors {
+  return raw === undefined ? Colors.empty() : Colors.parse(raw, HColorSet.instance(), mainType);
+}
+
+/** {@link writtenColors}; undefined, with the refusal set, when a colour is unknown. */
+export function commandColors(state: ParseState, raw: string | undefined, mainType: ColorType): Colors | undefined {
+  return colorsOrRefusal(state, () => writtenColors(raw, mainType));
+}
+
+/** False, with the refusal set, when a colour is unknown. */
+function setColors(state: ParseState, entity: Entity, node: DescriptiveNode): boolean {
+  const colors = commandColors(state, node.color, ColorType.BACK);
+  if (colors !== undefined) entity.setColors(colors);
+  return colors !== undefined;
 }
 
 /** A leaf's attributes. False when the command refuses. @see CommandCreateElementFull.java:330-356 */

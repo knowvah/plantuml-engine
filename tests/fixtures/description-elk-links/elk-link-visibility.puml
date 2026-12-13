@@ -1,0 +1,7 @@
+@startuml
+!pragma layout elk
+component A
+component B
+A --> B : + shown
+B --> A : - hidden
+@enduml

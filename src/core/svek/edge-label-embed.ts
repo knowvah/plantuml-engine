@@ -29,8 +29,6 @@ import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import type { ISkinSimple } from '../style/ISkinSimple.js';
 import { XDimension2D } from '../klimt/geom/XDimension2D.js';
-import { UTranslate } from '../klimt/UTranslate.js';
-import type { UGraphic } from '../klimt/UGraphic.js';
 
 /** One run of a label's display lines: plain text lines, or one embed's `@start<type> … @end<type>` source. */
 export type EdgeLabelSegment =
@@ -125,54 +123,4 @@ export function stackEdgeLabelStripes(
     return offset;
   });
   return { width, height: y, offsets };
-}
-
-/**
- * ele T2a: a label's stripes as one `TextBlock`, for an engine that measures and draws its label through a text
- * block (`SvekEdge#drawLabelBlock`, description's DOT box). A text segment is one engine-built block of its lines;
- * stacking a multi-line segment as one stripe is the same arithmetic as `SheetBlock1`'s per-line stripes, since each
- * line is already aligned inside the segment by the same coef (`SheetBlock1.java:155-166`).
- */
-class EdgeLabelSheetBlock implements TextBlock {
-  constructor(
-    private readonly stripes: readonly TextBlock[],
-    private readonly align: HorizontalAlignment | undefined,
-  ) {}
-
-  private stack(stringBounder: StringBounder): StackedEdgeLabel {
-    return stackEdgeLabelStripes(
-      this.stripes.map((s) => {
-        const dim = s.calculateDimension(stringBounder);
-        return { width: dim.getWidth(), height: dim.getHeight() };
-      }),
-      this.align,
-    );
-  }
-
-  /** `SheetBlock1#calculateDimension` (`SheetBlock1.java:203-206`): the widest stripe by the summed heights. */
-  calculateDimension(stringBounder: StringBounder): XDimension2D {
-    const { width, height } = this.stack(stringBounder);
-    return new XDimension2D(width, height);
-  }
-
-  /** `SheetBlock1#drawU` (`SheetBlock1.java:224-232`): each stripe at its own offset. */
-  drawU(ug: UGraphic): void {
-    const { offsets } = this.stack(ug.getStringBounder());
-    this.stripes.forEach((stripe, i) => stripe.drawU(ug.apply(new UTranslate(offsets[i]!.dx, offsets[i]!.dy))));
-  }
-}
-
-/**
- * The label block of display `lines` when one opens an embed, else `undefined` (D2: the engine keeps its text block).
- * `textBlock` builds a text segment's block the way the engine builds a whole label today.
- */
-export function edgeLabelSheetBlock(
-  lines: readonly string[],
-  textBlock: (lines: readonly string[]) => TextBlock,
-  align: HorizontalAlignment | undefined,
-): TextBlock | undefined {
-  const segments = splitEdgeLabelEmbeds(lines);
-  if (segments === undefined) return undefined;
-  const stripes = segments.map((s) => (s.kind === 'text' ? textBlock(s.lines) : edgeLabelEmbedAtom(s.source, null)));
-  return new EdgeLabelSheetBlock(stripes, align);
 }

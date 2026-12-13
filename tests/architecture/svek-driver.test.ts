@@ -1,19 +1,20 @@
 /**
  * sdc T11: the svek driver lives once, in core (#301, step 1).
  *
- * - No legacy activity, Chen EER or state file forks a class of this layer: each cites the class only while importing its
+ * - No legacy activity, Chen EER, state or description file forks a class of this layer: each cites the class only
+ * while importing its
  *   core port (`forkedClassesIn`, the re-mirror rule of `cuca-fork-pin.json`). The layer is counted here over its own
  *   classes, `src/core/dot/` included (`DotData`, `CucaDiagramSimplifierActivity`), which the general pin's
  *   `CORE_CUCA_DIRS` does not scan.
  * - State joined them (ssd T13, 2026-12-08, #334): it lays out only through the core driver, and no state file
  *   calls `layoutGraph`.
- * - Description and class still fork it: their counts are pinned per engine (2026-12-05, sdc T11), so each
- *   step mission sees its target. The pin is exact: a step that retires forks lowers its engine's count here in the
- *   same commit, and no count may rise.
+ * - Description joined them (dsd, 2026-12-12, #335), under the same rule; its ELK path (#305) runs core's ELK maker.
+ * - Class still forks it: its counts are pinned (2026-12-05, sdc T11), so the step mission sees its target. The pin is
+ *   exact: a step that retires forks lowers the count here in the same commit, and no count may rise.
  * - `src/core/` holds exactly one module declaring each class, and none of the driver's modules imports an engine
  *   (decisions.md D5).
- * - Only state supplies the two port-only seams, `leafImageOf` (ssd D2, retired by #303) and `minMaxOf` (ssd D4,
- *   retired by #302/#303), from the one module that hands core its driver seams (`svek-driver-seams.ts`).
+ * - Only state and description supply the port-only seams, `leafImageOf` (ssd D2, retired by #303) and `minMaxOf`
+ *   (ssd D4, retired by #302/#303), each from the one module that hands core its driver seams (`svek-driver-seams.ts`).
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -43,10 +44,11 @@ const LAYER_CLASSES = [
   'CucaDiagramSimplifierActivity',
 ] as const;
 /** The engines on the core driver: no fork of the layer left. */
-const ON_CORE = ['activity-legacy', 'cheneer', 'state'];
-/** Per engine, per class: the forks left for the description and class step missions (measured at T11). */
+const ON_CORE = ['activity-legacy', 'cheneer', 'state', 'description'];
+/** The engines whose own step moved them onto the driver: none of their files calls `layoutGraph`. */
+const MOVED_BY_STEP = ['state', 'description'];
+/** Per engine, per class: the forks left for the class step mission (measured at T11). */
 const STEP_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  description: { GraphvizImageBuilder: 3, SvekNode: 2, CucaDiagramFileMakerSvek: 1 },
   class: { SvekEdge: 9, GraphvizImageBuilder: 4, SvekResult: 4, SvekNode: 3, DotStringFactory: 1, Bibliotekon: 1 },
 };
 
@@ -84,13 +86,18 @@ function countsOf(forks: readonly [string, string, string][]): Record<string, Re
 
 /** The port-only engine seams of `SvekDriverSeams` (`svek-driver-seams.ts`). */
 const ENGINE_SEAM = /\b(?:leafImageOf|minMaxOf)\s*:/;
+/** The port-only seam that keeps a pass in the jar's frame (`svek-driver-seams.ts#SvekDriverSeams.svekFrame`). */
+const FRAME_SEAM = /\bsvekFrame\s*:/;
 /** The one module that supplies them: state's composite read-back (ssd D2/D4). */
-const SEAM_SUPPLIERS = ['src/diagrams/state/state-svek-composite.ts'];
+const SEAM_SUPPLIERS = [
+  'src/diagrams/description/description-svek-pass.ts',
+  'src/diagrams/state/state-svek-composite.ts',
+];
 
 /** Every file outside the driver's own homes that supplies an engine seam. */
-export function engineSeamSuppliers(sources: ReadonlyMap<string, string>): string[] {
+export function engineSeamSuppliers(sources: ReadonlyMap<string, string>, seam: RegExp = ENGINE_SEAM): string[] {
   return [...sources]
-    .filter(([file, source]) => !DRIVER_DIRS.some((dir) => file.startsWith(`${dir}/`)) && ENGINE_SEAM.test(source))
+    .filter(([file, source]) => !DRIVER_DIRS.some((dir) => file.startsWith(`${dir}/`)) && seam.test(source))
     .map(([file]) => file);
 }
 
@@ -102,7 +109,7 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
   const sources = diagramSources();
   const forks = layerForks(sources);
 
-  it('legacy activity, Chen EER and state fork no class of the layer', () => {
+  it('legacy activity, Chen EER, state and description fork no class of the layer', () => {
     expect(forks.filter(([engine]) => ON_CORE.includes(engine)).map(([, file, name]) => `${file} ${name}`)).toEqual([]);
   });
 
@@ -112,23 +119,26 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
     expect(layerForks(cited)).toEqual([['activity-legacy', file, 'GraphvizImageBuilder']]);
   });
 
-  it('description and class fork it exactly as pinned', () => {
+  it('class forks it exactly as pinned', () => {
     const counts = countsOf(forks);
     expect(Object.keys(counts).sort()).toEqual(Object.keys(STEP_COUNTS).sort());
     for (const engine of Object.keys(STEP_COUNTS)) expect(counts[engine], engine).toEqual(STEP_COUNTS[engine]);
   });
 
-  it('no state file calls layoutGraph: state lays out only through the core driver (ssd T13)', () => {
+  it.each(MOVED_BY_STEP)('no %s file calls layoutGraph: it lays out only through the core driver', (engine) => {
     const callers = [...sources]
-      .filter(([file, source]) => file.startsWith(`${DIAGRAMS_DIR}/state/`) && /\blayoutGraph\b/.test(source))
+      .filter(([file, source]) => file.startsWith(`${DIAGRAMS_DIR}/${engine}/`) && /\blayoutGraph\b/.test(source))
       .map(([file]) => file);
     expect(callers).toEqual([]);
   });
 
-  it('fails on a state file that cites SvekResult.java without importing core', () => {
-    const file = `${DIAGRAMS_DIR}/state/state-hidden.ts`;
+  it.each([
+    ['state', 'state-hidden.ts'],
+    ['description', 'layout-package-style.ts'],
+  ])('fails on a %s file that cites SvekResult.java without importing core', (engine, name) => {
+    const file = `${DIAGRAMS_DIR}/${engine}/${name}`;
     const cited = new Map([[file, `${sources.get(file)!}\n/** @see SvekResult.java */\n`]]);
-    expect(layerForks(cited)).toEqual([['state', file, 'SvekResult']]);
+    expect(layerForks(cited)).toEqual([[engine, file, 'SvekResult']]);
   });
 
   it('src/core declares each class of the layer in exactly one module', () => {
@@ -147,9 +157,20 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
     expect(homes.GraphvizImageBuilder).toEqual(['src/core/svek/GraphvizImageBuilder.ts']);
   });
 
-  it('only state supplies the leafImageOf and minMaxOf seams (ssd D2, D4)', () => {
+  it('only state and description supply the leafImageOf and minMaxOf seams (ssd D2, D4; dsd D2, D4)', () => {
     const src = new Map(tsFiles(join(REPO, 'src')).map((path) => [posix(path), readFileSync(path, 'utf8')]));
     expect(engineSeamSuppliers(src)).toEqual(SEAM_SUPPLIERS);
+  });
+
+  it('only description keeps its pass in the jar frame: it alone supplies the svekFrame seam', () => {
+    const src = new Map(tsFiles(join(REPO, 'src')).map((path) => [posix(path), readFileSync(path, 'utf8')]));
+    expect(engineSeamSuppliers(src, FRAME_SEAM)).toEqual(['src/diagrams/description/description-svek-pass.ts']);
+  });
+
+  it('fails on a state file that supplies svekFrame', () => {
+    const file = `${DIAGRAMS_DIR}/state/state-svek-composite.ts`;
+    const supplied = new Map([[file, `${sources.get(file)!}\nconst seams = { svekFrame: true };\n`]]);
+    expect(engineSeamSuppliers(supplied, FRAME_SEAM)).toEqual([file]);
   });
 
   it('fails on a legacy activity file that supplies minMaxOf', () => {

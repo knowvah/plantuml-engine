@@ -3,9 +3,8 @@
  * pin: the F4 "document dimensions 1px short" defect (327/348 diverging
  * description fixtures, mission research) is fixed by cutting the
  * description engine's document sizing over to the `SvekResult` recipe
- * (`renderer-ink-extent.ts#computeDocumentDims`) — see that module's own
- * doc comment for the full upstream chain (`SvekResult#calculateDimension`
- * + the `CucaDiagram` outer margin).
+ * (`SvekResult#calculateDimension` + the `CucaDiagram` outer margin,
+ * `SvekResult.java:126-135`, `CucaDiagram.java:751-753`).
  *
  * Pins the three named F4 fixtures — `vapalu-27-muxa300`,
  * `jesibe-85-sozu187`, `cifaki-66-boxa005` (the last of which is ALSO the

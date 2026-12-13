@@ -8,7 +8,7 @@ import type { Colors, HColor } from './Colors.js';
 import type { ColorType } from './ColorType.js';
 import type { Direction } from './Direction.js';
 import type { Kal } from './Kal.js';
-import type { Neighborhood } from './Neighborhood.js';
+import type { Neighborhood } from '../dot/Neighborhood.js';
 import type { IEntityImage } from './IEntityImage.js';
 import { SingleStrategy } from './SingleStrategy.js';
 import type { Together } from './Together.js';

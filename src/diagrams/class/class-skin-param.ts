@@ -1,5 +1,5 @@
 /**
- * The skin param `ClassDiagram` and its commands read (cmc D3): description's skin param (the dispatch skin param plus
+ * The skin param `ClassDiagram` and its commands read (cmc D3): description's skin param (the cuca skin param plus
  * the three symbol styles `CommandCreateElementFull2` and `CommandPackageWithUSymbol` read through `USymbols`), plus
  * `classAttributeIconSize()`, which `AbstractClassOrObjectDiagram#insertBetween` reads (`:74,78`), and
  * `strictUmlStyle()`, which `CucaDiagram#showPortion` reads (`CucaDiagram.java:585-587`).
@@ -11,11 +11,10 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:583-585
  */
 import type { ClassOrObjectSkinParam } from '../../core/objectdiagram/AbstractClassOrObjectDiagram.js';
-import type { ISkinParamWithSimple } from '../../core/abel/ISkinParam.js';
 import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../../core/edge-label-box.js';
 import { createSkinparamAccumulator } from '../../core/skinparam-accumulator.js';
 import { applyNormalKey } from '../../core/skinparam-key-handlers.js';
-import type { StyleDispatch } from '../../core/style/style-dispatch.js';
+import type { CucaSkinParamSource } from '../../core/skin/CucaSkinParam.js';
 import { DescriptionSkinParam } from '../description/description-skin-param.js';
 
 /** The skinparam key whose handler sets the icon size (`skinparam-key-handlers-table-a.ts`). */
@@ -29,13 +28,13 @@ export class ClassSkinParam extends DescriptionSkinParam implements ClassOrObjec
   private readonly iconSize: number;
   private readonly strictUml: boolean;
 
-  constructor(skinParam: ISkinParamWithSimple, dispatch: StyleDispatch) {
-    super(skinParam, dispatch);
+  constructor(source: CucaSkinParamSource) {
+    super(source);
     const acc = createSkinparamAccumulator();
-    const value = dispatch.skinparam.get(CLASS_ATTRIBUTE_ICON_SIZE_KEY);
+    const value = source.skinparam.get(CLASS_ATTRIBUTE_ICON_SIZE_KEY);
     if (value !== undefined) applyNormalKey(acc, CLASS_ATTRIBUTE_ICON_SIZE_KEY, value);
     this.iconSize = acc.classAttributeIconSize ?? CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT;
-    const style = dispatch.skinparam.get(STYLE_KEY);
+    const style = source.skinparam.get(STYLE_KEY);
     if (style !== undefined) applyNormalKey(acc, STYLE_KEY, style);
     this.strictUml = acc.strictUml === true;
   }
@@ -46,7 +45,7 @@ export class ClassSkinParam extends DescriptionSkinParam implements ClassOrObjec
   }
 
   /** @see SkinParam.java:583-585 */
-  classAttributeIconSize(): number {
+  override classAttributeIconSize(): number {
     return this.iconSize;
   }
 }

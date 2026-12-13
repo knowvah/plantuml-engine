@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 
 const SOURCE = [
@@ -29,21 +29,17 @@ const SOURCE = [
 ].join('\n');
 
 function capture(): DotInputGraph {
-  const inputs: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph }) => inputs.push(graph));
-  try {
+  const inputs = captureGraphs(() => {
     renderSync(SOURCE, { measurer: new DeterministicMeasurer() });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  });
   return inputs[0]!;
 }
 
 describe('port label width2 is the widest line (SvekNode.java:181-190)', () => {
   it('PM API / (Protected): trunc(69.125) - 40 = 29 (jar WIDTH="29")', () => {
-    expect(capture().nodes.find((n) => n.id === 'pmh')!.portPad).toBe(29);
+    expect(capture().nodes.find((n) => n.id === 'ent0002')!.portPad).toBe(29);
   });
   it('PDF Generation / SNS Topic: trunc(101.15) - 40 = 61 (jar WIDTH="61")', () => {
-    expect(capture().nodes.find((n) => n.id === 'pgt')!.portPad).toBe(61);
+    expect(capture().nodes.find((n) => n.id === 'ent0003')!.portPad).toBe(61);
   });
 });

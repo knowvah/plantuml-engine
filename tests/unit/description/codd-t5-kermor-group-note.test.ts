@@ -11,12 +11,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { astOrThrow } from '../../helpers/parse-ast.js';
-import { parseDescription } from '../../../src/diagrams/description/parser.js';
-import { layoutDescription } from '../../../src/diagrams/description/layout.js';
-import { shiftGeo } from '../../../src/diagrams/description/layout-helpers.js';
 
 const BODY = `component "Temperature Sensor" as tempSensor <<block>> {
     note as tempSensor_TVs
@@ -74,37 +68,11 @@ describe('kermor group note', () => {
     expect(bottom).toBeLessThan(svg.indexOf('<!--cluster tempSensor-->'));
   });
 
-  it('keeps the note origin in the geo frame: label table min (1,1), moved with the cluster', () => {
-    const block: UmlSource = {
-      lines: `!pragma kermor on\n${BODY}\nnote top of tempSensor\n${NOTE_TEXT}`.split('\n'),
-      type: 'description',
-    };
-    const geo = layoutDescription(
-      astOrThrow(parseDescription(block), 'description'),
-      defaultTheme,
-      new DeterministicMeasurer(),
-    );
-    const group = geo.nodes.find((n) => n.id === 'tempSensor');
-    expect(group?.kermorNotes?.top?.x).toBeCloseTo(1, 3);
-    expect(group?.kermorNotes?.top?.y).toBeCloseTo(1, 3);
-    expect(group?.kermorNotes?.bottom).toBeUndefined();
-    const moved = shiftGeo(group!, 3, 4);
-    expect(moved.kermorNotes?.top?.x).toBeCloseTo(4, 3);
-    expect(moved.kermorNotes?.top?.y).toBeCloseTo(5, 3);
-  });
-
   it('places a note on a titled group with no port child', () => {
-    const geo = layoutDescription(
-      astOrThrow(
-        parseDescription({
-          lines: `!pragma kermor on\ncomponent X {\n component Y\n}\nnote top of X\nhi\nend note`.split('\n'),
-          type: 'description',
-        }),
-        'description',
-      ),
-      defaultTheme,
-      new DeterministicMeasurer(),
+    const svg = render(
+      `@startuml\n!pragma kermor on\ncomponent X {\n component Y\n}\nnote top of X\nhi\nend note\n@enduml`,
     );
-    expect(geo.nodes.find((n) => n.id === 'X')?.kermorNotes?.top?.text).toBe('hi');
+    expect([...svg.matchAll(NOTE_PATH)][0]?.[1]).toMatch(/^M24.5,6 L24.5,29 L55.5,29 /);
+    expect(svg.indexOf('>hi</text>')).toBeLessThan(svg.indexOf('<!--cluster X-->'));
   });
 });

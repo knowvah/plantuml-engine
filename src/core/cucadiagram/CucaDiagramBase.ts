@@ -55,8 +55,8 @@ export class EntityHideOrShow {
  * `CucaDiagram.ts` extends it with the rest (:397-953). All member
  * names/bodies are upstream's; Java-`private` fields become
  * `protected` solely so the derived half can reach them, and
- * `eventuallyBuildPhantomGroups` becomes `protected` because the
- * derived half's `getTextBlock` calls it. Members the base calls but
+ * `eventuallyBuildPhantomGroups` becomes public because the derived
+ * half's `getTextBlock` and the engines call it. Members the base calls but
  * the derived half defines are declared `abstract` here (the
  * `EntityBase#isGroup` pattern). Never instantiate this class — always
  * a `CucaDiagram` subclass.
@@ -289,10 +289,10 @@ export abstract class CucaDiagramBase extends TitledDiagram {
     return entity.groups();
   }
 
-  /** Private upstream; `protected` because the derived half's
-   * `getTextBlock` calls it (file-split visibility, class doc).
+  /** Private upstream; public because an engine runs it itself before it hands the diagram to the svek driver, as
+   * `getTextBlock` does upstream (`:464`): core's `getTextBlock` throws past that line.
    * @see net/atmp/CucaDiagram.java:325-337 */
-  protected eventuallyBuildPhantomGroups(location: LineLocation | undefined): void {
+  eventuallyBuildPhantomGroups(location: LineLocation | undefined): void {
     for (const quark of this.quarks()) {
       if (quark.getData() !== undefined) continue;
       const countChildren = quark.countChildren();

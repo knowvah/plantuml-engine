@@ -1,0 +1,7 @@
+@startuml
+package Outer {
+  package Inner {
+  }
+  node n
+}
+@enduml

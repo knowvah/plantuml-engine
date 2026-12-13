@@ -52,7 +52,7 @@ const MIN_RANKSEP_PX = 60; // Svek getMinRankSep() (non-activity)
 /** DotStringFactory.getMinRankSep():247-249 — `!pragma kermor on` floors
  *  ranksep at 40px instead of 60px. getMinNodeSep() never checks kermor, so
  *  nodesep's 35px floor is unaffected (see also getVerticalDzeta's ÷100
- *  divisor, applied upstream in description/link-edge-attrs.ts). */
+ *  divisor, applied upstream in svek/DotStringFactory.ts). */
 const MIN_RANKSEP_PX_KERMOR = 40;
 
 type EdgeAttrs = NonNullable<DotInputEdge['attributes']>;

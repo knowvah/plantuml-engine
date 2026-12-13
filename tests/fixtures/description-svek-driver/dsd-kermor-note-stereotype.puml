@@ -1,0 +1,10 @@
+@startuml
+!pragma kermor on
+skinparam noteBackgroundColor<<foo>> red
+skinparam noteBorderColor<<foo>> blue
+package P {
+  component A
+}
+note top of P <<foo>> : hello
+note bottom of P <<foo>> #yellow : below
+@enduml

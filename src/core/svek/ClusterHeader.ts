@@ -13,19 +13,27 @@ import type { Entity } from '../abel/Entity.js';
 import { GroupType } from '../abel/GroupType.js';
 import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { PortionShower } from '../cucadiagram/PortionShower.js';
+import { makeAtomImageResolverFor } from '../creole-atoms-image-resolver.js';
 import { Display } from '../klimt/creole/Display.js';
+import type { FontConfiguration } from '../klimt/shape/UText.js';
 import { bridgeFontConfiguration } from '../klimt/font/FontConfigurationBridge.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
+import { spriteDimsLookupFor } from '../sprite-commands.js';
 import type { SName } from '../style/SName.js';
 import { usymbolSNames } from '../style/usymbol-snames.js';
 import type { Style } from '../style/Style.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
 import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
+import { buildStereo, resolveStereotypeSprite } from './image/EntityImageDescriptionDelegates.js';
 import { Cluster } from './Cluster.js';
+import type { SvekSkinParam } from './svek-skin-param.js';
+
+/** What a group's header reads off `g.getSkinParam()`. */
+export type ClusterHeaderSkinParam = LeafImageSkinParam & Pick<SvekSkinParam, 'getSprites'>;
 
 /** @see ClusterHeader.java:58-59 */
 export interface ClusterHeaderResult {
@@ -87,14 +95,18 @@ export function getStereoStyle(
   return style;
 }
 
+/** The title's font, the group's own colours over its style's. @see ClusterHeader.java:121-123 */
+function titleFontOf(styleName: SName, g: Entity, skinParam: LeafImageSkinParam): FontConfiguration {
+  const style = getStyle(styleName, g, skinParam);
+  return bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet(), g.getColors()));
+}
+
 /** `getTitleBlock`: `label.create9(fontConfiguration, alignment, g.getSkinParam(), style.wrapWidth())` -- upstream
  *  927f7531ddf wraps the title at the title style's `MaximumWidth`. @see ClusterHeader.java:116-143 */
 function getTitleBlock(styleName: SName, g: Entity, skinParam: LeafImageSkinParam): TextBlock {
   const label = g.getDisplay();
   const style = getStyle(styleName, g, skinParam);
-  const fontConfiguration = bridgeFontConfiguration(
-    style.getFontConfiguration(skinParam.getIHtmlColorSet(), g.getColors()),
-  );
+  const fontConfiguration = titleFontOf(styleName, g, skinParam);
   const alignment = style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT;
   if (g.getVisibilityModifier() !== undefined) throw new Error('unported: ClusterHeader visibility modifier');
 
@@ -117,22 +129,47 @@ function drawnStereotypeLabels(
   // A composite state with no USymbol is drawn by `Cluster#drawUState`, which never paints the stereotype block.
   if (g.getDiagramType() === UpstreamDiagramType.STATE && g.getUSymbol() === undefined) return []; // ClusterHeader.java:194-195
 
-  if (stereotype.getSprite(undefined) !== undefined) throw new Error('unported: ClusterHeader stereotype sprite');
-
   if (stereotype.getLabels(skinParam.guillemet()).length === 0) return [];
 
   return portionShower.getVisibleStereotypeLabels(g) ?? [];
+}
+
+/**
+ * `stereotype.getSprite(skinParam)`: the sprite a stereotype names, at its scale; undefined when the diagram has none
+ * of
+ * that name. Never asked for a state with no `USymbol` (`ClusterHeader.java:194-195`).
+ * @see Stereotype.java:109-118
+ */
+function getSpriteBlock(
+  g: Entity,
+  skinParam: ClusterHeaderSkinParam,
+  fontConfiguration: FontConfiguration,
+): TextBlock | undefined {
+  const stereotype = g.getStereotype();
+  const name = stereotype?.getSpriteName();
+  if (stereotype === undefined || name === undefined) return undefined;
+  if (g.getDiagramType() === UpstreamDiagramType.STATE && g.getUSymbol() === undefined) return undefined;
+
+  const sprites = skinParam.getSprites();
+  const ref = { name, scale: stereotype.getSpriteScale(), color: stereotype.getHtmlColor() };
+  const sprite = resolveStereotypeSprite(ref, spriteDimsLookupFor(sprites));
+  if (sprite === undefined) return undefined;
+
+  return buildStereo([], fontConfiguration, makeAtomImageResolverFor(sprites)(fontConfiguration), sprite);
 }
 
 /** `getStereoBlockWithoutLegend`. @see ClusterHeader.java:182-220 */
 function getStereoBlock(
   styleName: SName,
   g: Entity,
-  skinParam: LeafImageSkinParam,
+  skinParam: ClusterHeaderSkinParam,
   portionShower: PortionShower,
 ): TextBlock {
   const legend = g.getLegend();
   if (legend !== undefined && !legend.isNull()) throw new Error('unported: ClusterHeader legend');
+
+  const sprite = getSpriteBlock(g, skinParam, titleFontOf(styleName, g, skinParam));
+  if (sprite !== undefined) return sprite;
 
   const visibleStereotypes = drawnStereotypeLabels(g, skinParam, portionShower);
   if (visibleStereotypes.length === 0) return TextBlockUtils.empty(0, 0);
@@ -167,7 +204,7 @@ function stateDescriptionDim(
 export function createClusterHeader(
   g: Entity,
   styleName: SName,
-  skinParam: LeafImageSkinParam,
+  skinParam: ClusterHeaderSkinParam,
   portionShower: PortionShower,
   stringBounder: StringBounder,
 ): ClusterHeaderResult {

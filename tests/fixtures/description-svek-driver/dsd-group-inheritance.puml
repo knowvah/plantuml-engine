@@ -1,0 +1,8 @@
+@startuml
+skinparam groupInheritance 2
+component A
+component B
+component C
+A <|-- B
+A <|-- C
+@enduml

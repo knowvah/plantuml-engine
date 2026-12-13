@@ -9,10 +9,13 @@ import { getMiddleFactory, LinkMiddleDecor } from '../../../../../src/core/decor
 import { HColorSet } from '../../../../../src/core/klimt/color/HColorSet.js';
 import { Fore } from '../../../../../src/core/klimt/Fore.js';
 import type { UGraphic } from '../../../../../src/core/klimt/UGraphic.js';
+import { UStroke } from '../../../../../src/core/klimt/UStroke.js';
 import { UTranslate } from '../../../../../src/core/klimt/UTranslate.js';
 import { buildDotPathFromSplinePoints } from '../../../../../src/core/svek/svek-edge-geometry.js';
 import { MiddleFactorySubset } from '../../../../../src/core/svek/extremity/MiddleFactorySubset.js';
 import type { MiddleSubset } from '../../../../../src/core/svek/extremity/MiddleSubset.js';
+import { buildTextBlock } from '../../../../../src/core/svek/image/EntityImageDescriptionTextBlock.js';
+import { HorizontalAlignment } from '../../../../../src/core/klimt/geom/HorizontalAlignment.js';
 import { SvekEdge } from '../../../../../src/core/svek/SvekEdge.js';
 import {
   drawMiddleDecor,
@@ -117,7 +120,7 @@ describe('SvekEdge draws the SUPERSET middle decor in its link group (SvekEdge.j
       fromUid: 'ent0001',
       toUid: 'ent0002',
       sourceLine: 5,
-      style: 'solid',
+      stroke: UStroke.simple(),
       color: '#181818',
       backgroundColor: '#FFFFFF',
       points: splinePoints('M21.68,41.37 C21.68,70.82 21.68,132.38 21.68,161.74'),
@@ -136,6 +139,7 @@ describe('SvekEdge draws the SUPERSET middle decor in its link group (SvekEdge.j
   });
 
   it('a middle decor shields the label by 7 on both axes, SUBSET and SUPERSET alike (SvekEdge.java:353-356)', () => {
+    const font = { family: 'sans-serif', size: 13, color: '#000000', styles: new Set<never>() };
     const labelX = (decor: MiddleDecor | undefined): number => {
       const edge = new SvekEdge({
         uid: 'lnk3',
@@ -143,12 +147,11 @@ describe('SvekEdge draws the SUPERSET middle decor in its link group (SvekEdge.j
         to: 'B',
         fromUid: 'ent0001',
         toUid: 'ent0002',
-        style: 'solid',
+        stroke: UStroke.simple(),
         color: '#181818',
         backgroundColor: '#FFFFFF',
         points: splinePoints('M21.68,41.37 C21.68,70.82 21.68,132.38 21.68,161.74'),
-        label: { text: 'use', x: 87.43, y: 43, w: 22, h: 15 },
-        labelFont: { family: 'sans-serif', size: 13, color: '#000000', styles: new Set() },
+        label: { block: buildTextBlock('use', font, HorizontalAlignment.CENTER), x: 87.43, y: 43, w: 22, h: 15 },
         ...(decor === undefined ? {} : { middleDecor: { decor, backColor: 'none', diagramBackColor: 'none' } }),
       });
       const ug = newSvgGraphic();

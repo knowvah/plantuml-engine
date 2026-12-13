@@ -12,13 +12,11 @@
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Link } from '../../core/abel/Link.js';
 import { LeafType } from '../../core/abel/LeafType.js';
-import type { Together } from '../../core/abel/Together.js';
-import type { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { AbstractEntityDiagram } from '../../core/classdiagram/AbstractEntityDiagram.js';
 import type { USymbol } from '../../core/decoration/symbol/USymbol.js';
 import { actorStyleToUSymbol, INTERFACE } from '../../core/decoration/symbol/USymbols.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
-import { SkinParamFresh } from '../../core/skin/SkinParamFresh.js';
+import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { trin } from '../../core/string-utils-trim.js';
 import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
@@ -53,9 +51,6 @@ export class DescriptionDiagram extends AbstractEntityDiagram {
 
   /** Transitional (cmde D6): the `DescriptiveLink` record each kept link was built from. */
   private readonly linkRecordOf = new Map<Link, DescriptiveLink>();
-
-  /** Transitional (cmde D6): every `together` block opened, in order, so the projection lists the empty ones too. */
-  private readonly togetherBlocks: Together[] = [];
 
   /** @see DescriptionDiagram.java:52-54 */
   constructor(
@@ -107,19 +102,6 @@ export class DescriptionDiagram extends AbstractEntityDiagram {
   /** The record a kept link was built from (D6). */
   getLinkRecord(link: Link): DescriptiveLink | undefined {
     return this.linkRecordOf.get(link);
-  }
-
-  /** Every `together` block opened, in order (D6). */
-  getTogetherBlocks(): readonly Together[] {
-    return this.togetherBlocks;
-  }
-
-  /** Core `gotoTogether`, then the D6 record of the block. @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:339-342 */
-  override gotoTogether(): CommandExecutionResult {
-    const result = super.gotoTogether();
-    const together = this.currentTogether();
-    if (together !== undefined) this.togetherBlocks.push(together);
-    return result;
   }
 
   /**
@@ -180,7 +162,13 @@ export function createDescriptionDiagram(
   preprocessing: PreprocessingArtifact,
   previous?: Previous,
   dispatch: StyleDispatch = createStyleDispatch({}),
+  sprites: SpriteRegistry = createSpriteRegistry(),
 ): DescriptionDiagram {
-  const skinParam = new DescriptionSkinParam(new SkinParamFresh(undefined, preprocessing.getOptions()), dispatch);
+  const skinParam = new DescriptionSkinParam({
+    style: dispatch.style,
+    skinparam: dispatch.skinparam,
+    sprites,
+    options: preprocessing.getOptions(),
+  });
   return new DescriptionDiagram(source, previous, preprocessing, skinParam);
 }

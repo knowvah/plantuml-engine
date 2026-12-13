@@ -170,7 +170,7 @@ const SEQUENCE_LINE_2 = sequenceError(NO_SUCH_COLOR, 2, true);
 
 const OPEN_283 = '#283 (needs-ruling): the page width follows the version line when no Welcome block is drawn';
 const DASHED =
-  '#294: description sizes an actor at the style thickness (`layout-dot-tree.ts:216`) but draws its `#line.dashed` ' +
+  '#294: description sizes an actor at the style thickness (`description-leaf-image.ts`) but draws its `#line.dashed` ' +
   "stroke (`renderer-entity.ts:227`), so the canvas is 1px narrower than the jar's";
 const ORDER_284 =
   '#284: description `KEYWORD_RE` (`description/parse-helpers.ts:414`) accepts `actor X order 10 #line:red`, which ' +

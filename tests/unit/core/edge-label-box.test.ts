@@ -19,6 +19,7 @@ import {
   applyVisibilityIcon,
   applyGuillemet,
   resolveLineFont,
+  parseMagicArrowLabel,
 } from '../../../src/core/edge-label-box.js';
 // T1: the ONE `Display#getWithNewlines` port -- replaces the former
 // `splitCreoleLines` import (retired).
@@ -760,5 +761,16 @@ describe('computeReservedLabelBox — maxWidth (G20 word-wrap)', () => {
       maxWidth: 100,
     });
     expect(box.lines).toEqual(['this is a very', 'long sentence on', 'one single line', 'short']);
+  });
+});
+
+describe('parseMagicArrowLabel trims as StringUtils.trin (StringWithArrow.java:70-82)', () => {
+  it('keeps a U+3000 and a U+2003 the label carries, as trin does', () => {
+    expect(parseMagicArrowLabel('> \u3000x')).toEqual({ text: '\u3000x', direction: 'forward' });
+    expect(parseMagicArrowLabel('x\u2003 <')).toEqual({ text: 'x\u2003', direction: 'backward' });
+  });
+
+  it('strips control characters and a no-break space', () => {
+    expect(parseMagicArrowLabel('< \u00a0\tx\u00a0')).toEqual({ text: 'x', direction: 'backward' });
   });
 });

@@ -25,7 +25,7 @@ import {
   emptyFields,
   emptyMethods,
 } from '../../core/abel/EntityGenderUtils.js';
-import { EntityPortion } from '../../core/abel/EntityPortion.js';
+import { EntityPortion, getEntityPortion } from '../../core/abel/EntityPortion.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import { RegexConcat } from '../../core/regex/RegexConcat.js';
 import { RegexLeaf } from '../../core/regex/RegexLeaf.js';
@@ -108,22 +108,6 @@ const GENDER_TYPES: ReadonlyMap<string, LeafType> = new Map([
   ['record', LeafType.RECORD],
 ]);
 
-/** `getEntityPortion`: the first three letters, lower-cased. @see CommandHideShowByGender.java:296-313 */
-const PORTION_BY_PREFIX: ReadonlyMap<string, EntityPortion> = new Map([
-  ['met', EntityPortion.METHOD],
-  ['mem', EntityPortion.MEMBER],
-  ['att', EntityPortion.FIELD],
-  ['fie', EntityPortion.FIELD],
-  ['cir', EntityPortion.CIRCLED_CHARACTER],
-  ['ste', EntityPortion.STEREOTYPE],
-]);
-
-function portionOf(s: string): EntityPortion {
-  const portion = PORTION_BY_PREFIX.get(s.slice(0, 3).toLowerCase());
-  if (portion === undefined) throw new Error('IllegalArgumentException');
-  return portion;
-}
-
 /** Each visibility word's field and method modifiers. @see CommandHideShowByVisibility.java:143-167 */
 const VISIBILITIES: ReadonlyMap<string, readonly [VisibilityModifier, VisibilityModifier]> = new Map([
   ['public', [VisibilityModifier.PUBLIC_FIELD, VisibilityModifier.PUBLIC_METHOD]],
@@ -134,7 +118,7 @@ const VISIBILITIES: ReadonlyMap<string, readonly [VisibilityModifier, Visibility
 
 /** `executeArgClass`. @see CommandHideShowByVisibility.java:120-141 */
 function executeByVisibility(diagram: ClassDiagram, arg: RegexResult): void {
-  const portion = portionOf(arg.get('PORTION', 0)!);
+  const portion = getEntityPortion(arg.get('PORTION', 0)!);
   const visibilities = new Set<VisibilityModifier>();
   for (const token of (arg.get('VISIBILITY', 0) ?? '').toLowerCase().split(/[ ,]+/)) {
     const pair = VISIBILITIES.get(token);
@@ -168,7 +152,7 @@ function emptyByGender(portion: EntityPortion): EntityGender {
 
 /** `executeClassDiagram`; the error message when it refuses. @see CommandHideShowByGender.java:226-293 */
 function executeByGender(diagram: ClassDiagram, arg: RegexResult): string | undefined {
-  const portion = portionOf(arg.get('PORTION', 0)!);
+  const portion = getEntityPortion(arg.get('PORTION', 0)!);
   let gender = genderOf(diagram, arg.get('GENDER', 0), portion);
   if (typeof gender === 'string') return gender;
   const empty = arg.get('EMPTY', 0) !== undefined;

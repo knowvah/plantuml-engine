@@ -10,19 +10,15 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
-import type { DotInputEdge, DotInputGraph } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
+import type { DotInputEdge } from '../../../src/core/graph-layout.js';
 
 const measurer = new DeterministicMeasurer();
 
 function outerEdges(puml: string): readonly DotInputEdge[] {
-  const captured: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph }) => captured.push(graph));
-  try {
+  const captured = captureGraphs(() => {
     renderSync(puml, { measurer });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  });
   return captured[0]!.edges;
 }
 
@@ -30,7 +26,7 @@ describe('description self-loops reach the DOT', () => {
   it('emits a leaf self-loop with its label box and minlen (sh0050->sh0050)', () => {
     const edges = outerEdges('@startuml\ncomponent a\ncomponent b\na ==> a : loop\na --> b\n@enduml');
     const loops = edges.filter((e) => e.from === e.to);
-    expect(loops.map((e) => e.from)).toEqual(['a']);
+    expect(loops.map((e) => e.from)).toEqual(['ent0001']);
     expect(loops[0]!.attributes?.minLen).toBe(1);
     expect(loops[0]!.attributes?.labelBoxWidth).toBeGreaterThan(0);
   });
@@ -39,6 +35,6 @@ describe('description self-loops reach the DOT', () => {
     const edges = outerEdges('@startuml\nnode g {\n component c\n}\ng --> g : again\ncomponent o\no --> g\n@enduml');
     const loops = edges.filter((e) => e.from === e.to);
     expect(loops).toHaveLength(1);
-    expect(loops[0]!.from).toMatch(/-anchor$/);
+    expect(loops[0]!.from).toBe('zaent0001');
   });
 });

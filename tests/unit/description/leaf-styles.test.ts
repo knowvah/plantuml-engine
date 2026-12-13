@@ -13,7 +13,7 @@ import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 import { annotateEntityStyles, leafStylesOf } from '../../../src/diagrams/description/description-entity-style.js';
 import { descriptionPlugin } from '../../../src/diagrams/description/index.js';
 import { leafSizingOpts } from '../../../src/diagrams/description/leaf-sizing-opts.js';
-import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers.js';
+import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers-types.js';
 import { leafLooks, stereotypeAlignmentOf } from '../../../src/diagrams/description/renderer-entity-looks.js';
 import { descriptionNode, parseDescriptionLines } from '../../helpers/description-parse.js';
 
@@ -26,7 +26,7 @@ const STYLED_SOURCE = [
   'component a <<tag>>',
 ];
 
-/** The theme tiers a stub ClassifyCtx answers, distinct from every style value above. */
+/** The theme tiers a stub LeafSizingCtx answers, distinct from every style value above. */
 const CTX = {
   minimumWidthFor: (): number => 77,
   wrapWidth: 300,

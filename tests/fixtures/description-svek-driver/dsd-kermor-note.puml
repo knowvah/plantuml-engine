@@ -1,0 +1,10 @@
+@startuml
+!pragma kermor on
+component X {
+  component Y
+}
+note top of X #pink : t
+note bottom of X : b
+component Z
+Z --> X
+@enduml

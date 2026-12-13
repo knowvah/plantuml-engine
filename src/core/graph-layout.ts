@@ -371,10 +371,12 @@ function canvasSize(nodes: OutNodes, edges: OutEdges): { width: number; height: 
  *                every current consumer is a hierarchical layout. The old
  *                BFS-depth engine-selection heuristic was intentionally dropped
  *                (burn decision D2).
+ *                `svekFrame` leaves the result in the frame it was read in, with a zero `originShift`: the shift and
+ *                its return round, and the ink the jar truncates to a document width is in this frame.
  */
 export function layoutGraph(
   input: DotInputGraph,
-  opts?: { engine?: string; read?: 'svek' | 'exact' },
+  opts?: { engine?: string; read?: 'svek' | 'exact'; svekFrame?: boolean },
 ): DotLayoutResult {
   // BEFORE the observer, deliberately: the oracle DOT-parity harness captures
   // its comparison subject here, and it must see the same graph the engine
@@ -416,7 +418,7 @@ export function layoutGraph(
   const matched = matchEdgeIds(snap, idx);
   const edges = mapEdges(snap, matched, idx, frame).filter((e) => !scaffolding.has(e.id));
   const clusters = mapClusters(snap, clusterIdx);
-  const originShift = shiftToOrigin(nodes, edges, clusters);
+  const originShift = opts?.svekFrame === true ? { x: 0, y: 0 } : shiftToOrigin(nodes, edges, clusters);
   const { width, height } = canvasSize(nodes, edges);
 
   return {

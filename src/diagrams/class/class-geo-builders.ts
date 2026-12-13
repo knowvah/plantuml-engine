@@ -495,6 +495,6 @@ export function degenerateSingleClassifier(
   return degenerateClassifierDims(geo, measured, margin);
   // #lizard forgives — flat chain of early-return guards encoding upstream's
   // single conjunctive predicate (isDegeneratedWithFewEntities) plus the
-  // hexagon exclusion, mirroring description's degenerateSingleLeaf; not
+  // hexagon exclusion, as core `GraphvizImageBuilder.ts#degenerated`; not
   // reducible without splitting one upstream check across functions.
 }

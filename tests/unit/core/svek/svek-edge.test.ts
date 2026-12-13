@@ -58,7 +58,11 @@ import {
   lookupDecors2,
 } from '../../../../src/core/svek/extremity/link-decor.js';
 import type { LinkDecorName } from '../../../../src/core/svek/extremity/link-decor.js';
-import { buildDotPathFromSplinePoints, edgeMidpoint } from '../../../../src/core/svek/svek-edge-geometry.js';
+import { buildDotPathFromSplinePoints } from '../../../../src/core/svek/svek-edge-geometry.js';
+import { buildTextBlock } from '../../../../src/core/svek/image/EntityImageDescriptionTextBlock.js';
+import { HorizontalAlignment } from '../../../../src/core/klimt/geom/HorizontalAlignment.js';
+import type { TextBlock } from '../../../../src/core/klimt/shape/TextBlock.js';
+import { TextBlockUtils } from '../../../../src/core/klimt/shape/TextBlockUtils.js';
 import { strokeForStyle } from '../../../../src/core/svek/svek-edge-stroke.js';
 
 // ---------------------------------------------------------------------------
@@ -156,10 +160,16 @@ const BASE_INPUT = {
   fromUid: 'ent0001',
   toUid: 'ent0002',
   sourceLine: 4,
-  style: 'solid',
+  stroke: strokeForStyle('solid'),
   color: '#181818',
   backgroundColor: '#FFFFFF',
 } as const;
+
+/** `labelText`: the text inside its `marginLabel`, 1 or a self link's 6 (`SvekEdge.java:398-399`). */
+function labelBlock(text: string, margin = 1): TextBlock {
+  const block = buildTextBlock(text, LABEL_FONT, HorizontalAlignment.CENTER);
+  return TextBlockUtils.withMargin(block, margin, margin);
+}
 
 function drawEdge(input: SvekEdgeInput): { svg: string; frag: string } {
   const ug = newGraphic();
@@ -423,35 +433,13 @@ test('plain --> edge with label conformant vs cached jar fixture (AC1)', () => {
       { x: 115.71, y: 53.5 },
     ],
     headDecor: '>',
-    label: { text: 'use', x: 77.43, y: 46.6111 },
-    labelFont: LABEL_FONT,
+    // The engine hands over the label TABLE's centre and integer size (the 22x15 `FIXEDSIZE` table of
+    // `babafi-51-dixi026/svek-1.dot:6`); the jar draws the block at the table's corner (`SvekEdge#getXY`, `:808-815`).
+    label: { block: labelBlock('use'), x: 87.43, y: 43, w: 22, h: 15 },
   });
   expectConformant(frag, PLAIN_WITH_LABEL);
   expect(svg).toContain('<!--link a to b-->');
   expect(svg).toContain(/<g class="link"[^>]*>/.exec(PLAIN_WITH_LABEL)![0]);
-});
-
-/** T6-A: the same edge, label placed the way the jar does. The engine hands
- *  over the label TABLE centre plus the table's integer size (here the
- *  22x15 `FIXEDSIZE` table in `babafi-51-dixi026/svek-1.dot:6`); the jar
- *  draws the text block at the table CORNER (`SvekEdge#getXY`, `:808-815`)
- *  plus `labelShield` (0), and the block carries `marginLabel` 1
- *  (`SvekEdge.java:372-373`) -- so text x = centre - 22/2 + 1 = 77.43. */
-test('label drawn at table corner + marginLabel, not at the table centre (T6-A)', () => {
-  const { frag } = drawEdge({
-    ...BASE_INPUT,
-    sourceLine: 6,
-    points: [
-      { x: 59.11, y: 53.5 },
-      { x: 74.93, y: 53.5 },
-      { x: 95.74, y: 53.5 },
-      { x: 115.71, y: 53.5 },
-    ],
-    headDecor: '>',
-    label: { text: 'use', x: 87.43, y: 43, w: 22, h: 15 },
-    labelFont: LABEL_FONT,
-  });
-  expectConformant(frag, PLAIN_WITH_LABEL);
 });
 
 /** Jar probe `scripts/oracle-render.sh` (2026-10-15), `[a] [b]` +
@@ -468,41 +456,26 @@ describe('label block (T6-A)', () => {
   const textsOf = (svg: string): string[] =>
     [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)/g)].map((m) => `${m[3]}@${m[1]},${m[2]}`);
 
-  test.each([
-    ['a real newline', 'first\nsecond longer line'],
-    ['the literal \\n token', 'first\\nsecond longer line'],
-  ])('multi-line label via %s is centred inside one block', (_name, text) => {
+  test('a multi-line label is centred inside one block', () => {
     const { svg } = drawEdge({
       ...BASE_INPUT,
       points: straight,
-      label: { text, x: 84.39, y: 95, w: 107, h: 28 },
-      labelFont: LABEL_FONT,
+      label: { block: labelBlock('first\nsecond longer line'), x: 84.39, y: 95, w: 107, h: 28 },
     });
     expect(textsOf(svg)).toEqual(['first@74.221,92.111', 'second longer line@31.89,105.111']);
   });
 
   /** Same probe, `a --> a : loop`: DOT table 36x25 (= 24.619 + 2*6, 13 + 2*6);
    *  jar text at (95.79, 32.611) => corner (89.79, 16.5) + marginLabel 6
-   *  (`SvekEdge.java:372-373`, `startUid.equalsId(endUid)`). */
+   *  (`SvekEdge.java:398-399`, `startUid.equalsId(endUid)`). */
   test('a self-loop label sits inside marginLabel 6, not 1', () => {
     const { svg } = drawEdge({
       ...BASE_INPUT,
       points: straight,
       toUid: BASE_INPUT.fromUid,
-      label: { text: 'loop', x: 107.79, y: 29, w: 36, h: 25 },
-      labelFont: LABEL_FONT,
+      label: { block: labelBlock('loop', 6), x: 107.79, y: 29, w: 36, h: 25 },
     });
     expect(textsOf(svg)).toEqual(['loop@95.79,32.611']);
-  });
-
-  test('a label without a table keeps x/y as the text origin (link-note path)', () => {
-    const { svg } = drawEdge({
-      ...BASE_INPUT,
-      points: straight,
-      label: { text: 'use', x: 77.43, y: 46.6111 },
-      labelFont: LABEL_FONT,
-    });
-    expect(textsOf(svg)).toEqual(['use@77.43,46.611']);
   });
 });
 
@@ -519,7 +492,7 @@ const DASHED =
 test('dashed ..> edge conformant vs jar golden (AC2)', () => {
   const { frag } = drawEdge({
     ...BASE_INPUT,
-    style: 'dashed',
+    stroke: strokeForStyle('dashed'),
     points: rawPoints(DASHED, 'ARROW', 'head'),
     headDecor: '>',
   });
@@ -664,16 +637,6 @@ describe('SvekEdge comment / path id / group attrs', () => {
     expect(svg).toContain('id="a-to-b"');
     expect(svg).toContain('id="a-to-b-1"');
   });
-
-  test('stereotype draws guillemet text near the midpoint', () => {
-    const { svg } = drawEdge({
-      ...BASE_INPUT,
-      points: straight,
-      stereotype: 'use',
-      labelFont: LABEL_FONT,
-    });
-    expect(svg).toContain('\u00ABuse\u00BB');
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -709,18 +672,7 @@ describe('buildDotPathFromSplinePoints', () => {
   });
 });
 
-describe('edgeMidpoint / strokeForStyle', () => {
-  test('midpoint of the control polyline', () => {
-    const mid = edgeMidpoint([
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 20, y: 0 },
-      { x: 30, y: 0 },
-    ]);
-    expect(mid.x).toBeCloseTo(15);
-    expect(mid.y).toBeCloseTo(0);
-  });
-
+describe('strokeForStyle', () => {
   test('LinkStyle#getStroke3 dash/thickness table', () => {
     expect(strokeForStyle('dashed').getDasharraySvg()).toEqual([7, 7]);
     expect(strokeForStyle('dotted').getDasharraySvg()).toEqual([1, 3]);
@@ -757,20 +709,19 @@ describe('edgeMidpoint / strokeForStyle', () => {
 });
 
 // ---------------------------------------------------------------------------
-// G1 I-linkstyle: SvekEdgeInput.styleThickness draws through to BOTH the
+// G1 I-linkstyle: SvekEdgeInput.stroke draws through to BOTH the
 // path AND the (shared, single-Rainbow-color) extremity stroke width --
 // jar-verified component/balopu-66-jagu236 (`-[bold]left->`, stroke-width 2
 // on both `path` and its `polygon`).
 // ---------------------------------------------------------------------------
 
-describe('SvekEdgeInput.styleThickness (bracket thickness=N override)', () => {
+describe('SvekEdgeInput.stroke (bracket thickness=N override)', () => {
   test('draws the path AND the filled extremity at the overridden thickness', () => {
     const points = rawPoints(GOLDENS['ARROW']!.frag, 'ARROW', 'head');
     const input: SvekEdgeInput = {
       ...BASE_INPUT,
       points,
-      style: 'solid',
-      styleThickness: 8,
+      stroke: strokeForStyle('solid', 8),
       headDecor: '>',
     };
     const { frag } = drawEdge(input);
@@ -799,7 +750,6 @@ describe('SvekEdgeInput.color (bracket #color override reaches both path and ext
     const input: SvekEdgeInput = {
       ...BASE_INPUT,
       points,
-      style: 'solid',
       color: 'blue',
       headDecor: '>',
     };

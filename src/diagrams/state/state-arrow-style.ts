@@ -139,8 +139,8 @@ export function transitionLabelFont(entity: Entity | undefined, theme: Theme, le
   const legacy: ArrowLabelFont = { ...resolveArrowLabelFont(theme), color: legacyColor };
   if (entity === undefined) return legacy;
   const builder = stateStyleBuilder(entity);
-  const style = merged(builder, transitionLabelStyleQuery(STATE_STYLE_NAME, entity.getStereotype()));
-  const untagged = merged(builder, transitionLabelStyleQuery(STATE_STYLE_NAME, undefined));
+  const style = merged(builder, transitionLabelStyleQuery(entity.getStereotype()));
+  const untagged = merged(builder, transitionLabelStyleQuery(undefined));
   // A `.tag { FontColor }` tier, as the line's (see `stateArrowLookOf`).
   const tagColor = tagTierPaint(style, untagged, 'FontColor');
   return readFont(theme, style, tagColor === undefined ? legacy : { ...legacy, color: noGradient(tagColor) });

@@ -1,0 +1,7 @@
+@startuml
+component A
+component B
+A -[#red;#blue,dashed,thickness=3]-> B : one
+A --> B #green;line.bold;text:orange : two
+A .. B #line:purple;line.dotted : three
+@enduml

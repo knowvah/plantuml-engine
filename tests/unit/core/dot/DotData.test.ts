@@ -112,14 +112,33 @@ describe('DotData#removeIrrelevantSametail (DotData.java:122-162)', () => {
     expect(plain.getSametail()).toBeUndefined();
   });
 
-  it('a tail shared by groupInheritance links reaches the unported Neighborhood arm', () => {
+  it('a tail shared by groupInheritance links gives its leaf the neighborhood of the sametail and the rest', () => {
     const world = makeWorld();
     const a = makeLeaf(world, 'a');
     const b = makeLeaf(world, 'b');
     const c = makeLeaf(world, 'c');
-    const links = [link(world, a, b, LinkDecor.EXTENDS), link(world, a, c, LinkDecor.EXTENDS)];
-    const data = dotDataOf(factory(world, [], { groupinheritance: '2' }), links, [a, b, c]);
-    expect(() => data.removeIrrelevantSametail()).toThrow(/^unported: Neighborhood/);
+    const d = makeLeaf(world, 'd');
+    const extB = link(world, a, b, LinkDecor.EXTENDS);
+    const extC = link(world, a, c, LinkDecor.EXTENDS);
+    const plain = link(world, a, d);
+    const data = dotDataOf(factory(world, [], { groupinheritance: '2' }), [extB, extC, plain], [a, b, c, d]);
+    data.removeIrrelevantSametail();
+    const neighborhood = a.getNeighborhood()!;
+    expect(neighborhood.getLeaf()).toBe(a);
+    expect(neighborhood.getSametailLinks()).toEqual([extB, extC]);
+    expect(neighborhood.getAllButSametails()).toEqual([plain]);
+    expect(extB.getSametail()).toBe(a.getUid());
+    expect(b.getNeighborhood()).toBeUndefined();
+  });
+
+  it('a sametail that is not a leaf throws where upstream dereferences null', () => {
+    const world = makeWorld();
+    const g = makeGroup(world, 'g');
+    const b = makeLeaf(world, 'b');
+    const c = makeLeaf(world, 'c');
+    const links = [link(world, g, b, LinkDecor.EXTENDS), link(world, g, c, LinkDecor.EXTENDS)];
+    const data = dotDataOf(factory(world, [g], { groupinheritance: '2' }), links, [b, c]);
+    expect(() => data.removeIrrelevantSametail()).toThrow(/^NullPointerException/);
   });
 
   it('a groupinheritance of 1 or a non-number means none', () => {

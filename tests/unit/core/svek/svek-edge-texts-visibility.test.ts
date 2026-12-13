@@ -13,6 +13,7 @@ import { roseHtmlColor } from '../../../../src/core/svek/rose-html-color.js';
 import { buildLabelOnly, labelFontOf, type EdgeTextContext } from '../../../../src/core/svek/svek-edge-texts.js';
 import { ColorParam } from '../../../../src/core/skin/ColorParam.js';
 import { Stereotype } from '../../../../src/core/stereo/Stereotype.js';
+import { NO_GUIDE } from '../../../helpers/guide-line.js';
 import { captureStateLayout, type StateLayoutCapture } from '../../../helpers/state-layout-capture.js';
 
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/state');
@@ -37,7 +38,9 @@ function labelSizes(cap: StateLayoutCapture): Array<[string, number, number]> {
     .diagram!.getLinks()
     .filter((l) => !l.getLabel().isNull)
     .map((l) => {
-      const dim = buildLabelOnly(l, labelFontOf(l, 'STATE', skinParam), ctx).calculateDimension(ctx.stringBounder);
+      const dim = buildLabelOnly(l, labelFontOf(l, 'STATE', skinParam), ctx, NO_GUIDE).calculateDimension(
+        ctx.stringBounder,
+      );
       return [l.getLabel().get(0).toString(), dim.getWidth(), dim.getHeight()];
     });
 }

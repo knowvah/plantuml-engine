@@ -45,7 +45,7 @@ import { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
-import { createLabelBlock, labelFontOf } from '../../core/svek/svek-edge-texts.js';
+import { createLabelBlock, elkLabelFontOf, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
 import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
 
 /** `CucaDiagram#getRootGroup()`'s id: no leaf uid is empty. */
@@ -272,9 +272,10 @@ export class ChenEerElkAdapter implements ElkDiagramAdapter {
     const skinParam = this.diagram.getSkinParam();
     const block = createLabelBlock(
       link,
-      labelFontOf(link, this.diagram.getDiagramType(), skinParam),
+      elkLabelFontOf(link, this.diagram.getDiagramType(), skinParam),
       this.diagram.getDiagramType(),
       skinParam,
+      styleBuilderOf(link),
     );
     const labelOnly = TextBlockUtils.withMargin(block, MARGIN_LABEL, MARGIN_LABEL);
     return TextBlockUtils.isEmpty(labelOnly, stringBounder)

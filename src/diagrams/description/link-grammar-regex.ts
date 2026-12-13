@@ -105,7 +105,7 @@ export const DECORS2_ALT = buildDecorAlt(DECORS2_TOKENS);
  * `decor1`/`decor2` enum fields — a pure "which side" relabeling, since
  * `LinkDecor` is an abstract classification, not a raw character. This
  * port instead carries the RAW TOKEN through to `SvekEdge` for lookup
- * there (`renderer-edge.ts`'s doc comment), so swapping which entity a
+ * there (`core/svek/extremity/link-decor.ts`), so swapping which entity a
  * decor sits nearest to must ALSO translate the token into the other
  * position's spelling: `'>'` is only a valid DECORS2/head-position token
  * (`lookupDecors1('>')` misses), so moving it verbatim into the tail

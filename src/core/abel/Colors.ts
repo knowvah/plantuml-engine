@@ -4,10 +4,23 @@ import { LinkStyle } from '../decoration/LinkStyle.js';
 import type { UStroke } from '../klimt/UStroke.js';
 import type { PName } from '../style/PName.js';
 import type { Style } from '../style/Style.js';
+import type { ColorParam } from '../skin/ColorParam.js';
+import type { Stereotype } from '../stereo/Stereotype.js';
 import type { HColorSet as StyleHColorSet } from '../style/Value.js';
 
 /** The one member of `Style` that `applyStyle` and `getColor(Style, …)` read. */
 type ColorsStyle = Pick<Style, 'value'>;
+
+/** A `ColorParam` with the slot it colours (`getColorType()`, never null for the ones these members take). */
+export interface ColorParamOfType extends ColorParam {
+  readonly colorType: ColorType;
+}
+
+/** The two `ISkinParam` members `applyStereotypeForNote` reads. */
+export interface NoteColorsSkinParam {
+  getColors(param: ColorParamOfType, stereotype: Stereotype): Colors;
+  shadowingForNote(stereotype: Stereotype): boolean;
+}
 
 /**
  * HColor — opaque stand-in for `klimt/color/HColor.java`. Everything in
@@ -32,12 +45,8 @@ export type HColor = object;
  * overloads, `add(ColorType,HColor)`, `addLegacyStroke`, `muteStroke`,
  * `getLineStyle`, `getShadowing`, `toString`). Omitted, each blocked on
  * unported machinery (journaled; revisit when the blockers land):
- *  - the private `add(ColorType, Colors)` overload — its only callers
- *    are the omitted `applyStereotype*` members below
- *  - `mute(ISkinParam)`, `applyStroke(UGraphic,...)`,
- *    `applyStereotype(...)`, `applyStereotypeForNote(...)`,
- *    `applyStyle(...)`, `getColor(Style,PName,HColorSet)` — the
- *    skinparam/style/UGraphic application layer (ADR-2's rejected
+ *  - `mute(ISkinParam)`, `applyStroke(UGraphic,...)` — the
+ *    skinparam/UGraphic application layer (ADR-2's rejected
  *    whole-package skin/ port)
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/Colors.java:55
@@ -194,6 +203,29 @@ export class Colors {
   addLegacyStroke(s: string): Colors {
     const result = this.copy();
     result.lineStyle = LinkStyle.fromString1(s.toUpperCase());
+    return result;
+  }
+
+  /**
+   * The slot's own colour wins; else the stereotype's skinparam colours are laid over (`add(ColorType, Colors)`, which
+   * never reads its type, java:154-161). @see Colors.java:188-197
+   */
+  private applyStereotype(stereotype: Stereotype, skinParam: NoteColorsSkinParam, param: ColorParamOfType): Colors {
+    if (this.getColor(param.colorType) !== undefined) return this;
+    return this.mergeWith(skinParam.getColors(param, stereotype));
+  }
+
+  /**
+   * `skinparam noteBackgroundColor<<stereo>>` and its border, under the colours the command wrote. Mutates `this`'s
+   * shadowing when no parameter applied, as upstream's does. @see Colors.java:199-208
+   */
+  applyStereotypeForNote(
+    stereotype: Stereotype,
+    skinParam: NoteColorsSkinParam,
+    ...params: readonly ColorParamOfType[]
+  ): Colors {
+    const result = params.reduce<Colors>((c, param) => c.applyStereotype(stereotype, skinParam, param), this);
+    result.shadowing = skinParam.shadowingForNote(stereotype);
     return result;
   }
 

@@ -1,31 +1,15 @@
 /**
- * Unit tests for `set separator` namespace-group synthesis
- * (src/diagrams/description/namespace-groups.ts) — pins the mechanism
- * traced in plans/description-dot-100/decision-journal.md (iteration I1)
- * before the parser/layout/magma call sites are wired up to it.
+ * `set separator`: the id splitting of `namespace-groups.ts`, dotted link ends, and the phantom groups core builds.
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  splitNamespacePath,
-  leafDisplayName,
-  buildNamespaceGroups,
-  scopedKey,
-  bareEntityName,
-  findCollidingIds,
-  dotKeyFor,
-} from '../../../src/diagrams/description/namespace-groups.js';
-import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
+import { splitNamespacePath, leafDisplayName, scopedKey } from '../../../src/diagrams/description/namespace-groups.js';
+import type { Entity } from '../../../src/core/abel/Entity.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { defaultTheme } from '../../../src/core/theme.js';
+import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { descriptionAst } from './parse-description-ast.js';
-
-function leaf(id: string, display = id): DescriptiveNode {
-  return { id, display, symbol: 'component', children: [] };
-}
-
-function container(id: string, children: DescriptiveNode[], display = id): DescriptiveNode {
-  return { id, display, symbol: 'node', children, declaredAsGroup: true };
-}
 
 // ---------------------------------------------------------------------------
 // splitNamespacePath
@@ -112,102 +96,72 @@ describe('dotted endpoint resolution through the diagram', () => {
 });
 
 // ---------------------------------------------------------------------------
-// buildNamespaceGroups
+// Phantom groups: core's `eventuallyBuildPhantomGroups`, run before the maker is picked (CucaDiagram.java:325-337)
 // ---------------------------------------------------------------------------
 
-describe('buildNamespaceGroups', () => {
-  it('is a structural no-op when the separator is disabled', () => {
-    const nodes = [leaf('aaa.bbb1.ccc01')];
-    expect(buildNamespaceGroups(nodes, null)).toEqual(nodes);
+describe('phantom groups of a separator', () => {
+  type Group = [string, string[], Group[]];
+
+  /** `[name, its leaves, its groups]` of the root groups once the diagram is laid out. */
+  function groupsOf(...lines: string[]): Group[] {
+    const ast = descriptionAst(parseDescription({ lines, type: 'description' }));
+    layoutDescription(ast, defaultTheme, new DeterministicMeasurer());
+    const names = (entities: Iterable<Entity>): string[] => [...entities].map((e) => e.getName());
+    const groupOf = (g: Entity): Group => [g.getName(), names(g.leafs()), [...g.groups()].map(groupOf)];
+    return [...ast.diagram!.getRootGroup().groups()].map(groupOf);
+  }
+
+  it('makes none when the separator is disabled', () => {
+    expect(groupsOf('component aaa.bbb1.ccc01', 'component x')).toEqual([]);
   });
 
-  it('is a structural no-op when no id is qualified', () => {
-    const nodes = [leaf('a'), leaf('b')];
-    expect(buildNamespaceGroups(nodes, '.')).toEqual(nodes);
+  it('makes none when no id is qualified', () => {
+    expect(groupsOf('set separator .', 'component a', 'component b')).toEqual([]);
   });
 
-  it('wraps a single dotted leaf in one phantom package per segment', () => {
-    const c = leaf('aaa.bbb1.ccc01', 'ccc01');
-    const grouped = buildNamespaceGroups([c], '.');
-    expect(grouped).toHaveLength(1);
-    const aaa = grouped[0]!;
-    expect(aaa).toMatchObject({ id: 'aaa', display: 'aaa', symbol: 'package', phantomGroup: true });
-    expect(aaa.children).toHaveLength(1);
-    const bbb1 = aaa.children[0]!;
-    expect(bbb1).toMatchObject({ id: 'aaa.bbb1', display: 'bbb1', symbol: 'package', phantomGroup: true });
-    expect(bbb1.children).toEqual([c]);
+  it('wraps a dotted leaf in one group per segment, and shares a common prefix', () => {
+    expect(
+      groupsOf('set separator .', 'component aaa.bbb1.ccc01', 'component aaa.bbb1.ccc02', 'component aaa.bbb2.ccc03'),
+    ).toEqual([
+      [
+        'aaa',
+        [],
+        [
+          ['bbb1', ['ccc01', 'ccc02'], []],
+          ['bbb2', ['ccc03'], []],
+        ],
+      ],
+    ]);
   });
 
-  it('groups siblings sharing a namespace prefix under the same phantom chain', () => {
-    const c1 = leaf('aaa.bbb1.ccc01', 'ccc01');
-    const c2 = leaf('aaa.bbb1.ccc02', 'ccc02');
-    const c3 = leaf('aaa.bbb2.ccc03', 'ccc03');
-    const grouped = buildNamespaceGroups([c1, c2, c3], '.');
-    expect(grouped).toHaveLength(1);
-    const aaa = grouped[0]!;
-    expect(aaa.children.map((n) => n.id)).toEqual(['aaa.bbb1', 'aaa.bbb2']);
-    const bbb1 = aaa.children.find((n) => n.id === 'aaa.bbb1')!;
-    expect(bbb1.children).toEqual([c1, c2]);
-    const bbb2 = aaa.children.find((n) => n.id === 'aaa.bbb2')!;
-    expect(bbb2.children).toEqual([c3]);
-  });
-
-  it('reproduces the fidati-41-kofe029 cluster-size shape: [2,6,10,14,32]', () => {
-    const bbb1 = ['ccc01', 'ccc03', 'ccc04', 'ccc05', 'ccc09', 'ccc14'];
-    const bbb2 = ['ccc02', 'ccc06', 'ccc07', 'ccc10', 'ccc11', 'ccc12', 'ccc23', 'ccc24', 'ccc25', 'ccc26'];
-    const bbb3 = ['ccc08', 'ccc13'];
-    const bbb4 = [
-      'ccc15',
-      'ccc16',
-      'ccc17',
-      'ccc18',
-      'ccc19',
-      'ccc20',
-      'ccc21',
-      'ccc22',
-      'ccc04',
-      'ccc27',
-      'ccc28',
-      'ccc29',
-      'ccc30',
-      'ccc25',
+  it('reproduces the fidati-41-kofe029 cluster sizes [2,6,10,14]', () => {
+    const SIZES: readonly (readonly [string, number])[] = [
+      ['bbb1', 6],
+      ['bbb2', 10],
+      ['bbb3', 2],
+      ['bbb4', 14],
     ];
-    const nodes = [
-      ...bbb1.map((c) => leaf(`aaa.bbb1.${c}`)),
-      ...bbb2.map((c) => leaf(`aaa.bbb2.${c}`)),
-      ...bbb3.map((c) => leaf(`aaa.bbb3.${c}`)),
-      ...bbb4.map((c) => leaf(`aaa.bbb4.${c}`)),
-    ];
-    const grouped = buildNamespaceGroups(nodes, '.');
-    expect(grouped).toHaveLength(1);
-    const aaa = grouped[0]!;
-    const sizes = aaa.children.map((c) => c.children.length).sort((a, b) => a - b);
-    expect(sizes).toEqual([2, 6, 10, 14]);
-    expect(aaa.children.reduce((sum, c) => sum + c.children.length, 0)).toBe(32);
+    const leaves = SIZES.flatMap(([name, n]) => Array.from({ length: n }, (_, i) => `component aaa.${name}.c${i}`));
+    const [aaa] = groupsOf('set separator .', ...leaves);
+    expect(aaa![2].map(([name, members]) => [name, members.length])).toEqual(SIZES);
   });
 
-  it('leaves an explicitly declared container child untouched and recurses into it', () => {
-    const nested = leaf('aaa.bbb.ccc');
-    const tree = [container('frame1', [nested])];
-    const grouped = buildNamespaceGroups(tree, '.');
-    expect(grouped).toHaveLength(1);
-    const frame1 = grouped[0]!;
-    expect(frame1.id).toBe('frame1');
-    expect(frame1.phantomGroup).toBeUndefined();
-    // The dotted grandchild is grouped WITHIN the explicit container.
-    expect(frame1.children).toHaveLength(1);
-    expect(frame1.children[0]).toMatchObject({ id: 'aaa', phantomGroup: true });
+  // The jar draws `aaa` holding `bbb` and nothing for `ccc`, which has a leaf for its parent.
+  it('keeps aaa.bbb a direct member of aaa beside aaa.bbb.ccc, as the jar draws it', () => {
+    expect(groupsOf('set separator .', 'component aaa.bbb', 'component aaa.bbb.ccc')).toEqual([['aaa', ['bbb'], []]]);
   });
 
-  it('a node whose full id ends exactly at an intermediate segment is a direct member', () => {
-    // `aaa.bbb` alongside `aaa.bbb.ccc`: `aaa.bbb` itself has no further
-    // segments once `aaa` is consumed, so it lands directly in the `aaa`
-    // group rather than needing its own sub-group.
-    const short = leaf('aaa.bbb');
-    const deep = leaf('aaa.bbb.ccc');
-    const grouped = buildNamespaceGroups([short, deep], '.');
-    const aaa = grouped[0]!;
-    expect(aaa.children).toContainEqual(short);
+  // `CommandCreateElementFull.java:319-321`: a redeclaration under the same quark reuses the entity.
+  it('does not make a second leaf of a dotted id declared twice', () => {
+    expect(groupsOf('set separator .', 'component aaa.bbb2.ccc02', 'component aaa.bbb2.ccc02')).toEqual([
+      ['aaa', [], [['bbb2', ['ccc02'], []]]],
+    ]);
+  });
+
+  it('groups a dotted leaf within the container it is declared in', () => {
+    expect(groupsOf('set separator .', 'frame frame1 {', 'component aaa.ccc', '}')).toEqual([
+      ['frame1', [], [['aaa', ['ccc'], []]]],
+    ]);
   });
 });
 
@@ -222,64 +176,5 @@ describe('scopedKey', () => {
 
   it('returns the bare id unchanged for a zero-ancestor (root) segment list', () => {
     expect(scopedKey(['ccc01'])).toBe('ccc01');
-  });
-});
-
-describe('bareEntityName', () => {
-  it('strips back to the last SCOPE_KEY_SEP-delimited segment (G1 I0, display-only use)', () => {
-    expect(bareEntityName(scopedKey(['srv1', 'br0']))).toBe('br0');
-  });
-
-  it('is a no-op for a key with no internal separator (the non-colliding common case)', () => {
-    expect(bareEntityName('br0')).toBe('br0');
-  });
-
-  it('strips back to the LAST segment of a multi-ancestor qualified key', () => {
-    expect(bareEntityName(scopedKey(['pkg1', 'srv1', 'br0']))).toBe('br0');
-  });
-});
-
-describe('findCollidingIds', () => {
-  it('flags a bare id declared under two DIFFERENT real containers', () => {
-    const tree = [container('srv1', [leaf('br0')]), container('srv2', [leaf('br0')])];
-    expect(findCollidingIds(tree)).toEqual(new Set(['br0']));
-  });
-
-  it('does NOT flag the identical id declared twice under the SAME scope', () => {
-    // CommandCreateElementFull.java:319-321: a redeclaration under the same
-    // quark reuses the existing entity -- not a second, distinct one.
-    const tree = [leaf('aaa.bbb2.ccc02'), leaf('aaa.bbb2.ccc02')];
-    expect(findCollidingIds(tree)).toEqual(new Set());
-  });
-
-  it('does not flag ids that are already globally unique', () => {
-    const tree = [container('srv1', [leaf('a')]), container('srv2', [leaf('b')])];
-    expect(findCollidingIds(tree)).toEqual(new Set());
-  });
-
-  it('flags a top-level id colliding with a nested id of the same bare name', () => {
-    const tree = [leaf('x'), container('srv1', [leaf('x')])];
-    expect(findCollidingIds(tree)).toEqual(new Set(['x']));
-  });
-});
-
-describe('dotKeyFor', () => {
-  it('returns the bare id when it is not a colliding id', () => {
-    const colliding = new Set<string>();
-    expect(dotKeyFor(['srv1'], 'br0', colliding)).toBe('br0');
-  });
-
-  it('returns the ancestor-qualified path when the id collides', () => {
-    const colliding = new Set(['br0']);
-    expect(dotKeyFor(['srv1'], 'br0', colliding)).toBe(scopedKey(['srv1', 'br0']));
-  });
-
-  it('a root-level participant of a collision needs no further qualification -- its path IS its bare id', () => {
-    // `findCollidingIds` would only ever mark 'x' as colliding if some
-    // OTHER node also uses it (at a different, non-root path) -- but THIS
-    // call site's own ancestor chain is empty, so its scoped path and its
-    // bare id coincide exactly.
-    const colliding = new Set(['x']);
-    expect(dotKeyFor([], 'x', colliding)).toBe('x');
   });
 });

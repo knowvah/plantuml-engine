@@ -1,0 +1,8 @@
+@startuml
+component A
+component B
+component C
+A "1" *-[#red,dashed,node]-> "2" B : go
+B "3" -up[node]-> "4" C : back
+A -[node]-> C #blue;line.bold : > arrow
+@enduml

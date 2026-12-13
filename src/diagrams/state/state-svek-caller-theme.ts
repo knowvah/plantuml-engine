@@ -10,8 +10,7 @@
  */
 import { ColorType } from '../../core/abel/ColorType.js';
 import type { Link } from '../../core/abel/Link.js';
-import type { ArrowLabelFont } from '../../core/arrow-label-font.js';
-import { FontStyle, type FontConfiguration } from '../../core/klimt/shape/UText.js';
+import { fontConfigurationOf } from '../../core/arrow-label-font.js';
 import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import { PAINT_NONE } from '../../core/svg.js';
 import type { SvekEdgeInput } from '../../core/svek/SvekEdge.js';
@@ -21,18 +20,16 @@ import type { Theme } from '../../core/theme.js';
 import type { StateDiagramAST } from './ast.js';
 import { arrowLookField, type StateArrowLook } from './state-arrow-style.js';
 
-/** `ArrowLabelFont` as the `FontConfiguration` core's label builders take. */
-function fontConfigOf(font: ArrowLabelFont): FontConfiguration {
-  const styles = new Set<FontStyle>();
-  if (font.weight === 'bold') styles.add(FontStyle.BOLD);
-  if (font.style === 'italic') styles.add(FontStyle.ITALIC);
-  return { family: font.family, size: font.size, color: font.color, styles };
-}
-
 /** The label block in the look's font: `labelOnly`, merged with the link's note. @see SvekEdge.java:279-326 */
-function labelIn(input: SvekEdgeInput, link: Link, look: StateArrowLook, ctx: EdgeTextContext): Partial<SvekEdgeInput> {
+function labelIn(
+  input: SvekEdgeInput,
+  line: SvekEdgeLine,
+  look: StateArrowLook,
+  ctx: EdgeTextContext,
+): Partial<SvekEdgeInput> {
   if (input.label?.block === undefined) return {};
-  const labelOnly = buildLabelOnly(link, fontConfigOf(look.font), ctx);
+  const link = line.getLink();
+  const labelOnly = buildLabelOnly(link, fontConfigurationOf(look.font), ctx, line);
   const block = link.getNote() === undefined ? labelOnly : mergedLabelText(link, labelOnly, ctx).text;
   return { label: { ...input.label, block } };
 }
@@ -64,7 +61,7 @@ export function withCallerArrowLooks(
     const look = t === undefined ? undefined : arrowLookField(t, theme).arrowLook;
     out.set(
       line,
-      look === undefined ? input : { ...input, ...paintIn(link, look), ...labelIn(input, link, look, ctx) },
+      look === undefined ? input : { ...input, ...paintIn(link, look), ...labelIn(input, line, look, ctx) },
     );
   }
   return out;

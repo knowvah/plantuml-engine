@@ -8,7 +8,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { buildEntityParams } from '../../../src/diagrams/description/renderer-entity.js';
-import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers.js';
+import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers-types.js';
+import { descriptionNodeGeo } from '../../helpers/description-geo.js';
 import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 import type { ElementColors } from '../../../src/core/theme-graph-colors.js';
 import { titleAlignmentFor } from '../../../src/core/svek/image/leaf-sizing-entity.js';
@@ -19,7 +20,7 @@ function themeWith(elements: Record<string, ElementColors>, extra: Partial<Theme
 }
 
 function node(symbol: DescriptionNodeGeo['symbol'], extra: Partial<DescriptionNodeGeo> = {}): DescriptionNodeGeo {
-  return { id: 'n', symbol, display: 'a\nbbb', x: 0, y: 0, width: 50, height: 30, children: [], ...extra };
+  return descriptionNodeGeo({ symbol, display: 'a\nbbb', ...extra });
 }
 
 describe('titleAlignmentFor (T6-B)', () => {

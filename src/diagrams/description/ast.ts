@@ -17,7 +17,7 @@ import type { DiagramAnnotations } from '../../core/annotations/index.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
-import type { DescriptionTogether } from './together.js';
+import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { BodierMap } from '../../core/cucadiagram/BodierMap.js';
 import type { Entity } from '../../core/abel/Entity.js';
@@ -29,7 +29,7 @@ export type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
 // ---------------------------------------------------------------------------
 
 /** The `LeafType`s description draws with an image of their own (decisions D2). */
-export type DescriptionLeafType = 'json' | 'map' | 'domain' | 'requirement';
+export type DescriptionLeafType = 'json' | 'map' | 'domain' | 'requirement' | 'transitionLabel';
 
 export interface DescriptiveNode {
   /** A `\\l` or `\\r` in a group's display beats its title alignment (`Display.java:648-649`, `ClusterHeader.java:117-119`). */
@@ -46,31 +46,6 @@ export interface DescriptiveNode {
    *  which is AFTER applySingleStrategy — so they never count as magma
    *  standalones. Braceless declarations are plain leaves. */
   declaredAsGroup?: true;
-  /** `!pragma kermor on` only: the first TOP and BOTTOM note on this GROUP
-   *  (`Entity.addNote(display, position, colors)`, `CommandFactoryNoteOnEntity
-   *  .java:322`; `Cluster.getCucaNote` reads `getNotes(position).get(0)`, so a
-   *  second note at the same position is ignored). Position is already
-   *  `withRankdir`-resolved; LEFT/RIGHT notes are stored upstream but read by
-   *  nothing in the kermor DOT path, so they are not kept here. */
-  kermorNotes?: { top?: string; bottom?: string };
-  /** The `#colour` of the note that took each {@link kermorNotes} slot: the `colors` of `Entity.addNote(display,
-   *  position, colors)` (`CommandFactoryNoteOnEntity.java:322`), handed to `EntityImageNoteLink` (`Cluster.java:398`). */
-  kermorNoteColors?: { top?: string; bottom?: string };
-  /** Auto-vivified `GroupType.PACKAGE` wrapper synthesized ONLY at layout
-   *  time from a dotted (`set separator`-qualified) declaration id that has
-   *  no explicit `{ }` block of its own — mirrors upstream
-   *  `CucaDiagram#eventuallyBuildPhantomGroups` (`net/atmp/CucaDiagram.java
-   *  :323-336`), which materializes an intermediate Quark with no Entity
-   *  data into a `GroupType.PACKAGE` group ONLY at `getTextBlock`/DOT-export
-   *  time (`CucaDiagram.java:465`) — AFTER `applySingleStrategy`
-   *  (`CucaDiagram.java:679`, the magma/standalone-chaining pass) already
-   *  ran at parse-end (`DescriptionDiagram#checkFinalError`). Never present
-   *  on a parser-produced node; only ever synthesized by
-   *  `namespace-groups.ts#buildNamespaceGroups`, and consumed by
-   *  `magma.ts#magmaGroups` to exclude its members from standalone-chaining
-   *  (they belong to no *materialized* group at magma time upstream).
-   *  Upstream: `net/atmp/CucaDiagram.java:323-336,465,679-702`. */
-  phantomGroup?: true;
   /** Auto-created from a bare/quoted link endpoint (LeafType.STILL_UNKNOWN);
    *  mutated to actor-or-interface at parse end (makeDiagramReady). Cleared
    *  once resolved. */
@@ -91,7 +66,7 @@ export interface DescriptiveNode {
    *  visible label — upstream's own outcome for a `<<<...>>>` triple-bracket
    *  run and for a sprite-only `<<$name>>` (`StereotypeDecoration#cutLabels`
    *  / `#buildComplex`'s `circleSprite` label rewrite; see
-   *  `parse-helpers-strings.ts#extractNodeStereotype`). Both render/measure
+   *  `parse-helpers-stereotype.ts#extractNodeStereotype`). Both render/measure
    *  as `TextBlockUtils.empty(0, 0)`, matching
    *  `EntityImageDescription.java:196-197`'s `stereotypeLabels.isEmpty()`
    *  branch, so every consumer that guards on `length > 0` is already
@@ -130,7 +105,8 @@ export interface DescriptiveNode {
   archimate?: boolean;
   /**
    * Upstream's `LeafType` for a leaf no `USymbol` describes (decisions D2): `json` (`CommandCreateJson`), `map`
-   * (`CommandCreateMap`), `domain`/`requirement` (`CommandCreateDomain`). `GeneralImageBuilder` dispatches these on
+   * (`CommandCreateMap`), `domain`/`requirement` (`CommandCreateDomain`), and `transitionLabel`, the label entity of a
+   * node-style link (`CommandLinkElement.java:455-464`). `GeneralImageBuilder` dispatches these on
    * `leaf.getLeafType()` (`GeneralImageBuilder.java:183-187,235-255`), so the sizer and the renderer read it before
    * {@link symbol}, which stays `rectangle` as filler. Absent means `LeafType.DESCRIPTION`, today's path.
    */
@@ -162,9 +138,8 @@ export interface DescriptiveNode {
    * `parse-state.ts#declareNode` (every node, leaf or group alike -- the shared
    * `Entity` constructor assigns a uid unconditionally regardless of leaf
    * vs. group) at the exact moment the node is created (explicit
-   * declaration OR link-endpoint auto-create, `ensureEndpoint`). Consumed
-   * only by `renderer-uid.ts#buildUidPlan` to FORMAT the final `ent%04d`
-   * id -- no layout math reads it. A `remove`d node still carries the index
+   * declaration OR link-endpoint auto-create, `ensureEndpoint`). The core entity carries the
+   * same number as its `ent%04d` uid -- no layout math reads it. A `remove`d node still carries the index
    * it was assigned at declaration time (upstream never re-numbers on
    * removal; the value simply becomes an invisible gap once the removed
    * node is filtered out of `geo.nodes` at layout time).
@@ -224,24 +199,6 @@ export interface DescriptionDiagramAST {
    *  @see ~/git/plantuml/.../classdiagram/command/CommandNamespaceSeparator.java
    *  @see ~/git/plantuml/.../TitledDiagram.java:99,118-123 */
   namespaceSeparator?: string | null;
-  /**
-   * `!pragma kermor on` (skin/PragmaKey.java:55) — svek's alternate
-   * cluster/note DOT-emission path. Set by command-table.ts's `!pragma
-   * kermor on` rule; read at note-attach time (parse-state.ts's
-   * `attachNoteToEntity` — a kermor group-target note attaches to the
-   * Entity directly, `CommandFactoryNoteOnEntity.java:322`, rather than
-   * creating a separate note leaf + edge) and at layout time
-   * (link-edge-attrs.ts's `computeGraphSpacing` ranksep variant,
-   * `DotStringFactory.java:111-114,247-249`; layout.ts's `DotInputGraph
-   * .kermor` passthrough to svek-dot-emit.ts's kermor cluster block).
-   * Absent (the default) is upstream's own default (`PragmaKey` values
-   * default false; `!pragma kermor on` is the only way to set it — no
-   * `off`/toggle form is exercised by any fixture in this port).
-   * @see ~/git/plantuml/.../svek/ClusterDotStringKermor.java
-   * @see ~/git/plantuml/.../svek/Cluster.java:595-609
-   * @see plans/description-dot-100/decision-journal.md (I2)
-   */
-  kermor?: true;
   /**
    * `!pragma layout elk` (cdd8 T3b) -- `CommandPragma.java:128-129` (inside
    * `!TeaVM.isTeaVM()`, case-insensitive NAME/VALUE) calls
@@ -355,6 +312,9 @@ export interface DescriptionDiagramAST {
    * Upstream: `classdiagram/command/CommandHideShowByGender.java`, `net/atmp/CucaDiagram.java:574-598`.
    */
   stereotypeVisibilityRules?: Array<{ pattern?: string; show: boolean }>;
-  /** cdd3-T18: every `together { }` block, in opening order (`./together.ts`). */
-  togethers?: DescriptionTogether[];
+  /**
+   * The parsed core diagram the layout runs on (dsd T12). Optional so a hand-built AST compiles; a parse sets it.
+   * A layout mutates it, as upstream's does (`CucaDiagram.java:462-465`): lay each parse out once.
+   */
+  diagram?: DescriptionDiagram;
 }

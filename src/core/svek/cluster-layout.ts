@@ -113,7 +113,7 @@ export class ClusterLayout {
     if (this.xyNoteTop !== undefined) this.xyNoteTop = move(this.xyNoteTop, deltaX, deltaY);
     if (this.xyNoteBottom !== undefined) this.xyNoteBottom = move(this.xyNoteBottom, deltaX, deltaY);
     if (this.xyTitle !== undefined) this.xyTitle = move(this.xyTitle, deltaX, deltaY);
-    if (this.box !== undefined) this.box = { ...this.box, x: this.box.x + deltaX, y: this.box.y + deltaY };
+    if (this.box !== undefined) this.box = moveArea(this.box, deltaX, deltaY);
   }
 
   /** @see Cluster.java:187-189 */
@@ -314,4 +314,11 @@ export class ClusterLayout {
 /** `XPoint2D#move`. */
 function move(p: ClusterPoint, dx: number, dy: number): ClusterPoint {
   return { x: p.x + dx, y: p.y + dy };
+}
+
+/** `RectangleArea#move`: both corners move, and the size is their difference. @see RectangleArea.java:60-70 */
+function moveArea(box: ClusterRectangleArea, dx: number, dy: number): ClusterRectangleArea {
+  const x = box.x + dx;
+  const y = box.y + dy;
+  return { ...box, x, y, width: box.x + box.width + dx - x, height: box.y + box.height + dy - y };
 }

@@ -12,12 +12,10 @@
  * `:344-365`).
  */
 import type { Entity } from '../../core/abel/Entity.js';
-import type { Together } from '../../core/abel/Together.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import { hoistPackedGroups } from './description-packed-groups.js';
 import { tickOf } from './parse-state-entities.js';
-import { TOGETHER_FRAME_PREFIX, type DescriptionTogether } from './together.js';
 
 /** Each group's declared records, in creation order, with `entity`/`creationIndex` set on every record. */
 function declaredChildren(diagram: DescriptionDiagram): Map<Entity, DescriptiveNode[]> {
@@ -34,23 +32,7 @@ function declaredChildren(diagram: DescriptionDiagram): Map<Entity, DescriptiveN
   return result;
 }
 
-/** The `together` blocks, in opening order; members are the entities each block was current for at creation. */
-function togethersOf(diagram: DescriptionDiagram): DescriptionTogether[] {
-  const blocks = diagram.getTogetherBlocks();
-  const idOf = (t: Together): string => `${TOGETHER_FRAME_PREFIX}${blocks.indexOf(t)}`;
-  const result = blocks.map((t): DescriptionTogether => {
-    const parent = t.getParent();
-    return { id: idOf(t), members: [], ...(parent !== undefined ? { parentId: idOf(parent) } : {}) };
-  });
-  for (const entity of diagram.boundEntities()) {
-    const together = entity.getTogether();
-    if (together !== undefined)
-      result[blocks.indexOf(together)]?.members.push(diagram.getNode(entity) as DescriptiveNode);
-  }
-  return result;
-}
-
-/** Fills `base.nodes` (and `base.togethers` when a block was opened) from `diagram`. */
+/** Fills `base.nodes` from `diagram`, which the layout then runs on. */
 export function descriptionAstFromDiagram(
   diagram: DescriptionDiagram,
   base: DescriptionDiagramAST,
@@ -65,6 +47,6 @@ export function descriptionAstFromDiagram(
     base.links,
     diagram.getNamespaceSeparator(),
   );
-  if (diagram.getTogetherBlocks().length > 0) base.togethers = togethersOf(diagram);
+  base.diagram = diagram;
   return base;
 }

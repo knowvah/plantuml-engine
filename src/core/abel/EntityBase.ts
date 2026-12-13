@@ -12,7 +12,7 @@ import { CucaNote } from './CucaNote.js';
 import { Position } from './Position.js';
 import type { Direction } from './Direction.js';
 import type { Kal } from './Kal.js';
-import type { Neighborhood } from './Neighborhood.js';
+import type { Neighborhood } from '../dot/Neighborhood.js';
 import type { IEntityImage } from './IEntityImage.js';
 import type { Together } from './Together.js';
 import type { DisplayPositioned } from './DisplayPositioned.js';

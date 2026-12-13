@@ -11,6 +11,7 @@ import { XDimension2D } from '../geom/XDimension2D.js';
 import { UPolygon } from './UPolygon.js';
 import type { FontConfiguration } from './UText.js';
 import type { TextBlock } from './TextBlock.js';
+import type { GuideLine } from '../../svek/GuideLine.js';
 
 /** `final double beta = Math.PI * 4 / 5`, `TextBlockArrow2.java:68`. */
 const BETA = (Math.PI * 4) / 5;
@@ -21,9 +22,9 @@ export class TextBlockArrow2 implements TextBlock {
   private readonly size: number;
   private readonly color: string | null;
 
-  /** `angle` is `guide.getArrowDirectionInRadian()`. */
+  /** @see TextBlockArrow2.java:55-60 */
   constructor(
-    private readonly angle: number,
+    private readonly angle: GuideLine,
     font: FontConfiguration,
   ) {
     this.size = font.size;
@@ -43,12 +44,8 @@ export class TextBlockArrow2 implements TextBlock {
       x: half * Math.sin(alpha),
       y: half * Math.cos(alpha),
     });
-    const triangle = new UPolygon([
-      point(this.angle),
-      point(this.angle + BETA),
-      point(this.angle - BETA),
-      point(this.angle),
-    ]);
+    const angle = this.angle.getArrowDirectionInRadian();
+    const triangle = new UPolygon([point(angle), point(angle + BETA), point(angle - BETA), point(angle)]);
     ug.draw(triangle);
   }
 

@@ -1,0 +1,8 @@
+@startuml
+set separator .
+component x
+component a.b.c
+component a.d
+x --> a.b.c : go
+a.b.c --> a.d
+@enduml

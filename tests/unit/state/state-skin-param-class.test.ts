@@ -1,6 +1,5 @@
 /**
- * `StateSkinParam`, the state engine's slice of `SkinParam`: its background lookup and the members the state engine
- * does not reach yet.
+ * `CucaSkinParam` as a state diagram answers it: its background lookup and the members no engine reaches yet.
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:333-341, 390-415
  */
 import { describe, expect, it } from 'vitest';
@@ -20,7 +19,7 @@ function skinParamOf() {
   return parseStyledState('@startuml\nstate A\n@enduml').diagram!.getSkinParam();
 }
 
-describe('StateSkinParam#getBackgroundColor (SkinParam.java:333-341, 390-415)', () => {
+describe('CucaSkinParam#getBackgroundColor (SkinParam.java:333-341, 390-415)', () => {
   it('reads backgroundColor through getColorOrWhite', () => {
     expect(backgroundOf('skinparam backgroundColor #112233')).toBe('#112233');
   });
@@ -43,13 +42,13 @@ describe('StateSkinParam#getBackgroundColor (SkinParam.java:333-341, 390-415)', 
   });
 });
 
-describe('StateSkinParam members the state engine does not reach yet', () => {
+describe('CucaSkinParam members no engine reaches yet', () => {
   it.each([
     ['getFontHtmlColor', () => skinParamOf().getFontHtmlColor(undefined)],
     ['getFont', () => skinParamOf().getFont(undefined, false)],
     ['getHyperlinkColor', () => skinParamOf().getHyperlinkColor()],
     ['useUnderlineForHyperlink', () => skinParamOf().useUnderlineForHyperlink()],
   ])('%s throws an unported error naming the member', (member, call) => {
-    expect(call).toThrow(`unported: SkinParam#${member} is not reached by the state engine yet`);
+    expect(call).toThrow(`unported: SkinParam#${member} is not reached by a cuca engine yet`);
   });
 });

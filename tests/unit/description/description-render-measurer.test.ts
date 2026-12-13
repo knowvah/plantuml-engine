@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 
 const SOKEVU = [
@@ -30,13 +30,11 @@ const SOKEVU = [
 ].join('\n');
 
 function renderCapturing(): { svg: string; inputs: DotInputGraph[] } {
-  const inputs: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => inputs.push(g));
-  try {
-    return { svg: renderSync(SOKEVU, { measurer: new DeterministicMeasurer() }), inputs };
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  let svg = '';
+  const inputs = captureGraphs(() => {
+    svg = renderSync(SOKEVU, { measurer: new DeterministicMeasurer() });
+  });
+  return { svg, inputs };
 }
 
 describe('sokevu-87-toce485 description render measurer (E3-9)', () => {

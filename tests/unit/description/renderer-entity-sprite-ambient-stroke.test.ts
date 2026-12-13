@@ -17,7 +17,8 @@
 import { describe, it, expect } from 'vitest';
 import { renderDescription } from '../../../src/diagrams/description/renderer.js';
 import type { DescriptionGeometry } from '../../../src/diagrams/description/layout.js';
-import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers.js';
+import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers-types.js';
+import { descriptionNodeGeo } from '../../helpers/description-geo.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { createSpriteRegistry, addSprite } from '../../../src/core/sprite-commands.js';
 import { SpriteSvg } from '../../../src/core/klimt/sprite/SpriteSvg.js';
@@ -37,19 +38,7 @@ function spriteRegistryWith(name: string, svg: string): ReturnType<typeof create
   return registry;
 }
 
-function makeCardNode(overrides?: Partial<DescriptionNodeGeo>): DescriptionNodeGeo {
-  return {
-    id: 'n1',
-    symbol: 'card',
-    display: '<$s>',
-    x: 10,
-    y: 10,
-    width: 100,
-    height: 40,
-    children: [],
-    ...overrides,
-  };
-}
+const card = (): DescriptionNodeGeo => descriptionNodeGeo({ symbol: 'card', display: '<$s>', x: 10, y: 10 });
 
 const measurer = new FormulaMeasurer();
 
@@ -59,8 +48,7 @@ describe('drawEntity — sprite ambient stroke wiring (D3, cdd6 T2f)', () => {
     const geo: DescriptionGeometry = {
       totalWidth: 200,
       totalHeight: 100,
-      nodes: [makeCardNode()],
-      edges: [],
+      nodes: [card()],
       sprites,
     };
     const svg = renderDescription(geo, defaultTheme, measurer);
@@ -73,8 +61,7 @@ describe('drawEntity — sprite ambient stroke wiring (D3, cdd6 T2f)', () => {
     const geo: DescriptionGeometry = {
       totalWidth: 200,
       totalHeight: 100,
-      nodes: [makeCardNode()],
-      edges: [],
+      nodes: [card()],
       sprites,
     };
     const theme = { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { card: { lineThickness: 3 } } } };

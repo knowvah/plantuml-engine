@@ -12,7 +12,7 @@
  * `parse-helpers-strings.ts` re-exports `resolveInlineLinks` so `from
  * './parse-helpers-strings.js'` (and, transitively, `from
  * './parse-helpers.js'`) is unchanged for existing description
- * consumers (`link-edge-attrs.ts`, `core/creole-atoms.ts`); activity
+ * consumers (`core/creole-atoms.ts`); activity
  * consumers now import this file directly. Pure move, zero behavior
  * change.
  *
@@ -55,8 +55,7 @@ function resolveUrlToken(inner: string): string {
  * (`TextLink.java:50-52`), never the raw markup (brackets and URL
  * included) -- creole processing is generic, applying to ANY rendered
  * text, not just link/arrow labels. Used wherever link/arrow label text is
- * measured for DOT graph-spacing / label-table dimensions
- * (link-edge-attrs.ts) -- the raw markup has no on-diagram width, only the
+ * measured for DOT graph-spacing / label-table dimensions -- the raw markup has no on-diagram width, only the
  * resolved text does.
  */
 export function resolveInlineLinks(text: string): string {

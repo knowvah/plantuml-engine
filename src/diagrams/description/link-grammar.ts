@@ -2,7 +2,8 @@
  * Link grammar for the descriptive-diagram parser — a faithful port of
  * `CommandLinkElement.java` (`net.sourceforge.plantuml.descdiagram.command`),
  * `LinkDecor.java` (`net.sourceforge.plantuml.decoration`), and
- * `StringUtils.getQueueDirection` (`net.sourceforge.plantuml`).
+ * `StringUtils.getQueueDirection` (`net.sourceforge.plantuml`). The label and quantifier texts are `Labels`'s
+ * (`link-labels.ts`), read once and shared by the record and the core link.
  *
  * Split out of parse-helpers.ts so both files stay under 500 lines.
  * `classifyEndpointShape`/`EndpointShape` were further split out to
@@ -16,67 +17,22 @@
  *   BODY2 HEAD2 [SECOND_LABEL] ENT2 [#color] [<<stereotype>>] [: label]
  */
 
-import type { MiddleDecor } from '../../core/svek/extremity/MiddleCircleDecor.js';
 import type { DescriptiveLink, DescriptiveLinkStyle } from './ast.js';
 import { extractLinkStereotype } from './parse-helpers.js';
 import { parseLinkColors } from './link-colors.js';
 import { colorOrWhite } from '../../core/klimt/color/HColorSet.js';
+import { Labels } from './link-labels.js';
 
 import { LINK_LINE_RE, TAIL_TO_HEAD_TOKEN, HEAD_TO_TAIL_TOKEN, type LinkGroups } from './link-grammar-regex.js';
 export { LINK_LINE_RE };
 import { classifyEndpointShape, type EndpointShape, type EndpointPair } from './link-grammar-endpoints.js';
 export { classifyEndpointShape, type EndpointShape };
 
-const RE_BOTH_LABELS = new RegExp('^"([^"]+)"([^"]+)"([^"]+)"$');
-const RE_FIRST_LABEL_ONLY = new RegExp('^"([^"]+)"([^"]+)$');
-const RE_SECOND_LABEL_ONLY = new RegExp('^([^"]+)"([^"]+)"$');
-
-const stripOuterQuotes = (s: string): string => {
-  const t = s.trim();
-  return t.startsWith('"') && t.endsWith('"') && t.length >= 2 ? t.slice(1, -1) : t;
-};
-
 /**
  * `: ""` strips to an empty label (`Labels.java:102`), which is not null (`SvekEdge.java:281`): one
  * stripe whose no atoms become one space, measured and drawn (`StripeSimple.java:124-125`).
  */
 const EMPTY_DISPLAY_LABEL = ' ';
-
-function applyEmbeddedQualifiers(g: LinkGroups): void {
-  const raw = g.label;
-  if (raw === undefined) return;
-  if (g.firstLabel === undefined && g.secondLabel === undefined) {
-    const m1 = RE_BOTH_LABELS.exec(raw);
-    if (m1 !== null) {
-      g.firstLabel = m1[1]!;
-      g.label = stripOuterQuotes(m1[2]!.trim());
-      g.secondLabel = m1[3]!;
-      return;
-    }
-    const m2 = RE_FIRST_LABEL_ONLY.exec(raw);
-    if (m2 !== null) {
-      g.firstLabel = m2[1]!;
-      g.label = stripOuterQuotes(m2[2]!.trim());
-      return;
-    }
-    const m3 = RE_SECOND_LABEL_ONLY.exec(raw);
-    if (m3 !== null) {
-      g.label = stripOuterQuotes(m3[1]!.trim());
-      g.secondLabel = m3[2]!;
-      return;
-    }
-  }
-  // Labels.java's init() fallback (java:102): `return StringUtils
-  // .eventuallyRemoveStartingAndEndingDoubleQuote(labelLink, "\"")` -- runs
-  // regardless of whether firstLabel/secondLabel were already captured via a
-  // SEPARATE pre-arrow quoted group (that `if` block in Java wraps only the
-  // three embedded-qualifier branches above, not this final strip). A whole
-  // label that is itself one quoted string (`: "stereotype bold"`) matches
-  // none of the three embedded-qualifier regexes -- component/xenusu-76-
-  // sabi405, xusuxe-62-guba767 -- so it fell through UNCHANGED (quotes
-  // retained) before this fallback existed.
-  g.label = stripOuterQuotes(raw);
-}
 
 // ---------------------------------------------------------------------------
 // StringUtils.getQueueDirection — direction resolution
@@ -155,8 +111,6 @@ function resolveArrowHead(decors: { tail: string; head: string }): 'open' | 'fil
 // ---------------------------------------------------------------------------
 
 interface StyleFlags {
-  /** Colours of the bracket's later `;` segments. */
-  supplementary?: string[];
   hidden: boolean;
   norank: boolean;
   single: boolean;
@@ -228,9 +182,9 @@ function parseArrowStyle(style1: string | undefined, style2: string | undefined)
           // this branch) is stripped, matching `renderer-entity.ts#parseColorOverride`.
           const resolved = colorOrWhite(token);
           const color = resolved.startsWith('#') ? resolved.slice(1) : resolved;
-          // `setSpecificColor(color, i)`: a later segment is a supplementary path (`WithLinkType.java:68-74`).
+          // Only segment 0 is the primary colour; the later `;` segments are `Link#getSupplementaryColors`, which
+          // core reads off the link (`WithLinkType.java:68-74`).
           if (segIdx === 0) result.color = color;
-          else (result.supplementary ??= []).push(color);
         }
       }
     }
@@ -242,18 +196,6 @@ function parseArrowStyle(style1: string | undefined, style2: string | undefined)
   // this into a token->handler map would obscure the 1:1 correspondence the
   // rest of this file's `@see` comments rely on (code review 2026-09-21).
   return result;
-}
-
-/**
- * `CommandLinkElement.java:149-157`; `Link#getInv` takes `LinkType#getInversed`, whose `LinkMiddleDecor#getInversed`
- * swaps the two half circles (`LinkMiddleDecor.java`).
- */
-function middleDecorOf(inside: string | undefined, inverted: boolean): MiddleDecor | undefined {
-  if (inside === '0') return 'circle';
-  if (inside === '(0)') return 'circleCircled';
-  if (inside === '0)') return inverted ? 'circleCircled2' : 'circleCircled1';
-  if (inside === '(0') return inverted ? 'circleCircled1' : 'circleCircled2';
-  return undefined;
 }
 
 /** Inversion (LEFT/UP direction) swaps which raw ENT token is "from". */
@@ -290,13 +232,15 @@ function resolveDecorPair(head1: string, head2: string, inverted: boolean): Deco
   };
 }
 
-interface LabelPair {
+interface QuantifierPair {
   first: string | undefined;
   second: string | undefined;
 }
 
-function resolveLabelPair(g: LinkGroups, inverted: boolean): LabelPair {
-  return inverted ? { first: g.secondLabel, second: g.firstLabel } : { first: g.firstLabel, second: g.secondLabel };
+/** The quantifiers `Labels` settled on, in the drawn order: `Link#getInv` swaps them (`LinkArg.java#getInv`). */
+function resolveQuantifiers(labels: Labels, inverted: boolean): QuantifierPair {
+  const [written1, written2] = [labels.getFirstLabel(), labels.getSecondLabel()];
+  return inverted ? { first: written2, second: written1 } : { first: written1, second: written2 };
 }
 
 /** LinkType queue check (getLinkType): '.' → dashed, '~' → dotted, '=' →
@@ -332,7 +276,7 @@ function linkStyleFromQueue(queue: string): DescriptiveLinkStyle {
  * misrendering the pre-colon/auto-create-endpoint case as if it were the
  * link's own visible label (`component/minulo-12-bare186` et al.) --
  * `stereotypeIsLinkLabel` (returned below, threaded through
- * `DescriptiveLink`/`DescriptionEdgeGeo`/`SvekEdgeInput`) is the
+ * `DescriptiveLink`) is the
  * discriminator that keeps drawing the post-colon case while suppressing
  * the pre-colon one.
  *
@@ -349,7 +293,10 @@ function linkStyleFromQueue(queue: string): DescriptiveLinkStyle {
  * is guaranteed to match: `g.stereotype` is only ever set from that same
  * capturing group.
  */
-function resolveStereotypeAndLabel(g: LinkGroups): {
+function resolveStereotypeAndLabel(
+  g: LinkGroups,
+  labelLink: string | undefined,
+): {
   stereotype?: string;
   stereotypeRun?: string;
   label?: string;
@@ -359,21 +306,21 @@ function resolveStereotypeAndLabel(g: LinkGroups): {
     // Pre-colon form -- style-selector/`remove` input only, NEVER drawn as
     // edge text (see `DescriptiveLink.stereotypeIsLinkLabel`'s doc comment).
     const stereotype = /<<\s*(.+?)\s*>>/.exec(g.stereotype)![1]!;
-    const label = g.label?.trim();
+    const label = labelLink?.trim();
     const stereotypeRun = g.stereotype.trim();
-    return label !== undefined && (label.length > 0 || g.label !== undefined)
+    return label !== undefined
       ? { stereotype, stereotypeRun, label: label || EMPTY_DISPLAY_LABEL, stereotypeIsLinkLabel: false }
       : { stereotype, stereotypeRun, stereotypeIsLinkLabel: false };
   }
   // Post-colon-embedded form -- the ONE shape the jar draws as a visible
   // `«tag»` guillemet edge label (jar-verified usecase/cevuji-49-bile305).
-  const extracted = extractLinkStereotype((g.label ?? '').trim());
+  const extracted = extractLinkStereotype((labelLink ?? '').trim());
   const result: { stereotype?: string; label?: string; stereotypeIsLinkLabel: boolean } = {
     stereotypeIsLinkLabel: extracted.stereotype !== undefined,
   };
   if (extracted.stereotype !== undefined) result.stereotype = extracted.stereotype;
   if (extracted.label !== undefined) result.label = extracted.label;
-  else if (g.label !== undefined && g.label.trim() === '') result.label = EMPTY_DISPLAY_LABEL;
+  else if (labelLink !== undefined && labelLink.trim() === '') result.label = EMPTY_DISPLAY_LABEL;
   return result;
 }
 
@@ -428,15 +375,13 @@ export interface ParsedLink {
   from: EndpointShape;
   to: EndpointShape;
   link: DescriptiveLink;
-  /** I3b write-set expansion (journaled): LEFT/UP direction -- true when
-   *  `resolveDirectionInfo` swapped `from`/`to` to their post-inversion
-   *  order. `command-table.ts`'s link-execute handler needs this to
-   *  (a) auto-create endpoints in RAW ent1-then-ent2 order regardless of
-   *  inversion (`CommandLinkElement.executeArg:317-318`: `getDummy(ent1)`
-   *  then `getDummy(ent2)` run BEFORE the `link.getInv()` swap) and
-   *  (b) burn one extra shared-counter value for the discarded
-   *  pre-inversion `Link` (`Link#getInv()`, `abel/Link.java:145-147`) --
-   *  see `DescriptiveLink.creationIndex`'s doc comment. */
+  /** `new Labels(arg)` over the line's groups, in written order (`CommandLinkElement.java:330`). */
+  labels: Labels;
+  /**
+   * A left or up direction: `from`/`to` of the record are already swapped. The command table creates the endpoints in
+   * written order first (`CommandLinkElement.java:317-318`), and core `Link#getInv` then builds the inverted link
+   * (and burns its uid) itself (`link-entities.ts#newLink`).
+   */
   inverted: boolean;
 }
 
@@ -450,15 +395,18 @@ export interface ParsedLink {
  */
 export function parseLinkLine(groups: Record<string, string>): ParsedLink {
   const g = groups as unknown as LinkGroups;
-  applyEmbeddedQualifiers(g);
+  const labels = new Labels(g);
   const { inverted, length, queue } = resolveDirectionInfo(g);
   const { from, to } = resolveEndpoints(g, inverted);
   const decors = resolveDecorPair(g.head1 ?? '', g.head2 ?? '', inverted);
-  const labels = resolveLabelPair(g, inverted);
+  const quantifiers = resolveQuantifiers(labels, inverted);
   const arrowHead = resolveArrowHead(decors);
   const arrowStyle = parseArrowStyle(g.style1, g.style2);
-  const { hidden, norank, single, rawStyle, thickness, color, supplementary } = arrowStyle;
-  const { stereotype, stereotypeRun, label, stereotypeIsLinkLabel } = resolveStereotypeAndLabel(g);
+  const { hidden, norank, single, rawStyle, thickness, color } = arrowStyle;
+  const { stereotype, stereotypeRun, label, stereotypeIsLinkLabel } = resolveStereotypeAndLabel(
+    g,
+    labels.getLabelLink(),
+  );
   // The trailing `#color` (CommandLinkElement.java:329) is set BEFORE the bracket style (`:330`), which wins on LINE;
   // ARROW outranks LINE in `getColor(ARROW, LINE)` (SvekEdge.java:885); a `line.dashed` colour-style outranks the type.
   const trailing = parseLinkColors(g.color);
@@ -473,8 +421,8 @@ export function parseLinkLine(groups: Record<string, string>): ParsedLink {
     style: lineStyle ?? arrowStyle.style ?? linkStyleFromQueue(queue),
     arrowHead,
     length,
-    firstLabel: labels.first,
-    secondLabel: labels.second,
+    firstLabel: quantifiers.first,
+    secondLabel: quantifiers.second,
     tailDecor: decors.tail,
     headDecor: decors.head,
     hidden,
@@ -488,9 +436,6 @@ export function parseLinkLine(groups: Record<string, string>): ParsedLink {
     stereotypeIsLinkLabel,
     label,
   });
-  const middleDecor = middleDecorOf(g.inside, inverted);
-  if (middleDecor !== undefined) link.middleDecor = middleDecor;
-  if (supplementary !== undefined) link.supplementaryColors = supplementary;
   if (stereotypeRun !== undefined) link.stereotypeRun = stereotypeRun;
-  return { from, to, link, inverted };
+  return { from, to, link, labels, inverted };
 }

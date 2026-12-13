@@ -34,6 +34,7 @@ import { DotMode } from './DotMode.js';
 import { ShapeType } from './ShapeType.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
+import { SvekTogethers } from './svek-togethers.js';
 import { UnportedError } from './UnportedError.js';
 
 /** The divisor of both dzetas (`max / 10`). @see DotStringFactory.java:126, 137 */
@@ -233,17 +234,26 @@ export class DotStringFactory {
    * @see DotStringFactory.java:141-233
    */
   createDotString(stringBounder: StringBounder, dotMode: DotMode, dotStrings: readonly string[]): DotInputGraph {
+    // Code review: `addLine` drops an edge whose node is unknown, so nothing reaches this retry, and the
+    // error names no edge. Revisit if the layout seam can lose a node or an edge.
     if (this.newrank)
       throw new UnportedError('newrank', 'the seam has no newrank attribute, DotStringFactory.java:175');
     const kermor = this.isKermor();
     const dotSplines = this.skinParam.getDotSplines();
     const xlabel = dotSplines === DOT_SPLINES_ORTHO || dotMode === DotMode.NO_LEFT_RIGHT_AND_XLABEL;
-    const { clusters, specialPoints } = printClusters(this.bibliotekon, this.diagramType, kermor, {
-      skinParam: this.skinParam,
-      stringBounder,
+    const togethers = new SvekTogethers();
+    const nodes = this.bibliotekon
+      .allNodes()
+      .map((node) => ({ ...node.appendShape(stringBounder), ...togethers.ofNode(node) }));
+    const { clusters, specialPoints } = printClusters({
+      bibliotekon: this.bibliotekon,
+      diagramType: this.diagramType,
+      kermor,
+      notes: { skinParam: this.skinParam, stringBounder },
+      togethers,
     });
     return {
-      nodes: [...this.bibliotekon.allNodes().map((node) => node.appendShape(stringBounder)), ...specialPoints],
+      nodes: [...nodes, ...specialPoints],
       edges: this.lines().map((line) => line.appendLine(xlabel, stringBounder)),
       ...this.sepAttrs(stringBounder, dotStrings),
       // The jar writes `arrowtail=none,arrowhead=none` on every edge (`SvekEdge#appendLine`): drawn by the renderer.
@@ -252,6 +262,7 @@ export class DotStringFactory {
       ...(dotSplines !== undefined ? { linetype: dotSplines } : {}),
       ...(kermor ? { kermor: true as const } : {}),
       ...(clusters.length > 0 ? { clusters } : {}),
+      ...(togethers.all().length > 0 ? { togethers: togethers.all() } : {}),
     };
   }
 
@@ -273,10 +284,18 @@ export class DotStringFactory {
     return SEAM_GRAPHVIZ_VERSION;
   }
 
-  /** The layout of this pass's DOT, from the one dot-engine seam. @see DotStringFactory.java:311-374 */
-  getSvg(stringBounder: StringBounder, dotMode: DotMode, dotStrings: readonly string[]): DotLayoutResult {
+  /**
+   * The layout of this pass's DOT, from the one dot-engine seam; `options.svekFrame` is `SvekDriverSeams`'.
+   * @see DotStringFactory.java:308-329
+   */
+  getSvg(
+    stringBounder: StringBounder,
+    dotMode: DotMode,
+    dotStrings: readonly string[],
+    options: { readonly svekFrame?: boolean } = {},
+  ): DotLayoutResult {
     this.dotInput = this.createDotString(stringBounder, dotMode, dotStrings);
-    return layoutGraph(this.dotInput);
+    return layoutGraph(this.dotInput, { svekFrame: options.svekFrame === true });
   }
 
   /**

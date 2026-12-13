@@ -7,13 +7,13 @@
  * string measurer the bounder wraps travels with it (no core svek class reads it directly).
  *
  * Two more port-only seams carry an engine's own images until core holds them, each with its retiring issue:
- * {@link LeafImageOf} (ssd D2, retired by #303) and {@link MinMaxOf} (ssd D4, retired by #302/#303). Only state
- * supplies them (`tests/architecture/svek-driver.test.ts` pins it).
+ * {@link LeafImageOf} (ssd D2, retired by #303) and {@link MinMaxOf} (ssd D4, retired by #302/#303). State
+ * and description supply them (`tests/architecture/svek-driver.test.ts` pins it).
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/CucaDiagramFileMakerSvek.java:63-64
  */
 // Code review: port-only accessors (walkPasses, getFrameCorrection, getTopParent, getLayoutResult) are not covered by
-// the svek-driver fitness test. Revisit if a non-state engine calls them or when #302/#303 retire them.
+// the svek-driver fitness test. Revisit if an engine other than state calls them or when #302/#303 retire them.
 import type { Entity } from '../abel/Entity.js';
 import type { CucaDiagram } from '../cucadiagram/CucaDiagram.js';
 import { driverBounderFor, runInkWalk } from '../klimt/drawing/ink-walk.js';
@@ -27,8 +27,10 @@ import type { InkWalk, SvekResult } from './SvekResult.js';
 
 /**
  * Port-only (ssd D2): a leaf's image from its engine, for an engine whose leaf images core does not hold yet. Consulted
- * by `GraphvizImageBuilder#printEntityInternal` after the entity's own override (`getSvekImage`) and before core
- * `GeneralImageBuilder`; `undefined` lets core build the image. Retired by #303 (state's leaf images in core).
+ * by `GraphvizImageBuilder#printEntityInternal` after the entity's own override (`getSvekImage`), and by `#degenerated`
+ * for a diagram of one root leaf, each before core `GeneralImageBuilder`; `undefined` lets core build the image.
+ * Retired
+ * by #303 (the engines' leaf images in core).
  */
 export type LeafImageOf = (ent: Entity) => SvekNodeImage | undefined;
 
@@ -48,13 +50,20 @@ export interface SvekDriverSeams {
   readonly leafImageOf?: LeafImageOf;
   /** {@link MinMaxOf}; absent for an engine whose pass draws. */
   readonly minMaxOf?: MinMaxOf;
+  /**
+   * Port-only: the solved pass stays in the jar's svek frame. Absent, positions are that frame less `originShift`
+   * (`graph-layout.ts#shiftToOrigin`), which an engine that reads the layout result itself still expects (state's
+   * composites); the subtraction rounds, and a document width the jar truncates can then lose a pixel.
+   */
+  readonly svekFrame?: boolean;
 }
 
 /** The optional engine seams of `seams`, as `GraphvizImageBuilder` takes them: only those the engine supplies. */
-export function engineSeamsOf(seams: SvekDriverSeams): Pick<SvekDriverSeams, 'leafImageOf' | 'minMaxOf'> {
+export function engineSeamsOf(seams: SvekDriverSeams): Pick<SvekDriverSeams, 'leafImageOf' | 'minMaxOf' | 'svekFrame'> {
   return {
     ...(seams.leafImageOf === undefined ? {} : { leafImageOf: seams.leafImageOf }),
     ...(seams.minMaxOf === undefined ? {} : { minMaxOf: seams.minMaxOf }),
+    ...(seams.svekFrame === undefined ? {} : { svekFrame: seams.svekFrame }),
   };
 }
 

@@ -18,7 +18,6 @@
  * @see ~/git/plantuml/.../svek/image/EntityImageNote.java:272-286 (drawNormal)
  */
 import type { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
-import { bareEntityName } from './namespace-groups.js';
 import type { EntityUrl } from '../../core/svek/image/EntityImageDescription.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { Theme } from '../../core/theme.js';
@@ -46,7 +45,7 @@ import {
   type UGraphicWithGroups,
 } from '../../core/svek/DecorateEntityImage.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import type { DescriptionNodeGeo } from './layout-helpers.js';
+import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import { styleFont, stylePaint } from './description-entity-style.js';
 import { parseColorOverride } from './renderer-color-override.js';
 import { drawNoteShape, NOTE_STROKE_WIDTH, type NotePaints } from './renderer-note-opale.js';
@@ -73,15 +72,15 @@ function requireGroups(ug: UGraphic): UGraphicWithGroups {
  * resolves them, but the SIZE falls back to `NOTE_FONT_SIZE` (13,
  * `plantuml.skin:312-313`'s `note { FontSize 13 }`) rather than to the
  * diagram-wide `theme.fontSize` (14). `resolveElementFontSize(theme, 'note',
- * 'title')` is the SAME call `layout.ts#ClassifyCtx.fontSizeFor` makes, so a
+ * 'title')` is the SAME call `leaf-sizing-ctx.ts#LeafSizingCtx.fontSizeFor` makes, so a
  * `<style> note { FontSize N }` override moves box and ink together.
  */
-function noteFont(theme: Theme): FontConfiguration {
+export function noteFont(theme: Theme): FontConfiguration {
   return { ...textFont(theme, 'note'), size: resolveElementFontSize(theme, 'note', 'title') ?? NOTE_FONT_SIZE };
 }
 
 /** The creole body block both note kinds draw (`BodyFactory.create3` over the `note` font). */
-export function buildNoteBlock(
+function buildNoteBlock(
   display: string,
   theme: Theme,
   sprites: SpriteRegistry | undefined,
@@ -112,8 +111,11 @@ function tagBackground(theme: Theme, labels: readonly string[]): Paint | undefin
   return undefined;
 }
 
+/** What a note's paints are read from: a note leaf, or a group's KERMOR note. */
+type NotePaintSource = Pick<DescriptionNodeGeo, 'color' | 'stereotype' | 'styleStereotype' | 'entityStyle'>;
+
 /** `EntityImageNote.java:100-108`: see the module doc comment. */
-export function resolveNotePaints(node: DescriptionNodeGeo, theme: Theme): NotePaints {
+export function resolveNotePaints(node: NotePaintSource, theme: Theme): NotePaints {
   const override = node.color !== undefined ? parseColorOverride(node.color) : {};
   const bucket = theme.colors.elements?.['note'];
   const styled = tagBackground(theme, node.styleStereotype ?? node.stereotype ?? []) ?? bucket?.background;
@@ -147,10 +149,10 @@ export function drawNote(
   ug: UGraphic,
   node: DescriptionNodeGeo,
   theme: Theme,
-  uid: string,
   sprites: SpriteRegistry | undefined,
 ): void {
-  const info: EntityDecorationInfo = { name: bareEntityName(node.id), qualifiedName: node.id, uid, location: null };
+  const { name, qualifiedName, uid } = node;
+  const info: EntityDecorationInfo = { name, qualifiedName, uid, location: null };
   const paints = resolveNotePaints(node, theme);
   const block = buildNoteBlock(
     node.display,

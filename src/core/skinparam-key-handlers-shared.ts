@@ -9,6 +9,7 @@
  * version.
  */
 
+import { GUILLEMET_DEFAULT, guillemetFromDescription } from './text/Guillemet.js';
 import type { Paint } from './paint.js';
 import type { SkinparamAccumulator } from './skinparam-accumulator.js';
 import { resolveColorToSvgHex, parseSimpleColor } from './klimt/color/HColorSet.js';
@@ -135,26 +136,10 @@ export function parseFontStyleFlags(value: string): { bold: boolean; italic: boo
   return { bold: lower.includes('bold'), italic: lower.includes('italic') };
 }
 
-/**
- * `Guillemet.fromDescription` (java): "false"/"<< >>" -> the literal << >>
- * pair; "none" -> both empty; any OTHER value containing a space ->
- * tokenize into (start, end); anything else (including a garbage spaceless
- * value) falls through to the default GUILLEMET wrapper, left unset here.
- */
+/** `skinparam guillemet <value>` (`Guillemet.fromDescription`); the default pair is left unset. */
 export function applyGuillemet(acc: SkinparamAccumulator, value: string): void {
-  const raw = value.trim();
-  const lower = raw.toLowerCase();
-  if (lower === 'false' || lower === '<< >>') {
-    acc.guillemetStart = '<<';
-    acc.guillemetEnd = '>>';
-  } else if (lower === 'none') {
-    acc.guillemetStart = '';
-    acc.guillemetEnd = '';
-  } else if (raw.includes(' ')) {
-    const tokens = raw.split(/\s+/).filter((t) => t !== '');
-    if (tokens.length >= 2) {
-      acc.guillemetStart = tokens[0];
-      acc.guillemetEnd = tokens[1];
-    }
-  }
+  const pair = guillemetFromDescription(value.trim());
+  if (pair === GUILLEMET_DEFAULT) return;
+  acc.guillemetStart = pair.start;
+  acc.guillemetEnd = pair.end;
 }

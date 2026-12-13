@@ -106,12 +106,18 @@ describe('groups, together and pages through the diagram', () => {
     expect(shape(ast.nodes)).toEqual([['##1', 2, [['a', 3, []]]]]);
   });
 
-  it('lists together blocks with the entities created while each is on top', () => {
+  it('gives the entities created while a together block is on top that block', () => {
     const ast = parse(['together {', '[a]', '[b]', '}', '[c]', 'together {', '}']);
-    expect(ast.togethers?.map((t) => [t.id, t.members.map((m) => m.id), t.parentId])).toEqual([
-      ['__together_0', ['a', 'b'], undefined],
-      ['__together_1', [], undefined],
-    ]);
+    const blocks = ast.nodes.map((n) => n.entity!.getTogether());
+    expect(blocks[0]).toBeDefined();
+    expect(blocks[1]).toBe(blocks[0]);
+    expect(blocks[2]).toBeUndefined();
+  });
+
+  it('gives a nested together block its parent', () => {
+    const ast = parse(['together {', '[a]', 'together {', '[b]', '}', '}']);
+    const [outer, inner] = ast.nodes.map((n) => n.entity!.getTogether());
+    expect(inner!.getParent()).toBe(outer);
   });
 
   it('restarts cpt1 on each page (one diagram per page, D7)', () => {

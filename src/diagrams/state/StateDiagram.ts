@@ -20,12 +20,12 @@ import { AbstractEntityDiagram } from '../../core/classdiagram/AbstractEntityDia
 import { ParserPass } from '../../core/command/ParserPass.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
+import { CucaSkinParam } from '../../core/skin/CucaSkinParam.js';
 import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import type { LineLocation } from '../../core/tim/LineLocation.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import { StateSkinParam } from './state-skin-param.js';
 
 /** @see StateDiagram.java:58 */
 const CONCURRENT_PREFIX = 'CONC';
@@ -35,7 +35,7 @@ const REQUIRED_PASS: ReadonlySet<ParserPass> = new Set([ParserPass.ONE, ParserPa
 
 /** @see StateDiagram.java:56 */
 export class StateDiagram extends AbstractEntityDiagram {
-  private readonly skinParam: StateSkinParam;
+  private readonly skinParam: CucaSkinParam;
 
   /** @see StateDiagram.java:219 */
   private hideEmptyDescription = false;
@@ -55,14 +55,14 @@ export class StateDiagram extends AbstractEntityDiagram {
     source: UmlSource,
     previous: Previous | undefined,
     preprocessing: PreprocessingArtifact,
-    skinParam: StateSkinParam,
+    skinParam: CucaSkinParam,
   ) {
     super(source, 'STATE', previous, preprocessing);
     this.skinParam = skinParam;
     this.setNamespaceSeparator('.');
   }
 
-  override getSkinParam(): StateSkinParam {
+  override getSkinParam(): CucaSkinParam {
     return this.skinParam;
   }
 
@@ -220,15 +220,6 @@ export class StateDiagram extends AbstractEntityDiagram {
     return undefined;
   }
 
-  /**
-   * Public here (protected on core, private upstream) so the AST projection can run the step upstream's export runs
-   * first (`CucaDiagram#getTextBlock`, `CucaDiagram.java:464`); core's `getTextBlock` throws past that prefix.
-   * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:325-336
-   */
-  override eventuallyBuildPhantomGroups(location: LineLocation | undefined): void {
-    super.eventuallyBuildPhantomGroups(location);
-  }
-
   /** Core `addLink`, then the D5 scope record of a link it kept. @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:896-901 */
   override addLink(link: Link): void {
     const before = this.getLinks().length;
@@ -278,7 +269,7 @@ function getGroupParentIfItIsConcurrentState(ent: Entity): Entity | undefined {
 
 /**
  * One diagram per call, never module-scoped: a `{{ }}` embed of the same engine re-enters the parser (cms D2).
- * The skin param (`StateSkinParam`, ssd T3) answers `getCurrentStyleBuilder()` with `dispatch`'s builder (the parser's;
+ * The skin param (`CucaSkinParam`, ssd T3) answers `getCurrentStyleBuilder()` with `dispatch`'s builder (the parser's;
  * a hand-built diagram's holds no declaration), which the parse mutes as upstream's `skinparam`/`<style>` commands do
  * (ssq D2, `CommonCommands.java:78-81`, `SkinParam.java:164-167`), and `getValue` over `dispatch`'s skinparams.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/StateDiagramFactory.java:77-81
@@ -290,7 +281,7 @@ export function createStateDiagram(
   dispatch: StyleDispatch = createStyleDispatch({}),
   sprites: SpriteRegistry = createSpriteRegistry(),
 ): StateDiagram {
-  const skinParam = new StateSkinParam({
+  const skinParam = new CucaSkinParam({
     style: dispatch.style,
     skinparam: dispatch.skinparam,
     sprites,

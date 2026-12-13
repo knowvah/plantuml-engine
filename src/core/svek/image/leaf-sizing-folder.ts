@@ -177,7 +177,7 @@ export function measureFolderLeaf(
 
   // `MinimumWidth` floors the CONTENT width before margin, exactly as in
   // `measureBox` — S1L-g wired `skinparam minClassWidth` / scoped `<style>
-  // <sname> { MinimumWidth }` through `ClassifyCtx#minimumWidthFor`, and
+  // <sname> { MinimumWidth }` through `LeafSizingCtx#minimumWidthFor`, and
   // `package` is one of its consumers (zotiru-33-legi180).
   const minContentW = opts?.minimumWidth ?? BOX_MIN_WIDTH_DEFAULT;
   return {
@@ -282,8 +282,8 @@ function folderStereoBlock(
  * declared-size stand-in is both sufficient and, cheaper: it recomputes
  * the SAME `calculateDimension()` `measureFolderLeaf` already derived,
  * instead of re-deriving through a second, independent creole/text
- * construction that risks disagreeing with it (the very drift {@link
- * measureFolderLeafInk}'s own doc comment traces `cepedu-19-namu934`'s
+ * construction that risks disagreeing with it (the very drift
+ * {@link measureFolderLeafInk}'s own doc comment traces `cepedu-19-namu934`'s
  * Δ32 regression to, one level up).
  */
 function declaredSizeBlock(width: number, height: number): TextBlock {

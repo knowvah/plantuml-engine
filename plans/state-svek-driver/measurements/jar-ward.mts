@@ -2,7 +2,8 @@
  * ssd T1: the jar-ward check. Reads a `svek-snapshot.mts compare` output and, for each `DIFF <engine> <key> …` line,
  * scores the base SVG (stored in `<base-dir>/snap/<key>.json`) and the SVG rendered now against the jar SVG with
  * `compareSvg`. Prints `key base=<n> now=<m> verdict=<same|closer|AWAY>` per row and a totals line. Exits 1 on any
- * `AWAY` row, or on a conformant row (`n = 0`) with `m > 0`.
+ * `AWAY` row, on a conformant row (`n = 0`) with `m > 0`, or when our new SVG does not parse (verdict `unscored`,
+ * counted as away); an unparseable base or jar SVG is printed `unscored` and does not fail.
  *
  * Jar SVG sources: `test-results/dot-cache/<type>/<slug>/in.svg` for golden and cache inputs (goldens share the
  * slug); for a fixture, the `.svg` beside the `.puml`, else a render with `scripts/oracle-render.sh` cached in
@@ -76,47 +77,85 @@ function renderNow(path: string, elk: Awaited<ReturnType<typeof loadElk>>): stri
   }
 }
 
-function count(ours: string, jar: string): number {
+/** A diff count, or why the pair could not be scored and which side's SVG the XML parser refused. */
+type Score = number | { readonly unscored: string; readonly side: 'ours' | 'jar' };
+
+function count(ours: string, jar: string): Score {
   if (ours.startsWith('THROW')) return Number.POSITIVE_INFINITY;
-  return compareSvg(ours, jar, 'deterministic').diffs.length;
+  if (ours === jar) return 0;
+  try {
+    return compareSvg(ours, jar, 'deterministic').diffs.length;
+  } catch (e) {
+    // `compareSvg` throws for either SVG; the jar's own can be unparseable (a `--` inside a link comment).
+    const msg = e instanceof Error ? e.message : String(e);
+    return { unscored: msg, side: jarParses(jar) ? 'ours' : 'jar' };
+  }
 }
 
-const [baseDir, compareFile] = process.argv.slice(2);
-if (baseDir === undefined || compareFile === undefined) {
-  console.error('usage: jar-ward.mts <base-dir> <compare-output-file>');
-  process.exit(2);
-}
-const index = JSON.parse(readFileSync(join(baseDir, 'index.json'), 'utf8')) as Row[];
-const byId = new Map(index.map((r) => [`${r.engine} ${r.key}`, r]));
-const elk = await loadElk();
-let rows = 0;
-let away = 0;
-let closer = 0;
-let noJar = 0;
-for (const line of readFileSync(compareFile, 'utf8').split('\n')) {
-  const m = DIFF_LINE.exec(line);
-  if (m === null) continue;
-  const row = byId.get(`${m[1]} ${m[2]}`);
-  rows++;
-  if (row === undefined) {
-    console.log(`${m[2]} not-in-base verdict=AWAY`);
-    away++;
-    continue;
+function jarParses(jar: string): boolean {
+  try {
+    compareSvg(jar, jar, 'deterministic');
+    return true;
+  } catch {
+    return false;
   }
-  const jar = jarSvg(row);
-  if (jar === undefined) {
-    console.log(`${row.key} no-jar-svg`);
-    noJar++;
-    continue;
-  }
-  const base = (JSON.parse(readFileSync(join(baseDir, 'snap', `${row.key}.json`), 'utf8')) as { svg: string }).svg;
-  const n = count(base, jar);
-  const now = count(renderNow(row.path, elk), jar);
-  const verdict = now === n ? 'same' : now < n ? 'closer' : 'AWAY';
-  const lost = n === 0 && now > 0;
-  if (verdict === 'AWAY' || lost) away++;
-  if (verdict === 'closer') closer++;
-  console.log(`${row.engine} ${row.key} base=${n} now=${now} verdict=${verdict}${lost ? ' LOST' : ''}`);
 }
-console.log(`rows ${rows} closer ${closer} away ${away} no-jar ${noJar}`);
-process.exit(away > 0 ? 1 : 0);
+
+/** An unscored pair is away when it is our new SVG that does not parse: a regression must not read as progress. */
+export function verdictOf(base: Score, now: Score): { readonly verdict: string; readonly away: boolean } {
+  if (typeof now === 'object') return { verdict: 'unscored', away: now.side === 'ours' };
+  if (typeof base === 'object') return { verdict: 'unscored', away: false };
+  const lost = base === 0 && now > 0;
+  const verdict = now === base ? 'same' : now < base ? 'closer' : 'AWAY';
+  return { verdict: lost ? `${verdict} LOST` : verdict, away: verdict === 'AWAY' || lost };
+}
+
+function describe(score: Score): string {
+  return typeof score === 'object' ? `unscored (xml parse: ${score.unscored.split('\n')[0]})` : String(score);
+}
+
+async function main(): Promise<void> {
+  const [baseDir, compareFile] = process.argv.slice(2);
+  if (baseDir === undefined || compareFile === undefined) {
+    console.error('usage: jar-ward.mts <base-dir> <compare-output-file>');
+    process.exit(2);
+  }
+  const index = JSON.parse(readFileSync(join(baseDir, 'index.json'), 'utf8')) as Row[];
+  const byId = new Map(index.map((r) => [`${r.engine} ${r.key}`, r]));
+  const elk = await loadElk();
+  let rows = 0;
+  let away = 0;
+  let closer = 0;
+  let noJar = 0;
+  let unscored = 0;
+  for (const line of readFileSync(compareFile, 'utf8').split('\n')) {
+    const m = DIFF_LINE.exec(line);
+    if (m === null) continue;
+    const row = byId.get(`${m[1]} ${m[2]}`);
+    rows++;
+    if (row === undefined) {
+      console.log(`${m[2]} not-in-base verdict=AWAY`);
+      away++;
+      continue;
+    }
+    const jar = jarSvg(row);
+    if (jar === undefined) {
+      console.log(`${row.key} no-jar-svg`);
+      noJar++;
+      continue;
+    }
+    const base = (JSON.parse(readFileSync(join(baseDir, 'snap', `${row.key}.json`), 'utf8')) as { svg: string }).svg;
+    const n = count(base, jar);
+    const now = count(renderNow(row.path, elk), jar);
+    const { verdict, away: isAway } = verdictOf(n, now);
+    if (isAway) away++;
+    if (verdict === 'closer') closer++;
+    if (verdict === 'unscored') unscored++;
+    console.log(`${row.engine} ${row.key} base=${describe(n)} now=${describe(now)} verdict=${verdict}`);
+  }
+  console.log(`rows ${rows} closer ${closer} away ${away} unscored ${unscored} no-jar ${noJar}`);
+  process.exit(away > 0 ? 1 : 0);
+}
+
+// Importing the file (for `verdictOf`) must not run the check.
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

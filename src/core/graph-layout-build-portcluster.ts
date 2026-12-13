@@ -3,8 +3,7 @@
  * `hasPort()` branch.
  *
  * That is a cluster whose own children include a genuine PORTIN/PORTOUT port (`DotInputCluster.portRanks` + `portAnchorId`, WITHOUT
- * `portRanksLabelOnEe`; `src/diagrams/description/layout-dot-tree.ts
- * #buildDotClusters`). Split out of ./graph-layout-build.ts for the 500-line
+ * `portRanksLabelOnEe`; `svek/cluster-dot-string.ts`). Split out of ./graph-layout-build.ts for the 500-line
  * file cap, the same way ./graph-layout-build-borderpoint.ts holds the
  * `!hasPort()` border-point family.
  *
@@ -42,7 +41,7 @@ const LAYOUT_TITLE_BGCOLOR = '#000000';
 
 /** `ClusterDotString#hasPort()` (`:228-234`) as this port models it: the
  *  generic (not border-point) rank family, with the `empty()` anchor that
- *  only the non-kermor path creates (`layout-dot-tree.ts#buildDotClusters`
+ *  only the non-kermor path creates (`svek/cluster-dot-string.ts`
  *  leaves `portAnchorId` unset under kermor, whose `ClusterDotStringKermor`
  *  has no such branch). */
 export function isHasPortCluster(c: DotInputCluster): boolean {
@@ -52,7 +51,7 @@ export function isHasPortCluster(c: DotInputCluster): boolean {
 /** The anchor's `label` -- `SvekEdge.appendTable(sblabel, w, h - 5, color)`
  *  (`ClusterDotString.java:123-126`, `SvekEdge.java:504-523`), whose `(int)`
  *  casts truncate. `titleLabelHeight` already carries the `- 5`
- *  (`title-label-sizing.ts#measureTitleLabel`). */
+ *  (`svek/cluster-dot-string.ts#titleTableOf`). */
 function anchorTitleTable(width: number, height: number): string {
   return (
     `<TABLE BGCOLOR="${LAYOUT_TITLE_BGCOLOR}" FIXEDSIZE="TRUE" WIDTH="${Math.trunc(width)}" ` +

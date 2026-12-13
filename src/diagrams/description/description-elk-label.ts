@@ -13,15 +13,19 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/creole/Display.java:637-701
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/CucaDiagramFileMakerElk.java:189-278
  */
+import type { Link } from '../../core/abel/Link.js';
 import { chromeAtomOps } from '../../core/annotations/blocks-creole.js';
 import type { NestedDiagramRenderer } from '../../core/EmbeddedDiagram.js';
-import { Display } from '../../core/klimt/creole/Display.js';
+import { ColorMapper, toSvgPaint } from '../../core/klimt/color/ColorMapper.js';
+import type { Display } from '../../core/klimt/creole/Display.js';
 import type { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import { CreoleParser } from '../../core/klimt/creole/legacy/CreoleParser.js';
 import { MONOSPACED } from '../../core/klimt/creole/Parser.js';
 import type { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
+import { VerticalAlignment } from '../../core/klimt/geom/VerticalAlignment.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
+import { TextBlockUtils } from '../../core/klimt/shape/TextBlockUtils.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { LineBreakStrategy } from '../../core/klimt/LineBreakStrategy.js';
 import { getNestedDiagramRenderer } from '../../core/nested-diagram-registry.js';
@@ -29,6 +33,8 @@ import { Pragma } from '../../core/skin/Pragma.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { getSprite } from '../../core/sprite-registry.js';
 import type { ISkinSimple } from '../../core/style/ISkinSimple.js';
+import { roseHtmlColor } from '../../core/svek/rose-html-color.js';
+import type { SvekSkinParam } from '../../core/svek/svek-skin-param.js';
 import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
 
 /** `SkinParam.java:1073` (`getTabSize` default), `:641` (`getDpi` default). */
@@ -84,12 +90,36 @@ export interface ElkDisplayStyle {
   readonly sprites: SpriteRegistry | undefined;
 }
 
-/** `display.create0(font, alignment, skinParam, maxMessageSize, creoleMode, null, null)` over already-split lines. */
-export function elkDisplayBlock(lines: readonly string[], style: ElkDisplayStyle): TextBlock {
+/** `display.create0(font, alignment, skinParam, maxMessageSize, creoleMode, null, null)`. */
+export function elkDisplayBlock(display: Display, style: ElkDisplayStyle): TextBlock {
   const ctx = {
     fontConfiguration: style.font,
     spriteContainer: labelSkinSimple(style.font, style.sprites),
     atomOps: chromeAtomOps(style.sprites, style.font),
   };
-  return Display.create([...lines]).create0(ctx, style.alignment, style.maxMessageSize, style.creoleMode);
+  return display.create0(ctx, style.alignment, style.maxMessageSize, style.creoleMode);
+}
+
+/** `marginLabel` of `getLabel`, which never widens for a self link here. @see CucaDiagramFileMakerElk.java:182 */
+const MARGIN_LABEL = 1;
+
+/**
+ * The link's visibility icon (the `+`/`-`/`#`/`~` `LinkArg.build` took off the label) left of the label, then the
+ * margin; `new Rose().getHtmlColor(skinParam, fore)` is `roseHtmlColor` with no stereotype. The margin is always 1:
+ * `startUid.equalsId(endUid) ? 6 : 1` is commented out upstream.
+ * @see CucaDiagramFileMakerElk.java:173-184
+ */
+export function addVisibilityModifier(block0: TextBlock, link: Link, skinParam: SvekSkinParam): TextBlock {
+  let block = block0;
+  const visibilityModifier = link.getVisibilityModifier();
+  if (visibilityModifier !== undefined) {
+    const fore = toSvgPaint(
+      roseHtmlColor(skinParam, undefined, visibilityModifier.getForeground()),
+      ColorMapper.IDENTITY,
+    );
+    let visibility = visibilityModifier.getUBlock(skinParam.classAttributeIconSize(), fore, null, false);
+    visibility = TextBlockUtils.withMargin(visibility, 0, 1, 2, 0);
+    block = TextBlockUtils.mergeLR(visibility, block, VerticalAlignment.CENTER);
+  }
+  return TextBlockUtils.withMargin(block, MARGIN_LABEL, MARGIN_LABEL);
 }

@@ -1,86 +1,18 @@
 /**
- * renderer.ts — T17: klimt-backed public entry point for the description
- * (component/use-case/deployment) diagram engine. Replaces the pre-T17
- * `core/svg.ts`-based renderer (which delegated node drawing to the
- * now-deleted `renderer-helpers.ts`) with a real `UGraphicSvg` document,
- * assembled from the T10-T16 klimt/svek port: `renderer-uid.ts` (uid
- * assignment), `renderer-cluster.ts` (container chrome via `Cluster`),
- * `renderer-entity.ts` (leaf chrome via `EntityImageDescription`), and
- * `renderer-edge.ts` (edges via `SvekEdge`).
+ * The klimt-backed renderer of the description (component, use case, deployment) engine (T17): a laid-out body drawn
+ * into a real `UGraphicSvg` document.
  *
- * Draw order mirrors upstream `SvekResult#drawU`
- * (svek/SvekResult.java:70-107) exactly: every cluster first
- * (`Bibliotekon#allCluster()`, creation/declaration order — see
- * `renderer-uid.ts`'s doc comment for why a pre-order tree walk
- * reproduces that order), then every leaf node (`allNodes()`), then every
- * edge (`allLines()`). A cluster's own `drawU` resolves its absolute
- * position internally (`renderer-cluster.ts`); a leaf entity is drawn
- * translated to its absolute position by this module, matching
- * `SvekResult#drawU`'s own `image.drawU(ug2.apply(new UTranslate(minX,
- * minY)))` call for `SvekNode`s (`renderer-entity.ts`).
+ * The body draws in `SvekResult#drawU`'s order (`renderer-draw-sequence.ts`), or as the ELK maker's drawing.
  *
- * SVG document preamble (`SvgOption`) mirrors upstream's
- * `TextBlockExporter#createUGraphicSVG` (net/sourceforge/plantuml/core/
- * TextBlockExporter.java:281-308): `minDim` = the diagram's own computed
- * image dimension — `SvekResult#calculateDimension` + the `CucaDiagram`
- * outer margin (G0/T3, `renderer-ink-extent.ts#computeDocumentDims`; NOT
- * `geo.totalWidth`/`totalHeight` as of this task — see that module's own
- * doc comment for the full recipe and the F4 defect it fixes). Upstream's
- * `SvgGraphics` derives the FINAL emitted width/height from the union of
- * every drawn shape's own extent via `ensureVisible`, not from `minDim`
- * directly; `minDim` is a floor that, for the description engine's
- * typical content, is the binding constraint (verified: real drawn ink
- * for the F4 fixtures falls well short of `minDim`, so `minDim` — not
- * per-shape `ensureVisible` growth — determines the final document size).
- * `backcolor` = the diagram's resolved background paint, and
- * `rootAttributes` carries `data-diagram-type` = `diagramType.name()`
- * (`DiagramType.DESCRIPTION` — verified against `DiagramType.java:45`;
- * matches every description-diagram jar fixture, e.g.
- * `test-results/dot-cache/component/sacuso-94-gugi476/in.svg`'s
- * `data-diagram-type="DESCRIPTION"`). `version` is `'$version$'` (D4′,
- * `svg-graphics-core.ts`'s own doc comment) — every cached jar fixture
- * carries this literal placeholder token, not a real version string.
+ * The document preamble is `TextBlockExporter#createUGraphicSVG`'s (`core/TextBlockExporter.java:393-424`): `minDim` is
+ * the body's dimension plus the diagram's margin, `backcolor` the resolved background, and `rootAttributes` carries
+ * `data-diagram-type` = `DiagramType.DESCRIPTION` (`DiagramType.java:45`). `version` stays the literal `$version$`, as
+ * every jar golden has it. The page grows past `minDim` only where drawn ink does (`ensureVisible`).
  *
- * `driverBounderFor` (moved to `renderer-ink-extent.ts` as of G1b/J1, so
- * `layout-ink-shift.ts#computeInkShift` can share it -- see that function's
- * own doc comment there for why): wires `UGraphicSvg`'s
- * `DriverTextSvg`-scoped `StringBounder` seam (`driver-text-svg.ts`,
- * width-only) to whichever `StringMeasurer` this render call was given, so
- * the `<text>` `textLength` attribute agrees with the same measurer that
- * already sized every entity/cluster during layout
- * (`src/index.ts`'s `resolveMeasurer`) — an un-wired mismatch would
- * silently desync draw-time text width from layout-time text width.
- * Local adapter, not a new shared module: every other klimt conformance
- * test (`entity-image-description.test.ts`, `symbols-component.test.ts`)
- * independently defines the identical shape for the identical reason.
- *
- * `measurer` param (this task — dual-measurer conformance/ratchet seam,
- * decision-journal 2026-07-10 "DUAL MEASURER"): defaults to `jarMeasurer`
- * for hand-built geometries. cdd3-T28 (E3-9): the public plugin path
- * (`descriptionPlugin.render`, `src/index.ts#renderSync`) now passes the
- * layout's own measurer (`DescriptionGeometry.measurer`) -- the default had
- * drawn `textLength` with `jarMeasurer` while layout used the renderSync
- * measurer (`sokevu-87-toce485`: 92.962 vs the jar's 81.55). The conformance/ratchet render
- * path (survey/census scripts) calls `renderDescription(geo, theme,
- * new DeterministicMeasurer())` directly, bypassing the public
- * `SyncPlugin#render(geo, theme)` two-arg contract (which has no measurer
- * param — same established pattern this module's own doc comment already
- * cites for `scripts/dot-sync-report.ts`'s oracle-DOT-emission measurer).
- * Threaded to EXACTLY ONE place: `UGraphicSvg.build`'s `stringBounder`
- * (draw-time `textLength`, via `driverBounderFor`) AND its 5th `measurer`
- * param (draw-time `getStringBounder()` width/height/descent — see that
- * method's own doc comment for the bug this fixes). This is deliberately
- * the ONLY injection point beyond `layoutSync`'s own pre-existing
- * `measurer` param (maintainer course-correction, 2026-07-10: no
- * prop-drilling through `drawEntity`/`EntityImageDescription`/
- * `buildTextBlock` — every draw-time text measurement reads the active
- * measurer off `ug.getStringBounder()`, which this render call already
- * populated, mirroring upstream's own pattern of threading `StringBounder`
- * via the `UGraphic` itself rather than as a separate parameter). Clusters/
- * edges do not read a measurer anywhere in this port (verified:
- * `renderer-cluster.ts`/`renderer-edge.ts`/`renderer-uid.ts` have zero
- * `jarMeasurer`/`StringMeasurer` references) — their geometry is already
- * fully fixed by the layout pass.
+ * `measurer` is the one the layout sized every text with (cdd3-T28, E3-9), so `textLength` agrees with the boxes. It
+ * reaches the drawing through `UGraphicSvg` alone: each image reads its string bounder off the `UGraphic`, as
+ * upstream's
+ * do. It defaults to `jarMeasurer` for a hand-built geometry.
  */
 
 import { UGraphicHandwritten } from '../../core/klimt/drawing/hand/UGraphicHandwritten.js';
@@ -88,16 +20,15 @@ import { muteColorMapper } from '../../core/klimt/color/ColorMapper.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { Theme } from '../../core/theme.js';
+import { DEGENERATED_DELTA } from '../../core/svek/EntityImageDegenerated.js';
 import type { DescriptionGeometry } from './layout.js';
 import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
 import { lengthAdjustOverride } from '../../core/klimt/drawing/svg/svg-option.js';
 import { UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { jarMeasurer } from '../../core/measurer-jar.js';
-import { buildUidPlan } from './renderer-uid.js';
-import type { DescriptionNodeGeo } from './layout-helpers.js';
-import { buildEdgeMagnets, collectByKind, drawClusters, drawEntities, drawEdges } from './renderer-draw-sequence.js';
-import { computeDocumentDims, driverBounderFor } from './renderer-ink-extent.js';
+import { drawBody } from './renderer-draw-sequence.js';
+import { driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
 import { resolveScaleFactor } from '../../core/scale-command.js';
 import { CUCA_DOCUMENT_MARGIN, calculateMargin, type DocumentMargin } from '../../core/document-margin.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
@@ -111,40 +42,9 @@ import { splitLeadingBackgroundRect, URL_PAINT_PREFIX } from '../../core/assembl
 const DIAGRAM_TYPE_DESCRIPTION = 'DESCRIPTION';
 
 /**
- * `GraphvizImageBuilder.buildImage:211-222` (`DotData
- * .isDegeneratedWithFewEntities`): a diagram with zero groups, zero links,
- * and exactly one root leaf (excluding hexagons, which "take the normal
- * svek path" per that same upstream method) never reaches `SvekResult` at
- * all — it is drawn as `EntityImageDegenerated`
- * (svek/EntityImageDegenerated.java), a COMPLETELY DIFFERENT class with
- * its own, unrelated dimension formula: `orig.calculateDimension(sb)
- * .delta(14, 14)` (`delta=7` doubled, svek/EntityImageDegenerated.java:52,
- * 74) — the leaf's OWN natural size plus a flat (7,7) draw-position
- * offset on each side — THEN the same `CucaDiagram` outer margin
- * (`renderer-ink-extent.ts`'s doc comment) on top, same as every other
- * cuca-family diagram. This port's own `degenerateSingleLeaf`
- * (`layout-helpers.ts:413-455`, mirroring the SAME upstream predicate)
- * already computes `geo.totalWidth`/`totalHeight` as `dims.width +
- * LAYOUT_MARGIN_LEADING(7) + LAYOUT_MARGIN(12)` — `7+12=19` = upstream's
- * `14 + 5` (delta*2 + the CucaDiagram right/bottom margin) EXACTLY — so
- * `geo.totalWidth`/`totalHeight` is ALREADY the correct, jar-verified
- * `minDim` for this one shape of geometry (jar-verified: `buduni-98-
- * bima526`/`vacuxi-18-baxu582`/`vumija-03-xise495`/`majuma-84-loma401`/
- * `kevipe-39-gaji640`, the five `oracle/goldens/svg-description/
- * ratchet.json`-pinned fixtures, all single-leaf/no-edge diagrams). The
- * `computeDocumentDims` SvekResult recipe (this module's other doc
- * comment) must NOT run for these — it would apply the WRONG formula
- * (jar-verified: 1px too large in each dimension, since `EntityImage
- * Degenerated`'s `+14` plus a `+5` margin totals `+19`, one less than
- * SvekResult's own `+15` ink-walk delta plus `+5` margin `= +20` on an
- * ink-min that, for a lone leaf, coincides with the leaf's own box size).
- *
- * codd-T4: the predicate is `DotData#isDegeneratedWithFewEntities`
- * (`dot/DotData.java:69-71`), which counts the entities, groups and links a
- * `remove` hides, so it cannot be recomputed from the surviving `geo`
- * (cenoja/gogosu/sobobi/sodoza: a lone survivor beside removed entities
- * takes the SvekResult path, 1px larger each way). The layout, which sees
- * the raw AST (`degenerateSingleLeaf`), flags `geo.degenerate` instead.
+ * A lone leaf with no group and no link, drawn as `EntityImageDegenerated` and never laid out
+ * (`GraphvizImageBuilder.java:213-222`). The layout says so: the predicate counts what a `remove` hides
+ * (`dot/DotData.java:69-71`), which the surviving geometry no longer shows (codd-T4).
  */
 function isDegenerateGeo(geo: DescriptionGeometry): boolean {
   return geo.degenerate === true;
@@ -154,21 +54,18 @@ function isDegenerateGeo(geo: DescriptionGeometry): boolean {
  * `EntityImageDegenerated#calculateDimension` (`svek/EntityImageDegenerated
  * .java:73-75`, `orig.calculateDimension(sb).delta(delta * 2, delta * 2)`)
  * plus the exporter margin (`TextBlockExporter#calculateFinalDimension`,
- * `:198-203`). The layout's `geo.totalWidth` bakes in the cuca default margin
- * (`degenerateSingleLeaf`), so a style `Margin` is applied from the leaf's own
+ * `:310-314`). The layout's `geo.totalWidth` bakes in the cuca default margin,
+ * so a style `Margin` is applied from the leaf's own
  * size instead.
  */
 function degenerateDims(geo: DescriptionGeometry, margin: DocumentMargin): DocumentBody['dims'] {
   if (margin === CUCA_DOCUMENT_MARGIN) return { width: geo.totalWidth, height: geo.totalHeight };
   const leaf = geo.nodes[0]!;
   return {
-    width: leaf.width + DEGENERATE_DELTA * 2 + margin.left + margin.right,
-    height: leaf.height + DEGENERATE_DELTA * 2 + margin.top + margin.bottom,
+    width: leaf.width + DEGENERATED_DELTA * 2 + margin.left + margin.right,
+    height: leaf.height + DEGENERATED_DELTA * 2 + margin.top + margin.bottom,
   };
 }
-
-/** `EntityImageDegenerated#delta` (`svek/EntityImageDegenerated.java:55`). */
-const DEGENERATE_DELTA = 7;
 
 /**
  * The margin-less block `DiagramChromeFactory.create` receives for a degenerate geometry:
@@ -177,59 +74,33 @@ const DEGENERATE_DELTA = 7;
  */
 export function degenerateBlockDims(geo: DescriptionGeometry): { width: number; height: number } {
   const leaf = geo.nodes[0]!;
-  return { width: leaf.width + DEGENERATE_DELTA * 2, height: leaf.height + DEGENERATE_DELTA * 2 };
+  return { width: leaf.width + DEGENERATED_DELTA * 2, height: leaf.height + DEGENERATED_DELTA * 2 };
 }
 
 /** What a body contributes to the document: its draw pass and its dimension. */
 interface DocumentBody {
-  readonly draw: (target: UGraphic, respectHidden: boolean) => void;
+  readonly draw: (target: UGraphic) => void;
   readonly dims: { readonly width: number; readonly height: number };
 }
 
-/**
- * The svek body: `SvekResult#drawU` (clusters, leaves, edges) and the document dimension recipe (see
- * `renderDescription`'s doc comment). Moved out of `renderDescription` verbatim (cdd8 T3b).
- */
-/** Smetana's `nodes` map: the root leaves first, then the groups' (`CucaDiagramFileMakerSmetana.java:283,589,636`). */
-function rootLeavesFirst(
-  leaves: readonly DescriptionNodeGeo[],
-  roots: readonly DescriptionNodeGeo[],
-): DescriptionNodeGeo[] {
-  const root = new Set(roots);
-  return [...leaves.filter((leaf) => root.has(leaf)), ...leaves.filter((leaf) => !root.has(leaf))];
+/** `TextBlockExporter#calculateFinalDimension` (`:310-314`): the block's own dimension plus the exporter margin. */
+function marginedDims(width: number, height: number, margin: DocumentMargin): DocumentBody['dims'] {
+  return { width: width + margin.left + margin.right, height: height + margin.top + margin.bottom };
 }
 
-function svekBody(
-  geo: DescriptionGeometry,
-  theme: Theme,
-  measurer: StringMeasurer,
-  margin: DocumentMargin,
-): DocumentBody {
-  const plan = buildUidPlan(geo);
-  const { containers, leaves: svekLeaves } = collectByKind(geo.nodes);
-  const leaves = geo.smetanaDrawOrder === true ? rootLeavesFirst(svekLeaves, geo.nodes) : svekLeaves;
-  // G1 I-hideshow: `respectHidden` distinguishes the LimitFinder ink-extent
-  // pass (`false` -- see `drawClusters`'s doc comment for why jar's own
-  // `LimitFinder`/`UGraphicNo` structurally cannot see a hidden flag at
-  // all) from the real `UGraphicSvg` pass (`true` -- content-visible
-  // suppression). Same `draw` closure either way, matching upstream's own
-  // single shared `SvekResult#drawU` call site for both purposes.
-  const magnets = buildEdgeMagnets(containers, leaves, theme, plan, geo.sprites);
-  const draw = (target: UGraphic, respectHidden: boolean): void => {
-    drawClusters(target, containers, theme, plan, respectHidden, geo.sprites);
-    // T1e write-set expansion (journaled): `geo.edges` threaded through so
-    // a note leaf can find its own Opale connector — see
-    // `renderer-draw-sequence.ts#drawEntities`'s own doc comment.
-    drawEntities(target, leaves, theme, plan, geo.sprites, respectHidden, geo.edges);
-    drawEdges(target, geo.edges, theme, plan, respectHidden, magnets, geo.sprites);
+/**
+ * The svek body: `SvekResult#drawU` (`renderer-draw-sequence.ts#drawBody`). The layout's ink walk has already measured
+ * it (`SvekResult#calculateDimension`, `SvekResult.java:126-135`).
+ */
+function svekBody(geo: DescriptionGeometry, theme: Theme, margin: DocumentMargin): DocumentBody {
+  const { nodes, lines, sprites, smetanaDrawOrder } = geo;
+  const body = { nodes, lines, theme, sprites, smetanaDrawOrder };
+  return {
+    draw: (target) => drawBody(target, body, true),
+    dims: isDegenerateGeo(geo)
+      ? degenerateDims(geo, margin)
+      : marginedDims(geo.preChromeWidth ?? 0, geo.preChromeHeight ?? 0, margin),
   };
-
-  const driverBounder = driverBounderFor(measurer);
-  const dims = isDegenerateGeo(geo)
-    ? degenerateDims(geo, margin)
-    : computeDocumentDims((target) => draw(target, false), driverBounder, measurer, margin);
-
-  return { draw, dims };
 }
 
 /**
@@ -251,37 +122,20 @@ function elkBody(
   return { draw: (target) => elk.drawU(target), dims };
 }
 
-/**
- * Render a descriptive diagram geometry into an SVG document string.
- *
- * Accepts the output of {@link layoutDescription} and produces a complete,
- * klimt-drawn SVG document — see this module's doc comment for the
- * preamble/draw-order conformance details. Pure function (no DOM, no
- * async): every non-determinism (uid counters, gradient/shadow ids) is
- * seeded from `geo.seed` (T17 seed thread, `layout-helpers.ts`'s doc
- * comment), never real wall-clock or `Math.random()` state.
- *
- * Document dimensions (G0/T3 write-set expansion, journaled — see
- * `renderer-ink-extent.ts`'s own doc comment for the full upstream chain
- * and case analysis, and `isDegenerateGeo`'s doc comment above for why
- * degenerate geometries are excluded): `minDim` is the
- * `SvekResult#calculateDimension` recipe (`computeDocumentDims` — a
- * `LimitFinder` ink walk over the SAME `draw` callback used for the real
- * pass, plus the `CucaDiagram` outer margin) for every NORMAL geometry;
- * `geo.totalWidth`/`totalHeight` (`degenerateSingleLeaf`'s own,
- * already-correct formula — NOT `computeTotalDimensions`'s now-deprecated
- * hand-scan, `layout-geo-post.ts`) for degenerate single-leaf ones.
- */
 /** `interactiveBaseFilename = "default"` for a non-sequence diagram (`TextBlockExporter.java:300`). */
 const INTERACTIVE_BASE_FILENAME = 'default';
 
+/**
+ * Renders a geometry of {@link layoutDescription} into an SVG document. Every gradient and shadow id is seeded from
+ * `geo.seed`.
+ */
 export function renderDescription(
   geo: DescriptionGeometry,
   theme: Theme,
   measurer: StringMeasurer = jarMeasurer,
 ): string {
   const margin = calculateMargin(theme, CUCA_DOCUMENT_MARGIN);
-  const body = geo.elk === undefined ? svekBody(geo, theme, measurer, margin) : elkBody(geo.elk, geo, margin);
+  const body = geo.elk === undefined ? svekBody(geo, theme, margin) : elkBody(geo.elk, geo, margin);
   const { dims } = body;
   const { width, height } = dims;
   const driverBounder = driverBounderFor(measurer);
@@ -323,7 +177,7 @@ export function renderDescription(
   // `TextBlockExporter#exportTo`: `ug.apply(new UTranslate(margin.getLeft(), margin.getTop()))`.
   const translated = ug.apply(new UTranslate(margin.left, margin.top));
   // `if (isHandwritten) ug = new UGraphicHandwritten(ug)` (`TextBlockExporter.java:173-175`); the ink walk above is not.
-  body.draw(theme.handwritten === true ? new UGraphicHandwritten(translated) : translated, true);
+  body.draw(theme.handwritten === true ? new UGraphicHandwritten(translated) : translated);
 
   return ug.getSvgString();
 }

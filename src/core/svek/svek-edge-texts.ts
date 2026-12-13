@@ -3,10 +3,8 @@
  * `note on link` merged onto it), the quantifiers and the roles, and `labelShield`. Only their dimensions reach the
  * DOT (`SvekEdge#appendLine`); the drawing half draws the blocks.
  *
- * Port-only: `StringWithArrow` (the "magic arrow" glyph for a `<`/`>` label guide) has no port, so a link with
- * several guide lines or an arrow direction other than `NONE_OR_SEVERAL` throws `unported:`. Neither the legacy
- * activity nor the Chen commands set a link arrow, and a label whose lines start with `<` or `>` is the only way into
- * the guide-line branch.
+ * The "magic arrow" glyph of a `<`/`>` label points along the solved line, so the builders take the line itself as a
+ * `GuideLine` (`string-with-arrow.ts`): sized now, its direction read when the block is drawn.
  *
  * The `note on link` merge is upstream's: `TextBlockUtils.mergeLR`/`mergeTB` of the `EntityImageNoteLink` block and
  * `labelOnly` (`SvekEdge.java:307-326`), so the DOT reserves the size of the block the drawing half draws (ssd D6).
@@ -16,6 +14,7 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:223-388
  */
+import type { Colors } from '../abel/Colors.js';
 import type { Link } from '../abel/Link.js';
 import { LinkArrow } from '../abel/LinkArrow.js';
 import { NoteLinkStrategy } from '../abel/NoteLinkStrategy.js';
@@ -41,8 +40,9 @@ import { getStyleName } from './diagram-type-style-name.js';
 import { LABEL_SHIELD } from './extremity/MiddleCircleDecor.js';
 import { EntityImageNoteLink } from './image/EntityImageNoteLink.js';
 import { roseHtmlColor } from './rose-html-color.js';
+import type { GuideLine } from './GuideLine.js';
+import { addMagicArrow, addSeveralMagicArrows } from './string-with-arrow.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
-import { UnportedError } from './UnportedError.js';
 import { ClassCastException, NullPointerException } from '../real/AbstractReal.js';
 
 /** `getMessageTextAlignment`'s default, and `stateMessageAlignment`'s. @see SvekEdge.java:402-407, SkinParam.java:743 */
@@ -96,19 +96,31 @@ export function styleBuilderOf(link: Link): StyleBuilder {
   return builder;
 }
 
-function fontOf(signature: StyleQuery, link: Link, skinParam: SvekSkinParam): FontConfiguration {
+function fontOf(signature: StyleQuery, link: Link, skinParam: SvekSkinParam, colors?: Colors): FontConfiguration {
   const style = styleBuilderOf(link).getMergedStyle(signature);
   if (style === undefined) throw new NullPointerException('NullPointerException: no arrow style merged for the link');
-  return bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet()));
+  return bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet(), colors));
 }
 
-/** `labelFont` of `GraphvizImageBuilder#buildImage`. @see GraphvizImageBuilder.java:228-231 */
+/**
+ * `labelFont` of `GraphvizImageBuilder#buildImage`, muted by the link's own `text:` colour.
+ * @see GraphvizImageBuilder.java:244-246, SvekEdge.java:260-263, FontConfiguration.java:194-200
+ */
 export function labelFontOf(link: Link, diagramType: DiagramType, skinParam: SvekSkinParam): FontConfiguration {
+  return fontOf(arrowSignature(link, diagramType), link, skinParam, link.getColors());
+}
+
+/**
+ * `getFontForLink` of the ELK maker: the arrow style's font, with no mute by the link's own `text:` colour, which is
+ * `SvekEdge`'s alone.
+ * @see CucaDiagramFileMakerElk.java:158-164
+ */
+export function elkLabelFontOf(link: Link, diagramType: DiagramType, skinParam: SvekSkinParam): FontConfiguration {
   return fontOf(arrowSignature(link, diagramType), link, skinParam);
 }
 
 /** `cardinalityFont` of `GraphvizImageBuilder#buildImage`. @see GraphvizImageBuilder.java:232-234 */
-export function cardinalityFontOf(link: Link, diagramType: DiagramType, skinParam: SvekSkinParam): FontConfiguration {
+function cardinalityFontOf(link: Link, diagramType: DiagramType, skinParam: SvekSkinParam): FontConfiguration {
   return fontOf(cardinalitySignature(link, diagramType), link, skinParam);
 }
 
@@ -139,16 +151,19 @@ function addVisibilityModifier(block0: TextBlock, link: Link, skinParam: SvekSki
 
 /**
  * The link label's creole block: the arrow style's wrap width when positive, else `skinparam maxMessageSize`,
- * `SIMPLE_LINE` mode. The part of `labelOnly` both `SvekEdge` (SvekEdge.java:294-300) and
- * `CucaDiagramFileMakerElk#getLabel` (CucaDiagramFileMakerElk.java:213-224) build alike, before each adds its margin.
+ * `SIMPLE_LINE` mode. The part of `labelOnly` both `SvekEdge` (SvekEdge.java:288-300) and
+ * `CucaDiagramFileMakerElk#getLabel` (CucaDiagramFileMakerElk.java:218-222) build alike, before each adds its margin.
+ * `styleBuilder` is where they differ: `SvekEdge` merges the arrow style with the skin param's current builder
+ * (`:289-290`), so a `<style>` after the link reaches the wrap width; the ELK maker with the link's own (`:218`).
  */
 export function createLabelBlock(
   link: Link,
   font: FontConfiguration,
   diagramType: DiagramType,
   skinParam: SvekSkinParam,
+  styleBuilder: StyleBuilder,
 ): TextBlock {
-  const arrowStyle = styleBuilderOf(link).getMergedStyle(arrowSignature(link, diagramType));
+  const arrowStyle = styleBuilder.getMergedStyle(arrowSignature(link, diagramType));
   const styleWidth = arrowStyle?.wrapWidth();
   const wrapWidth = styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : skinParam.maxMessageSize();
   const alignment = getMessageTextAlignment(diagramType, skinParam);
@@ -173,14 +188,28 @@ export function getMessageTextAlignment(diagramType: DiagramType, skinParam: Sve
   return skinParam.getDefaultTextAlignment(MESSAGE_ALIGNMENT_DEFAULT);
 }
 
-/** The `labelOnly` block. @see SvekEdge.java:279-303 */
-export function buildLabelOnly(link: Link, font: FontConfiguration, ctx: EdgeTextContext): TextBlock {
-  if (link.getLinkArrow() !== LinkArrow.NONE_OR_SEVERAL) throw new UnportedError('StringWithArrow#addMagicArrow');
+/** The `labelOnly` block; `guide` is the line a magic arrow points along. @see SvekEdge.java:279-305 */
+export function buildLabelOnly(link: Link, font: FontConfiguration, ctx: EdgeTextContext, guide: GuideLine): TextBlock {
+  const { diagramType, skinParam } = ctx;
+  const magic = link.getLinkArrow() !== LinkArrow.NONE_OR_SEVERAL;
   const label = link.getLabel();
-  if (label.isNull) return TextBlockUtils.EMPTY_TEXT_BLOCK;
+  if (label.isNull) {
+    const none = TextBlockUtils.EMPTY_TEXT_BLOCK;
+    return magic ? addMagicArrow(none, guide, font) : none;
+  }
 
-  if (label.hasSeveralGuideLines()) throw new UnportedError('StringWithArrow#addSeveralMagicArrows');
-  return addVisibilityModifier(createLabelBlock(link, font, ctx.diagramType, ctx.skinParam), link, ctx.skinParam);
+  const several = label.hasSeveralGuideLines();
+  const block = several
+    ? addSeveralMagicArrows(
+        label,
+        guide,
+        contextOf(font, skinParam),
+        getMessageTextAlignment(diagramType, skinParam),
+        skinParam,
+      )
+    : createLabelBlock(link, font, diagramType, skinParam, skinParam.getCurrentStyleBuilder());
+  const labelOnly = addVisibilityModifier(block, link, skinParam);
+  return magic && !several ? addMagicArrow(labelOnly, guide, font) : labelOnly;
 }
 
 /** The `labelOnly`'s text, for the string-based note merge: one line per display element. */
@@ -193,15 +222,17 @@ export function labelPlainText(link: Link): string {
  * `labelText` with a `note on link`: the `EntityImageNoteLink` block merged with `labelOnly`, LEFT/RIGHT side by side
  * (`mergeLR`, vertically centred), TOP/BOTTOM stacked (`mergeTB`, horizontally centred). `HALF_*` strategies set
  * `divideLabelWidthByTwo`, applied at the DOT (`eventuallyDivideByTwo`), not here.
+ * `styleBuilder` is the link's own; an engine's caller-theme tier passes one that carries the caller's note look.
  * @see SvekEdge.java:307-326
  */
 export function mergedLabelText(
   link: Link,
   labelOnly: TextBlock,
   ctx: EdgeTextContext,
+  styleBuilder: StyleBuilder = styleBuilderOf(link),
 ): { text: TextBlock; half: boolean } {
   const note = link.getNote()!;
-  const noteOnly = new EntityImageNoteLink(note.getDisplay(), note.getColors(), ctx.skinParam, styleBuilderOf(link));
+  const noteOnly = new EntityImageNoteLink(note.getDisplay(), note.getColors(), ctx.skinParam, styleBuilder);
   const strategy = note.getStrategy();
   const half = strategy === NoteLinkStrategy.HALF_NOT_PRINTED || strategy === NoteLinkStrategy.HALF_PRINTED_FULL;
 
@@ -215,7 +246,8 @@ export function mergedLabelText(
   return { text, half };
 }
 
-function quantifierBlock(
+/** A quantifier or role label's block. @see SvekEdge.java:330-340 */
+export function quantifierBlock(
   text: string | undefined,
   font: FontConfiguration,
   ctx: EdgeTextContext,
@@ -237,13 +269,13 @@ function labelDimOf(labelText: TextBlock, ctx: EdgeTextContext): NonNullable<Edg
 }
 
 /**
- * The texts of `link`, as `SvekEdge`'s constructor builds them.
+ * The texts of `link`, as `SvekEdge`'s constructor builds them; `guide` is that edge (`this`).
  * @see SvekEdge.java:279-358
  */
-export function buildEdgeTexts(link: Link, ctx: EdgeTextContext): EdgeTexts {
+export function buildEdgeTexts(link: Link, ctx: EdgeTextContext, guide: GuideLine): EdgeTexts {
   const font = labelFontOf(link, ctx.diagramType, ctx.skinParam);
   const cardinalityFont = cardinalityFontOf(link, ctx.diagramType, ctx.skinParam);
-  const labelOnly = buildLabelOnly(link, font, ctx);
+  const labelOnly = buildLabelOnly(link, font, ctx, guide);
   const merged = link.getNote() !== undefined ? mergedLabelText(link, labelOnly, ctx) : undefined;
   const labelText = merged?.text ?? labelOnly;
   const empty = labelText === TextBlockUtils.EMPTY_TEXT_BLOCK;

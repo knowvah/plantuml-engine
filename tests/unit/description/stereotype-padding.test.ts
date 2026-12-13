@@ -16,7 +16,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { extractNodeStereotype, stripUrl } from '../../../src/diagrams/description/parse-helpers-strings.js';
+import { extractNodeStereotype } from '../../../src/diagrams/description/parse-helpers-stereotype.js';
+import { stripUrl } from '../../../src/diagrams/description/parse-helpers-strings.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 
 const DIR = new URL('../../fixtures/isw-T2c-stereo/', import.meta.url);

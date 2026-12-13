@@ -199,6 +199,7 @@ describe.skipIf(!hasCorpus)('description plain-family wrappers vs cached jar DOT
     );
     const p = g!.clusters![0]!;
     expect(Object.keys(p.kermorNotes ?? {})).toEqual(['top']);
-    expect(g!.nodes.some((n) => /^GMN\d+$/.test(n.id))).toBe(true);
+    // A, B and B's note: the LEFT note on the group makes no node.
+    expect(g!.nodes.filter((n) => n.id.startsWith('ent'))).toHaveLength(3);
   });
 });

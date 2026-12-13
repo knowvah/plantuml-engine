@@ -105,6 +105,12 @@ const ZERO: readonly string[] = [
   // `PACKAGE` whatever the package style (`USymbols.java:130-131`), so its title reads `{package_, title}`, bold. The
   // style now comes from the entity's `getUSymbol()` (`EntityImageDescription.java:142-147`), not the theme's style.
   'ptw-psr-leaf',
+  // 2026-12-12 dsd T12 (#278): the core driver lays the diagram out, and its `printGroup` writes a cluster's leaves
+  // before its sub-groups (`GraphvizImageBuilder.java:440-442`), so the leaf `n` precedes the empty package.
+  'ptw-nested',
+  // 2026-12-12 dsd T16 (#279): the ELK adapter reads the core model, whose `printSingleGroup` takes a group's leaves
+  // before its sub-groups, an empty package among them (`CucaDiagramFileMakerElk.java:320-322, 352-353`).
+  'ptw-elk',
 ];
 
 interface OpenRow {
@@ -114,14 +120,7 @@ interface OpenRow {
 }
 
 /** Row -> the diffs and comment mismatch it may not exceed, and the issue that holds it. */
-const OPEN: Readonly<Record<string, OpenRow>> = {
-  // 2026-11-24 ptw T2b: the inner empty package's DOT node is the jar's (`1.880035 x 0.902778`); it is emitted before
-  // the cluster's leaf `n`, where upstream emits leaves first (`GraphvizImageBuilder.java:440-442`), also with no
-  // wrap setting: #278.
-  'ptw-nested': { maxDiffs: 39, maxComments: 0, reason: "#278: an empty sub-package precedes its cluster's leaves" },
-  // 2026-11-24 ptw T2b push-forward side findings, each reproduced with no wrap setting.
-  'ptw-elk': { maxDiffs: 39, maxComments: 0, reason: '#279: ELK lays out an empty package unlike the jar' },
-};
+const OPEN: Readonly<Record<string, OpenRow>> = {};
 
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
 let elk: ElkBackend | undefined;

@@ -1423,17 +1423,14 @@ mechanism:
    `comp1`'s members (`[*]`, chk, end, zaent) in a different DOT order than
    ours, so graphviz places nodes 2-3 px away before any clip; structural DOT
    parity cannot see order. Owner: `state-composite-cluster.ts` emission.
-4. **Description port-cluster DOT wrappers**: our DOT lacks the `a`/`i`
-   wrapper subgraphs the jar writes for a port cluster that is a link
-   endpoint (`ClusterDotString.java:91-96`); moves DOT parity. Pinned by
-   `tests/unit/description/lgm-T1b-port-cluster-clip.test.ts` (`it.fails`).
-   Then replace the `frontier-cluster-bbox.ts#registerPortCluster` WeakMap
-   with an `EdgeMapping` field.
-5. **One-call frontier boxes still drawn in class and description**
-   (`class-geo-builders-port.ts#portFrontierBox`, `class-edge-geo.ts`,
-   `description/frontier-cluster-bbox.ts#computePortClusterBbox`): each needs
-   the L+2 replay state got in `state-composite-drawn-rects.ts`
-   (`Cluster.java:344-345,430`).
+4. ~~**Description port-cluster DOT wrappers**~~ — DONE (description svek-driver, #335, 2026-12-13): description's
+   port-cluster DOT now comes from core `cluster-dot-string.ts`, which sets `borderPointAncestorWrap`
+   (`ClusterDotString.java:91-96`), and the `registerPortCluster` WeakMap is gone.
+   `tests/unit/description/lgm-T1b-port-cluster-clip.test.ts` is a plain `it`, no longer an `it.fails` pin.
+5. **One-call frontier boxes still drawn in class** (`class-geo-builders-port.ts#portFrontierBox`,
+   `class-edge-geo.ts`): needs the L+2 replay state that core `ClusterLayout` now keeps for state and
+   description (`Cluster.java:344-345,430`). The description half (`computePortClusterBbox`) is DONE
+   (#335, 2026-12-13).
 6. **Description leaf magnetic border** — not inspected. Class got the leaf
    arm (`SvekNode.java:486-492` → `EntityImageDescription.java:362-366` →
    `USymbolFolder.java:185-209`); check whether description reaches it.

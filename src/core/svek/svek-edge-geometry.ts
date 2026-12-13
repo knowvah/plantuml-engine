@@ -10,8 +10,7 @@ import { DotPath } from '../klimt/shape/DotPath.js';
 /**
  * buildDotPathFromSplinePoints — converts the flat graphviz-spline
  * point list `SvekEdgeInput.points` carries (this port's layout
- * pipeline's own output shape — see `layout-helpers.ts`'s
- * `DescriptionEdgeGeo`, matching the "start point, then (cp1, cp2,
+ * pipeline's own output shape, matching the "start point, then (cp1, cp2,
  * endpoint) triples" convention from `dotgen/dotsplines.c`) into a
  * `DotPath` (`DotPath.fromBeziers`/`addCurve` — T2-ported klimt shape).
  *
@@ -19,7 +18,7 @@ import { DotPath } from '../klimt/shape/DotPath.js';
  * `SvekEdge#solveLine` builds its `DotPath` by parsing graphviz's
  * RENDERED SVG `<path d="...">` text back out (`SvgResult#toDotPath`,
  * a full SVG-path-string parser this port's layout does not need,
- * since `DescriptionEdgeGeo.points` already carries the same control
+ * since `SvekEdgeInput.points` already carries the same control
  * points as plain numbers — no SVG round-trip). This function is the
  * point-list-to-`DotPath` adapter that role requires here instead.
  *
@@ -47,18 +46,13 @@ export function buildDotPathFromSplinePoints(points: readonly Point2D[]): DotPat
 }
 
 /**
- * edgeMidpoint — the stereotype-placement anchor
- * (`src/diagrams/description/renderer.ts`'s own `edgeMidpoint`, ported
- * verbatim here for the klimt drawable — the two renderers share the
- * same "midpoint of the point list" convention for where a stereotype
- * guillemet label sits, absent a real bezier-midpoint solve — see
- * `DotPath.ts`'s `getMiddle()` deferral note).
+ * The direction a magic arrow points along `dotPath`: a self link's start angle, any other from start to end.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:208-217
  */
-export function edgeMidpoint(points: readonly Point2D[]): Point2D {
-  if (points.length === 0) return { x: 0, y: 0 };
-  if (points.length === 1) return points[0]!;
-  const mid = Math.floor(points.length / 2);
-  const a = points[mid - 1]!;
-  const b = points[mid]!;
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+export function arrowDirectionInRadianOf(dotPath: DotPath, autolink: boolean): number {
+  if (autolink) return dotPath.getStartAngle();
+
+  const start = dotPath.getStartPoint();
+  const end = dotPath.getEndPoint();
+  return Math.atan2(end.x - start.x, end.y - start.y);
 }

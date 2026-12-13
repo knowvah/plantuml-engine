@@ -1,0 +1,9 @@
+@startuml
+package P {
+  component A
+  component B
+  A -[node]-> B : inside
+}
+component C
+B -[node]-> C : outside
+@enduml

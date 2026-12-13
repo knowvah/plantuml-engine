@@ -17,14 +17,12 @@ import {
 } from '../../core/svek/ClusterHeader.js';
 import { getDescriptionStyles } from '../../core/svek/image/EntityImageDescription.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
-import type { Paint } from '../../core/paint.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { StyleQuery } from '../../core/style/StyleQuery.js';
-import { ValueNull } from '../../core/style/ValueNull.js';
-import { linkArrowStyleOf, linkStylesOf, styleFont, stylePaint } from '../../core/style/style-reads.js';
+import { linkStylesOf, styleFont, stylePaint } from '../../core/style/style-reads.js';
 import type { EntitySizing } from '../../core/svek/image/LeafSizingSubject.js';
 import {
   JSON_HEADER_STYLE_SIGNATURE,
@@ -79,12 +77,6 @@ export interface DescriptionEntityStyle {
   /** `AbstractEntityImageBorder#getStyle`: `PORT` with the stereotype (`AbstractEntityImageBorder.java:61-64`,
    *  `EntityImagePort.java:72-73`). */
   readonly port?: Style;
-}
-
-/** `Rainbow.build`'s `HeadColor` (`Rainbow.java:85-90`): absent on a `ValueNull`, which keeps the line colour. */
-export function headPaint(style: Style): Paint | undefined {
-  const head = style.value('HeadColor');
-  return head instanceof ValueNull ? undefined : stylePaint(style, 'HeadColor');
 }
 
 /**
@@ -354,19 +346,10 @@ export function leafStylesOf(style: DescriptionEntityStyle | undefined): LeafSty
 }
 
 /**
- * The svek label's wrap width (`SvekEdge.java:289-294`): the diagram builder's arrow `MaximumWidth` when set
- * ({@link DescriptiveLink.labelArrowStyle}), else `skinParam.maxMessageSize()`; the DOT reservation and the drawing read it.
- */
-export function svekLabelWrapWidth(labelArrowStyle: Style | undefined, maxMessageSize: number | undefined): number {
-  const styleWidth = labelArrowStyle?.wrapWidth().getMaxWidth() ?? 0;
-  return styleWidth > 0 ? styleWidth : (maxMessageSize ?? 0);
-}
-
-/**
  * `getDefaultStyleDefinition(stereotype).getMergedStyle(link.getStyleBuilder())` (`SvekEdge.java:843-846,899-900`) and
- * `getStyleArrowCardinality` (`GraphvizImageBuilder.java:124-130,237`), stored on every link. `link.getStyleBuilder()` is
- * the builder current at the link's command (`CommandLinkElement.java:351`): no `isSkinParamUsed` gate, unlike an entity.
- * The svek label wraps at the same query on the diagram's last builder instead (`SvekEdge.java:289-294`).
+ * stored on every link. `link.getStyleBuilder()` is the builder current at the link's command
+ * (`CommandLinkElement.java:351`): no `isSkinParamUsed` gate, unlike an entity. Core reads the cardinality style and
+ * the svek label's wrap width itself.
  * dsq D2: read off the core link the parse built (`link-entities.ts#addDescriptionLink`); a link record with none (a
  * hand-built test AST) keeps the positional builder.
  */
@@ -380,16 +363,7 @@ export function annotateLinkStyles(
     if (builder === undefined) continue;
     const run = link.stereotypeRun ?? (link.stereotype === undefined ? undefined : `<<${link.stereotype}>>`);
     const stereotype = run === undefined ? undefined : Stereotype.build(run);
-    const { arrowStyle, cardinalityStyle } = linkStylesOf(builder, stereotype, STYLE_NAME);
+    const { arrowStyle } = linkStylesOf(builder, stereotype, STYLE_NAME);
     if (arrowStyle !== undefined) link.arrowStyle = arrowStyle;
-    if (cardinalityStyle !== undefined) link.cardinalityStyle = cardinalityStyle;
-    // `SvekEdge.java:289-290`: `skinParam.getCurrentStyleBuilder()`, the diagram's skin param every entity shares.
-    const diagramBuilder =
-      core === undefined
-        ? builderAt(undefined)
-        : styleBuilderOf(core.getEntity1().getSkinParam().getCurrentStyleBuilder());
-    const labelArrowStyle =
-      diagramBuilder === undefined ? undefined : linkArrowStyleOf(diagramBuilder, stereotype, STYLE_NAME);
-    if (labelArrowStyle !== undefined) link.labelArrowStyle = labelArrowStyle;
   }
 }

@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   ARROW_LABEL_DEFAULT_COLOR,
+  fontConfigurationOf,
   resolveArrowLabelFont,
   resolveCardinalityFontColor,
   resolveCardinalityFont,
 } from '../../../src/core/arrow-label-font.js';
+import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
@@ -202,5 +204,19 @@ describe('resolveCardinalityFont (T11, Q-5)', () => {
     };
     expect(resolveCardinalityFont(theme).family).toBe('Courier');
     expect(resolveCardinalityFont(theme).size).toBe(20);
+  });
+});
+
+describe('fontConfigurationOf', () => {
+  it('maps family, size, colour and the bold/italic axes to styles', () => {
+    const fc = fontConfigurationOf({ family: 'Courier', size: 11, color: '#ff0000', weight: 'bold', style: 'italic' });
+    expect(fc.family).toBe('Courier');
+    expect(fc.size).toBe(11);
+    expect(fc.color).toBe('#ff0000');
+    expect([...fc.styles]).toEqual([FontStyle.BOLD, FontStyle.ITALIC]);
+  });
+
+  it('carries no style for a plain font', () => {
+    expect([...fontConfigurationOf({ family: 'SansSerif', size: 13, color: '#000000' }).styles]).toEqual([]);
   });
 });

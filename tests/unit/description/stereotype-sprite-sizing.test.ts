@@ -13,19 +13,14 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
-import type { DotInputGraph } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
 
 /** `DotInputGraph` node dims are already in PIXELS (not inches). */
 function nodeDims(markup: string): { width: number; height: number }[] {
-  const graphs: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => graphs.push(g));
-  try {
+  const graphs = captureGraphs(() => {
     renderSync(markup, { measurer: new DeterministicMeasurer(), assetStore: buildSpriteAssetsStore() });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  });
   return (graphs[0]?.nodes ?? []).map((n) => ({ width: n.width, height: n.height }));
 }
 

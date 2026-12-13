@@ -2,17 +2,16 @@
  * Tests for the Creole `<img>`/`<$sprite>` inline-atom scanner
  * (src/core/creole-atoms.ts), the PNG IHDR reader
  * (src/core/klimt/sprite/png-ihdr.ts), and their measurement wiring into
- * the description engine's label paths (link-edge-attrs.ts, leaf-sizing.ts).
+ * the description engine's label paths (a link's label table, leaf-sizing.ts).
  *
  * Mission SI5b+E2r, T6. See plans/si5b-stdlib/batch-2/overview.md and
  * decisions.md D7/D9.
  */
 import { describe, it, expect } from 'vitest';
 import { scanLineForAtoms, type SpriteDimsLookup, type InlineAtomToken } from '../../src/core/creole-atoms.js';
-import { measureInlineAtom, measureLineWithAtoms, lineAtomHeightExcess } from '../../src/core/creole-atoms-measure.js';
+import { measureInlineAtom, lineAtomHeightExcess } from '../../src/core/creole-atoms-measure.js';
 import { parsePngIhdrFromDataUri } from '../../src/core/klimt/sprite/png-ihdr.js';
-import { buildLinkEdgeAttributes } from '../../src/diagrams/description/link-edge-attrs.js';
-import type { DescriptiveLink } from '../../src/diagrams/description/ast.js';
+import { graphsOfSource } from '../helpers/description-layout.js';
 import type { DescriptiveNode } from '../../src/diagrams/description/ast.js';
 import { measureLeafNode } from '../../src/core/svek/image/leaf-sizing.js';
 import type { FontSpec, StringMeasurer } from '../../src/core/measurer.js';
@@ -274,52 +273,8 @@ describe('measureInlineAtom', () => {
 });
 
 // ---------------------------------------------------------------------------
-// measureLineWithAtoms / lineAtomHeightExcess — the D9 width-add/height-max
-// contract, and the atom-free zero-diff fast path.
+// lineAtomHeightExcess — the D9 height-max contract
 // ---------------------------------------------------------------------------
-
-describe('measureLineWithAtoms', () => {
-  it('an atom-free line is measured identically to a bare measurer.measure call', () => {
-    const plain = 'hello world';
-    expect(measureLineWithAtoms(plain, fontSpec, stubMeasurer)).toEqual(stubMeasurer.measure(plain, fontSpec));
-  });
-
-  it('a label with an img atom measures wider by EXACTLY the scaled image width', () => {
-    const withoutImg = 'Label ';
-    const lineWithImg = `${withoutImg}<img:${AWSLIB_DYNAMODB_ITEMS_DATA_URI}{scale=0.5}>`;
-    const baseline = measureLineWithAtoms(withoutImg, fontSpec, stubMeasurer);
-    const withImg = measureLineWithAtoms(lineWithImg, fontSpec, stubMeasurer);
-    const scaledWidth = 64 * 0.5; // IHDR width (64) * {scale=0.5}
-    expect(withImg.width).toBe(baseline.width + scaledWidth);
-  });
-
-  it('height maxes with the image height when the image is taller than the text line', () => {
-    const line = `x<img:${AWSLIB_DYNAMODB_ITEMS_DATA_URI}>`; // scale=1 -> 64px tall
-    const { height } = measureLineWithAtoms(line, fontSpec, stubMeasurer);
-    expect(height).toBe(64); // 64 > fontSpec.size (12)
-  });
-
-  it('an unknown sprite measures as if the atom were absent (0 width contribution)', () => {
-    const withSprite = 'Label <$DoesNotExist>';
-    const withoutSprite = 'Label ';
-    const withSpriteDim = measureLineWithAtoms(withSprite, fontSpec, stubMeasurer, spriteRegistry({}));
-    const withoutSpriteDim = measureLineWithAtoms(withoutSprite, fontSpec, stubMeasurer);
-    expect(withSpriteDim.width).toBe(withoutSpriteDim.width);
-    expect(withSpriteDim.height).toBe(withoutSpriteDim.height);
-  });
-
-  it('a known sprite adds its scaled width', () => {
-    const sprites = spriteRegistry({ Foo: { width: 40, height: 20 } });
-    const withoutSprite = 'Label ';
-    const withSprite = 'Label <$Foo{scale=2}>';
-    const baseline = measureLineWithAtoms(withoutSprite, fontSpec, stubMeasurer, sprites);
-    const withAtom = measureLineWithAtoms(withSprite, fontSpec, stubMeasurer, sprites);
-    // 40 * scale 2 * (fontSpec.size 12 / 13) -- `CommandCreoleSprite.java:82`
-    // scales a creole sprite by the ambient font size over a 13px reference
-    // (S1L-f, jar-verified). This expectation previously omitted that factor.
-    expect(withAtom.width).toBeCloseTo(baseline.width + 40 * 2 * (12 / 13), 10);
-  });
-});
 
 describe('lineAtomHeightExcess', () => {
   it('is 0 for an atom-free line', () => {
@@ -338,20 +293,19 @@ describe('lineAtomHeightExcess', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Measurement wiring — link-edge-attrs.ts (edge labels)
+// Measurement wiring — a description link's label table
 // ---------------------------------------------------------------------------
 
-describe('buildLinkEdgeAttributes — img/sprite atoms in an edge label', () => {
+describe('img/sprite atoms in an edge label', () => {
   it('an img atom in the label widens labelWidth by exactly its scaled width', () => {
-    const baseLink = { from: 'a', to: 'b', length: 1, arrowHead: 'none', label: 'x' } as DescriptiveLink;
-    const imgLink = {
-      ...baseLink,
-      label: `x<img:${AWSLIB_DYNAMODB_ITEMS_DATA_URI}{scale=0.25}>`,
-    } as DescriptiveLink;
-    const fonts = { label: fontSpec, cardinality: fontSpec };
-    const baseAttrs = buildLinkEdgeAttributes(baseLink, fonts, stubMeasurer);
-    const imgAttrs = buildLinkEdgeAttributes(imgLink, fonts, stubMeasurer);
-    expect(imgAttrs.labelWidth).toBe((baseAttrs.labelWidth ?? 0) + 64 * 0.25);
+    const labelWidth = (label: string): number => {
+      const [graph] = graphsOfSource(`@startuml\ncomponent a\ncomponent b\na -- b : ${label}\n@enduml`, {
+        measurer: stubMeasurer,
+      });
+      return graph!.edges[0]!.attributes!.labelWidth!;
+    };
+    const withImage = labelWidth(`x<img:${AWSLIB_DYNAMODB_ITEMS_DATA_URI}{scale=0.25}>`);
+    expect(withImage).toBe(labelWidth('x') + 64 * 0.25);
   });
 });
 

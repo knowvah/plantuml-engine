@@ -32,8 +32,8 @@ export interface DotInputCluster {
    *  ports, and G7 T14b's own dedicated `portRanksLabelOnEe` branch for the
    *  state border-point family). */
   portRanks?: { rank: 'source' | 'sink'; nodeIds: string[] }[];
-  /** DOT id of this cluster's shared group-anchor node (`groupAnchorNodeId`
-   *  / Svek's `Cluster.getSpecialPointId`) — required whenever `portRanks`
+  /** DOT id of this cluster's shared group-anchor node (`svek/Cluster.ts
+   *  #getSpecialPointId`) — required whenever `portRanks`
    *  is set; the last node of each rank-chain links to it
    *  (`ClusterDotString.empty()`). Read by the text emitter AND, since
    *  cdd4-T6, the layout builder: its presence (without

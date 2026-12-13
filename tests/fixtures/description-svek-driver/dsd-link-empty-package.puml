@@ -1,0 +1,7 @@
+@startuml
+package P {
+}
+component C
+C --> P
+note right of P : beside
+@enduml

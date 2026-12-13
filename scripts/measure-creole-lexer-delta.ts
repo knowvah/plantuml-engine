@@ -18,7 +18,7 @@
  * The "stripe path" below is a THROWAWAY, inline re-derivation of
  * `buildLine`'s dispatch (Task 2 extracts the real shared helper per
  * ADR-1) — per ADR-2, only the `kind: 'text'` atoms' concatenated text is
- * fed through the existing `measureLineWithAtoms`; per-atom font SIZE and
+ * fed through this script's own frozen copy of `measureLineWithAtoms` (the src one is deleted); per-atom font SIZE and
  * `<img>`/`<$sprite>` atom width are NOT re-added here (a documented,
  * accepted simplification of this spike, not a claim about the eventual
  * shared helper's behavior).
@@ -39,7 +39,8 @@ import { withStdlib } from '../src/core/tim/StdlibStore.js';
 import { buildStdlibAssetsStore } from '../tests/helpers/stdlib-assets-store.js';
 import { DeterministicMeasurer } from '../src/core/measurer-deterministic.js';
 import type { FontSpec, StringMeasurer } from '../src/core/measurer.js';
-import { measureLineWithAtoms } from '../src/core/creole-atoms-measure.js';
+import { measureInlineAtom } from '../src/core/creole-atoms-measure.js';
+import { scanLineForAtoms } from '../src/core/creole-atoms.js';
 import { parseCreole } from '../src/core/creole.js';
 import { resolveTextEscapes } from '../src/core/text-escapes.js';
 import { classifyStripeLine } from '../src/core/klimt/creole/legacy/CreoleStripeSimpleParser.js';
@@ -76,6 +77,24 @@ const TARGET_SLUGS = ['lurupu-11-fubo915', 'gafico-37-cuma657', 'nujito-06-neca3
 // Pure width computation (current path == today's sizer; stripe path ==
 // the renderer's lexer).
 // ---------------------------------------------------------------------------
+
+/** The line sizer the spike measured against; `src/` has no caller left. Text width comes from the markup-stripped
+ *  text, each atom's width adds and its height maxes (`StripeSimple`'s arithmetic strategies). */
+function measureLineWithAtoms(
+  line: string,
+  fontSpec: FontSpec,
+  measurer: StringMeasurer,
+): { width: number; height: number } {
+  const scan = scanLineForAtoms(line);
+  if (scan.atoms.length === 0) return measurer.measure(line, fontSpec);
+  let { width, height } = measurer.measure(scan.textWithoutAtoms, fontSpec);
+  for (const atom of scan.atoms) {
+    const dims = measureInlineAtom(atom, undefined, fontSpec.size);
+    width += dims.width;
+    height = Math.max(height, dims.height);
+  }
+  return { width, height };
+}
 
 /** Mirrors `leaf-sizing.ts#creoleVisibleText` + `maxLineWidth`'s per-line
  *  decode order EXACTLY: creole-strip first, then `resolveTextEscapes`. */

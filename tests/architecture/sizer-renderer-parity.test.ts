@@ -15,9 +15,9 @@
  * SIZER-shaped files: `src/diagrams/description/leaf-sizing*.ts` (the
  * `measureLeafNode` family) PLUS `layout.ts`. This is NOT the same as "every
  * BoxSizingOpts producer" — every `resolveElement*` sizer call site in
- * `planning/sizer-renderer-parity.md`'s table is `layout.ts:4xx`
- * (`ClassifyCtx.fontSizeFor` / `.minimumWidthFor`), because the resolver is
- * invoked while building `ClassifyCtx`, not inside `leaf-sizing.ts` itself
+ * `planning/sizer-renderer-parity.md`'s table is in `leaf-sizing-ctx.ts`
+ * (`LeafSizingCtx.fontSizeFor` / `.minimumWidthFor`), because the resolver is
+ * invoked while building `LeafSizingCtx`, not inside `leaf-sizing.ts` itself
  * (which only reads the derived `BoxSizingOpts` field by name, never the
  * resolver). Restricting the sizer glob to `leaf-sizing*.ts` alone would
  * therefore misclassify `resolveElementFontSize` and
@@ -168,7 +168,7 @@ const KNOWN_GAPS: Record<string, string> = {
     'actor { Shadowing 6 } 1.027778 -> 1.111111in, reaches ' +
     'renderer-entity.ts:212 / renderer-cluster.ts:119, no sizer reference.',
   // `resolveElementLineThickness` was item 3 here until S1L-tail F3-fix (G5)
-  // threaded it: `layout.ts#ClassifyCtx.lineThicknessFor` ->
+  // threaded it: `leaf-sizing-ctx.ts#LeafSizingCtx.lineThicknessFor` ->
   // `BoxSizingOpts.lineThickness` -> `leaf-sizing-entity.ts#sizingPaint`'s
   // `UStroke.withThickness(...)`. Deleted in the SAME commit as the fix, as
   // this ratchet's own shrink-only rule requires. Verified on

@@ -105,9 +105,12 @@ describe('the creole seam — a raster sprite is an image primitive', () => {
   });
 
   it('adds no atom for a sprite when the diagram declared none', () => {
-    // `skinParam.getSprite(src)` is null (`StripeSimple.java:228-235`).
-    const runs = labelBlockOf(['<$chk>'], labelFont(PARTICIPANT_FONT.size)).primitives;
-    expect(runs).toEqual([]);
+    // `skinParam.getSprite(src)` is null (`StripeSimple.java:228-235`), and a line with no atom is one blank
+    // (`:122-127`), which the jar draws.
+    const textOf = (line: string) =>
+      labelBlockOf([line], labelFont(PARTICIPANT_FONT.size)).primitives.map((r) => r.text);
+    expect(textOf('<$chk>')).toEqual([' ']);
+    expect(textOf('a<$chk>')).toEqual(['a']);
   });
 
   it('draws an OpenIconic glyph as a shape, never as its markup', () => {

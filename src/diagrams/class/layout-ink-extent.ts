@@ -2,7 +2,7 @@
  * layout-ink-extent.ts — G2/N5: the `SvekResult`/`TextBlockExporter`
  * document-dimension recipe (svek/SvekResult.java:126-133,
  * core/TextBlockExporter.java:200-202,751-753), ported for CLASS's own
- * pure-string layout (no klimt `UGraphic`, so `renderer-ink-extent.ts`'s
+ * pure-string layout (no klimt `UGraphic`, so `core/klimt/drawing/ink-walk.ts`'s
  * `LimitFinder`-over-`UGraphic` approach cannot be reused directly — this
  * module reproduces the SAME per-shape ink rules as plain-geometry math over
  * `ClassifierGeo`/`NamespaceGeo`/`EdgeGeo`/`NoteGeo`).
@@ -47,7 +47,7 @@
  *  2. `TextBlockExporter#calculateFinalDimension` adds the diagram's outer
  *     margin: `CucaDiagram#getDefaultMargins()` = `topRightBottomLeft(0, 5,
  *     5, 0)` (top=0, right=5, bottom=5, left=0) — same recipe already
- *     verified for description (`renderer-ink-extent.ts`, shared upstream
+ *     verified for description (`core/TextBlockExporter.ts`, shared upstream
  *     base class), unconditionally +5 width +5 height for the whole cuca
  *     family (component/usecase/class/object/state all share
  *     `CucaDiagram`).
@@ -92,7 +92,7 @@
  * uniform translate applied ONCE to every already-laid-out node/cluster/edge
  * position so the diagram's own ink extent's top-left corner lands at
  * `(6, 6)` (the SAME `JAR_INK_MARGIN` constant description's own
- * `layout-ink-shift.ts#computeInkShift` already jar-verified, G1b/J1 — this
+ * `core/svek/SvekResult.ts#svekInkShift` already jar-verified, G1b/J1 — this
  * IS the identical upstream mechanism, `SvekResult` is shared base-class
  * machinery for every `CucaDiagram` subtype). `computeClassDocumentDims`
  * above only ever modeled the RETURNED dimension (`minMax.getDimension()
@@ -123,7 +123,7 @@ import type { Theme } from '../../core/theme.js';
 
 /** `CucaDiagram#getDefaultMargins()` (net/atmp/CucaDiagram.java:719-722) —
  *  "Strange numbers here for backwards compatibility": top=0, right=5,
- *  bottom=5, left=0. Same constants as `renderer-ink-extent.ts` (shared
+ *  bottom=5, left=0. Same constants as `core/TextBlockExporter.ts` (shared
  *  upstream base class); duplicated here rather than imported since class
  *  has no klimt dependency and this module must stay klimt-free. */
 // `INK_DELTA`/`JAR_INK_MARGIN` are no longer read here: the recipe that used
@@ -215,8 +215,8 @@ export interface ClassDocumentDims {
  * `skinparam diagramBorderColor` -- jar's `TextBlockExporter
  * #maybeDrawBorder` (`core/TextBlockExporter.java:215-232`) draws the
  * border rect at the PRE-floor margined dims (`calculateFinalDimension`'s
- * OWN raw result), NOT the final truncated canvas size {@link
- * applyClassDocumentMargin} returns -- minus the stroke thickness on each
+ * OWN raw result), NOT the final truncated canvas size
+ * {@link applyClassDocumentMargin} returns -- minus the stroke thickness on each
  * axis (`URectangle.build(dim.width - stroke.getThickness(), dim.height -
  * stroke.getThickness())`). `x`/`y` are always `(0,0)` -- the border is the
  * OUTERMOST draw, at no prior `UGraphic` translate. Jar-verified byte-exact
@@ -284,8 +284,8 @@ export function computeClassRawInkDims(
  * #ensureVisible`'s truncating `(int)(v + 1)`. Applied to the raw ink dims
  * for the no-chrome fast path (via {@link computeClassDocumentDims}) and
  * RE-applied to `core/annotations/chrome.ts#applyChrome`'s raw-based output
- * for the chrome path (`index.ts#applyAnnotationChrome`) — see {@link
- * computeClassRawInkDims}'s doc comment for the full mechanism.
+ * for the chrome path (`index.ts#applyAnnotationChrome`) — see
+ * {@link computeClassRawInkDims}'s doc comment for the full mechanism.
  */
 export function applyClassDocumentMargin(dims: ClassDocumentDims, margin?: DocumentMargin): ClassDocumentDims {
   return applyCucaDocumentMargin(dims, margin);
@@ -341,8 +341,8 @@ export interface InkShift {
  * 6 - minMax.getMinY())` (svek/SvekResult.java:133) — the uniform translate
  * that must be applied to EVERY classifier/namespace/edge/note position
  * (post-dot-layout, pre-render) so the diagram's own ink extent's top-left
- * corner lands at `(JAR_INK_MARGIN, JAR_INK_MARGIN)`. Mirrors description's
- * `layout-ink-shift.ts#computeInkShift` (G1b/J1, same upstream `SvekResult`
+ * corner lands at `(JAR_INK_MARGIN, JAR_INK_MARGIN)`. Mirrors core's
+ * `svek/SvekResult.ts#svekInkShift` (G1b/J1, same upstream `SvekResult`
  * mechanism) — reimplemented against class's plain-geometry ink walk
  * (`buildInkBox`, shared with `computeClassDocumentDims`) rather than a
  * klimt `UGraphic` draw pass, since class renders pure-string (no klimt

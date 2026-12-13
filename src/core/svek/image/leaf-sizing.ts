@@ -88,7 +88,7 @@ export function measureLeafNode(
     case 'port':
       // EntityImagePort.calculateDimensionSlow: fixed RADIUS*2 square,
       // independent of the display text (the text drives the shape choice
-      // instead — see isPortLabelWide/portTablePad in layout-helpers).
+      // instead — see SvekNode.ts#appendLabelHtmlSpecialForPortHtml).
       return { width: PORT_SIZE, height: PORT_SIZE };
     case 'interface':
     case 'circle':

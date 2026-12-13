@@ -1,0 +1,13 @@
+@startuml
+component Outer [
+{{
+class Inner {
+  +field : int
+}
+class Other
+Inner --> Other
+}}
+]
+component Next
+Outer --> Next
+@enduml

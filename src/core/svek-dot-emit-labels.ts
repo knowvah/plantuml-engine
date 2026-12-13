@@ -116,7 +116,7 @@ export function shieldTable(node: DotInputNode, color: number): string {
 }
 
 /** SvekNode.appendLabelHtmlSpecialForPortHtml: a port entity whose label
- *  text is wide enough (>40px, `isPortLabelWide`) renders as an HTML table
+ *  text is wide enough (>40px, `svek/SvekNode.ts#appendLabelHtmlSpecialForPortHtml`) renders as an HTML table
  *  with a bordered PORT="P" cell (the compass point `edgeRef` attaches to)
  *  flanked by blank padding cells sized to the overflow width. */
 export function portTable(node: DotInputNode, color: number): string {

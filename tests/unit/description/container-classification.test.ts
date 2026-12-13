@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.types.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { layoutParity } from '../../oracle/layout-parity.js';
@@ -27,20 +27,17 @@ const FIXTURES = join(import.meta.dirname, '../../fixtures/description-separator
 
 function capture(name: string): { graph: DotInputGraph; jarDot: string } {
   const source = readFileSync(join(FIXTURES, `${name}.puml`), 'utf8');
-  const graphs: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph }) => graphs.push(graph));
-  try {
+  const graphs = captureGraphs(() => {
     renderSync(source, { measurer: new DeterministicMeasurer() });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  });
   return { graph: graphs[0]!, jarDot: readFileSync(join(FIXTURES, `${name}.svek-1.dot`), 'utf8') };
 }
 
 describe('container classification under a separator (codd-T8)', () => {
   it('gerebe: packs foo1 into foo2 -- one cluster, as in the jar', () => {
     const { graph, jarDot } = capture('gerebe');
-    expect(graph.clusters?.map((c) => c.nodeIds)).toEqual([['foo3']]);
+    // ent0003 is foo3, inside foo1.foo2.
+    expect(graph.clusters?.map((c) => c.nodeIds)).toEqual([['ent0003']]);
     expect(layoutParity(jarDot, graph).firstDiff?.component).not.toBe('clusterTree');
   });
 

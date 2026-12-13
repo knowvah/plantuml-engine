@@ -19,10 +19,10 @@ import type { DescriptiveNode } from './ast.js';
 import {
   cleanId,
   extractColor,
-  extractNodeStereotype,
   extractTags,
   extractUrlToken,
   finalizeDisplay,
+  stripFullWrap,
   splitLeadingQuote,
   stripTrailingUrl,
   stripUrl,
@@ -35,24 +35,22 @@ export {
   resolveTextEscapes,
   resolveNewlineEscapes,
   finalizeDisplay,
-  extractNodeStereotype,
-  rawStereotypeLabels,
-  carryRawStereotypeLabels,
   stripUrl,
   extractUrlToken,
   resolveInlineLinks,
   extractColor,
   extractTags,
-  stereotypeOfRun,
   extractLinkStereotype,
 } from './parse-helpers-strings.js';
-export type {
-  StereotypeResult,
-  StereotypeSpriteRef,
-  ColorResult,
-  LinkStereoResult,
-  TagsResult,
-} from './parse-helpers-strings.js';
+export {
+  extractNodeStereotype,
+  rawStereotypeLabels,
+  carryRawStereotypeLabels,
+  stereotypeOfRun,
+} from './parse-helpers-stereotype.js';
+import { extractNodeStereotype } from './parse-helpers-stereotype.js';
+export type { StereotypeResult } from './parse-helpers-stereotype.js';
+export type { StereotypeSpriteRef, ColorResult, LinkStereoResult, TagsResult } from './parse-helpers-strings.js';
 
 // ---------------------------------------------------------------------------
 // Container symbols — exported so layout.ts and renderer.ts can import them.
@@ -94,6 +92,8 @@ export interface NameSection {
   tags?: string[];
   /** `\\l`/`\\r` in the display: see `DescriptiveNode.naturalAlignment`. */
   naturalAlignment?: 'left' | 'right';
+  /** The `DISPLAY` group an alias form gave, escapes unresolved; absent when the name is the display. */
+  rawDisplay?: string;
   /** Raw `[[url]]` token — see `DescriptiveNode.url`. */
   url?: string;
 }
@@ -333,10 +333,9 @@ export function parseNameSection(rest: string): NameSection {
 
   const aliases = parseAliasForms(remainder);
   if (aliases !== undefined) {
-    return withNaturalAlignment(
-      buildNameSection(cleanId(aliases.id), finalizeDisplay(aliases.display), decoration, color, tags),
-      aliases.display,
-    );
+    const section = buildNameSection(cleanId(aliases.id), finalizeDisplay(aliases.display), decoration, color, tags);
+    section.rawDisplay = stripFullWrap(aliases.display);
+    return withNaturalAlignment(section, aliases.display);
   }
 
   const mq = RE_DQ_ONLY.exec(remainder);

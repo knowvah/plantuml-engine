@@ -3,7 +3,6 @@
  * dei T2b added `DescriptiveNode.leafType`; `ast.ts` re-exports both names, so every import path is unchanged.
  */
 import type { Link } from '../../core/abel/Link.js';
-import type { MiddleDecor } from '../../core/svek/extremity/MiddleCircleDecor.js';
 import type { Style } from '../../core/style/Style.js';
 import type { NotePosition } from './note-grammar.js';
 
@@ -13,12 +12,15 @@ import type { NotePosition } from './note-grammar.js';
 
 export type DescriptiveLinkStyle = 'solid' | 'dashed' | 'dotted' | 'bold';
 
+/**
+ * A link as the parse kept it beside its core `Link`. Drawing and layout read the core link (`link`); the written
+ * fields (`label`, `firstLabel`, `secondLabel`, `tailDecor`, `headDecor`, `arrowHead`, `thicknessOverride`,
+ * `colorOverride`, `stereotypeIsLinkLabel`) are the form the hand-built test ASTs use, which
+ * `tests/helpers/description-model.ts` turns back into link-line groups.
+ */
 export interface DescriptiveLink {
   from: string;
   to: string;
-  /** `link.setPortMembers(key, null)` (`CommandCreateMap#executeNow`): the map row the link leaves from, written as
-   *  the DOT tail port (`Ports#encodePortNameToId`) on the map's row table. */
-  tailPortMember?: string;
   label?: string;
   /** Stripped from <<...>> either PRE-colon (`A --> B<<tag>>`, attached
    *  directly to an endpoint token -- style-selector/`remove` input ONLY,
@@ -90,24 +92,12 @@ export interface DescriptiveLink {
    */
   firstLabel?: string;
   secondLabel?: string;
-  /** `LinkMiddleDecor`, the INSIDE group (`CommandLinkElement.java:149-157`). */
-  middleDecor?: MiddleDecor;
   /** The pre-colon `<<a>><<b>>` run whole: `Stereotype.build(arg.get("STEREOTYPE"))`, every label signs the arrow style. */
   stereotypeRun?: string;
   /** `<style>` blocks executed before this link's line: its `Link#getStyleBuilder` (`CommandLinkElement.java:351`). */
   styleGeneration?: number;
   /** `getDefaultStyleDefinition(stereotype).getMergedStyle(link.getStyleBuilder())` (`SvekEdge.java:843-846,899-900`). */
   arrowStyle?: Style;
-  /** `GraphvizImageBuilder#getStyleArrowCardinality` (`:124-130`, `:237`). */
-  cardinalityStyle?: Style;
-  /**
-   * The arrow style the svek label wraps at: `skinParam.getCurrentStyleBuilder().getMergedStyle(
-   * getDefaultStyleDefinition(link.getStereotype()))` (`SvekEdge.java:289-294`), the diagram's last builder, not the link's
-   * own. ELK reads {@link arrowStyle} instead (`CucaDiagramFileMakerElk.java:218-221`).
-   */
-  labelArrowStyle?: Style;
-  /** `Link#getSupplementaryColors`: a bracket's later `;` segments (`WithLinkType.java:68-74`). */
-  supplementaryColors?: readonly string[];
   /**
    * Raw HEAD1/HEAD2 `LinkDecor` tokens (trimmed, lowercased), swapped on
    * inversion like firstLabel/secondLabel. Recorded for future decor
@@ -119,7 +109,7 @@ export interface DescriptiveLink {
    * Upstream ARROW_STYLE1/2 `hidden` keyword — `WithLinkType#goHidden`, which
    * sets a DRAW-time flag only. It does NOT produce `style=invis`: that comes
    * from `Link#isInvis()`, reading a different field entirely (corrected
-   * 2026-08-13 — see `link-edge-attrs.ts#buildLinkEdgeAttributes`). The DOT
+   * 2026-08-13 — see core `svek-edge-dot-line.ts`). The DOT
    * edge is still emitted, unchanged, and still counts structurally.
    */
   hidden?: boolean;
