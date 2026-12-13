@@ -89,7 +89,7 @@ graphviz 2.38 (Smetana) vs modern graphviz arithmetic, four named sources:
 | U-NS in-rank position | network-simplex result (tie-sensitive) | same algorithm, different ties | — (D3 only) |
 
 Plus two smaller items, measured and left by ruling: the empty-container
-**label** half (the jar sets no label on an empty node, `SmetanaForJson.java:253-254`,
+**label** half (the jar sets no label on an empty node, `SmetanaForJson.java:251-252`,
 and Smetana sizes the default label as (0,16) with no PAD, `labels__c.java:119-122`,
 so the node solves at 15 in-rank × 17; we pass an explicit `''`, and graphviz
 gives an empty record field a single space as its text and then PADs it
@@ -200,6 +200,28 @@ the block that row's oracle draws. Our render of each pair is byte-identical too
 measurer), and so is the residue (0.451 / 1.011 / 1 / 0, 0.750 / 2.146 / 1 / 0, 0.654 / 1.742 / 1 / 0,
 1.100 / 2.583 / 1 / 0). The same Smetana delta (U-REC, U-ARROW, U-CLIP) therefore names them
 (`hcl-yaml-oracle-gap-rows/decision-journal.md` row 8).
+
+`authored:json/empty-nested` (`tests/fixtures/json/empty-nested.puml`, `{"o": {}, "a": [], "n": {"x": {}}}`) is an
+authored row, so it is named here and not in the table. Its elements, labels, colours and structure equal the jar's;
+its residue is 9.375 / 9.901 / 1 / 9 (node / path / canvas w / canvas h). The parts were measured by emulating
+Smetana's inputs, alone and combined (`empty-block-ink/decision-journal.md` row 6):
+- **Node 9.375, canvas h 9:** the empty-container label item above, three times over (`o`, `a` and `x`). Each empty
+  record solves at 19.75 in-rank against Smetana's 15, and `o` and `a` stack in one rank, so the root re-centres on a
+  taller rank. With the empty nodes at Smetana's 15 × 17 the residue falls to 1.000 / 2.030 / 1 / 1.
+- **Canvas w 1:** U-REC. Emulating Smetana's rounded record size takes it to 0.
+- **Path:** the node delta, plus U-ARROW (Smetana's arrow length takes 9.901 to 9.392). What is left of the path delta
+  looks like U-CLIP, which was not emulated.
+- **Not isolated:** with the empty nodes at Smetana's size, its record rounding and its arrow length all applied,
+  1.000 / 1.078 / 0 / 1 is left. The `n` node and the canvas height are still 1 px short in y, and the empty blocks'
+  `rect/@x` is 97 against 97.5. That last 1 px was not isolated to a source.
+
+The residue was measured on 2026-12-13 at `739c199a7` with
+`npx tsx plans/json-family-followons/tools/residue.mts json empty-nested --authored`. The emulations date from
+2026-11-21. Their probe tree was not kept, so the journal row is their only record.
+
+The maintainer accepted these deltas on 2026-11-23 (#229) as the Smetana family of the 2026-08-09 ruling, the last 1 px
+included. The row is signed as `authored-json/empty-nested` in `oracle/accepted-divergences.json`, and its positional
+ceiling stays shrink-only.
 
 **`@startgit` (git-engine-port, 2026-11-11).** `src/diagrams/git/` ports `gitlog/` file for file and lays out
 through dot-engine with `SmetanaForGit`'s graph, attribute for attribute (`ranksep=0.35`; `shape=box`,
