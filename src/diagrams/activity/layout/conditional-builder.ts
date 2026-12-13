@@ -31,8 +31,8 @@ import { GtileTopDown } from '../tiles/gtile-top-down.js';
 import { markDecoratedSoleChild } from '../tiles/gtile-goto.js';
 import { measureIfOwnNote } from '../tiles/gtile-note.js';
 import { tileNodes } from './tile-layout.js';
-import { instructionsOf, withBranchArrowLabels } from './conditional-builder-arrows.js';
-import { withEmptyBranchInColor, withInLabel, withOutColor } from './tile-layout-inlabel.js';
+import { instructionsOf, isEmptyBody, withBranchArrowLabels, withBranchInColor } from './conditional-builder-arrows.js';
+import { withInLabel, withOutColor } from './tile-layout-inlabel.js';
 import { laneOut } from './swimlane-lanes.js';
 import { buildIfLongHorizontal, buildIfLongVertical } from './conditional-builder-long.js';
 
@@ -216,13 +216,13 @@ function toBranchTile(
   bounder: StringBounder,
   theme: Theme,
   ctx: IfLayoutCtx,
+  labelColor?: string,
 ): IfWithLinksBranch {
   const { tiles, trailing } = tileNodes([...nodes], bounder, theme, ctx.laneOrder, ctx.pragma);
   markDecoratedSoleChild(tiles);
   const body = withInLabel(new GtileTopDown(tiles, bounder, theme), tiles[0]?.inLabel);
-  const isEmpty = instructionsOf(nodes).length === 0;
-  const tile = withOutColor(body, trailing);
-  return { tile: isEmpty ? withEmptyBranchInColor(tile, trailing) : tile, isEmpty };
+  const tile = withBranchInColor(withOutColor(body, trailing), nodes, trailing, labelColor);
+  return { tile, isEmpty: isEmptyBody(nodes) };
 }
 
 /**
@@ -276,8 +276,9 @@ function buildIfWithLinks(node: ActivityIf, bounder: StringBounder, theme: Theme
   // `EMPTY_DIAMOND` arm this closes) -- see {@link createConditionDiamond}'s
   // own doc comment for why this was previously hardcoded.
   const diamond1 = createConditionDiamond(node.condition, labels, bounder, theme);
+  // `then (...)` is text only (`CommandIf2.java:89,160`), so the then branch has no parens colour.
   const branch1 = toBranchTile(node.thenBranch, bounder, theme, ctx);
-  const branch2 = toBranchTile(node.elseBranch, bounder, theme, ctx);
+  const branch2 = toBranchTile(node.elseBranch, bounder, theme, ctx, node.elseLabelColor);
   const laneCount = countIfSwimlanes(node);
   const notes = (node.notes ?? []).map((n) => measureIfOwnNote(n, bounder, theme));
   const tile = GtileIfWithLinks.create(diamond1, branch1, branch2, laneCount, {

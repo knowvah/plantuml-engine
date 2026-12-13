@@ -1,0 +1,5 @@
+@startuml
+repeat
+:a;
+repeat while (x?) is () not ()
+@enduml

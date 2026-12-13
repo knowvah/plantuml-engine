@@ -134,10 +134,10 @@ export function applyInLabel(out: Out, tile: { readonly inLabel?: PendingInLabel
 
 /**
  * The colour half of {@link applyInLabel} alone: the branch's first arrow, `-[#color]->` before its first element,
- * colours the edge from the condition's diamond to that branch. `Branch#getInColor` (`Branch.java:163-178`) answers the
- * first tile's in-link rainbow (`getFtile().getInLinkRendering().getRainbow(arrowColor)`), `FtileIfDown`'s `ConnectionIn`
- * the same off its `thenBlock` (`FtileIfDown.java:135`). The label half stays out: a branch label is the `then (y)` text
- * that `Branch#getDisplayPositive` (`Branch.java:228-236`) replaces, laid out by each `if` builder.
+ * colours the edge from the condition's diamond to that branch. For the builders that read `Branch#getInColor`
+ * (`Branch.java:163-175`), `withBranchInColor` has left its answer on the tile; `FtileIfDown`'s `ConnectionIn` reads its
+ * `thenBlock`'s in-link alone (`FtileIfDown.java:135`). The label half stays out: a branch label is the `then (y)` text
+ * that `Branch#getDisplayPositive` (`Branch.java:231-239`) replaces, laid out by each `if` builder.
  * Call it right after the edge was pushed; a gated, unpushed edge must not call it.
  */
 export function applyInColor(out: Out, tile: { readonly inLabel?: PendingInLabel }): void {
@@ -159,7 +159,8 @@ export function applyOutColor(out: Out, tile: { readonly outLabel?: PendingInLab
 /**
  * `Branch#getInColor` of an EMPTY branch (`Branch.java:163-165`): `getFtile().getOutLinkRendering().getRainbow(arrowColor)`,
  * the colour of the trailing arrow before `else`/`endif` (`Branch#setInlinkRendering`, `InstructionIf.java:172,197`),
- * ahead of any `labelPositive` rainbow. The tile's {@link Tile.inLabel} carries it to {@link applyInColor}.
+ * ahead of any `labelPositive` rainbow. The tile's {@link Tile.inLabel} carries it to {@link applyInColor}. Its caller is
+ * `withBranchInColor`, which holds the method's other two answers.
  * @see net/sourceforge/plantuml/activitydiagram3/Branch.java:163-165
  */
 export function withEmptyBranchInColor<T extends { inLabel?: PendingInLabel | undefined }>(

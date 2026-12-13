@@ -1,0 +1,11 @@
+@startuml
+if (x?) then (yes)
+:a;
+else (-[#red]-> no)
+if (y?) then (yes)
+:b;
+else (-[#blue]-> no)
+:c;
+endif
+endif
+@enduml

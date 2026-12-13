@@ -1,0 +1,8 @@
+@startuml
+skinparam conditionStyle emptyDiamond
+if (x?) then (yes)
+:a;
+else (no)
+:b;
+endif
+@enduml

@@ -35,6 +35,17 @@ post-D7 measurements.
 
 ---
 
+## else-when-colour (ewc) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #230; per-task history on the local tag `else-when-colour/pre-squash`)
+
+A branch's own arrow colour, written in its parens, colours the connection from the condition to that branch: `else (-[#red]-> no)` on a two-branch `if`, and `elseif (y?) then (-[#red]-> yes)` under `!pragma useVerticalIf true`. `withBranchInColor` (`layout/conditional-builder-arrows.ts`) ports `Branch#getInColor` (`Branch.java:163-175`) in one place, and the three builders that upstream calls it from use it. An empty last `elseif` branch of a vertical `if` also takes its trailing arrow's colour. 36 authored rows in `tests/oracle/svg-conformance/activity-branch-colour.authored.test.ts`: 33 at 0 diffs, one neutral (the jar errors on the colour), two open (#353, #355). No corpus render moved. Brief: `plans/else-when-colour/`.
+
+Follow-ons, all filed `queue:ready`:
+
+1. **#353**: empty parens (`else ()`, `else (->)`, `elseif (..) then ()`) draw a blank label in the jar, and none here.
+2. **#354**: `skinparam conditionStyle emptyDiamond` is ignored by the jar (`ConditionStyle#fromString`); we draw the empty diamond.
+3. **#355**: under `useVerticalIf`, the coloured arrow before the `if` also colours the last-else connection (`topInColor`).
+4. **#356**: `if (..) then ()`, `if (..) is () then`, `while (..) is ()`, `repeat while (..) is () not ()` and `endwhile ()` need a character in the parens (`(.+?)`), so the jar reads them differently or refuses them. Probes and oracles: `plans/else-when-colour/measurements/separable/`.
+
 ## empty-nested-signoff (ens) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #229; per-task history on the local tag `empty-nested-signoff/pre-squash`)
 
 The #229 ruling (2026-11-23) is carried out, with no code, test or pin change. `authored:json/empty-nested` keeps its drawing, and its residue (9.375 / 9.901 / 1 / 9) is an accepted Smetana-family delta: named in a paragraph of DIVERGENCES.md "Smetana-backed diagram types", signed as `authored-json/empty-nested` in `oracle/accepted-divergences.json`. Both records say that the last 1 px in y was not isolated to a source. Brief: `plans/empty-nested-signoff/`.

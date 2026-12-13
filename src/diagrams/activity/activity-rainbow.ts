@@ -38,7 +38,7 @@ export interface EdgeDrawPlan {
  * page, the token is the #143 neutral (`colorOrNeutral`, auc D1). `undefined` only for a token `getColor` accepts that
  * is no simple colour (a gradient, `automatic`, a `?light:dark` scheme, `HColorSet.java:86-117`): the caller keeps
  * the style's `LineColor` there, as before (`act-arrow-gradient` is at 0 diffs).
- * @see net/sourceforge/plantuml/decoration/HtmlColorAndStyle.java:100
+ * @see net/sourceforge/plantuml/decoration/HtmlColorAndStyle.java:101
  */
 function colorTokenHex(token: string): string | undefined {
   const parsed = parseColor(colorOrNeutral(token));

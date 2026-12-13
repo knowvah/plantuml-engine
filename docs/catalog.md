@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2862 modules · 9457 exported names.
+2862 modules · 9459 exported names.
 
 ## `src/`
 
@@ -1870,7 +1870,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `canvas-origin-shift.ts` | `ShiftableGeometry`, `shiftAll` | The canvas-origin translate `canvas-origin.ts#finalizeGeometry` applies once it has the shift -- split out of `canvas-origin.ts` (add4-T2e) only to keep that file under the 500-line hook. |
 | `canvas-origin-text-ink.ts` | `SPLIT_LINE_KINDS`, `extendForIfLabelText`, `extendForIfOwnLabelText`, `extendForLaneDivider`, `extendForEdgeLabelText`, `extendForEmojiBox` | b3/T3a (`activity-divergence-drive-2` batch 3): three `canvas-origin.ts` ink-scan corrections (families A/P/Q) split into their own sibling module purely to keep `canvas-origin.ts` under the 500-line hook (mission convention, "a sibling mod |
 | `canvas-origin.ts` | `MutableInkBounds`, `edgeInkX`, `InkSource`, `inkBoundsOf`, `FinalizeInput`, `FinalizedGeometry`, `finalizeGeometry` | Canvas origin (D2, mission `activity-divergence-drive` T1a): ports `Recentred` + the document margin + `LimitFinder` -- replaces the flat `LAYOUT_MARGIN` `assign-coordinates-full.ts#computeBounds` used to add on top of its own maxX/maxY. |
-| `conditional-builder-arrows.ts` | `instructionsOf`, `leadingArrowLabel`, `withBranchArrowLabels` | How a branch's leading and trailing arrows read as instructions and labels, split out of `conditional-builder.ts` (500-line cap, dss T4a). |
+| `conditional-builder-arrows.ts` | `instructionsOf`, `isEmptyBody`, `leadingArrowLabel`, `withBranchArrowLabels`, `withBranchInColor` | How a branch's leading, trailing and parens arrows read as instructions, labels and colours, split out of `conditional-builder.ts` (500-line cap, dss T4a). |
 | `conditional-builder-long.ts` | `buildIfLongHorizontal`, `buildIfLongVertical` | The `elseif`-chain if-builders, split out of `conditional-builder.ts` (hook-enforced 500-line cap; add2 T3i needed the room for ELSEIFIN) -- `FtileIfLongHorizontal.create`'s per-branch hexagon row and `FtileIfLongVertical.create`'s downward |
 | `conditional-builder.ts` | `IfBuilder`, `IfLayoutCtx`, `IfBuilderResult`, `ifBuilderOf`, `isMainLaneSmallerThanAllOthers`, `buildIf` | `ConditionalBuilder#create`'s dispatch (`ifBuilderOf`, T1's Q0 note) and all three builders (`buildIf`). |
 | `diamond-colors.ts` | `withDiamondColors`, `colorSpread`, `ifDiamondColors`, `whileDiamondColors`, `own`, `repeatDiamondColors`, `diamondStereoBack`, `switchDiamondColors` | The `<<#color>>` fills of a compound's own diamonds, resolved once per tile the way each upstream builder falls back (`Branch#getColor`, `Colors#mergeWith`, `Stereogroup#getHColor`), so the walkers copy a value and never decide. |

@@ -1,0 +1,8 @@
+@startuml
+skinparam colorArrowSeparationSpace 1
+if (x?) then (yes)
+:a;
+else (-[#red;#green;#blue]-> no)
+:b;
+endif
+@enduml
