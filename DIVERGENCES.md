@@ -597,7 +597,19 @@ anyway, a variable-built include path (`!include $path`) was inexpressible, and
   in **both** branches. The interpreter then executes only the live one, so the
   *output* is correct — but a file named by a dead branch is still requested (a
   wasted fetch), and a fetch failure there is still an error. Upstream, being
-  single-pass and synchronous, never issues that request.
+  single-pass and synchronous, never issues that request. The exception is a
+  relative target inside a stdlib file. In a file reached by `!include <…>` it is
+  never fetched, because the jar looks it up inside the library under the file's
+  own path (`InputFileStdlib#getParentFolder`), and no vendored library has a file
+  there. A caller's `fetcher` is therefore not asked for it, whichever registry
+  supplied the file: name the file as `<bundle/path>`, or put it in
+  `options.includeStore`. In a theme that the diagram's own text names with
+  `!theme … from <…>` it is fetched, because the jar looks it up beside the diagram
+  (`EaterTheme#getNewImportedFiles`), but a miss is not an error. If a live branch
+  does need the file, the interpreter reports it, as the jar does. This follows the
+  jar on the JVM. Upstream's browser build keeps the host's files out of reach of a
+  bundled theme (`TContext#executeTheme`, `withoutHostFiles()`), so there the same
+  include is never requested.
 - **The converse limit:** a target the scan cannot see statically — `!include
   $path` where `$path` is computed, or an include inside a `!procedure` body
   invoked with computed arguments — is not prefetched. Supply those through
@@ -605,7 +617,10 @@ anyway, a variable-built include path (`!include $path`) was inexpressible, and
 - **No relative-path resolution.** Upstream re-bases the current directory on the
   including file's folder. Store keys are the include target verbatim; a host
   fetcher owns whatever path policy it wants (`include-resolver-node.ts` already
-  does, and sandboxes to a base directory).
+  does, and sandboxes to a base directory). It is asked only for the targets that
+  the first bullet above lets through, and not for one that the security profile
+  refuses. The profile also judges a target such as `//host/x`, which upstream opens
+  as a file, because `fetch` resolves it to another host.
 
 ### `!include <bundle/thing>` is a typed error, not a silent skip
 

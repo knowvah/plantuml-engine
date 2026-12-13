@@ -1,0 +1,4 @@
+@startuml
+!include <archimate/Archimate>
+archimate #LightGreen "Social Media\n Competency" as SMC <<strategy-resource>>
+@enduml

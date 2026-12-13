@@ -241,11 +241,23 @@ function prepareIncludeStore(
 ```
 
 `render()`, `renderPages()`, and `renderAll()` call `prepareIncludeStore()`
-internally before parsing, walking every `!include`/`!includesub` target in
-`source` transitively (a bundle's own `!include` lines are followed too) and
-filling an `IncludeStore` the synchronous interpreter reads from — never
+internally before parsing, walking the `!include`/`!includesub`/`!theme`
+targets in `source` transitively (a bundle's own `!include <bundle/thing>` lines
+are followed too) and filling an `IncludeStore` the synchronous interpreter reads from — never
 splicing fetched text back into `source` itself, so conditionals around an
 `!include` still see it as one line.
+
+A relative target inside a stdlib file follows the jar's folder rules:
+
+- In a file reached by `!include <bundle/thing>`, it is never fetched. The jar
+  looks it up inside the library (`InputFileStdlib#getParentFolder`), where no
+  file exists. In a bundle of your own, name the file as `<bundle/path>`, or
+  supply it in `options.includeStore`.
+- In a theme that your source names with `!theme x from <bundle/path>`, it is
+  fetched, because the jar looks it up beside the diagram.
+
+A `!theme` target that fails, or anything below it that does, does not reject.
+If the diagram needs it, the drawn error page reports it.
 
 Call `prepareIncludeStore()` yourself to use `renderSync()`/
 `renderPagesSync()` with sources that have includes:
@@ -255,8 +267,10 @@ const includeStore = await prepareIncludeStore(source, { stdlibRegistry });
 const svg = renderSync(source, { includeStore });
 ```
 
-- **`options.fetcher`** — resolves one URL target that has already passed
-  the `options.securityProfile` gate. That gate (and the profile's timeout)
+- **`options.fetcher`** — resolves one target, passed verbatim: a URL, or a
+  relative path such as `shared.puml`. A URL has already passed the
+  `options.securityProfile` gate, and so has a path that `fetch` would resolve
+  to another host, such as `//host/x.puml`. That gate (and the profile's timeout)
   applies BEFORE any fetcher runs, built-in or caller-supplied — a
   caller-supplied fetcher is never invoked for a URL the profile refuses.
   Defaults to a built-in `fetch`-based fetcher.

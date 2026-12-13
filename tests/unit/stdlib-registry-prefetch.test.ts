@@ -23,8 +23,9 @@ import { render } from '../../src/index.js';
 import { FormulaMeasurer } from '../../src/core/measurer.js';
 import { prefetchIncludes, CircularIncludeError } from '../../src/core/include-resolver.js';
 import { MapIncludeStore, StdlibNotBundledError } from '../../src/core/tim/IncludeStore.js';
-import { StdlibChunkLoadError, stdlibRegistry } from '../../src/core/tim/StdlibRegistry.js';
+import { StdlibChunkLoadError, stdlibRegistry, type StdlibRegistry } from '../../src/core/tim/StdlibRegistry.js';
 import { stdlibStore, withStdlib, type BundleData } from '../../src/core/tim/StdlibStore.js';
+import { expectErrorDiagram } from '../helpers/error-diagram.js';
 
 /** jsdom has no <canvas> backend; use the deterministic formula measurer. */
 const measurer = (): FormulaMeasurer => new FormulaMeasurer();
@@ -117,6 +118,195 @@ describe('registry in the prefetch walk -- transitivity (ADR-4)', () => {
     await prefetchIncludes(uml('!include <C4/C4>', '!include <C4/Other>'), noFetch, undefined, registry);
 
     expect(thunk).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** One eager bundle, `lib`, holding `files`. */
+function libRegistry(files: BundleData['files']): StdlibRegistry {
+  const lib: BundleData = { name: 'lib', files };
+  return stdlibRegistry({ lib: async () => Promise.resolve({ lib }) });
+}
+
+/** The shape of `assets/stdlib/archimate/Archimate.puml:25-35` (issue #228). */
+const DEAD_RELATIVE_BRANCH = [
+  '!if (%false())',
+  '!include themes/x.puml',
+  '!else',
+  '!include <lib/themes/x>',
+  '!endif',
+].join('\n');
+
+describe('relative targets inside an included stdlib file (InputFileStdlib#getParentFolder)', () => {
+  it('are skipped, and the bracketed sibling still resolves', async () => {
+    const registry = libRegistry({ root: DEAD_RELATIVE_BRANCH, 'themes/x': 'class X' });
+
+    const store = await prefetchIncludes(uml('!include <lib/root>'), noFetch, undefined, registry);
+
+    expect(store.get('<lib/themes/x>')).toBe('class X');
+    expect(store.has('themes/x.puml')).toBe(false);
+  });
+
+  it.each([
+    ['!includesub', '!includesub parts.puml!A'],
+    ['a local !theme', '!theme mine from themes'],
+    ['a stdlib theme body', '!theme t from <lib/themes>'],
+  ])('are skipped when named by %s', async (_what, line) => {
+    const fetcher = vi.fn(noFetch);
+    const registry = libRegistry({ root: line, 'themes/puml-theme-t': '!include shared.puml' });
+
+    const store = await prefetchIncludes(uml('!include <lib/root>'), fetcher, undefined, registry);
+
+    expect(store.get('<lib/root>')).toBe(line);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each(['https://example.com/a.puml', 'http://example.com/a.puml', 'HTTPS://example.com/a.puml'])(
+    'leave url targets fetched, and their failure still rejects: %s',
+    async (url) => {
+      const fetcher = vi.fn(noFetch);
+      const registry = libRegistry({ root: `!include ${url}` });
+
+      await expect(prefetchIncludes(uml('!include <lib/root>'), fetcher, undefined, registry)).rejects.toThrow(
+        `unexpected network fetch for ${url}`,
+      );
+      expect(fetcher.mock.calls).toEqual([[url]]);
+    },
+  );
+
+  it('stay fetched in the text of a url the stdlib file names', async () => {
+    const url = 'https://example.com/a.puml';
+    const fetcher = vi.fn(async (target: string) => Promise.resolve(target === url ? '!include b.puml' : 'class B'));
+    const registry = libRegistry({ root: `!include ${url}` });
+
+    const store = await prefetchIncludes(uml('!include <lib/root>'), fetcher, undefined, registry);
+
+    expect(fetcher.mock.calls).toEqual([[url], ['b.puml']]);
+    expect(store.get('b.puml')).toBe('class B');
+  });
+
+  it('end render() on an error page that names the bracketed form, when the branch is live', async () => {
+    const registry = libRegistry({ root: '!include themes/x.puml', 'themes/x': 'class X' });
+
+    const svg = await render(uml('!include <lib/root>'), { stdlibRegistry: registry, measurer: measurer() });
+
+    expectErrorDiagram(svg, "Cannot resolve !include 'themes/x.puml'");
+    expect(svg).toContain('bundle/path');
+  });
+});
+
+describe('relative targets inside a stdlib theme (EaterTheme#getNewImportedFiles)', () => {
+  const THEME_KEY = '<lib/themes/puml-theme-t.puml>';
+  const THEME_LINE = '!theme t from <lib/themes>';
+
+  it.each([
+    ['the theme body', '!include nothere.puml\n!include <slow/shared>', noFetch],
+    [
+      'a file beside the diagram that the theme body names',
+      '!include shared.puml',
+      async (url: string) =>
+        url === 'shared.puml' ? Promise.resolve('!include nothere.puml\n!include <slow/shared>') : noFetch(url),
+    ],
+    ['the theme body, after an unregistered bundle', '!include <nolib/x>\n!include <slow/shared>', noFetch],
+  ])('do not end the walk before a bracketed sibling that answers last, in %s', async (_where, body, fetcher) => {
+    // The promise executor runs synchronously, so `release` is set before use.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const lib: BundleData = { name: 'lib', files: { 'themes/puml-theme-t': body } };
+    const slow: BundleData = { name: 'slow', files: { shared: 'class Shared' } };
+    const slowThunk = vi.fn(async () => held.then(() => ({ slow })));
+    const registry = stdlibRegistry({ lib: async () => Promise.resolve({ lib }), slow: slowThunk });
+
+    // The store is live, so what it holds AT settlement is read in the `then`.
+    const atSettlement = prefetchIncludes(uml(THEME_LINE), fetcher, undefined, registry).then((store) => [
+      store.has(THEME_KEY),
+      store.get('<slow/shared>'),
+    ]);
+    await vi.waitFor(() => expect(slowThunk).toHaveBeenCalledTimes(1));
+    // One macrotask turn drains every microtask the failed sibling queued.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+
+    expect(await atSettlement).toEqual([true, 'class Shared']);
+  });
+
+  it('are fetched, because the theme body resolves in the folder of the diagram', async () => {
+    const fetcher = vi.fn(async () => Promise.resolve('class Mine'));
+    const registry = libRegistry({ 'themes/puml-theme-t': '!include shared.puml' });
+
+    const store = await prefetchIncludes(uml(THEME_LINE), fetcher, undefined, registry);
+
+    expect(fetcher.mock.calls).toEqual([['shared.puml']]);
+    expect(store.get('shared.puml')).toBe('class Mine');
+  });
+
+  it.each([
+    ['!includesub', '!includesub shared.puml!A', {}],
+    ['a theme it names', '!theme u from <lib/themes>', { 'themes/puml-theme-u': '!include shared.puml' }],
+  ])('are fetched when named by %s', async (_what, body, files) => {
+    const fetcher = vi.fn(async () => Promise.resolve('class Mine'));
+    const registry = libRegistry({ 'themes/puml-theme-t': body, ...files });
+
+    await prefetchIncludes(uml(THEME_LINE), fetcher, undefined, registry);
+
+    expect(fetcher.mock.calls).toEqual([['shared.puml']]);
+  });
+
+  it('are skipped in a stdlib file the theme includes', async () => {
+    const fetcher = vi.fn(noFetch);
+    const registry = libRegistry({ 'themes/puml-theme-t': '!include <lib/root>', root: '!include themes/x.puml' });
+
+    const store = await prefetchIncludes(uml(THEME_LINE), fetcher, undefined, registry);
+
+    expect(store.get('<lib/root>')).toBe('!include themes/x.puml');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  // Every failure below a theme is left to the interpreter, whatever its type.
+  it.each([
+    ['a url that fails', '!include https://example.com/a.puml', undefined],
+    ['an unregistered bundle', '!include <nolib/x>', undefined],
+    ['a file beside the diagram that includes itself', '!include shared.puml', '!include shared.puml'],
+  ])('leave the interpreter to report %s', async (_what, body, shared) => {
+    const fetcher = async (url: string): Promise<string> =>
+      shared === undefined ? noFetch(url) : Promise.resolve(shared);
+    const registry = libRegistry({ 'themes/puml-theme-t': body });
+
+    const store = await prefetchIncludes(uml(THEME_LINE), fetcher, undefined, registry);
+
+    expect(store.get(THEME_KEY)).toBe(body);
+    expect(store.get('shared.puml')).toBe(shared);
+  });
+
+  // An `!include` of the theme file joins the walk the `!theme` line started.
+  it('tolerate only a relative miss for an !include of the same theme file', async () => {
+    const both = uml(THEME_LINE, `!include ${THEME_KEY}`);
+    const missing = libRegistry({ 'themes/puml-theme-t': '!include <nolib/x>' });
+    const relative = libRegistry({ 'themes/puml-theme-t': '!include nothere.puml' });
+
+    await expect(prefetchIncludes(both, noFetch, undefined, missing)).rejects.toBeInstanceOf(StdlibNotBundledError);
+    expect((await prefetchIncludes(both, noFetch, undefined, relative)).get(THEME_KEY)).toBe('!include nothere.puml');
+  });
+});
+
+describe("relative targets in the user's own text keep their contract", () => {
+  it.each([
+    ['live', ['!include nothere.puml']],
+    ['in a dead branch', ['!if (%false())', '!include nothere.puml', '!endif']],
+  ])('a missing one %s still rejects with the fetcher error', async (_where, lines) => {
+    const registry = libRegistry({ root: 'class Root' });
+
+    await expect(prefetchIncludes(uml('!include <lib/root>', ...lines), noFetch, undefined, registry)).rejects.toThrow(
+      'unexpected network fetch for nothere.puml',
+    );
+  });
+
+  it('one named by a fetched file is fetched too', async () => {
+    const fetcher = vi.fn(async (url: string) => Promise.resolve(url === 'a.puml' ? '!include b.puml' : 'class B'));
+
+    const store = await prefetchIncludes(uml('!include a.puml'), fetcher, undefined, libRegistry({}));
+
+    expect(fetcher.mock.calls).toEqual([['a.puml'], ['b.puml']]);
+    expect(store.get('b.puml')).toBe('class B');
   });
 });
 

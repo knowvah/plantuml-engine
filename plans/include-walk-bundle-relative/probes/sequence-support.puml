@@ -1,0 +1,7 @@
+@startuml
+!global $ARCH_SEQUENCE_SUPPORT = %true()
+!include <archimate/Archimate>
+participant "Social" as S
+participant "Media" as M
+S -> M : x
+@enduml

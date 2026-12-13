@@ -161,7 +161,8 @@ export class IncludeNotFoundError extends IncludeError {
     super(
       `Cannot resolve ${directive} '${path}': it is not in the IncludeStore.\n` +
         `Includes are resolved synchronously from a pre-populated store. Either call render() ` +
-        `(which prefetches includes for you), or pass options.includeStore with an entry for '${path}'.`,
+        `(which prefetches includes for you), or pass options.includeStore with an entry for '${path}'.\n` +
+        `render() does not prefetch a relative path named inside a stdlib file: there, use <bundle/path>.`,
       path,
       'IncludeNotFoundError',
     );

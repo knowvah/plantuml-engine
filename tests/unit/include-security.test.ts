@@ -95,6 +95,36 @@ describe('prefetch — security profile gate', () => {
     expect((await prepareIncludeStore('!include local.puml', options)).get('local.puml')).toBe('local');
   });
 
+  it.each([
+    ['protocol-relative', '//127.0.0.1/x.puml'],
+    ['backslashes', '\\\\127.0.0.1\\x.puml'],
+    ['one slash after the scheme', 'http:/127.0.0.1/x.puml'],
+    ['no slash after the scheme', 'https:127.0.0.1/x.puml'],
+    ['a tab that the url parser drops', '/\t/127.0.0.1/x.puml'],
+  ])('gates a target that `fetch` would resolve to another host: %s', async (_what, target) => {
+    const fetcher = vi.fn().mockResolvedValue('');
+    const err = (await prepareIncludeStore(`!include ${target}`, { fetcher }).catch((e: unknown) => e)) as Error;
+    expect(err).toBeInstanceOf(IncludeResolveError);
+    expect(err.message).toBe(blocked(target, 'LEGACY'));
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('hands an allowed protocol-relative target to the fetcher verbatim', async () => {
+    const target = '//example.com/x.puml';
+    const fetcher = vi.fn().mockResolvedValue('ok');
+    expect((await prepareIncludeStore(`!include ${target}`, { fetcher })).get(target)).toBe('ok');
+    expect(fetcher.mock.calls).toEqual([[target]]);
+  });
+
+  it.each(['../up/x.puml', '/abs/x.puml', 'C:/x.puml', 'C:\\x.puml', 'repo:shared.puml', 'data:text/plain,A'])(
+    'leaves a target that stays off the network to the fetcher: %s',
+    async (target) => {
+      const fetcher = vi.fn().mockResolvedValue('local');
+      const options = { fetcher, securityProfile: SecurityProfile.SANDBOX };
+      expect((await prepareIncludeStore(`!include ${target}`, options)).get(target)).toBe('local');
+    },
+  );
+
   it('render() draws the error diagram for a blocked include', async () => {
     const fetcher = vi.fn().mockResolvedValue('');
     const svg = await render(`@startuml\n!include ${INTERNAL}\nA -> B\n@enduml`, { fetcher });

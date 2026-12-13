@@ -1,0 +1,16 @@
+# Decision journal (iwb)
+
+Append one row per decision, halt, batch close or deviation. Columns: row, date (UTC ISO, from `date -u`), task, decision
+or event, evidence (`file:line`, command, counts).
+
+| # | date | task | decision / event | evidence |
+|---|---|---|---|---|
+| 0 | 2026-12-13T13:09Z | planning | Baseline on `ffbeaee93`: `npm test -- --maxWorkers=4`, lint, typecheck and format:check all exit 0 | 57,032 tests passed, 5 expected failures, 7 skipped, 6 todo, in 2,567 files; graphviz 16.1.2 |
+| 1 | 2026-12-13T13:10Z | T0 | Brief committed; base `dist/*.d.ts` saved. The planner's baseline on the same sha stands for batch 0: no full gate run of its own | `1ae6119ee`; row 0 |
+| 2 | 2026-12-13T13:11Z | T1 | **D1 is wrong for stdlib themes.** The jar evaluates a `!theme … from <…>` body in the caller's folder. Stop conditions 1 and 5 are met by the letter; carried on, because the execution prompt halts only when there is no way to carry on and mirroring the jar is one. D1 amended | `tim/EaterTheme.java:103`, `tim/TContext.java:995`; oracle renders with and without a local `shared_style.puml` |
+| 3 | 2026-12-13T13:13Z | T1 | Walk tracks `TextOrigin` (`user`, `stdlib`, `stdlib-theme`) on `WalkPath` instead of a boolean `inBundle`. 5 of 10 new unit cases failed first, 5 pin contracts that already held | `src/core/include-resolver.ts`; `0636bc6d2` |
+| 4 | 2026-12-13T13:14Z | T2 | 12 sources at 0 diffs through `render()`. Theme rows assert exactly one request, `shared_style.puml`, not none (D1 amendment). Added `theme-local/`, which a literal D1 would have broken. On T1's parent 11 of the 15 cases fail | `tests/integration/archimate-includes.test.ts`; `116e8146b` |
+| 5 | 2026-12-13T13:17Z | T3 | Playground case is a `test`, plus a theme case; docs row corrected | `9946fa82b`; e2e 35 passed |
+| 6 | 2026-12-13T13:22Z | T4 | Filed #351 (the sequence sprite gap is also in class, object and class packages; a monochrome sprite works) and #352 (computed targets). Commented on #247 with both folder rules. #351 is held behind #302 and #303 | `.agent-notes/iwb-T4.md` |
+| 7 | 2026-12-13T13:39Z | batches 1, exit | One gate run covers both closes, on `51ec23504`: `npm test`, typecheck, lint, build, format:check, catalog:check, e2e, docs:build all exit 0. `dist/*.d.ts` identical. Class survey: 874 rows, 0 verdicts moved, 873 conformant | 57,057 tests passed in 2,568 files; coverage 97.28/93.18/97.71/98.22; the wait was for load from other programs (up to 253) |
+| 8 | 2026-12-13T13:53Z | review | Code review of the squashed commit: 0 critical, 1 warning, 12 suggestions, 2 notes, all applied. The url gate now also judges a target that `fetch` resolves to another host (`//host/x`); a tolerated subtree settles before the walk does. Target scanning moved to `src/core/include-targets.ts`, outside the write-set, because `include-resolver.ts` was 8 lines under the 500-line limit. `data:`, `blob:` and unknown schemes stay with the fetcher: none reaches another host. `prepareIncludeStore`'s JSDoc is unchanged, because the published `.d.ts` carries it (stop condition 3) | `tests/unit/include-security.test.ts`, `tests/unit/stdlib-registry-prefetch.test.ts`; 8 new cases failed first |

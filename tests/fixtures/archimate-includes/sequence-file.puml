@@ -1,0 +1,5 @@
+@startuml
+!include <archimate/ArchimateSequenceDiagramSupport>
+participant B
+B -> B : x
+@enduml

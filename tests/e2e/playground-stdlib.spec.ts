@@ -35,17 +35,33 @@ const AWSLIB14_DIAGRAM = `@startuml
 SimpleStorageService(site, "www.insecurity.co", "")
 @enduml`;
 
-// archimate is registered (D1), but the include prefetch walk fails on the
-// relative include in Archimate.puml's dead `!if ($ARCH_LOCAL)` branch, so the
-// library draws its include error page (knowvah/plantuml-engine#228).
+// Archimate.puml names `themes/shared_style.puml` in its dead
+// `!if ($ARCH_LOCAL)` branch; the include prefetch walk must not request it
+// (knowvah/plantuml-engine#228).
 const ARCHIMATE_DIAGRAM = `@startuml
 !include <archimate/Archimate>
 archimate #LightGreen "Competency" as SMC <<strategy-resource>>
+@enduml`;
+const ARCHIMATE_DEAD_INCLUDE = 'themes/shared_style.puml';
+const ARCHIMATE_THEME_INCLUDE = '/shared_style.puml';
+
+// Oracle: tests/fixtures/archimate-includes/oracle/theme-only.svg draws `B`
+// for the same source.
+const ARCHIMATE_THEME_DIAGRAM = `@startuml
+!theme archimate-saturated from <archimate/themes>
+rectangle B
 @enduml`;
 
 // The C4 chunk: `c4.js` on the dev server (packages/stdlib/generated/c4.js),
 // `c4.<hash>.js` in a built site.
 const C4_CHUNK = /\/c4(\.[\w-]+)?\.js(\?|$)/;
+
+/** The path of every request `page` sends from here on. */
+function recordRequests(page: Page): string[] {
+  const requested: string[] = [];
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+  return requested;
+}
 
 test.describe('playground stdlib includes', () => {
   test.describe.configure({ timeout: TEST_TIMEOUT_MS });
@@ -114,9 +130,19 @@ test.describe('playground stdlib includes', () => {
     });
   }
 
-  // Needs a ruling on the include prefetch walk (knowvah/plantuml-engine#228).
-  test.fixme('draws an archimate bundle diagram', async ({ page }) => {
+  test('draws an archimate bundle diagram', async ({ page }) => {
+    const requested = recordRequests(page);
     await openWith(page, ARCHIMATE_DIAGRAM);
     await expect(drawnLabel(page, 'Competency')).toHaveCount(1);
+    expect(requested.filter((path) => path.endsWith(ARCHIMATE_DEAD_INCLUDE))).toEqual([]);
+  });
+
+  // A theme body resolves beside the diagram, so its relative include is
+  // requested once, and the theme's dead branch tolerates the miss.
+  test('draws a diagram with an archimate theme', async ({ page }) => {
+    const requested = recordRequests(page);
+    await openWith(page, ARCHIMATE_THEME_DIAGRAM);
+    await expect(drawnLabel(page, 'B')).toHaveCount(1);
+    expect(requested.filter((path) => path.endsWith(ARCHIMATE_THEME_INCLUDE))).toHaveLength(1);
   });
 });

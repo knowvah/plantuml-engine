@@ -1,0 +1,7 @@
+@startuml
+!theme archimate-handwriting from <archimate/themes>
+!include <archimate/Archimate>
+archimate #LightGreen "Competency" as SMC <<strategy-resource>>
+rectangle B
+SMC --> B : uses
+@enduml

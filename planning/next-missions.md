@@ -35,6 +35,16 @@ post-D7 measurements.
 
 ---
 
+## include-walk-bundle-relative (iwb) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #228; per-task history on the local tag `include-walk-bundle-relative/pre-squash`)
+
+`render()`, `renderPages()`, `renderAll()` and `prepareIncludeStore()` draw diagrams that include the `archimate` bundle, and so does the docs playground. The prefetch walk in `src/core/include-resolver.ts` now tracks whose folder a text's relative targets resolve in (`TextOrigin`). In a file reached by `!include <…>` they are skipped, because the jar looks them up inside the library, where no file exists (`InputFileStdlib#getParentFolder`). In a theme that the user's own text names with `!theme … from <…>` they are still fetched, because the jar looks them up beside the diagram (`EaterTheme#getNewImportedFiles`), but a miss no longer ends the walk early. Targets in the user's own text keep their typed errors. `tests/integration/archimate-includes.test.ts` pins 12 sources to the jar at 0 diffs through the async path. `$ARCH_LOCAL = %true()` with `Archimate.puml` still ends on an error page, as in the jar. Brief: `plans/include-walk-bundle-relative/`.
+
+Follow-ons:
+
+1. **Computed include targets** (`!include $p`) are fetched literally and reject, though the docs say they are skipped (#352).
+2. **A `<<$archimate/…>>` stereotype** loses its label or icon in class, object, class packages and sequence heads (#351, held behind #302 and #303).
+3. **The current-folder port** (#247) must reproduce both folder rules above; commented there with the citations.
+
 ## svg-dimension-style (sds) — DONE 2026-11-25 (one commit on `feature/parity-queue`, #193; per-task history on the local tag `svg-dimension-style/pre-squash`)
 
 `skinparam svgDimensionStyle false` drops the root `style`, `width` and `height` in the jar for every styled diagram: `TextBlockExporter.java:420` hands `skinParam.svgDimensionStyle()` to the SVG option with no diagram-type branch (`UgDiagram`/`NewpagedDiagram` call `styled`), and `SvgGraphics.java:795-799` writes the three attributes only when it is true. Only class and the unchromed description path returned the internal `SvgDimensionStyleFlag`. Now sequence (puma, teoz, `newpage`), state, activity and the chromed description path read `theme.svgDimensionStyle`, and the 13 klimt engines (timing, gantt, mindmap, wbs, salt, nwdiag, legacy activity, ebnf with regex, board, cheneer, wire, packetdiag, chart) read a new `svgDimensionStyle()` on their `SkinParam` port (`SkinParam.java:1216-1218`), for both the klimt option and the fragment. 47 authored probes in `tests/oracle/svg-conformance/svg-dimension-style.authored.test.ts`, all exact (23 gap rows, 11 controls, 13 push-forward: scale, dpi, handwritten, border, svginteractive, warning banner, dark mode, `FALSE`, a title). No verdict moved in any engine; d.ts byte-identical.
@@ -94,7 +104,7 @@ Follow-ons:
 
 1. ~~**Legacy `aws` v1** (the issue's own repro) is in no package~~: done 2026-12-13 by sa1 (#226), entry above; its e2e case is a `test`.
 2. **Jar-internal sprites and emoji** draw without artwork in the browser: `assetStore` is synchronous and nothing prefetches those assets (#227, D5 verdict "needed", measured 9/9/1 diffs → 0).
-3. **`archimate` via `render()`/`prepareIncludeStore`** errors: the prefetch walk fetches the relative include in `Archimate.puml`'s dead `!if ($ARCH_LOCAL)` branch and treats the failure as fatal (`src/core/include-resolver.ts:313`, `:364`). Ruling #228 on the walk's error contract. e2e `test.fixme`.
+3. ~~**`archimate` via `render()`/`prepareIncludeStore`** errors~~: done 2026-12-13 by iwb (#228), entry above; its e2e case is a `test`.
 
 ## state-note-embed (sne) — DONE 2026-11-17 (one commit on `feature/parity-queue`, #168; per-task history on the local tag `state-note-embed/pre-squash`)
 

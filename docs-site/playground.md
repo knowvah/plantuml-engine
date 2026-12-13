@@ -21,7 +21,7 @@ packages ship. Each bundle loads the first time a diagram names it.
 | Bundle | Package | Loaded as |
 | --- | --- | --- |
 | `C4` | `@knowvah/plantuml-stdlib` | one chunk |
-| `archimate` | `@knowvah/plantuml-stdlib` | one chunk; `Archimate.puml` itself shows an include error until [#228](https://github.com/knowvah/plantuml-engine/issues/228) is resolved |
+| `archimate` | `@knowvah/plantuml-stdlib` | one chunk |
 | `cloudinsight` | `@knowvah/plantuml-stdlib` | one chunk |
 | `cloudogu` | `@knowvah/plantuml-stdlib` | one chunk |
 | `bootstrap`, `bootstrap1.13.1` | `@knowvah/plantuml-stdlib` | one chunk |

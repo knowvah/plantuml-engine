@@ -1,0 +1,4 @@
+@startuml
+!include <archimate/themes/shared_style>
+rectangle B
+@enduml
