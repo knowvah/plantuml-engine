@@ -18,11 +18,9 @@ import type { ActivityAction, ActivityArrowLabel, ActivityNode, ActivityWhile } 
 import {
   RE_ARROW_LABEL,
   RE_ENDWHILE,
-  RE_SWIMLANE,
   RE_WHILE,
   isRefusal,
   matchesStopKeyword,
-  setCurrentSwimlane,
   swimlaneSpread,
   tryAssumeTransparent,
   type DispatchResult,
@@ -48,7 +46,8 @@ import { readMultilineActionBody } from './dispatch-multiline-body.js';
 import { extractLeadingCaseNotes, tryOpenSwitch } from './switch-dispatch.js';
 import { tryOpenGroup } from './group-dispatch.js';
 import { tryAction, tryPrefixedAction } from './action-dispatch.js';
-import { enterSwimlane, isInstructionHandler, manageSwimlaneStrategy } from './swimlane-strategy.js';
+import { isSwimlaneLine, trySwimlane, trySwimlane2 } from './swimlane-dispatch.js';
+import { isInstructionHandler, manageSwimlaneStrategy } from './swimlane-strategy.js';
 import { redirectNoteOntoGroup, redirectNoteOntoWhile, tryNoteMulti, tryNoteSingle } from './note-dispatch.js';
 import {
   tryAnnotation,
@@ -59,7 +58,6 @@ import {
   tryScale,
 } from './dispatch-common-commands.js';
 import { COLORS_REGEXP } from '../../core/klimt/color/ColorParser.js';
-import { colorOrNeutral } from '../../core/klimt/color/HColorSet.js';
 import {
   RE_TERMINAL,
   backColorSpread,
@@ -70,51 +68,6 @@ import {
   stereotypesSpread,
   innerColorsSpread,
 } from './dispatch-stereogroup.js';
-
-// ---------------------------------------------------------------------------
-// Swimlane header: |name| or |[#color]name|
-// ---------------------------------------------------------------------------
-/** `CommandSwimlane#executeArg`. @see net/sourceforge/plantuml/activitydiagram3/command/CommandSwimlane.java:94-101 */
-function trySwimlane(ctx: ParseContext, idx: number, line: string): DispatchResult | ParseRefusal | null {
-  const m = RE_SWIMLANE.exec(line);
-  if (m === null) return null;
-  // aepp-T1c: `ActivityDiagram3.java:86-91`.
-  const forbidden = enterSwimlane(ctx, idx);
-  if (forbidden !== null) return forbidden;
-  // `CommandSwimlane.java:63` `([^|]+)`, untrimmed: `Swimlanes#getOrCreate`
-  // (`Swimlanes.java:168-176`) matches it by exact `equals`, and
-  // `Swimlane.java:60` displays it verbatim.
-  const name = m[2]!;
-  // `CommandSwimlane.java:96-98`: `COLOR` goes through the throwing `getColor`; where the jar draws a `No such color`
-  // page, the lane stores the #143 neutral (`colorOrNeutral`, auc D1), never the raw token.
-  setCurrentSwimlane(ctx, name, m[1] === undefined ? undefined : colorOrNeutral(m[1]));
-  recordSwimlaneDisplay(ctx, name, line);
-  return { idx: idx + 1 };
-}
-
-/** Per-parse `|name|LABEL` displays, keyed by the parse's own context. */
-const SWIMLANE_DISPLAYS = new WeakMap<ParseContext, Map<string, string>>();
-
-/**
- * `LABEL ([^|]+)?` is everything after the closing `|` (it can hold no
- * `|`), passed raw -- leading space included -- to `Display.getWithNewlines`
- * and, when non-null, `setDisplay` on the lane; a later bare `|name|` leaves
- * the display unchanged.
- * @see net/sourceforge/plantuml/activitydiagram3/command/CommandSwimlane.java:65,97-98
- * @see net/sourceforge/plantuml/activitydiagram3/ftile/Swimlanes.java:163-164
- */
-function recordSwimlaneDisplay(ctx: ParseContext, name: string, line: string): void {
-  const label = line.trimEnd().slice(line.trimEnd().lastIndexOf('|') + 1);
-  if (label === '') return;
-  let displays = SWIMLANE_DISPLAYS.get(ctx);
-  if (displays === undefined) SWIMLANE_DISPLAYS.set(ctx, (displays = new Map<string, string>()));
-  displays.set(name, label);
-}
-
-/** The `|name|LABEL` displays recorded during this parse (empty if none). */
-export function swimlaneDisplaysOf(ctx: ParseContext): ReadonlyMap<string, string> {
-  return SWIMLANE_DISPLAYS.get(ctx) ?? new Map<string, string>();
-}
 
 // ---------------------------------------------------------------------------
 // start / stop / end / kill / detach / break
@@ -307,7 +260,9 @@ function tryArrowLabel(ctx: ParseContext, idx: number, line: string): DispatchRe
 // (it was already at the exact limit) -- see that file's own doc comment.
 
 const LINE_HANDLERS: readonly LineHandler[] = [
+  // `ActivityDiagramFactory3.java:108-109`.
   trySwimlane,
+  trySwimlane2,
   trySimpleKeyword,
   // `(X)` circled-spot connector: registered right after Start3/Stop3
   // upstream (`ActivityDiagramFactory3.java:144`) -- `trySimpleKeyword`
@@ -444,8 +399,10 @@ export function parseNodes(ctx: ParseContext, idx: number, stops: StopKeywords):
     // single-line `backward:LABEL;`, falling to its multiline reader,
     // swallowing following lines). A colon ANYWHERE means some command
     // owns that `;` -- bare keywords never contain one.
-    // `CommandArrow3`'s `(.*);` owns its own `;` (`CommandArrow3.java:61-65`).
-    if (!line.startsWith(':') && !line.includes(':') && line.endsWith(';') && !RE_ARROW_LABEL.test(line)) {
+    // `CommandArrow3`'s `(.*);` owns its own `;` (`CommandArrow3.java:61-65`),
+    // and a lane command has no `;?` leaf at all (`isSwimlaneLine`).
+    const ownsSemicolon = line.includes(':') || RE_ARROW_LABEL.test(line) || isSwimlaneLine(line);
+    if (line.endsWith(';') && !ownsSemicolon) {
       line = line.slice(0, -1).trimEnd();
     }
 

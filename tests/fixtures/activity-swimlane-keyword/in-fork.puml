@@ -1,0 +1,11 @@
+@startuml
+swimlane L1
+fork
+:a;
+fork again
+swimlane L2
+:b;
+end fork
+swimlane L1
+:c;
+@enduml

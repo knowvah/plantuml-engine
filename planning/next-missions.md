@@ -35,6 +35,21 @@ post-D7 measurements.
 
 ---
 
+## swimlane-keyword (swk) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #231; per-task history on the local tag `swimlane-keyword/pre-squash`)
+
+`swimlane [#colour] NAME [as LABEL]` draws lanes; it drew our error page before. `src/diagrams/activity/swimlane-dispatch.ts` holds both lane commands and one port of `ActivityDiagram3#swimlane`. The `|...|` form gained what it lacked from the same Java: two-colour gradients (`|#red|blue|L1|`), its trailing `;`, and line breaks in names and titles. `|#a|L1|`, `|#light blue|L1|` and `|#line:red|L1|` are error pages now, as in the jar. 86 authored rows in `tests/oracle/svg-conformance/activity-swimlane-keyword.authored.test.ts`: 66 at 0 diffs, 11 refused on both sides, 4 neutral (the jar errors on the colour), 5 open (#357, #358, #359). One corpus render moved, `zezaju-29-duni146`, still an error page. Brief: `plans/swimlane-keyword/`.
+
+Follow-ons, all filed `queue:ready`:
+
+1. **#357**: a `partition` or `switch` that is the whole diagram is missing from the jar's trailing special lane, and a `switch` in a later lane draws its case boxes in the earlier lanes too. One mechanism: a shape drawn outside `ug.draw(Ftile)` (`Swimlanes#drawWhenSwimlanes`).
+2. **#358**: lanes with no instruction draw a 0 by 0 page here. The jar draws the empty lanes.
+3. **#359**: `\l` and `\r` lose their alignment in a lane title, and do not break the line in an `if` condition (`Display#getWithNewlines`). `label-newlines.ts` is a second, partial copy of that method.
+
+Not filed, from the review:
+
+- Code review: `npm run codeql` fails on `js/bad-tag-filter` at `tests/unit/core/svek/svek-edge-sametail-comment.test.ts:16`, on the base (journal row 11). Revisit before the next push: fix it or dismiss it on GitHub.
+- An activity refusal is numbered one line lower than the jar's, so it can tie with the sequence engine's and lose the error page to it (row `late`). See `.agent-notes/swk-render-hash-scope.md`.
+
 ## else-when-colour (ewc) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #230; per-task history on the local tag `else-when-colour/pre-squash`)
 
 A branch's own arrow colour, written in its parens, colours the connection from the condition to that branch: `else (-[#red]-> no)` on a two-branch `if`, and `elseif (y?) then (-[#red]-> yes)` under `!pragma useVerticalIf true`. `withBranchInColor` (`layout/conditional-builder-arrows.ts`) ports `Branch#getInColor` (`Branch.java:163-175`) in one place, and the three builders that upstream calls it from use it. An empty last `elseif` branch of a vertical `if` also takes its trailing arrow's colour. 36 authored rows in `tests/oracle/svg-conformance/activity-branch-colour.authored.test.ts`: 33 at 0 diffs, one neutral (the jar errors on the colour), two open (#353, #355). No corpus render moved. Brief: `plans/else-when-colour/`.

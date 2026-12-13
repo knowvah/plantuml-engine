@@ -1,0 +1,6 @@
+@startuml
+swimlane #FFF0
+:a;
+swimlane L2
+:b;
+@enduml

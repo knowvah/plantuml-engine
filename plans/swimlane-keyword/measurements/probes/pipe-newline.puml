@@ -1,0 +1,6 @@
+@startuml
+|My\nlane|
+:a;
+|L2|Two\nlines
+:b;
+@enduml

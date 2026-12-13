@@ -1,0 +1,6 @@
+@startuml
+|L1|
+:a;
+|L2|cc\rdddd
+:b;
+@enduml

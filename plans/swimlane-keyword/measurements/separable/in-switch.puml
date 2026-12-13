@@ -1,0 +1,10 @@
+@startuml
+|L1|
+switch (x?)
+case (1)
+:a;
+case (2)
+|L2|
+:b;
+endswitch
+@enduml

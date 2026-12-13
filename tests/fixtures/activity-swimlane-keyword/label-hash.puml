@@ -1,0 +1,6 @@
+@startuml
+swimlane #red L1 as #blue X
+:a;
+swimlane L2
+:b;
+@enduml

@@ -326,7 +326,7 @@ export interface PlacementInput {
    *  `activity-klimt-compress` T3. */
   readonly baseY: number;
   readonly theme: Theme;
-  /** `|name|LABEL` displays keyed by lane name (`ast.swimlaneDisplays`). */
+  /** Lane displays from either lane command, keyed by lane name (`ast.swimlaneDisplays`). */
   readonly laneDisplays?: Readonly<Record<string, string>> | undefined;
   /** The walk's own reservations; lane-tagged ones take their lane's delta
    *  (`swimlane-reservation-lane.ts`). */
@@ -426,8 +426,8 @@ function measureLanes(input: MeasureLanesInput): {
   return { widths: computeLaneWidths(extents, titleWidths, min), min, specialTitleWidth };
 }
 
-/** Each lane's placement delta and geometry, carrying its `|name|LABEL`
- *  display (`Swimlanes.java:163-164`). */
+/** Each lane's placement delta and geometry, carrying its display where
+ *  it is not its name (`Swimlanes.java:164-165`). */
 function laneGeosOf(
   laneNames: readonly string[],
   origins: ReadonlyMap<string, { readonly delta: number; readonly geo: SwimlaneGeo }>,

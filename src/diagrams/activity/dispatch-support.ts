@@ -23,25 +23,6 @@ import { LINE_STYLE } from '../../core/link-style-regex.js';
 // ---------------------------------------------------------------------------
 
 /**
- * Matches a swimlane header: `|name|` or `|#color|name|` (optionally
- * followed by a trailing `|label|`, parsed but dropped -- this port has
- * no separate swimlane display-label slot, same "parsed not drawn"
- * scope as {@link RE_SWIMLANE}'s sibling constants below). Group 1 (add2
- * T3i, family O): the `#color` segment, INCLUDING its leading `#`, same
- * convention {@link RE_ACTION}'s own trailing `(#\w+)` group uses --
- * `node.color` reaches `resolvePaint` with the `#` still attached.
- * @see net/sourceforge/plantuml/activitydiagram3/command/CommandSwimlane.java:60-68
- *   -- `"\\|"`, `ColorParser.exp6()` (`(?:(COLOR)\|)?`), `SWIMLANE
- *   ([^|]+)`, `"\\|"`, `LABEL ([^|]+)?`. The previous `|[#color]name|`
- *   bracket form matched no upstream `Command` at all -- `cakeca-72-
- *   kara622`/`cejupe-34-muti621` (T2e) both use the real pipe-delimited
- *   `|#LightBlue|REL|` shape.
- * @see net/sourceforge/plantuml/activitydiagram3/ftile/Swimlanes.java:332-340
- *   -- `drawU`'s per-lane background rect, read via `swimlane.getColors()`.
- */
-export const RE_SWIMLANE = /^\|(?:(#[^|]+)\|)?([^|]+)\|(?:[^|]+)?\s*$/;
-
-/**
  * `Stereogroup.optionalStereogroup()` (`stereo/Stereogroup.java:69-72`,
  * `(<<[^<>]+>>(?:[%s]*<<[^<>]+>>)*)`): group 2 of both constants below is the
  * WHOLE stereogroup, read by `dispatch-stereogroup.ts#stereogroupStereotype`.
@@ -393,11 +374,13 @@ export interface ParseContext {
   currentSwimlane: string | undefined;
   /** aepp-T1c: `ActivityDiagram3#swimlaneStrategy`, see `swimlane-strategy.ts`. */
   swimlaneStrategy: SwimlaneStrategy | undefined;
-  /** O (add2 T3i): `|#color|name|`'s background, keyed by lane name --
+  /** O (add2 T3i): a lane's background, from either lane command, keyed by lane name --
    *  `Swimlanes.java:160-161` (`setSpecificColorTOBEREMOVED(BACK, color)`)
    *  updates it on every occurrence that carries a color, never cleared
    *  by a later color-less switch to the same lane. */
   swimlaneColors: Map<string, string>;
+  /** A lane's display where it is not its name, keyed by lane name (`Swimlane#getDisplay`). */
+  swimlaneDisplays: Map<string, string>;
   /** title/caption/legend/header/footer/mainframe chrome (mission G0b/T6),
    *  mutated in place by `matchAnnotationCommand` during `parseNodes`. */
   annotations: DiagramAnnotations;

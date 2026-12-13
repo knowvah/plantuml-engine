@@ -73,8 +73,8 @@ Key command files:
 | `CommandBreak.java` | `break` — exits the enclosing while |
 | `CommandGoto.java` | `goto label` |
 | `CommandLabel.java` | `label label` |
-| `CommandSwimlane.java` | `\|lane\|` or `\|=lane\|` (first lane) |
-| `CommandSwimlane2.java` | `\|#color\|lane\|` (lane with color) |
+| `CommandSwimlane.java` | `\|lane\|`, `\|#color\|lane\|`, either with a title after it (`\|lane\|title`) |
+| `CommandSwimlane2.java` | `swimlane [#color] lane [as title]` |
 | `CommandLink3.java` | Hyperlink `[[url]]` on an action |
 | `CommandCircleSpot3.java` | `<&icon>` — OpenIconic spot on action |
 

@@ -146,7 +146,7 @@ const NEUTRAL: Readonly<Record<string, NeutralRow>> = {
   'act-arrow-norank': { jar: NO_SUCH_COLOR },
   'act-arrow-bold-unknown': { jar: NO_SUCH_COLOR },
   'act-arrow-fork': { jar: NO_SUCH_COLOR },
-  // 2026-11-22 auc T1: `|#zzblue|L1|`, `CommandSwimlane.java:98`. Neutral since auc T2b (`node-dispatch.ts#trySwimlane`).
+  // 2026-11-22 auc T1: `|#zzblue|L1|`, `CommandSwimlane.java:98`. Neutral since auc T2b (`swimlane-dispatch.ts#swimlane`).
   // A single lane is never drawn, so its colour has no site; T2b authored the two-lane rows, the colour on the first
   // lane and on a later one.
   'act-swimlane': {

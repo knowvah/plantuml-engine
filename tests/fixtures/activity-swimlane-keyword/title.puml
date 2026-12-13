@@ -1,0 +1,9 @@
+@startuml
+title T
+swimlane L1
+start
+:a;
+swimlane L2
+:b;
+stop
+@enduml

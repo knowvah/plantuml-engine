@@ -1,0 +1,8 @@
+@startuml
+|L1|
+partition p {
+:a;
+|L2|
+:b;
+}
+@enduml

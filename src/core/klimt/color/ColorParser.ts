@@ -16,8 +16,13 @@ import type { HColorSet } from './HColorSet.js';
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/ColorParser.java:41-112
  */
 
-/** @see ColorParser.java:43 */
-export const COLOR_REGEXP = String.raw`#\w+[-\\|/]?\w+`;
+/**
+ * Upstream's `#\w+[-\\|/]?\w+`, with its optional separator written as two alternatives. Both take the same texts in
+ * the same order of preference. Upstream's form can split a run of `n` word characters in `n` ways, so an anchored
+ * pattern around it took 5 s to refuse `|#` and 100,000 letters.
+ * @see ColorParser.java:43
+ */
+export const COLOR_REGEXP = String.raw`#(?:\w+[-\\|/]\w+|\w{2,})`;
 
 /** @see ColorParser.java:45 */
 export const PART2 =

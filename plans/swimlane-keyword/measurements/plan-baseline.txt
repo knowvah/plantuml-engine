@@ -1,0 +1,98 @@
+# measure.mts over probes/, 2026-12-13. base: f0e54e60d. T2 and T3: the /tmp prototype after each task.
+# E = our error page. `late`: the jar also errors (its message is unknown to the tool).
+
+row                     jar               base    T2    T3  final
+alone                   draws               5E    5E     4  OPEN
+alone-two               draws              27E   27E     5  OPEN
+colour                  draws              43E   43E     0  ZERO
+colour-gradient         draws              44E   44E     0  ZERO
+colour-gradient-pipe    draws              44E   44E     0  ZERO
+colour-hex              draws              43E   43E     0  ZERO
+colour-kept             draws              49E   49E     0  ZERO
+colour-later            draws              49E   49E     0  ZERO
+colour-nospace          draws              43E   43E     0  ZERO
+colour-only             Syntax Error?       7E    7E    42  NEUTRAL
+colour-only-valid       draws              43E   43E     0  ZERO
+colour-pipe-name        No such color       7E    7E    41  NEUTRAL
+in-fork                 draws              49E   49E     0  ZERO
+in-if                   draws              57E   57E     0  ZERO
+in-note                 draws              58E   58E     0  ZERO
+in-partition            draws              52E   52E     3  OPEN
+in-repeat               draws              50E   50E     0  ZERO
+in-switch               draws              56E   56E     3  OPEN
+in-while                draws              50E   50E     0  ZERO
+indented                draws              43E   43E     0  ZERO
+label                   draws              43E   43E     0  ZERO
+label-align             draws              56E   56E     1  OPEN
+label-changed           draws              49E   49E     0  ZERO
+label-colour            draws              43E   43E     0  ZERO
+label-creole            draws              56E   56E     0  ZERO
+label-double-backslash  draws              43E   43E     0  ZERO
+label-hash              draws              50E   50E     0  ZERO
+label-kept              draws              49E   49E     0  ZERO
+label-missing           draws              43E   43E     0  ZERO
+label-newline           draws              50E   50E     0  ZERO
+label-newline-colour    draws              50E   50E     0  ZERO
+label-semicolon         draws              43E   43E     0  ZERO
+label-twice             draws              43E   43E     0  ZERO
+label-upper-as          draws              43E   43E     0  ZERO
+late                    draws              25E   25E   25E  ERROR
+late-arrow              draws              43E   43E     0  ZERO
+mixed                   draws              56E   56E     0  ZERO
+mixed-colour            draws              49E   49E     0  ZERO
+mixed-label             draws              56E   56E     0  ZERO
+name-case               draws              43E   43E     0  ZERO
+name-colon              draws              43E   43E     0  ZERO
+name-glued              Syntax Error?       5E    5E    5E  ERROR
+name-inner-spaces       draws              43E   43E     0  ZERO
+name-keyword            draws              43E   43E     0  ZERO
+name-newline            draws              50E   50E     0  ZERO
+name-newline-again      draws              56E   56E     0  ZERO
+name-newline-label      draws              43E   43E     0  ZERO
+name-none               Syntax Error?       5E    5E    5E  ERROR
+name-pipe               Syntax Error?       5E    5E    5E  ERROR
+name-quoted             draws              43E   43E     0  ZERO
+name-semicolon          draws              43E   43E     0  ZERO
+name-spaces             draws              43E   43E     0  ZERO
+name-unicode            draws              43E   43E     0  ZERO
+one                     draws              21E   21E     0  ZERO
+one-trailing-colour     draws              21E   21E     0  ZERO
+one-trailing-unknown    draws              21E   21E     0  ZERO
+one-unknown             No such color       7E    7E    21  NEUTRAL
+pipe-colour-name        draws                0     0     0  ZERO
+pipe-colour-part2       Syntax Error?       41    7E    7E  ERROR
+pipe-colour-short       Syntax Error?       41    7E    7E  ERROR
+pipe-colour-words       Syntax Error?       41    7E    7E  ERROR
+pipe-gradient           draws                0     0     0  ZERO
+pipe-gradient-pipe      draws              44E     0     0  ZERO
+pipe-name-semicolon     draws                3     0     0  ZERO
+pipe-newline            draws               49     0     0  ZERO
+pipe-semicolon          draws               17     0     0  ZERO
+styled                  draws              43E   43E     0  ZERO
+three-colours           draws              56E   56E     0  ZERO
+three-empty-tail        draws              57E   57E     0  ZERO
+three-head              draws              50E   50E     0  ZERO
+title                   draws              43E   43E     0  ZERO
+trailing-colour-two     draws              43E   43E     0  ZERO
+two                     draws              43E   43E     0  ZERO
+two-unknown             No such color       9E    9E    41  NEUTRAL
+upper                   draws              43E   43E     0  ZERO
+variable                draws              43E   43E     0  ZERO
+
+base  rows 76 zero 2 jarError 10 neutral 2 invalid 0 oursError 68
+T2    rows 76 zero 6 jarError 10 neutral 0 invalid 0 oursError 70
+T3    rows 76 zero 60 jarError 10 neutral 3 invalid 0 oursError 7
+
+separable/, base:
+action-align           jar draws          ours draws diffs 0 neutral false
+alone-two              jar draws          ours draws diffs 5 neutral false
+alone                  jar draws          ours draws diffs 4 neutral false
+if-align               jar draws          ours draws diffs 46 neutral false
+in-partition           jar draws          ours draws diffs 3 neutral false
+in-switch              jar draws          ours draws diffs 3 neutral false
+partition-after        jar draws          ours draws diffs 0 neutral false
+partition-cross        jar draws          ours draws diffs 3 neutral false
+pipe-align             jar draws          ours draws diffs 41 neutral false
+start-only-two         jar draws          ours draws diffs 0 neutral false
+switch-same            jar draws          ours draws diffs 87 neutral false
+rows 11 zero 3 jarError 0 neutral 0 invalid 0 oursError 0

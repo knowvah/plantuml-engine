@@ -1,0 +1,6 @@
+@startuml
+swimlane "My lane"
+:a;
+swimlane L2
+:b;
+@enduml

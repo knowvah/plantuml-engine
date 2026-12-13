@@ -1,0 +1,8 @@
+@startuml
+swimlane A\nB
+:a;
+swimlane L2
+:b;
+swimlane A\nB
+:c;
+@enduml

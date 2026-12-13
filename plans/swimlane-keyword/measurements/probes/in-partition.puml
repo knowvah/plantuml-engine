@@ -1,0 +1,8 @@
+@startuml
+swimlane L1
+partition p {
+:a;
+swimlane L2
+:b;
+}
+@enduml

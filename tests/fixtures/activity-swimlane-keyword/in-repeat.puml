@@ -1,0 +1,9 @@
+@startuml
+swimlane L1
+repeat
+swimlane L2
+:b;
+swimlane L1
+repeat while (x?) is (yes)
+:d;
+@enduml
