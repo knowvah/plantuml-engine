@@ -1,7 +1,7 @@
 /**
  * The `<bundle/thing>` stdlib resolution seam.
  *
- * `IncludeExecutor#load` reaches `IncludeStore#getPumlResource` (the optional
+ * `IncludeExecutor#open` reaches `IncludeStore#getPumlResource` (the optional
  * method declared in `IncludeStore.ts`) only once a plain `get()` key lookup
  * has already missed for a `<bundle/thing>` target -- this module is what
  * builds that optional method faithfully, from the vendored bundle data the

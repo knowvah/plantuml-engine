@@ -126,7 +126,7 @@ describe('makeNodeFsFetcher — absolute targets', () => {
     const fetcher = makeNodeFsFetcher(BASE, readFile, identityRealpath);
     const err = (await fetcher('/etc/passwd').catch((e: unknown) => e)) as IncludeResolveError;
     expect(err).toBeInstanceOf(IncludeResolveError);
-    expect(err.message).toBe("!include path '/etc/passwd' escapes the base directory '/base/dir'");
+    expect(err.message).toBe("!include path '/etc/passwd' escapes the base directory");
     expect(readFile).not.toHaveBeenCalled();
   });
 });
@@ -158,7 +158,7 @@ describe('makeNodeFsFetcher — symlinks (real filesystem)', () => {
   it('rejects a file symlink inside basePath that points outside it', async () => {
     const err = (await makeNodeFsFetcher(base)('leak.puml').catch((e: unknown) => e)) as IncludeResolveError;
     expect(err).toBeInstanceOf(IncludeResolveError);
-    expect(err.message).toBe(`!include path 'leak.puml' escapes the base directory '${base}'`);
+    expect(err.message).toBe("!include path 'leak.puml' escapes the base directory");
   });
 
   it('rejects a path through a directory symlink that points outside basePath', async () => {
@@ -181,6 +181,7 @@ describe('makeNodeFsFetcher — symlinks (real filesystem)', () => {
     const err = (await makeNodeFsFetcher(base)('nope.puml').catch((e: unknown) => e)) as IncludeResolveError;
     expect(err).toBeInstanceOf(IncludeResolveError);
     expect(err.url).toBe('nope.puml');
-    expect(err.message).toMatch(/^Failed to read !include 'nope\.puml': ENOENT/);
+    expect(err.message).toBe("Failed to read !include 'nope.puml': ENOENT");
+    expect(err.cause).toMatchObject({ code: 'ENOENT' });
   });
 });

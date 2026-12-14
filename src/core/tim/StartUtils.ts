@@ -1,12 +1,13 @@
 /**
- * The two directive probes `DiagramExtractor` needs: is this line a
- * `@start...` / `@end...` (or the backslash spelling, `\startuml`)?
+ * What a line says of the diagram block around it: `@start...` / `@end...`
+ * (or the backslash spelling, `\startuml`), the pause family, and the comment
+ * prefix before an `@start`.
  *
  * Scope guard: upstream's `StartUtils` is a 200-line grab-bag. Ported here are
  * the directive probes `DiagramExtractor` and `splitRawBlocks` need —
  * start/end, and the pause family (`@pause` / `@unpause` / `!exit` /
- * `@append`). `beforeStartUml`, the filename patterns and `@start` argument
- * parsing still have no caller and are not ported.
+ * `@append`) — and `beforeStartUml`, for `UncommentReadLine`. The filename
+ * patterns and `@start` argument parsing have no caller and are not ported.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/utils/StartUtils.java
  */
@@ -45,6 +46,31 @@ function startsWithDirectiveKeyword(text: string, from: number, keyword: string)
     return text.startsWith(keyword, start);
   }
   return false;
+}
+
+/** @see ~/git/plantuml/.../utils/StartUtils.java#isWordOrTilde */
+const RE_WORD_OR_TILDE = /[~_\p{L}\p{Nd}]/u;
+
+/**
+ * What stands before `@start` on this line, when that is neither a word nor a `<tag>`'s text: the comment prefix
+ * (` * `, `// `) of a diagram kept in a source file. `undefined` is upstream's `null`.
+ * @see ~/git/plantuml/.../utils/StartUtils.java#beforeStartUml
+ */
+export function beforeStartUml(s: string): string | undefined {
+  let inside = false;
+  for (let i = 0; i < s.length; i++) {
+    if (startsWithDirectiveKeyword(s, i, 'start')) return s.substring(0, i);
+
+    // That probe skips the blanks from `i` on, so it answers the same for each of them. Upstream repeats it.
+    while (isJavaWhitespaceAt(s, i) && i + 1 < s.length && isJavaWhitespaceAt(s, i + 1)) i++;
+
+    const c = s.charAt(i);
+    if (inside) {
+      if (c === '>') inside = false;
+    } else if (c === '<') inside = true;
+    else if (RE_WORD_OR_TILDE.test(c)) return undefined;
+  }
+  return undefined;
 }
 
 /** @see ~/git/plantuml/.../utils/StartUtils.java#isEndDirective */

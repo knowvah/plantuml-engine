@@ -1,0 +1,4 @@
+@startuml
+!include lib/nope.iuml
+A->B
+@enduml

@@ -35,6 +35,18 @@ post-D7 measurements.
 
 ---
 
+## include-resolution (icr) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #237 with #247, #241 and #352; per-task history on the local tag `include-resolution/pre-squash`)
+
+`!include`, `!includesub`, `!import`, `!theme` and `puml.read` find a file as the jar does: in the folder of the file that names it, then in each imported archive. `src/core/nio/PathSystem.ts` is a port of upstream's class over the synchronous store, and the interpreter and the prefetch walk (`src/core/include-prefetch-walk.ts`, split out of `include-resolver.ts`) share it, so the two look in the same places. The fetcher is asked for the first key of each place only. An include is remembered by file and selector, so `lib.iuml!0` and `lib.iuml!1` both draw, and a selector that matches no block is an error. A computed target (`!include $path`) no longer rejects `render()` when the store holds the file. The key of a nested relative include changed: `b.iuml` named in `lib/a.iuml` is `lib/b.iuml`. `tests/integration/include-resolution.test.ts` holds 105 cases against the jar in three ways (`renderSync` with a store, `render()` with a store, `render()` with a fetcher): 99, 99 and 91 agree (both draw at 0 diffs, or both draw an error page). No survey row changed. Brief: `plans/include-resolution/`.
+
+Follow-ons, all filed:
+
+1. **#360** (`queue:held`, blocked by #237): a selector is a regular expression in the jar (`DiagramExtractor#checkUid`).
+2. **#361** (`queue:ready`): a line that ends in `\` in an included file without `@start` is merged after preprocessing (`UmlSource#loadInternal`).
+3. **#364** (`queue:ready`): a setting and a declaration are ordered wrongly across an include.
+4. **#362** (`needs-ruling`): `render()` rejects a file that includes itself, with a typed error that is public API. The jar skips the second include.
+5. **#363** (`needs-ruling`): the jar always fails on `!includesub https://…!X`. We draw it.
+
 ## negative-zero-numbers (nzn) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #234; per-task history on the local tag `negative-zero-numbers/pre-squash`)
 
 An SVG number that rounds to zero from below prints `0`, never `-0`. `trimZeros` in `src/core/svg-format.ts` was the older upstream version, without the last test of `StringUtils.java:639-642`. Of 19139 renders, two changed, both `kenari-17-dajo806` (`colors Chocolate`), and only from `-0` to `0`. `compareSvg` sees the two as equal, so the refusal sweep now reads the numeric attributes of each of its renders (`test-results/dot-cache` and `oracle/goldens/svg-*`) as text and rejects the token (`tests/helpers/svg-negative-zero.ts`), with no allowlist. No survey row changed, and d.ts is byte-identical. Brief: `plans/negative-zero-numbers/`.

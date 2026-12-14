@@ -1,0 +1,6 @@
+@startuml
+---
+k: v
+---
+Alice -> Bob : one
+@enduml

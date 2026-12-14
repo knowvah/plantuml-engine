@@ -1,0 +1,4 @@
+@startuml
+!$p = "a.iuml"
+!include $p
+@enduml

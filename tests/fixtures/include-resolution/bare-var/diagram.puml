@@ -1,0 +1,4 @@
+@startuml
+!lib = "lib"
+!include lib/a.iuml
+@enduml

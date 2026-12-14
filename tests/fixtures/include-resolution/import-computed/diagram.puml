@@ -1,0 +1,5 @@
+@startuml
+!$z = "arch"
+!import $z.zip
+!include x.iuml
+@enduml

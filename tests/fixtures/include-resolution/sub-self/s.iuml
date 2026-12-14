@@ -1,0 +1,7 @@
+!startsub X
+participant X
+!endsub
+!startsub Y
+participant Y
+!includesub s.iuml!X
+!endsub

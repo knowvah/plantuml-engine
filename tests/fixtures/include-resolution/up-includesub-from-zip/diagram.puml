@@ -1,0 +1,4 @@
+@startuml
+!import archive.zip
+!includesub lib/s.iuml!X
+@enduml

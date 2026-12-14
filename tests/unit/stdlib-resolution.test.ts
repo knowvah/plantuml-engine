@@ -4,7 +4,7 @@
  * Three layers, each pinned here:
  *   1. `stdlibStore()` / `resolvePumlResource` -- the Stdlib.java:98-114 key
  *      semantics table (case, `.puml` stripping, first-slash split, aliasing).
- *   2. `withStdlib()` + `IncludeExecutor#load` -- the wiring: a supplied store
+ *   2. `withStdlib()` + `IncludeExecutor#open` -- the wiring: a supplied store
  *      is consulted BEFORE `StdlibNotBundledError`, the `!`-suffix split still
  *      runs first (so `<x!SUB>` never reaches the stdlib branch), and there is
  *      no include-once dedup for the stdlib form.
@@ -128,7 +128,7 @@ describe('stdlibStore().getPumlResource -- key semantics', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2. Wiring: withStdlib() + IncludeExecutor#load consults the store BEFORE
+// 2. Wiring: withStdlib() + IncludeExecutor#open consults the store BEFORE
 //    throwing StdlibNotBundledError.
 // ---------------------------------------------------------------------------
 
@@ -263,7 +263,7 @@ describe('renderSync() end-to-end with a host-supplied stdlib bundle', () => {
 // base carrying no bundle keys, so the gate rejected every store built for
 // precisely this purpose and `render()` produced an error card.
 //
-// Both channels are now consulted, in `IncludeExecutor#load`'s order: exact key
+// Both channels are now consulted, in `IncludeExecutor#open`'s order: exact key
 // first, then the stdlib seam.
 // ---------------------------------------------------------------------------
 
@@ -298,7 +298,7 @@ describe('render() end-to-end with a host-supplied stdlib bundle', () => {
 
   it('an exact-key hit still wins, with no getPumlResource on the store at all', async () => {
     // A host keying '<bundle/thing>' directly is a supported pattern
-    // (`IncludeExecutor#load`'s doc comment). MapIncludeStore implements no
+    // (`IncludeExecutor#open`'s doc comment). MapIncludeStore implements no
     // `getPumlResource`, so this proves the exact-key channel is independent.
     const store = new MapIncludeStore({ '<fake/thing>': 'class Included' });
     expect('getPumlResource' in store).toBe(false);

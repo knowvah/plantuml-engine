@@ -1,0 +1,7 @@
+/*
+ * @startuml
+ * !startsub X
+ * participant A
+ * !endsub
+ * @enduml
+ */

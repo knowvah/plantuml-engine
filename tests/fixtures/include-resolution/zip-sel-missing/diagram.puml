@@ -1,0 +1,5 @@
+@startuml
+!import arch.zip
+!include two.iuml!9
+A->B
+@enduml

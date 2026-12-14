@@ -1,0 +1,6 @@
+@startuml
+!definelong INC(file)
+!include file
+!enddefinelong
+INC(a.iuml)
+@enduml

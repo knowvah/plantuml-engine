@@ -1,0 +1,4 @@
+@startuml
+!includesub lib/s.iuml!X
+!include c.iuml
+@enduml

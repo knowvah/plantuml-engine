@@ -5,6 +5,8 @@ import { EaterIncludeDef } from '../../../../src/core/tim/EaterIncludeDef.js';
 import { EaterIncludeSprites } from '../../../../src/core/tim/EaterIncludeSprites.js';
 import { EaterIncludesub } from '../../../../src/core/tim/EaterIncludesub.js';
 import { EaterStartsub } from '../../../../src/core/tim/EaterStartsub.js';
+import { PathSystem } from '../../../../src/core/nio/PathSystem.js';
+import { EMPTY_INCLUDE_STORE } from '../../../../src/core/tim/IncludeStore.js';
 import { EaterTheme } from '../../../../src/core/tim/EaterTheme.js';
 import { EaterException } from '../../../../src/core/tim/EaterException.js';
 import { StringLocated } from '../../../../src/core/tim/StringLocated.js';
@@ -92,7 +94,7 @@ describe('EaterStartsub', () => {
 
 describe('EaterTheme', () => {
   it('parses a plain theme name', () => {
-    const e = new EaterTheme(new StringLocated('!theme cerulean', LOC));
+    const e = new EaterTheme(new StringLocated('!theme cerulean', LOC), EMPTY_INCLUDE_STORE, new PathSystem());
     e.analyze(identity, new TMemoryGlobal());
     expect(e.getName()).toBe('cerulean');
     expect(e.getRealName()).toBe('cerulean');
@@ -100,7 +102,11 @@ describe('EaterTheme', () => {
   });
 
   it('parses a theme name with a "from" clause', () => {
-    const e = new EaterTheme(new StringLocated('!theme mytheme from /path/to/dir', LOC));
+    const e = new EaterTheme(
+      new StringLocated('!theme mytheme from /path/to/dir', LOC),
+      EMPTY_INCLUDE_STORE,
+      new PathSystem(),
+    );
     e.analyze(identity, new TMemoryGlobal());
     expect(e.getName()).toBe('mytheme');
     expect(e.getFrom()).toBe('/path/to/dir');

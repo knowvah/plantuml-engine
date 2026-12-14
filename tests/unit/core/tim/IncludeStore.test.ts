@@ -111,6 +111,30 @@ describe('IncludeNotFoundError', () => {
   it('names the directive it came from', () => {
     expect(new IncludeNotFoundError('x', '!includesub').message).toContain('!includesub');
   });
+
+  it('gives the reason that the prefetch met, and not the advice to call render()', () => {
+    const failure = new Error('HTTP 503');
+    const err = new IncludeNotFoundError('$p', '!include', { keys: ['lib/$p'], prefetched: true, failure });
+    expect(err.message).toBe(
+      "Cannot resolve !include '$p': it is not in the IncludeStore.\n" +
+        'Looked up as: lib/$p.\nFetching it failed: HTTP 503',
+    );
+    expect(err.cause).toBe(failure);
+    const messageFor = (reason: unknown): string =>
+      new IncludeNotFoundError('x', '!include', { keys: ['x'], failure: reason }).message;
+    expect(messageFor('gone')).toContain('Fetching it failed: gone');
+    expect(messageFor({ status: 503 })).toContain('Fetching it failed: the fetcher gave no reason');
+  });
+
+  it('tells a caller of render() to supply a name that it could not read', () => {
+    const err = new IncludeNotFoundError('a b', '!include', { keys: ['lib/a b'], prefetched: true });
+    expect(err.message).toBe(
+      "Cannot resolve !include 'a b': it is not in the IncludeStore.\n" +
+        'Looked up as: lib/a b.\nrender() fetched none of these: it computes no name that it reads, ' +
+        'and fetches nothing for a text of your own store. For this one, ' +
+        "pass options.includeStore with an entry for 'lib/a b'.",
+    );
+  });
 });
 
 describe('StdlibNotBundledError', () => {

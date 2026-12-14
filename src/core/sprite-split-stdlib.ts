@@ -47,8 +47,8 @@
  * 1,085,342 B source file: the prefetch walk scans the diagram for `<$name>`
  * references (`sprite-prefetch.ts#scanSpriteNames`), unions them with
  * `RenderOptions.sprites` (ADR-5b, threaded through the walk as a
- * `PrefetchWalk`-constant, exactly like `registry` -- see
- * `include-resolver.ts#PrefetchWalk`), and fetches only those fragments.
+ * `Walk`-constant, exactly like `registry` -- see
+ * `include-prefetch-walk.ts#Walk`), and fetches only those fragments.
  *
  * The alias walk and the resource/sprite dispatch that consumes the marker
  * live in `stdlib-content.ts`, which is where the prefetch walk calls in.

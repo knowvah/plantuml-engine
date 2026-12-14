@@ -109,6 +109,63 @@ describe('prefetch — security profile gate', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  // The jar resolves these hosts through DNS and refuses them. `fetch` reads each one as the loopback address.
+  it.each([
+    'https://0x7f.0.0.1/x',
+    'https://0x7f.1/x',
+    'https://localhost./x',
+    'https://local\thost.//x',
+    'http://localhost:80/x.puml',
+    '//0x7f.1/x',
+  ])('refuses another spelling of an internal address: %j', async (target) => {
+    for (const securityProfile of [SecurityProfile.LEGACY, SecurityProfile.INTERNET]) {
+      const fetcher = vi.fn().mockResolvedValue('');
+      const err = (await prepareIncludeStore(`!include ${target}`, { fetcher, securityProfile }).catch(
+        (e: unknown) => e,
+      )) as Error;
+      expect(err.message).toBe(blocked(target, securityProfile));
+      expect(fetcher).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each(['//example.com/x.puml', 'https:example.com/x.puml', 'HTTPS://example.com/x.puml'])(
+    'holds %s to SANDBOX and to the allowlist, in a nested folder too',
+    async (target) => {
+      const asked = async (securityProfile: SecurityProfile, urlAllowlist: string[]): Promise<string[]> => {
+        const fetcher = vi.fn(async (t: string) => Promise.resolve(t === 'lib/a.iuml' ? `!include ${target}` : 'ok'));
+        await prepareIncludeStore('!include lib/a.iuml', { fetcher, securityProfile, urlAllowlist }).catch(
+          () => 'blocked',
+        );
+        return fetcher.mock.calls.map(([t]) => t);
+      };
+      const allowed = ['https://example.com/'];
+
+      expect(await asked(SecurityProfile.SANDBOX, allowed)).toEqual(['lib/a.iuml']);
+      expect(await asked(SecurityProfile.ALLOWLIST, ['https://example.org/'])).toEqual(['lib/a.iuml']);
+      expect(await asked(SecurityProfile.ALLOWLIST, allowed)).toEqual(['lib/a.iuml', target]);
+    },
+  );
+
+  // In the diagram it names another host. Joined to a folder it is the odd name of a file, as it is to the jar.
+  it('takes a nested path with backslashes for a file', async () => {
+    const fetcher = vi.fn(async (t: string) => Promise.resolve(t === 'lib/a' ? '!include \\\\h.example\\x' : 'ok'));
+    await prepareIncludeStore('!include lib/a', { fetcher, securityProfile: SecurityProfile.SANDBOX });
+    expect(fetcher.mock.calls).toEqual([['lib/a'], ['lib/\\\\h.example\\x']]);
+  });
+
+  it('reads an entry of the allowlist as `fetch` would read it', async () => {
+    const options = { securityProfile: SecurityProfile.ALLOWLIST, urlAllowlist: ['https://example.com/é/'] };
+    const ask = async (url: string): Promise<string> =>
+      prepareIncludeStore(`!include ${url}`, { ...options, fetcher: async () => Promise.resolve('ok') }).then(
+        (store) => store.get(url) ?? '',
+        (e: unknown) => (e as Error).message,
+      );
+    const climbing = 'https://example.com/é/../x';
+
+    expect(await ask('https://example.com/é/x')).toBe('ok');
+    expect(await ask(climbing)).toBe(blocked(climbing, 'ALLOWLIST'));
+  });
+
   it('hands an allowed protocol-relative target to the fetcher verbatim', async () => {
     const target = '//example.com/x.puml';
     const fetcher = vi.fn().mockResolvedValue('ok');

@@ -1,0 +1,4 @@
+@startuml
+!import arch.zip
+!include lib/../x.iuml
+@enduml

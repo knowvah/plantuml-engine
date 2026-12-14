@@ -1,0 +1,4 @@
+@startuml
+skinparam participantBackgroundColor #FF0000
+!include lib.iuml
+@enduml

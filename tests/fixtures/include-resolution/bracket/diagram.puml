@@ -1,0 +1,4 @@
+@startuml
+!include [x]
+A->B
+@enduml

@@ -21,13 +21,13 @@
  *      `IncludeStore.ts` and `IncludeExecutor.ts`.
  *   2. RETIRED (cdd4-T7b): `!theme` withheld the executed theme's skinparam /
  *      style output; it now reaches the result list at the directive's
- *      position, as upstream's does (`TContext.java:737-743`).
+ *      position, as upstream's does (`TContext.java:1006-1010`).
  *   3. Ambient I/O and non-determinism reach the builtins only through the
  *      injected `TimEnvironment` seam.
  *   4/5. RETIRED (unwind-U3): `!undefine` was accepted as an `!undef` alias
  *      that also dropped a like-named macro. Upstream has `!undef` only
  *      (`TLineType.java:87`) and it removes a variable only (`TContext.java:
- *      497-500` -> `EaterUndef.java:48-54`).
+ *      679-682` -> `EaterUndef.java:48-54`).
  *
  * (SI6 RETIRED the former divergence 3 -- "a call to a known function name that
  * no overload's arity can cover passes through as literal text". It cited the
@@ -105,7 +105,7 @@ export class TContext implements TContextInterface {
   constructor(options: TContextOptions = {}) {
     const env = options.env ?? createDefaultTimEnvironment();
     this.includeExecutor = new IncludeExecutor(this.subs, options.includeStore);
-    this.themeExecutor = new ThemeExecutor(options.includeStore);
+    this.themeExecutor = new ThemeExecutor(options.includeStore, () => this.includeExecutor.pathSystem);
     this.addStandardFunctions(env);
     this.python = new TContextPython({
       context: this,
@@ -187,7 +187,7 @@ export class TContext implements TContextInterface {
       }
       return undefined;
     } catch (e) {
-      // TContext.java:258-261
+      // TContext.java:259-261
       throw e instanceof EaterException ? this.python.withPythonHint(e) : e;
     }
   }
@@ -316,14 +316,8 @@ export class TContext implements TContextInterface {
    * PLANTUML-TS DIVERGENCE 1 (see file header): the four directives that reach
    * outside the source resolve through the sync `IncludeStore` seam, not the
    * filesystem. `IncludeExecutor` holds the state upstream keeps on `TContext`
-   * for them (`filesUsedCurrent`, the path system); the dispatch order below is
+   * for them (`includedCurrent`, the path system); the dispatch order below is
    * upstream's own (`executeOneLineNotSafe`).
-   *
-   * `TContext.java:661`'s `ReadFilterMergeLines` wrap on the `!includesub`
-   * reader (this method's `INCLUDESUB` branch) lives at
-   * `IncludeExecutor.ts#executeIncludesub` now, alongside the file read it
-   * wraps -- `executeInclude` / `executeIncludeDef` are NOT wrapped, matching
-   * upstream (see that method's comment).
    */
   private executeIncludeDirective(memory: TMemory, s: StringLocated, type: TLineType): boolean {
     if (type === 'INCLUDESUB') this.includeExecutor.executeIncludesub(this, memory, s);
@@ -335,7 +329,7 @@ export class TContext implements TContextInterface {
     return true;
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:588-604 `addPlain` */
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:588-603 `addPlain` */
   private addPlain(memory: TMemory, s: StringLocated): void {
     // "!!text" is the text "!text" (section 8 of PYTHON_PREPROCESSOR.md)
     const tmp = this.applyFunctionsAndVariablesInternal(memory, this.python.withBangUnescaped(s));
@@ -353,7 +347,7 @@ export class TContext implements TContextInterface {
     this.applyFunctionsAndVariablesInternal(memory, s);
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:497-500 */
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:679-682 */
   private executeUndef(memory: TMemory, s: StringLocated): void {
     new EaterUndef(s).analyze(this, memory);
   }
@@ -473,7 +467,7 @@ export class TContext implements TContextInterface {
    * The first line of the diagram, `@startuml` included. Upstream reads it as {@link StringLocated.toString}
    * writes it, after its "(SL) " prefix: the first blank is the one of the prefix, so the whole line is
    * returned. Java `Optional<String>` -> `string | undefined`.
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:1264-1286 `getXargs` at b066ee08c
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:1265-1285 `getXargs` at b066ee08c
    */
   getXargs(): string | undefined {
     const first = this.resultList[0];

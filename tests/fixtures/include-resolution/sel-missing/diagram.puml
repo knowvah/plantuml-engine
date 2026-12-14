@@ -1,0 +1,4 @@
+@startuml
+!include lib.iuml!5
+A->B
+@enduml

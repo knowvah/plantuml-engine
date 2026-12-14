@@ -467,10 +467,11 @@ function rootLocation(line: StringLocated): LineLocation | undefined {
 /**
  * Each result line's place in the DOCUMENT (the block's own lines, which the
  * first line -- `@start...` -- belongs to): its own position; an included
- * line's `!include` position (the root of its chain); and for a `!theme`'s
- * lines, which have no document root (`ThemeUtils` reads a theme parentless,
- * `ThemeUtils.java:140-174`), the last document position before them -- the
- * `!theme` line's place in execution order, which is what a `<style>`
+ * line's `!include` position (the root of its chain); and for lines that have
+ * no document root, the last document position before them. Those are a
+ * `!theme`'s (`ThemeUtils` reads a theme parentless, `ThemeUtils.java:180-241`),
+ * and those of an included block or stdlib file (`DiagramDetector.java`). That
+ * is the directive's place in execution order, which is what a `<style>`
  * block's `stylePositions` entry is compared against (G2 N39).
  */
 function documentPositions(lines: readonly StringLocated[]): (number | undefined)[] {

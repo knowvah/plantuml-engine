@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2863 modules · 9462 exported names.
+2872 modules · 9494 exported names.
 
 ## `src/`
 
@@ -89,11 +89,12 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `graph-layout.ts` | `CARDINALITY_FONT_SIZE`, `LayoutInputEvent`, `setLayoutInputObserver`, `enterNestedDiagramLayout`, `exitNestedDiagramLayout`, `layoutGraph`, `DotInputNode`, `DotInputNodeShape`, `DotInputEdge`, `DotInputCluster`, `DotInputGraph`, `DotInputTogether`, `DotLayoutResult` |  |
 | `graph-layout.types.ts` | `DotInputNodeShape`, `DotInputPortRow`, `DotInputNode`, `DotInputEdge`, `DotInputCluster`, `DotInputTogether`, `DotInputGraph`, `DotLayoutResult` |  |
 | `image-provider.ts` | `ImageFetchResult`, `ImageProvider` | Injectable fetch seam for remote images (`<img:http(s)://…>`, `<img src=…>`). |
-| `include-resolver-errors.ts` | `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `blockedUrlError`, `includeTimeoutError`, `CircularIncludeError` | The include seam's error types, split out of `include-resolver.ts` (which sits at the repo's 500-line cap) and re-exported from it unchanged. |
+| `include-prefetch-walk.ts` | `WalkSources`, `walkIncludes` | The walk that fills the {@link IncludeStore} before the synchronous interpreter runs (`include-resolver.ts`). |
+| `include-resolver-errors.ts` | `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `blockedUrlError`, `includeTimeoutError`, `noFileError`, `tooDeepError`, `tooManyFilesError`, `CircularIncludeError` | The include seam's error types, split out of `include-resolver.ts` (which sits at the repo's 500-line cap) and re-exported from it unchanged. |
 | `include-resolver-node.ts` | `ReadFileFn`, `RealpathFn`, `makeNodeFsFetcher` |  |
 | `include-resolver-timeout.ts` | `withIncludeTimeout` | Bounding one include fetch by time -- the port of upstream's `Future#get(SecurityUtils.getSecurityProfile().getTimeout(), MILLISECONDS)` around every URL read (`security/SURL.java:357-358`, :402, :438). |
 | `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore` | The ASYNC half of the include seam. |
-| `include-targets.ts` | `Target`, `targetOf`, `networkUrlOf`, `TextOrigin`, `isRelative`, `stdlibOrigin` | Which targets a line names for the include prefetch walk, and how each one resolves: its folder ({@link TextOrigin}) and whether it leaves the page ({@link networkUrlOf}). |
+| `include-targets.ts` | `isComputed`, `Target`, `TextScan`, `scanText`, `networkUrlOf`, `isRelative` | What a text names, for the include prefetch walk (`include-prefetch-walk.ts`): the files that it includes, the archives that it imports, and whether a target leaves the page ({@link networkUrlOf}). |
 | `internal-emoji-store.ts` | `INTERNAL_EMOJI_ASSET_PREFIX`, `internalEmojiAssetKey`, `InternalEmojiStore`, `EmojiArtworkResolver`, `emojiArtworkResolverFor`, `internalEmojiStoreFrom` | The Twemoji artwork half of `<:name:>` emoji rendering. |
 | `internal-render-options.ts` | `InternalRenderOptions`, `isJarCompatibleStyleInput`, `withJarCompatibleStyleInput`, `clockOfOptions`, `sourceDescriptionOf`, `withSourceDescription`, `withClock`, `randomOfOptions`, `withRandom`, `injectedSeamsOf` |  |
 | `internal-sprite-store.ts` | `INTERNAL_SPRITE_ASSET_PREFIX`, `internalSpriteAssetKey`, `InternalSpriteStore`, `readPng`, `internalSpriteStoreFrom`, `matchJarSpriteLine` | `SpriteImage.fromInternal` (java `klimt/sprite/SpriteImage.java:100-128`) — the jar-internal `/sprites/**` bundle, ported onto ADR-2's synchronous asset channel (`plans/s1l-tail-fix/decisions.md`). |
@@ -165,7 +166,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `sprite-registry.ts` | `SpriteRegistry`, `createSpriteRegistry`, `addSprite`, `surfaceSpriteWarnings`, `getSprite`, `getAllSpriteNames`, `spriteDimsLookupFor`, `getSpriteMonochrome`, `isSpriteColor4096`, `getSpriteColor4096`, `getSpriteImage`, `getSpriteSvg` | `SpriteRegistry` — the per-diagram sprite map and its lookup seams, split out of `sprite-commands.ts` (which owns the sprite-DEFINITION grammar) purely to keep that file under this repo's 500-line module cap; the same split precedent as `op |
 | `sprite-split-stdlib.ts` | `SpriteSplitManifest`, `SpriteNotBundledError`, `spriteSplitNamesOf`, `spriteSplitStdlib`, `assembleSpriteSplitContent` | si11b T4 -- per-sprite stdlib bundle registration, and the prefetch-side assembly it enables. |
 | `state-style-facts.ts` | `withStateNameFont`, `stateNameFontSizeOf`, `withStateShadowing` | The merged state style's `Shadowing` (smc T4c) and name `FontSize`. |
-| `stdlib-content.ts` | `stdlibContentFor` | Resolving a `<bundle/thing>` include target to its CONTENT, for the prefetch walk's third channel (`include-resolver.ts#prefetchInner`). |
+| `stdlib-content.ts` | `stdlibContentFor` | Resolving a `<bundle/thing>` include target to its CONTENT, for the prefetch walk's third channel (`include-prefetch-walk.ts#bundledContent`). |
 | `stereotype-decoration.ts` | `GuillemetPair`, `DEFAULT_GUILLEMET`, `wrapGuillemet`, `hasMultipleLabel`, `splitStereotypeLabels`, `splitStereotypeStyleTags`, `CircledCharDecoration`, `parseCircledCharDecoration`, `CircledSpriteDecoration`, `parseCircledSpriteDecoration`, `DEFAULT_CIRCLED_CHARACTER_FONT_SIZE`, `resolveBadgeRadius` | stereotype-decoration.ts — the port of `StereotypeDecoration#buildComplex` (`~/git/plantuml/src/main/java/net/sourceforge/plantuml/stereo/ StereotypeDecoration.java:143-182`): how a `<<...>>` run splits into the label(s) a diagram DISPLAYS |
 | `string-utils-arrow.ts` | `manageArrowForCuca`, `getArrowDirection`, `getQueueDirection` | The arrow helpers of `StringUtils` that the cuca link commands share: `manageArrowForCuca`, `getArrowDirection`, `getQueueDirection`. |
 | `string-utils-trim.ts` | `isTrimmable`, `trin`, `trim2` | The trims of `StringUtils`: `isTrimmable`, `trin`, `trim2`. |
@@ -957,6 +958,16 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `latex-atom.ts` | `LatexAtomLike`, `RollbackLayout`, `rollbackLayout`, `rollbackSvgText`, `drawLatexAtom`, `latexAtomDimension` | The size of a creole `<math>`/`<latex>` atom for the engines that read the data-oriented `CreoleAtom` instead of building an `AtomMath`: upstream reaches `ScientificEquationSafe#getDimension` from every engine through the same `StripeLatex` |
 | `ScientificEquationSafe.ts` | `DEFAULT_FOREGROUND`, `DEFAULT_BACKGROUND`, `rollbackDimension`, `drawRollback`, `ScientificEquationSafe` | ScientificEquationSafe — upstream: math/ScientificEquationSafe.java. |
 
+## `src/core/nio/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `NFolder.ts` | `InputFile`, `NFolder`, `isLibraryFolder`, `ROOT`, `HOME`, `PARENT_SEGMENT`, `climbsOut`, `normalizeSegments`, `parentFrom` | A folder that paths are looked up in, and the file that such a lookup names. |
+| `NFolderRegular.ts` | `RegularFile`, `NFolderRegular` | A folder beside the diagram. |
+| `NFolderStdlib.ts` | `NFolderStdlib` | A folder inside a stdlib library, reached by `!include <lib/x>`. |
+| `NFolderZip.ts` | `NFolderZip` | A folder inside an archive that `!import` registered. |
+| `PathSystem.ts` | `FoundFile`, `firstHeld`, `PathSystem` | Where a path named by `!include`, `!includesub`, `!import`, `!theme` or `puml.read` is looked up: in the current folder, then in each archive that `!import` registered. |
+
 ## `src/core/objectdiagram/`
 
 | Module | Exports | Purpose |
@@ -1139,6 +1150,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
+| `fetch-gate.ts` | `isFetchOk` | The access decision for a url that the host's `fetch` opens. |
 | `SecurityProfile.ts` | `SecurityProfile`, `DEFAULT_SECURITY_PROFILE`, `allowDotSvg`, `getTimeout` | Upstream's `SecurityProfile` -- the parts that govern network access. |
 | `SecurityUtils.ts` | `ignoreThisLink`, `withAllowJavascriptInLink` | The link-filtering half of upstream's `SecurityUtils`. |
 | `SURL.ts` | `isUrlOk` | The access decision of upstream's `SURL` -- which URL a diagram may open. |
@@ -1428,7 +1440,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `DiagramExtractor.ts` | `extractDiagram` | `!include file.puml` where the included file is itself a full `@startuml ... |
+| `DiagramExtractor.ts` | `ExtractedDiagram`, `extractDiagram` | `!include file.puml` where the included file is itself a full `@startuml ... |
 | `Eater.ts` | `Eater`, `ParseException` | Character-cursor base class for every TIM directive parser (`!procedure`, `!function`, `!if`, `!foreach`, ...). |
 | `EaterAffectation.ts` | `EaterAffectation` | `!$var = <expr>` (and `!local`/`!global $var = <expr>`, `!$var ?= <expr>` conditional assignment). |
 | `EaterAffectationDefine.ts` | `EaterAffectationDefine` | `!define $var <rest of line>` -- a simple-form global assignment whose value is the rest of the line after functions/variables are applied (distinct from `EaterLegacyDefine`'s multi-arg `!define name(args) body` form). |
@@ -1454,12 +1466,12 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `EaterOption.ts` | `OptionKey`, `optionKeyDefaultValue`, `EaterOption` | `!option <key> [<value>]`. |
 | `EaterReturn.ts` | `EaterReturn` | `!return <expr>`. |
 | `EaterStartsub.ts` | `EaterStartsub` | `!startsub <name>`. |
-| `EaterTheme.ts` | `Theme`, `readThemeWithYamlHeader`, `getFilename`, `themeStoreKey`, `loadTheme`, `EaterTheme` | `!theme <name>` (optionally `from <path>`), and the theme load behind it. |
+| `EaterTheme.ts` | `Theme`, `getFilename`, `themeStoreKey`, `loadTheme`, `EaterTheme` | `!theme <name>` (optionally `from <path>`), and the theme load behind it. |
 | `EaterUndef.ts` | `EaterUndef` | `!undef <varname>`. |
 | `EaterWhile.ts` | `EaterWhile` | `!while <expr>`. |
 | `FunctionsSet.ts` | `FunctionsSet` | The TIM function registry: every builtin, every `!procedure` / `!function` / legacy `!define` / `!definelong`, plus the pending-function state machine the `CodeIterator*` chain drives while collecting a multi-line body. |
 | `IncludeExecutor.ts` | `IncludeExecutor` | `TContext#executeInclude` / `#executeIncludesub` / `#executeIncludeDef` / `#executeImport` -- the four directives that reach OUTSIDE the source being interpreted. |
-| `IncludeStore.ts` | `IncludeStore`, `stdlibPathOf`, `stdlibBundleOf`, `MapIncludeStore`, `EMPTY_INCLUDE_STORE`, `IncludeError`, `IncludeNotFoundError`, `StdlibNotBundledError` | The sync include seam. |
+| `IncludeStore.ts` | `IncludeStore`, `DIRECTIVE`, `IncludeDirective`, `isUrlTarget`, `stdlibPathOf`, `stdlibBundleOf`, `MapIncludeStore`, `EMPTY_INCLUDE_STORE`, `IncludeError`, `IncludeNotFoundError`, `FailedLookup`, `PrefetchedStore`, `isPrefetched`, `StdlibNotBundledError` | The sync include seam. |
 | `index.ts` | `LineLocation`, `TLineType`, `StringLocated`, `EaterException`, `TMode`, `TVariableScope`, `lazzyParse`, `TFunctionType`, `isLegacyTFunctionType`, `TFunctionArgument`, `TFunctionSignature`, `Trie`, `TrieImpl`, `ExecutionContexts`, `ExecutionContextIf`, `ExecutionContextWhile`, `ExecutionContextForeach`, `TMemory`, `TMemoryGlobal`, `TMemoryLocal`, `TContext`, `TFunction`, `TWarning`, `TPreprocessingOptionStore`, `TPreprocessingArtifact`, `TFunctionImpl`, `FunctionsSet`, `PreprocessingArtifact`, `TContextImpl`, `TContextOptions`, `getFromLineInternal`, `EaterDeclareProcedure`, `EaterFunctionCall`, `Eater`, `StringEater`, `VariableManager`, `EaterAffectation`, `EaterAffectationDefine`, `EaterAssert`, `EaterDeclareReturnFunction`, `EaterDumpMemory`, `EaterElseIf`, `EaterForeach`, `eaterForeachSize`, `EaterIf`, `EaterIfdef`, `EaterIfndef`, `EaterImport`, `EaterInclude`, `PreprocessorIncludeStrategy`, `EaterIncludeDef`, `EaterIncludeSprites`, `EaterIncludesub`, `EaterLegacyDefine`, `EaterLegacyDefineLong`, `EaterLog`, `EaterOption`, `OptionKey`, `optionKeyDefaultValue`, `EaterReturn`, `EaterStartsub`, `EaterTheme`, `EaterUndef`, `EaterWhile`, `* from ./iterator/index.js` | Barrel for `tim/`'s memory / scoping / function model (SI5a batch 2a) and the `CodeIterator` chain + `Eater*` directive parsers (SI5a batch 2b). |
 | `LineLocation.ts` | `LineLocation` | Where a line of source came from: its 0-based position, the resource that produced it, and — for a line pulled in by `!include` — the location of the `!include` line that pulled it. |
 | `LineLocationImpl.ts` | `LineLocationImpl` | The only `LineLocation` implementation, exactly as upstream: an immutable `(description, parent, position)` triple whose `oneLineRead()` returns the NEXT position rather than mutating. |
@@ -1473,7 +1485,8 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `PythonRunner.ts` | `DiagramStrings`, `PythonRunnerInit`, `EaterExceptionMessage`, `PythonRunner` | The Python state of one diagram. |
 | `ReadFilterMergeLines.ts` | `endsWithBackslash`, `mergeEndingBackslashLines` | Trailing-`\` line continuation: a source line ending in a bare `\` merges with the NEXT physical line, before `@start`/`@end` block splitting or command dispatch sees the document. |
 | `ReadLineReader.ts` | `SOURCE_STRING_DESCRIPTION`, `SOURCE_BLOCK_DESCRIPTION`, `readLines` | Raw text -> the `StringLocated` list the interpreter executes. |
-| `StartUtils.ts` | `isStartDirective`, `isEndDirective`, `isPauseDirective`, `isUnpauseDirective`, `isExit`, `possibleAppend` | The two directive probes `DiagramExtractor` needs: is this line a `@start...` / `@end...` (or the backslash spelling, `\startuml`)? |
+| `ReadLineWithYamlHeader.ts` | `WithYamlHeader`, `readWithYamlHeader` | A theme, and an included text, without the YAML header that may open it. |
+| `StartUtils.ts` | `isStartDirective`, `beforeStartUml`, `isEndDirective`, `isPauseDirective`, `isUnpauseDirective`, `isExit`, `possibleAppend` | What a line says of the diagram block around it: `@start...` / `@end...` (or the backslash spelling, `\startuml`), the pause family, and the comment prefix before an `@start`. |
 | `stdlib-folders.ts` | `JAR_STDLIB_FOLDERS` | The stdlib folder names the jar ships -- one `stdlib/<name>/info.spm` resource per folder, the file `Stdlib`'s constructor opens first (`Stdlib.java:84-95` -> `SpmChannel#getInternalInputStream`, `SpmChannel.java:69-72`). |
 | `stdlib-path.ts` | `StdlibPathParts`, `splitStdlibPath` | `Stdlib.java`'s stdlib-path key transform, in one place. |
 | `stdlib-sprite-compile.ts` | `StdlibSpriteLineShape`, `JAR_STDLIB_LINKS`, `stdlibSpriteLineShapes`, `compileStdlibSpriteLine`, `markStdlibSprites`, `foldStdlibSprites` | The compiled form the jar's stdlib holds a sprite in. |
@@ -1501,6 +1514,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `Trie.ts` | `Trie` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/Trie.java |
 | `TrieImpl.ts` | `TrieImpl` | A character trie used to find the longest declared variable/function name starting at a given position in a source line (`$` sigils and all) -- the "longest match" lookup that lets `!$foo` and `!$foobar` coexist without one shadowing the ot |
 | `TVariableScope.ts` | `TVariableScope`, `lazzyParse` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TVariableScope.java |
+| `UncommentReadLine.ts` | `uncommentLines` | Removes the comment prefix of a diagram that is kept inside the comments of another language: the text before `@start` is dropped from every line that begins with it. |
 | `VariableAlias.ts` | `alias`, `resolveKey`, `getAliased` | A variable written with or without its leading dollar is the same variable: `!foo = 1` and `!$foo = 2` set one variable, which keeps the spelling it was created with. |
 | `VariableManager.ts` | `VariableManager` | Resolves `$varname` references inline within a source line, including JSON field/index-access suffixes (`$obj.field`, `$arr[0]`). |
 

@@ -400,15 +400,16 @@ external runtime dependency, as dot-engine (EPL-2.0) does.
 **Upstream:** `!include`/`!import` resolve local files, URLs, and the
 PlantUML stdlib inline during preprocessing.
 
-**This port (updated — see the two sections below):** URL-based
-`!include` resolves through `prepareIncludeStore()`/`options.fetcher`
-(`src/core/include-resolver.ts`, `docs-site/guide/api.md`'s "include-resolver
-seam"), gated by `RenderOptions.securityProfile`. PlantUML's bundled stdlib
+**This port (updated — see the two sections below):** `!include` and
+`!import` resolve a path as the jar does, in an include store that the host or
+`prepareIncludeStore()`/`options.fetcher` fills (`src/core/include-resolver.ts`,
+`docs-site/guide/api.md`'s "include-resolver seam"). A url is gated by
+`RenderOptions.securityProfile`. PlantUML's bundled stdlib
 (`!include <bundle/thing>`) resolves once a host supplies bundle data —
 mission SI5b, see "`!include <bundle/thing>` is a typed error, not a silent
-skip" below; this library still vendors no stdlib content itself. There is
-still **no built-in local-filesystem `!include` resolver** — a Node host
-supplies its own `options.fetcher` reading from `node:fs` for that. The
+skip" below; this library still vendors no stdlib content itself. The
+**default fetcher still reads no files** — a Node host supplies its own
+`options.fetcher` reading from `node:fs` for that. The
 `!procedure`/`!function` macro family (TIM subsystem) is in scope and
 being ported.
 
@@ -624,25 +625,50 @@ anyway, a variable-built include path (`!include $path`) was inexpressible, and
   never fetched, because the jar looks it up inside the library under the file's
   own path (`InputFileStdlib#getParentFolder`), and no vendored library has a file
   there. A caller's `fetcher` is therefore not asked for it, whichever registry
-  supplied the file: name the file as `<bundle/path>`, or put it in
-  `options.includeStore`. In a theme that the diagram's own text names with
-  `!theme … from <…>` it is fetched, because the jar looks it up beside the diagram
-  (`EaterTheme#getNewImportedFiles`), but a miss is not an error. If a live branch
-  does need the file, the interpreter reports it, as the jar does. This follows the
+  supplied the file: name the file as `<bundle/path>`. In a theme that the
+  diagram's own text names with `!theme … from <…>` it is fetched, because the jar
+  looks it up in the folder of the `!theme` line (`EaterTheme#getNewImportedFiles`),
+  but a miss is not an error. If a live branch does need the file, the interpreter
+  reports it, as the jar does. This follows the
   jar on the JVM. Upstream's browser build keeps the host's files out of reach of a
   bundled theme (`TContext#executeTheme`, `withoutHostFiles()`), so there the same
-  include is never requested.
-- **The converse limit:** a target the scan cannot see statically — `!include
-  $path` where `$path` is computed, or an include inside a `!procedure` body
-  invoked with computed arguments — is not prefetched. Supply those through
-  `options.includeStore` directly.
-- **No relative-path resolution.** Upstream re-bases the current directory on the
-  including file's folder. Store keys are the include target verbatim; a host
-  fetcher owns whatever path policy it wants (`include-resolver-node.ts` already
-  does, and sandboxes to a base directory). It is asked only for the targets that
-  the first bullet above lets through, and not for one that the security profile
-  refuses. The profile also judges a target such as `//host/x`, which upstream opens
-  as a file, because `fetch` resolves it to another host.
+  include is never requested. A body (`!procedure`, `!startsub`) runs in the folder
+  of its caller, so a target in one is requested there as well as in the folder of
+  its own file, and is a miss only when no folder has it.
+- **The converse limit:** the scan computes nothing. A target that holds a
+  `$variable`, a `%function()`, or a word that some text gives a meaning to
+  (`!define LIB lib`) is requested as it is written, because it may be a plain
+  path, and a failure is left to the interpreter. So `!include $path` draws when
+  `options.includeStore` holds the file that `$path` names, and is an error page
+  otherwise. The same holds for a relative target when the argument of an `!import`
+  is computed. A file that only `puml.read` names is not requested at all.
+- **A store key is the path from the diagram's folder.** A relative target
+  resolves in the folder of the file that names it, then in each imported archive,
+  through a port of upstream's `PathSystem` (`src/core/nio/PathSystem.ts`):
+  `!include ../c.puml` in `lib/a.puml` is the key `c.puml`. A target in the diagram
+  itself keeps its key as written (`./a.puml`), and its normalised path (`a.puml`)
+  also answers. A url, and a name with a scheme of the host's own (`repo:x`), is its
+  own key wherever it is written. Before 0.3 the key of every target was its text as
+  written, so `!include ../c.puml` in `lib/a.puml` was `../c.puml`. That key no longer
+  answers.
+- **The fetcher is asked for the first key of each place, and for no other.** So
+  `./a.puml` in the diagram is asked for as `./a.puml`, never as `a.puml`. A target
+  may have several places: its own folder, those of its callers, and each archive
+  (`arch.zip/a.puml`). They are tried in order until one answers, so a rejection of
+  the earlier ones is normal. Nothing is asked for that the bullets above leave out,
+  or that the security profile refuses. The profile also judges a target such as `//host/x`, which
+  upstream opens as a file, because `fetch` resolves it to another host. The folder
+  lists of the `plantuml.include.path` and `java.class.path` properties are not
+  ported: a library has neither.
+- **An error comes after every request has settled.** An archive that a later text
+  imports may hold the file that is missing, so the walk reports the first failure in
+  document order, at the end. A request that hangs delays that to the timeout of the
+  security profile. Upstream stops at the first failure.
+- **The walk stops 100 files deep, and at 1000 files.** A server that answers every
+  path would otherwise never end a file that names itself in a subfolder, and a file
+  that names two such files doubles the requests at each level. Files of a stdlib
+  bundle do not count. Upstream has no limit; it stops at the first file that is
+  missing.
 
 ### `!include <bundle/thing>` is a typed error, not a silent skip
 
@@ -747,20 +773,30 @@ ported") and `.agent-notes/cdd-T25.md`, which traced the same finding from the
 
 The payload is now `UImageSvg#getSvg` plus the `SvgGraphics#svgImage` wrapper (`UImageSvg.java:65-146`; `SvgGraphics.java:1015-1029`; `src/core/klimt/shape/UImageSvg.ts`), byte-identical in structure to the jar's; the nested bytes are this port's own render of the nested diagram and differ only where that engine differs at top level. (The 42x42 slot was an instrument artefact of the deterministic oracle, retired by oracle seam #3 / lgm-T1e; the `<text>` spot letter in nested class diagrams is a seam artefact, verified 2026-11-06 (scr-T2a): the oracle's nested export takes `stringBounder.getFileFormat()` (`EmbeddedDiagram.java:130,171`), which the seam bounder reports as `SVG_DETERMINISTIC` (`FileFormat.java:185-191`), so `DriverCenteredCharacterSvg.java:65-69` writes a monospace `<text>`; the stock jar draws the spot as a glyph `<path>`, the same path this port draws, which differs from the stock one only as the top-level class spot does (two coordinates 0.001 apart and a trailing space, within `compareSvg`'s normalization).)
 
-### `!includedef` reads the store; `!import` registers a lookup prefix
+### `!includedef` reads the store; `!import` does not check that the archive exists
 
 **Upstream:** `!includedef NAME` pulls the named definition out of the
 `DefinitionsContainer` — the `@startuml(id=NAME)` blocks of whichever *file set*
-the CLI is processing. `!import PATH` adds a folder or zip to the `PathSystem`
-and **throws `Cannot import`** when the path does not exist.
+the CLI is processing. `!import PATH` adds a zip to the `PathSystem`
+and **throws `Cannot import`** when the path does not exist, or is a folder
+(`TContext.java:799-811`).
 
 **This port:** `!includedef NAME` resolves through the include seam, keyed by
-`NAME`. `!import PATH` registers `PATH` as a **key prefix** that later `!include`s
-are also tried against, and never throws.
+`NAME`. `!import PATH` finds the archive as upstream does, in the folder of the
+file that names it and then beside the diagram. The port reads no zip file: a host
+puts each entry in the store under the path of the archive and then its own,
+`arch.zip/lib/a.puml`, with the entry name normalised (no `.`, no `..`, forward
+slashes). Within an archive a path resolves in the entry's folder, then from the
+root of each archive, and never outside it. An import of a url or of a stdlib path
+throws, as the jar does. One of a missing archive does not: what it would have
+served is then missing at the `!include`. One of a folder does not throw either, and
+the folder then serves its files as an archive would: `!import lib` and
+`!include a.puml` draw `lib/a.puml`, where the jar draws an error page. Nor does one
+of a name with a scheme of the host's own (`repo:arch.zip`), which is left out.
 
 **Why:** this port is handed one source string, not a file set, so there is no
-`DefinitionsContainer`; and there is no filesystem to check an import path
-against. **Category:** limitation.
+`DefinitionsContainer`; and the store cannot tell that a path is missing, or is a
+folder. **Category:** limitation.
 
 ### ~~Orphan `!else` / `!elseif` / `!endif` are ignored~~ — RETIRED (SI6, 2026-07-13)
 
@@ -897,6 +933,10 @@ JVM jar's default — this project's oracle). Three differences:
   may not use Node's, so only the lexical checks run. A host *name* resolving
   to an internal address passes `LEGACY`/`INTERNET`; servers rendering
   untrusted source should use `ALLOWLIST` or `SANDBOX` (README, "Security").
+  A name that is itself another spelling of an address is refused, as the lookup
+  would have it: `fetch` reads `https://0x7f.0.0.1/`, `https://localhost./` and a
+  host with a tab in it as the loopback address, so a url must pass both as it is
+  written and as `fetch` requests it (`src/core/security/fetch-gate.ts`).
 - **The scheme test is case-insensitive** (`HTTP://…` is gated too), because
   `fetch` would honor it; upstream treats such a target as a file path.
 - **No `BAD_HOSTS` back-off** (`SURL.java:346-367`, a failing host refused for

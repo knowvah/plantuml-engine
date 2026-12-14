@@ -7,10 +7,12 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { prepareIncludeStore, renderSync } from '../../../../src/index.js';
+import { PathSystem } from '../../../../src/core/nio/PathSystem.js';
 import { loadTheme } from '../../../../src/core/tim/EaterTheme.js';
 import { EMPTY_INCLUDE_STORE, MapIncludeStore, type IncludeStore } from '../../../../src/core/tim/IncludeStore.js';
 import { withStdlib } from '../../../../src/core/tim/StdlibStore.js';
 import { themeStore, withThemes, type ThemePackage } from '../../../../src/core/tim/ThemeStore.js';
+import { ZZ_THEME_FILE } from '../../../helpers/include-literals.js';
 
 const ZZ_BACKGROUND = '#123456';
 const zzSource = (bg: string): string => `---\nname: zz\n---\nskinparam backgroundColor ${bg}\n`;
@@ -51,16 +53,21 @@ describe('withThemes: registered themes render (D2)', () => {
   });
 
   it('describes a packaged theme by its bundled resource path (ThemeUtils.java:131-133)', () => {
-    const theme = loadTheme(withThemes(EMPTY_INCLUDE_STORE, themeStore(ZZ_PKG)), 'zz', undefined);
+    const theme = loadTheme(withThemes(EMPTY_INCLUDE_STORE, themeStore(ZZ_PKG)), 'zz', undefined, new PathSystem());
     expect(theme?.lines[0]?.getLocation()?.getDescription()).toBe('</themes/puml-theme-zz.puml>');
     expect(theme?.metadata).toEqual({ name: 'zz' });
   });
 
   it('reads core before a package, and a package before a local file', () => {
     const amiga: ThemePackage = { name: 'p', license: 'MIT', themes: { 'aws-orange': { source: '!$PKG = "1"' } } };
-    const core = loadTheme(withThemes(EMPTY_INCLUDE_STORE, themeStore(amiga)), 'aws-orange', undefined);
+    const core = loadTheme(
+      withThemes(EMPTY_INCLUDE_STORE, themeStore(amiga)),
+      'aws-orange',
+      undefined,
+      new PathSystem(),
+    );
     expect(core?.metadata['name']).toBe('aws-orange');
-    const local = new MapIncludeStore({ 'puml-theme-zz.puml': 'skinparam backgroundColor #000000' });
+    const local = new MapIncludeStore({ [ZZ_THEME_FILE]: 'skinparam backgroundColor #000000' });
     expect(backgroundOf(renderSync(ZZ_SOURCE, { includeStore: withThemes(local, themeStore(ZZ_PKG)) }))).toBe(
       ZZ_BACKGROUND,
     );
@@ -116,8 +123,49 @@ describe('the async prefetch keeps the registered themes (D1, D2)', () => {
   it('still fetches the local file for an unregistered name', async () => {
     const fetcher = vi.fn().mockRejectedValue(new Error('offline'));
     const includeStore = await prepareIncludeStore(ZZ_SOURCE, { fetcher });
-    expect(fetcher).toHaveBeenCalledWith('puml-theme-zz.puml');
+    expect(fetcher).toHaveBeenCalledWith(ZZ_THEME_FILE);
     expect(includeStore.getPackagedTheme?.('zz')).toBeUndefined();
     expect(includeStore.packagedThemeNames?.()).toEqual([]);
+  });
+});
+
+// ThemeUtils.java:191 and :231: a local theme goes through PathSystem#getInputFile, like an include.
+describe('a local theme is looked up in the folder of the !theme line', () => {
+  const FILE = ZZ_THEME_FILE;
+  const LOCAL_BACKGROUND = '#654321';
+  const DIAGRAM = '@startuml\n!include lib/a.iuml\na -> b\n@enduml';
+  const drawn = (files: Record<string, string>, source = DIAGRAM): string =>
+    renderSync(source, { includeStore: new MapIncludeStore(files) });
+
+  it.each([
+    ['by name', '!theme zz', `lib/${FILE}`],
+    ['from a folder', '!theme zz from themes', `lib/themes/${FILE}`],
+    ['from a folder above', '!theme zz from ../themes', `themes/${FILE}`],
+  ])('%s', (_how, line, key) => {
+    expect(backgroundOf(drawn({ 'lib/a.iuml': line, [key]: zzSource(LOCAL_BACKGROUND) }))).toBe(LOCAL_BACKGROUND);
+  });
+
+  it('and not beside the diagram', () => {
+    expect(drawn({ 'lib/a.iuml': '!theme zz', [FILE]: zzSource(LOCAL_BACKGROUND) })).toContain('Cannot load theme zz');
+  });
+
+  it.each([
+    ['!theme zz', `arch.zip/${FILE}`],
+    ['!theme zz from themes', `arch.zip/themes/${FILE}`],
+  ])('and then in an imported archive: %s', (line, key) => {
+    const source = `@startuml\n!import arch.zip\n${line}\na -> b\n@enduml`;
+    expect(backgroundOf(drawn({ [key]: zzSource(LOCAL_BACKGROUND) }, source))).toBe(LOCAL_BACKGROUND);
+  });
+
+  it('while its body runs in the folder of the caller (TContext.java:995)', () => {
+    const svg = drawn(
+      {
+        [`themes/${FILE}`]: '!include c.iuml',
+        'c.iuml': `skinparam backgroundColor ${LOCAL_BACKGROUND}`,
+        'themes/c.iuml': 'skinparam backgroundColor #000000',
+      },
+      '@startuml\n!theme zz from themes\na -> b\n@enduml',
+    );
+    expect(backgroundOf(svg)).toBe(LOCAL_BACKGROUND);
   });
 });

@@ -1,0 +1,6 @@
+@startuml(id=first)
+Alice -> Bob : one
+@enduml
+@startuml(id=second)
+Bob -> Carol : two
+@enduml

@@ -14,19 +14,20 @@
  *     registered with `withThemes` (#180: the themes core may not ship under
  *     MIT; `ThemeStore.ts`);
  *   - everything else from the synchronous {@link IncludeStore} -- the same
- *     store `!include` reads, keyed the same way.
+ *     store `!include` reads, through the same {@link PathSystem}.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/EaterTheme.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/theme/ThemeUtils.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/theme/Theme.java
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/ReadLineWithYamlHeader.java
  */
 
+import type { PathSystem } from '../nio/PathSystem.js';
 import { THEME_SOURCES } from '../themes-source.js';
 import { Eater } from './Eater.js';
 import { EaterException } from './EaterException.js';
-import { EMPTY_INCLUDE_STORE, type IncludeStore } from './IncludeStore.js';
+import { DIRECTIVE, type IncludeStore } from './IncludeStore.js';
 import { readLines } from './ReadLineReader.js';
+import { readWithYamlHeader, type WithYamlHeader } from './ReadLineWithYamlHeader.js';
 import { markStdlibSprites } from './stdlib-sprite-compile.js';
 import { StringLocated } from './StringLocated.js';
 import type { TContext } from './TFunction.js';
@@ -34,15 +35,12 @@ import type { TMemory } from './TMemory.js';
 
 const FROM_MARKER = ' from ';
 
-/** `ThemeUtils.java` `THEME_FILE_PREFIX` / `THEME_FILE_SUFFIX` / `THEME_PATH`. */
+/** `ThemeUtils.java` `THEME_FILE_PREFIX` / `THEME_FILE_SUFFIX` / `THEME_PATH` (`ThemeUtils.java:69-73`). */
 const THEME_FILE_PREFIX = 'puml-theme-';
 const THEME_FILE_SUFFIX = '.puml';
 const THEME_PATH = 'themes';
 
-/** `ReadLineWithYamlHeader.java#isSeparator`. */
-const YAML_SEPARATOR = '---';
-
-/** `http://` / `https://` -- `ThemeUtils.java:66`. */
+/** `http://` / `https://` -- `ThemeUtils.java:104`. */
 const RE_HTTP = /^https?:\/\//u;
 
 /**
@@ -51,30 +49,7 @@ const RE_HTTP = /^https?:\/\//u;
  * holds the whole text, so it is read once, eagerly.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/theme/Theme.java
  */
-export interface Theme {
-  readonly lines: readonly StringLocated[];
-  /** `Theme#getMetadata` -- insertion-ordered, as upstream's `LinkedHashMap`. */
-  readonly metadata: Readonly<Record<string, string>>;
-}
-
-/**
- * `ReadLineWithYamlHeader#readLine`: when the FIRST line is exactly `---`,
- * every line up to the next `---` is header -- each `key: value` (colon past
- * index 0) recorded, trimmed -- and both separators are dropped.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/ReadLineWithYamlHeader.java
- */
-export function readThemeWithYamlHeader(lines: readonly StringLocated[]): Theme {
-  const metadata: Record<string, string> = {};
-  if (lines[0]?.getString() !== YAML_SEPARATOR) return { lines, metadata };
-
-  let i = 1;
-  for (; i < lines.length && lines[i]!.getString() !== YAML_SEPARATOR; i++) {
-    const tmp = lines[i]!.getString();
-    const idx = tmp.indexOf(':');
-    if (idx > 0) metadata[tmp.substring(0, idx).trim()] = tmp.substring(idx + 1).trim();
-  }
-  return { lines: lines.slice(i + 1), metadata };
-}
+export type Theme = WithYamlHeader;
 
 /** `ThemeUtils#getFilename`. */
 export function getFilename(filename: string): string {
@@ -92,7 +67,7 @@ function bundledSource(name: string): string | undefined {
 }
 
 function themeOf(content: string, description: string): Theme {
-  return readThemeWithYamlHeader(readLines(content, description));
+  return readWithYamlHeader(readLines(content, description));
 }
 
 /**
@@ -100,7 +75,7 @@ function themeOf(content: string, description: string): Theme {
  * async prefetch (`include-resolver.ts`) to fill: `undefined` for a bundled
  * or registered-package theme (nothing to fetch, #180 D2). A `<lib>` location
  * yields the `<lib/file>` stdlib key `loadStdlibTheme` tries first; the
- * name/location split is `EaterTheme#analyze`'s (`EaterTheme.java:62-70`),
+ * name/location split is `EaterTheme#analyze`'s (`EaterTheme.java:63-71`),
  * minus the substitution a text scan cannot do.
  */
 export function themeStoreKey(args: string, store: IncludeStore): string | undefined {
@@ -115,26 +90,32 @@ export function themeStoreKey(args: string, store: IncludeStore): string | undef
 
 /**
  * `ThemeUtils#loadTheme` (desktop branches; the TeaVM browser branch,
- * `ThemeUtils.java:53-59`, is not what the jar oracle runs). `undefined` is
+ * `ThemeUtils.java:82-95`, is not what the jar oracle runs). `undefined` is
  * upstream's `null`: the caller turns it into `Cannot load theme ...`.
+ * @param paths where a local theme is looked up, the folder of the `!theme` line (`ThemeUtils.java:191`, `:231`).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/theme/ThemeUtils.java#loadTheme
  */
-export function loadTheme(store: IncludeStore, name: string, from: string | undefined): Theme | undefined {
-  if (from === undefined) return loadBundledOrLocalTheme(store, name);
+export function loadTheme(
+  store: IncludeStore,
+  name: string,
+  from: string | undefined,
+  paths: PathSystem,
+): Theme | undefined {
+  if (from === undefined) return loadBundledOrLocalTheme(store, name, paths);
 
   if (from.startsWith('<') && from.endsWith('>')) return loadStdlibTheme(store, name, from);
 
-  // `loadHttpTheme` / `loadFileTheme` (`ThemeUtils.java:66-70`): both read
+  // `loadHttpTheme` / `loadFileTheme` (`ThemeUtils.java:104-107`): both read
   // `getFullPath(from, name)`; here both are one store lookup (a URL reaches
   // the store through the async prefetch, where URL policy is applied).
-  const content = store.get(getFullPath(from, name));
+  const content = paths.getInputFile(store, getFullPath(from, name))?.content;
   if (content === undefined) return undefined;
 
   return themeOf(content, RE_HTTP.test(from) ? getFullPath(from, name) : `${name} from ${from}`);
 }
 
 /**
- * Upstream's bundled jar resource (`ThemeUtils.java:130-131`): core's
+ * Upstream's bundled jar resource (`ThemeUtils.java:183-188`): core's
  * generated `THEME_SOURCES`, then a registered theme package -- this port's
  * form of the resources #180 moved out of core (decisions D2).
  */
@@ -142,18 +123,18 @@ function bundledOrPackagedSource(store: IncludeStore, name: string): string | un
   return bundledSource(name) ?? store.getPackagedTheme?.(name)?.source;
 }
 
-/** `ThemeUtils.java:128-147`: the bundled resource first, then a local file. */
-function loadBundledOrLocalTheme(store: IncludeStore, name: string): Theme | undefined {
+/** `ThemeUtils.java:180-200`: the bundled resource first, then a local file. */
+function loadBundledOrLocalTheme(store: IncludeStore, name: string, paths: PathSystem): Theme | undefined {
   const bundled = bundledOrPackagedSource(store, name);
   if (bundled !== undefined) return themeOf(bundled, `</${THEME_PATH}/${getFilename(name)}>`);
 
-  const local = store.get(getFilename(name));
+  const local = paths.getInputFile(store, getFilename(name))?.content;
   return local === undefined ? undefined : themeOf(local, `theme ${name}`);
 }
 
 /**
- * `ThemeUtils.java:149-158`: `Stdlib.getPumlResource(<from>/<file>)`. An
- * exact-key store hit wins first, as `IncludeExecutor#load` does for the
+ * `ThemeUtils.java:202-211`: `Stdlib.getPumlResource(<from>/<file>)`. An
+ * exact-key store hit wins first, as `IncludeExecutor#open` does for the
  * `<bundle/thing>` form of `!include`.
  */
 function loadStdlibTheme(store: IncludeStore, name: string, from: string): Theme | undefined {
@@ -163,7 +144,7 @@ function loadStdlibTheme(store: IncludeStore, name: string, from: string): Theme
 
   const lines = readLines(content, `${name} from ${from}`);
   markStdlibSprites(lines, res);
-  return readThemeWithYamlHeader(lines);
+  return readWithYamlHeader(lines);
 }
 
 /**
@@ -174,17 +155,19 @@ export class EaterTheme extends Eater {
   private name = '';
   private from: string | undefined;
   private readonly store: IncludeStore;
+  private readonly pathSystem: PathSystem;
 
-  /** `pathSystem` upstream: where a non-bundled theme is read from. */
-  constructor(s: StringLocated, store: IncludeStore = EMPTY_INCLUDE_STORE) {
+  /** @param pathSystem where a theme that is neither bundled nor in the stdlib is read from. */
+  constructor(s: StringLocated, store: IncludeStore, pathSystem: PathSystem) {
     super(s);
     this.store = store;
+    this.pathSystem = pathSystem;
   }
 
   /** @throws EaterException (thrown, not returned) on a malformed directive. */
   analyze(context: TContext, memory: TMemory): void {
     this.skipSpaces();
-    this.checkAndEatChar('!theme');
+    this.checkAndEatChar(DIRECTIVE.theme);
     this.skipSpaces();
     this.name = this.eatAllToEnd();
 
@@ -201,11 +184,11 @@ export class EaterTheme extends Eater {
 
   /**
    * @throws EaterException `Cannot load theme <realName>[ in <from>]` when no
-   *         source resolves (`EaterTheme.java:82-85`).
+   *         source resolves (`EaterTheme.java:80-83`).
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/EaterTheme.java#getTheme
    */
   getTheme(): Theme {
-    const theme = loadTheme(this.store, this.realName, this.from);
+    const theme = loadTheme(this.store, this.realName, this.from, this.pathSystem);
     if (theme === undefined) {
       const location = this.from === undefined ? '' : ` in ${this.from}`;
       throw new EaterException(`Cannot load theme ${this.realName}${location}`, this.getStringLocated());

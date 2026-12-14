@@ -1,0 +1,3 @@
+@startuml
+!include lib.iuml!fir.t
+@enduml

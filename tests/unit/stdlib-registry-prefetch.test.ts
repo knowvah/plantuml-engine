@@ -79,7 +79,7 @@ describe('registry in the prefetch walk -- transitivity (ADR-4)', () => {
   });
 
   it('folds the bundle in where the SYNC interpreter actually looks for it', async () => {
-    // `IncludeExecutor#load` tries `store.get(what)` first. A bundle folded in
+    // `IncludeExecutor#open` tries `store.get(what)` first. A bundle folded in
     // so that neither channel sees it is the silent-failure shape si8 exists to
     // remove, so the store contract is asserted directly, not just via render.
     const c4: BundleData = { name: 'c4', files: { c4: 'class Base' } };
@@ -173,15 +173,16 @@ describe('relative targets inside an included stdlib file (InputFileStdlib#getPa
     },
   );
 
-  it('stay fetched in the text of a url the stdlib file names', async () => {
+  // A url does not move the folder (`TContext.java:1094-1101`), so its text runs in the library too.
+  it('are skipped in the text of a url the stdlib file names', async () => {
     const url = 'https://example.com/a.puml';
     const fetcher = vi.fn(async (target: string) => Promise.resolve(target === url ? '!include b.puml' : 'class B'));
     const registry = libRegistry({ root: `!include ${url}` });
 
     const store = await prefetchIncludes(uml('!include <lib/root>'), fetcher, undefined, registry);
 
-    expect(fetcher.mock.calls).toEqual([[url], ['b.puml']]);
-    expect(store.get('b.puml')).toBe('class B');
+    expect(fetcher.mock.calls).toEqual([[url]]);
+    expect(store.get('b.puml')).toBeUndefined();
   });
 
   it('end render() on an error page that names the bracketed form, when the branch is live', async () => {

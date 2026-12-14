@@ -19,7 +19,7 @@ import type { ImageFetchResult } from './image-provider.js';
 import { remoteImageKey, remoteImageStoreFrom, scanRemoteImageSrcs } from './remote-image-store.js';
 import type { RenderOptions } from './render-options.js';
 import { DEFAULT_SECURITY_PROFILE } from './security/SecurityProfile.js';
-import { isUrlOk } from './security/SURL.js';
+import { isFetchOk } from './security/fetch-gate.js';
 
 type Fetched = readonly [url: string, payload: AssetPayload | undefined];
 
@@ -60,7 +60,7 @@ export async function prefetchRemoteImages(
   if (options?.imageProvider === undefined) return undefined;
   const profile = options.securityProfile ?? DEFAULT_SECURITY_PROFILE;
   const allowlist = options.urlAllowlist ?? [];
-  const urls = [...scanRemoteImageSrcs(preprocessedText)].filter((url) => isUrlOk(url, profile, allowlist));
+  const urls = [...scanRemoteImageSrcs(preprocessedText)].filter((url) => isFetchOk(url, profile, allowlist));
   if (urls.length === 0) return undefined;
   const fetched = await Promise.all(urls.map((url) => fetchOne(options, url)));
   const served = new Map<string, AssetPayload>();

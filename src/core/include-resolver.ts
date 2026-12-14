@@ -4,6 +4,7 @@
  * Provides:
  *   - prefetchIncludes()  — async pass that walks !include / !theme targets transitively
  *                           and fills an IncludeStore for the SYNC interpreter
+ *                           (the walk itself: `include-prefetch-walk.ts`)
  *   - fetchInclude()      — built-in browser fetcher with CORS/CSP error differentiation
  *   - CspIncludeError     — CSP connect-src violation with actionable directive hint
  *   - CorsIncludeError    — CORS failure with explanation and workaround suggestions
@@ -24,33 +25,33 @@
  * fetches include targets in BOTH branches. The interpreter then executes only
  * the live one. Consequence: a file named by a dead branch is fetched (a wasted
  * request), and a fetch error there is still an error -- except for a relative
- * target inside a stdlib file ({@link TextOrigin}). Upstream, single-pass and
+ * target inside a stdlib file. Upstream, single-pass and
  * synchronous, never issues that request. Accepted: the alternative is either an
  * async interpreter (forbidden — `renderSync` is public API) or a re-run loop
  * that fetches, interprets, discovers new includes, and repeats.
  *
- * The converse limit: a path this scan cannot see statically — `!include $path`,
- * or an include inside a `!procedure` body invoked with computed arguments —
- * is not prefetched. Supply those through `options.includeStore` directly.
+ * The converse limit: the scan computes nothing. A target that the interpreter
+ * may substitute (`!include $path`) is requested as it is written, because it
+ * may be a plain path, and its failure is left to the interpreter. Supply what
+ * it names through `options.includeStore`.
  *
  * CSP and CORS failures are distinct and require different remediation:
  *   - CSP: update the page's Content-Security-Policy connect-src directive.
  *   - CORS: the remote server must send Access-Control-Allow-Origin; CSP changes won't help.
  */
 
-import { StdlibNotBundledError, stdlibPathOf, type IncludeStore } from './tim/IncludeStore.js';
+import type { IncludeStore } from './tim/IncludeStore.js';
 import { BackedIncludeStore } from './backed-include-store.js';
-import { stdlibContentFor } from './stdlib-content.js';
 import type { StdlibRegistry } from './tim/StdlibRegistry.js';
 import { DEFAULT_SECURITY_PROFILE, getTimeout, type SecurityProfile } from './security/SecurityProfile.js';
-import { isUrlOk } from './security/SURL.js';
+import { isFetchOk } from './security/fetch-gate.js';
 import { withIncludeTimeout } from './include-resolver-timeout.js';
-import { isRelative, networkUrlOf, stdlibOrigin, targetOf, type Target, type TextOrigin } from './include-targets.js';
+import { walkIncludes, type WalkSources } from './include-prefetch-walk.js';
+import { networkUrlOf } from './include-targets.js';
 import {
   CspIncludeError,
   CorsIncludeError,
   IncludeResolveError,
-  CircularIncludeError,
   blockedUrlError,
   includeTimeoutError,
 } from './include-resolver-errors.js';
@@ -63,6 +64,15 @@ export {
   type IncludeStore,
 } from './tim/IncludeStore.js';
 
+/**
+ * Supplies the text of one include target. `url` is the url as it is written, or else the path of the file from the
+ * folder of the diagram: `!include b.puml` in `lib/a.puml` asks for `lib/b.puml`. Each target may have several places,
+ * and a rejection only means that this one does not have it.
+ *
+ * Such a path may climb out of the folder of the diagram (`../x.puml`), or start at the root (`/etc/x`). It comes from
+ * the source, so a fetcher that reads files must refuse what lies outside the folder that it serves
+ * (`makeNodeFsFetcher` does).
+ */
 export type IncludeFetcher = (url: string) => Promise<string>;
 
 export {
@@ -178,17 +188,9 @@ export async function fetchInclude(
 // !include prefetch pass
 // ---------------------------------------------------------------------------
 
-/** State constant across the walk; `source`/`visited`/`chain` change per recursion. */
-interface PrefetchWalk {
+/** How one walk may reach the network. */
+interface FetchConfig {
   readonly fetcher: IncludeFetcher;
-  readonly store: BackedIncludeStore;
-  /** si8 ADR-4: absent for every caller that supplies no registry. */
-  readonly registry: StdlibRegistry | undefined;
-  /** si11a T4: WALK-layer in-flight dedup, keyed by include target. */
-  readonly inFlight: Map<string, Promise<void>>;
-  /** si11b ADR-5b: `RenderOptions.sprites`, applied at EVERY recursion level
-   *  (`stdlib-content.ts#stdlibContentFor`), not just the top one. */
-  readonly extraSpriteNames: readonly string[] | undefined;
   /** `RenderOptions.securityProfile`: gates url targets, bounds every fetch. */
   readonly profile: SecurityProfile;
   /** `RenderOptions.urlAllowlist` (upstream `plantuml.allowlist.url`). */
@@ -200,10 +202,9 @@ interface PrefetchWalk {
  * allow (`SURL#isUrlOk`, SURL.java:200-230), otherwise bounded by the
  * profile's `getTimeout()` (SecurityProfile.java:158-176).
  */
-function fetchTarget(walk: PrefetchWalk, url: string): Promise<string> {
-  const { fetcher, profile, allowlist } = walk;
+function fetchTarget({ fetcher, profile, allowlist }: FetchConfig, url: string): Promise<string> {
   const networkUrl = networkUrlOf(url);
-  if (networkUrl !== undefined && !isUrlOk(networkUrl, profile, allowlist))
+  if (networkUrl !== undefined && !isFetchOk(networkUrl, profile, allowlist))
     return Promise.reject(blockedUrlError(url, profile));
   const timeoutMs = getTimeout(profile);
   return withIncludeTimeout(
@@ -213,120 +214,15 @@ function fetchTarget(walk: PrefetchWalk, url: string): Promise<string> {
   );
 }
 
-// si11a T4: run `work` for `url` once per walk (no `await` before the
-// check-then-set, so concurrent callers can't race past each other).
-// Dropped on rejection so a failure is not cached forever.
-function dedupeInFlight(inFlight: Map<string, Promise<void>>, url: string, work: () => Promise<void>): Promise<void> {
-  const existing = inFlight.get(url);
-  if (existing !== undefined) return existing;
-  const pending = work().catch((err: unknown): never => {
-    inFlight.delete(url);
-    throw err;
-  });
-  inFlight.set(url, pending);
-  return pending;
-}
-
-/** Where the walk has been: the targets above this one, in what order, the
- *  {@link TextOrigin} of the text being scanned, and whether a target above it
- *  is one whose failure the walk tolerates. */
-interface WalkPath {
-  readonly visited: ReadonlySet<string>;
-  readonly chain: string[];
-  readonly origin: TextOrigin;
-  readonly tolerated: boolean;
-}
-
-/** Reject like `Promise.all`, but only once every sibling has settled: a
- *  tolerated rejection lets the walk finish, and what a slower sibling still
- *  has to store would be missing from it. */
-async function settleThenAll(pending: readonly Promise<void>[]): Promise<void> {
-  await Promise.allSettled(pending);
-  await Promise.all(pending);
-}
-
-// si11a T4: targets in `source` run CONCURRENTLY (was: one line at a time);
-// `dedupeInFlight` stops siblings naming the same target from fetching it
-// twice. Unbounded: measured 2026-07-31, widest vendored stdlib fan-out is
-// 38 nested includes (k8s/OSS/all.puml) -- well under the ~100 threshold.
-async function prefetchInner(walk: PrefetchWalk, source: string, path: WalkPath): Promise<void> {
-  const { origin } = path;
-  const targets = source
-    .split('\n')
-    .map((line) => targetOf(line, walk.store))
-    .filter((target): target is Target => target !== undefined)
-    .filter(({ url }) => origin !== 'stdlib' || !isRelative(url));
-
-  const pending = targets.map((target) => {
-    // Everything that fails at or below a tolerated target is left for the
-    // interpreter to report as upstream does, a typed error included; the store
-    // just stays without the key. See {@link Target} and {@link TextOrigin}.
-    const optional = target.isTheme || (origin === 'stdlib-theme' && isRelative(target.url));
-    const walked = prefetchTarget(walk, source, target, { ...path, tolerated: path.tolerated || optional });
-    return optional ? walked.catch(() => undefined) : walked;
-  });
-  await (path.tolerated ? settleThenAll(pending) : Promise.all(pending));
-}
-
-/** Fetch one target into the store, then walk its own targets. */
-async function prefetchTarget(walk: PrefetchWalk, source: string, target: Target, path: WalkPath): Promise<void> {
-  const { store, registry, inFlight, extraSpriteNames } = walk;
-  const { url } = target;
-  const { visited, chain } = path;
-  if (visited.has(url)) throw new CircularIncludeError(url, chain);
-  const next = (content: string, origin: TextOrigin): Promise<void> =>
-    prefetchInner(walk, content, { ...path, visited: new Set([...visited, url]), chain: [...chain, url], origin });
-  const stdlib = stdlibPathOf(url);
-  if (stdlib !== undefined) {
-    // Bundled-stdlib form: a host supplies it (SI5b). TWO channels,
-    // checked in `IncludeExecutor#load`'s order: exact key, then the
-    // `getPumlResource` seam (`StdlibStore.ts#withStdlib`).
-    //
-    // Code review: the first route to a stdlib key fixes its TextOrigin, so
-    // `!include <lib/themes/puml-theme-t.puml>` before `!theme t from
-    // <lib/themes>` leaves the theme's relative targets unfetched. Revisit if a
-    // diagram reaches one theme file by both routes.
-    if (store.has(url)) return;
-    if (store.getPumlResource(stdlib) !== undefined) return;
-    // THIRD channel (si8 ADR-4), reached only once both eager ones miss.
-    await dedupeInFlight(inFlight, url, async () => {
-      const bundled =
-        registry === undefined ? undefined : await stdlibContentFor(registry, stdlib, source, extraSpriteNames);
-      if (bundled === undefined) {
-        throw new StdlibNotBundledError(url, stdlib, registry !== undefined);
-      }
-      // Folded in under the EXACT key `load` tries first (asserted in
-      // stdlib-registry-prefetch.test.ts).
-      //
-      // Code review: the key is stored before its subtree settles, so a second
-      // caller returns early and never sees that subtree fail. Awaiting the
-      // subtree there would deadlock two files that include each other. Revisit
-      // if tolerated targets gain more reach.
-      store.set(url, bundled);
-      // ADR-4: bundle text may itself `!include <…>`; re-enter the walk.
-      await next(bundled, stdlibOrigin(target, path.origin));
-    });
-    return;
-  }
-  if (store.has(url)) return; // already fetched (diamond include), or host-supplied
-  await dedupeInFlight(inFlight, url, async () => {
-    const content = await fetchTarget(walk, url);
-    store.set(url, content);
-    await next(content, 'user');
-  });
-}
-
 /** Shared by {@link prefetchIncludes} and {@link prepareIncludeStore} so
  *  ADR-5b's `extraSpriteNames` (and the security options) reach the walk
  *  without adding a parameter to `prefetchIncludes`'s public signature. */
 async function startPrefetchWalk(
   source: string,
-  base: IncludeStore | undefined,
-  config: Omit<PrefetchWalk, 'store' | 'inFlight'>,
+  config: FetchConfig & Omit<WalkSources, 'request'>,
 ): Promise<IncludeStore> {
-  const store = new BackedIncludeStore(base);
-  const walk: PrefetchWalk = { ...config, store, inFlight: new Map<string, Promise<void>>() };
-  await prefetchInner(walk, source, { visited: new Set<string>(), chain: [], origin: 'user', tolerated: false });
+  const store = new BackedIncludeStore(config.base);
+  await walkIncludes(source, store, { ...config, request: (url) => fetchTarget(config, url) });
   return store;
 }
 
@@ -334,23 +230,25 @@ async function startPrefetchWalk(
  * Walk `source`'s `!include` / `!includesub` / `!theme` targets transitively and
  * fetch each one into an {@link IncludeStore}, so that the synchronous TIM
  * interpreter can resolve them (see the module header, and `tim/IncludeStore.ts`).
+ * A relative target is fetched, and stored, by its path from the diagram:
+ * `b.puml` named in `lib/a.puml` is `lib/b.puml`.
  *
  * Circular includes (direct or transitive) throw {@link CircularIncludeError}.
  * A `<bundle/thing>` target resolved by NONE of the three channels — an exact
  * key in `base`, `base`'s `getPumlResource` stdlib seam, or `registry` — throws
  * {@link StdlibNotBundledError}; this port vendors no stdlib.
  *
- * Two exceptions, both the jar's own folder rules ({@link TextOrigin}):
- *  - A relative target inside a stdlib file reached by `!include <…>` is never
+ * Two exceptions, both the jar's own folder rules:
+ *  - A relative target inside a stdlib file reached by `!include <…>` is not
  *    fetched, whichever registry supplied the file. Name it as `<bundle/path>`
- *    in the bundle, or supply it in `base`.
+ *    in the bundle.
  *  - A `!theme` target that fails, or anything below it that does, is not an
  *    error here: the interpreter reports it if the diagram needs it.
  *
  * @param source   Raw PlantUML source (may contain include directives).
  * @param fetcher  Async function resolving a target to its content.
  *                 Defaults to the built-in {@link fetchInclude}. Called with
- *                 the target verbatim, relative ones included.
+ *                 the path from the diagram, or with the url as written.
  * @param base     Content the caller already has; never fetched, never
  *                 mutated — copied into the result.
  * @param registry Lazily-loaded stdlib bundles (si8 ADR-3/ADR-4), consulted
@@ -368,7 +266,8 @@ export async function prefetchIncludes(
   base?: IncludeStore,
   registry?: StdlibRegistry,
 ): Promise<IncludeStore> {
-  return startPrefetchWalk(source, base, {
+  return startPrefetchWalk(source, {
+    base,
     fetcher,
     registry,
     extraSpriteNames: undefined,
@@ -382,7 +281,7 @@ export interface IncludeWarmupOptions {
   readonly fetcher?: IncludeFetcher | undefined;
   readonly includeStore?: IncludeStore | undefined;
   readonly stdlibRegistry?: StdlibRegistry | undefined;
-  /** si11b ADR-5b escape hatch, applied at every walk level (`PrefetchWalk`). */
+  /** si11b ADR-5b escape hatch, applied at every walk level (`include-prefetch-walk.ts#Walk`). */
   readonly sprites?: readonly string[] | undefined;
   /** Which `http(s)://` include targets may be fetched, and how long each fetch
    *  may take. Default: LEGACY, upstream's default (`SecurityProfile.java:136`). */
@@ -411,7 +310,8 @@ export interface IncludeWarmupOptions {
  */
 export async function prepareIncludeStore(source: string, options?: IncludeWarmupOptions): Promise<IncludeStore> {
   const profile = options?.securityProfile ?? DEFAULT_SECURITY_PROFILE;
-  return startPrefetchWalk(source, options?.includeStore, {
+  return startPrefetchWalk(source, {
+    base: options?.includeStore,
     fetcher: options?.fetcher ?? ((url: string) => fetchInclude(url, getTimeout(profile))),
     registry: options?.stdlibRegistry,
     extraSpriteNames: options?.sprites,

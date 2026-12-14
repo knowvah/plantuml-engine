@@ -1,0 +1,702 @@
+--- a/src/core/include-resolver.ts
++++ b/src/core/include-resolver.ts
+@@ -45,7 +45,8 @@
+ import { DEFAULT_SECURITY_PROFILE, getTimeout, type SecurityProfile } from './security/SecurityProfile.js';
+ import { isUrlOk } from './security/SURL.js';
+ import { withIncludeTimeout } from './include-resolver-timeout.js';
+-import { isRelative, networkUrlOf, stdlibOrigin, targetOf, type Target, type TextOrigin } from './include-targets.js';
++import { NFolderStdlib, PathSystem, type InputFile, type NFolder } from './nio/PathSystem.js';
++import { definedNames, importOf, inBody, isComputed, isRelative, networkUrlOf, targetOf, type Target } from './include-targets.js';
+ import {
+   CspIncludeError,
+   CorsIncludeError,
+@@ -180,6 +181,7 @@
+ 
+ /** State constant across the walk; `source`/`visited`/`chain` change per recursion. */
+ interface PrefetchWalk {
++  readonly names: Set<string>;
+   readonly fetcher: IncludeFetcher;
+   readonly store: BackedIncludeStore;
+   /** si8 ADR-4: absent for every caller that supplies no registry. */
+@@ -233,86 +235,110 @@
+ interface WalkPath {
+   readonly visited: ReadonlySet<string>;
+   readonly chain: string[];
+-  readonly origin: TextOrigin;
+-  readonly tolerated: boolean;
++  readonly paths: PathSystem;
++  readonly callers: readonly NFolder[];
++  readonly tolerateRelative: boolean;
++  readonly hostOnly?: boolean;
+ }
+ 
+-/** Reject like `Promise.all`, but only once every sibling has settled: a
+- *  tolerated rejection lets the walk finish, and what a slower sibling still
+- *  has to store would be missing from it. */
+-async function settleThenAll(pending: readonly Promise<void>[]): Promise<void> {
+-  await Promise.allSettled(pending);
+-  await Promise.all(pending);
+-}
+-
+ // si11a T4: targets in `source` run CONCURRENTLY (was: one line at a time);
+ // `dedupeInFlight` stops siblings naming the same target from fetching it
+ // twice. Unbounded: measured 2026-07-31, widest vendored stdlib fan-out is
+ // 38 nested includes (k8s/OSS/all.puml) -- well under the ~100 threshold.
+ async function prefetchInner(walk: PrefetchWalk, source: string, path: WalkPath): Promise<void> {
+-  const { origin } = path;
+-  const targets = source
+-    .split('\n')
+-    .map((line) => targetOf(line, walk.store))
+-    .filter((target): target is Target => target !== undefined)
+-    .filter(({ url }) => origin !== 'stdlib' || !isRelative(url));
+-
+-  const pending = targets.map((target) => {
+-    // Everything that fails at or below a tolerated target is left for the
+-    // interpreter to report as upstream does, a typed error included; the store
+-    // just stays without the key. See {@link Target} and {@link TextOrigin}.
+-    const optional = target.isTheme || (origin === 'stdlib-theme' && isRelative(target.url));
+-    const walked = prefetchTarget(walk, source, target, { ...path, tolerated: path.tolerated || optional });
+-    return optional ? walked.catch(() => undefined) : walked;
++  const lines = source.split('\n');
++  for (const n of definedNames(source)) walk.names.add(n);
++  const body = inBody(lines);
++  for (const l of lines) {
++    const i = importOf(l);
++    if (i === undefined) continue;
++    if (isComputed(i, walk.names)) walk.names.add(COMPUTED_IMPORT);
++    else path.paths.addImportFile(i);
++  }
++  const targets = lines.flatMap((line, i): Target[] => {
++    const t = targetOf(line, walk.store);
++    return t === undefined ? [] : [{ ...t, body: body[i]! }];
+   });
+-  await (path.tolerated ? settleThenAll(pending) : Promise.all(pending));
++  const attempt = (target: Target): Promise<void> => {
++    const folders = target.body === true ? [path.paths.currentFolder, ...path.callers] : [path.paths.currentFolder];
++    return anyOf(folders.map((f) => prefetchTarget(walk, source, target, { ...path, paths: path.paths.withCurrentDir(f) })));
++  };
++  const imports = path.paths.importCount;
++  const settled = await Promise.allSettled(targets.map(attempt));
++  for (const [i, r] of settled.entries()) {
++    if (r.status === 'fulfilled') continue;
++    const target = targets[i]!;
++    const relative = isRelative(target.url);
++    if (target.isTheme || (relative && (path.tolerateRelative || path.paths.currentFolder.kind === 'stdlib'))) continue;
++    if (isComputed(target.url, walk.names) || (relative && walk.names.has(COMPUTED_IMPORT))) continue;
++    if (relative && path.paths.importCount > imports) await attempt(target);
++    else throw r.reason;
++  }
+ }
+ 
+-/** Fetch one target into the store, then walk its own targets. */
++const COMPUTED_IMPORT = '!import';
++
++async function anyOf(all: Promise<void>[]): Promise<void> {
++  const r = await Promise.allSettled(all);
++  if (!r.some((x) => x.status === 'fulfilled')) await all[0];
++}
++
+ async function prefetchTarget(walk: PrefetchWalk, source: string, target: Target, path: WalkPath): Promise<void> {
+-  const { store, registry, inFlight, extraSpriteNames } = walk;
+-  const { url } = target;
++  const files = path.paths.candidates(target.url);
++  for (const f of files) {
++    const hit = f.keys.find((k) => walk.store.has(k) || (stdlibPathOf(k) !== undefined && walk.store.getPumlResource(stdlibPathOf(k)!) !== undefined));
++    if (hit !== undefined && !walk.inFlight.has(hit)) {
++      const content = stdlibPathOf(hit) === undefined ? walk.store.get(hit) : undefined;
++      if (content === undefined || path.visited.has(hit)) return;
++      const folder = target.isTheme || f.parentFolder === undefined ? path.paths.currentFolder : f.parentFolder;
++      await prefetchInner(walk, content, { ...path, hostOnly: true, visited: new Set([...path.visited, hit]), paths: path.paths.withCurrentDir(folder), callers: [path.paths.currentFolder, ...path.callers] });
++      return;
++    }
++  }
++  if (path.hostOnly === true) return;
++  if (files.length === 0) throw new IncludeResolveError(`Failed to fetch !include ${target.url}: not in the archive`, target.url);
++  let first: unknown;
++  for (const f of files) {
++    try {
++      return await prefetchFile(walk, source, target, f, path);
++    } catch (e) {
++      if (e instanceof CircularIncludeError) throw e;
++      first ??= e;
++    }
++  }
++  throw first;
++}
++
++async function prefetchFile(walk: PrefetchWalk, source: string, target: Target, file: InputFile, path: WalkPath): Promise<void> {
++  const { store, registry, inFlight, extraSpriteNames } = walk;
+   const { visited, chain } = path;
+-  if (visited.has(url)) throw new CircularIncludeError(url, chain);
+-  const next = (content: string, origin: TextOrigin): Promise<void> =>
+-    prefetchInner(walk, content, { ...path, visited: new Set([...visited, url]), chain: [...chain, url], origin });
+-  const stdlib = stdlibPathOf(url);
+-  if (stdlib !== undefined) {
+-    // Bundled-stdlib form: a host supplies it (SI5b). TWO channels,
+-    // checked in `IncludeExecutor#load`'s order: exact key, then the
+-    // `getPumlResource` seam (`StdlibStore.ts#withStdlib`).
+-    //
+-    // Code review: the first route to a stdlib key fixes its TextOrigin, so
+-    // `!include <lib/themes/puml-theme-t.puml>` before `!theme t from
+-    // <lib/themes>` leaves the theme's relative targets unfetched. Revisit if a
+-    // diagram reaches one theme file by both routes.
+-    if (store.has(url)) return;
+-    if (store.getPumlResource(stdlib) !== undefined) return;
+-    // THIRD channel (si8 ADR-4), reached only once both eager ones miss.
+-    await dedupeInFlight(inFlight, url, async () => {
+-      const bundled =
+-        registry === undefined ? undefined : await stdlibContentFor(registry, stdlib, source, extraSpriteNames);
+-      if (bundled === undefined) {
+-        throw new StdlibNotBundledError(url, stdlib, registry !== undefined);
+-      }
+-      // Folded in under the EXACT key `load` tries first (asserted in
+-      // stdlib-registry-prefetch.test.ts).
+-      //
+-      // Code review: the key is stored before its subtree settles, so a second
+-      // caller returns early and never sees that subtree fail. Awaiting the
+-      // subtree there would deadlock two files that include each other. Revisit
+-      // if tolerated targets gain more reach.
+-      store.set(url, bundled);
+-      // ADR-4: bundle text may itself `!include <…>`; re-enter the walk.
+-      await next(bundled, stdlibOrigin(target, path.origin));
+-    });
+-    return;
++  const key = file.keys[0]!;
++  const id = file.identity ?? key;
++  if (visited.has(id)) {
++    if (target.selected === true) return;
++    throw new CircularIncludeError(key, chain);
+   }
+-  if (store.has(url)) return; // already fetched (diamond include), or host-supplied
+-  await dedupeInFlight(inFlight, url, async () => {
+-    const content = await fetchTarget(walk, url);
+-    store.set(url, content);
+-    await next(content, 'user');
++  const stdlib = stdlibPathOf(key);
++  const folder = target.isTheme || file.parentFolder === undefined
++    ? stdlib !== undefined && !target.isTheme ? NFolderStdlib.of(stdlib) : path.paths.currentFolder
++    : file.parentFolder;
++  const load = async (): Promise<string> => {
++    if (stdlib === undefined) return fetchTarget(walk, key);
++    const bundled = registry === undefined ? undefined : await stdlibContentFor(registry, stdlib, source, extraSpriteNames);
++    if (bundled === undefined) throw new StdlibNotBundledError(key, stdlib, registry !== undefined);
++    return bundled;
++  };
++  await dedupeInFlight(inFlight, key, async () => {
++    const content = await load();
++    store.set(key, content);
++    await prefetchInner(walk, content, {
++      ...path,
++      visited: new Set([...visited, id]),
++      chain: [...chain, key],
++      paths: path.paths.withCurrentDir(folder),
++      callers: [path.paths.currentFolder, ...path.callers],
++      tolerateRelative: target.isTheme && stdlib !== undefined,
++    });
+   });
+ }
+ 
+@@ -322,11 +348,11 @@
+ async function startPrefetchWalk(
+   source: string,
+   base: IncludeStore | undefined,
+-  config: Omit<PrefetchWalk, 'store' | 'inFlight'>,
++  config: Omit<PrefetchWalk, 'store' | 'inFlight' | 'names'>,
+ ): Promise<IncludeStore> {
+   const store = new BackedIncludeStore(base);
+-  const walk: PrefetchWalk = { ...config, store, inFlight: new Map<string, Promise<void>>() };
+-  await prefetchInner(walk, source, { visited: new Set<string>(), chain: [], origin: 'user', tolerated: false });
++  const walk: PrefetchWalk = { ...config, names: new Set<string>(), store, inFlight: new Map<string, Promise<void>>() };
++  await prefetchInner(walk, source, { visited: new Set<string>(), chain: [], paths: new PathSystem(), callers: [], tolerateRelative: false });
+   return store;
+ }
+ 
+--- a/src/core/include-targets.ts
++++ b/src/core/include-targets.ts
+@@ -25,7 +25,7 @@
+ /** `TLineType#PATTERN_THEME` (`simpleKeyword("!theme")`) plus its argument. */
+ const THEME_RE = /^\s*!theme\s+(\S.*)$/;
+ /** A `$variable` or `%function` the interpreter substitutes and a text scan cannot. */
+-const RE_COMPUTED = /[$%]/;
++const RE_COMPUTED = /\$\w|%\w+\s*\(/;
+ 
+ /**
+  * cdd4-T7b: the store key a `!theme` line reads (`EaterTheme#getTheme` ->
+@@ -33,6 +33,30 @@
+  * any include. A bundled theme names nothing to fetch; a computed name or
+  * location is left to the caller's store, as `!include $path` is.
+  */
++const RE_DEFINED = /^\s*!(?:define(?:long)?|global|local)?\s*([\w$]+)\s*(?:\?=|=|\s|$)/u;
++/** Names a text gives a meaning to: `!define LIB lib`, `!lib = "x"`. */
++export function definedNames(source: string): string[] {
++  return source.split('\n').flatMap((l) => {
++    const d = /^\s*!(?:define|definelong)\s+(\w+)/u.exec(l) ?? /^\s*!(?:global\s+|local\s+)?(\$?\w+)\s*\??=/u.exec(l);
++    return d === null ? [] : [d[1]!];
++  });
++}
++export function isComputed(target: string, names: ReadonlySet<string>): boolean {
++  return RE_COMPUTED.test(target) || target.split(/[^\w$]+/u).some((w) => names.has(w));
++}
++const IMPORT_RE = /^\s*!import\s+(\S.*)$/u;
++export function importOf(line: string): string | undefined {
++  return IMPORT_RE.exec(line.trimEnd())?.[1];
++}
++/** Per line: whether it lies in a procedure/function body, whose folder is its caller's. */
++export function inBody(lines: readonly string[]): boolean[] {
++  let depth = false;
++  return lines.map((l) => {
++    if (/^\s*!(?:unquoted\s+|final\s+)*(?:procedure|function)\b/u.test(l) || /^\s*!(?:definelong|startsub)\b/u.test(l)) depth = true;
++    if (/^\s*!(?:end\s*procedure|end\s*function|enddefinelong|endsub)\b/u.test(l)) depth = false;
++    return depth;
++  });
++}
+ function themeTargetOf(line: string, store: IncludeStore): string | undefined {
+   const theme = THEME_RE.exec(line);
+   if (theme === null || RE_COMPUTED.test(theme[1]!)) return undefined;
+@@ -53,6 +77,8 @@
+  */
+ export interface Target {
+   readonly url: string;
++  readonly selected?: boolean;
++  readonly body?: boolean;
+   readonly isTheme: boolean;
+ }
+ 
+@@ -60,7 +86,7 @@
+ export function targetOf(rawLine: string, store: IncludeStore): Target | undefined {
+   const line = rawLine.trimEnd();
+   const include = INCLUDE_RE.exec(line);
+-  if (include !== null) return { url: fileOf(include[1]!), isTheme: false };
++  if (include !== null) return { url: fileOf(include[1]!), isTheme: false, selected: include[1]!.includes('!') };
+ 
+   const sub = INCLUDESUB_RE.exec(line);
+   if (sub === null) {
+--- a/src/core/tim/DiagramExtractor.ts
++++ b/src/core/tim/DiagramExtractor.ts
+@@ -104,3 +104,8 @@
+   }
+   return body;
+ }
++
++export function hasDiagram(lines: readonly StringLocated[], suf: string | undefined): boolean {
++  const isIndex = suf !== undefined && DIGITS.test(suf);
++  return seekBlockStart(lines, isIndex ? Number.parseInt(suf, 10) : 0, isIndex ? undefined : suf) !== undefined;
++}
+--- a/src/core/tim/EaterTheme.ts
++++ b/src/core/tim/EaterTheme.ts
+@@ -26,6 +26,7 @@
+ import { Eater } from './Eater.js';
+ import { EaterException } from './EaterException.js';
+ import { EMPTY_INCLUDE_STORE, type IncludeStore } from './IncludeStore.js';
++import { PathSystem } from '../nio/PathSystem.js';
+ import { readLines } from './ReadLineReader.js';
+ import { markStdlibSprites } from './stdlib-sprite-compile.js';
+ import { StringLocated } from './StringLocated.js';
+@@ -119,15 +120,15 @@
+  * upstream's `null`: the caller turns it into `Cannot load theme ...`.
+  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/theme/ThemeUtils.java#loadTheme
+  */
+-export function loadTheme(store: IncludeStore, name: string, from: string | undefined): Theme | undefined {
+-  if (from === undefined) return loadBundledOrLocalTheme(store, name);
++export function loadTheme(store: IncludeStore, name: string, from: string | undefined, paths = new PathSystem()): Theme | undefined {
++  if (from === undefined) return loadBundledOrLocalTheme(store, name, paths);
+ 
+   if (from.startsWith('<') && from.endsWith('>')) return loadStdlibTheme(store, name, from);
+ 
+   // `loadHttpTheme` / `loadFileTheme` (`ThemeUtils.java:66-70`): both read
+   // `getFullPath(from, name)`; here both are one store lookup (a URL reaches
+   // the store through the async prefetch, where URL policy is applied).
+-  const content = store.get(getFullPath(from, name));
++  const content = paths.getInputFile(store, getFullPath(from, name))?.content;
+   if (content === undefined) return undefined;
+ 
+   return themeOf(content, RE_HTTP.test(from) ? getFullPath(from, name) : `${name} from ${from}`);
+@@ -143,11 +144,11 @@
+ }
+ 
+ /** `ThemeUtils.java:128-147`: the bundled resource first, then a local file. */
+-function loadBundledOrLocalTheme(store: IncludeStore, name: string): Theme | undefined {
++function loadBundledOrLocalTheme(store: IncludeStore, name: string, paths: PathSystem): Theme | undefined {
+   const bundled = bundledOrPackagedSource(store, name);
+   if (bundled !== undefined) return themeOf(bundled, `</${THEME_PATH}/${getFilename(name)}>`);
+ 
+-  const local = store.get(getFilename(name));
++  const local = paths.getInputFile(store, getFilename(name))?.content;
+   return local === undefined ? undefined : themeOf(local, `theme ${name}`);
+ }
+ 
+@@ -176,7 +177,7 @@
+   private readonly store: IncludeStore;
+ 
+   /** `pathSystem` upstream: where a non-bundled theme is read from. */
+-  constructor(s: StringLocated, store: IncludeStore = EMPTY_INCLUDE_STORE) {
++  constructor(s: StringLocated, store: IncludeStore = EMPTY_INCLUDE_STORE, private readonly paths = new PathSystem()) {
+     super(s);
+     this.store = store;
+   }
+@@ -205,7 +206,7 @@
+    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/EaterTheme.java#getTheme
+    */
+   getTheme(): Theme {
+-    const theme = loadTheme(this.store, this.realName, this.from);
++    const theme = loadTheme(this.store, this.realName, this.from, this.paths);
+     if (theme === undefined) {
+       const location = this.from === undefined ? '' : ` in ${this.from}`;
+       throw new EaterException(`Cannot load theme ${this.realName}${location}`, this.getStringLocated());
+--- a/src/core/tim/IncludeExecutor.ts
++++ b/src/core/tim/IncludeExecutor.ts
+@@ -21,7 +21,7 @@
+ import { EaterInclude, PreprocessorIncludeStrategy } from './EaterInclude.js';
+ import { EaterIncludeDef } from './EaterIncludeDef.js';
+ import { EaterIncludesub } from './EaterIncludesub.js';
+-import { extractDiagram } from './DiagramExtractor.js';
++import { extractDiagram, hasDiagram } from './DiagramExtractor.js';
+ import {
+   EMPTY_INCLUDE_STORE,
+   IncludeNotFoundError,
+@@ -32,8 +32,12 @@
+ import { readLines } from './ReadLineReader.js';
+ import { mergeEndingBackslashLines } from './ReadFilterMergeLines.js';
+ import type { StringLocated } from './StringLocated.js';
++import { NFolderStdlib, PathSystem, type NFolder } from '../nio/PathSystem.js';
++import { readThemeWithYamlHeader } from './EaterTheme.js';
++import { uncomment } from './UncommentReadLine.js';
+ import type { TContext } from './TContext.js';
+ import type { TMemory } from './TMemory.js';
++import { StringLocated as SL } from './StringLocated.js';
+ import { Sub } from './iterator/Sub.js';
+ import { JAR_STDLIB_FOLDERS } from './stdlib-folders.js';
+ import { markStdlibSprites } from './stdlib-sprite-compile.js';
+@@ -46,15 +50,16 @@
+   private readonly subs: Map<string, Sub>;
+ 
+   /** @see ~/git/plantuml/.../tim/TContext.java#filesUsedCurrent */
+-  private readonly filesUsedCurrent = new Set<string>();
+ 
++
+   /**
+    * What `!import` registered. Upstream's `!import` calls
+    * `PathSystem#addImportFile`, adding a searchable LOCATION (a folder or zip)
+    * that later `!include`s resolve against; these are that, as store-key
+    * prefixes.
+    */
+-  private readonly importedPaths: string[] = [];
++  pathSystem = new PathSystem();
++  private readonly includedCurrent = new Set<string>();
+ 
+   constructor(subs: Map<string, Sub>, store: IncludeStore = EMPTY_INCLUDE_STORE) {
+     this.subs = subs;
+@@ -67,25 +72,41 @@
+     include.analyze(context, memory);
+     const strategy = include.getPreprocessorIncludeStrategy();
+     const { what, suf } = splitSuffix(include.getWhat());
+-
+-    // Upstream applies the dedup only in its local-FILE branch: a stdlib or URL
+-    // include is re-read every time it is named.
+-    const dedup = stdlibPathOf(what) === undefined && !RE_URL.test(what);
+-    if (dedup && this.filesUsedCurrent.has(what)) {
+-      if (strategy === PreprocessorIncludeStrategy.ONCE)
+-        throw new EaterException('This file has already been included', s);
+-
+-      if (strategy === PreprocessorIncludeStrategy.DEFAULT) return;
++    const stdlib = stdlibPathOf(what);
++    if (stdlib !== undefined) {
++      const lines = this.read(what, '!include', s);
++      this.execute(context, memory, extractDiagram(merged(lines), undefined) ?? lines, NFolderStdlib.of(stdlib.toLowerCase()));
++      return;
+     }
+-
+-    const lines = this.read(what, '!include', s);
+-    this.filesUsedCurrent.add(what);
++    if (RE_URL.test(what)) {
++      const lines = this.read(what, '!include', s);
++      const d = extractDiagram(merged(lines), suf);
++      this.execute(context, memory, d ?? lines, this.pathSystem.currentFolder);
++      return;
++    }
++    const found = this.pathSystem.getInputFile(this.store, what);
++    if (found === undefined) throw new IncludeNotFoundError(what, '!include');
++    const { file, content } = found;
++    const included = file.identity === undefined ? undefined : JSON.stringify([file.identity, suf ?? null]);
++    const seen = included !== undefined && this.includedCurrent.has(included);
++    if (strategy === PreprocessorIncludeStrategy.DEFAULT && seen) return;
++    if (strategy === PreprocessorIncludeStrategy.ONCE && seen) throw new EaterException('This file has already been included', s);
++    const lines = readLines(content, what, s.getLocation());
++    const block = merged(readLines(content, 'desc2'));
++    const d = extractDiagram(block, suf);
++    if (d !== undefined && !hasDiagram(block, suf)) throw new EaterException(`cannot include ${what}!${suf}`, s);
++    if (included !== undefined) this.includedCurrent.add(included);
++    this.execute(context, memory, d ?? lines, file.parentFolder!);
++  }
+ 
+-    // A file that is itself a whole `@startuml ... @enduml` document contributes
+-    // only its block's lines (and `!suffix` picks WHICH block); a bare fragment
+-    // contributes all of them.
+-    const body = extractDiagram(lines, suf) ?? lines;
+-    context.executeLines(memory, body, undefined, false);
++  private execute(context: TContext, memory: TMemory, body: readonly StringLocated[], folder: NFolder): void {
++    const saved = this.pathSystem;
++    this.pathSystem = saved.withCurrentDir(folder);
++    try {
++      context.executeLines(memory, readThemeWithYamlHeader(body).lines, undefined, false);
++    } finally {
++      this.pathSystem = saved;
++    }
+   }
+ 
+   /** @see ~/git/plantuml/.../tim/TContext.java#executeIncludesub */
+@@ -96,19 +117,26 @@
+ 
+     const idx = what.indexOf('!');
+     let sub: Sub | undefined;
++    let folder: NFolder | undefined;
+     if (idx !== -1) {
+       const filename = what.substring(0, idx);
+       const blocname = what.substring(idx + 1);
+       // `TContext.java:659-661`: an `!includesub`d file's reader is wrapped in
+       // `ReadFilterMergeLines` directly -- unlike `executeInclude` /
+       // `executeIncludeDef` below, which are NOT (upstream never wraps those).
+-      const lines = mergeEndingBackslashLines(this.read(filename, '!includesub', s));
+-      sub = Sub.fromLines(lines, blocname, context, memory);
++      const found = this.pathSystem.getInputFile(this.store, filename);
++      folder = found?.file.parentFolder;
++      const lines = mergeEndingBackslashLines(uncomment(this.read(filename, '!includesub', s)));
++      const saved0 = this.pathSystem;
++      if (folder !== undefined) this.pathSystem = saved0.withCurrentDir(folder);
++      try { sub = Sub.fromLines(lines, blocname, context, memory); } finally { this.pathSystem = saved0; }
+     }
+     sub ??= this.subs.get(what);
+     if (sub === undefined) throw new EaterException(`cannot include ${what}`, s);
+ 
+-    context.executeLines(memory, sub.lines(), undefined, false);
++    const saved = this.pathSystem;
++    if (folder !== undefined) this.pathSystem = saved.withCurrentDir(folder);
++    try { context.executeLines(memory, sub.lines(), undefined, false); } finally { this.pathSystem = saved; }
+   }
+ 
+   /**
+@@ -148,7 +176,7 @@
+   executeImport(context: TContext, memory: TMemory, s: StringLocated): void {
+     const _import = new EaterImport(s.getTrimmed());
+     _import.analyze(context, memory);
+-    this.importedPaths.push(_import.getWhat());
++    this.pathSystem.addImportFile(context.applyFunctionsAndVariables(memory, new SL(_import.getWhat(), s.getLocation())) ?? '');
+   }
+ 
+   /**
+@@ -196,17 +224,7 @@
+ 
+   /** The content the store serves for `what`: its key, an imported location, a bundled stdlib file. */
+   private find(what: string): string | undefined {
+-    const direct = this.store.get(what);
+-    if (direct !== undefined) return direct;
+-
+-    for (const prefix of this.importedPaths) {
+-      const joined = prefix.endsWith('/') ? prefix + what : `${prefix}/${what}`;
+-      const imported = this.store.get(joined);
+-      if (imported !== undefined) return imported;
+-    }
+-
+-    const stdlib = stdlibPathOf(what);
+-    return stdlib === undefined ? undefined : this.store.getPumlResource?.(stdlib);
++    return this.pathSystem.getInputFile(this.store, what)?.content;
+   }
+ 
+   /**
+@@ -257,3 +275,7 @@
+ 
+   return { what: target.substring(0, idx), suf: target.substring(idx + 1) };
+ }
++
++function merged(lines: StringLocated[]): StringLocated[] {
++  return uncomment(mergeEndingBackslashLines(lines));
++}
+--- a/src/core/tim/StartUtils.ts
++++ b/src/core/tim/StartUtils.ts
+@@ -90,3 +90,15 @@
+   const m = APPEND_RE.exec(s);
+   return m === null ? undefined : s.slice(m[0].length).trim();
+ }
++
++export function beforeStartUml(s: string): string | undefined {
++  let inside = false;
++  for (let i = 0; i < s.length; i++) {
++    if (startsWithDirectiveKeyword(s, i, 'start')) return s.substring(0, i);
++    const c = s.charAt(i);
++    if (inside) { if (c === '>') inside = false; continue; }
++    if (c === '<') inside = true;
++    else if (/[~_\p{L}\p{Nd}]/u.test(c)) return undefined;
++  }
++  return undefined;
++}
+--- a/src/core/tim/TContext.ts
++++ b/src/core/tim/TContext.ts
+@@ -105,7 +105,7 @@
+   constructor(options: TContextOptions = {}) {
+     const env = options.env ?? createDefaultTimEnvironment();
+     this.includeExecutor = new IncludeExecutor(this.subs, options.includeStore);
+-    this.themeExecutor = new ThemeExecutor(options.includeStore);
++    this.themeExecutor = new ThemeExecutor(options.includeStore, () => this.includeExecutor.pathSystem);
+     this.addStandardFunctions(env);
+     this.python = new TContextPython({
+       context: this,
+--- a/src/core/tim/ThemeExecutor.ts
++++ b/src/core/tim/ThemeExecutor.ts
+@@ -28,6 +28,7 @@
+ /** `TContext#themeMetadata`: the executed theme's YAML header (upstream's `JsonObject`). */
+ export type ThemeMetadata = Readonly<Record<string, JsonValue>>;
+ import { EaterTheme } from './EaterTheme.js';
++import type { PathSystem } from '../nio/PathSystem.js';
+ import type { IncludeStore } from './IncludeStore.js';
+ import type { StringLocated } from './StringLocated.js';
+ import type { TContext } from './TContext.js';
+@@ -44,7 +45,7 @@
+   /** @see ~/git/plantuml/.../tim/TContext.java#themeMetadata */
+   private themeMetadata: Readonly<Record<string, string>> = {};
+ 
+-  constructor(store: IncludeStore | undefined) {
++  constructor(store: IncludeStore | undefined, private readonly paths: () => PathSystem) {
+     this.store = store;
+   }
+ 
+@@ -57,7 +58,7 @@
+    * @throws EaterException `Cannot load theme ...` when no source resolves.
+    */
+   executeTheme(context: TContext, memory: TMemory, s: StringLocated): void {
+-    const eater = new EaterTheme(s.getTrimmed(), this.store);
++    const eater = new EaterTheme(s.getTrimmed(), this.store, this.paths());
+     eater.analyze(context, memory);
+     const theme = eater.getTheme();
+     // The DOCUMENT's theme only: a theme that itself says `!theme` (C4_united
+--- /dev/null
++++ b/src/core/nio/PathSystem.ts
+@@ -0,0 +1,114 @@
++/** prototype: nio/PathSystem.java + NFolder{Regular,Zip,Stdlib} over the IncludeStore. */
++import { stdlibPathOf, type IncludeStore } from '../tim/IncludeStore.js';
++
++/** Names its own place (`https://h/x`, `repo:x`): never joined to a folder. */
++const RE_URL = /^[a-z][a-z0-9+.-]+:(?!:)/iu;
++
++/** Where a path may live: the store keys to try, in the order the jar looks. */
++export interface InputFile {
++  /** Store keys naming this one file; the first is the one a fetcher is asked for. */
++  readonly keys: readonly string[];
++  /** Canonical path, or undefined when the jar does not count it (zip, stdlib). */
++  readonly identity: string | undefined;
++  readonly parentFolder: NFolder | undefined;
++}
++
++export interface NFolder {
++  readonly kind: 'regular' | 'zip' | 'stdlib';
++  resolve(path: string): InputFile;
++}
++
++/** Forward slashes, no empty or "." segment, ".." removing the segment before it. */
++export function normalize(path: string): string {
++  const result: string[] = [];
++  for (const segment of path.split('/')) {
++    if (segment === '' || segment === '.') continue;
++    const last = result[result.length - 1];
++    if (segment === '..' && last !== undefined && last !== '..') result.pop();
++    else result.push(segment);
++  }
++  return result.join('/');
++}
++
++function parentOf(path: string): string {
++  const idx = path.lastIndexOf('/');
++  return idx <= 0 ? '' : path.substring(0, idx);
++}
++
++export class NFolderRegular implements NFolder {
++  readonly kind = 'regular';
++  constructor(private readonly dir: string) {}
++  resolve(path: string): InputFile {
++    const absolute = path.startsWith('/') || path.startsWith('~/');
++    const full = absolute || this.dir === '' ? path : `${this.dir}/${path}`;
++    const canonical = (full.startsWith('/') ? '/' : '') + normalize(full);
++    const keys = full === path && path !== canonical ? [path, canonical] : [canonical];
++    return { keys, identity: canonical, parentFolder: new NFolderRegular(canonical.startsWith('/') && parentOf(canonical) === '' ? '/' : parentOf(canonical)) };
++  }
++}
++
++export class NFolderZip implements NFolder {
++  readonly kind = 'zip';
++  constructor(private readonly zip: string, private readonly path = '') {}
++  resolve(path: string): InputFile {
++    const entry = path.startsWith('/') ? normalize(path) : normalize(`${this.path}/${path}`);
++    const keys = entry === '' || entry.startsWith('..') ? [] : [`${this.zip}/${entry}`];
++    return { keys, identity: undefined, parentFolder: new NFolderZip(this.zip, parentOf(entry)) };
++  }
++}
++
++export class NFolderStdlib implements NFolder {
++  readonly kind = 'stdlib';
++  constructor(private readonly lib: string, private readonly path: string) {}
++  resolve(path: string): InputFile {
++    const entry = normalize(`${this.path}/${path}`);
++    return { keys: [`<${this.lib}/${entry}>`], identity: undefined, parentFolder: new NFolderStdlib(this.lib, entry) };
++  }
++  static of(stdlib: string): NFolderStdlib {
++    const slash = stdlib.indexOf('/');
++    return new NFolderStdlib(stdlib.substring(0, slash), normalize(stdlib.substring(slash + 1)));
++  }
++}
++
++export const ROOT = new NFolderRegular('');
++
++export class PathSystem {
++  constructor(readonly currentFolder: NFolder = ROOT, private readonly importedFolders: string[] = []) {}
++
++  withCurrentDir(folder: NFolder): PathSystem {
++    return new PathSystem(folder, this.importedFolders);
++  }
++
++  /** getInputFile's search, before any file is opened. */
++  candidates(path: string): readonly InputFile[] {
++    if (path.startsWith('::')) {
++      const rel = path.substring(2).replace(/^\//u, '');
++      const c = normalize(rel);
++      return [{ keys: [c, path], identity: c, parentFolder: new NFolderRegular(parentOf(c)) }];
++    }
++    if (RE_URL.test(path) || stdlibPathOf(path) !== undefined) return [{ keys: [path], identity: undefined, parentFolder: undefined }];
++    const here = this.currentFolder.resolve(path);
++    if (path.startsWith('~/') || this.currentFolder.kind === 'stdlib') return [here];
++    return [here, ...this.importedFolders.map((zip) => new NFolderZip(zip).resolve(path))].filter((f) => f.keys.length > 0);
++  }
++
++  getInputFile(store: IncludeStore, path: string): { file: InputFile; key: string; content: string } | undefined {
++    for (const file of this.candidates(path))
++      for (const key of file.keys) {
++        const std = stdlibPathOf(key);
++        const content = store.get(key) ?? (std === undefined ? undefined : store.getPumlResource?.(std));
++        if (content !== undefined) return { file, key, content };
++      }
++    return undefined;
++  }
++
++  get importCount(): number {
++    return this.importedFolders.length;
++  }
++
++  addImportFile(what: string): void {
++    const trimmed = what.replace(/\/+$/u, '');
++    for (const key of [...this.currentFolder.resolve(trimmed).keys, normalize(trimmed)])
++      if (!this.importedFolders.includes(key)) this.importedFolders.push(key);
++  }
++}
+--- /dev/null
++++ b/src/core/tim/UncommentReadLine.ts
+@@ -0,0 +1,12 @@
++import { StringLocated } from './StringLocated.js';
++import { beforeStartUml } from './StartUtils.js';
++export function uncomment(lines: readonly StringLocated[]): StringLocated[] {
++  let header: string | undefined;
++  return lines.map((s) => {
++    const t = s.getString();
++    header = beforeStartUml(t) ?? header;
++    if (header === undefined) return s;
++    if (header.startsWith(t)) return new StringLocated('', s.getLocation());
++    return t.startsWith(header) ? new StringLocated(t.substring(header.length), s.getLocation()) : s;
++  });
++}

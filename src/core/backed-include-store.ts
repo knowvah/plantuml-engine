@@ -5,11 +5,12 @@
  * forwarding.
  */
 import type { PackagedTheme } from './tim/ThemeStore.js';
-import { MapIncludeStore, type IncludeStore } from './tim/IncludeStore.js';
+import { MapIncludeStore, type IncludeStore, type PrefetchedStore } from './tim/IncludeStore.js';
 
 /** A {@link MapIncludeStore} that falls back to a read-only base store on a miss. */
-export class BackedIncludeStore extends MapIncludeStore {
+export class BackedIncludeStore extends MapIncludeStore implements PrefetchedStore {
   private readonly base: IncludeStore | undefined;
+  private readonly failures = new Map<string, unknown>();
 
   constructor(base: IncludeStore | undefined) {
     super();
@@ -24,15 +25,24 @@ export class BackedIncludeStore extends MapIncludeStore {
     return this.get(path) !== undefined;
   }
 
+  /** Remember why `key` could not be fetched, for the error of an interpreter that needs it. */
+  fail(key: string, reason: unknown): void {
+    this.failures.set(key, reason);
+  }
+
+  failureOf(key: string): unknown {
+    return this.failures.get(key);
+  }
+
   /**
    * Forward the `<bundle/thing>` seam to the base store.
    *
    * This store is not just prefetch's scratch space — it is the value `render()`
    * hands to the interpreter (`src/index.ts`, `prefetchIncludes` -> `buildBlockUmls`).
    * Without this delegation, a `withStdlib` base resolves during prefetch and
-   * then `IncludeExecutor#load` throws `StdlibNotBundledError` anyway, because
+   * then `IncludeExecutor#open` throws `StdlibNotBundledError` anyway, because
    * `this.store.getPumlResource?.(...)` finds no such method on the wrapper.
-   * Accepting in `prefetchInner` alone fixes nothing a caller can observe.
+   * Accepting in the walk alone fixes nothing a caller can observe.
    */
   getPumlResource(fullname: string): string | undefined {
     return this.base?.getPumlResource?.(fullname);
