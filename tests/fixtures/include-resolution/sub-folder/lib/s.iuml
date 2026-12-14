@@ -1,0 +1,4 @@
+!startsub X
+participant A
+!include c.iuml
+!endsub

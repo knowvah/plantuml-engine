@@ -12,13 +12,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { defaultTheme } from '../../../src/core/theme.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
-import {
-  layoutDescription,
-  createClassifyCtx,
-  type DescriptionNodeGeo,
-} from '../../../src/diagrams/description/layout.js';
-import { clusterBoxesByAstId } from '../../../src/diagrams/description/layout-cluster-boxes.js';
-import type { DotLayoutResult } from '../../../src/core/graph-layout.js';
+import { layoutDescription, type DescriptionNodeGeo } from '../../../src/diagrams/description/layout.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -44,40 +38,5 @@ describe('container box = engine cluster rect (M1)', () => {
     const group: DescriptionNodeGeo | undefined = layoutOf(BAMAMI).nodes.find((n) => n.id === 'package');
     expect(group?.width).toBeCloseTo(BAMAMI_CLUSTER_WIDTH, 6);
     expect(group?.height).toBeCloseTo(BAMAMI_CLUSTER_HEIGHT, 6);
-  });
-});
-
-describe('clusterBoxesByAstId', () => {
-  it('carries the engine width/height verbatim (USymbolCloud.java:75 seeds Random from (long) width)', () => {
-    const ctx = createClassifyCtx(
-      astOrThrow(parseDescription({ lines: ['[A]'], type: 'description' }), 'description'),
-      defaultTheme,
-    );
-    ctx.containers.push({ clusterId: 'cluster0', astId: 'grp', symbol: 'cloud', display: 'grp', directLeafAstIds: [] });
-    // `x + width - x` would be 336.99999999999994 here, truncating to 336 instead of 337.
-    const width = 337;
-    const result: DotLayoutResult = {
-      nodes: [],
-      edges: [],
-      width: 400,
-      height: 300,
-      clusters: [{ id: 'cluster0', x: 0.1, y: 7.3, width, height: 81 }],
-    };
-    expect(clusterBoxesByAstId(ctx, result).get('grp')).toEqual({ x: 0.1, y: 7.3, width: 337, height: 81 });
-  });
-
-  it('omits a container the engine published no rect for', () => {
-    const ctx = createClassifyCtx(
-      astOrThrow(parseDescription({ lines: ['[A]'], type: 'description' }), 'description'),
-      defaultTheme,
-    );
-    ctx.containers.push({
-      clusterId: 'cluster9',
-      astId: 'ghost',
-      symbol: 'package',
-      display: 'ghost',
-      directLeafAstIds: [],
-    });
-    expect(clusterBoxesByAstId(ctx, { nodes: [], edges: [], width: 1, height: 1 }).has('ghost')).toBe(false);
   });
 });

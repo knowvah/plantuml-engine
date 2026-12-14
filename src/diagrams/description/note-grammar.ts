@@ -126,7 +126,7 @@ export function resolvePosition(pos: NotePosition, rankdir: 'LR' | undefined): N
  * NONE).goDashed()`. RIGHT/BOTTOM run entity->note; LEFT/TOP run note->entity.
  * Length 1 for the horizontal positions (left/right — LinkArg.noDisplay(1)),
  * 2 for the vertical ones (top/bottom — LinkArg.noDisplay(2)); minLen flows
- * from `length - 1` in the existing link-edge-attrs pipeline.
+ * from `length - 1` in core `svek-edge-dot-line.ts`.
  */
 export function noteAttachment(
   position: NotePosition,
@@ -198,7 +198,7 @@ function floatingDecor(rest: string | undefined): NoteDecor {
  *
  *  The `COLOR` group (`ColorParser.simpleColor(ColorType.BACK)`) reaches `CucaNote#getColors()`, which
  *  `EntityImageNoteLink` hands to `ComponentRoseNote`'s `symbolContext` (`ComponentRoseNote.java:73`): the note
- *  polygon's fill and line (`Style.java:270-281`), now that `renderer-edge.ts` draws it (dss T3a). */
+ *  polygon's fill and line (`Style.java:287-299`), which core draws with the line (`svek-result-edges.ts`). */
 function matchOnLink(line: string): NoteOpenMatch | undefined {
   const single = RE_NOTE_ON_LINK_SINGLE.exec(line);
   if (single !== null) {

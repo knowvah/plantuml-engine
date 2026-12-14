@@ -1,0 +1,9 @@
+@startuml
+if (x?) then (yes)
+:a;
+else (-[#red]-> no)
+while (y?) is (yes)
+:b;
+endwhile (no)
+endif
+@enduml

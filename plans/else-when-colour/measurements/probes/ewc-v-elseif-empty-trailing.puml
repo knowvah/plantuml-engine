@@ -1,0 +1,10 @@
+@startuml
+!pragma useVerticalIf true
+if (x?) then (yes)
+:a;
+elseif (y?) then (-[#red]-> yes)
+-[#blue]->
+else (no)
+:c;
+endif
+@enduml

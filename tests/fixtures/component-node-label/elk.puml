@@ -1,0 +1,6 @@
+@startuml
+!pragma layout elk
+component A
+component B
+A "1" -[node]-> "2" B : go
+@enduml

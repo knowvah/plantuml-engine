@@ -17,7 +17,8 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../../src/core/graph-layout.js';
 import { captureStateLayout } from '../../helpers/state-layout-capture.js';
-import { StateLeafImage, StateNoteImage, stateLeafImageOf } from '../../../src/diagrams/state/state-leaf-image.js';
+import { EntityImageNoteSized } from '../../../src/core/svek/image/EntityImageNoteSized.js';
+import { StateLeafImage, stateLeafImageOf } from '../../../src/diagrams/state/state-leaf-image.js';
 import { parseStyledState } from '../../helpers/state-style-source.js';
 
 const MEASURER = new DeterministicMeasurer();
@@ -99,7 +100,7 @@ describe('stateLeafImageOf routing', () => {
     expect(byType.get(LeafType.STATE_FORK_JOIN)).toBeUndefined();
     expect(byType.get(LeafType.STATE)).toBeInstanceOf(StateLeafImage);
     const note = byType.get(LeafType.NOTE)!;
-    expect(note).toBeInstanceOf(StateNoteImage);
+    expect(note).toBeInstanceOf(EntityImageNoteSized);
     expect(note).toBeInstanceOf(EntityImageNote);
     expect(() => byType.get(LeafType.STATE)!.drawU(undefined as never)).toThrow(
       'unported: state leaf drawU of A (STATE) (#303)',

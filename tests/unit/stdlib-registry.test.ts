@@ -289,7 +289,7 @@ describe('StdlibNotBundledError -- the rewritten remedy (ADR-5)', () => {
   });
 
   it('defaults registrySupplied to false, so the sync IncludeExecutor path is unchanged', () => {
-    // `IncludeExecutor#load` never has a registry and still constructs this with
+    // `IncludeExecutor#open` never has a registry and still constructs this with
     // two arguments; the third is optional precisely so that call site is untouched.
     expect(new StdlibNotBundledError('<c4/c4>', 'c4/c4').registrySupplied).toBe(false);
   });

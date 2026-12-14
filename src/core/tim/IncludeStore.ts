@@ -3,7 +3,8 @@
  *
  * Upstream resolves `!include` / `!includesub` / `!includedef` / `!import`
  * DURING interpretation, through a `PathSystem` that does blocking file I/O
- * (`TContext#executeInclude` -> `InputFile#getReader`). This port cannot: `src/`
+ * (`TContext#executeInclude` -> `InputFile#getReader`). This port has the same
+ * `PathSystem`, and cannot do the I/O: `src/`
  * must stay browser-safe and `renderSync` must stay synchronous (CLAUDE.md).
  *
  * So the I/O is split in two, and this is the boundary:
@@ -19,7 +20,7 @@
  * see {@link StdlibNotBundledError} and `StdlibStore.ts`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java#executeInclude
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/PathSystem.java
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/nio/PathSystem.java
  */
 
 import type { PackagedTheme } from './ThemeStore.js';
@@ -27,9 +28,12 @@ import type { PackagedTheme } from './ThemeStore.js';
 /**
  * A pre-populated, synchronous path -> content map.
  *
- * Keys are the include target EXACTLY as written in the directive, after TIM
- * variable/function substitution and after any `!suffix` is stripped -- e.g.
- * `common.puml`, `https://example.com/a.puml`, `<C4/C4_Context.puml>`.
+ * A key is the path from the folder of the diagram, after TIM variable/function
+ * substitution and without any `!suffix`: `b.puml` named in `lib/a.puml` is
+ * `lib/b.puml`. A target of the diagram itself is looked up as written first
+ * (`./a.puml`), then normalised (`a.puml`). An entry of an imported archive is
+ * `arch.zip/<entry>`. A url and a `<C4/C4_Context.puml>` are their own keys.
+ * The places and their order: `nio/PathSystem.ts`.
  */
 export interface IncludeStore {
   /** Content for `path`, or `undefined` when the store cannot serve it. */
@@ -67,6 +71,20 @@ export interface IncludeStore {
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/theme/ThemeUtils.java#getAllThemeNames
    */
   packagedThemeNames?(): readonly string[];
+}
+
+/** What an include directive is called in an error. */
+export const DIRECTIVE = { include: '!include', includesub: '!includesub', theme: '!theme' } as const;
+export type IncludeDirective = (typeof DIRECTIVE)[keyof typeof DIRECTIVE];
+
+/**
+ * Upstream's url branch. `PathSystem.java:342` matches `http://` and `https://` with their case; this does not,
+ * because `fetch` opens `HTTPS://x` too (decision D2 of `plans/include-resolution`).
+ */
+const RE_URL_TARGET = /^https?:\/\//iu;
+
+export function isUrlTarget(what: string): boolean {
+  return RE_URL_TARGET.test(what);
 }
 
 /** A `<bundle/path>` reference (PlantUML's bundled-stdlib form), or `undefined`. */
@@ -142,7 +160,7 @@ export const EMPTY_INCLUDE_STORE: IncludeStore = new MapIncludeStore();
  * has to supply.
  */
 export abstract class IncludeError extends Error {
-  /** The include target that could not be resolved. */
+  /** The include target that could not be resolved: the store key to supply, when there is one. */
   readonly path: string;
 
   protected constructor(message: string, path: string, name: string) {
@@ -157,15 +175,65 @@ export abstract class IncludeError extends Error {
  * cannot serve. Upstream would have opened the file here.
  */
 export class IncludeNotFoundError extends IncludeError {
-  constructor(path: string, directive = '!include') {
+  /** @param what the target as written. */
+  constructor(what: string, directive: IncludeDirective = DIRECTIVE.include, lookup: FailedLookup = { keys: [what] }) {
+    const [key] = lookup.keys;
     super(
-      `Cannot resolve ${directive} '${path}': it is not in the IncludeStore.\n` +
-        `Includes are resolved synchronously from a pre-populated store. Either call render() ` +
-        `(which prefetches includes for you), or pass options.includeStore with an entry for '${path}'.`,
-      path,
+      `Cannot resolve ${directive} '${what}': it is not in the IncludeStore.\n${hintFor(lookup)}`,
+      key ?? what,
       'IncludeNotFoundError',
     );
+    if (lookup.failure !== undefined) this.cause = lookup.failure;
   }
+}
+
+/** Where an include was looked up, for the message of {@link IncludeNotFoundError}. */
+export interface FailedLookup {
+  /** Each store key that would have served it, in order. Empty for a path that names no file where it stands. */
+  readonly keys: readonly string[];
+  /** Whether it is a relative path in a stdlib file. */
+  readonly inLibrary?: boolean;
+  /** Whether `render()` filled the store, so that calling it is no remedy. */
+  readonly prefetched?: boolean;
+  /** Why the prefetch could not read one of `keys`. */
+  readonly failure?: unknown;
+}
+
+/** A fetcher may reject with anything. */
+function reasonOf(failure: unknown): string {
+  if (failure instanceof Error) return failure.message;
+  return typeof failure === 'string' ? failure : 'the fetcher gave no reason';
+}
+
+/** The actionable half of {@link IncludeNotFoundError}. */
+function hintFor({ keys, inLibrary, prefetched, failure }: FailedLookup): string {
+  const [key] = keys;
+  if (key === undefined) return 'From where it is named, this path names no file.';
+  const places = `Looked up as: ${keys.join(', ')}.\n`;
+  if (inLibrary === true)
+    return `${places}render() does not prefetch a relative path named inside a stdlib file: there, use <bundle/path>.`;
+
+  const supply = `pass options.includeStore with an entry for '${key}'`;
+  if (failure !== undefined) return `${places}Fetching it failed: ${reasonOf(failure)}`;
+  if (prefetched === true)
+    return (
+      `${places}render() fetched none of these: it computes no name that it reads, ` +
+      `and fetches nothing for a text of your own store. For this one, ${supply}.`
+    );
+  return (
+    `${places}Includes are resolved synchronously from a pre-populated store. Either call render() ` +
+    `(which prefetches includes for you), or ${supply}.`
+  );
+}
+
+/** A store that the prefetch walk filled. It knows what the walk could not fetch. */
+export interface PrefetchedStore extends IncludeStore {
+  /** Why `key` is not here, or `undefined` when nobody asked for it. */
+  failureOf(key: string): unknown;
+}
+
+export function isPrefetched(store: IncludeStore): store is PrefetchedStore {
+  return 'failureOf' in store;
 }
 
 /**
@@ -187,7 +255,7 @@ export class StdlibNotBundledError extends IncludeError {
   /**
    * @param registrySupplied A registry WAS supplied and had no entry for this
    *        bundle. Optional and defaulting to `false` so the synchronous
-   *        `IncludeExecutor#load` -- which never has a registry -- keeps
+   *        `IncludeExecutor#open` -- which never has a registry -- keeps
    *        constructing this unchanged.
    */
   constructor(what: string, stdlibPath: string, registrySupplied = false) {

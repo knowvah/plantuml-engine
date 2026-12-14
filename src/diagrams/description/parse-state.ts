@@ -11,6 +11,7 @@ import type { Entity } from '../../core/abel/Entity.js';
 import { createAnnotations } from '../../core/annotations/index.js';
 import { INTERFACE } from '../../core/decoration/symbol/USymbols.js';
 import { createSpriteRegistry } from '../../core/sprite-commands.js';
+import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
@@ -44,7 +45,7 @@ export interface ParseState {
    */
   diagram: DescriptionDiagram;
   /** The factory `newpage` calls for the next page's diagram (D7). */
-  newDiagram: () => DescriptionDiagram;
+  newDiagram: (sprites: SpriteRegistry | undefined) => DescriptionDiagram;
   /** In-progress `CommandMultilines2` note block (floating, on-entity, or a
    *  dropped note-on-link). Every subsequent raw line is consumed as note
    *  body text until its terminator — never re-dispatched through COMMANDS,
@@ -153,7 +154,7 @@ export function nextCreationIndex(state: ParseState): number {
  */
 export function declareNode(state: ParseState, node: DescriptiveNode, options?: LeafOptions): Entity | undefined {
   if (node.declaredAsGroup !== true) return createLeafEntity(state, node, options);
-  const group = enterGroupEntity(state, node);
+  const group = enterGroupEntity(state, node, options);
   if (group !== undefined) state.diagram.endGroup();
   return group;
 }
@@ -197,7 +198,7 @@ export function startNewPage(state: ParseState): void {
   // A `newpage` starts an independent diagram, but the classpath bundle is
   // process-wide upstream — carry it across the page boundary.
   state.ast = makeDefaultAST(state.ast.sprites?.internal);
-  state.diagram = state.newDiagram();
+  state.diagram = state.newDiagram(state.ast.sprites);
   state.inSpriteBlock = false;
   state.pendingElement = undefined;
   state.pendingNote = undefined;

@@ -1,0 +1,16 @@
+@startuml
+!pragma layout elk
+component A
+component B
+component C
+component D
+component E
+component F
+A --> B #red;line.dashed
+B --> C #red;line.bold
+A -[#blue,dashed]-> C : "x"
+C -[thickness=4]-> A
+D -[#blue;#green]-> E
+E --> F #red
+A --> F <<foo>>
+@enduml

@@ -591,10 +591,10 @@ export interface ActivityDiagramAST {
   nodes: ActivityNode[];
   /** Ordered list of swimlane names as they appear in the source. */
   swimlanes: string[];
-  /** O (add2 T3i): `|#color|name|`'s background, keyed by lane name; absent
+  /** O (add2 T3i): a lane's background, from either lane command, keyed by lane name; absent
    *  = transparent (`Swimlanes.java:332-340`'s `back != null`). Optional. */
   swimlaneColors?: Record<string, string>;
-  /** `|name|LABEL`'s display, keyed by lane name (`Swimlanes.java:163-164`). */
+  /** A lane's display where it is not its name: a LABEL, or a name that breaks (`Swimlanes.java:164-165`). */
   swimlaneDisplays?: Record<string, string>;
   /**
    * title/caption/legend/header/footer/mainframe chrome (mission G0b).

@@ -27,7 +27,7 @@ import {
   textFont,
 } from '../../core/decoration/symbol/usymbol-resolve.js';
 import { leafStylesOf, styleFont, stylePaint, type LeafStyles } from './description-entity-style.js';
-import type { DescriptionNodeGeo } from './layout-helpers.js';
+import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import type { ColorOverride } from './renderer-color-override.js';
 import { PAINT_NONE } from '../../core/svg.js';
 

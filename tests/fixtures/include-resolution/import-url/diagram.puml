@@ -1,0 +1,4 @@
+@startuml
+!import https://plantuml.example/arch.zip
+A->B
+@enduml

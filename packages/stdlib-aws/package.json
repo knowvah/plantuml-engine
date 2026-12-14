@@ -1,8 +1,8 @@
 {
   "name": "@knowvah/plantuml-stdlib-aws",
   "version": "0.2.0",
-  "description": "Vendored AWS Architecture Icons for PlantUML (awslib14) for plantuml-engine",
-  "license": "SEE LICENSE IN LICENSE",
+  "description": "Vendored AWS icon bundles for plantuml-engine: AWS Icons for PlantUML (awslib14) and the legacy AWS-PlantUML library (aws)",
+  "license": "SEE LICENSE IN LICENSES.md",
   "type": "module",
   "sideEffects": false,
   "repository": {
@@ -38,6 +38,10 @@
     "./awslib.remote": {
       "types": "./generated/awslib.remote.d.ts",
       "import": "./generated/awslib.remote.js"
+    },
+    "./aws.remote": {
+      "types": "./generated/aws.remote.d.ts",
+      "import": "./generated/aws.remote.js"
     },
     "./package.json": "./package.json"
   },

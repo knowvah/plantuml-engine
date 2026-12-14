@@ -10,7 +10,7 @@
  * here, so the sizer<->renderer agreement invariant has one home.
  */
 
-import type { FontSpec, StringMeasurer } from './measurer.js';
+import type { FontSpec } from './measurer.js';
 import { openIconicDims, openIconicFactor } from './openiconic-glyphs.js';
 import { scanLineForAtoms, type InlineAtomToken, type SpriteDimsLookup } from './creole-atoms.js';
 
@@ -111,35 +111,6 @@ export function spriteScale(requestedScale: number, ambientFontSize?: number): n
  */
 export function spriteAtomScale(atom: Extract<InlineAtomToken, { kind: 'sprite' }>, ambientFontSize?: number): number {
   return atom.insideUrl === true ? atom.scale : spriteScale(atom.scale, ambientFontSize);
-}
-
-/**
- * Measure one line's width/height, atom-aware. Atom-free lines take the
- * exact same code path as before this task (`measurer.measure(line,
- * fontSpec)`), so this is a zero-diff drop-in everywhere it replaces a bare
- * `measurer.measure` call. Atom-bearing lines: text width comes from the
- * markup-stripped text (`scanLineForAtoms`); each atom's scaled width ADDS
- * to the total; each atom's scaled height MAXES against the running height
- * (D9) -- mirrors StripeSimple's ArithmeticStrategySum (width) /
- * ArithmeticStrategyMax (height) composition of one line's atoms.
- */
-export function measureLineWithAtoms(
-  line: string,
-  fontSpec: FontSpec,
-  measurer: StringMeasurer,
-  sprites?: SpriteDimsLookup,
-): { width: number; height: number } {
-  const scan = scanLineForAtoms(line);
-  if (scan.atoms.length === 0) return measurer.measure(line, fontSpec);
-  const textDim = measurer.measure(scan.textWithoutAtoms, fontSpec);
-  let width = textDim.width;
-  let height = textDim.height;
-  for (const atom of scan.atoms) {
-    const dims = measureInlineAtom(atom, sprites, fontSpec.size);
-    width += dims.width;
-    if (dims.height > height) height = dims.height;
-  }
-  return { width, height };
 }
 
 /**

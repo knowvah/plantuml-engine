@@ -154,7 +154,7 @@ export function getAllSpriteNames(registry: SpriteRegistry): readonly string[] {
 // ---------------------------------------------------------------------------
 
 /** Bridges `getSprite` to T6's `SpriteDimsLookup` interface (D9 measurement
- *  seam, `creole-atoms.ts#measureLineWithAtoms`/`measureInlineAtom`) -- the
+ *  seam, `creole-atoms-measure.ts#measureInlineAtom`) -- the
  *  `SpriteDimsLookup.get(name)` -> `SpriteRegistry.getSprite(name)` name-
  *  bridge the batch-2 journal flagged for this task. `svg` (T10): carries
  *  the verbatim source through too, so the SIZER can decompose real

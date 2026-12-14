@@ -16,9 +16,10 @@ runs on graphviz's default *curved* routing.
 - `DotInputGraph` has no field to carry it. Zero `splines`/`forcelabels`
   emission anywhere in `src/`.
 - `theme.linetype` IS parsed and IS plumbed — but only to the per-edge
-  `moveLabelToXlabel` switch (`state-dot-graph.ts:238`,
-  `state-composite-edge-label.ts:98`, `link-edge-attrs.ts:361`; the two state sites were retired in the state
-  svek-driver step (#334), now core `svek-edge-texts.ts`). Issue 16
+  `moveLabelToXlabel` switch (at the time of this filing `state-dot-graph.ts:238`,
+  `state-composite-edge-label.ts:98`, `link-edge-attrs.ts:361`; all three are deleted, the switch now lives in core
+  `svek-edge-texts.ts` and `graph-layout-build-edges.ts`). The routing half has since been wired too:
+  `dot-splines.ts#dotSplinesAttrs` feeds `svek-dot-emit.ts` and `graph-layout-build.ts#applyGraphAttrs`. Issue 16
   wired the label half of the feature; the routing half was never wired.
 
 Upstream emits both attrs at `DotStringFactory.java:161-169`, between

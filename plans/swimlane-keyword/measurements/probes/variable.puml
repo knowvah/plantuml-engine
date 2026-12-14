@@ -1,0 +1,7 @@
+@startuml
+!$n="L1"
+swimlane $n
+:a;
+swimlane L2
+:b;
+@enduml

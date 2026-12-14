@@ -79,6 +79,43 @@ export function includeTimeoutError(url: string, timeoutMs: number): IncludeReso
   return new IncludeResolveError(`Cannot open URL ${url}: no response within ${timeoutMs} ms`, url);
 }
 
+/** How much of a key, and of the chain that leads to it, a message shows. */
+const MAX_KEY_SHOWN = 80;
+const MAX_CHAIN_SHOWN = 3;
+
+const shortened = (key: string): string => (key.length > MAX_KEY_SHOWN ? `…${key.slice(-MAX_KEY_SHOWN)}` : key);
+
+/** A path that names no file from where it stands. `chain` is the files that lead to the text that names it. */
+export function noFileError(
+  { url, directive }: { readonly url: string; readonly directive: string },
+  chain: readonly string[],
+  inArchive: boolean,
+): IncludeResolveError {
+  const includer = chain[chain.length - 1];
+  const where = includer === undefined ? '' : `, named in ${shortened(includer)}`;
+  const reason = inArchive ? 'it climbs out of the archive, or names a folder in it' : 'it names a folder';
+  return new IncludeResolveError(`Cannot resolve ${directive} '${shortened(url)}'${where}: ${reason}`, url);
+}
+
+/** A chain that reached the depth where the prefetch walk stops. */
+export function tooDeepError(url: string, chain: readonly string[], limit: number): IncludeResolveError {
+  const last = chain.slice(-MAX_CHAIN_SHOWN).map(shortened).join(' → ');
+  return new IncludeResolveError(
+    `Cannot resolve !include '${shortened(url)}': it is more than ${limit} files deep, ` +
+      `the fixed limit of plantuml-engine.\nThe chain ends with: ${last}`,
+    url,
+  );
+}
+
+/** A diagram that reached the number of files where the prefetch walk stops. */
+export function tooManyFilesError(url: string, limit: number): IncludeResolveError {
+  return new IncludeResolveError(
+    `Cannot resolve !include '${shortened(url)}': the diagram names more than ${limit} files, ` +
+      `the fixed limit of plantuml-engine. A server that answers every path can cause this.`,
+    url,
+  );
+}
+
 /**
  * Thrown when a circular !include chain is detected.
  * The `chain` property contains the inclusion path leading to the cycle.

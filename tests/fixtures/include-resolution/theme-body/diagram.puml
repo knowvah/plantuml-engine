@@ -1,0 +1,4 @@
+@startuml
+!theme zz from themes
+participant A
+@enduml

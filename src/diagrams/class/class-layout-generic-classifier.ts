@@ -60,7 +60,7 @@ export type { ClassFontSpecs };
  * that kept their usymbol) as the generic box: jar delta e.g.
  * givofi-11-xumu978's `database dummy2` 1.022743x0.597222in vs our old
  * 1.189410x0.666667in. Routes through the SAME `measureLeafNode` entry the
- * description engine's own DOT builder uses (`layout-dot-tree.ts:171`),
+ * description engine's leaf seam uses (`description-leaf-image.ts`),
  * with the SAME per-element opts resolution. Dispatched from
  * `class-layout-helpers.ts#tryMeasureNonGenericClassifier` (usecase/actor
  * keep their earlier `measureUsecaseOrActor` branch).
@@ -113,14 +113,13 @@ export function tryMeasureDescriptionLeaf(
  *  stereotype labels plus (cdd7 T2b, dezobu-62-vuzu421) the `<<$name>>`
  *  sprite ref, which `EntityImageDescription.java:192-194` draws INSTEAD of
  *  the labels -- without it the box was one sprite height short (jar 96 vs
- *  76). Same fields `description/layout-dot-tree.ts` hands `measureLeafNode`. */
+ *  76). Same fields `description/description-leaf-image.ts` hands `measureLeafNode`. */
 function leafSizingSubjectOf(classifier: Classifier, symbol: LeafSizingSubject['symbol']): LeafSizingSubject {
   return { id: classifier.id, display: classifier.display, symbol, ...leafStereotypeSizing(classifier) };
 }
 
 /** The SAME per-element `BoxSizingOpts` resolution the description engine's
- *  own DOT builder performs (`layout-dot-tree.ts:171-181` via `ClassifyCtx
- *  .minimumWidthFor`/`.fontSizeFor`, `layout.ts:435-441`) -- split out of
+ *  leaf seam performs (`description-leaf-image.ts`) -- split out of
  *  {@link tryMeasureDescriptionLeaf} purely for the per-function CCN cap. */
 function buildDescriptionLeafOpts(theme: Theme, symbol: LeafSizingSubject['symbol']) {
   return {

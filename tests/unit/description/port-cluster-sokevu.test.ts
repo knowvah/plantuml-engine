@@ -10,7 +10,8 @@ import { describe, it, expect } from 'vitest';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver, layoutGraph } from '../../../src/core/graph-layout.js';
+import { layoutGraph } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 
 const SOKEVU = [
@@ -30,18 +31,25 @@ const SOKEVU = [
 ].join('\n');
 
 function renderCapturing(): { svg: string; inputs: DotInputGraph[] } {
-  const inputs: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => inputs.push(g));
-  try {
-    return { svg: renderSync(SOKEVU, { measurer: new DeterministicMeasurer() }), inputs };
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
+  let svg = '';
+  const inputs = captureGraphs(() => {
+    svg = renderSync(SOKEVU, { measurer: new DeterministicMeasurer() });
+  });
+  return { svg, inputs };
 }
 
-function nodeById(input: DotInputGraph, id: string) {
-  const n = input.nodes.find((x) => x.id === id);
-  if (n === undefined) throw new Error(`node ${id} missing from the layout input`);
+/** The uids of the source's entities, in creation order. */
+const UIDS: Readonly<Record<string, string>> = {
+  i: 'ent0001',
+  n: 'ent0002',
+  p: 'ent0003',
+  firstportname: 'ent0004',
+  nwd: 'ent0005',
+};
+
+function nodeById(input: DotInputGraph, name: string) {
+  const n = input.nodes.find((x) => x.id === UIDS[name]);
+  if (n === undefined) throw new Error(`node ${name} missing from the layout input`);
   return n;
 }
 
@@ -64,8 +72,8 @@ describe('sokevu-87-toce485 description layout/render (cdd3-T28)', () => {
     // jar in.svg: the interface circle at cy=14, the port rects at y=113.
     const { inputs } = renderCapturing();
     const result = layoutGraph(inputs[0]!);
-    const cy = (id: string): number => {
-      const n = result.nodes.find((x) => x.id === id)!;
+    const cy = (name: string): number => {
+      const n = result.nodes.find((x) => x.id === UIDS[name])!;
       return n.y + n.height / 2;
     };
     expect(cy('i')).toBeLessThan(cy('p'));

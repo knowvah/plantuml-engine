@@ -1,0 +1,13 @@
+@startuml
+!pragma layout elk
+component A
+component B
+component C
+component D
+A --> B : left
+note left on link : l
+B --> C : right
+note right on link : r
+C --> D : bottom
+note bottom on link : b
+@enduml

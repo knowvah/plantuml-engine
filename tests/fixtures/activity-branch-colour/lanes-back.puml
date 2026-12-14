@@ -1,0 +1,12 @@
+@startuml
+|A|
+:s;
+|B|
+if (x?) then (yes)
+:a;
+else (-[#red]-> no)
+|A|
+:b;
+endif
+:e;
+@enduml

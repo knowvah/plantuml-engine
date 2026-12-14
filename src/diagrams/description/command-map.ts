@@ -83,8 +83,8 @@ function createMapLeaf(state: ParseState, g: Record<string, string | undefined>)
 }
 
 /** The link a `*->` row adds: `new LinkType(LinkDecor.ARROW, LinkDecor.NONE)`, `LinkArg.noDisplay(length)`. */
-function rowLink(map: DescriptiveNode, key: string, target: string, length: number): DescriptiveLink {
-  return { from: map.id, to: target, style: 'solid', arrowHead: 'open', headDecor: '>', length, tailPortMember: key };
+function rowLink(map: DescriptiveNode, target: string, length: number): DescriptiveLink {
+  return { from: map.id, to: target, style: 'solid', arrowHead: 'open', headDecor: '>', length };
 }
 
 /** `executeNow`'s body loop: one row per line, and a link per linked entry. `undefined` on success. */
@@ -100,7 +100,7 @@ function readBody(state: ParseState, map: DescriptiveNode, body: readonly string
     const ident2 = state.diagram.quarkInContextSafe(true, target);
     const entity2 = ident2.isFail() ? undefined : ident2.get().getData();
     if (entity2 === undefined) return NO_SUCH_ENTITY + target;
-    const record = rowLink(map, link.key, target, link.length);
+    const record = rowLink(map, target, link.length);
     addDescriptionLink(state, record, newMapLink(state, map.entity as Entity, entity2, link.key, link.length));
   }
   return undefined;

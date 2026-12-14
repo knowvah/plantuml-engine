@@ -50,6 +50,9 @@ const ZERO: readonly string[] = [
   // 2026-12-07 ssd T9 (#201): a flat state link is drawn by core `SvekEdge` from the block the DOT measured
   // (`SvekEdge.java:286-299,1002-1005`), so the emoji atom sizes and draws its artwork.
   'state-edge-emoji',
+  // 2026-12-12 dsd T13 (#202): a note on link is core's `EntityImageNoteLink` (`SvekEdge.java:310-315`), whose body
+  // reads the diagram's skin param, so the emoji atom draws its artwork.
+  'desc-edge-emoji-note',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
@@ -61,7 +64,6 @@ const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason
   // 2026-11-16 eea T1b/T2: a note body goes through `buildDesc`/`descAtomOps`, not `buildTextBlock`, and gets no emoji
   // artwork (`leaf-sizing.ts#buildNoteBody`); the `XX` control of each is 0, filed.
   'desc-note-emoji': { maxDiffs: 9, reason: '#202: buildNoteBody passes descAtomOps no emoji artwork' },
-  'desc-edge-emoji-note': { maxDiffs: 9, reason: '#202: buildNoteBody passes descAtomOps no emoji artwork' },
 };
 
 const assetStore = buildEmojiAssetsStore();

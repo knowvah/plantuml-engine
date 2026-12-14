@@ -95,12 +95,9 @@
  *    values (`ClusterStyleDefaults`), which each engine computes from
  *    `getStyle`'s answer, mirroring this codebase's Paint-for-HColor
  *    adaptation (see `SymbolContext.ts`'s D9 note).
- *  - `ClusterHeader` (svek/ClusterHeader.java) is not ported as a class:
- *    its job — building `title`/`stereo` `TextBlock`s from an `Entity`'s
- *    `Display`/`FontConfiguration`/creole markup — belongs to a BodyFactory-
- *    equivalent text-layout subsystem this codebase already has
- *    elsewhere (`leaf-sizing.ts`/`layout-helpers.ts`), not to
- *    `Cluster.java`. This port's `Cluster` accepts `ClusterHeaderInfo`
+ *  - `ClusterHeader` (svek/ClusterHeader.java) is `ClusterHeader.ts`, which
+ *    builds the `title`/`stereo` `TextBlock`s from an `Entity`. This port's
+ *    `Cluster` does not construct it: it accepts `ClusterHeaderInfo`
  *    (title/stereo `TextBlock`s + title alignment — exactly
  *    `ClusterHeader`'s three public outputs) as a plain constructor
  *    input, per the same "caller supplies the TextBlock" convention

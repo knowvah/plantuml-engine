@@ -24,11 +24,11 @@
  * `Cluster#getSpecialPointId`). The two exported functions here are the
  * `tail` (`clipSplineStart`) and `head` (`clipSplineEnd`) branches of that
  * one method, kept separate because this port's callers
- * (description's `layout-geo-post.ts#clipEdgePoints`, state's
+ * (core's `svek-edge-line.ts`, state's
  * `layout-ink-extent.ts#addTransitionInk`) apply them independently.
  *
  * The point array they operate on is the flat graphviz-spline shape
- * `DescriptionEdgeGeo.points`/`TransitionGeo.points` carry: a start anchor
+ * `SvekEdgeInput.points` carry: a start anchor
  * followed by `(cp1, cp2, endpoint)` cubic-bezier triples — `1 + 3*n` points for `n`
  * segments — the same convention `buildDotPathFromSplinePoints`
  * (`svek-edge-geometry.ts`) consumes. Clipping is done bezier-by-bezier
@@ -73,10 +73,8 @@ const SUBDIVIDE_ITERS = 8;
 
 /**
  * `RectangleArea#contains(x, y)` (klimt/geom/RectangleArea.java): the
- * boundary is **half-open** — closed on min, open on max. Not the same as
- * description's `layout-helpers.ts#insideBbox` (closed on both), so the
- * clip carries its own predicate to match upstream's subdivision decisions
- * exactly.
+ * boundary is **half-open** — closed on min, open on max. A test closed
+ * on both sides would differ from upstream's subdivision decisions.
  */
 function contains(p: Pt, b: ClipRect): boolean {
   return p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;

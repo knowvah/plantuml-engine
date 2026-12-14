@@ -1,0 +1,8 @@
+@startuml
+domain "(x)" as D <<Machine>> {
+  domain "[y]" as E <<Causal>>
+  requirement ":z:" as R
+}
+domain ":w:" as W <<Biddable>>
+D --> W
+@enduml

@@ -7,12 +7,25 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Link } from '../../../../src/core/abel/Link.js';
+import { Position } from '../../../../src/core/abel/Position.js';
+import { CucaNote } from '../../../../src/core/abel/CucaNote.js';
 import { NoteLinkStrategy } from '../../../../src/core/abel/NoteLinkStrategy.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../../../src/core/graph-layout.js';
 import { MeasurerStringBounder } from '../../../../src/core/measurer-bounder.js';
-import { buildEdgeTexts, type EdgeTextContext } from '../../../../src/core/svek/svek-edge-texts.js';
+import { XDimension2D } from '../../../../src/core/klimt/geom/XDimension2D.js';
+import { URectangle } from '../../../../src/core/klimt/shape/URectangle.js';
+import type { TextBlock } from '../../../../src/core/klimt/shape/TextBlock.js';
+import { EntityImageNoteLink } from '../../../../src/core/svek/image/EntityImageNoteLink.js';
+import {
+  buildEdgeTexts,
+  mergedLabelText,
+  styleBuilderOf,
+  type EdgeTextContext,
+} from '../../../../src/core/svek/svek-edge-texts.js';
+import { record } from '../../../helpers/recording-ugraphic.js';
+import { NO_GUIDE } from '../../../helpers/guide-line.js';
 import { captureStateLayout, type StateLayoutCapture } from '../../../helpers/state-layout-capture.js';
 
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/state');
@@ -62,7 +75,7 @@ describe('the note on link merge over the state goldens', () => {
       const links = notedLinks(cap);
       expect(links.length).toBeGreaterThan(0);
       for (const link of links) {
-        const dim = buildEdgeTexts(link, contextOf(cap)).labelDim!;
+        const dim = buildEdgeTexts(link, contextOf(cap), NO_GUIDE).labelDim!;
         expect(reserved, `${slug}`).toContain(`${String(Math.trunc(dim.width))}x${String(Math.trunc(dim.height))}`);
       }
     });
@@ -77,9 +90,68 @@ describe('divideLabelWidthByTwo', () => {
     const strategies = [NoteLinkStrategy.NORMAL, NoteLinkStrategy.HALF_NOT_PRINTED, NoteLinkStrategy.HALF_PRINTED_FULL];
     const halves = strategies.map((strategy) => {
       (note as unknown as { strategy: string }).strategy = strategy;
-      return buildEdgeTexts(link, contextOf(cap)).divideLabelWidthByTwo;
+      return buildEdgeTexts(link, contextOf(cap), NO_GUIDE).divideLabelWidthByTwo;
     });
     expect(note.getStrategy()).toBe(NoteLinkStrategy.HALF_PRINTED_FULL);
     expect(halves).toEqual([false, true, true]);
+  });
+});
+
+/** `mergeLR`/`mergeTB` of the note and the label by the note's position: the sizes and offsets of the base commit. */
+describe('mergedLabelText by note position (SvekEdge.java:318-325)', () => {
+  const LABEL = { width: 30, height: 10 };
+  const labelBlock: TextBlock = {
+    calculateDimension: () => new XDimension2D(LABEL.width, LABEL.height),
+    drawU: (ug) => ug.draw(URectangle.build(LABEL.width, LABEL.height)),
+  };
+
+  function mergedAt(position: Position) {
+    const { cap } = captured('vateco-92-pece508');
+    const link = notedLinks(cap)[0]!;
+    const note = link.getNote()!;
+    const ctx = contextOf(cap);
+    const noteDim = new EntityImageNoteLink(
+      note.getDisplay(),
+      note.getColors(),
+      ctx.skinParam,
+      styleBuilderOf(link),
+    ).calculateDimension(ctx.stringBounder);
+    vi.spyOn(link, 'getNote').mockReturnValue(CucaNote.build(note.getDisplay(), position, note.getColors()));
+    const { text } = mergedLabelText(link, labelBlock, ctx);
+    const size = text.calculateDimension(ctx.stringBounder);
+    const label = `URectangle(${String(LABEL.width)},${String(LABEL.height)})`;
+    const drawn = record(cap.measurer, (ug) => text.drawU(ug)).flatMap((e) =>
+      'draw' in e && e.draw === label ? [e] : [],
+    );
+    const at = drawn[0]!.chain.filter((c) => c.startsWith('translate')).at(-1) ?? 'translate(0,0)';
+    return { note: noteDim, size: [size.getWidth(), size.getHeight()], at };
+  }
+
+  it('left: the note, then the label, side by side and vertically centred', () => {
+    const { note, size, at } = mergedAt(Position.LEFT);
+    const high = Math.max(note.getHeight(), LABEL.height);
+    expect(size).toEqual([note.getWidth() + LABEL.width, high]);
+    expect(at).toBe(`translate(${String(note.getWidth())},${String((high - LABEL.height) / 2)})`);
+  });
+
+  it('right: the label, then the note, side by side and vertically centred', () => {
+    const { note, size, at } = mergedAt(Position.RIGHT);
+    const high = Math.max(note.getHeight(), LABEL.height);
+    expect(size).toEqual([LABEL.width + note.getWidth(), high]);
+    expect(at).toBe(`translate(0,${String((high - LABEL.height) / 2)})`);
+  });
+
+  it('top: the note above the label, stacked and horizontally centred', () => {
+    const { note, size, at } = mergedAt(Position.TOP);
+    const wide = Math.max(note.getWidth(), LABEL.width);
+    expect(size).toEqual([wide, note.getHeight() + LABEL.height]);
+    expect(at).toBe(`translate(${String((wide - LABEL.width) / 2)},${String(note.getHeight())})`);
+  });
+
+  it('bottom: the label above the note, stacked and horizontally centred', () => {
+    const { note, size, at } = mergedAt(Position.BOTTOM);
+    const wide = Math.max(note.getWidth(), LABEL.width);
+    expect(size).toEqual([wide, LABEL.height + note.getHeight()]);
+    expect(at).toBe(`translate(${String((wide - LABEL.width) / 2)},0)`);
   });
 });

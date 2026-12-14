@@ -17,7 +17,7 @@ import { measureLeafNode } from '../../../src/core/svek/image/leaf-sizing.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import type { FontSpec } from '../../../src/core/measurer.js';
 // cmde T8: the removed set is core's (`Entity#isRemoved`) through the projection; `effectiveRemovedIds` is retired.
-import { removedNodeIds } from '../../../src/diagrams/description/description-visibility.js';
+import { removedNodeIds } from '../../helpers/description-visibility.js';
 import { scopedKey } from '../../../src/diagrams/description/namespace-groups.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { DescriptionDiagramAST, DescriptiveLink, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
@@ -1107,7 +1107,7 @@ describe('link grammar — direction hints (StringUtils.getQueueDirection)', () 
   // `Link#getInv()` -> `LinkType#getInversed()` (LinkType.java:131-132),
   // which swaps the ALREADY-RESOLVED `decor1`/`decor2` enum fields -- an
   // abstract "which side" relabeling requiring no character translation.
-  // This port carries the RAW TOKEN through instead (see renderer-edge.ts),
+  // This port carries the RAW TOKEN through instead (see core extremity/link-decor.ts),
   // so a LEFT/UP-direction inversion must ALSO mirror the token into the
   // OTHER position's vocabulary: `'>'` (a DECORS2/head-position-only
   // spelling) is not a valid DECORS1 lookup key, so swapping it verbatim
@@ -1668,12 +1668,9 @@ describe('parseDescription — embedded qualifier labels (Labels.init)', () => {
 
   // I4c mechanism (link-label quote retention): a label that is itself ONE
   // whole quoted string (no embedded qualifiers) matches none of the three
-  // BOTH_LABELS/FIRST_LABEL_ONLY/SECOND_LABEL_ONLY regexes above, so it fell
-  // through unchanged (quotes retained) -- component/xenusu-76-sabi405,
-  // xusuxe-62-guba767. Fixed by `Labels.java#init:102`'s own fallback
-  // (`StringUtils.eventuallyRemoveStartingAndEndingDoubleQuote(labelLink,
-  // "\"")`), ported as `applyEmbeddedQualifiers`'s final unconditional
-  // `stripOuterQuotes` call.
+  // patterns of `link-labels.ts`, so it fell through unchanged (quotes
+  // retained) -- component/xenusu-76-sabi405, xusuxe-62-guba767. `Labels.java:102`
+  // ends on `eventuallyRemoveStartingAndEndingDoubleQuote(labelLink, "\"")`.
   it('a whole-quoted label with no embedded qualifiers has its quotes stripped -- xenusu-76-sabi405', () => {
     const ast = parse('[a]\n[b]\na -->> b : "stereotype bold"');
     const l = ast.links[0]!;
@@ -2726,16 +2723,6 @@ describe('`set separator` / `set namespaceseparator` (CommandNamespaceSeparator.
 // ---------------------------------------------------------------------------
 
 describe('!pragma kermor on', () => {
-  it('sets ast.kermor = true', () => {
-    const ast = parse('!pragma kermor on\n[A]');
-    expect(ast.kermor).toBe(true);
-  });
-
-  it('is absent (undefined) when the pragma is not written', () => {
-    const ast = parse('[A]');
-    expect(ast.kermor).toBeUndefined();
-  });
-
   it('note top/bottom of a GROUP under kermor attaches nothing (no leaf, no link) — CommandFactoryNoteOnEntity.java:322', () => {
     const ast = parse('!pragma kermor on\ncomponent tempSensor {\n}\nnote top of tempSensor\n  hello\nend note');
     expect(ast.nodes).toHaveLength(1); // only tempSensor — no note leaf

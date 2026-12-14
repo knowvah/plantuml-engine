@@ -15,7 +15,7 @@ This package's own code is MIT, but it pulls asset packages that are not:
 | Package | Licence |
 | --- | --- |
 | `@knowvah/plantuml-emoji` | **CC BY 4.0** — attribution required |
-| `@knowvah/plantuml-stdlib-aws` | **CC BY-ND 2.0** — attribution, no derivatives |
+| `@knowvah/plantuml-stdlib-aws` | **CC BY-ND 2.0** for `awslib14` — attribution, no derivatives. The legacy `aws` library in the same package is MIT, from [milo-minderbinder/AWS-PlantUML](https://github.com/milo-minderbinder/AWS-PlantUML) |
 | `@knowvah/plantuml-themes-unlicensed` | **No licence stated** by the theme authors |
 
 Installing this package opts you into all three. If you need MIT-only, install
@@ -34,7 +34,9 @@ assetPackages.filter((p) => p.license !== 'MIT');
 
 - **stdlib bundles** via [`@knowvah/plantuml-stdlib-all`](../stdlib-all) —
   `c4`, `archimate` (`.puml` macros), `cloudinsight`, `cloudogu`, `bootstrap`,
-  plus the AWS and tupadr3 remote manifests.
+  plus the AWS (`awslib14` and the legacy `aws` v1) and tupadr3 remote
+  manifests. `@knowvah/plantuml-stdlib-aws` alone is about 122 MB unpacked
+  (7.2 MB to download), nearly all of it the legacy `aws` sprites.
 - **ArchiMate sprite artwork** via
   [`@knowvah/plantuml-sprites-archimate`](../sprites-archimate) — the 139
   jar-internal icons behind `<<$archimate/...>>`.
@@ -52,7 +54,7 @@ They are disjoint corpora with separate provenance.
 
 ## Remote manifests still need a baseUrl
 
-`awslib14Remote`, `awslibRemote` and `tupadr3Remote` are `{ key: path }` maps,
-not bundles — each requires a `baseUrl` (via `remoteStdlib()`) before it
-resolves anything. See [`docs/stdlib-remote.md`](../../docs/stdlib-remote.md).
+`awslib14Remote`, `awslibRemote`, `awsRemote` and `tupadr3Remote` are
+`{ key: path }` maps, not bundles — each requires a `baseUrl` (via
+`remoteStdlib()`) before it resolves anything. See [`docs/stdlib-remote.md`](../../docs/stdlib-remote.md).
 The sprite and emoji packages ship their bytes directly instead.

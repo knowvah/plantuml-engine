@@ -11,7 +11,7 @@
  *
  * `parseMagicArrowLabel`/`MagicArrowLabel`/`MagicArrowDirection` moved to
  * `core/edge-label-box.ts` (2026-08-16, T12c, decisions.md D1) — description
- * (`link-edge-attrs.ts`) needs the SAME token-strip, and D1 names exactly
+ * (then `link-edge-attrs.ts`, retired by dsd T13) needed the SAME token-strip, and D1 names exactly
  * this situation ("two engines needing the same arrow handling") as the
  * shared-seam signal. Re-exported below so every existing import of THIS
  * file (`class-layout-edge-labels.ts`, `class-edge-geo.ts`) keeps working

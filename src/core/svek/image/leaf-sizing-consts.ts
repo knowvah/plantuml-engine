@@ -15,7 +15,7 @@ import type { ActorStyle } from '../../skin/ActorStyle.js';
  *  component icon; `uml1` and `rectangle` render a plain box. */
 export type ComponentStyle = 'uml2' | 'uml1' | 'rectangle';
 
-/** Per-diagram box-sizing context threaded from `ClassifyCtx` into
+/** Per-diagram box-sizing context threaded from `LeafSizingCtx` into
  *  `measureLeafNode`. Bundled (rather than separate params) to keep the
  *  sizing signatures within the argument-count budget. */
 export interface BoxSizingOpts {
@@ -122,8 +122,8 @@ export const BOX_MIN_WIDTH_DEFAULT = 0;
  * constants below (both of which already assume this exact default, per
  * their own doc comments: "default thickness 0.5"). No per-element
  * `LineThickness`/`Shadowing` override reaches the sizer yet (that
- * plumbing lives in `ClassifyCtx`, built from `Theme` in `layout.ts` —
- * T9's write-set, not T6's); this constant is the DEFAULT-only half of
+ * plumbing lives in description's `leaf-sizing-ctx.ts#LeafSizingCtx`, built
+ * from `Theme`); this constant is the DEFAULT-only half of
  * that gap, closing the common case without the override case.
  */
 export const DEFAULT_SIZING_STROKE_THICKNESS = 0.5;

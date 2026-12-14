@@ -16,13 +16,11 @@ import { loadElk } from '../../../src/core/elk/load-elk.js';
 import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../../src/core/elk/layout-services.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
+import { ColorType } from '../../../src/core/abel/ColorType.js';
 import { LinkDecor } from '../../../src/core/decoration/LinkDecor.js';
 import { renderSync } from '../../../src/index.js';
-import {
-  buildDescriptionElkContext,
-  DescriptionElkAdapter,
-  ROOT_GROUP,
-} from '../../../src/diagrams/description/description-elk-adapter.js';
+import type { DescriptionDiagramAST } from '../../../src/diagrams/description/ast.js';
+import { DescriptionElkAdapter, ROOT_GROUP } from '../../../src/diagrams/description/description-elk-adapter.js';
 import { descriptionPlugin } from '../../../src/diagrams/description/index.js';
 import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
@@ -35,9 +33,23 @@ function parse(body: string) {
   return parseAst(descriptionPlugin, { lines: body.split('\n'), type: 'description' });
 }
 
-function adapterOf(body: string): DescriptionElkAdapter {
-  return new DescriptionElkAdapter(buildDescriptionElkContext(parse(body), defaultTheme, measurer));
+/** An adapter, and the ids it knows its entities by (their uids) against the names the source gives them. */
+interface Opened {
+  readonly adapter: DescriptionElkAdapter;
+  readonly id: (name: string) => string;
+  readonly namesOf: (ids: readonly string[]) => string[];
 }
+
+function openAst(ast: DescriptionDiagramAST, theme = defaultTheme): Opened {
+  const diagram = ast.diagram!;
+  const adapter = new DescriptionElkAdapter({ ast, theme, measurer });
+  const uids = new Map([...diagram.leafs(), ...diagram.groups()].map((e) => [e.getName(), e.getUid()]));
+  const names = new Map([...uids].map(([name, uid]) => [uid, name]));
+  return { adapter, id: (name) => uids.get(name)!, namesOf: (ids) => ids.map((uid) => names.get(uid) ?? uid) };
+}
+
+const open = (body: string): Opened => openAst(parse(body));
+const adapterOf = (body: string): DescriptionElkAdapter => open(body).adapter;
 
 let elk: ElkBackend;
 beforeAll(async () => {
@@ -82,26 +94,26 @@ describe('DescriptionElkAdapter', () => {
   ].join('\n');
 
   it('answers the group structure the maker walks', () => {
-    const adapter = adapterOf(GROUPED);
+    const { adapter, id, namesOf } = open(GROUPED);
     expect(adapter.getRootGroup()).toBe(ROOT_GROUP);
-    expect(adapter.leafs()).toEqual(['F', 'B', 'D']);
-    expect(adapter.getChildrenGroups(ROOT_GROUP)).toEqual(['H']);
-    expect(adapter.getChildrenGroups('H')).toEqual(['A', 'C']);
-    expect(adapter.groupLeafs('A')).toEqual(['B']);
-    expect(adapter.groupLeafs('H')).toEqual([]);
-    expect(adapter.getParentContainer('B')).toBe('A');
-    expect(adapter.getParentContainer('A')).toBe('H');
-    expect(adapter.getParentContainer('F')).toBe(ROOT_GROUP);
-    expect(adapter.isEmpty('H')).toBe(false);
+    expect(namesOf(adapter.leafs())).toEqual(['F', 'B', 'D']);
+    expect(namesOf(adapter.getChildrenGroups(ROOT_GROUP))).toEqual(['H']);
+    expect(namesOf(adapter.getChildrenGroups(id('H')))).toEqual(['A', 'C']);
+    expect(namesOf(adapter.groupLeafs(id('A')))).toEqual(['B']);
+    expect(adapter.groupLeafs(id('H'))).toEqual([]);
+    expect(adapter.getParentContainer(id('B'))).toBe(id('A'));
+    expect(adapter.getParentContainer(id('A'))).toBe(id('H'));
+    expect(adapter.getParentContainer(id('F'))).toBe(ROOT_GROUP);
+    expect(adapter.isEmpty(id('H'))).toBe(false);
   });
 
   it('resolves link ends to the leaf or the group named, and carries the quantifier', () => {
-    const adapter = adapterOf(GROUPED);
+    const { adapter, namesOf } = open(GROUPED);
     const [toGroup, between] = adapter.getLinks();
-    expect([adapter.getEntity1(toGroup!), adapter.getEntity2(toGroup!)]).toEqual(['F', 'A']);
+    expect(namesOf([adapter.getEntity1(toGroup!), adapter.getEntity2(toGroup!)])).toEqual(['F', 'A']);
     expect(adapter.getQuantifier1(toGroup!)).toBeNull();
     expect(adapter.getQuantifier2(toGroup!)).toBe('2 (bla)');
-    expect([adapter.getEntity1(between!), adapter.getEntity2(between!)]).toEqual(['B', 'D']);
+    expect(namesOf([adapter.getEntity1(between!), adapter.getEntity2(between!)])).toEqual(['B', 'D']);
   });
 
   it('types a link from its decor tokens and style (CommandLinkElement.java:140)', () => {
@@ -115,10 +127,10 @@ describe('DescriptionElkAdapter', () => {
   });
 
   it('appends applySingleStrategy chaining links as invisible links (CucaDiagram.java:679-702)', () => {
-    const adapter = adapterOf('rectangle S\nrectangle V1\nrectangle V2');
+    const { adapter, namesOf } = open('rectangle S\nrectangle V1\nrectangle V2');
     const links = adapter.getLinks();
     expect(links).toHaveLength(2);
-    expect(links.map((l) => [adapter.getEntity1(l), adapter.getEntity2(l)])).toEqual([
+    expect(links.map((l) => namesOf([adapter.getEntity1(l), adapter.getEntity2(l)]))).toEqual([
       ['S', 'V1'],
       ['S', 'V2'],
     ]);
@@ -132,12 +144,20 @@ describe('DescriptionElkAdapter', () => {
 
   it('sizes a leaf with the number that becomes its dot node size', () => {
     const body = 'component A\ncomponent B\nA --> B';
-    const adapter = adapterOf(body);
+    const { adapter, id } = open(body);
     const geo = layoutDescription(parse(body), defaultTheme, measurer);
     for (const node of geo.nodes) {
-      const dim = adapter.calculateDimension(node.id, adapter.getDefaultStringBounder());
+      const dim = adapter.calculateDimension(id(node.id), adapter.getDefaultStringBounder());
       expect([dim.getWidth(), dim.getHeight()]).toEqual([node.width, node.height]);
     }
+  });
+
+  it('measures a leaf once per bounder and answers the same size to every ask', () => {
+    const { adapter, id } = open('component A\ncomponent B\nA --> B');
+    const bounder = adapter.getDefaultStringBounder();
+    const first = adapter.calculateDimension(id('A'), bounder);
+    expect(adapter.calculateDimension(id('A'), bounder)).toBe(first);
+    expect(adapter.calculateDimension(id('B'), bounder)).not.toBe(first);
   });
 
   it('maps the arrow body and the bracket modifiers onto the link type and colour', () => {
@@ -154,41 +174,42 @@ describe('DescriptionElkAdapter', () => {
     );
     const [plain, hidden, bold, dashedBody, dotted] = adapter.getLinks() as [string, string, string, string, string];
     expect(adapter.getType(plain).getStyle().isNormal()).toBe(true);
-    expect(adapter.isInvis(hidden)).toBe(true);
-    expect(adapter.getSpecificColor(bold)).toBe('green');
-    expect(adapter.getSpecificColor(plain)).toBeNull();
+    expect([adapter.isHidden(hidden), adapter.isInvis(hidden)]).toEqual([true, false]);
+    // `MyElkEdge.java:159-167` reads `Link#getColors()`, which is never null; `getSpecificColor` is its dead `else`.
+    expect(adapter.getSpecificColor(bold)).toBeNull();
+    expect(adapter.getLinkColors(bold)?.getColor(ColorType.ARROW, ColorType.LINE)).toBe('#008000');
+    expect(adapter.getLinkColors(plain)?.getColor(ColorType.ARROW, ColorType.LINE)).toBeNull();
     expect(adapter.getType(bold).getStroke3(null).getThickness()).toBe(2);
     expect(adapter.getType(dashedBody).getStyle().isNormal()).toBe(false);
     expect(adapter.getType(dotted).getStroke3(null).getDashVisible()).toBe(1);
   });
 
-  it('reads the arrow style from plantuml.skin (arrow LineThickness 1.0) and no per-link Colors', () => {
+  it('reads the arrow style from plantuml.skin (arrow LineThickness 1.0) and a link with no colour', () => {
     const adapter = adapterOf('component A\ncomponent B\nA --> B');
     const link = adapter.getLinks()[0]!;
     expect(adapter.getArrowStyle(link).stroke?.getThickness()).toBe(1);
     expect(adapter.getArrowStyle(link).lineColor).toBe(defaultTheme.colors.arrow);
-    expect(adapter.getLinkColors(link)).toBeNull();
+    expect(adapter.getLinkColors(link)?.getSpecificLineStroke()).toBeNull();
     expect(adapter.getRole1(link)).toBeNull();
     expect(adapter.getArrowThickness()).toBeNull();
   });
 
   it('gives a titled group a header height and the folder border its cluster style', () => {
-    const adapter = adapterOf(GROUPED);
-    const header = adapter.getClusterHeader('A', adapter.getDefaultStringBounder());
+    const { adapter, id } = open(GROUPED);
+    const a = id('A');
+    const header = adapter.getClusterHeader(a, adapter.getDefaultStringBounder());
     expect(Number.isInteger(header.getTitleAndAttributeHeight())).toBe(true);
     expect(header.getTitleAndAttributeHeight()).toBeGreaterThan(0);
-    expect(adapter.getClusterStyle('A').stroke.getThickness()).toBe(1.5);
-    expect(adapter.getClusterStyleForMagneticBorder('A', adapter.getUSymbol('A')!)).toEqual(
-      adapter.getClusterStyle('A'),
-    );
-    expect(adapter.getClusterBackColor('A')).toBe('none');
-    expect(adapter.getPackageStyle('A')).toBeNull();
+    expect(adapter.getClusterStyle(a).stroke.getThickness()).toBe(1.5);
+    expect(adapter.getClusterStyleForMagneticBorder(a, adapter.getUSymbol(a)!)).toEqual(adapter.getClusterStyle(a));
+    expect(adapter.getClusterBackColor(a)).toBe('none');
+    expect(adapter.getPackageStyle(a)).toBeNull();
   });
 
   it('drops a link whose end is removed (Link.java:492-498)', () => {
-    const adapter = adapterOf('component A\ncomponent B\ncomponent C\nA --> B\nA --> C\nremove C');
+    const { adapter, id } = open('component A\ncomponent B\ncomponent C\nA --> B\nA --> C\nremove C');
     expect(adapter.getLinks()).toHaveLength(1);
-    expect(adapter.isRemoved('C')).toBe(true);
+    expect(adapter.isRemoved(id('C'))).toBe(true);
   });
 
   it('names an unknown link in the error', () => {
@@ -196,11 +217,11 @@ describe('DescriptionElkAdapter', () => {
   });
 
   it('gives a folder-shaped leaf a magnetic border and a plain one none', () => {
-    const adapter = adapterOf('folder F\ncomponent C');
+    const { adapter, id } = open('folder F\ncomponent C');
     const probe = { x: 0, y: 0 };
     const bounder = adapter.getDefaultStringBounder();
-    expect(adapter.getMagneticBorder('C').getForceAt(probe, bounder).getDx()).toBe(0);
-    expect(adapter.getMagneticBorder('F')).toBeDefined();
+    expect(adapter.getMagneticBorder(id('C')).getForceAt(probe, bounder).getDx()).toBe(0);
+    expect(adapter.getMagneticBorder(id('F'))).toBeDefined();
   });
 
   it('returns an empty label block for a link without a label', () => {
@@ -255,52 +276,34 @@ describe('DescriptionElkAdapter edge cases', () => {
   it('rejects an entity it does not know', () => {
     const adapter = adapterOf('component A');
     expect(() => adapter.getUSymbol('nope')).toThrow('unknown entity nope');
-    expect(() => adapter.calculateDimension('nope', adapter.getDefaultStringBounder())).toThrow('no size for nope');
-    expect(adapter.groupLeafs('nope')).toEqual([]);
+    expect(() => adapter.calculateDimension('nope', adapter.getDefaultStringBounder())).toThrow('unknown entity nope');
   });
 
-  it('orders leaves without a creationIndex last, in a stable order', () => {
-    const ast = parse('component A\ncomponent B');
-    for (const node of ast.nodes) delete (node as { creationIndex?: number }).creationIndex;
-    const adapter = new DescriptionElkAdapter(buildDescriptionElkContext(ast, theme, measurer));
-    expect(adapter.leafs()).toEqual(['A', 'B']);
-  });
-
-  it('skips a removed link and a link whose end names nothing', () => {
-    // cmde T8: a link is removed by core (`Link#isRemoved`'s stereotype test), so the removed one is parsed.
-    const ast = parse('component A\ncomponent B\nA --> B\nA --> B <<gone>>\nremove <<gone>>');
-    const link = ast.links[0]!;
-    ast.links.push({ ...link, from: 'ZZ' }, { ...link, to: 'YY' });
-    const adapter = new DescriptionElkAdapter(buildDescriptionElkContext(ast, theme, measurer));
+  it('skips a link its stereotype removes (Link.java:492-498)', () => {
+    const adapter = adapterOf('component A\ncomponent B\nA --> B\nA --> B <<gone>>\nremove <<gone>>');
     expect(adapter.getLinks()).toEqual(['link0']);
   });
 
   it('draws a note leaf with no magnetic border', () => {
-    const adapter = adapterOf('component A\nnote as N1\n  hello\nend note');
-    expect(adapter.leafs()).toContain('N1');
-    expect(adapter.getMagneticBorder('N1').getForceAt({ x: 1, y: 1 }, adapter.getDefaultStringBounder()).getDx()).toBe(
-      0,
-    );
+    const { adapter, id, namesOf } = open('component A\nnote as N1\n  hello\nend note');
+    expect(namesOf(adapter.leafs())).toContain('N1');
+    expect(
+      adapter.getMagneticBorder(id('N1')).getForceAt({ x: 1, y: 1 }, adapter.getDefaultStringBounder()).getDx(),
+    ).toBe(0);
   });
 
-  it('gives a group with no title and no symbol a zero header height', () => {
-    const ast = parse('package P {\ncomponent A\n}');
-    const group = ast.nodes[0]!;
-    group.display = '';
-    group.symbol = 'note';
-    const adapter = new DescriptionElkAdapter(buildDescriptionElkContext(ast, theme, measurer));
-    expect(adapter.getUSymbol('P')).toBeNull();
-    expect(adapter.getClusterHeader('P', adapter.getDefaultStringBounder()).getTitleAndAttributeHeight()).toBe(0);
+  it('gives a group with no title a zero header height (ClusterHeader.java:82-85)', () => {
+    const { adapter, namesOf } = open('package {\ncomponent A\n}');
+    const [group] = adapter.getChildrenGroups(ROOT_GROUP);
+    expect(namesOf([group!])).toEqual(['##1']);
+    expect(adapter.getClusterHeader(group!, adapter.getDefaultStringBounder()).getTitleAndAttributeHeight()).toBe(0);
   });
 
   it('keeps an empty label block and a non-empty one apart, and honours maxMessageSize', () => {
-    const ast = parse('component A\ncomponent B\nA --> B : x\nA --> B');
-    ast.links[1]!.label = '';
-    ast.links[0]!.firstLabel = 'q';
-    ast.links[1]!.firstLabel = '';
+    const ast = parse('component A\ncomponent B\nA "q" --> B : x\nA --> B');
     const wide = { ...theme, maxMessageSize: 40 };
     for (const t of [theme, wide, { ...theme, maxMessageSize: 0 }]) {
-      const adapter = new DescriptionElkAdapter(buildDescriptionElkContext(ast, t, measurer));
+      const adapter = openAst(ast, t).adapter;
       const sb = adapter.getDefaultStringBounder();
       const [labelled, blank] = adapter.getLinks() as [string, string];
       expect(adapter.getLabel(labelled, sb).calculateDimension(sb).getWidth()).toBeGreaterThan(0);
@@ -308,7 +311,7 @@ describe('DescriptionElkAdapter edge cases', () => {
         adapter.getLabel(labelled, sb).calculateDimension(sb).getWidth(),
       );
       expect(adapter.getQuantifier(labelled, 1, sb)).not.toBeNull();
-      expect(adapter.getQuantifier(blank, 1, sb)).not.toBeNull();
+      expect(adapter.getQuantifier(blank, 1, sb)).toBeNull();
       expect(adapter.getQuantifier(labelled, 2, sb)).toBeNull(); // secondLabel undefined
       expect(adapter.getRoleLabel(labelled, 1, sb)).toBeNull();
     }
@@ -317,16 +320,19 @@ describe('DescriptionElkAdapter edge cases', () => {
   it('wraps a long label at maxMessageSize', () => {
     const ast = parse('component A\ncomponent B\nA --> B : alpha beta gamma delta epsilon zeta');
     const heightWith = (t: typeof theme): number => {
-      const adapter = new DescriptionElkAdapter(buildDescriptionElkContext(ast, t, measurer));
+      const adapter = openAst(ast, t).adapter;
       const sb = adapter.getDefaultStringBounder();
       return adapter.getLabel(adapter.getLinks()[0]!, sb).calculateDimension(sb).getHeight();
     };
     expect(heightWith({ ...theme, maxMessageSize: 40 })).toBeGreaterThan(heightWith(theme));
   });
 
-  it('muteToType is a no-op (empty groups are already leaves)', () => {
-    const adapter = adapterOf('component A');
-    expect(adapter.muteToType('A', 'EMPTY_PACKAGE')).toBeUndefined();
-    expect(adapter.getGroupType('A')).toBe('PACKAGE');
+  it('muteToType turns an empty group into a leaf (CucaDiagramFileMakerElk.java:320-321)', () => {
+    const { adapter, id } = open('package P {\n}\ncomponent A');
+    const p = id('P');
+    expect(adapter.isEmpty(p)).toBe(true);
+    expect(adapter.leafs()).not.toContain(p);
+    adapter.muteToType(p, 'EMPTY_PACKAGE');
+    expect(adapter.leafs()).toContain(p);
   });
 });

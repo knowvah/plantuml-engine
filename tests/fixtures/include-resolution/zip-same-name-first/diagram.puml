@@ -1,0 +1,5 @@
+@startuml
+!import a/x.zip
+!import b/x.zip
+!include one.iuml
+@enduml

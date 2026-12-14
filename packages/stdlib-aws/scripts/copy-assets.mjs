@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
  * Copies the vendored `.puml` assets this package's remote manifests
- * reference (`generated/awslib14.remote.js`) into `assets/` so the
+ * reference (`generated/{awslib14,aws}.remote.js`) into `assets/` so the
  * published tarball can serve them (SI11a T6; ADR-4 -- there is no default
  * CDN, so the assets must ship IN the package).
  *
  * Byte-for-byte copy, no read-and-rewrite: `awslib14` is CC BY-ND, and any
- * re-encode would void the grant (mission stop condition 5). Runs as this
+ * re-encode would void the grant (mission stop condition 5). The legacy `aws`
+ * (v1) bundle is MIT and ships unmodified too; `LICENSES.md` says so. Runs as this
  * package's `prepack` script, so `npm pack` / `npm publish` always ship a
  * fresh copy; `assets/` itself is gitignored (`.gitignore` in this
  * directory) -- regenerable, like `generated/`, never committed.
  *
  * Usage: node scripts/copy-assets.mjs
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,7 +26,7 @@ const ASSETS_STDLIB_DIR = join(REPO_ROOT, 'assets', 'stdlib');
 /** One entry per bundle this package ships remote manifests for
  * (`scripts/build-stdlib-packages/package-specs.ts`'s `STDLIB_AWS_PACKAGE.
  * remoteModules`). `awslib` is an alias with no assets of its own. */
-const ASSET_FOLDERS = ['awslib14'];
+const ASSET_FOLDERS = ['awslib14', 'aws'];
 
 const PUML_SUFFIX = '.puml';
 
@@ -65,12 +66,17 @@ function walkPumlFiles(root) {
  * `.puml` and npm's "tarball data seems to be corrupted" warning. With this
  * guard the second pack finds the copy current and never deletes anything.
  *
- * File COUNT is the staleness signal, not mtime: the vendored tree is a
- * verbatim checksummed copy, so a count match means the same set of files
- * (`vendor-stdlib.ts --verify` is what guards their CONTENT).
+ * CONTENT is the staleness signal, not mtime or file count: `npm publish`
+ * runs no tests, and a re-pinned bundle can change a file without changing
+ * the count. The package promises unmodified files, so a copy is current only
+ * when every file matches. Comparing the 1313 `aws` files takes about 0.1 s.
  */
-function isUpToDate(destDir, expectedCount) {
-  return existsSync(destDir) && walkPumlFiles(destDir).length === expectedCount;
+function isUpToDate(destDir, sourceFiles) {
+  if (!existsSync(destDir) || walkPumlFiles(destDir).length !== sourceFiles.length) return false;
+  return sourceFiles.every(({ relPath, absPath }) => {
+    const copy = join(destDir, ...relPath.split('/'));
+    return existsSync(copy) && readFileSync(copy).equals(readFileSync(absPath));
+  });
 }
 
 function copyBundleAssets(assetFolder) {
@@ -78,7 +84,7 @@ function copyBundleAssets(assetFolder) {
   const destDir = join(PACKAGE_ROOT, 'assets', assetFolder);
 
   const sourceFiles = walkPumlFiles(sourceDir);
-  if (isUpToDate(destDir, sourceFiles.length)) return;
+  if (isUpToDate(destDir, sourceFiles)) return;
 
   rmSync(destDir, { recursive: true, force: true });
   mkdirSync(destDir, { recursive: true });

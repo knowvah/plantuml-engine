@@ -15,12 +15,10 @@
  * exact chrome. Documented approximation, not a T17 acceptance blocker
  * (neither symbol appears in the T17 zero-diff conformance fixture).
  */
-import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
 import { portStyleQuery, styleFont, stylePaint } from './description-entity-style.js';
 import { callerFont, callerPaint } from './description-caller-tier.js';
 import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import { rawStereotypeLabels } from './parse-helpers.js';
-import { bareEntityName } from './namespace-groups.js';
 import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { Theme } from '../../core/theme.js';
@@ -33,7 +31,7 @@ import { UPolygon } from '../../core/klimt/shape/UPolygon.js';
 import { hexagonPolygonPoints } from '../../core/svek/hexagon-polygon.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import { Back } from '../../core/klimt/Back.js';
-import type { DescriptionNodeGeo } from './layout-helpers.js';
+import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import {
   EntityImageDescription,
   type EntityImageDescriptionParams,
@@ -102,6 +100,11 @@ function spriteLabel(
   return resolved === undefined ? {} : { stereotypeSprite: resolved };
 }
 
+/** What the `<g class="entity">` of `node` names (`DecorateEntityImage`); the location is not carried. */
+function entityInfoOf(node: DescriptionNodeGeo): EntityDecorationInfo {
+  return { name: node.name, qualifiedName: node.qualifiedName, uid: node.uid, location: null };
+}
+
 export function buildEntityParams(
   node: DescriptionNodeGeo,
   theme: Theme,
@@ -118,17 +121,16 @@ export function buildEntityParams(
   // (`SvgNanoParser.java:187-215#applyFillAndStroke`), so the body border and its sprite atoms agree.
   const lineThickness = looks.lineThickness;
   return {
-    entity: { name: bareEntityName(node.id), uid: '', qualifiedName: node.id, location: null, url: node.url ?? null },
+    entity: { ...entityInfoOf(node), location: null, url: node.url ?? null },
     symbol: {
       keyword: upstreamKeyword(node.symbol),
       actorStyle: resolveActorStyle(theme.actorStyle),
       componentStyle: mapComponentStyle(theme.componentStyle),
     },
     labels: {
-      // cdd3-T28 (E3-14): `codeDisplay` = `entity.getName()` (java:180) --
-      // the leaf id, which the sizer's `measureShownFolderTitle(node.id, ...)`
-      // already reads; `buildDesc`'s package/empty branch compares it.
-      codeName: node.id,
+      // cdd3-T28 (E3-14): `codeDisplay` = `entity.getName()` (java:180), which `buildDesc`'s package/empty branch
+      // compares with the display.
+      codeName: node.name,
       displayText: node.display,
       stereotypeLabels,
       stereotypeRawLabels: rawStereotypeLabels(stereotypeLabels),
@@ -168,7 +170,7 @@ export function buildEntityParams(
     // as the sprite decomposition's ambient stroke -- see `lineThickness`'s
     // own doc comment above.
     atomImageResolverFor: makeAtomImageResolverFor(sprites, UStroke.withThickness(lineThickness)),
-    // Same store the sizer measured through (`layout-helpers.ts`), off the
+    // Same store the sizer measured through (`leaf-sizing-ctx.ts#leafSizingCtx`), off the
     // same registry — a one-sided wiring would draw a glyph the ellipse was
     // not fitted to (`planning/sizer-renderer-parity.md`).
     ...(sprites?.emoji === undefined
@@ -260,12 +262,11 @@ const PORT_STROKE_WIDTH = 1.5;
  *  upstream's own `false` case). Fill/border: the entity's inline colours
  *  first, then the `resolveElementPaint` cascade (`sname: 'port'`, jar-verified
  *  `#F1F1F1`/`#181818` by default), NOT `theme.colors.border` for both. */
-function drawPortFallback(ug: UGraphic, node: DescriptionNodeGeo, theme: Theme, uid: string): void {
-  const info: EntityDecorationInfo = { name: bareEntityName(node.id), qualifiedName: node.id, uid, location: null };
+function drawPortFallback(ug: UGraphic, node: DescriptionNodeGeo, theme: Theme): void {
   const { font, fill, border } = portLooks(node, theme);
   decorateEntityDrawing(
     requireGroups(ug),
-    info,
+    entityInfoOf(node),
     {
       drawU(inner: UGraphic): void {
         const desc = buildTextBlock(node.display, font, HorizontalAlignment.CENTER);
@@ -289,43 +290,26 @@ function drawPortFallback(ug: UGraphic, node: DescriptionNodeGeo, theme: Theme, 
  *  `UGraphicSvg.build` call). See `EntityImageDescriptionSupport.ts`'s
  *  `buildTextBlock` doc comment for why this is safe (lazy — no
  *  measurement happens before a `ug`/`stringBounder` is available). */
-export function drawEntity(
-  ug: UGraphic,
-  node: DescriptionNodeGeo,
-  theme: Theme,
-  uid: string,
-  sprites?: SpriteRegistry,
-): void {
+export function drawEntity(ug: UGraphic, node: DescriptionNodeGeo, theme: Theme, sprites?: SpriteRegistry): void {
   const translated = ug.apply(new UTranslate(node.x, node.y));
   if (node.symbol === 'note') {
-    drawNote(translated, node, theme, uid, sprites);
+    drawNote(translated, node, theme, sprites);
     return;
   }
   if (node.symbol === 'port') {
-    drawPortFallback(translated, node, theme, uid);
+    drawPortFallback(translated, node, theme);
+    return;
+  }
+  if (node.image !== undefined) {
+    node.image.drawU(translated);
     return;
   }
   // `GeneralImageBuilder.java:183-187`: a map or json leaf draws its own image, never `EntityImageDescription`.
-  const leafImage = node.leafType === undefined ? undefined : leafTypeImageFor(node, leafImageEnv(theme), uid);
+  const leafImage =
+    node.leafType === undefined ? undefined : leafTypeImageFor(node, leafImageEnv(theme), entityInfoOf(node));
   if (leafImage !== undefined) {
     leafImage.drawU(translated);
     return;
   }
-  const params = buildEntityParams(node, theme, sprites);
-  new EntityImageDescription({ ...params, entity: { ...params.entity, uid } }).drawU(translated);
-}
-
-/** `SvekNode#getMagneticBorder` (`SvekNode.java:486-492`): the image's, translated to the node's corner. */
-export function leafMagneticBorder(
-  node: DescriptionNodeGeo,
-  theme: Theme,
-  sprites: SpriteRegistry | undefined,
-): MagneticBorder | undefined {
-  if (node.symbol !== 'folder' && node.symbol !== 'package') return undefined;
-  const orig = new EntityImageDescription(buildEntityParams(node, theme, sprites)).getMagneticBorder();
-  return {
-    getForceAt(position, stringBounder) {
-      return orig.getForceAt({ x: position.x - node.x, y: position.y - node.y }, stringBounder);
-    },
-  };
+  new EntityImageDescription(buildEntityParams(node, theme, sprites)).drawU(translated);
 }

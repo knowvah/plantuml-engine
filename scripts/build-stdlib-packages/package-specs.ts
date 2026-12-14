@@ -62,12 +62,20 @@ const AWSLIB_ALIAS_MODULE: GeneratedModule = {
   exports: [{ kind: 'alias', exportName: 'awslib', bundleName: 'awslib', aliasOf: 'awslib14' }],
 };
 
+// The legacy v1 bundle, `<aws/...>`: milo-minderbinder/AWS-PlantUML, MIT.
+// Unrelated to the `awslib` alias above, which names awslabs' CC BY-ND icons
+// (`plans/stdlib-aws-v1/decisions.md` D1/D2).
+const AWS_MODULE: GeneratedModule = {
+  fileBaseName: 'aws',
+  exports: [{ kind: 'concrete', exportName: 'aws', bundleName: 'aws', assetFolder: 'aws' }],
+};
+
 const STDLIB_AWS_PACKAGE: PackageSpec = {
   packageDir: 'stdlib-aws',
   // No eager `modules` -- SI12 ADR-2/ADR-5. `remoteModules` is the only
   // encoding this package ships; `generated/index.js` re-exports it instead
   // (`emit-index.ts`, SI12 ADR-1).
-  remoteModules: [AWSLIB14_MODULE, AWSLIB_ALIAS_MODULE],
+  remoteModules: [AWSLIB14_MODULE, AWSLIB_ALIAS_MODULE, AWS_MODULE],
 };
 
 const TUPADR3_MODULE: GeneratedModule = {

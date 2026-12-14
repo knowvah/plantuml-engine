@@ -1,0 +1,7 @@
+@startuml
+:z;
+swimlane #zzblue L1
+:a;
+swimlane L2
+:b;
+@enduml

@@ -8,7 +8,6 @@
 import { styleFont, stylePaint, type DescriptionEntityStyle } from './description-entity-style.js';
 import { callerPaint, callerValue, type CallerRead } from './description-caller-tier.js';
 import { PAINT_NONE } from '../../core/svg.js';
-import { bareEntityName } from './namespace-groups.js';
 import type { Theme } from '../../core/theme.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { resolveElementShadowing } from '../../core/theme.js';
@@ -41,7 +40,7 @@ import { buildStereo, resolveStereotypeSprite } from '../../core/svek/image/Enti
 import type { USymbol } from '../../core/descriptive-keywords.js';
 import { clusterBucketOf, clusterTitleBucketOf } from '../../core/style-element-scope.js';
 import { rawStereotypeLabels } from './parse-helpers.js';
-import type { DescriptionNodeGeo } from './layout-helpers.js';
+import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import {
   paintTextColor,
   resolvePackageStyle,
@@ -49,9 +48,7 @@ import {
   stereotypeTextFont,
   textFont,
 } from '../../core/decoration/symbol/usymbol-resolve.js';
-import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { parseColorOverride, lineStyleStroke } from './renderer-color-override.js';
-import { drawKermorGroupNote } from './renderer-cluster-note.js';
 
 /** Jar-observed default cluster border width for `package`/`folder`
  *  (folder-tab-decorated) containers only (`test-results/dot-cache/
@@ -343,38 +340,16 @@ function legacyStyleDefaults(theme: Theme, symbol: USymbol, stereotypes: readonl
   };
 }
 
-/**
- * `Cluster#drawU`'s `!pragma kermor on` branch (`Cluster.java:302-307`): the TOP then the BOTTOM group note draw
- * before the cluster's own comment and symbol. `group.isHidden()` returns first (`:298-300`); the caller
- * (`renderer-draw-sequence.ts#drawClusters`) already skips hidden containers.
- */
-class NotedCluster extends Cluster {
-  constructor(
-    args: ConstructorParameters<typeof Cluster>,
-    private readonly notes: NonNullable<DescriptionNodeGeo['kermorNotes']>,
-    private readonly theme: Theme,
-    private readonly sprites: SpriteRegistry | undefined,
-  ) {
-    super(...args);
-  }
-
-  override drawU(ug: UGraphic): void {
-    if (this.notes.top !== undefined) drawKermorGroupNote(ug, this.notes.top, this.theme, this.sprites);
-    if (this.notes.bottom !== undefined) drawKermorGroupNote(ug, this.notes.bottom, this.theme, this.sprites);
-    super.drawU(ug);
-  }
-}
-
 /** Builds the `Cluster` for one container node, ready to `drawU(ug)`
  *  (absolute position resolved internally — see module doc comment). */
-export function buildCluster(node: DescriptionNodeGeo, theme: Theme, uid: string, sprites?: SpriteRegistry): Cluster {
+export function buildCluster(node: DescriptionNodeGeo, theme: Theme, sprites?: SpriteRegistry): Cluster {
   // `Cluster.java:312-319,683-692`: the group's inline `#back;line:x` colours (`Colors`) outrank its style.
   const override = node.color === undefined ? {} : parseColorOverride(node.color);
   const group: ClusterGroupInfo = {
     hidden: false,
-    name: bareEntityName(node.id),
-    uid,
-    qualifiedName: node.id,
+    name: node.name,
+    uid: node.uid,
+    qualifiedName: node.qualifiedName,
     location: null,
     isRoot: false,
     lineColorOverride: override.line ?? null,
@@ -394,14 +369,11 @@ export function buildCluster(node: DescriptionNodeGeo, theme: Theme, uid: string
     // `skinParam.getStereotypeAlignment()` (`Cluster.java:374`, `SkinParam.java:741-747`).
     stereoAlignment: horizontalAlignmentFromString(theme.stereotypeAlignment ?? null) ?? HorizontalAlignment.CENTER,
   };
-  const args: ConstructorParameters<typeof Cluster> = [
+  return new Cluster(
     group,
     buildHeader(node, theme, { sprites }),
     { position: new UTranslate(node.x, node.y), width: node.width, height: node.height },
     buildStyleDefaults(theme, node.symbol, node.styleStereotype ?? node.stereotype ?? [], node.entityStyle),
     symbolInfo,
-  ];
-  return node.kermorNotes === undefined
-    ? new Cluster(...args)
-    : new NotedCluster(args, node.kermorNotes, theme, sprites);
+  );
 }

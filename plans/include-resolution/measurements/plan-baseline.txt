@@ -1,0 +1,186 @@
+base  bare-var               jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml
+base  block-merge            jar draws Alice,Bob,one two | sync ERR 5 Syntax Error? (Assumed diagram type: sequence) | hosted ERR 5 | async ERR 5 Syntax Error? (Assumed diagram type: sequence) asked m.iuml
+base  block-uncomment        jar draws Alice,Bob,one | sync ERR 5 Syntax Error? (Assumed diagram type: activity) | hosted ERR 6 | async ERR 6 Syntax Error? (Assumed diagram type: activity) asked m.iuml
+base  colons                 jar draws ROOT,D | sync ERR 5 Cannot resolve !include '::c.iuml': it is not in t | hosted ERR 5 | async ERR 5 404 ::c.iuml asked lib/a.iuml ::c.iuml ::/lib/d.iuml
+base  computed-nested        jar draws B | sync ERR 5 Cannot resolve !include 'b.iuml': it is not in the | hosted ERR 5 | async ERR 5 404 $p.iuml asked lib/a.iuml $p.iuml
+base  computed-root          jar draws A | sync ok  0  | hosted ERR 5 | async ERR 5 404 $p asked $p
+base  define-in-include      jar draws A | sync ok  0  | hosted ERR 5 | async ERR 5 404 LIB/a.iuml asked defs.iuml LIB/a.iuml
+base  define-once            jar draws C,D,A,B | sync ERR 5 Cannot resolve !include 'base.iuml': it is not in  | hosted ERR 5 | async ERR 5 404 base.iuml asked lib/a.iuml lib/b.iuml base.iuml
+base  define-path            jar draws A | sync ok  0  | hosted ERR 5 | async ERR 5 404 LIB/a.iuml asked LIB/a.iuml
+base  dollar-file            jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked a$b.iuml
+base  embed                  jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked x.iuml
+base  err-in-block           jar ERR Assertion error | sync ERR 17 Assertion error | hosted ERR 17 | async ERR 17 Assertion error asked m.iuml
+base  err-in-frag            jar ERR Assertion error | sync ERR 5 Assertion error | hosted ERR 5 | async ERR 5 Assertion error asked m.iuml
+base  frag-merge             jar draws Alice,Bob,one two | sync ERR 5 Syntax Error? (Assumed diagram type: activity) | hosted ERR 5 | async ERR 5 Syntax Error? (Assumed diagram type: activity) asked m.iuml
+base  ident-dot              jar draws A,B | sync ERR 5 Cannot resolve !include './a.iuml': it is not in t | hosted ERR 6 | async ok  32  asked ./a.iuml a.iuml lib/../a.iuml
+base  ident-nested           jar draws A,C,D | sync ERR 5 Cannot resolve !include '../c.iuml': it is not in  | hosted ERR 5 | async ERR 5 404 ../c.iuml asked lib/a.iuml c.iuml ../c.iuml
+base  ident-once             jar ERR This file has already been included | sync ERR 40 Cannot resolve !include '../c.iuml': it is not in  | hosted ERR 40 | async ERR 30 404 ../c.iuml asked lib/a.iuml c.iuml ../c.iuml
+base  import-computed        jar draws ZIP | sync ok  0  | hosted ERR 6 | async ERR 6 404 x.iuml asked x.iuml
+base  import-folder          jar ERR Cannot import | sync ok  5  | hosted ERR 24 | async ERR 24 404 a.iuml asked a.iuml
+base  import-late            jar ERR cannot include x.iuml | sync ERR 11 Cannot resolve !include 'x.iuml': it is not in the | hosted ERR 24 | async ERR 24 404 x.iuml asked x.iuml
+base  import-missing         jar ERR Cannot import | sync ok  5  | hosted ok  5 | async ok  5  asked
+base  missing                jar ERR cannot include lib/nope.iuml | sync ERR 11 Cannot resolve !include 'lib/nope.iuml': it is not | hosted ERR 24 | async ERR 24 404 lib/nope.iuml asked lib/nope.iuml
+base  nest-root-only         jar ERR cannot include x.iuml | sync ok  5  | hosted ok  5 | async ok  5  asked lib/a.iuml x.iuml
+base  nest-shadow            jar draws A,LIB | sync ok  12  | hosted ok  12 | async ok  12  asked lib/a.iuml x.iuml
+base  nest-up-root           jar draws A,ROOT | sync ERR 5 Cannot resolve !include '../x.iuml': it is not in  | hosted ERR 5 | async ERR 5 404 ../x.iuml asked lib/a.iuml ../x.iuml
+base  nest1                  jar draws A,B | sync ERR 5 Cannot resolve !include 'b.iuml': it is not in the | hosted ERR 5 | async ERR 5 404 b.iuml asked lib/a.iuml b.iuml
+base  nest2                  jar draws A,B,C,E,D | sync ERR 5 Cannot resolve !include 'sub/b.iuml': it is not in | hosted ERR 5 | async ERR 5 404 sub/b.iuml asked lib/a.iuml sub/b.iuml d.iuml
+base  percent-file           jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked a%20b.iuml
+base  proc-caller            jar draws ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/m.iuml c.iuml
+base  proc-inside            jar draws LIB | sync ERR 5 Cannot resolve !include 'c.iuml': it is not in the | hosted ERR 5 | async ERR 5 404 c.iuml asked lib/m.iuml c.iuml
+base  proc-root-only         jar draws ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/m.iuml c.iuml
+base  python-read            jar draws LIB | sync ok  12  | hosted ok  12 | async ERR 5 Python error: RuntimeError: cannot read 't.txt' asked lib/a.iuml
+base  restore                jar draws A,LIB,ROOT | sync ok  33  | hosted ok  33 | async ok  33  asked lib/a.iuml x.iuml
+base  sel-empty              jar ERR cannot include lib.iuml! | sync ok  5  | hosted ok  5 | async ok  5  asked lib.iuml
+base  sel-fragment           jar draws Alice,Bob,whole | sync ok  52  | hosted ok  52 | async ok  52  asked frag.iuml
+base  sel-huge               jar ERR cannot include lib.iuml!99999999999 | sync ok  5  | hosted ok  5 | async ok  5  asked lib.iuml
+base  sel-ids                jar draws Alice,Bob,Carol,one,two | sync ok  52  | hosted ok  52 | async ok  52  asked lib.iuml
+base  sel-in-sub             jar draws Bob,Carol,two | sync ERR 5 Cannot resolve !include 'two.iuml': it is not in t | hosted ERR 5 | async ERR 5 404 two.iuml asked lib/a.iuml two.iuml
+base  sel-index-and-id       jar draws Alice,Bob,one | sync ok  52  | hosted ok  52 | async ok  52  asked lib.iuml
+base  sel-many               jar draws Bob,Carol,two | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+base  sel-missing            jar ERR cannot include lib.iuml!5 | sync ok  5  | hosted ok  5 | async ok  5  asked lib.iuml
+base  sel-missing-id         jar ERR cannot include lib.iuml!zzz | sync ok  5  | hosted ok  5 | async ok  5  asked lib.iuml
+base  sel-none-then-0        jar draws Alice,Bob,one | sync ok  52  | hosted ok  52 | async ok  52  asked lib.iuml
+base  sel-once-other         jar draws Alice,Bob,Carol,one,two | sync ERR 5 This file has already been included | hosted ERR 5 | async ERR 5 This file has already been included asked lib.iuml
+base  sel-once-same          jar ERR This file has already been included | sync ERR 37 This file has already been included | hosted ERR 37 | async ERR 37 This file has already been included asked lib.iuml
+base  sel-regex              jar draws Alice,Bob,one | sync ok  5  | hosted ok  5 | async ok  5  asked lib.iuml
+base  sel-regex-bad          jar ERR cannot include lib.iuml![ | sync ok  5  | hosted ok  5 | async ok  5  asked lib.iuml
+base  sel-same-twice         jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+base  sel-self               jar draws Alice,Bob,Carol,one,two | sync ok  52  | hosted ok  52 | async ERR 5 Circular !include detected: self.iuml → self.iuml asked self.iuml
+base  sel-two                jar draws Alice,Bob,Carol,one,two | sync ok  52  | hosted ok  52 | async ok  52  asked lib.iuml
+base  self-plain             jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ERR 5 Circular !include detected: self.iuml → self.iuml asked self.iuml
+base  sub-comment            jar draws A | sync ERR 5 cannot include lib/s.iuml!X | hosted ERR 5 | async ERR 5 cannot include lib/s.iuml!X asked lib/s.iuml
+base  sub-folder             jar draws A,C | sync ERR 5 Cannot resolve !include 'c.iuml': it is not in the | hosted ERR 5 | async ERR 5 404 c.iuml asked lib/s.iuml c.iuml
+base  sub-ident              jar draws A,B | sync ok  0  | hosted ok  0 | async ok  0  asked s.iuml
+base  sub-many               jar draws C,ROOT | sync ok  16  | hosted ok  16 | async ok  16  asked lib/s.iuml c.iuml
+base  sub-missing-file       jar ERR cannot include nope.iuml!X | sync ERR 11 Cannot resolve !includesub 'nope.iuml': it is not  | hosted ERR 24 | async ERR 24 404 nope.iuml asked nope.iuml
+base  sub-nested             jar draws A,S | sync ERR 5 Cannot resolve !includesub 's.iuml': it is not in  | hosted ERR 5 | async ERR 5 404 s.iuml asked lib/a.iuml s.iuml
+base  sub-replay-folder      jar draws C,ROOT | sync ok  16  | hosted ok  16 | async ok  16  asked lib/a.iuml c.iuml
+base  theme-body             jar draws ROOT,A | sync ok  2  | hosted ok  2 | async ok  2  asked themes/puml-theme-zz.puml x.iuml
+base  theme-from-nested      jar draws A | sync ERR 5 Cannot load theme zz in themes | hosted ERR 5 | async ERR 5 Cannot load theme zz in themes asked lib/a.iuml themes/puml-theme-zz.puml
+base  theme-local-nested     jar draws A | sync ERR 5 Cannot load theme zz | hosted ERR 5 | async ERR 5 Cannot load theme zz asked lib/a.iuml puml-theme-zz.puml
+base  theme-nested-from-up   jar draws A | sync ERR 5 Cannot load theme zz in ../themes | hosted ERR 5 | async ERR 5 Cannot load theme zz in ../themes asked lib/a.iuml ../themes/puml-theme-zz.puml
+base  yaml-block             jar draws Alice,Bob,one | sync ERR 5 no state record for the group | hosted ERR 5 | async ERR 5 no state record for the group asked m.iuml
+base  yaml-frag              jar draws Alice,Bob,one | sync ERR 5 no state record for the group | hosted ERR 5 | async ERR 5 no state record for the group asked m.iuml
+base  zip-abs                jar draws F | sync ERR 5 Cannot resolve !include '/zf/f.iuml': it is not in | hosted ERR 5 | async ERR 5 404 lib/abs.iuml asked lib/abs.iuml
+base  zip-dotdot             jar draws ZIP | sync ERR 5 Cannot resolve !include 'lib/../x.iuml': it is not | hosted ERR 5 | async ERR 5 404 lib/../x.iuml asked lib/../x.iuml
+base  zip-escape             jar ERR cannot include java.io.IOException: Entry not found in ZIP:  | sync ERR 11 Cannot resolve !include '../../outside.iuml': it i | hosted ERR 25 | async ERR 25 404 lib/esc.iuml asked lib/esc.iuml
+base  zip-flat               jar draws ZIP | sync ok  0  | hosted ERR 5 | async ERR 5 404 x.iuml asked x.iuml
+base  zip-from-nested-local  jar draws F | sync ok  0  | hosted ok  0 | async ERR 5 404 zf/f.iuml asked lib/l.iuml zf/f.iuml
+base  zip-import-up          jar draws ZIP | sync ERR 5 Cannot resolve !include 'x.iuml': it is not in the | hosted ERR 5 | async ERR 5 404 x.iuml asked lib/i.iuml x.iuml
+base  zip-local-first        jar draws LOCAL | sync ok  0  | hosted ok  0 | async ok  0  asked x.iuml
+base  zip-missing            jar ERR cannot include lib/nope.iuml | sync ERR 11 Cannot resolve !include 'lib/nope.iuml': it is not | hosted ERR 27 | async ERR 27 404 lib/nope.iuml asked lib/nope.iuml
+base  zip-nested             jar draws A,B,C | sync ERR 5 Cannot resolve !include 'sub/b.iuml': it is not in | hosted ERR 5 | async ERR 5 404 lib/a.iuml asked lib/a.iuml
+base  zip-nested-import      jar draws ZIP | sync ERR 5 Cannot resolve !include 'x.iuml': it is not in the | hosted ERR 5 | async ERR 5 404 x.iuml asked lib/i.iuml x.iuml
+base  zip-no-local           jar ERR cannot include java.io.IOException: Entry not found in ZIP:  | sync ok  5  | hosted ERR 25 | async ERR 25 404 lib/out.iuml asked lib/out.iuml
+base  zip-once               jar draws ZIP | sync ERR 5 This file has already been included | hosted ERR 6 | async ERR 6 404 x.iuml asked x.iuml
+base  zip-restore            jar draws A,B,C,Y | sync ERR 5 Cannot resolve !include 'sub/b.iuml': it is not in | hosted ERR 6 | async ERR 6 404 lib/a.iuml asked lib/a.iuml y.iuml
+base  zip-root-relative      jar draws F | sync ok  0  | hosted ERR 5 | async ERR 5 404 lib/r.iuml asked lib/r.iuml
+base  zip-sel                jar draws Bob,Carol,two | sync ok  0  | hosted ERR 5 | async ERR 5 404 two.iuml asked two.iuml
+base  zip-sel-missing        jar ERR cannot include two.iuml!9 | sync ok  5  | hosted ERR 45 | async ERR 45 404 two.iuml asked two.iuml
+base  zip-shadow             jar draws ZLIB | sync ok  12  | hosted ERR 5 | async ERR 5 404 lib/shadow.iuml asked lib/shadow.iuml
+base  zip-sub                jar draws C | sync ERR 5 Cannot resolve !include 'c.iuml': it is not in the | hosted ERR 5 | async ERR 5 404 lib/s.iuml asked lib/s.iuml
+base  zip-theme              jar draws A | sync ERR 5 Cannot load theme zz | hosted ERR 5 | async ERR 5 Cannot load theme zz asked puml-theme-zz.puml
+base  zip-theme-from         jar draws A | sync ERR 5 Cannot load theme zz in themes | hosted ERR 5 | async ERR 5 Cannot load theme zz in themes asked themes/puml-theme-zz.puml
+base  zip-twice              jar draws Alice,Bob,one | sync ok  52  | hosted ERR 6 | async ERR 6 404 two.iuml asked two.iuml
+base  zip-two                jar draws ONE,F | sync ok  0  | hosted ERR 6 | async ERR 6 404 x.iuml asked x.iuml zf/f.iuml
+base  up-import-zip-include  jar draws Alice,Bob,from zip | sync ok  0  | hosted ERR 5 | async ERR 5 404 zip_inner_folder/zip_inner_file.iuml asked zip_inner_folder/zip_inner_file.iuml
+base  up-include-before-import jar ERR cannot include lib/c.iuml | sync ERR 11 Cannot resolve !include 'lib/c.iuml': it is not in | hosted ERR 24 | async ERR 24 404 lib/c.iuml asked lib/c.iuml
+base  up-included-file-has-startuml jar draws Dave,Eve,D with startuml | sync ok  0  | hosted ERR 5 | async ERR 5 404 d.puml asked d.puml
+base  up-includesub-from-zip jar draws Eve,Fred,SUB | sync ok  0  | hosted ERR 5 | async ERR 5 404 lib/s.iuml asked lib/s.iuml
+base  up-missing-entry       jar ERR cannot include lib/missing.iuml | sync ERR 11 Cannot resolve !include 'lib/missing.iuml': it is  | hosted ERR 27 | async ERR 27 404 lib/missing.iuml asked lib/missing.iuml
+base  up-nested-relative-include jar draws Carol,Dave,Bob,Alice,C,B,A | sync ERR 5 Cannot resolve !include 'sub/b.iuml': it is not in | hosted ERR 5 | async ERR 5 404 lib/a.iuml asked lib/a.iuml
+base  up-root-relative-from-nested jar draws Alice,Bob,from zip,R | sync ok  0  | hosted ERR 5 | async ERR 5 404 lib/r.iuml asked lib/r.iuml
+proto bare-var               jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml
+proto block-merge            jar draws Alice,Bob,one two | sync ok  0  | hosted ok  0 | async ok  0  asked m.iuml
+proto block-uncomment        jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked m.iuml
+proto colons                 jar draws ROOT,D | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml c.iuml lib/d.iuml
+proto computed-nested        jar draws B | sync ok  0  | hosted ok  0 | async ERR 5 Cannot resolve !include 'b.iuml': it is not in the asked lib/a.iuml lib/$p.iuml
+proto computed-root          jar draws A | sync ok  0  | hosted ok  0 | async ERR 5 Cannot resolve !include 'a.iuml': it is not in the asked $p
+proto define-in-include      jar draws A | sync ok  0  | hosted ok  0 | async ERR 5 Cannot resolve !include 'lib/a.iuml': it is not in asked defs.iuml LIB/a.iuml
+proto define-once            jar draws C,D,A,B | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/b.iuml lib/base.iuml
+proto define-path            jar draws A | sync ok  0  | hosted ok  0 | async ERR 5 Cannot resolve !include 'lib/a.iuml': it is not in asked LIB/a.iuml
+proto dollar-file            jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked a$b.iuml
+proto embed                  jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked x.iuml
+proto err-in-block           jar ERR Assertion error | sync ERR 2 Assertion error | hosted ERR 2 | async ERR 2 Assertion error asked m.iuml
+proto err-in-frag            jar ERR Assertion error | sync ERR 5 Assertion error | hosted ERR 5 | async ERR 5 Assertion error asked m.iuml
+proto frag-merge             jar draws Alice,Bob,one two | sync ERR 5 Syntax Error? (Assumed diagram type: activity) | hosted ERR 5 | async ERR 5 Syntax Error? (Assumed diagram type: activity) asked m.iuml
+proto ident-dot              jar draws A,B | sync ok  0  | hosted ok  0 | async ok  0  asked ./a.iuml a.iuml lib/../a.iuml
+proto ident-nested           jar draws A,C,D | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml c.iuml
+proto ident-once             jar ERR This file has already been included | sync ERR 5 This file has already been included | hosted ERR 5 | async ERR 5 This file has already been included asked lib/a.iuml c.iuml
+proto import-computed        jar draws ZIP | sync ok  0  | hosted ok  0 | async ERR 5 Cannot resolve !include 'x.iuml': it is not in the asked x.iuml
+proto import-folder          jar ERR Cannot import | sync ok  5  | hosted ok  5 | async ok  5  asked a.iuml lib/a.iuml
+proto import-late            jar ERR cannot include x.iuml | sync ERR 11 Cannot resolve !include 'x.iuml': it is not in the | hosted ERR 11 | async ERR 11 Cannot resolve !include 'x.iuml': it is not in the asked x.iuml arch.zip/x.iuml
+proto import-missing         jar ERR Cannot import | sync ok  5  | hosted ok  5 | async ok  5  asked
+proto missing                jar ERR cannot include lib/nope.iuml | sync ERR 11 Cannot resolve !include 'lib/nope.iuml': it is not | hosted ERR 24 | async ERR 24 404 lib/nope.iuml asked lib/nope.iuml
+proto nest-root-only         jar ERR cannot include x.iuml | sync ERR 11 Cannot resolve !include 'x.iuml': it is not in the | hosted ERR 11 | async ERR 28 404 lib/x.iuml asked lib/a.iuml lib/x.iuml
+proto nest-shadow            jar draws A,LIB | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/x.iuml
+proto nest-up-root           jar draws A,ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml x.iuml
+proto nest1                  jar draws A,B | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/b.iuml
+proto nest2                  jar draws A,B,C,E,D | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/sub/b.iuml lib/d.iuml lib/c.iuml lib/sub/e.iuml
+proto percent-file           jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked a%20b.iuml
+proto proc-caller            jar draws ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/m.iuml lib/c.iuml c.iuml
+proto proc-inside            jar draws LIB | sync ok  0  | hosted ok  0 | async ok  0  asked lib/m.iuml lib/c.iuml c.iuml
+proto proc-root-only         jar draws ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/m.iuml lib/c.iuml c.iuml
+proto python-read            jar draws LIB | sync ok  0  | hosted ok  0 | async ERR 5 Python error: RuntimeError: cannot read 't.txt' asked lib/a.iuml
+proto restore                jar draws A,LIB,ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml x.iuml lib/x.iuml
+proto sel-empty              jar ERR cannot include lib.iuml! | sync ERR 5 cannot include lib.iuml! | hosted ERR 5 | async ERR 5 cannot include lib.iuml! asked lib.iuml
+proto sel-fragment           jar draws Alice,Bob,whole | sync ok  0  | hosted ok  0 | async ok  0  asked frag.iuml
+proto sel-huge               jar ERR cannot include lib.iuml!99999999999 | sync ERR 5 cannot include lib.iuml!99999999999 | hosted ERR 5 | async ERR 5 cannot include lib.iuml!99999999999 asked lib.iuml
+proto sel-ids                jar draws Alice,Bob,Carol,one,two | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+proto sel-in-sub             jar draws Bob,Carol,two | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/two.iuml
+proto sel-index-and-id       jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+proto sel-many               jar draws Bob,Carol,two | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+proto sel-missing            jar ERR cannot include lib.iuml!5 | sync ERR 5 cannot include lib.iuml!5 | hosted ERR 5 | async ERR 5 cannot include lib.iuml!5 asked lib.iuml
+proto sel-missing-id         jar ERR cannot include lib.iuml!zzz | sync ERR 5 cannot include lib.iuml!zzz | hosted ERR 5 | async ERR 5 cannot include lib.iuml!zzz asked lib.iuml
+proto sel-none-then-0        jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+proto sel-once-other         jar draws Alice,Bob,Carol,one,two | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+proto sel-once-same          jar ERR This file has already been included | sync ERR 37 This file has already been included | hosted ERR 37 | async ERR 37 This file has already been included asked lib.iuml
+proto sel-regex              jar draws Alice,Bob,one | sync ERR 5 cannot include lib.iuml!fir.t | hosted ERR 5 | async ERR 5 cannot include lib.iuml!fir.t asked lib.iuml
+proto sel-regex-bad          jar ERR cannot include lib.iuml![ | sync ERR 35 cannot include lib.iuml![ | hosted ERR 35 | async ERR 35 cannot include lib.iuml![ asked lib.iuml
+proto sel-same-twice         jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+proto sel-self               jar draws Alice,Bob,Carol,one,two | sync ok  0  | hosted ok  0 | async ok  0  asked self.iuml
+proto sel-two                jar draws Alice,Bob,Carol,one,two | sync ok  0  | hosted ok  0 | async ok  0  asked lib.iuml
+proto self-plain             jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ERR 5 Circular !include detected: self.iuml → self.iuml asked self.iuml
+proto sub-comment            jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked lib/s.iuml
+proto sub-folder             jar draws A,C | sync ok  0  | hosted ok  0 | async ok  0  asked lib/s.iuml lib/c.iuml c.iuml
+proto sub-ident              jar draws A,B | sync ok  0  | hosted ok  0 | async ok  0  asked s.iuml
+proto sub-many               jar draws C,ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/s.iuml c.iuml lib/c.iuml
+proto sub-missing-file       jar ERR cannot include nope.iuml!X | sync ERR 11 Cannot resolve !includesub 'nope.iuml': it is not  | hosted ERR 24 | async ERR 24 404 nope.iuml asked nope.iuml
+proto sub-nested             jar draws A,S | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/s.iuml
+proto sub-replay-folder      jar draws C,ROOT | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/c.iuml c.iuml
+proto theme-body             jar draws ROOT,A | sync ok  2  | hosted ok  2 | async ok  2  asked themes/puml-theme-zz.puml x.iuml
+proto theme-from-nested      jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/themes/puml-theme-zz.puml
+proto theme-local-nested     jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml lib/puml-theme-zz.puml
+proto theme-nested-from-up   jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml themes/puml-theme-zz.puml
+proto yaml-block             jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked m.iuml
+proto yaml-frag              jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked m.iuml
+proto zip-abs                jar draws F | sync ok  0  | hosted ok  0 | async ok  0  asked lib/abs.iuml arch.zip/lib/abs.iuml arch.zip/zf/f.iuml
+proto zip-dotdot             jar draws ZIP | sync ok  0  | hosted ok  0 | async ok  0  asked lib/../x.iuml arch.zip/x.iuml
+proto zip-escape             jar ERR cannot include java.io.IOException: Entry not found in ZIP:  | sync ERR 11 Cannot resolve !include '../../outside.iuml': it i | hosted ERR 11 | async ERR 25 404 lib/esc.iuml asked lib/esc.iuml arch.zip/lib/esc.iuml
+proto zip-flat               jar draws ZIP | sync ok  0  | hosted ok  0 | async ok  0  asked x.iuml arch.zip/x.iuml
+proto zip-from-nested-local  jar draws F | sync ok  0  | hosted ok  0 | async ok  0  asked lib/l.iuml lib/zf/f.iuml arch.zip/zf/f.iuml
+proto zip-import-up          jar draws ZIP | sync ok  0  | hosted ok  0 | async ok  0  asked lib/i.iuml x.iuml x.iuml arch.zip/x.iuml
+proto zip-local-first        jar draws LOCAL | sync ok  0  | hosted ok  0 | async ok  0  asked x.iuml
+proto zip-missing            jar ERR cannot include lib/nope.iuml | sync ERR 11 Cannot resolve !include 'lib/nope.iuml': it is not | hosted ERR 27 | async ERR 27 404 lib/nope.iuml asked lib/nope.iuml arch.zip/lib/nope.iuml
+proto zip-nested             jar draws A,B,C | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml arch.zip/lib/a.iuml arch.zip/lib/sub/b.iuml arch.zip/lib/c.iuml
+proto zip-nested-import      jar draws ZIP | sync ok  0  | hosted ok  0 | async ok  0  asked lib/i.iuml x.iuml x.iuml lib/arch.zip/x.iuml
+proto zip-no-local           jar ERR cannot include java.io.IOException: Entry not found in ZIP:  | sync ERR 11 Cannot resolve !include 'outside.iuml': it is not  | hosted ERR 11 | async ERR 25 404 lib/out.iuml asked lib/out.iuml arch.zip/lib/out.iuml arch.zip/lib/outside.iuml arch.zip/outside.iuml
+proto zip-once               jar draws ZIP | sync ok  0  | hosted ok  0 | async ok  0  asked x.iuml arch.zip/x.iuml
+proto zip-restore            jar draws A,B,C,Y | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml y.iuml arch.zip/lib/a.iuml arch.zip/lib/sub/b.iuml arch.zip/lib/c.iuml
+proto zip-root-relative      jar draws F | sync ok  0  | hosted ok  0 | async ok  0  asked lib/r.iuml arch.zip/lib/r.iuml arch.zip/lib/zf/f.iuml arch.zip/zf/f.iuml
+proto zip-sel                jar draws Bob,Carol,two | sync ok  0  | hosted ok  0 | async ok  0  asked two.iuml arch.zip/two.iuml
+proto zip-sel-missing        jar ERR cannot include two.iuml!9 | sync ERR 5 cannot include two.iuml!9 | hosted ERR 5 | async ERR 5 cannot include two.iuml!9 asked two.iuml arch.zip/two.iuml
+proto zip-shadow             jar draws ZLIB | sync ok  0  | hosted ok  0 | async ok  0  asked lib/shadow.iuml arch.zip/lib/shadow.iuml arch.zip/lib/x.iuml
+proto zip-sub                jar draws C | sync ok  0  | hosted ok  0 | async ok  0  asked lib/s.iuml arch.zip/lib/s.iuml arch.zip/lib/c.iuml c.iuml arch.zip/c.iuml
+proto zip-theme              jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked puml-theme-zz.puml arch.zip/puml-theme-zz.puml
+proto zip-theme-from         jar draws A | sync ok  0  | hosted ok  0 | async ok  0  asked themes/puml-theme-zz.puml arch.zip/themes/puml-theme-zz.puml
+proto zip-twice              jar draws Alice,Bob,one | sync ok  0  | hosted ok  0 | async ok  0  asked two.iuml arch.zip/two.iuml
+proto zip-two                jar draws ONE,F | sync ok  0  | hosted ok  0 | async ok  0  asked x.iuml zf/f.iuml one.zip/x.iuml one.zip/zf/f.iuml arch.zip/zf/f.iuml
+proto up-import-zip-include  jar draws Alice,Bob,from zip | sync ok  0  | hosted ok  0 | async ok  0  asked zip_inner_folder/zip_inner_file.iuml archive.zip/zip_inner_folder/zip_inner_file.iuml
+proto up-include-before-import jar ERR cannot include lib/c.iuml | sync ERR 11 Cannot resolve !include 'lib/c.iuml': it is not in | hosted ERR 11 | async ERR 11 Cannot resolve !include 'lib/c.iuml': it is not in asked lib/c.iuml archive.zip/lib/c.iuml
+proto up-included-file-has-startuml jar draws Dave,Eve,D with startuml | sync ok  0  | hosted ok  0 | async ok  0  asked d.puml archive.zip/d.puml
+proto up-includesub-from-zip jar draws Eve,Fred,SUB | sync ok  0  | hosted ok  0 | async ok  0  asked lib/s.iuml archive.zip/lib/s.iuml
+proto up-missing-entry       jar ERR cannot include lib/missing.iuml | sync ERR 11 Cannot resolve !include 'lib/missing.iuml': it is  | hosted ERR 27 | async ERR 27 404 lib/missing.iuml asked lib/missing.iuml archive.zip/lib/missing.iuml
+proto up-nested-relative-include jar draws Carol,Dave,Bob,Alice,C,B,A | sync ok  0  | hosted ok  0 | async ok  0  asked lib/a.iuml archive.zip/lib/a.iuml archive.zip/lib/sub/b.iuml archive.zip/lib/c.iuml
+proto up-root-relative-from-nested jar draws Alice,Bob,from zip,R | sync ok  0  | hosted ok  0 | async ok  0  asked lib/r.iuml archive.zip/lib/r.iuml archive.zip/lib/zip_inner_folder/zip_inner_file.iuml archive.zip/zip_inner_folder/zip_inner_file.iuml

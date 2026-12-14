@@ -12,7 +12,7 @@ import { isExtendsLike } from '../decoration/LinkDecor.js';
 import type { GroupHierarchy } from '../cucadiagram/GroupHierarchy.js';
 import type { PortionShower } from '../cucadiagram/PortionShower.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
-import { UnportedError } from '../svek/UnportedError.js';
+import { Neighborhood } from './Neighborhood.js';
 
 /** `Integer.MAX_VALUE`: `groupInheritance` when the skin param sets none, or a value ≤ 1. @see SkinParam.java:1084-1087 */
 const GROUP_INHERITANCE_NONE = 2147483647;
@@ -112,9 +112,8 @@ export class DotData {
   /**
    * An extends-like link shares its tail with every other extends-like link of the same entity
    * (`setSametail(entity1 uid)`); a tail shared by fewer than `groupInheritance` links is dropped again. The kept
-   * tails give their leaf a `Neighborhood`, which has no port yet (`abel/Neighborhood.ts` is a brand): that arm
-   * throws `unported:`. No legacy activity or Chen link is extends-like, so the arm needs `groupInheritance` ≥ 2
-   * and a class diagram.
+   * tails give their leaf a `Neighborhood`; only a class image draws it, so no other leaf reads it back. A tail that
+   * is not a leaf (a group) throws where upstream's `setNeighborhood` dereferences null.
    * @see DotData.java:122-162
    */
   removeIrrelevantSametail(): void {
@@ -123,10 +122,18 @@ export class DotData {
     const limit = this.groupInheritance();
     for (const [key, value] of sametails) {
       if (value < limit) toremove.add(key);
-      else throw new UnportedError(`Neighborhood for the sametail ${key}`, 'DotData.java:146-151');
+      else this.setNeighborhoodOf(key);
     }
 
     this.clearSametails(toremove);
+  }
+
+  /** @see DotData.java:140-151 */
+  private setNeighborhoodOf(key: string): void {
+    const some = this.links.filter((link) => link.getSametail() === key);
+    const leaf = this.getLeaf(key);
+    if (leaf === undefined) throw new Error(`NullPointerException: no leaf for the sametail ${key}`);
+    leaf.setNeighborhood(new Neighborhood(leaf, some, this.getLinksOfThisLeaf(leaf)));
   }
 
   /**

@@ -93,7 +93,7 @@ export interface StructuralEdge {
    *  corpus fixtures and compared by nothing until 2026-08-13; closing it was
    *  blocked on a real divergence (we conflated `-[hidden]-` with `invis`,
    *  which upstream keeps as separate fields), fixed in
-   *  `description/link-edge-attrs.ts`. */
+   *  core `svek/svek-edge-dot-line.ts`. */
   invis: boolean;
 }
 /** Which of `ClusterDotString`'s protection wrappers enclose a logical cluster
@@ -391,8 +391,8 @@ export function degreeSequence(g: StructuralGraph): number[] {
 }
 
 /**
- * Sorted `in:out` degree multiset — the DIRECTED analogue of {@link
- * degreeSequence}, and the only orientation-sensitive check in this
+ * Sorted `in:out` degree multiset — the DIRECTED analogue of
+ * {@link degreeSequence}, and the only orientation-sensitive check in this
  * comparator.
  *
  * B31/M37 (approved 2026-08-11): every other member of `structurallyEqual`

@@ -63,6 +63,8 @@ export interface GraphvizImageBuilderInit {
   readonly leafImageOf?: LeafImageOf;
   /** Port-only (ssd D4): the pass's extent (`svek-driver-seams.ts#MinMaxOf`). */
   readonly minMaxOf?: MinMaxOf;
+  /** Port-only: `svek-driver-seams.ts#SvekDriverSeams.svekFrame`. */
+  readonly svekFrame?: boolean;
 }
 
 /** What `buildImage` returns. */
@@ -94,6 +96,7 @@ export class GraphvizImageBuilder {
   private readonly inkWalk: InkWalk;
   private readonly leafImageOf: LeafImageOf | undefined;
   private readonly minMaxOf: MinMaxOf | undefined;
+  private readonly svekFrame: boolean;
   private maxX: ReadonlyMap<string, number> | undefined;
 
   /** @see GraphvizImageBuilder.java:104-114 */
@@ -106,6 +109,7 @@ export class GraphvizImageBuilder {
     this.inkWalk = init.inkWalk;
     this.leafImageOf = init.leafImageOf;
     this.minMaxOf = init.minMaxOf;
+    this.svekFrame = init.svekFrame === true;
   }
 
   /** @see GraphvizImageBuilder.java:207-318 */
@@ -123,14 +127,13 @@ export class GraphvizImageBuilder {
     for (const link of this.dotData.getLinks()) if (!link.isRemoved()) this.addLine(link);
 
     // On some graphs with nested clusters graphviz drops edges; the jar retries once with newrank=true (`:279-293`).
-    let result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings);
-    // Code review: the isLayoutComplete/newrank retry is unreachable while the
-    // dot seam always places every node and edge, and the retry would throw
-    // 'unported: newrank' (DotStringFactory#createDotString). Revisit if the dot-engine
-    // seam can omit nodes or edges, or when newrank is ported.
+    let result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings, { svekFrame: this.svekFrame });
+    // The seam places every edge whose two ends are nodes of the graph, so the retry is reached only by an edge naming
+    // an unknown node; it then throws 'unported: newrank' (DotStringFactory#createDotString). Revisit when newrank is
+    // ported.
     if (!this.dotStringFactory.isLayoutComplete(result)) {
       this.dotStringFactory.setNewrank(true);
-      result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings);
+      result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings, { svekFrame: this.svekFrame });
     }
     this.dotStringFactory.solve(result);
     const { skinParam, stringBounder: edgeBounder } = this.edgeContext;
@@ -155,7 +158,8 @@ export class GraphvizImageBuilder {
       // A leaf always has a parent container (the root at least).
       const group = single.getParentContainer()!;
       if (group.isRoot() && !(single.getUSymbol() instanceof USymbolHexagon)) {
-        const tmp = this.createEntityImageBlock(single);
+        // Port-only (dsd D2): the engine's own image first, as `printEntityInternal` asks it.
+        const tmp = this.leafImageOf?.(single) ?? this.createEntityImageBlock(single);
         return new EntityImageDegenerated(tmp);
       }
     }
@@ -258,13 +262,12 @@ export class GraphvizImageBuilder {
   /**
    * A cluster: its own leaves first, then its sub-groups. An INNER_ACTIVITY inside an INNER_ACTIVITY reaches here as
    * a group: the jar's `Cluster#getStyle` crashes on `Entity#checkGroup` (`UnsupportedOperationException`, an error
-   * page, Entity.java:355, Cluster.java:388), mirrored as an error. A PACKAGE and a non-autarkic STATE (ssd T10a)
-   * open a cluster; upstream has no type test here, other types throw until an engine reaches them.
-   * @see GraphvizImageBuilder.java:445-456
+   * page, Entity.java:358-361, Cluster.java:390-391), mirrored as an error. Every other type opens a cluster.
+   * @see GraphvizImageBuilder.java:434-445
    */
   private printGroup(stringBounder: StringBounder, g: Entity): void {
     if (g.getGroupType() === GroupType.CONCURRENT_STATE) return;
-    if (g.getGroupType() !== GroupType.PACKAGE && g.getGroupType() !== GroupType.STATE)
+    if (g.getGroupType() === GroupType.INNER_ACTIVITY)
       throw new UnsupportedOperationException(
         `UnsupportedOperationException: group type ${String(g.getGroupType())} drawn as a cluster`,
       );

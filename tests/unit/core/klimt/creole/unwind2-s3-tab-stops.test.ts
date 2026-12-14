@@ -114,16 +114,18 @@ describe('unwind2-S3: tabs in link labels', () => {
     expectConformant('class-link-tab');
   });
 
-  // OPEN, not tab defects: these labels never reach `Display#getWithNewlines`
-  // at all, so the `\t` escape is drawn as a literal backslash-t (and `\n`
-  // does not break -- the unwind-U3 `newline-usecase`/`newline-state`
-  // `it.fails`). A map cell is `Display.getWithNewlines(pragma, key)`
-  // (`cucadiagram/TextBlockMap.java:176`); a description link label is drawn
-  // as one raw `UText` by `core/svek/SvekEdge.ts#drawLabels`; a state
-  // transition label keeps its raw text for drawing. `it.fails` turns red the
-  // day a consumer is fixed -- move it up then.
-  it.fails.each(['usecase-link-tab', 'class-map-tab'])('%s: consumer does not decode the \\t escape yet', (name) => {
-    expectConformant(name);
+  // dsd T13: a description link label is the core link's `Display`, built into
+  // the same block by core `svek-edge-texts.ts` (`SvekEdge.java:288-300`).
+  it('usecase-link-tab: the description link label decodes the \\t escape', () => {
+    expectConformant('usecase-link-tab');
+  });
+
+  // OPEN, not a tab defect: a map cell never reaches `Display#getWithNewlines`
+  // (`cucadiagram/TextBlockMap.java:176`), so the `\t` escape is drawn as a
+  // literal backslash-t. `it.fails` turns red the day it is fixed -- move it
+  // up then.
+  it.fails('class-map-tab: the map cell does not decode the \\t escape yet', () => {
+    expectConformant('class-map-tab');
   });
 
   // stdd T2c: a state transition label goes through `Display.getWithNewlines` and the creole block

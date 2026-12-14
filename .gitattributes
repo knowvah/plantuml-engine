@@ -5,3 +5,8 @@
 # exactly as imported (the scripts' `.out` files are CPython's output).
 tests/fixtures/python/scripts/** -whitespace -text
 tests/fixtures/python/vega/** -whitespace -text
+
+# Code review: name-inner-spaces.puml:2 and its probes twin end in deliberate trailing spaces (swk, #231), which git's
+# whitespace fixes would strip. Revisit if the row moves.
+tests/fixtures/activity-swimlane-keyword/name-inner-spaces.puml -whitespace
+plans/swimlane-keyword/measurements/probes/name-inner-spaces.puml -whitespace

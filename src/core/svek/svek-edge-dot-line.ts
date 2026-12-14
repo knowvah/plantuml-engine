@@ -3,6 +3,8 @@
  * link with a `LinkConstraint` and no label, the 10x10 constraint spot) grown by twice `labelShield`, halved in width
  * for a `HALF_*` note, `(int)` per `appendTable`; it is an `xlabel` under `splines=ortho` (or
  * `DotMode.NO_LEFT_RIGHT_AND_XLABEL`), a `label` otherwise. The tail and head tables are the quantifier, else the role.
+ * An end on a port names its node and the `tailport`/`headport` it leaves by (`Bibliotekon.java:124-138`,
+ * `Link.java:219-231`).
  *
  * Port-only, by the seam (sdc D2): the decoration (`getSpecificDecorationSvek`) and the colours are not carried — the
  * graph sets `manualArrowheads` and the DOT-text view replays the colour sequence. `GraphvizVersion` is the modern
@@ -24,6 +26,13 @@ const CONSTRAINT_SPOT = { width: 10, height: 10 } as const;
 
 type Attributes = NonNullable<DotInputEdge['attributes']>;
 
+/** One end of a line as the seam takes it: the node's bare id, and the port it names there. */
+export interface DotEnd {
+  readonly id: string;
+  /** `h` (a shielded node's centre cell) or an encoded member port; absent for the node itself. */
+  readonly port?: string;
+}
+
 /** What `appendLine` reads of one constructed `SvekEdge`. */
 export interface DotLineEdge {
   readonly id: string;
@@ -38,20 +47,35 @@ export interface DotLineEdge {
     | 'endHeadText'
     | 'endHeadRoleText'
   >;
-  /** `startUid.getFullString()` as the seam names it (`SvekEdgeLine#dotStartId`). @see SvekEdge.java:424 */
-  readonly dotStartId: string;
-  /** `endUid.getFullString()` as the seam names it (`SvekEdgeLine#dotEndId`). @see SvekEdge.java:426 */
-  readonly dotEndId: string;
+  /** `startUid.getFullString()`, split for the seam. @see SvekEdge.java:424 */
+  readonly dotStart: DotEnd;
+  /** `endUid.getFullString()`, split for the seam. @see SvekEdge.java:426 */
+  readonly dotEnd: DotEnd;
 }
 
-/** `hasNoteLabelText() ? labelText.calculateDimension : CONSTRAINT_SPOT`, grown and halved. @see SvekEdge.java:455-469, 508-513 */
+/**
+ * The label's table: `labelText`'s dimension grown by twice `labelShield`, halved in width for a `HALF_*` note, then
+ * `(int)`. @see SvekEdge.java:466-469, 511-516, 530-534
+ */
+export function labelTableOf(
+  dimNote: { readonly width: number; readonly height: number },
+  texts: Pick<EdgeTexts, 'labelShield' | 'divideLabelWidthByTwo'>,
+): { readonly width: number; readonly height: number } {
+  return {
+    width: Math.trunc((dimNote.width + 2 * texts.labelShield) / (texts.divideLabelWidthByTwo ? 2 : 1)),
+    height: Math.trunc(dimNote.height + 2 * texts.labelShield),
+  };
+}
+
+/**
+ * `hasNoteLabelText() ? labelText.calculateDimension : CONSTRAINT_SPOT`, grown and halved. @see SvekEdge.java:466-469,
+ * 511-516
+ */
 function addLabel(attributes: Attributes, edge: DotLineEdge, xlabel: boolean): void {
   const { link, texts } = edge;
   if (texts.labelDim === undefined && link.getLinkConstraint() === undefined) return;
 
-  const dimNote = texts.labelDim ?? CONSTRAINT_SPOT;
-  const width = Math.trunc((dimNote.width + 2 * texts.labelShield) / (texts.divideLabelWidthByTwo ? 2 : 1));
-  const height = Math.trunc(dimNote.height + 2 * texts.labelShield);
+  const { width, height } = labelTableOf(texts.labelDim ?? CONSTRAINT_SPOT, texts);
   const label = labelPlainText(link);
   if (xlabel) {
     attributes.xlabel = label;
@@ -103,6 +127,8 @@ export function appendLine(edge: DotLineEdge, xlabel: boolean, stringBounder: St
   addLabel(attributes, edge, xlabel);
   addEndLabels(attributes, texts, stringBounder);
   if (link.isInvis()) attributes.invis = true;
+  if (edge.dotStart.port !== undefined) attributes.tailport = edge.dotStart.port;
+  if (edge.dotEnd.port !== undefined) attributes.headport = edge.dotEnd.port;
 
   if (!link.isConstraint() || link.hasTwoEntryPointsSameContainer()) attributes.constraint = false;
 
@@ -111,8 +137,8 @@ export function appendLine(edge: DotLineEdge, xlabel: boolean, stringBounder: St
 
   return {
     id,
-    from: edge.dotStartId,
-    to: edge.dotEndId,
+    from: edge.dotStart.id,
+    to: edge.dotEnd.id,
     attributes,
     ...(link.isInverted() ? { inverted: true as const } : {}),
   };

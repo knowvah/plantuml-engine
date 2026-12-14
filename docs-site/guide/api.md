@@ -120,7 +120,7 @@ interface RenderOptions {
 - **`measurer`** — override the text measurer for this render. See
   [The measurer seam](#the-measurer-seam).
 - **`maxWidth`** — optional layout width constraint (diagram-type dependent).
-- **`fetcher`** — override how `!include` URLs are resolved. Only consulted
+- **`fetcher`** — override how `!include` urls and paths are read. Only consulted
   by `render()`/`renderAll()`/`prepareIncludeStore()`, never `renderSync()`
   (which cannot fetch). See [The include-resolver seam](#the-include-resolver-seam).
 - **`includeStore`** — pre-populated include content (`path -> source`),
@@ -241,11 +241,96 @@ function prepareIncludeStore(
 ```
 
 `render()`, `renderPages()`, and `renderAll()` call `prepareIncludeStore()`
-internally before parsing, walking every `!include`/`!includesub` target in
-`source` transitively (a bundle's own `!include` lines are followed too) and
-filling an `IncludeStore` the synchronous interpreter reads from — never
+internally before parsing, walking the `!include`/`!includesub`/`!theme`
+targets in `source` transitively (a bundle's own `!include <bundle/thing>` lines
+are followed too) and filling an `IncludeStore` the synchronous interpreter reads from — never
 splicing fetched text back into `source` itself, so conditionals around an
 `!include` still see it as one line.
+
+### Where a target is looked up
+
+A target resolves in the folder of the file that names it, as in the jar. Its key
+in the store is the path from the folder of the diagram:
+
+| Named in | Written | Key |
+|---|---|---|
+| the diagram | `lib/a.puml` | `lib/a.puml` |
+| the diagram | `./a.puml` | `./a.puml`, then `a.puml` |
+| `lib/a.puml` | `b.puml` | `lib/b.puml` |
+| `lib/a.puml` | `../c.puml` | `c.puml` |
+| anywhere | `/shared/a.puml`, `~/a.puml` | as written |
+| anywhere | `::a.puml` | `a.puml`, beside the diagram, then `::a.puml` |
+| anywhere | `https://example.com/a.puml` | as written |
+| anywhere | `repo:a.puml`, a scheme of your own | as written |
+
+A scheme is a letter, then letters, digits, `+`, `-` or `.`, then one colon. It has
+at least two characters, so `c:/a.puml` is a path.
+
+Your fetcher is asked for the first key only: `./a.puml`, never `a.puml`.
+
+::: warning Changed in 0.3
+Up to 0.2 a key was the target as written. `!include b.puml` in `lib/a.puml` was the
+key `b.puml`, and is `lib/b.puml` now. The old key no longer answers. To move a
+store, key each file by its path from the folder of the diagram. The message of an
+include that fails lists the keys that were tried.
+:::
+
+A url and a `!theme` do not move the folder: a relative target in their text
+resolves where the `!include` or `!theme` line stands.
+
+`!import arch.zip` adds an archive, which is searched after the folder. The
+library reads no zip files, so supply the entries under the path of the archive. An
+archive whose file name is already imported is left out, whatever its folder:
+
+```ts
+const files = new Map([
+  ['arch.zip/lib/a.puml', 'participant A\n!include ../c.puml'],
+  ['arch.zip/c.puml', 'participant C'],
+]);
+const includeStore = { get: (key: string) => files.get(key), has: (key: string) => files.has(key) };
+renderSync('@startuml\n!import arch.zip\n!include lib/a.puml\n@enduml', { includeStore });
+```
+
+A fetcher is asked for an entry in the same way, `arch.zip/lib/a.puml`, and never for
+`arch.zip`. One that reads a folder finds no such file, so it must read the archive
+itself, or the entries must come from the store.
+
+A relative target inside a stdlib file is a special case:
+
+- In a file reached by `!include <bundle/thing>`, it is never fetched. The jar
+  looks it up inside the library (`InputFileStdlib#getParentFolder`), where no
+  file exists. In a bundle of your own, name the file as `<bundle/path>`.
+- In a theme that your source names with `!theme x from <bundle/path>`, it is
+  fetched, because the jar looks it up in the folder of the `!theme` line.
+
+### What `render()` cannot prefetch
+
+The walk reads the text and computes nothing. It cannot know what `!include $file`
+names, nor see a file that only `puml.read` opens. Supply such a file yourself:
+
+```ts
+const files = new Map([['lib.puml', 'participant A']]);
+const includeStore = { get: (key: string) => files.get(key), has: (key: string) => files.has(key) };
+await render('@startuml\n!$file = "lib.puml"\n!include $file\n@enduml', { includeStore });
+```
+
+The fetcher may still be asked for `$file`, as written, because a path may hold
+such characters. The default fetcher resolves that against the page, so your server
+may see a request for `/$file`. That failure does not reject. Neither does one of a
+`!theme` target, or of anything below it. If the diagram needs the file, the drawn
+error page reports it. This also holds for a `$name` that is misspelt.
+
+### What to expect of the requests
+
+- A target may have several places: its own folder, the folder of each file that
+  may call the procedure around it, and each archive. The places are tried in order
+  until one answers, so a rejection for the earlier ones is normal.
+- The first failure in document order is reported, after every request has settled.
+  A request that hangs delays it to the timeout of the security profile.
+- The walk stops 100 files deep, and at 1000 files, with an `IncludeResolveError`.
+  Files of a stdlib bundle do not count. Both limits are fixed.
+
+### Preparing a store yourself
 
 Call `prepareIncludeStore()` yourself to use `renderSync()`/
 `renderPagesSync()` with sources that have includes:
@@ -255,10 +340,15 @@ const includeStore = await prepareIncludeStore(source, { stdlibRegistry });
 const svg = renderSync(source, { includeStore });
 ```
 
-- **`options.fetcher`** — resolves one URL target that has already passed
-  the `options.securityProfile` gate. That gate (and the profile's timeout)
+- **`options.fetcher`** — resolves one target: a URL as written, or a path from
+  the folder of the diagram such as `lib/shared.puml`. A URL has already passed the
+  `options.securityProfile` gate, and so has a path that `fetch` would resolve
+  to another host, such as `//host/x.puml`. That gate (and the profile's timeout)
   applies BEFORE any fetcher runs, built-in or caller-supplied — a
   caller-supplied fetcher is never invoked for a URL the profile refuses.
+  A path is not gated, and it comes from the source: it may be `../x.puml` or
+  `/etc/x`. **A fetcher that reads files must refuse a path outside the folder that
+  it serves.**
   Defaults to a built-in `fetch`-based fetcher.
 - **`options.includeStore`** — content the caller already has; never
   fetched, never mutated, copied into the result. The only channel for
@@ -274,8 +364,7 @@ const svg = renderSync(source, { includeStore });
   `IncludeWarmupOptions`.
 
 There is **no filesystem or PlantUML-stdlib resolution built into the
-default fetcher** — only URL-based includes via `fetch` (or a
-caller-supplied fetcher). Stdlib resolution is opt-in and requires a host
+default fetcher** — it passes each url and each path to `fetch`. Stdlib resolution is opt-in and requires a host
 to supply bundle data (see below); a Node host wanting local-file
 `!include` support supplies its own `options.fetcher` reading from
 `node:fs`.
@@ -288,8 +377,8 @@ Every one of these is exported from the package root:
 |---|---|
 | `CspIncludeError` | A CSP `connect-src` policy blocked the fetch (browser only). Carries `url`/`requiredDirective`. |
 | `CorsIncludeError` | A CORS failure prevented the fetch (inferred from URL patterns; browsers hide the detail). Carries `url`. |
-| `IncludeResolveError` | Include resolution failed for any other reason (HTTP error, network failure, security-profile refusal, timeout). Carries `url`. |
-| `CircularIncludeError` | An `!include` chain loops back on itself. Carries `url`/`chain`. |
+| `IncludeResolveError` | Include resolution failed for any other reason (HTTP error, network failure, security-profile refusal, timeout, a path that names no file, one of the two limits above). Carries `url`. |
+| `CircularIncludeError` | An `!include file` with no `!selector` names a file that is above it in the chain. Carries `url`/`chain`. |
 | `StdlibNotBundledError` | `!include <bundle/thing>` named a bundle no `includeStore`/`stdlibRegistry` supplies — this library vendors no stdlib content itself. Carries `bundle`/`registrySupplied`. |
 | `StdlibChunkLoadError` | A bundle WAS registered with `stdlibRegistry()` but its `import()` thunk rejected (bad CDN path, offline, broken bundler output). Carries `bundle`. |
 | `StdlibResourceFetchError` | A `remoteStdlib`/`spriteSplitStdlib` bundle's manifest listed a key, but the per-resource network fetch for it failed. Carries `bundle`/`key`/`url`. |

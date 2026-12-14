@@ -41,6 +41,10 @@ const CASES: ReadonlyArray<readonly [string, string, number, number]> = [
     72,
     65,
   ],
+  // The jar draws 21x21: the pass still counts the two removed leaves, so it is `SvekResult`'s ink (0) plus 15, plus
+  // the
+  // document margin (5) and 1.
+  ['every leaf removed', '@startuml\ncomponent A\ncomponent B\nremove A\nremove B\n@enduml', 21, 21],
   [
     'sodoza: removed leaves and a removed link',
     '@startuml\ncomponent C1 $tag1 {\n node n\n}\ncomponent C2 $tag2 {\n}\nC1 -- C2\nremove *\nrestore $tag1\n@enduml',

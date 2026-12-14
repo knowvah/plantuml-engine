@@ -11,6 +11,7 @@ import { SingleStrategy } from '../../../../src/core/abel/SingleStrategy.js';
 import { Display } from '../../../../src/core/klimt/creole/Display.js';
 import { Stereotype } from '../../../../src/core/stereo/Stereotype.js';
 import { USymbols } from '../../../../src/core/decoration/symbol/USymbols.js';
+import { Neighborhood } from '../../../../src/core/dot/Neighborhood.js';
 import { Margins } from '../../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { Url } from '../../../../src/core/url/Url.js';
 import { makeWorld, makeLeaf, makeGroup, MockBodier } from './helpers.js';
@@ -290,7 +291,7 @@ describe('Entity (base half)', () => {
     expect(leaf.isStatic()).toBe(false);
     leaf.setStatic(true);
     expect(leaf.isStatic()).toBe(true);
-    const n = {};
+    const n = new Neighborhood(leaf, [], []);
     leaf.setNeighborhood(n);
     expect(leaf.getNeighborhood()).toBe(n);
     expect(leaf.getLocation()).toBeUndefined();

@@ -10,21 +10,18 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import type { NestedDiagramRenderer } from '../../../src/core/EmbeddedDiagram.js';
 import { getNestedDiagramRenderer, registerNestedDiagramRenderer } from '../../../src/core/nested-diagram-registry.js';
 import { createNestedDiagramRenderer } from '../../../src/diagrams/class/class-nested-diagram-renderer.js';
-import {
-  buildLinkEdgeAttributes,
-  computeGraphSpacing,
-  type EdgeFontSpecs,
-} from '../../../src/diagrams/description/link-edge-attrs.js';
-import type { DescriptiveLink } from '../../../src/diagrams/description/ast.js';
+import { graphsOfSource } from '../../helpers/description-layout.js';
 
-/** The arrow label and cardinality font: `SansSerif` 13 (`skin/plantuml.skin`). */
-const FONT = { family: 'SansSerif', size: 13 };
-const FONTS: EdgeFontSpecs = { label: FONT, cardinality: FONT };
 /** dot's `nodesep` is in inches: 72 points each. */
 const POINTS_PER_INCH = 72;
 
-const link = (fields: Partial<DescriptiveLink>): DescriptiveLink =>
-  ({ from: 'A', to: 'B', length: 2, arrowHead: 'filled', ...fields }) as DescriptiveLink;
+/** The outer diagram's graph for one link line: the nested ones are laid out while its texts are sized. */
+function outerGraph(line: string) {
+  const source = ['@startuml', 'component A', 'component B', line, '@enduml'].join('\n');
+  return graphsOfSource(source).at(-1)!;
+}
+
+const attributesOf = (line: string) => outerGraph(line).edges[0]!.attributes!;
 
 describe('ele T2a: description edge texts with an embedded diagram', () => {
   let saved: NestedDiagramRenderer | undefined;
@@ -38,24 +35,24 @@ describe('ele T2a: description edge texts with an embedded diagram', () => {
   });
 
   it('reserves the Welcome page plus 2x1 for an unterminated `{{` (comp-open svek-1.dot 534x229)', () => {
-    const attrs = buildLinkEdgeAttributes(link({ label: '{{' }), FONTS, measurer);
+    const attrs = attributesOf('A --> B : {{');
     expect([attrs.labelBoxWidth, attrs.labelBoxHeight]).toEqual([534, 229]);
   });
 
   it('reserves the nested class plus 2x1 for a well-formed embed (comp svek-1.dot 63x70)', () => {
-    const attrs = buildLinkEdgeAttributes(link({ label: '{{\\nclass X\\n}}' }), FONTS, measurer);
+    const attrs = attributesOf('A --> B : {{\\nclass X\\n}}');
     expect([attrs.labelBoxWidth, attrs.labelBoxHeight]).toEqual([63, 70]);
   });
 
   it('reserves the Welcome page, unmargined, for a `{{` quantifier (comp-qual taillabel 532x227)', () => {
-    const attrs = buildLinkEdgeAttributes(link({ firstLabel: '{{', secondLabel: 'x' }), FONTS, measurer);
+    const attrs = attributesOf('A "{{" --> "x" B');
     expect([attrs.tailLabelWidth, attrs.tailLabelHeight]).toEqual([532, 227]);
   });
 
   it('widens nodesep by the margined embed on a horizontal link (comp-h-open nodesep=0.758333)', () => {
-    const { nodeSep } = computeGraphSpacing([link({ length: 1, label: '{{' })], FONT, measurer);
+    const { nodeSep } = outerGraph('A -> B : {{');
     // `getHorizontalDzeta`: 532 + 2x1 marginLabel + decor 2 + 10 (arrow) = 546; `/ 10` (DotStringFactory).
-    expect(nodeSep).toBeCloseTo(546 / 10, 10);
-    expect((nodeSep / POINTS_PER_INCH).toFixed(6)).toBe('0.758333');
+    expect(nodeSep!).toBeCloseTo(546 / 10, 10);
+    expect((nodeSep! / POINTS_PER_INCH).toFixed(6)).toBe('0.758333');
   });
 });

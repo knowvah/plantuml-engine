@@ -2,7 +2,7 @@
  * renderer-note-opale.test.ts — T1e (opale note port, tefeco-12-rato895
  * mechanism (b)): `note right: <text>` attached to a leaf entity draws
  * `EntityImageNote.java:207-243`'s opale fold-outline + corner triangle
- * (`Opale.ts#resolveOpaleConnector`, `layout-geo-post.ts#applyOpaleNote`,
+ * (`Opale.ts#resolveOpaleConnector`, `renderer-note-opale.ts#opalesOf`,
  * `renderer-note-opale.ts#drawNoteShape`) instead of a plain box +
  * separately-drawn dashed connector (`SvekEdge#drawU`'s `if (opale)
  * return;`).

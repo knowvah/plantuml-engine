@@ -36,6 +36,7 @@ import {
 import type { TextBlock } from '../../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../../klimt/shape/TextBlockUtils.js';
 import type { AtomImageResolver, SpriteDimsLookup } from '../../creole-atoms.js';
+import { isDrawableAtom } from '../../creole-atoms-drawable.js';
 import type { ResolvedColor } from '../../klimt/color/HColorSet.js';
 import { SvgParserSelector, createSvgSpriteParser } from '../../klimt/sprite/sax/svg-sprite-parser-factory.js';
 import type { USymbol } from '../../decoration/symbol/USymbol.js';
@@ -231,9 +232,7 @@ export function descAtomOps(
   const ops: AtomOps = {
     isDrawable(creoleAtom: CreoleAtom, stringBounder: StringBounder): boolean {
       const atom = creoleAtom as CreoleAtom | Atom;
-      if (!isCreoleAtomData(atom) || atom.kind !== 'inline' || atom.atom.kind !== 'sprite') return true;
-      const resolved = resolveAtomImage?.(atom.atom, () => stringBounder);
-      return resolved !== undefined && (resolved.width > 0 || resolved.height > 0);
+      return !isCreoleAtomData(atom) || isDrawableAtom(atom, resolveAtomImage, stringBounder);
     },
     calculateDimension(creoleAtom: CreoleAtom, stringBounder: StringBounder): XDimension2D {
       const atom = creoleAtom as CreoleAtom | Atom;

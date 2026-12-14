@@ -9,9 +9,13 @@
 import { describe, expect, it } from 'vitest';
 import { preprocess, preprocessOrError } from '../../../../src/core/preprocessor.js';
 import { EaterException } from '../../../../src/core/tim/EaterException.js';
-import { getFilename, loadTheme, readThemeWithYamlHeader } from '../../../../src/core/tim/EaterTheme.js';
+import { NFolderRegular } from '../../../../src/core/nio/NFolderRegular.js';
+import { NFolderStdlib } from '../../../../src/core/nio/NFolderStdlib.js';
+import { PathSystem } from '../../../../src/core/nio/PathSystem.js';
+import { getFilename, loadTheme } from '../../../../src/core/tim/EaterTheme.js';
 import { EMPTY_INCLUDE_STORE, MapIncludeStore, type IncludeStore } from '../../../../src/core/tim/IncludeStore.js';
 import { readLines } from '../../../../src/core/tim/ReadLineReader.js';
+import { readWithYamlHeader } from '../../../../src/core/tim/ReadLineWithYamlHeader.js';
 import { withStdlib } from '../../../../src/core/tim/StdlibStore.js';
 import { StringLocated } from '../../../../src/core/tim/StringLocated.js';
 import { TContext } from '../../../../src/core/tim/TContext.js';
@@ -193,32 +197,55 @@ describe('unknown theme: the jar error (EaterTheme.java:82-85)', () => {
   });
 });
 
-describe('readThemeWithYamlHeader (ReadLineWithYamlHeader#readLine)', () => {
+describe('readWithYamlHeader (ReadLineWithYamlHeader#readLine)', () => {
   it('passes a header-less source through untouched', () => {
-    const theme = readThemeWithYamlHeader(readLines('a\nb', 'x'));
+    const theme = readWithYamlHeader(readLines('a\nb', 'x'));
     expect(theme.lines.map((l) => l.getString())).toEqual(['a', 'b']);
     expect(theme.metadata).toEqual({});
   });
 
   it('records only keys whose colon is past index 0, trimmed, and drops both separators', () => {
-    const theme = readThemeWithYamlHeader(readLines('---\n k : v \n:skip\nnocolon\n---\nbody', 'x'));
+    const theme = readWithYamlHeader(readLines('---\n k : v \n:skip\nnocolon\n---\nbody', 'x'));
     expect(theme.lines.map((l) => l.getString())).toEqual(['body']);
     expect(theme.metadata).toEqual({ k: 'v' });
   });
 
   it('treats an unterminated header as all header', () => {
-    expect(readThemeWithYamlHeader(readLines('---\na: 1', 'x')).lines).toEqual([]);
+    expect(readWithYamlHeader(readLines('---\na: 1', 'x')).lines).toEqual([]);
   });
 });
 
 describe('loadTheme descriptions (the error-diagram "[From ...]" text)', () => {
   it('describes a bundled theme by its jar resource path', () => {
-    const theme = loadTheme(themedIncludeStore(), 'plain', undefined);
+    const theme = loadTheme(themedIncludeStore(), 'plain', undefined, new PathSystem());
     expect(theme?.lines[0]?.getLocation()?.getDescription()).toBe('</themes/puml-theme-plain.puml>');
   });
 
   it('returns undefined for an unresolvable stdlib or file theme', () => {
-    expect(loadTheme(EMPTY_INCLUDE_STORE, 'x', '<lib>')).toBeUndefined();
-    expect(loadTheme(EMPTY_INCLUDE_STORE, 'x', 'dir')).toBeUndefined();
+    expect(loadTheme(EMPTY_INCLUDE_STORE, 'x', '<lib>', new PathSystem())).toBeUndefined();
+    expect(loadTheme(EMPTY_INCLUDE_STORE, 'x', 'dir', new PathSystem())).toBeUndefined();
+  });
+});
+
+describe('loadTheme: the folder of the !theme line', () => {
+  const FILE = getFilename('zz');
+  const inFolder = (folder: ConstructorParameters<typeof PathSystem>[0]): PathSystem => new PathSystem(folder);
+  const linesOf = (files: Record<string, string>, from: string | undefined, paths: PathSystem): string[] | undefined =>
+    loadTheme(new MapIncludeStore(files), 'zz', from, paths)?.lines.map((l) => l.getString());
+
+  // `NFolderStdlib#getInputFile` never answers null, so nothing beside the diagram is looked at.
+  it('is the library for a theme that a library file names', () => {
+    const paths = inFolder(NFolderStdlib.of('lib/root'));
+    expect(linesOf({ [`<lib/root/${FILE}>`]: 'IN LIB', [FILE]: 'ROOT' }, undefined, paths)).toEqual(['IN LIB']);
+    expect(linesOf({ [FILE]: 'ROOT' }, undefined, paths)).toBeUndefined();
+  });
+
+  it.each([
+    ['https://example.com/themes', `https://example.com/themes/${FILE}`],
+    ['/themes/', `/themes/${FILE}`],
+    ['::themes', `themes/${FILE}`],
+    ['themes', `lib/themes/${FILE}`],
+  ])('reads a theme from %s at %s', (from, key) => {
+    expect(linesOf({ [key]: 'THEME' }, from, inFolder(new NFolderRegular('lib')))).toEqual(['THEME']);
   });
 });

@@ -19,6 +19,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { hasOurErrorBanner } from '../../helpers/our-error-banner.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { invalidColours } from '../../helpers/svg-colour-validity.js';
+import { NEGATIVE_ZERO_FIX, negativeZeroRows, negativeZeros } from '../../helpers/svg-negative-zero.js';
 import { corpusGatePartOf, isJarErrorPage, securityProfileOf } from './corpus-gate-part.js';
 import { checkNoInvalidColour, INVALID_COLOUR_ALLOWLIST } from './colour-validity-check.js';
 
@@ -177,6 +178,8 @@ export interface LiveRefusal {
   /** ucol D3: the colours in OUR render the jar never emits, minus any the golden itself carries (the jar's answer).
    *  The golden is read whole only when ours has a candidate, so the 8 MB goldens stay unread on a clean row. */
   readonly invalidColours: readonly string[];
+  /** nzn D3: the `-0` tokens in OUR render. The jar prints none, so no golden is read. */
+  readonly negativeZeros: readonly string[];
 }
 
 function invalidAgainstGolden(ours: string, f: FixtureRef): string[] {
@@ -186,35 +189,34 @@ function invalidAgainstGolden(ours: string, f: FixtureRef): string[] {
   return candidates.filter((c) => !jars.has(c));
 }
 
-/** Renders ONE fixture the way production does. `DeterministicMeasurer` is
- *  passed for the reason every sibling harness passes it, plus one specific to
- *  a refusal gate: under vitest's jsdom environment the production
- *  `CanvasMeasurer` hits an unimplemented `getContext`, and the resulting
- *  layout failure IS an error page — putting a fabricated refusal inside the
- *  measurement. */
 /** One ELK backend per process (cdd8 D2d): `!pragma layout elk` fixtures
  *  make `renderSync` refuse without `options.elk` (cdd8 T1b), which would
  *  read here as a refusal the jar never made. */
 let elk: ElkBackend | undefined;
 
-function measure(f: FixtureRef, store: ReturnType<typeof fixtureIncludeStore>): LiveRefusal {
-  const markup = readFileSync(join(fixtureDir(f), 'in.puml'), 'utf8');
-  const ours = renderSync(
-    markup,
-    withJarCompatibleStyleInput({
-      includeStore: store,
-      measurer: new DeterministicMeasurer(),
-      elk,
-      securityProfile: securityProfileOf(f),
-    }),
-  );
+/** What the gate reads from `ours`, the port's document for `f`. Apart from the render, so a test can fabricate one. */
+export function liveRefusalOf(ours: string, f: FixtureRef): LiveRefusal {
   const weErrored = weErroredIn(ours);
   return {
     jarRendered: !isJarErrorPage(readHead(goldenPath(f))),
     weErrored,
     engine: engineOf(ours, weErrored),
     invalidColours: invalidAgainstGolden(ours, f),
+    negativeZeros: negativeZeros(ours),
   };
+}
+
+/** Renders ONE fixture the way production does. `DeterministicMeasurer` is passed for the reason every sibling harness
+ *  passes it, plus one specific to a refusal gate: under vitest's jsdom environment the production `CanvasMeasurer` hits
+ *  an unimplemented `getContext`, and the resulting layout failure IS an error page — a fabricated refusal. */
+function measure(f: FixtureRef, store: ReturnType<typeof fixtureIncludeStore>): LiveRefusal {
+  const options = withJarCompatibleStyleInput({
+    includeStore: store,
+    measurer: new DeterministicMeasurer(),
+    elk,
+    securityProfile: securityProfileOf(f),
+  });
+  return liveRefusalOf(renderSync(readFileSync(join(fixtureDir(f), 'in.puml'), 'utf8'), options), f);
 }
 
 let measured: Map<string, LiveRefusal> | undefined;
@@ -473,6 +475,14 @@ export function defineRefusalGatePart(part: number): void {
         .map((f) => checkNoInvalidColour(keyOf(f), seen.get(keyOf(f)), INVALID_COLOUR_ALLOWLIST))
         .filter((r) => !r.ok);
       expect(wrong.map((r) => r.message)).toEqual([]);
+    });
+  });
+
+  // Code review: this file is one line under the 500-line limit of hooks/check-complexity.py. Revisit when another per-fixture
+  // check is added: put it in a sibling module, as colour-validity-check.ts is.
+  describe(`refusal coverage, part ${part} — number tokens`, () => {
+    it('no rendered fixture prints -0 in a numeric attribute (nzn D3)', () => {
+      expect(negativeZeroRows(live(part)), NEGATIVE_ZERO_FIX).toEqual([]);
     });
   });
 

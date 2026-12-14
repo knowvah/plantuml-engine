@@ -21,19 +21,16 @@
  *   A row whose colour has no drawn site in either engine carries `unseen` (its upstream reason): it must draw no
  *   invalid colour and no neutral.
  *
- * Rendered as the survey renders (`scripts/svg-parity-survey.ts`): `renderSync` + `DeterministicMeasurer`.
+ * Rendered as the survey renders (`scripts/svg-parity-survey.ts`): `renderSync` + `DeterministicMeasurer`
+ * (`tests/helpers/authored-render.ts`).
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { renderSync } from '../../../src/index.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setErrorPageObserver } from '../../../src/core/error/error-renderer.js';
 import { UNKNOWN_COLOR_NEUTRAL } from '../../../src/core/klimt/color/HColorSet.js';
+import { measureRow, readJarSvg, renderObserved, rowsOnDisk } from '../../helpers/authored-render.js';
 import { invalidColours } from '../../helpers/svg-colour-validity.js';
-import { compareSvg } from './compare.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/unresolved-colour');
 
@@ -94,6 +91,8 @@ const ZERO: readonly string[] = [
   'act-activity-long',
   // 2026-11-22 auc T2b: a valid lane colour on two lanes (the jar draws the fill), beside `act-swimlane-two`.
   'act-swimlane-two-valid',
+  // 2026-12-13 ewc T2: a two-branch `else (-[#red]-> no)` (`Branch.java:167-168`, #230).
+  'act-else-when-valid',
 ];
 
 interface OpenRow {
@@ -107,12 +106,7 @@ interface OpenRow {
 const OPEN: Readonly<Record<string, OpenRow>> = {
   // 2026-11-15 ucol T1a: the 17 open probes. T2a moved 3 to ZERO, T2b 4, T2c 4, T3a 2, and T3b 4 plus its authored row:
   // empty since T3b, so no row carries `invalid: true` (D5).
-  // 2026-11-22 auc T2a: `else (-[#c]-> no)` on the two-branch `if` never reaches the edge, valid colour or not: the
-  // else `Branch`'s `labelPositive` rainbow (`InstructionIf.java:173`, `Branch.java:166-167`) is unported on that path.
-  // The jar errors on `act-else-when` (`No such color`), so its count is against the error page; it joins NEUTRAL
-  // once the colour flows through `memberLook`.
-  'act-else-when': { maxDiffs: 52, reason: '#230: else WHEN_COLOR unported on the two-branch if' },
-  'act-else-when-valid': { maxDiffs: 4, reason: '#230: else WHEN_COLOR unported on the two-branch if' },
+  // 2026-12-13 ewc T2: the two `else (-[#c]-> no)` rows of #230 moved to ZERO and NEUTRAL; empty again.
 };
 
 interface NeutralRow {
@@ -129,7 +123,7 @@ const NO_SUCH_COLOR = 'No such color';
 
 /** Row -> the jar's error message, and the task that has yet to paint the neutral there. */
 const NEUTRAL: Readonly<Record<string, NeutralRow>> = {
-  // 2026-11-22 auc T1: arrow colours, `HtmlColorAndStyle.java:100` via `Rainbow.java:109-118`, and `link #c`,
+  // 2026-11-22 auc T1: arrow colours, `HtmlColorAndStyle.java:101` via `Rainbow.java:109-118`, and `link #c`,
   // `CommandLink3.java:84`. Neutral since auc T2a (`activity-rainbow.ts#memberLook`).
   'act-arrow': { jar: NO_SUCH_COLOR },
   'act-arrow-label': { jar: NO_SUCH_COLOR },
@@ -141,16 +135,18 @@ const NEUTRAL: Readonly<Record<string, NeutralRow>> = {
   'act-backward-out': { jar: NO_SUCH_COLOR },
   'act-elseif-incoming': { jar: NO_SUCH_COLOR },
   'act-elseif-when': { jar: NO_SUCH_COLOR },
+  // 2026-12-13 ewc T2: the same colour on a two-branch `else` (#230).
+  'act-else-when': { jar: NO_SUCH_COLOR },
   'act-link3': { jar: NO_SUCH_COLOR },
   // 2026-11-22 auc T2a: authored. A `LINE_STYLE` keyword `LinkStyle.fromString2` does not know (`LinkStyle.java:133-147`:
-  // only dashed, dotted, bold, hidden) is a colour to `HtmlColorAndStyle.java:100` too, so `thickness=3`, `plain` and
+  // only dashed, dotted, bold, hidden) is a colour to `HtmlColorAndStyle.java:101` too, so `thickness=3`, `plain` and
   // `norank` raise `No such color`; so do an unknown colour beside a style, and one inside a `fork`.
   'act-arrow-thickness': { jar: NO_SUCH_COLOR },
   'act-arrow-plain': { jar: NO_SUCH_COLOR },
   'act-arrow-norank': { jar: NO_SUCH_COLOR },
   'act-arrow-bold-unknown': { jar: NO_SUCH_COLOR },
   'act-arrow-fork': { jar: NO_SUCH_COLOR },
-  // 2026-11-22 auc T1: `|#zzblue|L1|`, `CommandSwimlane.java:98`. Neutral since auc T2b (`node-dispatch.ts#trySwimlane`).
+  // 2026-11-22 auc T1: `|#zzblue|L1|`, `CommandSwimlane.java:98`. Neutral since auc T2b (`swimlane-dispatch.ts#swimlane`).
   // A single lane is never drawn, so its colour has no site; T2b authored the two-lane rows, the colour on the first
   // lane and on a later one.
   'act-swimlane': {
@@ -170,52 +166,12 @@ const NEUTRAL: Readonly<Record<string, NeutralRow>> = {
   'act-partition-back': { jar: 'Syntax Error?' },
 };
 
-function rowsOnDisk(): string[] {
-  return readdirSync(FIXTURES)
-    .filter((f) => f.endsWith('.puml'))
-    .map((f) => f.slice(0, -'.puml'.length))
-    .sort();
-}
-
-interface Measured {
-  readonly diffs: number;
-  readonly ours: readonly string[];
-  readonly jar: readonly string[];
-}
-
-function renderRow(row: string): string {
-  return renderSync(readFileSync(join(FIXTURES, `${row}.puml`), 'utf8'), { measurer: new DeterministicMeasurer() });
-}
-
-function measure(row: string): Measured {
-  const jar = readFileSync(join(FIXTURES, `${row}.svg`), 'utf8');
-  const ours = renderRow(row);
-  return {
-    diffs: compareSvg(ours, jar, 'deterministic').diffs.length,
-    ours: invalidColours(ours),
-    jar: invalidColours(jar),
-  };
-}
-
-/** `row` rendered, and whether our error page drew (`setErrorPageObserver`, as the survey reads it). */
-function renderObserved(row: string): { readonly svg: string; readonly errorPage: boolean } {
-  let errorPage = false;
-  setErrorPageObserver(() => {
-    errorPage = true;
-  });
-  try {
-    return { svg: renderRow(row), errorPage };
-  } finally {
-    setErrorPageObserver(undefined);
-  }
-}
-
 describe('unresolved-colour authored fixtures — manifest shape', () => {
   it('rows are exactly the .puml files on disk, each listed once, each with its jar .svg', () => {
     const listed = [...ZERO, ...Object.keys(OPEN), ...Object.keys(NEUTRAL)].sort();
-    expect(listed).toEqual(rowsOnDisk());
+    expect(listed).toEqual(rowsOnDisk(FIXTURES));
     expect(new Set(listed).size).toBe(listed.length);
-    for (const row of listed) expect(readFileSync(join(FIXTURES, `${row}.svg`), 'utf8'), row).toContain('<svg');
+    for (const row of listed) expect(readJarSvg(FIXTURES, row), row).toContain('<svg');
   });
 
   it('every open row names its issue', () => {
@@ -231,7 +187,7 @@ describe('unresolved-colour authored fixtures — manifest shape', () => {
 describe('unresolved-colour authored fixtures — zero rows', () => {
   for (const row of ZERO) {
     it(`${row}: 0 diffs, and no invalid colour on either side`, () => {
-      const m = measure(row);
+      const m = measureRow(FIXTURES, row);
       expect(m.jar).toEqual([]);
       expect(m.ours).toEqual([]);
       expect(m.diffs).toBe(0);
@@ -242,7 +198,7 @@ describe('unresolved-colour authored fixtures — zero rows', () => {
 describe('unresolved-colour authored fixtures — open rows never rise', () => {
   for (const [row, { maxDiffs, reason, invalid }] of Object.entries(OPEN)) {
     it(`${row}: diffs <= ${String(maxDiffs)}${invalid === true ? ', invalid colour pending' : ''} (${reason})`, () => {
-      const m = measure(row);
+      const m = measureRow(FIXTURES, row);
       expect(m.jar).toEqual([]);
       // A pending flag on a row that is already clean is stale: the landing task drops it (D5).
       if (invalid === true) expect(m.ours.length, `${row}: valid now, drop invalid: true`).toBeGreaterThan(0);
@@ -255,9 +211,9 @@ describe('unresolved-colour authored fixtures — open rows never rise', () => {
 describe('unresolved-colour authored fixtures — neutral rows (the jar errors, we draw neutral grey)', () => {
   for (const [row, { jar, pending, unseen }] of Object.entries(NEUTRAL)) {
     it(`${row}: jar says ${jar}, ours draws${pending === undefined ? ' neutral' : `, neutral pending ${pending}`}`, () => {
-      const jarSvg = readFileSync(join(FIXTURES, `${row}.svg`), 'utf8');
+      const jarSvg = readJarSvg(FIXTURES, row);
       expect(jarSvg).toContain(jar);
-      const { svg, errorPage } = renderObserved(row);
+      const { svg, errorPage } = renderObserved(FIXTURES, row);
       expect(errorPage, `${row}: ours drew an error page`).toBe(false);
       if (unseen !== undefined) {
         expect(invalidColours(svg)).toEqual([]);

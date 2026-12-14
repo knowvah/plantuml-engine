@@ -100,7 +100,7 @@ export type InlineAtomToken = ImgAtomToken | SpriteAtomToken | OpenIconicAtomTok
 /** One ordered piece of a Creole line, for RENDER-time reconstruction (T7):
  *  unlike `textWithoutAtoms` (which concatenates every text run into one
  *  string, discarding position -- fine for measurement, where only the
- *  width SUM/height MAX matter, per `measureLineWithAtoms`), a renderer
+ *  width SUM/height MAX matter, per `measureInlineAtom`), a renderer
  *  needs the interleaved order to draw "text, image, text, image, ..."
  *  left to right with the correct x-advance. */
 export type RenderSegment = { kind: 'text'; text: string } | { kind: 'atom'; atom: InlineAtomToken };

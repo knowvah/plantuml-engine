@@ -1,7 +1,8 @@
 /**
  * `DotStringFactory#alignEdgesAtLabelNodes` and its helpers: under `splines=ortho`, the two lines through a
- * `transition_…` label node are rebuilt with right-angle corners so they meet at the node's centre x. No engine on the
- * core driver has such a node yet (they serve node-style labels, #236); ported whole, with direct unit tests.
+ * `transition_…` label node are rebuilt with right-angle corners so they meet at the node's centre x. State's
+ * node-style
+ * labels are such nodes; a description's are named `edge_label_…` (`CommandLinkElement.java:459`), so they are not.
  *
  * A path is the solved control-point list (`1 + 3n` points, shared ends): `DotPath#getStartPoint` is its first point,
  * `getEndPoint` its last, and `DotPath.fromBeziers` flattens each cubic's control points after the first start.

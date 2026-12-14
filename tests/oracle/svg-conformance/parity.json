@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T04:17:20.250Z",
+  "generatedAt": "2026-12-13T06:52:34.422Z",
   "fixtures": [
     {
       "slug": "babafi-51-dixi026",
@@ -2518,11 +2518,7 @@
       "slug": "vivido-49-nisu863",
       "type": "usecase",
       "dotEqual": true,
-      "layoutEqual": false,
-      "layoutFirstDiff": {
-        "component": "edgePos",
-        "detail": "page 1: jar 2 vs ours 2; sorted[0] jar 134.14,124.28 134.14,102.36 134.14,69.988 134.14,48.226 vs ours "
-      },
+      "layoutEqual": true,
       "verdict": "conformant"
     },
     {

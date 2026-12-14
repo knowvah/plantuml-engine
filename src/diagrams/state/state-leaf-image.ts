@@ -12,7 +12,8 @@
  * `STATE_FORK_JOIN`; `SYNCHRO_BAR` is the same `EntityImageSynchroBar`) answer `undefined`, so core
  * `GeneralImageBuilder` builds them. A `STATE` leaf takes the adapter: four of its five upstream images
  * (`EntityImageStateBorder`, `EntityImageStateEmptyDescription`, `EntityImageState2`, the OO symbol of
- * `EntityImageState`) have no core port (`GeneralImageBuilder.java:130-142`). A `NOTE` takes {@link StateNoteImage}:
+ * `EntityImageState`) have no core port (`GeneralImageBuilder.java:130-142`). A `NOTE` takes
+ * {@link EntityImageNoteSized}:
  * core `EntityImageNote` differs on 21 of 169 notes, and the opale fold needs an `EntityImageNote`
  * (`graphviz-image-builder-opale.ts#foldOpaleNote`).
  *
@@ -29,7 +30,7 @@ import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import { EntityImageNote } from '../../core/svek/image/EntityImageNote.js';
+import { EntityImageNoteSized } from '../../core/svek/image/EntityImageNoteSized.js';
 import { Margins } from '../../core/svek/image/EntityImageDescriptionSupport.js';
 import type { LeafImageSkinParam } from '../../core/svek/image/AbstractEntityImage.js';
 import { Ports } from '../../core/svek/Ports.js';
@@ -107,21 +108,6 @@ export class StateLeafImage implements SvekNodeImage {
   }
 }
 
-/** A state note: core `EntityImageNote` (the opale fold sets its line), sized by state's note sizer (D2). */
-export class StateNoteImage extends EntityImageNote {
-  constructor(
-    entity: Entity,
-    skinParam: LeafImageSkinParam,
-    private readonly dim: { readonly width: number; readonly height: number },
-  ) {
-    super(entity, skinParam);
-  }
-
-  protected override calculateDimensionSlow(_stringBounder: StringBounder): XDimension2D {
-    return new XDimension2D(this.dim.width, this.dim.height);
-  }
-}
-
 /** What the adapter sizes with: the layout's theme and measurer. */
 export interface StateLeafImageContext {
   readonly theme: Theme;
@@ -145,7 +131,7 @@ export function stateLeafImageOf(ast: StateDiagramAST, ctx: StateLeafImageContex
     if (leafType !== undefined && CORE_LEAF_TYPES.has(leafType)) return undefined;
     const note = notes.get(ent);
     if (note !== undefined)
-      return new StateNoteImage(ent, ctx.skinParam, measureNote(note.text, ctx.theme, ctx.measurer));
+      return new EntityImageNoteSized(ent, ctx.skinParam, measureNote(note.text, ctx.theme, ctx.measurer));
     const state = states.get(ent);
     // Only CORE_LEAF_TYPES are core's to build; any other leaf state's parser made carries a record.
     if (state === undefined) throw new IllegalStateException(`state leaf ${ent.getName()} has no AST record`);

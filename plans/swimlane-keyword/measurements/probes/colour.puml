@@ -1,0 +1,6 @@
+@startuml
+swimlane #LightBlue L1
+:a;
+swimlane #pink L2
+:b;
+@enduml

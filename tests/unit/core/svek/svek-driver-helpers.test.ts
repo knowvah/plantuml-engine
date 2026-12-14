@@ -9,6 +9,7 @@ import { HColorGradient } from '../../../../src/core/klimt/color/HColorGradient.
 import { HColorSimple } from '../../../../src/core/klimt/color/HColorSimple.js';
 import { ClassCastException } from '../../../../src/core/real/AbstractReal.js';
 import { clusterIdOf, printClusters } from '../../../../src/core/svek/cluster-dot-string.js';
+import { SvekTogethers } from '../../../../src/core/svek/svek-togethers.js';
 import { CucaDiagramFileMakerSvek } from '../../../../src/core/svek/CucaDiagramFileMakerSvek.js';
 import { foldOpaleNote } from '../../../../src/core/svek/graphviz-image-builder-opale.js';
 import { lightPaintOf } from '../../../../src/core/svek/svek-edge-input.js';
@@ -77,9 +78,12 @@ describe('clusterIdOf and printClusters (ClusterDotString.java:79-170)', () => {
         .leafs()
         .find((e) => e.getName() === name)!
         .getUid();
-    const { clusters, specialPoints } = printClusters(bibliotekon, 'ACTIVITY', false, {
-      skinParam: diagram.getSkinParam(),
-      stringBounder: SEAMS.stringBounder,
+    const { clusters, specialPoints } = printClusters({
+      bibliotekon,
+      diagramType: 'ACTIVITY',
+      kermor: false,
+      notes: { skinParam: diagram.getSkinParam(), stringBounder: SEAMS.stringBounder },
+      togethers: new SvekTogethers(),
     });
     expect(clusters.map((c) => [c.id, c.nodeIds, c.innerMarginLevels, c.parentId])).toEqual([
       ['cluster1', [uidOf('start'), uidOf('A')], 1, undefined],

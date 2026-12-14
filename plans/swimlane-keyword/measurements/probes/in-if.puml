@@ -1,0 +1,12 @@
+@startuml
+swimlane L1
+:a;
+if (x?) then (yes)
+swimlane L2
+:b;
+else (no)
+swimlane L1
+:c;
+endif
+:d;
+@enduml

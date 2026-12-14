@@ -38,11 +38,51 @@ async function fillAndWait(page: Page, source: string, waitFor: string): Promise
   await expect(page.locator('#preview svg')).toContainText(waitFor, { timeout: 5000 });
 }
 
+const STARTUP_EXAMPLE = /examples\/sequence\/canonical\.puml/;
+
+/** Hold back the example the demo loads on startup until the returned function is called. */
+async function holdStartupExample(page: Page): Promise<() => void> {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(STARTUP_EXAMPLE, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 test.describe('SVG rendering correctness', () => {
+  test('keeps source typed before the startup example has loaded', async ({ page }) => {
+    const release = await holdStartupExample(page);
+    await page.goto('/');
+    await page.locator('#source').fill(THREE_PARTICIPANT_DIAGRAM);
+    const exampleLoaded = page.waitForResponse(STARTUP_EXAMPLE);
+    release();
+    await exampleLoaded;
+    await expect(page.locator('#preview svg')).toContainText('Carol');
+    await expect(page.locator('#source')).toHaveValue(THREE_PARTICIPANT_DIAGRAM);
+  });
+
+  test('keeps the editor empty when it was typed in and cleared before the startup example loaded', async ({
+    page,
+  }) => {
+    const release = await holdStartupExample(page);
+    await page.goto('/');
+    await page.locator('#source').fill(THREE_PARTICIPANT_DIAGRAM);
+    await page.locator('#source').fill('');
+    // Drop the typed-input render's timing, so the next one is the startup render's.
+    const renderTime = page.locator('#render-time');
+    await expect(renderTime).toContainText('render:');
+    await renderTime.evaluate((el) => (el.textContent = ''));
+    release();
+    await expect(renderTime).toContainText('render:');
+    await expect(page.locator('#source')).toHaveValue('');
+  });
+
   test('participant boxes do not overlap each other', async ({ page }) => {
     await page.goto('/');
     await fillAndWait(page, THREE_PARTICIPANT_DIAGRAM, 'Carol');

@@ -198,6 +198,15 @@ describe('scaleActivityBody -- the single format pass', () => {
   it('multiplies then rounds once: 20.83125 * 1.5 -> 31.247, not the double-rounded 31.246', () => {
     expect(scaleActivityBody('<text textLength="20.83125">a</text>', 1.5)).toBe('<text textLength="31.247">a</text>');
   });
+
+  it.each([
+    ['<rect x="-0.0004"/>', '<rect x="0"/>'],
+    ['<polygon points="1,-0.0004,-0.0004,2"/>', '<polygon points="1,0,0,2"/>'],
+    ['<path d="M-0.0004,5 L1,-0.0004"/>', '<path d="M0,5 L1,0"/>'],
+    ['<line x1="-0.0004"/>', '<line x1="0"/>'],
+  ])('prints 0, never -0, for a deferred number that rounds to zero: %s (nzn)', (deferred, expected) => {
+    expect(scaleActivityBody(deferred, 1)).toBe(expected);
+  });
 });
 
 describe('exportTo — the canvas floors at the drawn body canvas (T2a)', () => {

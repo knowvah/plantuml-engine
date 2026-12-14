@@ -242,7 +242,7 @@ function inLanePassOrder(
  * {@link PlacementResult} with `edges`/`edgeMeta` replaced.
  */
 /**
- * O (add2 T3i): attaches `|#color|name|`'s background onto each lane's own
+ * O (add2 T3i): attaches each coloured lane's background onto its own
  * `SwimlaneGeo`, read back from `ast.swimlaneColors` (keyed by lane name,
  * `dispatch-support.ts#setCurrentSwimlane`). `x`/`width` already match the
  * jar's background-rect bounds exactly (verified against `cejupe-34-

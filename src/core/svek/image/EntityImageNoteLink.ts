@@ -2,7 +2,8 @@
  * ONE port of `EntityImageNoteLink`'s dimension -- collapses the FOUR former
  * copies (`class/class-note-link-box.ts:70`, the former
  * `state/state-dot-graph.ts:172` and `state/state-composite-edge-label.ts:49`
- * -- byte-identical private duplicates, retired by #334 -- and `description/link-note-box.ts:58`, which already
+ * -- byte-identical private duplicates, retired by #334 -- and description's `link-note-box.ts`, retired by #335, which
+ * already
  * routed its padding through `core/rose-note-dim.ts#roseNoteDim`) onto one
  * function. `shared-seam-extraction` (SI27) T6, D1.
  *

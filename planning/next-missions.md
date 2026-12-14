@@ -35,6 +35,75 @@ post-D7 measurements.
 
 ---
 
+## include-resolution (icr) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #237 with #247, #241 and #352; per-task history on the local tag `include-resolution/pre-squash`)
+
+`!include`, `!includesub`, `!import`, `!theme` and `puml.read` find a file as the jar does: in the folder of the file that names it, then in each imported archive. `src/core/nio/PathSystem.ts` is a port of upstream's class over the synchronous store, and the interpreter and the prefetch walk (`src/core/include-prefetch-walk.ts`, split out of `include-resolver.ts`) share it, so the two look in the same places. The fetcher is asked for the first key of each place only. An include is remembered by file and selector, so `lib.iuml!0` and `lib.iuml!1` both draw, and a selector that matches no block is an error. A computed target (`!include $path`) no longer rejects `render()` when the store holds the file. The key of a nested relative include changed: `b.iuml` named in `lib/a.iuml` is `lib/b.iuml`. `tests/integration/include-resolution.test.ts` holds 105 cases against the jar in three ways (`renderSync` with a store, `render()` with a store, `render()` with a fetcher): 99, 99 and 91 agree (both draw at 0 diffs, or both draw an error page). No survey row changed. Brief: `plans/include-resolution/`.
+
+Follow-ons, all filed:
+
+1. **#360** (`queue:held`, blocked by #237): a selector is a regular expression in the jar (`DiagramExtractor#checkUid`).
+2. **#361** (`queue:ready`): a line that ends in `\` in an included file without `@start` is merged after preprocessing (`UmlSource#loadInternal`).
+3. **#364** (`queue:ready`): a setting and a declaration are ordered wrongly across an include.
+4. **#362** (`needs-ruling`): `render()` rejects a file that includes itself, with a typed error that is public API. The jar skips the second include.
+5. **#363** (`needs-ruling`): the jar always fails on `!includesub https://…!X`. We draw it.
+
+## negative-zero-numbers (nzn) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #234; per-task history on the local tag `negative-zero-numbers/pre-squash`)
+
+An SVG number that rounds to zero from below prints `0`, never `-0`. `trimZeros` in `src/core/svg-format.ts` was the older upstream version, without the last test of `StringUtils.java:639-642`. Of 19139 renders, two changed, both `kenari-17-dajo806` (`colors Chocolate`), and only from `-0` to `0`. `compareSvg` sees the two as equal, so the refusal sweep now reads the numeric attributes of each of its renders (`test-results/dot-cache` and `oracle/goldens/svg-*`) as text and rejects the token (`tests/helpers/svg-negative-zero.ts`), with no allowlist. No survey row changed, and d.ts is byte-identical. Brief: `plans/negative-zero-numbers/`.
+
+No follow-on and no issue filed.
+
+## version-dot-status (vds) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #232; per-task history on the local tag `version-dot-status/pre-squash`)
+
+The `version` page prints the same Graphviz line as `testdot`, `<b>@knowvah/dot-engine</b> ""2.13.5""`, from one `addDotStatus` in `src/diagrams/version/PSystemVersion.ts`, as upstream's two pages do (`PSystemVersion.java:175`, `:238`). The maintainer ruled on 2026-11-23 that #182's rulings 2 to 4 cover both pages. The `library is used!` line, the file-generation probe and its messages are gone, so the page no longer runs a layout. `authored-utility/cov-version` is signed against #182's ruling 1. Its pin went up from 120 to 130 (79 to 97 diffs), because the ruled page pairs its runs differently. `testdot` is byte-identical, no other authored row moved, and d.ts is byte-identical. Brief: `plans/version-dot-status/`.
+
+No follow-on and no issue filed.
+
+## swimlane-keyword (swk) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #231; per-task history on the local tag `swimlane-keyword/pre-squash`)
+
+`swimlane [#colour] NAME [as LABEL]` draws lanes; it drew our error page before. `src/diagrams/activity/swimlane-dispatch.ts` holds both lane commands and one port of `ActivityDiagram3#swimlane`. The `|...|` form gained what it lacked from the same Java: two-colour gradients (`|#red|blue|L1|`), its trailing `;`, and line breaks in names and titles. `|#a|L1|`, `|#light blue|L1|` and `|#line:red|L1|` are error pages now, as in the jar. 86 authored rows in `tests/oracle/svg-conformance/activity-swimlane-keyword.authored.test.ts`: 66 at 0 diffs, 11 refused on both sides, 4 neutral (the jar errors on the colour), 5 open (#357, #358, #359). One corpus render moved, `zezaju-29-duni146`, still an error page. Brief: `plans/swimlane-keyword/`.
+
+Follow-ons, all filed `queue:ready`:
+
+1. **#357**: a `partition` or `switch` that is the whole diagram is missing from the jar's trailing special lane, and a `switch` in a later lane draws its case boxes in the earlier lanes too. One mechanism: a shape drawn outside `ug.draw(Ftile)` (`Swimlanes#drawWhenSwimlanes`).
+2. **#358**: lanes with no instruction draw a 0 by 0 page here. The jar draws the empty lanes.
+3. **#359**: `\l` and `\r` lose their alignment in a lane title, and do not break the line in an `if` condition (`Display#getWithNewlines`). `label-newlines.ts` is a second, partial copy of that method.
+
+Not filed, from the review:
+
+- Code review: `npm run codeql` fails on `js/bad-tag-filter` at `tests/unit/core/svek/svek-edge-sametail-comment.test.ts:16`, on the base (journal row 11). Revisit before the next push: fix it or dismiss it on GitHub.
+- An activity refusal is numbered one line lower than the jar's, so it can tie with the sequence engine's and lose the error page to it (row `late`). See `.agent-notes/swk-render-hash-scope.md`.
+
+## else-when-colour (ewc) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #230; per-task history on the local tag `else-when-colour/pre-squash`)
+
+A branch's own arrow colour, written in its parens, colours the connection from the condition to that branch: `else (-[#red]-> no)` on a two-branch `if`, and `elseif (y?) then (-[#red]-> yes)` under `!pragma useVerticalIf true`. `withBranchInColor` (`layout/conditional-builder-arrows.ts`) ports `Branch#getInColor` (`Branch.java:163-175`) in one place, and the three builders that upstream calls it from use it. An empty last `elseif` branch of a vertical `if` also takes its trailing arrow's colour. 36 authored rows in `tests/oracle/svg-conformance/activity-branch-colour.authored.test.ts`: 33 at 0 diffs, one neutral (the jar errors on the colour), two open (#353, #355). No corpus render moved. Brief: `plans/else-when-colour/`.
+
+Follow-ons, all filed `queue:ready`:
+
+1. **#353**: empty parens (`else ()`, `else (->)`, `elseif (..) then ()`) draw a blank label in the jar, and none here.
+2. **#354**: `skinparam conditionStyle emptyDiamond` is ignored by the jar (`ConditionStyle#fromString`); we draw the empty diamond.
+3. **#355**: under `useVerticalIf`, the coloured arrow before the `if` also colours the last-else connection (`topInColor`).
+4. **#356**: `if (..) then ()`, `if (..) is () then`, `while (..) is ()`, `repeat while (..) is () not ()` and `endwhile ()` need a character in the parens (`(.+?)`), so the jar reads them differently or refuses them. Probes and oracles: `plans/else-when-colour/measurements/separable/`.
+
+## empty-nested-signoff (ens) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #229; per-task history on the local tag `empty-nested-signoff/pre-squash`)
+
+The #229 ruling (2026-11-23) is carried out, with no code, test or pin change. `authored:json/empty-nested` keeps its drawing, and its residue (9.375 / 9.901 / 1 / 9) is an accepted Smetana-family delta: named in a paragraph of DIVERGENCES.md "Smetana-backed diagram types", signed as `authored-json/empty-nested` in `oracle/accepted-divergences.json`. Both records say that the last 1 px in y was not isolated to a source. Brief: `plans/empty-nested-signoff/`.
+
+Follow-ons:
+
+1. **30 other authored json-family rows** (json 20, yaml 9, hcl 1) are neither conformant nor named in DIVERGENCES.md. `residue.mts --all` prints them as `authored:` rows without `[conformant]`; the largest is `authored:json/nested-arrays` (3.262 / 2.933 / 3 / 0). 24 of them have no entry in `oracle/goldens/json-family-positional.json`, so no ceiling stops their residue growing. The keys are in `plans/empty-nested-signoff/decision-journal.md` row 7. #136's check must say how such rows count (commented there). No new issue.
+2. **No gate retires an `authored-*` ledger entry.** `emitter.golden.test.ts` looks up `svg-*` ids only, so `authored-json/empty-nested` (and the ten `authored-utility/` ids) stay in force after their row closes. For the json family, a test can map `authored-<type>/<slug>` to the pin key `authored:<type>/<slug>` and fail when the row measures 0.
+
+## include-walk-bundle-relative (iwb) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #228; per-task history on the local tag `include-walk-bundle-relative/pre-squash`)
+
+`render()`, `renderPages()`, `renderAll()` and `prepareIncludeStore()` draw diagrams that include the `archimate` bundle, and so does the docs playground. The prefetch walk in `src/core/include-resolver.ts` now tracks whose folder a text's relative targets resolve in (`TextOrigin`). In a file reached by `!include <…>` they are skipped, because the jar looks them up inside the library, where no file exists (`InputFileStdlib#getParentFolder`). In a theme that the user's own text names with `!theme … from <…>` they are still fetched, because the jar looks them up beside the diagram (`EaterTheme#getNewImportedFiles`), but a miss no longer ends the walk early. Targets in the user's own text keep their typed errors. `tests/integration/archimate-includes.test.ts` pins 12 sources to the jar at 0 diffs through the async path. `$ARCH_LOCAL = %true()` with `Archimate.puml` still ends on an error page, as in the jar. Brief: `plans/include-walk-bundle-relative/`.
+
+Follow-ons:
+
+1. **Computed include targets** (`!include $p`) are fetched literally and reject, though the docs say they are skipped (#352).
+2. **A `<<$archimate/…>>` stereotype** loses its label or icon in class, object, class packages and sequence heads (#351, held behind #302 and #303).
+3. **The current-folder port** (#247) must reproduce both folder rules above; commented there with the citations.
+
 ## svg-dimension-style (sds) — DONE 2026-11-25 (one commit on `feature/parity-queue`, #193; per-task history on the local tag `svg-dimension-style/pre-squash`)
 
 `skinparam svgDimensionStyle false` drops the root `style`, `width` and `height` in the jar for every styled diagram: `TextBlockExporter.java:420` hands `skinParam.svgDimensionStyle()` to the SVG option with no diagram-type branch (`UgDiagram`/`NewpagedDiagram` call `styled`), and `SvgGraphics.java:795-799` writes the three attributes only when it is true. Only class and the unchromed description path returned the internal `SvgDimensionStyleFlag`. Now sequence (puma, teoz, `newpage`), state, activity and the chromed description path read `theme.svgDimensionStyle`, and the 13 klimt engines (timing, gantt, mindmap, wbs, salt, nwdiag, legacy activity, ebnf with regex, board, cheneer, wire, packetdiag, chart) read a new `svgDimensionStyle()` on their `SkinParam` port (`SkinParam.java:1216-1218`), for both the klimt option and the fragment. 47 authored probes in `tests/oracle/svg-conformance/svg-dimension-style.authored.test.ts`, all exact (23 gap rows, 11 controls, 13 push-forward: scale, dpi, handwritten, border, svginteractive, warning banner, dark mode, `FALSE`, a title). No verdict moved in any engine; d.ts byte-identical.
@@ -58,8 +127,8 @@ The #187 ruling (2026-11-16) is carried out. An empty json/yaml/hcl block's ink 
 
 Follow-ons:
 
-1. **#229 (`needs-ruling`)**: `authored:json/empty-nested`'s node 9.375 / dh 9. Under L (each empty node at Smetana's 15 × 17) it falls to 1.000 / dh 1, so it is the empty-label item three times over. Under E+S1+L, 1 px of y is left on the `n` node and the canvas, which is not the U-CLIP class, so the row is not named yet.
-2. **The DIVERGENCES Smetana row table has no gate against the positional pin.** `yaml/bafemu`, `jozapu` and `ketunu` had gone stale since `cfb9ecd55`; ebi corrected their residue. bafemu and jozapu now measure 0 positional residue but are still non-conformant, so their mechanism cells need a re-diagnosis. A table/pin consistency test would catch the drift (`.agent-notes/ebi-T2.md`).
+1. ~~**#229 (`needs-ruling`)**: `authored:json/empty-nested`'s node 9.375 / dh 9. Under L (each empty node at Smetana's 15 × 17) it falls to 1.000 / dh 1, so it is the empty-label item three times over. Under E+S1+L, 1 px of y is left on the `n` node and the canvas, which is not the U-CLIP class, so the row is not named yet.~~ Done by #229 (empty-nested-signoff, 2026-12-13): the 2026-11-23 ruling accepts the deltas as the Smetana family, the last 1 px included. The row is named in DIVERGENCES.md and signed in `oracle/accepted-divergences.json`; no code changed.
+2. **The DIVERGENCES Smetana row table has no gate against the positional pin.** `yaml/bafemu`, `jozapu` and `ketunu` had gone stale since `cfb9ecd55`; ebi corrected their residue. bafemu and jozapu now measure 0 positional residue but are still non-conformant, so their mechanism cells need a re-diagnosis. A table/pin consistency test would catch the drift (`.agent-notes/ebi-T2.md`). It should also cover the `authored:json/empty-nested` paragraph and its ledger entry, which copy the pin's four values by hand.
 
 ## embedded-diagram-preprocess (edp) — DONE 2026-11-21 (one commit on `feature/parity-queue`, #185; per-task history on the local tag `embedded-diagram-preprocess/pre-squash`)
 
@@ -77,8 +146,14 @@ Follow-ons:
 
 Follow-ons:
 
-1. **D7 question on #182** (review comment, not a block): should `version` adopt rulings 2-4 so it prints the same Graphviz block as `testdot`, as upstream's two pages do?
-2. **`build-authored-baseline.mts` lags `authored-baseline.json`** (`.agent-notes/vkt-T2a.md`): its SPECS still carry pre-rename reasons and listsprite's pre-port `parityGap`, and `cov-refuse-about`, `cov-charlie-leading-tab`, `cov-noise-not-noise` measure 5 against pins 7/6/7 (already at the base). Bring SPECS up to the JSON and re-pin before the next full `--write`.
+1. **D7 question on #182** (review comment, not a block): should `version` adopt rulings 2-4 so it prints the same Graphviz block as `testdot`, as upstream's two pages do? **Answered 2026-11-23: yes (#232); done in `version-dot-status`, 2026-12-13.**
+2. **`build-authored-baseline.mts` lags `authored-baseline.json`** (`.agent-notes/vkt-T2a.md`): its SPECS still carry pre-rename reasons and listsprite's pre-port `parityGap`, and `cov-refuse-about`, `cov-charlie-leading-tab`, `cov-noise-not-noise` measure 5 against pins 7/6/7 (already at the base). The `cov-version` and `cov-testdot` SPECS are current (`version-dot-status`, 2026-12-13). Bring the rest up to the JSON and re-pin before the next full `--write`.
+
+## stdlib-aws-v1 (sa1) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #226; per-task history on the local tag `stdlib-aws-v1/pre-squash`)
+
+`@knowvah/plantuml-stdlib-aws` ships the legacy `aws` (v1) bundle as `./aws.remote` (`awsRemote`, 1313 files, byte for byte), re-exported by `-stdlib-all` and `-all`; the docs playground serves it at `/stdlib/aws/` and draws #172's own repro. **Licence: MIT**, (c) 2015 Chris Passarello (milo-minderbinder/AWS-PlantUML), not the CC BY-ND 2.0 that #226 assumed (that is `awslib*`, from awslabs); the terms of the icon artwork, Amazon's "AWS Simple Icons", are not confirmed. The package goes from 8.3 MB to 122.2 MB unpacked (7.2 MB download), capped by a test at 140 MiB because jsDelivr stops at 150 MB. `docs-site` `dist/` is 154 MB. No `src/` change. Brief: `plans/stdlib-aws-v1/`.
+
+Follow-ons: none filed. `.agent-notes/sa1-T5.md` lists two stale statements in other packages.
 
 ## playground-stdlib (ps) — DONE 2026-11-21 (one commit on `feature/parity-queue`, #172; per-task history on the local tag `playground-stdlib/pre-squash`)
 
@@ -86,9 +161,9 @@ Follow-ons:
 
 Follow-ons:
 
-1. **Legacy `aws` v1** (the issue's own repro) is in no package: ruling #226 (package it as a remote manifest, or keep it deferred). e2e `test.fixme`.
+1. ~~**Legacy `aws` v1** (the issue's own repro) is in no package~~: done 2026-12-13 by sa1 (#226), entry above; its e2e case is a `test`.
 2. **Jar-internal sprites and emoji** draw without artwork in the browser: `assetStore` is synchronous and nothing prefetches those assets (#227, D5 verdict "needed", measured 9/9/1 diffs → 0).
-3. **`archimate` via `render()`/`prepareIncludeStore`** errors: the prefetch walk fetches the relative include in `Archimate.puml`'s dead `!if ($ARCH_LOCAL)` branch and treats the failure as fatal (`src/core/include-resolver.ts:313`, `:364`). Ruling #228 on the walk's error contract. e2e `test.fixme`.
+3. ~~**`archimate` via `render()`/`prepareIncludeStore`** errors~~: done 2026-12-13 by iwb (#228), entry above; its e2e case is a `test`.
 
 ## state-note-embed (sne) — DONE 2026-11-17 (one commit on `feature/parity-queue`, #168; per-task history on the local tag `state-note-embed/pre-squash`)
 
@@ -183,7 +258,7 @@ A `{{ … }}` in a svek link label is one `EmbeddedDiagram` stripe in the jar (`
 
 **What remains (follow-ons, none blocks #142):**
 
-1. ~~**#187 (`needs-ruling`)**: `hcl/function-call` and `hcl/for-expression-empty-array`. (a) DIVERGENCES' empty-container label rationale ("`''` reproduces Smetana's no-text-extent outcome") is measured false: graphviz gives an empty record field a space glyph plus PAD (`shapes.c:3436-3438`), 19.75 in-rank against Smetana's 15, which is 2.375 px of node Δ. (b) The faithful `LimitFinder` ink for an empty block (`x+w−1`, `LimitFinder.java:184-188`) closes their dw and moves 10 rows toward the jar, but raises `authored:json/empty-nested` dw 0 → 1, a U-REC cancellation. The fix and its measurement are in the hyogr journal, T2a row.~~ Done by #187 (empty-block-ink, 2026-11-21): K landed (`document-dimensions.ts`, `LimitFinder.java:184-188`), 10 ceilings tightened, `authored:json/empty-nested` pinned at dw 1 (U-REC); the label sentence corrected and both rows named in the row table. empty-nested's node / dh residue is on #229 (`needs-ruling`).
+1. ~~**#187 (`needs-ruling`)**: `hcl/function-call` and `hcl/for-expression-empty-array`. (a) DIVERGENCES' empty-container label rationale ("`''` reproduces Smetana's no-text-extent outcome") is measured false: graphviz gives an empty record field a space glyph plus PAD (`shapes.c:3436-3438`), 19.75 in-rank against Smetana's 15, which is 2.375 px of node Δ. (b) The faithful `LimitFinder` ink for an empty block (`x+w−1`, `LimitFinder.java:184-188`) closes their dw and moves 10 rows toward the jar, but raises `authored:json/empty-nested` dw 0 → 1, a U-REC cancellation. The fix and its measurement are in the hyogr journal, T2a row.~~ Done by #187 (empty-block-ink, 2026-11-21): K landed (`document-dimensions.ts`, `LimitFinder.java:184-188`), 10 ceilings tightened, `authored:json/empty-nested` pinned at dw 1 (U-REC); the label sentence corrected and both rows named in the row table. empty-nested's node / dh residue was accepted on 2026-11-23 (#229).
 2. **DIVERGENCES.md is three files concatenated**: `82b9128ea` (2026-11-06) spliced older copies of the whole file in after line ~462 (`## General` at 15, 475 and 847). It needs a dedicated cleanup PR that diffs the tail copies for unique text first (`.agent-notes/hyogr-T2b.md`).
 3. **Edge `penwidth` is not forwarded** by `graph-layout-build-edges.ts`. Upstream never sets it, so nothing is wrong today, but an S1 counterfactual that only sets the attribute measures nothing (`.agent-notes/hyogr-T2a.md`).
 
@@ -1423,17 +1498,14 @@ mechanism:
    `comp1`'s members (`[*]`, chk, end, zaent) in a different DOT order than
    ours, so graphviz places nodes 2-3 px away before any clip; structural DOT
    parity cannot see order. Owner: `state-composite-cluster.ts` emission.
-4. **Description port-cluster DOT wrappers**: our DOT lacks the `a`/`i`
-   wrapper subgraphs the jar writes for a port cluster that is a link
-   endpoint (`ClusterDotString.java:91-96`); moves DOT parity. Pinned by
-   `tests/unit/description/lgm-T1b-port-cluster-clip.test.ts` (`it.fails`).
-   Then replace the `frontier-cluster-bbox.ts#registerPortCluster` WeakMap
-   with an `EdgeMapping` field.
-5. **One-call frontier boxes still drawn in class and description**
-   (`class-geo-builders-port.ts#portFrontierBox`, `class-edge-geo.ts`,
-   `description/frontier-cluster-bbox.ts#computePortClusterBbox`): each needs
-   the L+2 replay state got in `state-composite-drawn-rects.ts`
-   (`Cluster.java:344-345,430`).
+4. ~~**Description port-cluster DOT wrappers**~~ — DONE (description svek-driver, #335, 2026-12-13): description's
+   port-cluster DOT now comes from core `cluster-dot-string.ts`, which sets `borderPointAncestorWrap`
+   (`ClusterDotString.java:91-96`), and the `registerPortCluster` WeakMap is gone.
+   `tests/unit/description/lgm-T1b-port-cluster-clip.test.ts` is a plain `it`, no longer an `it.fails` pin.
+5. **One-call frontier boxes still drawn in class** (`class-geo-builders-port.ts#portFrontierBox`,
+   `class-edge-geo.ts`): needs the L+2 replay state that core `ClusterLayout` now keeps for state and
+   description (`Cluster.java:344-345,430`). The description half (`computePortClusterBbox`) is DONE
+   (#335, 2026-12-13).
 6. **Description leaf magnetic border** — not inspected. Class got the leaf
    arm (`SvekNode.java:486-492` → `EntityImageDescription.java:362-366` →
    `USymbolFolder.java:185-209`); check whether description reaches it.

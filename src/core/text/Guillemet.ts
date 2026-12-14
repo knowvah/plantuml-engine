@@ -18,6 +18,8 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/text/Guillemet.java
  */
 
+import { GUILLEMET_DOUBLE_COMPARATOR, GUILLEMET_NONE } from '../stereo/StereotypeDecoration.js';
+
 /** The pair a `<<…>>` run is rewritten to. `DOUBLE_COMPARATOR` (`<<`/`>>`,
  *  i.e. `skinparam guillemet false`) is the identity — upstream short-
  *  circuits on it — and `none` maps to the empty pair. */
@@ -28,6 +30,16 @@ export interface GuillemetPair {
 
 /** Upstream's `Guillemet.GUILLEMET`, the default when the skinparam is unset. */
 export const GUILLEMET_DEFAULT: GuillemetPair = { start: '«', end: '»' };
+
+/** `Guillemet#fromDescription`: the pair `skinparam guillemet <value>` names. @see Guillemet.java:51-68 */
+export function guillemetFromDescription(value: string | null): GuillemetPair {
+  if (value === null) return GUILLEMET_DEFAULT;
+  const lower = value.toLowerCase();
+  if (lower === 'false' || lower === '<< >>') return GUILLEMET_DOUBLE_COMPARATOR;
+  if (lower === 'none') return GUILLEMET_NONE;
+  const [start, end] = value.split(' ').filter((token) => token !== '');
+  return start === undefined || end === undefined ? GUILLEMET_DEFAULT : { start, end };
+}
 
 /** `\<\<\s?((?:\<&\w+\>|[^<>])+?)\s?\>\>` (java:76). The inner alternation
  *  lets an OpenIconic atom (`<&name>`) sit inside the guillemets without its
@@ -44,5 +56,6 @@ const GUILLEMET_PATTERN = new RegExp('<<\\s?((?:<&\\w+>|[^<>])+?)\\s?>>', 'g');
 export function manageGuillemet(line: string, pair: GuillemetPair = GUILLEMET_DEFAULT): string {
   if (pair.start === '<<' && pair.end === '>>') return line;
   if (!line.includes('<')) return line;
-  return line.replace(GUILLEMET_PATTERN, `${pair.start}$1${pair.end}`);
+  // A function, as `Matcher.quoteReplacement` (java:86-87): `$&` or `$\`` in the pair is text, not a pattern.
+  return line.replace(GUILLEMET_PATTERN, (_match, inner: string) => pair.start + inner + pair.end);
 }

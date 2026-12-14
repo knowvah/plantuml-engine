@@ -5,7 +5,7 @@
  * per-diagram cascade that used to feed the description renderer is gone. This keeps it from coming back:
  *
  * - `src/core/style-cascade-description.ts` does not exist and nothing imports it;
- * - `descriptionCascadeArrowColor` stays declared (D4), and only `renderer-edge.ts`'s style-less link fallback reads
+ * - `descriptionCascadeArrowColor` stays declared (D4), and only `description-caller-links.ts` reads
  *   it: the caller tier of a caller-themed `skinparam mode dark` render, which stays unannotated (D4);
  * - only the listed description modules call the theme's style helpers (`theme-element-resolve.ts`,
  *   `usymbol-resolve.ts`, `arrow-label-font.ts`), read an `elements[...]` bucket or `descriptionArrowTagCascade`: the D4
@@ -21,8 +21,8 @@ const DELETED_CASCADE = 'src/core/style-cascade-description.ts';
 const RETIRED_FIELD = /\bdescriptionCascadeArrowColor\b/;
 /** The field's declaration, kept with its JSDoc so `dist/*.d.ts` does not move (D4). */
 const FIELD_DECLARATION_FILE = 'src/core/theme-graph-colors-c.ts';
-/** Its one reader: `edgeLineColor`'s style-less fallback, which a caller theme reaches under `skinparam mode dark` (D4). */
-const FIELD_READER_FILE = 'src/diagrams/description/renderer-edge.ts';
+/** Its one reader: the caller theme's arrow colour, which a caller theme reaches under `skinparam mode dark` (D4). */
+const FIELD_READER_FILE = 'src/diagrams/description/description-caller-links.ts';
 
 /** One theme style read: a style helper call, an element bucket (bracket or dot access), or the arrow tag cascade. */
 const THEME_READ = new RegExp(
@@ -44,15 +44,12 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
   'renderer-entity.ts': 'port: the D4 caller tier over the pre-dsq paints and font, and the entity-less fallback',
   'renderer-cluster.ts':
     'group: the D4 caller tier (fill, shadow), the entity-less fallback, and ELK clusters (MyElkCluster.java:93-99, #325)',
-  'description-cluster-header.ts': 'group title size: the entity-less fallback for the minimum width',
   'description-entity-image.ts': 'json/map stereotype font: the entity-less fallback (FontParam.OBJECT_STEREOTYPE)',
   'description-elk-adapter.ts': 'label alignment: skinparam defaultTextAlignment (SvekEdge.java:287), no style query',
-  'renderer-edge.ts':
-    'link: the style-less fallback (tag tier, arrow font, cardinality font): a hand-built AST, and a caller-themed mode dark render (D4)',
-  'layout.ts':
-    'sizer: the entity-less fallback, the box floor and separator thickness residuals (#324), style-less link fonts',
-  'link-note-block.ts': 'link note: D1, #304',
-  'link-note-box.ts': 'link note: D1, #304',
+  'description-elk-links.ts': 'ELK link label: the font of a link with no stored style (MyElkEdge, #305)',
+  'description-caller-links.ts': 'link: the D4 caller tier over the looks core built (dsd T13)',
+  'description-caller-note.ts': 'link note and kermor note: the D4 caller tier over core EntityImageNoteLink (#304)',
+  'leaf-sizing-ctx.ts': 'sizer: the entity-less fallback, the box floor and separator thickness residuals (#324)',
   'renderer-note.ts': 'note: D1, #304',
 };
 
@@ -60,7 +57,7 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
  * How many modules {@link THEME_READERS} may list. Lower it when a module leaves the list; raising it needs a decision
  * journal entry naming the new reader, so the list cannot grow by a one-line edit to it alone.
  */
-const THEME_READER_CEILING = 11;
+const THEME_READER_CEILING = 10;
 
 /** `source` with block and line comments and import statements removed, so a doc comment or an import is not a read. */
 export function stripNonCode(source: string): string {

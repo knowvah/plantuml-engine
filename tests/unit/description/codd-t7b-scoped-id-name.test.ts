@@ -5,50 +5,32 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java (UComment "cluster " + group.getName())
  */
 import { describe, it, expect } from 'vitest';
-import { renderDescription } from '../../../src/diagrams/description/renderer.js';
-import type { DescriptionGeometry } from '../../../src/diagrams/description/layout.js';
-import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { FormulaMeasurer } from '../../../src/core/measurer.js';
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
-const SCOPED = (name: string): string => `first\u0000${name}`;
-
-function geoOf(nodes: DescriptionNodeGeo[]): DescriptionGeometry {
-  return { totalWidth: 300, totalHeight: 300, nodes, edges: [] };
-}
-
-function node(over: Partial<DescriptionNodeGeo>): DescriptionNodeGeo {
-  return { id: 'x', symbol: 'rectangle', display: 'x', x: 10, y: 10, width: 100, height: 60, children: [], ...over };
+/** Two packages, each holding `body`, so each name `body` declares collides under the separator. */
+function svgOf(...body: string[]): string {
+  const twice = ['first', 'second'].flatMap((name) => [`package ${name} {`, ...body, '}']);
+  const source = ['@startuml', 'set separator .', ...twice, '@enduml'].join('\n');
+  return renderSync(source, { measurer: new DeterministicMeasurer() });
 }
 
 describe('scoped ids never leak NUL into comments', () => {
   it('cluster', () => {
-    const child = node({ id: 'c', symbol: 'component', x: 20, y: 40, width: 40, height: 20 });
-    const svg = renderDescription(
-      geoOf([node({ id: SCOPED('physical1'), symbol: 'rectangle', children: [child] })]),
-      defaultTheme,
-      new FormulaMeasurer(),
-    );
-    expect(svg).toContain('<!--cluster physical1-->');
+    const svg = svgOf('rectangle physical1 {', 'component c', '}');
+    expect(svg.match(/<!--cluster physical1-->/g)).toHaveLength(2);
     expect(svg).not.toContain('\u0000');
   });
 
   it('leaf', () => {
-    const svg = renderDescription(
-      geoOf([node({ id: SCOPED('leaf1'), symbol: 'component' })]),
-      defaultTheme,
-      new FormulaMeasurer(),
-    );
-    expect(svg).toContain('<!--entity leaf1-->');
+    const svg = svgOf('component leaf1');
+    expect(svg.match(/<!--entity leaf1-->/g)).toHaveLength(2);
     expect(svg).not.toContain('\u0000');
   });
 
   it('note', () => {
-    const svg = renderDescription(
-      geoOf([node({ id: SCOPED('n1'), symbol: 'note' })]),
-      defaultTheme,
-      new FormulaMeasurer(),
-    );
+    const svg = svgOf('note "x" as n1');
+    expect(svg.match(/>x<\/text>/g)).toHaveLength(2);
     expect(svg).not.toContain('\u0000');
   });
 });

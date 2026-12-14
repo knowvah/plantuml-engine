@@ -1,0 +1,10 @@
+@startuml
+swimlane L1
+:a;
+note right: n
+swimlane L2
+:b;
+note left
+swimlane L9
+end note
+@enduml

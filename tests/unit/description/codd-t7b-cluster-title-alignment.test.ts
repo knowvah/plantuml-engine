@@ -7,14 +7,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import { buildHeader } from '../../../src/diagrams/description/renderer-cluster.js';
-import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers.js';
+import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers-types.js';
+import { descriptionNodeGeo } from '../../helpers/description-geo.js';
 import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlignment.js';
 import { renderSync } from '../../../src/index.js';
 
-function node(symbol: DescriptionNodeGeo['symbol']): DescriptionNodeGeo {
-  return { id: 'g', symbol, display: 'g', x: 0, y: 0, width: 80, height: 60, children: [] };
-}
+const node = (symbol: DescriptionNodeGeo['symbol']): DescriptionNodeGeo => descriptionNodeGeo({ id: 'g', symbol });
 
 describe('buildHeader titleHorizontalAlignment (T6-C)', () => {
   it.each(['rectangle', 'frame', 'node', 'package', 'folder', 'card'] as const)(

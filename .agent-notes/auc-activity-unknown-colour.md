@@ -1,6 +1,6 @@
 ## Observation: a jar error page's banner changes between runs
 - **Context**: auc T1, re-rendering 30 planning oracles with `scripts/oracle-render.sh` and comparing byte for byte.
-- **Finding**: the 13 drawn rows matched; all 17 error pages differed. `PSystemError` decorates the page with a banner that varies run to run (`PSystemError.java:272,328-349`: the black "dedication" block vs the yellow advert), so page size and content change; the `No such color` / `Syntax Error?` text stays.
+- **Finding**: the 13 drawn rows matched; all 17 error pages differed. `PSystemError` decorates the page with a banner that varies run to run (`PSystemError.java:248,254-266`, `MessageSelector.selectNow`; `:272,328-349` before upstream moved it: the black "dedication" block vs the yellow advert), so page size and content change; the `No such color` / `Syntax Error?` text stays.
 - **Impact**: never `cmp` a jar error page against an earlier render, and never ratchet a diff count against one as if it measured our drawing. Assert the message only.
 - **Confidence**: High
 
@@ -17,6 +17,7 @@
 - **Confidence**: High
 
 ## Observation: `else (-[#c]-> label)` colour only works after an `elseif`
+- **Fixed** 2026-12-13 by #230 (else-when-colour): `withBranchInColor` in `layout/conditional-builder-arrows.ts` serves every `if` builder that reads `Branch#getInColor`. The entry below describes the code before that.
 - **Context**: auc T2a, `act-else-when` never got the neutral.
 - **Finding**: `ActivityIf.elseLabelColor` is read only by `layout/conditional-builder-long.ts:151`; the two-branch path (`walk-if-with-links.ts:273`, `applyInColor`) answers only the first tile's in-link, missing `Branch.getInColor`'s `labelPositive` step (`Branch.java:166-167`). Valid colours drop too (4 diffs on `#red`). Filed #230.
 - **Impact**: an `else` WHEN colour fixture on a two-branch `if` is not yet a colour-resolution test.

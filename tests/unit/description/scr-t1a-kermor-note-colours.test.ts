@@ -8,13 +8,9 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { astOrThrow } from '../../helpers/parse-ast.js';
-import { parseDescription } from '../../../src/diagrams/description/parser.js';
-import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 
 const DIR = 'tests/fixtures/diagram-style-scope';
-const NOTE_FILL = /<path d="M\d+,\d+ L[^"]*" style="stroke:#181818;stroke-width:0\.5;" fill="(#[0-9A-F]+)"\/>/;
+const NOTE_FILL = /<path d="M[\d.]+,[\d.]+ L[^"]*" style="stroke:#181818;stroke-width:0\.5;" fill="(#[0-9A-F]+)"\/>/;
 
 function noteFill(row: string): string | undefined {
   const src = readFileSync(`${DIR}/${row}.puml`, 'utf8');
@@ -33,20 +29,15 @@ describe('kermor group note colours (ComponentType.NOTE + the note Colors)', () 
 });
 
 describe('kermor group note colour slot', () => {
-  function bottomNote(lines: string): { text?: string; color?: string } | undefined {
-    const ast = astOrThrow(parseDescription({ lines: lines.split('\n'), type: 'description' }), 'description');
-    const geo = layoutDescription(ast, defaultTheme, new DeterministicMeasurer());
-    return geo.nodes.find((n) => n.id === 'C')?.kermorNotes?.bottom;
-  }
-  const HEAD = '!pragma kermor on\ncomponent C {\n  [x]\n}';
-
-  it('carries the note #colour onto the geo note', () => {
-    expect(bottomNote(`${HEAD}\nnote bottom of C #pink : n`)).toEqual(expect.objectContaining({ color: '#pink' }));
-  });
+  const noteOf = (...notes: string[]): string =>
+    renderSync(['@startuml', '!pragma kermor on', 'component C {', '[x]', '}', ...notes, '@enduml'].join('\n'), {
+      measurer: new DeterministicMeasurer(),
+    });
 
   it('keeps the first note and its colours: getNotes(position).get(0) (Cluster.java:394-397)', () => {
-    const note = bottomNote(`${HEAD}\nnote bottom of C : first\nnote bottom of C #pink : second`);
-    expect(note?.text).toBe('first');
-    expect(note?.color).toBeUndefined();
+    const svg = noteOf('note bottom of C : first', 'note bottom of C #pink : second');
+    expect(svg).toContain('>first</text>');
+    expect(svg).not.toContain('>second</text>');
+    expect(NOTE_FILL.exec(svg)?.[1]).toBe('#FEFFDD');
   });
 });

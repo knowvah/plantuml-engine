@@ -9,16 +9,17 @@
  * own version string", DIVERGENCES.md "Error pages print this port's
  * version").
  *
- * The `version` page (`createShowVersion`, java:172-202) prints this port's
+ * The `version` page (`createShowVersion`, java:155-185) prints this port's
  * own environment where the jar prints its host's (decisions.md D14,
- * DIVERGENCES.md "`version` page prints the port's own environment"): its
- * layout engine through `GraphvizUtils.addDotStatus`'s library arm, and none
- * of the JVM/OS/environment lines a browser library does not have.
+ * DIVERGENCES.md "`version` page prints the port's own environment"), and
+ * none of the JVM/OS/environment lines a browser library does not have.
  *
- * `testdot` (`createTestDot`, java:234-240) prints the executable arm's
- * version line with this port's engine and none of the checks it has no
- * counterpart for (#182 rulings 2-4, 2026-11-13; DIVERGENCES.md "Key tools
- * and `testdot` describe plantuml-engine"). `keydistributor`
+ * `version` and `testdot` (`createTestDot`, java:234-240) print one Graphviz
+ * block, {@link addDotStatus}, as upstream's two pages do (java:175, :238):
+ * the version line with this port's engine and none of the checks it has no
+ * counterpart for (#182 rulings 2-4, 2026-11-13, extended to `version` on
+ * 2026-11-23, #232; DIVERGENCES.md "Key tools and `testdot` describe
+ * plantuml-engine"). `keydistributor`
  * (`createKeyDistributor`, java:242-258) prints the jar's `No license found`:
  * no distributor licence exists here.
  *
@@ -33,12 +34,7 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java
  */
-import { renderSvg } from '@knowvah/dot-engine';
 import type { UmlSource } from '../../core/block-extractor.js';
-// The canvas-free text measurer `renderSvg` measures `test` with, installed
-// for its side effect as every other engine consumer does.
-import '../../core/dot-engine-measurer.js';
-import { withEngineMessagesDropped } from '../../core/dot-engine-messages.js';
 import { PLANTUML_LOGO } from '../../core/error/plantuml-logo.js';
 import type { RasterImage } from '../../core/error/raster-image.js';
 import { GraphicPosition } from '../../core/klimt/geom/GraphicPosition.js';
@@ -49,42 +45,25 @@ import { License } from './License.js';
 import { STDLIB_CATALOG } from './stdlib-catalog.js';
 
 /** `DiagramDescription("(Version)")`.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:294 */
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:272 */
 const DESCRIPTION = '(Version)';
 
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:208 */
+/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:190 */
 const BLANK = ' ';
 
 /** `s.replaceAll("\\</?\\w+\\>", "")`: Java's `\w` is `[a-zA-Z_0-9]`, as JS's.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:249 */
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:228 */
 const TAG = /<\/?\w+>/g;
 
 /**
- * The layout engine this port draws with, named as the module `renderSvg` is
- * imported from. It stands where upstream names its JavaScript layout library
- * (`"VizJs library is used!"`); `@knowvah/dot-engine` exports no version
- * string, so the page names the engine without one (decisions.md D14).
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:94
+ * The layout engine this port draws with, named as the package it is imported
+ * from. It stands where upstream names `GraphViz` (#182 ruling 2).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:126
  */
 const LAYOUT_ENGINE = '@knowvah/dot-engine';
 
-/** `create(null, "digraph foo { test; }", "svg")`, laid out by `dot`.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:161-162 */
-const TEST_DOT = 'digraph foo { test; }';
-const TEST_ENGINE = 'dot';
-
-/** `addDotStatus(strings, true)` (java:193): the rich-text prefixes.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:86-89 */
-const RED = '<b><color:red>';
-const BOLD = '<b>';
-
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:171 */
-const EMPTY_FILE = 'Error: dot generates empty file. Check you dot installation.';
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:175 */
-const UNREADABLE_SVG = 'Error: dot generates unreadable SVG file. Check you dot installation.';
-
 /** The authors lines between the licence line and the closing link.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:227-239 */
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:206-218 */
 const AUTHORS = [
   '<u>Original idea</u>: Arnaud Roques',
   '<u>Word Macro</u>: Alain Bertucat & Matthieu Sabatier',
@@ -109,21 +88,21 @@ const AUTHORS = [
 const PORT_AUTHOR_ROLE = 'TypeScript port';
 const PORT_AUTHOR = 'Scott Seely (sseely)';
 
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:241-243 */
+/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:220-222 */
 const AUTHORS_END = [BLANK, 'https://plantuml.com', BLANK] as const;
 
 /** `getImage("logo.png")`: the bundled logo (`core/error/plantuml-logo.ts`).
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:92-94 */
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:91-93 */
 export function getPlantumlImage(): RasterImage {
   return PLANTUML_LOGO;
 }
 
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:247-252 */
+/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:226-232 */
 function add(result: string[], s: string, withTag: boolean): void {
   result.push(withTag ? s : s.replaceAll(TAG, ''));
 }
 
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:219-245 */
+/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:200-224 */
 export function getAuthorsStrings(withTag: boolean): string[] {
   const strings: string[] = [];
   // `PlantUML version` → `plantuml-engine version` (ufp journal row 24a): the
@@ -141,8 +120,8 @@ export function getAuthorsStrings(withTag: boolean): string[] {
  * `Stdlib.addInfoVersion`: one block per stdlib folder. Upstream reads the
  * folders at runtime (`getAllFolderNames`, `Stdlib.retrieve`); the port reads
  * the generated {@link STDLIB_CATALOG} (decisions.md D5), so the `IOException`
- * arm (java:333-336) has no counterpart.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/Stdlib.java:320-337
+ * arm (java:343-346) has no counterpart.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/Stdlib.java:330-347
  */
 export function addInfoVersion(strings: string[], details: boolean): void {
   for (const { name, version, source } of STDLIB_CATALOG) {
@@ -152,63 +131,31 @@ export function addInfoVersion(strings: string[], details: boolean): void {
 }
 
 /**
- * `getTestCreateSimpleFile`: lays the test graph out with the port's engine.
- * The `ProcessState` timeout arm (java:164-165) has no counterpart:
- * `renderSvg` runs in-process and synchronously, with no process to time out.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:160-178
- */
-function getTestCreateSimpleFile(): string | undefined {
-  const data = withEngineMessagesDropped(() => renderSvg(TEST_DOT, TEST_ENGINE));
-  if (data.length === 0) return EMPTY_FILE;
-  if (!data.includes('<svg')) return UNREADABLE_SVG;
-  return undefined;
-}
-
-/**
- * `addDotStatus(strings, true)`, its `useVizJs` arm (java:93-108): the port
- * lays out with a linked JavaScript library, never a `dot` executable, so the
- * executable arms (java:110-155 — `GRAPHVIZ_DOT`, `Dot executable is`,
- * `ExeState`, `<b>GraphViz</b> ""<dot -V>""` and the version checks) have no
- * counterpart on this page; `testdot` prints the version line alone
- * ({@link addDotVersionStatus}). `Logme.error(e)` (java:104) is not mirrored:
- * `src/` logs nothing, and the page prints the error. The error code it
- * returns is read only by the CLI's `-testdot`
- * (`OptionPrint.printCheckGraphviz`), which this library has no CLI for.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:83-108
- */
-function addDotStatus(strings: string[]): void {
-  // java:94 `VizJs library is used!` → the engine this port links (D14).
-  strings.push(`${LAYOUT_ENGINE} library is used!`);
-  try {
-    const err = getTestCreateSimpleFile();
-    strings.push(err === undefined ? `${BOLD}Installation seems OK. File generation OK` : RED + err);
-  } catch (e) {
-    // `e.toString()`: JS `Error#toString` is `name: message`, as Java's
-    // `getClass().getName() + ": " + message` minus the package.
-    strings.push(RED + String(e));
-  }
-}
-
-/**
- * `addDotStatus(strings, true)` for `testdot`, its executable arm's version
- * line (java:122-127): `<b>GraphViz</b>` → `@knowvah/dot-engine` and the
- * `dot -V` answer → {@link DOT_ENGINE_VERSION} (#182 ruling 2). The rest of
- * the arm is not printed:
+ * `addDotStatus(strings, true)`, the Graphviz block of `version` and `testdot`
+ * (PSystemVersion.java:175, :238): the version line (java:124-126), with
+ * `<b>GraphViz</b>` → `@knowvah/dot-engine` and the `dot -V` answer →
+ * {@link DOT_ENGINE_VERSION} (#182 ruling 2, 2026-11-13; extended to `version`
+ * with rulings 3 and 4 on 2026-11-23, #232). The rest is not printed:
+ * - java:93-108 (the `useVizJs` arm, `VizJs library is used!`): the ruled line
+ *   names the engine, and the arm's probe goes with ruling 4;
  * - java:111-119 (`GRAPHVIZ_DOT`, `Dot executable is`): INSECURE profile only,
  *   and the port has no executable or environment variable;
- * - java:128-136 (`cannot determine dot version`, `seems old`): ruling 3;
- * - java:137-145 (`Installation seems OK. File generation OK`): ruling 4;
- * - java:146-154 (the exception and `ExeState` errors): the engine is a
+ * - java:129-136 (`cannot determine dot version`, `seems old`): ruling 3;
+ * - java:137-145 and `getTestCreateSimpleFile` (java:160-178; `Installation
+ *   seems OK. File generation OK` and its error lines): ruling 4;
+ * - java:146-155 (the exception and `ExeState` errors): the engine is a
  *   linked library, so there is no file to check and nothing to fail.
- * The `useVizJs` arm (java:93-108) is the `version` page's ({@link addDotStatus}, vkt D7).
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:110-155
+ * The error code it returns is read only by the CLI, which this library does
+ * not have: `OptionPrint.printCheckGraphviz` (OptionPrint.java:108, `-testdot`)
+ * and `OptionPrint.printVersion` (:145) exit with it.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:83-158
  */
-function addDotVersionStatus(strings: string[]): void {
+function addDotStatus(strings: string[]): void {
   strings.push(`<b>${LAYOUT_ENGINE}</b> ""${DOT_ENGINE_VERSION}""`);
 }
 
-/** `strings.add("No license found")` (java:247): `retrieveDistributor()` is
- *  null in this build. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:247 */
+/** `strings.add("No license found")` (java:248): `retrieveDistributor()` is
+ *  null in this build. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:248 */
 const NO_LICENSE_FOUND = 'No license found';
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:67 */
@@ -230,42 +177,42 @@ export class PSystemVersion extends PlainStringsDiagram {
 
   /**
    * The `version` page with this port's own values (decisions.md D14).
-   * `ReportLog` is a list of strings (`crash/ReportLog.java:50-71`).
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:172-202
+   * `ReportLog` is a list of strings (`crash/ReportLog.java:52-73`).
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:155-185
    */
   static createShowVersion(source: UmlSource, preprocessing: PreprocessingArtifact): PSystemVersion {
     const strings: string[] = [];
-    // java:174 `<b>PlantUML</b>` → this port's name (journal row 24a, D14).
+    // java:157 `<b>PlantUML</b>` → this port's name (journal row 24a, D14).
     strings.push(`<b>plantuml-engine</b> ""${versionString()}""`);
-    // java:175-176 `CompilationInfo.COMMIT`, `Version.compileTimeString()`:
+    // java:158-159 `CompilationInfo.COMMIT`, `Version.compileTimeString()`:
     // this port's own build constants (`core/version.ts`).
     strings.push(`<b>Git Commit</b> ""${COMMIT}""`);
     strings.push(`<b>Build Time</b> ""${COMPILE_TIME_STRING}""`);
-    // java:178 `!TeaVM.isTeaVM()`: the port mirrors the JVM jar.
+    // java:161 `!TeaVM.isTeaVM()`: the port mirrors the JVM jar.
     strings.push(`<b>License</b> ""${License.getCurrent().toString()}""`);
-    // java:180 `checkOldVersionWarning` adds nothing: the port never stamps a
+    // java:163 `checkOldVersionWarning` adds nothing: the port never stamps a
     // compile time, and unstamped `Version.compileTime()` is now
-    // (Version.java:79-82), so the age is 0 days < 140 (ReportLog.java:87-95).
-    // java:181-189 omitted: `Loaded from <jar>` and the Word-mode lines print
+    // (Version.java:79-82), so the age is 0 days < 140 (ReportLog.java:89-99).
+    // java:164-172 omitted: `Loaded from <jar>` and the Word-mode lines print
     // only under the INSECURE profile; the port has no jar path and no Word
     // mode to report, and the jar's default LEGACY prints neither.
     strings.push(BLANK);
     addDotStatus(strings);
     strings.push(BLANK);
-    // java:194-195 `OptionPrint.interestingProperties()` omitted: Java
+    // java:177-178 `OptionPrint.interestingProperties()` omitted: Java
     // Runtime, JVM, Default Encoding, Language and Country are JVM system
-    // properties (OptionPrint.java:61-81); a browser library has no JVM, and
+    // properties (OptionPrint.java:62-82); a browser library has no JVM, and
     // reading the host's locale would make the page host-dependent.
-    // java:197-198 `OptionPrint.interestingValues()` omitted: its ` ` and
-    // `PLANTUML_LIMIT_SIZE: <n>` (OptionPrint.java:83-88) report an environment
+    // java:180-181 `OptionPrint.interestingValues()` omitted: its ` ` and
+    // `PLANTUML_LIMIT_SIZE: <n>` (OptionPrint.java:84-88) report an environment
     // variable and an image-size limit this port neither reads nor applies.
     // Upstream's own browser build drops both blocks (`TeaVM.isTeaVM()`,
-    // OptionPrint.java:62-63, :85).
+    // OptionPrint.java:63, :86).
     strings.push(`<b>${PORT_AUTHOR_ROLE}</b> ""${PORT_AUTHOR}""`);
     return new PSystemVersion(source, true, strings, preprocessing);
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:205-211 */
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:187-193 */
   static createStdLib(source: UmlSource, preprocessing: PreprocessingArtifact): PSystemVersion {
     const strings: string[] = [];
     addInfoVersion(strings, true);
@@ -273,19 +220,19 @@ export class PSystemVersion extends PlainStringsDiagram {
     return new PSystemVersion(source, true, strings, preprocessing);
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:214-217 */
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:195-198 */
   static createShowAuthors(source: UmlSource, preprocessing: PreprocessingArtifact): PSystemVersion {
     return new PSystemVersion(source, true, getAuthorsStrings(true), preprocessing);
   }
 
   /**
    * `fullDescription()` and the dot status, with no logo (`withImage =
-   * false`). `ReportLog` is a list of strings (`crash/ReportLog.java:50-71`).
+   * false`). `ReportLog` is a list of strings (`crash/ReportLog.java:52-73`).
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:234-240
    */
   static createTestDot(source: UmlSource, preprocessing: PreprocessingArtifact): PSystemVersion {
     const strings: string[] = [fullDescription()];
-    addDotVersionStatus(strings);
+    addDotStatus(strings);
     return new PSystemVersion(source, false, strings, preprocessing);
   }
 
@@ -302,13 +249,13 @@ export class PSystemVersion extends PlainStringsDiagram {
     return new PSystemVersion(source, false, [NO_LICENSE_FOUND], preprocessing);
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:293-295 */
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:271-273 */
   getDescription(): string {
     return DESCRIPTION;
   }
 
-  /** `Collections.unmodifiableList(strings)`.
-   *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:297-299 */
+  /** `MyCollections.unmodifiableList(strings)`.
+   *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/PSystemVersion.java:275-277 */
   getLines(): readonly string[] {
     return [...this.strings];
   }

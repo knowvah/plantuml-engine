@@ -1,0 +1,10 @@
+@startuml
+!pragma layout elk
+package P {
+  component a
+  package Q {
+  }
+}
+component b
+b --> a : "x"
+@enduml

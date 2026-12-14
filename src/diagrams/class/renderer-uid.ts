@@ -1,11 +1,8 @@
 /**
  * renderer-uid.ts — G2 N2 (mechanism 3): entity/cluster/link uid
- * assignment for the class renderer, mirroring the description engine's
- * `renderer-uid.ts#buildUidPlan` (G1/I3b precedent — same shared-counter
- * scheme, same exact/fallback gate shape) but adapted to class's THREE
- * geometry categories (classifiers, namespaces, edges — description has
- * only nodes/edges, since a description "cluster" IS a node) plus a
- * fourth, PARTIALLY-exact category (notes — see below and G2 N15).
+ * assignment for the class renderer (description reads its uids off the
+ * core model, `core/plasma/Plasma.ts`), over class's THREE geometry
+ * categories (classifiers, namespaces, edges) plus a fourth, PARTIALLY-exact category (notes — see below and G2 N15).
  *
  * Upstream assigns every drawn element's uid (`ent%04d` classifiers/
  * clusters/notes, `lnk` + counter unpadded edges) from ONE shared
@@ -94,8 +91,7 @@ export interface ClassUidPlan {
   /** Resolves a raw `EdgeGeo.from`/`.to` endpoint string (a classifier id
    *  OR a namespace id — see `packageEndpointAnchors` in the module doc
    *  comment) to its assigned uid, falling back to the raw string itself
-   *  when neither map has it (matches description's own `renderer-edge
-   *  .ts#drawEdge` fallback convention). */
+   *  when neither map has it. */
   readonly resolveEntityUid: (id: string) => string;
 }
 

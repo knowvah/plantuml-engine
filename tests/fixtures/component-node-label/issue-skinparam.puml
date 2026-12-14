@@ -1,0 +1,6 @@
+@startuml
+skinparam componentDiagramEdgeLabelStyle node
+component Client
+component Server
+Client --> Server : request
+@enduml

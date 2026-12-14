@@ -1,483 +1,102 @@
 /**
- * Unified layout engine for PlantUML descriptive diagrams
- * (component / use-case / deployment).
- *
- * Algorithm (single-pass, cluster-aware): walk the AST, classifying each
- * node as a graphviz cluster (container symbol with children) or a
- * DotInputNode (leaf, or empty container). Build one DotInputGraph and call
- * layoutGraph() once; map results back to DescriptionGeometry — leaf
- * positions from result.nodes, container bboxes from the engine's cluster rects
- * (`result.clusters`), edge points from result.edges (real graphviz splines),
- * cross-container endpoints clipped at the container bbox. No DOM/SVG/async.
- *
- * Phase 1 AST classification (`classifyAst`/`isEffectiveCluster`/
- * `countRawContainers`) was split out to `layout-classify.ts` (500-line
- * cap), re-exporting `isEffectiveCluster` unchanged for
- * `layout-dot-tree.ts`'s own import.
+ * The layout of a descriptive diagram (component, use case, deployment): the core svek maker's pass
+ * (`description-svek-pass.ts`, from `CucaDiagram.java:462-494`), as the geometry description's renderer draws.
  */
-
-import type { DescriptionDiagramAST } from './ast.js';
-import type { Theme } from '../../core/theme.js';
-import { resolveElementFontSize, resolveElementLineThickness, resolveElementMinimumWidth } from '../../core/theme.js';
-import type { StringMeasurer, FontSpec } from '../../core/measurer.js';
-import type { DotInputEdge, DotInputGraph, DotLayoutResult } from '../../core/graph-layout.js';
-import { layoutGraph } from '../../core/graph-layout.js';
-import type { USymbol } from '../../core/descriptive-keywords.js';
-import {
-  type DescriptionNodeGeo,
-  type KermorNotesGeo,
-  shiftGeo,
-  buildNodeGeoIndex,
-  type DescriptionEdgeGeo,
-  type DescriptionGeometry,
-  degenerateSingleLeaf,
-  applyShieldEdgePorts,
-} from './layout-helpers.js';
-import { type EdgeMapping, buildEdgeGeos, computeTotalDimensions } from './layout-geo-post.js';
-import { placeBody, type BodyPlacement } from './layout-ink-shift.js';
-import { applyPackageStyle } from './layout-package-style.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
-import type { PortClusterInfo, ClusterSpacing } from './frontier-cluster-bbox.js';
-import {
-  buildPortClusterInfoByAstId,
-  clusterBoxesByAstId,
-  kermorNotesByAstId,
-  withKermorNotes,
-} from './layout-cluster-boxes.js';
-import { computeGraphSpacing, type EdgeFontSpecs } from './link-edge-attrs.js';
-import { spriteDimsLookupFor } from '../../core/sprite-commands.js';
-import { sizingAtomImageResolverFor } from '../../core/svek/image/leaf-sizing-entity.js';
-import { emojiArtworkResolverFor } from '../../core/internal-emoji-store.js';
-import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
-import { buildMagmaEdges, magmaGroups } from './magma.js';
-import { hiddenNodeIds, removedNodeIds } from './description-visibility.js';
-import { orderLinks } from './link-order.js';
-import { buildNamespaceGroups, findCollidingIds } from './namespace-groups.js';
-import {
-  computePortRanksByCluster,
-  buildDotNodes,
-  buildDotClusters,
-  clusterTitleDimsById,
-  buildDotEdges,
-  buildGeoTree,
-  type PortClusterCtx,
-} from './layout-dot-tree.js';
-import { classifyAst, countRawContainers, isEffectiveCluster } from './layout-classify.js';
-export { isEffectiveCluster };
-
-export type { DescriptionNodeGeo, DescriptionEdgeGeo, DescriptionGeometry } from './layout-helpers.js';
-
-// ── Public output types ──
-
-// ── Internal types ── (moved to `layout-types.ts`, 500-line split;
-// re-exported below so every existing `from './layout.js'` import works)
-import type { ClassifyCtx, EdgeDotBuildResult } from './layout-types.js';
-import { leafImageEnv } from './description-entity-image.js';
-import { leafSizingOpts } from './leaf-sizing-opts.js';
-export type { ClassifyCtx, ContainerDesc, EdgeDotBuildResult } from './layout-types.js';
-
-/** D3/D4: the arrow-label font resolver -- `layoutDescription`'s
- *  `edgeFontSpec` construction (below) is its measurement-site wiring;
- *  `renderer-edge.ts#arrowLabelFontConfig` is the matching SVG-text site. */
-import { resolveArrowLabelFont, resolveCardinalityFont } from '../../core/arrow-label-font.js';
+import { CUCA_DOCUMENT_MARGIN } from '../../core/document-margin.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
-import { leafMagneticBorder } from './renderer-entity.js';
-import { applyDescriptionTogethers } from './together.js';
+import { IllegalStateException } from '../../core/real/AbstractReal.js';
+import { DEGENERATED_DELTA, EntityImageDegenerated } from '../../core/svek/EntityImageDegenerated.js';
+import { EntityImageSimpleEmpty, SIMPLE_EMPTY_SIZE } from '../../core/svek/EntityImageSimpleEmpty.js';
+import { INK_DELTA } from '../../core/svek/SvekResult.js';
+import type { Theme } from '../../core/theme.js';
+import type { DescriptionDiagramAST } from './ast.js';
+import type { DescriptionDiagram } from './DescriptionDiagram.js';
+import { nodeGeoContext, nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
+import { layoutSvekPass } from './description-svek-pass.js';
+import type { DescriptionGeometry } from './layout-helpers-types.js';
+import { applyCallerPackageSymbols, applyPackageStyle } from './layout-package-style.js';
 
-// ── Public API helpers ──
+export type { DescriptionNodeGeo, DescriptionGeometry } from './layout-helpers-types.js';
 
-// CommandRemoveRestore is a LAZY marker upstream (CucaDiagram.isRemoved at
-// print time): magma chaining and the degenerate count run UNFILTERED; only
-// classification (empty-group demotion on the filtered view) and the DOT
-// emission drop removed entities (verified: cifaki-66 keeps the magma edge
-// between the two surviving leaves of a 3-standalone chain; gezemu-34
-// demotes an emptied frame to a leaf).
-function runLayout(
-  ast: DescriptionDiagramAST,
-  ctx: ClassifyCtx,
-  fontSpec: FontSpec,
-  // T14/D3: bundled label/cardinality fonts (was a bare `FontSpec`) -- see
-  // `EdgeFontSpecs`'s own doc comment (`link-edge-attrs.ts`). Retyping this
-  // EXISTING param keeps the function's own param count unchanged, rather
-  // than adding a 9th positional param.
-  edgeFonts: EdgeFontSpecs,
-  measurer: StringMeasurer,
-  linetype: 'ortho' | 'polyline' | undefined,
-  removed: ReadonlySet<string>,
-  fixCircle: boolean,
-  theme: Theme,
-): {
-  result: DotLayoutResult;
-  edgeDotBuild: EdgeDotBuildResult;
-  portClusterInfoByAstId: Map<string, PortClusterInfo>;
-  spacing: ClusterSpacing;
-} {
-  // Edges first: buildDotClusters/buildDotNodes need to know which clusters
-  // require a group-anchor node — either a direct group-edge
-  // (edgeDotBuild.groupAnchorClusterIds, P2/i5) or port children
-  // (portRanksByCluster, ClusterDotString.entityPositionsExceptNormal).
-  const edgeDotBuild = buildDotEdges(ast.links, ctx, edgeFonts, measurer, linetype);
-  // applySingleStrategy: standalone leaves square-chain with invisible
-  // links per group (magma.ts).
-  edgeDotBuild.dotEdges.push(
-    ...buildMagmaEdges(magmaGroups(ctx), new Set(edgeDotBuild.dotEdges.flatMap((e) => [e.from, e.to]))),
-  );
-  if (removed.size > 0) {
-    edgeDotBuild.dotEdges = edgeDotBuild.dotEdges.filter((e) => !removed.has(e.from) && !removed.has(e.to));
-  }
-  const portRanksByCluster = computePortRanksByCluster(ctx);
-  const portClusterIds = new Set(portRanksByCluster.keys());
-  // ClusterDotStringKermor's own printRanks (svek/ClusterDotStringKermor
-  // .java:231-245) has no hasPort()-chain-to-anchor branch at all -- under
-  // kermor, port children NEVER need the shared anchor node/rank-chain
-  // machinery (contrast ClusterDotString.printRanks, which does). Real
-  // group-to-group edges (edgeDotBuild.groupAnchorClusterIds) still need an
-  // anchor either way -- untouched by this exclusion, and unexercised by
-  // any kermor fixture in this port (see decision-journal.md I2).
-  const kermor = ast.kermor === true;
-  const anchorClusterIds = kermor
-    ? new Set(edgeDotBuild.groupAnchorClusterIds)
-    : new Set([...edgeDotBuild.groupAnchorClusterIds, ...portClusterIds]);
-  const wrapperInputs = {
-    theme,
-    measurer,
-    sprites: ast.sprites,
-    stereotypeRules: ast.stereotypeVisibilityRules ?? [],
-    groupAnchorClusterIds: edgeDotBuild.groupAnchorClusterIds,
+/** What every geometry carries over from the AST. */
+function carriedFields(ast: DescriptionDiagramAST): Pick<DescriptionGeometry, 'seed' | 'sprites' | 'scale'> {
+  return {
+    ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
+    ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
+    ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
   };
-  const dotClusters = buildDotClusters(ctx, anchorClusterIds, portRanksByCluster, kermor, wrapperInputs).map((c) => ({
-    ...c,
-    nodeIds: c.nodeIds.filter((id) => !removed.has(id)),
-  }));
-  const dzetaSpacing = computeGraphSpacing(ast.links, edgeFonts.label, measurer, kermor, ctx.sprites);
-  // `if (skinParam.getNodesep() != 0) nodesep = skinParam.getNodesep()` (`DotStringFactory.java:123-124,132-133`).
-  const nodeSep = theme.nodeSep ?? dzetaSpacing.nodeSep;
-  const rankSep = theme.rankSep ?? dzetaSpacing.rankSep;
-  const input: DotInputGraph = {
-    nodes: buildDotNodes(
-      ctx,
-      fontSpec,
-      measurer,
-      anchorClusterIds,
-      portClusterIds,
-      edgeDotBuild.groupAnchorClusterIds,
-      ast.links,
-      fixCircle,
-      ast.stereotypeVisibilityRules ?? [],
-      clusterTitleDimsById(ctx, wrapperInputs),
-    ).filter((n) => !removed.has(n.id)),
-    edges: edgeDotBuild.dotEdges,
-    nodeSep,
-    rankSep,
-    // I9 (path/@d): description draws every arrowhead itself (SvekEdge /
-    // extremity/*.ts), matching the Svek-DOT emitter's own universal
-    // `arrowhead=none` — see `DotInputGraph.manualArrowheads`'s doc comment.
-    manualArrowheads: true,
-    // D3 (plans/linetype-ortho-routing/decisions.md): SAME `linetype` param
-    // already read by buildDotEdges above (the label half) -- forwarded via
-    // conditional spread so an absent value stays absent, not `undefined`.
-    ...(linetype !== undefined ? { linetype } : {}),
-  };
-  // DotStringFactory only emits rankdir=LR for skinparam Rankdir LEFT_TO_RIGHT
-  // (`left to right direction`, CommandRankDir.java); TB emits no attribute.
-  if (ast.rankdir === 'LR') input.rankDir = 'LR';
-  if (dotClusters.length > 0) input.clusters = dotClusters;
-  if (kermor) input.kermor = true;
-  applyDescriptionTogethers(input, ast.togethers ?? [], ctx);
-  applyShieldEdgePorts(input);
-  const spacing: ClusterSpacing = { rankdir: ast.rankdir === 'LR' ? 'LR' : 'TB' };
-  const result = layoutGraph(input);
-  const portClusterInfoByAstId = buildPortClusterInfoByAstId(
-    ctx,
-    portRanksByCluster,
-    clusterTitleDimsById(ctx, wrapperInputs),
-    result,
-  );
-  // #lizard forgives -- NLOC 47, CCN 9 pre-existing (mission G5/C1
-  // 500-line split, pure move); 8 params after this iteration's own
-  // `edgeFontSpec` addition -- a flat sequence of DOT-input-assembly
-  // steps (edges, clusters, nodes, spacing) with no new branching.
-  return { result, edgeDotBuild, portClusterInfoByAstId, spacing };
 }
-
-/** The `xlabel` table of each dot edge (ortho main labels); see `EdgeMapping.xlabelTableByDotId`. */
-function xlabelTables(dotEdges: readonly DotInputEdge[]): ReadonlyMap<string, { w: number; h: number }> {
-  const out = new Map<string, { w: number; h: number }>();
-  for (const e of dotEdges) {
-    const a = e.attributes;
-    if (a?.xlabelWidth !== undefined && a.xlabelHeight !== undefined)
-      out.set(e.id, { w: a.xlabelWidth, h: a.xlabelHeight });
-  }
-  return out;
-}
-
-function buildGeoAndEdges(
-  ast: DescriptionDiagramAST,
-  result: DotLayoutResult,
-  edgeDotBuild: EdgeDotBuildResult,
-  collidingIds: ReadonlySet<string>,
-  removed: ReadonlySet<string>,
-  theme: Theme,
-  measurer: StringMeasurer,
-  portClusterCtx: PortClusterCtx,
-  kermorNotes: ReadonlyMap<string, KermorNotesGeo>,
-): { nodes: DescriptionNodeGeo[]; edges: DescriptionEdgeGeo[]; placement: BodyPlacement } {
-  // G1 I-hideshow: `hidden` is draw-time-only (never a DOT/geo-tree
-  // membership filter, contrast `removed` above) -- computed here, once,
-  // from the SAME final `ast.nodes` this function already threads through
-  // `buildGeoTree`/`buildEdgeGeos`.
-  const hidden = hiddenNodeIds(ast.nodes);
-  const stereotypeRules = ast.stereotypeVisibilityRules ?? [];
-  const leafPosMap = new Map(result.nodes.map((n) => [n.id, n]));
-  // The tree the layout classified (`layoutDescription`'s `groupedNodes`): `CucaDiagram#eventuallyBuildPhantomGroups`
-  // (`CucaDiagram.java:325-336`, called from `getTextBlock` :464) makes the `set separator` groups real
-  // `GroupType.PACKAGE` groups, which `Cluster#drawU` draws. `buildNamespaceGroups` is pure, so this is the same tree.
-  const groupedNodes = buildNamespaceGroups(ast.nodes, ast.namespaceSeparator);
-  const rawNodes = withKermorNotes(
-    buildGeoTree(groupedNodes, leafPosMap, collidingIds, removed, hidden, stereotypeRules, portClusterCtx),
-    kermorNotes,
-  );
-  const geoIndex = buildNodeGeoIndex(rawNodes);
-  // G1b/J1 (mechanism C): build edges ONCE at (dx=0,dy=0) -- the RAW,
-  // fully-resolved (spline-clipped, labeled) draw shape `placeBody`'s
-  // ink walk needs (see that function's own doc comment for why translating
-  // an already-clipped spline commutes with clipping a not-yet-shifted one).
-  const rawMapping: EdgeMapping = {
-    dotEdgeToLinkIdx: edgeDotBuild.dotEdgeToLinkIdx,
-    edgeContainerEndpoints: edgeDotBuild.edgeContainerEndpoints,
-    geoIndex,
-    dx: 0,
-    dy: 0,
-    xlabelTableByDotId: xlabelTables(edgeDotBuild.dotEdges),
-    namespaceSeparator: ast.namespaceSeparator,
-    quantifiers: {
-      nodes: result.nodes,
-      measurer,
-      defaultFont: resolveCardinalityFont(theme),
-      // The lookup `ClassifyCtx.sprites` holds (`createClassifyCtx`), so the table and its placement measure alike.
-      atomImageResolverFor: sizingAtomImageResolverFor(
-        ast.sprites === undefined ? undefined : spriteDimsLookupFor(ast.sprites),
-      ),
-    },
-    leafMagnet: (node, at) =>
-      leafMagneticBorder(node, theme, ast.sprites)?.getForceAt(at, new MeasurerStringBounder(measurer)),
-  };
-  const rawEdges = buildEdgeGeos(ast.links, result.edges, rawMapping, hidden);
-  // lgm-T1c: `placeBody` is `SvekResult#calculateDimension`'s `moveDelta` -- or its absence
-  // under a `mainframe`, which draws the raw svek frame.
-  const placement = placeBody(
-    rawNodes,
-    rawEdges,
-    { theme, measurer, sprites: ast.sprites },
-    {
-      mainframe: ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame),
-      ...(result.originShift !== undefined ? { originShift: result.originShift } : {}),
-    },
-  );
-  const { dx, dy } = placement;
-  const nodes = rawNodes.map((n) => shiftGeo(n, dx, dy, result.originShift));
-  const edges =
-    dx === 0 && dy === 0
-      ? rawEdges
-      : buildEdgeGeos(
-          ast.links,
-          result.edges,
-          { ...rawMapping, dx, dy, svekMoveDeltaX: dx - (result.originShift?.x ?? 0) },
-          hidden,
-        );
-  // #lizard forgives -- pre-existing (8 params): the cohesive geo-tree +
-  // edge-geometry assembly context threaded from layoutDescription's own
-  // single call site -- mission G5/C1 500-line split (pure move), not
-  // introduced here.
-  return { nodes, edges, placement };
-}
-
-// ── Public API ──
 
 /**
- * The `ClassifyCtx` both the dot path (`layoutDescription`) and the ELK path
- * (`description-elk-adapter.ts`) classify the AST into -- a pure move out of
- * `layoutDescription` (cdd8 T3b), no behavior change.
+ * A diagram that draws nothing. `EntityImageSimpleEmpty` is 10x10 (`GraphvizImageBuilder.java:168`); a diagram with
+ * no node at all has no upstream image and keeps the ink plus 15 `SvekResult#calculateDimension` adds
+ * (`SvekResult.java:126-135`). No jar source reaches either: a description diagram with no entity is a class diagram.
  */
-export function createClassifyCtx(ast: DescriptionDiagramAST, theme: Theme): ClassifyCtx {
-  const collidingIds = findCollidingIds(ast.nodes);
+function emptyGeometry(ast: DescriptionDiagramAST, size: number): DescriptionGeometry {
+  const block = { preChromeWidth: size, preChromeHeight: size };
+  return { totalWidth: 0, totalHeight: 0, nodes: [], ...block, ...carriedFields(ast) };
+}
+
+/** The parsed diagram a layout runs on. */
+export function diagramOf(ast: DescriptionDiagramAST): DescriptionDiagram {
+  if (ast.diagram === undefined)
+    throw new IllegalStateException('a description layout without its parsed DescriptionDiagram');
+  return ast.diagram;
+}
+
+/** The one root leaf `EntityImageDegenerated` draws, at its `delta`. @see EntityImageDegenerated.java:53, 87-93 */
+function degenerateGeometry(
+  ast: DescriptionDiagramAST,
+  image: EntityImageDegenerated,
+  measurer: StringMeasurer,
+  ctx: NodeGeoContext,
+): DescriptionGeometry {
+  const [leaf] = diagramOf(ast).leafs();
+  if (leaf === undefined) throw new IllegalStateException('a degenerate description pass without its one leaf');
+  const dim = image.calculateDimension(new MeasurerStringBounder(measurer));
+  const size = { width: dim.getWidth() - DEGENERATED_DELTA * 2, height: dim.getHeight() - DEGENERATED_DELTA * 2 };
   return {
-    leafIdSet: new Set(),
-    containers: [],
-    containerById: new Map(),
-    astNodeById: new Map(),
-    counter: { n: 0 },
-    componentStyle: theme.componentStyle,
-    actorStyle: theme.actorStyle,
-    minimumWidthFor: (sname) => resolveElementMinimumWidth(theme, sname),
-    fontSizeFor: (sname) => resolveElementFontSize(theme, sname, 'title'),
-    stereotypeFontSizeFor: (sname, stereo) => resolveElementFontSize(theme, sname, 'stereotype', stereo),
-    lineThicknessFor: (sname) => resolveElementLineThickness(theme, sname),
-    wrapWidth: theme.wrapWidth ?? 0,
-    guillemet: {
-      start: theme.colors.graph.guillemetStart ?? GUILLEMET_DEFAULT.start,
-      end: theme.colors.graph.guillemetEnd ?? GUILLEMET_DEFAULT.end,
-    },
-    leafImageEnv: leafImageEnv(theme),
-    collidingIds,
-    qualifiedPathToDotKey: new Map(),
-    sprites: ast.sprites !== undefined ? spriteDimsLookupFor(ast.sprites) : undefined,
-    // Separate channel from `sprites` above — `spriteDimsLookupFor` keeps only
-    // sprite DIMS and drops the registry's emoji store. See `ClassifyCtx
-    // .emojiArtwork` for why the SIZER needs it and not just the renderer.
-    emojiArtwork: emojiArtworkResolverFor(ast.sprites?.emoji),
+    totalWidth: dim.getWidth() + CUCA_DOCUMENT_MARGIN.left + CUCA_DOCUMENT_MARGIN.right,
+    totalHeight: dim.getHeight() + CUCA_DOCUMENT_MARGIN.top + CUCA_DOCUMENT_MARGIN.bottom,
+    nodes: [nodeGeoOf(leaf, { x: DEGENERATED_DELTA, y: DEGENERATED_DELTA, ...size }, ctx)],
+    degenerate: true,
+    ...carriedFields(ast),
   };
 }
 
-/** Lay out a descriptive diagram; pixel geometry for all nodes and edges
- *  (see the file-header algorithm summary above). */
+/**
+ * Lays out a descriptive diagram.
+ *
+ * A layout mutates `ast.diagram`, as upstream's does (`CucaDiagram.java:462-465`): the phantom groups are built, an
+ * empty group is muted to a leaf, and `sametail` is resolved. Lay each parse out once: a second layout of the same
+ * AST prints an empty package in a different order.
+ */
 export function layoutDescription(
   authoredAst: DescriptionDiagramAST,
   theme: Theme,
   measurer: StringMeasurer,
 ): DescriptionGeometry {
   // `skinparam packagestyle`: the `package` keyword's group symbol (`CommandPackageWithUSymbol.java:194`).
-  const styledNodes = applyPackageStyle(authoredAst.nodes, theme);
-  // `CucaDiagramFileMakerSvek#getOrderedLinks` (java:90-114): the svek pipeline lays out and draws the regrouped list.
-  const ast = { ...authoredAst, nodes: styledNodes, links: orderLinks(authoredAst.links) };
-  if (ast.nodes.length === 0) {
-    return {
-      totalWidth: 0,
-      totalHeight: 0,
-      nodes: [],
-      edges: [],
-      ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
-      ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
-    };
-  }
-  const fontSpec: FontSpec = { family: theme.fontFamily, size: theme.fontSize };
-  // `FontParam.ARROW(13, normal)` (klimt/font/FontParam.java:54) --
-  // link-label default, distinct from `COMPONENT(14)`/`theme.fontSize`
-  // (this port's node/title default). G5/C0 jar-verified gap:
-  // `babafi-51-dixi026`'s `"use"` link label renders at jar size 13
-  // (20.9625px), not the prior size-14 measurement (22.575px). Scoped to
-  // ONLY the two edge-label-consuming calls inside runLayout
-  // (buildDotEdges/computeGraphSpacing) -- `fontSpec` above is SHARED
-  // with node/title measurement (buildDotNodes,
-  // buildPortClusterInfoByAstId) and must stay at theme.fontSize; unlike
-  // state/class, this engine has no separate per-role font construction
-  // site to swap in place.
-  // T6/D4: `resolveArrowLabelFont(theme)` -- the SAME resolver
-  // `renderer-edge.ts#arrowLabelFontConfig` uses for the SVG `<text>` --
-  // folds `skinparam arrowFontSize`/`arrowFontName`/`arrowFontStyle` and
-  // `<style> arrow { FontSize/FontName/FontStyle }` (D3) into this
-  // MEASUREMENT site, so the reserved DOT box and the drawn glyph never
-  // disagree (`GraphvizImageBuilder.java:234-235`). Retires the prior
-  // ad hoc `theme.colors.graph.arrowFontSize ?? ARROW_LABEL_FONT_SIZE` read,
-  // which saw only the skinparam-bridged size.
-  const edgeFontSpec: FontSpec = resolveArrowLabelFont(theme);
-  // T14/D3: `theme.cardinalityFontFamily`/`cardinalityFontSize` are optional
-  // in the `Theme` TYPE (pre-existing hand-built Theme literals elsewhere
-  // stay valid, `theme.ts:21-22`'s own doc comment), but `defaultTheme`/
-  // `darkTheme` always set concrete values and `theme` here always descends
-  // from one of them via `resolveTheme()`/`applyStyleMap` (`build-theme.ts`
-  // Stage 1/3c) -- `deepMergeTheme`'s `partial[key] ?? base[key]` merge
-  // (`theme.ts:491`) preserves that invariant through every stage. The `!`
-  // below asserts that invariant rather than papering over it with a
-  // fitted fallback literal.
-  const edgeFonts: EdgeFontSpecs = {
-    label: edgeFontSpec,
-    cardinality: {
-      family: theme.cardinalityFontFamily!,
-      size: theme.cardinalityFontSize!,
-    },
-    // T3/M2: the `note on link` operand is sized from the `note` element's
-    // own font, not the arrow font -- see `EdgeFontSpecs.noteTheme`.
-    noteTheme: theme,
-  };
-  // Container-scoped identity (mission I1b): the set of TRUE cross-scope
-  // colliding bare ids, computed from the ORIGINAL (un-grouped) tree once --
-  // reused by both `classifyAst` (walks the namespace-grouped tree) and
-  // `buildGeoTree` (walks the original tree) so the two independent walks
-  // agree on which nodes need disambiguation. Phantom-group ids
-  // (namespace-groups.ts) are always fully-qualified-unique synthetic
-  // strings, so omitting them from this scan cannot introduce a false
-  // collision. See namespace-groups.ts's `dotKeyFor` doc.
-  const ctx = createClassifyCtx(ast, theme);
-  const collidingIds = ctx.collidingIds;
-  const removed = removedNodeIds(ast.nodes);
-  // Phantom `set separator`-derived package nesting (namespace-groups.ts) is
-  // synthesized HERE, at layout time, mirroring upstream's own
-  // `eventuallyBuildPhantomGroups` timing (called from `getTextBlock`,
-  // net/atmp/CucaDiagram.java:465) — AFTER magma/single-strategy would have
-  // already run on the un-grouped tree upstream (CucaDiagram.java:679,
-  // DescriptionDiagram#checkFinalError). `magmaGroups` (magma.ts) below
-  // still reads THIS grouped `ctx`, so it separately excludes any
-  // `phantomGroup` container from standalone-chaining consideration — see
-  // that file's doc and the description-dot-100 decision journal (I1).
-  const groupedNodes = buildNamespaceGroups(ast.nodes, ast.namespaceSeparator);
-  classifyAst(groupedNodes, ctx, removed);
-  // Degenerate check counts UNFILTERED entities (DotData counts before the
-  // removed filter) — use the raw cluster predicate, not the removal-aware
-  // classification.
-  const rawContainers = countRawContainers(ast.nodes);
-  const degenerate = degenerateSingleLeaf(ast, rawContainers, fontSpec, measurer, {
-    componentStyle: theme.componentStyle,
-    actorStyle: theme.actorStyle,
-    // The same options `layout-dot-tree.ts#buildDotNodes` sizes a leaf with: `EntityImageDegenerated` wraps the one
-    // `EntityImageDescription`, so its box reads the same fonts, wrap width and guillemet (`EntityImageDescription.java:172-201`);
-    // the one leaf's own styles (dsq T5), else its USymbol's theme tiers (S1L-b T5).
-    guillemet: ctx.guillemet,
-    leafImageEnv: ctx.leafImageEnv,
-    ...(ast.nodes[0] === undefined ? {} : leafSizingOpts(ctx, ast.nodes[0], ast.nodes[0].stereotype)),
-    ...(theme.topurl !== undefined ? { topurl: theme.topurl } : {}),
-  });
-  if (degenerate !== undefined) {
-    return {
-      ...degenerate,
-      ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
-      ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
-    };
-  }
-  const { result, edgeDotBuild, portClusterInfoByAstId, spacing } = runLayout(
-    ast,
-    ctx,
-    fontSpec,
-    edgeFonts,
-    measurer,
-    theme.linetype ?? ast.linetype,
-    removed,
-    theme.fixCircleLabelOverlapping === true,
-    theme,
-  );
-  const { nodes, edges, placement } = buildGeoAndEdges(
-    ast,
-    result,
-    edgeDotBuild,
-    collidingIds,
-    removed,
-    theme,
-    measurer,
-    {
-      infoByAstId: portClusterInfoByAstId,
-      spacing,
-      clusterBoxByAstId: clusterBoxesByAstId(ctx, result),
-      ...(theme.topurl !== undefined ? { topurl: theme.topurl } : {}),
-    },
-    kermorNotesByAstId(ctx, result),
-  );
-  const { totalWidth, totalHeight } = computeTotalDimensions(nodes, edges);
-  return {
-    totalWidth,
-    totalHeight,
-    nodes,
-    edges,
-    preChromeWidth: placement.block.width,
-    preChromeHeight: placement.block.height,
-    ...(placement.frameInk !== undefined ? { frameInk: placement.frameInk } : {}),
-    ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
-    ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
-    ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
-  };
-  // #lizard forgives -- pre-existing (NLOC 50): the public entry point's
-  // own flat pipeline sequence (classify, degenerate-check, layout,
-  // geo-assembly, total-dims) -- mission G5/C1 500-line split (pure
-  // move), not introduced here.
-}
+  const ast = { ...authoredAst, nodes: applyPackageStyle(authoredAst.nodes, theme) };
+  applyCallerPackageSymbols(authoredAst.nodes, theme);
+  if (ast.nodes.length === 0) return emptyGeometry(ast, INK_DELTA);
+  const diagram = diagramOf(ast);
 
-export type { USymbol };
+  const geoContext = nodeGeoContext(ast, theme.topurl);
+  const mainframe = ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame);
+  const pass = layoutSvekPass({ ast, diagram, theme, measurer, geoContext, mainframe });
+  if (pass instanceof EntityImageDegenerated) return degenerateGeometry(ast, pass, measurer, geoContext);
+  if (pass instanceof EntityImageSimpleEmpty) return emptyGeometry(ast, SIMPLE_EMPTY_SIZE);
+  return {
+    totalWidth: pass.block.width + CUCA_DOCUMENT_MARGIN.left + CUCA_DOCUMENT_MARGIN.right,
+    totalHeight: pass.block.height + CUCA_DOCUMENT_MARGIN.top + CUCA_DOCUMENT_MARGIN.bottom,
+    nodes: pass.nodes,
+    lines: pass.lines,
+    preChromeWidth: pass.block.width,
+    preChromeHeight: pass.block.height,
+    ...(pass.frameInk !== undefined ? { frameInk: pass.frameInk } : {}),
+    ...carriedFields(ast),
+  };
+}

@@ -1,11 +1,10 @@
 /**
  * `SvekEdge.create`: a solved {@link SvekEdgeLine} becomes the `SvekEdgeInput` the shared klimt drawing half
- * (`SvekEdge.ts`) takes. Colour, stroke and the label font are read the way `SvekEdge#drawU` and
- * `GraphvizImageBuilder#buildImage` read them: the merged `arrow` style, then the link's own colours.
+ * (`SvekEdge.ts`) takes. Colour and stroke are read the way `SvekEdge#drawU` reads them: the merged `arrow` style, then
+ * the link's own colours.
  *
  * The label and the quantifiers are the blocks the DOT measured (`labelText`, `startTailText`/`endHeadText`, ssd T9).
- * Port-only: a head or tail decor other than the plain arrow, or a middle decor other than subset/superset, throws
- * `unported:` (the drawing half's token set).
+ * Port-only: a decor travels to the drawing half by its enum name (`link-decor.ts#lookupDecors1`).
  *
  * Moved from `activity-legacy/renderer-edge.ts#edgeInputOf` and `cheneer/renderer-edge.ts#edgeInputOf` (sdc T5).
  *
@@ -13,6 +12,7 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/GraphvizImageBuilder.java:228-234
  */
 import { ColorType } from '../abel/ColorType.js';
+import type { Entity } from '../abel/Entity.js';
 import type { Link } from '../abel/Link.js';
 import { NoteLinkStrategy } from '../abel/NoteLinkStrategy.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
@@ -26,7 +26,6 @@ import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { PositionableImpl } from '../klimt/geom/PositionableImpl.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
-import type { FontConfiguration } from '../klimt/shape/UText.js';
 import type { UStroke } from '../klimt/UStroke.js';
 import type { Paint } from '../paint.js';
 import type { Style } from '../style/Style.js';
@@ -34,12 +33,13 @@ import { ValueNull } from '../style/ValueNull.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import type { MiddleDecor } from './extremity/MiddleCircleDecor.js';
 import { manageCollision } from './quantifier-collision.js';
+import { skinParamHtmlColor } from './rose-html-color.js';
 import type { SvekEdgeEndText, SvekEdgeInput } from './SvekEdge.js';
+import { labelTableOf } from './svek-edge-dot-line.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { SolvedLine } from './svek-edge-solve.js';
-import { arrowSignature, cardinalityFontOf, labelFontOf, styleBuilderOf } from './svek-edge-texts.js';
+import { arrowSignature, styleBuilderOf } from './svek-edge-texts.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
-import { UnportedError } from './UnportedError.js';
 import { ClassCastException, IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
 
 /** `LinkDecor.ARROW`'s head token (`decors2`), and its tail token (`decors1`). @see LinkDecor.java:112 */
@@ -61,6 +61,8 @@ export interface SvekEdgeInputContext {
     readonly width: number;
     readonly height: number;
   }[];
+  /** `getSvekNode1/2().getMagneticBorder()`, in the frame of the solved points; `undefined` for an end with no node. */
+  readonly nodeMagnetOf: (entity: Entity) => MagneticBorder | undefined;
   /** `getSvekCluster1/2().getMagneticBorder()` of a cluster end, in the frame of the solved points. */
   readonly magnetOf: (cluster: ClusterLayout) => MagneticBorder;
 }
@@ -128,45 +130,79 @@ function strokeOf(link: Link, style: Style, defaultThickness: UStroke | null): U
   return link.getColors().getSpecificLineStroke() ?? stroke;
 }
 
-/** The decors with no token (`LinkDecor.java:88,96`), under the name `link-decor.ts#lookupDecors1/2` reads. */
-const TOKENLESS_DECORS: ReadonlySet<LinkDecor> = new Set([LinkDecor.ARROW_AND_CIRCLE, LinkDecor.CIRCLE_CROSS]);
-
-/** The decor a `LinkType` side carries as the token `SvekEdge.ts` resolves: the plain arrow and the token-less decors. */
-function decorToken(decor: LinkDecor, arrow: string, link: Link): string | undefined {
+// Code review: a decor travels by name, and `byName` draws nothing for a name IS_FILL lacks.
+// Revisit if LinkDecor gains a member.
+/** The decor a `LinkType` side carries as the token `SvekEdge.ts` resolves: the arrow's own, any other by its name. */
+function decorToken(decor: LinkDecor, arrow: string): string | undefined {
   if (decor === LinkDecor.NONE) return undefined;
-  if (decor === LinkDecor.ARROW) return arrow;
-  if (TOKENLESS_DECORS.has(decor)) return decor;
-  throw new UnportedError(`link decor ${String(decor)} on ${link.getUid()}`);
+  return decor === LinkDecor.ARROW ? arrow : decor;
 }
 
 function decorFields(link: Link): Partial<SvekEdgeInput> {
   const linkType = link.getType();
-  const tailDecor = decorToken(linkType.getDecor2(), TAIL_ARROW_TOKEN, link);
-  const headDecor = decorToken(linkType.getDecor1(), HEAD_ARROW_TOKEN, link);
+  const tailDecor = decorToken(linkType.getDecor2(), TAIL_ARROW_TOKEN);
+  const headDecor = decorToken(linkType.getDecor1(), HEAD_ARROW_TOKEN);
   return { ...(tailDecor === undefined ? {} : { tailDecor }), ...(headDecor === undefined ? {} : { headDecor }) };
 }
 
-/** `LinkMiddleDecor` as the lowercase `MiddleDecor` `SvekEdgeInput` carries; `undefined` for `NONE`. */
-function middleDecorOf(link: Link): MiddleDecor | undefined {
-  const decor = link.getType().getMiddleDecor();
-  if (decor === LinkMiddleDecor.NONE) return undefined;
-  if (decor === LinkMiddleDecor.SUBSET) return 'subset';
-  if (decor === LinkMiddleDecor.SUPERSET) return 'superset';
-  throw new UnportedError(`link middle decor ${String(decor)}`);
-}
+/** `LinkMiddleDecor` under the spelling `SvekEdgeInput` carries; `NONE` has none. */
+const MIDDLE_DECORS: Readonly<Record<LinkMiddleDecor, MiddleDecor | undefined>> = {
+  [LinkMiddleDecor.NONE]: undefined,
+  [LinkMiddleDecor.CIRCLE]: 'circle',
+  [LinkMiddleDecor.CIRCLE_CIRCLED]: 'circleCircled',
+  [LinkMiddleDecor.CIRCLE_CIRCLED1]: 'circleCircled1',
+  [LinkMiddleDecor.CIRCLE_CIRCLED2]: 'circleCircled2',
+  [LinkMiddleDecor.SUBSET]: 'subset',
+  [LinkMiddleDecor.SUPERSET]: 'superset',
+};
 
-/** The decor drawn at the path's middle (`MiddleFactorySubset` reads neither colour). @see SvekEdge.java:982-990 */
-function middleDecorFields(link: Link, backgroundColor: Paint): Partial<SvekEdgeInput> {
-  const decor = middleDecorOf(link);
+/** `ColorParam.arrowLollipop`. @see ColorParam.java:71 */
+const COLOR_PARAM_ARROW_LOLLIPOP = 'arrowLollipop';
+
+/**
+ * The decor drawn at the path's middle, filled with `arrowLollipopColor`, else the background.
+ * @see SvekEdge.java:266-268, 1007-1013
+ */
+function middleDecorFields(link: Link, skinParam: SvekSkinParam, backgroundColor: Paint): Partial<SvekEdgeInput> {
+  const decor = MIDDLE_DECORS[link.getType().getMiddleDecor()];
   if (decor === undefined) return {};
-  return { middleDecor: { decor, backColor: backgroundColor, diagramBackColor: backgroundColor } };
+  const lollipop = skinParamHtmlColor(skinParam, COLOR_PARAM_ARROW_LOLLIPOP);
+  const backColor = lollipop === null ? backgroundColor : lightPaintOf(lollipop);
+  return { middleDecor: { decor, backColor, diagramBackColor: backgroundColor } };
 }
 
-/** A cluster end is pulled to the cluster's magnetic border. @see SvekEdge.java:921-942, 796-802 */
+/** `link.getSupplementaryColors()`: each extra path's `LINE` colour. @see SvekEdge.java:1147-1151 */
+function supplementaryFields(link: Link): Partial<SvekEdgeInput> {
+  // Every supplementary entry is made by `colors.add(LINE, specificColor)` (WithLinkType.java:68-74), so `LINE` is set.
+  const colors = link.getSupplementaryColors().map((c) => paintOf(c.getColor(ColorType.LINE)!));
+  return colors.length === 0 ? {} : { supplementaryColors: colors };
+}
+
+/**
+ * Each end is pulled to its border: the node's (`getSvekNode1/2`), else the cluster's.
+ * @see SvekEdge.java:947-967
+ */
 function magnetFields(line: SvekEdgeLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
+  const { link, ltail, lhead } = line;
+  const magnet1 = ctx.nodeMagnetOf(link.getEntity1()) ?? (ltail === undefined ? undefined : ctx.magnetOf(ltail));
+  const magnet2 = ctx.nodeMagnetOf(link.getEntity2()) ?? (lhead === undefined ? undefined : ctx.magnetOf(lhead));
   return {
-    ...(line.ltail === undefined ? {} : { magnet1: ctx.magnetOf(line.ltail) }),
-    ...(line.lhead === undefined ? {} : { magnet2: ctx.magnetOf(line.lhead) }),
+    ...(magnet1 === undefined ? {} : { magnet1: movedWith(line, magnet1) }),
+    ...(magnet2 === undefined ? {} : { magnet2: movedWith(line, magnet2) }),
+  };
+}
+
+/**
+ * `border` asked at the line's point moved by `dx, dy`: the box it reads has moved with the pass, the solved points
+ * have not.
+ * @see SvekEdge.java:950, 954, 961, 965
+ */
+function movedWith(line: SvekEdgeLine, border: MagneticBorder): MagneticBorder {
+  return {
+    getForceAt: (position, stringBounder) => {
+      const delta = line.getDelta();
+      return border.getForceAt({ x: position.x + delta.x, y: position.y + delta.y }, stringBounder);
+    },
   };
 }
 
@@ -178,7 +214,6 @@ function magnetFields(line: SvekEdgeLine, ctx: SvekEdgeInputContext): Partial<Sv
 function endText(
   block: TextBlock | undefined,
   centre: { x: number | undefined; y: number | undefined },
-  font: FontConfiguration,
   ctx: SvekEdgeInputContext,
 ): SvekEdgeEndText | undefined {
   if (block === undefined || centre.x === undefined || centre.y === undefined) return undefined;
@@ -189,17 +224,16 @@ function endText(
     dim,
   );
   const placed = manageCollision(corner, ctx.nodes).getPosition();
-  return { text: '', block, x: placed.getX(), y: placed.getY(), font };
+  return { block, x: placed.getX(), y: placed.getY() };
 }
 
 /** Both quantifiers (`if` conditions are the second one), else the roles. @see SvekEdge.java:330-340 */
 function quantifierFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
-  const { link, texts } = line;
-  const font = cardinalityFontOf(link, ctx.diagramType, ctx.skinParam);
+  const { texts } = line;
   const tailBlock = texts.startTailText ?? texts.startTailRoleText;
   const headBlock = texts.endHeadText ?? texts.endHeadRoleText;
-  const tail = endText(tailBlock, { x: solved.tailLabelX, y: solved.tailLabelY }, font, ctx);
-  const head = endText(headBlock, { x: solved.headLabelX, y: solved.headLabelY }, font, ctx);
+  const tail = endText(tailBlock, { x: solved.tailLabelX, y: solved.tailLabelY }, ctx);
+  const head = endText(headBlock, { x: solved.headLabelX, y: solved.headLabelY }, ctx);
   return {
     ...(tail === undefined ? {} : { tailQuantifier: tail }),
     ...(head === undefined ? {} : { headQuantifier: head }),
@@ -211,21 +245,21 @@ function quantifierFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeI
  * the table corner. A `HALF_NOT_PRINTED` note's link draws no label text.
  * @see SvekEdge.java:1002-1005
  */
-function labelFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
+function labelFields(line: SvekEdgeLine, solved: SolvedLine): Partial<SvekEdgeInput> {
   const { link, texts } = line;
   const { labelText, labelDim } = texts;
   if (labelText === undefined || labelDim === undefined || solved.labelX === undefined || solved.labelY === undefined)
     return {};
   if (link.getNote()?.getStrategy() === NoteLinkStrategy.HALF_NOT_PRINTED) return {};
+  const table = labelTableOf(labelDim, texts);
   return {
     label: {
       block: labelText,
       x: solved.labelX,
       y: solved.labelY,
-      w: Math.trunc(labelDim.width),
-      h: Math.trunc(labelDim.height),
+      w: table.width,
+      h: table.height,
     },
-    labelFont: labelFontOf(link, ctx.diagramType, ctx.skinParam),
   };
 }
 
@@ -249,16 +283,16 @@ export function createSvekEdgeInput(line: SvekEdgeLine, ctx: SvekEdgeInputContex
     toUid: link.getEntity2().getUid(),
     ...(sourceLine === undefined ? {} : { sourceLine }),
     ...(url === undefined ? {} : { url: { url: url.getUrl(), tooltip: url.getTooltip() } }),
-    // `stroke` is given, so `style` is not read (`SvekEdge.ts#drawU`).
-    style: 'solid',
     stroke: strokeOf(link, style, skinParam.getThickness('arrow')),
     color,
     headColor,
     backgroundColor,
     ...decorFields(link),
-    ...middleDecorFields(link, backgroundColor),
+    linkComment: { comment: link.commentForSvg().getComment(), id: link.idCommentForSvg() },
+    ...middleDecorFields(link, skinParam, backgroundColor),
+    ...supplementaryFields(link),
     ...magnetFields(line, ctx),
     ...quantifierFields(line, solved, ctx),
-    ...labelFields(line, solved, ctx),
+    ...labelFields(line, solved),
   };
 }

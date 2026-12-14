@@ -1,0 +1,10 @@
+@startuml
+swimlane #pink L1 as First
+:a;
+swimlane constructor
+:b;
+swimlane toString
+:c;
+swimlane __proto__
+:d;
+@enduml

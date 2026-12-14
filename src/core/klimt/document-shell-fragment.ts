@@ -22,7 +22,7 @@ import {
 import { UGraphicSvg } from './drawing/svg/u-graphic-svg.js';
 import { basicSvgOption } from './drawing/svg/svg-graphics.js';
 import { seedOf } from './drawing/svg/svg-seed.js';
-import type { StringBounder as DriverStringBounder } from './drawing/svg/driver-text-svg.js';
+import { driverBounderFor } from './drawing/ink-walk.js';
 import type { UDrawable } from './shape/UDrawable.js';
 import type { StringMeasurer } from '../measurer.js';
 
@@ -158,8 +158,7 @@ export function extractFlatContent(svg: string): { body: string; extraDefs: stri
  *  `shadowId`/`filterUid` from (`svg-graphics-core.ts:173-175`) -- two
  *  fragments built with two different `uid`s get two different id
  *  namespaces. Callers MUST pass a `uid` that is unique per drawable within
- *  a diagram (mirroring `renderer-uid.ts`'s per-node uid plan for the
- *  description engine) for {@link renderDrawableToFragment}'s own
+ *  a diagram (as each entity's own uid is) for {@link renderDrawableToFragment}'s own
  *  determinism guarantee to translate into cross-fragment non-collision. */
 export interface RenderDrawableToFragmentOptions {
   /** Floor dimensions for the fragment's own `UGraphicSvg` document --
@@ -192,24 +191,6 @@ export interface DrawableFragment {
   readonly extraDefs?: string;
   readonly width: number;
   readonly height: number;
-}
-
-/** Local adapter from this task's `StringMeasurer` to `UGraphicSvg.build`'s
- *  `DriverStringBounder` param -- the width-only half of the SAME
- *  dual-measurer wiring `renderer-ink-extent.ts#driverBounderFor`
- *  (description engine) and every klimt conformance test independently
- *  define for the identical reason (that module's own doc comment: "Local
- *  adapter, not a new shared module"). Kept local here rather than
- *  imported from `renderer-ink-extent.ts` because that module lives under
- *  `diagrams/description/` -- importing a diagram-engine-scoped module
- *  from this shared `core/klimt/` seam would invert the dependency
- *  direction every other diagram engine (class, state, ...) relies on. */
-function driverBounderFor(measurer: StringMeasurer): DriverStringBounder {
-  return {
-    calculateDimension(font, text) {
-      return { width: measurer.measure(text, font).width };
-    },
-  };
 }
 
 /**

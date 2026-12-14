@@ -1,0 +1,12 @@
+@startuml
+component A
+component B
+A *--> B
+A o--> B
+A +-- B
+A #-- B
+A ^-- B
+A x-- B
+A -(0- B
+A -0)- B
+@enduml

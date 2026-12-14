@@ -19,6 +19,7 @@ import {
   makeNode,
   parseInlineBody,
   parseNameSection,
+  type NameSection,
 } from './parse-helpers.js';
 import { parseBracketDeclaration } from './element-grammar.js';
 import { RE_BARE_DECORATED_DECL, RE_BARE_QUOTED_DECL } from './element-grammar-nosymbol.js';
@@ -29,8 +30,14 @@ import {
   tryKeywordAsCodeForm,
 } from './command-create-element-full.js';
 import { declareNode, nextCreationIndex, type ParseState } from './parse-state.js';
-import { enterGroupEntity } from './parse-state-entities.js';
+import { enterGroupEntity, type LeafOptions } from './parse-state-entities.js';
 import { leafDisplayName } from './namespace-groups.js';
+
+/** What `CommandPackageWithUSymbol` gives `Display.getWithNewlines` (`:193-198`): null with no CODE. */
+function groupDisplayOf({ id, rawDisplay }: NameSection): Pick<LeafOptions, 'display'> {
+  if (id.length === 0) return { display: null };
+  return rawDisplay === undefined ? {} : { display: rawDisplay };
+}
 
 /**
  * `CommandPackageWithUSymbol.java:178-180`: an anonymous container (no CODE) takes
@@ -131,7 +138,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       for (const child of parseInlineBody(match[3]!)) {
         container.children.push(child);
       }
-      declareNode(state, container);
+      declareNode(state, container, groupDisplayOf(section));
     },
   },
 
@@ -153,7 +160,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const container = makeNode(id, display, symbol, stereotype, color, tags, stereotypeSprite, { url });
       container.declaredAsGroup = true;
       if (section.naturalAlignment !== undefined) container.naturalAlignment = section.naturalAlignment;
-      enterGroupEntity(state, container);
+      enterGroupEntity(state, container, groupDisplayOf(section));
     },
   },
 

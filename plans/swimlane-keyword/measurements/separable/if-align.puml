@@ -1,0 +1,5 @@
+@startuml
+if (cc\rdddd?) then (y)
+:b;
+endif
+@enduml

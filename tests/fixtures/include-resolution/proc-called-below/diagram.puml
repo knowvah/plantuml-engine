@@ -1,0 +1,6 @@
+@startuml
+!procedure $go()
+!include c.iuml
+!endprocedure
+!include lib/a.iuml
+@enduml

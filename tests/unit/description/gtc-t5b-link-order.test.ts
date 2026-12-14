@@ -7,7 +7,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { orderLinks } from '../../../src/diagrams/description/link-order.js';
 
 const SRC = [
   '@startuml',
@@ -44,13 +43,5 @@ describe('svek link draw order', () => {
       ['lnk8', '4'],
       ['lnk11', '7'],
     ]);
-  });
-});
-
-describe('orderLinks', () => {
-  const l = (from: string, to: string) => ({ from, to });
-  it('inserts after the contiguous same-connection run of the first match', () => {
-    const ordered = orderLinks([l('a', 'b'), l('b', 'c'), l('b', 'a'), l('a', 'b'), l('c', 'b')]);
-    expect(ordered.map((x) => `${x.from}${x.to}`)).toEqual(['ab', 'ba', 'ab', 'bc', 'cb']);
   });
 });

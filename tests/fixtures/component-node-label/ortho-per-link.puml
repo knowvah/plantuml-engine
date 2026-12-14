@@ -1,0 +1,9 @@
+@startuml
+skinparam linetype ortho
+component Client
+component Server
+database DB
+Client -[node]-> Server : request / auth
+Server --> DB : query
+Client -[node]-> DB : bulk\nload
+@enduml

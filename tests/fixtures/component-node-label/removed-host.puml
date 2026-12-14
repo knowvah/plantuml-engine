@@ -1,0 +1,8 @@
+@startuml
+component A
+component B
+component C $gone
+A -[node]-> B : keeps
+C -[node]-> B : goes
+remove $gone
+@enduml

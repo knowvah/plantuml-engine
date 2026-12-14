@@ -29,6 +29,7 @@ import type { EntityImageState } from './image/EntityImageState.js';
 import { EntityImageNote } from './image/EntityImageNote.js';
 import type { InnerActivity } from './InnerActivity.js';
 import { EntityImageSynchroBar } from './image/EntityImageSynchroBar.js';
+import { EntityImageTransitionLabel } from './image/EntityImageTransitionLabel.js';
 
 /** The images this builder answers. */
 export type LegacyLeafImage =
@@ -39,6 +40,7 @@ export type LegacyLeafImage =
   | EntityImageSynchroBar
   | EntityImageNote
   | EntityImageEmptyPackage
+  | EntityImageTransitionLabel
   | EntityImageChenEntity
   | EntityImageChenRelationship
   | EntityImageChenAttribute
@@ -79,6 +81,9 @@ export function createEntityImageBlockInternal(
     return new EntityImageEmptyPackage(leaf, skinParam, portionShower);
   }
 
+  // GeneralImageBuilder.java:218-219
+  if (leafType === LeafType.STATE_TRANSITION_LABEL) return new EntityImageTransitionLabel(leaf, skinParam);
+
   // The Chen EER leaves, after `TIPS` and before the `DOMAIN` chain (GeneralImageBuilder.java:222-232).
   if (leafType === LeafType.CHEN_ENTITY) return new EntityImageChenEntity(leaf, skinParam);
 
@@ -88,5 +93,6 @@ export function createEntityImageBlockInternal(
 
   if (leafType === LeafType.CHEN_CIRCLE) return new EntityImageChenCircle(leaf, skinParam);
 
+  // #lizard forgives -- upstream's one dispatch over the leaf types, branch for branch; do-not-refactor-while-porting.
   throw new Error(`unported: GeneralImageBuilder has no image for leaf type ${String(leafType)} yet`);
 }

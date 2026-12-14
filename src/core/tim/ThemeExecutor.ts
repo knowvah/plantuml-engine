@@ -7,7 +7,7 @@
  * split `IncludeExecutor.ts` is for the include directives.
  *
  * Upstream executes the theme's lines IN PLACE, in the current context and
- * memory (`TContext.java:737-743`):
+ * memory (`TContext.java:1006-1010`):
  *
  *     final StringLocated sl = theme.readLine();
  *     if (sl == null) {
@@ -23,18 +23,20 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java#executeTheme
  */
 
-import type { JsonValue } from './expression/Token.js';
-
-/** `TContext#themeMetadata`: the executed theme's YAML header (upstream's `JsonObject`). */
-export type ThemeMetadata = Readonly<Record<string, JsonValue>>;
+import type { PathSystem } from '../nio/PathSystem.js';
 import { EaterTheme } from './EaterTheme.js';
-import type { IncludeStore } from './IncludeStore.js';
+import type { JsonValue } from './expression/Token.js';
+import { EMPTY_INCLUDE_STORE, type IncludeStore } from './IncludeStore.js';
 import type { StringLocated } from './StringLocated.js';
 import type { TContext } from './TContext.js';
 import type { TMemory } from './TMemory.js';
 
+/** `TContext#themeMetadata`: the executed theme's YAML header (upstream's `JsonObject`). */
+export type ThemeMetadata = Readonly<Record<string, JsonValue>>;
+
 export class ThemeExecutor {
-  private readonly store: IncludeStore | undefined;
+  private readonly store: IncludeStore;
+  private readonly pathSystem: () => PathSystem;
 
   /** > 0 while a theme's lines execute (a theme may `!theme` another). */
   private depth = 0;
@@ -44,20 +46,23 @@ export class ThemeExecutor {
   /** @see ~/git/plantuml/.../tim/TContext.java#themeMetadata */
   private themeMetadata: Readonly<Record<string, string>> = {};
 
-  constructor(store: IncludeStore | undefined) {
-    this.store = store;
+  /** @param pathSystem the current one: an include moves it between two `!theme` lines. */
+  constructor(store: IncludeStore | undefined, pathSystem: () => PathSystem) {
+    this.store = store ?? EMPTY_INCLUDE_STORE;
+    this.pathSystem = pathSystem;
   }
 
   /**
-   * `TContext.java:726-755`. Upstream's `theme == null` -> `No such theme`
+   * `TContext.java:977-1026`. Upstream's `theme == null` -> `No such theme`
    * branch is unreachable (`EaterTheme#getTheme` throws `Cannot load theme`
-   * first) and so is not ported; neither is the `pathSystem` swap, which
-   * installs `eater.getNewImportedFiles()` -- the very `pathSystem` it was
-   * handed (`EaterTheme.java:95-97`).
+   * first) and so is not ported. The theme FILE is looked up in the current
+   * folder, but its body runs in the caller's: the `pathSystem` swap installs
+   * `eater.getNewImportedFiles()`, which is the very `pathSystem` the eater was
+   * handed (`EaterTheme.java:103-105`), so there is nothing to port for it.
    * @throws EaterException `Cannot load theme ...` when no source resolves.
    */
   executeTheme(context: TContext, memory: TMemory, s: StringLocated): void {
-    const eater = new EaterTheme(s.getTrimmed(), this.store);
+    const eater = new EaterTheme(s.getTrimmed(), this.store, this.pathSystem());
     eater.analyze(context, memory);
     const theme = eater.getTheme();
     // The DOCUMENT's theme only: a theme that itself says `!theme` (C4_united

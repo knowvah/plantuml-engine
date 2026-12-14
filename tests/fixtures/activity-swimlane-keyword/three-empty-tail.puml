@@ -1,0 +1,14 @@
+@startuml
+swimlane P1
+swimlane P2
+swimlane P3
+if (m?) then (yes)
+  fork
+  :T 1;
+  fork again
+    :T 2;
+  end fork
+else (no)
+  :T 1;
+endif
+@enduml

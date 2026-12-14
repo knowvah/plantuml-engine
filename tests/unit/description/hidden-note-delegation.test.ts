@@ -8,9 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { DescriptionDiagramAST } from '../../../src/diagrams/description/ast.js';
-// cmde T8: the sets are core's answers through the projection (`description-visibility.ts`); the port's
-// `effectiveHiddenIds`/`effectiveRemovedIds`/`isNoteWithSingleLinkAttachedTo` copies are retired.
-import { hiddenNodeIds, removedNodeIds } from '../../../src/diagrams/description/description-visibility.js';
+import { hiddenNodeIds, removedNodeIds } from '../../helpers/description-visibility.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { descriptionAst } from './parse-description-ast.js';
 

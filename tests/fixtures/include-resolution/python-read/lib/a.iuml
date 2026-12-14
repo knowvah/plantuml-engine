@@ -1,0 +1,3 @@
+!python
+emit("participant " + puml.read("t.txt").strip())
+!endpy

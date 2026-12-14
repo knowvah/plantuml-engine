@@ -1,6 +1,6 @@
 /**
  * Resolving a `<bundle/thing>` include target to its CONTENT, for the prefetch
- * walk's third channel (`include-resolver.ts#prefetchInner`).
+ * walk's third channel (`include-prefetch-walk.ts#bundledContent`).
  *
  * Two steps, both here:
  *   1. Walk the alias chain to its terminus ({@link bundlesFor}) --
@@ -101,7 +101,7 @@ export async function stdlibContentFor(
   source: string,
   extraSpriteNames: readonly string[] | undefined,
 ): Promise<string | undefined> {
-  // No `/` resolves to nothing upstream (Stdlib.java:101-102) -- checked
+  // No `/` resolves to nothing upstream (Stdlib.java:101-103) -- checked
   // before any chunk load, so a malformed target costs nothing.
   const split = splitStdlibPath(stdlibPath);
   if (split === undefined) return undefined;

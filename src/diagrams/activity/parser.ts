@@ -19,7 +19,7 @@ import { createSpriteRegistry } from '../../core/sprite-commands.js';
 import type { ParseRefusal } from '../../core/parse-refusal.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import type { ActivityDiagramAST } from './ast.js';
-import { parseNodes, swimlaneDisplaysOf } from './node-dispatch.js';
+import { parseNodes } from './node-dispatch.js';
 import { isRefusal, type ParseContext } from './dispatch-support.js';
 
 // ---------------------------------------------------------------------------
@@ -108,6 +108,7 @@ export function parseActivity(block: UmlSource, options?: ParseOptions): Activit
     currentSwimlane: undefined,
     swimlaneStrategy: undefined,
     swimlaneColors: new Map(),
+    swimlaneDisplays: new Map(),
     annotations: createAnnotations(),
     sprites: createSpriteRegistry(internalSprites, internalEmoji),
     // D12/T1p-b: one `Pragma` instance per diagram, mirroring
@@ -125,8 +126,8 @@ export function parseActivity(block: UmlSource, options?: ParseOptions): Activit
   return {
     nodes: result.nodes,
     swimlanes: ctx.swimlanes,
-    ...(ctx.swimlaneColors.size > 0 ? { swimlaneColors: Object.fromEntries(ctx.swimlaneColors) } : {}),
-    ...displaysSpread(swimlaneDisplaysOf(ctx)),
+    ...(ctx.swimlaneColors.size > 0 ? { swimlaneColors: laneRecord(ctx.swimlaneColors) } : {}),
+    ...(ctx.swimlaneDisplays.size > 0 ? { swimlaneDisplays: laneRecord(ctx.swimlaneDisplays) } : {}),
     annotations: ctx.annotations,
     sprites: ctx.sprites,
     pragma: ctx.pragma,
@@ -135,7 +136,8 @@ export function parseActivity(block: UmlSource, options?: ParseOptions): Activit
   };
 }
 
-/** `|name|LABEL` displays onto the AST, absent when no lane carries one. */
-function displaysSpread(displays: ReadonlyMap<string, string>): { swimlaneDisplays?: Record<string, string> } {
-  return displays.size > 0 ? { swimlaneDisplays: Object.fromEntries(displays) } : {};
+/** `byLane` as an AST record. It has no prototype, because layout reads it by lane name, and a lane may be called
+ *  `constructor` or `toString`. */
+function laneRecord(byLane: ReadonlyMap<string, string>): Record<string, string> {
+  return Object.assign(Object.create(null) as Record<string, string>, Object.fromEntries(byLane));
 }

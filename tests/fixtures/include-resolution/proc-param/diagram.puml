@@ -1,0 +1,6 @@
+@startuml
+!procedure $inc($file)
+!include $file
+!endprocedure
+$inc("a.iuml")
+@enduml

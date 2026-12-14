@@ -7,11 +7,7 @@
  * Precision (`decimals`) is always threaded in by the caller (ADR-2) — this
  * module never applies a default or a scale factor itself.
  *
- * A leaf module: no imports from klimt or any diagram engine. T8 collapsed
- * `number-format.ts`'s duplicate `javaFixed4`/`trimTrailingZeros` rounding
- * into this module (ADR-3, single shared rules module) — `number-format.ts`
- * is now a thin re-export shim over this file, kept only for its handful of
- * pre-existing bare-side-effect importers.
+ * A leaf module: no imports from klimt or any diagram engine.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/SvgGraphics.java
  */
@@ -86,16 +82,20 @@ export function javaFixedN(x: number, decimals: number): string {
 
 /**
  * Trims the trailing zeros (and the decimal point itself, if nothing
- * follows it) off a `%.<n>f`-formatted numeric string.
- * @see .../klimt/drawing/svg/SvgGraphics.java#trimZeros
+ * follows it) off a `%.<n>f`-formatted numeric string. A negative value
+ * that rounds to zero gives `0`, not `-0`, with or without a decimal point.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/StringUtils.java#trimZeros (:627-645, b066ee08)
  */
 export function trimZeros(s: string): string {
   const dot = s.indexOf('.');
-  if (dot < 0) return s;
-  let end = s.length - 1;
-  while (end > dot && s[end] === '0') end--;
-  if (end === dot) end--;
-  return s.slice(0, end + 1);
+  let trimmed = s;
+  if (dot >= 0) {
+    let end = s.length - 1;
+    while (end > dot && s[end] === '0') end--;
+    if (end === dot) end--;
+    trimmed = s.slice(0, end + 1);
+  }
+  return trimmed === '-0' ? '0' : trimmed;
 }
 
 /**
@@ -110,9 +110,11 @@ let deferredFormat = false;
  * Formats a coordinate/length value at `decimals` places. `x === 0` short-
  * circuits to `"0"` (upstream keeps this even though the general path would
  * also reduce to `"0"`, matching upstream's own short-circuit exactly).
- * Does NOT apply a scale factor — upstream's `format(double)` multiplies by
- * `option.getScale()` before this step; that is the emitter's job.
- * @see .../klimt/drawing/svg/SvgGraphics.java#format
+ * Does NOT apply a scale factor — upstream's `SvgGraphics#format` multiplies
+ * by `option.getScale()` before this step (`SvgGraphics.java:482-484`); that
+ * is the emitter's job. Upstream's int fast path is not ported: its output is
+ * the same (`StringUtilsTest.java#test_formatDecimal_matchesReference`).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/StringUtils.java#formatDecimal (:517-558, b066ee08)
  */
 export function formatDecimal(x: number, decimals: number): string {
   if (x === 0) return '0';
@@ -133,8 +135,8 @@ export function formatDecimal(x: number, decimals: number): string {
  * `decimals`, when `defer` is true.
  *
  * Upstream formats a coordinate ONCE, after the document scale:
- * `SvgGraphics#format` is `String.format("%.3f", xx * option.getScale())`
- * (`klimt/drawing/svg/SvgGraphics.java:468-475`), the scale being the
+ * `SvgGraphics#format` is `formatDecimal(xx * option.getScale(), …)`
+ * (`klimt/drawing/svg/SvgGraphics.java:482-484`), the scale being the
  * `UGraphic`'s own (`TextBlockExporter.java:165-169`). This port composes a
  * scaled document as strings and only learns the factor after chrome has
  * composed (`TextBlockExporter#computeScaleFactor` reads the chrome-included

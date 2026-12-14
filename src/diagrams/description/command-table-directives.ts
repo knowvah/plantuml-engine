@@ -8,6 +8,9 @@
  * line cap; order preserved (spread first in COMMANDS).
  */
 
+import { Rankdir } from '../../core/klimt/geom/Rankdir.js';
+import { all, byStereotype } from '../../core/abel/EntityGenderUtils.js';
+import { EntityPortion, getEntityPortion } from '../../core/abel/EntityPortion.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import type { Command } from './command-table-types.js';
 import { startNewPage } from './parse-state.js';
@@ -28,7 +31,7 @@ import type { ParseState } from './parse-state.js';
 const RE_SKINPARAM_LINETYPE = new RegExp('^skinparam\\s+linetype\\s+(ortho|polyline)\\b', 'i');
 /** `left to right direction` — CommandRankDir.java sets skinparam Rankdir=LR. */
 const RE_LEFT_TO_RIGHT_DIRECTION = /^left\s+to\s+right\s+direction\b/i;
-/** `top to bottom direction` — explicit no-op; TB is already the default. */
+/** `top to bottom direction` — the default, so it only undoes a `left to right direction` above it. */
 const RE_TOP_TO_BOTTOM_DIRECTION = /^top\s+to\s+bottom\s+direction\b/i;
 /** `set separator <sep>` / `set namespaceseparator <sep>`
  *  (CommandNamespaceSeparator.java:58-69) — SEPARATOR is `(?:none|null)` or
@@ -99,6 +102,15 @@ function endGroup(state: ParseState): void {
   d.endGroup();
 }
 
+/** `svgsize` sets the skin param in place of the pragma, which nothing here reads. @see CommandPragma.java:110-114 */
+const SVG_SIZE = 'svgsize';
+
+/** `system.getPragma().define(name, value)`, the name lower-cased. @see CommandPragma.java:108, 116 */
+function definePragma(state: ParseState, name: string, value: string | undefined): void {
+  const key = name.toLowerCase();
+  if (key !== SVG_SIZE) state.diagram.getPragma().define(key, value ?? null);
+}
+
 export const DIRECTIVE_COMMANDS: readonly Command[] = [
   // 1. Comment lines
   {
@@ -118,19 +130,20 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   },
 
   // 2. Direction directives — must precede the general ignore rule (3) since
-  //    both patterns would otherwise match. left-to-right sets skinparam
-  //    Rankdir=LR (CommandRankDir.java); top-to-bottom is an explicit no-op
-  //    because top-to-bottom is already our unset default.
+  //    both patterns would otherwise match. each sets the skin param's
+  //    rankdir, so the last one wins (CommandRankDir.java:77-81).
   {
     pattern: RE_LEFT_TO_RIGHT_DIRECTION,
     execute(state) {
       state.ast.rankdir = 'LR';
+      state.diagram.getSkinParam().setRankdir(Rankdir.LEFT_TO_RIGHT);
     },
   },
   {
     pattern: RE_TOP_TO_BOTTOM_DIRECTION,
-    execute() {
-      /* explicit TB is the default; no-op */
+    execute(state) {
+      delete state.ast.rankdir;
+      state.diagram.getSkinParam().setRankdir(Rankdir.TOP_TO_BOTTOM);
     },
   },
 
@@ -162,15 +175,11 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
 
   // 2e. `!pragma kermor on` (skin/PragmaKey.java:55) -- svek's alternate
   //     cluster/note DOT-emission path (ClusterDotStringKermor.java,
-  //     Cluster.java:595-609). See ast.ts's `kermor` field doc + the
-  //     description-dot-100 decision journal (I2) for the full mechanism.
-  //     Must precede rule 3 (the general skinparam|hide|show ignore) -- the
-  //     `!pragma` verb overlaps no other rule, but is placed with its
-  //     sibling directives for readability.
+  //     Cluster.java:598-612). The diagram's pragma is the one record of it.
   {
-    pattern: /^!pragma\s+kermor\s+on\s*$/i,
-    execute(state) {
-      state.ast.kermor = true;
+    pattern: /^!pragma\s+kermor(?:\s+(.*))?$/i,
+    execute(state, match) {
+      definePragma(state, 'kermor', match[1]);
     },
   },
 
@@ -178,6 +187,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   {
     pattern: /^!pragma\s+svginteractive(?:\s+(\S+))?\s*$/i,
     execute(state, match) {
+      definePragma(state, 'svginteractive', match[1]);
       const value = match[1]?.toLowerCase();
       state.ast.svgInteractive = value === 'true' || value === 'on';
     },
@@ -187,6 +197,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   {
     pattern: /^!pragma\s+layout\s+smetana\s*$/i,
     execute(state) {
+      definePragma(state, 'layout', 'smetana');
       state.ast.smetanaDrawOrder = true;
     },
   },
@@ -200,6 +211,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   {
     pattern: /^!pragma\s+layout\s+elk\s*$/i,
     execute(state) {
+      definePragma(state, 'layout', 'elk');
       state.ast.layoutEngine = 'elk';
     },
   },
@@ -221,20 +233,15 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   //      `!pragma graphattributes ...` / `!pragma aspect 2,5` / `!pragma
   //      layout elk` are all real, universally-registered Commands upstream
   //      accepts -- newly refused once unrecognised lines stopped being
-  //      silently dropped. No-op body, same precedent as state/
-  //      state-commands.ts rule 3a: `!pragma`'s only non-storage side
-  //      effects (svgsize, `layout smetana/elk/vizjs` selection) have no
-  //      representation in `DescriptionDiagramAST` -- this port has one
-  //      layout engine (dot-engine, CLAUDE.md ruling 2026-08-09). Must
-  //      follow rule 2e (kermor) -- `!pragma kermor on` is more specific
-  //      and sets a real AST field; this general rule is the fallback for
-  //      every OTHER pragma name.
+  //      silently dropped. It defines the pragma on the core diagram, as state-commands.ts
+  //      rule 3a does. Must follow the rules above, which also set an AST field:
+  //      this one is the fallback for every OTHER pragma name.
   // @see ~/git/plantuml/.../command/CommandPragma.java:60-69
   // @see ~/git/plantuml/.../command/CommonCommands.java:63
   {
-    pattern: /^!pragma\s+[A-Za-z_][A-Za-z_0-9]*(?:\s+.*)?$/,
-    execute() {
-      /* ignored -- see rule 2e2's doc comment */
+    pattern: /^!pragma\s+([A-Za-z_][A-Za-z_0-9]*)(?:\s+(.*))?$/,
+    execute(state, match) {
+      definePragma(state, match[1]!, match[2]);
     },
   },
 
@@ -267,20 +274,21 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     },
   },
 
-  // 2g. `hide|show [<<label>>] stereotype` (mission G1 I-hideshow) --
-  //     PORTION === STEREOTYPE only; every other PORTION keyword
-  //     (members/attributes/fields/methods/circles/circled) matches here
-  //     too but is a documented no-op (ledger.md I-hideshow) -- this port
-  //     has no field/member/circled-character rendering subsystem for
-  //     description diagrams at all, so filtering that portion can never
-  //     be observed regardless of whether it is "implemented". Must
-  //     precede rule 2h (RE_HIDE_SHOW_ENTITY's doc comment explains why).
+  // 2g. `hide|show [<<label>>] PORTION` (CommandHideShowByGender.java:181-225).
+  //     The core diagram takes every portion; the AST keeps the stereotype
+  //     rules only, the one portion description's drawing reads (ledger.md
+  //     I-hideshow). Must precede rule 2h (RE_HIDE_SHOW_ENTITY's doc comment
+  //     explains why).
   {
     pattern: RE_HIDE_SHOW_PORTION,
     execute(state, match) {
-      const portion = match[3]!.toLowerCase();
-      if (!portion.startsWith('ste')) return;
       const show = match[1]!.toLowerCase() === 'show';
+      const gender = match[2] === undefined ? all() : byStereotype(`<<${match[2]}>>`);
+      const portion = getEntityPortion(match[3]!);
+      // `diagram.hideOrShow(gender, portion, show)` (CommandHideShowByGender.java:223): read by the core cluster
+      // header.
+      state.diagram.hideOrShow(gender, portion, show);
+      if (portion !== EntityPortion.STEREOTYPE) return;
       // GENDER `\<\<.*\>\>` is compared verbatim against the label
       // (CucaDiagram.java:608-616 `gender.equals(label)`), so no trim.
       const pattern = match[2];
@@ -293,9 +301,8 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
 
   // 2h. `hide|show <id|$tag|*|<<stereotype>>>` (mission G1 I-hideshow) --
   //     whole-entity draw-time visibility (CommandHideShow2.java). A LAZY
-  //     rule list (description-visibility.ts#hiddenNodeIds's own doc
-  //     comment explains why, unlike remove/restore's parse-time-
-  //     incremental marker below).
+  //     rule list (core `Entity#isHidden` folds it when asked, unlike
+  //     remove/restore's parse-time-incremental marker below).
   {
     pattern: RE_HIDE_SHOW_ENTITY,
     execute(state, match) {
@@ -355,7 +362,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
 
   // 3b. `remove|restore <id|$tag|*>` — CommandRemoveRestore.java. A LAZY
   //     marker (upstream isRemoved evaluates at print time): the note
-  //     cascade + filtering happen in layout via description-visibility.ts#removedNodeIds (core Entity#isRemoved).
+  //     cascade and the filtering are core `Entity#isRemoved`'s.
   {
     pattern: /^(remove|restore)\s+(\S+)\s*$/i,
     execute(state, match) {
@@ -383,7 +390,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   //     visible container (CommandTogether.java). A transparent frame:
   //     children fall through to the enclosing container's array and the
   //     closing `}` pops it like any block; cdd3-T18 records its members
-  //     for svek's `clusterNtK` subgraph (`./together.ts`).
+  //     for svek's `clusterNtK` subgraph (core `svek-togethers.ts`).
   {
     pattern: /^together\s*\{\s*$/i,
     execute(state) {

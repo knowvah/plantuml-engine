@@ -37,7 +37,8 @@ import { trin } from '../../string-utils-trim.js';
  * deprecated upstream itself, per its own name). Every other LinkDecor
  * is reachable and mapped below. `ARROW_AND_CIRCLE` and `CIRCLE_CROSS`
  * (a state link's `-->o` and `x-->`) are built from the parsed `LinkType`,
- * and reach the drawing half by name (`lookupDecors1`, ssd T9).
+ * and reach the drawing half by name (`lookupDecors1`, ssd T9), as does every
+ * other decor of a real `LinkType` (dsd T13).
  *
  * `EXTENDS` always resolves via `LinkDecor.getExtremityFactoryComplete`
  * (`ExtremityFactoryTriangle(null, 18, 6, 18)`), not
@@ -161,29 +162,27 @@ const DECORS2: Record<string, LinkDecorName> = {
 };
 
 /**
- * Port-only: the decors with no token (`decors1`/`decors2` null, `LinkDecor.java:88,96`) travel to the drawing half
- * under their own name, as `svek-edge-input.ts#decorToken` writes them. No link syntax token is an upper-case word.
+ * Port-only: a decor read off a real `LinkType` travels to the drawing half under its own name, as
+ * `svek-edge-input.ts#decorToken` writes it. No link syntax token is an upper-case word.
  */
-const TOKENLESS: readonly LinkDecorName[] = ['ARROW_AND_CIRCLE', 'CIRCLE_CROSS'];
-
-function tokenless(token: string): LinkDecorName | undefined {
-  return TOKENLESS.find((name) => name === token);
+function byName(token: string): LinkDecorName | undefined {
+  return Object.hasOwn(IS_FILL, token) ? (token as LinkDecorName) : undefined;
 }
 
 /** `LinkDecor.lookupDecors1(s)` — `StringUtils.trin(s)` then
  *  table lookup, `NONE` (`undefined` here) on no match or an
- *  empty/absent token; a token-less decor by its name. */
+ *  empty/absent token; a decor of a `LinkType` by its name. */
 export function lookupDecors1(token: string | undefined): LinkDecorName | undefined {
   if (token === undefined) return undefined;
   const trimmed = trin(token);
-  return DECORS1[trimmed] ?? tokenless(trimmed);
+  return DECORS1[trimmed] ?? byName(trimmed);
 }
 
 /** `LinkDecor.lookupDecors2(s)` — see {@link lookupDecors1}. */
 export function lookupDecors2(token: string | undefined): LinkDecorName | undefined {
   if (token === undefined) return undefined;
   const trimmed = trin(token);
-  return DECORS2[trimmed] ?? tokenless(trimmed);
+  return DECORS2[trimmed] ?? byName(trimmed);
 }
 
 export function isFillDecor(name: LinkDecorName): boolean {

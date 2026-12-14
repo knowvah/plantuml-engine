@@ -13,12 +13,11 @@
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Link } from '../../core/abel/Link.js';
 import type { Together } from '../../core/abel/Together.js';
-import type { LineLocation } from '../../core/tim/LineLocation.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { AbstractClassOrObjectDiagram } from '../../core/objectdiagram/AbstractClassOrObjectDiagram.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
-import { SkinParamFresh } from '../../core/skin/SkinParamFresh.js';
+import { createSpriteRegistry } from '../../core/sprite-registry.js';
 import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -274,15 +273,6 @@ export class ClassDiagram extends AbstractClassOrObjectDiagram {
   }
 
   /**
-   * Public here because the projection runs `getTextBlock`'s first line, which the svek driver owns upstream
-   * (`net/atmp/CucaDiagram.java:464`); the state precedent widens it the same way.
-   * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:325-336
-   */
-  override eventuallyBuildPhantomGroups(location: LineLocation | undefined): void {
-    super.eventuallyBuildPhantomGroups(location);
-  }
-
-  /**
    * Every link sharing its ends with a length-1 link becomes length 1 (`Link#setLength`, in place); packs the packages
    * when `!pragma useIntermediatePackages false`; applies the single strategy. `super.checkFinalError()` is
    * `AbstractDiagram`'s `null` (`AbstractDiagram.java:162-164`).
@@ -338,7 +328,12 @@ export function createClassDiagram(
   previous?: Previous,
   dispatch: StyleDispatch = createStyleDispatch({}),
 ): ClassDiagram {
-  const skinParam = new ClassSkinParam(new SkinParamFresh(undefined, preprocessing.getOptions()), dispatch);
+  const skinParam = new ClassSkinParam({
+    style: dispatch.style,
+    skinparam: dispatch.skinparam,
+    sprites: createSpriteRegistry(),
+    options: preprocessing.getOptions(),
+  });
   return new ClassDiagram(source, previous, preprocessing, skinParam);
 }
 

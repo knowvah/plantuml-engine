@@ -27,7 +27,7 @@
  * bundle, exactly as `packages/stdlib/generated/bootstrap.js` ships them.
  *
  * @see ../../src/core/stdlib-content.ts -- `stdlibContentFor`
- * @see ../../src/core/include-resolver.ts -- `PrefetchWalk`
+ * @see ../../src/core/include-prefetch-walk.ts -- `Walk`
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

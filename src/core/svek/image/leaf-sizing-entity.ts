@@ -63,7 +63,7 @@ const SIZING_PLACEHOLDER_COLOR = '#000000';
  * Deliberately NOT sharing `makeAtomImageResolverFor` wholesale: its
  * monochrome branch rasterizes a PNG, work sizing has no use for (`href` is
  * never read for a `kind: 'image'` box) and would only cost CPU during
- * every sizing pass -- so monochrome/unresolved sprites keep today's
+ * every sizing pass -- so monochrome sprites keep the
  * `href: ''` declared-box fallback. Verified back to widened 0.
  *
  * SI15 T6: that fallback DOES now carry `rasterWidth`/`rasterHeight` --
@@ -87,7 +87,10 @@ export function sizingAtomImageResolverFor(
     const dims = measureInlineAtom(atom, sprites, font.size);
     if (atom.kind === 'sprite') {
       const reg = sprites?.get(atom.name);
-      if (reg?.svg !== undefined)
+      // `StripeSimple.java:228-236`: a name the container does not hold adds no atom, as the render-time resolver
+      // answers.
+      if (reg === undefined) return undefined;
+      if (reg.svg !== undefined)
         return resolveSvgSpriteAtom(atom, reg.svg, sprites!, font, undefined, reg.parser, stringBounder);
     }
     // SI15 T6: raster dims now reach the sizing path too -- a monochrome
@@ -102,17 +105,10 @@ export function sizingAtomImageResolverFor(
     // unchanged (never read for a `kind: 'image'` box, D9's sizer/renderer
     // split).
     //
-    // Gated on a REAL raster backing (ADR-1's own wording): an unresolvable
-    // sprite name measures 0x0, and attaching raster dims there would make
-    // `Footprint` fit against `round(0) - 1 = -1` -- a negative-extent
-    // corner upstream can never produce (`StripeSimple.addSprite` skips
-    // unknown names entirely, so no upstream `UImage` ever wraps a 0-size
-    // raster). The render-time resolver has the same guard structurally:
-    // `resolveSpriteAtom` returns `undefined` for an unknown name.
-    const rasterBacked =
-      ((atom.kind === 'sprite' && sprites?.get(atom.name) !== undefined) || atom.kind === 'img') &&
-      dims.width > 0 &&
-      dims.height > 0;
+    // Only a REAL raster backing carries raster dims (ADR-1's own wording): on a
+    // 0x0 box `Footprint` would fit against `round(0) - 1 = -1`, a
+    // negative-extent corner upstream can never produce.
+    const rasterBacked = atom.kind !== 'openiconic' && dims.width > 0 && dims.height > 0;
     if (!rasterBacked) return { kind: 'image', href: '', width: dims.width, height: dims.height };
     return {
       kind: 'image',
@@ -219,7 +215,7 @@ function sizingPaint(
  * Deliberately NOT threaded (verified draw-only, or out of write-set):
  * `forecolor`/`backcolor` (`SIZING_PLACEHOLDER_COLOR`), `roundCorner`/
  * `diagonalCorner`, the per-element `deltaShadow` override (still needs its
- * own `ClassifyCtx` resolver and its own fixture -- `planning/
+ * own `LeafSizingCtx` resolver and its own fixture -- `planning/
  * sizer-renderer-parity.md`'s `Shadowing` GAP row), `links`/`hexagonPolygon`,
  * and `fixCircleLabelOverlapping` (only feeds `resolveShapeType`, never
  * `calculateDimensionSlow`).
@@ -372,7 +368,7 @@ export function measureEntityLeaf(
  * `EntityImageDescription#getShield` (`EntityImageDescription.java:239-262`),
  * built from the SAME sizing-time instance {@link measureEntityLeaf} sizes.
  * `links` is empty: the caller has already applied `getShield`'s three link
- * guards (`layout-helpers-shape-endpoint.ts#isInterfaceShielded`), so only
+ * guards (`description-leaf-image.ts`), so only
  * the `hideText` guard and the dimension math remain to run here.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDescription.java:239-262
  */

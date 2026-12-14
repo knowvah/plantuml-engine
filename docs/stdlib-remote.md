@@ -31,9 +31,9 @@ network round-trip — exists for exactly one package:
 | Package | Eager bindings | Remote-only bindings |
 | --- | --- | --- |
 | `@knowvah/plantuml-stdlib` | `c4`, `archimate`, `cloudinsight`, `cloudogu`, `bootstrap`, `bootstrap1_13_1` | — |
-| `@knowvah/plantuml-stdlib-aws` | — (removed SI12) | `awslib14Remote`, `awslibRemote` |
+| `@knowvah/plantuml-stdlib-aws` | — (removed SI12) | `awslib14Remote`, `awslibRemote`, `awsRemote` |
 | `@knowvah/plantuml-stdlib-tupadr3` | — (removed SI12) | `tupadr3Remote` |
-| `@knowvah/plantuml-stdlib-all` | re-exports `stdlib`'s six eager bindings above | re-exports the three remote manifests above |
+| `@knowvah/plantuml-stdlib-all` | re-exports `stdlib`'s six eager bindings above | re-exports the four remote manifests above |
 
 **Why:** `-aws` and `-tupadr3` used to ship each bundle's content **twice** —
 an eager inlined `BundleData` module carrying every `.puml` file's text, AND
@@ -56,18 +56,23 @@ Measured unpacked size after the removal (`npm pack --dry-run --json`,
 - `@knowvah/plantuml-stdlib-tupadr3` — **20,292,674 B** (6,858 files); down
   from the 40.8 MB figure above.
 
+`-aws` has grown since. It now also ships the legacy `aws` (v1) library, whose
+sprites are 113.7 MB of hex text, and measures **122,223,074 B** (2,220 files)
+unpacked, a 7.2 MB download (`npm pack --dry-run --json`, 2026-12-13). Nothing
+loads that much: a diagram fetches one file per include.
+
 `assets/` still ships in **every** `@knowvah/plantuml-stdlib*` package — that
 does not change. The pinned-CDN recipe below resolves `baseUrl` against the
 published tarball's `assets/` directory, and SI11b's per-sprite loading reads
 the same tree.
 
-`awslib14Remote`, `awslibRemote`, and `tupadr3Remote` are **manifests**, not
-bundles — `{ key: path }` maps with no `.puml` content. Registering a bare
+`awslib14Remote`, `awslibRemote`, `awsRemote`, and `tupadr3Remote` are
+**manifests**, not bundles — `{ key: path }` maps with no `.puml` content. Registering a bare
 manifest does nothing useful; each one needs a `baseUrl` (wrapped with
 `remoteStdlib()`, see the recipes below) before it resolves anything.
 `@knowvah/plantuml-stdlib-all`'s "one call registers everything" claim is
 therefore **conditional**: the six `stdlib` bindings register directly, the
-three remote manifests do not.
+four remote manifests do not.
 
 ## Recipe: self-hosted assets
 
@@ -100,12 +105,9 @@ await render(source, { stdlibRegistry: registry });
 `stdlibRegistry` and `render` are both exported from `plantuml-engine`, and
 `stdlibRegistry`'s result is a valid `RenderOptions.stdlibRegistry`.
 
-**Publish status:** the `.remote` subpaths above exist in-repo today but
-`npm publish` for the `@knowvah/plantuml-stdlib-*` packages is a separate,
-maintainer-gated step (mission SI5b) that has not happened yet — you cannot
-`npm install` them from the registry today. Until they're published, build
-against the in-repo package source, or use the "hand-built manifest" recipe
-below with your own copy of the manifest JSON.
+**Publish status:** the `@knowvah/plantuml-stdlib*` packages are on npm.
+`@knowvah/plantuml-stdlib-aws/aws.remote` is not in 0.4.0 (2026-12-12) or
+earlier.
 
 This keeps the library's "offline unless you opt in" guarantee literally
 true: no request leaves the process until you configure a `baseUrl` you
@@ -167,9 +169,10 @@ const includeStore = await prepareIncludeStore(source, { stdlibRegistry: registr
 const svg = renderSync(source, { includeStore });
 ```
 
-The same pattern covers `awslib14Remote` / `awslibRemote` from
+The same pattern covers `awslib14Remote` / `awslibRemote` (files under
+`assets/awslib14/`) and `awsRemote` (`assets/aws/`) from
 `@knowvah/plantuml-stdlib-aws` — swap the manifest import, the package name
-in `require.resolve`, and the `assets/awslib14/` path.
+in `require.resolve`, and the `assets/` path.
 
 This never opens a socket: `fsFetcher` reads `node:fs` off the package's
 vendored `assets/` directory, and the fake `local://` `baseUrl` is only ever
@@ -178,11 +181,8 @@ passed to that fetcher, never to a network client. It only works where
 DOM) regardless of how a consumer configures the fetcher — the filesystem
 access lives entirely in `fsFetcher`, outside the library.
 
-**Publish status:** as above, these packages are not yet on the npm registry
-(SI5b), so `require.resolve` against a real `node_modules` install doesn't
-work today either — build against the in-repo package source
-(`packages/stdlib-tupadr3/generated/`, `packages/stdlib-tupadr3/assets/tupadr3/`)
-until they're published.
+`require.resolve` needs the package installed from npm (see "Publish status"
+above).
 
 ## Recipe: pinned CDN
 
@@ -192,7 +192,7 @@ You may point `baseUrl` at a third-party CDN (jsDelivr, unpkg) yourself,
 ```ts
 const tupadr3 = remoteStdlib({
   manifest: tupadr3Remote,
-  baseUrl: 'https://cdn.jsdelivr.net/npm/@knowvah/plantuml-stdlib-tupadr3@1.4.0/assets/tupadr3/',
+  baseUrl: 'https://cdn.jsdelivr.net/npm/@knowvah/plantuml-stdlib-tupadr3@0.4.0/assets/tupadr3/',
 });
 ```
 
@@ -202,6 +202,8 @@ resolution simply never fires (the bundle isn't registered, or `resolve()`
 returns `undefined`, exactly as if the bundle were absent). Pin the version
 in the URL; an unpinned `@latest`-style URL means your rendered output can
 silently change out from under you when the upstream package publishes.
+jsDelivr serves npm packages up to 150 MB; `@knowvah/plantuml-stdlib-aws` is
+about 122 MB, and a test keeps it under 140 MiB.
 
 ## Recipe: hand-built manifest (no `@knowvah/plantuml-stdlib*` package)
 
@@ -378,6 +380,11 @@ package ships its raw `.puml` assets alongside it under `assets/
 - `@knowvah/plantuml-stdlib-aws/awslib14.remote` → exports `awslib14Remote`
 - `@knowvah/plantuml-stdlib-aws/awslib.remote` → exports `awslibRemote` (the
   `link:` alias to `awslib14` — `aliasOf: 'awslib14'`, empty `files`)
+- `@knowvah/plantuml-stdlib-aws/aws.remote` → exports `awsRemote`, the legacy
+  v1 library behind `<aws/…>`. It is
+  [milo-minderbinder/AWS-PlantUML](https://github.com/milo-minderbinder/AWS-PlantUML),
+  MIT, not awslabs' CC BY-ND icons, and no separate licence for its icon
+  artwork was found (see that package's `LICENSES.md`)
 - `@knowvah/plantuml-stdlib/bootstrap1.13.1/sprites.json` → the per-sprite name
   manifest (SI11b), served alongside the 2,078 `sprites/<name>.puml`
   fragments in the same package
@@ -388,9 +395,5 @@ the `.` entry point and the old `./awslib14`/`./awslib` subpaths that used to
 carry one are gone; only the `.remote` manifest subpaths above remain. See
 "Which bundles support eager registration" at the top of this document.
 
-**These subpaths exist in-repo but are not yet installable.** `npm publish`
-for the `@knowvah/plantuml-stdlib-*` packages remains a separate, maintainer-gated
-step (mission SI5b) that has not run — the packages are not currently on the
-npm registry. Until they are published, either build against the in-repo
-package source directly, or use the hand-built-manifest recipe above with
-your own copy of a manifest.
+**These subpaths are installable from npm.** See "Publish status" above for the
+first version that carries `aws.remote`.

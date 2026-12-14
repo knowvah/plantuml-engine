@@ -1,0 +1,3 @@
+participant B
+!include ../c.iuml
+!include e.iuml

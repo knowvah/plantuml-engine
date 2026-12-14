@@ -31,6 +31,6 @@ describe('leaf redeclaration in one scope', () => {
     const seen = [...svg.matchAll(/<g class="(?:entity|cluster)" data-qualified-name="([^"]+)" id="(ent\d+)"/g)].map(
       (m) => `${m[1]}:${m[2]}`,
     );
-    expect(seen).toEqual(['A:ent0001', 'E:ent0002', 'B:ent0004', 'H:ent0003', 'C:ent0005']);
+    expect(seen).toEqual(['A:ent0001', 'A.E:ent0002', 'B:ent0004', 'A.E.H:ent0003', 'B.C:ent0005']);
   });
 });

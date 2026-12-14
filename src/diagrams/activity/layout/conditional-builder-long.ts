@@ -21,11 +21,20 @@ import { measureSide } from '../tiles/gtile-diamond-inside.js';
 import { CreoleMode } from '../../../core/klimt/creole/CreoleMode.js';
 import { GtileTopDown } from '../tiles/gtile-top-down.js';
 import { tileNodes } from './tile-layout.js';
-import { withEmptyBranchInColor, withInLabel, withOutLabel } from './tile-layout-inlabel.js';
-import { instructionsOf } from './conditional-builder-arrows.js';
+import { withInLabel, withOutLabel } from './tile-layout-inlabel.js';
+import type { PendingInLabel } from './tile-layout-inlabel.js';
+import { withBranchInColor } from './conditional-builder-arrows.js';
 import type { IfLayoutCtx } from './conditional-builder.js';
 
-interface LongHorizontalBranch {
+/** What {@link withBranchInColor} needs beside the branch's body. */
+interface BranchInColorSource {
+  /** `else` or `endif` closes the branch, so its trailing arrow is its in-link (`InstructionIf.java:172,197`). */
+  readonly inlinked: boolean;
+  /** `labelPositive`'s rainbow (aar-T3a): see `ActivityElseIf.labelColor`. */
+  readonly labelColor?: string | undefined;
+}
+
+interface LongHorizontalBranch extends BranchInColorSource {
   readonly condition: string;
   readonly label: string | undefined;
   /**
@@ -36,26 +45,28 @@ interface LongHorizontalBranch {
    * on `elseif`), so it is always `undefined`.
    */
   readonly incomingLabel: string | undefined;
-  /** `inlabel.getRainbow` / `labelPositive`'s rainbow (aar-T3a): see `ActivityElseIf.incomingColor`/`.labelColor`. */
+  /** `inlabel.getRainbow` (aar-T3a): see `ActivityElseIf.incomingColor`. */
   readonly incomingColor?: string | undefined;
-  readonly labelColor?: string | undefined;
   readonly body: readonly ActivityNode[];
 }
 
 /** `thens` = `then` plus every `elseif`, in source order (`FtileFactory
- *  DelegatorIf#createIf`'s own `thens` list). */
+ *  DelegatorIf#createIf`'s own `thens` list). The last one alone is
+ *  `inlinked`: an `elseif` closes every other (`InstructionIf.java:183`). */
 function longHorizontalBranches(node: ActivityIf): LongHorizontalBranch[] {
   const first: LongHorizontalBranch = {
     condition: node.condition,
     label: node.thenLabel,
     incomingLabel: undefined,
+    inlinked: node.elseIfBranches.length === 0,
     body: node.thenBranch,
   };
-  const rest = node.elseIfBranches.map((e: ActivityElseIf): LongHorizontalBranch => ({
+  const rest = node.elseIfBranches.map((e: ActivityElseIf, i): LongHorizontalBranch => ({
     condition: e.condition,
     label: e.label,
     incomingLabel: e.incomingLabel,
     incomingColor: e.incomingColor,
+    inlinked: i === node.elseIfBranches.length - 1,
     labelColor: e.labelColor,
     body: e.body,
   }));
@@ -120,36 +131,20 @@ function branchBodyWithOutLabel(
   bounder: StringBounder,
   theme: Theme,
   ctx: IfLayoutCtx,
-  inlinked: boolean,
+  { inlinked, labelColor }: BranchInColorSource,
 ): GtileTopDown {
   const { tiles, trailing } = tileNodes([...body], bounder, theme, ctx.laneOrder, ctx.pragma);
   const tile = withOutLabel(withInLabel(new GtileTopDown(tiles, bounder, theme), tiles[0]?.inLabel), trailing);
-  return inlinked && instructionsOf(body).length === 0 ? withEmptyBranchInColor(tile, trailing) : tile;
-}
-
-/** `Branch#getInColor` (`Branch.java:163-175`): a non-empty branch's `labelPositive` rainbow wins over its first
- *  tile's own in-link colour (aar-T3a, `takupu-75-xego596`). */
-function withPositiveColor(tile: GtileTopDown, body: readonly ActivityNode[], color: string | undefined): Tile {
-  if (color === undefined || instructionsOf(body).length === 0) return tile; // empty: `Branch.java:163-165`
-  return withInLabel(tile, { ...(tile.inLabel ?? { label: '' }), color });
+  return withBranchInColor(tile, body, inlinked ? trailing : undefined, labelColor);
 }
 
 export function buildIfLongHorizontal(node: ActivityIf, bounder: StringBounder, theme: Theme, ctx: IfLayoutCtx): Tile {
   const branches = longHorizontalBranches(node);
-  // Only the branch `else`/`endif` closes gets `setInlinkRendering` (`InstructionIf.java:172,197`); `elseIf` sets
-  // `special` alone (`:182`), so an empty branch closed by `elseif` keeps the default arrow colour.
-  const tiles = branches.map((b, i): Tile =>
-    withPositiveColor(
-      branchBodyWithOutLabel(b.body, bounder, theme, ctx, i === branches.length - 1),
-      b.body,
-      b.labelColor,
-    ),
-  );
-  const tile2 = withPositiveColor(
-    branchBodyWithOutLabel(node.elseBranch, bounder, theme, ctx, true),
-    node.elseBranch,
-    node.elseLabelColor,
-  );
+  const tiles = branches.map((b): Tile => branchBodyWithOutLabel(b.body, bounder, theme, ctx, b));
+  const tile2 = branchBodyWithOutLabel(node.elseBranch, bounder, theme, ctx, {
+    inlinked: true,
+    labelColor: node.elseLabelColor,
+  });
   const diamonds = buildLongHorizontalDiamonds(branches, node.elseLabel, bounder, theme);
   // `ConnectionHorizontal(diam1, diam2, thens.get(i + 1).getInRainbow(arrowColor))` (`FtileIfLongHorizontal.java:231-238`).
   branches.forEach((b, i) => {
@@ -215,16 +210,22 @@ function measureVerticalInlabel(
  * true` chains. Mirrored faithfully (dead data, not a bug to fix) per
  * this project's "preserve information-carrying output... including
  * behaviour that looks like a bug" rule.
+ * That arrow's COLOUR is read, by `Branch#getInColor` (`FtileIfLongVertical.java:178`) on an empty last
+ * branch ({@link withBranchInColor}).
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vcompact/FtileIfLongVertical.java:131-204
  */
 export function buildIfLongVertical(node: ActivityIf, bounder: StringBounder, theme: Theme, ctx: IfLayoutCtx): Tile {
   const branches = longHorizontalBranches(node);
-  const topDown = (body: readonly ActivityNode[]): Tile => {
-    const { tiles: leaves } = tileNodes([...body], bounder, theme, ctx.laneOrder, ctx.pragma);
-    return withInLabel(new GtileTopDown(leaves, bounder, theme), leaves[0]?.inLabel);
+  const topDown = (body: readonly ActivityNode[]): { tile: Tile; trailing: PendingInLabel | undefined } => {
+    const { tiles: leaves, trailing } = tileNodes([...body], bounder, theme, ctx.laneOrder, ctx.pragma);
+    return { tile: withInLabel(new GtileTopDown(leaves, bounder, theme), leaves[0]?.inLabel), trailing };
   };
-  const tiles = branches.map((b): Tile => topDown(b.body));
-  const tile2 = topDown(node.elseBranch);
+  const tiles = branches.map((b): Tile => {
+    const { tile, trailing } = topDown(b.body);
+    return withBranchInColor(tile, b.body, b.inlinked ? trailing : undefined, b.labelColor);
+  });
+  // `ConnectionLastElse` takes `topInColor` (`FtileIfLongVertical.java:200`), never the else branch's own colour.
+  const { tile: tile2 } = topDown(node.elseBranch);
   const diamonds = buildLongVerticalDiamonds(branches, bounder, theme);
   const inlabels = branches.map((b) => measureVerticalInlabel(b.incomingLabel, bounder, theme));
   return new GtileIfLongVertical(diamonds, tiles, tile2, node.elseLabel, inlabels);

@@ -3,9 +3,8 @@
  *
  * GraphvizImageBuilder.buildImage:211-223 (dotData.isDegeneratedWithFewEntities,
  * dot/DotData.java:69-71) skips graphviz entirely for a diagram with zero
- * groups, zero links, and 0 or 1 leaf entities. This mirrors the description
- * engine's `degenerateSingleLeaf` (description/layout-helpers.ts:410) into
- * `layoutClass` (see `degenerateSingleClassifier` in ../../../src/diagrams/
+ * groups, zero links, and 0 or 1 leaf entities. This mirrors core
+ * `GraphvizImageBuilder.ts#degenerated` in `layoutClass` (see `degenerateSingleClassifier` in ../../../src/diagrams/
  * class/layout.ts).
  */
 import { describe, it, expect } from 'vitest';

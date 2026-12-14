@@ -16,6 +16,7 @@
  * measurers never see colour.
  */
 import { ARROW_LABEL_FONT_SIZE } from './klimt/font/FontParam.js';
+import { FontStyle, type FontConfiguration } from './klimt/shape/UText.js';
 import type { Theme } from './theme.js';
 import type { FontSpec } from './measurer.js';
 
@@ -89,8 +90,8 @@ export function resolveCardinalityFontColor(theme: Theme): string {
 /**
  * T11 (cdd3, Q-5): the FULL cardinality font -- `GraphvizImageBuilder
  * .java:236-237`'s `cardinalityFont` `FontConfiguration`, the SAME
- * `{root,element,<diagram>,arrow,cardinality}` merge {@link
- * resolveCardinalityFontColor} already resolves the colour half of (D2:
+ * `{root,element,<diagram>,arrow,cardinality}` merge
+ * {@link resolveCardinalityFontColor} already resolves the colour half of (D2:
  * upstream's `cardinalityFont` carries font AND colour as ONE object).
  * `family`/`size` fall through to the arrow label's own resolved values
  * (`plantuml.skin` has no `cardinality` block, so an unstyled diagram
@@ -119,4 +120,12 @@ export function resolveCardinalityFont(theme: Theme): ArrowLabelFont {
     ...face,
     color: resolveCardinalityFontColor(theme),
   };
+}
+
+/** An {@link ArrowLabelFont} as the `FontConfiguration` the label builders take (bold/italic axes become styles). */
+export function fontConfigurationOf(font: ArrowLabelFont): FontConfiguration {
+  const styles = new Set<FontStyle>();
+  if (font.weight === 'bold') styles.add(FontStyle.BOLD);
+  if (font.style === 'italic') styles.add(FontStyle.ITALIC);
+  return { family: font.family, size: font.size, color: font.color, styles };
 }

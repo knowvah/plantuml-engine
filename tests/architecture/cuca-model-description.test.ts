@@ -2,9 +2,8 @@
  * cmde T11: the description engine stays on the core cuca model (#299, description step, #310).
  *
  * - No `src/diagrams/description` file is an engine-local copy of `CucaDiagram`, `Entity`, `Link`, `Quark`,
- *   `HideOrShow`, `Plasma` or `EntityFactory` in the fork pin (`cuca-fork-pin.json`). One entry is allowed, named with
- *   its owner: `renderer-uid.ts`'s phantom-group uids, which wait on the svek driver reading core phantom entities
- *   (#301, the svek umbrella; evidence in its comment of 2026-11-29).
+ *   `HideOrShow`, `Plasma` or `EntityFactory` in the fork pin (`cuca-fork-pin.json`). The phantom groups and their uids
+ *   come from core too (dsd D8).
  * - No description file declares its own entity store, scope stack, counter or hide fold again: it exports none of the
  *   retired helpers' names, and `ParseState` declares none of the retired fields.
  */
@@ -25,8 +24,6 @@ const MODEL_CLASSES: ReadonlySet<string> = new Set([
   'Plasma',
   'EntityFactory',
 ]);
-/** The one description model copy left, and the umbrella that retires it (#301). */
-const ALLOWED = new Set(['src/diagrams/description/renderer-uid.ts Plasma']);
 /** The retired helpers whose return would mean a second description model (cmde README "Done when"). */
 const RETIRED_EXPORTS = [
   'emitNode',
@@ -52,12 +49,11 @@ const BASE_ENTRIES: readonly CucaFork[] = [
   { file: 'src/diagrams/description/renderer-uid.ts', upstream: 'Plasma' },
 ];
 
-/** The description forks of the model layer a pin lists, minus the allowed one. */
+/** The description forks of the model layer a pin lists. */
 export function descriptionModelForks(forks: readonly CucaFork[]): string[] {
   return forks
     .filter((f) => f.file.startsWith(DESCRIPTION_DIR) && MODEL_CLASSES.has(f.upstream))
-    .map((f) => `${f.file} ${f.upstream}`)
-    .filter((key) => !ALLOWED.has(key));
+    .map((f) => `${f.file} ${f.upstream}`);
 }
 
 function pin(): CucaFork[] {
@@ -76,10 +72,10 @@ describe('the description engine stays on the core cuca model (cmde T11)', () =>
     expect(descriptionModelForks(pin())).toEqual([]);
   });
 
-  it('fails on a pin that re-adds any of the base entries except the one #301 owns', () => {
+  it('fails on a pin that re-adds any of the base entries', () => {
     for (const fork of BASE_ENTRIES) {
       const key = `${fork.file} ${fork.upstream}`;
-      expect(descriptionModelForks([...pin(), fork])).toEqual(ALLOWED.has(key) ? [] : [key]);
+      expect(descriptionModelForks([...pin(), fork])).toEqual([key]);
     }
   });
 

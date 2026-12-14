@@ -1,6 +1,6 @@
 /**
  * The leaf images description draws for a `leafType` (decisions D2): the one factory both the sizer
- * (`layout-dot-tree.ts#buildDotNodes`) and the renderer (`renderer-entity.ts#drawEntity`) call, so they measure and
+ * (`description-leaf-image.ts`) and the renderer (`renderer-entity.ts#drawEntity`) call, so they measure and
  * draw the same object (`planning/sizer-renderer-parity.md`).
  *
  * `GeneralImageBuilder#createEntityImageBlockInternal` dispatches these on `leaf.getLeafType()`
@@ -26,7 +26,6 @@ import { GUILLEMET_DEFAULT, manageGuillemet, type GuillemetPair } from '../../co
 import type { Theme } from '../../core/theme.js';
 import { styleFont } from './description-entity-style.js';
 import type { DescriptiveNode } from './ast.js';
-import { bareEntityName } from './namespace-groups.js';
 import { rawStereotypeLabels } from './parse-helpers.js';
 import { parseColorOverride } from './renderer-color-override.js';
 
@@ -96,19 +95,20 @@ function lineColorOf(node: EntityImageSubject): Paint | undefined {
   return node.color === undefined ? undefined : parseColorOverride(node.color).line;
 }
 
-/** The group every leaf image opens (`EntityImageJson.java:177-182`); the location is not carried, as for
- *  `EntityImageDescription` (`renderer-entity.ts#buildEntityParams`). */
-function entityInfo(node: EntityImageSubject, uid: string): EntityDecorationInfo {
-  return { name: bareEntityName(node.id), qualifiedName: node.id, uid, location: null };
-}
+/** The group a leaf image opens (`EntityImageJson.java:190-196`) is not read by the sizer, which draws none. */
+const UNDRAWN: EntityDecorationInfo = { name: '', qualifiedName: '', uid: '', location: null };
 
 /** The json image of `node`, or `undefined` when it is not a json leaf. */
-export function jsonImageFor(node: EntityImageSubject, env: LeafImageEnv, uid = ''): EntityImageJson | undefined {
+export function jsonImageFor(
+  node: EntityImageSubject,
+  env: LeafImageEnv,
+  entity = UNDRAWN,
+): EntityImageJson | undefined {
   const style = node.entityStyle?.json;
   const styleHeader = node.entityStyle?.jsonHeader;
   if (node.leafType !== 'json' || style === undefined || styleHeader === undefined) return undefined;
   return new EntityImageJson({
-    entity: entityInfo(node, uid),
+    entity,
     display: node.display,
     stereoLabels: guillemetLabels(node, env),
     json: node.jsonValue,
@@ -121,12 +121,12 @@ export function jsonImageFor(node: EntityImageSubject, env: LeafImageEnv, uid = 
 }
 
 /** The map image of `node`, or `undefined` when it is not a map leaf. */
-export function mapImageFor(node: EntityImageSubject, env: LeafImageEnv, uid = ''): EntityImageMap | undefined {
+export function mapImageFor(node: EntityImageSubject, env: LeafImageEnv, entity = UNDRAWN): EntityImageMap | undefined {
   const style = node.entityStyle?.map;
   const styleHeader = node.entityStyle?.mapHeader;
   if (node.leafType !== 'map' || style === undefined || styleHeader === undefined) return undefined;
   return new EntityImageMap({
-    entity: entityInfo(node, uid),
+    entity,
     display: node.display,
     stereoLabels: guillemetLabels(node, env),
     map: node.mapBodier?.getMap() ?? new Map(),
@@ -140,8 +140,12 @@ export function mapImageFor(node: EntityImageSubject, env: LeafImageEnv, uid = '
 }
 
 /** `GeneralImageBuilder#createEntityImageBlockInternal`'s leaf-type branches (`:183-187`, `:235-256`), in its order. */
-export function leafTypeImageFor(node: EntityImageSubject, env: LeafImageEnv, uid = ''): LeafTypeImage | undefined {
-  return mapImageFor(node, env, uid) ?? jsonImageFor(node, env, uid) ?? problemFramesImageFor(node, env);
+export function leafTypeImageFor(
+  node: EntityImageSubject,
+  env: LeafImageEnv,
+  entity = UNDRAWN,
+): LeafTypeImage | undefined {
+  return mapImageFor(node, env, entity) ?? jsonImageFor(node, env, entity) ?? problemFramesImageFor(node, env);
 }
 
 /** `FontParam.<image>(12, plain)` and `<image>_STEREOTYPE(12, italic)`: every Problem Frames font defaults to 12 and

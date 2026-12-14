@@ -1,0 +1,11 @@
+@startuml
+if (x?) then (yes)
+:a;
+else (-[#red]-> no)
+fork
+:b;
+fork again
+:c;
+end fork
+endif
+@enduml

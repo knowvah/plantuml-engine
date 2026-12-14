@@ -27,3 +27,19 @@ export function asSet(portion: EntityPortion): ReadonlySet<EntityPortion> {
 
   return new Set([portion]);
 }
+
+const PORTION_BY_PREFIX: ReadonlyMap<string, EntityPortion> = new Map([
+  ['met', EntityPortion.METHOD],
+  ['mem', EntityPortion.MEMBER],
+  ['att', EntityPortion.FIELD],
+  ['fie', EntityPortion.FIELD],
+  ['cir', EntityPortion.CIRCLED_CHARACTER],
+  ['ste', EntityPortion.STEREOTYPE],
+]);
+
+/** `hide`/`show`'s PORTION word, by its first three letters. @see CommandHideShowByGender.java:298-316 */
+export function getEntityPortion(s: string): EntityPortion {
+  const portion = PORTION_BY_PREFIX.get(s.slice(0, 3).toLowerCase());
+  if (portion === undefined) throw new Error('IllegalArgumentException');
+  return portion;
+}

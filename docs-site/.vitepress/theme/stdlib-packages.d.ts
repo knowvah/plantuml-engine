@@ -35,6 +35,10 @@ declare module '@knowvah/plantuml-stdlib-aws/awslib.remote' {
   import type { StdlibRemoteManifest } from '@knowvah/plantuml-engine';
   export const awslibRemote: StdlibRemoteManifest;
 }
+declare module '@knowvah/plantuml-stdlib-aws/aws.remote' {
+  import type { StdlibRemoteManifest } from '@knowvah/plantuml-engine';
+  export const awsRemote: StdlibRemoteManifest;
+}
 declare module '@knowvah/plantuml-stdlib-tupadr3/tupadr3.remote' {
   import type { StdlibRemoteManifest } from '@knowvah/plantuml-engine';
   export const tupadr3Remote: StdlibRemoteManifest;

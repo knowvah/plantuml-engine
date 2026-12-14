@@ -15,7 +15,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/CommandCreateDomain.java
  */
 import { compileUpstream, optionalStereotype } from '../../core/command/CommandCreateElementFull.js';
-import { finalizeDisplay, makeNode, stereotypeOfRun } from './parse-helpers.js';
+import { makeNode, resolveNewlineEscapes, stereotypeOfRun } from './parse-helpers.js';
 import { declareNode, type ParseState } from './parse-state.js';
 import { enterGroupEntity, quarkOf } from './parse-state-entities.js';
 
@@ -57,13 +57,19 @@ export function tryDomainLine(state: ParseState, line: string): number | null {
     state.executionError = OBJECT_ALREADY_EXISTS + code;
     return 1;
   }
+  // `Display.getWithNewlines(pragma, displayString)` on the raw group, no wrapper stripped (:136,168,173).
   const run = g['STEREO'] === undefined ? undefined : stereotypeOfRun(g['STEREO']);
   const isGroup = g['GROUP'] !== undefined;
-  const node = makeNode(code, finalizeDisplay(g['DISPLAY']!), isGroup ? 'package' : 'rectangle', run?.stereotypes);
+  const node = makeNode(
+    code,
+    resolveNewlineEscapes(g['DISPLAY']!),
+    isGroup ? 'package' : 'rectangle',
+    run?.stereotypes,
+  );
   if (isGroup) {
     node.declaredAsGroup = true;
     node.groupType = kind;
-    enterGroupEntity(state, node, quark);
+    enterGroupEntity(state, node, { quark, display: g['DISPLAY']! });
   } else {
     node.leafType = kind;
     declareNode(state, node, { quark });

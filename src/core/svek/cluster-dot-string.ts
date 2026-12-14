@@ -7,13 +7,14 @@
  * Port-only, by the seam (sdc survey convention 1): a cluster's id is `cluster<n>`, `n` its 1-based
  * `allCluster` position, not upstream's colour (`Cluster#getClusterId`). A cluster holding entry/exit points
  * (a non-`NORMAL` entity position) takes `printRanks` and the `ee` subgraph (`portRanks`, `portRanksLabelOnEe`); one
- * holding a port (`PORTIN`/`PORTOUT`, `hasPort`) throws `unported:` until description reaches it (#335).
+ * holding a port (`PORTIN`/`PORTOUT`, `hasPort`) leaves `ee` unlabelled and moves the title to `empty()`'s rectangle,
+ * which the seam selects by `portAnchorId` without `portRanksLabelOnEe`.
  * `labeljust` (`packageTitleAlignment`) is not carried; the emitter writes none.
  *
  * Moved from `activity-legacy-dot.ts#dotClusterOf`/`finishClusters` and `activity-legacy-dot-ends.ts` (sdc T6).
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotString.java:73-200, 299-323
- * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotStringKermor.java:69-196
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotStringKermor.java:69-196, 231-245
  */
 import type { Entity } from '../abel/Entity.js';
 import { EntityPosition, getInputs, getOutputs, isPort } from '../abel/EntityPosition.js';
@@ -27,7 +28,7 @@ import { getSpecialPointId } from './Cluster.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
-import { UnportedError } from './UnportedError.js';
+import type { SvekTogethers } from './svek-togethers.js';
 
 /** `SvekEdge#appendTable`'s `-5` on the title height. @see ClusterDotString.java:123-125 */
 const TITLE_TABLE_HEIGHT_REDUCTION = 5;
@@ -42,12 +43,14 @@ export function clusterIdOf(bibliotekon: Bibliotekon, cluster: ClusterLayout): s
   return `cluster${bibliotekon.allCluster().indexOf(cluster) + 1}`;
 }
 
+// Code review: O(groups^2) over a diagram, and the link scan below O(groups * links), as upstream.
+// Revisit above about 1,000 groups.
 /** @see ClusterDotString.java:317-323 */
 function isThereALinkFromOrToGroup(lines: readonly SvekEdgeLine[], group: Entity): boolean {
   return lines.some((line) => line.isLinkFromOrTo(group));
 }
 
-/** `<id> [shape=point,width=.01,label=""]`, declared in the base cluster. @see ClusterDotString.java:148-149 */
+/** `<id> [shape=point,width=.01,label=""]`, declared in the base cluster. @see ClusterDotString.java:146-147 */
 function specialPointNode(id: string): DotInputNode {
   return { id, width: SPECIAL_POINT_SIZE, height: SPECIAL_POINT_SIZE, shape: 'point' };
 }
@@ -77,18 +80,50 @@ function hasAddedNode(cluster: ClusterLayout, lines: readonly SvekEdgeLine[]): b
   return cluster.getNodes().some((sh) => sh.getEntityPosition() === EntityPosition.NORMAL && !tops.has(sh.getUid()));
 }
 
-/** The title table: `appendTable(width, height - 5)`. @see ClusterDotString.java:117-127 */
-function titleFields(cluster: ClusterLayout): Partial<DotInputCluster> {
-  if (!cluster.isLabel()) return {};
-  const width = cluster.getTitleAndAttributeWidth();
-  const height = cluster.getTitleAndAttributeHeight() - TITLE_TABLE_HEIGHT_REDUCTION;
+/** The title table: `appendTable(width, height - 5)`, `undefined` for `label=""`. @see ClusterDotString.java:119-131 */
+function titleTableOf(cluster: ClusterLayout): { width: number; height: number } | undefined {
+  if (!cluster.isLabel()) return undefined;
   return {
-    label: cluster.getGroup().getDisplay().toString(),
-    labelWidth: width,
-    labelHeight: height,
-    titleTableWidth: width,
-    titleTableHeight: height,
+    width: cluster.getTitleAndAttributeWidth(),
+    height: cluster.getTitleAndAttributeHeight() - TITLE_TABLE_HEIGHT_REDUCTION,
   };
+}
+
+/** The title on the cluster itself, or on `ee`; with a port only its text: {@link titledAnchorNode} holds the table. */
+function titleFields(cluster: ClusterLayout, onAnchor: boolean): Partial<DotInputCluster> {
+  const table = titleTableOf(cluster);
+  if (table === undefined) return {};
+  const label = cluster.getGroup().getDisplay().toString();
+  if (onAnchor) return { label };
+  return {
+    label,
+    labelWidth: table.width,
+    labelHeight: table.height,
+    titleTableWidth: table.width,
+    titleTableHeight: table.height,
+  };
+}
+
+/**
+ * `empty() [shape=rect,width=.01,height=.01,label=<title table>]`, the node a cluster with ports hangs its title on.
+ * When a line names the group, the same id is declared as the special point first (`:146-147`).
+ * @see ClusterDotString.java:176-179
+ */
+function titledAnchorNode(id: string, cluster: ClusterLayout, linked: boolean): DotInputNode {
+  const table = titleTableOf(cluster);
+  return {
+    id,
+    width: SPECIAL_POINT_SIZE,
+    height: SPECIAL_POINT_SIZE,
+    shape: 'rect',
+    ...(table === undefined ? {} : { titleLabelWidth: table.width, titleLabelHeight: table.height }),
+    ...(linked ? { groupAnchorAlsoPoint: true as const } : {}),
+  };
+}
+
+/** @see ClusterDotString.java:226-232 */
+function hasPort(positions: ReadonlySet<EntityPosition>): boolean {
+  return [...positions].some(isPort);
 }
 
 /** What sizes a kermor note table: `getCucaNote`'s skin param and the pass's string bounder. */
@@ -103,6 +138,7 @@ interface PrintContext {
   readonly diagramType: DiagramType;
   readonly kermor: boolean;
   readonly notes: ClusterNoteContext;
+  readonly togethers: SvekTogethers;
   readonly specialPoints: DotInputNode[];
 }
 
@@ -130,20 +166,35 @@ function setKermorNotes(dot: DotInputCluster, cluster: ClusterLayout, notes: Clu
 }
 
 /**
+ * A packed group prints its body with no cluster around it; kermor's printer, chosen before the test, never packs.
+ * @see ClusterDotString.java:70-88
+ */
+function isPacked(ctx: Pick<PrintContext, 'kermor'>, cluster: ClusterLayout): boolean {
+  return !ctx.kermor && cluster.getGroup().isPacked();
+}
+
+/** The `parentId` of `cluster`: its nearest printed ancestor's id, absent under the root. */
+function parentFields(ctx: PrintContext, cluster: ClusterLayout): { parentId?: string } {
+  let parent = cluster.getParentCluster();
+  while (parent !== undefined && isPacked(ctx, parent)) parent = parent.getParentCluster();
+  if (parent === undefined || parent.getParentCluster() === undefined) return {};
+  return { parentId: clusterIdOf(ctx.bibliotekon, parent) };
+}
+
+/**
  * One cluster's `DotInputCluster` and, when a line names its group, the special point declared in it.
  * `protection0`/`protection1` (`p0`/`p1`) are off under swimlanes, which add the lane's rank scaffolding instead.
  * @see ClusterDotString.java:89-170
  */
 function printInternal(ctx: PrintContext, cluster: ClusterLayout): DotInputCluster {
   const { bibliotekon, diagramType, kermor } = ctx;
-  const parent = cluster.getParentCluster();
+  const positions = entityPositionsExceptNormal(cluster);
   const dot: DotInputCluster = {
     id: clusterIdOf(bibliotekon, cluster),
     nodeIds: cluster.getNodes().map((node) => node.getUid()),
-    ...(parent === undefined || parent.getParentCluster() === undefined
-      ? {}
-      : { parentId: clusterIdOf(bibliotekon, parent) }),
-    ...titleFields(cluster),
+    ...parentFields(ctx, cluster),
+    ...ctx.togethers.ofCluster(cluster),
+    ...titleFields(cluster, !kermor && hasPort(positions)),
   };
   if (kermor) setKermorNotes(dot, cluster, ctx.notes);
   const swimlane = cluster.getMinPoint(diagramType) !== undefined;
@@ -152,7 +203,6 @@ function printInternal(ctx: PrintContext, cluster: ClusterLayout): DotInputClust
   // `thereALinkFromOrToGroup1`: true for every graphviz version (`useProtectionWhenThereALinkFromOrToGroup`).
   // Kermor's printer never computes it (ClusterDotStringKermor.java:69-165).
   const linked = !kermor && isThereALinkFromOrToGroup(bibliotekon.allLines(), cluster.getGroup());
-  const positions = entityPositionsExceptNormal(cluster);
   if (positions.size > 0) printEntryExit(ctx, cluster, dot, linked, positions);
   else printProtected(ctx, cluster, dot, linked, swimlane);
   return dot;
@@ -161,7 +211,7 @@ function printInternal(ctx: PrintContext, cluster: ClusterLayout): DotInputClust
 /**
  * A cluster with no entry/exit point. Levels of protection wrapper: "p0"/"p1" always off a swimlane
  * (protection0/1, ClusterDotString.java:105-115, 154-155), plus "a"/"i" when linked (thereALinkFromOrToGroup1,
- * :96-97, 151-152); graph-layout-cluster.types.ts. The special point sits outside "i" (:148-149).
+ * :96-97, 151-152); graph-layout-cluster.types.ts. The special point sits outside "i" (:146-147).
  */
 function printProtected(
   ctx: PrintContext,
@@ -189,10 +239,13 @@ function portRanksOf(cluster: ClusterLayout): NonNullable<DotInputCluster['portR
 }
 
 /**
- * A cluster with entry/exit points: the lines linked to the group project onto it, protection0/1 are off, the
- * inputs rank `source` and the outputs `sink`, the title moves onto `ee`, "a"/"i" wrap when linked, and the special
- * point is declared when linked or as `empty()` when no NORMAL node was printed.
- * @see ClusterDotString.java:98-112, 130-140, 148-152, 172-180
+ * A cluster with entry/exit points or ports: the lines linked to the group project onto it, protection0/1 are off, the
+ * inputs rank `source` and the outputs `sink`, and "a"/"i" wrap when linked. With a port, each rank is chained and its
+ * last entry linked to `empty()`, the rectangle that carries the title; with entry/exit points only, the title moves
+ * onto `ee` and the special point is declared when linked or as `empty()` when no NORMAL node was printed. Kermor
+ * prints the two ranks only: no chain, no `ee` and no `empty()`.
+ * @see ClusterDotString.java:99-110, 133-143, 149-150, 174-183, 252-285
+ * @see ClusterDotStringKermor.java:72-76, 123, 154, 231-245
  */
 function printEntryExit(
   ctx: PrintContext,
@@ -201,20 +254,22 @@ function printEntryExit(
   linked: boolean,
   positions: ReadonlySet<EntityPosition>,
 ): void {
-  if ([...positions].some(isPort))
-    throw new UnportedError(
-      'ClusterDotString#printRanks for a cluster with ports (#335)',
-      'ClusterDotString.java:136-137',
-    );
   const group = cluster.getGroup();
   const lines = ctx.bibliotekon.allLines();
   for (const line of lines) if (line.isLinkFromOrTo(group)) line.setProjectionCluster(cluster);
 
   dot.portRanks = portRanksOf(cluster);
+  if (ctx.kermor) return;
+
   const point = getSpecialPointId(group);
   dot.portAnchorId = point;
-  dot.portRanksLabelOnEe = true;
   if (linked) dot.borderPointAncestorWrap = true;
+  if (hasPort(positions)) {
+    dot.nodeIds.push(point);
+    ctx.specialPoints.push(titledAnchorNode(point, cluster, linked));
+    return;
+  }
+  dot.portRanksLabelOnEe = true;
   if (linked || !hasAddedNode(cluster, lines)) {
     dot.nodeIds.push(point);
     ctx.specialPoints.push(specialPointNode(point));
@@ -236,16 +291,18 @@ function implicitSpecialPoints(lines: readonly SvekEdgeLine[]): DotInputNode[] {
   return [...ids].map((id) => ({ id, width: 0, height: 0, implicit: true as const }));
 }
 
-/** Every opened cluster's `DotInputCluster`, and the special points to declare. */
-export function printClusters(
-  bibliotekon: Bibliotekon,
-  diagramType: DiagramType,
-  kermor: boolean,
-  notes: ClusterNoteContext,
-): { clusters: DotInputCluster[]; specialPoints: DotInputNode[] } {
+/** Every printed cluster's `DotInputCluster` (a packed one has none), and the special points to declare. */
+export function printClusters(init: Omit<PrintContext, 'specialPoints'>): {
+  clusters: DotInputCluster[];
+  specialPoints: DotInputNode[];
+} {
+  const { bibliotekon, kermor } = init;
   const specialPoints: DotInputNode[] = [];
-  const ctx: PrintContext = { bibliotekon, diagramType, kermor, notes, specialPoints };
-  const clusters = bibliotekon.allCluster().map((cl) => printInternal(ctx, cl));
+  const ctx: PrintContext = { ...init, specialPoints };
+  const clusters = bibliotekon
+    .allCluster()
+    .filter((cl) => !isPacked(ctx, cl))
+    .map((cl) => printInternal(ctx, cl));
   if (kermor) specialPoints.push(...implicitSpecialPoints(bibliotekon.allLines()));
   return { clusters, specialPoints };
 }

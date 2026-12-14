@@ -17,13 +17,17 @@ function isInside(base: string, candidate: string): boolean {
   return candidate === base || candidate.startsWith(base.endsWith(sep) ? base : base + sep);
 }
 
-function escapeError(target: string, basePath: string): IncludeResolveError {
-  return new IncludeResolveError(`!include path '${target}' escapes the base directory '${basePath}'`, target);
+// An error page prints these messages, so neither holds a path of this machine. The `cause` has the rest.
+
+function escapeError(target: string): IncludeResolveError {
+  return new IncludeResolveError(`!include path '${target}' escapes the base directory`, target);
 }
 
 function readError(target: string, cause: unknown): IncludeResolveError {
-  const detail = cause instanceof Error ? cause.message : String(cause);
-  return new IncludeResolveError(`Failed to read !include '${target}': ${detail}`, target);
+  const code = cause instanceof Error && 'code' in cause ? String(cause.code) : 'the file could not be read';
+  const error = new IncludeResolveError(`Failed to read !include '${target}': ${code}`, target);
+  error.cause = cause;
+  return error;
 }
 
 /**
@@ -39,8 +43,9 @@ function readError(target: string, cause: unknown): IncludeResolveError {
  * This module is intentionally separate from include-resolver.ts so that
  * browser bundles do not import node:fs (D4: treeshaking boundary).
  *
- * @param basePath    Absolute or relative base directory. All !include targets
- *                    are resolved relative to this directory.
+ * @param basePath    Absolute or relative base directory: the folder of the
+ *                    diagram. The path of each target from that folder is
+ *                    resolved against it ({@link IncludeFetcher}).
  * @param readFileFn  Injectable readFile implementation (defaults to
  *                    node:fs/promises readFile). Override in tests.
  * @param realpathFn  Injectable realpath implementation (defaults to
@@ -58,7 +63,7 @@ export function makeNodeFsFetcher(
     const resolvedTarget = resolve(resolvedBase, normalize(target));
 
     // Path traversal protection: resolved target must be inside basePath.
-    if (!isInside(resolvedBase, resolvedTarget)) throw escapeError(target, basePath);
+    if (!isInside(resolvedBase, resolvedTarget)) throw escapeError(target);
 
     let realTarget: string;
     try {
@@ -67,7 +72,7 @@ export function makeNodeFsFetcher(
     } catch (cause) {
       throw readError(target, cause);
     }
-    if (!isInside(await realBase, realTarget)) throw escapeError(target, basePath);
+    if (!isInside(await realBase, realTarget)) throw escapeError(target);
 
     try {
       return await readFileFn(realTarget, 'utf-8');

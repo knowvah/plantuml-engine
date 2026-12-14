@@ -71,6 +71,7 @@ import { Fore } from '../klimt/Fore.js';
 import type { XDimension2D } from '../klimt/geom/XDimension2D.js';
 import { emojiStartingAltitude } from '../klimt/creole/atom/AtomEmoji.js';
 import { makeAtomImageResolverFor } from '../creole-atoms-image-resolver.js';
+import { isDrawableAtom } from '../creole-atoms-drawable.js';
 import type { UStroke } from '../klimt/UStroke.js';
 import { drawEmojiAtom } from '../svek/image/EntityImageDescriptionEmoji.js';
 import type { EmojiArtworkResolver } from '../svek/image/EntityImageDescriptionEmoji.js';
@@ -175,6 +176,11 @@ export function chromeAtomOps(
     emojiStore === undefined ? undefined : (unicode) => emojiStore.get(unicode);
   const polymorphic = (a: CreoleAtom): CreoleAtom | Atom => asAtomOpenIconic(a, baseFont) ?? a;
   const ops: AtomOps = {
+    // A `<$name>` no registry holds adds no atom (`StripeSimple.java:228-236`), so a line of nothing else is one space.
+    isDrawable(creoleAtom: CreoleAtom, stringBounder: StringBounder): boolean {
+      const atom = polymorphic(creoleAtom);
+      return !isCreoleAtomData(atom) || isDrawableAtom(atom, resolverFor(fontOfAtom(atom, baseFont)), stringBounder);
+    },
     calculateDimension(creoleAtom: CreoleAtom, stringBounder: StringBounder): XDimension2D {
       const atom = polymorphic(creoleAtom);
       if (!isCreoleAtomData(atom)) return atom.calculateDimension(stringBounder);

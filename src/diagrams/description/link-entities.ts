@@ -1,14 +1,14 @@
 /**
  * Description links as core `Link`s (cmde T5): `CommandLinkElement#executeArg`'s endpoints, link type, label and
- * inversion, then `CucaDiagram#addLink` (its `single` dedup). The `DescriptiveLink` record keeps what layout reads
- * (D6); it is bound to the link it was kept with and carries `link` and the link uid's tick.
+ * inversion, then `CucaDiagram#addLink` (its `single` dedup). The `DescriptiveLink` record is bound to the link it
+ * was kept with (`link`, and the link's uid tick as `creationIndex`); layout and drawing read the core link, whose
+ * direction `Link#getInv` already set for a left or up line. The record keeps the parse's written form for the
+ * `remove <<stereotype>>` match and the hand-built test ASTs.
  *
- * Layout still reads the record's direction fields: `from`/`to` are already in drawn order and `inverted` marks a
- * left/up link, which `Link#isInverted` now answers too (T10 switches the readers).
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandLinkElement.java:150-176,314-366
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandLinkElement.java:150-176,314-465
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/objectdiagram/command/CommandCreateMap.java:181-197
  */
+import { ColorType } from '../../core/abel/ColorType.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import { Link } from '../../core/abel/Link.js';
 import { LinkArg } from '../../core/abel/LinkArg.js';
@@ -17,10 +17,15 @@ import { LinkType } from '../../core/decoration/LinkType.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { DescriptiveLink } from './ast-link.js';
+import { commandColors } from './description-entity-attributes.js';
+import { createLabelNode, isNodeStyleLink, nodeLinkRecord, nodeLinks } from './description-node-style.js';
 import type { ParsedLink } from './link-grammar.js';
 import { SCOPE_KEY_SEP } from './namespace-groups.js';
 import type { ParseState } from './parse-state.js';
 import { getDummy, type ResolvedEndpoint, tickOf } from './parse-state-entities.js';
+
+/** `cl1` and `cl2`, in written order. */
+type LinkEnds = readonly [Entity, Entity];
 
 /** The link-line regex groups `getLinkType` reads. */
 interface LinkTypeGroups {
@@ -31,6 +36,7 @@ interface LinkTypeGroups {
   readonly inside?: string;
   readonly style1?: string;
   readonly style2?: string;
+  readonly color?: string;
 }
 
 /** @see CommandLinkElement.java:144-148 (`getHead`, with `trimAndLowerCase` :178-183) */
@@ -58,7 +64,7 @@ function getLinkType(g: LinkTypeGroups): LinkType {
  * The two ends in written order: both groups by name when both names are groups (`:334-336`), else `getDummy` for
  * each (`:338-339`). Undefined (with the refusal set) when an end's name is refused.
  */
-function linkEnds(state: ParseState, w1: ResolvedEndpoint, w2: ResolvedEndpoint): [Entity, Entity] | undefined {
+function linkEnds(state: ParseState, w1: ResolvedEndpoint, w2: ResolvedEndpoint): LinkEnds | undefined {
   const d = state.diagram;
   const unscoped = !w1.id.includes(SCOPE_KEY_SEP) && !w2.id.includes(SCOPE_KEY_SEP);
   if (unscoped && d.isGroup(w1.id) && d.isGroup(w2.id))
@@ -71,16 +77,20 @@ function linkEnds(state: ParseState, w1: ResolvedEndpoint, w2: ResolvedEndpoint)
 
 /**
  * The core link a parsed link line builds: type, label, quantifiers, label distance/angle, `getInv()` for left/up,
- * arrow style, stereotype (`:341-363`).
+ * the label's arrow, colours, arrow style, stereotype (`:341-363`). Undefined, with the refusal set, for a colour no
+ * colour set knows. `STEREOTYPE` is the run written before the colon; one written as the label stays in the label.
  */
-function newLink(state: ParseState, g: LinkTypeGroups, parsed: ParsedLink, ends: [Entity, Entity]): Link {
+function newLink(
+  state: ParseState,
+  g: LinkTypeGroups,
+  parsed: ParsedLink,
+  ends: LinkEnds,
+  labelLink: Display,
+): Link | undefined {
   const d = state.diagram;
-  const record = parsed.link;
-  const [first, second] = parsed.inverted
-    ? [record.secondLabel, record.firstLabel]
-    : [record.firstLabel, record.secondLabel];
-  const linkArg = LinkArg.build(Display.getWithNewlines(d.getPragma(), record.label ?? null), record.length)
-    .withQuantifier(first, second)
+  const { link: record, labels } = parsed;
+  const linkArg = LinkArg.build(labelLink, record.length, d.getSkinParam().classAttributeIconSize() > 0)
+    .withQuantifier(labels.getFirstLabel(), labels.getSecondLabel())
     .withDistanceAngle(d.getLabeldistance(), d.getLabelangle());
   let link = new Link(
     undefined,
@@ -92,9 +102,47 @@ function newLink(state: ParseState, g: LinkTypeGroups, parsed: ParsedLink, ends:
     linkArg,
   );
   if (parsed.inverted) link = link.getInv();
+  return applyLooks(state, g, parsed, link) ? link : undefined;
+}
+
+/**
+ * What the line gives a link it built: the label's arrow, the colours, the arrow style and the stereotype. False, with
+ * the refusal set, for a colour no colour set knows. @see CommandLinkElement.java:357-363, 444-448
+ */
+function applyLooks(state: ParseState, g: LinkTypeGroups, parsed: ParsedLink, link: Link): boolean {
+  link.setLinkArrow(parsed.labels.getLinkArrow());
+  const colors = commandColors(state, g.color, ColorType.LINE);
+  if (colors === undefined) return false;
+
+  link.setColors(colors);
   link.applyStyle(g.style1 ?? g.style2);
-  if (record.stereotype !== undefined) link.setStereotype(Stereotype.build(`<<${record.stereotype}>>`));
-  return link;
+  const { stereotypeRun } = parsed.link;
+  if (stereotypeRun !== undefined) link.setStereotype(Stereotype.build(stereotypeRun));
+  return true;
+}
+
+/**
+ * The label as an entity between two links. The `cl1` half is at the label by its second end, the `cl2` half by its
+ * first, and a left or up line swaps both. @see CommandLinkElement.java:428-434
+ */
+function createLinkWithLabelNode(
+  state: ParseState,
+  g: LinkTypeGroups,
+  parsed: ParsedLink,
+  ends: LinkEnds,
+  labelLink: string,
+): void {
+  const { link: record, inverted } = parsed;
+  const labelNode = createLabelNode(state, labelLink);
+  const { first, second } = nodeLinks(state.diagram, [ends[0], labelNode, ends[1]], getLinkType(g), parsed);
+  const halves = [
+    { link: first, labelEnd: inverted ? 'from' : 'to' },
+    { link: second, labelEnd: inverted ? 'to' : 'from' },
+  ] as const;
+  for (const { link, labelEnd } of halves) {
+    if (!applyLooks(state, g, parsed, link)) return;
+    addDescriptionLink(state, nodeLinkRecord(record, link, labelNode.getName(), labelEnd), link);
+  }
 }
 
 /**
@@ -126,7 +174,14 @@ export function executeLinkLine(
   parsed.link.from = from.id;
   parsed.link.to = to.id;
   if (parsed.inverted) parsed.link.inverted = true;
-  addDescriptionLink(state, parsed.link, newLink(state, g, parsed, ends));
+  const labelText = parsed.labels.getLabelLink();
+  const labelLink = Display.getWithNewlines(state.diagram.getPragma(), labelText ?? null);
+  if (labelText !== undefined && isNodeStyleLink(state.diagram, labelLink, g.style1 ?? g.style2)) {
+    createLinkWithLabelNode(state, g, parsed, ends, labelText);
+    return;
+  }
+  const link = newLink(state, g, parsed, ends, labelLink);
+  if (link !== undefined) addDescriptionLink(state, parsed.link, link);
 }
 
 /** A map row `key => target`'s link from the map entity. @see CommandCreateMap.java:191-197 */

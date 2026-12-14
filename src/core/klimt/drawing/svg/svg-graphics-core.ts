@@ -419,7 +419,8 @@ export class SvgGraphicsCore {
    * `formatDecimal` doc comment), trailing zeros stripped, decimal point
    * dropped if nothing follows (`10.5`->`"10.5"`; `10.0`->`"10"`). Verified
    * against `test-results/dot-cache/component/sacuso-94-gugi476/in.svg`.
-   * `x === 0` short-circuits to `"0"` (true for `-0` too). Scaling by
+   * `x === 0` short-circuits to `"0"` (true for `-0` too), and a negative
+   * value that rounds to zero prints `"0"`, never `"-0"`. Scaling by
    * `option.scale` happens here, not in `formatDecimal` — T1's shared
    * module deliberately never applies a scale factor itself.
    * @see .../klimt/drawing/svg/SvgGraphics.java#format

@@ -1,0 +1,5 @@
+@startuml
+while (x?) is (yes)
+:a;
+endwhile ()
+@enduml

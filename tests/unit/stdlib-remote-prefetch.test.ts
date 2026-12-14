@@ -54,9 +54,9 @@ function uml(...lines: readonly string[]): string {
  * si11a T4 -- a fetcher that records every URL the moment it is CALLED (not
  * when it resolves) and stays pending until `release` is invoked for that
  * URL. This is the structural proof criterion 1 requires: because
- * `prefetchInner`'s synchronous prefix issues every target's `fetcher(url)`
+ * The walk's synchronous prefix issues every target's `fetcher(url)`
  * call before the enclosing `Promise.all` is even awaited (see
- * `include-resolver.ts`'s `dedupeInFlight` doc), `started` already holds
+ * `include-prefetch-walk.ts#Walk.requests`), `started` already holds
  * every target synchronously after calling `prefetchIncludes` -- no
  * `setTimeout`, no timing heuristic.
  */
@@ -199,7 +199,7 @@ describe('remote registry in the prefetch walk -- cycle guard (criterion 6)', ()
 });
 
 /**
- * si11a T4 -- concurrent fetch and in-flight dedup in `prefetchInner`.
+ * si11a T4 -- concurrent fetch and in-flight dedup in the prefetch walk.
  * Pins the five acceptance criteria from `T4-concurrent-fetch.md`:
  *   1. 20 distinct targets are all in flight before any resolves.
  *   2. The same target named twice in one source is fetched exactly once.

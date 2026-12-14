@@ -17,6 +17,7 @@ import type { StateDiagram } from '../../src/diagrams/state/StateDiagram.js';
 import { statePlugin } from '../../src/diagrams/state/index.js';
 import { entityNamesOf } from '../../src/diagrams/state/state-svek-composite.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../src/core/graph-layout.js';
+import { graphRenamed } from './dot-graph-names.js';
 import { fixtureIncludeStore } from './fixture-include-store.js';
 
 export interface StateLayoutCapture {
@@ -61,27 +62,6 @@ export function captureStateLayout(source: string, runLayout = false): StateLayo
   return captured;
 }
 
-/** A graph with every DOT id that names a state, `[*]`, note or special point renamed to its state id. */
-function renamed(g: DotInputGraph, names: ReadonlyMap<string, string>): DotInputGraph {
-  const id = (x: string): string => names.get(x) ?? x;
-  return {
-    ...g,
-    nodes: g.nodes.map((n) => ({ ...n, id: id(n.id) })),
-    edges: g.edges.map((e) => ({ ...e, from: id(e.from), to: id(e.to) })),
-    ...(g.clusters === undefined
-      ? {}
-      : {
-          clusters: g.clusters.map((c) => ({
-            ...c,
-            nodeIds: c.nodeIds.map(id),
-            ...(c.portRanks === undefined
-              ? {}
-              : { portRanks: c.portRanks.map((r) => ({ ...r, nodeIds: r.nodeIds.map(id) })) }),
-          })),
-        }),
-  };
-}
-
 /** The parsed diagram an AST from `parseState` carries. */
 function diagramOf(ast: StateDiagramAST): StateDiagram {
   if (ast.diagram === undefined) throw new Error('a state AST without its parsed StateDiagram');
@@ -111,7 +91,7 @@ export function captureStatePasses(
     setLayoutInputObserver(undefined);
     plugin.layoutSync = orig;
   }
-  return graphs.map((g) => renamed(g, names));
+  return graphs.map((g) => graphRenamed(g, names));
 }
 
 /** The passes `layout` lays out for `ast` (already carrying its diagram), in state ids, as `captureStatePasses`. */
@@ -124,7 +104,7 @@ export function captureAstPasses(ast: StateDiagramAST, layout: () => void): DotI
   } finally {
     setLayoutInputObserver(undefined);
   }
-  return graphs.map((g) => renamed(g, names));
+  return graphs.map((g) => graphRenamed(g, names));
 }
 
 /** One core-drawn line of a pass (ssd T10): its link's uid, its two entities' names, and `Link#isHidden`. */

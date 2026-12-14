@@ -141,8 +141,8 @@ function setRemoved(node: DescriptiveNode, removed: boolean): void {
  * node (CucaDiagram.isRemoved is evaluated at print time) — every matching
  * node currently in `nodesById` gets its `removed` flag set/cleared, but no
  * node is spliced out of its parent array; empty-container-as-leaf demotion
- * happens later, at layout time, over the removal-FILTERED view (layout.ts's
- * `isEffectiveCluster`).
+ * happens later, at layout time, over the removal-FILTERED view (core
+ * `GraphvizImageBuilder.ts#printGroups`).
  *
  * `HideOrShow#isApplyableTag` matches a `$`-prefixed `what` against every
  * entity carrying that Stereotag — `remove $a` can remove several entities
@@ -231,7 +231,7 @@ export function removeMatchingLinks(what: string, links: readonly DescriptiveLin
  * matches every label (`EntityGenderUtils.all()`); a defined `pattern`
  * matches only that exact label (`EntityGenderUtils.byStereotype`). Last
  * matching rule wins per label, same "ordered fold" shape as
- * `description-visibility.ts#hiddenNodeIds`, and LAZY for the identical reason (see
+ * core `HideOrShow`, and LAZY for the identical reason (see
  * `DescriptionDiagramAST.stereotypeVisibilityRules`'s doc comment).
  *
  * Returns `labels` UNCHANGED (same reference) when there is nothing to
@@ -262,12 +262,11 @@ export function visibleStereotypeLabels(
 }
 
 /**
- * `measureLeafNode`/`degenerateSingleLeaf` (leaf-sizing.ts, layout-helpers
- * .ts) both take a whole `DescriptiveNode`, not a bare stereotype array --
+ * `measureLeafNode` (core leaf-sizing.ts) and `description-node-geo.ts
+ * #nodeGeoOf` both take a whole `DescriptiveNode`, not a bare stereotype array --
  * this builds the shallow clone `visibleStereotypeLabels`'s filtered result
- * needs to feed sizing consistently with rendering (see layout.ts
- * #buildDotNodes's own doc comment for why sizing must use the SAME
- * filtered list `buildGeoNode` renders). `exactOptionalPropertyTypes`
+ * needs to feed sizing consistently with rendering (sizing must use the SAME filtered list the
+ * renderer draws). `exactOptionalPropertyTypes`
  * forbids `{ ...node, stereotype: undefined }` (assigning `undefined` to
  * an optional property is a type error under that flag), so an
  * undefined result deletes the key instead of assigning it. Returns the

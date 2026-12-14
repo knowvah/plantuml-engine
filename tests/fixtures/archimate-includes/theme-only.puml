@@ -1,0 +1,4 @@
+@startuml
+!theme archimate-saturated from <archimate/themes>
+rectangle B
+@enduml

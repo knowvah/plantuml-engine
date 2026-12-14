@@ -30,7 +30,7 @@ export interface RenderOptions {
   theme?: 'default' | 'dark' | 'sketchy' | 'monochrome' | Partial<Theme>;
   measurer?: StringMeasurer;
   maxWidth?: number;
-  /** Async include fetcher used by `render()` / `renderAll()` to PREFILL the include store. Ignored by `renderSync` (which cannot await). */
+  /** Async include fetcher used by `render()` / `renderAll()` to PREFILL the include store. What it is asked for, and what it must refuse: {@link IncludeFetcher}. Ignored by `renderSync` (which cannot await). */
   fetcher?: IncludeFetcher;
   /**
    * Pre-populated include content: `path -> source`, read SYNCHRONOUSLY by the TIM interpreter wherever

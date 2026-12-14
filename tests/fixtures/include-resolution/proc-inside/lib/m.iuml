@@ -1,0 +1,4 @@
+!procedure $go()
+!include c.iuml
+!endprocedure
+$go()

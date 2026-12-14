@@ -1,0 +1,4 @@
+@startuml
+!import <c4/c4>
+A->B
+@enduml

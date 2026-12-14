@@ -1,0 +1,8 @@
+@startuml
+participant A
+note over A
+{{
+!include x.iuml
+}}
+end note
+@enduml

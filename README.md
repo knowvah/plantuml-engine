@@ -158,17 +158,19 @@ The preprocessor supports `!define`/`!undef`, conditionals
 (`!ifdef`/`!ifndef`/`!else`/`!endif`), and `!theme`; the
 `!procedure`/`!function` macro family is in scope and being ported.
 
-`!include` is supported for URL-based sources: `render()`/`renderAll()`
-prefetch every `!include http(s)://…` target through `prepareIncludeStore()`
-(configurable via `options.fetcher`/`options.includeStore`), gated by
-`RenderOptions.securityProfile` — see [Security](#security) below.
+`!include` reads from `options.includeStore`. `render()`/`renderAll()` fill the
+rest through `options.fetcher`: urls, which `RenderOptions.securityProfile`
+gates (see [Security](#security) below), and paths. A path resolves in the
+folder of the file that names it, then in each archive that `!import` adds; its
+store key is its path from the folder of the diagram
+([the key table](https://plantuml.knowvah.com/guide/api#where-a-target-is-looked-up)).
 PlantUML's bundled stdlib (`!include <bundle/thing>`) resolves the same
 way once a host supplies bundle data via `options.stdlibRegistry` or
 `options.includeStore` (`stdlibStore`/`withStdlib`/`stdlibRegistry`/
-`remoteStdlib`/`spriteSplitStdlib`, see [docs-site/guide/api.md](docs-site/guide/api.md#the-stdlib-seam));
-this library vendors no stdlib content itself. There is **no built-in
-local-filesystem `!include` resolver** — a Node host that wants one
-supplies its own `options.fetcher` reading from `node:fs`.
+`remoteStdlib`/`spriteSplitStdlib`, see [the stdlib seam](https://plantuml.knowvah.com/guide/api#the-stdlib-seam));
+this library vendors no stdlib content itself. **The default fetcher reads no
+files**: it calls `fetch`. A Node host that wants local files supplies its own
+`options.fetcher` reading from `node:fs`.
 
 ### Python in the preprocessor
 

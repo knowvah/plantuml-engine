@@ -1,5 +1,5 @@
 /**
- * Tests for `description/parse-helpers-strings.ts#extractNodeStereotype`
+ * Tests for `description/parse-helpers-stereotype.ts#extractNodeStereotype`
  * after S1L-tail F2-b routed it through the real `Stereotype` /
  * `StereotypeDecoration` port instead of a second hand-written
  * `/<<\s*(.+?)\s*>>/g`.
@@ -20,7 +20,11 @@
  * carrying a stereotype.
  */
 import { describe, it, expect } from 'vitest';
-import { extractNodeStereotype } from '../../../src/diagrams/description/parse-helpers-strings.js';
+import {
+  extractNodeStereotype,
+  rawStereotypeLabels,
+  writtenStereotypeRun,
+} from '../../../src/diagrams/description/parse-helpers-stereotype.js';
 
 /** The labels only -- every case below asserts the remainder separately
  *  where consumption is the point. */
@@ -120,5 +124,22 @@ describe('extractNodeStereotype — regression guards on the plain text branch',
 
   it('joins the two sides of the consumed run with a single space', () => {
     expect(extractNodeStereotype('$tag <<Net>> #red')).toEqual({ stereotypes: ['Net'], remainder: '$tag #red' });
+  });
+});
+
+describe('the written run behind a label list', () => {
+  it('travels with the labels the run made, spacing included', () => {
+    expect(writtenStereotypeRun(labelsOf('<<  q  >> <<r>>'))).toBe('<<  q  >> <<r>>');
+  });
+
+  it('is gone from a copy or a filtered list, and from any other array', () => {
+    const labels = labelsOf('<<q>> <<r>>');
+    expect(writtenStereotypeRun([...labels])).toBeUndefined();
+    expect(writtenStereotypeRun(labels.filter((label) => label === 'q'))).toBeUndefined();
+    expect(writtenStereotypeRun(['q'])).toBeUndefined();
+  });
+
+  it('keeps the raw labels of its source apart from the run', () => {
+    expect(rawStereotypeLabels(labelsOf('<<  q  >>'))).toEqual(['<<  q  >>']);
   });
 });

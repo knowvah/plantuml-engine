@@ -21,6 +21,7 @@ import {
   DEFAULT_SVG_DECIMALS,
   trimZeros,
   formatDecimal,
+  fmt,
   shortenColor,
   formatOpacity,
   formatPercent,
@@ -296,5 +297,64 @@ describe('formatDecimal keeps leading fraction zeros when HALF_UP carries (ufp)'
     [0.9995, 3, '1'],
   ])('formatDecimal(%s, %i) = %s', (x, n, expected) => {
     expect(formatDecimal(x, n)).toBe(expected);
+  });
+});
+
+// nzn (#234). The rows come from `StringUtilsTest.java` (b066ee08): `#test_formatDecimal`, `#test_formatDecimal_layout`,
+// `#test_formatDecimal_roundsToZero` and `#test_trimZeros`. The rows under "local", and the last three tests, are ours.
+describe('a number that rounds to zero prints 0, never -0 (nzn)', () => {
+  it.each([
+    [-0.001, 2],
+    [-0.0001, 2],
+    [0.004, 2],
+    [-0.004, 2],
+    [0.0000004, 6],
+    [-0.4, 0],
+    [1e-12, 4],
+    // local: just under the HALF_UP tie, and the literal negative zero of the `x === 0` short-circuit
+    [-0.00049999, 3],
+    [-0.4999999, 0],
+    [-0, 3],
+  ])('formatDecimal(%s, %i) = 0', (x, n) => {
+    expect(formatDecimal(x, n)).toBe('0');
+  });
+
+  it.each([
+    [-0.000123, 6, '-0.000123'],
+    [-0.5, 0, '-1'],
+    [-0.05, 2, '-0.05'],
+    // local: the HALF_UP tie itself
+    [-0.0005, 3, '-0.001'],
+  ])('formatDecimal(%s, %i) keeps its sign: %s', (x, n, expected) => {
+    expect(formatDecimal(x, n)).toBe(expected);
+  });
+
+  it.each([
+    ['-0', '0'],
+    ['-0.00', '0'],
+    ['-2.500', '-2.5'],
+    // local
+    ['-0.000', '0'],
+    ['0.000', '0'],
+    ['-10', '-10'],
+    ['-100.00', '-100'],
+    ['-0.5', '-0.5'],
+    ['-0.0100', '-0.01'],
+  ])('trimZeros(%s) = %s', (s, expected) => {
+    expect(trimZeros(s)).toBe(expected);
+  });
+
+  it('holds for fmt and formatPercent, which share trimZeros', () => {
+    expect(fmt(-0.0004)).toBe('0');
+    expect(fmt(-0)).toBe('0');
+    expect(formatPercent(-0.0000001, 3)).toBe('0%');
+  });
+
+  it('holds in a deferring scope, where a sub-1e-6 value takes the ordinary path', () => {
+    expect(withDeferredFormat(true, () => formatDecimal(-1e-7, 3))).toBe('0');
+  });
+
+  it('keeps a larger deferred value whole, for the scale pass to round (TextBlockExporter.test.ts)', () => {
+    expect(withDeferredFormat(true, () => formatDecimal(-0.0004, 3))).toBe('-0.0004');
   });
 });

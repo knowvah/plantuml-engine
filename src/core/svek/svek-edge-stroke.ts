@@ -1,11 +1,9 @@
 import { UStroke } from '../klimt/UStroke.js';
-import type { SvekLinkStyle } from './SvekEdge.js';
 
 /**
  * svek-edge-stroke.ts — `LinkStyle#getStroke3()`
  * (decoration/LinkStyle.java), the dash/thickness formula per link
- * style. Split out of `SvekEdge.ts` to keep that file under this
- * project's 500-line cap (reported split).
+ * style, for a caller that holds a style name (class).
  *
  * Ported exactly: `DASHED` -> dash(7,7) thickness 1, `DOTTED` -> dash
  * (1,3) thickness 1, `BOLD` -> thickness 2 (no dash), else (`NORMAL`)
@@ -19,11 +17,14 @@ import type { SvekLinkStyle } from './SvekEdge.js';
  * still renders at width 2), preserved faithfully rather than "fixed".
  * `LinkType.getStroke3(UStroke defaultThickness)`'s own
  * suggested-stroke/Style-system fallback path (java:245-256) is not
- * ported: this port has no `getDefaultStyleDefinition`/Style-based arrow
- * stroke, so the no-override case always reduces to exactly the
- * per-category defaults below (Java's own `defaultThickness == null`
- * branch).
+ * here: the no-override case is the per-category defaults below (Java's
+ * own `defaultThickness == null` branch). A line built from a core `Link`
+ * takes the Style-based stroke, `svek-edge-input.ts#strokeOf`.
  */
+
+/** `LinkStyle`'s four drawn styles. */
+export type SvekLinkStyle = 'solid' | 'dashed' | 'dotted' | 'bold';
+
 const STROKE_BY_STYLE: Record<SvekLinkStyle, UStroke> = {
   dashed: new UStroke(7, 7, 1),
   dotted: new UStroke(1, 3, 1),
@@ -45,22 +46,4 @@ export function strokeForStyle(style: SvekLinkStyle, thicknessOverride?: number)
     case 'solid':
       return UStroke.withThickness(thicknessOverride);
   }
-}
-
-/**
- * The stroke `SvekEdge#drawU` chooses (`SvekEdge.java:897-901`, `LinkType#getStroke3(UStroke)`, `LinkType.java:245-256`).
- * A bracket `thickness=N` wins; a non-normal link style takes `defaultThickness` (`skinparam arrowThickness`); a normal
- * one takes the `arrow` style's stroke, whose dash stands when it has one.
- */
-export function strokeOfLink(
-  style: SvekLinkStyle,
-  thicknessOverride: number | undefined,
-  defaultThickness: number | undefined,
-  suggested: UStroke | undefined,
-): UStroke {
-  if (thicknessOverride !== undefined) return strokeForStyle(style, thicknessOverride);
-  const chosen = suggested === undefined || style !== 'solid' ? undefined : suggested;
-  if (chosen === undefined) return strokeForStyle(style, defaultThickness);
-  if (chosen.getDashVisible() === 0 && chosen.getDashSpace() === 0) return strokeForStyle(style, chosen.getThickness());
-  return chosen;
 }

@@ -8,13 +8,11 @@
  *
  * SI1/T2 (batch 1); ADR-1.
  *
- * DEFERRED member (reported; ActorStyle.ts precedent): `mute(GuideLine)`
- * (:55-72) — `svek/GuideLine.java` (the 2-method arrow-direction
- * interface) is unported and `src/core/svek/` is outside this task's
- * write-set.
- *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/LinkArrow.java:43
  */
+import { UnsupportedOperationException } from '../real/AbstractReal.js';
+import type { GuideLine } from '../svek/GuideLine.js';
+
 export const LinkArrow = {
   NONE_OR_SEVERAL: 'NONE_OR_SEVERAL',
   DIRECT_NORMAL: 'DIRECT_NORMAL',
@@ -34,4 +32,17 @@ export function reverse(arrow: LinkArrow): LinkArrow {
   if (arrow === LinkArrow.BACKWARD) return LinkArrow.DIRECT_NORMAL;
 
   return LinkArrow.NONE_OR_SEVERAL;
+}
+
+/**
+ * `LinkArrow#mute(GuideLine)` — the guide itself along the link, its reverse against it.
+ *
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/abel/LinkArrow.java:55-72
+ */
+export function mute(arrow: LinkArrow, guide: GuideLine): GuideLine {
+  if (arrow === LinkArrow.DIRECT_NORMAL) return guide;
+  if (arrow === LinkArrow.BACKWARD)
+    return { getArrowDirectionInRadian: () => Math.PI + guide.getArrowDirectionInRadian() };
+
+  throw new UnsupportedOperationException(`UnsupportedOperationException: LinkArrow#mute of ${arrow}`);
 }

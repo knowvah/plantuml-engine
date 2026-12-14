@@ -16,6 +16,7 @@ import { LinkConstraint } from '../../../../src/core/cucadiagram/LinkConstraint.
 import { Display } from '../../../../src/core/klimt/creole/Display.js';
 import type { TextBlock } from '../../../../src/core/klimt/shape/TextBlock.js';
 import type { ActivityDiagram } from '../../../../src/diagrams/activity-legacy/ActivityDiagram.js';
+import { NO_GUIDE } from '../../../helpers/guide-line.js';
 import { MEASURER, dotOf, parseThroughPreprocessor } from '../../../helpers/legacy-activity-dot.js';
 
 const SB = new MeasurerStringBounder(MEASURER);
@@ -41,11 +42,8 @@ function numbers(texts: Omit<EdgeTexts, 'labelShield'> & { labelShield?: number 
 }
 
 function coreTexts(diagram: ActivityDiagram, link: Parameters<typeof buildEdgeTexts>[0]): EdgeTexts {
-  return buildEdgeTexts(link, {
-    diagramType: 'ACTIVITY',
-    skinParam: diagram.getSkinParam(),
-    stringBounder: SB,
-  });
+  const ctx = { diagramType: 'ACTIVITY', skinParam: diagram.getSkinParam(), stringBounder: SB } as const;
+  return buildEdgeTexts(link, ctx, NO_GUIDE);
 }
 
 /** Every golden the driver lays a root pass out for (an error page or a degenerated diagram has none). */
@@ -84,8 +82,8 @@ describe('core SvekEdge construction, every legacy activity golden link', () => 
           id: driven.id,
           link: driven.link,
           texts,
-          dotStartId: driven.dotStartId,
-          dotEndId: driven.dotEndId,
+          dotStart: driven.dotStart,
+          dotEnd: driven.dotEnd,
         };
         const laidOut = dot.graph.edges.find((e) => e.id === driven.id);
         expect(appendLine(line, ortho, SB), slug).toEqual(laidOut);
@@ -146,7 +144,7 @@ describe('appendLine branches no golden reaches (SvekEdge.java:455-503)', () => 
 
   it('writes an xlabel table, halved for a HALF_* note and grown by twice the shield', () => {
     const texts = { ...none, labelDim: { width: 41, height: 13.5 }, divideLabelWidthByTwo: true, labelShield: 7 };
-    const edge = appendLine({ id: 'edge-0', link: ab!, texts, dotStartId: 'a', dotEndId: 'b' }, true, SB);
+    const edge = appendLine({ id: 'edge-0', link: ab!, texts, dotStart: { id: 'a' }, dotEnd: { id: 'b' } }, true, SB);
     expect(edge.attributes).toMatchObject({ xlabel: '', xlabelWidth: 27, xlabelHeight: 27 });
     expect(edge.attributes?.label).toBeUndefined();
   });
@@ -155,13 +153,21 @@ describe('appendLine branches no golden reaches (SvekEdge.java:455-503)', () => 
     ab!.setLinkConstraint(new LinkConstraint(ab!, bc!, Display.getWithNewlines(diagram.getPragma(), 'c')));
     ab!.setSametail('t1');
     ab!.setInvis(true);
-    const edge = appendLine({ id: 'edge-0', link: ab!, texts: none, dotStartId: 'a', dotEndId: 'b' }, false, SB);
+    const edge = appendLine(
+      { id: 'edge-0', link: ab!, texts: none, dotStart: { id: 'a' }, dotEnd: { id: 'b' } },
+      false,
+      SB,
+    );
     expect(edge.attributes).toMatchObject({ labelWidth: 10, labelHeight: 10, sametail: 't1', invis: true });
   });
 
   it('a non-constraint link writes constraint=false', () => {
     bc!.setConstraint(false);
-    const edge = appendLine({ id: 'edge-1', link: bc!, texts: none, dotStartId: 'b', dotEndId: 'c' }, false, SB);
+    const edge = appendLine(
+      { id: 'edge-1', link: bc!, texts: none, dotStart: { id: 'b' }, dotEnd: { id: 'c' } },
+      false,
+      SB,
+    );
     expect(edge.attributes?.constraint).toBe(false);
   });
 });

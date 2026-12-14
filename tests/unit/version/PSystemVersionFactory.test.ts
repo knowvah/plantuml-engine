@@ -1,7 +1,7 @@
 /**
  * `PSystemVersionFactory` (version/PSystemVersionFactory.java): `about` /
  * `author` / `authors` (java:52), `version` (java:55, the port's own values —
- * decisions.md D14), bare `stdlib` (java:59), `testdot` (java:62),
+ * decisions.md D14 — and the `testdot` Graphviz block, #232), bare `stdlib` (java:59), `testdot` (java:62),
  * `keydistributor` (java:65), `keygen` (java:68), `keyimport [key]` (java:72)
  * and both `keycheck` forms (java:77, :84) through the single-line gate.
  */
@@ -141,9 +141,10 @@ describe('versionPlugin', () => {
     expect(renderOf('stdlib')).toContain('width="589px" height="1655px"');
   });
 
-  it('renders the version page with the logo bottom-right', () => {
+  it('renders the version page with the engine version and the logo bottom-right', () => {
     const svg = renderOf('version');
-    expect(svg).toContain('font-weight="700">Installation seems OK. File generation OK</text>');
+    expect(svg).toContain(`font-family="monospace">${DOT_ENGINE_VERSION}</text>`);
+    expect(svg).not.toContain('Installation seems OK');
     expect(svg).toMatch(/<image width="80" height="71" x="[\d.]+" y="\d+"/);
   });
 

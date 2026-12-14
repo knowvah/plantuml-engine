@@ -55,7 +55,7 @@ import { NO_POLYGONS, type NodePolygons } from '../../core/svek/image/EntityImag
 import { EntityImageNoteLink } from '../../core/svek/image/EntityImageNoteLink.js';
 import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
-import { arrowSignature, labelFontOf, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
+import { arrowSignature, elkLabelFontOf, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
 import {
   elkClusterBackColor,
@@ -324,7 +324,7 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
     const block = link
       .getLabel()
       .create0(
-        this.contextOf(labelFontOf(link, this.diagram.getDiagramType(), skinParam)),
+        this.contextOf(elkLabelFontOf(link, this.diagram.getDiagramType(), skinParam)),
         alignment,
         wrapWidth,
         CreoleMode.SIMPLE_LINE,

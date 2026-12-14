@@ -1,0 +1,6 @@
+@startuml
+|L1|
+start
+|L2|
+stop
+@enduml

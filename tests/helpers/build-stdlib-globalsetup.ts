@@ -53,11 +53,11 @@
  * `prepack`) both started touching that gitignored tree in parallel workers,
  * plus `stdlib-remote-e2e.test.ts` (read, summing the tree for its baseline),
  * the identical race reappeared: `copy-assets.mjs#copyBundleAssets` opens
- * with `rmSync(destDir)`, and its `isUpToDate()` guard is file-COUNT based --
- * it only short-circuits once the copy is ALREADY COMPLETE, so during any
- * partial state one worker's `rmSync` could delete another's in-flight copy,
- * and a concurrent reader could sum whatever partial tree existed at that
- * instant. Reproduced 3/3 on a cold tree: `stdlib-remote-e2e.test.ts`'s
+ * with `rmSync(destDir)`, and its `isUpToDate()` guard (file COUNT, or
+ * CONTENT in `stdlib-aws` since sa1) only short-circuits once the copy is
+ * ALREADY COMPLETE, so during any partial state one worker's `rmSync` could
+ * delete another's in-flight copy, and a concurrent reader could sum whatever
+ * partial tree existed at that instant. Reproduced 3/3 on a cold tree: `stdlib-remote-e2e.test.ts`'s
  * logged baseline came out 8,195,997 / 7,399,179 / 8,315,921 B instead of
  * the correct 19,850,300 B. Populating `assets/` here, before any worker
  * spawns, closes the same window the `generated/` fix above closes: by the

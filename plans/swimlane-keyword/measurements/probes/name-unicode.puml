@@ -1,0 +1,6 @@
+@startuml
+swimlane Équipe
+:a;
+swimlane 日本
+:b;
+@enduml

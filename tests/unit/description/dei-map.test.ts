@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver, type LayoutInputEvent } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { mapLinkOf } from '../../../src/diagrams/description/command-map.js';
@@ -45,14 +45,10 @@ describe('map leaves against the jar', () => {
   });
 
   it('the map DOT node is a row table with one port per key; the *-> link leaves its row', () => {
-    const events: LayoutInputEvent[] = [];
-    setLayoutInputObserver((e) => events.push(e));
-    try {
+    const graphs = captureGraphs(() => {
       renderFixtureSurveyStyle(readFileSync(`${AUTHORED}/dei-map-link/in.puml`, 'utf8'), new DeterministicMeasurer());
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    const graph = events[0]!.graph;
+    });
+    const graph = graphs[0]!;
     const map = graph.nodes.find((n) => n.portRows !== undefined)!;
     expect(map).toMatchObject({ shape: 'plaintext', height: 54 });
     expect(map.portRows).toEqual([
@@ -74,11 +70,10 @@ describe('CommandCreateMap in description', () => {
     ]);
   });
 
-  it('a *-> row links its key port to an existing entity, with length linkStr.length() - 2', () => {
+  it('a *-> row links to an existing entity, with length linkStr.length() - 2', () => {
     const tree = ast('component C', 'map M {', 'k *--> C', '}');
-    expect(tree.links).toEqual([
-      expect.objectContaining({ from: 'M', to: 'C', length: 2, tailPortMember: 'k', arrowHead: 'open' }),
-    ]);
+    expect(tree.links).toEqual([expect.objectContaining({ from: 'M', to: 'C', length: 2, arrowHead: 'open' })]);
+    expect([...tree.links[0]!.link!.getEntity1().getPortShortNames()]).toEqual(['k']);
   });
 
   it('refuses a row with neither => nor *-> (CommandCreateMap#executeNow)', () => {

@@ -1,0 +1,5 @@
+@startuml
+!include ./a.iuml
+!include a.iuml
+!include lib/../a.iuml
+@enduml

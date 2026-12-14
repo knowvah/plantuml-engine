@@ -1,0 +1,5 @@
+@startuml
+!global $ARCH_LOCAL = %true()
+!theme archimate-saturated from <archimate/themes>
+rectangle B
+@enduml

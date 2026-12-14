@@ -1,0 +1,4 @@
+@startuml
+swimlane
+:a;
+@enduml

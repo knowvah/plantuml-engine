@@ -38,7 +38,10 @@ jobs:
     # vendored-stdlib restore, 3-25s across the last 200 ci.yml runs (max 25s,
     # run 41661799559; no uncached restore among them), `build:stdlib`, 27s
     # locally (plans/playground-stdlib journal row 2), and a ~36 MB larger
-    # Pages artifact. About 3 min in all; 10 keeps ~3x.
+    # Pages artifact. The legacy `aws` bundle (#226) adds 114 MB more: `dist/`
+    # is 154 MB. A local `docs:build` takes 23s cold, with no
+    # `packages/*/assets` as on a fresh runner (2026-12-13, load ~34). Under
+    # 4 min estimated in all, not yet measured on a runner; 10 keeps ~2.5x.
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,6 +68,15 @@ jobs:
       - uses: ./.github/actions/vendored-stdlib
       - run: npm run build:stdlib
       - run: npm run docs:build
+      # The e2e suite drives `docs:dev`, so nothing else looks at the built
+      # site's bundles. `ls` names any file that is missing and fails the job.
+      - name: check the built site holds every served stdlib bundle
+        working-directory: docs-site/.vitepress/dist/stdlib
+        run: >-
+          ls -l
+          awslib14/LICENSE awslib14/AWSCommon.puml
+          aws/LICENSE aws/common.puml
+          tupadr3/LICENSE tupadr3/common.puml
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:

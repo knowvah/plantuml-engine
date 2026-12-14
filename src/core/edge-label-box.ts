@@ -26,6 +26,7 @@ import type { CreoleAtom } from './klimt/creole/atom/Atom.js';
 // AND `diagrams/class/class-edge-label-lines.ts`'s `splitEdgeLabelLines`
 // (an independent, narrower re-derivation of the SAME upstream scan) --
 // see `DisplayNewlines.ts#splitDisplayLines`'s own doc comment.
+import { trin } from './string-utils-trim.js';
 import { splitDisplayLines } from './klimt/creole/DisplayNewlines.js';
 
 /**
@@ -202,13 +203,9 @@ export function applyVisibilityIcon(
  * > 0` and line 0 only (`:415-416` vs `:418`, same loop body, two
  * independent conditions). Kept as a SEPARATE function rather than folded
  * into {@link applyVisibilityIcon} because folding would silently reach
- * every caller of {@link computeReservedLabelBox} (state, description via
- * `link-edge-attrs.ts:234`) — this mission's T12b scopes cause C to the
- * CLASS engine only: the description engine already rewrites its
- * POST-COLON stereotype correctly via a different route
- * (`link-edge-attrs.ts:206`, `mainLabelText`), and a MID-STRING `<<x>>`
- * inside a description main label is a real, separate, un-fixed gap that
- * route cannot represent — left as residue, not fixed here.
+ * every caller of {@link computeReservedLabelBox} — this mission's T12b
+ * scopes cause C to the CLASS engine only. State and description build their
+ * labels in core (`svek/svek-edge-texts.ts`) and do not call it.
  */
 export function applyGuillemet(text: string): string {
   if (!text.includes('<')) return text;
@@ -238,19 +235,19 @@ export interface MagicArrowLabel {
  * `linkArrow = NONE_OR_SEVERAL`).
  *
  * Shared seam (decisions.md D1): class (`class-magic-arrow.ts`, which also
- * owns the CLASS-ONLY triangle-glyph render geometry — description does not
- * draw the glyph) and description (`link-edge-attrs.ts`) both call this
- * directly. The caller is responsible for the single-line gate
+ * owns the CLASS-ONLY triangle-glyph render geometry) and core
+ * `svek/string-with-arrow.ts` (state, description) both call this directly. The caller is responsible for the
+ * single-line gate
  * (`StringWithArrow.java:63-65`'s `hasSeveralGuideLines` check) — this
  * function does not see the rest of the label and cannot apply it.
  */
 export function parseMagicArrowLabel(label: string): MagicArrowLabel | undefined {
   if (label === '<') return { text: undefined, direction: 'backward' };
   if (label === '>') return { text: undefined, direction: 'forward' };
-  if (label.startsWith('< ')) return { text: label.slice(2).trim(), direction: 'backward' };
-  if (label.startsWith('> ')) return { text: label.slice(2).trim(), direction: 'forward' };
-  if (label.endsWith(' >')) return { text: label.slice(0, -2).trim(), direction: 'forward' };
-  if (label.endsWith(' <')) return { text: label.slice(0, -2).trim(), direction: 'backward' };
+  if (label.startsWith('< ')) return { text: trin(label.slice(2)), direction: 'backward' };
+  if (label.startsWith('> ')) return { text: trin(label.slice(2)), direction: 'forward' };
+  if (label.endsWith(' >')) return { text: trin(label.slice(0, -2)), direction: 'forward' };
+  if (label.endsWith(' <')) return { text: trin(label.slice(0, -2)), direction: 'backward' };
   return undefined;
 }
 
@@ -400,7 +397,7 @@ const CHAR_HIDDER_ESCAPE_TARGETS = '_-"#][*./<';
  * Scoped to a LEADING escape only — no fixture needs mid-line, and the
  * list-bullet path is out of scope.
  */
-export function stripLeadingEscapedChar(line: string): string {
+function stripLeadingEscapedChar(line: string): string {
   if (line.length < 2 || line[0] !== '~') return line;
   return CHAR_HIDDER_ESCAPE_TARGETS.includes(line[1]!) ? line.slice(1) : line;
 }

@@ -109,6 +109,7 @@ import {
   pinnedJarErrors,
   pinnedRendering,
   progressNote,
+  liveRefusalOf,
   weErroredIn,
   type BaselineFixture,
   type LiveRefusal,
@@ -1366,8 +1367,20 @@ const SAMPLE: BaselineFixture = {
   measuredAgainstCommit: '1aec6731',
 };
 
-const RENDERS: LiveRefusal = { jarRendered: true, weErrored: false, engine: 'sequence', invalidColours: [] };
-const REFUSES: LiveRefusal = { jarRendered: true, weErrored: true, engine: 'class', invalidColours: [] };
+const RENDERS: LiveRefusal = {
+  jarRendered: true,
+  weErrored: false,
+  engine: 'sequence',
+  invalidColours: [],
+  negativeZeros: [],
+};
+const REFUSES: LiveRefusal = {
+  jarRendered: true,
+  weErrored: true,
+  engine: 'class',
+  invalidColours: [],
+  negativeZeros: [],
+};
 
 describe('refusal coverage — branch discrimination', () => {
   it('a fixture that still renders passes', () => {
@@ -1474,6 +1487,17 @@ describe('refusal coverage — branch discrimination', () => {
     expect(engineOf('<text>Fatal crash</text>', true)).toBe('unknown');
     expect(engineOf('<svg data-diagram-type="CLASS" width="10">', false)).toBe('class');
     expect(engineOf('<svg width="10">', false)).toBe('none');
+  });
+
+  it('reads every field from OUR document, so that no check can pass on a field nothing fills', () => {
+    const ours = '<svg data-diagram-type="CLASS"><rect x="-0" fill="$bogus"/></svg>';
+    expect(liveRefusalOf(ours, { tree: 'goldens', type: 'svg-utility', slug: 'kenari-17-dajo806' })).toEqual({
+      jarRendered: true,
+      weErrored: false,
+      engine: 'class',
+      invalidColours: ['fill=$bogus'],
+      negativeZeros: ['rect/@x=-0'],
+    });
   });
 });
 

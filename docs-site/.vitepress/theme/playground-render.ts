@@ -26,6 +26,7 @@ export type PlaygroundIncludeStore = Awaited<ReturnType<typeof prepareIncludeSto
 export const STDLIB_ASSET_DIR = 'stdlib';
 // Remote bundles' folder names, as each package's `assets/` lays them out.
 const AWSLIB14_FOLDER = 'awslib14';
+const AWS_FOLDER = 'aws';
 const TUPADR3_FOLDER = 'tupadr3';
 
 function assetUrl(baseUrl: string, folder: string): string {
@@ -60,6 +61,11 @@ export function playgroundRegistry(baseUrl: string): StdlibRegistry {
     awslib: () =>
       import('@knowvah/plantuml-stdlib-aws/awslib.remote').then((m) =>
         remoteStdlib({ manifest: m.awslibRemote, baseUrl: awslib14Url }),
+      ),
+    // The legacy v1 library, unrelated to the `awslib` alias above.
+    aws: () =>
+      import('@knowvah/plantuml-stdlib-aws/aws.remote').then((m) =>
+        remoteStdlib({ manifest: m.awsRemote, baseUrl: assetUrl(baseUrl, AWS_FOLDER) }),
       ),
     tupadr3: () =>
       import('@knowvah/plantuml-stdlib-tupadr3/tupadr3.remote').then((m) =>

@@ -157,6 +157,7 @@ describe('playgroundRegistry', () => {
     ['bootstrap', 'bootstrap'],
     ['bootstrap1.13.1', 'bootstrap1.13.1'],
     ['awslib14', 'awslib14'],
+    ['aws', 'aws'],
     ['tupadr3', 'tupadr3'],
   ])('registers %s', async (key, name) => {
     const bundle = await playgroundRegistry(SITE_BASE).resolve(key);
@@ -169,11 +170,12 @@ describe('playgroundRegistry', () => {
   });
 
   it('registers no bundle outside the packaged set', async () => {
-    expect(await playgroundRegistry(SITE_BASE).resolve('aws')).toBeUndefined();
+    expect(await playgroundRegistry(SITE_BASE).resolve('azure')).toBeUndefined();
   });
 
   it.each([
     ['awslib14', 'storage/simplestorageservice', '/docs/stdlib/awslib14/Storage/SimpleStorageService.puml'],
+    ['aws', 'storage/amazons3/bucket/bucket', '/docs/stdlib/aws/Storage/AmazonS3/bucket/bucket.puml'],
     ['tupadr3', 'font-awesome-5/ban', '/docs/stdlib/tupadr3/font-awesome-5/ban.puml'],
   ])('fetches %s resources from the site stdlib folder', async (bundle, key, url) => {
     const fetchStub = vi.fn((_url: string) => Promise.resolve(new Response('@startuml\n@enduml')));

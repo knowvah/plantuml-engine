@@ -1,0 +1,8 @@
+@startuml
+:s;
+if (x?) then (yes)
+else (-[#red]-> no)
+-[#blue]->
+endif
+:e;
+@enduml

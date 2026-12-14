@@ -1,0 +1,2 @@
+!include zip_inner_folder/zip_inner_file.iuml
+Alice -> Bob : R

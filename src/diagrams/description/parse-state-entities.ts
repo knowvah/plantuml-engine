@@ -45,6 +45,7 @@ const LEAF_TYPE_OF_RECORD: Readonly<Record<NonNullable<DescriptiveNode['leafType
   map: LeafType.MAP,
   domain: LeafType.DOMAIN,
   requirement: LeafType.REQUIREMENT,
+  transitionLabel: LeafType.STATE_TRANSITION_LABEL,
 };
 
 /** A keyword symbol with its own `LeafType` and no `USymbol`. @see CommandCreateElementFull.java:285-299 */
@@ -72,21 +73,22 @@ export function leafTypeOf(node: DescriptiveNode, skinParam: DescriptionSkinPara
   return { type: LeafType.DESCRIPTION, usymbol: fromString(upstreamKeyword(node.symbol), skinParam) ?? undefined };
 }
 
-/** The `GroupType` and `USymbol` `gotoGroup` receives. @see CommandPackageWithUSymbol.java:199-205 */
+/**
+ * The `GroupType` and `USymbol` `gotoGroup` receives. `USymbols.fromString` knows none of the
+ * `domain` command's keywords (`USymbols.java:122-181`), so its groups have no symbol.
+ * @see CommandPackageWithUSymbol.java:200-206
+ * @see CommandCreateDomain.java:142, 162
+ */
 function groupTypeOf(node: DescriptiveNode, skinParam: DescriptionSkinParam): Typed<GroupType> {
-  const type =
-    node.groupType === 'domain'
-      ? GroupType.DOMAIN
-      : node.groupType === 'requirement'
-        ? GroupType.REQUIREMENT
-        : GroupType.PACKAGE;
+  if (node.groupType === 'domain') return { type: GroupType.DOMAIN, usymbol: undefined };
+  if (node.groupType === 'requirement') return { type: GroupType.REQUIREMENT, usymbol: undefined };
   const usymbol = fromString(
     upstreamKeyword(node.symbol),
     skinParam.actorStyle(),
     skinParam.componentStyle(),
     skinParam.packageStyle(),
   );
-  return { type, usymbol: usymbol ?? undefined };
+  return { type: GroupType.PACKAGE, usymbol: usymbol ?? undefined };
 }
 
 /** @see CommandCreateElementFull.java:359-371 */
@@ -136,6 +138,11 @@ export interface LeafOptions {
   readonly existsError?: string;
   /** The `USymbol` the command passes when it is not the declaration's (`getDummy`'s use cases). */
   readonly usymbol?: UpstreamUSymbol;
+  /**
+   * The string a group opener gives `Display.getWithNewlines`, escapes unresolved: null for a container with no CODE.
+   * Absent, the quark's name. @see CommandPackageWithUSymbol.java:193-198
+   */
+  readonly display?: string | null;
 }
 
 /**
@@ -201,14 +208,19 @@ function muteRecordToGroup(existing: DescriptiveNode | undefined, group: Descrip
  * Core `gotoGroup` is `net/atmp/CucaDiagram.java:344-365`.
  * @see CommandPackageWithUSymbol.java:149-216
  */
-export function enterGroupEntity(state: ParseState, node: DescriptiveNode, quark?: Quark<Entity>): Entity | undefined {
+export function enterGroupEntity(
+  state: ParseState,
+  node: DescriptiveNode,
+  options: Pick<LeafOptions, 'quark' | 'display'> = {},
+): Entity | undefined {
   const d = state.diagram;
   const scope = d.getCurrentGroup();
-  const target = quark ?? quarkOf(state, false, node.id);
+  const target = options.quark ?? quarkOf(state, false, node.id);
   if (target === undefined) return undefined;
   const existing = target.getData();
   const { type, usymbol } = groupTypeOf(node, d.getSkinParam());
-  d.gotoGroup(undefined, target, Display.getWithNewlines(d.getPragma(), node.display), type, usymbol);
+  const display = options.display === undefined ? target.getName() : options.display;
+  d.gotoGroup(undefined, target, Display.getWithNewlines(d.getPragma(), display), type, usymbol);
   const entity = d.getCurrentGroup();
   if (existing === undefined) bind(state, entity, node, scope);
   else if (d.getNode(existing)?.declaredAsGroup !== true) muteRecordToGroup(d.getNode(existing), node);

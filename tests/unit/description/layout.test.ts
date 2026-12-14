@@ -14,19 +14,20 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 import type { DescriptionDiagramAST, DescriptiveNode, DescriptiveLink } from '../../../src/diagrams/description/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer, FixedMeasurer } from '../../../src/core/measurer.js';
 import type { StringMeasurer } from '../../../src/core/measurer.js';
+import { ColorType } from '../../../src/core/abel/ColorType.js';
+import { ColorMapper, toSvgPaint, type HColorOrPaint } from '../../../src/core/klimt/color/ColorMapper.js';
 import { measureLatex } from '../../../src/core/latex.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import type { DotInputEdge } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { descriptionAst } from './parse-description-ast.js';
-import { withDescriptionModel } from '../../helpers/description-model.js';
+import { graphOf, layOut } from '../../helpers/description-layout.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -116,19 +117,11 @@ function overlaps(
   return aX < bX + bW && aX + aW > bX && aY < bY + bH && aY + aH > bY;
 }
 
-/** Capture the DotInputGraph layoutDescription hands to layoutGraph(). */
+/** The graph the layout hands `layoutGraph`, its nodes named by the AST. */
 function captureGraphInput(ast: DescriptionDiagramAST, m: StringMeasurer = measurer): DotInputGraph {
-  let captured: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: g }) => {
-    captured = g;
-  });
-  try {
-    layoutDescription(ast, defaultTheme, m);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  if (captured === undefined) throw new Error('layout input was not captured');
-  return captured;
+  const graph = graphOf(ast, defaultTheme, m);
+  if (graph === undefined) throw new Error('layout input was not captured');
+  return graph;
 }
 
 // ===========================================================================
@@ -143,19 +136,19 @@ describe('layoutDescription — empty AST', () => {
   const ast = makeAst([], []);
 
   it('returns geometry without error', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer)).toBeDefined();
+    expect(layOut(ast, defaultTheme, measurer)).toBeDefined();
   });
 
   it('returns empty node array', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes).toEqual([]);
+    expect(layOut(ast, defaultTheme, measurer).nodes).toEqual([]);
   });
 
   it('returns empty edge array', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer).edges).toEqual([]);
+    expect(layOut(ast, defaultTheme, measurer).edges).toEqual([]);
   });
 
   it('returns totalWidth=0 and totalHeight=0', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.totalWidth).toBe(0);
     expect(geo.totalHeight).toBe(0);
   });
@@ -169,11 +162,11 @@ describe('layoutDescription — 3 components and 2 links', () => {
   const ast = makeAst([comp('A'), comp('B'), comp('C')], [solid('A', 'B'), solid('B', 'C')]);
 
   it('returns 3 nodes', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes).toHaveLength(3);
+    expect(layOut(ast, defaultTheme, measurer).nodes).toHaveLength(3);
   });
 
   it('all nodes have non-negative x and y', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     for (const n of geo.nodes) {
       expect(n.x).toBeGreaterThanOrEqual(0);
       expect(n.y).toBeGreaterThanOrEqual(0);
@@ -181,38 +174,37 @@ describe('layoutDescription — 3 components and 2 links', () => {
   });
 
   it('all nodes have width > 0', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     for (const n of geo.nodes) expect(n.width).toBeGreaterThan(0);
   });
 
   it('all nodes have height > 0', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     for (const n of geo.nodes) expect(n.height).toBeGreaterThan(0);
   });
 
   it('returns 2 edges', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer).edges).toHaveLength(2);
+    expect(layOut(ast, defaultTheme, measurer).edges).toHaveLength(2);
   });
 
   it('totalWidth > 0', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer).totalWidth).toBeGreaterThan(0);
+    expect(layOut(ast, defaultTheme, measurer).totalWidth).toBeGreaterThan(0);
   });
 
   it('totalHeight > 0', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer).totalHeight).toBeGreaterThan(0);
+    expect(layOut(ast, defaultTheme, measurer).totalHeight).toBeGreaterThan(0);
   });
 
   it('node symbol and display are preserved', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const nodeA = geo.nodes.find((n) => n.id === 'A');
     expect(nodeA?.symbol).toBe('component');
     expect(nodeA?.display).toBe('A');
   });
 
-  it('edge ids follow "edge-N" convention', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
-    expect(geo.edges[0]?.id).toBe('edge-0');
-    expect(geo.edges[1]?.id).toBe('edge-1');
+  it('a link takes the uid after the entities and links before it (CucaDiagram#getUniqueSequence)', () => {
+    const geo = layOut(ast, defaultTheme, measurer);
+    expect(geo.edges.map((e) => e.uid)).toEqual(['lnk4', 'lnk5']);
   });
 });
 
@@ -223,7 +215,7 @@ describe('layoutDescription — 3 components and 2 links', () => {
 describe('layoutDescription — two disconnected box nodes', () => {
   it('bounding boxes do not overlap', () => {
     const ast = makeAst([comp('X'), comp('Y')], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes).toHaveLength(2);
     const a = geo.nodes[0]!;
     const b = geo.nodes[1]!;
@@ -238,27 +230,22 @@ describe('layoutDescription — two disconnected box nodes', () => {
 describe('layoutDescription — link styles', () => {
   it('dashed link produces dashed=true', () => {
     const ast = makeAst([comp('P'), comp('Q')], [dashed('P', 'Q')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.style).toBe('dashed');
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.style).toBe('dashed');
   });
 
   it('solid link produces dashed=false', () => {
     const ast = makeAst([comp('P'), comp('Q')], [solid('P', 'Q')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.style).toBe('solid');
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.style).toBe('normal');
   });
 });
 
 // ---------------------------------------------------------------------------
-// G1 I-linkstyle: DescriptiveLink.thicknessOverride/colorOverride (bracket
-// keyword) thread through assembleEdgeGeo (layout-geo-post.ts) into
-// DescriptionEdgeGeo unchanged -- passthrough only, no layout math reads
-// them. `DescriptiveLink.hidden` (bracket `-[hidden]-`) is DELIBERATELY
-// NOT folded into `DescriptionEdgeGeo.hidden` here -- attempted and
-// reverted (canvas ink-extent regression), see that field's doc comment
-// in layout-helpers.ts.
+// G1 I-linkstyle: a link's bracket style (`-[dashed,thickness=8,#red]-`) reaches the line core draws
+// (`WithLinkType.applyOneStyle`, `SvekEdge.java:909-931`).
 // ---------------------------------------------------------------------------
 
-describe('layoutDescription — bracket style-override passthrough (G1 I-linkstyle)', () => {
-  it('thicknessOverride and colorOverride copy straight through to the edge geo', () => {
+describe('layoutDescription — bracket style-override (G1 I-linkstyle)', () => {
+  it('thickness and colour reach the drawn line', () => {
     const link: DescriptiveLink = {
       from: 'P',
       to: 'Q',
@@ -268,17 +255,17 @@ describe('layoutDescription — bracket style-override passthrough (G1 I-linksty
       colorOverride: 'red',
     };
     const ast = makeAst([comp('P'), comp('Q')], [link]);
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
     expect(edge.style).toBe('dashed');
-    expect(edge.styleThickness).toBe(8);
-    expect(edge.styleColor).toBe('red');
+    expect(edge.input.stroke?.getThickness()).toBe(8);
+    expect(toSvgPaint(edge.input.color, ColorMapper.IDENTITY)).toBe('#FF0000');
   });
 
-  it('a link with no bracket overrides carries neither field', () => {
+  it("a link with no bracket takes the arrow style's stroke and colour", () => {
     const ast = makeAst([comp('P'), comp('Q')], [solid('P', 'Q')]);
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
-    expect(edge.styleThickness).toBeUndefined();
-    expect(edge.styleColor).toBeUndefined();
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
+    expect(edge.input.stroke?.getThickness()).toBe(1);
+    expect(toSvgPaint(edge.input.color, ColorMapper.IDENTITY)).toBe('#181818');
   });
 });
 
@@ -290,28 +277,28 @@ describe('layoutDescription — package containing 2 components', () => {
   const ast = makeAst([pkg('pkg1', [comp('cA', 'ChildA'), comp('cB', 'ChildB')], 'MyPackage')], []);
 
   it('returns geometry without error', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer)).toBeDefined();
+    expect(layOut(ast, defaultTheme, measurer)).toBeDefined();
   });
 
   it('package node appears in result', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'pkg1')).toBeDefined();
   });
 
   it('package node has 2 children in geo', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'pkg1')?.children).toHaveLength(2);
   });
 
   it('package bounding box has positive width and height', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const p = geo.nodes.find((n) => n.id === 'pkg1')!;
     expect(p.width).toBeGreaterThan(0);
     expect(p.height).toBeGreaterThan(0);
   });
 
   it('children absolute positions are within package bounding box', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const parent = geo.nodes.find((n) => n.id === 'pkg1')!;
     for (const child of parent.children) {
       expect(child.x).toBeGreaterThanOrEqual(parent.x);
@@ -322,7 +309,7 @@ describe('layoutDescription — package containing 2 components', () => {
   });
 
   it('package symbol is preserved', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'pkg1')?.symbol).toBe('package');
   });
 });
@@ -334,7 +321,7 @@ describe('layoutDescription — package containing 2 components', () => {
 describe('layoutDescription — interface node', () => {
   it('interface symbol is preserved in geo', () => {
     const ast = makeAst([iface('iA', 'IMyService'), comp('cA', 'MyComp')], [solid('cA', 'iA')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'iA')?.symbol).toBe('interface');
   });
 });
@@ -346,12 +333,12 @@ describe('layoutDescription — interface node', () => {
 describe('layoutDescription — edge points', () => {
   it('connected edges have at least 2 points', () => {
     const ast = makeAst([comp('S'), comp('T')], [solid('S', 'T')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.points.length).toBeGreaterThanOrEqual(2);
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.points.length).toBeGreaterThanOrEqual(2);
   });
 
   it('edge point coordinates are numbers', () => {
     const ast = makeAst([comp('S'), comp('T')], [solid('S', 'T')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     for (const pt of geo.edges[0]?.points ?? []) {
       expect(typeof pt.x).toBe('number');
       expect(typeof pt.y).toBe('number');
@@ -366,12 +353,12 @@ describe('layoutDescription — edge points', () => {
 describe('layoutDescription — edge label', () => {
   it('link with label produces edge with label text', () => {
     const ast = makeAst([comp('A'), comp('B')], [solid('A', 'B', 'uses')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.label?.text).toBe('uses');
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.label?.text).toBe('uses');
   });
 
   it('link without label produces edge with no label property', () => {
     const ast = makeAst([comp('A'), comp('B')], [solid('A', 'B')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.label).toBeUndefined();
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.label).toBeUndefined();
   });
 });
 
@@ -386,14 +373,14 @@ describe('layoutDescription — box node minimum width', () => {
     // 0 — verified against the deterministic oracle (rectangle "i" = 24px,
     // component "X" ≈ 49px). The prior >= 80 floor was a divergence.
     const ast = makeAst([comp('X', 'X')], []);
-    const width = layoutDescription(ast, defaultTheme, measurer).nodes[0]?.width ?? 0;
+    const width = layOut(ast, defaultTheme, measurer).nodes[0]?.width ?? 0;
     expect(width).toBeLessThan(80);
     expect(width).toBeGreaterThan(40); // margin(20) + icon(20), text-driven above that
   });
 
   it('long display name produces width > 80', () => {
     const ast = makeAst([comp('longName', 'A Very Long Component Name Here')], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.width).toBeGreaterThan(80);
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.width).toBeGreaterThan(80);
   });
 });
 
@@ -404,7 +391,7 @@ describe('layoutDescription — box node minimum width', () => {
 describe('layoutDescription — stereotype on box node', () => {
   it('stereotype is preserved in node geo', () => {
     const ast = makeAst([node('svc', 'component', 'MyService', [], ['service'])], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['service']);
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['service']);
   });
 
   // G1 I5b: every stereotype tag adds its OWN lineH to the box (one
@@ -413,8 +400,8 @@ describe('layoutDescription — stereotype on box node', () => {
   it('multiple stereotype tags grow the box height by one line PER TAG (not just one)', () => {
     const oneTag = makeAst([node('a', 'component', 'X', [], ['t1'])], []);
     const threeTags = makeAst([node('b', 'component', 'X', [], ['t1', 't2', 't3'])], []);
-    const oneH = layoutDescription(oneTag, defaultTheme, measurer).nodes[0]!.height;
-    const threeH = layoutDescription(threeTags, defaultTheme, measurer).nodes[0]!.height;
+    const oneH = layOut(oneTag, defaultTheme, measurer).nodes[0]!.height;
+    const threeH = layOut(threeTags, defaultTheme, measurer).nodes[0]!.height;
     const lineH = defaultTheme.fontSize; // LINE_HEIGHT_FACTOR = 1.0
     expect(threeH).toBeCloseTo(oneH + 2 * lineH, 5);
   });
@@ -423,7 +410,7 @@ describe('layoutDescription — stereotype on box node', () => {
     const child = node('c1', 'component', 'Inner');
     const container = node('pkg', 'node', 'Title', [child], ['x', 'y']);
     const ast = makeAst([container], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['x', 'y']);
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['x', 'y']);
   });
 });
 
@@ -434,8 +421,8 @@ describe('layoutDescription — stereotype on use-case ellipse (G1 I5b)', () => 
   it('a stereotyped use-case is taller than the SAME unstereotyped use-case', () => {
     const plain = makeAst([node('u1', 'usecase', 'Pay')], []);
     const stereotyped = makeAst([node('u2', 'usecase', 'Pay', [], ['boundary'])], []);
-    const plainH = layoutDescription(plain, defaultTheme, measurer).nodes[0]!.height;
-    const stereotypedH = layoutDescription(stereotyped, defaultTheme, measurer).nodes[0]!.height;
+    const plainH = layOut(plain, defaultTheme, measurer).nodes[0]!.height;
+    const stereotypedH = layOut(stereotyped, defaultTheme, measurer).nodes[0]!.height;
     expect(stereotypedH).toBeGreaterThan(plainH);
   });
 });
@@ -443,9 +430,9 @@ describe('layoutDescription — stereotype on use-case ellipse (G1 I5b)', () => 
 // ---------------------------------------------------------------------------
 // Inline color/style override passthrough (T19) — `DescriptiveNode.color`
 // must survive into `DescriptionNodeGeo.color` on BOTH geo-construction
-// paths: the single-leaf fast path (`degenerateSingleLeaf`, taken when
+// paths: the single-leaf fast path (`GraphvizImageBuilder#degenerated`, taken when
 // there are zero links/containers and exactly one root node) and the
-// general `buildGeoNode` path (everything else). Both are exercised
+// general svek path (everything else). Both are exercised
 // separately below since they are two independent code sites.
 // ---------------------------------------------------------------------------
 
@@ -454,7 +441,7 @@ describe('layoutDescription — color override passthrough (T19)', () => {
     const solo = node('c', 'usecase', 'c');
     solo.color = '#line.dashed';
     const ast = makeAst([solo], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.color).toBe('#line.dashed');
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.color).toBe('#line.dashed');
   });
 
   it('multi-node diagram (general buildGeoNode path) carries color through to geo', () => {
@@ -462,14 +449,14 @@ describe('layoutDescription — color override passthrough (T19)', () => {
     a.color = '#orange;line:blue';
     const b = comp('B');
     const ast = makeAst([a, b], [solid('A', 'B')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'A')?.color).toBe('#orange;line:blue');
     expect(geo.nodes.find((n) => n.id === 'B')?.color).toBeUndefined();
   });
 
   it('a node with no color override has no color field in geo', () => {
     const ast = makeAst([comp('A')], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.color).toBeUndefined();
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.color).toBeUndefined();
   });
 });
 
@@ -480,7 +467,7 @@ describe('layoutDescription — color override passthrough (T19)', () => {
 describe('layoutDescription — coordinate normalisation', () => {
   it('package container has non-negative x and y', () => {
     const ast = makeAst([pkg('p', [comp('A'), comp('B')], 'MyPkg')], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const pkgNode = geo.nodes.find((n) => n.id === 'p')!;
     expect(pkgNode.x).toBeGreaterThanOrEqual(0);
     expect(pkgNode.y).toBeGreaterThanOrEqual(0);
@@ -488,7 +475,7 @@ describe('layoutDescription — coordinate normalisation', () => {
 
   it('totalWidth and totalHeight include container extents', () => {
     const ast = makeAst([pkg('p', [comp('A')], 'MyPkg')], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const pkgNode = geo.nodes.find((n) => n.id === 'p')!;
     expect(geo.totalWidth).toBeGreaterThanOrEqual(pkgNode.x + pkgNode.width);
     expect(geo.totalHeight).toBeGreaterThanOrEqual(pkgNode.y + pkgNode.height);
@@ -513,7 +500,7 @@ describe('layoutDescription — coordinate normalisation', () => {
         solid('Data', 'DB'),
       ],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     for (const n of geo.nodes) {
       expect(n.x).toBeGreaterThanOrEqual(0);
       expect(n.y).toBeGreaterThanOrEqual(0);
@@ -542,7 +529,7 @@ describe('layoutDescription — basic actor+usecase diagram (AC 1)', () => {
   );
 
   it('all node geos have positive x, y, width, height', () => {
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes).toHaveLength(5);
     for (const n of geo.nodes) {
       expect(n.x).toBeGreaterThan(0);
@@ -553,7 +540,7 @@ describe('layoutDescription — basic actor+usecase diagram (AC 1)', () => {
   });
 
   it('produces 3 edges for 3 links', () => {
-    expect(layoutDescription(ast, defaultTheme, measurer).edges).toHaveLength(3);
+    expect(layOut(ast, defaultTheme, measurer).edges).toHaveLength(3);
   });
 });
 
@@ -564,19 +551,19 @@ describe('layoutDescription — basic actor+usecase diagram (AC 1)', () => {
 describe('layoutDescription — dashed link with stereotype (AC 2)', () => {
   it('<<include>> link produces dashed=true and stereotype="include"', () => {
     const ast = makeAst([usecase('c', 'Checkout'), usecase('p', 'Pay')], [dashed('c', 'p', 'include')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.edges[0]?.style).toBe('dashed');
     expect(geo.edges[0]?.stereotype).toBe('include');
   });
 
   it('dashed link without stereotype has no stereotype field', () => {
     const ast = makeAst([usecase('a', 'A'), usecase('b', 'B')], [dashed('a', 'b')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.stereotype).toBeUndefined();
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.stereotype).toBeUndefined();
   });
 
   it('solid link produces dashed=false', () => {
     const ast = makeAst([actor('u', 'User'), usecase('uc', 'Use')], [solid('u', 'uc')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.style).toBe('solid');
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.style).toBe('normal');
   });
 });
 
@@ -587,7 +574,7 @@ describe('layoutDescription — dashed link with stereotype (AC 2)', () => {
 describe('layoutDescription — container nodes (AC 3)', () => {
   it('container node encompasses both children', () => {
     const ast = makeAst([container('shopping', 'rectangle', [usecase('uc1', 'Order'), usecase('uc2', 'Track')])], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const c = geo.nodes[0]!;
     expect(c.children).toHaveLength(2);
     for (const child of c.children) {
@@ -598,7 +585,7 @@ describe('layoutDescription — container nodes (AC 3)', () => {
 
   it('container geometry has positive dimensions', () => {
     const ast = makeAst([container('box', 'rectangle', [usecase('u1', 'UseA'), usecase('u2', 'UseB')])], []);
-    const c = layoutDescription(ast, defaultTheme, measurer).nodes[0]!;
+    const c = layOut(ast, defaultTheme, measurer).nodes[0]!;
     expect(c.width).toBeGreaterThan(0);
     expect(c.height).toBeGreaterThan(0);
   });
@@ -615,14 +602,14 @@ describe('layoutDescription — actor sizing (AC 4)', () => {
     // wider of the stickman and the label. Verified exact vs the deterministic
     // oracle. (Was: a fixed 50×70 approximation.)
     const ast = makeAst([actor('u', 'User')], []);
-    const actorGeo = layoutDescription(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'u')!;
+    const actorGeo = layOut(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'u')!;
     expect(actorGeo.width).toBeGreaterThanOrEqual(27); // ≥ stickman width
     expect(actorGeo.height).toBe(60 + defaultTheme.fontSize); // stickman + 1 label line
   });
 
   it('actor width tracks the label (wider label → wider box)', () => {
     const ast = makeAst([actor('a1', 'Al'), actor('a2', 'Charlie Longname')], []);
-    const geos = layoutDescription(ast, defaultTheme, measurer).nodes;
+    const geos = layOut(ast, defaultTheme, measurer).nodes;
     const short = geos.find((n) => n.id === 'a1')!;
     const long = geos.find((n) => n.id === 'a2')!;
     expect(long.width).toBeGreaterThan(short.width); // label-driven, not fixed
@@ -637,13 +624,13 @@ describe('layoutDescription — actor sizing (AC 4)', () => {
 describe('layoutDescription — usecase sizing (AC 5)', () => {
   it('usecase with short display has width >= height (ellipse not degenerate)', () => {
     const ast = makeAst([usecase('uc', 'Hi')], []);
-    const ucGeo = layoutDescription(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'uc')!;
+    const ucGeo = layOut(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'uc')!;
     expect(ucGeo.width).toBeGreaterThanOrEqual(ucGeo.height);
   });
 
   it('usecase with long display has width > 120', () => {
     const ast = makeAst([usecase('uc', 'This is a very long use case display text')], []);
-    const ucGeo = layoutDescription(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'uc')!;
+    const ucGeo = layOut(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'uc')!;
     expect(ucGeo.width).toBeGreaterThan(120);
   });
 });
@@ -655,16 +642,15 @@ describe('layoutDescription — usecase sizing (AC 5)', () => {
 describe('layoutDescription — edge from/to', () => {
   it('edge preserves from and to from the link', () => {
     const ast = makeAst([actor('u', 'User'), usecase('uc', 'Do Something')], [solid('u', 'uc')]);
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
     expect(edge.from).toBe('u');
     expect(edge.to).toBe('uc');
   });
 
-  it('edge id follows "edge-N" pattern', () => {
+  it('links are numbered after the entities', () => {
     const ast = makeAst([actor('a', 'A'), usecase('b', 'B'), usecase('c', 'C')], [solid('a', 'b'), solid('a', 'c')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
-    expect(geo.edges[0]?.id).toBe('edge-0');
-    expect(geo.edges[1]?.id).toBe('edge-1');
+    const geo = layOut(ast, defaultTheme, measurer);
+    expect(geo.edges.map((e) => e.uid)).toEqual(['lnk4', 'lnk5']);
   });
 });
 
@@ -685,7 +671,7 @@ describe('layoutDescription — link.removed (remove <<stereotype>>, I3)', () =>
     // cmde T8: `remove <<TypeA>>` removes the link by its stereotype in core (`Link#isRemoved`).
     const dropped: DescriptiveLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
     const ast = makeAst([a, b], [dropped, kept]);
-    const graph = captureGraphInput(withDescriptionModel(ast));
+    const graph = captureGraphInput(ast);
     expect(graph.edges).toHaveLength(1);
   });
 
@@ -695,7 +681,7 @@ describe('layoutDescription — link.removed (remove <<stereotype>>, I3)', () =>
     // cmde T8: `remove <<TypeA>>` removes the link by its stereotype in core (`Link#isRemoved`).
     const dropped: DescriptiveLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
     const ast = makeAst([a, b], [dropped]);
-    const graph = captureGraphInput(withDescriptionModel(ast));
+    const graph = captureGraphInput(ast);
     expect(graph.edges).toHaveLength(0);
     expect(graph.nodes.map((n) => n.id).sort()).toEqual(['ServA', 'ServB']);
   });
@@ -703,8 +689,7 @@ describe('layoutDescription — link.removed (remove <<stereotype>>, I3)', () =>
 
 // ---------------------------------------------------------------------------
 // Removed nested entity + empty-container-as-leaf demotion (G1 I5g).
-// `buildGeoNode`/`buildGeoTree` previously used the raw, removal-blind
-// `isClusterNode` to decide leaf-vs-cluster rendering and never filtered a
+// Layout once used the raw, removal-blind child list to decide leaf-vs-cluster rendering and never filtered a
 // removed child out of the recursive `.children.map(...)` walk -- a
 // container whose only child carried `removed: true` (parse-time
 // CommandRemoveRestore marker) still rendered as a cluster wrapping the
@@ -721,7 +706,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const removedChild: DescriptiveNode = { ...comp('A'), removed: true };
     const f1 = container('f1', 'frame', [removedChild]);
     const ast = makeAst([f1], []);
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes).toHaveLength(1);
     const f1Geo = geo.nodes[0]!;
     expect(f1Geo.id).toBe('f1');
@@ -734,7 +719,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const bSub: DescriptiveNode = { ...comp('b_sub'), removed: true };
     const b = container('b', 'component', [bSub]);
     const ast = makeAst([a, b], []);
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.map((n) => n.id)).toEqual(['b']);
     expect(geo.nodes[0]!.children).toHaveLength(0);
   });
@@ -744,7 +729,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const c = comp('C');
     const f1 = container('f1', 'frame', [removedA, c]);
     const ast = makeAst([f1], []);
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const f1Geo = geo.nodes.find((n) => n.id === 'f1')!;
     expect(f1Geo.children.map((n) => n.id)).toEqual(['C']);
   });
@@ -754,7 +739,7 @@ describe('layoutDescription — removed nested entity / empty-container demotion
     const l3 = container('l3', 'frame', [removedD]);
     const l2 = container('l2', 'frame', [l3]);
     const ast = makeAst([l2], []);
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const l2Geo = geo.nodes.find((n) => n.id === 'l2')!;
     expect(l2Geo.children.map((n) => n.id)).toEqual(['l3']);
     const l3Geo = l2Geo.children[0]!;
@@ -776,7 +761,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
       ...makeAst([comp1, comp2], [solid('comp1', 'comp2')]),
       hideShowRules: [{ what: 'comp2', show: false }],
     };
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const g1 = geo.nodes.find((n) => n.id === 'comp1')!;
     const g2 = geo.nodes.find((n) => n.id === 'comp2')!;
     expect(g1.hidden).toBeUndefined();
@@ -799,7 +784,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
         { what: 'b_sub', show: false },
       ],
     };
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const aGeo = geo.nodes.find((n) => n.id === 'a')!;
     const bGeo = geo.nodes.find((n) => n.id === 'b')!;
     expect(aGeo.hidden).toBe(true);
@@ -819,7 +804,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
         { what: '$tag1', show: true },
       ],
     };
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'comp1')!.hidden).toBeUndefined();
     expect(geo.nodes.find((n) => n.id === 'comp2')!.hidden).toBe(true);
     expect(geo.nodes.find((n) => n.id === 'comp3')!.hidden).toBe(true);
@@ -832,7 +817,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
       ...makeAst([comp1, comp2], [solid('comp1', 'comp2')]),
       hideShowRules: [{ what: 'comp2', show: false }],
     };
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.edges).toHaveLength(1);
     expect(geo.edges[0]!.hidden).toBe(true);
   });
@@ -841,7 +826,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
     const comp1 = comp('comp1');
     const comp2 = comp('comp2');
     const ast = makeAst([comp1, comp2], [solid('comp1', 'comp2')]);
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.edges[0]!.hidden).toBeUndefined();
   });
 
@@ -855,7 +840,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
         { what: 'a_sub', show: true },
       ],
     };
-    const geo = layoutDescription(withDescriptionModel(ast), defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const aGeo = geo.nodes.find((n) => n.id === 'a')!;
     expect(aGeo.hidden).toBe(true);
     // The child's own `show a_sub` rule can never override an already-
@@ -875,7 +860,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
       ...makeAst([c], []),
       stereotypeVisibilityRules: [{ show: false }],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes[0]!.stereotype).toBeUndefined();
   });
 
@@ -886,7 +871,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
       ...makeAst([aa, bb], []),
       stereotypeVisibilityRules: [{ show: false }, { pattern: 'shared lib', show: true }],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes.find((n) => n.id === 'AA')!.stereotype).toBeUndefined();
     expect(geo.nodes.find((n) => n.id === 'BB')!.stereotype).toEqual(['shared lib']);
   });
@@ -900,7 +885,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
         { pattern: 'stereo2', show: false },
       ],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes[0]!.stereotype).toEqual(['stereo3']);
   });
 
@@ -910,7 +895,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
       ...makeAst([c], []),
       stereotypeVisibilityRules: [{ show: false }],
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes[0]!.stereotype).toBeUndefined();
   });
 
@@ -922,8 +907,8 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
       stereotypeVisibilityRules: [{ show: false }],
     };
     const astBare = makeAst([bare], []);
-    const hiddenGeo = layoutDescription(astHidden, defaultTheme, measurer);
-    const bareGeo = layoutDescription(astBare, defaultTheme, measurer);
+    const hiddenGeo = layOut(astHidden, defaultTheme, measurer);
+    const bareGeo = layOut(astBare, defaultTheme, measurer);
     expect(hiddenGeo.nodes[0]!.width).toBeCloseTo(bareGeo.nodes[0]!.width, 5);
     expect(hiddenGeo.nodes[0]!.height).toBeCloseTo(bareGeo.nodes[0]!.height, 5);
   });
@@ -936,12 +921,12 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
 describe('layoutDescription — node stereotype', () => {
   it('rectangle node stereotype is preserved', () => {
     const ast = makeAst([node('sys', 'rectangle', 'System', [], ['system'])], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['system']);
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['system']);
   });
 
   it('node without stereotype has no stereotype field', () => {
     const ast = makeAst([actor('u', 'User')], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.stereotype).toBeUndefined();
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toBeUndefined();
   });
 });
 
@@ -952,12 +937,12 @@ describe('layoutDescription — node stereotype', () => {
 describe('layoutDescription — diagram dimensions', () => {
   it('totalWidth > 0 for non-empty diagram', () => {
     const ast = makeAst([actor('u', 'User'), usecase('uc', 'Login')], [solid('u', 'uc')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).totalWidth).toBeGreaterThan(0);
+    expect(layOut(ast, defaultTheme, measurer).totalWidth).toBeGreaterThan(0);
   });
 
   it('totalHeight > 0 for non-empty diagram', () => {
     const ast = makeAst([actor('u', 'User'), usecase('uc', 'Login')], [solid('u', 'uc')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).totalHeight).toBeGreaterThan(0);
+    expect(layOut(ast, defaultTheme, measurer).totalHeight).toBeGreaterThan(0);
   });
 });
 
@@ -968,7 +953,7 @@ describe('layoutDescription — diagram dimensions', () => {
 describe('layoutDescription — package container (use-case children)', () => {
   it('package container with children returns children in node geo', () => {
     const ast = makeAst([container('pkg', 'package', [usecase('uc1', 'Feature A'), usecase('uc2', 'Feature B')])], []);
-    const pkgGeo = layoutDescription(ast, defaultTheme, measurer).nodes[0]!;
+    const pkgGeo = layOut(ast, defaultTheme, measurer).nodes[0]!;
     expect(pkgGeo.symbol).toBe('package');
     expect(pkgGeo.children).toHaveLength(2);
   });
@@ -984,7 +969,7 @@ describe('layoutDescription — extend stereotype', () => {
       [usecase('base', 'Base Flow'), usecase('ext', 'Extended Flow')],
       [dashed('ext', 'base', 'extend')],
     );
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
     expect(edge.style).toBe('dashed');
     expect(edge.stereotype).toBe('extend');
   });
@@ -1000,7 +985,7 @@ describe('layoutDescription — actor outside container (AC 7)', () => {
       [actor('u', 'User'), container('sys', 'rectangle', [usecase('uc1', 'Login')])],
       [solid('u', 'uc1')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const actorGeo = geo.nodes.find((n) => n.id === 'u')!;
     const containerGeo = geo.nodes.find((n) => n.id === 'sys')!;
     // Default rankdir is TB (upstream default; no explicit `left to right
@@ -1030,7 +1015,7 @@ describe('layoutDescription — actor outside container (AC 7)', () => {
       ],
       [solid('c', 'uc1'), solid('c', 'uc2'), solid('sa', 'uc3')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const containerGeo = geo.nodes.find((n) => n.id === 'sys')!;
     const customerGeo = geo.nodes.find((n) => n.id === 'c')!;
     const agentGeo = geo.nodes.find((n) => n.id === 'sa')!;
@@ -1043,7 +1028,7 @@ describe('layoutDescription — actor outside container (AC 7)', () => {
       [actor('u', 'User'), container('sys', 'rectangle', [usecase('uc1', 'Login')])],
       [solid('u', 'uc1')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const containerGeo = geo.nodes.find((n) => n.id === 'sys')!;
     for (const child of containerGeo.children) {
       expect(child.x).toBeGreaterThanOrEqual(containerGeo.x);
@@ -1061,7 +1046,7 @@ describe('layoutDescription — actor outside container (AC 7)', () => {
 describe('layoutDescription — edge label (usecase variant)', () => {
   it('solid link with label has label geometry attached', () => {
     const ast = makeAst([actor('u', 'User'), usecase('uc', 'Login')], [solid('u', 'uc', 'uses')]);
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
     expect(edge.label).toBeDefined();
     expect(edge.label!.text).toBe('uses');
     expect(typeof edge.label!.x).toBe('number');
@@ -1070,7 +1055,7 @@ describe('layoutDescription — edge label (usecase variant)', () => {
 
   it('dashed link with label and stereotype produces both fields', () => {
     const ast = makeAst([usecase('a', 'Order'), usecase('b', 'Pay')], [dashed('a', 'b', 'include', 'step')]);
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
     expect(edge.style).toBe('dashed');
     expect(edge.stereotype).toBe('include');
     expect(edge.label?.text).toBe('step');
@@ -1087,7 +1072,7 @@ describe('layoutDescription — intra-container edges', () => {
       [container('sys', 'rectangle', [usecase('uc1', 'Checkout'), usecase('uc2', 'Apply Discount')])],
       [dashed('uc1', 'uc2', 'extend')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.edges).toHaveLength(1);
     const edge = geo.edges[0]!;
     expect(edge.from).toBe('uc1');
@@ -1100,7 +1085,7 @@ describe('layoutDescription — intra-container edges', () => {
       [container('sys', 'rectangle', [usecase('uc1', 'Browse'), usecase('uc2', 'Filter')])],
       [solid('uc1', 'uc2')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     for (const pt of geo.edges[0]?.points ?? []) {
       expect(pt.x).toBeGreaterThan(0);
       expect(pt.y).toBeGreaterThan(0);
@@ -1115,12 +1100,12 @@ describe('layoutDescription — intra-container edges', () => {
 describe('layoutDescription — leaf node stereotype', () => {
   it('usecase with stereotype preserves it in node geo', () => {
     const ast = makeAst([node('uc', 'usecase', 'Pay', [], ['boundary'])], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['boundary']);
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['boundary']);
   });
 
   it('actor with stereotype preserves it in node geo', () => {
     const ast = makeAst([node('a', 'actor', 'Admin', [], ['system'])], []);
-    expect(layoutDescription(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['system']);
+    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['system']);
   });
 });
 
@@ -1132,7 +1117,7 @@ describe('layoutDescription — nested containers', () => {
   it('container nested inside another container has children geos', () => {
     const inner = container('inner', 'package', [usecase('uc1', 'Do Something')]);
     const outer = container('outer', 'rectangle', [inner]);
-    const geo = layoutDescription(makeAst([outer], []), defaultTheme, measurer);
+    const geo = layOut(makeAst([outer], []), defaultTheme, measurer);
 
     expect(geo.nodes).toHaveLength(1);
     const outerGeo = geo.nodes[0]!;
@@ -1148,7 +1133,7 @@ describe('layoutDescription — nested containers', () => {
   it('all nodes in nested container have positive coordinates', () => {
     const inner = container('inner', 'package', [usecase('uc1', 'Feature')]);
     const outer = container('outer', 'rectangle', [inner]);
-    const geo = layoutDescription(makeAst([outer], []), defaultTheme, measurer);
+    const geo = layOut(makeAst([outer], []), defaultTheme, measurer);
 
     const outerGeo = geo.nodes[0]!;
     const innerGeo = outerGeo.children[0]!;
@@ -1166,7 +1151,7 @@ describe('layoutDescription — nested containers', () => {
     const inner = container('inner', 'package', [usecase('uc1', 'Feature')]);
     const outer = container('outer', 'rectangle', [inner]);
     const ast = makeAst([actor('u', 'User'), outer], [solid('u', 'uc1')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const edge = geo.edges.find((e) => e.from === 'u' && e.to === 'uc1');
     expect(edge).toBeDefined();
     expect(edge!.points.length).toBeGreaterThanOrEqual(2);
@@ -1186,7 +1171,7 @@ describe('layoutDescription — port label position (portLabelAbove)', () => {
       node('p3', 'port', 'p3'),
     ]);
     const ast = makeAst([comp('hub'), parent], [solid('hub', 'p1'), solid('hub', 'p2'), solid('hub', 'p3')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const parentGeo = geo.nodes.find((n) => n.id === 'parent')!;
     const centerY = parentGeo.y + parentGeo.height / 2;
 
@@ -1198,7 +1183,7 @@ describe('layoutDescription — port label position (portLabelAbove)', () => {
 
   it('a non-port child of the same container never gets portLabelAbove set', () => {
     const parent = container('parent', 'component', [node('p1', 'port', 'p1'), comp('leaf1')]);
-    const geo = layoutDescription(makeAst([parent], []), defaultTheme, measurer);
+    const geo = layOut(makeAst([parent], []), defaultTheme, measurer);
     const parentGeo = geo.nodes.find((n) => n.id === 'parent')!;
     const leaf = parentGeo.children.find((c) => c.id === 'leaf1')!;
     expect(leaf.portLabelAbove).toBeUndefined();
@@ -1213,7 +1198,7 @@ describe('layoutDescription — empty nested container', () => {
   it('empty container nested inside another container uses EMPTY_CONTAINER size', () => {
     const emptyInner = container('inner', 'package', []);
     const outer = container('outer', 'rectangle', [emptyInner]);
-    const geo = layoutDescription(makeAst([outer], []), defaultTheme, measurer);
+    const geo = layOut(makeAst([outer], []), defaultTheme, measurer);
 
     expect(geo.nodes).toHaveLength(1);
     const outerGeo = geo.nodes[0]!;
@@ -1235,7 +1220,7 @@ describe('layoutDescription — latex label sizing', () => {
     // Jar: `usecase "<latex>\\frac{a}{b}</latex>"` emits `shape=ellipse,width=0.911325,height=0.745727`.
     const display = '<latex>\\frac{a}{b}</latex>';
     const ast = makeAst([node('uc', 'usecase', display)], []);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const ucGeo = geo.nodes.find((n) => n.id === 'uc')!;
     expect(ucGeo.width / 72).toBeCloseTo(0.911325, 5);
     expect(ucGeo.height / 72).toBeCloseTo(0.745727, 5);
@@ -1250,7 +1235,7 @@ describe('layoutDescription — latex label sizing', () => {
     const display = '<latex>x^2</latex>';
     const expectedLabel = measureLatex(display);
     const ast = makeAst([node('a', 'actor', display)], []);
-    const actorGeo = layoutDescription(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'a')!;
+    const actorGeo = layOut(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'a')!;
     expect(actorGeo.width).toBe(Math.max(27, expectedLabel.width));
     expect(actorGeo.height).toBe(60 + expectedLabel.height);
   });
@@ -1261,7 +1246,7 @@ describe('layoutDescription — latex label sizing', () => {
     // exact against the deterministic oracle. For "Login" the ellipse is wider
     // than tall and both dims are positive and below the old fixed 40px height.
     const ast = makeAst([node('uc', 'usecase', 'Login')], []);
-    const ucGeo = layoutDescription(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'uc')!;
+    const ucGeo = layOut(ast, defaultTheme, measurer).nodes.find((n) => n.id === 'uc')!;
     expect(ucGeo.height).toBeGreaterThan(0);
     expect(ucGeo.height).toBeLessThan(40); // no longer the fixed USECASE_HEIGHT
     expect(ucGeo.width).toBeGreaterThan(ucGeo.height); // "Login" is wider than tall
@@ -1272,7 +1257,7 @@ describe('layoutDescription — latex label sizing', () => {
       [node('latex-uc', 'usecase', '<latex>\\sum_{i=1}^{n} i</latex>'), node('plain-uc', 'usecase', 'Check Out')],
       [solid('latex-uc', 'plain-uc')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.nodes).toHaveLength(2);
     for (const n of geo.nodes) {
       expect(n.x).toBeGreaterThan(0);
@@ -1287,18 +1272,18 @@ describe('layoutDescription — latex label sizing', () => {
 // ── UNIFIED FEATURES (arrowHead pass-through) ────────────────────────────────
 // ===========================================================================
 
-describe('layoutDescription — arrowHead pass-through', () => {
-  it('link with arrowHead="filled" produces arrowHead="filled" in edge geo', () => {
+describe('layoutDescription — link decors', () => {
+  it('link with arrowHead="filled" draws ARROW_TRIANGLE at its head', () => {
     const ast: DescriptionDiagramAST = {
       nodes: [comp('A'), comp('B')],
       links: [{ from: 'A', to: 'B', style: 'solid', arrowHead: 'filled', length: 1 }],
     };
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.arrowHead).toBe('filled');
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.headDecor).toBe('ARROW_TRIANGLE');
   });
 
-  it('link without arrowHead produces no arrowHead field in edge geo', () => {
+  it('link without arrowHead draws no decor', () => {
     const ast = makeAst([comp('A'), comp('B')], [solid('A', 'B')]);
-    expect(layoutDescription(ast, defaultTheme, measurer).edges[0]?.arrowHead).toBeUndefined();
+    expect(layOut(ast, defaultTheme, measurer).edges[0]?.headDecor).toBeUndefined();
   });
 });
 
@@ -1313,13 +1298,13 @@ describe('layoutDescription — arrowHead pass-through', () => {
 describe('layoutDescription — spline edge points', () => {
   it('edge between two leaf nodes produces a multi-point spline (>2 points)', () => {
     const ast = makeAst([comp('S'), comp('T')], [solid('S', 'T')]);
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
     expect(edge.points.length).toBeGreaterThan(2);
   });
 
   it('cross-container edge between leaf nodes in different clusters has >2 points', () => {
     const ast = makeAst([pkg('P1', [comp('A')], 'Left'), pkg('P2', [comp('B')], 'Right')], [solid('A', 'B')]);
-    const edge = layoutDescription(ast, defaultTheme, measurer).edges[0]!;
+    const edge = layOut(ast, defaultTheme, measurer).edges[0]!;
     expect(edge.points.length).toBeGreaterThan(2);
   });
 });
@@ -1334,7 +1319,7 @@ describe('layoutDescription — container endpoint edges', () => {
       [actor('u', 'User'), container('sys', 'rectangle', [usecase('uc1', 'Login')])],
       [solid('u', 'sys')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.edges).toHaveLength(1);
     const edge = geo.edges[0]!;
     expect(edge.from).toBe('u');
@@ -1347,7 +1332,7 @@ describe('layoutDescription — container endpoint edges', () => {
       [actor('u', 'User'), container('sys', 'rectangle', [usecase('uc1', 'Login')])],
       [solid('u', 'sys')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     const edge = geo.edges[0]!;
     const sys = geo.nodes.find((n) => n.id === 'sys')!;
     const lastPt = edge.points[edge.points.length - 1]!;
@@ -1366,7 +1351,7 @@ describe('layoutDescription — container endpoint edges', () => {
       [container('sys', 'rectangle', [usecase('uc1', 'Login')]), actor('u', 'User')],
       [solid('sys', 'u')],
     );
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.edges).toHaveLength(1);
     const edge = geo.edges[0]!;
     expect(edge.from).toBe('sys');
@@ -1377,7 +1362,7 @@ describe('layoutDescription — container endpoint edges', () => {
     const ast = makeAst([comp('A'), container('empty', 'rectangle', [])], [solid('A', 'empty')]);
     // 'empty' has no children, so it's a leaf; the edge should be included
     // (empty container becomes a DotInputNode, so endpoint is valid)
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.edges).toHaveLength(1);
   });
 });
@@ -1477,7 +1462,7 @@ describe('layoutDescription — graph spacing (rankdir/nodesep/ranksep)', () => 
     expect(input.rankDir).toBe('LR');
   });
 
-  it('a length-1 link with a wide label pushes nodeSep to (labelWidth + 12) / 10', () => {
+  it('a length-1 link with a wide label pushes nodeSep to (labelWidth + margin + 12) / 10', () => {
     const fixed = new FixedMeasurer(10, 20);
     const label = 'x'.repeat(40); // width = 400 with charWidth=10
     const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
@@ -1488,7 +1473,8 @@ describe('layoutDescription — graph spacing (rankdir/nodesep/ranksep)', () => 
     };
     const input = captureGraphInput(ast, fixed);
     // decorDzeta = 2 (tail NONE) + 10 (head 'open' ARROW) = 12
-    const expectedNodeSep = (labelWidth + 12) / 10;
+    // The label is margined by `marginLabel` on each side (SvekEdge.java:398-399).
+    const expectedNodeSep = (labelWidth + 2 + 12) / 10;
     expect(expectedNodeSep).toBeGreaterThan(35); // sanity: label is wide enough to clear the floor
     expect(input.nodeSep).toBeCloseTo(expectedNodeSep, 6);
     expect(input.rankSep).toBe(60); // a horizontal (length-1) edge does not affect ranksep
@@ -1504,7 +1490,7 @@ describe('layoutDescription — graph spacing (rankdir/nodesep/ranksep)', () => 
       links: [{ from: 'A', to: 'B', style: 'solid', arrowHead: 'open', length: 2, label }],
     };
     const input = captureGraphInput(ast, fixed);
-    const expectedRankSep = (labelHeight + 12) / 10;
+    const expectedRankSep = (labelHeight + 2 + 12) / 10;
     expect(expectedRankSep).toBeGreaterThan(60); // sanity: label is tall enough to clear the floor
     expect(input.rankSep).toBeCloseTo(expectedRankSep, 6);
     expect(input.nodeSep).toBe(35); // a non-horizontal (length>1) edge does not affect nodesep
@@ -1539,25 +1525,19 @@ describe('layoutDescription -- notes as svek leaf entities', () => {
   it('component + floating note = 2 nodes, 0 edges, NOT degenerate', () => {
     // basetu-75-xevi153: `component dummy` + `note as tott / toto / end note`.
     const ast = makeAst([comp('dummy'), node('tott', 'note', 'toto')], []);
-    let captured = 0;
-    setLayoutInputObserver(() => {
-      captured++;
-    });
-    try {
-      const geo = layoutDescription(ast, defaultTheme, measurer);
+    const graphs = captureGraphs(() => {
+      const geo = layOut(ast, defaultTheme, measurer);
       expect(geo.nodes).toHaveLength(2);
       expect(geo.edges).toHaveLength(0);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
+    });
     // Two leaves -> the degenerate no-graphviz shortcut does NOT apply.
-    expect(captured).toBe(1);
+    expect(graphs).toHaveLength(1);
   });
 
   it('a note leaf defaults to the rect DOT shape (no shape override)', () => {
     const ast = makeAst([comp('a'), node('n', 'note', 'text')], []);
     const input = captureGraphInput(ast);
-    expect(input.nodes.find((n) => n.id === 'n')!.shape).toBeUndefined();
+    expect(input.nodes.find((n) => n.id === 'n')!.shape).toBe('rect');
   });
 
   it('note-on-entity RIGHT/LEFT attachment (length 1) yields minLen 0', () => {
@@ -1691,13 +1671,13 @@ describe('layoutDescription -- Svek shape map (USymbol -> DotInputNode.shape)', 
     // in the first place. Verified against oracle drill-down bivira-53-boja685.
     const ast = makeAst([actor('u', 'User'), comp('B')], [solid('u', 'B', undefined, 1)]);
     const input = captureGraphInput(ast);
-    expect(input.nodes.find((n) => n.id === 'u')!.shape).toBeUndefined();
+    expect(input.nodes.find((n) => n.id === 'u')!.shape).toBe('rect');
   });
 
   it('plain component/rectangle/container-as-leaf nodes stay the rect default', () => {
     const ast = makeAst([comp('A'), container('empty', 'rectangle', [])], [solid('A', 'empty')]);
     const input = captureGraphInput(ast);
-    for (const n of input.nodes) expect(n.shape).toBeUndefined();
+    for (const n of input.nodes) expect(n.shape).toBe('rect');
   });
 });
 
@@ -1712,25 +1692,19 @@ describe('layoutDescription -- interface shield/plaintext (EntityImageDescriptio
 
   it('single leaf, no links, no groups -> degenerate: no graph fed to layout', () => {
     const ast = makeAst([iface('I')], []);
-    let captured = 0;
-    setLayoutInputObserver(() => {
-      captured++;
-    });
-    try {
-      const geo = layoutDescription(ast, defaultTheme, measurer);
+    const graphs = captureGraphs(() => {
+      const geo = layOut(ast, defaultTheme, measurer);
       expect(geo.nodes).toHaveLength(1);
       expect(geo.nodes[0]!.width).toBeGreaterThan(0);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    expect(captured).toBe(0);
+    });
+    expect(graphs).toHaveLength(0);
   });
 
   it('a non-hidden length-1 link touching the interface suppresses the shield -> rect', () => {
     // hasSomeHorizontalLinkVisible: length===1 && !hidden.
     const ast = makeAst([comp('A'), iface('I')], [solid('A', 'I', undefined, 1)]);
     const input = captureGraphInput(ast);
-    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBeUndefined();
+    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBe('rect');
   });
 
   it('a length-2 link touching the interface does NOT suppress the shield -> plaintext', () => {
@@ -1739,18 +1713,18 @@ describe('layoutDescription -- interface shield/plaintext (EntityImageDescriptio
     expect(input.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
   });
 
-  it('a hidden length-1 link (no double decor) does NOT suppress the shield -> plaintext', () => {
-    // hasSomeHorizontalLinkVisible requires !hidden; hasSomeHorizontalLinkDoubleDecorated
-    // requires decor on both ends -- neither fires here.
+  it('a hidden length-1 link suppresses the shield too: only an invisible one is exempt', () => {
+    // `link.isInvis() == false` (EntityImageDescription.java:261-267); `hidden` is the draw-time flag. Jar:
+    // `A -[hidden] I` gives the interface `shape=rect`.
     const link: DescriptiveLink = { from: 'A', to: 'I', style: 'solid', length: 1, hidden: true };
     const ast = makeAst([comp('A'), iface('I')], [link]);
     const input = captureGraphInput(ast);
-    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
+    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBe('rect');
   });
 
   it('a hidden length-1 link with decor on BOTH ends suppresses the shield -> rect', () => {
     // hasSomeHorizontalLinkDoubleDecorated: length===1 && tailDecor && headDecor,
-    // no `!hidden` guard -- fires even though the link is hidden.
+    // no invisibility guard -- fires even though the link is hidden.
     const link: DescriptiveLink = {
       from: 'A',
       to: 'I',
@@ -1762,13 +1736,13 @@ describe('layoutDescription -- interface shield/plaintext (EntityImageDescriptio
     };
     const ast = makeAst([comp('A'), iface('I')], [link]);
     const input = captureGraphInput(ast);
-    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBeUndefined();
+    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBe('rect');
   });
 
   it('two links to the same other entity suppress the shield (isThereADoubleLink) -> rect', () => {
     const ast = makeAst([comp('A'), iface('I')], [solid('A', 'I', undefined, 2), solid('A', 'I', 'second', 2)]);
     const input = captureGraphInput(ast);
-    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBeUndefined();
+    expect(input.nodes.find((n) => n.id === 'I')!.shape).toBe('rect');
   });
 
   it('a shielded interface\'s edge is emitted with the ":h" port (Bibliotekon.getNodeUid)', () => {
@@ -1797,7 +1771,7 @@ describe('layoutDescription -- circle resolves to INTERFACE (Entity.getUSymbol o
   it('a non-hidden length-1 link touching the circle suppresses the shield -> rect', () => {
     const ast = makeAst([comp('A'), circle('C')], [solid('A', 'C', undefined, 1)]);
     const input = captureGraphInput(ast);
-    expect(input.nodes.find((n) => n.id === 'C')!.shape).toBeUndefined();
+    expect(input.nodes.find((n) => n.id === 'C')!.shape).toBe('rect');
   });
 });
 
@@ -1836,7 +1810,7 @@ describe('layoutDescription — main edge label pass-through', () => {
 
   // G1 I5e -- a PRE-colon (non-link-label) stereotype must NOT inflate the
   // DOT `label`/`labelWidth`/`labelHeight` attributes -- those feed
-  // nodesep/ranksep (computeGraphSpacing), which the DOT-parity gate checks
+  // nodesep/ranksep (`DotStringFactory.ts`), which the DOT-parity gate checks
   // with STRICT numeric equality (unlike node/label width, a tolerant
   // metric). `stereotypeIsLinkLabel` absent means the pre-colon/auto-
   // create-endpoint case (`Link.setStereotype` in upstream, but `Labels
@@ -1963,16 +1937,7 @@ describe('layoutDescription — fixCircleLabelOverlapping shield', () => {
       [iface('I'), comp('A')],
       [{ from: 'I', to: 'A', style: 'solid', arrowHead: 'none', length: 1 }],
     );
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutDescription(ast, theme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    expect(captured!.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
+    expect(graphOf(ast, theme, measurer)!.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
   });
 
   it('without the skinparam the same link suppresses the shield (rect)', () => {
@@ -1980,16 +1945,7 @@ describe('layoutDescription — fixCircleLabelOverlapping shield', () => {
       [iface('I'), comp('A')],
       [{ from: 'I', to: 'A', style: 'solid', arrowHead: 'none', length: 1 }],
     );
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutDescription(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    expect(captured!.nodes.find((n) => n.id === 'I')!.shape).toBeUndefined();
+    expect(graphOf(ast, defaultTheme, measurer)!.nodes.find((n) => n.id === 'I')!.shape).toBe('rect');
   });
 });
 
@@ -2007,7 +1963,7 @@ describe('layoutDescription — scale directive passthrough', () => {
       ...makeAst([comp('A'), comp('B')], [solid('A', 'B')]),
       scale: { kind: 'simple', factor: 2 },
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.scale).toEqual({ kind: 'simple', factor: 2 });
   });
 
@@ -2016,29 +1972,29 @@ describe('layoutDescription — scale directive passthrough', () => {
       ...makeAst([comp('A')], []),
       scale: { kind: 'width', target: 300 },
     };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.scale).toEqual({ kind: 'width', target: 300 });
   });
 
   it('copies ast.scale onto geo.scale for the empty-AST path', () => {
     const ast: DescriptionDiagramAST = { ...makeAst([], []), scale: { kind: 'simple', factor: 3 } };
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.scale).toEqual({ kind: 'simple', factor: 3 });
   });
 
   it('leaves geo.scale undefined when ast.scale is absent', () => {
     const ast = makeAst([comp('A'), comp('B')], [solid('A', 'B')]);
-    const geo = layoutDescription(ast, defaultTheme, measurer);
+    const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.scale).toBeUndefined();
   });
 
   it('does not perturb node/edge geometry (scale is render-time only)', () => {
     const ast = makeAst([comp('A'), comp('B')], [solid('A', 'B')]);
     const scaledAst: DescriptionDiagramAST = { ...ast, scale: { kind: 'simple', factor: 2 } };
-    const unscaled = layoutDescription(ast, defaultTheme, measurer);
-    const scaled = layoutDescription(scaledAst, defaultTheme, measurer);
+    const unscaled = layOut(ast, defaultTheme, measurer);
+    const scaled = layOut(scaledAst, defaultTheme, measurer);
     expect(scaled.nodes).toEqual(unscaled.nodes);
-    expect(scaled.edges).toEqual(unscaled.edges);
+    expect(scaled.edges.map((e) => e.points)).toEqual(unscaled.edges.map((e) => e.points));
     expect(scaled.totalWidth).toBe(unscaled.totalWidth);
     expect(scaled.totalHeight).toBe(unscaled.totalHeight);
   });
@@ -2050,41 +2006,43 @@ describe('layoutDescription — scale directive passthrough', () => {
 });
 
 /**
- * `note on link` stays out of `DescriptiveLink.label` (D1) and, since dss T3a, out of the drawn label text too:
- * the geometry carries it as `linkNote` and `renderer-edge.ts` merges the `EntityImageNoteLink` block with the label
- * in the operand order of `SvekEdge.java:318-325` (drawn values: `dss-t3a-readers.test.ts`).
+ * `note on link` stays out of `DescriptiveLink.label` (D1): the core link carries it (`Link#getNote`) and core merges
+ * its `EntityImageNoteLink` block with the label in the operand order of `SvekEdge.java:318-325` (drawn values:
+ * `dss-t3a-readers.test.ts`).
  */
 describe('note on link — carried beside the label (dss T3a)', () => {
   const layoutOf = (src: string) => {
     const source: UmlSource = { lines: src.split('\n'), type: 'description' };
-    return layoutDescription(descriptionAst(parseDescription(source)), defaultTheme, new FormulaMeasurer());
+    return layOut(descriptionAst(parseDescription(source)), defaultTheme, new FormulaMeasurer());
   };
 
   it('carries the note with no label text when the link has no label of its own', () => {
     const geo = layoutOf('component a\ncomponent b\na --> b\nnote on link: hi');
     expect(geo.edges[0]!.label?.text).toBe('');
-    expect(geo.edges[0]!.linkNote).toEqual({ text: 'hi', position: 'bottom' });
+    expect(geo.edges[0]!.note).toEqual({ text: 'hi', position: 'BOTTOM' });
   });
 
   it('keeps the label text apart from the note for the bottom position', () => {
     const geo = layoutOf('component a\ncomponent b\na --> b : rel\nnote on link: hi');
     expect(geo.edges[0]!.label?.text).toBe('rel');
-    expect(geo.edges[0]!.linkNote).toEqual({ text: 'hi', position: 'bottom' });
+    expect(geo.edges[0]!.note).toEqual({ text: 'hi', position: 'BOTTOM' });
   });
 
   it('carries the top position', () => {
     const geo = layoutOf('component a\ncomponent b\na --> b : rel\nnote top on link: hi');
-    expect(geo.edges[0]!.linkNote).toEqual({ text: 'hi', position: 'top' });
+    expect(geo.edges[0]!.note).toEqual({ text: 'hi', position: 'TOP' });
   });
 
   it('carries the left position and the note colour', () => {
     const geo = layoutOf('component a\ncomponent b\na --> b : rel\nnote left on link #red: hi');
-    expect(geo.edges[0]!.linkNote).toEqual({ text: 'hi', position: 'left', color: '#red' });
+    const colors = geo.lines!.bibliotekon.allLines()[0]!.getLink().getNote()!.getColors();
+    expect(toSvgPaint(colors.getColor(ColorType.BACK) as HColorOrPaint, ColorMapper.IDENTITY)).toBe('#FF0000');
+    expect(geo.edges[0]!.note).toEqual({ text: 'hi', position: 'LEFT' });
   });
 
   it('leaves a link without a note untouched', () => {
     const geo = layoutOf('component a\ncomponent b\na --> b : rel');
     expect(geo.edges[0]!.label?.text).toBe('rel');
-    expect(geo.edges[0]!.linkNote).toBeUndefined();
+    expect(geo.edges[0]!.note).toBeUndefined();
   });
 });

@@ -1,0 +1,10 @@
+@startuml
+repeat
+if (x?) then (yes)
+:a;
+else (-[#red]-> no)
+:b;
+break
+endif
+repeat while (y?)
+@enduml

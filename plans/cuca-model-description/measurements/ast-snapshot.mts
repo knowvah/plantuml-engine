@@ -1,4 +1,8 @@
 /**
+ * RETIRED (description svek-driver, 2026-12-13): this script no longer loads. It imports
+ * `src/diagrams/description/description-visibility.ts`, which was deleted; its helper now lives in
+ * `tests/helpers/description-visibility.ts` without `isLinkStereotypeRemoved`. Kept as the record of the T3 capture.
+ *
  * cmde D5: the AST snapshot, copied from `plans/cuca-model-state/measurements/ast-snapshot.mts`. `capture <dir>`
  * parses every description input and writes one stable JSON per input; `compare <dir>` re-parses and lists every
  * input whose JSON differs, with the first differing path.

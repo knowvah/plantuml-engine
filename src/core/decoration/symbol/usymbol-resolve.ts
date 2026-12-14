@@ -58,7 +58,7 @@ export function resolveActorStyle(actorStyle: ActorStyle | undefined): ActorStyl
  *  border/line color roles; see `theme.ts`'s own `resolveElementPaint`
  *  doc comment). Verified against `test-results/dot-cache/component/
  *  sacuso-94-gugi476/in.svg`'s `<text fill="#000000">`. Exported (G1 I2):
- *  `renderer-edge.ts`'s link-label font reuses the SAME jar default rather
+ *  the caller tier's link-label font reuses the SAME jar default rather
  *  than duplicating the literal (`klimt/font/FontParam.java`'s
  *  `FontParamConstant.COLOR = "black"`, the fallback every `FontParam`
  *  entry without its own override color resolves to — `ARROW` included). */

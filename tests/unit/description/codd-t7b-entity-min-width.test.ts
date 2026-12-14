@@ -7,19 +7,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { buildEntityParams } from '../../../src/diagrams/description/renderer-entity.js';
-import type { DescriptionNodeGeo } from '../../../src/diagrams/description/layout-helpers.js';
+import { descriptionNodeGeo } from '../../helpers/description-geo.js';
 import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 
-const node: DescriptionNodeGeo = {
-  id: 'n',
-  symbol: 'component',
-  display: 'a',
-  x: 0,
-  y: 0,
-  width: 50,
-  height: 30,
-  children: [],
-};
+const node = descriptionNodeGeo({ display: 'a' });
 
 describe('buildEntityParams minimumWidth (T6-E)', () => {
   it('forwards the element MinimumWidth', () => {

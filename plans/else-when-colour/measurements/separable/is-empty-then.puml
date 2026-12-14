@@ -1,0 +1,7 @@
+@startuml
+if (x?) is () then
+:a;
+else (no)
+:b;
+endif
+@enduml

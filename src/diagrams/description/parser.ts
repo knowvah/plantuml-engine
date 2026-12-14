@@ -53,7 +53,7 @@ import type { StyleDispatch } from '../../core/style/style-dispatch.js';
 import { executeStyleBefore, firstPageStyleDispatch, styleLineReader } from './parse-style.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import { createDescriptionDiagram, type DescriptionDiagram } from './DescriptionDiagram.js';
+import { createDescriptionDiagram } from './DescriptionDiagram.js';
 
 export { CONTAINER_SYMBOLS } from './parse-helpers.js';
 
@@ -71,14 +71,15 @@ function makeInitialState(
   // Code review: every page's DescriptionDiagram shares the first page's style dispatch, so a page 2+ entity would
   // capture page 1's final builder, while upstream's CommandNewpage starts an empty diagram. Revisit if pages beyond
   // the first are ever rendered.
-  const newDiagram = (): DescriptionDiagram =>
-    createDescriptionDiagram(block, new PreprocessingArtifact(), undefined, dispatch);
+  const newDiagram: ParseState['newDiagram'] = (registry) =>
+    createDescriptionDiagram(block, new PreprocessingArtifact(), undefined, dispatch, registry);
+  const ast = makeDefaultAST(sprites, emoji);
   return {
     inSpriteBlock: false,
     styleGeneration: 0,
     pendingElement: undefined,
-    ast: makeDefaultAST(sprites, emoji),
-    diagram: newDiagram(),
+    ast,
+    diagram: newDiagram(ast.sprites),
     newDiagram,
     pendingNote: undefined,
     pages: [],

@@ -24,7 +24,7 @@ import {
 import { THEME_SOURCES } from '../../../src/core/themes-source.js';
 import { BUILTIN_THEMES } from '../../../src/core/themes-builtin.js';
 import { readLines } from '../../../src/core/tim/ReadLineReader.js';
-import { readThemeWithYamlHeader } from '../../../src/core/tim/EaterTheme.js';
+import { readWithYamlHeader } from '../../../src/core/tim/ReadLineWithYamlHeader.js';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 
@@ -51,7 +51,7 @@ function namesIn(home: ThemeHome): string[] {
 }
 
 function licenseOf(source: string): string {
-  return readThemeWithYamlHeader(readLines(source, 'x')).metadata['license'] ?? '';
+  return readWithYamlHeader(readLines(source, 'x')).metadata['license'] ?? '';
 }
 
 describe('scripts/theme-packages.json (D5)', () => {

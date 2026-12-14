@@ -1,0 +1,16 @@
+@startuml
+skinparam componentDiagramEdgeLabelStyle node
+<style>
+arrow {
+  FontSize 18
+  FontColor red
+  .big {
+    FontColor green
+  }
+}
+</style>
+component A
+component B
+A --> B : styled
+A --> B <<big>> : tagged
+@enduml

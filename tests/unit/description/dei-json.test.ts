@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver, type LayoutInputEvent } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import type { DescriptionDiagramAST } from '../../../src/diagrams/description/ast.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
@@ -45,14 +45,10 @@ describe('json leaves against the jar', () => {
 
 describe('the json DOT node (EntityImageJson.java:240-242, SvekNode.java:268-296)', () => {
   it('is a shape=plaintext row table sized by the image: 96.85 x 126 for dei-json-top', () => {
-    const events: LayoutInputEvent[] = [];
-    setLayoutInputObserver((e) => events.push(e));
-    try {
+    const graphs = captureGraphs(() => {
       renderFixtureSurveyStyle(readFileSync(`${AUTHORED}/dei-json-top/in.puml`, 'utf8'), new DeterministicMeasurer());
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    const json = events[0]!.graph.nodes.find((n) => n.portRows !== undefined)!;
+    });
+    const json = graphs[0]!.nodes.find((n) => n.portRows !== undefined)!;
     expect(json).toMatchObject({ shape: 'plaintext', portRows: [], height: 126 });
     expect(json.width).toBeCloseTo(96.85, 3);
   });

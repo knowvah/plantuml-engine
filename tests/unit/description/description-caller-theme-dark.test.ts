@@ -1,7 +1,7 @@
 /**
  * dsq D4: a caller-themed `skinparam mode dark` description render stays unannotated (`index.ts#layoutSync`, #312), so
  * its links keep the pre-dsq theme expression whole, a caller's `descriptionCascadeArrowColor` included
- * (`renderer-edge.ts#edgeLineColor`). Without the dark mode a link draws its own arrow style, caller theme or not.
+ * (`description-caller-links.ts`). Without the dark mode a link draws its own arrow style, caller theme or not.
  */
 import { describe, expect, it } from 'vitest';
 

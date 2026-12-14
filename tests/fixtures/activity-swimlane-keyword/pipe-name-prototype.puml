@@ -1,0 +1,8 @@
+@startuml
+|#pink|L1|First
+:a;
+|constructor|
+:b;
+|valueOf|
+:c;
+@enduml

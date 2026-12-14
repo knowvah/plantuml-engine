@@ -151,9 +151,8 @@ describe('description engine — end-to-end via plugin', () => {
 //
 //   1. Layout margin offset (~5px on every x/y): this port's DOT-layout
 //      margin constant differs from upstream's own svek margin for this
-//      shape — a `src/diagrams/description/layout.ts`/`layout-helpers.ts`
-//      concern (both files pre-date T17 and are outside this task's
-//      write-set). Cascades into every downstream coordinate (rect x/y,
+//      shape — a core svek driver concern (`core/svek/SvekResult.ts`). Cascades into every downstream coordinate (rect
+// x/y,
 //      spline `d`/`points`).
 //   2. Text height / `jarMeasurer` vs. dot-cache-corpus mismatch
 //      (entity height 46.4883 vs. jar's 44, cascading into the document

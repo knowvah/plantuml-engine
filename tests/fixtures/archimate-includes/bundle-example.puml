@@ -1,0 +1,3 @@
+@startuml
+!include <archimate/_examples_/example>
+@enduml

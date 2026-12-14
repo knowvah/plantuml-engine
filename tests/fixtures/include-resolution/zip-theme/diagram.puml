@@ -1,0 +1,5 @@
+@startuml
+!import arch.zip
+!theme zz
+participant A
+@enduml

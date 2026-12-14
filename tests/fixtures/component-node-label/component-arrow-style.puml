@@ -1,0 +1,12 @@
+@startuml
+<style>
+componentDiagram {
+arrow {
+FontSize 26
+}
+}
+</style>
+component A
+component B
+A -[node]-> B : go
+@enduml

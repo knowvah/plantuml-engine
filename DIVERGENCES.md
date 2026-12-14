@@ -89,7 +89,7 @@ graphviz 2.38 (Smetana) vs modern graphviz arithmetic, four named sources:
 | U-NS in-rank position | network-simplex result (tie-sensitive) | same algorithm, different ties | — (D3 only) |
 
 Plus two smaller items, measured and left by ruling: the empty-container
-**label** half (the jar sets no label on an empty node, `SmetanaForJson.java:253-254`,
+**label** half (the jar sets no label on an empty node, `SmetanaForJson.java:251-252`,
 and Smetana sizes the default label as (0,16) with no PAD, `labels__c.java:119-122`,
 so the node solves at 15 in-rank × 17; we pass an explicit `''`, and graphviz
 gives an empty record field a single space as its text and then PADs it
@@ -200,6 +200,28 @@ the block that row's oracle draws. Our render of each pair is byte-identical too
 measurer), and so is the residue (0.451 / 1.011 / 1 / 0, 0.750 / 2.146 / 1 / 0, 0.654 / 1.742 / 1 / 0,
 1.100 / 2.583 / 1 / 0). The same Smetana delta (U-REC, U-ARROW, U-CLIP) therefore names them
 (`hcl-yaml-oracle-gap-rows/decision-journal.md` row 8).
+
+`authored:json/empty-nested` (`tests/fixtures/json/empty-nested.puml`, `{"o": {}, "a": [], "n": {"x": {}}}`) is an
+authored row, so it is named here and not in the table. Its elements, labels, colours and structure equal the jar's;
+its residue is 9.375 / 9.901 / 1 / 9 (node / path / canvas w / canvas h). The parts were measured by emulating
+Smetana's inputs, alone and combined (`empty-block-ink/decision-journal.md` row 6):
+- **Node 9.375, canvas h 9:** the empty-container label item above, three times over (`o`, `a` and `x`). Each empty
+  record solves at 19.75 in-rank against Smetana's 15, and `o` and `a` stack in one rank, so the root re-centres on a
+  taller rank. With the empty nodes at Smetana's 15 × 17 the residue falls to 1.000 / 2.030 / 1 / 1.
+- **Canvas w 1:** U-REC. Emulating Smetana's rounded record size takes it to 0.
+- **Path:** the node delta, plus U-ARROW (Smetana's arrow length takes 9.901 to 9.392). What is left of the path delta
+  looks like U-CLIP, which was not emulated.
+- **Not isolated:** with the empty nodes at Smetana's size, its record rounding and its arrow length all applied,
+  1.000 / 1.078 / 0 / 1 is left. The `n` node and the canvas height are still 1 px short in y, and the empty blocks'
+  `rect/@x` is 97 against 97.5. That last 1 px was not isolated to a source.
+
+The residue was measured on 2026-12-13 at `739c199a7` with
+`npx tsx plans/json-family-followons/tools/residue.mts json empty-nested --authored`. The emulations date from
+2026-11-21. Their probe tree was not kept, so the journal row is their only record.
+
+The maintainer accepted these deltas on 2026-11-23 (#229) as the Smetana family of the 2026-08-09 ruling, the last 1 px
+included. The row is signed as `authored-json/empty-nested` in `oracle/accepted-divergences.json`, and its positional
+ceiling stays shrink-only.
 
 **`@startgit` (git-engine-port, 2026-11-11).** `src/diagrams/git/` ports `gitlog/` file for file and lays out
 through dot-engine with `SmetanaForGit`'s graph, attribute for attribute (`ranksep=0.35`; `shape=box`,
@@ -378,15 +400,16 @@ external runtime dependency, as dot-engine (EPL-2.0) does.
 **Upstream:** `!include`/`!import` resolve local files, URLs, and the
 PlantUML stdlib inline during preprocessing.
 
-**This port (updated — see the two sections below):** URL-based
-`!include` resolves through `prepareIncludeStore()`/`options.fetcher`
-(`src/core/include-resolver.ts`, `docs-site/guide/api.md`'s "include-resolver
-seam"), gated by `RenderOptions.securityProfile`. PlantUML's bundled stdlib
+**This port (updated — see the two sections below):** `!include` and
+`!import` resolve a path as the jar does, in an include store that the host or
+`prepareIncludeStore()`/`options.fetcher` fills (`src/core/include-resolver.ts`,
+`docs-site/guide/api.md`'s "include-resolver seam"). A url is gated by
+`RenderOptions.securityProfile`. PlantUML's bundled stdlib
 (`!include <bundle/thing>`) resolves once a host supplies bundle data —
 mission SI5b, see "`!include <bundle/thing>` is a typed error, not a silent
-skip" below; this library still vendors no stdlib content itself. There is
-still **no built-in local-filesystem `!include` resolver** — a Node host
-supplies its own `options.fetcher` reading from `node:fs` for that. The
+skip" below; this library still vendors no stdlib content itself. The
+**default fetcher still reads no files** — a Node host supplies its own
+`options.fetcher` reading from `node:fs` for that. The
 `!procedure`/`!function` macro family (TIM subsystem) is in scope and
 being ported.
 
@@ -399,7 +422,7 @@ decision, landed.
 
 ### ~~`mainframe <label>` — rendered via a ported `BigFrame` (CDD T34); non-class engines carry a sizing residual~~ — RETIRED (lgm-T1a/T1c, 2026-10-08)
 
-Every engine now sizes the frame as the jar does. `UgDiagram#getExporter` (`UgDiagram.java:124-128`) composes chrome around the margin-less block and `TextBlockExporter` adds the document margin after (`core/TextBlockExporter.java:159-203`); `core/document-margin.ts` + `core/annotations/chrome-export.ts#applyExportedChrome` apply that order once. The frame is sized from the block's `LimitFinder` ink (`BigFrame.java:77-91`, `DiagramChromeFactory.java:332-337`; `core/annotations/body-ink.ts`, mindmap `RenderFragment.frameInk`). Under a frame `decorateWithFrame` never runs `SvekResult.java:130-135`'s `moveDelta`, so state and description draw the raw svek frame (`state/layout.ts#applyMainframePlacement`, `description/layout-ink-shift.ts#placeBody`, composite `originShift`). Pinned by `tests/oracle/svg-conformance/lgm-t1a-mainframe.test.ts` and `lgm-t1c-svek-chrome.test.ts`. Residual: `sequence/decace-28-majo724`'s frame is 1 px narrow because its `note left` is 1 px narrow — a sequence-note mechanism, not the frame.
+Every engine now sizes the frame as the jar does. `UgDiagram#getExporter` (`UgDiagram.java:124-128`) composes chrome around the margin-less block and `TextBlockExporter` adds the document margin after (`core/TextBlockExporter.java:159-203`); `core/document-margin.ts` + `core/annotations/chrome-export.ts#applyExportedChrome` apply that order once. The frame is sized from the block's `LimitFinder` ink (`BigFrame.java:77-91`, `DiagramChromeFactory.java:332-337`; `core/annotations/body-ink.ts`, mindmap `RenderFragment.frameInk`). Under a frame `decorateWithFrame` never runs `SvekResult.java:130-135`'s `moveDelta`, so state and description draw the raw svek frame (`state/layout.ts#applyMainframePlacement`, `description/description-svek-pass.ts#placePass`, composite `originShift`). Pinned by `tests/oracle/svg-conformance/lgm-t1a-mainframe.test.ts` and `lgm-t1c-svek-chrome.test.ts`. Residual: `sequence/decace-28-majo724`'s frame is 1 px narrow because its `note left` is 1 px narrow — a sequence-note mechanism, not the frame.
 
 ### ~~Default element skin — grey (`#F1F1F1`), not legacy yellow (`#FEFECE`)~~ — RETIRED (unwind-U4, 2026-10-08)
 
@@ -597,15 +620,55 @@ anyway, a variable-built include path (`!include $path`) was inexpressible, and
   in **both** branches. The interpreter then executes only the live one, so the
   *output* is correct — but a file named by a dead branch is still requested (a
   wasted fetch), and a fetch failure there is still an error. Upstream, being
-  single-pass and synchronous, never issues that request.
-- **The converse limit:** a target the scan cannot see statically — `!include
-  $path` where `$path` is computed, or an include inside a `!procedure` body
-  invoked with computed arguments — is not prefetched. Supply those through
-  `options.includeStore` directly.
-- **No relative-path resolution.** Upstream re-bases the current directory on the
-  including file's folder. Store keys are the include target verbatim; a host
-  fetcher owns whatever path policy it wants (`include-resolver-node.ts` already
-  does, and sandboxes to a base directory).
+  single-pass and synchronous, never issues that request. The exception is a
+  relative target inside a stdlib file. In a file reached by `!include <…>` it is
+  never fetched, because the jar looks it up inside the library under the file's
+  own path (`InputFileStdlib#getParentFolder`), and no vendored library has a file
+  there. A caller's `fetcher` is therefore not asked for it, whichever registry
+  supplied the file: name the file as `<bundle/path>`. In a theme that the
+  diagram's own text names with `!theme … from <…>` it is fetched, because the jar
+  looks it up in the folder of the `!theme` line (`EaterTheme#getNewImportedFiles`),
+  but a miss is not an error. If a live branch does need the file, the interpreter
+  reports it, as the jar does. This follows the
+  jar on the JVM. Upstream's browser build keeps the host's files out of reach of a
+  bundled theme (`TContext#executeTheme`, `withoutHostFiles()`), so there the same
+  include is never requested. A body (`!procedure`, `!startsub`) runs in the folder
+  of its caller, so a target in one is requested there as well as in the folder of
+  its own file, and is a miss only when no folder has it.
+- **The converse limit:** the scan computes nothing. A target that holds a
+  `$variable`, a `%function()`, or a word that some text gives a meaning to
+  (`!define LIB lib`) is requested as it is written, because it may be a plain
+  path, and a failure is left to the interpreter. So `!include $path` draws when
+  `options.includeStore` holds the file that `$path` names, and is an error page
+  otherwise. The same holds for a relative target when the argument of an `!import`
+  is computed. A file that only `puml.read` names is not requested at all.
+- **A store key is the path from the diagram's folder.** A relative target
+  resolves in the folder of the file that names it, then in each imported archive,
+  through a port of upstream's `PathSystem` (`src/core/nio/PathSystem.ts`):
+  `!include ../c.puml` in `lib/a.puml` is the key `c.puml`. A target in the diagram
+  itself keeps its key as written (`./a.puml`), and its normalised path (`a.puml`)
+  also answers. A url, and a name with a scheme of the host's own (`repo:x`), is its
+  own key wherever it is written. Before 0.3 the key of every target was its text as
+  written, so `!include ../c.puml` in `lib/a.puml` was `../c.puml`. That key no longer
+  answers.
+- **The fetcher is asked for the first key of each place, and for no other.** So
+  `./a.puml` in the diagram is asked for as `./a.puml`, never as `a.puml`. A target
+  may have several places: its own folder, those of its callers, and each archive
+  (`arch.zip/a.puml`). They are tried in order until one answers, so a rejection of
+  the earlier ones is normal. Nothing is asked for that the bullets above leave out,
+  or that the security profile refuses. The profile also judges a target such as `//host/x`, which
+  upstream opens as a file, because `fetch` resolves it to another host. The folder
+  lists of the `plantuml.include.path` and `java.class.path` properties are not
+  ported: a library has neither.
+- **An error comes after every request has settled.** An archive that a later text
+  imports may hold the file that is missing, so the walk reports the first failure in
+  document order, at the end. A request that hangs delays that to the timeout of the
+  security profile. Upstream stops at the first failure.
+- **The walk stops 100 files deep, and at 1000 files.** A server that answers every
+  path would otherwise never end a file that names itself in a subfolder, and a file
+  that names two such files doubles the requests at each level. Files of a stdlib
+  bundle do not count. Upstream has no limit; it stops at the first file that is
+  missing.
 
 ### `!include <bundle/thing>` is a typed error, not a silent skip
 
@@ -710,20 +773,30 @@ ported") and `.agent-notes/cdd-T25.md`, which traced the same finding from the
 
 The payload is now `UImageSvg#getSvg` plus the `SvgGraphics#svgImage` wrapper (`UImageSvg.java:65-146`; `SvgGraphics.java:1015-1029`; `src/core/klimt/shape/UImageSvg.ts`), byte-identical in structure to the jar's; the nested bytes are this port's own render of the nested diagram and differ only where that engine differs at top level. (The 42x42 slot was an instrument artefact of the deterministic oracle, retired by oracle seam #3 / lgm-T1e; the `<text>` spot letter in nested class diagrams is a seam artefact, verified 2026-11-06 (scr-T2a): the oracle's nested export takes `stringBounder.getFileFormat()` (`EmbeddedDiagram.java:130,171`), which the seam bounder reports as `SVG_DETERMINISTIC` (`FileFormat.java:185-191`), so `DriverCenteredCharacterSvg.java:65-69` writes a monospace `<text>`; the stock jar draws the spot as a glyph `<path>`, the same path this port draws, which differs from the stock one only as the top-level class spot does (two coordinates 0.001 apart and a trailing space, within `compareSvg`'s normalization).)
 
-### `!includedef` reads the store; `!import` registers a lookup prefix
+### `!includedef` reads the store; `!import` does not check that the archive exists
 
 **Upstream:** `!includedef NAME` pulls the named definition out of the
 `DefinitionsContainer` — the `@startuml(id=NAME)` blocks of whichever *file set*
-the CLI is processing. `!import PATH` adds a folder or zip to the `PathSystem`
-and **throws `Cannot import`** when the path does not exist.
+the CLI is processing. `!import PATH` adds a zip to the `PathSystem`
+and **throws `Cannot import`** when the path does not exist, or is a folder
+(`TContext.java:799-811`).
 
 **This port:** `!includedef NAME` resolves through the include seam, keyed by
-`NAME`. `!import PATH` registers `PATH` as a **key prefix** that later `!include`s
-are also tried against, and never throws.
+`NAME`. `!import PATH` finds the archive as upstream does, in the folder of the
+file that names it and then beside the diagram. The port reads no zip file: a host
+puts each entry in the store under the path of the archive and then its own,
+`arch.zip/lib/a.puml`, with the entry name normalised (no `.`, no `..`, forward
+slashes). Within an archive a path resolves in the entry's folder, then from the
+root of each archive, and never outside it. An import of a url or of a stdlib path
+throws, as the jar does. One of a missing archive does not: what it would have
+served is then missing at the `!include`. One of a folder does not throw either, and
+the folder then serves its files as an archive would: `!import lib` and
+`!include a.puml` draw `lib/a.puml`, where the jar draws an error page. Nor does one
+of a name with a scheme of the host's own (`repo:arch.zip`), which is left out.
 
 **Why:** this port is handed one source string, not a file set, so there is no
-`DefinitionsContainer`; and there is no filesystem to check an import path
-against. **Category:** limitation.
+`DefinitionsContainer`; and the store cannot tell that a path is missing, or is a
+folder. **Category:** limitation.
 
 ### ~~Orphan `!else` / `!elseif` / `!endif` are ignored~~ — RETIRED (SI6, 2026-07-13)
 
@@ -860,6 +933,10 @@ JVM jar's default — this project's oracle). Three differences:
   may not use Node's, so only the lexical checks run. A host *name* resolving
   to an internal address passes `LEGACY`/`INTERNET`; servers rendering
   untrusted source should use `ALLOWLIST` or `SANDBOX` (README, "Security").
+  A name that is itself another spelling of an address is refused, as the lookup
+  would have it: `fetch` reads `https://0x7f.0.0.1/`, `https://localhost./` and a
+  host with a tab in it as the loopback address, so a url must pass both as it is
+  written and as `fetch` requests it (`src/core/security/fetch-gate.ts`).
 - **The scheme test is case-insensitive** (`HTTP://…` is gated too), because
   `fetch` would honor it; upstream treats such a target as a file path.
 - **No `BAD_HOSTS` back-off** (`SURL.java:346-367`, a failing host refused for
@@ -1165,7 +1242,7 @@ trace.
 
 ### ~~Composite-anchor transitions: clip-rect family unported for border-point children~~ — RETIRED (lgm-T1b/T1d, 2026-10-08)
 
-`SvekEdge.java:660-663` runs `projectionCluster.manageEntryExitPoint` before each line's `simulateCompound` (`:671-672`), and `Cluster.java:430` reassigns the shared `rectangleArea`, so the Nth line through a border-point composite clips against the result of N calls, and the composite is drawn after L solve-loop calls plus two draw passes (`Cluster.java:344-345`, `SvekResult.java:130-136`). Ported once in `src/core/svek/FrontierCalculator.ts` (`ClusterRectangles`, `entryExitPointRect`, `projectionClusterOf`), driven in `allLines()` order by `state/state-transition-clip.ts#clipLinesInSolveOrder` and `description/layout-geo-post.ts#buildEdgeGeos`, and drawn by `state/state-composite-drawn-rects.ts#drawnClusterRects`. (Retired in the state svek-driver step (#334): `state-transition-clip.ts` and `state-composite-drawn-rects.ts` are deleted; state's clipping is now core `svek-edge-line.ts` and the drawn box is core `ClusterLayout`'s, read back by `state/state-svek-pass-read.ts#drawnClustersOf`.) Clipped link ends and the drawn box equal the jar's on `pesita-10-dene726` and eight authored state fixtures (`tests/fixtures/lgm-T1b/`, `lgm-T1d/`). Not this entry: `viroxo-69-fito663` differs before any clip (its DOT equals the jar's; dot-engine places the cluster's nodes off graphviz, see the entry below), and the description port-cluster DOT lacks the jar's `a`/`i` wrapper subgraphs (`ClusterDotString.java:91-96`) — both in `planning/next-missions.md`.
+`SvekEdge.java:660-663` runs `projectionCluster.manageEntryExitPoint` before each line's `simulateCompound` (`:671-672`), and `Cluster.java:430` reassigns the shared `rectangleArea`, so the Nth line through a border-point composite clips against the result of N calls, and the composite is drawn after L solve-loop calls plus two draw passes (`Cluster.java:344-345`, `SvekResult.java:130-136`). Ported once in `src/core/svek/cluster-layout-frontier.ts#manageEntryExitPoint` (the arithmetic of `Cluster#manageEntryExitPoint`), driven in `allLines()` order by core `svek-edge-dot-line.ts#appendLine` and the line solve, and drawn from core `ClusterLayout`. (Retired in the state svek-driver step (#334): `state-transition-clip.ts` and `state-composite-drawn-rects.ts` are deleted; state's clipping is now core `svek-edge-line.ts` and the drawn box is core `ClusterLayout`'s, read back by `state/state-svek-pass-read.ts#drawnClustersOf`. Description's `layout-geo-post.ts` went the same way in its own step, #335.) Clipped link ends and the drawn box equal the jar's on `pesita-10-dene726` and eight authored state fixtures (`tests/fixtures/lgm-T1b/`, `lgm-T1d/`). Not this entry: `viroxo-69-fito663` differs before any clip (its DOT equals the jar's; dot-engine places the cluster's nodes off graphviz, see the entry below), tracked in `planning/next-missions.md`.
 
 ---
 
@@ -1541,15 +1618,15 @@ matches since T6f (`refusalLineOf`, `MindMapDiagramFactory.ts`).
 
 ### `version` page prints the port's own environment
 
-**Category:** platform-forced — a browser library has no Graphviz binary, JVM or environment to report (maintainer ruling D14, 2026-10-13, `plans/utility-factories-port/decisions.md`). `@startuml version @enduml` renders upstream's `PSystemVersion.createShowVersion` page (`PSystemVersion.java:172-202`) with this port's values, never the oracle host's: the first line names `plantuml-engine` and its version (journal row 24a); Git Commit, Build Time and License come from `src/core/version.ts` and `License`; the Graphviz block takes `GraphvizUtils.addDotStatus`'s JavaScript-library arm (`GraphvizUtils.java:93-108`) — `@knowvah/dot-engine library is used!`, then the same `digraph foo { test; }` file-generation test laid out by the port's engine (`GraphvizUtils.java:160-178`). The engine line carries no version: `@knowvah/dot-engine` exports none at runtime. Omitted, each with its Java line in `src/diagrams/version/PSystemVersion.ts`: the INSECURE-only `Loaded from` / Word-mode lines (java:181-189; the port has no jar path and no Word mode, and the jar's LEGACY default prints neither), the JVM system properties (`OptionPrint.interestingProperties`, `OptionPrint.java:61-81`) and `PLANTUML_LIMIT_SIZE` (`OptionPrint.interestingValues`, :83-88) — upstream's own browser build (TeaVM) drops the same two blocks. Against the 1.2026.8beta1 probe the page is 8 lines where the jar's is 15; every kept line sits at the jar's x, y, font and spacing (`tests/unit/version/PSystemVersion.test.ts`).
+**Category:** platform-forced — a browser library has no Graphviz binary, JVM or environment to report (maintainer ruling D14, 2026-10-13, `plans/utility-factories-port/decisions.md`). `@startuml version @enduml` renders upstream's `PSystemVersion.createShowVersion` page (`PSystemVersion.java:155-185`) with this port's values, never the oracle host's: the first line names `plantuml-engine` and its version (journal row 24a); Git Commit, Build Time and License come from `src/core/version.ts` and `License`; the Graphviz block is the one line `testdot` prints, `<b>@knowvah/dot-engine</b> ""<version>""`, by ruling and not by platform ("Key tools and `testdot` describe plantuml-engine", below). Omitted, each with its Java line in `src/diagrams/version/PSystemVersion.ts`: the INSECURE-only `Loaded from` / Word-mode lines (java:164-172; the port has no jar path and no Word mode, and the jar's LEGACY default prints neither), the JVM system properties (`OptionPrint.interestingProperties`, `OptionPrint.java:62-82`) and `PLANTUML_LIMIT_SIZE` (`OptionPrint.interestingValues`, :84-88) — upstream's own browser build (TeaVM) drops the same two blocks. Against the 1.2026.8beta1 probe the page is 8 lines where the jar's is 15; every kept line has the jar's x, font and spacing, and the jar's y down to the Graphviz line; the blank after it sits one line higher, because "Installation seems OK. File generation OK" is dropped (`tests/unit/version/PSystemVersion.test.ts`).
 
 ### `about`, `authors` and `version` credit the TypeScript port
 
-**Category:** kept by user ruling (2026-10-14). No library forces it; the maintainer credits the port's author on the pages that credit PlantUML's contributors. One line is appended after everything the jar prints, in the jar's own forms (`src/diagrams/version/PSystemVersion.ts`, `PORT_AUTHOR_ROLE` / `PORT_AUTHOR`): `about`/`authors` (`createShowAuthors`, `PSystemVersion.java:219-245`) end with `<u>TypeScript port</u>: Scott Seely (sseely)` after the closing blank, and `version` (`createShowVersion`, java:172-202) ends with `<b>TypeScript port</b> ""Scott Seely (sseely)""`. The GitHub login follows the jar's own handle-as-name entry (`Stdlib Icons: tupadr3`). Appending keeps every jar line at the jar's x/y; only the page height (+12) and the logo's y (+12) move. `compareSvg` re-aligns a page whose element count changes, so the authored utility diff-baseline charges `cov-about`/`cov-authors` 138 (8 without the line) and `cov-version` 120 (134 before); `tests/unit/version/PSystemVersion.test.ts` still compares the jar-line part of `about` with the jar probe diff-for-diff.
+**Category:** kept by user ruling (2026-10-14). No library forces it; the maintainer credits the port's author on the pages that credit PlantUML's contributors. One line is appended after everything the jar prints, in the jar's own forms (`src/diagrams/version/PSystemVersion.ts`, `PORT_AUTHOR_ROLE` / `PORT_AUTHOR`): `about`/`authors` (`createShowAuthors` and `getAuthorsStrings`, `PSystemVersion.java:195-224`) end with `<u>TypeScript port</u>: Scott Seely (sseely)` after the closing blank, and `version` (`createShowVersion`, java:155-185) ends with `<b>TypeScript port</b> ""Scott Seely (sseely)""`. The GitHub login follows the jar's own handle-as-name entry (`Stdlib Icons: tupadr3`). Appending keeps every jar line at the jar's x/y; only the page height (+12) and the logo's y (+12) move. `compareSvg` re-aligns a page whose element count changes, so the authored utility diff-baseline charges `cov-about`/`cov-authors` 138 (8 without the line) and `cov-version` 130 (120 until 2026-12-13, when the #232 ruling changed its Graphviz block; 134 before the credit line); `tests/unit/version/PSystemVersion.test.ts` still compares the jar-line part of `about` with the jar probe diff-for-diff.
 
 ### Key tools and `testdot` describe plantuml-engine
 
-**Category:** kept by user ruling (2026-11-13, #182). No library forces it. The maintainer ruled: (1) "Inspired by, not conformant": mirror the regexes, the page kind, the header and the line order, make every line true for plantuml-engine, and sign every row as an accepted divergence; (2) on `testdot`, GraphViz maps to `@knowvah/dot-engine`, printed `<b>@knowvah/dot-engine</b> ""<version>""`; (3) no "dot too old" branch, not ported as dead code; (4) no file-generation probe, so "Installation seems OK. File generation OK" goes too.
+**Category:** kept by user ruling (2026-11-13, #182). No library forces it. The maintainer ruled: (1) "Inspired by, not conformant": mirror the regexes, the page kind, the header and the line order, make every line true for plantuml-engine, and sign every row as an accepted divergence; (2) on `testdot`, GraphViz maps to `@knowvah/dot-engine`, printed `<b>@knowvah/dot-engine</b> ""<version>""`; (3) no "dot too old" branch, not ported as dead code; (4) no file-generation probe, so "Installation seems OK. File generation OK" goes too. On 2026-11-23 (#232) the maintainer ruled that rulings 2 to 4 apply to the `version` page as well.
 
 **What is claimed.** All six regexes upstream's factory matches (`PSystemVersionFactory.java:62-87`, inside the JVM arm): `testdot`, `keydistributor`, `keygen`, `keyimport(\s+[0-9a-z]+)?`, `keycheck <sig> <key>` and the one-argument `keycheck <key>` of upstream 3a4d1675141, each `(?i)^...\s*$` (`src/diagrams/version/PSystemVersionFactory.ts`). Each draws upstream's page kind, a black-on-white `GraphicStrings` text list, in upstream's classes (`PSystemVersion.createTestDot` / `createKeyDistributor`, `PSystemKeygen`, `PSystemKeycheck`). The key pages print the header `about` prints: `plantuml-engine version <v>` (ruling 2026-10-08) and `(MIT source distribution)`.
 
@@ -1557,18 +1634,19 @@ matches since T6f (`refusalLineOf`, `MindMapDiagramFactory.ts`).
 
 | Page | Kept | Replaced or dropped |
 |---|---|---|
-| `testdot` | line order; no logo | line 1 is this port's `fullDescription()`; line 2 `<b>@knowvah/dot-engine</b> ""2.12.3""` for `<b>GraphViz</b> ""<dot -V>""` (`GraphvizUtils.java:126`); "Installation seems OK. File generation OK" dropped (ruling 4); the INSECURE-only `GRAPHVIZ_DOT` / `Dot executable is` lines and the `ExeState` errors have no counterpart (no executable) |
+| `testdot` | line order; no logo | line 1 is this port's `fullDescription()`; line 2 `<b>@knowvah/dot-engine</b> ""<version>""` for `<b>GraphViz</b> ""<dot -V>""` (`GraphvizUtils.java:126`); "Installation seems OK. File generation OK" dropped (ruling 4); the INSECURE-only `GRAPHVIZ_DOT` / `Dot executable is` lines and the `ExeState` errors have no counterpart (no executable) |
+| `version` (Graphviz block) | one block, between the jar's two blanks (java:173, :176) | the same line as `testdot`'s line 2, and the same lines dropped; the page's other lines are in "`version` page prints the port's own environment", above |
 | `keydistributor` | `No license found` (true here: no distributor licence) | nothing: jar-identical |
 | `keygen`, `keyimport [key]` | header, blank line | lines 4-5 say `plantuml-engine has no <i>Professional Edition License</i>:` / `it is <b>MIT</b> software and needs no license key.` instead of asking for a QR code mailed to PlantUML; no QR image (the MIT edition's `FlashCodeUtilsNone`) |
 | `keycheck` (both forms) | header, `<u>Provided license information</u>:`, closing blank | line 5 `No license key was checked: plantuml-engine reads none.` instead of "No valid license found. A named license is bound to the machine it was issued for." |
 
 **Not ported, because no path in this build reaches it** (cited in each class's JSDoc): `PLSSignature` key decoding, so every key is NONE and `keygen`'s valid-key branch (`PSystemKeygen.java:87-110`), its installed-licence footer (:131-138) and `PSystemKeycheck.addDetails` (:118-125) cannot run; `createKeyDistributor`'s licence branch (`PSystemVersion.java:249-256`); `PSystemKeycheck.drawFlash`, which upstream never calls either. The issue's words: "Don't invent a license store or a key check that doesn't exist."
 
-**The engine's version.** `@knowvah/dot-engine` exports no version at runtime, so `testdot` prints `DOT_ENGINE_VERSION` (`src/core/version.ts`), pinned by `tests/unit/core/version.test.ts` to the installed package and to the tarball in `package.json`; a bump that forgets the constant fails `npm test`.
+**The engine's version.** `@knowvah/dot-engine` exports no version at runtime, so `version` and `testdot` print `DOT_ENGINE_VERSION` (`src/core/version.ts`), pinned by `tests/unit/core/version.test.ts` to the installed package and to the tarball in `package.json`; a bump that forgets the constant fails `npm test`.
 
-**`version` is unchanged.** Upstream's `version` and `testdot` both call `GraphvizUtils.addDotStatus` (`PSystemVersion.java:175`, `:238`), so the jar prints one Graphviz block on both. Rulings 2-4 are scoped to `testdot`, so `version` keeps its library arm and file-generation test ("`version` page prints the port's own environment", above) and the two pages now differ; the asymmetry is a question for the maintainer on #182.
+**One block, two pages.** Upstream's `version` and `testdot` both call `GraphvizUtils.addDotStatus` (`PSystemVersion.java:175`, `:238`), so the jar prints one Graphviz block on both. The port's two pages also call one `addDotStatus` (`src/diagrams/version/PSystemVersion.ts`), so both print the engine line alone, and neither runs a layout. `version` keeps its other lines.
 
-**Rows.** No corpus row uses these commands. The authored rows under `tests/fixtures/utility/` are measured in `oracle/goldens/svg-utility/authored-baseline.json`, and the seven that diverge are signed in `oracle/accepted-divergences.json` as `authored-utility/<slug>`: `cov-testdot`, `cov-testdot-upper-trailing` (23 diffs, weighted 29), `cov-keygen`, `cov-keyimport`, `cov-keyimport-key` (23 diffs, weighted 28), `cov-keycheck`, `cov-keycheck-one-arg` (9 diffs, weighted 9). `cov-keydistributor` measures 0 diffs and is conformant. `cov-keycheck-refuse-dash` and `cov-keyimport-refuse-dash` (`a-b` is outside `[0-9a-z]`) are refused on both sides and score the error-page residual 5 of every authored error row.
+**Rows.** No corpus row uses these commands. The authored rows under `tests/fixtures/utility/` are measured in `oracle/goldens/svg-utility/authored-baseline.json`, and the eight that diverge are signed in `oracle/accepted-divergences.json` as `authored-utility/<slug>`: `cov-testdot`, `cov-testdot-upper-trailing` (23 diffs, weighted 29), `cov-version` (97 diffs, weighted 130), `cov-keygen`, `cov-keyimport`, `cov-keyimport-key` (23 diffs, weighted 28), `cov-keycheck`, `cov-keycheck-one-arg` (9 diffs, weighted 9). `cov-keydistributor` measures 0 diffs and is conformant. `cov-keycheck-refuse-dash` and `cov-keyimport-refuse-dash` (`a-b` is outside `[0-9a-z]`) are refused on both sides and score the error-page residual 5 of every authored error row.
 
 ### `license` page describes plantuml-engine
 
@@ -1609,7 +1687,7 @@ Two cases with no corpus row, accepted by the maintainer on 2026-11-03 (#110). B
 
 On 2026-11-04 the maintainer accepted 26 more rows #109 captured, after reviewing each drawing beside the jar's error page (#143). All 26 exited 200 under v1.2026.8. Ten remain signed in `oracle/accepted-divergences.json`; the rest sit in its `retired` list, each with its `retiredBy`. The ruling on #152 (2026-11-05) retired `dulone-62` and `losote-76`: a duplicate `map` or `object` now errors as the jar does (`CommandCreateMap.java:165-166`, `CommandCreateEntityObject.java:121-122`).
 
-An unknown bare colour (`#zzblue`, `<<(F, zzgrey)>>`) is one such case: the jar raises `NoSuchColorException` (`Colors.java:103`, `StereotypeDecoration.java:163`). We paint it neutral grey, LightGray `#D3D3D3` (`HColorSet.ts`, `colorOrNeutral`), by maintainer ruling on 2026-11-04. Where a command sets the colour on its entity, the throw is the command's `badColor()` and we draw the jar's own error page instead: description's components and use cases (cmde T6), and every class declaration, `object`, `map`, `json`, `package`, `namespace` and mixed element (cuca-model-class T6; `CommandCreateClass.java:237-246`, `CommandCreateEntityObject.java:145-147`, `CommandNamespace.java:126-128`). The neutral stays for a class's spot stereotype and notes. Activity diagrams do the same at every such site (#189): arrow colours (`HtmlColorAndStyle.java:100`, which also reads `thickness=N`, `plain` and `norank` as colours), `link #c` (`CommandLink3.java:84`), swimlanes (`CommandSwimlane.java:98`; `CommandSwimlane2.java:105` once that command is ported, #231) and notes (`Colors.java:103` via `CommandNote3.java:127` and `CommandNoteLong3.java:129`). A `name:value` part such as `#line:zzblue` is different: `Colors.java:112` reads it with `getColorOrNull`, the jar draws, and we mirror the jar. The ruling ends at `object` and `json` declarations and at a new sequence participant, which hand the whole capture to `getColor` (`CommandCreateEntityObject.java:145-147`, `CommandCreateJson.java:223-225`, `CommandParticipant.java:183-185`): there a `name:value` capture such as `#line:red` errors with `No such color`, and the port errors too (`HColorSet.ts`, `refusesAsBareColor`; #190, #191). For the sequence participant that failure hands the source to the next diagram type, which usually draws it. This adds no divergence.
+An unknown bare colour (`#zzblue`, `<<(F, zzgrey)>>`) is one such case: the jar raises `NoSuchColorException` (`Colors.java:103`, `StereotypeDecoration.java:163`). We paint it neutral grey, LightGray `#D3D3D3` (`HColorSet.ts`, `colorOrNeutral`), by maintainer ruling on 2026-11-04. Where a command sets the colour on its entity, the throw is the command's `badColor()` and we draw the jar's own error page instead: description's components and use cases (cmde T6), and every class declaration, `object`, `map`, `json`, `package`, `namespace` and mixed element (cuca-model-class T6; `CommandCreateClass.java:237-246`, `CommandCreateEntityObject.java:145-147`, `CommandNamespace.java:126-128`). The neutral stays for a class's spot stereotype and notes. Activity diagrams do the same at every such site (#189): arrow colours (`HtmlColorAndStyle.java:100`, which also reads `thickness=N`, `plain` and `norank` as colours), `link #c` (`CommandLink3.java:84`), swimlanes (`CommandSwimlane.java:98`, `CommandSwimlane2.java:105`) and notes (`Colors.java:103` via `CommandNote3.java:127` and `CommandNoteLong3.java:129`). A `name:value` part such as `#line:zzblue` is different: `Colors.java:112` reads it with `getColorOrNull`, the jar draws, and we mirror the jar. The ruling ends at `object` and `json` declarations and at a new sequence participant, which hand the whole capture to `getColor` (`CommandCreateEntityObject.java:145-147`, `CommandCreateJson.java:223-225`, `CommandParticipant.java:183-185`): there a `name:value` capture such as `#line:red` errors with `No such color`, and the port errors too (`HColorSet.ts`, `refusesAsBareColor`; #190, #191). For the sequence participant that failure hands the source to the next diagram type, which usually draws it. This adds no divergence.
 
 ### Ditaa is not included
 

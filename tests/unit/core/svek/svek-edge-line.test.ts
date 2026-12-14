@@ -21,6 +21,7 @@ import { MagneticBorderNone } from '../../../../src/core/klimt/geom/MagneticBord
 import type { SvekEdgeInput } from '../../../../src/core/svek/SvekEdge.js';
 import type { ActivityDiagram } from '../../../../src/diagrams/activity-legacy/ActivityDiagram.js';
 import { CucaDiagramFileMakerSvek } from '../../../../src/core/svek/CucaDiagramFileMakerSvek.js';
+import { NO_GUIDE } from '../../../helpers/guide-line.js';
 import {
   ALL_GOLDENS_TIMEOUT_MS,
   dotOf,
@@ -99,7 +100,12 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
           stringBounder: SB,
           measurer: MEASURER,
         };
-        const inputCtx = { ...ctx, nodes: geometry.nodes, magnetOf: () => new MagneticBorderNone() };
+        const inputCtx = {
+          ...ctx,
+          nodes: geometry.nodes,
+          nodeMagnetOf: () => undefined,
+          magnetOf: () => new MagneticBorderNone(),
+        };
         for (const edge of geometry.edges) {
           const line = new SvekEdgeLine(edge.id, edge.link, ctx, bib);
           bib.addLine(line);
@@ -140,9 +146,14 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
     expect(l1!.sameConnections(l2!)).toBe(false);
     expect(l1!.getLink()).toBe(geometry.edges[0]!.link);
     expect(l1!.getSolved()).toBeUndefined();
-    expect(() => createSvekEdgeInput(l1!, { ...ctx, nodes: [], magnetOf: () => new MagneticBorderNone() })).toThrow(
-      /not solved/,
-    );
+    expect(() =>
+      createSvekEdgeInput(l1!, {
+        ...ctx,
+        nodes: [],
+        nodeMagnetOf: () => undefined,
+        magnetOf: () => new MagneticBorderNone(),
+      }),
+    ).toThrow(/not solved/);
     // A length-2 link asks no width; its height is its decor margins (`getDecorDzeta`, SvekEdge.java:1183-1188).
     expect(l1!.getHorizontalDzeta(SB)).toBe(0);
     expect(l1!.getVerticalDzeta(SB)).toBe(geometry.edges[0]!.line.getVerticalDzeta(SB));
@@ -213,11 +224,16 @@ describe('core SvekEdge construction on a Chen pass', () => {
     const result = layoutGraph(pass.graph);
     const skinParam = diagram.getSkinParam();
     const ctx = { diagramType: diagram.getDiagramType(), skinParam, stringBounder: SB, measurer: MEASURER };
-    const inputCtx = { ...ctx, nodes: pass.nodes, magnetOf: () => new MagneticBorderNone() };
+    const inputCtx = {
+      ...ctx,
+      nodes: pass.nodes,
+      nodeMagnetOf: () => undefined,
+      magnetOf: () => new MagneticBorderNone(),
+    };
     const bib = new Bibliotekon(diagram.getLinks());
     for (const n of pass.nodes) bib.createNode(n.entity, n.image, SB);
     const shields = pass.edges.map(({ link, line: driven }) => {
-      const texts = buildEdgeTexts(link, ctx);
+      const texts = buildEdgeTexts(link, ctx, NO_GUIDE);
       expect(texts.labelDim).toEqual(driven.texts.labelDim);
       expect(texts.labelShield).toBe(driven.texts.labelShield);
       const line = new SvekEdgeLine(driven.id, link, ctx, bib);

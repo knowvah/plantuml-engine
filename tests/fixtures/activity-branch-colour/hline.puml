@@ -1,0 +1,9 @@
+@startuml
+skinparam conditionEndStyle hline
+if (x?) then (yes)
+:a;
+else (-[#red]-> no)
+:b;
+endif
+:e;
+@enduml
