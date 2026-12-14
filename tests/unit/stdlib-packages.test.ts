@@ -33,7 +33,6 @@ import { FormulaMeasurer } from '../../src/core/measurer.js';
 import { MapIncludeStore } from '../../src/core/tim/IncludeStore.js';
 import { stdlibStore, withStdlib, type BundleData } from '../../src/core/tim/StdlibStore.js';
 import { renderSync } from '../../src/index.js';
-import { AWS_V1_PUML_COUNT } from '../helpers/aws-v1-bundle.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
 import { packResultOf } from '../helpers/npm-pack-result.js';
@@ -177,22 +176,6 @@ describe('VERBATIM round-trip: generated BundleData.files === vendored asset byt
     expect(sha256Hex(runtime)).toBe(sha256Hex(diskBytes));
     expect('sha256:' + sha256Hex(runtime)).toBe(manifestHash);
   });
-
-  // Every file, not a sample: `aws` (v1) ships on the promise that the copy is
-  // unmodified (plans/stdlib-aws-v1/decisions.md D2/D3).
-  it('aws (legacy v1): every shipped .puml file matches the committed sha256', () => {
-    const pumlHashes = Object.entries(readManifest('aws').files).filter(([path]) => path.endsWith('.puml'));
-    expect(pumlHashes).toHaveLength(AWS_V1_PUML_COUNT);
-
-    const shippedDir = join(PACKAGES_DIR, 'stdlib-aws', 'assets', 'aws');
-    const missing = pumlHashes.map(([path]) => path).filter((path) => !existsSync(join(shippedDir, path)));
-    expect(missing).toEqual([]);
-
-    const mismatched = pumlHashes
-      .filter(([path, hash]) => `sha256:${sha256Hex(shippedAssetBytes('stdlib-aws', 'aws', path)())}` !== hash)
-      .map(([path]) => path);
-    expect(mismatched).toEqual([]);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -257,17 +240,6 @@ describe('remote manifest emission (SI11a T5)', () => {
     expect(awslib14Remote?.files['storage/simplestorageservice']).toBe('Storage/SimpleStorageService.puml');
   });
 
-  it('acceptance 1: aws (legacy v1) keys map to their real, case-preserved relative path', async () => {
-    const mod = findRemoteModule('stdlib-aws', 'aws');
-    const { awsRemote } = await loadRemoteManifest(mod);
-
-    expect(awsRemote?.name).toBe('aws');
-    expect(awsRemote?.files['storage/amazons3/bucket/bucket']).toBe('Storage/AmazonS3/bucket/bucket.puml');
-  });
-
-  // Code review: the aws remote manifest has no gzip-size ceiling, unlike
-  // tupadr3's 60 KB bound below. Revisit if the aws remote module grows or is
-  // loaded eagerly in a size-sensitive path.
   it('acceptance 2: the tupadr3 remote manifest module gzips to <= 60 KB', () => {
     const mod = findRemoteModule('stdlib-tupadr3', 'tupadr3');
     const js = emitRemoteManifestJs(mod, ASSETS_STDLIB_DIR);

@@ -6,8 +6,7 @@ third-party content directly. It depends on and re-exports:
 | Dependency | License |
 |---|---|
 | `@knowvah/plantuml-stdlib` | MIT (each bundle's own license — see its `LICENSES.md`) |
-| `@knowvah/plantuml-stdlib-aws`: `awslib14` | Mixed — CC BY-ND 2.0 icon artwork + MIT glue (see its `LICENSES.md`) |
-| `@knowvah/plantuml-stdlib-aws`: `aws` (legacy v1) | MIT, (c) 2015 Chris Passarello, from [milo-minderbinder/AWS-PlantUML](https://github.com/milo-minderbinder/AWS-PlantUML). No separate licence for its icon artwork was found (see its `LICENSES.md`) |
+| `@knowvah/plantuml-stdlib-aws` | Mixed — CC BY-ND 2.0 icon artwork + MIT glue (see its `LICENSES.md`) |
 | `@knowvah/plantuml-stdlib-tupadr3` | Mixed — MIT glue + third-party icon-font artwork licenses (see its `LICENSES.md`) |
 
 `adaml` (GPL) is deliberately **excluded** from this package and from every

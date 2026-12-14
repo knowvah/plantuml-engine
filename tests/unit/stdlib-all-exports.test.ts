@@ -4,8 +4,8 @@
  * ADR-4: after SI12, `stdlib-aws` and `stdlib-tupadr3` no longer ship eager
  * bundles, only remote manifests. `emit-all-index.ts` re-exports `stdlib`'s
  * five eager bundles (six bindings -- `bootstrap` carries both the alias and
- * its `bootstrap1_13_1` target) PLUS the four remote manifests
- * (`awslib14Remote`, `awslibRemote`, `awsRemote`, `tupadr3Remote`) by NAME rather than
+ * its `bootstrap1_13_1` target) PLUS the three remote manifests
+ * (`awslib14Remote`, `awslibRemote`, `tupadr3Remote`) by NAME rather than
  * `export *`, so a future edit that drops one binding is silent unless a
  * test asserts each name individually. This file is that test -- on-call
  * failure mode #3's detection mechanism (`decisions.md` ADR-4).
@@ -22,7 +22,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { emitAllIndexDts, emitAllIndexJs } from '../../scripts/build-stdlib-packages/emit-all-index.js';
-import { AWS_V1_PUML_COUNT } from '../helpers/aws-v1-bundle.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
 
@@ -50,7 +49,6 @@ type StdlibAllExports = {
   readonly bootstrap1_13_1: BundleDataLike;
   readonly awslib14Remote: RemoteManifestLike;
   readonly awslibRemote: RemoteManifestLike;
-  readonly awsRemote: RemoteManifestLike;
   readonly tupadr3Remote: RemoteManifestLike;
 };
 
@@ -75,7 +73,7 @@ const EXPECTED_JS =
   '\n' +
   'export { c4, archimate, cloudinsight, cloudogu, bootstrap, bootstrap1_13_1 } ' +
   "from '@knowvah/plantuml-stdlib';\n" +
-  "export { awslib14Remote, awslibRemote, awsRemote } from '@knowvah/plantuml-stdlib-aws';\n" +
+  "export { awslib14Remote, awslibRemote } from '@knowvah/plantuml-stdlib-aws';\n" +
   "export { tupadr3Remote } from '@knowvah/plantuml-stdlib-tupadr3';\n";
 
 describe('acceptance 1: emit-all-index.ts source pins every export by name', () => {
@@ -115,7 +113,7 @@ describe('acceptance 2: the built index.js on disk matches the emitter', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Acceptance 3: each of the ten export bindings actually resolves at
+// Acceptance 3: each of the nine export bindings actually resolves at
 // runtime, with the expected shape -- asserted individually by name, not by
 // `Object.keys(...).length`, so dropping any single one fails its own case.
 // ---------------------------------------------------------------------------
@@ -199,17 +197,6 @@ describe("acceptance 3: stdlib-all's built index exports each binding by name", 
       expect(mod.awslibRemote.name).toBe('awslib');
       expect(mod.awslibRemote.aliasOf).toBe('awslib14');
       expect(Object.keys(mod.awslibRemote.files)).toHaveLength(0);
-    },
-    LOCK_PRESSURE_BUDGET_MS,
-  );
-
-  it(
-    're-exports stdlib-aws.awsRemote (manifest, concrete legacy v1)',
-    async () => {
-      const mod = await importBuiltIndex();
-      expect(mod.awsRemote.name).toBe('aws');
-      expect(mod.awsRemote.aliasOf).toBeUndefined();
-      expect(Object.keys(mod.awsRemote.files)).toHaveLength(AWS_V1_PUML_COUNT);
     },
     LOCK_PRESSURE_BUDGET_MS,
   );

@@ -312,10 +312,8 @@ jobs:
     # in runs 44951487515, 44946661951 and 44577155667 (`gh run view --json
     # jobs`). The playground stdlib spec (#172) adds the vendored-stdlib
     # restore (3-25s across the last 200 runs, max in run 41661799559) and
-    # `build:stdlib` (27s locally, plans/playground-stdlib journal row 2).
-    # `docs:dev` also copies the remote bundles, 154 MB with the legacy `aws`
-    # (#226), before it serves: 4s locally from cold. About 3.5 min, so 15
-    # still leaves ~4x.
+    # `build:stdlib` (27s locally, plans/playground-stdlib journal row 2):
+    # about 3.5 min, so 15 still leaves ~4x.
     timeout-minutes: 15
 
     steps:

@@ -13,8 +13,7 @@ the individual packages you need and omit the non-MIT ones.
 | Package | Contents | Licence | Obligation |
 | --- | --- | --- | --- |
 | `@knowvah/plantuml-stdlib` | plantuml-stdlib `.puml` bundles | MIT | Preserve the notice |
-| `@knowvah/plantuml-stdlib-aws` | AWS Architecture Icons (`awslib14`) | **CC BY-ND 2.0** | Attribution; **no derivatives** |
-| `@knowvah/plantuml-stdlib-aws` | AWS-PlantUML (`aws`, legacy v1), from [milo-minderbinder/AWS-PlantUML](https://github.com/milo-minderbinder/AWS-PlantUML) | MIT, (c) 2015 Chris Passarello | Preserve the notice; no separate licence for its icon artwork was found |
+| `@knowvah/plantuml-stdlib-aws` | AWS Architecture Icons (awslib14) | **CC BY-ND 2.0** | Attribution; **no derivatives** |
 | `@knowvah/plantuml-stdlib-tupadr3` | tupadr3 icon bundle | MIT | Preserve the notice |
 | `@knowvah/plantuml-sprites-archimate` | ArchiMate sprite artwork | MIT | Attribution + ArchiMate trademark notice |
 | `@knowvah/plantuml-emoji` | Twemoji artwork | **CC BY 4.0** | **Attribution required on redistribution** |
@@ -47,17 +46,11 @@ Modifications: none. The vendored bytes are byte-identical to upstream and
 that is mechanically verifiable (`npx tsx scripts/vendor-emoji.ts --verify`).
 If you modify them, CC-BY 4.0 requires you to say so.
 
-### AWS icons (`awslib14`) — CC BY-ND 2.0
+### AWS icons — CC BY-ND 2.0
 
-`awslib14` in `@knowvah/plantuml-stdlib-aws` is **No-Derivatives**. You may redistribute the
+`@knowvah/plantuml-stdlib-aws` is **No-Derivatives**. You may redistribute the
 icons as-is with attribution; you may **not** ship modified versions. Do not
 re-encode, recolour or re-export them.
-
-This section is about `awslib14` only. The legacy `aws` (v1) library in the
-same package is MIT and comes from a different project. Its README says the
-sprites were generated from Amazon's "AWS Simple Icons" set; the terms of that
-artwork are not independently confirmed. Details are in that package's
-`LICENSES.md`.
 
 ## Enumerating obligations in code
 

@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: MIT
 //
 // Serve the remote stdlib bundles the playground registers (awslib14, its
-// alias awslib, the legacy aws, and tupadr3) from the docs site itself, at
+// alias awslib, and tupadr3) from the docs site itself, at
 // /stdlib/<bundle>/<relPath> -- the "self-hosted assets" recipe in
 // docs/stdlib-remote.md (plans/playground-stdlib D2). The packages are the
 // source: each one's own `copy-assets` script decides what its `assets/`
 // holds, and this copies that tree byte-for-byte (awslib14 is CC BY-ND 2.0,
 // so no read-and-rewrite). Each served bundle carries its own licence texts,
-// `licenses/<bundle>/*`, at its root: one package can hold bundles under
-// different licences, and stdlib-aws does (plans/stdlib-aws-v1 D5). The
+// `licenses/<bundle>/*`, at its root (plans/stdlib-aws-v1 D5). The
 // package's LICENSES.md and whole `licenses/` tree are served beside them,
-// because LICENSES.md links into that tree. So /stdlib/aws/licenses/awslib14/
-// holds CC BY-ND text too; the licence of a bundle is the one at its root.
+// because LICENSES.md links into that tree.
 //
 // The copies are gitignored; `docs:dev` and `docs:build` run this first (see
 // package.json), the same shape as copy-brand-assets.mjs.
@@ -31,7 +29,6 @@ const LICENSES_DIR = 'licenses';
 /** Served folder → the workspace package whose `assets/<folder>/` backs it. */
 const BUNDLES = {
   awslib14: 'stdlib-aws',
-  aws: 'stdlib-aws',
   tupadr3: 'stdlib-tupadr3',
 };
 
@@ -78,11 +75,10 @@ for (const folder of Object.keys(BUNDLES)) {
 rmSync(STDLIB_PUBLIC_DIR, { recursive: true, force: true });
 mkdirSync(STDLIB_PUBLIC_DIR, { recursive: true });
 
-// Once per package: stdlib-aws backs two bundles.
-for (const pkg of new Set(Object.values(BUNDLES))) copyPackageAssets(pkg);
-
 for (const [folder, pkg] of Object.entries(BUNDLES)) {
   const packageDir = join(REPO_ROOT, 'packages', pkg);
+  copyPackageAssets(pkg);
+
   const target = join(STDLIB_PUBLIC_DIR, folder);
   cpSync(join(packageDir, 'assets', folder), target, { recursive: true });
   copyLicenses(packageDir, folder, target);

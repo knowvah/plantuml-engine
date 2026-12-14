@@ -80,6 +80,18 @@ decided by the planner on 2026-12-13 and is open to audit.
 - **Decision.** T4 corrects the audit table row in `planning/s4-stdlib-audit.md:125` and adds a dated note to si5b D2. The
   original text stays readable.
 
+### D7: withdrawn, the bundle is not shipped (maintainer ruling, 2026-12-14)
+
+- **Decision.** Replaces the ruling of 2026-11-23 and D1-D4. No package and no page of ours carries `aws` v1. AWS icons
+  come from `awslib14`, which Amazon publishes itself under CC BY-ND 2.0. D5 and D6 stand.
+- **Why.** The library is MIT, but its sprites are a third party's conversion of Amazon's "AWS Simple Icons", and no
+  licence was found for that artwork. Amazon's licence for its current icons allows no derivatives, so assuming it would
+  not plainly allow that conversion either.
+- **Kept from the mission.** The demo editor fix, the content check in `copy-assets.mjs`, the licence checks in
+  `copy-stdlib-assets.mjs` and `docs.yml`, and the documentation corrections.
+- **Released once.** 0.5.0 (2026-12-14) carried it: the pull request was merged before this ruling reached the branch. No
+  other version does.
+
 ## Operational readiness
 
 - **Observability.** N/A: static assets and an npm package. The signals a user sees are the library's include error page

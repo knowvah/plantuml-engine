@@ -11,28 +11,14 @@
 - **Confidence**: High (upstream `LICENSE` fetched; three files compared byte
   for byte with the upstream tag `18.2.22`).
 
-## Observation: one package now holds bundles under two licences
+## Observation: each served bundle needs its own licence file
 - **Context**: `docs-site/copy-stdlib-assets.mjs` copied a package's top-level
   `LICENSE*` beside every bundle it served.
-- **Finding**: For `aws` that would have served awslib14's CC BY-ND text as the
-  bundle's licence. The script now takes `licenses/<bundle>/*` and exits 1 when
-  that folder has no `LICENSE`.
+- **Finding**: The script now takes `licenses/<bundle>/*` and exits 1 when that
+  folder has no `LICENSE`.
 - **Impact**: A bundle added to any asset-bearing package needs
   `licenses/<assetFolder>/LICENSE` before the docs site will build.
 - **Confidence**: High (ran the script with the folder moved away).
-
-## Observation: what the larger `stdlib-aws` pack does to the stdlib build lock
-- **Context**: Two cold `npm test -- --maxWorkers=4` runs with
-  `STDLIB_LOCK_TRACE_DIR` set, 2026-12-13.
-- **Finding**: 307 lock acquisitions per run, longest wait 213 and 215 ms. The
-  two `npm pack` cases hold the lock longest: `stdlib-tupadr3` 6,991 and
-  7,019 ms, `stdlib-aws` 6,617 and 6,530 ms. A `stdlib-aws` pack outside vitest
-  took 12.8 s at load ~20. Packs hold the lock in shared mode, so they block
-  only a builder in a second process, whose wait limit is 30 s.
-- **Impact**: `stdlib-package-files.test.ts` packs each package once and checks
-  all its manifests against that result. A second case that packs `stdlib-aws`
-  again would add its whole hold.
-- **Confidence**: High for the two runs; one machine, loaded by other work.
 
 ## Observation: stale statements left in two other packages
 - **Context**: Reading the sibling packages' documents while fixing
@@ -52,7 +38,7 @@
 - **Context**: Post-mission review. `copy-assets.mjs` runs as `prepack`, so it
   decides what `npm publish` ships.
 - **Finding**: `isUpToDate()` in `packages/stdlib-aws/scripts/copy-assets.mjs`
-  now compares contents (about 0.1 s for `aws`). The copies in
+  now compares contents. The copies in
   `packages/{stdlib-tupadr3,emoji,sprites-archimate}/scripts/copy-assets.mjs`
   still compare only the number of files, so a re-pin that changes a file but
   not the count leaves the old copy in place in a warm checkout.

@@ -3,7 +3,6 @@
 // (scripts/oracle-render.sh; plans/playground-stdlib/decision-journal.md, T1).
 import { test, expect, type Page } from '@playwright/test';
 
-import { AWS_V1_DIAGRAM } from '../helpers/aws-v1-diagram.js';
 import { DOCS_SITE_URL } from '../helpers/docs-site.js';
 import { FIRST_LOAD_TIMEOUT_MS, openWith, PLAYGROUND_URL, TEST_TIMEOUT_MS } from '../helpers/playground.js';
 
@@ -106,29 +105,15 @@ test.describe('playground stdlib includes', () => {
     await expect(page.locator('.pu-error')).toContainText("Failed to load the 'c4' stdlib bundle");
   });
 
-  test('draws the issue repro (legacy aws v1)', async ({ page }) => {
-    await openWith(page, AWS_V1_DIAGRAM);
-    await expect(drawnLabel(page, 'www.insecurity.co')).toHaveCount(1);
-    await expect(drawnLabel(page, 'logs.insecurity.co')).toHaveCount(1);
+  test('serves the awslib14 bundle with its licence', async ({ request }) => {
+    const license = await request.get(`${DOCS_SITE_URL}/stdlib/awslib14/LICENSE`);
+    expect(license.status()).toBe(200);
+    expect(await license.text()).toContain('Creative Commons Attribution-NoDerivs 2.0');
+
+    const index = await request.get(`${DOCS_SITE_URL}/stdlib/awslib14/LICENSES.md`);
+    expect(index.status()).toBe(200);
+    expect(await index.text()).toContain('# Licenses — @knowvah/plantuml-stdlib-aws');
   });
-
-  // stdlib-aws holds two bundles under different licences: awslib14's artwork
-  // is CC BY-ND 2.0 and aws v1 is MIT (plans/stdlib-aws-v1/decisions.md D5).
-  for (const { bundle, own, other } of [
-    { bundle: 'aws', own: 'Copyright (c) 2015 Chris Passarello', other: 'Creative Commons' },
-    { bundle: 'awslib14', own: 'Creative Commons Attribution-NoDerivs 2.0', other: 'Chris Passarello' },
-  ]) {
-    test(`serves the ${bundle} bundle with its own licence`, async ({ request }) => {
-      const license = await request.get(`${DOCS_SITE_URL}/stdlib/${bundle}/LICENSE`);
-      expect(license.status()).toBe(200);
-      expect(await license.text()).toContain(own);
-      expect(await license.text()).not.toContain(other);
-
-      const index = await request.get(`${DOCS_SITE_URL}/stdlib/${bundle}/LICENSES.md`);
-      expect(index.status()).toBe(200);
-      expect(await index.text()).toContain('# Licenses — @knowvah/plantuml-stdlib-aws');
-    });
-  }
 
   test('draws an archimate bundle diagram', async ({ page }) => {
     const requested = recordRequests(page);

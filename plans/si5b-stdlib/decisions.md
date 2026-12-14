@@ -26,9 +26,9 @@ GPL-licensed artifact; NEVER inside the MIT packages and NEVER in `-all`
 (maintainer ruling — scanner hygiene). Legacy `aws` v1 (112MB, 5 fixtures):
 deferred.
 
-*2026-12-13:* `aws` v1 is now packaged, in `@knowvah/plantuml-stdlib-aws` as
-`./aws.remote`, under the maintainer's ruling on #226. It is MIT
-(milo-minderbinder/AWS-PlantUML); see `plans/stdlib-aws-v1/decisions.md` D1, D2.
+*2026-12-14:* `aws` v1 stays out of every package (maintainer ruling on #226).
+The library is MIT (milo-minderbinder/AWS-PlantUML), but the terms of its icon
+artwork are unconfirmed; see `plans/stdlib-aws-v1/decisions.md` D7.
 
 ## D3 — Verbatim is a hard licensing constraint
 

@@ -62,11 +62,10 @@ describe('acceptance 1: stdlib-aws ships no eager module', () => {
     GENERATED_HEADER +
     '\n' +
     "export { awslib14Remote } from './awslib14.remote.js';\n" +
-    "export { awslibRemote } from './awslib.remote.js';\n" +
-    "export { awsRemote } from './aws.remote.js';\n";
+    "export { awslibRemote } from './awslib.remote.js';\n";
 
   it(
-    'generated/index.js re-exports awslib14Remote, awslibRemote and awsRemote',
+    'generated/index.js re-exports awslib14Remote and awslibRemote',
     () => {
       const indexJs = readGeneratedText('stdlib-aws', 'index.js');
       expect(indexJs).toBe(EXPECTED_INDEX);
@@ -84,14 +83,12 @@ describe('acceptance 1: stdlib-aws ships no eager module', () => {
   );
 
   it(
-    'awslib14.js, awslib.js and aws.js are not emitted',
+    'awslib14.js and awslib.js are not emitted',
     () => {
       expect(generatedExists('stdlib-aws', 'awslib14.js')).toBe(false);
       expect(generatedExists('stdlib-aws', 'awslib.js')).toBe(false);
       expect(generatedExists('stdlib-aws', 'awslib14.d.ts')).toBe(false);
       expect(generatedExists('stdlib-aws', 'awslib.d.ts')).toBe(false);
-      expect(generatedExists('stdlib-aws', 'aws.js')).toBe(false);
-      expect(generatedExists('stdlib-aws', 'aws.d.ts')).toBe(false);
     },
     LOCK_PRESSURE_BUDGET_MS,
   );
@@ -101,7 +98,6 @@ describe('acceptance 1: stdlib-aws ships no eager module', () => {
     () => {
       expect(generatedExists('stdlib-aws', 'awslib14.remote.js')).toBe(true);
       expect(generatedExists('stdlib-aws', 'awslib.remote.js')).toBe(true);
-      expect(generatedExists('stdlib-aws', 'aws.remote.js')).toBe(true);
     },
     LOCK_PRESSURE_BUDGET_MS,
   );

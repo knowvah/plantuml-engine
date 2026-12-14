@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AWS_COPY_ASSETS, createStdlibCopyFixture, type StdlibCopyFixture } from '../helpers/stdlib-copy-fixture.js';
 
-const VENDORED = 'assets/stdlib/aws';
-const SHIPPED = 'packages/stdlib-aws/assets/aws';
+const VENDORED = 'assets/stdlib/awslib14';
+const SHIPPED = 'packages/stdlib-aws/assets/awslib14';
 
 let fixture: StdlibCopyFixture;
 
@@ -26,20 +26,20 @@ const shipped = (name: string): string => readFileSync(fixture.path(`${SHIPPED}/
 
 describe('stdlib-aws copy-assets.mjs', () => {
   it('replaces a stale copy that has the same number of files', () => {
-    fixture.write(`${VENDORED}/Sample.puml`, 'AWS');
+    fixture.write(`${VENDORED}/Sample.puml`, 'changed');
 
     expect(fixture.run(AWS_COPY_ASSETS).status).toBe(0);
 
-    expect(shipped('Sample.puml')).toBe('AWS');
+    expect(shipped('Sample.puml')).toBe('changed');
   });
 
   it('follows a rename that keeps the number of files', () => {
     fixture.remove(`${VENDORED}/Sample.puml`);
-    fixture.write(`${VENDORED}/Renamed.puml`, 'aws');
+    fixture.write(`${VENDORED}/Renamed.puml`, 'awslib14');
 
     expect(fixture.run(AWS_COPY_ASSETS).status).toBe(0);
 
-    expect(shipped('Renamed.puml')).toBe('aws');
+    expect(shipped('Renamed.puml')).toBe('awslib14');
     expect(() => shipped('Sample.puml')).toThrow('ENOENT');
   });
 
