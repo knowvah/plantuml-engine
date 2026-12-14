@@ -35,6 +35,12 @@ post-D7 measurements.
 
 ---
 
+## negative-zero-numbers (nzn) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #234; per-task history on the local tag `negative-zero-numbers/pre-squash`)
+
+An SVG number that rounds to zero from below prints `0`, never `-0`. `trimZeros` in `src/core/svg-format.ts` was the older upstream version, without the last test of `StringUtils.java:639-642`. Of 19139 renders, two changed, both `kenari-17-dajo806` (`colors Chocolate`), and only from `-0` to `0`. `compareSvg` sees the two as equal, so the refusal sweep now reads the numeric attributes of each of its renders (`test-results/dot-cache` and `oracle/goldens/svg-*`) as text and rejects the token (`tests/helpers/svg-negative-zero.ts`), with no allowlist. No survey row changed, and d.ts is byte-identical. Brief: `plans/negative-zero-numbers/`.
+
+No follow-on and no issue filed.
+
 ## version-dot-status (vds) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #232; per-task history on the local tag `version-dot-status/pre-squash`)
 
 The `version` page prints the same Graphviz line as `testdot`, `<b>@knowvah/dot-engine</b> ""2.13.5""`, from one `addDotStatus` in `src/diagrams/version/PSystemVersion.ts`, as upstream's two pages do (`PSystemVersion.java:175`, `:238`). The maintainer ruled on 2026-11-23 that #182's rulings 2 to 4 cover both pages. The `library is used!` line, the file-generation probe and its messages are gone, so the page no longer runs a layout. `authored-utility/cov-version` is signed against #182's ruling 1. Its pin went up from 120 to 130 (79 to 97 diffs), because the ruled page pairs its runs differently. `testdot` is byte-identical, no other authored row moved, and d.ts is byte-identical. Brief: `plans/version-dot-status/`.
