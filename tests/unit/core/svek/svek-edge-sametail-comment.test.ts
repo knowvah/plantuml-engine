@@ -13,7 +13,7 @@ import { renderSync } from '../../../../src/index.js';
 const FIXTURE = join(__dirname, '../../../fixtures/description-svek-driver/dsd-group-inheritance');
 
 const read = (ext: string): string => readFileSync(`${FIXTURE}.${ext}`, 'utf8');
-const commentsOf = (svg: string): string[] => [...svg.matchAll(/<!--(.*?)-->/g)].map((m) => m[1]!);
+const commentsOf = (svg: string): string[] => [...svg.matchAll(/<!--([\s\S]*?)-->/g)].map((m) => m[1]!);
 const idsOf = (svg: string): string[] => [...svg.matchAll(/<path [^>]*id="([^"]*)"/g)].map((m) => m[1]!);
 
 describe('groupInheritance 2 on two extends links', () => {
