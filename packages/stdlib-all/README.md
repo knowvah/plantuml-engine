@@ -12,10 +12,10 @@ package exports two different kinds of thing:
 - **`stdlib`'s five bundles are eager** (`c4`, `archimate`, `cloudinsight`,
   `cloudogu`, `bootstrap`/`bootstrap1_13_1`) — register them directly, no
   further setup.
-- **`awslib14Remote`, `awslibRemote`, `awsRemote`, and `tupadr3Remote` are
-  manifests, not bundles** — `{ key: path }` maps with no `.puml`
-  content. Registering a bare manifest does not work: each one **requires a
-  `baseUrl`** (wrapped via `remoteStdlib()`) before it resolves anything. See
+- **`awslib14Remote`, `awslibRemote`, and `tupadr3Remote` are manifests, not
+  bundles** — `{ key: path }` maps with no `.puml` content. Registering a
+  bare manifest does not work: each one **requires a `baseUrl`** (wrapped via
+  `remoteStdlib()`) before it resolves anything. See
   [`docs/stdlib-remote.md`](../../docs/stdlib-remote.md) for the recipes
   (self-hosted assets, pinned CDN, hand-built manifest).
 
@@ -44,15 +44,12 @@ const svg = renderSync(
 );
 ```
 
-`awslib14Remote`, `awslibRemote`, `awsRemote` (the legacy `<aws/…>` v1
-library, MIT, from
-[milo-minderbinder/AWS-PlantUML](https://github.com/milo-minderbinder/AWS-PlantUML)),
-and `tupadr3Remote` need a `baseUrl` before they're usable — wrap each with
-`remoteStdlib()` and register it as a `stdlibRegistry()` thunk. See
+`awslib14Remote`, `awslibRemote`, and `tupadr3Remote` need a `baseUrl` before
+they're usable — wrap each with `remoteStdlib()` and register it as a
+`stdlibRegistry()` thunk. See
 [`docs/stdlib-remote.md`](../../docs/stdlib-remote.md#recipe-self-hosted-assets)
 for the full recipe; do not register the bare manifest import directly.
 
 Prefer the individual `@knowvah/plantuml-stdlib*` packages directly if you only
-need one or two bundles — `-all` pulls in every dependency's data, about
-145 MB unpacked. `@knowvah/plantuml-stdlib-aws` is 122 MB of that, nearly all
-of it the legacy `aws` sprites; `-tupadr3` is another 20 MB.
+need one or two bundles — `-all` pulls in every dependency's data (tupadr3
+alone is the bulk of it).

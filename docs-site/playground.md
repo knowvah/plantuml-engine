@@ -26,11 +26,12 @@ packages ship. Each bundle loads the first time a diagram names it.
 | `cloudogu` | `@knowvah/plantuml-stdlib` | one chunk |
 | `bootstrap`, `bootstrap1.13.1` | `@knowvah/plantuml-stdlib` | one chunk |
 | `awslib14` (and its alias `awslib`) | `@knowvah/plantuml-stdlib-aws` | a manifest, then one file per include from `/stdlib/awslib14/` |
-| `aws` (the legacy v1 library) | `@knowvah/plantuml-stdlib-aws` | a manifest, then one file per include from `/stdlib/aws/` |
 | `tupadr3` | `@knowvah/plantuml-stdlib-tupadr3` | a manifest, then one file per include from `/stdlib/tupadr3/` |
 
 Other `<bundle/…>` includes, such as `azure`, are not available here yet; the
-playground shows the library's include error for them.
+playground shows the library's include error for them. The legacy `aws` (v1)
+library is not offered, because the terms of its icon artwork are unconfirmed:
+use `awslib14` instead.
 Jar-internal sprites (`<$archimate/…>`) and emoji (`<:1f600:>`) draw without
 their artwork for now ([#227](https://github.com/knowvah/plantuml-engine/issues/227)).
 
@@ -41,13 +42,6 @@ their artwork for now ([#227](https://github.com/knowvah/plantuml-engine/issues/
   licensed under [CC BY-ND 2.0](https://creativecommons.org/licenses/by-nd/2.0/);
   the macro code is MIT. The files are served unmodified, with their licence
   texts, under `/stdlib/awslib14/` (see its `LICENSES.md`).
-- **AWS-PlantUML** (`aws`, the legacy v1 library): [milo-minderbinder/AWS-PlantUML](https://github.com/milo-minderbinder/AWS-PlantUML)
-  version 18.02.22, MIT, © 2015 Chris Passarello. Its README says the sprites
-  were generated from Amazon's "AWS Simple Icons" set, version 17.10.18. No
-  separate licence for that icon artwork was found, so its terms are not
-  independently confirmed. The files are served unmodified under `/stdlib/aws/`,
-  with the licence text (`LICENSE`) and details (`LICENSES.md`) beside them.
-  The CC BY-ND 2.0 licence above applies to `awslib14` only.
 - **tupadr3 icon sprites** (`tupadr3`): [tupadr3/plantuml-icon-font-sprites](https://github.com/tupadr3/plantuml-icon-font-sprites),
   MIT. The artwork keeps its own licence: Font Awesome Free icons are
   [CC BY 4.0](https://fontawesome.com/license/free), Devicons are MIT, and

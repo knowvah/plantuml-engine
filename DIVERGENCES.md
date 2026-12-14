@@ -679,7 +679,8 @@ anyway, a variable-built include path (`!include $path`) was inexpressible, and
 verbatim and shipped as opt-in packages (`@knowvah/plantuml-stdlib`, `-aws`,
 `-tupadr3`, `-all`); a caller registers bundles via `stdlibStore(...)` /
 `withStdlib(...)` on `options.includeStore` and the form resolves with
-upstream Stdlib.java key semantics. A folder the jar does not ship (or a slashless `<x>`)
+upstream Stdlib.java key semantics. The legacy `aws` (v1) folder is in no
+package: the terms of its icon artwork are unconfirmed (ruling 2026-12-14, #226). A folder the jar does not ship (or a slashless `<x>`)
 now renders the jar's "Fatal parsing error" page (unwind-U3, 303682bf4;
 `PathSystem.java:196-201`, `Stdlib.java:166-176`, `TContext.java:374-384`). For a folder
 the jar DOES ship that no store supplies, the core still throws

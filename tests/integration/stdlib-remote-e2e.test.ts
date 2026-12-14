@@ -42,7 +42,6 @@ import type { StdlibRemoteManifest } from '../../src/index.js';
 import type { IncludeFetcher } from '../../src/core/include-resolver.js';
 import { StdlibNotBundledError } from '../../src/core/tim/IncludeStore.js';
 import { FormulaMeasurer } from '../../src/core/measurer.js';
-import { AWS_V1_DIAGRAM } from '../helpers/aws-v1-diagram.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
 
@@ -53,12 +52,9 @@ const TUPADR3_REMOTE_MODULE = join(PACKAGES_DIR, 'stdlib-tupadr3', 'generated', 
 const TUPADR3_ASSETS_DIR = join(PACKAGES_DIR, 'stdlib-tupadr3', 'assets', 'tupadr3');
 const AWSLIB14_REMOTE_MODULE = join(PACKAGES_DIR, 'stdlib-aws', 'generated', 'awslib14.remote.js');
 const AWSLIB14_ASSETS_DIR = join(PACKAGES_DIR, 'stdlib-aws', 'assets', 'awslib14');
-const AWS_REMOTE_MODULE = join(PACKAGES_DIR, 'stdlib-aws', 'generated', 'aws.remote.js');
-const AWS_ASSETS_DIR = join(PACKAGES_DIR, 'stdlib-aws', 'assets', 'aws');
 
 const TUPADR3_BASE_URL = 'https://cdn.example.com/tupadr3';
 const AWSLIB14_BASE_URL = 'https://cdn.example.com/awslib14';
-const AWS_BASE_URL = 'https://cdn.example.com/aws';
 
 const measurer = (): FormulaMeasurer => new FormulaMeasurer();
 
@@ -238,34 +234,6 @@ describe('awslib14 -- uppercase multi-slash key resolves (criterion 3, ADR-3)', 
 
       const imageTagCount = (svg.match(/<image /g) ?? []).length;
       expect(imageTagCount).toBe(1);
-    },
-    LOCK_PRESSURE_BUDGET_MS,
-  );
-});
-
-describe("aws (legacy v1) -- issue #172's repro draws", () => {
-  it(
-    'fetches only the three files the diagram includes and draws both buckets',
-    async () => {
-      const { awsRemote } = (await withStdlibBuildLock(() => import(pathToFileURL(AWS_REMOTE_MODULE).href))) as {
-        awsRemote: StdlibRemoteManifest;
-      };
-
-      const fetched = new Map<string, number>();
-      const fetcher = diskFetcher(AWS_ASSETS_DIR, AWS_BASE_URL, fetched);
-      const registry = stdlibRegistry({
-        aws: () => Promise.resolve(remoteStdlib({ manifest: awsRemote, baseUrl: AWS_BASE_URL, fetcher })),
-      });
-
-      const svg = await render(AWS_V1_DIAGRAM, { stdlibRegistry: registry, fetcher: noFetch, measurer: measurer() });
-
-      expect([...fetched.keys()].sort()).toEqual([
-        `${AWS_BASE_URL}/Storage/AmazonS3/AmazonS3.puml`,
-        `${AWS_BASE_URL}/Storage/AmazonS3/bucket/bucket.puml`,
-        `${AWS_BASE_URL}/common.puml`,
-      ]);
-      const labels = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((match) => match[1]);
-      expect(labels).toEqual(expect.arrayContaining(['www.insecurity.co', 'logs.insecurity.co', 'events']));
     },
     LOCK_PRESSURE_BUDGET_MS,
   );

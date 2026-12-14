@@ -22,7 +22,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { AWS_V1_PUML_COUNT } from '../helpers/aws-v1-bundle.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
 import { packResultOf } from '../helpers/npm-pack-result.js';
@@ -94,11 +93,7 @@ interface RemoteExportsCase {
 }
 
 const REMOTE_EXPORTS_CASES: readonly RemoteExportsCase[] = [
-  {
-    label: 'stdlib-aws',
-    packageDir: 'stdlib-aws',
-    exportSubpaths: ['./awslib14.remote', './awslib.remote', './aws.remote'],
-  },
+  { label: 'stdlib-aws', packageDir: 'stdlib-aws', exportSubpaths: ['./awslib14.remote', './awslib.remote'] },
   { label: 'stdlib-tupadr3', packageDir: 'stdlib-tupadr3', exportSubpaths: ['./tupadr3.remote'] },
 ];
 
@@ -131,10 +126,8 @@ interface PackagedManifest {
 
 /**
  * One case per PACKAGE, not per manifest: each case runs `npm pack` once and
- * checks every manifest the package ships against that one result. Packing
- * `stdlib-aws` took 6.5 s in the suite, and 12.8 s alone on a loaded machine,
- * once it gained the `aws` (v1) bundle (`.agent-notes/sa1-T5.md`). The stdlib
- * build lock is held for all of it.
+ * checks every manifest the package ships against that one result. The
+ * stdlib build lock is held for all of it.
  */
 interface BundleLicense {
   readonly path: string;
@@ -177,9 +170,8 @@ interface ManifestPackagingCase {
    * directory (this task, T4): stdlib-aws unpackedSize 8,346,761 B
    * (~7.96 MiB), stdlib-tupadr3 unpackedSize 20,292,598 B (~19.35 MiB) --
    * both roughly HALVED from si11a's 16,665,500 B / 40,780,091 B, consistent
-   * with dropping exactly one of the two encodings. stdlib-tupadr3's ceiling adds
-   * ~24% headroom over the measured figure, not si11a's stale value;
-   * stdlib-aws's comes from a CDN limit, see its case below.
+   * with dropping exactly one of the two encodings. Ceilings below add
+   * ~24-26% headroom over the measured figure, not si11a's stale value.
    */
   readonly ceilingMb: number;
 }
@@ -189,22 +181,10 @@ const BYTES_PER_MB = 1024 * 1024;
 const MANIFEST_PACKAGING_CASES: readonly ManifestPackagingCase[] = [
   {
     packageDir: 'stdlib-aws',
-    manifests: [
-      { moduleFile: 'awslib14.remote.js', exportName: 'awslib14Remote', assetFolder: 'awslib14' },
-      { moduleFile: 'aws.remote.js', exportName: 'awsRemote', assetFolder: 'aws' },
-    ],
-    bundleLicenses: [
-      { path: 'licenses/awslib14/LICENSE', text: 'Creative Commons Attribution-NoDerivs 2.0' },
-      { path: 'licenses/aws/LICENSE', text: 'Copyright (c) 2015 Chris Passarello' },
-    ],
-    // jsDelivr serves npm packages up to 150 MB, and docs/stdlib-remote.md
-    // documents a jsDelivr `baseUrl`: past that limit the recipe breaks for
-    // every bundle in the package (plans/stdlib-aws-v1/decisions.md D4).
-    // Measured 122,223,074 B with the legacy `aws` bundle, 2026-12-13;
-    // 140 MiB is 146,800,640 B.
-    // Code review: the package is 122 MB against jsDelivr's 150 MB npm limit.
-    // Revisit if the asset set grows by more than about 20 MB.
-    ceilingMb: 140,
+    manifests: [{ moduleFile: 'awslib14.remote.js', exportName: 'awslib14Remote', assetFolder: 'awslib14' }],
+    bundleLicenses: [{ path: 'licenses/awslib14/LICENSE', text: 'Creative Commons Attribution-NoDerivs 2.0' }],
+    // Measured 8,346,761 B (~7.96 MiB unpacked) -- ~26% headroom.
+    ceilingMb: 10,
   },
   {
     packageDir: 'stdlib-tupadr3',
@@ -269,17 +249,6 @@ describe('acceptance 5: manifest modules parse with the expected shape', () => {
       const mod = await importGenerated<Record<string, RemoteManifestLike>>('stdlib-aws', 'awslib.remote.js');
       expect(mod.awslibRemote?.aliasOf).toBe('awslib14');
       expect(Object.keys(mod.awslibRemote?.files ?? { placeholder: '' })).toHaveLength(0);
-    },
-    LOCK_PRESSURE_BUDGET_MS,
-  );
-
-  it(
-    'awsRemote (concrete, legacy v1) lists every file and is no alias',
-    async () => {
-      const mod = await importGenerated<Record<string, RemoteManifestLike>>('stdlib-aws', 'aws.remote.js');
-      expect(mod.awsRemote?.name).toBe('aws');
-      expect(mod.awsRemote?.aliasOf).toBeUndefined();
-      expect(Object.keys(mod.awsRemote?.files ?? {})).toHaveLength(AWS_V1_PUML_COUNT);
     },
     LOCK_PRESSURE_BUDGET_MS,
   );

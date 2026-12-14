@@ -26,7 +26,7 @@ const COPIED_PATHS = [
   'packages/stdlib-tupadr3/LICENSES.md',
 ];
 
-const BUNDLE_FOLDERS = ['awslib14', 'aws', 'tupadr3'];
+const BUNDLE_FOLDERS = ['awslib14', 'tupadr3'];
 
 export interface ScriptResult {
   readonly status: number | null;

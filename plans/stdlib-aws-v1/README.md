@@ -1,5 +1,8 @@
 # stdlib-aws-v1 (sa1)
 
+**Withdrawn 2026-12-14, the day 0.5.0 released it.** The maintainer ruled not to ship the bundle; see
+[decisions.md](decisions.md) D7.
+
 **At every start and after every compaction, read these first:**
 1. `~/.claude/docs/reference/autonomous-execution.md`
 2. this file

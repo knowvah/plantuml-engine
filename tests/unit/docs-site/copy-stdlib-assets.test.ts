@@ -30,7 +30,6 @@ const read = (relPath: string): string => readFileSync(fixture.path(relPath), 'u
 describe('copy-stdlib-assets.mjs', () => {
   it.each([
     ['awslib14', 'stdlib-aws', 'Creative Commons Attribution-NoDerivs 2.0'],
-    ['aws', 'stdlib-aws', 'Copyright (c) 2015 Chris Passarello'],
     ['tupadr3', 'stdlib-tupadr3', 'Copyright (c) 2017 tupadr3'],
   ])('serves %s with its own licence at its root', (folder, pkg, licenceText) => {
     expect(fixture.run(COPY_STDLIB_ASSETS).status).toBe(0);
@@ -44,7 +43,7 @@ describe('copy-stdlib-assets.mjs', () => {
   });
 
   it.each([
-    ['packages/stdlib-aws/licenses/aws/LICENSE', 'aws'],
+    ['packages/stdlib-aws/licenses/awslib14/LICENSE', 'awslib14'],
     ['packages/stdlib-tupadr3/LICENSES.md', 'tupadr3'],
   ])('refuses to serve a bundle without %s', (missing, folder) => {
     fixture.remove(missing);
@@ -55,15 +54,6 @@ describe('copy-stdlib-assets.mjs', () => {
     expect(result.stderr).toContain(
       `copy-stdlib-assets: ${missing} is missing; refusing to serve ${folder} without it.`,
     );
-  });
-
-  it('runs copy-assets once for a package that backs two bundles', () => {
-    fixture.append(AWS_COPY_ASSETS, "\nprocess.stderr.write('aws copy-assets ran\\n');\n");
-
-    const result = fixture.run(COPY_STDLIB_ASSETS);
-
-    expect(result.status).toBe(0);
-    expect(result.stderr.match(/aws copy-assets ran/g)).toHaveLength(1);
   });
 
   it('names the package script that failed', () => {

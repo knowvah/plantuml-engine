@@ -149,9 +149,9 @@ Follow-ons:
 1. **D7 question on #182** (review comment, not a block): should `version` adopt rulings 2-4 so it prints the same Graphviz block as `testdot`, as upstream's two pages do? **Answered 2026-11-23: yes (#232); done in `version-dot-status`, 2026-12-13.**
 2. **`build-authored-baseline.mts` lags `authored-baseline.json`** (`.agent-notes/vkt-T2a.md`): its SPECS still carry pre-rename reasons and listsprite's pre-port `parityGap`, and `cov-refuse-about`, `cov-charlie-leading-tab`, `cov-noise-not-noise` measure 5 against pins 7/6/7 (already at the base). The `cov-version` and `cov-testdot` SPECS are current (`version-dot-status`, 2026-12-13). Bring the rest up to the JSON and re-pin before the next full `--write`.
 
-## stdlib-aws-v1 (sa1) — DONE 2026-12-13 (one commit on `feature/parity-queue`, #226; per-task history on the local tag `stdlib-aws-v1/pre-squash`)
+## stdlib-aws-v1 (sa1) — WITHDRAWN 2026-12-14, after release 0.5.0 (one commit on `feature/parity-queue`, #226; per-task history on the local tag `stdlib-aws-v1/pre-squash`)
 
-`@knowvah/plantuml-stdlib-aws` ships the legacy `aws` (v1) bundle as `./aws.remote` (`awsRemote`, 1313 files, byte for byte), re-exported by `-stdlib-all` and `-all`; the docs playground serves it at `/stdlib/aws/` and draws #172's own repro. **Licence: MIT**, (c) 2015 Chris Passarello (milo-minderbinder/AWS-PlantUML), not the CC BY-ND 2.0 that #226 assumed (that is `awslib*`, from awslabs); the terms of the icon artwork, Amazon's "AWS Simple Icons", are not confirmed. The package goes from 8.3 MB to 122.2 MB unpacked (7.2 MB download), capped by a test at 140 MiB because jsDelivr stops at 150 MB. `docs-site` `dist/` is 154 MB. No `src/` change. Brief: `plans/stdlib-aws-v1/`.
+The mission packaged the legacy `aws` (v1) bundle, and 0.5.0 released it. The maintainer ruled the same day not to ship it: the library is MIT (milo-minderbinder/AWS-PlantUML), but no licence was found for the Amazon artwork in its sprites. AWS icons come from `awslib14` only. The demo editor fix, the stale-copy check, the licence checks of the docs site and the documentation corrections stay. Decision: `plans/stdlib-aws-v1/decisions.md` D7.
 
 Follow-ons: none filed. `.agent-notes/sa1-T5.md` lists two stale statements in other packages.
 
@@ -161,7 +161,7 @@ Follow-ons: none filed. `.agent-notes/sa1-T5.md` lists two stale statements in o
 
 Follow-ons:
 
-1. ~~**Legacy `aws` v1** (the issue's own repro) is in no package~~: done 2026-12-13 by sa1 (#226), entry above; its e2e case is a `test`.
+1. ~~**Legacy `aws` v1** (the issue's own repro) is in no package~~: ruled out on 2026-12-14 (#226), entry above.
 2. **Jar-internal sprites and emoji** draw without artwork in the browser: `assetStore` is synchronous and nothing prefetches those assets (#227, D5 verdict "needed", measured 9/9/1 diffs → 0).
 3. ~~**`archimate` via `render()`/`prepareIncludeStore`** errors~~: done 2026-12-13 by iwb (#228), entry above; its e2e case is a `test`.
 
