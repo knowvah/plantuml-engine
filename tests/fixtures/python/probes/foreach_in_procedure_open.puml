@@ -1,0 +1,7 @@
+@startuml
+!procedure $p()
+!foreach $a in [1,2]
+Alice -> Bob : $a
+!endprocedure
+$p()
+@enduml

@@ -1,0 +1,6 @@
+@startuml
+!foreach $a in [1,2]
+!if $a == 1
+Alice -> Bob : $a
+!endfor
+@enduml

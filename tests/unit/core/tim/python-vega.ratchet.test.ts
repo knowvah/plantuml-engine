@@ -19,8 +19,6 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import type { PSystemError } from '../../../../src/core/error/PSystemError.js';
-import { setErrorPageObserver } from '../../../../src/core/error/error-renderer.js';
 import { buildBlockUmls } from '../../../../src/core/BlockUmlBuilder.js';
 import type { Clock } from '../../../../src/core/clock.js';
 import { JavaRandom } from '../../../../src/core/klimt/drawing/hand/JavaRandom.js';
@@ -28,6 +26,7 @@ import { withClock, withRandom } from '../../../../src/core/internal-render-opti
 import { DeterministicMeasurer } from '../../../../src/core/measurer-deterministic.js';
 import { renderSync } from '../../../../src/index.js';
 import { CI_RENDER_BUDGET_MS } from '../../../helpers/ci-test-budgets.js';
+import { errorPagesOf } from '../../../helpers/error-pages.js';
 import { listVega, vegaFileName, type VegaFixture } from '../../../helpers/python-fixtures.js';
 import { compareSvg } from '../../../oracle/svg-conformance/compare.js';
 
@@ -92,14 +91,7 @@ export function svgDiffsOf(f: VegaFixture): unknown[] {
  * drew an error page whose first error matches the front matter's expectations.
  */
 export function errorPageDiffsOf(f: VegaFixture): string[] {
-  const drawn: PSystemError[] = [];
-  setErrorPageObserver((system) => drawn.push(system));
-  try {
-    renderOf(f);
-  } finally {
-    setErrorPageObserver(undefined);
-  }
-  const first = drawn[0]?.getFirstError();
+  const first = errorPagesOf(() => renderOf(f))[0]?.getFirstError();
   if (first === undefined) return ['no error page was drawn'];
   const diffs: string[] = [];
   if (f.expectedErrorLine !== undefined && first.getPosition() !== f.expectedErrorLine) {

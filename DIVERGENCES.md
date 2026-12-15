@@ -807,14 +807,21 @@ made all three faithful:
   `Function not found <name>` (`TContext#applyOneFunction`);
 - `RetrieveProcedure` dereferences its lookup unguarded, as upstream does.
 
-**⚠ An unclosed `!ifdef` at EOF is still TOLERATED** and still renders — it is a
-different condition, not a variant of the first (the unclosed context stays *on*
-the if-stack, so no directive ever finds the stack empty). Both are pinned by
-tests (`tests/unit/preprocessor.test.ts`,
+An unclosed `!if`/`!ifdef`/`!ifndef` at EOF was tolerated by the jar up to
+upstream `0b33f1c2609`, and by the port with it. Upstream `0537b558644` made it
+an error (`CodeIteratorIf.java:75-80`: `<keyword> without !endif` on the line
+left open), with `!foreach`/`!while` left open erroring the same way
+(`CodeIteratorForeach.java:72-79`, `CodeIteratorWhile.java:71-77`); the port
+followed in port commits `cfb9ecd55` (`src/core/tim/iterator/CodeIteratorIf.ts`)
+and `a65806836` (`CodeIteratorForeach.ts`, `CodeIteratorWhile.ts`). All of it is
+pinned by tests (`tests/unit/preprocessor.test.ts`,
 `tests/unit/core/tim/iterator/CodeIteratorIf.test.ts`,
-`tests/integration/error-diagram.test.ts`). Cost to DOT parity: **zero** —
-component 251/259, usecase 81/87, class 680/680, object 78/80, state 260/261,
-with no fixture changing bucket.
+`tests/integration/error-diagram.test.ts`,
+`tests/unit/core/tim/unclosed-loops.test.ts`).
+
+Cost to DOT parity of the SI6 change: **zero** — component 251/259, usecase
+81/87, class 680/680, object 78/80, state 260/261, with no fixture changing
+bucket.
 
 ### The error diagram's clock-selected banners are not drawn (no clock in `src/`)
 

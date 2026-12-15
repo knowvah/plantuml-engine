@@ -139,7 +139,7 @@ function siblingStore(dir: string): IncludeStore {
   };
 }
 
-function errorExpectations(yaml: readonly string[]): Partial<VegaFixture> {
+export function errorExpectations(yaml: readonly string[]): Partial<VegaFixture> {
   const status = optionalNumber(yamlString(yaml, 'expected-status'));
   const line = optionalNumber(yamlString(yaml, 'expected-error-line'));
   const message = yamlString(yaml, 'expected-error-message');
