@@ -1,4 +1,4 @@
-From bcf73a07f618c2920d70ec5c20d27cb0a1644e9e Mon Sep 17 00:00:00 2001
+From 8a95a12d30381b7680cdf0f44203d90998ead49e Mon Sep 17 00:00:00 2001
 From: Scott Seely <scott@scottseely.com>
 Date: Sun, 5 Jul 2026 19:34:32 -0500
 Subject: [PATCH 2/5] feat(oracle): force width-table bounder under
@@ -18,7 +18,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
  1 file changed, 11 insertions(+)
 
 diff --git a/src/main/java/net/sourceforge/plantuml/FileFormat.java b/src/main/java/net/sourceforge/plantuml/FileFormat.java
-index 44624e3de72..f95e842d220 100644
+index 44624e3de..f95e842d2 100644
 --- a/src/main/java/net/sourceforge/plantuml/FileFormat.java
 +++ b/src/main/java/net/sourceforge/plantuml/FileFormat.java
 @@ -185,6 +185,17 @@ public enum FileFormat {

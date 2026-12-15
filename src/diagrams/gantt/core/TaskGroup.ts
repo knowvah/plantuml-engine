@@ -55,6 +55,11 @@ export class TaskGroup extends AbstractTask implements Task {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/core/TaskGroup.java:92-95 */
+  public forceStart(): void {
+    unsupportedOperation();
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/core/TaskGroup.java:97-100 */
   public setEnd(): void {
     unsupportedOperation();
   }

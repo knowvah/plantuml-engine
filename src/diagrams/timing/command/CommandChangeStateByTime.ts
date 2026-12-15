@@ -6,7 +6,6 @@ import { RegexLeaf } from '../../../core/regex/RegexLeaf.js';
 import { RegexOptional } from '../../../core/regex/RegexOptional.js';
 import type { RegexResult } from '../../../core/regex/RegexResult.js';
 import type { LineLocation } from '../../../core/tim/LineLocation.js';
-import type { TimeTick } from '../TimeTick.js';
 import type { TimingDiagram } from '../TimingDiagram.js';
 import { CommandChangeState } from './CommandChangeState.js';
 import { TimeTickBuilder } from './TimeTickBuilder.js';
@@ -61,11 +60,13 @@ export class CommandChangeStateByTime extends CommandChangeState {
     arg: RegexResult,
     _currentPass: ParserPass,
   ): CommandExecutionResult {
+    const tick = TimeTickBuilder.parseTimeTick('TIME', arg, diagram);
+    if (tick === undefined) return CommandExecutionResult.error(TimeTickBuilder.unknownTime('TIME', arg));
+
     const player = diagram.getLastPlayer();
     if (player === undefined) return CommandExecutionResult.error('Missing @ line before this');
 
-    const tick = TimeTickBuilder.parseTimeTick('TIME', arg, diagram);
-    diagram.addTime(tick as TimeTick, undefined);
+    diagram.addTime(tick, undefined);
     return this.addState(diagram, arg, player, tick);
   }
 }

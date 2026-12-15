@@ -64,6 +64,18 @@ describe('stdlibSpriteLineShapes — the raw-line rule', () => {
     expect(stdlibSpriteLineShapes(['sprite $x [64x64/16z] Ow0VuC'])).toEqual([undefined]);
   });
 
+  it('marks an svg sprite with a variable in its name, its head or its body', () => {
+    const tail = ['<path/>', '</svg>'];
+    const shapes = ['variables', 'continuation', 'continuation'];
+    expect(stdlibSpriteLineShapes(['sprite $b##$n <svg>', ...tail])).toEqual(shapes);
+    expect(stdlibSpriteLineShapes(['sprite $b <svg fill="$c">', ...tail])).toEqual(shapes);
+    expect(stdlibSpriteLineShapes(['sprite $b <svg>', '<path fill="$c"/>', '</svg>'])).toEqual(shapes);
+  });
+
+  it('leaves a bitmap sprite with a variable in its name verbatim', () => {
+    expect(stdlibSpriteLineShapes(['sprite $b##$n [2x1/16] {', '00', '}'])).toEqual([undefined, undefined, undefined]);
+  });
+
   it('leaves a line a function builds verbatim (awslib20 !$header)', () => {
     expect(stdlibSpriteLineShapes(['!$header = "sprite Callout_" + $n + " <svg width=18>"'])).toEqual([undefined]);
   });
@@ -127,7 +139,7 @@ describe('dataLines — every stdlib read folds, and lines keeps the verbatim bl
     expect(r.dataLines).toEqual(['@startuml', 'sprite $s #lib#puml-theme-t:s', '@enduml']);
   });
 
-  it('folds each emission of a sprite a stdlib procedure draws', () => {
+  it('keeps a sprite whose name holds a variable in full', () => {
     const procedure = [
       '!procedure $p($n)',
       'sprite $b##$n <svg viewBox="0 0 1 1">',
@@ -138,7 +150,12 @@ describe('dataLines — every stdlib read folds, and lines keeps the verbatim bl
     const r = preprocessed(['@startuml', '!include <lib/f>', '$p(A)', '$p(B)', '@enduml'], {
       'lib/f': procedure.join('\n'),
     });
-    expect(r.dataLines).toEqual(['@startuml', 'sprite $bA :lib:f:bA', 'sprite $bB :lib:f:bB', '@enduml']);
+    expect(r.dataLines).toEqual([
+      '@startuml',
+      'sprite $bA <svg viewBox="0 0 1 1"><path/></svg>',
+      'sprite $bB <svg viewBox="0 0 1 1"><path/></svg>',
+      '@enduml',
+    ]);
   });
 
   it('never folds a sprite the document itself defines', () => {

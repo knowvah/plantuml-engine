@@ -51,12 +51,15 @@ export class HColorSimple implements HColor {
     return distance(this.color, other.color);
   }
 
-  /** White on a dark colour, black on a light one: `255 - grey > 127`.
-   *  @see HColorSimple.java:211-215 */
+  /** White on a dark colour, black on a light one: `255 - grey > 127`. The
+   *  dark partner, drawn in dark mode, gets its own opposite.
+   *  @see HColorSimple.java:202-212 */
   opposite(): HColorSimple {
     const mono = getGrayScaleColor(this.color);
     const grayScale = 255 - mono.g > 127 ? 255 : 0;
-    return HColorSimple.create({ r: grayScale, g: grayScale, b: grayScale, a: 255 });
+    const result = HColorSimple.create({ r: grayScale, g: grayScale, b: grayScale, a: 255 });
+    if (this.dark === undefined) return result;
+    return result.withDark((this.dark as HColorSimple).opposite()) as HColorSimple;
   }
 
   /**

@@ -19,8 +19,8 @@ describe('CommandBoardPlus regex', () => {
     ['+++  Paris', ['+++', 'Paris']],
     ['+', ['', '+']],
     ['++', ['+', '+']],
-    ['  +  B', ['', '+  B']],
-    ['\t++C', ['', '++C']],
+    ['  +  B', ['+', 'B']],
+    ['\t++C', ['++', 'C']],
     ['A trailing space ', ['', 'A trailing space ']],
   ] as const)('splits %j into %j', (line, expected) => {
     expect(groups(line)).toEqual(expected);

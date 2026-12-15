@@ -48,9 +48,9 @@ export class TimeHeaderMonthly extends TimeHeaderCalendar {
   }
 
   /** @see TimeHeaderMonthly.java:77 */
-  public getTimeFooterHeight(_stringBounder: StringBounder): number {
-    const h1 = this.timelineStyle.getFontSizeYear();
-    const h2 = this.timelineStyle.getFontSizeMonth();
+  public getTimeFooterHeight(stringBounder: StringBounder): number {
+    const h1 = this.getTextLineHeight(stringBounder, 'year', true);
+    const h2 = this.getTextLineHeight(stringBounder, 'month', true);
     return h1 + h2 + 5;
   }
 
@@ -76,8 +76,8 @@ export class TimeHeaderMonthly extends TimeHeaderCalendar {
 
   /** @see TimeHeaderMonthly.java:104 */
   public drawTimeFooter(ug: UGraphic): void {
-    const h1 = this.timelineStyle.getFontSizeYear();
-    const h2 = this.timelineStyle.getFontSizeMonth();
+    const h1 = this.getTextLineHeight(ug.getStringBounder(), 'year', true);
+    const h2 = this.getTextLineHeight(ug.getStringBounder(), 'month', true);
     // ug = ug.apply(UTranslate.dy(3));
     this.#drawMonths(ug);
     this.#drawYears(ug.apply(UTranslate.dy(h2 + 2)));

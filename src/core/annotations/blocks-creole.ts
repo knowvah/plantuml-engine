@@ -54,6 +54,7 @@
  * @see ~/git/plantuml/.../core/DiagramChromeFactory.java:340-413
  */
 
+import { hyperlinkFontFields } from '../hyperlink-font.js';
 import type { AnnotationBoxStyle } from './style.js';
 import type { StringMeasurer } from '../measurer.js';
 import { MeasurerStringBounder } from '../measurer-bounder.js';
@@ -152,7 +153,8 @@ export function chromeFontConfiguration(style: AnnotationBoxStyle, hyperlinkColo
   if (style.fontStyle === 'italic') styles.add(FontStyle.ITALIC);
   const base = { family: style.fontFamily, size: style.fontSize, color: style.fontColor, styles };
   // D3 (cdd6 T1b): see `ChromeTextPaint.hyperlinkColor`'s own doc comment.
-  return hyperlinkColor == null ? base : { ...base, hyperlinkColor };
+  const { hyperlinkUnderlineThickness } = style;
+  return { ...base, ...hyperlinkFontFields({ hyperlinkColor, hyperlinkUnderlineThickness }) };
 }
 
 /** Chrome's own `AtomOps` (local: see this module's doc comment). A text

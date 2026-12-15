@@ -35,7 +35,12 @@ export abstract class AbstractNumericPlayer extends Player {
     super({ ...args, generalBackgroundColor: undefined, sname, suggestedHeight: SUGGESTED_HEIGHT });
   }
 
-  /** java:69-72 */
+  /** java:69-72 (upstream 1b659af4e) */
+  public override cannotDefineState(): string {
+    return 'An analog or digital player has no named states';
+  }
+
+  /** java:74-77 */
   public override defineState(_stateCode: string, _label: string): void {
     throw new Error('java.lang.UnsupportedOperationException');
   }

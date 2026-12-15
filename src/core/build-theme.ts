@@ -26,6 +26,7 @@ import { withoutSupersededByStyle, withoutSupersededCascades } from './skinparam
 import { dropRootShadowed, rootColoursOf } from './style-root-shadowing.js';
 import { cleanForKeySlow } from './style/mindmap-style-builder.js';
 import { parseConditionalColor } from './klimt/color/HColorSet.js';
+import { resolveBackgroundRelativeColor } from './klimt/color/background-relative-color.js';
 import { parseClockwise } from './annotations/annotation-clockwise.js';
 import { withActivityCircleStyle } from './activity-circle-style.js';
 import { withClassShadowing } from './class-style-facts.js';
@@ -212,7 +213,7 @@ export function buildTheme(
       ? deepMergeTheme(withElements, options.theme)
       : withElements;
   // ssq D4: an engine reading per-element styles yields an untouched default to a caller theme.
-  const theme = withCallerTheme(merged, options?.theme);
+  const theme = withResolvedBackground(withCallerTheme(merged, options?.theme));
   // #lizard forgives -- mechanical extraction of index.ts's own pre-existing
   // `buildTheme` (unchanged five-stage structure); was
   // never flagged in index.ts because that file's 500-line gate short-
@@ -234,6 +235,16 @@ function withActivityThemeAt(theme: Theme, pre: PreprocessorResult, options: Ren
   return withThemeAt(theme, (position) =>
     last < position ? theme : buildTheme(declaredBefore(pre, position), options, 'activity').theme,
   );
+}
+
+/**
+ * Nothing lies behind the document, so a background-relative colour is resolved against the transparent background used
+ * when none is set.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:280-291
+ */
+function withResolvedBackground(theme: Theme): Theme {
+  const background = resolveBackgroundRelativeColor(theme.colors.background, 'transparent');
+  return background === undefined ? theme : { ...theme, colors: { ...theme.colors, background } };
 }
 
 /**

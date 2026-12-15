@@ -124,13 +124,20 @@ describe('PSystemRegex#addBlocLines (PSystemRegex.java:131-178)', () => {
     const result = addLine(regexDiagram(), 'a{x}');
     expect(result.isOk()).toBe(false);
     expect(result.getError()).toBe('Error parsing: Bad quantifier {x}');
-    expect(addLine(regexDiagram(), '(ab').getError()).toBe('Error parsing: PARENTHESIS_OPEN[(]');
+    expect(addLine(regexDiagram(), '(ab').getError()).toBe('Error parsing: Unbalanced parenthesis');
   });
 
-  it('lets any other throw escape to ProtectedCommand (rep D5 kind 3)', () => {
-    for (const line of ['*', 'a|', 'a)b', '(?<abc', '(?<>a)'])
-      expect(() => addLine(regexDiagram(), line)).toThrow('NoSuchElementException');
-    expect(() => addLine(regexDiagram(), '[]')).toThrow('IndexOutOfBoundsException');
+  it.each([
+    ['*', 'Missing operand'],
+    ['a|', 'Missing operand'],
+    ['(?<>a)', 'Missing operand'],
+    ['a)b', 'Unbalanced parenthesis'],
+    ['(?<abc', 'Unbalanced parenthesis'],
+    ['', 'Empty expression'],
+    ['[]', 'Empty character class'],
+    ['[^]', 'Empty character class'],
+  ])('names what is wrong with %j', (line, reason) => {
+    expect(addLine(regexDiagram(), line).getError()).toBe(`Error parsing: ${reason}`);
   });
 
   it('getTextBlock on an empty stack throws when measured (rep D5 kind 4)', () => {
@@ -195,7 +202,7 @@ describe('the cached rows (rep T2a acceptance)', () => {
     readFileSync(`${REGEX_CACHE}/${slug}/in.puml`, 'utf8')
       .split('\n')
       .slice(1)
-      .filter((l) => !/^@end/.test(l) && !NOT_REGEX.test(l.trim()));
+      .filter((l) => l.trim() !== '' && !/^@end/.test(l) && !NOT_REGEX.test(l.trim()));
 
   it.each(slugs.filter((s) => !JAR_ERROR_ROWS.has(s)))('%s: every line is ok', (slug) => {
     const diagram = regexDiagram();

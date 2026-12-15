@@ -3,16 +3,9 @@ import { Back } from '../../../core/klimt/Back.js';
 import { Fore } from '../../../core/klimt/Fore.js';
 import type { UGraphic } from '../../../core/klimt/UGraphic.js';
 import { HColorAutomagic } from '../../../core/klimt/color/HColorAutomagic.js';
+import { asDrawable } from '../../../core/klimt/color/background-relative-color.js';
 import { HColors } from '../../../core/klimt/color/HColors.js';
 import type { HColorOrPaint } from '../../../core/klimt/color/ColorMapper.js';
-
-/** The jar's crash text for an `HColorAutomagic` reaching a draw: `"" + getClass()`. */
-const AUTOMAGIC_TO_COLOR_FAILURE =
-  'UnsupportedOperationException: class net.sourceforge.plantuml.klimt.color.HColorAutomagic';
-
-/** {@link AUTOMAGIC_TO_COLOR_FAILURE} for an `HColorScheme`. */
-const SCHEME_TO_COLOR_FAILURE =
-  'UnsupportedOperationException: class net.sourceforge.plantuml.klimt.color.HColorScheme';
 
 /** Any upstream `HColor` (`CenterBorderColor.java:42-48`). */
 export type GanttColor = HColorOrPaint | HColorAutomagic | HColorScheme;
@@ -63,20 +56,11 @@ export class CenterBorderColor {
   apply(ug: UGraphic): UGraphic {
     if (this.center === undefined) throw new Error('IllegalStateException');
 
-    // An HColorAutomagic does not override HColor#toColor, which throws
-    // `"" + getClass()` (HColor.java:66); the jar's SVG driver reaches it at
-    // draw time (DriverRectangleSvg.java:85-95, jar oracle: crash report).
-    // This is the earliest point the port can fail with the same message.
-    if (this.center instanceof HColorAutomagic || this.border instanceof HColorAutomagic)
-      throw new Error(AUTOMAGIC_TO_COLOR_FAILURE);
-    // `HColorScheme` overrides `getAppropriateColor` alone, the same `toColor` throw (`HColorScheme.java:36-62`).
-    if (this.center instanceof HColorScheme || this.border instanceof HColorScheme)
-      throw new Error(SCHEME_TO_COLOR_FAILURE);
-
+    const center = asDrawable(this.center);
     // center.bg() is new Back(center); an HColor used as a UChange is the foreground.
-    let result = ug.apply(new Back(this.center));
-    if (this.border === undefined) result = result.apply(new Fore(this.center));
-    else result = result.apply(new Fore(this.border));
+    let result = ug.apply(new Back(center));
+    if (this.border === undefined) result = result.apply(new Fore(center));
+    else result = result.apply(new Fore(asDrawable(this.border)));
 
     return result;
   }

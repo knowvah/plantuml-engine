@@ -12,6 +12,7 @@ import { pngDefaultStringBounder } from '../../../src/core/png-string-bounder.js
 import { measurer, svgOf } from './helpers.js';
 
 const PROTECTED = /^You should send a mail to plantuml@gmail\.com with this log \(V.*\) /;
+const TOO_DEEP = 'Indentation too deep: no enclosing component at this level';
 
 function parse(...lines: string[]): WireDiagram | ParseRefusal {
   return parseWire(
@@ -66,11 +67,11 @@ describe('parseWire dispatch', () => {
     expect(drawing('* a', '\t* b [20x20]')).toContain('<rect x="20" y="40" width="20" height="20"');
   });
 
-  it('four spaces nest; two spaces are level 2 and throw (cov-indent-2-spaces)', () => {
+  it('four spaces nest; two spaces are level 2, too deep (cov-indent-2-spaces)', () => {
     expect(drawing('* a', '    * b [20x20]')).toContain('<rect x="20" y="40"');
     const refusal = refusalOf('* a', '  * b');
     expect(refusal.kind).toBe('execution');
-    expect(refusal.message).toMatch(PROTECTED);
+    expect(refusal.message).toBe(TOO_DEEP);
   });
 
   it("'--' is a new column, not a link", () => {
@@ -142,10 +143,10 @@ describe('the jar error kinds (wrp D5)', () => {
     ['-- at a missing level', ['\t--']],
     ['print at a missing level', ['\tprint("x")']],
     ['a block at a missing level', ['* a', '\t\t* b']],
-  ])('%s is a protected NullPointerException', (_name, lines) => {
+  ])('%s is refused by name', (_name, lines) => {
     const refusal = refusalOf(...lines);
     expect(refusal.kind).toBe('execution');
-    expect(refusal.message).toMatch(PROTECTED);
+    expect(refusal.message).toBe(TOO_DEEP);
   });
 });
 

@@ -21,10 +21,8 @@ import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { FONT_PARAM_TIMING } from './timing-font-param.js';
 import { bridgeFontConfiguration } from '../../core/klimt/font/FontConfigurationBridge.js';
 import { Fore } from '../../core/klimt/Fore.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
 import type { ResolvedColor } from '../../core/klimt/color/HColorSet.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { Pragma } from '../../core/skin/Pragma.js';
@@ -34,6 +32,8 @@ import type { ISkinSimple } from '../../core/style/ISkinSimple.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 
 /** The `ISkinParam` members the timing classes read. */
 export interface TimingSkinParam extends ISkinSimple {
@@ -88,9 +88,8 @@ export function timingStyleStereotyped(
 }
 
 /** `(HColorSimple) color`: Java's cast where the port's driver needs a paint. */
-export function drawable(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('java.lang.ClassCastException: timing colour is not an HColorSimple');
+export function drawable(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /** `ug.apply(color)`. */

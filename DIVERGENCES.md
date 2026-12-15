@@ -529,31 +529,9 @@ their diffs did not follow from image size: `pedulu-06-xomo122` (a 2 px y offset
 typesets). Both were port defects and are conformant since aar-T6a: an image-only label leaves no compression slot
 (`SlotFinder.java:84-109`), and JLaTeXMath skips a `$` in a formula's default math mode.
 
-### SVG comments cannot be closed early — security-forced
+### ~~SVG comments cannot be closed early — security-forced~~ — RETIRED (re-pin to 1b659af4e, 2026-12-14)
 
-**Upstream:** every entity, cluster and link name is written into an XML comment
-(`<!--class NAME-->`, `<!--cluster NAME-->`, `<!--link A to B-->`) through
-`XmlWriter#comment`, which defangs `--` in one non-overlapping pass
-(`XmlWriter.java:114-127`: `value.replace("--", "- -")`, then a space after a
-trailing `-`). A run of three or more dashes leaves a `--` behind: `x--->`
-becomes `x- -->`, which closes the comment, and the rest of the name is emitted
-as live markup. `class "x---><script>alert(1)</script>"` makes the jar emit a
-live `<script>` element (verified 2026-12-03 with the pinned oracle jar). A
-leftover `--` is also illegal inside an XML comment, so the jar's SVG can fail
-to parse (`usecase/fepuvo-06`, below). Filed as knowvah/plantuml#6.
-
-**This port (#311, maintainer ruling 2026-12-04):** `escapeComment`
-(`src/core/svg-format.ts`), the one defang for every comment sink, repeats the
-replacement until no `--` remains, then keeps the trailing-`-` space. A value
-without a run of three or more dashes comes out byte-identical to the jar's.
-
-**Rows:** no conformant row moves. The only corpus row with such a name,
-`usecase/fepuvo-06-rugi981`, is `oracle-error` because the jar's own comment is
-malformed. Pinned by `tests/unit/core/svg-format.test.ts` (`escapeComment`) and
-`tests/unit/description/ddd-t5e-named-ends.test.ts`.
-
-**Category:** security-forced (maintainer-signed 2026-12-04). Retire it when
-upstream fixes `XmlWriter#comment` and the oracle jar is re-pinned.
+Upstream fixed `XmlWriter#comment` the same way (`aa7cd64b5`, plantuml/plantuml#3098): the `--` replacement repeats until none is left (`XmlWriter.java:114-130`). `escapeComment` (`src/core/svg-format.ts`) is now what the jar does, and `tests/fixtures/repin-1b659af4e/conformant/nonreg__svg-comment-dashes__*` hold it to the jar.
 
 ### SVG emission tracks upstream's reduced form (0.2.0) — no longer a divergence
 
@@ -840,7 +818,7 @@ with no fixture changing bucket.
 
 ### The error diagram's clock-selected banners are not drawn (no clock in `src/`)
 
-The logo and the Arecibo image are drawn as the jar draws them (`PSystemError.java:214-235`, `GraphicStrings#drawU`; `src/core/error/error-renderer.ts`; retired unwind2-S8, 2026-10-08). The version line stays this port's, by user ruling — see "Error pages print this port's version, and the source name is `string`". Remaining, forced: the Patreon/Liberapay/dedication banners are selected by the minute of the hour (`PSystemError.java:221-229`); `src/` reads no clock and the jar offers no deterministic switch for them (nothing calls `disableTimeBasedErrorDecorations()`, `:87-89`), so the port draws what the jar draws on the other 52 minutes — which every cached golden shows.
+The logo and the Arecibo image are drawn as the jar draws them (`PSystemError.java#getTextBlock`, `MessageRenderer.java#decorate`, `GraphicStrings#drawU`; `src/core/error/error-renderer.ts`; retired unwind2-S8, 2026-10-08). The version line stays this port's, by user ruling — see "Error pages print this port's version, and the source name is `string`". Remaining, forced: the GitHub Sponsors/Patreon/Liberapay banners are selected by the clock (`MessageSelector.java#select` over the cron rules of `src/main/resources/net/sourceforge/plantuml/error/messages.yaml`: every tenth minute, 1/8/13/55 and 15); `src/` reads no clock and only a licence or Vega mode silences them in the jar, so the port draws what the jar draws on the other 49 minutes — which every cached golden shows.
 
 ### ~~`!undefine` accepted as an alias for `!undef`~~ — RETIRED (unwind-U3, 2026-10-08)
 
@@ -1048,14 +1026,9 @@ with the JDK it runs on. Maintainer ruling 2026-12-10 (#214 review).
 
 ## Descriptive diagrams
 
-### `usecase/fepuvo-06` — unreadable by the comparer, not a divergence
+### ~~`usecase/fepuvo-06` — unreadable by the comparer, not a divergence~~ — RETIRED (re-pin to 1b659af4e, 2026-12-14)
 
-The jar writes an entity name holding `----` into `<!--entity ...-->`
-(`EntityImageDescription.java:295`) and `<!--link ...-->`, which is not
-well-formed XML, so `compareSvg` cannot parse the oracle and the survey reports
-`oracle-error`. Since 2026-12-04 our comments differ there: no `--` survives
-(Output format, "SVG comments cannot be closed early"). With comments stripped
-from both sides the row has zero diffs (`tests/unit/description/ddd-t5e-named-ends.test.ts`).
+The jar's SVG comments are well-formed XML since plantuml/plantuml#3098 (Output format, "SVG comments cannot be closed early"), so `compareSvg` reads this row.
 
 <!--
 RESOLVED 2026-06-26 — "Descriptive diagrams — edge routing": an earlier draft

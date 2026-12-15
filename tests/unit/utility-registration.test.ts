@@ -25,11 +25,9 @@ import { chartPlugin } from '../../src/diagrams/chart/index.js';
 import { chronologyPlugin } from '../../src/diagrams/chronology/index.js';
 import { classPlugin } from '../../src/diagrams/class/index.js';
 import { timingPlugin } from '../../src/diagrams/timing/index.js';
-import { dedicationPlugin } from '../../src/diagrams/dedication/PSystemDedicationFactory.js';
 import { descriptionPlugin } from '../../src/diagrams/description/index.js';
 import { dotPlugin } from '../../src/diagrams/dot/index.js';
 import { nwdiagPlugin } from '../../src/diagrams/nwdiag/index.js';
-import { donorsPlugin } from '../../src/diagrams/donors/PSystemDonorsFactory.js';
 import { skinparameterListPlugin } from '../../src/diagrams/donors/PSystemSkinparameterListFactory.js';
 import { colorsPlugin } from '../../src/diagrams/eggs/PSystemColorsFactory.js';
 import { pathPlugin } from '../../src/diagrams/eggs/PSystemPathFactory.js';
@@ -60,7 +58,6 @@ import { wbsPlugin } from '../../src/diagrams/wbs/index.js';
 import { yamlPlugin } from '../../src/diagrams/yaml/index.js';
 import { buildEmojiAssetsStore } from '../helpers/emoji-assets-store.js';
 import { buildSpriteAssetsStore } from '../helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../helpers/utility-assets-store.js';
 import { sourceOf } from '../helpers/utility-single-line.js';
 import { CI_RENDER_BUDGET_MS } from '../helpers/ci-test-budgets.js';
 import { creolePlugin } from '../../src/core/klimt/creole/legacy/PSystemCreoleFactory.js';
@@ -93,7 +90,6 @@ const JAVA_LINE: ReadonlyMap<DiagramPlugin, number> = new Map<DiagramPlugin, num
   [bpmPlugin, 141], // BpmDiagramFactory
   [licensePlugin, 144],
   [versionPlugin, 145],
-  [donorsPlugin, 146],
   [skinparameterListPlugin, 147],
   [listFontsPlugin, 148],
   [listEmojiPlugin, 149],
@@ -116,7 +112,6 @@ const JAVA_LINE: ReadonlyMap<DiagramPlugin, number> = new Map<DiagramPlugin, num
   [ganttPlugin, 183],
   [chronologyPlugin, 184],
   [flowPlugin, 185],
-  [dedicationPlugin, 186],
   [timingPlugin, 187],
   [helpPlugin, 188],
   [wirePlugin, 189],
@@ -132,11 +127,11 @@ const JAVA_LINE: ReadonlyMap<DiagramPlugin, number> = new Map<DiagramPlugin, num
   [crashPlugin, 200],
 ]);
 
-const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 const CORPUS = new URL('../../test-results/dot-cache/unknown/', import.meta.url);
 
-/** The 15 in-scope `dot-cache/unknown` rows (fixtures.md, minus D13's two sudoku rows). */
+/** The 13 in-scope `dot-cache/unknown` rows (fixtures.md, minus D13's two sudoku rows). */
 const ROWS: readonly (readonly [slug: string, plugin: DiagramPlugin])[] = [
   ['fotete-48-viga126', listOpenIconicPlugin],
   ['bamudi-49-caxo996', openIconicPlugin],
@@ -151,7 +146,6 @@ const ROWS: readonly (readonly [slug: string, plugin: DiagramPlugin])[] = [
   ['xozane-18-becu956', listEmojiPlugin],
   ['xucoma-93-jeko861', listArchimateSpritesPlugin],
   ['govuca-53-mili511', versionPlugin],
-  ['kavama-92-noro949', dedicationPlugin],
 ];
 
 /** `charlie` lost its factory upstream (dadad87bba3): the line is now sequence's syntax error. */

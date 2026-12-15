@@ -156,8 +156,8 @@ const ROW_NOTES: Readonly<Record<string, RowNote>> = {
   usecase: {
     noteClass: 'openDefect',
     detail:
-      'description-divergence-drive (#113, 2026-11-04) took 23 of the 24 open rows to conformant. `fepuvo-06` cannot ' +
-      "be compared because the jar's comment is not well-formed; with comments stripped it has zero diffs. " +
+      'description-divergence-drive (#113, 2026-11-04) took 23 of the 24 open rows to conformant. `fepuvo-06` ' +
+      'conforms since the 1b659af4e re-pin (2026-12-14), whose jar writes well-formed comments (plantuml/plantuml#3098). ' +
       '`zoriso-46` carries a line the jar runs as Python (the a720bdd re-pin, 2026-11-20); the plantuml/plantuml#3032 ' +
       'fix left it Python, since its name is in no text line, and it conforms since the Python preprocessor port (#214).',
   },

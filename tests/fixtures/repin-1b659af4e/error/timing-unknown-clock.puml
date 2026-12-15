@@ -1,0 +1,7 @@
+@startuml
+concise "A" as A
+@A*1
+A is x
+@nope*2
+A is y
+@enduml

@@ -52,7 +52,14 @@ export class Solver {
     if (this.#values.size > MAX_VALUES) this.#removeFirstElement();
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/solver/Solver.java:83 */
+  /** Like `setData(START, start)`, but may also move the start earlier. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/solver/Solver.java:81-86 */
+  public forceStart(start: TimePoint): void {
+    this.#values.delete(TaskAttribute.START);
+    this.#values.set(TaskAttribute.START, start);
+    if (this.#values.size > MAX_VALUES) this.#removeFirstElement();
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/solver/Solver.java:88 */
   #removeFirstElement(): void {
     const first = this.#values.keys().next();
     if (first.done !== true) this.#values.delete(first.value);

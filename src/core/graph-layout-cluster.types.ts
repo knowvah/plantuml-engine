@@ -8,6 +8,18 @@
  * `graph-layout-result.types.ts` split of `DotLayoutResult`.
  */
 
+/**
+ * One `printRanks` call: the group's rank and its node ids in declaration order. The outputs of a cluster that holds
+ * portouts over content rank `same`, pushed below that content by one invisible edge per content leaf and portout.
+ * @see svek/ClusterDotString.java (`printRanks`), svek/PortoutRanking.java:40-147
+ */
+export interface DotInputPortRank {
+  rank: 'source' | 'sink' | 'same';
+  nodeIds: string[];
+  /** With `rank: 'same'` only: every content leaf of the subtree, and the group's PORTOUT members. */
+  below?: { contentIds: string[]; portoutIds: string[] };
+}
+
 /** A cluster (graphviz `subgraph cluster*`) the Svek-DOT emitter renders.
  *  Carries membership + title geometry; layout ignores it for now. */
 export interface DotInputCluster {
@@ -31,7 +43,7 @@ export interface DotInputCluster {
    *  G8/T1b's generic rank-constraint wiring for genuine PORTIN/PORTOUT
    *  ports, and G7 T14b's own dedicated `portRanksLabelOnEe` branch for the
    *  state border-point family). */
-  portRanks?: { rank: 'source' | 'sink'; nodeIds: string[] }[];
+  portRanks?: DotInputPortRank[];
   /** DOT id of this cluster's shared group-anchor node (`svek/Cluster.ts
    *  #getSpecialPointId`) — required whenever `portRanks`
    *  is set; the last node of each rank-chain links to it
@@ -186,6 +198,10 @@ export interface DotInputCluster {
    *  (`svek/Cluster.java:528-547`). No caller builds one, and none reaches
    *  `DotLayoutResult.clusters`: `addClusters` registers no name for it. */
   isTogether?: true;
+  /** Set ONLY by `svek-dot-together.ts` and `svek-dot-horizontal.ts`: some of this cluster's own NORMAL nodes were
+   *  moved into one of their subgraphs, so `printCluster2` returned an `added` node (`svek/Cluster.java:594-605`)
+   *  even if `nodeIds` holds none. */
+  hasMovedNodes?: true;
   /** laep T3b-2: this cluster is a swimlane (`skinParam.useSwimlanes(type)`, `SkinParam.java:850-859`): it gets the
    *  `minPoint`/`maxPoint` and `sourceIn`/`sinkIn` rank scaffolding and no `p0`/`p1` wrappers
    *  (`svek-dot-swimlane.ts`, `ClusterDotString.java:157-170, 299-315`). Opt-in: only the legacy activity engine

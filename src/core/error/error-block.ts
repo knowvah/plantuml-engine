@@ -96,6 +96,15 @@ export function imageBlock(img: RasterImage): ErrorBlock {
   };
 }
 
+/** `TextBlockUtils.withMargin(block, margin, margin)` (`TextBlockUtils.java:64-69`). */
+export function withMargin(block: ErrorBlock, margin: number): ErrorBlock {
+  return {
+    width: block.width + 2 * margin,
+    height: block.height + 2 * margin,
+    draw: (sink, x, y) => block.draw(sink, x + margin, y + margin),
+  };
+}
+
 /** `(int) (x + 1)`, the canvas-growth step of `SvgGraphics#ensureVisible`. */
 function grow(value: number): number {
   return Math.trunc(value + 1);

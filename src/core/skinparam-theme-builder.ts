@@ -107,8 +107,8 @@ const GRAPH_OVERRIDE_FIELDS: FieldTable = [
   ['partitionFontColor', (acc) => acc.partitionFontColor],
   ['partitionFontSize', (acc) => acc.partitionFontSize],
   // cdd2-T8 (S-13): see `theme-graph-colors-c.ts#ThemeGraphColorsC
-  // .classFontColorAutomatic`.
-  ['classFontColorAutomatic', (acc) => acc.classFontColorAutomatic],
+  // .classFontColorRelative`.
+  ['classFontColorRelative', (acc) => acc.classFontColorRelative],
   ['classBackground', (acc) => acc.classBackground],
   // T11 (cdd3, Q-4 probe c): see `theme-graph-colors-c.ts
   // #classBackgroundExplicit`'s own doc comment.

@@ -35,11 +35,12 @@ function draw(c: TimeConstraint, x: number, y: number): string[] {
 }
 
 describe('TimeConstraint', () => {
-  it('draws cov-constraint "WB@0 <-> @50 : {50 ms lag}" (offset 2.5): heads outside a short line', () => {
+  it('draws cov-constraint "WB@0 <-> @50 : {50 ms lag}" (offset 2.5): a line outside each head of a short one', () => {
     expect(draw(constraint('0', '50', '{50 ms lag}', 2.5), 124.4, 80)).toEqual([
-      '<line x1="125.9" y1="80" x2="147.9" y2="80" style="stroke:#8B0000;stroke-width:1.5;"/>',
-      '<polygon points="118.9,84,118.9,76,126.9,80" fill="#8B0000" style="stroke:#8B0000;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>',
-      '<polygon points="154.9,84,154.9,76,146.9,80" fill="#8B0000" style="stroke:#8B0000;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>',
+      '<line x1="111.4" y1="80" x2="124.4" y2="80" style="stroke:#8B0000;stroke-width:1.5;"/>',
+      '<line x1="149.4" y1="80" x2="162.4" y2="80" style="stroke:#8B0000;stroke-width:1.5;"/>',
+      '<polygon points="116.4,84,116.4,76,124.4,80" fill="#8B0000" style="stroke:#8B0000;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>',
+      '<polygon points="157.4,84,157.4,76,149.4,80" fill="#8B0000" style="stroke:#8B0000;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>',
       '<text x="106.938" y="72.333" fill="#8B0000" font-size="12" textLength="59.925">{50 ms lag}</text>',
     ]);
   });

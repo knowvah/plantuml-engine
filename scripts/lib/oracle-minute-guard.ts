@@ -3,25 +3,20 @@
  * (mission class-divergence-drive-6, T0c; finding filed at
  * `.agent-notes/cdd5-T0e-error-page-time-decoration.md`).
  *
- * `PSystemError.java:221-229` (net/sourceforge/plantuml/error/PSystemError.java,
- * verified in ~/git/plantuml) reads:
+ * `PSystemError#getTextBlock` decorates every error page with the message
+ * `MessageSelector.selectNow` (`MessageSelector.java#selectNow`) picks from
+ * `src/main/resources/net/sourceforge/plantuml/error/messages.yaml`. Its
+ * clock rules, whose cron field reads the minute of the local hour:
  *
- *   final int min = (int) (System.currentTimeMillis() / 60000L) % 60;
- *   if (disableTimeBasedErrorDecorations) {
- *       // do nothing
- *   } else if (min == 1 || min == 8 || min == 13 || min == 55)
- *       result = addMessagePatreon(result);
- *   else if (min == 15)
- *       result = addMessageLiberapay(result);
- *   else if (min == 30 || min == 39 || min == 48)
- *       result = addMessageDedication(result);
+ *   github-sponsors  every ten minutes (cron step 10)
+ *   patreon          "1,8,13,55 * * * *"
+ *   liberapay        "15 * * * *"
  *
- * `disableTimeBasedErrorDecorations` (line 85/87) has no caller anywhere in
- * `src/main/java`, so the jar can never be told to skip this: every error
- * page rendered in one of those eight minutes carries an extra banner (rect
- * + PNG) that a plain-minute capture never has. cdd5 found decorated
- * captures in both the committed oracle cache and a golden after a re-pin
- * landed on a decorated minute.
+ * The only way to silence them is a licence or Vega mode, so every error page
+ * rendered in one of those eleven minutes carries an extra banner (rect +
+ * PNG) that a plain-minute capture never has. cdd5 found decorated captures
+ * in both the committed oracle cache and a golden after a re-pin landed on a
+ * decorated minute. (The fourth rule, `arecibo`, depends on the source.)
  *
  * `runInPlainMinute` waits out a currently-decorated minute, runs `fn`, and
  * retries the whole wait-then-call cycle if the minute at the END of `fn`
@@ -30,14 +25,14 @@
  * that started inside a decorated minute. Clock and sleep are injected
  * (testability.md #5: inject non-determinism) so no test ever sleeps for
  * real. Shell precedent: `plans/class-divergence-drive-5/measurements/t0c/
- * safe-render-one.sh`, which polled the same eight minutes with `date -u`.
+ * safe-render-one.sh`, which polled the minutes of its day with `date -u`.
  */
 
-/** The exact minute set PSystemError.java:224-229 decorates on, quoted
- *  above -- not re-derived, since the Java is the spec. */
-const DECORATION_MINUTES: ReadonlySet<number> = new Set([1, 8, 13, 55, 15, 30, 39, 48]);
+/** The minutes of the three clock rules of `messages.yaml` quoted above --
+ *  not re-derived, since that file is the spec. */
+const DECORATION_MINUTES: ReadonlySet<number> = new Set([0, 10, 20, 30, 40, 50, 1, 8, 13, 55, 15]);
 
-/** Mirrors PSystemError.java:221's `(currentTimeMillis() / 60000) % 60`. */
+/** Whether a clock rule of `messages.yaml` draws a banner at `minute`. */
 export function isDecorationMinute(minute: number): boolean {
   return DECORATION_MINUTES.has(minute);
 }
@@ -68,7 +63,7 @@ async function waitOutDecorationMinute(now: GuardClock, sleep: GuardSleep): Prom
  * Runs `fn` (sync or async) entirely outside decorated minutes: waits out a
  * decorated minute before the first call, and retries (wait, then call
  * again) whenever the minute at the end of `fn` is decorated too. `now`/
- * `sleep` default to real wall-clock time; tests inject fakes so the eight
+ * `sleep` default to real wall-clock time; tests inject fakes so the
  * decorated minutes per hour never cause a real sleep in CI.
  */
 export async function runInPlainMinute<T>(

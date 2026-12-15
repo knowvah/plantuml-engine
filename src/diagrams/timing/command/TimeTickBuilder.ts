@@ -47,9 +47,30 @@ export class TimeTickBuilder {
   }
 
   /**
+   * Whether the time expression `name` refers to a time label (`:code`) or a clock (`clk*2`), the only forms that
+   * `parseTimeTick` cannot always resolve.
+   * @see TimeTickBuilder.java:71-75 (upstream 1b659af4e)
+   */
+  public static refersToLabelOrClock(name: string, arg: RegexResult): boolean {
+    return arg.get(`${name}CODE`, 0) !== undefined || arg.get(`${name}CLOCK`, 0) !== undefined;
+  }
+
+  /**
+   * The error message for a time expression that `parseTimeTick` resolved to `undefined`.
+   * @see TimeTickBuilder.java:77-88 (upstream 1b659af4e)
+   */
+  public static unknownTime(name: string, arg: RegexResult): string {
+    const code = arg.get(`${name}CODE`, 0);
+    if (code !== undefined) return `Unknown time label :${code}`;
+    const clockName = arg.get(`${name}CLOCK`, 0);
+    if (clockName !== undefined) return `Unknown clock ${clockName}`;
+    return 'Unknown time';
+  }
+
+  /**
    * TimeTickBuilder.java:64-112. `undefined` stands for Java's `null` (an unknown code or clock reads as
    * `null`, and so does a `+N` with no `now`). A code delta goes through `new BigDecimal(delta)`, which throws
-   * on `+.`; an unknown code with a delta is a `NullPointerException` (`result.getTime()`).
+   * on `+.`; an unknown code is `undefined` with or without a delta.
    */
   public static parseTimeTick(name: string, arg: RegexResult, clock: Clocks): TimeTick | undefined {
     const code = arg.get(`${name}CODE`, 0);
@@ -91,8 +112,7 @@ export class TimeTickBuilder {
 function codeTick(name: string, arg: RegexResult, clock: Clocks, code: string): TimeTick | undefined {
   const delta = arg.get(`${name}CODE`, 1);
   const result = clock.getCodeValue(code);
-  if (delta === undefined) return result;
-  if (result === undefined) throw new Error('java.lang.NullPointerException');
+  if (result === undefined || delta === undefined) return result;
   return new TimeTick(result.getTime().add(new BigDecimal(delta)), TimingFormat.DECIMAL);
 }
 

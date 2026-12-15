@@ -64,8 +64,15 @@ export class CommandTimeMessage extends SingleLineCommand2<TimingDiagram> {
     const player2 = diagram.getPlayer(code2);
     if (player2 === undefined) return CommandExecutionResult.error(`No such element: ${code2}`);
 
+    // With no time written, a message uses the current time; only a label or a clock can be unknown (java:131)
     const tick1 = TimeTickBuilder.parseTimeTick('TIME1', arg, diagram);
+    if (tick1 === undefined && TimeTickBuilder.refersToLabelOrClock('TIME1', arg))
+      return CommandExecutionResult.error(TimeTickBuilder.unknownTime('TIME1', arg));
+
     const tick2 = TimeTickBuilder.parseTimeTick('TIME2', arg, diagram);
+    if (tick2 === undefined && TimeTickBuilder.refersToLabelOrClock('TIME2', arg))
+      return CommandExecutionResult.error(TimeTickBuilder.unknownTime('TIME2', arg));
+
     // `createTimeMessage` takes a `TimeTick` that Java lets be `null` (the message then draws nothing, D7).
     const result = diagram.createTimeMessage(player1, tick1!, player2, tick2!, arg.get('MESSAGE', 0) ?? null);
     result.applyStyle(arg.getLazzy('ARROW_STYLE', 0));

@@ -35,19 +35,21 @@ import type { TimeScale } from '../timescale/TimeScale.js';
 import { FingerPrint } from './FingerPrint.js';
 import { emojiStoreOf } from './header/TimeHeader.js';
 import type { TaskDraw } from './TaskDraw.js';
+import { asDrawable } from '../../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../../core/klimt/color/ColorMapper.js';
 
 /** `ug.apply(HColor)`: the style layer's `HColor` is an `HColorSimple`/`HColorGradient`; Java's cast otherwise. */
-function paintOf(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: colour is not an HColorSimple');
+function paintOf(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /**
  * `HColor#isTransparent` (HColor.java:137); a gradient answers for its first colour.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorLinearGradient.java:341-343
  */
-function isTransparent(color: HColorSimple | HColorGradient): boolean {
-  return color instanceof HColorGradient ? color.getColor1().isTransparent() : color.isTransparent();
+function isTransparent(color: HColorOrPaint): boolean {
+  if (color instanceof HColorGradient) return color.getColor1().isTransparent();
+  return color instanceof HColorSimple && color.isTransparent();
 }
 
 /**

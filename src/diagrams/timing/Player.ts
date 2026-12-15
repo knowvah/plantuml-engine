@@ -121,6 +121,21 @@ export abstract class Player {
     return createDisplayWith(this.#title, fc, this.#skinParam, HorizontalAlignment.LEFT);
   }
 
+  /** Why this player cannot name a state, or `undefined`. @see Player.java:140-142 (upstream 1b659af4e) */
+  public cannotDefineState(): string | undefined {
+    return undefined;
+  }
+
+  /** Why this player cannot be given a state, or `undefined`. @see Player.java:144-146 (upstream 1b659af4e) */
+  public cannotSetState(): string | undefined {
+    return undefined;
+  }
+
+  /** Why this player takes no constraint, or `undefined`. @see Player.java:148-150 (upstream 1b659af4e) */
+  public cannotCreateConstraint(): string | undefined {
+    return undefined;
+  }
+
   public abstract defineState(stateCode: string, label: string): void;
 
   public abstract setState(

@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 import { stripDiagramName, stripLayoutPragma } from './dot-sync-drilldown.js';
+import { HEADLESS_FLAG } from './lib/java-flags.js';
 import { oracleJarBatchTimeoutMs } from './lib/oracle-jar-timeout.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -183,7 +184,7 @@ function generateCanonical(jar: string, type: string, fixtures: Fixture[]): void
   try {
     execFileSync(
       'java',
-      ['-DPLANTUML_DETERMINISTIC_TEXT=true', '-jar', jar, '-tsvg', '-nometadata', '-o', svgDir, pumlDir],
+      [HEADLESS_FLAG, '-DPLANTUML_DETERMINISTIC_TEXT=true', '-jar', jar, '-tsvg', '-nometadata', '-o', svgDir, pumlDir],
       {
         stdio: ['ignore', 'ignore', 'inherit'],
         maxBuffer: MAX_JAR_BUFFER_BYTES,

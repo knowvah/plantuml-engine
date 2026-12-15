@@ -116,8 +116,9 @@ describe('ElementMenuBar#drawU at z-index 1 (java:118-130)', () => {
 });
 
 describe('ElementMenuBar#addSubEntry (java:67-88)', () => {
-  it('throws IllegalArgumentException for a sub-entry under no bar entry, as the jar crashes', () => {
-    expect(jarSvg('menu-bar-missing')).toContain('ElementMenuBar.getElementMenuEntry(ElementMenuBar.java:87)');
+  it('throws IllegalArgumentException for a sub-entry under no bar entry, where the jar cannot read the diagram', () => {
+    // `PSystemSalt#checkFinalError` (PSystemSalt.java:104-124) turns the throw into its own message.
+    expect(jarSvg('menu-bar-missing')).toContain('Cannot read this salt diagram: check the lines before');
     expect(() => bar(['A', 'B'], [['C', 'x']])).toThrow('IllegalArgumentException');
   });
 

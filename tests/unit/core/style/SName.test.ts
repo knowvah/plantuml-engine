@@ -6,15 +6,20 @@ import { describe, expect, it } from 'vitest';
 import { SNAMES, retrieve, type SName } from '../../../../src/core/style/SName.js';
 
 describe('SName', () => {
-  it('carries every SName.java constant: 160 members at a720bdd, SName.java:42-205', () => {
+  it('carries every SName.java constant: 162 members at 1b659af4e, SName.java:43-208', () => {
     // `grep -cE '^\s+[A-Za-z_][A-Za-z0-9_]*\s*[,;]' style/SName.java` = 157 at 1.2026.8beta1, plus `digital`
-    // (upstream 3cdc46b2092, SName.java:88 at a720bdd), `pie` and `radar` (e8ef39dd55c, SName.java:199-200).
-    expect(SNAMES).toHaveLength(160);
-    expect(new Set(SNAMES).size).toBe(160);
-    expect(SNAMES[0]).toBe('action'); // SName.java:42
-    expect(SNAMES.indexOf('digital')).toBe(SNAMES.indexOf('diamond') + 1); // SName.java:87-88
-    expect(SNAMES.slice(SNAMES.indexOf('scatter'), SNAMES.indexOf('axis'))).toEqual(['scatter', 'pie', 'radar']);
-    expect(SNAMES[159]).toBe('annotation'); // SName.java:205
+    // (upstream 3cdc46b2092, SName.java:88 at a720bdd), `pie` and `radar` (e8ef39dd55c), `square` and `dotDiagram` (1b659af4e, SName.java:202, :91).
+    expect(SNAMES).toHaveLength(162);
+    expect(new Set(SNAMES).size).toBe(162);
+    expect(SNAMES[0]).toBe('action'); // SName.java:43
+    expect(SNAMES.indexOf('digital')).toBe(SNAMES.indexOf('diamond') + 1); // SName.java:88-89
+    expect(SNAMES.slice(SNAMES.indexOf('scatter'), SNAMES.indexOf('axis'))).toEqual([
+      'scatter',
+      'pie',
+      'square',
+      'radar',
+    ]);
+    expect(SNAMES[161]).toBe('annotation'); // SName.java:208
   });
 
   it('keeps the trailing-underscore constant names verbatim', () => {

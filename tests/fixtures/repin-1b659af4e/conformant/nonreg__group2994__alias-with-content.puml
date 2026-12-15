@@ -1,0 +1,5 @@
+@startuml
+package "Package P3" as P3 {
+  package X
+}
+@enduml

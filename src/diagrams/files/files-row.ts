@@ -5,7 +5,6 @@ import type { HColor } from '../../core/abel/Colors.js';
 import { Back } from '../../core/klimt/Back.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import { Display } from '../../core/klimt/creole/Display.js';
@@ -30,6 +29,7 @@ import { Opale } from '../../core/svek/image/Opale.js';
 import type { FEntry } from './ast.js';
 import type { SkinParam } from './files-skin-param.js';
 import type { FilesIcons } from './files-icons.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 
 /** Horizontal shift between a folder and its children. @see FilesListing.java:62 */
 export const INDENT = 21;
@@ -48,8 +48,7 @@ const BOX_ROUND_CORNER = 4;
 
 /** `ug.apply(HColor)` / `new Opale(.., HColor, ..)`: the style layer's `HColor` is an `HColorSimple` or a gradient. */
 function paintOf(color: HColor): HColorOrPaint {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: colour is not an HColorSimple');
+  return asDrawable(color);
 }
 
 /** `StyleQuery#withStereotype` for each of `stereotypes` (`FilesListing#withStereotypes`, java:168-172). */

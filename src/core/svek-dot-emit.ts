@@ -37,7 +37,7 @@ import { clusterBlock, inches, nodeLine } from './svek-dot-emit-clusters.js';
 // read the SAME fields.
 import { wrapperLevels, type WrapperLevels } from './svek-dot-wrappers.js';
 import { rootTops, topsFirstClusters } from './svek-dot-top.js';
-import { togetherClusters } from './svek-dot-together.js';
+import { printedClusters } from './svek-dot-horizontal.js';
 import { orderLines0Edges } from './svek-dot-lines0.js';
 import { swimlaneClusters, swimlaneRankLines } from './svek-dot-swimlane.js';
 
@@ -72,6 +72,7 @@ function graphAttrLines(input: DotInputGraph): string[] {
     const rs = resolveSep(input.rankSep, input.rankSepExplicit, rankFloor);
     lines.push(`nodesep=${inches(ns)};`, `ranksep=${inches(rs)};`);
   }
+  if (input.newrank === true) lines.push('newrank=true;');
   lines.push('remincross=true;', 'searchsize=500;');
   // DotStringFactory.java:161-169 — two `sb.append`s before ONE `println`
   // for the ortho arm, so both pairs join into a single DOT line (D2).
@@ -274,7 +275,7 @@ export function toSvekDot(input: DotInputGraph): string {
   // `printCluster1`-then-`printCluster2` order (`./svek-dot-top.ts`).
   // cdd3-T18: emission nests `together` subgraphs (`./svek-dot-together.ts`);
   // numbering stays on the raw clusters -- a together takes no value.
-  const printed: DotInputGraph = { ...input, clusters: togetherClusters(input) };
+  const printed: DotInputGraph = { ...input, clusters: printedClusters(input) };
   const body = emitBody(input, assignSequence(input, tree), buildClusterTree(topsFirstClusters(printed)));
   return `digraph unix {\n${body.join('\n')}\n}\n`;
 }

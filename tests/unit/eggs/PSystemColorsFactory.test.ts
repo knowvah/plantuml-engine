@@ -84,7 +84,7 @@ describe('colorsPlugin — the single-line gate and registration ahead of sequen
   });
 
   it('a line the pattern refuses is "Syntax Error?" on that line', () => {
-    const refusal = parseRefusalOf(colorsPlugin.parse(sourceOf(single(' colors'))));
+    const refusal = parseRefusalOf(colorsPlugin.parse(sourceOf(single('colors a b'))));
     expect(refusal?.message).toBe('Syntax Error?');
     expect(refusal?.line).toBe(1);
   });

@@ -1,6 +1,7 @@
 /**
- * The Arecibo message -- the raster `PSystemVersion.getArecibo()` draws (`PSystemVersion.java:112-114`,
- * `src/main/resources/net/sourceforge/plantuml/version/arecibo.png`).
+ * The Arecibo message -- the `arecibo` image of upstream's
+ * `src/main/resources/net/sourceforge/plantuml/error/messages.yaml`, which
+ * `MessageRenderer.java#render` draws.
  *
  * The `href` is the data URI the oracle jar's SVG carries for it, byte for
  * byte: `SvgGraphics#svgImage` re-encodes the decoded image as PNG

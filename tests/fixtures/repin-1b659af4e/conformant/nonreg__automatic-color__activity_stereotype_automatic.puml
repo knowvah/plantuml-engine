@@ -1,0 +1,5 @@
+@startuml
+start
+:automatic; <<#automatic>>
+stop
+@enduml

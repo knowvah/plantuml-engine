@@ -35,6 +35,8 @@ import {
 import { SOURCE_BLOCK_DESCRIPTION } from './core/tim/ReadLineReader.js';
 import { layoutServices, layoutServicesSync } from './core/elk/layout-services.js';
 import { assembleSvg, seedOfUmlSource } from './core/assemble-svg.js';
+import { applyIdPrefix, computeIdPrefix } from './core/svg-id-prefix.js';
+import { OptionKey } from './core/tim/EaterOption.js';
 import { withAllowJavascriptInLink } from './core/security/SecurityUtils.js';
 
 // A5/T4: `RenderOptions` and `assembleSvg` moved out of this file (which sits
@@ -234,7 +236,8 @@ function assembleOnePage(ctx: PageContext, fragment: AssembledSvg, ast: unknown)
     ctx.measurer,
     ctx.plugin.type,
   );
-  return assembleSvg(chromed, ctx.seed);
+  const idPrefix = computeIdPrefix(ctx.preprocessed.options?.get(OptionKey.SVG_ID_PREFIX), ctx.seed);
+  return applyIdPrefix(assembleSvg(chromed, ctx.seed), idPrefix);
 }
 
 /**

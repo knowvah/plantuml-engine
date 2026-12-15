@@ -4,8 +4,8 @@
  * past the 500-line cap (sdd1 T3e); that module re-exports both names, so its
  * importers are unchanged.
  */
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 import { ColorMapper, toSvgPaint } from '../../core/klimt/color/ColorMapper.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { bridgeFontConfiguration } from '../../core/klimt/font/FontConfigurationBridge.js';
 import type { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
@@ -40,8 +40,8 @@ export interface SequencePaint {
 }
 
 /**
- * `ug.apply(color)`'s SVG paint: the style layer's colours are simple or
- * gradient (Java's cast otherwise). A transparent one is `none`: `HColor#toSvg`
+ * `ug.apply(color)`'s SVG paint. A background-relative colour keeps its spelling
+ * for `background-relative-color.ts#resolveDocumentColors`. A transparent one is `none`: `HColor#toSvg`
  * spells it as the alpha-0 hex (`HColor.java:74-76`) and `SvgGraphics#fixColor`
  * writes that as `none` for every stroke and every `WITH_FILL_NONE` fill
  * (`SvgGraphics.java:521-541`), the spelling the port's klimt layer compares
@@ -49,8 +49,7 @@ export interface SequencePaint {
  */
 function svgPaint(color: HColor): Paint {
   if (color instanceof HColorSimple && color.isTransparent()) return PAINT_NONE;
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return toSvgPaint(color, ColorMapper.IDENTITY);
-  throw new Error('ClassCastException: a style colour is a simple or gradient colour');
+  return toSvgPaint(asDrawable(color), ColorMapper.IDENTITY);
 }
 
 /**

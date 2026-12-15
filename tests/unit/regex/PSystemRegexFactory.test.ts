@@ -67,19 +67,17 @@ describe('PSystemRegexFactory on the error probes (rep D5)', () => {
     ['cov-escape-truncated', 'Error parsing: Unexpected end of data'],
     ['cov-unicode-unclosed', 'Error parsing: Unexpected end of data'],
     ['cov-unclosed-comment', 'Error parsing: Unclosed comment'],
-    ['cov-unbalanced-open', 'Error parsing: PARENTHESIS_OPEN[(]'],
+    ['cov-unbalanced-open', 'Error parsing: Unbalanced parenthesis'],
+    ['cov-unbalanced-close', 'Error parsing: Unbalanced parenthesis'],
+    ['cov-unclosed-named', 'Error parsing: Unbalanced parenthesis'],
+    ['cov-underflow-star', 'Error parsing: Missing operand'],
+    ['cov-underflow-alt', 'Error parsing: Missing operand'],
+    ['cov-named-empty', 'Error parsing: Missing operand'],
   ])('%s: %s at line 1', (probe, message) => {
     expect(refusalOf(parseFile(`${PROBES}/${probe}.puml`))).toEqual(['execution', 1, message]);
   });
 
-  it.each([
-    ['cov-underflow-star', 'NoSuchElementException'],
-    ['cov-underflow-alt', 'NoSuchElementException'],
-    ['cov-unbalanced-close', 'NoSuchElementException'],
-    ['cov-unclosed-named', 'NoSuchElementException'],
-    ['cov-named-empty', 'NoSuchElementException'],
-    ['cov-posix-all', 'IllegalStateException'],
-  ])('%s: ProtectedCommand %s at line 1', (probe, exception) => {
+  it.each([['cov-posix-all', 'IllegalStateException']])('%s: ProtectedCommand %s at line 1', (probe, exception) => {
     const [kind, line, message] = refusalOf(parseFile(`${PROBES}/${probe}.puml`));
     expect([kind, line]).toEqual(['execution', 1]);
     expect(message).toMatch(PROTECTED);

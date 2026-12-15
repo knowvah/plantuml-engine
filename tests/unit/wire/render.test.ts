@@ -45,7 +45,7 @@ describe('renderSync on @startwire', () => {
 
   it('cov-indent-too-deep is an error page, not a throw', () => {
     const svg = renderFixture('cov-indent-too-deep');
-    expect(svg).toContain('You should send a mail');
+    expect(svg).toContain('Indentation too deep: no enclosing component at this level');
     expect(svg).not.toContain('data-diagram-type="WIRE"');
   });
 

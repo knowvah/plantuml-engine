@@ -66,6 +66,7 @@ import type { DiagramType } from '../TitledDiagram.js';
 import type { SName } from '../style/SName.js';
 import { PNAMES } from '../style/PName.js';
 import { StyleQueries } from '../style/StyleQueries.js';
+import { expandGrayShorthand } from './annotation-color.js';
 import { mergedRoundCornerReader, type MergedRoundCorner } from './annotation-round-corner.js';
 import { loadSkin } from '../style/StyleLoader.js';
 import { skinRunsOf } from '../skin-loader.js';
@@ -338,6 +339,12 @@ function applySegment(
   }
   const defaultFontName = segment.entries.get('defaultfontname');
   if (defaultFontName !== undefined) style.fontFamily = defaultFontName.trim();
+  // The other two `SName.root` conversions a document part reads (`FromSkinparamToStyle.java`, `hyperlinkColor` and
+  // `HyperlinkUnderline`, whose `false` is a thickness of 0).
+  const linkColor = segment.entries.get('hyperlinkcolor');
+  if (linkColor !== undefined) style.hyperlinkColor = expandGrayShorthand(linkColor.trim());
+  const linkUnderline = segment.entries.get('hyperlinkunderline');
+  if (linkUnderline?.trim().toLowerCase() === 'false') style.hyperlinkUnderlineThickness = 0;
   applySkinparamOverrides(element, style, segment.entries, documentBackgroundHex);
 }
 

@@ -1,0 +1,4 @@
+@startuml
+clock clk with period 10
+clk has a,b
+@enduml

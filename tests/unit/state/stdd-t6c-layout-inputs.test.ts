@@ -39,7 +39,7 @@ function cachedDiffs(slug: string): { ours: string; diffs: unknown[] } {
 describe('stdd T6c: layout inputs', () => {
   it('drops a start bezier shorter than the decoration move (kotagu-43)', () => {
     const { ours, diffs } = cachedDiffs('kotagu-43-miza629');
-    expect(ours).toContain('M64.913,130.336 C64.807,130.57 66.6,126.601 66.492,126.838');
+    expect(ours).toContain('M65.079,131.854 C64.642,132.903 65.47,130.914 65.013,132.012');
     expect(diffs).toEqual([]);
   });
 

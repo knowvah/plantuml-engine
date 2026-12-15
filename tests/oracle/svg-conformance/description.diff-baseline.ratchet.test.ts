@@ -18,7 +18,7 @@
  *     directory's README "Add rule" (which also requires `dotEqual: true` in
  *     `parity.json`). Promotion is NEVER automatic: this test only reports
  *     eligibility, it does not write `ratchet.json` or copy any files.
- *   - **error** (`bootstrap-0`, `ruziru-69-xixo434`, `fepuvo-06-rugi981`) ->
+ *   - **error** (`bootstrap-0`, `ruziru-69-xixo434`; `fepuvo-06-rugi981` until the 1b659af4e re-pin) ->
  *     recorded as `status: "error"` with a `reason`, never as a numeric
  *     baseline. A fixture that stops erroring is itself a reportable change
  *     (see the second describe block below) -- it must never be silently

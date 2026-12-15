@@ -21,7 +21,7 @@
 import type { UmlSource } from '../block-extractor.js';
 import { refuse } from '../parse-refusal.js';
 import type { ParseRefusal } from '../parse-refusal.js';
-import { trin } from '../string-utils-trim.js';
+import { getKeywordArgument, trin } from '../string-utils-trim.js';
 import { PreprocessingArtifact } from '../tim/PreprocessingArtifact.js';
 import { isEndDirective } from '../tim/StartUtils.js';
 
@@ -65,11 +65,12 @@ interface Located {
   readonly k: number;
 }
 
+/** The keywords of a noise line, each followed by an argument. */
+const NOISE_KEYWORDS = ['skinparam', 'skinparamlocked', '!pragma'];
+
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:95-106 */
 function isNoise(line: string): boolean {
-  return (
-    line === '' || line.startsWith('skinparam ') || line.startsWith('skinparamlocked ') || line.startsWith('!pragma ')
-  );
+  return line === '' || NOISE_KEYWORDS.some((keyword) => getKeywordArgument(line, keyword) !== undefined);
 }
 
 /** Keep the `@start` line, drop every noise line directly after it.

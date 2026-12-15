@@ -51,9 +51,8 @@ export class TimeHeaderWeekly extends TimeHeaderCalendar {
   }
 
   /** @see TimeHeaderWeekly.java:79 */
-  public getTimeFooterHeight(_stringBounder: StringBounder): number {
-    const h = this.timelineStyle.getFontSizeMonth() + 4;
-    return h;
+  public getTimeFooterHeight(stringBounder: StringBounder): number {
+    return this.getTextLineHeight(stringBounder, 'month', true) + 4;
   }
 
   /** @see TimeHeaderWeekly.java:84 */

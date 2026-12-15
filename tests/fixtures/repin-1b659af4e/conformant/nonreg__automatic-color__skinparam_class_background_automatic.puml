@@ -1,0 +1,4 @@
+@startuml
+skinparam classBackgroundColor automatic
+class A
+@enduml

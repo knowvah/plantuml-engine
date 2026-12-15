@@ -23,12 +23,10 @@ export interface DispatchOutcome {
 }
 
 /**
- * The `([\\s\\t]*)` indent every indented wire command opens with, spelled in Java's meaning: `\s` is
- * `[ \t\n\x0B\f\r]` there, where JS's holds the Unicode spaces too, so `Pattern2#transform`'s `iu` compile would
- * take an NBSP indent the jar refuses (`cov-indent-nbsp`).
+ * The `([%s]*)` indent every indented wire command opens with.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/wire/CommandComponent.java:60
  */
-export const JAVA_INDENT = '([ \\t\\n\\x0B\\f\\r]*)';
+export const JAVA_INDENT = '([%s]*)';
 
 /** `Integer.MAX_VALUE`, past which `Integer.parseInt` throws. */
 const INT_MAX = 2147483647;

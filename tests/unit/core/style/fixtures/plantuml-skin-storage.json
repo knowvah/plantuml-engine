@@ -79,7 +79,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "LineColor": [null, "white", "312"]
+      "LineColor": [null, "white", "315"]
     }
   },
   {
@@ -272,8 +272,8 @@
     "level": -1,
     "star": false,
     "values": {
-      "LineThickness": ["1", null, "268"],
-      "LineColor": ["#A0A0A0", "#707070", "267"]
+      "LineThickness": ["1", null, "271"],
+      "LineColor": ["#A0A0A0", "#707070", "270"]
     }
   },
   {
@@ -281,8 +281,8 @@
     "level": -1,
     "star": false,
     "values": {
-      "FontColor": ["#6A9955", null, "270"],
-      "FontStyle": ["italic", null, "271"]
+      "FontColor": ["#6A9955", null, "273"],
+      "FontStyle": ["italic", null, "274"]
     }
   },
   {
@@ -290,7 +290,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "BackGroundColor": ["transparent", null, "269"]
+      "BackGroundColor": ["transparent", null, "272"]
     }
   },
   {
@@ -298,7 +298,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "BackGroundColor": ["transparent", null, "269"]
+      "BackGroundColor": ["transparent", null, "272"]
     }
   },
   {
@@ -306,8 +306,8 @@
     "level": -1,
     "star": false,
     "values": {
-      "BackGroundColor": ["#FFF3CD", "#4D3D00", "272,stereo=1"],
-      "LineColor": ["#FFC107", "#FFC107", "273,stereo=1"]
+      "BackGroundColor": ["#FFF3CD", "#4D3D00", "275,stereo=1"],
+      "LineColor": ["#FFC107", "#FFC107", "276,stereo=1"]
     }
   },
   {
@@ -551,7 +551,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "FontSize": ["11", null, "262"]
+      "FontSize": ["11", null, "265"]
     }
   },
   {
@@ -559,9 +559,9 @@
     "level": -1,
     "star": false,
     "values": {
-      "FontSize": ["12", null, "259"],
-      "BackGroundColor": ["#e7e7e7", "#2", "260"],
-      "LineColor": ["#e7e7e7", null, "261"]
+      "FontSize": ["12", null, "262"],
+      "BackGroundColor": ["#e7e7e7", "#2", "263"],
+      "LineColor": ["#e7e7e7", null, "264"]
     }
   },
   {
@@ -569,8 +569,8 @@
     "level": -1,
     "star": false,
     "values": {
-      "FontSize": ["12", null, "257"],
-      "BackGroundColor": ["#e2e2f0", "#555", "256"]
+      "FontSize": ["12", null, "260"],
+      "BackGroundColor": ["#e2e2f0", "#555", "259"]
     }
   },
   {
@@ -578,7 +578,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "FontSize": ["12", null, "258"]
+      "FontSize": ["12", null, "261"]
     }
   },
   {
@@ -773,7 +773,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "BackGroundColor": [null, "black", "289"],
+      "BackGroundColor": [null, "black", "292"],
       "LineStyle": ["5", null, "77"]
     }
   },
@@ -966,6 +966,14 @@
     }
   },
   {
+    "atoms": ["analog", "timingDiagram"],
+    "level": -1,
+    "star": false,
+    "values": {
+      "LineThickness": ["1.5", null, "254"]
+    }
+  },
+  {
     "atoms": ["arrow", "timingDiagram"],
     "level": -1,
     "star": false,
@@ -985,7 +993,7 @@
     "values": {
       "FontSize": ["12", null, "250"],
       "FontStyle": ["plain", null, "249"],
-      "LineThickness": ["2", null, "252"],
+      "LineThickness": ["1.5", null, "252"],
       "LineColor": ["darkgreen", null, "251"]
     }
   },
@@ -997,7 +1005,7 @@
       "FontSize": ["12", null, "245"],
       "FontStyle": ["plain", null, "244"],
       "BackGroundColor": ["#e2e2f0", "#3", "248"],
-      "LineThickness": ["2", null, "247"],
+      "LineThickness": ["1.5", null, "247"],
       "LineColor": ["darkgreen", "lightgreen", "246"]
     }
   },
@@ -1034,13 +1042,21 @@
     }
   },
   {
+    "atoms": ["digital", "timingDiagram"],
+    "level": -1,
+    "star": false,
+    "values": {
+      "LineThickness": ["1.5", null, "255"]
+    }
+  },
+  {
     "atoms": ["highlight", "timingDiagram"],
     "level": -1,
     "star": false,
     "values": {
-      "BackGroundColor": ["#e", "#1", "253"],
-      "LineThickness": ["2", null, "254"],
-      "LineStyle": ["4-4", null, "255"]
+      "BackGroundColor": ["#e", "#1", "256"],
+      "LineThickness": ["2", null, "257"],
+      "LineStyle": ["4-4", null, "258"]
     }
   },
   {
@@ -1049,6 +1065,14 @@
     "star": false,
     "values": {
       "LineThickness": ["0.5", null, "226"]
+    }
+  },
+  {
+    "atoms": ["rectangle", "timingDiagram"],
+    "level": -1,
+    "star": false,
+    "values": {
+      "LineThickness": ["1.5", null, "253"]
     }
   },
   {
@@ -1270,7 +1294,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "LineThickness": ["2", null, "263"]
+      "LineThickness": ["2", null, "266"]
     }
   },
   {
@@ -1278,8 +1302,8 @@
     "level": -1,
     "star": false,
     "values": {
-      "LineThickness": ["1.5", null, "265"],
-      "LineColor": ["#FFFFFF", null, "264"]
+      "LineThickness": ["1.5", null, "268"],
+      "LineColor": ["#FFFFFF", null, "267"]
     }
   },
   {
@@ -1287,7 +1311,7 @@
     "level": -1,
     "star": false,
     "values": {
-      "LineThickness": ["2", null, "266"]
+      "LineThickness": ["2", null, "269"]
     }
   }
 ]

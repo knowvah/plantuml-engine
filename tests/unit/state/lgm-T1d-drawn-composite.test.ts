@@ -39,14 +39,14 @@ describe('lgm-T1d -- drawn border-point composite rectangle', () => {
     expect(linkEndsById(jar).size).toBeGreaterThan(0);
   });
 
-  it('pesita-10-dene726: AA is drawn at x=35 like the jar', () => {
+  it('pesita-10-dene726: AA is drawn at x=56 like the jar', () => {
     const dir = join(ROOT, 'test-results/dot-cache/state/pesita-10-dene726');
     const ours = render(readFileSync(join(dir, 'in.puml'), 'utf8'));
     const jar = readFileSync(join(dir, 'in.svg'), 'utf8');
     // Re-captured oracle test-results/dot-cache/state/pesita-10-dene726/in.svg
-    // under graphviz 16.1.1 (#164): AA is 160 wide at x=35 (16.1.0: 134 wide at
-    // x=640.844; seam #4 v2 had widened it from 126).
-    expect(compositeOutlines(jar)).toContain('35,184,160,140.72');
-    expect(compositeOutlines(ours)).toContain('35,184,160,140.72');
+    // with the jar of 1b659af4e: AA is 139 wide at x=56 (160 wide at x=35 before
+    // every port became a table node).
+    expect(compositeOutlines(jar)).toContain('56,184,139,144.72');
+    expect(compositeOutlines(ours)).toContain('56,184,139,144.72');
   });
 });

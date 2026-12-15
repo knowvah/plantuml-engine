@@ -231,15 +231,15 @@
       "slug": "mode-line-is-data",
       "topic": "T4a probe: `mode dark` is salt data, not a command -> jar crash page",
       "status": "baseline",
-      "weightedScore": 302,
-      "diffCount": 82,
+      "weightedScore": 28,
+      "diffCount": 21,
       "reason": "jar-crash: `mode dark` is data, no factory ready() -> IllegalArgumentException (salt/PSystemSalt.java:215); jar crash page (random quote: re-renders differ in the quote text and canvas width only) vs our error page -- conformant under the 2026-10-10 error-page rule.",
       "jarError": {
-        "line": null,
-        "message": ""
+        "line": 2,
+        "message": "Cannot read this salt diagram: check the lines before its first bracket and that its brackets are balanced (Assumed diagram type: salt)"
       },
-      "measuredAt": "2026-10-12",
-      "measuredAgainstCommit": "ccb384931"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "salt",
@@ -266,15 +266,15 @@
       "slug": "no-factory-ready",
       "topic": "T4a probe: no factory ready() -> PSystemSalt#createElement IAE crash page",
       "status": "baseline",
-      "weightedScore": 273,
-      "diffCount": 121,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar-crash: `Hello` alone, no factory ready() -> IllegalArgumentException (salt/PSystemSalt.java:215); jar crash page (random quote: re-renders differ in the quote text and canvas width only) vs our error page -- conformant under the 2026-10-10 error-page rule.",
       "jarError": {
-        "line": null,
-        "message": ""
+        "line": 2,
+        "message": "Cannot read this salt diagram: check the lines before its first bracket and that its brackets are balanced (Assumed diagram type: salt)"
       },
-      "measuredAt": "2026-10-12",
-      "measuredAgainstCommit": "ccb384931"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "salt",

@@ -1,0 +1,6 @@
+@startuml
+	!python
+	for name in ["Bob", "Carol"]:
+	    emit("Alice -> " + name)
+	!endpy
+@enduml

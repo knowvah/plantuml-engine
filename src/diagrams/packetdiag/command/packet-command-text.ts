@@ -10,10 +10,8 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/regex/RegexLeaf.java
  */
 
-/** Java's `\s`. */
-export const JAVA_S = String.raw`[ \t\n\x0B\f\r]`;
 /** `%s`. @see Pattern2.java:57 */
-const SPACE = String.raw`[ \t\n\x0B\f\r\u00A0]`;
+export const SPACE = String.raw`[ \t\n\x0B\f\r\u00A0]`;
 /** Java's `.` without DOTALL. */
 export const JAVA_DOT = String.raw`[^\n\r\u0085\u2028\u2029]`;
 

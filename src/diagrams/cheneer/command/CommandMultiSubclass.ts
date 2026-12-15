@@ -43,6 +43,11 @@ const SUPERCLASS_LINK_LENGTH = 2;
 /** `LinkArg.build(Display.NULL, 3)` for each subclass link. @see CommandMultiSubclass.java:154 */
 const SUBCLASS_LINK_LENGTH = 3;
 
+/** The regex matches in any case: union is drawn as "U", disjoint and overlapping as "d" and "o". */
+function drawnSymbol(raw: string): string {
+  return raw.toUpperCase() === UNION_SYMBOL ? UNION_SYMBOL : raw.toLowerCase();
+}
+
 /** @see CommandMultiSubclass.java:88-90 */
 function color(): ColorParser {
   return ColorParser.simpleColor(ColorType.BACK);
@@ -144,7 +149,7 @@ export class CommandMultiSubclass extends SingleLineCommand2<ChenEerDiagram> {
     const subclassIds = javaSplitComma(subclasses).map((subclass) => diagram.cleanId(javaTrim(subclass)) as string);
 
     const isDouble = arg.get('PARTICIPATION', 0) === DOUBLE_PARTICIPATION;
-    const symbol = arg.get('SYMBOL', 0) as string;
+    const symbol = drawnSymbol(arg.get('SYMBOL', 0) as string);
 
     const colors = color().getColor(arg.getLazzy('COLOR', 0), diagram.getSkinParam().getIHtmlColorSet());
 

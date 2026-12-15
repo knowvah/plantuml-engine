@@ -20,8 +20,8 @@ import type { RenderFragment, SyncPlugin } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
 import { ColorMapper, toSvgPaint } from '../../core/klimt/color/ColorMapper.js';
 import { fromString as colorOrderFromString } from '../../core/klimt/color/ColorOrder.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
+import type { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
+import type { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { extractFlatContent, extractViewBoxDims, VERSION_PLACEHOLDER } from '../../core/klimt/document-shell.js';
 import { UGraphicHandwritten } from '../../core/klimt/drawing/hand/UGraphicHandwritten.js';
 import type { StringBounder as DriverStringBounder } from '../../core/klimt/drawing/svg/driver-text-svg.js';
@@ -43,6 +43,7 @@ import { internalEmojiStoreFrom } from '../../core/internal-emoji-store.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { GanttDiagram } from './GanttDiagram.js';
 import { parseGantt, type ParsedGantt } from './GanttDiagramFactory.js';
+import { documentBackground } from '../../core/klimt/color/background-relative-color.js';
 
 /** `DiagramType.GANTT.name()`, the root `data-diagram-type` value.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:292-294 */
@@ -92,8 +93,7 @@ export function calculateBackColor(diagram: GanttDiagram): HColorSimple | HColor
   // `getMergedStyle` answers undefined only for an undefined builder; gantt's always exists.
   const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(GANTT_STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
+  return documentBackground(color);
 }
 
 /** `reversecolor`'s arms: `dark` (any case) is `LIGTHNESS_INVERSE`, a

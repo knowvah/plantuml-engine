@@ -26,8 +26,8 @@ function oracleTriples(texts: readonly string[]): { name: string; version: strin
 }
 
 describe('STDLIB_CATALOG', () => {
-  it('lists the 34 stdlib folders, first and last in TreeSet order', () => {
-    expect(STDLIB_CATALOG).toHaveLength(34);
+  it('lists the 36 stdlib folders, first and last in TreeSet order', () => {
+    expect(STDLIB_CATALOG).toHaveLength(36);
     expect(STDLIB_CATALOG[0]).toEqual({
       name: 'adaml',
       version: '0.1.2',

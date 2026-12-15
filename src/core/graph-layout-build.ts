@@ -31,7 +31,7 @@ import { addSwimlaneRanks } from './svek-dot-swimlane.js';
 import { unwrappedNodeIdOf, wrapperLevels } from './svek-dot-wrappers.js';
 import { inches } from './svek-dot-emit.js';
 import { firstEncounterOrder } from './svek-dot-order.js';
-import { togetherClusters } from './svek-dot-together.js';
+import { printedClusters } from './svek-dot-horizontal.js';
 
 /** graphviz width/height/nodesep/ranksep attrs are in inches; our measured
  *  sizes are in pixels. getLayout returns points (inches × 72), so dividing px
@@ -42,7 +42,13 @@ export const PX_PER_INCH = 72;
 // ./graph-layout-build-edges.ts (G7 T14b, 500-line file-cap compliance --
 // pure move). Re-exported here so `graph-layout.ts`'s existing import path
 // keeps working unchanged.
-export { addEdges, edgeKey, CARDINALITY_FONT_SIZE, type EdgeIndex } from './graph-layout-build-edges.js';
+export {
+  addClustersAndEdges,
+  addEdges,
+  edgeKey,
+  CARDINALITY_FONT_SIZE,
+  type EdgeIndex,
+} from './graph-layout-build-edges.js';
 
 export function applyGraphAttrs(b: GvGraphBuilder, input: DotInputGraph): void {
   // gip T1c: a Smetana-path graph's whole attribute set (`SmetanaForGit.java:152`).
@@ -50,6 +56,7 @@ export function applyGraphAttrs(b: GvGraphBuilder, input: DotInputGraph): void {
     b.setAttr('ranksep', input.smetanaRankSep);
     return;
   }
+  if (input.newrank === true) b.setAttr('newrank', 'true');
   if (input.rankDir !== undefined) b.setAttr('rankdir', input.rankDir);
   if (input.nodeSep !== undefined) {
     b.setAttr('nodesep', (input.nodeSep / PX_PER_INCH).toString());
@@ -255,7 +262,7 @@ interface ClusterHandles {
 export function addClusters(b: GvGraphBuilder, input: DotInputGraph): ClusterIndex {
   const idByName = new Map<string, string>();
   // cdd3-T18: `together` blocks nest as bare clusters (`./svek-dot-together.ts`).
-  const clusters = togetherClusters(input);
+  const clusters = printedClusters(input);
   if (clusters.length === 0) return { idByName };
   const byId = new Map<string, DotInputCluster>(clusters.map((c) => [c.id, c]));
   const handlesById = new Map<string, ClusterHandles>();

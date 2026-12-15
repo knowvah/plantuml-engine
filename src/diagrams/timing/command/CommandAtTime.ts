@@ -49,7 +49,7 @@ export class CommandAtTime extends SingleLineCommand2<TimingDiagram> {
     _currentPass: ParserPass,
   ): CommandExecutionResult {
     const timeTick = TimeTickBuilder.parseTimeTick('TIME', arg, diagram);
-    if (timeTick === undefined) return CommandExecutionResult.error('What time?');
+    if (timeTick === undefined) return CommandExecutionResult.error(TimeTickBuilder.unknownTime('TIME', arg));
 
     const code = arg.get('CODE', 0);
     diagram.addTime(timeTick, code);

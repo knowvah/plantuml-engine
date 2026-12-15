@@ -1,0 +1,6 @@
+@startsalt
+foo bar
+{
+[OK] | [Cancel]
+}
+@endsalt

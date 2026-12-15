@@ -45,7 +45,7 @@ describe('timing-klimt', () => {
   it('fore() wraps an HColorSimple and rejects a foreign HColor with ClassCastException', () => {
     const color = timingSkinParam().getIHtmlColorSet().getColorOrWhite('#336699');
     expect(fore(color).getColor()).toBe(color);
-    expect(() => fore({} as HColor)).toThrow('java.lang.ClassCastException');
+    expect(() => fore({} as HColor)).toThrow('ClassCastException: a drawn colour is not an HColorSimple');
   });
 
   it('createDisplay lays text out in the style font (the "100" label of the oracle is 18.356 wide)', () => {

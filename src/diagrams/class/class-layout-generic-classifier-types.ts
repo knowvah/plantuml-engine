@@ -3,6 +3,7 @@
  * class-layout-header-geo.ts (a one-way types-leaf so neither file has to
  * import a type back from the other).
  */
+import type { HyperlinkSpec } from '../../core/hyperlink-font.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { GuillemetPair } from './class-stereotype.js';
 
@@ -13,8 +14,8 @@ import type { GuillemetPair } from './class-stereotype.js';
  */
 export interface ClassFontSpecs {
   // cdd6 T3g: `hyperlinkColor` -- `class-layout-fonts.ts#hyperlinkColorField`.
-  header: { family: string; size: number; bold: boolean; italic: boolean; hyperlinkColor?: string };
-  attribute: { family: string; size: number; bold: boolean; italic: boolean; hyperlinkColor?: string };
+  header: { family: string; size: number; bold: boolean; italic: boolean } & HyperlinkSpec;
+  attribute: { family: string; size: number; bold: boolean; italic: boolean } & HyperlinkSpec;
 }
 
 /** cdd7 T2b: moved from `class-layout-generic-classifier.ts` (500-line cap)

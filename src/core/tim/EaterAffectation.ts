@@ -9,7 +9,7 @@ import { Eater } from './Eater.js';
 import type { StringLocated } from './StringLocated.js';
 import type { TContext } from './TFunction.js';
 import type { TMemory } from './TMemory.js';
-import { lazzyParse } from './TVariableScope.js';
+import { lazzyParse, type TVariableScope } from './TVariableScope.js';
 
 /**
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/EaterAffectation.java
@@ -19,30 +19,35 @@ export class EaterAffectation extends Eater {
     super(sl.getTrimmed());
   }
 
+  /** The name after a `let`/`local`/`global` word, or `undefined` when that word is itself what is assigned. */
+  private eatNameUnlessAssigned(): string | undefined {
+    this.skipSpaces();
+    return this.peekChar() === '?' || this.peekChar() === '=' ? undefined : this.eatAndGetVarname();
+  }
+
+  /** `first`, or the name after it when it is a scope. */
+  private eatScopedName(first: string): { varname: string; scope: TVariableScope | undefined } {
+    const scope = lazzyParse(first);
+    const scoped = scope === undefined ? undefined : this.eatNameUnlessAssigned();
+    // Assigned at once, the variable itself is "local" or "global", which is not a good idea by the way
+    return scoped === undefined ? { varname: first, scope: undefined } : { varname: scoped, scope };
+  }
+
   /** @throws EaterException (thrown, not returned) on a malformed directive. */
   analyze(context: TContext, memory: TMemory): void {
     this.skipSpaces();
     this.checkAndEatChar('!');
     this.skipSpaces();
-    let varname = this.eatAndGetVarname();
-    let scope = lazzyParse(varname);
-    if (scope !== undefined) {
-      this.skipSpaces();
-      if (this.peekChar() === '?' || this.peekChar() === '=') {
-        // The variable itself is "local" or "global", which is not a good
-        // idea by the way
-        scope = undefined;
-      } else {
-        varname = this.eatAndGetVarname();
-      }
-    }
-    this.checkVariableStartsWithDollar(context, varname);
+    const first = this.eatAndGetVarname();
+    // `!let name = value`: a variable of the legacy preprocessor, written without `$` on purpose, so
+    // neither a Python line nor a deprecated syntax.
+    const afterLet = first === 'let' ? this.eatNameUnlessAssigned() : undefined;
+    const isLet = afterLet !== undefined;
+    const { varname, scope } = isLet ? { varname: afterLet, scope: undefined } : this.eatScopedName(first);
+    if (!isLet) this.checkVariableStartsWithDollar(context, varname);
     this.skipSpaces();
-    let conditional = false;
-    if (this.peekChar() === '?') {
-      this.checkAndEatChar('?');
-      conditional = true;
-    }
+    const conditional = this.peekChar() === '?';
+    if (conditional) this.checkAndEatChar('?');
     this.checkAndEatChar('=');
     if (conditional && memory.getVariable(varname) !== undefined) return;
 

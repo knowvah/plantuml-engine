@@ -33,6 +33,7 @@
 
 import type { GvGraphBuilder } from '@knowvah/dot-engine';
 import type { DotInputCluster, DotInputNode } from './graph-layout.types.js';
+import type { DotInputPortRank } from './graph-layout-cluster.types.js';
 import type { ClusterHandles } from './graph-layout-build-borderpoint.js';
 
 /** Sizing-irrelevant BGCOLOR for the layout copy of the anchor's title table
@@ -72,6 +73,51 @@ export function addTitledAnchorNode(b: GvGraphBuilder, n: DotInputNode): void {
   );
 }
 
+type Ends = readonly [from: string, to: string];
+
+/** The hops of a multi-hop `A->B->C [arrowhead=none]` statement. */
+function chainOf(nodeIds: readonly string[]): Ends[] {
+  return nodeIds.slice(1).map((id, i) => [nodeIds[i]!, id] as const);
+}
+
+/** The invisible edges that push a `same` group's portouts below the content. @see PortoutRanking.java:116-121 */
+function pushesOf(rank: DotInputPortRank): Ends[] {
+  const { contentIds, portoutIds } = rank.below ?? { contentIds: [], portoutIds: [] };
+  return contentIds.flatMap((inside) => portoutIds.map((port) => [inside, port] as const));
+}
+
+/** The link of a `source`/`sink` group's last entry to `empty()`, on the `hasPort()` branch only. */
+function anchorLinkOf(c: DotInputCluster, rank: DotInputPortRank): Ends[] {
+  const last = rank.nodeIds.at(-1);
+  return rank.below !== undefined || last === undefined || !isHasPortCluster(c) ? [] : [[last, c.portAnchorId!]];
+}
+
+/** Every edge one rank group adds to the graph, in creation order; a border-point cluster's groups add none. */
+export function rankEdgesOf(c: DotInputCluster, rank: DotInputPortRank): Ends[] {
+  const chained = rank.below !== undefined || isHasPortCluster(c);
+  return [...(chained ? chainOf(rank.nodeIds) : []), ...pushesOf(rank), ...anchorLinkOf(c, rank)];
+}
+
+function addChain(main: GvGraphBuilder, nodeIds: readonly string[]): void {
+  for (const [from, to] of chainOf(nodeIds)) main.addEdge(from, to, { arrowhead: 'none' });
+}
+
+/**
+ * The `{rank=X;…}` group (a bare, non-`cluster`-prefixed subgraph -- issue 08) and each entry declared in the cluster,
+ * which is all both printers' `printRanks` share. A `same` group then chains its ports and pushes the portouts below
+ * the cluster's content with invisible edges, on both printers (`PortoutRanking.java:91-121`).
+ */
+export function printRankGroup(main: GvGraphBuilder, rank: DotInputPortRank, subName: string): void {
+  const rankSub = main.addSubgraph(subName, { rank: rank.rank });
+  for (const id of rank.nodeIds) {
+    rankSub.addNode(id);
+    main.addNode(id);
+  }
+  if (rank.below === undefined) return;
+  addChain(main, rank.nodeIds);
+  for (const [inside, port] of pushesOf(rank)) main.addEdge(inside, port, { style: 'invis' });
+}
+
 /** One `printRanks` call (`ClusterDotString.java:254-287`): the
  *  `{rank=X;…}` group (a bare, non-`cluster`-prefixed subgraph -- issue 08),
  *  each entry declared in the cluster (`:263-264`), then the `hasPort()`
@@ -85,22 +131,12 @@ export function addTitledAnchorNode(b: GvGraphBuilder, n: DotInputNode): void {
  *  A single-entry rank writes `A [arrowhead=none];` -- a NODE statement, no
  *  edge -- so only consecutive pairs become `arrowhead=none` edges; the
  *  last entry's link to the anchor is bare. */
-function printRanks(
-  main: GvGraphBuilder,
-  rank: { rank: 'source' | 'sink'; nodeIds: readonly string[] },
-  subName: string,
-  anchorId: string,
-): void {
+function printRanks(main: GvGraphBuilder, c: DotInputCluster, rank: DotInputPortRank, subName: string): void {
   if (rank.nodeIds.length === 0) return;
-  const rankSub = main.addSubgraph(subName, { rank: rank.rank });
-  for (const id of rank.nodeIds) {
-    rankSub.addNode(id);
-    main.addNode(id);
-  }
-  for (let i = 1; i < rank.nodeIds.length; i++) {
-    main.addEdge(rank.nodeIds[i - 1]!, rank.nodeIds[i]!, { arrowhead: 'none' });
-  }
-  main.addEdge(rank.nodeIds[rank.nodeIds.length - 1]!, anchorId);
+  printRankGroup(main, rank, subName);
+  if (rank.below !== undefined) return;
+  addChain(main, rank.nodeIds);
+  for (const [last, anchorId] of anchorLinkOf(c, rank)) main.addEdge(last, anchorId);
 }
 
 /**
@@ -124,7 +160,7 @@ export function buildHasPortClusterHandles(
   const host = linked ? parentInnermost.addSubgraph(`${outerName}a`, {}) : parentInnermost;
   const main = host.addSubgraph(outerName, {});
   // `isHasPortCluster` guarantees `portRanks`/`portAnchorId` here.
-  for (const pr of c.portRanks!) printRanks(main, pr, `__portrank_${nextRankSubId()}`, c.portAnchorId!);
+  for (const pr of c.portRanks!) printRanks(main, c, pr, `__portrank_${nextRankSubId()}`);
   const ee = main.addSubgraph(`${outerName}ee`, {});
   if (!linked) return { main, innermost: ee };
   return { main, innermost: ee.addSubgraph(`${outerName}i`, {}), ee };

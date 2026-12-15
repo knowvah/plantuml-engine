@@ -34,7 +34,7 @@ const NAME_STRIP_FORMAT = '"([:';
  * both `CommandCloseGroup3` and `CommandCloseGroupLegacy3`) -- so a
  * bracketed opener may still close with `End group`, and vice versa.
  */
-const GROUP_STOPS: StopKeywords = ['}', 'end group', 'endgroup', 'group end', 'groupend'];
+const GROUP_STOPS: StopKeywords = [RE_CLOSE_GROUP, RE_CLOSE_GROUP_LEGACY];
 
 const GROUP_TYPES = ['partition', 'package', 'rectangle', 'card', 'group'] as const;
 

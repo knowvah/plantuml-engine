@@ -3,7 +3,7 @@
  * class-divergence-drive-6, T0c / D9).
  *
  * `isDecorationMinute`'s set is quoted directly from
- * `PSystemError.java:224-229` in the module's own header comment; these
+ * the clock rules of `messages.yaml` in the module's own header comment; these
  * tests assert against that quoted set, not a re-typed copy.
  */
 import { describe, it, expect, vi } from 'vitest';
@@ -14,8 +14,8 @@ function ms(minute: number, second = 0): number {
 }
 
 describe('isDecorationMinute', () => {
-  it('is true for every minute PSystemError.java:224-229 decorates', () => {
-    for (const m of [1, 8, 13, 55, 15, 30, 39, 48]) {
+  it('is true for every minute a clock rule of messages.yaml names', () => {
+    for (const m of [0, 10, 20, 30, 40, 50, 1, 8, 13, 55, 15]) {
       expect(isDecorationMinute(m)).toBe(true);
     }
   });
@@ -26,7 +26,7 @@ describe('isDecorationMinute', () => {
   });
 
   it('is false for every other minute in the hour', () => {
-    const decorated = new Set([1, 8, 13, 15, 30, 39, 48, 55]);
+    const decorated = new Set([0, 1, 8, 10, 13, 15, 20, 30, 40, 50, 55]);
     for (let m = 0; m < 60; m++) {
       if (!decorated.has(m)) expect(isDecorationMinute(m)).toBe(false);
     }
@@ -35,11 +35,11 @@ describe('isDecorationMinute', () => {
 
 describe('runInPlainMinute', () => {
   it('calls fn once and never sleeps when start and end minutes are both plain', async () => {
-    let now = ms(10, 0);
+    let now = ms(11, 0);
     const clock = () => now;
     const sleep = vi.fn((): Promise<void> => Promise.resolve());
     const fn = vi.fn(() => {
-      now = ms(10, 30);
+      now = ms(11, 30);
       return 'done';
     });
 
@@ -71,16 +71,16 @@ describe('runInPlainMinute', () => {
   });
 
   it('keeps sleeping while the minute stays decorated across polls', async () => {
-    let now = ms(48, 0); // decorated
+    let now = ms(50, 0); // decorated
     const clock = () => now;
     let polls = 0;
     const sleep = vi.fn((): Promise<void> => {
       polls += 1;
-      now = polls < 3 ? ms(48, polls * 10) : ms(49, 0); // still 48 twice, then plain
+      now = polls < 3 ? ms(50, polls * 10) : ms(51, 0); // still 50 twice, then plain
       return Promise.resolve();
     });
     const fn = vi.fn(() => {
-      now = ms(49, 5);
+      now = ms(51, 5);
       return 'ready';
     });
 
@@ -92,20 +92,20 @@ describe('runInPlainMinute', () => {
   });
 
   it('retries when a render straddles a decoration-minute boundary, 47:59 -> 48:02 (AC2)', async () => {
-    let now = ms(47, 59);
+    let now = ms(49, 59);
     const clock = () => now;
     const sleep = vi.fn((): Promise<void> => {
-      now = ms(49, 0); // waits out minute 48
+      now = ms(51, 0); // waits out minute 50
       return Promise.resolve();
     });
     const fn = vi
       .fn<() => string>()
       .mockImplementationOnce(() => {
-        now = ms(48, 2); // ends inside a decorated minute -- must retry
+        now = ms(50, 2); // ends inside a decorated minute -- must retry
         return 'first';
       })
       .mockImplementationOnce(() => {
-        now = ms(49, 5);
+        now = ms(51, 5);
         return 'second';
       });
 
@@ -133,7 +133,7 @@ describe('runInPlainMinute', () => {
   it('defaults to Date.now and a real timer-based sleep when not injected', async () => {
     // Pinned to a plain minute so this never depends on the real wall clock
     // landing on a decorated minute (which would sleep for real).
-    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(ms(10, 0));
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(ms(11, 0));
     const fn = vi.fn(() => 'value');
 
     try {

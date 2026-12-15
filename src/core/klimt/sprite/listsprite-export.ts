@@ -18,8 +18,8 @@ import { addWarnings } from '../../annotations/WarningBannerBlock.js';
 import type { RenderFragment } from '../../dispatcher.js';
 import { ColorMapper, toSvgPaint } from '../../klimt/color/ColorMapper.js';
 import { fromString as colorOrderFromString } from '../../klimt/color/ColorOrder.js';
-import { HColorGradient } from '../../klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../klimt/color/HColorSimple.js';
+import type { HColorGradient } from '../../klimt/color/HColorGradient.js';
+import type { HColorSimple } from '../../klimt/color/HColorSimple.js';
 import { extractFlatContent, extractViewBoxDims, VERSION_PLACEHOLDER } from '../../klimt/document-shell.js';
 import { UGraphicHandwritten } from '../../klimt/drawing/hand/UGraphicHandwritten.js';
 import type { StringBounder as DriverStringBounder } from '../../klimt/drawing/svg/driver-text-svg.js';
@@ -38,6 +38,7 @@ import { isExportScaled, resolveScaleFactor } from '../../scale-command.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import { BODY_ANCHOR } from '../../TextBlockExporter.js';
 import type { ListSpriteDiagram } from './ListSpriteDiagram.js';
+import { documentBackground } from '../color/background-relative-color.js';
 
 /** `DiagramType.HELP.name()`, the root `data-diagram-type` value: `ListSpriteDiagram` is constructed `HELP`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/sprite/ListSpriteDiagram.java:60
@@ -83,8 +84,7 @@ export function calculateBackColor(diagram: ListSpriteDiagram): HColorSimple | H
   // `StyleQueries.DOCUMENT.add(getDiagramType().getStyleName())`. @see TitledDiagram.java:280-281
   const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(HELP_STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
+  return documentBackground(color);
 }
 
 /** `reversecolor`'s arms: `dark` (any case) is `LIGTHNESS_INVERSE`, a

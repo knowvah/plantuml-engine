@@ -16,7 +16,7 @@
 set -euo pipefail
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$D/../../../../../.." && pwd)"
-JAR="$REPO/oracle/dist/plantuml-oracle.jar"
+JAR="${ORACLE_JAR:-$REPO/oracle/dist/plantuml-oracle.jar}"
 OUT="${TMPDIR:-/tmp}/style-index-probe"
 mkdir -p "$OUT/classes"
 javac -nowarn -cp "$JAR" -d "$OUT/classes" "$D/StorageDump.java" 2>&1 | grep -v '^Note:' >&2 || true

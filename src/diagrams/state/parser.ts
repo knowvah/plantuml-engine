@@ -48,7 +48,7 @@ import type { ParseOptions } from '../../core/dispatcher.js';
 import { internalSpriteStoreFrom } from '../../core/internal-sprite-store.js';
 import { internalEmojiStoreFrom } from '../../core/internal-emoji-store.js';
 import type { StateDiagramAST } from './ast.js';
-import { COMMANDS } from './state-commands.js';
+import { COMMANDS, executeCommand } from './state-commands.js';
 import { finalizePendingNote, isNoteCloser, type PendingNote } from './state-notes.js';
 import { stepPendingJson } from './state-json-commands.js';
 import { noteOpenerAfter, pendingNoteRefusal, stepNoteLine, type NoteOpener } from './state-note-multiline.js';
@@ -172,7 +172,7 @@ function dispatchCommand(
     if (match === null) continue;
     if (cmd.confirm !== undefined && !cmd.confirm(match)) continue;
     if (cmd.passes.includes(pass)) {
-      cmd.execute(ps, match, pass);
+      executeCommand(ps, cmd, match, pass);
       const refusal = executionRefusal(ps, position, origLine);
       if (refusal !== undefined) return refusal;
     }

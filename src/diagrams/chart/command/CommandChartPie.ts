@@ -2,11 +2,13 @@
  * `CommandChartPie` — a pie, its data between brackets or as the list items that
  * follow (e8ef39dd55c, 5ee1a051948). Options, in any order: `labels` shows each
  * slice's value, `percent` its share, `donut` (optionally followed by the hole's
- * size, 50% by default) draws a ring. A pie has no name of its own: Java passes
+ * size, 50% by default) draws a ring. Written `square`, the same data is drawn as
+ * a waffle chart of 10 x 10 cells, whose `labels` and `percent` go in the legend. A pie has no name of its own: Java passes
  * a null name, here an empty one, which nothing draws.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/chart/command/CommandChartPie.java
  */
 import { CommandExecutionResult } from '../../../core/command/CommandExecutionResult.js';
+import { trin } from '../../../core/string-utils-trim.js';
 import { Stereotype } from '../../../core/stereo/Stereotype.js';
 import type { ChartDiagram } from '../ChartDiagram.js';
 import { ChartSeries, SeriesType } from '../ChartSeries.js';
@@ -16,7 +18,7 @@ import { seriesNameOf, seriesNameRegex } from './ChartSeriesName.js';
 import { addOrOpen, SP0 } from './chart-command-text.js';
 
 /** Java's ASCII `\s`. */
-const JAVA_S = String.raw`[ \t\n\x0B\f\r]`;
+const SPACE = String.raw`[ \t\n\x0B\f\r\u00A0]`;
 /** Java's `.` without DOTALL. */
 const JAVA_DOT = String.raw`[^\n\r\u0085  ]`;
 /** The default donut hole, in percent. @see CommandChartPie.java:121 */
@@ -28,9 +30,9 @@ const PERCENT = 100;
 
 /** @see CommandChartPie.java:77-89 */
 export const CHART_PIE_RE = new RegExp(
-  `^${SP0}pie${SP0}(?:(?<STEREO><<${JAVA_DOT}+?>>))?${SP0}(?:${seriesNameRegex('labels', 'percent', 'donut')})?${SP0}` +
+  `^${SP0}(?<KEYWORD>pie|square)${SP0}(?:(?<STEREO><<${JAVA_DOT}+?>>))?${SP0}(?:${seriesNameRegex('labels', 'percent', 'donut')})?${SP0}` +
     `(?:(?<DATA>${BRACKETED.slice(1, -1)}))?` +
-    `(?<OPTIONS>(?:${JAVA_S}+(?:labels|percent|donut(?:${JAVA_S}+[0-9.]+%)?))*)${SP0}$`,
+    `(?<OPTIONS>(?:${SPACE}+(?:labels|percent|donut(?:${SPACE}+[0-9.]+%)?))*)${SP0}$`,
   'iu',
 );
 
@@ -42,15 +44,17 @@ export function applyChartPie(diagram: ChartDiagram, match: RegExpExecArray): Co
 
   const series = new ChartSeries(seriesNameOf(g) ?? '', SeriesType.PIE, data.values);
   applyTo(data, series);
+  // Java's `equals`, so only a lowercase `square` draws one.
+  series.setSquare(g['KEYWORD'] === 'square');
   if (g['STEREO'] !== undefined) series.setStereotype(Stereotype.build(g['STEREO']));
   const optionsError = applyOptions(series, g['OPTIONS']!);
   if (optionsError !== undefined) return CommandExecutionResult.error(optionsError);
   return addOrOpen(diagram, series, g['DATA']);
 }
 
-/** `options.trim().split("\\s+")`, each word in turn. @see CommandChartPie.java:111-134 */
+/** `StringUtils.trin(options).split("[\\s\u00A0]+")`, each word in turn. @see CommandChartPie.java:111-134 */
 function applyOptions(series: ChartSeries, options: string): string | undefined {
-  const words = options.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '').split(new RegExp(`${JAVA_S}+`));
+  const words = trin(options).split(new RegExp(`${SPACE}+`));
   for (let i = 0; i < words.length; i++) {
     if (words[i] === 'labels') series.setShowLabels(true);
     else if (words[i] === 'percent') series.setShowPercent(true);
@@ -66,6 +70,7 @@ function applyOptions(series: ChartSeries, options: string): string | undefined 
 
 /** The hole, `50%` unless given, between 1% and 90%. @see CommandChartPie.java:119-131 */
 function applyDonut(series: ChartSeries, word: string | undefined): string | undefined {
+  if (series.isSquare()) return '"donut" cannot be used with "square"';
   let hole = DEFAULT_HOLE;
   if (word !== undefined) {
     const parsed = ChartNumber.parse(word.substring(0, word.length - 1));

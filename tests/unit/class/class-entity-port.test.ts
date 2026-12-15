@@ -50,7 +50,7 @@ describe('class PORTIN/PORTOUT leaves: DOT input', () => {
     expect(anchor).toMatchObject({ shape: 'rect', titleLabelWidth: dims.width, titleLabelHeight: dims.height });
     const port = graph.nodes.find((n) => n.id === 'Pa.Pi');
     expect(port).toMatchObject({ isPort: true, width: 12, height: 12 });
-    expect(port?.shape).toBeUndefined();
+    expect(port?.shape).toBe('plaintext');
   });
 
   it('emits the rank group, the chain to the anchor and the ee subgraph', () => {
@@ -61,11 +61,11 @@ describe('class PORTIN/PORTOUT leaves: DOT input', () => {
     expect(dot).not.toContain('cluster0p0');
   });
 
-  it('ranks portout as sink after the source ports', () => {
+  it('ranks portout below the content after the source ports (PortoutRanking.java:79-123)', () => {
     const graph = captureDotGraph(['allowmixing', 'package P {', 'portout O', 'port I', 'class C', '}']);
     expect(graph.clusters?.[0]?.portRanks).toEqual([
       { rank: 'source', nodeIds: ['P.I'] },
-      { rank: 'sink', nodeIds: ['P.O'] },
+      { rank: 'same', nodeIds: ['P.O'], below: { contentIds: ['P.C'], portoutIds: ['P.O'] } },
     ]);
   });
 

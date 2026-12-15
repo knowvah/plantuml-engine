@@ -13,13 +13,12 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:298-372, 438-457, 683-712
  */
+import { asDrawable } from '../klimt/color/background-relative-color.js';
 import { ColorType } from '../abel/ColorType.js';
 import type { Entity } from '../abel/Entity.js';
 import { GroupType } from '../abel/GroupType.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
-import { HColorGradient } from '../klimt/color/HColorGradient.js';
-import { HColorSimple } from '../klimt/color/HColorSimple.js';
 import { HorizontalAlignment, horizontalAlignmentFromString } from '../klimt/geom/HorizontalAlignment.js';
 import { UTranslate } from '../klimt/UTranslate.js';
 import type { Style } from '../style/Style.js';
@@ -30,7 +29,7 @@ import { getStyleName } from './diagram-type-style-name.js';
 import { PackageStyle, type PackageStyleName } from './PackageStyle.js';
 import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
 import { UnportedError } from './UnportedError.js';
-import { ClassCastException, IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
+import { IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
 
 /** `skinParam.packageStyle()`: `packageStyle`, else FOLDER. @see SkinParam.java:819-826 */
 export function packageStyleOf(skinParam: SvekSkinParam): PackageStyleName {
@@ -40,10 +39,7 @@ export function packageStyleOf(skinParam: SvekSkinParam): PackageStyleName {
 }
 
 function paintOf(color: object | undefined): HColorOrPaint | null {
-  if (color === undefined) return null;
-  if (color instanceof HColorSimple) return color;
-  if (color instanceof HColorGradient) return color;
-  throw new ClassCastException('ClassCastException: colour is not an HColorSimple or HColorGradient');
+  return color === undefined ? null : asDrawable(color);
 }
 
 /** `Cluster#getStyle`. @see Cluster.java:441-448 */

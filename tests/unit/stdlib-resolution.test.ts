@@ -165,14 +165,12 @@ describe('withStdlib() wiring -- IncludeExecutor consults the store before throw
   // unwind-U3: a bundle the JAR does not ship. `PathSystem#getInputFile` calls
   // `Stdlib.retrieve(libname)` (PathSystem.java:196-201, from TContext.java:815),
   // which throws an UncheckedIOException for the missing `info.spm`
-  // (Stdlib.java:166-176); `TContext#executeOneLineSafe` turns it into "Fatal
-  // parsing error" (TContext.java:374-384) --
+  // (Stdlib.java:166-176); the include command names that cause --
   // tests/fixtures/unwind-U3/include-stdlib-unknown.svg.
-  it('a bundle the jar does not ship is a "Fatal parsing error"', () => {
-    expect(() => run(['!include <other/thing>'], new MapIncludeStore(), stdlibStore(fake))).toThrow(
-      'Fatal parsing error',
-    );
-    expect(() => run(['!include <other/thing>'], new MapIncludeStore())).toThrow('Fatal parsing error');
+  it('a bundle the jar does not ship names its missing info.spm', () => {
+    const message = 'cannot include java.io.FileNotFoundException: stdlib/other/info.spm (No such file or directory)';
+    expect(() => run(['!include <other/thing>'], new MapIncludeStore(), stdlibStore(fake))).toThrow(message);
+    expect(() => run(['!include <other/thing>'], new MapIncludeStore())).toThrow(message);
   });
 
   // No `/`: `PathSystem#getInputFile`'s `full.substring(0, full.indexOf('/'))`

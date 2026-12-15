@@ -7,8 +7,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/chart/ChartRenderer.java:941-1076
  */
 import { Back } from '../../core/klimt/Back.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { create0 } from '../../core/klimt/creole/DisplayCreole.js';
@@ -36,6 +34,8 @@ import type { ChartAxis, LabelPosition } from './ChartAxis.js';
 import type { GridMode, LegendPosition, Orientation, StackMode } from './chart-modes.js';
 import type { ChartSeries } from './ChartSeries.js';
 import type { SkinParam } from './chart-skin-param.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 
 /** The style font the abel `FontConfiguration` wraps: `getFontConfiguration`'s result. */
 export type StyleFontConfiguration = AbelFontConfiguration;
@@ -107,9 +107,8 @@ export function back(color: HColor): Back {
   return new Back(drawable(color));
 }
 
-function drawable(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: chart colour is not an HColorSimple');
+function drawable(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /** A style colour as Java types it, so its `== null` fallback survives; see the module doc comment. */
@@ -162,6 +161,11 @@ export function getScatterStyleQuery(): StyleQuery {
 /** @see StyleQueries.java:108 (CHARTDIAG_PIE) */
 export function getPieStyleQuery(): StyleQuery {
   return StyleQueries.CHARTDIAG_PIE;
+}
+
+/** Falls back to the pie's style. @see StyleQueries.java:114 (CHARTDIAG_SQUARE) */
+export function getSquareStyleQuery(): StyleQuery {
+  return StyleQueries.CHARTDIAG_SQUARE;
 }
 
 /** @see StyleQueries.java:110 (CHARTDIAG_RADAR) */

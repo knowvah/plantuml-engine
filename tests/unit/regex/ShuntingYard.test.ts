@@ -62,31 +62,14 @@ describe('ShuntingYard', () => {
     expect(queue('(ab)+')).toEqual(['SIMPLE_CHAR[a]', 'SIMPLE_CHAR[b]', 'CONCATENATION_IMPLICIT[]', 'QUANTIFIER[+]']);
   });
 
-  it('leaves an unclosed parenthesis in the queue (cov-unbalanced-open)', () => {
-    expect(queue('(ab')).toEqual([
-      'SIMPLE_CHAR[a]',
-      'SIMPLE_CHAR[b]',
-      'CONCATENATION_IMPLICIT[]',
-      'PARENTHESIS_OPEN[(]',
-    ]);
-  });
-
-  it('throws NoSuchElementException on an unmatched close (cov-unbalanced-close)', () => {
-    let error: unknown;
-    try {
-      queue('a)b');
-    } catch (e) {
-      error = e;
-    }
-    expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(RegexParsingException);
-    expect((error as Error).message).toBe('NoSuchElementException');
+  it.each(['(ab', 'a)b'])('reports the unbalanced parenthesis of %j', (line) => {
+    expect(() => queue(line)).toThrow(new RegexParsingException('Unbalanced parenthesis'));
   });
 
   it('rejects a token type it has no branch for', () => {
     const tokens = [new ReToken(ReTokenType.PARENTHESIS_CLOSE, ')'), new ReToken(ReTokenType.ALTERNATIVE, '|')];
     expect(() => new ShuntingYard(tokens.slice(1).concat(tokens[0]!)[Symbol.iterator]())).toThrow(
-      'NoSuchElementException',
+      'Unbalanced parenthesis',
     );
     const unknown = new ReToken('BOGUS' as ReTokenType, 'x');
     expect(() => new ShuntingYard([unknown][Symbol.iterator]())).toThrow('UnsupportedOperationException: BOGUS[x]');

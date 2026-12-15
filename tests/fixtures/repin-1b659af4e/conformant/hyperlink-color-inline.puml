@@ -1,0 +1,8 @@
+@startuml
+skinparam hyperlinkColor green
+class A {
+ <color:red>[[http://x.com link]] t
+ [[http://x.com plain]]
+}
+note right of A : <color:blue>[[http://x.com note]]
+@enduml

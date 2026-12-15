@@ -1,16 +1,8 @@
 /**
- * `PSystemOpenIconicFactory` (openiconic/PSystemOpenIconicFactory.java:47-55)
- * through `singleLinePlugin`: the raw line, lower-cased, must start with
- * `openiconic `; the name is the lower-cased text after the raw line's first
- * space; factor 1.0.
- *
- * Jar probes (1.2026.8beta1, `scripts/oracle-render.sh`, authored):
- * - `OPENICONIC LightBulb` draws the lightbulb page (= `bamudi-49-caxo996`).
- * - ` openiconic lightbulb`, `openiconic\tlightbulb`, `openiconic`:
- *   `Syntax Error? (Assumed diagram type: sequence)` on line 2.
- * - `openiconic foo`, `openiconic  lightbulb`, `openiconic lightbulb `: the
- *   name (`foo`, ` lightbulb`, `lightbulb `) has no resource, `icon` is null
- *   and the jar draws its "Fatal crash error" NullPointerException page.
+ * `PSystemOpenIconicFactory` (openiconic/PSystemOpenIconicFactory.java:47-64)
+ * through `singleLinePlugin`: the keyword in any case, then the name of an
+ * icon, blanks around it ignored. No name, or a name that is no icon, is a
+ * "Syntax Error?".
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -68,17 +60,17 @@ describe('executeLineOpenIconic — the accept pattern (java:49-54)', () => {
     expect(upper?.exportDiagram(0, measurer)).toBe(lower?.exportDiagram(0, measurer));
   });
 
-  it.each([' openiconic lightbulb', 'openiconic\tlightbulb', 'openiconic', 'open iconic x', 'listopeniconic'])(
-    'refuses %j (no `openiconic ` prefix on the raw line)',
+  it.each(['openiconic', 'openiconic foo', 'openiconiclightbulb', 'open iconic x', 'listopeniconic'])(
+    'refuses %j (no `openiconic` keyword with an argument that names an icon)',
     (raw) => {
       expect(line(raw)).toBeUndefined();
     },
   );
 
-  it.each(['openiconic foo', 'openiconic  lightbulb', 'openiconic lightbulb '])(
-    'throws for %j: the name has no resource (the jar crashes)',
+  it.each(['openiconic  lightbulb', 'openiconic\tlightbulb', ' openiconic lightbulb '])(
+    'reads %j as `openiconic lightbulb`',
     (raw) => {
-      expect(() => line(raw)).toThrow('because "icon" is null');
+      expect(line(raw)?.exportDiagram(0, measurer)).toBe(line('openiconic lightbulb')?.exportDiagram(0, measurer));
     },
   );
 });

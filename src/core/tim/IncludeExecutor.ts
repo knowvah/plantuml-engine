@@ -312,10 +312,11 @@ export class IncludeExecutor {
  * `TContext#executeInclude` calls `PathSystem#getInputFile(what)`
  * (`TContext.java:1090`), which lowercases the path, cuts the folder name at the
  * first `/` and calls `Stdlib.retrieve(libname)` (`PathSystem.java:349-353`).
- * Both failures escape as unchecked exceptions -- `substring(0, -1)` when there
- * is no `/`, and `Stdlib.retrieve`'s `UncheckedIOException` for a folder the
- * jar does not ship (`Stdlib.java:176-189`) -- and `executeOneLineSafe` turns
- * either into `Fatal parsing error` (`TContext.java:290-301`). Jar fixtures:
+ * With no `/`, `substring(0, -1)` throws, and `executeOneLineSafe` turns that into
+ * `Fatal parsing error` (`TContext.java:290-301`). For a folder the jar does not
+ * ship, `Stdlib.retrieve` throws the `FileNotFoundException` of its `info.spm`
+ * (`Stdlib.java:187-202`), reported as `cannot include <exception>`
+ * (`TContext.java:1123-1125`). Jar fixtures:
  * tests/fixtures/unwind-U3/include-stdlib-{unknown,no-slash}.svg.
  *
  * Only reached once the store has missed: a host's exact-key entry or bundle
@@ -328,8 +329,13 @@ export class IncludeExecutor {
 function throwJarStdlibMiss(stdlib: string, s: StringLocated): void {
   const full = stdlib.toLowerCase();
   const slash = full.indexOf('/');
-  if (slash === -1 || !JAR_STDLIB_FOLDERS.has(full.substring(0, slash)))
-    throw new EaterException('Fatal parsing error', s);
+  if (slash === -1) throw new EaterException('Fatal parsing error', s);
+  const folder = full.substring(0, slash);
+  if (JAR_STDLIB_FOLDERS.has(folder)) return;
+  throw new EaterException(
+    `cannot include java.io.FileNotFoundException: stdlib/${folder}/info.spm (No such file or directory)`,
+    s,
+  );
 }
 
 /**

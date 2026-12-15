@@ -25,6 +25,7 @@ import type { HColor } from '../../../../core/style/Value.js';
 import { AbstractFtile } from '../AbstractFtile.js';
 import { BoxStyle } from '../BoxStyle.js';
 import { FtileGeometry } from '../FtileGeometry.js';
+import { asDrawable } from '../../../../core/klimt/color/background-relative-color.js';
 
 /** `UStroke.withThickness(1)`, the `SheetBlock2` default stroke. @see FtileBoxOld.java:173 */
 const SHEET_BLOCK2_THICKNESS = 1;
@@ -36,8 +37,8 @@ const SHEET_BLOCK2_THICKNESS = 1;
  * `HColor#toSvg(ColorMapper.IDENTITY)`. Java's checked cast otherwise.
  */
 function paintOf(color: HColor): Paint {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color.asPaint();
-  throw new Error('ClassCastException: box colour is not an HColorSimple');
+  const drawable = asDrawable(color);
+  return drawable instanceof HColorSimple || drawable instanceof HColorGradient ? drawable.asPaint() : drawable;
 }
 
 /**

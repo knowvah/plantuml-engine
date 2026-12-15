@@ -167,6 +167,11 @@ function scalarOf(yamlLine: YamlLine, lines: Lines): string | null {
 /** The list-item half of `YamlParser#onLine` (`YamlParser.java:135-153`). True if it opens a deeper level. */
 function onListItemLine(yamlBuilder: YamlBuilder, yamlLine: YamlLine, lines: Lines): boolean {
   if (yamlLine.type === YamlLineType.KEY_ONLY) {
+    const next = peekNext(lines);
+    if (next === null || next.indent <= yamlLine.indent) {
+      yamlBuilder.onListItemKeyAndValue(yamlLine.key!, '');
+      return false;
+    }
     yamlBuilder.onListItemOnlyKey(yamlLine.key!);
     return true;
   }
@@ -213,19 +218,30 @@ function onMapLine(yamlBuilder: YamlBuilder, yamlLine: YamlLine, lines: Lines): 
   return false;
 }
 
-/** A bare "-" (`YamlParser.java:104-111`): refused when its first element is a list. Opens a level. */
-function onPlainDash(yamlBuilder: YamlBuilder, yamlLine: YamlLine, lines: Lines): boolean {
+/**
+ * A bare "-": refused when its first element is a list. Opens a level, unless nothing is under it: that is an empty
+ * item, as "key:" alone is an empty value (upstream 281c87330, #712).
+ * @see YamlParser.java:104-121 (upstream 1b659af4e)
+ */
+function onPlainDash(yamlBuilder: YamlBuilder, yamlLine: YamlLine, lines: Lines, opened: boolean): boolean {
   const next = peekNext(lines);
   if (next !== null && next.listItem && next.indent - 2 > yamlLine.indent - 1)
     throw new YamlSyntaxException(LIST_IN_LIST);
+  if (next === null || next.listItem || next.indent <= yamlLine.indent - 1) {
+    const indent = yamlLine.indent + 1;
+    checkIndentation(yamlBuilder, indent, opened);
+    yamlBuilder.adjustIndentation(indent);
+    yamlBuilder.onListItemOnlyValue('');
+    return false;
+  }
   yamlBuilder.onListItemPlainDash();
   return true;
 }
 
 /** `YamlParser.java:113-115`: deeper than the current level, though no line opened one. */
-function checkIndentation(yamlBuilder: YamlBuilder, yamlLine: YamlLine, opened: boolean): void {
+function checkIndentation(yamlBuilder: YamlBuilder, indent: number, opened: boolean): void {
   const currentIndent = yamlBuilder.currentIndent();
-  if (yamlLine.indent > currentIndent && currentIndent !== -1 && !opened)
+  if (indent > currentIndent && currentIndent !== -1 && !opened)
     throw new YamlSyntaxException('unexpected indentation');
 }
 
@@ -243,9 +259,9 @@ function parseLine(yamlBuilder: YamlBuilder, lines: Lines, opened: boolean): boo
 
   if (isListInList(lines.peek(0)!)) throw new YamlSyntaxException(LIST_IN_LIST);
 
-  if (yamlLine.type === YamlLineType.PLAIN_DASH) return onPlainDash(yamlBuilder, yamlLine, lines);
+  if (yamlLine.type === YamlLineType.PLAIN_DASH) return onPlainDash(yamlBuilder, yamlLine, lines, opened);
 
-  checkIndentation(yamlBuilder, yamlLine, opened);
+  checkIndentation(yamlBuilder, yamlLine.indent, opened);
   yamlBuilder.adjustIndentation(yamlLine.indent);
   return yamlLine.listItem ? onListItemLine(yamlBuilder, yamlLine, lines) : onMapLine(yamlBuilder, yamlLine, lines);
 }

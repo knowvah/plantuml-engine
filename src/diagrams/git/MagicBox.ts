@@ -105,7 +105,8 @@ export class MagicBox {
     const rect = URectangle.build(sizeInDot.getWidth(), sizeInDot.getHeight() - moveY).rounded(BOX_ROUND);
     ug.apply(UStroke.withThickness(BOX_THICKNESS)).apply(UTranslate.dy(moveY)).draw(rect);
     comment.drawU(ug);
-    const deltaWidth = rect.getWidth() - small.calculateDimension(ug.getStringBounder()).getWidth();
+    // A text wider than its box starts at the left of the box (MagicBox.java).
+    const deltaWidth = Math.max(0, rect.getWidth() - small.calculateDimension(ug.getStringBounder()).getWidth());
     const deltaHeight = rect.getHeight() - small.calculateDimension(ug.getStringBounder()).getHeight();
     small.drawU(ug.apply(new UTranslate(deltaWidth / 2, moveY + deltaHeight / 2)));
   }

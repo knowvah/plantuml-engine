@@ -5,8 +5,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/packetdiag/PacketIndicator.java
  */
 import type { HColor } from '../../core/abel/Colors.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { bridgeFontConfiguration } from '../../core/klimt/font/FontConfigurationBridge.js';
@@ -23,6 +21,8 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Style } from '../../core/style/Style.js';
 import { VerticalLine } from '../nwdiag/VerticalLine.js';
 import type { SkinParam } from './packet-skin-param.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 
 /** @see PacketIndicator.java:72 */
 export class PacketIndicator extends TextBlockMemoized {
@@ -114,7 +114,6 @@ export class PacketIndicator extends TextBlockMemoized {
 }
 
 /** `ug.apply(lineColor)`: the driver paints a simple or gradient colour; any other is Java's checked cast. */
-function drawable(color: HColor | undefined): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: the packet indicator line colour is not an HColorSimple');
+function drawable(color: HColor | undefined): HColorOrPaint {
+  return asDrawable(color);
 }

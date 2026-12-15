@@ -11,6 +11,10 @@ import { createSaltDiagram } from '../../../src/diagrams/salt/PSystemSaltFactory
 import { PSystemSalt } from '../../../src/diagrams/salt/PSystemSalt.js';
 import { stringBounder } from './salt-test-support.js';
 
+/** `PSystemSalt#checkFinalError`'s message. @see PSystemSalt.java:122 */
+const CANNOT_READ =
+  'Cannot read this salt diagram: check the lines before its first bracket and that its brackets are balanced';
+
 function source(lines: readonly string[], skinparam = new Map<string, string>()): UmlSource {
   return { lines, type: 'unknown', styleSource: { skinparam, styles: [] } };
 }
@@ -59,7 +63,7 @@ describe('PSystemSaltFactory — the command table', () => {
   });
 
   it('`set separator` with a letter is not the command (SEPARATOR_CHAR_SINGLE excludes %pLN)', () => {
-    expect(parse(['set separator a', '{', 'A', '}']).size()).toBe(4);
+    expect(parse(['{', 'set separator a', 'A', '}']).size()).toBe(4);
   });
 
   it('a `sprite $` definition is CommandFactorySprite → PSystemSalt#addSprite → the dictionary', () => {
@@ -84,7 +88,8 @@ describe('CommandAnything — a first line `salt` (CommandAnything.java:70)', ()
   });
 
   it('is String#trim, not StringUtils.trin: "\u00A0salt" is data (CommandAnything.java:78)', () => {
-    expect(parseRefusalOf(createSaltDiagram(source(['\u00A0salt', '{', '}'])))).toBeUndefined();
+    // Data before the first bracket is what the final check refuses.
+    expect(parseRefusalOf(createSaltDiagram(source(['\u00A0salt', '{', '}'])))?.message).toBe(CANNOT_READ);
   });
 
   it('is data once anything else was added', () => {

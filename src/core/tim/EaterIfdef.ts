@@ -38,7 +38,8 @@ class EvalBoolean {
   }
 
   private eat(charToEat: string): boolean {
-    while (this.ch === ' ') this.nextChar();
+    // Tabs and non-breaking spaces too (EvalBoolean.java).
+    while (/\s/u.test(this.ch)) this.nextChar();
     if (this.ch === charToEat) {
       this.nextChar();
       return true;

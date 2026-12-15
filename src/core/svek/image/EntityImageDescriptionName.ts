@@ -31,7 +31,6 @@ import { Display } from '../../klimt/creole/Display.js';
 import { CreoleParser } from '../../klimt/creole/legacy/CreoleParser.js';
 import { MONOSPACED } from '../../klimt/creole/Parser.js';
 import type { AtomOps } from '../../klimt/creole/Sea.js';
-import type { NestedDiagramRenderer } from '../../EmbeddedDiagram.js';
 import { Pragma } from '../../skin/Pragma.js';
 import { GUILLEMET_DEFAULT, type GuillemetPair } from '../../text/Guillemet.js';
 import { BodyFactory } from '../../cucadiagram/BodyFactory.js';
@@ -43,26 +42,12 @@ import type { AtomImageResolver } from '../../creole-atoms.js';
 import type { USymbol } from '../../decoration/symbol/USymbol.js';
 import { buildTextBlock } from './EntityImageDescriptionSupport.js';
 import { descAtomOps } from './EntityImageDescriptionDelegates.js';
+import { descEmbeddedRenderer } from './EntityImageDescriptionEmbed.js';
 import type { EmojiArtworkResolver } from './EntityImageDescriptionEmoji.js';
 
 /** `plantuml.skin:15`, `root { LineThickness 1.0 }` — read only when the
  *  title text contains a `--`/`==`/`..`/`__` block separator. */
 const ROOT_LINE_THICKNESS = 1.0;
-
-/** A description title embedding a nested `{{ ... }}` diagram is a
- *  genuinely separate, unbuilt feature (`EntityImageDescriptionDelegates
- *  .ts#blockedEmbeddedRenderer`'s identical typed deferral). */
-function blockedEmbeddedRenderer(): NestedDiagramRenderer {
-  return {
-    render(): never {
-      throw new Error(
-        'EntityImageDescriptionName: embedded diagrams ({{ ... }}) inside a folder/package title ' +
-          'are not supported — no nested-diagram renderer exists for description text ' +
-          '(EmbeddedDiagram.ts#NestedDiagramRenderer is the seam)',
-      );
-    },
-  };
-}
 
 /**
  * The `MethodsOrFieldsAreaSkinParam` surface `create2` requires
@@ -74,7 +59,7 @@ function blockedEmbeddedRenderer(): NestedDiagramRenderer {
  * `classAttributeIconSize` 10; `getCircledCharacterRadius` 11).
  */
 function buildTitleSkinParam(guillemet: GuillemetPair | undefined, atomOps: AtomOps): MethodsOrFieldsAreaSkinParam {
-  const renderer = blockedEmbeddedRenderer();
+  const renderer = descEmbeddedRenderer();
   const skin: MethodsOrFieldsAreaSkinParam = {
     getFontHtmlColor: () => ({}),
     getFont: () => ({}),
@@ -146,6 +131,7 @@ function titleStyle(font: FontConfiguration, atomOps: AtomOps, widths: Create2Na
     memberFontConfig: font,
     wrapWidth: wrapWidth > 0 ? new LineBreakStrategy(String(wrapWidth)) : LineBreakStrategy.NONE,
     atomOps,
+    nestedDiagramRenderer: descEmbeddedRenderer(), // `{{ }}` lines (MethodsOrFieldsArea.java:113-115)
   };
 }
 
@@ -154,17 +140,17 @@ function titleStyle(font: FontConfiguration, atomOps: AtomOps, widths: Create2Na
  * styleTitle)` for the entity code name `code` in the title font `font`.
  * `codeDisplay = Display.getWithNewlines(pragma, entity.getName())`
  * (java:180) — the literal-`\n`-escape scanner, since a quoted element
- * name carries the two-char escape.
+ * name carries the two-char escape. A `Display` is used as it is.
  */
 export function buildCreate2Name(
-  code: string,
+  title: string | Display,
   font: FontConfiguration,
   atomOps: AtomOps,
   guillemet: GuillemetPair | undefined,
   widths: Create2NameWidths = {},
 ): TextBlock {
   const skinParam = buildTitleSkinParam(guillemet, atomOps);
-  const display = Display.getWithNewlines(Pragma.createEmpty(), code);
+  const display = typeof title === 'string' ? Display.getWithNewlines(Pragma.createEmpty(), title) : title;
   return BodyFactory.create2(
     skinParam.getDefaultTextAlignment(HorizontalAlignment.CENTER),
     display,
@@ -173,6 +159,16 @@ export function buildCreate2Name(
     titleEntity(),
     titleStyle(font, atomOps, widths),
   );
+}
+
+/**
+ * A package carries its title in the tab of the shape: the display name, or
+ * the code where the display is white. `displayText` is the display already
+ * split one line per real newline.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDescription.java:202-214
+ */
+export function packageTitle(codeName: string, displayText: string): string | Display {
+  return displayText.trim().length === 0 ? codeName : Display.create(displayText.split('\n'));
 }
 
 /** The title-font slice of `EntityImageDescriptionPaint` the name reads. */
@@ -189,8 +185,8 @@ export interface EntityNamePaint {
 /**
  * `EntityImageDescription`'s `name` field (java:198-199). `package_` — the
  * only symbol whose `asSmall` reads `name` (`USymbolFolder` with
- * `showTitle`) — gets the real `create2` block over `entity.getName()`
- * (`codeName`), drawn through the draw-capable `descAtomOps`; its
+ * `showTitle`) — gets the real `create2` block over {@link packageTitle},
+ * drawn through the draw-capable `descAtomOps`; its
  * `BodyEnhanced1` `withMargin(block, 6, 6, 0, 0)` is what puts the jar's
  * title text 10px (4 + 6) inside the tab (cdd3-T28 E3-14,
  * `gujigi-63-roki030`). Every other symbol ignores `name`, so it keeps the
@@ -199,15 +195,16 @@ export interface EntityNamePaint {
  */
 export function buildEntityName(
   symbol: USymbol,
-  codeName: string,
+  labels: { readonly codeName: string; readonly displayText: string },
   paint: EntityNamePaint,
   resolveAtomImage: AtomImageResolver | undefined,
   emojiArtwork: EmojiArtworkResolver | undefined,
 ): TextBlock {
   if (symbol.getSNames()[0] !== 'package_') {
-    return buildTextBlock(codeName, paint.fontTitle, paint.titleAlignment, resolveAtomImage);
+    return buildTextBlock(labels.codeName, paint.fontTitle, paint.titleAlignment, resolveAtomImage);
   }
-  return buildCreate2Name(codeName, paint.fontTitle, descAtomOps(resolveAtomImage, emojiArtwork), paint.guillemet, {
+  const title = packageTitle(labels.codeName, labels.displayText);
+  return buildCreate2Name(title, paint.fontTitle, descAtomOps(resolveAtomImage, emojiArtwork), paint.guillemet, {
     minimumWidth: paint.minimumWidthTitle,
     wrapWidth: paint.wrapWidthTitle,
   });

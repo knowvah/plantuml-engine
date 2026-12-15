@@ -24,7 +24,7 @@ describe('Subject', () => {
   });
 
   it.each([
-    ['SubjectTask', SubjectTask.ME, 24],
+    ['SubjectTask', SubjectTask.ME, 25],
     ['SubjectGantt', SubjectGantt.ME, 1],
     ['SubjectToday', SubjectToday.ME, 2],
     ['SubjectWorkingHours', SubjectWorkingHours.ME, 1],

@@ -2,7 +2,6 @@ import type { UGraphic } from '../../../../core/klimt/UGraphic.js';
 import { Back } from '../../../../core/klimt/Back.js';
 import { Fore } from '../../../../core/klimt/Fore.js';
 import { UTranslate } from '../../../../core/klimt/UTranslate.js';
-import { HColorGradient } from '../../../../core/klimt/color/HColorGradient.js';
 import { HColorSimple } from '../../../../core/klimt/color/HColorSimple.js';
 import { HColors } from '../../../../core/klimt/color/HColors.js';
 import { UStroke } from '../../../../core/klimt/UStroke.js';
@@ -33,11 +32,12 @@ import { SkinParam } from '../../gantt-skin-param.js';
 import { TimePoint } from '../../time/TimePoint.js';
 import type { TimePointFormat } from '../../time/TimePointFormat.js';
 import type { TimeScale } from '../../timescale/TimeScale.js';
+import { asDrawable } from '../../../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../../../core/klimt/color/ColorMapper.js';
 
 /** `ug.apply(HColor)`: the style layer's `HColor` is an `HColorSimple`/`HColorGradient`; Java's cast otherwise. */
-export function paintOf(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: colour is not an HColorSimple');
+export function paintOf(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /**
@@ -283,6 +283,19 @@ export abstract class TimeHeader {
   protected getFontConfigurationSLOW(param: SName, bold: boolean, color: HColor): FontConfiguration {
     const font = this.timelineStyle.getFont(param);
     return this.getFontConfiguration(font, bold, color);
+  }
+
+  /**
+   * The real height of one line of text in the given timeline font: larger than the font size (ascent + descent +
+   * leading). A footer below that height clips the descenders of its last line.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/header/TimeHeader.java:236-246
+   */
+  protected getTextLineHeight(stringBounder: StringBounder, param: SName, bold: boolean): number {
+    const fc = this.getFontConfigurationSLOW(param, bold, this.openFontColor());
+    return Math.max(
+      this.timelineStyle.getFont(param).getSize2D(),
+      this.getTextBlockSLOW('Ay', fc).calculateDimension(stringBounder).getHeight(),
+    );
   }
 
   /** Upstream answers `null`; only the name-bearing formats dereference it. @see TimeHeader.java:241 */

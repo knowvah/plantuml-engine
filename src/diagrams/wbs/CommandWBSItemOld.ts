@@ -21,8 +21,8 @@ import type { WBSDiagram } from './WBSDiagram.js';
 /** `.` — Java excludes `\n \r \u0085    ` (Pattern javadoc). */
 const ANY = '[^\\n\\r\\u0085\\u2028\\u2029]';
 
-/** `RegexLeaf(1, WBS_TYPE, "([ \t]*[*+-]+)")` @see CommandWBSItemOld.java:49,63 */
-const TYPE = '(?<TYPE>[ \\t]*[*+-]+)';
+/** `RegexLeaf(1, WBS_TYPE, "([%s]*[*+-]+)")` @see CommandWBSItemOld.java:49,63 */
+const TYPE = '(?<TYPE>[%s]*[*+-]+)';
 
 /** @see CommandWBSItemOld.java:50-55 */
 const COLOR_CODE =

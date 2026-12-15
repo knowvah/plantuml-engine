@@ -124,16 +124,6 @@
     },
     {
       "type": "usecase",
-      "slug": "fepuvo-06-rugi981",
-      "group": 2,
-      "status": "error",
-      "diffCount": null,
-      "reason": "compareSvg throws before producing a diff count: the jar golden's own SVG is malformed XML (xmldom: 'comment is not well-formed', an illegal '--' inside an XML comment) AND, independently, OUR render output under render-fixture.ts (no stdlib includeStore) is ALSO malformed XML for the same reason at a different byte offset -- the source markup carries a literal `: <include>` edge label plus creole separator lines containing raw '--'/'__'/'==' runs, and at least one of those sequences is landing inside an emitted SVG <!-- --> comment on our side too. This second half (our own output being malformed) is a new observation beyond T1's notes, which only recorded the golden's malformity; already dotEqual=false in parity.json so ineligible for promotion regardless of which side's malformity is fixed first.",
-      "measuredAt": "2026-07-29",
-      "measuredAgainstCommit": "28d1688"
-    },
-    {
-      "type": "usecase",
       "slug": "nixura-77-bina738",
       "group": 2,
       "status": "baseline",

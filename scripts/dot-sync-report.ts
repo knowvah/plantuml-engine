@@ -30,8 +30,8 @@ import { withStdlib } from '../src/core/tim/StdlibStore.js';
 import { buildStdlibAssetsStore } from './stdlib-assets-store.js';
 import { buildSpriteAssetsStore } from './sprite-assets-store.js';
 import { buildEmojiAssetsStore } from './emoji-assets-store.js';
-import { buildUtilityAssetsStore } from './utility-assets-store.js';
 import { combineAssetStores } from '../src/core/asset-store.js';
+import { HEADLESS_FLAG } from './lib/java-flags.js';
 import { ORACLE_JAR_TIMEOUT_MS } from './lib/oracle-jar-timeout.js';
 import type { DotInputGraph } from '../src/core/graph-layout.js';
 import {
@@ -88,6 +88,12 @@ function dotFiles(dir: string): string[] {
     .map((f) => readFileSync(join(dir, f), 'utf-8'));
 }
 
+/** The `java` arguments that render `dir`'s `in.puml` and dump its svek DOT beside it. */
+function dumpDotArgs(jar: string, dir: string): string[] {
+  const properties = [HEADLESS_FLAG, '-DPLANTUML_DETERMINISTIC_TEXT=true', `-DPLANTUML_DUMP_DOT=${dir}`];
+  return [...properties, '-jar', jar, '-tsvg', '-o', dir, join(dir, 'in.puml')];
+}
+
 /** Cached PlantUML svek DOT for a fixture; dumps once via -DPLANTUML_DUMP_DOT.
  *  Exported so `dot-sync-probe.ts` can reuse the same cache without duplicating it. */
 export function plantumlDots(jar: string, type: string, f: Fixture, rebuild: boolean): string[] {
@@ -105,20 +111,7 @@ export function plantumlDots(jar: string, type: string, f: Fixture, rebuild: boo
   // corrupt to anyone inspecting it.
   writeFileSync(join(dir, 'in.puml'), stripDiagramName(stripLayoutPragma(f.markup)), 'utf-8');
   try {
-    execFileSync(
-      'java',
-      [
-        '-DPLANTUML_DETERMINISTIC_TEXT=true',
-        '-DPLANTUML_DUMP_DOT=' + dir,
-        '-jar',
-        jar,
-        '-tsvg',
-        '-o',
-        dir,
-        join(dir, 'in.puml'),
-      ],
-      { stdio: 'ignore', timeout: ORACLE_JAR_TIMEOUT_MS },
-    );
+    execFileSync('java', dumpDotArgs(jar, dir), { stdio: 'ignore', timeout: ORACLE_JAR_TIMEOUT_MS });
   } catch {
     /* partial — read what landed */
   }
@@ -147,7 +140,7 @@ const STDLIB_WIRED_TYPES = new Set(['component', 'usecase']);
  *  the survey). Built once, lazily, for STDLIB_WIRED_TYPES only. */
 let surveyAssetStore: ReturnType<typeof combineAssetStores> | undefined;
 function surveyAssetStoreFor(): ReturnType<typeof combineAssetStores> {
-  surveyAssetStore ??= combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+  surveyAssetStore ??= combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
   return surveyAssetStore;
 }
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T06:44:09.255Z",
+  "generatedAt": "2026-12-14T23:43:17.699Z",
   "fixtures": [
     {
       "slug": "bajelo-54-dixe684",
@@ -89,9 +89,8 @@
       "slug": "cagego-53-vemo516",
       "type": "state",
       "dotEqual": true,
-      "layoutEqual": "n/a",
-      "verdict": "conformant",
-      "errorPage": true
+      "layoutEqual": true,
+      "verdict": "conformant"
     },
     {
       "slug": "cakaxu-97-nexe753",

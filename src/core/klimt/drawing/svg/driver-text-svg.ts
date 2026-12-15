@@ -50,13 +50,13 @@
 import type { UDriver } from '../../AbstractCommonUGraphic.js';
 import type { UParam } from '../../UParam.js';
 import { parseColor } from '../../../paint.js';
-import { resolveColorToSvgHex, resolveConditionalColor } from '../../color/HColorSet.js';
+import { isBackgroundRelativeColor, resolveBackgroundRelativeColor } from '../../color/background-relative-color.js';
+import { resolveColorToSvgHex } from '../../color/HColorSet.js';
 import { HColorGradient } from '../../color/HColorGradient.js';
 import { HColorSimple } from '../../color/HColorSimple.js';
 import { toSvgPaint, toSvgSolid, type ColorMapper, type HColorOrPaint } from '../../color/ColorMapper.js';
 import { shortenColor } from '../../../svg-format.js';
 import { FontStyle, getFont } from '../../shape/UText.js';
-import { UStroke } from '../../UStroke.js';
 import { extraLineStrokeWidth, textRenderDecorations, type ExtraLine } from './driver-text-svg-decorations.js';
 import type { UText, FontConfiguration } from '../../shape/UText.js';
 import type { SvgGraphics } from './svg-graphics.js';
@@ -87,43 +87,30 @@ function paintFirstColor(paint: Exclude<HColorOrPaint, string | HColorSimple>): 
   return paint instanceof HColorGradient ? paintFirstColor(paint.asPaint()) : paint.color1;
 }
 
-/**
- * `FontConfiguration#adjustColorForBackground` (`FontConfiguration.java:350-357`): a `#?light:dark` text colour against
- * the back it draws on. A gradient back is its first colour (`HColorGradient#toColor`).
- */
-function adjustColorForBackground(color: string, param: UParam): string {
-  if (!color.startsWith('#?')) return color;
+const TRANSPARENT = 'transparent';
+
+/** The back `param` draws on as a hex, or {@link TRANSPARENT}; a gradient is its first colour. */
+function solidBackOf(param: UParam): string {
   const back = param.getBackcolor();
   const paint = back instanceof HColorSimple ? back.asPaint() : back;
   const solid = typeof paint === 'string' ? paint : paintFirstColor(paint);
-  const hex = solid === 'none' ? 'transparent' : (resolveColorToSvgHex(solid) ?? 'transparent');
-  return resolveConditionalColor(color, hex) ?? color;
+  return solid === 'none' ? TRANSPARENT : (resolveColorToSvgHex(solid) ?? TRANSPARENT);
+}
+
+/**
+ * `FontConfiguration#adjustColorForBackground` (`FontConfiguration.java:350-357`): a `#?light:dark` or `automatic` text
+ * colour against the back it draws on. A gradient back is its first colour (`HColorGradient#toColor`). `automatic` on a
+ * transparent back is left to the diagram background (`resolveDocumentColors`).
+ */
+function adjustColorForBackground(color: string, param: UParam): string {
+  if (!isBackgroundRelativeColor(color)) return color;
+  const hex = solidBackOf(param);
+  if (hex === TRANSPARENT && !color.includes('?')) return color;
+  return resolveBackgroundRelativeColor(color, hex) ?? color;
 }
 
 // Upstream: `text.replace(' ', (char) 160)` — regular space -> NBSP.
 const NBSP = '\u00A0';
-
-/**
- * `fontConfiguration.containsStyle(FontStyle.UNDERLINE) &&
- * fontConfiguration.getUnderlineStroke().getThickness() > 0`
- * (DriverTextSvg.java:133-134) gates BOTH underline arms (CSS `underline`
- * and the extended-colour `ExtraLines` rule). `getUnderlineStroke()` returns
- * the `hyperlinkUnderlineStroke` field (FontConfiguration.java:386-388):
- * `undefined` here is its unset default `UStroke.simple()` (UText.ts), and
- * `null` (`skinparam hyperlinkUnderline false`, SkinParam.java:1057-1061)
- * makes Java NPE on `getThickness()`. A failing gate drops UNDERLINE from
- * the configuration the decoration accumulator reads; nothing else in
- * `textRenderDecorations` reads UNDERLINE.
- */
-function underlineGate(font: FontConfiguration): FontConfiguration {
-  if (!font.styles.has(FontStyle.UNDERLINE)) return font;
-  const stroke = font.hyperlinkUnderlineStroke === undefined ? UStroke.simple() : font.hyperlinkUnderlineStroke;
-  if (stroke === null) throw new Error('NullPointerException: getUnderlineStroke() is null (DriverTextSvg.java:134)');
-  if (stroke.getThickness() > 0) return font;
-  const styles = new Set(font.styles);
-  styles.delete(FontStyle.UNDERLINE);
-  return { ...font, styles };
-}
 
 function measuredFont(font: FontConfiguration): { family: string; size: number; weight?: 'bold'; style?: 'italic' } {
   const { family, size } = getFont(font);
@@ -161,7 +148,7 @@ export class DriverTextSvg implements UDriver<UText> {
     // `font` for a NORMAL run.
     const drawFont = getFont(font);
     const dim = this.stringBounder.calculateDimension(measuredFont(font), trimmed);
-    const deco = textRenderDecorations(underlineGate(font), drawFont.size);
+    const deco = textRenderDecorations(font, drawFont.size);
 
     // Upstream java:161-169: a GRADIENT extended colour is painted as a
     // filled rectangle UNDER the run (`deltaPatch = 2`, java:167-168),

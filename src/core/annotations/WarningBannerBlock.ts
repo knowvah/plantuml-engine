@@ -62,6 +62,12 @@ function mappedColor(light: string, dark: string, mapper: ColorMapper): string {
   return toSvgHex(mapper.fromColorSimple(color));
 }
 
+/** A warning may quote the source, but a `UText` holds no tab: it is drawn as a space.
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/DiagramChromeFactory.java (`warningLine`) */
+function warningLine(s: string): string {
+  return s.replaceAll('\t', ' ');
+}
+
 /**
  * The yellow warning banner.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/DiagramChromeFactory.java:207-266
@@ -107,9 +113,9 @@ export class WarningBannerBlock implements TextBlock {
     let ugText = ug.apply(new Fore(this.warningFc.color!)).apply(new UTranslate(TEXT_DX, TEXT_DY));
     for (const w of this.warnings) {
       for (const s of w.getMessage()) {
-        const height = stringBounder.calculateDimension(getFont(this.warningFc), s).getHeight();
+        const height = stringBounder.calculateDimension(getFont(this.warningFc), warningLine(s)).getHeight();
         ugText = ugText.apply(UTranslate.dy(height));
-        ugText.draw(UText.build(s, this.warningFc));
+        ugText.draw(UText.build(warningLine(s), this.warningFc));
       }
       ugText = ugText.apply(UTranslate.dy(LINE_SPACING));
     }
@@ -121,7 +127,7 @@ export class WarningBannerBlock implements TextBlock {
     let height = 0;
     for (const w of this.warnings) {
       for (const s of w.getMessage()) {
-        const lineDim = stringBounder.calculateDimension(getFont(this.warningFc), s);
+        const lineDim = stringBounder.calculateDimension(getFont(this.warningFc), warningLine(s));
         width = Math.max(width, lineDim.getWidth());
         height += lineDim.getHeight();
       }

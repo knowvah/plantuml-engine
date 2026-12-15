@@ -83,7 +83,7 @@ describe('EaterOption', () => {
     expect(addWarning).toHaveBeenCalledWith({
       message: [
         "Unknown '!option notarealkey': this line is ignored",
-        'Known options are: language, use_descriptive_names, handwritten, debug, svg_desc, svg_title',
+        'Known options are: language, use_descriptive_names, handwritten, debug, svg_desc, svg_title, svg_id_prefix',
       ],
     });
   });

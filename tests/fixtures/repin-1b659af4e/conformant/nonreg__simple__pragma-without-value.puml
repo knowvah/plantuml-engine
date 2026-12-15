@@ -1,0 +1,5 @@
+@startuml
+!pragma layout
+!pragma svgsize
+class A
+@enduml

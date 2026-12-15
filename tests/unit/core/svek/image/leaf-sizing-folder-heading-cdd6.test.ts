@@ -21,7 +21,7 @@ describe('measureFolderLeaf label heading font (cepedu-19-namu934)', () => {
       undefined,
       undefined,
     );
-    expect(dim.height).toBe(55);
+    expect(dim.height).toBe(41);
   });
 
   it('keeps a plain label line at the base line height', () => {

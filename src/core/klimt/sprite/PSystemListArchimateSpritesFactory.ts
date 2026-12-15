@@ -13,15 +13,11 @@ import { PSystemListArchimateSprites } from './PSystemListArchimateSprites.js';
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/sprite/PSystemListArchimateSpritesFactory.java:50 */
 const KEYWORD = 'listsprite';
 
-/** `StringUtils.goLowerCase` -- `toLowerCase(Locale.ENGLISH)`. */
-function goLowerCase(s: string): string {
-  return s.toLowerCase();
-}
-
-/** The factory's accept test, `executeLine`'s condition (java:50).
+/** The factory's accept test, `executeLine`'s condition: the keyword alone, as `CommandListSprite` reads it.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/sprite/PSystemListArchimateSpritesFactory.java:48-53 */
 export function acceptsListArchimateSprites(line: string): boolean {
-  return goLowerCase(line).startsWith(KEYWORD);
+  const lineLower = line.toLowerCase();
+  return lineLower === KEYWORD || lineLower === `${KEYWORD}s`;
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/sprite/PSystemListArchimateSpritesFactory.java:46 */

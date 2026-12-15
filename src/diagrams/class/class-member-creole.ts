@@ -48,6 +48,7 @@
  * (text, {family, size})` -- byte-identical to the pre-cutover
  * `measurer.measure(text, fontSpec).width` call this file's callers replace.
  */
+import { hyperlinkFontFields } from '../../core/hyperlink-font.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { FontStyle } from '../../core/klimt/shape/UText.js';
 import { FontPosition, fontPositionSpace } from '../../core/klimt/font/FontPosition.js';
@@ -109,6 +110,8 @@ export function memberBaseFont(
      *  `class-layout-fonts.ts`; `StripeSimple.java:224-225` draws a
      *  `[[url]]` atom in it (`CommandCreoleUrl.ts`). */
     readonly hyperlinkColor?: string;
+    /** `PName.HyperlinkUnderlineThickness` of the same style; 0 draws no underline. */
+    readonly hyperlinkUnderlineThickness?: number;
   },
   member: { readonly isAbstract?: boolean; readonly isStatic?: boolean },
 ): FontConfiguration {
@@ -129,7 +132,7 @@ export function memberBaseFont(
   // face properties, so they stay out of it.
   const fontFace = { cssWeight: fontSpec.bold === true ? 700 : 400, italic: fontSpec.italic === true };
   const base: FontConfiguration = { family: fontSpec.family, size: fontSpec.size, color: null, styles, fontFace };
-  return fontSpec.hyperlinkColor === undefined ? base : { ...base, hyperlinkColor: fontSpec.hyperlinkColor };
+  return { ...base, ...hyperlinkFontFields(fontSpec) };
 }
 
 /**

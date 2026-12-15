@@ -130,9 +130,9 @@ describe('drawnClustersOf', () => {
       [
         'cluster0',
         {
-          ink: { x: -16, y: 86, width: 82, height: 182 },
-          drawn: { x: -16, y: 86, width: 82, height: 182 },
-          solved: { x: -16, y: 72, width: 82, height: 210 },
+          ink: { x: -16, y: 98, width: 82, height: 206 },
+          drawn: { x: -16, y: 98, width: 82, height: 206 },
+          solved: { x: -16, y: 72, width: 82, height: 258 },
         },
       ],
     ]);
@@ -208,10 +208,10 @@ describe('ClusterLayout#fitToEntryExitPoints', () => {
     return { before, after: { ...cluster.getRectangleArea()! } };
   };
 
-  it('holds the frame solve already fitted onto its border points (graphviz box 72/210 -> 86/182)', () => {
+  it('holds the frame solve already fitted onto its border points (graphviz box 72/258 -> 98/206)', () => {
     expect(boxOf(BORDER_POINTS)).toEqual({
-      before: { x: -16, y: 86, width: 82, height: 182 },
-      after: { x: -16, y: 86, width: 82, height: 182 },
+      before: { x: -16, y: 98, width: 82, height: 206 },
+      after: { x: -16, y: 98, width: 82, height: 206 },
     });
   });
 

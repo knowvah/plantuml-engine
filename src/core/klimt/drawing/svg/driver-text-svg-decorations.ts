@@ -22,6 +22,7 @@
  * @see ~/git/plantuml/.../klimt/drawing/svg/DriverTextSvg.java:60-76,93-180
  */
 
+import { UStroke } from '../../UStroke.js';
 import { parseColor } from '../../../paint.js';
 import { FontStyle, getFontFace, type FontConfiguration } from '../../shape/UText.js';
 
@@ -116,6 +117,23 @@ function strikeDeltaY(drawnFontSize: number): number {
   return -drawnFontSize / 4.0;
 }
 
+/**
+ * `fontConfiguration.containsStyle(FontStyle.UNDERLINE) &&
+ * fontConfiguration.getUnderlineStroke().getThickness() > 0`
+ * (DriverTextSvg.java:133-134) gates BOTH underline arms (CSS `underline`
+ * and the extended-colour `ExtraLines` rule). `getUnderlineStroke()` returns
+ * the `hyperlinkUnderlineStroke` field: `undefined` here is its unset default
+ * `UStroke.simple()` (UText.ts), 0 is `HyperlinkUnderlineThickness 0`, and
+ * `null` (`SkinParam.useUnderlineForHyperlink` with `hyperlinkUnderline
+ * false`, SkinParam.java:1077-1081) makes Java NPE on `getThickness()`.
+ */
+export function drawsUnderline(font: FontConfiguration): boolean {
+  if (!font.styles.has(FontStyle.UNDERLINE)) return false;
+  const stroke = font.hyperlinkUnderlineStroke === undefined ? UStroke.simple() : font.hyperlinkUnderlineStroke;
+  if (stroke === null) throw new Error('NullPointerException: getUnderlineStroke() is null (DriverTextSvg.java:134)');
+  return stroke.getThickness() > 0;
+}
+
 /** Upstream java:129-157: the decoration accumulator. Each of UNDERLINE and
  *  STRIKE takes the plain-CSS branch when `getExtendedColor() == null` and
  *  the `ExtraLines` branch otherwise; WAVE has NO extended-colour arm at all
@@ -128,7 +146,7 @@ function accumulateDecorations(
   const parts: string[] = [];
   const extraLines: ExtraLine[] = [];
   const extended = font.extendedColor;
-  if (font.styles.has(FontStyle.UNDERLINE)) {
+  if (drawsUnderline(font)) {
     if (extended === undefined) parts.push('underline');
     else extraLines.push({ color: extended, deltaY: underlineDeltaY(drawnFontSize) });
   }

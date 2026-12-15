@@ -50,7 +50,12 @@ export class PlayerBinary extends Player {
     });
   }
 
-  /** java:71-74 */
+  /** java:70-73 (upstream 1b659af4e) */
+  public override cannotDefineState(): string {
+    return 'A binary only has high and low states';
+  }
+
+  /** java:75-78 */
   public override defineState(_stateCode: string, _label: string): void {
     throw new Error('java.lang.UnsupportedOperationException');
   }

@@ -1,0 +1,11 @@
+@startuml
+state S {
+  state X
+  state Q {
+    state A
+  }
+  A -> X
+  X -> X2
+  [*] -> X
+}
+@enduml

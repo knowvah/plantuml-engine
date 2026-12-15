@@ -235,15 +235,15 @@
       "type": "regex",
       "slug": "cov-creole-bold",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.util.NoSuchElementException (Assumed diagram type: regex)"
+        "message": "Error parsing: Missing operand (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
@@ -376,15 +376,15 @@
       "type": "regex",
       "slug": "cov-group-empty",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0 (Assumed diagram type: regex)"
+        "message": "Error parsing: Empty character class (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
@@ -408,15 +408,15 @@
       "type": "regex",
       "slug": "cov-group-not-empty",
       "status": "baseline",
-      "weightedScore": 326,
-      "diffCount": 126,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
-        "line": null,
-        "message": "java.lang.IllegalArgumentException: height=0.0"
+        "line": 2,
+        "message": "Error parsing: Empty character class (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
@@ -562,15 +562,15 @@
       "type": "regex",
       "slug": "cov-named-empty",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.util.NoSuchElementException (Assumed diagram type: regex)"
+        "message": "Error parsing: Missing operand (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
@@ -816,15 +816,15 @@
       "type": "regex",
       "slug": "cov-unbalanced-close",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.util.NoSuchElementException (Assumed diagram type: regex)"
+        "message": "Error parsing: Unbalanced parenthesis (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
@@ -835,10 +835,10 @@
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "Error parsing: PARENTHESIS_OPEN[(] (Assumed diagram type: regex)"
+        "message": "Error parsing: Unbalanced parenthesis (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
@@ -858,43 +858,43 @@
       "type": "regex",
       "slug": "cov-unclosed-named",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.util.NoSuchElementException (Assumed diagram type: regex)"
+        "message": "Error parsing: Unbalanced parenthesis (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
       "slug": "cov-underflow-alt",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.util.NoSuchElementException (Assumed diagram type: regex)"
+        "message": "Error parsing: Missing operand (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",
       "slug": "cov-underflow-star",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.util.NoSuchElementException (Assumed diagram type: regex)"
+        "message": "Error parsing: Missing operand (Assumed diagram type: regex)"
       },
-      "measuredAt": "2026-11-10",
-      "measuredAgainstCommit": "317e80fef"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "regex",

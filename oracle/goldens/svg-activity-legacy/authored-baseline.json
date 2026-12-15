@@ -501,15 +501,10 @@
       "type": "activity",
       "slug": "inner-brace-nested",
       "status": "baseline",
-      "weightedScore": 407,
-      "diffCount": 96,
-      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
-      "jarError": {
-        "line": null,
-        "message": "java.lang.UnsupportedOperationException"
-      },
-      "measuredAt": "2026-11-24",
-      "measuredAgainstCommit": "b0c671c45"
+      "weightedScore": 0,
+      "diffCount": 0,
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "activity",

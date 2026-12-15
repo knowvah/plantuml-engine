@@ -37,7 +37,6 @@ import { CI_RENDER_BUDGET_MS } from '../../helpers/ci-test-budgets.js';
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../helpers/utility-assets-store.js';
 import { compareSvg } from './compare.js';
 import type { NormalizedNode } from './normalize.js';
 import { normalizeSvg } from './normalize.js';
@@ -149,7 +148,7 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   'ocb-unclosed': { maxDiffs: 5, reason: DRAWS_UNCLOSED, jar: SEQUENCE_LINE_2 },
 };
 
-const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 let elk: ElkBackend | undefined;
 
 beforeAll(async () => {

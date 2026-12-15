@@ -3,6 +3,7 @@
  * `getMulticasts`), split out of `command-arrow.ts` to keep it under the
  * 500-line file cap (sdd1 T1b). Bodies unchanged.
  */
+import { trin } from '../../core/string-utils-trim.js';
 import { ensureParticipant, type ParseState } from './sequence-parse-helpers.js';
 
 /** A `RegExpExecArray`'s named groups. */
@@ -49,7 +50,7 @@ export function getMulticasts(state: ParseState, multicast: string | undefined):
   if (multicast === undefined) return [];
   const result: string[] = [];
   for (const raw of multicast.split('&')) {
-    const s = raw.trim();
+    const s = trin(raw);
     if (s.length === 0) continue;
     ensureParticipant(state, s);
     result.push(s);

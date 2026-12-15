@@ -148,13 +148,16 @@ describe('embedded {{salt}} (D7): the nested slot draws salt at the jar size', (
   );
 });
 
+/** `PSystemSalt#checkFinalError`'s message. @see PSystemSalt.java:122 */
+const CANNOT_READ =
+  'Cannot read this salt diagram: check the lines before its first bracket and that its brackets are balanced' +
+  ' (Assumed diagram type: salt)';
+
 describe('salt plugin — error pages', () => {
-  it('`mode dark` is no salt command: it is data, so no root factory is ready (jar: IllegalArgumentException)', () => {
+  it('`mode dark` is no salt command: it is data, so the diagram cannot be read', () => {
     const f = probe('mode-line-is-data');
-    expect(texts(f.golden)[0]).toBe('An error has occurred : java.lang.IllegalArgumentException');
-    const ours = texts(renderSync(f.markup, { measurer }));
-    expect(ours).toContain('mode dark');
-    expect(ours.join('\n')).toContain('IllegalArgumentException');
+    expect(texts(f.golden).at(-1)).toBe(CANNOT_READ);
+    expect(texts(renderSync(f.markup, { measurer })).at(-1)).toBe(CANNOT_READ);
   });
 
   it('a first line `salt` is the jar error "This is not needed anymore." on line 2', () => {
@@ -168,9 +171,9 @@ describe('salt plugin — error pages', () => {
     expect(ours.at(-1)).toBe('This is not needed anymore. (Assumed diagram type: salt)');
   });
 
-  it('no ready root factory is a thrown IllegalArgumentException: our error page, never a drawing (D5)', () => {
+  it('no ready root factory is the message of the final check: our error page, never a drawing (D5)', () => {
     const svg = renderSync(probe('no-factory-ready').markup, { measurer });
     expect(rootAttr(svg, 'data-diagram-type')).toBeUndefined();
-    expect(texts(svg).join('\n')).toContain('IllegalArgumentException');
+    expect(texts(svg).at(-1)).toBe(CANNOT_READ);
   });
 });

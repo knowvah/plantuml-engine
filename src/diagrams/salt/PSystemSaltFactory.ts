@@ -141,5 +141,9 @@ export function createSaltDiagram(source: UmlSource): PSystemSalt | ParseRefusal
     skinparam: styleSource.skinparam,
   });
   addSkinParamWarnings(diagram, styleSource.skinparam);
-  return executeCommands(diagram, source) ?? diagram;
+  const refusal = executeCommands(diagram, source);
+  if (refusal !== null) return refusal;
+  const err = diagram.checkFinalError();
+  if (err !== undefined) return refuse('final', refusalLineOf(source, 0), 0, err);
+  return diagram;
 }

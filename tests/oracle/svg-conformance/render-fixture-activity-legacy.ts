@@ -29,14 +29,9 @@ import { combineAssetStores, loadElk, renderSync, type ElkBackend } from '../../
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../helpers/utility-assets-store.js';
 
 /** The sprite, Twemoji and utility artwork the survey combines (`SURVEY_ASSET_STORE`). Built once. */
-const ACTIVITY_LEGACY_ASSET_STORE: AssetStore = combineAssetStores(
-  buildSpriteAssetsStore(),
-  buildEmojiAssetsStore(),
-  buildUtilityAssetsStore(),
-);
+const ACTIVITY_LEGACY_ASSET_STORE: AssetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 /** The name the survey gives every source; an error page prints it in `[From <name> (line N) ]`. */
 const SURVEY_FILENAME = 'in.puml';

@@ -1,0 +1,14 @@
+@startuml
+rectangle Outer {
+  rectangle X
+  rectangle Y
+  rectangle Inner {
+    rectangle A
+    rectangle B
+  }
+  rectangle Z
+  A -> X
+  X -> Y
+  Z -left-> B
+}
+@enduml

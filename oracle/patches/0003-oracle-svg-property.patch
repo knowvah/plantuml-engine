@@ -1,4 +1,4 @@
-From a01c5d605463f1e8a5c65221ade6f69efd461293 Mon Sep 17 00:00:00 2001
+From 314c25f42419fd649626b0ed46c21a4ae7439ad0 Mon Sep 17 00:00:00 2001
 From: Scott Seely <scott@seely.io>
 Date: Thu, 8 Oct 2026 17:51:51 -0500
 Subject: [PATCH 3/5] fix(oracle): width-table bounder answers
@@ -15,7 +15,7 @@ unchanged; the jar stays byte-identical to stock when the property is unset.
  1 file changed, 11 insertions(+), 1 deletion(-)
 
 diff --git a/src/main/java/net/sourceforge/plantuml/FileFormat.java b/src/main/java/net/sourceforge/plantuml/FileFormat.java
-index f95e842d220..4889c34facd 100644
+index f95e842d2..4889c34fa 100644
 --- a/src/main/java/net/sourceforge/plantuml/FileFormat.java
 +++ b/src/main/java/net/sourceforge/plantuml/FileFormat.java
 @@ -193,7 +193,17 @@ public enum FileFormat {

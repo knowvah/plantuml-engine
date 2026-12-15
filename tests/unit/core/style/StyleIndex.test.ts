@@ -41,7 +41,7 @@ describe('LegacyStyleFlattener over plantuml.skin', () => {
   const styles = flatten(root);
 
   it('emits one style per node with properties, in EnumMap (SName ordinal) tree order', () => {
-    expect(styles).toHaveLength(138);
+    expect(styles).toHaveLength(141);
     expect(styles.slice(0, 3).map((s) => s.getQuery().toString())).toEqual([
       '[activity, activityDiagram] ',
       '[activityBar, activityDiagram] ',
@@ -58,7 +58,7 @@ describe('LegacyStyleFlattener over plantuml.skin', () => {
   it('gives a stereotype-scoped node its stereotype count (LegacyStyleFlattener.java:138-139)', () => {
     const highlight = styles.find((s) => s.getQuery().hasStereotype());
     expect(highlight?.getQuery().toString()).toBe('[filesDiagram, .highlight] ');
-    expect(highlight?.value('BackGroundColor').toString()).toBe('#FFF3CD/#4D3D00 (272,stereo=1)');
+    expect(highlight?.value('BackGroundColor').toString()).toBe('#FFF3CD/#4D3D00 (275,stereo=1)');
   });
 
   it('turns an unknown selector word into a stereotype tag and depth(n) into a level', () => {

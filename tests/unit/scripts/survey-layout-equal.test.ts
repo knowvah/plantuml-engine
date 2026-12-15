@@ -8,14 +8,14 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { combineAssetStores } from '../../../src/core/asset-store.js';
 import { buildSpriteAssetsStore } from '../../../scripts/sprite-assets-store.js';
 import { buildEmojiAssetsStore } from '../../../scripts/emoji-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../scripts/utility-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
+import { CI_RENDER_BUDGET_MS } from '../../helpers/ci-test-budgets.js';
 import { computeLayoutEqual } from '../../../scripts/lib/survey-layout-equal.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const CACHE = join(REPO, 'test-results', 'dot-cache');
 const hasCorpus = existsSync(CACHE);
-const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 function capture(markup: string): LayoutInputEvent[] {
   const events: LayoutInputEvent[] = [];
@@ -63,10 +63,16 @@ describe('computeLayoutEqual (synthetic cases)', () => {
 });
 
 describe.skipIf(!hasCorpus)('computeLayoutEqual over cached jar DOT', () => {
-  it.each(CONTROLS)('control %s/%s is layout-equal', (tree, slug) => {
-    const f = fixture(tree, slug);
-    expect(computeLayoutEqual(f.dots, f.events, false, f.markup)).toEqual({ layoutEqual: true });
-  });
+  // unknown/rubebe-45 takes ~1.7 s alone (measured at load ~600, 2026-12-14); under full-suite contention it passed
+  // the 5 s default twice, so the controls take the render budget.
+  it.each(CONTROLS)(
+    'control %s/%s is layout-equal',
+    (tree, slug) => {
+      const f = fixture(tree, slug);
+      expect(computeLayoutEqual(f.dots, f.events, false, f.markup)).toEqual({ layoutEqual: true });
+    },
+    CI_RENDER_BUDGET_MS,
+  );
 
   it('bamami is layout-equal once description emits the p0/p1 wrappers (dsw T3)', () => {
     const f = fixture('unknown', 'bamami-10-lava790');

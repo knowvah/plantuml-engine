@@ -210,14 +210,14 @@ describe('CommandConstraint', () => {
     expect(results.at(-1)!.getError()).toBe('No such participant Q');
   });
 
-  it('an unknown first time label is "Unknown time label"', () => {
+  it('an unknown first time label is named', () => {
     const { results } = runLines(...SETUP, 'A@:nope <-> @10');
-    expect(results.at(-1)!.getError()).toBe('Unknown time label');
+    expect(results.at(-1)!.getError()).toBe('Unknown time label :nope');
   });
 
-  it('an unknown second time label is "Unknown time label", and `now` is restored', () => {
+  it('an unknown second time label is named, and `now` is restored', () => {
     const { diagram, results } = runLines(...SETUP, 'A@0 <-> @:nope');
-    expect(results.at(-1)!.getError()).toBe('Unknown time label');
+    expect(results.at(-1)!.getError()).toBe('Unknown time label :nope');
     expect(diagram.getNow()!.getTime().toString()).toBe('0');
   });
 
@@ -351,7 +351,7 @@ describe('CommandBreak (CommandBreak.java:53-98)', () => {
       const result = runLines(...SETUP, '@1000', 'A is z', ...lines).results.at(-1)!;
       return result.isOk() ? undefined : result.getError();
     };
-    expect(run('break :nowhere to 800')).toBe('Unknown time');
+    expect(run('break :nowhere to 800')).toBe('Unknown time label :nowhere');
     expect(run('break 500 to 500')).toBe('A break must end after it starts');
     expect(run('break 100 to 500', 'break 400 to 800')).toBe('Breaks cannot overlap');
     expect(run('break 100 to 500', 'break 500 to 800')).toBeUndefined();

@@ -173,7 +173,8 @@ function assemble(clusters: readonly DotInputCluster[], w: Walk, byContainer: To
   for (const c of clusters) {
     const parentId = w.reparent.get(c.id) ?? c.parentId;
     const nodeIds = c.nodeIds.filter((id) => !w.moved.has(id));
-    out.push({ ...c, nodeIds, ...(parentId !== undefined ? { parentId } : {}) });
+    const moved = nodeIds.length < c.nodeIds.length ? { hasMovedNodes: true as const } : {};
+    out.push({ ...c, nodeIds, ...moved, ...(parentId !== undefined ? { parentId } : {}) });
     out.push(...(byContainer.get(c.id) ?? []));
   }
   out.push(...w.nested);

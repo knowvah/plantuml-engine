@@ -82,9 +82,11 @@ export class StateDiagram extends AbstractEntityDiagram {
     const existing = code.getData();
     if (existing === undefined) return true;
 
+    // Inside a region, a state nested in a composite state of the same region is still in that region: compare with
+    // the closest region, as checkFinalError does, not only with the direct parent (upstream c1a24b0cd, #3128).
     if (
       this.getCurrentGroup().getGroupType() === GroupType.CONCURRENT_STATE &&
-      this.getCurrentGroup() !== existing.getParentContainer()
+      this.getCurrentGroup() !== getGroupParentIfItIsConcurrentState(existing)
     )
       return false;
 

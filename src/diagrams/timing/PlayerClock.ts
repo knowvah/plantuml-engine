@@ -63,6 +63,21 @@ export class PlayerClock extends Player {
     });
   }
 
+  /** java:87-90 (upstream 1b659af4e) */
+  public override cannotDefineState(): string {
+    return 'A clock has no states';
+  }
+
+  /** java:92-95 (upstream 1b659af4e) */
+  public override cannotSetState(): string {
+    return 'A clock has no states';
+  }
+
+  /** java:97-100 (upstream 1b659af4e) */
+  public override cannotCreateConstraint(): string {
+    return 'A clock has no constraints';
+  }
+
   /** java:68-71 */
   public override defineState(_stateCode: string, _label: string): void {
     throw new Error('java.lang.UnsupportedOperationException');

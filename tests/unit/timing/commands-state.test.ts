@@ -446,10 +446,10 @@ describe('CommandChangeState and its two subclasses', () => {
     expect(d.getNow()?.getTime().toPlainString()).toBe('150');
   });
 
-  it('ByTime: a tick that resolves to null reaches the ruler and throws (Java NullPointerException)', () => {
+  it('ByTime: an unknown clock is named', () => {
     const d = newDiagram();
     runLine(d, 'concise "A" as A');
-    expect(() => runLine(d, 'nope*2 is x')).toThrow(TypeError);
+    expect(runLine(d, 'nope*2 is x').getError()).toBe('Unknown clock nope');
   });
 });
 
@@ -480,10 +480,10 @@ describe('CommandAtTime and CommandAtPlayer', () => {
     expect(diagram.getNow()?.getTime().toPlainString()).toBe('8');
   });
 
-  it('AtTime: a time that resolves to null is "What time?"', () => {
+  it('AtTime: an unknown time label is named', () => {
     const d = newDiagram();
     const result = runLine(d, '@:nope');
-    expect([result.isOk(), result.getError()]).toEqual([false, 'What time?']);
+    expect([result.isOk(), result.getError()]).toEqual([false, 'Unknown time label :nope']);
     expect(d.getNow()).toBeUndefined();
   });
 

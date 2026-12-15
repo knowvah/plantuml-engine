@@ -10,6 +10,7 @@
 import type { ClassifierGeo } from './layout.js';
 import type { Theme } from '../../core/theme.js';
 import { rect, PAINT_NONE } from '../../core/svg.js';
+import { isBackgroundRelativeColor } from '../../core/klimt/color/background-relative-color.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { parseColor, type Paint } from '../../core/paint.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
@@ -137,10 +138,15 @@ export function resolveClassHeaderFill(geo: ClassifierGeo, bodyFill: Paint, them
   // hence no split (`tabaxa-70-pomu341`).
   const styleHeader = classHeaderStyleBackground(geo, theme);
   if (styleHeader !== undefined) {
-    if (typeof styleHeader !== 'string' || typeof bodyFill !== 'string') return styleHeader;
+    if (typeof styleHeader !== 'string' || hasNoColorEquals(bodyFill)) return styleHeader;
     return resolveColorToSvgHex(styleHeader) === resolveColorToSvgHex(bodyFill) ? undefined : styleHeader;
   }
-  return typeof bodyFill === 'string' ? undefined : bodyFill;
+  return hasNoColorEquals(bodyFill) ? bodyFill : undefined;
+}
+
+/** `HColorGradient`, `HColorAutomagic` and `HColorScheme` do not override `equals`, only `HColorSimple` does. */
+function hasNoColorEquals(fill: Paint): fill is Exclude<Paint, string> {
+  return typeof fill !== 'string' || isBackgroundRelativeColor(fill);
 }
 
 /** Bundled call args for {@link classHeaderSplitRects} -- stays under this

@@ -32,9 +32,9 @@ function color(): ColorParser {
   return ColorParser.simpleColor(ColorType.BACK);
 }
 
-/** `switch (arg.get("TYPE", 0))`. @see CommandCreateEntity.java:99-109 */
+/** `switch (goLowerCase(arg.get("TYPE", 0)))`: the keyword is accepted in any case. @see CommandCreateEntity.java:100-110 (upstream fb01a3c3e) */
 function leafTypeOf(type: string | undefined): LeafType {
-  switch (type) {
+  switch (type?.toLowerCase()) {
     case TYPE_ENTITY:
       return LeafType.CHEN_ENTITY;
     case TYPE_RELATIONSHIP:

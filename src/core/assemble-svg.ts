@@ -49,9 +49,13 @@ import { finalizeJsonFragment } from './assemble-svg-json.js';
 import { backcolorMarkup } from './assemble-svg-backcolor.js';
 import { applySeededDefIds } from './svg-defs-seeded.js';
 import { seedOf } from './klimt/drawing/svg/svg-seed.js';
+import { resolveDocumentColors } from './klimt/color/background-relative-color.js';
 import { assembleDocumentShell } from './klimt/document-shell.js';
 import { applyCucaDocumentMargin, exportTo, finalizeTitledDiagramFragment } from './TextBlockExporter.js';
 import { CUCA_DOCUMENT_MARGIN, documentMarginOf, type DocumentMargin } from './document-margin.js';
+
+/** `TextBlockExporter.Builder`'s `backcolor` initializer. */
+const EXPORTER_WHITE = '#FFFFFF';
 
 /** `DiagramType` values this module dispatches on (`DiagramType.java:45`, every cached jar fixture's
  *  root `data-diagram-type`). Each engine declares its own copy to SET `RenderFragment.diagramType`
@@ -378,7 +382,8 @@ function finalizeShellFragment(fragment: RenderFragment): RenderFragment {
  * through to the generic `svgRoot` (`core/svg.ts`).
  */
 export function assembleSvg(fragment: AssembledSvg, seed?: bigint): string {
-  return withSeededDefIds(assembleDocument(fragment), seed);
+  const background = ('completeSvg' in fragment ? undefined : fragment.background) ?? EXPORTER_WHITE;
+  return withSeededDefIds(resolveDocumentColors(assembleDocument(fragment), background), seed);
 }
 
 /** The pre-seed assembly, unchanged -- split out so {@link assembleSvg}'s own

@@ -5,8 +5,6 @@ import { Fore } from '../../core/klimt/Fore.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { AtomOps } from '../../core/klimt/creole/Sea.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -19,6 +17,7 @@ import type { ITF } from './ITF.js';
 import { ITFLeaf } from './ITFLeaf.js';
 import { WBSTextBlock } from './WBSTextBlock.js';
 import type { WElement } from './WElement.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 
 /**
  * `ug.apply(lineColor)`: applying an `HColor` sets the foreground
@@ -26,8 +25,7 @@ import type { WElement } from './WElement.js';
  * an `HColorSimple`/`HColorGradient` (the `Style.ts#foregroundOf` cast).
  */
 function asForeground(color: HColor): HColorOrPaint {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: link colour is not an HColorSimple');
+  return asDrawable(color);
 }
 
 /**

@@ -85,6 +85,7 @@ else
 fi
 
 ${RUNNER[@]+"${RUNNER[@]}"} java \
+  -Djava.awt.headless=true \
   -DPLANTUML_DETERMINISTIC_TEXT=true \
   -DPLANTUML_DUMP_DOT="$OUT" \
   -cp "$CP" \

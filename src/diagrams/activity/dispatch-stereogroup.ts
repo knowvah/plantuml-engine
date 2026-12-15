@@ -13,7 +13,9 @@
 import { ColorType } from '../../core/abel/ColorType.js';
 import type { Colors, HColor } from '../../core/abel/Colors.js';
 import { COLOR_REGEXP } from '../../core/klimt/color/ColorParser.js';
+import { HColorAutomagic } from '../../core/klimt/color/HColorAutomagic.js';
 import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
+import { HColorScheme } from '../../core/klimt/color/HColorScheme.js';
 import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { HColorSet, UNKNOWN_COLOR_NEUTRAL, toSvgHex, type ParsedColor } from '../../core/klimt/color/HColorSet.js';
 import { Stereogroup } from '../../core/stereo/Stereogroup.js';
@@ -98,16 +100,20 @@ function simpleToken(c: HColorSimple): string {
   return toSvgHex(c.getAwtColor());
 }
 
+/** `HColorAutomagic`'s spelling. */
+const AUTOMATIC_TOKEN = '#automatic';
+
 /**
  * The string form the AST carries for an inner colour: `HColorSimple` as its hex, `HColorGradient` as
- * `#RRGGBB<policy>RRGGBB` (the token `HColorSet#parseColor` splits, `HColorSet.java:109-116`). `HColorAutomagic` and
- * `HColorScheme` have no token the renderers read; they answer `undefined`, as an absent colour.
+ * `#RRGGBB<policy>RRGGBB` (the token `HColorSet#parseColor` splits, `HColorSet.java:109-116`), `HColorAutomagic` and
+ * `HColorScheme` as written, for `background-relative-color.ts` to resolve where they are drawn.
  */
 function colorToken(color: HColor | undefined): string | undefined {
   if (color instanceof HColorSimple) return simpleToken(color);
   if (color instanceof HColorGradient)
     return `${simpleToken(color.getColor1())}${color.getPolicy()}${simpleToken(color.getColor2()).slice(1)}`;
-  return undefined;
+  if (color instanceof HColorAutomagic) return AUTOMATIC_TOKEN;
+  return color instanceof HColorScheme ? color.asPaint() : undefined;
 }
 
 /** One slot of `Stereogroup#getInnerColors`: BACK a `<<#c>>` / `BackGroundColor`, LINE a `<<##c>>` / `LineColor`, TEXT

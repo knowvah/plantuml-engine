@@ -34,7 +34,6 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../helpers/utility-assets-store.js';
 import { clockForKey, corpusClockKey, fixtureClockKey } from './capture-clock.js';
 import { compareSvg, weightedScore } from './compare.js';
 import { remoteImageFixtureStore } from './remote-image-fixtures.js';
@@ -126,12 +125,7 @@ export function factoriesClockFor(slug: string): Clock | undefined {
  * measures here as it surveys. Keep this in step with the survey's own store.
  */
 export function surveyAssetStore(): AssetStore {
-  return combineAssetStores(
-    buildSpriteAssetsStore(),
-    buildEmojiAssetsStore(),
-    buildUtilityAssetsStore(),
-    remoteImageFixtureStore(),
-  );
+  return combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), remoteImageFixtureStore());
 }
 
 /**

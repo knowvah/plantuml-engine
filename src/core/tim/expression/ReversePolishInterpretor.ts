@@ -5,6 +5,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/expression/ReversePolishInterpretor.java
  */
 import { TValue } from './TValue.js';
+import { TokenOperator } from './TokenOperator.js';
 import { TokenType } from './TokenType.js';
 import type { TokenStack } from './TokenStack.js';
 import {
@@ -58,6 +59,10 @@ export class ReversePolishInterpretor {
         const v1 = removeFirst(stack);
         const op = token.getTokenOperator();
         if (op === undefined) throw new EaterException('bad op', location);
+
+        // ReversePolishInterpretor.java:85-86 (upstream 2d29e6e44)
+        if (op === TokenOperator.DIVISION && v1.isNumber() && v2.isNumber() && v2.toInt() === 0)
+          throw new EaterException('Divide by zero', location);
 
         addFirst(stack, op.operate(v1, v2));
       } else if (token.getTokenType() === TokenType.OPEN_PAREN_FUNC) {

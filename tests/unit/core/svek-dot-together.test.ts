@@ -108,7 +108,7 @@ describe('svek-dot-together — Cluster#printCluster2/printTogether (Cluster.jav
       togethers: [{ id: 't0' }],
     });
     expect(out).toEqual([
-      { id: 'cluster0', nodeIds: ['Base'] },
+      { id: 'cluster0', nodeIds: ['Base'], hasMovedNodes: true },
       { id: 'cluster0t0', nodeIds: ['BadPix', 'RoleBadPix'], parentId: 'cluster0', isTogether: true },
     ]);
   });

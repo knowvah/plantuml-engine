@@ -1,0 +1,4 @@
+@startuml
+!option svgIdPrefix 1 a
+Alice -> Bob : hi
+@enduml

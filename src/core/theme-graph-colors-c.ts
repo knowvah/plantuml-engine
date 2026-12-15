@@ -62,15 +62,15 @@ export interface ThemeGraphColorsC {
   stateArrowLineThickness?: number;
   monospacedFontName?: string;
   /** cdd2-T8 (S-13): `skinparam classFontColor automatic` -- see
-   *  `skinparam-accumulator.ts#classFontColorAutomatic`'s own doc comment.
+   *  `skinparam-accumulator.ts#classFontColorRelative`'s own doc comment.
    *  Resolved per-row against the classifier's OWN local background by
-   *  `renderer-classifier-rows.ts#resolveAutomaticFontColor` (`HColorAutomagic
+   *  `renderer-classifier-row-font-color.ts#resolveRelativeFontColor` (`HColorAutomagic
    *  #getAppropriateColor`/`HColorSimple#opposite`, a YIQ-luma test --
    *  `<128` -> white text, `>=128` -> black text). `undefined` (the common
    *  case) leaves the existing `#000000` hardcoded fallback untouched.
    *  Jar-verified `nisune-86-faji869`.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorSimple.java:211-214 */
-  classFontColorAutomatic?: boolean;
+  classFontColorRelative?: string;
   /** T11 (cdd3, Q-4): `EntityImageClassHeader.java:138-149`'s
    *  `styleGeneric.value(BackGroundColor)` -- the generic type-parameter
    *  tag's OWN ancestor cascade (`{root,element,classDiagram,class_,
@@ -139,6 +139,13 @@ export interface ThemeGraphColorsC {
    *  `EntityImageClassHeader.java:93-101`'s `styleHeader`) -- the classifier
    *  NAME's links. */
   classCascadeHeaderHyperlinkColor?: string;
+  /** `PName.HyperlinkUnderlineThickness` of the same two signatures, and of `EntityImageNote`'s
+   *  (`Style.java#getHyperlinkUnderlineStroke`). Absent = the skin's 1; 0 draws no underline. */
+  classCascadeHyperlinkUnderlineThickness?: number;
+  classCascadeHeaderHyperlinkUnderlineThickness?: number;
+  noteCascadeHyperlinkUnderlineThickness?: number;
+  /** `PName.HyperLinkColor` of `EntityImageNote`'s signature. */
+  noteCascadeHyperlinkColor?: string;
   // Moved verbatim from theme-graph-colors-b.ts (500-line cap, sdd2 close-b7).
   json?: {
     keyText?: string;

@@ -24,7 +24,7 @@
 import type { FontConfiguration } from '../../klimt/shape/UText.js';
 import { sizingAtomImageResolverFor } from './leaf-sizing-entity.js';
 import { buildTextBlock } from './EntityImageDescriptionTextBlock.js';
-import { displayEqualsLikeCode } from './EntityImageDescriptionSupport.js';
+import { packageTitle } from './EntityImageDescriptionName.js';
 import type { LeafSizingSubject } from './LeafSizingSubject.js';
 import type { StringMeasurer, FontSpec } from '../../measurer.js';
 import type { SpriteDimsLookup } from '../../creole-atoms.js';
@@ -91,12 +91,9 @@ const ELEMENT_ROUND_CORNER = 5.0;
  *   30); it only ever bites on a short name, which is why no corpus fixture
  *   caught it until now.
  * - `package` (showTitle=true): `dimName` is the real title block, and the
- *   title is the element's CODE while the LABEL carries its display when the
- *   two differ. Verified against the jar across every form:
- *   `package "a b c d e f g"` (code == display, so label empty) 91.787 =
- *   49.7875 + 12 + 30 at height 37 = 14 + 23; `package pp as "Display Here"`
- *   106.387 at height 51 = 14 + 14 + 23, the label winning the width max;
- *   `package "Disp Two" as dd` 84.600 at height 51, likewise.
+ *   title is the element's DISPLAY (its code where the display is white),
+ *   the LABEL empty (upstream #2994). `package "a b c d e f g"` is 91.787 =
+ *   49.7875 + 12 + 30 at height 37 = 14 + 23.
  *
  * SI1 T12 (ADR-4): the shown title block is now the FAITHFUL
  * `BodyFactory.create2` → `BodyEnhanced1` route
@@ -110,8 +107,8 @@ const ELEMENT_ROUND_CORNER = 5.0;
  *  measureFolderLeafInk} feeds to the REAL `USymbolFolder.ts#asSmall` as
  *  {@link declaredSizeBlock} stand-ins -- split out so both derive the
  *  SAME numbers from ONE formula (T2b, D5: sizing and ink must agree on
- *  what box `asSmall` was given). showTitle puts the CODE in the title
- *  slot and the display in the label only when it differs; !showTitle
+ *  what box `asSmall` was given). showTitle puts the display in the title
+ *  slot and leaves the label empty; !showTitle
  *  leaves the title fixed (40, 15) and the display is the whole label. The
  *  shown title is the faithful `BodyFactory.create2`→`BodyEnhanced1` block
  *  (SI1 T12/ADR-4 — see `leaf-sizing-folder-title.ts`; upstream
@@ -132,20 +129,16 @@ function folderBlockDims(
   const symbol = node.symbol;
   const lineH = fontSpec.size * LINE_HEIGHT_FACTOR;
   const showTitle = FOLDER_FAMILY_SHOW_TITLE[symbol] === true;
+  const shown = packageTitle(node.id, node.display);
   const title = showTitle
-    ? measureShownFolderTitle(node.id, fontSpec, measurer, shownTitleOpts(node, opts), sprites)
+    ? measureShownFolderTitle(shown, fontSpec, measurer, shownTitleOpts(node, opts), sprites)
     : ([FOLDER_TAB_WIDTH, FOLDER_TAB_HEIGHT] as const);
-  // The empty-`desc` branch: `equalsLike(getWithNewlines(name))` (`EntityImageDescription.java:180-183`).
-  const labelText = showTitle && displayEqualsLikeCode(node.display, node.id) ? '' : node.display;
+  // A package's `desc` is empty: its tab carries the display (`EntityImageDescription.java:183-184`).
+  const labelText = showTitle ? '' : node.display;
   // `desc` wraps at the body style's `style.wrapWidth()` (`EntityImageDescription.java:184-188`), read off the entity's
   // styles first, as the renderer and `leaf-sizing-entity.ts#sizedFromStyle` do.
-  const label = folderTextBlock(
-    labelText,
-    fontSpec,
-    measurer,
-    sprites,
-    node.entitySizing?.wrapWidth ?? opts?.wrapWidth ?? 0,
-  );
+  const wrapWidth = node.entitySizing?.wrapWidth ?? opts?.wrapWidth ?? 0;
+  const label = folderTextBlock(labelText, fontSpec, measurer, sprites, wrapWidth);
   const stereo = folderStereoBlock(node, fontSpec, measurer, lineH);
   return { showTitle, title, label, stereo };
 }

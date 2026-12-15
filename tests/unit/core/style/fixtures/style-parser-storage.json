@@ -1,15 +1,15 @@
 {
   "authored-nesting": {
     "source": "@startmindmap\n<style>\n/* block comment */\nmindmapDiagram {\n  --accent: #ABCDEF;\n  node {\n    Padding 12\n    :depth(1) {\n      BackGroundColor var(--accent)\n      leafNode {\n        FontColor red\n        LineColor \"#123456\"\n      }\n    }\n  }\n  .hot, .cold {\n    BackGroundColor pink\n  }\n  boxless * {\n    FontSize 18\n  }\n  arrow, rootNode {\n    LineThickness 3.0; LineStyle 4-2\n  }\n  :depth(2) * {\n    FontStyle bold\n  }\n}\n// line comment\n@media (prefers-color-scheme:dark) {\n  mindmapDiagram {\n    node { BackGroundColor black }\n  }\n}\n</style>\n* r\n** a <<hot>>\n*** b\n@endmindmap\n",
-    "length": 145,
+    "length": 148,
     "changed": {
       "56": {
         "atoms": ["arrow", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "LineThickness": ["3.0", null, "350"],
-          "LineStyle": ["4-2", null, "351"]
+          "LineThickness": ["3.0", null, "353"],
+          "LineStyle": ["4-2", null, "354"]
         }
       },
       "57": {
@@ -17,69 +17,69 @@
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": [null, "black", "353"],
+          "BackGroundColor": [null, "black", "356"],
           "RoundCorner": ["25", null, "159"],
           "LineThickness": ["1.5", null, "160"],
-          "Padding": ["12", null, "344"],
+          "Padding": ["12", null, "347"],
           "Margin": ["10", null, "158"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram", "node"],
         "level": 1,
         "star": false,
         "values": {
-          "BackGroundColor": ["#ABCDEF", null, "345"]
+          "BackGroundColor": ["#ABCDEF", null, "348"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["leafNode", "mindmapDiagram", "node"],
         "level": 1,
         "star": false,
         "values": {
-          "FontColor": ["red", null, "346"],
-          "LineColor": ["#123456", null, "347"]
+          "FontColor": ["red", null, "349"],
+          "LineColor": ["#123456", null, "350"]
         }
       },
-      "140": {
+      "143": {
         "atoms": ["mindmapDiagram", "rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "LineThickness": ["3.0", null, "350"],
-          "LineStyle": ["4-2", null, "351"]
+          "LineThickness": ["3.0", null, "353"],
+          "LineStyle": ["4-2", null, "354"]
         }
       },
-      "141": {
+      "144": {
         "atoms": ["boxless", "mindmapDiagram"],
         "level": -1,
         "star": true,
         "values": {
-          "FontSize": ["18", null, "349"]
+          "FontSize": ["18", null, "352"]
         }
       },
-      "142": {
+      "145": {
         "atoms": ["mindmapDiagram", ".hot"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["pink", null, "348,stereo=1"]
+          "BackGroundColor": ["pink", null, "351,stereo=1"]
         }
       },
-      "143": {
+      "146": {
         "atoms": ["mindmapDiagram", ".cold"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["pink", null, "348,stereo=1"]
+          "BackGroundColor": ["pink", null, "351,stereo=1"]
         }
       },
-      "144": {
+      "147": {
         "atoms": ["mindmapDiagram"],
         "level": 2,
         "star": true,
         "values": {
-          "FontStyle": ["bold", null, "352"]
+          "FontStyle": ["bold", null, "355"]
         }
       }
     }
@@ -1544,7 +1544,7 @@
   },
   "authored-skinparam-then-style": {
     "source": "@startmindmap\nskinparam hyperlinkColor red\n<style>\nroot {\n  HyperLinkColor green\n}\n</style>\n* r\n@endmindmap\n",
-    "length": 138,
+    "length": 141,
     "changed": {
       "70": {
         "atoms": ["root"],
@@ -1560,7 +1560,7 @@
           "RoundCorner": ["0", null, "8"],
           "LineThickness": ["1.0", null, "10"],
           "DiagonalCorner": ["0", null, "9"],
-          "HyperLinkColor": ["green", null, "345"],
+          "HyperLinkColor": ["green", null, "348"],
           "HyperlinkUnderlineThickness": ["1", null, "3"],
           "LineColor": ["#181818", "#e7e7e7", "11"],
           "HorizontalAlignment": ["left", null, "7"]
@@ -1570,7 +1570,7 @@
   },
   "authored-stereo-space": {
     "source": "@startmindmap\n<style>\n.big stuff {\n  FontSize 20\n}\nmindmapDiagram {\n  .sel * {\n    LineColor orange\n  }\n  node, arrow {\n    MaximumWidth 80\n  }\n}\n</style>\n* r <<sel>>\n@endmindmap\n",
-    "length": 140,
+    "length": 143,
     "changed": {
       "56": {
         "atoms": ["arrow", "mindmapDiagram"],
@@ -1578,7 +1578,7 @@
         "star": false,
         "values": {
           "LineThickness": ["1.0", null, "161"],
-          "MaximumWidth": ["80", null, "346"]
+          "MaximumWidth": ["80", null, "349"]
         }
       },
       "57": {
@@ -1590,37 +1590,37 @@
           "LineThickness": ["1.5", null, "160"],
           "Padding": ["10", null, "157"],
           "Margin": ["10", null, "158"],
-          "MaximumWidth": ["80", null, "346"]
+          "MaximumWidth": ["80", null, "349"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram", ".sel"],
         "level": -1,
         "star": true,
         "values": {
-          "LineColor": ["orange", null, "345,stereo=1"]
+          "LineColor": ["orange", null, "348,stereo=1"]
         }
       },
-      "139": {
+      "142": {
         "atoms": [".big stuff"],
         "level": -1,
         "star": false,
         "values": {
-          "FontSize": ["20", null, "344,stereo=1"]
+          "FontSize": ["20", null, "347,stereo=1"]
         }
       }
     }
   },
   "authored-strictuml": {
     "source": "@startmindmap\n<style>\nelement {\n  Shadowing 4.0\n}\n</style>\nskinparam style strictuml\n* r\n@endmindmap\n",
-    "length": 138,
+    "length": 141,
     "changed": {
       "25": {
         "atoms": ["element"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0.0", null, "346"],
+          "Shadowing": ["0.0", null, "349"],
           "LineThickness": ["0.5", null, "54"]
         }
       },
@@ -1629,7 +1629,7 @@
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0.0", null, "345"],
+          "Shadowing": ["0.0", null, "348"],
           "FontName": ["SansSerif", null, "1"],
           "FontColor": ["black", "white", "4"],
           "FontSize": ["14", null, "5"],
@@ -1648,7 +1648,7 @@
   },
   "authored-style-then-skinparam": {
     "source": "@startmindmap\n<style>\nroot {\n  HyperLinkColor green\n}\n</style>\nskinparam hyperlinkColor red\n* r\n@endmindmap\n",
-    "length": 138,
+    "length": 141,
     "changed": {
       "70": {
         "atoms": ["root"],
@@ -1664,7 +1664,7 @@
           "RoundCorner": ["0", null, "8"],
           "LineThickness": ["1.0", null, "10"],
           "DiagonalCorner": ["0", null, "9"],
-          "HyperLinkColor": ["red", null, "345"],
+          "HyperLinkColor": ["red", null, "348"],
           "HyperlinkUnderlineThickness": ["1", null, "3"],
           "LineColor": ["#181818", "#e7e7e7", "11"],
           "HorizontalAlignment": ["left", null, "7"]
@@ -1674,70 +1674,70 @@
   },
   "corpus-cejije-94-xibi793": {
     "source": "@startmindmap\n<style>\n:depth(2) * {\n  FontColor red\n  BackGroundColor blue\n}\n</style>\n* r0\n** a\n*** a1\n**** a11\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [],
         "level": 2,
         "star": true,
         "values": {
-          "FontColor": ["red", null, "344"],
-          "BackGroundColor": ["blue", null, "345"]
+          "FontColor": ["red", null, "347"],
+          "BackGroundColor": ["blue", null, "348"]
         }
       }
     }
   },
   "corpus-colave-62-kuke565": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n    node {\n        BackgroundColor Red\n    }\n    .lol {\n        BackgroundColor Green\n    }\n}\n</style>\n* root\n** not root <<lol>>\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
       "57": {
         "atoms": ["mindmapDiagram", "node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["Red", null, "344"],
+          "BackGroundColor": ["Red", null, "347"],
           "RoundCorner": ["25", null, "159"],
           "LineThickness": ["1.5", null, "160"],
           "Padding": ["10", null, "157"],
           "Margin": ["10", null, "158"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram", ".lol"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["Green", null, "345,stereo=1"]
+          "BackGroundColor": ["Green", null, "348,stereo=1"]
         }
       }
     }
   },
   "corpus-cufaxi-14-cani934": {
     "source": "@startmindmap\nscale 1.5\n<style>\nmindmapDiagram {\n  document {\n  \tBackGroundColor blue\n  }\n  element {\n  \tBackGroundColor red\n  }\n}\n</style>\n* a\n** a11\n** a22\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["document", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["blue", null, "344"]
+          "BackGroundColor": ["blue", null, "347"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["element", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["red", null, "345"]
+          "BackGroundColor": ["red", null, "348"]
         }
       }
     }
   },
   "corpus-docige-13-jaka644": {
     "source": "@startmindmap\n\n\n<style>\nnode {\n    Padding 12\n    Margin 15\n    HorizontalAlignment center\n    LineColor blue\n    LineThickness 3.0\n    BackgroundColor gold\n    RoundCorner 40\n}\n\nrootNode {\n    LineStyle 8.0-3.0\n    LineColor red\n    BackgroundColor white\n    LineThickness 1.0\n    RoundCorner 0\n    Shadowing 0.0\n}\n\nleafNode {\n    LineColor gold\n    RoundCorner 0\n    Padding 3\n}\n\narrow {\n    LineStyle 4\n    LineThickness 0.5\n    LineColor green\n}\n</style>\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\ncaption caption\n\n@endmindmap",
-    "length": 141,
+    "length": 144,
     "changed": {
       "9": {
         "atoms": ["arrow"],
@@ -1746,345 +1746,345 @@
         "values": {
           "FontSize": ["13", null, "151"],
           "BackGroundColor": ["black", null, "153"],
-          "LineThickness": ["0.5", null, "361"],
-          "LineColor": ["green", null, "362"],
-          "LineStyle": ["4", null, "360"]
+          "LineThickness": ["0.5", null, "364"],
+          "LineColor": ["green", null, "365"],
+          "LineStyle": ["4", null, "363"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["leafNode"],
         "level": -1,
         "star": false,
         "values": {
-          "RoundCorner": ["0", null, "358"],
-          "LineColor": ["gold", null, "357"],
-          "Padding": ["3", null, "359"]
+          "RoundCorner": ["0", null, "361"],
+          "LineColor": ["gold", null, "360"],
+          "Padding": ["3", null, "362"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["gold", null, "349"],
-          "RoundCorner": ["40", null, "350"],
-          "LineThickness": ["3.0", null, "348"],
-          "LineColor": ["blue", null, "347"],
-          "Padding": ["12", null, "344"],
-          "Margin": ["15", null, "345"],
-          "HorizontalAlignment": ["center", null, "346"]
+          "BackGroundColor": ["gold", null, "352"],
+          "RoundCorner": ["40", null, "353"],
+          "LineThickness": ["3.0", null, "351"],
+          "LineColor": ["blue", null, "350"],
+          "Padding": ["12", null, "347"],
+          "Margin": ["15", null, "348"],
+          "HorizontalAlignment": ["center", null, "349"]
         }
       },
-      "140": {
+      "143": {
         "atoms": ["rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0.0", null, "356"],
-          "BackGroundColor": ["white", null, "353"],
-          "RoundCorner": ["0", null, "355"],
-          "LineThickness": ["1.0", null, "354"],
-          "LineColor": ["red", null, "352"],
-          "LineStyle": ["8.0-3.0", null, "351"]
+          "Shadowing": ["0.0", null, "359"],
+          "BackGroundColor": ["white", null, "356"],
+          "RoundCorner": ["0", null, "358"],
+          "LineThickness": ["1.0", null, "357"],
+          "LineColor": ["red", null, "355"],
+          "LineStyle": ["8.0-3.0", null, "354"]
         }
       }
     }
   },
   "corpus-dojilo-60-cufe274": {
     "source": "@startmindmap\nscale 1.5\n<style>\nmindmapDiagram {\n  BackGroundColor red\n  document {\n  \tBackGroundColor blue\n  }\n}\n</style>\n* a\n** a11\n** a22\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["red", null, "344"]
+          "BackGroundColor": ["red", null, "347"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["document", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["blue", null, "345"]
+          "BackGroundColor": ["blue", null, "348"]
         }
       }
     }
   },
   "corpus-ferume-00-vobi687": {
     "source": "@startmindmap\n<style>\n.s1 {\n  BackgroundColor #E74C3C\n}\n.s2 {\n  BackgroundColor #E74C3C\n}\n</style>\n\n* Mqwerty\\npoint\n** Qwerty\\npoint <<s1>>\n** Dummy\\npoint <<s2>>\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [".s1"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["#E74C3C", null, "344,stereo=1"]
+          "BackGroundColor": ["#E74C3C", null, "347,stereo=1"]
         }
       },
-      "139": {
+      "142": {
         "atoms": [".s2"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["#E74C3C", null, "345,stereo=1"]
+          "BackGroundColor": ["#E74C3C", null, "348,stereo=1"]
         }
       }
     }
   },
   "corpus-gafupu-88-xamo144": {
     "source": "@startmindmap\nscale 1.5\n<style>\nmindmapDiagram {\n  document {\n  \tBackGroundColor transparent\n  }\n  element {\n  \tBackGroundColor red\n  }\n}\n</style>\n* a\n** a11\n** a22\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["document", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["transparent", null, "344"]
+          "BackGroundColor": ["transparent", null, "347"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["element", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["red", null, "345"]
+          "BackGroundColor": ["red", null, "348"]
         }
       }
     }
   },
   "corpus-gageno-43-kofi317": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n  BackGroundColor transparent\n}\n</style>\n* a\n** a1\n** a2\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["transparent", null, "344"]
+          "BackGroundColor": ["transparent", null, "347"]
         }
       }
     }
   },
   "corpus-galiro-74-tocu638": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n  FontColor blue\n  FontStyle bold  \n  FontSize 13\n\n  node {\n  BackGroundColor palegreen\n  LineThickness 1.0\n  }\n  \n  boxless {\n\t  FontColor green\n\t  FontStyle italic \n      MaximumWidth 40\n  }\n  \n  leafNode {\n\t  FontSize 9\n  }\n\n  rootNode {\n\t  BackGroundColor yellow\n  }\n}\n</style>\n+ the partner workpackage\n++ blue\n+++ blue workpackage\n+++_ blue boxless workpackage \n++ red\n+++ red workpackage\n+++_ red boxless workpackage\n\n@endmindmap",
-    "length": 142,
+    "length": 145,
     "changed": {
       "57": {
         "atoms": ["mindmapDiagram", "node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["palegreen", null, "347"],
+          "BackGroundColor": ["palegreen", null, "350"],
           "RoundCorner": ["25", null, "159"],
-          "LineThickness": ["1.0", null, "348"],
+          "LineThickness": ["1.0", null, "351"],
           "Padding": ["10", null, "157"],
           "Margin": ["10", null, "158"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["blue", null, "344"],
-          "FontSize": ["13", null, "346"],
-          "FontStyle": ["bold", null, "345"]
+          "FontColor": ["blue", null, "347"],
+          "FontSize": ["13", null, "349"],
+          "FontStyle": ["bold", null, "348"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["boxless", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["green", null, "349"],
-          "FontStyle": ["italic", null, "350"],
-          "MaximumWidth": ["40", null, "351"]
+          "FontColor": ["green", null, "352"],
+          "FontStyle": ["italic", null, "353"],
+          "MaximumWidth": ["40", null, "354"]
         }
       },
-      "140": {
+      "143": {
         "atoms": ["leafNode", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "FontSize": ["9", null, "352"]
+          "FontSize": ["9", null, "355"]
         }
       },
-      "141": {
+      "144": {
         "atoms": ["mindmapDiagram", "rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["yellow", null, "353"]
+          "BackGroundColor": ["yellow", null, "356"]
         }
       }
     }
   },
   "corpus-govunu-72-kicu781": {
     "source": "@startmindmap\n<style>\nmindmapDiagram, wbsDiagram {\n  root {\n    BackgroundColor yellow\n    FontColor blue\n    LineColor red\n    LineThickness 1\n    Margin 10\n    Padding 6\n    Shadowing 0.0\n  }\n  element {\n    BackgroundColor white\n    LineThickness 1\n  }\n}\n</style>\n\n* Business Process Modelling WBS\n** Launch the project\n*** Complete Stakeholder Research\n*** Initial Implementation Plan\n** Design phase\n*** Model of AsIs Processes Completed\n**** Model of AsIs Processes Completed1\n**** Model of AsIs Processes Completed2\n*** Measure AsIs performance metrics\n*** Identify Quick Wins\n** Complete innovate phase\n@endmindmap",
-    "length": 142,
+    "length": 145,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["element", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["white", null, "351"],
-          "LineThickness": ["1", null, "352"]
+          "BackGroundColor": ["white", null, "354"],
+          "LineThickness": ["1", null, "355"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["mindmapDiagram", "root"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0.0", null, "350"],
-          "FontColor": ["blue", null, "345"],
-          "BackGroundColor": ["yellow", null, "344"],
-          "LineThickness": ["1", null, "347"],
-          "LineColor": ["red", null, "346"],
-          "Padding": ["6", null, "349"],
-          "Margin": ["10", null, "348"]
+          "Shadowing": ["0.0", null, "353"],
+          "FontColor": ["blue", null, "348"],
+          "BackGroundColor": ["yellow", null, "347"],
+          "LineThickness": ["1", null, "350"],
+          "LineColor": ["red", null, "349"],
+          "Padding": ["6", null, "352"],
+          "Margin": ["10", null, "351"]
         }
       },
-      "140": {
+      "143": {
         "atoms": ["element", "wbsDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["white", null, "351"],
-          "LineThickness": ["1", null, "352"]
+          "BackGroundColor": ["white", null, "354"],
+          "LineThickness": ["1", null, "355"]
         }
       },
-      "141": {
+      "144": {
         "atoms": ["root", "wbsDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0.0", null, "350"],
-          "FontColor": ["blue", null, "345"],
-          "BackGroundColor": ["yellow", null, "344"],
-          "LineThickness": ["1", null, "347"],
-          "LineColor": ["red", null, "346"],
-          "Padding": ["6", null, "349"],
-          "Margin": ["10", null, "348"]
+          "Shadowing": ["0.0", null, "353"],
+          "FontColor": ["blue", null, "348"],
+          "BackGroundColor": ["yellow", null, "347"],
+          "LineThickness": ["1", null, "350"],
+          "LineColor": ["red", null, "349"],
+          "Padding": ["6", null, "352"],
+          "Margin": ["10", null, "351"]
         }
       }
     }
   },
   "corpus-jebini-99-lisu010": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n  .myStyle * {\n    BackGroundColor lightblue\n    LineColor lightblue\n  }\n}\n</style>\n* root\n** node 1 <<myStyle>>\n*** subNode 1\n*** subNode 2\n**** subSubNode\n\n** node 2\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram", ".mystyle"],
         "level": -1,
         "star": true,
         "values": {
-          "BackGroundColor": ["lightblue", null, "344,stereo=1"],
-          "LineColor": ["lightblue", null, "345,stereo=1"]
+          "BackGroundColor": ["lightblue", null, "347,stereo=1"],
+          "LineColor": ["lightblue", null, "348,stereo=1"]
         }
       }
     }
   },
   "corpus-jogetu-97-culi829": {
     "source": "@startmindmap\n<style>\nrootNode {\n    FontName 黑体\n    FontStyle bold\n    FontSize 18\n    LineStyle 8.0-3.0\n    LineColor red\n    BackgroundColor orange\n    LineThickness 1.0\n    RoundCorner 0\n    Shadowing 0.5\n    HorizontalAlignment Center\n}\n</style>\n* root node\n** some first level node\n*** second level node\n*** another second level node\n** another first level node\n* another root node\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0.5", null, "352"],
-          "FontName": ["黑体", null, "344"],
-          "FontSize": ["18", null, "346"],
-          "FontStyle": ["bold", null, "345"],
-          "BackGroundColor": ["orange", null, "349"],
-          "RoundCorner": ["0", null, "351"],
-          "LineThickness": ["1.0", null, "350"],
-          "LineColor": ["red", null, "348"],
-          "LineStyle": ["8.0-3.0", null, "347"],
-          "HorizontalAlignment": ["Center", null, "353"]
+          "Shadowing": ["0.5", null, "355"],
+          "FontName": ["黑体", null, "347"],
+          "FontSize": ["18", null, "349"],
+          "FontStyle": ["bold", null, "348"],
+          "BackGroundColor": ["orange", null, "352"],
+          "RoundCorner": ["0", null, "354"],
+          "LineThickness": ["1.0", null, "353"],
+          "LineColor": ["red", null, "351"],
+          "LineStyle": ["8.0-3.0", null, "350"],
+          "HorizontalAlignment": ["Center", null, "356"]
         }
       }
     }
   },
   "corpus-kelome-99-naso291": {
     "source": "@startmindmap\n<style>\nnode {\nMaximumWidth 300\n}\n</style>\n\n* Bidouille\n** Qwant\n*** https://www.qwant.com/?r=FR&sr=fr&l=fr_fr&h=0&s=0&a=1&b=1&hc=1&smartNews=1&smartVideos=1&smartSocial=1&theme=0&i=1&client=brz-vivaldi&q=%s\n*** [[https://www.qwant.com/?r=FR&sr=fr&l=fr_fr&h=0&s=0&a=1&b=1&hc=1&smartNews=1&smartVideos=1&smartSocial=1&theme=0&i=1&client=brz-vivaldi&q=%s]]\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "MaximumWidth": ["300", null, "344"]
+          "MaximumWidth": ["300", null, "347"]
         }
       }
     }
   },
   "corpus-kijafe-43-tati619": {
     "source": "@startmindmap\n<style>\n.test {\n  LineColor blue\n  BackgroundColor lightCyan\n  LineThickness 1.0\n  ArrowThickness 0.5\n  FontName Arial Narrow\n  FontColor green\n  FontSize 11\n  FontStyle bold\n}\n</style>\n* a \n** b\n** <<test9>>:b(Not yet ;-));\n**: c\n(OK); <<test>>\n** d (OK) <<test>>\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [".test"],
         "level": -1,
         "star": false,
         "values": {
-          "FontName": ["Arial Narrow", null, "347,stereo=1"],
-          "FontColor": ["green", null, "348,stereo=1"],
-          "FontSize": ["11", null, "349,stereo=1"],
-          "FontStyle": ["bold", null, "350,stereo=1"],
-          "BackGroundColor": ["lightCyan", null, "345,stereo=1"],
-          "LineThickness": ["1.0", null, "346,stereo=1"],
-          "LineColor": ["blue", null, "344,stereo=1"]
+          "FontName": ["Arial Narrow", null, "350,stereo=1"],
+          "FontColor": ["green", null, "351,stereo=1"],
+          "FontSize": ["11", null, "352,stereo=1"],
+          "FontStyle": ["bold", null, "353,stereo=1"],
+          "BackGroundColor": ["lightCyan", null, "348,stereo=1"],
+          "LineThickness": ["1.0", null, "349,stereo=1"],
+          "LineColor": ["blue", null, "347,stereo=1"]
         }
       }
     }
   },
   "corpus-kixuba-47-texi176": {
     "source": "@startmindmap\n\n\n<style>\nnode {\n    Padding 0\n    HorizontalAlignment center\n    LineColor blue\n    LineThickness 3.0\n    BackgroundColor gold\n    RoundCorner 40\n}\n\n</style>\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\ncaption caption\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["gold", null, "348"],
-          "RoundCorner": ["40", null, "349"],
-          "LineThickness": ["3.0", null, "347"],
-          "LineColor": ["blue", null, "346"],
-          "Padding": ["0", null, "344"],
-          "HorizontalAlignment": ["center", null, "345"]
+          "BackGroundColor": ["gold", null, "351"],
+          "RoundCorner": ["40", null, "352"],
+          "LineThickness": ["3.0", null, "350"],
+          "LineColor": ["blue", null, "349"],
+          "Padding": ["0", null, "347"],
+          "HorizontalAlignment": ["center", null, "348"]
         }
       }
     }
   },
   "corpus-lomobo-90-tacu965": {
     "source": "@startmindmap\n\n<style>\nnode {\n    HorizontalAlignment right\n    MinimumWidth 300\n}\n</style>\n* Hi\n** some\n** short\n** ideas\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "MinimumWidth": ["300", null, "345"],
-          "HorizontalAlignment": ["right", null, "344"]
+          "MinimumWidth": ["300", null, "348"],
+          "HorizontalAlignment": ["right", null, "347"]
         }
       }
     }
   },
   "corpus-lovono-00-desa891": {
     "source": "@startmindmap\ntop to bottom direction\n<style>\nnode {\n    HorizontalAlignment center\n    LineColor blue\n    LineThickness 3.0\n    BackgroundColor gold\n}\n\narrow {\n    LineThickness 0.5\n    LineColor red\n}\n\ncaption {\n  HorizontalAlignment center\n}\n</style>\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\ncaption caption\n\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
       "9": {
         "atoms": ["arrow"],
@@ -2093,350 +2093,350 @@
         "values": {
           "FontSize": ["13", null, "151"],
           "BackGroundColor": ["black", null, "153"],
-          "LineThickness": ["0.5", null, "348"],
-          "LineColor": ["red", null, "349"]
+          "LineThickness": ["0.5", null, "351"],
+          "LineColor": ["red", null, "352"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["caption"],
         "level": -1,
         "star": false,
         "values": {
-          "HorizontalAlignment": ["center", null, "350"]
+          "HorizontalAlignment": ["center", null, "353"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["gold", null, "347"],
-          "LineThickness": ["3.0", null, "346"],
-          "LineColor": ["blue", null, "345"],
-          "HorizontalAlignment": ["center", null, "344"]
+          "BackGroundColor": ["gold", null, "350"],
+          "LineThickness": ["3.0", null, "349"],
+          "LineColor": ["blue", null, "348"],
+          "HorizontalAlignment": ["center", null, "347"]
         }
       }
     }
   },
   "corpus-melicu-94-kuku736": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n    node {\n        BackgroundColor lightGreen\n    }\n    :depth(1) {\n      BackGroundColor white\n    }\n}\n</style>\n* Linux\n** NixOS\n** Debian\n*** Ubuntu\n**** Linux Mint\n**** Kubuntu\n**** Lubuntu\n**** KDE Neon\n*** SolydXKxxxxxx\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
       "57": {
         "atoms": ["mindmapDiagram", "node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["lightGreen", null, "344"],
+          "BackGroundColor": ["lightGreen", null, "347"],
           "RoundCorner": ["25", null, "159"],
           "LineThickness": ["1.5", null, "160"],
           "Padding": ["10", null, "157"],
           "Margin": ["10", null, "158"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram"],
         "level": 1,
         "star": false,
         "values": {
-          "BackGroundColor": ["white", null, "345"]
+          "BackGroundColor": ["white", null, "348"]
         }
       }
     }
   },
   "corpus-mikivo-30-cepi007": {
     "source": "@startmindmap\n<style>\n.b * {linecolor blue}\n.r * {linecolor red}\n</style>\n\n* Root\n** Blue <<b>>\n*** B1\n*** B2\n** Red <<r>>\n*** R1\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [".b"],
         "level": -1,
         "star": true,
         "values": {
-          "LineColor": ["blue", null, "344,stereo=1"]
+          "LineColor": ["blue", null, "347,stereo=1"]
         }
       },
-      "139": {
+      "142": {
         "atoms": [".r"],
         "level": -1,
         "star": true,
         "values": {
-          "LineColor": ["red", null, "345,stereo=1"]
+          "LineColor": ["red", null, "348,stereo=1"]
         }
       }
     }
   },
   "corpus-mugozi-44-xibu600": {
     "source": "@startmindmap\n\n<style>\nnode {\n    HorizontalAlignment right\n    MinimumWidth 300\n}\n</style>\n* Hi\n** some\n** short but nice\n** ideas\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "MinimumWidth": ["300", null, "345"],
-          "HorizontalAlignment": ["right", null, "344"]
+          "MinimumWidth": ["300", null, "348"],
+          "HorizontalAlignment": ["right", null, "347"]
         }
       }
     }
   },
   "corpus-muleji-62-gevo561": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n    boxless {\n        FontColor darkgreen\n        FontSize 30\n    }\n}\n</style>\n*_ root\n** a1\n***_ a2\n**_ b1\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["boxless", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["darkgreen", null, "344"],
-          "FontSize": ["30", null, "345"]
+          "FontColor": ["darkgreen", null, "347"],
+          "FontSize": ["30", null, "348"]
         }
       }
     }
   },
   "corpus-noleko-05-maju508": {
     "source": "@startmindmap\n\n<style>\nnode {\n    HorizontalAlignment right\n}\n</style>\n* Hi\n** some\n** short but nice\n** ideas\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "HorizontalAlignment": ["right", null, "344"]
+          "HorizontalAlignment": ["right", null, "347"]
         }
       }
     }
   },
   "corpus-nufibe-93-litu124": {
     "source": "@startmindmap\n\n<style>\nnode {\n  Padding 2\n  Margin 30\n}\n</style>\n\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\ncaption caption\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "Padding": ["2", null, "344"],
-          "Margin": ["30", null, "345"]
+          "Padding": ["2", null, "347"],
+          "Margin": ["30", null, "348"]
         }
       }
     }
   },
   "corpus-pebonu-12-sana537": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n  .myStyle {\n    BackGroundColor lightblue\n    LineColor lightblue\n  }\n}\n</style>\n* root\n** node 1 <<myStyle>>\n*** subNode 1\n*** subNode 2\n**** subSubNode\n\n** node 2\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram", ".mystyle"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["lightblue", null, "344,stereo=1"],
-          "LineColor": ["lightblue", null, "345,stereo=1"]
+          "BackGroundColor": ["lightblue", null, "347,stereo=1"],
+          "LineColor": ["lightblue", null, "348,stereo=1"]
         }
       }
     }
   },
   "corpus-pesope-57-micu861": {
     "source": "@startmindmap\n\n<style>\nnode {\n    MinimumWidth 300\n}\n</style>\n* Hi\n** some\n** short but nice\n** ideas\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "MinimumWidth": ["300", null, "344"]
+          "MinimumWidth": ["300", null, "347"]
         }
       }
     }
   },
   "corpus-petoda-11-duza898": {
     "source": "@startmindmap\n\n<style>\nmindmapDiagram {\n  node {\n    Padding 5\n    Margin 15\n    BackGroundColor white\n  }\n  rootNode {\n    Padding 15\n    FontStyle Italic\n    BackGroundColor green\n  }\n  leafNode {\n    Padding 1\n    BackGroundColor yellow\n    FontColor blue\n    FontSize 15\n  }\n}\n</style>\n* World\n** America\n*** Canada\n*** Mexico\n*** USA\n<style>\n  node {\n    BackGroundColor lightBlue\n  }\n</style>\n** Europe\n*** England\n*** Germany\n*** Spain\n@endmindmap",
-    "length": 141,
+    "length": 144,
     "changed": {
       "57": {
         "atoms": ["mindmapDiagram", "node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["white", null, "346"],
+          "BackGroundColor": ["white", null, "349"],
           "RoundCorner": ["25", null, "159"],
           "LineThickness": ["1.5", null, "160"],
-          "Padding": ["5", null, "344"],
-          "Margin": ["15", null, "345"]
+          "Padding": ["5", null, "347"],
+          "Margin": ["15", null, "348"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["leafNode", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["blue", null, "352"],
-          "FontSize": ["15", null, "353"],
-          "BackGroundColor": ["yellow", null, "351"],
-          "Padding": ["1", null, "350"]
+          "FontColor": ["blue", null, "355"],
+          "FontSize": ["15", null, "356"],
+          "BackGroundColor": ["yellow", null, "354"],
+          "Padding": ["1", null, "353"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["mindmapDiagram", "rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "FontStyle": ["Italic", null, "348"],
-          "BackGroundColor": ["green", null, "349"],
-          "Padding": ["15", null, "347"]
+          "FontStyle": ["Italic", null, "351"],
+          "BackGroundColor": ["green", null, "352"],
+          "Padding": ["15", null, "350"]
         }
       },
-      "140": {
+      "143": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["lightBlue", null, "354"]
+          "BackGroundColor": ["lightBlue", null, "357"]
         }
       }
     }
   },
   "corpus-picipa-74-musu968": {
     "source": "@startmindmap\n<style>\n:depth(3) * {\n  FontColor blue\n  LineColor transparent\n  BackGroundColor transparent\n  Padding 2\n}\n</style>\n* r0\n** a\n*** a1\n**** a11\n*** a2\n**** a21\n***** <color:red>a211\n****** a211\n** b\n*** b1\n**** b11\n**** b12\n*** b2\n** c\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [],
         "level": 3,
         "star": true,
         "values": {
-          "FontColor": ["blue", null, "344"],
-          "BackGroundColor": ["transparent", null, "346"],
-          "LineColor": ["transparent", null, "345"],
-          "Padding": ["2", null, "347"]
+          "FontColor": ["blue", null, "347"],
+          "BackGroundColor": ["transparent", null, "349"],
+          "LineColor": ["transparent", null, "348"],
+          "Padding": ["2", null, "350"]
         }
       }
     }
   },
   "corpus-pofimu-70-xoba026": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n  FontColor blue\n  FontStyle bold  \n  FontSize 13\n\nnode {\n  BackGroundColor palegreen\n  LineThickness 1.0\n}\n  .red {\n    FontColor red\n    FontStyle bold  \n    FontSize 13\n    MaximumWidth 40\n  }\n}\n</style>\n+ the partner workpackage\n++ blue\n+++ blue workpackage\n+++_ blue boxless workpackage \n++ red <<red>>\n+++ red workpackage <<red>>\n+++_ red boxless workpackage <<red>>\n\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
       "57": {
         "atoms": ["mindmapDiagram", "node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["palegreen", null, "347"],
+          "BackGroundColor": ["palegreen", null, "350"],
           "RoundCorner": ["25", null, "159"],
-          "LineThickness": ["1.0", null, "348"],
+          "LineThickness": ["1.0", null, "351"],
           "Padding": ["10", null, "157"],
           "Margin": ["10", null, "158"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["blue", null, "344"],
-          "FontSize": ["13", null, "346"],
-          "FontStyle": ["bold", null, "345"]
+          "FontColor": ["blue", null, "347"],
+          "FontSize": ["13", null, "349"],
+          "FontStyle": ["bold", null, "348"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["mindmapDiagram", ".red"],
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["red", null, "349,stereo=1"],
-          "FontSize": ["13", null, "351,stereo=1"],
-          "FontStyle": ["bold", null, "350,stereo=1"],
-          "MaximumWidth": ["40", null, "352,stereo=1"]
+          "FontColor": ["red", null, "352,stereo=1"],
+          "FontSize": ["13", null, "354,stereo=1"],
+          "FontStyle": ["bold", null, "353,stereo=1"],
+          "MaximumWidth": ["40", null, "355,stereo=1"]
         }
       }
     }
   },
   "corpus-racizo-58-jajo565": {
     "source": "@startmindmap\n<style>\nleafNode {\n  FontSize 12\n}\n</style>\n* Bidouille\n** https://www.qwant.com/?r=FR&sr=fr&l=fr_fr&h=0&s=0&a=1&b=1&hc=1&smartNews=1&smartVideos=1&smartSocial=1&theme=0&i=1&client=brz-vivaldi&q=%s\n*** https://www.qwant.com/?r=FR&sr=fr&l=fr_fr&h=0&s=0&a=1&b=1&hc=1&smartNews=1&smartVideos=1&smartSocial=1&theme=0&i=1&client=brz-vivaldi&q=%s\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["leafNode"],
         "level": -1,
         "star": false,
         "values": {
-          "FontSize": ["12", null, "344"]
+          "FontSize": ["12", null, "347"]
         }
       }
     }
   },
   "corpus-renopo-92-xipi220": {
     "source": "@startmindmap\n\n\n<style>\nnode {\n    Padding 6\n    HorizontalAlignment center\n    LineColor blue\n    LineThickness 3.0\n    BackgroundColor gold\n    RoundCorner 40\n}\n\n</style>\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\ncaption caption\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["gold", null, "348"],
-          "RoundCorner": ["40", null, "349"],
-          "LineThickness": ["3.0", null, "347"],
-          "LineColor": ["blue", null, "346"],
-          "Padding": ["6", null, "344"],
-          "HorizontalAlignment": ["center", null, "345"]
+          "BackGroundColor": ["gold", null, "351"],
+          "RoundCorner": ["40", null, "352"],
+          "LineThickness": ["3.0", null, "350"],
+          "LineColor": ["blue", null, "349"],
+          "Padding": ["6", null, "347"],
+          "HorizontalAlignment": ["center", null, "348"]
         }
       }
     }
   },
   "corpus-rixudo-24-teru887": {
     "source": "@startmindmap\n<style>\nrootNode {\n    HorizontalAlignment Center\n}\n</style>\n* root node\n* another root node\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "HorizontalAlignment": ["Center", null, "344"]
+          "HorizontalAlignment": ["Center", null, "347"]
         }
       }
     }
   },
   "corpus-rupule-31-tage102": {
     "source": "@startmindmap\n<style>\n.green {\n  BackgroundColor lightgreen\n}\n.pink {\n  BackgroundColor pink\n}\n.dotted {\n  LineStyle 10\n}\n</style>\n* Colors\n** Green <<green>>\n** Pink <<pink>>\n** Dotted  <<dotted>>\n** pink + dotted \\n(KO on 1.2024.6)<<pink>> <<dotted>>\n@endmindmap",
-    "length": 141,
+    "length": 144,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [".green"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["lightgreen", null, "344,stereo=1"]
+          "BackGroundColor": ["lightgreen", null, "347,stereo=1"]
         }
       },
-      "139": {
+      "142": {
         "atoms": [".pink"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["pink", null, "345,stereo=1"]
+          "BackGroundColor": ["pink", null, "348,stereo=1"]
         }
       },
-      "140": {
+      "143": {
         "atoms": [".dotted"],
         "level": -1,
         "star": false,
         "values": {
-          "LineStyle": ["10", null, "346,stereo=1"]
+          "LineStyle": ["10", null, "349,stereo=1"]
         }
       }
     }
   },
   "corpus-sajeji-86-piga774": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n  node {\n    FontColor #2FA4E7\n    LineColor #2FA4E7\n    BackGroundColor transparent\n  }\n  arrow {\n    LineColor #2FA4E7\n  }\n}\n</style>\n\n* a\n** b\n*** c\n@endmindmap",
-    "length": 138,
+    "length": 141,
     "changed": {
       "56": {
         "atoms": ["arrow", "mindmapDiagram"],
@@ -2444,7 +2444,7 @@
         "star": false,
         "values": {
           "LineThickness": ["1.0", null, "161"],
-          "LineColor": ["#2FA4E7", null, "347"]
+          "LineColor": ["#2FA4E7", null, "350"]
         }
       },
       "57": {
@@ -2452,11 +2452,11 @@
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["#2FA4E7", null, "344"],
-          "BackGroundColor": ["transparent", null, "346"],
+          "FontColor": ["#2FA4E7", null, "347"],
+          "BackGroundColor": ["transparent", null, "349"],
           "RoundCorner": ["25", null, "159"],
           "LineThickness": ["1.5", null, "160"],
-          "LineColor": ["#2FA4E7", null, "345"],
+          "LineColor": ["#2FA4E7", null, "348"],
           "Padding": ["10", null, "157"],
           "Margin": ["10", null, "158"]
         }
@@ -2465,7 +2465,7 @@
   },
   "corpus-sogixu-03-rixu603": {
     "source": "@startmindmap\n\n\n<style>\nnode {\n    Padding 12\n    Margin 3\n    HorizontalAlignment center\n    LineColor blue\n    LineThickness 3.0\n    BackgroundColor gold\n    RoundCorner 40\n    MaximumWidth 100\n}\n\nrootNode {\n    LineStyle 8.0-3.0\n    LineColor red\n    BackgroundColor white\n    LineThickness 1.0\n    RoundCorner 0\n    Shadowing 0.0\n}\n\nleafNode {\n    LineColor gold\n    RoundCorner 0\n    Padding 3\n}\n\narrow {\n    LineStyle 4\n    LineThickness 0.5\n    LineColor green\n}\n</style>\n\n* Hi =)\n\t* sometimes i have node in wich i want to write a long text\n\t\t* this results in really huge diagram\n\t\t\t* of course, i can explicit split with a\\nnew line\n\t\t\t* but it could be cool if PlantUML was able to split long lines, maybe with an option who specify the maximum width of a node\n\n@endmindmap",
-    "length": 141,
+    "length": 144,
     "changed": {
       "9": {
         "atoms": ["arrow"],
@@ -2474,61 +2474,61 @@
         "values": {
           "FontSize": ["13", null, "151"],
           "BackGroundColor": ["black", null, "153"],
-          "LineThickness": ["0.5", null, "362"],
-          "LineColor": ["green", null, "363"],
-          "LineStyle": ["4", null, "361"]
+          "LineThickness": ["0.5", null, "365"],
+          "LineColor": ["green", null, "366"],
+          "LineStyle": ["4", null, "364"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["leafNode"],
         "level": -1,
         "star": false,
         "values": {
-          "RoundCorner": ["0", null, "359"],
-          "LineColor": ["gold", null, "358"],
-          "Padding": ["3", null, "360"]
+          "RoundCorner": ["0", null, "362"],
+          "LineColor": ["gold", null, "361"],
+          "Padding": ["3", null, "363"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["gold", null, "349"],
-          "RoundCorner": ["40", null, "350"],
-          "LineThickness": ["3.0", null, "348"],
-          "LineColor": ["blue", null, "347"],
-          "Padding": ["12", null, "344"],
-          "Margin": ["3", null, "345"],
-          "MaximumWidth": ["100", null, "351"],
-          "HorizontalAlignment": ["center", null, "346"]
+          "BackGroundColor": ["gold", null, "352"],
+          "RoundCorner": ["40", null, "353"],
+          "LineThickness": ["3.0", null, "351"],
+          "LineColor": ["blue", null, "350"],
+          "Padding": ["12", null, "347"],
+          "Margin": ["3", null, "348"],
+          "MaximumWidth": ["100", null, "354"],
+          "HorizontalAlignment": ["center", null, "349"]
         }
       },
-      "140": {
+      "143": {
         "atoms": ["rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0.0", null, "357"],
-          "BackGroundColor": ["white", null, "354"],
-          "RoundCorner": ["0", null, "356"],
-          "LineThickness": ["1.0", null, "355"],
-          "LineColor": ["red", null, "353"],
-          "LineStyle": ["8.0-3.0", null, "352"]
+          "Shadowing": ["0.0", null, "360"],
+          "BackGroundColor": ["white", null, "357"],
+          "RoundCorner": ["0", null, "359"],
+          "LineThickness": ["1.0", null, "358"],
+          "LineColor": ["red", null, "356"],
+          "LineStyle": ["8.0-3.0", null, "355"]
         }
       }
     }
   },
   "corpus-somife-42-levu771": {
     "source": "@startmindmap\n\n<style>\nmindmapDiagram {\n  node {\n    BackgroundColor white\n  }\n}\n</style>\n* Hi\n<style>\nmindmapDiagram {\n  node {\n    BackgroundColor yellow\n  }\n}\n</style>\n** some\n** short\n** ideas\n\n@endmindmap",
-    "length": 138,
+    "length": 141,
     "changed": {
       "57": {
         "atoms": ["mindmapDiagram", "node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["yellow", null, "345"],
+          "BackGroundColor": ["yellow", null, "348"],
           "RoundCorner": ["25", null, "159"],
           "LineThickness": ["1.5", null, "160"],
           "Padding": ["10", null, "157"],
@@ -2539,139 +2539,139 @@
   },
   "corpus-susipa-95-tedu015": {
     "source": "@startmindmap\n<style>\nnode {\n    MaximumWidth 300\n}\n\nfirstNode {\n\tFontSize 50\n}\n\nleafNode {\n}\n\narrow {\n}\n</style>\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "MaximumWidth": ["300", null, "344"]
+          "MaximumWidth": ["300", null, "347"]
         }
       },
-      "139": {
+      "142": {
         "atoms": [".firstnode"],
         "level": -1,
         "star": false,
         "values": {
-          "FontSize": ["50", null, "345,stereo=1"]
+          "FontSize": ["50", null, "348,stereo=1"]
         }
       }
     }
   },
   "corpus-taraxo-09-xalu713": {
     "source": "@startmindmap\n\n\n<style>\ncaption {\n    Padding 1\n    Margin 15\n    HorizontalAlignment left\n    LineColor blue\n    LineThickness 3.0\n    BackgroundColor gold\n    RoundCorner 40\n}\n</style>\n\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\ncaption caption\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["caption"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["gold", null, "349"],
-          "RoundCorner": ["40", null, "350"],
-          "LineThickness": ["3.0", null, "348"],
-          "LineColor": ["blue", null, "347"],
-          "Padding": ["1", null, "344"],
-          "Margin": ["15", null, "345"],
-          "HorizontalAlignment": ["left", null, "346"]
+          "BackGroundColor": ["gold", null, "352"],
+          "RoundCorner": ["40", null, "353"],
+          "LineThickness": ["3.0", null, "351"],
+          "LineColor": ["blue", null, "350"],
+          "Padding": ["1", null, "347"],
+          "Margin": ["15", null, "348"],
+          "HorizontalAlignment": ["left", null, "349"]
         }
       }
     }
   },
   "corpus-tojora-67-taku662": {
     "source": "@startmindmap\n<style>\nmindMapDiagram {\n  shadowing 0\n  BackGroundColor transparent\n}\n</style>\n\n* Debian\n** Ubuntu\n*** Linux Mint\n*** Kubuntu\n*** Lubuntu\n*** KDE Neon\n** LMDE\n** SolydXK\n** SteamOS\n** Raspbian with a very long name\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0", null, "344"],
-          "BackGroundColor": ["transparent", null, "345"]
+          "Shadowing": ["0", null, "347"],
+          "BackGroundColor": ["transparent", null, "348"]
         }
       }
     }
   },
   "corpus-vacofo-66-puno159": {
     "source": "@startmindmap\n<style>\n  mindmapDiagram {\n  Scale 10\n  LineColor Black\n   node {\n    FontName Roboto\n    Padding 5\n    Margin 15\n   ' RoundCorner 11\n    LineColor black\n    BackgroundColor #cc33cc-#0c33ac\n    FontColor white\n    LineStyle 0\n    LineThickness 1\n    DiagonalCorner 50\n  }\n  rootNode {\n   Padding 10\n   FontStyle  Italic\n}\n  leafNode {\n    Padding 7\n }\n  .n1 {\n    BackgroundColor white\n    FontStyle  Bold\n    FontColor black\n    Shadowing 0\n  }\n}\n</style>\n* Class Templates\n** foo <<n1>>\n**:template typename T1\nclass cname{\nvoid f1()\n...\n}; <<n1>>\n**:template typename T2\nclass cname{\nvoid f2()\n...\n};\n@endmindmap",
-    "length": 142,
+    "length": 145,
     "changed": {
       "57": {
         "atoms": ["mindmapDiagram", "node"],
         "level": -1,
         "star": false,
         "values": {
-          "FontName": ["Roboto", null, "345"],
-          "FontColor": ["white", null, "350"],
-          "BackGroundColor": ["#cc33cc-#0c33ac", null, "349"],
+          "FontName": ["Roboto", null, "348"],
+          "FontColor": ["white", null, "353"],
+          "BackGroundColor": ["#cc33cc-#0c33ac", null, "352"],
           "RoundCorner": ["25", null, "159"],
-          "LineThickness": ["1", null, "352"],
-          "DiagonalCorner": ["50", null, "353"],
-          "LineColor": ["black", null, "348"],
-          "LineStyle": ["0", null, "351"],
-          "Padding": ["5", null, "346"],
-          "Margin": ["15", null, "347"]
+          "LineThickness": ["1", null, "355"],
+          "DiagonalCorner": ["50", null, "356"],
+          "LineColor": ["black", null, "351"],
+          "LineStyle": ["0", null, "354"],
+          "Padding": ["5", null, "349"],
+          "Margin": ["15", null, "350"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "LineColor": ["Black", null, "344"]
+          "LineColor": ["Black", null, "347"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["leafNode", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "Padding": ["7", null, "356"]
+          "Padding": ["7", null, "359"]
         }
       },
-      "140": {
+      "143": {
         "atoms": ["mindmapDiagram", "rootNode"],
         "level": -1,
         "star": false,
         "values": {
-          "FontStyle": ["Italic", null, "355"],
-          "Padding": ["10", null, "354"]
+          "FontStyle": ["Italic", null, "358"],
+          "Padding": ["10", null, "357"]
         }
       },
-      "141": {
+      "144": {
         "atoms": ["mindmapDiagram", ".n1"],
         "level": -1,
         "star": false,
         "values": {
-          "Shadowing": ["0", null, "360,stereo=1"],
-          "FontColor": ["black", null, "359,stereo=1"],
-          "FontStyle": ["Bold", null, "358,stereo=1"],
-          "BackGroundColor": ["white", null, "357,stereo=1"]
+          "Shadowing": ["0", null, "363,stereo=1"],
+          "FontColor": ["black", null, "362,stereo=1"],
+          "FontStyle": ["Bold", null, "361,stereo=1"],
+          "BackGroundColor": ["white", null, "360,stereo=1"]
         }
       }
     }
   },
   "corpus-vinuji-50-mife349": {
     "source": "@startmindmap\n<style>\n.mexicoStyle * {\n     BackgroundColor lightblue\n     FontColor Blue\n     RoundCorner 10\n}\n</style>\n* World\n** America\n*** Canada\n*** Mexico <<mexicoStyle>>\n**** Chihuahua\n*** USA\n**** Texas\n*** New York\n** Europe\n*** England\n*** Germany\n*** Spain\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [".mexicostyle"],
         "level": -1,
         "star": true,
         "values": {
-          "FontColor": ["Blue", null, "345,stereo=1"],
-          "BackGroundColor": ["lightblue", null, "344,stereo=1"],
-          "RoundCorner": ["10", null, "346,stereo=1"]
+          "FontColor": ["Blue", null, "348,stereo=1"],
+          "BackGroundColor": ["lightblue", null, "347,stereo=1"],
+          "RoundCorner": ["10", null, "349,stereo=1"]
         }
       }
     }
   },
   "corpus-vosote-32-xuna031": {
     "source": "@startmindmap\n\n<style>\nnode {\n    HorizontalAlignment center\n    LineColor blue\n    LineThickness 3.0\n    BackgroundColor gold\n}\n\narrow {\n    LineThickness 0.5\n    LineColor red\n}\n\ncaption {\n  HorizontalAlignment center\n}\n</style>\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\ncaption caption\n\n@endmindmap",
-    "length": 140,
+    "length": 143,
     "changed": {
       "9": {
         "atoms": ["arrow"],
@@ -2680,63 +2680,63 @@
         "values": {
           "FontSize": ["13", null, "151"],
           "BackGroundColor": ["black", null, "153"],
-          "LineThickness": ["0.5", null, "348"],
-          "LineColor": ["red", null, "349"]
+          "LineThickness": ["0.5", null, "351"],
+          "LineColor": ["red", null, "352"]
         }
       },
-      "138": {
+      "141": {
         "atoms": ["caption"],
         "level": -1,
         "star": false,
         "values": {
-          "HorizontalAlignment": ["center", null, "350"]
+          "HorizontalAlignment": ["center", null, "353"]
         }
       },
-      "139": {
+      "142": {
         "atoms": ["node"],
         "level": -1,
         "star": false,
         "values": {
-          "BackGroundColor": ["gold", null, "347"],
-          "LineThickness": ["3.0", null, "346"],
-          "LineColor": ["blue", null, "345"],
-          "HorizontalAlignment": ["center", null, "344"]
+          "BackGroundColor": ["gold", null, "350"],
+          "LineThickness": ["3.0", null, "349"],
+          "LineColor": ["blue", null, "348"],
+          "HorizontalAlignment": ["center", null, "347"]
         }
       }
     }
   },
   "corpus-xuceti-39-nugu723": {
     "source": "@startmindmap\n<style>\n.s1 {\n    horizontalalignment center\n}\n</style>\n\n+ Qwerty\n++ Ytrewq\\npoiuytrewq<<s1>>\n+++ Mnbvcx\n\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": [".s1"],
         "level": -1,
         "star": false,
         "values": {
-          "HorizontalAlignment": ["center", null, "344,stereo=1"]
+          "HorizontalAlignment": ["center", null, "347,stereo=1"]
         }
       }
     }
   },
   "corpus-zasori-23-laja126": {
     "source": "@startmindmap\n<style>\nmindmapDiagram {\n    boxless {\n        FontColor darkgreen\n        FontSize 30\n    }\n}\n</style>\n*_ root\n** a1\n***_ a21\n**_ b1\n@endmindmap",
-    "length": 139,
+    "length": 142,
     "changed": {
-      "138": {
+      "141": {
         "atoms": ["boxless", "mindmapDiagram"],
         "level": -1,
         "star": false,
         "values": {
-          "FontColor": ["darkgreen", null, "344"],
-          "FontSize": ["30", null, "345"]
+          "FontColor": ["darkgreen", null, "347"],
+          "FontSize": ["30", null, "348"]
         }
       }
     }
   },
   "corpus-zezafi-76-poto168": {
     "source": "@startmindmap\n\n<style>\narrow {\n    LineColor red\n}\n</style>\n\n* New style\n** New features\n** Template Files\n*** They are \\ngreat and \\n should have them!\n\n@endmindmap",
-    "length": 138,
+    "length": 141,
     "changed": {
       "9": {
         "atoms": ["arrow"],
@@ -2746,7 +2746,7 @@
           "FontSize": ["13", null, "151"],
           "BackGroundColor": ["black", null, "153"],
           "LineThickness": ["1.0", null, "152"],
-          "LineColor": ["red", null, "344"]
+          "LineColor": ["red", null, "347"]
         }
       }
     }

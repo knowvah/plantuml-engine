@@ -128,7 +128,7 @@ README.md`'s identical rule; the same rationale applies verbatim.
 `xonoru-58-noxe307` and `unknown/febuli-89-dusi249` left the ratchet at the
 a720bdd re-pin (its jar runs their `!name = value` lines as Python) and were
 restored on 2026-11-21 at their original positions: their oracles come from the
-pinned b066ee08c jar, which carries the fix upstream merged for
+pinned jar (b066ee08c and later), which carries the fix upstream merged for
 plantuml/plantuml#3032 (fe547cc6f), which runs
 the lines as legacy assignments again, with the missing-`$` warning banner.
 They are ordinary conformant rows now.

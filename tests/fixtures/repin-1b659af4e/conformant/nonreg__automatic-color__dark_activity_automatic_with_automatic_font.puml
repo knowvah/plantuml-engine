@@ -1,0 +1,6 @@
+@startuml
+skinparam activityFontColor automatic
+start
+:automatic; <<#automatic>>
+stop
+@enduml

@@ -40,9 +40,9 @@ afterEach(() => {
   vi.mocked(execFileSync).mockReset();
 });
 
-// Minute 10 is plain (PSystemError.java:221-229); the sleep must never run.
+// Minute 22 is plain (messages.yaml); the sleep must never run.
 const PLAIN_MINUTE_GUARD = {
-  now: () => 10 * 60_000,
+  now: () => 22 * 60_000,
   sleep: (): Promise<void> => Promise.reject(new Error('plain minute: sleep must not be called')),
 };
 
@@ -98,7 +98,7 @@ describe('stageMissingOracles', () => {
       ['object', 'obj-class', 'object', 'CLASS', false, 'renamed'],
       ['sequence', 'seq-act', 'activity', 'ACTIVITY', false, 'in-svg'],
     ]);
-    expect(rows.every((r) => r.startedAt === 10 * 60_000)).toBe(true);
+    expect(rows.every((r) => r.startedAt === 22 * 60_000)).toBe(true);
     expect(readdirSync(join(stage, 'activity', 'seq-act')).sort()).toEqual([
       '.done',
       'in.puml',

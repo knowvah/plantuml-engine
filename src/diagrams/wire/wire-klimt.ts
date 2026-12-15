@@ -9,10 +9,8 @@
  */
 import { FontConfiguration as AbelFontConfiguration } from '../../core/abel/FontConfiguration.js';
 import { Back } from '../../core/klimt/Back.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { Display } from '../../core/klimt/creole/Display.js';
 import type { AtomOps } from '../../core/klimt/creole/Sea.js';
 import { bridgeFontConfiguration } from '../../core/klimt/font/FontConfigurationBridge.js';
@@ -26,6 +24,8 @@ import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Pragma } from '../../core/skin/Pragma.js';
 import type { ISkinSimple } from '../../core/style/ISkinSimple.js';
 import type { HColor } from '../../core/style/Value.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 
 /** `#0000FF`, `HColors.BLUE`, the hyperlink colour of `blackBlueTrue`. @see HColors.java:92 */
 const BLUE = '#0000FF';
@@ -50,9 +50,8 @@ export function getWhite(): HColor {
 }
 
 /** `(HColorSimple) color`: Java's cast where the port's driver needs a paint. */
-function drawable(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: wire colour is not an HColorSimple');
+function drawable(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /** `ug.apply(color)`. */

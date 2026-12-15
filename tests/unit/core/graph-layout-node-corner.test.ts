@@ -46,7 +46,7 @@ describe('cornerSize -- wide-label port cell (htmltable.c set_cell_widths)', () 
 });
 
 describe('sokevu-87-toce485 -- port rects sit on the cell polygon, as the jar draws them', () => {
-  it('draws firstportname at 93.17 and name-with-dash at 191.17 (jar in.svg)', () => {
+  it('draws firstportname at 114.17 and name-with-dash at 212.17 (jar in.svg)', () => {
     const svg = renderSync(
       [
         '@startuml',
@@ -65,9 +65,9 @@ describe('sokevu-87-toce485 -- port rects sit on the cell polygon, as the jar dr
       ].join('\n'),
       { measurer: new DeterministicMeasurer() },
     );
-    expect(svg).toMatch(/>firstportname<\/text><rect x="93\.17" y="113" width="12" height="12"/);
-    expect(svg).toMatch(/>name-with-dash<\/text><rect x="191\.17" y="113" width="12" height="12"/);
-    // `p` is a plain `shape=rect` port (label <= 40px): no table, no shift.
+    expect(svg).toMatch(/>firstportname<\/text><rect x="114\.17" y="113" width="12" height="12"/);
+    expect(svg).toMatch(/>name-with-dash<\/text><rect x="212\.17" y="113" width="12" height="12"/);
+    // `p` has a table too, its spacers at the floor of 10 (`SvekNode#appendLabelHtmlSpecialForPort`).
     expect(svg).toMatch(/>p<\/text><rect x="28" y="113" width="12" height="12"/);
   });
 });

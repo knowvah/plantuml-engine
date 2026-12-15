@@ -13,7 +13,7 @@ import type { TValue } from './expression/TValue.js';
 
 /**
  * Minimal port of `net.sourceforge.plantuml.preproc.OptionKey` -- a small,
- * self-contained enum with default values for two of its six members. Not
+ * self-contained enum with default values for three of its seven members. Not
  * part of `tim/` upstream (lives in `preproc/`, out of this mission's
  * write-set); kept local here since `EaterOption` is its only caller in
  * this batch's scope. `Warning` / `PreprocessingArtifact` /
@@ -30,11 +30,14 @@ export enum OptionKey {
   DEBUG = 'DEBUG',
   SVG_DESC = 'SVG_DESC',
   SVG_TITLE = 'SVG_TITLE',
+  /** Without a value, the prefix is derived from the diagram seed (`svg-id-prefix.ts#computeIdPrefix`). */
+  SVG_ID_PREFIX = 'SVG_ID_PREFIX',
 }
 
 const OPTION_KEY_DEFAULT_VALUE: ReadonlyMap<OptionKey, string> = new Map([
   [OptionKey.HANDWRITTEN, 'true'],
   [OptionKey.DEBUG, 'true'],
+  [OptionKey.SVG_ID_PREFIX, ''],
 ]);
 
 /** @see ~/git/plantuml/.../preproc/OptionKey.java#getDefaultValue */

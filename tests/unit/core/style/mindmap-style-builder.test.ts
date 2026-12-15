@@ -96,21 +96,21 @@ describe('buildMindmapStyleBuilder: sources and order (SkinParam.java:155-265)',
     const builder = buildMindmapStyleBuilder(pre, recordingConverter(calls));
     expect(calls).toEqual(['a=1', 'b=2']);
     // the style block took the first user priority: nothing was converted before it
-    expect(rootStyle(builder)?.values.FontSize).toEqual(['9', null, '344']);
+    expect(rootStyle(builder)?.values.FontSize).toEqual(['9', null, '347']);
   });
 
   it('a hand-built result with no order: every skinparam, then every block', () => {
     const pre = handBuilt({ skinparam: new Map([['hyperlinkcolor', 'red']]), styles: ['root {\n  FontSize 9\n}'] });
     const root = rootStyle(buildMindmapStyleBuilder(pre, hyperlinkColorOnly));
     expect([root?.values.HyperLinkColor, root?.values.FontSize]).toEqual([
-      ['red', null, '344'],
-      ['9', null, '345'],
+      ['red', null, '347'],
+      ['9', null, '348'],
     ]);
   });
 
   it("a `'` line of a `<style>` block is dropped (MultilinesStrategy.java:52-63)", () => {
     const pre = handBuilt({ styles: ["root {\n  ' FontSize 3\n  FontSize 9\n}"] });
-    expect(rootStyle(buildMindmapStyleBuilder(pre))?.values.FontSize).toEqual(['9', null, '344']);
+    expect(rootStyle(buildMindmapStyleBuilder(pre))?.values.FontSize).toEqual(['9', null, '347']);
   });
 
   it('every cleaned key of a stereotyped skinparam is converted (SkinParam.java:227-234)', () => {
@@ -121,7 +121,7 @@ describe('buildMindmapStyleBuilder: sources and order (SkinParam.java:155-265)',
 
   it('`style strictuml` matches ignoring case; any other `style` value mutes nothing (SkinParam.java:235)', () => {
     const upper = rootStyle(buildMindmapStyleBuilder(handBuilt({ skinparam: new Map([['style', 'StrictUML']]) })));
-    expect(upper?.values.Shadowing).toEqual(['0.0', null, '344']);
+    expect(upper?.values.Shadowing).toEqual(['0.0', null, '347']);
     const other = dumpStorage(buildMindmapStyleBuilder(handBuilt({ skinparam: new Map([['style', 'other']]) })));
     expect(other).toEqual(skinStorageDump());
   });

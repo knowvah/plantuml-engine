@@ -44,8 +44,8 @@ export class UBrexCommandRankDir<S extends RankdirTarget = RankdirTarget> extend
   }
 
   /**
-   * `Rankdir.valueOf(s)` throws `IllegalArgumentException` on a name it does not know; `replace(' ', '_')`
-   * replaces every space.
+   * `Rankdir.valueOf(s)` throws `IllegalArgumentException` on a name it does not know. The
+   * words may be separated by a tab or a non-breaking space too, as `%s` accepts them (upstream be7c45597).
    * @see UBrexCommandRankDir.java:73-79
    */
   protected override executeArg(
@@ -54,7 +54,7 @@ export class UBrexCommandRankDir<S extends RankdirTarget = RankdirTarget> extend
     arg: RegexResult,
     _currentPass: ParserPass,
   ): CommandExecutionResult {
-    const s = (arg.get('DIRECTION', 0) as string).toUpperCase().replaceAll(' ', '_');
+    const s = (arg.get('DIRECTION', 0) as string).toUpperCase().replaceAll(/[\s\u00A0]/g, '_');
     if (s !== Rankdir.LEFT_TO_RIGHT && s !== Rankdir.TOP_TO_BOTTOM)
       throw new Error('IllegalArgumentException: No enum constant Rankdir.' + s);
     diagram.getSkinParam().setRankdir(s);

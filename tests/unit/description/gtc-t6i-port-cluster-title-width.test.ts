@@ -4,7 +4,7 @@
  * group's title BLOCK (`ClusterHeader.java:79-92`: the wrapped `\n` lines, in the group's own font), the same
  * number the cluster's DOT label table prints. The port path measured the raw display as one plain line (a literal
  * `\n` included), so a two-line title widened the cluster by 23.75 px at deroxu's scale. Expected values: jar
- * oracle of this source (scripts/oracle-render.sh): canvas 256x257, cluster rect x=19.11 width=223.
+ * oracle of this source (scripts/oracle-render.sh): canvas 256x281, cluster rect x=19.11 width=223.
  */
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
@@ -27,15 +27,15 @@ describe('port cluster title width', () => {
   const svg = render(TWO_LINES);
 
   it('sizes the cluster from the wrapped title lines', () => {
-    expect(svg).toContain('<rect x="19.11" y="117" width="223" height="126"');
-    expect(svg).toContain('<rect x="222.11" y="122" width="15" height="10"');
+    expect(svg).toContain('<rect x="19.11" y="129" width="223" height="138"');
+    expect(svg).toContain('<rect x="222.11" y="134" width="15" height="10"');
   });
 
   it('keeps the canvas of the jar', () => {
-    expect(/ width="(\d+)px" height="(\d+)px"/.exec(svg)?.slice(1, 3)).toEqual(['256', '257']);
+    expect(/ width="(\d+)px" height="(\d+)px"/.exec(svg)?.slice(1, 3)).toEqual(['256', '281']);
   });
 
-  it('sizes a stereotyped two-line title (jar: x=19.11 width=163, canvas 196x258)', () => {
+  it('sizes a stereotyped two-line title (jar: x=19.11 width=163, canvas 196x282)', () => {
     const stereo = render(
       [
         '@startuml',
@@ -48,7 +48,7 @@ describe('port cluster title width', () => {
         '@enduml',
       ].join('\n'),
     );
-    expect(stereo).toContain('<rect x="19.11" y="117" width="163" height="127"');
-    expect(/ width="(\d+)px" height="(\d+)px"/.exec(stereo)?.slice(1, 3)).toEqual(['196', '258']);
+    expect(stereo).toContain('<rect x="19.11" y="129" width="163" height="139"');
+    expect(/ width="(\d+)px" height="(\d+)px"/.exec(stereo)?.slice(1, 3)).toEqual(['196', '282']);
   });
 });

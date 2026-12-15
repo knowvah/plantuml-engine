@@ -42,9 +42,8 @@ describe('BoardDiagramFactory', () => {
     expect(names(parsed('A', '+'))).toEqual([['A'], ['+']]);
   });
 
-  it('matches the untrimmed line, as doTrim = false does (cov-grid-whitespace)', () => {
-    // The jar draws three activities: `A`, `+  B` and `++C`.
-    expect(names(parsed('  A', '  +  B', '\t++C'))).toEqual([['A'], ['+  B'], ['++C']]);
+  it('reads an indented `+` as a level, not as a label (cov-grid-whitespace)', () => {
+    expect(names(parsed('  A', '  +  B', '\t++C'))).toEqual([['A', 'B', 'C']]);
   });
 
   it('strips the spaces between the plus run and the label', () => {

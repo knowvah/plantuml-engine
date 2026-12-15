@@ -201,7 +201,7 @@ describe('captureEach', () => {
   });
 
   it('hands the minute-guard clock and sleep to the renderer (D9)', async () => {
-    const now = (): number => 10 * 60_000;
+    const now = (): number => 22 * 60_000;
     const sleep = (): Promise<void> => Promise.resolve();
     const render = vi.fn<Renderer>(() => Promise.resolve({ files: new Map(), exitCode: 0, timedOut: false }));
 

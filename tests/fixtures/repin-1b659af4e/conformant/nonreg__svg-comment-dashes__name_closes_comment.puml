@@ -1,0 +1,7 @@
+@startuml
+class "x---><script>alert(1)</script>"
+package "p---><script>alert(2)</script>" {
+class Z
+}
+"x---><script>alert(1)</script>" --> Z
+@enduml

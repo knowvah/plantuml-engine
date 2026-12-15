@@ -1,0 +1,5 @@
+@startuml
+clock clk with period 10
+@0
+clk is high
+@enduml

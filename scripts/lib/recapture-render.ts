@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync }
 import { join } from 'node:path';
 import { ORACLE_JAR_TIMEOUT_MS } from './oracle-jar-timeout.js';
 import { runInPlainMinute, type GuardClock, type GuardSleep } from './oracle-minute-guard.js';
+import { HEADLESS_FLAG } from './java-flags.js';
 import type { Rendered } from './recapture-classify.js';
 import type { SecurityProfile } from '../../src/core/security/SecurityProfile.js';
 
@@ -50,6 +51,7 @@ export function classpath(jar: string, repo: string): string {
 
 export function javaArgs(jar: string, repo: string, out: string, pumlAbs: string): string[] {
   return [
+    HEADLESS_FLAG,
     '-DPLANTUML_DETERMINISTIC_TEXT=true',
     `-DPLANTUML_DUMP_DOT=${out}`,
     '-cp',

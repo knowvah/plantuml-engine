@@ -6,10 +6,10 @@ searchsize=500;
 sh0010:P->sh0011:P[arrowtail=none,arrowhead=none,minlen=0,color="#00000E",style=invis,constraint=false];
 sh0012:P->sh0013:P[arrowtail=none,arrowhead=none,minlen=0,color="#000016",style=invis,constraint=false];
 subgraph cluster6 {style=solid;color="#000006";labeljust="c";{rank=source;sh0010;sh0011;sh0012;sh0013;}
-sh0010 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000A"];
-sh0011 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000B"];
-sh0012 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000C"];
-sh0013 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000D"];
+sh0010 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000A" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
+sh0011 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000B" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
+sh0012 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000C" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
+sh0013 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000D" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 sh0010->sh0011->sh0012->sh0013 [arrowhead=none];
 sh0013->zaent0001;

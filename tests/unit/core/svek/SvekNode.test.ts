@@ -130,11 +130,17 @@ describe('SvekNode#appendShape branches (SvekNode.java:132-338)', () => {
     expect(() => leafNode(ShapeType.RECTANGLE_PORT).appendShape(SB)).toThrow(/^UnsupportedOperationException/);
   });
 
-  it('a port whose label is 40 or narrower is the plain rect (`appendLabelHtmlSpecialForPortBasic`)', () => {
+  it('a port whose label is 40 or narrower is a P cell padded by 10 (`appendLabelHtmlSpecialForPort`)', () => {
     for (const label of [20, 40.9]) {
       const narrow = leafNode(ShapeType.RECTANGLE_PORT, { getMaxWidthFromLabelForEntryExit: () => label }, 12, 12);
-      // `isPort` is the entity position's (`usePortP`), not the shape's: this leaf is NORMAL.
-      expect(narrow.appendShape(SB)).toEqual({ id: narrow.getUid(), width: 12, height: 12, shape: 'rect' });
+      expect(narrow.appendShape(SB)).toEqual({
+        id: narrow.getUid(),
+        width: 12,
+        height: 12,
+        shape: 'plaintext',
+        isPort: true,
+        portPad: 10,
+      });
     }
   });
 

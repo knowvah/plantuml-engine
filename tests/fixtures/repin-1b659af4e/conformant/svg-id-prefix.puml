@@ -1,0 +1,5 @@
+@startuml
+!option svgIdPrefix a1_
+Alice -> Bob : hi
+note right: n
+@enduml

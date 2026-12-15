@@ -29,14 +29,14 @@ export interface TimeConstraintArgs {
 
 /** `getTopMargin` (TimeConstraint.java:158-160). */
 const TOP_MARGIN = 5;
-/** Arrows narrower than this draw their heads outside the line (TimeConstraint.java:112). */
-const WIDE_ARROW = 20;
-/** The line stops this far inside a head on a wide arrow (java:113) and this far outside it on a narrow one (java:117). */
+/** TimeConstraint.java:71-73 (upstream 1b659af4e). */
+const ARROW_LENGTH = 8;
+const ARROW_HALF_WIDTH = 4;
+const TAIL_LENGTH = 5;
+/** Arrows narrower than this draw their heads outside the two ticks (java:126). */
+const WIDE_ARROW = 2 * ARROW_LENGTH + 4;
+/** The line stops this far inside a head on a wide arrow (java:128). */
 const HEAD_INSET = 3;
-const NARROW_OVERLAP = 1;
-/** `getPolygon`'s head size (java:163-164). */
-const HEAD_DX = 8;
-const HEAD_DY = 4;
 
 /**
  * The `A@0 <-> @50 : {50 ms lag}` double arrow between two ticks of one player, with its label above it.
@@ -52,11 +52,17 @@ export class TimeConstraint {
   readonly #config: ArrowConfiguration;
   readonly #marginx: number;
 
-  /** java:71-80: `Objects.requireNonNull` on both ticks. */
+  /**
+   * java:75-92: `Objects.requireNonNull` on both ticks, then the earliest one is always `tick1`, so that
+   * `@100 <-> @50` behaves like `@50 <-> @100`.
+   */
   public constructor(args: TimeConstraintArgs) {
+    const tick1 = requireNonNull(args.tick1);
+    const tick2 = requireNonNull(args.tick2);
     this.#marginx = args.marginx;
-    this.#tick1 = requireNonNull(args.tick1);
-    this.#tick2 = requireNonNull(args.tick2);
+    const ordered = tick1.compareTo(tick2) <= 0;
+    this.#tick1 = ordered ? tick1 : tick2;
+    this.#tick2 = ordered ? tick2 : tick1;
     this.#label = Display.getWithNewlines(args.skinParam.getPragma(), args.label);
     this.#skinParam = args.skinParam;
     this.#styleBuilder = args.skinParam.getCurrentStyleBuilder();
@@ -85,26 +91,31 @@ export class TimeConstraint {
     return createDisplay(display, this.#getStyle(), this.#skinParam, HorizontalAlignment.LEFT);
   }
 
-  /** java:106-126 */
+  /** java:118-143 */
   public drawU(ug: UGraphic, ruler: TimingRuler): void {
     const arrowColor = this.#getArrowColor();
     ug = ug.apply(fore(arrowColor)).apply(back(arrowColor));
-    const x1 = ruler.getPosInPixel(this.#tick1) + this.#marginx;
-    const x2 = ruler.getPosInPixel(this.#tick2) - this.#marginx;
+    const left = ruler.getPosInPixel(this.#tick1);
+    const right = ruler.getPosInPixel(this.#tick2);
+    const x1 = left + this.#marginx;
+    const x2 = right - this.#marginx;
 
     if (x2 - x1 > WIDE_ARROW) {
+      // Enough room: arrowheads inside, pointing outward  <------>
       this.#drawLine(ug, x1 + HEAD_INSET, x2 - HEAD_INSET);
       ug.apply(UStroke.simple()).draw(getPolygon(Direction.LEFT, new XPoint2D(x1, 0)));
       ug.apply(UStroke.simple()).draw(getPolygon(Direction.RIGHT, new XPoint2D(x2, 0)));
     } else {
-      this.#drawLine(ug, x1 - NARROW_OVERLAP, x2 + NARROW_OVERLAP);
-      ug.apply(UStroke.simple()).draw(getPolygon(Direction.RIGHT, new XPoint2D(x1, 0)));
-      ug.apply(UStroke.simple()).draw(getPolygon(Direction.LEFT, new XPoint2D(x2, 0)));
+      // Not enough room: arrowheads outside, pointing inward  -->|  |<--
+      this.#drawLine(ug, left - ARROW_LENGTH - TAIL_LENGTH, left);
+      this.#drawLine(ug, right, right + ARROW_LENGTH + TAIL_LENGTH);
+      ug.apply(UStroke.simple()).draw(getPolygon(Direction.RIGHT, new XPoint2D(left, 0)));
+      ug.apply(UStroke.simple()).draw(getPolygon(Direction.LEFT, new XPoint2D(right, 0)));
     }
 
     const text = this.#getTextBlock(this.#label);
     const dimText = text.calculateDimension(ug.getStringBounder());
-    const x = x1 + (x2 - x1 - dimText.getWidth()) / 2;
+    const x = (left + right - dimText.getWidth()) / 2;
     text.drawU(ug.apply(new UTranslate(x, -this.getConstraintHeight(ug.getStringBounder()))));
   }
 
@@ -143,22 +154,22 @@ export class TimeConstraint {
   }
 }
 
-/** `Objects.requireNonNull` (java:73-74): the tick is `undefined` where Java passes `null`. */
+/** `Objects.requireNonNull` (java:77-78): the tick is `undefined` where Java passes `null`. */
 function requireNonNull(tick: TimeTick): TimeTick {
   if ((tick as TimeTick | null | undefined) == null) throw new Error('java.lang.NullPointerException');
   return tick;
 }
 
-/** java:162-182: an arrow head pointing `dir`, its tip at `end`. */
+/** java:179-199: an arrow head pointing `dir`, its tip at `end`. */
 function getPolygon(dir: Direction, end: XPoint2D): UPolygon {
   let pt1: XPoint2D;
   let pt2: XPoint2D;
   if (dir === Direction.RIGHT) {
-    pt1 = end.move(-HEAD_DX, HEAD_DY);
-    pt2 = end.move(-HEAD_DX, -HEAD_DY);
+    pt1 = end.move(-ARROW_LENGTH, ARROW_HALF_WIDTH);
+    pt2 = end.move(-ARROW_LENGTH, -ARROW_HALF_WIDTH);
   } else {
-    pt1 = end.move(HEAD_DX, HEAD_DY);
-    pt2 = end.move(HEAD_DX, -HEAD_DY);
+    pt1 = end.move(ARROW_LENGTH, ARROW_HALF_WIDTH);
+    pt2 = end.move(ARROW_LENGTH, -ARROW_HALF_WIDTH);
   }
 
   const polygon = new UPolygon();

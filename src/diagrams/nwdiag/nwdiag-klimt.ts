@@ -10,8 +10,6 @@
  *   (`Display.java:614-617`), whose port takes a creole render context.
  */
 import { Back } from '../../core/klimt/Back.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { Display } from '../../core/klimt/creole/Display.js';
 import type { AtomOps } from '../../core/klimt/creole/Sea.js';
 import type { Fashion } from '../../core/klimt/Fashion.js';
@@ -25,6 +23,8 @@ import type { Style } from '../../core/style/Style.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { SkinParam } from './nwdiag-skin-param.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 
 /** The `SName`s nwdiag's styles end in. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/SName.java */
 export type NwdiagSName = 'network' | 'server' | 'arrow' | 'group';
@@ -38,9 +38,8 @@ export function nwdiagStyle(sname: NwdiagSName, skinParam: SkinParam): Style {
 }
 
 /** `(HColorSimple) color`: Java's cast where the port's driver needs a paint. */
-function drawable(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: nwdiag colour is not an HColorSimple');
+function drawable(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /** `ug.apply(color)`. */
@@ -54,7 +53,7 @@ export function back(color: HColor): Back {
 }
 
 /** A style colour as a paint, for `MinMax#draw`. */
-export function paintOf(color: HColor): HColorSimple | HColorGradient {
+export function paintOf(color: HColor): HColorOrPaint {
   return drawable(color);
 }
 

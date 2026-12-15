@@ -1,10 +1,10 @@
 import type { HColor as AbelHColor } from '../../core/abel/Colors.js';
 import type { FontParam, ISkinParam, UFont } from '../../core/abel/ISkinParam.js';
 import { createAnnotations, type DiagramAnnotations } from '../../core/annotations/index.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
+import type { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
+import type { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
@@ -51,11 +51,19 @@ import { ElementFactoryText } from './factory/ElementFactoryText.js';
 import { ElementFactoryTextField } from './factory/ElementFactoryTextField.js';
 import { ElementFactoryTree } from './factory/ElementFactoryTree.js';
 import { SaltDictionary } from './SaltDictionary.js';
+import { documentBackground } from '../../core/klimt/color/background-relative-color.js';
 
 /** `Jaws.BLOCK_E1_NEWLINE`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/jaws/Jaws.java:47 */
 const BLOCK_E1_NEWLINE = '';
 /** @see PSystemSalt.java:149 */
-const HIDE_STEREOTYPE = 'hide stereotype';
+const HIDE_STEREOTYPE = /^[ \t\n\x0B\f\r\u00A0]*hide[ \t\n\x0B\f\r\u00A0]+stereotype[ \t\n\x0B\f\r\u00A0]*$/i;
+/** `checkFinalError`'s message. @see PSystemSalt.java:122 */
+const CANNOT_READ =
+  'Cannot read this salt diagram: check the lines before its first bracket and that its brackets are balanced';
+/** The port's spellings of the exceptions `checkFinalError` catches (`Index … out of bounds` is a list or array read).
+ *  `NumberFormatException` extends `IllegalArgumentException`. @see PSystemSalt.java:120 */
+const UNREADABLE =
+  /^(?:IllegalArgumentException\b|NumberFormatException\b|(?:String)?IndexOutOfBoundsException\b|Index -?\d+ out of bounds)/;
 /** @see PSystemSalt.java:151 */
 const SKINPARAM_PREFIX = 'skinparam ';
 /** @see PSystemSalt.java:153-154 */
@@ -242,6 +250,21 @@ export class PSystemSalt extends TitledDiagram {
   }
 
   /**
+   * A line the salt parser cannot read is an error of the diagram: the
+   * elements are built once at the end of the parsing, and again to draw.
+   * @see PSystemSalt.java:112-125
+   */
+  checkFinalError(): string | undefined {
+    try {
+      this.createElement(this.manageSprite());
+    } catch (e) {
+      if (e instanceof Error && UNREADABLE.test(e.message)) return CANNOT_READ;
+      throw e;
+    }
+    return undefined;
+  }
+
+  /**
    * The dry run that grows the size to the drawn extent runs only when an
    * element may draw past its preferred dimension (an open droplist), so
    * every other diagram keeps its preferred size.
@@ -305,7 +328,7 @@ export class PSystemSalt extends TitledDiagram {
     const result: string[] = [];
     for (let i = 0; i < this.data.length; i++) {
       const s = this.data[i]!;
-      if (s === HIDE_STEREOTYPE || s.startsWith(SKINPARAM_PREFIX)) continue;
+      if (HIDE_STEREOTYPE.test(s) || s.startsWith(SKINPARAM_PREFIX)) continue;
       if (s.startsWith(SCALE_PREFIX))
         this.scale = { kind: 'simple', factor: parseDouble(s.substring(SCALE_PREFIX.length)) };
       else if (s.startsWith(SPRITE_PREFIX)) i = this.executeSpriteBlock(i);
@@ -378,8 +401,7 @@ export class PSystemSalt extends TitledDiagram {
     // ported: the port's `asColor` is typed non-null (ValueImpl.java:92-108
     // throws or answers a colour; ValueNull answers BLACK).
     const color = style.value('BackGroundColor').asColor(HColorSet.instance());
-    if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-    throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
+    return documentBackground(color);
   }
 }
 

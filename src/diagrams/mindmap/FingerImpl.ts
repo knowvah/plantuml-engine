@@ -1,10 +1,11 @@
+import { isPaintColorTransparent } from '../../core/svek/image/leaf-image-support.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 import { ColorType } from '../../core/abel/ColorType.js';
 import { Colors } from '../../core/abel/Colors.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import { create0 } from '../../core/klimt/creole/DisplayCreole.js';
 import type { AtomOps } from '../../core/klimt/creole/Sea.js';
@@ -48,15 +49,6 @@ const X2_GAP_LR = 30;
 const BOXLESS_MARGIN_X = 3;
 /** The boxless text's vertical pad, top and bottom. @see FingerImpl.java:239-242 */
 const BOXLESS_MARGIN_Y = 1;
-
-/**
- * `ug.apply(HColor)`: the port's `UGraphic` takes a `Paint` in a `Fore`;
- * style colours are `HColorSimple` (the `FtileBoxOld.ts#paintOf` cast).
- */
-function asSimple(color: HColor): HColorSimple {
-  if (!(color instanceof HColorSimple)) throw new Error('ClassCastException: link colour is not an HColorSimple');
-  return color;
-}
 
 /**
  * FingerImpl — one mindmap node on one branch side: its own box (the
@@ -144,9 +136,9 @@ export class FingerImpl implements Finger, UDrawable {
       const p2 = this.getChildPosition(stp, dimPhalanx);
 
       child.drawU(ug.apply(UTranslate.point(p2)));
-      const linkColor = asSimple(this.getLinkColor());
-      if (linkColor.isTransparent() === false)
-        this.drawLine(ug.apply(new Fore(linkColor.asPaint())).apply(this.getUStroke()), p1, p2);
+      const linkColor = asDrawable(this.getLinkColor());
+      if (!isPaintColorTransparent(linkColor))
+        this.drawLine(ug.apply(new Fore(linkColor)).apply(this.getUStroke()), p1, p2);
     }
   }
 

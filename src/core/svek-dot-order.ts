@@ -40,7 +40,7 @@
 import type { DotInputCluster, DotInputGraph, DotInputNode } from './graph-layout.types.js';
 import { buildClusterTree } from './svek-dot-sequence.js';
 import { rootTops, topsFirstClusters } from './svek-dot-top.js';
-import { togetherClusters } from './svek-dot-together.js';
+import { printedClusters } from './svek-dot-horizontal.js';
 import { orderLines0Edges } from './svek-dot-lines0.js';
 import { borderPointAnchorDecl, unwrappedNodeIdOf } from './svek-dot-wrappers.js';
 import { swimlaneEncounterHead } from './svek-dot-swimlane.js';
@@ -68,11 +68,13 @@ interface WalkCtx {
   kermor: boolean;
 }
 
-/** The ids a cluster's `{rank=…;…}` groups name, in group order. `rank`
+/** The ids a cluster's `{rank=…;…}` groups name, in group order. `side`
  *  narrows to one kind (kermor emits source and sink at different points);
  *  omit it for `ClusterDotString.printRanks`, which emits both up front. */
-function rankIds(c: DotInputCluster, rank?: 'source' | 'sink'): string[] {
-  return (c.portRanks ?? []).filter((r) => rank === undefined || r.rank === rank).flatMap((r) => r.nodeIds);
+function rankIds(c: DotInputCluster, side?: 'inputs' | 'outputs'): string[] {
+  return (c.portRanks ?? [])
+    .filter((r) => side === undefined || (side === 'inputs') === (r.rank === 'source'))
+    .flatMap((r) => [...r.nodeIds, ...(side === undefined ? [] : (r.below?.contentIds ?? []))]);
 }
 
 /** `ClusterDotStringKermor.printRanks` (`:231-245`): the `{rank=X;…}` group
@@ -81,20 +83,21 @@ function rankIds(c: DotInputCluster, rank?: 'source' | 'sink'): string[] {
  *  children (`Cluster.java:595-609`). */
 function pushKermorCluster(c: DotInputCluster, ctx: WalkCtx): void {
   const portIds = new Set(rankIds(c));
-  for (const id of rankIds(c, 'source')) ctx.enc.push(id);
+  for (const id of rankIds(c, 'inputs')) ctx.enc.push(id);
   for (const id of c.nodeIds.filter((id) => !portIds.has(id))) ctx.enc.push(id);
   for (const child of ctx.childrenOf.get(c.id) ?? []) pushKermorCluster(child, ctx);
-  for (const id of rankIds(c, 'sink')) ctx.enc.push(id);
+  for (const id of rankIds(c, 'outputs')) ctx.enc.push(id);
 }
 
 /** The ids each `printRanks` call names, in call order: its group's members,
  *  then — on the `hasPort()` branch (`:267-284`) — the `empty()` anchor its
- *  own constraint chain links to. */
+ *  own constraint chain links to. A `same` group links its content instead (`PortoutRanking.java:115-121`). */
 function rankBlockIds(c: DotInputCluster): (string | undefined)[] {
   const chained = c.portRanksLabelOnEe !== true;
-  return (c.portRanks ?? []).flatMap((r) =>
-    chained && r.nodeIds.length > 0 ? [...r.nodeIds, c.portAnchorId] : r.nodeIds,
-  );
+  return (c.portRanks ?? []).flatMap((r) => {
+    if (r.below !== undefined) return [...r.nodeIds, ...r.below.contentIds];
+    return chained && r.nodeIds.length > 0 ? [...r.nodeIds, c.portAnchorId] : r.nodeIds;
+  });
 }
 
 /** `ClusterDotString.printRanks` (`:254-287`) then the `ee` block
@@ -166,7 +169,7 @@ export function firstEncounterOrder(input: DotInputGraph): DotInputNode[] {
     }
   };
   // cdd3-T18: the together subgraphs nest members as the emitter prints them.
-  const tree = buildClusterTree(topsFirstClusters({ ...input, clusters: togetherClusters(input) }));
+  const tree = buildClusterTree(topsFirstClusters({ ...input, clusters: printedClusters(input) }));
   // An implicit node is declared nowhere: its first edge mention creates it (or the fallback below).
   const declared = (n: DotInputNode): boolean => !tree.clusteredIds.has(n.id) && n.implicit !== true;
   const rootIds = input.nodes.filter(declared).map((n) => n.id);

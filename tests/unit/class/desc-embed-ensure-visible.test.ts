@@ -81,6 +81,6 @@ describe('description-label embed: canvas via ensureVisible, not ink', () => {
   });
 
   it('unknown/rojida-14: package-leaf embeds stretch the canvas to (int)(x + w + 1)', () => {
-    expect(canvas(renderSync(ROJIDA, { measurer }))).toBe('558x458');
+    expect(canvas(renderSync(ROJIDA, { measurer }))).toBe('582x445');
   });
 });

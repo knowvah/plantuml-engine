@@ -1,0 +1,10 @@
+@startuml
+together {
+ class A
+ class B
+}
+package P {
+ class C
+}
+A --> C
+@enduml

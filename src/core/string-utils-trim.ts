@@ -64,3 +64,17 @@ export function trim2(s: string): string {
   if (start === 0 && end === len - 1) return s;
   return s.substring(start, end + 1);
 }
+
+/**
+ * A line made of a keyword and its argument, as the hand-written parsers read it outside the command patterns: the
+ * keyword (any case), at least one blank {@link trin} removes, then the argument. The line may be indented.
+ * `undefined` is upstream's `null`: no such keyword, no blank after it, or nothing after the blank.
+ * @see StringUtils.java:669-680
+ */
+export function getKeywordArgument(line: string, keyword: string): string | undefined {
+  const trimmed = trin(line);
+  const len = keyword.length;
+  if (trimmed.length <= len || trimmed.substring(0, len).toLowerCase() !== keyword.toLowerCase()) return undefined;
+  if (!isTrimmable(trimmed.charAt(len))) return undefined;
+  return trin(trimmed.substring(len));
+}

@@ -205,8 +205,12 @@ export class SvekResult implements IEntityImage {
     const origin = this.origin();
     const ugO = ug.apply(origin);
     const clusterUg = this.swimlanes() ? ug.apply(UTranslate.dx(origin.getDx())) : ugO;
-    for (const cluster of bibliotekon.allCluster())
-      if (!cluster.getGroup().isPacked()) buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
+    for (const cluster of bibliotekon.allCluster()) {
+      const group = cluster.getGroup();
+      // A group that became a leaf after it was printed: `Cluster#getStyle` throws in `drawU`'s `try`, so the frame and
+      // its header are not drawn (Cluster.java:341-344, 407-413, Entity.java:358-372).
+      if (!group.isPacked() && group.isGroup()) buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
+    }
 
     for (const node of bibliotekon.allNodes()) {
       if (respectHidden && node.isHidden()) continue;

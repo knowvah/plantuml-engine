@@ -1,0 +1,5 @@
+@startuml
+!$zero = 0
+!$x = 10 / $zero
+Alice -> Bob
+@enduml

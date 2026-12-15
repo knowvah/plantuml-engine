@@ -405,15 +405,15 @@
       "slug": "cov-err-style",
       "topic": "T3c edges and errors: err-style",
       "status": "baseline",
-      "weightedScore": 92,
-      "diffCount": 39,
+      "weightedScore": 323,
+      "diffCount": 117,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
-        "line": 5,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.NullPointerException: Cannot invoke \"net.sourceforge.plantuml.style.parser.StyleToken.getType()\" because the return value of \"net.sourceforge.plantuml.utils.Peeker.peek(int)\" is null (Assumed diagram type: packet)"
+        "line": null,
+        "message": "java.lang.IllegalArgumentException"
       },
-      "measuredAt": "2026-11-05",
-      "measuredAgainstCommit": "280faca29"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "packet",

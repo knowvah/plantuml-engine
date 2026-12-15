@@ -137,8 +137,8 @@ describe('versionPlugin', () => {
     expect(svg).toContain('text-decoration="underline">Original idea</text>');
   });
 
-  it('renders the stdlib page as govuca-53-mili511 does: 589 x 1655', () => {
-    expect(renderOf('stdlib')).toContain('width="589px" height="1655px"');
+  it('renders the stdlib page as govuca-53-mili511 does: 589 x 1751', () => {
+    expect(renderOf('stdlib')).toContain('width="589px" height="1751px"');
   });
 
   it('renders the version page with the engine version and the logo bottom-right', () => {

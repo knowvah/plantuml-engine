@@ -15,6 +15,7 @@
  * @see ~/git/plantuml/.../statediagram/StateDiagramFactory.java
  */
 
+import { DiagramRefusal } from '../../core/error/error-diagrams.js';
 import { RE_ASSUME_TRANSPARENT } from '../../core/assume-transparent.js';
 import type { Transition } from './ast.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
@@ -433,3 +434,13 @@ export const COMMANDS: readonly Command[] = [
     },
   },
 ];
+
+/** `cmd.execute`, a refusal it throws without a line (`state-parse-resolve.ts#refuse`) becoming this line's. */
+export function executeCommand(ps: ParseState, cmd: Command, match: RegExpExecArray, pass: Pass): void {
+  try {
+    cmd.execute(ps, match, pass);
+  } catch (err) {
+    if (!(err instanceof DiagramRefusal) || err.line !== undefined) throw err;
+    ps.executionError = err.message;
+  }
+}

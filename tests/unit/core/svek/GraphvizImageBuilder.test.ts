@@ -11,7 +11,6 @@ import type { Link } from '../../../../src/core/abel/Link.js';
 import { LeafType } from '../../../../src/core/abel/LeafType.js';
 import type { Entity } from '../../../../src/core/abel/Entity.js';
 import { DotData } from '../../../../src/core/dot/DotData.js';
-import { UnsupportedOperationException } from '../../../../src/core/real/AbstractReal.js';
 import { Bibliotekon } from '../../../../src/core/svek/Bibliotekon.js';
 import { ClusterLayout } from '../../../../src/core/svek/cluster-layout.js';
 import { ClusterManager } from '../../../../src/core/svek/ClusterManager.js';
@@ -218,7 +217,7 @@ describe('GraphvizImageBuilder, the rest of its surface', () => {
     expect(() => builder.buildImage(SB, [])).toThrow(/unported: SvekEdge#reserveRoomForRoles/);
   });
 
-  it('a group other than a package drawn as a cluster is the jar crash; a concurrent state prints nothing', () => {
+  it('an inner activity is printed as a cluster; a concurrent state prints nothing', () => {
     const diagram = parseThroughPreprocessor('@startuml\npartition G {\n(*) --> n\n}\n@enduml\n');
     const g = diagram.groups()[0]!;
     const printAs = (type: string) => {
@@ -227,9 +226,9 @@ describe('GraphvizImageBuilder, the rest of its surface', () => {
       const printGroup = (builder as unknown as { printGroup(sb: unknown, g: Entity): void }).printGroup.bind(builder);
       return { print: () => printGroup(SB, spy), bib };
     };
-    const inner = printAs('INNER_ACTIVITY').print;
-    expect(inner).toThrow(UnsupportedOperationException);
-    expect(inner).toThrow(/^UnsupportedOperationException: group type INNER_ACTIVITY drawn as a cluster$/);
+    const inner = printAs('INNER_ACTIVITY');
+    inner.print();
+    expect(inner.bib.allCluster().length).toBe(1);
     const concurrent = printAs('CONCURRENT_STATE');
     concurrent.print();
     expect([concurrent.bib.allCluster().length, concurrent.bib.allNodes().length]).toEqual([0, 0]);

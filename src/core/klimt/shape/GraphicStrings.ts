@@ -2,7 +2,7 @@
  * `GraphicStrings` — a list of lines drawn as one creole block (sans-serif 12
  * black on white by default) inside a 5px margin, optionally with an image in
  * a corner or under the text. The text of every utility page (`version`,
- * `donors`, the openiconic/archimate listings, the eggs).
+ * `skinparameters`, the openiconic/archimate listings, the eggs).
  *
  * `core/error/graphic-strings.ts#blackOnWhite` is an older, separate model of
  * `createBlackOnWhite` for the error/Welcome pages (an `ErrorBlock`, not a

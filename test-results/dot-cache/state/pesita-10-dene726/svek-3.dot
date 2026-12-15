@@ -13,7 +13,7 @@ sh0011 [shape=rect,style=rounded,label="",width=4.051910,height=4.375000,color="
 sh0013 [shape=circle,label="",width=0.305556,height=0.305556,color="#00000D"];
 sh0014 [shape=circle,label="",width=0.277778,height=0.277778,color="#00000E"];
 subgraph cluster15a {label="";subgraph cluster15 {style=solid;color="#00000F";labeljust="c";{rank=sink;sh0019;}
-sh0019 [shape=rect,label="",width=0.166667,height=0.166667,color="#000013"];
+sh0019 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#000013" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 subgraph cluster15ee {label=<<TABLE BGCOLOR="#000010" FIXEDSIZE="TRUE" WIDTH="124" HEIGHT="28"><TR><TD></TD></TR></TABLE>>;zaent0002 [shape=point,width=.01,label=""];subgraph cluster15i {label="";
 zaent0002 [shape=point,width=.01,label=""];

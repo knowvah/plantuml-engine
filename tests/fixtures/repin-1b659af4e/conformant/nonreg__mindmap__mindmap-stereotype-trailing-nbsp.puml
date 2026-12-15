@@ -1,0 +1,9 @@
+@startmindmap
+<style>
+.s {
+  BackgroundColor #FFCC00
+}
+</style>
+* root <<s>> 
+** child
+@endmindmap

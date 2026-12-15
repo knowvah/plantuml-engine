@@ -22,7 +22,6 @@ import type { IncludeStore } from '../../../src/core/tim/IncludeStore.js';
 import { combineAssetStores, renderSync } from '../../../src/index.js';
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../helpers/utility-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { themedIncludeStore } from '../../helpers/theme-packages-store.js';
 
@@ -31,11 +30,7 @@ import { themedIncludeStore } from '../../helpers/theme-packages-store.js';
  * the survey's `SURVEY_ASSET_STORE` combines them (`render-fixture-gantt.ts`'s
  * pattern): a `<:emoji:>` label measures and draws only with it. Built once.
  */
-const BOARD_ASSET_STORE: AssetStore = combineAssetStores(
-  buildSpriteAssetsStore(),
-  buildEmojiAssetsStore(),
-  buildUtilityAssetsStore(),
-);
+const BOARD_ASSET_STORE: AssetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 /**
  * `renderFixtureBoard`'s options bag -- the two `RenderOptions` fields

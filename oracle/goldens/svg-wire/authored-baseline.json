@@ -103,15 +103,10 @@
       "type": "wire",
       "slug": "cov-colour-automatic",
       "status": "baseline",
-      "weightedScore": 379,
-      "diffCount": 75,
-      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
-      "jarError": {
-        "line": null,
-        "message": "java.lang.UnsupportedOperationException: class net.sourceforge.plantuml.klimt.color.HColorAutomagic"
-      },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "weightedScore": 0,
+      "diffCount": 0,
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wire",
@@ -391,15 +386,15 @@
       "type": "wire",
       "slug": "cov-indent-2-spaces",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 3,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.NullPointerException: Cannot invoke \"net.sourceforge.plantuml.wire.WBlock.addBlock(int, String, double, double, net.sourceforge.plantuml.klimt.color.HColor)\" because \"last\" is null (Assumed diagram type: wire)"
+        "message": "Indentation too deep: no enclosing component at this level (Assumed diagram type: wire)"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wire",
@@ -428,24 +423,24 @@
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 3,
-        "message": "Syntax Error? (Assumed diagram type: wire)"
+        "message": "Indentation too deep: no enclosing component at this level (Assumed diagram type: wire)"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wire",
       "slug": "cov-indent-no-parent",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.NullPointerException: Cannot invoke \"net.sourceforge.plantuml.wire.WBlock.addBlock(int, String, double, double, net.sourceforge.plantuml.klimt.color.HColor)\" because \"last\" is null (Assumed diagram type: wire)"
+        "message": "Indentation too deep: no enclosing component at this level (Assumed diagram type: wire)"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wire",
@@ -460,15 +455,15 @@
       "type": "wire",
       "slug": "cov-indent-too-deep",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 3,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.NullPointerException: Cannot invoke \"net.sourceforge.plantuml.wire.WBlock.addBlock(int, String, double, double, net.sourceforge.plantuml.klimt.color.HColor)\" because \"last\" is null (Assumed diagram type: wire)"
+        "message": "Indentation too deep: no enclosing component at this level (Assumed diagram type: wire)"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wire",
@@ -834,15 +829,15 @@
       "type": "wire",
       "slug": "cov-newcolumn-too-deep",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.NullPointerException: Cannot invoke \"net.sourceforge.plantuml.wire.WBlock.newColumn(int)\" because the return value of \"net.sourceforge.plantuml.wire.WBlock.getLastChild()\" is null (Assumed diagram type: wire)"
+        "message": "Indentation too deep: no enclosing component at this level (Assumed diagram type: wire)"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wire",
@@ -983,15 +978,15 @@
       "type": "wire",
       "slug": "cov-print-too-deep",
       "status": "baseline",
-      "weightedScore": 11,
-      "diffCount": 11,
+      "weightedScore": 5,
+      "diffCount": 5,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 2,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.NullPointerException: Cannot invoke \"net.sourceforge.plantuml.wire.WBlock.print(net.sourceforge.plantuml.klimt.font.StringBounder, net.sourceforge.plantuml.style.ISkinParam, int, String)\" because the return value of \"net.sourceforge.plantuml.wire.WBlock.getLastChild()\" is null (Assumed diagram type: wire)"
+        "message": "Indentation too deep: no enclosing component at this level (Assumed diagram type: wire)"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wire",

@@ -10,11 +10,11 @@ sh0015 [shape=circle,label="",width=0.277778,height=0.277778,color="#00000F"];
 sh0016 [shape=rect,style=rounded,label="",width=0.694444,height=0.694444,color="#000010"];
 sh0017 [shape=rect,style=rounded,label="",width=0.721354,height=0.694444,color="#000011"];
 subgraph cluster6 {style=solid;color="#000006";labeljust="c";{rank=source;sh0010;sh0011;}
-sh0010 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000A"];
-sh0011 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000B"];
+sh0010 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000A" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
+sh0011 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000B" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 {rank=sink;sh0013;}
-sh0013 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000D"];
+sh0013 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000D" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 subgraph cluster6ee {label=<<TABLE BGCOLOR="#000007" FIXEDSIZE="TRUE" WIDTH="36" HEIGHT="9"><TR><TD></TD></TR></TABLE>>;
 sh0012 [shape=rect,style=rounded,label="",width=0.694444,height=0.694444,color="#00000C"];

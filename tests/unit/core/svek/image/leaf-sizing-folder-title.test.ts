@@ -37,12 +37,11 @@ describe('SI1 T12 — folder/package title via create2/BodyEnhanced1 (jar-pinned
     expect(d.height).toBeCloseTo(37, 3);
   });
 
-  it('package pp as "Display Here": jar 1.477604x0.708333in = 106.3875x51px', () => {
-    // title = 15.575 ("pp") + 12; label = 76.3875 ("Display Here") WINS the
-    // mergeTB width max; height 14 + 14 + 23.
+  it('package "Display Here" as pp: jar 1.697743x0.513889in = 122.2375x37px, the display in the tab', () => {
+    // title = 80.2375 ("Display Here") + 12, + 30; no label; height 14 + 23 (EntityImageDescription.java:202-214).
     const d = measureLeafNode(node('pp', 'Display Here', 'package'), fontSpec, measurer);
-    expect(d.width).toBeCloseTo(110.2375, 3);
-    expect(d.height).toBeCloseTo(51, 3);
+    expect(d.width).toBeCloseTo(122.2375, 3);
+    expect(d.height).toBeCloseTo(37, 3);
   });
 
   it('folder fb (showTitle=false — create2 never measured): jar 0.972222x0.722222in = 70x52px', () => {
@@ -115,18 +114,17 @@ describe('SI1 T12 — folder/package title via create2/BodyEnhanced1 (jar-pinned
     expect(d.height).toBeCloseTo(65, 3);
   });
 
-  // ptw T2b (#219, M2): `desc` is `create3(display, …, style.wrapWidth(), …)` (`EntityImageDescription.java:184-188`),
-  // the BODY style's wrap, which a style-only `package { MaximumWidth 100 }` sets with no `skinparam wrapWidth`.
-  // Jar `ptw-as-label` svek node: `1.734028 x 1.097222in` = 124.85 x 79px (title `P` 14 + three label lines 42 + 23).
-  it('package label: entitySizing.wrapWidth wraps the label with no opts.wrapWidth (jar 1.734028 x 1.097222 in)', () => {
+  // The display is in the tab, so a style-only `package { MaximumWidth 100 }` wraps it as a title.
+  // Jar `ptw-as-label` svek node: `1.900694 x 0.902778in` = 136.85 x 65px (three title lines 42 + 23).
+  it('an aliased package wraps its display at entitySizing.wrapWidthTitle (jar 1.900694 x 0.902778 in)', () => {
     const display = 'A rather long empty package title';
     const d = measureLeafNode(
-      { ...node('P', display, 'package'), entitySizing: { wrapWidth: 100 } },
+      { ...node('P', display, 'package'), entitySizing: { wrapWidthTitle: 100 } },
       fontSpec,
       measurer,
     );
-    expect(d.width).toBeCloseTo(124.85, 3);
-    expect(d.height).toBeCloseTo(79, 3);
+    expect(d.width).toBeCloseTo(136.85, 3);
+    expect(d.height).toBeCloseTo(65, 3);
   });
 
   // Jar `ptw-folder` (`folder { MaximumWidth 100 }`): `1.528646 x 1.111111in` = 110.0625 x 80px (tab 15 + 42 + 23).

@@ -8,11 +8,11 @@ sh0010 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" 
 
 sh0010 [arrowhead=none];
 sh0010->zaent0001;
-{rank=sink;sh0011;}
+{rank=same;sh0011;}
 sh0011 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="25" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000B" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="25" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 sh0011 [arrowhead=none];
-sh0011->zaent0001;
+sh0016->sh0011 [style=invis];
 subgraph cluster6ee {label="";
 subgraph cluster12p0 {label="";subgraph cluster12 {style=solid;color="#00000C";labeljust="c";label=<<TABLE BGCOLOR="#00000D" FIXEDSIZE="TRUE" WIDTH="93" HEIGHT="9"><TR><TD></TD></TR></TABLE>>;
 subgraph cluster12p1 {label="";

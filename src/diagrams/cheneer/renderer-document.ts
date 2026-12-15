@@ -9,13 +9,14 @@
  */
 import { ColorMapper } from '../../core/klimt/color/ColorMapper.js';
 import { fromString as colorOrderFromString } from '../../core/klimt/color/ColorOrder.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
+import type { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
+import type { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
+import { documentBackground } from '../../core/klimt/color/background-relative-color.js';
 
 /** `TitledDiagram#calculateBackColor`. @see TitledDiagram.java:279-289 */
 export function calculateBackColor(diagram: ChenEerDiagram): HColorSimple | HColorGradient {
@@ -24,8 +25,7 @@ export function calculateBackColor(diagram: ChenEerDiagram): HColorSimple | HCol
     .getCurrentStyleBuilder()
     .getMergedStyle(StyleQuery.of3('root', 'document', getStyleName(diagram.getDiagramType())))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
+  return documentBackground(color);
 }
 
 /** `reversecolor`'s arms. @see TitledDiagram.java:300-313 */

@@ -14,7 +14,7 @@ import type { MindMapDiagram } from './MindMapDiagram.js';
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/mindmap/CommandMindMapOrgmode.java:52-112
  */
-export const ORGMODE_RE = /^([ \t]*[*#]+)(?:\[(#\w+)\])?(_)?\s*(.*)$/i;
+export const ORGMODE_RE = /^([ \t\n\x0B\f\r\u00A0]*[*#]+)(?:\[(#\w+)\])?(_)?\s*(.*)$/i;
 
 /** @see CommandMindMapOrgmode.java:99-111 */
 export function applyMindMapOrgmode(diagram: MindMapDiagram, match: RegExpExecArray): CommandExecutionResult {

@@ -34,19 +34,19 @@ const FONT_STYLE_ARMS = [
 
 /** Splitter.java:94-120, in append order (`spritePattern` commented out, :115-116). */
 const OTHER_ARMS = [
-  String.raw`\<font(\s+size[%s]*=[%s]*[%g]?\d+[%g]?|[%s]+color[%s]*=\s*[%g]?(#[0-9a-fA-F]{1,6}|\w+)[%g]?)+[%s]*\>`,
-  String.raw`\<color[\s:]+(#[0-9a-fA-F]{1,6}|#?\w+)[%s]*\>`,
-  String.raw`\<size[\s:]+(\d+)[%s]*\>`,
+  String.raw`\<font([%s]+size[%s]*=[%s]*[%g]?\d+[%g]?|[%s]+color[%s]*=[%s]*[%g]?(#[0-9a-fA-F]{1,6}|\w+)[%g]?)+[%s]*\>`,
+  String.raw`\<color[%s:]+(#[0-9a-fA-F]{1,6}|#?\w+)[%s]*\>`,
+  String.raw`\<size[%s:]+(\d+)[%s]*\>`,
   String.raw`\<sup\>`,
   String.raw`\<sub\>`,
   String.raw`\</font\>|\</color\>|\</size\>|\</text\>`,
   String.raw`\</sup\>|\</sub\>`,
-  String.raw`\<qrcode[\s:]+([^>{}]+)(\{scale=(?:[0-9.]+)\})?\>`,
-  String.raw`\<img\s+(src[%s]*=[%s]*[%q%g]?[^\s%g>]+[%q%g]?[%s]*|vspace\s*=\s*[%q%g]?\d+[%q%g]?\s*|valign[%s]*=[%s]*[%q%g]?(top|middle|bottom)[%q%g]?[%s]*)+\>`,
-  String.raw`\<img[\s:]+([^>{}]+)(\{scale=(?:[0-9.]+)\})?\>`,
-  String.raw`\<font[\s:]+([^>]+)/?\>`,
+  String.raw`\<qrcode[%s:]+([^>{}]+)(\{scale=(?:[0-9.]+)\})?\>`,
+  String.raw`\<img[%s]+(src[%s]*=[%s]*[%q%g]?[^%s%g>]+[%q%g]?[%s]*|vspace[%s]*=[%s]*[%q%g]?\d+[%q%g]?[%s]*|valign[%s]*=[%s]*[%q%g]?(top|middle|bottom)[%q%g]?[%s]*)+\>`,
+  String.raw`\<img[%s:]+([^>{}]+)(\{scale=(?:[0-9.]+)\})?\>`,
+  String.raw`\<font[%s:]+([^>]+)/?\>`,
   String.raw`\[\[([^\[\]]+)\]\]`,
-  String.raw`\<text[\s:]+([^>]+)/?\>`,
+  String.raw`\<text[%s:]+([^>]+)/?\>`,
 ];
 
 describe('Splitter.htmlTag (Splitter.java:84-122)', () => {
@@ -81,9 +81,6 @@ describe('Splitter.purgeAllTag (Splitter.java:140-142)', () => {
     ['<back:#red-blue>a</back>', 'a'],
     ['<sub>a</sub>', 'a'],
     ['<qrcode:hello{scale=2}>a', 'a'],
-    ['<img src=x.png>a', 'a'],
-    ['<img vspace=3 valign=top>a', 'a'],
-    ['<font size=12>a', 'a'],
     ['a</text>', 'a'],
   ])('strips %s', (input, expected) => {
     expect(Splitter.purgeAllTag(input)).toBe(expected);
@@ -118,8 +115,10 @@ describe('Splitter.purgeAllTag (Splitter.java:140-142)', () => {
     expect(Splitter.purgeAllTag('<size:12%s>ab')).toBe('ab');
   });
 
-  it("reads \\s as Java's [ \\t\\n\\x0B\\f\\r], not ECMAScript's (jar: NBSP is not stripped)", () => {
-    expect(Splitter.purgeAllTag('<size:\u00A012>ab')).toBe('<size:\u00A012>ab');
-    expect(Splitter.purgeAllTag('<size:\t12>ab')).toBe('ab');
-  });
+  it.each(['<size:\u00A012>ab', '<size:\t12>ab', '<img src=x.png>a', '<img vspace=3 valign=top>a', '<font size=12>a'])(
+    'keeps %j: its separator is a blank, and [%%s] is no blank here',
+    (input) => {
+      expect(Splitter.purgeAllTag(input)).toBe(input);
+    },
+  );
 });

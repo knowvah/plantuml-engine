@@ -87,7 +87,7 @@ export function isKeywordLine(s: string): boolean {
 }
 
 /**
- * `!$x = 1`, `!local $x = 1`, `!global x = 1` and `!x ?= 1` are legacy;
+ * `!$x = 1`, `!local $x = 1`, `!global x = 1`, `!let x = 1` and `!x ?= 1` are legacy;
  * `!x = 1` is not (it is a Python statement upstream).
  * @see PythonLine.java:109-139 `isLegacyAffectation`
  */
@@ -189,13 +189,14 @@ export function isStatementLine(s: string): boolean {
   return !NOT_PYTHON_WORDS.has(s.substring(i, identifierEnd(s, i)));
 }
 
-/** `local`/`global` followed by a variable name moves past the scope word. */
+/** `local`/`global`/`let` followed by a variable name moves past the scope word. */
 function afterScope(s: string, i: number): { at: number; explicitScope: boolean } {
   const end = identifierEnd(s, i);
   const word = s.substring(i, end);
-  if (word !== 'local' && word !== 'global') return { at: i, explicitScope: false };
+  if (word !== 'local' && word !== 'global' && word !== 'let') return { at: i, explicitScope: false };
   const next = skipSpaces(s, end);
-  // "!global x" alone is the Python statement, "!global x = 1" would be legacy
+  // "!global x" alone is the Python statement, "!global x = 1" would be legacy; "!let = 1" assigns the Python
+  // variable "let"
   if (next > end && next < s.length && (s.charAt(next) === '$' || isIdentifierStart(s.charAt(next))))
     return { at: next, explicitScope: true };
   return { at: i, explicitScope: false };

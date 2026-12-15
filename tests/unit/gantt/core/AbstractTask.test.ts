@@ -21,6 +21,7 @@ class Probe extends AbstractTask {
   getLoad = unsupportedOperation;
   setLoad = unsupportedOperation;
   setStart = unsupportedOperation;
+  forceStart = unsupportedOperation;
   setEnd = unsupportedOperation;
   setColors = unsupportedOperation;
   addResource = unsupportedOperation;

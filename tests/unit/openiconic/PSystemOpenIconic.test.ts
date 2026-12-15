@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 import { stringBounderFor } from '../../../src/core/UgDiagram.js';
-import { PSystemOpenIconic } from '../../../src/diagrams/openiconic/PSystemOpenIconic.js';
+import { PSystemOpenIconic, retrieve } from '../../../src/diagrams/openiconic/PSystemOpenIconic.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 
 const measurer = new DeterministicMeasurer();
@@ -77,7 +77,8 @@ describe('PSystemOpenIconic — members', () => {
     expect(p.getDescription()).toBe('(Open iconic)');
   });
 
-  it('throws for an unknown icon, as the jar NPEs into its crash page (probe `openiconic foo`)', () => {
-    expect(() => page('foo')).toThrow('Cannot invoke "OpenIconic.asTextBlock(HColor, double)" because "icon" is null');
+  it('retrieves no icon for an unknown name (OpenIconic.java#retrieve)', () => {
+    expect(retrieve('foo')).toBeUndefined();
+    expect(retrieve('x')).toBe('x');
   });
 });

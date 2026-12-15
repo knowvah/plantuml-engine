@@ -54,18 +54,18 @@ describe('sokevu-87-toce485 description render measurer (E3-9)', () => {
     // 254-287`, `Link.java:227-231`): i->p left at 96.13,22.81 and bent
     // through the cluster. These four `d` strings are the jar's own in.svg.
     const { svg } = renderCapturing();
-    expect(svg).toContain('d="M98.74,22.74 C85.13,42.77 51.839,91.744 40.369,108.634"');
-    expect(svg).toContain('d="M104,22.74 C104,42.95 104,91.87 104,108.23"');
-    expect(svg).toContain('d="M111.59,22.74 C131.41,42.95 180.78,93.3 196.82,109.66"');
-    expect(svg).toContain('d="M191.3,119 C171.17,119 137.4,119 119.49,119"');
+    expect(svg).toContain('d="M118.16,22.74 C100.3,42.95 55.981,93.124 41.521,109.484"');
+    expect(svg).toContain('d="M125,22.74 C125,42.95 125,91.87 125,108.23"');
+    expect(svg).toContain('d="M132.59,22.74 C152.41,42.95 201.78,93.3 217.82,109.66"');
+    expect(svg).toContain('d="M212.3,119 C192.17,119 158.4,119 140.49,119"');
   });
 
-  it('cdd4-T6b: the node frame is the frontier over the REAL cluster rect (jar polygon, 261x260 page)', () => {
+  it('cdd4-T6b: the node frame is the frontier over the REAL cluster rect (jar polygon, 282x260 page)', () => {
     // `Cluster#manageEntryExitPoint` seeds FrontierCalculator with
     // `getRectangleArea()` (`Cluster.java:410-430`), graphviz's own cluster
     // box (`Cluster#setPosition`, `:511-512`); the shadow graph gave 217.
     const { svg } = renderCapturing();
-    expect(svg).toContain('points="16,129,26,119,215.17,119,215.17,225,205.17,235,16,235,16,129"');
-    expect(svg).toContain('width="261px" height="260px"');
+    expect(svg).toContain('points="16,129,26,119,236.17,119,236.17,225,226.17,235,16,235,16,129"');
+    expect(svg).toContain('width="282px" height="260px"');
   });
 });
