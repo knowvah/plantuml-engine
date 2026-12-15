@@ -24,7 +24,7 @@
  */
 import { createGraph, getLayout, parse, render } from '@knowvah/dot-engine';
 import type { Graph } from '@knowvah/dot-engine';
-import { applyGraphAttrs, addNodes, addClusters, addEdges } from '../../src/core/graph-layout-build.js';
+import { applyGraphAttrs, addNodes, addClusters, addClustersAndEdges } from '../../src/core/graph-layout-build.js';
 // Pins the dot-engine text measurer, exactly as `layoutGraph` does.
 import '../../src/core/dot-engine-measurer.js';
 import type { DotInputGraph } from '../../src/core/graph-layout.types.js';
@@ -144,8 +144,7 @@ function oursSide(ours: DotInputGraph): LayoutSide {
   const b = createGraph({ directed: true });
   applyGraphAttrs(b, ours);
   addNodes(b, ours);
-  addClusters(b, ours);
-  addEdges(b, ours);
+  addClustersAndEdges(b, ours, addClusters);
   return sideOf(b.graph);
 }
 

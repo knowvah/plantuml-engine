@@ -15,9 +15,9 @@ import { SP0, SP1 } from './chart-command-text.js';
 /** Java's `.` without DOTALL. */
 const JAVA_DOT = String.raw`[^\n\r\u0085  ]`;
 
-/** `[^*\-\s]` with Java's ASCII `\s`. @see CommandChartItem.java:76-86 */
+/** `[^*\-%s]`. @see CommandChartItem.java:76-86 */
 export const CHART_ITEM_RE = new RegExp(
-  `^${SP0}(?:[*-]${SP1}(?<BULLETED>${JAVA_DOT}*?)|(?<KEYED>[^*\\- \\t\\n\\x0B\\f\\r]${JAVA_DOT}*:${JAVA_DOT}*?))${SP0}$`,
+  `^${SP0}(?:[*-]${SP1}(?<BULLETED>${JAVA_DOT}*?)|(?<KEYED>[^*\\- \\t\\n\\x0B\\f\\r\\u00A0]${JAVA_DOT}*:${JAVA_DOT}*?))${SP0}$`,
 );
 
 /** @see CommandChartItem.java:94-105 */

@@ -1,0 +1,16 @@
+@startuml
+package P {
+  class X
+  class Y
+  package Q {
+    class A
+  }
+  package R {
+    class B
+  }
+  B -> X
+  X -> A
+  Y -> X
+  A --> Y
+}
+@enduml

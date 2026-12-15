@@ -4,7 +4,7 @@ ranksep=0.833333;
 remincross=true;
 searchsize=500;
 subgraph cluster6 {style=solid;color="#000006";labeljust="c";{rank=source;sh0010;}
-sh0010 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000A"];
+sh0010 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000A" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 sh0010 [arrowhead=none];
 sh0010->zaent0001;

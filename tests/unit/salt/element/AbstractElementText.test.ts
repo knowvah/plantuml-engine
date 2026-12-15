@@ -113,7 +113,7 @@ describe('AbstractElementText manageLength (java:59-61, 68-72, 82-93)', () => {
     ['field-length-sprite', 28],
     ['field-length-icon', 24],
     ['field-length-link', 22],
-    ['field-length-img-src', 22],
+    ['field-length-img-src', 37],
     ['field-length-qrcode', 22],
     ['field-length-text-attr', 22],
   ])('%s reserves the jar width, %i chars of 8 px', (name, chars) => {

@@ -1,27 +1,8 @@
 /**
- * `MindMapDiagram.getSmartLevel`'s uncaught-throw path (mission
- * mindmap-engine-port, decision D6).
+ * `MindMapDiagram.getSmartLevel`: a marker indented otherwise than the first item is levelled by the
+ * marker alone (upstream #3036; it used to throw out of the parser).
  *
- * Upstream's throw (`UnsupportedOperationException`, java:156) escapes
- * `CommandMindMapOrgmode#executeArg` uncaught, all the way to
- * `PSystemBuilder#createPSystem`'s outermost `catch (Throwable t)`
- * (`PSystemBuilder.java:274-279`) — the exact spot `core/parse-refusal.ts`'s
- * file header reserves for a real `throw`, not a `ParseRefusal`. So
- * `createMindMapDiagram` is expected to throw here too, uncaught.
- *
- * Fixture authored (no corpus fixture reaches this branch — the corpus's
- * indentation-based org-mode fixtures only ever exercise the first
- * `!type.contains(' ')` branch, `MindMapDiagram.java:144-145`) and
- * confirmed against the real jar (T0c `LayoutProbe`,
- * `plans/mindmap-engine-port/tools/probe/run-probe.sh LayoutProbe
- * <fixture>`): `#* root` sets `first="#*"`; the tab-indented `*# child`
- * then computes `type=" *#"` (tab replaced with a space), which does not
- * end with, start with, or equal-length-trim to `first` — printing
- * `Error java.lang.UnsupportedOperationException: type=< *#>[#*]` at
- * `MindMapDiagram.getSmartLevel(MindMapDiagram.java:156)`, called from
- * `CommandMindMapOrgmode.executeArg(CommandMindMapOrgmode.java:109)`.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/mindmap/MindMapDiagram.java:136-159
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/mindmap/MindMapDiagram.java:136-166
  */
 import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
@@ -31,9 +12,23 @@ function makeSource(lines: string[]): UmlSource {
   return { lines, type: 'mindmap' };
 }
 
-describe('createMindMapDiagram — getSmartLevel throw (D6, jar-verified)', () => {
-  it('throws (not a ParseRefusal) with the exact upstream message shape', () => {
-    expect(() => createMindMapDiagram(makeSource(['#* root', '\t*# child']))).toThrow('type=< *#>[#*]');
+/** The level of `marker` in a diagram whose first marker is `first`. */
+function levelAfter(first: string, marker: string): number {
+  const diagram = createMindMapDiagram(makeSource([`${first} root`]));
+  if ('refused' in diagram) throw new Error(diagram.message);
+  return diagram.getSmartLevel(marker);
+}
+
+describe('createMindMapDiagram — getSmartLevel', () => {
+  it.each([
+    ['#*', '\t*#', 1],
+    ['  *', ' **', 1],
+    ['  *', '   *', 1],
+    ['\t*', '\t\t*', 1],
+    ['\u00A0*', ' **', 1],
+    ['*', '***', 2],
+  ])('after %j, %j is level %i', (first, marker, level) => {
+    expect(levelAfter(first, marker)).toBe(level);
   });
 
   it('a purely indentation-consistent org-mode source never throws (control case)', () => {

@@ -124,7 +124,7 @@ describe('TimingDiagram factories and state', () => {
     expect(d.createPlayerRectangle('C', 'C', false, undefined, undefined).isCompact()).toBe(true);
   });
 
-  it('D7: clock, analog and binary pass compactByDefault, not compact, and keep lastPlayer', () => {
+  it('clock, analog and binary pass their own compact, and keep lastPlayer', () => {
     const d = diagram();
     const first = d.createPlayerConcise('F', 'F', false, undefined, undefined);
     const clock = d.createPlayerClock({
@@ -138,7 +138,7 @@ describe('TimingDiagram factories and state', () => {
     });
     const analog = d.createPlayerAnalog('N', 'N', true, undefined);
     const binary = d.createPlayerBinary('B', 'B', true, undefined);
-    expect([clock.isCompact(), analog.isCompact(), binary.isCompact()]).toEqual([false, false, false]);
+    expect([clock.isCompact(), analog.isCompact(), binary.isCompact()]).toEqual([true, true, true]);
     expect(d.getLastPlayer()).toBe(first);
     expect([d.getPlayer('C'), d.getPlayer('N'), d.getPlayer('B')]).toEqual([clock, analog, binary]);
     d.goCompactMode();

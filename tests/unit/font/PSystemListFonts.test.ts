@@ -32,12 +32,12 @@ describe('PSystemListFontsFactory.executeLine (PSystemListFontsFactory.java:46-5
   const source = sourceOf('@startuml\nlistfonts\n@enduml');
   const artifact = new PreprocessingArtifact();
 
-  it.each(['listfont', 'listfonts', 'LISTFONTS', 'listfont Hello', 'listfonts  Hello  ', 'ListFonts x'])(
+  it.each(['listfont', 'listfonts', 'LISTFONTS', 'listfont Hello', 'listfonts  Hello', 'listfonts\tX', 'ListFonts x'])(
     'accepts %j',
     (line) => expect(factory.executeLine(source, line, artifact)).toBeInstanceOf(PSystemListFonts),
   );
 
-  it.each(['listfontsX', 'listfonts\tX', 'list fonts', 'listfontss'])('refuses %j', (line) =>
+  it.each(['listfontsX', 'list fonts', 'listfontss'])('refuses %j', (line) =>
     expect(factory.executeLine(source, line, artifact)).toBeUndefined(),
   );
 

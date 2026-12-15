@@ -20,6 +20,7 @@ import {
 } from './skinparam-key-handlers-shared.js';
 import { parseShadowingValue } from './skinparam-element-buckets.js';
 import { resolveColorToSvgHex } from './klimt/color/HColorSet.js';
+import { isBackgroundRelativeColor } from './klimt/color/background-relative-color.js';
 import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
 
 /** `skinparam classFontColor automatic` / `AttributeFontColor automatic`
@@ -30,7 +31,7 @@ import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
  *  `resolveColorToSvgHex` has no rejection path for a non-colour keyword
  *  and would otherwise return it VERBATIM as an SVG `fill` value, so this
  *  guard still applies to BOTH keys -- but `classfontcolor` (header-scoped)
- *  now sets a sentinel `renderer-classifier-rows.ts#resolveAutomaticFontColor`
+ *  now sets a sentinel `renderer-classifier-row-font-color.ts#resolveRelativeFontColor`
  *  resolves at render time (cdd2-T8, S-13); `classattributefontcolor`
  *  (member-row-scoped) still early-returns -- no corpus fixture exercises
  *  it, tracked as a follow-on, not a regression (same silent-drop behavior
@@ -348,11 +349,10 @@ export const KEY_HANDLERS_B: ReadonlyArray<readonly [keys: readonly string[], ha
   [
     ['classfontcolor'],
     (acc, _v, color) => {
-      // cdd2-T8 (S-13): `automatic` sets a SENTINEL instead of early-
-      // returning -- see `skinparam-accumulator.ts#classFontColorAutomatic`'s
-      // own doc comment for the render-time resolution this now feeds.
-      if (isAutomaticFontColor(color)) {
-        acc.classFontColorAutomatic = true;
+      // cdd2-T8 (S-13): `automatic` (or `?light:dark`) is kept as written for the render-time
+      // resolution -- see `skinparam-accumulator.ts#classFontColorRelative`.
+      if (isBackgroundRelativeColor(color)) {
+        acc.classFontColorRelative = color;
         return;
       }
       acc.classFontColor = resolveColorToSvgHex(color);

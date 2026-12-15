@@ -222,10 +222,10 @@ describe('PanelsState before the first change and with no change', () => {
     const width = fmt(leftWidth(p));
     const out = rightPanel(p, 0, 0);
     expect(out[0]).toBe(
-      `<rect x="-${width}" y="5" width="${width}" height="24" fill="#F1F1F1" style="stroke:#F1F1F1;stroke-width:0.5;"/>`,
+      `<rect x="-${width}" y="5" width="${width}" height="24" fill="#F1F1F1" style="stroke:#F1F1F1;stroke-width:1.5;"/>`,
     );
     expect(out[1]).toBe(
-      `<path d="M-${width},5 L0,5 L0,29 L-${width},29" style="stroke:#333;stroke-width:0.5;" fill="#F1F1F1"/>`,
+      `<path d="M-${width},5 L0,5 L0,29 L-${width},29" style="stroke:#333;stroke-width:1.5;" fill="#F1F1F1"/>`,
     );
   });
 });
@@ -247,9 +247,9 @@ describe('PanelsState last change of a rectangle player', () => {
     p.setState(tick('10'), undefined, NO_COLORS, 'B');
     const out = rightPanel(p, 0, 0);
     expect(out.slice(0, 4)).toEqual([
-      '<rect x="0" y="5" width="50" height="24" fill="#F1F1F1" style="stroke:#333;stroke-width:0.5;"/>',
-      '<rect x="50" y="5" width="50" height="24" fill="#F1F1F1" style="stroke:#F1F1F1;stroke-width:0.5;"/>',
-      '<path d="M100,5 L50,5 L50,29 L100,29" style="stroke:#333;stroke-width:0.5;" fill="#F1F1F1"/>',
+      '<rect x="0" y="5" width="50" height="24" fill="#F1F1F1" style="stroke:#333;stroke-width:1.5;"/>',
+      '<rect x="50" y="5" width="50" height="24" fill="#F1F1F1" style="stroke:#F1F1F1;stroke-width:1.5;"/>',
+      '<path d="M100,5 L50,5 L50,29 L100,29" style="stroke:#333;stroke-width:1.5;" fill="#F1F1F1"/>',
       expect.stringContaining('>A</text>'),
     ]);
   });

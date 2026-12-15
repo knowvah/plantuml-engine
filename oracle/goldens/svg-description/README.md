@@ -105,7 +105,7 @@ as the evidence.
   out smaller.
 
 `component/pegali-65` left with them and was restored on 2026-11-21 at its
-original position: its oracle (and `svek-1.dot`) comes from the pinned b066ee08c jar, which
+original position: its oracle (and `svek-1.dot`) comes from the pinned jar (b066ee08c and later), which
 carries the fix upstream merged for plantuml/plantuml#3032 (fe547cc6f), which runs
 `!global = "changed value"` as the legacy assignment again, with the
 missing-`$` warning banner.
@@ -153,9 +153,10 @@ zero-diff under `DeterministicMeasurer` today.** None were pinned.
   `scripts/svg-conformance-census.ts`) wires no stdlib `includeStore`, so
   `!include <bootstrap/bootstrap>` cannot resolve. Moot for pinning either
   way — both are `dotEqual=false` in `parity.json`, AC3-ineligible.
-- `usecase/fepuvo-06-rugi981` (titled separator) additionally has a
-  malformed-XML jar golden (`comment is not well-formed`) and is also
-  `dotEqual=false` — ineligible regardless.
+- `usecase/fepuvo-06-rugi981` (titled separator) additionally had a
+  malformed-XML jar golden (`comment is not well-formed`). The 1b659af4e jar
+  writes well-formed comments (plantuml/plantuml#3098), and the row joined
+  `ratchet.json` at that re-pin (2026-12-14).
 
 Full per-fixture list, diff counts, and the exact grep methodology are in
 `.agent-notes/T1-svg-goldens.md`. Batch 2+ of `bodyenhanced-atom-seams`

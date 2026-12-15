@@ -287,6 +287,12 @@ export class TaskImpl extends AbstractTask implements Task {
     this.#invalidateCache();
   }
 
+  /** @see TaskImpl.java:284-288 */
+  public forceStart(start: TimePoint): void {
+    this.#solver.forceStart(start);
+    this.#invalidateCache();
+  }
+
   /** @see TaskImpl.java:293-298 */
   public setEnd(end: TimePoint): void {
     this.#solver.setData(TaskAttribute.END, end);

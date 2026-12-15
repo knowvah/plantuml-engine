@@ -1,0 +1,13 @@
+@startuml
+left to right direction
+component C {
+ portin "a long port in" as i1
+ portin i2
+ portout "a long port out" as o1
+ component X
+}
+component D
+D --> i1
+X --> o1
+o1 --> D
+@enduml

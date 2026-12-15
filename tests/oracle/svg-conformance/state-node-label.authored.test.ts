@@ -32,7 +32,6 @@ import { CI_RENDER_BUDGET_MS } from '../../helpers/ci-test-budgets.js';
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../helpers/utility-assets-store.js';
 import { compareSvg } from './compare.js';
 import { prepareElkOnce } from './render-fixture-class.js';
 import { commentMismatch, firstCommentDiff, svgComments } from './svg-comments.js';
@@ -142,7 +141,7 @@ const SMETANA: Readonly<Record<string, SmetanaRow>> = {
   },
 };
 
-const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 let elk: ElkBackend | undefined;
 
 beforeAll(async () => {

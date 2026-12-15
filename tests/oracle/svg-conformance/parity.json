@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T06:52:34.422Z",
+  "generatedAt": "2026-12-14T23:56:44.493Z",
   "fixtures": [
     {
       "slug": "babafi-51-dixi026",
@@ -2090,9 +2090,9 @@
     {
       "slug": "fepuvo-06-rugi981",
       "type": "usecase",
-      "verdict": "oracle-error",
-      "dotEqual": false,
-      "errMsg": "cached in.svg not well-formed XML: 9682B"
+      "dotEqual": true,
+      "layoutEqual": true,
+      "verdict": "conformant"
     },
     {
       "slug": "fogiku-22-gone205",

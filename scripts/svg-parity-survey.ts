@@ -59,7 +59,6 @@ import { buildSpriteAssetsStore } from './sprite-assets-store.js';
 // same argument as the sprite store above (lecelo-92-loma110).
 import { buildEmojiAssetsStore } from './emoji-assets-store.js';
 // ufp-T1i: the dedication + egg pictures (ADR-2), so the utility rows survey as the harness measures.
-import { buildUtilityAssetsStore } from './utility-assets-store.js';
 import { combineAssetStores } from '../src/core/asset-store.js';
 // cdd-T32 (journal row 193): the vendored-stdlib store, so a `!include
 // <bundle/...>` fixture renders instead of tripping renderSync's include
@@ -77,7 +76,6 @@ const CACHE_DIR = join(REPO, 'test-results', 'dot-cache');
 const SURVEY_ASSET_STORE = combineAssetStores(
   buildSpriteAssetsStore(),
   buildEmojiAssetsStore(),
-  buildUtilityAssetsStore(),
   // sdd3-b6 (T6g): the golden-decoded remote image bytes the sequence harness
   // serves (fifasu-62), so the survey measures what classify measures (stop 12).
   remoteImageFixtureStore(),

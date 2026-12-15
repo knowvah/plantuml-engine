@@ -1,0 +1,5 @@
+@startuml
+!option svgIdPrefix a1_
+class A #red|blue
+A --> B
+@enduml

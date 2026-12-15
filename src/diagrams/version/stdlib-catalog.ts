@@ -16,7 +16,7 @@ export interface StdlibCatalogEntry {
   readonly source: string;
 }
 
-/** The 34 folders, `TreeSet` order. */
+/** The 36 folders, `TreeSet` order. */
 export const STDLIB_CATALOG: readonly StdlibCatalogEntry[] = [
   { name: 'adaml', version: '0.1.2', source: 'https://github.com/rocher/AdaML' },
   { name: 'archimate', version: '3.2.2', source: 'https://github.com/plantuml-stdlib/Archimate-PlantUML' },
@@ -39,6 +39,8 @@ export const STDLIB_CATALOG: readonly StdlibCatalogEntry[] = [
   { name: 'eip', version: '1.0.0', source: 'https://github.com/plantuml-stdlib/EIP-PlantUML' },
   { name: 'elastic', version: '0.0.1', source: 'https://github.com/Crashedmind/PlantUML-Elastic-icons' },
   { name: 'gcp', version: '6.0.0', source: 'https://github.com/Crashedmind/PlantUML-icons-GCP' },
+  { name: 'gcp1', version: '6.0.0', source: 'https://github.com/Crashedmind/PlantUML-icons-GCP' },
+  { name: 'gcp2026', version: '2026.11', source: 'https://github.com/plantuml/plantuml-stdlib' },
   { name: 'ibm', version: '1.0.1', source: 'https://github.com/XReyRobert/ibm-icons-for-plantuml' },
   { name: 'k8s', version: '1.0.0', source: 'https://github.com/dcasati/kubernetes-PlantUML' },
   { name: 'kubernetes', version: '5.3.45', source: 'https://github.com/plantuml-stdlib/plantuml-kubernetes-sprites' },

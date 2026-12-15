@@ -17,7 +17,6 @@ import type { ChartCartesianData } from './ChartCartesianData.js';
 import { BRACKETED } from './ChartDataItems.js';
 
 /** Java's `\s`. */
-const JAVA_S = String.raw`[ \t\n\x0B\f\r]`;
 /** `%s`. @see Pattern2.java:57 */
 const SPACE = String.raw`[ \t\n\x0B\f\r ]`;
 /** Java's `.` without DOTALL. */
@@ -29,8 +28,8 @@ export const SP0 = `${SPACE}*`;
 export const SP1 = `${SPACE}+`;
 /** `"([^"]+)"` under the name `TITLE`, optional. */
 export const TITLE_PART = '(?:"(?<TITLE>[^"]+)")?';
-/** `(-?[0-9.]+)\s*-?->\s*(-?[0-9.]+)`, optional: `1.2.3` matches here and fails `parseDouble` later. */
-export const RANGE_PART = `(?:(?<RANGE_0>-?[0-9.]+)${JAVA_S}*-?->${JAVA_S}*(?<RANGE_1>-?[0-9.]+))?`;
+/** `(-?[0-9.]+)[%s]*-?->[%s]*(-?[0-9.]+)`, optional: `1.2.3` matches here and fails `parseDouble` later. */
+export const RANGE_PART = `(?:(?<RANGE_0>-?[0-9.]+)${SPACE}*-?->${SPACE}*(?<RANGE_1>-?[0-9.]+))?`;
 /** `\[(.*)\]`: used for the axes' `DATA` and `TICKS` and the series' `DATA`. */
 export function bracketGroup(name: string): string {
   return `\\[(?<${name}>${JAVA_DOT}*)\\]`;

@@ -1,4 +1,4 @@
-import type { CommandExecutionResult } from '../../../core/command/CommandExecutionResult.js';
+import { CommandExecutionResult } from '../../../core/command/CommandExecutionResult.js';
 import type { ParserPass } from '../../../core/command/ParserPass.js';
 import { SingleLineCommand2 } from '../../../core/command/SingleLineCommand2.js';
 import type { IRegex } from '../../../core/regex/IRegex.js';
@@ -54,7 +54,9 @@ export class CommandBreak extends SingleLineCommand2<TimingDiagram> {
     _currentPass: ParserPass,
   ): CommandExecutionResult {
     const tickFrom = TimeTickBuilder.parseTimeTick('FROM', arg, diagram);
+    if (tickFrom === undefined) return CommandExecutionResult.error(TimeTickBuilder.unknownTime('FROM', arg));
     const tickTo = TimeTickBuilder.parseTimeTick('TO', arg, diagram);
+    if (tickTo === undefined) return CommandExecutionResult.error(TimeTickBuilder.unknownTime('TO', arg));
     return diagram.addBreak(tickFrom, tickTo);
   }
 }

@@ -9,7 +9,11 @@ import { Fore } from './Fore.js';
 import { CopyForegroundColorToBackgroundColor } from './CopyForegroundColorToBackgroundColor.js';
 import type { Paint } from '../paint.js';
 import { ColorMapper, type HColorOrPaint } from './color/ColorMapper.js';
+import { resolveOnDefaultBackground } from './color/background-relative-color.js';
 import type { StringBounder } from './font/StringBounder.js';
+
+/** `TextBlockExporter.Builder`'s `backcolor` initializer. */
+const EXPORTER_WHITE = '#FFFFFF';
 
 /**
  * A shape's runtime constructor, used as the driver-registry key —
@@ -150,13 +154,22 @@ export abstract class AbstractCommonUGraphic implements UGraphic {
     } else if (change instanceof UStroke) {
       copy.stroke = change;
     } else if (change instanceof Back) {
-      copy.backColor = change.getBackColor();
+      copy.backColor = this.resolve(change.getBackColor());
     } else if (change instanceof Fore) {
-      copy.color = change.getColor();
+      copy.color = this.resolve(change.getColor());
     } else if (change instanceof CopyForegroundColorToBackgroundColor) {
       copy.backColor = this.color;
     }
     return copy;
+  }
+
+  /**
+   * `automatic` and `?light:dark` only have a value relative to what lies behind them. Text resolves them itself; a
+   * fill or a stroke is resolved here, against the diagram background. An unset one is the exporter's white.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractCommonUGraphic.java:131-140
+   */
+  private resolve(color: HColorOrPaint): HColorOrPaint {
+    return resolveOnDefaultBackground(color, this.defaultBackground ?? EXPORTER_WHITE);
   }
 
   draw(shape: UShape): void {

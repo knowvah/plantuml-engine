@@ -1,6 +1,7 @@
 import type { UmlSource } from '../../core/block-extractor.js';
 import { refuse } from '../../core/parse-refusal.js';
 import type { ParseRefusal } from '../../core/parse-refusal.js';
+import { getKeywordArgument } from '../../core/string-utils-trim.js';
 import { isEndDirective } from '../../core/tim/StartUtils.js';
 import type { DotDiagramAST } from './ast.js';
 import { allowDotSvg, DEFAULT_SECURITY_PROFILE, type SecurityProfile } from '../../core/security/SecurityProfile.js';
@@ -18,29 +19,30 @@ const WS = '[ \\t\\n\\x0B\\f\\r]';
 
 /**
  * The graphviz header, ported character for character; `Matcher#matches`
- * anchors both ends, hence `^…$`.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/directdot/PSystemDotFactory.java:48-56
+ * anchors both ends, hence `^…$`. A graph name with non ASCII letters must be
+ * quoted.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/ngdot/PSystemNgDotFactory.java:65-76
  */
 const GRAPHVIZ_DOT_HEADER_PATTERN = new RegExp(
   `^${WS}*(strict${WS}+)?(di)?graph${WS}+` +
-    `([_\\p{L}][_\\p{L}\\p{N}]*|-?(?:\\.[0-9]+|[0-9]+(?:\\.[0-9]*)?)|"([^"\\\\]|\\\\")*")?` +
+    `([_a-zA-Z][_a-zA-Z0-9]*|-?(?:\\.[0-9]+|[0-9]+(?:\\.[0-9]*)?)|"([^"\\\\]|\\\\")*")?` +
     `${WS}*\\{${WS}*$`,
-  'u',
 );
 
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/directdot/PSystemDotFactory.java:84-87 */
+/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/ngdot/PSystemNgDotFactory.java:134-142 */
 function isGraphvizDotHeader(line: string): boolean {
   return GRAPHVIZ_DOT_HEADER_PATTERN.test(line);
 }
 
+/** The keywords of a noise line, each followed by an argument. */
+const NOISE_KEYWORDS = ['skinparam', 'skinparamlocked', '!pragma'];
+
 /**
- * `UmlSource#isNoise` — tested on the UNtrimmed line, case-sensitively.
+ * `UmlSource#isNoise`: the keyword in any case, the line indented or not.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:95-106
  */
 function isNoise(line: string): boolean {
-  return (
-    line === '' || line.startsWith('skinparam ') || line.startsWith('skinparamlocked ') || line.startsWith('!pragma ')
-  );
+  return line === '' || NOISE_KEYWORDS.some((keyword) => getKeywordArgument(line, keyword) !== undefined);
 }
 
 /** One line of upstream's `UmlSource`, with its index into that source. */

@@ -161,6 +161,8 @@ export class PSystemRegex extends TitledDiagram {
       if (ex instanceof RegexParsingException) return CommandExecutionResult.error(`Error parsing: ${ex.message}`);
       throw ex;
     }
+    // "()" or "(?:)" produce no tile at all, so there is nothing to draw
+    if (this.stack.length === 0) return CommandExecutionResult.error('Error parsing: Empty expression');
     return CommandExecutionResult.ok();
   }
 
@@ -203,10 +205,13 @@ export class PSystemRegex extends TitledDiagram {
     else throw new RegexParsingException(token.toString());
   }
 
-  /** `ArrayDeque#removeFirst`: `NoSuchElementException` when empty (rep D5). */
-  private removeFirst(): ETile {
+  /**
+   * An operator whose operand is missing, such as `*` alone, `a|` or `(?=)`, is a parse error.
+   * @see PSystemRegex.java:210-215 (upstream 1b659af4e, #3121)
+   */
+  private popOperand(): ETile {
     const first = this.stack.shift();
-    if (first === undefined) throw new Error('NoSuchElementException');
+    if (first === undefined) throw new RegexParsingException('Missing operand');
     return first;
   }
 
@@ -223,39 +228,40 @@ export class PSystemRegex extends TitledDiagram {
   private pushRegexGroup(element: ReToken): void {
     const elements = new GroupSplitter().split(element.getData());
     const { fontConfiguration: fc, style, colorSet, skinParam } = this;
-    // `elements.get(0)` throws `IndexOutOfBoundsException` on an empty group (`[]`).
-    if (elements.length === 0) throw new Error('IndexOutOfBoundsException');
+    // "[]" and "[^]" match nothing to draw
+    if (elements.length === 0 || (elements.length === 1 && elements[0] === '^'))
+      throw new RegexParsingException('Empty character class');
     if (elements[0] === '^') this.stack.unshift(new ETileRegexGroupAllBut(elements, fc, style, colorSet, skinParam));
     else this.stack.unshift(new ETileRegexGroup(elements, fc, style, colorSet, skinParam));
   }
 
   /** @see PSystemRegex.java:204-207 */
   private lookAheadOrBehind(name: string): void {
-    const arg1 = this.removeFirst();
+    const arg1 = this.popOperand();
     this.stack.unshift(new ETileLookAheadOrBehind(arg1, this.fontConfiguration, this.style, this.colorSet, name));
   }
 
   /** @see PSystemRegex.java:209-212 */
   private namedGroup(name: string): void {
-    const arg1 = this.removeFirst();
+    const arg1 = this.popOperand();
     this.stack.unshift(new ETileNamedGroup(arg1, this.fontConfiguration, this.colorSet, this.skinParam, name));
   }
 
   /** @see PSystemRegex.java:214-217 */
   private repetitionZeroOrMore(): void {
-    const arg1 = this.removeFirst();
+    const arg1 = this.popOperand();
     this.stack.unshift(new ETileZeroOrMore(arg1, this.skinParam));
   }
 
   /** @see PSystemRegex.java:219-222 */
   private optional(): void {
-    const arg1 = this.removeFirst();
+    const arg1 = this.popOperand();
     this.stack.unshift(new ETileOptional2(arg1, this.skinParam));
   }
 
   /** Both Java overloads: with a `repetition` the loop is labelled. @see PSystemRegex.java:224-233 */
   private repetitionOneOrMore(repetition?: string): void {
-    const arg1 = this.removeFirst();
+    const arg1 = this.popOperand();
     if (repetition === undefined) this.stack.unshift(new ETileOneOrMore(arg1));
     else this.stack.unshift(this.labelledOneOrMore(arg1, repetition));
   }
@@ -286,7 +292,7 @@ export class PSystemRegex extends TitledDiagram {
         return;
       }
       // {0,N} with N >= 2: wrap a OneOrMore (labeled) into an Optional
-      const arg1 = this.removeFirst();
+      const arg1 = this.popOperand();
       this.stack.unshift(new ETileOptional2(this.labelledOneOrMore(arg1, repetition), this.skinParam));
       return;
     }
@@ -295,8 +301,8 @@ export class PSystemRegex extends TitledDiagram {
 
   /** @see PSystemRegex.java:307-322 */
   private alternation(): void {
-    const arg1 = this.removeFirst();
-    const arg2 = this.removeFirst();
+    const arg1 = this.popOperand();
+    const arg2 = this.popOperand();
     if (arg1 instanceof ETileAlternation) {
       arg1.push(arg2);
       this.stack.unshift(arg1);
@@ -313,8 +319,8 @@ export class PSystemRegex extends TitledDiagram {
 
   /** @see PSystemRegex.java:324-354 */
   private concatenation(): void {
-    const arg1 = this.removeFirst();
-    const arg2 = this.removeFirst();
+    const arg1 = this.popOperand();
+    const arg2 = this.popOperand();
     if (isBoxMergeable(arg1) && isBoxMergeable(arg2)) {
       this.stack.unshift(arg2.mergeWith(arg1));
       return;

@@ -1,0 +1,13 @@
+@startuml
+component A {
+ portin p1
+ component B {
+  portin p2
+  portout q2
+ }
+ portout q1
+}
+p1 --> p2
+q2 --> q1
+A --> C
+@enduml

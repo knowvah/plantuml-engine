@@ -4337,6 +4337,12 @@
       "type": "component",
       "addedAt": "2026-11-16",
       "source": "authored"
+    },
+    {
+      "slug": "fepuvo-06-rugi981",
+      "type": "usecase",
+      "addedAt": "2026-12-14",
+      "source": "dot-cache"
     }
   ]
 }

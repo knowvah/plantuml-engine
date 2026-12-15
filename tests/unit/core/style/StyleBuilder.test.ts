@@ -177,7 +177,7 @@ describe('StyleBuilder — getMergedStyle (StyleProbe merged)', () => {
       FontStyle: 'plain',
     });
     // the jar's old int 1350 = order 350 + DELTA_PRIORITY_FOR_STEREOTYPE
-    expect(merged?.value('FontColor').getSpecificity().toString()).toBe('350,stereo=1');
+    expect(merged?.value('FontColor').getSpecificity().toString()).toBe('353,stereo=1');
   });
 
   it('caches per query value: an equal query returns the same Style instance, shared through cloneMe', () => {
@@ -237,8 +237,8 @@ describe('StyleBuilder — getMergedStyleSpecial (StyleProbe special)', () => {
       Margin: '10',
       HorizontalAlignment: 'left',
     });
-    // the jar's old ints: 1411065752 = 344 + the int-wrapped STEP_BY_PARENT * 1000, and 5
-    expect(merged?.value('FontColor').getSpecificity().toString()).toBe('344,stereo=0,ancestor=0');
+    // the jar's old ints: 1411065752 = 344 (347 since 1b659af4e) + the int-wrapped STEP_BY_PARENT * 1000, and 5
+    expect(merged?.value('FontColor').getSpecificity().toString()).toBe('347,stereo=0,ancestor=0');
     expect(merged?.value('FontSize').getSpecificity().toString()).toBe('5');
   });
 
@@ -249,7 +249,7 @@ describe('StyleBuilder — getMergedStyleSpecial (StyleProbe special)', () => {
       .addStar();
     const merged = b.getMergedStyleSpecial(sig, OWN_RANK - 1);
     expect(probeLines(merged)).toEqual({ FontColor: 'red', BackGroundColor: 'blue' });
-    expect(merged?.value('BackGroundColor').getSpecificity().toString()).toBe('345,stereo=0,ancestor=-1');
+    expect(merged?.value('BackGroundColor').getSpecificity().toString()).toBe('348,stereo=0,ancestor=-1');
   });
 
   it('stereotyped root node', () => {

@@ -20,11 +20,12 @@ import type { Entity } from '../abel/Entity.js';
 import { EntityPosition, getInputs, getOutputs, isPort } from '../abel/EntityPosition.js';
 import { Position } from '../abel/Position.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
-import type { DotInputCluster } from '../graph-layout-cluster.types.js';
+import type { DotInputCluster, DotInputPortRank } from '../graph-layout-cluster.types.js';
 import type { DotInputNode } from '../graph-layout.types.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { Bibliotekon } from './Bibliotekon.js';
 import { getSpecialPointId } from './Cluster.js';
+import { portoutRanking, type PortoutContentCluster } from './PortoutRanking.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
@@ -228,14 +229,33 @@ function printProtected(
   ctx.specialPoints.push(specialPointNode(point));
 }
 
-/** The inputs ranked `source`, the outputs `sink`, each only when present. @see ClusterDotString.java:130-140 */
-function portRanksOf(cluster: ClusterLayout): NonNullable<DotInputCluster['portRanks']> {
-  const inputs = withPosition(cluster, getInputs());
-  const outputs = withPosition(cluster, getOutputs());
+/** The subtree `PortoutRanking#collectContentNodes` walks. @see PortoutRanking.java:133-145 */
+function contentOf(cluster: ClusterLayout): PortoutContentCluster {
+  return {
+    nodes: cluster
+      .getNodes()
+      .map((sh) => ({ id: sh.getUid(), normal: sh.getEntityPosition() === EntityPosition.NORMAL })),
+    children: cluster.getChildren().map(contentOf),
+  };
+}
+
+/** The outputs' group: {@link portoutRanking}'s, or `{rank=sink}`. @see ClusterDotString.java:136-139 */
+function outputRankOf(cluster: ClusterLayout): DotInputPortRank[] {
+  const outputs = getOutputs();
+  const candidates = cluster
+    .getNodes()
+    .filter((sh) => outputs.has(sh.getEntityPosition()))
+    .map((sh) => ({ id: sh.getUid(), portout: sh.getEntityPosition() === EntityPosition.PORTOUT }));
+  if (candidates.length === 0) return [];
   return [
-    ...(inputs.length > 0 ? [{ rank: RANK_SOURCE, nodeIds: inputs }] : []),
-    ...(outputs.length > 0 ? [{ rank: RANK_SINK, nodeIds: outputs }] : []),
+    portoutRanking(candidates, contentOf(cluster)) ?? { rank: RANK_SINK, nodeIds: candidates.map(({ id }) => id) },
   ];
+}
+
+/** The inputs ranked `source`, then the outputs, each only when present. @see ClusterDotString.java:135-139 */
+function portRanksOf(cluster: ClusterLayout): DotInputPortRank[] {
+  const inputs = withPosition(cluster, getInputs());
+  return [...(inputs.length > 0 ? [{ rank: RANK_SOURCE, nodeIds: inputs }] : []), ...outputRankOf(cluster)];
 }
 
 /**

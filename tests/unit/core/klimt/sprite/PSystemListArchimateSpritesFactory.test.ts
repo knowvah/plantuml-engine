@@ -48,7 +48,7 @@ describe('acceptsListArchimateSprites (java:50)', () => {
   it.each([
     ['listsprite', true],
     ['ListSprite', true],
-    ['listsprites please', true],
+    ['listsprites please', false],
     ['  listsprite', false],
     ['list', false],
   ])('%s -> %s', (line, expected) => {

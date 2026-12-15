@@ -48,6 +48,9 @@ export class CommandDefineStateLong extends SingleLineCommand2<TimingDiagram> {
     const player = diagram.getPlayer(playerCode);
     if (player === undefined) return CommandExecutionResult.error(`Unknown ${playerCode}`);
 
+    const stateError = player.cannotDefineState();
+    if (stateError !== undefined) return CommandExecutionResult.error(stateError);
+
     const label = arg.get('LABEL', 0)!;
     const stateCode = arg.get('STATE', 0)!;
     player.defineState(stateCode, label);

@@ -1,0 +1,13 @@
+@startchart
+<style>
+chartDiagram {
+  pie {
+    square {
+      LineColor #333333
+      LineThickness 3
+    }
+  }
+}
+</style>
+square [A: 1, B: 2, C: 3]
+@endchart

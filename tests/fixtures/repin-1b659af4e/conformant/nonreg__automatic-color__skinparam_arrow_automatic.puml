@@ -1,0 +1,5 @@
+@startuml
+skinparam ArrowColor automatic
+class A
+A --> B
+@enduml

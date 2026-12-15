@@ -1,0 +1,10 @@
+@startuml
+state Parent {
+  state A {
+    state A1
+  }
+  --
+  state B
+  B --> A1
+}
+@enduml

@@ -74,7 +74,19 @@ export class GanttConstraint extends WithLinkType {
     return this.#source.getMoment() === task || this.#dest.getMoment() === task;
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttConstraint.java:83-92 */
+  /**
+   * This constraint makes the start of `task` follow the end of another one (`then`, `starts at [X]'s end`).
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttConstraint.java:82-90
+   */
+  public isEndToStartOf(task: Task): boolean {
+    return (
+      this.#dest.getMoment() === task &&
+      this.#dest.getAttribute() === TaskAttribute.START &&
+      this.#source.getAttribute() === TaskAttribute.END
+    );
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttConstraint.java:92-101 */
   public isThereRightArrow(task: Task): boolean {
     if (this.#dest.getMoment() === task && this.#dest.getAttribute() === TaskAttribute.END) return true;
 

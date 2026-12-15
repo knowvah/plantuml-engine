@@ -26,7 +26,6 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { combineAssetStores } from '../../../src/core/asset-store.js';
 import { buildSpriteAssetsStore } from '../../../scripts/sprite-assets-store.js';
 import { buildEmojiAssetsStore } from '../../../scripts/emoji-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../scripts/utility-assets-store.js';
 import { computeLayoutEqual } from '../../../scripts/lib/survey-layout-equal.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { CI_RENDER_BUDGET_MS } from '../../helpers/ci-test-budgets.js';
@@ -45,7 +44,7 @@ interface PinnedRow {
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const CACHE = join(REPO, 'test-results', 'dot-cache');
 const BASELINE = join(REPO, 'oracle/goldens/svg-conformance/layout-parity-baseline.json');
-const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 const rows = (JSON.parse(readFileSync(BASELINE, 'utf8')) as { fixtures: PinnedRow[] }).fixtures;
 const hasCorpus = existsSync(CACHE);

@@ -14,7 +14,7 @@ import {
   applyGraphAttrs,
   addNodes,
   addClusters,
-  addEdges,
+  addClustersAndEdges,
   edgeKey,
   type EdgeIndex,
   type ClusterIndex,
@@ -342,6 +342,24 @@ function shiftToOrigin(nodes: OutNodes, edges: OutEdges, clusters?: OutClusters)
   return { x: minX, y: minY };
 }
 
+/**
+ * Whether graphviz laid out every node and drew every visible edge. On some graphs with nested clusters its default
+ * ranking reports "trouble in init_rank" and silently drops edges; the jar then lays the graph out once more with
+ * `newrank=true`, and keeps that result whatever it holds.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/DotStringFactory.java:101-127
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/GraphvizImageBuilder.java (`layoutAndSolve`)
+ */
+function isLayoutComplete(input: DotInputGraph, nodes: OutNodes, edges: OutEdges): boolean {
+  const placed = new Set(nodes.map((n) => n.id));
+  if (input.nodes.some((n) => n.implicit !== true && !placed.has(n.id))) return false;
+
+  const drawn = new Set(edges.filter((e) => e.points.length > 0).map((e) => e.id));
+  // An edge to an unknown node never reached the engine (`addEdgeBatch`).
+  const isMissing = (e: DotInputEdge): boolean =>
+    e.attributes?.invis !== true && placed.has(e.from) && placed.has(e.to) && !drawn.has(e.id);
+  return !input.edges.some(isMissing);
+}
+
 function canvasSize(nodes: OutNodes, edges: OutEdges): { width: number; height: number } {
   let width = 0;
   let height = 0;
@@ -378,6 +396,7 @@ export function layoutGraph(
   input: DotInputGraph,
   opts?: { engine?: string; read?: 'svek' | 'exact'; svekFrame?: boolean },
 ): DotLayoutResult {
+  const asked = input;
   // BEFORE the observer, deliberately: the oracle DOT-parity harness captures
   // its comparison subject here, and it must see the same graph the engine
   // does. Marking after this point would emit a faithful DOT from a graph the
@@ -395,8 +414,7 @@ export function layoutGraph(
   const b = createGraph({ directed: true });
   applyGraphAttrs(b, input);
   addNodes(b, input);
-  const clusterIdx = addClusters(b, input);
-  const idx = addEdges(b, input);
+  const { clusterIdx, idx } = addClustersAndEdges(b, input, addClusters);
 
   // `render` triggers layout and its return value is discarded: `getLayout`
   // alone returns zeroed coords, but every geometry this seam needs now comes
@@ -417,6 +435,9 @@ export function layoutGraph(
   const nodes = mapNodes(snap, input, frame).filter((n) => !scaffolding.has(n.id));
   const matched = matchEdgeIds(snap, idx);
   const edges = mapEdges(snap, matched, idx, frame).filter((e) => !scaffolding.has(e.id));
+  if (svek && input.newrank !== true && !isLayoutComplete(asked, nodes, edges)) {
+    return layoutGraph({ ...asked, newrank: true }, opts);
+  }
   const clusters = mapClusters(snap, clusterIdx);
   const originShift = opts?.svekFrame === true ? { x: 0, y: 0 } : shiftToOrigin(nodes, edges, clusters);
   const { width, height } = canvasSize(nodes, edges);

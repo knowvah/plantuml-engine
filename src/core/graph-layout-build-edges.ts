@@ -9,6 +9,7 @@
  */
 import type { GvGraphBuilder } from '@knowvah/dot-engine';
 import type { DotInputEdge, DotInputGraph } from './graph-layout.types.js';
+import { rankEdgesOf } from './graph-layout-build-portcluster.js';
 import { orderLines0Edges } from './svek-dot-lines0.js';
 
 /** `plantuml.skin`'s `arrow { FontSize 13 }` block (`svek/GraphvizImageBuilder
@@ -25,8 +26,9 @@ const PORT_P = 'P';
 
 /** Maps @knowvah/dot-engine (tail,head)-keyed edges back to our edge ids. */
 export interface EdgeIndex {
-  /** (tail,head) → our edge ids, in input order (consumed left-to-right). */
-  idQueues: Map<string, string[]>;
+  /** (tail,head) → our edge ids, in creation order (consumed left-to-right). `undefined` stands for an edge only the
+   *  layout has: a rank group's chain or invisible edge, which may join the same two nodes as a drawn one. */
+  idQueues: Map<string, (string | undefined)[]>;
   inputEdgeById: Map<string, DotInputEdge>;
 }
 
@@ -55,16 +57,56 @@ const fixedSizeTable = (width: number, height: number): string =>
  *  (`svek/Bibliotekon.java:87-106`), not plain declaration order — see
  *  `./svek-dot-lines0.ts` for the tie-break and why the builder, the DOT text
  *  emitter and node-encounter order must all read the SAME reordering. */
-function svekEdgeOrder(edges: readonly DotInputEdge[]): DotInputEdge[] {
-  return [...orderLines0Edges(edges), ...edges.filter((e) => e.attributes?.minLen !== 0)];
+function svekEdgeBatches(edges: readonly DotInputEdge[]): { lines0: DotInputEdge[]; lines1: DotInputEdge[] } {
+  return { lines0: orderLines0Edges(edges), lines1: edges.filter((e) => e.attributes?.minLen !== 0) };
 }
 
+function pushId(idx: EdgeIndex, [from, to]: readonly [string, string], id: string | undefined): void {
+  const k = edgeKey(from, to);
+  const q = idx.idQueues.get(k) ?? [];
+  q.push(id);
+  idx.idQueues.set(k, q);
+}
+
+/** Counts the edges the clusters' rank groups added, so a drawn edge between the same nodes is not taken for one. */
+function reserveRankEdges(idx: EdgeIndex, input: DotInputGraph): void {
+  for (const c of input.clusters ?? []) {
+    for (const rank of c.portRanks ?? []) for (const ends of rankEdgesOf(c, rank)) pushId(idx, ends, undefined);
+  }
+}
+
+/** Every edge of `input`, for a graph whose clusters are already built. */
 export function addEdges(b: GvGraphBuilder, input: DotInputGraph): EdgeIndex {
+  const idx: EdgeIndex = { idQueues: new Map(), inputEdgeById: new Map() };
+  const { lines0, lines1 } = svekEdgeBatches(input.edges);
+  reserveRankEdges(idx, input);
+  addEdgeBatch(b, input, idx, [...lines0, ...lines1]);
+  return idx;
+}
+
+/**
+ * The clusters and the edges in the order the DOT text creates them: `lines0`, the clusters with the edges of their
+ * rank groups, then `lines1` (`DotStringFactory.java:223-234`). Kermor prints both batches first (`:217-221`).
+ */
+export function addClustersAndEdges<T>(
+  b: GvGraphBuilder,
+  input: DotInputGraph,
+  addClusters: (b: GvGraphBuilder, input: DotInputGraph) => T,
+): { clusterIdx: T; idx: EdgeIndex } {
+  const idx: EdgeIndex = { idQueues: new Map(), inputEdgeById: new Map() };
+  const { lines0, lines1 } = svekEdgeBatches(input.edges);
+  const before = input.kermor === true ? [...lines0, ...lines1] : lines0;
+  addEdgeBatch(b, input, idx, before);
+  const clusterIdx = addClusters(b, input);
+  reserveRankEdges(idx, input);
+  if (input.kermor !== true) addEdgeBatch(b, input, idx, lines1);
+  return { clusterIdx, idx };
+}
+
+function addEdgeBatch(b: GvGraphBuilder, input: DotInputGraph, idx: EdgeIndex, edges: readonly DotInputEdge[]): void {
   const nodeIds = new Set(input.nodes.map((n) => n.id));
   const portIds = new Set(input.nodes.filter((n) => n.isPort === true).map((n) => n.id));
-  const idQueues = new Map<string, string[]>();
-  const inputEdgeById = new Map<string, DotInputEdge>();
-  for (const e of svekEdgeOrder(input.edges)) {
+  for (const e of edges) {
     // Defensive: skip edges to/from unknown nodes (the old engine dropped
     // dangling edges in buildWorkingGraph).
     if (!nodeIds.has(e.from) || !nodeIds.has(e.to)) continue;
@@ -221,13 +263,9 @@ export function addEdges(b: GvGraphBuilder, input: DotInputGraph): EdgeIndex {
       edge.setHtmlAttr('xlabel', fixedSizeTable(a.xlabelWidth!, a.xlabelHeight!));
     }
 
-    const k = edgeKey(e.from, e.to);
-    const q = idQueues.get(k) ?? [];
-    q.push(e.id);
-    idQueues.set(k, q);
-    inputEdgeById.set(e.id, e);
+    pushId(idx, [e.from, e.to], e.id);
+    idx.inputEdgeById.set(e.id, e);
   }
-  return { idQueues, inputEdgeById };
   // #lizard forgives -- pre-existing (unmodified by G5 C7) faithful mirror
   // of SvekEdge's per-edge attr assembly; each branch below is one
   // independently-conditional DOT attr (label/tailLabel/headLabel/weight/

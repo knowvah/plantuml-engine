@@ -286,7 +286,8 @@ function buildIconAndMisc(): void {
   // addMagic('node')), sequenceStereotypeFontSize/.../FontName (already
   // covered by buildSequence's own rows), lifelineStrategy.
   addConvert('wrapWidth', 'MaximumWidth', 'element');
-  addConvert('HyperlinkUnderline', 'HyperlinkUnderlineThickness', 'element');
+  // root, like hyperlinkColor, so title, legend, header, footer and caption lose their underline too (java:262-264).
+  addConvert('HyperlinkUnderline', 'HyperlinkUnderlineThickness', 'root');
   addConvert('StereotypeAlignment', 'HorizontalAlignment', 'stereotype');
 }
 

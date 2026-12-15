@@ -1,0 +1,8 @@
+@startuml
+<style>
+classDiagram {
+ class { BackgroundColor automatic }
+}
+</style>
+class A
+@enduml

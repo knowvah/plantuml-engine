@@ -23,7 +23,7 @@ import type { AssembledSvg, ParseOptions, SyncPlugin } from '../dispatcher.js';
 import type { StringMeasurer } from '../measurer.js';
 import { NULL_SYSTEM, refuse } from '../parse-refusal.js';
 import type { ParseRefusal } from '../parse-refusal.js';
-import { trin } from '../string-utils-trim.js';
+import { getKeywordArgument, trin } from '../string-utils-trim.js';
 import type { Theme } from '../theme.js';
 import type { SecurityProfile } from '../security/SecurityProfile.js';
 import { PreprocessingArtifact } from '../tim/PreprocessingArtifact.js';
@@ -67,8 +67,8 @@ export interface SingleLineSpec<D> {
   readonly type: SingleLineType;
   /** `undefined` is upstream's `null`: "Syntax Error?" on the line.
    *  `options` is port-only: ADR-2's asset channel (`ParseOptions`), which
-   *  replaces upstream's classpath reads (emoji, `/sprites/**`, dedication
-   *  images) and so has no Java counterpart in the signature. */
+   *  replaces upstream's classpath reads (emoji, `/sprites/**`)
+   *  and so has no Java counterpart in the signature. */
   executeLine(
     source: UmlSource,
     line: string,
@@ -94,11 +94,12 @@ interface Located {
   readonly k: number;
 }
 
+/** The keywords of a noise line, each followed by an argument. */
+const NOISE_KEYWORDS = ['skinparam', 'skinparamlocked', '!pragma'];
+
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:95-106 */
 function isNoise(line: string): boolean {
-  return (
-    line === '' || line.startsWith('skinparam ') || line.startsWith('skinparamlocked ') || line.startsWith('!pragma ')
-  );
+  return line === '' || NOISE_KEYWORDS.some((keyword) => getKeywordArgument(line, keyword) !== undefined);
 }
 
 /** Keep the `@start` line, drop every noise line directly after it.
@@ -166,7 +167,7 @@ function createSystem<D>(spec: SingleLineSpec<D>, source: UmlSource, options?: P
   if (!isStartDirective(startLine.text)) throw new Error('UnsupportedOperationException');
   const s = lines[1]!;
   if (isEndDirective(s.text)) return emptyError(source, all, s, 2);
-  const sys = spec.executeLine(source, s.text, new PreprocessingArtifact(), options);
+  const sys = spec.executeLine(source, trin(s.text), new PreprocessingArtifact(), options);
   if (sys === undefined) return refuse('syntax', documentLineOf(source, all, s.k), 1, SYNTAX_ERROR);
   return sys;
 }

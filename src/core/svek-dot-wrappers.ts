@@ -128,7 +128,7 @@ export function borderPointAnchorDecl(cluster: DotInputCluster): BorderPointAnch
   if (cluster.portRanksLabelOnEe !== true || id === undefined || !cluster.nodeIds.includes(id)) return undefined;
   const linked = cluster.borderPointAncestorWrap === true;
   const borderPoints = new Set((cluster.portRanks ?? []).flatMap((r) => r.nodeIds));
-  const added = cluster.nodeIds.some((n) => n !== id && !borderPoints.has(n));
+  const added = cluster.hasMovedNodes === true || cluster.nodeIds.some((n) => n !== id && !borderPoints.has(n));
   return { id, beforeInner: linked, afterMembers: !linked || !added };
 }
 

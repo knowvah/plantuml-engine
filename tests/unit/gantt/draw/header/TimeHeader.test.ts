@@ -248,9 +248,9 @@ describe('TimeHeader (TimeHeader.java:70-299)', () => {
     expect(hColorEquals(magic, new HColorAutomagic())).toBe(false);
   });
 
-  it('paintOf passes simple colours through and refuses a colour that is neither simple nor gradient (the cast behind `ug.apply(getLineColor())`, TimeHeader.java:144)', () => {
+  it('paintOf passes simple colours through and leaves `automatic` to be resolved on the diagram background (the cast behind `ug.apply(getLineColor())`, TimeHeader.java:144)', () => {
     expect(paintOf(RED)).toBe(RED);
-    expect(() => paintOf(new HColorAutomagic())).toThrow('ClassCastException: colour is not an HColorSimple');
+    expect(paintOf(new HColorAutomagic())).toBe('automatic');
   });
 
   it('getTextBlockSLOW refuses a font configuration that is not a UFont with a simple colour (port-only key guard; TextBlockKey.java:201-226 hashes the object)', () => {

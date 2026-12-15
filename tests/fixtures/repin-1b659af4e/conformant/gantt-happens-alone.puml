@@ -1,0 +1,4 @@
+@startgantt
+[T] requires 2 days
+then [M] happens
+@endgantt

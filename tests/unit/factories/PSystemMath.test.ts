@@ -114,8 +114,8 @@ describe('PSystemMath / PSystemLatex: the TextBlockExporter document', () => {
     expect(math('@startmath\ndpi 0\nx^2\n@endmath').getFormulaScale()).toBe(1);
   });
 
-  it('reads an indented directive argument from the untrimmed line: "  backgroundcolor red" is "r red", white', () => {
-    expect(render('@startmath\n  backgroundcolor red\nx\n@endmath')).toMatch(/<rect x="0" y="0" [^>]*fill="#FFF"/);
+  it('reads an indented directive as one that is not: "  backgroundcolor red" is red', () => {
+    expect(render('@startmath\n  backgroundcolor red\nx\n@endmath')).toMatch(/<rect x="0" y="0" [^>]*fill="#F00"/);
   });
 
   it('answers Empty description for an empty block and describes itself', () => {

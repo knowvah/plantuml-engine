@@ -19,6 +19,7 @@ import {
 } from './renderer-classifier-colors.js';
 import { CLASS_BUCKET, CLASS_HEADER_BUCKET } from './renderer-classifier-scoped-colors.js';
 import { resolveClassHeaderFill } from './renderer-classifier-header-split.js';
+import { resolveBackgroundRelativeColor } from '../../core/klimt/color/background-relative-color.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 
 /** The terminal `classCascade(Header)FontColor ?? classCascadeFontColor ??
@@ -129,7 +130,7 @@ function headerOnlyCascadeFontColorTiers(
   isStereoLabelRow: boolean,
 ): string | undefined {
   if (!isHeader || isStereoLabelRow) return undefined;
-  return resolveClassFontColorByStereo(theme, geo.stereotypeLabels) ?? resolveAutomaticFontColor(geo, theme);
+  return resolveClassFontColorByStereo(theme, geo.stereotypeLabels) ?? resolveRelativeFontColor(geo, theme);
 }
 
 /**
@@ -189,38 +190,13 @@ function classScopedFontColor(theme: Theme, isHeader: boolean): string | undefin
 }
 
 /**
- * cdd2-T8 (S-13): `HColorSimple#opposite` (`klimt/color/HColorSimple.java
- * :211-214`) -- the YIQ-luma contrast test `HColorAutomagic
- * #getAppropriateColor` delegates to for `skinparam classFontColor
- * automatic`. `getGrayScaleInternal`: `(r*299 + g*587 + b*114) / 1000`; a
- * luma `< 128` is dark (white text wins), `>= 128` is light (black text
- * wins) -- a THIRD local copy of the same 2-line formula `core/klimt/color
- * /HColorSet.ts#isDarkResolved` and `core/tim/builtin/color-utils.ts#isDark`
- * already each carry independently (that file's own doc comment names this
- * as the established "no cross-module-boundary import for a 2-line pure
- * function" precedent -- `core/klimt/color/` isn't in this task's write-set).
- * `hex` is always `#RRGGBB`/`#RGB` (this module's own inputs are always
- * `resolveColorToSvgHex`'s output shape), so no `#RRGGBBAA`/named-colour
- * parsing is needed here.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorSimple.java:211-214
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/ColorUtils.java:55-58
- */
-function isDarkHex(hex: string): boolean {
-  const full = hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex;
-  const r = Number.parseInt(full.slice(1, 3), 16);
-  const g = Number.parseInt(full.slice(3, 5), 16);
-  const b = Number.parseInt(full.slice(5, 7), 16);
-  return Math.trunc((r * 299 + g * 587 + b * 114) / 1000) < 128;
-}
-
-/**
- * cdd2-T8 (S-13): `skinparam classFontColor automatic` -- resolves a
- * contrast colour against the NAME row's own local background (the header
+ * cdd2-T8 (S-13): `skinparam classFontColor automatic` (or `?light:dark`) -- resolves
+ * the colour against the NAME row's own local background (the header
  * fill if header-split applies, else the plain body fill -- the SAME
  * background `renderer-classifier-header-split.ts#resolveClassHeaderFill`/
  * `renderer-classifier-colors.ts#classifierFill` already compute for the
  * box's OWN paint, reused here rather than re-derived). `undefined` when
- * `classFontColorAutomatic` is unset (the common case -- falls through to
+ * `classFontColorRelative` is unset (the common case -- falls through to
  * {@link terminalCascadeFontColor}'s existing chain) OR the resolved
  * background is a gradient `Paint` (no corpus fixture combines `automatic`
  * with a gradient header/body; `HColorGradient` has no `opposite()`
@@ -229,10 +205,13 @@ function isDarkHex(hex: string): boolean {
  * own header-only skinparam bridge -- see this file's `stereoFontColor`
  * sibling for the identical gating precedent).
  */
-function resolveAutomaticFontColor(geo: ClassifierGeo, theme: Theme): string | undefined {
-  if (theme.colors.graph.classFontColorAutomatic !== true) return undefined;
+function resolveRelativeFontColor(geo: ClassifierGeo, theme: Theme): string | undefined {
+  const raw = theme.colors.graph.classFontColorRelative;
+  if (raw === undefined) return undefined;
   const bodyFill = classifierFill(geo, theme);
   const headerFill = resolveClassHeaderFill(geo, bodyFill, theme) ?? bodyFill;
   if (typeof headerFill !== 'string') return undefined;
-  return isDarkHex(headerFill) ? '#FFFFFF' : '#000000';
+  // The fill the text lands on, itself resolved on the diagram background.
+  const background = resolveBackgroundRelativeColor(headerFill, theme.colors.background) ?? headerFill;
+  return resolveBackgroundRelativeColor(raw, background);
 }

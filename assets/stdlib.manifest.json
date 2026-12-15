@@ -1,6 +1,6 @@
 {
   "sourceRepo": "https://github.com/plantuml/plantuml-stdlib",
-  "sourceSha": "5535b9a3102848446180756e5a5763cb98fe6b83",
+  "sourceSha": "6a9993f714ef61f4cd565726531d142151f86389",
   "generatedBy": "scripts/vendor-stdlib.ts",
   "bundles": {
     "C4": {
@@ -132,10 +132,23 @@
       "manifestPath": "assets/manifests/elastic.json"
     },
     "gcp": {
+      "link": "gcp1",
+      "source": "https://cloud.google.com/icons",
+      "fileCount": 2,
+      "manifestPath": "assets/manifests/gcp.json"
+    },
+    "gcp1": {
       "version": "6.0.0",
       "source": "https://github.com/Crashedmind/PlantUML-icons-GCP",
       "fileCount": 129,
-      "manifestPath": "assets/manifests/gcp.json"
+      "manifestPath": "assets/manifests/gcp1.json"
+    },
+    "gcp2026": {
+      "license": "Apache-2.0",
+      "version": "2026.11",
+      "source": "https://github.com/plantuml/plantuml-stdlib",
+      "fileCount": 261,
+      "manifestPath": "assets/manifests/gcp2026.json"
     },
     "ibm": {
       "version": "1.0.1",

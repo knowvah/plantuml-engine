@@ -51,6 +51,7 @@ import { filesStyleInput } from './files-style-input.js';
 import type { FilesDiagram } from './parser.js';
 import { parseFiles } from './parser.js';
 import { splitLeadingBackgroundRect } from '../../core/assemble-svg-backcolor.js';
+import { documentBackground } from '../../core/klimt/color/background-relative-color.js';
 
 /** `DiagramType.FILES.name()`, the root `data-diagram-type` value.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:292-294 */
@@ -104,8 +105,7 @@ export function calculateBackColor(diagram: FilesDiagram): HColorSimple | HColor
   // `getMergedStyle` answers undefined only for an undefined builder; a files diagram's always exists.
   const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(FILES_STYLE_NAME))!;
   const color = style.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet());
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
+  return documentBackground(color);
 }
 
 /** A `Gradient` as the token `HColorSet` splits again (`HColorSet.java:109-116`). */

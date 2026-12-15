@@ -110,7 +110,7 @@ describe('the four D8 corpus rows that are timing command errors', () => {
     ['fuseva-46-zare084', 9, 'Syntax Error?'],
     ['pebecu-20-deci596', 10, 'No such element: A'],
     ['sezuvo-55-nose464', 19, 'No such participant WB'],
-    ['vufija-57-xoda292', 10, 'What time?'],
+    ['vufija-57-xoda292', 10, 'Unknown clock clkfoo'],
   ];
 
   it.each(ROWS)('%s errors at document line %i (jar line %i+1): %s', (slug, line, message) => {
@@ -180,8 +180,8 @@ describe('authored fixtures rendered by the jar', () => {
     expect(drawBody(diagramOf(text, ORACLE_ZONE))).toEqual(oracleBody(`${slug}.svg`));
   });
 
-  it('`highlight` of an unknown code draws nothing: the jar crashes while drawing (a null `when`)', () => {
-    const diagram = diagramOf('@startuml\nconcise "C" as C\n@0\nC is a\nhighlight :nope to 10\n@enduml');
-    expect(() => drawBody(diagram)).toThrow(TypeError);
+  it('`highlight` of an unknown code names it', () => {
+    const refusal = refusalOf(parseText('@startuml\nconcise "C" as C\n@0\nC is a\nhighlight :nope to 10\n@enduml'));
+    expect([refusal.line, refusal.message]).toEqual([4, 'Unknown time label :nope']);
   });
 });

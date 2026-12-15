@@ -37,6 +37,9 @@ export abstract class CommandChangeState extends SingleLineCommand2<TimingDiagra
     player: Player,
     now: TimeTick | undefined,
   ): CommandExecutionResult {
+    const stateError = player.cannotSetState();
+    if (stateError !== undefined) return CommandExecutionResult.error(stateError);
+
     const comment = arg.get('COMMENT', 0);
     const colors = CommandChangeState.color().getColor(
       arg.getLazzy('COLOR', 0),

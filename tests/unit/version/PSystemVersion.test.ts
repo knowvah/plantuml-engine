@@ -156,9 +156,9 @@ describe('PSystemVersion.createStdLib — govuca-53-mili511', () => {
     expect(compareSvg(svg, readFileSync(GOVUCA, 'utf8'), 'deterministic').diffs).toEqual([]);
   });
 
-  it('is 34 four-line folder blocks and the closing blank line (java:205-210)', () => {
+  it('is 36 four-line folder blocks and the closing blank line (java:205-210)', () => {
     const lines = PSystemVersion.createStdLib(SOURCE, new PreprocessingArtifact()).getLines();
-    expect(lines).toHaveLength(34 * 4 + 1);
+    expect(lines).toHaveLength(36 * 4 + 1);
     expect(lines.slice(0, 4)).toEqual([
       '<b>adaml',
       'Version 0.1.2',

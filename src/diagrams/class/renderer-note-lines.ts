@@ -33,7 +33,8 @@ import type { MemberRenderAtom } from './class-member-creole.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { resolveNoteFontColor } from './renderer-note-stroke.js';
 import { line, text, linkWrap, attrs } from '../../core/svg.js';
-import { getFont, FontStyle } from '../../core/klimt/shape/UText.js';
+import { drawsUnderline } from '../../core/klimt/drawing/svg/driver-text-svg-decorations.js';
+import { getFont, FontStyle, type FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { OPALE_MARGIN_X1 as NOTE_MARGIN_X1 } from '../../core/svek/image/Opale.js';
 
 /**
@@ -66,9 +67,10 @@ export const FREESTANDING_TABLE_STROKE_WIDTH = 1;
  *  task), which itself duplicates `renderer-classifier-box.ts`'s own
  *  identical helper — this file's copy is the THIRD instance of an
  *  already-twice-duplicated project convention, not a new one. */
-function lineAtomDecoration(styles: ReadonlySet<FontStyle>): string | undefined {
+function lineAtomDecoration(font: FontConfiguration): string | undefined {
+  const { styles } = font;
   const parts: string[] = [];
-  if (styles.has(FontStyle.UNDERLINE)) parts.push('underline');
+  if (drawsUnderline(font)) parts.push('underline');
   if (styles.has(FontStyle.STRIKE)) parts.push('line-through');
   if (styles.has(FontStyle.WAVE)) parts.push('wavy underline');
   return parts.length > 0 ? parts.join(' ') : undefined;
@@ -149,7 +151,7 @@ function tableCellAtomStyleExtras(atom: Extract<MemberRenderAtom, { kind: 'text'
   fontStyle?: 'italic';
   textDecoration?: string;
 } {
-  const decoration = lineAtomDecoration(atom.font.styles);
+  const decoration = lineAtomDecoration(atom.font);
   return {
     ...(atom.font.styles.has(FontStyle.BOLD) ? { fontWeight: '700' as const } : {}),
     ...(atom.font.styles.has(FontStyle.ITALIC) ? { fontStyle: 'italic' as const } : {}),

@@ -174,6 +174,11 @@ export class GanttDiagram extends GanttDiagramConfig {
     return result;
   }
 
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttDiagram.java:269-275 */
+  public isStartAfterEndOfAnotherTask(task: Task): boolean {
+    return this.modelData.getConstraints().some((constraint) => constraint.isEndToStartOf(task));
+  }
+
   /** @see GanttDiagram.java:277-294 */
   public getOrCreateTask(code: TaskCode, linkedToPrevious: boolean): Task {
     let result = this.modelData.getTask(code);

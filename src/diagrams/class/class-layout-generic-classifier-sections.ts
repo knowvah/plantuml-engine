@@ -11,6 +11,7 @@
  * apart from the import path.
  */
 
+import type { HyperlinkSpec } from '../../core/hyperlink-font.js';
 import type { Classifier } from './ast.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
@@ -55,7 +56,7 @@ interface MemberSectionsOptions {
  */
 export function computeMemberSectionsGeo(
   classifier: Classifier,
-  fontSpec: { family: string; size: number; hyperlinkColor?: string },
+  fontSpec: { family: string; size: number } & HyperlinkSpec,
   measurer: StringMeasurer,
   options: MemberSectionsOptions,
 ) {
@@ -128,7 +129,7 @@ export function computeMemberSectionsGeo(
  */
 export function computeEnhancedBodyGeo(
   classifier: Classifier,
-  fontSpec: { family: string; size: number; hyperlinkColor?: string },
+  fontSpec: { family: string; size: number } & HyperlinkSpec,
   measurer: StringMeasurer,
   stereoGeo: ReturnType<typeof computeStereoAndTagGeo>,
   options: {

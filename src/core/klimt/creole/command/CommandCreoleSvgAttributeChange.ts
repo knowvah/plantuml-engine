@@ -31,8 +31,8 @@ import { changeAttributes, type FontConfiguration } from '../../shape/UText.js';
 import { SvgAttributes } from '../../SvgAttributes.js';
 import type { Command, StripeBuilder } from './Command.js';
 
-/** `Splitter.svgAttributePattern` (Splitter.java:60), `\s` as Java defines it. */
-const SVG_ATTRIBUTE_TAG = '<text[ \\t\\n\\x0B\\f\\r:]+([^>]+)/?>';
+/** `Splitter.svgAttributePattern` (Splitter.java:60) (`%s` as `Pattern2` expands it). */
+const SVG_ATTRIBUTE_TAG = '<text[ \\t\\n\\x0B\\f\\r\\u00A0:]+([^>]+)/?>';
 /** Java's `.` (no line terminator). */
 const ANY = '[^\\n\\r\\u0085\\u2028\\u2029]';
 

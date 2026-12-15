@@ -1,4 +1,4 @@
-From 4a66e6b21bc0ddf34ad5e6fca6391177d8afe39c Mon Sep 17 00:00:00 2001
+From 023435c71dd059e2f4ea51e80a7474ab1e9b1023 Mon Sep 17 00:00:00 2001
 From: Scott Seely <scott@scottseely.com>
 Date: Thu, 25 Jun 2026 20:03:01 -0500
 Subject: [PATCH 1/5] feat(oracle): dump svek DOT to PLANTUML_DUMP_DOT for
@@ -15,7 +15,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
  1 file changed, 18 insertions(+)
 
 diff --git a/src/main/java/net/sourceforge/plantuml/svek/DotStringFactory.java b/src/main/java/net/sourceforge/plantuml/svek/DotStringFactory.java
-index d24081ccd8a..771121d9bbc 100644
+index 94c8e6148..4513ea5aa 100644
 --- a/src/main/java/net/sourceforge/plantuml/svek/DotStringFactory.java
 +++ b/src/main/java/net/sourceforge/plantuml/svek/DotStringFactory.java
 @@ -69,6 +69,10 @@ import net.sourceforge.plantuml.vizjs.GraphvizJsRuntimeException;
@@ -29,7 +29,7 @@ index d24081ccd8a..771121d9bbc 100644
  	private final DiagramType diagramType;
  	private final ISkinParam skinParam;
  	private final Bibliotekon bibliotekon;
-@@ -286,6 +290,20 @@ public final class DotStringFactory implements Moveable {
+@@ -333,6 +337,20 @@ public final class DotStringFactory implements Moveable {
  		if (TeaVM.isC())
  			throw new IOException("Graphviz is not available in the TeaVM C build");
  

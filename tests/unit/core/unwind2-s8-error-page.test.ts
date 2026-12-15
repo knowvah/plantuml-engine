@@ -8,7 +8,7 @@
  *    (`PSystemError.java:218-219`) and alone for a two-line `@startuml`
  *    (`PSystemWelcomeFactory.java:52-53`);
  *  - a source naming "arecibo" gets the Arecibo image beside the page
- *    (`PSystemError.java:230-231`, `:303-307`).
+ *    (`messages.yaml` rule `arecibo`, `MessageRenderer.java#decorate`).
  *
  * Pins are the `compareSvg` diff counts. Every error page carries the 5
  * diffs the user's ruling keeps (DIVERGENCES.md "Error pages print this

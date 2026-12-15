@@ -271,6 +271,7 @@ const CONSTRUCTOR_ADDS: readonly (readonly [AddTarget, string])[] = [
   ['preproc', '!include'],
   ['preproc', '!includedef'],
   ['preproc', '!includesub'],
+  ['preproc', '!let'],
   ['preproc', '!local'],
   ['preproc', '!log'],
   ['preproc', '!option'],

@@ -1,0 +1,6 @@
+@startuml
+concise "C" as C
+@0
+C is a
+highlight :nope to 10
+@enduml

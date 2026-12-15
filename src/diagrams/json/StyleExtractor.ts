@@ -30,6 +30,7 @@ import {
   type PositionedDeclaration,
   type SkinParam as StyleSkinParam,
 } from '../../core/style/mindmap-style-builder.js';
+import { getKeywordArgument, trin } from '../../core/string-utils-trim.js';
 import { StyleParsingException } from '../../core/style/parser/StyleParsingException.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { getMissingRootProperties, loadSkin, NoStyleAvailableException } from '../../core/style/StyleLoader.js';
@@ -63,7 +64,9 @@ interface MutableExtractor {
 
 const STYLE_START = '<style>';
 const STYLE_END = '</style>';
-const SKINPARAM_PREFIX = 'skinparam ';
+const SKINPARAM = 'skinparam';
+/** Directives accepted and dropped (StyleExtractor.java). */
+const IGNORED_KEYWORDS = ['!assume', '!pragma', 'hide'];
 const BLOCK_CLOSE = '}';
 /** A block's wrapper lines, as the block extractor matches them (any case). */
 const RE_START = /^\s*@start/i;
@@ -94,20 +97,22 @@ function skipBlock(data: readonly string[], opener: number, close: string): numb
  * directive, i.e. when it falls through to `list.add` (:98-99).
  */
 function applyDirective(s: string, state: MutableExtractor): boolean {
-  if (s.startsWith('!assume ') || s.startsWith('!pragma ') || s.startsWith('hide ')) return true;
-  if (s.startsWith('scale ')) {
+  if (IGNORED_KEYWORDS.some((keyword) => getKeywordArgument(s, keyword) !== undefined)) return true;
+  if (getKeywordArgument(s, 'scale') !== undefined) {
     state.scale = s;
     return true;
   }
-  if (s.startsWith('title ')) {
-    state.title = s.substring('title '.length).trim();
+  const title = getKeywordArgument(s, 'title');
+  if (title !== undefined) {
+    state.title = title;
     return true;
   }
-  if (s.startsWith('skin ')) {
-    state.newSkin = s.substring('skin '.length).trim();
+  const skin = getKeywordArgument(s, 'skin');
+  if (skin !== undefined) {
+    state.newSkin = skin;
     return true;
   }
-  if (!s.startsWith(SKINPARAM_PREFIX)) return false;
+  if (getKeywordArgument(s, SKINPARAM) === undefined) return false;
   if (s.includes('handwritten') && s.includes('true')) state.handwritten = true;
   return true;
 }
@@ -127,11 +132,11 @@ export function extractStyle(data: readonly string[]): StyleExtractor {
   let i = 0;
   while (i < data.length) {
     const line = data[i]!;
-    const s = line.trim();
+    const s = trin(line);
     if (s.length === 0) i++;
     else if (s === STYLE_START) i = skipBlock(data, i, STYLE_END);
     else if (state.list.length <= 1 && applyDirective(s, state)) {
-      i = s.startsWith(SKINPARAM_PREFIX) && s.includes('{') ? skipBlock(data, i, BLOCK_CLOSE) : i + 1;
+      i = getKeywordArgument(s, SKINPARAM) !== undefined && s.includes('{') ? skipBlock(data, i, BLOCK_CLOSE) : i + 1;
     } else {
       state.list.push(line);
       i++;

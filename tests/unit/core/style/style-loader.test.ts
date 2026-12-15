@@ -33,15 +33,15 @@ function jarStorage(name: string): unknown {
 }
 
 describe('StyleLoader.loadSkin', () => {
-  it('plantuml.skin: the jar storage, in order, with every priority (138 styles)', () => {
+  it('plantuml.skin: the jar storage, in order, with every priority (141 styles)', () => {
     const storage = dumpStorage(loadSkin('plantuml.skin'));
-    expect(storage).toHaveLength(138);
+    expect(storage).toHaveLength(141);
     expect(storage).toEqual(skinStorageDump());
   });
 
-  it('plantuml.skin leaves the counter where the jar does: the first user value is 344', () => {
-    // corpus cejije-94-xibi793: `:depth(2) * { FontColor red ... }` stores FontColor at 344
-    expect(loadSkin('plantuml.skin').getNextInt()).toBe(344);
+  it('plantuml.skin leaves the counter where the jar does: the first user value is 347', () => {
+    // corpus cejije-94-xibi793: `:depth(2) * { FontColor red ... }` stores FontColor at 347
+    expect(loadSkin('plantuml.skin').getNextInt()).toBe(347);
   });
 
   it('debug.skin: the jar storage of `skin debug`', () => {
@@ -59,7 +59,7 @@ describe('StyleLoader.loadSkin', () => {
       ),
     );
     const second = loadSkin('plantuml.skin');
-    expect(second.getNextInt()).toBe(344);
+    expect(second.getNextInt()).toBe(347);
     expect(dumpStorage(second)).toEqual(skinStorageDump());
   });
 

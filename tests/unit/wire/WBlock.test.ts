@@ -205,21 +205,23 @@ describe('WBlock#addBlock errors (WBlock.java:199-219)', () => {
   });
 });
 
-describe('WBlock at a level with no child: the Java NPE (wrp D4, D5)', () => {
-  it('addBlock throws', () => {
-    expect(() => newRoot().addBlock(1, 'a', 1, 1, undefined)).toThrow(TypeError);
+const TOO_DEEP = 'Indentation too deep: no enclosing component at this level';
+
+describe('WBlock at a level with no child', () => {
+  it('addBlock refuses', () => {
+    expect(newRoot().addBlock(1, 'a', 1, 1, undefined).getError()).toBe(TOO_DEEP);
   });
-  it('newColumn throws', () => {
-    expect(() => newRoot().newColumn(1)).toThrow(TypeError);
+  it('newColumn refuses', () => {
+    expect(newRoot().newColumn(1).getError()).toBe(TOO_DEEP);
   });
-  it('wgoto throws', () => {
-    expect(() => newRoot().wgoto(1, 0, 0)).toThrow(TypeError);
+  it('wgoto refuses', () => {
+    expect(newRoot().wgoto(1, 0, 0).getError()).toBe(TOO_DEEP);
   });
-  it('wmove throws', () => {
-    expect(() => newRoot().wmove(1, 0, 0)).toThrow(TypeError);
+  it('wmove refuses', () => {
+    expect(newRoot().wmove(1, 0, 0).getError()).toBe(TOO_DEEP);
   });
-  it('print throws', () => {
-    expect(() => newRoot().print(stringBounder, wireSkinParam(), 1, 'x')).toThrow(TypeError);
+  it('print refuses', () => {
+    expect(newRoot().print(stringBounder, wireSkinParam(), 1, 'x').getError()).toBe(TOO_DEEP);
   });
 });
 

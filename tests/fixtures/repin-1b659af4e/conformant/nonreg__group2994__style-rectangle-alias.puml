@@ -1,0 +1,4 @@
+@startuml
+skinparam packageStyle rectangle
+package "Package P1" as P1
+@enduml

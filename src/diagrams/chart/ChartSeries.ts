@@ -50,6 +50,8 @@ export class ChartSeries {
   private showPercent = false;
   /** Pie only: the size of a donut's hole, 0 for a plain pie. @see ChartSeries.java:70 */
   private donutHole = 0;
+  /** Pie only: drawn as a square of 10 x 10 cells instead of a circle. @see ChartSeries.java:71-72 */
+  private square = false;
 
   /**
    * Upstream's two constructors as one. Index-based is `(name, type, values)`,
@@ -90,7 +92,17 @@ export class ChartSeries {
     result.itemColors = this.itemColors;
     result.showPercent = this.showPercent;
     result.donutHole = this.donutHole;
+    result.square = this.square;
     return result;
+  }
+
+  /** @see ChartSeries.java:263-269 */
+  isSquare(): boolean {
+    return this.square;
+  }
+
+  setSquare(square: boolean): void {
+    this.square = square;
   }
 
   getName(): string {

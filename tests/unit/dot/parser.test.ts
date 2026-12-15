@@ -20,14 +20,14 @@ function isGraphvizDotHeader(line: string): boolean {
   return !('refused' in parseDot(src([line, '}'])));
 }
 
-describe('isGraphvizDotHeader — PSystemDotFactory.java:48-56', () => {
+describe('isGraphvizDotHeader — PSystemNgDotFactory.java:65-76', () => {
   it.each([
     'digraph G {',
     'graph {',
     '  strict digraph x {  ',
     'digraph "a \\" b" {',
     'graph -1.5 {',
-    'digraph Ünïcode_1 {',
+    'digraph "Ünïcode_1" {',
   ])('accepts %j', (line) => {
     expect(isGraphvizDotHeader(line)).toBe(true);
   });
@@ -78,9 +78,9 @@ describe('parseDot — before the header', () => {
     });
   });
 
-  it('noise is only noise directly after @startdot (isNoise is case-sensitive)', () => {
+  it('noise is only noise directly after @startdot (isNoise ignores the case)', () => {
     expect(parseDot(src(['   ', 'skinparam a b', 'digraph G {', '}']))).toMatchObject({ refused: true, line: 2 });
-    expect(parseDot(src(['Skinparam a b', 'digraph G {', '}']))).toMatchObject({ refused: true, line: 1 });
+    expect(parseDot(src(['Skinparam a b', 'digraph G {', '}']))).toMatchObject({ dotContent: 'digraph G {\n}\n' });
   });
 
   it('no header at all is Empty description, named on the @enddot line', () => {

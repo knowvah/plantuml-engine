@@ -49,8 +49,8 @@ describe('CommandCreoleQrcode pattern', () => {
     expect(cmd.matchingSize('<qrcode:abc', 0)).toBe(0);
   });
 
-  it('does not take a non-breaking space as a separator (Java \\s is ASCII)', () => {
-    expect(cmd.matchingSize('<qrcode abc>', 0)).toBe(0);
+  it('takes a non-breaking space as a separator ([%s], Splitter.java:56)', () => {
+    expect(cmd.matchingSize('<qrcode abc>', 0)).toBe(12);
   });
 });
 

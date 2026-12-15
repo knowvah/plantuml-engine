@@ -28,6 +28,9 @@ export interface Task extends Moment {
 
   setStart(start: TimePoint): void;
 
+  /** Like `setStart`, which never moves a known start earlier, but may. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/core/Task.java:59-63 */
+  forceStart(start: TimePoint): void;
+
   setEnd(end: TimePoint): void;
 
   setColors(...colors: CenterBorderColor[]): void;

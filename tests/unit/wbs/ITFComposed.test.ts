@@ -372,6 +372,6 @@ describe('ITFComposed.getLinkColor failures (ITFComposed.java:220-224)', () => {
   it('a LineColor that is neither HColorSimple nor HColorGradient: throws ClassCastException', () => {
     const opaque = { withDark: () => opaque, toString: () => 'opaque' };
     const style = { value: () => ({ asColor: () => opaque }) } as unknown as Style;
-    expect(drawWithLinkStyle(style)).toThrow('ClassCastException: link colour is not an HColorSimple');
+    expect(drawWithLinkStyle(style)).toThrow('ClassCastException: a drawn colour is not an HColorSimple');
   });
 });

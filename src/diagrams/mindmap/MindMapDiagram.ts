@@ -1,10 +1,9 @@
+import { documentBackground } from '../../core/klimt/color/background-relative-color.js';
 import { Direction } from '../../core/abel/Direction.js';
 import type { DiagramAnnotations } from '../../core/annotations/index.js';
 import { createAnnotations } from '../../core/annotations/index.js';
 import type { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { Rankdir } from '../../core/klimt/geom/Rankdir.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -108,9 +107,7 @@ export class MindMapDiagram extends TitledDiagram {
     // (gradient included) is returned as is, with no cast.
     const backgroundColor =
       style?.value('BackGroundColor').asColor(this.skinParam.getIHtmlColorSet()) ?? HColors.transparent();
-    if (backgroundColor instanceof HColorSimple || backgroundColor instanceof HColorGradient)
-      return backgroundColor.asPaint();
-    throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
+    return documentBackground(backgroundColor).asPaint();
   }
 
   /** @see MindMapDiagram.java:66-68 */
@@ -153,41 +150,26 @@ export class MindMapDiagram extends TitledDiagram {
   }
 
   /**
-   * `getSmartLevel` — org-mode's indentation-to-depth resolver. `first` is
-   * this diagram's very first call's `type` string, remembered for every
-   * later call to compare against.
-   *
-   * The final `throw` (java:156) is upstream's own uncaught path: it
-   * escapes `CommandMindMapOrgmode#executeArg` and every layer above it
-   * (`SingleLineCommand2#execute` catches only `NoSuchColorException`;
-   * `PSystemCommandFactory#executeFewLines`/`#createSystem` catch nothing)
-   * until `PSystemBuilder#createPSystem`'s outermost `catch (Throwable t)`
-   * (java:274-279) — the port's OWN `parse-refusal.ts` file header already
-   * names this exact spot "the crash path ... a different outcome from a
-   * syntax refusal" and reserves `throw` for it. So this method throws a
-   * plain `Error`, uncaught by `MindMapDiagramFactory.ts`'s dispatch loop,
-   * rather than returning a `ParseRefusal`. Confirmed against the real jar
-   * (T0c `LayoutProbe`, `plans/mindmap-engine-port/tools/probe/`) against
-   * an authored two-line fixture (`#* root` then a tab-indented `*# child`,
-   * first="#*"): `UnsupportedOperationException: type=< *#>[#*]` at
-   * `MindMapDiagram.getSmartLevel(MindMapDiagram.java:156)`, called from
-   * `CommandMindMapOrgmode.executeArg(CommandMindMapOrgmode.java:109)`.
-   *
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/mindmap/MindMapDiagram.java:136-159
+   * The level a marker stands for, from its length against the first marker's (`first`). A marker indented otherwise
+   * than the first item is levelled by the marker alone (upstream 6ffd08d89 and 268fef20a, #3036; it used to throw).
+   * @see MindMapDiagram.java:136-166 (upstream 1b659af4e)
    */
   getSmartLevel(type: string): number {
-    if (this.first === undefined) this.first = type;
+    // Replace tabs (and non-breaking spaces, accepted by %s in the commands) before keeping the first marker too, or an
+    // indented first item never matches the markers compared with it below
+    let t = type.replaceAll('\t', ' ').replaceAll('\u00A0', ' ');
+    if (this.first === undefined) this.first = t;
 
-    let t = type;
-    if (t.endsWith('**')) t = t.replaceAll('\t', ' ').trim();
-    t = t.replaceAll('\t', ' ');
+    if (t.endsWith('**')) t = t.trim();
 
     if (!t.includes(' ')) return t.length - 1;
     if (t.endsWith(this.first)) return t.length - this.first.length;
     if (t.trim().length === 1) return t.length - 1;
     if (t.startsWith(this.first)) return t.length - this.first.length;
 
-    throw new Error(`type=<${t}>[${this.first}]`);
+    // Indented otherwise than the first item ("  *" then " **"): the markers alone give the level, as for an item that
+    // is not indented
+    return t.trim().length - 1;
   }
 }
 

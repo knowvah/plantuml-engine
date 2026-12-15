@@ -1,0 +1,6 @@
+@startsalt
+hide	stereotype
+{
+[OK] | [Cancel]
+}
+@endsalt

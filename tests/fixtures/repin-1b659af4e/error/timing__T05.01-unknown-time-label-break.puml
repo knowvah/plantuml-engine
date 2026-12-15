@@ -1,0 +1,9 @@
+@startuml
+clock clk with period 10
+binary "B" as B
+@0
+B is low
+@50
+B is high
+break :nope+5 to 40
+@enduml

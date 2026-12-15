@@ -52,6 +52,7 @@ import type { StyleBuilder } from '../style/StyleBuilder.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import { guillemetFromDescription, type GuillemetPair } from '../text/Guillemet.js';
 import type { OptionKey } from '../tim/EaterOption.js';
+import { documentBackground } from '../klimt/color/background-relative-color.js';
 
 /** `getDpi`'s default. @see SkinParam.java:671 */
 const DEFAULT_DPI = 96;
@@ -292,7 +293,8 @@ export class CucaSkinParam implements ISkinParamWithSimple {
    */
   getBackgroundColor(): HColor {
     const fromParam = skinParamHtmlColor(this, COLOR_PARAM_BACKGROUND);
-    if (fromParam !== null) return fromParam;
+    // `automatic` and `?light:dark` as `TitledDiagram#calculateBackColor` resolves them: nothing lies behind.
+    if (fromParam !== null) return documentBackground(fromParam);
     const style = this.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT);
     if (style === undefined) throw new NullPointerException('no document style');
     return style.value('BackGroundColor').asColor(this.getIHtmlColorSet());

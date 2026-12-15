@@ -14,7 +14,7 @@ function getRegexConcat(): IRegex {
     'net.sourceforge.plantuml.timingdiagram.command.CommandTimeAxisUnit',
     RegexLeaf.start(),
     new RegexLeaf('time'),
-    new RegexLeaf('[-_ ]?'),
+    new RegexLeaf('[-_%s]?'),
     new RegexLeaf('axis'),
     RegexLeaf.spaceOneOrMore(),
     new RegexLeaf('unit'),

@@ -243,11 +243,11 @@ describe('layoutState composite — bitaxo-18-tamo974 (entry/exit border point)'
     expect(candidate.clusters[0]?.memberCount).toBe(0);
   });
 
-  it('the entry-point node is a 12x12pt (0.166667in) plain rect', () => {
+  it('the entry-point node is a 12x12 port table', () => {
     const dNode = captured[0]?.nodes.find((n) => n.width === 0.166667 * 72);
     expect(dNode).toBeUndefined(); // widths are in px in DotInputGraph, not inches
-    const borderNode = captured[0]?.nodes.find((n) => n.shape === 'rect' && n.width === 12 && n.height === 12);
-    expect(borderNode).toBeDefined();
+    const borderNode = captured[0]?.nodes.find((n) => n.isPort === true && n.width === 12 && n.height === 12);
+    expect(borderNode?.shape).toBe('plaintext');
   });
 
   it('is structurally EQUAL to the oracle dump', () => {
@@ -438,7 +438,7 @@ describe('border-point anchor — dobexo-69-zeki749 (6 wide entrypoint labels, a
   pinFixtureEqual('dobexo-69-zeki749');
 });
 
-describe('border-point anchor — vujuru-50-toku619 (width-conditional plaintext vs plain rect)', () => {
+describe('border-point anchor — vujuru-50-toku619 (every width is a plaintext port table)', () => {
   const captured = captureAll(readPuml('vujuru-50-toku619'));
 
   it('entrypoint labels ("Aentry1"/"Bentry1") get the plaintext HTML port table', () => {
@@ -446,10 +446,10 @@ describe('border-point anchor — vujuru-50-toku619 (width-conditional plaintext
     expect(ports.length).toBeGreaterThan(0);
   });
 
-  it('exitpoint labels ("Aexit1"/"Bexit1") stay the plain small rect square', () => {
-    const ports = captured[0]?.nodes.filter((n) => n.isPort === true && n.shape !== 'plaintext') ?? [];
+  it('exitpoint labels ("Aexit1"/"Bexit1"), 40 or narrower, get the table padded by 10', () => {
+    const ports = captured[0]?.nodes.filter((n) => n.isPort === true && n.portPad === 10) ?? [];
     expect(ports.length).toBeGreaterThan(0);
-    for (const p of ports) expect(p.shape ?? 'rect').toBe('rect');
+    for (const p of ports) expect(p.shape).toBe('plaintext');
   });
 
   pinFixtureEqual('vujuru-50-toku619');

@@ -97,14 +97,17 @@ export class CommandConstraint extends SingleLineCommand2<TimingDiagram> {
       player1 = diagram.getPlayer(part1);
       if (player1 === undefined) return CommandExecutionResult.error(`No such participant ${part1}`);
     }
+    const constraintError = player1.cannotCreateConstraint();
+    if (constraintError !== undefined) return CommandExecutionResult.error(constraintError);
+
     const tick1 = TimeTickBuilder.parseTimeTick('TIME1', arg, diagram);
-    if (tick1 === undefined) return CommandExecutionResult.error('Unknown time label');
+    if (tick1 === undefined) return CommandExecutionResult.error(TimeTickBuilder.unknownTime('TIME1', arg));
 
     const restore = diagram.getNow();
     diagram.updateNow(tick1);
     const tick2 = TimeTickBuilder.parseTimeTick('TIME2', arg, diagram);
     diagram.updateNow(restore);
-    if (tick2 === undefined) return CommandExecutionResult.error('Unknown time label');
+    if (tick2 === undefined) return CommandExecutionResult.error(TimeTickBuilder.unknownTime('TIME2', arg));
 
     const config = applyStyle(arg.getLazzy('ARROW_STYLE', 0), DIRECTION_BOTH);
 

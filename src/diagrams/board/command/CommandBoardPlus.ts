@@ -20,7 +20,10 @@ const JAVA_DOT = String.raw`[^\n\r\u0085  ]`;
  * `RegexLeaf.start()`, `PLUS ([+]*)`, `spaceZeroOrMore()`, `LABEL ([^%s].*)`, `end()`.
  * @see CommandBoardPlus.java:54-59
  */
-export const BOARD_PLUS_RE = new RegExp(`^(?<PLUS>[+]*)[${SPACE_CHARS}]*(?<LABEL>[^${SPACE_CHARS}]${JAVA_DOT}*)$`, 'i');
+export const BOARD_PLUS_RE = new RegExp(
+  `^[${SPACE_CHARS}]*(?<PLUS>[+]*)[${SPACE_CHARS}]*(?<LABEL>[^${SPACE_CHARS}]${JAVA_DOT}*)$`,
+  'i',
+);
 
 /** @see CommandBoardPlus.java:67-73 */
 export function applyBoardPlus(diagram: BoardDiagram, match: RegExpExecArray): CommandExecutionResult {

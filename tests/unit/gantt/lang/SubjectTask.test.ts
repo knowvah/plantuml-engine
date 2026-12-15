@@ -181,7 +181,7 @@ describe('SubjectTask.getMe (java:441-482)', () => {
 });
 
 describe('SubjectTask verb phrases through NaturalGanttCommand', () => {
-  it('has the 24 phrases in upstream order (java:91-411)', () => {
+  it('has the 25 phrases in upstream order (java:91-422)', () => {
     const names = subject.getVerbPhrases().map((p) => p.toString().split(' ').at(-1));
     expect(names).toEqual([
       'ComplementDuration',
@@ -194,6 +194,7 @@ describe('SubjectTask verb phrases through NaturalGanttCommand', () => {
       'ComplementInColorsFromTo',
       'ComplementDate',
       'ComplementBeforeOrAfterOrAtTaskStartOrEnd',
+      'ComplementHappensAlone',
       'ComplementFromTo',
       'ComplementTimePoint',
       'ComplementBeforeOrAfterOrAtTaskStartOrEnd',

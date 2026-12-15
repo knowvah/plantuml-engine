@@ -1,0 +1,10 @@
+@startuml
+binary "B" as B
+binary "C" as C
+@0
+B is low
+C is low
+@50
+B is high
+B@:nope+1 -> C@40 : lost message
+@enduml

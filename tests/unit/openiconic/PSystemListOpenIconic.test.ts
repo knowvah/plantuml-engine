@@ -1,12 +1,11 @@
 /**
  * `PSystemListOpenIconic` (openiconic/PSystemListOpenIconic.java): 4 header
  * lines (java:61-65) and `<&name> name` per `all.txt` icon (java:66-73), split
- * by `PSystemDonors.getCols(lines, 7, 0)` (java:74) into `GraphicStrings`
+ * by `getCols(lines, 7, 0)` (java:74) into `GraphicStrings`
  * columns laid side by side top-aligned (java:75).
  *
  * Jar values: `unknown/fotete-48-viga126` (`listopeniconic`, the cached corpus
- * oracle, 894x407). Authored probes `listopeniconicfoo` and `LISTOPENICONIC`
- * render byte-identical pages (`<?plantuml-src?>` aside).
+ * oracle, 894x407).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

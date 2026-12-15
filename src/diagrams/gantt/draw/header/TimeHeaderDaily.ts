@@ -55,11 +55,10 @@ export class TimeHeaderDaily extends TimeHeaderCalendar {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/header/TimeHeaderDaily.java:79 */
-  public getTimeFooterHeight(_stringBounder: StringBounder): number {
-    const h1 = this.timelineStyle.getFontSizeDay();
-    const h2 = this.timelineStyle.getFontSizeDay();
-    const h3 = this.timelineStyle.getFontSizeMonth();
-    return h1 + h2 + h3 + 8;
+  public getTimeFooterHeight(stringBounder: StringBounder): number {
+    // Same layout as drawTimeFooter(): two lines of days, then the months line at its full text height.
+    const h = this.timelineStyle.getFontSizeDay() + 2;
+    return 2 * h + 3 + this.getTextLineHeight(stringBounder, 'month', true) + 1;
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/draw/header/TimeHeaderDaily.java:86 */

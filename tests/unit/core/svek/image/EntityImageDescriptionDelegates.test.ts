@@ -206,10 +206,9 @@ describe('buildDesc (ptw T2c) — equalsLike over getWithNewlines(code)', () => 
     expect([dim.getWidth(), dim.getHeight()]).toEqual([7, 0]);
   });
 
-  test('a package whose display differs from its code (`as P`) keeps its desc', () => {
+  test('a package whose display differs from its code (`as P`) has an empty desc: its tab carries the display', () => {
     const asLabels: EntityImageDescriptionLabels = { codeName: 'P', displayText: 'Short', stereotypeLabels: [] };
     const dim = buildDesc(packageSymbol, asLabels, paint()).calculateDimension(bounder);
-    expect(dim.getHeight()).toBe(14);
-    expect(dim.getWidth()).toBeCloseTo(measurer.measure('Short', FONT).width, 6);
+    expect([dim.getWidth(), dim.getHeight()]).toEqual([0, 0]);
   });
 });

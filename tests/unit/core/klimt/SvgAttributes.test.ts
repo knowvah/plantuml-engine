@@ -17,11 +17,10 @@ describe('SvgAttributes.build (SvgAttributes.java:63-73)', () => {
   });
 
   it('reads quoted values with spaces, around an optional "="-padding (pattern java:61)', () => {
-    // `\w+` stops at '-', so `data-x` yields the key `x` (java:61).
     const built = SvgAttributes.build('data-x = "a b c"  title="t"');
     expect([...built.attributes()]).toEqual([
+      ['data-x', 'a b c'],
       ['title', 't'],
-      ['x', 'a b c'],
     ]);
   });
 

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 import '../src/index.js'; // side effect: registers all diagram plugins
 import { buildBlockUmls } from '../src/core/BlockUmlBuilder.js';
+import { HEADLESS_FLAG } from './lib/java-flags.js';
 import { ORACLE_JAR_TIMEOUT_MS } from './lib/oracle-jar-timeout.js';
 import { registry } from '../src/core/dispatcher.js';
 import { recordCaptureClock } from './record-capture-clock.js';
@@ -70,6 +71,7 @@ function runOracle(pumlPath: string, outDir: string): number {
     execFileSync(
       'java',
       [
+        HEADLESS_FLAG,
         '-DPLANTUML_DETERMINISTIC_TEXT=true',
         '-DPLANTUML_DUMP_DOT=' + outDir,
         // `-cp` rather than `-jar`, so Apache Batik can join the classpath.

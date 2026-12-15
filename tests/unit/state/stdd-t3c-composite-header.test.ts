@@ -34,9 +34,9 @@ describe('stdd T3c: a composite draws its description and zones', () => {
   it('kacifo-58: `comp1: entry / do_entry()` is a centre zone with its own rect, hline and text', () => {
     const svg = render('kacifo-58-dale036');
     expect(svg).toContain(
-      '<rect x="7" y="58.611" width="116" height="19" fill="#F1F1F1" stroke="#F1F1F1" stroke-width="1"/>',
+      '<rect x="7" y="58.611" width="125" height="19" fill="#F1F1F1" stroke="#F1F1F1" stroke-width="1"/>',
     );
-    expect(svg).toContain('<line x1="7" y1="77.611" x2="123" y2="77.611" stroke="#181818" stroke-width="0.5"/>');
+    expect(svg).toContain('<line x1="7" y1="77.611" x2="132" y2="77.611" stroke="#181818" stroke-width="0.5"/>');
     expect(svg).toMatch(/<text x="12" y="72" [^>]*textLength="106.313">entry \/ do_entry\(\)<\/text>/);
     expect(diffs('kacifo-58-dale036')).toEqual([]);
   });
@@ -64,9 +64,9 @@ describe('stdd T3c: a composite draws its description and zones', () => {
   it('resido-15: `<<O-O>>` on a cluster draws the symbol at its bottom-right corner', () => {
     const svg = render('resido-15-reza040');
     expect(svg).toContain(
-      '<ellipse cx="217" cy="184.331" rx="3" ry="3" fill="none" stroke="#181818" stroke-width="1"/>',
+      '<ellipse cx="217" cy="196.331" rx="3" ry="3" fill="none" stroke="#181818" stroke-width="1"/>',
     );
-    expect(svg).toContain('<line x1="220" y1="184.331" x2="223" y2="184.331" stroke="#181818" stroke-width="1"/>');
+    expect(svg).toContain('<line x1="220" y1="196.331" x2="223" y2="196.331" stroke="#181818" stroke-width="1"/>');
   });
 
   it('pesita-10: `State AA <<O-O>>` then `state AA {` -- the `{` line resets the stereotype to none', () => {
@@ -78,7 +78,7 @@ describe('stdd T3c: a composite draws its description and zones', () => {
 
   it('xipela-98: `StateBackgroundColor transparent` draws no north zone (`RoundedNorth.java:65-66`)', () => {
     const cluster = /<g class="cluster"[^>]*>(.*?)<\/g>/s.exec(render('xipela-98-nuvu593'))![1]!;
-    expect(cluster.startsWith('<rect x="7" y="39.611" width="83" height="132.72" fill="none"')).toBe(true);
+    expect(cluster.startsWith('<rect x="7" y="39.611" width="104" height="156.72" fill="none"')).toBe(true);
     expect(cluster).not.toContain('<path');
   });
 });

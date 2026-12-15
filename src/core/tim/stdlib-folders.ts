@@ -8,16 +8,14 @@
  * (bundles ship as the opt-in `@knowvah/plantuml-stdlib*` packages). The names
  * decide what the jar does with an `!include <bundle/thing>`:
  * `PathSystem#getInputFile` calls `Stdlib.retrieve(libname)` before any reader
- * exists (`PathSystem.java:196-201`, from `TContext.java:815`), and for a
- * folder the jar does not have that throws an `UncheckedIOException`
- * (`Stdlib.java:166-176`) which becomes "Fatal parsing error"
- * (`TContext.java:374-384`).
+ * exists (`PathSystem.java:380-387`, from `TContext.java:1172`), and a folder the
+ * jar does not have is reported there (`IncludeExecutor.ts#throwJarStdlibMiss`).
  *
  * Source: the folders of `~/git/plantuml-stdlib/stdlib/`, identical
  * (case-folded) to the pinned oracle jar's `stdlib/<name>/info.spm` entries
- * and to this repo's `assets/stdlib/` (34 each, checked 2026-10-08). Kept
+ * and to this repo's `assets/stdlib/` (36 each, checked 2026-12-14). Kept
  * lowercase because `getInputFile` lowercases the path before cutting the
- * folder name out of it (`PathSystem.java:197`).
+ * folder name out of it (`PathSystem.java:384`).
  */
 export const JAR_STDLIB_FOLDERS: ReadonlySet<string> = new Set([
   'adaml',
@@ -41,6 +39,8 @@ export const JAR_STDLIB_FOLDERS: ReadonlySet<string> = new Set([
   'eip',
   'elastic',
   'gcp',
+  'gcp1',
+  'gcp2026',
   'ibm',
   'k8s',
   'kubernetes',

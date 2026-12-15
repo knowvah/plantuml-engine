@@ -15,6 +15,7 @@
  */
 
 import type { DotInputCluster, DotInputNode } from './graph-layout.types.js';
+import type { DotInputPortRank } from './graph-layout-cluster.types.js';
 import type { ClusterColors, ClusterTree, NodeRec } from './svek-dot-sequence.js';
 import { kermorHasAlpha } from './graph-layout-build-kermor.js';
 import { hex, labelTable, portTable, rowPortTable, shieldTable } from './svek-dot-emit-labels.js';
@@ -87,21 +88,40 @@ export function nodeLine(node: DotInputNode, rec: NodeRec, omitPointDecl = false
   );
 }
 
-/** ClusterDotString.printRanks' port rank-chain: one `A->B->C
- *  [arrowhead=none]` statement per rank present, then `C->anchor;`
- *  (bare, bracket-less — matching Svek's `empty()` link exactly). */
-function portChainLines(cluster: DotInputCluster, recs: Map<string, NodeRec>): string[] {
-  if (cluster.portRanks === undefined || cluster.portAnchorId === undefined) return [];
-  const anchorRec = recs.get(cluster.portAnchorId);
-  if (anchorRec === undefined) return [];
-  const lines: string[] = [];
-  for (const { nodeIds } of cluster.portRanks) {
-    const shs = nodeIds.map((id) => recs.get(id)?.sh).filter((sh): sh is string => sh !== undefined);
-    if (shs.length === 0) continue;
-    lines.push(`${shs.join('->')} [arrowhead=none];`);
-    lines.push(`${shs[shs.length - 1]!}->${anchorRec.sh};`);
+function shsOf(nodeIds: readonly string[], recs: Map<string, NodeRec>): string[] {
+  return nodeIds.map((id) => recs.get(id)?.sh).filter((sh): sh is string => sh !== undefined);
+}
+
+/** The portouts' chain and the invisible edges that push them below the cluster's content, or nothing for a
+ *  `source`/`sink` group (`PortoutRanking.java:104-121`). */
+function portoutLines(portRank: DotInputPortRank, recs: Map<string, NodeRec>): string[] {
+  if (portRank.below === undefined) return [];
+  const portouts = shsOf(portRank.below.portoutIds, recs);
+  return [
+    `${shsOf(portRank.nodeIds, recs).join('->')} [arrowhead=none];`,
+    ...shsOf(portRank.below.contentIds, recs).flatMap((inside) =>
+      portouts.map((port) => `${inside}->${port} [style=invis];`),
+    ),
+  ];
+}
+
+/** `{rank=X;shA;shB;}`, then each entry's own shape line, then {@link portoutLines}: all of kermor's `printRanks`
+ *  (`ClusterDotStringKermor.java:231-245`), which has no chain to an anchor, and the common part of the other
+ *  printer's. */
+function rankGroupLines(
+  portRank: DotInputPortRank,
+  recs: Map<string, NodeRec>,
+  nodeById: Map<string, DotInputNode>,
+): string[] {
+  const shs = shsOf(portRank.nodeIds, recs);
+  if (shs.length === 0) return [];
+  const out = [`{rank=${portRank.rank};${shs.join(';')};}`];
+  for (const id of portRank.nodeIds) {
+    const node = nodeById.get(id);
+    const rec = recs.get(id);
+    if (node !== undefined && rec !== undefined) out.push(nodeLine(node, rec));
   }
-  return lines;
+  return [...out, ...portoutLines(portRank, recs)];
 }
 
 /** One `printRanks` call (`ClusterDotString.java:254-287`): the `{rank=X;…;}`
@@ -112,20 +132,14 @@ function portChainLines(cluster: DotInputCluster, recs: Map<string, NodeRec>): s
  *  border points in the wrong place and in `nodeIds` order rather than jar's
  *  source-then-sink order. */
 function rankBlockLines(
-  rank: 'source' | 'sink',
-  nodeIds: readonly string[],
+  portRank: DotInputPortRank,
   cluster: DotInputCluster,
   recs: Map<string, NodeRec>,
   nodeById: Map<string, DotInputNode>,
 ): string[] {
-  const shs = nodeIds.map((id) => recs.get(id)?.sh).filter((sh): sh is string => sh !== undefined);
-  if (shs.length === 0) return [];
-  const out = [`{rank=${rank};${shs.join(';')};}`];
-  for (const id of nodeIds) {
-    const node = nodeById.get(id);
-    const rec = recs.get(id);
-    if (node !== undefined && rec !== undefined) out.push(nodeLine(node, rec));
-  }
+  const out = rankGroupLines(portRank, recs, nodeById);
+  if (out.length === 0 || portRank.below !== undefined) return out;
+  const shs = shsOf(portRank.nodeIds, recs);
   // Entry/exit border points (the WithLabel branch, `portRanksLabelOnEe`)
   // never chain to the anchor — only genuine PORTIN/PORTOUT ports do
   // (ClusterDotString.java:267's `hasPort()` split).
@@ -259,36 +273,13 @@ function portClusterBlock(
   ];
   // `:136-137` — RANK_SOURCE first, then RANK_SINK, each a complete
   // group-plus-shapes-plus-chain block.
-  for (const { rank, nodeIds } of cluster.portRanks ?? []) {
-    out.push(...rankBlockLines(rank, nodeIds, cluster, recs, nodeById));
+  for (const portRank of cluster.portRanks ?? []) {
+    out.push(...rankBlockLines(portRank, cluster, recs, nodeById));
   }
   out.push(...unrankedPortLines(cluster, recs, nodeById));
   out.push(...portClusterEeBlock(cluster, childrenOf, recs, nodeById, colors));
   out.push('}');
   if (w.a) out.push('}');
-  return out;
-}
-
-/** `!pragma kermor on`'s per-rank node emission: `{rank=X;shA;shB;}` then
- *  each node's own shape line (ClusterDotStringKermor.printRanks:231-245 —
- *  unlike `ClusterDotString.printRanks`, there is NO `hasPort()` chain-to-
- *  anchor branch here at all). */
-function kermorRankGroupLines(
-  ranks: { rank: 'source' | 'sink'; nodeIds: string[] }[],
-  recs: Map<string, NodeRec>,
-  nodeById: Map<string, DotInputNode>,
-): string[] {
-  const out: string[] = [];
-  for (const { rank, nodeIds } of ranks) {
-    const shs = nodeIds.map((id) => recs.get(id)?.sh).filter((sh): sh is string => sh !== undefined);
-    if (shs.length === 0) continue;
-    out.push(`{rank=${rank};${shs.join(';')};}`);
-    for (const id of nodeIds) {
-      const node = nodeById.get(id);
-      const rec = recs.get(id);
-      if (node !== undefined && rec !== undefined) out.push(nodeLine(node, rec));
-    }
-  }
   return out;
 }
 
@@ -315,7 +306,7 @@ function kermorClusterBlock(
   const cc = colors.get(cluster.id)!;
   const portIds = new Set((cluster.portRanks ?? []).flatMap((r) => r.nodeIds));
   const sourceRanks = (cluster.portRanks ?? []).filter((r) => r.rank === 'source');
-  const sinkRanks = (cluster.portRanks ?? []).filter((r) => r.rank === 'sink');
+  const outputRanks = (cluster.portRanks ?? []).filter((r) => r.rank !== 'source');
   const normalIds = cluster.nodeIds.filter((id) => !portIds.has(id));
 
   const hasAlpha = kermorHasAlpha(cluster);
@@ -326,7 +317,7 @@ function kermorClusterBlock(
   // `:81-115`: alpha only with a TOP/BOTTOM note; beta always; ranks-source sit in beta.
   if (hasAlpha) out.push(`subgraph ${cluster.id}alpha {color="#FFFF00";${noteLabel(note?.top)}`);
   out.push(`subgraph ${cluster.id}beta {labelloc="b";color="#FFFF00";${noteLabel(note?.bottom)}`);
-  out.push(...kermorRankGroupLines(sourceRanks, recs, nodeById));
+  for (const r of sourceRanks) out.push(...rankGroupLines(r, recs, nodeById));
 
   const label =
     cluster.labelWidth !== undefined && cluster.labelHeight !== undefined
@@ -346,7 +337,7 @@ function kermorClusterBlock(
   for (const child of childrenOf.get(cluster.id) ?? []) {
     out.push(...kermorClusterBlock(child, childrenOf, recs, nodeById, colors));
   }
-  out.push(...kermorRankGroupLines(sinkRanks, recs, nodeById));
+  for (const r of outputRanks) out.push(...rankGroupLines(r, recs, nodeById));
   out.push('}', '}');
   if (hasAlpha) out.push('}');
   // #lizard forgives — faithful port of `ClusterDotStringKermor.printInternal`
@@ -422,7 +413,6 @@ export function clusterBlock(
   // ClusterDotString.java:157-170: the lane's rank groups follow the title and the `i` wrapper (swimlanes only).
   if (cluster.swimlane === true) out.push(...swimlaneClusterLines(String(cc.color)));
   for (const id of cluster.nodeIds) if (id !== unwrapped) emit(id);
-  out.push(...portChainLines(cluster, recs));
   for (const child of childrenOf.get(cluster.id) ?? []) {
     out.push(...clusterBlock(child, childrenOf, recs, nodeById, colors, kermor));
   }

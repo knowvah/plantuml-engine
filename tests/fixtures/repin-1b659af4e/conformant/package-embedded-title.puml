@@ -1,0 +1,9 @@
+@startuml
+package Application [
+{{
+  class k
+}}
+]
+component c
+Application --> c
+@enduml

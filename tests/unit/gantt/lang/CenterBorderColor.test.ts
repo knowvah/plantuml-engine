@@ -69,8 +69,7 @@ describe('CenterBorderColor', () => {
     expect(noBorder.isOk()).toBe(true);
   });
 
-  describe('HColorAutomagic (HColor.java:66; jar oracle: crash report)', () => {
-    const CRASH = 'UnsupportedOperationException: class net.sourceforge.plantuml.klimt.color.HColorAutomagic';
+  describe('HColorAutomagic', () => {
     const automagic = HColorSet.instance().getColor('automatic');
 
     it('accepts an automagic at construction (HColorSet.java:86; CenterBorderColor.java:42-48)', () => {
@@ -80,13 +79,15 @@ describe('CenterBorderColor', () => {
       expect(c.getCenter()).toBe(automagic);
     });
 
-    it('apply throws the jar crash text for an automagic center or border (:58-69)', () => {
+    it('apply leaves an automagic center or border to the background it is drawn on', () => {
       const log: UChange[] = [];
       const a = automagic as HColorAutomagic;
-      expect(() => new CenterBorderColor(a, undefined).apply(recorder(log))).toThrow(CRASH);
-      expect(() => new CenterBorderColor(a, HColors.BLACK).apply(recorder(log))).toThrow(CRASH);
-      expect(() => new CenterBorderColor(HColors.BLACK, a).apply(recorder(log))).toThrow(CRASH);
-      expect(log).toHaveLength(0);
+      new CenterBorderColor(a, undefined).apply(recorder(log));
+      new CenterBorderColor(HColors.BLACK, a).apply(recorder(log));
+      expect(log).toHaveLength(4);
+      expect((log[0] as Back).getBackColor()).toBe('automatic');
+      expect((log[1] as Fore).getColor()).toBe('automatic');
+      expect((log[3] as Fore).getColor()).toBe('automatic');
     });
 
     it('unlinearTo takes 0 -> color1, 100 -> color2, else color1 (HColors.java:156-167)', () => {

@@ -157,10 +157,15 @@ describe('simplify', () => {
     expect(run.diagram.groups().map((g) => g.getGroupType())).toEqual([GroupType.PACKAGE]);
   });
 
-  it('mirrors the jar crash on an inner activity inside an inner activity (Entity#checkGroup, an error page)', () => {
-    expect(() => layoutCalls('@startuml\n(*) --> {\nA --> {\nB --> C\n}\n}\n--> (*)\n@enduml')).toThrow(
-      /UnsupportedOperationException: group type INNER_ACTIVITY/,
-    );
+  it('prints an inner activity inside an inner activity as a cluster, then lays it out alone', () => {
+    const run = layoutCalls('@startuml\n(*) --> {\nA --> {\nB --> C\n}\n}\n--> (*)\n@enduml');
+
+    // The outer pass holds A, B and C, the inner one B and C, the diagram's own the start, the box and the end.
+    expect(run.graphs.map((g) => [g.nodes.length, g.clusters?.length ?? 0])).toEqual([
+      [3, 1],
+      [2, 0],
+      [3, 0],
+    ]);
   });
 
   it('lays the group of a longer chain out first (probe mid, 0 diffs against the jar): 2 nodes, then 5', () => {

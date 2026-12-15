@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import { LeafType } from '../../../../src/core/abel/LeafType.js';
 import { HColorGradient } from '../../../../src/core/klimt/color/HColorGradient.js';
 import { HColorSimple } from '../../../../src/core/klimt/color/HColorSimple.js';
-import { ClassCastException } from '../../../../src/core/real/AbstractReal.js';
 import { clusterIdOf, printClusters } from '../../../../src/core/svek/cluster-dot-string.js';
 import { SvekTogethers } from '../../../../src/core/svek/svek-togethers.js';
 import { CucaDiagramFileMakerSvek } from '../../../../src/core/svek/CucaDiagramFileMakerSvek.js';
@@ -142,6 +141,6 @@ describe('lightPaintOf', () => {
     expect(lightPaintOf(red)).toBe(red.asPaint());
     const gradient = new HColorGradient(red, HColorSimple.create({ r: 0, g: 0, b: 255, a: 255 }), '|');
     expect(lightPaintOf(gradient)).toEqual(gradient.asPaint());
-    expect(() => lightPaintOf({})).toThrow(ClassCastException);
+    expect(() => lightPaintOf({})).toThrow(/^ClassCastException: a drawn colour/);
   });
 });

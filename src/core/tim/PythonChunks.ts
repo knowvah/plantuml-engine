@@ -171,11 +171,11 @@ function addCode(run: GutterRun, sl: StringLocated, code: string): void {
   run.lines.push(sl);
 }
 
-/** Removes up to `indent` leading spaces: the indentation of the "!python" line.
+/** Removes up to `indent` leading spaces or tabs: the indentation of the "!python" line.
  * @see PythonChunks.java:180-186 `removeIndent` */
 function removeIndent(line: string, indent: number): string {
   let n = 0;
-  while (n < indent && n < line.length && line.charAt(n) === ' ') n++;
+  while (n < indent && n < line.length && (line.charAt(n) === ' ' || line.charAt(n) === '\t')) n++;
   return line.substring(n);
 }
 

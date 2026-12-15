@@ -44,7 +44,7 @@ const DESCRIPTION = '(Open iconic)';
  * set is `openiconic-glyphs-data.ts#RAW_GLYPHS`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/OpenIconic.java:73-88
  */
-function retrieve(name: string): string | undefined {
+export function retrieve(name: string): string | undefined {
   return isKnownOpenIconicGlyph(name) ? name : undefined;
 }
 
@@ -100,16 +100,11 @@ export class PSystemOpenIconic extends UgSimpleDiagram {
   private readonly textBlock: TextBlock;
 
   /**
-   * An unknown `iconName` leaves `icon` null and `icon.asTextBlock` throws
-   * the NullPointerException the jar reports as a "Fatal crash error" page
-   * (jar probe `openiconic foo`); the port throws too.
+   * `icon` is what {@link retrieve} returned; the factory reports an unknown one.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemOpenIconic.java:54-58
    */
-  constructor(source: UmlSource, iconName: string, factor: number, preprocessing: PreprocessingArtifact) {
+  constructor(source: UmlSource, icon: string, factor: number, preprocessing: PreprocessingArtifact) {
     super(source, preprocessing);
-    const icon = retrieve(iconName);
-    if (icon === undefined)
-      throw new Error('Cannot invoke "OpenIconic.asTextBlock(HColor, double)" because "icon" is null');
     this.textBlock = asTextBlock(icon, HColors.BLACK, factor);
   }
 

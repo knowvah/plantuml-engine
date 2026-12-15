@@ -25,6 +25,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DeterministicMeasurer } from '../src/core/measurer-deterministic.js';
+import { HEADLESS_FLAG } from './lib/java-flags.js';
 import { PLANTUML_CHECKOUT } from './lib/plantuml-checkout.js';
 
 const JAR_PATH = process.env['PLANTUML_JAR'] ?? join(PLANTUML_CHECKOUT, 'build/libs/plantuml-1.2026.7beta3.jar');
@@ -62,11 +63,15 @@ function buildPuml(cases: readonly Case[]): string {
 }
 
 function renderDeterministic(puml: string): string {
-  return execFileSync('java', ['-DPLANTUML_DETERMINISTIC_TEXT=true', '-jar', JAR_PATH, '-tsvg', '-pipe'], {
-    input: puml,
-    maxBuffer: 2 ** 24,
-    encoding: 'utf8',
-  });
+  return execFileSync(
+    'java',
+    [HEADLESS_FLAG, '-DPLANTUML_DETERMINISTIC_TEXT=true', '-jar', JAR_PATH, '-tsvg', '-pipe'],
+    {
+      input: puml,
+      maxBuffer: 2 ** 24,
+      encoding: 'utf8',
+    },
+  );
 }
 
 /** Extracts every `<text ... textLength="N" ...>CONTENT</text>` pair from

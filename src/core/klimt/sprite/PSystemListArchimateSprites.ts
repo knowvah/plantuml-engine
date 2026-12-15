@@ -9,13 +9,13 @@
  *   same `.png`/`.svg` filter and name/format split, java:64-73).
  * - `GraphicStrings.createBlackOnWhite(current)` reads `/sprites/**` from the
  *   classpath (`SpriteContainerEmpty.java:58-61`); the port hands it the
- *   internal sprite store instead. `getCols` (PSystemDonors.ts) returns raw
+ *   internal sprite store instead. `getCols` (PSystemListOpenIconic.ts) returns raw
  *   columns, wrapped here as java:146-154 wraps them.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/sprite/PSystemListArchimateSprites.java
  */
 import type { UmlSource } from '../../block-extractor.js';
-import { getCols } from '../../../diagrams/donors/PSystemDonors.js';
+import { getCols } from '../../../diagrams/openiconic/PSystemListOpenIconic.js';
 import type { InternalSpriteStore } from '../../internal-sprite-store.js';
 import type { PreprocessingArtifact } from '../../tim/PreprocessingArtifact.js';
 import { UgDiagram } from '../../UgDiagram.js';

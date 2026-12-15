@@ -85,3 +85,6 @@ docs-site/public/knowvah_logo.svg
 # of packages/stdlib-{aws,tupadr3} by `npm run docs:stdlib`; see
 # docs-site/copy-stdlib-assets.mjs.
 docs-site/public/stdlib/
+
+# Draft announcements (local only until posted)
+announcements/

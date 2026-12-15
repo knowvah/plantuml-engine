@@ -677,15 +677,15 @@
       "type": "timing",
       "slug": "cov-negative-only",
       "status": "baseline",
-      "weightedScore": 318,
-      "diffCount": 69,
+      "weightedScore": 351,
+      "diffCount": 68,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": null,
         "message": "java.lang.IllegalStateException"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "timing",
@@ -1016,15 +1016,15 @@
       "type": "timing",
       "slug": "cov-states-clock",
       "status": "baseline",
-      "weightedScore": 9,
-      "diffCount": 9,
+      "weightedScore": 7,
+      "diffCount": 7,
       "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
       "jarError": {
         "line": 4,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.UnsupportedOperationException (Assumed diagram type: timing)"
+        "message": "A clock has no states (Assumed diagram type: timing)"
       },
-      "measuredAt": "2026-11-17",
-      "measuredAgainstCommit": "f20251fe8"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "timing",

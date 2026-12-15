@@ -10,8 +10,7 @@ import { ColorType } from '../../abel/ColorType.js';
 import type { Entity } from '../../abel/Entity.js';
 import { Back } from '../../klimt/Back.js';
 import { Fore } from '../../klimt/Fore.js';
-import { HColorGradient } from '../../klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../klimt/color/HColorSimple.js';
+import type { HColorOrPaint } from '../../klimt/color/ColorMapper.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UGroup, UGroupType } from '../../klimt/shape/UGroup.js';
 import type { HColorSet } from '../../klimt/color/HColorSet.js';
@@ -19,9 +18,10 @@ import type { PName } from '../../style/PName.js';
 import type { Style } from '../../style/Style.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
+import { asDrawable } from '../../klimt/color/background-relative-color.js';
 
 /** A paintable colour: what `UGraphic#apply(HColor)` takes upstream. */
-export type PaintColor = HColorSimple | HColorGradient;
+export type PaintColor = HColorOrPaint;
 
 /** `getSkinParam().getCurrentStyleBuilder().getMergedStyle(getStyleQuery())`: upstream dereferences the result. */
 export function mergedStyleOf(query: StyleQuery, builder: StyleBuilder): Style {
@@ -32,8 +32,7 @@ export function mergedStyleOf(query: StyleQuery, builder: StyleBuilder): Style {
 
 /** `ug.apply(HColor)`'s cast. A style colour is an `HColorSimple` or an `HColorGradient`. */
 export function asPaintColor(color: object): PaintColor {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: colour is not an HColorSimple or HColorGradient');
+  return asDrawable(color);
 }
 
 /** `style.value(name).asColor(set)` as a paintable colour. */
@@ -62,7 +61,7 @@ export function colorsGetColor(colors: Colors, style: Style, name: PName, set: H
  * `false`. @see HColor.java:137-139, HColorSimple.java:126
  */
 export function isPaintColorTransparent(color: PaintColor): boolean {
-  return 'isTransparent' in color && color.isTransparent();
+  return typeof color === 'object' && 'isTransparent' in color && color.isTransparent();
 }
 
 /** `ug.apply(HColor)`. */

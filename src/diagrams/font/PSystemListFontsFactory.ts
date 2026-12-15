@@ -9,7 +9,7 @@ import type { UmlSource } from '../../core/block-extractor.js';
 import { singleLinePlugin } from '../../core/command/PSystemSingleLineFactory.js';
 import type { SingleLineGeometry } from '../../core/command/PSystemSingleLineFactory.js';
 import type { SyncPlugin } from '../../core/dispatcher.js';
-import { trin } from '../../core/string-utils-trim.js';
+import { getKeywordArgument } from '../../core/string-utils-trim.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { PSystemListFonts } from './PSystemListFonts.js';
 
@@ -19,34 +19,20 @@ const LISTFONT = 'listfont';
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/font/PSystemListFontsFactory.java:49 */
 const LISTFONTS = 'listfonts';
 
-/** `line.indexOf(' ')`: a space, never a tab.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/font/PSystemListFontsFactory.java:50,52 */
-const SPACE = ' ';
-
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/font/PSystemListFontsFactory.java:53 */
 const DEFAULT_TEXT = 'This is a test';
-
-/** `StringUtils.goLowerCase` -- `toLowerCase(Locale.ENGLISH)`. */
-function goLowerCase(s: string): string {
-  return s.toLowerCase();
-}
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/font/PSystemListFontsFactory.java:44 */
 export class PSystemListFontsFactory {
   /** `undefined` is upstream's `null`.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/font/PSystemListFontsFactory.java:46-56 */
   executeLine(source: UmlSource, line: string, preprocessing: PreprocessingArtifact): PSystemListFonts | undefined {
-    const lineLower = goLowerCase(line);
-    if (
-      lineLower === LISTFONT ||
-      lineLower === LISTFONTS ||
-      lineLower.startsWith(LISTFONT + SPACE) ||
-      lineLower.startsWith(LISTFONTS + SPACE)
-    ) {
-      const idx = line.indexOf(SPACE);
-      return new PSystemListFonts(source, idx === -1 ? DEFAULT_TEXT : trin(line.substring(idx)), preprocessing);
-    }
-    return undefined;
+    // The line comes trimmed from PSystemSingleLineFactory.
+    const lineLower = line.toLowerCase();
+    if (lineLower === LISTFONT || lineLower === LISTFONTS)
+      return new PSystemListFonts(source, DEFAULT_TEXT, preprocessing);
+    const text = getKeywordArgument(line, LISTFONT) ?? getKeywordArgument(line, LISTFONTS);
+    return text === undefined ? undefined : new PSystemListFonts(source, text, preprocessing);
   }
 }
 

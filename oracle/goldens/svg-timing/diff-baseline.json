@@ -78,11 +78,11 @@
       "diffCount": 7,
       "jarError": {
         "line": 11,
-        "message": "What time? (Assumed diagram type: timing)"
+        "message": "Unknown clock clkfoo (Assumed diagram type: timing)"
       },
       "reason": "jar-error: the stock jar draws its error page and the port draws its own from the same command (ruling 2026-10-10); the score measures our page against the jar page.",
-      "measuredAt": "2026-11-11",
-      "measuredAgainstCommit": "84532d458"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     }
   ]
 }

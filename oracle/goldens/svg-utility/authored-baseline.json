@@ -147,10 +147,15 @@
       "slug": "cov-dedication-boundaries",
       "topic": "DedicationSimple `Boundaries allow discipline to create true strength`",
       "status": "baseline",
-      "weightedScore": 0,
-      "diffCount": 0,
-      "measuredAt": "2026-10-14",
-      "measuredAgainstCommit": "650f08bcc"
+      "weightedScore": 5,
+      "diffCount": 5,
+      "jarError": {
+        "line": 2,
+        "message": "Syntax Error? (Assumed diagram type: sequence)"
+      },
+      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "utility",
@@ -172,10 +177,15 @@
       "slug": "cov-dedication-nothing-punctuated",
       "topic": "DedicationSimple `NOTHING of value -- is ever easy!` (same() strips [^\\p{L}0-9]+, equalsIgnoreCase)",
       "status": "baseline",
-      "weightedScore": 0,
-      "diffCount": 0,
-      "measuredAt": "2026-10-14",
-      "measuredAgainstCommit": "650f08bcc"
+      "weightedScore": 5,
+      "diffCount": 5,
+      "jarError": {
+        "line": 2,
+        "message": "Syntax Error? (Assumed diagram type: sequence)"
+      },
+      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "utility",
@@ -370,15 +380,10 @@
       "slug": "cov-noise-not-noise",
       "topic": "`Skinparam ...` (capital S is not noise, UmlSource.java:99-100 startsWith(\"skinparam \")) -> 4 lines, single-line factories refuse",
       "status": "baseline",
-      "weightedScore": 7,
-      "diffCount": 7,
-      "reason": "error-page: jar errors and we error, same message, same line (2026-10-10 rule: conformant). Residual 5 = our own version string, kept by ruling (src/core/error/PSystemError.ts:151 fullDescription() vs PSystemError.java:151 Version.fullDescription(); 2 diffs) + the source label \"[From string\" vs the jar's \"[From <file>.puml\" (PSystemError.java:239 lineLocation.getDescription(): oracle-render.sh hands the jar a file, renderSync reads a string, src/core/tim/ReadLineReader.ts:37; 3 diffs). Controlled experiment (measurements/T3-cov/experiment-error-step1-version.json, -step2-label.json): the jar's version string -> 3, plus the file name as the label -> 0 (cov-strasse). +2 diffs \"class\" vs \"sequence\", the same sequence-index mechanism as the refuse rows, but origIndex + 1 alone leaves 5 (experiment-error-step3b): the skin line is cut from source.lines (probe: body [\"openiconic lightbulb\"]) so sequence reports line 0 where class reports 2.",
-      "jarError": {
-        "line": 3,
-        "message": "Syntax Error? (Assumed diagram type: sequence)"
-      },
-      "measuredAt": "2026-10-14",
-      "measuredAgainstCommit": "650f08bcc"
+      "weightedScore": 0,
+      "diffCount": 0,
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "utility",
@@ -739,10 +744,15 @@
       "slug": "donors",
       "topic": "T1g probe: `donors` (PSystemDonorsFactory)",
       "status": "baseline",
-      "weightedScore": 0,
-      "diffCount": 0,
-      "measuredAt": "2026-10-14",
-      "measuredAgainstCommit": "650f08bcc"
+      "weightedScore": 5,
+      "diffCount": 5,
+      "jarError": {
+        "line": 2,
+        "message": "Syntax Error? (Assumed diagram type: sequence)"
+      },
+      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "utility",

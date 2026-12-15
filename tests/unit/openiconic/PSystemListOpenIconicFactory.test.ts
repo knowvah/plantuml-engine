@@ -1,11 +1,7 @@
 /**
- * `PSystemListOpenIconicFactory` (openiconic/PSystemListOpenIconicFactory.java:47-54)
- * through `singleLinePlugin`: the raw line, lower-cased, must start with
- * `listopeniconic`; anything may follow.
- *
- * Jar probes (1.2026.8beta1, `scripts/oracle-render.sh`, authored):
- * `listopeniconicfoo` and `LISTOPENICONIC` draw the `fotete-48-viga126` page
- * byte for byte (`<?plantuml-src?>` aside).
+ * `PSystemListOpenIconicFactory` (openiconic/PSystemListOpenIconicFactory.java)
+ * through `singleLinePlugin`: the trimmed line must be `listopeniconic` alone,
+ * in any case.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -59,11 +55,11 @@ function renderCorpusRow(): string {
 }
 
 describe('executeLineListOpenIconic — the accept pattern (java:49-53)', () => {
-  it.each(['listopeniconic', 'LISTOPENICONIC', 'listopeniconicfoo', 'ListOpenIconic now'])('accepts %j', (raw) => {
+  it.each(['listopeniconic', 'LISTOPENICONIC'])('accepts %j', (raw) => {
     expect(line(raw)).toBeInstanceOf(PSystemListOpenIconic);
   });
 
-  it.each([' listopeniconic', 'list openiconic', 'openiconic x', 'listopeniconi'])('refuses %j', (raw) => {
+  it.each([' listopeniconic', 'listopeniconicfoo', 'ListOpenIconic now', 'openiconic x'])('refuses %j', (raw) => {
     expect(line(raw)).toBeUndefined();
   });
 });

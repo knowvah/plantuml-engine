@@ -29,6 +29,7 @@ import { FormulaMeasurer } from '../src/core/measurer.js';
 import type { DotInputGraph } from '../src/core/graph-layout.js';
 import { parseSvekDot, dotInputToStructural, compareStructural } from '../tests/oracle/svek-dot.js';
 import { themedIncludeStore } from '../tests/helpers/theme-packages-store.js';
+import { HEADLESS_FLAG } from './lib/java-flags.js';
 import { PLANTUML_CHECKOUT } from './lib/plantuml-checkout.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -56,10 +57,14 @@ function plantumlDots(jar: string, markup: string): string[] {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'in.puml'), markup, 'utf-8');
   try {
-    execFileSync('java', ['-DPLANTUML_DUMP_DOT=' + dir, '-jar', jar, '-tsvg', '-o', dir, join(dir, 'in.puml')], {
-      stdio: 'ignore',
-      timeout: 25_000,
-    });
+    execFileSync(
+      'java',
+      [HEADLESS_FLAG, '-DPLANTUML_DUMP_DOT=' + dir, '-jar', jar, '-tsvg', '-o', dir, join(dir, 'in.puml')],
+      {
+        stdio: 'ignore',
+        timeout: 25_000,
+      },
+    );
   } catch {
     /* partial — read what landed */
   }

@@ -8,39 +8,32 @@ import { singleLinePlugin } from '../../core/command/PSystemSingleLineFactory.js
 import type { RenderContext } from '../../core/command/PSystemSingleLineFactory.js';
 import type { CompleteSvg } from '../../core/dispatcher.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import { PSystemOpenIconic } from './PSystemOpenIconic.js';
+import { getKeywordArgument } from '../../core/string-utils-trim.js';
+import { PSystemOpenIconic, retrieve } from './PSystemOpenIconic.js';
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemOpenIconicFactory.java:50 */
-const OPENICONIC_PREFIX = 'openiconic ';
+const OPENICONIC = 'openiconic';
 
 /** `new PSystemOpenIconic(source, ..., 1.0, preprocessing)`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemOpenIconicFactory.java:52 */
 const OPENICONIC_FACTOR = 1.0;
 
-/** `StringUtils.goLowerCase` — `toLowerCase(Locale.US)`.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/StringUtils.java */
-function goLowerCase(s: string): string {
-  return s.toLowerCase();
-}
-
 /**
- * `executeLine`: the raw line, lower-cased, must start with `openiconic `;
- * the icon name is the lower-cased line after the raw line's first space
- * (so `openiconic  x` asks for ` x`, which the jar crashes on). `null` (a
- * "Syntax Error?") otherwise.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemOpenIconicFactory.java:47-56
+ * `executeLine`: everything after the keyword, blanks removed, names the icon
+ * in lower case. `null` (a "Syntax Error?") when there is no argument or no
+ * such icon.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemOpenIconicFactory.java:47-64
  */
 export function executeLineOpenIconic(
   source: UmlSource,
   line: string,
   preprocessing: PreprocessingArtifact,
 ): PSystemOpenIconic | undefined {
-  const lineLower = goLowerCase(line);
-  if (lineLower.startsWith(OPENICONIC_PREFIX)) {
-    const idx = line.indexOf(' ');
-    return new PSystemOpenIconic(source, lineLower.substring(idx + 1), OPENICONIC_FACTOR, preprocessing);
-  }
-  return undefined;
+  const argument = getKeywordArgument(line, OPENICONIC);
+  if (argument === undefined) return undefined;
+  const icon = retrieve(argument.toLowerCase());
+  if (icon === undefined) return undefined;
+  return new PSystemOpenIconic(source, icon, OPENICONIC_FACTOR, preprocessing);
 }
 
 /** `UgDiagram#exportDiagram`'s SVG document, for the single-line helper. */

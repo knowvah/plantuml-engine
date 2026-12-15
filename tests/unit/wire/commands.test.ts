@@ -39,12 +39,12 @@ describe('CommandComponent', () => {
 });
 
 describe('Java regex semantics the JS engine widens', () => {
-  it('an INDENT of NBSP is not Java \\s (cov-indent-nbsp)', () => {
-    expect(valid(new CommandComponent(), '\u00a0\u00a0* a')).toBe(false);
-    expect(valid(new CommandGoto(), '\u00a0goto(1,1)')).toBe(false);
-    expect(valid(new CommandMove(), '\u00a0move(1,1)')).toBe(false);
-    expect(valid(new CommandNewColumn(), '\u00a0--')).toBe(false);
-    expect(valid(new CommandPrint(), '\u00a0print("x")')).toBe(false);
+  it('an INDENT may be a no-break space ([%s], cov-indent-nbsp)', () => {
+    expect(valid(new CommandComponent(), '\u00a0\u00a0* a')).toBe(true);
+    expect(valid(new CommandGoto(), '\u00a0goto(1,1)')).toBe(true);
+    expect(valid(new CommandMove(), '\u00a0move(1,1)')).toBe(true);
+    expect(valid(new CommandNewColumn(), '\u00a0--')).toBe(true);
+    expect(valid(new CommandPrint(), '\u00a0print("x")')).toBe(true);
   });
 
   it('U+017F and U+212A do not fold into \\w or a keyword (cov-name-long-s, java CASE_INSENSITIVE)', () => {

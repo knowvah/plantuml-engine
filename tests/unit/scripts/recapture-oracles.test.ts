@@ -339,6 +339,7 @@ describe('javaArgs / classpath', () => {
 
   it('renders with the deterministic-text flag and dumps DOT beside the svg', () => {
     expect(javaArgs('/j.jar', repo, '/out', '/p/in.puml')).toEqual([
+      '-Djava.awt.headless=true',
       '-DPLANTUML_DETERMINISTIC_TEXT=true',
       '-DPLANTUML_DUMP_DOT=/out',
       '-cp',

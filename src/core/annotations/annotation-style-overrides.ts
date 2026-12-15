@@ -45,6 +45,13 @@ const STYLE_PROPERTY_SETTERS: ReadonlyArray<readonly [key: string, apply: StyleS
     },
   ],
   [
+    'hyperlinkunderlinethickness',
+    (s, v) => {
+      const n = Number.parseFloat(v);
+      if (Number.isFinite(n)) s.hyperlinkUnderlineThickness = n;
+    },
+  ],
+  [
     'fontname',
     (s, v) => {
       s.fontFamily = v.trim();

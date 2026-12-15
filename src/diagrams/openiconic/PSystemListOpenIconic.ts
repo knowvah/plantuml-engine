@@ -15,13 +15,12 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { TextBlockHorizontal } from '../../core/klimt/shape/TextBlockHorizontal.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { UgDiagram } from '../../core/UgDiagram.js';
-import { getCols } from '../donors/PSystemDonors.js';
 import { OPENICONIC_ALL } from './openiconic-all.js';
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconic.java:61-64 */
 const HEADER: readonly string[] = ['<b>List Open Iconic', '<i>Credit to', 'https://useiconic.com/open', ' '];
 
-/** `PSystemDonors.getCols(lines, 7, 0)`.
+/** `getCols(lines, 7, 0)`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconic.java:74 */
 const NB_COL = 7;
 
@@ -30,6 +29,26 @@ const RESERVED = 0;
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconic.java:83 */
 const DESCRIPTION = '(Open iconic)';
+
+/**
+ * Splits `lines` into at most `nbCol` columns of `maxLine` lines each, where
+ * `maxLine = (lines.size() + (nbCol - 1) + reserved) / nbCol` (Java `int`
+ * division: every operand is a non-negative `int`, so `Math.trunc`).
+ *
+ * Upstream wraps each column in `GraphicStrings.createBlackOnWhite(current)`
+ * and returns `List<TextBlock>`; this port returns the columns' lines and the
+ * caller wraps them.
+ *
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconic.java#getCols
+ */
+export function getCols(lines: readonly string[], nbCol: number, reserved: number): string[][] {
+  const result: string[][] = [];
+  const maxLine = Math.trunc((lines.length + (nbCol - 1) + reserved) / nbCol);
+  for (let i = 0; i < lines.length; i += maxLine) {
+    result.push(lines.slice(i, Math.min(lines.length, i + maxLine)));
+  }
+  return result;
+}
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconic.java:54 */
 export class PSystemListOpenIconic extends UgDiagram {
@@ -40,10 +59,9 @@ export class PSystemListOpenIconic extends UgDiagram {
 
   /**
    * The header lines, `"<&" + s + "> " + s` per `all.txt` line, the columns
-   * (each a `GraphicStrings.createBlackOnWhite`, `PSystemDonors.java:150`),
+   * (each a `GraphicStrings.createBlackOnWhite`),
    * laid side by side top-aligned.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconic.java:60-76
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/donors/PSystemDonors.java:146-154
    */
   getTextBlock(_num: number, _stringBounder: StringBounder): TextBlock {
     const lines: string[] = [...HEADER];

@@ -124,9 +124,9 @@ describe('TimeTickBuilder.parseTimeTick', () => {
     expect(parse('@:hours', c)).toBe(parse('@:hours', c));
   });
 
-  it('an unknown code is null, and null plus a delta is a NullPointerException', () => {
+  it('an unknown code is null, with or without a delta', () => {
     expect(parse('@:nope')).toBeUndefined();
-    expect(() => parse('@:nope+1')).toThrow('java.lang.NullPointerException');
+    expect(parse('@:nope+1')).toBeUndefined();
   });
 
   it('a code delta of "+." reaches new BigDecimal and throws NumberFormatException (D7)', () => {

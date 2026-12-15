@@ -259,7 +259,7 @@ export class TimingDiagram extends TimingChrome implements Clocks {
     return layout.getUTranslateForPlayerFrame(this.players.values(), candidate, stringBounder);
   }
 
-  /** Shared player args. Clock/analog/binary/digital pass `compactByDefault` (java:331,342,348,354), no background. */
+  /** Shared player args: `compactByDefault || compact` for every player (upstream 5a149ea52, java:305-355). */
   private stateArgs(
     title: string,
     compact: boolean,
@@ -319,13 +319,12 @@ export class TimingDiagram extends TimingChrome implements Clocks {
   }
 
   /**
-   * Passes `compactByDefault`, not `compact`, and does not set `lastPlayer` (java:320); adds the period as a ruler
-   * tick (java:324-325).
-   * @see TimingDiagram.java:319-328
+   * Does not set `lastPlayer`; adds the period as a ruler tick (java:336-337).
+   * @see TimingDiagram.java:330-339 (upstream 1b659af4e)
    */
   public createPlayerClock(args: CreatePlayerClockArgs): PlayerClock {
     const player = new PlayerClock({
-      ...this.stateArgs(args.full, false, args.stereotype, undefined),
+      ...this.stateArgs(args.full, args.compact, args.stereotype, undefined),
       period: args.period,
       pulse: args.pulse,
       offset: args.offset,
@@ -337,33 +336,33 @@ export class TimingDiagram extends TimingChrome implements Clocks {
     return player;
   }
 
-  /** Passes `compactByDefault`, not `compact`, and does not set `lastPlayer` (java:342). @see java:341-345 */
+  /** Does not set `lastPlayer`. @see TimingDiagram.java:341-346 (upstream 1b659af4e) */
   public createPlayerAnalog(
     code: string,
     full: string,
-    _compact: boolean,
+    compact: boolean,
     stereotype: Stereotype | undefined,
   ): PlayerAnalog {
-    const player = new PlayerAnalog(this.stateArgs(full, false, stereotype, undefined));
+    const player = new PlayerAnalog(this.stateArgs(full, compact, stereotype, undefined));
     this.players.set(code, player);
     return player;
   }
 
-  /** Passes `compactByDefault`, not `compact`, and does not set `lastPlayer` (java:348). @see java:347-351 */
-  public createPlayerBinary(code: string, full: string, _compact: boolean, stereotype: Stereotype | undefined): Player {
-    const player = new PlayerBinary(this.stateArgs(full, false, stereotype, undefined));
+  /** Does not set `lastPlayer`. @see TimingDiagram.java:348-352 (upstream 1b659af4e) */
+  public createPlayerBinary(code: string, full: string, compact: boolean, stereotype: Stereotype | undefined): Player {
+    const player = new PlayerBinary(this.stateArgs(full, compact, stereotype, undefined));
     this.players.set(code, player);
     return player;
   }
 
-  /** Passes `compactByDefault`, not `compact`, and does not set `lastPlayer` (java:354). @see java:353-357 */
+  /** Does not set `lastPlayer`. @see TimingDiagram.java:354-359 (upstream 1b659af4e) */
   public createPlayerDigital(
     code: string,
     full: string,
-    _compact: boolean,
+    compact: boolean,
     stereotype: Stereotype | undefined,
   ): PlayerDigital {
-    const player = new PlayerDigital(this.stateArgs(full, false, stereotype, undefined));
+    const player = new PlayerDigital(this.stateArgs(full, compact, stereotype, undefined));
     this.players.set(code, player);
     return player;
   }

@@ -11,13 +11,11 @@ import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact
 import { PSystemListOpenIconic } from './PSystemListOpenIconic.js';
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconicFactory.java:50 */
-const LISTOPENICONIC_PREFIX = 'listopeniconic';
+const LISTOPENICONIC = 'listopeniconic';
 
 /**
- * `executeLine`: the raw line, lower-cased (`StringUtils.goLowerCase`,
- * `toLowerCase(Locale.US)`), must start with `listopeniconic` — anything may
- * follow (jar probe `listopeniconicfoo` draws the list). `null` (a
- * "Syntax Error?") otherwise.
+ * `executeLine`: the trimmed line must be `listopeniconic` alone, in any case. `null`
+ * (a "Syntax Error?") otherwise.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/openiconic/PSystemListOpenIconicFactory.java:47-54
  */
 export function executeLineListOpenIconic(
@@ -25,8 +23,7 @@ export function executeLineListOpenIconic(
   line: string,
   preprocessing: PreprocessingArtifact,
 ): PSystemListOpenIconic | undefined {
-  const lineLower = line.toLowerCase();
-  if (lineLower.startsWith(LISTOPENICONIC_PREFIX)) return new PSystemListOpenIconic(source, preprocessing);
+  if (line.toLowerCase() === LISTOPENICONIC) return new PSystemListOpenIconic(source, preprocessing);
 
   return undefined;
 }

@@ -10,14 +10,15 @@ import type { UmlSource } from '../../core/block-extractor.js';
 import { singleLinePlugin } from '../../core/command/PSystemSingleLineFactory.js';
 import type { ParseOptions } from '../../core/dispatcher.js';
 import { internalEmojiStoreFrom } from '../../core/internal-emoji-store.js';
+import { getKeywordArgument } from '../../core/string-utils-trim.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { PSystemListEmoji } from './PSystemListEmoji.js';
 
-/** `lineLower.equals("emoji") || lineLower.startsWith("emoji ")`.
+/** `line.equalsIgnoreCase("emoji")`, or `getKeywordArgument(line, "emoji")`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/emoji/PSystemListEmojiFactory.java:50 */
 const KEYWORD = 'emoji';
 
-/** `idx == -1 ? "26" : ...`.
+/** The keyword alone: "26".
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/emoji/PSystemListEmojiFactory.java:52 */
 const DEFAULT_CODE = '26';
 
@@ -28,10 +29,9 @@ export function executeLine(
   preprocessing: PreprocessingArtifact,
   options?: ParseOptions,
 ): PSystemListEmoji | undefined {
-  const lineLower = line.toLowerCase();
-  if (lineLower !== KEYWORD && !lineLower.startsWith(`${KEYWORD} `)) return undefined;
-  const idx = line.indexOf(' ');
-  const code = idx === -1 ? DEFAULT_CODE : line.slice(idx + 1);
+  // The line comes trimmed from PSystemSingleLineFactory.
+  const code = line.toLowerCase() === KEYWORD ? DEFAULT_CODE : getKeywordArgument(line, KEYWORD);
+  if (code === undefined) return undefined;
   const emoji = options?.assetStore === undefined ? undefined : internalEmojiStoreFrom(options.assetStore);
   return new PSystemListEmoji(source, code.toLowerCase(), preprocessing, emoji);
 }

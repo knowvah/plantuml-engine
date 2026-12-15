@@ -1,5 +1,5 @@
 {
-  "upstreamSha": "b066ee08c3136fbc5f0dd1d0c0c1c9b2b01d07bc",
+  "upstreamSha": "1b659af4ec89349869bb2a55e7d352b369a3e743",
   "plantumlVersion": "1.2026.11beta1",
   "errors": {
     "activity/gabeme-89-tiko230": {
@@ -188,12 +188,8 @@
       "message": "Error parsing: Bad quantifier {([^{} (Assumed diagram type: regex)"
     },
     "salt/lakari-33-mone874": {
-      "line": null,
-      "message": ""
-    },
-    "state/cagego-53-vemo516": {
-      "line": 8,
-      "message": "The state c cannot be used here. (Assumed diagram type: state)"
+      "line": 2,
+      "message": "Cannot read this salt diagram: check the lines before its first bracket and that its brackets are balanced (Assumed diagram type: salt)"
     },
     "state/fugedo-34-fice721": {
       "line": 9,
@@ -229,7 +225,7 @@
     },
     "timing/vufija-57-xoda292": {
       "line": 11,
-      "message": "What time? (Assumed diagram type: timing)"
+      "message": "Unknown clock clkfoo (Assumed diagram type: timing)"
     },
     "unknown/besixo-40-rige905": {
       "line": 10,
@@ -341,6 +337,10 @@
     },
     "unknown/jigapa-14-fese403": {
       "line": 8,
+      "message": "Syntax Error? (Assumed diagram type: sequence)"
+    },
+    "unknown/kavama-92-noro949": {
+      "line": 2,
       "message": "Syntax Error? (Assumed diagram type: sequence)"
     },
     "unknown/kelaca-68-goju321": {
@@ -626,7 +626,7 @@
     },
     "unknown/teruzi-64-mitu401": {
       "line": 19,
-      "message": "Fatal parsing error"
+      "message": "cannot include java.io.FileNotFoundException: stdlib/cloudnonworking/info.spm (No such file or directory)"
     },
     "unknown/tmp1-1": {
       "line": 5,
@@ -634,7 +634,7 @@
     },
     "unknown/tobafo-52-libo419": {
       "line": 13,
-      "message": "Unknown time label (Assumed diagram type: timing)"
+      "message": "Unknown time label :OffBad (Assumed diagram type: timing)"
     },
     "unknown/torazi-09-gago377": {
       "line": 13,
@@ -662,7 +662,7 @@
     },
     "unknown/vikinu-17-dano008": {
       "line": 6,
-      "message": "Fatal parsing error"
+      "message": "cannot include java.io.FileNotFoundException: stdlib/cloudnonworking/info.spm (No such file or directory)"
     },
     "unknown/vofumu-22-juge103": {
       "line": 13,
@@ -694,7 +694,7 @@
     },
     "unknown/xirine-12-zife795": {
       "line": 2,
-      "message": "Fatal parsing error"
+      "message": "cannot include java.io.FileNotFoundException: stdlib/foo/info.spm (No such file or directory)"
     },
     "unknown/xirupa-50-dedu497": {
       "line": 4,

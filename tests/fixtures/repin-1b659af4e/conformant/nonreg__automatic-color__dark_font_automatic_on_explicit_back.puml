@@ -1,0 +1,4 @@
+@startuml
+skinparam classFontColor automatic
+class A #yellow
+@enduml

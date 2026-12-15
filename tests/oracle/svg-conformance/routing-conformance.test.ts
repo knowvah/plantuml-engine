@@ -919,7 +919,9 @@ describe('routing conformance — jar-error classification', () => {
     // NONE as the jar's does (the gate's head window). Derivation: 11374 + 4 = 11378.
     // 11378 -> 11380 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520), pinned
     // by pin-goldens now that the Python port draws them as the jar does. Derivation: 11378 + 2 = 11380.
-    expect(pinnedAgree.length).toBe(11380);
+    // 11380 -> 11382 at the 1b659af4e re-pin (2026-12-14): cagego-53 draws (jar-error -> agree), and the
+    // svg-description golden of fepuvo-06 is new. Derivation: 11380 + 1 + 1 = 11382.
+    expect(pinnedAgree.length).toBe(11382);
     // 629 -> 375 at gep/close-b7: the same 254 gantt rows.
     // 375 -> 374 at ddc/close-b0 (2026-10-28): the files authored row above.
     // 374 -> 546 at ogc/T5: +172 known-misroute, every one with a ledger reason (ogc-T4a/b/c):
@@ -972,7 +974,8 @@ describe('routing conformance — jar-error classification', () => {
     // 172 -> 169 at the a720bdd timing port (2026-11-20): unknown/Timing-short-alias-7..9 (see pinnedAgree). Derivation: 172 - 3 = 169.
     // 169 -> 168 at the a720bdd port (2026-11-20): unknown/petiku-70-fogu777 flips to agree (see above).
     // Derivation: 169 - 1 = 168.
-    expect(pinnedJarErrors.length).toBe(168);
+    // 168 -> 167 at the 1b659af4e re-pin (2026-12-14): cagego-53 draws.
+    expect(pinnedJarErrors.length).toBe(167);
     // 7202 -> 7203 at gtc T1 (see the agree derivation above).
     // 7203 -> 7214 at gtc T2 (see the agree derivation above).
     // 7214 -> 7249 at gtc S (state lane close) (see the agree derivation above).
@@ -1159,7 +1162,8 @@ describe('routing conformance — jar-error classification', () => {
     // Derivation: 11558 + 2 = 11560.
     // 11560 -> 11562 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520).
     // Derivation: 11560 + 2 = 11562.
-    expect(manifest.fixtures.length).toBe(11562);
+    // 11562 -> 11563 at the 1b659af4e re-pin (2026-12-14): +1 svg-description golden (usecase/fepuvo-06-rugi981).
+    expect(manifest.fixtures.length).toBe(11563);
   });
 
   it('every jar-error entry carries jarErrored: true, and no other entry does', () => {

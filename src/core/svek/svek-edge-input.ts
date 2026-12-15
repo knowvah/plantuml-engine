@@ -11,6 +11,7 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:826-990, 1236-1249
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/GraphvizImageBuilder.java:228-234
  */
+import { asDrawable } from '../klimt/color/background-relative-color.js';
 import { ColorType } from '../abel/ColorType.js';
 import type { Entity } from '../abel/Entity.js';
 import type { Link } from '../abel/Link.js';
@@ -40,7 +41,7 @@ import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { SolvedLine } from './svek-edge-solve.js';
 import { arrowSignature, styleBuilderOf } from './svek-edge-texts.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
-import { ClassCastException, IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
+import { IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
 
 /** `LinkDecor.ARROW`'s head token (`decors2`), and its tail token (`decors1`). @see LinkDecor.java:112 */
 const HEAD_ARROW_TOKEN = '>';
@@ -84,15 +85,12 @@ function isResolvedColor(color: object): color is ResolvedColor {
  * the driver maps it (`HColor#toSvg(mapper)`), so a colour with a `@media dark` partner reaches `DARK_MODE` intact
  * (`ColorMapper.java:68-73`) and a reversing mapper is applied once.
  */
-function paintOf(color: object): HColorOrPaint {
-  if (isResolvedColor(color)) return HColorSimple.create(color);
-  if (color instanceof HColorSimple) return color;
-  if (color instanceof HColorGradient) return color;
-  throw new ClassCastException('ClassCastException: colour is not an HColorSimple or HColorGradient');
+function paintOf(color: object | string): HColorOrPaint {
+  return typeof color === 'object' && isResolvedColor(color) ? HColorSimple.create(color) : asDrawable(color);
 }
 
 /** `SvekEdgeInput#backgroundColor` is a `Paint`: the light colour only. */
-export function lightPaintOf(color: object): Paint {
+export function lightPaintOf(color: object | string): Paint {
   const painted = paintOf(color);
   if (painted instanceof HColorSimple || painted instanceof HColorGradient) return painted.asPaint();
   return painted;

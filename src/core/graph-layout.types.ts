@@ -381,6 +381,9 @@ export interface DotInputTogether {
 }
 
 export interface DotInputGraph {
+  /** Graphviz's global ranking algorithm, `newrank=true`. Set only by `layoutGraph`'s second attempt.
+   *  @see svek/DotStringFactory.java:87-99, 183-186 */
+  newrank?: true;
   nodes: DotInputNode[];
   edges: DotInputEdge[];
   rankDir?: 'TB' | 'LR' | 'BT' | 'RL';

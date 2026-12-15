@@ -27,9 +27,14 @@ describe('git plugin', () => {
     expect(svg).toContain('width="21px" height="21px" viewBox="0 0 21 21"');
   });
 
+  it('draws a commit whose `*` is followed by a tab (cov-tab)', () => {
+    const svg = render('*\ta1 msg\n* r0 root');
+    expect(svg).toContain('data-diagram-type="GIT"');
+    expect(svg).toContain('font-family="monospace">a1</text>');
+  });
+
   it.each([
     ['cov-star-no-space', '*a1 msg\n* r0 root'],
-    ['cov-tab', '*\ta1 msg\n* r0 root'],
     ['cov-orphan-pipe', '* a1 msg\n|\n'],
   ])('renders our error page where the jar crashes (%s)', (_slug, body) => {
     const svg = render(body);

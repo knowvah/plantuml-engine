@@ -15,8 +15,6 @@ import type { HColor } from '../../../../core/abel/Colors.js';
 import type { Direction } from '../../../../core/abel/Direction.js';
 import type { ISkinParamWithSimple } from '../../../../core/abel/ISkinParam.js';
 import type { HColorOrPaint } from '../../../../core/klimt/color/ColorMapper.js';
-import { HColorGradient } from '../../../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../../../core/klimt/color/HColorSimple.js';
 import type { CreoleAtom } from '../../../../core/klimt/creole/atom/Atom.js';
 import { CreoleMode } from '../../../../core/klimt/creole/CreoleMode.js';
 import type { Display } from '../../../../core/klimt/creole/Display.js';
@@ -38,6 +36,7 @@ import type { StyleBuilder } from '../../../../core/style/StyleBuilder.js';
 import { StyleQueries } from '../../../../core/style/StyleQueries.js';
 import type { StyleQuery } from '../../../../core/style/StyleQuery.js';
 import { Opale } from '../../../../core/svek/image/Opale.js';
+import { asDrawable } from '../../../../core/klimt/color/background-relative-color.js';
 
 /** The `ISkinParam` members `FloatingNote`'s constructor reads, plus the port's `atomOps` seam. */
 export type FloatingNoteSkinParam = Pick<
@@ -47,8 +46,7 @@ export type FloatingNoteSkinParam = Pick<
 
 /** `HColor` → `Opale`'s paint: an `HColorSimple` or a gradient (the cast `files/layout.ts#paintOf` makes). */
 function paintOf(color: HColor): HColorOrPaint {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: colour is not an HColorSimple');
+  return asDrawable(color);
 }
 
 /** `getMergedStyle` answers `null` upstream only for a missing builder, which every diagram has. */

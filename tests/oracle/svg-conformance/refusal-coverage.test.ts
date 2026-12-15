@@ -749,7 +749,8 @@ describe('refusal coverage — baseline shape', () => {
     // Derivation: 11558 + 2 = 11560.
     // 11560 -> 11562 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520), pinned
     // by pin-goldens now that the Python port draws them as the jar does. Derivation: 11560 + 2 = 11562.
-    expect(manifest.fixtures.length).toBe(11562);
+    // 11562 -> 11563 at the 1b659af4e re-pin (2026-12-14): +1 svg-description golden (usecase/fepuvo-06-rugi981).
+    expect(manifest.fixtures.length).toBe(11563);
     // 86 -> 162 at ogc/T5: +76 jar error pages in the head window (dot 8, unknown 68); 24 more
     // unknown error pages sit past the window behind the Welcome preamble (PSystemError.java:217-218)
     // and are pinned known-gap or known-misroute from the ledger (ogc-T4c) instead.
@@ -761,7 +762,8 @@ describe('refusal coverage — baseline shape', () => {
     // the jar draws TIMING at a720bdd (`analog CODE`, `analog "N" as C between a and b`, 3cdc46b2092) and so do we after its port (CommandNumericPlayer.java:83-158). Derivation: 172 - 3 = 169.
     // 169 -> 168 at the a720bdd port (2026-11-20): unknown/petiku-70-fogu777 renders in the jar and here, a
     // struct declared after first use (Entity.java:208-213 CLASS_LIKE_TYPES, 592901f0c42). Derivation: 169 - 1 = 168.
-    expect(pinnedJarErrors.length).toBe(168);
+    // 168 -> 167 at the 1b659af4e re-pin (2026-12-14): cagego-53 draws.
+    expect(pinnedJarErrors.length).toBe(167);
     //
     // 242 -> 241 / 4242 -> 4243 at unknown-bucket-routing-repair/T11
     // (2026-09-20): `sequence/recani-60-licu962` renders now that the
@@ -860,7 +862,8 @@ describe('refusal coverage — baseline shape', () => {
     // here as the jar does -- `!foo = $myjson.root` is run as Python (TLineType.java:266, PythonLine.java:187-198) and
     // fails with `invalid character '$' (column 7)` in the jar and in the ported interpreter. The jar's page is a
     // Welcome-preamble error page past the head window. Derivation: 161 + 2 + 2 = 165.
-    expect(pinnedErroring.length).toBe(165);
+    // 165 -> 164 at the 1b659af4e re-pin (2026-12-14): cagego-53 renders.
+    expect(pinnedErroring.length).toBe(164);
     // 5285 -> 5292 at class-divergence-drive-2/close-b1 (7 svg-class clones).
     // 5292 -> 5315 at class-divergence-drive-2/close-b2 (23 svg-class clones).
     // 5315 -> 5322 at class-divergence-drive-2/close-b3 (7 svg-class clones).
@@ -1194,7 +1197,9 @@ describe('refusal coverage — baseline shape', () => {
     // Derivation: 11399 - 4 = 11395.
     // 11395 -> 11397 at ppp/T25 (2026-12-09): +2 svg-sequence golden clones (femixi-54-maja138, sarico-38-foxo520), both
     // rendering. Derivation: 11395 + 2 = 11397.
-    expect(pinnedRendering.length).toBe(11397);
+    // 11397 -> 11399 at the 1b659af4e re-pin (2026-12-14): cagego-53 renders, and the svg-description golden of
+    // fepuvo-06 is new. Derivation: 11397 + 1 + 1 = 11399.
+    expect(pinnedRendering.length).toBe(11399);
   });
 
   it('every known-gap pin names the unported Command that explains it', () => {

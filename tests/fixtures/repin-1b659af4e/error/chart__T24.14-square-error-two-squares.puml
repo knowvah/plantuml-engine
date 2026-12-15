@@ -1,0 +1,4 @@
+@startchart
+square [A: 1, B: 2]
+square [C: 3]
+@endchart

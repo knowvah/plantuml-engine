@@ -10,13 +10,13 @@ import { coreDotOf } from '../../../helpers/description-core-dot.js';
 const BOTH = ['component Box {', 'portin pin', 'portout pout', 'component X', '}', 'pin --> X', 'X --> pout'];
 
 describe('ClusterDotString with ports (ClusterDotString.java:133-139, 174-183)', () => {
-  it('ranks the inputs source and the outputs sink, and hangs the title on empty()', () => {
+  it('ranks the inputs source and the outputs below the content, and hangs the title on empty()', () => {
     const { graph, uid } = coreDotOf(BOTH);
     const [box] = graph.clusters!;
     const empty = `za${uid('Box')}`;
     expect(box!.portRanks).toEqual([
       { rank: 'source', nodeIds: [uid('pin')] },
-      { rank: 'sink', nodeIds: [uid('pout')] },
+      { rank: 'same', nodeIds: [uid('pout')], below: { contentIds: [uid('X')], portoutIds: [uid('pout')] } },
     ]);
     expect(box!.portAnchorId).toBe(empty);
     expect(box!.portRanksLabelOnEe).toBeUndefined();
@@ -56,7 +56,7 @@ describe('ClusterDotStringKermor with ports (ClusterDotStringKermor.java:123, 15
     const [box] = graph.clusters!;
     expect(box!.portRanks).toEqual([
       { rank: 'source', nodeIds: [uid('pin')] },
-      { rank: 'sink', nodeIds: [uid('pout')] },
+      { rank: 'same', nodeIds: [uid('pout')], below: { contentIds: [uid('X')], portoutIds: [uid('pout')] } },
     ]);
     expect(box!.portAnchorId).toBeUndefined();
     expect(box!.titleTableWidth).toBeGreaterThan(0);
@@ -95,10 +95,10 @@ describe('ClusterDotStringKermor with entry and exit points only (ClusterDotStri
 });
 
 describe('a port leaf (SvekNode.java:168-250)', () => {
-  it('is a plain rect marked isPort when its label is 40 wide or less', () => {
+  it('is a plaintext PORT table padded by 10 when its label is 40 wide or less', () => {
     const { graph, uid } = coreDotOf(BOTH, { portLabelWidth: 40 });
     const pin = graph.nodes.find((n) => n.id === uid('pin'))!;
-    expect([pin.shape, pin.isPort, pin.portPad, pin.width, pin.height]).toEqual(['rect', true, undefined, 12, 12]);
+    expect([pin.shape, pin.isPort, pin.portPad, pin.width, pin.height]).toEqual(['plaintext', true, 10, 12, 12]);
   });
 
   it('is a plaintext PORT table padded by the label less 40, 10 at least, when wider', () => {

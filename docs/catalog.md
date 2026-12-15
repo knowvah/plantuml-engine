@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2872 modules · 9494 exported names.
+2867 modules · 9507 exported names.
 
 ## `src/`
 
@@ -76,18 +76,19 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `EmbeddedDiagram.ts` | `Line`, `NestedDiagramRenderer`, `getEmbeddedType`, `createAndSkipLines`, `EmbeddedDiagramDepthError`, `EmbeddedDiagram` | EmbeddedDiagram — a creole `{{ ... |
 | `graph-layout-build-borderpoint.ts` | `ClusterHandles`, `inheritedEeLabel`, `buildBorderPointClusterHandles`, `placeBorderPointMembers` | G7 T14b border-point (`<<entrypoint>>`/`<<exitpoint>>`-child, `portRanksLabelOnEe`) cluster nesting — split out of ./graph-layout-build.ts#addClusters (500-line file-cap compliance; pure extraction, no behavior change). |
 | `graph-layout-build-constraint.ts` | `withSameContainerConstraints` | The two graph-level paths to `constraint=false`. |
-| `graph-layout-build-edges.ts` | `CARDINALITY_FONT_SIZE`, `EdgeIndex`, `edgeKey`, `addEdges` | `addEdges` — split out of ./graph-layout-build.ts (500-line file-cap compliance, forced by G7 T14b's border-point wiring additions; pure move, no behavior change). |
+| `graph-layout-build-edges.ts` | `CARDINALITY_FONT_SIZE`, `EdgeIndex`, `edgeKey`, `addEdges`, `addClustersAndEdges` | `addEdges` — split out of ./graph-layout-build.ts (500-line file-cap compliance, forced by G7 T14b's border-point wiring additions; pure move, no behavior change). |
 | `graph-layout-build-kermor.ts` | `kermorHasAlpha`, `KermorNoteSlot`, `kermorNoteClusterId`, `registerKermorClusterIds`, `buildKermorClusterHandles`, `placeKermorMembers`, `addNodesWithKermorRootEmpty`, `KERMOR_ROOT_EMPTY_ID` | `!pragma kermor on` cluster nesting for the layout builder -- the `ClusterDotStringKermor.printInternal` shape (`svek/ClusterDotStringKermor.java:67-165`): [alpha {label=<note TOP table or "">] only if the group has a TOP or BOTTOM note (:8 |
-| `graph-layout-build-portcluster.ts` | `isHasPortCluster`, `addTitledAnchorNode`, `buildHasPortClusterHandles`, `placeHasPortMembers` | cdd4-T6 (E3-10b): the layout-builder half of `ClusterDotString`'s `hasPort()` branch. |
+| `graph-layout-build-portcluster.ts` | `isHasPortCluster`, `addTitledAnchorNode`, `rankEdgesOf`, `printRankGroup`, `buildHasPortClusterHandles`, `placeHasPortMembers` | cdd4-T6 (E3-10b): the layout-builder half of `ClusterDotString`'s `hasPort()` branch. |
 | `graph-layout-build-special-nodes.ts` | `LAYOUT_LABEL_BGCOLOR`, `addRowPortNode`, `addShieldNode`, `addRecordNode`, `addSmetanaBoxNode`, `addSpecialShapeNode` | The layout copies of the HTML-label node shapes (row ports, shield tables, records), split out of ./graph-layout-build.ts for its 500-line cap (laep T3b-2; a pure move, no behavior change). |
-| `graph-layout-build.ts` | `PX_PER_INCH`, `addEdges`, `edgeKey`, `CARDINALITY_FONT_SIZE`, `EdgeIndex`, `applyGraphAttrs`, `firstEncounterOrder`, `addNodes`, `ClusterIndex`, `addClusters` | @knowvah/dot-engine builder construction for `layoutGraph()` — split from `graph-layout.ts` (500-line file cap). |
-| `graph-layout-cluster.types.ts` | `DotInputCluster` | `DotInputCluster` — the cluster half of the layout input contract. |
+| `graph-layout-build.ts` | `PX_PER_INCH`, `addClustersAndEdges`, `addEdges`, `edgeKey`, `CARDINALITY_FONT_SIZE`, `EdgeIndex`, `applyGraphAttrs`, `firstEncounterOrder`, `addNodes`, `ClusterIndex`, `addClusters` | @knowvah/dot-engine builder construction for `layoutGraph()` — split from `graph-layout.ts` (500-line file cap). |
+| `graph-layout-cluster.types.ts` | `DotInputPortRank`, `DotInputCluster` | `DotInputCluster` — the cluster half of the layout input contract. |
 | `graph-layout-node-corner.ts` | `portNodeSize`, `shieldCorner`, `cornerSize`, `svekCornerOf` | A laid-out node's top-left corner — split from `graph-layout.ts` (file-size cap) with no behaviour change: the HTML-sized node boxes (G9/T9, cdd-T15) and, for the Svek read, the parsed corner (cdd3-T-D3). |
 | `graph-layout-polygon.ts` | `PolygonVertex`, `polygonVertices`, `svekNodePolygon` | The vertices graphviz gives a regular-sided polygon node (`shape=octagon`/`hexagon`), which the jar reads back off the node's `<polygon points=...>` (`DotStringFactory.java:411-421`, `SvekNode#setPolygon`, `SvekNode.java:412-420`) and `Enti |
 | `graph-layout-result.types.ts` | `DotLayoutResult` | `DotLayoutResult` — the layout engine's OUTPUT shape. |
 | `graph-layout-svek-read.ts` | `svgDouble`, `SvekFrame`, `svekFrame`, `svekY`, `svekPoint`, `SvekNodeBox`, `svekNodeCorner`, `LabelTable`, `EdgeLabelTables`, `edgeLabelTables`, `svekEdge`, `svekCluster` | cdd3-T-D3 (D3): read the layout the way the jar's Svek reads it. |
 | `graph-layout.ts` | `CARDINALITY_FONT_SIZE`, `LayoutInputEvent`, `setLayoutInputObserver`, `enterNestedDiagramLayout`, `exitNestedDiagramLayout`, `layoutGraph`, `DotInputNode`, `DotInputNodeShape`, `DotInputEdge`, `DotInputCluster`, `DotInputGraph`, `DotInputTogether`, `DotLayoutResult` |  |
 | `graph-layout.types.ts` | `DotInputNodeShape`, `DotInputPortRow`, `DotInputNode`, `DotInputEdge`, `DotInputCluster`, `DotInputTogether`, `DotInputGraph`, `DotLayoutResult` |  |
+| `hyperlink-font.ts` | `HyperlinkSpec`, `resolveHyperlinkSpec`, `hyperlinkFontFields` | The two hyperlink fields `FontConfiguration.create(skinParam, style, colors)` reads off the merged style (`FontConfiguration.java:212-217`): `PName.HyperLinkColor` and `Style#getHyperlinkUnderlineStroke`. |
 | `image-provider.ts` | `ImageFetchResult`, `ImageProvider` | Injectable fetch seam for remote images (`<img:http(s)://…>`, `<img src=…>`). |
 | `include-prefetch-walk.ts` | `WalkSources`, `walkIncludes` | The walk that fills the {@link IncludeStore} before the synchronous interpreter runs (`include-resolver.ts`). |
 | `include-resolver-errors.ts` | `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `blockedUrlError`, `includeTimeoutError`, `noFileError`, `tooDeepError`, `tooManyFilesError`, `CircularIncludeError` | The include seam's error types, split out of `include-resolver.ts` (which sits at the repo's 500-line cap) and re-exported from it unchanged. |
@@ -169,7 +170,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `stdlib-content.ts` | `stdlibContentFor` | Resolving a `<bundle/thing>` include target to its CONTENT, for the prefetch walk's third channel (`include-prefetch-walk.ts#bundledContent`). |
 | `stereotype-decoration.ts` | `GuillemetPair`, `DEFAULT_GUILLEMET`, `wrapGuillemet`, `hasMultipleLabel`, `splitStereotypeLabels`, `splitStereotypeStyleTags`, `CircledCharDecoration`, `parseCircledCharDecoration`, `CircledSpriteDecoration`, `parseCircledSpriteDecoration`, `DEFAULT_CIRCLED_CHARACTER_FONT_SIZE`, `resolveBadgeRadius` | stereotype-decoration.ts — the port of `StereotypeDecoration#buildComplex` (`~/git/plantuml/src/main/java/net/sourceforge/plantuml/stereo/ StereotypeDecoration.java:143-182`): how a `<<...>>` run splits into the label(s) a diagram DISPLAYS |
 | `string-utils-arrow.ts` | `manageArrowForCuca`, `getArrowDirection`, `getQueueDirection` | The arrow helpers of `StringUtils` that the cuca link commands share: `manageArrowForCuca`, `getArrowDirection`, `getQueueDirection`. |
-| `string-utils-trim.ts` | `isTrimmable`, `trin`, `trim2` | The trims of `StringUtils`: `isTrimmable`, `trin`, `trim2`. |
+| `string-utils-trim.ts` | `isTrimmable`, `trin`, `trim2`, `getKeywordArgument` | The trims of `StringUtils`: `isTrimmable`, `trin`, `trim2`. |
 | `style-caller-theme.ts` | `withCallerTheme`, `hasCallerTheme`, `isUntouchedDefault`, `callerThemeValue` | ssq D4: a caller's `RenderOptions.theme` keeps its reach on an engine that reads per-element styles. |
 | `style-cascade-class-arrow-font.ts` | `computeCardinalityFontOverride`, `computeArrowFontOverride` | D3/T11 (cdd3, Q-5): the arrow-label and cardinality font cascades -- split out of `style-cascade-class.ts` (500-line cap), mirrors `style-cascade- visibility-icon.ts`'s own split-for-size precedent (same import shape: `cascadeHex`/`cascadeF |
 | `style-cascade-class-font.ts` | `applyFontCascadeOverrides` | cdd-B7FU-R3 (`ropera-76-jico895`): the class-diagram FontSize/FontStyle `<style>` cascade — split out of `style-cascade-class.ts` (500-line cap), a pure addition, not a move. |
@@ -193,6 +194,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `svek-dot-emit-clusters.ts` | `inches`, `nodeLine`, `clusterBlock` | Node lines and cluster blocks for the Svek DOT emitter — split out of ./svek-dot-emit.ts for the 500-line file cap (G9/T1; pure move apart from the wrapper emission that motivated the split, see below). |
 | `svek-dot-emit-labels.ts` | `hex`, `round`, `trunc`, `labelTable`, `edgeLabelTable`, `shieldTable`, `portTable`, `rowPortTable` | Svek HTML-label table builders — the `label=<...>` values `svek-dot-emit.ts` writes into node, edge and cluster statements. |
 | `svek-dot-emit.ts` | `inches`, `wrapperLevels`, `WrapperLevels`, `toSvekDot` |  |
+| `svek-dot-horizontal.ts` | `printedClusters` | The order in which one cluster declares its content so that a horizontal link (a single dash, `minlen=0`) keeps its tail on the left of its head (upstream issue #1825). |
 | `svek-dot-lines0.ts` | `orderLines0Edges` | `Bibliotekon#addLine`'s `lines0` insertion tie-break (`~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Bibliotekon .java:87-106`): a note-labelled edge (`hasNoteLabelText()`, `SvekEdge.java :383-385` -- this port's `label` + `lab |
 | `svek-dot-order.ts` | `firstEncounterOrder` | The order Svek's DOT text declares nodes in — the single definition of "which node does graphviz's parser meet first", shared by the two consumers of one `DotInputGraph`. |
 | `svek-dot-sequence.ts` | `Seq`, `NodeRec`, `ClusterColors`, `EdgeColors`, `ClusterTree`, `buildClusterTree`, `SeqAssignment`, `assignSequence` |  |
@@ -205,6 +207,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `svg-defs-seeded.ts` | `getSeed`, `seededDefIdRenames`, `applySeededDefIds` | svg-defs-seeded.ts — the seeded def-id pass over an assembled document. |
 | `svg-defs.ts` | `nextDef`, `extractGradientDefs`, `extractFilterDefs`, `backColorFilterId`, `backColorFilterDef`, `ANY_ID_RE`, `idOfElement`, `collapseDuplicateFilterDefs`, `DQUOTE`, `collapseDuplicateGradientDefs`, `withContentGradientIds`, `collectDocumentDefs`, `INLINE_DEF_OPENS`, `mapOutsideInlineDefs` | svg-defs.ts — `<defs>` collection for the pure-string SVG assembler. |
 | `svg-format.ts` | `DEFAULT_SVG_DECIMALS`, `javaFixedN`, `trimZeros`, `formatDecimal`, `withDeferredFormat`, `fmt`, `shortenColor`, `formatOpacity`, `formatPercent`, `escapeAttribute`, `escapeText`, `escapeComment` | Shared SVG formatting rules — decimal precision, color shortening, and opacity/percent formatting. |
+| `svg-id-prefix.ts` | `computeIdPrefix`, `applyIdPrefix` | `!option svgIdPrefix`: the ids of one SVG document prefixed, so that several diagrams can be inlined in one HTML page (upstream issue #3046). |
 | `svg-link-title.ts` | `linkTitle` | Matches `<U+XXXX>` escapes in a link tooltip. |
 | `svg-markers.ts` | `ArrowType`, `ALL_ARROW_TYPES`, `arrowHeadRef`, `arrowHead`, `openArrowHeadDef` | SVG arrow-marker builders — the `<marker>` `<defs>` for every edge arrowhead. |
 | `svg-path-builder.ts` | `moveTo`, `lineTo`, `arcTo`, `splinePathD`, `roundedTopRectD`, `roundedBottomRectD`, `cubicTo` | Shared `<path>` `d`-string segment builder — the plain-string counterpart to `UPath` (`core/klimt/shape/UPath.ts`) for this port's several class-diagram renderers that draw markup as plain strings rather than through a `UGraphic`/`SvgGraphi |
@@ -555,8 +558,8 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `arecibo-image.ts` | `ARECIBO_IMAGE` | The Arecibo message -- the raster `PSystemVersion.getArecibo()` draws (`PSystemVersion.java:112-114`, `src/main/resources/net/sourceforge/plantuml/version/arecibo.png`). |
-| `error-block.ts` | `Sink`, `ErrorBlock`, `mergeTB`, `mergeLR`, `drawImage`, `imageBlock`, `renderErrorBlock` | The `TextBlock` composition the error, Welcome and Unsupported pages are built from — unwind2-S8. |
+| `arecibo-image.ts` | `ARECIBO_IMAGE` | The Arecibo message -- the `arecibo` image of upstream's `src/main/resources/net/sourceforge/plantuml/error/messages.yaml`, which `MessageRenderer.java#render` draws. |
+| `error-block.ts` | `Sink`, `ErrorBlock`, `mergeTB`, `mergeLR`, `drawImage`, `imageBlock`, `withMargin`, `renderErrorBlock` | The `TextBlock` composition the error, Welcome and Unsupported pages are built from — unwind2-S8. |
 | `error-diagrams.ts` | `preprocessorErrorSvg`, `DiagramRefusal`, `errorSvg`, `welcomeSvg`, `emptySvg` | Error diagrams — upstream's `BlockUml#getDiagram`. |
 | `error-page-exact.ts` | `errorPageBlock` | Exact `PSystemError` page geometry (C-17) — split out of `error-renderer.ts` (500-line complexity hook). |
 | `error-renderer.ts` | `setErrorPageObserver`, `renderPSystemError`, `renderPSystemUnsupported`, `renderPSystemWelcome` | Draws a `PSystemError` (and the black-on-white Welcome / Unsupported pages) to SVG. |
@@ -629,6 +632,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
+| `background-relative-color.ts` | `asDrawable`, `documentBackground`, `isBackgroundRelativeColor`, `resolveBackgroundRelativeColor`, `resolveOnDefaultBackground`, `resolveDocumentColors` | The two colours with no value of their own, `automatic` (`HColorAutomagic`) and `?light:dark[:transparent]` (`HColorScheme`): `HColor#getAppropriateColor(back)` picks one for what lies behind. |
 | `ColorMapper.ts` | `ColorMapper`, `muteColorMapper`, `mapPaint`, `HColorOrPaint`, `toSvgPaint`, `toSvgSolid` |  |
 | `ColorOrder.ts` | `ColorOrder`, `getColor`, `getReverse`, `fromString` | ColorOrder -- a channel permutation, used by `ColorMapper.reverse(order)` (`ColorMapper.java:93-100`) for `skinparam reversecolor <order>` (`TitledDiagram.java:308-312`). |
 | `ColorParser.ts` | `COLOR_REGEXP`, `PART2`, `COLORS_REGEXP`, `ColorParser` |  |
@@ -773,7 +777,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `driver-polygon-svg.ts` | `DriverPolygonSvg` | driver-polygon-svg.ts — the `UPolygon` → SVG `<polygon>` driver. |
 | `driver-rectangle-svg.ts` | `DriverRectangleSvg` | driver-rectangle-svg.ts — the `URectangle` → SVG `<rect>` driver. |
 | `driver-svg-stubs.ts` | `DriverImagePng`, `DriverTextAsPathSvg` | driver-svg-stubs.ts — D3′ throwing stubs for the SVG driver family members this task defers. |
-| `driver-text-svg-decorations.ts` | `ExtraLine`, `TextRenderDecorations`, `fontWeightOf`, `fontStyleOf`, `extraLineStrokeWidth`, `textRenderDecorations` | driver-text-svg-decorations.ts — the pure, emitter-independent half of `DriverTextSvg#draw`: every decision that method makes about a text run's `font-weight`, `font-style`, `text-decoration`, extended-colour decoration LINES and BACKCOLOR |
+| `driver-text-svg-decorations.ts` | `ExtraLine`, `TextRenderDecorations`, `fontWeightOf`, `fontStyleOf`, `extraLineStrokeWidth`, `drawsUnderline`, `textRenderDecorations` | driver-text-svg-decorations.ts — the pure, emitter-independent half of `DriverTextSvg#draw`: every decision that method makes about a text run's `font-weight`, `font-style`, `text-decoration`, extended-colour decoration LINES and BACKCOLOR |
 | `driver-text-svg.ts` | `StringBounder`, `DriverTextSvg` | driver-text-svg.ts — the `UText` → SVG `<text>` driver. |
 | `svg-graphics-core.ts` | `LengthAdjust`, `TransparentFillBehavior`, `basicSvgOption`, `SvgOption`, `seedOf`, `SvgGraphicsCore` | svg-graphics-core.ts — SvgGraphics's document-lifecycle layer: the options shape, low-level number formatting, fill/stroke state, and gradient-def registration needed by the constructor itself. |
 | `svg-graphics-elements.ts` | `TextOptions`, `RectangleGeometry`, `SvgGraphicsElements` | svg-graphics-elements.ts — the shape-drawing methods: every `svg*`-prefixed element-creation call plus the legacy `newpath`/`moveto`/…/`fill` path-builder API. |
@@ -1293,6 +1297,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `InnerStateAutonom.ts` | `InnerStateAutonom` | `InnerStateAutonom` — the image of an autarkic composite state: its nested pass (`im`) inside a `RoundedContainer` under the state's name and description. |
 | `PackageStyle.ts` | `PackageStyle`, `PackageStyleName`, `packageStyleToUSymbol` | PackageStyle — the container "shape family" a group falls back to when it has no explicit `USymbol` (e.g. |
 | `PortGeometry.ts` | `PortGeometry` | PortGeometry — one named port's resolved (position, height) box on its owning entity's left edge, plus the `score` `Ports#add` uses to prefer a higher-confidence match when the same port id is reported twice. |
+| `PortoutRanking.ts` | `PortoutCandidate`, `PortoutContentCluster`, `portoutRanking` | Ranking of the portouts of a cluster, shared by both cluster printers (upstream issues #2457, #1602, #2032). |
 | `Ports.ts` | `Ports` | Ports — the id-keyed collection of `PortGeometry` a `WithPorts` implementor reports (`SheetBlock2#getPorts`, `MethodsOrFieldsArea`'s member-row port lookups, SI1 scope, not this task) so an edge targeting `entity::portName` can resolve a pr |
 | `quantifier-collision.ts` | `manageCollision` | `SvekEdge#manageCollision` (`svek/SvekEdge.java:1205-1218`): a quantifier that overlaps a node, plus a margin of 8, is moved away from it. |
 | `RoleLabels.ts` | `Pt`, `Dim`, `RoleLabelBoxes`, `RoleLabelLine`, `RoleBlock`, `createRoleBlock`, `getPosition` | Role labels of an association (`A "1"/"owner" --> B`): where the block is drawn. |
@@ -1388,7 +1393,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `EntityImageDescriptionEmoji.ts` | `EmojiAtomLike`, `EmojiArtworkResolver`, `drawEmojiAtom` | The `<:name:>` emoji draw branch of `descAtomOps`, split out of `EntityImageDescriptionDelegates.ts` at the 500-line cap. |
 | `EntityImageDescriptionInline.ts` | `ResolvedAtomImageWithRaster`, `drawResolvedInline` | EntityImageDescriptionInline — the description engine's draw of one resolved `<img>`/`<$sprite>` inline atom (`descAtomOps#drawU`'s tail). |
 | `EntityImageDescriptionLinkScan.ts` | `hasSomeHorizontalLinkVisible`, `isThereADoubleLink`, `hasSomeHorizontalLinkDoubleDecorated` | The three link-scanning helpers `EntityImageDescription` delegates to (`hasSomeHorizontalLinkVisible`/`isThereADoubleLink`/ `hasSomeHorizontalLinkDoubleDecorated`) -- split out of `EntityImageDescriptionDelegates.ts` purely to stay under th |
-| `EntityImageDescriptionName.ts` | `Create2NameWidths`, `buildCreate2Name`, `EntityNamePaint`, `buildEntityName` | `EntityImageDescription`'s `name` block — `BodyFactory.create2` (`EntityImageDescription.java:198-199`): ```java name = BodyFactory.create2(getSkinParam().getDefaultTextAlignment(HorizontalAlignment.CENTER), codeDisplay, getSkinParam(), ste |
+| `EntityImageDescriptionName.ts` | `Create2NameWidths`, `buildCreate2Name`, `packageTitle`, `EntityNamePaint`, `buildEntityName` | `EntityImageDescription`'s `name` block — `BodyFactory.create2` (`EntityImageDescription.java:198-199`): ```java name = BodyFactory.create2(getSkinParam().getDefaultTextAlignment(HorizontalAlignment.CENTER), codeDisplay, getSkinParam(), ste |
 | `EntityImageDescriptionShield.ts` | `computeShieldMargins`, `hideTextOffsets`, `requireGroups` | EntityImageDescriptionShield — the three pure geometry/narrowing helpers `EntityImageDescription` delegates to (`computeShieldMargins`, `hideTextOffsets`, `requireGroups`). |
 | `EntityImageDescriptionStyle.ts` | `EntityImageDescriptionStyles`, `getStyleQuery`, `getQueryTitle`, `getQueryStereo`, `getDescriptionStyles` | The style part of `EntityImageDescription` (dsq D3): the three styles its constructor merges on the entity's builder (`EntityImageDescription.java:142-157`) and `getStyleQuery` (`:111-113`). |
 | `EntityImageDescriptionSupport.ts` | `measureLine`, `buildTextBlock`, `ShapeType`, `Margins`, `HexagonPolygon`, `resolveDescriptionUSymbol`, `resolveUSymbol`, `resolveShapeType`, `displayEqualsLikeCode` | EntityImageDescriptionSupport — module-level helpers for `EntityImageDescription.ts`, extracted purely to stay under this project's 500-line complexity-hook ceiling (see this project's established "500-line splits" workaround — `EntityImage |
@@ -2082,7 +2087,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `CartesianChart.ts` | `CartesianChartFields`, `CartesianChart` | CartesianChart — a bar, line, area or scatter chart once every line is parsed and every implicit value resolved: the categories (1, 2, ..., n when none is given), the value axes fitted to the data, the series as plotted. |
 | `chart-checks.ts` | `ERROR_PAIRS_NEED_NUMERIC`, `ERROR_SAME_FORMAT`, `ERROR_KEYS_NEED_CATEGORIES`, `checkRange`, `CartesianCheckState`, `checkCartesianKey`, `checkCartesianKeys`, `checkCoordinatePairs`, `checkSameFormat` | `ChartDiagram`'s checks on cartesian data as it is written: keys against the category axis, coordinate pairs against the h-axis, one data format for every series. |
 | `chart-modes.ts` | `LegendPosition`, `GridMode`, `StackMode`, `Orientation` | `ChartDiagram`'s nested enums, apart from the diagram so the renderers can read them without an import cycle. |
-| `chart-polar.ts` | `Kind`, `ChartKind`, `kindOf`, `keywordOf`, `isPolar`, `checkKeys`, `ERROR_ONE_PIE`, `RadialAxisSettings`, `PolarAxes`, `checkFinalPie` | `ChartDiagram`'s pie and radar side (e8ef39dd55c): the kind a keyword belongs to and the check that keeps the kinds apart, the radar's categories, values and radial scale, and the checks on pie values and radar keys. |
+| `chart-polar.ts` | `Kind`, `ChartKind`, `kindOf`, `keywordOf`, `isPolar`, `checkKeys`, `errorOnePie`, `RadialAxisSettings`, `PolarAxes`, `checkFinalPie` | `ChartDiagram`'s pie and radar side (e8ef39dd55c): the kind a keyword belongs to and the check that keeps the kinds apart, the radar's categories, values and radial scale, and the checks on pie values and radar keys. |
 | `chart-ranges.ts` | `TOO_LARGE`, `AutomaticRangeState`, `checkAutomaticRanges` | `ChartDiagram.checkFinalError`'s range checks (3a4d96cb3, plantuml/plantuml#3030): an automatic range is fitted to the values (`ChartAxis#withNiceRange`), and values near the limits of a double can make it infinite (a stack of 1e308 + 1e308 |
 | `chart-resolve.ts` | `ValueAxisContext`, `getValueAxis`, `keyCategories`, `getCategories`, `alignKeys`, `getHAxis`, `getPlottedSeries`, `hasCoordinatePairs`, `CartesianSource`, `resolveCartesian` | `ChartDiagram`'s resolution of a cartesian chart once every line is parsed: the fitted value axes, the categories, the keyed values aligned on them, the numeric h-axis of coordinate pairs and the values spread over an h-axis range. |
 | `chart-skin-param.ts` | `SkinParamSource`, `SkinParam` | The chart engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `ChartDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine' |
@@ -2096,7 +2101,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `ChartRendererAxes.ts` | `YAxisArgs`, `getYAxisSpace`, `drawYAxis`, `drawXAxis`, `drawCategoriesVerticallyOnLeft`, `drawYAxisHorizontally`, `drawGridLines` | `ChartRenderer`'s axes and grid: `drawYAxis`, `drawVerticalText`, `drawHorizontalAxisTitle`, `drawXAxis`, `drawCategoriesVerticallyOnLeft`, `drawYAxisHorizontally` and `drawGridLines`, split out under the hooks (D5). |
 | `ChartRendererLegend.ts` | `calculateLegendDimension`, `LegendFrame`, `drawLegend` | `calculateLegendDimension`, `drawLegend` and `drawLegendScatterMarker`. |
 | `ChartSeries.ts` | `SeriesType`, `MarkerShape`, `ChartValue`, `ChartSeries` | ChartSeries — one `bar`, `line`, `area` or `scatter`, index-based or by coordinate pairs, or a `pie` or `radar` (e8ef39dd55c). |
-| `ChartStyles.ts` | `StyleFontConfiguration`, `ChartRendererState`, `MARGIN`, `AXIS_LABEL_SPACE`, `TITLE_SPACE`, `TICK_SIZE`, `LEGEND_MARGIN`, `LEGEND_SYMBOL_SIZE`, `LEGEND_TEXT_SPACING`, `LEGEND_ITEM_SPACING`, `SMALL_FONT_SIZE`, `fore`, `back`, `asNullable`, `mergedStyle`, `lineColorOf`, `lineThicknessOf`, `getStyleQuery`, `getBarStyleQuery`, `getLineStyleQuery`, `getAreaStyleQuery`, `getScatterStyleQuery`, `getPieStyleQuery`, `getRadarStyleQuery`, `getPolarAxisStyleQuery`, `getAxisStyleSignature`, `getGridStyleSignature`, `getLegendStyleSignature`, `getAnnotationStyleSignature`, `stereotypedStyle`, `getBarStyle`, `getLineStyle`, `getAreaStyle`, `getScatterStyle`, `formatValue`, `getDefaultColor`, `displayBlock`, `plainFontConfiguration`, `valueLabelFontConfiguration`, `drawLabel`, `plotY` | The merged styles and small drawing helpers `ChartRenderer` and its series renderers share (D5). |
+| `ChartStyles.ts` | `StyleFontConfiguration`, `ChartRendererState`, `MARGIN`, `AXIS_LABEL_SPACE`, `TITLE_SPACE`, `TICK_SIZE`, `LEGEND_MARGIN`, `LEGEND_SYMBOL_SIZE`, `LEGEND_TEXT_SPACING`, `LEGEND_ITEM_SPACING`, `SMALL_FONT_SIZE`, `fore`, `back`, `asNullable`, `mergedStyle`, `lineColorOf`, `lineThicknessOf`, `getStyleQuery`, `getBarStyleQuery`, `getLineStyleQuery`, `getAreaStyleQuery`, `getScatterStyleQuery`, `getPieStyleQuery`, `getSquareStyleQuery`, `getRadarStyleQuery`, `getPolarAxisStyleQuery`, `getAxisStyleSignature`, `getGridStyleSignature`, `getLegendStyleSignature`, `getAnnotationStyleSignature`, `stereotypedStyle`, `getBarStyle`, `getLineStyle`, `getAreaStyle`, `getScatterStyle`, `formatValue`, `getDefaultColor`, `displayBlock`, `plainFontConfiguration`, `valueLabelFontConfiguration`, `drawLabel`, `plotY` | The merged styles and small drawing helpers `ChartRenderer` and its series renderers share (D5). |
 | `ChartTicks.ts` | `Tick`, `valueTicks`, `horizontalValueTicks`, `numericTicks`, `formatValue` | ChartTicks — the ticks of a chart's axes and how their values are written. |
 | `index.ts` | `ChartGeometry`, `calculateBackColor`, `muteColorMapper`, `calculateMargin`, `renderChart`, `chartPlugin` | Chart diagram plugin — `ChartDiagramFactory` (parse), then `TextBlockExporter`'s export of `ChartDiagram#getTextBlock` on the klimt substrate: canvas = the renderer's `calculateDimension` (ChartRenderer.java:135-153) plus `calculateMargin`, |
 | `LineRenderer.ts` | `LINE_THICKNESS`, `LineRendererParams`, `LineRenderer`, `drawThickSegment` | LineRenderer — one `ULine` per segment at the style's `LineThickness` (a0b2949242b), a natural spline for `interpolate` (b42fd8313ee), one segment across each missing value for `connect` (52426da82b1), else a gap at a missing value (f44b054 |
@@ -2105,6 +2110,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `RadarChart.ts` | `RadarChart` | RadarChart — a radar once resolved: its categories around the circle, each series' value per category (`undefined` when missing), and its radial scale fitted to the data. |
 | `RadarRenderer.ts` | `RadarRenderer` | RadarRenderer — one spoke per category (a-axis), clockwise from 12 o'clock, rings at the ticks of the radial scale (r-axis), and one filled polygon per series (e8ef39dd55c). |
 | `ScatterRenderer.ts` | `ScatterRendererParams`, `markerShapeOf`, `ScatterRenderer`, `MarkerArgs`, `drawMarker` | ScatterRenderer. |
+| `SquareRenderer.ts` | `getCells`, `SquareRenderer` | SquareRenderer — a square pie (a waffle chart): a grid of 10 x 10 cells, each slice taking a number of cells proportional to its share. |
 | `StackLayout.ts` | `StackLayout` | StackLayout — where each value of stacked series lies, in values: for the i-th value of the s-th series, the segment from its base to its top. |
 
 ## `src/diagrams/chart/command/`
@@ -2243,7 +2249,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-empty-package.ts` | `EmptyPackageStereoLine`, `EmptyPackageLeafDim`, `EmptyPackageLeafInputs`, `measureEmptyPackageLeafDim`, `EmptyPackageLeafExtras`, `renderEmptyPackageIcon` | class-empty-package.ts — `EntityImageEmptyPackage`: a collapsed-empty `package`/`namespace` leaf (G2 N33, `class-magma.ts#isCollapsedGroup`). |
 | `class-ensure-classifier.ts` | `classifierAt`, `ensureClassifier`, `quarkAt`, `quarkFor`, `boundEntityOf`, `entityAt`, `leafAt`, `EndpointPair`, `resolveEndpointPair`, `existingEntityOf` | `ensureClassifier` — the class parser's leaf-reference chokepoint, through `ClassDiagram` (cmc T4a): resolve the reference to a quark with core `quarkInContext` (`quarkInContextSafe` at the two sites upstream keeps it), reuse `quark.getData |
 | `class-entity-attributes.ts` | `VISIBILITY_PROBE_SUFFIX`, `BAD_COLOR`, `WrittenAttributes`, `classStereotypeOf`, `classColorsOf`, `addUrl`, `colorAccepted`, `ClassAttributes`, `applyClassAttributes`, `applyElementAttributes`, `addBodyLine`, `refuseBadColor`, `DeclMode`, `applyDeclAttributes`, `feedClosedBody`, `GroupAttributes`, `applyGroupAttributes` | cmc T6: what the class commands set on the entity after creating or finding it, in the Java's order. |
-| `class-entity-port.ts` | `ClassPortRank`, `entityPortRank`, `clusterPortRanks`, `applyEntityPortShapes`, `mergePortAnchorNodes` | cdd6-T3d (bonaco-71-xefu608): the DOT-input half of the class engine's PORTIN/PORTOUT leaves. |
+| `class-entity-port.ts` | `entityPortRank`, `clusterPortRanks`, `applyEntityPortShapes`, `mergePortAnchorNodes` | cdd6-T3d (bonaco-71-xefu608): the DOT-input half of the class engine's PORTIN/PORTOUT leaves. |
 | `class-final-error.ts` | `copyFinalErrorToRecords`, `packedGroupRanksField` | cmc T7 (D9): `ClassDiagram#checkFinalError` runs on the model, and the projection copies what it changed onto the records layout reads (D6): a link it shortened to length 1 shortens its record, and a group `packSomePackage` packed marks its |
 | `class-geo-builders-degenerate-ink.ts` | `degenerateEnsureVisibleInk` | class-geo-builders-degenerate-ink.ts — the `symbolInk` -> `ensureVisible` translation for the degenerate-single-classifier canvas, split out of `class-geo-builders.ts` purely to keep that file under the project's 500-line cap (cdd6-T2c, mir |
 | `class-geo-builders-degenerate-note.ts` | `DEGENERATE_NEAR_MARGIN`, `degenerateNoteGeo` | class-geo-builders-degenerate-note.ts — the single-freestanding-note branch of the degenerate-diagram skip, split out of `class-geo- builders.ts` purely to keep that file under the project's 500-line cap (cdd5-T4a, mirrors the existing `cla |
@@ -2455,20 +2461,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `CrashType.ts` | `CrashType`, `valueOf` | `CrashType` — the phase a `crash when …` line crashes in. |
 | `index.ts` | `CrashGeometry`, `crashPlugin` | `CrashDiagramFactory` as a plugin: a `PSystemCommandFactory` on `DiagramType.CRASH`, which `@startcrash` alone carries (`DiagramType.java:113-114`) and the `@startuml` candidate set omits (`DiagramType.java:198-200`), tried last (`PSystemBu |
 
-## `src/diagrams/dedication/`
-
-| Module | Exports | Purpose |
-|---|---|---|
-| `dedication-images.ts` | `DedicationImage`, `DEDICATION_IMAGES` | `DEDICATION_IMAGES` -- the 10 `DedicationSimple` sentences (`Dedications.java:55-65`, in order) and the PNG the pinned jar embeds for each (D4). |
-| `Dedication.ts` | `Dedication` | `Dedication` — one sentence that may unlock an image. |
-| `DedicationEncrypted.ts` | `DedicationEncrypted` | `DedicationEncrypted` — one of the three secret dedications. |
-| `Dedications.ts` | `Dedications` | `Dedications` — the 10 public sentences then the 3 secret ones, tried in order on any line longer than 25 chars. |
-| `DedicationSimple.ts` | `DedicationSimple` | `DedicationSimple` — a public sentence and its image. |
-| `equals-ignore-case.ts` | `equalsIgnoreCase` | `java.lang.String#equalsIgnoreCase`, as `DedicationSimple#same` calls it (`DedicationSimple.java:74`): equal lengths, and per UTF-16 unit the units are equal, or their upper cases are, or the lower cases of their upper cases are (`String#re |
-| `PSystemDedication.ts` | `PSystemDedication` | `PSystemDedication` — a dedication image, alone on the page. |
-| `PSystemDedicationFactory.ts` | `PSystemDedicationFactory`, `dedicationPlugin` | `PSystemDedicationFactory` — a line `Dedications.get` recognises is a dedication page. |
-| `TinyHashableString.ts` | `TinyHashableString` | `TinyHashableString` — the line `Dedications.get` hands every dedication. |
-
 ## `src/diagrams/definition/`
 
 | Module | Exports | Purpose |
@@ -2558,9 +2550,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `donors-list.ts` | `DONORS` | `DONORS` -- the names `PSystemDonors#getDonors` decodes from its `DONORS` constant at runtime (`PSystemDonors.java:73-96`, decode at java:156-170: AsciiEncoder -> Brotli -> UTF-8 -> `replace('*', '.')` -> `StringTokenizer` on `\n`), decoded |
-| `PSystemDonors.ts` | `PSystemDonors`, `getCols` | `PSystemDonors` -- the `donors` page: a bold header, the donors list in `COLS` columns (`getCols`) and the PlantUML logo in the bottom-right corner. |
-| `PSystemDonorsFactory.ts` | `acceptsDonorsLine`, `executeLine`, `donorsPlugin` | `PSystemDonorsFactory` -- accepts the single line `donors` (any case, trailing whitespace allowed), as a `singleLinePlugin` (decisions.md D2). |
 | `PSystemSkinparameterList.ts` | `getCols`, `PSystemSkinparameterList` | `PSystemSkinparameterList` -- the `skinparameters` page: every `SkinParam.getPossibleValues()` key in 5 columns. |
 | `PSystemSkinparameterListFactory.ts` | `acceptsSkinparametersLine`, `executeLine`, `skinparameterListPlugin` | `PSystemSkinparameterListFactory` -- accepts the single line `skinparameters` (any case, trailing whitespace allowed), as a `singleLinePlugin` (decisions.md D2). |
 | `skinparameter-names.ts` | `SKINPARAMETER_NAMES` | `SKINPARAMETER_NAMES` -- `SkinParam.getPossibleValues()` (`SkinParam.java:567-641`), the table `PSystemSkinparameterList.java:99-102` prints: a `TreeSet` of literal keys plus keys derived from the FontParam/ColorParam/LineParam/AlignmentPar |
@@ -2807,6 +2796,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `ComplementDeleted.ts` | `ComplementDeleted` |  |
 | `ComplementDuration.ts` | `ComplementDuration` |  |
 | `ComplementFromTo.ts` | `ComplementFromTo` |  |
+| `ComplementHappensAlone.ts` | `ComplementHappensAlone` |  |
 | `ComplementInColors.ts` | `ComplementInColors` |  |
 | `ComplementInColors2.ts` | `ComplementInColors2` |  |
 | `ComplementInColorsFromTo.ts` | `ComplementInColorsFromTo` |  |
@@ -3064,9 +3054,9 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `openiconic-all.ts` | `OPENICONIC_ALL` | `OPENICONIC_ALL` -- upstream `openiconic/all.txt`, line by line in file order: the list `PSystemListOpenIconic#getTextBlock` reads (`PSystemListOpenIconic.java:66-73`, resource opened at java:79). |
-| `PSystemListOpenIconic.ts` | `PSystemListOpenIconic` | `PSystemListOpenIconic` — the `listopeniconic` page: a header, then one `<&name> name` creole line per icon of `all.txt`, in 7 columns. |
+| `PSystemListOpenIconic.ts` | `getCols`, `PSystemListOpenIconic` | `PSystemListOpenIconic` — the `listopeniconic` page: a header, then one `<&name> name` creole line per icon of `all.txt`, in 7 columns. |
 | `PSystemListOpenIconicFactory.ts` | `executeLineListOpenIconic`, `listOpenIconicPlugin` | `PSystemListOpenIconicFactory` — the single-line factory for `listopeniconic`. |
-| `PSystemOpenIconic.ts` | `PSystemOpenIconic` | `PSystemOpenIconic` — the `openiconic <name>` page: one OpenIconic glyph, black, at `factor`, with a 5px margin all round. |
+| `PSystemOpenIconic.ts` | `retrieve`, `PSystemOpenIconic` | `PSystemOpenIconic` — the `openiconic <name>` page: one OpenIconic glyph, black, at `factor`, with a 5px margin all round. |
 | `PSystemOpenIconicFactory.ts` | `executeLineOpenIconic`, `openIconicPlugin` | `PSystemOpenIconicFactory` — the single-line factory for `openiconic <name>`. |
 
 ## `src/diagrams/packetdiag/`
@@ -3092,7 +3082,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `CommandSameHeight.ts` | `SAME_HEIGHT_RE`, `applySameHeight` | `CommandSameHeight`: `same_height = true\|false`. |
 | `CommandScaleDirection.ts` | `SCALE_DIRECTION_RE`, `applyScaleDirection` | `CommandScaleDirection`: `scale_direction = ltr\|rtl`. |
 | `CommandScaleInterval.ts` | `SCALE_INTERVAL_RE`, `applyScaleInterval` | `CommandScaleInterval`: `scale_interval = N`, how often a bit is numbered. |
-| `packet-command-text.ts` | `JAVA_S`, `JAVA_DOT`, `SP0`, `parseJavaInt`, `directive` | The regex fragments and Java text helpers the packet commands share. |
+| `packet-command-text.ts` | `SPACE`, `JAVA_DOT`, `SP0`, `parseJavaInt`, `directive` | The regex fragments and Java text helpers the packet commands share. |
 
 ## `src/diagrams/regex/`
 
@@ -3351,7 +3341,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `state-colors.ts` | `StateLineStroke`, `StateColors`, `hcolorToPaint`, `stateColorsOf` | state-colors.ts — a state's `Colors` (stdd T3a, D6). |
 | `state-commands-declarations.ts` | `DECLARATION_COMMANDS` | State/frame declaration command rules for the state parser — split out of `state-commands.ts` purely for the project's 500-line file cap (pure move, no logic changes; mission A4 Phase L iter 13). |
 | `state-commands-notes.ts` | `NOTE_COMMANDS` | Note-family command rules for the state parser — split out of `state-commands.ts` purely for the project's 500-line file cap (the note family is self-contained: no other rule in `state-commands.ts` reads `NotePosition` or any `state-notes.j |
-| `state-commands.ts` | `Command`, `COMMANDS` | Command-dispatch table for the state parser: an array of `{ pattern, passes, execute }` entries tested against each trimmed line in priority order. |
+| `state-commands.ts` | `Command`, `COMMANDS`, `executeCommand` | Command-dispatch table for the state parser: an array of `{ pattern, passes, execute }` entries tested against each trimmed line in priority order. |
 | `state-composite-autonom.ts` | `shiftDotLayoutResult`, `buildPlainAutonomPass`, `buildAutonomSpec` | Autonom-composite pass building (`buildAutonomSpec`, `buildPlainAutonomPass`) — split out of ./state-composite-pass.ts (mission G4 S3, 500-line file-cap compliance; pure move, PLUS the mechanism-6 `headerLines`/`bodyLines`/`color` threading |
 | `state-composite-classify.ts` | `CompositeKind`, `FiringUnit`, `ClassifyResult`, `classifyDiagram`, `zaentId`, `resolveEndpoint` | Whole-diagram composite classification (mission A4/T4) — computed ONCE up front so any pass, at any depth, can resolve a transition endpoint without re-walking the tree. |
 | `state-composite-cluster.ts` | `resolveClusterComposite` | Non-autonom `Cluster` composite pass building — split out of ./state-composite-pass.ts (mission A4 Phase L iter 16, 500-line file-cap compliance; pure move, only the CONC-region-leaf mechanism is new — see its own doc below). |

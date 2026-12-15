@@ -75,12 +75,12 @@ const PATTERN_ASSERT = simpleKeyword('!assert');
 const PATTERN_IF = simpleKeyword('!if');
 
 const PATTERN_DECLARE_RETURN_FUNCTION = new RegExp(
-  `^${SPACE_CLASS}*!(unquoted\\s|final\\s)*function${SPACE_CLASS}+\\$?${IDENTIFIER}`,
+  `^${SPACE_CLASS}*!(unquoted${SPACE_CLASS}|final${SPACE_CLASS})*function${SPACE_CLASS}+\\$?${IDENTIFIER}`,
   'u',
 );
 
 const PATTERN_DECLARE_PROCEDURE = new RegExp(
-  `^${SPACE_CLASS}*!(unquoted\\s|final\\s)*procedure${SPACE_CLASS}+\\$?${IDENTIFIER}`,
+  `^${SPACE_CLASS}*!(unquoted${SPACE_CLASS}|final${SPACE_CLASS})*procedure${SPACE_CLASS}+\\$?${IDENTIFIER}`,
   'u',
 );
 

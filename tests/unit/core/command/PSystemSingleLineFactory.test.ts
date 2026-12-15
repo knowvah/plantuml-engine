@@ -78,12 +78,12 @@ describe('singleLinePlugin — the 3-line gate (java:73-76)', () => {
     expect(seen).toEqual(['license']);
   });
 
-  it('hands the line over untrimmed (s.getString(), java:95)', () => {
+  it('hands the line over without its indent (java:96-98)', () => {
     const seen: string[] = [];
     const plugin = fake('charlie', 'charlie', seen);
-    expect(parseRefusalOf(parsed(plugin, '@startuml\n   charlie\n@enduml'))?.message).toBe('Syntax Error?');
-    expect(parseRefusalOf(parsed(plugin, '@startuml\ncharlie  \n@enduml'))?.message).toBe('Syntax Error?');
-    expect(seen).toEqual(['   charlie', 'charlie  ']);
+    parsed(plugin, '@startuml\n   charlie\n@enduml');
+    parsed(plugin, '@startuml\n\u00a0\tcharlie  \n@enduml');
+    expect(seen).toEqual(['charlie', 'charlie']);
   });
 
   it('drops leading noise first: blank, skinparam and !pragma lines after @start (UmlSource.java:79-106)', () => {

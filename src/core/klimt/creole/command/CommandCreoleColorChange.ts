@@ -42,7 +42,9 @@ function applyColorAndRecurse(colorToken: string, inner: string, stripe: StripeB
   const saved: FontConfiguration = stripe.getActualFontConfiguration();
   const resolved = parseSimpleColor(colorToken);
   if (resolved !== undefined) {
-    stripe.setActualFontConfiguration({ ...saved, color: toSvgHex(resolved) });
+    // `changeColorIncludingHyperlink`: a link in the span takes its colour (FontConfiguration.java:258-268).
+    const color = toSvgHex(resolved);
+    stripe.setActualFontConfiguration({ ...saved, color, hyperlinkColor: color });
   }
   stripe.analyzeAndAddInline(inner);
   stripe.setActualFontConfiguration(saved);

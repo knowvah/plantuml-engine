@@ -1,11 +1,11 @@
 import type { HColor } from '../style/Value.js';
 import { Back } from './Back.js';
-import { HColorGradient } from './color/HColorGradient.js';
-import { HColorSimple } from './color/HColorSimple.js';
 import { HColors } from './color/HColors.js';
 import { Fore } from './Fore.js';
 import type { UGraphic } from './UGraphic.js';
 import { UStroke } from './UStroke.js';
+import { asDrawable } from './color/background-relative-color.js';
+import type { HColorOrPaint } from './color/ColorMapper.js';
 
 /**
  * Fashion — a back/fore colour pair plus stroke, shadow and corners: what
@@ -145,7 +145,6 @@ export class Fashion {
 }
 
 /** `ug.apply(color)` / `color.bg()`: the port's driver paints a simple or gradient colour; any other is Java's checked cast. */
-function drawable(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: a Fashion colour is not an HColorSimple');
+function drawable(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }

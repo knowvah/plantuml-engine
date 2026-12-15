@@ -43,6 +43,11 @@ export class TaskSeparator extends AbstractTask implements Task {
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/core/TaskSeparator.java:73-76 */
+  public forceStart(_start: TimePoint): void {
+    unsupportedOperation();
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/core/TaskSeparator.java:78-81 */
   public setEnd(_end: TimePoint): void {
     unsupportedOperation();
   }

@@ -5,8 +5,6 @@ import type { GanttDiagram } from '../GanttDiagram.js';
 
 /** `[%s]+`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/regex/RegexLeaf.java:85-87 */
 const SPACE_ONE_OR_MORE = '[\\s\\u00A0]+';
-/** Java's `\\s` (no `UNICODE_CHARACTER_CLASS`) is ASCII: `[ \\t\\n\\x0B\\f\\r]`. */
-const JAVA_S = '[ \\t\\n\\x0B\\f\\r]';
 
 /**
  * `printscale weekly with calendar date zoom 2`. The `RegexOr` of the three
@@ -24,9 +22,9 @@ export const COMMAND_PRINT_SCALE_RE: RegExp = new RegExp(
     '(?:' + // RegexOptional(RegexConcat( :70
     SPACE_ONE_OR_MORE + // :71
     '(?<OPTION>' + // RegexOr("OPTION", :72
-    `(?:with${JAVA_S}+calendar${JAVA_S}+date)` + // :73
+    `(?:with${SPACE_ONE_OR_MORE}calendar${SPACE_ONE_OR_MORE}date)` + // :73
     '|' +
-    `(?:with${JAVA_S}+week${JAVA_S}+numbering${JAVA_S}+from${JAVA_S}+(?<NUMBER>-?\\d+))` + // :74
+    `(?:with${SPACE_ONE_OR_MORE}week${SPACE_ONE_OR_MORE}numbering${SPACE_ONE_OR_MORE}from${SPACE_ONE_OR_MORE}(?<NUMBER>-?\\d+))` + // :74
     ')' +
     ')?' +
     '(?:' + // RegexOptional(RegexConcat( :75

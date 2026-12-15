@@ -1,0 +1,4 @@
+@startchart
+square [1,2,3]
+legend right
+@endchart

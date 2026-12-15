@@ -69,8 +69,9 @@ export function kindOf(s: ChartSeries): Kind {
   return Kind.CARTESIAN;
 }
 
-/** `s.getType().name().toLowerCase(Locale.ROOT)`, the keyword `checkKind` names. */
+/** The keyword a series is written with, as named in the errors. @see ChartDiagram.java:588-593 */
 export function keywordOf(s: ChartSeries): string {
+  if (s.isSquare()) return 'square';
   return s.getType().toLowerCase();
 }
 
@@ -99,10 +100,10 @@ function checkPieValues(s: ChartSeries, toJavaString: (value: number) => string)
   let positive = false;
   for (const value of s.getValues()) {
     if (value === undefined) continue;
-    if (value < 0) return `A pie cannot have a negative value: ${toJavaString(value)}`;
+    if (value < 0) return `A ${keywordOf(s)} cannot have a negative value: ${toJavaString(value)}`;
     if (value > 0) positive = true;
   }
-  return positive ? undefined : 'A pie needs at least one value greater than 0';
+  return positive ? undefined : `A ${keywordOf(s)} needs at least one value greater than 0`;
 }
 
 /**
@@ -143,7 +144,9 @@ function getRadialAxis(radialAxis: ChartAxis, series: readonly ChartSeries[]): C
 }
 
 /** @see ChartDiagram.java:553, 594 */
-export const ERROR_ONE_PIE = 'Only one pie is allowed in a chart';
+export function errorOnePie(s: ChartSeries): string {
+  return `Only one ${keywordOf(s)} is allowed in a chart`;
+}
 
 /** `setRadialAxis`'s arguments, each set only when given. @see ChartDiagram.java:530-531 */
 export interface RadialAxisSettings {
@@ -209,13 +212,13 @@ export class PolarAxes {
   /** A pie or radar series written with its data. @see ChartDiagram.java:550-565 */
   checkPolarSeries(series: readonly ChartSeries[], s: ChartSeries): string | undefined {
     if (s.getType() !== SeriesType.PIE) return checkKeys(s, this.angularLabels);
-    return series.length > 0 ? ERROR_ONE_PIE : checkPieValues(s, javaDoubleToString);
+    return series.length > 0 ? errorOnePie(s) : checkPieValues(s, javaDoubleToString);
   }
 
   /** A list item of a pie (not negative) or a radar (a key in the a-axis). @see ChartDiagram.java:614-619 */
   checkPolarItem(open: ChartSeries, key: string | undefined, value: ChartValue): string | undefined {
     if (open.getType() === SeriesType.PIE && value !== undefined && value < 0)
-      return `A pie cannot have a negative value: ${javaDoubleToString(value)}`;
+      return `A ${keywordOf(open)} cannot have a negative value: ${javaDoubleToString(value)}`;
     const labels = this.angularLabels;
     if (open.getType() === SeriesType.RADAR && key !== undefined && labels.length > 0 && !labels.includes(key))
       return `"${key}" is not in a-axis`;

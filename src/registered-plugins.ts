@@ -21,10 +21,8 @@ import { bpmPlugin } from './diagrams/bpm/index.js';
 import { chartPlugin } from './diagrams/chart/index.js';
 import { chronologyPlugin } from './diagrams/chronology/index.js';
 import { classPlugin } from './diagrams/class/index.js';
-import { dedicationPlugin } from './diagrams/dedication/PSystemDedicationFactory.js';
 import { descriptionPlugin } from './diagrams/description/index.js';
 import { dotPlugin } from './diagrams/dot/index.js';
-import { donorsPlugin } from './diagrams/donors/PSystemDonorsFactory.js';
 import { skinparameterListPlugin } from './diagrams/donors/PSystemSkinparameterListFactory.js';
 import { colorsPlugin } from './diagrams/eggs/PSystemColorsFactory.js';
 import { pathPlugin } from './diagrams/eggs/PSystemPathFactory.js';
@@ -81,7 +79,6 @@ function registerUmlRun(registry: PluginRegistrar): void {
   registry.register(bpmPlugin); // java:141
   registry.register(licensePlugin); // java:144
   registry.register(versionPlugin); // java:145
-  registry.register(donorsPlugin); // java:146
   registry.register(skinparameterListPlugin); // java:147
   registry.register(listFontsPlugin); // java:148
   registry.register(listEmojiPlugin); // java:149
@@ -112,7 +109,6 @@ function registerFromSalt(registry: PluginRegistrar): void {
   registry.register(ganttPlugin); // java:183
   registry.register(chronologyPlugin); // java:184 (commented out upstream)
   registry.register(flowPlugin); // java:185
-  registry.register(dedicationPlugin); // java:186
   registry.register(timingPlugin); // java:187
   registry.register(helpPlugin); // java:188
   registry.register(wirePlugin); // java:189

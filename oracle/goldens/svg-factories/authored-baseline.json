@@ -852,15 +852,11 @@
       "slug": "cov-listfonts-tab",
       "topic": "PSystemListFontsFactory (PSystemBuilder.java:148): `listfonts\tX`",
       "status": "baseline",
-      "weightedScore": 5,
-      "diffCount": 5,
-      "reason": "error-page: jar errors and we error, same message, same line (2026-10-10 rule: conformant). Residual = our own version string, kept by ruling (src/core/error/PSystemError.ts fullDescription() vs PSystemError.java:151 Version.fullDescription()) + the source label \"[From string\" vs the jar's \"[From <file>.puml\" (PSystemError.java:239 lineLocation.getDescription(): oracle-render.sh hands the jar a file, renderSync reads a string); the page width follows the longer jar lines.",
-      "jarError": {
-        "line": 2,
-        "message": "Syntax Error? (Assumed diagram type: sequence)"
-      },
-      "measuredAt": "2026-11-12",
-      "measuredAgainstCommit": "573bbe57e"
+      "weightedScore": 2774,
+      "diffCount": 20,
+      "reason": "host font list: DIVERGENCES.md \"`help font` lists no fonts\" (ruling #169 covers listfonts, ftp D4); the page is the two header lines, the jar lists the oracle host's families. Since 1b659af4e a tab separates the argument, so the jar draws the list",
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "factories",

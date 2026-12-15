@@ -336,8 +336,8 @@ export function buildLocalSkinSimple(
 }
 
 /** Upstream: the `desc` local-variable if/else-if/else chain
- *  (`EntityImageDescription.java:181-191`) -- the empty/package-leaf branch
- *  unchanged; the two `create3` branches (`fcTitle` vs `fc`, T4) now build a
+ *  (`EntityImageDescription.java:183-191`) -- empty for a package, whose
+ *  tab carries the display; the two `create3` branches (`fcTitle` vs `fc`, T4) now build a
  *  real `Display`/`ISkinSimple`/`AtomOps` and call the real `BodyFactory
  *  .create3` instead of the `buildTextBlock` scoped substitute. */
 export function buildDesc(
@@ -350,7 +350,7 @@ export function buildDesc(
   const isPackageLeaf = symbol.getSNames()[0] === 'package_';
   const displayEqualsCode = displayEqualsLikeCode(labels.displayText, labels.codeName);
   const isWhite = labels.displayText.trim().length === 0;
-  if ((displayEqualsCode && isPackageLeaf) || isWhite) {
+  if (isPackageLeaf || isWhite) {
     return TextBlockUtils.empty(paint.minimumWidth ?? 0, 0);
   }
   const font = displayEqualsCode ? paint.fontTitle : (paint.fontBody ?? paint.fontTitle);

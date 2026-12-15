@@ -605,15 +605,13 @@
       "type": "git",
       "slug": "cov-tab",
       "status": "baseline",
-      "weightedScore": 32,
-      "diffCount": 25,
-      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target",
-      "jarError": {
-        "line": 4,
-        "message": "Fatal crash error, you should send a mail to plantuml@gmail.com with: java.lang.IllegalArgumentException"
-      },
-      "measuredAt": "2026-11-11",
-      "measuredAgainstCommit": "eca291bc3"
+      "weightedScore": 33,
+      "diffCount": 33,
+      "reason": "Smetana residue (U-BOX, `\\N` label, U-ARROW, U-CLIP) named in DIVERGENCES.md, git row table; the jar draws this row since 1b659af4e (a tab no longer crashes it)",
+      "verdict": "structural-match",
+      "maxDelta": 11.5,
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "git",

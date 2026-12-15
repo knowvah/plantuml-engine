@@ -17,14 +17,13 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { combineAssetStores } from '../../../src/core/asset-store.js';
 import { buildSpriteAssetsStore } from '../../../scripts/sprite-assets-store.js';
 import { buildEmojiAssetsStore } from '../../../scripts/emoji-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../scripts/utility-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { layoutParity } from '../../oracle/layout-parity.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const CACHE = join(REPO, 'test-results', 'dot-cache');
 const hasCorpus = existsSync(CACHE);
-const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 function readJarDot(tree: string, slug: string): string {
   return readFileSync(join(CACHE, tree, slug, 'svek-1.dot'), 'utf-8');

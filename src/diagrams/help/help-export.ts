@@ -12,9 +12,9 @@
 import { addWarnings } from '../../core/annotations/WarningBannerBlock.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import { ColorMapper, toSvgPaint } from '../../core/klimt/color/ColorMapper.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
+import type { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
+import type { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { extractFlatContent, extractViewBoxDims, VERSION_PLACEHOLDER } from '../../core/klimt/document-shell.js';
 import { UGraphicHandwritten } from '../../core/klimt/drawing/hand/UGraphicHandwritten.js';
 import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics-core.js';
@@ -27,6 +27,7 @@ import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { stringBounderFor } from '../../core/UgDiagram.js';
 import type { StringBounder as DriverStringBounder } from '../../core/klimt/drawing/svg/driver-text-svg.js';
 import type { Help } from './Help.js';
+import { documentBackground } from '../../core/klimt/color/background-relative-color.js';
 
 /** `DiagramType.HELP`, the root's `data-diagram-type`. */
 const DIAGRAM_TYPE_HELP = 'HELP';
@@ -53,8 +54,7 @@ function calculateBackColor(diagram: Help): HColorSimple | HColorGradient {
   const skinParam = diagram.getSkinParam();
   const style = skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.DOCUMENT.add(HELP_STYLE_NAME));
   const color = style?.value('BackGroundColor').asColor(skinParam.getIHtmlColorSet()) ?? HColors.transparent();
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: a document BackGroundColor is a simple or gradient colour');
+  return documentBackground(color);
 }
 
 /** `TextBlockExporter.Builder#calculateMargin`.

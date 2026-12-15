@@ -16,7 +16,7 @@ import { getScale } from '../Parser.js';
 import type { Command } from './Command.js';
 
 /** `Splitter.qrcodePattern` (Splitter.java:56), ported as a source string. */
-const QRCODE_SOURCE = '<qrcode[ \\t\\n\\x0B\\f\\r:]+([^>{}]+)(\\{scale=(?:[0-9.]+)\\})?>';
+const QRCODE_SOURCE = '<qrcode[ \\t\\n\\x0B\\f\\r\\u00A0:]+([^>{}]+)(\\{scale=(?:[0-9.]+)\\})?>';
 
 /** `Pattern2.cmpile("^(" + Splitter.qrcodePattern + ")")`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/creole/command/CommandCreoleQrcode.java:54 */

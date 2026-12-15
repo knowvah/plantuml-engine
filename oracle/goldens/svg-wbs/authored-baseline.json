@@ -175,15 +175,10 @@
       "slug": "cov-error-smart-level",
       "topic": "getSmartLevel cannot place \" -+\" under \"++\" (WBSDiagram.java:207 UnsupportedOperationException, wrapped by ProtectedCommand)",
       "status": "baseline",
-      "weightedScore": 40,
-      "diffCount": 33,
-      "reason": "error-page: both error (2026-10-10 rule: conformant). Residual: the jar wraps every command in ProtectedCommand (core/AbstractDiagram.java:173-180, command/ProtectedCommand.java:54-78), turning the thrown UnsupportedOperationException into a line-3 CommandExecutionResult.error('You should send a mail ... ' + t.toString()); the port has no ProtectedCommand, so WBSDiagram.ts#getSmartLevel's throw escapes WBSDiagramFactory.ts#executeCommands to renderSync's catch (src/index.ts:418-419, errorSvg), whose page names line 4 and the bare message. Core gap (src/core/command/), plus our own version string (ruling) and the [From string] source label.",
-      "jarError": {
-        "line": 3,
-        "message": "You should send a mail to plantuml@gmail.com with this log (V$version$) java.lang.UnsupportedOperationException: type=< -+>[++] (Assumed diagram type: wbs)"
-      },
-      "measuredAt": "2026-10-13",
-      "measuredAgainstCommit": "c3e65bd29"
+      "weightedScore": 0,
+      "diffCount": 0,
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "type": "wbs",

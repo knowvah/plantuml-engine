@@ -16,6 +16,7 @@
 
 import type { GvGraphBuilder } from '@knowvah/dot-engine';
 import type { DotInputCluster, DotInputGraph, DotInputNode } from './graph-layout.types.js';
+import { printRankGroup } from './graph-layout-build-portcluster.js';
 
 /** `SvekEdge.appendTable`'s `(int)` casts (`SvekEdge.java:504-507`). */
 function noteTable(width: number, height: number): string {
@@ -78,12 +79,7 @@ export function buildKermorClusterHandles(
   const beta = host.addSubgraph(`${outerName}beta`, { labelloc: 'b' }); // :103-104
   labelWithNote(beta, c.kermorNotes?.bottom);
   for (const pr of c.portRanks ?? []) {
-    if (pr.rank !== 'source') continue;
-    const rankSub = beta.addSubgraph(`__portrank_${nextRankSubId()}`, { rank: pr.rank });
-    for (const id of pr.nodeIds) {
-      rankSub.addNode(id);
-      beta.addNode(id);
-    }
+    if (pr.rank === 'source') printRankGroup(beta, pr, `__portrank_${nextRankSubId()}`);
   }
   const gamma = beta.addSubgraph(`${outerName}gamma`, { labelloc: 't' }); // :128-129
   if (c.titleTableWidth !== undefined && c.titleTableHeight !== undefined) {
@@ -92,7 +88,7 @@ export function buildKermorClusterHandles(
   return { main: gamma, innermost: gamma };
 }
 
-/** The rank=sink groups (`:153`) go last inside gamma; normal members first. */
+/** The outputs' groups (`:153-155`) go last inside gamma; normal members first. */
 export function placeKermorMembers(c: DotInputCluster, gamma: GvGraphBuilder, nextRankSubId: () => number): void {
   const ports = new Set((c.portRanks ?? []).flatMap((r) => r.nodeIds));
   const normals = c.nodeIds.filter((id) => !ports.has(id));
@@ -100,12 +96,7 @@ export function placeKermorMembers(c: DotInputCluster, gamma: GvGraphBuilder, ne
   if (normals.length === 0) gamma.addNode(`${c.id}empty`, { shape: 'point' });
   for (const id of normals) gamma.addNode(id);
   for (const pr of c.portRanks ?? []) {
-    if (pr.rank !== 'sink') continue;
-    const rankSub = gamma.addSubgraph(`__portrank_${nextRankSubId()}`, { rank: pr.rank });
-    for (const id of pr.nodeIds) {
-      rankSub.addNode(id);
-      gamma.addNode(id);
-    }
+    if (pr.rank !== 'source') printRankGroup(gamma, pr, `__portrank_${nextRankSubId()}`);
   }
 }
 

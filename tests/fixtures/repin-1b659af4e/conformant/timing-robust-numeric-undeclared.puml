@@ -1,0 +1,5 @@
+@startuml
+analog "V" as V
+@0
+V is abc
+@enduml

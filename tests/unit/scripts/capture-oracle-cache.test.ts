@@ -168,11 +168,11 @@ describe('planEntries', () => {
 // ---------------------------------------------------------------------------
 
 // cdd6 b2 gates (journal row 51): the default guard is the REAL clock, so a
-// test that omits it sleeps through any decoration minute (1, 8, 13, 15, 30,
-// 39, 48, 55 -- PSystemError.java:221-229) and trips vitest's 5 s timeout.
-// Minute 10 is plain; the sleep must never be reached.
+// test that omits it sleeps through any decoration minute (1, 8, 13, 15, 55,
+// every tenth -- messages.yaml) and trips vitest's 5 s timeout.
+// Minute 22 is plain; the sleep must never be reached.
 const PLAIN_MINUTE_GUARD = {
-  now: () => 10 * 60_000,
+  now: () => 22 * 60_000,
   sleep: (): Promise<void> => Promise.reject(new Error('plain minute: sleep must not be called')),
 };
 
@@ -295,7 +295,7 @@ describe('captureOracleCache', () => {
       return '';
     });
 
-    let now = 30 * 60_000; // minute 30 -- decorated (dedication banner)
+    let now = 30 * 60_000; // minute 30 -- decorated (sponsor banner)
     const sleep = vi.fn((): Promise<void> => {
       now = 31 * 60_000; // plain
       return Promise.resolve();
@@ -333,7 +333,7 @@ describe('renderFixture', () => {
 
     const result = await renderFixture(dir, '@startuml\nA -> B\n@enduml\n', PLAIN_MINUTE_GUARD, cwd);
 
-    expect(result).toEqual({ kind: 'in-svg', file: 'in.svg', startedAt: 10 * 60_000 });
+    expect(result).toEqual({ kind: 'in-svg', file: 'in.svg', startedAt: 22 * 60_000 });
     expect(readFileSync(join(dir, 'in.puml'), 'utf-8')).toBe('@startuml\nA -> B\n@enduml\n');
     const call = vi.mocked(execFileSync).mock.calls[0]!;
     expect((call[2] as { cwd?: string }).cwd).toBe(cwd);

@@ -9,7 +9,7 @@ subgraph cluster6 {style=solid;color="#000006";labeljust="c";{rank=source;sh0010
 sh0010 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000A" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 {rank=sink;sh0011;}
-sh0011 [shape=rect,label="",width=0.166667,height=0.166667,color="#00000B"];
+sh0011 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#00000B" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 subgraph cluster6ee {label=<<TABLE BGCOLOR="#000007" FIXEDSIZE="TRUE" WIDTH="9" HEIGHT="9"><TR><TD></TD></TR></TABLE>>;
 sh0012 [shape=rect,style=rounded,label="",width=0.694444,height=0.694444,color="#00000C"];
@@ -19,7 +19,7 @@ subgraph cluster13 {style=solid;color="#00000D";labeljust="c";{rank=source;sh001
 sh0017 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#000011" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 {rank=sink;sh0018;}
-sh0018 [shape=rect,label="",width=0.166667,height=0.166667,color="#000012"];
+sh0018 [shape=plaintext,label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" PORT="P"  BORDER="1" COLOR="#000012" WIDTH="12" HEIGHT="12"></TD><TD></TD></TR><TR><TD WIDTH="10" HEIGHT="1" COLSPAN="3"></TD></TR></TABLE>>];
 
 subgraph cluster13ee {label=<<TABLE BGCOLOR="#00000E" FIXEDSIZE="TRUE" WIDTH="9" HEIGHT="9"><TR><TD></TD></TR></TABLE>>;
 zaent0005 [shape=point,width=.01,label=""];

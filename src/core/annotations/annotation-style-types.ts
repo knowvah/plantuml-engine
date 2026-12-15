@@ -92,6 +92,9 @@ export interface AnnotationBoxStyle {
    *  when present, matching `undefined`/`null`'s documented `#0000FF`
    *  fallback). */
   hyperlinkColor?: string | null;
+  /** `PName.HyperlinkUnderlineThickness` (`Style.java#getHyperlinkUnderlineStroke`), from `skinparam
+   *  HyperlinkUnderline false` (0) or `<style>`. Absent = the skin's 1; 0 draws no underline. */
+  hyperlinkUnderlineThickness?: number;
 }
 
 export type AnnotationElement = 'title' | 'caption' | 'header' | 'footer' | 'legend' | 'mainframe';

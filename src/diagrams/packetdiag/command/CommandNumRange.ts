@@ -7,7 +7,7 @@
 import { CommandExecutionResult } from '../../../core/command/CommandExecutionResult.js';
 import { NwDiagram } from '../../nwdiag/NwDiagram.js';
 import type { PacketDiagram } from '../PacketDiagram.js';
-import { JAVA_DOT, JAVA_S, parseJavaInt, SP0 } from './packet-command-text.js';
+import { JAVA_DOT, parseJavaInt, SP0, SPACE } from './packet-command-text.js';
 
 /**
  * `^(\*|\d{1,7}(?:-\d{1,7})?)(?::)?\s+(.*?)(?:\s+\[(.*?)\])?$` in upstream's own
@@ -18,8 +18,8 @@ import { JAVA_DOT, JAVA_S, parseJavaInt, SP0 } from './packet-command-text.js';
 export const NUM_RANGE_RE = new RegExp(
   `^${SP0}` +
     String.raw`(?:(?<RANGE_UNIT>\d{1,7})(?::)?|(?<RANGE_0>\d{1,7})(?:-(?<RANGE_1>\d{1,7}))(?::)?|\*)` +
-    `${JAVA_S}+(?<DESC>${JAVA_DOT}*?)` +
-    `(?:${JAVA_S}*\\[(?<ATTRIBUTE>${JAVA_DOT}*?)\\])?` +
+    `${SPACE}+(?<DESC>${JAVA_DOT}*?)` +
+    `(?:${SPACE}*\\[(?<ATTRIBUTE>${JAVA_DOT}*?)\\])?` +
     `${SP0}$`,
   'i',
 );

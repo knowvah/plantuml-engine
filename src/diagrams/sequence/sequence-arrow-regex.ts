@@ -264,8 +264,7 @@ export const ARROW_SUPPCIRCLE2_RIGHT = '(?<ARROW_SUPPCIRCLE2>[ox]?[?\\]\\[])?';
 /**
  * Additional `& participant` recipients appended to the head endpoint. Always
  * participates (the `*` permits an empty match); upstream splits the captured
- * text on `&` (`CommandArrow.java:137-142`). Upstream spells the separator
- * spaces `\s`, not `[%s]`.
+ * text on `&` (`CommandArrow.java:137-142`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/command/CommandArrow.java:123
  */

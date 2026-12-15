@@ -13,17 +13,21 @@
 import { transform } from '../url/UrlBuilder.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../url/Url.js';
 
-/** `SvgAttributes.p` (java:61): `(\w+)\s*=\s*([%g][^%g]*[%g]|(?:\w+))`, after
- *  `Pattern2`'s `%g` transform; `CASE_INSENSITIVE` is irrelevant to it.
- *  Java's `\s` is `[ \t\n\x0B\f\r]` (no NBSP). */
-const ATTRIBUTE_PATTERN = new RegExp(
-  transform('(\\w+)[ \\t\\n\\x0B\\f\\r]*=[ \\t\\n\\x0B\\f\\r]*([%g][^%g]*[%g]|(?:\\w+))'),
-  'gi',
-);
+/** `SvgAttributes.p` (java:63): `(\w[-\w]*)[%s]*=[%s]*([%g][^%g]*[%g]|(?:\w+))`,
+ *  after `Pattern2`'s transform; `CASE_INSENSITIVE` is irrelevant to it. */
+const ATTRIBUTE_PATTERN = new RegExp(transform('(\\w[-\\w]*)[%s]*=[%s]*([%g][^%g]*[%g]|(?:\\w+))'), 'gi');
 
 /** `StringUtils.eventuallyRemoveStartingAndEndingDoubleQuote(String)`'s
  *  one-argument form passes this format (StringUtils.java:86-91). */
 const QUOTE_FORMAT = '"([:';
+
+/** The names come from the diagram source (`<text onclick="...">`) and are
+ *  written as they are into the SVG: an event handler would run its script
+ *  wherever the SVG is shown, in any case, so they are dropped.
+ *  @see SvgAttributes.java:79-81 */
+function isEventHandler(name: string): boolean {
+  return name.substring(0, 2).toLowerCase() === 'on';
+}
 
 /** A `TreeMap`'s order: ascending `String#compareTo`, i.e. UTF-16 code units
  *  (what `<` compares on JS strings). */
@@ -48,7 +52,7 @@ export class SvgAttributes {
   static build(args: string): SvgAttributes {
     const found = new Map<string, string>();
     for (const m of args.matchAll(ATTRIBUTE_PATTERN))
-      found.set(m[1]!, eventuallyRemoveStartingAndEndingDoubleQuote(m[2]!, QUOTE_FORMAT));
+      if (!isEventHandler(m[1]!)) found.set(m[1]!, eventuallyRemoveStartingAndEndingDoubleQuote(m[2]!, QUOTE_FORMAT));
     return new SvgAttributes(sortedByKey(found));
   }
 
@@ -63,8 +67,9 @@ export class SvgAttributes {
   add(toBeAdded: SvgAttributes): SvgAttributes;
   add(keyOrOther: string | SvgAttributes, value?: string): SvgAttributes {
     const merged = new Map(this.map);
-    if (typeof keyOrOther === 'string') merged.set(keyOrOther, value as string);
-    else for (const [k, v] of keyOrOther.map) merged.set(k, v);
+    if (typeof keyOrOther === 'string') {
+      if (!isEventHandler(keyOrOther)) merged.set(keyOrOther, value as string);
+    } else for (const [k, v] of keyOrOther.map) merged.set(k, v);
     return new SvgAttributes(sortedByKey(merged));
   }
 }

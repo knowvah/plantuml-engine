@@ -6,8 +6,6 @@ import { Fore } from '../klimt/Fore.js';
 import { LineBreakStrategy } from '../klimt/LineBreakStrategy.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import { UStroke } from '../klimt/UStroke.js';
-import { HColorGradient } from '../klimt/color/HColorGradient.js';
-import { HColorSimple } from '../klimt/color/HColorSimple.js';
 import { HColors } from '../klimt/color/HColors.js';
 import type { UFont } from '../klimt/font/UFont.js';
 import { UFontFactory } from '../klimt/font/UFontFactory.js';
@@ -23,6 +21,8 @@ import type { HColor, HColorSet, Value } from './Value.js';
 import { ValueColor } from './ValueColor.js';
 import { ValueImpl } from './ValueImpl.js';
 import { ValueNull } from './ValueNull.js';
+import { asDrawable } from '../klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 
 /** `getShadowing`'s `asDoubleDefaultTo` argument (Style.java:131; 1.5 before 96380842043). */
 const SHADOWING_DEFAULT = 0;
@@ -40,9 +40,8 @@ const DASH_DELIMITERS = /[-;,]/;
 const JAVA_DOUBLE = /^[+-]?(NaN|Infinity|(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?[fFdD]?)$/;
 
 /** `ug.apply(HColor)`: the style layer's `HColor` is an `HColorSimple`/`HColorGradient`; Java's cast otherwise. */
-function foregroundOf(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: line colour is not an HColorSimple');
+function foregroundOf(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /** `((ValueImpl) value)`: Java's checked cast. */

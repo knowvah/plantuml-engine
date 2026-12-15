@@ -24,8 +24,8 @@ import type { WBSDiagram } from './WBSDiagram.js';
 /** `.` — Java excludes `\n \r \u0085    ` (Pattern javadoc). */
 const ANY = '[^\\n\\r\\u0085\\u2028\\u2029]';
 
-/** `RegexLeaf(1, WBS_TYPE, "([ \t]*[*+-]+)")` @see CommandWBSItemNew.java:50,67 */
-const TYPE = '(?<TYPE>[ \\t]*[*+-]+)';
+/** `RegexLeaf(1, WBS_TYPE, "([%s]*[*+-]+)")` @see CommandWBSItemNew.java:50,67 */
+const TYPE = '(?<TYPE>[%s]*[*+-]+)';
 
 /**
  * The `RegexOr` of shape/direction — THREE alternatives, because the second

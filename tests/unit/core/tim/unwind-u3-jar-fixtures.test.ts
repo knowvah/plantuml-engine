@@ -131,17 +131,14 @@ describe('unwind-U3 divergence 2: %newline()/%breakline() BLOCK_E1 sentinels', (
 });
 
 describe('unwind-U3 divergence 3: `!include <bundle/thing>` misses', () => {
-  // An unknown bundle: `PathSystem#getInputFile` calls `Stdlib.retrieve`
-  // before any reader exists (PathSystem.java:196-201, TContext.java:815); the
-  // missing `info.spm` escapes as an UncheckedIOException (Stdlib.java:166-176)
-  // and `executeOneLineSafe` raises `EaterException("Fatal parsing error", s)`
-  // (TContext.java:374-384). No `/` fails the same way, one line earlier
-  // (`substring(0, -1)`, PathSystem.java:198).
-  it('an unknown bundle is the jar\'s "Fatal parsing error" page', () => {
+  // An unknown bundle: `PathSystem#getInputFile` calls `Stdlib.retrieve` (PathSystem.java:383-388); the missing
+  // `info.spm` is an IOException, which `TContext` reports as `cannot include <exception>` (TContext.java:1123-1125).
+  it('an unknown bundle is the jar\'s "cannot include java.io.FileNotFoundException" page', () => {
     expectLikeJar('include-stdlib-unknown', 'errorMessage');
   });
 
-  it('a bracketed path with no slash is the same "Fatal parsing error" page', () => {
+  // No `/`: `substring(0, -1)` (PathSystem.java:385) throws no IOException, so it stays the generic page.
+  it('a bracketed path with no slash is the "Fatal parsing error" page', () => {
     expectLikeJar('include-stdlib-no-slash', 'errorMessage');
   });
 

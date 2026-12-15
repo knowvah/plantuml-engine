@@ -90,6 +90,7 @@ export abstract class AbstractTask implements Task {
   public abstract getLoad(): Load;
   public abstract setLoad(load: Load): void;
   public abstract setStart(start: TimePoint): void;
+  public abstract forceStart(start: TimePoint): void;
   public abstract setEnd(end: TimePoint): void;
   public abstract setColors(...colors: CenterBorderColor[]): void;
   public abstract addResource(resource: Resource, percentage: number): void;

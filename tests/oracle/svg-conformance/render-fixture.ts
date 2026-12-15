@@ -26,16 +26,11 @@ import { combineAssetStores } from '../../../src/core/asset-store.js';
 import type { StringMeasurer } from '../../../src/core/measurer.js';
 import { buildSpriteAssetsStore } from '../../../scripts/sprite-assets-store.js';
 import { buildEmojiAssetsStore } from '../../../scripts/emoji-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../scripts/utility-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 
 // Same combined store as the survey (`SURVEY_ASSET_STORE`); one reference so
 // the asset-store identity contract holds across calls.
-const FIXTURE_ASSET_STORE = combineAssetStores(
-  buildSpriteAssetsStore(),
-  buildEmojiAssetsStore(),
-  buildUtilityAssetsStore(),
-);
+const FIXTURE_ASSET_STORE = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 let elkLoad: Promise<ElkBackend> | undefined;
 let preparedElk: ElkBackend | undefined;

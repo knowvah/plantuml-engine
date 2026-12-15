@@ -92,10 +92,10 @@ describe('Idea.getStyle equals the jar (DumpProbe ideas)', () => {
   });
 
   it('starts the walk at ancestor rank 0 (Idea.java:92-93)', () => {
-    // a1 (level 2) reads `:depth(2) *` FontColor, stored at order 344 (probe/run.sh
+    // a1 (level 2) reads `:depth(2) *` FontColor, stored at order 347 (probe/run.sh
     // new, the re-pinned skin), in the cascade tier at its own rank.
     const a1 = ideasOf(parseMindMap(DEPTH, Rankdir.LEFT_TO_RIGHT))[2]!.idea;
-    expect(a1.getStyle().value('FontColor').getSpecificity().toString()).toBe('344,stereo=0,ancestor=0');
+    expect(a1.getStyle().value('FontColor').getSpecificity().toString()).toBe('347,stereo=0,ancestor=0');
   });
 
   it('queries ancestors at the CHILD level (Idea.java:100): a level-1 rule on the parent does not reach a1', () => {
@@ -135,11 +135,11 @@ mindmapDiagram {
     });
     const boxless = ['boxless', 'element', 'mindmapDiagram', 'node', 'root'];
     expect(summary).toEqual([
-      ['regular', 'root', '30', ['darkgreen', null, '344'], boxless],
+      ['regular', 'root', '30', ['darkgreen', null, '347'], boxless],
       ['regular', 'a1', '14', ['black', 'white', '4'], ['element', 'mindmapDiagram', 'node', 'root']],
-      ['regular', 'a2', '30', ['darkgreen', null, '344'], boxless],
-      ['regular', 'b1', '30', ['darkgreen', null, '344'], boxless],
-      ['reverse', 'root', '30', ['darkgreen', null, '344'], boxless],
+      ['regular', 'a2', '30', ['darkgreen', null, '347'], boxless],
+      ['regular', 'b1', '30', ['darkgreen', null, '347'], boxless],
+      ['reverse', 'root', '30', ['darkgreen', null, '347'], boxless],
     ]);
   });
 });

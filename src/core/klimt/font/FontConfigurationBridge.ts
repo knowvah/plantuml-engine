@@ -1,4 +1,5 @@
 import type { FontConfiguration as StyleFontConfiguration } from '../../abel/FontConfiguration.js';
+import { HColorAutomagic } from '../color/HColorAutomagic.js';
 import { HColorGradient } from '../color/HColorGradient.js';
 import { HColorScheme } from '../color/HColorScheme.js';
 import { HColorSimple } from '../color/HColorSimple.js';
@@ -65,8 +66,9 @@ export function bridgeFontConfiguration(fc: StyleFontConfiguration): FontConfigu
 }
 
 /**
- * A colour no `HColorSimple` carries. A `#?a:b` scheme travels as its spelling for `DriverTextSvg` to resolve against the
- * drawing back; a gradient paints its first colour (`HColorGradient#toColor`, `HColorGradient.java:103-105`).
+ * A colour no `HColorSimple` carries. A `#?a:b` scheme and `#automatic` travel as their spelling for `DriverTextSvg` to
+ * resolve against the drawing back (`FontConfiguration#adjustColorForBackground`); a gradient paints its first colour
+ * (`HColorGradient#toColor`, `HColorGradient.java:103-105`).
  */
 function bridgeNonSimple(
   fc: StyleFontConfiguration,
@@ -76,6 +78,7 @@ function bridgeNonSimple(
 ): FontConfiguration {
   const paintOf = (c: unknown): string => {
     if (c instanceof HColorScheme) return c.asPaint();
+    if (c instanceof HColorAutomagic) return 'automatic';
     if (c instanceof HColorSimple) return solidPaint(c);
     if (c instanceof HColorGradient) return c.asPaint().color1;
     throw new Error('ClassCastException: FontConfiguration colour is not drawable');

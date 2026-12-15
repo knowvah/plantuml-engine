@@ -1,0 +1,5 @@
+@startuml
+skinparam hyperlinkUnderline false
+Alice -> Bob : [[http://x.com link]]
+note left : [[http://x.com n]]
+@enduml

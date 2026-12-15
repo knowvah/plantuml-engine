@@ -22,7 +22,7 @@ import type { StyleMap } from './skinparam.js';
 import { cascadeHex } from './style-cascade-class.js';
 import type { GraphCascadeOverride } from './style-cascade-class.js';
 import { resolveStyleCascade } from './style-map-element.js';
-import { CLASS_SNAMES, NOTE_SNAMES } from './style-cascade-class-snames.js';
+import { CLASS_SNAMES, HEADER_SNAMES, NOTE_SNAMES } from './style-cascade-class-snames.js';
 
 /** `ValueImpl#asDouble` -- `Double.parseDouble` of the raw value; a
  *  non-numeric declaration contributes nothing (the reader's default
@@ -41,4 +41,18 @@ export function applyLineCascadeOverrides(styleMap: StyleMap, override: Partial<
   if (noteThickness !== undefined) override.noteCascadeLineThickness = noteThickness;
   const noteBorder = cascadeHex(styleMap, NOTE_SNAMES, 'linecolor');
   if (noteBorder !== undefined) override.noteCascadeBorder = noteBorder;
+  applyHyperlinkUnderlineOverrides(styleMap, override);
+}
+
+/** `Style#getHyperlinkUnderlineStroke` of the class, its header and the note (`Style.java#getFontConfiguration`). */
+function applyHyperlinkUnderlineOverrides(styleMap: StyleMap, override: Partial<GraphCascadeOverride>): void {
+  const property = 'hyperlinkunderlinethickness';
+  const classUnderline = cascadeNumber(styleMap, CLASS_SNAMES, property);
+  if (classUnderline !== undefined) override.classCascadeHyperlinkUnderlineThickness = classUnderline;
+  const headerUnderline = cascadeNumber(styleMap, HEADER_SNAMES, property);
+  if (headerUnderline !== undefined) override.classCascadeHeaderHyperlinkUnderlineThickness = headerUnderline;
+  const noteUnderline = cascadeNumber(styleMap, NOTE_SNAMES, property);
+  if (noteUnderline !== undefined) override.noteCascadeHyperlinkUnderlineThickness = noteUnderline;
+  const noteColor = cascadeHex(styleMap, NOTE_SNAMES, 'hyperlinkcolor');
+  if (noteColor !== undefined) override.noteCascadeHyperlinkColor = noteColor;
 }

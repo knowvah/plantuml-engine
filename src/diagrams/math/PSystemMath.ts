@@ -3,7 +3,7 @@
  * through `TextBlockExporter` with its scale (`ScientificEquationSafe#export`,
  * upstream `aa79d2d80ee`). `color`, `backgroundcolor`, `scale` and `dpi` lines
  * are tested on the trimmed lower-cased line but read their argument from the
- * ORIGINAL line (`line.substring(n)`), so an indented `  color red` reads
+ * ORIGINAL line (`trimmed.substring(n)`), so an indented `  color red` reads
  * `or red`.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/math/PSystemMath.java
@@ -80,16 +80,18 @@ export function defaultMathSettings(): MathSettings {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/math/PSystemMath.java:90-128
  */
 export function doMathCommandLine(settings: MathSettings, line: string): void {
-  const lineLower = trin(line.toLowerCase());
+  // The options may be indented: their values are read from the trimmed line.
+  const trimmed = trin(line);
+  const lineLower = trimmed.toLowerCase();
   if (lineLower.startsWith(COLOR_PARAM)) {
-    settings.color = getColor(line.substring(COLOR_PARAM.length));
+    settings.color = getColor(trimmed.substring(COLOR_PARAM.length));
   } else if (lineLower.startsWith(BACK_PARAM)) {
-    settings.backColor = getColor(line.substring(BACK_PARAM.length));
+    settings.backColor = getColor(trimmed.substring(BACK_PARAM.length));
   } else if (lineLower.startsWith(SCALE_PARAM)) {
-    const scale1 = parseJavaFloat(line.substring(SCALE_PARAM.length));
+    const scale1 = parseJavaFloat(trimmed.substring(SCALE_PARAM.length));
     if (scale1 !== undefined && scale1 > 0) settings.scale = scale1;
   } else if (lineLower.startsWith(DPI_PARAM)) {
-    const dpi1 = parseJavaFloat(line.substring(DPI_PARAM.length));
+    const dpi1 = parseJavaFloat(trimmed.substring(DPI_PARAM.length));
     if (dpi1 !== undefined && dpi1 > 0) settings.scale = dpi1 / DPI_UNIT;
   } else {
     settings.formula = line;

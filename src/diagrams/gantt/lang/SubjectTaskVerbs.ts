@@ -23,6 +23,7 @@ import { ComplementDayOfWeek } from './ComplementDayOfWeek.js';
 import { ComplementDeleted } from './ComplementDeleted.js';
 import { ComplementDuration } from './ComplementDuration.js';
 import { ComplementFromTo } from './ComplementFromTo.js';
+import { ComplementHappensAlone } from './ComplementHappensAlone.js';
 import { ComplementInColors } from './ComplementInColors.js';
 import { ComplementInColorsFromTo } from './ComplementInColorsFromTo.js';
 import { ComplementIntervals } from './ComplementIntervals.js';
@@ -212,6 +213,26 @@ export function buildSubjectTaskVerbPhrases(): VerbPhraseAction[] {
       Words.uzeroOrMore(Words.THE, Words.ON, Words.AT),
       new ComplementBeforeOrAfterOrAtTaskStartOrEnd(),
     ),
+  );
+
+  // "then [Milestone] happens" (:233-252): the milestone sits on the last day of the task it follows. After the
+  // other "happens" phrases, so that they are tried first.
+  result.push(
+    new (class extends VerbPhraseAction {
+      override execute(gantt: GanttDiagram, subject: unknown, _complement: unknown): CommandExecutionResult {
+        const task = subject as Task;
+        if (!gantt.isStartAfterEndOfAnotherTask(task))
+          return CommandExecutionResult.error(
+            `A milestone needs a date, or to follow a task: use 'then [${task.getCode().getDisplay()}] happens'` +
+              " or 'happens at [Task]'s end'",
+          );
+        task.setLoad(Load.of(Duration.ofDays(1)));
+        task.setDiamond(true);
+        // setStart() cannot move the start earlier, and "then" already set it to the day after the previous task.
+        task.forceStart(task.getStart().decrement());
+        return CommandExecutionResult.ok();
+      }
+    })(Verbs.happensAlone, new ComplementHappensAlone()),
   );
 
   // :233

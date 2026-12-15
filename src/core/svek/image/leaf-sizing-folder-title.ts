@@ -76,6 +76,7 @@ import { emojiBoxDim } from '../../klimt/creole/atom/AtomEmoji.js';
 import { latexAtomDimension } from '../../math/latex-atom.js';
 import { measureLine } from './EntityImageDescriptionSupport.js';
 import { sizingAtomImageResolverFor } from './leaf-sizing-entity.js';
+import type { Display } from '../../klimt/creole/Display.js';
 import { buildCreate2Name } from './EntityImageDescriptionName.js';
 import type { BoxSizingOpts } from './leaf-sizing-consts.js';
 
@@ -173,7 +174,7 @@ export interface ShownFolderTitleOpts {
  * Returns `[width, height]` for `measureFolderLeaf`'s `mergeTB` stack.
  */
 export function measureShownFolderTitle(
-  code: string,
+  code: string | Display,
   fontSpec: FontSpec,
   measurer: StringMeasurer,
   opts: ShownFolderTitleOpts | undefined,

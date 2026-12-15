@@ -33,7 +33,7 @@ import {
 import {
   ChartKind,
   checkFinalPie,
-  ERROR_ONE_PIE,
+  errorOnePie,
   isPolar,
   Kind,
   keywordOf,
@@ -43,6 +43,7 @@ import {
 } from './chart-polar.js';
 import type { PieChart } from './PieChart.js';
 import { PieRenderer } from './PieRenderer.js';
+import { SquareRenderer } from './SquareRenderer.js';
 import type { RadarChart } from './RadarChart.js';
 import { RadarRenderer } from './RadarRenderer.js';
 import { SeriesType, type ChartSeries, type ChartValue } from './ChartSeries.js';
@@ -140,9 +141,12 @@ export class ChartDiagram extends TitledDiagram implements TextBlock {
   }
 
   /** `drawMe`'s and `calculateDimension`'s dispatch on the kind. @see ChartDiagram.java:123-146 */
-  private getKindRenderer(): ChartRenderer | PieRenderer | RadarRenderer {
+  private getKindRenderer(): ChartRenderer | PieRenderer | RadarRenderer | SquareRenderer {
     const kind = this.kind.getKind();
-    if (kind === Kind.PIE) return new PieRenderer(this.skinParam, this.resolvePie());
+    if (kind === Kind.PIE) {
+      const Renderer = this.series[0]!.isSquare() ? SquareRenderer : PieRenderer;
+      return new Renderer(this.skinParam, this.resolvePie());
+    }
     if (kind === Kind.RADAR) return new RadarRenderer(this.skinParam, this.resolveRadar());
     return this.getRenderer();
   }
@@ -247,7 +251,7 @@ export class ChartDiagram extends TitledDiagram implements TextBlock {
     const kind = kindOf(s);
     const error = this.checkKind(keywordOf(s), kind);
     if (error !== undefined) return error;
-    if (s.getType() === SeriesType.PIE && this.series.length > 0) return CommandExecutionResult.error(ERROR_ONE_PIE);
+    if (s.getType() === SeriesType.PIE && this.series.length > 0) return CommandExecutionResult.error(errorOnePie(s));
     if (kind === Kind.CARTESIAN && hasCoordinatePairs(this.series))
       return CommandExecutionResult.error(ERROR_SAME_FORMAT);
     this.series.push(s);

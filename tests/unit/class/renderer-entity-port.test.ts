@@ -88,6 +88,6 @@ describe('bonaco end to end', () => {
       '<rect x="18" y="33.611" width="12" height="12" fill="#F1F1F1" style="stroke:#181818;stroke-width:1.5;"/>',
     );
     expect(svg).not.toContain('<!--class Pi-->');
-    expect(svg).toContain('width="157px" height="180px"');
+    expect(svg).toContain('width="155px" height="192px"');
   });
 });

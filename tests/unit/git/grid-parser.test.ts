@@ -142,8 +142,11 @@ describe('CursorPosition#getCommentInLine (CursorPosition.java:74-89)', () => {
 });
 
 describe('Commit (Commit.java:42-128)', () => {
-  it.each([['*'], ['*a1 msg'], ['*\ta1 msg']])('%j throws IllegalArgumentException (java:52-53)', (line) => {
+  it.each([['*'], ['*a1 msg']])('%j throws IllegalArgumentException (java:52-53)', (line) => {
     expect(() => textAreaOf([line, '* r0 root']).getAllCommits()).toThrow(IllegalArgumentException);
+  });
+  it('reads a commit whose `*` is followed by a tab', () => {
+    expect(textAreaOf(['*\ta1 msg', '* r0 root']).getAllCommits()).toHaveLength(2);
   });
 
   it('accepts `* ` and `*-`, and keeps the comment', () => {

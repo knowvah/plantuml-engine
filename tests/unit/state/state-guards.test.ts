@@ -17,11 +17,9 @@
  *    per `Quark#child`'s per-segment walk never assigning Entity data to a
  *    freshly-created intermediate) refuses rather than drawing the phantom.
  *
- * Both throw `DiagramRefusal` (decisions.md#D2: our error names STATE at
- * the real line footprint this parser tracks — none — so `line` is
- * `undefined` and the banner lands on the source's last line; the jar's
- * own `PSystemErrorUtils#mergeV2` banner text may differ, e.g. zecivu-62's
- * jar output says "Assumed diagram type: sequence").
+ * `executeCommand` (`state-commands.ts`) turns either refusal into the
+ * command's own error, at its line. A composite inside a region still
+ * belongs to that region (upstream #3128, `StateDiagram.java:70-90`).
  */
 import { describe, it, expect } from 'vitest';
 
@@ -29,7 +27,6 @@ import { renderSync } from '../../../src/index.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
-import { DiagramRefusal } from '../../../src/core/error/error-diagrams.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
 function block(source: string): UmlSource {
@@ -40,13 +37,19 @@ function block(source: string): UmlSource {
   return { lines, type: 'state' };
 }
 
+/** The message of the source's refusal, or `undefined` when it parses. */
+function refusalOf(source: string): string | undefined {
+  const result = parseState(block(source));
+  return 'refused' in result ? result.message : undefined;
+}
+
 /** Same de-NBSP convention as allowmixing-gate.test.ts: the port's error
  *  text renders `fontFamily: 'monospace'`, which the SVG emitter turns
  *  every space into U+00A0 (SvgGraphics.java:727-728). */
 const deNbsp = (svg: string): string => svg.split(' ').join(' ');
 
 describe('G24 concurrent-region guard — checkConcurrentStateOk (StateDiagram.java:70-90)', () => {
-  it('cagego-53-vemo516: a transition inside a LATER concurrent region referencing a state whose real parent is a sibling composite refuses ("The state c cannot be used here.")', () => {
+  it('cagego-53-vemo516: a transition inside a LATER concurrent region may reference a state nested in a composite of that region (#3128)', () => {
     const src = `
       state S {
         state a
@@ -57,15 +60,7 @@ describe('G24 concurrent-region guard — checkConcurrentStateOk (StateDiagram.j
         c -> d
       }
     `;
-    let thrown: unknown;
-    try {
-      parseState(block(src));
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).toBeInstanceOf(DiagramRefusal);
-    expect((thrown as DiagramRefusal).message).toBe('The state c cannot be used here.');
-    expect((thrown as DiagramRefusal).assumedDiagramType).toBe('state');
+    expect(refusalOf(src)).toBeUndefined();
   });
 
   it('xacona-99-peze211 shape: a transition in one concurrent region referencing a state declared inside a DIFFERENT region\'s nested composite refuses ("The state pUndetected cannot be used here.")', () => {
@@ -79,14 +74,7 @@ describe('G24 concurrent-region guard — checkConcurrentStateOk (StateDiagram.j
         pUndetected --> conditionsForward
       }
     `;
-    let thrown: unknown;
-    try {
-      parseState(block(src));
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).toBeInstanceOf(DiagramRefusal);
-    expect((thrown as DiagramRefusal).message).toBe('The state pUndetected cannot be used here.');
+    expect(refusalOf(src)).toBe('The state pUndetected cannot be used here.');
   });
 
   it('zecivu-62-pagu681: a root-level transition referencing an id later re-declared inside a concurrent region refuses ("The state XA13 cannot be used here.")', () => {
@@ -98,14 +86,7 @@ describe('G24 concurrent-region guard — checkConcurrentStateOk (StateDiagram.j
         state XA13
       }
     `;
-    let thrown: unknown;
-    try {
-      parseState(block(src));
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).toBeInstanceOf(DiagramRefusal);
-    expect((thrown as DiagramRefusal).message).toBe('The state XA13 cannot be used here.');
+    expect(refusalOf(src)).toBe('The state XA13 cannot be used here.');
   });
 
   it('a transition BETWEEN two states declared in the SAME concurrent region stays legitimate (no false positive)', () => {
@@ -133,14 +114,7 @@ describe('G24 concurrent-region guard — checkConcurrentStateOk (StateDiagram.j
         a -> b
       }
     `;
-    let thrown: unknown;
-    try {
-      parseState(block(src));
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).toBeInstanceOf(DiagramRefusal);
-    expect((thrown as DiagramRefusal).message).toBe('The state a cannot be used here.');
+    expect(refusalOf(src)).toBe('The state a cannot be used here.');
   });
 
   it('a transition crossing a NON-concurrent scope boundary (no "--" involved) stays legitimate (no false positive)', () => {
@@ -170,14 +144,7 @@ describe('G24 dotted-phantom guard — CommandLinkStateCommon.java:277-278 (quar
         }
       }
     `;
-    let thrown: unknown;
-    try {
-      parseState(block(src));
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).toBeInstanceOf(DiagramRefusal);
-    expect((thrown as DiagramRefusal).message).toBe('The state ChildMode1.A cannot be used here.');
+    expect(refusalOf(src)).toBe('The state ChildMode1.A cannot be used here.');
   });
 
   it('a dotted DECLARATION (not a transition endpoint) manufacturing a fresh ancestor is legitimate -- the gate is neutral-mode (ensureState) only', () => {
@@ -203,14 +170,6 @@ describe('G24 dotted-phantom guard — CommandLinkStateCommon.java:277-278 (quar
 
 describe('G24 guards, full pipeline — renderSync produces the jar-shaped error diagram, not a phantom render', () => {
   const ERROR_BANNER = 'plantuml-engine version';
-
-  it('cagego-53-vemo516 shape renders the error diagram (banner + message), never a phantom "d" node', () => {
-    const svg = renderSync('@startuml\nstate S {\nstate a\n--\nstate b {\nstate c\n}\nc -> d\n}\n@enduml');
-    const text = deNbsp(svg);
-    expect(text).toContain(ERROR_BANNER);
-    expect(text).toContain('The state c cannot be used here.');
-    expect(svg).not.toContain('>d<');
-  });
 
   it('fugedo-34-fice721 shape renders the error diagram (source echoed as text), never a REAL "ChildMode1" graph node -- the refusal fires at parse time, before layout ever runs', () => {
     const svg = renderSync(

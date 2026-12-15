@@ -39,8 +39,8 @@ export class CommandRankDir<S extends RankdirTarget = RankdirTarget> extends Sin
   }
 
   /**
-   * `Rankdir.valueOf(s)` throws `IllegalArgumentException` on a name it does not know (a tab inside the match);
-   * `replace(' ', '_')` replaces every space.
+   * `Rankdir.valueOf(s)` throws `IllegalArgumentException` on a name it does not know. The
+   * words may be separated by a tab or a non-breaking space too, as `%s` accepts them (upstream be7c45597).
    * @see CommandRankDir.java:74-80
    */
   protected override executeArg(
@@ -49,7 +49,7 @@ export class CommandRankDir<S extends RankdirTarget = RankdirTarget> extends Sin
     arg: RegexResult,
     _currentPass: ParserPass,
   ): CommandExecutionResult {
-    const s = (arg.get('DIRECTION', 0) as string).toUpperCase().replaceAll(' ', '_');
+    const s = (arg.get('DIRECTION', 0) as string).toUpperCase().replaceAll(/[\s\u00A0]/g, '_');
     if (s !== Rankdir.LEFT_TO_RIGHT && s !== Rankdir.TOP_TO_BOTTOM)
       throw new Error('IllegalArgumentException: No enum constant Rankdir.' + s);
     diagram.getSkinParam().setRankdir(s);

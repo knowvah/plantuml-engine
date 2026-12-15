@@ -96,7 +96,6 @@ import { registerNestedDiagramRenderers } from '../../../src/diagrams/class/clas
 import { combineAssetStores, type AssetStore } from '../../../src/core/asset-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
-import { buildUtilityAssetsStore } from '../../helpers/utility-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 
 /** `renderFixtureActivity`'s own options bag: `PreprocessOptions` (forwarded
@@ -207,10 +206,6 @@ let ratchetAssetStore: AssetStore | undefined;
  * `<:emoji:>` row (dejuko-37-pida698) is conformant in the survey and diverged on the ratchet's path.
  */
 export function activityRatchetOptions(): FixtureActivityOptions {
-  ratchetAssetStore ??= combineAssetStores(
-    buildSpriteAssetsStore(),
-    buildEmojiAssetsStore(),
-    buildUtilityAssetsStore(),
-  );
+  ratchetAssetStore ??= combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
   return { includeStore: fixtureIncludeStore(), assetStore: ratchetAssetStore };
 }

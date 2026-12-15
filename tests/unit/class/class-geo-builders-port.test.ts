@@ -139,19 +139,19 @@ describe('bonaco layout: port on the cluster border (jar-final coordinates)', ()
     const pa = geo.namespaces.find((n) => n.id === 'Pa')!;
     expect(pa.x).toBeCloseTo(6, 2);
     expect(pa.y).toBeCloseTo(39.611, 3);
-    expect(pa.width).toBeCloseTo(136, 3);
-    expect(pa.height).toBeCloseTo(126, 3);
+    expect(pa.width).toBeCloseTo(134, 3);
+    expect(pa.height).toBeCloseTo(138, 3);
     const port = geo.leaves.find((l) => l.id === 'Pa.Pi') as ClassifierGeo;
     expect(port.x).toBeCloseTo(18, 2);
     expect(port.y).toBeCloseTo(33.611, 3);
     expect(port.entityPortUp).toBe(true);
     const c = geo.leaves.find((l) => l.id === 'Pa.C') as ClassifierGeo;
-    expect(c.x).toBeCloseTo(75.92, 2);
-    expect(c.y).toBeCloseTo(105.611, 3);
+    expect(c.x).toBeCloseTo(73.92, 2);
+    expect(c.y).toBeCloseTo(117.611, 3);
   });
-  it('sizes the canvas as the jar does (157x180)', () => {
-    expect(geo.totalWidth).toBe(157);
-    expect(geo.totalHeight).toBe(180);
+  it('sizes the canvas as the jar does (155x192)', () => {
+    expect(geo.totalWidth).toBe(155);
+    expect(geo.totalHeight).toBe(192);
   });
 });
 

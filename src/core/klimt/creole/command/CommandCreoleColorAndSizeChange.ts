@@ -99,7 +99,8 @@ function applyAndRecurse(match: ColorSizeMatch, stripe: StripeBuilder): void {
   if (match.size !== undefined) next = { ...next, size: match.size };
   if (match.colorToken !== undefined) {
     const resolved = parseSimpleColor(match.colorToken);
-    if (resolved !== undefined) next = { ...next, color: toSvgHex(resolved) };
+    // `changeColorIncludingHyperlink` (FontConfiguration.java:258-268).
+    if (resolved !== undefined) next = { ...next, color: toSvgHex(resolved), hyperlinkColor: toSvgHex(resolved) };
   }
   stripe.setActualFontConfiguration(next);
   stripe.analyzeAndAddInline(match.inner);

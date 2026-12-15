@@ -8,9 +8,8 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/Padder.java:107-137
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/rose/AbstractComponentRoseArrow.java:72-75
  */
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 import { ColorMapper, toSvgPaint } from '../../core/klimt/color/ColorMapper.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { ClockwiseTopRightBottomLeft } from '../../core/klimt/geom/ClockwiseTopRightBottomLeft.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -57,11 +56,7 @@ function sidesOf(params: SequenceLegacyParams, key: string): ClockwiseTopRightBo
 /** `getIHtmlColorSet().getColorOrWhite(value)` painted (`:1223-1224`). */
 function paintOfToken(value: string | null): Paint {
   if (value === null) return PAINT_NONE;
-  const color = HColorSet.instance().getColorOrWhite(value);
-  // The driver casts the applied colour to simple or gradient (the ClassCast
-  // `sequence-paint.ts#svgPaint` mirrors for the style layer).
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return toSvgPaint(color, ColorMapper.IDENTITY);
-  throw new Error('ClassCastException: a padder colour is a simple or gradient colour');
+  return toSvgPaint(asDrawable(HColorSet.instance().getColorOrWhite(value)), ColorMapper.IDENTITY);
 }
 
 /**

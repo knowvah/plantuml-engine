@@ -30,6 +30,7 @@ import { Pragma } from '../../core/skin/Pragma.js';
 import { parseWithNewlines } from '../../core/klimt/creole/DisplayNewlines.js';
 import { CreoleParser } from '../../core/klimt/creole/legacy/CreoleParser.js';
 import { ClassifierBodyGeometry, ELEMENT_DEFAULT_LINE_THICKNESS } from './class-body-enhanced-geometry.js';
+import { resolveHyperlinkSpec, type HyperlinkSpec } from '../../core/hyperlink-font.js';
 import { memberBaseFont, type MemberRenderAtom } from './class-member-creole.js';
 import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
@@ -361,12 +362,15 @@ function appendUntitledSeparatorBlock(
  */
 function resolveNoteFontContext(theme: Theme): {
   fontSize: number;
-  fontSpec: { family: string; size: number };
+  fontSpec: { family: string; size: number } & HyperlinkSpec;
   font: FontConfiguration;
   maxWidth: number;
 } {
   const fontSize = theme.colors.elements?.['note']?.fontSize ?? NOTE_FONT_SIZE;
-  const fontSpec = { family: theme.fontFamily, size: fontSize };
+  const { noteCascadeHyperlinkColor: linkColor, noteCascadeHyperlinkUnderlineThickness: underline } =
+    theme.colors.graph;
+  const links = resolveHyperlinkSpec(theme, linkColor, underline);
+  const fontSpec = { family: theme.fontFamily, size: fontSize, ...links };
   const font = memberBaseFont(fontSpec, {});
   const maxWidth = theme.colors.graph.noteCascadeMaximumWidth ?? 0;
   return { fontSize, fontSpec, font, maxWidth };

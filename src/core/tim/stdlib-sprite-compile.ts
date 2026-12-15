@@ -27,8 +27,12 @@ import type { LineLocation } from './LineLocation.js';
 import { splitStdlibPath } from './stdlib-path.js';
 import type { StringLocated } from './StringLocated.js';
 
-/** How a raw stdlib line takes part in a compiled sprite. */
-export type StdlibSpriteLineShape = 'bitmap' | 'svg' | 'continuation';
+/**
+ * How a raw stdlib line takes part in a compiled sprite. `variables` heads an SVG sprite a procedure builds
+ * (`sprite $b##$name##Icon <svg ... fill="$linecolor">`): the compiler joins its lines and leaves it in the text
+ * (`SpmBuilder#hasVariables`, plantuml-stdlib `6a9993f7`).
+ */
+export type StdlibSpriteLineShape = 'bitmap' | 'svg' | 'variables' | 'continuation';
 
 /** `sprite <$>name [WxH/16] {` or `[WxH/16z] {`: a pixel block. A one-line `[WxH/16z] Ow0V...` is not one. */
 const RE_BITMAP_HEAD = /^sprite\s+\S+\s+\[\d+x\d+\/16z?\]\s*\{\s*$/u;
@@ -36,6 +40,8 @@ const RE_BITMAP_HEAD = /^sprite\s+\S+\s+\[\d+x\d+\/16z?\]\s*\{\s*$/u;
 const RE_SVG_HEAD = /^sprite\s+\S+\s+<svg/u;
 const SVG_CLOSE = '</svg>';
 const BITMAP_CLOSE = '}';
+/** The name token of a raw sprite line, its own leading `$` apart. */
+const RE_RAW_NAME = /^sprite\s+\$?(\S+)/u;
 /** The name token of an emitted sprite line. */
 const RE_EMITTED_NAME = /^sprite\s+(\$?)(\S+)/u;
 
@@ -49,6 +55,7 @@ const RE_EMITTED_NAME = /^sprite\s+(\$?)(\S+)/u;
 export const JAR_STDLIB_LINKS: Readonly<Record<string, string>> = {
   awslib: 'awslib14',
   bootstrap: 'bootstrap1.13.1',
+  gcp: 'gcp1',
   material: 'material2.1.19',
   material2: 'material2.1.19',
   material7: 'material7.4.47',
@@ -62,39 +69,46 @@ export const JAR_STDLIB_LINKS: Readonly<Record<string, string>> = {
 export function stdlibSpriteLineShapes(rawLines: readonly string[]): (StdlibSpriteLineShape | undefined)[] {
   const shapes: (StdlibSpriteLineShape | undefined)[] = [];
   let open: StdlibSpriteLineShape | undefined;
-  for (const raw of rawLines) {
+  for (const [i, raw] of rawLines.entries()) {
     if (open !== undefined) {
       shapes.push('continuation');
       if (closes(open, raw)) open = undefined;
       continue;
     }
-    const head = headShape(raw);
+    const head = headShape(rawLines, i);
     shapes.push(head);
     if (head !== undefined && !closes(head, raw)) open = head;
   }
   return shapes;
 }
 
-function headShape(raw: string): StdlibSpriteLineShape | undefined {
-  if (RE_BITMAP_HEAD.test(raw)) return 'bitmap';
-  return RE_SVG_HEAD.test(raw) ? 'svg' : undefined;
+function headShape(rawLines: readonly string[], i: number): StdlibSpriteLineShape | undefined {
+  const raw = rawLines[i] as string;
+  if (RE_BITMAP_HEAD.test(raw)) return nameHasVariables(raw) ? undefined : 'bitmap';
+  if (!RE_SVG_HEAD.test(raw)) return undefined;
+  return nameHasVariables(raw) || svgHasVariables(rawLines, i) ? 'variables' : 'svg';
+}
+
+/** @see SpmBuilder#nameHasVariables */
+function nameHasVariables(raw: string): boolean {
+  const name = RE_RAW_NAME.exec(raw)?.[1] ?? '';
+  return name.includes('$') || name.includes('##');
+}
+
+function svgHasVariables(rawLines: readonly string[], head: number): boolean {
+  const first = rawLines[head] as string;
+  if (first.slice(first.indexOf('<svg')).includes('$')) return true;
+  for (let i = head; !(rawLines[i] ?? SVG_CLOSE).includes(SVG_CLOSE); i++)
+    if (rawLines[i + 1]?.includes('$') === true) return true;
+  return false;
 }
 
 function closes(shape: StdlibSpriteLineShape, raw: string): boolean {
-  return shape === 'svg' ? raw.includes(SVG_CLOSE) : raw.trim() === BITMAP_CLOSE;
+  return shape === 'bitmap' ? raw.trim() === BITMAP_CLOSE : raw.includes(SVG_CLOSE);
 }
 
-/**
- * One compiled line. The name is read off the EMITTED line, because a stdlib
- * procedure substitutes it: `sprite $b##$name##Icon <svg` reaches the jar as
- * `sprite $bActivityIcon :edgy:edgy2:bActivityIcon`.
- */
-export function compileStdlibSpriteLine(
-  emitted: string,
-  shape: Exclude<StdlibSpriteLineShape, 'continuation'>,
-  lib: string,
-  path: string,
-): string {
+/** One compiled line. */
+export function compileStdlibSpriteLine(emitted: string, shape: 'bitmap' | 'svg', lib: string, path: string): string {
   const match = RE_EMITTED_NAME.exec(emitted);
   if (match === null) return emitted;
   const [, dollar, name] = match;
@@ -135,16 +149,23 @@ export function markStdlibSprites(lines: readonly StringLocated[], fullname: str
 
 /**
  * The TIM result list as `BlockUml#data` holds it: a marked head compiled, its
- * marked continuations gone.
+ * marked continuations gone, or joined to a head with variables.
+ * @see SpmBuilder#readMultilineSvg
  */
 export function foldStdlibSprites(lines: readonly StringLocated[]): string[] {
   const data: string[] = [];
+  let joining = false;
   for (const line of lines) {
     const location = line.getLocation();
     const mark = location === undefined ? undefined : SPRITE_MARKS.get(location);
+    if (mark?.shape === 'continuation') {
+      if (joining) data[data.length - 1] += line.getString().trim();
+      continue;
+    }
+    joining = mark?.shape === 'variables';
     if (mark === undefined) data.push(line.getString());
-    else if (mark.shape !== 'continuation')
-      data.push(compileStdlibSpriteLine(line.getString(), mark.shape, mark.lib, mark.path));
+    else if (mark.shape === 'variables') data.push(line.getString().trim());
+    else data.push(compileStdlibSpriteLine(line.getString(), mark.shape, mark.lib, mark.path));
   }
   return data;
 }

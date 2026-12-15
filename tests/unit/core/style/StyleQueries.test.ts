@@ -13,7 +13,7 @@ import type { SName } from '../../../../src/core/style/SName.js';
 import { StyleQueries } from '../../../../src/core/style/StyleQueries.js';
 import { StyleQuery } from '../../../../src/core/style/StyleQuery.js';
 
-const JAVA_MEMBER_COUNT = 170;
+const JAVA_MEMBER_COUNT = 171;
 const LINE =
   /^\d+:public static final StyleQuery (\w+) = (?:StyleQuery\.of3|(\w+)\.add)\((SName\.\w+(?:, SName\.\w+)*)\);$/;
 

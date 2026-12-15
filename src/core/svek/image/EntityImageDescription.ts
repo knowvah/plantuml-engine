@@ -359,12 +359,11 @@ export class EntityImageDescription {
       .withShadow(params.paint.deltaShadow)
       .withCorner(params.paint.roundCorner, params.paint.diagonalCorner);
 
-    // cdd3-T28 (E3-14): `name = BodyFactory.create2(..., codeDisplay, ...)`
-    // over `entity.getName()` (`labels.codeName`, java:180,198-199) -- see
-    // `buildEntityName`.
+    // `name = BodyFactory.create2(..., titleInTab ? entity.getDisplay() :
+    // codeDisplay, ...)` (java:202-214) -- see `buildEntityName`.
     this.name = buildEntityName(
       this.symbol,
-      params.labels.codeName,
+      params.labels,
       params.paint,
       params.atomImageResolverFor?.(params.paint.fontTitle),
       params.emojiArtwork,

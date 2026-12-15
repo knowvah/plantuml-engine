@@ -1,0 +1,5 @@
+@startuml
+group g
+:a;
+end	group
+@enduml

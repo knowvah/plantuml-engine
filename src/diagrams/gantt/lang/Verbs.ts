@@ -28,6 +28,9 @@ export class Verbs {
   static ends = new Verbs(new UBrexLeaf('ends'));
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/lang/Verbs.java:57 */
   static happens = new Verbs(new UBrexLeaf('happens'));
+  /** "happens" with nothing after it: a verb phrase cannot have an empty complement, so the "s" is the whole
+   *  complement (`ComplementHappensAlone`). @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/lang/Verbs.java:58-60 */
+  static happensAlone = new Verbs(new UBrexLeaf('happen'));
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/lang/Verbs.java:58 */
   static is = new Verbs(new UBrexLeaf('is'));
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/lang/Verbs.java:59 */

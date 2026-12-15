@@ -28,7 +28,7 @@ import type { DotData } from '../dot/DotData.js';
 import { USymbolHexagon } from '../decoration/symbol/USymbolHexagon.js';
 import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
-import { IllegalStateException, UnsupportedOperationException } from '../real/AbstractReal.js';
+import { IllegalStateException } from '../real/AbstractReal.js';
 import { createClusterHeader } from './ClusterHeader.js';
 import type { ClusterManager } from './ClusterManager.js';
 import { getStyleName } from './diagram-type-style-name.js';
@@ -260,17 +260,12 @@ export class GraphvizImageBuilder {
   }
 
   /**
-   * A cluster: its own leaves first, then its sub-groups. An INNER_ACTIVITY inside an INNER_ACTIVITY reaches here as
-   * a group: the jar's `Cluster#getStyle` crashes on `Entity#checkGroup` (`UnsupportedOperationException`, an error
-   * page, Entity.java:358-361, Cluster.java:390-391), mirrored as an error. Every other type opens a cluster.
+   * A cluster: its own leaves first, then its sub-groups. An INNER_ACTIVITY inside an INNER_ACTIVITY is printed here
+   * too, before its own layout turns it into a leaf; `SvekResult#drawU` then has no frame for it.
    * @see GraphvizImageBuilder.java:434-445
    */
   private printGroup(stringBounder: StringBounder, g: Entity): void {
     if (g.getGroupType() === GroupType.CONCURRENT_STATE) return;
-    if (g.getGroupType() === GroupType.INNER_ACTIVITY)
-      throw new UnsupportedOperationException(
-        `UnsupportedOperationException: group type ${String(g.getGroupType())} drawn as a cluster`,
-      );
 
     const { diagramType, skinParam } = this.edgeContext;
     const clusterHeader = createClusterHeader(

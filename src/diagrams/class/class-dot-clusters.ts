@@ -15,7 +15,9 @@ import type { DotInputCluster, DotInputNode } from '../../core/graph-layout.js';
 import { clusterWrapperLevel } from './class-cluster-levels.js';
 import { namespaceTitleTableDimsFor } from './class-namespace-title-table.js';
 import { buildClusterHeaderStereo } from './class-cluster-header.js';
-import { clusterPortRanks, type ClassPortRank } from './class-entity-port.js';
+import { clusterPortRanks, entityPortRank } from './class-entity-port.js';
+import type { DotInputPortRank } from '../../core/graph-layout-cluster.types.js';
+import type { PortoutContentCluster } from '../../core/svek/PortoutRanking.js';
 
 /**
  * The set of namespace ids that must emit a cluster: any namespace whose
@@ -71,6 +73,20 @@ function clusterMemberPrintOrder(ns: Namespace, ast: ClassDiagramAST): string[] 
   return [...leafs, ...groups];
 }
 
+/** The subtree of `ns` as `PortoutRanking#collectContentNodes` walks it (`PortoutRanking.java:133-145`). A packed
+ *  child is still a `Cluster` there, so this walks the namespaces, not the kept clusters. */
+function contentClusterOf(ns: Namespace, ast: ClassDiagramAST): PortoutContentCluster {
+  const byId = new Map(ast.classifiers.map((c) => [c.id, c] as const));
+  const isNormal = (id: string): boolean => {
+    const classifier = byId.get(id);
+    return classifier === undefined || entityPortRank(classifier) === undefined;
+  };
+  return {
+    nodes: clusterMemberPrintOrder(ns, ast).map((id) => ({ id, normal: isNormal(id) })),
+    children: ast.namespaces.filter((child) => child.parentId === ns.id).map((child) => contentClusterOf(child, ast)),
+  };
+}
+
 /**
  * cdd6-T3d (bonaco-71-xefu608): `ClusterDotString`'s `hasPort()` branch for
  * a cluster whose direct members include PORTIN/PORTOUT leaves.
@@ -88,7 +104,7 @@ function clusterMemberPrintOrder(ns: Namespace, ast: ClassDiagramAST): string[] 
 function applyPortBranch(
   cluster: DotInputCluster,
   ns: Namespace,
-  portRanks: ClassPortRank[],
+  portRanks: DotInputPortRank[],
   anchor: { anchorId: string | undefined; dims: { width: number; height: number } | undefined },
 ): DotInputNode {
   const portAnchorId = anchor.anchorId ?? `zaent-${ns.id}`;
@@ -155,7 +171,7 @@ export function buildDotClusters(
     // `<TABLE ... WIDTH="3" HEIGHT="9">`, exactly as for `package " "`.
     // `Namespace.display` is never null in this port.
     const isLabel = true;
-    const portRanks = clusterPortRanks(members, ast);
+    const portRanks = clusterPortRanks(members, ast, () => contentClusterOf(ns, ast));
     if (portRanks.length > 0) {
       const dims = isLabel ? namespaceTitleTableDimsFor(ns, theme, measurer, header) : undefined;
       portAnchorNodes.push(applyPortBranch(cluster, ns, portRanks, { anchorId, dims }));

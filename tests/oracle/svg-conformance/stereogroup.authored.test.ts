@@ -51,6 +51,9 @@ const ZERO: readonly string[] = [
   // 2026-11-28 sie T18 (orchestrator probe): a style list with no BackGroundColor on `if` and `fork` fills black,
   // as the jar (`Colors#applyStyle` always adds BACK, Colors.java:221-236; ValueNull.java:87-89).
   'probe_if_fork_backless_inner',
+  // 1b659af4e re-pin (2026-12-14, #309): the jar resolves `<<#automatic>>` against the box background instead of
+  // crashing (upstream 7b14a90cf89), and so does the port.
+  'probe_label_automatic',
 ];
 
 /** Row -> the diff count it may not exceed, and the mechanism that holds it. */
@@ -58,11 +61,6 @@ const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason
   // `<<#zzblue>>`: `Colors.parse` reads a bare label with the throwing `HColorSet#getColor` (Colors.java:103), and
   // `SingleLineCommand2.java:178-180` answers `badColor()`, an error page. We paint the unknown colour neutral grey by
   // the maintainer's 2026-11-04 ruling (DIVERGENCES.md "We draw where the jar errors", `colorOrNeutral`): residual.
-  probe_label_automatic: {
-    maxDiffs: 9,
-    reason:
-      'residual: the jar crashes (UnsupportedOperationException: HColorAutomagic) on `<<#automatic>>`; we draw, as the pre-T18 reader did',
-  },
   probe_label_scheme: {
     maxDiffs: 28,
     reason:

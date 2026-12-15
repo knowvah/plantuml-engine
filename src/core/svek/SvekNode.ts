@@ -85,15 +85,9 @@ const SHIELDABLE: ReadonlySet<ShapeType> = new Set([
   ShapeType.RECTANGLE_WITH_CIRCLE_INSIDE,
 ]);
 
-/**
- * `appendLabelHtmlSpecialForPort`: a label wider than this takes the HTML table, padded by the label less this and
- * floored at {@link MIN_PORT_PAD}; a narrower one, the plain rect. The jar's pin (`oracle/pin.json`, `b066ee08c31`
- * `SvekNode.java:180-186`) has the gate; upstream `3ab290b8c93` (#1236) removed it after the pin.
- */
-// Code review: SvekNode.ts mixes Java line numbers from oracle pin b066ee08c31 (port-label gate) with working-tree
-// numbers elsewhere. Revisit if oracle/pin.json advances past 3ab290b8c93; drop the gate and re-point all cites then.
+/** A port's table is padded by its label's width less this, floored at {@link MIN_PORT_PAD}. @see SvekNode.java:204-207 */
 const PORT_LABEL_INSET = 40;
-/** @see SvekNode.java:190-191 (at the pin) */
+/** @see SvekNode.java:210-211 */
 const MIN_PORT_PAD = 10;
 
 /** `drawKals`' order. @see SvekNode.java:438-441 */
@@ -218,14 +212,13 @@ export class SvekNode {
     return this.image.getMaxWidthFromLabelForEntryExit(stringBounder);
   }
 
-  /** @see SvekNode.java:180-186 (at the pin, {@link PORT_LABEL_INSET}) */
+  /** @see SvekNode.java:204-207 */
   private appendLabelHtmlSpecialForPort(stringBounder: StringBounder): DotInputNode {
     const width2 = Math.trunc(this.getMaxWidthFromLabelForEntryExit(stringBounder));
-    if (width2 > PORT_LABEL_INSET) return this.appendLabelHtmlSpecialForPortHtml(width2 - PORT_LABEL_INSET);
-    return this.appendLabelHtmlSpecialForPortBasic();
+    return this.appendLabelHtmlSpecialForPortHtml(width2 - PORT_LABEL_INSET);
   }
 
-  /** `PORT="P"` cell between two blank rows `fullWidth` wide. @see SvekNode.java:189-205 (at the pin) */
+  /** `PORT="P"` cell between two blank rows `fullWidth` wide. @see SvekNode.java:209-228 */
   private appendLabelHtmlSpecialForPortHtml(width: number): DotInputNode {
     const fullWidth = Math.max(width, MIN_PORT_PAD);
     return {
@@ -236,11 +229,6 @@ export class SvekNode {
       isPort: true,
       portPad: fullWidth,
     };
-  }
-
-  /** `shape=rect,label=""` at the image's size. @see SvekNode.java:207-220 (at the pin) */
-  private appendLabelHtmlSpecialForPortBasic(): DotInputNode {
-    return { id: this.uid, width: this.getWidth(), height: this.getHeight(), shape: 'rect' };
   }
 
   /** @see SvekNode.java:215-224 */

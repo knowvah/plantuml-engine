@@ -7,6 +7,7 @@
  * move (`buildBadgeCharFields` extracted verbatim from
  * `computeHeaderNameGeo`'s G2 N26 inline block).
  */
+import type { HyperlinkSpec } from '../../core/hyperlink-font.js';
 import type { Classifier } from './ast.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
@@ -290,7 +291,7 @@ export interface HeaderLineMetricsOptions {
  *  `buildHeaderRows` (the sole caller) already expects. */
 export function buildHeaderLineMetrics(
   headerLines: readonly string[],
-  headerFont: { family: string; size: number; bold: boolean; italic: boolean; hyperlinkColor?: string },
+  headerFont: { family: string; size: number; bold: boolean; italic: boolean } & HyperlinkSpec,
   measurer: StringMeasurer,
   options: HeaderLineMetricsOptions,
 ): HeaderLineMetrics {
@@ -322,6 +323,9 @@ export function buildHeaderLineMetrics(
       bold: headerFont.bold,
       italic: headerFont.italic,
       ...(headerFont.hyperlinkColor === undefined ? {} : { hyperlinkColor: headerFont.hyperlinkColor }),
+      ...(headerFont.hyperlinkUnderlineThickness === undefined
+        ? {}
+        : { hyperlinkUnderlineThickness: headerFont.hyperlinkUnderlineThickness }),
     },
     { isAbstract: headerItalic },
   );

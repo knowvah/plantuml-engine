@@ -38,6 +38,15 @@ const LABEL_DX = 5;
 const LABEL_FONT_SIZE = 12;
 /** A link's default start, as `getAbsolutePosition` arguments. @see WBlock.java:297, :310 */
 const FULL = '100%';
+
+/**
+ * Each leading blank, or each run of four spaces, is one level: a line indented deeper than the components declared
+ * so far has no component to go into.
+ * @see WBlock.java (`tooDeep`)
+ */
+function tooDeep(): CommandExecutionResult {
+  return CommandExecutionResult.error('Indentation too deep: no enclosing component at this level');
+}
 const FIVE = '5';
 
 export class WBlock {
@@ -122,8 +131,7 @@ export class WBlock {
       this.addedToCursor = undefined;
       return CommandExecutionResult.ok();
     }
-    // `getLastChild().newColumn(...)`: a `NullPointerException` when there is no child (wrp D5).
-    return this.getLastChild()!.newColumn(level - 1);
+    return this.getLastChild()?.newColumn(level - 1) ?? tooDeep();
   }
 
   /** @see WBlock.java:171-178 */
@@ -133,8 +141,7 @@ export class WBlock {
       this.addedToCursor = undefined;
       return CommandExecutionResult.ok();
     }
-    // A `NullPointerException` when there is no child (wrp D5).
-    return this.getLastChild()!.wgoto(level - 1, x, y);
+    return this.getLastChild()?.wgoto(level - 1, x, y) ?? tooDeep();
   }
 
   /** `addedToCursor` stays: the height still owed is added on the next position. @see WBlock.java:180-186 */
@@ -143,8 +150,7 @@ export class WBlock {
       this.cursor = this.cursor.compose(new UTranslate(x, y));
       return CommandExecutionResult.ok();
     }
-    // A `NullPointerException` when there is no child (wrp D5).
-    return this.getLastChild()!.wmove(level - 1, x, y);
+    return this.getLastChild()?.wmove(level - 1, x, y) ?? tooDeep();
   }
 
   /**
@@ -163,8 +169,7 @@ export class WBlock {
       this.cursor = this.cursor.compose(UTranslate.dy(print.getHeight(stringBounder)));
       return CommandExecutionResult.ok();
     }
-    // A `NullPointerException` when there is no child (wrp D5).
-    return this.getLastChild()!.print(stringBounder, skinParam, level - 1, text);
+    return this.getLastChild()?.print(stringBounder, skinParam, level - 1, text) ?? tooDeep();
   }
 
   /**
@@ -192,8 +197,7 @@ export class WBlock {
       return CommandExecutionResult.ok();
     }
 
-    // `last.addBlock(...)`: a `NullPointerException` when there is no child (wrp D5).
-    return this.getLastChild()!.addBlock(level - 1, name, width, height, color);
+    return this.getLastChild()?.addBlock(level - 1, name, width, height, color) ?? tooDeep();
   }
 
   /** The height of the block last added is owed until the next position is asked for. @see WBlock.java:221-228 */

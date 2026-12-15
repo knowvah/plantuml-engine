@@ -22,26 +22,26 @@ const endFontPattern = '\\</font\\>|\\</color\\>|\\</size\\>|\\</text\\>';
 const endSupSub = '\\</sup\\>|\\</sub\\>';
 /** @see Splitter.java:51 */
 const fontPattern =
-  '\\<font(\\s+size[%s]*=[%s]*[%g]?\\d+[%g]?|[%s]+color[%s]*=\\s*[%g]?(#[0-9a-fA-F]{1,6}|\\w+)[%g]?)+[%s]*\\>';
+  '\\<font([%s]+size[%s]*=[%s]*[%g]?\\d+[%g]?|[%s]+color[%s]*=[%s]*[%g]?(#[0-9a-fA-F]{1,6}|\\w+)[%g]?)+[%s]*\\>';
 /** @see Splitter.java:52 */
-const fontColorPattern = '\\<color[\\s:]+(#[0-9a-fA-F]{1,6}|#?\\w+)[%s]*\\>';
+const fontColorPattern = '\\<color[%s:]+(#[0-9a-fA-F]{1,6}|#?\\w+)[%s]*\\>';
 /** @see Splitter.java:53 */
-const fontSizePattern = '\\<size[\\s:]+(\\d+)[%s]*\\>';
+const fontSizePattern = '\\<size[%s:]+(\\d+)[%s]*\\>';
 /** @see Splitter.java:54 */
 const fontSup = '\\<sup\\>';
 /** @see Splitter.java:55 */
 const fontSub = '\\<sub\\>';
 /** @see Splitter.java:56 */
-const qrcodePattern = '\\<qrcode[\\s:]+([^>{}]+)' + '(\\{scale=(?:[0-9.]+)\\})?' + '\\>';
+const qrcodePattern = '\\<qrcode[%s:]+([^>{}]+)' + '(\\{scale=(?:[0-9.]+)\\})?' + '\\>';
 /** @see Splitter.java:57 */
 const imgPattern =
-  '\\<img\\s+(src[%s]*=[%s]*[%q%g]?[^\\s%g>]+[%q%g]?[%s]*|vspace\\s*=\\s*[%q%g]?\\d+[%q%g]?\\s*|valign[%s]*=[%s]*[%q%g]?(top|middle|bottom)[%q%g]?[%s]*)+\\>';
+  '\\<img[%s]+(src[%s]*=[%s]*[%q%g]?[^%s%g>]+[%q%g]?[%s]*|vspace[%s]*=[%s]*[%q%g]?\\d+[%q%g]?[%s]*|valign[%s]*=[%s]*[%q%g]?(top|middle|bottom)[%q%g]?[%s]*)+\\>';
 /** @see Splitter.java:58 */
-const imgPatternNoSrcColon = '\\<img[\\s:]+([^>{}]+)' + '(\\{scale=(?:[0-9.]+)\\})?' + '\\>';
+const imgPatternNoSrcColon = '\\<img[%s:]+([^>{}]+)' + '(\\{scale=(?:[0-9.]+)\\})?' + '\\>';
 /** @see Splitter.java:59 */
-const fontFamilyPattern = '\\<font[\\s:]+([^>]+)/?\\>';
+const fontFamilyPattern = '\\<font[%s:]+([^>]+)/?\\>';
 /** @see Splitter.java:60 */
-const svgAttributePattern = '\\<text[\\s:]+([^>]+)/?\\>';
+const svgAttributePattern = '\\<text[%s:]+([^>]+)/?\\>';
 /** @see Splitter.java:79 */
 const linkPattern = '\\[\\[([^\\[\\]]+)\\]\\]';
 

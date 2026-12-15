@@ -223,7 +223,7 @@ export const RE_GROUP_OPEN = new RegExp(
 export const RE_CLOSE_GROUP = /^\}$/;
 
 /** `end group` / `endgroup` / `group end` / `groupend` -- the legacy
- *  closer (`"end ?group|group ?end"`, single OPTIONAL space each).
+ *  closer (`"end[%s]?group|group[%s]?end"`, single OPTIONAL blank each).
  * @see net/sourceforge/plantuml/activitydiagram3/command/CommandCloseGroupLegacy3.java:56-63
  */
 export const RE_CLOSE_GROUP_LEGACY = /^(?:end\s?group|group\s?end)$/i;

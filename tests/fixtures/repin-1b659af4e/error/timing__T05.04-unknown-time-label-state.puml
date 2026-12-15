@@ -1,0 +1,9 @@
+@startuml
+binary "B" as B
+@0
+B is low
+@50
+B is high
+@B
+:nope+5 is low
+@enduml

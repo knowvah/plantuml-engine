@@ -313,8 +313,8 @@ describe('WBSDiagram.getSmartLevel (WBSDiagram.java:187-208)', () => {
     expect(() => d.getSmartLevel(' **')).toThrow('NullPointerException');
   });
 
-  it('throws UnsupportedOperationException when no arm matches', () => {
-    expect(() => rooted('*').getSmartLevel(' +-')).toThrow('UnsupportedOperationException: type=< +->[*]');
+  it('counts the markers alone when indented otherwise than the first item (WBSDiagram.java:209-211)', () => {
+    expect(rooted('*').getSmartLevel(' +-')).toBe(1);
   });
 });
 

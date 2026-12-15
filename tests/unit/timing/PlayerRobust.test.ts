@@ -96,8 +96,8 @@ describe('PlayerRobust (jar fragments)', () => {
     p.setState(tick('10'), undefined, Colors.parse('#lightblue', set, ColorType.BACK), 'A', 'B');
     const rects = drawRight(p, 0, 0).filter((e) => e.startsWith('<rect'));
     expect(rects).toEqual([
-      '<rect x="0" y="10" width="50" height="20" fill="#E2E2F0" style="stroke:#006400;stroke-width:2;"/>',
-      '<rect x="50" y="10" width="50" height="20" fill="#ADD8E6" style="stroke:#006400;stroke-width:2;"/>',
+      '<rect x="0" y="10" width="50" height="20" fill="#E2E2F0" style="stroke:#006400;stroke-width:1.5;"/>',
+      '<rect x="50" y="10" width="50" height="20" fill="#ADD8E6" style="stroke:#006400;stroke-width:1.5;"/>',
     ]);
   });
 
@@ -208,7 +208,7 @@ describe('PanelsRobust with a hidden last change (java:239-245)', () => {
     p.setState(tick('0'), undefined, NO_COLORS, 'A');
     p.setState(tick('10'), undefined, NO_COLORS, '{hidden}');
     expect(drawRight(p, 0, 0)).toEqual([
-      '<line x1="0" y1="10" x2="50" y2="10" style="stroke:#006400;stroke-width:2;"/>',
+      '<line x1="0" y1="10" x2="50" y2="10" style="stroke:#006400;stroke-width:1.5;"/>',
     ]);
   });
 });

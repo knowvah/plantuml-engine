@@ -56,6 +56,12 @@ the decoration minutes) and score the error-page residual 5; the cached
 `kicizi-84-lexu138` (`charlie`) left `ratchet.json` for a `status: "error"`
 row in `diff-baseline.json`.
 
+Re-pin to 1b659af4e (2026-12-14): upstream removed the dedication and donors
+pages, so the authored rows `cov-dedication-boundaries`,
+`cov-dedication-nothing-punctuated` and `donors` are the jar's sequence Syntax
+Error? page, and the cached `kavama-92-noro949` left `ratchet.json` the same
+way as `kicizi-84-lexu138`.
+
 Regenerate the manifest from a fresh measurement (topics and mechanisms are in
 the tool; it refuses a nonzero row without a reason):
 

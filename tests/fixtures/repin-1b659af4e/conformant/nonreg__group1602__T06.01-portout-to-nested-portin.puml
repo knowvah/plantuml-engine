@@ -1,0 +1,12 @@
+@startuml
+' The outer portout P links back into a port of a nested
+' port-only cluster: P must still sit on the bottom edge of A
+component A {
+  component C {
+    portin q
+    portout r
+  }
+  portout P
+  P --> q
+}
+@enduml

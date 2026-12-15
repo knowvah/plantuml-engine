@@ -12,7 +12,7 @@
  * `diagramType: undefined`: the jar's error/Welcome/Unsupported pages carry
  * no `data-diagram-type` root attribute.
  *
- * The time-based decorations are not drawn: see {@link renderPSystemError}.
+ * The time-based messages are not drawn: see {@link renderPSystemError}.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/error/PSystemError.java#getTextBlock
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/GraphicStrings.java
@@ -20,7 +20,7 @@
 
 import type { StringMeasurer } from '../measurer.js';
 import { ARECIBO_IMAGE } from './arecibo-image.js';
-import { imageBlock, mergeLR, mergeTB, renderErrorBlock } from './error-block.js';
+import { imageBlock, mergeLR, mergeTB, renderErrorBlock, withMargin } from './error-block.js';
 import type { ErrorBlock } from './error-block.js';
 import { errorPageBlock } from './error-page-exact.js';
 import { blackOnWhite } from './graphic-strings.js';
@@ -50,8 +50,13 @@ export function setErrorPageObserver(fn: ((system: PSystemError) => void) | unde
 /** Welcome block placement on an error page (`PSystemError.java:255-258`). */
 const WELCOME_ON_ERROR: GraphicPosition = 'BACKGROUND_CORNER_TOP_RIGHT';
 
-/** `getSource().containsIgnoreCase("arecibo")` (`PSystemError.java:230`). */
+/** `source-contains: arecibo`, the one rule of upstream's
+ *  `src/main/resources/net/sourceforge/plantuml/error/messages.yaml` that the
+ *  source rather than the clock selects (`MessageRule.java#matches`). */
 const ARECIBO = 'arecibo';
+
+/** `TextBlockUtils.withMargin(result, 1, 1)` (`MessageRenderer.java#render`). */
+const MESSAGE_MARGIN = 1;
 
 /**
  * Render the error diagram (`PSystemError#getTextBlock`,
@@ -59,14 +64,12 @@ const ARECIBO = 'arecibo';
  * a source of fewer than 5 lines, and the Arecibo image to the right when
  * the source mentions it.
  *
- * Upstream picks ONE decoration from the clock first --
- * `System.currentTimeMillis() / 60000L % 60`: a Patreon banner at minutes
- * 1/8/13/55, Liberapay at 15, a dedication at 30/39/48 -- and reaches the
- * Arecibo branch only on the other 52 minutes (`:221-231`). `src/` reads no
- * clock, and the oracle jar has no deterministic switch for it
- * (`PSystemError.disableTimeBasedErrorDecorations()` exists, `:87-89`, but
- * nothing calls it); this draws what the jar draws on those 52 minutes,
- * which is what every cached error-page golden shows.
+ * Upstream picks ONE message, the first matching rule of `messages.yaml`
+ * (`MessageSelector.java#select`): a GitHub Sponsors banner every tenth
+ * minute, Patreon at minutes 1/8/13/55, Liberapay at 15, and the Arecibo rule
+ * only on the other 49 minutes. `src/` reads no clock, and only a licence or
+ * Vega mode silences the clock rules; this draws what the jar draws on those
+ * 49 minutes, which is what every cached error-page golden shows.
  */
 export function renderPSystemError(system: PSystemError, measurer: StringMeasurer): string {
   errorPageObserver?.(system);
@@ -75,7 +78,8 @@ export function renderPSystemError(system: PSystemError, measurer: StringMeasure
     const welcome = new PSystemWelcome(WELCOME_ON_ERROR);
     result = mergeTB(welcomeBlock(welcome, measurer), result);
   }
-  if (system.containsIgnoreCase(ARECIBO)) result = mergeLR(result, imageBlock(ARECIBO_IMAGE));
+  if (system.containsIgnoreCase(ARECIBO))
+    result = mergeLR(result, withMargin(imageBlock(ARECIBO_IMAGE), MESSAGE_MARGIN));
   return renderErrorBlock(result);
 }
 

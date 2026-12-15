@@ -22814,12 +22814,11 @@
       "tree": "dot-cache",
       "type": "state",
       "slug": "cagego-53-vemo516",
-      "jarType": "NONE",
-      "jarErrored": true,
-      "ourType": "NONE",
-      "status": "jar-error",
-      "measuredAt": "2026-08-23",
-      "measuredAgainstCommit": "291dfcfd"
+      "jarType": "STATE",
+      "ourType": "STATE",
+      "status": "agree",
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "tree": "dot-cache",
@@ -47792,8 +47791,8 @@
       "jarType": "NONE",
       "ourType": "NONE",
       "status": "agree",
-      "measuredAt": "2026-10-14",
-      "measuredAgainstCommit": "e908d335"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "tree": "dot-cache",
@@ -68774,8 +68773,8 @@
       "jarType": "NONE",
       "ourType": "NONE",
       "status": "agree",
-      "measuredAt": "2026-10-14",
-      "measuredAgainstCommit": "e908d335"
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     },
     {
       "tree": "goldens",
@@ -115834,6 +115833,16 @@
       "status": "agree",
       "measuredAt": "2026-12-09",
       "measuredAgainstCommit": "152008638"
+    },
+    {
+      "tree": "goldens",
+      "type": "svg-description",
+      "slug": "usecase/fepuvo-06-rugi981",
+      "jarType": "DESCRIPTION",
+      "ourType": "DESCRIPTION",
+      "status": "agree",
+      "measuredAt": "2026-12-14",
+      "measuredAgainstCommit": "755db4e7a"
     }
   ]
 }

@@ -11,8 +11,6 @@ import { ColorType } from '../../core/abel/ColorType.js';
 import type { Direction } from '../../core/abel/Direction.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { AbstractCommonUGraphic } from '../../core/klimt/AbstractCommonUGraphic.js';
-import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import type { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -32,6 +30,8 @@ import { Fork } from './Fork.js';
 import type { SkinParam } from './wbs-skin-param.js';
 import { WBSLink } from './WBSLink.js';
 import { WElement, type WElementDecoration } from './WElement.js';
+import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 
 /** `ug.apply(new UTranslate(10, 10))`. @see WBSDiagram.java:101 */
 const DRAW_OFFSET = 10;
@@ -42,14 +42,14 @@ const NO_STYLE_AVAILABLE = 'General failure: no style available.';
 
 /**
  * `patternStereotype` — `Pattern2.cmpile` (CASE_INSENSITIVE,
- * regex/Pattern2.java:114) matched with `matches()` (whole string). Java's
- * `\s` is the ASCII class `[ \t\n\x0B\f\r]` and its `.` excludes the line
+ * regex/Pattern2.java:114) matched with `matches()` (whole string). `%s` is
+ * Java's ASCII `\s` and U+00A0, and its `.` excludes the line
  * terminators `\n \r \u0085 \u2028 \u2029` (Pattern javadoc), transcribed
  * literally.
  * @see WBSDiagram.java:143
  */
 export const patternStereotype =
-  /^[ \t\n\x0B\f\r]*([^\n\r\u0085\u2028\u2029]*?)[ \t\n\x0B\f\r]*(<<[ \t\n\x0B\f\r]*([^\n\r\u0085\u2028\u2029]*)[ \t\n\x0B\f\r]*>>)[ \t\n\x0B\f\r]*$/i;
+  /^[ \t\n\x0B\f\r\u00A0]*([^\n\r\u0085\u2028\u2029]*?)[ \t\n\x0B\f\r\u00A0]*(<<[ \t\n\x0B\f\r\u00A0]*([^\n\r\u0085\u2028\u2029]*)[ \t\n\x0B\f\r\u00A0]*>>)[ \t\n\x0B\f\r\u00A0]*$/i;
 
 /**
  * The string `addIdea` overload's per-node inputs (`backColor`, `label`,
@@ -232,29 +232,32 @@ export class WBSDiagram extends TitledDiagram implements TextBlock {
   }
 
   /**
-   * Org-mode's indentation-to-depth resolver. While there is no root every
-   * call answers 0 and remembers its `type` as `first`. The final `throw` is
-   * upstream's uncaught `UnsupportedOperationException` (the
-   * `MindMapDiagram.getSmartLevel` precedent: a crash, not a refusal).
-   * @see WBSDiagram.java:187-208
+   * The level a marker stands for, from its length against the first marker's (`first`): the first call answers 0 and
+   * remembers its marker. A marker indented otherwise than the first item is levelled by the marker alone (upstream
+   * 6ffd08d89 and 268fef20a, #3036; it used to throw).
+   * @see WBSDiagram.java:187-213 (upstream 1b659af4e)
    */
   getSmartLevel(type: string): number {
+    // Replace tabs (and non-breaking spaces, accepted by %s in the commands) before keeping the first marker too, or an
+    // indented first item never matches the markers compared with it below
+    const t = type.replaceAll('\t', ' ').replaceAll('\u00A0', ' ');
     if (this.root === undefined) {
-      this.first = type;
+      this.first = t;
       return 0;
     }
-    type = type.replaceAll('\t', ' ');
-    if (!type.includes(' ')) return type.length - 1;
+    if (!t.includes(' ')) return t.length - 1;
 
     const first = requireFirst(this.first);
 
-    if (type.endsWith(first)) return type.length - first.length;
+    if (t.endsWith(first)) return t.length - first.length;
 
-    if (type.trim().length === 1) return type.length - 1;
+    if (t.trim().length === 1) return t.length - 1;
 
-    if (type.startsWith(first)) return type.length - first.length;
+    if (t.startsWith(first)) return t.length - first.length;
 
-    throw new Error(`UnsupportedOperationException: type=<${type}>[${first}]`);
+    // Indented otherwise than the first item ("  *" then " **"): the markers alone give the level, as for an item that
+    // is not indented
+    return t.trim().length - 1;
   }
 
   /**
@@ -335,9 +338,8 @@ export class WBSDiagram extends TitledDiagram implements TextBlock {
  * style layer's `HColorSimple`/`HColorGradient` (the `Style.ts#foregroundOf`
  * precedent). Java's cast otherwise.
  */
-function linkColor(color: HColor): HColorSimple | HColorGradient {
-  if (color instanceof HColorSimple || color instanceof HColorGradient) return color;
-  throw new Error('ClassCastException: link colour is not an HColorSimple');
+function linkColor(color: HColor): HColorOrPaint {
+  return asDrawable(color);
 }
 
 /** `type.endsWith(first)` on a `null` `first` (no `getSmartLevel` call

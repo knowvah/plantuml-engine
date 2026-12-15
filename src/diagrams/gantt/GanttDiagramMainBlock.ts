@@ -2,7 +2,8 @@ import { Back } from '../../core/klimt/Back.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
-import type { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
+import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -29,8 +30,9 @@ import type { TimeScale } from './timescale/TimeScale.js';
  * `HColor#isTransparent` (HColor.java:137); a gradient answers for its first colour.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorLinearGradient.java:341-343
  */
-function isTransparent(color: HColorSimple | HColorGradient): boolean {
-  return color instanceof HColorGradient ? color.getColor1().isTransparent() : color.isTransparent();
+function isTransparent(color: HColorOrPaint): boolean {
+  if (color instanceof HColorGradient) return color.getColor1().isTransparent();
+  return color instanceof HColorSimple && color.isTransparent();
 }
 
 /** `margin` of `calculateDimensionSlow`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/gantt/GanttDiagramMainBlock.java:153 */
