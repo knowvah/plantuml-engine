@@ -454,7 +454,7 @@ describe('SvgNanoParser#drawText (T8, acceptance criterion 6)', () => {
     expect(utext.getFontConfiguration().size).toBe(14);
   });
 
-  it("falls back to white when no fill= is present anywhere (getColorOrWhite's undefined-code branch)", () => {
+  it('no fill on the text, its groups or its style: black, the default of SVG (SvgNanoParser.java:310)', () => {
     const svg = `<svg viewBox="0 0 32 32">\n  <text x="0" y="0" font-size="10">NoFill</text>\n</svg>`;
 
     const parser = new SvgNanoParser(svg);
@@ -462,7 +462,34 @@ describe('SvgNanoParser#drawText (T8, acceptance criterion 6)', () => {
     parser.drawU(ug, 1, undefined, undefined);
 
     const utext = ug.drawn[0] as UText;
+    expect(utext.getFontConfiguration().color).toBe('#000000');
+  });
+
+  it("an unparsable fill= falls back to white (getColorOrWhite's unparsable branch)", () => {
+    const svg = `<svg viewBox="0 0 32 32">\n  <text x="0" y="0" font-size="10" fill="notacolor">Bad</text>\n</svg>`;
+
+    const parser = new SvgNanoParser(svg);
+    const ug = new FakeUGraphic();
+    parser.drawU(ug, 1, undefined, undefined);
+
+    const utext = ug.drawn[0] as UText;
     expect(utext.getFontConfiguration().color).toBe('#FFFFFF');
+  });
+
+  it('a text with no own fill takes the fill of an ancestor <g> (getFillString stackG walk)', () => {
+    const svg =
+      `<svg viewBox="0 0 32 32">\n` +
+      `  <g fill="#0000FF">\n` +
+      `    <text x="0" y="0" font-size="10">Blue</text>\n` +
+      `  </g>\n` +
+      `</svg>`;
+
+    const parser = new SvgNanoParser(svg);
+    const ug = new FakeUGraphic();
+    parser.drawU(ug, 1, undefined, undefined);
+
+    const utext = ug.drawn[0] as UText;
+    expect(utext.getFontConfiguration().color).toBe('#0000FF');
   });
 });
 

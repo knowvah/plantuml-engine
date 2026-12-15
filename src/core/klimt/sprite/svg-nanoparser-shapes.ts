@@ -28,12 +28,18 @@ import { extract, applyTransformAttribute } from './svg-nanoparser-transform.js'
 
 /**
  * `emoji/GrayLevelRange.java`'s and `HColorSet#getColorOrWhite`'s WHITE
- * fallback, duplicated from `ColorResolver.ts`'s own identical private
- * constant (that file does not export it, and this task's write-set does
- * not extend to adding an export there) -- same rationale as
- * `SvgNanoParser.ts`'s own copy.
+ * fallback (`HColorSet.java:61`, `HColors.WHITE`), as a local
+ * `ResolvedColor` -- the same private copy `ColorResolver.ts` and
+ * `SvgNanoParser.ts` keep, rather than `HColors.WHITE.getAwtColor()`.
  */
 const WHITE: ResolvedColor = { r: 255, g: 255, b: 255, a: 255 };
+
+/**
+ * `HColors.BLACK` (`HColors.java:86`: `set.getColorOrWhite("#000000")`), in the
+ * `ResolvedColor` channel this file uses for {@link WHITE}: what `drawText`
+ * draws for a text with no fill anywhere (`SvgNanoParser.java:310`).
+ */
+const BLACK: ResolvedColor = { r: 0, g: 0, b: 0, a: 255 };
 
 /** `P_TEXT = "\<text[^<>]*\>(.*?)\</text\>"` -- unchanged, no dotAll flag
  *  (matches Java's default `.` semantics). */
@@ -75,12 +81,13 @@ const STYLE_FONT_FAMILY = new RegExp('font-family' + COLON_SOMETHING);
  * `"background"` path a raw `<text>` `fill=`/`style="fill:..."` value
  * uses -- same scope decision `ColorResolver.ts`'s own private
  * `getColorOrWhite` documents (not `parseColor`'s gradient-separator/`#?`
- * scheme tail). `undefined` (attribute absent) resolves to white, matching
- * `HColorSet#parseColor(null)` -> `null` -> `getColorOrWhite`'s `WHITE`
- * fallback.
+ * scheme tail). An unparsable code resolves to `getColorOrWhite`'s `WHITE`
+ * fallback (`HColorSet.java:58-62`). Like upstream, the code is never
+ * absent: `parseColor(null)` would throw at `s.startsWith("#")`
+ * (`HColorSet.java:79`), and `drawText`, the only caller, resolves an absent
+ * text fill to {@link BLACK} before this (`SvgNanoParser.java:310`).
  */
-function getColorOrWhite(code: string | undefined): ResolvedColor {
-  if (code === undefined) return WHITE;
+function getColorOrWhite(code: string): ResolvedColor {
   return parseColor(code) ?? WHITE;
 }
 
@@ -268,7 +275,10 @@ export function drawText(ugs: UGraphicWithScale, s: string, stackG: readonly str
   const m = P_TEXT.exec(s);
   if (m !== null) {
     const text = m[1]!;
-    const color = toSvgHex(getColorOrWhite(fontColor));
+    // No fill on the text, on its groups or in its style: the default of SVG is
+    // black. (This parser does not apply <style> rules, so a sprite which colors
+    // its text only through CSS ends here.)
+    const color = toSvgHex(fontColor === undefined ? BLACK : getColorOrWhite(fontColor));
     const fontFamily = getTextFontFamily(s, stackG) ?? 'SansSerif';
     const fc: FontConfiguration = { family: fontFamily, size: fontSize, color, styles: new Set() };
     const utext = UText.build(text, fc);

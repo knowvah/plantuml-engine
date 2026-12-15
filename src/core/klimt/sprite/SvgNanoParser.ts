@@ -108,8 +108,7 @@ import {
 /**
  * `emoji/GrayLevelRange.java`'s and `HColorSet#getColorOrWhite`'s WHITE
  * fallback, duplicated from `ColorResolver.ts`'s own identical private
- * constant (that file does not export it, and this file's write-set does
- * not extend to adding an export there).
+ * constant (that file does not export it).
  */
 const WHITE: ResolvedColor = { r: 255, g: 255, b: 255, a: 255 };
 
@@ -119,6 +118,9 @@ const WHITE: ResolvedColor = { r: 255, g: 255, b: 255, a: 255 };
  * Java's default (non-`DOTALL`) `Pattern.compile` semantics: `.` does not
  * match a newline inside a `<text>...</text>` span.
  */
+// Code review: the lazy `<text .*?</text>` alternation backtracks quadratically on a long line with many
+// `<text ` openers and no closer (pre-existing, same as upstream). Revisit if sprite source from untrusted
+// users is rendered server-side without a size or line-length cap.
 const P_TEXT_OR_DRAW = /(<text .*?<\/text>)|(<(?:svg|path|g|circle|ellipse)[^<>]*>)|(<\/[^<>]*>)/g;
 
 /**
