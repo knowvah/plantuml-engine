@@ -28,7 +28,7 @@ import { selfDrawnWidth } from './sequence-layout-frame-extent.js';
 import { messagePaint } from './sequence-arrow-paint.js';
 import { ARROW_DELTA_X } from './sequence-arrowhead.js';
 import { ARROW_PADDING_X, LIVE_DELTA_SIZE } from './sequence-layout-shared.js';
-import { selfCompWidth } from './sequence-note-anchor.js';
+import { selfCompWidth, WRAPPER_NOTE_COMPONENT } from './sequence-note-anchor.js';
 import { messageLabelWidth, numberTextOf } from './text-block-geo.js';
 import {
   indexOf,
@@ -90,8 +90,8 @@ function messageFootprint(ev: MessageEvent, from: number, to: number, scan: Scan
 }
 
 /**
- * `CommunicationTileSelf#getMinX`/`#getMaxX` (`:263-277`) or, `drawn`, the
- * drawn extent (`:293-307`): `posC` to `posC2 + width` forward; `posC - width
+ * `CommunicationTileSelf#getMinX`/`#getMaxX` (`:256-270`) or, `drawn`, the
+ * drawn extent (`:286-300`): `posC` to `posC2 + width` forward; `posC - width
  * - adjustment` to `posC2` reverse, `width` the component's `getCompWidth` or
  * `getDrawnWidth`.
  */
@@ -110,15 +110,16 @@ function selfFootprint(ev: MessageEvent, index: number, scan: Scan, drawn: boole
 
 /** A tile's `getMinX`/`getMaxX` and its `getDrawnMinX`/`getDrawnMaxX`
  *  (`Tile.java:85-91`), which differ only for a self loop and its two
- *  note-wrapping siblings. */
-interface TileExtent {
+ *  note-wrapping siblings, as {@link Footprint} anchors (the numeric fold is
+ *  `sequence-note-anchor.ts` `wrapExtent`; the two must stay in sync). */
+interface TileFootprints {
   readonly layout: Footprint;
   readonly drawn: Footprint;
 }
 
 /** Both extents of a plain wrapper: `getDrawnMinX`/`getDrawnMaxX` default to
  *  its own `getMinX`/`getMaxX` (`Tile.java:85-91`). */
-function plainExtent(layout: Footprint): TileExtent {
+function plainExtent(layout: Footprint): TileFootprints {
   return { layout, drawn: layout };
 }
 
@@ -137,7 +138,7 @@ function plainSideWrap(
   w: number,
   sorted: readonly Participant[],
   scan: Scan,
-): TileExtent {
+): TileFootprints {
   const id = wrapperAnchor(ev, side === 'left' ? 'min' : 'max', sorted);
   const index = indexOf(sorted, id);
   if (side === 'left') return plainExtent({ mins: [{ index, offset: -w, at: 'C' }], maxs: inner.maxs });
@@ -152,7 +153,7 @@ function plainSideWrap(
  *  the inner extent widened by the note on its side, drawn and layout alike
  *  (`CommunicationTileSelfNoteLeft.java:111-116,163-185`,
  *  `CommunicationTileSelfNoteRight.java:111-113,156-180`). */
-function selfSideWrap(inner: TileExtent, side: 'left' | 'right', w: number): TileExtent {
+function selfSideWrap(inner: TileFootprints, side: 'left' | 'right', w: number): TileFootprints {
   const widen = (f: Footprint): Footprint =>
     side === 'left' ? { mins: shift(f.mins, -w), maxs: f.maxs } : { mins: f.mins, maxs: shift(f.maxs, w) };
   return { layout: widen(inner.layout), drawn: widen(inner.drawn) };
@@ -160,7 +161,7 @@ function selfSideWrap(inner: TileExtent, side: 'left' | 'right', w: number): Til
 
 /** `CommunicationTileNoteTop`/`NoteBottom` (`CommunicationTileNoteBottomTopAbstract
  *  .java:143-154`): the inner min, and `max(inner max, inner min + width)`. */
-function topBottomWrap(inner: Footprint, w: number): TileExtent {
+function topBottomWrap(inner: Footprint, w: number): TileFootprints {
   if (inner.mins === undefined || inner.maxs === undefined || inner.mins.length === 0)
     return plainExtent({ mins: inner.mins, maxs: undefined });
   const least = leastOf(inner.mins);
@@ -171,31 +172,31 @@ function topBottomWrap(inner: Footprint, w: number): TileExtent {
  *  message takes note 0's side for every note and builds no top/bottom one. */
 function wrapOnce(
   ev: MessageEvent | MessageExoEvent,
-  inner: TileExtent,
+  inner: TileFootprints,
   note: NoteEvent,
   side: string,
   sorted: readonly Participant[],
   scan: Scan,
-): TileExtent {
+): TileFootprints {
   const self = ev.kind === 'message' && ev.from === ev.to;
   if (side === 'left' || side === 'right') {
     // The self wrappers force `ComponentType.NOTE` (`CommunicationTileSelfNoteRight.java:105`).
-    if (self) return selfSideWrap(inner, side, noteComponentWidth(note, scan, 'note'));
+    if (self) return selfSideWrap(inner, side, noteComponentWidth(note, scan, WRAPPER_NOTE_COMPONENT));
     return plainSideWrap(ev, inner.layout, side, noteComponentWidth(note, scan), sorted, scan);
   }
   if (ev.kind === 'messageExo') return inner;
-  return topBottomWrap(inner.layout, noteComponentWidth(note, scan, 'note'));
+  return topBottomWrap(inner.layout, noteComponentWidth(note, scan, WRAPPER_NOTE_COMPONENT));
 }
 
 /** A message's outermost tile (`TileBuilder.java:86-133`): one wrapper per
  *  folded note, in order, each around the tile before it. */
 function wrappedExtent(
   ev: MessageEvent | MessageExoEvent,
-  inner: TileExtent,
+  inner: TileFootprints,
   tiles: GroupTiles,
   sorted: readonly Participant[],
   scan: Scan,
-): TileExtent {
+): TileFootprints {
   const notes = tiles.folded.get(ev) ?? [];
   let extent = inner;
   for (const note of notes) {
@@ -209,7 +210,7 @@ function messageTile(ev: MessageEvent, tiles: GroupTiles, sorted: readonly Parti
   const from = indexOf(sorted, ev.from);
   const to = indexOf(sorted, ev.to);
   if (from < 0 || to < 0) return undefined;
-  const inner: TileExtent =
+  const inner: TileFootprints =
     from === to
       ? { layout: selfFootprint(ev, from, scan, false), drawn: selfFootprint(ev, from, scan, true) }
       : plainExtent(messageFootprint(ev, from, to, scan));

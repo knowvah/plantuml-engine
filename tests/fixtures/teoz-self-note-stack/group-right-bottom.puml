@@ -1,0 +1,10 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+group g
+A -> A : self
+note right : first
+note bottom : a wide note under the message
+end
+@enduml

@@ -1,0 +1,13 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+participant C
+group g
+B -> B : self
+note right : r1
+note left : l1
+note right : r2
+note left : l2
+end
+@enduml

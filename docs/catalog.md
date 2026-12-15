@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2867 modules · 9507 exported names.
+2868 modules · 9516 exported names.
 
 ## `src/`
 
@@ -3277,6 +3277,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `sequence-layout-participants.ts` | `LEFT_MARGIN`, `MessageLevels`, `ParticipantLayoutResult`, `computeParticipantLayout`, `reservedShadowOf`, `participantBoxOf`, `headSlackOf` | Sequence diagram layout — participant column geometry (Step 1 of layoutSequence). |
 | `sequence-layout-ref-notes.ts` | `RefSpan`, `layoutRefNotes` | The notes a `ReferenceTile` draws beside its box (sdd2 T5h), split out of `sequence-layout-note.ts` (500-line cap). |
 | `sequence-layout-ref.ts` | `handleRefEvent` | A `ref over` frame's geometry: `ReferenceTile` drawing `ComponentRoseReference` (unwind2-S9b). |
+| `sequence-layout-self-reach.ts` | `selfLoopOffset`, `selfWrapperOffset` | A self message's drawn edges in the participant row, as offsets from its participant's `posC`: the bare loop's `CommunicationTileSelf#getDrawnMinX`/ `#getDrawnMaxX`, and the outermost note wrapper's once notes fold onto it (`TileBuilder.jav |
 | `sequence-layout-shared.ts` | `fontSpecOf`, `LIVE_DELTA_SIZE`, `ARROW_PADDING_X`, `TOP_MARGIN`, `PLAYING_SPACE_STARTING_Y`, `PLAYING_SPACE_TAIL_Y`, `BOTTOM_MARGIN` | Small shared leaf utilities for sequence diagram layout. |
 | `sequence-layout-simple-tiles.ts` | `handleDelayEvent`, `handleNewpageEvent`, `handleSpaceEvent` | The three tiles of `sequence-layout-events.ts#dispatchEvent` that need no participant geometry beyond the running cursor: `DelayTile`, `NewpageTile` and `HSpaceTile`. |
 | `sequence-layout-width.ts` | `RIGHT_MARGIN`, `WidthEnv`, `computeTotalWidth`, `messageGeosOf` | Sequence diagram document width (the right edge of the drawing space). |
@@ -3284,7 +3285,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `sequence-live-boxes.ts` | `flattenLiveEvents`, `isParallelWith`, `LiveEvent`, `LiveEvents`, `LiveLifeEvent`, `LiveMessage`, `LifeEventType`, `ACTIVATION_HALF_WIDTH`, `EventsHistoryMode`, `Step`, `Stairs`, `LiveBox`, `LiveBoxes` | `teoz/LiveBoxes.java`: one participant's activation history, the `Step`s its tiles record as their gauges resolve, and the `Stairs` the lifeline pass draws the activation bars from. |
 | `sequence-live-events.ts` | `LifeEventType`, `LiveMessage`, `LiveLifeEvent`, `LiveNote`, `LiveOther`, `LiveEvent`, `LiveEvents`, `isParallelWith`, `flattenLiveEvents` | The diagram's event list as `SequenceDiagram#events` holds it, rebuilt from this port's AST for `sequence-live-boxes.ts` -- every event `LiveBoxes` walks, in source order, each life event bound the way `SequenceDiagram#activate` binds it. |
 | `sequence-message-padder.ts` | `MessagePadder`, `PadderLayout`, `sequenceDiagramPadder`, `layoutPadder`, `PaddedLabelBlock`, `applyPadder`, `padderGeoAt` | The sequence message padder: the box `skinparam SequenceMessage{Padding, Margin,BorderColor,BackGroundColor}` draws behind each message label, and the room it reserves around it. |
-| `sequence-note-anchor.ts` | `SELF_ARROW_MIN_WIDTH`, `NoteAnchor`, `selfCompWidth`, `selfMaxX`, `selfMinX`, `noteAnchor`, `messageExtent` | Which lifeline a note on a message hangs from, and where a `right` note on a `create` or self message starts -- the inputs `TileBuilder.buildOne` (`teoz/TileBuilder.java:102-121`) and the `CommunicationTile*Note*` wrappers give a note that |
+| `sequence-note-anchor.ts` | `SELF_ARROW_MIN_WIDTH`, `NoteAnchor`, `selfCompWidth`, `selfMaxX`, `selfMinX`, `noteAnchor`, `LayoutExtent`, `TileExtent`, `WrapperSide`, `noteWrapperSide`, `WRAPPER_NOTE_COMPONENT`, `wrapLayoutExtent`, `wrapExtent`, `messageExtent` | Which lifeline a note on a message hangs from, and where a `right` note on a `create` or self message starts (a `left` one on a self message ends) -- the inputs `TileBuilder.buildOne` (`teoz/TileBuilder.java:102-121`) and the `Communication |
 | `sequence-note-folding.ts` | `NoteOwner`, `RefOwner`, `notesOnMessages`, `elseLeafNotes`, `ignoredNoteWarnings`, `exoNoteSide` | Which notes `TileBuilder` folds into a message's wrapper tiles (sdd2 T3c2), split out of `sequence-layout-events.ts` so the participant row's frame clearance can read the wrapper a message builds without importing the event walk. |
 | `sequence-note-placement.ts` | `manageVariable`, `manageMessageLabel`, `emitOnArrowNote` | What the note commands read from the diagram built so far: the text a note's display is rewritten to (`SequenceDiagram#manageVariable`) and the event list an arrow note lands in (`SequenceDiagram#getLastEventWithNote`). |
 | `sequence-note-stacking.ts` | `noteFootprint`, `stacksInRun`, `grownAnchors`, `noteTileGauge`, `anchorsAfter` | Same-footprint `&` notes stack (plantuml#2883, upstream `2c679666164`): `NoteTile`'s constructor (`teoz/NoteTile.java:100-133`) aligns a `& note` on the run's contact line unless an earlier note in the same `&` run already claimed its footp |

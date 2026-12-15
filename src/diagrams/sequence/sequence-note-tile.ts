@@ -69,12 +69,13 @@ export interface NoteTileInput {
   readonly align: HorizontalAlignment;
   /** The x a `right` wrapper puts its note at when that is not the
    *  participant's `posC + level * LIVE_DELTA_SIZE`: a `create` message's
-   *  `posD` (`CommunicationTileNoteRight.java:122-124`) or a self message's
-   *  `getMaxX` (`CommunicationTileSelfNoteRight.java:108-110`). */
+   *  `posD` (`CommunicationTileNoteRight.java:122-124`) or, on a self
+   *  message, the wrapped tile's `getMaxX` -- the loop's, or the earlier
+   *  note wrapper's (`CommunicationTileSelfNoteRight.java:111-113`). */
   readonly rightX?: number;
-  /** The x a `left` self-message wrapper's note ENDS at -- the loop's
-   *  `getMinX` -- so the tile starts `used` before it
-   *  (`CommunicationTileSelfNoteLeft.java:108-114`). */
+  /** The x a `left` self-message wrapper's note ENDS at -- the wrapped
+   *  tile's `getMinX`, the loop's or the earlier note wrapper's -- so the tile
+   *  starts `used` before it (`CommunicationTileSelfNoteLeft.java:111-116`). */
   readonly leftX?: number;
   /** The tile x outright, whatever the position: a `top`/`bottom` wrapper
    *  places its note at the wrapped tile's `getMinX()`

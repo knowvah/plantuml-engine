@@ -14,10 +14,10 @@ import type { LiveLifeEvent } from './sequence-live-boxes.js';
 import type { Scan, SpanConstraint } from './sequence-layout-participant-constraints.js';
 import { FRAME_EXTERNAL_MARGIN_X2, FRAME_MARGIN_X } from './sequence-frame-metrics.js';
 import { groupHeaderWidth } from './sequence-frame-component.js';
-import { selfDrawnWidth } from './sequence-layout-frame-extent.js';
 import { exoNoteSide, notesOnMessages, type NoteOwner } from './sequence-note-folding.js';
 import { noteComponentWidth, noteLevel, noteTiles } from './sequence-note-width.js';
 import { LIVE_DELTA_SIZE } from './sequence-layout-shared.js';
+import { selfLoopOffset, selfWrapperOffset } from './sequence-layout-self-reach.js';
 
 /** `MARGINX + EXTERNAL_MARGINX2` (`GroupingTile.java:425,479`): how far a
  *  neighbour stands clear of a group's footprint, grown by the same again per
@@ -170,7 +170,7 @@ type Side = 'min' | 'max';
 /**
  * `stableMaxX` (`GroupingTile.java:538-555`) for one event's tiles: the
  * whitelisted kinds whose right edge is a plain offset from a lifeline. A
- * bare self message's `getDrawnMaxX` (`CommunicationTileSelf.java:303-307`),
+ * bare self message's `getDrawnMaxX` (`CommunicationTileSelf.java:295-300`),
  * each `LifeEventTile`'s, a `NoteTile`'s ({@link noteTileReach}) and the
  * right-note wrappers' ({@link wrapperReach}). A `ReferenceTile` and a
  * `DividerTile` are whitelisted too but not reachable here (hand-back:
@@ -182,7 +182,7 @@ function rightReaches(ev: SequenceEvent, tiles: GroupTiles, sorted: readonly Par
 
 /**
  * `stableMinX` (`GroupingTile.java:577-590`) for one event's tiles: a bare
- * self message's `getDrawnMinX` (`CommunicationTileSelf.java:293-300`) --
+ * self message's `getDrawnMinX` (`CommunicationTileSelf.java:285-293`) --
  * `posC`, or for a reverse loop `posC - getDrawnWidth - adjustment` -- each
  * `LifeEventTile`'s, a `NoteTile`'s and the left-note wrappers' (`getMinX`),
  * and a `ReferenceTile`'s `first`, its leftmost participant's `posB`
@@ -215,16 +215,6 @@ function messageReaches(ev: MessageEvent, side: Side, tiles: GroupTiles, sorted:
   if (ev.from !== ev.to || index < 0 || wrapperOf(ev, tiles) !== undefined)
     return [...lives, ...wrapperReach(ev, side, tiles, sorted, scan)];
   return [...lives, { index, offset: selfLoopOffset(ev, side, scan) }];
-}
-
-/** A bare self message's drawn edge from `posC`: right, `posC2 +
- *  getDrawnWidth` (reverse: `getMaxX`, `posC2`; `:304-305`); left, see
- *  {@link reverseLoopReach}. */
-function selfLoopOffset(ev: MessageEvent, side: Side, scan: Scan): number {
-  if (side === 'min') return -reverseLoopReach(ev, scan);
-  const loop = ev.arrow.reverseDefine === true ? 0 : selfDrawnWidth(ev, scan);
-  // A self message's participant is in the row, and every one has a max position.
-  return scan.maxPosition.get(ev.from)! + loop;
 }
 
 /**
@@ -262,10 +252,9 @@ export function wrapperSide(ev: MessageEvent | MessageExoEvent, note: NoteEvent)
  * reach. `CommunicationTileNoteRight` is `posC(ls) + level * 5 + width`
  * (`:112-122,246-250`) with `ls = reverse ? ls1 : ls2` (`TileBuilder.java
  * :113-115`); `CommunicationTileNoteLeft` is `posC(ls) - width` (`:112-116,
- * 219-221`) with `ls = reverse ? ls2 : ls1`. A self message's wrappers add
- * their width to the loop's drawn extent (`CommunicationTileSelfNoteRight
- * .java:174-178`, `...SelfNoteLeft.java:174-178`), cumulatively down the
- * chain. A right note on a `create` message starts at `posD`
+ * 219-221`) with `ls = reverse ? ls2 : ls1`. A self message's outermost
+ * wrapper reads the chain from the bare loop out ({@link selfWrapperOffset}).
+ * A right note on a `create` message starts at `posD`
  * (`CommunicationTileNoteRight.java:122-124`), which is not a reach (hand-back).
  */
 function wrapperReach(
@@ -281,9 +270,8 @@ function wrapperReach(
   const wanted = side === 'max' ? 'right' : 'left';
   if (wrapperSide(ev, outer) !== wanted) return [];
   if (ev.kind === 'message' && ev.from === ev.to) {
-    const onSide = notes.filter((n) => wrapperSide(ev, n) === wanted);
-    const total = onSide.reduce((sum, n) => sum + noteComponentWidth(n, scan, 'note'), 0);
-    return selfWrapperReach(ev, side, total, sorted, scan);
+    const index = indexOf(sorted, ev.from);
+    return index < 0 ? [] : [{ index, offset: selfWrapperOffset(ev, side, notes, scan) }];
   }
   return plainWrapperReach(ev, side, outer, sorted, scan);
 }
@@ -318,32 +306,6 @@ export function wrapperAnchor(ev: MessageEvent | MessageExoEvent, side: Side, so
 export function wrapperLevel(ev: MessageEvent | MessageExoEvent, id: string, scan: Scan): number {
   const live = scan.live.ofSource.get(ev);
   return live === undefined ? 0 : (scan.boxes.get(id)?.getLevelAt(live, 'IGNORE_FUTURE_DEACTIVATE') ?? 0);
-}
-
-/** A self message's wrapper: the loop's drawn extent (`getDrawnMaxX`, or
- *  `getDrawnMinX`) plus the `total` width of the wrappers on that side. */
-function selfWrapperReach(
-  ev: MessageEvent,
-  side: Side,
-  total: number,
-  sorted: readonly Participant[],
-  scan: Scan,
-): Reach[] {
-  const index = indexOf(sorted, ev.from);
-  if (index < 0) return [];
-  const loop = selfLoopOffset(ev, side, scan);
-  return [{ index, offset: side === 'min' ? loop - total : loop + total }];
-}
-
-/** How far left of `posC` a self loop's drawn extent starts: 0 forward;
- *  reverse, `getDrawnWidth + (getLevelAt(this, IGNORE_FUTURE_ACTIVATE) > 0 ?
- *  LIVE_DELTA_SIZE : 0)` (`CommunicationTileSelf.java:294-298`). */
-function reverseLoopReach(ev: MessageEvent, scan: Scan): number {
-  if (ev.arrow.reverseDefine !== true) return 0;
-  const message = scan.live.ofSource.get(ev);
-  const level =
-    message === undefined ? 0 : (scan.boxes.get(ev.from)?.getLevelAt(message, 'IGNORE_FUTURE_ACTIVATE') ?? 0);
-  return selfDrawnWidth(ev, scan) + (level > 0 ? LIVE_DELTA_SIZE : 0);
 }
 
 function refLeftReach(ev: FrameEvent, sorted: readonly Participant[]): Reach[] {

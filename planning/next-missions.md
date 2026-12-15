@@ -35,6 +35,12 @@ post-D7 measurements.
 
 ---
 
+## teoz-self-note-stack (tsn) — DONE 2026-12-15 (one commit on `feature/parity-queue`, #240; per-task history on the local tag `teoz-self-note-stack/pre-squash`)
+
+Two or more `left`/`right` notes on one self message stack outward, as the jar does since upstream `be41235dc` (#2939): each `CommunicationTileSelfNote*` wrapper anchors on the tile it wraps (`TileBuilder.java:102-121`), which is the earlier note's wrapper once there are two. The port anchored, measured and margined every self note off the bare loop, so the second note sat on the first. The note chain (`sequence-layout-note.ts`) now carries each wrapper's drawn extent, and one per-wrapper step, `wrapExtent` (`sequence-note-anchor.ts`), feeds the layout chain, the box margin (`sequence-tile-margins.ts`) and a group's clearance (`sequence-layout-group-clearance.ts`), where a `top`/`bottom` wrapper hands on its layout `getMaxX` (`Tile.java:85-91`). `tests/oracle/svg-conformance/teoz-self-note-stack.authored.test.ts` holds 25 rows at 0 diffs against the jar: upstream's `T37.01`–`T37.05`, the issue's two repros, 11 authored rows and 7 push-forward probes (top/bottom wrappers between notes inside a group, reverse loops, three lefts). No render hash outside the new rows and no survey verdict moved. Brief: `plans/teoz-self-note-stack/`.
+
+No follow-on and no issue filed.
+
 ## svg-sprite-text-fill (stf) — DONE 2026-12-15 (one commit on `feature/parity-queue`, #239; per-task history on the local tag `svg-sprite-text-fill/pre-squash`)
 
 A `<text>` in an SVG sprite drawn by the Nano parser, with no fill on itself, its `<g>` ancestors or its `style=`, draws black as the jar does (upstream `d65e76ebf`, `SvgNanoParser.java:310`); it drew white. A set fill still goes through `getColorOrWhite`, so an unparsable one or `fill="none"` stays white. `tests/oracle/svg-conformance/svg-sprite-text-fill.authored.test.ts` holds eight authored rows at 0 diffs against the jar (`unset`, `set`, `invalid`, `group`, `group-nested`, `style`, `fill-none`, and upstream's `svg2GroupsWithStyle.puml` without its sax pragma). The SAX parser already matched the jar on the same cases; no follow-on filed. No survey verdict or render hash outside the new rows moved. Brief: `plans/svg-sprite-text-fill/`.

@@ -1,0 +1,9 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+B -> B : self
+note left : first
+note left : second note
+note left : third
+@enduml
