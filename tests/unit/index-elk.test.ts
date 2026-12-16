@@ -69,14 +69,14 @@ describe('ELK layout services', () => {
       expect(servicesSeen(layoutSpy).map((s) => s?.elk)).toEqual([STUB_ELK]);
     });
 
-    it('hands render() the caller’s options.elk without loading elkjs', async () => {
+    it('hands render() the caller’s options.elk without loading elk-engine', async () => {
       await render(CLASS_SOURCE, { elk: STUB_ELK });
       await renderPages(CLASS_SOURCE, { elk: STUB_ELK });
       await renderAll(CLASS_SOURCE, { elk: STUB_ELK });
       expect(servicesSeen(layoutSpy).map((s) => s?.elk)).toEqual([STUB_ELK, STUB_ELK, STUB_ELK]);
     });
 
-    it('loads the elkjs backend for render() when options.elk is absent', async () => {
+    it('loads the elk-engine backend for render() when options.elk is absent', async () => {
       await render(CLASS_SOURCE);
       const [services] = servicesSeen(layoutSpy);
       const root = services?.elk?.createGraph();

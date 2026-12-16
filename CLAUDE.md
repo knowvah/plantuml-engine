@@ -95,7 +95,7 @@ geometry delta. Settled; not re-argued per case.
   emits `svek-N.dot`, so none has a DOT-parity gate; everything else shells
   out to real graphviz, where the jar's geometry IS a target.
 - ELK (`!pragma layout elk`) is upstream's second engine, not a Smetana copy:
-  supported via `ElkBackend` (`src/core/elk/`), elkjs 0.12.0 by default (ruling 2026-10-11).
+  supported via `ElkBackend` (`src/core/elk/`), `@knowvah/elk-engine` the only backend (ruling 2026-11-24, #265).
 
 ## Writing and write-sets (user ruling 2026-11-03)
 

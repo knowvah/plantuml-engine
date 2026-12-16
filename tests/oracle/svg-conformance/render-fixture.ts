@@ -36,7 +36,7 @@ let elkLoad: Promise<ElkBackend> | undefined;
 let preparedElk: ElkBackend | undefined;
 
 /**
- * Loads elkjs once per module instance, as `render-fixture-class.ts#prepareElkOnce` does: `renderSync` refuses
+ * Loads the ELK backend once per module instance, as `render-fixture-class.ts#prepareElkOnce` does: `renderSync` refuses
  * `!pragma layout elk` without `options.elk`, the survey passes one, and this function stays synchronous. A ratchet
  * awaits it in `beforeAll`.
  */

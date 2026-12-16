@@ -226,7 +226,7 @@ describe('renderFixtureClass — theme building matches production (cdd4-T7b, cd
 describe('prepareElkOnce — one elk backend per worker (cdd8-T2e)', () => {
   const ELK_ERROR = '!pragma layout elk is not supported in renderSync without options.elk';
 
-  it('resolves to the same backend object on every call (elkjs loads once)', async () => {
+  it('resolves to the same backend object on every call (the backend loads once)', async () => {
     const first = await prepareElkOnce();
     const second = await prepareElkOnce();
     expect(second).toBe(first);

@@ -1,7 +1,7 @@
 /**
  * `CucaDiagramFileMakerElk` port (cdd8 T2a): the ELK graph the maker builds,
  * call by call, against `CucaDiagramFileMakerElk.java`, and cadutu's node
- * positions through elkjs against the T0c spike's PASS table.
+ * positions through the ELK backend against the T0c spike's PASS table.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -596,7 +596,7 @@ describe('CucaDiagramFileMakerElk: MinMax and getPosition', () => {
 });
 
 // ---------------------------------------------------------------------------
-// cadutu-02-lazu601 through elkjs
+// cadutu-02-lazu601 through the ELK backend
 // ---------------------------------------------------------------------------
 
 /** Entity rect sizes from the jar's `in.svg` (test-results/dot-cache/class/cadutu-02-lazu601). */
@@ -659,7 +659,7 @@ const CADUTU_PASS: Readonly<Record<string, readonly [number, number]>> = {
 
 const round3 = (v: number): number => Math.round(v * 1000) / 1000;
 
-describe('CucaDiagramFileMakerElk: cadutu-02-lazu601 through elkjs', () => {
+describe('CucaDiagramFileMakerElk: cadutu-02-lazu601 through the ELK backend', () => {
   it("places every node where the T0c spike's PASS table does", async () => {
     const result = makeElkLayout(fakeAdapter(CADUTU), await loadElk(), NOTHING_DRAWN);
     const positions = Object.fromEntries(

@@ -21,9 +21,9 @@ export const ELK_CORE_OPTIONS_PACKAGE = 'org.eclipse.elk.core.options';
 export const ELK_PROXY_OPTIONS_PACKAGE = 'net.sourceforge.plantuml.elk.proxy.core.options';
 
 /**
- * ELK's `LayoutOptionData.Type` for the options upstream sets — how a value is
- * parsed from its serialised form (elkjs 0.12.0 `elk-worker.js:67549-67600`,
- * `LayoutOptionData#parseValue`).
+ * ELK's `LayoutOptionData.Type` for the options upstream sets: the kind of
+ * value each option holds (`org.eclipse.elk.core/src/org/eclipse/elk/core/data/
+ * LayoutOptionData.java:38-55`, under `~/git/knowvah/elk/plugins/`).
  */
 export const ELK_OPTION_TYPE = {
   ENUM: 'ENUM',
@@ -32,13 +32,13 @@ export const ELK_OPTION_TYPE = {
   OBJECT: 'OBJECT',
 } as const;
 
-export type ElkOptionType = (typeof ELK_OPTION_TYPE)[keyof typeof ELK_OPTION_TYPE];
+type ElkOptionType = (typeof ELK_OPTION_TYPE)[keyof typeof ELK_OPTION_TYPE];
 
 /** An `org.eclipse.elk.graph.properties.IProperty`: one `CoreOptions` field. */
 export interface IProperty {
   /** The `CoreOptions` field name upstream reflects (`CoreOptions.java:7-21`). */
   readonly field: string;
-  /** ELK's option id, the key of an elkjs `layoutOptions` entry. */
+  /** ELK's option id (`LayoutOptionData#getId`), the key of an ELK JSON `layoutOptions` entry. */
   readonly id: string;
   readonly type: ElkOptionType;
 }

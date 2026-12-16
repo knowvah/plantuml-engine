@@ -21,7 +21,7 @@ Action values: `OK`, `Update available`, `EOL — upgrade required`,
 | plantuml-engine | ESLint | 10.13.0 | — | none | OK |
 | plantuml-engine | VitePress (docs-site) | 1.6.4, with `overrides.vitepress.vite = ^7.3.6` | — | none (the override keeps VitePress on a patched Vite 7 line; see dot-engine row for the un-overridden case) | OK |
 | plantuml-engine | katex | 0.19.0 | — | none (CVE-2026-103923, Low 2.1, affects < 0.18.2) | OK |
-| plantuml-engine | elkjs | 0.12.0 | — | none found | OK |
+| plantuml-engine | @knowvah/elk-engine | 1.2.3 (pinned) | — | none found | OK (replaced elkjs in #265) |
 | plantuml-engine | @xmldom/xmldom | 0.9.12 | — | none at 0.9.12 (CVE-2026-83609/-83612/-83614/-83616 fixed **in** 0.9.12; 0.9.11 and below carry CVE-2026-83607 XSS) | OK — at the fix version exactly; do not downgrade |
 | plantuml-engine | pako | 3.0.2 | — | none (the "pako-js" malicious-package report is a different package name) | OK |
 | plantuml-engine | @knowvah/dot-engine | 2.4.0 (pinned tarball) | — | none | Update available (upstream tagged v2.7.1 on 2026-10-27; a 2.6.10 bump is parked on `chore/dot-engine-2-6-10`) |

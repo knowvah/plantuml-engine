@@ -1,6 +1,6 @@
 /**
  * MyElkDrawing (cdd8 T2b), checked against `MyElkDrawing.java` line by line on
- * a synthetic layout, and end to end on cadutu-02-lazu601 (elkjs -> maker ->
+ * a synthetic layout, and end to end on cadutu-02-lazu601 (ELK -> maker ->
  * drawing -> UGraphicSvg) against the jar's in.svg
  * (test-results/dot-cache/class/cadutu-02-lazu601/in.svg).
  */
@@ -294,7 +294,7 @@ describe('MyElkDrawing.calculateDimension', () => {
 });
 
 // ---------------------------------------------------------------------------
-// cadutu-02-lazu601 end to end: elkjs -> maker -> MyElkDrawing -> SVG
+// cadutu-02-lazu601 end to end: ELK -> maker -> MyElkDrawing -> SVG
 // ---------------------------------------------------------------------------
 
 /**
@@ -437,7 +437,7 @@ async function drawCadutu(): Promise<string> {
   return ug.getSvgString();
 }
 
-describe('MyElkDrawing: cadutu-02-lazu601 through elkjs', () => {
+describe('MyElkDrawing: cadutu-02-lazu601 through the ELK backend', () => {
   it("draws every class rect where the jar's sits, before any edge", async () => {
     const svg = await drawCadutu();
     const rects = [...svg.matchAll(/<rect [^>]*?x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/g)];

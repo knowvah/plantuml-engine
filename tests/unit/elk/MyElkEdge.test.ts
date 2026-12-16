@@ -575,7 +575,7 @@ describe('getRoleLabelPosition (MyElkEdge.java:281-286, RoleLabels.getPosition)'
 });
 
 // ---------------------------------------------------------------------------
-// cadutu-02-lazu601 end to end: elkjs layout -> MyElkEdge -> SVG
+// cadutu-02-lazu601 end to end: ELK layout -> MyElkEdge -> SVG
 // ---------------------------------------------------------------------------
 
 /**
@@ -732,7 +732,7 @@ function recordAs(tb: TextBlock | null, name: string, sink: Map<string, Pt>): Te
   };
 }
 
-/** elkjs layout of `fixture`, then every edge through MyElkEdge as `MyElkDrawing.java:178-206` builds it. */
+/** ELK layout of `fixture`, then every edge through MyElkEdge as `MyElkDrawing.java:178-206` builds it. */
 async function drawThroughElk(fixture: ElkFixture, labels: Map<string, Pt>): Promise<string> {
   const adapter = fixtureAdapter(fixture);
   const sb = adapter.getDefaultStringBounder();
@@ -759,7 +759,7 @@ async function drawThroughElk(fixture: ElkFixture, labels: Map<string, Pt>): Pro
   return ug.getSvgString();
 }
 
-describe('MyElkEdge: cadutu-02-lazu601 through elkjs', () => {
+describe('MyElkEdge: cadutu-02-lazu601 through the ELK backend', () => {
   it("draws the jar's edge lines and arrowheads", async () => {
     expect(shapes(await drawThroughElk(CADUTU, new Map()))).toEqual(CADUTU_EDGE_SHAPES);
   });
@@ -792,7 +792,7 @@ function aToB(type: LinkType): ElkFixture {
 const EXTENDS_STYLE = 'style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>';
 const SOLID_LINE = '<line x1="32.681" y1="60" x2="32.681" y2="100" style="stroke:#181818;stroke-width:1;"/>';
 
-describe('MyElkEdge: EXTENDS through elkjs, against the jar (oracle probes, 1.2026.8beta1)', () => {
+describe('MyElkEdge: EXTENDS through the ELK backend, against the jar (oracle probes, 1.2026.8beta1)', () => {
   it('A <|-- B: decor2 EXTENDS at the section start (:210, :219-224)', async () => {
     const svg = await drawThroughElk(aToB(new LinkType(LinkDecor.NONE, LinkDecor.EXTENDS)), new Map());
     expect(shapes(svg)).toEqual([

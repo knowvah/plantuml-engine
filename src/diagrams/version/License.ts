@@ -118,8 +118,8 @@ const GRAPHVIZ = [
 
 /** Ruling 2026-11-12 item 7: upstream's credits in its order, minus
  *  CafeUndZopfli and Brotli (java:233-234, not shipped), plus KaTeX, pako and
- *  xmldom after Twemoji. The ruling's elk-engine line is omitted until
- *  `@knowvah/elk-engine` replaces `elkjs` (the ruling's own condition; #282).
+ *  xmldom after Twemoji. The ruling's elk-engine line is not printed yet:
+ *  #265 made `@knowvah/elk-engine` the only ELK backend, and #282 adds it.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/License.java:226-237 */
 const CREDITS = [
   BLANK,

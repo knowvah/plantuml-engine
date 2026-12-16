@@ -11,6 +11,7 @@
 - **Confidence**: High
 
 ## Observation: using `render()` in the docs site emits the elkjs worker chunk
+- **Superseded (eeb, 2026-12-15)**: elkjs is removed (#265); `render()` now lazy-imports the external `@knowvah/elk-engine`, so a consumer's bundler, not ours, decides its chunk.
 - **Context**: Payload check after the playground started importing `render` (fallback path).
 - **Finding**: `render()`'s async `layoutServices` (`src/core/elk/layout-services.ts:102`) is the only caller of `loadElk`; with `renderSync` alone Rollup tree-shook it. Now `elk-worker.min.*.js` (1.47 MB) is emitted as a lazy chunk.
 - **Impact**: Not in the entry chunk; loads only for an ELK diagram on the fallback path. Expect it in docs-site chunk listings.

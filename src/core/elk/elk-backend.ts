@@ -3,9 +3,10 @@
  * the ELK maker (`CucaDiagramFileMakerElk` port) calls. Upstream isolates ELK
  * behind a reflection proxy (`net/sourceforge/plantuml/elk/proxy/`) so the jar
  * runs without ELK on the classpath; that proxy layer, ported to
- * `src/core/elk/proxy/`, IS this seam. Backend 1 is elkjs 0.12.0
- * (`elkjs-backend.ts`); backend 2 will be a TypeScript ELK port, which must
- * pass the same contract suite (`tests/unit/elk/elk-backend.contract.ts`).
+ * `src/core/elk/proxy/`, IS this seam. Its one backend drives
+ * `@knowvah/elk-engine`, a TypeScript ELK port (`elk-engine-backend.ts`, eeb
+ * D1); a backend passes the contract suite
+ * (`tests/unit/elk/elk-backend.contract.ts`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/proxy/graph/util/ElkGraphUtil.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/proxy/core/RecursiveGraphLayoutEngine.java
@@ -31,7 +32,7 @@ export interface ElkBackend extends ElkGraphUtil, ElkLayoutRunner {}
  * optional fourth argument of `SyncPlugin.layoutSync` (cdd8 D2b).
  */
 export interface LayoutServices {
-  /** Present when the caller passed `RenderOptions.elk`, or `render()` loaded elkjs for a diagram that requires ELK. */
+  /** Present when the caller passed `RenderOptions.elk`, or `render()` loaded elk-engine for a diagram that requires ELK. */
   readonly elk?: ElkBackend | undefined;
   /**
    * `Entity#getCurrentStyleBuilder` (`Entity.java:755-768`): the builder after `generation` `<style>` blocks, or the
@@ -49,7 +50,7 @@ export interface LayoutServices {
   readonly styleBuilderAt?: ((position: number) => StyleBuilder | undefined) | undefined;
 }
 
-/** A backend could not lay a graph out: a missing or changed elkjs, or a graph it did not build. */
+/** A backend could not lay a graph out: ELK failed, or the graph is not one it built. */
 export class ElkBackendError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);

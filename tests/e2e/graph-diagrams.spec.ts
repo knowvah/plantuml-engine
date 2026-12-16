@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+/** How long a preview render may take before a test fails. */
+const RENDER_TIMEOUT_MS = 10_000;
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -8,7 +11,12 @@ import { test, expect, type Page } from '@playwright/test';
  * Click a nav button and wait for the preview SVG to contain the expected
  * text, confirming the async ELK-backed render completed for the new type.
  */
-async function clickAndWait(page: Page, dataType: string, waitForText: string, timeout = 10_000): Promise<void> {
+async function clickAndWait(
+  page: Page,
+  dataType: string,
+  waitForText: string,
+  timeout = RENDER_TIMEOUT_MS,
+): Promise<void> {
   await page.locator(`[data-type="${dataType}"]`).click();
   await expect(page.locator('#preview svg')).toContainText(waitForText, {
     timeout,
@@ -19,7 +27,7 @@ async function clickAndWait(page: Page, dataType: string, waitForText: string, t
  * Click a nav button and wait for the preview SVG innerHTML to be non-empty,
  * confirming the render pipeline ran (even if it produced an error SVG).
  */
-async function clickAndWaitForRender(page: Page, dataType: string, timeout = 10_000): Promise<void> {
+async function clickAndWaitForRender(page: Page, dataType: string, timeout = RENDER_TIMEOUT_MS): Promise<void> {
   await page.locator(`[data-type="${dataType}"]`).click();
   await expect.poll(() => page.locator('#preview svg').textContent(), { timeout }).toBeTruthy();
 }
@@ -130,7 +138,48 @@ class
 });
 
 // ---------------------------------------------------------------------------
-// 5. Text overflow guard for class diagram
+// 5. `!pragma layout elk` through render(), which loads elk-engine itself
+// ---------------------------------------------------------------------------
+
+/** Counts every `Worker` the page constructs, on `window.__workersStarted`. */
+function countWorkers(): void {
+  const started = { count: 0 };
+  Object.defineProperty(window, '__workersStarted', { get: () => started.count });
+  const NativeWorker = window.Worker;
+  window.Worker = class extends NativeWorker {
+    constructor(...args: ConstructorParameters<typeof Worker>) {
+      super(...args);
+      started.count += 1;
+    }
+  };
+}
+
+test.describe('ELK layout', () => {
+  test('lays out an ELK class diagram in the playground, with no worker', async ({ page }) => {
+    await page.addInitScript(countWorkers);
+    await page.goto('/');
+
+    const ELK_CLASS = `@startuml
+!pragma layout elk
+class Alpha
+class Beta
+Alpha --> Beta
+@enduml`;
+
+    await page.locator('#source').fill(ELK_CLASS);
+
+    const svg = page.locator('#preview svg');
+    await expect(svg).toContainText('Alpha', { timeout: RENDER_TIMEOUT_MS });
+    await expect(svg).toContainText('Beta');
+    // An error page echoes the source, class names included, but its root carries no data-diagram-type
+    // (`src/core/error/error-renderer.ts`).
+    await expect(svg).toHaveAttribute('data-diagram-type', 'CLASS');
+    expect(await page.evaluate(() => (window as unknown as { __workersStarted: number }).__workersStarted)).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 6. Text overflow guard for class diagram
 // ---------------------------------------------------------------------------
 
 test.describe('Text overflow', () => {

@@ -54,12 +54,12 @@ export default defineConfig({
       // DEPEND on it rather than redistribute it inside our own artifact,
       // which is the distinction the licenses turn on. All of them are declared
       // in `dependencies`, so npm installs them for consumers either way; the
-      // published bundle just stops carrying their code. `elkjs` (EPL-2.0 OR
-      // GPL-3.0-or-later) is imported by subpath (`elkjs/lib/elk-worker.min.js`,
-      // `src/core/elk/load-elk.ts`), so it is matched with its subpaths.
+      // published bundle just stops carrying their code. `@knowvah/elk-engine`
+      // (EPL-2.0), the ELK backend, is external for the same reason; it is
+      // reached through one dynamic `import()` (`src/core/elk/load-elk.ts`).
       // `@xmldom/xmldom` (MIT, plain JS) feeds the SAX sprite parser
       // (`src/core/klimt/sprite/sax/sax-events.ts`); it is imported, not inlined.
-      external: ['katex', '@knowvah/dot-engine', 'pako', /^elkjs(\/|$)/, /^@xmldom\/xmldom(\/|$)/],
+      external: ['katex', '@knowvah/dot-engine', '@knowvah/elk-engine', 'pako', /^@xmldom\/xmldom(\/|$)/],
     },
     sourcemap: true,
   },

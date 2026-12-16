@@ -16,7 +16,7 @@ export interface ElkLayoutRunner {
 export class RecursiveGraphLayoutEngine {
   constructor(private readonly backend: ElkLayoutRunner) {}
 
-  /** The monitor is ELK's no-op one; a backend runs its own (elkjs: `BasicProgressMonitor`). */
+  /** The monitor is ELK's no-op one; the backend passes ELK its own (`elk-engine-null-monitor.ts`). */
   layout(root: ElkNode, monitor: NullElkProgressMonitor): void {
     void monitor;
     this.backend.layout(root);

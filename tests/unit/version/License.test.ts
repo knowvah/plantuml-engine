@@ -112,8 +112,8 @@ const GRAPHVIZ = [
 /**
  * java:226-237 per ruling item 7: CafeUndZopfli and Brotli (java:233-234)
  * dropped, KaTeX, pako and xmldom added after Twemoji. The ruling's
- * elk-engine line is absent: `elkjs` still ships, so the ruling's condition
- * holds it back (#282).
+ * elk-engine line is absent until #282 adds it (elk-engine became the only
+ * ELK backend in #265).
  */
 const CREDITS = [
   ' ',

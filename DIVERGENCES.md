@@ -384,15 +384,21 @@ rows' real verdicts.
 ELK is supported through the swappable `ElkBackend` (`src/core/elk/`), which
 mirrors upstream's own `net/sourceforge/plantuml/elk/proxy/` layer, and the
 cuca-level maker is a 1:1 port of `CucaDiagramFileMakerElk`, `MyElkDrawing`,
-`MyElkCluster` and `MyElkEdge`. The default backend is `elkjs@0.12.0`, the
-same ELK 0.12.0 the jar bundles, laid out synchronously through its worker
-dispatcher, so the jar's ELK geometry is a target like graphviz's.
-`renderSync` needs `options.elk` (`await loadElk()`, exported) and throws
-without it; `render()` lazy-loads elkjs only for a diagram carrying the
-pragma. ELK is a different algorithm with a different drawing path (straight
-`ULine` sections, not splines), so it is ported rather than deferred to
-dot-engine. License note: elkjs is EPL-2.0 OR GPL-3.0-or-later and stays an
-external runtime dependency, as dot-engine (EPL-2.0) does.
+`MyElkCluster` and `MyElkEdge`. The backend is `@knowvah/elk-engine` 1.2.3,
+a TypeScript port of ELK, driven synchronously through its object model the
+way upstream's proxy layer drives ELK (eeb, ruling 2026-11-24, #265). The jar
+bundles ELK 0.12.2; elk-engine ports ELK `8bca22f4`, which lacks three
+layered/core commits (#1230 inside-self-loop port order, #1245 graph
+wrapping) behind options PlantUML never sets. All 93 ELK fixtures render
+byte-identical to elkjs 0.12.2, the previous backend and the jar's ELK
+release (`plans/elk-engine-backend/measurements/ab-report.md`), so the jar's
+ELK geometry is a target like graphviz's. `renderSync` needs `options.elk`
+(`await loadElk()`, exported) and throws without it; `render()` lazy-loads
+elk-engine only for a diagram carrying the pragma, and it needs no worker.
+ELK is a different algorithm with a different drawing path (straight `ULine`
+sections, not splines), so it is ported rather than deferred to dot-engine.
+License note: elk-engine is EPL-2.0 and stays an external runtime dependency,
+imported, never inlined, as dot-engine (EPL-2.0) is (ADR-002).
 
 
 ### External `!import` / `!include` deferred (scope) — UPDATED, see below
@@ -1653,7 +1659,7 @@ matches since T6f (`refusalLineOf`, `MindMapDiagramFactory.ts`).
 | 6 | `This distribution bundles a minimal set of GraphViz files …` / the IGY lines (:218-224, both `isThereArchive` arms) and `(see https://plantuml.com/graphviz-dot )` (:225) | `This distribution does not bundle or install GraphViz: layout uses` / ` @knowvah/dot-engine, a TypeScript port of GraphViz dot (EPL-2.0).` (leading space kept) / `(see https://dot-engine.knowvah.com/ )`. `LicenseBuild.isThereArchive` is gone |
 | 7 | the credits (:227-236) | kept in upstream's order: OpenIconic, Archi, Stdlib AWS, Stdlib Icons, both ASCIIMathML lines, Themes, Twemoji. Dropped: CafeUndZopfli and Brotli (:233-234; not shipped). Added after Twemoji, before the closing blank (the ruling gives no position): `KaTeX (c) by Khan Academy and other contributors https://katex.org/`, `pako (c) by Vitaly Puzrin and Andrei Tuputcyn https://github.com/nodeca/pako`, `xmldom (c) by Christopher J. Brody and other contributors https://github.com/xmldom/xmldom` (wording by Claude) |
 
-**Open questions on the ruling.** The ELK credit (`ELK layout by @knowvah/elk-engine (EPL-2.0) …`) is not printed: the ruling credits elk-engine only once it replaces `elkjs`, and on 2026-11-24 `package.json` still depends on `elkjs` 0.12.1 (#265 open), so it is filed as #282. The copyright line prints the ruling's `2009-2024` where the pinned jar prints `2009-2027` (:133). The Themes line credits Brett Schwarz, whose 22 themes are all among the 35 core ships (`NOTICE`), and not the other core-theme authors. Each is asked on #179.
+**Open questions on the ruling.** The ELK credit (`ELK layout by @knowvah/elk-engine (EPL-2.0) …`) is not printed yet: the ruling credits elk-engine only once it replaces `elkjs`, which #265 did on 2026-12-15, and #282 adds the line. The copyright line prints the ruling's `2009-2024` where the pinned jar prints `2009-2027` (:133). The Themes line credits Brett Schwarz, whose 22 themes are all among the 35 core ships (`NOTICE`), and not the other core-theme authors. Each is asked on #179.
 
 **Rows.** The page is now 581 × 767 (63 lines, no image) where the GPL jar draws 518 × 842 with three 99×99 QR codes (`tests/unit/version/PSystemLicense.test.ts`). The authored rows `cov-license`, `cov-licence` and `cov-license-upper` measure 159 diffs, weighted 188 (`oracle/goldens/svg-utility/authored-baseline.json`), and are signed in `oracle/accepted-divergences.json` as `authored-utility/<slug>`. `cov-refuse-license` (`license` twice) is the error page and is unchanged. `tests/unit/core/PlainStringsDiagram.test.ts` still pins the jar's own lines.
 

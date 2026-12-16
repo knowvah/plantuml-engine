@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2870 modules · 9525 exported names.
+2869 modules · 9514 exported names.
 
 ## `src/`
 
@@ -492,14 +492,13 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `CucaDiagramFileMakerElk.ts` | `CENTER_LABEL_TEXT`, `TAIL_LABEL_TEXT`, `HEAD_LABEL_TEXT`, `ElkMakerMaps`, `ElkMakerResult`, `MyElkDrawingFactory`, `getPosition`, `CucaDiagramFileMakerElk`, `makeElkLayout` | The ELK maker: builds the ELK graph of a cuca diagram, lays it out through an {@link ElkBackend}, and returns what upstream hands to `new MyElkDrawing(...)` (cdd8 D3, D13). |
 | `elk-backend.ts` | `ElkBackend`, `LayoutServices`, `ElkBackendError` | The ELK seam (cdd8 D2): one interface that a layout backend implements and the ELK maker (`CucaDiagramFileMakerElk` port) calls. |
-| `elk-object.ts` | `ELK_CORE_OPTIONS_PACKAGE`, `ELK_PROXY_OPTIONS_PACKAGE`, `ELK_OPTION_TYPE`, `ElkOptionType`, `IProperty`, `ElkEnumObject`, `ElkPaddingObject`, `ElkProxyEnumSetObject`, `ElkTrueObject`, `ElkPropertyValue`, `elkEnum`, `elkProperty` | The objects upstream's ELK proxy layer hands to ELK itself, named backend-neutrally. |
+| `elk-engine-backend.ts` | `ElkEngineModule`, `createElkEngineBackend` | `ElkBackend` over `@knowvah/elk-engine`'s synchronous ELK object model (eeb D1): upstream's `elk/proxy/` layer, where every proxy holds the true ELK object and forwards to it. |
+| `elk-engine-null-monitor.ts` | `NullElkProgressMonitor` | ELK's `NullElkProgressMonitor`, the monitor upstream passes to every layout (proxy `core/util/NullElkProgressMonitor.java:8` instantiates `org.eclipse.elk.core.util.NullElkProgressMonitor`; eeb D7). |
+| `elk-engine-options.ts` | `EngineProperty`, `EngineValue`, `engineProperty`, `engineValue` | What upstream's `Reflect` resolves before ELK sees a property (eeb D1, D2): the `CoreOptions` field behind an `IProperty`, and the true ELK object behind each value `ElkWithProperty#setProperty` passes on. |
+| `elk-object.ts` | `ELK_CORE_OPTIONS_PACKAGE`, `ELK_PROXY_OPTIONS_PACKAGE`, `ELK_OPTION_TYPE`, `IProperty`, `ElkEnumObject`, `ElkPaddingObject`, `ElkProxyEnumSetObject`, `ElkTrueObject`, `ElkPropertyValue`, `elkEnum`, `elkProperty` | The objects upstream's ELK proxy layer hands to ELK itself, named backend-neutrally. |
 | `ElkDiagramAdapter.ts` | `ElkClusterHeader`, `ElkClusterStyle`, `ElkArrowStyle`, `ElkColors`, `ElkDiagramAdapter` | The engine-supplied diagram the ELK maker reads (cdd8 D13). |
-| `elkjs-backend.ts` | `ELKJS_DISPATCHER_MISSING`, `createElkjsBackend` | `ElkBackend` over elkjs 0.12.0 (cdd8 D2, backend 1), the same ELK release as the jar's (`org.eclipse.elk.core` pom.properties `version=0.12.0`). |
-| `elkjs-graph.ts` | `ElkjsProperty`, `ElkjsLabel`, `ElkjsBendPoint`, `ElkjsPoint`, `ElkjsEdgeSection`, `ElkjsNode`, `ElkjsEdge`, `findBestEdgeContainment` | The elkjs backend's in-memory ELK graph: plain objects implementing the proxy interfaces, holding exactly the state an `org.eclipse.elk.graph` model would (dimensions, location, labels, children, contained edges, properties). |
-| `elkjs-json.ts` | `ElkJsonLabel`, `ElkJsonEdge`, `ElkJsonNode`, `ElkJsonGraph`, `toElkJson`, `applyElkJson` | The elkjs backend's graph <-> ELK JSON conversion. |
-| `elkjs-options.ts` | `encodeOptionValue` | How an ELK property value is written into an elkjs `layoutOptions` entry: the string ELK's `LayoutOptionData#parseValue` turns back into the value (elkjs 0.12.0 `elk-worker.js:67549-67600`; `JsonImporter#setOption`, `:77463-77478`). |
 | `layout-services.ts` | `ELK_RENDER_SYNC_UNSUPPORTED`, `layoutServicesSync`, `layoutServices` | Which `LayoutServices` a render hands to `SyncPlugin.layoutSync` (cdd8 D2b). |
-| `load-elk.ts` | `ElkBackend`, `loadElk` | The elkjs backend, loaded on demand (cdd8 D1). |
+| `load-elk.ts` | `ElkBackend`, `loadElk` | The ELK backend, loaded on demand (eeb D3). |
 | `MyElkCluster.ts` | `ElkClusterDiagram`, `MyElkCluster` | `MyElkCluster` port (cdd8 T2c): draws one package/cluster at the position ELK gave its node, and answers the `MagneticBorder` a link attached to the cluster reads. |
 | `MyElkDrawing.ts` | `translatedNodeImage`, `MyElkDrawing`, `newMyElkDrawing` | The ELK drawing: "The Drawing class does the real drawing" — every cluster, then every node image at its ELK corner, then every edge (cdd8 D13). |
 | `MyElkEdge.ts` | `MyElkNodeImage`, `MyElkEdgeCluster`, `MyElkEdgeArgs`, `getRoleLabelPosition`, `MyElkEdge` | One ELK edge, drawn: straight `ULine` legs from the section start through each bend point to the section end, the two extremity decorations, then the centre, tail and head labels and the roles beside them (cdd8 D13). |

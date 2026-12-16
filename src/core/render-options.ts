@@ -80,7 +80,7 @@ export interface RenderOptions {
   urlAllowlist?: readonly string[] | undefined;
   /**
    * The ELK layout backend for `!pragma layout elk` diagrams (cdd8 D2b),
-   * upstream's `CucaDiagramFileMakerElk` path. `render()` loads the elkjs
+   * upstream's `CucaDiagramFileMakerElk` path. `render()` loads the elk-engine
    * backend itself when this is absent; `renderSync` cannot, so a sync caller
    * passes `await loadElk()`, or any other `ElkBackend`. Ignored by diagrams
    * that do not use ELK.

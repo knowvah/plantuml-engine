@@ -56,7 +56,7 @@ let elkLoad: Promise<ElkBackend> | undefined;
 let preparedElk: ElkBackend | undefined;
 
 /**
- * ceep T3d: loads elkjs ONCE per module instance and remembers the backend, so
+ * ceep T3d: loads the ELK backend ONCE per module instance and remembers the backend, so
  * {@link renderFixtureCheneer} passes `{ elk }` as the survey does
  * (`scripts/svg-parity-survey.ts`); `renderSync` refuses `!pragma layout elk`
  * without it. The `render-fixture-class.ts#prepareElkOnce` precedent: callers

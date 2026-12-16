@@ -31,7 +31,7 @@ package "@knowvah/plantuml-engine" {
 }
 
 component "@knowvah/dot-engine 2.4.0\ncreateGraph · render · getLayout · renderSvg" as DOT
-component "elkjs 0.12.0\n(lazy dynamic import)" as ELKJS
+component "@knowvah/elk-engine 1.2.3\n(lazy dynamic import)" as ELKE
 component "@knowvah/plantuml-stdlib*\n(BundleData chunks)" as STDLIB
 component "katex · pako · @xmldom/xmldom" as LIBS
 
@@ -46,7 +46,7 @@ FRONT --> PLUGINS : first plugin whose\nparse() accepts
 PLUGINS --> GL : graph-shaped diagrams\n(class, description, state,\njson/yaml/hcl, @startdot)
 PLUGINS --> ELKB : requiresElk(ast)\n(class, description only)
 GL --> DOT : DOT build + layout
-ELKB --> ELKJS : loadElk() on demand
+ELKB --> ELKE : loadElk() on demand
 PLUGINS --> ASM : RenderFragment per page
 ASM --> API : SVG string
 API --> STDLIB : includeStore /\nstdlibRegistry option
@@ -69,7 +69,7 @@ used to enforce a render timeout at build time) and the VS Code
 | Boundary | Enforced by |
 |----------|-------------|
 | `src/core/` never imports `src/diagrams/`; diagrams never import each other | `tests/architecture/layering.test.ts` |
-| only `core/elk/load-elk.ts` imports `elkjs` | `tests/unit/elk/elk-import-boundary.test.ts` |
+| only `core/elk/load-elk.ts` imports `@knowvah/elk-engine` as a value | `tests/unit/elk/elk-import-boundary.test.ts` |
 | `docs/catalog.md` matches the exported surface of `src/` | `tests/architecture/catalog.test.ts` (`npm run catalog:check`) |
 | no Node built-ins / `process.env` / `Date.now()` in `src/` | lint + `tests/architecture/*` seam rules |
 | workspace packages' peer range tracks the library version | `tests/architecture/packages-peer-range.test.ts` |
