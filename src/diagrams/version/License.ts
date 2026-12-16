@@ -117,9 +117,10 @@ const GRAPHVIZ = [
 ] as const;
 
 /** Ruling 2026-11-12 item 7: upstream's credits in its order, minus
- *  CafeUndZopfli and Brotli (java:233-234, not shipped), plus KaTeX, pako and
- *  xmldom after Twemoji. The ruling's elk-engine line is not printed yet:
- *  #265 made `@knowvah/elk-engine` the only ELK backend, and #282 adds it.
+ *  CafeUndZopfli and Brotli (java:233-234, not shipped), plus KaTeX, the
+ *  elk-engine line, pako and xmldom after Twemoji, in the ruling's order. The
+ *  elk-engine line is in by the ruling of 2026-11-24 (#282), after #265 made
+ *  `@knowvah/elk-engine` the only ELK backend.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/License.java:226-237 */
 const CREDITS = [
   BLANK,
@@ -132,6 +133,7 @@ const CREDITS = [
   'Themes (c) by Brett Schwarz https://github.com/bschwarz/puml-themes',
   'Twemoji (c) by Twitter at https://twemoji.twitter.com/',
   'KaTeX (c) by Khan Academy and other contributors https://katex.org/',
+  'ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine',
   'pako (c) by Vitaly Puzrin and Andrei Tuputcyn https://github.com/nodeca/pako',
   'xmldom (c) by Christopher J. Brody and other contributors https://github.com/xmldom/xmldom',
   BLANK,

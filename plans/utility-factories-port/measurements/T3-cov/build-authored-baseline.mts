@@ -66,7 +66,7 @@ const SPECS: Record<string, RowSpec> = {
       ':133, :135), item 2 no support lines and no QR row (:139-151; the oracle draws three 99x99 zxing QR ' +
       'codes), item 3 addMit\'s first line, item 4 no advertising paragraph (:191-196), item 5 images ' +
       'paragraph (:199, :205-206), item 6 GraphViz lines (:218-225), item 7 credits (CafeUndZopfli/Brotli ' +
-      ':233-234 out; KaTeX, pako, xmldom in; the elk-engine line held back, #282). Plus D13: the MIT ' +
+      ':233-234 out; KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). Plus D13: the MIT ' +
       'edition\'s name and addMit (:66-68, :243-263) for the oracle\'s GPL name and paragraph (:63-65, ' +
       ':157-168). Oracle: one file per jar run -- FlashCodeUtilsZxing.java:60 lock.tryLock() fails under ' +
       'concurrent renders and :76 returns null, so a multi-file run draws 773/834/842 px at random; ' +
@@ -243,6 +243,15 @@ for (const s of [
 // The license spellings share one mechanism.
 for (const s of ['cov-licence', 'cov-license-upper']) SPECS[s] = { ...SPECS[s]!, reason: SPECS['cov-license']!.reason };
 for (const s of ['cov-authors']) SPECS[s] = { ...SPECS[s]!, reason: SPECS['cov-about']!.reason };
+// The re-pin 1f108635c (upstream 1b659af4e) dropped the dedication and donors pages upstream and wrote these
+// rows' reason into the manifest without adding it here; the builder carries it so a rerun reproduces them
+// (lec T2). PAGE_GONE must stay byte-identical to those three rows' `reason` in authored-baseline.json.
+const PAGE_GONE = 'jar error page and we error: conformant by the 2026-10-10 ruling, the page itself is not a target';
+// Code review: `SPECS[s]!` spread yields a topic-less entry if a slug is renamed or removed, and the
+// `spec === undefined` guard below does not catch it. Revisit if a utility fixture is renamed or a SPECS
+// key is deleted.
+for (const s of ['cov-dedication-boundaries', 'cov-dedication-nothing-punctuated', 'donors'])
+  SPECS[s] = { ...SPECS[s]!, reason: PAGE_GONE };
 // The version-family key pages share one mechanism per page (vkt T2a).
 for (const s of ['cov-testdot-upper-trailing']) SPECS[s] = { ...SPECS[s]!, reason: SPECS['cov-testdot']!.reason };
 for (const s of ['cov-keyimport', 'cov-keyimport-key']) SPECS[s] = { ...SPECS[s]!, reason: SPECS['cov-keygen']!.reason };
@@ -273,12 +282,20 @@ const previous = new Map<string, BaselineRow>(
 /** Today's date stamps a new or changed row. */
 const TODAY = new Date().toISOString().slice(0, 10);
 
+/** A row's fields in key order, so a manifest row written in another field order still compares equal (lec T2). */
+// Code review: canonical() normalises only top-level key order, so a manifest row with a reordered nested
+// jarError would restamp. Revisit if the manifest is hand-edited with a different nested key order, or a
+// nested field is added to a row.
+function canonical(row: Record<string, unknown>): string {
+  return JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
+}
+
 /** The prior stamp when every measured field is unchanged, else today's and `commit`. */
 function stampOf(row: Record<string, unknown>): { measuredAt: string; measuredAgainstCommit: string } {
   const prior = previous.get(row['slug'] as string);
   if (prior !== undefined) {
     const { measuredAt, measuredAgainstCommit, ...measured } = prior;
-    if (JSON.stringify(measured) === JSON.stringify(row)) return { measuredAt, measuredAgainstCommit };
+    if (canonical(measured) === canonical(row)) return { measuredAt, measuredAgainstCommit };
   }
   return { measuredAt: TODAY, measuredAgainstCommit: commit! };
 }

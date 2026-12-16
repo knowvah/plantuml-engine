@@ -6,7 +6,7 @@
  * Jar pin (`scripts/oracle-render.sh`, 1.2026.8beta1, `@startuml\nlicense\n@enduml`):
  * a 518 x 842 page of 61 `<text>` rows and three 99x99 qrcode `<image>`s for
  * line 16 (`License.java:145-146`). The port's page is the one the user ruled
- * on 2026-11-12 (#179; `License.test.ts` pins its 63 lines): no qrcode row, no
+ * on 2026-11-12 (#179; `License.test.ts` pins its 64 lines): no qrcode row, no
  * support or advertising lines, the MIT edition's `addMit` (D13), and the
  * ruling's header, images, GraphViz and credit lines.
  *
@@ -189,6 +189,7 @@ const ROW_SOURCES: readonly RowSource[] = [
   { jar: 61 }, // Themes
   { jar: 62 }, // Twemoji
   'measured', // item 7: KaTeX
+  'measured', // item 7: ELK (#282)
   'measured', // item 7: pako
   'measured', // item 7: xmldom
   { jar: 63 },
@@ -239,10 +240,10 @@ const EXPECTED_ROWS = ROW_SOURCES.map((source, i) => {
  * `(int)` of the content plus the 2 x 5px margin plus 1, as both jar-era pins
  * show: the jar page 507.6 wide (its rule line) and 61 x 12 + 99 high is
  * 518 x 842; the pre-ruling MIT page 570.9 wide and 70 x 12 + 30 high was
- * 581 x 881. The ruling page is 63 x 12 = 756 high; its widest line is still
+ * 581 x 881. The ruling page is 64 x 12 = 768 high; its widest line is still
  * `addMit`'s 570.9 (no measured line is wider; checked below).
  */
-const PAGE_SIZE = ['581px', '767px'];
+const PAGE_SIZE = ['581px', '779px'];
 
 /** `addMit`'s widest line, `AUTHORS OR COPYRIGHT HOLDERS ...` (License.java:261). */
 const WIDEST = 570.9;
@@ -261,9 +262,9 @@ function rootAttr(svg: string, name: string): string | undefined {
 }
 
 describe('the row derivation', () => {
-  it('maps every one of the 63 ruling-page lines', () => {
-    expect(ROW_SOURCES).toHaveLength(63);
-    expect(PAGE_LINES).toHaveLength(63);
+  it('maps every one of the 64 ruling-page lines', () => {
+    expect(ROW_SOURCES).toHaveLength(64);
+    expect(PAGE_LINES).toHaveLength(64);
   });
 
   it('reproduces the jar pin and the MIT pin for every line it does not measure', () => {
@@ -292,7 +293,7 @@ describe('PSystemLicense — the ruling license page (2026-11-12, #179)', () => 
   const svg = PSystemLicense.create(SOURCE, new PreprocessingArtifact()).exportDiagram(0, measurer);
   const ours = rows(svg);
 
-  it('draws the 63 lines, each at its derived x / y / textLength', () => {
+  it('draws the 64 lines, each at its derived x / y / textLength', () => {
     expect(ours).toEqual(EXPECTED_ROWS);
   });
 
@@ -303,6 +304,13 @@ describe('PSystemLicense — the ruling license page (2026-11-12, #179)', () => 
   it('is PAGE_SIZE and embeds no qrcode image', () => {
     expect([rootAttr(svg, 'width'), rootAttr(svg, 'height')]).toEqual(PAGE_SIZE);
     expect(svg).not.toContain('<image ');
+  });
+
+  it('draws the elk-engine credit as text, between the KaTeX and pako rows (#282)', () => {
+    const text = (line: string): number => svg.indexOf(`>${line}</text>`);
+    const elk = text('ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine');
+    expect(elk).toBeGreaterThan(text('KaTeX (c) by Khan Academy and other contributors https://katex.org/'));
+    expect(elk).toBeLessThan(text('pako (c) by Vitaly Puzrin and Andrei Tuputcyn https://github.com/nodeca/pako'));
   });
 
   it('renders the same document three times', () => {
