@@ -1,0 +1,4 @@
+@startuml
+!$j = %load_json('<material7/all.json>')
+alice -> bob : %json_key_exists($j, "x") %size($j)
+@enduml

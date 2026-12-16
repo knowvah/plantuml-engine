@@ -619,7 +619,15 @@ anyway, a variable-built include path (`!include $path`) was inexpressible, and
   path, and a failure is left to the interpreter. So `!include $path` draws when
   `options.includeStore` holds the file that `$path` names, and is an error page
   otherwise. The same holds for a relative target when the argument of an `!import`
-  is computed. A file that only `puml.read` names is not requested at all.
+  is computed. A file that only `puml.read` names is not requested at all. The scan
+  also reads each `%load_json('<bundle/x.json>')` whose argument is a quoted literal,
+  and asks the `stdlibRegistry` for that bundle (#249, `stdlib-json-prefetch.ts`). A
+  computed argument (`%load_json($file)`) is not prefetched and answers the default
+  unless `options.includeStore` holds the bundle. A computed `<bundle/$x>` include
+  is not prefetched either. Under `render()` with a registry alone, the stdlib's
+  JSON-driven `all.puml` files (`office`, `awslib14`, `material7.4.47`, `azure`)
+  therefore draw an error page; with an eager `includeStore` they draw as the jar
+  does (#374, needs a ruling).
 - **A store key is the path from the diagram's folder.** A relative target
   resolves in the folder of the file that names it, then in each imported archive,
   through a port of upstream's `PathSystem` (`src/core/nio/PathSystem.ts`):

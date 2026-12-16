@@ -32,7 +32,10 @@ function countingAssets(): { build: () => StdlibStore; builds: () => number } {
   return {
     build: () => {
       builds++;
-      return { getPumlResource: (fullname: string) => `resolved:${fullname}` };
+      return {
+        getPumlResource: (fullname: string) => `resolved:${fullname}`,
+        getJsonResource: (fullname: string) => `json:${fullname}`,
+      };
     },
     builds: () => builds,
   };
@@ -68,6 +71,18 @@ describe('createFixtureIncludeStore', () => {
     store.getPumlResource?.('logos/centos');
     store.getPumlResource?.('tupadr3/common.puml');
 
+    expect(assets.builds()).toBe(1);
+  });
+
+  it('builds the assets store on the first json lookup, once across both channels (#249)', () => {
+    const assets = countingAssets();
+    const store = createFixtureIncludeStore(assets.build);
+    expect(assets.builds()).toBe(0);
+
+    expect(store.getJsonResource?.('office/all.json')).toBe('json:office/all.json');
+    expect(assets.builds()).toBe(1);
+    store.getPumlResource?.('logos/centos');
+    store.getJsonResource?.('awslib/all.json');
     expect(assets.builds()).toBe(1);
   });
 

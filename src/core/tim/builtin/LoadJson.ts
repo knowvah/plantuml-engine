@@ -7,6 +7,10 @@
  * All actual I/O (`SFile`/`SURL`/`Stdlib#getJsonResource` upstream) is
  * routed through the injected {@link TimEnvironment} seam -- `src/` must
  * not touch `fs`/`fetch` directly (CLAUDE.md: browser-safe rendering path).
+ * The stdlib form reaches the bundles' JSON channel through
+ * `IncludeStore#getJsonResource` (wired in `preprocessor-environment.ts`);
+ * without an include store, or when the store answers `undefined`, it answers
+ * the default.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/builtin/LoadJson.java
  */

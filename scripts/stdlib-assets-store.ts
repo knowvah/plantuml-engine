@@ -8,8 +8,9 @@
  * The DOT-sync harness (`scripts/dot-sync-report.ts`) and the oracle parity
  * suites need whatever bundle a fixture's `!include <bundle/thing>`
  * references — cloudogu, awslib/awslib14, bootstrap/bootstrap1.13.1,
- * tupadr3, … — so this reads `assets/stdlib/<bundle>/**\/*.puml` generically
- * instead of hardcoding the package list (`scripts/build-stdlib-packages/
+ * tupadr3, … — so this reads `assets/stdlib/<bundle>/**\/*.puml` (and, since
+ * #249, each bundle's `.json` channel) generically instead of hardcoding the
+ * package list (`scripts/build-stdlib-packages/
  * package-specs.ts` is the publish-time allowlist; this is not that).
  *
  * Key transform mirrors `Stdlib.java#getPumlResource` exactly, the same as
@@ -29,7 +30,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { derivePumlKey } from './build-stdlib-packages/read-bundle.js';
+import { derivePumlKey, readBundleJson } from './build-stdlib-packages/read-bundle.js';
 import { walkFiles } from './vendor-stdlib/walk.js';
 import { stdlibStore, type BundleData, type StdlibStore } from '../src/core/tim/StdlibStore.js';
 
@@ -65,7 +66,8 @@ function readLinkAlias(bundleDir: string): string | undefined {
 
 /** Reads one bundle folder into a {@link BundleData}. Alias bundles
  * (`link:` present) carry no files of their own — `StdlibStore.ts`'s
- * `resolveBundle` never reads them once `aliasOf` is set. */
+ * `resolveBundle` never reads them once `aliasOf` is set. A concrete bundle
+ * carries its JSON channel when it has one (`readBundleJson`, #249). */
 function readBundle(assetsStdlibDir: string, name: string): BundleData {
   const bundleDir = join(assetsStdlibDir, name);
   const aliasOf = readLinkAlias(bundleDir);
@@ -76,7 +78,8 @@ function readBundle(assetsStdlibDir: string, name: string): BundleData {
     if (!relPath.toLowerCase().endsWith('.puml')) continue;
     files[derivePumlKey(relPath)] = readFileSync(absPath, 'utf8');
   }
-  return { name, files };
+  const json = readBundleJson(assetsStdlibDir, name);
+  return json === undefined ? { name, files } : { name, files, json };
 }
 
 function bundleDirNames(assetsStdlibDir: string): string[] {
@@ -94,11 +97,18 @@ const REMEDIATION = 'Run `npx tsx scripts/vendor-stdlib.ts` first, then re-run t
  * {@link buildStdlibAssetsStore} for the process-wide cached singleton the
  * DOT-sync report and oracle harnesses share. */
 export function readStdlibAssetsStore(assetsStdlibDir: string = DEFAULT_ASSETS_STDLIB_DIR): StdlibStore {
+  return stdlibStore(...readStdlibAssetsBundles(assetsStdlibDir));
+}
+
+/** Every bundle vendored under `assetsStdlibDir`, as {@link BundleData} (both
+ * channels) — what {@link readStdlibAssetsStore} builds its store from, and
+ * what a test registry (`render()` + `stdlibRegistry`) serves. Throws the
+ * same remediation-bearing error when the directory is absent. */
+export function readStdlibAssetsBundles(assetsStdlibDir: string = DEFAULT_ASSETS_STDLIB_DIR): readonly BundleData[] {
   if (!existsSync(assetsStdlibDir)) {
     throw new Error(`${assetsStdlibDir} does not exist (gitignored vendor output). ${REMEDIATION}`);
   }
-  const bundles = bundleDirNames(assetsStdlibDir).map((name) => readBundle(assetsStdlibDir, name));
-  return stdlibStore(...bundles);
+  return bundleDirNames(assetsStdlibDir).map((name) => readBundle(assetsStdlibDir, name));
 }
 
 let cached: StdlibStore | undefined;

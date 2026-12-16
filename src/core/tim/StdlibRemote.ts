@@ -106,6 +106,12 @@ export interface StdlibRemoteManifest {
    * `baseUrl` at fetch time; never derived from the key by convention.
    */
   readonly files: Readonly<Record<string, string>>;
+  /**
+   * The bundle's JSON channel INLINE (`BundleData#json`; `plans/stdlib-json-channel/decisions.md` D5): the bundle's
+   * JSON files are few and small (`awslib14/all.json` is 630 bytes), so they are carried as text rather than
+   * fetched, and `%load_json('<bundle/x.json>')` resolves with no network access.
+   */
+  readonly json?: Readonly<Record<string, string>> | undefined;
 }
 
 /**
@@ -137,7 +143,8 @@ export interface RemoteBundle {
    * `{ name, aliasOf, files: {} }` -- a content-free {@link BundleData} for
    * alias-chain reuse (si11a ADR-2). A remote bundle never has every resource
    * in hand at once, so it cannot produce a populated `BundleData`; per-key
-   * content comes from {@link RemoteBundle.fetch} instead.
+   * content comes from {@link RemoteBundle.fetch} instead. The manifest's
+   * inline `json`, when present, is carried as is (#249, sjc D5).
    */
   asBundleData(): BundleData;
 }
@@ -220,8 +227,12 @@ export function remoteStdlib(options: {
    */
   const inflight = new Map<string, Promise<string>>();
 
+  /** Own keys only: `files` is a plain object, so `<c4/constructor>` must miss, as in the jar's map. */
+  const relPathOf = (key: string): string | undefined =>
+    Object.hasOwn(manifest.files, key) ? manifest.files[key] : undefined;
+
   function fetchResource(key: string): Promise<string | undefined> {
-    const relPath = manifest.files[key];
+    const relPath = relPathOf(key);
     if (relPath === undefined) return Promise.resolve(undefined);
 
     const cached = inflight.get(key);
@@ -246,8 +257,11 @@ export function remoteStdlib(options: {
   return {
     name: manifest.name,
     aliasOf: manifest.aliasOf,
-    has: (key: string): boolean => manifest.files[key] !== undefined,
+    has: (key: string): boolean => relPathOf(key) !== undefined,
     fetch: fetchResource,
-    asBundleData: (): BundleData => ({ name: manifest.name, aliasOf: manifest.aliasOf, files: {} }),
+    asBundleData: (): BundleData =>
+      manifest.json === undefined
+        ? { name: manifest.name, aliasOf: manifest.aliasOf, files: {} }
+        : { name: manifest.name, aliasOf: manifest.aliasOf, files: {}, json: manifest.json },
   };
 }

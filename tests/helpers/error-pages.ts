@@ -21,3 +21,24 @@ export function errorPagesOf(render: () => void): PSystemError[] {
   }
   return drawn;
 }
+
+/** The error pages an async render draws, in order. The caller must not run another render concurrently. */
+export async function errorPagesOfAsync(render: () => Promise<unknown>): Promise<PSystemError[]> {
+  const drawn: PSystemError[] = [];
+  setErrorPageObserver((system) => {
+    drawn.push(system);
+  });
+  try {
+    await render();
+  } finally {
+    setErrorPageObserver(undefined);
+  }
+  return drawn;
+}
+
+/**
+ * The error a `%load_json('<bundle/file>')` page shows when the bundle has a JSON channel without `file`: the jar's
+ * uncaught `NullPointerException` (Stdlib.java:131), as `StdlibStore.ts#resolveJsonResource` words it.
+ */
+export const missingKeyError = (file: string, bundle: string): string =>
+  `no JSON resource '${file}' in stdlib bundle '${bundle}'`;

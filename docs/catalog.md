@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2868 modules · 9516 exported names.
+2870 modules · 9522 exported names.
 
 ## `src/`
 
@@ -126,6 +126,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `PlainStringsDiagram.ts` | `PlainStringsDiagram` | `PlainStringsDiagram` — a {@link UgDiagram} whose page is its `strings` drawn black on white, optionally with an `image` at `imagePosition` (`version`, the eggs). |
 | `png-string-bounder.ts` | `BOLD_START`, `BOLD_END`, `pngDefaultStringBounder`, `pngStringBounderOf` | `FileFormat.PNG.getDefaultStringBounder()`: the bounder an SVG render reaches when the Java measures through a PNG export or asks for PNG's bounder by name (wire `print`, `WireDiagram.java:133`; a creole math rollback, `AtomMath.java:63-70` |
 | `preprocessor-collector.ts` | `StyleAndSkinparamCollector`, `collectStylesAndSkinparams` | preprocessor-collector.ts -- the `<style>` / `skinparam` / `skin` line collector `preprocessor.ts#resultOf` runs over the interpreter's finished result list. |
+| `preprocessor-environment.ts` | `stdlibJsonEnvironment` | The stdlib JSON half of the preprocessor's {@link TimEnvironment} (#249, sjc D3). |
 | `preprocessor-failure.ts` | `mutateExpands1`, `failureDataOf`, `markLastLine`, `messageOf` | The located-line helpers `preprocessor.ts` builds a `PreprocessorFailure` and its `BlockUml#data` with -- split out of `preprocessor.ts` (500-line cap). |
 | `preprocessor-first-page.ts` | `firstPageAssignments`, `FirstPageInput`, `firstPageOf` | `CommandNewpage` starts a brand-new diagram (`CommandNewpage.java:68-73`, `NewpagedDiagram.java:60-73`), so a `skinparam` or `<style>` after it belongs to a later page. |
 | `preprocessor.ts` | `SkinDirective`, `PreprocessorResult`, `SkinparamAssignment`, `SkinparamForm`, `DeclarationOrder`, `PreprocessOptions`, `preprocess`, `PreprocessorFailure`, `PreprocessOutcome`, `preprocessOrError`, `preprocessLinesOrError` | Preprocessor -- a thin wrapper over the TIM interpreter (`src/core/tim/`). |
@@ -167,7 +168,8 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `sprite-registry.ts` | `SpriteRegistry`, `createSpriteRegistry`, `addSprite`, `surfaceSpriteWarnings`, `getSprite`, `getAllSpriteNames`, `spriteDimsLookupFor`, `getSpriteMonochrome`, `isSpriteColor4096`, `getSpriteColor4096`, `getSpriteImage`, `getSpriteSvg` | `SpriteRegistry` — the per-diagram sprite map and its lookup seams, split out of `sprite-commands.ts` (which owns the sprite-DEFINITION grammar) purely to keep that file under this repo's 500-line module cap; the same split precedent as `op |
 | `sprite-split-stdlib.ts` | `SpriteSplitManifest`, `SpriteNotBundledError`, `spriteSplitNamesOf`, `spriteSplitStdlib`, `assembleSpriteSplitContent` | si11b T4 -- per-sprite stdlib bundle registration, and the prefetch-side assembly it enables. |
 | `state-style-facts.ts` | `withStateNameFont`, `stateNameFontSizeOf`, `withStateShadowing` | The merged state style's `Shadowing` (smc T4c) and name `FontSize`. |
-| `stdlib-content.ts` | `stdlibContentFor` | Resolving a `<bundle/thing>` include target to its CONTENT, for the prefetch walk's third channel (`include-prefetch-walk.ts#bundledContent`). |
+| `stdlib-content.ts` | `bundlesFor`, `stdlibContentFor` | Resolving a `<bundle/thing>` include target to its CONTENT, for the prefetch walk's third channel (`include-prefetch-walk.ts#bundledContent`). |
+| `stdlib-json-prefetch.ts` | `loadJsonStdlibNames`, `jsonBundleOf`, `jsonBundlesFor` | The stdlib bundles that `%load_json('<bundle/file.json>')` names, for the async prefetch (#249, `plans/stdlib-json-channel/decisions.md` D4). |
 | `stereotype-decoration.ts` | `GuillemetPair`, `DEFAULT_GUILLEMET`, `wrapGuillemet`, `hasMultipleLabel`, `splitStereotypeLabels`, `splitStereotypeStyleTags`, `CircledCharDecoration`, `parseCircledCharDecoration`, `CircledSpriteDecoration`, `parseCircledSpriteDecoration`, `DEFAULT_CIRCLED_CHARACTER_FONT_SIZE`, `resolveBadgeRadius` | stereotype-decoration.ts — the port of `StereotypeDecoration#buildComplex` (`~/git/plantuml/src/main/java/net/sourceforge/plantuml/stereo/ StereotypeDecoration.java:143-182`): how a `<<...>>` run splits into the label(s) a diagram DISPLAYS |
 | `string-utils-arrow.ts` | `manageArrowForCuca`, `getArrowDirection`, `getQueueDirection` | The arrow helpers of `StringUtils` that the cuca link commands share: `manageArrowForCuca`, `getArrowDirection`, `getQueueDirection`. |
 | `string-utils-trim.ts` | `isTrimmable`, `trin`, `trim2`, `getKeywordArgument` | The trims of `StringUtils`: `isTrimmable`, `trin`, `trim2`. |
@@ -1493,7 +1495,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `ReadLineWithYamlHeader.ts` | `WithYamlHeader`, `readWithYamlHeader` | A theme, and an included text, without the YAML header that may open it. |
 | `StartUtils.ts` | `isStartDirective`, `beforeStartUml`, `isEndDirective`, `isPauseDirective`, `isUnpauseDirective`, `isExit`, `possibleAppend` | What a line says of the diagram block around it: `@start...` / `@end...` (or the backslash spelling, `\startuml`), the pause family, and the comment prefix before an `@start`. |
 | `stdlib-folders.ts` | `JAR_STDLIB_FOLDERS` | The stdlib folder names the jar ships -- one `stdlib/<name>/info.spm` resource per folder, the file `Stdlib`'s constructor opens first (`Stdlib.java:84-95` -> `SpmChannel#getInternalInputStream`, `SpmChannel.java:69-72`). |
-| `stdlib-path.ts` | `StdlibPathParts`, `splitStdlibPath` | `Stdlib.java`'s stdlib-path key transform, in one place. |
+| `stdlib-path.ts` | `StdlibPathParts`, `splitStdlibPath`, `splitStdlibJsonPath` | `Stdlib.java`'s stdlib-path key transform, in one place. |
 | `stdlib-sprite-compile.ts` | `StdlibSpriteLineShape`, `JAR_STDLIB_LINKS`, `stdlibSpriteLineShapes`, `compileStdlibSpriteLine`, `markStdlibSprites`, `foldStdlibSprites` | The compiled form the jar's stdlib holds a sprite in. |
 | `StdlibRegistry.ts` | `StdlibChunkLoadError`, `StdlibRegistry`, `stdlibRegistry` | Lazy, per-bundle registration for the `<bundle/thing>` stdlib seam. |
 | `StdlibRemote.ts` | `StdlibRemoteManifest`, `RemoteBundle`, `StdlibResourceFetchError`, `remoteStdlib` | Per-RESOURCE, fetch-backed stdlib bundle source (si11a T1). |

@@ -1,0 +1,4 @@
+@startuml
+!$j = %load_json('<c4/x.json>')
+alice -> bob : %json_key_exists($j, "x") %size($j)
+@enduml

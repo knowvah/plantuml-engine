@@ -1,0 +1,4 @@
+@startuml
+!$j = %load_json('<gcp2026/_scripts_/icons_manifest.json>')
+alice -> bob : %json_key_exists($j, "x") %size($j)
+@enduml

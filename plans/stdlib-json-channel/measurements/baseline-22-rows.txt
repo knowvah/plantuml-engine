@@ -1,0 +1,43 @@
+stdlib2_awslib_T03.01-example	diffs=0	ours=729x639	jar=729x639
+stdlib2_azure_T04.01-azure-iot	diffs=12	ours=1090x653	jar=1090x653	{"path":"svg/g[1]/g[2]/rect[1]/@height","actual":"44","expected":"52","delta":8,"tolerance":0.01}
+stdlib2_azure_T04.02-azure-simple	diffs=0	ours=940x705	jar=940x705
+stdlib2_azure_T04.03-example	diffs=0	ours=809x350	jar=809x350
+stdlib2_gcp_T14.01-example	diffs=6	ours=358x302	jar=959x851	{"path":"svg/@background","actual":"#000000","expected":"#FFFFFF","tolerance":0.01}
+stdlib2_material7.4.47_T18.01-c4newstylesample	diffs=0	ours=184x371	jar=184x371
+stdlib2_material7.4.47_T18.02-c4sample	diffs=0	ours=139x357	jar=139x357
+stdlib2_material7.4.47_T18.03-commonchangeddefaultsample	diffs=4	ours=684x2212	jar=684x2212	{"path":"svg/g[1]/g[21]/path[1]/@fill","actual":"#000","expected":"#00F","tolerance":0.01}
+stdlib2_material7.4.47_T18.04-commondefaultsample	diffs=3	ours=2262x919	jar=2262x919	{"path":"svg/g[1]/g[10]/path[1]/@fill","actual":"#000","expected":"#F00","tolerance":0.01}
+stdlib2_material7.4.47_T18.05-listspritesallsample	diffs=5	ours=21x21	jar=1292x112083	{"path":"svg/@height","actual":"21","expected":"112083","delta":112062,"tolerance":0.01}
+stdlib2_material7.4.47_T18.06-listspritesselectionsample	diffs=0	ours=1176x643	jar=1176x643
+stdlib2_material7.4.47_T18.07-onlyspritesample	diffs=0	ours=592x169	jar=592x169
+stdlib2_material7.4.47_T18.08-listsprite	diffs=738	ours=770x455	jar=1292x112083	{"path":"svg/@height","actual":"455","expected":"112083","delta":111628,"tolerance":0.01}
+stdlib2_office_T19.01-example	diffs=861	ours=800x1164	jar=797x1496	{"path":"svg/@height","actual":"1164","expected":"1496","delta":332,"tolerance":0.01}
+stdlib2_office_T19.02-office-features-mm	diffs=400	ours=814x593	jar=826x593	{"path":"svg/@viewBox[2]","actual":"814","expected":"826","delta":12,"tolerance":0.01}
+stdlib2_office_T19.03-office-features-wbs	diffs=500	ours=1212x864	jar=1212x902	{"path":"svg/@height","actual":"864","expected":"902","delta":38,"tolerance":0.01}
+stdlib2_office_T19.04-office-network-l3	diffs=884	ours=1101x1165	jar=1114x1457	{"path":"svg/@height","actual":"1165","expected":"1457","delta":292,"tolerance":0.01}
+stdlib2_office_T19.05-office-onboarding-00	diffs=270	ours=1206x834	jar=1206x869	{"path":"svg/@height","actual":"834","expected":"869","delta":35,"tolerance":0.01}
+stdlib2_office_T19.06-office-onboarding-01	diffs=295	ours=1227x944	jar=1227x967	{"path":"svg/@height","actual":"944","expected":"967","delta":23,"tolerance":0.01}
+stdlib2_office_T19.07-office-onboarding-02	diffs=283	ours=1052x996	jar=1052x1019	{"path":"svg/@height","actual":"996","expected":"1019","delta":23,"tolerance":0.01}
+stdlib2_office_T19.08-office-onboarding-03	diffs=211	ours=882x689	jar=882x713	{"path":"svg/@height","actual":"689","expected":"713","delta":24,"tolerance":0.01}
+stdlib2_office_T19.09-office-onboarding-04	diffs=203	ours=951x584	jar=951x656	{"path":"svg/@height","actual":"584","expected":"656","delta":72,"tolerance":0.01}
+stdlib_awslib14_T05.01-raster	diffs=0	ours=277x145	jar=277x145
+stdlib_awslib_T04.01-iot	diffs=0	ours=679x145	jar=679x145
+stdlib_azure_T06.01-azure-iot	diffs=12	ours=1090x653	jar=1090x653	{"path":"svg/g[1]/g[2]/rect[1]/@height","actual":"44","expected":"52","delta":8,"tolerance":0.01}
+stdlib_azure_T06.02-azure-simple	diffs=0	ours=940x705	jar=940x705
+stdlib_azure_T06.03-example	diffs=0	ours=809x350	jar=809x350
+stdlib_gcp_T15.01-example	diffs=6	ours=358x302	jar=959x851	{"path":"svg/@background","actual":"#000000","expected":"#FFFFFF","tolerance":0.01}
+stdlib_material7_T20.01-c4newstylesample	diffs=0	ours=184x371	jar=184x371
+stdlib_material7_T20.02-c4sample	diffs=0	ours=139x357	jar=139x357
+stdlib_material7_T20.03-commonchangeddefaultsample	diffs=4	ours=684x2212	jar=684x2212	{"path":"svg/g[1]/g[21]/path[1]/@fill","actual":"#000","expected":"#00F","tolerance":0.01}
+stdlib_material7_T20.04-commondefaultsample	diffs=3	ours=2262x919	jar=2262x919	{"path":"svg/g[1]/g[10]/path[1]/@fill","actual":"#000","expected":"#F00","tolerance":0.01}
+stdlib_material7_T20.05-onlyspritesample	diffs=0	ours=592x169	jar=592x169
+stdlib_office_T21.01-example	diffs=861	ours=800x1164	jar=797x1496	{"path":"svg/@height","actual":"1164","expected":"1496","delta":332,"tolerance":0.01}
+stdlib_office_T21.02-office-features-mm	diffs=400	ours=814x593	jar=826x593	{"path":"svg/@viewBox[2]","actual":"814","expected":"826","delta":12,"tolerance":0.01}
+stdlib_office_T21.03-office-features-wbs	diffs=500	ours=1212x864	jar=1212x902	{"path":"svg/@height","actual":"864","expected":"902","delta":38,"tolerance":0.01}
+stdlib_office_T21.04-office-network-l3	diffs=884	ours=1101x1165	jar=1114x1457	{"path":"svg/@height","actual":"1165","expected":"1457","delta":292,"tolerance":0.01}
+stdlib_office_T21.05-office-onboarding-00	diffs=270	ours=1206x834	jar=1206x869	{"path":"svg/@height","actual":"834","expected":"869","delta":35,"tolerance":0.01}
+stdlib_office_T21.06-office-onboarding-01	diffs=295	ours=1227x944	jar=1227x967	{"path":"svg/@height","actual":"944","expected":"967","delta":23,"tolerance":0.01}
+stdlib_office_T21.07-office-onboarding-02	diffs=283	ours=1052x996	jar=1052x1019	{"path":"svg/@height","actual":"996","expected":"1019","delta":23,"tolerance":0.01}
+stdlib_office_T21.08-office-onboarding-03	diffs=211	ours=882x689	jar=882x713	{"path":"svg/@height","actual":"689","expected":"713","delta":24,"tolerance":0.01}
+stdlib_office_T21.09-office-onboarding-04	diffs=203	ours=951x584	jar=951x656	{"path":"svg/@height","actual":"584","expected":"656","delta":72,"tolerance":0.01}
+stdlib_preproc_T24.02-include-awslib-common	diffs=0	ours=16x16	jar=16x16

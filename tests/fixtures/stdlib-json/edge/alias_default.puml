@@ -1,0 +1,4 @@
+@startuml
+!$j = %load_json('<nobundle/x.json>', '{"a":1}')
+alice -> bob : %json_key_exists($j, "a") %size($j)
+@enduml

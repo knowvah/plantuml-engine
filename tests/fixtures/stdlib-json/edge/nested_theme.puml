@@ -1,0 +1,4 @@
+@startuml
+!$j = %load_json('<ibm/ibm-icons-structurizr-theme.json>')
+alice -> bob : %json_key_exists($j, "name") %size($j)
+@enduml

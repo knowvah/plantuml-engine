@@ -1,0 +1,19 @@
+# Jar answers for %load_json('<...>') edge rows, oracle jar 1b659af4e + seam, 2026-12-15
+# row<TAB>jar result (json_key_exists, size) or crash
+alias_default	1 1
+alias_missing_key	CRASH exit 1, no SVG: NullPointerException at Stdlib.java:131 (new String(null bytes))
+alias	0 29
+dq_plain	1 10
+gt	1 10
+material_alias	0 62
+missing_bundle	0 0
+missing_file	CRASH exit 1, no SVG: NullPointerException at Stdlib.java:131 (new String(null bytes))
+nested_theme	1 3
+no_channel	0 0
+no_ext	CRASH exit 1, no SVG: NullPointerException at Stdlib.java:131 (new String(null bytes))
+no_slash	0 0
+plain	1 10
+skipped_folder	0 0
+upper_bundle	0 0
+upper_file	CRASH exit 1, no SVG: NullPointerException at Stdlib.java:131 (new String(null bytes))
+# stock jar plantuml-stock-1b659af4e agrees on missing_file (NPE), plain (1 10), upper_bundle (0 0)

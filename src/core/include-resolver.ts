@@ -33,7 +33,12 @@
  * The converse limit: the scan computes nothing. A target that the interpreter
  * may substitute (`!include $path`) is requested as it is written, because it
  * may be a plain path, and its failure is left to the interpreter. Supply what
- * it names through `options.includeStore`.
+ * it names through `options.includeStore`. The scan also reads the quoted
+ * literal argument of `%load_json('<bundle/x.json>')` and resolves that bundle
+ * through the registry (`stdlib-json-prefetch.ts`, #249). A computed
+ * `%load_json($file)` is not prefetched, and neither is a computed
+ * `!include <bundle/$x>`. With a registry alone, a JSON-driven stdlib `all.puml`
+ * draws an error page (#374).
  *
  * CSP and CORS failures are distinct and require different remediation:
  *   - CSP: update the page's Content-Security-Policy connect-src directive.

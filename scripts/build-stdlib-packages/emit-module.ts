@@ -9,7 +9,7 @@
  * `tests/unit/stdlib-packages.test.ts` proves.
  */
 
-import { readBundleFiles } from './read-bundle.js';
+import { readBundleFiles, readBundleJson } from './read-bundle.js';
 import type { AliasBundleExport, ConcreteBundleExport, GeneratedModule } from './types.js';
 
 const GENERATED_HEADER =
@@ -22,17 +22,38 @@ const GENERATED_HEADER =
 // resolves `BundleData` through it.
 const DTS_IMPORT = `import type { BundleData } from '@knowvah/plantuml-engine';\n`;
 
+/** `    "key": "value",` lines, sorted by key, both sides through `JSON.stringify`. */
+function entryLines(entries: Readonly<Record<string, string>>): string {
+  return Object.keys(entries)
+    .sort()
+    .map((key) => `    ${JSON.stringify(key)}: ${JSON.stringify(entries[key])},`)
+    .join('\n');
+}
+
+// Code review: json is inlined verbatim into every eager module and remote
+// manifest; only awslib14's 630-byte all.json is packaged today, but vendored
+// awslib20 (2.6 MB) and ibm (427 KB) JSON would bloat the package and every
+// manifest fetch. Revisit if a bundle with more than a few KB of JSON is
+// added to package-specs.ts.
+/**
+ * The bundle's JSON channel as a `  json: {...},` member, INLINE text in both the
+ * eager module and the remote manifest (`plans/stdlib-json-channel/decisions.md`
+ * D5), or `''` when the bundle has none -- so a bundle without JSON emits exactly
+ * what it did before #249.
+ */
+export function emitJsonMember(assetsStdlibDir: string, assetFolder: string): string {
+  const json = readBundleJson(assetsStdlibDir, assetFolder);
+  return json === undefined ? '' : `  json: {\n${entryLines(json)}\n  },\n`;
+}
+
 function emitConcreteJs(bundle: ConcreteBundleExport, assetsStdlibDir: string): string {
   const files = readBundleFiles(assetsStdlibDir, bundle.assetFolder);
-  const fileLines = Object.keys(files)
-    .sort()
-    .map((key) => `    ${JSON.stringify(key)}: ${JSON.stringify(files[key])},`)
-    .join('\n');
 
   return (
     `export const ${bundle.exportName} = {\n` +
     `  name: ${JSON.stringify(bundle.bundleName)},\n` +
-    `  files: {\n${fileLines}\n  },\n` +
+    `  files: {\n${entryLines(files)}\n  },\n` +
+    emitJsonMember(assetsStdlibDir, bundle.assetFolder) +
     `};\n`
   );
 }

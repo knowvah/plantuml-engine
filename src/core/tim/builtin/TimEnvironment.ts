@@ -107,7 +107,12 @@ export interface TimEnvironment {
 
   /**
    * `%load_json`'s `<name>` / `>name>` bracket-syntax stdlib JSON resource
-   * lookup (`Stdlib#getJsonResource`). `undefined` if unresolvable.
+   * lookup (`Stdlib#getJsonResource`). `undefined` if unresolvable. The
+   * preprocessor answers it from `IncludeStore#getJsonResource`
+   * (`preprocessor-environment.ts#stdlibJsonEnvironment`); with no include
+   * store, or one that lacks that member, it stays this default's `undefined`.
+   * A store that has the member answers `undefined` itself for a bundle
+   * without a JSON channel.
    */
   getStdlibJsonResource(name: string): JsonValue | undefined;
 

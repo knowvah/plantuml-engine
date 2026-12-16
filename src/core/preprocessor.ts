@@ -31,6 +31,7 @@ import { TMemoryGlobal } from './tim/TMemoryGlobal.js';
 import { TValue } from './tim/expression/TValue.js';
 import { TVariableScope } from './tim/TVariableScope.js';
 import { collectStylesAndSkinparams } from './preprocessor-collector.js';
+import { stdlibJsonEnvironment } from './preprocessor-environment.js';
 import { failureDataOf, markLastLine, messageOf, mutateExpands1 } from './preprocessor-failure.js';
 
 /** One `skin <name>` line: its argument and document position. */
@@ -401,7 +402,10 @@ export function preprocessLinesOrError(
 ): PreprocessOutcome {
   const context = new TContext({
     includeStore: options?.includeStore,
-    env: filenameEnvironment(options?.filename, options?.clock, options?.random),
+    env: stdlibJsonEnvironment(
+      filenameEnvironment(options?.filename, options?.clock, options?.random),
+      options?.includeStore,
+    ),
   });
   const memory = new TMemoryGlobal();
   // upstream's `TimLoader` constructor: `context.setArguments(defines.asStrings())` (TimLoader.java:61)

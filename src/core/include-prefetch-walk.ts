@@ -18,6 +18,7 @@ import { isComputed, isRelative, networkUrlOf, scanText, type Target } from './i
 import { isLibraryFolder, type InputFile, type NFolder } from './nio/NFolder.js';
 import { firstHeld, PathSystem, type FoundFile } from './nio/PathSystem.js';
 import { stdlibContentFor } from './stdlib-content.js';
+import { jsonBundlesFor, loadJsonStdlibNames } from './stdlib-json-prefetch.js';
 import {
   DIRECTIVE,
   EMPTY_INCLUDE_STORE,
@@ -61,6 +62,8 @@ interface Walk extends WalkSources {
   /** Every word that a scanned text defines, and every argument of an `!import`. */
   readonly names: Set<string>;
   readonly imports: Set<string>;
+  /** The de-bracketed stdlib names that a scanned text passes to `%load_json` (#249). */
+  readonly jsonNames: Set<string>;
 }
 
 /** Why a search failed. It stands until another archive is imported. */
@@ -162,6 +165,7 @@ export async function walkIncludes(source: string, store: BackedIncludeStore, so
     folders: new Map(),
     names: new Set(),
     imports: new Set(),
+    jsonNames: new Set(),
   };
   const paths = new PathSystem();
   const root: TextPlace = { paths, callers: [], visited: new Set(), chain: [], mode: 'strict', order: [] };
@@ -170,6 +174,12 @@ export async function walkIncludes(source: string, store: BackedIncludeStore, so
     (miss) => modeOf(miss.target, miss.from) === 'strict' && !isLeftToInterpreter(walk, miss),
   );
   if (reported !== undefined) throw reported.error;
+  // sjc D4: the bundles `%load_json` names, after the includes, whose texts may name more.
+  // on-call: if a JSON-driven stdlib `all.puml` (office, awslib14, material7.4.47, azure) draws a
+  // "Cannot resolve !include <bundle/...>" page under a registry alone, its computed includes are not
+  // prefetched (#374); supply the bundle through `options.includeStore` (`withStdlib`). Runbook:
+  // DIVERGENCES.md, the `%load_json` prefetch limit.
+  if (walk.registry !== undefined) store.recordJsonBundles(await jsonBundlesFor(walk.registry, walk.jsonNames));
 }
 
 /**
@@ -226,6 +236,8 @@ function compareOrder(a: readonly number[], b: readonly number[]): number {
 function visitsOf(walk: Walk, source: string, from: TextPlace): readonly Visit[] {
   const { targets, imports, names } = scanText(source, walk.store);
   for (const name of names) walk.names.add(name);
+  // Only a registry can resolve what `%load_json` names (sjc D4); without one the names are never read.
+  if (walk.registry !== undefined) for (const name of loadJsonStdlibNames(source)) walk.jsonNames.add(name);
   for (const path of imports) {
     walk.imports.add(path);
     // Code review: the registration of an `!import` reads `walk.names` before the later texts are scanned, so a name

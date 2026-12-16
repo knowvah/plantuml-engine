@@ -93,6 +93,9 @@ export function authoredChartIncludeStore(root: string = AUTHORED_CHART_ROOT): I
   return themedIncludeStore({
     get: (path: string): string | undefined => local(path) ?? shared.get(path),
     has: (path: string): boolean => local(path) !== undefined || shared.has(path),
+    // Code review: this IncludeStore wrapper forwards getPumlResource but not
+    // getJsonResource, so a stdlib %load_json here silently answers the default.
+    // Revisit if a fixture in this harness uses %load_json('<bundle/file.json>').
     getPumlResource: (fullname: string): string | undefined => shared.getPumlResource?.(fullname),
   });
 }
