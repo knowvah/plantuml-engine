@@ -1,6 +1,8 @@
 /**
  * The error diagram — upstream's `net/sourceforge/plantuml/error/` (plus the
- * Welcome screen it stacks on top, from `eggs/PSystemWelcome`).
+ * Welcome screen it stacks on top, from `eggs/PSystemWelcome`). The no-valid-start
+ * image for a source with no closed block is not one of them: it is
+ * `error-diagrams.ts#noValidStartSvg`, not re-exported here.
  *
  * PlantUML never throws at its caller: a malformed document still produces an
  * SVG. `src/index.ts`'s `renderSync` / `render` / `renderAll` catch blocks

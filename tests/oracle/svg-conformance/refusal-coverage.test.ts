@@ -36,10 +36,12 @@
  *
  * WHAT IS DELIBERATELY *NOT* AN ERROR DIAGRAM, each verified by rendering it:
  *
- *   - the Welcome screen (`PSystemWelcome`), which a source with no
- *     `@start…@end` block draws. It shares the error page's opening welcome
- *     block but carries NO version banner — which is why the banner, not the
- *     welcome text, is the needle.
+ *   - the Welcome screen (`PSystemWelcome`), which an empty `@startuml` /
+ *     `@enduml` block draws (`PSystemWelcomeFactory`). It shares the error
+ *     page's opening welcome block but carries NO version banner — which is
+ *     why the banner, not the welcome text, is the needle. A source with no
+ *     closed `@start…@end` block draws the no-valid-start image instead
+ *     (#263), which carries no banner either.
  *   - `Your data does not sound like JSON data`. Upstream renders that inside
  *     the JSON diagram itself (`JsonDiagram.java:118`), not through
  *     `PSystemError`; so does this port. It is a rendered diagram on both

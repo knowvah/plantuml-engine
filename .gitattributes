@@ -10,3 +10,7 @@ tests/fixtures/python/vega/** -whitespace -text
 # whitespace fixes would strip. Revisit if the row moves.
 tests/fixtures/activity-swimlane-keyword/name-inner-spaces.puml -whitespace
 plans/swimlane-keyword/measurements/probes/name-inner-spaces.puml -whitespace
+
+# Code review: crlf-uml-missing-enduml.puml is CRLF on purpose (#263 review); -text keeps its line endings, -whitespace
+# stops git's whitespace fixes stripping the CRs. Revisit if the row moves.
+tests/fixtures/no-valid-start/crlf-*.puml -whitespace -text

@@ -41,7 +41,7 @@ export class BackedIncludeStore extends MapIncludeStore implements PrefetchedSto
    * Forward the `<bundle/thing>` seam to the base store.
    *
    * This store is not just prefetch's scratch space — it is the value `render()`
-   * hands to the interpreter (`src/index.ts`, `prefetchIncludes` -> `buildBlockUmls`).
+   * hands to the interpreter (`src/index.ts`, `prepareIncludeStore` -> `readBlockUmls`).
    * Without this delegation, a `withStdlib` base resolves during prefetch and
    * then `IncludeExecutor#open` throws `StdlibNotBundledError` anyway, because
    * `this.store.getPumlResource?.(...)` finds no such method on the wrapper.

@@ -49,6 +49,7 @@ import {
 } from './tim/StartUtils.js';
 import { readLines } from './tim/ReadLineReader.js';
 import { mergeEndingBackslashLines } from './tim/ReadFilterMergeLines.js';
+import { javaTrim } from './java-number-format.js';
 import { StringLocated } from './tim/StringLocated.js';
 import { umlSourceSeedLines } from './uml-source-lines.js';
 
@@ -65,6 +66,14 @@ function startSuffix(line: string): string {
  * @see ~/git/plantuml/.../core/DiagramType.java#getTypes
  */
 const RE_START_SUFFIX = /^\s*[@\\]start(\w+)/i;
+
+/**
+ * The diagram type of a start line: `uml` for `@startuml`, `chart` for
+ * `\startchart foo.png`. Case-sensitive and NOT lowercased, unlike
+ * {@link RE_START_SUFFIX}: the jar prints `@startUML without @endUML`.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/BlockUmlBuilder.java:68-69
+ */
+const START_TYPE = /^[@\\]start(\w+)/;
 
 /**
  * One `@start...@end` block, still RAW -- upstream's `BlockUml#rawSource`.
@@ -123,17 +132,44 @@ function appendWhilePaused(current: StringLocated[], s: StringLocated): void {
   current.push(new StringLocated(text, s.getLocation(), s.getType(), s.getPreprocessorError()));
 }
 
+/** What upstream's `BlockUmlBuilder` constructor leaves behind: its blocks and
+ *  the type of the block it found open at EOF. `blocks` is read-only, as
+ *  `getBlockUmls()` returns `MyCollections.unmodifiableList(blocks)`
+ *  (BlockUmlBuilder.java:153-155). */
+export interface BlockUmlBuilderResult {
+  readonly blocks: readonly BlockUml[];
+  /** `null` upstream -> `undefined`: no block was left open at EOF. Case kept (`UML` in `@startUML`). */
+  readonly unclosedDiagramType: string | undefined;
+}
+
+/**
+ * Read a document, split it into `@start...@end` blocks, and run the
+ * preprocessor over each block on its own; also report the type of a block
+ * left open at EOF, which `SourceStringReader#getNoValidStartMessage` names.
+ *
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/BlockUmlBuilder.java#getBlockUmls
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/BlockUmlBuilder.java#getUnclosedDiagramType
+ */
+export function readBlockUmls(source: string, options?: PreprocessOptions): BlockUmlBuilderResult {
+  const split = splitSource(source, options?.sourceDescription);
+  return {
+    blocks: split.blocks.map((raw) => buildBlockUml(raw, options)),
+    unclosedDiagramType: split.unclosedDiagramType,
+  };
+}
+
 /**
  * Read a document, split it into `@start...@end` blocks, and run the
  * preprocessor over each block on its own.
  *
  * A block left unclosed at EOF is DISCARDED, as upstream's loop discards it (it
- * only ever appends a block on an `@end` directive). The jar's apparent
- * tolerance of an unclosed block lives in its CLI (`Pipe#readSingleDiagram`
- * synthesizes the missing `@end`), not in the library.
+ * only ever appends a block on an `@end` directive); only its TYPE is kept,
+ * which {@link readBlockUmls} reports. The jar's apparent tolerance of an
+ * unclosed block lives in its CLI (`Pipe#readSingleDiagram` synthesizes the
+ * missing `@end`), not in the library.
  */
 export function buildBlockUmls(source: string, options?: PreprocessOptions): BlockUml[] {
-  return rawBlocksOf(source, options?.sourceDescription).map((raw) => buildBlockUml(raw, options));
+  return [...readBlockUmls(source, options).blocks];
 }
 
 /**
@@ -146,7 +182,29 @@ export function buildBlockUmls(source: string, options?: PreprocessOptions): Blo
  * every line (`readLines`; omitted -> `"string"`).
  */
 export function rawBlocksOf(source: string, description?: string): RawBlock[] {
+  return [...splitSource(source, description).blocks];
+}
+
+/** `ReadLineReader -> ReadFilterMergeLines -> the loop` (see the file header). */
+function splitSource(source: string, description: string | undefined): RawSplit {
   return splitRawBlocks(mergeEndingBackslashLines(readLines(source, description)));
+}
+
+/**
+ * The type of the block the input ended inside, or `undefined`: "The input
+ * ended inside a block: remember its type to name the missing end line".
+ * `current.get(0)` is the `@start` line (the loop adds it before any pause).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/BlockUmlBuilder.java:142-147
+ */
+function unclosedDiagramTypeOf(current: readonly StringLocated[] | undefined): string | undefined {
+  if (current === undefined || current.length === 0) return undefined;
+  return START_TYPE.exec(javaTrim(current[0]!.getString()))?.[1];
+}
+
+/** {@link splitRawBlocks}' output: the closed blocks, and the type of the one left open. */
+interface RawSplit {
+  readonly blocks: readonly RawBlock[];
+  readonly unclosedDiagramType: string | undefined;
 }
 
 /**
@@ -176,7 +234,7 @@ export function rawBlocksOf(source: string, description?: string): RawBlock[] {
  *
  * @see ~/git/plantuml/.../BlockUmlBuilder.java#include
  */
-function splitRawBlocks(lines: readonly StringLocated[]): RawBlock[] {
+function splitRawBlocks(lines: readonly StringLocated[]): RawSplit {
   const blocks: RawBlock[] = [];
   let current: StringLocated[] | undefined;
   let suffix = '';
@@ -203,7 +261,10 @@ function splitRawBlocks(lines: readonly StringLocated[]): RawBlock[] {
       paused = false;
     }
   }
-  return blocks;
+  // #lizard forgives(cyclomatic_complexity) -- pre-existing CCN 13: upstream's one reader loop, not split
+  // (CLAUDE.md "Do not refactor while porting"). Kept at the function's end, where a later nested closure
+  // cannot reset it (.agent-notes/N16-lizard-forgive-nested-closures.md).
+  return { blocks, unclosedDiagramType: unclosedDiagramTypeOf(current) };
 }
 
 /** `---`, exactly (no trim). @see ReadLineWithYamlHeader.java:90-92 */

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { NO_VALID_START_MESSAGE } from '../helpers/no-valid-start.js';
 
 const SIMPLE_DIAGRAM = `@startuml
 Alice -> Bob: Hello
@@ -143,17 +144,15 @@ test.describe('SVG rendering correctness', () => {
     expect(tallHeight).toBeGreaterThan(shortHeight);
   });
 
-  test('source with no @start keyword falls back to the welcome page', async ({ page }) => {
+  test('source with no @start keyword draws the no-valid-start image', async ({ page }) => {
     await page.goto('/');
     await page.locator('#source').fill(NO_BLOCK_SOURCE);
-    // A source with no recognized `@start...` keyword is not a PARSE error —
-    // it is jar-faithful behavior (upstream `PSystemWelcome.java`): the
-    // built-in "Welcome to PlantUML!" help diagram renders instead. "No
-    // diagram found" is a CLI/report-level log line (`StdrptV1.java` et
-    // al.), never embedded in the SVG itself; a genuine in-block parse error
-    // is covered separately by graph-diagrams.spec.ts's "malformed class
-    // source" test.
-    await expect(page.locator('#preview svg')).toContainText('Welcome to PlantUML!', {
+    // A source with no `@start…@end` block is not a PARSE error: the library
+    // string API draws its no-valid-start image (#263; upstream
+    // `SourceStringReader.java:174-177`, message `:265-270`). A genuine
+    // in-block parse error is covered separately by graph-diagrams.spec.ts's
+    // "malformed class source" test.
+    await expect(page.locator('#preview svg')).toContainText(NO_VALID_START_MESSAGE, {
       timeout: 5000,
     });
   });

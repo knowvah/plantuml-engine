@@ -17,8 +17,8 @@
  *   a brand-only stub with no member in common (a TS weak type); the
  *   `IEntityImage` members (`getShapeType`, `getShield`, `isHidden`,
  *   `getOverscanX`, `isCrash`) are all ported.
- * - `CreoleMode.NO_CREOLE` (only `createForError`) needs `TextBlockRaw`,
- *   which is unported: that branch throws.
+ * - `CreoleMode.NO_CREOLE` (only `createForError`) draws through `TextBlockRaw`
+ *   (`getTextBlock`, GraphicStrings.java:151-158).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/GraphicStrings.java
  */

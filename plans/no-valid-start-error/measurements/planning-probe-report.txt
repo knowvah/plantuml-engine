@@ -1,0 +1,33 @@
+#263 planning probes, 2026-12-15, feature/parity-queue ea5aa11fd, oracle jar 1b659af4e (pin.json).
+
+Jar: java -DPLANTUML_DETERMINISTIC_TEXT=true -Djava.awt.headless=true -cp oracle/dist/plantuml-oracle.jar \
+       tests/fixtures/no-valid-start/NoValidStartProbe.java (moved there by T2) <out> <puml>...
+     (SourceStringReader#outputImage(os, new FileFormatOption(FileFormat.SVG)))
+
+row                                    jar blocks  jar getNoValidStartMessage()
+backslash-startchart                   0           @startchart without @endchart
+chart__T07.05-error-missing-endchart   0           @startchart without @endchart
+closed-then-unclosed                   1           (draws block 1: SEQUENCE, 77x111)
+empty                                  0           No valid @start/@end found, please check the version
+indented-startmindmap                  0           @startmindmap without @endmindmap
+no-start                               0           No valid @start/@end found, please check the version
+startuml-with-id                       0           @startuml without @enduml
+two-unclosed                           0           @startuml without @enduml   (the LAST open block)
+uml-missing-enduml                     0           @startuml without @enduml
+uml-paused                             0           @startuml without @enduml
+uml-start-only                         0           @startuml without @enduml
+uppercase-startuml                     0           @startUML without @endUML   (case kept, not lowercased)
+
+Jar image shape (every blocks=0 row): <svg ... style="width:Wpx;height:25px;background:#000000;"> one <text x="5"
+y="19" fill="#33FF02" font-size="14" font-weight="700" textLength=...>message</text>. No data-diagram-type.
+
+Ours today (renderSync, DeterministicMeasurer, compareSvg 'deterministic'):
+  closed-then-unclosed     0 diffs
+  chart__T07.05...        12 diffs (Welcome panel)
+  no-start                12 diffs (Welcome panel)
+
+Prototype (not committed): GraphicStrings.createForError([msg], false) -> exportTo({ textBlock, backcolor:
+builderBackcolor(textBlock), margin: ClockwiseTopRightBottomLeft.none(), scale: undefined, colorMapper:
+ColorMapper.IDENTITY, isHandwritten: false }, stringBounderFor(m), m)
+  chart (@startchart without @endchart)   0 diffs, byte-identical
+  no-start (No valid @start/@end ...)     0 diffs, byte-identical

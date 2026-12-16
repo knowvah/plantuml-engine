@@ -171,7 +171,8 @@ Re-run it on every pin change; a test fails when the record's SHA differs from
 set by the internal `setErrorPageObserver` hook in
 `src/core/error/error-renderer.ts` (never exported from `src/index.ts`). It
 fires once per error page we draw (syntax, execution, empty, preprocessor,
-crash), never for the Welcome panel. `scripts/svg-parity-survey.ts` combines it
+crash), never for the Welcome panel or the no-valid-start image (below).
+`scripts/svg-parity-survey.ts` combines it
 with the stock record per the table above; the dashboard shows an
 error-conformant count per bucket.
 
@@ -183,6 +184,15 @@ the oracle jar with no `-D` flags exits 0 and (2) the oracle jar with only
 `-DPLANTUML_DETERMINISTIC_TEXT=true` exits 200. Such rows carry
 `provenance: 'oracle-widths'` (today `class/zuduxu-90-kosi876`,
 `unknown/rubebe-45-sura795`); the upstream NPE is mirrored, so ours errors too.
+
+**No closed block (#263).** A source with no closed `@start…@end` block is
+compared against `SourceStringReader#outputImage` (`SourceStringReader.java:174-177`),
+since the CLI writes no SVG for it: its oracle is rendered by
+`tests/fixtures/no-valid-start/NoValidStartProbe.java`, and the image is
+compared exactly (`tests/integration/no-valid-start.test.ts`). `render`,
+`renderSync`, `renderPages` and `renderPagesSync` draw it; `renderAll` returns
+`[]` for such a source, because it iterates the blocks and no upstream
+every-block API draws the image.
 
 **Production is unchanged.** Error pages still print `plantuml-engine version`
 and source name `string` (DIVERGENCES.md, "Error pages print this port's
