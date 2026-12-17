@@ -76,27 +76,11 @@ export function computeParticipantLayout(
 ): ParticipantLayoutResult {
   const sortedParticipants = [...ast.participants].sort((a, b) => a.order - b.order);
   const constraints: RowConstraint[] = [];
-  scanMessageLabels(
-    ast.events,
-    sortedParticipants,
-    {
-      measurer,
-      levels,
-      sprites: ast.sprites,
-      padder: ast.messagePadder,
-      messageSpan: ast.options.sequenceMessageSpan,
-      theme,
-    },
-    constraints,
-  );
-
   const ctx: ParticipantLayoutCtx = { theme, measurer, sprites: ast.sprites };
+  // Measured before the scan, which reads the heads laid end to end (`Scan.posB`,
+  // `NoteTile#getUsedWidth`, `NoteTile.java:176-188`); the widths read only the heads.
   const participantWidths = computeParticipantWidths(sortedParticipants, ctx);
-  // The englobers' constraints go in BEFORE the neighbour rule, which bakes
-  // the margins they set (`SequenceDiagramFileMakerTeoz.java:102-114`).
-  const englobers = createEngloberLayout(sortedParticipants, ast.boxes, participantWidths, measurer, ast.sprites);
-  // Tiles register after `PlayingSpace` captured the dolls: their margins reach
-  // the live checks and the drawn frame, never the baked neighbour rule.
+  // One context for the scan and the tile margins: both read the same tiles.
   const tileEnv = {
     measurer,
     levels,
@@ -105,6 +89,13 @@ export function computeParticipantLayout(
     messageSpan: ast.options.sequenceMessageSpan,
     theme,
   };
+  scanMessageLabels(ast.events, sortedParticipants, participantWidths, tileEnv, constraints);
+
+  // The englobers' constraints go in BEFORE the neighbour rule, which bakes
+  // the margins they set (`SequenceDiagramFileMakerTeoz.java:102-114`).
+  const englobers = createEngloberLayout(sortedParticipants, ast.boxes, participantWidths, measurer, ast.sprites);
+  // Tiles register after `PlayingSpace` captured the dolls: their margins reach
+  // the live checks and the drawn frame, never the baked neighbour rule.
   addTileMargins(ast.events, sortedParticipants, participantWidths, englobers.margins, tileEnv);
   const row: RowSolveEnv = { widths: participantWidths, constraints, originX, englobers };
   const result = positionParticipants(sortedParticipants, row, ctx);
@@ -122,7 +113,10 @@ export function computeParticipantLayout(
  * two halves must land together: `renderer-participant-shapes.ts` draws the
  * glyph and this reserves the column (`planning/sizer-renderer-parity.md`).
  */
-function computeParticipantWidths(sortedParticipants: Participant[], ctx: ParticipantLayoutCtx): number[] {
+export function computeParticipantWidths(
+  sortedParticipants: readonly Participant[],
+  ctx: ParticipantLayoutCtx,
+): number[] {
   return sortedParticipants.map((p) => {
     const paints = participantPaintsOf(p);
     const { paint } = paints;

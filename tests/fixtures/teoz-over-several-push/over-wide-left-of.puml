@@ -1,0 +1,8 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+participant C
+note over A, B : a note much wider than both heads together
+& note left of C : another long note text
+@enduml

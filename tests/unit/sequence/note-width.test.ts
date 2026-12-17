@@ -20,6 +20,7 @@ import {
 } from '../../../src/diagrams/sequence/sequence-layout-participant-constraints.js';
 import { noteComponentWidth, noteTiles } from '../../../src/diagrams/sequence/sequence-note-width.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
+import { headWidthsOf } from '../../helpers/sequence-scan.js';
 import { sequenceSource } from '../../helpers/sequence-source.js';
 
 const measurer = new DeterministicMeasurer();
@@ -37,7 +38,13 @@ function constraints(lines: readonly string[]): SpanConstraint[] {
   const ast = parse(lines);
   const sorted = [...ast.participants].sort((a, b) => a.order - b.order);
   const out: SpanConstraint[] = [];
-  scanMessageLabels(ast.events, sorted, { measurer, levels: undefined, sprites: ast.sprites }, out);
+  scanMessageLabels(
+    ast.events,
+    sorted,
+    headWidthsOf(ast, sorted, measurer),
+    { measurer, levels: undefined, sprites: ast.sprites },
+    out,
+  );
   return out;
 }
 

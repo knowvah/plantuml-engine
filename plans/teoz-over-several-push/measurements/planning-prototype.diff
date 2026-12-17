@@ -1,0 +1,112 @@
+diff --git a/src/diagrams/sequence/sequence-layout-parallel-disjoint.ts b/src/diagrams/sequence/sequence-layout-parallel-disjoint.ts
+index 9865a9598..a44c32b21 100644
+--- a/src/diagrams/sequence/sequence-layout-parallel-disjoint.ts
++++ b/src/diagrams/sequence/sequence-layout-parallel-disjoint.ts
+@@ -298,7 +298,7 @@ function childFootprints(
+  * `posB` before `posC` before `posD`, then the offset.
+  */
+ function leastOf(anchors: readonly Anchor[]): Anchor {
+-  const rank = { B: 0, C: 1, D: 2 } as const;
++  const rank = { B: 0, C: 1, D: 2, M: 1 } as const;
+   return [...anchors].sort((a, b) => a.index - b.index || rank[a.at] - rank[b.at] || a.offset - b.offset)[0]!;
+ }
+ 
+diff --git a/src/diagrams/sequence/sequence-layout-participant-constraints.ts b/src/diagrams/sequence/sequence-layout-participant-constraints.ts
+index 2c85e3ca3..ddb24101e 100644
+--- a/src/diagrams/sequence/sequence-layout-participant-constraints.ts
++++ b/src/diagrams/sequence/sequence-layout-participant-constraints.ts
+@@ -65,11 +65,9 @@ export interface SpanConstraint {
+ }
+ 
+ /** A point relative to one participant: its `posB`, `posC` or `posD`, plus `offset`. */
+-export interface Anchor {
+-  readonly index: number;
+-  readonly offset: number;
+-  readonly at: 'B' | 'C' | 'D';
+-}
++export type Anchor =
++  | { readonly index: number; readonly offset: number; readonly at: 'B' | 'C' | 'D' }
++  | { readonly index: number; readonly index2: number; readonly offset: number; readonly at: 'M' };
+ 
+ /**
+  * `PlayingSpace#ensureDisjoint`'s `bMin.ensureBiggerThan(aMax)`
+@@ -137,6 +135,8 @@ interface ScanContext {
+   /** Carries `skinparam noteTextAlignment`, which a note's width depends on
+    *  (`Rose.java:100-112`); absent, notes measure with the LEFT default. */
+   readonly theme?: Theme | undefined;
++  /** PROTO: head widths, for the pre-solve posB. */
++  readonly headWidths?: readonly number[] | undefined;
+ }
+ 
+ /** A scan in flight: its {@link ScanContext} and each participant's
+diff --git a/src/diagrams/sequence/sequence-layout-participants.ts b/src/diagrams/sequence/sequence-layout-participants.ts
+index 0f3439ff4..29d9f9a56 100644
+--- a/src/diagrams/sequence/sequence-layout-participants.ts
++++ b/src/diagrams/sequence/sequence-layout-participants.ts
+@@ -76,6 +76,7 @@ export function computeParticipantLayout(
+ ): ParticipantLayoutResult {
+   const sortedParticipants = [...ast.participants].sort((a, b) => a.order - b.order);
+   const constraints: RowConstraint[] = [];
++  const protoWidths = computeParticipantWidths(sortedParticipants, { theme, measurer, sprites: ast.sprites });
+   scanMessageLabels(
+     ast.events,
+     sortedParticipants,
+@@ -86,6 +87,7 @@ export function computeParticipantLayout(
+       padder: ast.messagePadder,
+       messageSpan: ast.options.sequenceMessageSpan,
+       theme,
++      headWidths: protoWidths,
+     },
+     constraints,
+   );
+diff --git a/src/diagrams/sequence/sequence-note-width.ts b/src/diagrams/sequence/sequence-note-width.ts
+index 37547c2e7..9b34696ba 100644
+--- a/src/diagrams/sequence/sequence-note-width.ts
++++ b/src/diagrams/sequence/sequence-note-width.ts
+@@ -260,13 +260,26 @@ export function noteTileFootprint(
+   sorted: readonly Participant[],
+   scan: Scan,
+ ): { mins: Anchor[]; maxs: Anchor[] } | undefined {
+-  if (members.some(isSeveral)) return undefined;
+   const placed = placeMembers(members, sorted, scan);
+   if (placed.length !== members.length) return undefined;
+-  return {
+-    mins: placed.map((p) => ({ index: p.index, offset: p.offset, at: 'C' as const })),
+-    maxs: placed.map((p) => ({ index: p.index, offset: p.offset + p.width, at: 'C' as const })),
+-  };
++  const point = (p: Placed, extra: number): Anchor =>
++    p.index2 === undefined
++      ? { index: p.index, offset: p.offset + extra, at: 'C' }
++      : { index: p.index, index2: p.index2, offset: p.offset + extra, at: 'M' };
++  const lone = placed.length === 1 ? placed[0]! : undefined;
++  if (lone?.index2 !== undefined) {
++    const widths = scan.headWidths;
++    if (widths === undefined) return undefined;
++    const posB = (i: number): number => widths.slice(0, i).reduce((a, b) => a + b, 0);
++    const b1 = posB(lone.index);
++    const d2 = posB(lone.index2) + widths[lone.index2]!;
++    const used = Math.max(lone.width, d2 - b1);
++    return {
++      mins: [{ index: lone.index, index2: lone.index2, offset: -used / 2, at: 'M' }, { index: lone.index, offset: 0, at: 'B' }],
++      maxs: [{ index: lone.index, index2: lone.index2, offset: used / 2, at: 'M' }, { index: lone.index2, offset: 0, at: 'D' }],
++    };
++  }
++  return { mins: placed.map((p) => point(p, 0)), maxs: placed.map((p) => point(p, p.width)) };
+ }
+ 
+ /** `getX` (`extra` 0) or `getX2` (`extra` the width, `:228-230`) of a member. */
+diff --git a/src/diagrams/sequence/sequence-real-force.ts b/src/diagrams/sequence/sequence-real-force.ts
+index 8bb182fcc..27ea2ddb2 100644
+--- a/src/diagrams/sequence/sequence-real-force.ts
++++ b/src/diagrams/sequence/sequence-real-force.ts
+@@ -163,6 +163,10 @@ function addLivingSpacesConstraints(spaces: readonly RowLivingSpace[], env: RowF
+ /** One anchor as a `Real`: `posB`/`posC`/`posD` of its participant, plus its offset. */
+ function anchorReal(spaces: readonly RowLivingSpace[], anchor: Anchor): Real {
+   const space = spaces[anchor.index]!;
++  if (anchor.at === 'M') {
++    const mid = middle(space.getPosC(), spaces[anchor.index2]!.getPosC());
++    return anchor.offset === 0 ? mid : mid.addFixed(anchor.offset);
++  }
+   const base = anchor.at === 'B' ? space.posB : anchor.at === 'C' ? space.getPosC() : space.getPosD();
+   return anchor.offset === 0 ? base : base.addFixed(anchor.offset);
+ }

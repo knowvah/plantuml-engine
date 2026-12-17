@@ -1,0 +1,12 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+participant C
+A -> B
+activate B
+note over A, B : y
+& note right of C : a rather long note text here
+B -> A
+deactivate B
+@enduml

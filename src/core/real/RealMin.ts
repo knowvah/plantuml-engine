@@ -6,11 +6,11 @@ import { RealMax } from './RealMax.js';
 /**
  * `RealMin` — the minimum of several {@link Real}s, cached once computed.
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/real/RealMin.java:42-95
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/real/RealMin.java:42-91
  */
 export class RealMin extends AbstractReal {
   private readonly all: Real[] = [];
-  /** `RealMin.java:55` `cache = Double.MAX_VALUE` (the "not computed" sentinel). */
+  /** `RealMin.java:51` `cache = Double.MAX_VALUE` (the "not computed" sentinel). */
   private cache = Number.MAX_VALUE;
 
   /** `RealMin.java:46-49`. */
@@ -19,12 +19,12 @@ export class RealMin extends AbstractReal {
     this.all.push(...reals);
   }
 
-  /** `RealMin.java:51-53`. */
+  /** No counterpart at the pin: upstream `da5bc43bf00` removed the debug names. */
   getName(): string {
     return `min ${String(this.all.length)}`;
   }
 
-  /** `RealMin.java:57-71`. */
+  /** `RealMin.java:53-67`. */
   getCurrentValueInternal(): number {
     if (this.cache !== Number.MAX_VALUE) return this.cache;
     let result = (this.all[0] as Real).getCurrentValue();
@@ -36,28 +36,28 @@ export class RealMin extends AbstractReal {
     return result;
   }
 
-  /** `RealMin.java:73-75`. */
+  /** `RealMin.java:69-71`. */
   addFixed(delta: number): Real {
     return new RealDelta(this, delta);
   }
 
-  /** `RealMin.java:77-79`. */
+  /** `RealMin.java:73-75`. */
   addAtLeast(delta: number): Real {
     void delta;
     throw new UnsupportedOperationException();
   }
 
-  /** `RealMin.java:81-85`. */
+  /** `RealMin.java:77-81`. */
   ensureBiggerThan(other: Real): void {
     for (const r of this.all) r.ensureBiggerThan(other);
   }
 
-  /** `RealMin.java:87-89`. */
+  /** `RealMin.java:83-85`. */
   size(): number {
     return this.all.length;
   }
 
-  /** `RealMin.java:91-93`. */
+  /** `RealMin.java:87-89`. */
   printCreationStackTrace(): void {
     throw new UnsupportedOperationException();
   }

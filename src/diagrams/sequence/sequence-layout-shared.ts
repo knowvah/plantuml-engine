@@ -104,3 +104,42 @@ export const PLAYING_SPACE_TAIL_Y = 10;
  * This port used an uncited 5.
  */
 export const BOTTOM_MARGIN = 10;
+
+/**
+ * Each head's `posB` as a tile reads it while registering its constraints,
+ * before `xorigin.compileNow()` (`SequenceDiagramFileMakerTeoz.java:115-116`):
+ * the chain is `xorigin.addAtLeast(0)`, then each `posD.addAtLeast(0)`
+ * (`:90-97`), and `RealImpl#addAtLeast` creates its variable at
+ * `currentValue + delta` (`real/RealImpl.java:56-60`). So every
+ * `getCurrentValue()` read then sees the heads laid end to end:
+ * `posB[i] = Σ widths[<i]`. `NoteTile#getUsedWidth` (`NoteTile.java:176-188`)
+ * and `ensureOwnBoxClearsNote` (`:240-254`) read it.
+ */
+export function preSolvePosB(widths: readonly number[]): number[] {
+  const posB: number[] = [];
+  let x = 0;
+  for (const width of widths) {
+    posB.push(x);
+    x += width;
+  }
+  return posB;
+}
+
+/** The pre-solve row: each sorted head's width and its {@link preSolvePosB}. */
+export interface PreSolveRow {
+  readonly widths: readonly number[];
+  readonly posB: readonly number[];
+}
+
+/**
+ * `NoteTile#getUsedWidth` at `OVER_SEVERAL` (`teoz/NoteTile.java:176-188`):
+ * `max(width, ls2.getPosD() - ls1.getPosB())`, both read with
+ * `getCurrentValue()` while the tile registers, so on the pre-solve row.
+ * `index1`/`index2` are `ls1`/`ls2` in written order, so `note over B, A`
+ * reads `posD(A) - posB(B)`; both are `sorted.findIndex` results, >= 0.
+ */
+export function overSeveralUsedWidth(width: number, row: PreSolveRow, index1: number, index2: number): number {
+  const x1 = row.posB[index1]!;
+  const x2 = row.posB[index2]! + row.widths[index2]!;
+  return Math.max(width, x2 - x1);
+}
