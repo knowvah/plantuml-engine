@@ -76,7 +76,9 @@ describe('gradient arrowColor (DriverDotPathSvg -> createSvgGradient)', () => {
       const edgePath = new RegExp(`<path[^>]*id="${linkId}"[^>]*>`).exec(svg)?.[0];
       expect(edgePath).toContain(`stroke:url(#${id});stroke-width:1;stroke-dasharray:7,7;`);
     }
-    expect(svg.match(new RegExp(`fill="url\\(#${id}\\)"`, 'g')) ?? []).toHaveLength(2);
+    // Plain string count: the id comes from the SVG, so it is never compiled
+    // into a regex (CodeQL js/bad-tag-filter follows SVG text into one).
+    expect(svg.split(`fill="url(#${id})"`).length - 1).toBe(2);
   });
 
   it('renderEdgeDotPath declines a point list that is not a 1 + 3n spline', () => {
