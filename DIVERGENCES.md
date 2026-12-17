@@ -384,15 +384,21 @@ rows' real verdicts.
 ELK is supported through the swappable `ElkBackend` (`src/core/elk/`), which
 mirrors upstream's own `net/sourceforge/plantuml/elk/proxy/` layer, and the
 cuca-level maker is a 1:1 port of `CucaDiagramFileMakerElk`, `MyElkDrawing`,
-`MyElkCluster` and `MyElkEdge`. The default backend is `elkjs@0.12.0`, the
-same ELK 0.12.0 the jar bundles, laid out synchronously through its worker
-dispatcher, so the jar's ELK geometry is a target like graphviz's.
-`renderSync` needs `options.elk` (`await loadElk()`, exported) and throws
-without it; `render()` lazy-loads elkjs only for a diagram carrying the
-pragma. ELK is a different algorithm with a different drawing path (straight
-`ULine` sections, not splines), so it is ported rather than deferred to
-dot-engine. License note: elkjs is EPL-2.0 OR GPL-3.0-or-later and stays an
-external runtime dependency, as dot-engine (EPL-2.0) does.
+`MyElkCluster` and `MyElkEdge`. The backend is `@knowvah/elk-engine` 1.2.3,
+a TypeScript port of ELK, driven synchronously through its object model the
+way upstream's proxy layer drives ELK (eeb, ruling 2026-11-24, #265). The jar
+bundles ELK 0.12.2; elk-engine ports ELK `8bca22f4`, which lacks three
+layered/core commits (#1230 inside-self-loop port order, #1245 graph
+wrapping) behind options PlantUML never sets. All 93 ELK fixtures render
+byte-identical to elkjs 0.12.2, the previous backend and the jar's ELK
+release (`plans/elk-engine-backend/measurements/ab-report.md`), so the jar's
+ELK geometry is a target like graphviz's. `renderSync` needs `options.elk`
+(`await loadElk()`, exported) and throws without it; `render()` lazy-loads
+elk-engine only for a diagram carrying the pragma, and it needs no worker.
+ELK is a different algorithm with a different drawing path (straight `ULine`
+sections, not splines), so it is ported rather than deferred to dot-engine.
+License note: elk-engine is EPL-2.0 and stays an external runtime dependency,
+imported, never inlined, as dot-engine (EPL-2.0) is (ADR-002).
 
 
 ### External `!import` / `!include` deferred (scope) — UPDATED, see below
@@ -619,7 +625,15 @@ anyway, a variable-built include path (`!include $path`) was inexpressible, and
   path, and a failure is left to the interpreter. So `!include $path` draws when
   `options.includeStore` holds the file that `$path` names, and is an error page
   otherwise. The same holds for a relative target when the argument of an `!import`
-  is computed. A file that only `puml.read` names is not requested at all.
+  is computed. A file that only `puml.read` names is not requested at all. The scan
+  also reads each `%load_json('<bundle/x.json>')` whose argument is a quoted literal,
+  and asks the `stdlibRegistry` for that bundle (#249, `stdlib-json-prefetch.ts`). A
+  computed argument (`%load_json($file)`) is not prefetched and answers the default
+  unless `options.includeStore` holds the bundle. A computed `<bundle/$x>` include
+  is not prefetched either. Under `render()` with a registry alone, the stdlib's
+  JSON-driven `all.puml` files (`office`, `awslib14`, `material7.4.47`, `azure`)
+  therefore draw an error page; with an eager `includeStore` they draw as the jar
+  does (#374, needs a ruling).
 - **A store key is the path from the diagram's folder.** A relative target
   resolves in the folder of the file that names it, then in each imported archive,
   through a port of upstream's `PathSystem` (`src/core/nio/PathSystem.ts`):
@@ -807,14 +821,21 @@ made all three faithful:
   `Function not found <name>` (`TContext#applyOneFunction`);
 - `RetrieveProcedure` dereferences its lookup unguarded, as upstream does.
 
-**⚠ An unclosed `!ifdef` at EOF is still TOLERATED** and still renders — it is a
-different condition, not a variant of the first (the unclosed context stays *on*
-the if-stack, so no directive ever finds the stack empty). Both are pinned by
-tests (`tests/unit/preprocessor.test.ts`,
+An unclosed `!if`/`!ifdef`/`!ifndef` at EOF was tolerated by the jar up to
+upstream `0b33f1c2609`, and by the port with it. Upstream `0537b558644` made it
+an error (`CodeIteratorIf.java:75-80`: `<keyword> without !endif` on the line
+left open), with `!foreach`/`!while` left open erroring the same way
+(`CodeIteratorForeach.java:72-79`, `CodeIteratorWhile.java:71-77`); the port
+followed in port commits `cfb9ecd55` (`src/core/tim/iterator/CodeIteratorIf.ts`)
+and `a65806836` (`CodeIteratorForeach.ts`, `CodeIteratorWhile.ts`). All of it is
+pinned by tests (`tests/unit/preprocessor.test.ts`,
 `tests/unit/core/tim/iterator/CodeIteratorIf.test.ts`,
-`tests/integration/error-diagram.test.ts`). Cost to DOT parity: **zero** —
-component 251/259, usecase 81/87, class 680/680, object 78/80, state 260/261,
-with no fixture changing bucket.
+`tests/integration/error-diagram.test.ts`,
+`tests/unit/core/tim/unclosed-loops.test.ts`).
+
+Cost to DOT parity of the SI6 change: **zero** — component 251/259, usecase
+81/87, class 680/680, object 78/80, state 260/261, with no fixture changing
+bucket.
 
 ### The error diagram's clock-selected banners are not drawn (no clock in `src/`)
 
@@ -1636,11 +1657,11 @@ matches since T6f (`refusalLineOf`, `MindMapDiagramFactory.ts`).
 | 4 | "PlantUML can occasionally display sponsored or advertising messages. …" and its blank (:191-196) | dropped: we draw no sponsored or advertising messages |
 | 5 | `Images (whatever their format : PNG, SVG, EPS...) generated by running PlantUML` (:199); `It is not even necessary to stipulate that they have been generated with PlantUML,` / `although this will be appreciated by the PlantUML team.` (:205-206) | `Images (SVG) generated by running plantuml-engine`; `It is not even necessary to stipulate that they have been generated with plantuml-engine,` / `although this will be appreciated.` (these two lines are marked "wording by Claude" in the ruling). The exception paragraph (:208-210) stays |
 | 6 | `This distribution bundles a minimal set of GraphViz files …` / the IGY lines (:218-224, both `isThereArchive` arms) and `(see https://plantuml.com/graphviz-dot )` (:225) | `This distribution does not bundle or install GraphViz: layout uses` / ` @knowvah/dot-engine, a TypeScript port of GraphViz dot (EPL-2.0).` (leading space kept) / `(see https://dot-engine.knowvah.com/ )`. `LicenseBuild.isThereArchive` is gone |
-| 7 | the credits (:227-236) | kept in upstream's order: OpenIconic, Archi, Stdlib AWS, Stdlib Icons, both ASCIIMathML lines, Themes, Twemoji. Dropped: CafeUndZopfli and Brotli (:233-234; not shipped). Added after Twemoji, before the closing blank (the ruling gives no position): `KaTeX (c) by Khan Academy and other contributors https://katex.org/`, `pako (c) by Vitaly Puzrin and Andrei Tuputcyn https://github.com/nodeca/pako`, `xmldom (c) by Christopher J. Brody and other contributors https://github.com/xmldom/xmldom` (wording by Claude) |
+| 7 | the credits (:227-236) | kept in upstream's order: OpenIconic, Archi, Stdlib AWS, Stdlib Icons, both ASCIIMathML lines, Themes, Twemoji. Dropped: CafeUndZopfli and Brotli (:233-234; not shipped). Added after Twemoji, before the closing blank, in the ruling's order: `KaTeX (c) by Khan Academy and other contributors https://katex.org/`, `ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine` (printed by the 2026-11-24 ruling on #282, once #265 made `@knowvah/elk-engine` the only ELK backend; nothing is credited for `elkjs`), `pako (c) by Vitaly Puzrin and Andrei Tuputcyn https://github.com/nodeca/pako`, `xmldom (c) by Christopher J. Brody and other contributors https://github.com/xmldom/xmldom` (wording by Claude) |
 
-**Open questions on the ruling.** The ELK credit (`ELK layout by @knowvah/elk-engine (EPL-2.0) …`) is not printed: the ruling credits elk-engine only once it replaces `elkjs`, and on 2026-11-24 `package.json` still depends on `elkjs` 0.12.1 (#265 open), so it is filed as #282. The copyright line prints the ruling's `2009-2024` where the pinned jar prints `2009-2027` (:133). The Themes line credits Brett Schwarz, whose 22 themes are all among the 35 core ships (`NOTICE`), and not the other core-theme authors. Each is asked on #179.
+**Open questions on the ruling.** The copyright line prints the ruling's `2009-2024` where the pinned jar prints `2009-2027` (:133). The Themes line credits Brett Schwarz, whose 22 themes are all among the 35 core ships (`NOTICE`), and not the other core-theme authors. Each is asked on #179.
 
-**Rows.** The page is now 581 × 767 (63 lines, no image) where the GPL jar draws 518 × 842 with three 99×99 QR codes (`tests/unit/version/PSystemLicense.test.ts`). The authored rows `cov-license`, `cov-licence` and `cov-license-upper` measure 159 diffs, weighted 188 (`oracle/goldens/svg-utility/authored-baseline.json`), and are signed in `oracle/accepted-divergences.json` as `authored-utility/<slug>`. `cov-refuse-license` (`license` twice) is the error page and is unchanged. `tests/unit/core/PlainStringsDiagram.test.ts` still pins the jar's own lines.
+**Rows.** The page is now 581 × 779 (64 lines, no image) where the GPL jar draws 518 × 842 with three 99×99 QR codes (`tests/unit/version/PSystemLicense.test.ts`). The authored rows `cov-license`, `cov-licence` and `cov-license-upper` measure 163 diffs, weighted 197 (was 159 / 188 before the ELK line, #282; `oracle/goldens/svg-utility/authored-baseline.json`), and are signed in `oracle/accepted-divergences.json` as `authored-utility/<slug>`. `cov-refuse-license` (`license` twice) is the error page and is unchanged. `tests/unit/core/PlainStringsDiagram.test.ts` still pins the jar's own lines.
 
 ### We draw where the jar errors
 

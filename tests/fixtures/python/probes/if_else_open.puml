@@ -1,0 +1,6 @@
+@startuml
+!if 1 == 0
+Alice -> Bob
+!else
+Bob -> Alice
+@enduml

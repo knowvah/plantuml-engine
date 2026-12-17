@@ -6,6 +6,10 @@ Generated 2026-10-29 against `main` at `d0d37ec18` (PR #96,
 `sseely` to the `knowvah` org, and the mindmap/wbs/gantt/salt/ELK/data-diagram
 engines.
 
+Updated 2026-12-16 for #265 only: the ELK backend is `@knowvah/elk-engine`
+1.2.3 (elkjs removed) in every page of this folder. Every other fact, version
+and count still dates from 2026-10-29.
+
 ## Index
 
 | File | Contents |
@@ -51,7 +55,7 @@ package "Specifications (read, never shipped)" {
 package "knowvah libraries" {
   component "plantuml-engine\n@knowvah/plantuml-engine" as PTS
   component "dot-engine\n@knowvah/dot-engine" as DOT
-  component "elk-engine\n(pre-alpha, no API yet)" as ELKE
+  component "elk-engine\n@knowvah/elk-engine 1.2.3" as ELKE
   component "plantuml-grammar\n@knowvah/plantuml-grammar" as GRAM
   component "common\n@knowvah/theme" as THEME
 }
@@ -61,16 +65,13 @@ package "Consumers" {
   component "docs-site\nplantuml.knowvah.com" as DOCS
 }
 
-component "elkjs 0.12.0\n(npm, Java→JS transpile of ELK)" as ELKJS
-
 JAVA ..> PTS : ported behaviour\n(@see file:line)
 GV ..> DOT : ported algorithms
 ELKJ ..> ELKE : ported algorithms\n(spec pinned to 8aaa3c14)
-ELKJ ..> PTS : .melk option ids\n(elkjs-options.ts)
-ELKJ ..> ELKJS : transpiled upstream
+ELKJ ..> PTS : .melk option ids\n(elk-engine-options.ts)
 
 PTS --> DOT : graph layout\n(createGraph/render/getLayout)
-PTS --> ELKJS : !pragma layout elk\n(lazy import)
+PTS --> ELKE : !pragma layout elk\n(lazy import)
 PLUG --> PTS : renderAll / renderSync\n(link: to sibling)
 DOCS --> THEME : VitePress CSS + logos\n(GitHub Packages)
 DOCS --> PTS : playground renders
@@ -87,12 +88,12 @@ GRAM ..> PTS : reads oracle jar + corpus\n(tooling only, reverse direction)
   Smetana-replacement for json/yaml/hcl (ruling 2026-08-09: one layout
   engine, never Smetana). It is consumed as a pinned npm tarball (2.4.0;
   upstream is at v2.7.1) through a single seam, `src/core/graph-layout.ts`.
-- **elkjs** is upstream's second engine (`!pragma layout elk`), reached only
+- **elk-engine** runs upstream's second engine (`!pragma layout elk`), reached only
   from `src/core/elk/load-elk.ts` (an architecture test enforces that
   boundary) and only for class and description diagrams.
-- **elk** (Java mirror) is the specification for both elkjs's option ids
-  and for **elk-engine**, a pure-TS ELK port that is not yet consumable and
-  has no stated plan to replace elkjs in plantuml-engine.
+- **elk** (Java mirror) is the specification for the ELK option ids and for
+  **elk-engine**, a pure-TS ELK port that replaced elkjs as plantuml-engine's
+  only ELK backend in #265 (2026-12-15).
 - **plantuml-plugins** is the integration layer: one `core` package wraps
   `renderAll` (Node, with stdlib bundles and a filesystem fetcher) and
   `renderSync` (browser), and thin adapters bind it to each host. Nothing
@@ -143,7 +144,7 @@ Full sequence diagrams: [data-flow.md](data-flow.md).
 
 | Repo | Language | Runtime | Framework | Database | External deps |
 |------|----------|---------|-----------|----------|---------------|
-| plantuml-engine | TypeScript 6.0.3 | Node ≥26 / browser | Vite 8, Vitest 5, VitePress 1 | — | dot-engine 2.4.0, elkjs 0.12.0, katex 0.19, pako 3, xmldom 0.9.12; dev: Graphviz 16.1, OpenJDK 21 (oracle), Playwright |
+| plantuml-engine | TypeScript 6.0.3 | Node ≥26 / browser | Vite 8, Vitest 5, VitePress 1 | — | dot-engine 2.4.0, elk-engine 1.2.3, katex 0.19, pako 3, xmldom 0.9.12; dev: Graphviz 16.1, OpenJDK 21 (oracle), Playwright |
 | dot-engine | TypeScript | Node ≥22 / browser | esbuild, peggy, Vitest 4 | — | none at runtime; dev: `@hpcc-js/wasm-graphviz` oracle |
 | plantuml-plugins | TypeScript 5.9, Kotlin 2.4 | Node ≥22, VS Code ^1.125, JCEF | pnpm, tsup, Vitest 4, IntelliJ Platform Gradle 2.18 | — | plantuml-engine + stdlib (link), markdown-it 15, React 19 |
 | common | TypeScript, CSS | Node 22 | tsup, Vitest 5 | — | @heroicons/react |
@@ -161,6 +162,6 @@ Version health and CVEs: [tech-health.md](tech-health.md).
   repo now lives at `knowvah/plantuml-engine`.
 - `vite.config.ts:44` still externalises `jsonc-parser`, which is no longer a
   dependency (`src/diagrams/json/JsonParser.ts:4` says it was replaced).
-- elk-engine and plantuml-grammar are both org siblings with no code
-  relationship to plantuml-engine today; neither is a dependency to document
-  as such until one is wired in.
+- plantuml-grammar is an org sibling with no code relationship to
+  plantuml-engine today. elk-engine is wired in: since #265 (2026-12-15) it
+  is the only ELK backend.

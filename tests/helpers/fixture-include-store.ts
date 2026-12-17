@@ -67,6 +67,11 @@ export function createFixtureIncludeStore(buildAssets: () => StdlibStore): Inclu
         assets ??= buildAssets();
         return assets.getPumlResource(fullname);
       },
+      // #249: the JSON channel `%load_json('<bundle/x.json>')` reads, built as lazily.
+      getJsonResource: (fullname: string): string | undefined => {
+        assets ??= buildAssets();
+        return assets.getJsonResource?.(fullname);
+      },
     },
   );
   return themedIncludeStore(stdlib);

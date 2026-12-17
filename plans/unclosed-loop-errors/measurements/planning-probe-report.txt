@@ -1,0 +1,50 @@
+# Planning probes, 2026-12-15 at 096c7f08f. The diffs=N counts are compareSvg differences on the error page (its
+# version banner, the box width that follows from it, ...); error pages are compared by message and line only (docs/svg-conformance.md "Error
+# pages"), so only the jar/ours text lines below decide a row.
+T03.01-unclosed-foreach: diffs=5
+  jar : @enduml | !foreach $name in ["A", "B"] | !foreach without !endfor
+  ours: @enduml | !foreach $name in ["A", "B"] | !foreach without !endfor
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"210.962","expected":"294.25","delta":83.28800000000001,"tolerance":0.01}]
+T03.02-unclosed-if: diffs=5
+  jar : @enduml | !if $x == 1 | !if without !endif
+  ours: @enduml | !if $x == 1 | !if without !endif
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"162.05","expected":"254.613","delta":92.56299999999999,"tolerance":0.01}]
+T03.03-unclosed-ifdef-in-procedure: diffs=5
+  jar : participant $n | !ifdef SHOW | !ifdef without !endif
+  ours: participant $n | !ifdef SHOW | !ifdef without !endif
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"181.475","expected":"357.25","delta":175.775,"tolerance":0.01}]
+T03.04-unclosed-while: diffs=5
+  jar : @enduml | !while $i &lt; 2 | !while without !endwhile
+  ours: @enduml | !while $i &lt; 2 | !while without !endwhile
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"212.1","expected":"279.638","delta":67.53799999999998,"tolerance":0.01}]
+foreach_in_false_if_open: diffs=0
+  jar : Alice | Bob | Alice
+  ours: Alice | Bob | Alice
+foreach_in_if_open: diffs=5
+  jar : @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  ours: @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"130.887","expected":"249.975","delta":119.088,"tolerance":0.01}]
+foreach_in_procedure_open: diffs=5
+  jar : Alice -> Bob : $a | !foreach $a in [1,2] | !foreach without !endfor
+  ours: Alice -> Bob : $a | !foreach $a in [1,2] | !foreach without !endfor
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"130.887","expected":"305.975","delta":175.08800000000002,"tolerance":0.01}]
+foreach_in_while_open: diffs=5
+  jar : @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  ours: @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"130.887","expected":"275","delta":144.113,"tolerance":0.01}]
+if_in_foreach_open_foreach: diffs=5
+  jar : @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  ours: @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"130.887","expected":"304.4","delta":173.51299999999998,"tolerance":0.01}]
+if_in_foreach_open_if: diffs=5
+  jar : @enduml | !if $a == 1 | !if without !endif
+  ours: @enduml | !if $a == 1 | !if without !endif
+  first: [{"path":"svg/g[1]/text[18]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01},{"path":"svg/g[1]/text[18]/text()[1]","actual":"plantuml-engine version 0.2.0 / unknown [Unknown compile time]","expected":"PlantUML version $version$ / $git.commit.id$ [Unknown compile time]","tolerance":0.01},{"path":"svg/g[1]/rect[3]/@width","actual":"130.887","expected":"264.763","delta":133.87599999999998,"tolerance":0.01}]
+nested_inner_open: diffs=7
+  jar : @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  ours: @enduml | !foreach $a in [1,2] | !foreach without !endfor
+  first: [{"path":"svg/@viewBox[2]","actual":"358","expected":"384","delta":26,"tolerance":0.01},{"path":"svg/@width","actual":"358","expected":"384","delta":26,"tolerance":0.01},{"path":"svg/g[1]/text[1]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01}]
+while_in_foreach_open: diffs=7
+  jar : @enduml | !while $i &lt; 1 | !while without !endwhile
+  ours: @enduml | !while $i &lt; 1 | !while without !endwhile
+  first: [{"path":"svg/@viewBox[2]","actual":"358","expected":"384","delta":26,"tolerance":0.01},{"path":"svg/@width","actual":"358","expected":"384","delta":26,"tolerance":0.01},{"path":"svg/g[1]/text[1]/@textLength","actual":"345.975","expected":"371.25","tolerance":0.01}]

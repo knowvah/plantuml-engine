@@ -4,19 +4,19 @@ import { render, renderPages, renderSync } from '../../src/index.js';
 
 vi.mock('../../src/core/BlockUmlBuilder.js', async (importOriginal) => {
   const actual = await importOriginal<typeof builder>();
-  return { ...actual, buildBlockUmls: vi.fn(actual.buildBlockUmls) };
+  return { ...actual, readBlockUmls: vi.fn(actual.readBlockUmls) };
 });
 
 const SRC = '@startuml\nA -> B\n@enduml';
 const FILENAME = 'a.puml';
 
 function lastOptions(): { filename?: string } | undefined {
-  const calls = vi.mocked(builder.buildBlockUmls).mock.calls;
+  const calls = vi.mocked(builder.readBlockUmls).mock.calls;
   return calls[calls.length - 1]![1] as { filename?: string } | undefined;
 }
 
 describe('RenderOptions.filename plumbing', () => {
-  afterEach(() => vi.mocked(builder.buildBlockUmls).mockClear());
+  afterEach(() => vi.mocked(builder.readBlockUmls).mockClear());
 
   it('reaches PreprocessOptions.filename from renderSync', () => {
     renderSync(SRC, { filename: FILENAME });

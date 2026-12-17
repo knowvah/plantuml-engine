@@ -37,7 +37,8 @@ import type { PSystemUnsupported } from './PSystemUnsupported.js';
 // `PSystemError` page: syntax error, Empty description, preprocessor, crash)
 // notifies it, so a harness learns "our render is an error page" from the
 // render path rather than by sniffing SVG text. Welcome and Unsupported pages
-// are not `PSystemError`s and never notify. Undefined (no-op) by default and in
+// are not `PSystemError`s and never notify, nor does the no-valid-start image
+// (`error-diagrams.ts#noValidStartSvg`, #263). Undefined (no-op) by default and in
 // every production path; deliberately not exported from `src/index.ts`.
 // Code review: errorPageObserver is a shared module-level global set via setErrorPageObserver; concurrent render() calls from the same process that both install an observer will race. Revisit if oracle/parity tests are ever parallelized within a single worker.
 let errorPageObserver: ((system: PSystemError) => void) | undefined;

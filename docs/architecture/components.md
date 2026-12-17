@@ -69,7 +69,7 @@ API --> ERR : any failure →\nerror SVG, never throws
 | Theme/style/skin | `core/build-theme.ts`, `core/skin-command.ts`, `core/style/*`, `core/skinparam*`, `core/klimt/*` (sprites, fonts, colours) | upstream `StyleBuilder`/`SkinParam` semantics; klimt = upstream's drawing primitives |
 | Text | `core/measurer*.ts` (`FormulaMeasurer`, `WidthTableMeasurer`, `CanvasMeasurer`, `JarMeasurer`, `DeterministicMeasurer`), `core/creole*.ts`, `core/code/*`, `core/abel/*` | string widths (the oracle seam), creole markup → atoms → SVG, `<code>`, `<latex>` via KaTeX |
 | Graph layout | `core/graph-layout*.ts` (build-edges/-cluster/-portcluster/-borderpoint/-kermor/-svek-read), `core/dot-splines.ts`, `core/edge-label-box*.ts`, `core/cucadiagram/*`, `core/atmp/*` | port of `CucaDiagram`/`svek`: DOT text in, `svek-N.dot`-shaped geometry out; `Kermor` port clusters |
-| ELK | `core/elk/elk-backend.ts`, `elkjs-backend.ts`, `elkjs-options.ts`, `layout-services.ts`, `load-elk.ts` | upstream `CucaDiagramFileMakerElk`; option ids pinned to `knowvah/elk` `.melk` |
+| ELK | `core/elk/elk-backend.ts`, `elk-engine-backend.ts`, `elk-engine-options.ts`, `layout-services.ts`, `load-elk.ts` | upstream `CucaDiagramFileMakerElk`; option ids pinned to `knowvah/elk` `.melk` |
 | Chrome + assembly | `core/annotations/*`, `core/assemble-svg*.ts`, `core/TextBlockExporter.ts`, `core/svg.ts`, `core/document-margin.ts` | title/legend/header/footer/caption placement, `<defs>` arrowheads, root `<svg>` attributes, deterministic ids from `seedOfUmlSource` |
 | Errors | `core/error/*` | jar-identical error pages (`PSystemError`), with our own version string by ruling |
 | Plugins | `diagrams/<name>/{index,ast,parser*,layout*,renderer*}.ts` | one directory per upstream factory; see table in [inventory.md](inventory.md) |
@@ -82,7 +82,7 @@ API --> ERR : any failure →\nerror SVG, never throws
 | dot-engine (real-Graphviz paths; DOT parity gated) | class, description (component/deployment/usecase/object), state | `layoutGraph()` in `core/graph-layout.ts` |
 | dot-engine as Smetana replacement (no DOT gate) | json, yaml, hcl | shared `layoutJson()` in `diagrams/json/layout.ts` |
 | dot-engine direct | dot (`@startdot`) | `renderSvg(dotContent, 'dot')` in `diagrams/dot/layout.ts` |
-| ELK (elkjs) on `!pragma layout elk` | class, description | `layoutClassElk` / `layoutDescriptionElk` |
+| ELK (elk-engine) on `!pragma layout elk` | class, description | `layoutClassElk` / `layoutDescriptionElk` |
 | own layout | sequence (multi-page via `newpage`), activity (tile layout), gantt, mindmap (Finger), wbs, salt, files, board, chart, packetdiag, chronology, dedication, donors, eggs, emoji, openiconic, version, archimate-sprite list | each plugin's `layoutSync` |
 
 ## dot-engine
@@ -205,14 +205,14 @@ component "knowvah/elk\nEclipse ELK Java mirror @ 8aaa3c14\n(0.13.0-SNAPSHOT, Ja
 component "org.eclipse.elk.alg.layered\nLayered.melk → option ids\norg.eclipse.elk.layered.*" as MELK
 component "elkjs 0.12.0 (npm)\nJava→JS transpile (kieler/elkjs)" as ELKJS
 component "elk-engine (knowvah)\nsrc/core · src/graph\nsrc/alg/common · src/alg/layered\n+ java/guava/gson/emf/xtext shims" as ELKE
-component "plantuml-engine core/elk/\nelkjs-options.ts (contract suite)\nelkjs-backend.ts · load-elk.ts" as PTSELK
+component "plantuml-engine core/elk/\nelk-engine-options.ts (contract suite)\nelk-engine-backend.ts · load-elk.ts" as PTSELK
 
 ELKJ --> MELK : contains
 ELKJ ..> ELKJS : transpiled upstream\n(not by knowvah)
 ELKJ ..> ELKE : ported file-by-file;\noracle built from Java
 MELK ..> PTSELK : option ids pinned\nagainst plugins/ paths
-PTSELK --> ELKJS : only importer,\nlazy loadElk()
-ELKE ..> PTSELK : no relationship today\n(export {} ; not a dependency)
+ELKJS ..> PTSELK : previous backend,\nremoved in #265
+PTSELK --> ELKE : only backend (#265),\nlazy loadElk()
 @enduml
 ```
 

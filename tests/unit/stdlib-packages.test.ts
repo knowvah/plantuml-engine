@@ -26,13 +26,16 @@ import { gzipSync } from 'node:zlib';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { emitModuleJs } from '../../scripts/build-stdlib-packages/emit-module.js';
 import { emitRemoteManifestJs } from '../../scripts/build-stdlib-packages/emit-remote-manifest.js';
 import { PACKAGE_SPECS } from '../../scripts/build-stdlib-packages/package-specs.js';
 import type { GeneratedModule } from '../../scripts/build-stdlib-packages/types.js';
 import { FormulaMeasurer } from '../../src/core/measurer.js';
 import { MapIncludeStore } from '../../src/core/tim/IncludeStore.js';
+import { stdlibRegistry } from '../../src/core/tim/StdlibRegistry.js';
+import { remoteStdlib } from '../../src/core/tim/StdlibRemote.js';
 import { stdlibStore, withStdlib, type BundleData } from '../../src/core/tim/StdlibStore.js';
-import { renderSync } from '../../src/index.js';
+import { render, renderSync } from '../../src/index.js';
 import { LOCK_PRESSURE_BUDGET_MS } from '../helpers/lock-pressure-budget.js';
 import { withStdlibBuildLock } from '../helpers/with-stdlib-build-lock.js';
 import { packResultOf } from '../helpers/npm-pack-result.js';
@@ -202,6 +205,7 @@ interface RemoteManifestLike {
   readonly name: string;
   readonly aliasOf?: string;
   readonly files: Record<string, string>;
+  readonly json?: Record<string, string>;
 }
 
 function findRemoteModule(packageDir: string, fileBaseName: string): GeneratedModule {
@@ -285,6 +289,75 @@ describe('remote manifest emission (SI11a T5)', () => {
     expect(awslibRemote).toBeDefined();
     expect(awslibRemote?.aliasOf).toBe('awslib14');
     expect(Object.keys(awslibRemote?.files ?? { placeholder: '' })).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 1c. The JSON channel (#249, sjc T4/D5): inline in both emitters, only for a bundle that has JSON.
+// ---------------------------------------------------------------------------
+
+describe('json channel emission (sjc T4)', () => {
+  it('the awslib14 remote manifest carries all.json inline, byte for byte', async () => {
+    const manifest = await loadRemoteManifest(findRemoteModule('stdlib-aws', 'awslib14'));
+    const text = manifest.awslib14Remote?.json?.['all.json'];
+    expect(text).toBeDefined();
+    const runtime = Buffer.from(text!, 'utf8');
+    expect(sha256Hex(runtime)).toBe(sha256Hex(readFileSync(join(ASSETS_STDLIB_DIR, 'awslib14', 'all.json'))));
+    expect('sha256:' + sha256Hex(runtime)).toBe(readManifest('awslib14').files['all.json']);
+  });
+
+  it('a bundle without json emits no json key (awslib alias, tupadr3, generated c4/archimate)', async () => {
+    const awslib = await loadRemoteManifest(findRemoteModule('stdlib-aws', 'awslib'));
+    const tupadr3 = await loadRemoteManifest(findRemoteModule('stdlib-tupadr3', 'tupadr3'));
+    expect('json' in awslib.awslibRemote!).toBe(false);
+    expect('json' in tupadr3.tupadr3Remote!).toBe(false);
+    expect('json' in c4).toBe(false);
+    expect('json' in archimate).toBe(false);
+  });
+
+  it('the eager emitter writes json after files for a bundle that has it', async () => {
+    mkdirSync(REMOTE_MANIFEST_TMP_ROOT, { recursive: true });
+    const root = mkdtempSync(join(REMOTE_MANIFEST_TMP_ROOT, 'eager-'));
+    try {
+      mkdirSync(join(root, 'lib', '_scripts_'), { recursive: true });
+      writeFileSync(join(root, 'lib', 'a.puml'), 'A');
+      writeFileSync(join(root, 'lib', 'All.json'), '{"k":"\u00e9"}\n');
+      writeFileSync(join(root, 'lib', '_scripts_', 'skip.json'), '{}');
+      const mod: GeneratedModule = {
+        fileBaseName: 'lib',
+        exports: [{ kind: 'concrete', exportName: 'lib', bundleName: 'lib', assetFolder: 'lib' }],
+      };
+      const file = join(root, 'lib.mjs');
+      writeFileSync(file, emitModuleJs(mod, root), 'utf8');
+      const { lib } = (await import(pathToFileURL(file).href)) as { lib: BundleData };
+      expect(lib).toEqual({ name: 'lib', files: { a: 'A' }, json: { 'all.json': '{"k":"\u00e9"}\n' } });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("render() reads '<awslib/all.json>' from the remote manifests with no fetch (alias: 0 29)", async () => {
+    const aws = await loadRemoteManifest(findRemoteModule('stdlib-aws', 'awslib14'));
+    const alias = await loadRemoteManifest(findRemoteModule('stdlib-aws', 'awslib'));
+    let fetched = 0;
+    const fetcher = (): Promise<string> => {
+      fetched++;
+      return Promise.reject(new Error('no fetch expected'));
+    };
+    const remote = (manifest: RemoteManifestLike) => remoteStdlib({ manifest, baseUrl: 'https://x.invalid/', fetcher });
+    const registry = stdlibRegistry({
+      awslib: () => Promise.resolve(remote(alias.awslibRemote!)),
+      awslib14: () => Promise.resolve(remote(aws.awslib14Remote!)),
+    });
+    const source = [
+      '@startuml',
+      "!$j = %load_json('<awslib/all.json>')",
+      'alice -> bob : %json_key_exists($j, "Servers") %size($j)',
+      '@enduml',
+    ].join('\n');
+    const svg = await render(source, { stdlibRegistry: registry, measurer: new FormulaMeasurer() });
+    expect(fetched).toBe(0);
+    expect(svg).toContain('>0 29</text>');
   });
 });
 

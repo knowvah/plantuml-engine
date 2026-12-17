@@ -111,9 +111,9 @@ const GRAPHVIZ = [
 
 /**
  * java:226-237 per ruling item 7: CafeUndZopfli and Brotli (java:233-234)
- * dropped, KaTeX, pako and xmldom added after Twemoji. The ruling's
- * elk-engine line is absent: `elkjs` still ships, so the ruling's condition
- * holds it back (#282).
+ * dropped, KaTeX, the elk-engine line, pako and xmldom added after Twemoji in
+ * the ruling's order. The elk-engine line is in by the #282 ruling
+ * (2026-11-24), after #265 made `@knowvah/elk-engine` the only ELK backend.
  */
 const CREDITS = [
   ' ',
@@ -126,6 +126,7 @@ const CREDITS = [
   'Themes (c) by Brett Schwarz https://github.com/bschwarz/puml-themes',
   'Twemoji (c) by Twitter at https://twemoji.twitter.com/',
   'KaTeX (c) by Khan Academy and other contributors https://katex.org/',
+  'ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine',
   'pako (c) by Vitaly Puzrin and Andrei Tuputcyn https://github.com/nodeca/pako',
   'xmldom (c) by Christopher J. Brody and other contributors https://github.com/xmldom/xmldom',
   ' ',
@@ -153,7 +154,7 @@ describe('License — the jar license page lines (NONE licence)', () => {
     expect(license.getText2(LicenseInfo.NONE)).toEqual([...HEADER2, ...MIT, ...IMAGES, ...GRAPHVIZ, ...CREDITS]);
   });
 
-  it('is the ruling page, 63 lines, line for line', () => {
+  it('is the ruling page, 64 lines, line for line', () => {
     const all = [...license.getText1(LicenseInfo.NONE), ...license.getText2(LicenseInfo.NONE)];
     expect(all).toEqual([
       RULE,
@@ -195,11 +196,12 @@ describe('License — the jar license page lines (NONE licence)', () => {
       'Themes (c) by Brett Schwarz https://github.com/bschwarz/puml-themes',
       'Twemoji (c) by Twitter at https://twemoji.twitter.com/',
       'KaTeX (c) by Khan Academy and other contributors https://katex.org/',
+      'ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine',
       'pako (c) by Vitaly Puzrin and Andrei Tuputcyn https://github.com/nodeca/pako',
       'xmldom (c) by Christopher J. Brody and other contributors https://github.com/xmldom/xmldom',
       ' ',
     ]);
-    expect(all).toHaveLength(63);
+    expect(all).toHaveLength(64);
   });
 
   it('getTextFull prints the same header2 lines as getText2: the qrcode switch no longer gates anything (item 2)', () => {

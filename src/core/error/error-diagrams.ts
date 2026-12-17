@@ -9,6 +9,10 @@
  * string (line N) ]`, the source listing with the offending line waved in red,
  * and the message.
  *
+ * {@link noValidStartSvg} is the one image here that is not a `PSystemError`
+ * page: the string API's no-valid-start image for a source with no closed
+ * `@start…@end` block (`SourceStringReader.java:174-177`, `:272-277`).
+ *
  * None of these are exported from `src/index.ts`; they are internal to the
  * render pipeline, so the move changes no public surface.
  */
@@ -27,9 +31,12 @@ import { ErrorUml } from './ErrorUml.js';
 import { PSystemErrorEmpty } from './PSystemErrorEmpty.js';
 import { PSystemErrorPreprocessor } from './PSystemErrorPreprocessor.js';
 import { PSystemErrorV2 } from './PSystemErrorV2.js';
-import { PSystemWelcome } from './PSystemWelcome.js';
 import { umlSourceOf } from './UmlSource.js';
-import { renderPSystemError, renderPSystemWelcome } from './error-renderer.js';
+import { renderPSystemError } from './error-renderer.js';
+import { GraphicStrings } from '../klimt/shape/GraphicStrings.js';
+import { ClockwiseTopRightBottomLeft } from '../klimt/geom/ClockwiseTopRightBottomLeft.js';
+import { ColorMapper } from '../klimt/color/ColorMapper.js';
+import { builderBackcolor, exportTo, stringBounderFor } from '../UgDiagram.js';
 
 /** The measurer the error diagram lays its text out with. */
 function errorMeasurer(options?: RenderOptions): StringMeasurer {
@@ -139,13 +146,53 @@ export function errorSvg(source: string, err: unknown, options?: RenderOptions):
   return renderPSystemError(system, errorMeasurer(options));
 }
 
+/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/SourceStringReader.java:266-267 */
+const NO_VALID_START_MESSAGE = 'No valid @start/@end found, please check the version';
+
+/** The `"@start"` of `"@start" + unclosedDiagramType + " without @end" + unclosedDiagramType`.
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/SourceStringReader.java:269 */
+const START_PREFIX = '@start';
+
+/** The `" without @end"` of `"@start" + unclosedDiagramType + " without @end" + unclosedDiagramType`.
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/SourceStringReader.java:269 */
+const WITHOUT_END = ' without @end';
+
+/** `new FileFormatOption(FileFormat.SVG)` passes `useRedForError = false`.
+ *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/FileFormatOption.java:74-77 */
+const USE_RED_FOR_ERROR = false;
+
 /**
- * Nothing to draw: the document has no `@start…@end` block at all. The jar
- * renders the Welcome screen here (live-oracle verified), not an error.
- * @see ~/git/plantuml/.../eggs/PSystemWelcome.java
+ * Why no diagram was found: the missing end line when the source opened a block
+ * (say `@startchart`) and never closed it, else the version hint.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/SourceStringReader.java:265-270
  */
-export function welcomeSvg(options?: RenderOptions): string {
-  return renderPSystemWelcome(new PSystemWelcome(), errorMeasurer(options));
+export function getNoValidStartMessage(unclosedDiagramType: string | undefined): string {
+  if (unclosedDiagramType === undefined) return NO_VALID_START_MESSAGE;
+  return `${START_PREFIX}${unclosedDiagramType}${WITHOUT_END}${unclosedDiagramType}`;
+}
+
+/**
+ * Nothing to draw: the document has no closed `@start…@end` block. The library
+ * string API draws an error image, not a `PSystemError` page (no banner, no
+ * listing): `GraphicStrings.createForError` through `TextBlockExporter.builder(
+ * error, fileFormatOption, false).build().exportTo(os)`, whose Builder defaults
+ * are the block's own backcolor, no margin, no scale, the identity colour
+ * mapper and no handwriting (TextBlockExporter.java:549-573). It is not a
+ * `PSystemError`, so it does not notify the error-page observer.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/SourceStringReader.java:174-177, :272-277
+ */
+export function noValidStartSvg(unclosedDiagramType: string | undefined, options?: RenderOptions): string {
+  const measurer = errorMeasurer(options);
+  const textBlock = GraphicStrings.createForError([getNoValidStartMessage(unclosedDiagramType)], USE_RED_FOR_ERROR);
+  const exporter = {
+    textBlock,
+    backcolor: builderBackcolor(textBlock),
+    margin: ClockwiseTopRightBottomLeft.none(),
+    scale: undefined,
+    colorMapper: ColorMapper.IDENTITY,
+    isHandwritten: false,
+  };
+  return exportTo(exporter, stringBounderFor(measurer), measurer);
 }
 
 /**

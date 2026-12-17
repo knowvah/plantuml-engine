@@ -3,7 +3,9 @@
  * `.d.ts` pair -- the SI11a sibling of `emit-module.ts`'s eager emitter.
  * Same bundle, same key ordering, but `{ name, aliasOf?, files: { key ->
  * REAL relative path } }` -- no content
- * (`plans/si11a-per-resource-stdlib-fetch/decisions.md` ADR-1).
+ * (`plans/si11a-per-resource-stdlib-fetch/decisions.md` ADR-1). The one
+ * exception is the JSON channel, carried inline as in the eager module
+ * (`json?`, #249, `plans/stdlib-json-channel/decisions.md` D5).
  *
  * ADR-3: the value is the bundle-relative PATH, case preserved, not derived
  * from the key by convention -- 890 of 891 `awslib14` paths contain
@@ -22,6 +24,7 @@
 import { join } from 'node:path';
 
 import { walkFiles } from '../vendor-stdlib/walk.js';
+import { emitJsonMember } from './emit-module.js';
 import { derivePumlKey } from './read-bundle.js';
 import type { AliasBundleExport, ConcreteBundleExport, GeneratedModule } from './types.js';
 
@@ -76,6 +79,7 @@ function emitConcreteRemoteJs(bundle: ConcreteBundleExport, assetsStdlibDir: str
     `export const ${remoteExportName(bundle.exportName)} = {\n` +
     `  name: ${JSON.stringify(bundle.bundleName)},\n` +
     `  files: {\n${fileLines}\n  },\n` +
+    emitJsonMember(assetsStdlibDir, bundle.assetFolder) +
     `};\n`
   );
 }

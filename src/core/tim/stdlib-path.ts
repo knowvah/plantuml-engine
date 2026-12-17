@@ -61,3 +61,32 @@ export function splitStdlibPath(fullname: string): StdlibPathParts | undefined {
 
   return { bundle: cleaned.substring(0, slash), key: cleaned.substring(slash + 1) };
 }
+
+/**
+ * Split a de-bracketed `%load_json` stdlib path (`'office/all.json'`) into its
+ * bundle name and JSON channel key, both EXACTLY as written: unlike
+ * {@link splitStdlibPath}, `Stdlib.getJsonResource` lowercases neither half
+ * and strips nothing (Stdlib.java:117-138).
+ *
+ * `undefined` where the jar answers the default before reaching any bundle:
+ * no `/` (Stdlib.java:118-120), or a bundle segment that is not lowercase.
+ * `retrieve` reads `stdlib/<segment>/info.spm` from the jar, whose folders are
+ * all lowercase (`plantuml-stdlib` SpmBuilder.java:39,
+ * `libName = name.toLowerCase()`), so any other spelling is the
+ * `FileNotFoundException` caught at Stdlib.java:134-137.
+ *
+ * Shared by the lookup (`StdlibStore.ts#resolveJsonResource`) and the async
+ * prefetch (`stdlib-json-prefetch.ts#jsonBundleOf`), so the bundle the
+ * prefetch loads is the bundle the lookup reads.
+ *
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/Stdlib.java#getJsonResource
+ */
+export function splitStdlibJsonPath(fullname: string): { readonly bundle: string; readonly file: string } | undefined {
+  const last = fullname.indexOf('/');
+  if (last === -1) return undefined;
+
+  const bundle = fullname.substring(0, last);
+  if (bundle !== bundle.toLowerCase()) return undefined;
+
+  return { bundle, file: fullname.substring(last + 1) };
+}

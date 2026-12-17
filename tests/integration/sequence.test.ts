@@ -6,6 +6,7 @@ import { defaultTheme } from '../../src/core/theme.js';
 import { testMeasurer, renderFixture, renderFile } from '../helpers/render.js';
 import '../helpers/svg-assertions.js';
 import { WELCOME_MARKER, expectNoErrorDiagram } from '../helpers/error-diagram.js';
+import { NO_VALID_START_MESSAGE } from '../helpers/no-valid-start.js';
 import { themedIncludeStore } from '../helpers/theme-packages-store.js';
 
 // ---------------------------------------------------------------------------
@@ -109,16 +110,15 @@ describe('renderSync() — synchronous API', () => {
 // ---------------------------------------------------------------------------
 
 describe('error handling', () => {
-  // SI6: a source with no `@start…@end` block used to produce the homegrown red
-  // box reading "No diagram found in source". The jar renders the WELCOME
-  // screen for it (live-oracle verified: `echo 'hello there' | plantuml -tsvg
-  // -pipe` -> "Welcome to PlantUML!" + the start-here examples), which is what
-  // this port now does. `PSystemWelcome` is upstream's `(Empty)` diagram.
-  it('renders the Welcome screen when source has no @startuml block', () => {
+  // #263: a source with no `@start…@end` block draws the library string API's
+  // error image, `SourceStringReader#outputImage` -> `noValidStartFound`
+  // (SourceStringReader.java:174-177, :265-277), not the Welcome screen (that
+  // was pipe mode). The rows against jar oracles: `no-valid-start.test.ts`.
+  it('renders the no-valid-start image when source has no @startuml block', () => {
     const svg = renderSync(NO_BLOCK_PUML, { measurer: testMeasurer });
     expect(svg).toMatch(/^<svg/);
-    expect(svg).toContainText(WELCOME_MARKER);
-    expect(svg).toContainText('You can start with a simple UML Diagram like:');
+    expect(svg).toContainText(NO_VALID_START_MESSAGE);
+    expect(svg).not.toContainText(WELCOME_MARKER);
   });
 
   it('error output is still a valid SVG', () => {

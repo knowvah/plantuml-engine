@@ -67,8 +67,9 @@ async function resolveBundleContent(
  * A cycle stops collection with the last `aliasOf` still set;
  * `stdlibContentFor` treats that as a miss (upstream has no such guard and
  * would infinite-loop the JVM -- see `StdlibStore.ts`'s divergence note).
+ * Also walks the bundles `%load_json` names (`stdlib-json-prefetch.ts`, #249).
  */
-async function bundlesFor(registry: StdlibRegistry, bundleName: string): Promise<readonly BundleData[]> {
+export async function bundlesFor(registry: StdlibRegistry, bundleName: string): Promise<readonly BundleData[]> {
   const collected: BundleData[] = [];
   const visited = new Set<string>();
 

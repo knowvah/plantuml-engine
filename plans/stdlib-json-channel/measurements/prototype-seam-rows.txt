@@ -1,0 +1,43 @@
+stdlib2_awslib_T03.01-example	diffs=0	ours=729x639	jar=729x639
+stdlib2_azure_T04.01-azure-iot	diffs=12	ours=1090x653	jar=1090x653	{"path":"svg/g[1]/g[2]/rect[1]/@height","actual":"44","expected":"52","delta":8,"tolerance":0.01}
+stdlib2_azure_T04.02-azure-simple	diffs=0	ours=940x705	jar=940x705
+stdlib2_azure_T04.03-example	diffs=0	ours=809x350	jar=809x350
+stdlib2_gcp_T14.01-example	diffs=0	ours=959x851	jar=959x851
+stdlib2_material7.4.47_T18.01-c4newstylesample	diffs=0	ours=184x371	jar=184x371
+stdlib2_material7.4.47_T18.02-c4sample	diffs=0	ours=139x357	jar=139x357
+stdlib2_material7.4.47_T18.03-commonchangeddefaultsample	diffs=4	ours=684x2212	jar=684x2212	{"path":"svg/g[1]/g[21]/path[1]/@fill","actual":"#000","expected":"#00F","tolerance":0.01}
+stdlib2_material7.4.47_T18.04-commondefaultsample	diffs=3	ours=2262x919	jar=2262x919	{"path":"svg/g[1]/g[10]/path[1]/@fill","actual":"#000","expected":"#F00","tolerance":0.01}
+stdlib2_material7.4.47_T18.05-listspritesallsample	diffs=0	ours=1292x112083	jar=1292x112083
+stdlib2_material7.4.47_T18.06-listspritesselectionsample	diffs=0	ours=1176x643	jar=1176x643
+stdlib2_material7.4.47_T18.07-onlyspritesample	diffs=0	ours=592x169	jar=592x169
+stdlib2_material7.4.47_T18.08-listsprite	diffs=0	ours=1292x112083	jar=1292x112083
+stdlib2_office_T19.01-example	diffs=0	ours=797x1496	jar=797x1496
+stdlib2_office_T19.02-office-features-mm	diffs=0	ours=826x593	jar=826x593
+stdlib2_office_T19.03-office-features-wbs	diffs=0	ours=1212x902	jar=1212x902
+stdlib2_office_T19.04-office-network-l3	diffs=0	ours=1114x1457	jar=1114x1457
+stdlib2_office_T19.05-office-onboarding-00	diffs=0	ours=1206x869	jar=1206x869
+stdlib2_office_T19.06-office-onboarding-01	diffs=0	ours=1227x967	jar=1227x967
+stdlib2_office_T19.07-office-onboarding-02	diffs=0	ours=1052x1019	jar=1052x1019
+stdlib2_office_T19.08-office-onboarding-03	diffs=0	ours=882x713	jar=882x713
+stdlib2_office_T19.09-office-onboarding-04	diffs=0	ours=951x656	jar=951x656
+stdlib_awslib14_T05.01-raster	diffs=0	ours=277x145	jar=277x145
+stdlib_awslib_T04.01-iot	diffs=0	ours=679x145	jar=679x145
+stdlib_azure_T06.01-azure-iot	diffs=12	ours=1090x653	jar=1090x653	{"path":"svg/g[1]/g[2]/rect[1]/@height","actual":"44","expected":"52","delta":8,"tolerance":0.01}
+stdlib_azure_T06.02-azure-simple	diffs=0	ours=940x705	jar=940x705
+stdlib_azure_T06.03-example	diffs=0	ours=809x350	jar=809x350
+stdlib_gcp_T15.01-example	diffs=0	ours=959x851	jar=959x851
+stdlib_material7_T20.01-c4newstylesample	diffs=0	ours=184x371	jar=184x371
+stdlib_material7_T20.02-c4sample	diffs=0	ours=139x357	jar=139x357
+stdlib_material7_T20.03-commonchangeddefaultsample	diffs=4	ours=684x2212	jar=684x2212	{"path":"svg/g[1]/g[21]/path[1]/@fill","actual":"#000","expected":"#00F","tolerance":0.01}
+stdlib_material7_T20.04-commondefaultsample	diffs=3	ours=2262x919	jar=2262x919	{"path":"svg/g[1]/g[10]/path[1]/@fill","actual":"#000","expected":"#F00","tolerance":0.01}
+stdlib_material7_T20.05-onlyspritesample	diffs=0	ours=592x169	jar=592x169
+stdlib_office_T21.01-example	diffs=0	ours=797x1496	jar=797x1496
+stdlib_office_T21.02-office-features-mm	diffs=0	ours=826x593	jar=826x593
+stdlib_office_T21.03-office-features-wbs	diffs=0	ours=1212x902	jar=1212x902
+stdlib_office_T21.04-office-network-l3	diffs=0	ours=1114x1457	jar=1114x1457
+stdlib_office_T21.05-office-onboarding-00	diffs=0	ours=1206x869	jar=1206x869
+stdlib_office_T21.06-office-onboarding-01	diffs=0	ours=1227x967	jar=1227x967
+stdlib_office_T21.07-office-onboarding-02	diffs=0	ours=1052x1019	jar=1052x1019
+stdlib_office_T21.08-office-onboarding-03	diffs=0	ours=882x713	jar=882x713
+stdlib_office_T21.09-office-onboarding-04	diffs=0	ours=951x656	jar=951x656
+stdlib_preproc_T24.02-include-awslib-common	diffs=0	ours=16x16	jar=16x16

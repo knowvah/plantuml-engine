@@ -1,4 +1,4 @@
-import { buildBlockUml, buildBlockUmls, isBlockEmpty, rawBlocksOf } from './core/BlockUmlBuilder.js';
+import { buildBlockUml, isBlockEmpty, rawBlocksOf, readBlockUmls } from './core/BlockUmlBuilder.js';
 import { withRemoteImages } from './core/remote-image-prefetch.js';
 import { inlineRemoteImageLines } from './core/remote-image-store.js';
 import type { BlockUml, BlockUmlOk, RawBlock } from './core/BlockUmlBuilder.js';
@@ -22,9 +22,15 @@ import { umlSourceOfBlock } from './core/uml-source-of-block.js';
 import { humanReadableName } from './core/diagram-type-set.js';
 import { prepareIncludeStore } from './core/include-resolver.js';
 import { surfaceSpriteWarnings, type SpriteRegistry } from './core/sprite-commands.js';
-import type { PreprocessorResult } from './core/preprocessor.js';
+import type { PreprocessOptions, PreprocessorResult } from './core/preprocessor.js';
 import { inheritingRenderFn, takePendingPrevious, withPrevious } from './core/nested-previous.js';
-import { DiagramRefusal, emptySvg, errorSvg, preprocessorErrorSvg, welcomeSvg } from './core/error/error-diagrams.js';
+import {
+  DiagramRefusal,
+  emptySvg,
+  errorSvg,
+  noValidStartSvg,
+  preprocessorErrorSvg,
+} from './core/error/error-diagrams.js';
 import { parseOptionsOf, resolveMeasurer, type RenderOptions } from './core/render-options.js';
 import {
   injectedSeamsOf,
@@ -334,6 +340,8 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
  * writes as `f.svg`, `f_001.svg`, `f_002.svg`, … Only `newpage` in a sequence
  * diagram produces more than one today (`plans/sequence-newpage-pagination`);
  * every other engine returns a one-element array, and so does any error path.
+ * A source with no closed `@start…@end` block returns the no-valid-start image (`SourceStringReader.java:174-177`),
+ * as do {@link render} and {@link renderPages}; {@link renderAll} returns `[]` for it.
  *
  * {@link renderSync} is this function's first element.
  */
@@ -349,15 +357,9 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
           'use render(), or prefetch the includes and pass options.includeStore',
       );
     }
-    const blocks = buildBlockUmls(source, {
-      includeStore: options?.includeStore,
-      filename: options?.filename,
-      ...injectedSeamsOf(options),
-      sourceDescription: sourceDescriptionOf(options),
-    });
-    if (blocks.length === 0) return [welcomeSvg(options)];
-
-    const block = blocks[0]!;
+    const seams = { includeStore: options?.includeStore, sourceDescription: sourceDescriptionOf(options) };
+    const block = firstBlockOf(source, options, seams);
+    if (typeof block === 'string') return [block];
     if (!block.ok) return [preprocessorErrorSvg(block.failure, options)];
     if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return [emptySvg(block, options)];
 
@@ -385,17 +387,16 @@ export function renderSync(source: string, options?: RenderOptions): string {
   return renderPagesSync(source, options)[0]!;
 }
 
+/** Page 1 of the first diagram in `source`, its `!include`s fetched: the async
+ *  {@link renderSync}. No closed block draws the no-valid-start image. */
 export async function render(source: string, options?: RenderOptions): Promise<string> {
   try {
+    // Code review: prepareIncludeStore walks the WHOLE source, lines outside any block too, before readBlockUmls,
+    // so `!include nosuch.puml` + `hello there` draws a "Failed to fetch" error page; the jar's string API draws
+    // the no-valid-start image (blocks=0, measured 2026-12-15). D2's raw-split gap. Revisit if that gap is ported.
     const includeStore = await prepareIncludeStore(source, options);
-    const blocks = buildBlockUmls(source, {
-      includeStore,
-      filename: options?.filename,
-      ...injectedSeamsOf(options),
-    });
-    if (blocks.length === 0) return welcomeSvg(options);
-
-    return await renderBlock(blocks[0]!, options);
+    const block = firstBlockOf(source, options, { includeStore });
+    return typeof block === 'string' ? block : await renderBlock(block, options);
   } catch (err) {
     return errorSvg(source, err, options);
   }
@@ -409,15 +410,8 @@ export async function render(source: string, options?: RenderOptions): Promise<s
 export async function renderPages(source: string, options?: RenderOptions): Promise<string[]> {
   try {
     const includeStore = await prepareIncludeStore(source, options);
-    const blocks = buildBlockUmls(source, {
-      includeStore,
-      filename: options?.filename,
-      ...injectedSeamsOf(options),
-    });
-    const first = blocks[0];
-    if (first === undefined) return [welcomeSvg(options)];
-
-    return await renderBlockPages(first, options);
+    const block = firstBlockOf(source, options, { includeStore });
+    return typeof block === 'string' ? [block] : await renderBlockPages(block, options);
   } catch (err) {
     return [errorSvg(source, err, options)];
   }
@@ -434,6 +428,7 @@ export async function renderPages(source: string, options?: RenderOptions): Prom
  * Scoping the prefetch to each block's OWN raw text (via {@link rawBlocksOf},
  * before that block is preprocessed) keeps a bad include local to its own
  * page: sibling blocks whose includes resolve still render normally.
+ * A source with no closed block returns `[]`: no upstream every-block API draws the no-valid-start image.
  */
 export async function renderAll(source: string, options?: RenderOptions): Promise<string[]> {
   // This outer catch is for document-level failures (e.g. a non-string
@@ -445,6 +440,13 @@ export async function renderAll(source: string, options?: RenderOptions): Promis
   } catch (err) {
     return [errorSvg(source, err, options)];
   }
+}
+
+/** The first block of `source`, or (an SVG string) the string API's no-valid-start image when no block closed:
+ *  `if (blocks.size() == 0) noValidStartFound(...)` (`SourceStringReader.java:174-177`). */
+function firstBlockOf(source: string, options: RenderOptions | undefined, seams: PreprocessOptions): BlockUml | string {
+  const read = readBlockUmls(source, { filename: options?.filename, ...injectedSeamsOf(options), ...seams });
+  return read.blocks[0] ?? noValidStartSvg(read.unclosedDiagramType, options);
 }
 
 async function renderRawBlock(raw: RawBlock, options: RenderOptions | undefined): Promise<string> {

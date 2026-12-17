@@ -199,7 +199,7 @@ let elkLoad: Promise<ElkBackend> | undefined;
 let preparedElk: ElkBackend | undefined;
 
 /**
- * cdd8-T2e (D2d): loads elkjs ONCE per module instance (one per vitest worker)
+ * cdd8-T2e (D2d): loads the ELK backend ONCE per module instance (one per vitest worker)
  * and remembers the backend, so `renderClassFixture` can pass `{ elk }` to
  * `renderSync` -- which refuses `!pragma layout elk` without
  * `options.elk` (`src/core/elk/layout-services.ts`). `renderClassFixture` stays

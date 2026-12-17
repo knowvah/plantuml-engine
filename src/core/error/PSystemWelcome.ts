@@ -2,8 +2,10 @@ import type { GraphicPosition } from './graphic-strings.js';
 
 /**
  * The "Welcome to PlantUML!" block. Upstream renders it as its own diagram for
- * an empty document, AND stacks it on top of the error diagram whenever the
- * failing source is shorter than 5 lines
+ * an empty `@startuml`/`@enduml` block (`PSystemWelcomeFactory`; a source with
+ * no closed block draws the no-valid-start image instead, #263), AND stacks it
+ * on top of the error diagram whenever the failing source is shorter than 5
+ * lines
  * (`PSystemError#getTextBlock` → `getSource().getTotalLineCountLessThan5()`) —
  * live-oracle verified: a 4-line source with an orphan `!endif` shows it, a
  * 7-line one does not.

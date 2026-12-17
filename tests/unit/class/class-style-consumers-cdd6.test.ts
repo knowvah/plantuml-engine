@@ -150,7 +150,13 @@ describe('empty-package leaf (EntityImageEmptyPackage.java:104-114)', () => {
     const svg = render('skinparam package{\n    BackgroundColor red-green\n}\nnamespace N1 {\n}');
     const fill = /<path d="M[^"]*"[^>]*fill="url\(#([^)]*)\)"/.exec(svg)?.[1];
     expect(fill).toBeDefined();
-    const def = new RegExp(`<linearGradient [^>]*id="${fill!}"[^>]*>(.*?)</linearGradient>`, 's').exec(svg)?.[1];
+    // Plain string search: the id comes from the SVG, so it is never compiled
+    // into a regex (CodeQL js/bad-tag-filter follows SVG text into one).
+    const def = svg
+      .split('<linearGradient ')
+      .slice(1)
+      .find((chunk) => chunk.slice(0, chunk.indexOf('>')).includes(`id="${fill!}"`))
+      ?.split('</linearGradient>')[0];
     expect([...(def ?? '').matchAll(/stop-color="([^"]*)"/g)].map((m) => m[1])).toEqual(['#F00', '#008000']);
   });
 

@@ -1,0 +1,37 @@
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { it, vi } from 'vitest';
+import { existsSync } from 'node:fs';
+const A = '/Users/scottseely/git/knowvah/plantuml-engine/assets/stdlib';
+const LINK: Record<string,string> = { awslib: 'awslib14', material: 'material7.4.47', material7: 'material7.4.47' };
+vi.mock('/Users/scottseely/git/knowvah/plantuml-engine/src/core/tim/builtin/TimEnvironment.js', async (orig) => {
+  const m = await orig<any>();
+  return { ...m, createDefaultTimEnvironment: () => ({ ...m.createDefaultTimEnvironment(), getStdlibJsonResource: (n: string) => { const i = n.indexOf('/'); if (i < 0) return undefined; let b = n.slice(0, i); b = LINK[b] ?? b; const p = A + '/' + b + '/' + n.slice(i + 1); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : undefined; } }) };
+});
+import { renderSync } from '/Users/scottseely/git/knowvah/plantuml-engine/src/index.js';
+import { DeterministicMeasurer } from '/Users/scottseely/git/knowvah/plantuml-engine/src/core/measurer-deterministic.js';
+import { buildEmojiAssetsStore } from '/Users/scottseely/git/knowvah/plantuml-engine/scripts/emoji-assets-store.js';
+import { buildSpriteAssetsStore } from '/Users/scottseely/git/knowvah/plantuml-engine/scripts/sprite-assets-store.js';
+import { fixtureIncludeStore } from '/Users/scottseely/git/knowvah/plantuml-engine/tests/helpers/fixture-include-store.js';
+import { compareSvg } from '/Users/scottseely/git/knowvah/plantuml-engine/tests/oracle/svg-conformance/compare.js';
+
+const IN = '/tmp/pm249/in', JAR = '/tmp/pm249/jar', OUT = process.env.PM_OUT ?? '/tmp/pm249/ours';
+it('probe', () => {
+  mkdirSync(OUT, { recursive: true });
+  const assetStore = { ...buildSpriteAssetsStore(), ...buildEmojiAssetsStore() };
+  const includeStore = fixtureIncludeStore();
+  const rows: string[] = [];
+  for (const f of readdirSync(IN).filter((x) => x.endsWith('.puml')).sort()) {
+    const name = f.slice(0, -5);
+    let ours = '';
+    try { ours = renderSync(readFileSync(join(IN, f), 'utf8'), { measurer: new DeterministicMeasurer(), assetStore, includeStore }); }
+    catch (e) { rows.push(`${name}\tTHROW ${(e as Error).message.slice(0, 80)}`); continue; }
+    writeFileSync(join(OUT, `${name}.svg`), ours);
+    const jar = readFileSync(join(JAR, `${name}.svg`), 'utf8');
+    const d = compareSvg(ours, jar, 'deterministic').diffs;
+    const w = (s: string) => /width="(\d+)px"/.exec(s)?.[1];
+    const h = (s: string) => /height="(\d+)px"/.exec(s)?.[1];
+    rows.push(`${name}\tdiffs=${d.length}\tours=${w(ours)}x${h(ours)}\tjar=${w(jar)}x${h(jar)}\t${d.length ? JSON.stringify(d[0]).slice(0, 140) : ''}`);
+  }
+  writeFileSync(join(OUT, 'report.txt'), rows.join('\n') + '\n');
+}, 600000);

@@ -73,14 +73,16 @@ export function themeStore(...packages: readonly ThemePackage[]): ThemeStore {
 
 /**
  * Combines an {@link IncludeStore} with a {@link ThemeStore}: `get`/`has` and
- * the `getPumlResource` stdlib seam delegate to `base`, and the packaged-theme
- * methods to `themes`. Composes with `withStdlib` in either order.
+ * the `getPumlResource`/`getJsonResource` stdlib seams delegate to `base`, and the packaged-theme
+ * methods to `themes`. Composes with `withStdlib` in either order. Both
+ * stdlib seams are always defined and answer `undefined` when `base` lacks them.
  */
 export function withThemes(base: IncludeStore, themes: ThemeStore): IncludeStore {
   return {
     get: (path: string): string | undefined => base.get(path),
     has: (path: string): boolean => base.has(path),
     getPumlResource: (fullname: string): string | undefined => base.getPumlResource?.(fullname),
+    getJsonResource: (fullname: string): string | undefined => base.getJsonResource?.(fullname),
     getPackagedTheme: (name: string): PackagedTheme | undefined => themes.getTheme(name),
     packagedThemeNames: (): readonly string[] => themes.themeNames(),
   };

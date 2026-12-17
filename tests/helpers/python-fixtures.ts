@@ -133,13 +133,16 @@ function siblingStore(dir: string): IncludeStore {
   return {
     get: (path) => local(path) ?? shared.get(path),
     has: (path) => local(path) !== undefined || shared.has(path),
+    // Code review: this IncludeStore wrapper forwards getPumlResource but not
+    // getJsonResource, so a stdlib %load_json here silently answers the default.
+    // Revisit if a fixture in this harness uses %load_json('<bundle/file.json>').
     getPumlResource: (fullname) => shared.getPumlResource?.(fullname),
     getPackagedTheme: (name) => shared.getPackagedTheme?.(name),
     packagedThemeNames: () => shared.packagedThemeNames?.() ?? [],
   };
 }
 
-function errorExpectations(yaml: readonly string[]): Partial<VegaFixture> {
+export function errorExpectations(yaml: readonly string[]): Partial<VegaFixture> {
   const status = optionalNumber(yamlString(yaml, 'expected-status'));
   const line = optionalNumber(yamlString(yaml, 'expected-error-line'));
   const message = yamlString(yaml, 'expected-error-message');

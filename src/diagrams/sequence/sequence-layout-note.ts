@@ -12,7 +12,7 @@ import { noteBodyBlock, notePaint } from './sequence-note-width.js';
 import { activationLevel } from './sequence-layout-events.js';
 import type { EventProcessingContext } from './sequence-layout-events.js';
 import { wrapGauge, type TileMetrics, type YGauge } from './sequence-y-gauge.js';
-import { messageExtent, noteAnchor } from './sequence-note-anchor.js';
+import { messageExtent, noteAnchor, wrapExtent, type LayoutExtent } from './sequence-note-anchor.js';
 import { exoNoteSide } from './sequence-note-folding.js';
 import { selfDrawnSpan } from './sequence-layout-frame-extent.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
@@ -188,8 +188,9 @@ export function noteTileMetrics(event: NoteEvent, ctx: EventProcessingContext): 
 /** Push one note's geometry with its tile top at `top`: the box is drawn
  *  `getPaddingY` BELOW it -- `Rose.paddingY` = 5, applied by
  *  `AbstractComponent#drawU:142-143`. On `metano-36-gevu843` the jar's box is
- *  at y=52 against a tile top of 47. */
-export function emitNote(event: NoteEvent, note: ResolvedNote, top: number, ctx: EventProcessingContext): void {
+ *  at y=52 against a tile top of 47. Returns the geometry it pushed, for a
+ *  wrapper to finish (a connector, a drawn extent). */
+export function emitNote(event: NoteEvent, note: ResolvedNote, top: number, ctx: EventProcessingContext): NoteGeo {
   const { paint, rows, tile, padding, shadow } = note;
   const boxY = top + NOTE_COMPONENT_PADDING_Y;
   const noteGeo: NoteGeo = {
@@ -210,6 +211,7 @@ export function emitNote(event: NoteEvent, note: ResolvedNote, top: number, ctx:
     ...(shadow > 0 ? { shadow } : {}),
   };
   ctx.eventGeos.push(noteGeo);
+  return noteGeo;
 }
 
 /** Lay a `NoteTile` (or a stacked note under a message, `legacyOverTile`)
@@ -267,13 +269,19 @@ export interface WrappedTile {
 
 /** The wrapper chain so far: what the next wrapper reads off the tile it
  *  wraps -- `getYGauge`, `getPreferredHeight`, `getContactPointRelative`,
- *  `getMinX`, `getMaxX`. */
+ *  `getMinX`, `getMaxX`, `getDrawnMinX`, `getDrawnMaxX`. The drawn extent is
+ *  the bare loop's `CommunicationTileSelf#getDrawnMinX`/`#getDrawnMaxX`
+ *  (`:286-300`) moved by each self wrapper (`CommunicationTileSelfNoteRight
+ *  .java:176-180`, `...SelfNoteLeft.java:176-180`); every other tile keeps the
+ *  `Tile.java:85-91` default, its `getMinX`/`getMaxX`. */
 interface Chain {
   readonly gauge: YGauge;
   readonly height: number;
   readonly contactRelative: number;
   readonly minX: number;
   readonly maxX: number;
+  readonly drawnMinX: number;
+  readonly drawnMaxX: number;
 }
 
 /** `NoteTop`/`NoteBottom`'s `spacey` (`CommunicationTileNoteBottomTopAbstract
@@ -335,16 +343,10 @@ function wrapTopBottom(
   const noteTop = below ? min + chain.height + TOP_BOTTOM_SPACEY : min;
   const from = min + chain.contactRelative + (below ? 0 : noteHeight + TOP_BOTTOM_SPACEY);
   const to = below ? chain.height + TOP_BOTTOM_SPACEY + CONNECTOR_PADDING_Y : noteHeight - 2 * CONNECTOR_PADDING_Y;
-  emitNote(anchored, resolved, noteTop, ctx);
-  const geo = ctx.eventGeos.at(-1) as NoteGeo;
+  const geo = emitNote(anchored, resolved, noteTop, ctx);
   geo.connector = { x1: middleMsg, y1: from, x2: endX, y2: min + to, paint: connectorPaint(ctx) };
   const height = chain.height + noteHeight + TOP_BOTTOM_SPACEY;
-  return {
-    ...chain,
-    gauge: wrapGauge(chain.gauge, height),
-    height,
-    maxX: Math.max(chain.maxX, chain.minX + noteWidth),
-  };
+  return { ...chain, ...wrapExtent(chain, side, noteWidth), gauge: wrapGauge(chain.gauge, height), height };
 }
 
 /** The line's paint: the sequence root style's `LineColor`, off the builder
@@ -355,22 +357,28 @@ function connectorPaint(ctx: EventProcessingContext): SequencePaint {
   return paintOf(style, HColorSet.instance());
 }
 
-/** `CommunicationTileSelfNoteRight#getDrawnMaxX` (`:154-178`): the inner
- *  loop's `getDrawnMaxX` plus the note component's preferred width. */
-function setSelfNoteDrawnMaxX(owner: MessageEvent, resolved: ResolvedNote, ctx: EventProcessingContext): void {
-  const from = ctx.participantMap.get(owner.from);
-  if (from === undefined) return;
-  const geo = ctx.eventGeos.at(-1) as NoteGeo;
-  geo.drawnMaxX = selfDrawnSpan(owner, from.centerX, ctx).max + (resolved.tile.maxX - resolved.tile.minX);
+/**
+ * A self note wrapper's `getDrawnMinX`/`getDrawnMaxX`. A `right` note:
+ * `tile.getDrawnMaxX() + width` (`CommunicationTileSelfNoteRight.java:176-180`),
+ * `getDrawnMinX` the tile's; a `left` note: `tile.getDrawnMinX() - width`
+ * (`CommunicationTileSelfNoteLeft.java:176-180`), `getDrawnMaxX` the tile's
+ * ({@link wrapExtent}). A non-self `left`/`right` wrapper overrides neither
+ * (`Tile.java:85-91`), so {@link wrapSide} keeps its own `getMinX`/`getMaxX`.
+ */
+function selfDrawnExtent(
+  position: 'left' | 'right',
+  chain: Chain,
+  width: number,
+): Pick<Chain, 'drawnMinX' | 'drawnMaxX'> {
+  const { drawnMinX, drawnMaxX } = wrapExtent(chain, position, width);
+  return { drawnMinX, drawnMaxX };
 }
 
-/** `CommunicationTileSelfNoteLeft#getDrawnMinX` (`:170-177`): the inner
- *  loop's `getDrawnMinX` less the note component's preferred width. */
-function setSelfNoteDrawnMinX(owner: MessageEvent, resolved: ResolvedNote, ctx: EventProcessingContext): void {
-  const from = ctx.participantMap.get(owner.from);
-  if (from === undefined) return;
-  const geo = ctx.eventGeos.at(-1) as NoteGeo;
-  geo.drawnMinX = selfDrawnSpan(owner, from.centerX, ctx).min - (resolved.tile.maxX - resolved.tile.minX);
+/** A self note's geo carries the side its wrapper moved, which a group frame
+ *  folds instead of the layout one. */
+function recordDrawnSide(geo: NoteGeo, position: 'left' | 'right', drawn: Pick<Chain, 'drawnMinX' | 'drawnMaxX'>) {
+  if (position === 'right') geo.drawnMaxX = drawn.drawnMaxX;
+  else geo.drawnMinX = drawn.drawnMinX;
 }
 
 /** `CommunicationTileNoteLeft`/`...Right` (and the self variants) around the
@@ -383,7 +391,7 @@ function wrapSide(
   ctx: EventProcessingContext,
 ): Chain {
   const forceNote = owner.kind === 'message' && owner.from === owner.to;
-  const { participant, rightX, leftX } = noteAnchor(owner, note, position, ctx);
+  const { participant, rightX, leftX } = noteAnchor(owner, note, position, ctx, chain);
   const anchored: NoteEvent = participant === undefined ? note : { ...note, participants: [participant] };
   const resolved = resolveNote(anchored, ctx, {
     position,
@@ -391,12 +399,36 @@ function wrapSide(
     ...(rightX !== undefined ? { rightX } : {}),
     ...(leftX !== undefined ? { leftX } : {}),
   });
-  emitNote(anchored, resolved, chain.gauge.min, ctx);
-  if (forceNote && position === 'right') setSelfNoteDrawnMaxX(owner, resolved, ctx);
-  if (forceNote && position === 'left') setSelfNoteDrawnMinX(owner, resolved, ctx);
+  const geo = emitNote(anchored, resolved, chain.gauge.min, ctx);
   const height = Math.max(chain.height, notePreferredHeight(resolved));
-  const extent = position === 'left' ? { minX: resolved.tile.minX } : { maxX: resolved.tile.maxX };
-  return { ...chain, ...extent, height, gauge: wrapGauge(chain.gauge, height) };
+  // Code review: the layout extent (resolved.tile) and the drawn extent (wrapExtent) are
+  // derived separately for a self note and agree only by construction. Revisit if wrapExtent
+  // or resolveNote's tile placement changes independently.
+  const moved = position === 'left' ? { ...chain, minX: resolved.tile.minX } : { ...chain, maxX: resolved.tile.maxX };
+  let drawn = { drawnMinX: moved.minX, drawnMaxX: moved.maxX };
+  if (forceNote) {
+    drawn = selfDrawnExtent(position, chain, resolved.tile.maxX - resolved.tile.minX);
+    recordDrawnSide(geo, position, drawn);
+  }
+  return { ...moved, ...drawn, height, gauge: wrapGauge(chain.gauge, height) };
+}
+
+/** The message tile's `getDrawnMinX`/`getDrawnMaxX`: a self loop's
+ *  `CommunicationTileSelf` override ({@link selfDrawnSpan}, `:286-300`), any
+ *  other tile its `getMinX`/`getMaxX` (`Tile.java:85-91`). A self message
+ *  whose participant has no geo keeps the layout extent, as
+ *  {@link messageExtent} does. */
+function innerDrawnExtent(
+  owner: MessageEvent | MessageExoEvent,
+  extent: LayoutExtent,
+  ctx: EventProcessingContext,
+): Pick<Chain, 'drawnMinX' | 'drawnMaxX'> {
+  const layout = { drawnMinX: extent.minX, drawnMaxX: extent.maxX };
+  if (owner.kind !== 'message' || owner.from !== owner.to) return layout;
+  const from = ctx.participantMap.get(owner.from);
+  if (from === undefined) return layout;
+  const span = selfDrawnSpan(owner, from.centerX, ctx);
+  return { drawnMinX: span.min, drawnMaxX: span.max };
 }
 
 /**
@@ -421,7 +453,7 @@ export function layoutNotesOnMessage(
   ctx: EventProcessingContext,
 ): YGauge {
   const extent = owner.kind === 'message' ? messageExtent(owner, ctx) : { minX: 0, maxX: 0 };
-  let chain: Chain = { ...inner, ...extent };
+  let chain: Chain = { ...inner, ...extent, ...innerDrawnExtent(owner, extent, ctx) };
   for (const note of notes) {
     const position = owner.kind === 'messageExo' ? exoNoteSide(owner.exoType) : note.position;
     if (position !== 'over') chain = wrapSide(owner, note, position, chain, ctx);

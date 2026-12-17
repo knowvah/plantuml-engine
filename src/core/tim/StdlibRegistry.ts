@@ -315,7 +315,9 @@ export function stdlibRegistry(entries: Readonly<Record<string, () => Promise<un
     resolveResource: async (bundle: string, resourceKey: string): Promise<string | undefined> => {
       const entry = await resolveEntry(bundle);
       if (entry === undefined) return undefined;
-      return isRemoteBundle(entry) ? entry.fetch(resourceKey) : entry.files[resourceKey];
+      if (isRemoteBundle(entry)) return entry.fetch(resourceKey);
+      // Own keys only: `files` is a plain object (`<c4/constructor>` is a miss, as in the jar's map).
+      return Object.hasOwn(entry.files, resourceKey) ? entry.files[resourceKey] : undefined;
     },
   };
 }

@@ -13,7 +13,7 @@ templates for this repo's docs workflow — no code dependency either way),
 
 | Repo | Language | Runtime | Framework | Database | Key Deps | Entry | Notes |
 |------|----------|---------|-----------|----------|----------|-------|-------|
-| plantuml-engine (`@knowvah/plantuml-engine` 0.2.0) | TypeScript 6.0.3 (ESM, ES2022) | Node ≥26; browser-safe library | Vite 8 lib build, Vitest 5, VitePress 1 (docs) | — | `@knowvah/dot-engine` 2.4.0, `elkjs` 0.12.0, `katex` 0.19, `pako` 3, `@xmldom/xmldom` 0.9.12 | `src/index.ts` → `dist/plantuml-engine.{js,cjs}` (`renderSync`/`render`/`renderAll`) | Java PlantUML port to SVG strings; 24 diagram plugins; 7 workspace asset packages |
+| plantuml-engine (`@knowvah/plantuml-engine` 0.2.0) | TypeScript 6.0.3 (ESM, ES2022) | Node ≥26; browser-safe library | Vite 8 lib build, Vitest 5, VitePress 1 (docs) | — | `@knowvah/dot-engine` 2.4.0, `@knowvah/elk-engine` 1.2.3, `katex` 0.19, `pako` 3, `@xmldom/xmldom` 0.9.12 | `src/index.ts` → `dist/plantuml-engine.{js,cjs}` (`renderSync`/`render`/`renderAll`) | Java PlantUML port to SVG strings; 24 diagram plugins; 7 workspace asset packages |
 | dot-engine (`@knowvah/dot-engine`) | TypeScript (ESM) | Node ≥22 / browser | esbuild bundle, peggy DOT parser, Vitest 4 | — | none at runtime; optional peer `canvas` | `src/index.ts` (`renderSvg`); subpaths `./api`, `./render` | Line-by-line Graphviz port, EPL-2.0; latest tag v2.7.1 |
 | plantuml-plugins (private) | TypeScript 5.9 (+ Kotlin for JetBrains) | Node ≥22; VS Code host; JCEF | pnpm workspace, tsup/esbuild; hosts markdown-it, Eleventy, VitePress, Docusaurus, React, VS Code, JetBrains | — | `@knowvah/plantuml-engine`, `@knowvah/plantuml-stdlib` (both `link:` to sibling), markdown-it, react | `packages/core/src/index.ts` | Render adapters for plantuml-engine; nothing published; no CI |
 | common (private) | TypeScript, CSS | Node 22 (CI); browser | tsup, Vitest 5; React peer ≥18 | — | `@heroicons/react` | `packages/theme/package.json` exports | Single package `@knowvah/theme` 0.3.0 on GitHub Packages; design tokens + VitePress CSS + logos |
@@ -43,7 +43,7 @@ tool.
   `core/klimt/sprite/`. Layout engines: class/description/state and the
   json/yaml/hcl/dot family → `@knowvah/dot-engine` via
   `core/graph-layout.ts`; class and description optionally → ELK via
-  `core/elk/` (elkjs, lazily loaded, `!pragma layout elk`); everything else
+  `core/elk/` (`@knowvah/elk-engine`, lazily loaded, `!pragma layout elk`); everything else
   owns its layout.
 - **Back end:** `core/assemble-svg.ts` + `core/annotations/` chrome
   (title/header/footer/legend/caption) + `TextBlockExporter` emit a pure SVG
@@ -111,11 +111,11 @@ tool.
 - Faithful pure-TS port of Eclipse ELK (core, graph, alg.common,
   alg.layered so far), spec-pinned to eclipse-elk/elk commit `8aaa3c14` —
   the same commit the knowvah `elk` mirror sits on. Oracle built from the
-  Java. No public exports yet; no reference to plantuml-engine or to replacing
-  elkjs found in the repo.
+  Java. Published as `@knowvah/elk-engine`; since #265 (2026-12-15) it is
+  plantuml-engine's only ELK backend, replacing elkjs.
 
 ### elk
 - Mirror of eclipse-elk/elk used as the specification for `elk-engine` and
   as the source of ELK layout-option metadata (`Layered.melk`) that
-  plantuml-engine's `src/core/elk/elkjs-options.ts` pins its option contract
+  plantuml-engine's `src/core/elk/elk-engine-options.ts` pins its option contract
   against.

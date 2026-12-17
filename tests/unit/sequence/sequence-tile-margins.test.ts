@@ -67,6 +67,38 @@ describe('M1d against the jar goldens', () => {
   });
 });
 
+describe('tsn: a box clears every note stacked on one side of a self message (issue #240)', () => {
+  const stack = (slug: string): string =>
+    renderFixtureSequence(
+      readFileSync(join(HERE, '..', '..', 'fixtures', 'teoz-self-note-stack', `${slug}.puml`), 'utf8'),
+      measurer,
+    );
+
+  it('two rights: the box reads the outer wrapper getMaxX (CommunicationTileSelfNoteRight.java:148-153)', () => {
+    // jar right-twice-box.svg: box rect x=16 width=202.019.
+    const [box] = rects(stack('right-twice-box'));
+    expect(box![0]).toBeCloseTo(16, 2);
+    expect(box![2]).toBeCloseTo(202.019, 2);
+  });
+
+  it('two lefts: the box reads the outer wrapper getMinX (CommunicationTileSelfNoteLeft.java:155-160)', () => {
+    // jar left-twice-box.svg: box rect x=39.363 width=182.806.
+    const [box] = rects(stack('left-twice-box'));
+    expect(box![0]).toBeCloseTo(39.363, 2);
+    expect(box![2]).toBeCloseTo(182.806, 2);
+  });
+
+  it('the second right margin grows by both widths (each wrapper adds its own, :160-164)', () => {
+    const loop = marginsOf(['participant A', 'A -> A: hi']).marginAfter(0);
+    const one = marginsOf(['participant A', 'A -> A: hi', 'note right: n']);
+    const two = marginsOf(['participant A', 'A -> A: hi', 'note right: n', 'note right: n']);
+    // Same note twice: the second wrapper's overflow is the first's plus one more width.
+    const width = one.marginAfter(0) - loop;
+    expect(width).toBeGreaterThan(0);
+    expect(two.marginAfter(0)).toBeCloseTo(loop + 2 * width, 6);
+  });
+});
+
 describe('ensureOwnBoxClears* model', () => {
   it('note left of: marginBefore = noteWidth - w/2 (NoteTile.java:204-211, getX = posC - width)', () => {
     const margins = marginsOf(['participant A', 'note left of A: hello']);

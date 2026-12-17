@@ -1,0 +1,762 @@
+{
+  "rows": [
+    {
+      "path": "oracle/goldens/svg-class/cadutu-02-lazu601/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/cirojo-62-dubo306/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/gokoru-18-daba136/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/lagudi-03-rucu383/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/potatu-55-pave291/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/rutefe-49-xeju709/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/tegefa-14-koxo759/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/temofi-63-vega763/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-class/xugipu-29-fobo006/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-description/c4/vakasu-51-xiza794/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-description/component/dirofi-81-cuga514/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-description/unknown/foraba-98-sagi735/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-description/unknown/simegi-12-fezi978/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-description/unknown/xilosu-00-taju695/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-description/unknown/xoviku-63-jici084/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "oracle/goldens/svg-object/robitu-34-vupe367/in.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-chrome-title.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-if-skinparam-font.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-inner-concurrent.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      },
+      "errorPage": {
+        "elkjs": true,
+        "elkEngine": true
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-arrow-label.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-colors.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-dotted-style.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-if-nested.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-inner-brace.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-lone-note.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-ltr.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-note-activity.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-note-on-link.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-partition.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-stereotype.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-lap-sync-bar.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-note-on-link-color.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-note-on-link-sides.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-one-leaf.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-partition-colors.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-partition-empty.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-partition-nested.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-partition-note.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-partition-rectangle.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-partition-sync-bar.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-start-end.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-style-arrow.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/elk-two-leaves.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/pragma-elk-if.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/activity-legacy/pragma-elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/actor-line-routing/alr-pf-elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/class-bold.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/class-dashed.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/class-dotarrow.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/class-dotted.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/class-plain.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/class-style-arrow.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/class-thick.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/description-bold.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/description-dashed.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/description-dotarrow.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/description-dotted.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/description-plain.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/description-style-arrow.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T3b/description-thick.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/c4dd-T4a/c4-elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk-card.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk-empty.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk-one.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk-rankdir.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk-self.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk-style.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk-sub.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/cheneer/cov-elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/class-usymbol-title-style/elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/component-node-label/elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk-links/elk-link-colours.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk-links/elk-link-note-sides.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk-links/elk-link-note.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk-links/elk-link-quantifiers.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk-links/elk-link-visibility.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk/group-title-sprite.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk/line-styles.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk/sprite-label.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk/standalone-group.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-elk/table-label.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-style/probe_link_cardinality_fontsize_elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-style/probe_link_headcolor_elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-style/probe_link_maximum_width_after_elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-style/probe_link_maximum_width_elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-style/probe_link_stereo_style_elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/description-svek-driver/dsd-elk-empty-package.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/hidden-note-host/hnh-desc-elk-hide-host.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/hidden-note-host/hnh-desc-elk-hide-note-name.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/hidden-note-host/hnh-elk-hide-host.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      },
+      "errorPage": {
+        "elkjs": true,
+        "elkEngine": true
+      }
+    },
+    {
+      "path": "tests/fixtures/object-colour-refusal/ocr-pf-elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      },
+      "errorPage": {
+        "elkjs": true,
+        "elkEngine": true
+      }
+    },
+    {
+      "path": "tests/fixtures/package-title-wrap/ptw-elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    },
+    {
+      "path": "tests/fixtures/state-node-label/snl-elk.puml",
+      "verdict": "identical",
+      "measurers": {
+        "deterministic": "identical",
+        "jar": "identical"
+      }
+    }
+  ],
+  "elkjsMs": 3800,
+  "elkEngineMs": 1737
+}

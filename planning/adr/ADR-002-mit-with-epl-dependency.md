@@ -72,6 +72,17 @@ being true.
 **Not covered.** This records an engineering rationale, not a legal opinion. It
 reflects the maintainer's determination for this project's distribution model.
 
+## Addendum (2026-12-15): `@knowvah/elk-engine`
+
+`@knowvah/elk-engine` (EPL-2.0), a TypeScript port of the Eclipse Layout
+Kernel, replaces `elkjs` (EPL-2.0 OR GPL-3.0-or-later) as the only backend of
+`!pragma layout elk` (maintainer ruling 2026-11-24, #265). It is a second
+imported EPL-2.0 dependency under the same reasoning: `vite.config.ts` lists it
+in `build.rollupOptions.external`, `dist/` reaches it through one dynamic
+`import("@knowvah/elk-engine")` (`src/core/elk/load-elk.ts`) and carries none
+of its code, and `NOTICE` records it beside dot-engine. The guard above applies
+to it unchanged: inlining it would reopen this question.
+
 @see NOTICE
 @see ~/git/plantuml/LICENSES.md
 @see DIVERGENCES.md ("`!pragma layout elk` — not supported")

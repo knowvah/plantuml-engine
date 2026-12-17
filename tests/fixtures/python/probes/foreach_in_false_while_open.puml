@@ -1,0 +1,8 @@
+@startuml
+!$i = 0
+!while $i > 0
+!foreach $a in [1,2]
+Alice -> Bob : $a
+!endwhile
+Bob -> Alice
+@enduml

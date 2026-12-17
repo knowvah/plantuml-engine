@@ -55,6 +55,22 @@ export interface IncludeStore {
    */
   getPumlResource?(fullname: string): string | undefined;
   /**
+   * The stdlib JSON channel seam (#249, `StdlibStore.ts#getJsonResource`):
+   * `%load_json('<bundle/file.json>')` reads it through the preprocessor's
+   * `TimEnvironment#getStdlibJsonResource`. `fullname` is the de-bracketed
+   * path as written. Answers the raw JSON text, or `undefined` for the
+   * function's default; throws `NullPointerException` where the jar crashes
+   * (a bundle with a JSON channel but not the key). Any other throw is
+   * unspecified: it reaches the interpreter as a "Fatal parsing error".
+   * Optional for the same reason as `getPumlResource`; `withStdlib()` supplies
+   * it. The stdlib wrappers (`withStdlib`, `withThemes`) always define the
+   * member, so it is `undefined` from the method, not a missing member, that
+   * means "no such JSON resource".
+   *
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc/Stdlib.java#getJsonResource
+   */
+  getJsonResource?(fullname: string): string | undefined;
+  /**
    * The registered theme-package seam (#180, `ThemeStore.ts`). Optional
    * because only a store wrapped by `withThemes()` carries packages.
    * `loadBundledOrLocalTheme` consults it after core's bundled themes and

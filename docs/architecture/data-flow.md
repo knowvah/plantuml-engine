@@ -80,7 +80,7 @@ participant "SecurityProfile\n+ fetcher (injected)" as SEC
 participant "StdlibRegistry\n(BundleData chunks)" as STD
 participant "remote-image-prefetch\n+ imageProvider (injected)" as IMG
 participant "elk/layout-services\nloadElk" as ELK
-participant "elkjs 0.12.0" as ELKJS
+participant "@knowvah/elk-engine 1.2.3" as ELKE
 participant "descriptionPlugin" as PL
 
 H -> IDX : await render(source, {fetcher, stdlibRegistry,\nimageProvider, securityProfile})
@@ -101,14 +101,14 @@ IMG --> IDX : lines with inlined <img>
 IDX -> IDX : buildBlockUmls → prepareBlock → resolve → AST\n(identical to renderSync, now with includes satisfied)
 IDX -> ELK : layoutServices(plugin, ast, options)
 alt plugin.requiresElk(ast)  («!pragma layout elk»)
-  ELK -> ELK : loadElk() — dynamic import('elkjs/lib/elk-worker.min.js')
+  ELK -> ELK : loadElk() — dynamic import('@knowvah/elk-engine'), no worker
   ELK --> IDX : {elk: ElkBackend}
 else
   ELK --> IDX : {} (no ELK loaded)
 end
 IDX -> PL : layoutSync(ast, theme, measurer, services)
-PL -> ELKJS : elk.layout(graph with pinned option ids)
-ELKJS --> PL : ELK JSON geometry
+PL -> ELKE : layout(ElkNode graph with pinned option ids)
+ELKE --> PL : geometry on the ElkNode graph
 PL --> IDX : geometry
 IDX -> IDX : render → chrome → assembleSvg (as in flow 1)
 IDX --> H : SVG string(s)

@@ -59,7 +59,7 @@ let elkLoad: Promise<ElkBackend> | undefined;
 let preparedElk: ElkBackend | undefined;
 
 /**
- * lae T1 (#158): loads elkjs ONCE per module instance and remembers the
+ * lae T1 (#158): loads the ELK backend ONCE per module instance and remembers the
  * backend, so {@link renderFixtureActivityLegacy} passes `{ elk }` as the
  * survey does (`scripts/svg-parity-survey.ts`); `renderSync` refuses
  * `!pragma layout elk` without it. The `render-fixture-cheneer.ts:60-72`

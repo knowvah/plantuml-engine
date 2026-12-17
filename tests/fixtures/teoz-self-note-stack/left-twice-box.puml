@@ -1,0 +1,10 @@
+@startuml
+!pragma teoz true
+participant A
+box "Box"
+participant B
+end box
+B -> B : self
+note left : first
+note left : second
+@enduml

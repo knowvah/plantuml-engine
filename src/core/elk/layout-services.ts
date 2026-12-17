@@ -5,7 +5,7 @@
  * `isUseElk()` -> `CucaDiagramFileMakerElk`) and, without ELK on the
  * classpath, reports `InstallationRequirement.ELK_LIBRARY_REQUIRED`
  * (`CucaDiagram.java:950-952`). Here the plugin answers `requiresElk(ast)`;
- * `render()` then supplies `options.elk` or loads elkjs, and `renderSync`,
+ * `render()` then supplies `options.elk` or loads elk-engine, and `renderSync`,
  * which cannot await the load, needs `options.elk`.
  */
 import type { DiagramPlugin } from '../dispatcher.js';
@@ -88,7 +88,7 @@ export function layoutServicesSync(
   return { elk: options?.elk, styleBuilder, styleBuilderAt: styleBuilderAtThunk(styleSource, styleBuilder) };
 }
 
-/** `render()`'s services: the caller's backend, else elkjs loaded only for a diagram that requires ELK. */
+/** `render()`'s services: the caller's backend, else elk-engine loaded only for a diagram that requires ELK. */
 export async function layoutServices(
   plugin: DiagramPlugin,
   ast: unknown,

@@ -4,7 +4,7 @@
  * Upstream: `CommandPragma.java:128-129` (`setUseElk(true)`), `CucaDiagram.java:478-479` (the maker swap, at the
  * cuca level, so a component / use-case diagram takes it too) and `:950-952` (`ELK_LIBRARY_REQUIRED`).
  *
- * The conformance cases render each `tests/fixtures/description-elk/*.puml` through `renderSync` with elkjs and
+ * The conformance cases render each `tests/fixtures/description-elk/*.puml` through `renderSync` with the ELK backend and
  * compare it with the 1.2026.8beta1 jar's own SVG of the same source (`scripts/oracle-render.sh`).
  */
 import { readFileSync } from 'node:fs';

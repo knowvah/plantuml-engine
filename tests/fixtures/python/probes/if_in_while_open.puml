@@ -1,0 +1,8 @@
+@startuml
+!$i = 0
+!while $i < 1
+!if $i == 0
+Alice -> Bob : $i
+!$i = $i + 1
+!endwhile
+@enduml

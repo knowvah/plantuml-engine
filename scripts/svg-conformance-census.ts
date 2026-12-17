@@ -424,7 +424,7 @@ function printFamilies(results: readonly CensusResult[]): void {
 }
 
 async function main(): Promise<void> {
-  // cdd8-T2e (D2d): one elkjs load per process; `renderClassFixture` then
+  // cdd8-T2e (D2d): one ELK backend load per process; `renderClassFixture` then
   // passes the backend to `renderSync` (ELK class fixtures).
   await prepareElkOnce();
   const types = censusTypeArgs(process.argv.slice(2));

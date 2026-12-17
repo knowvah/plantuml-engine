@@ -1,0 +1,4 @@
+@startuml
+!include open_foreach.iuml
+Bob -> Alice
+@enduml

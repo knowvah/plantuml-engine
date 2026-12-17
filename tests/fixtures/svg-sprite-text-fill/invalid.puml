@@ -1,0 +1,4 @@
+@startuml
+sprite foo <svg viewBox="0 0 40 20"><text x="2" y="14" font-size="12" fill="notacolor">Hi</text></svg>
+Alice -> Bob : <$foo> hello
+@enduml

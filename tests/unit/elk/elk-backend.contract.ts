@@ -1,15 +1,15 @@
 /**
  * The shared `ElkBackend` contract (cdd8 D2, testability rule 6): every
- * backend — elkjs today, the maintainer's TypeScript ELK port next — must pass
- * this suite unchanged.
+ * backend must pass this suite unchanged.
  *
  * Every graph is built through the proxy API exactly as
  * `CucaDiagramFileMakerElk.java` builds its own, and every pinned number is
  * the jar's: the same graphs were built through the oracle jar's OWN proxy
- * layer (`net.sourceforge.plantuml.elk.proxy.*` over ELK 0.12.0) and laid out
- * with `RecursiveGraphLayoutEngine` (cdd8 T1a probe, recorded in
- * `.agent-notes/cdd8-T1a.md`). elkjs 0.12.0 reproduces each value bit for bit,
- * which is why the assertions use `toBe`, not a tolerance.
+ * layer (`net.sourceforge.plantuml.elk.proxy.*` over the ELK the jar
+ * bundles, 0.12.2 in the pinned jar) and laid out with `RecursiveGraphLayoutEngine` (cdd8 T1a
+ * probe, recorded in `.agent-notes/cdd8-T1a.md`). elk-engine 1.2.3 reproduces
+ * each value bit for bit, which is why the assertions use `toBe`, not a
+ * tolerance.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 

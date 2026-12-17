@@ -26,7 +26,13 @@ import type { Scan } from './sequence-layout-participant-constraints.js';
 import { LiveBoxes, flattenLiveEvents } from './sequence-live-boxes.js';
 import { noteComponentWidth, noteLevel, noteLiveEntries, noteTiles } from './sequence-note-width.js';
 import { notesOnMessages } from './sequence-note-folding.js';
-import { selfCompWidth } from './sequence-note-anchor.js';
+import {
+  noteWrapperSide,
+  selfCompWidth,
+  wrapLayoutExtent,
+  WRAPPER_NOTE_COMPONENT,
+  type LayoutExtent,
+} from './sequence-note-anchor.js';
 import { LIVE_DELTA_SIZE } from './sequence-layout-shared.js';
 
 /** What the scan needs beyond the events: the same context `scanMessageLabels` builds. */
@@ -99,7 +105,7 @@ function severalNote(note: NoteEvent, i1: number, noteW: number, row: Row): void
 }
 
 /** `CommunicationTileSelf#getCompWidth` for the forward / reverse loop and
- *  the live adjustment of `getMinX` (`:263-270`). */
+ *  the live adjustment of `getMinX` (`:256-263`). */
 interface LoopGeometry {
   readonly reverse: boolean;
   readonly compWidth: number;
@@ -120,12 +126,13 @@ function loopOf(ev: MessageEvent, scan: Scan): LoopGeometry {
 
 /**
  * A self message and the notes written on it. `getMinX`/`getMaxX` relative to
- * `posC` (`CommunicationTileSelf.java:263-277`): forward `[0, maxPosition +
+ * `posC` (`CommunicationTileSelf.java:256-270`): forward `[0, maxPosition +
  * compWidth]`, reverse `[-compWidth - adjustment, maxPosition]`; a left note
- * moves the min out by its own width, a right note the max
- * (`CommunicationTileSelfNoteLeft.java:132-138`, `...NoteRight.java:131-137`).
+ * moves the min out by its own width, a right note the max, each from the
+ * wrapper inside it (`CommunicationTileSelfNoteLeft.java:155-160`,
+ * `...NoteRight.java:148-153`).
  * The loop's own check runs unless `sequenceMessageSpan` skips the tile's
- * `addConstraints` (`CommunicationTileSelf.java:167-168`).
+ * `addConstraints` (`CommunicationTileSelf.java:168-170`).
  */
 function ensureOwnBoxClearsSelf(ev: MessageEvent, notes: readonly NoteEvent[], row: Row, scan: Scan): void {
   const index = row.sorted.findIndex((p) => p.id === ev.from);
@@ -138,10 +145,30 @@ function ensureOwnBoxClearsSelf(ev: MessageEvent, notes: readonly NoteEvent[], r
     if (loop.reverse) before(row, index, -(half + minX));
     else after(row, index, maxX - half);
   }
+  ensureSelfNotesClear({ minX, maxX }, notes, row, index, scan);
+}
+
+/** Each self-note wrapper's `ensureOwnBoxClearsNote`, reading the tile it
+ *  wraps ({@link wrapLayoutExtent}): a left note pushes the box's min out to
+ *  its `getMinX`, a right one the max to its `getMaxX`
+ *  (`CommunicationTileSelfNoteLeft.java:155-160`, `...NoteRight.java:148-153`);
+ *  a `top`/`bottom` wrapper adds no margin of its own
+ *  (`CommunicationTileNoteBottomTopAbstract.java:139-141`). */
+function ensureSelfNotesClear(
+  loop: LayoutExtent,
+  notes: readonly NoteEvent[],
+  row: Row,
+  index: number,
+  scan: Scan,
+): void {
+  const half = row.widths[index]! / 2;
+  let extent = loop;
   for (const note of notes) {
-    const width = noteComponentWidth(note, scan, 'note');
-    if (note.position === 'left') before(row, index, -(half + minX - width));
-    else if (note.position === 'right') after(row, index, maxX + width - half);
+    const side = noteWrapperSide(note);
+    if (side === undefined) continue;
+    extent = wrapLayoutExtent(extent, side, noteComponentWidth(note, scan, WRAPPER_NOTE_COMPONENT));
+    if (side === 'left') before(row, index, -(half + extent.minX));
+    else if (side === 'right') after(row, index, extent.maxX - half);
   }
 }
 

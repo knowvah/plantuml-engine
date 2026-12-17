@@ -1,0 +1,4 @@
+@startuml
+!include <material7.4.47/_tests_/relativeall>
+alice -> bob
+@enduml

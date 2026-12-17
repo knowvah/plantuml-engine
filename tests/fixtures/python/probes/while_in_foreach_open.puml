@@ -1,0 +1,8 @@
+@startuml
+!foreach $a in [1,2]
+!$i = 0
+!while $i < 1
+Alice -> Bob : $a $i
+!$i = $i + 1
+!endfor
+@enduml

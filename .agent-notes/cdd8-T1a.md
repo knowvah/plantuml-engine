@@ -35,6 +35,7 @@
 - **Confidence**: High (jar probe + ELK source read)
 
 ## Observation: elkjs's worker module hijacks a Web Worker
+- **Superseded (eeb, 2026-12-15)**: elkjs is gone (#265); `loadElk()` returns the elk-engine backend, which starts no worker and sets no `self.onmessage`; running it inside a Web Worker is still untested.
 - **Context**: `elk-worker.js:79597-79604`.
 - **Finding**: when `document` is undefined and `self` is defined, the module
   sets `self.onmessage` and exports nothing, so `loadElk()` in a Web Worker
@@ -45,6 +46,7 @@
 - **Confidence**: High (source read; not exercised in a real Web Worker)
 
 ## Observation: `npm run build` now bundles elkjs into dist
+- **Superseded**: elkjs was made external later and is now removed (eeb, #265); `@knowvah/elk-engine` is external (`vite.config.ts`).
 - **Context**: verifying D1's separate chunk.
 - **Finding**: vite emits `dist/elk-worker.min-*.js` (1.84 MB) and
   `.cjs` (1.42 MB) chunks, loaded lazily, plus a 0.7 kB

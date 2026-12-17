@@ -1,0 +1,10 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+activate A
+A -> A : self
+note right : first
+note right : second
+deactivate A
+@enduml

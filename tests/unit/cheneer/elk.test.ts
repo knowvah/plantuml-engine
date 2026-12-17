@@ -1,7 +1,7 @@
 /**
  * `!pragma layout elk` on a Chen diagram (ceep T3d): `CucaDiagram.java:478-479` swaps in `CucaDiagramFileMakerElk`,
  * which lays the leaves out with ELK and draws a `MyElkDrawing`. The oracles are the jar's renders of the `cov-elk*`
- * fixtures (`tests/fixtures/cheneer/<slug>.svg`); elkjs and Java ELK agree on every one of them.
+ * fixtures (`tests/fixtures/cheneer/<slug>.svg`); the ELK backend and Java ELK agree on every one of them.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ColorType } from '../../../src/core/abel/ColorType.js';
