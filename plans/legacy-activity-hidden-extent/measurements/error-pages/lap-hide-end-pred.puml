@@ -1,0 +1,6 @@
+@startuml
+(*) --> "A"
+"A" --> "A wide label that sets the document width"
+"A wide label that sets the document width" --> (*)
+hide "A wide label that sets the document width"
+@enduml

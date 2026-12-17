@@ -1,0 +1,7 @@
+@startuml
+(*) --> "A"
+"A" --> "B"
+"B" --> "C"
+hide B
+hide C
+@enduml

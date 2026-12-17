@@ -1,0 +1,5 @@
+@startuml
+(*) --> "A"
+"A" -right-> "B"
+hide B
+@enduml

@@ -1,0 +1,8 @@
+@startuml
+partition Grp {
+(*) --> "A"
+"A" --> "B"
+}
+"B" --> "C"
+hide C
+@enduml
