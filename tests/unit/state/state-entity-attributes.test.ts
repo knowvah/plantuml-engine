@@ -1,6 +1,6 @@
 /**
  * cms T7a: a declaration's display, stereotype, colours, url and tags land on its core entity as the commands set
- * them (`state-entity-attributes.ts`), and the projection reads the stereotags and the frame container back.
+ * them (`command/state-declaration.ts`), and the projection reads the stereotags and the frame container back.
  */
 import { describe, expect, it } from 'vitest';
 import { ColorType } from '../../../src/core/abel/ColorType.js';
@@ -17,7 +17,7 @@ function parse(...lines: string[]): StateDiagramAST {
 
 describe('state entity attributes (cms T7a)', () => {
   it('sets what CommandCreateState sets: display, stereotype, colours, url, tags', () => {
-    const [a] = parse('state A <<S>> $t1 [[http://x]] #pink;line:blue;line.dashed').states;
+    const [a] = parse('state A $t1<<S>> [[http://x]] #pink;line:blue;line.dashed').states;
     const entity = a!.entity!;
 
     expect(entity.getDisplay().asList().map(String)).toEqual(['A']);

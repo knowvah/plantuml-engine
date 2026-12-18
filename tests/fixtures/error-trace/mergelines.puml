@@ -1,0 +1,7 @@
+@startuml
+A -> B : one \
+ more
+' c
+[bad
+A -> B : six
+@enduml

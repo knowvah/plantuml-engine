@@ -2,7 +2,7 @@
  * Unit tests for the shared `json` declaration port
  * (`core/command/CommandCreateJson.ts`) — merged from the formerly
  * 74%-line-identical `class/class-json-commands.ts` and
- * `state/state-json-commands.ts` copies (mission shared-seam-extraction T9,
+ * `state/state-json-commands.ts` (since retired) copies (mission shared-seam-extraction T9,
  * D7). Covers the hand-rolled order-preserving JSON parser
  * ({@link parseJsonNode}), body finalization ({@link finalizeJsonBody}), and
  * the {@link jsonCommands} factory's open/single-line apply logic against a
@@ -12,7 +12,7 @@
  * grammar against real source text, sizing) stays in each engine's own
  * test — `tests/unit/class/class-json.test.ts`,
  * `tests/unit/state/state-json-commands.test.ts` (multiline/single-line
- * declaration + `isJsonCloser` describe blocks) — those are this merge's
+ * declaration describe blocks) — those are this merge's
  * "engine adapter smoke test" per T9's quality bar.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/objectdiagram/command/CommandCreateJson.java
@@ -43,6 +43,9 @@ describe('parseJsonNode (hand-rolled order-preserving parser)', () => {
     expect(parseJsonNode('[1, 2')).toBeNull();
     expect(parseJsonNode('{"a" 1}')).toBeNull();
     expect(parseJsonNode('true extra')).toBeNull();
+    // `JsonParser.java:265-270`: a name opens with a quote.
+    expect(parseJsonNode('{a: 1}')).toBeNull();
+    expect(parseJsonNode('{ab":1}')).toBeNull();
   });
 
   it('parses every named escape sequence inside a string', () => {

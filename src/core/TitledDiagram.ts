@@ -228,6 +228,11 @@ export abstract class TitledDiagram {
     return this.useSmetana;
   }
 
+  /** A no-op, overridden by the state diagram alone. @see TitledDiagram.java:465-466 */
+  setHideEmptyDescription(hideEmptyDescription: boolean): void {
+    void hideEmptyDescription;
+  }
+
   /** Upstream `skinParam.getPragma()` — the same object
    * `getSkinParam()` returns (boundary adaptation, class doc comment).
    * @see TitledDiagram.java:316-318 */

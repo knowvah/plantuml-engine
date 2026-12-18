@@ -49,12 +49,12 @@ describe('parse-style (dsq T1)', () => {
     expect([diagram.isSkinParamUsed(), dispatch.pending.length]).toEqual([false, 0]);
   });
 
-  it("styleLineReader counts the <style> blocks before the line and answers the line's source position", () => {
+  it('styleLineReader counts the <style> blocks before the line and refuses nothing', () => {
     const block = descriptionSourceOf(...STYLE, 'component a', ...STYLE, 'component b');
     const dispatch = firstPageStyleDispatch(block);
     const state = { styleGeneration: -1, diagram: createDescriptionDiagram(block, new PreprocessingArtifact()) };
     const last = block.lines.length - 1;
-    expect(styleLineReader(block, dispatch)(state, last)).toBe(block.linePositions![last]);
+    expect(styleLineReader(block, dispatch)(state, last)).toBeNull();
     expect([state.styleGeneration, dispatch.pending.length]).toEqual([2, 0]);
   });
 

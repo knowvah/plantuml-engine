@@ -29,6 +29,54 @@
       "upstream": "MyElkCluster"
     },
     {
+      "file": "src/diagrams/activity-legacy/ActivityDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/common-commands-1.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/activity-legacy/legacy-style-dispatch.ts",
+      "upstream": "CommonCommands"
+    },
+    {
       "file": "src/diagrams/activity/activity-layout-constants.ts",
       "upstream": "CircleEnd"
     },
@@ -39,6 +87,14 @@
     {
       "file": "src/diagrams/activity/arrows-regular.ts",
       "upstream": "Direction"
+    },
+    {
+      "file": "src/diagrams/activity/dispatch-common-commands.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/activity/dispatch-support.ts",
+      "upstream": "CommandPragma"
     },
     {
       "file": "src/diagrams/activity/layout/canvas-origin-fudge.ts",
@@ -61,6 +117,90 @@
       "upstream": "Colors"
     },
     {
+      "file": "src/diagrams/activity/swimlane-dispatch.ts",
+      "upstream": "SingleLineCommand2"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/board/BoardDiagramFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/board/command/CommandBoardPlus.ts",
+      "upstream": "SingleLineCommand2"
+    },
+    {
+      "file": "src/diagrams/bpm/BpmDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/chart/ChartDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/chart/command/chart-command-text.ts",
+      "upstream": "SingleLineCommand2"
+    },
+    {
       "file": "src/diagrams/cheneer/cheneer-elk-adapter.ts",
       "upstream": "CucaDiagramFileMakerElk"
     },
@@ -71,6 +211,54 @@
     {
       "file": "src/diagrams/cheneer/cheneer-elk-adapter.ts",
       "upstream": "MyElkEdge"
+    },
+    {
+      "file": "src/diagrams/cheneer/cheneer-style-dispatch.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/cheneer/ChenEerDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/cheneer/common-commands-1.ts",
+      "upstream": "CommonCommands"
     },
     {
       "file": "src/diagrams/class/ast.ts",
@@ -85,8 +273,16 @@
       "upstream": "ClusterHeader"
     },
     {
+      "file": "src/diagrams/class/ast.ts",
+      "upstream": "CommandPragma"
+    },
+    {
       "file": "src/diagrams/class/class-arrow-grammar.ts",
       "upstream": "SvekEdge"
+    },
+    {
+      "file": "src/diagrams/class/class-assoc-entities.ts",
+      "upstream": "AbstractClassOrObjectDiagram"
     },
     {
       "file": "src/diagrams/class/class-body-enhanced-embeds.ts",
@@ -121,12 +317,24 @@
       "upstream": "BodyEnhancedAbstract"
     },
     {
+      "file": "src/diagrams/class/class-body-enhanced.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
+      "file": "src/diagrams/class/class-body-refusal.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
       "file": "src/diagrams/class/class-classifier-ast.ts",
       "upstream": "BodierAbstract"
     },
     {
       "file": "src/diagrams/class/class-classifier-ast.ts",
       "upstream": "BodierLikeClassOrObject"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-ast.ts",
+      "upstream": "CommandCreateClassMultilines"
     },
     {
       "file": "src/diagrams/class/class-classifier-ast.ts",
@@ -146,6 +354,22 @@
     },
     {
       "file": "src/diagrams/class/class-classifier-kind.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-kind.ts",
+      "upstream": "CommandCreateJson"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-kind.ts",
+      "upstream": "CommandCreateJsonSingleLine"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-kind.ts",
+      "upstream": "CommandCreateMap"
+    },
+    {
+      "file": "src/diagrams/class/class-classifier-kind.ts",
       "upstream": "LeafType"
     },
     {
@@ -161,12 +385,60 @@
       "upstream": "DecorateEntityImage"
     },
     {
+      "file": "src/diagrams/class/class-command-directives.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/class/class-command-directives.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/class/class-command-directives.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/class/class-command-directives.ts",
+      "upstream": "CommandRemoveRestore"
+    },
+    {
+      "file": "src/diagrams/class/class-command-directives.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/class/class-command-directives.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/class/class-command-notes.ts",
+      "upstream": "CommandFactoryNote"
+    },
+    {
+      "file": "src/diagrams/class/class-command-notes.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
       "file": "src/diagrams/class/class-declaration-extractors.ts",
       "upstream": "Colors"
     },
     {
+      "file": "src/diagrams/class/class-declaration-extractors.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
+      "file": "src/diagrams/class/class-declaration-extractors.ts",
+      "upstream": "NameAndCodeParser"
+    },
+    {
+      "file": "src/diagrams/class/class-declaration-parser.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
       "file": "src/diagrams/class/class-declaration-parser.ts",
       "upstream": "Stereotag"
+    },
+    {
+      "file": "src/diagrams/class/class-descriptive-leaf-keywords.ts",
+      "upstream": "CommandCreateElementFull"
     },
     {
       "file": "src/diagrams/class/class-dot-clusters.ts",
@@ -205,6 +477,10 @@
       "upstream": "MyElkCluster"
     },
     {
+      "file": "src/diagrams/class/class-embedded-block.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
       "file": "src/diagrams/class/class-empty-package.ts",
       "upstream": "ClusterDecoration"
     },
@@ -213,12 +489,24 @@
       "upstream": "EntityImageEmptyPackage"
     },
     {
+      "file": "src/diagrams/class/class-ensure-classifier.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
+      "file": "src/diagrams/class/class-entity-attributes.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
       "file": "src/diagrams/class/class-entity-port.ts",
       "upstream": "EntityPosition"
     },
     {
       "file": "src/diagrams/class/class-entity-port.ts",
       "upstream": "SvekNode"
+    },
+    {
+      "file": "src/diagrams/class/class-final-error.ts",
+      "upstream": "AbstractEntityDiagram"
     },
     {
       "file": "src/diagrams/class/class-geo-builders-port.ts",
@@ -233,6 +521,22 @@
       "upstream": "DotStringFactory"
     },
     {
+      "file": "src/diagrams/class/class-hide-commands.ts",
+      "upstream": "CommandHideShow2"
+    },
+    {
+      "file": "src/diagrams/class/class-hide-commands.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/class/class-hide-commands.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/class/class-hide-commands.ts",
+      "upstream": "CommandRemoveRestore"
+    },
+    {
       "file": "src/diagrams/class/class-ink-dot-path.ts",
       "upstream": "SvekEdge"
     },
@@ -243,6 +547,10 @@
     {
       "file": "src/diagrams/class/class-ink-shapes.ts",
       "upstream": "TextBlockCucaJSon"
+    },
+    {
+      "file": "src/diagrams/class/class-json-commands.ts",
+      "upstream": "CommandCreateJsonSingleLine"
     },
     {
       "file": "src/diagrams/class/class-json-sizing.ts",
@@ -273,8 +581,28 @@
       "upstream": "GraphvizImageBuilder"
     },
     {
+      "file": "src/diagrams/class/class-line-merge.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/class/class-link-entities.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
+      "file": "src/diagrams/class/class-link-entities.ts",
+      "upstream": "CommandCreateMap"
+    },
+    {
+      "file": "src/diagrams/class/class-link-entities.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
       "file": "src/diagrams/class/class-map-commands.ts",
       "upstream": "BodierMap"
+    },
+    {
+      "file": "src/diagrams/class/class-map-commands.ts",
+      "upstream": "CommandCreateMap"
     },
     {
       "file": "src/diagrams/class/class-map-port-rows.ts",
@@ -357,12 +685,52 @@
       "upstream": "Bibliotekon"
     },
     {
+      "file": "src/diagrams/class/class-note-columns.ts",
+      "upstream": "CommandFactoryNote"
+    },
+    {
+      "file": "src/diagrams/class/class-note-columns.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
+      "file": "src/diagrams/class/class-note-columns.ts",
+      "upstream": "CommandFactoryNoteOnLink"
+    },
+    {
+      "file": "src/diagrams/class/class-note-decl-ast.ts",
+      "upstream": "CommandFactoryNote"
+    },
+    {
+      "file": "src/diagrams/class/class-note-decl-ast.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
+      "file": "src/diagrams/class/class-note-entities.ts",
+      "upstream": "CommandFactoryNote"
+    },
+    {
+      "file": "src/diagrams/class/class-note-entities.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
+      "file": "src/diagrams/class/class-note-on-link.ts",
+      "upstream": "CommandFactoryNoteOnLink"
+    },
+    {
+      "file": "src/diagrams/class/class-notes.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
       "file": "src/diagrams/class/class-object-commands.ts",
       "upstream": "BodyEnhancedAbstract"
     },
     {
       "file": "src/diagrams/class/class-object-commands.ts",
       "upstream": "Member"
+    },
+    {
+      "file": "src/diagrams/class/class-object-commands.ts",
+      "upstream": "NameAndCodeParser"
     },
     {
       "file": "src/diagrams/class/class-object-display.ts",
@@ -413,6 +781,18 @@
       "upstream": "EntityImageEmptyPackage"
     },
     {
+      "file": "src/diagrams/class/class-parse-state.ts",
+      "upstream": "CommandFactoryNote"
+    },
+    {
+      "file": "src/diagrams/class/class-relationship-ast.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
+      "file": "src/diagrams/class/class-relationship-ast.ts",
+      "upstream": "CommandFactoryNoteOnLink"
+    },
+    {
       "file": "src/diagrams/class/class-relationship-ast.ts",
       "upstream": "SvekEdge"
     },
@@ -447,6 +827,14 @@
     {
       "file": "src/diagrams/class/class-stereotype-style.ts",
       "upstream": "EntityImageMap"
+    },
+    {
+      "file": "src/diagrams/class/class-url-command.ts",
+      "upstream": "CommandUrl"
+    },
+    {
+      "file": "src/diagrams/class/class-url.ts",
+      "upstream": "CommandUrl"
     },
     {
       "file": "src/diagrams/class/class-usymbol-alignment.ts",
@@ -501,6 +889,14 @@
       "upstream": "EntityImageMap"
     },
     {
+      "file": "src/diagrams/class/parser.ts",
+      "upstream": "CommandCreateClassMultilines"
+    },
+    {
+      "file": "src/diagrams/class/parser.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
       "file": "src/diagrams/class/renderer-assoc-lollipop.ts",
       "upstream": "EntityImageBranch"
     },
@@ -541,6 +937,10 @@
       "upstream": "SvekResult"
     },
     {
+      "file": "src/diagrams/class/renderer-note-connector.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
       "file": "src/diagrams/class/renderer-note-dispatch.ts",
       "upstream": "SvekResult"
     },
@@ -557,16 +957,108 @@
       "upstream": "EntityImageDescription"
     },
     {
+      "file": "src/diagrams/crash/CrashDiagramFactory.ts",
+      "upstream": "ProtectedCommand"
+    },
+    {
+      "file": "src/diagrams/crash/CrashDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/description/ast.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/description/command-entity-image-block.ts",
+      "upstream": "CommandMultilines2"
+    },
+    {
+      "file": "src/diagrams/description/command-entity-image-block.ts",
+      "upstream": "MultilinesStrategy"
+    },
+    {
+      "file": "src/diagrams/description/command-json.ts",
+      "upstream": "CommandCreateJsonSingleLine"
+    },
+    {
+      "file": "src/diagrams/description/command-map.ts",
+      "upstream": "CommandCreateMap"
+    },
+    {
+      "file": "src/diagrams/description/command-table-containers.ts",
+      "upstream": "CommandCreateElementFull"
+    },
+    {
+      "file": "src/diagrams/description/command-table-directives.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/description/command-table-directives.ts",
+      "upstream": "CommandUrl"
+    },
+    {
+      "file": "src/diagrams/description/command-table-directives.ts",
+      "upstream": "CommonCommands"
+    },
+    {
       "file": "src/diagrams/description/description-elk-label.ts",
       "upstream": "CucaDiagramFileMakerElk"
+    },
+    {
+      "file": "src/diagrams/description/description-entity-attributes.ts",
+      "upstream": "CommandCreateElementFull"
+    },
+    {
+      "file": "src/diagrams/description/description-entity-attributes.ts",
+      "upstream": "CommandExecutionResult"
     },
     {
       "file": "src/diagrams/description/description-entity-image.ts",
       "upstream": "GeneralImageBuilder"
     },
     {
+      "file": "src/diagrams/description/description-packed-groups.ts",
+      "upstream": "AbstractEntityDiagram"
+    },
+    {
+      "file": "src/diagrams/description/element-embedded-block.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/description/element-grammar-nosymbol.ts",
+      "upstream": "CommandCreateElementFull"
+    },
+    {
       "file": "src/diagrams/description/layout-helpers-types.ts",
       "upstream": "EntityImageNote"
+    },
+    {
+      "file": "src/diagrams/description/link-entities.ts",
+      "upstream": "CommandCreateMap"
+    },
+    {
+      "file": "src/diagrams/description/link-entities.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
+      "file": "src/diagrams/description/note-columns.ts",
+      "upstream": "CommandFactoryNote"
+    },
+    {
+      "file": "src/diagrams/description/note-columns.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
+    },
+    {
+      "file": "src/diagrams/description/note-columns.ts",
+      "upstream": "CommandFactoryNoteOnLink"
+    },
+    {
+      "file": "src/diagrams/description/parse-state-entities.ts",
+      "upstream": "CommandCreateElementFull"
+    },
+    {
+      "file": "src/diagrams/description/parse-state-notes.ts",
+      "upstream": "CommandFactoryNoteOnEntity"
     },
     {
       "file": "src/diagrams/description/renderer-note-opale.ts",
@@ -577,20 +1069,336 @@
       "upstream": "EntityImageNote"
     },
     {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-common-commands.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/ebnf/ebnf-style-dispatch.ts",
+      "upstream": "CommonCommands"
+    },
+    {
       "file": "src/diagrams/ebnf/EbnfEngine.ts",
       "upstream": "FontConfiguration"
+    },
+    {
+      "file": "src/diagrams/ebnf/PSystemEbnfFactory.ts",
+      "upstream": "ProtectedCommand"
+    },
+    {
+      "file": "src/diagrams/ebnf/PSystemEbnfFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/flow/FlowDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/gantt/command/CommandNoteBottom.ts",
+      "upstream": "CommandMultilines2"
+    },
+    {
+      "file": "src/diagrams/gantt/command/CommandNoteBottom.ts",
+      "upstream": "MultilinesStrategy"
     },
     {
       "file": "src/diagrams/gantt/command/CommandNoteBottom.ts",
       "upstream": "Stereotag"
     },
     {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "CommandMultilines2"
+    },
+    {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/gantt/GanttDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/help/HelpFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/mindmap/MindMapDiagramFactory.ts",
+      "upstream": "CommandRankDir"
+    },
+    {
+      "file": "src/diagrams/mindmap/MindMapDiagramFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandFootboxIgnored"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "ProtectedCommand"
+    },
+    {
+      "file": "src/diagrams/nwdiag/NwDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/packetdiag/PacketDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
       "file": "src/diagrams/regex/PSystemRegex.ts",
       "upstream": "FontConfiguration"
     },
     {
+      "file": "src/diagrams/regex/PSystemRegexFactory.ts",
+      "upstream": "ProtectedCommand"
+    },
+    {
+      "file": "src/diagrams/regex/PSystemRegexFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/regex/regex-common-commands.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/regex/regex-style-dispatch.ts",
+      "upstream": "CommonCommands"
+    },
+    {
       "file": "src/diagrams/salt/Position.ts",
       "upstream": "Position"
+    },
+    {
+      "file": "src/diagrams/salt/PSystemSaltFactory.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/salt/PSystemSaltFactory.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/salt/PSystemSaltFactory.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/salt/PSystemSaltFactory.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/salt/PSystemSaltFactory.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/salt/PSystemSaltFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/salt/PSystemSaltFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/sequence/command-common.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/sequence/command-common.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/sequence/command-common.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/sequence/command-misc.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/sequence/command-misc.ts",
+      "upstream": "CommandUrl"
+    },
+    {
+      "file": "src/diagrams/sequence/command-misc.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/sequence/command-page.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/sequence/parser.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/sequence/sequence-command-registry.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/sequence/sequence-refusal.ts",
+      "upstream": "CommandMultilines2"
+    },
+    {
+      "file": "src/diagrams/sequence/sequence-refusal.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/sequence/sequence-refusal.ts",
+      "upstream": "SingleLineCommand2"
     },
     {
       "file": "src/diagrams/state/ast-notes.ts",
@@ -651,10 +1459,6 @@
     {
       "file": "src/diagrams/state/state-cluster-style.ts",
       "upstream": "InnerStateAutonom"
-    },
-    {
-      "file": "src/diagrams/state/state-commands-declarations.ts",
-      "upstream": "Stereotag"
     },
     {
       "file": "src/diagrams/state/state-composite-autonom.ts",
@@ -757,8 +1561,132 @@
       "upstream": "GeneralImageBuilder"
     },
     {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/timing/timing-common-commands.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/timing/timing-style-dispatch.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/timing/TimingDiagramFactory.ts",
+      "upstream": "ProtectedCommand"
+    },
+    {
+      "file": "src/diagrams/timing/TimingDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/wbs/CommandWBSItemMultilineNew.ts",
+      "upstream": "CommandMultilines2"
+    },
+    {
+      "file": "src/diagrams/wbs/CommandWBSItemMultilineNew.ts",
+      "upstream": "MultilinesStrategy"
+    },
+    {
+      "file": "src/diagrams/wbs/CommandWBSItemMultilineNew.ts",
+      "upstream": "PSystemCommandFactory"
+    },
+    {
+      "file": "src/diagrams/wbs/WBSDiagramFactory.ts",
+      "upstream": "CommandMultilines2"
+    },
+    {
+      "file": "src/diagrams/wbs/WBSDiagramFactory.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandHideEmptyDescription"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandHideShowByGender"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandHideShowByVisibility"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandMinwidth"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandNamespaceSeparator"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandNope"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandPage"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandPragma"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommandRotate"
+    },
+    {
+      "file": "src/diagrams/wire/wire-common-commands.ts",
+      "upstream": "CommonCommands"
+    },
+    {
       "file": "src/diagrams/wire/wire-skin-param.ts",
       "upstream": "FontConfiguration"
+    },
+    {
+      "file": "src/diagrams/wire/wire-style-dispatch.ts",
+      "upstream": "CommonCommands"
+    },
+    {
+      "file": "src/diagrams/wire/WireDiagramFactory.ts",
+      "upstream": "ProtectedCommand"
+    },
+    {
+      "file": "src/diagrams/wire/WireDiagramFactory.ts",
+      "upstream": "PSystemCommandFactory"
     }
   ]
 }

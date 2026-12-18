@@ -1,0 +1,6 @@
+@startuml
+!theme plain
+A -> B : one
+[bad
+A -> B : two
+@enduml

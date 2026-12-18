@@ -2,13 +2,13 @@
  * G24 concurrent-region + dotted-phantom guards — mission
  * state-declared-size-fix/T5, decisions.md#D2.
  *
- * Ports two upstream refusal gates into `state-parse-resolve.ts`:
+ * Two upstream refusal gates:
  *  - `StateDiagram#checkConcurrentStateOk`/`checkConcurrentStateOkInternal`
  *    (`StateDiagram.java:70-90`), called from both
  *    `CommandLinkStateCommon#getEntity` (`CommandLinkStateCommon.java:
- *    166-174,271`, transition endpoints — `ensureState`'s tail) and
+ *    166-174,271`, transition endpoints) and
  *    `CommandCreateState#executeArg` (`CommandCreateState.java:189-191`,
- *    plain declarations — `declareState`'s flat branch): reusing an entity
+ *    plain declarations): reusing an entity
  *    whose real parent is a DIFFERENT `--`/`||` concurrent region than the
  *    one currently open refuses the diagram.
  *  - `CommandLinkStateCommon.java:277-278`'s `quark.getParent().getData()
@@ -17,8 +17,7 @@
  *    per `Quark#child`'s per-segment walk never assigning Entity data to a
  *    freshly-created intermediate) refuses rather than drawing the phantom.
  *
- * `executeCommand` (`state-commands.ts`) turns either refusal into the
- * command's own error, at its line. A composite inside a region still
+ * Either refusal is the command's own error, at its line. A composite inside a region still
  * belongs to that region (upstream #3128, `StateDiagram.java:70-90`).
  */
 import { describe, it, expect } from 'vitest';

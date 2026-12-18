@@ -56,13 +56,13 @@ function readFixture(slug: string): { puml: string; oracleDot: string } {
   };
 }
 
-/** Parse a `.puml` body (sans @startuml/@enduml) into a StateDiagramAST,
- *  mirroring tests/unit/state/parser.test.ts's harness. */
+/** Parse a `.puml` body (sans @startuml/@enduml and comment lines, which the preprocessor drops) into a
+ *  StateDiagramAST, mirroring tests/unit/state/parser.test.ts's harness. */
 function parse(puml: string): StateDiagramAST {
   const lines = puml
     .split('\n')
     .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('@'));
+    .filter((l) => l.length > 0 && !l.startsWith('@') && !l.startsWith("'"));
   const block: UmlSource = { lines, type: 'state' };
   return parseAst(statePlugin, block);
 }

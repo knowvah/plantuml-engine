@@ -154,7 +154,7 @@ describe('class-actor-bare-no-allowmixing (actor, no allowmixing, alongside clas
    * that upstream REFUSES this input -- `CommandCreateElementFull2.java:197-198`
    * (`Mode.NORMAL_KEYWORD`) requires `diagram.isAllowMixing() == true` and
    * errors otherwise -- while this port rendered a diagram. The gate now
-   * exists (`class-descriptive-leaf-command.ts#adjudicateAllowMixing`), so the
+   * exists (`class-descriptive-leaf-command.ts`), so the
    * user-visible result is a refusal carrying upstream's own wording.
    */
   it("is REFUSED, as upstream refuses it, with upstream's own message", () => {

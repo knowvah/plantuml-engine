@@ -1,0 +1,9 @@
+@startuml
+!definelong M(x)
+A -> B : a
+x
+A -> B : c
+!enddefinelong
+M([bad)
+A -> B : six
+@enduml

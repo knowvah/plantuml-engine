@@ -1,0 +1,4 @@
+@startuml
+state A
+note "hi" as N2 #badcol
+@enduml

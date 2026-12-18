@@ -260,6 +260,8 @@ export type GeoSpec =
       packageTitle?: true;
       /** stdd T6c -- see `StateNodeGeo.usymbol`: `frame X {` draws through `ClusterDecoration`. */
       usymbol?: 'frame';
+      /** `Cluster#drawU` draws nothing for a hidden group (`Cluster.java:311-313`). See `StateNodeGeo.hidden`. */
+      hidden?: true;
       /** G5 C3, mechanism 16 shape half: `DotInputCluster.id` this
        *  composite's own subgraph was assigned (`state-composite-cluster.ts
        *  #resolveClusterComposite`'s `clusterId`) -- lets `state-composite-

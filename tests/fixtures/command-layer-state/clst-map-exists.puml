@@ -1,0 +1,6 @@
+@startuml
+state A
+map A {
+a => b
+}
+@enduml

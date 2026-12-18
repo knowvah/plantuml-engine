@@ -1,0 +1,13 @@
+@startuml
+state A {
+state B
+}
+state C
+C --> B
+--
+state E {
+state F
+state G
+}
+G --> H
+@enduml

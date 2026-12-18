@@ -4,9 +4,8 @@
  * `net.atmp.CucaDiagram#addLink` (:896-901) upstream — a `single` link
  * (the `single` ARROW_STYLE token, `WithLinkType.goSingle`/`isSingle`) is
  * silently dropped when ANY other link already connects the same two
- * entities (`Link.sameConnections`, abel/Link.java:462-470). Wired at
- * `state-link-add.ts#emitTransition` over the flat
- * `ParseState.linkConnections` mirror of upstream's one links list.
+ * entities (`Link.sameConnections`, abel/Link.java:462-470). The state
+ * commands add their links through core `CucaDiagram#addLink`.
  * Mirrors description's LG-10..LG-16 suite. Jar-oracle fixture:
  * oracle/goldens/state/si1-single-dedup-state/.
  */

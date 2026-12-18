@@ -15,6 +15,7 @@ import type { UrlInfo } from './class-url.js';
 import type { DeclarationColors } from './class-declaration-extractors.js';
 export type { UrlInfo };
 
+import type { RefusedLine } from '../../core/parse-refusal.js';
 import type { DiagramAnnotations, DisplayPositioned } from '../../core/annotations/index.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
@@ -275,15 +276,15 @@ export interface ClassDiagramAST {
   /**
    * Command-execution errors that make the whole diagram unrenderable, in
    * source order — upstream's `CommandExecutionResult.error(...)`, which
-   * aborts the diagram and draws an error page instead. Currently only the
-   * `allowmixing` gate populates this.
+   * aborts the diagram and draws an error page instead. Only
+   * `CommandDiamondAssociation`'s refusal populates this.
    *
    * Optional: absent is equivalent to `[]` for every reader, so existing AST
    * literal constructors (object-diagram reuse, unit-test fixtures) are unaffected.
    */
   errors?: string[];
-  /** 0-indexed source line the refusal in `errors` belongs to. */
-  errorLine?: number | undefined;
+  /** Where the refusal in `errors` stands. */
+  errorAt?: RefusedLine | undefined;
   notes: ClassNote[];
   /**
    * Set to `'LR'` by `left to right direction` (upstream CommandRankDir →

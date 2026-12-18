@@ -15,8 +15,9 @@
  *   label text and `(line N)` equal the jar's, the Welcome block is present exactly when the jar's is, and every
  *   `compareSvg` diff sits on the footer the 2026-10-10 error-page ruling exempts (docs/svg-conformance.md "Error
  *   pages"; DIVERGENCES.md "Error pages print this port's version"): the `<text>` whose jar value starts
- *   `PlantUML version`, the `<text>` whose jar value starts `[From `, and the `<rect>` drawn behind it. The footer is
- *   found by content, never by index.
+ *   `PlantUML version`, the `<text>` whose jar value starts `[From `, and the `<rect>` drawn behind it, plus the page
+ *   width where the #283 ruling counts it (`error-page-footer.ts`; docs/svg-conformance.md "The version line's width").
+ *   The footer is found by content, never by index.
  * - An OPEN row (the jar errors, ours does not pass D3 yet) never rises above its diff count, and names its reason.
  *
  * Rendered as `scripts/svg-parity-survey.ts` renders a row, and as `plans/hidden-note-host/measurements/measure.mts`
@@ -38,6 +39,7 @@ import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
 import { compareSvg } from './compare.js';
+import { FOOTER_FROM, footerPaths, nonFooterDiffs } from './error-page-footer.js';
 import type { NormalizedNode } from './normalize.js';
 import { normalizeSvg } from './normalize.js';
 import { prepareElkOnce } from './render-fixture-class.js';
@@ -52,10 +54,6 @@ const FIXTURES = join(HERE, '../../fixtures/class-oneline-body');
 const SYNTAX_ERROR = 'Syntax Error?';
 /** The Welcome block's first line (`PSystemWelcome`), drawn when the source has fewer than 5 lines. */
 const WELCOME = 'Welcome to PlantUML!';
-/** The footer's version line: its text is this port's version, not the jar's (DIVERGENCES.md "Error pages"). */
-const FOOTER_VERSION = 'PlantUML version';
-/** The footer's source box, `[From <file> (line N) ]`: its file name differs (`in.puml`). */
-const FOOTER_FROM = '[From ';
 const FROM_LINE = /\(line (\d+)\) \]$/;
 
 /** Rows the jar draws: 0 diffs and the jar's comments. */
@@ -98,6 +96,18 @@ const ERROR_PAGE: readonly string[] = [
   // decline), `object o { x }` (`CommandCreateEntityObject` has no brace leaf; the object rule already declined it).
   'ocb-extends-body',
   'ocb-object-body',
+  // 2026-11-24 ocb T2: refused as the jar refuses it (label, line 2, no Welcome: 6 body lines,
+  // `UmlSource#getTotalLineCountLessThan5`), and every footer diff is exempt; the two left were the document's
+  // `@width`/`viewBox`, 26px narrower because with no Welcome block the version line (ours 345.975 wide, the jar's
+  // 371.25) is the widest text. 2026-12-17 efw: moved to ERROR_PAGE under the #283 ruling (2026-11-24), which counts
+  // that width as footer (`error-page-footer.ts`).
+  'ocb-long',
+  // 2026-11-24 ocb T2b push-forward: under `allowmixing`, rule 9 took any `{…}` tail; `CommandCreateElementFull2` ends
+  // at its colour leaf (`CommandCreateElementFull2.java:120-124`), so the jar refuses both at line 4 (`class`), and so do
+  // we now. With 5 lines there is no Welcome block, so the page width is the version line's, as for `ocb-long`.
+  // 2026-12-17 efw: moved to ERROR_PAGE under the #283 ruling.
+  'ocb-mix-database-body',
+  'ocb-mix-database-empty',
 ];
 
 interface JarError {
@@ -114,8 +124,6 @@ interface OpenRow {
 }
 
 const SEQUENCE_LINE_2: JarError = { label: `${SYNTAX_ERROR} (Assumed diagram type: sequence)`, line: 2, welcome: true };
-const MIX_LINE_4: JarError = { label: `${SYNTAX_ERROR} (Assumed diagram type: class)`, line: 4, welcome: false };
-const OPEN_LONG = '#283 (needs-ruling): the page width follows the version line when no Welcome block is drawn';
 const DRAWS_DESCRIPTION =
   '#284: description draws the leaf; its catch-all `KEYWORD_RE` (`description/parse-helpers.ts:414`) claims what ' +
   'class declines';
@@ -125,16 +133,6 @@ const DRAWS_UNCLOSED =
 
 /** Row -> the diffs it may not exceed, its reason, and the jar's error page. */
 const OPEN: Readonly<Record<string, OpenRow>> = {
-  // 2026-11-24 ocb T2: refused as the jar refuses it (label, line 2, no Welcome: 6 body lines,
-  // `PSystemError#getTotalLineCountLessThan5`), and every footer diff is exempt; the two left are the document's
-  // `@width`/`viewBox`, 26px narrower because with no Welcome block the version line (ours 345.975 wide, the jar's
-  // 371.25) is the widest text. Whether D3's footer covers that is #283.
-  'ocb-long': { maxDiffs: 7, reason: OPEN_LONG, jar: { ...SEQUENCE_LINE_2, welcome: false } },
-  // 2026-11-24 ocb T2b push-forward: under `allowmixing`, rule 9 took any `{…}` tail; `CommandCreateElementFull2` ends
-  // at its colour leaf (`CommandCreateElementFull2.java:120-124`), so the jar refuses both at line 4 (`class`), and so do
-  // we now. With 5 lines there is no Welcome block, so the page width is #283's, as for `ocb-long`.
-  'ocb-mix-database-body': { maxDiffs: 7, reason: OPEN_LONG, jar: MIX_LINE_4 },
-  'ocb-mix-database-empty': { maxDiffs: 7, reason: OPEN_LONG, jar: MIX_LINE_4 },
   // 2026-11-24 ocb T2: class declines, and the description engine draws a leaf named `Z { a }`; T2b reproduced it with
   // no class keyword (`ocb-desc-circle-alone`, after a `[C1]` line) and filed it.
   'ocb-desc-circle-alone': {
@@ -212,36 +210,6 @@ function errorOf(svg: string): { label: string | undefined; line: number | undef
   };
 }
 
-/**
- * The `compareSvg` paths of the jar's footer elements, named as `compareSvg` names a node (per-tag sibling counters):
- * the version `<text>`, the `[From ` `<text>`, and the `<rect>` drawn just before it, behind it.
- */
-function footerPaths(jar: string): string[] {
-  const paths: string[] = [];
-  const walk = (n: NormalizedNode, path: string): void => {
-    const counters: Record<string, number> = {};
-    let lastRect: string | undefined;
-    for (const c of n.children ?? []) {
-      if (c.type !== 'element' || c.tag === undefined) continue;
-      counters[c.tag] = (counters[c.tag] ?? 0) + 1;
-      const childPath = `${path}/${c.tag}[${String(counters[c.tag])}]`;
-      if (c.tag === 'rect') lastRect = childPath;
-      if (c.tag === 'text') {
-        const text = (c.children ?? []).map((t) => t.text ?? '').join('');
-        if (text.startsWith(FOOTER_VERSION)) paths.push(childPath);
-        if (text.startsWith(FOOTER_FROM)) {
-          paths.push(childPath);
-          if (lastRect !== undefined) paths.push(lastRect);
-        }
-      }
-      walk(c, childPath);
-    }
-  };
-  const root = normalizeSvg(jar);
-  walk(root, root.tag ?? 'svg');
-  return paths;
-}
-
 interface D3Observed {
   readonly errorPage: boolean;
   readonly label: string | undefined;
@@ -253,14 +221,10 @@ interface D3Observed {
 /** The D3 observation of one row: our error page against the jar's, and every diff off the exempt footer. */
 function observeD3(row: string): D3Observed {
   const { svg, errorPages } = renderObserved(row);
-  const jar = jarSvg(row);
-  const footer = footerPaths(jar);
-  const onFooter = (path: string): boolean => footer.some((f) => path === f || path.startsWith(`${f}/`));
-  const { diffs } = compareSvg(svg, jar, 'svg');
   return {
     errorPage: errorPages === 1,
     ...errorOf(svg),
-    nonFooterDiffs: diffs.filter((d) => !onFooter(d.path)).map((d) => JSON.stringify(d)),
+    nonFooterDiffs: nonFooterDiffs(svg, jarSvg(row)),
   };
 }
 
@@ -285,6 +249,10 @@ describe('class-oneline-body authored fixtures — manifest shape', () => {
   it('the jar errors on every ERROR_PAGE and OPEN row, and draws every ZERO row', () => {
     for (const row of [...ERROR_PAGE, ...Object.keys(OPEN)]) expect(jarSvg(row), row).toContain(SYNTAX_ERROR);
     for (const row of ZERO) expect(jarSvg(row), row).not.toContain(SYNTAX_ERROR);
+  });
+
+  it("every ERROR_PAGE row's jar page has the footer: version text, [From text and the rect behind it", () => {
+    for (const row of ERROR_PAGE) expect(footerPaths(normalizeSvg(jarSvg(row))), row).toHaveLength(3);
   });
 
   it('every OPEN row names its issue', () => {

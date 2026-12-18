@@ -1,0 +1,6 @@
+@startuml
+A -> B : zero
+!includesub parts.iuml!TWO
+A -> B : six
+A -> B : seven
+@enduml

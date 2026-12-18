@@ -31,10 +31,10 @@ describe('note colour refusal (CommandExecutionResult.badColor, CommandExecution
     });
   });
 
-  it('refuses an unknown colour on a multi-line arrow note at its opening line', () => {
+  it('refuses an unknown colour on a multi-line arrow note at its closing line', () => {
     expect(parse(['A -> B : hi', 'note right #nosuchcolour', 'body', 'end note'])).toMatchObject({
       refused: true,
-      line: 1,
+      line: 3,
       message: 'No such color',
     });
   });

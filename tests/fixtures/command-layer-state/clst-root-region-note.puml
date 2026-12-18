@@ -1,0 +1,9 @@
+@startuml
+state A
+--
+state E
+note right of E : hi
+note as N
+free
+end note
+@enduml

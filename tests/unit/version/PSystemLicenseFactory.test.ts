@@ -11,7 +11,7 @@ import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { CompleteSvg } from '../../../src/core/dispatcher.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { parseRefusalOf, refuse } from '../../../src/core/parse-refusal.js';
+import { parseRefusalOf, noiseFreeAt, refuse } from '../../../src/core/parse-refusal.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 import { PSystemLicense } from '../../../src/diagrams/version/PSystemLicense.js';
@@ -73,10 +73,10 @@ describe('licensePlugin', () => {
     expect(licensePlugin.type).toBe('sequence');
   });
 
-  it('renders the page as a complete document (581 x 779: the ruling page, #179 and #282, PSystemLicense.test.ts)', () => {
+  it('renders the page as a complete document (581 x 827: the ruling page, #179, #282 and #290, PSystemLicense.test.ts)', () => {
     const svg = renderOf('@startuml\nlicense\n@enduml');
     expect(svg.startsWith('<svg')).toBe(true);
-    expect(svg).toContain('width="581px" height="779px"');
+    expect(svg).toContain('width="581px" height="827px"');
     expect(svg).toContain('>(C) Copyright 2026, Scott Seely</text>');
   });
 
@@ -86,7 +86,7 @@ describe('licensePlugin', () => {
 
   it("refuses another line with the gate's Syntax Error? (java:96-97)", () => {
     expect(licensePlugin.parse(sourceOf('@startuml\nlicenses\n@enduml'))).toEqual(
-      refuse('syntax', 1, 1, 'Syntax Error?'),
+      refuse('syntax', noiseFreeAt(1, 1), 1, 'Syntax Error?'),
     );
   });
 

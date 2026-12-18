@@ -386,4 +386,9 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
   getSvgString(): string {
     return this.svg.createXml();
   }
+
+  /** Port-only: `SvgGraphicsShadow#getUsedShadowId`, for a document drawn in fragments. */
+  getUsedShadowId(): string | undefined {
+    return this.svg.getUsedShadowId();
+  }
 }

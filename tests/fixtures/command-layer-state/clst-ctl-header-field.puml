@@ -1,0 +1,4 @@
+@startuml
+state A
+header : x
+@enduml

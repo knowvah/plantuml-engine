@@ -49,6 +49,8 @@ export function firstPageOf<T extends FirstPageInput>(preprocessed: T): T {
   const assignments = firstPageAssignments(skinparamAssignments, lines, linePositions);
   // Code review: firstPageOf assumes stylePositions is index-parallel to styles; a shorter array silently drops the
   // trailing styles. Revisit if a producer other than the preprocessor collector builds a FirstPageInput.
+  // Code review: `styleLinePositions` and `styleTraces` are parallel to styles too and stay unfiltered, so they are valid
+  // on the preprocessor's own result only. Revisit if anything reads them from a first page.
   const keptStyles = stylePositions.map((position) => isBefore(position, limit));
   if (assignments.length === skinparamAssignments.length && keptStyles.every(Boolean)) return preprocessed;
   const skinparam = skinparamOf(assignments);

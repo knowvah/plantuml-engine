@@ -51,7 +51,6 @@ import { readLines } from './tim/ReadLineReader.js';
 import { mergeEndingBackslashLines } from './tim/ReadFilterMergeLines.js';
 import { javaTrim } from './java-number-format.js';
 import { StringLocated } from './tim/StringLocated.js';
-import { umlSourceSeedLines } from './uml-source-lines.js';
 
 /** The `@start<suffix>` word, lowercased -- `uml`, `json`, `mindmap`, ... */
 function startSuffix(line: string): string {
@@ -103,10 +102,13 @@ export interface BlockUmlOk extends BlockUmlBase {
   /** The interpreter's other output for THIS block: theme, styles, skinparam. */
   readonly preprocessed: PreprocessorResult;
   /**
-   * The lines upstream's `UmlSource#seed()` hashes (`UmlSource.java:222-234`)
-   * -- `BlockUml#data` as `PSystemBuilder#createPSystem` loads it, `@start` /
-   * `@end` included. See `uml-source-lines.ts#umlSourceSeedLines`.
+   * Upstream's `UmlSource#source` -- `BlockUml#data` as
+   * `PSystemBuilder#createPSystem` loads it: the `@start` line first, the `@end`
+   * line last unless a conditional swallowed it. See
+   * `uml-source-lines.ts#umlSourceLines`.
    */
+  readonly sourceLines: readonly StringLocated[];
+  /** {@link sourceLines}' text, which `UmlSource#seed()` hashes (`UmlSource.java:222-234`). */
   readonly seedSource: readonly string[];
 }
 
@@ -319,14 +321,21 @@ export function buildBlockUml(raw: RawBlock, options?: PreprocessOptions): Block
   const outcome = preprocessLinesOrError(raw.lines, undefined, { ...options, yamlHeader: raw.yamlHeader });
   if (!outcome.ok) return { ok: false, suffix: raw.suffix, rawSource: raw.lines, failure: outcome.failure };
 
-  const interior = interiorOf(outcome.result.lines, outcome.result.linePositions);
+  const { sourceLines, lines, linePositions, traceIndexes } = outcome.result;
+  const interior = interiorBounds(lines);
   return {
     ok: true,
     suffix: raw.suffix,
     rawSource: raw.lines,
-    source: finalizeBlock(raw.suffix, interior.lines, interior.positions),
+    source: finalizeBlock(
+      raw.suffix,
+      lines.slice(...interior),
+      linePositions.slice(...interior),
+      traceIndexes.slice(...interior),
+    ),
     preprocessed: outcome.result,
-    seedSource: umlSourceSeedLines(outcome.result.dataLines ?? outcome.result.lines),
+    sourceLines,
+    seedSource: sourceLines.map((s) => s.getString()),
   };
 }
 
@@ -335,21 +344,18 @@ export function buildBlockUml(raw: RawBlock, options?: PreprocessOptions): Block
  * (upstream: `timLoader.load(this.rawSource)`, and they survive into
  * `BlockUml#data` -- `PSystemBuilder` reads `data.get(0)` to type the diagram,
  * and the command iterator stops at the `@end`). This port's `UmlSource` carries
- * the interior alone, so the two directives are dropped here.
+ * the interior alone, so the two directives are dropped here, by these `slice` bounds.
  *
  * The `@end` may legitimately be MISSING from the result: an unclosed `!ifdef`
  * inside the block swallows it (`buveco-86-tibo673`). Upstream's iterator simply
  * runs out of lines in that case; so does this slice.
  */
-function interiorOf(
-  lines: readonly string[],
-  positions: readonly (number | undefined)[],
-): { lines: readonly string[]; positions: readonly (number | undefined)[] } {
+function interiorBounds(lines: readonly string[]): readonly [number, number] {
   let from = 0;
   let to = lines.length;
   if (from < to && isStartDirective(lines[from]!)) from++;
   if (to > from && isEndDirective(lines[to - 1]!)) to--;
-  return { lines: lines.slice(from, to), positions: positions.slice(from, to) };
+  return [from, to];
 }
 
 /**

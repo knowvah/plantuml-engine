@@ -10,7 +10,7 @@
 
 import type { State, StateNote } from './ast.js';
 import { isBorderPoint } from './state-entity-position.js';
-import { CONCURRENT_SCOPE_MARK } from './state-parse-state.js';
+import { CONCURRENT_SCOPE_MARK } from './state-scopes.js';
 
 const NO_NOTE_SCOPES: ReadonlySet<string> = new Set();
 
@@ -37,12 +37,10 @@ export function noteFlatLinks(notes: readonly StateNote[] | undefined): FlatLink
  * True iff `state` (already a real composite -- a `{`/`begin` block was
  * opened for it) has at least one LOCAL child entity: a literal declared or
  * auto-created descendant, a concurrent region, or an inner transition
- * referencing `'[*]'` (which upstream materializes as a real scope-local
- * pseudostate CHILD -- `CommandLinkStateCommon`'s endpoint resolution
- * creates it as a genuine `LeafType.PSEUDO_STATE` entity, unlike our port's
- * `endpointEntity`, which deliberately never turns `'[*]'` into a `State` AST
- * node, mechanisms.md's `[*]`-is-scope-local convention -- so this predicate
- * re-derives the count from `s.transitions` instead).
+ * referencing `'[*]'` (a real scope-local pseudostate CHILD, made by
+ * `StateDiagram#getStart`/`#getEnd` as a `CIRCLE_START`/`CIRCLE_END` leaf; the
+ * projection keeps no `State` record for it, so this predicate reads it off
+ * `s.transitions`).
  *
  * Mirrors `GroupMakerState.getImage()`'s literal leaf-fallback: `if
  * (group.countChildren() == 0 && group.groups().size() == 0) return new

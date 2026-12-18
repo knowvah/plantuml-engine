@@ -1,0 +1,8 @@
+@startuml
+skinparam shadowing true
+state A
+map M {
+a => b
+}
+A --> M
+@enduml

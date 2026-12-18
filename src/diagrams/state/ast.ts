@@ -7,6 +7,7 @@
 // core/command/JsonNode.ts (mission shared-seam-extraction D7).
 // ---------------------------------------------------------------------------
 
+import type { StateUrl } from './state-geo-types.js';
 import type { Separator } from '../../core/svek/ConcurrentStates.js';
 import type { StateDiagram } from './StateDiagram.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
@@ -55,6 +56,7 @@ export type StateKind =
    * @see ~/git/plantuml/.../statediagram/StateDiagramFactory.java:115-116
    */
   | 'json'
+  | 'map'
   /**
    * snl (#235): a transition's label drawn as its own node (upstream `LeafType.STATE_TRANSITION_LABEL`), synthesised
    * by the transition command under `skinparam stateDiagramEdgeLabelStyle node` or a `node` arrow style; drawn by
@@ -101,7 +103,7 @@ export interface State {
    */
   concurrentRegions: State[][];
   /** stdd T6a: the `cpt1` tick each `--`/`||` burnt on pass ONE, parallel to `concurrentRegions`
-   *  (`StateDiagram#concurrentState` -> `gotoGroup` -> `new Entity`, `StateDiagram.java:194-208`).
+   *  (`StateDiagram#concurrentState` -> `gotoGroup` -> `new Entity`, `StateDiagram.java:197-211`).
    *  `Entity#leafs()` walks a composite's quark children in that order (`Entity.java:649-657`), so a
    *  region that became a leaf (`overrideImage`, `Entity.java:395-405`) is sorted among its siblings
    *  by this tick in the cluster's DOT (`state-composite-cluster.ts#resolveLeafsInCreationOrder`). */
@@ -118,10 +120,8 @@ export interface State {
    */
   transitions: Transition[];
   color?: string;
-  /** stdd T3d: the raw `[[...]]` token of the declaration (`CommandCreateState.java` / `CommandCreatePackageState
-   *  .java:181-186`, `arg.get(UrlBuilder.URL_KEY, 0)`); built into a `Url` with the theme's `topurl` at layout
-   *  (`state-url.ts#stateUrlOf`), as upstream reads `skinParam.getValue("topurl")` there. */
-  url?: string;
+  /** The entity's url, from its declaration or a `url of X is` line (`state-url.ts#linkOf`). */
+  link?: StateUrl;
   /**
    * Raw `##[dotted|dashed|bold]colorname` line-color spec, stored
    * unparsed (matches `color`'s own precedent — neither field is
@@ -212,24 +212,21 @@ export interface State {
    * auto-referenced endpoint that a real `json` declaration never reached
    * (should not occur in practice — `json` leaves have no forward-reference
    * grammar, unlike `state`).
-   * @see ~/git/plantuml/.../objectdiagram/command/CommandCreateJson.java
+   * Made by core `CommandCreateJson`.
    * @see {@link JsonNode}
    */
   jsonValue?: JsonNode;
   /**
    * mission G4 S7 (mechanism 10, id-numbering creation-index gap): the
    * parse-time tick this state's uid slot was assigned, drawn from a SINGLE
-   * counter (`ParseState.creationCounter`) shared across states, concurrent-
+   * counter (core `CucaDiagram#cpt1`) shared across states, concurrent-
    * region phantom groups, pseudostates, AND transitions -- mirrors upstream
    * `net.atmp.CucaDiagram#cpt1` (`AtomicInteger`), the SAME shared counter
    * behind every `Entity`'s own `ent%04d` uid AND every `Link`'s own `lnkN`
-   * uid (`Entity.java:171`, `Link.java:135`). Stamped exactly once, at the
-   * SINGLE true creation chokepoint (`state-parse-resolve.ts
-   * #registerStateInto`), in the SAME order the two-pass parser (`Pass`'s
-   * doc, state-parse-state.ts) already walks the source -- which already
-   * matches jar's own PASS ONE (declarations, nested source order) THEN
-   * PASS TWO/THREE (transitions + their own newly-auto-created endpoints,
-   * transition source order) structure. A `remove`d state still gets a
+   * uid (`Entity.java:173`, `Link.java:135`). Read off the entity's
+   * uid, so in the order the factory's passes walk the source: PASS ONE
+   * (declarations, nested source order), then PASS TWO/THREE (transitions +
+   * their own newly-auto-created endpoints, transition source order). A `remove`d state still gets a
    * REAL `creationIndex` here (stamped during parsing, before
    * `state-directives.ts#filterRemovedEntities` excludes it from the
    * layout-input AST) -- its raw tick is simply never attached to any
@@ -239,7 +236,7 @@ export interface State {
    * `undefined` for every hand-built AST literal predating this mission
    * (unit-test fixtures, `renderer-uid.ts`'s own dense-fallback path).
    * cms T3: projected from the entity's uid, the core `CucaDiagram#cpt1` tick its constructor took
-   * (`Entity.java:171`).
+   * (`Entity.java:173`).
    * @see plans/g4-state-svg/ledger.md (S7)
    */
   creationIndex?: number;
@@ -287,7 +284,7 @@ export interface Transition {
    * `'#red'`. `node` / `nonode` are decided in the command, as upstream's
    * `shouldUseNodeStyle` does (`CommandLinkStateCommon.java:190-196`): a node-style
    * transition is two links through a `'transitionLabel'` leaf, each carrying the
-   * style with `node` filtered out (`state-node-style.ts`).
+   * style with `node` filtered out (`CommandLinkStateCommon.ts`).
    * @see ~/git/plantuml/.../descdiagram/command/CommandLinkElement.java#LINE_STYLE
    */
   arrowStyle?: string;
@@ -308,14 +305,10 @@ export interface Transition {
   /**
    * mission G4 S7 (mechanism 10, id-numbering creation-index gap): the
    * parse-time tick this transition's `lnkN` uid slot was assigned --
-   * stamped once, at the SINGLE true creation chokepoint
-   * (`state-parse-state.ts#emitTransition`), AFTER both endpoints have
-   * already been resolved-or-auto-created (`state-commands.ts`'s transition
-   * dispatch calls `endpointEntity(from)` then `endpointEntity(to)` before
-   * `emitTransition` -- mirrors upstream `Link`'s own ctor tick
-   * (`Link.java:135`, `getUniqueSequence("lnk")`), which always fires AFTER
-   * `CommandLinkStateCommon#getEntity` has already resolved/created both
-   * endpoints). See {@link State.creationIndex}'s doc for the full shared-
+   * the core `Link`'s own ctor tick (`Link.java:135`,
+   * `getUniqueSequence("lnk")`), which always fires AFTER
+   * `CommandLinkStateCommon#getEntity` has resolved or created both
+   * endpoints. See {@link State.creationIndex}'s doc for the full shared-
    * counter mechanism and why RAW values (no dense re-packing) are correct.
    * `undefined` for every hand-built AST literal predating this mission.
    * @see ~/git/plantuml/.../abel/Link.java:135
@@ -323,7 +316,7 @@ export interface Transition {
    */
   creationIndex?: number;
   /**
-   * cms D3: the core link this record belongs to (`state-link-add.ts`), so a downstream helper calls the `Link`
+   * cms D3: the core link this record belongs to, so a downstream helper calls the `Link`
    * method (`isInverted`, ...) instead of recomputing it. Absent on a note-alias transition (cms T8) and on
    * hand-built test ASTs.
    */
@@ -338,32 +331,6 @@ export type { NotePosition, StateNote } from './ast-notes.js';
 // Remove/restore directives
 // ---------------------------------------------------------------------------
 
-/**
- * A `remove`/`restore` directive (upstream `CommandRemoveRestore`, registered
- * verbatim by `StateDiagramFactory` from the classdiagram package — the SAME
- * command class, not a state-specific reimplementation). Excludes the
- * matched entities from the exported graph entirely: nodes disappear and any
- * transition touching a removed entity is dropped too. Mirrors the class
- * engine's `RemoveRestoreDirective` (class ast.ts) exactly.
- * @see ~/git/plantuml/.../classdiagram/command/CommandRemoveRestore.java
- * @see ~/git/plantuml/.../statediagram/StateDiagramFactory.java:87
- */
-export interface RemoveRestoreDirective {
-  kind: 'removerestore';
-  /** stdd T5a: `hide`/`show` (`CommandHideShow2`, `CucaDiagram#hideOrShow2`) share the matcher but
-   *  keep the entity in the layout (`Entity#isHidden`, drawn through `UHidden`). */
-  action: 'remove' | 'restore' | 'hide' | 'show';
-  /**
-   * Raw target expression, interpreted by
-   * state-directives.ts#computeRemovedIds (mirrors `HideOrShow#isApplyable`):
-   * `*` (or any `*`-wildcard pattern) matches every entity by name; `$tag`
-   * matches {@link State.tags}; `<<stereotype>>` matches
-   * {@link State.stereotype}; `@unlinked` matches entities with no incident
-   * transition; anything else is a bare/wildcard id match.
-   */
-  what: string;
-}
-
 // ---------------------------------------------------------------------------
 // Root AST
 // ---------------------------------------------------------------------------
@@ -371,6 +338,12 @@ export interface RemoveRestoreDirective {
 export interface StateDiagramAST {
   states: State[];
   transitions: Transition[];
+  /** The states of each `--`/`||` region opened at root, one array per region. Upstream's region is a `CONCURRENT_STATE`
+   *  group under root, drawn as its bare content beside the root states (`GroupMakerState.java:116-117`); root draws no
+   *  separator, because only a composite's image is a `ConcurrentStates`. Absent when there is none. */
+  rootRegions?: State[][];
+  /** Each root region's tick, as {@link State.concurrentRegionCreationIndexes}. */
+  rootRegionCreationIndexes?: readonly number[];
   /**
    * Optional so pre-existing literal `StateDiagramAST` construction (e.g. in
    * layout/renderer tests predating notes support) does not need updating —
@@ -379,29 +352,19 @@ export interface StateDiagramAST {
    */
   notes?: StateNote[];
   /**
-   * Additive (optional, unlike `states`/`transitions` above) so existing AST
-   * literal constructors elsewhere (layout/renderer tests predating this
-   * feature) are unaffected — absent is equivalent to `[]` everywhere this
-   * is read (state-directives.ts#computeRemovedIds, layout.ts).
-   */
-  removeDirectives?: RemoveRestoreDirective[];
-  /**
    * `hide empty description` / `show empty description` — states with no
    * description/body lines render as a simple one-compartment box when
    * true, instead of the default two-compartment shape.
-   * @see ~/git/plantuml/.../statediagram/command/CommandHideEmptyDescription.java
+   * Set by core `CommandHideEmptyDescription`.
    */
   hideEmptyDescription?: boolean;
-  /** stdd T5a: `hide X`/`show X` directives (`CucaDiagram.java:628-631` `hides2`), evaluated at
-   *  export like {@link removeDirectives} (`CucaDiagram.java:769-781`). */
-  hideDirectives?: RemoveRestoreDirective[];
   /** stdd T4a: the `scale` directive (`core/scale-command.ts`), resolved at export against the
    *  chrome-and-margin dimension (`TextBlockExporter.java:205-209`). */
   scale?: ScaleSpec;
   /**
    * `left to right direction` / `top to bottom direction` (default is
    * top-to-bottom when absent) — global graphviz rankdir override.
-   * @see ~/git/plantuml/.../command/CommandRankDir.java
+   * Set by core `CommandRankDir`.
    */
   rankdir?: 'top-to-bottom' | 'left-to-right';
   /**
@@ -430,14 +393,13 @@ export interface StateDiagramAST {
    * #getStart`/`#getEnd`) -- these are NOT `State` nodes in this port's AST
    * (unlike upstream's real, lazily-`reallyCreateLeaf`d `Entity`), so their
    * tick has nowhere else to live. Keyed by `pseudoTickKey(scopeId, which)`
-   * (state-parse-state.ts) -- `scopeId` is the SAME string
-   * `noteScopeId`/`concurrentRegionScopeId` already produce (top level `''`,
+   * (state-scopes.ts) -- `scopeId` is the SAME string
+   * `scopeIdOf`/`concurrentRegionScopeId` already produce (top level `''`,
    * a composite's own `id`, or a concurrent region's `concurrentRegionScopeId`
    * form), matching the scope-id convention `state-composite-pass.ts
    * #scopedPseudoIds`/`addLocalPseudoNodes` already use at layout time so
    * both sides agree on the same key without re-deriving it independently.
-   * Populated once, at end-of-parse, from `ParseState.pseudoCreationIndex`
-   * (mirrors `ast.states`/`ast.transitions`'s own end-of-parse handoff).
+   * Filled by the projection, from the start and end leaves (`state-ast-from-diagram.ts`).
    * `undefined` for every hand-built AST literal predating this mission.
    * @see ~/git/plantuml/.../statediagram/StateDiagram.java#getStart
    * @see ~/git/plantuml/.../statediagram/StateDiagram.java#getEnd
@@ -454,7 +416,7 @@ export interface StateDiagramAST {
    * `net.atmp.CucaDiagram#cpt2` counter assigns -- one tick per `--`/`||`
    * separator, in document (parse) order, regardless of which composite
    * owns it (upstream `StateDiagram#concurrentState`'s
-   * `getUniqueSequence2(CONCURRENT_PREFIX)`, StateDiagram.java:194-208).
+   * `getUniqueSequence2(CONCURRENT_PREFIX)`, StateDiagram.java:197-211).
    * Consumed only by `renderer.ts#localScopeName` to translate a RENDERED
    * bare `CONC<n>` pseudo-anchor path id (`*start*CONC<n>-to-X`) from this
    * port's own per-owner-local numbering to jar's diagram-global one --
@@ -463,7 +425,7 @@ export interface StateDiagramAST {
    * Populated once, at end-of-parse, by the projection (`state-ast-from-diagram.ts#regionNumbers`).
    * `undefined` for every hand-built AST literal predating this mission.
    * cms T3: projected from each region group's `CONC<n>` name, core `CucaDiagram#getUniqueSequence2` (`cpt2`).
-   * @see ~/git/plantuml/.../statediagram/StateDiagram.java:194-208
+   * @see ~/git/plantuml/.../statediagram/StateDiagram.java:197-211
    * @see plans/g4-state-svg/ledger.md (S14)
    */
   concurrentGlobalIds?: ReadonlyMap<string, number>;

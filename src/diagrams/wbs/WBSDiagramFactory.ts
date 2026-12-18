@@ -2,7 +2,7 @@ import { matchAnnotationCommand } from '../../core/annotations/index.js';
 import { isAssumeTransparent } from '../../core/assume-transparent.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import type { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { refuse, syntaxErrorMessageOf } from '../../core/parse-refusal.js';
+import { refuse, refusedAt, syntaxErrorMessageOf } from '../../core/parse-refusal.js';
 import type { ParseRefusal } from '../../core/parse-refusal.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
 import { Pragma } from '../../core/skin/Pragma.js';
@@ -197,11 +197,6 @@ function positionOf(source: UmlSource, i: number): number {
   return source.linePositions[i] ?? -1;
 }
 
-/** The DOCUMENT-relative line a refusal at interior index `i` names (see `MindMapDiagramFactory.ts#refusalLineOf`). */
-function refusalLineOf(source: UmlSource, i: number): number {
-  return source.linePositions?.[i] ?? i;
-}
-
 /**
  * `CommandSkinParam#executeArg`'s deprecation warnings, one per collected
  * `skinparam`, in source order.
@@ -235,9 +230,10 @@ function executeCommands(diagram: WBSDiagram, source: UmlSource, dispatch: Style
     }
 
     const outcome = dispatchWbsLine(diagram, lines, i);
-    if (outcome === null) return refuse('syntax', refusalLineOf(source, i), i, syntaxErrorMessageOf(lines[i]!));
+    if (outcome === null) return refuse('syntax', refusedAt(source, i), i, syntaxErrorMessageOf(lines[i]!));
     if (outcome.result.isOk() === false) {
-      return refuse('execution', refusalLineOf(source, i), i, outcome.result.getError(), outcome.result.getScore());
+      const { result, nextIndex } = outcome;
+      return refuse('execution', refusedAt(source, i, nextIndex - 1), i, result.getError(), result.getScore());
     }
     i = outcome.nextIndex;
   }

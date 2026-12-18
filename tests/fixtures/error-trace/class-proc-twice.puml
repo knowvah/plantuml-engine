@@ -1,0 +1,10 @@
+@startuml
+!procedure $p($x)
+class C1
+$x
+class C2
+!endprocedure
+$p("class C3")
+$p("[[bad")
+class C6
+@enduml

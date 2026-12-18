@@ -59,6 +59,7 @@
  * @see ~/git/plantuml/.../sequencediagram/SequenceDiagramFactory.java:111,129
  */
 
+import { refuseBadColor } from './sequence-refusal.js';
 import type { MessageEvent } from './ast.js';
 import type { ArrowConfiguration, ArrowPart } from './sequence-arrowhead.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
@@ -182,7 +183,7 @@ export function applyStyle(
     if (token === 'dashed' || token === 'dotted') result = { ...result, dashed: true };
     else if (token === 'hidden') result = { ...result, hidden: true };
     else if (!isKnownColorToken(s)) {
-      state.executionError = `Illegal sequence arrow style: ${s}`;
+      refuseBadColor(state);
       return config;
     } else result = { ...result, color: HColorSet.instance().getColor(s) };
   }

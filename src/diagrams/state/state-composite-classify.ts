@@ -24,7 +24,7 @@ import {
   noteFlatLinks,
   noteScopesOf,
 } from './state-composite-detect.js';
-import { concurrentRegionScopeId } from './state-parse-state.js';
+import { concurrentRegionScopeId } from './state-scopes.js';
 
 export type CompositeKind = 'leaf' | 'autonom' | 'cluster';
 

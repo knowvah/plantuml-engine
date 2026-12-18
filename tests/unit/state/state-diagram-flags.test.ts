@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
+import { Rankdir } from '../../../src/core/klimt/geom/Rankdir.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 
@@ -27,12 +28,12 @@ describe('hide/show empty description', () => {
 
   it('show empty description sets hideEmptyDescription=false', () => {
     const ast = parse('show empty description');
-    expect(ast.hideEmptyDescription).toBe(false);
+    expect(ast.diagram?.isHideEmptyDescriptionForState()).toBe(false);
   });
 
   it('a later show empty description overrides an earlier hide', () => {
     const ast = parse('hide empty description\nshow empty description');
-    expect(ast.hideEmptyDescription).toBe(false);
+    expect(ast.diagram?.isHideEmptyDescriptionForState()).toBe(false);
   });
 
   it('does not set the flag when absent from the source', () => {
@@ -55,7 +56,7 @@ describe('rankdir direction', () => {
 
   it('top to bottom direction sets rankdir=top-to-bottom', () => {
     const ast = parse('top to bottom direction');
-    expect(ast.rankdir).toBe('top-to-bottom');
+    expect(ast.diagram?.getSkinParam().getRankdir()).toBe(Rankdir.TOP_TO_BOTTOM);
   });
 
   it('does not set rankdir when absent from the source', () => {

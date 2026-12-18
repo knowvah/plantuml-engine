@@ -1,0 +1,6 @@
+@startuml
+state A
+state B
+note left of A $t1 <<foo>> #pink : hi
+hide $t1
+@enduml

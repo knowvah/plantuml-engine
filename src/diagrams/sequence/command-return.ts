@@ -6,6 +6,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/sequencediagram/command/CommandReturn.java
  */
 
+import { refuseBadColor } from './sequence-refusal.js';
 import type { MessageEvent, MessageExoEvent, MessageExoType } from './ast.js';
 import type { ArrowConfiguration } from './sequence-arrowhead.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
@@ -35,7 +36,7 @@ export const returnCommand: Command = {
     const styleBuilder = currentStyleBuilder(state.style); // `CommandReturn.java:129,132`
     const arrow = replyArrow(message1, match[2]);
     if (arrow === undefined) {
-      state.executionError = `No such color: ${match[2]!}`;
+      refuseBadColor(state);
       return;
     }
     // `new Message(..., location)` / `new MessageExo(..., location)` (`CommandReturn.java:134-138`).

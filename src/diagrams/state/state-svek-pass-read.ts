@@ -15,7 +15,7 @@ import type { SvekResult } from '../../core/svek/SvekResult.js';
 import type { Box } from './state-composite-frontier.js';
 import type { PassAccumulator } from './state-composite-pass.js';
 import type { DrawnClusterRect } from './state-composite-pass-types.js';
-import { scopeIdOf } from './state-parse-state.js';
+import { scopeIdOf } from './state-scopes.js';
 
 type LayoutEdge = DotLayoutResult['edges'][number];
 

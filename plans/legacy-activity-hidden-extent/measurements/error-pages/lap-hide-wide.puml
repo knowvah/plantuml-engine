@@ -1,0 +1,6 @@
+@startuml
+(*) --> "A"
+"A" --> "short"
+"A" --> "a much much much longer label here"
+hide "a much much much longer label here"
+@enduml

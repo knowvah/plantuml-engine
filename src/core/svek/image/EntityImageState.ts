@@ -35,8 +35,8 @@ import { getStyleState, getStyleStateDescription, getStyleStateName, STYLE } fro
 import { applyBack, applyFore, asPaintColor, entityGroup, inGroup } from './leaf-image-support.js';
 
 /** @see EntityImageState.java:58-59 */
-const MIN_WIDTH = 50;
-const MIN_HEIGHT = 50;
+export const MIN_WIDTH = 50;
+export const MIN_HEIGHT = 50;
 
 /** The OO symbol's two rings and their link. @see EntityImageState.java:71-74 */
 const SMALL_RADIUS = 3;

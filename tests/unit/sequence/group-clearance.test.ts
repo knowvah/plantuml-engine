@@ -17,6 +17,7 @@ import {
   type SpanConstraint,
 } from '../../../src/diagrams/sequence/sequence-layout-participant-constraints.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
+import { headWidthsOf } from '../../helpers/sequence-scan.js';
 import { sequenceSource } from '../../helpers/sequence-source.js';
 
 const measurer = new DeterministicMeasurer();
@@ -535,7 +536,13 @@ describe('footprints the participant row cannot reach (hand-back)', () => {
     const ast = astOrThrow(parseSequence(sequenceSource(lines)), 'sequence');
     const sorted = [...ast.participants].sort((a, b) => a.order - b.order);
     const out: SpanConstraint[] = [];
-    scanMessageLabels(ast.events, sorted, { measurer, levels: undefined, sprites: ast.sprites }, out);
+    scanMessageLabels(
+      ast.events,
+      sorted,
+      headWidthsOf(ast, sorted, measurer),
+      { measurer, levels: undefined, sprites: ast.sprites },
+      out,
+    );
     return out.map((c) => JSON.stringify(c)).sort();
   }
 
@@ -579,7 +586,13 @@ describe('a hand-built AST naming a participant the row never placed', () => {
     );
     const sorted = [...ast.participants].sort((x, y) => x.order - y.order);
     const out: SpanConstraint[] = [];
-    scanMessageLabels(ast.events, sorted, { measurer, levels: undefined, sprites: ast.sprites }, out);
+    scanMessageLabels(
+      ast.events,
+      sorted,
+      headWidthsOf(ast, sorted, measurer),
+      { measurer, levels: undefined, sprites: ast.sprites },
+      out,
+    );
     // Only the `a -> b` message's own span remains (CommunicationTile.java:404-427).
     expect(out.map((c) => [c.from, c.to])).toEqual([[0, 1]]);
   });
@@ -594,7 +607,13 @@ describe('a hand-built AST naming a participant the row never placed', () => {
     ast.events = ast.events.map((e) => (e.kind === 'message' && e.to === 'c' ? { ...e, to: 'Z' } : e));
     const sorted = [...ast.participants].sort((x, y) => x.order - y.order);
     const out: SpanConstraint[] = [];
-    scanMessageLabels(ast.events, sorted, { measurer, levels: undefined, sprites: ast.sprites }, out);
+    scanMessageLabels(
+      ast.events,
+      sorted,
+      headWidthsOf(ast, sorted, measurer),
+      { measurer, levels: undefined, sprites: ast.sprites },
+      out,
+    );
     expect(out.map((c) => [c.from, c.to])).toEqual([[0, 1]]);
   });
 });

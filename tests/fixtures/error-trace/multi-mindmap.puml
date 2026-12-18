@@ -1,0 +1,7 @@
+@startmindmap
+* a
+**[#nosuch]:foo
+bar;
+** c
+** d
+@endmindmap

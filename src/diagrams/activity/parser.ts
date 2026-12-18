@@ -16,7 +16,7 @@ import { internalSpriteStoreFrom } from '../../core/internal-sprite-store.js';
 import { internalEmojiStoreFrom } from '../../core/internal-emoji-store.js';
 import { createAnnotations } from '../../core/annotations/index.js';
 import { createSpriteRegistry } from '../../core/sprite-commands.js';
-import type { ParseRefusal } from '../../core/parse-refusal.js';
+import { refusedAt, type ParseRefusal } from '../../core/parse-refusal.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import type { ActivityDiagramAST } from './ast.js';
 import { parseNodes } from './node-dispatch.js';
@@ -121,7 +121,7 @@ export function parseActivity(block: UmlSource, options?: ParseOptions): Activit
   };
 
   const result = parseNodes(ctx, 0, []);
-  if (isRefusal(result)) return result;
+  if (isRefusal(result)) return sourceRefusal(block, joined.origin, result);
 
   return {
     nodes: result.nodes,
@@ -134,6 +134,17 @@ export function parseActivity(block: UmlSource, options?: ParseOptions): Activit
     // add4-T3b: `TextBlockExporter.Builder#styled` reads `diagram.getScale()`.
     ...(ctx.scale !== undefined ? { scale: ctx.scale } : {}),
   };
+}
+
+/**
+ * A refusal at a line of `ctx.lines`, at its place in the block. A line joined from several was read whole by the
+ * command that failed on it, so the trace ends on its last part; when no command took it, on its first
+ * (`PSystemCommandFactory.java:205-211,218-227`).
+ */
+function sourceRefusal(block: UmlSource, origin: readonly number[], refusal: ParseRefusal): ParseRefusal {
+  const first = origin[refusal.line]!;
+  const last = (origin[refusal.line + 1] ?? block.lines.length) - 1;
+  return { ...refusal, ...refusedAt(block, first, refusal.kind === 'syntax' ? first : last) };
 }
 
 /** `byLane` as an AST record. It has no prototype, because layout reads it by lane name, and a lane may be called

@@ -24,6 +24,7 @@ import { upstreamTypeOf } from './block-extractor.js';
 import type { ParseRefusal } from './parse-refusal.js';
 import { mergeRefusals, NULL_SYSTEM, parseRefusalOf } from './parse-refusal.js';
 import type { SkinCut } from './skin-command.js';
+import { withoutFailingSheets } from './style-command.js';
 import { DEFAULT_SECURITY_PROFILE, type SecurityProfile } from './security/SecurityProfile.js';
 import { rect, text } from './svg.js';
 import type { Theme } from './theme.js';
@@ -139,13 +140,16 @@ export class DiagramRegistry {
     emptySource = false,
   ): Resolution {
     const attempts: Attempt[] = [];
-    const cuts: readonly SkinCut[] = cut === undefined ? [] : Array.isArray(cut) ? cut : [cut as SkinCut];
+    const cuts = cutsOf(cut);
     const profile = options?.securityProfile ?? DEFAULT_SECURITY_PROFILE;
+    // Code review: every failing `<style>` sheet goes, also for an engine no sheet cuts that stops at a later `skin`
+    // line. Revisit if that pair (a bad sheet, then a failing `skin` line) is checked against the jar there.
+    const replayable = cuts.length === 0 ? source : withoutFailingSheets(source);
     for (const plugin of this.plugins) {
       if (!isRegisteredUnder(plugin, profile)) continue;
       if (!isCandidate(plugin, source) || (emptySource && testsEmpty(plugin))) continue;
       const own = cuts.find((c) => c.commandFactoryOnly !== true || testsEmpty(plugin));
-      const parsed = own === undefined ? source : truncated(source, own.index);
+      const parsed = own === undefined ? source : truncated(replayable, own.index);
       const outcome = attempt(plugin, parsed, options, own);
       if (outcome.refusal === undefined) return { plugin, ast: outcome.ast };
       attempts.push({ plugin, refusal: outcome.refusal });
@@ -205,12 +209,18 @@ function answersNull(plugin: DiagramPlugin, source: UmlSource): boolean {
 /** `PSystemFactory` itself: no base class, so no empty test. */
 const BARE_FACTORY: PSystemFactoryBase = 'PSystemFactory';
 
+function cutsOf(cut: SkinCut | readonly SkinCut[] | undefined): readonly SkinCut[] {
+  if (cut === undefined) return [];
+  return Array.isArray(cut) ? (cut as readonly SkinCut[]) : [cut as SkinCut];
+}
+
 /** `source` with only its first `count` body lines. */
 function truncated(source: UmlSource, count: number): UmlSource {
   return {
     ...source,
     lines: source.lines.slice(0, count),
     ...(source.linePositions === undefined ? {} : { linePositions: source.linePositions.slice(0, count) }),
+    ...(source.traceIndexes === undefined ? {} : { traceIndexes: source.traceIndexes.slice(0, count) }),
   };
 }
 

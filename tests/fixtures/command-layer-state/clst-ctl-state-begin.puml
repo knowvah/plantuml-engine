@@ -1,0 +1,5 @@
+@startuml
+state A begin
+state B
+end state
+@enduml

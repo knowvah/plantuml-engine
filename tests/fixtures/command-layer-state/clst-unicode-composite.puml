@@ -1,0 +1,6 @@
+@startuml
+state été {
+state intérieur
+}
+[*] --> été
+@enduml

@@ -1,0 +1,6 @@
+@startuml
+!include <cloudinsight/java.puml>
+A -> B : one
+!assert 1 == 2 : "boom"
+A -> B : two
+@enduml

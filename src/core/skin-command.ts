@@ -58,9 +58,11 @@ export interface SkinCut {
   readonly commandFactoryOnly?: true;
 }
 
-/** Body lines whose document position precedes `position`. */
-export function linesBefore(source: UmlSource, position: number): number {
-  const positions = source.linePositions;
+/** Body lines the interpreter put before the hoisted command at `position`: by its place in the block's list when the
+ *  source carries one, else by document position. */
+export function linesBefore(source: UmlSource, position: number, traceIndex?: number): number {
+  const { traceIndexes, linePositions: positions } = source;
+  if (traceIndexes !== undefined && traceIndex !== undefined) return traceIndexes.filter((i) => i < traceIndex).length;
   if (positions === undefined) return 0;
   let count = 0;
   while (count < positions.length && (positions[count] ?? Infinity) < position) count++;
@@ -90,9 +92,7 @@ export function skinCutOf(
   const failing = firstFailing(preprocessed.skinDirectives ?? []);
   if (failing === undefined) return undefined;
   const position = failing.directive.position ?? 0;
-  const index = linesBefore(source, position);
-  // `consumed` is the line's position, as every engine's execution refusal reports it (`it.getTrace()` counts the
-  // start line and the failing command, `PSystemCommandFactory.java:180-186`), so a candidate that parsed the lines
-  // before the cut outranks one that refused earlier (`PSystemErrorUtils.java:140-147`).
-  return { index, refusal: refuse('execution', position, position, failing.message) };
+  const { traceIndex } = failing.directive;
+  const index = linesBefore(source, position, traceIndex);
+  return { index, refusal: refuse('execution', { line: position, traceIndex }, position, failing.message) };
 }

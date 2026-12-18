@@ -1,0 +1,5 @@
+@startuml
+state abc
+state xyz
+hide a.c*
+@enduml

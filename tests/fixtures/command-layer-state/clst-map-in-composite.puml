@@ -1,0 +1,10 @@
+@startuml
+state C {
+state A
+map M {
+a => b
+c => d
+}
+A --> M
+}
+@enduml

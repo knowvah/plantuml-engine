@@ -1,0 +1,8 @@
+@startuml
+class A
+foo bar baz
+{
+class C
+}
+class B
+@enduml

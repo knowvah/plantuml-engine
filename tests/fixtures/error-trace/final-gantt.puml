@@ -1,0 +1,5 @@
+@startgantt
+[A] requires 8000 days
+[B] requires 2 days
+[C] requires 2 days
+@endgantt

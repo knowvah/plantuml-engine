@@ -1,0 +1,6 @@
+@startuml
+state A {
+state B
+}
+url for A is [[http://x.com]]
+@enduml

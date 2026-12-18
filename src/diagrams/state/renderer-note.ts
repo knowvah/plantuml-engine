@@ -62,10 +62,6 @@
  * `AtomTable#drawU`'s bordered grid (`StateTextLine`'s `{text,width}` shape
  * has no room for either without a `state-geo-types.ts` change; named,
  * deferred gap, `state-note-layout.ts#buildRenderLines`'s own doc comment).
- *
- * NOT built this iteration (queued in full, `plans/g4-state-svg/ledger.md`
- * S10): `#color` overrides on notes (the grammar's own `NOTE_COLOR` capture
- * group is non-capturing today, `state-notes.ts`'s own doc comment).
  */
 import type { Paint } from '../../core/paint.js';
 import { lineTo, moveTo } from '../../core/svg-path-builder.js';

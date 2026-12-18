@@ -21,9 +21,8 @@
  * `this.diagram.getLinks()` unconditionally, and a note-to-host `Link` is one
  * of them: `classifyDiagram` takes the notes (dss T3f).
  *
- * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java
- *      (leaf + Link creation: dashed decor, `LinkArg.noDisplay`, no arrowheads)
- * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java (freestanding)
+ * The leaf and its link (dashed, `LinkArg.noDisplay`, no arrowheads) are made by core `CommandFactoryNoteOnEntity`.
+ * A freestanding one is made by core `CommandFactoryNote`.
  */
 
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
@@ -41,7 +40,6 @@ import { type PureNoteTextDim } from '../../core/svek/image/EntityImageNoteLink.
 // (`state-sizing-creole.ts#toStyledLine`'s own doc comment).
 import { stateCreoleBlock, type StateStyledTextLine } from './state-sizing-creole.js';
 import type { StateUrl } from './state-geo-types.js';
-import { stateUrlOf } from './state-url.js';
 import { noteStripesOf, type NoteStripeCtx, type StateNoteStripes } from './state-note-stripes.js';
 
 /**
@@ -290,7 +288,7 @@ function measureAllNotes(
   const measurements = new Map<string, NoteMeasurement>();
   for (const note of notes) {
     const m = measureNote(note.text, theme, measurer);
-    const url = stateUrlOf(note, theme);
+    const url = note.link;
     measurements.set(note.id, url === undefined ? m : { ...m, url });
   }
   return measurements;

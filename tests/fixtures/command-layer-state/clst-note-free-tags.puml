@@ -1,0 +1,4 @@
+@startuml
+state A
+note "x" as N $t1 <<foo>> #pink
+@enduml

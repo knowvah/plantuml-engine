@@ -23,6 +23,7 @@ import type { ArrowConfiguration, ArrowHeadKind } from './sequence-arrowhead.js'
 import type { Command as CoreCommand } from '../../core/command/Command.js';
 import type { ParticipantUrl } from './sequence-participant-declaration.js';
 import { createUid, type LifeState } from './sequence-life-state.js';
+import type { PendingBlock } from './sequence-refusal.js';
 import { createAnnotations } from '../../core/annotations/index.js';
 import { createSpriteRegistry } from '../../core/sprite-commands.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
@@ -40,12 +41,10 @@ export interface ParseState {
   /** Participant id → index in ast.participants */
   participantIndex: Map<string, number>;
   /** When inside a multi-line note, accumulate here. */
-  pendingNote: NoteEvent | null;
-  /** When inside a multi-line `ref over ... / end ref` block (T13,
-   *  `CommandReferenceMultilinesOverSeveral`), accumulate its text here —
-   *  same shape as `pendingNote`, kept separate because a `ref`'s body text
-   *  becomes a `FrameEvent.label`, not a `NoteEvent.text`. */
-  pendingRef: FrameEvent | null;
+  pendingNote: (NoteEvent & PendingBlock) | null;
+  /** When inside a multi-line `ref over ... / end ref` block (T13, `CommandReferenceMultilinesOverSeveral`), its text --
+   *  apart from `pendingNote`, because it becomes a `FrameEvent.label`, not a `NoteEvent.text`. */
+  pendingRef: (FrameEvent & PendingBlock) | null;
   /** The latest arrow's endpoints -- read by `endCommand`'s note anchor. */
   lastMessageFrom: string | null;
   lastMessageTo: string | null;

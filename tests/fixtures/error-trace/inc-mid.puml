@@ -1,0 +1,6 @@
+@startuml
+A -> B : zero
+!include frag.iuml
+A -> B : five
+A -> B : six
+@enduml

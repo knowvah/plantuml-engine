@@ -1,0 +1,1097 @@
+diff --git a/src/core/BlockUmlBuilder.ts b/src/core/BlockUmlBuilder.ts
+index e2bc9b7c6..f465150d9 100644
+--- a/src/core/BlockUmlBuilder.ts
++++ b/src/core/BlockUmlBuilder.ts
+@@ -51,7 +51,8 @@ import { readLines } from './tim/ReadLineReader.js';
+ import { mergeEndingBackslashLines } from './tim/ReadFilterMergeLines.js';
+ import { javaTrim } from './java-number-format.js';
+ import { StringLocated } from './tim/StringLocated.js';
+-import { umlSourceSeedLines } from './uml-source-lines.js';
++import { foldStdlibSprites } from './tim/stdlib-sprite-compile.js';
++import { umlSourceOfData, umlSourceSeedLines } from './uml-source-lines.js';
+ 
+ /** The `@start<suffix>` word, lowercased -- `uml`, `json`, `mindmap`, ... */
+ function startSuffix(line: string): string {
+@@ -108,6 +109,7 @@ export interface BlockUmlOk extends BlockUmlBase {
+    * `@end` included. See `uml-source-lines.ts#umlSourceSeedLines`.
+    */
+   readonly seedSource: readonly string[];
++  readonly umlSource: readonly StringLocated[];
+ }
+ 
+ /** A block whose interpretation failed -- upstream's `preprocessorError` flag. */
+@@ -319,13 +321,16 @@ export function buildBlockUml(raw: RawBlock, options?: PreprocessOptions): Block
+   const outcome = preprocessLinesOrError(raw.lines, undefined, { ...options, yamlHeader: raw.yamlHeader });
+   if (!outcome.ok) return { ok: false, suffix: raw.suffix, rawSource: raw.lines, failure: outcome.failure };
+ 
++  const uml = umlSourceOfData(outcome.result.expanded ?? [], foldStdlibSprites);
+   const interior = interiorOf(outcome.result.lines, outcome.result.linePositions);
++  const idx = interiorOf(outcome.result.lines, (outcome.result.keptIndexes ?? []).map((i) => uml.indexOf[i]!)).positions;
+   return {
+     ok: true,
+     suffix: raw.suffix,
+     rawSource: raw.lines,
+-    source: finalizeBlock(raw.suffix, interior.lines, interior.positions),
++    source: { ...finalizeBlock(raw.suffix, interior.lines, interior.positions), traceIndexes: finalizeBlock(raw.suffix, interior.lines, idx).linePositions as number[] },
+     preprocessed: outcome.result,
++    umlSource: uml.lines,
+     seedSource: umlSourceSeedLines(outcome.result.dataLines ?? outcome.result.lines),
+   };
+ }
+diff --git a/src/core/block-extractor.ts b/src/core/block-extractor.ts
+index c133d6187..9a7eb2d38 100644
+--- a/src/core/block-extractor.ts
++++ b/src/core/block-extractor.ts
+@@ -87,6 +87,7 @@ export interface UmlSource {
+    * the same as an `undefined` position (no `codeLine` to emit).
+    */
+   readonly linePositions?: readonly (number | undefined)[];
++  readonly traceIndexes?: readonly number[];
+   /**
+    * G2 N39: parallel to {@link rawStyles} -- see `preprocessor.ts
+    * #PreprocessorResult.stylePositions`'s doc comment. Absent for a
+diff --git a/src/core/command/PSystemBasicFactory.ts b/src/core/command/PSystemBasicFactory.ts
+index 8adbdffdb..c220e0124 100644
+--- a/src/core/command/PSystemBasicFactory.ts
++++ b/src/core/command/PSystemBasicFactory.ts
+@@ -148,11 +148,11 @@ export function createSystem<P>(
+     first = false;
+     if (isEndDirective(s.text)) {
+       if (lines.length === EMPTY_SOURCE_LINE_COUNT && !isStartDef(lines))
+-        return refuse('syntax', documentLineOf(source, all, s.k), i, EMPTY_DESCRIPTION);
++        return refuse('syntax', { line: documentLineOf(source, all, s.k), traceIndex: i, noiseFree: true }, i, EMPTY_DESCRIPTION);
+       return system;
+     }
+     const next = factory.executeLine(source, system, s.text, preprocessing);
+-    if (next === undefined) return refuse('syntax', documentLineOf(source, all, s.k), i, SYNTAX_ERROR);
++    if (next === undefined) return refuse('syntax', { line: documentLineOf(source, all, s.k), traceIndex: i, noiseFree: true }, i, SYNTAX_ERROR);
+     system = next;
+   }
+   return system;
+diff --git a/src/core/command/PSystemSingleLineFactory.ts b/src/core/command/PSystemSingleLineFactory.ts
+index 24bb53634..6f868e91f 100644
+--- a/src/core/command/PSystemSingleLineFactory.ts
++++ b/src/core/command/PSystemSingleLineFactory.ts
+@@ -150,7 +150,7 @@ function documentLineOf(source: UmlSource, all: readonly string[], k: number): n
+ /** `buildEmptyError(source, location, it.getTrace(), ...)`, `traceSize` lines read.
+  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemAbstractFactory.java:59-65 */
+ function emptyError(source: UmlSource, all: readonly string[], at: Located, traceSize: number): ParseRefusal {
+-  return refuse('syntax', documentLineOf(source, all, at.k), traceSize - 1, EMPTY_DESCRIPTION);
++  return refuse('syntax', { line: documentLineOf(source, all, at.k), traceIndex: traceSize - 1, noiseFree: true }, traceSize - 1, EMPTY_DESCRIPTION);
+ }
+ 
+ /**
+@@ -168,7 +168,7 @@ function createSystem<D>(spec: SingleLineSpec<D>, source: UmlSource, options?: P
+   const s = lines[1]!;
+   if (isEndDirective(s.text)) return emptyError(source, all, s, 2);
+   const sys = spec.executeLine(source, trin(s.text), new PreprocessingArtifact(), options);
+-  if (sys === undefined) return refuse('syntax', documentLineOf(source, all, s.k), 1, SYNTAX_ERROR);
++  if (sys === undefined) return refuse('syntax', { line: documentLineOf(source, all, s.k), traceIndex: 1, noiseFree: true }, 1, SYNTAX_ERROR);
+   return sys;
+ }
+ 
+diff --git a/src/core/dispatcher.ts b/src/core/dispatcher.ts
+index bcc0f2cbb..b5e6e7508 100644
+--- a/src/core/dispatcher.ts
++++ b/src/core/dispatcher.ts
+@@ -211,6 +211,7 @@ function truncated(source: UmlSource, count: number): UmlSource {
+     ...source,
+     lines: source.lines.slice(0, count),
+     ...(source.linePositions === undefined ? {} : { linePositions: source.linePositions.slice(0, count) }),
++    ...(source.traceIndexes === undefined ? {} : { traceIndexes: source.traceIndexes.slice(0, count) }),
+   };
+ }
+ 
+diff --git a/src/core/error/error-diagrams.ts b/src/core/error/error-diagrams.ts
+index f7f1ac186..570ba1e44 100644
+--- a/src/core/error/error-diagrams.ts
++++ b/src/core/error/error-diagrams.ts
+@@ -16,7 +16,7 @@
+  * None of these are exported from `src/index.ts`; they are internal to the
+  * render pipeline, so the move changes no public surface.
+  */
+-import type { PreprocessorFailure } from '../preprocessor.js';
++import { documentPositions, type PreprocessorFailure } from '../preprocessor.js';
+ import type { BlockUmlOk } from '../BlockUmlBuilder.js';
+ import { upstreamTypeOf, type DiagramType } from '../block-extractor.js';
+ import { DiagramType as UpstreamDiagramType, findStartTypes, humanReadableName } from '../diagram-type-set.js';
+@@ -27,6 +27,7 @@ import { readLines } from '../tim/ReadLineReader.js';
+ import { getDefaultMeasurer } from '../render-options.js';
+ import type { RenderOptions } from '../render-options.js';
+ import { sourceDescriptionOf } from '../internal-render-options.js';
++import { foldStdlibSprites } from '../tim/stdlib-sprite-compile.js';
+ import { ErrorUml } from './ErrorUml.js';
+ import { PSystemErrorEmpty } from './PSystemErrorEmpty.js';
+ import { PSystemErrorPreprocessor } from './PSystemErrorPreprocessor.js';
+@@ -57,7 +58,7 @@ function errorMeasurer(options?: RenderOptions): StringMeasurer {
+  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/BlockUml.java:195-196
+  */
+ export function preprocessorErrorSvg(failure: PreprocessorFailure, options?: RenderOptions): string {
+-  const system = new PSystemErrorPreprocessor(preprocessorUmlSource(failure.data), failure.trace);
++  const system = new PSystemErrorPreprocessor(preprocessorUmlSource(failure.data), foldStdlibSprites(failure.trace));
+   return renderPSystemError(system, errorMeasurer(options));
+ }
+ 
+@@ -102,6 +103,8 @@ export class DiagramRefusal extends Error {
+     message: string,
+     readonly line: number | undefined,
+     readonly assumedDiagramType: string | undefined,
++    readonly traceIndex?: number | undefined,
++    readonly noiseFree?: boolean | undefined,
+   ) {
+     super(message);
+     this.name = 'DiagramRefusal';
+@@ -122,6 +125,19 @@ function refusedIndex(trace: readonly StringLocated[], refusalLine: number | und
+   return found === -1 ? trace.length - 1 : found;
+ }
+ 
++export const ambiguous: { n: number } = { n: 0 };
++export function blockErrorSvg(block: BlockUmlOk, err: unknown, options?: RenderOptions): string {
++  const refusal0 = err instanceof DiagramRefusal ? err : undefined;
++  let trace = block.umlSource;
++  if (refusal0?.noiseFree) { let c = 1; while (c < trace.length && (trace[c]!.getString() === '' || /^\s*(skinparam|skinparamlocked|!pragma)\s/.test(trace[c]!.getString()))) c++; trace = [trace[0]!, ...trace.slice(c)]; }
++  const refusal = err instanceof DiagramRefusal ? err : undefined;
++  const pos = documentPositions(trace);
++  const hits = refusal?.line === undefined ? [] : pos.flatMap((p, i) => (p === refusal.line ? [i] : []));
++  ambiguous.n = hits.length;
++  const at = refusal?.traceIndex !== undefined ? refusal.traceIndex : hits.length === 0 ? trace.length - 1 : hits[process.env['LAST'] ? hits.length - 1 : 0]!;
++  const error = new ErrorUml('EXECUTION_ERROR', errorMessage(err), 0, trace[at], refusal?.assumedDiagramType);
++  return renderPSystemError(new PSystemErrorV2(trace, trace.slice(0, at + 1), error, err), errorMeasurer(options));
++}
+ export function errorSvg(source: string, err: unknown, options?: RenderOptions): string {
+   // The last-resort handler: it runs on input already known to be broken -- up
+   // to and including a caller who passed something that is not a string at all
+@@ -207,7 +223,7 @@ export function noValidStartSvg(unclosedDiagramType: string | undefined, options
+  * @see ~/git/plantuml/.../command/PSystemAbstractFactory.java#buildEmptyError
+  */
+ export function emptySvg(block: BlockUmlOk, options?: RenderOptions): string {
+-  const startLine = block.rawSource[0]!;
++  const startLine = block.umlSource[0]!;
+   // `getDiagramType()`'s human-readable name, not this port's routing key (`chen` prints `chen_eer`,
+   // `packetdiag` prints `packet`). @see PSystemAbstractFactory.java:59-65, DiagramType.java:298-302
+   const assumed =
+@@ -215,8 +231,8 @@ export function emptySvg(block: BlockUmlOk, options?: RenderOptions): string {
+   const error = new ErrorUml('SYNTAX_ERROR', EMPTY_DESCRIPTION, 0, startLine, assumed);
+   // The trace is the start line and the line after it: `if (it.hasNext()) it.next();` before
+   // `buildEmptyError(source, startLine, it.getTrace(), ...)`. @see PSystemCommandFactory.java:117-121
+-  const trace = block.rawSource.slice(0, EMPTY_TRACE_LINES);
+-  const system = new PSystemErrorEmpty(block.rawSource, trace, error);
++  const trace = block.umlSource.slice(0, EMPTY_TRACE_LINES);
++  const system = new PSystemErrorEmpty(block.umlSource, trace, error);
+   return renderPSystemError(system, errorMeasurer(options));
+ }
+ 
+diff --git a/src/core/klimt/sprite/ListSpriteDiagramFactory.ts b/src/core/klimt/sprite/ListSpriteDiagramFactory.ts
+index 7b0736d88..2c9623593 100644
+--- a/src/core/klimt/sprite/ListSpriteDiagramFactory.ts
++++ b/src/core/klimt/sprite/ListSpriteDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../../core/parse-refusal.js';
+ /**
+  * `ListSpriteDiagramFactory`: `CommonCommands.addCommonCommands1`, `addCommonCommands2` and `addCommonScaleCommands`
+  * (the last two add nothing the first did not, `listsprite-common-commands.ts`), then `CommandListSprite`, and
+@@ -124,8 +125,8 @@ export function initCommandsList(): readonly ListSpriteCommand[] {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** The `LineLocation` of source line `i`. */
+diff --git a/src/core/parse-refusal.ts b/src/core/parse-refusal.ts
+index 58c22c280..d184f3072 100644
+--- a/src/core/parse-refusal.ts
++++ b/src/core/parse-refusal.ts
+@@ -66,6 +66,10 @@ export function syntaxErrorMessageOf(text: string): string {
+   return getSyntaxErrorMessage(new StringLocated(text, undefined));
+ }
+ 
++export interface RefusedLine { readonly line: number; readonly traceIndex?: number | undefined; readonly noiseFree?: boolean | undefined }
++export function refusedLineOf(source: { linePositions?: readonly (number | undefined)[]; traceIndexes?: readonly number[] }, i: number): RefusedLine {
++  return { line: source.linePositions?.[i] ?? i, traceIndex: source.traceIndexes?.[i] };
++}
+ /** The four refusal points ported off `PSystemCommandFactory`; see file header. */
+ export type ParseRefusalKind = 'syntax' | 'execution' | 'incomplete' | 'final';
+ 
+@@ -80,6 +84,8 @@ export interface ParseRefusal {
+   readonly kind: ParseRefusalKind;
+   /** 0-based index of the offending line. */
+   readonly line: number;
++  readonly traceIndex?: number | undefined;
++  readonly noiseFree?: boolean | undefined;
+   /** Lines successfully consumed before the failure (upstream's `trace.size()`). */
+   readonly consumed: number;
+   readonly message: string;
+@@ -95,12 +101,13 @@ export interface ParseRefusal {
+  */
+ export function refuse(
+   kind: ParseRefusalKind,
+-  line: number,
++  at: number | RefusedLine,
+   consumed: number,
+   message: string,
+   commandScore = 0,
+ ): ParseRefusal {
+-  return { refused: true, kind, line, consumed, message, commandScore };
++  const r: RefusedLine = typeof at === 'number' ? { line: at } : at;
++  return { refused: true, kind, ...r, consumed, message, commandScore };
+ }
+ 
+ /**
+@@ -122,7 +129,7 @@ export const NULL_SYSTEM: ParseRefusal = refuse('incomplete', 0, 0, '', Number.N
+  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/error/PSystemError.java:382-384
+  */
+ export function refusalScore(r: ParseRefusal): number {
+-  return r.consumed * 10 + r.commandScore;
++  return (r.traceIndex === undefined ? r.consumed : r.traceIndex + 1) * 10 + r.commandScore;
+ }
+ 
+ /**
+diff --git a/src/core/preprocessor-collector.ts b/src/core/preprocessor-collector.ts
+index 8c240f183..fcf93a473 100644
+--- a/src/core/preprocessor-collector.ts
++++ b/src/core/preprocessor-collector.ts
+@@ -422,11 +422,12 @@ export class StyleAndSkinparamCollector {
+ export function collectStylesAndSkinparams(
+   data: readonly StringLocated[],
+   positions: readonly (number | undefined)[],
+-): { readonly collector: StyleAndSkinparamCollector; readonly kept: StringLocated[] } {
++): { readonly collector: StyleAndSkinparamCollector; readonly kept: StringLocated[]; readonly keptIndexes: number[] } {
++  const run = (c: StyleAndSkinparamCollector) => { const keptIndexes: number[] = []; const kept = data.filter((line, i) => { const k = !c.accept(line, positions[i]); if (k) keptIndexes.push(i); return k; }); return { collector: c, kept, keptIndexes }; };
+   const first = new StyleAndSkinparamCollector();
+-  const kept = data.filter((line, i) => !first.accept(line, positions[i]));
++  const one = run(first);
+   const unclosed = first.unclosedStyleOpening();
+-  if (unclosed === undefined) return { collector: first, kept };
++  if (unclosed === undefined) return one;
+   const second = new StyleAndSkinparamCollector(unclosed);
+-  return { collector: second, kept: data.filter((line, i) => !second.accept(line, positions[i])) };
++  return run(second);
+ }
+diff --git a/src/core/preprocessor.ts b/src/core/preprocessor.ts
+index cfedfe208..457b3d167 100644
+--- a/src/core/preprocessor.ts
++++ b/src/core/preprocessor.ts
+@@ -120,6 +120,9 @@ export interface PreprocessorResult {
+    * result.
+    */
+   readonly dataLines?: readonly string[];
++  readonly data?: readonly StringLocated[];
++  readonly expanded?: readonly StringLocated[];
++  readonly keptIndexes?: readonly number[];
+   /**
+    * cdd4-T7b: where each `skinparam` key's last assignment and each `<style>`
+    * block ({@link styles}, parallel) fell on ONE declaration counter -- see
+@@ -441,12 +444,15 @@ export function preprocessLinesOrError(
+ function resultOf(context: TContext): PreprocessorResult {
+   const data = mutateExpands1(context.getResultList());
+   const positions = documentPositions(data);
+-  const { collector, kept } = collectStylesAndSkinparams(data, positions);
++  const { collector, kept, keptIndexes } = collectStylesAndSkinparams(data, positions);
+   const flattened = flatten(kept);
+   return {
+     lines: flattened.lines,
+     linePositions: flattened.positions,
+-    dataLines: foldStdlibSprites(context.getResultList()),
++    dataLines: foldStdlibSprites(context.getResultList()).map((s) => s.getString()),
++    data: foldStdlibSprites(data),
++    expanded: data,
++    keptIndexes,
+     theme: context.getThemeName() ?? null,
+     skin: collector.skin,
+     skinDirectives: collector.skinDirectives,
+@@ -478,7 +484,7 @@ function rootLocation(line: StringLocated): LineLocation | undefined {
+  * is the directive's place in execution order, which is what a `<style>`
+  * block's `stylePositions` entry is compared against (G2 N39).
+  */
+-function documentPositions(lines: readonly StringLocated[]): (number | undefined)[] {
++export function documentPositions(lines: readonly StringLocated[]): (number | undefined)[] {
+   const document = lines[0] === undefined ? undefined : rootLocation(lines[0])?.getDescription();
+   let last: number | undefined;
+   return lines.map((line) => {
+diff --git a/src/core/skin-command.ts b/src/core/skin-command.ts
+index 75dd94e0b..78f632c6d 100644
+--- a/src/core/skin-command.ts
++++ b/src/core/skin-command.ts
+@@ -94,5 +94,5 @@ export function skinCutOf(
+   // `consumed` is the line's position, as every engine's execution refusal reports it (`it.getTrace()` counts the
+   // start line and the failing command, `PSystemCommandFactory.java:180-186`), so a candidate that parsed the lines
+   // before the cut outranks one that refused earlier (`PSystemErrorUtils.java:140-147`).
+-  return { index, refusal: refuse('execution', position, position, failing.message) };
++  return { index, refusal: refuse('execution', { line: position, traceIndex: source.seedSourceLines?.findIndex((l) => l.trim() === `skin ${failing.directive.name}`) }, position, failing.message) };
+ }
+diff --git a/src/core/style-command.ts b/src/core/style-command.ts
+index 525ce27fa..95312420e 100644
+--- a/src/core/style-command.ts
++++ b/src/core/style-command.ts
+@@ -80,7 +80,7 @@ export function styleCutOf(
+     const opening = preprocessed.stylePositions[i] ?? 0;
+     const faulty = failure.sheetLine < 0 ? undefined : preprocessed.styleLinePositions?.[i]?.[failure.sheetLine];
+     const index = linesBefore(source, opening);
+-    return { index, refusal: refuse('execution', faulty ?? opening, index, failure.message), commandFactoryOnly: true };
++    return { index, refusal: refuse('execution', { line: faulty ?? opening, traceIndex: (() => { const ls = source.seedSourceLines ?? []; let n = -1; const o = ls.findIndex((l) => /^\s*<style/.test(l) && ++n === i); return o < 0 ? undefined : o + (failure.sheetLine < 0 ? 0 : failure.sheetLine + 1); })() }, index, failure.message), commandFactoryOnly: true };
+   }
+   return undefined;
+ }
+diff --git a/src/core/tim/stdlib-sprite-compile.ts b/src/core/tim/stdlib-sprite-compile.ts
+index 0283c0137..af02f76da 100644
+--- a/src/core/tim/stdlib-sprite-compile.ts
++++ b/src/core/tim/stdlib-sprite-compile.ts
+@@ -25,7 +25,7 @@
+ 
+ import type { LineLocation } from './LineLocation.js';
+ import { splitStdlibPath } from './stdlib-path.js';
+-import type { StringLocated } from './StringLocated.js';
++import { StringLocated } from './StringLocated.js';
+ 
+ /**
+  * How a raw stdlib line takes part in a compiled sprite. `variables` heads an SVG sprite a procedure builds
+@@ -152,20 +152,21 @@ export function markStdlibSprites(lines: readonly StringLocated[], fullname: str
+  * marked continuations gone, or joined to a head with variables.
+  * @see SpmBuilder#readMultilineSvg
+  */
+-export function foldStdlibSprites(lines: readonly StringLocated[]): string[] {
+-  const data: string[] = [];
++export function foldStdlibSprites(lines: readonly StringLocated[]): StringLocated[] {
++  const data: StringLocated[] = [];
++  const at = (s: string, l: StringLocated): StringLocated => s === l.getString() ? l : new StringLocated(s, l.getLocation(), undefined, l.getPreprocessorError());
+   let joining = false;
+   for (const line of lines) {
+     const location = line.getLocation();
+     const mark = location === undefined ? undefined : SPRITE_MARKS.get(location);
+     if (mark?.shape === 'continuation') {
+-      if (joining) data[data.length - 1] += line.getString().trim();
++      if (joining) data[data.length - 1] = at(data[data.length - 1]!.getString() + line.getString().trim(), data[data.length - 1]!);
+       continue;
+     }
+     joining = mark?.shape === 'variables';
+-    if (mark === undefined) data.push(line.getString());
+-    else if (mark.shape === 'variables') data.push(line.getString().trim());
+-    else data.push(compileStdlibSpriteLine(line.getString(), mark.shape, mark.lib, mark.path));
++    if (mark === undefined) data.push(line);
++    else if (mark.shape === 'variables') data.push(at(line.getString().trim(), line));
++    else data.push(at(compileStdlibSpriteLine(line.getString(), mark.shape, mark.lib, mark.path), line));
+   }
+   return data;
+ }
+diff --git a/src/core/uml-source-lines.ts b/src/core/uml-source-lines.ts
+index 14d6f74cd..19ef74546 100644
+--- a/src/core/uml-source-lines.ts
++++ b/src/core/uml-source-lines.ts
+@@ -22,6 +22,7 @@
+  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java
+  */
+ 
++import { StringLocated } from './tim/StringLocated.js';
+ import { DiagramType, findStartTypes } from './diagram-type-set.js';
+ import { BLOCK_E1_BREAKLINE } from './tim/builtin/jaws-constants.js';
+ import { endsWithBackslash } from './tim/ReadFilterMergeLines.js';
+@@ -120,3 +121,24 @@ export function umlSourceSeedLines(timResult: readonly string[]): string[] {
+   const checkEndingBackslash = first !== undefined && findStartTypes(first).has(DiagramType.SEQUENCE);
+   return loadInternal(data, checkEndingBackslash).map(patchBase64Line);
+ }
++
++export function umlSourceOfData(data: readonly StringLocated[], fold: (l: readonly StringLocated[]) => StringLocated[]): { lines: StringLocated[]; indexOf: number[] } {
++  const indexOf: number[] = [];
++  const first = data[0]?.getString();
++  const check = first !== undefined && findStartTypes(first).has(DiagramType.SEQUENCE);
++  const folded = fold(data); // prototype: prefix lengths give origins
++  const lines: StringLocated[] = []; let pending = '';
++  const foldedIdx: number[] = [];
++  for (const sl of folded) {
++    const s = sl.getString();
++    foldedIdx.push(lines.length);
++    if (check && endsWithBackslash(s)) pending += s.substring(0, s.length - 1);
++    else { lines.push(pending === '' && patchBase64Line(s) === s ? sl : new StringLocated(patchBase64Line(pending + s), sl.getLocation())); pending = ''; }
++  }
++  if (folded.length === data.length) data.forEach((_, i) => indexOf.push(foldedIdx[i]!));
++  else for (let i = 0, n = 0; i < data.length; i++) { // continuation lines share the head's index
++    if (n < folded.length && folded[n]!.getLocation() === data[i]!.getLocation()) n++;
++    indexOf.push(foldedIdx[Math.max(0, n - 1)]!);
++  }
++  return { lines, indexOf };
++}
+diff --git a/src/diagrams/activity-legacy/ActivityDiagramFactory.ts b/src/diagrams/activity-legacy/ActivityDiagramFactory.ts
+index a032c3f6a..c99871317 100644
+--- a/src/diagrams/activity-legacy/ActivityDiagramFactory.ts
++++ b/src/diagrams/activity-legacy/ActivityDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `ActivityDiagramFactory`: the legacy activity diagram's command list, in upstream's order, and
+  * `PSystemCommandFactory#createSystem`'s per-line loop over it. An empty block never reaches `parse`: the
+@@ -176,8 +177,8 @@ export function createEmptyDiagram(
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+@@ -222,7 +223,7 @@ function executeCommands(
+       return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+     if (!outcome.result.isOk()) {
+       const { result, nextIndex } = outcome;
+-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++      return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+     }
+     i = outcome.nextIndex;
+   }
+diff --git a/src/diagrams/activity/parser.ts b/src/diagrams/activity/parser.ts
+index 3f2cd20d8..52cbcee9b 100644
+--- a/src/diagrams/activity/parser.ts
++++ b/src/diagrams/activity/parser.ts
+@@ -121,7 +121,7 @@ export function parseActivity(block: UmlSource, options?: ParseOptions): Activit
+   };
+ 
+   const result = parseNodes(ctx, 0, []);
+-  if (isRefusal(result)) return result;
++  if (isRefusal(result)) return { ...result, traceIndex: block.traceIndexes?.[joined.origin[result.line]!] };
+ 
+   return {
+     nodes: result.nodes,
+diff --git a/src/diagrams/board/BoardDiagramFactory.ts b/src/diagrams/board/BoardDiagramFactory.ts
+index 6cc98ed5f..ebf7eab46 100644
+--- a/src/diagrams/board/BoardDiagramFactory.ts
++++ b/src/diagrams/board/BoardDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `BoardDiagramFactory`: `CommonCommands.addCommonCommands1` first, then
+  * `CommandBoardPlus`, then `checkFinalError`. The shape of
+@@ -210,8 +211,8 @@ function positionOf(source: UmlSource, i: number): number {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+@@ -244,7 +245,7 @@ function executeCommands(diagram: BoardDiagram, source: UmlSource, dispatch: Sty
+     if (outcome === null) return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+     if (!outcome.result.isOk()) {
+       const { result, nextIndex } = outcome;
+-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++      return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+     }
+     i = outcome.nextIndex;
+   }
+diff --git a/src/diagrams/bpm/BpmDiagramFactory.ts b/src/diagrams/bpm/BpmDiagramFactory.ts
+index d3c20c228..2b8ecd3cf 100644
+--- a/src/diagrams/bpm/BpmDiagramFactory.ts
++++ b/src/diagrams/bpm/BpmDiagramFactory.ts
+@@ -70,10 +70,10 @@ export function parseBpm(source: UmlSource, options?: ParseOptions): BpmDiagram
+   for (let k = 1; k < all.length && !isEndDirective(all[k]!); k++) {
+     const line = new StringLocated(all[k]!, undefined);
+     const cmd = cmds.find((c) => c.isValid(line) === CommandControl.OK);
+-    if (cmd === undefined) return refuse('syntax', documentLineOf(source, all, k), k, getSyntaxErrorMessage(line));
++    if (cmd === undefined) return refuse('syntax', { line: documentLineOf(source, all, k), traceIndex: k }, k, getSyntaxErrorMessage(line));
+     const result = cmd.execute(diagram, line, ParserPass.ONE);
+     if (!result.isOk())
+-      return refuse('execution', documentLineOf(source, all, k), k, result.getError(), result.getScore());
++      return refuse('execution', { line: documentLineOf(source, all, k), traceIndex: k }, k, result.getError(), result.getScore());
+   }
+   return diagram;
+ }
+diff --git a/src/diagrams/chart/ChartDiagramFactory.ts b/src/diagrams/chart/ChartDiagramFactory.ts
+index d18fe3c32..e0c36df6e 100644
+--- a/src/diagrams/chart/ChartDiagramFactory.ts
++++ b/src/diagrams/chart/ChartDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `ChartDiagramFactory`: the chart commands first, the common commands last
+  * ("so they don't override chart-specific ones"). So `legend right` is
+@@ -141,7 +142,7 @@ function dispatchItem(diagram: ChartDiagram, raw: string, i: number): DispatchOu
+  */
+ function finalRefusal(diagram: ChartDiagram, source: UmlSource): ParseRefusal | null {
+   const message = diagram.checkFinalError();
+-  return message === undefined ? null : refuse('final', refusalLineOf(source, 0), 0, message);
++  return message === undefined ? null : refuse('final', { ...refusalLineOf(source, 0), traceIndex: 1 }, 0, message);
+ }
+ 
+ /** `Integer.parseInt` on `\d+`: past `int`, Java's uncaught `NumberFormatException`, a crash. */
+@@ -263,8 +264,8 @@ function positionOf(source: UmlSource, i: number): number {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+diff --git a/src/diagrams/cheneer/ChenEerDiagramFactory.ts b/src/diagrams/cheneer/ChenEerDiagramFactory.ts
+index 5098c219e..0eeedcf03 100644
+--- a/src/diagrams/cheneer/ChenEerDiagramFactory.ts
++++ b/src/diagrams/cheneer/ChenEerDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `ChenEerDiagramFactory`: the Chen diagram's command list, in upstream's order, and
+  * `PSystemCommandFactory#createSystem`'s per-line loop over it. An empty block never reaches `parse`: the
+@@ -108,8 +109,8 @@ export function createEmptyDiagram(
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** The `LineLocation` of source line `i`: the DOCUMENT-relative position a refusal and an entity carry. */
+@@ -159,7 +160,7 @@ function executeCommands(
+       return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+     if (!outcome.result.isOk()) {
+       const { result, nextIndex } = outcome;
+-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++      return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+     }
+     i = outcome.nextIndex;
+   }
+diff --git a/src/diagrams/class/class-descriptive-leaf-command.ts b/src/diagrams/class/class-descriptive-leaf-command.ts
+index eb53060cc..5471156d1 100644
+--- a/src/diagrams/class/class-descriptive-leaf-command.ts
++++ b/src/diagrams/class/class-descriptive-leaf-command.ts
+@@ -152,7 +152,7 @@ function executeDescriptiveLeaf(state: ParseState, match: RegExpExecArray): void
+ function refuseStateBody(state: ParseState, decl: { kind: string; opensBody: boolean }): boolean {
+   if (decl.kind !== 'state' || !decl.opensBody) return false;
+   const at = state.currentLine ?? 0;
+-  state.executionRefusal = refuse('syntax', at, at, 'Syntax Error?');
++  state.executionRefusal = refuse('syntax', { line: at, traceIndex: state.currentTraceIndex }, at, 'Syntax Error?');
+   return true;
+ }
+ 
+diff --git a/src/diagrams/class/class-parse-state.ts b/src/diagrams/class/class-parse-state.ts
+index b4a6f1d73..2670b1f77 100644
+--- a/src/diagrams/class/class-parse-state.ts
++++ b/src/diagrams/class/class-parse-state.ts
+@@ -138,6 +138,7 @@ export interface ParseState {
+    * mechanism -- see `ast.ts#Relationship.sourceLine`'s doc comment).
+    */
+   currentLine?: number | undefined;
++  currentTraceIndex?: number | undefined;
+   /**
+    * G2 N42: the CURRENT line being dispatched, trailing-whitespace-only
+    * trimmed (`MergedLines.rawLines`'s own doc comment) -- read by
+@@ -214,7 +215,7 @@ export function recordById(state: ParseState, id: string): Classifier | undefine
+  */
+ export function refuseExecution(state: ParseState, message: string, score = 0): void {
+   const at = state.currentLine ?? 0;
+-  state.executionRefusal = refuse('execution', at, at, message, score);
++  state.executionRefusal = refuse('execution', { line: at, traceIndex: state.currentTraceIndex }, at, message, score);
+ }
+ 
+ /**
+@@ -223,5 +224,5 @@ export function refuseExecution(state: ParseState, message: string, score = 0):
+  */
+ export function refuseSyntax(state: ParseState): void {
+   const at = state.currentLine ?? 0;
+-  state.executionRefusal = refuse('syntax', at, at, syntaxErrorMessageOf(state.currentRawLine?.trim() ?? ''));
++  state.executionRefusal = refuse('syntax', { line: at, traceIndex: state.currentTraceIndex }, at, syntaxErrorMessageOf(state.currentRawLine?.trim() ?? ''));
+ }
+diff --git a/src/diagrams/class/parser.ts b/src/diagrams/class/parser.ts
+index e36a5d7c0..bcf98c44f 100644
+--- a/src/diagrams/class/parser.ts
++++ b/src/diagrams/class/parser.ts
+@@ -274,7 +274,7 @@ function annotationLines(lines: readonly string[], i: number): readonly string[]
+  */
+ function buildSyntaxRefusal(state: ParseState, loopIndex: number, text: string): ParseRefusal {
+   const line = state.currentLine ?? loopIndex;
+-  return refuse('syntax', line, line, syntaxErrorMessageOf(text));
++  return refuse('syntax', { line, traceIndex: state.currentTraceIndex }, line, syntaxErrorMessageOf(text));
+ }
+ 
+ /**
+@@ -325,6 +325,7 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
+   // replaces the old `pendingLegend` strip (legend content now lands in
+   // `state.ast.annotations.legend` instead of being discarded).
+   const merged = mergeStandaloneBraces(block.lines, block.linePositions ?? []);
++  const mergedIdx = mergeStandaloneBraces(block.lines, block.traceIndexes ?? []);
+   const lines = merged.lines;
+   for (let i = 0; i < lines.length; i++) {
+     const line = lines[i]!;
+@@ -332,6 +333,7 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
+     // relationship-dispatch command's `Relationship.sourceLine` stamp --
+     // see `ParseState.currentLine`'s doc comment.
+     state.currentLine = merged.positions[i];
++    state.currentTraceIndex = mergedIdx.positions[i];
+     // G2 N42: see `ParseState.currentRawLine`'s own doc comment.
+     state.currentRawLine = merged.rawLines[i];
+     if (handlePendingNoteLine(state, line)) {
+diff --git a/src/diagrams/crash/CrashDiagramFactory.ts b/src/diagrams/crash/CrashDiagramFactory.ts
+index 0f9745c6e..a0499a3dd 100644
+--- a/src/diagrams/crash/CrashDiagramFactory.ts
++++ b/src/diagrams/crash/CrashDiagramFactory.ts
+@@ -82,13 +82,13 @@ export function parseCrash(source: UmlSource, options?: ParseOptions): CrashDiag
+   for (; k < all.length && !isEndDirective(all[k]!); k++) {
+     const line = new StringLocated(all[k]!, undefined);
+     const cmd = cmds.find((c) => c.isValid(line) === CommandControl.OK);
+-    if (cmd === undefined) return refuse('syntax', documentLineOf(source, all, k), k, getSyntaxErrorMessage(line));
++    if (cmd === undefined) return refuse('syntax', { line: documentLineOf(source, all, k), traceIndex: k }, k, getSyntaxErrorMessage(line));
+     const result = executeProtected(() => cmd.execute(diagram, line, ParserPass.ONE));
+     if (!result.isOk())
+-      return refuse('execution', documentLineOf(source, all, k), k, result.getError(), result.getScore());
++      return refuse('execution', { line: documentLineOf(source, all, k), traceIndex: k }, k, result.getError(), result.getScore());
+   }
+   // `finalizeDiagram`: `buildExecutionError` at `it.next()`, the end line (java:150-153).
+   const err = diagram.checkFinalError();
+-  if (err !== undefined) return refuse('final', documentLineOf(source, all, k), k, err);
++  if (err !== undefined) return refuse('final', { line: documentLineOf(source, all, k), traceIndex: k }, k, err);
+   return diagram;
+ }
+diff --git a/src/diagrams/description/parser.ts b/src/diagrams/description/parser.ts
+index 4bdf85442..d9c301936 100644
+--- a/src/diagrams/description/parser.ts
++++ b/src/diagrams/description/parser.ts
+@@ -453,7 +453,11 @@ function processLine(
+  * expects (`error-diagrams.ts`), mirroring `class/parser.ts`'s identical
+  * `state.currentLine = merged.positions[i]` read of the same field.
+  */
+-export function parseDescription(
++export function parseDescription(block: UmlSource, a?: InternalSpriteStore, b?: InternalEmojiStore): DescriptionDiagramAST | ParseRefusal {
++  const r: any = parseDescription0(block, a, b);
++  return r.refused && r.kind !== 'final' ? { ...r, traceIndex: block.traceIndexes?.[r.consumed - 1] } : r;
++}
++function parseDescription0(
+   block: UmlSource,
+   internalSprites?: InternalSpriteStore,
+   internalEmoji?: InternalEmojiStore,
+diff --git a/src/diagrams/dot/parser.ts b/src/diagrams/dot/parser.ts
+index c3e0b7fa6..8d4d21636 100644
+--- a/src/diagrams/dot/parser.ts
++++ b/src/diagrams/dot/parser.ts
+@@ -123,10 +123,10 @@ export function parseDot(
+     first = false;
+     if (isEndDirective(text)) break;
+     if (data === undefined && !isGraphvizDotHeader(text)) {
+-      return refuse('syntax', documentLineOf(source, all, k), k, 'Syntax Error?');
++      return refuse('syntax', { line: documentLineOf(source, all, k), traceIndex: lines.findIndex((l) => l.k === k), noiseFree: true }, k, 'Syntax Error?');
+     }
+     data = `${data ?? ''}${text}\n`;
+   }
+   if (data !== undefined) return { dotContent: data, allowDotSvg: allowDotSvg(securityProfile) };
+-  return refuse('syntax', documentLineOf(source, all, all.length - 1), lines.length, 'Empty description');
++  return refuse('syntax', { line: documentLineOf(source, all, all.length - 1), traceIndex: lines.length - 1, noiseFree: true }, lines.length, 'Empty description');
+ }
+diff --git a/src/diagrams/ebnf/PSystemEbnfFactory.ts b/src/diagrams/ebnf/PSystemEbnfFactory.ts
+index 1a6e3826f..b989db47f 100644
+--- a/src/diagrams/ebnf/PSystemEbnfFactory.ts
++++ b/src/diagrams/ebnf/PSystemEbnfFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `PSystemEbnfFactory`: `CommonCommands.addCommonCommands1` first, then the five EBNF commands in upstream order,
+  * and `PSystemCommandFactory#createSystem`'s per-line loop over them. `CommandNoteMultilines` is in the package but
+@@ -161,8 +162,8 @@ export function initCommandsList(): readonly EbnfCommand[] {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+@@ -189,7 +190,7 @@ function executionRefusal(
+   nextIndex: number,
+   result: CommandExecutionResult,
+ ): ParseRefusal {
+-  return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++  return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+ }
+ 
+ /**
+diff --git a/src/diagrams/flow/FlowDiagramFactory.ts b/src/diagrams/flow/FlowDiagramFactory.ts
+index d1eb58b70..eeac1d4b5 100644
+--- a/src/diagrams/flow/FlowDiagramFactory.ts
++++ b/src/diagrams/flow/FlowDiagramFactory.ts
+@@ -56,10 +56,10 @@ export function parseFlow(source: UmlSource, options?: ParseOptions): FlowDiagra
+   for (let k = 1; k < all.length && !isEndDirective(all[k]!); k++) {
+     const line = new StringLocated(all[k]!, undefined);
+     const cmd = cmds.find((c) => c.isValid(line) === CommandControl.OK);
+-    if (cmd === undefined) return refuse('syntax', documentLineOf(source, all, k), k, getSyntaxErrorMessage(line));
++    if (cmd === undefined) return refuse('syntax', { line: documentLineOf(source, all, k), traceIndex: k }, k, getSyntaxErrorMessage(line));
+     const result = cmd.execute(diagram, line, ParserPass.ONE);
+     if (!result.isOk())
+-      return refuse('execution', documentLineOf(source, all, k), k, result.getError(), result.getScore());
++      return refuse('execution', { line: documentLineOf(source, all, k), traceIndex: k }, k, result.getError(), result.getScore());
+   }
+   return diagram;
+ }
+diff --git a/src/diagrams/gantt/GanttDiagramFactory.ts b/src/diagrams/gantt/GanttDiagramFactory.ts
+index 8c88c16ef..ce56ec556 100644
+--- a/src/diagrams/gantt/GanttDiagramFactory.ts
++++ b/src/diagrams/gantt/GanttDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ import { createAnnotations, matchAnnotationCommand } from '../../core/annotations/index.js';
+ import type { DiagramAnnotations } from '../../core/annotations/index.js';
+ import { isAssumeTransparent } from '../../core/assume-transparent.js';
+@@ -282,8 +283,8 @@ function positionOf(source: UmlSource, i: number): number {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names (`WBSDiagramFactory.ts#refusalLineOf`). */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /**
+@@ -337,7 +338,7 @@ function executeCommands(parsed: ParsedGantt, source: UmlSource, dispatch: Style
+ function finalRefusal(diagram: GanttDiagram, source: UmlSource): ParseRefusal | null {
+   const message = diagram.checkFinalError();
+   if (message === undefined) return null;
+-  return refuse('final', refusalLineOf(source, 0), 0, message);
++  return refuse('final', { ...refusalLineOf(source, 0), traceIndex: 1 }, 0, message);
+ }
+ 
+ /**
+diff --git a/src/diagrams/help/HelpFactory.ts b/src/diagrams/help/HelpFactory.ts
+index 809fba9d3..98621a212 100644
+--- a/src/diagrams/help/HelpFactory.ts
++++ b/src/diagrams/help/HelpFactory.ts
+@@ -68,10 +68,10 @@ export function parseHelp(source: UmlSource, options?: ParseOptions): Help | Par
+   for (let k = 1; k < all.length && !isEndDirective(all[k]!); k++) {
+     const line = new StringLocated(all[k]!, undefined);
+     const cmd = cmds.find((c) => c.isValid(line) === CommandControl.OK);
+-    if (cmd === undefined) return refuse('syntax', documentLineOf(source, all, k), k, getSyntaxErrorMessage(line));
++    if (cmd === undefined) return refuse('syntax', { line: documentLineOf(source, all, k), traceIndex: k }, k, getSyntaxErrorMessage(line));
+     const result = cmd.execute(diagram, line, ParserPass.ONE);
+     if (!result.isOk())
+-      return refuse('execution', documentLineOf(source, all, k), k, result.getError(), result.getScore());
++      return refuse('execution', { line: documentLineOf(source, all, k), traceIndex: k }, k, result.getError(), result.getScore());
+   }
+   return diagram;
+ }
+diff --git a/src/diagrams/mindmap/MindMapDiagramFactory.ts b/src/diagrams/mindmap/MindMapDiagramFactory.ts
+index bd3faa965..8caad434c 100644
+--- a/src/diagrams/mindmap/MindMapDiagramFactory.ts
++++ b/src/diagrams/mindmap/MindMapDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ import { matchAnnotationCommand } from '../../core/annotations/index.js';
+ import { isAssumeTransparent } from '../../core/assume-transparent.js';
+ import type { UmlSource } from '../../core/block-extractor.js';
+@@ -225,8 +226,8 @@ function positionOf(source: UmlSource, i: number): number {
+  * `positionOf`'s `-1`/`Infinity` sentinels (those exist for style-ordering
+  * comparisons, not for naming a source line on the rendered page).
+  */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /**
+diff --git a/src/diagrams/nwdiag/NwDiagramFactory.ts b/src/diagrams/nwdiag/NwDiagramFactory.ts
+index 7bd28a2ea..5842f7797 100644
+--- a/src/diagrams/nwdiag/NwDiagramFactory.ts
++++ b/src/diagrams/nwdiag/NwDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `NwDiagramFactory`: `CommonCommands.addCommonCommands1` first, then the
+  * nwdiag commands and `CommandFootboxIgnored` in `initCommandsList` order,
+@@ -241,8 +242,8 @@ function positionOf(source: UmlSource, i: number): number {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+@@ -296,7 +297,7 @@ function executeCommands(diagram: NwDiagram, source: UmlSource, dispatch: StyleD
+     if (outcome === null) return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+     if (!outcome.result.isOk()) {
+       const { result, nextIndex } = outcome;
+-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++      return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+     }
+     i = outcome.nextIndex;
+   }
+diff --git a/src/diagrams/packetdiag/PacketDiagramFactory.ts b/src/diagrams/packetdiag/PacketDiagramFactory.ts
+index 04dc6b98f..75fca3cf0 100644
+--- a/src/diagrams/packetdiag/PacketDiagramFactory.ts
++++ b/src/diagrams/packetdiag/PacketDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `PacketDiagramFactory`: `CommonCommands.addCommonCommands1` first, then the
+  * packet commands in `initCommandsList` order, then `checkFinalError` (which
+@@ -231,8 +232,8 @@ function positionOf(source: UmlSource, i: number): number {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+@@ -265,7 +266,7 @@ function executeCommands(diagram: PacketDiagram, source: UmlSource, dispatch: St
+     if (outcome === null) return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+     if (!outcome.result.isOk()) {
+       const { result, nextIndex } = outcome;
+-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++      return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+     }
+     i = outcome.nextIndex;
+   }
+@@ -282,7 +283,7 @@ function executeCommands(diagram: PacketDiagram, source: UmlSource, dispatch: St
+ function finalRefusal(diagram: PacketDiagram, source: UmlSource): ParseRefusal | null {
+   const message = diagram.checkFinalError();
+   if (message === undefined) return null;
+-  return refuse('final', refusalLineOf(source, 0), 0, message);
++  return refuse('final', { ...refusalLineOf(source, 0), traceIndex: 1 }, 0, message);
+ }
+ 
+ /**
+diff --git a/src/diagrams/regex/PSystemRegexFactory.ts b/src/diagrams/regex/PSystemRegexFactory.ts
+index 2087131b5..de67ef446 100644
+--- a/src/diagrams/regex/PSystemRegexFactory.ts
++++ b/src/diagrams/regex/PSystemRegexFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `PSystemRegexFactory`: `CommonCommands.addCommonCommands1` first, then `CommandRegexfSingleLine`, and
+  * `PSystemCommandFactory#createSystem`'s per-line loop over them. Upstream's two commented-out registrations stay
+@@ -119,8 +120,8 @@ export function initCommandsList(): readonly RegexCommand[] {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+@@ -147,7 +148,7 @@ function executionRefusal(
+   nextIndex: number,
+   result: CommandExecutionResult,
+ ): ParseRefusal {
+-  return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++  return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+ }
+ 
+ /**
+diff --git a/src/diagrams/salt/PSystemSaltFactory.ts b/src/diagrams/salt/PSystemSaltFactory.ts
+index 517e563c1..706f7f28c 100644
+--- a/src/diagrams/salt/PSystemSaltFactory.ts
++++ b/src/diagrams/salt/PSystemSaltFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ import { matchAnnotationCommand } from '../../core/annotations/index.js';
+ import { isAssumeTransparent } from '../../core/assume-transparent.js';
+ import type { UmlSource } from '../../core/block-extractor.js';
+@@ -77,8 +78,8 @@ function dispatchCommonCommand(diagram: PSystemSalt, lines: readonly string[], i
+ 
+ /** The document line a refusal at interior index `i` names (see
+  *  `MindMapDiagramFactory.ts#refusalLineOf`). */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `PSystemCommandFactory#createSystem`'s loop over the source lines. */
+@@ -144,6 +145,6 @@ export function createSaltDiagram(source: UmlSource): PSystemSalt | ParseRefusal
+   const refusal = executeCommands(diagram, source);
+   if (refusal !== null) return refusal;
+   const err = diagram.checkFinalError();
+-  if (err !== undefined) return refuse('final', refusalLineOf(source, 0), 0, err);
++  if (err !== undefined) return refuse('final', { ...refusalLineOf(source, 0), traceIndex: 1 }, 0, err);
+   return diagram;
+ }
+diff --git a/src/diagrams/sequence/parser.ts b/src/diagrams/sequence/parser.ts
+index c8a5ac390..55108b7e1 100644
+--- a/src/diagrams/sequence/parser.ts
++++ b/src/diagrams/sequence/parser.ts
+@@ -332,7 +332,7 @@ function documentPositionOf(source: UmlSource, origIndex: number): number {
+  * (`PSystemErrorUtils.java:140-147`) sees the same numbers for every engine. A hand-built source (no
+  * `linePositions`) keeps the body index.
+  */
+-function refusalLineOf(source: UmlSource, origIndex: number): number {
++function refusalLineOf0(source: UmlSource, origIndex: number): number {
+   return source.linePositions?.[origIndex] ?? origIndex;
+ }
+ 
+@@ -411,7 +411,8 @@ function runDispatchLoop(state: ParseState, source: UmlSource): ParseRefusal | n
+       continue;
+     }
+ 
+-    const refusal = dispatchOrdinaryLine(state, line, refusalLineOf(source, origIndex));
++    const refusal0 = dispatchOrdinaryLine(state, line, refusalLineOf0(source, origIndex));
++    const refusal = refusal0 && { ...refusal0, traceIndex: source.traceIndexes?.[origIndex] };
+     if (refusal !== null) return refusal;
+   }
+   drainOpenFrames(state);
+diff --git a/src/diagrams/state/index.ts b/src/diagrams/state/index.ts
+index cef5a95d2..5c59da5e5 100644
+--- a/src/diagrams/state/index.ts
++++ b/src/diagrams/state/index.ts
+@@ -21,7 +21,8 @@ export const statePlugin: SyncPlugin<StateDiagramAST, StateGeometry> = {
+   // `class/parser.ts:317-318` / `description/index.ts:59-67` — see
+   // `.agent-notes/cdd5-T3-assetstore-gap.md` for the gap this closes.
+   parse(block, options) {
+-    return parseState(block, options);
++    const r: any = parseState(block, options);
++    return r.refused && r.kind !== 'final' ? { ...r, traceIndex: block.traceIndexes?.[r.consumed - 1] } : r;
+   },
+ 
+   layoutSync(ast, theme, measurer) {
+diff --git a/src/diagrams/timing/TimingDiagramFactory.ts b/src/diagrams/timing/TimingDiagramFactory.ts
+index faf5c5c59..fc69587c9 100644
+--- a/src/diagrams/timing/TimingDiagramFactory.ts
++++ b/src/diagrams/timing/TimingDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `TimingDiagramFactory`: `CommonCommands.addCommonCommands1` first, then the timing commands in
+  * `initCommandsList` order (which decides the command that claims a line), and `PSystemCommandFactory#createSystem`'s
+@@ -122,8 +123,8 @@ function singleLine(name: string, command: SingleLineCommand2<TimingDiagram>): T
+ }
+ 
+ /** The document-relative line source line `i` reports. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** The `LineLocation` of source line `i`. */
+@@ -253,7 +254,7 @@ function executeCommands(
+     }
+     const { result, nextIndex } = outcome;
+     if (!result.isOk()) {
+-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++      return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+     }
+     i = nextIndex;
+   }
+diff --git a/src/diagrams/wbs/WBSDiagramFactory.ts b/src/diagrams/wbs/WBSDiagramFactory.ts
+index 8a96b9e76..6da48e1fc 100644
+--- a/src/diagrams/wbs/WBSDiagramFactory.ts
++++ b/src/diagrams/wbs/WBSDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ import { matchAnnotationCommand } from '../../core/annotations/index.js';
+ import { isAssumeTransparent } from '../../core/assume-transparent.js';
+ import type { UmlSource } from '../../core/block-extractor.js';
+@@ -198,8 +199,8 @@ function positionOf(source: UmlSource, i: number): number {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names (see `MindMapDiagramFactory.ts#refusalLineOf`). */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /**
+diff --git a/src/diagrams/wire/WireDiagramFactory.ts b/src/diagrams/wire/WireDiagramFactory.ts
+index b8a2b4d46..bee0144cb 100644
+--- a/src/diagrams/wire/WireDiagramFactory.ts
++++ b/src/diagrams/wire/WireDiagramFactory.ts
+@@ -1,3 +1,4 @@
++import { refusedLineOf, type RefusedLine } from '../../core/parse-refusal.js';
+ /**
+  * `WireDiagramFactory`: `CommonCommands.addCommonCommands1` first, then the seven wire commands in upstream order
+  * (order decides: `CommandNewColumn` is `-+`), and `PSystemCommandFactory#createSystem`'s per-line loop over them. An
+@@ -129,8 +130,8 @@ export function initCommandsList(): readonly WireCommand[] {
+ }
+ 
+ /** The DOCUMENT-relative line a refusal at interior index `i` names. */
+-function refusalLineOf(source: UmlSource, i: number): number {
+-  return source.linePositions?.[i] ?? i;
++function refusalLineOf(source: UmlSource, i: number): RefusedLine {
++  return refusedLineOf(source, i);
+ }
+ 
+ /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
+@@ -157,7 +158,7 @@ function executionRefusal(
+   nextIndex: number,
+   result: CommandExecutionResult,
+ ): ParseRefusal {
+-  return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
++  return refuse('execution', refusalLineOf(source, nextIndex - 1), nextIndex, result.getError(), result.getScore());
+ }
+ 
+ /**
+diff --git a/src/index.ts b/src/index.ts
+index d812fab3a..a86c12a66 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -28,6 +28,7 @@ import {
+   DiagramRefusal,
+   emptySvg,
+   errorSvg,
++  blockErrorSvg,
+   noValidStartSvg,
+   preprocessorErrorSvg,
+ } from './core/error/error-diagrams.js';
+@@ -208,11 +209,11 @@ function applyAnnotationChrome(
+  */
+ function astOf(resolution: Resolution, options?: RenderOptions): unknown {
+   if (resolution.refusal === undefined) return resolution.ast;
+-  const { message, line } = resolution.refusal;
++  const { message, line, traceIndex, noiseFree } = resolution.refusal;
+   void options;
+   // The page names the factory's `DiagramType#humanReadableName`, not this port's routing key
+   // (`activity-legacy` prints `activity`, `description` prints `component`).
+-  throw new DiagramRefusal(message, line, humanReadableName(upstreamTypeOf(resolution.plugin.type)));
++  throw new DiagramRefusal(message, line, humanReadableName(upstreamTypeOf(resolution.plugin.type)), traceIndex, noiseFree);
+ }
+ 
+ /**
+@@ -346,6 +347,7 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
+  * {@link renderSync} is this function's first element.
+  */
+ export function renderPagesSync(source: string, options?: RenderOptions): string[] {
++  let okBlock: BlockUmlOk | undefined;
+   try {
+     // renderSync cannot fetch. With no store there is nothing to resolve an
+     // !include against, so say so here rather than let the interpreter raise a
+@@ -363,6 +365,7 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
+     if (!block.ok) return [preprocessorErrorSvg(block.failure, options)];
+     if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return [emptySvg(block, options)];
+ 
++    okBlock = block;
+     const { ctx, ast } = prepareBlock(block, umlSourceOfBlock(block), options);
+     if (!('layoutSync' in ctx.plugin))
+       throw new Error('renderSync() is not supported for this diagram type — use render()');
+@@ -375,7 +378,7 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
+     );
+     return assemblePages(ctx, geo, ast, options);
+   } catch (err) {
+-    return [errorSvg(source, err, options)];
++    return [okBlock === undefined ? errorSvg(source, err, options) : blockErrorSvg(okBlock, err, options)];
+   }
+ }
+ 
+@@ -492,6 +495,6 @@ async function renderBlockPages(block: BlockUml, options?: RenderOptions): Promi
+     return assemblePages(ctx, geo, ast, withImages);
+   } catch (err) {
+     // The block's own lines, so the listing shows the diagram that failed.
+-    return [errorSvg(umlSource.lines.join('\n'), err, options)];
++    return [blockErrorSvg(block, err, options)];
+   }
+ }

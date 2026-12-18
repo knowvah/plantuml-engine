@@ -1,0 +1,9 @@
+@startuml
+start
+if (a
+b) then (c)
+:x;
+endif
+|lane|
+:b;
+@enduml

@@ -13,9 +13,9 @@
  * @see ~/git/plantuml/.../sequencediagram/SequenceDiagramFactory.java:106-110
  */
 
-import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { refusesAsBareColor } from '../../core/klimt/color/HColorSet.js';
 import { activate } from './sequence-life-state.js';
+import { refuseBadColor } from './sequence-refusal.js';
 import type { ParticipantType } from './ast.js';
 import {
   blockBodyLocation,
@@ -56,9 +56,6 @@ function declareParticipant(
   return { id, existing: false };
 }
 
-/** `CommandExecutionResult.badColor()` (`command/CommandExecutionResult.java:85-86`): a colour `getColor` refuses. */
-const BAD_COLOR = CommandExecutionResult.badColor();
-
 /**
  * `participant.setSpecificColorTOBEREMOVED(BACK, getColor(s))` on the whole COLOR capture of a NEW participant
  * (`CommandParticipant.java:183-185`): `getColor` throws on a capture that cannot be a bare colour
@@ -68,8 +65,7 @@ const BAD_COLOR = CommandExecutionResult.badColor();
  */
 function refusesColor(state: ParseState, color: string | undefined): boolean {
   if (color === undefined || !refusesAsBareColor(color)) return false;
-  state.executionError = BAD_COLOR.getError();
-  state.executionErrorScore = BAD_COLOR.getScore();
+  refuseBadColor(state);
   return true;
 }
 

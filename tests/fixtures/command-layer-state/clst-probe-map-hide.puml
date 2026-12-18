@@ -1,0 +1,8 @@
+@startuml
+state A
+map M <<foo>> {
+a => b
+}
+hide stereotype
+A --> M
+@enduml

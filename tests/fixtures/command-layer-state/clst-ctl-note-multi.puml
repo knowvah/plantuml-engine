@@ -1,0 +1,6 @@
+@startuml
+state A
+note left of A <<foo>> #pink
+hi
+end note
+@enduml

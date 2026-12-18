@@ -207,7 +207,7 @@ describe('transition arrow length', () => {
 // not a diagram missing one line. T9 (mission unknown-bucket-routing-repair)
 // replaced the prior silent-swallow with this refusal — see
 // `state-angle-bracket-overclaim.test.ts` for the fixture this fixes
-// (kubuju-35-neji041) and `Command.confirm`'s doc in state-commands.ts for
+// (kubuju-35-neji041) and `PSystemCommandFactory.ts` for
 // the mechanism.
 // ---------------------------------------------------------------------------
 

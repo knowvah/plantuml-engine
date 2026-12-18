@@ -1,0 +1,9 @@
+@startuml
+(*) --> "A"
+if "ok?" then
+  -->[yes] "Y"
+else
+  -->[no] "N"
+endif
+hide Y
+@enduml

@@ -16,7 +16,7 @@ import { groupClearance } from './sequence-layout-group-clearance.js';
 import { parallelDisjoint } from './sequence-layout-parallel-disjoint.js';
 import { selfCompWidth } from './sequence-note-anchor.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import { ARROW_PADDING_X, LIVE_DELTA_SIZE } from './sequence-layout-shared.js';
+import { ARROW_PADDING_X, LIVE_DELTA_SIZE, preSolvePosB } from './sequence-layout-shared.js';
 import { messagePaint } from './sequence-arrow-paint.js';
 import { ARROW_DELTA_X } from './sequence-arrowhead.js';
 import { messageLabelWidth, numberTextOf, refBodyLines } from './text-block-geo.js';
@@ -65,16 +65,33 @@ export interface SpanConstraint {
 }
 
 /** A point relative to one participant: its `posB`, `posC` or `posD`, plus `offset`. */
-export interface Anchor {
+export interface PointAnchor {
   readonly index: number;
   readonly offset: number;
   readonly at: 'B' | 'C' | 'D';
 }
 
 /**
+ * `RealUtils.middle(ls1.getPosC(), ls2.getPosC()).addFixed(offset)`, the `getX`
+ * of a note over several participants (`teoz/NoteTile.java:199-203`):
+ * `index`/`index2` are `ls1`/`ls2` in written order. A push on it splits
+ * between the two centres (`real/RealMiddle2.java:66-74`).
+ */
+export interface MiddleAnchor {
+  readonly index: number;
+  readonly index2: number;
+  readonly offset: number;
+  readonly at: 'M';
+}
+
+/** A footprint candidate: a {@link PointAnchor} or, only for a standalone
+ *  note over several participants, a {@link MiddleAnchor}. */
+export type Anchor = PointAnchor | MiddleAnchor;
+
+/**
  * `PlayingSpace#ensureDisjoint`'s `bMin.ensureBiggerThan(aMax)`
- * (`teoz/PlayingSpace.java:263-266`): every candidate of `lows` (`bMin`'s
- * `RealMin`, which binds each one -- `RealMin.java:81-85`) is kept right of
+ * (`teoz/PlayingSpace.java:283-286`): every candidate of `lows` (`bMin`'s
+ * `RealMin`, which binds each one -- `RealMin.java:77-81`) is kept right of
  * `aMax`, one `RealMax` over `highs`. It is NOT a difference constraint a
  * sweep can solve: `aMax` resolves once, at its first read
  * (`real/RealMax.java:89-94`), so what it stands for depends on the force
@@ -91,12 +108,14 @@ export interface DisjointConstraint {
 }
 
 /**
- * One `NotesTile#getX` / `#getX2` (`teoz/NotesTile.java:152-178,228-230`): the
+ * One `NotesTile#getX` / `#getX2` (`teoz/NotesTile.java:152-175,236-238`): the
  * centre of `anchors[0]`, or the MIDDLE of the two centres when there are two
- * (`OVER_SEVERAL`, `:168-172`), plus `offset` (`-width / 2`, `-width`, ...).
+ * (`OVER_SEVERAL`, `:165-169`), plus `offset` (`-width / 2`, `-width`, ...).
+ * Centres only: the two-centre middle is spelt by the pair, never by a
+ * {@link MiddleAnchor}.
  */
 export interface NotePoint {
-  readonly anchors: readonly Anchor[];
+  readonly anchors: readonly PointAnchor[];
   readonly offset: number;
 }
 
@@ -124,7 +143,9 @@ export type RowConstraint = SpanConstraint | DisjointConstraint | NotePointConst
  */
 export type MessageLevels = Map<SequenceEvent, { level1: number; level2: number }>;
 
-interface ScanContext {
+/** What a scan needs beyond the events and the row: the context the caller
+ *  passes to {@link scanMessageLabels} and `addTileMargins`. */
+export interface ScanContext {
   readonly measurer: StringMeasurer;
   readonly levels: MessageLevels | undefined;
   readonly sprites: SpriteRegistry | undefined;
@@ -149,6 +170,15 @@ export interface Scan extends ScanContext {
   readonly boxes: ReadonlyMap<string, LiveBoxes>;
   /** Each standalone note's entry in {@link Scan.live}, for its live level. */
   readonly noteEntries: ReadonlyMap<NoteEvent, LiveEvent>;
+  /** Each sorted head's preferred width (`computeParticipantWidths`), one per
+   *  sorted participant: the caller contract of {@link scanMessageLabels} and
+   *  `addTileMargins`, whose only caller (`computeParticipantLayout`) maps the
+   *  same sorted list. An index from `sorted.findIndex` (>= 0) is in range. */
+  readonly headWidths: readonly number[];
+  /** Each sorted head's `posB` before the row is solved, the heads laid end
+   *  to end (`preSolvePosB`): what a registration-time `getCurrentValue()`
+   *  reads, as `NoteTile#getUsedWidth` does (`NoteTile.java:176-188`). */
+  readonly posB: readonly number[];
 }
 
 /**
@@ -171,17 +201,21 @@ function liveDelta(levels: { level1: number; level2: number } | undefined, rever
  * reverse branch of `addConstraints` (`:402-409`) swaps which endpoint is
  * bounded, but demands the same distance. The `LIVE_DELTA_SIZE` adjustments in
  * both branches are {@link liveDelta}'s, from the previous pass's levels.
+ * `headWidths` are the sorted heads' preferred widths, measured before the
+ * scan: a tile reads the row as it stands before the solve (`Scan.posB`).
  */
 export function scanMessageLabels(
   events: readonly SequenceEvent[],
   sortedParticipants: Participant[],
+  headWidths: readonly number[],
   scan: ScanContext,
   out: RowConstraint[],
 ): void {
   const live = flattenLiveEvents(events);
   const boxes = new Map(sortedParticipants.map((p) => [p.id, new LiveBoxes(p.id, live.events)] as const));
   const maxPosition = new Map([...boxes].map(([id, b]) => [id, b.getMaxPosition()] as const));
-  const full: Scan = { ...scan, maxPosition, live, boxes, noteEntries: noteLiveEntries(events, live) };
+  const noteEntries = noteLiveEntries(events, live);
+  const full: Scan = { ...scan, maxPosition, live, boxes, noteEntries, headWidths, posB: preSolvePosB(headWidths) };
   scanEvents(events, sortedParticipants, full, out);
   // `PlayingSpace#addConstraints` (`:162-167`): the top-level `&` runs.
   out.push(...parallelDisjoint(events, sortedParticipants, full));

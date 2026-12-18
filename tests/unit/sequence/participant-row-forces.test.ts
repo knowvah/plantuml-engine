@@ -24,6 +24,7 @@ import {
 } from '../../../src/diagrams/sequence/sequence-real-force.js';
 import { createOrigin, RealMax } from '../../../src/diagrams/sequence/sequence-real-line.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
+import { headWidthsOf } from '../../helpers/sequence-scan.js';
 import { sequenceSource } from '../../helpers/sequence-source.js';
 
 const measurer = new DeterministicMeasurer();
@@ -71,7 +72,13 @@ describe('jexavi-40-degi377: the cyclic ensureDisjoint force (PlayingSpace.java:
   it('scans one disjoint pair of the group against `p->m`, the group`s max owned by the tile', () => {
     const sorted = [...ast.participants].sort((a, b) => a.order - b.order);
     const out: RowConstraint[] = [];
-    scanMessageLabels(ast.events, sorted, { measurer, levels: undefined, sprites: ast.sprites }, out);
+    scanMessageLabels(
+      ast.events,
+      sorted,
+      headWidthsOf(ast, sorted, measurer),
+      { measurer, levels: undefined, sprites: ast.sprites },
+      out,
+    );
     const disjoint = out.filter((c): c is DisjointConstraint => 'disjoint' in c);
     // `ensureDisjoint(p->m, par2)`: the message is the left tile, so its `getMaxX` builds a
     // fresh RealMax; the group is the right tile, whose `getMinX` binds its four candidates.
@@ -183,6 +190,48 @@ describe('solveParticipantRow (SequenceDiagramFileMakerTeoz.java:88-116)', () =>
       env({ widths: [20, 20], constraints: [span({ from: 0, to: 1, span: 50 }), disjoint] }),
     );
     expect(xs).toEqual([50, 100]);
+  });
+
+  it('splits a midpoint`s push between its two centres (RealMiddle2.java:66-74)', () => {
+    // posC is [10, 40, 70] laid out; middle(posC1, posC2) = 55 must reach posC0 + 100 = 110. The one
+    // force on the middle moves each end by HALF its shortfall (`move`, `:71-74`), so the middle only
+    // halves the gap per application; `RealLine#compile` re-applies it until it is within epsilon
+    // (`PositiveForce.java:91-92`). Both ends move the full 55: posB1 -> 85, posB2 -> 115.
+    const disjoint: DisjointConstraint = {
+      disjoint: true,
+      lows: [{ index: 1, index2: 2, offset: 0, at: 'M' }],
+      highs: [{ index: 0, offset: 100, at: 'C' }],
+    };
+    const xs = solveParticipantRow(env({ widths: [20, 20, 20], constraints: [disjoint] }));
+    expect(xs).toEqual([0, expect.closeTo(85, 5), expect.closeTo(115, 5)]);
+    // Strictly short of the bound by less than the force's tolerance, as the halving leaves it.
+    expect(xs[1]!).toBeLessThan(85);
+  });
+
+  it('offsets a midpoint anchor from the middle, not from either centre (NoteTile.java:199-203)', () => {
+    // middle(posC1, posC2) - 15 >= posC0 + 100: the middle reaches 125, each end moves 70.
+    const disjoint: DisjointConstraint = {
+      disjoint: true,
+      lows: [{ index: 1, index2: 2, offset: -15, at: 'M' }],
+      highs: [{ index: 0, offset: 100, at: 'C' }],
+    };
+    const xs = solveParticipantRow(env({ widths: [20, 20, 20], constraints: [disjoint] }));
+    expect(xs).toEqual([0, expect.closeTo(100, 5), expect.closeTo(130, 5)]);
+  });
+
+  it('solves `note over B, B`, a middle of one centre with itself, as that centre (RealMiddle2.java:71-74)', () => {
+    // `move` sends half the push to each end; both ends are posC(1), so it moves the whole push at once.
+    const solve = (low: DisjointConstraint['lows'][number]): number[] =>
+      solveParticipantRow(
+        env({
+          widths: [20, 20, 20],
+          constraints: [{ disjoint: true, lows: [low], highs: [{ index: 0, offset: 100, at: 'C' }] }],
+        }),
+      );
+    const middle = solve({ index: 1, index2: 1, offset: 0, at: 'M' });
+    expect(middle).toEqual(solve({ index: 1, offset: 0, at: 'C' }));
+    // posC(1) reaches posC(0) + 100 = 110, so posB(1) = 100; C keeps its laid-out 30 from B (posC [10, 40, 70]).
+    expect(middle).toEqual([0, 100, 130]);
   });
 
   it('shares a group`s max, and so its cache, across every disjoint call it takes part in', () => {

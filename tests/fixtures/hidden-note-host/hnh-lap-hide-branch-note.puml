@@ -1,0 +1,10 @@
+@startuml
+(*) --> "A"
+if "ok?" then
+  -->[yes] "Y"
+  note right: a note on the yes target
+else
+  -->[no] "N"
+endif
+hide Y
+@enduml

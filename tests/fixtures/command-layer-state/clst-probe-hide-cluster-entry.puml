@@ -1,0 +1,8 @@
+@startuml
+state P {
+state e <<entryPoint>>
+state B
+}
+A --> e
+hide P
+@enduml

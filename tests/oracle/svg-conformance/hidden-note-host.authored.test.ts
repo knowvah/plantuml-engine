@@ -9,6 +9,9 @@
  * `SvekResult#drawU` draws a hidden node and a hidden edge through `UHidden` (`svek/SvekResult.java:82-101`), so a
  * hidden note draws nothing (`EntityImageNote` writes no comment) and a hidden link writes only its comment.
  *
+ * The gate also holds legacy-activity hidden-entity document-extent rows (`hnh-lap-*`, #276), whose rule is that the
+ * `LimitFinder` measures what `UHidden` hides (`klimt/drawing/LimitFinder.java:79`).
+ *
  * Rows are the `.puml` files under `tests/fixtures/hidden-note-host/`, each with its jar `.svg` beside it
  * (`scripts/oracle-render.sh`).
  *
@@ -124,9 +127,31 @@ const ZERO: readonly string[] = [
   // already skips a hidden note node, opale or flat (`SvekResult.java:85`).
   'hnh-state-hide-host',
   'hnh-state-multiline-note',
+  // 2026-12-18 clst (#274): `Cluster#drawU` returns at once for a hidden group (`Cluster.java:311-313`), so its box
+  // is not in the canvas.
+  'hnh-state-host-in-hidden-composite',
   // 2026-12-07 ssd T9 (#276): core `SvekResult`'s ink walk draws a hidden node and line whole, as the `LimitFinder`
   // takes `UHidden` and still measures (`SvekResult.java:84,97`, `LimitFinder.java:79`).
   'hnh-lap-hide-host',
+  // 2026-12-17 lahe T1 (#276): the same ink walk over every legacy-activity shape a hidden entity takes (a branch
+  // target, a -right-> target, a sync-bar branch, after a partition, the first entity, two tail entities), plus two
+  // controls whose hidden piece is interior (a middle node, a -[hidden]-> link). `SvekResult.java:84,97`,
+  // `LimitFinder.java:79`.
+  'hnh-lap-hidden-link',
+  'hnh-lap-hide-bar',
+  'hnh-lap-hide-branch',
+  'hnh-lap-hide-mid',
+  'hnh-lap-hide-partition',
+  'hnh-lap-hide-right',
+  'hnh-lap-hide-start',
+  'hnh-lap-hide-two',
+  // 2026-12-17 lahe T1 push-forward (#276): a hidden branch target carrying a note (the note takes its host's flag,
+  // `CucaDiagram.java:789-805`), a hidden aliased tail whose wide label sets the document width, and a control whose
+  // hidden tail sits inside a partition (also 0 diffs on the pre-fix `deb720dba^`, so it pins no #276 extent).
+  // `SvekResult.java:84,97`, `LimitFinder.java:79`.
+  'hnh-lap-hide-branch-note',
+  'hnh-lap-hide-in-partition',
+  'hnh-lap-hide-wide-alias',
   // 2026-12-07 ssd T9 (#275): a flat state link is drawn by core `SvekEdge`, whose comment names the note entity as the
   // jar does (`GMN7`, `Link.java:117-119`).
   'hnh-state-two-notes',
@@ -158,12 +183,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     reason: '#270: the opale choice skips note-to-note links',
   },
   'hnh-elk-hide-host': { maxDiffs: 6, maxComments: 2, reason: '#271: class ELK refuses notes' },
-  // 2026-11-23 hnh T1: state and legacy activity side findings, each reproduced without a note.
-  'hnh-state-host-in-hidden-composite': {
-    maxDiffs: 25,
-    maxComments: 0,
-    reason: '#274: a hidden composite changes the document size',
-  },
 };
 
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());

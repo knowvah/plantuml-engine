@@ -12,22 +12,24 @@
  * `@end` and every directive line in place: `UmlSource.seedSourceLines`
  * (the `diagrams/dot/parser.ts#upstreamLinesOf` precedent).
  *
- * Refusal scale: a refusal's `consumed` is upstream's `trace.size() - 1`, the
- * document index of the offending line, as `class`'s and `dot`'s are, so the
- * merge among `@startuml` candidates keeps upstream's order.
+ * A refusal's `consumed` is upstream's `trace.size() - 1`, the document index
+ * of the offending line; the merge ranks by the index it carries
+ * (`parse-refusal.ts#refusalScore`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemSingleLineFactory.java
  */
 import type { DiagramType, UmlSource } from '../block-extractor.js';
 import type { AssembledSvg, ParseOptions, SyncPlugin } from '../dispatcher.js';
 import type { StringMeasurer } from '../measurer.js';
-import { NULL_SYSTEM, refuse } from '../parse-refusal.js';
+import { noiseFreeAt, NULL_SYSTEM, refuse, SYNTAX_ERROR_MESSAGE } from '../parse-refusal.js';
 import type { ParseRefusal } from '../parse-refusal.js';
-import { getKeywordArgument, trin } from '../string-utils-trim.js';
+import { trin } from '../string-utils-trim.js';
 import type { Theme } from '../theme.js';
 import type { SecurityProfile } from '../security/SecurityProfile.js';
 import { PreprocessingArtifact } from '../tim/PreprocessingArtifact.js';
 import { isEndDirective, isStartDirective } from '../tim/StartUtils.js';
+import { removeInitialNoise, type Located } from './initial-noise.js';
+import { EMPTY_DESCRIPTION } from './PSystemBasicFactory.js';
 
 /** `super(DiagramType.SEQUENCE)` — "This is a hack for @startuml".
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemSingleLineFactory.java:58-61 */
@@ -39,13 +41,6 @@ export type SingleLineType = typeof SEQUENCE_HACK;
 /** `source.getTotalLineCount() != 3`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemSingleLineFactory.java:75 */
 const SINGLE_LINE_SOURCE_COUNT = 3;
-
-/** `PSystemAbstractFactory.EMPTY_DESCRIPTION`.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemAbstractFactory.java */
-const EMPTY_DESCRIPTION = 'Empty description';
-
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemSingleLineFactory.java:97 */
-const SYNTAX_ERROR = 'Syntax Error?';
 
 /** `COMMENT_LINE = Pattern.compile("\\s*'.*")`, used with `matches()`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:253 */
@@ -88,29 +83,6 @@ export interface SingleLineGeometry<D> {
   readonly measurer: StringMeasurer;
 }
 
-/** One line of upstream's `UmlSource`, with its index into that source. */
-interface Located {
-  readonly text: string;
-  readonly k: number;
-}
-
-/** The keywords of a noise line, each followed by an argument. */
-const NOISE_KEYWORDS = ['skinparam', 'skinparamlocked', '!pragma'];
-
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:95-106 */
-function isNoise(line: string): boolean {
-  return line === '' || NOISE_KEYWORDS.some((keyword) => getKeywordArgument(line, keyword) !== undefined);
-}
-
-/** Keep the `@start` line, drop every noise line directly after it.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:79-93 */
-function removeInitialNoise(all: readonly string[]): Located[] {
-  let cut = 1;
-  while (cut < all.length && isNoise(all[cut]!)) cut++;
-  const located = all.map((text, k) => ({ text, k }));
-  return [...located.slice(0, 1), ...located.slice(cut)];
-}
-
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:255-270 */
 function isEmpty(lines: readonly Located[]): boolean {
   for (const { text } of lines) {
@@ -126,7 +98,7 @@ function upstreamLinesOf(source: UmlSource): readonly string[] {
 }
 
 /**
- * The document line (what `errorSvg` indexes) of upstream line `k`: aligned
+ * The document line (`RefusedLine.line`) of upstream line `k`: aligned
  * through `linePositions`, which is parallel to the directive-stripped
  * `lines`, a subsequence of upstream's. Without positions `k` already is it.
  * Mirrors `diagrams/dot/parser.ts#documentLineOf`.
@@ -150,7 +122,12 @@ function documentLineOf(source: UmlSource, all: readonly string[], k: number): n
 /** `buildEmptyError(source, location, it.getTrace(), ...)`, `traceSize` lines read.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemAbstractFactory.java:59-65 */
 function emptyError(source: UmlSource, all: readonly string[], at: Located, traceSize: number): ParseRefusal {
-  return refuse('syntax', documentLineOf(source, all, at.k), traceSize - 1, EMPTY_DESCRIPTION);
+  return refuse(
+    'syntax',
+    noiseFreeAt(documentLineOf(source, all, at.k), traceSize - 1),
+    traceSize - 1,
+    EMPTY_DESCRIPTION,
+  );
 }
 
 /**
@@ -168,7 +145,8 @@ function createSystem<D>(spec: SingleLineSpec<D>, source: UmlSource, options?: P
   const s = lines[1]!;
   if (isEndDirective(s.text)) return emptyError(source, all, s, 2);
   const sys = spec.executeLine(source, trin(s.text), new PreprocessingArtifact(), options);
-  if (sys === undefined) return refuse('syntax', documentLineOf(source, all, s.k), 1, SYNTAX_ERROR);
+  if (sys === undefined)
+    return refuse('syntax', noiseFreeAt(documentLineOf(source, all, s.k), 1), 1, SYNTAX_ERROR_MESSAGE);
   return sys;
 }
 

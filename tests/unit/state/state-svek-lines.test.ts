@@ -24,6 +24,7 @@ const COMPOSITE = '@startuml\nstate P {\n  state A\n}\nB --> A\n@enduml';
 const KERMOR = '@startuml\n!pragma kermor true\nstate P {\n  state A\n}\nB --> A\nnote top of P : above\n@enduml';
 const DX = 7;
 const DY = 11;
+const paint = () => ({ measurer: new DeterministicMeasurer(), shadow: { used: false } });
 const URL = { url: 'http://example.com/a', tooltip: 'tip' };
 
 function rootLines(source: string): FlatSvekLines {
@@ -67,8 +68,8 @@ describe('state svek lines', () => {
 
   it('drawFlatLines draws the label, wrapped in the open link only when one is given', () => {
     const lines = rootLines(FLAT);
-    const plain = drawFlatLines(lines, new DeterministicMeasurer());
-    const linked = drawFlatLines(lines, new DeterministicMeasurer(), URL);
+    const plain = drawFlatLines(lines, paint());
+    const linked = drawFlatLines(lines, paint(), URL);
     expect(plain).toContain('>go</text>');
     expect(plain).not.toContain('<a ');
     expect(linked).toContain('>go</text>');
@@ -79,15 +80,14 @@ describe('state svek lines', () => {
     const lines = rootLines(COMPOSITE);
     const clusters = lines.bibliotekon.allCluster();
     expect(clusters.length).toBeGreaterThan(0);
-    for (const cluster of clusters)
-      expect(drawClusterKermorNotes(lines, cluster, new DeterministicMeasurer())).toBe('');
+    for (const cluster of clusters) expect(drawClusterKermorNotes(lines, cluster, paint())).toBe('');
   });
 
   it('drawClusterKermorNotes draws a kermor cluster note where the pass is drawn', () => {
     const lines = rootLines(KERMOR);
     const [cluster] = lines.bibliotekon.allCluster();
-    const drawn = drawClusterKermorNotes(lines, cluster!, new DeterministicMeasurer());
-    const moved = drawClusterKermorNotes(shiftFlatLines(lines, DX, 0), cluster!, new DeterministicMeasurer());
+    const drawn = drawClusterKermorNotes(lines, cluster!, paint());
+    const moved = drawClusterKermorNotes(shiftFlatLines(lines, DX, 0), cluster!, paint());
     expect(drawn).toContain('>above</text>');
     const xOf = (svg: string): number => Number(/<text[^>]* x="([\d.]+)"/.exec(svg)![1]);
     expect(xOf(moved) - xOf(drawn)).toBeCloseTo(DX, 6);

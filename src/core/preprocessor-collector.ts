@@ -51,7 +51,7 @@ const RE_STYLE_IMPORT = /^<style\s*\w+\s*=\s*["'`]?([^"'`]*)["'`]?>$/i;
 // stereotype. C4's `$defineSkinparams` emits `skinparam
 // package<<boundary>>StereotypeFontColor transparent`; while `$bl()` lines
 // went unsplit that text was buried in a block blob, but split
-// (`Jaws.mutateExpands1`, `preprocessor.ts#mutateExpands1`) the former
+// (`Jaws.mutateExpands1`, `uml-source-lines.ts#mutateExpands1`) the former
 // `\w+(?:<<[^<>]+>>)?` failed it and it leaked into the diagram body. The
 // VALUE group is upstream's too, `([^{}]*)` (`CommandSkinParam.java:62`):
 // with an optional-empty NAME, `.+` would read `skinparam <<verb>> {` (a
@@ -162,6 +162,40 @@ function embeddedCloserOf(raw: string): boolean {
   return end !== null && trim2(end[1]!) === EmbeddedDiagram.EMBEDDED_END;
 }
 
+/** One interpreted line as the collector reads it. */
+export interface DataLine {
+  readonly line: StringLocated;
+  /** Its place in the DOCUMENT (`document-positions.ts`). */
+  readonly position: number | undefined;
+  /** The index in `UmlSource#source` of the line that holds it (`uml-source-lines.ts`). */
+  readonly traceIndex: number;
+}
+
+/** A `<style>` sheet's command in `UmlSource#source`: what the factory's trace ends on when the sheet is refused. */
+export interface StyleTrace {
+  /** The command's first line. */
+  readonly opening: number;
+  /** The lines of a multi-line command, `<style>` and `</style>` included; none for a command of one line. */
+  readonly block: readonly DataLine[];
+  /** The command's last line, where the trace ends for an error at no line. */
+  readonly end: number;
+}
+
+/**
+ * `PSystemCommandFactory#traceUpTo` for an error at line `sheetLine` of the sheet: the trace is cut after its LAST
+ * entry at the error's position in the same file, which a loop or a split line can put after the faulty entry itself.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:239-247
+ */
+export function traceUpTo({ block, end }: StyleTrace, sheetLine: number): number {
+  const error = block[sheetLine + 1]?.line.getLocation();
+  if (error === undefined) return end;
+  const atError = block.filter(({ line }) => {
+    const location = line.getLocation();
+    return location?.getPosition() === error.getPosition() && location.getDescription() === error.getDescription();
+  });
+  return atError.at(-1)?.traceIndex ?? end;
+}
+
 export class StyleAndSkinparamCollector {
   readonly styles: string[] = [];
   /** G2 N39: parallel to {@link styles} -- see `PreprocessorResult
@@ -169,6 +203,8 @@ export class StyleAndSkinparamCollector {
   readonly stylePositions: (number | undefined)[] = [];
   /** sie T15: parallel to {@link styles} -- see `PreprocessorResult.styleLinePositions`'s doc comment. */
   readonly styleLinePositions: ((number | undefined)[] | undefined)[] = [];
+  /** Parallel to {@link styles} -- see `PreprocessorResult.styleTraces`. */
+  readonly styleTraces: StyleTrace[] = [];
   readonly skinparam = new Map<string, string>();
   /** mission skin-file-loading Batch 1: see `PreprocessorResult.skin`'s
    *  own doc comment. Last `skin <name>` line in the document wins: each
@@ -200,9 +236,8 @@ export class StyleAndSkinparamCollector {
   readonly skinparamAssignments: SkinparamAssignment[] = [];
 
   private sequence = 0;
-  private inStyleBlock = false;
-  /** The open block's opening line, while {@link inStyleBlock}. */
-  private styleOpening: StringLocated | undefined;
+  /** The open `<style>` block's lines, its opening line first; empty while none is open. */
+  private styleBlock: DataLine[] = [];
 
   /**
    * `notAnOpening`: a `<style>` line no `</style>` (nor second `<style>`)
@@ -214,9 +249,6 @@ export class StyleAndSkinparamCollector {
    * (`PSystemCommandFactory#getSyntaxErrorMessage`, upstream 96380842043).
    */
   constructor(private readonly notAnOpening?: StringLocated) {}
-  private readonly styleBuffer: string[] = [];
-  /** The document position of each {@link styleBuffer} line. */
-  private styleBufferPositions: (number | undefined)[] = [];
   /**
    * Upstream's `SkinLoader#context` (`SkinLoader.java:56`): the stack of
    * enclosing `NAME {` scopes inside a `skinparam` block. Non-empty exactly
@@ -251,11 +283,12 @@ export class StyleAndSkinparamCollector {
    * #resultOf`), recorded for a `<style>` opening as its `stylePositions`
    * entry.
    */
-  accept(line: StringLocated, position: number | undefined): boolean {
+  accept(entry: DataLine): boolean {
+    const { line, position } = entry;
     const raw = line.getString();
     const trimmed = raw.trim();
 
-    if (this.inStyleBlock) return this.collectStyleLine(raw, trimmed, position);
+    if (this.styleBlock.length > 0) return this.collectStyleLine(entry, trimmed);
 
     if (this.skinparamStack.length > 0) return this.collectSkinparamBlockEntry(trimmed);
 
@@ -266,21 +299,20 @@ export class StyleAndSkinparamCollector {
 
     const singleLine = RE_STYLE_SINGLE_LINE.exec(trimmed);
     if (singleLine !== null) {
-      this.pushStyle(singleLine[1]!, position);
+      this.pushStyle(singleLine[1]!, entry);
       return true;
     }
     if (RE_STYLE_OPEN.test(trimmed) && line !== this.notAnOpening) {
-      this.inStyleBlock = true;
-      this.styleOpening = line;
+      this.styleBlock = [entry];
       this.stylePositions.push(position);
       this.styleOrder.push(this.sequence++);
       return true;
     }
-    if (this.importStyle(trimmed, position)) return true;
+    if (this.importStyle(trimmed, entry)) return true;
     const skinMatch = RE_SKIN_LINE.exec(trimmed);
     if (skinMatch !== null) {
       this.skin = skinMatch[1]!;
-      this.skinDirectives.push({ name: this.skin, position });
+      this.skinDirectives.push({ name: this.skin, position, traceIndex: entry.traceIndex });
       return true;
     }
     return this.openSkinparam(trimmed, position);
@@ -294,18 +326,19 @@ export class StyleAndSkinparamCollector {
    * is the jar's `Cannot read: <path>` command error (java:116-117); the line
    * is left in the body, where the engine refuses it as an unknown command.
    */
-  private importStyle(trimmed: string, position: number | undefined): boolean {
+  private importStyle(trimmed: string, entry: DataLine): boolean {
     const match = RE_STYLE_IMPORT.exec(trimmed);
     if (match === null) return false;
     const sheet = getInputStreamForStyle(match[1]!);
     if (sheet === undefined || sheet.length === 0) return false;
-    this.pushStyle(sheet, position);
+    this.pushStyle(sheet, entry);
     return true;
   }
 
   /** One complete sheet, at this line's place on the declaration counter. */
-  private pushStyle(sheet: string, position: number | undefined): void {
+  private pushStyle(sheet: string, { position, traceIndex }: DataLine): void {
     this.styles.push(sheet);
+    this.styleTraces.push({ opening: traceIndex, block: [], end: traceIndex });
     this.styleLinePositions.push(undefined);
     this.stylePositions.push(position);
     this.styleOrder.push(this.sequence++);
@@ -313,24 +346,23 @@ export class StyleAndSkinparamCollector {
 
   /** Once every line was offered: the opening line of the block still open, if any. */
   unclosedStyleOpening(): StringLocated | undefined {
-    return this.inStyleBlock ? this.styleOpening : undefined;
+    return this.styleBlock[0]?.line;
   }
 
-  private collectStyleLine(raw: string, trimmed: string, position: number | undefined): boolean {
+  private collectStyleLine(entry: DataLine, trimmed: string): boolean {
+    this.styleBlock.push(entry);
     if (RE_STYLE_CLOSE.test(trimmed)) {
-      this.styles.push(this.styleBuffer.join('\n'));
-      this.styleLinePositions.push(this.styleBufferPositions);
-      this.styleBufferPositions = [];
-      this.styleBuffer.length = 0;
-      this.inStyleBlock = false;
-    } else {
       // `<style>`-block content IS macro/`$variable`-substituted upstream
       // (jar-verified: `!$ACCENT="1a66c2"` + `<style>...BackgroundColor
       // $ACCENT...` renders #1A66C2). CommandStyleMultilinesCSS dispatches over
       // the post-substitution stream, same as skinparam -- NOT verbatim.
       // @see ~/git/plantuml/.../tim/TContext.java#addPlain
-      this.styleBuffer.push(raw);
-      this.styleBufferPositions.push(position);
+      const sheet = this.styleBlock.slice(1, -1);
+      this.styles.push(sheet.map(({ line }) => line.getString()).join('\n'));
+      this.styleLinePositions.push(sheet.map(({ position }) => position));
+      const opening = this.styleBlock[0]!.traceIndex;
+      this.styleTraces.push({ opening, block: this.styleBlock, end: entry.traceIndex });
+      this.styleBlock = [];
     }
     return true;
   }
@@ -419,14 +451,14 @@ export class StyleAndSkinparamCollector {
  * body. An unclosed `<style>` is no style command, so a second pass collects
  * again with that opening left in the body (see the constructor).
  */
-export function collectStylesAndSkinparams(
-  data: readonly StringLocated[],
-  positions: readonly (number | undefined)[],
-): { readonly collector: StyleAndSkinparamCollector; readonly kept: StringLocated[] } {
+export function collectStylesAndSkinparams(data: readonly DataLine[]): {
+  readonly collector: StyleAndSkinparamCollector;
+  readonly kept: readonly DataLine[];
+} {
   const first = new StyleAndSkinparamCollector();
-  const kept = data.filter((line, i) => !first.accept(line, positions[i]));
+  const kept = data.filter((entry) => !first.accept(entry));
   const unclosed = first.unclosedStyleOpening();
   if (unclosed === undefined) return { collector: first, kept };
   const second = new StyleAndSkinparamCollector(unclosed);
-  return { collector: second, kept: data.filter((line, i) => !second.accept(line, positions[i])) };
+  return { collector: second, kept: data.filter((entry) => !second.accept(entry)) };
 }

@@ -1,0 +1,10 @@
+@startuml
+state C {
+map M {
+a => b
+}
+state I
+I --> M
+}
+url of C is [[http://x.com]]
+@enduml

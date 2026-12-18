@@ -1,0 +1,4 @@
+@startuml
+hide members
+state A
+@enduml

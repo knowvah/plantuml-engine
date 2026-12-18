@@ -37,7 +37,7 @@ export const STATE_BORDER_STROKE_WIDTH = 0.5;
 /**
  * `Colors#getColor(BackGroundColor)` — a per-node `#color`/`#back:color`
  * inline override (`State.color`, the SAME raw grammar `Classifier.color`
- * uses upstream, per `state-commands-declarations.ts`'s own doc comment)
+ * uses upstream, `CommandCreateState.java:111,123-125`)
  * wins over `fallback`. Jar-verified jocela-05-niba392 (`state state1
  * #red` → `fill="#FF0000"`).
  */

@@ -22,7 +22,7 @@
 import type { UmlSource } from '../../core/block-extractor.js';
 import { CommandControl } from '../../core/command/CommandControl.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { documentLineOf, preprocessingArtifactOf, upstreamLinesOf } from '../../core/command/PSystemBasicFactory.js';
+import { preprocessingArtifactOf, upstreamLinesOf, upstreamRefusedAt } from '../../core/command/PSystemBasicFactory.js';
 import { ParserPass } from '../../core/command/ParserPass.js';
 import type { UBrexSingleLineCommand2 } from '../../core/command/UBrexSingleLineCommand2.js';
 import type { ParseOptions } from '../../core/dispatcher.js';
@@ -82,13 +82,13 @@ export function parseCrash(source: UmlSource, options?: ParseOptions): CrashDiag
   for (; k < all.length && !isEndDirective(all[k]!); k++) {
     const line = new StringLocated(all[k]!, undefined);
     const cmd = cmds.find((c) => c.isValid(line) === CommandControl.OK);
-    if (cmd === undefined) return refuse('syntax', documentLineOf(source, all, k), k, getSyntaxErrorMessage(line));
+    if (cmd === undefined) return refuse('syntax', upstreamRefusedAt(source, all, k), k, getSyntaxErrorMessage(line));
     const result = executeProtected(() => cmd.execute(diagram, line, ParserPass.ONE));
     if (!result.isOk())
-      return refuse('execution', documentLineOf(source, all, k), k, result.getError(), result.getScore());
+      return refuse('execution', upstreamRefusedAt(source, all, k), k, result.getError(), result.getScore());
   }
-  // `finalizeDiagram`: `buildExecutionError` at `it.next()`, the end line (java:150-153).
+  // `finalizeDiagram`: `buildExecutionError` at `it.next()` (java:187-191), the line after the start line (`finalRefusedAt`).
   const err = diagram.checkFinalError();
-  if (err !== undefined) return refuse('final', documentLineOf(source, all, k), k, err);
+  if (err !== undefined) return refuse('final', upstreamRefusedAt(source, all, 1), k, err);
   return diagram;
 }

@@ -62,6 +62,7 @@ import type { State, Transition } from './ast.js';
 import { labelStyleOf } from './state-label-style.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import { buildStateGeoTextFields } from './state-sizing.js';
+import { MIN_HEIGHT, MIN_WIDTH } from '../../core/svek/image/EntityImageState.js';
 import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-style.js';
 import { measureAutonomWrapper, stackConcurrentRegions, type AutonomWrapper } from './state-composite-sizing.js';
 import { computeSvekResultGeometry, type SvekResultGeometry } from './layout-ink-extent.js';
@@ -82,14 +83,16 @@ import type { CorePassLinesOf } from './state-composite-pass-types.js';
 // SI31 T6 (G20a): imported DIRECTLY, not through `state-composite-pass.ts`'s
 // re-export barrel -- that file is outside this task's write-set.
 import { pushLocalNodesInCreationOrder } from './state-composite-pseudo.js';
-import { concurrentRegionScopeId } from './state-parse-state.js';
+import { makeState } from './state-records.js';
+import { concurrentRegionScopeId, pseudoTickKey } from './state-scopes.js';
 import { shiftDotLayoutResult } from './state-composite-autonom.js';
 import { sweepOrphanNoteEdges } from './state-note-layout.js';
 import { resolveEndpoint } from './state-composite-classify.js';
+import { passTransitions } from './state-ast-walk.js';
 
 /** One region's (or region-0's) resolved pass — the raw laid-out content
  *  BEFORE any composite-level title/border wrapping (a region has none of
- *  its own upstream: `Display.create("")`, StateDiagram.java:204). Shared
+ *  its own upstream: `Display.create("")`, StateDiagram.java:207). Shared
  *  shape for both `ctx.resolvedRegions`' entries (./state-composite-pass.ts)
  *  and region-0's own `ownPass` local, so `combineConcurrentPasses` treats
  *  every stacked slice identically regardless of WHEN it was computed. */
@@ -99,6 +102,62 @@ export interface ConcurrentRegionPassResult {
   specs: GeoSpec[];
   /** ssd T10: the core pass's lines, `undefined` for a pass with no node (`DiagramCtx.passLines`). */
   lines?: CorePassLinesOf;
+  /** A region with nothing in it: the plain box it is drawn as, in place of a pass. */
+  emptyRegion?: GeoSpec;
+}
+
+/** A region's `Display.create("")` (`StateDiagram.java:207`) is drawn as one no-break space (jar `rr-empty`). */
+const EMPTY_REGION_DISPLAY = '\u00A0';
+
+/** `GroupMakerState#getImage` gives a childless group an `EntityImageState`, before it looks at the group's type.
+ *  @see GroupMakerState.java:113-114 */
+function emptyRegionPass(id: string, creationIndex: number | undefined, ctx: DiagramCtx): ConcurrentRegionPassResult {
+  const display = EMPTY_REGION_DISPLAY;
+  const text = buildStateGeoTextFields(makeState(id, display, 'normal'), ctx.theme, ctx.measurer);
+  const emptyRegion: GeoSpec = {
+    kind: 'state',
+    id,
+    stateKind: 'normal',
+    display,
+    ...text,
+    ...(creationIndex === undefined ? {} : { creationIndex }),
+  };
+  const size = { width: MIN_WIDTH, height: MIN_HEIGHT };
+  return {
+    acc: newAccumulator(labelStyleOf(ctx.theme), ctx.theme),
+    result: { nodes: [{ id, x: 0, y: 0, ...size }], edges: [], ...size },
+    specs: [emptyRegion],
+    emptyRegion,
+  };
+}
+
+/** Whether `owner`'s region `regionNumber` holds no state, no note and no `[*]` (`group.countChildren() == 0`). */
+function isEmptyRegion(owner: State, regionNumber: number, ctx: DiagramCtx): boolean {
+  const id = concurrentRegionScopeId(owner.id, regionNumber);
+  return (
+    owner.concurrentRegions[regionNumber - 1]!.length === 0 &&
+    !ctx.noteParts.has(id) &&
+    !ctx.pseudoCreationIndex.has(pseudoTickKey(id, 'start')) &&
+    !ctx.pseudoCreationIndex.has(pseudoTickKey(id, 'end'))
+  );
+}
+
+/** Whether core has asked every region of `owner` that has a pass. */
+export function regionsResolved(owner: State, ctx: DiagramCtx): boolean {
+  return owner.concurrentRegions.every(
+    (_, i) => ctx.resolvedRegions.has(concurrentRegionScopeId(owner.id, i + 1)) || isEmptyRegion(owner, i + 1, ctx),
+  );
+}
+
+/** The pass of `owner`'s region `regionNumber` (1-based). Core asks a region's extent before its owner's, so only a
+ *  region with nothing in it, whose image is no pass, has none here. */
+export function resolvedRegionOf(owner: State, regionNumber: number, ctx: DiagramCtx): ConcurrentRegionPassResult {
+  const id = concurrentRegionScopeId(owner.id, regionNumber);
+  const resolved = ctx.resolvedRegions.get(id);
+  if (resolved !== undefined) return resolved;
+  if (!isEmptyRegion(owner, regionNumber, ctx))
+    throw new Error(`concurrent region "${id}" resolved out of firing order`);
+  return emptyRegionPass(id, owner.concurrentRegionCreationIndexes?.[regionNumber - 1], ctx);
 }
 
 /** A region pass with its core lines. */
@@ -142,6 +201,7 @@ export function regionInkGeometry(
   // `materializeSpecs` call site in this codebase now does.
   shadowing = 0,
 ): { width: number; height: number; dx: number; dy: number } {
+  if (p.emptyRegion !== undefined) return { width: p.result.width, height: p.result.height, dx: 0, dy: 0 };
   const ink = regionGeometry(p, shadowing);
   return {
     width: Math.max(ink.width, p.result.width),
@@ -185,7 +245,7 @@ export function regionInk(p: ConcurrentRegionPassResult, shadowing = 0): InkBox 
  *  content, looks up each region, and combines/stacks in SOURCE order.
  *  Inner transitions are partitioned by which region (or neither) their
  *  non-`[*]` endpoint belongs to — our AST has no per-region transition
- *  provenance (state-parse-state.ts's `owner.transitions` is one flat array
+ *  provenance (a state's `transitions` is one flat array
  *  for the whole scope), so membership is inferred from endpoint id
  *  (best-effort; every fixture in the corpus that exercises this keeps
  *  region membership unambiguous by construction).
@@ -199,12 +259,11 @@ export function concurrentOwnPassKey(ownerId: string): string {
 
 /**
  * The owner's own pass, `createGeneralImageBuilder(filter(group.leafs()))` (`GroupMakerState.java:121-125`): its
- * direct members and notes, when it has any (dss T3f: a note is a leaf of region 0 too).
+ * direct members and notes (dss T3f: a note is a leaf of region 0 too). It is stacked even when it is empty: the
+ * owner is still a group, so `getDegeneratedImage` does not answer (`DotData.java:69-71`) and the result is 15x15.
  */
-export function buildConcurrentOwnPass(s: State, ctx: DiagramCtx): ConcurrentRegionPassResult | undefined {
-  if (s.children.length === 0 && !ctx.noteParts.has(s.id)) return undefined;
-  const ownIds = new Set(s.children.map((c) => c.id));
-  const transitions = s.transitions.filter((t) => ownIds.has(t.from) || ownIds.has(t.to));
+export function buildConcurrentOwnPass(s: State, ctx: DiagramCtx): ConcurrentRegionPassResult {
+  const transitions = passTransitions(s.transitions, s.children, s.id, ctx.pseudoCreationIndex);
   const ownBuild = buildConcurrentBranchAcc(s.children, transitions, s.id, s.id, ctx);
   return regionPass(ownBuild.acc, ownBuild.specs, ctx);
 }
@@ -224,20 +283,10 @@ export function buildConcurrentAutonomSpec(s: State, ctx: DiagramCtx): Extract<G
   // Every region is strictly DEEPER than `s` (firingOrder's doc,
   // state-composite-classify.ts), hence already resolved earlier in the
   // same driver-ordered `minMaxOf` seam -- a pure lookup, never a build.
-  const regionPasses = s.concurrentRegions.map((_, i) => {
-    const key = concurrentRegionScopeId(s.id, i + 1);
-    const resolved = ctx.resolvedRegions.get(key);
-    if (resolved === undefined) {
-      // Thrown (not silently defaulted) so a future firing-order
-      // regression fails loudly instead of emitting a bogus zero-size
-      // region -- mirrors resolveMember's autonom-lookup guard.
-      throw new Error(`concurrent region "${key}" resolved out of firing order`);
-    }
-    return resolved;
-  });
+  const regionPasses = s.concurrentRegions.map((_, i) => resolvedRegionOf(s, i + 1, ctx));
 
   // Visual stacking order matches SOURCE order (region 0 on top).
-  const passes = ownPass !== undefined ? [ownPass, ...regionPasses] : regionPasses;
+  const passes = [ownPass, ...regionPasses];
 
   // mission skin-file-loading Batch 2: explicit arrow (not a bare
   // `passes.map(regionInkGeometry)` point-free reference) -- `regionInkGeometry`
@@ -320,8 +369,6 @@ export function buildConcurrentRegionPass(
   members: readonly State[],
   ctx: DiagramCtx,
 ): ConcurrentRegionPassResult {
-  const ids = new Set(members.map((c) => c.id));
-  const transitions = owner.transitions.filter((t) => ids.has(t.from) || ids.has(t.to));
   // Mission G4 S6, mechanism 14: `scopeId` was `owner.id` (the SAME string
   // for every region), so `scopedPseudoIds` (state-composite-pass.ts)
   // collapsed EVERY region's own `[*]` pseudo-anchor onto the identical
@@ -333,6 +380,7 @@ export function buildConcurrentRegionPass(
   // matching jar's own per-region anchor naming (`s7_2.CONC1..start.CONC1`
   // vs region-0's own `s7_2..start.s7_2`, nelupe-49-xova546).
   const scopeId = concurrentRegionScopeId(owner.id, regionIndex + 1);
+  const transitions = passTransitions(owner.transitions, members, scopeId, ctx.pseudoCreationIndex);
   return runOneConcurrentBranch(members, transitions, scopeId, scopeId, ctx);
 }
 

@@ -22,13 +22,14 @@ import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { LiveEvent, LiveEvents } from './sequence-live-events.js';
 import type {
   Anchor,
+  MiddleAnchor,
   NotePoint,
   NotePointConstraint,
   Scan,
   SpanConstraint,
 } from './sequence-layout-participant-constraints.js';
 import { componentLabelBlock, type LabelBlock } from './sequence-creole-sheet.js';
-import { LIVE_DELTA_SIZE } from './sequence-layout-shared.js';
+import { LIVE_DELTA_SIZE, overSeveralUsedWidth } from './sequence-layout-shared.js';
 import { noteStyle, paintOf, type SequencePaint } from './sequence-skin-param.js';
 import { NOTE_COMPONENT_PADDING_X, notePadding, type NotePadding } from './sequence-note-tile.js';
 
@@ -187,7 +188,7 @@ export function noteLiveEntries(events: readonly SequenceEvent[], live: LiveEven
 }
 
 /** `getLevelAt(tile, IGNORE_FUTURE_DEACTIVATE)` of a standalone note's tile
- *  on `participant` (`NotesTile.java:156`, `NoteTile.java:155-173`). */
+ *  on `participant` (`NotesTile.java:162`, `NoteTile.java:197`). */
 export function noteLevel(note: NoteEvent, participant: string, scan: Scan): number {
   const entry = scan.noteEntries.get(note);
   const boxes = scan.boxes.get(participant);
@@ -199,7 +200,7 @@ function isSeveral(note: NoteEvent): boolean {
   return note.position === 'over' && note.participants.length > 1;
 }
 
-/** `Note#getPosition` as `NotesTile#getStackingOffset` (`:183`) compares it. */
+/** `Note#getPosition` as `NotesTile#getStackingOffset` (`:186`) compares it. */
 function samePosition(a: NoteEvent, b: NoteEvent): boolean {
   return a.position === b.position && isSeveral(a) === isSeveral(b);
 }
@@ -208,7 +209,7 @@ function samePosition(a: NoteEvent, b: NoteEvent): boolean {
 interface Placed {
   readonly note: NoteEvent;
   readonly index: number;
-  /** The second lifeline of an `OVER_SEVERAL` member (`:168-172`). */
+  /** The second lifeline of an `OVER_SEVERAL` member (`:165-169`). */
   readonly index2?: number;
   readonly offset: number;
   readonly width: number;
@@ -219,7 +220,7 @@ interface Placed {
  * `posC`, for the three single-anchor positions; `getStackingOffset`
  * (`:180-190`) sums the earlier members' widths on the same participant and
  * side. `OVER_SEVERAL` is `middle(posC1, posC2).addFixed(-width / 2)`
- * (`:168-172`): two lifelines, so its `index2` names the second.
+ * (`:165-169`): two lifelines, so its `index2` names the second.
  */
 function placeMembers(members: readonly NoteEvent[], sorted: readonly Participant[], scan: Scan): Placed[] {
   const placed: Placed[] = [];
@@ -247,12 +248,14 @@ function placeMembers(members: readonly NoteEvent[], sorted: readonly Participan
 
 /**
  * A standalone note tile's `getMinX`/`getMaxX`: a lone note's `NoteTile`
- * (`getX` and `getX + getUsedWidth`, `NoteTile.java:191-206,315-332`) or a
+ * (`getX` and `getX + getUsedWidth`, `NoteTile.java:191-209,315-332`) or a
  * `/` group's `NotesTile`, the least `getX` and greatest `getX2` of its
  * members (`NotesTile.java:228-246`). For one member both read the same
- * place. An `OVER_SEVERAL` member sits on the MIDDLE of two centres (and its
- * `getUsedWidth` reads the row before it is solved, `NoteTile.java:176-189`),
- * which no {@link Anchor} spells: `undefined`, as for a member on an unknown
+ * place, except over several participants ({@link severalNoteFootprint}). A
+ * group's member over several is one midpoint per side, `middle(posC1, posC2)
+ * - width / 2` (`:165-169`) and that plus `width` (`getX2`, `:236-238`), with
+ * `getUsedWidth` the preferred width only (`:140-145`): no `posB`/`posD`
+ * candidate and no pre-solve read. `undefined` for a member on an unknown
  * participant.
  */
 export function noteTileFootprint(
@@ -260,16 +263,38 @@ export function noteTileFootprint(
   sorted: readonly Participant[],
   scan: Scan,
 ): { mins: Anchor[]; maxs: Anchor[] } | undefined {
-  if (members.some(isSeveral)) return undefined;
   const placed = placeMembers(members, sorted, scan);
   if (placed.length !== members.length) return undefined;
+  const lone = placed.length === 1 ? placed[0]! : undefined;
+  if (lone?.index2 !== undefined) return severalNoteFootprint(lone, lone.index2, scan);
+  const point = (p: Placed, offset: number): Anchor =>
+    p.index2 === undefined
+      ? { index: p.index, offset, at: 'C' }
+      : { index: p.index, index2: p.index2, offset, at: 'M' };
+  return { mins: placed.map((p) => point(p, p.offset)), maxs: placed.map((p) => point(p, p.offset + p.width)) };
+}
+
+/**
+ * A lone `NoteTile` at `OVER_SEVERAL`: `getMinX = RealUtils.min(getX,
+ * ls1.getPosB())` and `getMaxX = RealUtils.max(getX + used, ls2.getPosD())`
+ * (`NoteTile.java:315-332`), with `getX = RealUtils.middle(ls1.getPosC(),
+ * ls2.getPosC()).addFixed(-used / 2)` (`:199-203`). `used` is `getUsedWidth`
+ * (`:176-188`) on the row before the solve ({@link overSeveralUsedWidth} over
+ * {@link Scan.posB}), as `sequence-tile-margins.ts#severalNote` reads it.
+ * `ls1`/`ls2` are the participants in written order: `note over B, A` reads
+ * `posD(A) - posB(B)`.
+ */
+function severalNoteFootprint(note: Placed, index2: number, scan: Scan): { mins: Anchor[]; maxs: Anchor[] } {
+  const row = { widths: scan.headWidths, posB: scan.posB };
+  const used = overSeveralUsedWidth(note.width, row, note.index, index2);
+  const middle = (offset: number): MiddleAnchor => ({ index: note.index, index2, offset, at: 'M' });
   return {
-    mins: placed.map((p) => ({ index: p.index, offset: p.offset, at: 'C' as const })),
-    maxs: placed.map((p) => ({ index: p.index, offset: p.offset + p.width, at: 'C' as const })),
+    mins: [middle(-used / 2), { index: note.index, offset: 0, at: 'B' }],
+    maxs: [middle(used / 2), { index: index2, offset: 0, at: 'D' }],
   };
 }
 
-/** `getX` (`extra` 0) or `getX2` (`extra` the width, `:228-230`) of a member. */
+/** `getX` (`extra` 0) or `getX2` (`extra` the width, `:236-238`) of a member. */
 function notePointOf(member: Placed, extra: number): NotePoint {
   const centre = (index: number): { index: number; offset: number; at: 'C' } => ({ index, offset: 0, at: 'C' });
   return {

@@ -36,18 +36,18 @@ export function executeStyleBefore(
 
 /**
  * The reader the parse calls before it runs line `i`: the `<style>` count before it (the entity-less fallback's
- * generation), then the declarations before it, in source order. Answers the line's source position, or the refusal
- * that aborts the parse. The block's `<style>` positions are sorted once here, not rescanned per line.
+ * generation), then the declarations before it, in source order. Answers the refusal that aborts the
+ * parse, if any. The block's `<style>` positions are sorted once here, not rescanned per line.
  */
 export function styleLineReader(
   block: UmlSource,
   dispatch: StyleDispatch,
-): (state: { styleGeneration: number; readonly diagram: DescriptionDiagram }, i: number) => number | ParseRefusal {
+): (state: { styleGeneration: number; readonly diagram: DescriptionDiagram }, i: number) => ParseRefusal | null {
   const styleBlocksBefore = styleBlockCounter(block.stylePositions ?? []);
   return (state, i) => {
     const rawLine = block.linePositions?.[i] ?? i;
     state.styleGeneration = styleBlocksBefore(rawLine);
-    return executeStyleBefore(state.diagram, dispatch, rawLine) ?? rawLine;
+    return executeStyleBefore(state.diagram, dispatch, rawLine);
   };
 }
 

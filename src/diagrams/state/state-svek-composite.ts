@@ -44,6 +44,7 @@ import {
   buildConcurrentRegionPass,
   concurrentOwnPassKey,
   regionInk,
+  regionsResolved,
 } from './state-composite-concurrent.js';
 import { buildTopLevelPass, newDiagramCtx, type DiagramCtx, type PassAccumulator } from './state-composite-pass.js';
 import { drawnClustersOf, renamePass } from './state-svek-pass-read.js';
@@ -54,8 +55,8 @@ import { stateLeafImageOf } from './state-leaf-image.js';
 import { withCallerArrowLooks } from './state-svek-caller-theme.js';
 import { flatLinesOf, shiftFlatLines, type FlatSvekLines, type PassLinesOf } from './state-svek-lines.js';
 import type { StateGeometry, StateNodeGeo } from './state-geo-types.js';
-import { concurrentRegionScopeId, isConcurrentRegion, regionNumberOf, scopeIdOf } from './state-parse-state.js';
-import { allStates, statesByEntity } from './state-ast-walk.js';
+import { isConcurrentRegion, regionNumberOf, scopeIdOf } from './state-scopes.js';
+import { allStates, rootOwnerOf, statesByEntity, topStates } from './state-ast-walk.js';
 
 /** A group's DOT ids: its node (an autonom composite or a region) and its special point. */
 function addGroupNames(names: Map<string, string>, group: Entity): void {
@@ -100,7 +101,7 @@ export function entityNamesOf(diagram: StateDiagram, ast: StateDiagramAST): Map<
     const e = quark.getData();
     if (e !== undefined && !e.isRoot()) addEntityNames(names, e);
   }
-  for (const s of allStates(ast.states)) if (s.entity !== undefined) names.set(s.entity.getUid(), s.id);
+  for (const s of allStates(topStates(ast))) if (s.entity !== undefined) names.set(s.entity.getUid(), s.id);
   for (const n of ast.notes ?? []) if (n.entity !== undefined) names.set(n.entity.getUid(), n.id);
   return names;
 }
@@ -126,14 +127,25 @@ interface RegionInfo {
 }
 
 /** Each region group's owner record, 0-based index and scope id, read while the groups are still groups. */
-function regionsOf(diagram: StateDiagram, states: ReadonlyMap<Entity, State>): Map<Entity, RegionInfo> {
+function regionsOf(
+  diagram: StateDiagram,
+  states: ReadonlyMap<Entity, State>,
+  rootOwner: State,
+): Map<Entity, RegionInfo> {
   const regions = new Map<Entity, RegionInfo>();
   for (const e of diagram.groups()) {
     if (!isConcurrentRegion(e)) continue;
-    const owner = stateOfGroup(states, parentOf(e));
+    const parent = parentOf(e);
+    const owner = parent.isRoot() ? rootOwner : stateOfGroup(states, parent);
     regions.set(e, { owner, index: regionNumberOf(e) - 1, scopeId: scopeIdOf(e) });
   }
   return regions;
+}
+
+/** The spec of an autonom owner whose last region was just resolved. */
+function resolveOwnerWhenReady(ctx: DiagramCtx, owner: State): void {
+  if (ctx.classify.kindOf.get(owner.id) === 'autonom' && regionsResolved(owner, ctx))
+    ctx.resolvedAutonom.set(owner.id, buildAutonomSpec(owner, ctx));
 }
 
 /** A region's pass, then its owner's spec once every region of an autonom owner is resolved. */
@@ -144,19 +156,15 @@ function resolveRegion(ctx: DiagramCtx, region: RegionInfo): InkBox {
   // concurrent groups.
   const pass = buildConcurrentRegionPass(owner, index, owner.concurrentRegions[index] ?? [], ctx);
   ctx.resolvedRegions.set(region.scopeId, pass);
-  const resolved = owner.concurrentRegions.every((_, i) =>
-    ctx.resolvedRegions.has(concurrentRegionScopeId(owner.id, i + 1)),
-  );
-  if (resolved && ctx.classify.kindOf.get(owner.id) === 'autonom')
-    ctx.resolvedAutonom.set(owner.id, buildAutonomSpec(owner, ctx));
+  resolveOwnerWhenReady(ctx, owner);
   return regionInk(pass, ctx.theme.shadowing ?? 0);
 }
 
 /** A concurrent owner's own pass (`GroupMakerState.java:121-125`), asked before its regions'. */
 function resolveOwnPass(ctx: DiagramCtx, owner: State): InkBox {
   const pass = buildConcurrentOwnPass(owner, ctx);
-  if (pass === undefined) throw new IllegalStateException(`the core pass of ${owner.id} has no state members`);
   ctx.resolvedRegions.set(concurrentOwnPassKey(owner.id), pass);
+  resolveOwnerWhenReady(ctx, owner);
   return regionInk(pass, ctx.theme.shadowing ?? 0);
 }
 
@@ -197,7 +205,7 @@ class CorePassLines {
 export interface CompositeLines {
   readonly root: FlatSvekLines | undefined;
   readonly byNode: ReadonlyMap<string, FlatSvekLines>;
-  readonly byRegion: ReadonlyMap<string, readonly FlatSvekLines[]>;
+  readonly byRegion: ReadonlyMap<string, readonly (FlatSvekLines | undefined)[]>;
 }
 
 /** A concurrent owner's passes as the walk meets them: its own, and each region's by 0-based index. */
@@ -206,12 +214,9 @@ interface OwnerPasses {
   readonly regions: Map<number, FlatSvekLines>;
 }
 
-/** The owner's passes in `concurrentRegions` order. */
-function regionLines(owner: State, passes: OwnerPasses): FlatSvekLines[] {
-  const regions = owner.concurrentRegions.flatMap((_, i) => {
-    const l = passes.regions.get(i);
-    return l === undefined ? [] : [l];
-  });
+/** The owner's passes in `concurrentRegions` order, `undefined` for a region with nothing in it. */
+function regionLines(owner: State, passes: OwnerPasses): (FlatSvekLines | undefined)[] {
+  const regions = owner.concurrentRegions.map((_, i) => passes.regions.get(i));
   return passes.own === undefined ? regions : [passes.own, ...regions];
 }
 
@@ -342,7 +347,7 @@ function minMaxSeamOf(read: CompositeRead, ctx: DiagramCtx): (result: SvekResult
 /** The read-back inputs, taken before the driver's `overrideImage` rewrites the diagram's groups. */
 function compositeReadOf(diagram: StateDiagram, ast: StateDiagramAST, theme: Theme, measurer: StringMeasurer) {
   const names = entityNamesOf(diagram, ast);
-  const states = statesByEntity(ast.states);
+  const states = statesByEntity(topStates(ast));
   const seams = svekDriverSeamsOf(measurer);
   const skinParam = diagram.getSkinParam();
   const lines = new CorePassLines(
@@ -352,7 +357,7 @@ function compositeReadOf(diagram: StateDiagram, ast: StateDiagramAST, theme: The
     { diagramType: UpstreamDiagramType.STATE, skinParam, stringBounder: seams.stringBounder },
     { names, noteSkinParam: skinParam },
   );
-  const regions = regionsOf(diagram, states);
+  const regions = regionsOf(diagram, states, rootOwnerOf(ast));
   const read: CompositeRead = { names, states, regions, lines, stringBounder: seams.stringBounder, current: undefined };
   return { read, seams };
 }

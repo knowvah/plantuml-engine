@@ -53,11 +53,11 @@ describe('[[url]] on state declarations (UrlBuilder.OPTIONAL)', () => {
     expect(foo?.children.map((c) => c.id)).toEqual(['A', 'B']);
   });
 
-  it('the url token is kept raw (stdd T3d) -- `CommandCreatePackageState.java:181-186` builds the `Url` at layout', () => {
+  it('a tooltip alone is a url with an empty target (`CommandCreatePackageState.java:181-186`)', () => {
     const ast = parse('state Foo [[{tip}]] {\n}');
     const foo = findState(ast, 'Foo');
     expect(foo).toBeDefined();
-    expect(foo?.url).toBe('[[{tip}]]');
+    expect(foo?.link).toEqual({ url: '', tooltip: 'tip' });
   });
 
   it('url on a flat (non-composite) state leaves a normal leaf state', () => {

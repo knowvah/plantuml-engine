@@ -20,6 +20,7 @@ import {
 import { computeParticipantLayout } from '../../../src/diagrams/sequence/sequence-layout-participants.js';
 import { computeTotalWidth, RIGHT_MARGIN } from '../../../src/diagrams/sequence/sequence-layout-width.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
+import { headWidthsOf } from '../../helpers/sequence-scan.js';
 import { sequenceSource } from '../../helpers/sequence-source.js';
 
 const measurer = new DeterministicMeasurer();
@@ -115,7 +116,13 @@ describe('self message spacing (CommunicationTileSelf.java:166-184)', () => {
     const ast = parse(lines);
     const out: SpanConstraint[] = [];
     const sorted = [...ast.participants].sort((a, b) => a.order - b.order);
-    scanMessageLabels(ast.events, sorted, { measurer, levels: undefined, sprites: ast.sprites, messageSpan }, out);
+    scanMessageLabels(
+      ast.events,
+      sorted,
+      headWidthsOf(ast, sorted, measurer),
+      { measurer, levels: undefined, sprites: ast.sprites, messageSpan },
+      out,
+    );
     return out;
   };
 

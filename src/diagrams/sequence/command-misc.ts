@@ -29,7 +29,8 @@ import { currentStyleBuilder } from './sequence-skin-param.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { NoSuchColorException } from '../../core/klimt/color/NoSuchColorException.js';
 import { getRegexp as urlRegexp, transform as urlTransform } from '../../core/url/UrlBuilder.js';
-import { NO_SUCH_COLOR } from './command-note-factory.js';
+import { removeEmptyColumns } from './remove-empty-columns.js';
+import { refuseBadColor } from './sequence-refusal.js';
 import {
   emit,
   ensureParticipant,
@@ -207,7 +208,7 @@ export const setSeparatorCommand: Command = {
  *  referenced participants) — not a new divergence introduced here. The
  *  inline `[[url]]` is matched and discarded: `FrameGeo` carries no URL.
  *  The leading `REF` colour is the reference's `backColorElement`
- *  ({@link refBackColorElement}).
+ *  ({@link isBadRefColor}).
  *
  *  Returns the resolved participant ids (T11, ubrr batch 2): `Reference
  *  implements EventWithNote` (`Reference.java:54`), so its own
@@ -232,21 +233,20 @@ function ensureRefParticipants(state: ParseState, raw: string): string[] {
  * (`CommandReferenceOverSeveral.java:118-119`,
  * `CommandReferenceMultilinesOverSeveral.java:130-131`). An unknown colour
  * throws `NoSuchColorException`, the command's `badColor()`
- * (`SingleLineCommand2.java:174-177`, `AbstractDiagram.java:173-178`), so
- * the line refuses (`state.executionError`) and `refused` is returned. The
+ * (`SingleLineCommand2.java:176-180`, `CommandMultilines2.java:119-123`): the
+ * one-line form refuses at once, the block form at its end line. The
  * colour is kept raw, resolved late (`ref-body-geo.ts#referencePaints` lays
  * it over the header's `BackGroundColor`, `Reference.java:99-101`).
  */
-function refBackColorElement(state: ParseState, raw: string | undefined): { readonly color?: string } | 'refused' {
-  if (raw === undefined) return {};
+function isBadRefColor(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
   try {
     HColorSet.instance().getColor(raw);
   } catch (e) {
     if (!(e instanceof NoSuchColorException)) throw e;
-    state.executionError = NO_SUCH_COLOR;
-    return 'refused';
+    return true;
   }
-  return { color: raw };
+  return false;
 }
 
 /** A `Reference` (`Reference.java:104-106`) with the builder current now. */
@@ -269,12 +269,11 @@ function refFrame(state: ParseState, label: string, participants: string[], back
 export const refOverCommand: Command = {
   pattern: /^ref(#\w+)?\s+over\s+([^:[\]]+?)(?:\s*\[\[.*?\]\])?\s*:\s*(.*)$/i,
   execute(state, match) {
-    const back = refBackColorElement(state, match[1]);
-    if (back === 'refused') return;
+    if (isBadRefColor(match[1])) return refuseBadColor(state);
     const participants = ensureRefParticipants(state, match[2]!);
     setLastEventWithNoteSpan(state, participants);
     const label = match[3]!.trim();
-    emit(state, refFrame(state, label, participants, back.color)); // `CommandReferenceOverSeveral.java:140-141`
+    emit(state, refFrame(state, label, participants, match[1])); // `CommandReferenceOverSeveral.java:140-141`
   },
 };
 
@@ -287,7 +286,7 @@ export const refOverCommand: Command = {
  * `frameStack` would let the dispatch loop try to parse the ref's plain-text
  * BODY lines as ordinary commands (they are prose, e.g. "This can be on" /
  * "several lines" — not `Command`-shaped), refusing on the first one.
- * `handlePendingRef` (`parser.ts`) intercepts body lines the same way
+ * {@link handlePendingRef} intercepts body lines the same way
  * `handlePendingNote` does for multi-line notes. The `EventWithNote` span
  * (T11, ubrr batch 2) is set HERE, at the opening line, not at `end ref`:
  * upstream's `Reference` object is built from the header regex's own
@@ -298,15 +297,42 @@ export const refOverCommand: Command = {
 export const refOverMultilineCommand: Command = {
   pattern: /^ref(#\w+)?\s+over\s+([^:[\]]+?)(?:\s*\[\[.*?\]\])?(?:\s*#\w+)?\s*$/i,
   execute(state, match) {
-    const back = refBackColorElement(state, match[1]);
-    if (back === 'refused') return;
     const participants = ensureRefParticipants(state, match[2]!);
     setLastEventWithNoteSpan(state, participants);
     // Captured at the opener: upstream executes the whole block as one
     // command (`CommandReferenceMultilinesOverSeveral.java:152-153`).
-    state.pendingRef = refFrame(state, '', participants, back.color);
+    state.pendingRef = { ...refFrame(state, '', participants, match[1]), badColor: isBadRefColor(match[1]) };
   },
 };
+
+/**
+ * T13: the `ref over ... / end ref` multi-line body — same shape as
+ * `parser.ts#handlePendingNote`, kept separate because a `ref`'s accumulated
+ * text lands on `FrameEvent.label`, not a `NoteEvent.text`.
+ * @see command/sequencediagram/command/CommandReferenceMultilinesOverSeveral.java:79-80
+ */
+export function handlePendingRef(state: ParseState, line: string, rawLine: string): boolean {
+  if (state.pendingRef === null) return false;
+
+  if (/^end\s*(?:ref)?\s*$/i.test(line)) {
+    if (state.pendingRef.badColor === true) {
+      refuseBadColor(state);
+      return true;
+    }
+    // `lines.removeEmptyColumns()` is the ONLY normalisation upstream gives the
+    // body (`CommandReferenceMultilinesOverSeveral.java:142`): no per-line trim.
+    const body = removeEmptyColumns(state.pendingRef.label.split('\n')).join('\n');
+    state.pendingRef.label = body;
+    state.pendingRef.branchLabels[0] = body;
+    emit(state, state.pendingRef);
+    state.pendingRef = null;
+    return true;
+  }
+
+  state.pendingRef.label = state.pendingRef.label === '' ? rawLine : `${state.pendingRef.label}\n${rawLine}`;
+  state.pendingRef.branchLabels[0] = state.pendingRef.label;
+  return true;
+}
 
 /** `url of CODE is [[url]]` -- `CommandUrl`: attaches a link to a participant
  *  (declaring it when absent, `getOrCreateParticipant` `:94`) by

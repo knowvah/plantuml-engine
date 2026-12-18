@@ -1,7 +1,8 @@
 import type { UmlSource } from '../../core/block-extractor.js';
-import { refuse } from '../../core/parse-refusal.js';
+import { removeInitialNoise } from '../../core/command/initial-noise.js';
+import { EMPTY_DESCRIPTION } from '../../core/command/PSystemBasicFactory.js';
+import { noiseFreeAt, refuse, SYNTAX_ERROR_MESSAGE } from '../../core/parse-refusal.js';
 import type { ParseRefusal } from '../../core/parse-refusal.js';
-import { getKeywordArgument } from '../../core/string-utils-trim.js';
 import { isEndDirective } from '../../core/tim/StartUtils.js';
 import type { DotDiagramAST } from './ast.js';
 import { allowDotSvg, DEFAULT_SECURITY_PROFILE, type SecurityProfile } from '../../core/security/SecurityProfile.js';
@@ -34,35 +35,6 @@ function isGraphvizDotHeader(line: string): boolean {
   return GRAPHVIZ_DOT_HEADER_PATTERN.test(line);
 }
 
-/** The keywords of a noise line, each followed by an argument. */
-const NOISE_KEYWORDS = ['skinparam', 'skinparamlocked', '!pragma'];
-
-/**
- * `UmlSource#isNoise`: the keyword in any case, the line indented or not.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:95-106
- */
-function isNoise(line: string): boolean {
-  return line === '' || NOISE_KEYWORDS.some((keyword) => getKeywordArgument(line, keyword) !== undefined);
-}
-
-/** One line of upstream's `UmlSource`, with its index into that source. */
-interface Located {
-  readonly text: string;
-  readonly k: number;
-}
-
-/**
- * `UmlSource#removeInitialNoise`: keep the `@start` line, drop every noise
- * line directly after it.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:79-93
- */
-function removeInitialNoise(all: readonly string[]): Located[] {
-  let cut = 1;
-  while (cut < all.length && isNoise(all[cut]!)) cut++;
-  const located = all.map((text, k) => ({ text, k }));
-  return [located[0]!, ...located.slice(cut)];
-}
-
 /**
  * Upstream's `UmlSource` lines — `BlockUml#data`, the PREPROCESSED block with
  * its `@start`/`@end` lines and every `skinparam`/`<style>` line still in
@@ -74,7 +46,7 @@ function upstreamLinesOf(source: UmlSource): readonly string[] {
 }
 
 /**
- * The DOCUMENT line (0-based, what `errorSvg` indexes) of upstream line `k`.
+ * The DOCUMENT line (0-based, `RefusedLine.line`) of upstream line `k`.
  *
  * `linePositions` is parallel to the directive-STRIPPED `lines`, which are a
  * subsequence of upstream's lines; aligning the two recovers the position of
@@ -118,15 +90,16 @@ export function parseDot(
   const lines = removeInitialNoise(all);
   let data: string | undefined;
   let first = true;
-  for (const { text, k } of lines.slice(1)) {
-    if (first && text.trim() === '') continue;
+  for (const [i, { text, k }] of lines.entries()) {
+    if (i === 0 || (first && text.trim() === '')) continue;
     first = false;
     if (isEndDirective(text)) break;
     if (data === undefined && !isGraphvizDotHeader(text)) {
-      return refuse('syntax', documentLineOf(source, all, k), k, 'Syntax Error?');
+      return refuse('syntax', noiseFreeAt(documentLineOf(source, all, k), i), k, SYNTAX_ERROR_MESSAGE);
     }
     data = `${data ?? ''}${text}\n`;
   }
   if (data !== undefined) return { dotContent: data, allowDotSvg: allowDotSvg(securityProfile) };
-  return refuse('syntax', documentLineOf(source, all, all.length - 1), lines.length, 'Empty description');
+  const at = noiseFreeAt(documentLineOf(source, all, all.length - 1), lines.length - 1);
+  return refuse('syntax', at, lines.length, EMPTY_DESCRIPTION);
 }

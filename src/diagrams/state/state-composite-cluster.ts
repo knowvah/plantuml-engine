@@ -18,7 +18,6 @@ import { stateColorsOf } from './state-colors.js';
 import { clusterCreoleOpts, clusterFonts, clusterStyleOf, frameStyleOf } from './state-cluster-style.js';
 import type { DotInputNode, DotInputCluster } from '../../core/graph-layout.js';
 import { splitStateDisplayLines } from './state-sizing.js';
-import { stateUrlOf } from './state-url.js';
 import { stateCreoleBlock } from './state-sizing-creole.js';
 import { ENTITY_IMAGE_MARGIN as MARGIN } from '../../core/svek/IEntityImage.js';
 import { stateDescriptionBlockWidth } from './state-composite-description-block.js';
@@ -27,8 +26,8 @@ import { computeTitleTableHeight } from '../../core/cluster-title-table.js';
 import { zaentId } from './state-composite-classify.js';
 import { isGroupTouched } from './state-composite-detect.js';
 import { getEntityPosition, isInputPosition, isOutputPosition } from './state-entity-position.js';
-import { concurrentRegionScopeId } from './state-parse-state.js';
-import { regionInkGeometry, type ConcurrentRegionPassResult } from './state-composite-concurrent.js';
+import { concurrentRegionScopeId } from './state-scopes.js';
+import { regionInkGeometry, resolvedRegionOf } from './state-composite-concurrent.js';
 import { pseudoNodeItems, runInCreationOrder, type CreationOrdered } from './state-composite-pseudo.js';
 import {
   type DiagramCtx,
@@ -55,18 +54,6 @@ import { nextClusterId, addScopeNotes } from './state-composite-pass-edges.js';
  *  composite titles were the last thing in that fixture not matching jar. */
 const BORDER_POINT_TITLE_BASELINE_MARGIN = 5;
 
-/** `GroupMakerState.getImage()`'s degenerate-empty-group branch
- *  (`countChildren()==0 && groups().size()==0`, checked BEFORE the
- *  CONCURRENT_STATE branch) -- a region with ZERO content (no states, no
- *  notes) never runs the real svek pipeline; it gets `EntityImageState`'s
- *  own min-size placeholder instead (mechanisms.md row 26's "empty body"
- *  case). Not exercised by any fixture in the corpus yet -- guarded here
- *  so a future truly-empty region doesn't silently emit a padded 15x15px
- *  node instead of matching this branch.
- * @see ~/git/plantuml/.../svek/GroupMakerState.java:113-114
- */
-const EMPTY_REGION_MIN_SIZE = 50;
-
 /**
  * Build the flattened leaf that re-enters the CALLING (cluster) pass in
  * place of one `--`-delimited concurrent region -- mission A4 Phase L iter
@@ -86,35 +73,22 @@ const EMPTY_REGION_MIN_SIZE = 50;
  * `SvekResult#drawU` opens no group and draws no box, `SvekResult.java:69-95`).
  * @see ~/git/plantuml/.../svek/GroupMakerState.java:116-117
  */
-function resolvedRegionOf(regionId: string, ctx: DiagramCtx): ConcurrentRegionPassResult {
-  const resolved = ctx.resolvedRegions.get(regionId);
-  if (resolved === undefined) {
-    // Cannot occur given firingOrder's depth-descending guarantee -- a
-    // region is strictly deeper than its owning composite, hence already
-    // resolved earlier in the same driver-ordered `minMaxOf` seam (mirrors
-    // `buildConcurrentAutonomSpec`'s identical guard,
-    // state-composite-concurrent.ts).
-    throw new Error(`concurrent region "${regionId}" resolved out of firing order`);
-  }
-  return resolved;
-}
-
 function buildConcurrentRegionLeaf(
   s: State,
   regionNumber: number,
   ctx: DiagramCtx,
 ): { node: DotInputNode; spec: GeoSpec } {
   const regionId = concurrentRegionScopeId(s.id, regionNumber);
-  const resolved = resolvedRegionOf(regionId, ctx);
+  const resolved = resolvedRegionOf(s, regionNumber, ctx);
   const creationIndex = s.concurrentRegionCreationIndexes?.[regionNumber - 1];
   const tick = creationIndex !== undefined ? { creationIndex } : {};
-  if (resolved.result.nodes.length === 0) {
+  const geom = regionInkGeometry(resolved, ctx.theme.shadowing ?? 0);
+  if (resolved.emptyRegion !== undefined) {
     return {
-      node: { id: regionId, width: EMPTY_REGION_MIN_SIZE, height: EMPTY_REGION_MIN_SIZE, shape: 'rounded' },
-      spec: { kind: 'state', id: regionId, stateKind: 'normal', display: '', ...tick },
+      node: { id: regionId, width: geom.width, height: geom.height, shape: 'rounded' },
+      spec: { ...resolved.emptyRegion, ...tick },
     };
   }
-  const geom = regionInkGeometry(resolved, ctx.theme.shadowing ?? 0);
   return {
     node: { id: regionId, width: geom.width, height: geom.height, shape: 'rect' },
     spec: {
@@ -132,6 +106,26 @@ function buildConcurrentRegionLeaf(
   };
   // #lizard forgives -- faithful port of GroupMakerState's region-leaf
   // dimension formula; a guard clause plus one straight-line construction.
+}
+
+/** Each region of `s` as a leaf of the pass `acc` builds: a cluster's, or root's. */
+export function regionLeafItems(
+  s: State,
+  acc: PassAccumulator,
+  ctx: DiagramCtx,
+  onSpec: (spec: GeoSpec) => void,
+): CreationOrdered[] {
+  return s.concurrentRegions.map((_region, i) => {
+    const creationIndex = s.concurrentRegionCreationIndexes?.[i];
+    return {
+      ...(creationIndex !== undefined ? { creationIndex } : {}),
+      run: () => {
+        const { node, spec } = buildConcurrentRegionLeaf(s, i + 1, ctx);
+        acc.nodes.push(node);
+        onSpec(spec);
+      },
+    };
+  });
 }
 
 /** stdd T6a/T6b: resolve a cluster's direct leafs, its region leafs and its `[*]` pseudostates in ONE
@@ -158,18 +152,12 @@ function resolveLeafsInCreationOrder(
       if (ctx.classify.kindOf.get(c.id) !== 'cluster') cluster.nodeIds.push(c.id);
     },
   }));
-  s.concurrentRegions.forEach((_region, i) => {
-    const creationIndex = s.concurrentRegionCreationIndexes?.[i];
-    items.push({
-      ...(creationIndex !== undefined ? { creationIndex } : {}),
-      run: () => {
-        const { node, spec } = buildConcurrentRegionLeaf(s, i + 1, ctx);
-        acc.nodes.push(node);
-        cluster.nodeIds.push(node.id);
-        regionSpecs.push(spec);
-      },
-    });
-  });
+  items.push(
+    ...regionLeafItems(s, acc, ctx, (spec) => {
+      cluster.nodeIds.push(spec.id);
+      regionSpecs.push(spec);
+    }),
+  );
   items.push(
     ...pseudoNodeItems(s.id, s.transitions, acc, ctx.pseudoCreationIndex, (spec) => {
       pseudoSpecs.push(spec);
@@ -372,7 +360,6 @@ export function resolveClusterComposite(
   }
 
   const clusterColors = stateColorsOf(s);
-  const clusterUrl = stateUrlOf(s, ctx.theme);
   return {
     kind: 'cluster',
     id: s.id,
@@ -384,7 +371,7 @@ export function resolveClusterComposite(
     // `Cluster.java:489-490`: `nameHeight = title.height + MARGIN`.
     clusterHeaderHeight: titleBlock.height + MARGIN,
     ...(s.color !== undefined ? { color: s.color } : {}),
-    ...(clusterUrl !== undefined ? { url: clusterUrl } : {}),
+    ...(s.link !== undefined ? { url: s.link } : {}),
     ...(s.stereotype !== undefined ? { stereotype: s.stereotype } : {}),
     // Plain family: no margin here -- `state-composite-geo.ts#clusterTitleBaselineMargin`
     // reads graphviz's title table (`Cluster#setTitlePosition`, gtc T8/D3).
@@ -395,6 +382,7 @@ export function resolveClusterComposite(
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
     ...(s.autoPhantom === true ? { packageTitle: true } : {}),
     ...(s.container === 'frame' ? { usymbol: 'frame' as const } : {}),
+    ...(s.entity?.isHidden() === true ? { hidden: true as const } : {}),
     ...(clusterColors !== undefined ? { stateColors: clusterColors } : {}),
     ...(clusterStyle !== undefined ? { clusterStyle } : {}),
     ...(frameStyle !== undefined ? { frameStyle } : {}),

@@ -25,6 +25,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { parseSequence } from '../../../src/diagrams/sequence/parser.js';
+import { CommandExecutionResult } from '../../../src/core/command/CommandExecutionResult.js';
 import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
 import type { MessageEvent, SequenceDiagramAST } from '../../../src/diagrams/sequence/ast.js';
 import {
@@ -293,7 +294,8 @@ describe('CommandArrow — forms upstream itself refuses', () => {
     const result = parseSequence(sequenceSource(['a -[thickness=5]> b']));
     if (!('refused' in result)) throw new Error('expected a refusal');
     expect(result.kind).toBe('execution');
-    expect(result.message).toBe('Illegal sequence arrow style: thickness=5');
+    expect(result.message).toBe('No such color');
+    expect(result.commandScore).toBe(CommandExecutionResult.badColor().getScore());
   });
 
   // A `#`-prefixed style token that is NOT a real colour (unlike `#red`/

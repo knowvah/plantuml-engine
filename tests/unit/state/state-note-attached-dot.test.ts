@@ -1,7 +1,7 @@
 /**
  * Notes attached to states — DOT node + connector-edge emission (mission A4
  * Phase L iter 9). Before this iteration `note <pos> [of <State>]` / `note
- * "text" as <alias>` were fully PARSED (`ast.notes`, state-notes.ts) but
+ * "text" as <alias>` were fully PARSED (`ast.notes`) but
  * never reached DOT graph construction at all — the former `state-dot-graph.ts` (flat
  * pipeline) and `state-composite-pass.ts` (composite pipeline) both ignored
  * `ast.notes` entirely, so an attached note's oracle-emitted seam node +

@@ -1,0 +1,4 @@
+@startuml
+state A
+!pragma graphviz_dot jdot
+@enduml

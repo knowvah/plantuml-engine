@@ -161,13 +161,11 @@ describe('state edges (former addLevelEdges) — "-down->"/"​-right->" are jar
 
 describe('state edges (former addLevelEdges) — bare reverse arrow default direction', () => {
   it('a Transition with direction: "left" from the parser\'s reverse-arrow default reverses the same way as an explicit "-left->"', () => {
-    // `state-transitions.ts#parseTransitionLine`: `build(matchToRaw(rev,
-    // true), 'left')` -- `A <-- B` parses to `{ from: 'B', to: 'A',
+    // `CommandLinkStateReverse`: `A <-- B` parses to `{ from: 'B', to: 'A',
     // direction: 'left' }` (already semantic-order-resolved by the parser;
     // this test starts from that already-resolved shape, matching every
     // OTHER test in this file, which exercises `state-composite-pass.ts`
-    // in isolation from the regex layer covered by `state-transitions
-    // .test.ts`).
+    // in isolation from the regex layer).
     const ast = withAB('A <-- B');
     const graph = captureTopLevelGraph(ast);
     expect(findEdge(graph, 'A', 'B')).toBeDefined();

@@ -19,7 +19,7 @@ import type { UmlSource } from '../../../../src/core/block-extractor.js';
 import { DiagramRegistry } from '../../../../src/core/dispatcher.js';
 import type { CompleteSvg, ParseOptions, SyncPlugin } from '../../../../src/core/dispatcher.js';
 import type { AssetStore } from '../../../../src/core/asset-store.js';
-import { mergeRefusals, parseRefusalOf, refuse } from '../../../../src/core/parse-refusal.js';
+import { mergeRefusals, parseRefusalOf, noiseFreeAt, refuse } from '../../../../src/core/parse-refusal.js';
 import type { ParseRefusal } from '../../../../src/core/parse-refusal.js';
 import { DeterministicMeasurer } from '../../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../../src/core/theme.js';
@@ -117,7 +117,7 @@ describe('singleLinePlugin — the 3-line gate (java:73-76)', () => {
 describe('singleLinePlugin — error branches (java:78-100)', () => {
   it('executeLine returning undefined is "Syntax Error?" on that line, its trace [start, line]', () => {
     expect(parsed(fake('license', 'license'), '@startuml\nfoo\n@enduml')).toEqual(
-      refuse('syntax', 1, 1, 'Syntax Error?'),
+      refuse('syntax', noiseFreeAt(1, 1), 1, 'Syntax Error?'),
     );
   });
 
@@ -128,18 +128,22 @@ describe('singleLinePlugin — error branches (java:78-100)', () => {
 
   it('an empty 3-line source is "Empty description" on the @start line (java:79-82)', () => {
     expect(parsed(fake('license', 'license'), '@startuml\n   \n@enduml')).toEqual(
-      refuse('syntax', 0, 0, 'Empty description'),
+      refuse('syntax', noiseFreeAt(0, 0), 0, 'Empty description'),
     );
   });
 
   it('isEmpty skips comment lines (UmlSource.java:253-270)', () => {
     const source: UmlSource = { lines: [], type: 'sequence', seedSourceLines: ['@startuml', "  ' note", '@enduml'] };
-    expect(fake('license', 'license').parse(source)).toEqual(refuse('syntax', 0, 0, 'Empty description'));
+    expect(fake('license', 'license').parse(source)).toEqual(
+      refuse('syntax', noiseFreeAt(0, 0), 0, 'Empty description'),
+    );
   });
 
   it('an @end line in the middle is "Empty description" on it (java:91-93)', () => {
     const source: UmlSource = { lines: [], type: 'sequence', seedSourceLines: ['@startuml', '@enduml', 'license'] };
-    expect(fake('license', 'license').parse(source)).toEqual(refuse('syntax', 1, 1, 'Empty description'));
+    expect(fake('license', 'license').parse(source)).toEqual(
+      refuse('syntax', noiseFreeAt(1, 1), 1, 'Empty description'),
+    );
   });
 
   it('a first line that is not a start directive is UnsupportedOperationException (java:84-86)', () => {
@@ -224,7 +228,7 @@ describe('several plugins share the sequence candidate type; registration order 
 
   it("every candidate refusing: the earliest consumed-1 refusal owns the page, typed 'sequence' as in the jar", () => {
     const resolution = registry().resolve(sourceOf('@startuml\nfoo\n@enduml'));
-    expect(resolution.refusal).toEqual(refuse('syntax', 1, 1, 'Syntax Error?'));
+    expect(resolution.refusal).toEqual(refuse('syntax', noiseFreeAt(1, 1), 1, 'Syntax Error?'));
     expect(resolution.plugin.type).toBe('sequence');
   });
 

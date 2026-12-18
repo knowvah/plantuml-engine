@@ -1,0 +1,7 @@
+@startuml
+state A
+map M <<s>> #pink ##[dashed]red {
+a => b
+c => d
+}
+@enduml

@@ -1,0 +1,7 @@
+@startuml
+[*] --> A
+note left of Zed
+foo
+end note
+A --> B
+@enduml

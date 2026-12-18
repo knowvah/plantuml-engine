@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { setErrorPageObserver } from '../../../src/core/error/error-renderer.js';
 import { renderSync } from '../../../src/index.js';
-import { commandCutsOf, styleCommandError, styleCutOf } from '../../../src/core/style-command.js';
+import { commandCutsOf, styleCommandError, styleCutOf, withoutFailingSheets } from '../../../src/core/style-command.js';
 import { DIAGRAM_STYLE_SCOPE_ROOT } from '../../oracle/svg-conformance/diagram-style-scope.js';
 
 /** RawStyleParser.java:259-283 (`checkNumericValue`), prefixed as CommandStyleMultilinesCSS.java:93. */
@@ -116,5 +116,52 @@ describe('a failing <style> block draws the error page', () => {
   it('keeps drawing a json diagram, whose factory logs the error (JsonDiagramFactory.java:99-103)', () => {
     const markup = '@startjson\n<style>\njsonDiagram {\n  LineThickness abc\n}\n</style>\n{"a": 1}\n@endjson\n';
     expect(drawsErrorPage(markup)).toBe(false);
+  });
+});
+
+describe('withoutFailingSheets', () => {
+  const BAD = 'root { LineThickness abc }';
+  const GOOD = 'root { FontSize 12 }';
+  const source: UmlSource = {
+    lines: ['A -> B'],
+    type: 'sequence',
+    rawStyles: [GOOD, BAD, GOOD],
+    stylePositions: [1, 3, 5],
+    styleSource: {
+      skinparam: new Map(),
+      styles: [GOOD, BAD, GOOD],
+      declarationOrder: { skinparam: new Map([['a', 1]]), styles: [0, 2, 4] },
+    },
+  };
+
+  it('drops a sheet that does not parse from every parallel list', () => {
+    expect(withoutFailingSheets(source)).toEqual({
+      lines: ['A -> B'],
+      type: 'sequence',
+      rawStyles: [GOOD, GOOD],
+      stylePositions: [1, 5],
+      styleSource: {
+        skinparam: new Map(),
+        styles: [GOOD, GOOD],
+        declarationOrder: { skinparam: new Map([['a', 1]]), styles: [0, 4] },
+      },
+    });
+  });
+
+  it('leaves out the lists a hand-built source does not carry', () => {
+    const { lines, type } = source;
+    const bare: UmlSource = { lines, type, styleSource: { skinparam: new Map(), styles: [BAD] } };
+    expect(withoutFailingSheets(bare)).toStrictEqual({
+      lines,
+      type,
+      styleSource: { skinparam: new Map(), styles: [] },
+    });
+  });
+
+  it('is the source itself when every sheet parses, or there is none', () => {
+    const { lines, type } = source;
+    const valid: UmlSource = { lines, type, styleSource: { skinparam: new Map(), styles: [GOOD] } };
+    expect(withoutFailingSheets(valid)).toBe(valid);
+    expect(withoutFailingSheets({ lines, type })).toEqual({ lines, type });
   });
 });

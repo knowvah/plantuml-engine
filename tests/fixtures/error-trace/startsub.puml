@@ -1,0 +1,8 @@
+@startuml
+A -> B : zero
+!startsub S
+A -> B : one
+[bad
+!endsub
+A -> B : six
+@enduml

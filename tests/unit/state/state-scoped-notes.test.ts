@@ -78,9 +78,10 @@ describe('note target refusal (`CucaDiagram.java:266-274`)', () => {
     expect(parsed.notes?.[1]?.target).toBe('N');
   });
 
-  it('leaves a dotted name to the paths the by-name index cannot answer', () => {
+  it('finds a dotted name by its path, and names the target by its entity', () => {
     const parsed = ast('state A.B', 'note left of A.B : k');
-    expect(parsed.notes?.[0]?.target).toBe('A.B');
+    expect(parsed.notes?.[0]?.target).toBe('B');
+    expect(parsed.states.map((s) => [s.id, s.children.map((c) => c.id)])).toEqual([['A', ['B']]]);
   });
 
   it('refuses a note linked across a concurrent region (`StateDiagram.java:232-241`)', () => {

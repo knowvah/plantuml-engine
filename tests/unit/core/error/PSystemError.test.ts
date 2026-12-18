@@ -245,7 +245,9 @@ describe('errorSvg — the refused line is located by its own position, not by t
   const textsOf = (svg: string): string[] => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/gu)].map((m) => m[1]!);
 
   it('prints `line N` from the offending entry location and lists through it (PSystemError.java:239)', () => {
-    const texts = textsOf(errorSvg(document, new DiagramRefusal('No matching verb phrase', 5, 'gantt'), { measurer }));
+    const texts = textsOf(
+      errorSvg(document, new DiagramRefusal('No matching verb phrase', { line: 5 }, 'gantt'), { measurer }),
+    );
     expect(texts).toContain('[From string (line 6) ]');
     expect(texts).toContain('[bad]');
     expect(texts).not.toContain('[c] lasts 1 day');
@@ -253,7 +255,7 @@ describe('errorSvg — the refused line is located by its own position, not by t
   });
 
   it('falls back to the last trace line when no entry carries the refused position', () => {
-    const texts = textsOf(errorSvg(document, new DiagramRefusal('x', 99, 'gantt'), { measurer }));
+    const texts = textsOf(errorSvg(document, new DiagramRefusal('x', { line: 99 }, 'gantt'), { measurer }));
     expect(texts).toContain('[From string (line 8) ]');
     expect(texts).toContain('@endgantt');
   });

@@ -1,0 +1,4 @@
+@startuml
+rotate
+state A
+@enduml

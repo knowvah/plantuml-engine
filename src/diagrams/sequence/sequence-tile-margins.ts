@@ -22,7 +22,7 @@
  */
 import type { MessageEvent, NoteEvent, Participant, SequenceEvent } from './ast.js';
 import type { LivingSpaceMargins } from './sequence-dolls.js';
-import type { Scan } from './sequence-layout-participant-constraints.js';
+import type { Scan, ScanContext } from './sequence-layout-participant-constraints.js';
 import { LiveBoxes, flattenLiveEvents } from './sequence-live-boxes.js';
 import { noteComponentWidth, noteLevel, noteLiveEntries, noteTiles } from './sequence-note-width.js';
 import { notesOnMessages } from './sequence-note-folding.js';
@@ -33,10 +33,10 @@ import {
   WRAPPER_NOTE_COMPONENT,
   type LayoutExtent,
 } from './sequence-note-anchor.js';
-import { LIVE_DELTA_SIZE } from './sequence-layout-shared.js';
+import { LIVE_DELTA_SIZE, overSeveralUsedWidth, preSolvePosB } from './sequence-layout-shared.js';
 
-/** What the scan needs beyond the events: the same context `scanMessageLabels` builds. */
-export type TileScanEnv = Omit<Scan, 'maxPosition' | 'live' | 'boxes' | 'noteEntries'>;
+/** What the scan needs beyond the events and the row: the same context `scanMessageLabels` takes. */
+export type TileScanEnv = ScanContext;
 
 /** The row the margins are measured on: head widths in participant order. */
 interface Row {
@@ -96,7 +96,7 @@ function severalNote(note: NoteEvent, i1: number, noteW: number, row: Row): void
   if (i2 < 0) return;
   const b1 = row.posB[i1]!;
   const d2 = row.posB[i2]! + row.widths[i2]!;
-  const used = Math.max(noteW, d2 - b1);
+  const used = overSeveralUsedWidth(noteW, row, i1, i2);
   const c1 = b1 + row.widths[i1]! / 2;
   const c2 = row.posB[i2]! + row.widths[i2]! / 2;
   const x = (c1 + c2) / 2 - used / 2;
@@ -203,12 +203,9 @@ export function addTileMargins(
   const live = flattenLiveEvents(events);
   const boxes = new Map(sorted.map((p) => [p.id, new LiveBoxes(p.id, live.events)] as const));
   const maxPosition = new Map([...boxes].map(([id, b]) => [id, b.getMaxPosition()] as const));
-  const scan: Scan = { ...env, maxPosition, live, boxes, noteEntries: noteLiveEntries(events, live) };
-  const posB: number[] = [];
-  let x = 0;
-  for (const width of widths) {
-    posB.push(x);
-    x += width;
-  }
+  // The same pre-solve row `scanMessageLabels` reads (`preSolvePosB`).
+  const posB = preSolvePosB(widths);
+  const noteEntries = noteLiveEntries(events, live);
+  const scan: Scan = { ...env, maxPosition, live, boxes, noteEntries, headWidths: widths, posB };
   visit(events, { sorted, widths, posB, margins }, scan);
 }

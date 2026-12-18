@@ -1,0 +1,10 @@
+@startuml
+A -> B
+@enduml
+@startuml
+' c
+A -> B : one
+[bad
+A -> B : two
+A -> B : three
+@enduml

@@ -14,6 +14,7 @@
 import { NoSuchColorException } from '../klimt/color/NoSuchColorException.js';
 import type { Lazy } from '../Lazy.js';
 import type { IRegex } from '../regex/IRegex.js';
+import type { StringLocated } from '../tim/StringLocated.js';
 import { BlocLines } from '../utils/BlocLines.js';
 import { CommandControl } from './CommandControl.js';
 import { CommandExecutionResult } from './CommandExecutionResult.js';
@@ -21,9 +22,20 @@ import type { MultilinesStrategy } from './MultilinesStrategy.js';
 import { ParserPass } from './ParserPass.js';
 import { type Trim, trimWith } from './Trim.js';
 
+/**
+ * Reads one open block: `true` when the lines just added leave it open, decided without reading the block again. It is
+ * asked once per round, after the first line, and may keep what it read.
+ */
+export type OpenBlockReader = (added: readonly StringLocated[]) => boolean;
+
 /** `Command#isValid(BlocLines)` and the rest of the contract `PSystemCommandFactory` drives a block through. */
 export interface MultilineCommand<S> {
   isValid(lines: BlocLines): CommandControl;
+  /**
+   * PORT-ONLY: a shortcut past {@link isValid}, which upstream calls on the whole block for each line it adds, so a block
+   * of N lines costs N^2. `false` from the reader asks `isValid`; `true` must be what `OK_PARTIAL` would say.
+   */
+  openBlockReader?(): OpenBlockReader;
   execute(system: S, lines: BlocLines, currentPass: ParserPass): CommandExecutionResult;
   isEligibleFor(pass: ParserPass): boolean;
 }
@@ -81,6 +93,15 @@ export abstract class CommandMultilines2<S> implements MultilineCommand<S> {
     if (!this.end.get().test(trimWith(this.trimEnd, lines.getLast()))) return CommandControl.OK_PARTIAL;
 
     return this.finalVerification(lines);
+  }
+
+  /**
+   * An open block stays open until a line matches the end pattern ({@link isValid}'s last test); a line the strategy
+   * drops leaves it as it was. With a final bracket the second line can also decide, so that form is always asked.
+   */
+  openBlockReader(): OpenBlockReader {
+    if (this.syntaxWithFinalBracket()) return () => false;
+    return (added) => !this.end.get().test(trimWith(this.trimEnd, added.at(-1)!));
   }
 
   /** `final` upstream. @see CommandMultilines2.java:112-120 */

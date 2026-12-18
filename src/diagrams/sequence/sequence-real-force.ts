@@ -160,11 +160,28 @@ function addLivingSpacesConstraints(spaces: readonly RowLivingSpace[], env: RowF
   }
 }
 
-/** One anchor as a `Real`: `posB`/`posC`/`posD` of its participant, plus its offset. */
+/** One anchor as a `Real`: `posB`/`posC`/`posD` of its participant, or the
+ *  middle of two centres, `RealUtils.middle(ls1.getPosC(), ls2.getPosC())`
+ *  (`NoteTile.java:199-203`), plus its offset. */
 function anchorReal(spaces: readonly RowLivingSpace[], anchor: Anchor): Real {
-  const space = spaces[anchor.index]!;
-  const base = anchor.at === 'B' ? space.posB : anchor.at === 'C' ? space.getPosC() : space.getPosD();
+  const base = anchorBase(spaces, anchor);
   return anchor.offset === 0 ? base : base.addFixed(anchor.offset);
+}
+
+/** {@link anchorReal} before its offset. Every index is a `sorted.findIndex`
+ *  result (>= 0) on the row `spaces` was built from, one space per head. */
+function anchorBase(spaces: readonly RowLivingSpace[], anchor: Anchor): Real {
+  const space = spaces[anchor.index]!;
+  switch (anchor.at) {
+    case 'M':
+      return middle(space.getPosC(), spaces[anchor.index2]!.getPosC());
+    case 'B':
+      return space.posB;
+    case 'C':
+      return space.getPosC();
+    case 'D':
+      return space.getPosD();
+  }
 }
 
 /**
@@ -192,7 +209,7 @@ function addSpanForce(c: SpanConstraint, spaces: readonly RowLivingSpace[], orig
 }
 
 /**
- * `ensureDisjoint` (`PlayingSpace.java:263-266`): `bMin.ensureBiggerThan(aMax)`.
+ * `ensureDisjoint` (`PlayingSpace.java:283-286`): `bMin.ensureBiggerThan(aMax)`.
  * `aMax` is one `RealMax` bound by every force of this call; a group's is the
  * field it built once (`GroupingTile.java:984-990`), so every call it takes
  * part in shares it -- and its cache.

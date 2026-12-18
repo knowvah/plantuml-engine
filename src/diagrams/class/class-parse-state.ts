@@ -4,7 +4,8 @@
  * `import { ..., type ParseState } from './parser.js'` site is unchanged.
  */
 
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import { refuse, syntaxErrorMessageOf, type ParseRefusal, type RefusedLine } from '../../core/parse-refusal.js';
+import type { LineTrace } from './class-line-merge.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
@@ -89,11 +90,6 @@ export interface ParseState {
    * inside the embed would otherwise close the class). `undefined` is 0.
    */
   pendingBodyEmbedDepth?: number | undefined;
-  gatedLeafSeen: boolean;
-  /** 0-indexed source line of the FIRST gated descriptive leaf, so a refusal
-   *  can be attributed where upstream attributes it rather than to the
-   *  source's last line. Set alongside {@link gatedLeafSeen}. */
-  gatedLeafLine?: number | undefined;
   /**
    * When non-null we are inside a multi-line note block (attached or
    * freestanding). Lines accumulate as note text until `end note`.
@@ -138,6 +134,8 @@ export interface ParseState {
    * mechanism -- see `ast.ts#Relationship.sourceLine`'s doc comment).
    */
   currentLine?: number | undefined;
+  /** Where the current line stands in the block's source, for a refusal at it ({@link currentRefusedAt}). */
+  currentTrace?: LineTrace | undefined;
   /**
    * G2 N42: the CURRENT line being dispatched, trailing-whitespace-only
    * trimmed (`MergedLines.rawLines`'s own doc comment) -- read by
@@ -208,13 +206,21 @@ export function recordById(state: ParseState, id: string): Classifier | undefine
 }
 
 /**
+ * Where a refusal at the dispatched line stands. A block with no position data leaves `currentLine` undefined (see its
+ * doc), and refuses at line 0.
+ */
+export function currentRefusedAt(state: ParseState, kind: 'syntax' | 'execution'): RefusedLine {
+  const trace = state.currentTrace;
+  return { line: state.currentLine ?? 0, traceIndex: kind === 'syntax' ? trace?.first : trace?.last };
+}
+
+/**
  * The command's `CommandExecutionResult.error(message)` at the dispatched line: score 0 unless the result carries one
- * (`CommandExecutionResult.java:81-83`). A block with no position data leaves `currentLine` undefined (see its doc),
- * and refuses at line 0.
+ * (`CommandExecutionResult.java:89-91`).
  */
 export function refuseExecution(state: ParseState, message: string, score = 0): void {
-  const at = state.currentLine ?? 0;
-  state.executionRefusal = refuse('execution', at, at, message, score);
+  const at = currentRefusedAt(state, 'execution');
+  state.executionRefusal = refuse('execution', at, at.line, message, score);
 }
 
 /**
@@ -222,6 +228,6 @@ export function refuseExecution(state: ParseState, message: string, score = 0): 
  * builds "Syntax Error?" at it, as `parser.ts#buildSyntaxRefusal` does for a line no pattern matched.
  */
 export function refuseSyntax(state: ParseState): void {
-  const at = state.currentLine ?? 0;
-  state.executionRefusal = refuse('syntax', at, at, syntaxErrorMessageOf(state.currentRawLine?.trim() ?? ''));
+  const at = currentRefusedAt(state, 'syntax');
+  state.executionRefusal = refuse('syntax', at, at.line, syntaxErrorMessageOf(state.currentRawLine?.trim() ?? ''));
 }

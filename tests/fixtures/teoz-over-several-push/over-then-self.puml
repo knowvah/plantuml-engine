@@ -1,0 +1,8 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+participant C
+note over A, B : a rather long note text here
+& C -> C : self
+@enduml

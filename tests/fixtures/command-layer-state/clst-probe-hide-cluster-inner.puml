@@ -1,0 +1,12 @@
+@startuml
+state Q {
+state P {
+state B
+state C
+B --> C
+}
+state A
+A --> B
+}
+hide P
+@enduml

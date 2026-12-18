@@ -1,5 +1,5 @@
 /**
- * `json` declaration command shared by the class and state diagram parsers
+ * `json` declaration command shared by the class and description parsers
  * (`CommandCreateJson` + `CommandCreateJsonSingleLine` + `BodierJSon`).
  *
  * Upstream registers these two classes VERBATIM from the `objectdiagram
@@ -9,9 +9,12 @@
  * that: the regex grammar, the hand-rolled order-preserving JSON body parser,
  * and the open/single-line apply logic live here ONCE; each engine supplies a
  * small {@link JsonCommandHost} adapter for its own entity-creation mechanics
- * (class: namespace-qualified `Classifier` index; state: scope-stack
- * `declareState`) via {@link jsonCommands}. `DescriptionDiagramFactory` is
- * NOT wired this mission (follow-on — mission shared-seam-extraction D7).
+ * (class: namespace-qualified `Classifier` index).
+ *
+ * Not to be confused with `core/objectdiagram/command/CommandCreateJson.ts`,
+ * the port of the Java class itself, which the state engine registers (clst
+ * D7). It parses its data with {@link parseJsonNode}; the rest of this module
+ * retires when class and description register that class too (#385, #386).
  *
  * A plain JS object/array (via `JSON.parse`) would silently reorder
  * purely-numeric string keys ahead of non-numeric ones — a real hazard for a
@@ -175,6 +178,12 @@ function parseJsonNumber(c: Cursor): number {
   return Number(m[0]);
 }
 
+/** `readName`: a name opens with a quote. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/json/JsonParser.java:265-270 */
+function parseJsonName(c: Cursor): string {
+  if (c.text[c.pos] !== QUOTE) throw new Error('expected name');
+  return parseJsonString(c);
+}
+
 function parseJsonObject(c: Cursor): JsonNode {
   c.pos++; // '{'
   skipWs(c);
@@ -185,7 +194,7 @@ function parseJsonObject(c: Cursor): JsonNode {
   }
   for (;;) {
     skipWs(c);
-    const key = parseJsonString(c);
+    const key = parseJsonName(c);
     skipWs(c);
     if (c.text[c.pos] !== ':') throw new Error('expected :');
     c.pos++;
@@ -338,17 +347,13 @@ function parseJsonMultilineMatch(match: RegExpExecArray): JsonHeaderMatch {
  * `CommandCreateJsonSingleLine`'s shared `executeArg0`,
  * `CommandCreateJson.java:197-222` / `CommandCreateJsonSingleLine.java:158-
  * 182` — identical bodies apart from `quarkInContext`'s reuse flag). `E` is
- * the engine's own leaf/entity type (class's `Classifier`, state's `State`)
- * — both already carry an optional `jsonValue?: JsonNode` field.
+ * the engine's own leaf/entity type (class's `Classifier`).
  */
 export interface JsonCommandHost<E> {
   /**
    * Resolve-or-create the target entity for a `json` declaration, applying
    * `stereotype`/`color` as part of THIS SAME call rather than as a later
-   * mutation on the returned entity — state's `declareState` merges
-   * re-declared content through a pass-gated path keyed off the state
-   * object handed in, so stereotype/color must already be on it before that
-   * call, not applied afterward (mirrors `CommandCreateJson#executeArg0`
+   * mutation on the returned entity (mirrors `CommandCreateJson#executeArg0`
    * building its `Entity` with everything already resolved). Returns
    * `undefined` when the id already exists and the engine treats that as a
    * rejected duplicate (`executeArg0`'s `quark.getData() != null` -> `null`,
@@ -395,10 +400,8 @@ function refusesColor<E>(host: JsonCommandHost<E>, color: string | undefined, bl
  * `executeNow`'s header handling, `CommandCreateJson.java:136-152,197-222`).
  * `reuseExisting=true` — matches `quarkInContext(true, idShort)`. Exported
  * (not just used via {@link jsonCommands}) so an engine whose own `Command
- * <S>` is not this module's 2-argument shape — state's dispatch table adds
- * a third `pass` argument, D4 — can build its own table entries around a
- * per-pass host while still sharing this apply logic (see
- * `state-json-commands.ts`).
+ * <S>` is not this module's 2-argument shape can build its own table
+ * entries around its host while still sharing this apply logic).
  */
 export function applyJsonMultilineOpen<E>(host: JsonCommandHost<E>, match: RegExpExecArray): void {
   const { rawId, rawDisplay, stereotype, color } = parseJsonMultilineMatch(match);
@@ -444,11 +447,8 @@ export function applyJsonSingleLine<E>(host: JsonCommandHost<E>, match: RegExpEx
  * multiline pattern requires a trailing `{`, the single-line one requires a
  * DATA_ value instead).
  *
- * An engine whose own `Command<S>` is a DIFFERENT shape (state's dispatch
- * table adds a third `pass` argument, D4) does not call this factory —
- * it builds its own table entries directly around {@link
- * applyJsonMultilineOpen}/{@link applyJsonSingleLine} and a per-pass host
- * (see `state-json-commands.ts`).
+ * The state engine registers the command classes of
+ * `core/objectdiagram/command/` instead (clst D7).
  */
 export function jsonCommands<S, E>(adapt: (state: S) => JsonCommandHost<E>): Command<S>[] {
   return [

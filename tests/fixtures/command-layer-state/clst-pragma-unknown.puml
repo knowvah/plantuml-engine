@@ -1,0 +1,4 @@
+@startuml
+!pragma foo bar
+state A
+@enduml

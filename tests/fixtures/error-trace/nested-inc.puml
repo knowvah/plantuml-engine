@@ -1,0 +1,6 @@
+@startuml
+A -> B : zero
+!include outer.iuml
+A -> B : six
+A -> B : seven
+@enduml

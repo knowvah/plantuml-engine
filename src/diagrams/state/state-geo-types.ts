@@ -6,6 +6,7 @@
  */
 
 import type { StateKind } from './ast.js';
+import type { MapLeafContent } from './renderer-map.js';
 import type { FlatSvekLines } from './state-svek-lines.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
@@ -45,6 +46,8 @@ export interface StateNodeGeo {
   jsonLayout?: JsonLeafLayout;
   /** snl T4: a `kind:'transitionLabel'` leaf's measured text block (`state-transition-label-node.ts`). */
   transitionLabel?: StateCreoleBlock;
+  /** clst T10: a `kind:'map'` leaf's image (`renderer-map.ts`). */
+  mapContent?: MapLeafContent;
   /** stdd T5a: `Entity#isHidden` (`Entity.java:429-441`): laid out and uid-numbered, drawn through
    *  `UHidden` (`SvekResult.java:85`), which emits nothing. */
   hidden?: true;

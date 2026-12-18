@@ -12,13 +12,17 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
 
-/** The shared cuca layer's homes in `src/core/`. */
+/** The shared cuca layer's homes in `src/core/`, the command layer (#300) included. */
 export const CORE_CUCA_DIRS = [
   'src/core/svek',
   'src/core/cucadiagram',
   'src/core/abel',
   'src/core/plasma',
   'src/core/elk',
+  'src/core/command',
+  'src/core/classdiagram',
+  'src/core/objectdiagram',
+  'src/core/statediagram',
 ];
 const DIAGRAMS_DIR = 'src/diagrams';
 const PASCAL_CASE = /^[A-Z][A-Za-z0-9]*$/;

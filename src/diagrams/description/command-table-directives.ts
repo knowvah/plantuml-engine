@@ -233,8 +233,8 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   //      `!pragma graphattributes ...` / `!pragma aspect 2,5` / `!pragma
   //      layout elk` are all real, universally-registered Commands upstream
   //      accepts -- newly refused once unrecognised lines stopped being
-  //      silently dropped. It defines the pragma on the core diagram, as state-commands.ts
-  //      rule 3a does. Must follow the rules above, which also set an AST field:
+  //      silently dropped. It defines the pragma on the core diagram, as core
+  //      `CommandPragma` does. Must follow the rules above, which also set an AST field:
   //      this one is the fallback for every OTHER pragma name.
   // @see ~/git/plantuml/.../command/CommandPragma.java:60-69
   // @see ~/git/plantuml/.../command/CommonCommands.java:63

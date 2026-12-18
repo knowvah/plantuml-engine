@@ -203,15 +203,6 @@
     },
     {
       "match": {
-        "id": "svg-unknown/xabipu-35-kece197"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"No inner state defined (Assumed diagram type: state)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-ditaa/pibite-04-xiba436"
       },
       "scope": "svg-conformance ditaa ledger (MIT edition has no ditaa -- ruling 2026-11-04)",
@@ -306,8 +297,8 @@
       },
       "scope": "authored utility rows (tests/fixtures/utility/, oracle/goldens/svg-utility/authored-baseline.json) -- the license page describes plantuml-engine (ruling 2026-11-12, #179)",
       "acceptedAt": "2026-11-12",
-      "acceptedBy": "user (ruling 2026-11-12, #179; ruling 2026-11-24, #282)",
-      "reason": "User ruling 2026-11-12 on #179: \"The `license` page must describe this distribution, plantuml-engine, not the jar's. The user allows a divergence for it.\" Measured 2026-12-16 (lec T2, build-authored-baseline.mts at 8625f298a): `license`, 163 diffs, weightedScore 197 (was 159 / 188 before #282). Changed blocks, each replacing upstream's License.java lines: header and copyright (item 1, :117, :133, :135), donation lines and QR row dropped (item 2, :139-151; the GPL oracle draws three 99x99 zxing QR codes), addMit's first line (item 3, :243), advertising paragraph dropped (item 4, :191-196), images paragraph SVG only (item 5, :199, :205-206), GraphViz lines (item 6, :218-225), third-party credits (item 7, :233-234 out; KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). The MIT edition's name and addMit (D13, :66-68, :243-263) still stand for the oracle's GPL name and paragraph (:63-65, :157-168). DIVERGENCES.md \"`license` page describes plantuml-engine\"."
+      "acceptedBy": "user (ruling 2026-11-12, #179; rulings 2026-11-24, #282 and #290)",
+      "reason": "User ruling 2026-11-12 on #179: \"The `license` page must describe this distribution, plantuml-engine, not the jar's. The user allows a divergence for it.\" Measured 2026-12-18 (lta T3, build-authored-baseline.mts at ed8ed88fd, a pre-squash commit kept by the tag license-theme-authors/pre-squash): `license`, 159 diffs, weightedScore 223 (was 163 / 197 before #290). Changed blocks, each replacing upstream's License.java lines: header and copyright (item 1, :117, :133, :135; the `Ported from` year range is upstream's literal, #290, ruling 2026-11-24), donation lines and QR row dropped (item 2, :139-151; the GPL oracle draws three 99x99 zxing QR codes), addMit's first line (item 3, :243), advertising paragraph dropped (item 4, :191-196), images paragraph SVG only (item 5, :199, :205-206), GraphViz lines (item 6, :218-225), third-party credits (item 7, :233-234 out; the other core-theme authors, Drakemor, KingPlus-lang, future-architect and The-Lum (#290, ruling 2026-11-24), KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). The MIT edition's name and addMit (D13, :66-68, :243-263) still stand for the oracle's GPL name and paragraph (:63-65, :157-168). DIVERGENCES.md \"`license` page describes plantuml-engine\"."
     },
     {
       "match": {
@@ -315,8 +306,8 @@
       },
       "scope": "authored utility rows (tests/fixtures/utility/, oracle/goldens/svg-utility/authored-baseline.json) -- the license page describes plantuml-engine (ruling 2026-11-12, #179)",
       "acceptedAt": "2026-11-12",
-      "acceptedBy": "user (ruling 2026-11-12, #179; ruling 2026-11-24, #282)",
-      "reason": "User ruling 2026-11-12 on #179: \"The `license` page must describe this distribution, plantuml-engine, not the jar's. The user allows a divergence for it.\" Measured 2026-12-16 (lec T2, build-authored-baseline.mts at 8625f298a): `licence` (the c/s spelling arm), 163 diffs, weightedScore 197 (was 159 / 188 before #282). Changed blocks, each replacing upstream's License.java lines: header and copyright (item 1, :117, :133, :135), donation lines and QR row dropped (item 2, :139-151; the GPL oracle draws three 99x99 zxing QR codes), addMit's first line (item 3, :243), advertising paragraph dropped (item 4, :191-196), images paragraph SVG only (item 5, :199, :205-206), GraphViz lines (item 6, :218-225), third-party credits (item 7, :233-234 out; KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). The MIT edition's name and addMit (D13, :66-68, :243-263) still stand for the oracle's GPL name and paragraph (:63-65, :157-168). DIVERGENCES.md \"`license` page describes plantuml-engine\"."
+      "acceptedBy": "user (ruling 2026-11-12, #179; rulings 2026-11-24, #282 and #290)",
+      "reason": "User ruling 2026-11-12 on #179: \"The `license` page must describe this distribution, plantuml-engine, not the jar's. The user allows a divergence for it.\" Measured 2026-12-18 (lta T3, build-authored-baseline.mts at ed8ed88fd, a pre-squash commit kept by the tag license-theme-authors/pre-squash): `licence` (the c/s spelling arm), 159 diffs, weightedScore 223 (was 163 / 197 before #290). Changed blocks, each replacing upstream's License.java lines: header and copyright (item 1, :117, :133, :135; the `Ported from` year range is upstream's literal, #290, ruling 2026-11-24), donation lines and QR row dropped (item 2, :139-151; the GPL oracle draws three 99x99 zxing QR codes), addMit's first line (item 3, :243), advertising paragraph dropped (item 4, :191-196), images paragraph SVG only (item 5, :199, :205-206), GraphViz lines (item 6, :218-225), third-party credits (item 7, :233-234 out; the other core-theme authors, Drakemor, KingPlus-lang, future-architect and The-Lum (#290, ruling 2026-11-24), KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). The MIT edition's name and addMit (D13, :66-68, :243-263) still stand for the oracle's GPL name and paragraph (:63-65, :157-168). DIVERGENCES.md \"`license` page describes plantuml-engine\"."
     },
     {
       "match": {
@@ -324,8 +315,8 @@
       },
       "scope": "authored utility rows (tests/fixtures/utility/, oracle/goldens/svg-utility/authored-baseline.json) -- the license page describes plantuml-engine (ruling 2026-11-12, #179)",
       "acceptedAt": "2026-11-12",
-      "acceptedBy": "user (ruling 2026-11-12, #179; ruling 2026-11-24, #282)",
-      "reason": "User ruling 2026-11-12 on #179: \"The `license` page must describe this distribution, plantuml-engine, not the jar's. The user allows a divergence for it.\" Measured 2026-12-16 (lec T2, build-authored-baseline.mts at 8625f298a): `LICENSE` (the (?i) case arm), 163 diffs, weightedScore 197 (was 159 / 188 before #282). Changed blocks, each replacing upstream's License.java lines: header and copyright (item 1, :117, :133, :135), donation lines and QR row dropped (item 2, :139-151; the GPL oracle draws three 99x99 zxing QR codes), addMit's first line (item 3, :243), advertising paragraph dropped (item 4, :191-196), images paragraph SVG only (item 5, :199, :205-206), GraphViz lines (item 6, :218-225), third-party credits (item 7, :233-234 out; KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). The MIT edition's name and addMit (D13, :66-68, :243-263) still stand for the oracle's GPL name and paragraph (:63-65, :157-168). DIVERGENCES.md \"`license` page describes plantuml-engine\"."
+      "acceptedBy": "user (ruling 2026-11-12, #179; rulings 2026-11-24, #282 and #290)",
+      "reason": "User ruling 2026-11-12 on #179: \"The `license` page must describe this distribution, plantuml-engine, not the jar's. The user allows a divergence for it.\" Measured 2026-12-18 (lta T3, build-authored-baseline.mts at ed8ed88fd, a pre-squash commit kept by the tag license-theme-authors/pre-squash): `LICENSE` (the (?i) case arm), 159 diffs, weightedScore 223 (was 163 / 197 before #290). Changed blocks, each replacing upstream's License.java lines: header and copyright (item 1, :117, :133, :135; the `Ported from` year range is upstream's literal, #290, ruling 2026-11-24), donation lines and QR row dropped (item 2, :139-151; the GPL oracle draws three 99x99 zxing QR codes), addMit's first line (item 3, :243), advertising paragraph dropped (item 4, :191-196), images paragraph SVG only (item 5, :199, :205-206), GraphViz lines (item 6, :218-225), third-party credits (item 7, :233-234 out; the other core-theme authors, Drakemor, KingPlus-lang, future-architect and The-Lum (#290, ruling 2026-11-24), KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). The MIT edition's name and addMit (D13, :66-68, :243-263) still stand for the oracle's GPL name and paragraph (:63-65, :157-168). DIVERGENCES.md \"`license` page describes plantuml-engine\"."
     },
     {
       "match": {

@@ -25,7 +25,7 @@ import {
   mapDocumentBackground,
 } from '../../core/klimt/color/fragment-color-mapper.js';
 import type { StateGeometry, StateNodeGeo } from './layout.js';
-import type { StateUrl } from './state-geo-types.js';
+import type { StateRegionGeo, StateUrl } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
 import { fallbackClusterStyle } from './state-cluster-style.js';
@@ -64,7 +64,8 @@ import { buildStateShadowFilterDef } from './state-shadow.js';
 import { noteStyleFactsOf } from '../../core/note-style-facts.js';
 import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
 import { IllegalStateException } from '../../core/real/AbstractReal.js';
-import { drawClusterKermorNotes, drawFlatLines, type FlatSvekLines } from './state-svek-lines.js';
+import { renderMap } from './renderer-map.js';
+import { drawClusterKermorNotes, drawFlatLines, type FlatSvekLines, type FragmentPaint } from './state-svek-lines.js';
 
 // ---------------------------------------------------------------------------
 // Node shape renderers
@@ -130,6 +131,8 @@ function renderShape(node: StateNodeGeo, theme: Theme, measurer?: StringMeasurer
       return renderJson(node, theme);
     case 'transitionLabel':
       return renderTransitionLabel(node, theme);
+    case 'map': // {@link renderShapeLinked} draws it: its image opens the link and the group itself.
+      return '';
     case 'note':
       return renderStateNote(node, theme);
     // #lizard forgives -- faithful one-branch-per-StateKind dispatch; each
@@ -178,6 +181,8 @@ function wrapClassFor(node: StateNodeGeo): 'entity' | 'start_entity' | 'end_enti
     case 'deepHistory':
     // snl T4: `EntityImageTransitionLabel#drawU` opens no group (`EntityImageTransitionLabel.java:117-133`).
     case 'transitionLabel':
+    // clst T10: `EntityImageMap#drawU` opens its own group (`EntityImageMap.java:191-197`).
+    case 'map':
       return undefined;
     case 'choice':
     case 'normal':
@@ -223,8 +228,8 @@ function renderSeparator(sep: { x1: number; y1: number; x2: number; y2: number }
 interface StateRenderCtx {
   readonly theme: Theme;
   readonly uidPlan: StateUidPlan;
-  /** stdd T6c -- `StateGeometry.measurer`. */
-  readonly measurer?: StringMeasurer;
+  /** stdd T6c: `StateGeometry.measurer`, with the shadow the core-drawn fragments report; absent without a measurer. */
+  readonly paint?: FragmentPaint;
   /** stdd T3d: the enclosing entity's open link (`SvgGraphics#startGroup` re-opens the active link inside
    *  every nested group, `addTopOpenedLinkIfNeeded`), so a child's shape and lines sit in its own `<a>`. */
   readonly activeUrl?: StateUrl;
@@ -299,14 +304,14 @@ function renderSvekResult(nodes: readonly StateNodeGeo[], ctx: StateRenderCtx, s
     .map(
       ({ geo: c, cluster }) =>
         // `Cluster#drawU`: the kermor notes, the comment, then the group (`Cluster.java:300-315` at the pin).
-        (ctx.measurer === undefined ? '' : drawClusterKermorNotes(svekLines, cluster, ctx.measurer)) +
+        (ctx.paint === undefined ? '' : drawClusterKermorNotes(svekLines, cluster, ctx.paint)) +
         clusterComment(cluster.getGroup().getName()) +
-        wrapCluster(c.id, uidPlan.nodeUid.get(c.id) ?? '', renderShapeLinked(c, theme, ctx.activeUrl, ctx.measurer)),
+        wrapCluster(c.id, uidPlan.nodeUid.get(c.id) ?? '', renderShapeLinked(c, theme, ctx.activeUrl, ctx.paint)),
     )
     .join('');
   const nodeMarkup = order.nodes.map((n) => renderNodeWrapped(n, ctx)).join('');
   // ssd T10: the pass's lines, drawn by core `SvekEdge` (`SvekResult.java:91-100`).
-  const lines = ctx.measurer === undefined ? '' : drawFlatLines(svekLines, ctx.measurer, ctx.activeUrl);
+  const lines = ctx.paint === undefined ? '' : drawFlatLines(svekLines, ctx.paint, ctx.activeUrl);
   return clusters + nodeMarkup + lines;
 }
 
@@ -322,15 +327,26 @@ function renderShapeLinked(
   node: StateNodeGeo,
   theme: Theme,
   activeUrl: StateUrl | undefined,
-  measurer?: StringMeasurer,
+  paint?: FragmentPaint,
 ): string {
-  const shape = renderShape(node, theme, measurer);
   const url = node.url ?? activeUrl;
-  return url === undefined ? shape : linkWrap(shape, url);
+  if (node.kind === 'map') return renderMap(node, url, paint);
+  return linked(renderShape(node, theme, paint?.measurer), url);
+}
+
+/** `markup` under the open url, if there is one. */
+function linked(markup: string, url: StateUrl | undefined): string {
+  return url === undefined ? markup : linkWrap(markup, url);
 }
 
 function separatorOf(node: StateNodeGeo, theme: Theme): Paint {
   return (node.clusterStyle ?? fallbackClusterStyle(node, theme)).separator;
+}
+
+/** A region: its svek result, or the plain box of one with nothing in it (`GroupMakerState.java:113-117`). */
+function renderRegion(region: StateRegionGeo, ctx: StateRenderCtx): string {
+  if (region.svekLines === undefined) return region.children.map((c) => renderNodeWrapped(c, ctx)).join('');
+  return renderSvekResult(region.children, ctx, region.svekLines);
 }
 
 /** The node's inner result: stacked regions with their separators (`ConcurrentStates.java:122-133`), or
@@ -339,8 +355,10 @@ function renderInnerContent(node: StateNodeGeo, ctx: StateRenderCtx): string {
   if (node.concurrentRegions === undefined) return renderSvekResult(node.children, ctx, node.svekLines);
   const separators = node.separators ?? [];
   const blocks = node.concurrentRegions.map((region, i) => {
-    const regionMarkup = renderSvekResult(region.children, ctx, region.svekLines);
-    const sepMarkup = i < separators.length ? renderSeparator(separators[i]!, separatorOf(node, ctx.theme)) : '';
+    const regionMarkup = renderRegion(region, ctx);
+    // Drawn while the owner's url is still open (`InnerStateAutonom.java:148-157`).
+    const sepMarkup =
+      i < separators.length ? linked(renderSeparator(separators[i]!, separatorOf(node, ctx.theme)), ctx.activeUrl) : '';
     return regionMarkup + sepMarkup;
   });
   return blocks.join('');
@@ -351,7 +369,7 @@ function renderNodeWrapped(node: StateNodeGeo, outer: StateRenderCtx): string {
   // stdd T6a: a region leaf's image is the raw `SvekResult` (`GroupMakerState.java:116-117`); its `drawU`
   // paints clusters, nodes and lines with no group and no box of its own (`SvekResult.java:69-95`).
   if (node.regionLeaf === true) return renderSvekResult(node.children, outer, node.svekLines);
-  const ownShape = renderShapeLinked(node, outer.theme, outer.activeUrl, outer.measurer);
+  const ownShape = renderShapeLinked(node, outer.theme, outer.activeUrl, outer.paint);
   // The inner result (`InnerStateAutonom.java:149`, `ConcurrentStates.java:122-133`) draws while this
   // entity's url is open (`InnerStateAutonom.java:141-157`); a cluster closes it first (`Cluster.java:380`).
   const url = node.url ?? outer.activeUrl;
@@ -377,20 +395,13 @@ export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragmen
   // unwind2-S11: the layout's `sprite` map (`layoutState`).
   const theme = geo.sprites === undefined ? skinTheme : { ...skinTheme, sprites: geo.sprites };
   const uidPlan = buildStateUidPlan(geo);
+  const paint = geo.measurer === undefined ? undefined : { measurer: geo.measurer, shadow: { used: false } };
 
   // stdd T4a: a scaled document is formatted ONCE by the export's scale pass, as `SvgGraphics#format` multiplies
   // then rounds (`SvgGraphics.java:468-475`, `TextBlockExporter.java:165-177`); see `withDeferredFormat`.
   const deferred = isExportScaled(geo.scale, theme.dpi);
   const body = withDeferredFormat(deferred, () =>
-    renderSvekResult(
-      geo.states,
-      {
-        theme,
-        uidPlan,
-        ...(geo.measurer !== undefined ? { measurer: geo.measurer } : {}),
-      },
-      geo.flatLines,
-    ),
+    renderSvekResult(geo.states, { theme, uidPlan, ...(paint === undefined ? {} : { paint }) }, geo.flatLines),
   );
 
   // mission G4 S1 mechanism 1: background is communicated via the shell's
@@ -410,7 +421,8 @@ export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragmen
   // default empty extraDefs) for every pre-Batch-2/shadow-off fixture.
   // A note casts its own merged style's shadow (`note-style-facts.ts`), whatever the diagram-wide one is.
   const noteShadowed = (noteStyleFactsOf(theme)?.shadowing ?? 0) > 0 && hasNote(geo.states);
-  const extraDefs = (theme.shadowing ?? 0) > 0 || noteShadowed ? buildStateShadowFilterDef() : undefined;
+  const shadowed = (theme.shadowing ?? 0) > 0 || noteShadowed || paint?.shadow.used === true;
+  const extraDefs = shadowed ? buildStateShadowFilterDef() : undefined;
   // smc-T3b: `TitledDiagram#muteColorMapper` maps EVERY drawn colour (`TitledDiagram.java:292-313`),
   // the root background too (`SvgGraphics.java:181-182`); one choke point, as class and activity.
   const colorMapper = colorMapperOf(theme);

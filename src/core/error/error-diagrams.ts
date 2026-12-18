@@ -16,14 +16,19 @@
  * None of these are exported from `src/index.ts`; they are internal to the
  * render pipeline, so the move changes no public surface.
  */
+import { removeInitialNoise } from '../command/initial-noise.js';
+import { EMPTY_DESCRIPTION } from '../command/PSystemBasicFactory.js';
+import { documentPositions } from '../document-positions.js';
 import type { PreprocessorFailure } from '../preprocessor.js';
 import type { BlockUmlOk } from '../BlockUmlBuilder.js';
 import { upstreamTypeOf, type DiagramType } from '../block-extractor.js';
-import { DiagramType as UpstreamDiagramType, findStartTypes, humanReadableName } from '../diagram-type-set.js';
+import { humanReadableName } from '../diagram-type-set.js';
 import type { StringMeasurer } from '../measurer.js';
-import { StringLocated } from '../tim/StringLocated.js';
-import { loadInternal } from '../uml-source-lines.js';
+import type { RefusedLine } from '../parse-refusal.js';
+import type { StringLocated } from '../tim/StringLocated.js';
+import { loadInternal, startsSequence } from '../uml-source-lines.js';
 import { readLines } from '../tim/ReadLineReader.js';
+import { foldStdlibSprites } from '../tim/stdlib-sprite-compile.js';
 import { getDefaultMeasurer } from '../render-options.js';
 import type { RenderOptions } from '../render-options.js';
 import { sourceDescriptionOf } from '../internal-render-options.js';
@@ -47,7 +52,8 @@ function errorMeasurer(options?: RenderOptions): StringMeasurer {
  * A preprocessor (TIM) failure: an orphan `!endif`, an unknown function, an
  * unresolvable include. The trace is the lines the interpreter really executed
  * — through includes, loops and macro bodies — with the message already marked
- * on its last line.
+ * on its last line. A stdlib sprite is the one compiled line the jar's stdlib
+ * holds, as in the result list (`tim/stdlib-sprite-compile.ts`).
  *
  * The `UmlSource` is `BlockUml#data` (the interpreter's OUTPUT plus the error
  * line), not the raw block: `new PSystemErrorPreprocessor(data, …)`
@@ -57,71 +63,95 @@ function errorMeasurer(options?: RenderOptions): StringMeasurer {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/BlockUml.java:195-196
  */
 export function preprocessorErrorSvg(failure: PreprocessorFailure, options?: RenderOptions): string {
-  const system = new PSystemErrorPreprocessor(preprocessorUmlSource(failure.data), failure.trace);
+  const trace = foldStdlibSprites(failure.trace).lines;
+  const system = new PSystemErrorPreprocessor(preprocessorUmlSource(failure.data), trace);
   return renderPSystemError(system, errorMeasurer(options));
 }
 
 /**
  * `UmlSource.create(input, checkEndingBackslash)` over `BlockUml#data`, the
  * flag being whether the first line starts a sequence diagram
- * (PSystemErrorPreprocessor.java:50-51). Only the lines' text is read
- * (`getTotalLineCount`, `containsIgnoreCase`), so the joined lines carry no
- * location.
+ * (PSystemErrorPreprocessor.java:50-51).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:120-156
  */
 function preprocessorUmlSource(data: readonly StringLocated[]): readonly StringLocated[] {
-  const first = data[0]?.getString();
-  const checkEndingBackslash = first !== undefined && findStartTypes(first).has(UpstreamDiagramType.SEQUENCE);
-  return loadInternal(
-    data.map((s) => s.getString()),
-    checkEndingBackslash,
-  ).map((s) => new StringLocated(s, undefined));
+  return loadInternal(data, startsSequence(data)).lines;
 }
 
-/**
- * A failure AFTER preprocessing (parse, layout or render). This port has no
- * per-line parser trace to hand over — upstream's parsers report the line they
- * choked on — so the listing is the diagram's own source and the message is
- * attributed to its last line.
- */
 /**
  * A diagram REFUSED by its own engine, as distinct from a crash.
  *
  * Upstream's engines abort by returning `CommandExecutionResult.error(...)`,
  * and the surrounding machinery builds a `PSystemError` that knows WHICH line
  * was refused and WHICH diagram type was assumed. A bare `Error` reaching
- * {@link errorSvg} loses both: the message lands on the source's last line and
- * carries no type. This carries them, so a refusal renders where the jar
+ * {@link blockErrorSvg} loses both: the message lands on the source's last line
+ * and carries no type. This carries them, so a refusal renders where the jar
  * renders it.
  *
- * `line` is 0-indexed into the source as {@link errorSvg} reads it — the same
- * indexing `ParseState.currentLine` uses.
+ * `at` is the refused line's place; without one the page ends on the source's
+ * last line.
  */
 export class DiagramRefusal extends Error {
   constructor(
     message: string,
-    readonly line: number | undefined,
+    readonly at: RefusedLine | undefined,
     readonly assumedDiagramType: string | undefined,
+    /** What the refused command threw, for whoever debugs it: `Error#cause`. */
+    cause?: Error,
   ) {
-    super(message);
+    super(message, cause === undefined ? undefined : { cause });
     this.name = 'DiagramRefusal';
   }
 }
 
 /**
- * Index in `trace` of the entry whose OWN location is the refused line.
- * `refusalLine` is a 0-based document-absolute position, `trace` the
- * `@start..@end` slice, so a front-matter header shifts the two apart:
- * the entry is found by `getLocation().getPosition()`, as upstream prints the
- * offending `StringLocated`'s own location (`lineLocation.getPosition() + 1`).
- * Falls back to the last line when nothing matches.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/error/PSystemError.java:239
+ * For a refusal with no `traceIndex` (a hand-built source): index in `source`
+ * of the line at the document position `refusalLine`, the first one when
+ * several share it; the last line when nothing matches.
  */
-function refusedIndex(trace: readonly StringLocated[], refusalLine: number | undefined): number {
-  const found = refusalLine === undefined ? -1 : trace.findIndex((s) => s.getLocation()?.getPosition() === refusalLine);
-  return found === -1 ? trace.length - 1 : found;
+function refusedIndex(source: readonly StringLocated[], refusalLine: number | undefined): number {
+  const found = refusalLine === undefined ? -1 : documentPositions(source).indexOf(refusalLine);
+  return found === -1 ? source.length - 1 : found;
 }
 
+/**
+ * A failure AFTER preprocessing (parse, layout or render): the block's
+ * `UmlSource`, listed up to and including the offending line. A refusal names
+ * its line; anything else lands on the last one, this port having no parser
+ * trace for a crash. `getLastLine()` is the trace's last entry, so the cut also
+ * decides the `[From … (line N) ]` lines (PSystemError.java:88-94, :191-202, :267-271).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/error/PSystemErrorUtils.java#buildV2
+ */
+export function blockErrorSvg(block: BlockUmlOk, err: unknown, options?: RenderOptions): string {
+  // Code review: the page lists preprocessed lines, so a value read through the `%getenv` seam shows in it even when no
+  // diagram would draw it. Revisit if a host feeds that seam secrets and shows error pages to others.
+  const noiseFree = err instanceof DiagramRefusal && err.at?.noiseFree === true;
+  return sourceErrorSvg(noiseFree ? withoutInitialNoise(block.sourceLines) : block.sourceLines, err, options);
+}
+
+/** The `UmlSource` a factory that starts with `removeInitialNoise` hands its error. */
+function withoutInitialNoise(source: readonly StringLocated[]): readonly StringLocated[] {
+  return removeInitialNoise(source.map((s) => s.getString())).map(({ k }) => source[k]!);
+}
+
+function sourceErrorSvg(source: readonly StringLocated[], err: unknown, options: RenderOptions | undefined): string {
+  const refusal = err instanceof DiagramRefusal ? err : undefined;
+  // Code review: the trace index is trusted as an index into `source`, with no bounds or frame check. Revisit if a
+  // refusal is placed by anything but `refusedAt`, `finalRefusedAt`, `noiseFreeAt` or `upstreamRefusedAt`.
+  const at = refusal?.at?.traceIndex ?? refusedIndex(source, refusal?.at?.line);
+  const error = new ErrorUml('EXECUTION_ERROR', errorMessage(err), 0, source[at], refusal?.assumedDiagramType);
+  const system =
+    source.length === 0
+      ? new PSystemErrorEmpty(source, source, error)
+      : new PSystemErrorV2(source, source.slice(0, at + 1), error, err);
+  return renderPSystemError(system, errorMeasurer(options));
+}
+
+/**
+ * A failure with NO block to draw from: a source that is not a string, an
+ * include the prefetch could not fetch, `renderSync`'s `!include` refusal. The
+ * raw document is all there is, so it is listed as read.
+ */
 export function errorSvg(source: string, err: unknown, options?: RenderOptions): string {
   // The last-resort handler: it runs on input already known to be broken -- up
   // to and including a caller who passed something that is not a string at all
@@ -132,18 +162,7 @@ export function errorSvg(source: string, err: unknown, options?: RenderOptions):
     typeof source === 'string' ? source : '',
     sourceDescriptionOf(options),
   );
-  const trace = umlSourceOf(input);
-  // A refusal names its own line; anything else lands on the last one. The
-  // LISTING is cut at the same point, because upstream prints the executed
-  // source "up to and including the offending line" -- attributing to line N
-  // while listing past it would show source the diagram never reached.
-  const refusal = err instanceof DiagramRefusal ? err : undefined;
-  const at = refusedIndex(trace, refusal?.line);
-  const listing = trace.slice(0, at + 1);
-  const error = new ErrorUml('EXECUTION_ERROR', errorMessage(err), 0, trace[at], refusal?.assumedDiagramType);
-  const system =
-    trace.length === 0 ? new PSystemErrorEmpty(trace, trace, error) : new PSystemErrorV2(trace, listing, error, err);
-  return renderPSystemError(system, errorMeasurer(options));
+  return sourceErrorSvg(umlSourceOf(input), err, options);
 }
 
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/SourceStringReader.java:266-267 */
@@ -203,11 +222,13 @@ export function noValidStartSvg(unclosedDiagramType: string | undefined, options
  * error, and `PSystemErrorUtils#merge` keeps the first of the equal-scoring
  * ones) -- jar-verified, `Empty description (Assumed diagram type: sequence)`.
  * For a typed block (`@startjson`, ...) it is that block's own type.
- * The listing is the trace: the `@start` line and the line after it, waved.
+ * The listing is the trace: the `@start` line and the line after it, waved,
+ * both read off the block's `UmlSource`.
  * @see ~/git/plantuml/.../command/PSystemAbstractFactory.java#buildEmptyError
  */
 export function emptySvg(block: BlockUmlOk, options?: RenderOptions): string {
-  const startLine = block.rawSource[0]!;
+  const source = block.sourceLines;
+  const startLine = source[0];
   // `getDiagramType()`'s human-readable name, not this port's routing key (`chen` prints `chen_eer`,
   // `packetdiag` prints `packet`). @see PSystemAbstractFactory.java:59-65, DiagramType.java:298-302
   const assumed =
@@ -215,13 +236,10 @@ export function emptySvg(block: BlockUmlOk, options?: RenderOptions): string {
   const error = new ErrorUml('SYNTAX_ERROR', EMPTY_DESCRIPTION, 0, startLine, assumed);
   // The trace is the start line and the line after it: `if (it.hasNext()) it.next();` before
   // `buildEmptyError(source, startLine, it.getTrace(), ...)`. @see PSystemCommandFactory.java:117-121
-  const trace = block.rawSource.slice(0, EMPTY_TRACE_LINES);
-  const system = new PSystemErrorEmpty(block.rawSource, trace, error);
+  const trace = source.slice(0, EMPTY_TRACE_LINES);
+  const system = new PSystemErrorEmpty(source, trace, error);
   return renderPSystemError(system, errorMeasurer(options));
 }
-
-/** @see ~/git/plantuml/.../command/PSystemAbstractFactory.java#EMPTY_DESCRIPTION */
-const EMPTY_DESCRIPTION = 'Empty description';
 
 /** The first factory `@startuml` selects -- see {@link emptySvg}. */
 const UML_EMPTY_ASSUMED_TYPE: DiagramType = 'sequence';

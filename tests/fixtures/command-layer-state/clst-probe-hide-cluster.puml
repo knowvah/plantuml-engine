@@ -1,0 +1,7 @@
+@startuml
+state P {
+state B
+}
+A --> B : go
+hide P
+@enduml

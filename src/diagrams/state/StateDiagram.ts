@@ -10,22 +10,25 @@
  * pragma read is the deprecation-warning switch (`DisplayNewlines.ts:81-85`). Neither changes output, so the factory
  * passes a `SkinParamFresh`.
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/StateDiagram.java:56-282
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/StateDiagram.java:56-285
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { GroupType } from '../../core/abel/GroupType.js';
 import type { Link } from '../../core/abel/Link.js';
 import { LeafType } from '../../core/abel/LeafType.js';
+import { createAnnotations, type DiagramAnnotations } from '../../core/annotations/index.js';
 import { AbstractEntityDiagram } from '../../core/classdiagram/AbstractEntityDiagram.js';
 import { ParserPass } from '../../core/command/ParserPass.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
+import type { ScaleSpec } from '../../core/scale-command.js';
 import { CucaSkinParam } from '../../core/skin/CucaSkinParam.js';
 import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import type { LineLocation } from '../../core/tim/LineLocation.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
+import { type StateRecords, createStateRecords } from './state-records.js';
 
 /** @see StateDiagram.java:58 */
 const CONCURRENT_PREFIX = 'CONC';
@@ -37,7 +40,7 @@ const REQUIRED_PASS: ReadonlySet<ParserPass> = new Set([ParserPass.ONE, ParserPa
 export class StateDiagram extends AbstractEntityDiagram {
   private readonly skinParam: CucaSkinParam;
 
-  /** @see StateDiagram.java:219 */
+  /** @see StateDiagram.java:222 */
   private hideEmptyDescription = false;
 
   /**
@@ -45,6 +48,15 @@ export class StateDiagram extends AbstractEntityDiagram {
    * AST projection files a transition under it until the svek umbrella (#301) retires the projection.
    */
   private readonly linkScopes = new Map<Link, Entity>();
+
+  /** PORT-ONLY (clst D4), retires with the projection (#303/#304): what the commands wrote, for layout. */
+  readonly records: StateRecords = createStateRecords();
+
+  /** `TitledDiagram`'s title, caption, legend, header, footer and mainframe (`TitledDiagram.java:91-97`). */
+  readonly annotations: DiagramAnnotations = createAnnotations();
+
+  /** `AbstractDiagram#setScale` (`AbstractDiagram.java:195-197`), read by the exporter. */
+  scale: ScaleSpec | undefined;
 
   /**
    * The skin param is built by the factory (the cheneer precedent, `ChenEerDiagram.ts:51-64`); upstream builds it in
@@ -56,6 +68,8 @@ export class StateDiagram extends AbstractEntityDiagram {
     previous: Previous | undefined,
     preprocessing: PreprocessingArtifact,
     skinParam: CucaSkinParam,
+    /** `SkinParam#getSprite`'s table, which the sprite commands fill. */
+    readonly sprites: SpriteRegistry = createSpriteRegistry(),
   ) {
     super(source, 'STATE', previous, preprocessing);
     this.skinParam = skinParam;
@@ -104,45 +118,46 @@ export class StateDiagram extends AbstractEntityDiagram {
   /**
    * The root and in-group branches of `getStart`/`getEnd`/both one-argument history getters differ only in the idShort,
    * so they share this body: `quarkInContext(true, cleanId(idShort))`, then `reallyCreateLeaf` when the quark is empty.
-   * @see StateDiagram.java:92-106
+   * @see StateDiagram.java:95-110
    */
   private pseudoLeaf(location: LineLocation | undefined, prefix: string, type: LeafType): Entity {
     const g = this.getCurrentGroup();
     const idShort = g.isRoot() ? prefix : prefix + g.getName();
     const quark = this.quarkInContext(true, this.cleanId(idShort) as string);
-    if (quark.getData() === undefined)
-      this.reallyCreateLeaf(location, quark, Display.getWithNewlines(this.getPragma(), ''), type, undefined);
-    return quark.getData() as Entity;
+    return (
+      quark.getData() ??
+      this.reallyCreateLeaf(location, quark, Display.getWithNewlines(this.getPragma(), ''), type, undefined)
+    );
   }
 
-  /** @see StateDiagram.java:92-107 */
+  /** @see StateDiagram.java:95-110 */
   getStart(location: LineLocation | undefined): Entity {
     return this.pseudoLeaf(location, '*start*', LeafType.CIRCLE_START);
   }
 
-  /** @see StateDiagram.java:109-123 */
+  /** @see StateDiagram.java:112-126 */
   getEnd(location: LineLocation | undefined): Entity {
     return this.pseudoLeaf(location, '*end*', LeafType.CIRCLE_END);
   }
 
   /**
-   * Both overloads: without `idShort` (`:125-140`), the current group's `*historical*`; with it (`:142-156`), the
+   * Both overloads: without `idShort` (`:128-143`), the current group's `*historical*`; with it (`:145-159`), the
    * named state's, entered as a `STATE` group for the lookup. The two-argument form's `tmp` is not `cleanId`'d
    * (`:147`), unlike `getDeepHistory`'s (`:183`).
-   * @see StateDiagram.java:125-156
+   * @see StateDiagram.java:128-159
    */
   getHistorical(location: LineLocation | undefined, idShort?: string): Entity {
     if (idShort === undefined) return this.pseudoLeaf(location, '*historical*', LeafType.PSEUDO_STATE);
     return this.historyInside(location, idShort, '*historical*', LeafType.PSEUDO_STATE, false);
   }
 
-  /** Both overloads, as {@link getHistorical}. @see StateDiagram.java:158-192 */
+  /** Both overloads, as {@link getHistorical}. @see StateDiagram.java:161-195 */
   getDeepHistory(location: LineLocation | undefined, idShort?: string): Entity {
     if (idShort === undefined) return this.pseudoLeaf(location, '*deephistory*', LeafType.DEEP_HISTORY);
     return this.historyInside(location, idShort, '*deephistory*', LeafType.DEEP_HISTORY, true);
   }
 
-  /** @see StateDiagram.java:142-156 and :177-192 */
+  /** @see StateDiagram.java:145-159 and :180-195 */
   private historyInside(
     location: LineLocation | undefined,
     idShort: string,
@@ -165,7 +180,7 @@ export class StateDiagram extends AbstractEntityDiagram {
 
   /**
    * `currentPass` is unused upstream too (`:194`).
-   * @see StateDiagram.java:194-208
+   * @see StateDiagram.java:197-211
    */
   concurrentState(location: LineLocation | undefined, direction: string, currentPass: ParserPass): boolean {
     void currentPass;
@@ -183,7 +198,7 @@ export class StateDiagram extends AbstractEntityDiagram {
     return true;
   }
 
-  /** @see StateDiagram.java:210-217 */
+  /** @see StateDiagram.java:213-220 */
   override endGroup(): boolean {
     const cur = this.getCurrentGroup();
     if (cur.getGroupType() === GroupType.CONCURRENT_STATE) super.endGroup();
@@ -191,12 +206,12 @@ export class StateDiagram extends AbstractEntityDiagram {
     return super.endGroup();
   }
 
-  /** Overrides `TitledDiagram#setHideEmptyDescription`'s no-op (`TitledDiagram.java:462-463`). @see StateDiagram.java:221-224 */
-  setHideEmptyDescription(hideEmptyDescription: boolean): void {
+  /** Overrides `TitledDiagram#setHideEmptyDescription`'s no-op (`TitledDiagram.java:465-466`). @see StateDiagram.java:224-227 */
+  override setHideEmptyDescription(hideEmptyDescription: boolean): void {
     this.hideEmptyDescription = hideEmptyDescription;
   }
 
-  /** @see StateDiagram.java:226-229 */
+  /** @see StateDiagram.java:229-232 */
   override isHideEmptyDescriptionForState(): boolean {
     return this.hideEmptyDescription;
   }
@@ -204,7 +219,7 @@ export class StateDiagram extends AbstractEntityDiagram {
   /**
    * `super.checkFinalError()` is `AbstractDiagram`'s `null` (`AbstractDiagram.java:161-164`): neither
    * `AbstractEntityDiagram` nor `CucaDiagram` overrides it.
-   * @see StateDiagram.java:231-242
+   * @see StateDiagram.java:234-245
    */
   checkFinalError(): string | undefined {
     for (const link of this.getLinks()) {
@@ -234,7 +249,7 @@ export class StateDiagram extends AbstractEntityDiagram {
     return this.linkScopes.get(link) ?? this.getRootGroup();
   }
 
-  /** @see StateDiagram.java:268-280 */
+  /** @see StateDiagram.java:271-283 */
   ensureParentState(location: LineLocation | undefined, current: Quark<Entity> | undefined): void {
     while (current !== undefined) {
       const parent = current.getParent();
@@ -249,7 +264,7 @@ export class StateDiagram extends AbstractEntityDiagram {
   }
 }
 
-/** The `TeaVM.a()`-gated assert is dropped (the core precedent, `CucaDiagram.ts:208`). @see StateDiagram.java:244-254 */
+/** The `TeaVM.a()`-gated assert is dropped (the core precedent, `CucaDiagram.ts:208`). @see StateDiagram.java:247-257 */
 function isCompatible(parent1: Entity | undefined, parent2: Entity | undefined): boolean {
   if (parent1 === undefined && parent2 === undefined) return true;
 
@@ -258,7 +273,7 @@ function isCompatible(parent1: Entity | undefined, parent2: Entity | undefined):
   return parent1 === parent2;
 }
 
-/** @see StateDiagram.java:256-266 */
+/** @see StateDiagram.java:259-269 */
 function getGroupParentIfItIsConcurrentState(ent: Entity): Entity | undefined {
   let parent = ent.getParentContainer();
   while (parent !== undefined) {
@@ -289,5 +304,5 @@ export function createStateDiagram(
     sprites,
     options: preprocessing.getOptions(),
   });
-  return new StateDiagram(source, previous, preprocessing, skinParam);
+  return new StateDiagram(source, previous, preprocessing, skinParam, sprites);
 }

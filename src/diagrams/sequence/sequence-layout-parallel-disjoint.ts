@@ -1,13 +1,13 @@
 /**
  * `PlayingSpace#addParallelSiblingDisjointConstraints` (sdd2 T3c2,
- * `teoz/PlayingSpace.java:162-292`): a top-level `&` tile and every tile of
+ * `teoz/PlayingSpace.java:169-342`): a top-level `&` tile and every tile of
  * its cluster are pushed apart in x -- whichever starts further right clears
  * the other's whole footprint, `bMin.ensureBiggerThan(aMax)`. A `& group`
  * beside another group is the case that moves participants (`codeti-52`).
  *
  * The footprints are `getMinX`/`getMaxX`: `RealMin`/`RealMax` over candidate
  * points. `ensureBiggerThan` on a `RealMin` pushes every candidate
- * (`RealMin.java:81-85`), so one footprint pair becomes one
+ * (`RealMin.java:77-81`), so one footprint pair becomes one
  * {@link DisjointConstraint}: the `RealMax` of one side's candidates and every
  * candidate of the other's, solved by `sequence-real-force.ts` with the
  * `RealMax`'s first-read cache (`real/RealMax.java:89-94`). Split out of `sequence-layout-group-clearance.ts`
@@ -15,7 +15,7 @@
  */
 import type { FrameEvent, MessageEvent, MessageExoEvent, NoteEvent, Participant, SequenceEvent } from './ast.js';
 import { noteComponentWidth, noteTileFootprint, noteTiles } from './sequence-note-width.js';
-import type { Anchor, DisjointConstraint, Scan } from './sequence-layout-participant-constraints.js';
+import type { Anchor, DisjointConstraint, PointAnchor, Scan } from './sequence-layout-participant-constraints.js';
 import {
   elseComponentWidth,
   elsePaint,
@@ -46,21 +46,21 @@ import {
  *  (`GroupingTile.java:224`). */
 const HEADER_MARGIN = 16;
 
-/** A footprint's candidates: `getMinX` is the least of `mins`, `getMaxX` the
- *  greatest of `maxs`. `undefined` where a candidate is not reachable from the
- *  participant row (a note's width, the x origin, a delay's middle). */
-interface Footprint {
-  readonly mins: readonly Anchor[] | undefined;
-  readonly maxs: readonly Anchor[] | undefined;
+/** A footprint's candidates: `getMinX` is the least of `mins`, `getMaxX` the greatest of `maxs`. `undefined` where
+ *  one is not reachable from the participant row (the x origin, a delay's middle). `PointAnchor`s by default; only
+ *  `tileFootprint`'s `Footprint<Anchor>`, a top-level standalone note's, may hold a `MiddleAnchor`. */
+interface Footprint<A extends Anchor = PointAnchor> {
+  readonly mins: readonly A[] | undefined;
+  readonly maxs: readonly A[] | undefined;
 }
 
 const UNREACHABLE: Footprint = { mins: undefined, maxs: undefined };
 
-function anchorOf(reach: Reach): Anchor {
+function anchorOf(reach: Reach): PointAnchor {
   return { index: reach.index, offset: reach.offset, at: reach.edge === true ? 'B' : 'C' };
 }
 
-function shift(anchors: readonly Anchor[] | undefined, by: number): Anchor[] | undefined {
+function shift(anchors: readonly PointAnchor[] | undefined, by: number): PointAnchor[] | undefined {
   return anchors?.map((a) => ({ ...a, offset: a.offset + by }));
 }
 
@@ -83,8 +83,8 @@ function arrowWidth(ev: MessageEvent | MessageExoEvent, scan: Scan): number {
  */
 function messageFootprint(ev: MessageEvent, from: number, to: number, scan: Scan): Footprint {
   const reverse = from > to;
-  const point1: Anchor = { index: from, offset: 0, at: 'C' };
-  const point2: Anchor = { index: to, offset: 0, at: ev.create === true ? (reverse ? 'D' : 'B') : 'C' };
+  const point1: PointAnchor = { index: from, offset: 0, at: 'C' };
+  const point2: PointAnchor = { index: to, offset: 0, at: ev.create === true ? (reverse ? 'D' : 'B') : 'C' };
   const [left, right] = reverse ? [point2, point1] : [point1, point2];
   return { mins: [left], maxs: [right, { ...left, offset: left.offset + arrowWidth(ev, scan) }] };
 }
@@ -143,7 +143,7 @@ function plainSideWrap(
   const index = indexOf(sorted, id);
   if (side === 'left') return plainExtent({ mins: [{ index, offset: -w, at: 'C' }], maxs: inner.maxs });
   const create = ev.kind === 'message' && ev.create === true;
-  const max: Anchor = create
+  const max: PointAnchor = create
     ? { index, offset: w, at: 'D' }
     : { index, offset: wrapperLevel(ev, id, scan) * LIVE_DELTA_SIZE + w, at: 'C' };
   return plainExtent({ mins: inner.mins, maxs: [max] });
@@ -236,8 +236,8 @@ function refTile(ev: FrameEvent, sorted: readonly Participant[]): Footprint {
   const indices = (ev.participants ?? []).map((id) => indexOf(sorted, id)).filter((i) => i >= 0);
   if (indices.length === 0) return UNREACHABLE;
   return {
-    mins: [{ index: Math.min(...indices), offset: 0, at: 'B' }],
-    maxs: [{ index: Math.max(...indices), offset: 0, at: 'D' }],
+    mins: [{ index: indices.reduce((a, b) => Math.min(a, b)), offset: 0, at: 'B' }],
+    maxs: [{ index: indices.reduce((a, b) => Math.max(a, b)), offset: 0, at: 'D' }],
   };
 }
 
@@ -247,7 +247,7 @@ const EMPTY: Footprint = { mins: [], maxs: [] };
 /** A message's tile and the `LifeEventTile`s it brings
  *  (`messageLifeReaches`). */
 function messageChild(ev: MessageEvent, tiles: GroupTiles, sorted: readonly Participant[], scan: Scan): Footprint[] {
-  const lives = (side: 'min' | 'max'): Anchor[] => messageLifeReaches(ev, side, sorted, scan).map(anchorOf);
+  const lives = (side: 'min' | 'max'): PointAnchor[] => messageLifeReaches(ev, side, sorted, scan).map(anchorOf);
   return [messageTile(ev, tiles, sorted, scan, true) ?? EMPTY, { mins: lives('min'), maxs: lives('max') }];
 }
 
@@ -255,13 +255,13 @@ function messageChild(ev: MessageEvent, tiles: GroupTiles, sorted: readonly Part
 function lifeChild(ev: SequenceEvent, sorted: readonly Participant[], scan: Scan): Footprint[] {
   const live = scan.live.ofSource.get(ev);
   if (live?.kind !== 'life') return [];
-  const reach = (side: 'min' | 'max'): Anchor[] => lifeReach(live, side, sorted, scan).map(anchorOf);
+  const reach = (side: 'min' | 'max'): PointAnchor[] => lifeReach(live, side, sorted, scan).map(anchorOf);
   return [{ mins: reach('min'), maxs: reach('max') }];
 }
 
-/** A standalone note's width, a divider's or newpage's x origin and a
- *  delay's middle are out of the row's reach; a note on a message is its
- *  wrapper's, and a `|||` counts for nothing (`GroupingTile.java:202-203`). */
+/** A standalone note child is not modelled, though upstream folds it (`GroupingTile.java:205-213`, #379), a
+ *  divider's or newpage's x origin and a delay's middle are out of the row's reach; a note on a message is
+ *  its wrapper's, and a `|||` counts for nothing (`GroupingTile.java:202-203`). */
 function otherChild(ev: SequenceEvent): Footprint[] {
   if (ev.kind === 'space' || (ev.kind === 'note' && ev.onMessage === true)) return [];
   return [UNREACHABLE];
@@ -292,19 +292,19 @@ function childFootprints(
 }
 
 /**
- * The least of `anchors`, as `RealMin` resolves it. Participants are placed
- * left to right in index order and every candidate here sits within its own
- * participant's column, so the lowest index wins; within one participant,
- * `posB` before `posC` before `posD`, then the offset.
+ * The least of `anchors`, as `RealMin` resolves it. Participants are placed left to right in index order and every
+ * candidate here sits within its own participant's column, so the lowest index wins; within one participant, `posB`
+ * before `posC` before `posD`, then the offset. Never a `MiddleAnchor`: a group's children give no standalone
+ * note's footprint ({@link otherChild}) and a top/bottom wrapper wraps a message, so the type admits points only.
  */
-function leastOf(anchors: readonly Anchor[]): Anchor {
+function leastOf(anchors: readonly PointAnchor[]): PointAnchor {
   const rank = { B: 0, C: 1, D: 2 } as const;
   return [...anchors].sort((a, b) => a.index - b.index || rank[a.at] - rank[b.at] || a.offset - b.offset)[0]!;
 }
 
 /** Every candidate of every child, or `undefined` once one is unreachable. */
-function gather(footprints: readonly Footprint[], side: 'mins' | 'maxs'): Anchor[] | undefined {
-  const all: Anchor[] = [];
+function gather(footprints: readonly Footprint[], side: 'mins' | 'maxs'): PointAnchor[] | undefined {
+  const all: PointAnchor[] = [];
   for (const f of footprints) {
     const anchors = f[side];
     if (anchors === undefined) return undefined;
@@ -339,8 +339,8 @@ function groupTile(group: FrameEvent, sorted: readonly Participant[], scan: Scan
 }
 
 /** A top-level tile's `getMinX`/`getMaxX` (not drawn): the footprint
- *  `ensureDisjoint` compares (`PlayingSpace.java:240-243`). */
-function tileFootprint(ev: SequenceEvent, ctx: DisjointContext): Footprint {
+ *  `ensureDisjoint` compares (`PlayingSpace.java:239-242`). */
+function tileFootprint(ev: SequenceEvent, ctx: DisjointContext): Footprint<Anchor> {
   const { tiles, sorted, scan } = ctx;
   if (ev.kind === 'message') return messageTile(ev, tiles, sorted, scan, false) ?? UNREACHABLE;
   if (ev.kind === 'messageExo') return exoTile(ev, tiles, sorted, scan) ?? UNREACHABLE;
@@ -355,9 +355,9 @@ function isStandaloneNote(ev: SequenceEvent): ev is NoteEvent {
 }
 
 /**
- * `findAnchorLivingSpace` (`PlayingSpace.java:384-409`): a message's
+ * `findAnchorLivingSpace` (`PlayingSpace.java:389-414`): a message's
  * participant1, an exo message's participant, a note's participant -- a
- * `Notes` group's first note's (`:392-399`, upstream `2c679666164`) -- a
+ * `Notes` group's first note's (`:400-404`, upstream `2c679666164`) -- a
  * group's first child that has one; anything else has none.
  */
 function anchorIndexOf(ev: SequenceEvent, sorted: readonly Participant[]): number | undefined {
@@ -386,7 +386,7 @@ function isParallel(ev: SequenceEvent, ctx: DisjointContext): boolean {
 }
 
 /**
- * `ensureDisjoint(a, b)` (`PlayingSpace.java:240-266`): two tiles anchored on
+ * `ensureDisjoint(a, b)` (`PlayingSpace.java:238-286`): two tiles anchored on
  * the same participant are skipped; otherwise, by declaration order of the
  * anchors, the right one's `getMinX` is pushed past the left one's `getMaxX`.
  * Every candidate pair is kept, the cyclic ones too -- the jar registers them
@@ -404,8 +404,8 @@ function disjoint(a: SequenceEvent, b: SequenceEvent, ctx: DisjointContext): Dis
   return [{ disjoint: true, lows, highs, ...(left.kind === 'frame' ? { highsOwner: left } : {}) }];
 }
 
-/** The two tiles by declaration order of their anchors (`PlayingSpace.java:260-266`);
- *  none when either has no anchor or both share one (`:240-258`). */
+/** The two tiles by declaration order of their anchors (`PlayingSpace.java:269-272`);
+ *  none when either has no anchor or both share one (`:246-264`). */
 function leftThenRight(
   a: SequenceEvent,
   b: SequenceEvent,
@@ -429,12 +429,12 @@ interface DisjointContext {
  * `cannotPushApart` (`PlayingSpace.java:294-311`, upstream `cf9e4d42a`): the
  * left tile is a lone note and the right one starts at or left of the note's
  * participant -- over several, its rightmost one once the first is found
- * (`:302-306`) -- so pushing the right tile moves the note too and the jar
+ * (`:300-305`) -- so pushing the right tile moves the note too and the jar
  * skips the pair. Positions compare by declaration order, as `posB` pre-solve.
  */
 function cannotPushApart(left: SequenceEvent, right: SequenceEvent, ctx: DisjointContext): boolean {
   if (!isStandaloneNote(left) || ctx.notes.has(left)) return false;
-  // `getParticipant()`, then `getParticipant2()` only `OVER_SEVERAL` (`:302-306`).
+  // `getParticipant()`, then `getParticipant2()` only `OVER_SEVERAL` (`:300-305`).
   const found = left.participants.slice(0, left.position === 'over' ? 2 : 1).map((id) => indexOf(ctx.sorted, id));
   const noteEnd = found.length === 0 || found[0]! < 0 ? undefined : Math.max(...found);
   return noteEnd !== undefined && (leftmostIndex(right, ctx) ?? Infinity) <= noteEnd;
@@ -453,7 +453,7 @@ function leftmostIndex(ev: SequenceEvent, ctx: DisjointContext): number | undefi
   if (ev.kind === 'frame' && ev.frameType !== 'ref') {
     const all = ev.branches.flat().map((child) => leftmostIndex(child, ctx));
     const defined = all.filter((i): i is number => i !== undefined);
-    return defined.length === 0 ? undefined : Math.min(...defined);
+    return defined.length === 0 ? undefined : defined.reduce((a, b) => Math.min(a, b));
   }
   if (ev.kind === 'message') return least([ev.from, ev.to]);
   if (!isStandaloneNote(ev)) return undefined;
@@ -465,7 +465,7 @@ function leftmostIndex(ev: SequenceEvent, ctx: DisjointContext): number | undefi
 }
 
 /**
- * `addParallelSiblingDisjointConstraints` (`PlayingSpace.java:188-202`) over
+ * `addParallelSiblingDisjointConstraints` (`PlayingSpace.java:194-207`) over
  * the diagram's top-level tiles: a `&` tile is kept disjoint from every tile
  * of the run it joins; any other tile starts a new run. A note on a message
  * is its message's wrapper, not a tile.
@@ -493,7 +493,7 @@ export function parallelDisjoint(
 
 /** A message's own `++`/`--`/`!!` are `LifeEventTile`s right after its tile
  *  (`SequenceDiagram.java:367-373`): not `&`, so they close the run, and they
- *  have no anchor (`PlayingSpace.java:281-298`), so the run they open is
+ *  have no anchor (`PlayingSpace.java:389-414`), so the run they open is
  *  never compared. */
 function closesRun(ev: SequenceEvent, scan: Scan): boolean {
   // `ownOf` holds every message of the scanned list (`sequence-live-events.ts`).

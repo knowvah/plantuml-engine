@@ -1,0 +1,4 @@
+@startuml
+minwidth 300
+state A
+@enduml

@@ -230,6 +230,17 @@ function titleMarginField(
   return margin === undefined ? {} : { clusterTitleBaselineMargin: margin };
 }
 
+/** What the cluster's entity says about how it draws: a bold package title, a frame, or nothing at all. */
+function clusterMarksOf(
+  spec: Extract<GeoSpec, { kind: 'cluster' }>,
+): Pick<StateNodeGeo, 'packageTitle' | 'usymbol' | 'hidden'> {
+  return {
+    ...(spec.packageTitle === true ? { packageTitle: true } : {}),
+    ...(spec.usymbol !== undefined ? { usymbol: spec.usymbol } : {}),
+    ...(spec.hidden === true ? { hidden: true as const } : {}),
+  };
+}
+
 function materializeCluster(
   spec: Extract<GeoSpec, { kind: 'cluster' }>,
   posMap: PosMap,
@@ -276,8 +287,7 @@ function materializeCluster(
       ...(spec.frameStyle !== undefined ? { frameStyle: spec.frameStyle } : {}),
       // stdd T3c: `Cluster#drawU` passes `style.getShadowing()` to `drawUState` (`Cluster.java:315,354`).
       ...(shadowing > 0 ? { shadowing } : {}),
-      ...(spec.packageTitle === true ? { packageTitle: true } : {}),
-      ...(spec.usymbol !== undefined ? { usymbol: spec.usymbol } : {}),
+      ...clusterMarksOf(spec),
       ...titleMarginField(spec, hasBorderPoints, real),
       ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
     };
@@ -323,10 +333,11 @@ function materializeCluster(
  *  `boundingBox(children)`, and precisely that ink was dropped. */
 /** A leaf spec's kind content (`state-leaf-content.ts`): the json grid or the transition-label block, when present. */
 function leafContentOf(
-  spec: Pick<StateNodeGeo, 'jsonLayout' | 'transitionLabel' | 'pseudoStyle' | 'boxStyle'>,
+  spec: Pick<StateNodeGeo, 'jsonLayout' | 'mapContent' | 'transitionLabel' | 'pseudoStyle' | 'boxStyle'>,
 ): Partial<StateNodeGeo> {
   return {
     ...(spec.jsonLayout !== undefined ? { jsonLayout: spec.jsonLayout } : {}),
+    ...(spec.mapContent !== undefined ? { mapContent: spec.mapContent } : {}),
     ...(spec.transitionLabel !== undefined ? { transitionLabel: spec.transitionLabel } : {}),
     ...(spec.pseudoStyle !== undefined ? { pseudoStyle: spec.pseudoStyle } : {}),
     ...(spec.boxStyle !== undefined ? { boxStyle: spec.boxStyle } : {}),
@@ -389,7 +400,7 @@ export function materializeSpecs(
         // ink reservation (this value) consistent with what the render path
         // actually draws.
         ...(shadowing > 0 &&
-        (spec.stateKind === 'normal' || spec.stateKind === 'json') &&
+        (spec.stateKind === 'normal' || spec.stateKind === 'json' || spec.stateKind === 'map') &&
         spec.stereotype?.toLowerCase() !== 'sdlreceive'
           ? { shadowing }
           : {}),

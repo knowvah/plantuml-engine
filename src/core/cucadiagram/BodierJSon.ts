@@ -2,20 +2,7 @@ import type { Bodier } from './Bodier.js';
 import type { Display } from '../klimt/creole/Display.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import type { Entity } from '../abel/Entity.js';
-
-/**
- * JsonValue — ADR-2 opaque brand for `json/JsonValue.java` (the
- * vendored minimal-json model). `BodierJSon` only STORES one and pipes
- * it into the (unported) `TextBlockCucaJSon` renderer — the
- * `command/CommandExecutionResult.ts` `AbstractDiagram` precedent. The
- * json package port should move this to `src/core/json/` and widen it.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/json/JsonValue.java
- */
-export interface JsonValue {
-  /** TS-only nominal brand; never assigned. No member is consumed. */
-  readonly __jsonValueBrand?: never;
-}
+import type { JsonNode } from '../command/JsonNode.js';
 
 /**
  * BodierJSon — the body provider of a `json` leaf (`LeafType.JSON`):
@@ -31,7 +18,7 @@ export interface JsonValue {
  */
 export class BodierJSon implements Bodier {
   /** @see cucadiagram/BodierJSon.java:53 */
-  private json: JsonValue | undefined;
+  private json: JsonNode | undefined;
 
   /** @see cucadiagram/BodierJSon.java:55-58 */
   muteClassToObject(): void {
@@ -84,8 +71,13 @@ export class BodierJSon implements Bodier {
   }
 
   /** @see cucadiagram/BodierJSon.java:99-101 */
-  setJson(json: JsonValue): void {
+  setJson(json: JsonNode): void {
     this.json = json;
+  }
+
+  /** The value `getBody` would hand `TextBlockCucaJSon`. Not an upstream member: see `BodierMap#getMap`. */
+  getJson(): JsonNode | undefined {
+    return this.json;
   }
 
   /** @see cucadiagram/BodierJSon.java:103-106 */

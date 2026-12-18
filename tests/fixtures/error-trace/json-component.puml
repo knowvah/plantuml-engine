@@ -1,0 +1,8 @@
+@startuml
+[A]
+json A {
+"a":1
+}
+[B]
+[C]
+@enduml

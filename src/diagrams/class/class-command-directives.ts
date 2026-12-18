@@ -171,8 +171,8 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   //     `useIntermediatePackages` value that ISN'T literally true/false)
   //     falls through to here. No-op body: `executeArg`'s only non-storage
   //     side effects (svgsize, `layout smetana/elk/vizjs` engine selection)
-  //     have no representation in `ClassDiagramAST` -- same precedent as
-  //     `state-commands.ts`'s identical port (T8, dobexo-69-zeki749).
+  //     have no representation in `ClassDiagramAST` -- same as
+  //     core `CommandPragma` (T8, dobexo-69-zeki749).
   //     `graphviz_dot` is excluded: upstream's `executeArg` returns an
   //     EXECUTION_ERROR for it (CommandPragma.java:118-120), so any fixture
   //     using it is a jar error page too and never reaches this port's

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
+import { parseStyledState } from '../../helpers/state-style-source.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
@@ -68,7 +69,7 @@ describe('acceptance criterion 1 — initial pseudostate transition', () => {
 
 describe('acceptance criterion 2 — quoted display name with alias', () => {
   it('parses state id=MS display="My State" kind=normal', () => {
-    const ast = parse("state 'My State' as MS");
+    const ast = parse('state "My State" as MS');
     const s = findState(ast, 'MS');
     expect(s).toBeDefined();
     expect(s?.id).toBe('MS');
@@ -126,7 +127,7 @@ describe('acceptance criterion 4 — composite state with nested transitions', (
 
 describe('acceptance criterion 5 — concurrent regions', () => {
   // Region 0 (before the FIRST `--`) is `owner.children` -- it is not a
-  // synthetic sub-group upstream (state-parse-state.ts's popScope doc,
+  // synthetic sub-group upstream (`StateDiagram.java:197-211`,
   // verified via darime-88-moda428's oracle SVG qualified names). Only
   // subsequent separators allocate a `concurrentRegions` entry.
   it('concurrentRegions has exactly 1 region (region 0 is children)', () => {
@@ -308,7 +309,7 @@ describe('stereotype kinds', () => {
 
   it('quoted alias with stereotype parses correctly', () => {
     // Exercises the match[1]/match[2] branch inside command 5.
-    const ast = parse("state 'My Choice' as MC <<choice>>");
+    const ast = parse('state "My Choice" as MC <<choice>>');
     const s = findState(ast, 'MC');
     expect(s).toBeDefined();
     expect(s?.display).toBe('My Choice');
@@ -354,10 +355,8 @@ describe('ignored lines', () => {
   });
 
   it('ignores comment lines starting with a tick', () => {
-    const ast = parse(`
-      ' this is a comment
-      A --> B
-    `);
+    // The preprocessor drops the line, so no command sees it.
+    const ast = parseStyledState("@startuml\n' this is a comment\nA --> B\n@enduml");
     expect(ast.transitions).toHaveLength(1);
   });
 
@@ -481,7 +480,7 @@ describe('state declarations', () => {
 
   it('plain state with quoted alias uses alias as id', () => {
     // Exercises match[1]/match[2] branch in command 6 (plain declaration).
-    const ast = parse("state 'Long Name' as LN");
+    const ast = parse('state "Long Name" as LN');
     expect(findState(ast, 'LN')).toBeDefined();
     expect(findState(ast, 'Long Name')).toBeUndefined();
     expect(findState(ast, 'LN')?.display).toBe('Long Name');
@@ -498,7 +497,7 @@ describe('state declarations', () => {
 
   it('declaration after auto-creation updates display and kind', () => {
     // A is first referenced in a transition (auto-created kind=normal, display="A")
-    // then explicitly declared with a color — declareState must update in-place.
+    // then explicitly declared with a color — CommandCreateState must update it in place.
     const ast = parse(`
       [*] --> A
       state A #red
@@ -560,7 +559,7 @@ describe('composite state with color and stereotype', () => {
   it('accepts quoted alias on composite state opening line', () => {
     // Exercises match[1]/match[2] branch in command 4.
     const ast = parse(`
-      state 'My Composite' as MC {
+      state "My Composite" as MC {
         A --> B
       }
     `);
@@ -599,9 +598,9 @@ describe('double-quote display name with alias', () => {
     expect(s?.children.length).toBeGreaterThan(0);
   });
 
-  it("cmd 4: 'Quoted' as Q { still works (single-quote regression)", () => {
+  it('cmd 4: "Quoted" as Q { works', () => {
     const ast = parse(`
-      state 'Quoted' as Q {
+      state "Quoted" as Q {
         [*] --> Inner
       }
     `);

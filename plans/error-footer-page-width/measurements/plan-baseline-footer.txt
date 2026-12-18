@@ -1,0 +1,62 @@
+class-oneline-body/ocb-abstract welcome=true total=5 off=0
+class-oneline-body/ocb-circle welcome=true total=5 off=5 svg/@height:44/284 | svg/@viewBox[2]:38/532 | svg/@viewBox[3]:44/284 | svg/@width:38/532 | svg/g[1][childCount]:1/27
+class-oneline-body/ocb-desc-circle-alone welcome=true total=5 off=5 svg/@height:73/298 | svg/@viewBox[2]:160/532 | svg/@viewBox[3]:73/298 | svg/@width:160/532 | svg/g[1][childCount]:2/28
+class-oneline-body/ocb-empty-emspace welcome=true total=5 off=0
+class-oneline-body/ocb-entity welcome=true total=5 off=5 svg/@height:66/284 | svg/@viewBox[2]:87/532 | svg/@viewBox[3]:66/284 | svg/@width:87/532 | svg/g[1][childCount]:1/27
+class-oneline-body/ocb-enum welcome=true total=5 off=0
+class-oneline-body/ocb-extends-body welcome=true total=5 off=0
+class-oneline-body/ocb-interface welcome=true total=5 off=5 svg/@height:44/284 | svg/@viewBox[2]:39/532 | svg/@viewBox[3]:44/284 | svg/@width:39/532 | svg/g[1][childCount]:1/27
+class-oneline-body/ocb-issue-nbsp-both welcome=true total=5 off=0
+class-oneline-body/ocb-issue-nbsp-lead welcome=true total=5 off=0
+class-oneline-body/ocb-issue welcome=true total=5 off=0
+class-oneline-body/ocb-line3 welcome=true total=5 off=0
+class-oneline-body/ocb-long welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+class-oneline-body/ocb-mix-database-body welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+class-oneline-body/ocb-mix-database-empty welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+class-oneline-body/ocb-object-body welcome=true total=5 off=0
+class-oneline-body/ocb-struct welcome=true total=5 off=0
+class-oneline-body/ocb-unclosed welcome=true total=5 off=5 svg/@height:68/284 | svg/@viewBox[2]:107/532 | svg/@viewBox[3]:68/284 | svg/@width:107/532 | svg/g[1][childCount]:1/27
+actor-line-routing/alr-create-bare welcome=true total=5 off=0
+actor-line-routing/alr-create welcome=true total=5 off=0
+actor-line-routing/alr-order welcome=true total=5 off=5 svg/@height:94/284 | svg/@viewBox[2]:85/532 | svg/@viewBox[3]:94/284 | svg/@width:85/532 | svg/g[1][childCount]:1/27
+actor-line-routing/alr-participant welcome=true total=5 off=0
+actor-line-routing/alr-pf-box welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+actor-line-routing/alr-pf-create-participant welcome=true total=5 off=0
+actor-line-routing/alr-pf-participant-as-msg welcome=true total=5 off=0
+actor-line-routing/alr-seq-only welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+actor-line-routing/alr-unknown-bare welcome=true total=5 off=5 svg/@height:187/284 | svg/@viewBox[2]:48/532 | svg/@viewBox[3]:187/284 | svg/@width:48/532 | svg/g[1][childCount]:3/27
+object-colour-refusal/ocr-back-red welcome=true total=5 off=0
+object-colour-refusal/ocr-dashed welcome=true total=5 off=0
+object-colour-refusal/ocr-desc-json-comment welcome=false total=28 off=21 svg/@height:162/148 | svg/@viewBox[2]:358/384 | svg/@viewBox[3]:162/148 | svg/@width:358/384 | svg/g[1]/text[2][childCount]:0/1 | svg/g[1]/text[3]/@textLength:63.963/ | svg/g[1]/text[3]/@y:72/58 | svg/g[1]/text[3][childCount]:1/0 | svg/g[1]/text[4]/@textLength:83.213/63.963 | svg/g[1]/text[4]/@y:86/
+object-colour-refusal/ocr-desc-json-dup welcome=false total=5 off=0
+object-colour-refusal/ocr-desc-json-nested welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-desc-json-single welcome=true total=5 off=0
+object-colour-refusal/ocr-desc-json welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-desc-map-dup welcome=false total=27 off=19 svg/@height:120/148 | svg/@viewBox[2]:383/384 | svg/@viewBox[3]:120/148 | svg/@width:383/384 | svg/g[1]/text[3]/@textLength:/84.7 | svg/g[1]/text[3]/@y:58/86 | svg/g[1]/text[3][childCount]:0/1 | svg/g[1]/text[4]/@textLength:63.963/51.188 | svg/g[1]/text[4]/@y:72/100 | svg/g[1]/text[4]/text()[1]:@sta
+object-colour-refusal/ocr-dup-and-colour welcome=true total=5 off=0
+object-colour-refusal/ocr-issue welcome=true total=5 off=0
+object-colour-refusal/ocr-json-multi welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-json-nested welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-json-short welcome=true total=5 off=0
+object-colour-refusal/ocr-json-single welcome=true total=5 off=0
+object-colour-refusal/ocr-line-red welcome=true total=5 off=0
+object-colour-refusal/ocr-line3 welcome=true total=5 off=0
+object-colour-refusal/ocr-long welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-multiline-back welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-multiline-short welcome=true total=5 off=0
+object-colour-refusal/ocr-multiline welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-pf-elk welcome=true total=5 off=0
+object-colour-refusal/ocr-pf-json-array welcome=true total=5 off=0
+object-colour-refusal/ocr-pf-json-bad-data welcome=true total=5 off=0
+object-colour-refusal/ocr-pf-package welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-pf-quoted welcome=true total=5 off=0
+object-colour-refusal/ocr-pf-state-mixed welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-pf-stereo-url welcome=true total=5 off=0
+object-colour-refusal/ocr-semi welcome=true total=5 off=0
+object-colour-refusal/ocr-state-json-comment welcome=false total=28 off=21 svg/@height:162/148 | svg/@viewBox[2]:358/384 | svg/@viewBox[3]:162/148 | svg/@width:358/384 | svg/g[1]/text[2][childCount]:0/1 | svg/g[1]/text[3]/@textLength:63.963/ | svg/g[1]/text[3]/@y:72/58 | svg/g[1]/text[3][childCount]:1/0 | svg/g[1]/text[4]/@textLength:43.487/63.963 | svg/g[1]/text[4]/@y:86/
+object-colour-refusal/ocr-state-json-dup welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-state-json-nested welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-state-json-single welcome=true total=5 off=0
+object-colour-refusal/ocr-state-json welcome=false total=7 off=2 svg/@viewBox[2]:358/384 | svg/@width:358/384
+object-colour-refusal/ocr-text-red welcome=true total=5 off=0
+object-colour-refusal/ocr-unknown-bare welcome=true total=5 off=0

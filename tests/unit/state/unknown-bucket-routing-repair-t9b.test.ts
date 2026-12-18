@@ -7,7 +7,7 @@
  * `null`, it returns `CommandExecutionResult.error("Nothing to note to")` —
  * an EXECUTION-error refusal that aborts the whole state attempt
  * (`command/PSystemCommandFactory.java:169-175`), not the silent no-op
- * `state-commands-notes.ts:98` used to perform. Registered for state at
+ * the port's first parser had. Registered for state at
  * `statediagram/StateDiagramFactory.java:97-100`
  * (`new CommandFactoryNoteOnEntity("state", ...)`).
  *

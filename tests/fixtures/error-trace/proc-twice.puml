@@ -1,0 +1,10 @@
+@startuml
+!procedure $p($x)
+A -> B : start
+$x
+A -> B : end
+!endprocedure
+$p("A -> B : good")
+$p("[bad")
+A -> B : six
+@enduml

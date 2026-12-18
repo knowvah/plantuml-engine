@@ -50,8 +50,7 @@ const NOTE_ON_LINK_COLOR =
  * and would otherwise treat a position-less `note on link:` as a bare
  * `note <pos>` targeting `lastEntity`, or read `link` as a literal entity
  * id. T10: position is now CAPTURED (group 1, optional) rather than
- * discarded -- mirrors the state engine's identical
- * `state-notes.ts#NOTE_ON_LINK_RE`; the color group's own capture (group 2)
+ * discarded; the color group's own capture (group 2)
  * and the text group (group 3) shift accordingly.
  * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnLink.java:76-91
  */
@@ -68,8 +67,7 @@ export const NOTE_ON_LINK_RE = new RegExp(
  * unbuilt -- a `note on link` block (no trailing `: text`) matched no
  * command at all, so `Relationship.linkNote` was never populated for the
  * block form (`lozego-15-coci435`'s `note on link #aqua/aliceblue` /
- * `<$test>Note on rel` / `end note`). Mirrors
- * `state-notes.ts#NOTE_ON_LINK_MULTI_RE`.
+ * `<$test>Note on rel` / `end note`).
  * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnLink.java:93-102
  */
 export const NOTE_ON_LINK_MULTI_RE = new RegExp(
@@ -146,8 +144,7 @@ export function parseNoteOnLinkColors(spec: string | undefined): NoteOnLinkColor
 /** Parse an optional `left|right|top|bottom` capture, defaulting to BOTTOM
  *  (`CommandFactoryNoteOnLink.java:203`, `abel/CucaNote.java:76-78`) --
  *  shared by the single- and multi-line `note on link` rules
- *  (class-command-containers.ts). Mirrors
- *  `state-commands-notes.ts#linkNotePosition`. */
+ *  (class-command-containers.ts). */
 export function resolveLinkNotePosition(raw: string | undefined): NotePosition {
   return (raw?.toLowerCase() as NotePosition | undefined) ?? 'bottom';
 }

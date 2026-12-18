@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { concurrentRegionScopeId } from '../../../src/diagrams/state/state-parse-state.js';
+import { concurrentRegionScopeId } from '../../../src/diagrams/state/state-scopes.js';
 
 /**
  * Mission G4 S14 (CONC-region bare-name global numbering) -- jar's real
@@ -10,7 +10,7 @@ import { concurrentRegionScopeId } from '../../../src/diagrams/state/state-parse
  * `--`/`||` concurrent-region separator in DOCUMENT (parse) order,
  * regardless of which composite state owns it
  * (`StateDiagram#concurrentState`'s own `getUniqueSequence2(CONCURRENT_
- * PREFIX)`, StateDiagram.java:194-208). This port's internal
+ * PREFIX)`, StateDiagram.java:197-211). This port's internal
  * `concurrentRegionScopeId` key stays owner-local (unchanged, still the
  * dedup key used for firing-order/pass lookups) -- `ast.concurrentGlobalIds`
  * is a SEPARATE, additive translation table from that internal key to jar's

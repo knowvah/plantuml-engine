@@ -1,0 +1,5 @@
+@startuml
+state A
+@STARTUML
+state B
+@enduml

@@ -1,0 +1,9 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+participant C
+participant D
+B -> A : a rather long message label
+& note over C, D : y
+@enduml

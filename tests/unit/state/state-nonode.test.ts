@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
-import { parseTransitionLine } from '../../../src/diagrams/state/state-transitions.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 
@@ -18,19 +17,15 @@ function parse(lines: readonly string[]): StateDiagramAST {
 
 describe('snl T2: nonode in state', () => {
   it('A -[nonode]-> B : go parses to one plain transition keeping its style', () => {
-    expect(parseTransitionLine('A -[nonode]-> B : go')).toEqual({
-      from: 'A',
-      to: 'B',
-      length: 2,
-      arrowStyle: 'nonode',
-      rawLabel: 'go',
-    });
     const ast = parse(['A -[nonode]-> B : go']);
+    expect(ast.transitions).toHaveLength(1);
+    const { link: _link, creationIndex: _tick, ...written } = ast.transitions[0]!;
+    expect(written).toEqual({ from: 'A', to: 'B', length: 2, arrowStyle: 'nonode', label: 'go' });
     expect(ast.transitions.map((t) => [t.from, t.to, t.arrowStyle])).toEqual([['A', 'B', 'nonode']]);
   });
 
   it('the reverse arrow takes nonode too', () => {
-    expect(parseTransitionLine('B <-[nonode]- A')).toMatchObject({ from: 'A', to: 'B', arrowStyle: 'nonode' });
+    expect(parse(['B <-[nonode]- A']).transitions[0]).toMatchObject({ from: 'A', to: 'B', arrowStyle: 'nonode' });
   });
 
   it('nonode,dashed is dashed with no specific colour', () => {

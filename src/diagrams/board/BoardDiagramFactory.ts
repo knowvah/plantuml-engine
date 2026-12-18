@@ -10,7 +10,7 @@ import { matchAnnotationCommand } from '../../core/annotations/index.js';
 import { isAssumeTransparent } from '../../core/assume-transparent.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import { refuse, refusedAt, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import { matchSpriteCommand } from '../../core/sprite-commands.js';
@@ -209,11 +209,6 @@ function positionOf(source: UmlSource, i: number): number {
   return source.linePositions[i] ?? -1;
 }
 
-/** The DOCUMENT-relative line a refusal at interior index `i` names. */
-function refusalLineOf(source: UmlSource, i: number): number {
-  return source.linePositions?.[i] ?? i;
-}
-
 /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
 function addSkinParamWarnings(diagram: BoardDiagram, skinparam: ReadonlyMap<string, string>): void {
   for (const [name, value] of skinparam) {
@@ -241,10 +236,10 @@ function executeCommands(diagram: BoardDiagram, source: UmlSource, dispatch: Sty
     }
 
     const outcome = dispatchCommonCommand(diagram, lines, i) ?? dispatchBoardLine(diagram, lines[i]!, i);
-    if (outcome === null) return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+    if (outcome === null) return refuse('syntax', refusedAt(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
     if (!outcome.result.isOk()) {
       const { result, nextIndex } = outcome;
-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
+      return refuse('execution', refusedAt(source, i, nextIndex - 1), nextIndex, result.getError(), result.getScore());
     }
     i = outcome.nextIndex;
   }

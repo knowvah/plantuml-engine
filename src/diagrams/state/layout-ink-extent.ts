@@ -94,6 +94,7 @@ import { RADIUS } from '../../core/abel/EntityPosition.js';
 import { svekDimension, svekInkShift } from '../../core/svek/SvekResult.js';
 import { applyCucaDocumentMargin } from '../../core/TextBlockExporter.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
+import { addMapInk } from './renderer-map.js';
 import { type InkBox, type InkLines, newInkBox, addPoint, addLinesInk } from './layout-ink-transition.js';
 import { positionFromStereotype, usesPortShape } from './state-entity-position.js';
 import { textAscent } from './state-render-colors.js';
@@ -302,7 +303,20 @@ function innerLinesOf(node: StateNodeGeo): FlatSvekLines[] {
   return node.svekLines === undefined ? regions : [node.svekLines, ...regions];
 }
 
+/** What is inside a composite: its children, and the inner pass's lines as core drew them (ssd T10: `LimitFinder` walks
+ *  `InnerStateAutonom#drawU` into them). */
+function addInnerInk(box: InkBox, node: StateNodeGeo): void {
+  for (const child of node.children) addNodeInk(box, child);
+  for (const lines of innerLinesOf(node)) addLinesInk(box, { linesInk: flatLinesInk(lines) });
+}
+
 function addNodeInk(box: InkBox, node: StateNodeGeo): void {
+  // A region's leaf is its bare `SvekResult`, whose `drawU` draws its content and no box (`SvekResult.java:69-95`).
+  // A hidden cluster's `drawU` returns at once (`Cluster.java:311-313`), while its nodes and links are still measured.
+  if (node.regionLeaf === true || (node.hidden === true && node.children.length > 0)) {
+    addInnerInk(box, node);
+    return;
+  }
   if (node.children.length > 0) {
     // A composite's own outer box draws no divider line, but this call is
     // deliberately left at the pre-existing `hasDivider: true` ink: the
@@ -327,9 +341,7 @@ function addNodeInk(box: InkBox, node: StateNodeGeo): void {
       addPoint(box, sep.x1, sep.y1);
       addPoint(box, sep.x2, sep.y2);
     }
-    for (const child of node.children) addNodeInk(box, child);
-    // ssd T10: the inner pass's lines, as core drew them (`LimitFinder` walks `InnerStateAutonom#drawU` into them).
-    for (const lines of innerLinesOf(node)) addLinesInk(box, { linesInk: flatLinesInk(lines) });
+    addInnerInk(box, node);
     return;
   }
   // G9/T7: a border point is a different image class upstream, not a state
@@ -367,6 +379,9 @@ function addNodeInk(box: InkBox, node: StateNodeGeo): void {
       // stdd T5a: `TextBlockJson#drawU`'s `ULine.hline(jsonTotalWidth)` (`TextBlockCucaJSon.java:168,174`) reaches
       // the box's full width uninset (`LimitFinder#drawULine`), as a divider does (maruju-55: canvas 310).
       addStateBoxInk(box, node, (node.jsonLayout?.rules.length ?? 0) > 0);
+      return;
+    case 'map':
+      addMapInk(box, node);
       return;
     case 'note':
       addNoteInk(box, node.x, node.y, node.width, node.height);

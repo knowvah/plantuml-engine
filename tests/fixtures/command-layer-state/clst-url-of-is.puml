@@ -1,0 +1,4 @@
+@startuml
+state A
+url of A is [[http://x.com{tip} l]]
+@enduml

@@ -32,6 +32,7 @@ const LEAF_TYPE: Readonly<Record<StateKind, LeafType>> = {
   join: LeafType.STATE_FORK_JOIN,
   choice: LeafType.STATE_CHOICE,
   syncBar: LeafType.SYNCHRO_BAR,
+  map: LeafType.MAP,
   json: LeafType.JSON,
   transitionLabel: LeafType.STATE_TRANSITION_LABEL,
 };

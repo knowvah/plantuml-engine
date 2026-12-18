@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import type { Entity } from '../../core/abel/Entity.js';
+import type { StateUrl } from './state-geo-types.js';
 
 export type NotePosition = 'left' | 'right' | 'top' | 'bottom';
 
@@ -15,8 +16,8 @@ export type NotePosition = 'left' | 'right' | 'top' | 'bottom';
  * end note`). State diagrams have no relationship syntax, so a freestanding
  * note's alias has no later reference site — it exists purely so the note
  * text is captured under a stable id.
- * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java
- * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java
+ * Made by core `CommandFactoryNoteOnEntity`.
+ * Made by core `CommandFactoryNote`.
  */
 export interface StateNote {
   /** Generated layout id (e.g. `__note_0`) for attached notes; the
@@ -43,13 +44,13 @@ export interface StateNote {
    * convention `FlatLink.scopeId` (state-composite-detect.ts) already uses
    * for `'[*]'` pseudostates. Drives which svek pass
    * (state-composite-pass.ts) the note's own DOT node is emitted into.
-   * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java:329-330
-   * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java:192
+   * Made by core `CommandFactoryNoteOnEntity` (`CommandFactoryNoteOnEntity.java:342-344`).
+   * Made by core `CommandFactoryNote` (`CommandFactoryNote.java:206-212`).
    */
   scopeId: string;
   /**
-   * The note leaf's own `cpt1` tick (cms T8: its entity uid, `state-note-entities.ts`). An attached note's
-   * `getUniqueSequence("GMN")` name burns one tick before it (`CommandFactoryNoteOnEntity.java:327`) and its link one
+   * The note leaf's own `cpt1` tick (cms T8: its entity uid). An attached note's
+   * `getUniqueSequence("GMN")` name burns one tick before it (`CommandFactoryNoteOnEntity.java:342`) and its link one
    * after (gedude-95-subi666/xodazu-26-cube992: `id="ent0005"` after start, state1, the link and GMN); a free note
    * (`CommandFactoryNote`) takes its alias as its quark name, one tick. `undefined` only on a hand-built test literal.
    */
@@ -72,8 +73,8 @@ export interface StateNote {
    * @see ~/git/plantuml/.../klimt/image/EntityImageNote.java (ctor)
    */
   color?: string;
-  /** stdd T3d: the raw `[[...]]` token of a multi-line note opener (`CommandFactoryNoteOnEntity.java:241-244,336`). */
-  url?: string;
-  /** cms T8: the note's NOTE leaf (`state-note-entities.ts`). Optional: hand-built test ASTs carry none. */
+  /** The note's url (`State.link`). */
+  link?: StateUrl;
+  /** cms T8: the note's NOTE leaf. Optional: hand-built test ASTs carry none. */
   entity?: Entity;
 }

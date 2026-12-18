@@ -1,0 +1,7 @@
+@startuml
+A -> B : zero
+skinparam x 1
+<style>BackgroundColor:</style>
+A -> B : last
+A -> B : last
+@enduml

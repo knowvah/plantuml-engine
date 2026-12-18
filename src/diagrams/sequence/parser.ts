@@ -20,11 +20,11 @@ import { matchSpriteCommand } from '../../core/sprite-commands.js';
 import { matchSpriteBase64Command } from '../../core/sprite-command-base64.js';
 import { matchParticipantMultilineCommand } from './command-participant.js';
 import { drainOpenFrames } from './command-grouping.js';
+import { handlePendingRef } from './command-misc.js';
 import { EmbeddedDiagram, getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import {
   applyHideStereotype,
   applyHideUnlinked,
-  emit,
   makeDefaultAST,
   NOTE_END_RE,
   SequenceCommandRefusal,
@@ -32,8 +32,15 @@ import {
 } from './sequence-parse-helpers.js';
 import { SEQUENCE_COMMANDS } from './sequence-command-registry.js';
 import { newLifeState } from './sequence-life-state.js';
-import { removeEmptyColumns } from './remove-empty-columns.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import { executionRefusal, unclosedBadColorRefusal } from './sequence-refusal.js';
+import {
+  NULL_SCORE,
+  refuse,
+  refusedAt,
+  syntaxErrorMessageOf,
+  type ParseRefusal,
+  type RefusedLine,
+} from '../../core/parse-refusal.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import { applyNoteTextAlignment } from './sequence-note-text-alignment.js';
 import { applyResponseMessageBelowArrow } from './sequence-response-below.js';
@@ -132,28 +139,21 @@ function consumePendingNote(state: ParseState, raw: readonly string[], from: num
 }
 
 /**
- * T13: the `ref over ... / end ref` multi-line body — same shape as
- * {@link handlePendingNote}, kept separate because a `ref`'s accumulated
- * text lands on `FrameEvent.label`, not a `NoteEvent.text`.
- * @see command/sequencediagram/command/CommandReferenceMultilinesOverSeveral.java:79-80
+ * Feed the open multi-line block, if there is one, through raw line `upTo`; a note reads every line from `from`, blank
+ * ones included. Gives the last raw index it read and, when that line closed a block whose command fails, the refusal
+ * there (`PSystemCommandFactory.java:218-227`).
  */
-function handlePendingRef(state: ParseState, line: string, rawLine: string): boolean {
-  if (state.pendingRef === null) return false;
-
-  if (/^end\s*(?:ref)?\s*$/i.test(line)) {
-    // `lines.removeEmptyColumns()` is the ONLY normalisation upstream gives the
-    // body (`CommandReferenceMultilinesOverSeveral.java:142`): no per-line trim.
-    const body = removeEmptyColumns(state.pendingRef.label.split('\n')).join('\n');
-    state.pendingRef.label = body;
-    state.pendingRef.branchLabels[0] = body;
-    emit(state, state.pendingRef);
-    state.pendingRef = null;
-    return true;
-  }
-
-  state.pendingRef.label = state.pendingRef.label === '' ? rawLine : `${state.pendingRef.label}\n${rawLine}`;
-  state.pendingRef.branchLabels[0] = state.pendingRef.label;
-  return true;
+function feedPendingBlock(
+  state: ParseState,
+  source: UmlSource,
+  from: number,
+  upTo: number,
+): { readonly last: number; readonly refusal: ParseRefusal | null } | null {
+  let last = upTo;
+  const raw = source.lines[upTo] ?? '';
+  if (state.pendingNote !== null) last = consumePendingNote(state, source.lines, from, upTo);
+  else if (!handlePendingRef(state, raw.trim(), raw)) return null;
+  return { last, refusal: executionRefusal(state, refusedAt(source, last)) };
 }
 
 /**
@@ -281,18 +281,14 @@ function trimNonBlank(lines: readonly string[]): { text: string; origIndex: numb
 }
 
 /**
- * The tail of `runDispatchLoop`'s per-line loop, split out to stay under the
- * 30-NLOC function cap: run `line` through {@link dispatchCommand} and
- * report whichever of the two refusal points it hit, or `null` on success.
- * See `runDispatchLoop`'s own doc comment for the upstream citations.
+ * The tail of `runDispatchLoop`'s per-line loop: run `line` through {@link dispatchCommand} and report whichever of the
+ * two refusal points it hit, or `null` on success. See `runDispatchLoop`'s doc comment for the upstream citations.
  */
-function dispatchOrdinaryLine(state: ParseState, line: string, at: number): ParseRefusal | null {
+function dispatchOrdinaryLine(state: ParseState, line: string, at: RefusedLine): ParseRefusal | null {
   if (!dispatchCommand(state, line)) {
-    return refuse('syntax', at, at, syntaxErrorMessageOf(line));
+    return refuse('syntax', at, at.line, syntaxErrorMessageOf(line));
   }
-  if (state.executionError !== undefined)
-    return refuse('execution', at, at, state.executionError, state.executionErrorScore);
-  return null;
+  return executionRefusal(state, at);
 }
 
 /** `runDispatchLoop`'s three index-aligned views of `lines`: the trimmed,
@@ -314,26 +310,18 @@ function dispatchViews(lines: readonly string[]): {
 }
 
 /**
- * Interior line `origIndex`'s DOCUMENT position, the frame `stylePositions`
- * is recorded in (`preprocessor.ts#PreprocessorResult.stylePositions`): the
- * loop's `origIndex` indexes `source.lines`, so it is mapped through
- * `linePositions` (`WBSDiagramFactory.ts#positionOf`). A hand-built source
- * reads as every declaration before its first line.
+ * Interior line `origIndex`'s DOCUMENT position, the frame `stylePositions` is recorded in
+ * (`preprocessor.ts#PreprocessorResult.stylePositions`), through `linePositions` (`WBSDiagramFactory.ts#positionOf`).
+ * A hand-built source reads as every declaration before its first line.
  */
 function documentPositionOf(source: UmlSource, origIndex: number): number {
   if (source.linePositions === undefined) return Number.POSITIVE_INFINITY;
   return source.linePositions[origIndex] ?? -1;
 }
 
-/**
- * The failing line's position in the whole source, `@startuml` included, which is what every other
- * `PSystemCommandFactory` port reports (class: `ParseState#currentLine`, state, legacy activity) and what upstream's
- * `it.getTrace()` counts (`PSystemCommandFactory.java:169-175`), so the max-score tie-break
- * (`PSystemErrorUtils.java:140-147`) sees the same numbers for every engine. A hand-built source (no
- * `linePositions`) keeps the body index.
- */
-function refusalLineOf(source: UmlSource, origIndex: number): number {
-  return source.linePositions?.[origIndex] ?? origIndex;
+function rawLineAt(source: UmlSource, origIndex: number): ParseState['nextRawLine'] {
+  const text = source.lines[origIndex];
+  return text === undefined ? undefined : { text, position: source.linePositions?.[origIndex] };
 }
 
 /**
@@ -357,29 +345,28 @@ function runDispatchLoop(state: ParseState, source: UmlSource): ParseRefusal | n
 
   // The last raw source line a pending note consumed: its body starts after it.
   let lastRaw = -1;
+  let lastDispatched = -1;
   for (let i = 0; i < trimmedLines.length; i++) {
     const { origIndex } = trimmedEntries[i]!;
     if (state.pendingNote === null) lastRaw = origIndex;
     // The `LineLocation` the command dispatched at this line receives.
     state.currentLine = source.linePositions?.[origIndex];
-    const nextRaw = source.lines[origIndex + 1];
-    state.nextRawLine =
-      nextRaw === undefined ? undefined : { text: nextRaw, position: source.linePositions?.[origIndex + 1] };
+    state.nextRawLine = rawLineAt(source, origIndex + 1);
     const styleRefusal = executeDeclarationsBefore(state.style, documentPositionOf(source, origIndex));
     if (styleRefusal !== null) return styleRefusal;
     const line = trimmedLines[i]!;
-    const rawLine = source.lines[origIndex] ?? line;
 
     // If we are accumulating a multi-line note, any line that is not
     // "end note" gets appended to the note text. Checked FIRST, before the
     // annotation matcher, so a `title`/`legend`-shaped line inside
     // `note ... end note` stays note text (decisions.md D3).
-    if (state.pendingNote !== null) {
-      lastRaw = consumePendingNote(state, source.lines, lastRaw + 1, origIndex);
+    const fed = feedPendingBlock(state, source, lastRaw + 1, origIndex);
+    if (fed !== null) {
+      if (fed.refusal !== null) return fed.refusal;
+      lastRaw = fed.last;
       while (trimmedEntries[i + 1] !== undefined && trimmedEntries[i + 1]!.origIndex <= lastRaw) i++;
       continue;
     }
-    if (handlePendingRef(state, line, rawLine)) continue;
 
     const consumed = dispatchAnnotationOrSprite(state, trimmedLines, i, rawAlignedLines, spriteLines);
     if (consumed !== null) {
@@ -411,11 +398,14 @@ function runDispatchLoop(state: ParseState, source: UmlSource): ParseRefusal | n
       continue;
     }
 
-    const refusal = dispatchOrdinaryLine(state, line, refusalLineOf(source, origIndex));
+    lastDispatched = origIndex;
+    const refusal = dispatchOrdinaryLine(state, line, refusedAt(source, origIndex));
     if (refusal !== null) return refusal;
   }
-  drainOpenFrames(state);
-  return null;
+  // A block still open was opened by the last line dispatched.
+  const unclosed = unclosedBadColorRefusal(state, refusedAt(source, lastDispatched));
+  if (unclosed === null) drainOpenFrames(state);
+  return unclosed;
 }
 
 // ---------------------------------------------------------------------------
@@ -476,7 +466,7 @@ export function parseSequence(source: UmlSource, options?: ParseOptions): Sequen
 
   const lines = source.lines;
   if (state.ast.participants.length === 0) {
-    return refuse('incomplete', lines.length, lines.length, 'Sequence diagram has no participants');
+    return refuse('incomplete', lines.length, lines.length, 'Sequence diagram has no participants', NULL_SCORE);
   }
 
   applyHideStereotype(state.ast);

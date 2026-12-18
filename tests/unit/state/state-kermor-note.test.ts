@@ -58,12 +58,12 @@ describe('state kermor note on a group', () => {
   // The colours are built before the kermor branch (`CommandFactoryNoteOnEntity.java:327`), so a colour that names none
   // is `badColor()` (`SingleLineCommand2.java:178-180`, `CommandMultilines2.java:121-122`) on the note's last line.
   it.each([
-    ['one-line', ['note bottom of P #notacolour : x'], 6],
-    ['multi-line', ['note bottom of P #notacolour', 'x', 'end note'], 8],
-  ])('refuses an unknown colour on a %s group note ("No such color", score 10)', (_form, notes, line) => {
+    ['one-line', ['note bottom of P #notacolour : x'], 6, 6],
+    ['multi-line', ['note bottom of P #notacolour', 'x', 'end note'], 6, 8],
+  ])('refuses an unknown colour on a %s group note ("No such color", score 10)', (_form, notes, line, traceIndex) => {
     const lines = [HEADER[0]!, '!pragma kermor true', ...HEADER.slice(1), ...notes, '@enduml'];
     const result = parseState(stateBlockOf(lines.join('\n')).source);
 
-    expect(result).toMatchObject({ refused: true, line, message: 'No such color', commandScore: 10 });
+    expect(result).toMatchObject({ refused: true, line, traceIndex, message: 'No such color', commandScore: 10 });
   });
 });

@@ -20,7 +20,8 @@
  */
 import type { UmlSource } from './block-extractor.js';
 import type { PreprocessorResult } from './preprocessor.js';
-import { refuse } from './parse-refusal.js';
+import { traceUpTo } from './preprocessor-collector.js';
+import { refuse, type RefusedLine } from './parse-refusal.js';
 import { linesBefore, skinCutOf, type SkinCut } from './skin-command.js';
 import { styleBlockBody } from './style/mindmap-style-builder.js';
 import { AutomaticCounterBasic } from './style/AutomaticCounterBasic.js';
@@ -63,26 +64,43 @@ export function styleCommandError(sheet: string): string | undefined {
   return styleCommandFailure(sheet)?.message;
 }
 
+/** What the collector records of each `<style>` sheet. */
+type StyleSheets = Pick<PreprocessorResult, 'styles' | 'stylePositions' | 'styleLinePositions' | 'styleTraces'>;
+
+/** Where sheet `i` is refused for an error at its line `sheetLine`, or at no line (-1): see {@link styleCutOf}. */
+function styleRefusedAt(sheets: StyleSheets, i: number, sheetLine: number, opening: number): RefusedLine {
+  const trace = sheets.styleTraces?.[i];
+  if (sheetLine < 0) return { line: opening, traceIndex: trace?.end };
+  return {
+    line: sheets.styleLinePositions?.[i]?.[sheetLine] ?? opening,
+    traceIndex: trace === undefined ? undefined : traceUpTo(trace, sheetLine),
+  };
+}
+
 /**
  * The cut for the first `<style>` sheet upstream would refuse, if any: an execution error at the faulty line when the
  * error belongs to one (`result.getErrorLocation()`, and the trace cut after it by `traceUpTo`,
- * PSystemCommandFactory.java:219-226,235-246; the error page lists up to `refusal.line`), else at the block's opening
- * line (`step.blocLines.getFirst()`), having consumed the body lines before the block. A single-line or imported sheet
- * has no line positions and reports at its own line (96380842043: only the multi-line command gives a line).
+ * PSystemCommandFactory.java:219-226,239-247), else at the block's opening line (`step.blocLines.getFirst()`) with the
+ * whole block in the trace, having consumed the body lines before the block. A single-line or imported sheet has no
+ * line positions and reports at its own line (96380842043: only the multi-line command gives a line).
  */
-export function styleCutOf(
-  preprocessed: Pick<PreprocessorResult, 'styles' | 'stylePositions' | 'styleLinePositions'>,
-  source: UmlSource,
-): SkinCut | undefined {
+export function styleCutOf(preprocessed: StyleSheets, source: UmlSource): SkinCut | undefined {
   for (const [i, sheet] of preprocessed.styles.entries()) {
     const failure = styleCommandFailure(sheet);
     if (failure === undefined) continue;
     const opening = preprocessed.stylePositions[i] ?? 0;
-    const faulty = failure.sheetLine < 0 ? undefined : preprocessed.styleLinePositions?.[i]?.[failure.sheetLine];
-    const index = linesBefore(source, opening);
-    return { index, refusal: refuse('execution', faulty ?? opening, index, failure.message), commandFactoryOnly: true };
+    const index = linesBefore(source, opening, preprocessed.styleTraces?.[i]?.opening);
+    const at = styleRefusedAt(preprocessed, i, failure.sheetLine, opening);
+    return { index, refusal: refuse('execution', at, index, failure.message), commandFactoryOnly: true };
   }
   return undefined;
+}
+
+/** The place a cut holds in the block's list, else in the document. */
+// Code review: a place of one kind does not compare with one of the other. Revisit if one cut can lack a trace index
+// while another has one; the preprocessor gives every cut its index.
+function placeOf({ refusal }: SkinCut): number {
+  return refusal.traceIndex ?? refusal.line;
 }
 
 /**
@@ -90,11 +108,37 @@ export function styleCutOf(
  * loop stops at whichever it reaches first.
  */
 export function commandCutsOf(
-  preprocessed: Pick<PreprocessorResult, 'skinDirectives' | 'styles' | 'stylePositions' | 'styleLinePositions'>,
+  preprocessed: StyleSheets & Pick<PreprocessorResult, 'skinDirectives'>,
   source: UmlSource,
 ): SkinCut[] {
   const cuts = [skinCutOf(preprocessed, source), styleCutOf(preprocessed, source)].filter(
     (cut): cut is SkinCut => cut !== undefined,
   );
-  return cuts.sort((a, b) => a.refusal.line - b.refusal.line);
+  return cuts.sort((a, b) => placeOf(a) - placeOf(b));
+}
+
+/**
+ * `source` without the sheets whose command fails. A cut stands at or before the first of them, so a candidate stopped
+ * at the cut never executes one; an engine that replays its sheets would report it with no place in the block.
+ */
+// Code review: `styleSource` can hold the whole `PreprocessorResult`, whose `styleLinePositions` and `styleTraces` are
+// parallel to `styles` too and stay unfiltered here, so they are valid on the preprocessor's own result only. Revisit if
+// anything reads them from this one.
+export function withoutFailingSheets(source: UmlSource): UmlSource {
+  const { styleSource, stylePositions, rawStyles } = source;
+  if (styleSource === undefined) return source;
+  const ok = styleSource.styles.map((sheet) => styleCommandFailure(sheet) === undefined);
+  if (ok.every(Boolean)) return source;
+  const kept = <T>(parallel: readonly T[]): T[] => parallel.filter((_, i) => ok[i]);
+  const { declarationOrder: order } = styleSource;
+  return {
+    ...source,
+    ...(rawStyles === undefined ? {} : { rawStyles: kept(rawStyles) }),
+    ...(stylePositions === undefined ? {} : { stylePositions: kept(stylePositions) }),
+    styleSource: {
+      ...styleSource,
+      styles: kept(styleSource.styles),
+      ...(order === undefined ? {} : { declarationOrder: { ...order, styles: kept(order.styles) } }),
+    },
+  };
 }

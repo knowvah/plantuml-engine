@@ -42,6 +42,11 @@ export class SvgGraphicsShadow extends SvgGraphicsCore {
     this.withShadow = true;
   }
 
+  /** Port-only: the id of the filter {@link manageShadow} defined, undefined when nothing drawn had a shadow. */
+  getUsedShadowId(): string | undefined {
+    return this.withShadow ? this.shadowId : undefined;
+  }
+
   // <filter id="f1" x="0" y="0" width="120%" height="120%">
   private buildShadowFilter(): XmlNode {
     const filter = this.document.createElement('filter');

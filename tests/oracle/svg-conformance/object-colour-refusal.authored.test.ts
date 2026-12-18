@@ -18,10 +18,12 @@
  *   label text and `(line N)` equal the jar's, the Welcome block is present exactly when the jar's is, and every
  *   `compareSvg` diff sits on the footer the 2026-10-10 error-page ruling exempts (docs/svg-conformance.md "Error
  *   pages"; DIVERGENCES.md "Error pages print this port's version"): the `<text>` whose jar value starts
- *   `PlantUML version`, the `<text>` whose jar value starts `[From `, and the `<rect>` drawn behind it. The footer is
- *   found by content, never by index.
- * - An OPEN row never rises above its diff count, and names its reason. A `#283` row (no Welcome block) also holds
- *   D5 items 1 to 4 (at `ourLine` while that differs); a `drawn` row is held as drawn by ruling.
+ *   `PlantUML version`, the `<text>` whose jar value starts `[From `, and the `<rect>` drawn behind it, plus the page
+ *   width where the #283 ruling counts it (`error-page-footer.ts`; docs/svg-conformance.md "The version line's width").
+ *   The footer is found by content, never by index.
+ * - An OPEN row never rises above its diff count, and names its reason. An `errorPageMatches` row (every no-Welcome
+ *   OPEN error row) also holds D5 items 1 to 4 (at `ourLine` while that differs); a `drawn` row is held as drawn by
+ *   ruling.
  *
  * Rendered as `scripts/svg-parity-survey.ts` renders a row, and as `plans/hidden-note-host/measurements/measure.mts`
  * measures: `renderSync` + `withJarCompatibleStyleInput` + `DeterministicMeasurer` + the survey asset and include
@@ -42,6 +44,7 @@ import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
 import { compareSvg } from './compare.js';
+import { FOOTER_FROM, footerPaths, nonFooterDiffs } from './error-page-footer.js';
 import type { NormalizedNode } from './normalize.js';
 import { normalizeSvg } from './normalize.js';
 import { prepareElkOnce } from './render-fixture-class.js';
@@ -63,10 +66,6 @@ const MAP_EXISTS = 'Map already exists';
 const LABELS: readonly string[] = [NO_SUCH_COLOR, OBJECT_EXISTS, JSON_EXISTS, MAP_EXISTS];
 /** The Welcome block's first line (`PSystemWelcome`), drawn when the source has fewer than 5 lines. */
 const WELCOME = 'Welcome to PlantUML!';
-/** The footer's version line: its text is this port's version, not the jar's (DIVERGENCES.md "Error pages"). */
-const FOOTER_VERSION = 'PlantUML version';
-/** The footer's source box, `[From <file> (line N) ]`: its file name differs (`in.puml`). */
-const FOOTER_FROM = '[From ';
 const FROM_LINE = /\(line (\d+)\) \]$/;
 /** `HColorSet.ts#UNKNOWN_COLOR_NEUTRAL` as drawn: the 2026-11-04 neutral ruling for an unknown bare colour. */
 const NEUTRAL_FILL = 'fill="#D3D3D3"';
@@ -126,6 +125,35 @@ const ERROR_PAGE: readonly string[] = [
   // (`executionErrorSpan`, `PSystemCommandFactory.java:218-225`). No Welcome block, but the label is wider than the
   // version line, so the page width is the jar's and D5 holds in full.
   'ocr-desc-json-dup',
+  // 2026-11-24 ocr T2: refused with the jar's label and line, no Welcome block (5 or more lines,
+  // `UmlSource#getTotalLineCountLessThan5`); every footer diff is exempt, and the two left were the document's
+  // `@width`/`viewBox`, 26px narrower because the version line (ours 345.975 wide, the jar's 371.25) is the widest
+  // text. 2026-12-17 efw: these 12 rows moved to ERROR_PAGE under the #283 ruling (2026-11-24), which counts that width
+  // as footer (`error-page-footer.ts`).
+  'ocr-long',
+  'ocr-multiline',
+  'ocr-multiline-back',
+  'ocr-json-multi',
+  // 2026-11-24 ocr T2 push-forward: inside a package (line 3), and a single-line state json after a multi-line one
+  // (line 6); both have 5 or more lines, so no Welcome block.
+  'ocr-pf-package',
+  'ocr-pf-state-mixed',
+  // 2026-11-24 ocr T3b: a refused json body closes where the JSON completes (`class-body-refusal.ts`,
+  // core `CommandCreateJson#finalVerification`; `CommandCreateJson.java:159-166`): the jar's line 6 in class, 7 in state.
+  'ocr-json-nested',
+  'ocr-state-json-nested',
+  // 2026-11-24 ocr T3: refused on the block's last line in state (`PSystemCommandFactory`) and description
+  // (`executionErrorSpan`), as the jar's (`PSystemCommandFactory.java:218-225`).
+  'ocr-state-json',
+  'ocr-desc-json',
+  'ocr-state-json-dup',
+  // 2026-11-24 ocr T3 push-forward, with its jar oracle and stock + release check: a nested body in description,
+  // gathered to where the JSON completes (`gatherMultilineBlock`), at the jar's line 7.
+  'ocr-desc-json-nested',
+  // 2026-11-24 ocr T3 push-forward, each with its jar oracle and stock + release check: a `'` comment inside the block.
+  // 2026-12-18 etu T2 (#287): the page lists the preprocessed `UmlSource`, so the stripped line is gone; was OPEN.
+  'ocr-desc-json-comment',
+  'ocr-state-json-comment',
 ];
 
 interface JarError {
@@ -139,27 +167,17 @@ interface OpenRow {
   readonly reason: string;
   /** The jar's error page, read from its `.svg`; the manifest test checks it. Absent when the jar draws. */
   readonly jar?: JarError;
-  /** No Welcome block: D5 item 5 waits on #283, items 1 to 4 hold once ours is an error page. */
-  readonly issue283?: true;
+  /** Ours is the jar's error page (D5 items 1 to 4 hold); only item 5 is held, for this row's `reason`. */
+  readonly errorPageMatches?: true;
   /** Held as drawn by ruling: not an error page, and painted the neutral. */
   readonly drawn?: true;
   /** The line our error page reports today, while it is not the jar's (D4, M3). */
   readonly ourLine?: number;
 }
 
-const classError = (label: string, line: number, welcome: boolean): JarError => ({
-  label: `${label} (Assumed diagram type: class)`,
-  line,
-  welcome,
-});
-
-const OPEN_283 = '#283 (needs-ruling): the page width follows the version line when no Welcome block is drawn';
 const STATE_NESTED_JSON =
   '#288: state draws a nested json leaf on its own (`state-json-sizing.ts:101-119`, `state-sizing.ts:483`); ' +
   'class draws the same leaf at 0 diffs';
-const LISTS_STRIPPED =
-  '#287: the error page lists the preprocessor-stripped comment line (`error-diagrams.ts:127-135`, `errorSvg` reads the ' +
-  'raw source); the jar lists the parsed trace';
 const MAP_AT_OPENER =
   '#286: a multi-line `map` refusal in description is reported on the opener line (`description/parser.ts`, ' +
   '`tryMapBlock` sets no `executionErrorSpan`)';
@@ -169,83 +187,18 @@ const TRANSPARENT =
 
 /** Row -> the diffs it may not exceed, its reason, and the jar's error page. */
 const OPEN: Readonly<Record<string, OpenRow>> = {
-  // 2026-11-24 ocr T2: refused with the jar's label and line, no Welcome block (5 or more lines,
-  // `PSystemError#getTotalLineCountLessThan5`); every footer diff is exempt, and the two left are the document's
-  // `@width`/`viewBox`, 26px narrower because the version line (ours 345.975 wide, the jar's 371.25) is the widest text.
-  'ocr-long': { maxDiffs: 7, reason: OPEN_283, jar: classError(NO_SUCH_COLOR, 7, false), issue283: true },
-  'ocr-multiline': { maxDiffs: 7, reason: OPEN_283, jar: classError(NO_SUCH_COLOR, 4, false), issue283: true },
-  'ocr-multiline-back': { maxDiffs: 7, reason: OPEN_283, jar: classError(NO_SUCH_COLOR, 4, false), issue283: true },
-  'ocr-json-multi': { maxDiffs: 7, reason: OPEN_283, jar: classError(NO_SUCH_COLOR, 4, false), issue283: true },
-  // 2026-11-24 ocr T2 push-forward: inside a package (line 3), and a single-line state json after a multi-line one
-  // (line 6); both have 5 or more lines, so no Welcome block.
-  'ocr-pf-package': { maxDiffs: 7, reason: OPEN_283, jar: classError(NO_SUCH_COLOR, 3, false), issue283: true },
-  'ocr-pf-state-mixed': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: state)`, line: 6, welcome: false },
-    issue283: true,
-  },
-  // 2026-11-24 ocr T3b: a refused json body closes where the JSON completes (`class-body-refusal.ts`,
-  // `stepPendingJson`; `CommandCreateJson.java:155-162`): the jar's line 6 in class, 7 in state.
-  'ocr-json-nested': { maxDiffs: 7, reason: OPEN_283, jar: classError(NO_SUCH_COLOR, 6, false), issue283: true },
-  'ocr-state-json-nested': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: state)`, line: 7, welcome: false },
-    issue283: true,
-  },
   // 2026-11-24 ocr T3b: the jar draws; the accepted nested body now reaches state's json renderer, which draws it
   // differently from class's (`state-json-sizing.ts`).
   // 2026-12-07 ssd T8: 15 -> 5, the core pass gives the json leaf its `RECTANGLE_HTML_FOR_PORTS` rows
   // (`SvekNode.java:263-291`), so the leaf's width is the jar's.
   'ocr-ctl-state-json-nested': { maxDiffs: 5, reason: STATE_NESTED_JSON },
-  // 2026-11-24 ocr T3: refused on the block's last line in state (`stepPendingJson`) and description
-  // (`executionErrorSpan`), as the jar's (`PSystemCommandFactory.java:218-225`); the page width is #283's.
-  'ocr-state-json': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: state)`, line: 5, welcome: false },
-    issue283: true,
-  },
-  'ocr-desc-json': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: component)`, line: 5, welcome: false },
-    issue283: true,
-  },
-  'ocr-state-json-dup': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: { label: `${JSON_EXISTS}: J (Assumed diagram type: state)`, line: 5, welcome: false },
-    issue283: true,
-  },
-  // 2026-11-24 ocr T3 push-forward, each with its jar oracle and stock + release check. A nested body in
-  // description, gathered to where the JSON completes (`gatherMultilineBlock`), at the jar's line 7.
-  'ocr-desc-json-nested': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: component)`, line: 7, welcome: false },
-    issue283: true,
-  },
-  // A `'` comment inside the block: the line is the jar's (6), but our listing shows the stripped line.
-  'ocr-desc-json-comment': {
-    maxDiffs: 28,
-    reason: LISTS_STRIPPED,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: component)`, line: 6, welcome: false },
-    issue283: true,
-  },
-  'ocr-state-json-comment': {
-    maxDiffs: 28,
-    reason: LISTS_STRIPPED,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: state)`, line: 6, welcome: false },
-    issue283: true,
-  },
-  // The same opener-line mechanism for a description `map` block; T3 moves only `json`.
+  // 2026-11-24 ocr T3 push-forward, with its jar oracle and stock + release check: a `map` block's duplicate is
+  // reported on its opener line; T3 moves only `json`.
   'ocr-desc-map-dup': {
     maxDiffs: 27,
     reason: MAP_AT_OPENER,
     jar: { label: `${MAP_EXISTS}: M (Assumed diagram type: component)`, line: 5, welcome: false },
-    issue283: true,
+    errorPageMatches: true,
     ourLine: 3,
   },
   // 2026-11-24 ocr T1: the jar draws `fill="none"` (`HColorSet.java:82-83`); not the object command. Filed at exit.
@@ -316,36 +269,6 @@ function errorOf(svg: string): { label: string | undefined; line: number | undef
   };
 }
 
-/**
- * The `compareSvg` paths of the jar's footer elements, named as `compareSvg` names a node (per-tag sibling counters):
- * the version `<text>`, the `[From ` `<text>`, and the `<rect>` drawn just before it, behind it.
- */
-function footerPaths(jar: string): string[] {
-  const paths: string[] = [];
-  const walk = (n: NormalizedNode, path: string): void => {
-    const counters: Record<string, number> = {};
-    let lastRect: string | undefined;
-    for (const c of n.children ?? []) {
-      if (c.type !== 'element' || c.tag === undefined) continue;
-      counters[c.tag] = (counters[c.tag] ?? 0) + 1;
-      const childPath = `${path}/${c.tag}[${String(counters[c.tag])}]`;
-      if (c.tag === 'rect') lastRect = childPath;
-      if (c.tag === 'text') {
-        const text = (c.children ?? []).map((t) => t.text ?? '').join('');
-        if (text.startsWith(FOOTER_VERSION)) paths.push(childPath);
-        if (text.startsWith(FOOTER_FROM)) {
-          paths.push(childPath);
-          if (lastRect !== undefined) paths.push(lastRect);
-        }
-      }
-      walk(c, childPath);
-    }
-  };
-  const root = normalizeSvg(jar);
-  walk(root, root.tag ?? 'svg');
-  return paths;
-}
-
 interface D5Observed {
   readonly errorPage: boolean;
   readonly label: string | undefined;
@@ -357,14 +280,10 @@ interface D5Observed {
 /** The D5 observation of one row: our error page against the jar's, and every diff off the exempt footer. */
 function observeD5(row: string): D5Observed {
   const { svg, errorPages } = renderObserved(row);
-  const jar = jarSvg(row);
-  const footer = footerPaths(jar);
-  const onFooter = (path: string): boolean => footer.some((f) => path === f || path.startsWith(`${f}/`));
-  const { diffs } = compareSvg(svg, jar, 'svg');
   return {
     errorPage: errorPages === 1,
     ...errorOf(svg),
-    nonFooterDiffs: diffs.filter((d) => !onFooter(d.path)).map((d) => JSON.stringify(d)),
+    nonFooterDiffs: nonFooterDiffs(svg, jarSvg(row)),
   };
 }
 
@@ -394,10 +313,14 @@ describe('object-colour-refusal authored fixtures — manifest shape', () => {
     for (const row of drawing) expect(jarSvg(row), row).not.toContain(NO_SUCH_COLOR);
   });
 
-  it('every OPEN row names its issue, and every no-Welcome row is a #283 row', () => {
+  it("every ERROR_PAGE row's jar page has the footer: version text, [From text and the rect behind it", () => {
+    for (const row of ERROR_PAGE) expect(footerPaths(normalizeSvg(jarSvg(row))), row).toHaveLength(3);
+  });
+
+  it('every OPEN row names its issue, and every no-Welcome OPEN row asserts items 1 to 4', () => {
     expect(Object.entries(OPEN).filter(([, v]) => !/#\d+/.test(v.reason))).toEqual([]);
     const noWelcome = Object.entries(OPEN).filter(([, v]) => v.jar?.welcome === false);
-    expect(noWelcome.filter(([, v]) => v.issue283 !== true).map(([row]) => row)).toEqual([]);
+    expect(noWelcome.filter(([, v]) => v.errorPageMatches !== true).map(([row]) => row)).toEqual([]);
   });
 
   it("every OPEN row records the jar's label, line and Welcome as its .svg shows them", () => {
@@ -432,7 +355,7 @@ describe('object-colour-refusal authored fixtures — error-page rows (D5)', () 
 });
 
 describe('object-colour-refusal authored fixtures — open rows never rise', () => {
-  for (const [row, { maxDiffs, reason, jar, issue283, drawn, ourLine }] of Object.entries(OPEN)) {
+  for (const [row, { maxDiffs, reason, jar, errorPageMatches, drawn, ourLine }] of Object.entries(OPEN)) {
     it(`${row}: diffs <= ${String(maxDiffs)} (${reason})`, () => {
       const { svg, errorPages } = renderObserved(row);
       const { diffs } = compareSvg(svg, jarSvg(row), 'svg');
@@ -444,7 +367,7 @@ describe('object-colour-refusal authored fixtures — open rows never rise', () 
       if (jar === undefined) return;
       const observed = observeD5(row);
       expect(observed, `${row}: now passes D5 — move it to ERROR_PAGE`).not.toEqual(d5Expected(jar));
-      if (issue283 === true) {
+      if (errorPageMatches === true) {
         const { nonFooterDiffs: _ignored, ...items1to4 } = observed;
         expect(items1to4, `${row}: D5 items 1 to 4`).toEqual({ errorPage: true, ...jar, line: ourLine ?? jar.line });
       }

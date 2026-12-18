@@ -1,0 +1,7 @@
+@startuml
+state A
+map "My map" as M {
+key one => value one
+k2 => 
+}
+@enduml

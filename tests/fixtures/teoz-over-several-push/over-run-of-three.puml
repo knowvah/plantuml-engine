@@ -1,0 +1,11 @@
+@startuml
+!pragma teoz true
+participant A
+participant B
+participant C
+participant D
+participant E
+A -> B : hi
+& note over C, D : a rather long note text here
+& note left of E : another long note text
+@enduml

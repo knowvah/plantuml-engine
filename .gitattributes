@@ -14,3 +14,8 @@ plans/swimlane-keyword/measurements/probes/name-inner-spaces.puml -whitespace
 # Code review: crlf-uml-missing-enduml.puml is CRLF on purpose (#263 review); -text keeps its line endings, -whitespace
 # stops git's whitespace fixes stripping the CRs. Revisit if the row moves.
 tests/fixtures/no-valid-start/crlf-*.puml -whitespace -text
+
+# The error-trace prototype is kept as `git diff` wrote it (#287): a context line of a diff ends in the space that marks
+# it. -whitespace stops `git diff --check` flagging those and git's whitespace fixes stripping them, which would break
+# the patch. Revisit if the file goes.
+plans/error-trace-umlsource/measurements/prototype.diff -whitespace

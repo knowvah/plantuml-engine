@@ -8,7 +8,7 @@
  * Upstream clones the iterator and copies its state back on success; here the caller passes the index and gets
  * the next index back, so a `NOT_OK` leaves nothing to undo.
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:223-309
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:391-430
  */
 import { EmbeddedDiagram, getEmbeddedType } from '../EmbeddedDiagram.js';
 import type { StringLocated } from '../tim/StringLocated.js';
@@ -22,6 +22,14 @@ export interface MultilineStep {
   readonly nextIndex: number;
 }
 
+/** What {@link addOneSingleLineManageEmbedded2} read. */
+interface AddedLines {
+  readonly added: readonly StringLocated[];
+  readonly nextIndex: number;
+  /** An embedded block ran to the end of the source: upstream its last line is then `@enduml`, not held here. */
+  readonly unterminated?: true;
+}
+
 /** `cmd instanceof CommandDecoratorMultine`. */
 function nbMaxLinesOf(cmd: object): number | undefined {
   const capped = cmd as Partial<HasNbMaxLines>;
@@ -31,35 +39,35 @@ function nbMaxLinesOf(cmd: object): number | undefined {
 /**
  * `addOneSingleLineManageEmbedded2`: the line at `index`, or, when it opens an embedded diagram, every line up to
  * its matching end (an unterminated block takes the rest of the source).
- * @see PSystemCommandFactory.java:288-307
+ * @see PSystemCommandFactory.java:411-430
  */
-export function addOneSingleLineManageEmbedded2(
+function addOneSingleLineManageEmbedded2(
   lineAt: (i: number) => StringLocated,
   count: number,
   index: number,
-  linesIn: BlocLines,
-): MultilineStep {
-  let lines = linesIn.add(lineAt(index));
+): AddedLines {
+  const added = [lineAt(index)];
   let next = index + 1;
-  if (getEmbeddedType(lineAt(index).getString()) === null) return { lines, nextIndex: next };
+  if (getEmbeddedType(added[0]!.getString()) === null) return { added, nextIndex: next };
 
   let nested = 1;
   while (next < count) {
     const s = lineAt(next++);
-    lines = lines.add(s);
+    added.push(s);
     if (getEmbeddedType(s.getString()) !== null) nested++;
     else if (s.getTrimmed().getString() === EmbeddedDiagram.EMBEDDED_END) {
       nested--;
-      if (nested === 0) return { lines, nextIndex: next };
+      if (nested === 0) return { added, nextIndex: next };
     }
   }
-  return { lines, nextIndex: next };
+  return { added, nextIndex: next, unterminated: true };
 }
 
 /**
  * `isMultilineCommandOk`, starting at the first line (`index`), which the command already called `OK_PARTIAL`.
- * `undefined` is Java `null`.
- * @see PSystemCommandFactory.java:268-286
+ * `undefined` is Java `null`. Upstream copies the block for every line it adds and asks about the copy; here the lines
+ * gather in one array, and a command with an `openBlockReader` is asked only about a line that can end its block.
+ * @see PSystemCommandFactory.java:391-409
  */
 export function isMultilineCommandOk<S>(
   lineAt: (i: number) => StringLocated,
@@ -67,20 +75,29 @@ export function isMultilineCommandOk<S>(
   index: number,
   cmd: MultilineCommand<S>,
 ): MultilineStep | undefined {
-  let lines = BlocLines.create();
+  const block: StringLocated[] = [];
+  const staysOpen = cmd.openBlockReader?.();
+  const max = nbMaxLinesOf(cmd);
   let next = index;
   let nb = 0;
   while (next < count) {
-    const step = addOneSingleLineManageEmbedded2(lineAt, count, next, lines);
-    lines = step.lines;
-    next = step.nextIndex;
-    const result = cmd.isValid(lines);
-    if (result === CommandControl.NOT_OK) return undefined;
+    const { added, nextIndex, unterminated } = addOneSingleLineManageEmbedded2(lineAt, count, next);
+    next = nextIndex;
+    // Upstream the block has taken `@enduml` too, which ends no command, and no line is left to ask again about.
+    // Code review: this ends the search for every engine that reads blocks here (state, timing, ebnf, activity-legacy).
+    // Revisit if one of them has to take a block whose embedded diagram never ends.
+    if (unterminated === true) return undefined;
 
-    if (result === CommandControl.OK) return { lines, nextIndex: next };
+    const first = block.length === 0;
+    for (const line of added) block.push(line);
+    if (first || staysOpen?.(added) !== true) {
+      const lines = BlocLines.from(block);
+      const result = cmd.isValid(lines);
+      if (result === CommandControl.NOT_OK) return undefined;
 
+      if (result === CommandControl.OK) return { lines, nextIndex: next };
+    }
     nb++;
-    const max = nbMaxLinesOf(cmd);
     if (max !== undefined && nb > max) return undefined;
   }
   return undefined;

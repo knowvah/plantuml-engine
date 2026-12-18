@@ -10,7 +10,7 @@
  * `UmlSource#seed` hashes (`UmlSource.java:222-233`), holds one line per sprite.
  *
  * `assets/stdlib` is the source, byte-verbatim. This port keeps parsing the
- * block (`PreprocessorResult.lines`) and folds it for `dataLines` only:
+ * block (`PreprocessorResult.lines`) and folds it for `UmlSource#source` only:
  * c4-divergence-drive D2 option D.
  *
  * The compiler itself is not in the upstream tree (`Stdlib.java:236` holds only
@@ -25,7 +25,7 @@
 
 import type { LineLocation } from './LineLocation.js';
 import { splitStdlibPath } from './stdlib-path.js';
-import type { StringLocated } from './StringLocated.js';
+import { StringLocated } from './StringLocated.js';
 
 /**
  * How a raw stdlib line takes part in a compiled sprite. `variables` heads an SVG sprite a procedure builds
@@ -147,25 +147,47 @@ export function markStdlibSprites(lines: readonly StringLocated[], fullname: str
   });
 }
 
+/** A located list one upstream step produced, and where each line of the step's input went in it. */
+export interface TracedLines {
+  readonly lines: readonly StringLocated[];
+  /** Parallel to the INPUT: the index in {@link lines} of the line that holds it. */
+  readonly indexes: readonly number[];
+}
+
+/** `line` with another text: its location and preprocessor error stay, and an unchanged line is kept as is. */
+function withText(line: StringLocated, text: string): StringLocated {
+  if (text === line.getString()) return line;
+  return new StringLocated(text, line.getLocation(), undefined, line.getPreprocessorError());
+}
+
+/** The text a marked head (or an unmarked line) has in the compiled list. */
+function compiledText(line: StringLocated, mark: SpriteMark | undefined): string {
+  const text = line.getString();
+  if (mark === undefined || mark.shape === 'continuation') return text;
+  return mark.shape === 'variables' ? text.trim() : compileStdlibSpriteLine(text, mark.shape, mark.lib, mark.path);
+}
+
 /**
  * The TIM result list as `BlockUml#data` holds it: a marked head compiled, its
- * marked continuations gone, or joined to a head with variables.
+ * marked continuations gone, or joined to a head with variables. The one line
+ * keeps its head's location; a continuation's index is its head's.
  * @see SpmBuilder#readMultilineSvg
  */
-export function foldStdlibSprites(lines: readonly StringLocated[]): string[] {
-  const data: string[] = [];
+export function foldStdlibSprites(lines: readonly StringLocated[]): TracedLines {
+  const data: StringLocated[] = [];
+  const indexes: number[] = [];
   let joining = false;
   for (const line of lines) {
     const location = line.getLocation();
     const mark = location === undefined ? undefined : SPRITE_MARKS.get(location);
-    if (mark?.shape === 'continuation') {
-      if (joining) data[data.length - 1] += line.getString().trim();
-      continue;
+    const head = data.at(-1);
+    if (mark?.shape === 'continuation' && head !== undefined) {
+      if (joining) data[data.length - 1] = withText(head, head.getString() + line.getString().trim());
+    } else {
+      joining = mark?.shape === 'variables';
+      data.push(withText(line, compiledText(line, mark)));
     }
-    joining = mark?.shape === 'variables';
-    if (mark === undefined) data.push(line.getString());
-    else if (mark.shape === 'variables') data.push(line.getString().trim());
-    else data.push(compileStdlibSpriteLine(line.getString(), mark.shape, mark.lib, mark.path));
+    indexes.push(data.length - 1);
   }
-  return data;
+  return { lines: data, indexes };
 }

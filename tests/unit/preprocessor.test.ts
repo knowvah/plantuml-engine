@@ -511,7 +511,7 @@ describe('skin <name> directive -- skin-file-loading mission Batch 1', () => {
     // `skin Rose` is "Cannot find style Rose" (skin-command.ts).
     const result = preprocess('@startuml\nSKIN Rose\nstate a\n@enduml');
     expect(result.skin).toBe('Rose');
-    expect(result.skinDirectives).toEqual([{ name: 'Rose', position: 1 }]);
+    expect(result.skinDirectives).toEqual([{ name: 'Rose', position: 1, traceIndex: 1 }]);
   });
 
   it('removes the skin line from the emitted lines (consumed, not content)', () => {
