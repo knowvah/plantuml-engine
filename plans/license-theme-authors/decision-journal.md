@@ -1,0 +1,23 @@
+# Decision journal
+
+Append one row per decision, measurement or batch close. Never edit an earlier row; correct it with a later one.
+
+| # | When (UTC) | Task | Entry |
+|---|---|---|---|
+| 1 | 2026-12-18T05:19:02Z | T0 | Mission start. Brief committed as `30af1e66c` on base `382e6b294`. `commit.gpgsign` is false. Version tests + authored ratchet: 11 files, 329 tests passed. License rows 163 / 197 as planned. The three captures print `2009-2027`. `build` 0, `format:check` 0; `dist/*.d.ts` (2 files) copied to `/tmp/lta-base-dts`. |
+| 2 | 2026-12-18T05:20Z | T0 | Re-read all 44 upstream theme headers: the 35 core themes have the five authors, counts and `source:` URLs D2 lists. Stop condition 7 does not apply. |
+| 3 | 2026-12-18T05:25Z | T1 | Year literal now `2009-2027`. Red first: 8 failures in `License.test.ts`, 3 of them the new capture test. Green: version tests + authored ratchet 332 passed. A temporary copy of the test reading `2009-2028` failed its 3 capture cases; copy removed. `grep 2009-2024` in `src tests oracle`: none; `DIVERGENCES.md` is T3's. |
+| 4 | 2026-12-18T05:35Z | T2 | Four credit lines added; the page is 68 lines, 581 × 827. Red first: 15 failures across the three test files. Green: version tests pass, `typecheck` 0, `lint` 0. The authored ratchet fails for exactly `cov-licence`, `cov-license`, `cov-license-upper` (weighted 197 -> 223): the port now draws four lines the jar does not, by ruling. T3 re-measures them. |
+| 5 | 2026-12-18T05:35Z | T2 | D3's link check lives in `License.test.ts` beside the author check, reading the same headers. |
+| 6 | 2026-12-18T05:50Z | T3 | Builder run at `ed8ed88fd`: `cov-license`, `cov-licence`, `cov-license-upper` 159 diffs, weighted 223 (were 163 / 197). One `childCount` diff (68 rows against the jar's 64) carries weight 65. `cov-refuse-license` measures 5 / 5; its manifest row still says 7 and is untouched. |
+| 7 | 2026-12-18T05:50Z | T3 | Kept only the three license blocks. The builder would also rewrite 19 other rows (`cov-about`, `cov-authors`, `cov-charlie-leading-tab`, 16 `cov-refuse-*`): the drift `.agent-notes/lec-T2.md` records, discarded per D4. |
+| 8 | 2026-12-18T05:50Z | T3 | The builder stamps UTC, so `measuredAt` and the ledger say 2026-12-18; the commit stamp `ed8ed88fd` is T2's pre-squash sha, kept by the tag. |
+| 9 | 2026-12-18T05:50Z | T3 | Authored ratchet, ledger gates and version tests: 13 files, 351 passed. |
+| 10 | 2026-12-18T05:59Z | journal | Correction: the times on rows 3 to 9 were estimates and run ahead of the clock. The commits were at 05:21Z (T1), 05:22Z (T2) and 05:25Z (T3). |
+| 11 | 2026-12-18T05:59Z | close 1+2 | At `8d59dab27`: `npm test` 0 (2590 files, 58638 tests passed, coverage above 90 on all four), `typecheck` 0, `lint` 0, `build` 0, `format:check` 0. `svg:survey` 0; `verdict-diff 382e6b294`: lost 0, timeout or errored 0. The `parity-*.json` and `docs/parity-report.md` changed only in timestamps, so they stay at HEAD. The one-minute load was 4.3 at the start of the gates. |
+| 12 | 2026-12-18T06:00Z | T4 | No `src/` change after the close survey, so it stands. `dist/*.d.ts` is byte-identical to the base copy: stop condition 5 does not apply. |
+| 13 | 2026-12-18T06:00Z | T4 | No new `.agent-notes/` entry: the only surprise, the builder's drift, is already in `lec-T2.md`. |
+| 14 | 2026-12-18T06:02Z | T5 | Close shas: batch 0 `30af1e66c`; batches 1 and 2 `8d59dab27`; exit is the commit that adds this row, tagged `license-theme-authors/pre-squash`. T5 is ticked here, before the squash, so that the squashed tree equals the tagged one. The README gates run on this commit before the tag is set. |
+| 15 | 2026-12-18T06:25Z | review | `/code-review` of the squashed commit: 0 Critical, 0 Warning, 9 Suggestions, all fixed in the same commit. The year test also holds `DIVERGENCES.md` and `License.ts`; the author tests compare whole names and read the themes inside each test; a blank theme header counts as absent. |
+| 16 | 2026-12-18T06:25Z | review | `License.java` line numbers in `License.ts`, `DIVERGENCES.md` and this brief are those of upstream `b066ee08c`. At the current pin, `1b659af4e`, the year is at :135 and the Themes line at :237. |
+| 17 | 2026-12-18T06:25Z | review | Builder rerun with the `ed8ed88fd` stamp, because `License.ts` has changed only in comments since: the three rows measure 159 / 223 again, and only their `reason` changed (item 1 names the year). The weighted score rose because both pages had 64 drawn children before #290; now 68 against 64 gives one `childCount` diff of weight 65. The other rows of the builder's output were discarded again (D4). |

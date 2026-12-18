@@ -6,11 +6,16 @@
  * structure stays (`header1`/`header2`/`end3`/`addMit`, the Professional
  * Edition branch and the statistics branch).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { formatDateInstance, License, ORACLE_BUILD } from '../../../src/diagrams/version/License.js';
 import { LicenseInfo } from '../../../src/diagrams/version/LicenseInfo.js';
 import type { LicenseInfoFields } from '../../../src/diagrams/version/LicenseInfo.js';
 import { LicenseType } from '../../../src/diagrams/version/LicenseType.js';
+import { THEMES as GPL_THEMES } from '../../../packages/themes-gpl/generated/themes.js';
+import { THEMES as UNLICENSED_THEMES } from '../../../packages/themes-unlicensed/generated/themes.js';
+import { THEME_SOURCES } from '../../../src/core/themes-source.js';
 
 /** 2026-10-13T00:00:00Z. */
 const EXPIRY = Date.UTC(2026, 9, 13);
@@ -52,7 +57,7 @@ const TEXT1_FREE = [RULE, '| ', '|      plantuml-engine : a TypeScript port of P
 const HEADER2 = [
   ' ',
   '(C) Copyright 2026, Scott Seely',
-  'Ported from PlantUML, (C) Copyright 2009-2024, Arnaud Roques',
+  'Ported from PlantUML, (C) Copyright 2009-2027, Arnaud Roques',
   ' ',
   'Project Info:  https://github.com/knowvah/plantuml-engine',
   'PlantUML:      https://plantuml.com',
@@ -114,6 +119,8 @@ const GRAPHVIZ = [
  * dropped, KaTeX, the elk-engine line, pako and xmldom added after Twemoji in
  * the ruling's order. The elk-engine line is in by the #282 ruling
  * (2026-11-24), after #265 made `@knowvah/elk-engine` the only ELK backend.
+ * The four theme lines after Brett Schwarz's credit the other core-theme
+ * authors, by the #290 ruling (2026-11-24).
  */
 const CREDITS = [
   ' ',
@@ -124,6 +131,10 @@ const CREDITS = [
   'ASCIIMathML (c) Peter Jipsen http://www.chapman.edu/~jipsen',
   'ASCIIMathML (c) David Lippman http://www.pierce.ctc.edu/dlippman',
   'Themes (c) by Brett Schwarz https://github.com/bschwarz/puml-themes',
+  'Themes (c) by Drakemor https://github.com/Drakemor/RedDress-PlantUML',
+  'Theme spacelab-white (c) by KingPlus-lang https://github.com/bschwarz/puml-themes',
+  'Themes (c) by future-architect (Apache-2.0) https://github.com/future-architect/puml-themes',
+  'Theme _none_ provided by The-Lum',
   'Twemoji (c) by Twitter at https://twemoji.twitter.com/',
   'KaTeX (c) by Khan Academy and other contributors https://katex.org/',
   'ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine',
@@ -154,7 +165,7 @@ describe('License — the jar license page lines (NONE licence)', () => {
     expect(license.getText2(LicenseInfo.NONE)).toEqual([...HEADER2, ...MIT, ...IMAGES, ...GRAPHVIZ, ...CREDITS]);
   });
 
-  it('is the ruling page, 64 lines, line for line', () => {
+  it('is the ruling page, 68 lines, line for line', () => {
     const all = [...license.getText1(LicenseInfo.NONE), ...license.getText2(LicenseInfo.NONE)];
     expect(all).toEqual([
       RULE,
@@ -164,7 +175,7 @@ describe('License — the jar license page lines (NONE licence)', () => {
       RULE,
       ' ',
       '(C) Copyright 2026, Scott Seely',
-      'Ported from PlantUML, (C) Copyright 2009-2024, Arnaud Roques',
+      'Ported from PlantUML, (C) Copyright 2009-2027, Arnaud Roques',
       ' ',
       'Project Info:  https://github.com/knowvah/plantuml-engine',
       'PlantUML:      https://plantuml.com',
@@ -194,6 +205,10 @@ describe('License — the jar license page lines (NONE licence)', () => {
       'ASCIIMathML (c) Peter Jipsen http://www.chapman.edu/~jipsen',
       'ASCIIMathML (c) David Lippman http://www.pierce.ctc.edu/dlippman',
       'Themes (c) by Brett Schwarz https://github.com/bschwarz/puml-themes',
+      'Themes (c) by Drakemor https://github.com/Drakemor/RedDress-PlantUML',
+      'Theme spacelab-white (c) by KingPlus-lang https://github.com/bschwarz/puml-themes',
+      'Themes (c) by future-architect (Apache-2.0) https://github.com/future-architect/puml-themes',
+      'Theme _none_ provided by The-Lum',
       'Twemoji (c) by Twitter at https://twemoji.twitter.com/',
       'KaTeX (c) by Khan Academy and other contributors https://katex.org/',
       'ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine',
@@ -201,11 +216,114 @@ describe('License — the jar license page lines (NONE licence)', () => {
       'xmldom (c) by Christopher J. Brody and other contributors https://github.com/xmldom/xmldom',
       ' ',
     ]);
-    expect(all).toHaveLength(64);
+    expect(all).toHaveLength(68);
   });
 
   it('getTextFull prints the same header2 lines as getText2: the qrcode switch no longer gates anything (item 2)', () => {
     expect(license.getTextFull()).toEqual([...TEXT1_FREE, ...HEADER2, ...MIT, ...IMAGES, ...GRAPHVIZ, ...CREDITS]);
+  });
+});
+
+/**
+ * The year is upstream's literal (java:133), by the ruling of 2026-11-24
+ * (#290). An oracle re-pin refreshes these captures, so a bumped upstream year
+ * fails here until `License.ts` follows.
+ */
+describe("License — the copyright year is the jar's (#290)", () => {
+  const ROOT = join(import.meta.dirname, '../../..');
+  const FIXTURES = join(ROOT, 'tests/fixtures/utility');
+  const JAR_YEARS = /\(C\) Copyright (\d{4}-\d{4}), Arnaud Roques/;
+
+  function jarYears(slug: string): string {
+    const file = `${slug}.svg`;
+    const years = JAR_YEARS.exec(readFileSync(join(FIXTURES, file), 'utf8'))?.[1];
+    if (years === undefined) throw new Error(`${file} prints no "(C) Copyright <range>, Arnaud Roques" line`);
+    return years;
+  }
+
+  it.each(['cov-license', 'cov-licence', 'cov-license-upper'])('prints the year range %s.svg prints', (slug) => {
+    const ported = License.getCurrent()
+      .getText2(LicenseInfo.NONE)
+      .filter((line) => line.startsWith('Ported from PlantUML'));
+    expect(ported).toEqual([`Ported from PlantUML, (C) Copyright ${jarYears(slug)}, Arnaud Roques`]);
+  });
+
+  it.each(['DIVERGENCES.md', 'src/diagrams/version/License.ts'])('%s quotes no other year range', (file) => {
+    const quoted = [...readFileSync(join(ROOT, file), 'utf8').matchAll(new RegExp(JAR_YEARS, 'g'))].map((m) => m[1]);
+    expect([...new Set(quoted)]).toEqual([jarYears('cov-license')]);
+  });
+});
+
+/**
+ * The authors come from the shipped themes' own headers, so a re-pin that adds
+ * a core author fails here rather than shipping an uncredited theme (#290).
+ */
+describe('License — the theme credits name every core-theme author (#290)', () => {
+  function pageLines(): string[] {
+    const license = License.getCurrent();
+    return [...license.getText1(LicenseInfo.NONE), ...license.getText2(LicenseInfo.NONE)];
+  }
+
+  /** The page's theme credits as `[author, line]`: the name after `by`, up to a `(licence)` or a URL. */
+  function themeCredits(): [string, string][] {
+    return pageLines()
+      .filter((line) => /^Themes? /.test(line))
+      .map((line) => [/ by (.+?)(?: \([^)]*\))?(?: https:\S+)?$/.exec(line)?.[1] ?? '', line]);
+  }
+
+  /** A header's value; undefined where it is absent or blank (the opt-in themes state `source: `). */
+  function header(theme: string, field: string): string | undefined {
+    return new RegExp(`^${field}:[ \\t]*(\\S.*)$`, 'm').exec(theme)?.[1];
+  }
+
+  /** `[Name](url)` is `Name`; `A feat B` is both. */
+  function authorsOf(name: string, theme: string): string[] {
+    const author = header(theme, 'author');
+    if (author === undefined) throw new Error(`theme ${name} states no author`);
+    return author.split(' feat ').map((one) => one.replace(/^\[(.+)\]\(.*\)$/, '$1').trim());
+  }
+
+  /** Each author's themes, as `source:` headers (undefined where a theme states none). */
+  function sourcesByAuthor(themes: Readonly<Record<string, string>>): Map<string, (string | undefined)[]> {
+    const byAuthor = new Map<string, (string | undefined)[]>();
+    for (const [name, theme] of Object.entries(themes))
+      for (const author of authorsOf(name, theme))
+        byAuthor.set(author, [...(byAuthor.get(author) ?? []), header(theme, 'source')]);
+    return byAuthor;
+  }
+
+  it('core ships themes by five authors (NOTICE, "PlantUML themes")', () => {
+    const core = sourcesByAuthor(THEME_SOURCES);
+    expect(Object.fromEntries([...core].map(([author, sources]) => [author, sources.length]))).toEqual({
+      'Brett Schwarz': 22,
+      Drakemor: 8,
+      'KingPlus-lang': 1,
+      'future-architect': 3,
+      'The-Lum': 1,
+    });
+  });
+
+  it('credits each of them on exactly one line, and nobody else', () => {
+    const credited = themeCredits().map(([author]) => author);
+    expect(credited.sort()).toEqual([...sourcesByAuthor(THEME_SOURCES).keys()].sort());
+  });
+
+  it("links only where the author's own theme headers point", () => {
+    const core = sourcesByAuthor(THEME_SOURCES);
+    const lines = new Map(themeCredits());
+    const linked = [...core].map(([author, sources]) => {
+      const url = /https:\S+/.exec(lines.get(author) ?? '')?.[0];
+      const stated = sources.filter((source) => source !== undefined);
+      return [author, url === undefined ? stated.length === 0 : stated.some((source) => source.startsWith(url))];
+    });
+    expect(linked).toEqual([...core.keys()].map((author) => [author, true]));
+  });
+
+  it('credits no author of a theme in the two opt-in packages', () => {
+    const optIn = [...sourcesByAuthor({ ...UNLICENSED_THEMES, ...GPL_THEMES }).keys()].sort();
+    expect(optIn).toEqual(['Artem V. Ageev', 'Bharat Rajagopalan', 'Denis Bondarenko', 'Matthew Leather']);
+    const page = pageLines();
+    expect(optIn.filter((author) => page.some((line) => line.includes(author)))).toEqual([]);
   });
 });
 

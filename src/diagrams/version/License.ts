@@ -23,6 +23,10 @@
  * java lines (the complexity hook's 30-NLOC cap); the order of additions is
  * upstream's.
  *
+ * Every `License.java` line number here is that of upstream `b066ee08c`. The
+ * current pin, `1b659af4e` (`oracle/pin.json`), adds a TeaVM import at :43 and
+ * a comment in `getText2`, so every line after :107 is 2 higher there.
+ *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/License.java
  */
 import type { LicenseInfo } from './LicenseInfo.js';
@@ -51,12 +55,14 @@ const FREE_NAME = '|      plantuml-engine : a TypeScript port of PlantUML';
 
 /** The copyright and project-info lines, blanks included. Ruling 2026-11-12
  *  item 1; replaces `(C) Copyright 2009-2027, Arnaud Roques` and
- *  `Project Info:  https://plantuml.com`.
+ *  `Project Info:  https://plantuml.com`. The `Ported from` year range is
+ *  upstream's literal (java:133), by the ruling of 2026-11-24 (#290);
+ *  `License.test.ts` holds it to the jar captures.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/License.java:132-136 */
 const COPYRIGHT_AND_PROJECT = [
   BLANK,
   '(C) Copyright 2026, Scott Seely',
-  'Ported from PlantUML, (C) Copyright 2009-2024, Arnaud Roques',
+  'Ported from PlantUML, (C) Copyright 2009-2027, Arnaud Roques',
   BLANK,
   'Project Info:  https://github.com/knowvah/plantuml-engine',
   'PlantUML:      https://plantuml.com',
@@ -120,7 +126,10 @@ const GRAPHVIZ = [
  *  CafeUndZopfli and Brotli (java:233-234, not shipped), plus KaTeX, the
  *  elk-engine line, pako and xmldom after Twemoji, in the ruling's order. The
  *  elk-engine line is in by the ruling of 2026-11-24 (#282), after #265 made
- *  `@knowvah/elk-engine` the only ELK backend.
+ *  `@knowvah/elk-engine` the only ELK backend. The four theme lines after
+ *  upstream's Brett Schwarz line (java:235) credit the other authors of the
+ *  themes core ships, per `NOTICE`, by the ruling of 2026-11-24 (#290); the
+ *  themes in the two opt-in packages are not credited here.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/version/License.java:226-237 */
 const CREDITS = [
   BLANK,
@@ -131,6 +140,10 @@ const CREDITS = [
   'ASCIIMathML (c) Peter Jipsen http://www.chapman.edu/~jipsen',
   'ASCIIMathML (c) David Lippman http://www.pierce.ctc.edu/dlippman',
   'Themes (c) by Brett Schwarz https://github.com/bschwarz/puml-themes',
+  'Themes (c) by Drakemor https://github.com/Drakemor/RedDress-PlantUML',
+  'Theme spacelab-white (c) by KingPlus-lang https://github.com/bschwarz/puml-themes',
+  'Themes (c) by future-architect (Apache-2.0) https://github.com/future-architect/puml-themes',
+  'Theme _none_ provided by The-Lum',
   'Twemoji (c) by Twitter at https://twemoji.twitter.com/',
   'KaTeX (c) by Khan Academy and other contributors https://katex.org/',
   'ELK layout by @knowvah/elk-engine (EPL-2.0) https://github.com/knowvah/elk-engine',

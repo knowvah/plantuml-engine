@@ -63,10 +63,12 @@ const SPECS: Record<string, RowSpec> = {
       'User ruling 2026-11-12 (#179; DIVERGENCES.md "`license` page describes plantuml-engine"): the page ' +
       'describes plantuml-engine through upstream\'s header1/header2/end3/addMit (src/diagrams/version/' +
       'License.ts). Against the GPL oracle: item 1 header + copyright + project info (License.java:117, ' +
-      ':133, :135), item 2 no support lines and no QR row (:139-151; the oracle draws three 99x99 zxing QR ' +
+      ':133, :135; the `Ported from` year range is upstream\'s literal, #290, ruling 2026-11-24), item 2 no ' +
+      'support lines and no QR row (:139-151; the oracle draws three 99x99 zxing QR ' +
       'codes), item 3 addMit\'s first line, item 4 no advertising paragraph (:191-196), item 5 images ' +
       'paragraph (:199, :205-206), item 6 GraphViz lines (:218-225), item 7 credits (CafeUndZopfli/Brotli ' +
-      ':233-234 out; KaTeX, the elk-engine line (#282, ruling 2026-11-24), pako, xmldom in). Plus D13: the MIT ' +
+      ':233-234 out; the other core-theme authors (#290, ruling 2026-11-24), KaTeX, the elk-engine line ' +
+      '(#282, ruling 2026-11-24), pako, xmldom in). Plus D13: the MIT ' +
       'edition\'s name and addMit (:66-68, :243-263) for the oracle\'s GPL name and paragraph (:63-65, ' +
       ':157-168). Oracle: one file per jar run -- FlashCodeUtilsZxing.java:60 lock.tryLock() fails under ' +
       'concurrent renders and :76 returns null, so a multi-file run draws 773/834/842 px at random; ' +

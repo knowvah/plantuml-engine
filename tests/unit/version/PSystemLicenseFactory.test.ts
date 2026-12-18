@@ -73,10 +73,10 @@ describe('licensePlugin', () => {
     expect(licensePlugin.type).toBe('sequence');
   });
 
-  it('renders the page as a complete document (581 x 779: the ruling page, #179 and #282, PSystemLicense.test.ts)', () => {
+  it('renders the page as a complete document (581 x 827: the ruling page, #179, #282 and #290, PSystemLicense.test.ts)', () => {
     const svg = renderOf('@startuml\nlicense\n@enduml');
     expect(svg.startsWith('<svg')).toBe(true);
-    expect(svg).toContain('width="581px" height="779px"');
+    expect(svg).toContain('width="581px" height="827px"');
     expect(svg).toContain('>(C) Copyright 2026, Scott Seely</text>');
   });
 
