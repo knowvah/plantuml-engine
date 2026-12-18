@@ -51,4 +51,4 @@ export function fullDescription(): string {
  * (vkt D4).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/dot/GraphvizUtils.java:122-126
  */
-export const DOT_ENGINE_VERSION = '2.13.5';
+export const DOT_ENGINE_VERSION = '2.14.3';

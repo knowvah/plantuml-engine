@@ -17,6 +17,7 @@
 import type { GvGraphBuilder } from '@knowvah/dot-engine';
 import type { DotInputCluster, DotInputGraph, DotInputNode } from './graph-layout.types.js';
 import { printRankGroup } from './graph-layout-build-portcluster.js';
+import { NO_LABEL } from './svek-dot-wrappers.js';
 
 /** `SvekEdge.appendTable`'s `(int)` casts (`SvekEdge.java:504-507`). */
 function noteTable(width: number, height: number): string {
@@ -73,15 +74,15 @@ export function buildKermorClusterHandles(
 ): ClusterHandlesLike {
   let host = parentInnermost;
   if (kermorHasAlpha(c)) {
-    host = host.addSubgraph(`${outerName}alpha`, {});
+    host = host.addSubgraph(`${outerName}alpha`, NO_LABEL);
     labelWithNote(host, c.kermorNotes?.top);
   }
-  const beta = host.addSubgraph(`${outerName}beta`, { labelloc: 'b' }); // :103-104
+  const beta = host.addSubgraph(`${outerName}beta`, { ...NO_LABEL, labelloc: 'b' }); // :103-104
   labelWithNote(beta, c.kermorNotes?.bottom);
   for (const pr of c.portRanks ?? []) {
     if (pr.rank === 'source') printRankGroup(beta, pr, `__portrank_${nextRankSubId()}`);
   }
-  const gamma = beta.addSubgraph(`${outerName}gamma`, { labelloc: 't' }); // :128-129
+  const gamma = beta.addSubgraph(`${outerName}gamma`, { ...NO_LABEL, labelloc: 't' }); // :128-129
   if (c.titleTableWidth !== undefined && c.titleTableHeight !== undefined) {
     gamma.setHtmlAttr('label', noteTable(c.titleTableWidth, c.titleTableHeight));
   }

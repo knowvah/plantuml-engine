@@ -518,10 +518,38 @@ describe('addClusters — nested border-point clusters inherit the parent ee lab
   it('inherits nothing when the parent`s `i` wrapper blocks it', () => {
     // `borderPointAncestorWrap` opens `${id}i` inside `ee`, and every wrapper is
     // written `label=""` (ClusterDotString.java:245-252) — an override, not a
-    // pass-through, so the child sees no label at all.
+    // pass-through, so the child inherits the empty label.
     const b = createGraph({ directed: true });
     addClusters(b, nested({ borderPointAncestorWrap: true }));
-    expect(findChildMain(b.graph)!.attrs.get('label')).toBeUndefined();
+    expect(findChildMain(b.graph)!.attrs.get('label')).toBe('');
+  });
+
+  // dot-engine 2.14.2 copies a parent's attributes into a new subgraph, as
+  // graphviz's agsubg does; without `label=""` each wrapper and untitled child
+  // reserved the enclosing title again.
+  it('stops a plain cluster title at its wrappers and at an untitled child (:130,144,245-252)', () => {
+    const b = createGraph({ directed: true });
+    addClusters(b, {
+      nodes: [{ id: 'n', width: 50, height: 50 }],
+      edges: [],
+      clusters: [
+        { id: 'titled', nodeIds: [], titleTableWidth: 45, titleTableHeight: 9, innerMarginLevels: 2 },
+        { id: 'untitled', parentId: 'titled', nodeIds: ['n'], innerMarginLevels: 2 },
+      ],
+    });
+    const labels = new Map<string, string | undefined>();
+    const collect = (g: Graph): void => {
+      for (const [name, sub] of g.subgraphs) {
+        labels.set(name, sub.attrs.get('label'));
+        collect(sub);
+      }
+    };
+    collect(b.graph);
+    expect(labels.get('cluster0')).toContain('WIDTH="45"');
+    labels.delete('cluster0');
+    expect([...labels.keys()]).toContain('cluster1');
+    expect(labels.size).toBeGreaterThan(3);
+    expect(new Set(labels.values())).toEqual(new Set(['']));
   });
 
   it('inherits nothing at the top level, where the root graph has no label', () => {

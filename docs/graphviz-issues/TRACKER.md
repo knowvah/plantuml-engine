@@ -52,6 +52,16 @@ object ratchets and census re-run instantly against an updated `.tgz`).
      97, oracle-error 3). One diverged row moved in maxDelta only
      (unknown/revezi-19-kuki251). Dated 16.1.0 lines above stay as written. -->
 
+<!-- NOTE 2026-12-18: plantuml-engine pins @knowvah/dot-engine 2.14.3, up from
+     2.13.5. Since 2.14.2 a builder subgraph copies its parent's attributes, as
+     graphviz's agsubg does (dot-engine #264), so the cluster builder now writes
+     `label=""` wherever ClusterDotString does. Without it every wrapper reserved
+     the enclosing title again (1,189 tests failed). Surveyed one type at a time
+     on both versions at 71324dc0c: no row of 5,948 changed in any field
+     (conformant 5779, diverged 83, structural-match 84, oracle-error 2). Twelve
+     class and dot rows timed out at worker start-up and were clean on a re-run
+     of both types. -->
+
 `[~]` marks an issue closed without an upstream fix to wait for —
 either diagnosed as correct-by-oracle, or reclassified as our work.
 
