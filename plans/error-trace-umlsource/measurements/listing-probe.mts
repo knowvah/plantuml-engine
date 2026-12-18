@@ -1,8 +1,8 @@
 // For every row whose jar SVG is an error page: our error page's text lines vs the jar's.
 // Run alone, from the repo root: npx jiti plans/error-trace-umlsource/measurements/listing-probe.mts <out.json>
 // Verdicts name what differs. `height` alone is the clock-driven messages.yaml banner (PSystemError.java:248).
-import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
-import { join, dirname, basename, relative } from 'node:path';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 const R = process.cwd();
 const { withJarCompatibleStyleInput } = await import(`${R}/src/core/internal-render-options.ts`);
 const { setErrorPageObserver } = await import(`${R}/src/core/error/error-renderer.ts`);
@@ -14,7 +14,17 @@ const { buildSpriteAssetsStore } = await import(`${R}/tests/helpers/sprite-asset
 const { prepareElkOnce } = await import(`${R}/tests/oracle/svg-conformance/render-fixture-class.ts`);
 const elk = await prepareElkOnce();
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
-const dec = (s: string) => s.replace(/<[^>]*>/g, '').replace(/&#160;|\u00a0/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&');
+/** `s` without its tags. Repeats until nothing changes, so a tag split by another is not left behind. */
+function stripTags(s: string): string {
+  let prev: string;
+  let out = s;
+  do {
+    prev = out;
+    out = prev.replace(/<[^>]*>/g, '');
+  } while (out !== prev);
+  return out;
+}
+const dec = (s: string) => stripTags(s).replace(/&#160;|\u00a0/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&');
 const texts = (svg: string) => [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/gsu)].map((m) => dec(m[1]!));
 interface Page { from: string[]; listing: string[]; label: string; welcome: boolean; height: string }
 function page(svg: string): Page | undefined {
