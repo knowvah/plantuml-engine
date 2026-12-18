@@ -1,0 +1,7 @@
+@startuml
+!foreach $x in ["A -> B : a", "[bad", "A -> B : c"]
+$x
+!endfor
+A -> B : six
+A -> B : seven
+@enduml

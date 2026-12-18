@@ -181,6 +181,10 @@ pre-existing "force kind even if a relationship endpoint auto-created it
 as a class" comment on rule 5c was itself describing a scenario upstream
 would ALSO refuse — not special-cased, replaced).
 
+> **Superseded (2026-12-18, #287):** `errorLine` and the allowmixing gate are
+> gone; a command's failure is a `ParseRefusal` with its `traceIndex`. See
+> `error-trace-umlsource.md`.
+
 Routes through the SAME `(state.ast.errors ??= []).push(...);
 state.ast.errorLine = ...` mechanism `class-descriptive-leaf-command.ts`'s
 allowmixing gate already established, reaching `classPlugin.render`'s

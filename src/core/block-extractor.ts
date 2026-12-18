@@ -87,6 +87,9 @@ export interface UmlSource {
    * the same as an `undefined` position (no `codeLine` to emit).
    */
   readonly linePositions?: readonly (number | undefined)[];
+  /** Parallel to {@link lines}: each one's index in `BlockUmlOk.sourceLines` ({@link seedSourceLines}), which names a
+   *  refused line exactly where positions repeat (a procedure, a loop, an include). Absent as {@link linePositions}. */
+  readonly traceIndexes?: readonly number[];
   /**
    * G2 N39: parallel to {@link rawStyles} -- see `preprocessor.ts
    * #PreprocessorResult.stylePositions`'s doc comment. Absent for a
@@ -360,26 +363,14 @@ function isBlankLine(line: string | undefined): boolean {
   return (line?.trim() ?? '') === '';
 }
 
-function trimBlankLines(lines: string[]): string[] {
+/** The `slice` bounds that drop `lines`' leading and trailing blank lines; the
+ *  arrays parallel to it are cut with them, so every one stays index-aligned. */
+function nonBlankBounds(lines: readonly string[]): readonly [number, number] {
   let start = 0;
   let end = lines.length - 1;
   while (start <= end && isBlankLine(lines[start])) start++;
   while (end >= start && isBlankLine(lines[end])) end--;
-  return lines.slice(start, end + 1);
-}
-
-/** Same leading/trailing-blank-line bounds as {@link trimBlankLines},
- *  applied to a parallel positions array so `UmlSource.linePositions`
- *  stays index-aligned with `UmlSource.lines`. */
-function trimBlankLinePositions(
-  lines: readonly string[],
-  positions: readonly (number | undefined)[],
-): (number | undefined)[] {
-  let start = 0;
-  let end = lines.length - 1;
-  while (start <= end && isBlankLine(lines[start])) start++;
-  while (end >= start && isBlankLine(lines[end])) end--;
-  return positions.slice(start, end + 1);
+  return [start, end + 1];
 }
 
 /**
@@ -394,16 +385,18 @@ export function finalizeBlock(
   suffix: string,
   contentLines: readonly string[],
   contentPositions?: readonly (number | undefined)[],
+  contentIndexes?: readonly number[],
 ): UmlSource {
-  const trimmed = trimBlankLines([...contentLines]);
+  const bounds = nonBlankBounds(contentLines);
+  const trimmed = contentLines.slice(...bounds);
   const type: DiagramType = suffix === 'uml' ? detectUmlType(trimmed) : (START_SUFFIX_MAP[suffix] ?? 'unknown');
   const types = candidateTypes(suffix, type);
-  if (contentPositions === undefined) return { lines: trimmed, type, types };
   return {
     lines: trimmed,
     type,
     types,
-    linePositions: trimBlankLinePositions(contentLines, contentPositions),
+    ...(contentPositions === undefined ? {} : { linePositions: contentPositions.slice(...bounds) }),
+    ...(contentIndexes === undefined ? {} : { traceIndexes: contentIndexes.slice(...bounds) }),
   };
 }
 

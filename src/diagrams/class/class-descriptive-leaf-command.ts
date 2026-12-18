@@ -21,11 +21,11 @@ import {
   elementTail,
   optionalStereotype,
 } from '../../core/command/CommandCreateElementFull.js';
-import { refuse } from '../../core/parse-refusal.js';
+import { refuse, SYNTAX_ERROR_MESSAGE } from '../../core/parse-refusal.js';
 import { applyClassifierDecl, parseClassifierDecl } from './class-declaration-parser.js';
 import { ALL_DESCRIPTIVE_LEAF } from './class-descriptive-leaf-keywords.js';
 import type { ParseState } from './parser.js';
-import { refuseExecution } from './class-parse-state.js';
+import { currentRefusedAt, refuseExecution } from './class-parse-state.js';
 
 interface Command {
   pattern: RegExp;
@@ -90,31 +90,6 @@ function isContainerOpener(line: string): boolean {
 /** `mix_` = Mode.WITH_MIX_PREFIX, registered UNGATED on line 134. */
 const MIX_PREFIX = /^\s*mix_/i;
 
-/**
- * Native class-diagram constructs. Upstream's `ClassDiagramFactory` only owns
- * a block containing one of these, and `CommandCreateElementFull2`'s
- * `allowmixing` gate is only reachable once that factory owns the block.
- */
-const NATIVE_CLASS_KINDS: ReadonlySet<string> = new Set(['class', 'abstract', 'interface', 'enum', 'annotation']);
-
-/**
- * Promote a recorded gate violation to a diagram error, at end of parse.
- *
- * The native-construct condition is load-bearing, not defensive: this port's
- * dispatcher is more eager than upstream's factory selection, so a C4 diagram
- * — macro-expanded descriptive leaves with no class construct anywhere —
- * arrives at the class engine, where upstream would have routed it to
- * `DescriptionDiagramFactory` and never gated it. Conditioning on the same
- * signal upstream's factory turns on keeps those rendering while still
- * refusing a genuine class+leaf mix.
- */
-export function adjudicateAllowMixing(state: ParseState): void {
-  if (!state.gatedLeafSeen) return;
-  if (!state.ast.classifiers.some((c) => NATIVE_CLASS_KINDS.has(c.kind))) return;
-  (state.ast.errors ??= []).push(ALLOW_MIXING_ERROR);
-  state.ast.errorLine = state.gatedLeafLine;
-}
-
 function executeDescriptiveLeaf(state: ParseState, match: RegExpExecArray): void {
   const line = match.input;
   // `CommandCreateElementFull2#executeArg`:
@@ -151,8 +126,8 @@ function executeDescriptiveLeaf(state: ParseState, match: RegExpExecArray): void
  */
 function refuseStateBody(state: ParseState, decl: { kind: string; opensBody: boolean }): boolean {
   if (decl.kind !== 'state' || !decl.opensBody) return false;
-  const at = state.currentLine ?? 0;
-  state.executionRefusal = refuse('syntax', at, at, 'Syntax Error?');
+  const at = currentRefusedAt(state, 'syntax');
+  state.executionRefusal = refuse('syntax', at, at.line, SYNTAX_ERROR_MESSAGE);
   return true;
 }
 

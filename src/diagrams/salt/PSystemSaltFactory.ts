@@ -1,7 +1,7 @@
 import { matchAnnotationCommand } from '../../core/annotations/index.js';
 import { isAssumeTransparent } from '../../core/assume-transparent.js';
 import type { UmlSource } from '../../core/block-extractor.js';
-import { refuse, type ParseRefusal } from '../../core/parse-refusal.js';
+import { finalRefusedAt, refuse, refusedAt, type ParseRefusal } from '../../core/parse-refusal.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
 import { matchSpriteCommand } from '../../core/sprite-commands.js';
 import { buildMindmapStyleBuilder } from '../../core/style/mindmap-style-builder.js';
@@ -75,12 +75,6 @@ function dispatchCommonCommand(diagram: PSystemSalt, lines: readonly string[], i
   return matchAnnotationCommand(lines, i, diagram.annotations)?.consumed ?? null;
 }
 
-/** The document line a refusal at interior index `i` names (see
- *  `MindMapDiagramFactory.ts#refusalLineOf`). */
-function refusalLineOf(source: UmlSource, i: number): number {
-  return source.linePositions?.[i] ?? i;
-}
-
 /** `PSystemCommandFactory#createSystem`'s loop over the source lines. */
 function executeCommands(diagram: PSystemSalt, source: UmlSource): ParseRefusal | null {
   const lines = source.lines;
@@ -93,7 +87,7 @@ function executeCommands(diagram: PSystemSalt, source: UmlSource): ParseRefusal 
     }
     const match = COMMAND_ANYTHING_PATTERN.exec(lines[i]!);
     const result = executeArg(diagram, match![1]!);
-    if (!result.isOk()) return refuse('execution', refusalLineOf(source, i), i, result.getError());
+    if (!result.isOk()) return refuse('execution', refusedAt(source, i), i, result.getError());
     i++;
   }
   return null;
@@ -144,6 +138,6 @@ export function createSaltDiagram(source: UmlSource): PSystemSalt | ParseRefusal
   const refusal = executeCommands(diagram, source);
   if (refusal !== null) return refusal;
   const err = diagram.checkFinalError();
-  if (err !== undefined) return refuse('final', refusalLineOf(source, 0), 0, err);
+  if (err !== undefined) return refuse('final', finalRefusedAt(source), 0, err);
   return diagram;
 }

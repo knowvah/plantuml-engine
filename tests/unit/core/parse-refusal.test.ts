@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { refuse, refusalScore, mergeRefusals, type ParseRefusal } from '../../../src/core/parse-refusal.js';
+import { NULL_SCORE, refuse, refusalScore, mergeRefusals, type ParseRefusal } from '../../../src/core/parse-refusal.js';
 
 describe('parse-refusal — refuse', () => {
   it('builds a syntax refusal with commandScore 0 by default', () => {
@@ -27,10 +27,27 @@ describe('parse-refusal — refuse', () => {
     expect(r.commandScore).toBe(42);
     expect(r.kind).toBe('execution');
   });
+
+  it('takes a refused line whole', () => {
+    const at = { line: 4, traceIndex: 3, noiseFree: true };
+    expect(refuse('execution', at, 5, 'no', 7)).toEqual({
+      refused: true,
+      kind: 'execution',
+      ...at,
+      consumed: 5,
+      message: 'no',
+      commandScore: 7,
+    });
+  });
 });
 
-describe('parse-refusal — refusalScore (D2, PSystemError.java:382-384)', () => {
-  it('is consumed * 10 + commandScore', () => {
+describe('parse-refusal — refusalScore (PSystemError.java:295-298)', () => {
+  it('is the trace size * 10 + commandScore, whatever the engine says it consumed', () => {
+    expect(refusalScore(refuse('execution', { line: 2, traceIndex: 6 }, 4, 'boom', 7))).toBe(7 * 10 + 7);
+    expect(refusalScore(refuse('syntax', { line: 2, traceIndex: 0 }, 9, 'Syntax Error?'))).toBe(10);
+  });
+
+  it('is consumed * 10 + commandScore without an index (a hand-built source)', () => {
     const r = refuse('execution', 2, 4, 'boom', 7);
     expect(refusalScore(r)).toBe(4 * 10 + 7);
   });
@@ -60,6 +77,19 @@ describe('parse-refusal — mergeRefusals (PSystemErrorUtils.mergeV2, :140-147)'
     const first = refuse('syntax', 0, 3, 'Syntax Error?');
     const second = refuse('final', 1, 3, 'final error');
     expect(mergeRefusals([first, second])).toBe(first);
+  });
+
+  it('gives two engines that refuse one line to the first of them', () => {
+    const at = { line: 1, traceIndex: 4 };
+    const first = refuse('syntax', at, 1, 'Syntax Error?');
+    const second = refuse('syntax', at, 2, 'Syntax Error?');
+    expect(mergeRefusals([first, second])).toBe(first);
+  });
+
+  it('never picks a factory that returned null over a real error (PSystemErrorUtils.java:120-121)', () => {
+    const incomplete = refuse('incomplete', 9, 9, 'no participants', NULL_SCORE);
+    const real = refuse('syntax', { line: 1, traceIndex: 1 }, 1, 'Syntax Error?');
+    expect(mergeRefusals([incomplete, real])).toBe(real);
   });
 
   it('AC4: throws on an empty array, mirroring PSystemErrorUtils.merge (:112-114)', () => {

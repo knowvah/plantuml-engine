@@ -1,0 +1,7 @@
+@startgantt
+note bottom
+foo
+end note
+[A] requires 2 days
+[B] requires 2 days
+@endgantt

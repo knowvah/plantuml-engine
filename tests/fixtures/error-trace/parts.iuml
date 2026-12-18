@@ -1,0 +1,9 @@
+A -> B : outside
+!startsub ONE
+A -> B : one
+!endsub
+!startsub TWO
+A -> B : two
+[bad
+A -> B : three
+!endsub

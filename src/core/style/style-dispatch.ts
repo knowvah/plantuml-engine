@@ -56,6 +56,9 @@ export function executeDeclarationsBefore(dispatch: StyleDispatch, position: num
       executeDeclaration(dispatch.style, declaration, dispatch.skinparam);
     } catch (e) {
       if (!(e instanceof StyleParsingException)) throw e;
+      // Code review: no trace index, here or in the engines' copies of this loop. It never reaches a block's page, because
+      // the dispatcher cuts the source at a failing sheet (`style-command.ts#styleCutOf`, `#withoutFailingSheets`).
+      // Revisit if an engine can parse a block's sheets uncut.
       return refuse('execution', 0, 0, `Error in style definition: ${e.message}`);
     }
   }

@@ -1,0 +1,9 @@
+@startuml
+' c1
+/' block
+comment '/
+A -> B : one
+
+[bad
+A -> B : six
+@enduml

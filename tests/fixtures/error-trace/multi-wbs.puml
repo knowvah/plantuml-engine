@@ -1,0 +1,7 @@
+@startwbs
+* a
+****:foo
+bar;
+* c
+* d
+@endwbs

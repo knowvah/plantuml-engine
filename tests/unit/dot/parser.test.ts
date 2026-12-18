@@ -72,6 +72,8 @@ describe('parseDot — before the header', () => {
       refused: true,
       kind: 'syntax',
       line: 1,
+      traceIndex: 1,
+      noiseFree: true,
       consumed: 1,
       message: 'Syntax Error?',
       commandScore: 0,
@@ -87,6 +89,8 @@ describe('parseDot — before the header', () => {
     expect(parseDot(src(['skinparam a b']))).toMatchObject({
       refused: true,
       line: 2,
+      traceIndex: 1,
+      noiseFree: true,
       message: 'Empty description',
     });
   });

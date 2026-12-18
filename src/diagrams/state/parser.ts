@@ -65,7 +65,14 @@ import {
 import { stateAstFromDiagram } from './state-ast-from-diagram.js';
 import { ParserPass } from '../../core/command/ParserPass.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import {
+  finalRefusedAt,
+  refuse,
+  refusedAt,
+  syntaxErrorMessageOf,
+  type ParseRefusal,
+  type RefusedLine,
+} from '../../core/parse-refusal.js';
 import { initTransitionLabels } from './state-node-style.js';
 
 /**
@@ -117,10 +124,10 @@ function handlePendingLine(
   ps: ParseState,
   raw: string,
   pass: Pass,
-  at: { line: string; position: number; origLine: number },
+  at: { line: string; refused: RefusedLine; origLine: number },
 ): boolean | ParseRefusal {
-  if (handlePendingNoteLine(ps, at.line, raw, pass)) return executionRefusal(ps, at.position, at.origLine) ?? true;
-  return handlePendingJsonLine(ps, at.line, pass, { position: at.position, origLine: at.origLine });
+  if (handlePendingNoteLine(ps, at.line, raw, pass)) return executionRefusal(ps, at.refused, at.origLine) ?? true;
+  return handlePendingJsonLine(ps, at.line, pass, at);
 }
 
 /**
@@ -132,11 +139,11 @@ function handlePendingJsonLine(
   ps: ParseState,
   line: string,
   pass: Pass,
-  at: { readonly position: number; readonly origLine: number },
+  at: { readonly refused: RefusedLine; readonly origLine: number },
 ): boolean | ParseRefusal {
   const step = stepPendingJson(ps, line, pass);
   if (typeof step === 'boolean') return step;
-  return refuse('execution', at.position, at.origLine + 1, step.message, step.score);
+  return refuse('execution', at.refused, at.origLine + 1, step.message, step.score);
 }
 
 /** Dispatch a line to the first matching command, then apply it only if
@@ -165,7 +172,7 @@ function dispatchCommand(
   line: string,
   pass: Pass,
   origLine: number,
-  position: number = origLine,
+  refused: RefusedLine,
 ): boolean | ParseRefusal {
   for (const cmd of COMMANDS) {
     const match = cmd.pattern.exec(line);
@@ -173,7 +180,7 @@ function dispatchCommand(
     if (cmd.confirm !== undefined && !cmd.confirm(match)) continue;
     if (cmd.passes.includes(pass)) {
       executeCommand(ps, cmd, match, pass);
-      const refusal = executionRefusal(ps, position, origLine);
+      const refusal = executionRefusal(ps, refused, origLine);
       if (refusal !== undefined) return refusal;
     }
     return true;
@@ -182,12 +189,12 @@ function dispatchCommand(
 }
 
 /** The refusal for an `execute` that set `ps.executionError` (cleared here), else `undefined`. */
-function executionRefusal(ps: ParseState, position: number, origLine: number): ParseRefusal | undefined {
+function executionRefusal(ps: ParseState, refused: RefusedLine, origLine: number): ParseRefusal | undefined {
   if (ps.executionError === undefined) return undefined;
   const message = ps.executionError;
   ps.executionError = undefined;
-  // stdd T5b: the document position for the page, the block index for `consumed`.
-  return refuse('execution', position, origLine + 1, message, ps.executionErrorScore);
+  // stdd T5b: the line's place for the page, the block index for `consumed`.
+  return refuse('execution', refused, origLine + 1, message, ps.executionErrorScore);
 }
 
 /**
@@ -243,19 +250,19 @@ function annotationView(
  * refusal to return. Split out of `runPass` to stay under the complexity
  * hook's 30-NLOC cap.
  */
-/** stdd T5b: the fallback matchers' targets plus the line's DOCUMENT position (`UmlSource.linePositions`), the
- *  frame `errorSvg` highlights in (`PSystemError.java:239` prints the `StringLocated`'s own location). */
+/** stdd T5b: the fallback matchers' targets plus the line's place in the block's source, which the error page prints
+ *  (`PSystemError.java:191-202,267-271` prints the `StringLocated`'s own location). */
 interface FallbackCtx {
   readonly annotationTarget: DiagramAnnotations;
   readonly spriteTarget: SpriteRegistry;
-  readonly position: number;
+  readonly refused: RefusedLine;
 }
 
 function fallbackOrRefuse(
   lines: readonly string[],
   origIndex: readonly number[],
   i: number,
-  { annotationTarget, spriteTarget, position }: FallbackCtx,
+  { annotationTarget, spriteTarget, refused }: FallbackCtx,
 ): number | ParseRefusal {
   const annotationMatch = matchAnnotationCommand(lines, i, annotationTarget);
   if (annotationMatch !== null) return annotationMatch.consumed - 1;
@@ -272,9 +279,9 @@ function fallbackOrRefuse(
   // `it.getTrace()` is read) advances the trace past the offending line
   // itself, so `trace.size()` includes it, not just the lines before it.
   // @see ~/git/plantuml/.../command/PSystemCommandFactory.java:169-175
-  // stdd T5b: `line` is the document position (the block starts after `@startuml`), `consumed` block-relative.
+  // stdd T5b: `refused` is the line's place in the whole source, `consumed` block-relative.
   const offending = origIndex[i]!;
-  return refuse('syntax', position, offending + 1, syntaxErrorMessageOf(lines[i]!));
+  return refuse('syntax', refused, offending + 1, syntaxErrorMessageOf(lines[i]!));
 }
 
 /** `runPass`'s walk-position reset: `pendingNote`/`pendingJson` never leak from one pass's walk into the next's, and
@@ -284,11 +291,6 @@ function resetWalk(ps: ParseState, pass: Pass): void {
   ps.pendingJson = null;
   ps.lastEntity = null;
   ps.diagram.startingPass(PARSER_PASS[pass]);
-}
-
-/** Line `origLine`'s document position (`UmlSource.linePositions`); a hand-built source reads its index. */
-function linePositionOf(block: UmlSource, origLine: number): number {
-  return block.linePositions?.[origLine] ?? origLine;
 }
 
 /** This port's pass names to upstream's `ParserPass`. */
@@ -364,26 +366,26 @@ function runPass(ps: ParseState, block: UmlSource, pass: Pass, dispatch?: StyleD
   let opener: NoteOpener | undefined;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    const styleRefusal = dispatch && executeDeclarationsBefore(dispatch, linePositionOf(block, origIndex[i]!));
+    const refused = refusedAt(block, origIndex[i]!);
+    const styleRefusal = dispatch && executeDeclarationsBefore(dispatch, refused.line);
     if (styleRefusal) return styleRefusal;
     const embedLast = stepNoteLine(ps, block, { lines, origIndex }, i);
     if (embedLast !== undefined) {
       i = embedLast;
       continue;
     }
-    const position = linePositionOf(block, origIndex[i]!);
-    const at = { line, position, origLine: origIndex[i]! };
+    const at = { line, refused, origLine: origIndex[i]! };
     const pending = handlePendingLine(ps, block.lines[at.origLine]!, pass, at);
     if (pending === true) continue;
     if (pending !== false) return pending;
-    const dispatched = dispatchCommand(ps, line, pass, origIndex[i]!, position);
-    opener = noteOpenerAfter(ps, opener, position, origIndex[i]!);
+    const dispatched = dispatchCommand(ps, line, pass, at.origLine, refused);
+    opener = noteOpenerAfter(ps, opener, refused, at.origLine);
     if (dispatched === true) continue;
     if (dispatched !== false) return dispatched;
     const result = fallbackOrRefuse(annotationView(lines, origIndex, block.lines, i), origIndex, i, {
       annotationTarget,
       spriteTarget,
-      position,
+      refused,
     });
     if (typeof result !== 'number') return result;
     i += result;
@@ -483,14 +485,11 @@ export function parseState(block: UmlSource, options?: ParseOptions): StateDiagr
   // Upstream's fourth refusal point, `finalizeDiagram`'s `checkFinalError`
   // call (`PSystemCommandFactory.java:150-153`) -- a whole-diagram validity
   // check over the now-finished tree (T8; see state-check-final.ts for the
-  // full mechanism and its documented conservative limitation). `consumed`
-  // is `1`: upstream's `it` is reset to a fresh iterator at every pass
-  // boundary (`createSystem`'s `it = source.iterator2(); it.next();` reset
-  // dance, `PSystemCommandFactory.java:131-133`), so by the time
-  // `finalizeDiagram` reads `it.getTrace()` its size is always exactly 1,
-  // regardless of source length or pass count -- not an invented value.
+  // full mechanism and its documented conservative limitation). The pass
+  // loop has reset the iterator, so the trace is the start line and the one
+  // after it (`finalRefusedAt`), whatever the source's length.
   const finalError = ps.diagram.checkFinalError();
-  if (finalError !== undefined) return refuse('final', 0, 1, finalError);
+  if (finalError !== undefined) return refuse('final', finalRefusedAt(block), 1, finalError);
 
   return ast;
 }

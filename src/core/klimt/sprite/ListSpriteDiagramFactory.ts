@@ -22,7 +22,7 @@ import type { SyncPlugin } from '../../dispatcher.js';
 import { internalEmojiStoreFrom, type InternalEmojiStore } from '../../internal-emoji-store.js';
 import { internalSpriteStoreFrom, type InternalSpriteStore } from '../../internal-sprite-store.js';
 import type { StringMeasurer } from '../../measurer.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../parse-refusal.js';
+import { refuse, refusedAt, syntaxErrorMessageOf, type ParseRefusal } from '../../parse-refusal.js';
 import { Pragma } from '../../skin/Pragma.js';
 import { createSpriteRegistry } from '../../sprite-registry.js';
 import { isEndDirective, isStartDirective } from '../../tim/StartUtils.js';
@@ -175,11 +175,10 @@ function executeCommands(
       continue;
     }
     const outcome = getCandidate(commands, { diagram, lines, index: i, location: locationOf(source, i) });
-    if (outcome === undefined)
-      return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+    if (outcome === undefined) return refuse('syntax', refusedAt(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
     if (!outcome.result.isOk()) {
-      const { result } = outcome;
-      return refuse('execution', refusalLineOf(source, i), outcome.nextIndex, result.getError(), result.getScore());
+      const { result, nextIndex } = outcome;
+      return refuse('execution', refusedAt(source, i, nextIndex - 1), nextIndex, result.getError(), result.getScore());
     }
     i = outcome.nextIndex;
   }

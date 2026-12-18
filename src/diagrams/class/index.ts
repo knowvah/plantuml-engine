@@ -18,6 +18,7 @@ import { layoutClassElk } from './class-elk-layout.js';
 import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../core/elk/layout-services.js';
 import { withClassWarningBanner, withSkinParamWarnings } from './class-warnings.js';
 import { DiagramRefusal } from '../../core/error/error-diagrams.js';
+import type { RefusedLine } from '../../core/parse-refusal.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 
 // ---------------------------------------------------------------------------
@@ -32,12 +33,12 @@ import type { RenderFragment } from '../../core/dispatcher.js';
  * own doc comment (below) for the upstream mechanism this mirrors.
  */
 function throwIfRefused(geo: ClassGeometry): void {
-  const { errors, errorLine } = geo as ClassGeometry & {
+  const { errors, errorAt } = geo as ClassGeometry & {
     errors?: readonly string[];
-    errorLine?: number;
+    errorAt?: RefusedLine;
   };
   if (errors !== undefined && errors.length > 0) {
-    throw new DiagramRefusal(errors.join('; '), errorLine, 'class');
+    throw new DiagramRefusal(errors.join('; '), errorAt, 'class');
   }
 }
 
@@ -102,7 +103,7 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
         : layoutClass(ast, theme, measurer);
     const errors = ast.errors ?? [];
     const spritesField = ast.sprites !== undefined ? { sprites: ast.sprites } : {};
-    const errorsField = errors.length > 0 ? { errors, errorLine: ast.errorLine } : {};
+    const errorsField = errors.length > 0 ? { errors, errorAt: ast.errorAt } : {};
     const warningsField = ast.warnings !== undefined ? { warnings: ast.warnings } : {};
     return { ...geo, measurer, ...spritesField, ...errorsField, ...warningsField };
   },
@@ -114,7 +115,7 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
     // `CommandExecutionResult.error(...)` and builds a `PSystemError` at the
     // TOP level, which renders the full welcome-plus-source-listing page.
     // `renderSync`/`render` already do exactly that in their own `catch` --
-    // `errorSvg(source, err, options)` -- and they are the only place with the
+    // `blockErrorSvg(block, err, options)` -- and they are the only place with the
     // source text and options that page needs, which `render(geo, theme)` has
     // no access to.
     //

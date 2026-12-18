@@ -8,7 +8,13 @@ import { matchAnnotationCommand } from '../../core/annotations/index.js';
 import { isAssumeTransparent } from '../../core/assume-transparent.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import {
+  finalRefusedAt,
+  refuse,
+  refusedAt,
+  syntaxErrorMessageOf,
+  type ParseRefusal,
+} from '../../core/parse-refusal.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import { matchSpriteCommand } from '../../core/sprite-commands.js';
@@ -230,11 +236,6 @@ function positionOf(source: UmlSource, i: number): number {
   return source.linePositions[i] ?? -1;
 }
 
-/** The DOCUMENT-relative line a refusal at interior index `i` names. */
-function refusalLineOf(source: UmlSource, i: number): number {
-  return source.linePositions?.[i] ?? i;
-}
-
 /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
 function addSkinParamWarnings(diagram: PacketDiagram, skinparam: ReadonlyMap<string, string>): void {
   for (const [name, value] of skinparam) {
@@ -262,10 +263,10 @@ function executeCommands(diagram: PacketDiagram, source: UmlSource, dispatch: St
     }
 
     const outcome = dispatchCommonCommand(diagram, lines, i) ?? dispatchPacketLine(diagram, lines[i]!, i);
-    if (outcome === null) return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+    if (outcome === null) return refuse('syntax', refusedAt(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
     if (!outcome.result.isOk()) {
       const { result, nextIndex } = outcome;
-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
+      return refuse('execution', refusedAt(source, i, nextIndex - 1), nextIndex, result.getError(), result.getScore());
     }
     i = outcome.nextIndex;
   }
@@ -275,14 +276,14 @@ function executeCommands(diagram: PacketDiagram, source: UmlSource, dispatch: St
 /**
  * `PSystemCommandFactory#finalizeDiagram`'s `checkFinalError` step, as
  * `GanttDiagramFactory.ts#finalRefusal` ports it: a message is an execution
- * error at the first body line. Packet's is always null, but it runs
+ * error at the line after the start line. Packet's is always null, but it runs
  * `build()`, whose Java `int` arithmetic can throw (the crash path).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:145-153
  */
 function finalRefusal(diagram: PacketDiagram, source: UmlSource): ParseRefusal | null {
   const message = diagram.checkFinalError();
   if (message === undefined) return null;
-  return refuse('final', refusalLineOf(source, 0), 0, message);
+  return refuse('final', finalRefusedAt(source), 0, message);
 }
 
 /**

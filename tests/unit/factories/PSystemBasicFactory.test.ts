@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { createSystem, EMPTY_DESCRIPTION, SYNTAX_ERROR } from '../../../src/core/command/PSystemBasicFactory.js';
+import { createSystem, EMPTY_DESCRIPTION, upstreamRefusedAt } from '../../../src/core/command/PSystemBasicFactory.js';
+import { SYNTAX_ERROR_MESSAGE } from '../../../src/core/parse-refusal.js';
 import type { BasicFactory } from '../../../src/core/command/PSystemBasicFactory.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 
@@ -32,6 +33,8 @@ describe('PSystemBasicFactory#createSystem', () => {
       refused: true,
       kind: 'syntax',
       line: 1,
+      traceIndex: 1,
+      noiseFree: true,
       consumed: 1,
       message: EMPTY_DESCRIPTION,
       commandScore: 0,
@@ -40,7 +43,7 @@ describe('PSystemBasicFactory#createSystem', () => {
 
   it('counts lines after removeInitialNoise: blank and skinparam lines are dropped first', () => {
     const r = run(['@startmath', '', 'skinparam x y', '@endmath']);
-    expect(r).toMatchObject({ refused: true, message: EMPTY_DESCRIPTION, line: 3 });
+    expect(r).toMatchObject({ refused: true, message: EMPTY_DESCRIPTION, line: 3, traceIndex: 1 });
   });
 
   it('builds the diagram for an empty @startdef (cov-def-empty: isStartDef)', () => {
@@ -67,8 +70,10 @@ describe('PSystemBasicFactory#createSystem', () => {
       refused: true,
       kind: 'syntax',
       line: 2,
+      traceIndex: 2,
+      noiseFree: true,
       consumed: 2,
-      message: SYNTAX_ERROR,
+      message: SYNTAX_ERROR_MESSAGE,
       commandScore: 0,
     });
   });
@@ -84,6 +89,13 @@ describe('PSystemBasicFactory#createSystem', () => {
       refused: true,
       message: EMPTY_DESCRIPTION,
     });
+  });
+
+  it('gives a hand-built source no trace index, so `consumed` ranks its refusal', () => {
+    const src: UmlSource = { lines: ['a', 'bad'], type: 'unknown' };
+    const all = ['@startunknown', 'a', 'bad', '@endunknown'];
+    expect(upstreamRefusedAt(src, all, 2)).toEqual({ line: 2, traceIndex: undefined });
+    expect(upstreamRefusedAt({ ...src, seedSourceLines: all }, all, 2)).toEqual({ line: 2, traceIndex: 2 });
   });
 
   it('maps a refusal line through linePositions to the document line', () => {

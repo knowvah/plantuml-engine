@@ -12,7 +12,7 @@
  * What stays here (and NOT in `TContext`, because none of it is a TIM concept
  * upstream): the `<style>` block collector, the `skinparam` line/block
  * collector, and `Jaws.mutateExpands1`'s `BLOCK_E1_BREAKLINE` split
- * (`BlockUml.java:153`). See `resultOf` below.
+ * (`BlockUml.java:157`). See `resultOf` below.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java
  */
@@ -20,9 +20,7 @@
 import type { IncludeStore } from './tim/IncludeStore.js';
 import type { TWarning } from './tim/TFunction.js';
 import { readLines } from './tim/ReadLineReader.js';
-import { foldStdlibSprites } from './tim/stdlib-sprite-compile.js';
 import { StringLocated } from './tim/StringLocated.js';
-import type { LineLocation } from './tim/LineLocation.js';
 import { TContext } from './tim/TContext.js';
 import type { Clock } from './clock.js';
 import { createDefaultTimEnvironment } from './tim/builtin/TimEnvironment.js';
@@ -30,14 +28,17 @@ import type { TimEnvironment, TimRandomSource } from './tim/builtin/TimEnvironme
 import { TMemoryGlobal } from './tim/TMemoryGlobal.js';
 import { TValue } from './tim/expression/TValue.js';
 import { TVariableScope } from './tim/TVariableScope.js';
-import { collectStylesAndSkinparams } from './preprocessor-collector.js';
+import { documentPositions } from './document-positions.js';
+import { collectStylesAndSkinparams, type DataLine, type StyleTrace } from './preprocessor-collector.js';
 import { stdlibJsonEnvironment } from './preprocessor-environment.js';
-import { failureDataOf, markLastLine, messageOf, mutateExpands1 } from './preprocessor-failure.js';
+import { failureDataOf, markLastLine, messageOf } from './preprocessor-failure.js';
+import { mutateExpands1, umlSourceLines } from './uml-source-lines.js';
 
-/** One `skin <name>` line: its argument and document position. */
+/** One `skin <name>` line: its argument, its document position and its index in {@link InterpretedResult.sourceLines}. */
 export interface SkinDirective {
   readonly name: string;
   readonly position: number | undefined;
+  readonly traceIndex?: number | undefined;
 }
 
 export interface PreprocessorResult {
@@ -111,15 +112,8 @@ export interface PreprocessorResult {
    * on a hand-built result.
    */
   readonly styleLinePositions?: readonly (readonly (number | undefined)[] | undefined)[];
-  /**
-   * cdd3-T27: upstream's `BlockUml#data` before `Jaws.mutateExpands1` -- the
-   * TIM result list with the lines the collector consumed kept in place,
-   * substituted, un-trimmed, and a stdlib sprite compiled to the one line the
-   * jar's stdlib holds it as (`tim/stdlib-sprite-compile.ts`). Only
-   * `UmlSource#seed()` reads it (`uml-source-lines.ts`). Absent on a hand-built
-   * result.
-   */
-  readonly dataLines?: readonly string[];
+  /** Parallel to {@link styles}: where each sheet's command stands in {@link InterpretedResult.sourceLines}. */
+  readonly styleTraces?: readonly StyleTrace[];
   /**
    * cdd4-T7b: where each `skinparam` key's last assignment and each `<style>`
    * block ({@link styles}, parallel) fell on ONE declaration counter -- see
@@ -158,6 +152,19 @@ export interface PreprocessorResult {
    * result.
    */
   readonly warnings?: readonly TWarning[];
+}
+
+/** What the interpreter itself returns: {@link PreprocessorResult} plus the list it was read off. */
+export interface InterpretedResult extends PreprocessorResult {
+  /**
+   * Upstream's `UmlSource#source` (`uml-source-lines.ts`): the TIM result list
+   * with the lines the collector consumed kept in place, substituted,
+   * un-trimmed, each with its location, and a stdlib sprite compiled to the one
+   * line the jar's stdlib holds it as.
+   */
+  readonly sourceLines: readonly StringLocated[];
+  /** Parallel to {@link lines}: the index in {@link sourceLines} of the line that holds it. */
+  readonly traceIndexes: readonly number[];
 }
 
 /** See {@link PreprocessorResult.skinparamAssignments}. */
@@ -227,8 +234,8 @@ export interface PreprocessOptions {
  *
  * `Jaws.BLOCK_E1_NEWLINE` (from `%n()` / `%newline()`, and from
  * `TContext#extractFromResultList`'s `%retrieve_procedure` capture) is left IN
- * the line: upstream splits only at `BLOCK_E1_BREAKLINE` (`mutateExpands1`
- * below, `Jaws.java:65-120`) and decodes `BLOCK_E1_NEWLINE` later, in the
+ * the line: upstream splits only at `BLOCK_E1_BREAKLINE` (`mutateExpands1`,
+ * `Jaws.java:65-120`) and decodes `BLOCK_E1_NEWLINE` later, in the
  * display layer (`Display#getWithNewlines`, `Display.java:316-341` ->
  * `DisplayNewlines.ts#parseWithNewlines`). Splitting it here turned a captured
  * class body inside a `note` into loose top-level lines (roputo-88-fuxo199).
@@ -252,14 +259,12 @@ export interface PreprocessOptions {
  * `BodierLikeClassOrObject.java:114-172`). Dropping them here silently
  * deleted note/body lines before any parser ran (vivifa-42-mire839).
  */
-function flatten(resultList: readonly StringLocated[]): { lines: string[]; positions: (number | undefined)[] } {
-  const lines: string[] = [];
-  const positions: (number | undefined)[] = [];
-  for (const located of resultList) {
-    lines.push(located.getString());
-    positions.push(located.getLocation()?.getPosition());
-  }
-  return { lines, positions };
+function flatten(kept: readonly DataLine[]): Pick<InterpretedResult, 'lines' | 'linePositions' | 'traceIndexes'> {
+  return {
+    lines: kept.map(({ line }) => line.getString()),
+    linePositions: kept.map(({ line }) => line.getLocation()?.getPosition()),
+    traceIndexes: kept.map(({ traceIndex }) => traceIndex),
+  };
 }
 
 /**
@@ -280,7 +285,7 @@ export function preprocess(
   source: string,
   defines?: ReadonlyMap<string, string>,
   options?: PreprocessOptions,
-): PreprocessorResult {
+): InterpretedResult {
   const outcome = preprocessOrError(source, defines, options);
   if (!outcome.ok) throw outcome.failure.cause;
 
@@ -316,7 +321,7 @@ export interface PreprocessorFailure {
 }
 
 export type PreprocessOutcome =
-  | { readonly ok: true; readonly result: PreprocessorResult }
+  | { readonly ok: true; readonly result: InterpretedResult }
   | { readonly ok: false; readonly failure: PreprocessorFailure };
 
 /**
@@ -347,7 +352,16 @@ export function preprocessOrError(
   if (source === '')
     return {
       ok: true,
-      result: { lines: [], linePositions: [], theme: null, styles: [], stylePositions: [], skinparam: new Map() },
+      result: {
+        lines: [],
+        linePositions: [],
+        theme: null,
+        styles: [],
+        stylePositions: [],
+        skinparam: new Map(),
+        sourceLines: [],
+        traceIndexes: [],
+      },
     };
 
   return preprocessLinesOrError(readLines(source), defines, options);
@@ -438,52 +452,27 @@ export function preprocessLinesOrError(
  * (`puml-theme-aws-orange.puml:158-166`) never emitted its entries, and a
  * mid-line call's `pendingAdd` prefix (`:645`) leaked into the diagram body.
  */
-function resultOf(context: TContext): PreprocessorResult {
+function resultOf(context: TContext): InterpretedResult {
   const data = mutateExpands1(context.getResultList());
   const positions = documentPositions(data);
-  const { collector, kept } = collectStylesAndSkinparams(data, positions);
-  const flattened = flatten(kept);
+  const source = umlSourceLines(context.getResultList());
+  const { collector, kept } = collectStylesAndSkinparams(
+    data.map((line, i) => ({ line, position: positions[i], traceIndex: source.indexes[i]! })),
+  );
   return {
-    lines: flattened.lines,
-    linePositions: flattened.positions,
-    dataLines: foldStdlibSprites(context.getResultList()),
+    ...flatten(kept),
+    sourceLines: source.lines,
     theme: context.getThemeName() ?? null,
     skin: collector.skin,
     skinDirectives: collector.skinDirectives,
     styles: collector.styles,
     stylePositions: collector.stylePositions,
     styleLinePositions: collector.styleLinePositions,
+    styleTraces: collector.styleTraces,
     skinparam: collector.skinparam,
     declarationOrder: { skinparam: collector.skinparamOrder, styles: collector.styleOrder },
     skinparamAssignments: collector.skinparamAssignments,
     options: new Map(context.getPreprocessingArtifact().getOptions()),
     warnings: [...context.getPreprocessingArtifact().getWarnings()],
   };
-}
-
-/** The root of a line's location chain: an included line's `!include` line. */
-function rootLocation(line: StringLocated): LineLocation | undefined {
-  let location = line.getLocation();
-  while (location?.getParent() !== undefined) location = location.getParent();
-  return location;
-}
-
-/**
- * Each result line's place in the DOCUMENT (the block's own lines, which the
- * first line -- `@start...` -- belongs to): its own position; an included
- * line's `!include` position (the root of its chain); and for lines that have
- * no document root, the last document position before them. Those are a
- * `!theme`'s (`ThemeUtils` reads a theme parentless, `ThemeUtils.java:180-241`),
- * and those of an included block or stdlib file (`DiagramDetector.java`). That
- * is the directive's place in execution order, which is what a `<style>`
- * block's `stylePositions` entry is compared against (G2 N39).
- */
-function documentPositions(lines: readonly StringLocated[]): (number | undefined)[] {
-  const document = lines[0] === undefined ? undefined : rootLocation(lines[0])?.getDescription();
-  let last: number | undefined;
-  return lines.map((line) => {
-    const root = rootLocation(line);
-    if (root !== undefined && root.getDescription() === document) last = root.getPosition();
-    return last;
-  });
 }

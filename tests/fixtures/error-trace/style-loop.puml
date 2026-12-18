@@ -1,0 +1,14 @@
+@startuml
+A -> B : zero
+<style>
+root {
+!$i = 0
+!while $i < 2
+  LineThickness abc
+  FontSize 12
+!$i = $i + 1
+!endwhile
+}
+</style>
+A -> B : last
+@enduml

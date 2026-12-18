@@ -21,7 +21,7 @@ import { ParserPass } from '../../core/command/ParserPass.js';
 import type { SingleLineCommand2 } from '../../core/command/SingleLineCommand2.js';
 import { DEFAULT_CLOCK } from '../../core/clock.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import { refuse, refusedAt, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../core/sprite-registry.js';
 import { LineLocationImpl } from '../../core/tim/LineLocationImpl.js';
@@ -249,11 +249,11 @@ function executeCommands(
     const outcome = getCandidate(commands, { diagram, source, lines, index: i, location: locationOf(source, i) });
     // `getSyntaxErrorMessage`: "Syntax Error?", or the unclosed-`<style>` wording (PSystemCommandFactory.java:206).
     if (outcome === undefined) {
-      return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+      return refuse('syntax', refusedAt(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
     }
     const { result, nextIndex } = outcome;
     if (!result.isOk()) {
-      return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
+      return refuse('execution', refusedAt(source, i, nextIndex - 1), nextIndex, result.getError(), result.getScore());
     }
     i = nextIndex;
   }

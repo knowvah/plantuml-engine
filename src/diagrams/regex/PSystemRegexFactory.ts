@@ -16,7 +16,7 @@ import { CommandExecutionResult } from '../../core/command/CommandExecutionResul
 import { ParserPass } from '../../core/command/ParserPass.js';
 import type { SingleLineCommand2 } from '../../core/command/SingleLineCommand2.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import { refuse, refusedAt, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../core/sprite-registry.js';
 import { LineLocationImpl } from '../../core/tim/LineLocationImpl.js';
@@ -147,7 +147,7 @@ function executionRefusal(
   nextIndex: number,
   result: CommandExecutionResult,
 ): ParseRefusal {
-  return refuse('execution', refusalLineOf(source, i), nextIndex, result.getError(), result.getScore());
+  return refuse('execution', refusedAt(source, i, nextIndex - 1), nextIndex, result.getError(), result.getScore());
 }
 
 /**
@@ -170,8 +170,7 @@ function executeCommands(
       continue;
     }
     const outcome = getCandidate(commands, { diagram, source, lines, index: i, location: locationOf(source, i) });
-    if (outcome === undefined)
-      return refuse('syntax', refusalLineOf(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
+    if (outcome === undefined) return refuse('syntax', refusedAt(source, i), i + 1, syntaxErrorMessageOf(lines[i]!));
     if (!outcome.result.isOk()) return executionRefusal(source, i, outcome.nextIndex, outcome.result);
     i = outcome.nextIndex;
   }

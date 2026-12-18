@@ -70,7 +70,13 @@ export const NOTE_TARGET = '(\\w+(?:\\.\\w+)*|"[^"]+")';
  *  - `link`: `note [pos] on|of link` — attaches to the last transition
  *    parsed in the scope open when the note started.
  */
-export type PendingNote =
+export type PendingNote = PendingNoteShape & {
+  /** The command's error, found by the opener on the pass the command runs in; it is reported at the closer, where a
+   *  multi-line command executes (`PSystemCommandFactory.java:218-227`). */
+  error?: string;
+};
+
+type PendingNoteShape =
   | {
       kind: 'attached';
       target: string | undefined;
@@ -161,6 +167,27 @@ export function addFreestandingNote(
   return id;
 }
 
+/** {@link finalizePendingNote} for an attached note. */
+function finalizeAttachedNote(
+  ps: ParseState,
+  note: Extract<PendingNote, { kind: 'attached' }>,
+  scopeId: string,
+  text: string,
+): string | undefined {
+  if (note.host === undefined || note.target === undefined) return undefined;
+  // `lines.subExtract(1, 1).expandsNewline(false).removeEmptyColumns().toDisplay()` (`CommandFactoryNoteOnEntity.java:251-253`).
+  const display = BlocLines.fromArray(note.textLines).removeEmptyColumns().toDisplay();
+  if (addKermorGroupNote(ps, note.host, note.position, display, note.color)) return undefined;
+  const id = addNote(ps.ast, note.position, note.target, text, {
+    implicitTarget: note.implicitTarget,
+    scopeId,
+    ...(note.color !== undefined ? { color: note.color } : {}),
+    ...(note.url !== undefined ? { url: note.url } : {}),
+  });
+  createAttachedNote(ps, note.host, ps.ast.notes!.at(-1)!, note.position);
+  return id;
+}
+
 /**
  * Finalizes a multi-line note at its closer, on the note kind's own pass: an attached note becomes its NOTE leaf and
  * link on its host (`createAttachedNote`), a free note its NOTE leaf (`createFreeNote`), a link note goes on
@@ -169,20 +196,13 @@ export function addFreestandingNote(
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:298-301
  */
 export function finalizePendingNote(ps: ParseState, note: PendingNote, scopeId: string): string | undefined {
+  if (note.error !== undefined) {
+    ps.executionError = note.error;
+    return undefined;
+  }
   const text = removeEmptyColumns(note.textLines).join('\n');
   if (note.kind === 'attached') {
-    if (note.host === undefined || note.target === undefined) return undefined;
-    // `lines.subExtract(1, 1).expandsNewline(false).removeEmptyColumns().toDisplay()` (`CommandFactoryNoteOnEntity.java:251-253`).
-    const display = BlocLines.fromArray(note.textLines).removeEmptyColumns().toDisplay();
-    if (addKermorGroupNote(ps, note.host, note.position, display, note.color)) return undefined;
-    const id = addNote(ps.ast, note.position, note.target, text, {
-      implicitTarget: note.implicitTarget,
-      scopeId,
-      ...(note.color !== undefined ? { color: note.color } : {}),
-      ...(note.url !== undefined ? { url: note.url } : {}),
-    });
-    createAttachedNote(ps, note.host, ps.ast.notes!.at(-1)!, note.position);
-    return id;
+    return finalizeAttachedNote(ps, note, scopeId, text);
   }
   if (note.kind === 'link') {
     const t = lastLinkTransition(ps);

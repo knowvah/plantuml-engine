@@ -9,7 +9,13 @@ import { matchAnnotationCommand } from '../../core/annotations/index.js';
 import { isAssumeTransparent } from '../../core/assume-transparent.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import {
+  finalRefusedAt,
+  refuse,
+  refusedAt,
+  syntaxErrorMessageOf,
+  type ParseRefusal,
+} from '../../core/parse-refusal.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import { matchSpriteCommand } from '../../core/sprite-commands.js';
@@ -136,12 +142,12 @@ function dispatchItem(diagram: ChartDiagram, raw: string, i: number): DispatchOu
 
 /**
  * `finalizeDiagram`'s `checkFinalError` (a pie written as a list, e8ef39dd55c),
- * an execution error at the first body line, as the jar reports it (R22.23).
+ * an execution error at the line after the start line, as the jar reports it (R22.23).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:187-191
  */
 function finalRefusal(diagram: ChartDiagram, source: UmlSource): ParseRefusal | null {
   const message = diagram.checkFinalError();
-  return message === undefined ? null : refuse('final', refusalLineOf(source, 0), 0, message);
+  return message === undefined ? null : refuse('final', finalRefusedAt(source), 0, message);
 }
 
 /** `Integer.parseInt` on `\d+`: past `int`, Java's uncaught `NumberFormatException`, a crash. */
@@ -262,11 +268,6 @@ function positionOf(source: UmlSource, i: number): number {
   return source.linePositions[i] ?? -1;
 }
 
-/** The DOCUMENT-relative line a refusal at interior index `i` names. */
-function refusalLineOf(source: UmlSource, i: number): number {
-  return source.linePositions?.[i] ?? i;
-}
-
 /** `CommandSkinParam#executeArg`'s deprecation warnings, in source order. */
 function addSkinParamWarnings(diagram: ChartDiagram, skinparam: ReadonlyMap<string, string>): void {
   for (const [name, value] of skinparam) {
@@ -292,9 +293,11 @@ function executeCommands(diagram: ChartDiagram, source: UmlSource, dispatch: Sty
       dispatchChartLine(diagram, lines[i]!, i) ??
       dispatchCommonCommand(diagram, lines, i) ??
       dispatchItem(diagram, lines[i]!, i);
-    if (outcome === null) return refuse('syntax', refusalLineOf(source, i), i, syntaxErrorMessageOf(lines[i]!));
-    if (!outcome.result.isOk())
-      return refuse('execution', refusalLineOf(source, i), i, outcome.result.getError(), outcome.result.getScore());
+    if (outcome === null) return refuse('syntax', refusedAt(source, i), i, syntaxErrorMessageOf(lines[i]!));
+    if (!outcome.result.isOk()) {
+      const { result, nextIndex } = outcome;
+      return refuse('execution', refusedAt(source, i, nextIndex - 1), i, result.getError(), result.getScore());
+    }
     i = outcome.nextIndex;
   }
   return null;

@@ -1,0 +1,11 @@
+@startuml
+!procedure $n($who)
+note left of $who
+foo
+end note
+!endprocedure
+class A
+$n("A")
+$n("Zed")
+class B
+@enduml

@@ -1,0 +1,7 @@
+@startuml
+class A
+note left of Zed
+foo
+end note
+class B
+@enduml

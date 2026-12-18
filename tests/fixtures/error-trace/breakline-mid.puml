@@ -1,0 +1,6 @@
+@startuml
+A -> B : zero
+A -> B : a%breakline()[bad%breakline()A -> B : c
+A -> B : six
+A -> B : seven
+@enduml

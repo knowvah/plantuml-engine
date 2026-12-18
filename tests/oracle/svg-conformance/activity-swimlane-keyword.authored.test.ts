@@ -113,12 +113,10 @@ const SYNTAX_ROW: ErrorRow = { jar: SYNTAX_ERROR, ours: SYNTAX_ERROR };
 
 /** Row -> the message on each error page. */
 const ERROR: Readonly<Record<string, ErrorRow>> = {
-  // A lane after an instruction (`ActivityDiagram3.java:88-93`). The parser refuses it with the jar's message (held in
-  // `swk-swimlane-dispatch.test.ts`). Activity numbers a refusal one line lower than the jar, so with one instruction
-  // before the lane the sequence engine's refusal ties with it and owns our page.
-  late: { jar: SWIMLANE_AT_START_MESSAGE, ours: SYNTAX_ERROR },
+  // A lane after an instruction (`ActivityDiagram3.java:88-93`).
+  late: { jar: SWIMLANE_AT_START_MESSAGE, ours: SWIMLANE_AT_START_MESSAGE },
   // The colour throws before the lane is refused (`CommandSwimlane2.java:105`).
-  'late-unknown': { jar: NO_SUCH_COLOR, ours: SYNTAX_ERROR },
+  'late-unknown': { jar: NO_SUCH_COLOR, ours: NO_SUCH_COLOR },
   'name-glued': SYNTAX_ROW,
   'name-none': SYNTAX_ROW,
   'name-pipe': SYNTAX_ROW,

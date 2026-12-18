@@ -15,7 +15,7 @@ import { StringLocated } from '../../core/tim/StringLocated.js';
 import { BlocLines } from '../../core/utils/BlocLines.js';
 import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import { addOneSingleLineManageEmbedded2 } from '../../core/command/multiline-candidate.js';
-import { refuse, type ParseRefusal } from '../../core/parse-refusal.js';
+import { refuse, SYNTAX_ERROR_MESSAGE, type ParseRefusal, type RefusedLine } from '../../core/parse-refusal.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import type { ParseState } from './state-parse-state.js';
 
@@ -29,16 +29,16 @@ export function embedBlockEnd(lines: readonly string[], i: number): number | und
   return addOneSingleLineManageEmbedded2(lineAt, lines.length, i, BlocLines.create()).nextIndex;
 }
 
-/** Where the open note's command began: its document position and its index in the block. */
+/** Where the open note's command began: its place in the source and its index in the block. */
 export interface NoteOpener {
-  readonly position: number;
+  readonly refused: RefusedLine;
   readonly index: number;
 }
 
 /** `isMultilineCommandOk` ran out of lines with the note still open: `getCandidate` finds no command for its first
  *  line, so `executeFewLines` answers `Syntax Error?` there, the trace counting that line (`:169-175`). */
 export function unclosedNoteRefusal(opener: NoteOpener): ParseRefusal {
-  return refuse('syntax', opener.position, opener.index + 1, 'Syntax Error?');
+  return refuse('syntax', opener.refused, opener.index + 1, SYNTAX_ERROR_MESSAGE);
 }
 
 /** The walk's non-blank lines and each one's index in the block. */
@@ -78,10 +78,10 @@ export function stepNoteLine(ps: ParseState, block: UmlSource, walk: NoteWalkLin
 export function noteOpenerAfter(
   ps: ParseState,
   previous: NoteOpener | undefined,
-  position: number,
+  refused: RefusedLine,
   index: number,
 ): NoteOpener | undefined {
-  return ps.pendingNote === null ? previous : { position, index };
+  return ps.pendingNote === null ? previous : { refused, index };
 }
 
 /** A note still open when the walk ends never completed its multi-line command: {@link unclosedNoteRefusal}. */

@@ -9,7 +9,7 @@ import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { DiagramRegistry } from '../../../src/core/dispatcher.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { parseRefusalOf, refuse } from '../../../src/core/parse-refusal.js';
+import { parseRefusalOf, noiseFreeAt, refuse } from '../../../src/core/parse-refusal.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 import { classPlugin } from '../../../src/diagrams/class/index.js';
@@ -80,7 +80,7 @@ describe('listOpenIconicPlugin', () => {
 
   it('refuses a line it does not accept with "Syntax Error?" on that line', () => {
     const refusal = parseRefusalOf(listOpenIconicPlugin.parse(sourceOf('@startuml\nlist openiconic\n@enduml')));
-    expect(refusal).toEqual(refuse('syntax', 1, 1, 'Syntax Error?'));
+    expect(refusal).toEqual(refuse('syntax', noiseFreeAt(1, 1), 1, 'Syntax Error?'));
   });
 
   it('refuses a 4-line source with the gate refusal (score -Infinity)', () => {

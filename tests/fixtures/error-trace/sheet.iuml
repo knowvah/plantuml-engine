@@ -1,0 +1,8 @@
+A -> B : one
+<style>
+root {
+  LineThickness abc
+  FontSize 12
+}
+</style>
+A -> B : two

@@ -1,0 +1,8 @@
+@startuml
+[A]
+note left of Zed
+foo
+end note
+[B]
+[C]
+@enduml

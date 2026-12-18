@@ -12,22 +12,7 @@ import { NOTE_STEREO_CAPTURE, NOTE_COLOR, NOTE_URL, NOTE_TARGET } from './class-
 import { refuseUnknownNoteTarget } from './class-note-target.js';
 import { parseUrlBracket } from './class-url.js';
 import type { Command } from './class-command-types.js';
-import { refuseExecution } from './class-parse-state.js';
 import { addFreeNote, addNoteOn } from './class-note-entities.js';
-
-/**
- * Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:301`.
- *
- * T2 M8 (unknown-bucket-routing-repair): upstream's matching command,
- * `CommandFactoryNoteOnEntity#executeArg0`
- * (`CommandFactoryNoteOnEntity.java:293-303`), does the SAME `of`-then-
- * `lastEntity` fallback the 6b single-line note command below performs, but
- * CHECKS the result -- when there is no `of <Entity>` AND no last entity,
- * it returns `CommandExecutionResult.error("Nothing to note to")`, an
- * EXECUTION-error refusal that aborts the whole class attempt, not a
- * silent no-op that leaves an empty diagram.
- */
-const NOTHING_TO_NOTE_TO = 'Nothing to note to';
 
 /** A run of `$tag` tokens — upstream `Stereotag.pattern()` (the TAGS/TAGS1/
  *  TAGS2 note-command slots). Non-capturing form = acceptance only (attached
@@ -86,19 +71,8 @@ export const NOTE_COMMANDS: readonly Command[] = [
       'i',
     ),
     execute(state, match) {
-      // T2 M8 (unknown-bucket-routing-repair): `executeInternal`
-      // (`CommandFactoryNoteOnEntity.java:293-303`) is SHARED by the
-      // single-line (6b) and multi-line (this) forms -- the SAME "Nothing
-      // to note to" check applies here. Checked at the OPENER line rather
-      // than at `end note`/`}` (where upstream's shared executeInternal
-      // actually runs, since it needs the full accumulated body text) --
-      // this class attempt aborts either way; the exact refusal line
-      // number is not otherwise observable through the routing/refusal
-      // gates (D3), and no assigned fixture exercises this multi-line form.
-      if (match[2] === undefined && state.diagram.getLastEntity() === undefined) {
-        refuseExecution(state, NOTHING_TO_NOTE_TO);
-        return;
-      }
+      // A missing host (`CommandFactoryNoteOnEntity.java:313-323`, shared with 6b) refuses at the closer, where the
+      // block's command runs (`class-notes.ts#handlePendingNoteLine`).
       // G2 N70: NOTE_URL is now capturing (group 5) -- the brace-closer
       // shifted from match[5] to match[6]. See NOTE_URL's own doc comment.
       const url = match[5] !== undefined ? parseUrlBracket(match[5]) : undefined;
@@ -138,10 +112,6 @@ export const NOTE_COMMANDS: readonly Command[] = [
     ),
     execute(state, match) {
       const target = match[2];
-      if (target === undefined && state.diagram.getLastEntity() === undefined) {
-        refuseExecution(state, NOTHING_TO_NOTE_TO);
-        return;
-      }
       if (refuseUnknownNoteTarget(state, target, target === undefined, true)) return;
       // G2 N37: NOTE_STEREO_CAPTURE is now capturing (group 3) -- COLOR
       // shifted from match[3] to match[4].

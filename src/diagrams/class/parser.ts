@@ -38,11 +38,10 @@ import { refuse, syntaxErrorMessageOf } from '../../core/parse-refusal.js';
 // ---------------------------------------------------------------------------
 
 import type { ParseState } from './class-parse-state.js';
-import { adjudicateAllowMixing } from './class-descriptive-leaf-command.js';
 import { continueMultilineElement, tryOpenMultilineElement } from './class-multiline-element.js';
 import { beginPage, finishPage, pageDiagramFactory } from './class-page-finish.js';
 import { namespaceRecordOf } from './class-parse-entities.js';
-import { pendingBodyRecord } from './class-parse-state.js';
+import { currentRefusedAt, pendingBodyRecord } from './class-parse-state.js';
 export type { ParseState };
 
 /**
@@ -274,7 +273,7 @@ function annotationLines(lines: readonly string[], i: number): readonly string[]
  */
 function buildSyntaxRefusal(state: ParseState, loopIndex: number, text: string): ParseRefusal {
   const line = state.currentLine ?? loopIndex;
-  return refuse('syntax', line, line, syntaxErrorMessageOf(text));
+  return refuse('syntax', { ...currentRefusedAt(state, 'syntax'), line }, line, syntaxErrorMessageOf(text));
 }
 
 /**
@@ -296,7 +295,6 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
     pendingBodyId: null,
     pendingJsonLines: [],
     allowMixing: false,
-    gatedLeafSeen: false,
     pendingNote: null,
     pendingNoteTags: [],
     descriptiveContainers: new Map(),
@@ -324,7 +322,7 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
   // what makes a line eligible for the annotation fallback. This also
   // replaces the old `pendingLegend` strip (legend content now lands in
   // `state.ast.annotations.legend` instead of being discarded).
-  const merged = mergeStandaloneBraces(block.lines, block.linePositions ?? []);
+  const merged = mergeStandaloneBraces(block.lines, block.linePositions, block.traceIndexes);
   const lines = merged.lines;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
@@ -332,6 +330,7 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
     // relationship-dispatch command's `Relationship.sourceLine` stamp --
     // see `ParseState.currentLine`'s doc comment.
     state.currentLine = merged.positions[i];
+    state.currentTrace = merged.traces[i];
     // G2 N42: see `ParseState.currentRawLine`'s own doc comment.
     state.currentRawLine = merged.rawLines[i];
     if (handlePendingNoteLine(state, line)) {
@@ -438,11 +437,10 @@ function routeGroupLegend(state: ParseState, before: DisplayPositioned): void {
   annotations.legend = before;
 }
 
-/** Post-processing: the allowmixing gate, the finished page (`finishPage`), then page assembly. */
+/** Post-processing: the finished page (`finishPage`), then page assembly. */
 function finalizeParse(state: ParseState): ClassDiagramAST | ParseRefusal {
   // A refusal no line returned (`createSystem` stops at the first error, `PSystemCommandFactory.java:136-139`).
   if (state.executionRefusal !== undefined) return state.executionRefusal;
-  adjudicateAllowMixing(state);
 
   state.ast = finishPage(state);
 

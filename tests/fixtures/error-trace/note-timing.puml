@@ -1,0 +1,10 @@
+@startuml
+robust "R" as R
+@0
+R is x
+note top of Q
+foo
+end note
+@1
+R is y
+@enduml

@@ -6,12 +6,20 @@
  * Neither handler belongs in `node-dispatch.ts`'s `INSTRUCTION_HANDLERS`: `ActivityDiagram3#swimlane` sets the strategy
  * itself (`ActivityDiagram3.java:89-93`, {@link enterSwimlane}).
  */
-import type { ParseRefusal } from '../../core/parse-refusal.js';
+import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
+import { refuse, type ParseRefusal } from '../../core/parse-refusal.js';
 import { COLOR_REGEXP } from '../../core/klimt/color/ColorParser.js';
 import { colorOrNeutral } from '../../core/klimt/color/HColorSet.js';
 import { displayWithNewlines } from './dispatch-newline-sentinels.js';
 import { setCurrentSwimlane, type DispatchResult, type ParseContext } from './dispatch-support.js';
 import { enterSwimlane } from './swimlane-strategy.js';
+
+const BAD_COLOR = CommandExecutionResult.badColor();
+
+/** `getColor` throws, so the command answers `badColor()`. @see command/SingleLineCommand2.java:176-180 */
+function badColorRefusal(idx: number): ParseRefusal {
+  return refuse('execution', idx, idx, BAD_COLOR.getError(), BAD_COLOR.getScore());
+}
 
 /** The captures both commands hand to `executeArg`, verbatim. */
 export interface SwimlaneArgs {
@@ -36,12 +44,12 @@ export interface SwimlaneArgs {
  */
 function swimlane(ctx: ParseContext, idx: number, args: SwimlaneArgs): DispatchResult | ParseRefusal {
   const { name } = args;
-  // Code review: a late lane with an unknown colour reports the late-lane refusal, where the jar's `getColor` throws
-  // `No such color` first (`CommandSwimlane2.java:105`). Revisit if error-page messages are compared with the jar's.
   const color = args.color === undefined ? undefined : colorOrNeutral(args.color);
   const label = args.label === undefined ? undefined : displayWithNewlines(ctx.pragma, args.label);
   const forbidden = enterSwimlane(ctx, idx);
-  if (forbidden !== null) return forbidden;
+  // `getColor` throws before `diagram.swimlane` is called (`CommandSwimlane2.java:105-108`).
+  // Code review: a bad colour is one `colorOrNeutral` does not give back. Revisit if it ever rewrites a valid token.
+  if (forbidden !== null) return color === args.color ? forbidden : badColorRefusal(idx);
   if (!ctx.swimlaneSet.has(name)) {
     const display = displayWithNewlines(ctx.pragma, name);
     if (display !== name) ctx.swimlaneDisplays.set(name, display);

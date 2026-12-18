@@ -4,6 +4,7 @@
  * dedup, and the concurrent-region refusal is `StateDiagram#checkFinalError` over the diagram's links.
  */
 import { describe, expect, it } from 'vitest';
+import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 
@@ -56,6 +57,14 @@ describe('state transitions through core Link (cms T4)', () => {
       kind: 'final',
       message: 'State within concurrent state cannot be linked out of this concurrent state (between S and c)',
     });
+  });
+
+  // No page can show it: an earlier factory refuses line 1 or later, so `mergeV2` never keeps this one.
+  it('places that refusal at the line after the start line', () => {
+    const body = ['state S {', 'state a', '--', 'state b {', 'state c', '}', '}', 'S --> c'];
+    const block = buildBlockUmls(['@startuml', "' gone", ...body, '@enduml'].join('\n'))[0]!;
+    if (!block.ok) throw new Error('the block did not preprocess');
+    expect(parseState(block.source)).toMatchObject({ kind: 'final', line: 2, traceIndex: 1 });
   });
 
   it('files a transition under the composite whose scope was open (the D5 link scope)', () => {

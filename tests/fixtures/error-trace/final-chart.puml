@@ -1,0 +1,6 @@
+@startchart
+title x
+pie
+* a : 0
+* b : 0
+@endchart

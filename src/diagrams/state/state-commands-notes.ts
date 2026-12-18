@@ -109,15 +109,13 @@ export const NOTE_COMMANDS: readonly Command[] = [
       const position = notePosition(match[1]!);
       const target = match[2];
       const host = pass === 'three' ? noteHost(ps, target) : undefined;
-      if (typeof host === 'string') {
-        ps.executionError = host;
-        return;
-      }
+      const entity = typeof host === 'string' ? undefined : host;
       ps.pendingNote = {
         kind: 'attached',
-        target: target ?? (host === undefined ? undefined : recordIdOf(ps, host)),
+        target: target ?? (entity === undefined ? undefined : recordIdOf(ps, entity)),
         implicitTarget: target === undefined,
-        ...(host !== undefined ? { host } : {}),
+        ...(entity !== undefined ? { host: entity } : {}),
+        ...(typeof host === 'string' ? { error: host } : {}),
         position,
         textLines: [],
         ...(match[3] !== undefined ? { color: match[3] } : {}),
@@ -211,12 +209,9 @@ export const NOTE_COMMANDS: readonly Command[] = [
     passes: ['one', 'two', 'three'],
     execute(ps, match, pass) {
       const last = pass === 'two' ? linkNoteTarget(ps, match[2]) : undefined;
-      if (typeof last === 'string') {
-        ps.executionError = last;
-        return;
-      }
       ps.pendingNote = {
         kind: 'link',
+        ...(typeof last === 'string' ? { error: last } : {}),
         position: linkNotePosition(match[1]),
         textLines: [],
         ...(match[2] !== undefined ? { color: match[2] } : {}),
@@ -241,12 +236,9 @@ export const NOTE_COMMANDS: readonly Command[] = [
     passes: ['one', 'two', 'three'],
     execute(ps, match, pass) {
       const error = pass === 'one' ? freeNoteError(ps, match[1]!) : undefined;
-      if (error !== undefined) {
-        ps.executionError = error;
-        return;
-      }
       ps.pendingNote = {
         kind: 'freestanding',
+        ...(error !== undefined ? { error } : {}),
         alias: match[1]!,
         textLines: [],
         ...(match[2] !== undefined ? { color: match[2] } : {}),

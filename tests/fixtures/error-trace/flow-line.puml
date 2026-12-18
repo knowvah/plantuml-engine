@@ -1,0 +1,6 @@
+@startflow
+10 "a"
+20 "b"
+bad line here
+x
+@endflow

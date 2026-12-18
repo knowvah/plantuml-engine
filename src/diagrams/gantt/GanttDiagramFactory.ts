@@ -7,7 +7,7 @@ import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
 import { CommandControl } from '../../core/command/CommandControl.js';
 import type { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { ParserPass } from '../../core/command/ParserPass.js';
-import { refuse, syntaxErrorMessageOf } from '../../core/parse-refusal.js';
+import { finalRefusedAt, refuse, refusedAt, syntaxErrorMessageOf } from '../../core/parse-refusal.js';
 import type { ParseRefusal } from '../../core/parse-refusal.js';
 import { matchScaleCommand, type ScaleSpec } from '../../core/scale-command.js';
 import { Pragma } from '../../core/skin/Pragma.js';
@@ -281,11 +281,6 @@ function positionOf(source: UmlSource, i: number): number {
   return source.linePositions[i] ?? -1;
 }
 
-/** The DOCUMENT-relative line a refusal at interior index `i` names (`WBSDiagramFactory.ts#refusalLineOf`). */
-function refusalLineOf(source: UmlSource, i: number): number {
-  return source.linePositions?.[i] ?? i;
-}
-
 /**
  * `CommandSkinParam#executeArg`'s deprecation warnings, one per collected `skinparam`, in source order.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandSkinParam.java:94-107
@@ -317,9 +312,10 @@ function executeCommands(parsed: ParsedGantt, source: UmlSource, dispatch: Style
     }
 
     const outcome = dispatchGanttLine(parsed.diagram, lines, i);
-    if (outcome === undefined) return refuse('syntax', refusalLineOf(source, i), i, syntaxErrorMessageOf(lines[i]!));
+    if (outcome === undefined) return refuse('syntax', refusedAt(source, i), i, syntaxErrorMessageOf(lines[i]!));
     if (outcome.result.isOk() === false) {
-      return refuse('execution', refusalLineOf(source, i), i, outcome.result.getError(), outcome.result.getScore());
+      const { result, nextIndex } = outcome;
+      return refuse('execution', refusedAt(source, i, nextIndex - 1), i, result.getError(), result.getScore());
     }
     i = outcome.nextIndex;
   }
@@ -328,16 +324,16 @@ function executeCommands(parsed: ParsedGantt, source: UmlSource, dispatch: Style
 
 /**
  * `PSystemCommandFactory#finalizeDiagram`'s `checkFinalError` step: a message becomes an execution error located at
- * the FIRST body line. The pass loop breaks on the end directive after resetting the iterator to the line after
- * the start (`it = source.iterator2(); it.next();`), so `finalizeDiagram`'s `it.next()` reads body line 0 and the
- * trace is the start line plus that line (jar-verified: a 3-line gantt over 20 years errors at `line 2`).
+ * the line after the start line. The pass loop breaks on the end directive after resetting the iterator to the line after
+ * the start (`it = source.iterator2(); it.next();`), so `finalizeDiagram`'s `it.next()` reads that line and the
+ * trace is the start line plus it (jar-verified: a 3-line gantt over 20 years errors at `line 2`).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:122-125,150-153
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemAbstractFactory.java:67-72
  */
 function finalRefusal(diagram: GanttDiagram, source: UmlSource): ParseRefusal | null {
   const message = diagram.checkFinalError();
   if (message === undefined) return null;
-  return refuse('final', refusalLineOf(source, 0), 0, message);
+  return refuse('final', finalRefusedAt(source), 0, message);
 }
 
 /**

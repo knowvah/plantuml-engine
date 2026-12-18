@@ -74,8 +74,10 @@ export interface ParseState {
    * (`PSystemCommandFactory.java:218-225`, ocr D4). 1 if unset. Only the `json` block sets it (#286 for `map`).
    */
   executionErrorSpan?: number;
-  /** `UmlSource.linePositions`: the document position of each line the parser walks, for a block's last line. */
+  /** `UmlSource.linePositions`: the document position of each line the parser walks (`refusedAt`). */
   linePositions?: readonly (number | undefined)[] | undefined;
+  /** `UmlSource.traceIndexes`, parallel to {@link linePositions}. */
+  traceIndexes?: readonly number[] | undefined;
 }
 
 /**

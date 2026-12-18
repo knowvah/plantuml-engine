@@ -4,6 +4,7 @@
  * expected strings are the jar's own `-preproc` output
  * (`plans/c4-divergence-drive/measurements/stdlib-probes.mjs`).
  */
+import { textsOf } from '../../../helpers/located-lines.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -101,7 +102,7 @@ describe('compileStdlibSpriteLine — the name comes from the emitted line', () 
   });
 });
 
-describe('dataLines — every stdlib read folds, and lines keeps the verbatim block', () => {
+describe('sourceLines — every stdlib read folds, and lines keeps the verbatim block', () => {
   const BLOCK = ['sprite $s [2x1/16] {', '00', '}'];
   const FOLDED = 'sprite $s #lib#sub/file:s';
 
@@ -109,34 +110,34 @@ describe('dataLines — every stdlib read folds, and lines keeps the verbatim bl
     const r = preprocessed(['@startuml', '!include <Lib/Sub/File.puml>', '@enduml'], {
       'Lib/Sub/File.puml': BLOCK.join('\n'),
     });
-    expect(r.dataLines).toEqual(['@startuml', FOLDED, '@enduml']);
+    expect(textsOf(r.sourceLines)).toEqual(['@startuml', FOLDED, '@enduml']);
     expect(r.lines).toEqual(['@startuml', ...BLOCK, '@enduml']);
   });
 
   it('names the bundle a link: alias lands on (Stdlib.java#retrieve)', () => {
     const r = preprocessed(['@startuml', '!include <material/a>', '@enduml'], { 'material/a': BLOCK.join('\n') });
-    expect(r.dataLines).toEqual(['@startuml', 'sprite $s #material2.1.19#a:s', '@enduml']);
+    expect(textsOf(r.sourceLines)).toEqual(['@startuml', 'sprite $s #material2.1.19#a:s', '@enduml']);
   });
 
   it('folds an !includesub', () => {
     const r = preprocessed(['@startuml', '!includesub <lib/sub/file>!PART', '@enduml'], {
       'lib/sub/file': ['!startsub PART', ...BLOCK, '!endsub'].join('\n'),
     });
-    expect(r.dataLines).toEqual(['@startuml', FOLDED, '@enduml']);
+    expect(textsOf(r.sourceLines)).toEqual(['@startuml', FOLDED, '@enduml']);
   });
 
   it('folds an !includedef', () => {
     const r = preprocessed(['@startuml', '!includedef <lib/sub/file>', '@enduml'], {
       'lib/sub/file': BLOCK.join('\n'),
     });
-    expect(r.dataLines).toEqual(['@startuml', FOLDED, '@enduml']);
+    expect(textsOf(r.sourceLines)).toEqual(['@startuml', FOLDED, '@enduml']);
   });
 
   it('folds a !theme read from a stdlib location, under the theme file name', () => {
     const r = preprocessed(['@startuml', '!theme t from <lib>', '@enduml'], {
       'lib/puml-theme-t.puml': BLOCK.join('\n'),
     });
-    expect(r.dataLines).toEqual(['@startuml', 'sprite $s #lib#puml-theme-t:s', '@enduml']);
+    expect(textsOf(r.sourceLines)).toEqual(['@startuml', 'sprite $s #lib#puml-theme-t:s', '@enduml']);
   });
 
   it('keeps a sprite whose name holds a variable in full', () => {
@@ -150,7 +151,7 @@ describe('dataLines — every stdlib read folds, and lines keeps the verbatim bl
     const r = preprocessed(['@startuml', '!include <lib/f>', '$p(A)', '$p(B)', '@enduml'], {
       'lib/f': procedure.join('\n'),
     });
-    expect(r.dataLines).toEqual([
+    expect(textsOf(r.sourceLines)).toEqual([
       '@startuml',
       'sprite $bA <svg viewBox="0 0 1 1"><path/></svg>',
       'sprite $bB <svg viewBox="0 0 1 1"><path/></svg>',
@@ -160,14 +161,14 @@ describe('dataLines — every stdlib read folds, and lines keeps the verbatim bl
 
   it('never folds a sprite the document itself defines', () => {
     const r = preprocessed(['@startuml', ...BLOCK, '@enduml'], {});
-    expect(r.dataLines).toEqual(['@startuml', ...BLOCK, '@enduml']);
+    expect(textsOf(r.sourceLines)).toEqual(['@startuml', ...BLOCK, '@enduml']);
   });
 
   it('never folds a local !include, even of the same text', () => {
     const r = preprocess(['@startuml', '!include f.puml', '@enduml'].join('\n'), undefined, {
       includeStore: new MapIncludeStore({ 'f.puml': BLOCK.join('\n') }),
     });
-    expect(r.dataLines).toEqual(['@startuml', ...BLOCK, '@enduml']);
+    expect(textsOf(r.sourceLines)).toEqual(['@startuml', ...BLOCK, '@enduml']);
   });
 });
 

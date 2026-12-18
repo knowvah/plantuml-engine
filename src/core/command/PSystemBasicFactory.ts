@@ -19,18 +19,16 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemBasicFactory.java
  */
 import type { UmlSource } from '../block-extractor.js';
-import { refuse } from '../parse-refusal.js';
-import type { ParseRefusal } from '../parse-refusal.js';
-import { getKeywordArgument, trin } from '../string-utils-trim.js';
+import { noiseFreeAt, refuse, SYNTAX_ERROR_MESSAGE } from '../parse-refusal.js';
+import type { ParseRefusal, RefusedLine } from '../parse-refusal.js';
+import { trin } from '../string-utils-trim.js';
 import { PreprocessingArtifact } from '../tim/PreprocessingArtifact.js';
 import { isEndDirective } from '../tim/StartUtils.js';
+import { removeInitialNoise, type Located } from './initial-noise.js';
 
 /** `PSystemAbstractFactory.EMPTY_DESCRIPTION`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemAbstractFactory.java:57 */
 export const EMPTY_DESCRIPTION = 'Empty description';
-
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemBasicFactory.java:95 */
-export const SYNTAX_ERROR = 'Syntax Error?';
 
 /** `source.getTotalLineCount() == 2`: only the `@start` and `@end` lines.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemBasicFactory.java:89 */
@@ -59,36 +57,13 @@ export function preprocessingArtifactOf(source: UmlSource): PreprocessingArtifac
   return artifact;
 }
 
-/** One line of upstream's `UmlSource`, with its index into that source. */
-interface Located {
-  readonly text: string;
-  readonly k: number;
-}
-
-/** The keywords of a noise line, each followed by an argument. */
-const NOISE_KEYWORDS = ['skinparam', 'skinparamlocked', '!pragma'];
-
-/** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:95-106 */
-function isNoise(line: string): boolean {
-  return line === '' || NOISE_KEYWORDS.some((keyword) => getKeywordArgument(line, keyword) !== undefined);
-}
-
-/** Keep the `@start` line, drop every noise line directly after it.
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:79-93 */
-function removeInitialNoise(all: readonly string[]): Located[] {
-  let cut = 1;
-  while (cut < all.length && isNoise(all[cut]!)) cut++;
-  const located = all.map((text, k) => ({ text, k }));
-  return [...located.slice(0, 1), ...located.slice(cut)];
-}
-
 /** `BlockUml#data`; a hand-built source has its interior only, framed by its own tag. */
 export function upstreamLinesOf(source: UmlSource): readonly string[] {
   return source.seedSourceLines ?? [`@start${source.type}`, ...source.lines, `@end${source.type}`];
 }
 
 /**
- * The document line (what `errorSvg` indexes) of upstream line `k`: aligned
+ * The document line (`RefusedLine.line`) of upstream line `k`: aligned
  * through `linePositions`, which is parallel to the directive-stripped
  * `lines`, a subsequence of upstream's. Without positions `k` already is it.
  * Mirrors `diagrams/dot/parser.ts#documentLineOf`.
@@ -107,6 +82,12 @@ export function documentLineOf(source: UmlSource, all: readonly string[], k: num
   if (after !== undefined) return after[1] - (after[0] - k);
   const before = mapped.at(-1);
   return before === undefined ? k : before[1] + (k - before[0]);
+}
+
+/** The {@link RefusedLine} of upstream line `k`, which is the trace's last entry when a factory walks them all. A
+ *  hand-built source has no such list, so no index. */
+export function upstreamRefusedAt(source: UmlSource, all: readonly string[], k: number): RefusedLine {
+  return { line: documentLineOf(source, all, k), traceIndex: source.seedSourceLines === undefined ? undefined : k };
 }
 
 /** `UmlSource#isStartDef`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/UmlSource.java:288-290 */
@@ -140,6 +121,7 @@ export function createSystem<P>(
 ): P | ParseRefusal {
   const all = upstreamLinesOf(source);
   const lines = removeInitialNoise(all);
+  const at = (s: Located, i: number): RefusedLine => noiseFreeAt(documentLineOf(source, all, s.k), i);
   let system = factory.initDiagram(source, lines[0]!.text, preprocessing);
   let first = true;
   for (let i = 1; i < lines.length; i++) {
@@ -148,11 +130,11 @@ export function createSystem<P>(
     first = false;
     if (isEndDirective(s.text)) {
       if (lines.length === EMPTY_SOURCE_LINE_COUNT && !isStartDef(lines))
-        return refuse('syntax', documentLineOf(source, all, s.k), i, EMPTY_DESCRIPTION);
+        return refuse('syntax', at(s, i), i, EMPTY_DESCRIPTION);
       return system;
     }
     const next = factory.executeLine(source, system, s.text, preprocessing);
-    if (next === undefined) return refuse('syntax', documentLineOf(source, all, s.k), i, SYNTAX_ERROR);
+    if (next === undefined) return refuse('syntax', at(s, i), i, SYNTAX_ERROR_MESSAGE);
     system = next;
   }
   return system;

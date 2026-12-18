@@ -27,36 +27,32 @@ import { emitOnArrowNote, manageVariable } from './sequence-note-placement.js';
 import { removeEmptyColumns } from './remove-empty-columns.js';
 import { SEQUENCE_COLOR } from './sequence-color-grammar.js';
 import { currentStyleBuilder } from './sequence-skin-param.js';
+import { refuseBadColor } from './sequence-refusal.js';
 import { Colors } from '../../core/abel/Colors.js';
 import { ColorType } from '../../core/abel/ColorType.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { NoSuchColorException } from '../../core/klimt/color/NoSuchColorException.js';
 import { getRegexp, transform } from '../../core/url/UrlBuilder.js';
 
-/** `CommandExecutionResult.badColor()`'s error text
- *  (`CommandExecutionResult.java:77-79`). */
-export const NO_SUCH_COLOR = 'No such color';
-
 /**
  * Parses the note's colour where its command does, for the one failure
  * upstream reports there: an arrow note reads the WHOLE string with
  * `HColorSet.instance().getColor` (`FactorySequenceNoteOnArrowCommand.java:
- * 223-225`), so a compound `#pink;line:green` throws; every other note builds
- * `new Colors(data, set, BACK)` (`FactorySequenceNoteCommand.java:234`), whose
+ * 241-243`), so a compound `#pink;line:green` throws; every other note builds
+ * `new Colors(data, set, BACK)` (`FactorySequenceNoteCommand.java:251`), whose
  * main token throws and whose keyed tokens never do (`Colors.java:95-116`).
  * The `NoSuchColorException` is `CommandExecutionResult.badColor()`
- * (`SingleLineCommand2.java:174-177`, `CommandMultilines2.java:119`): the
- * line refuses, so the sequence attempt fails. Returns whether it refused.
- * The ParseRefusal carries no score, so badColor's 10 is not modelled.
+ * (`SingleLineCommand2.java:176-180`, `CommandMultilines2.java:119-123`): the
+ * sequence attempt fails, at the line of a single-line note and at the end
+ * line of a multi-line one (`PendingBlock.badColor`).
  */
-function refusedNoteColor(state: ParseState, color: string | undefined, onMessage: boolean): boolean {
+function isBadNoteColor(color: string | undefined, onMessage: boolean): boolean {
   if (color === undefined) return false;
   try {
     if (onMessage) HColorSet.instance().getColor(color);
     else Colors.parse(color, HColorSet.instance(), ColorType.BACK);
   } catch (e) {
     if (!(e instanceof NoSuchColorException)) throw e;
-    state.executionError = NO_SUCH_COLOR;
     return true;
   }
   return false;
@@ -96,7 +92,7 @@ const NOTE_URL = `(?:(?<URL>${transform(getRegexp())}))?`;
 
 /** The `url` field of a note event from its `URL` group: `Note#setUrl` of
  *  `new UrlBuilder(topurl, STRICT).getUrl(...)`
- *  (`FactorySequenceNoteCommand.java:244-247`). Spread into the event. */
+ *  (`FactorySequenceNoteCommand.java:261-265`). Spread into the event. */
 function noteUrlField(match: RegExpExecArray): { url?: string } {
   const url = urlOf(match.groups?.['URL']);
   return url === undefined ? {} : { url };
@@ -123,8 +119,8 @@ function unquote(token: string): string {
  * OverSeveralCommand#executeInternal` both call
  * `diagram.getOrCreateParticipant(location, ...)` for every referenced name
  * UNCONDITIONALLY, before checking whether the note body is non-empty
- * (`FactorySequenceNoteCommand.java:224`,
- * `FactorySequenceNoteOverSeveralCommand.java:230-232`). Shared by
+ * (`FactorySequenceNoteCommand.java:241`,
+ * `FactorySequenceNoteOverSeveralCommand.java:246-249`). Shared by
  * {@link noteCommand} and {@link styledNoteCommand}, the two commands whose
  * PARTICIPANT group is this port's own comma-list generalisation (see
  * {@link styledNoteCommand}'s own doc comment).
@@ -204,35 +200,26 @@ export const noteCommand: Command = {
     // registers each one -- see {@link registerNoteParticipants}'s doc
     // comment.
     const participants = registerNoteParticipants(state, rawParticipants, inlineText === undefined);
-    if (refusedNoteColor(state, color, false)) return;
+    const badColor = isBadNoteColor(color, false);
 
+    const note: Omit<NoteEvent, 'text'> = {
+      kind: 'note',
+      position,
+      participants,
+      ...(color !== undefined ? { color } : {}),
+      ...noteUrlField(match),
+      // `FactorySequenceNoteCommand.java:250`. Taken at the opener: upstream executes the block as one command.
+      styleBuilder: currentStyleBuilder(state.style),
+    };
     if (inlineText !== undefined) {
+      if (badColor) return refuseBadColor(state);
       // Single-line form: replace literal \n escape sequences with real newlines,
       // then emit the note immediately.
-      const text = manageVariable(state, inlineText.replace(/\\n/g, '\n'));
-      const ev: NoteEvent = {
-        kind: 'note',
-        position,
-        participants,
-        text,
-        ...(color !== undefined ? { color } : {}),
-        ...noteUrlField(match),
-        styleBuilder: currentStyleBuilder(state.style), // `FactorySequenceNoteCommand.java:233`
-      };
-      emit(state, ev);
+      emit(state, { ...note, text: manageVariable(state, inlineText.replace(/\\n/g, '\n')) });
     } else {
       // Multi-line form: open a pending note; subsequent lines accumulate until
       // "end note".
-      // Captured at the opener: upstream executes the block as one command.
-      state.pendingNote = {
-        kind: 'note',
-        position,
-        participants,
-        text: '',
-        ...(color !== undefined ? { color } : {}),
-        ...noteUrlField(match),
-        styleBuilder: currentStyleBuilder(state.style),
-      };
+      state.pendingNote = { ...note, text: '', badColor };
     }
   },
 };
@@ -256,15 +243,17 @@ function emitNote(state: ParseState, note: NoteEvent): void {
 export const endNoteCommand: Command = {
   pattern: /^end\s*(?:note|hnote|rnote)\s*$/i,
   execute(state) {
-    if (state.pendingNote !== null) {
+    if (state.pendingNote?.badColor === true) {
+      refuseBadColor(state);
+    } else if (state.pendingNote !== null) {
       // `lines.removeEmptyColumns()` is the only normalisation the body gets
-      // (`FactorySequenceNoteCommand.java:145-147`, `...OnArrowCommand.java:
-      // 200-202`, `...OverSeveralCommand.java:219-221`, `...AcrossCommand.java:
-      // 199-201`; `BlocLines.java:234`): no per-line trim, blank lines kept.
+      // (`FactorySequenceNoteCommand.java:158`, `...OnArrowCommand.java:219`,
+      // `...OverSeveralCommand.java:236`, `...AcrossCommand.java:217`;
+      // `BlocLines.java:234`): no per-line trim, blank lines kept.
       state.pendingNote.text = manageVariable(state, removeEmptyColumns(state.pendingNote.text.split('\n')).join('\n'));
       if (state.pendingNote.participants.length > 0) emitNote(state, state.pendingNote);
-      state.pendingNote = null;
     }
+    state.pendingNote = null;
   },
 };
 
@@ -288,7 +277,7 @@ export const endNoteCommand: Command = {
  * Silently emits NOTHING when no note-capable event has occurred yet
  * (`lastEventWithNoteLeft`/`Right` both `null`), mirroring
  * `executeInternal`'s own `if (event == null) return ok()`
- * (`FactorySequenceNoteOnArrowCommand.java:212-213`) — but the MULTI-LINE
+ * (`FactorySequenceNoteOnArrowCommand.java:229-231`) — but the MULTI-LINE
  * block must still be consumed as a unit either way: upstream's
  * `CommandMultilines2` accumulates a multi-line command's body independent
  * of whether `executeNow` later finds an anchor (`PSystemCommandFactory
@@ -312,7 +301,7 @@ export const endNoteCommand: Command = {
  * `arg.getLazzy("STEREO", 0)` returns whichever of STEREO1/STEREO2 fired.
  * `style` is now stored on the event too — `executeInternal` resolves
  * `NoteStyle.getNoteStyle(STYLE)` and feeds it straight into `new
- * Note(display, position, style, ...)` (`:221,225`), same as every other
+ * Note(display, position, style, ...)` (`:240,244`), same as every other
  * note command in this family.
  * @see command/note/sequence/FactorySequenceNoteOnArrowCommand.java:78-103,209-225
  */
@@ -341,9 +330,8 @@ export const noteOnArrowCommand: Command = {
     const position: NoteEvent['position'] =
       rawPosition === 'left' ? 'left' : rawPosition === 'right' ? 'right' : 'over';
     const participants = noteOnArrowParticipants(state, position);
-    // `if (event == null) return ok()` precedes the colour (`:212-213`).
-    if (participants.length > 0 && refusedNoteColor(state, color, true)) return;
-    const shape = noteShapeOf(style);
+    // `if (event == null) return ok()` precedes the colour (`:230-231`).
+    const badColor = participants.length > 0 && isBadNoteColor(color, true);
     const base = {
       kind: 'note' as const,
       position,
@@ -355,18 +343,19 @@ export const noteOnArrowCommand: Command = {
         : rawPosition === 'bottom'
           ? { side: 'bottom' as const }
           : {}),
-      ...shape,
+      ...noteShapeOf(style),
       ...(color !== undefined ? { color } : {}),
       ...(stereotype !== undefined ? { stereotype } : {}),
-      ...noteUrlField(match), // `FactorySequenceNoteOnArrowCommand.java:216-219,229`
-      styleBuilder: currentStyleBuilder(state.style), // `FactorySequenceNoteOnArrowCommand.java:226`
+      ...noteUrlField(match), // `FactorySequenceNoteOnArrowCommand.java:235-238,252`
+      styleBuilder: currentStyleBuilder(state.style), // `FactorySequenceNoteOnArrowCommand.java:244`
     };
 
     if (inlineText !== undefined) {
-      if (participants.length > 0)
+      if (badColor) refuseBadColor(state);
+      else if (participants.length > 0)
         emitOnArrowNote(state, { ...base, text: manageVariable(state, inlineText.replace(/\\n/g, '\n')) });
     } else {
-      state.pendingNote = { ...base, text: '' };
+      state.pendingNote = { ...base, text: '', badColor };
     }
   },
 };
@@ -418,26 +407,26 @@ export const styledNoteCommand: Command = {
     // {@link registerNoteParticipants}'s doc comment.
     const participants = registerNoteParticipants(state, match[6]!, inlineText === undefined);
     const stereotype = match[4] ?? match[7]; // `getLazzy("STEREO", 0)`: STEREO1, else STEREO2
-    if (refusedNoteColor(state, color, false)) return;
-    const shape = noteShapeOf(style);
+    const badColor = isBadNoteColor(color, false);
     const base = {
       kind: 'note' as const,
       position,
       participants,
       style: style as 'note' | 'hnote' | 'rnote',
-      ...shape,
+      ...noteShapeOf(style),
       ...(color !== undefined ? { color } : {}),
       ...(stereotype !== undefined ? { stereotype } : {}),
       ...(vmerge ? { vmerge: true } : {}),
       ...(parallel ? { parallel: true } : {}),
       ...noteUrlField(match),
-      styleBuilder: currentStyleBuilder(state.style), // `FactorySequenceNoteCommand.java:233`
+      styleBuilder: currentStyleBuilder(state.style), // `FactorySequenceNoteCommand.java:250`
     };
 
     if (inlineText !== undefined) {
+      if (badColor) return refuseBadColor(state);
       emit(state, { ...base, text: manageVariable(state, inlineText.replace(/\\n/g, '\n')) });
     } else {
-      state.pendingNote = { ...base, text: '' };
+      state.pendingNote = { ...base, text: '', badColor };
     }
   },
 };
@@ -458,16 +447,16 @@ export const noteAcrossCommand: Command = {
     const inlineText = match.groups?.['TEXT'];
     const participants = state.ast.participants.map((p) => p.id);
     const shape = noteShapeOf(style);
-    const styleBuilder = currentStyleBuilder(state.style); // `FactorySequenceNoteAcrossCommand.java:216-217`
+    const styleBuilder = currentStyleBuilder(state.style); // `FactorySequenceNoteAcrossCommand.java:233-234`
     const base = {
       kind: 'note' as const,
       position: 'over' as const,
       participants,
       // `note.setNoteStyle(NoteStyle.getNoteStyle(line0.get("STYLE", 0)))`
-      // (`FactorySequenceNoteAcrossCommand.java:227`).
+      // (`FactorySequenceNoteAcrossCommand.java:244`).
       style: style as 'note' | 'hnote' | 'rnote',
       ...shape,
-      ...noteUrlField(match), // `FactorySequenceNoteAcrossCommand.java:228-231`
+      ...noteUrlField(match), // `FactorySequenceNoteAcrossCommand.java:245-249`
       styleBuilder,
     };
 

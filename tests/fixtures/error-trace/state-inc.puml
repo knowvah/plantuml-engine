@@ -1,0 +1,5 @@
+@startuml
+state S
+!include sfrag.iuml
+state T
+@enduml

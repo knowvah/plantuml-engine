@@ -3,6 +3,7 @@
  * `note on link` colours). Regex classification lives in `note-grammar.ts`; node/link creation and `lastEntityId`
  * stay on the shared `ParseState` helpers.
  */
+import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { extractNodeStereotype, makeNode, resolveNewlineEscapes } from './parse-helpers.js';
 import { removeEmptyColumns } from './note-columns.js';
 import {
@@ -72,10 +73,22 @@ function emitNoteLeaf(
 /** A free note's code must be new: `CommandFactoryNote.java:206-209` refuses `Note already created: <name>`. */
 const FREE_NOTE: LeafOptions = { existsError: 'Note already created: ' };
 
-/** Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:301`. */
+/** Upstream's own wording, verbatim — `CommandFactoryNoteOnEntity.java:316`. */
 const NOTHING_TO_NOTE_TO = 'Nothing to note to';
-const NO_SUCH_COLOR = 'No such color';
-/** @see CommandFactoryNoteOnEntity.java:303 */
+/** `CommandExecutionResult.java:85-86`. */
+const BAD_COLOR = CommandExecutionResult.badColor();
+
+/**
+ * `CommandFactoryNote#executeInternal`: the free note `id`. `getIHtmlColorSet().getColor(s)` takes one colour, not the
+ * attribute form (`CommandFactoryNote.java:215-217`).
+ */
+function emitFreeNote(state: ParseState, id: string, text: string, decor: NoteDecor): void {
+  if (/[;:]/.test(decor.color ?? '')) {
+    state.executionError = BAD_COLOR.getError();
+    state.executionErrorScore = BAD_COLOR.getScore();
+  } else emitNoteLeaf(state, id, text, decor, FREE_NOTE);
+}
+/** @see CommandFactoryNoteOnEntity.java:322 */
 const NOT_KNOWN = 'Not known: ';
 
 /** `CommandFactoryNoteOnEntity.java:327`: `diagram.getUniqueSequence("GMN")`
@@ -142,11 +155,16 @@ function entityNotePosition(position: NotePosition, rankdir: Rankdir): Position 
   return withRankdir(fromString(position), rankdir);
 }
 
+/** The two ways `cl1` is missing (`CommandFactoryNoteOnEntity.java:313-323`); a last entity with no record is neither. */
+function refuseMissingHost(state: ParseState, targetId: string | undefined): void {
+  if (targetId !== undefined) state.executionError = NOT_KNOWN + targetId;
+  else if (state.diagram.getLastEntity() === undefined) state.executionError = NOTHING_TO_NOTE_TO;
+}
+
 /**
- * CommandFactoryNoteOnEntity.executeInternal (:295-323): resolves cl1 (the `of X` target, or `getLastEntity()` when
- * CODE is omitted) BEFORE creating the note leaf. The "Nothing to note to" refusal is `executeNoteOpen`'s, before this
- * runs (`PSystemCommandFactory.java:169-175`). An explicit `of X` that does not resolve is "Not known: X"
- * (:301-303).
+ * CommandFactoryNoteOnEntity.executeInternal (:308-372): resolves cl1 (the `of X` target, or `getLastEntity()` when
+ * CODE is omitted) BEFORE creating the note leaf: "Nothing to note to" when there is none, "Not known: X" for an
+ * explicit `of X` that does not resolve (:315-322).
  */
 function attachNoteToEntity(
   state: ParseState,
@@ -157,8 +175,7 @@ function attachNoteToEntity(
 ): void {
   const target = noteHost(state, targetId);
   if (target === undefined) {
-    // CommandFactoryNoteOnEntity.java:301-303: a named host whose quark holds no entity.
-    if (targetId !== undefined) state.executionError = NOT_KNOWN + targetId;
+    refuseMissingHost(state, targetId);
     return;
   }
   const { record, entity: host } = target;
@@ -236,33 +253,13 @@ function attachNoteToLastLink(
   else link.linkNoteColor = color;
 }
 
-/**
- * T8b (unknown-bucket-routing-repair): upstream's shared `executeInternal`
- * (`CommandFactoryNoteOnEntity.java:295-303`) resolves cl1 BEFORE the note
- * (or its pending block) is ever created — CODE omitted AND no
- * `lastEntity` returns `CommandExecutionResult.error("Nothing to note to")`.
- * Checked HERE, at the OPEN line, for both the single-line and multi-line
- * forms — the multi-line form's actual upstream check runs at `end note`/
- * `}` once the body is known, but the body plays no part in this
- * condition, and the refusal's line number is not otherwise observable
- * through the routing/refusal gates (D3; mirrors the identical choice in
- * `class/class-command-notes.ts`'s `refuseNothingToNoteTo`, T7).
- */
-function needsNothingToNoteTo(state: ParseState, targetId: string | undefined): boolean {
-  return targetId === undefined && state.diagram.getLastEntity() === undefined;
-}
-
 /** The `on-entity-single` and `on-entity-open` arms of `executeNoteOpen`,
- *  split out to keep that function under the project's NLOC cap. Both share
- *  the same "Nothing to note to" guard — see `needsNothingToNoteTo`'s doc. */
+ *  split out to keep that function under the project's NLOC cap. A missing
+ *  host refuses where the command runs: here, or at the block's closer. */
 function executeNoteOnEntityOpen(
   state: ParseState,
   m: Extract<NoteOpenMatch, { kind: 'on-entity-single' | 'on-entity-open' }>,
 ): void {
-  if (needsNothingToNoteTo(state, m.targetId)) {
-    state.executionError = NOTHING_TO_NOTE_TO;
-    return;
-  }
   if (m.kind === 'on-entity-single') {
     const display = Display.getWithNewlines(state.diagram.getPragma(), m.text);
     attachNoteToEntity(state, m.position, m.targetId, { text: m.text, display }, m.decor);
@@ -301,13 +298,8 @@ export function executeNoteOpen(state: ParseState, m: NoteOpenMatch): void {
     };
     return;
   }
-  // `getIHtmlColorSet().getColor(s)` takes one colour, not the attribute form (`CommandFactoryNote.java:201-203`).
-  if ((m.kind === 'floating-single' || m.kind === 'floating-open') && /[;:]/.test(m.decor.color ?? '')) {
-    state.executionError = NO_SUCH_COLOR;
-    return;
-  }
   if (m.kind === 'floating-single') {
-    emitNoteLeaf(state, m.id, m.text, m.decor, FREE_NOTE);
+    emitFreeNote(state, m.id, m.text, m.decor);
     return;
   }
   if (m.kind === 'floating-open') {
@@ -333,7 +325,7 @@ export function closePendingNote(state: ParseState): void {
   }
   const text = removeEmptyColumns(pending.lines).join('\n');
   if (pending.kind === 'floating') {
-    emitNoteLeaf(state, pending.id, text, pending.decor, FREE_NOTE);
+    emitFreeNote(state, pending.id, text, pending.decor);
     return;
   }
   // `lines.subExtract(1, 1).expandsNewline(false).removeEmptyColumns().toDisplay()`, which a kermor group's note keeps

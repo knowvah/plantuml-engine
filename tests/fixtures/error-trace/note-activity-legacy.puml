@@ -1,0 +1,11 @@
+@startuml
+(*) --> "a"
+partition X {
+note left
+foo
+end note
+}
+end partition
+}
+"a" --> "b"
+@enduml

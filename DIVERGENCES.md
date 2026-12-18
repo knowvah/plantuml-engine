@@ -1606,10 +1606,13 @@ jar's `PSystemError` page kind, colours and layout, but the first line reads
 `plantuml-engine version 0.2.0 / unknown [Unknown compile time]` where the jar
 prints its own version, and `[From string (line N) ]` where the jar, invoked
 on a file, prints `[From in.puml (line N) ]` (`renderSync` receives markup,
-never a path; `src/core/error/error-renderer.ts:29`). The line number itself
-matches since T6f (`refusalLineOf`, `MindMapDiagramFactory.ts`).
+never a path; the default `sourceDescriptionOf` leaves in
+`src/core/internal-render-options.ts`). The line number itself
+matches since T6f, and for every engine since #287 (`refusedAt`, `noiseFreeAt`
+and `finalRefusedAt` in `src/core/parse-refusal.ts`, `upstreamRefusedAt` in
+`src/core/command/PSystemBasicFactory.ts`).
 
-**No longer measured by the survey (user ruling 2026-10-10).** The survey does not compare error pages element-by-element (the three authored error-row gates do, with the footer exempt; next paragraph): when the stock jar errors and we render our own error page the fixture is conformant (`docs/svg-conformance.md`, "Error pages"). The version and source-name differences therefore appear in no survey; the ruling above still holds for production output.
+**No longer measured by the survey (user ruling 2026-10-10).** The survey does not compare error pages element-by-element (the four authored error-row gates do, with the footer exempt; next paragraph): when the stock jar errors and we render our own error page the fixture is conformant (`docs/svg-conformance.md`, "Error pages"). The version and source-name differences therefore appear in no survey; the ruling above still holds for production output.
 
 **Page width (user ruling 2026-11-24, #283).** On a page with no Welcome block the version line can be the widest text, so it sets the page width; the authored error-row gates count that width (`svg/@width`, `svg/@viewBox[2]`) as footer when the version block is the widest block on both pages and each page's width follows it (`docs/svg-conformance.md`, "Error pages", "The version line's width").
 

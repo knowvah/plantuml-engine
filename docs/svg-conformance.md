@@ -185,10 +185,23 @@ the oracle jar with no `-D` flags exits 0 and (2) the oracle jar with only
 `provenance: 'oracle-widths'` (today `class/zuduxu-90-kosi876`,
 `unknown/rubebe-45-sura795`); the upstream NPE is mirrored, so ours errors too.
 
+**The listing is the jar's trace (#287, #371).** The page lists the
+preprocessed `UmlSource` up to the last line the failing command read
+(`PSystemCommandFactory.java:204-247`), so comments, `!define`s and procedure
+bodies are absent and included lines are present. A refusal names that line by
+its index in the list (`ParseRefusal.traceIndex`), because lines from an
+include, a loop or a procedure share document positions. A multi-line command
+runs at its end line, so an error in one names that line, not its opening line
+(`:217-227`); with no end line no command runs, and the opening line is a
+`Syntax Error?`. A source the preprocessor cannot build because an `!include`
+does not resolve has no such list: its page still lists the raw source, and
+`render` names another line there than `renderSync`. The authored gate
+`error-trace` holds each shape, through `render` as well as `renderSync`.
+
 **The version line's width (#283, user ruling 2026-11-24).** The authored
 error-row gates (`class-oneline-body`, `actor-line-routing`,
-`object-colour-refusal`) compare our error page with the jar's and exempt the
-footer: the version `<text>`, the `[From ` `<text>` and the rect behind it
+`object-colour-refusal`, `error-trace`) compare our error page with the jar's
+and exempt the footer: the version `<text>`, the `[From ` `<text>` and the rect behind it
 (`PSystemError.java:124`, `withMargin(…, 1, 1, 1, 4)` with a backcolor). The
 version header is `withMargin(new TextBlockRaw(header(), fc4), 0, 2, 0, 8)`
 (`:128`), stacked over the other blocks with `mergeTB` (`:130-133`) and then
@@ -205,7 +218,7 @@ anywhere else is still a diff. The ruling's own list also names `svg/@height`
 and all of `svg/@viewBox`; the exemption is deliberately narrowed to the part
 the version line's width can reach. Height (`svg/@height`, `svg/@viewBox[3]`) is
 never exempt: the version line's width cannot move it, and a height diff is a
-real defect (#287's listed comment line). "No Welcome block" alone is not the
+real defect (as #287's listed comment line was). "No Welcome block" alone is not the
 test: `ocr-desc-map-dup` has none, but its 383/384 width comes from a listing
 line wider than our version line (#286), so it stays open. One more block can
 widen a page: the `messages.yaml` message `addMessage` merges in
@@ -214,7 +227,7 @@ banner that this port does not draw (`src/core/error/error-renderer.ts`). Each
 draws an `<image>` (a picture, a QR code or both), so a page with one is not
 exempt; none of the rows this ruling moved has one. The rule lives once, in
 `tests/oracle/svg-conformance/error-page-footer.ts` (`errorPageFooter`), and all
-three gates use it through `nonFooterDiffs`, which prints why a width diff is not
+four gates use it through `nonFooterDiffs`, which prints why a width diff is not
 exempt.
 
 **No closed block (#263).** A source with no closed `@start…@end` block is
@@ -229,7 +242,7 @@ every-block API draws the image.
 **Production is unchanged.** Error pages still print `plantuml-engine version`
 and source name `string` (DIVERGENCES.md, "Error pages print this port's
 version"); that ruling holds, and is now moot for survey conformance because the
-survey does not compare the error page. The three authored error-row gates do
+survey does not compare the error page. The four authored error-row gates do
 compare it, with the footer exempt ("The version line's width", above).
 
 ## Running the suite

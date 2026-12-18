@@ -440,7 +440,7 @@ export function executeCommand(ps: ParseState, cmd: Command, match: RegExpExecAr
   try {
     cmd.execute(ps, match, pass);
   } catch (err) {
-    if (!(err instanceof DiagramRefusal) || err.line !== undefined) throw err;
+    if (!(err instanceof DiagramRefusal) || err.at !== undefined) throw err;
     ps.executionError = err.message;
   }
 }

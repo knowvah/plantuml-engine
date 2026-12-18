@@ -19,7 +19,7 @@ import { matchSpriteCommand } from '../../core/sprite-commands.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
 import { KEYWORD_TO_SYMBOL } from '../../core/descriptive-keywords.js';
-import { refuse, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
+import { refuse, refusedAt, syntaxErrorMessageOf, type ParseRefusal } from '../../core/parse-refusal.js';
 import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
 import { scanEmbeddedElementBlock } from './element-embedded-block.js';
@@ -84,6 +84,8 @@ function makeInitialState(
     pendingNote: undefined,
     pages: [],
     executionError: undefined,
+    linePositions: block.linePositions,
+    traceIndexes: block.traceIndexes,
   };
 }
 
@@ -321,18 +323,11 @@ function tryElementBlock(state: ParseState, lines: readonly string[], i: number,
  * score 0. When a pattern DOES match but the handler set
  * `state.executionError` (currently only the root-level `port`/`portin`/
  * `portout` case, `CommandCreateElementFull.java:316-317`), that mirrors
- * `result.isOk() == false` -- `:180-186`, `EXECUTION_ERROR`. `rawLine` is
- * the ORIGINAL source line index (see `parseDescription`'s doc), distinct
- * from `i`, the index into the directive-stripped `lines` array this loop
- * walks.
+ * `result.isOk() == false` -- `:180-186`, `EXECUTION_ERROR`. `i` is
+ * an index into the directive-stripped `lines` array this loop walks;
+ * `refusedAt` gives the line's place in the source.
  */
-function dispatchCommand(
-  state: ParseState,
-  lines: readonly string[],
-  i: number,
-  line: string,
-  rawLine: number,
-): number | ParseRefusal {
+function dispatchCommand(state: ParseState, lines: readonly string[], i: number, line: string): number | ParseRefusal {
   const annotationLines = trimLineForAnnotationMatch(lines, i);
   const annotationMatch = matchAnnotationCommand(annotationLines, i, state.ast.annotations!);
   if (annotationMatch !== null) return annotationMatch.consumed;
@@ -355,7 +350,7 @@ function dispatchCommand(
       if (state.executionError !== undefined) {
         const message = state.executionError;
         // The failed result's score (`PSystemCommandFactory.java:183`): `badColor()` is 10, a `Failable` keeps its own.
-        return refuse('execution', rawLine, i + 1, message, state.executionErrorScore);
+        return refuse('execution', refusedAt(state, i), i + 1, message, state.executionErrorScore);
       }
       return 1;
     }
@@ -365,11 +360,11 @@ function dispatchCommand(
     const { executionError, executionErrorScore, executionErrorSpan = 1 } = state;
     // A block's refusal lands on its last line (`PSystemCommandFactory.java:218-225`); a line's, on itself.
     const last = i + executionErrorSpan - 1;
-    const at = state.linePositions?.[last] ?? last;
-    if (executionError !== undefined) return refuse('execution', at, last + 1, executionError, executionErrorScore);
+    if (executionError !== undefined)
+      return refuse('execution', refusedAt(state, last), last + 1, executionError, executionErrorScore);
     return leafTypeResult;
   }
-  return refuse('syntax', rawLine, i + 1, syntaxErrorMessageOf(line));
+  return refuse('syntax', refusedAt(state, i), i + 1, syntaxErrorMessageOf(line));
 }
 
 /**
@@ -411,12 +406,7 @@ function tryLeafTypeCommands(state: ParseState, lines: readonly string[], i: num
  * stolen from note accumulation -- see `dispatchCommand`'s doc). `skinparam
  * { ... }` (T13, `parse-helpers.ts#trySkinparamBlockConsume`) runs next.
  */
-function processLine(
-  state: ParseState,
-  lines: readonly string[],
-  i: number,
-  rawLine: number,
-): number | false | ParseRefusal {
+function processLine(state: ParseState, lines: readonly string[], i: number): number | false | ParseRefusal {
   const line = lines[i]!.trim();
   if (/^!exit\b/i.test(line)) return false;
 
@@ -426,13 +416,13 @@ function processLine(
   const skinResult = trySkinparamBlock(lines, i, line);
   if (skinResult !== null) return skinResult;
 
-  const noteResult = tryNoteHandling(state, line, i, rawLine, lines[i]);
+  const noteResult = tryNoteHandling(state, line, i, lines[i]);
   if (noteResult !== null) return noteResult;
 
   const archimateResult = tryArchimate(state, line);
   if (archimateResult !== null) return archimateResult;
 
-  return dispatchCommand(state, lines, i, line, rawLine);
+  return dispatchCommand(state, lines, i, line);
 }
 
 /**
@@ -443,15 +433,8 @@ function processLine(
  * an AST the moment any line is refused (see `dispatchCommand`'s doc for the
  * two refusal points this factory has) — mirroring `executeFewLines`
  * returning a `PSystemError` immediately, aborting the rest of the document
- * (`PSystemCommandFactory.java:136-139`). `rawLine` — the line index handed
- * to `refuse()` — is `block.linePositions[i]`, the ORIGINAL source line
- * `lines[i]` came from before directive-stripping, falling back to `i` for a
- * hand-built literal fixture with no `linePositions` (many unit tests
- * construct `UmlSource` directly) — the same fallback contract
- * `UmlSource.linePositions`'s own doc documents, and the same source
- * `DiagramRefusal`'s "0-indexed into the source as errorSvg reads it"
- * expects (`error-diagrams.ts`), mirroring `class/parser.ts`'s identical
- * `state.currentLine = merged.positions[i]` read of the same field.
+ * (`PSystemCommandFactory.java:136-139`). Each `refuse()` takes
+ * `refusedAt(state, i)`: where `lines[i]` stood before directive-stripping.
  */
 export function parseDescription(
   block: UmlSource,
@@ -460,7 +443,6 @@ export function parseDescription(
 ): DescriptionDiagramAST | ParseRefusal {
   const dispatch = firstPageStyleDispatch(block); // dsq T1: `parse-style.ts`
   const state = makeInitialState(block, dispatch, internalSprites, internalEmoji);
-  state.linePositions = block.linePositions;
   const lines = block.lines;
   const styleBeforeLine = styleLineReader(block, dispatch); // dsq T1: `parse-style.ts`
 
@@ -469,9 +451,9 @@ export function parseDescription(
       i++;
       continue;
     }
-    const rawLine = styleBeforeLine(state, i);
-    if (typeof rawLine !== 'number') return rawLine;
-    const result = processLine(state, lines, i, rawLine);
+    const styleRefusal = styleBeforeLine(state, i);
+    if (styleRefusal !== null) return styleRefusal;
+    const result = processLine(state, lines, i);
     if (result === false) break;
     if (typeof result !== 'number') return result;
     i += result;

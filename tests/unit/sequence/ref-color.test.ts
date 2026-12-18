@@ -65,7 +65,8 @@ describe('ref#color (CommandReferenceOverSeveral.java:118-119)', () => {
     });
     expect(parseSequence(sequenceSource(['ref#nosuchcolour over A', 'x', 'end ref']))).toMatchObject({
       refused: true,
-      line: 0,
+      kind: 'execution',
+      line: 2,
       message: 'No such color',
     });
   });

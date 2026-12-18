@@ -35,7 +35,7 @@ import {
 import { applyUrlStatement, URL_STATEMENT_RE } from './class-url-command.js';
 import { ensureClassifier } from './parser.js';
 import { classifierAt } from './class-ensure-classifier.js';
-import { refuseExecution, type ParseState } from './class-parse-state.js';
+import { currentRefusedAt, refuseExecution, type ParseState } from './class-parse-state.js';
 import { stripQuotes } from './class-relationship-parser.js';
 import { COMMAND_PACKAGE_RE, commandPackageArgs } from './class-command-package.js';
 import { parseTagTokens } from './class-declaration-parser.js';
@@ -317,7 +317,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const quark = state.diagram.quarkInContext(true, stripQuotes(match[1]!)); // `:85`, the throwing lookup
       if (quark.getData() !== undefined) {
         (state.ast.errors ??= []).push(`Already existing : ${quark.getName()}`);
-        state.ast.errorLine = state.currentLine;
+        state.ast.errorAt = currentRefusedAt(state, 'execution');
         return;
       }
       classifierAt(state, quark, { kind: 'association' });

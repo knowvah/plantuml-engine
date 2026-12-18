@@ -150,6 +150,10 @@ const ERROR_PAGE: readonly string[] = [
   // 2026-11-24 ocr T3 push-forward, with its jar oracle and stock + release check: a nested body in description,
   // gathered to where the JSON completes (`gatherMultilineBlock`), at the jar's line 7.
   'ocr-desc-json-nested',
+  // 2026-11-24 ocr T3 push-forward, each with its jar oracle and stock + release check: a `'` comment inside the block.
+  // 2026-12-18 etu T2 (#287): the page lists the preprocessed `UmlSource`, so the stripped line is gone; was OPEN.
+  'ocr-desc-json-comment',
+  'ocr-state-json-comment',
 ];
 
 interface JarError {
@@ -174,9 +178,6 @@ interface OpenRow {
 const STATE_NESTED_JSON =
   '#288: state draws a nested json leaf on its own (`state-json-sizing.ts:101-119`, `state-sizing.ts:483`); ' +
   'class draws the same leaf at 0 diffs';
-const LISTS_STRIPPED =
-  '#287: the error page lists the preprocessor-stripped comment line (`error-diagrams.ts:127-135`, `errorSvg` reads the ' +
-  'raw source); the jar lists the parsed trace';
 const MAP_AT_OPENER =
   '#286: a multi-line `map` refusal in description is reported on the opener line (`description/parser.ts`, ' +
   '`tryMapBlock` sets no `executionErrorSpan`)';
@@ -191,21 +192,8 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   // 2026-12-07 ssd T8: 15 -> 5, the core pass gives the json leaf its `RECTANGLE_HTML_FOR_PORTS` rows
   // (`SvekNode.java:263-291`), so the leaf's width is the jar's.
   'ocr-ctl-state-json-nested': { maxDiffs: 5, reason: STATE_NESTED_JSON },
-  // 2026-11-24 ocr T3 push-forward, each with its jar oracle and stock + release check. A `'` comment inside the
-  // block: the line is the jar's (6), but our listing shows the stripped line.
-  'ocr-desc-json-comment': {
-    maxDiffs: 28,
-    reason: LISTS_STRIPPED,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: component)`, line: 6, welcome: false },
-    errorPageMatches: true,
-  },
-  'ocr-state-json-comment': {
-    maxDiffs: 28,
-    reason: LISTS_STRIPPED,
-    jar: { label: `${NO_SUCH_COLOR} (Assumed diagram type: state)`, line: 6, welcome: false },
-    errorPageMatches: true,
-  },
-  // The same opener-line mechanism for a description `map` block; T3 moves only `json`.
+  // 2026-11-24 ocr T3 push-forward, with its jar oracle and stock + release check: a `map` block's duplicate is
+  // reported on its opener line; T3 moves only `json`.
   'ocr-desc-map-dup': {
     maxDiffs: 27,
     reason: MAP_AT_OPENER,

@@ -1,0 +1,7 @@
+@startuml
+A -> B
+note over A #badcol
+foo
+end note
+A -> B
+@enduml

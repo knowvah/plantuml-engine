@@ -36,6 +36,7 @@ import { DiagramRefusal } from '../../core/error/error-diagrams.js';
 import type { Classifier, MapRow, Relationship } from './ast.js';
 import { MAP_POINT_SENTINEL } from './ast.js';
 import type { ParseState } from './parser.js';
+import { currentRefusedAt } from './class-parse-state.js';
 import { refusedClassCommand } from './class-declaration-parser.js';
 import { boundEntityOf, entityAt, leafAt, quarkAt, quarkFor } from './class-ensure-classifier.js';
 import { idOfQuark, recordIdOf } from './class-parse-entities.js';
@@ -384,7 +385,8 @@ function linkMapRow(
  */
 export function applyMemberToMapOrJson(state: ParseState, classifier: Classifier, member: string): boolean {
   // A crash ends the attempt outright, where a refusal lets the state factory claim the block next.
-  if (classifier.kind === 'json') throw new DiagramRefusal(JSON_ADD_FIELD_ERROR, state.currentLine, 'class');
+  if (classifier.kind === 'json')
+    throw new DiagramRefusal(JSON_ADD_FIELD_ERROR, currentRefusedAt(state, 'execution'), 'class');
   if (classifier.kind !== 'map') return false;
   const row = computeMapRow(member.trim());
   if (row !== null) putMapRow((classifier.rows ??= []), row);

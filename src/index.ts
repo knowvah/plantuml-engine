@@ -2,7 +2,7 @@ import { buildBlockUml, isBlockEmpty, rawBlocksOf, readBlockUmls } from './core/
 import { withRemoteImages } from './core/remote-image-prefetch.js';
 import { inlineRemoteImageLines } from './core/remote-image-store.js';
 import type { BlockUml, BlockUmlOk, RawBlock } from './core/BlockUmlBuilder.js';
-import { registry, type AssembledSvg, type DiagramPlugin, type Resolution } from './core/dispatcher.js';
+import { registry, type AssembledSvg, type DiagramPlugin } from './core/dispatcher.js';
 import { commandCutsOf } from './core/style-command.js';
 import { buildTheme } from './core/build-theme.js';
 import { firstPageOf } from './core/preprocessor-first-page.js';
@@ -17,20 +17,20 @@ import { registerPlugins } from './registered-plugins.js';
 import type { Theme } from './core/theme.js';
 import type { StyleMap } from './core/skinparam.js';
 import type { StringMeasurer } from './core/measurer.js';
-import { upstreamTypeOf, type DiagramType, type UmlSource } from './core/block-extractor.js';
+import type { DiagramType, UmlSource } from './core/block-extractor.js';
 import { umlSourceOfBlock } from './core/uml-source-of-block.js';
-import { humanReadableName } from './core/diagram-type-set.js';
 import { prepareIncludeStore } from './core/include-resolver.js';
 import { surfaceSpriteWarnings, type SpriteRegistry } from './core/sprite-commands.js';
 import type { PreprocessOptions, PreprocessorResult } from './core/preprocessor.js';
 import { inheritingRenderFn, takePendingPrevious, withPrevious } from './core/nested-previous.js';
 import {
-  DiagramRefusal,
+  blockErrorSvg,
   emptySvg,
   errorSvg,
   noValidStartSvg,
   preprocessorErrorSvg,
 } from './core/error/error-diagrams.js';
+import { astOf } from './core/resolved-ast.js';
 import { parseOptionsOf, resolveMeasurer, type RenderOptions } from './core/render-options.js';
 import {
   injectedSeamsOf,
@@ -191,31 +191,6 @@ function applyAnnotationChrome(
 }
 
 /**
- * The one place a `ParseRefusal` becomes an error diagram.
- *
- * D1 makes refusal a RETURN, not a throw, because upstream reserves `throw`
- * for its `catch (Throwable t)` crash path (`PSystemBuilder.java:275-281`),
- * which draws a different page — "Fatal crash error". A refusal is upstream's
- * `PSystemError`, and this port already models that: `DiagramRefusal` carries
- * the offending line and the assumed diagram type through to
- * `errorSvg`/`PSystemErrorV2`, so the page lands where the jar's lands. The
- * throw here is an internal jump to the surrounding `catch`, not the plugin
- * contract — plugins still return.
- *
- * The refusal reaching this point is the MERGED one: every candidate refused,
- * and `resolve()` already applied upstream's max-score tie-break (D2), so the
- * engine named on the page is the one that got furthest.
- */
-function astOf(resolution: Resolution, options?: RenderOptions): unknown {
-  if (resolution.refusal === undefined) return resolution.ast;
-  const { message, line } = resolution.refusal;
-  void options;
-  // The page names the factory's `DiagramType#humanReadableName`, not this port's routing key
-  // (`activity-legacy` prints `activity`, `description` prints `component`).
-  throw new DiagramRefusal(message, line, humanReadableName(upstreamTypeOf(resolution.plugin.type)));
-}
-
-/**
  * Everything one diagram block's pages need in order to be chromed and
  * assembled. Grouped so {@link assemblePages} stays inside this repo's
  * parameter budget -- `applyAnnotationChrome` already spends seven.
@@ -310,7 +285,7 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
   const preprocessed = withPrevious(styled ?? ownPreprocessed, previous);
   const { theme, styleMap } = buildTheme(preprocessed, options, plugin.type);
   const measurer = resolveMeasurer(plugin.type, options);
-  const ast = astOf(resolution, options);
+  const ast = astOf(resolution);
   surfaceSpriteWarnings(ast, options?.onWarning);
   // CDD T27FU/B7FU-R2: (re-)registers the class-body AND chrome `{{ }}`-
   // embed renderers with THIS call's own `options` -- a nested diagram
@@ -359,10 +334,18 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
     }
     const seams = { includeStore: options?.includeStore, sourceDescription: sourceDescriptionOf(options) };
     const block = firstBlockOf(source, options, seams);
-    if (typeof block === 'string') return [block];
-    if (!block.ok) return [preprocessorErrorSvg(block.failure, options)];
-    if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return [emptySvg(block, options)];
+    return typeof block === 'string' ? [block] : renderBlockPagesSync(block, options);
+  } catch (err) {
+    return [errorSvg(source, err, options)];
+  }
+}
 
+/** {@link renderBlockPages}, with the sync layout. */
+function renderBlockPagesSync(block: BlockUml, options?: RenderOptions): string[] {
+  if (!block.ok) return [preprocessorErrorSvg(block.failure, options)];
+  if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return [emptySvg(block, options)];
+
+  try {
     const { ctx, ast } = prepareBlock(block, umlSourceOfBlock(block), options);
     if (!('layoutSync' in ctx.plugin))
       throw new Error('renderSync() is not supported for this diagram type — use render()');
@@ -375,7 +358,7 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
     );
     return assemblePages(ctx, geo, ast, options);
   } catch (err) {
-    return [errorSvg(source, err, options)];
+    return [blockErrorSvg(block, err, options)];
   }
 }
 
@@ -491,7 +474,6 @@ async function renderBlockPages(block: BlockUml, options?: RenderOptions): Promi
         : await ctx.plugin.layout(ast, ctx.theme, ctx.measurer);
     return assemblePages(ctx, geo, ast, withImages);
   } catch (err) {
-    // The block's own lines, so the listing shows the diagram that failed.
-    return [errorSvg(umlSource.lines.join('\n'), err, options)];
+    return [blockErrorSvg(block, err, options)];
   }
 }

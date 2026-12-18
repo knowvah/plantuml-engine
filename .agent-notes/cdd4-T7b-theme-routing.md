@@ -21,7 +21,7 @@
   every seeded SVG id. Verified with `java -jar ... -preproc` (diagnostic
   only, output in /tmp).
 - **Impact**: any seed-derived id mismatch on an include/theme fixture: diff
-  the port's dataLines against the jar's `-preproc` first.
+  the port's sourceLines (was dataLines) against the jar's `-preproc` first.
 - **Confidence**: High
 
 ## Observation: skinparam and `<style>` are ONE ordered stream upstream

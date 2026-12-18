@@ -11,6 +11,7 @@ import type {
   SequenceEvent,
   SequenceDiagramAST,
 } from '../../../src/diagrams/sequence/ast.js';
+import { NULL_SCORE } from '../../../src/core/parse-refusal.js';
 import { sequenceSource } from '../../helpers/sequence-source.js';
 
 // ---------------------------------------------------------------------------
@@ -722,6 +723,7 @@ describe('default AST shape', () => {
     expect(result.kind).toBe('incomplete');
     expect(result.line).toBe(0);
     expect(result.consumed).toBe(0);
+    expect(result.commandScore).toBe(NULL_SCORE);
   });
 
   it('autonumber defaults to disabled with start 1', () => {
