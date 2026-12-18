@@ -18,9 +18,10 @@
  *   exactly when the jar's is, and every `compareSvg` diff sits on the footer the 2026-10-10 error-page ruling exempts
  *   (docs/svg-conformance.md "Error pages"; DIVERGENCES.md "Error pages print this port's version"): the `<text>`
  *   whose jar value starts `PlantUML version`, the `<text>` whose jar value starts `[From `, and the `<rect>` drawn
- *   behind it. The footer is found by content, never by index.
- * - An OPEN row never rises above its diff count, and names its reason. A `#283` row (no Welcome block) also holds
- *   D7 items 1 to 4 once ours is an error page; a `drawn` row is held as drawn by ruling.
+ *   behind it, plus the page width where the #283 ruling counts it (`error-page-footer.ts`; docs/svg-conformance.md
+ *   "The version line's width"). The footer is found by content, never by index.
+ * - An OPEN row never rises above its diff count, and names its reason. An `errorPageMatches` row (every no-Welcome
+ *   OPEN error row; none today) also holds D7 items 1 to 4; a `drawn` row is held as drawn by ruling.
  *
  * Rendered as `scripts/svg-parity-survey.ts` renders a row, and as `plans/hidden-note-host/measurements/measure.mts`
  * measures: `renderSync` + `withJarCompatibleStyleInput` + `DeterministicMeasurer` + the survey asset and include
@@ -41,6 +42,7 @@ import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
 import { compareSvg } from './compare.js';
+import { FOOTER_FROM, footerPaths, nonFooterDiffs } from './error-page-footer.js';
 import type { NormalizedNode } from './normalize.js';
 import { normalizeSvg } from './normalize.js';
 import { prepareElkOnce } from './render-fixture-class.js';
@@ -59,10 +61,6 @@ const SYNTAX_ERROR = 'Syntax Error?';
 const LABELS: readonly string[] = [NO_SUCH_COLOR, SYNTAX_ERROR];
 /** The Welcome block's first line (`PSystemWelcome`), drawn when the source has fewer than 5 lines. */
 const WELCOME = 'Welcome to PlantUML!';
-/** The footer's version line: its text is this port's version, not the jar's (DIVERGENCES.md "Error pages"). */
-const FOOTER_VERSION = 'PlantUML version';
-/** The footer's source box, `[From <file> (line N) ]`: its file name differs (`in.puml`). */
-const FOOTER_FROM = '[From ';
 const FROM_LINE = /\(line (\d+)\) \]$/;
 /** `HColorSet.ts#UNKNOWN_COLOR_NEUTRAL` as drawn: the 2026-11-04 neutral ruling for an unknown bare colour. */
 const NEUTRAL_FILL = 'fill="#D3D3D3"';
@@ -139,6 +137,14 @@ const ERROR_PAGE: readonly string[] = [
   // quoted display with a later message refuse the same way.
   'alr-pf-create-participant',
   'alr-pf-participant-as-msg',
+  // 2026-11-24 alr T2: refused with the jar's label (`component`) and line 4, no Welcome block (5 or more lines,
+  // `UmlSource#getTotalLineCountLessThan5`); every footer diff is exempt, and the two left were the document's
+  // `@width`/`viewBox`. 2026-12-17 efw: moved to ERROR_PAGE under the #283 ruling (2026-11-24), which counts the page
+  // width the version line sets as footer (`error-page-footer.ts`).
+  'alr-seq-only',
+  // 2026-11-24 alr T3 push-forward, with stock + release checks: inside `box … end box` the refusal is at line 3, and
+  // no other factory reads `box`; 5 lines, so no Welcome block. 2026-12-17 efw: moved to ERROR_PAGE as `alr-seq-only`.
+  'alr-pf-box',
 ];
 
 interface JarError {
@@ -152,22 +158,24 @@ interface OpenRow {
   readonly reason: string;
   /** The jar's error page, read from its `.svg`; the manifest test checks it. Absent when the jar draws. */
   readonly jar?: JarError;
-  /** No Welcome block: D7 item 5 waits on #283, items 1 to 4 hold once ours is an error page. */
-  readonly issue283?: true;
+  /**
+   * Ours is the jar's error page (D7 items 1 to 4 hold); only item 5 is held, for this row's `reason`. No row sets it
+   * since `alr-pf-box` and `alr-seq-only` moved to ERROR_PAGE. It stays (efw D4) as the manifest test's guard: a new
+   * no-Welcome OPEN row must set it, so items 1 to 4 are held from its first day.
+   */
+  readonly errorPageMatches?: true;
   /** Held as drawn by ruling: not an error page, and painted the neutral. */
   readonly drawn?: true;
   /** Ours still draws where the jar errors: held on `maxDiffs` alone until ours is an error page. */
   readonly oursDraws?: true;
 }
 
-const sequenceError = (label: string, line: number, welcome: boolean): JarError => ({
-  label: `${label} (Assumed diagram type: sequence)`,
-  line,
-  welcome,
-});
-const SEQUENCE_LINE_2 = sequenceError(NO_SUCH_COLOR, 2, true);
+const SEQUENCE_LINE_2: JarError = {
+  label: `${NO_SUCH_COLOR} (Assumed diagram type: sequence)`,
+  line: 2,
+  welcome: true,
+};
 
-const OPEN_283 = '#283 (needs-ruling): the page width follows the version line when no Welcome block is drawn';
 const DASHED =
   '#294: description sizes an actor at the style thickness (`description-leaf-image.ts`) but draws its `#line.dashed` ' +
   "stroke (`renderer-entity.ts:227`), so the canvas is 1px narrower than the jar's";
@@ -186,22 +194,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   // 2026-11-24 alr T2: sequence refuses as the jar's does, but our description accepts `X order 10 #line:red` where
   // the jar's refuses it, so ours draws where the jar errors (D6).
   'alr-order': { maxDiffs: 5, reason: ORDER_284, jar: SEQUENCE_LINE_2, oursDraws: true },
-  // 2026-11-24 alr T2: refused with the jar's label and line, no Welcome block (`PSystemError
-  // #getTotalLineCountLessThan5`); every footer diff is exempt, and the two left are the document's `@width`/`viewBox`.
-  // 2026-11-24 alr T3 push-forward, with stock + release checks: inside `box … end box` the refusal is at line 3, and
-  // no other factory reads `box`; 5 lines, so no Welcome block.
-  'alr-pf-box': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: sequenceError(NO_SUCH_COLOR, 3, false),
-    issue283: true,
-  },
-  'alr-seq-only': {
-    maxDiffs: 7,
-    reason: OPEN_283,
-    jar: { label: `${SYNTAX_ERROR} (Assumed diagram type: component)`, line: 4, welcome: false },
-    issue283: true,
-  },
   // 2026-11-24 alr T1: an unknown bare colour; the jar errors, we draw the neutral by ruling. Must not move.
   'alr-unknown-bare': { maxDiffs: 5, reason: NEUTRAL_RULING, jar: SEQUENCE_LINE_2, drawn: true },
 };
@@ -270,36 +262,6 @@ function errorOf(svg: string): { label: string | undefined; line: number | undef
   };
 }
 
-/**
- * The `compareSvg` paths of the jar's footer elements, named as `compareSvg` names a node (per-tag sibling counters):
- * the version `<text>`, the `[From ` `<text>`, and the `<rect>` drawn just before it, behind it.
- */
-function footerPaths(jar: string): string[] {
-  const paths: string[] = [];
-  const walk = (n: NormalizedNode, path: string): void => {
-    const counters: Record<string, number> = {};
-    let lastRect: string | undefined;
-    for (const c of n.children ?? []) {
-      if (c.type !== 'element' || c.tag === undefined) continue;
-      counters[c.tag] = (counters[c.tag] ?? 0) + 1;
-      const childPath = `${path}/${c.tag}[${String(counters[c.tag])}]`;
-      if (c.tag === 'rect') lastRect = childPath;
-      if (c.tag === 'text') {
-        const text = (c.children ?? []).map((t) => t.text ?? '').join('');
-        if (text.startsWith(FOOTER_VERSION)) paths.push(childPath);
-        if (text.startsWith(FOOTER_FROM)) {
-          paths.push(childPath);
-          if (lastRect !== undefined) paths.push(lastRect);
-        }
-      }
-      walk(c, childPath);
-    }
-  };
-  const root = normalizeSvg(jar);
-  walk(root, root.tag ?? 'svg');
-  return paths;
-}
-
 interface D7Observed {
   readonly errorPage: boolean;
   readonly label: string | undefined;
@@ -311,14 +273,10 @@ interface D7Observed {
 /** The D7 observation of one row: our error page against the jar's, and every diff off the exempt footer. */
 function observeD7(row: string): D7Observed {
   const { svg, errorPages } = renderObserved(row);
-  const jar = jarSvg(row);
-  const footer = footerPaths(jar);
-  const onFooter = (path: string): boolean => footer.some((f) => path === f || path.startsWith(`${f}/`));
-  const { diffs } = compareSvg(svg, jar, 'svg');
   return {
     errorPage: errorPages === 1,
     ...errorOf(svg),
-    nonFooterDiffs: diffs.filter((d) => !onFooter(d.path)).map((d) => JSON.stringify(d)),
+    nonFooterDiffs: nonFooterDiffs(svg, jarSvg(row)),
   };
 }
 
@@ -348,10 +306,14 @@ describe('actor-line-routing authored fixtures — manifest shape', () => {
     for (const row of drawing) expect(jarErrorOf(row).label, row).toBe('');
   });
 
-  it('every OPEN row names its issue, and every no-Welcome row is a #283 row', () => {
+  it("every ERROR_PAGE row's jar page has the footer: version text, [From text and the rect behind it", () => {
+    for (const row of ERROR_PAGE) expect(footerPaths(normalizeSvg(jarSvg(row))), row).toHaveLength(3);
+  });
+
+  it('every OPEN row names its issue, and every no-Welcome OPEN row asserts items 1 to 4', () => {
     expect(Object.entries(OPEN).filter(([, v]) => !/#\d+/.test(v.reason))).toEqual([]);
     const noWelcome = Object.entries(OPEN).filter(([, v]) => v.jar?.welcome === false);
-    expect(noWelcome.filter(([, v]) => v.issue283 !== true).map(([row]) => row)).toEqual([]);
+    expect(noWelcome.filter(([, v]) => v.errorPageMatches !== true).map(([row]) => row)).toEqual([]);
   });
 
   it("every OPEN row records the jar's label, line and Welcome as its .svg shows them", () => {
@@ -386,7 +348,7 @@ describe('actor-line-routing authored fixtures — error-page rows (D7)', () => 
 });
 
 describe('actor-line-routing authored fixtures — open rows never rise', () => {
-  for (const [row, { maxDiffs, reason, jar, issue283, drawn, oursDraws }] of Object.entries(OPEN)) {
+  for (const [row, { maxDiffs, reason, jar, errorPageMatches, drawn, oursDraws }] of Object.entries(OPEN)) {
     it(`${row}: diffs <= ${String(maxDiffs)} (${reason})`, () => {
       const { svg, errorPages } = renderObserved(row);
       const { diffs } = compareSvg(svg, jarSvg(row), 'svg');
@@ -398,7 +360,7 @@ describe('actor-line-routing authored fixtures — open rows never rise', () => 
       if (jar === undefined || oursDraws === true) return;
       const observed = observeD7(row);
       expect(observed, `${row}: now passes D7 — move it to ERROR_PAGE`).not.toEqual(d7Expected(jar));
-      if (issue283 === true) {
+      if (errorPageMatches === true) {
         const { nonFooterDiffs: _ignored, ...items1to4 } = observed;
         expect(items1to4, `${row}: D7 items 1 to 4`).toEqual({ errorPage: true, ...jar });
       }

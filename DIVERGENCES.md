@@ -1609,7 +1609,9 @@ on a file, prints `[From in.puml (line N) ]` (`renderSync` receives markup,
 never a path; `src/core/error/error-renderer.ts:29`). The line number itself
 matches since T6f (`refusalLineOf`, `MindMapDiagramFactory.ts`).
 
-**No longer measured (user ruling 2026-10-10).** Error pages are not compared element-by-element: when the stock jar errors and we render our own error page the fixture is conformant (`docs/svg-conformance.md`, "Error pages"). The version and source-name differences therefore appear in no survey; the ruling above still holds for production output.
+**No longer measured by the survey (user ruling 2026-10-10).** The survey does not compare error pages element-by-element (the three authored error-row gates do, with the footer exempt; next paragraph): when the stock jar errors and we render our own error page the fixture is conformant (`docs/svg-conformance.md`, "Error pages"). The version and source-name differences therefore appear in no survey; the ruling above still holds for production output.
+
+**Page width (user ruling 2026-11-24, #283).** On a page with no Welcome block the version line can be the widest text, so it sets the page width; the authored error-row gates count that width (`svg/@width`, `svg/@viewBox[2]`) as footer when the version block is the widest block on both pages and each page's width follows it (`docs/svg-conformance.md`, "Error pages", "The version line's width").
 
 ### `version` page prints the port's own environment
 
