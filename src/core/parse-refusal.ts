@@ -134,6 +134,11 @@ export interface ParseRefusal extends RefusedLine {
   readonly message: string;
   /** Upstream's per-command score contribution; see file header for its value per kind. */
   readonly commandScore: number;
+  /**
+   * What a command threw (`CommandExecutionResult#getRootCause`), for whoever debugs the refusal: no page draws it.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:224-226
+   */
+  readonly rootCause?: Error;
 }
 
 /**

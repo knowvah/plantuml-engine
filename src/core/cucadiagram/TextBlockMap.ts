@@ -163,7 +163,8 @@ export class TextBlockMap extends TextBlockMemoized {
   private getTextBlock(key: string): TextBlock {
     if (key === MAP_LINK_VALUE) return new Point(this.fontConfiguration.color);
     const display = Display.getWithNewlines(this.pragma, key);
-    const text = Array.from(display, String).join('\n');
+    // An empty line is drawn as one space (`StripeSimple.java:124-125`); `buildTextBlock` takes '' as no text at all.
+    const text = Array.from(display, String).join('\n') || ' ';
     const result = buildTextBlock(text, this.fontConfiguration, HorizontalAlignment.LEFT, undefined, this.wordWrap);
     // Java's 3-arg `withMargin(tb, marginX, marginY)`, spelled out as this port's 5-arg form.
     return TextBlockUtils.withMargin(

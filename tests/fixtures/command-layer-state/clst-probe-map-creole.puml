@@ -1,0 +1,6 @@
+@startuml
+map M {
+<b>a</b> => //b// <color:red>c
+x\ny => <&star> z
+}
+@enduml

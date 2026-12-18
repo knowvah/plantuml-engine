@@ -20,7 +20,7 @@ import {
   parseJsonNode,
   type JsonCommandHost,
 } from '../../core/command/CommandCreateJson.js';
-import { BodierJSon, type JsonValue } from '../../core/cucadiagram/BodierJSon.js';
+import { BodierJSon } from '../../core/cucadiagram/BodierJSon.js';
 import type { DescriptiveNode } from './ast.js';
 import { gatherMultilineBlock } from './command-entity-image-block.js';
 import { cleanId, finalizeDisplay, makeNode, stereotypeOfRun } from './parse-helpers.js';
@@ -68,7 +68,7 @@ function host(
       // `BodierJSon#setJson` (CommandCreateJson.java:154); the record keeps the parsed node, which the bodier never
       // returns (`BodierJSon.java:52`, transitional D6).
       const bodier = entity.entity?.getBodier();
-      if (bodier instanceof BodierJSon) bodier.setJson(value as JsonValue);
+      if (bodier instanceof BodierJSon) bodier.setJson(value);
       entity.jsonValue = value;
     },
     refuseExecution(message, score) {

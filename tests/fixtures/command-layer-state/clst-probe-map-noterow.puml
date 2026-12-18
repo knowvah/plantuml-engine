@@ -1,0 +1,7 @@
+@startuml
+map M {
+a => b
+}
+note right of M : hi
+M::a --> X
+@enduml

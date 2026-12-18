@@ -14,6 +14,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../../src/index.js';
+import type { Entity } from '../../../src/core/abel/Entity.js';
+import type { StateDiagram } from '../../../src/diagrams/state/StateDiagram.js';
 import { registry } from '../../../src/core/dispatcher.js';
 import { buildBlockUmls, isBlockEmpty } from '../../../src/core/BlockUmlBuilder.js';
 import { commandCutsOf } from '../../../src/core/style-command.js';
@@ -22,18 +24,17 @@ import { combineAssetStores } from '../../../src/core/asset-store.js';
 import { fixtureIncludeStore } from '../../../tests/helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../../scripts/sprite-assets-store.js';
 import { buildEmojiAssetsStore } from '../../../scripts/emoji-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../scripts/utility-assets-store.js';
 import { remoteImageFixtureStore } from '../../../tests/oracle/svg-conformance/remote-image-fixtures.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CACHE_DIR = join(REPO, 'test-results', 'dot-cache', 'state');
 const FIXTURES_DIR = join(REPO, 'tests', 'fixtures');
 const STATE = 'state';
-const DROPPED_KEYS = new Set(['entity', 'link']);
+// clst T1: `styleBuilder` is the dispatch's builder, too large to serialise; `location` is a command's source line.
+const DROPPED_KEYS = new Set(['entity', 'link', 'styleBuilder', 'location']);
 const ASSET_STORE = combineAssetStores(
   buildSpriteAssetsStore(),
   buildEmojiAssetsStore(),
-  buildUtilityAssetsStore(),
   remoteImageFixtureStore(),
 );
 
@@ -94,6 +95,55 @@ function parseInput(input: Input): unknown {
   return resolution.refusal === undefined ? { ast: resolution.ast } : { refusal: resolution.refusal };
 }
 
+/** The body lines, or the reason there are none (a `BodierMap` has no raw body). */
+function bodyOf(entity: Entity): unknown {
+  try {
+    return entity.getBodier().getRawBody();
+  } catch (error) {
+    return String(error);
+  }
+}
+
+/** clst T1: what the commands left on the core model, since the AST has carried the whole diagram from ssd T3 on. */
+function modelOf(diagram: StateDiagram): unknown {
+  const entities = diagram.quarks().flatMap((quark) => {
+    const e = quark.getData();
+    if (e === undefined || e.isRoot()) return [];
+    return [
+      {
+        uid: e.getUid(),
+        name: e.getName(),
+        parent: e.getParentContainer()?.getUid(),
+        type: e.isGroup() ? e.getGroupType() : e.getLeafType(),
+        display: String(e.getDisplay()),
+        stereotype: e.getStereotype()?.getMultipleLabels(),
+        tags: e.stereotags().map((tag) => tag.getName()),
+        colors: e.getColors(),
+        url: e.getUrl99(),
+        separator: e.getConcurrentSeparator(),
+        usymbol: e.getUSymbol()?.constructor.name,
+        position: e.getEntityPosition(),
+        hidden: e.isHidden(),
+        removed: e.isRemoved(),
+        fields: bodyOf(e),
+      },
+    ];
+  });
+  const links = diagram.getLinks().map((link) => ({
+    ends: [link.getEntity1().getUid(), link.getEntity2().getUid()],
+    scope: diagram.getLinkScope(link).getName(),
+    label: String(link.getLabel()),
+    type: link.getType(),
+    length: link.getLength(),
+    weight: link.getWeight(),
+    colors: link.getColors(),
+    stereotype: link.getStereotype()?.getMultipleLabels(),
+    url: link.getUrl(),
+    note: link.getNote(),
+  }));
+  return { entities, links };
+}
+
 /** Stable JSON: sorted keys, Map as entry arrays, Set sorted, functions and back-pointers dropped, cycles marked. */
 function stable(value: unknown, ancestors: Set<object> = new Set()): unknown {
   if (value === null || value === undefined) return value ?? null;
@@ -113,7 +163,8 @@ function stable(value: unknown, ancestors: Set<object> = new Set()): unknown {
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(value).sort()) {
       if (DROPPED_KEYS.has(key)) continue;
-      const v = stable((value as Record<string, unknown>)[key], ancestors);
+      const raw = (value as Record<string, unknown>)[key];
+      const v = stable(key === 'diagram' ? modelOf(raw as StateDiagram) : raw, ancestors);
       if (v !== undefined) out[key] = v;
     }
     result = out;

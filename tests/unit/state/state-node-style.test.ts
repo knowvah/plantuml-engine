@@ -5,28 +5,22 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Clock } from '../../../src/core/clock.js';
 import type { State, StateDiagramAST, Transition } from '../../../src/diagrams/state/ast.js';
-import { statePlugin } from '../../../src/diagrams/state/index.js';
+import { Display } from '../../../src/core/klimt/creole/Display.js';
+import { Pragma } from '../../../src/core/skin/Pragma.js';
+import { generateTransitionNodeId } from '../../../src/diagrams/state/command/CommandLinkStateCommon.js';
 import {
   containsStyleKeyword,
-  edgeLabelStyleOf,
   filterNodeKeyword,
-  generateTransitionNodeId,
   shouldUseNodeStyle,
-} from '../../../src/diagrams/state/state-node-style.js';
-import { parseAst } from '../../helpers/parse-ast.js';
-
-const NODE_SKINPARAM = [{ key: 'statediagramedgelabelstyle', value: 'node', position: 0, order: 0 }];
+} from '../../../src/diagrams/state/command/state-link-style-keywords.js';
+import { NODE_SKINPARAM, parseStyledState } from '../../helpers/state-style-source.js';
 
 function parse(lines: readonly string[], opts: { node?: boolean; clock?: Clock } = {}): StateDiagramAST {
-  const block: UmlSource = {
-    lines: [...lines],
-    type: 'state',
-    ...(opts.node === true ? { skinparamAssignments: NODE_SKINPARAM } : {}),
-  };
-  return parseAst(statePlugin, block, opts.clock === undefined ? undefined : { clock: opts.clock });
+  const skinparam = opts.node === true ? [NODE_SKINPARAM] : [];
+  const source = ['@startuml', ...skinparam, ...lines, '@enduml'].join('\n');
+  return parseStyledState(source, opts.clock === undefined ? undefined : { clock: opts.clock });
 }
 
 function allStates(states: readonly State[], out: State[] = []): State[] {
@@ -73,21 +67,29 @@ describe('snl T3: shouldUseNodeStyle / containsStyleKeyword', () => {
   });
 
   it('reads the last skinparam assignment under any cleanForKey form', () => {
-    expect(edgeLabelStyleOf(undefined)).toBeUndefined();
-    expect(
-      edgeLabelStyleOf([
-        { key: 'statediagramedgelabelstyle', value: 'node', position: 0, order: 0 },
-        { key: 'state_diagram_edge_label_style', value: 'normal', position: 1, order: 1 },
-      ]),
-    ).toBe('normal');
+    const line = 'A --> B : go';
+    expect(labels(parse([line]))).toHaveLength(0);
+    expect(labels(parse([line, 'skinparam state_diagram_edge_label_style normal'], { node: true }))).toHaveLength(0);
+    expect(labels(parse([line, 'skinparam state_diagram_edge_label_style node']))).toHaveLength(1);
   });
 });
 
+/** The id of the label `raw` between two entities of those names. */
+function idOf(source: string, target: string, raw: string, millis: number): string {
+  const named = (name: string) => ({ getName: () => name });
+  return generateTransitionNodeId(
+    named(source),
+    named(target),
+    Display.getWithNewlines(Pragma.createEmpty(), raw),
+    millis,
+  );
+}
+
 describe('snl T3: generateTransitionNodeId / filterNodeKeyword', () => {
   it('sanitises Display#toString ([a, b]) and appends the millis', () => {
-    expect(generateTransitionNodeId('A', 'B', 'go', 0)).toBe('transition_A_B__go__0');
-    expect(generateTransitionNodeId('A', 'B', 'go\\nnow', 7)).toBe('transition_A_B__go__now__7');
-    expect(generateTransitionNodeId('*start*', 'A', '**go** (now)', 3)).toBe('transition_*start*_A____go____now___3');
+    expect(idOf('A', 'B', 'go', 0)).toBe('transition_A_B__go__0');
+    expect(idOf('A', 'B', 'go\\nnow', 7)).toBe('transition_A_B__go__now__7');
+    expect(idOf('*start*', 'A', '**go** (now)', 3)).toBe('transition_*start*_A____go____now___3');
   });
 
   it("applies upstream's three regexes verbatim", () => {

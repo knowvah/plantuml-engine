@@ -1,0 +1,4 @@
+@startuml
+state A
+url of A [[http://x.com]]
+@enduml

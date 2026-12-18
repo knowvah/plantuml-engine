@@ -4,10 +4,14 @@
  */
 import { buildBlockUmls } from '../../src/core/BlockUmlBuilder.js';
 import type { UmlSource } from '../../src/core/block-extractor.js';
+import type { ParseOptions } from '../../src/core/dispatcher.js';
 import type { PreprocessorResult } from '../../src/core/preprocessor.js';
 import type { StyleBuilder } from '../../src/core/style/StyleBuilder.js';
 import type { State, StateDiagramAST } from '../../src/diagrams/state/ast.js';
 import { parseState } from '../../src/diagrams/state/parser.js';
+
+/** Draws every transition label as a node. @see CommandLinkStateCommon.java:307-308 */
+export const NODE_SKINPARAM = 'skinparam stateDiagramEdgeLabelStyle node';
 
 /** The first block as an engine receives it, with its preprocessor result. */
 export function stateBlockOf(text: string): { source: UmlSource; pre: PreprocessorResult } {
@@ -25,8 +29,8 @@ export function stateBlockOf(text: string): { source: UmlSource; pre: Preprocess
 }
 
 /** `parseState` over {@link stateBlockOf}; throws on a refusal. */
-export function parseStyledState(text: string): StateDiagramAST {
-  const result = parseState(stateBlockOf(text).source);
+export function parseStyledState(text: string, options?: ParseOptions): StateDiagramAST {
+  const result = parseState(stateBlockOf(text).source, options);
   if (!('states' in result)) throw new Error(`refused: ${JSON.stringify(result)}`);
   return result;
 }

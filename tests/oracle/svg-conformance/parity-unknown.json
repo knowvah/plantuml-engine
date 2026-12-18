@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T23:46:32.770Z",
+  "generatedAt": "2026-12-18T10:07:56.693Z",
   "fixtures": [
     {
       "slug": "activity-legacy1-example-0",
@@ -6596,10 +6596,10 @@
     {
       "slug": "xabipu-35-kece197",
       "type": "unknown",
-      "dotEqual": false,
+      "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "xadepe-11-noja686",

@@ -1,5 +1,5 @@
 /**
- * cms T4: every transition is a core `Link` added through `CucaDiagram#addLink` (`state-link-add.ts`): its uid is the
+ * cms T4: every transition is a core `Link` added through `CucaDiagram#addLink`: its uid is the
  * link constructor's `cpt1` tick, `left`/`up` are `Link#getInv` (a second constructor), `-[single]->` is core's add-time
  * dedup, and the concurrent-region refusal is `StateDiagram#checkFinalError` over the diagram's links.
  */

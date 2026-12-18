@@ -41,9 +41,10 @@ import { UnportedError } from '../../core/svek/UnportedError.js';
 import type { Theme } from '../../core/theme.js';
 import type { StateDiagramAST } from './ast.js';
 import type { StateNote } from './ast-notes.js';
+import { mapImageOf } from './renderer-map.js';
 import { measureNote } from './state-note-layout.js';
 import { stateLeafSize, type StateLeafSize } from './state-leaf-node.js';
-import { statesByEntity, tbLrOf } from './state-ast-walk.js';
+import { statesByEntity, topStates, tbLrOf } from './state-ast-walk.js';
 
 /** The issue that moves state's leaf images into core and retires this adapter. */
 const RETIRING_ISSUE = '#303';
@@ -63,6 +64,7 @@ export class StateLeafImage implements SvekNodeImage {
   constructor(
     private readonly entity: Entity,
     private readonly size: StateLeafSize,
+    private readonly ports?: (stringBounder: StringBounder) => Ports,
   ) {}
 
   calculateDimension(_stringBounder: StringBounder): XDimension2D {
@@ -91,9 +93,9 @@ export class StateLeafImage implements SvekNodeImage {
     return this.entity.isHidden();
   }
 
-  /** `EntityImageJson`'s one-cell table: no port rows (`state-leaf-node.ts`, maruju-55). */
-  getPorts(_stringBounder: StringBounder): Ports {
-    return new Ports();
+  /** A map's rows (`EntityImageMap.java:116-119`); `EntityImageJson`'s table has none (maruju-55). */
+  getPorts(stringBounder: StringBounder): Ports {
+    return this.ports?.(stringBounder) ?? new Ports();
   }
 
   /** The leaf's name and type, for an error message. */
@@ -117,7 +119,7 @@ export interface StateLeafImageContext {
 
 /** The `leafImageOf` seam of one state layout. */
 export function stateLeafImageOf(ast: StateDiagramAST, ctx: StateLeafImageContext): LeafImageOf {
-  const states = statesByEntity(ast.states);
+  const states = statesByEntity(topStates(ast));
   const notes = new Map<Entity, StateNote>();
   for (const note of ast.notes ?? []) if (note.entity !== undefined) notes.set(note.entity, note);
   const leafCtx = {
@@ -135,6 +137,8 @@ export function stateLeafImageOf(ast: StateDiagramAST, ctx: StateLeafImageContex
     const state = states.get(ent);
     // Only CORE_LEAF_TYPES are core's to build; any other leaf state's parser made carries a record.
     if (state === undefined) throw new IllegalStateException(`state leaf ${ent.getName()} has no AST record`);
-    return new StateLeafImage(ent, stateLeafSize(state, leafCtx));
+    const size = stateLeafSize(state, leafCtx);
+    if (state.kind !== 'map') return new StateLeafImage(ent, size);
+    return new StateLeafImage(ent, size, (stringBounder) => mapImageOf(ent, ctx.theme).getPorts(stringBounder));
   };
 }

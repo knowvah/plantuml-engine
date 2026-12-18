@@ -1,0 +1,4 @@
+@startuml
+state A [[http://one.com]]
+url for A is [[http://two.com]]
+@enduml

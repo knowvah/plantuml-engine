@@ -1,0 +1,6 @@
+@startuml
+state A
+json A {
+"a": 1
+}
+@enduml

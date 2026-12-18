@@ -136,8 +136,8 @@ export type PendingNote =
   | {
       /** T10: `note [pos] on|of link` (multi-line, `NOTE_ON_LINK_MULTI_RE`)
        *  — attaches to the LAST relationship in `ast.relationships` at
-       *  `end note` time, not to an entity; never sets `lastEntity`. Mirrors
-       *  `state-notes.ts#PendingNote`'s `'link'` variant. */
+       *  `end note` time, not to an entity; never sets `lastEntity`
+       *  (`CommandFactoryNoteOnLink.java`, `link.addNote`). */
       kind: 'link';
       position: NotePosition;
       textLines: string[];
@@ -157,7 +157,7 @@ export function isNoteCloser(note: PendingNote, line: string): boolean {
 /**
  * Creates the note a closed multi-line block holds, returning its record id, or undefined when it was dropped or
  * refused (no host, a duplicate free note). A `'link'` note never has an id: `CommandFactoryNoteOnLink` only calls
- * `link.addNote(...)` (same posture as `state-notes.ts#finalizePendingNote`'s `'link'` branch).
+ * `link.addNote(...)`.
  */
 export function finalizePendingNote(state: ParseState, note: PendingNote): string | undefined {
   // isw-T2-cls F3: BlocLines#removeEmptyColumns only -- trailing and interior

@@ -47,7 +47,7 @@ import { buildStateGeoTextFields, hidesEmptyDescription } from './state-sizing.j
 import { classifyDiagram, resolveEndpoint } from './state-composite-classify.js';
 import { hasLocalContent } from './state-composite-detect.js';
 import { stateLeafSize } from './state-leaf-node.js';
-import { resolveClusterComposite } from './state-composite-cluster.js';
+import { regionLeafItems, resolveClusterComposite } from './state-composite-cluster.js';
 import { isTransparentColor } from '../../core/paint.js';
 import type { StateClusterStyle } from './state-cluster-style.js';
 import { inlineBack, resolveStateBodyFill, stateRoundCornerOf } from './state-render-colors.js';
@@ -74,7 +74,7 @@ import { addScopeNotes, resetClusterCounter } from './state-composite-pass-edges
 
 import type { CorePassLinesOf, DiagramCtx, GeoSpec, PassAccumulator } from './state-composite-pass-types.js';
 import type { InkLines } from './layout-ink-transition.js';
-import { tbLrOf } from './state-ast-walk.js';
+import { rootOwnerOf, rootPassTransitions, tbLrOf, topStates } from './state-ast-walk.js';
 // Re-exported so every pre-existing EXTERNAL importer of THIS module
 // (`DiagramCtx`/`GeoSpec`/`PassAccumulator` from './state-composite-pass.js')
 // keeps working unchanged after the types-leaf split (this file's own doc
@@ -264,7 +264,7 @@ export function newDiagramCtx(
 ): DiagramCtx {
   resetClusterCounter();
   const rankdir = tbLrOf(ast);
-  const classify = classifyDiagram(ast.states, ast.transitions, ast.notes);
+  const classify = classifyDiagram(topStates(ast), ast.transitions, ast.notes);
   const noteParts = buildNoteGraphPartsByScope(ast.notes ?? [], theme, measurer, rankdir);
   const notePool = [...noteParts.values()].flatMap((p) => p.candidates);
   return {
@@ -296,12 +296,14 @@ export function buildTopLevelPass(
   // `GraphvizImageBuilder.java:348-354`), as `resolveClusterComposite` does for a cluster.
   const specById = new Map<string, GeoSpec>();
   const pseudoSpecs: GeoSpec[] = [];
+  const regionSpecs: GeoSpec[] = [];
   runInCreationOrder([
     ...ast.states.map((s) => ({
       ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
       run: () => specById.set(s.id, resolveMember(s, acc, ctx, undefined)),
     })),
-    ...pseudoNodeItems('', ast.transitions, acc, ctx.pseudoCreationIndex, (spec) => pseudoSpecs.push(spec)),
+    ...regionLeafItems(rootOwnerOf(ast), acc, ctx, (spec) => regionSpecs.push(spec)),
+    ...pseudoNodeItems('', rootPassTransitions(ast), acc, ctx.pseudoCreationIndex, (spec) => pseudoSpecs.push(spec)),
   ]);
   const specs = ast.states.map((s) => specById.get(s.id)!);
   const noteSpecs = addScopeNotes('', ctx, acc);
@@ -333,5 +335,5 @@ export function buildTopLevelPass(
   // own body is byte-identical before/after this task's edit -- confirmed
   // via `git stash`). Sequential top-level assembly steps, not branchy
   // logic; out of T12's write-set scope to restructure.
-  return { acc, result, specs: sortSpecsByDocumentOrder([...specs, ...pseudoSpecs, ...noteSpecs]) };
+  return { acc, result, specs: sortSpecsByDocumentOrder([...specs, ...regionSpecs, ...pseudoSpecs, ...noteSpecs]) };
 }

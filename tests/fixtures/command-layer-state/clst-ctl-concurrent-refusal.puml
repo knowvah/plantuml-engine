@@ -1,0 +1,8 @@
+@startuml
+state A {
+state C
+--
+state D
+}
+state D
+@enduml

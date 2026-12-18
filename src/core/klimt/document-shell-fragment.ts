@@ -191,6 +191,8 @@ export interface DrawableFragment {
   readonly extraDefs?: string;
   readonly width: number;
   readonly height: number;
+  /** The id of the shadow `<filter>` in `extraDefs`; omitted when nothing drawn had a shadow. */
+  readonly shadowId?: string;
 }
 
 /**
@@ -227,7 +229,14 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
   const svg = ug.getSvgString();
   const { width, height } = extractViewBoxDims(svg);
   const { body, extraDefs } = extractFlatContent(svg);
-  return extraDefs.length > 0 ? { body, extraDefs, width, height } : { body, width, height };
+  const shadowId = ug.getUsedShadowId();
+  return {
+    body,
+    ...(extraDefs.length > 0 ? { extraDefs } : {}),
+    width,
+    height,
+    ...(shadowId === undefined ? {} : { shadowId }),
+  };
 }
 
 /**
@@ -263,6 +272,13 @@ function splitTopLevelElements(xml: string): string[] {
  *  `undefined` if it carries none (e.g. a `<style>` block). */
 function extractIdAttribute(element: string): string | undefined {
   return /\bid="([^"]*)"/.exec(element)?.[1];
+}
+
+/** `extraDefs` without the top-level def whose id is `id`. */
+export function withoutDef(extraDefs: string, id: string): string {
+  return splitTopLevelElements(extraDefs)
+    .filter((element) => extractIdAttribute(element) !== id)
+    .join('');
 }
 
 /**

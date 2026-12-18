@@ -1,0 +1,3 @@
+@startuml
+state "a" as A <<b>> [[http://x.com{tip} l]] #red;line:blue ##[bold]green : body
+@enduml

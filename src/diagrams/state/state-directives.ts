@@ -10,6 +10,7 @@
 
 import type { Entity } from '../../core/abel/Entity.js';
 import type { State, StateDiagramAST, StateNote } from './ast.js';
+import { topStates } from './state-ast-walk.js';
 
 /** Every projected state (any depth, regions included) and note that has an entity, by its AST id. */
 function entitiesById(ast: StateDiagramAST): [string, Entity][] {
@@ -21,7 +22,7 @@ function entitiesById(ast: StateDiagramAST): [string, Entity][] {
       for (const region of s.concurrentRegions) walk(region);
     }
   };
-  walk(ast.states);
+  walk(topStates(ast));
   for (const n of ast.notes ?? []) if (n.entity !== undefined) out.push([n.id, n.entity]);
   return out;
 }
@@ -62,6 +63,9 @@ export function filterRemovedEntities(ast: StateDiagramAST): StateDiagramAST {
   return {
     ...ast,
     states: pruneStates(ast.states, removed),
+    ...(ast.rootRegions === undefined
+      ? {}
+      : { rootRegions: ast.rootRegions.map((region) => pruneStates(region, removed)) }),
     transitions: ast.transitions.filter((t) => !removed.has(t.from) && !removed.has(t.to)),
     notes: (ast.notes ?? []).filter(
       (n: StateNote) => !removed.has(n.id) && (n.target === undefined || !removed.has(n.target)),

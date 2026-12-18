@@ -1,0 +1,8 @@
+@startuml
+state P {
+state B
+B --> B2
+}
+state A
+hide P
+@enduml

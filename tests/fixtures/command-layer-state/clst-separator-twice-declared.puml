@@ -1,0 +1,5 @@
+@startuml
+set separator ::
+state X::Y
+X::Y --> A
+@enduml

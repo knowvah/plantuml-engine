@@ -1,19 +1,16 @@
 /**
- * A state's or note's `[[...]]` link, built with the theme's `topurl` at layout as upstream builds it at the command.
+ * The `[[...]]` link of a state or a note, as layout and the renderer carry it.
  *
- * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreatePackageState.java:181-186
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/command/CommandCreatePackageState.java:184-189
  */
-import type { Theme } from '../../core/theme.js';
-import { UrlBuilder } from '../../core/url/UrlBuilder.js';
-import { UrlMode } from '../../core/url/UrlMode.js';
-import type { State } from './ast.js';
+import type { Url } from '../../core/url/Url.js';
 import type { StateUrl } from './state-geo-types.js';
 
-/** stdd T3d: `new UrlBuilder(skinParam.getValue("topurl"), UrlMode.STRICT).getUrl(urlString)`
- *  (`CommandCreatePackageState.java:181-186`, `CommandCreateState.java`) over the declaration's raw
- *  `[[...]]` token. `undefined` when the state has none or the token does not parse. */
-export function stateUrlOf(state: Pick<State, 'url'>, theme: Pick<Theme, 'topurl'>): StateUrl | undefined {
-  if (state.url === undefined) return undefined;
-  const url = new UrlBuilder(theme.topurl ?? null, UrlMode.STRICT).getUrl(state.url);
-  return url === null ? undefined : { url: url.getUrl(), tooltip: url.getTooltip() };
+/**
+ * What the layout keeps of an entity's `Url`, given by its declaration or a `url of X is` line (`CommandUrl.java:101-105`).
+ * Read before the svek driver runs: `Entity#overrideImage` drops a group's url (`Entity.java:403`), after
+ * `InnerStateAutonom`'s constructor took it (`InnerStateAutonom.java:101`).
+ */
+export function linkOf(url: Url | undefined): StateUrl | undefined {
+  return url === undefined ? undefined : { url: url.getUrl(), tooltip: url.getTooltip() };
 }

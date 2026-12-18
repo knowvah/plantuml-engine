@@ -161,6 +161,12 @@ export function matchScaleCommand(line: string): ScaleSpec | undefined {
   return undefined;
 }
 
+/** Whether one of the scale commands claims `line` (its `isValid`): a claimed line with no {@link ScaleSpec} is
+ *  `CommandScale`'s "Scale cannot be zero" (`CommandScale.java:97-105`). */
+export function isScaleCommand(line: string): boolean {
+  return SCALE_MATCHERS.some(({ pattern }) => pattern.test(line));
+}
+
 /** `ScaleProtected#getScale` (`ScaleProtected.java:42-51`) — every `Scale`
  *  implementation's shared clamp, applied uniformly AFTER the
  *  strategy-specific raw factor below is computed. */

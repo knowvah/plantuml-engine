@@ -11,6 +11,7 @@ import {
   mergeFragmentDefs,
   type DrawableFragment,
 } from '../../../../src/core/klimt/document-shell.js';
+import { withoutDef } from '../../../../src/core/klimt/document-shell-fragment.js';
 import { URectangle } from '../../../../src/core/klimt/shape/URectangle.js';
 import { UText } from '../../../../src/core/klimt/shape/UText.js';
 import type { FontStyle } from '../../../../src/core/klimt/shape/UText.js';
@@ -185,6 +186,31 @@ describe('renderDrawableToFragment', () => {
     // size" semantics, not a bug in this seam.
     expect(fragment.width).toBe(41);
     expect(fragment.height).toBe(26);
+  });
+});
+
+describe('the shadow of a fragment', () => {
+  it('names the filter its shapes are on, and withoutDef drops that one def', () => {
+    const fragment = renderDrawableToFragment(shadowedRect(20, 10, 3), {
+      width: 30,
+      height: 20,
+      measurer: stubMeasurer,
+      uid: 'shadowed',
+    });
+    expect(fragment.shadowId).toBe(bodyReferencedIds(fragment)[0]);
+    const extraDefs = `<linearGradient id="g1"><stop/></linearGradient>${fragment.extraDefs!}<filter id="f2"/>`;
+    expect(defIds(withoutDef(extraDefs, fragment.shadowId!))).toEqual(['g1', 'f2']);
+    expect(withoutDef(extraDefs, 'none')).toBe(extraDefs);
+  });
+
+  it('is named nowhere when nothing drawn has one', () => {
+    const fragment = renderDrawableToFragment(shadowedRect(20, 10, 0), {
+      width: 30,
+      height: 20,
+      measurer: stubMeasurer,
+      uid: 'plain',
+    });
+    expect('shadowId' in fragment).toBe(false);
   });
 });
 

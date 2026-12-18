@@ -127,6 +127,9 @@ const ZERO: readonly string[] = [
   // already skips a hidden note node, opale or flat (`SvekResult.java:85`).
   'hnh-state-hide-host',
   'hnh-state-multiline-note',
+  // 2026-12-18 clst (#274): `Cluster#drawU` returns at once for a hidden group (`Cluster.java:311-313`), so its box
+  // is not in the canvas.
+  'hnh-state-host-in-hidden-composite',
   // 2026-12-07 ssd T9 (#276): core `SvekResult`'s ink walk draws a hidden node and line whole, as the `LimitFinder`
   // takes `UHidden` and still measures (`SvekResult.java:84,97`, `LimitFinder.java:79`).
   'hnh-lap-hide-host',
@@ -180,12 +183,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     reason: '#270: the opale choice skips note-to-note links',
   },
   'hnh-elk-hide-host': { maxDiffs: 6, maxComments: 2, reason: '#271: class ELK refuses notes' },
-  // 2026-11-23 hnh T1: state and legacy activity side findings, each reproduced without a note.
-  'hnh-state-host-in-hidden-composite': {
-    maxDiffs: 25,
-    maxComments: 0,
-    reason: '#274: a hidden composite changes the document size',
-  },
 };
 
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());

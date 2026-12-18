@@ -16,8 +16,6 @@ import type {
   Command as SequenceCommand,
   ParseState as SequenceParseState,
 } from '../../../../src/diagrams/sequence/sequence-parse-helpers.js';
-import type { Command as StateCommand } from '../../../../src/diagrams/state/state-commands.js';
-import type { ParseState as StateParseState } from '../../../../src/diagrams/state/state-parse-state.js';
 
 describe('Command<S> — engine aliases (T7)', () => {
   it('class.Command is CoreCommand<class.ParseState>', () => {
@@ -30,16 +28,5 @@ describe('Command<S> — engine aliases (T7)', () => {
 
   it('sequence.Command is CoreCommand<sequence.ParseState>', () => {
     expectTypeOf<SequenceCommand>().toEqualTypeOf<CoreCommand<SequenceParseState>>();
-  });
-
-  // state.Command deliberately does NOT alias CoreCommand<StateParseState>:
-  // its `execute` keeps the 3rd `pass` argument upstream's real
-  // `execute(D, BlocLines, ParserPass)` takes (Command.java:44), and
-  // `passes` is required and typed `Pass[]`, not the core `ParserPass[]`.
-  // See state-commands.ts's `Command` doc for the full citation and the
-  // ~40 real call sites that verify this split is load-bearing, not
-  // cosmetic.
-  it('state.Command is NOT assignable to CoreCommand<state.ParseState>', () => {
-    expectTypeOf<StateCommand>().not.toExtend<CoreCommand<StateParseState>>();
   });
 });

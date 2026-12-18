@@ -3,8 +3,8 @@
  * after the three passes: the state tree from the diagram's groups and leaves in quark order, each concurrent region
  * from its `CONCURRENT_STATE` group, creation ticks from the entity uids, the `[*]` ticks from the start/end leaves,
  * and the global region numbers from the region groups' `CONC<n>` names. Each projected `State` carries its core
- * `Entity` (`State.entity`). The attributes the entity does not carry yet come from the transitional records
- * (`ParseState.stateOf`) and the transitions from the per-scope lists (`ParseState.transitionsOf`, D5).
+ * `Entity` (`State.entity`). The attributes the entity does not give back and the transitions come from the records
+ * the commands wrote (`StateRecords.stateOf`, `.transitionOf`, `.noteOf`).
  *
  * Transitional: when the svek umbrellas (#301/#303) move layout onto core entities, this projection goes.
  */
@@ -14,19 +14,22 @@ import { LeafType } from '../../core/abel/LeafType.js';
 import { FRAME } from '../../core/decoration/symbol/USymbols.js';
 import type { State, StateDiagramAST, StateNote } from './ast.js';
 import type { StateDiagram } from './StateDiagram.js';
+import { kindOfEntity, makeState } from './state-records.js';
 import {
   type TransitionTables,
-  transitionsInScope,
   concurrentRegionScopeId,
+  entityTick,
   isConcurrentRegion,
-  makeState,
   ownerGroup,
+  parentOf,
   pseudoTickKey,
   regionNumberOf,
   scopeIdOf,
-} from './state-parse-state.js';
+  transitionsInScope,
+} from './state-scopes.js';
+import { linkOf } from './state-url.js';
 
-/** The side tables the projection reads (`ParseState.stateOf`, the link records). */
+/** The side tables the projection reads: the records of the states, the links and the notes. */
 export interface ProjectionTables extends TransitionTables {
   readonly stateOf: Map<Entity, State>;
   readonly noteOf: ReadonlyMap<Entity, StateNote>;
@@ -39,11 +42,6 @@ interface Tables extends ProjectionTables {
 
 /** The `CONC<n>` name `StateDiagram#concurrentState` gives a region (`getUniqueSequence2`, `StateDiagram.java:201`). */
 const REGION_NAME = /^CONC(\d+)$/;
-
-/** The number in an `ent<NNNN>` uid (`StringUtils.getUid`, `StringUtils.java:444-446`): the entity's `cpt1` tick. */
-function tickOf(entity: Entity): number {
-  return Number(entity.getUid().slice(3));
-}
 
 /** A `[*]` leaf `StateDiagram#getStart`/`getEnd` made: a circle with no record (`[*]` is never a `State`). */
 function pseudoWhich(entity: Entity, tables: Tables): 'start' | 'end' | undefined {
@@ -66,7 +64,9 @@ function notesOf(diagram: StateDiagram, tables: Tables): StateNote[] {
   for (const quark of diagram.quarks()) {
     const entity = quark.getData();
     const note = entity === undefined ? undefined : tables.noteOf.get(entity);
-    if (note !== undefined) result.push(note);
+    if (entity === undefined || note === undefined) continue;
+    projectLink(note, entity);
+    result.push(note);
   }
   return result;
 }
@@ -86,12 +86,16 @@ function childEntities(group: Entity): Entity[] {
  * autarkic (`abel/Entity.java:691-692`) and its title is bold (`svek/ClusterHeader.java:161-162`).
  */
 function recordOf(entity: Entity, tables: Tables): State {
-  let record = tables.stateOf.get(entity);
-  if (record === undefined) {
-    const phantom = entity.isGroup() && entity.getGroupType() === GroupType.PACKAGE;
-    record = makeState(entity.getName(), entity.getName(), 'normal', phantom ? { autoPhantom: true } : undefined);
-    tables.stateOf.set(entity, record);
-  }
+  const known = tables.stateOf.get(entity);
+  if (known !== undefined) return known;
+  const phantom = entity.isGroup() && entity.getGroupType() === GroupType.PACKAGE;
+  const record = makeState(
+    entity.getName(),
+    entity.getName(),
+    kindOfEntity(entity),
+    phantom ? { autoPhantom: true } : undefined,
+  );
+  tables.stateOf.set(entity, record);
   return record;
 }
 
@@ -105,6 +109,14 @@ function projectAttributes(record: State, entity: Entity): void {
   else delete record.tags;
   if (entity.getUSymbol() === FRAME) record.container = 'frame';
   else delete record.container;
+  projectLink(record, entity);
+}
+
+/** `record.link` from the entity's url. */
+function projectLink(record: State | StateNote, entity: Entity): void {
+  const link = linkOf(entity.getUrl99());
+  if (link === undefined) delete record.link;
+  else record.link = link;
 }
 
 /** The records of a group's direct children that are states (no region, no `[*]` leaf), each projected. */
@@ -121,35 +133,40 @@ function statesIn(group: Entity, tables: Tables): State[] {
 function project(entity: Entity, tables: Tables): State {
   const record = recordOf(entity, tables);
   record.entity = entity;
-  record.creationIndex = tickOf(entity);
+  record.creationIndex = entityTick(entity);
   projectAttributes(record, entity);
   if (!entity.isGroup()) return record;
   record.children = statesIn(entity, tables);
   const regions = childEntities(entity).filter(isConcurrentRegion);
   if (regions.length > 0) {
     record.concurrentRegions = regions.map((region) => statesIn(region, tables));
-    record.concurrentRegionCreationIndexes = regions.map(tickOf);
+    record.concurrentRegionCreationIndexes = regions.map(entityTick);
   }
   record.transitions = transitionsInScope(tables.diagram, tables, entity);
   return record;
 }
 
-/**
- * The diagram-level states: every state whose scope is root, regions flattened, in quark order (the root list held
- * root-region states in creation order).
- */
+/** The states directly under root, in quark order. */
 function rootStates(diagram: StateDiagram, tables: Tables): State[] {
   const root = diagram.getRootGroup();
   const result: State[] = [];
   for (const quark of diagram.quarks()) {
     const entity = quark.getData();
     if (entity === undefined || entity.isRoot()) continue;
-    const parent = entity.getParentContainer() as Entity;
-    if (ownerGroup(parent) !== root || isConcurrentRegion(entity)) continue;
+    const parent = parentOf(entity);
+    if (parent !== root || isConcurrentRegion(entity)) continue;
     if (!isStateEntity(entity, tables)) continue;
     result.push(project(entity, tables));
   }
   return result;
+}
+
+/** The regions opened at root (`--` outside every composite). */
+function projectRootRegions(base: StateDiagramAST, diagram: StateDiagram, tables: Tables): void {
+  const regions = childEntities(diagram.getRootGroup()).filter(isConcurrentRegion);
+  if (regions.length === 0) return;
+  base.rootRegions = regions.map((region) => statesIn(region, tables));
+  base.rootRegionCreationIndexes = regions.map(entityTick);
 }
 
 /** Each `[*]` leaf's tick, keyed by its scope (`pseudoTickKey`), in creation order. */
@@ -160,7 +177,7 @@ function pseudoTicks(diagram: StateDiagram, tables: Tables): Map<string, number>
     if (entity === undefined) continue;
     const which = pseudoWhich(entity, tables);
     if (which === undefined) continue;
-    result.set(pseudoTickKey(scopeIdOf(entity.getParentContainer() as Entity), which), tickOf(entity));
+    result.set(pseudoTickKey(scopeIdOf(parentOf(entity)), which), entityTick(entity));
   }
   return result;
 }
@@ -189,8 +206,9 @@ export function stateAstFromDiagram(
   projectionTables: ProjectionTables,
 ): StateDiagramAST {
   diagram.eventuallyBuildPhantomGroups(undefined);
-  const tables: Tables = { ...projectionTables, stateOf: projectionTables.stateOf, diagram };
+  const tables: Tables = { ...projectionTables, diagram };
   base.states = rootStates(diagram, tables);
+  projectRootRegions(base, diagram, tables);
   base.transitions = transitionsInScope(diagram, tables, diagram.getRootGroup());
   base.pseudoCreationIndex = pseudoTicks(diagram, tables);
   base.styleBuilder = diagram.getSkinParam().getCurrentStyleBuilder();

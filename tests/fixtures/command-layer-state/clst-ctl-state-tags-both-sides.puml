@@ -1,0 +1,5 @@
+@startuml
+state A $t1 <<b>> $t2
+state B
+hide $t1
+@enduml

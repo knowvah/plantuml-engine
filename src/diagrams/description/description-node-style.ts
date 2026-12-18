@@ -2,7 +2,7 @@
  * A link label drawn as a node (#236): `skinparam componentDiagramEdgeLabelStyle node` and the `node` / `nonode`
  * arrow-style keywords. `CommandLinkElement#executeArg` replaces the one labelled link by a `STATE_TRANSITION_LABEL`
  * leaf between two links (`CommandLinkElement.java:345-347`, `:411-464`), which the svek driver then lays out as any
- * leaf. The state diagram's version (`state-node-style.ts`) differs: its leaf name, its link length and which decors
+ * leaf. The state diagram's version (`CommandLinkStateCommon.ts`) differs: its leaf name, its link length and which decors
  * stay are its own command's.
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandLinkElement.java

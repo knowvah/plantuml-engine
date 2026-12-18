@@ -54,7 +54,7 @@ import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import { ShapeType } from '../../core/svek/ShapeType.js';
 import type { StateTextLine, StateUrl } from './state-geo-types.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
-import { stateUrlOf } from './state-url.js';
+import { measureMapState, type MapLeafContent } from './renderer-map.js';
 import { measureJsonState } from './state-json-sizing.js';
 import { resolveStateFontSize, stateFontFamily } from './state-render-colors.js';
 import { leafSouthZoneDrawn } from './renderer-box-zones.js';
@@ -108,7 +108,8 @@ interface Dim {
 }
 
 /** Kinds whose box is a fixed size (independent of measured text) — every
- *  StateKind except 'normal'/'json' and the rankdir-dependent bar kinds
+ *  StateKind except 'normal'/'json'/'map'/'transitionLabel', which
+ *  `measureState` sizes by their content, and the rankdir-dependent bar kinds
  *  (fork/join/syncBar, handled separately in fixedPseudostateDim). Table
  *  form (not a switch) keeps this file's per-function CCN under the cap. */
 const FIXED_PSEUDOSTATE_DIM: Partial<Record<StateKind, Dim>> = {
@@ -319,6 +320,7 @@ export function measureState(
   // stdd T5a: `EntityImageJson#getShapeType` is `RECTANGLE_HTML_FOR_PORTS` (`EntityImageJson.java:240-242`).
   if (state.kind === 'json')
     return { ...measureJsonState(state, theme, measurer), shapeType: ShapeType.RECTANGLE_HTML_FOR_PORTS };
+  if (state.kind === 'map') return measureMapState(state, theme, measurer);
   if (state.kind === 'transitionLabel') return measureTransitionLabelState(state, theme, measurer); // snl T4
   const fixedDim = fixedPseudostateDim(state.kind, rankdir);
   if (fixedDim !== undefined) {
@@ -409,6 +411,7 @@ export interface StateGeoTextFields {
   url?: StateUrl;
   /** stdd T5a: a `kind:'json'` leaf's parsed value, for `renderer-json.ts` (`EntityImageJson#drawU`): its measured grid. */
   jsonLayout?: JsonLeafLayout;
+  mapContent?: MapLeafContent;
   transitionLabel?: StateCreoleBlock; // snl T4: `StateNodeGeo.transitionLabel`
   /** stdd T3a: the state's `Colors` reads (`state-colors.ts`). */
   stateColors?: StateColors;
@@ -472,7 +475,7 @@ export function buildStateGeoTextFields(
   }
   if (state.color !== undefined) fields.color = state.color;
   Object.assign(fields, leafContentFields(state, theme, measurer, font));
-  const url = stateUrlOf(state, theme);
+  const url = state.link;
   if (url !== undefined) fields.url = url;
   const stateColors = stateColorsOf(state);
   if (stateColors !== undefined) fields.stateColors = stateColors;

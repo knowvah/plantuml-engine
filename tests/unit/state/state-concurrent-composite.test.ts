@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
+import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
@@ -36,7 +37,7 @@ function findState(ast: StateDiagramAST, id: string): State | undefined {
 
 describe('concurrent region separator — pipe form', () => {
   // Region 0 (before the FIRST separator) is `owner.children`, not a
-  // `concurrentRegions` entry — see state-parse-state.ts's popScope doc.
+  // `concurrentRegions` entry — see `StateDiagram.java:197-211`.
   it('|| starts a new concurrent region, same as --', () => {
     const ast = parse(`
       state S {
@@ -153,7 +154,7 @@ describe('composite state — begin/end state block form', () => {
 
   it('quoted display name with begin/end state', () => {
     const ast = parse(`
-      state 'My Composite' as MC begin
+      state "My Composite" as MC begin
         A --> B
       end state
     `);
@@ -218,20 +219,21 @@ describe('frame composite container', () => {
 // ---------------------------------------------------------------------------
 
 describe('composite state opener with stereotype', () => {
-  it('state S <<fork>> { ... } resolves kind from the stereotype', () => {
+  it('state S <<fork>> { ... } is a plain group that keeps the stereotype (no leaf type, `CommandCreatePackageState.java:174`)', () => {
     const ast = parse(`
       state S <<fork>> {
         A --> B
       }
     `);
     const s = findState(ast, 'S');
-    expect(s?.kind).toBe('fork');
+    expect(s?.kind).toBe('normal');
+    expect(s?.entity?.isGroup()).toBe(true);
     expect(s?.stereotype).toBe('fork');
   });
 });
 
 // ---------------------------------------------------------------------------
-// Re-declaration merges container in-place (declareState's update branch)
+// Re-declaration merges container in-place (CommandCreatePackage2, gotoGroup)
 // ---------------------------------------------------------------------------
 
 describe('re-declaring an auto-created state as a frame', () => {
@@ -249,25 +251,20 @@ describe('re-declaring an auto-created state as a frame', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Stray closer at top level — popScope's "never pop the root scope" guard
+// Stray closer at top level: the jar answers "No inner state defined" (`CommandEndState.java:84-86`)
 // ---------------------------------------------------------------------------
 
 describe('stray closer with no open composite', () => {
-  it('a bare `}` with nothing open does not crash and leaves the diagram intact', () => {
-    const ast = parse(`
-      A --> B
-      }
-      C --> D
-    `);
-    expect(ast.transitions).toHaveLength(2);
-  });
-
-  it('a bare `end state` with nothing open does not crash', () => {
-    const ast = parse(`
-      end state
-      A --> B
-    `);
-    expect(ast.transitions).toHaveLength(1);
+  it.each([
+    ['}', ['A --> B', '}', 'C --> D'], 1],
+    ['end state', ['end state', 'A --> B'], 0],
+  ])('a bare `%s` with nothing open is refused at its line', (_closer, lines, line) => {
+    const block: UmlSource = { lines, type: 'state' };
+    expect(parseRefusalOf(statePlugin.parse(block))).toMatchObject({
+      kind: 'execution',
+      message: 'No inner state defined',
+      line,
+    });
   });
 });
 

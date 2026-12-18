@@ -1,5 +1,5 @@
 /**
- * cms T8: notes are NOTE entities with their links (`state-note-entities.ts`), made on the passes and with the ticks
+ * cms T8: notes are NOTE entities with their links, made on the passes and with the ticks
  * the jar's note commands use.
  */
 import { describe, expect, it } from 'vitest';

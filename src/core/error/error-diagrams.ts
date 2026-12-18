@@ -96,8 +96,10 @@ export class DiagramRefusal extends Error {
     message: string,
     readonly at: RefusedLine | undefined,
     readonly assumedDiagramType: string | undefined,
+    /** What the refused command threw, for whoever debugs it: `Error#cause`. */
+    cause?: Error,
   ) {
-    super(message);
+    super(message, cause === undefined ? undefined : { cause });
     this.name = 'DiagramRefusal';
   }
 }

@@ -1,0 +1,7 @@
+@startuml
+state A
+map M {
+k1 *-> A
+k2 => v
+}
+@enduml

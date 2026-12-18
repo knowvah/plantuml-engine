@@ -139,10 +139,10 @@ const ERROR_PAGE: readonly string[] = [
   'ocr-pf-package',
   'ocr-pf-state-mixed',
   // 2026-11-24 ocr T3b: a refused json body closes where the JSON completes (`class-body-refusal.ts`,
-  // `stepPendingJson`; `CommandCreateJson.java:155-162`): the jar's line 6 in class, 7 in state.
+  // core `CommandCreateJson#finalVerification`; `CommandCreateJson.java:159-166`): the jar's line 6 in class, 7 in state.
   'ocr-json-nested',
   'ocr-state-json-nested',
-  // 2026-11-24 ocr T3: refused on the block's last line in state (`stepPendingJson`) and description
+  // 2026-11-24 ocr T3: refused on the block's last line in state (`PSystemCommandFactory`) and description
   // (`executionErrorSpan`), as the jar's (`PSystemCommandFactory.java:218-225`).
   'ocr-state-json',
   'ocr-desc-json',

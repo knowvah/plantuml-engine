@@ -19,6 +19,8 @@ const rootG = (svg: string): string => /<g[^>]*>/.exec(svg.slice(svg.indexOf('<d
 // sha256 of the pre-change render of the unset diagram (D4: byte-identical). Re-pinned at ssd T9: core `SvekEdge`
 // writes the line's stroke as the jar's `style` and the label's `fill` before `font-size`; every value is unchanged.
 const UNSET_SHA256 = '5bb06d23b63df790033db99fa1489184354a8aeb28d7018d1cf9dddc10462e5b';
+/** `SvekEdge#drawU`'s `data-source-line` on the only link. */
+const LINK_SOURCE_LINE = / data-source-line="3"/gu;
 
 describe('state skinparam lengthAdjust', () => {
   it('none: root group has no lengthAdjust and no text has textLength (SvgGraphics.java:155-158,703)', () => {
@@ -37,6 +39,8 @@ describe('state skinparam lengthAdjust', () => {
   it('unset: root group carries spacing and the render is byte-identical to pre-change', () => {
     const svg = render('');
     expect(rootG(svg)).toContain('lengthAdjust="spacing"');
-    expect(createHash('sha256').update(svg).digest('hex')).toBe(UNSET_SHA256);
+    // clst T12: the link commands pass their location, so the link's group names its source line as the jar's does.
+    expect(svg.match(LINK_SOURCE_LINE)).toHaveLength(1);
+    expect(createHash('sha256').update(svg.replace(LINK_SOURCE_LINE, '')).digest('hex')).toBe(UNSET_SHA256);
   });
 });

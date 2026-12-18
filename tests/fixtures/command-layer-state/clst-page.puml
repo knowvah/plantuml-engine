@@ -1,0 +1,4 @@
+@startuml
+page 2x3
+state A
+@enduml

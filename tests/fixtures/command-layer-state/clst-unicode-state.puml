@@ -1,0 +1,6 @@
+@startuml
+state été
+été : texte
+note right of été : n
+[*] --> été
+@enduml

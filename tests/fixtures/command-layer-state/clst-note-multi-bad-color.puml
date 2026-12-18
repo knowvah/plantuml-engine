@@ -1,0 +1,6 @@
+@startuml
+state A
+note left of A #badcol
+hi
+end note
+@enduml

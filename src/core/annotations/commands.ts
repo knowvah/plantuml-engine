@@ -13,9 +13,8 @@
  * Footer, MultilinesFooter, Header, MultilinesHeader.
  *
  * Regex-charset translation (`[%s]`/`[%g]`/`[%pLN]`), per the established
- * project idiom (see class-json-commands.ts / class-map-commands.ts /
- * state-commands-declarations.ts for the same choices already made
- * elsewhere in this port):
+ * project idiom (see class-json-commands.ts / class-map-commands.ts
+ * for the same choices already made elsewhere in this port):
  *   - `%s` (Pattern2: normal or non-breaking space) -> `\s` here
  *     (non-breaking-space nuance dropped, matching the existing precedent
  *     in e.g. class-json-commands.ts's CODE/COLOR fragments).
@@ -25,7 +24,7 @@
  *     an unescaped one desyncs the project's complexity-hook scanner).
  *   - `%pLN` (Unicode letter/digit) -> `\w` (ASCII word chars; the
  *     acknowledged Unicode-charset divergence already documented in
- *     state-transitions.ts and class-map-commands.ts).
+ *     class-map-commands.ts).
  * All patterns are built from string concatenation + `new RegExp(p, 'i')`,
  * never a `/regex/` literal containing `{`/`<`/`>` — regex LITERALS with
  * those characters are known to desync the complexity hook's line-span

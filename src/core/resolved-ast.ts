@@ -24,5 +24,6 @@ export function astOf(resolution: Resolution): unknown {
   // The page names the factory's `DiagramType#humanReadableName`, not this port's routing key
   // (`activity-legacy` prints `activity`, `description` prints `component`).
   const assumed = humanReadableName(upstreamTypeOf(resolution.plugin.type));
-  throw new DiagramRefusal(resolution.refusal.message, resolution.refusal, assumed);
+  const { message, rootCause } = resolution.refusal;
+  throw new DiagramRefusal(message, resolution.refusal, assumed, rootCause);
 }

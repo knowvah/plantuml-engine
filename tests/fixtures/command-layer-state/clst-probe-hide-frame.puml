@@ -1,0 +1,7 @@
+@startuml
+frame P {
+state B
+}
+A --> B
+hide P
+@enduml

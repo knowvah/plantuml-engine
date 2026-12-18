@@ -1,0 +1,5 @@
+@startuml
+state "long name" as L
+L : one
+L : two
+@enduml

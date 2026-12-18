@@ -200,7 +200,7 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
   // stdd T5b: a single link to a `note as N` is that note's attachment (`state-note-attach.ts`).
   const effAst = attachLinkedNotes(filterRemovedEntities(ast));
 
-  if (effAst.states.length === 0 && effAst.transitions.length === 0) {
+  if (effAst.states.length === 0 && effAst.rootRegions === undefined && effAst.transitions.length === 0) {
     return { totalWidth: 0, totalHeight: 0, states: [] };
   }
 

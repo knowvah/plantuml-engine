@@ -23,17 +23,8 @@ import type { ParserPass } from './ParserPass.js';
  * and `sequence` engines' dispatch tables today: none of them fork on
  * `ParserPass` at all, so none ever had an eligibility field to port.
  *
- * `state`'s dispatch table (`src/diagrams/state/state-commands.ts`) is the
- * one engine that DOES need per-pass behaviour inside `execute` itself,
- * not just at the eligibility gate — and it is, not coincidentally, the
- * one engine whose `execute` also takes the current pass as a THIRD
- * argument, which is exactly upstream's real `execute` signature
- * (`Command.java:44`). Its local `Command` interface therefore keeps that
- * 3rd parameter and is NOT an alias of this type: folding a pass argument
- * into this generic would force an unused parameter onto the three
- * engines that never needed it. Both are faithful ports of the same Java
- * method; `state` is simply the one dispatch table that exercises the
- * part of it the other three don't.
+ * The state engine has no such table: its commands are the upstream classes, run by `PSystemCommandFactory`
+ * (`StateDiagramFactory.ts`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/Command.java:42-58
  */

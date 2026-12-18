@@ -1,0 +1,9 @@
+@startuml
+state S {
+state A
+--
+note as N
+hi
+end note
+}
+@enduml

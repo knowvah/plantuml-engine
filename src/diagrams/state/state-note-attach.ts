@@ -63,6 +63,9 @@ export function attachLinkedNotes(ast: StateDiagramAST): StateDiagramAST {
   return {
     ...ast,
     states: attachInStates(ast.states, opales),
+    ...(ast.rootRegions === undefined
+      ? {}
+      : { rootRegions: ast.rootRegions.map((region) => attachInStates(region, opales)) }),
     transitions: attachIn(ast.transitions, opales),
   };
 }

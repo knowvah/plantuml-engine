@@ -3,8 +3,7 @@
  * sibling sorting — split out of `state-composite-pass.ts` (mission G4 S7,
  * 500-line file-cap compliance; pure move, no behavior change). Re-exported
  * from `state-composite-pass.ts` so every pre-existing importer keeps
- * working unchanged (mirrors `state-parse-state.ts`'s own S7 split of
- * `state-pseudokind.ts`, same rationale).
+ * working unchanged.
  *
  * Type-only imports back from `state-composite-pass.ts` (`GeoSpec`/
  * `PassAccumulator`/`DiagramCtx`) are erased at compile time — no runtime
@@ -18,7 +17,7 @@ import type { GeoSpec, PassAccumulator, DiagramCtx } from './state-composite-pas
 import { CIRCLE_START_SIZE, CIRCLE_END_SIZE } from './state-sizing.js';
 import { resolveEndpoint } from './state-composite-classify.js';
 import { FINAL_ID, INITIAL_ID } from './state-endpoint-ids.js';
-import { pseudoTickKey } from './state-parse-state.js';
+import { pseudoTickKey } from './state-scopes.js';
 
 /** One `[*]`-referencing scope's local start/end anchor ids — scoped per
  *  composite (own id) or '' for the top level (pre-existing per-scope

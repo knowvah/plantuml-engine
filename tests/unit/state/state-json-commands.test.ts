@@ -4,8 +4,7 @@
  *
  * `CommandCreateJson`/`CommandCreateJsonSingleLine` are registered verbatim
  * by `StateDiagramFactory` (shared `objectdiagram.command` package). Covers
- * the full-parser integration path (multiline body accumulation via
- * `ps.pendingJson`, single-line grammar) — this is state's "engine adapter
+ * the full-parser integration path (multiline body, single-line grammar) — this is state's "engine adapter
  * smoke test" per mission shared-seam-extraction T9's quality bar. The
  * hand-rolled JSON parser's own branches (`parseJsonNode`) and
  * `finalizeJsonBody` now live (and are tested) at
@@ -16,7 +15,6 @@
 import { describe, it, expect } from 'vitest';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
-import { isJsonCloser } from '../../../src/diagrams/state/state-json-commands.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
@@ -29,6 +27,9 @@ function parse(source: string): StateDiagramAST {
   const block: UmlSource = { lines, type: 'state' };
   return parseAst(statePlugin, block);
 }
+
+/** No block was found, so the opener is a line of no command. @see PSystemCommandFactory.java:206-211, :254-259 */
+const OPENER_REFUSED = { kind: 'syntax', line: 1, message: 'Syntax Error?', commandScore: 0 };
 
 function findState(ast: StateDiagramAST, id: string): State | undefined {
   return ast.states.find((s) => s.id === id);
@@ -127,15 +128,9 @@ describe('json multiline declaration (CommandCreateJson)', () => {
     expect(s?.display).toBe('My Json');
   });
 
-  it('malformed JSON body leaves jsonValue unset but still creates the leaf', () => {
-    const ast = parse(`
-      json broken {
-        not valid json at all
-      }
-    `);
-    const s = findState(ast, 'broken');
-    expect(s?.kind).toBe('json');
-    expect(s?.jsonValue).toBeUndefined();
+  it('refuses a body that never parses, at its opener, as the jar does (CommandCreateJson.java:159-166)', () => {
+    const block: UmlSource = { type: 'state', lines: ['state A', 'json broken {', 'not valid json at all', '}'] };
+    expect(parseRefusalOf(statePlugin.parse(block))).toMatchObject(OPENER_REFUSED);
   });
 
   it('body that already supplies its own outer braces falls back to the unwrapped parse', () => {
@@ -251,14 +246,21 @@ describe('json single-line declaration (CommandCreateJsonSingleLine)', () => {
   });
 });
 
-describe('isJsonCloser', () => {
-  it('matches a bare closing brace, with or without surrounding whitespace', () => {
-    expect(isJsonCloser('}')).toBe(true);
-    expect(isJsonCloser('  }  ')).toBe(true);
+describe('the closing line of a json body', () => {
+  it('is a bare brace, with or without surrounding whitespace', () => {
+    for (const closer of ['}', '  }  ']) {
+      const block: UmlSource = { lines: ['json J {', '"a": 1', closer, 'state T'], type: 'state' };
+      expect(
+        parseAst(statePlugin, block).states.map((s) => s.id),
+        closer,
+      ).toEqual(['J', 'T']);
+    }
   });
 
-  it('rejects anything else', () => {
-    expect(isJsonCloser('"a": 1')).toBe(false);
-    expect(isJsonCloser('} extra')).toBe(false);
+  it('is nothing else: the body never ends, so the opener is refused', () => {
+    for (const last of ['"b": 1', '} extra']) {
+      const block: UmlSource = { lines: ['json J {', '"a": 1', last], type: 'state' };
+      expect(parseRefusalOf(statePlugin.parse(block)), last).toMatchObject({ ...OPENER_REFUSED, line: 0 });
+    }
   });
 });

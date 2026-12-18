@@ -1,0 +1,8 @@
+@startuml
+state A
+--
+state E
+state F
+remove F
+hide E
+@enduml

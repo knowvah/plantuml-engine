@@ -13,7 +13,7 @@
  *     as class diagrams, NOT `null` as an earlier iteration assumed), so
  *     this is the branch that applies for every undotted id. A literal `.`
  *     in an id hits the DOTTED hierarchical-split branch instead
- *     (`state-parse-resolve.ts#resolveOrCreateDottedPath` — see
+ *     (see
  *     `state-dotted-id.test.ts` for that mechanism's own tests, ported
  *     mission A4 Phase L iter 10).
  *  2. A genuine TWO-PASS parser (`parser.ts`), mirroring upstream's
@@ -258,7 +258,7 @@ describe('global state-name resolution -- quarkInContext/firstWithName port', ()
 
   it('a sync bar (==name==) referenced in two DIFFERENT composites DOES globalize -- upstream calls quarkInContext directly for it, no composite-namespaced synthetic id', () => {
     // Sync-bar ids are stripped to their canonical bare name (`X`, not
-    // `==X==`) before the quark lookup -- see `stripSyncBarEquals`.
+    // `==X==`) before the quark lookup -- see `CommandLinkStateCommon.ts#removeEquals`.
     const ast = parse(`
       state A {
         S1 --> ==X==
@@ -281,9 +281,8 @@ describe('two-pass parsing -- ParserPass ONE/TWO port', () => {
     // per pass" implementation of the two-pass split (an earlier draft of
     // this restructure) silently DROPPED states created only during pass
     // ONE, because the final `ast.states` was read from pass TWO's
-    // separately-rebuilt tree, which never saw them. The persistent,
-    // reopened-not-rebuilt scope tree (`ParseState.scopeByOwner`) fixes
-    // this.
+    // separately-rebuilt tree, which never saw them. The one
+    // `StateDiagram` every pass works on fixes this.
     const ast = parse('Active : auto-created description');
     const active = findState(ast, 'Active');
     expect(active).toBeDefined();

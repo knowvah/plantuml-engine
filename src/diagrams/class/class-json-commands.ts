@@ -1,8 +1,7 @@
 /**
  * `json` declaration commands for the class diagram parser — thin adapter
  * over the shared port in `core/command/CommandCreateJson.ts` (mission
- * shared-seam-extraction T9; formerly a 74%-line-identical clone of
- * `state/state-json-commands.ts`, D7).
+ * shared-seam-extraction T9; D7).
  *
  * Upstream has no separate json-diagram engine for this form (the SEPARATE
  * `@startjson` engine — src/diagrams/json/ — is a different upstream package,
@@ -27,7 +26,7 @@
  */
 
 import { ColorType } from '../../core/abel/ColorType.js';
-import { BodierJSon, type JsonValue } from '../../core/cucadiagram/BodierJSon.js';
+import { BodierJSon } from '../../core/cucadiagram/BodierJSon.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { BAD_COLOR, classStereotypeOf, colorAccepted } from './class-entity-attributes.js';
 import type { Classifier } from './ast.js';
@@ -95,7 +94,7 @@ function adapt(state: ParseState): JsonCommandHost<Classifier> {
     setJsonValue(entity, value) {
       // `BodierJSon#setJson` (`CommandCreateJson.java:154`); the record keeps the parsed value layout reads (D6).
       const bodier = entity.entity?.getBodier();
-      if (bodier instanceof BodierJSon) bodier.setJson(value as JsonValue);
+      if (bodier instanceof BodierJSon) bodier.setJson(value);
       entity.jsonValue = value;
     },
     refuseExecution(message, score, block) {

@@ -4,21 +4,20 @@
  * (G2 N2 precedent — the `ent%04d` counter).
  *
  * mission G4 S7 (mechanism 10, id-numbering creation-index gap): this port's
- * state parser now threads a real parse-time `creationIndex` (`ast.ts`'s
+ * state parser gives a real parse-time `creationIndex` (`ast.ts`'s
  * `State.creationIndex`/`Transition.creationIndex`/
- * `StateDiagramAST.pseudoCreationIndex`, `state-parse-state.ts`'s
- * `ParseState.creationCounter`) mirroring upstream `net.atmp.CucaDiagram
+ * `StateDiagramAST.pseudoCreationIndex`), read off core `CucaDiagram
  * #cpt1` (`AtomicInteger`) — the SAME shared counter behind every real
  * `Entity`'s own `ent%04d` uid AND every `Link`'s own `lnkN` uid
- * (`Entity.java:171`, `Link.java:135`), incremented at TRUE creation time
+ * (`Entity.java:173`, `Link.java:135`), incremented at TRUE creation time
  * (declaration order for states, transition-source order for transitions
  * and their own newly-auto-created endpoints, and once per concurrent-
  * region separator for the invisible `GroupType.CONCURRENT_STATE` group
  * `StateDiagram#concurrentState` constructs but never individually renders).
  *
  * A node WITH a `creationIndex` uses that RAW value directly
- * (`ent%04d(creationIndex)`) — NOT dense re-packing: since `ParseState
- * .creationCounter` increments for EVERY real jar tick (a `remove`d state's
+ * (`ent%04d(creationIndex)`) — NOT dense re-packing: since `cpt1`
+ * increments for EVERY real jar tick (a `remove`d state's
  * own tick, a CONCURRENT_STATE phantom group's own tick, every link's), the
  * surviving nodes' raw values already carry the jar's gaps.
  *

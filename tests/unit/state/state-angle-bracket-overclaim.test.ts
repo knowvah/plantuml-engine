@@ -1,6 +1,6 @@
 /**
- * T9 (mission unknown-bucket-routing-repair) — state-commands.ts's rule 16
- * transition pre-filter (`pattern: /[<>]/`, `passes: ['two']`) is a cheap
+ * T9 (mission unknown-bucket-routing-repair) — the parser this engine had
+ * before `StateDiagramFactory` (clst) pre-filtered transitions: its filter (`pattern: /[<>]/`, `passes: ['two']`) is a cheap
  * gate for CommandLinkState/CommandLinkStateReverse
  * (`CommandLinkStateCommon#isEligibleFor`); the real per-command candidate
  * match upstream performs is the FULL anchored grammar
@@ -9,11 +9,10 @@
  * (`command/PSystemCommandFactory.java:169-175`'s `getCandidate`, called
  * every pass regardless of pass eligibility).
  *
- * Before this fix, `dispatchCommand` (`parser.ts:135-144`) treated ANY
+ * Before this fix, that parser treated ANY
  * pattern match as "this line is handled", so a line that merely contains
- * '<'/'>' but is not a real transition (`parseTransitionLine` returns
- * `null`) was silently swallowed on both passes instead of falling through
- * to `fallbackOrRefuse` — the whole diagram "parsed" successfully empty.
+ * '<'/'>' but is not a real transition was silently swallowed on both passes
+ * instead of being refused as no command's line — the whole diagram "parsed" successfully empty.
  * Fixture `kubuju-35-neji041` (unported `PSystemListFontsFactory`, jar
  * `data-diagram-type` absent) reproduces this exactly: its body is
  * `listfonts <U+1F680>...` — no arrow, several bracket-wrapped tokens.

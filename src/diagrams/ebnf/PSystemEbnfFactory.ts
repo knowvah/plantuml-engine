@@ -109,7 +109,7 @@ function locationOf(source: UmlSource, i: number): LineLocation {
 /**
  * A multi-line command: `getCandidate`'s two branches. `isValid(single)` answering `OK` runs the one line;
  * `OK_PARTIAL` reads on (`isMultilineCommandOk`); a command that finds no block does not claim the line.
- * @see PSystemCommandFactory.java:223-248
+ * @see PSystemCommandFactory.java:317-370
  */
 function multiLine(name: string, command: MultilineCommand<PSystemEbnf>): EbnfCommand {
   return {

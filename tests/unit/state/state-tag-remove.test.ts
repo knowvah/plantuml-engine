@@ -74,8 +74,8 @@ describe('$tag parsing on state declarations', () => {
     expect(findState(ast, 'Foo')?.tags).toEqual(['a', 'b']);
   });
 
-  it('stereotyped leaf (pseudostate): tags follow the stereotype (state F <<choice>> $z)', () => {
-    const ast = parse('state F <<choice>> $z');
+  it('stereotyped leaf (pseudostate): tags touch the stereotype (state F $z<<choice>>; the jar refuses a blank between them)', () => {
+    const ast = parse('state F $z<<choice>>');
     const f = findState(ast, 'F');
     expect(f?.kind).toBe('choice');
     expect(f?.tags).toEqual(['z']);
@@ -112,12 +112,10 @@ describe('$tag parsing on state declarations', () => {
 });
 
 describe('remove/restore directive parsing', () => {
-  it('stores directives raw, in source order', () => {
-    const ast = parse(['state A', 'remove *', 'restore $z'].join('\n'));
-    expect(ast.removeDirectives).toEqual([
-      { kind: 'removerestore', action: 'remove', what: '*' },
-      { kind: 'removerestore', action: 'restore', what: '$z' },
-    ]);
+  it('keeps directives in source order', () => {
+    const states = ['state A', 'state B $z'];
+    expect([...computeRemovedIds(parse([...states, 'remove *', 'restore $z'].join('\n')))]).toEqual(['A']);
+    expect([...computeRemovedIds(parse([...states, 'restore $z', 'remove *'].join('\n')))]).toEqual(['A', 'B']);
   });
 });
 

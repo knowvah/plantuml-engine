@@ -20,7 +20,7 @@
  *     `Idle-->Configuring` transition resolves (per upstream's
  *     `CucaDiagram#quarkInContext`, sep==null branch, `firstWithName`) to
  *     that SAME top-level Configuring, crossing NotShooting's boundary and
- *     making NotShooting non-autonom. Our parser's `ensureState` does not
+ *     making NotShooting non-autonom. This port does not
  *     implement cross-scope/forward-reference quark reuse (a materially
  *     larger change than T4's fact-4 scope), so our engine classifies
  *     NotShooting as autonom too — pinned here on CALL COUNT + PASS ORDER
@@ -132,8 +132,8 @@ describe('layoutState composite — bemena-23-zebu249 (pass count now matches or
   const captured = captureAll(puml);
 
   // `Idle --> Configuring` (written inside NotShooting's own begin/end
-  // block) now resolves, via `state-parse-state.ts`'s global by-name reuse
-  // (`resolveExistingState`, ported from `CucaDiagram#quarkInContextSafe`),
+  // block) now resolves, via the global by-name reuse of
+  // `CucaDiagram#quarkInContextSafe`,
   // to the SAME entity as the top-level `state Configuring { ... }`
   // composite declared later in the file — a forward, cross-scope
   // reference, made safe by the two-pass parser restructure (`parser.ts`:

@@ -1,0 +1,7 @@
+@startuml
+state A
+note left of A $t1 <<foo>> #pink [[http://x.com]]
+hi
+there
+end note
+@enduml

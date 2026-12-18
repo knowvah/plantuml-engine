@@ -32,6 +32,7 @@
  * @see svg-graphics-shadow.ts#buildShadowFilter (the klimt-path twin)
  */
 
+import { type DrawableFragment, withoutDef } from '../../core/klimt/document-shell-fragment.js';
 import { attrs } from '../../core/svg.js';
 
 /** Fixed, deterministic id -- ONE shadow filter per diagram, referenced by
@@ -86,4 +87,26 @@ export function buildStateShadowFilterDef(): string {
  *  gate, reproduced at each call site via `node.shadowing`). */
 export function stateShadowFilterUrl(): string {
   return `url(#${STATE_SHADOW_FILTER_ID})`;
+}
+
+/** Whether a core-drawn fragment of the document has put a shape on the document's filter ({@link onDocumentShadow}). */
+export interface DocumentShadow {
+  used: boolean;
+}
+
+/**
+ * A core-drawn fragment with its shadow on the document's one filter, which `document` records: upstream a single
+ * `SvgGraphics` defines it on the first shadowed shape (`SvgGraphics.java`, `manageShadow`), where this port draws
+ * some leaves as fragments of their own.
+ */
+export function onDocumentShadow(
+  { body, extraDefs = '', shadowId }: DrawableFragment,
+  document: DocumentShadow,
+): { defs: string; body: string } {
+  if (shadowId === undefined) return { defs: extraDefs, body };
+  document.used = true;
+  return {
+    defs: withoutDef(extraDefs, shadowId),
+    body: body.replaceAll(`url(#${shadowId})`, stateShadowFilterUrl()),
+  };
 }

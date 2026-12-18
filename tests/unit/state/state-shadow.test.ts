@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import {
   STATE_SHADOW_FILTER_ID,
   buildStateShadowFilterDef,
+  onDocumentShadow,
   stateShadowFilterUrl,
 } from '../../../src/diagrams/state/state-shadow.js';
 
@@ -30,5 +31,37 @@ describe('state-shadow.ts', () => {
     const url = stateShadowFilterUrl();
     expect(url).toBe(`url(#${STATE_SHADOW_FILTER_ID})`);
     expect(def).toContain(`id="${STATE_SHADOW_FILTER_ID}"`);
+  });
+});
+
+describe('onDocumentShadow', () => {
+  const size = { width: 10, height: 10 };
+
+  it('leaves a fragment that drew no shadow as it is', () => {
+    const document = { used: false };
+    expect(onDocumentShadow({ ...size, body: '<rect/>', extraDefs: '<filter id="back"/>' }, document)).toEqual({
+      defs: '<filter id="back"/>',
+      body: '<rect/>',
+    });
+    expect(onDocumentShadow({ ...size, body: '<rect/>' }, document)).toEqual({ defs: '', body: '<rect/>' });
+    expect(document.used).toBe(false);
+  });
+
+  it('moves every shape of the fragment to the filter of the document, and drops only its own', () => {
+    const document = { used: false };
+    const moved = onDocumentShadow(
+      {
+        ...size,
+        body: '<rect filter="url(#f1)"/><rect filter="url(#back)"/><rect filter="url(#f1)"/>',
+        extraDefs: '<filter id="back"><feFlood/></filter><filter x="-1" id="f1"><feOffset/></filter>',
+        shadowId: 'f1',
+      },
+      document,
+    );
+    expect(moved).toEqual({
+      defs: '<filter id="back"><feFlood/></filter>',
+      body: `<rect filter="${stateShadowFilterUrl()}"/><rect filter="url(#back)"/><rect filter="${stateShadowFilterUrl()}"/>`,
+    });
+    expect(document.used).toBe(true);
   });
 });

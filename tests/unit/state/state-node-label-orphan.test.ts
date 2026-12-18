@@ -10,14 +10,13 @@ import type { State, StateDiagramAST } from '../../../src/diagrams/state/ast.js'
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { computeRemovedIds, filterRemovedEntities } from '../../../src/diagrams/state/state-directives.js';
 import { hiddenStateIds } from '../../helpers/state-model.js';
+import { NODE_SKINPARAM, parseStyledState } from '../../helpers/state-style-source.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 
-const NODE_SKINPARAM = [{ key: 'statediagramedgelabelstyle', value: 'node', position: 0, order: 0 }];
 const LABEL = 'transition_A_B__go__0';
 
 function parse(lines: readonly string[]): StateDiagramAST {
-  const block: UmlSource = { lines: [...lines], type: 'state', skinparamAssignments: NODE_SKINPARAM };
-  return parseAst(statePlugin, block);
+  return parseStyledState(['@startuml', NODE_SKINPARAM, ...lines, '@enduml'].join('\n'));
 }
 
 function ids(states: readonly State[]): string[] {

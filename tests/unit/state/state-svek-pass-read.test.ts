@@ -186,7 +186,7 @@ describe('compositeLinesOf (through layoutCompositeThroughCore)', () => {
       ['P', 5, 253],
       ['Q::CONC1', 108, 94],
     ]);
-    expect([...lines.byRegion].map(([id, ls]) => [id, ls.map((l) => [l.dx, l.dy])])).toEqual([
+    expect([...lines.byRegion].map(([id, ls]) => [id, ls.map((l) => [l!.dx, l!.dy])])).toEqual([
       [
         'Q',
         [

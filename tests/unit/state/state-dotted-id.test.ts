@@ -8,8 +8,8 @@
  * each segment becomes (or reuses) a DIRECT child of the previous segment's
  * own scope, auto-creating any missing intermediate composite.
  *
- * Two DISTINCT ancestor-promotion mechanisms, both ported here
- * (`state-parse-resolve.ts#DottedAncestorMode`):
+ * Two DISTINCT ancestor-promotion mechanisms, both in
+ * `StateDiagram.ts`:
  *   - A LEAF-style declare (`state A.X`, no `{ }`) promotes its ancestors
  *     EAGERLY to ordinary `GroupType.STATE` composites (upstream
  *     `ensureParentState`, `StateDiagram.java:268-280`) — autonom-eligible,

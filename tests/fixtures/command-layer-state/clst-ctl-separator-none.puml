@@ -1,0 +1,5 @@
+@startuml
+set namespaceSeparator none
+state A.B
+A.B : x
+@enduml

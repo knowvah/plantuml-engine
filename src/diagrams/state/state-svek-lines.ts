@@ -28,6 +28,7 @@ import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
 import type { LeafImageSkinParam } from '../../core/svek/image/AbstractEntityImage.js';
 import { driverBounderFor, runInkWalkDrawn } from '../../core/klimt/drawing/ink-walk.js';
 import type { InkBox } from './layout-ink-transition.js';
+import { type DocumentShadow, onDocumentShadow } from './state-shadow.js';
 
 /**
  * The solved flat pass's lines, and the move from the svek frame to the drawn one.
@@ -111,13 +112,20 @@ export interface ActiveUrl {
 /** The fragment uid of a pass's lines and kermor notes, as `renderDrawableToFragment` takes it. */
 const FLAT_LINES_UID = 'state-flat-lines';
 
+/** What the fragments of one document are drawn with, and the shadow they report to it. */
+export interface FragmentPaint {
+  readonly measurer: StringMeasurer;
+  readonly shadow: DocumentShadow;
+}
+
 /**
  * `drawable` rendered as a fragment of the pass: one `SvgGraphics` numbers the gradients upstream; the fragment's
  * own ride inline under content ids, for the document pass to lift and number (`svg-defs.ts#withContentGradientIds`).
  */
-function passFragmentMarkup(drawable: UDrawable, measurer: StringMeasurer): string {
+export function passFragmentMarkup(drawable: UDrawable, { measurer, shadow }: FragmentPaint): string {
   const fragment = renderDrawableToFragment(drawable, { uid: FLAT_LINES_UID, width: 0, height: 0, measurer });
-  const lifted = withContentGradientIds(fragment.extraDefs ?? '', fragment.body);
+  const shadowed = onDocumentShadow(fragment, shadow);
+  const lifted = withContentGradientIds(shadowed.defs, shadowed.body);
   return lifted.defs + lifted.body;
 }
 
@@ -126,7 +134,7 @@ function passFragmentMarkup(drawable: UDrawable, measurer: StringMeasurer): stri
  * (`SvekEdgeLine#getDelta`, zero for the root, which state moves itself); `frameCorrection` takes a group auto-link
  * into the jar's frame (`svek-result-edges.ts#autoLinkDx`).
  */
-export function drawFlatLines(lines: FlatSvekLines, measurer: StringMeasurer, activeUrl?: ActiveUrl): string {
+export function drawFlatLines(lines: FlatSvekLines, paint: FragmentPaint, activeUrl?: ActiveUrl): string {
   const drawable = {
     drawU: (ug: UGraphic): void => {
       // The enclosing entity's link stays open while its inner result draws (`InnerStateAutonom.java:141-157`); the
@@ -142,16 +150,16 @@ export function drawFlatLines(lines: FlatSvekLines, measurer: StringMeasurer, ac
       if (activeUrl !== undefined) withUrl.closeUrl?.();
     },
   };
-  return passFragmentMarkup(drawable, measurer);
+  return passFragmentMarkup(drawable, paint);
 }
 
 /** `cluster`'s kermor notes where the pass is drawn, as `Cluster#drawU` draws them before its comment
  *  (`cluster-kermor-notes.ts`); empty without one. */
-export function drawClusterKermorNotes(lines: FlatSvekLines, cluster: ClusterLayout, measurer: StringMeasurer): string {
+export function drawClusterKermorNotes(lines: FlatSvekLines, cluster: ClusterLayout, paint: FragmentPaint): string {
   if (cluster.getNoteTopPosition() === undefined && cluster.getNoteBottomPosition() === undefined) return '';
   const drawable = {
     drawU: (ug: UGraphic): void =>
       drawKermorNotes(ug.apply(new UTranslate(lines.dx, lines.dy)), cluster, lines.noteSkinParam),
   };
-  return passFragmentMarkup(drawable, measurer);
+  return passFragmentMarkup(drawable, paint);
 }

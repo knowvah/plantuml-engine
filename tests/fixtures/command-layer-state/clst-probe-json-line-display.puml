@@ -1,0 +1,4 @@
+@startuml
+state A
+json "Display Text" as sid 42
+@enduml

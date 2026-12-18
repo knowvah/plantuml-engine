@@ -1,0 +1,5 @@
+@startuml
+state A
+note "a\nb" as N
+note right of A : one\ntwo
+@enduml

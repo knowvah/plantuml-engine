@@ -1,0 +1,10 @@
+@startuml
+<style>
+stateDiagram { map { Shadowing 4 } }
+</style>
+state A
+map M {
+a => b
+}
+A --> M
+@enduml

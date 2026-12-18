@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2873 modules · 9543 exported names.
+2900 modules · 9569 exported names.
 
 ## `src/`
 
@@ -137,7 +137,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `render-options.ts` | `RenderOptions`, `getDefaultMeasurer`, `resolveMeasurer`, `parseOptionsOf` | `RenderOptions` and measurer resolution — extracted from `src/index.ts` (mission A5 / T4). |
 | `resolved-ast.ts` | `astOf` |  |
 | `rose-note-dim.ts` | `RoseNoteDim`, `roseNoteDim` | The note operand `computeMergedLabelBox` (`core/edge-label-box.ts`) merges into an edge label: `EntityImageNoteLink`'s own dimension. |
-| `scale-command.ts` | `ScaleSpec`, `matchScaleCommand`, `resolveScaleFactor`, `isExportScaled` | scale-command.ts — shared `scale ...` directive parsing + factor resolution (mission G1 I-scale). |
+| `scale-command.ts` | `ScaleSpec`, `matchScaleCommand`, `isScaleCommand`, `resolveScaleFactor`, `isExportScaled` | scale-command.ts — shared `scale ...` directive parsing + factor resolution (mission G1 I-scale). |
 | `skin-command.ts` | `skinCommandError`, `SkinCut`, `linesBefore`, `skinCutOf` | The `skin <name>` command's failure path — unwind2-S8. |
 | `skin-loader.ts` | `skinRunsOf`, `applySkinRun`, `applySkinLayer` | `skin <name>` directive resolution — skin-file-loading mission, Batch 1 (decisions D1/D2/D6); unwind2-S8. |
 | `skinparam-accumulator.ts` | `SkinparamAccumulator`, `createSkinparamAccumulator` | Mutable accumulator threaded through the resolveSkinparam key-processing loop (skinparam-key-handlers.ts, skinparam-stereo-keys.ts) and consumed by the theme-partial builder (skinparam-theme-builder.ts). |
@@ -326,6 +326,18 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `AbstractEntityDiagram.ts` | `AbstractEntityDiagram` | `AbstractEntityDiagram`: the shared base of the entity diagrams (class, description, state, chen), a `CucaDiagram` that adds the svek DOT defaults, the CLI description and the package-packing pass (cmde D2). |
 
+## `src/core/classdiagram/command/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `CommandCreateClassMultilines.ts` | `addTags` |  |
+| `CommandHideShow2.ts` | `elementsClause`, `CommandHideShow2` |  |
+| `CommandHideShowByGender.ts` | `genderOf`, `CommandHideShowByGender` |  |
+| `CommandHideShowByVisibility.ts` | `DiagramTypeOwner`, `CommandHideShowByVisibility` |  |
+| `CommandNamespaceSeparator.ts` | `NamespaceSeparatorTarget`, `CommandNamespaceSeparator` |  |
+| `CommandRemoveRestore.ts` | `CommandRemoveRestore` |  |
+| `CommandUrl.ts` | `CommandUrl` |  |
+
 ## `src/core/code/deflate/`
 
 | Module | Exports | Purpose |
@@ -346,17 +358,28 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `Command.ts` | `Command` |  |
 | `CommandControl.ts` | `CommandControl` | CommandControl -- the verdict of `Command#isValid`: the line is a valid command (`OK`), is not (`NOT_OK`), or becomes valid once the dispatcher appends the next line's opening bracket (`OK_PARTIAL`). |
 | `CommandCreateElementFull.ts` | `ALL_TYPES`, `CODE`, `CODE_WITH_QUOTE`, `DISPLAY`, `DISPLAY_WITHOUT_QUOTE`, `optionalStereotype`, `elementTail`, `compileUpstream` | The public regex constants of `CommandCreateElementFull`, which upstream's `CommandCreateElementFull2` (class factory) reads as well. |
-| `CommandCreateJson.ts` | `JSON_MULTILINE_DECL_RE`, `JSON_SINGLE_LINE_RE`, `parseJsonNode`, `finalizeJsonBody`, `isJsonBodyComplete`, `JsonCommandHost`, `applyJsonMultilineOpen`, `applyJsonSingleLine`, `jsonCommands` | `json` declaration command shared by the class and state diagram parsers (`CommandCreateJson` + `CommandCreateJsonSingleLine` + `BodierJSon`). |
+| `CommandCreateJson.ts` | `JSON_MULTILINE_DECL_RE`, `JSON_SINGLE_LINE_RE`, `parseJsonNode`, `finalizeJsonBody`, `isJsonBodyComplete`, `JsonCommandHost`, `applyJsonMultilineOpen`, `applyJsonSingleLine`, `jsonCommands` | `json` declaration command shared by the class and description parsers (`CommandCreateJson` + `CommandCreateJsonSingleLine` + `BodierJSon`). |
 | `CommandExecutionResult.ts` | `AbstractDiagram`, `CommandExecutionResult` | CommandExecutionResult — the ok/error outcome every command returns. |
 | `CommandFootboxIgnored.ts` | `CommandFootboxIgnored` |  |
-| `CommandMultilines2.ts` | `MultilineCommand`, `HasNbMaxLines`, `CommandMultilines2` | `CommandMultilines2`: a command spanning several lines: a start pattern on the first line (`RegexConcat`), an end pattern on the last (`Pattern2`), and the lines between kept verbatim. |
+| `CommandMinwidth.ts` | `CommandMinwidth` |  |
+| `CommandMultilines2.ts` | `OpenBlockReader`, `MultilineCommand`, `HasNbMaxLines`, `CommandMultilines2` | `CommandMultilines2`: a command spanning several lines: a start pattern on the first line (`RegexConcat`), an end pattern on the last (`Pattern2`), and the lines between kept verbatim. |
+| `CommandNope.ts` | `CommandNope` |  |
+| `CommandPage.ts` | `CommandPage` |  |
+| `CommandPragma.ts` | `PragmaTarget`, `CommandPragma` |  |
 | `CommandRankDir.ts` | `CommandRankDir` |  |
+| `CommandRotate.ts` | `CommandRotate` |  |
+| `CommonCommands.ts` | `CommonCommandSystem`, `addCommonCommands1`, `addCommonCommands2`, `addCommonScaleCommands`, `addCommonHides`, `addTitleCommands` | `CommonCommands`: the commands every diagram factory registers, in upstream's registration order. |
 | `initial-noise.ts` | `Located`, `removeInitialNoise` | `UmlSource#removeInitialNoise`, which `PSystemBasicFactory`, `PSystemSingleLineFactory` and `PSystemNgDotFactory` start with (`source = source.removeInitialNoise()`): the source they walk, count and hand to their errors. |
+| `java-integer.ts` | `parseInteger` | `Integer.MAX_VALUE`. |
+| `JsonBodyBrackets.ts` | `JsonBodyBrackets` |  |
 | `JsonNode.ts` | `JsonNode` | Parsed value of a `json Name { ... |
-| `multiline-candidate.ts` | `MultilineStep`, `addOneSingleLineManageEmbedded2`, `isMultilineCommandOk` | `PSystemCommandFactory#isMultilineCommandOk` and `addOneSingleLineManageEmbedded2`: how the dispatcher reads a multi-line command. |
+| `multiline-candidate.ts` | `MultilineStep`, `isMultilineCommandOk` | `PSystemCommandFactory#isMultilineCommandOk` and `addOneSingleLineManageEmbedded2`: how the dispatcher reads a multi-line command. |
 | `MultilinesStrategy.ts` | `MultilinesStrategy`, `cleanList` | `MultilinesStrategy`: what `BlocLines#cleanList` does to the lines of a multi-line command before it is matched or run. |
+| `NameAndCodeParser.ts` | `nameAndCode` |  |
 | `ParserPass.ts` | `ParserPass` | ParserPass — which of the (up to) three parsing passes is running. |
+| `ProtectedCommand.ts` | `ExecutableCommand`, `ProtectedCommand` | `ProtectedCommand`: every command's `execute` runs inside one (`AbstractDiagram#executeCommand`, `core/AbstractDiagram.java:173-180`), so a throw (a Java `NullPointerException`, a `NumberFormatException`) is an execution error at that comma |
 | `PSystemBasicFactory.ts` | `EMPTY_DESCRIPTION`, `BasicFactory`, `preprocessingArtifactOf`, `upstreamLinesOf`, `documentLineOf`, `upstreamRefusedAt`, `createSystem` | `PSystemBasicFactory` as a plugin helper: the line-by-line base `PSystemCreoleFactory`, `PSystemDefinitionFactory`, `PSystemMathFactory` and `PSystemLatexFactory` extend (decisions.md D3). |
+| `PSystemCommandFactory.ts` | `ClaimInput`, `Claim`, `FactoryCommand`, `CommandSystem`, `singleLine`, `multiLine`, `PSystemCommandFactory` | `PSystemCommandFactory`: the engine every command-driven diagram is parsed by. |
 | `PSystemSingleLineFactory.ts` | `SingleLineType`, `RenderContext`, `SingleLineSpec`, `SingleLineGeometry`, `singleLinePlugin` | `PSystemSingleLineFactory` as a plugin helper: every `@startuml` utility page (`license`, `colors`, `sudoku`, the eggs, ...) is a factory that accepts a source of exactly one line between `@startuml` and `@enduml`, after the noise directly |
 | `SingleLineCommand2.ts` | `SingleLineCommand2` | SingleLineCommand2 -- base class of the commands whose syntax is one `RegexConcat` matched against one source line. |
 | `Trim.ts` | `Trim`, `trimWith` | `Trim`: how a multi-line command trims the last line before matching its end pattern. |
@@ -370,7 +393,10 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
+| `CommandFactoryNote.ts` | `CommandFactoryNote` |  |
+| `CommandFactoryNoteOnEntity.ts` | `CommandFactoryNoteOnEntity` |  |
 | `CommandFactoryNoteOnLink.ts` | `NoteOnLinkDiagram`, `CommandFactoryNoteOnLink` | `CommandFactoryNoteOnLink`: `note [position] on link [#color] : text`, and the block form closed by `end note`. |
+| `note-command-support.ts` | `NoteDiagram`, `NoteRecord`, `NoteCommandHooks`, `textClause`, `noteDecorationClause` | What `CommandFactoryNote` and `CommandFactoryNoteOnEntity` share: their diagram type and the recording hook. |
 | `SingleMultiFactoryCommand.ts` | `SingleMultiFactoryCommand` | `SingleMultiFactoryCommand`: a note command factory that builds the one-line flavour (`note right: text`) and the block flavour (`note right` ... |
 
 ## `src/core/common/`
@@ -386,7 +412,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `Bodier.ts` | `Bodier` |  |
 | `BodierAbstract.ts` | `BodierAbstract` |  |
-| `BodierJSon.ts` | `JsonValue`, `BodierJSon` |  |
+| `BodierJSon.ts` | `BodierJSon` |  |
 | `BodierLikeClassOrObject.ts` | `BodierLikeClassOrObject` |  |
 | `BodierMap.ts` | `BodierMap` |  |
 | `BodierSimple.ts` | `BodierSimple` |  |
@@ -615,7 +641,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `AbstractCommonUGraphic.ts` | `ShapeConstructor`, `UDriver`, `AbstractCommonUGraphic` |  |
 | `Back.ts` | `Back` |  |
 | `CopyForegroundColorToBackgroundColor.ts` | `CopyForegroundColorToBackgroundColor` |  |
-| `document-shell-fragment.ts` | `extractViewBoxDims`, `extractDefs`, `extractBody`, `unwrapContentG`, `extractFlatContent`, `RenderDrawableToFragmentOptions`, `DrawableFragment`, `renderDrawableToFragment`, `mergeFragmentDefs` | document-shell-fragment.ts — the disassembly half of `document-shell.ts` (SVG-fragment extraction and per-drawable klimt emission), split out (CDD T32) purely to keep `document-shell.ts` under the 500-line hook cap after widening `assembleD |
+| `document-shell-fragment.ts` | `extractViewBoxDims`, `extractDefs`, `extractBody`, `unwrapContentG`, `extractFlatContent`, `RenderDrawableToFragmentOptions`, `DrawableFragment`, `renderDrawableToFragment`, `withoutDef`, `mergeFragmentDefs` | document-shell-fragment.ts — the disassembly half of `document-shell.ts` (SVG-fragment extraction and per-drawable klimt emission), split out (CDD T32) purely to keep `document-shell.ts` under the 500-line hook cap after widening `assembleD |
 | `document-shell.ts` | `DQUOTE`, `VERSION_PLACEHOLDER`, `DEFAULT_PRESERVE_ASPECT_RATIO`, `DIAGRAM_TYPE_ATTR`, `SvgDimensionStyleFlag`, `ShellFragment`, `CONTENT_G_OPEN_RE`, `CONTENT_G_CLOSE`, `EMPTY_CONTENT_G_RE`, `assembleDocumentShell`, `extractViewBoxDims`, `extractDefs`, `extractBody`, `unwrapContentG`, `extractFlatContent`, `renderDrawableToFragment`, `mergeFragmentDefs`, `RenderDrawableToFragmentOptions`, `DrawableFragment` | document-shell.ts — shared klimt-document-shell assembly/disassembly helpers. |
 | `Fashion.ts` | `Fashion` |  |
 | `Fore.ts` | `Fore` |  |
@@ -983,6 +1009,15 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `AbstractClassOrObjectDiagram.ts` | `ClassOrObjectSkinParam`, `AbstractClassOrObjectDiagram` | `AbstractClassOrObjectDiagram`: the shared base of the class and object diagrams, an `AbstractEntityDiagram` whose namespace separator defaults to `.` and which owns the association-class points (`Association`), the link-splitting `insertBe |
 | `Association.ts` | `APOINT`, `Association` | `Association`: the inner class of `AbstractClassOrObjectDiagram`, in its own file for the 500-line cap (the `CucaDiagramBase` precedent). |
 
+## `src/core/objectdiagram/command/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `CommandCreateJson.ts` | `CommandCreateJson` |  |
+| `CommandCreateJsonSingleLine.ts` | `CommandCreateJsonSingleLine` |  |
+| `CommandCreateMap.ts` | `CommandCreateMap` |  |
+| `leaf-command-support.ts` | `LeafDiagram`, `LeafCommandHooks`, `setCircledStereotype`, `setJson`, `leafDisplay`, `decorationClause`, `URL_IGNORED` | What `CommandCreateMap`, `CommandCreateJson` and `CommandCreateJsonSingleLine` share: the diagram type they accept, the recording hook, and the two statements each `executeArg0` repeats. |
+
 ## `src/core/plasma/`
 
 | Module | Exports | Purpose |
@@ -1193,6 +1228,12 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `SkinParamFresh.ts` | `SkinParamClasspath`, `OptionStore`, `SkinParamFresh` | A fresh `SkinParam`: `SkinParam.create(md5map, pathSystem, type, Pragma.createEmpty(), option)` for a diagram whose source no command can reach -- `PSystemCreole#getTextBlock` (java:83-84) and `Help`, whose factory has only the five `help` |
 | `SkinParamUtils.ts` | `LegacyColorSkin`, `getColor` | `SkinParamUtils.getColor`: the legacy `ColorParam` read, through `Rose#getHtmlColor` -- the first param the skin answers, else the first param's default. |
 | `VisibilityModifier.ts` | `ColorParam`, `SName`, `VisibilityModifier` |  |
+
+## `src/core/statediagram/command/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `CommandHideEmptyDescription.ts` | `HideEmptyDescriptionTarget`, `CommandHideEmptyDescription` |  |
 
 ## `src/core/stereo/`
 
@@ -1410,7 +1451,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `EntityImageNoteLink.ts` | `PureNoteTextDim`, `PureNoteTextMeasurer`, `measureLinkNoteDim`, `EntityImageNoteLink` | ONE port of `EntityImageNoteLink`'s dimension -- collapses the FOUR former copies (`class/class-note-link-box.ts:70`, the former `state/state-dot-graph.ts:172` and `state/state-composite-edge-label.ts:49` -- byte-identical private duplicate |
 | `EntityImageNoteSized.ts` | `EntityImageNoteSized` | Port-only (ssd D2, dsd D2): an `EntityImageNote` sized by its engine's own note sizer, for an engine whose notes core does not image yet. |
 | `EntityImagePseudoState.ts` | `HISTORY_TEXT`, `PseudoStateSkinParam`, `EntityImagePseudoState` | `EntityImagePseudoState` — a history pseudo-state (`[H]`, `state h <<history>>`): its style query, the implicit `history` stereotype every history state answers to, and the style and colours its constructor reads. |
-| `EntityImageState.ts` | `drawSymbol`, `EntityImageState` | `EntityImageState` (with `EntityImageStateCommon`) — a state box: the entity's name over a separator line and its raw body as fields. |
+| `EntityImageState.ts` | `MIN_WIDTH`, `MIN_HEIGHT`, `drawSymbol`, `EntityImageState` | `EntityImageState` (with `EntityImageStateCommon`) — a state box: the entity's name over a separator line and its raw body as fields. |
 | `EntityImageStateCommon.ts` | `STYLE`, `getStyleStateName`, `getStyleStateDescription`, `getStyleState`, `getStyleStateBody`, `getStyleStateDescriptionOfImage` | `EntityImageStateCommon`'s style statics: the `{root, element, stateDiagram, state}` query and its `name`, `description` and `body` zones, each merged with the entity's stereotype. |
 | `EntityImageSynchroBar.ts` | `EntityImageSynchroBar` | `EntityImageSynchroBar` — the `===B===` bar of a legacy activity diagram: an 80×8 rect (8×80 in left to right), filled with the style's `BackGroundColor`, no line, no group. |
 | `EntityImageTransitionLabel.ts` | `transitionLabelStyleQuery`, `TRANSITION_LABEL_MARGIN`, `TRANSITION_LABEL_ROUND_CORNER`, `TRANSITION_LABEL_SHAPE_TYPE`, `TransitionLabelDim`, `transitionLabelDimension`, `drawTransitionLabel`, `EntityImageTransitionLabel` | `EntityImageTransitionLabel` — a `STATE_TRANSITION_LABEL` leaf (`stateDiagramEdgeLabelStyle node`, #235): the transition's label drawn as a node. |
@@ -2280,7 +2321,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-ink-namespace.ts` | `addLocalInk`, `addNamespaceInk` | A class group's (namespace cluster's) ink term -- split out of `class-ink-box.ts` (500-line cap, cdd3-T31) when the title/USymbol walk terms landed. |
 | `class-ink-note.ts` | `addNoteInk` | class-ink-note.ts — the note-leaf ink term of `buildInkBox`'s `LimitFinder`-shaped walk. |
 | `class-ink-shapes.ts` | `HACK_X_FOR_POLYGON`, `InkBox`, `newInkBox`, `addPoint`, `addRectInk`, `addRectInkEmptyShownBody`, `addEllipseInk`, `addPlainInk`, `addFolderPolygonInk`, `addNamespaceNodeInk`, `addNamespaceDatabaseInk`, `addNamespaceRectInk`, `addNamespaceStackInk`, `addClassicRectInk`, `addJsonBodyInk` | `LimitFinder` shape rules for the class ink walk — the primitive `InkBox` and one function per klimt shape the class engine draws, split out of `class-ink-box.ts` when that module passed the 500-line cap. |
-| `class-json-commands.ts` | `JSON_COMMANDS`, `isPendingJsonBodyComplete` | `json` declaration commands for the class diagram parser — thin adapter over the shared port in `core/command/CommandCreateJson.ts` (mission shared-seam-extraction T9; formerly a 74%-line-identical clone of `state/state-json-commands.ts`, D |
+| `class-json-commands.ts` | `JSON_COMMANDS`, `isPendingJsonBodyComplete` | `json` declaration commands for the class diagram parser — thin adapter over the shared port in `core/command/CommandCreateJson.ts` (mission shared-seam-extraction T9; D7). |
 | `class-json-sizing.ts` | `JsonCellContext`, `splitJsonCell`, `measureJsonClassifier` | `json` classifier sizing — `kind:'json'` leaves in the class diagram layout engine (./layout.ts), mission object-dot-sync Phase L. |
 | `class-kal-overlap.ts` | `LineOfSegments`, `kalX1`, `kalX2`, `kalOverlapX`, `KalDotPathInit`, `PlacedKal`, `computeKal` | cdd2-T12 (Q-7) — spreading apart the qualifier boxes on one side of one entity. |
 | `class-kal.ts` | `KAL_STROKE_THICKNESS`, `KAL_TEXT_DX`, `KAL_TEXT_DY`, `KAL_WIDTH_FACTOR`, `KalPosition`, `Kal`, `KalMargins`, `KalBox`, `kalMargins`, `kalTranslateForDecoration`, `kalTextDelta`, `computeKals`, `kalMarginsByEntity`, `kalWidthByEntity`, `kalBoxAt` | cdd-T15 (A2a/M1, decisions.md D6) — the qualified-association box. |
@@ -3318,12 +3359,12 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `ast-notes.ts` | `NotePosition`, `StateNote` | Note nodes of the state-diagram AST -- split out of ./ast.ts (which re-exports them, keeping every import path) when that file passed the repo's 500-line cap (stdd T6c). |
-| `ast.ts` | `JsonNode`, `StateKind`, `HistoryPseudostate`, `Separator`, `State`, `TransitionDirection`, `Transition`, `NotePosition`, `StateNote`, `RemoveRestoreDirective`, `StateDiagramAST` | AST type definitions for PlantUML state diagrams. |
+| `ast.ts` | `JsonNode`, `StateKind`, `HistoryPseudostate`, `Separator`, `State`, `TransitionDirection`, `Transition`, `NotePosition`, `StateNote`, `StateDiagramAST` | AST type definitions for PlantUML state diagrams. |
 | `index.ts` | `statePlugin` | State diagram plugin — wires together parser, layout, and renderer for use with the DiagramRegistry dispatcher. |
 | `layout-ink-extent.ts` | `computeStateInkBox`, `StateDocumentDims`, `computeStateDocumentDims`, `StateInkShift`, `computeStateInkShift`, `SvekResultGeometry`, `computeSvekResultGeometry` | layout-ink-extent.ts — mission G4 S1, mechanism 4 ("document-margin / ink-extent computation gap"): the `SvekResult`/`TextBlockExporter` document-dimension recipe (svek/SvekResult.java:126-133, core/ TextBlockExporter.java:200-202,751-753), |
 | `layout-ink-transition.ts` | `InkBox`, `newInkBox`, `addPoint`, `InkLines`, `addLinesInk` | layout-ink-transition.ts — the `InkBox` accumulator primitives `layout-ink-extent.ts`'s per-shape node adders share, and the fold of a pass's line ink. |
 | `layout.ts` | `StateNodeGeo`, `StateGeometry`, `layoutState` | State diagram layout engine (ssd T10): the core svek driver lays every pass of the parsed diagram out (`CucaDiagramFileMakerSvek`), flat or composite alike, and `./state-svek-composite.ts` reads the solved passes back in state's ids; `./sta |
-| `parser.ts` | `parseState` | Parser for PlantUML state diagrams. |
+| `parser.ts` | `parseState` | `parseState`: a state source through `StateDiagramFactory`, then projected onto the AST layout reads. |
 | `renderer-border-point.ts` | `renderBorderPoint` | `EntityImageStateBorder` — the image class upstream instantiates for a border point (`<<entrypoint>>`/`<<exitpoint>>`/`<<inputPin>>`/ `<<outputPin>>`), instead of the ordinary state box. |
 | `renderer-box-runs.ts` | `renderStateRuns`, `TableRuleStroke`, `renderStateTable` | The per-run and table emitters every state text path shares (`renderStateRuns`, `renderStateTable`), split out of `renderer-box.ts` (stdd T5a, 500-line cap): `AtomText#drawU`'s runs with `Sea`'s baseline, and `AtomTable#drawU`'s cells and r |
 | `renderer-box-symbol.ts` | `isOOSymbolStereotype`, `renderOOSymbol` | The `<<O-O>>` symbol of a state box (G8), split out of `renderer-box.ts` (500-line cap, dss T3c). |
@@ -3334,24 +3375,22 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `renderer-frame-cluster.ts` | `renderFrameCluster` | `Cluster#drawU` for a group with a `USymbol` (`Cluster.java:353-374`): `drawUState` is skipped and `new ClusterDecoration(packageStyle, usymbol, title, stereo, rectangleArea, stroke).drawU(ug, backColor, borderColor, shadowing, rounded, tit |
 | `renderer-group.ts` | `wrapEntity`, `wrapCluster`, `wrapStartEntity`, `wrapEndEntity`, `WrapLinkInfo`, `wrapLink` | renderer-group.ts — mission G4 S1, mechanism 2: the per-element `<g class="entity"\|"start_entity"\|"end_entity"\|"link">` wrapper every jar state-diagram fixture stamps around each drawn state/pseudostate/ transition (verified against `jocela |
 | `renderer-json.ts` | `renderJsonLeaf` | stdd T5a: a `json Name { ... |
+| `renderer-map.ts` | `mapImageOf`, `MapLeafContent`, `mapLeafContent`, `addMapInk`, `measureMapState`, `renderMap` | clst T10: a `map Name { key => value }` leaf in a state diagram. |
 | `renderer-note.ts` | `NoteEdgePosMap`, `materializeNoteSpec`, `renderStateNoteFreestanding`, `renderStateNoteOpale`, `renderStateNote` | State-diagram note materialization + rendering (mission G4 S10 — "notes never render", the largest remaining zero-diff family named in S9's own queue). |
 | `renderer-pseudostate.ts` | `renderInitial`, `renderFinal`, `renderForkJoin`, `renderChoiceJunction`, `renderHistory` | Pseudostate shape renderers (initial/final/fork/join/syncBar/choice/ history/deepHistory) — mission G4 S2, mechanism 5. |
 | `renderer-uid.ts` | `StateUidPlan`, `buildStateUidPlan` | renderer-uid.ts — mission G4 S1, mechanism 2: node uid assignment for the state renderer, mirroring `class/renderer-uid.ts#buildClassUidPlan` (G2 N2 precedent — the `ent%04d` counter). |
 | `renderer.ts` | `renderState` | State diagram SVG renderer. |
 | `state-arrow-style.ts` | `StateArrowLook`, `legacyLabelColor`, `legacyTagLabelColor`, `stateArrowFont`, `transitionLabelFont`, `stateArrowLookOf`, `arrowLookField` | ssq T9 (#292): a transition's arrow style and its label font, read off the link's own merged style as upstream reads them: - the query is `StyleQueries.ARROW.add(stateDiagram).withStereotype(link.getStereotype())` (`SvekEdge#getDefaultStyle |
 | `state-ast-from-diagram.ts` | `ProjectionTables`, `stateAstFromDiagram` | The `StateDiagramAST` layout and render read, projected from the finished `StateDiagram` (cms D3). |
-| `state-ast-walk.ts` | `allStates`, `statesByEntity`, `rankdirOf`, `tbLrOf` | Port-only reads of the state AST that the parser and the layout share: every state record, the records by entity, and the diagram's rankdir. |
+| `state-ast-walk.ts` | `allStates`, `statesByEntity`, `topStates`, `rootOwnerOf`, `passTransitions`, `rootPassTransitions`, `rankdirOf`, `tbLrOf` | Port-only reads of the state AST that the parser and the layout share: every state record, the records by entity, and the diagram's rankdir. |
 | `state-box-style.ts` | `StateZoneText`, `StateBoxZones`, `StateBoxStyle`, `readOf`, `styleColor`, `colorsOrStyle`, `legacyOf`, `familyOf`, `sizeOf`, `hyperlinkOf`, `zoneText`, `strokeOf`, `roundCornerOf`, `textFill`, `boxStyleOf`, `boxStyleFields`, `StateZoneContext`, `zoneContexts`, `LegacyBoxNode`, `fallbackBoxStyle` | ssq T7 (#244): a state leaf box's paints and fonts, read off its own images' merged styles through the entity (`entity.getSkinParam().getCurrentStyleBuilder()`), as upstream's images read them: - `EntityImageState` (a plain leaf): the `stat |
 | `state-bucket-colors.ts` | `StateBucketRole`, `STATE_CIRCLE_START_BUCKET`, `STATE_CIRCLE_END_BUCKET`, `STATE_CHOICE_DIAMOND_BUCKET`, `STATE_NOTE_BUCKET`, `STATE_ACTIVITY_BAR_BUCKET`, `STATE_HISTORY_BUCKET`, `STATE_BUCKET`, `STATE_ARROW_BUCKET`, `STATE_NAME_BUCKET`, `STATE_DESCRIPTION_BUCKET`, `STATE_BODY_BUCKET`, `stateBucketPaint`, `stateBucketColor` | State readers of the scoped element colours (dss T3c, D2, D2a). |
 | `state-cluster-style.ts` | `StateClusterAlignment`, `StateClusterStyle`, `StateFrameStyle`, `clusterStyleOf`, `StateClusterText`, `zoneFont`, `clusterFonts`, `clusterCreoleOpts`, `clusterTextLines`, `frameStyleOf`, `clusterGeoFields`, `fallbackClusterStyle`, `fallbackFrameStyle` | ssq T8 (#244): a state composite's paints and fonts, read off its own merged styles through the entity (`entity.getSkinParam().getCurrentStyleBuilder()`), as the two images that draw a group read them: - `InnerStateAutonom` (a group with no |
 | `state-colors.ts` | `StateLineStroke`, `StateColors`, `hcolorToPaint`, `stateColorsOf` | state-colors.ts — a state's `Colors` (stdd T3a, D6). |
-| `state-commands-declarations.ts` | `DECLARATION_COMMANDS` | State/frame declaration command rules for the state parser — split out of `state-commands.ts` purely for the project's 500-line file cap (pure move, no logic changes; mission A4 Phase L iter 13). |
-| `state-commands-notes.ts` | `NOTE_COMMANDS` | Note-family command rules for the state parser — split out of `state-commands.ts` purely for the project's 500-line file cap (the note family is self-contained: no other rule in `state-commands.ts` reads `NotePosition` or any `state-notes.j |
-| `state-commands.ts` | `Command`, `COMMANDS`, `executeCommand` | Command-dispatch table for the state parser: an array of `{ pattern, passes, execute }` entries tested against each trimmed line in priority order. |
 | `state-composite-autonom.ts` | `shiftDotLayoutResult`, `buildPlainAutonomPass`, `buildAutonomSpec` | Autonom-composite pass building (`buildAutonomSpec`, `buildPlainAutonomPass`) — split out of ./state-composite-pass.ts (mission G4 S3, 500-line file-cap compliance; pure move, PLUS the mechanism-6 `headerLines`/`bodyLines`/`color` threading |
 | `state-composite-classify.ts` | `CompositeKind`, `FiringUnit`, `ClassifyResult`, `classifyDiagram`, `zaentId`, `resolveEndpoint` | Whole-diagram composite classification (mission A4/T4) — computed ONCE up front so any pass, at any depth, can resolve a transition endpoint without re-walking the tree. |
-| `state-composite-cluster.ts` | `resolveClusterComposite` | Non-autonom `Cluster` composite pass building — split out of ./state-composite-pass.ts (mission A4 Phase L iter 16, 500-line file-cap compliance; pure move, only the CONC-region-leaf mechanism is new — see its own doc below). |
-| `state-composite-concurrent.ts` | `ConcurrentRegionPassResult`, `regionInkGeometry`, `regionInk`, `concurrentOwnPassKey`, `buildConcurrentOwnPass`, `buildConcurrentAutonomSpec`, `buildConcurrentRegionPass` | Concurrent-region (`--` separator) composite pass building — split out of ./state-composite-pass.ts (mission A4 Phase L, 500-line file-cap compliance; pure move, zero behavior change). |
+| `state-composite-cluster.ts` | `regionLeafItems`, `resolveClusterComposite` | Non-autonom `Cluster` composite pass building — split out of ./state-composite-pass.ts (mission A4 Phase L iter 16, 500-line file-cap compliance; pure move, only the CONC-region-leaf mechanism is new — see its own doc below). |
+| `state-composite-concurrent.ts` | `ConcurrentRegionPassResult`, `regionsResolved`, `resolvedRegionOf`, `regionInkGeometry`, `regionInk`, `concurrentOwnPassKey`, `buildConcurrentOwnPass`, `buildConcurrentAutonomSpec`, `buildConcurrentRegionPass` | Concurrent-region (`--` separator) composite pass building — split out of ./state-composite-pass.ts (mission A4 Phase L, 500-line file-cap compliance; pure move, zero behavior change). |
 | `state-composite-description-block.ts` | `nestedRenderer`, `stateSkinSimple`, `stringBounderFor`, `stateDescriptionBlockWidth` | state-composite-description-block -- the composite header's attribute block measured the way the jar builds it: `ClusterHeader.java:78` `g.getStateDescription(skinParam).calculateDimension(..)`, where `Entity.java:610-632` ends in `display. |
 | `state-composite-detect.ts` | `noteScopesOf`, `noteFlatLinks`, `hasLocalContent`, `hasBorderPointDescendant`, `hasDirectBorderPointChild`, `hasNonBorderEeContent`, `collectAllTransitions`, `isGroupTouched` | Composite-classification helpers around the autonom ("autarkic") decision -- mission A4/T4, mechanisms.md §3. |
 | `state-composite-frontier.ts` | `Box`, `toRect`, `fromRect` | `Box` ({x,y,width,height}) <-> `RectangleArea` conversion for the state engine (`StateNodeGeo`/`DotLayoutResult['clusters']` entries use `Box`; `core/svek/FrontierCalculator.ts` operates in upstream's `RectangleArea` shape). |
@@ -3367,44 +3406,52 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `state-directives.ts` | `computeRemovedIds`, `filterRemovedEntities` | `hide`/`show`/`remove`/`restore` for state diagrams, read from the core model (cms T5). |
 | `state-embed-draw.ts` | `drawEmbedStripe`, `NoteRuleSpec`, `NoteRuleMarkup`, `drawNoteRule`, `noteRuleTitleOrigin` | state-embed-draw.ts — the core-drawn pieces of a state label's or note's stripes (sne D3, issue #168). |
 | `state-endpoint-ids.ts` | `INITIAL_ID`, `FINAL_ID`, `NOTE_EDGE_ID_PREFIX` | The ids state's geometry gives what it reads back from a layout: the root's `[*]` circles (`scopedPseudoIds`) and a note's own link. |
-| `state-entity-attributes.ts` | `applyLeafAttributes`, `applyGroupAttributes`, `applyFrameAttributes` | cms T7a: what a state declaration sets on its entity, as the three commands set it. |
 | `state-entity-position.ts` | `EntityPositionKind`, `positionFromStereotype`, `getEntityPosition`, `isBorderPoint`, `usesPortShape`, `isInputPosition`, `isOutputPosition` | EntityPosition classification (border-point leafs) — a property orthogonal to `StateKind`, faithfully mirroring upstream's TWO independent classification systems that both read the SAME `<<stereotype>>` text: - `Stereogroup#getLeafType` pic |
 | `state-geo-types.ts` | `StateUrl`, `StateTextLine`, `StateNodeGeo`, `StateRegionGeo`, `StateSeparatorGeo`, `StateGeometry` | Public geometry types for the state-diagram layout engine. |
 | `state-hidden.ts` | `hiddenIdsOf`, `passLinesOf`, `applyHiddenFlags` | stdd T5a: `hide X` / `hide <<x>>` on a laid-out geometry. |
-| `state-json-commands.ts` | `PendingJson`, `JsonBlockRefusal`, `stepPendingJson`, `isJsonCloser`, `JSON_COMMANDS` | `json` declaration commands for the state diagram parser — thin adapter over the shared port in `core/command/CommandCreateJson.ts` (mission shared-seam-extraction T9; formerly a 74%-line-identical clone of `class/class-json-commands.ts`, D |
 | `state-json-layout.ts` | `JsonLeafText`, `JsonLeafRule`, `JsonLeafLayout`, `layoutJsonLeaf` | stdd T5a: a `json Name { ... |
 | `state-json-sizing.ts` | `Dim`, `JsonDimNode`, `measureJsonCell`, `scalarText`, `measureJsonNode`, `MeasuredJsonState`, `measureJsonState` | `json` state sizing — `kind:'json'` leaves in the state diagram layout engine (./state-sizing.ts). |
 | `state-label-style.ts` | `LabelStyle`, `labelStyleOf`, `StateLabelStripe`, `StateLabelStripes`, `UnplacedStripe`, `StripeCreoleCtx`, `segmentStripes`, `placeStripes` | state-label-style.ts — what `SvekEdge#drawU` reads before it builds a state link's label block (stdd T2c): `getMessageTextAlignment` (`SvekEdge.java:376-381`), `skinParam.maxMessageSize()` (`:291-294`) and `classAttributeIconSize()` for `Li |
 | `state-leaf-content.ts` | `leafContentFields` | The content a leaf's kind carries beyond its text lines, measured at layout: a `kind:'json'` leaf's grid (`EntityImageJson#drawU` lays it out over the box's own width, `setTotalWidth(dimTotal.getWidth())`) and a `kind:'transitionLabel'` lea |
 | `state-leaf-image.ts` | `StateLeafImage`, `StateLeafImageContext`, `stateLeafImageOf` | ssd D2: state's leaf images for the core svek driver, through the port-only `leafImageOf` seam (`svek-driver-seams.ts#LeafImageOf`) until #303 moves state's leaf images into core. |
 | `state-leaf-node.ts` | `LeafNodeCtx`, `StateLeafSize`, `stateLeafSize` | A state leaf's size and shape type, as the core driver's `SvekNode` reads them off its image (ssd D2, `state-leaf-image.ts`): `measureState`'s box and shape, the border point's fixed box, the JSON table. |
-| `state-link-add.ts` | `LinkEnds`, `linkTypeOf`, `newLink`, `emitTransition`, `addLink` | The state engine's link-add chokepoint (cms T4): every parsed transition becomes a core `Link` built the way `CommandLinkStateCommon#executeArg` builds it, inverted with `Link#getInv` for `left`/`up`, styled with `applyStyle`, and handed to |
 | `state-link-style.ts` | `LegacyArrowPaint`, `legacyArrowPaint` | state-link-style.ts — the caller tier of a state arrow's look (`state-arrow-style.ts`, ssq D4): the paint this engine's theme cascade gives a link before its own arrow style. |
-| `state-node-style.ts` | `TRANSITION_LABEL_STEREOTYPE`, `TransitionLabelState`, `edgeLabelStyleOf`, `containsStyleKeyword`, `shouldUseNodeStyle`, `generateTransitionNodeId`, `filterNodeKeyword`, `endpointName`, `NodeStyleInput`, `createTransitionWithIntermediateNode`, `initTransitionLabels` | state-node-label (snl, #235, D1/D3): `skinparam stateDiagramEdgeLabelStyle node` and the `node` / `nonode` arrow-style keywords. |
 | `state-note-attach.ts` | `attachLinkedNotes` | stdd T5b: `B --> N` where `N` is a `note as N`. |
-| `state-note-entities.ts` | `POSITION_OF`, `noteColorsOf`, `NO_SUCH_COLOR`, `BAD_COLOR_SCORE`, `badNoteColor`, `recordIdOf`, `noteHost`, `createAttachedNote`, `addKermorGroupNote`, `createFreeNote`, `lastLinkTransition` | cms T8: notes are `LeafType.NOTE` entities, as the three note commands make them. |
 | `state-note-layout.ts` | `stateNoteFontSize`, `measureNote`, `measureNotePureText`, `buildRenderLines`, `NoteEdgeCandidate`, `NoteSpec`, `ScopeNoteParts`, `buildNoteGraphPartsByScope`, `NoteEdgeSweepTarget`, `sweepOrphanNoteEdges` | Note-on-entity DOT node + connector-edge construction for state diagrams (mission A4 Phase L iter 9) — shared by the composite (state-composite-pass.ts) DOT builder and the core svek driver's note edges. |
-| `state-note-multiline.ts` | `embedBlockEnd`, `NoteOpener`, `unclosedNoteRefusal`, `NoteWalkLines`, `pushBlankNoteLines`, `stepNoteLine`, `noteOpenerAfter`, `pendingNoteRefusal` | state-note-multiline.ts — the multi-line note reader's embed step (sne T2b, issue #168). |
 | `state-note-stripes.ts` | `StateNoteRuleTitle`, `StateNoteRule`, `StateNoteStripe`, `StateNoteStripes`, `NoteStripeCtx`, `noteStripesOf` | state-note-stripes.ts — the stripes of a state note whose display holds a `{{ … }}` line (sne T1a, issue #168). |
-| `state-notes.ts` | `NOTE_STEREO`, `NOTE_COLOR`, `NOTE_URL`, `NOTE_COLOR_CAPTURE`, `NOTE_TARGET`, `PendingNote`, `isNoteCloser`, `stripQuotes`, `addNote`, `addFreestandingNote`, `finalizePendingNote`, `NOTE_ON_LINK_RE`, `NOTE_ON_LINK_MULTI_RE`, `applyNoteOnLink` | Note-block accumulation + note AST construction for the state parser. |
-| `state-parse-helpers.ts` | `extractDisplayAndId`, `parseLabel` | Grammar-decoding helpers for the state parser's command bodies; `extractDisplayAndId`/`parseLabel` touch no `ParseState`. |
-| `state-parse-resolve.ts` | `createLeafFor`, `endpointEntity`, `declareState`, `FrameDeclaration`, `declareGroup`, `resolveDescriptionTarget` | Name resolution for the state parser, through the diagram (cms T3). |
-| `state-parse-state.ts` | `Pass`, `PSEUDOSTATE`, `stereogroupKind`, `pseudoKindForId`, `compoundHistoryKind`, `makeState`, `ParseState`, `nextCreationIndex`, `pseudoTickKey`, `CONCURRENT_SCOPE_MARK`, `concurrentRegionScopeId`, `isConcurrentRegion`, `ownerGroup`, `regionNumberOf`, `scopeIdOf`, `noteScopeId`, `currentOwner`, `TransitionTables`, `transitionsInScope`, `addDescriptionLine` | The state parser's mutable parse state and the shared helpers command implementations call. |
 | `state-pseudo-style.ts` | `StatePseudoStyle`, `stateStyleBuilder`, `Read`, `colorOf`, `strokeWidthOf`, `dashOf`, `pseudoStyleOf`, `pseudoStyleFields`, `withAnchorPseudoStyles` | ssq T6 (#238): a pseudo-state's paints, read off its own image's merged style through the entity (`entity.getSkinParam().getCurrentStyleBuilder()`), as each upstream image reads them: - history (`EntityImagePseudoState`, `EntityImageDeepHis |
-| `state-pseudokind.ts` | `PSEUDOSTATE`, `stereogroupKind`, `pseudoKindForId`, `compoundHistoryKind` | Pseudostate marker constants + stereotype/compound-id → `StateKind` classification — split out of `state-parse-state.ts` (mission G4 S7, 500-line file-cap compliance; pure move, no behavior change). |
+| `state-records.ts` | `StateRecords`, `createStateRecords`, `makeState`, `kindOfEntity`, `stateRecordOf`, `setOrDelete`, `stereogroupKind` | The records the state commands leave for layout (clst D4): the written tokens `StateDiagramAST` still carries and the core `Entity` and `Link` do not give back, because they hold the parsed form (`Display`, `Colors`, `Stereotype`, `Url`). |
 | `state-render-colors.ts` | `STATE_DEFAULT_BACKGROUND`, `STATE_BORDER_STROKE_WIDTH`, `resolveStateFill`, `inlineBack`, `stateFontFamily`, `resolveStateFillBucketed`, `resolveStateBodyFill`, `stateBorderStrokeAttrs`, `stateLineThickness`, `resolveStateBorder`, `resolveStateFontColor`, `resolveStateFontSize`, `resolveStateArrowLineColor`, `resolveStateArrowHeadColor`, `resolveStateBoxRadius`, `stateRoundCornerOf`, `resolveActivityBarForkColor`, `resolveActivityBarJoinColor`, `textAscent`, `textDescent` | Shared state-box color/stroke constants and per-node `#color` override resolution (mission G4 S2, mechanism 5) — used by both renderer-box.ts (normal/json leaf box) and renderer-pseudostate.ts (history/deepHistory). |
 | `state-run-placement.ts` | `RunPlacement`, `placeToken` |  |
-| `state-shadow.ts` | `STATE_SHADOW_FILTER_ID`, `buildStateShadowFilterDef`, `stateShadowFilterUrl` | state-shadow.ts — mission skin-file-loading Batch 2 (D3's rendering half, STATE-scoped): the `<filter>` def markup for a state diagram's drop shadow, as a plain STRING (state's own renderer emits SVG strings directly, not via klimt's `XmlNo |
+| `state-scopes.ts` | `PSEUDOSTATE`, `pseudoTickKey`, `CONCURRENT_SCOPE_MARK`, `concurrentRegionScopeId`, `entityTick`, `linkTick`, `parentOf`, `isConcurrentRegion`, `ownerGroup`, `regionNumberOf`, `scopeIdOf`, `TransitionTables`, `transitionsInScope` | The scope ids layout files things under: a composite's name, a concurrent region's id inside its owner, and the `[*]` pseudostates each scope has. |
+| `state-shadow.ts` | `STATE_SHADOW_FILTER_ID`, `buildStateShadowFilterDef`, `stateShadowFilterUrl`, `DocumentShadow`, `onDocumentShadow` | state-shadow.ts — mission skin-file-loading Batch 2 (D3's rendering half, STATE-scoped): the `<filter>` def markup for a state diagram's drop shadow, as a plain STRING (state's own renderer emits SVG strings directly, not via klimt's `XmlNo |
 | `state-sizing-creole.ts` | `StateTextRun`, `StateTableCell`, `StateTableGeo`, `StateStyledTextLine`, `StateCreoleBlock`, `stateCreoleOpts`, `stateHyperlinkStyle`, `StateCreoleOpts`, `toStyledLine`, `stateCreoleBlock`, `styledLines` | state-sizing-creole — the state engine's consumer of the ONE core creole seam (`core/svek/image/creole-text-lines.ts`, mission `state-declared-size-fix` D1). |
 | `state-sizing.ts` | `splitStateDisplayLines`, `CIRCLE_START_SIZE`, `CIRCLE_END_SIZE`, `HISTORY_SIZE`, `BRANCH_SIZE`, `SYNCHRO_BAR_LONG`, `SYNCHRO_BAR_SHORT`, `MeasuredState`, `measureState`, `measureTextLines`, `measureBodyTextLines`, `historyLabelText`, `StateGeoTextFields`, `hidesEmptyDescription`, `buildStateGeoTextFields` | State-node sizing — svek-faithful dimension formulas for the state diagram layout engine (./layout.ts). |
 | `state-svek-caller-theme.ts` | `withCallerArrowLooks` | ssd T9: the ssq D4 extension on a flat state line. |
 | `state-svek-composite.ts` | `entityNamesOf`, `CompositeLines`, `withCompositeLines`, `CompositePass`, `layoutCompositeThroughCore` | ssd T10 (D3, D4): a composite state diagram laid out through the core svek driver. |
-| `state-svek-lines.ts` | `FlatSvekLines`, `flatLinesOf`, `PassLinesOf`, `flatLinesInk`, `shiftFlatLines`, `ActiveUrl`, `drawFlatLines`, `drawClusterKermorNotes` | ssd T9 (D3): a state pass's lines, drawn by core `SvekEdge` as `SvekResult#drawU`'s line loop draws them: the flat diagram's one pass (T9), and every pass of a composite one (T10, `state-svek-composite.ts#withCompositeLines`). |
+| `state-svek-lines.ts` | `FlatSvekLines`, `flatLinesOf`, `PassLinesOf`, `flatLinesInk`, `shiftFlatLines`, `ActiveUrl`, `FragmentPaint`, `passFragmentMarkup`, `drawFlatLines`, `drawClusterKermorNotes` | ssd T9 (D3): a state pass's lines, drawn by core `SvekEdge` as `SvekResult#drawU`'s line loop draws them: the flat diagram's one pass (T9), and every pass of a composite one (T10, `state-svek-composite.ts#withCompositeLines`). |
 | `state-svek-pass-read.ts` | `renamePass`, `drawnClustersOf` | ssd T10 (D3): one core pass read back in the ids state's builders key by (`state-svek-composite.ts` module comment): its nodes, clusters and opale note lines renamed, and each border-point cluster's box after each `drawU` walk. |
 | `state-transition-label-node.ts` | `transitionLabelBlock`, `measureTransitionLabelState`, `renderTransitionLabel` | snl T4 (#235, D4): the state side of `EntityImageTransitionLabel` (`core/svek/image/EntityImageTransitionLabel.ts`) for a `'transitionLabel'` leaf. |
-| `state-transitions.ts` | `ParsedTransition`, `parseTransitionLine`, `isSyncBarId`, `stripSyncBarEquals` | Transition (arrow) grammar for the state parser — `A --> B`, the left-pointing reverse form `A <-- B`, and their decorations (cross-start, circle-end, `[style]` brackets, direction abbreviations, `<<stereotype>>`). |
-| `state-url.ts` | `stateUrlOf` | A state's or note's `[[...]]` link, built with the theme's `topurl` at layout as upstream builds it at the command. |
+| `state-transition-label.ts` | `parseLabel` | What layout reads of a transition's written label: its `[guard]` and `/ action` parts beside the whole text. |
+| `state-url.ts` | `linkOf` | The `[[...]]` link of a state or a note, as layout and the renderer carry it. |
 | `StateDiagram.ts` | `StateDiagram`, `createStateDiagram` | `StateDiagram`: the state diagram (`@startuml` routed to state), a `CucaDiagram` whose commands build its model through the shared quark namespace, entity factory, group stack and link list (cms D2). |
+| `StateDiagramFactory.ts` | `StateDiagramFactory` | `StateDiagramFactory`: the commands of a state diagram, in upstream's registration order, which decides the command that claims a line (clst D3). |
+
+## `src/diagrams/state/command/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `CommandAddField.ts` | `CommandAddField` |  |
+| `CommandConcurrentState.ts` | `CommandConcurrentState` |  |
+| `CommandCreatePackage2.ts` | `CommandCreatePackage2` |  |
+| `CommandCreatePackageState.ts` | `CommandCreatePackageState` |  |
+| `CommandCreateState.ts` | `CommandCreateState` |  |
+| `CommandEndState.ts` | `CommandEndState` |  |
+| `CommandLinkState.ts` | `CommandLinkState` |  |
+| `CommandLinkStateCommon.ts` | `CommandLinkStateCommon`, `generateTransitionNodeId` |  |
+| `CommandLinkStateReverse.ts` | `CommandLinkStateReverse` |  |
+| `state-declaration.ts` | `STEREOGROUP_KEY`, `color`, `lineColor`, `getNotNull`, `addUrl`, `writtenColors`, `attributesClause`, `tagsClause`, `displayClause`, `recordAttributes`, `recordStereogroup`, `codeAndDisplayOfGroup`, `groupOpening`, `recordGroup`, `recordLeaf` | What `CommandCreateState`, `CommandCreatePackageState` and `CommandCreatePackage2` write alike: the url, the colours, the shared words of their explanations, and the record of the written tokens (clst D4). |
+| `state-link-style-keywords.ts` | `NODE`, `containsStyleKeyword`, `shouldUseNodeStyle`, `filterNodeKeyword` | The keywords of an arrow's `[...]` style that ask for the label as a node, split out of `CommandLinkStateCommon` as pure functions. |
 
 ## `src/diagrams/timing/`
 
