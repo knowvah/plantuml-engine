@@ -7,11 +7,7 @@
  */
 import type { GvGraphBuilder } from '@knowvah/dot-engine';
 import type { DotInputCluster, DotInputGraph, DotInputNode } from './graph-layout.types.js';
-import {
-  buildBorderPointClusterHandles,
-  inheritedEeLabel,
-  placeBorderPointMembers,
-} from './graph-layout-build-borderpoint.js';
+import { buildBorderPointClusterHandles, placeBorderPointMembers } from './graph-layout-build-borderpoint.js';
 import {
   addNodesWithKermorRootEmpty,
   buildKermorClusterHandles,
@@ -28,7 +24,7 @@ import { dotSplinesAttrs } from './dot-splines.js';
 import { portTable } from './svek-dot-emit-labels.js';
 import { addSpecialShapeNode, LAYOUT_LABEL_BGCOLOR } from './graph-layout-build-special-nodes.js';
 import { addSwimlaneRanks } from './svek-dot-swimlane.js';
-import { unwrappedNodeIdOf, wrapperLevels } from './svek-dot-wrappers.js';
+import { NO_LABEL, unwrappedNodeIdOf, wrapperLevels } from './svek-dot-wrappers.js';
 import { inches } from './svek-dot-emit.js';
 import { firstEncounterOrder } from './svek-dot-order.js';
 import { printedClusters } from './svek-dot-horizontal.js';
@@ -322,15 +318,7 @@ export function addClusters(b: GvGraphBuilder, input: DotInputGraph): ClusterInd
     // as-is, below, for genuine PORTIN/PORTOUT ports (`c.portRanks` set
     // WITHOUT `portRanksLabelOnEe`), which this branch does not touch.
     if (c.portRanksLabelOnEe === true) {
-      // G9/T6: the label jar's DOT text leaks onto this cluster from the
-      // enclosing `<parent>ee` — see `inheritedEeLabel`'s own doc comment.
-      const handles = buildBorderPointClusterHandles(
-        c,
-        outerName,
-        parentInnermost,
-        () => borderRankSubId++,
-        inheritedEeLabel(c.parentId === undefined ? undefined : byId.get(c.parentId)),
-      );
+      const handles = buildBorderPointClusterHandles(c, outerName, parentInnermost, () => borderRankSubId++);
       handlesById.set(c.id, handles);
       return handles;
     }
@@ -347,11 +335,11 @@ export function addClusters(b: GvGraphBuilder, input: DotInputGraph): ClusterInd
     // linked swimlane gets its `a`/`i` pair with no `p0`/`p1`.
     const w = wrapperLevels(c);
     let host = parentInnermost;
-    if (w.a) host = host.addSubgraph(`${outerName}a`, {});
-    if (w.p0) host = host.addSubgraph(`${outerName}p0`, {});
+    if (w.a) host = host.addSubgraph(`${outerName}a`, NO_LABEL);
+    if (w.p0) host = host.addSubgraph(`${outerName}p0`, NO_LABEL);
     const hasTitleTable = c.titleTableWidth !== undefined && c.titleTableHeight !== undefined;
-    const attrs = !hasTitleTable && c.label !== undefined ? { label: c.label } : {};
-    const main = host.addSubgraph(outerName, attrs);
+    // `ClusterDotString.java:130,144`: an untitled cluster writes `label=""`, so no enclosing title reaches it.
+    const main = host.addSubgraph(outerName, { label: hasTitleTable ? '' : (c.label ?? '') });
     // G5 C3, mechanism 16 shape half: a jar-real HTML `<TABLE FIXEDSIZE=
     // "TRUE" ...>` label, via @knowvah/dot-engine's public `setHtmlAttr`
     // (docs/graphviz-issues/07's RESOLVED note) -- ONLY for callers that
@@ -395,8 +383,8 @@ export function addClusters(b: GvGraphBuilder, input: DotInputGraph): ClusterInd
     // "p0" pair above) is structurally invisible to the DOT-parity gate,
     // same as jar's own protection wrappers.
     let innermost = main;
-    if (w.i) innermost = innermost.addSubgraph(`${outerName}i`, {});
-    if (w.p1) innermost = innermost.addSubgraph(`${outerName}p1`, {});
+    if (w.i) innermost = innermost.addSubgraph(`${outerName}i`, NO_LABEL);
+    if (w.p1) innermost = innermost.addSubgraph(`${outerName}p1`, NO_LABEL);
     // ClusterDotString.java:151-170: the lane's rank groups open after `i`.
     if (c.swimlane === true) addSwimlaneRanks(innermost, c.id);
     // T1b: rank groups for a port cluster WITHOUT an anchor -- since

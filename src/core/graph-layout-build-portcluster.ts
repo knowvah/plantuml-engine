@@ -35,6 +35,7 @@ import type { GvGraphBuilder } from '@knowvah/dot-engine';
 import type { DotInputCluster, DotInputNode } from './graph-layout.types.js';
 import type { DotInputPortRank } from './graph-layout-cluster.types.js';
 import type { ClusterHandles } from './graph-layout-build-borderpoint.js';
+import { NO_LABEL } from './svek-dot-wrappers.js';
 
 /** Sizing-irrelevant BGCOLOR for the layout copy of the anchor's title table
  *  (the jar paints it from its ColorSequence; graphviz never draws it here). */
@@ -157,13 +158,13 @@ export function buildHasPortClusterHandles(
   // opens inside `ee` (`:151-152`), both on `thereALinkFromOrToGroup1`;
   // `p0`/`p1` are forced off for a port family (`:109-112`).
   const linked = c.borderPointAncestorWrap === true;
-  const host = linked ? parentInnermost.addSubgraph(`${outerName}a`, {}) : parentInnermost;
+  const host = linked ? parentInnermost.addSubgraph(`${outerName}a`, NO_LABEL) : parentInnermost;
   const main = host.addSubgraph(outerName, {});
   // `isHasPortCluster` guarantees `portRanks`/`portAnchorId` here.
   for (const pr of c.portRanks!) printRanks(main, c, pr, `__portrank_${nextRankSubId()}`);
-  const ee = main.addSubgraph(`${outerName}ee`, {});
+  const ee = main.addSubgraph(`${outerName}ee`, NO_LABEL);
   if (!linked) return { main, innermost: ee };
-  return { main, innermost: ee.addSubgraph(`${outerName}i`, {}), ee };
+  return { main, innermost: ee.addSubgraph(`${outerName}i`, NO_LABEL), ee };
 }
 
 /** Where `addClusters` declares a `hasPort()` cluster's direct members: every

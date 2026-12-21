@@ -82,7 +82,7 @@ describe('addClusters -- hasPort() cluster (ClusterDotString.java:117-184)', () 
     const names = [...main.subgraphs.keys()];
     expect(names).toEqual(['__portrank_0', 'cluster0ee']);
     expect(main.subgraphs.get('__portrank_0')!.attrs.get('rank')).toBe('source');
-    expect(main.subgraphs.get('cluster0ee')!.attrs.has('label')).toBe(false);
+    expect(main.subgraphs.get('cluster0ee')!.attrs.get('label')).toBe('');
   });
 
   it('keeps ports in main and puts the anchor and NORMAL members in ee (:174)', () => {

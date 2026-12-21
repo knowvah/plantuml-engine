@@ -36,6 +36,11 @@
 
 import type { DotInputCluster } from './graph-layout.types.js';
 
+/** `subgraphClusterNoLabel` (`ClusterDotString.java:245-252`): every wrapper
+ *  writes `label=""`, which stops an enclosing cluster's title from being
+ *  inherited and reserved a second time. */
+export const NO_LABEL = { label: '' };
+
 /** Which wrapper levels a cluster gets, per `ClusterDotString.java:94-158`. */
 export interface WrapperLevels {
   /** `thereALinkFromOrToGroup1` — the outer ancestor-link wrap (`:98`). */
