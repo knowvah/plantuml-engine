@@ -95,7 +95,7 @@
     "@knowvah/theme": "0.3.0",
     "@microsoft/api-extractor": "^7.60.2",
     "@playwright/test": "^1.65.2",
-    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/commit-analyzer": "^14.0.0",
     "@semantic-release/exec": "^8.0.1",
     "@semantic-release/github": "^13.0.0",
     "@semantic-release/npm": "file:scripts/release/no-npm-plugin",
