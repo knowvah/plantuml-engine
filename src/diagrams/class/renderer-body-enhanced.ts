@@ -50,13 +50,18 @@ import type { ClassifierGeo } from './layout.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { rect, line, image } from '../../core/svg.js';
 import type { Paint } from '../../core/paint.js';
-import { text as svgText } from '../../core/svg.js';
 import { renderRow, pushIconRowPrimitives } from './renderer-classifier-box.js';
 import type { EnhancedBodyGeo, EnhancedBodyPart } from './class-body-enhanced-layout.js';
 import { BODY_ENHANCED_MARGIN_X } from './class-body-enhanced-geometry.js';
 import type { UrlTaggedPrimitive } from './renderer-url.js';
 import { renderCreoleTable } from './renderer-note-lines.js';
 import { classifierCascadeFontColor } from './renderer-classifier-row-font-color.js';
+import { renderRowAtoms } from './renderer-classifier-rows.js';
+import { hasCallerTheme } from '../../core/style-caller-theme.js';
+import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
+import { styledFontColor } from './class-image-fonts.js';
+import { parseDeclarationColors } from './class-declaration-extractors.js';
+import { atomsOverBack, classifierRowBack } from './class-sprite-back.js';
 import { classStyleLineThickness } from './renderer-classifier-colors.js';
 
 type DividerPart = Extract<EnhancedBodyPart, { kind: 'divider' }>;
@@ -72,6 +77,17 @@ function dividerLineOpts(geo: ClassifierGeo, part: DividerPart, theme: ScaledThe
   const dashField = part.strokeDasharray !== undefined ? { strokeDasharray: part.strokeDasharray } : {};
   const strokeWidth = part.strokeWidth ?? classStyleLineThickness(geo, theme) * theme.scaleK;
   return { stroke: borderColor, strokeWidth, ...dashField };
+}
+
+/** What a caller's theme found on a block title before csq T7: its colour was a literal (D4). */
+const CALLER_BLOCK_TITLE_COLOR = '#000000';
+
+/** The colour of `titleConfig`: the box style's font under the entity's own colours (`BodyEnhanced1.java:80`). */
+function blockTitleColor(geo: ClassifierGeo, theme: ScaledTheme): string {
+  const own = parseDeclarationColors(geo.color).text;
+  if (own !== undefined) return resolveColorToSvgHex(own);
+  if (!hasCallerTheme(theme)) return classifierCascadeFontColor(geo, theme, false, false);
+  return styledFontColor(geo.classStyles, false, theme, CALLER_BLOCK_TITLE_COLOR);
 }
 
 /** The classifier box's OWN divider stroke color (`class-border`'s own
@@ -97,13 +113,13 @@ function renderDividerPart(geo: ClassifierGeo, part: DividerPart, theme: ScaledT
   const labelEnd = fullEnd - gap;
   return (
     segment(fullStart, y, labelStart) +
-    svgText(labelStart, geo.y + part.title.y, part.title.text, {
-      fontFamily: theme.fontFamily,
-      fontSize: theme.fontSize,
-      fill: '#000000',
-      lengthAdjust: 'spacing',
-      textLength: part.title.width,
-    }) +
+    renderRowAtoms(
+      atomsOverBack(part.title.atoms, classifierRowBack(geo, theme, false)),
+      labelStart,
+      geo.y + part.title.y,
+      { ...theme, fontSize: part.title.fontSize },
+      blockTitleColor(geo, theme),
+    ) +
     segment(labelEnd, y, fullEnd)
   );
 }

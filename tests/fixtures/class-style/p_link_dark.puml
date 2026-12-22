@@ -1,0 +1,8 @@
+@startuml
+skinparam mode dark
+skinparam arrowColor green
+class A
+class B
+A "1" --> "2" B : lab
+A [q] --> C
+@enduml

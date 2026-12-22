@@ -36,19 +36,20 @@
 import { lineTo, moveTo } from '../../core/svg-path-builder.js';
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import type { StateNodeGeo, StateTextLine } from './state-geo-types.js';
-import { renderStateRuns, renderStateTable, type TableRuleStroke } from './renderer-box-runs.js';
+import { faceAttrs, renderStateRuns, renderStateTable, type TableRuleStroke } from './renderer-box-runs.js';
 // stdd T5a: the run/table emitters moved to `renderer-box-runs.ts`; every importer is unchanged.
 export { renderStateRuns, renderStateTable } from './renderer-box-runs.js';
 import type { Theme } from '../../core/theme.js';
 import { rect, line, text, path } from '../../core/svg.js';
 // G1/G8/G23 (mission state-declared-size-fix): the renderer draws the SAME
 // styled runs / table the sizer measured -- see `state-sizing-creole.ts`.
+import type { FontFace } from '../../core/klimt/shape/UText.js';
 import type { Paint } from '../../core/paint.js';
 import { styledLines } from './state-sizing-creole.js';
 import { textAscent, stateFontFamily } from './state-render-colors.js';
-import { fallbackBoxStyle, type StateBoxStyle } from './state-box-style.js';
+import { fallbackBoxStyle, type StateBoxStyle, type StateZoneText } from './state-box-style.js';
 import { nameBlockLeft, renderZonedLeafBox } from './renderer-box-zones.js';
-import { stateShadowFilterUrl } from './state-shadow.js';
+import { stateShadowAttrs } from './state-shadow.js';
 import { isOOSymbolStereotype, renderOOSymbol } from './renderer-box-symbol.js';
 
 export { isOOSymbolStereotype, renderOOSymbol };
@@ -110,6 +111,8 @@ export function renderStateTextLines(
     readonly fontFamily?: string;
     readonly back?: Paint;
     readonly fontWeight?: '700';
+    /** The zone font's face (`StateZoneText.fontFace`). */
+    readonly fontFace?: FontFace | undefined;
     /** stdd T5a -- see `renderStateTable`'s `ruleStroke`. */
     readonly tableRuleStroke?: TableRuleStroke;
   } = {},
@@ -123,6 +126,7 @@ export function renderStateTextLines(
     fill: opts.fill ?? '#000000',
     ...(opts.back !== undefined ? { back: opts.back } : {}),
     ...(opts.fontWeight !== undefined ? { fontWeight: opts.fontWeight } : {}),
+    ...(opts.fontFace !== undefined ? { fontFace: opts.fontFace } : {}),
   };
   const ascent = textAscent(fontSize);
   let out = '';
@@ -133,6 +137,7 @@ export function renderStateTextLines(
       out += renderStateTable(ln.table, xForLine(ln), lineTop + TABLE_STRIPE_MARGIN_Y, {
         fontFamily,
         fontSize,
+        ...(opts.fontFace !== undefined ? { fontFace: opts.fontFace } : {}),
         fill: style.fill,
         ascent,
         ...(opts.tableRuleStroke !== undefined ? { ruleStroke: opts.tableRuleStroke } : {}),
@@ -144,6 +149,17 @@ export function renderStateTextLines(
     lineTop += height;
   }
   return out;
+}
+
+/** One zone's text: its paint, size, family and face. */
+export function zoneTextOpts(zone: StateZoneText): {
+  fill: string;
+  fontSize: number;
+  fontFamily: string;
+  fontFace?: FontFace;
+} {
+  const { fill, fontSize, fontFamily, fontFace } = zone;
+  return { fill, fontSize, fontFamily, ...(fontFace === undefined ? {} : { fontFace }) };
 }
 
 /** `StripeTable`'s own `new AtomWithMargin(table, 2, 2)`
@@ -198,7 +214,7 @@ function renderEmptyDescription(node: StateNodeGeo, theme: Theme, box: string, s
     () => nameBlockLeft(node, headerLines),
     node.y + yDesc + ascent,
     theme,
-    { fill: style.name.fill, fontSize, fontFamily: style.name.fontFamily, back: style.fill },
+    { ...zoneTextOpts(style.name), back: style.fill },
   );
   return box + headerMarkup;
 }
@@ -236,6 +252,7 @@ export function renderSdlReceive(node: StateNodeGeo, theme: Theme): string {
     ...stroke,
     rx: radius,
     ry: radius,
+    ...stateShadowAttrs(node),
   });
 
   const textWidth = node.width / 3;
@@ -258,6 +275,7 @@ export function renderSdlReceive(node: StateNodeGeo, theme: Theme): string {
     fill: style.name.fill,
     fontFamily: style.name.fontFamily,
     fontSize,
+    ...faceAttrs(style.name.fontFace),
     lengthAdjust: 'spacing',
     textLength: node.headerLines?.[0]?.width ?? 0,
   });
@@ -285,7 +303,7 @@ export function renderNormal(node: StateNodeGeo, theme: Theme): string {
     ...stroke,
     rx: radius,
     ry: radius,
-    ...(node.shadowing !== undefined && node.shadowing > 0 ? { filter: stateShadowFilterUrl() } : {}),
+    ...stateShadowAttrs(node),
   });
 
   if (node.headerLines === undefined) {
@@ -301,13 +319,11 @@ export function renderNormal(node: StateNodeGeo, theme: Theme): string {
   const nameAscent = textAscent(name.fontSize);
   // unwind2-S11: `applyColor` puts the fill on the `ug` both text blocks
   // draw with (`EntityImageState.java` `drawU`), a sprite's tint back.
-  const nameOpts = { fill: name.fill, fontSize: name.fontSize, fontFamily: name.fontFamily, back: fill };
+  const nameOpts = { ...zoneTextOpts(name), back: fill };
   // ubt-T2b: `ug = ug.apply(stroke)` (`EntityImageState.java:130-132`) is the `ug` the
   // fields draw with (`:162`), so a creole table's rules take the state's own stroke.
   const bodyOpts = {
-    fill: description.fill,
-    fontSize: description.fontSize,
-    fontFamily: description.fontFamily,
+    ...zoneTextOpts(description),
     back: fill,
     tableRuleStroke: stroke,
   };

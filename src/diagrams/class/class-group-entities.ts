@@ -15,6 +15,7 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { GroupType } from '../../core/abel/GroupType.js';
+import { fromString } from '../../core/decoration/symbol/USymbols.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import { parentOf } from './ClassDiagram.js';
@@ -85,6 +86,14 @@ export function openNamespaceBlock(
   return record;
 }
 
+/** The symbol an opener names, on the group it just entered: `gotoGroup(..., USymbols.fromString(...))`
+ *  (`CommandPackage.java:208-212`, `CommandPackageWithUSymbol.java:202`, `CucaDiagram.java:358-359`). */
+export function setGroupSymbol(state: ParseState, name: string): void {
+  const skin = state.diagram.getSkinParam();
+  const symbol = fromString(name, skin.actorStyle(), skin.componentStyle(), skin.packageStyle());
+  if (symbol !== null) state.diagram.getCurrentGroup().setUSymbol(symbol);
+}
+
 /** The group fields a group drawn as a leaf keeps (`Entity#muteToType` keeps the entity). */
 function copyGroupFields(ns: Namespace, classifier: Classifier): void {
   if (ns.stereotype !== undefined) classifier.stereotype = ns.stereotype;
@@ -92,8 +101,6 @@ function copyGroupFields(ns: Namespace, classifier: Classifier): void {
   else if (ns.color !== undefined) classifier.color = ns.color;
   if (ns.url !== undefined) classifier.url = ns.url;
   if (ns.legend !== undefined) classifier.legend = ns.legend;
-  if (ns.emptyLeafRoundCorner !== undefined) classifier.emptyLeafRoundCorner = ns.emptyLeafRoundCorner;
-  if (ns.emptyLeafTitleWrapWidth !== undefined) classifier.emptyLeafTitleWrapWidth = ns.emptyLeafTitleWrapWidth;
 }
 
 /**

@@ -1,0 +1,15 @@
+@startuml
+skinparam arrowFontSize 20
+skinparam arrowFontColor red
+<style>
+arrow {
+ FontStyle bold
+}
+</style>
+class A
+class B
+class C
+A -- B
+A -- C
+constraint on links : xor
+@enduml

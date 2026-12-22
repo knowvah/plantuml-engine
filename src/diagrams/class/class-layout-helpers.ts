@@ -22,17 +22,20 @@
  * ./class-layout-edge-labels.ts, same reason. The port/qualifier "shield"
  * helpers (`packageEndpointAnchors`/`shieldedClassifierIds`/
  * `memberPortIsP`) moved to ./class-shield-helpers.ts (S2 -- same reason;
- * that module imports `LIKE_CLASS_KINDS` back from here).
+ * that module needs nothing from here).
  */
 
 import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
-import type { Classifier, ClassifierKind } from './ast.js';
+import type { Classifier } from './ast.js';
+import { styledFontSpec, styledWrapWidth } from './class-image-fonts.js';
+import { styledNumber } from './class-image-style.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClassifierGeo } from './layout.js';
 import { measureObjectClassifier } from './class-object-sizing.js';
 import { measureMapClassifier } from './class-map-sizing.js';
-import { resolveClassTagCascadeEntry } from '../../core/style-cascade-class.js';
+import { legacyTagEntry } from './class-tag-legacy.js';
 import { measureJsonClassifier } from './class-json-sizing.js';
 import { isCollapsedGroup } from './class-magma.js';
 import { measureStateLeaf } from './class-state-leaf.js';
@@ -61,7 +64,6 @@ import {
   resolveGuillemetOption,
   resolveStereoFont,
 } from './class-layout-fonts.js';
-import { usecaseOrActorAlignment } from './class-usymbol-alignment.js';
 import { measureUsecaseOrActor, measureLollipop, measureAssociationDiamond } from './class-layout-leaf-shapes.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
 // Re-exported for existing external consumers (layout.ts, note-layout.ts) -- G2/N14 moved the implementations to class-member-rows.ts
@@ -224,8 +226,8 @@ export interface MeasuredClassifier {
   jsonBody?: readonly JsonBodyItem[];
   /** odd T3c: see `ClassifierGeo.stateLeaf`. */
   stateLeaf?: StateGeoTextFields;
-  /** odd T2c: see `ClassifierGeo.stereoInkTop`. */
-  stereoInkTop?: number;
+  /** odd T2c: see `ClassifierGeo.headerInkTop`. */
+  headerInkTop?: number;
   /** odd T2b: see `ClassifierGeo.titleHeight`. */
   titleHeight?: number;
   /** B35/M40: see `ClassifierGeo.bodyInkWidth`'s doc comment (the geo
@@ -335,7 +337,7 @@ function tryMeasureNonGenericClassifier(
       classifier.display,
       resolveVisibleStereotypeLabels(classifier),
       // cdd6-T3d (bijufi): the group legend is the stereo block (java:121-124).
-      { legend: classifier.legend, wrapWidth: classifier.emptyLeafTitleWrapWidth },
+      { legend: classifier.legend, leaf: classifier, tags: resolveStyleStereotypeTags(classifier) },
     );
     // `rows[0].text` carries the label for `renderer.ts#renderEmptyPackageLeaf`
     // (mirrors `tryRenderUSymbol`'s identical `rows[0]?.text ?? id` convention)
@@ -346,8 +348,7 @@ function tryMeasureNonGenericClassifier(
       height: dim.height,
       dividerYs: [],
       rows: [{ text: classifier.display, y: 0, indent: 0 }],
-      folderTab:
-        classifier.emptyLeafRoundCorner === undefined ? dim : { ...dim, roundCorner: classifier.emptyLeafRoundCorner },
+      folderTab: dim,
     };
   }
   // object/map/json leaves are NOT the generic name+members box — each has
@@ -361,7 +362,6 @@ function tryMeasureNonGenericClassifier(
     return measureObjectClassifier(classifier, theme, measurer, suppress.fields, sprites);
   if (classifier.kind === 'map') return measureMapClassifier(classifier, theme, measurer);
   if (classifier.kind === 'json') return measureJsonClassifier(classifier, theme, measurer);
-  const fontSpec = { family: theme.fontFamily, size: theme.fontSize };
   // usecase (LeafType.USECASE) and the `actor` descriptive leaf are the two
   // allowmixing kinds whose svek box is NOT the generic name+members rect —
   // upstream sizes them via EntityImageDescription's USymbol-specific
@@ -369,7 +369,7 @@ function tryMeasureNonGenericClassifier(
   // description engine's leaf-sizing.ts. Every other descriptive leaf
   // (database/component/rectangle) keeps the generic box below unchanged.
   if (classifier.kind === 'usecase' || (classifier.kind === 'descriptive' && classifier.usymbol === 'actor')) {
-    return measureUsecaseOrActor(classifier, fontSpec, measurer, sprites, usecaseOrActorAlignment(classifier, theme));
+    return measureUsecaseOrActor(classifier, theme, measurer, sprites);
   }
   // A2s F-D mechanism A2: every OTHER USymbol-bearing descriptive leaf
   // (allowmixing `database`/`component`/`rectangle`/... and an empty
@@ -380,7 +380,7 @@ function tryMeasureNonGenericClassifier(
   const descLeaf = tryMeasureDescriptionLeaf(classifier, theme, measurer, sprites);
   if (descLeaf !== undefined) return descLeaf;
   // G2 N20 lollipop / A2s R2h association diamond -- see each helper's doc.
-  if (classifier.kind === 'lollipop') return measureLollipop(classifier, fontSpec, measurer);
+  if (classifier.kind === 'lollipop') return measureLollipop(classifier, theme, measurer, sprites);
   if (classifier.kind === 'association') return measureAssociationDiamond();
   // #lizard forgives -- kind-dispatch table (one branch per non-generic
   // svek EntityImage kind, mirroring upstream's own dispatch; R2h +1).
@@ -392,19 +392,23 @@ function tryMeasureNonGenericClassifier(
  * classifier -- extracted from {@link measureClassifier} purely for the
  * per-function NLOC cap (R2j). G2 N37: resolved ONCE per classifier (not
  * per-render) since a classifier's OWN stereotype never changes between
- * layout and render -- see `style-cascade-class.ts
- * #resolveClassTagCascadeEntry`'s own doc comment. R2j: the SAME resolved
+ * layout and render (`class-tag-legacy.ts`). R2j: the SAME resolved
  * tag list also keys the `classAttributeFontSize<<X>>` direct-value lookup
  * (`class-layout-fonts.ts#resolveAttributeFont`).
  */
 function resolveMeasureFonts(classifier: Classifier, theme: Theme) {
   const fontSpec = { family: theme.fontFamily, size: theme.fontSize };
   const styleTags = classifier.stereotype !== undefined ? resolveStyleStereotypeTags(classifier) : undefined;
-  const tagCascadeEntry =
-    styleTags !== undefined ? resolveClassTagCascadeEntry(theme, styleTags, classifier.styleGeneration) : undefined;
-  const attributeFont = resolveAttributeFont(theme, fontSpec, tagCascadeEntry, styleTags);
-  const headerFont = resolveHeaderFont(theme, attributeFont, tagCascadeEntry, styleTags);
-  return { attributeFont, headerFont };
+  const tagCascadeEntry = legacyTagEntry(theme, styleTags);
+  const styles = classifier.classStyles;
+  const themeAttribute = resolveAttributeFont(theme, fontSpec, tagCascadeEntry, styleTags);
+  const themeHeader = resolveHeaderFont(theme, themeAttribute, tagCascadeEntry, styleTags);
+  return {
+    attributeFont: styledFontSpec(styles?.style, theme, themeAttribute),
+    headerFont: styledFontSpec(styles?.styleName, theme, themeHeader),
+    headerMaxWidth: styledWrapWidth(styles?.styleName, theme, theme.colors.graph.classCascadeHeaderMaximumWidth ?? 0),
+    memberMaxWidth: styledWrapWidth(styles?.style, theme, theme.colors.graph.classCascadeMaximumWidth ?? 0),
+  };
 }
 
 export function measureClassifier(
@@ -417,7 +421,7 @@ export function measureClassifier(
   const nonGeneric = tryMeasureNonGenericClassifier(classifier, theme, measurer, suppress, sprites);
   if (nonGeneric !== undefined) return nonGeneric;
 
-  const { attributeFont, headerFont } = resolveMeasureFonts(classifier, theme);
+  const { attributeFont, headerFont, headerMaxWidth, memberMaxWidth } = resolveMeasureFonts(classifier, theme);
   const guillemet = resolveGuillemetOption(theme);
   // G2 N38: `skinparam circledCharacterFontSize`/`circledCharacterRadius`
   // -- resolved ONCE here (theme is only available at this level) and
@@ -443,9 +447,9 @@ export function measureClassifier(
     stereoFont,
     strictUml: theme.strictUml === true,
     genericDisplayOld: theme.genericDisplayOld === true,
-    headerMaxWidth: theme.colors.graph.classCascadeHeaderMaximumWidth ?? 0,
-    memberMaxWidth: theme.colors.graph.classCascadeMaximumWidth ?? 0,
-    minClassWidth: resolveMinClassWidth(theme, classifier.kind),
+    headerMaxWidth,
+    memberMaxWidth,
+    minClassWidth: resolveMinClassWidth(theme, classifier),
     classAttributeIconSize: theme.classAttributeIconSize,
   });
 }
@@ -455,43 +459,10 @@ export function measureClassifier(
  * floors the box width -- EntityImageClass.java:104-106. Like-class kinds
  * only (`EntityImageClass` is only built for `LeafType#isLikeClass` leaves,
  * GeneralImageBuilder.java:110-116), never the state/circle/association
- * leaves that share the generic formula. Resolver: S1L-b T5's
- * `resolveElementMinimumWidth` (element bucket over bare
- * `theme.minimumWidth`, theme-element-resolve.ts:104).
+ * leaves that share the generic formula.
  */
-function resolveMinClassWidth(theme: Theme, kind: ClassifierKind): number {
-  return LIKE_CLASS_KINDS.has(kind) ? (resolveElementMinimumWidth(theme, 'class') ?? 0) : 0;
+function resolveMinClassWidth(theme: Theme, classifier: Classifier): number {
+  if (!LIKE_CLASS_KINDS.has(classifier.kind)) return 0;
+  const legacy = resolveElementMinimumWidth(theme, 'class') ?? 0;
+  return styledNumber(classifier.classStyles?.style, 'MinimumWidth', theme, legacy);
 }
-
-/**
- * The `ClassifierKind`s upstream's `LeafType#isLikeClass` covers
- * (LeafType.java:85-96: ANNOTATION, ABSTRACT_CLASS, CLASS, INTERFACE, ENUM,
- * ENTITY, PROTOCOL, STRUCT, EXCEPTION, METACLASS, STEREOTYPE, DATACLASS,
- * RECORD -- T3 (unknown-bucket-routing-repair) ported the remaining six
- * (`struct`/`exception`/`metaclass`/`stereotype`/`dataclass`/`record`,
- * `class-classifier-ast.ts`'s own doc comment for the citation), so the set
- * here is now the full upstream `LIKE_CLASS` EnumSet (`abel/LeafType.java
- * :88-91`) -- PROTOCOL joined it as its own distinct kind rather than
- * folding into `class`, matching how `entity` and `circle` are already
- * handled: `badgeLetter`/`ClassifierKind` is the natural home for "which
- * keyword was declared", not a synthesized stereotype decoration).
- * Gates `EntityImageClass`-only behavior: the `minClassWidth` /
- * `sameClassWidth` width floors (EntityImageClass.java:104-110) and the
- * groupInheritance `EntityImageProtected` wrap (GeneralImageBuilder
- * .java:110-116).
- */
-export const LIKE_CLASS_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierKind>([
-  'class',
-  'abstract',
-  'interface',
-  'enum',
-  'annotation',
-  'entity',
-  'protocol',
-  'struct',
-  'exception',
-  'metaclass',
-  'stereotype',
-  'dataclass',
-  'record',
-]);

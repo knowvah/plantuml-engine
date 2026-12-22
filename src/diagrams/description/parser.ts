@@ -50,7 +50,7 @@ import { tryMapBlock } from './command-map.js';
 import { tryDomainLine } from './command-domain.js';
 import { tryArchimate } from './command-archimate.js';
 import type { StyleDispatch } from '../../core/style/style-dispatch.js';
-import { executeStyleBefore, firstPageStyleDispatch, styleLineReader } from './parse-style.js';
+import { executeStyleBefore, firstPageStyleDispatch, styleLineReader } from '../../core/style/parse-style.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { createDescriptionDiagram } from './DescriptionDiagram.js';
@@ -441,10 +441,10 @@ export function parseDescription(
   internalSprites?: InternalSpriteStore,
   internalEmoji?: InternalEmojiStore,
 ): DescriptionDiagramAST | ParseRefusal {
-  const dispatch = firstPageStyleDispatch(block); // dsq T1: `parse-style.ts`
+  const dispatch = firstPageStyleDispatch(block); // dsq T1: `core/style/parse-style.ts`
   const state = makeInitialState(block, dispatch, internalSprites, internalEmoji);
   const lines = block.lines;
-  const styleBeforeLine = styleLineReader(block, dispatch); // dsq T1: `parse-style.ts`
+  const styleBeforeLine = styleLineReader(block, dispatch); // dsq T1: `core/style/parse-style.ts`
 
   for (let i = 0; i < lines.length;) {
     if (lines[i]!.trim() === '') {

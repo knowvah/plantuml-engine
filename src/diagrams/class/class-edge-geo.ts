@@ -27,6 +27,8 @@ import { svekPass0, type ConstraintLink, type SvekDrawState } from './class-svek
 import type { EdgeGeo } from './layout.js';
 import { dotEdgeId } from './class-link-order.js';
 import { drawnEdgePoints } from './class-ink-dot-path.js';
+import { constraintFont, linkLooks } from './class-link-looks.js';
+import type { Theme } from '../../core/theme.js';
 
 // cdd-T6: `EdgeGeoTextContext` and the three label-attach functions moved
 // to `class-edge-label-attach.ts` when the note-box/constraint wiring pushed
@@ -226,7 +228,7 @@ function attachNoteAndConstraintSpot(
     x: center.x - Math.trunc(attrs.labelWidth ?? 0) / 2,
     y: center.y - Math.trunc(attrs.labelHeight ?? 0) / 2,
   };
-  constrained.push({ edgeGeo, constraint: rel.linkConstraint, spot });
+  constrained.push({ edgeGeo, constraint: rel.linkConstraint, spot, font: constraintFont(rel, noteCtx.theme) });
 }
 
 /**
@@ -272,6 +274,14 @@ function attachLeafContacts(end: LeafEnd, protectedIds: ReadonlySet<string> | un
 // `resolveEdgeDecor`/`buildStrokeOverride` moved to
 // `class-edge-group-inheritance.ts` (500-line hook cap) -- imported above.
 
+/** What every link of a page is placed with; each link adds its own two fonts. */
+type SharedTextContext = Omit<EdgeGeoTextContext, 'labelFont' | 'cardinalityFont'>;
+
+export interface SvekEdgeGeos {
+  readonly edges: EdgeGeo[];
+  readonly svek: SvekDrawState;
+}
+
 /**
  * Build EdgeGeo entries from the dot layout result, normalizing each edge's
  * drawn direction (see `normalizeEdgePoints`). G2 N8: an `invis: true`
@@ -286,16 +296,11 @@ function attachLeafContacts(end: LeafEnd, protectedIds: ReadonlySet<string> | un
  * (`class-svek-pass0.ts`); `svek` resumes it once the ink shift is known
  * (`layout-ink-extent.ts#assembleShiftedGeometry`).
  */
-export interface SvekEdgeGeos {
-  readonly edges: EdgeGeo[];
-  readonly svek: SvekDrawState;
-}
-
 export function buildEdgeGeos(
   ast: ClassDiagramAST,
   result: DotLayoutResult,
   swappedEdges: Set<number>,
-  text: EdgeGeoTextContext,
+  text: SharedTextContext,
   posMap: Map<string, DotLayoutResult['nodes'][number]>,
   anchors: Map<string, string>,
   // cdd-T13 (M1, `SvekEdge.java:252-258,671-672`): the real graphviz
@@ -305,10 +310,7 @@ export function buildEdgeGeos(
   // because `anchors` is built pre-layout (`class-dot-graph.ts`) and this
   // is only known post-layout (`class-geo-builders.ts#buildNamespaceGeos`).
   clusterRects: ReadonlyMap<string, ClipRect>,
-  // G2 N51: `theme.colors.graph.arrowThickness` (`skinparam arrowThickness
-  // N`) -- threaded through to `buildStrokeOverride` below; see that
-  // function's own doc comment.
-  defaultArrowThickness?: number,
+  theme: Theme,
 ): SvekEdgeGeos {
   const edges: EdgeGeo[] = [];
   // A2a/M9: `constraint on links` binds a PAIR of links through one shared
@@ -351,7 +353,12 @@ export function buildEdgeGeos(
     // {@link groupInheritanceOverride}'s own doc comment.
     const ends = linkEndIds(rel, idsByEntity);
     const grouped = groupInheritanceOverride(rel, i, text.sametailByRelIndex, normalizedPts, ends);
-    const resolved = resolveEdgeDecor(rel, decor, matchesFromTo, grouped, defaultArrowThickness);
+    const looks = linkLooks(rel, theme);
+    const relText: EdgeGeoTextContext = { ...text, labelFont: looks.label, cardinalityFont: looks.cardinality };
+    // Grouped-inheritance links take the link style's stroke too, so a caller theme's `arrowThickness` reaches them
+    // (csq journal). Revisit if a caller reports thicker grouped-inheritance lines.
+    const line = { defaultThickness: theme.colors.graph.arrowThickness, suggested: looks.stroke };
+    const resolved = resolveEdgeDecor(rel, decor, matchesFromTo, grouped, line);
     const edgeGeo: EdgeGeo = {
       id: edgeResult.id,
       points: pts,
@@ -376,7 +383,7 @@ export function buildEdgeGeos(
       ...(rel.hidden === true ? { hidden: true as const } : {}),
       ...(rel.middleDecor !== undefined ? { middleDecor: rel.middleDecor } : {}),
       ...(rel.labelTextColor !== undefined ? { labelTextColor: rel.labelTextColor } : {}),
-      ...(rel.arrowStyle !== undefined ? { arrowStyle: rel.arrowStyle } : {}),
+      looks,
       ...resolved.strokeExtra,
       ...(grouped?.sametail !== undefined ? { sametail: grouped.sametail } : {}),
       // T3c (D8, `smetana-pragma-ignored`): carry-only copy of
@@ -393,8 +400,8 @@ export function buildEdgeGeos(
     if (relKals.length > 0) placedKals.push(...attachKalBoxes(edgeGeo, relKals, normalizedPts, rel));
     clusterEnds.push({ edgeGeo, startId, endId });
     leafEnds.push({ edgeGeo, ends, grouped });
-    attachEdgeLabel(edgeGeo, rel, edgeResult, text, matchesFromTo ? pts : [...pts].reverse());
-    attachNoteAndConstraintSpot(edgeGeo, rel, edgeResult, text, constrained);
+    attachEdgeLabel(edgeGeo, rel, edgeResult, relText, matchesFromTo ? pts : [...pts].reverse());
+    attachNoteAndConstraintSpot(edgeGeo, rel, edgeResult, relText, constrained);
     // `result.nodes` is the collision set — the closest analogue to
     // upstream's `getBibliotekon().allNodes()` (`DotStringFactory.java:466`),
     // which is likewise every laid-out node, in layout order.
@@ -402,7 +409,7 @@ export function buildEdgeGeos(
       measurer: text.measurer,
       fontFamily: text.fontFamily,
       nodes: result.nodes,
-      cardinalityFont: text.cardinalityFont,
+      cardinalityFont: looks.cardinality,
       classAttributeIconSize: text.classAttributeIconSize,
     });
     edges.push(edgeGeo);
@@ -423,8 +430,7 @@ export function buildEdgeGeos(
       drawnEdgePoints(edgeGeo),
     );
   }
-  const label = { measurer: text.measurer, font: text.labelFont };
-  return { edges, svek: svekPass0(m, placedKals, toConstraintLinks(constrained), label) };
+  return { edges, svek: svekPass0(m, placedKals, toConstraintLinks(constrained), text.measurer) };
   // #lizard forgives -- verbatim move from layout.ts (pre-existing code,
   // not touched this iteration); one EdgeGeo literal with 10 optional
   // jar-verified fields (G2 N2/N8/N9), each gated by its own `?? decor`/

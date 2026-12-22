@@ -1,0 +1,20 @@
+@startuml
+!pragma layout elk
+<style>
+.t {
+ LineColor red
+ BackGroundColor pink
+ FontColor green
+}
+package {
+ LineColor blue
+}
+</style>
+package p <<t>> {
+ class A <<t>> {
+ x
+ }
+}
+class B
+A --> B : l
+@enduml

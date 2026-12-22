@@ -1,0 +1,15 @@
+@startuml
+<style>
+visibilityIcon {
+ public {
+ BackGroundColor red
+ LineColor blue
+ }
+}
+</style>
+class A {
+ +a
+ -b
+ +c()
+}
+@enduml

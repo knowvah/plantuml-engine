@@ -1,0 +1,7 @@
+@startuml
+skinparam classStereotypeFontColor red
+skinparam defaultFontColor blue
+class A <<s>> {
+ x
+}
+@enduml

@@ -24,7 +24,6 @@
  */
 import type { Colors } from '../../core/abel/Colors.js';
 import type { UmlSource } from '../../core/block-extractor.js';
-import type { SkinparamAssignment } from '../../core/preprocessor.js';
 import { refuse, type ParseRefusal } from '../../core/parse-refusal.js';
 import type { Stereotype } from '../../core/stereo/Stereotype.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
@@ -32,7 +31,9 @@ import {
   cleanForKeySlow,
   createMindmapSkinParam,
   executeDeclaration,
+  locatedDeclarationsOf,
   positionedDeclarationsOf,
+  type LocatedDeclaration,
   type SkinParam as StyleSkinParam,
 } from '../../core/style/mindmap-style-builder.js';
 import { MergeStrategy } from '../../core/style/MergeStrategy.js';
@@ -61,15 +62,8 @@ const EMPTY_STYLE_SOURCE: NonNullable<UmlSource['styleSource']> = {
   styles: [],
 };
 
-/**
- * One declaration placed in the document. A skinparam carries its OWN value:
- * a key assigned twice executes twice, each with its value
- * (`SkinParam#setParam`, SkinParam.java:227-252, as `CommandSkinParam.java:101`
- * calls it).
- */
-export type SequenceDeclaration =
-  | { readonly position: number; readonly key: string; readonly value: string }
-  | { readonly position: number; readonly style: string };
+/** One declaration placed in the document, a skinparam with its own value. */
+export type SequenceDeclaration = LocatedDeclaration;
 
 /** A `ColorParam` the sequence engine reads through `getHtmlColor`:
  *  `sequenceGroupBodyBackground` (`ColorParam.java:60`) at the group command
@@ -146,40 +140,6 @@ export interface SequenceStyleDispatch {
   readonly pending: SequenceDeclaration[];
 }
 
-/**
- * Every declaration at its own document line (T1e): `<style>` blocks at
- * `stylePositions`, each skinparam assignment at `skinparamAssignments`
- * (a `skinparam NAME {` block at its opening line, `CommandSkinParamMultilines
- * .java:90-102`), ordered by line and then by the declaration counter. A
- * declaration the reader never located sits where the one before it does.
- */
-function positionedSequenceDeclarations(
-  styleSource: NonNullable<UmlSource['styleSource']>,
-  stylePositions: readonly (number | undefined)[],
-  assignments: readonly SkinparamAssignment[],
-): SequenceDeclaration[] {
-  const order = styleSource.declarationOrder;
-  const located = [
-    ...assignments.map((a) => ({
-      at: a.order,
-      position: a.position,
-      declaration: { key: a.key, value: a.value },
-    })),
-    ...styleSource.styles.map((style, i) => ({
-      at: order?.styles[i] ?? Number.MAX_SAFE_INTEGER,
-      position: stylePositions[i],
-      declaration: { style },
-    })),
-  ].sort((a, b) => a.at - b.at);
-  let position = -1;
-  return located
-    .map((entry) => {
-      position = entry.position ?? position;
-      return { position, ...entry.declaration };
-    })
-    .sort((a, b) => a.position - b.position);
-}
-
 /** The diagram's style `SkinParam` before any declaration has executed. */
 export function createSequenceStyleDispatch(source: UmlSource): SequenceStyleDispatch {
   const styleSource = source.styleSource ?? EMPTY_STYLE_SOURCE;
@@ -198,7 +158,7 @@ export function createSequenceStyleDispatch(source: UmlSource): SequenceStyleDis
   return {
     style,
     params,
-    pending: positionedSequenceDeclarations(styleSource, source.stylePositions ?? [], source.skinparamAssignments),
+    pending: locatedDeclarationsOf(styleSource, source.stylePositions ?? [], source.skinparamAssignments),
   };
 }
 

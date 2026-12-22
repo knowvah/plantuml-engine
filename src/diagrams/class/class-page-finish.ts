@@ -8,7 +8,9 @@
  */
 import type { UmlSource } from '../../core/block-extractor.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import { firstPageStyleDispatch } from '../description/parse-style.js';
+import { DOCUMENT_START } from '../../core/preprocessor-first-page.js';
+import { pageStyleDispatch } from '../../core/style/parse-style.js';
+import type { StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { ClassDiagramAST } from './ast.js';
 import { classAstFromDiagram, stampPhantomGroups } from './class-ast-from-diagram.js';
 import { applyStereotypeHideShow } from './class-stereotype.js';
@@ -16,16 +18,26 @@ import { copyFinalErrorToRecords } from './class-final-error.js';
 import type { ParseState } from './class-parse-state.js';
 import { createClassDiagram, type ClassDiagram } from './ClassDiagram.js';
 
+/** One page: its diagram, and the `skinparam`/`<style>` declarations its parse executes on that diagram (csq T2). */
+export interface ClassPage {
+  readonly diagram: ClassDiagram;
+  readonly styleDispatch: StyleDispatch;
+}
+
 /**
- * The page diagram factory for one block. Each page's `ClassSkinParam` reads the first page's style dispatch, as the
- * description parser's does, so `classAttributeIconSize` and `style strictuml` reach the core readers
- * (`class-link-entities.ts`'s `LinkArg.build`, `class-lollipop.ts`) as `SkinParam` answers them upstream.
+ * The page factory for one block. Each page's `ClassSkinParam` reads its own page's style dispatch, so
+ * `classAttributeIconSize` and `style strictuml` reach the core readers (`class-link-entities.ts`'s `LinkArg.build`,
+ * `class-lollipop.ts`) as `SkinParam` answers them upstream, and `getCurrentStyleBuilder()` answers the builder the
+ * parse has muted so far. `start` is where the page opens: the document's start, or its `newpage` line
+ * (`CommandNewpage.java:80-88`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:583-585,1007-1009
  */
-export function pageDiagramFactory(block: UmlSource): () => ClassDiagram {
-  const dispatch = firstPageStyleDispatch(block);
-  return () => createClassDiagram(block, new PreprocessingArtifact(), undefined, dispatch);
+export function pageDiagramFactory(block: UmlSource): (start?: number) => ClassPage {
+  return (start = DOCUMENT_START) => {
+    const styleDispatch = pageStyleDispatch(block, start);
+    return { diagram: createClassDiagram(block, new PreprocessingArtifact(), undefined, styleDispatch), styleDispatch };
+  };
 }
 
 /** Starts `ast` as the page's parse-time AST over `diagram`'s record lists (`ClassDiagram#shareRecordsWith`). */

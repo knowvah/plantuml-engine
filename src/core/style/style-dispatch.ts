@@ -12,6 +12,7 @@ import { refuse, type ParseRefusal } from '../parse-refusal.js';
 import {
   createMindmapSkinParam,
   executeDeclaration,
+  locatedDeclarationsOf,
   positionedDeclarationsOf,
   type PositionedDeclaration,
   type SkinParam as StyleSkinParam,
@@ -35,13 +36,23 @@ export interface StyleDispatch {
   readonly pending: PositionedDeclaration[];
 }
 
-/** A hand-built source (no `styleSource`) reads as no skin, no skinparam, no style. */
-export function createStyleDispatch(source: Pick<UmlSource, 'styleSource' | 'stylePositions'>): StyleDispatch {
+/**
+ * A hand-built source (no `styleSource`) reads as no skin, no skinparam, no style. A caller that hands over
+ * `skinparamAssignments` gets each `skinparam` at its own line (csq T2: a link reads the builder current at its command,
+ * `SvekEdge.java:1369-1371`), and so does one that passes a whole `UmlSource`, as state does; without them one sits where
+ * the `<style>` before it does (`positionedDeclarationsOf`).
+ */
+export function createStyleDispatch(
+  source: Pick<UmlSource, 'styleSource' | 'stylePositions' | 'skinparamAssignments'>,
+): StyleDispatch {
   const styleSource = source.styleSource ?? EMPTY_STYLE_SOURCE;
   return {
     style: createMindmapSkinParam(styleSource),
     skinparam: styleSource.skinparam,
-    pending: positionedDeclarationsOf(styleSource, source.stylePositions ?? []),
+    pending:
+      source.styleSource === undefined || source.skinparamAssignments === undefined
+        ? positionedDeclarationsOf(styleSource, source.stylePositions ?? [])
+        : locatedDeclarationsOf(styleSource, source.stylePositions ?? [], source.skinparamAssignments),
   };
 }
 

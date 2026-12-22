@@ -1,0 +1,15 @@
+@startuml
+<style>
+.foo {
+ qualified {
+  BackGroundColor red
+  FontColor white
+ }
+ LineColor blue
+}
+</style>
+object O <<<foo>>>
+class A <<<foo>>> <<bar>>
+class B
+A [k] --> B
+@enduml

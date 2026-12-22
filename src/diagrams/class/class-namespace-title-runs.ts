@@ -9,8 +9,7 @@
  * See {@link namespaceTitleRuns}'s own doc comment for the full mechanism
  * and its jar citation.
  */
-import type { Theme } from '../../core/theme.js';
-import type { StringMeasurer, FontSpec } from '../../core/measurer.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { FontStyle } from '../../core/klimt/shape/UText.js';
 import { buildLineAtoms } from '../../core/klimt/creole/legacy/StripeSimple.js';
@@ -22,7 +21,8 @@ import { placeDriverRun } from './class-driver-text-placement.js';
 import { text, linkWrap } from '../../core/svg.js';
 import { manageGuillemet } from '../../core/text/Guillemet.js';
 import type { CreoleAtomUrl } from '../../core/klimt/creole/atom/Atom.js';
-import { atomRuns, wrappedTitleRuns, type NamespaceTitleLineOptions } from './class-namespace-title-wrap.js';
+import { atomRuns, wrappedTitleRuns } from './class-namespace-title-wrap.js';
+import type { GroupTitle } from './class-group-title.js';
 import { renderMemberRowDrawable } from './class-member-sprite-render.js';
 import { isTransparentColor, type Paint } from '../../core/paint.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
@@ -45,56 +45,6 @@ export const TITLE_LOCAL_TOP_OFFSET = 2;
  *  was declared separately in `class-namespace-shape.ts` and
  *  `class-empty-package.ts`, and the title ink walk needs it too. */
 export const TITLE_LOCAL_LEFT_OFFSET = 4;
-
-/** `class-namespace-shape.ts#titleFont`'s `FontConfiguration` counterpart
- *  and `#titleFontColor` — needed to route a folder/rect title through the
- *  shared creole atom lexer (`buildLineAtoms`), which speaks
- *  `FontConfiguration` (`core/klimt/shape/UText.ts`), not that module's
- *  plain `FontSpec`. Duplicated (not imported) per this module's own
- *  small-enough-to-duplicate precedent (`class-namespace-title-table.ts
- *  #namespaceTitleFont`'s identical doc-commented rationale) rather than
- *  widening `class-namespace-shape.ts`'s public surface for one caller. */
-function titleFontConfiguration(theme: Theme): FontConfiguration {
-  const override = theme.colors.elements?.package?.font;
-  const color = typeof override === 'string' ? override : '#000000';
-  const faces = packageTitleFaces(theme);
-  const styles = new Set<FontStyle>();
-  if (faces.bold) styles.add(FontStyle.BOLD);
-  if (faces.italic) styles.add(FontStyle.ITALIC);
-  return { family: packageTitleFontFamily(theme), size: packageTitleFontSize(theme), color, styles };
-}
-
-/** The package title face -- `plantuml.skin:72-76,94-98` (`package { title {
- *  FontStyle bold } }`) unless `skinparam packageFontStyle` overrides it
- *  (cdd3-T21 E3-5: `addConFont`, `FromSkinparamToStyle.java:278`, a
- *  skinparam-priority `FontStyle` on `{package_}`; nijeli-04's `normal`
- *  draws every title without `font-weight`). */
-export function packageTitleFaces(theme: Theme): { readonly bold: boolean; readonly italic: boolean } {
-  return theme.colors.elements?.package?.fontStyle ?? { bold: true, italic: false };
-}
-
-/** `skinparam packageFontName` (cdd3-T21 E3-5) over the diagram font. */
-export function packageTitleFontFamily(theme: Theme): string {
-  return theme.colors.elements?.package?.fontFamily ?? theme.fontFamily;
-}
-
-/** `skinparam packageFontSize N` / `skinparam package { FontSize N }` over
- *  the diagram default (G2 N18, `pixexi-81-sete111`). */
-export function packageTitleFontSize(theme: Theme): number {
-  return theme.colors.elements?.package?.fontSize ?? theme.fontSize;
-}
-
-/** The package title font as a measurer `FontSpec` -- the ONE spelling the
- *  folder/rect/USymbol title draws and the DOT title table measure with. */
-export function packageTitleFontSpec(theme: Theme): FontSpec {
-  const faces = packageTitleFaces(theme);
-  return {
-    family: packageTitleFontFamily(theme),
-    size: packageTitleFontSize(theme),
-    ...(faces.bold ? { weight: 'bold' as const } : {}),
-    ...(faces.italic ? { style: 'italic' as const } : {}),
-  };
-}
 
 /** One resolved title run: either a text span (font may differ from the
  *  title's own base font -- see {@link namespaceTitleRuns}) or a resolved
@@ -180,11 +130,10 @@ export type NamespaceTitleRun =
  */
 export function namespaceTitleRuns(
   label: string,
-  theme: Theme,
+  font: FontConfiguration,
   sprites?: SpriteRegistry,
   spriteDims?: SpriteDimsLookup,
 ): readonly NamespaceTitleRun[] {
-  const font = titleFontConfiguration(theme);
   return atomRuns(buildLineAtoms(manageGuillemet(label), font).atoms, font, label, { sprites, spriteDims });
 }
 
@@ -204,8 +153,8 @@ export function namespaceTitleRuns(
  *  - `nominalFontSize` — the line's tallest run's own DECLARED font size
  *    (`run.font.size`), the figure `ClusterHeader.java:78`'s
  *    `(stereoLines+titleLines)*fontSize` formula and this port's PRE-
- *    EXISTING `namespaceTitleTableDims` single-line call both used (`font.
- *    size`, never a measured pixel height) — `namespaceTitleTableDims`
+ *    EXISTING `namespaceTitleTableDimsFor` single-line call both used (`font.
+ *    size`, never a measured pixel height) — `namespaceTitleTableDimsFor`
  *    reads THIS field, never `fontSize`. */
 export interface NamespaceTitleLine {
   readonly runs: readonly NamespaceTitleRun[];
@@ -233,23 +182,19 @@ export interface NamespaceTitleLine {
  */
 export function namespaceTitleLines(
   measurer: StringMeasurer,
-  theme: Theme,
+  title: GroupTitle,
   label: string,
-  options: NamespaceTitleLineOptions = {},
 ): readonly NamespaceTitleLine[] {
   // unwind2-S11: `ClusterHeader#getTitleBlock`'s `label.create9(fc, align,
   // skinParam, style.wrapWidth())` (`ClusterHeader.java:129`) resolves `<$sprite>` through
-  // `skinParam.getSprite` (`StripeSimple.java:229`) -- `Theme#sprites`.
-  const registry = options.sprites ?? theme.sprites;
-  const dims = options.spriteDims ?? (registry !== undefined ? spriteDimsLookupFor(registry) : undefined);
+  // `skinParam.getSprite` (`StripeSimple.java:229`).
+  const { font, sprites, wrapWidth } = title;
+  const spriteDims = sprites !== undefined ? spriteDimsLookupFor(sprites) : undefined;
   // 927f7531ddf / f29aa9bd058: wrapped at the style's `MaximumWidth` (`class-namespace-title-wrap.ts`).
-  const wrapWidth = options.wrapWidth ?? 0;
-  const font = titleFontConfiguration(theme);
-  const assets = { sprites: registry, spriteDims: dims };
   const wrapped = splitDisplayLines(label).lines.flatMap((line) =>
     wrapWidth === 0
-      ? [namespaceTitleRuns(line, theme, registry, dims)]
-      : wrappedTitleRuns(line, font, measurer, wrapWidth, assets),
+      ? [namespaceTitleRuns(line, font, sprites, spriteDims)]
+      : wrappedTitleRuns(line, font, measurer, wrapWidth, { sprites, spriteDims }),
   );
   return wrapped.map((runs) => {
     let width = 0;
@@ -283,8 +228,8 @@ export function namespaceTitleLines(
  *  styled"@14px = 93.45 -> block width 93.45 (DOT `WIDTH="93"`,
  *  `Math.floor(93.45)`). Reduces to {@link namespaceTitleRuns}'s own single-
  *  line sum for an escape-free label (one line). */
-export function namespaceTitleWidth(measurer: StringMeasurer, theme: Theme, label: string, wrapWidth = 0): number {
-  return Math.max(0, ...namespaceTitleLines(measurer, theme, label, { wrapWidth }).map((l) => l.width));
+export function namespaceTitleWidth(measurer: StringMeasurer, title: GroupTitle, label: string): number {
+  return Math.max(0, ...namespaceTitleLines(measurer, title, label).map((l) => l.width));
 }
 
 /** The title BLOCK's own height — SUM of each physical line's own height
@@ -297,8 +242,8 @@ export function namespaceTitleWidth(measurer: StringMeasurer, theme: Theme, labe
  *  oracle `svek-1.dot`'s `HEIGHT="42"` exactly. Reduces to the pre-existing
  *  single-line `dim.height` (one line, `fontSize` unchanged) for an
  *  escape-free label. */
-export function namespaceTitleHeight(measurer: StringMeasurer, theme: Theme, label: string, wrapWidth = 0): number {
-  return namespaceTitleLines(measurer, theme, label, { wrapWidth }).reduce((sum, l) => sum + l.fontSize, 0);
+export function namespaceTitleHeight(measurer: StringMeasurer, title: GroupTitle, label: string): number {
+  return namespaceTitleLines(measurer, title, label).reduce((sum, l) => sum + l.fontSize, 0);
 }
 
 /** Each physical line's own baseline Y, LOCAL to the title BLOCK's top (the
@@ -314,13 +259,13 @@ export function namespaceTitleHeight(measurer: StringMeasurer, theme: Theme, lab
  *  `namespaceTitleHeight`'s own citation) agree with this same formula. */
 export function namespaceTitleLineBaselines(
   measurer: StringMeasurer,
-  theme: Theme,
+  title: GroupTitle,
   lines: readonly NamespaceTitleLine[],
 ): readonly number[] {
   const baselines: number[] = [];
   let top = 0;
   for (const line of lines) {
-    const spec = { family: theme.fontFamily, size: line.fontSize };
+    const spec = { family: title.font.family, size: line.fontSize };
     baselines.push(top + (line.fontSize - measurer.getDescent(spec, '')));
     top += line.fontSize;
   }
@@ -401,8 +346,8 @@ function renderTextRun(
   run: Extract<NamespaceTitleRun, { kind: 'text' }>,
   measure: (s: string) => number,
 ): string {
-  const fill = run.font.color ?? '#000000';
-  if (isTransparentColor(fill)) return '';
+  const fill = run.font.color;
+  if (fill === null || isTransparentColor(fill)) return '';
   // isw-T2-cls F2f: DriverTextSvg.java:113-126 -- leading spaces shift x,
   // textLength is the trimmed width (the pen advance stays the raw width).
   const placed = placeDriverRun(x, run.text, measure);
@@ -426,13 +371,11 @@ function renderTextRun(
  *  project's 5-param cap. */
 export interface NamespaceTitleRenderInput {
   readonly label: string;
-  readonly theme: Theme;
+  readonly title: GroupTitle;
   readonly measurer: StringMeasurer | undefined;
   readonly blockTopY: number;
   /** unwind2-S11: the cluster's back ({@link TitleRunsDraw}). */
   readonly back?: Paint | undefined;
-  /** The title style's `MaximumWidth` ({@link NamespaceTitleLineOptions#wrapWidth}). */
-  readonly wrapWidth?: number | undefined;
 }
 
 /** {@link renderNamespaceTitleAuto}'s single-line/single-run FALLBACK draw
@@ -444,9 +387,6 @@ export interface NamespaceTitleRenderInput {
 export interface NamespaceTitleFallback {
   readonly x: number;
   readonly y: number;
-  readonly fontFamily: string;
-  readonly fontSize: number;
-  readonly fontColor: string;
   readonly textLength: number | undefined;
 }
 
@@ -466,9 +406,8 @@ export function renderNamespaceTitleAuto(
   fallback: NamespaceTitleFallback,
   xForLine: (line: NamespaceTitleLine) => number,
 ): string {
-  const { label, theme, measurer, blockTopY, back } = input;
-  const lines =
-    measurer === undefined ? [] : namespaceTitleLines(measurer, theme, label, { wrapWidth: input.wrapWidth });
+  const { label, title, measurer, blockTopY, back } = input;
+  const lines = measurer === undefined ? [] : namespaceTitleLines(measurer, title, label);
   const soleRun = lines.length <= 1 ? lines[0]?.runs[0] : undefined;
   // cdd5-T5c: a url run carries its own colour/underline/link, so it takes
   // the run path; a plain run draws its guillemet-managed text.
@@ -478,8 +417,8 @@ export function renderNamespaceTitleAuto(
   if (lines.length <= 1 && isPlainSingleRun) {
     // cdd3-T21: a transparent title draws nothing (`DriverTextSvg.java:
     // 92-94`); `packageFontStyle` picks the face (E3-5).
-    if (isTransparentColor(fallback.fontColor)) return '';
-    const faces = packageTitleFaces(theme);
+    const { font } = title;
+    if (font.color === null || isTransparentColor(font.color)) return '';
     const drawnText = soleRun?.kind === 'text' ? soleRun.text : label;
     // isw-T2-cls F2f: DriverTextSvg.java:113-126 on the sole run (rakuci
     // ` XY `: x + one space, textLength of `XY`).
@@ -488,16 +427,16 @@ export function renderNamespaceTitleAuto(
         ? placeDriverRun(fallback.x, drawnText, (t) => measurer.measure(t, atomFontSpec(soleRun.font)).width)
         : undefined;
     return text(placed?.x ?? fallback.x, fallback.y, placed?.text ?? drawnText, {
-      fontFamily: fallback.fontFamily,
-      fontSize: fallback.fontSize,
-      ...(faces.bold ? { fontWeight: '700' as const } : {}),
-      ...(faces.italic ? { fontStyle: 'italic' as const } : {}),
-      fill: fallback.fontColor,
+      fontFamily: font.family,
+      fontSize: font.size,
+      ...(font.styles.has(FontStyle.BOLD) ? { fontWeight: '700' as const } : {}),
+      ...(font.styles.has(FontStyle.ITALIC) ? { fontStyle: 'italic' as const } : {}),
+      fill: font.color,
       ...(fallback.textLength !== undefined
         ? { lengthAdjust: 'spacing' as const, textLength: placed?.textLength ?? fallback.textLength }
         : {}),
     });
   }
-  const baselines = namespaceTitleLineBaselines(measurer!, theme, lines);
+  const baselines = namespaceTitleLineBaselines(measurer!, title, lines);
   return renderNamespaceTitleBlock(lines, baselines, blockTopY, xForLine, { measurer: measurer!, back });
 }

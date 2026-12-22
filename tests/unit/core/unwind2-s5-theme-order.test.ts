@@ -19,9 +19,8 @@
  * every sequence row is exact since sdd1 (T2a/T2f/T3d: participants,
  * lifelines and arrow label fonts read the merged Style); the usecase actor
  * label reads `root { FontColor }` since dss T2a (`style-element-scope.ts`);
- * class-reddress is the
- * counter rule between two NARROWER selectors (`classAttributeFontColor`
- * after `classFontColor`), which `style-root-shadowing.ts` does not cover.
+ * class-reddress's text colours read the merged style since csq T7, and its 2
+ * left are the circled character's outline in the theme's font, not captured.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -42,7 +41,7 @@ const PINS: Readonly<Record<string, readonly [number, number]>> = {
   'activity-style-before': [0, 0],
   'activity-style-root': [0, 0],
   'activity-theme-only': [0, 0],
-  'class-reddress': [2, 4],
+  'class-reddress': [0, 2],
   'class-skinparam-after': [0, 0],
   'class-skinparam-before': [0, 0],
   'class-style-after': [0, 0],

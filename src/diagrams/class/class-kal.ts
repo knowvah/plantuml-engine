@@ -34,7 +34,11 @@
  * boxes on `top`).
  */
 
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import type { StringMeasurer } from '../../core/measurer.js';
+import type { Theme } from '../../core/theme.js';
+import { atomTextLineHeight } from './class-stereotype-layout.js';
+import { qualifierLook } from './class-link-looks.js';
+import type { QualifierLook } from './class-link-legacy.js';
 import type { Relationship } from './class-relationship-ast.js';
 import { dotEdgeRunsReversed } from './class-dot-edge-order.js';
 import { placeDriverRun } from './class-driver-text-placement.js';
@@ -78,6 +82,8 @@ export interface Kal {
    *  seam. Same conversion `class-edge-label-anchor.ts` applies. */
   baselineOffset: number;
   position: KalPosition;
+  /** `style` (`Kal.java:93-99,136-137`): the box's paints and its text's font, in the layout's units. */
+  look: QualifierLook;
 }
 
 /** `svek/Margins.java` — the four shield offsets, merged by `Math.max`. */
@@ -105,6 +111,8 @@ export interface KalBox {
    *  side can rebuild {@link kalTranslateForDecoration} from the box's own
    *  (scaled) `width`/`height` — `Kal#dim` IS the box. */
   position: KalPosition;
+  /** {@link Kal.look}; absent on a hand-built box. */
+  look?: QualifierLook;
 }
 
 /**
@@ -181,45 +189,55 @@ export function kalTextDelta(kal: Kal): { dx: number; dy: number } {
  * so the qualifier always travels with its own endpoint and the pairing
  * below needs no second adjustment.
  *
- * `font` is the `class.qualified` style's font configuration
- * (`Kal.java:99`), which inherits the class font when no `<style>` sets
- * one — `camuna-58-veca254`'s `qualified { BackgroundColor / FontColor }`
- * block sets no size, and its jar `<text>` renders at `font-size="14"`.
+ * Each box's font is its own `class.qualified` style's (`Kal.java:93-99`), merged with the qualified entity's
+ * stereotype (`class-link-style.ts#annotateQualifierStyles`).
  */
-export function computeKals(relationships: readonly Relationship[], font: FontSpec, measurer: StringMeasurer): Kal[] {
-  const kals: Kal[] = [];
-  relationships.forEach((rel, relIndex) => {
-    const reversed = dotEdgeRunsReversed(rel);
-    const entity1 = reversed ? rel.to : rel.from;
-    const entity2 = reversed ? rel.from : rel.to;
-    const kal1 = reversed ? rel.toQualifier : rel.fromQualifier;
-    const kal2 = reversed ? rel.fromQualifier : rel.toQualifier;
-    const length = rel.length ?? 2;
-    for (const [end, entityId, text] of [
-      [1, entity1, kal1],
-      [2, entity2, kal2],
-    ] as const) {
-      // `Link#hasKal1`/`hasKal2` (`abel/Link.java:569-575`) treat an empty
-      // string as absent; `SvekEdge.java:242` only checks `!= null`, but
-      // the grammar cannot produce an empty bracket (`([^\[\]]+)`).
-      if (text === undefined || text === '') continue;
-      const m = measurer.measure(text, font);
-      const placed = placeDriverRun(0, text, (t) => measurer.measure(t, font).width);
-      kals.push({
-        entityId,
-        relIndex,
-        end,
-        text,
-        textWidth: placed.textLength,
-        textDx: placed.x,
-        baselineOffset: font.size - measurer.getDescent(font, text),
-        width: m.width + KAL_PAD_X,
-        height: font.size + KAL_PAD_Y,
-        position: positionOf(end, length),
-      });
-    }
-  });
-  return kals;
+export function computeKals(relationships: readonly Relationship[], theme: Theme, measurer: StringMeasurer): Kal[] {
+  return relationships.flatMap((rel, relIndex) =>
+    qualifiedEnds(rel).map((end) => buildKal({ ...end, relIndex, length: rel.length ?? 2 }, theme, measurer)),
+  );
+}
+
+/** One qualified end of a link, in upstream's order: `kal1` (`end` 1) then `kal2`. */
+interface QualifiedEnd {
+  readonly end: 1 | 2;
+  readonly entityId: string;
+  readonly text: string;
+  readonly styled: Parameters<typeof qualifierLook>[0];
+}
+
+function qualifiedEnds(rel: Relationship): QualifiedEnd[] {
+  const { from, to } = rel.qualifierStyles ?? {};
+  const tail = { entityId: rel.from, text: rel.fromQualifier, styled: from };
+  const head = { entityId: rel.to, text: rel.toQualifier, styled: to };
+  const [first, second] = dotEdgeRunsReversed(rel) ? [head, tail] : [tail, head];
+  // `Link#hasKal1`/`hasKal2` (`abel/Link.java:569-575`) treat an empty
+  // string as absent; `SvekEdge.java:242` only checks `!= null`, but
+  // the grammar cannot produce an empty bracket (`([^\[\]]+)`).
+  return [
+    { end: 1 as const, ...first },
+    { end: 2 as const, ...second },
+  ].flatMap(({ text, ...rest }) => (text === undefined || text === '' ? [] : [{ ...rest, text }]));
+}
+
+function buildKal(
+  { styled, length, ...end }: QualifiedEnd & { readonly relIndex: number; readonly length: number },
+  theme: Theme,
+  measurer: StringMeasurer,
+): Kal {
+  const look = qualifierLook(styled, theme);
+  const { font } = look;
+  const placed = placeDriverRun(0, end.text, (t) => measurer.measure(t, font).width);
+  return {
+    ...end,
+    textWidth: placed.textLength,
+    textDx: placed.x,
+    baselineOffset: font.size - measurer.getDescent(font, end.text),
+    width: measurer.measure(end.text, font).width + KAL_PAD_X,
+    height: atomTextLineHeight(font.size) + KAL_PAD_Y,
+    position: positionOf(end.end, length),
+    look,
+  };
 }
 
 /** `Margins#merge` (`svek/Margins.java:56-62`) — componentwise `max`, the
@@ -278,5 +296,6 @@ export function kalBoxAt(kal: Kal, anchor: { x: number; y: number }): KalBox {
     textY: y + KAL_TEXT_DY + kal.baselineOffset,
     textWidth: kal.textWidth,
     position: kal.position,
+    look: kal.look,
   };
 }

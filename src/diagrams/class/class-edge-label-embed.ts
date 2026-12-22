@@ -16,6 +16,7 @@ import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import { renderEmbed, wrapEmbeddedSource } from './class-body-enhanced-embeds.js';
 import { scanEmbeddedElementBlock } from './class-embedded-block.js';
+import { atomTextLineHeight } from './class-stereotype-layout.js';
 import { rowFlags, rowOffset, wrappedLabelRows } from './class-edge-label-lines.js';
 import { getClassNestedDiagramRenderer } from './class-nested-diagram-renderer.js';
 
@@ -87,12 +88,7 @@ export interface EmbedLabelOptions {
 export function layoutEmbedLabel(segments: readonly EmbedLabelSegment[], opts: EmbedLabelOptions): EmbedLabelLayout {
   const { font, measurer } = opts;
   const renderer = getClassNestedDiagramRenderer();
-  const firstText = segments.find((s) => s.kind === 'text');
-  const probe =
-    firstText === undefined
-      ? ''
-      : (wrappedLabelRows(firstText.lines, font, opts.maxWidth ?? 0, measurer)[0]?.atoms.join('') ?? '');
-  const lineHeight = measurer.measure(probe, font).height;
+  const lineHeight = atomTextLineHeight(font.size);
   const items: EmbedLabelItem[] = [];
   let y = 0;
   let width = 0;

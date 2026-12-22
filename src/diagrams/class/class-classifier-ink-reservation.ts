@@ -34,7 +34,8 @@
  */
 import { badgeBoxHeight, computeHeaderSlack } from './class-badge.js';
 import { sectionWidth, type FlatMemberRows } from './class-member-rows.js';
-import { LIKE_CLASS_KINDS, type MemberSuppression } from './class-layout-helpers.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
+import type { MemberSuppression } from './class-layout-helpers.js';
 import type { ClassifierKind } from './ast.js';
 import type { computeHeaderNameGeo, StereoAndTagGeo } from './class-layout-header-geo.js';
 import type { computeMemberSectionsGeo } from './class-layout-generic-classifier-sections.js';

@@ -16,7 +16,7 @@ import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 const measurer = new DeterministicMeasurer();
-/** `skinparam WrapWidth 300` — style-cascade-class.ts:205 routes it into
+/** `skinparam WrapWidth 300` — `style-map-note.ts#computeNoteOverrides` routes it into
  *  `noteCascadeMaximumWidth` for note text. */
 const wrapTheme = deepMergeTheme(defaultTheme, {
   colors: { graph: { noteCascadeMaximumWidth: 300 } },

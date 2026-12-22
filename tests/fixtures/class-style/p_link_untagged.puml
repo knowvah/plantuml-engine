@@ -1,0 +1,14 @@
+@startuml
+<style>
+arrow {
+ LineColor red
+ LineThickness 2
+ LineStyle 4
+ FontColor blue
+ FontSize 18
+ HeadColor green
+}
+</style>
+A "1" --> "2" B : lab
+B *-- C
+@enduml

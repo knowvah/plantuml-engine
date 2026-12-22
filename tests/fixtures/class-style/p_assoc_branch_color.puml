@@ -1,0 +1,11 @@
+@startuml
+diamond X #red;line:blue
+class A
+A -- X
+skinparam classBackgroundColor yellow
+skinparam classBorderColor green
+skinparam classBorderThickness 3
+<> Y
+A -- Y
+A --() L
+@enduml

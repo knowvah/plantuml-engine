@@ -1,0 +1,24 @@
+@startuml
+<style>
+.t {
+ qualified {
+  BackGroundColor yellow
+  LineColor blue
+  FontColor red
+  FontStyle bold
+  FontSize 20
+ }
+}
+class {
+ qualified {
+  FontSize 10
+ }
+}
+</style>
+class A <<t>>
+class B
+class C <<t>>
+A [left] -- [right] B
+B [r2] <- [l2] C
+C <-- [up] D
+@enduml

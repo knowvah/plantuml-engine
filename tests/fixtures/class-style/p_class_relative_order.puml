@@ -1,0 +1,24 @@
+@startuml
+class A {
+  +a : int
+}
+<style>
+class {
+ BackGroundColor #?red:green
+ LineColor #?blue:yellow
+ FontColor #?navy:lime
+ header {
+  BackGroundColor #?orange:pink
+ }
+ .t {
+  BackGroundColor #?gray:white
+ }
+}
+</style>
+class B {
+  +b : int
+}
+class C <<t>> {
+  +c : int
+}
+@enduml

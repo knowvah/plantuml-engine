@@ -36,9 +36,9 @@ import { Pragma } from '../../core/skin/Pragma.js';
 import { renderEmbed, wrapEmbeddedSource } from './class-body-enhanced-embeds.js';
 import { scanEmbeddedElementBlock } from './class-embedded-block.js';
 import { getClassNestedDiagramRenderer } from './class-nested-diagram-renderer.js';
-import { resolveElementMaximumWidth } from '../../core/theme-element-resolve.js';
 import type { Dim } from './class-object-map-sizing.js';
-import { floorAtMinimumWidth } from './class-object-map-sizing.js';
+import { floorAtMinimumWidth, cellWrapWidth } from './class-object-map-sizing.js';
+import { headerInkField } from './class-object-header-ink.js';
 import { headerFontSpec, resolveHeaderFontOverride, resolveObjectBodyFont } from './object-kind-style.js';
 import { resolveStyleStereotypeTags } from './class-stereotype.js';
 import {
@@ -48,16 +48,13 @@ import {
   baselineOffsetFor,
   measureNameBlock,
   nameRowCountFields,
-  stereoInkField,
+  marginedNameDim,
+  FIXED_NAME_MARGIN,
 } from './class-object-map-sizing.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
 import { buildMemberAtoms, memberBaseFont, resolveMemberAtoms } from './class-member-creole.js';
 import { mapPortName } from './class-map-port-rows.js';
 
-/** EntityImageMap: `withMargin(name, 2, 2)` — fixed, not style-driven
- *  (unlike object's Padding-based name margin, which happens to share the
- *  same numeric value). */
-const MAP_NAME_MARGIN = 2;
 /** TextBlockMap#getTextBlock: `withMargin(result, 5, 2)` per key/value cell. */
 export const MAP_CELL_MARGIN_X = 5;
 const MAP_CELL_MARGIN_Y = 2;
@@ -314,14 +311,11 @@ export function measureMapClassifier(
   measurer: StringMeasurer,
 ): MeasuredClassifier {
   const tags = resolveStyleStereotypeTags(classifier);
-  const bodyFont = resolveObjectBodyFont(theme, 'map', tags, classifier.objectStyle);
+  const bodyFont = resolveObjectBodyFont(theme, 'map', tags, classifier.objectStyles);
   const fontSpec = { family: bodyFont.family, size: bodyFont.size };
-  const nameFont = resolveHeaderFontOverride(theme, 'map', tags, classifier.objectStyle);
+  const nameFont = resolveHeaderFontOverride(theme, 'map', tags, classifier.objectStyles);
   const nameBlock = measureNameBlock(classifier.display, headerFontSpec(theme, nameFont), measurer);
-  const nameDim: Dim = {
-    width: nameBlock.width + MAP_NAME_MARGIN * 2,
-    height: nameBlock.height + MAP_NAME_MARGIN * 2,
-  };
+  const nameDim = marginedNameDim(nameBlock, FIXED_NAME_MARGIN);
   const stereoDim = measureStereo(classifier, theme, measurer);
   const title = titleDimension(nameDim, stereoDim);
 
@@ -334,7 +328,7 @@ export function measureMapClassifier(
   const cellCtx = {
     font: memberBaseFont(bodyFont, {}),
     measurer,
-    maxWidth: classifier.objectStyle?.box.maximumWidth ?? resolveElementMaximumWidth(theme, 'map') ?? 0,
+    maxWidth: cellWrapWidth(classifier, 'map', theme),
   };
   const metrics = rows.map((r) => measureMapRow(r, cellCtx));
   const colA = metrics.length === 0 ? 0 : Math.max(...metrics.map((m) => m.keyWidth));
@@ -347,7 +341,7 @@ export function measureMapClassifier(
     Math.max(colA + colB, title.width + MAP_X_MARGIN_CIRCLE * 2),
     theme,
     'map',
-    classifier.objectStyle?.box.minimumWidth,
+    classifier.objectStyles,
   );
   // getMethodOrFieldHeight's empty-substitution never fires for MAP
   // (leafType === MAP is excluded in the upstream condition) — height is
@@ -357,7 +351,7 @@ export function measureMapClassifier(
   const headerGeo = headerRows(classifier, theme, measurer, {
     nameFont,
     boxWidth: width,
-    namePadding: MAP_NAME_MARGIN,
+    nameMargin: FIXED_NAME_MARGIN,
   });
   const baselineOffset = baselineOffsetFor(fontSpec, measurer);
   const { rows: rowGeo, dividerYs } = buildMapRowGeo(metrics, title.height, {
@@ -365,7 +359,7 @@ export function measureMapClassifier(
     boxWidth: width,
     baselineOffset,
     descent: bodyFont.size - baselineOffset,
-    alignment: classifier.objectStyle?.box.horizontalAlignment,
+    alignment: classifier.objectStyles?.style.style.value('HorizontalAlignment').asString()?.toLowerCase(),
   });
 
   // `TextBlockMap#drawU`'s loop is what reaches `x + w` (`ULine.hline(trueWidth)`, `LimitFinder.java:179-182`). No row
@@ -379,7 +373,7 @@ export function measureMapClassifier(
     dividerYs,
     bodyInkWidth: rows.length === 0 ? 0 : width,
     titleHeight: title.height,
-    ...stereoInkField(classifier, theme, measurer),
+    ...headerInkField(classifier, theme, measurer, { rows: headerGeo, nameFont }),
     ...nameRowCountFields(headerGeo.length, nameBlock.lines.length),
   };
 }

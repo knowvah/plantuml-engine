@@ -1,0 +1,12 @@
+@startuml
+<style>
+circle {
+ BackGroundColor red
+ LineColor blue
+ Shadowing 3
+}
+</style>
+class A
+A -(( right
+A --(( below
+@enduml

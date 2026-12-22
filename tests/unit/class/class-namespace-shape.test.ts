@@ -9,11 +9,12 @@ import {
   renderNamespaceRect,
   PACKAGE_ROUND_CORNER,
   PACKAGE_STROKE_WIDTH,
-  namespaceFill,
   renderEmptyPackageIcon,
 } from '../../../src/diagrams/class/class-namespace-shape.js';
 import type { NamespaceGeo } from '../../../src/diagrams/class/layout.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
+import { titleOf } from '../../helpers/class-group-looks.js';
+import { clusterGeoLooks } from '../../../src/diagrams/class/class-group-looks.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -31,11 +32,11 @@ const measurer = new DeterministicMeasurer();
 
 describe('getWTitle', () => {
   it('is textWidth + 6 for "foo" at 14pt bold (jar: 19.425 -> 25.425)', () => {
-    expect(getWTitle(measurer, defaultTheme, 'foo', 0)).toBeCloseTo(25.425, 3);
+    expect(getWTitle(measurer, titleOf(defaultTheme), 'foo', 0)).toBeCloseTo(25.425, 3);
   });
 
   it('is textWidth + 6 for "a" at 14pt bold (jar: 7.7875 -> 13.7875)', () => {
-    expect(getWTitle(measurer, defaultTheme, 'a', 0)).toBeCloseTo(13.7875, 3);
+    expect(getWTitle(measurer, titleOf(defaultTheme), 'a', 0)).toBeCloseTo(13.7875, 3);
   });
 
   // isw-T2-cls: an empty label is a lone " " atom (3.85 @14pt), NOT a
@@ -44,31 +45,31 @@ describe('getWTitle', () => {
   // arm (USymbolFolder.java:130) needs `dimTitle.getWidth() == 0`, i.e. a
   // null label, which no package declaration produces.
   it('is 3.85 + 6 for an empty label (a lone space atom), whatever the width', () => {
-    expect(getWTitle(measurer, defaultTheme, '', 200)).toBeCloseTo(9.85, 3);
-    expect(getWTitle(measurer, defaultTheme, '', 40)).toBeCloseTo(9.85, 3);
+    expect(getWTitle(measurer, titleOf(defaultTheme), '', 200)).toBeCloseTo(9.85, 3);
+    expect(getWTitle(measurer, titleOf(defaultTheme), '', 40)).toBeCloseTo(9.85, 3);
   });
 });
 
 describe('getHTitle', () => {
   it('is 20 at the default 14pt font (jar: finono-05-cuvu171/jinibe-02-tebi269)', () => {
-    expect(getHTitle(measurer, defaultTheme, 'foo')).toBe(20);
+    expect(getHTitle(measurer, titleOf(defaultTheme), 'foo')).toBe(20);
   });
 
   it('scales with font size (jar: pixexi-81-sete111, skinparam FontSize 40 -> htitle 46)', () => {
     const theme40 = { ...defaultTheme, fontSize: 40 };
-    expect(getHTitle(measurer, theme40, 'Configuration files')).toBe(46);
+    expect(getHTitle(measurer, titleOf(theme40), 'Configuration files')).toBe(46);
   });
 
   // isw-T2-cls: same probe -- the empty label's " " atom takes the
   // height + marginTitleY1 + marginTitleY2 branch (tab bottom y 26 - top 6).
   it('is 20 for an empty label (a lone space atom)', () => {
-    expect(getHTitle(measurer, defaultTheme, '')).toBe(20);
+    expect(getHTitle(measurer, titleOf(defaultTheme), '')).toBe(20);
   });
 });
 
 describe('getTitleBaselineOffset', () => {
   it('is 2 + fontSize - descent, matching jar text y=18.8889 at box-top 6', () => {
-    const offset = getTitleBaselineOffset(measurer, defaultTheme, 'foo');
+    const offset = getTitleBaselineOffset(measurer, titleOf(defaultTheme), 'foo');
     expect(6 + offset).toBeCloseTo(18.8889, 3);
   });
 });
@@ -81,9 +82,9 @@ function finonoGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
     width: 118,
     height: 97,
     label: 'foo',
-    wtitle: getWTitle(measurer, defaultTheme, 'foo', 0),
-    htitle: getHTitle(measurer, defaultTheme, 'foo'),
-    baselineOffset: getTitleBaselineOffset(measurer, defaultTheme, 'foo'),
+    wtitle: getWTitle(measurer, titleOf(defaultTheme), 'foo', 0),
+    htitle: getHTitle(measurer, titleOf(defaultTheme), 'foo'),
+    baselineOffset: getTitleBaselineOffset(measurer, titleOf(defaultTheme), 'foo'),
     ...overrides,
   };
 }
@@ -194,11 +195,11 @@ describe('titleFont / titleFontColor font-size + color resolution (G2 N18)', () 
       ...defaultTheme,
       colors: { ...defaultTheme.colors, elements: { package: { fontSize: 40 } } },
     };
-    expect(getHTitle(measurer, theme, 'Configuration files')).toBe(46);
+    expect(getHTitle(measurer, titleOf(theme), 'Configuration files')).toBe(46);
   });
 
   it('falls back to theme.fontSize when no package-specific override is set', () => {
-    expect(getHTitle(measurer, defaultTheme, 'foo')).toBe(getHTitle(measurer, defaultTheme, 'foo'));
+    expect(getHTitle(measurer, titleOf(defaultTheme), 'foo')).toBe(getHTitle(measurer, titleOf(defaultTheme), 'foo'));
   });
 });
 
@@ -222,9 +223,9 @@ function jinibeGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
     width: 48,
     height: 89,
     label: 'a',
-    wtitle: getWTitle(measurer, defaultTheme, 'a', 0),
-    htitle: getHTitle(measurer, defaultTheme, 'a'),
-    baselineOffset: getTitleBaselineOffset(measurer, defaultTheme, 'a'),
+    wtitle: getWTitle(measurer, titleOf(defaultTheme), 'a', 0),
+    htitle: getHTitle(measurer, titleOf(defaultTheme), 'a'),
+    baselineOffset: getTitleBaselineOffset(measurer, titleOf(defaultTheme), 'a'),
     ...overrides,
   };
 }
@@ -275,13 +276,13 @@ describe('PACKAGE_ROUND_CORNER', () => {
 // own bytes.
 // ---------------------------------------------------------------------------
 
-describe('namespaceFill — inline package colour (A3 M3, garumi-63-vuze973)', () => {
+describe('the cluster fill — inline package colour (A3 M3, garumi-63-vuze973)', () => {
   it("prefers the namespace's own #DDDDDD over the global packageBackground default", () => {
-    expect(namespaceFill(finonoGeo({ color: '#DDDDDD' }), defaultTheme)).toBe('#DDDDDD');
+    expect(clusterGeoLooks(finonoGeo({ color: '#DDDDDD' }), scaleClassTheme(defaultTheme, 1)).back).toBe('#DDDDDD');
   });
 
   it('falls back to the global packageBackground when there is no inline colour', () => {
-    expect(namespaceFill(finonoGeo(), defaultTheme)).toBe('none');
+    expect(clusterGeoLooks(finonoGeo(), scaleClassTheme(defaultTheme, 1)).back).toBe('none');
   });
 
   it('still maps a transparent global background to the literal fill="none" (G2 N59)', () => {
@@ -289,7 +290,7 @@ describe('namespaceFill — inline package colour (A3 M3, garumi-63-vuze973)', (
       ...defaultTheme,
       colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, packageBackground: '#00000000' } },
     };
-    expect(namespaceFill(finonoGeo(), theme)).toBe('none');
+    expect(clusterGeoLooks(finonoGeo(), scaleClassTheme(theme, 1)).back).toBe('none');
   });
 
   it('paints the folder outline with it — jar fill="#DDD" where this port emitted "none"', () => {
@@ -364,7 +365,7 @@ describe('renderEmptyPackageIcon — flat skinparam packageBorderColor routes to
   });
 });
 
-describe('renderNamespaceFolder/Rect/namespaceFill — cluster defaults unaffected by CDD T18b', () => {
+describe('renderNamespaceFolder/Rect and the fill — cluster defaults unaffected by CDD T18b', () => {
   it('renderNamespaceFolder keeps the cluster stroke default #000000 when packageBorder is unset', () => {
     const svg = renderNamespaceFolder(finonoGeo(), scaleClassTheme(defaultTheme, 1));
     expect(svg).toContain('stroke="#000"');
@@ -375,7 +376,7 @@ describe('renderNamespaceFolder/Rect/namespaceFill — cluster defaults unaffect
     expect(svg).toContain('stroke="#000"');
   });
 
-  it('namespaceFill keeps the cluster fill default "none" when packageBackground is unset', () => {
-    expect(namespaceFill(finonoGeo(), defaultTheme)).toBe('none');
+  it('keeps the cluster fill default "none" when packageBackground is unset', () => {
+    expect(clusterGeoLooks(finonoGeo(), scaleClassTheme(defaultTheme, 1)).back).toBe('none');
   });
 });

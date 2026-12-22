@@ -1,0 +1,5 @@
+@startuml
+skinparam classRoundCorner 20
+skinparam roundCorner 0
+class A
+@enduml

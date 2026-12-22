@@ -39,7 +39,7 @@ import { driverTextPlacement } from '../../core/svg-text-font.js';
  * convention. Guarded off a raw `\t`: a tab-bearing atom is handled ENTIRELY by
  * {@link resolveTabbedTextRuns} (this is called per SPLIT token there, each
  * tab-free by construction) or by `class-object-member-creole.ts#
- * buildObjectMemberRow`'s own tab-size-aware re-tokenizing pass, which a
+ * buildObjectMemberRows`'s own tab-size-aware re-tokenizing pass, which a
  * `renderText` computed on the whole blob would leak into
  * (`object/nufoju-44-dabi767`).
  *

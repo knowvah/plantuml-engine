@@ -157,8 +157,8 @@ describe("T11 — xitobu-41-lame230's <style> package {} cascade", () => {
     // Upstream style signature for a class-diagram PACKAGE group:
     // {root, element, classDiagram, package_, group} —
     // svek/Cluster.java:293 (getDefaultStyleDefinition). No dedicated
-    // package/namespace branch exists in style-cascade-class.ts; the
-    // GENERIC subset-match lookup (resolveStyleCascade) already resolves
+    // package/namespace branch is needed; the GENERIC subset-match lookup
+    // (`style-map-element.ts`, `resolveStyleCascade`) already resolves
     // it correctly with no code change — see .agent-notes/cdd-T11.md.
     const raw = 'package {\n  BackGroundColor palegreen\n  LineThickness 2\n  LineColor red\n}';
     const styleMap = parseStyleBlock(raw);

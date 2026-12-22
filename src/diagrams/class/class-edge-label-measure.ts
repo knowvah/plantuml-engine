@@ -10,6 +10,7 @@
  * file's own `wrapPlainTextLine` -> `class-edge-label-lines.ts` move.
  */
 import type { StringMeasurer } from '../../core/measurer.js';
+import { atomTextLineHeight } from './class-stereotype-layout.js';
 import type { LabelAttrs } from './class-layout-edge-labels.js';
 import { applyVisibilityIcon, applyGuillemet, stripCreoleMarkup, resolveLineFont } from '../../core/edge-label-box.js';
 import { resolveTextEscapes } from '../../core/text-escapes.js';
@@ -126,8 +127,8 @@ function measureMultiLineLabel(
     return { label, labelWidth: box.width, labelHeight: box.height };
   }
   const rows = wrappedLabelRows(lines, font, maxWidth, measurer);
-  const lineHeight = measurer.measure(rows[0]?.atoms.join('') ?? '', font).height;
-  return { label, labelWidth: Math.max(...rows.map((r) => r.width)), labelHeight: lineHeight * rows.length };
+  const labelHeight = atomTextLineHeight(font.size) * rows.length;
+  return { label, labelWidth: Math.max(...rows.map((r) => r.width)), labelHeight };
 }
 
 /** {@link computeMeasuredLabelAttrs}' optional inputs. */
@@ -138,7 +139,7 @@ export interface MeasuredLabelOptions {
    *  own `noteCtx?.sprites` -- see {@link resolveLoneSpriteLabel}. */
   readonly sprites?: SpriteRegistry | undefined;
   /** cdd7 T2b: the label wrap width (`theme.maxMessageSize`, `SvekEdge.java
-   *  :290-294`); absent/0 = no wrap. Multi-line labels only. */
+   *  :290-294`); absent/0 = no wrap. A label with a visibility icon or a magic arrow keeps one line. */
   readonly maxWidth?: number | undefined;
   /** cogr T3a: `Relationship.labelVerbatim` -- skip the magic-arrow token read. */
   readonly labelVerbatim?: boolean | undefined;
@@ -177,7 +178,8 @@ export function computeMeasuredLabelAttrs(
     // the BASE `font`, matching `addMagicArrow`'s own font argument
     // (`SvekEdge.java:304`); see the comment on `font.size` below.
     const resolved = resolveMagicArrowText(magic.text, font);
-    const m = resolved !== undefined ? measurer.measure(resolved.text, resolved.font) : { width: 0, height: 0 };
+    const textWidth = resolved === undefined ? 0 : measurer.measure(resolved.text, resolved.font).width;
+    const textHeight = resolved === undefined ? 0 : atomTextLineHeight(resolved.font.size);
     // `TextBlockArrow2.calculateDimension` (`klimt/shape/TextBlockArrow2
     // .java:57,87`) returns `(size, size)` where `size` is the SAME font
     // passed to `addMagicArrow` (`SvekEdge.java:304`) -- `font.size` here,
@@ -188,9 +190,9 @@ export function computeMeasuredLabelAttrs(
     // maxes height (`XDimension2D.java:108-112`). A bare token's
     // `marginLabel` skip lives in `class-layout-edge-labels.ts
     // #withLabelMargin`, not here.
-    return { label, labelWidth: font.size + m.width, labelHeight: Math.max(font.size, m.height) };
+    return { label, labelWidth: font.size + textWidth, labelHeight: Math.max(font.size, textHeight) };
   }
-  return computeSingleLinePlainLabelAttrs(label, font, measurer, opts.classAttributeIconSize, opts.sprites);
+  return computeSingleLinePlainLabelAttrs(label, font, measurer, opts);
 }
 
 /** {@link computeMeasuredLabelAttrs}'s trailing single-line, non-magic-arrow
@@ -200,10 +202,10 @@ function computeSingleLinePlainLabelAttrs(
   label: string,
   font: { family: string; size: number },
   measurer: StringMeasurer,
-  classAttributeIconSize: number | undefined,
-  sprites: SpriteRegistry | undefined,
+  opts: MeasuredLabelOptions,
 ): LabelAttrs {
-  const vis = applyVisibilityIcon(label, classAttributeIconSize);
+  const { sprites, maxWidth = 0 } = opts;
+  const vis = applyVisibilityIcon(label, opts.classAttributeIconSize);
   // kexaba-26-kobu577: a label that is PURELY one `<$sprite>` atom sizes to
   // the resolved sprite's own declared box (`resolveLoneSpriteLabel`'s own
   // doc comment) -- checked BEFORE the guillemet/strip text path below,
@@ -216,6 +218,8 @@ function computeSingleLinePlainLabelAttrs(
   // (`class-edge-label-sprite-runs.ts`), the sprite its own atom.
   const mixed = vis.iconWidth === 0 ? resolveSpriteLabelRuns(vis.text, font, measurer, sprites) : undefined;
   if (mixed !== undefined) return { label, labelWidth: mixed.width, labelHeight: mixed.height };
+  // `create0` wraps a single line too (`SvekEdge.java:289-300`).
+  if (maxWidth > 0 && vis.iconWidth === 0) return measureMultiLineLabel(label, [vis.text], font, measurer, maxWidth);
   // M4 cause C: `<<x>>` -> `«x»` BEFORE measuring (`core/edge-label-box.ts
   // #applyGuillemet`, `Guillemet.java:78-88`) -- runs AFTER the visibility
   // strip, mirroring `Display.manageGuillemet`'s per-line order
@@ -226,7 +230,11 @@ function computeSingleLinePlainLabelAttrs(
   // (which already stripped; this single-line arm never did). Escape decode
   // runs LAST (`AtomText.java:120-133`) -- `nagega-30-poso418`.
   const m = measurer.measure(resolveTextEscapes(stripCreoleMarkup(applyGuillemet(vis.text))), font);
-  return { label, labelWidth: m.width + vis.iconWidth, labelHeight: Math.max(m.height, vis.iconHeight) };
+  return {
+    label,
+    labelWidth: m.width + vis.iconWidth,
+    labelHeight: Math.max(atomTextLineHeight(font.size), vis.iconHeight),
+  };
 }
 
 /**

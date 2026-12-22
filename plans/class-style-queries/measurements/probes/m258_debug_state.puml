@@ -1,0 +1,5 @@
+@startuml
+skin debug
+[*] --> S1
+S1 --> [*]
+@enduml

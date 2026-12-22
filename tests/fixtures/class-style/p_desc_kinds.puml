@@ -1,0 +1,16 @@
+@startuml
+allowmixing
+<style>
+actor { LineColor red; FontSize 18; FontColor blue }
+usecase { BackGroundColor #ffeecc; LineThickness 2; FontName Courier }
+component { RoundCorner 12; FontStyle bold }
+</style>
+class K
+actor/ Biz
+usecase/ Uc
+actor Plain
+component Comp
+usecase "a wider use case" as Two
+K --> Uc
+Biz --> Two
+@enduml

@@ -27,8 +27,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/TextBlockMarged.java:99-102 (getPorts -- translateY(top))
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/TextBlockLineBefore.java:102-106 (getPorts -- pass-through)
  */
-import type { Member } from './ast.js';
-import type { MemberRowBuild } from './class-member-creole.js';
+import type { FlatMemberRows } from './class-member-rows.js';
 import type { DotInputPortRow } from '../../core/graph-layout.types.js';
 import { Ports } from '../../core/svek/Ports.js';
 import { MethodsOrFieldsArea } from '../../core/cucadiagram/MethodsOrFieldsArea.js';
@@ -67,19 +66,18 @@ export interface EnhancedPortMemberInput {
  * embedded blocks from `this.members` before `getPorts` ever runs, java:
  * 109-123).
  */
-export function buildPortMembers(
-  members: readonly Member[],
-  texts: readonly string[],
-  builds: readonly MemberRowBuild[],
-  startTop: number,
-): readonly EnhancedPortMemberInput[] {
+export function buildPortMembers(flat: FlatMemberRows, startTop: number): readonly EnhancedPortMemberInput[] {
+  const out: { text: string; top: number; height: number }[] = [];
   let top = startTop;
-  return members.map((_m, i) => {
-    const height = builds[i]!.height;
-    const row: EnhancedPortMemberInput = { text: texts[i]!, top, height };
+  flat.members.forEach((member, i) => {
+    const height = flat.builds[i]!.height;
+    const last = out[out.length - 1];
+    // A wrapped member is one `TextBlock`: its lines share one port band.
+    if (last !== undefined && flat.members[i - 1] === member) last.height += height;
+    else out.push({ text: flat.memberTexts[i]!, top, height });
     top += height;
-    return row;
   });
+  return out;
 }
 
 /** Same shift as `class-body-enhanced-layout.ts#translateRows`/

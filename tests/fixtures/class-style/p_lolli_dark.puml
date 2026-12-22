@@ -1,0 +1,16 @@
+@startuml
+skinparam mode dark
+<style>
+circle {
+ BackGroundColor #?red:green
+}
+</style>
+class A
+A -() L
+class C
+A -- C
+(A, C) .. D
+<> X
+A -- X
+diamond dd
+@enduml

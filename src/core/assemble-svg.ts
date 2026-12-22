@@ -174,17 +174,27 @@ function diagramBorderRect(fragment: RenderFragment): string {
  * (`class/renderer-document.ts#beginClassDocument`), sized to the final canvas
  * untruncated, as before.
  */
-function finalizeClassBody(fragment: RenderFragment): string {
+function finalizeClassBody(fragment: RenderFragment, canvas: { width: number; height: number }): string {
   const body = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);
   const border = diagramBorderRect(fragment);
   const withBorder = border === '' ? body : spliceAsFirstChild(body, border);
   const background = backcolorMarkup(
     fragment.documentBackgroundRect,
     fragment.backgroundGradient,
-    fragment.width,
-    fragment.height,
+    canvas.width,
+    canvas.height,
   );
   return background === '' ? withBorder : spliceAsFirstChild(withBorder, background);
+}
+
+/** The canvas is `ensureVisible`'s running maximum: the document's dimension, or a point drawn past it (`RenderFragment
+ *  .drawnMaxX/Y`, `SvgGraphics.java:135-141`). */
+function finalizeClassFragment(fragment: RenderFragment): RenderFragment {
+  const canvas = {
+    width: Math.max(fragment.width, Math.trunc(fragment.drawnMaxX ?? 0)),
+    height: Math.max(fragment.height, Math.trunc(fragment.drawnMaxY ?? 0)),
+  };
+  return { ...fragment, ...canvas, body: finalizeClassBody(fragment, canvas) };
 }
 
 // ---------------------------------------------------------------------------
@@ -329,7 +339,7 @@ function finalizeGenericRootFragment(fragment: RenderFragment): RenderFragment {
 function finalizeShellFragment(fragment: RenderFragment): RenderFragment {
   switch (fragment.diagramType) {
     case DIAGRAM_TYPE_CLASS:
-      return { ...fragment, body: finalizeClassBody(fragment) };
+      return finalizeClassFragment(fragment);
     case DIAGRAM_TYPE_DESCRIPTION:
       return finalizeDescriptionFragment(fragment);
     case DIAGRAM_TYPE_STATE:

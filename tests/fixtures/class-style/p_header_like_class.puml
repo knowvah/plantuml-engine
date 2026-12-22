@@ -1,0 +1,13 @@
+@startuml
+skinparam classHeaderBackgroundColor yellow
+struct S {
+  f
+}
+exception E
+record R
+protocol P
+metaclass M
+dataclass D
+stereotype T
+S --> E
+@enduml

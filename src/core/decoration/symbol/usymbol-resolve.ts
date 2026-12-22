@@ -26,8 +26,6 @@ import {
   fromString,
   packageStyleToUSymbol,
 } from './USymbols.js';
-import type { SName } from '../../style/SName.js';
-import { usymbolSNames } from '../../style/usymbol-snames.js';
 import { resolveDescriptionUSymbol } from '../../svek/image/EntityImageDescription.js';
 import type { USymbol as UpstreamUSymbol } from './USymbol.js';
 import type { USymbol } from '../../descriptive-keywords.js';
@@ -112,18 +110,6 @@ const PACKAGE_STYLE_BY_SETTING: Readonly<Record<PackageStyleSetting, PackageStyl
  *  (`SkinParam.java:820-826`): FOLDER when the skinparam is absent or unknown. */
 export function resolvePackageStyle(theme: Pick<Theme, 'packageStyle'>): PackageStyle {
   return PACKAGE_STYLE_BY_SETTING[theme.packageStyle ?? 'folder'];
-}
-
-/**
- * `symbol.getSNames()` for an `EntityImageDescription` leaf's `USymbol` (`EntityImageDescription.java:111-113,142-147`),
- * shared by the description and class engines (cuts D1): both build the same image whatever the diagram
- * (`GeneralImageBuilder.java:162-180`). Undefined where `USymbols.fromString` has no symbol.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbols.java#fromString
- */
-export function symbolSNames(symbol: USymbol, theme: Theme): readonly SName[] | undefined {
-  const leaf = descriptionLeafUSymbol(symbol, theme);
-  return leaf === undefined ? undefined : usymbolSNames(leaf);
 }
 
 /**

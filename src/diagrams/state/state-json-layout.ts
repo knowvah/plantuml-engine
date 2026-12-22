@@ -35,6 +35,8 @@ export interface JsonLeafLayout {
   readonly nameWidth: number;
   readonly texts: readonly JsonLeafText[];
   readonly rules: readonly JsonLeafRule[];
+  /** `getStyle().getShadowing()` of the json image (`EntityImageJson.java:183-184`); absent for none. */
+  readonly shadowing?: number;
 }
 
 interface Acc {

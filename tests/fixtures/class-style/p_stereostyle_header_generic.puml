@@ -1,0 +1,22 @@
+@startuml
+<style>
+.foo {
+ header {
+  BackGroundColor yellow
+  FontColor blue
+  FontSize 20
+ }
+ generic {
+  BackGroundColor red
+  LineColor green
+ }
+ stereotype {
+  FontColor purple
+ }
+}
+</style>
+class A<T> <<<foo>>> {
+ x
+}
+class B<T>
+@enduml

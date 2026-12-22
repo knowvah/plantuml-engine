@@ -41,11 +41,15 @@ function untouchedDefaultBuilder(): StyleBuilder {
 /** The caller's `RenderOptions.theme`: a named theme or a `Partial<Theme>`. */
 type CallerThemeOption = string | { readonly colors?: { readonly elements?: unknown } } | undefined;
 
+/** The caller's `Partial<Theme>` sets `colors.elements` ({@link CallerTheme.elementsReplaced}). */
+export function replacesElements(option: CallerThemeOption): boolean {
+  return typeof option === 'object' && option.colors?.elements !== undefined;
+}
+
 /** `theme` marked as carrying a caller theme, with its own untouched default builder; unchanged without one. */
 export function withCallerTheme(theme: Theme, option: CallerThemeOption): Theme {
   if (option === undefined) return theme;
-  const elementsReplaced = typeof option === 'object' && option.colors?.elements !== undefined;
-  const caller: CallerTheme = { defaults: untouchedDefaultBuilder(), elementsReplaced };
+  const caller: CallerTheme = { defaults: untouchedDefaultBuilder(), elementsReplaced: replacesElements(option) };
   return { ...theme, [CALLER_THEME_KEY]: caller } as ThemeWithCallerTheme;
 }
 
@@ -54,9 +58,20 @@ export function hasCallerTheme(theme: Theme): boolean {
   return (theme as ThemeWithCallerTheme)[CALLER_THEME_KEY] !== undefined;
 }
 
+/** True when the caller's `Partial<Theme>` set `colors.elements` ({@link CallerTheme.elementsReplaced}). */
+export function hasReplacedElements(theme: Theme): boolean {
+  return (theme as ThemeWithCallerTheme)[CALLER_THEME_KEY]?.elementsReplaced === true;
+}
+
 /** `value` is the untouched default's: the same `Value#toString`, priority included. */
 export function isUntouchedDefault(value: Value | undefined, untouched: Value | undefined): boolean {
   return value?.toString() === untouched?.toString();
+}
+
+/** Whether a caller theme is set and `value` is still the untouched default skin's for `query`. */
+export function isCallerDefault(theme: Theme, query: StyleQuery, pname: PName, value: Value | undefined): boolean {
+  const caller = (theme as ThemeWithCallerTheme)[CALLER_THEME_KEY];
+  return caller !== undefined && isUntouchedDefault(value, caller.defaults.getMergedStyle(query)?.value(pname));
 }
 
 /**

@@ -17,7 +17,8 @@ import type { DotInputGraph, DotInputNode, DotInputEdge } from '../../core/graph
 import { buildNoteGraphParts } from './note-layout.js';
 import { buildClassMagmaEdges } from './class-magma.js';
 import { buildClassUidPlan, classUidPlanInputFromAst } from './renderer-uid.js';
-import { LIKE_CLASS_KINDS, type MeasuredClassifier, type NoteBoxContext } from './class-layout-helpers.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
+import type { MeasuredClassifier, NoteBoxContext } from './class-layout-helpers.js';
 import { packageEndpointAnchors, shieldedClassifierIds } from './class-shield-helpers.js';
 import { computeKals, type Kal } from './class-kal.js';
 import { entityMarginsByEntity } from './class-role-margins.js';
@@ -38,7 +39,6 @@ import { dotEdgeRunsReversed } from './class-dot-edge-order.js';
 export { inNodeMapOrder } from './class-node-map-order.js';
 import { buildDotEdges } from './class-dot-edges.js';
 import { applyClassLinkOrder, creationOrderedDotParts, printGroupsOrderOf } from './class-creation-order.js';
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
 import { assembleDotInputGraph } from './class-dot-graph-assembly.js';
 import { applyClassTogethers } from './class-dot-together.js';
 
@@ -332,24 +332,6 @@ function buildDotNodesAndEdges(
   const groupInheritance = computeGroupInheritance(ast, theme, (id) => uidPlan.classifierUid.get(id));
   const nodeOpts = { classPortShortNames, kals, theme, measurer };
   const dotNodes = buildDotNodes(ast, measuredMap, anchors, groupInheritance.protectedIds, nodeOpts);
-  // D3/D4: resolved arrow-label font (`GraphvizImageBuilder.java:234-235`'s
-  // `labelFont`). No override -> byte-identical to the prior
-  // `{family:theme.fontFamily,size:ARROW_LABEL_FONT_SIZE}` literal (see the
-  // resolver's own doc comment). `weight`/`style` ride the `FontSpec` for
-  // `renderer-edge.ts`'s SVG site (D4, same commit) but widen no type here:
-  // `StringBounderFromWidthTable#calculateDimension` (klimt/drawing/font/
-  // StringBounderFromWidthTable.java:67-79) has no bold/italic branch.
-  const labelFont = resolveArrowLabelFont(theme);
-  // T14/D3: `theme.cardinalityFontFamily`/`cardinalityFontSize` are optional
-  // in the `Theme` TYPE (pre-existing hand-built Theme literals elsewhere
-  // stay valid, `theme.ts:21-22`'s own doc comment), but `defaultTheme`/
-  // `darkTheme` always set concrete values and `theme` here always descends
-  // from one of them via `resolveTheme()`/`applyStyleMap` (`build-theme.ts`
-  // Stage 1/3c) -- `deepMergeTheme`'s `partial[key] ?? base[key]` merge
-  // (`theme.ts:491`) preserves that invariant through every stage. The `!`
-  // below asserts that invariant rather than papering over it with a
-  // fitted fallback literal.
-  const cardinalityFont = { family: theme.cardinalityFontFamily!, size: theme.cardinalityFontSize! };
   // T10: same `theme`/`ast.sprites` pair `buildNoteGraphParts` below already
   // takes for attached/freestanding notes -- sizes a `note on link`-merged
   // label (`rel.linkNote`).
@@ -359,8 +341,6 @@ function buildDotNodesAndEdges(
   // (`ClassDiagram.java:87` adds magma last).
   const dotEdges = [
     ...buildDotEdges(ast, anchors, {
-      font: labelFont,
-      cardinalityFont,
       measurer,
       linetype: theme.linetype,
       noteCtx,
@@ -464,9 +444,8 @@ export function buildDotGraph(
   // edges are built, i.e. BEFORE any node image is sized -- so the boxes
   // are measured here, once, and feed three consumers: the width floor
   // below, the node shield margins (`buildDotNodes`), and `layout.ts`'s
-  // post-layout box placement. The font is the `class.qualified` style's
-  // (`Kal.java:93-99`), which inherits the class font.
-  const kals = computeKals(ast.relationships, { family: theme.fontFamily, size: theme.fontSize }, measurer);
+  // post-layout box placement.
+  const kals = computeKals(ast.relationships, theme, measurer);
   applyKalWidthFloor(kals, ast.classifiers, measuredMap);
   const { dotNodes, dotEdges, sametailByRelIndex, protectedIds } = buildDotNodesAndEdges(
     ast,

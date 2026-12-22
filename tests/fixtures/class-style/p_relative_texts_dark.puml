@@ -1,0 +1,44 @@
+@startuml
+skinparam mode dark
+<style>
+root {
+ BackGroundColor white
+ FontColor #?navy:lime
+}
+class {
+ BackGroundColor #400000
+ header {
+  BackGroundColor #FFEEEE
+ }
+ generic {
+  BackGroundColor #000040
+ }
+}
+object {
+ BackGroundColor #004000
+ header {
+  BackGroundColor #EEFFEE
+ }
+}
+map {
+ BackGroundColor #303030
+}
+</style>
+class G<T> <<s>> {
+  +a : int
+  -- title --
+  b : int
+}
+object O <<s>> {
+  x = 1
+}
+map M {
+  k => v
+}
+package P <<s>> {
+  class Q
+}
+G -- O : lab
+interface I
+I - Q
+@enduml

@@ -6,28 +6,16 @@
 
 import { splinePathD } from '../../core/svg-path-builder.js';
 import type { EdgeGeo } from './layout.js';
-import {} from './renderer-note.js';
-import type {} from './note-layout.js';
-import type { Theme } from '../../core/theme.js';
+import { linkLooks, type LinkLooks } from './class-link-looks.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { escapeComment, fmt } from '../../core/svg-format.js';
 import { scaleDashArrayString } from './class-scale-geo-row.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type {} from '../../core/dispatcher.js';
 import { path, linkWrap } from '../../core/svg.js';
-import {} from '../../core/usymbol-shapes.js';
+import { isTransparentPaint } from '../../core/svek/SvekEdge.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import {} from '../../core/klimt/color/fragment-color-mapper.js';
 import { buildEdgeArrowheads, applyDecorTrim, buildMiddleDecorMarkup } from './renderer-arrowhead.js';
 import type { ContactRect } from './renderer-arrowhead-contact.js';
-import {} from './renderer-uid.js';
-import {} from './class-lollipop.js';
-import {} from './renderer-classifier-box.js';
-import {} from './class-namespace-shape.js';
-import {} from './class-shadow.js';
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
-import { stylePaint, styleFont } from '../../core/style/style-reads.js';
-import { FontStyle } from '../../core/klimt/shape/UText.js';
 import { arrowLabelTextAttrs, magicArrowPolygon, renderEdgeMainLabel } from './renderer-edge-label.js';
 import {
   renderEdgeVisibilityIcon,
@@ -39,7 +27,6 @@ import {
 } from './renderer-edge-extras.js';
 import type { Paint } from '../../core/paint.js';
 import { noGradient } from '../../core/paint.js';
-import { elementGradient } from '../../core/theme-element-resolve.js';
 
 /**
  * G2 N5: `EdgeGeo.points` is a well-formed `1 + 3*n` cubic-bezier spline
@@ -103,107 +90,14 @@ export function uniqLinkId(ids: Set<string>, base: string): string {
 }
 
 /**
- * D3/D4: the main-label `<text>` font attrs, resolved the SAME way
- * `class-dot-graph.ts` resolves the DOT-measurement font
- * (`resolveArrowLabelFont`, D3) so the reserved box and the drawn glyph
- * never disagree (`GraphvizImageBuilder.java:234-235`). Absent any
- * `<style> arrow { ... }` / `skinparam ClassArrowFont*` override this
- * resolves to `{fontSize:13, fontFamily:theme.fontFamily}` -- byte-identical
- * to the pre-T5 hardcoded `CARDINALITY_FONT_SIZE` literal every `label`/
- * `labelLines` `<text>` used before. `font-weight="700"` (the raw numeric
- * jar's deterministic-text SVG emits, never the `"bold"` keyword --
- * `core/svg.ts`'s own `fontWeight` doc comment, corpus-verified 184/184
- * class fixtures) matches `camuna-58-veca254`'s oracle `foo1`/`foo2` labels
- * exactly. Applies ONLY to the main label -- `tailLabel`/`headLabel`
- * (cardinality/quantifier) use their own `CARDINALITY_FONT_SIZE` font,
- * scaled in `renderer-edge-extras.ts#renderEdgeCardinalityLabels` (cdd-B8FU).
- */
-/**
- * B7/M8: the arrow style a link's own `<<tag>>` labels resolve to, or
- * `undefined` when the link carries none / none of them has an
- * arrow-relevant `<style>` declaration.
- *
- * `theme.colors.graph.arrowTagCascade` is precomputed per cleaned tag at
- * Theme-build time (`style-cascade-class.ts#arrowTagCascadeEntry`) because
- * the renderer has no `StyleMap` — only the resolved Theme. Where a link
- * carries several labels, the LAST matching one wins, mirroring
- * `StyleIndex#computeMergedStyle`'s own last-registered-wins merge rather
- * than inventing a specificity rule upstream does not have.
- */
-function resolveArrowTagStyle(
-  tags: readonly string[] | undefined,
-  theme: Theme,
-): { color?: string; thickness?: number } | undefined {
-  const cascade = theme.colors.graph.arrowTagCascade;
-  if (tags === undefined || cascade === undefined) return undefined;
-  for (const tag of tags) {
-    const entry = cascade[tag];
-    if (entry !== undefined) return entry;
-  }
-  return undefined;
-}
-
-/** cdd-T29 R2: `geo.strokeWidth` is ALREADY scaled (`class-scale-geo-
- *  edge.ts`); the `tagStyle?.thickness ?? 1` fallback is not, and needs
- *  the SAME materialization `class-scale-geo-row.ts#scaleRow`'s `row.
- *  fontSize` fallback already gets -- split out for {@link renderEdge}'s NLOC cap. */
-function resolveEdgeStrokeWidth(
-  geo: EdgeGeo,
-  tagStyle: { thickness?: number } | undefined,
-  theme: ScaledTheme,
-): number {
-  // `SvekEdge.java:874-876`: `styleLine.getStroke()` of the style merged over the link's own builder.
-  const styled = geo.arrowStyle?.getStroke().getThickness();
-  return geo.strokeWidth ?? (styled ?? tagStyle?.thickness ?? 1) * theme.scaleK;
-}
-
-/**
- * `getDefaultStyleDefinitionArrow(stereotype).getMergedStyle(link.getStyleBuilder()).getFontConfiguration(...)`
- * (`GraphvizImageBuilder.java:234-236`) for a link whose builder is not the diagram's last (`geo.arrowStyle`): the
- * label's font attributes and colour, scaled as {@link arrowLabelTextAttrs}. `undefined` for every other link.
- */
-function styledLabelFont(
-  geo: EdgeGeo,
-  theme: ScaledTheme,
-): { attrs: ReturnType<typeof arrowLabelTextAttrs>; color: string | null } | undefined {
-  const font = styleFont(geo.arrowStyle);
-  if (font === undefined) return undefined;
-  const bold = font.styles.has(FontStyle.BOLD);
-  const italic = font.styles.has(FontStyle.ITALIC);
-  return {
-    attrs: {
-      fontSize: font.size * theme.scaleK,
-      fontFamily: font.family,
-      ...(bold ? { fontWeight: '700' as const } : {}),
-      ...(italic ? { fontStyle: 'italic' as const } : {}),
-    },
-    color: font.color,
-  };
-}
-
-/**
  * G2 N31: the extremity's own stroke color must match the connecting
  * path's -- `geo.colorOverride` (`-[#color]->`, N26) was only ever
  * applied to the `<path>` itself; resolved ONCE here so both the path
  * AND `buildEdgeArrowheads` draw the SAME color, matching `SvekEdge.ts
  * #drawU`'s single `this.input.color` field feeding both `lined.draw
  * (this.dotPath)` and `drawExtremity`.
- * G2 N36: `theme.colors.graph.classCascadeArrowColor` -- the `<style>
- * classDiagram { LineColor }`/`root { LineColor }`/nested `classDiagram
- * { arrow { LineColor } } }` ancestor cascade (`SvekEdge.java:819`'s
- * `{root,element,classDiagram,arrow}` style signature, jar-verified
- * `bikuka-40-pezi068`/`rakici-44-tivo701`) -- sits BELOW the per-edge
- * `-[#color]->` bracket override, ABOVE the cross-diagram-type
- * `theme.colors.arrow` default (never overwritten directly -- this Theme
- * shape is shared with description/other diagram types).
- * B7/M8: a link's own `<<tag>>` resolves against the ARROW signature with
- * the tag as its stereotype label (`SvekEdge.java:817-822` ->
- * `StyleQuery#withStereotype`'s per-label fan-out), and both the
- * colour and the thickness come off that ONE merged style
- * (`SvekEdge.java:874-876`). It sits BELOW an explicit `-[#color]->`
- * bracket override and ABOVE the diagram-wide arrow cascade -- the same
- * order the bracket/cascade/default chain below already uses. First tag
- * wins (a priority tie keeps the earlier label, DarkString.java:50-57).
+ * Below it, the line and the decors take the link's own merged style (`geo.looks`): the line colour, and the head colour
+ * the decors are outlined with (`Rainbow.java:82-93`, `SvekEdge.java:869-890`).
  *
  * Split out of {@link renderEdge} (cdd3-T33, NLOC cap -- adding
  * `contactRects` threading pushed it over) -- pure extraction, no
@@ -211,20 +105,16 @@ function styledLabelFont(
  */
 function resolveStrokeAndArrowheads(
   geo: EdgeGeo,
+  looks: LinkLooks,
   theme: ScaledTheme,
   contactRects: ReadonlyMap<string, ContactRect> | undefined,
 ): { strokeColor: Paint; edgeStrokeWidth: number; arrowheads: ReturnType<typeof buildEdgeArrowheads> } {
-  const tagStyle = resolveArrowTagStyle(geo.stereotypeTags, theme);
-  const strokeColor =
-    geo.colorOverride !== undefined
-      ? resolveColorToSvgHex(geo.colorOverride)
-      : (stylePaint(geo.arrowStyle, 'LineColor') ??
-        tagStyle?.color ??
-        elementGradient(theme, 'arrow', 'border') ??
-        theme.colors.graph.classCascadeArrowColor ??
-        theme.colors.arrow);
-  const edgeStrokeWidth = resolveEdgeStrokeWidth(geo, tagStyle, theme);
+  const own = geo.colorOverride === undefined ? undefined : resolveColorToSvgHex(geo.colorOverride);
+  const strokeColor = own ?? looks.color;
+  // `geo.strokeWidth` is already scaled (`class-scale-geo-edge.ts`).
+  const edgeStrokeWidth = geo.strokeWidth ?? looks.stroke.getThickness() * theme.scaleK;
   const arrowheads = buildEdgeArrowheads(geo, strokeColor, theme.colors.background, {
+    headColor: own ?? looks.headColor,
     resolvedStrokeWidth: edgeStrokeWidth,
     k: theme.scaleK,
     contactRects, // cdd3-T33 (C-11)
@@ -262,8 +152,9 @@ function buildEdgePathMarkup(
   theme: ScaledTheme,
   style: EdgePathStyle,
 ): { body: string; extraDefs: string } {
-  if (d === '') return { body: '', extraDefs: '' };
   const { strokeColor, edgeStrokeWidth, linkId } = style;
+  // `DriverDotPathSvg.java:46`: a transparent line writes no path.
+  if (d === '' || isTransparentPaint(strokeColor)) return { body: '', extraDefs: '' };
   // cdd7-T1a (D3): a gradient stroke is drawn through the klimt
   // `DriverDotPathSvg` path, which owns `createSvgGradient` -- see
   // {@link renderEdgeDotPath}. A flat colour keeps the byte-identical
@@ -361,6 +252,7 @@ export function renderEdge(
   // `ClassDiagramAST.layoutEngine === 'smetana'` (`class-geo-types.ts`'s
   // doc comment).
   const smetana = geo.smetana === true;
+  const looks = geo.looks ?? linkLooks(geo, theme);
   const parts: string[] = [];
   // G2 N28: arrowheads must be resolved BEFORE the path is built -- the
   // connecting `<path>` is shortened by each decor's own trim delta
@@ -369,7 +261,7 @@ export function renderEdge(
   // BEFORE `lined.draw(this.dotPath)` -- `SvekEdge.ts:178-200,279`).
   // See {@link resolveStrokeAndArrowheads}'s own doc comment for the
   // colour/thickness cascade (G2 N31/N36, B7/M8) this hoists.
-  const { strokeColor, edgeStrokeWidth, arrowheads } = resolveStrokeAndArrowheads(geo, theme, contactRects);
+  const { strokeColor, edgeStrokeWidth, arrowheads } = resolveStrokeAndArrowheads(geo, looks, theme, contactRects);
   const trimmedPoints = applyDecorTrim(geo.points, arrowheads.tailTrim, arrowheads.headTrim);
   const d = buildPathData(trimmedPoints);
   // G2 N9 / T3c D8: a smetana edge never reserves an id-collision slot --
@@ -399,14 +291,8 @@ export function renderEdge(
   // paints first).
   const visibilityIconMarkup = renderEdgeVisibilityIcon(geo, theme);
   if (visibilityIconMarkup !== '') parts.push(visibilityIconMarkup);
-  // T3: `labelColor` feeds the whole-label glyph and {@link renderEdgeMainLabel}'s
-  // fills (`arrow-label-font.ts` D2/D5; cardinality resolves its own, T11).
-  // cdd3-T10 (S-4t): `font.mute(link.getColors())` (`SvekEdge.java:260-262`).
-  const styledFont = styledLabelFont(geo, theme);
-  const labelColor =
-    geo.labelTextColor !== undefined
-      ? resolveColorToSvgHex(geo.labelTextColor)
-      : (styledFont?.color ?? resolveArrowLabelFont(theme).color);
+  // `font.mute(link.getColors())` (`SvekEdge.java:260-262`): the label's glyphs and text.
+  const labelColor = geo.labelTextColor !== undefined ? resolveColorToSvgHex(geo.labelTextColor) : looks.label.color;
   // G2 item 44: the whole-label magic-arrow glyph -- see {@link
   // magicArrowPolygon}. Drawn before the label text (`mergeLR(arrow,
   // label)`, `SvekEdge.java:284,304`) -- part of the SAME `labelOnly`
@@ -417,7 +303,7 @@ export function renderEdge(
     const glyph = magicArrowPolygon(geo.arrowGlyph.points, labelColor);
     if (glyph !== undefined) labelParts.push(glyph);
   }
-  const labelFontAttrs = styledFont?.attrs ?? arrowLabelTextAttrs(theme);
+  const labelFontAttrs = arrowLabelTextAttrs(looks.label, theme.scaleK);
   labelParts.push(...renderEdgeMainLabel(geo, labelFontAttrs, labelColor, measurer));
   // cdd-T7/cdd2-T19c (A2a/M5): `note on link`'s body, ordered against the
   // label per `SvekEdge.java:318-325`'s `mergeLR`/`mergeTB` operand order:
@@ -433,7 +319,7 @@ export function renderEdge(
   } else {
     parts.push(...labelParts, noteBoxResult.body);
   }
-  parts.push(...renderEdgeCardinalityLabels(geo, theme, measurer));
+  parts.push(...renderEdgeCardinalityLabels(geo, looks.cardinality, theme, measurer));
   // cdd-T7 (A5/M4, A2a/M6): the `-0)-` family's mid-link decoration --
   // `SvekEdge.java:982-988` draws it AFTER the tail/head cardinality text,
   // over the TRIMMED point list (the same `dotPath` object the earlier

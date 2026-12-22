@@ -29,13 +29,14 @@ import { spriteHrefOver } from '../../core/klimt/sprite/sprite-tint.js';
 import type { ClassifierGeo } from './layout.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
 import { classifierFill } from './renderer-classifier-colors.js';
-import { CLASS_HEADER_SPLIT_KINDS, resolveClassHeaderFill } from './renderer-classifier-header-split.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
+import { resolveClassHeaderFill } from './renderer-classifier-header-split.js';
 
 /** The back a row of `geo` is drawn on: the body fill, or for the header
  *  the differing header fill (`EntityImageClass.java:213,222,230,238`). */
 export function classifierRowBack(geo: ClassifierGeo, theme: Theme, isHeader: boolean): Paint {
   const body = classifierFill(geo, theme);
-  if (!isHeader || !CLASS_HEADER_SPLIT_KINDS.has(geo.kind)) return body;
+  if (!isHeader || !LIKE_CLASS_KINDS.has(geo.kind)) return body;
   return resolveClassHeaderFill(geo, body, theme) ?? body;
 }
 

@@ -29,6 +29,7 @@ import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { ClassGeometry } from '../../../src/diagrams/class/layout.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
+import { annotateStyles } from '../../../src/diagrams/class/class-style-annotate.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { renderClass } from '../../../src/diagrams/class/renderer.js';
 import { isEmpty } from '../../../src/core/annotations/index.js';
@@ -38,6 +39,7 @@ import { assembleSvg, loadElk, renderSync, type ElkBackend } from '../../../src/
 import { inheritingRenderFn } from '../../../src/core/nested-previous.js';
 import { registerNestedDiagramRenderers } from '../../../src/diagrams/class/class-nested-diagram-renderer.js';
 import { seedOf } from '../../../src/core/klimt/drawing/svg/svg-seed.js';
+import { umlSourceOfBlock } from '../../../src/core/uml-source-of-block.js';
 import { seedOfUmlSource } from '../../../src/core/assemble-svg.js';
 
 /**
@@ -104,7 +106,8 @@ export function layoutFixtureClass(
   // order skinparam/`<style>` interleaving, root/document routing) moved
   // into it.
   const { theme, styleMap } = buildTheme(preprocessed, undefined, 'class');
-  const block = { ...first.source, rawStyles: preprocessed.styles, stylePositions: preprocessed.stylePositions };
+  // csq T15: production's own source, `styleSource` included -- the parse builds the styles every element reads from it.
+  const block = umlSourceOfBlock(first);
   // cdd4-T4 (bidusa-22-jutu505): mirrors `classPlugin.parse(block, options)`
   // (`src/diagrams/class/index.ts:47-51`) -- `parseClass` was called with NO
   // options at all here, so `ParseOptions.assetStore` never reached it and a
@@ -114,6 +117,8 @@ export function layoutFixtureClass(
   // G2 N28: page-1-only view -- see this function's own doc comment.
   const { pages: _pages, ...firstPageAst } = fullAst;
   const spritesField = firstPageAst.sprites !== undefined ? { sprites: firstPageAst.sprites } : {};
+  // csq T15: the merged styles every element reads, as `classPlugin.layoutSync` attaches them ahead of the layout.
+  annotateStyles(firstPageAst, theme, undefined);
   const geo = { ...layoutClass(firstPageAst, theme, measurer), measurer, ...spritesField };
   return { geo, theme, styleMap, annotations: firstPageAst.annotations };
 }
@@ -139,13 +144,7 @@ export function renderFixtureClass(markup: string, measurer: StringMeasurer, opt
   // `<linearGradient>`/`@id` than production and the jar --
   // `assemble-svg.ts:534-539`'s own doc comment already names this exact
   // fixture as the one case cdd3-T27 missed when it fixed `renderSync`.
-  const seed = first.ok
-    ? seedOfUmlSource({
-        lines: first.source.lines,
-        rawSourceLines: first.rawSource.map((s) => s.getString()),
-        seedSourceLines: first.seedSource,
-      })
-    : seedOf(markup);
+  const seed = first.ok ? seedOfUmlSource(umlSourceOfBlock(first)) : seedOf(markup);
   // SI14 T3/T4: mirrors `class/index.ts#classPlugin.layoutSync`'s own
   // post-layout `measurer`/`sprites` passthrough exactly -- `layoutClass`
   // itself does not set either field (T3's `SyncPlugin.render(geo, theme)`

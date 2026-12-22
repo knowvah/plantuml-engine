@@ -54,7 +54,7 @@ import type { LinkDecorName } from './extremity/link-decor.js';
  */
 
 /** `HColor#isTransparent` over the spellings a `Paint` can hold (`HColorSet.java:82-83`). */
-function isTransparentPaint(paint: HColorOrPaint): boolean {
+export function isTransparentPaint(paint: HColorOrPaint): boolean {
   if (paint instanceof HColorSimple) return paint.isTransparent();
   if (typeof paint !== 'string') return false;
   const lower = paint.toLowerCase();

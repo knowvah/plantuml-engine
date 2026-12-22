@@ -18,9 +18,8 @@
  * margin-5,2 text-cell measurement `TextBlockCucaJSon#getTextBlock` uses (the
  * exact same 5,2 margin `TextBlockMap` uses for its own key/value cells —
  * coincidentally equal upstream literals, kept as this file's own named
- * constants rather than imported from class-object-map-sizing.ts, mirroring
- * that file's own MAP_NAME_MARGIN/OBJECT_NAME_PADDING precedent for two
- * independently-defined-but-equal upstream literals); a nested object/array
+ * constants rather than imported from class-object-map-sizing.ts, each
+ * being defined on its own upstream); a nested object/array
  * value recurses into its own sub-table instead of a single text cell.
  *
  * G3/O1 (data-row baseline+textLength): unlike `map`, EVERY entry cell here
@@ -72,19 +71,19 @@ import {
   baselineOffsetFor,
   measureNameBlock,
   nameRowCountFields,
-  stereoInkField,
+  marginedNameDim,
+  FIXED_NAME_MARGIN,
 } from './class-object-map-sizing.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
 import { buildMemberAtoms, memberBaseFont, resolveMemberAtoms, resolveOneAtom } from './class-member-creole.js';
-import { floorAtMinimumWidth } from './class-object-map-sizing.js';
+import { floorAtMinimumWidth, cellWrapWidth } from './class-object-map-sizing.js';
+import { headerInkField } from './class-object-header-ink.js';
 import { getSplitted } from '../../core/klimt/creole/Fission.js';
-import { resolveElementMaximumWidth } from '../../core/theme-element-resolve.js';
 import {
   JSON_CELL_MARGIN_X,
   JSON_CELL_MARGIN_Y,
   JSON_EMPTY_HEIGHT_FALLBACK,
-  JSON_NAME_MARGIN,
   JSON_X_MARGIN_CIRCLE,
 } from '../../core/svek/image/EntityImageJson.js';
 
@@ -351,7 +350,7 @@ function jsonCellContext(
   bodyFont: ObjectKindFont,
   measurer: StringMeasurer,
 ): JsonCellContext {
-  const maxWidth = classifier.objectStyle?.box.maximumWidth ?? resolveElementMaximumWidth(theme, 'json') ?? 0;
+  const maxWidth = cellWrapWidth(classifier, 'json', theme);
   return { font: memberBaseFont(bodyFont, {}), measurer, maxWidth };
 }
 
@@ -367,14 +366,11 @@ export function measureJsonClassifier(
   measurer: StringMeasurer,
 ): MeasuredClassifier {
   const tags = resolveStyleStereotypeTags(classifier);
-  const bodyFont = resolveObjectBodyFont(theme, 'json', tags, classifier.objectStyle);
+  const bodyFont = resolveObjectBodyFont(theme, 'json', tags, classifier.objectStyles);
   const fontSpec = { family: bodyFont.family, size: bodyFont.size };
-  const nameFont = resolveHeaderFontOverride(theme, 'json', tags, classifier.objectStyle);
+  const nameFont = resolveHeaderFontOverride(theme, 'json', tags, classifier.objectStyles);
   const nameBlock = measureNameBlock(classifier.display, headerFontSpec(theme, nameFont), measurer);
-  const nameDim: Dim = {
-    width: nameBlock.width + JSON_NAME_MARGIN * 2,
-    height: nameBlock.height + JSON_NAME_MARGIN * 2,
-  };
+  const nameDim = marginedNameDim(nameBlock, FIXED_NAME_MARGIN);
   const stereoDim = measureStereo(classifier, theme, measurer);
   const title = titleDimension(nameDim, stereoDim);
 
@@ -392,14 +388,14 @@ export function measureJsonClassifier(
     Math.max(dimNode.width, title.width + JSON_X_MARGIN_CIRCLE * 2),
     theme,
     'json',
-    classifier.objectStyle?.box.minimumWidth,
+    classifier.objectStyles,
   );
   const height = title.height + fieldsHeight;
 
   const headerGeo = headerRows(classifier, theme, measurer, {
     nameFont,
     boxWidth: width,
-    namePadding: JSON_NAME_MARGIN,
+    nameMargin: FIXED_NAME_MARGIN,
   });
   const baselineOffset = baselineOffsetFor(fontSpec, measurer);
   // `EntityImageJson#drawU` seeds the ROOT block's own `jsonTotalWidth` with
@@ -426,7 +422,7 @@ export function measureJsonClassifier(
     dividerYs,
     jsonBody,
     titleHeight: title.height,
-    ...stereoInkField(classifier, theme, measurer),
+    ...headerInkField(classifier, theme, measurer, { rows: headerGeo, nameFont }),
     ...headerRowCountField,
     ...nameRowCountFields(headerGeo.length, nameBlock.lines.length),
   };

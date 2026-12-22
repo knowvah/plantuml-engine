@@ -46,7 +46,7 @@ export function resolveRelationshipLabel(
   const stereotypeTags = (m[11] ?? '')
     .replace(/^<</u, '')
     .replace(/>>$/u, '')
-    .split(',')
+    .split(/>>\s*<<|,/u)
     .map((t) => cleanStereotypeToken(t.trim()))
     .filter((t) => t.length > 0);
   let label = m[12]?.trim();

@@ -17,7 +17,7 @@ import type {
 } from './class-body-enhanced-layout.js';
 import type { EnhancedPortMemberInput } from './class-body-enhanced-ports.js';
 import type { TreeConnector } from './class-body-tree.js';
-import { scaleRow, scaleDashArrayString } from './class-scale-geo-row.js';
+import { scaleAtom, scaleRow, scaleDashArrayString } from './class-scale-geo-row.js';
 import { scaleLineTable } from './class-scale-geo-note.js';
 
 function scalePortMember(p: EnhancedPortMemberInput, k: number): EnhancedPortMemberInput {
@@ -55,7 +55,16 @@ function scaleDividerPart(part: EnhancedDividerPart, k: number): EnhancedDivider
     strokeWidth: part.strokeWidth === undefined ? undefined : part.strokeWidth * k,
     ...(part.strokeDasharray !== undefined ? { strokeDasharray: scaleDashArrayString(part.strokeDasharray, k) } : {}),
     ...(part.title !== undefined
-      ? { title: { ...part.title, x: part.title.x * k, y: part.title.y * k, width: part.title.width * k } }
+      ? {
+          title: {
+            ...part.title,
+            x: part.title.x * k,
+            y: part.title.y * k,
+            width: part.title.width * k,
+            atoms: part.title.atoms.map((atom) => scaleAtom(atom, k)),
+            fontSize: part.title.fontSize * k,
+          },
+        }
       : {}),
   };
 }

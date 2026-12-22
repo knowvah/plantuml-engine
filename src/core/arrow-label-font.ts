@@ -4,7 +4,7 @@
  * .getFontConfiguration(...)`), upstream's `labelFont` argument to
  * `SvekEdge`'s constructor. This is the ONE reader of
  * `theme.colors.graph.arrowFontFamily`/`arrowFontSize`/`arrowFontStyle`/
- * `arrowFontColor` (`style-cascade-class.ts#computeArrowFontOverride`, and
+ * `arrowFontColor` (`style-map-arrow-font.ts#computeArrowFontOverride`, and
  * `skinparam-key-handlers.ts`'s `arrowfont*` handlers) and, through
  * {@link resolveCardinalityFontColor}, of `theme.cardinalityFontColor`.
  *
@@ -37,7 +37,7 @@ export type ArrowLabelFont = FontSpec & { readonly color: string };
  * the SAME substring-match convention `skinparam-key-handlers.ts
  * #parseFontStyleFlags` already uses for `classFontStyle`/
  * `classAttributeFontStyle`, applied here to the raw `arrowFontStyle`
- * cascade value (`style-cascade-class.ts#computeArrowFontOverride` and the
+ * cascade value (`style-map-arrow-font.ts#computeArrowFontOverride` and the
  * `arrowfontstyle` skinparam handler both thread it through UNPARSED for
  * exactly this one caller).
  */
@@ -98,7 +98,7 @@ export function resolveCardinalityFontColor(theme: Theme): string {
  * inherits `arrow`'s FontSize 13/SansSerif exactly); `weight`/`style` fall
  * through to the arrow label's own bold/italic ONLY when `cardinality`
  * declares no FontStyle of its own (`theme.cardinalityFontStyle` is
- * `undefined` in that case -- `style-cascade-class-arrow-font.ts
+ * `undefined` in that case -- `style-map-arrow-font.ts
  * #computeCardinalityFontOverride`'s own doc comment). jar-verified
  * `camuna-58-veca254`/`nafiki-56-jixu680`: `arrow { cardinality { FontColor
  * red; FontSize 10; FontStyle italic } }` draws every cardinality `<text>`

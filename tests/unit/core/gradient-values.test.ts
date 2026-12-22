@@ -15,7 +15,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { isTransparentColor, parseColor, type Gradient } from '../../../src/core/paint.js';
 import { preprocess } from '../../../src/core/preprocessor.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
-import { cascadeFontColorHex, cascadeHex } from '../../../src/core/style-cascade-class.js';
+import { cascadeFontColorHex, cascadeHex } from '../../../src/core/style-map-cascade-color.js';
 import {
   CLASS_GENERIC_BUCKET,
   CLASS_QUALIFIED_BUCKET,

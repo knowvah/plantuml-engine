@@ -7,10 +7,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildTheme } from '../../../src/core/build-theme.js';
 import type { DiagramType } from '../../../src/core/block-extractor.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { preprocess } from '../../../src/core/preprocessor.js';
 import { activityBoxStyleAtOf } from '../../../src/core/activity-box-style.js';
 import { noteRoundCornerOf } from '../../../src/core/note-style-facts.js';
 import { supersededCascadeFields } from '../../../src/core/skinparam-supersedes-cascade.js';
+import { renderSync } from '../../../src/index.js';
 import { opaleRoundedCorner } from '../../../src/core/svek/image/opale-rounded-path.js';
 
 const NOTE_FONT_SIZE = 12;
@@ -21,6 +23,12 @@ function themeOf(body: string, type: DiagramType) {
 
 function themeWithLate(style: string, late: string, type: DiagramType) {
   return buildTheme(preprocess(`@startuml\n<style>\n${style}\n</style>\n${late}\n@enduml\n`), undefined, type).theme;
+}
+
+/** The `font-size` of a class's name under `declarations`. */
+function nameFontSizeOf(declarations: string): string | undefined {
+  const svg = renderSync(`@startuml\n${declarations}class Foo\n@enduml\n`, { measurer: new DeterministicMeasurer() });
+  return /<text [^>]*font-size="(\d+)"[^>]*>Foo</.exec(svg)?.[1];
 }
 
 describe('skinparam after <style>', () => {
@@ -50,16 +58,11 @@ describe('skinparam after <style>', () => {
 });
 
 describe('a late skinparam supersedes the cascade value of its own property', () => {
-  it('class: classFontSize 16 after class { FontSize 18 } (jar header font 16)', () => {
-    const graph = themeWithLate('class { FontSize 18 }', 'skinparam classFontSize 16', 'class').colors.graph;
-    expect(graph.classCascadeHeaderFontSize).toBeUndefined();
-    expect(graph.classFontSize).toBe(16);
-  });
-
-  it('class: a later <style> writes the cascade again and wins in turn', () => {
-    const source =
-      '@startuml\n<style>\nclass { FontSize 18 }\n</style>\nskinparam classFontSize 16\n<style>\nclass { FontSize 20 }\n</style>\n@enduml\n';
-    expect(buildTheme(preprocess(source), undefined, 'class').theme.colors.graph.classCascadeHeaderFontSize).toBe(20);
+  it('class: classFontSize 16 after class { FontSize 18 }, and 20 once a later <style> says so (jar header font)', () => {
+    const late = '<style>\nclass { FontSize 18 }\n</style>\nskinparam classFontSize 16\n';
+    const again = `${late}<style>\nclass { FontSize 20 }\n</style>\n`;
+    expect(nameFontSizeOf(late)).toBe('16');
+    expect(nameFontSizeOf(again)).toBe('20');
   });
 
   it('state: stateBorderThickness 2 after state { LineThickness 3 } (jar stroke-width 2)', () => {
@@ -74,8 +77,8 @@ describe('a late skinparam supersedes the cascade value of its own property', ()
   });
 
   it('names only the keys FromSkinparamToStyle converts to those signatures', () => {
-    expect([...supersededCascadeFields(['classFontSize<<x>>', 'classBackgroundColor'])]).toEqual([]);
-    expect([...supersededCascadeFields(['classFontSize'])]).toEqual(['classCascadeHeaderFontSize']);
+    expect([...supersededCascadeFields(['stateBorderThickness<<x>>', 'classFontSize'])]).toEqual([]);
+    expect([...supersededCascadeFields(['stateBorderThickness'])]).toEqual(['stateLineThickness']);
   });
 });
 

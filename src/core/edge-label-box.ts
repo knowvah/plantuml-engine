@@ -14,6 +14,7 @@
  * is byte-identical across the relocation. `state-sizing.ts` re-exports
  * from here (the former `state-transition-label.ts` did too until #334).
  */
+import { ATOM_TEXT_MIN_HEIGHT } from './svek/image/creole-sea-line.js';
 import type { FontSpec, StringMeasurer } from './measurer.js';
 // G20: `skinparam maxMessageSize`/`wrapMessageWidth` edge-label word-wrap --
 // reuses `Fission#getSplitted` (already ported, `Fission.ts`) rather than
@@ -348,7 +349,7 @@ export function computeReservedLabelBox(
   const wrapped = maxWidth > 0 ? resolved.flatMap((r) => wrapResolvedLine(r, maxWidth, measurer)) : resolved;
   const lines = wrapped.map((r) => r.text);
   const measuredWidth = Math.max(...wrapped.map((r) => measurer.measure(r.text, r.font).width)) + vis.iconWidth;
-  const stackedHeight = wrapped.reduce((sum, r) => sum + r.font.size, 0);
+  const stackedHeight = wrapped.reduce((sum, r) => sum + Math.max(r.font.size, ATOM_TEXT_MIN_HEIGHT), 0);
   const measuredHeight = Math.max(stackedHeight, vis.iconHeight);
   const reservedWidth = Math.floor(measuredWidth + 2 * marginLabel);
   const reservedHeight = measuredHeight + 2 * marginLabel;
@@ -426,7 +427,7 @@ export function computeQuantifierBox(text: string, font: FontSpec, measurer: Str
   const lines = rawLines.map(stripLeadingEscapedChar);
   const measuredWidth = Math.max(...lines.map((l) => measurer.measure(l, font).width));
   const reservedWidth = Math.floor(measuredWidth);
-  const reservedHeight = lines.length * font.size;
+  const reservedHeight = lines.length * Math.max(font.size, ATOM_TEXT_MIN_HEIGHT); // AtomText.java:179-181
   return { lines, reservedWidth, reservedHeight };
 }
 

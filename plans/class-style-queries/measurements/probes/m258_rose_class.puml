@@ -1,0 +1,8 @@
+@startuml
+skin rose
+class Foo {
+ +int x
+}
+class Bar
+Foo --> Bar
+@enduml

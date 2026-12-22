@@ -1,0 +1,10 @@
+@startuml
+allowmixing
+class K
+component Early
+<style>
+component { BackGroundColor pink; FontSize 20 }
+</style>
+component Late
+K --> Early
+@enduml

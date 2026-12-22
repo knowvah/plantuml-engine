@@ -38,8 +38,13 @@ import { VerticalAlignment } from '../../core/klimt/geom/VerticalAlignment.js';
 import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../../core/edge-label-box.js';
 import { colorsFor } from './class-visibility-icon.js';
 import { parseMagicArrowLabel } from '../../core/edge-label-box.js';
-import { packageTitleFaces, packageTitleFontFamily, packageTitleFontSize } from './class-namespace-title-runs.js';
-import { DEFAULT_GROUP_FONT_COLOR, packageTitleFontColor } from './class-package-style.js';
+import {
+  DEFAULT_GROUP_FONT_COLOR,
+  packageTitleFaces,
+  packageTitleFontColor,
+  packageTitleFontFamily,
+  packageTitleFontSize,
+} from './class-package-style.js';
 
 /** `final double marginLabel = 1;`: `CucaDiagramFileMakerElk.java:180`, `:191`. */
 const MARGIN_LABEL = 1;

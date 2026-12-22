@@ -24,6 +24,7 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderSync } from '../../../src/index.js';
 import { diffsAgainstJar } from '../../helpers/isw-t2-cls-fixture.js';
+import { titleOf } from '../../helpers/class-group-looks.js';
 
 const measurer = new DeterministicMeasurer();
 const DIR = new URL('../../fixtures/isw-T2-cls/', import.meta.url);
@@ -38,10 +39,10 @@ describe('empty package label is one " " atom (jar probe)', () => {
     expect(diffsAgainstJar('empty-package-title-reachable')).toEqual([]);
   });
   it('getWTitle("") = 3.85 + 6 (jar path: L13.35 = 6 + 9.85 - 2.5)', () => {
-    expect(getWTitle(measurer, defaultTheme, '', 200)).toBeCloseTo(9.85, 3);
+    expect(getWTitle(measurer, titleOf(defaultTheme), '', 200)).toBeCloseTo(9.85, 3);
   });
   it('getHTitle("") = 20 (jar path: tab bottom y 59 from top y 39)', () => {
-    expect(getHTitle(measurer, defaultTheme, '')).toBe(20);
+    expect(getHTitle(measurer, titleOf(defaultTheme), '')).toBe(20);
   });
 });
 

@@ -32,19 +32,13 @@
  * `skinparam packageStyle rect` sibling are already ported there, and any
  * keyword that resolves to no `USymbol` at all.
  */
-import { strokeForStyle } from '../../core/svek/svek-edge-stroke.js';
-import { groupBorderColor, groupTitleColor, groupSpecificStroke } from './class-namespace-colors.js';
-import type { Paint } from '../../core/paint.js';
-import { clusterBucketOf } from '../../core/style-element-scope.js';
+import { clusterGeoLooks, type GroupLooks } from './class-group-looks.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
-import type { ElementColors } from '../../core/theme-graph-colors.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import type { NamespaceGeo } from './class-geo-namespace-types.js';
-import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
-import { FontStyle } from '../../core/klimt/shape/UText.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { buildTextBlock } from '../../core/svek/image/EntityImageDescriptionSupport.js';
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
@@ -52,47 +46,20 @@ import { resolveDescriptionUSymbol } from '../../core/svek/image/EntityImageDesc
 import { resolveActorStyle, mapComponentStyle } from '../../core/decoration/symbol/usymbol-resolve.js';
 import type { USymbol as UpstreamUSymbol } from '../../core/decoration/symbol/USymbol.js';
 import { ClusterDecoration } from '../../core/svek/ClusterDecoration.js';
-import { renderDrawableToFragment } from '../../core/klimt/document-shell.js';
+import { renderDrawableToFragment, type DrawableFragment } from '../../core/klimt/document-shell.js';
+import { withoutDef } from '../../core/klimt/document-shell-fragment.js';
+import { classShadowFilterUrl } from './class-shadow.js';
 import { withContentGradientIds } from '../../core/svg-defs.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { clusterHeaderStereoTextBlock } from './class-cluster-header.js';
 import { LimitFinder } from '../../core/klimt/drawing/LimitFinder.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
 import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing-entity.js';
-import {
-  namespaceRoundCorner,
-  DEFAULT_GROUP_FONT_COLOR,
-  byStereo,
-  elementLineStyle,
-  elementTitleFontColor,
-} from './class-package-style.js';
 
-/** `FontParam.PACKAGE`'s `getDefaultFontFace` returns `UFontFace.bold()`
- *  for every group title regardless of the container's own keyword
- *  (`klimt/font/FontParam.java:167-172`, `inPackageTitle=true`) -- the same
- *  bold the folder path's own `titleFont` already applies, and the same
- *  convention `description/renderer-cluster.ts#TITLE_STYLES` carries. */
-const TITLE_STYLES: ReadonlySet<FontStyle> = new Set([FontStyle.BOLD]);
-
-/** `plantuml.skin:102-104` -- `group { BackGroundColor transparent;
- *  LineThickness 1.0 }`. The nested `group { package { LineThickness 1.5;
- *  LineColor black } folder { ... } }` overrides apply to the FOLDER family
- *  only, which never reaches this module (see the header doc comment), so a
- *  USymbol cluster's unstyled border is the generic element default
- *  (`theme.colors.border`) at thickness 1 -- jar-verified against
- *  `dativu-93-pona469`'s `<<Node>>` clusters (`stroke:#181818;
- *  stroke-width:1`). */
-export const GROUP_STROKE_WIDTH = 1;
-
-/** The stroke {@link namespaceUSymbolInk} walks with: paint and stroke do not
- *  reach `LimitFinder`, so the ink keeps the unstyled group default. */
-const INK_STROKE = UStroke.withThickness(GROUP_STROKE_WIDTH);
-
-/** The `ClusterDecoration` {@link namespaceUSymbolInk} walks: the drawn one
- *  with default paint and stroke ({@link INK_STROKE}). */
-function inkDecoration(geo: NamespaceGeo, symbol: UpstreamUSymbol, theme: Theme): ClusterDecoration {
-  const header = clusterHeaderStereoTextBlock(geo.clusterHeaderStereo);
-  return buildDecoration(geo, symbol, clusterTitleFont(theme, DEFAULT_GROUP_FONT_COLOR), INK_STROKE, header.block);
+/** The `ClusterDecoration` {@link namespaceUSymbolInk} walks: the drawn one, whose paint and stroke do not reach
+ *  `LimitFinder`. */
+function inkDecoration(geo: NamespaceGeo, symbol: UpstreamUSymbol, looks: GroupLooks): ClusterDecoration {
+  return buildDecoration(geo, symbol, looks, clusterHeaderStereoTextBlock(geo.clusterHeaderStereo).block);
 }
 
 /** The folder-family keywords `ClusterDecoration` would resolve to a
@@ -104,50 +71,6 @@ function inkDecoration(geo: NamespaceGeo, symbol: UpstreamUSymbol, theme: Theme)
  *  `<<Folder>>` needs no separate path either. */
 function isFolderFamily(usymbol: string): boolean {
   return usymbol === 'package' || usymbol === 'folder';
-}
-
-/** `ClusterHeader#getTitleBlock`'s font, expressed as this codebase's
- *  `FontConfiguration` -- the SAME size/colour resolution
- *  `class-namespace-shape.ts#titleFont`/`titleFontColor` already establish
- *  for the folder path (and that `class-namespace-title-table.ts` sizes the
- *  DOT label table with), so the two never disagree about the drawn glyphs. */
-function clusterTitleFont(theme: Theme, fontColor: string): FontConfiguration {
-  return {
-    family: theme.fontFamily,
-    size: theme.colors.elements?.package?.fontSize ?? theme.fontSize,
-    color: fontColor,
-    styles: TITLE_STYLES,
-  };
-}
-
-/** {@link renderNamespaceUSymbol}'s already-resolved paint inputs -- bundled
- *  to stay inside this project's 5-parameter budget (the same
- *  `WrapLinkInfo`/`DecorateEntityImageParts` precedent
- *  `renderer-group.ts`/`core/svek/DecorateEntityImage.ts` use). */
-export interface NamespaceUSymbolPaint {
-  /** `Cluster#drawU`'s resolved back colour -- the group's own inline
-   *  `#COLOR` override first, else the global package background
-   *  (`Cluster.java:360-362`). CDD T18/D8: a `Paint`, matching the
-   *  `ClusterDecoration#drawU` seam this feeds (which has taken
-   *  `Paint | null` since it was ported) -- an inline `#yellow\gold`
-   *  group colour is an `HColorGradient` upstream. */
-  readonly backColor: Paint;
-  /** `Cluster#drawU`'s resolved border colour (`Cluster.java:316-320`).
-   *  cdd-B7FU-R3: widened `string` -> `Paint` -- `ClusterDecoration#drawU`
-   *  already accepts `Paint | null` (never just `string`), and a per-
-   *  element `<sname>BorderColor` override
-   *  (`resolveClusterUSymbolPaint`) reads `ElementColors.border?: Paint`. */
-  readonly borderColor: Paint;
-  /** `Cluster#drawU`'s `rounded` (`:321-324`: `style.value(RoundCorner)`,
-   *  forced to 0 under `skinParam.strictUmlStyle()`). */
-  readonly roundCorner: number;
-  /** Title text fill (`ClusterHeader#getTitleBlock`'s font colour). Kept a
-   *  plain `string` (unlike `borderColor`): `clusterTitleFont`'s
-   *  `FontConfiguration.color` has no gradient-fill text path (mirrors
-   *  `usymbol-resolve.ts#textFontColor`'s identical string-only contract),
-   *  so `resolveClusterUSymbolPaint` narrows a `Paint` `font` override to a
-   *  plain string before assigning here, exactly as `textFontColor` does. */
-  readonly fontColor: string;
 }
 
 /**
@@ -172,8 +95,7 @@ export interface NamespaceUSymbolPaint {
 function buildDecoration(
   geo: NamespaceGeo,
   symbol: UpstreamUSymbol,
-  titleFont: FontConfiguration,
-  stroke: UStroke,
+  looks: GroupLooks,
   stereo: TextBlock,
 ): ClusterDecoration {
   // cdd-T26 residual round (`daxeno-00-kasu166`): `buildTextBlock`'s own
@@ -188,30 +110,16 @@ function buildDecoration(
   // jar-verified multi-line/multi-font-size stacking machinery unchanged —
   // no new stacking math needed here, unlike the plain-string paths.
   //
-  // cdd-B7FU-R3: alignment CENTER, not LEFT -- `ClusterHeader#getTitleBlock`
-  // (`java:125`) reads `style.getHorizontalAlignment()` off the title-scoped
-  // signature (`{root, element, <diagram>, uSymbol.getSNames(), composite,
-  // title}`), which `plantuml.skin:94-98`'s `element { composite,package {
-  // title { HorizontalAlignment center } } }` selector matches as a
-  // subsequence regardless of the diagram/uSymbol components in between --
-  // `TITLE_STYLES`'s BOLD below is that SAME selector's `FontStyle bold`.
-  // Jar-verified `daxeno-00-kasu166`'s two-line `<<Database>>` cluster title
-  // ("styled2" 18px / "should be styled" 14px): the narrower line's `@x` sits
-  // exactly half the width delta right of the wider line's `@x`
-  // (162.701-144.495=18.206 == (93.45-57.037)/2), i.e. each line centered
-  // within the merged block -- LEFT drew both lines flush at the SAME `@x`.
-  // Every other USymbol-cluster fixture in the corpus has a single-line
-  // title, where LEFT and CENTER produce byte-identical output (the one line
-  // spans the block's own full measured width), so this was invisible until
-  // a multi-line title existed to distinguish the two.
+  // cdd-B7FU-R3: each line is aligned in the merged block by the title style's `HorizontalAlignment`
+  // (`ClusterHeader.java:125`), CENTER in `plantuml.skin:94-98` (jar daxeno-00-kasu166).
   // 927f7531ddf: `label.create9(..., style.wrapWidth())` (`ClusterHeader.java:129`) -- the title wraps at the title
   // style's `MaximumWidth`.
   const title = buildTextBlock(
     splitDisplayLines(geo.label).lines.join('\n'),
-    titleFont,
-    HorizontalAlignment.CENTER,
+    looks.title.font,
+    looks.title.alignment,
     undefined,
-    geo.titleWrapWidth ?? 0,
+    looks.title.wrapWidth,
   );
   // cdd2-T19b: `clusterHeader.getStereo()` (`Cluster.java:367-368`) -- the
   // displayed stereotype + the group's own legend (`class-cluster-header
@@ -226,99 +134,23 @@ function buildDecoration(
     title,
     stereo,
     { position: new UTranslate(geo.x, geo.y), width: geo.width, height: geo.height },
-    stroke,
+    looks.stroke,
   );
 }
 
-/**
- * cdd6 T2a (D2): `Cluster#getStrokeInternal` -> `style.getStroke()`
- * (`Cluster.java:361,402-407`; `Style.java:299-320`) over the cluster
- * signature `{root, element, <diagram>, group, <usymbol>}` + the group's
- * stereotype (`Cluster.java:291,385-390`): LineThickness from `<usymbol>
- * BorderThickness<<label>>`, then `<usymbol>BorderThickness` / `<style>
- * <usymbol> { LineThickness }`, then `plantuml.skin:102-104`'s `group {
- * LineThickness 1.0 }` (jar probe: `rectangleBorderThickness<<t>> 3` / `2`
- * draw 3 / 2); LineStyle from the `<usymbol>` tiers, then `<style> group {
- * LineStyle }` (jar probe: `group { LineStyle 3 }` dashes a rectangle
- * cluster 3,3). ugs T1b (#149): in layout units -- {@link
- * renderNamespaceUSymbol} draws with `SvgOption.scale`, which multiplies
- * thickness and dash once on the way out (`SvgGraphics.java:467-474`), so
- * the hand-applied `scaleK` (cdd-B8FU) is gone.
- */
-function resolveClusterUSymbolStroke(theme: Theme, geo: NamespaceGeo, keyword: string): UStroke {
-  // cogr T2a: `Cluster#getStrokeInternal` -- `getSpecificLineStroke()` wins outright (`Cluster.java:437-442`).
-  const specific = groupSpecificStroke(geo, 1);
-  if (specific !== undefined) {
-    const dash =
-      geo.colors?.lineStyle === undefined ? undefined : strokeForStyle(geo.colors.lineStyle).getDasharraySvg();
-    return new UStroke(dash?.[0] ?? 0, dash?.[1] ?? 0, specific.thickness);
-  }
-  const tags = geo.stereotypeTags ?? [];
-  const own = theme.colors.elements?.[keyword];
-  const thickness = byStereo(own?.lineThicknessByStereo, tags) ?? own?.lineThickness ?? GROUP_STROKE_WIDTH;
-  const dash = elementLineStyle(theme, [keyword, 'group'], tags) ?? { dashVisible: 0, dashSpace: 0 };
-  return new UStroke(dash.dashVisible, dash.dashSpace, thickness);
-}
-
-/**
- * cdd-B7FU-R3 (`daxeno-00-kasu166`'s `skinparam database { BackgroundColor
- * yellow; border { color grey }; Font { Color LightGrey } }`): `Cluster
- * .java:358-364`'s `getStyle()` builds the style signature with the
- * USymbol's OWN `SName` appended (`getDefaultStyleDefinition(diagramType,
- * uSymbol, groupType)` -> `{root, element, <diagram>, group, database}`),
- * so a `skinparam <keyword> { ... }` element-bucket override (already
- * resolved into `theme.colors.elements[keyword]` by `skinparam-key-
- * handlers.ts`'s generic per-element cascade) OUTRANKS the generic
- * `plantuml.skin:102-104` `group { BackGroundColor transparent;
- * LineThickness 1.0 }` default this module's caller (`renderer.ts
- * #renderNamespace`) resolves into `paint` -- exactly the same "specific
- * tier, else the caller's fallback" cascade `resolveElementPaint` (`theme-
- * element-resolve.ts`) already applies for the LEAF path (`renderer-
- * usymbol-entity.ts#buildUSymbolEntityParams`), inlined here (not called)
- * because `resolveElementPaint`'s OWN fallback tier (`nodeBackground`/
- * `theme.colors.border`/`theme.colors.text`) is the WRONG default for a
- * cluster -- `dativu-93-pona469`'s unstyled `<<Node>>` cluster (T12,
- * jar-verified) must keep drawing with the generic group default
- * (`theme.colors.border` at thickness 1, transparent fill), not
- * `resolveElementPaint`'s leaf-scoped fallback.
- *
- * Inline `package "X" #yellow <<Database>>` (`Cluster#drawU`'s `group
- * .getColors().getColor(ColorType.BACK)`, `NamespaceGeo.color`) outranks
- * BOTH tiers for the background -- already encoded into `paint.backColor`
- * by the caller (`namespaceFill`'s own `geo.color ?? ...` cascade), so the
- * element-bucket override is applied ONLY when `geo.color` is unset (no
- * inline override to protect). No inline border/font-color carry exists on
- * `NamespaceGeo` (T12's own "not modeled" note, `.agent-notes/cdd-T12.md`),
- * so those two roles apply the element-bucket override unconditionally.
- */
-function clusterUSymbolBackColor(specific: ElementColors | undefined, geo: NamespaceGeo, fallback: Paint): Paint {
-  return geo.color === undefined && specific?.background !== undefined ? specific.background : fallback;
-}
-
-function resolveClusterUSymbolPaint(
-  theme: Theme,
-  geo: NamespaceGeo,
-  keyword: string,
-  fallback: NamespaceUSymbolPaint,
-): NamespaceUSymbolPaint {
-  // D2a: `group.<keyword>` is this cluster's own signature (`Cluster.java:290-291`); `keyword`'s bucket is the
-  // leaf's (`EntityImageDescription.java:162-166`), which holds a value this one may never see.
-  const specific = { ...theme.colors.elements?.[keyword], ...theme.colors.elements?.[clusterBucketOf(keyword)] };
-  const tags = geo.stereotypeTags ?? [];
-  const backColor = clusterUSymbolBackColor(specific, geo, fallback.backColor);
-  // cdd6 T2a (D2): the `<usymbol>BorderColor<<label>>` tier (+1000,
-  // `FromSkinparamToStyle.java:292-302,396-408`) over the plain one --
-  // `Cluster.java:316-320` reads LineColor off the stereotype-signed style
-  // (`:385-390`). Jar fepiko-26: `rectangle<<boundary>> BorderColor green`.
-  // cogr T2a: the group's own `line:` outranks every style tier (`Cluster.java:317-318`).
-  const borderColor = groupBorderColor(
-    geo,
-    byStereo(specific?.borderByStereo, tags) ?? specific?.border ?? fallback.borderColor,
+/** `ClusterDecoration#drawU` with the group's looks. The stereotype block's place is `skinParam.getStereotypeAlignment()`
+ *  (`Cluster.java:403-404`), CENTER by default. */
+function drawDecoration(decoration: ClusterDecoration, ug: UGraphic, looks: GroupLooks): void {
+  decoration.drawU(
+    ug,
+    looks.back,
+    looks.border,
+    looks.shadowing,
+    looks.roundCorner,
+    looks.title.alignment,
+    HorizontalAlignment.CENTER,
+    looks.diagonalCorner,
   );
-  // cdd6 T2a: `elementTitleFontColor` adds the by-stereo / `title {}` tiers
-  // (`ClusterHeader.java:120-122,146-147,158-160`) ahead of the plain font.
-  const fontColor = groupTitleColor(geo, elementTitleFontColor(theme, keyword, tags) ?? fallback.fontColor);
-  return { backColor, borderColor, roundCorner: fallback.roundCorner, fontColor };
 }
 
 /** The `USymbol` a group's own keyword resolves to (`ClusterDecoration
@@ -351,29 +183,17 @@ export function resolveKeywordUSymbol(keyword: string | undefined, theme: Theme)
  * (`USymbolNode.java:90`, `USymbolDatabase.java:77`), and the title its
  * `UText` box (`LimitFinder.java:217-224`). Local to `(geo.x, geo.y)`;
  * `undefined` when the group draws no USymbol (the folder/rect paths).
- * Paint does not reach `LimitFinder`; `roundCorner` is the renderer's own
- * value (`renderer.ts#renderNamespace`), unscaled (layout time).
  */
 export function namespaceUSymbolInk(
   geo: NamespaceGeo,
+  looks: GroupLooks,
   theme: Theme,
   measurer: StringMeasurer,
 ): LeafSymbolInk | undefined {
   const symbol = resolveNamespaceUSymbol(geo, theme);
   if (symbol === undefined) return undefined;
-  const decoration = inkDecoration(geo, symbol, theme);
   const finder = LimitFinder.create(new MeasurerStringBounder(measurer), false);
-  const roundCorner = namespaceRoundCorner(geo, theme);
-  decoration.drawU(
-    finder,
-    'none',
-    theme.colors.border,
-    0,
-    roundCorner,
-    HorizontalAlignment.CENTER,
-    HorizontalAlignment.CENTER,
-    0,
-  );
+  drawDecoration(inkDecoration(geo, symbol, looks), finder, looks);
   if (!Number.isFinite(finder.getMinX())) return undefined;
   return {
     minX: finder.getMinX() - geo.x,
@@ -383,15 +203,41 @@ export function namespaceUSymbolInk(
   };
 }
 
+/** A drawn USymbol group: its markup, and the canvas the draw needs (`SvgGraphics#ensureVisible`) at the document's
+ *  scale. */
+export interface DrawnNamespaceUSymbol {
+  readonly svg: string;
+  readonly canvas: { readonly width: number; readonly height: number };
+}
+
 export function renderNamespaceUSymbol(
   geo: NamespaceGeo,
   theme: ScaledTheme,
   measurer: StringMeasurer,
-  paint: NamespaceUSymbolPaint,
-): string | undefined {
-  const keyword = geo.usymbol;
+): DrawnNamespaceUSymbol | undefined {
+  const drawn = namespaceUSymbolFragment(geo, theme, measurer);
+  if (drawn === undefined) return undefined;
+  // `SvgGraphics.java:393` numbers per document, and this one draws a frame alone: the def takes its content id, so equal
+  // gradients of two frames are one, and `collectDocumentDefs` lifts it (`SvgGraphics.java:367-371`, the map hit).
+  const { defs, body } = onDocumentShadow(drawn.fragment);
+  const content = withContentGradientIds(defs, drawn.splice(body));
+  const { width, height } = drawn.fragment;
+  return { svg: content.defs + content.body, canvas: { width, height } };
+}
+
+/** The fragment with its shadow on the document's one filter (`renderer-document.ts#beginClassDocument` defines it). */
+function onDocumentShadow({ body, extraDefs = '', shadowId }: DrawableFragment): { defs: string; body: string } {
+  if (shadowId === undefined) return { defs: extraDefs, body };
+  return { defs: withoutDef(extraDefs, shadowId), body: body.replaceAll(`url(#${shadowId})`, classShadowFilterUrl()) };
+}
+
+function namespaceUSymbolFragment(
+  geo: NamespaceGeo,
+  theme: ScaledTheme,
+  measurer: StringMeasurer,
+): { readonly fragment: DrawableFragment; readonly splice: (body: string) => string } | undefined {
   const symbol = resolveNamespaceUSymbol(geo, theme);
-  if (keyword === undefined || symbol === undefined) return undefined;
+  if (symbol === undefined) return undefined;
 
   // ugs T1b (#149): `SvgGraphics#format` multiplies every emitted number by the document scale
   // (`SvgGraphics.java:467-474`), and upstream draws the cluster in layout units through that scaled `UGraphic`, so
@@ -399,57 +245,26 @@ export function renderNamespaceUSymbol(
   // `USymbolDatabase.java:157-161`'s `2 + 20`). The geo reaching here is pre-scaled (`class-scale-geo.ts`): undo it and
   // let `scale: k` do the multiplying, as the leaf does (`renderer-usymbol-entity.ts#renderClassUSymbolEntity`).
   const k = theme.scaleK;
-  const drawn = k === 1 ? { geo, theme } : unscaleNamespaceForDrawing(geo, theme, k);
-  const resolvedPaint = resolveClusterUSymbolPaint(drawn.theme, drawn.geo, keyword, paint);
+  const drawn = k === 1 ? geo : unscaleNamespaceForDrawing(geo, k);
+  const looks = clusterGeoLooks(geo, theme);
   const header = clusterHeaderStereoTextBlock(geo.clusterHeaderStereo, k);
-  const titleFont = clusterTitleFont(drawn.theme, resolvedPaint.fontColor);
-  const stroke = resolveClusterUSymbolStroke(drawn.theme, drawn.geo, keyword);
-  const decoration = buildDecoration(drawn.geo, symbol, titleFont, stroke, header.block);
+  const decoration = buildDecoration(drawn, symbol, looks, header.block);
   const fragment = renderDrawableToFragment(
+    { drawU: (ug) => drawDecoration(decoration, ug, looks) },
     {
-      drawU(ug) {
-        decoration.drawU(
-          ug,
-          resolvedPaint.backColor,
-          resolvedPaint.borderColor,
-          0,
-          resolvedPaint.roundCorner,
-          // cdd2-T19b: `clusterHeader.getTitleHorizontalAlignment()`
-          // (`Cluster.java:370`, `ClusterHeader.java:162-164`) -- the title
-          // style's `HorizontalAlignment center` (`plantuml.skin:94-98`),
-          // the same CENTER `buildDecoration` already lays the title out
-          // with. Was LEFT (posTitle=3 in `USymbolRectangle#asBig`).
-          HorizontalAlignment.CENTER,
-          HorizontalAlignment.CENTER,
-          0,
-        );
-      },
-    },
-    {
-      width: drawn.geo.x + drawn.geo.width,
-      height: drawn.geo.y + drawn.geo.height,
+      // From nothing: a `<<Label>>` group draws its title alone, less than its box.
+      width: 0,
+      height: 0,
       measurer,
       uid: geo.id,
       ...(k === 1 ? {} : { scale: k }),
     },
   );
-  // `SvgGraphics.java:393` numbers per document, and this one draws a frame alone: the def takes its content id, so equal
-  // gradients of two frames are one, and `collectDocumentDefs` lifts it (`SvgGraphics.java:367-371`, the map hit).
-  const content = withContentGradientIds(fragment.extraDefs ?? '', header.splice(fragment.body));
-  return content.defs + content.body;
+  return { fragment, splice: (body) => header.splice(body) };
 }
 
-/** The group and theme in layout units: `class-scale-geo.ts#scaleNamespaceGeo`/`#scaleClassTheme` undone, for a draw
- *  that `SvgOption.scale` multiplies (`SvgGraphics.java:467-474`). The leaf twin is
- *  `renderer-usymbol-entity.ts#unscaleForDrawing`. Only the fields {@link buildDecoration} and the paint/stroke
- *  resolvers read are undone; `geo.roundCorner` is never scaled. */
-function unscaleNamespaceForDrawing(
-  geo: NamespaceGeo,
-  theme: ScaledTheme,
-  k: number,
-): { geo: NamespaceGeo; theme: ScaledTheme } {
-  return {
-    geo: { ...geo, x: geo.x / k, y: geo.y / k, width: geo.width / k, height: geo.height / k },
-    theme: { ...theme, fontSize: theme.fontSize / k, scaleK: 1 },
-  };
+/** The group's box in layout units: `class-scale-geo.ts#scaleNamespaceGeo` undone, for a draw that `SvgOption.scale`
+ *  multiplies (`SvgGraphics.java:467-474`). Its looks are never scaled. */
+function unscaleNamespaceForDrawing(geo: NamespaceGeo, k: number): NamespaceGeo {
+  return { ...geo, x: geo.x / k, y: geo.y / k, width: geo.width / k, height: geo.height / k };
 }

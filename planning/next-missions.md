@@ -3558,8 +3558,9 @@ Ordered by how ready they are, not by size.
   rows.ts`/`renderer-classifier-box.ts` are T20's, off limits per T19's
   own boundary).
 
-- **`<style> visibilityIcon { protected { ... } } }` selector has no
-  theme cascade** (NEW, unbriefed) — FILED 2026-09-22 from
+- **CLOSED (fixed; member icons read their own merged style,
+  `class-visibility-icon.ts`): `<style> visibilityIcon { protected { ... } } }`
+  selector has no theme cascade** (NEW, unbriefed) — FILED 2026-09-22 from
   `class-divergence-drive` T19 (decision-journal rows; `tuguku-78-
   zega630` 7/7, `filoxo-23-fafi328` partial of 20/20). **Mechanism**:
   `class-visibility-icon.ts#colorsFor` reads ONLY
@@ -3595,7 +3596,9 @@ Ordered by how ready they are, not by size.
   `theme-graph-colors-a.ts`/`-b.ts` — none claimed this batch; `class-
   visibility-icon.ts` alone (T19's) cannot land this without those.
 
-- **`skinparam classBackgroundColor<<stereo>>`/`classBorderColor<<stereo>>`/
+- **CLOSED (fixed; a tagged skinparam is a style declaration the class's own
+  merged style holds, `FromSkinparamToStyle.java:292-302`):
+  `skinparam classBackgroundColor<<stereo>>`/`classBorderColor<<stereo>>`/
   `classFontColor<<stereo>>` are direct stereotype-qualified value lookups,
   unmodelled** (NEW, unbriefed) — FILED 2026-09-22 from
   `class-divergence-drive` T19 (decision-journal rows; `tabaxa-70-

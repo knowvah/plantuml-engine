@@ -188,7 +188,7 @@ export function activityFontColor(theme: Theme, sname: ActivitySName): string {
  * (`theme-graph-colors.ts:284`) and the `defaulttextalignment` ->
  * `acc.elements['root'].horizontalAlignment` parse (`skinparam-key-
  * handlers-table-b.ts#setAlignment`, cdd7 T2b) -- for a DIFFERENT
- * consumer (`renderer-usymbol-entity-style.ts#rootHorizontalAlignment`,
+ * consumer (`class-description-looks.ts#descriptionLooks`,
  * class). This resolver only had to start reading the same bucket.
  */
 export function activityHorizontalAlignment(theme: Theme, bucket = 'root'): 'left' | 'center' | 'right' {

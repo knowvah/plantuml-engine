@@ -177,7 +177,8 @@ const REL_COLOR = COLORS_REGEXP;
 // REL_COLOR, matched-and-discarded (D6: edge existence, not rendering).
 const REL_ROLE = String.raw`(?:/([^\s]+|"[^"]*"))?`;
 const REL_URL = String.raw`\[\[[^[\]]*\]\]`;
-const REL_STEREO = String.raw`<<[^<>]*>>`;
+// `StereotypePattern.java:63`: `<<.+?>>`, so one group holds every label a link carries (`<<a>> <<b>>`, `<<<a>>>`).
+const REL_STEREO = String.raw`<<.+?>>`;
 
 /**
  * Optional leading `@<weight>` header (CommandLinkClass.java:111,

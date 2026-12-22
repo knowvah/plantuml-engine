@@ -1,0 +1,14 @@
+@startuml
+<style>
+class {
+ qualified {
+ BackGroundColor red
+ LineColor blue
+ FontColor white
+ }
+}
+</style>
+class A
+class B
+A [k] --> B
+@enduml

@@ -1,0 +1,17 @@
+@startuml
+<style>
+arrow {
+ LineColor blue
+ LineThickness 3
+ LineStyle 2-5
+}
+</style>
+class A
+class B
+A --> B
+A ..> C
+A -[bold]-> D
+A -[thickness=5]-> E
+A -[#red]-> F
+A -[dotted]-> G
+@enduml

@@ -5,7 +5,7 @@
  * `BodyFactory.create3(..., style.wrapWidth(), ...)`; `skinparam wrapWidth`
  * registers `PName.MaximumWidth` on `SName.element`,
  * `FromSkinparamToStyle.java:250`). The sizer already wrapped
- * (`class-layout-generic-classifier.ts#buildDescriptionLeafOpts`), the draw
+ * (`class-description-looks.ts#descriptionSizingOpts`), the draw
  * did not, so the drawn rect re-measured the unwrapped line.
  *
  * Expected values: oracle probe (`scripts/oracle-render.sh`, 1.2026.8beta1)

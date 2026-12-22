@@ -10,10 +10,15 @@
  */
 import { CLASS_GENERIC_BUCKET } from '../../core/style-element-scope.js';
 import { elementGradient } from '../../core/theme-element-resolve.js';
+import {
+  adjustColorForBackground,
+  resolveBackgroundRelativeColor,
+} from '../../core/klimt/color/background-relative-color.js';
 import { stereotypeLabelFontColor } from './renderer-classifier-row-font-color.js';
 import type { ClassifierGeo } from './layout.js';
 import type { ScaledTheme } from './class-scale-geo.js';
-import type { Paint } from '../../core/paint.js';
+import { noGradient, type Paint } from '../../core/paint.js';
+import { styledPaint } from './class-image-style.js';
 import { scaleDashArrayString } from './class-scale-geo-row.js';
 import { rect, text, ellipse, path, image } from '../../core/svg.js';
 import {
@@ -80,6 +85,28 @@ function circledCharacterFontSize(theme: ScaledTheme): number | undefined {
   return theme.colors.graph.circledCharacterFontSize ?? theme.defaultFontSize;
 }
 
+/**
+ * The circled character's three colours: the stereotype's own `(C,#colour)` for the fill, else the `SPOT_*` style by leaf
+ * type (`EntityImageClassHeader.java:184-194`). The flat expressions stay as D4's caller tier.
+ */
+function spotPaints(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint; border: Paint; glyph: string } {
+  const styled = geo.classStyles?.styleSpot;
+  const g = theme.colors.graph;
+  const sname = spotSnameForKind(geo.kind);
+  const spot = sname !== undefined ? theme.colors.elements?.[sname] : undefined;
+  const fill = resolveBadgeFill(geo.kind, geo.badgeColor, spot?.background, g.spotCascadeBackground);
+  const border = resolveBadgeBorder(theme.colors.border, spot?.border, g.spotCascadeBorder);
+  const glyph = resolveBadgeGlyphColor(spot?.font, g.spotCascadeFont);
+  const drawnFill = geo.badgeColor !== undefined ? fill : styledPaint(styled, 'BackGroundColor', theme, fill);
+  const drawnGlyph = noGradient(styledPaint(styled, 'FontColor', theme, glyph));
+  return {
+    fill: drawnFill,
+    border: styledPaint(styled, 'LineColor', theme, border),
+    // `fontColor.getAppropriateColor(spotBackColor)` (`CircledCharacter.java:62`).
+    glyph: resolveBackgroundRelativeColor(drawnGlyph, noGradient(drawnFill)) ?? drawnGlyph,
+  };
+}
+
 export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
   const headerH = geo.dividerYs[0] ?? geo.height;
   const nameRowIndex = (geo.headerRowCount ?? 1) - 1;
@@ -92,13 +119,7 @@ export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
   const badgeIndent = geo.rows[nameRowIndex]?.badgeIndent ?? BADGE_LEFT_MARGIN * theme.scaleK + badgeRadius;
   const badgeX = geo.x + badgeIndent;
   const badgeY = geo.y + headerH / 2;
-  // G2 N32: `skinparam stereotype<X>BackgroundColor/BorderColor` / `<style>
-  // spot<Kind> { BackgroundColor; LineColor; FontColor }` -- the badge's
-  // own theme-level spot-color override bucket, see `class-badge.ts
-  // #spotSnameForKind`'s doc comment. `undefined` for any kind with no
-  // bucket (every non-badge-bearing kind, plus unsurveyed badge kinds).
-  const spotSname = spotSnameForKind(geo.kind);
-  const spot = spotSname !== undefined ? theme.colors.elements?.[spotSname] : undefined;
+  const spot = spotPaints(geo, theme);
   return (
     ellipse(badgeX, badgeY, badgeRadius, badgeRadius, {
       // G2 N4: `strokeWidth` (camelCase) is not a valid SVG attribute name --
@@ -106,15 +127,8 @@ export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
       // to any real SVG renderer) instead of the intended `stroke-width="1"`,
       // a pre-existing bug from N3 diagnosed this iteration (blocked EVERY
       // badge-bearing fixture's `ellipse/@stroke-width` from matching jar).
-      // G2 N26: `resolveBadgeFill` -- the badge-customization COLOR half
-      // of `class Foo << (F,orange) >>` (`geo.badgeColor`) wins over the
-      // kind default when present; see that function's own doc comment.
-      // G2 N36: `theme.colors.graph.spotCascade*` -- the bare `<style>
-      // root { BackGroundColor/LineColor/FontColor } }` ancestor-cascade
-      // fallback, see `resolveBadgeFill`/`resolveBadgeBorder`/
-      // `resolveBadgeGlyphColor`'s own `rootFallback` doc comments.
-      fill: resolveBadgeFill(geo.kind, geo.badgeColor, spot?.background, theme.colors.graph.spotCascadeBackground),
-      stroke: resolveBadgeBorder(theme.colors.border, spot?.border, theme.colors.graph.spotCascadeBorder),
+      fill: spot.fill,
+      stroke: spot.border,
       'stroke-width': theme.scaleK,
     }) +
     // `style.value(PName.FontColor)` on the spot style signature -- black in
@@ -142,7 +156,7 @@ export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
         theme.colors.graph.circledCharacterFontItalic,
         theme.scaleK,
       ),
-      { fill: resolveBadgeGlyphColor(spot?.font, theme.colors.graph.spotCascadeFont) },
+      { fill: spot.glyph },
     )
   );
 }
@@ -222,10 +236,9 @@ export function renderBadgeSpriteImage(
  *
  * T11 (cdd3, Q-4): a `<style> class { generic { BackgroundColor/LineColor
  * } } }` override -- or a bare `class { BackgroundColor }` (no nested
- * `generic` block, subset-match, `style-cascade-class-snames.ts
- * #GENERIC_SNAMES`'s own doc comment) -- now wins via `theme.colors.graph
+ * `generic` block, subset-match) -- wins via `theme.colors.graph
  * .genericCascadeBackground`/`genericCascadeBorder`
- * (`style-cascade-class-generic.ts`). `skinparam classBackgroundColor`
+ * (`style-caller-class-fields.ts`). `skinparam classBackgroundColor`
  * (no `<style>` block at all) wins at the NEXT tier, via the
  * `classBackgroundExplicit` marker (`theme-graph-colors-c.ts`'s own doc
  * comment for why a marker, not a plain `??`, is needed). jar-verified
@@ -236,19 +249,20 @@ const GENERIC_TAG_BACKGROUND = '#FFFFFF';
 
 /** T11 (cdd3, Q-4): {@link renderGenericTag}'s fill/border cascade -- split
  *  out purely to keep that function's own NLOC under this project's cap. */
-function genericTagPaint(theme: ScaledTheme): { fill: Paint; stroke: Paint } {
+function genericTagPaint(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint; stroke: Paint } {
+  const styled = geo.classStyles?.styleGeneric;
+  const g = theme.colors.graph;
+  const fill = elementGradient(theme, CLASS_GENERIC_BUCKET, 'background') ?? genericTagFlatFill(g);
+  const stroke =
+    elementGradient(theme, CLASS_GENERIC_BUCKET, 'border') ?? g.genericCascadeBorder ?? theme.colors.border;
   return {
-    fill: elementGradient(theme, CLASS_GENERIC_BUCKET, 'background') ?? genericTagFlatFill(theme),
-    stroke:
-      elementGradient(theme, CLASS_GENERIC_BUCKET, 'border') ??
-      theme.colors.graph.genericCascadeBorder ??
-      theme.colors.border,
+    fill: styledPaint(styled, 'BackGroundColor', theme, fill),
+    stroke: styledPaint(styled, 'LineColor', theme, stroke),
   };
 }
 
 /** {@link genericTagPaint}'s fill below the gradient bucket: the `<style>` cascade, an explicit `classBackgroundColor`, white. */
-function genericTagFlatFill(theme: ScaledTheme): Paint {
-  const g = theme.colors.graph;
+function genericTagFlatFill(g: ScaledTheme['colors']['graph']): Paint {
   const explicitClassBackground = g.classBackgroundExplicit === true ? g.classBackground : undefined;
   return g.genericCascadeBackground ?? explicitClassBackground ?? GENERIC_TAG_BACKGROUND;
 }
@@ -258,7 +272,7 @@ export function renderGenericTag(
   tag: NonNullable<ClassifierGeo['genericTag']>,
   theme: ScaledTheme,
 ): string {
-  const { fill, stroke } = genericTagPaint(theme);
+  const { fill, stroke } = genericTagPaint(geo, theme);
   return (
     rect(geo.x + tag.rectX, geo.y + tag.rectY, tag.rectWidth, tag.rectHeight, {
       fill,
@@ -278,7 +292,7 @@ export function renderGenericTag(
           fontSize: tag.fontSize,
           // The stereotype label's font, `getStereotypeFontConfiguration(stereotype)`, stereotype or not
           // (upstream 53fba993513, `EntityImageClassHeader.java:146-147`).
-          fill: stereotypeLabelFontColor(geo, theme),
+          fill: adjustColorForBackground(stereotypeLabelFontColor(geo, theme), fill, theme.colors.background),
           // G2 N39: `skinparam classStereotypeFontStyle` override -- see
           // `GenericTagGeo`'s own doc comment.
           ...(tag.italic ? { fontStyle: 'italic' as const } : {}),

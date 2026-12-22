@@ -1,6 +1,7 @@
 /** @see src/core/klimt/color/background-relative-color.ts */
 import { describe, expect, it } from 'vitest';
 import {
+  adjustColorForBackground,
   asDrawable,
   documentBackground,
   isBackgroundRelativeColor,
@@ -85,6 +86,18 @@ describe('resolveOnDefaultBackground (AbstractCommonUGraphic.java:121-140)', () 
     const gradient = new HColorGradient(BLACK, WHITE, '|');
     expect(resolveOnDefaultBackground('?red:blue', gradient)).toBe('#0000FF');
     expect(resolveOnDefaultBackground('?red:blue', '#FFFFFF')).toBe('#FF0000');
+  });
+});
+
+describe('adjustColorForBackground (`FontConfiguration.java:361-368`)', () => {
+  it('resolves on the fill, and on the document background where the fill is transparent', () => {
+    expect(adjustColorForBackground('?red:blue', '#FFFFFF', '#000000')).toBe('#FF0000');
+    expect(adjustColorForBackground('?red:blue', 'none', '#000000')).toBe('#0000FF');
+  });
+
+  it('answers a colour of its own, and one no scheme reads, as spelled', () => {
+    expect(adjustColorForBackground('#123456', '#FFFFFF', '#000000')).toBe('#123456');
+    expect(adjustColorForBackground('?red:', '#FFFFFF', '#000000')).toBe('?red:');
   });
 });
 

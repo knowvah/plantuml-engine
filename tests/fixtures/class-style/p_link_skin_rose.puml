@@ -1,0 +1,6 @@
+@startuml
+skin rose
+A "1" --> "2" B : lab
+A [q] --> C
+C ..|> D
+@enduml

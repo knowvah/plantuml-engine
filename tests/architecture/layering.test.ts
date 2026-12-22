@@ -162,16 +162,6 @@ export const ALLOWLIST: readonly AllowlistEntry[] = [
       'port of those answers rather than copying them (cmc D3).',
   },
   {
-    from: 'src/diagrams/class/class-page-finish.ts',
-    to: 'src/diagrams/description/parse-style.ts',
-    why:
-      "upstream builds each diagram's ONE SkinParam from the declarations of its own page " +
-      '(SkinParam.java:583-585 classAttributeIconSize, :1007-1009 strictUmlStyle; CommandNewpage.java:68-73 ' +
-      'starts a fresh diagram). ClassSkinParam extends the description port (entry above), so the class page ' +
-      'reads the same first-page StyleDispatch the description parser builds, firstPageStyleDispatch, ' +
-      'rather than a second copy of that scoping (cmc review 2, D1).',
-  },
-  {
     from: 'src/diagrams/class/class-multiline-element.ts',
     to: 'src/diagrams/description/parse-helpers.ts',
     why:
@@ -392,6 +382,11 @@ describe('layering fitness function (SI27 D5)', () => {
 
   it('every KNOWN_DEBT entry still matches at least one real import (no stale debt)', () => {
     const stale = KNOWN_DEBT.filter((d) => !edges.some((e) => matchesEntry(d, e)));
+    expect(stale).toEqual([]);
+  });
+
+  it('every ALLOWLIST entry still matches a real import (no silent re-permission)', () => {
+    const stale = ALLOWLIST.filter((a) => !edges.some((e) => matchesEntry(a, e)));
     expect(stale).toEqual([]);
   });
 

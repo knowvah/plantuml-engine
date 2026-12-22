@@ -45,10 +45,11 @@ import { EDGE_DECORATION_MAP, type EdgeDecoration } from './class-dot-edges.js';
 import { buildUSymbolEntityParams, usesClassUSymbolEntity } from './renderer-usymbol-entity.js';
 import { scaleClassTheme } from './class-scale-geo.js';
 import { splitStereotypeStyleTags } from './class-stereotype.js';
-import { packageBorderColor, packageBorderThickness, PACKAGE_ROUND_CORNER } from './class-package-style.js';
+import { packageBorderColor, packageBorderThickness } from './class-package-style.js';
 import {
   classElkGroupBackColor,
   classElkGroupUSymbol,
+  classElkRoundCorner,
   classElkUSymbolClusterStyle,
 } from './class-elk-usymbol-cluster.js';
 import { classElkClusterTitle, classElkEndLabel, classElkLinkLabel, classElkRoleLabel } from './class-elk-text.js';
@@ -239,7 +240,7 @@ function clusterStyle(index: ClassElkIndex, groupId: string) {
   return {
     shadowing: theme.shadowing ?? 0,
     stroke: UStroke.withThickness(packageBorderThickness(theme, tags, PACKAGE_LINE_THICKNESS)),
-    roundCorner: ns.roundCorner ?? PACKAGE_ROUND_CORNER,
+    roundCorner: classElkRoundCorner(ns, theme),
     lineColor: packageBorderColor(theme, tags, PACKAGE_LINE_COLOR),
   };
 }

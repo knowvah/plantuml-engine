@@ -1,0 +1,20 @@
+@startuml
+!pragma layout elk
+<style>
+circle {
+ BackGroundColor red
+ Shadowing 3
+}
+diamond {
+ BackGroundColor lime
+ Shadowing 8
+}
+</style>
+class A
+A --() L
+A --(( M
+<> X
+A -- X
+diamond dd
+X -- dd
+@enduml

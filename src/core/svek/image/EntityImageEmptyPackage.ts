@@ -23,6 +23,10 @@ import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { UStroke } from '../../klimt/UStroke.js';
 import { ColorType } from '../../abel/ColorType.js';
+import type { Stereotype } from '../../stereo/Stereotype.js';
+import type { SName } from '../../style/SName.js';
+import type { StyleBuilder } from '../../style/StyleBuilder.js';
+import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 import type { Url } from '../../url/Url.js';
@@ -56,6 +60,20 @@ function packageTitleAlignmentOf(skinParam: EmptyPackageSkinParam): HorizontalAl
 /** `getStereotypeAlignment()`: the value, else CENTER. @see SkinParam.java:1090-1096 */
 function stereotypeAlignmentOf(skinParam: EmptyPackageSkinParam): HorizontalAlignment {
   return horizontalAlignmentFromString(skinParam.getValue('stereotypealignment')) ?? HorizontalAlignment.CENTER;
+}
+
+/** `getStyleQuery()`; `styleName` is `getStyleName()`. @see EntityImageEmptyPackage.java:86-88 */
+function emptyPackageQuery(styleName: SName): StyleQuery {
+  return StyleQueries.PACKAGE_TITLE.add(styleName);
+}
+
+/** `getStyle()` for a caller with no entity image (class, csq T11), on the diagram's builder. @see EntityImageEmptyPackage.java:90-92 */
+export function getEmptyPackageStyle(
+  builder: StyleBuilder,
+  styleName: SName,
+  stereotype: Stereotype | undefined,
+): StyledQuery | undefined {
+  return styledQueryOf(builder, emptyPackageQuery(styleName).withStereotype(stereotype));
 }
 
 /** What the constructor reads off the merged style. */
@@ -130,7 +148,7 @@ export class EntityImageEmptyPackage extends AbstractEntityImage {
 
   /** `PACKAGE_TITLE.add(getStyleName())`. @see EntityImageEmptyPackage.java:87-89 */
   override getStyleQuery(): StyleQuery {
-    return StyleQueries.PACKAGE_TITLE.add(this.getStyleName());
+    return emptyPackageQuery(this.getStyleName());
   }
 
   /** @see EntityImageEmptyPackage.java:103-143 */

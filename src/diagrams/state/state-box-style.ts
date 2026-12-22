@@ -25,25 +25,29 @@
 import type { Colors } from '../../core/abel/Colors.js';
 import { ColorType } from '../../core/abel/ColorType.js';
 import type { Entity } from '../../core/abel/Entity.js';
+import { NORMAL_FONT_FACE, type FontFace } from '../../core/klimt/shape/UText.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
+import { BOLD_CSS_WEIGHT } from '../../core/klimt/font/FontConfigurationBridge.js';
+import { isSdlReceive } from './sdl-receive.js';
 import { noGradient, type Paint } from '../../core/paint.js';
 import { callerThemeValue } from '../../core/style-caller-theme.js';
 import type { PName } from '../../core/style/PName.js';
 import type { Style } from '../../core/style/Style.js';
-import { StyleQueries } from '../../core/style/StyleQueries.js';
 import {
   getStyleState,
   getStyleStateDescription,
   getStyleStateDescriptionOfImage,
   getStyleStateName,
 } from '../../core/svek/image/EntityImageStateCommon.js';
+import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
 import type { CreoleHyperlinkStyle } from '../../core/svek/image/creole-text-lines.js';
+import { getStyle as getState2Style } from '../../core/svek/image/EntityImageState2Style.js';
 import type { Theme } from '../../core/theme.js';
 import type { State } from './ast.js';
 import type { StateNodeGeo } from './state-geo-types.js';
 import { hcolorToPaint } from './state-colors.js';
 import { isBorderPoint } from './state-entity-position.js';
-import { stateStyleBuilder, type Read } from './state-pseudo-style.js';
+import { shadowingOf, stateStyleBuilder, type Read } from './state-pseudo-style.js';
 import {
   STATE_DEFAULT_BACKGROUND,
   resolveStateBorder,
@@ -74,6 +78,8 @@ export interface StateZoneText {
   readonly fontSize: number;
   readonly fontFamily: string;
   readonly hyperlink: CreoleHyperlinkStyle;
+  /** The merged `FontStyle`'s face (`style.getUFont().getFontFace()`); absent when it is the plain one. */
+  readonly fontFace?: FontFace;
 }
 
 /** The two differing back colours of a leaf drawn through `RoundedContainer` (`EntityImageState.java:138-150`). */
@@ -94,6 +100,8 @@ export interface StateBoxStyle {
   readonly zones?: StateBoxZones;
   readonly name: StateZoneText;
   readonly description: StateZoneText;
+  /** `getStyleState().getShadowing()` (`EntityImageStateCommon.java:151`, `EntityImageState.java:145`); absent for none. */
+  readonly shadowing?: number;
 }
 
 const colorSet = (): HColorSet => HColorSet.instance();
@@ -143,6 +151,24 @@ export function sizeOf(read: Read, themeValue: number): number {
   return callerThemeValue(read.theme, read.query, 'FontSize', value, themeValue) ?? read.style.getUFont().getSize();
 }
 
+/** The face of the zone's font, `style.getUFont().getFontFace()`: the caller tier's text is plain. */
+function faceOf(read: Read): Pick<StateZoneText, 'fontFace'> {
+  const plain = callerThemeValue(read.theme, read.query, 'FontStyle', read.style.value('FontStyle'), true) ?? false;
+  if (plain) return {};
+  const fontFace = read.style.getUFont().getFontFace();
+  return fontFace.cssWeight === NORMAL_FONT_FACE.cssWeight && !fontFace.italic ? {} : { fontFace };
+}
+
+/** One zone's measuring font. */
+export function zoneFont(text: StateZoneText): FontSpec {
+  return {
+    family: text.fontFamily,
+    size: text.fontSize,
+    ...((text.fontFace?.cssWeight ?? 0) >= BOLD_CSS_WEIGHT ? { weight: 'bold' as const } : {}),
+    ...(text.fontFace?.italic === true ? { style: 'italic' as const } : {}),
+  };
+}
+
 export function hyperlinkOf(read: Read, zone: 'name' | 'description'): CreoleHyperlinkStyle {
   const legacy = stateHyperlinkStyle(read.theme, zone);
   const color = callerThemeValue(
@@ -175,6 +201,7 @@ export function zoneText(read: Read, theme: Theme, fill: string, fontSize: numbe
     fontSize: sizeOf(read, fontSize),
     fontFamily: familyOf(read, theme),
     hyperlink: hyperlinkOf(read, 'name'),
+    ...faceOf(read),
   };
 }
 
@@ -274,6 +301,7 @@ function leafBoxStyle(entity: Entity, state: State, theme: Theme, hideEmpty: boo
     ...strokeOf(stateRead, theme, colors),
     roundCorner: roundCornerOf(stateRead, theme),
     ...(zones === undefined ? {} : { zones }),
+    ...shadowingOf(stateRead, theme.shadowing ?? 0),
     name: zoneText(nameRead, theme, nameText, fontSize),
     description: {
       ...zoneText(descRead, theme, descriptionText, fontSize),
@@ -282,12 +310,15 @@ function leafBoxStyle(entity: Entity, state: State, theme: Theme, hideEmpty: boo
   };
 }
 
-/** `EntityImageState2`: the `state` + diagram-name style, no stereotype, no colours on the symbol. */
+/**
+ * `EntityImageState2`: the `state` + diagram-name style, no stereotype, no colours on the symbol. The theme's corner is
+ * the `stateDiagram` skin's, so a class document's frame (`allow_mixing`) takes its own style's under a caller theme too.
+ */
 function sdlReceiveStyle(entity: Entity, state: State, theme: Theme): StateBoxStyle {
-  const query = StyleQueries.STATE.add('stateDiagram');
-  const style = stateStyleBuilder(entity).getMergedStyle(query);
-  if (style === undefined) throw new Error('NullPointerException: no state2 style merged');
-  const read = readOf(theme, style);
+  const styleName = getStyleName(entity.getDiagramType());
+  const styled = getState2Style(stateStyleBuilder(entity), styleName);
+  if (styled === undefined) throw new Error('NullPointerException: no state2 style merged');
+  const read: Read = { theme, ...styled };
   const { stereo, fontSize } = legacyOf(state, theme);
   const text = zoneText(
     read,
@@ -299,7 +330,10 @@ function sdlReceiveStyle(entity: Entity, state: State, theme: Theme): StateBoxSt
     fill: styleColor(read, 'BackGroundColor', resolveStateFillBucketed(stereo, theme, STATE_DEFAULT_BACKGROUND)),
     border: styleColor(read, 'LineColor', resolveStateBorder(stereo, theme)),
     ...strokeOf(read, theme, undefined),
-    roundCorner: roundCornerOf(read, theme),
+    roundCorner:
+      styleName === 'stateDiagram' ? roundCornerOf(read, theme) : styled.style.value('RoundCorner').asDouble(),
+    // `Style#getSymbolContext` carries it (`Style.java:302-305`); the frame drew none before csq T14.
+    ...shadowingOf(read, 0),
     name: text,
     description: text,
   };
@@ -334,11 +368,6 @@ function borderPointStyle(entity: Entity, state: State, theme: Theme): StateBoxS
     name: text,
     description: text,
   };
-}
-
-/** `sdlreceive`, case-insensitive as the dispatch in `GeneralImageBuilder.java:138-141`. */
-function isSdlReceive(state: State): boolean {
-  return state.stereotype?.toLowerCase() === 'sdlreceive';
 }
 
 /**
@@ -379,7 +408,7 @@ export function zoneContexts(
   legacyFont: FontSpec,
 ): { name: StateZoneContext; fields: StateZoneContext } {
   const of = (zone: 'name' | 'description', text: StateZoneText | undefined): StateZoneContext => ({
-    font: text === undefined ? legacyFont : { family: text.fontFamily, size: text.fontSize },
+    font: text === undefined ? legacyFont : zoneFont(text),
     opts: {
       ...stateCreoleOpts(theme, zone === 'name' ? wrap : true, zone),
       ...(text === undefined ? {} : { hyperlink: text.hyperlink }),
@@ -400,12 +429,11 @@ function legacyZones(node: LegacyBoxNode, theme: Theme): StateBoxZones | undefin
 }
 
 /**
- * What a geometry with no entity draws a leaf box with. D1 (ssq): the class engine builds an entity-less `State` for a
- * `state` leaf in a class document and styles it through theme fields (`class-state-leaf.ts`), so this is the pre-ssq
- * reader exactly: the per-diagram theme buckets, `*ByStereo` maps and graph fields, then the skin default.
+ * What a geometry with no entity draws a leaf box with: only a hand-built record has none, and it keeps the pre-ssq
+ * reader exactly (ssq D1): the per-diagram theme buckets, `*ByStereo` maps and graph fields, then the skin default.
  */
 export function fallbackBoxStyle(node: LegacyBoxNode, theme: Theme): StateBoxStyle {
-  const sdl = node.stereotype?.toLowerCase() === 'sdlreceive';
+  const sdl = isSdlReceive(node);
   const own = node.stateColors?.lineStroke;
   const fontSize = resolveStateFontSize(node, theme, stateNameFontSizeOf(theme));
   const zoneText = (zone: 'name' | 'description'): StateZoneText => ({

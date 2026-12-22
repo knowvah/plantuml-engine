@@ -71,6 +71,9 @@ export interface ThemeGraphColorsC {
    *  Jar-verified `nisune-86-faji869`.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorSimple.java:211-214 */
   classFontColorRelative?: string;
+  // Code review: `style-cascade-class-snames.ts`, named here and at `classCascadeLineThickness`, is deleted; only a
+  // caller's theme, or `style-caller-class-fields.ts` under one, sets these fields (csq T15). Revisit if the d.ts byte-identity constraint
+  // (csq D4) is lifted (#312/#313).
   /** T11 (cdd3, Q-4): `EntityImageClassHeader.java:138-149`'s
    *  `styleGeneric.value(BackGroundColor)` -- the generic type-parameter
    *  tag's OWN ancestor cascade (`{root,element,classDiagram,class_,

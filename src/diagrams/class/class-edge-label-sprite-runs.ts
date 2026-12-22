@@ -32,6 +32,7 @@ import { spriteDimsLookupFor, type SpriteRegistry } from '../../core/sprite-comm
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
 import type { CreoleAtomUrl } from '../../core/klimt/creole/atom/Atom.js';
 import { FontStyle } from '../../core/klimt/shape/UText.js';
+import { atomTextLineHeight } from './class-stereotype-layout.js';
 import { resolveInlineAtom, resolveLatexAtom } from './class-member-atom-resolve.js';
 import type { MemberRenderAtom } from './class-member-render-atom.js';
 import type { RollbackLayout } from '../../core/math/latex-atom.js';
@@ -121,7 +122,7 @@ export function resolveSpriteLabelRuns(
       const link = isLinkText(atom, font);
       if (!link && !isPlainText(atom, font)) return undefined;
       const m = measurer.measure(atom.text, font);
-      textHeight = Math.max(textHeight, m.height);
+      textHeight = Math.max(textHeight, atomTextLineHeight(font.size));
       runs.push({
         kind: 'text',
         text: atom.text,

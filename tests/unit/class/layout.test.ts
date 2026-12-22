@@ -939,29 +939,18 @@ describe('layoutClass — classifier kind field and header italic', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — lollipop display-label row (G2 N20)', () => {
-  it(
-    'produces exactly one row: the display text, positioned via ' +
-      'SIZE/2 - textWidth/2 (indent) and SIZE + baselineOffset (y)',
-    () => {
-      const ast = makeAST({
-        classifiers: [{ id: '__lol0', display: 'Foo', kind: 'lollipop', typeParams: [], members: [] }],
-      });
-      const result = layoutClass(ast, defaultTheme, measurer);
-      const geo = classifierLeaves(result.leaves)[0]!;
-      expect(geo.rows).toHaveLength(1);
-      expect(geo.dividerYs).toEqual([]);
+  it('keeps one row with the display text, and the ink of the block drawn under the circle', () => {
+    const ast = makeAST({
+      classifiers: [{ id: '__lol0', display: 'Foo', kind: 'lollipop', typeParams: [], members: [] }],
+    });
+    const geo = classifierLeaves(layoutClass(ast, defaultTheme, measurer).leaves)[0]!;
+    expect(geo.rows).toEqual([{ text: 'Foo', y: 0, indent: 0 }]);
+    expect(geo.dividerYs).toEqual([]);
 
-      const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
-      const textWidth = measurer.measure('Foo', fontSpec).width;
-      const baselineOffset = fontSpec.size - measurer.getDescent(fontSpec, '');
-
-      const row = geo.rows[0]!;
-      expect(row.text).toBe('Foo');
-      expect(row.width).toBe(textWidth);
-      expect(row.indent).toBeCloseTo(LOLLIPOP_SIZE / 2 - textWidth / 2, 6);
-      expect(row.y).toBeCloseTo(LOLLIPOP_SIZE + baselineOffset, 6);
-    },
-  );
+    const textWidth = measurer.measure('Foo', { family: defaultTheme.fontFamily, size: defaultTheme.fontSize }).width;
+    expect(geo.symbolInk?.minX).toBeCloseTo(LOLLIPOP_SIZE / 2 - textWidth / 2, 6);
+    expect(geo.symbolInk?.maxX).toBeCloseTo(LOLLIPOP_SIZE / 2 + textWidth / 2, 6);
+  });
 
   it(
     'the half-circle lollipopKind measures the SAME label row as the ' +
@@ -981,7 +970,7 @@ describe('layoutClass — lollipop display-label row (G2 N20)', () => {
         defaultTheme,
         measurer,
       );
-      expect(classifierLeaves(half.leaves)[0]!.rows).toEqual(classifierLeaves(full.leaves)[0]!.rows);
+      expect(classifierLeaves(half.leaves)[0]!.symbolInk).toEqual(classifierLeaves(full.leaves)[0]!.symbolInk);
     },
   );
 });

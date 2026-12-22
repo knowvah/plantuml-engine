@@ -14,6 +14,7 @@ import {
 } from '../../../src/diagrams/class/renderer-edge-extras.js';
 import type { EdgeGeo } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
+import { legacyLinkLooks } from '../../../src/diagrams/class/class-link-legacy.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
@@ -236,7 +237,7 @@ describe("renderEdgeCardinalityLabels — T17 (M8) role lines draw per-end, afte
     const geo = makeEdgeGeo({
       quantifierLines: [[{ text: '1', x: 1, y: 2, width: 3 }], [{ text: '0..n', x: 4, y: 5, width: 6 }]],
     });
-    const parts = renderEdgeCardinalityLabels(geo, theme);
+    const parts = renderEdgeCardinalityLabels(geo, legacyLinkLooks(geo, theme).cardinality, theme);
     expect(parts).toHaveLength(2);
     expect(parts.join('')).toContain('>1<');
     expect(parts.join('')).toContain('>0..n<');
@@ -253,7 +254,7 @@ describe("renderEdgeCardinalityLabels — T17 (M8) role lines draw per-end, afte
         [{ text: 'items', x: 151.23, y: 104.032, width: 31.038 }],
       ],
     });
-    const parts = renderEdgeCardinalityLabels(geo, theme);
+    const parts = renderEdgeCardinalityLabels(geo, legacyLinkLooks(geo, theme).cardinality, theme);
     expect(parts).toHaveLength(4);
     const texts = parts.map((p) => /<text[^>]*>([^<]*)<\/text>/.exec(p)?.[1]);
     expect(texts).toEqual(['owner which is very long', '1', '0..n', 'items']);
@@ -271,7 +272,7 @@ describe("renderEdgeCardinalityLabels — T17 (M8) role lines draw per-end, afte
       ],
       roleLines: [[{ text: '1', x: 47.429, y: 73.253, width: 7.231 }], []],
     });
-    const parts = renderEdgeCardinalityLabels(geo, theme);
+    const parts = renderEdgeCardinalityLabels(geo, legacyLinkLooks(geo, theme).cardinality, theme);
     expect(parts).toHaveLength(3);
   });
 });

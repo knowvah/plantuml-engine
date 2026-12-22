@@ -1,0 +1,15 @@
+@startuml
+<style>
+classDiagram {
+ class {
+  MaximumWidth 60
+ }
+}
+root {
+ MaximumWidth 200
+}
+</style>
+class Alpha {
+ some long member name here [[http://x.y link]]
+}
+@enduml

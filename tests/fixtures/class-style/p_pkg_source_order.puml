@@ -1,0 +1,13 @@
+@startuml
+package p {
+ class A
+}
+skinparam packageBackgroundColor yellow
+skinparam package {
+ BorderColor red
+ FontSize 18
+}
+node n {
+ class B
+}
+@enduml

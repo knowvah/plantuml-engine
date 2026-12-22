@@ -16,7 +16,7 @@
  * (neither symbol appears in the T17 zero-diff conformance fixture).
  */
 import { portStyleQuery, styleFont, stylePaint } from './description-entity-style.js';
-import { callerFont, callerPaint } from './description-caller-tier.js';
+import { callerFont, callerPaint } from '../../core/style-caller-tier.js';
 import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import { rawStereotypeLabels } from './parse-helpers.js';
 import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';

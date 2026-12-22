@@ -72,6 +72,7 @@ export { scopedPseudoIds, sortSpecsByCreationIndex, sortSpecsByDocumentOrder, ad
 // Note accumulation and the cluster-id counter, for `buildTopLevelPass`'s own use below.
 import { addScopeNotes, resetClusterCounter } from './state-composite-pass-edges.js';
 
+import { anchorPseudoStyles } from './state-pseudo-style.js';
 import type { CorePassLinesOf, DiagramCtx, GeoSpec, PassAccumulator } from './state-composite-pass-types.js';
 import type { InkLines } from './layout-ink-transition.js';
 import { rootOwnerOf, rootPassTransitions, tbLrOf, topStates } from './state-ast-walk.js';
@@ -267,6 +268,7 @@ export function newDiagramCtx(
   const classify = classifyDiagram(topStates(ast), ast.transitions, ast.notes);
   const noteParts = buildNoteGraphPartsByScope(ast.notes ?? [], theme, measurer, rankdir);
   const notePool = [...noteParts.values()].flatMap((p) => p.candidates);
+  const anchorStyles = anchorPseudoStyles(ast.styleBuilder, theme);
   return {
     ...core,
     theme,
@@ -280,6 +282,7 @@ export function newDiagramCtx(
     resolvedRegions: new Map(),
     hideEmptyDescription: ast.hideEmptyDescription ?? false,
     pseudoCreationIndex: ast.pseudoCreationIndex ?? new Map(),
+    ...(anchorStyles === undefined ? {} : { anchorStyles }),
   };
 }
 
@@ -303,7 +306,7 @@ export function buildTopLevelPass(
       run: () => specById.set(s.id, resolveMember(s, acc, ctx, undefined)),
     })),
     ...regionLeafItems(rootOwnerOf(ast), acc, ctx, (spec) => regionSpecs.push(spec)),
-    ...pseudoNodeItems('', rootPassTransitions(ast), acc, ctx.pseudoCreationIndex, (spec) => pseudoSpecs.push(spec)),
+    ...pseudoNodeItems('', rootPassTransitions(ast), acc, ctx, (spec) => pseudoSpecs.push(spec)),
   ]);
   const specs = ast.states.map((s) => specById.get(s.id)!);
   const noteSpecs = addScopeNotes('', ctx, acc);

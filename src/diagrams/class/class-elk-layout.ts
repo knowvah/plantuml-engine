@@ -81,7 +81,7 @@ function originPositions(
  * as the plain box it spans.
  */
 function inkLeafDrawer(model: ClassElkModel): ClassElkLeafDrawer {
-  const inkOptions = { iconSize: iconSizeOf(model.theme), cardinalityFontSize: model.theme.cardinalityFontSize };
+  const inkOptions = { iconSize: iconSizeOf(model.theme) };
   return (entityId, ug, corner) => {
     if (!(ug instanceof LimitFinder)) throw new Error('class ELK: the layout adapter draws into a LimitFinder only');
     const geo = model.leafGeos.get(entityId);

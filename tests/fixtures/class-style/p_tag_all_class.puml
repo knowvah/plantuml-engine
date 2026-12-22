@@ -1,0 +1,24 @@
+@startuml
+<style>
+classDiagram {
+ .t {
+ BackGroundColor pink
+ LineColor blue
+ FontColor green
+ FontSize 20
+ FontName Courier
+ LineThickness 3
+ LineStyle 4
+ Shadowing 5
+ RoundCorner 20
+ MinimumWidth 200
+ }
+}
+</style>
+class A <<t>> {
+ x
+ --
+ m()
+}
+class B
+@enduml

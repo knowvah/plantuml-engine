@@ -385,6 +385,20 @@ describe('use-time overrides', () => {
   });
 });
 
+describe('createSequenceStyleDispatch on a source that locates no <style>', () => {
+  it('sits the block where the skinparam before it does', () => {
+    const { stylePositions: _positions, ...source } = sourceOf(
+      ['Alice -> Bob', 'skinparam shadowing false', '<style>', 'note { FontSize 9 }', '</style>'].join('\n'),
+    );
+    const assignment = { key: 'shadowing', value: 'false', position: 1, order: 0 };
+    const { pending } = createSequenceStyleDispatch({ ...source, skinparamAssignments: [assignment] });
+    expect(pending.map((d) => ['key' in d ? d.key : 'style', d.position])).toEqual([
+      ['shadowing', 1],
+      ['style', 1],
+    ]);
+  });
+});
+
 describe('paintOf edge cases', () => {
   it('reads on access: a lifeline never reads its dark-only BackGroundColor (plantuml.skin:607-609)', () => {
     const paint = paintOf(componentStyle(DEFAULT, 'PARTICIPANT_LINE'), SET);

@@ -1,0 +1,10 @@
+@startuml
+class A
+<style>
+class {
+ BackGroundColor red
+}
+</style>
+class B
+skinparam nodesep 30
+@enduml

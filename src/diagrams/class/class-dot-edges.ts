@@ -10,6 +10,7 @@
  * {@link buildDotEdges} back in (one-directional, no cycle).
  */
 
+import { linkLooks } from './class-link-looks.js';
 import type { ClassDiagramAST, Relationship, RelationshipType } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -85,10 +86,6 @@ function moveLabelToXlabel(attrs: NonNullable<DotInputEdge['attributes']>): void
 /** Build one dot edge per relationship, with minlen + label attributes. An
  *  endpoint that is a package cluster is routed to that cluster's point anchor. */
 interface DotEdgeAttrContext {
-  font: { family: string; size: number };
-  /** T14/D3: threaded straight through to {@link edgeLabelAttrs} -- see
-   *  that function's own doc comment. */
-  cardinalityFont: { family: string; size: number };
   measurer: StringMeasurer;
   linetype: Theme['linetype'];
   /** T10: threaded straight through to {@link edgeLabelAttrs} -- sizes a
@@ -175,9 +172,11 @@ function buildDotEdgeAttrs(
   // own doc comment.
   swap: boolean,
 ): NonNullable<DotInputEdge['attributes']> {
+  // `GraphvizImageBuilder.java:261-275`: both fonts are the link's own.
+  const looks = linkLooks(rel, ctx.noteCtx.theme);
   const attrs = {
     minLen: (rel.length ?? 2) - 1,
-    ...edgeLabelAttrs(swappedRel(rel, swap), ctx.font, ctx.cardinalityFont, ctx.measurer, ctx.noteCtx),
+    ...edgeLabelAttrs(swappedRel(rel, swap), looks.label, looks.cardinality, ctx.measurer, ctx.noteCtx),
   };
   if (ctx.linetype === 'ortho') moveLabelToXlabel(attrs);
   if (rel.invis === true) attrs.invis = true;
@@ -213,9 +212,6 @@ function buildDotEdgeAttrs(
  *  added `classPortShortNames` to what was already `font`/`measurer`/
  *  `linetype`). */
 interface DotEdgesRenderCtx {
-  font: { family: string; size: number };
-  /** T14/D3: threaded straight through to {@link DotEdgeAttrContext}. */
-  cardinalityFont: { family: string; size: number };
   measurer: StringMeasurer;
   linetype: Theme['linetype'];
   /** T10: threaded straight through to {@link DotEdgeAttrContext}. */
@@ -235,7 +231,7 @@ export function buildDotEdges(
   anchors: Map<string, string>,
   render: DotEdgesRenderCtx,
 ): DotInputEdge[] {
-  const { font, cardinalityFont, measurer, linetype, noteCtx, classPortShortNames } = render;
+  const { measurer, linetype, noteCtx, classPortShortNames } = render;
   // cdd5-T3c: `ast.namespaces` excludes a package/namespace endpoint from
   // opalisability -- see `note-freestanding.ts#findUniqueTouching`'s doc
   // comment.
@@ -252,8 +248,6 @@ export function buildDotEdges(
     ...classPortShortNames.keys(),
   ]);
   const ctx: DotEdgeAttrContext = {
-    font,
-    cardinalityFont,
     measurer,
     linetype,
     noteCtx,

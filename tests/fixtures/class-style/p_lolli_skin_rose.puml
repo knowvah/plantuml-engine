@@ -1,0 +1,13 @@
+@startuml
+skin rose
+class A
+A -() L
+A -(( M
+class C
+A -- C
+(A, C) .. D
+<> X
+A -- X
+diamond dd
+C -- dd
+@enduml

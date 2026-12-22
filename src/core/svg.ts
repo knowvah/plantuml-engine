@@ -88,7 +88,7 @@ export interface TextStyle {
    *  .ts`/`json/renderer.ts` are unaudited for this same gap and are
    *  OUT OF this mission's write-set; only `class-namespace-shape.ts`'s
    *  folder-tab title (G2 N17/N18) uses `'700'`). */
-  fontWeight?: 'normal' | 'bold' | '700';
+  fontWeight?: 'normal' | 'bold' | `${number}`;
   fontStyle?: 'normal' | 'italic';
   fill?: Paint;
   textAnchor?: 'start' | 'middle' | 'end';

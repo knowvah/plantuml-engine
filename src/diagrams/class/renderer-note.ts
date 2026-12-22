@@ -105,7 +105,7 @@ export function noteBodyPathData(x: number, y: number, w: number, h: number, f: 
  * G2 N67 item 49: an atom's OWN creole-resolved color (a `<color>` command)
  * still wins when set (matching `renderRowAtoms`'s identical precedence);
  * below that, `theme.colors.graph.noteCascadeFontColor` (`<style> note {
- * FontColor N } }`, `style-cascade-class.ts#NOTE_SNAMES`) applies when set;
+ * FontColor N } }`, `style-map-note.ts`) applies when set;
  * only when NEITHER is present does a note's plain text fall back to the
  * hardcoded `'#000000'` default (pre-N67, this fallback was the ONLY tier --
  * notes had no per-tag/theme cascade fallback the way classifier rows did,

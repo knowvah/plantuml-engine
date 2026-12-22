@@ -1,0 +1,18 @@
+@startuml
+skinparam classAttributeFontSize 20
+skinparam classAttributeFontName Arial
+skinparam classAttributeFontColor red
+skinparam classAttributeFontStyle bold
+class A {
+ x
+ == Title ==
+ + y
+ .. more ..
+ z()
+}
+class B #ddffdd;text:blue {
+ x
+ -- Other --
+ y
+}
+@enduml

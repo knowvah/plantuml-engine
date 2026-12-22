@@ -228,7 +228,7 @@ function cellLineShifts(lines: readonly { width: number; align: CellAlign }[], w
  * position 1). A `,frontColor` second half (`AtomTable.java:120`'s
  * `cellsBackColor`/font-color pair) has zero corpus reach and is not
  * captured. Resolved to an SVG hex + shortened (`resolveColorToSvgHex`/
- * `shortenColor`, the SAME pair `style-cascade-class.ts` already composes)
+ * `shortenColor`)
  * so the renderer never re-resolves a color name.
  */
 function leadingColorTag(s: string): string | undefined {

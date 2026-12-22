@@ -18,6 +18,7 @@ import type { StateNodeGeo } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
 import { ellipse, rect, diamond, text, attrs } from '../../core/svg.js';
 import { STATE_DEFAULT_BACKGROUND, STATE_BORDER_STROKE_WIDTH, textAscent, textDescent } from './state-render-colors.js';
+import { stateShadowAttrs } from './state-shadow.js';
 import { historyLabelText } from './state-sizing.js';
 
 /** `CircleStart`/`CircleEnd`'s own default fill+stroke — distinct from the
@@ -54,7 +55,12 @@ export function renderInitial(node: StateNodeGeo, _theme: Theme): string {
   const style = node.pseudoStyle;
   const fill = style?.fill ?? PSEUDO_ANCHOR_COLOR;
   const stroke = style?.stroke ?? PSEUDO_ANCHOR_COLOR;
-  return ellipse(cx, cy, r, r, { fill, stroke, 'stroke-width': style?.strokeWidth ?? 1 });
+  return ellipse(cx, cy, r, r, {
+    fill,
+    stroke,
+    'stroke-width': style?.strokeWidth ?? 1,
+    ...stateShadowAttrs(node),
+  });
 }
 
 /** `CircleEnd.java` (SIZE=22, inner `delta=5` inset): an unfilled outer ring
@@ -74,8 +80,13 @@ export function renderFinal(node: StateNodeGeo, _theme: Theme): string {
   const fill = style?.fill ?? PSEUDO_ANCHOR_COLOR;
   const stroke = style?.stroke ?? PSEUDO_ANCHOR_COLOR;
   return (
-    ellipse(cx, cy, outerR, outerR, { fill: 'none', stroke, 'stroke-width': style?.strokeWidth ?? 1 }) +
-    ellipse(cx, cy, innerR, innerR, { fill, stroke, 'stroke-width': 1 })
+    // `circle.setDeltaShadow(shadowing)` on the outer circle alone (`CircleEnd.java:92-93`).
+    ellipse(cx, cy, outerR, outerR, {
+      fill: 'none',
+      stroke,
+      'stroke-width': style?.strokeWidth ?? 1,
+      ...stateShadowAttrs(node),
+    }) + ellipse(cx, cy, innerR, innerR, { fill, stroke, 'stroke-width': 1 })
   );
 }
 
@@ -91,7 +102,12 @@ export function renderForkJoin(node: StateNodeGeo, _theme: Theme): string {
   // ssq T6: `EntityImageSynchroBar.java:77-87` -- `BackGroundColor` of `ACTIVITYDIAG_ACTIVITYBAR` with the entity's
   // stereotype (so `.fork`/`.join` and `skinparam ActivityBarColor<<fork>>` reach it), no entity colour.
   const fill = node.pseudoStyle?.fill ?? SYNCHRO_BAR_COLOR;
-  return rect(node.x, node.y, node.width, node.height, { fill, stroke: 'none', strokeWidth: 1 });
+  return rect(node.x, node.y, node.width, node.height, {
+    fill,
+    stroke: 'none',
+    strokeWidth: 1,
+    ...stateShadowAttrs(node),
+  });
 }
 
 /** `EntityImageBranch.java` (SIZE*2=24 diamond): jar draws the extra
@@ -116,6 +132,7 @@ export function renderChoiceJunction(node: StateNodeGeo, theme: Theme): string {
     'stroke-width': strokeWidth,
     'stroke-linejoin': 'miter',
     'stroke-miterlimit': 10,
+    ...stateShadowAttrs(node),
   });
   return closeDiamondPoints(markup);
 }
@@ -171,6 +188,7 @@ export function renderHistory(node: StateNodeGeo, theme: Theme): string {
     stroke,
     'stroke-width': style?.strokeWidth ?? STATE_BORDER_STROKE_WIDTH,
     ...(style?.strokeDasharray !== undefined ? { 'stroke-dasharray': style.strokeDasharray } : {}),
+    ...stateShadowAttrs(node),
   });
   const label = node.headerLines?.[0];
   if (label === undefined) {

@@ -1,0 +1,26 @@
+@startuml
+<style>
+package {
+ title {
+  HorizontalAlignment left
+  MaximumWidth 60
+  FontColor red
+  FontStyle italic
+ }
+}
+node {
+ title {
+  HorizontalAlignment right
+  FontColor blue
+ }
+}
+</style>
+package "a long title that wraps" as p {
+ class LongEnoughClassNameHere
+}
+node "short" as n <<s>> {
+ class AnotherLongClassNameHere
+}
+package "another title that wraps" as q {
+}
+@enduml

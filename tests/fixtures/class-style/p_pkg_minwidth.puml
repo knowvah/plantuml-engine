@@ -1,0 +1,18 @@
+@startuml
+<style>
+package {
+ MinimumWidth 200
+}
+node {
+ MinimumWidth 150
+}
+</style>
+package p {
+ class A
+}
+node n {
+ class B
+}
+package q {
+}
+@enduml

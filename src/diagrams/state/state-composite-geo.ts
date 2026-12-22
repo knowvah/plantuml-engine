@@ -16,6 +16,7 @@
  */
 
 import type { DotLayoutResult } from '../../core/graph-layout.js';
+import { isSdlReceive } from './sdl-receive.js';
 import type { GeoSpec, PassAccumulator } from './state-composite-pass.js';
 import { materializeNoteSpec, type NoteEdgePosMap } from './renderer-note.js';
 import type { StateNodeGeo, StateGeometry, StateRegionGeo } from './state-geo-types.js';
@@ -135,7 +136,7 @@ function materializeAutonom(
     // RoundedContainer shape (spec.headerLines set -- renderCompositeMeasured,
     // NOT the pre-mechanism-6 dashed-rect fallback) draws jar's shadow --
     // see StateNodeGeo.shadowing's own doc comment.
-    ...(shadowing > 0 && spec.headerLines !== undefined ? { shadowing } : {}),
+    ...(spec.headerLines !== undefined ? shadowingField(spec.clusterStyle, shadowing) : {}),
   };
 }
 
@@ -286,7 +287,7 @@ function materializeCluster(
       ...(spec.clusterStyle !== undefined ? { clusterStyle: spec.clusterStyle } : {}),
       ...(spec.frameStyle !== undefined ? { frameStyle: spec.frameStyle } : {}),
       // stdd T3c: `Cluster#drawU` passes `style.getShadowing()` to `drawUState` (`Cluster.java:315,354`).
-      ...(shadowing > 0 ? { shadowing } : {}),
+      ...shadowingField(spec.frameStyle ?? spec.clusterStyle, shadowing),
       ...clusterMarksOf(spec),
       ...titleMarginField(spec, hasBorderPoints, real),
       ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
@@ -331,6 +332,25 @@ function materializeCluster(
  *  (`InnerStateAutonom.java:186-197`, `ConcurrentStates.java:133-141`).
  *  With `undefined` the lookup missed, `materializeCluster` fell back to
  *  `boundingBox(children)`, and precisely that ink was dropped. */
+/** The shape's own style's shadow when the record has a style, else `diagramShadowing` (a hand-built one). */
+function shadowingField(style: { shadowing?: number } | undefined, diagramShadowing: number): { shadowing?: number } {
+  const shadowing = style === undefined ? diagramShadowing : (style.shadowing ?? 0);
+  return shadowing > 0 ? { shadowing } : {};
+}
+
+/** A leaf's shadow, off its own image's style: a box, a pseudo-state or a json grid. Core draws a map and its shadow. */
+function leafShadowing(
+  spec: Pick<StateNodeGeo, 'boxStyle' | 'pseudoStyle' | 'jsonLayout'> & {
+    stateKind: StateNodeGeo['kind'];
+    stereotype?: string;
+  },
+  diagramShadowing: number,
+): { shadowing?: number } {
+  const style = spec.boxStyle ?? spec.pseudoStyle ?? spec.jsonLayout;
+  if (style !== undefined) return shadowingField(style, 0);
+  return spec.stateKind === 'normal' && !isSdlReceive(spec) ? shadowingField(undefined, diagramShadowing) : {};
+}
+
 /** A leaf spec's kind content (`state-leaf-content.ts`): the json grid or the transition-label block, when present. */
 function leafContentOf(
   spec: Pick<StateNodeGeo, 'jsonLayout' | 'mapContent' | 'transitionLabel' | 'pseudoStyle' | 'boxStyle'>,
@@ -348,12 +368,9 @@ export function materializeSpecs(
   specs: readonly GeoSpec[],
   posMap: PosMap,
   clusterPosMap: ClusterPosMap = EMPTY_CLUSTER_POS_MAP,
-  // mission skin-file-loading Batch 2: the diagram's own resolved
-  // `theme.shadowing` (`0` for every pre-Batch-2 caller/fixture) -- threaded
-  // through every recursive call below so a nested leaf/autonom sees the
-  // SAME value its ancestor did, matching jar's single diagram-wide style
-  // cascade (StateNodeGeo.shadowing's own doc comment has the full
-  // per-node-kind eligibility rule).
+  // The resolved `theme.shadowing`: the fallback of a hand-built record with
+  // no style of its own. A styled node takes its own style's shadow
+  // (`StateNodeGeo.shadowing`'s doc comment).
   shadowing = 0,
   // dss T3f: this pass's own edges, for a note's Opale ({@link edgePosMapOf}).
   edgePosMap: NoteEdgePosMap = EMPTY_EDGE_POS_MAP,
@@ -389,21 +406,7 @@ export function materializeSpecs(
         ...(spec.emptyDescription === true ? { emptyDescription: true as const } : {}),
         ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
         ...(spec.southCapInk === true ? { southCapInk: true } : {}),
-        // mission skin-file-loading Batch 2: only `EntityImageState`'s own
-        // `'normal'`/`'json'` leaf shape draws jar's shadow -- see
-        // StateNodeGeo.shadowing's own doc comment (pseudostates excluded,
-        // named scope limit). `<<sdlreceive>>` is ALSO excluded despite
-        // `stateKind==='normal'`: `renderer-box.ts#renderSdlReceive`
-        // dispatches to a genuinely different upstream shape
-        // (`EntityImageState2`/`USymbolFrame`, not `EntityImageState`) that
-        // this mission's own Jar refs do not cover -- gating here keeps the
-        // ink reservation (this value) consistent with what the render path
-        // actually draws.
-        ...(shadowing > 0 &&
-        (spec.stateKind === 'normal' || spec.stateKind === 'json' || spec.stateKind === 'map') &&
-        spec.stereotype?.toLowerCase() !== 'sdlreceive'
-          ? { shadowing }
-          : {}),
+        ...leafShadowing(spec, shadowing),
       });
     } else {
       const g =

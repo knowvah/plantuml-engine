@@ -21,13 +21,11 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import { spriteDimsLookupFor, type SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ClassifierGeo } from './layout.js';
 import type { MeasuredClassifier, MemberSuppression } from './class-layout-helpers.js';
-import { leafStereotypeSizing } from './class-stereotype.js';
+import { leafStereotypeSizing, resolveStyleStereotypeTags } from './class-stereotype.js';
 import { measureLeafNode } from '../../core/svek/image/leaf-sizing.js';
-import { leafRoundCorner } from './class-leaf-round-corner.js';
 import { descriptionLeafSymbolInk } from './class-layout-description-leaf-ink.js';
 import type { LeafSizingSubject } from '../../core/svek/image/LeafSizingSubject.js';
 import { KEYWORD_TO_SYMBOL } from '../../core/descriptive-keywords.js';
-import { resolveElementFontSize, resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
 import { annotateWrappedMembers, buildSectionRows } from './class-member-rows.js';
 import type { FlatMemberRows, SectionRowContext } from './class-member-rows.js';
 import {
@@ -43,7 +41,7 @@ import type { ClassFontSpecs } from './class-layout-generic-classifier-types.js'
 // change (see that file's own doc comment).
 import { computeMemberSectionsGeo, computeEnhancedBodyGeo } from './class-layout-generic-classifier-sections.js';
 import { genericClassifierInkFields } from './class-classifier-ink-reservation.js';
-import { titleStrokeSizing } from './class-usymbol-title-style.js';
+import { descriptionLooks, descriptionSizing, descriptionSizingOpts } from './class-description-looks.js';
 // cdd2-T17: the ink-reservation model is split out of this file (500-line
 // cap) and re-exported from it.
 export { genericClassifierInkFields };
@@ -88,13 +86,13 @@ export function tryMeasureDescriptionLeaf(
   const symbol = KEYWORD_TO_SYMBOL.get(classifier.usymbol);
   if (symbol === undefined || symbol === 'actor') return undefined;
   if (classifier.members.some((m) => memberShown(classifier, m))) return undefined;
+  const looks = descriptionLooks(classifier, resolveStyleStereotypeTags(classifier), theme);
   const node = {
     ...leafSizingSubjectOf(classifier, symbol),
-    // cuts T3: the box is sized for `styleTitle`'s stroke (`EntityImageDescription.java:168,177`).
-    entitySizing: { roundCorner: leafRoundCorner(classifier, theme, symbol), ...titleStrokeSizing(classifier) },
+    entitySizing: descriptionSizing(looks),
   };
-  const baseFont = { family: theme.fontFamily, size: theme.fontSize };
-  const opts = buildDescriptionLeafOpts(theme, symbol);
+  const baseFont = { family: looks.fcTitle.family, size: looks.fcTitle.size };
+  const opts = descriptionSizingOpts(looks, symbol, theme);
   const spriteDims = sprites !== undefined ? spriteDimsLookupFor(sprites) : undefined;
   const dim = measureLeafNode(node, baseFont, measurer, opts, spriteDims);
   const symbolInk = descriptionLeafSymbolInk(node, symbol, baseFont, { opts, sprites: spriteDims, measurer });
@@ -116,28 +114,6 @@ export function tryMeasureDescriptionLeaf(
  *  76). Same fields `description/description-leaf-image.ts` hands `measureLeafNode`. */
 function leafSizingSubjectOf(classifier: Classifier, symbol: LeafSizingSubject['symbol']): LeafSizingSubject {
   return { id: classifier.id, display: classifier.display, symbol, ...leafStereotypeSizing(classifier) };
-}
-
-/** The SAME per-element `BoxSizingOpts` resolution the description engine's
- *  leaf seam performs (`description-leaf-image.ts`) -- split out of
- *  {@link tryMeasureDescriptionLeaf} purely for the per-function CCN cap. */
-function buildDescriptionLeafOpts(theme: Theme, symbol: LeafSizingSubject['symbol']) {
-  return {
-    componentStyle: theme.componentStyle,
-    actorStyle: theme.actorStyle,
-    minimumWidth: resolveElementMinimumWidth(theme, symbol),
-    wrapWidth: theme.wrapWidth ?? 0,
-    guillemet: {
-      start: theme.colors.graph.guillemetStart ?? '«',
-      end: theme.colors.graph.guillemetEnd ?? '»',
-    },
-    fontSize: resolveElementFontSize(theme, symbol, 'title'),
-    // cdd7 T2b (xuloxo-85): `fcStereo` (`EntityImageDescription.java:155-157,
-    // 174`) -- `<sname>StereotypeFontSize` (`FromSkinparamToStyle.java:280`).
-    // The SAME resolution the draw's `resolveLeafFonts` makes, so the node
-    // and the drawn stereo line agree (C4's `StereotypeFontSize 12`: +2px).
-    stereotypeFontSize: resolveElementFontSize(theme, symbol, 'stereotype'),
-  };
 }
 
 // cdd7 T2b: `MeasureGenericClassifierOptions` moved to
@@ -202,6 +178,7 @@ function computeClassifierGeoPipeline(
   const { attribute: fontSpec } = fonts;
   const { headerNameGeo, stereoGeo } = buildHeaderAndStereoGeo(classifier, fonts, measurer, options);
   const enhancedBody = computeEnhancedBodyGeo(classifier, fontSpec, measurer, stereoGeo, {
+    memberMaxWidth,
     sprites,
     suppress,
     classAttributeIconSize: options.classAttributeIconSize,

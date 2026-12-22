@@ -7,6 +7,7 @@
  * bar); `class-geo-types.ts` re-exports every name below, so no consumer's
  * import path changed.
  */
+import type { ArrowLabelFont } from '../../core/arrow-label-font.js';
 export type { VisibilityIconGeo } from './class-edge-visibility.js';
 
 /**
@@ -108,6 +109,8 @@ export interface EdgeNoteBoxGeo {
 export interface EdgeConstraintGeo {
   readonly line: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number };
   readonly text: string;
+  /** The font the text is drawn with, in the layout's units; absent on a hand-built geometry. */
+  readonly font?: ArrowLabelFont;
 }
 
 /** A2a/M10: one physical line of a tail/head quantifier — the same

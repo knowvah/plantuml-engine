@@ -3,11 +3,11 @@
  * `renderer-classifier-colors.ts` (500-line cap).
  */
 import { strokeForStyle } from '../../core/svek/svek-edge-stroke.js';
-import { lineStyleDash } from '../../core/style-line-style.js';
 import type { Theme } from '../../core/theme.js';
 import { parseDeclarationColors } from './class-declaration-extractors.js';
 import { scaleDashArrayString } from './class-scale-geo-row.js';
 import type { ClassifierGeo } from './layout.js';
+import { styledDash } from './class-image-style.js';
 import { isObjectKind } from './object-kind-style.js';
 
 /**
@@ -18,13 +18,16 @@ import { isObjectKind } from './object-kind-style.js';
  * dash). Every `rect(...)`/`path(...)`/`line(...)` call that reads {@link
  * classBorder}/{@link classBorderLine} for its `stroke` reads this for its
  * `strokeDasharray`, mirroring the fill/border split's own "one call reads
- * both halves" convention -- `undefined` (no attribute) for every
- * classifier with no inline line-style override, zero behavior change.
+ * both halves" convention. A class takes its inline line style, else its
+ * merged `LineStyle`, else none; an object, map or json its merged
+ * `LineStyle` (its bucket on a hand-built geometry), and no inline one.
  */
 export function classBorderStrokeDasharray(geo: ClassifierGeo, theme: Theme, k: number): string | undefined {
+  if (isObjectKind(geo.kind)) return objectKindDasharray(geo, theme, k);
   const lineStyle = parseDeclarationColors(geo.color).lineStyle;
-  if (lineStyle === undefined) return objectKindDasharray(geo, theme, k);
-  const dash = strokeForStyle(lineStyle).getDasharraySvg();
+  // `getStyle().getStroke(lineConfig.getColors())` (`EntityImageClass.java:215`)
+  const dash =
+    lineStyle === undefined ? styledDash(geo.classStyles?.style, theme) : strokeForStyle(lineStyle).getDasharraySvg();
   return dash === undefined ? undefined : scaleDashArrayString(`${dash[0]},${dash[1]}`, k);
 }
 
@@ -38,21 +41,16 @@ export function classBorderStrokeDasharray(geo: ClassifierGeo, theme: Theme, k: 
  * dash; `London` placeholder line `stroke-width:2;stroke-dasharray:10,5`).
  */
 export function classDividerDasharray(geo: ClassifierGeo, theme: Theme, k: number): string | undefined {
-  const inline = parseDeclarationColors(geo.color).lineStyle;
-  if (inline === undefined && geo.kind === 'object' && geo.emptyFieldPlaceholder !== true) return undefined;
+  if (geo.kind === 'object' && geo.emptyFieldPlaceholder !== true) return undefined;
   return classBorderStrokeDasharray(geo, theme, k);
 }
 
 /** object/map/json `style.getStroke()` dash half: `<style> <sname> {
  *  LineStyle 10-5 }` (`Style.java:299-320`); `{0,0}` is an explicit solid. */
 function objectKindDasharray(geo: ClassifierGeo, theme: Theme, k: number): string | undefined {
-  const scoped = geo.objectStyle?.box.lineStyle;
-  const dash =
-    scoped !== undefined
-      ? lineStyleDash(scoped)
-      : isObjectKind(geo.kind)
-        ? theme.colors.elements?.[geo.kind]?.lineStyle
-        : undefined;
+  const styled = geo.objectStyles?.style.style.getStroke().getDasharraySvg();
+  if (styled !== undefined) return scaleDashArrayString(`${styled[0]},${styled[1]}`, k);
+  const dash = geo.objectStyles === undefined ? theme.colors.elements?.[geo.kind]?.lineStyle : undefined;
   if (dash === undefined || dash.dashVisible === 0) return undefined;
   return scaleDashArrayString(`${dash.dashVisible},${dash.dashSpace}`, k);
 }

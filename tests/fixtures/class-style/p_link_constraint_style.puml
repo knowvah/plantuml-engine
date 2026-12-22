@@ -1,0 +1,14 @@
+@startuml
+<style>
+arrow {
+ FontSize 22
+ FontColor blue
+}
+</style>
+class A
+class B
+class C
+A -- B
+A -- C
+constraint on links : xor
+@enduml

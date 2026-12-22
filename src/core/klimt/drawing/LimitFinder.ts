@@ -203,12 +203,17 @@ export class LimitFinder extends UGraphicNo {
     this.addPoint(x + shapeMinMax.getMaxX(), y + shapeMinMax.getMaxY());
   }
 
-  /** @see LimitFinder.java#drawImage (SI5b+E2r T7 write-set expansion,
-   *  journaled: `UImage` now exists in this port, D7 -- see `shape/
-   *  UImage.ts`'s doc comment). */
+  /**
+   * `LimitFinder.java:194-197` over `UImage.java:86-92`: the shape's own width is its raster's minus one, so a scaled
+   * sprite reaches a whole pixel count, never the unrounded box its text line reserved.
+   */
   private drawImage(x: number, y: number, shape: UImage): void {
+    const rasterWidth = shape.getRasterWidth();
+    const rasterHeight = shape.getRasterHeight();
+    const width = rasterWidth === undefined ? shape.getWidth() : rasterWidth - 1;
+    const height = rasterHeight === undefined ? shape.getHeight() : rasterHeight - 1;
     this.addPoint(x, y);
-    this.addPoint(x + shape.getWidth() - 1, y + shape.getHeight() - 1);
+    this.addPoint(x + width - 1, y + height - 1);
   }
 
   private drawEllipse(x: number, y: number, shape: UEllipse): void {

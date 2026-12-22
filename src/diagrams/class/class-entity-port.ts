@@ -26,6 +26,7 @@ import type { DotInputPortRank } from '../../core/graph-layout-cluster.types.js'
 import { portoutRanking, type PortoutContentCluster } from '../../core/svek/PortoutRanking.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
+import { portFont } from './class-port-style.js';
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 
 declare module './class-geo-types.js' {
@@ -108,12 +109,12 @@ export function applyEntityPortShapes(
   measurer: StringMeasurer,
 ): void {
   const byId = new Map(classifiers.map((c) => [c.id, c] as const));
-  const font = { family: theme.fontFamily, size: theme.fontSize };
   for (const node of nodes) {
     const classifier = byId.get(node.id);
     if (classifier === undefined || entityPortRank(classifier) === undefined) continue;
     node.isPort = true;
     const { lines } = splitDisplayLines(classifier.display);
+    const font = portFont(classifier, theme);
     const width2 = Math.trunc(Math.max(0, ...lines.map((l) => measurer.measure(l, font).width)));
     node.shape = 'plaintext';
     node.portPad = Math.max(PORT_TABLE_PAD_FLOOR, width2 - PORT_LABEL_INSET);

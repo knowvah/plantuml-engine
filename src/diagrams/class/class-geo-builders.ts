@@ -8,7 +8,6 @@
  * footprint formula (was an invented flat padding, now the jar-verified
  * folder-tab-driven formula — see `class-namespace-shape.ts`).
  */
-import { classShadowingOf } from '../../core/class-style-facts.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
@@ -18,6 +17,7 @@ import { isObjectKind } from './object-kind-style.js';
 import { shiftClassifierGeo } from './class-layout-shift.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import type { StringMeasurer } from '../../core/measurer.js';
+import { namespaceLooks } from './class-group-looks.js';
 import { namespaceFolderTitle } from './class-namespace-title-table.js';
 import { buildDrawnClusterHeaderStereo } from './class-cluster-header.js';
 import { stereotypeLabelFields, splitStereotypeStyleTags } from './class-stereotype.js';
@@ -31,6 +31,7 @@ import {
   badgeFields,
   protectedBorderField,
   assocCircleBookkeepingFields,
+  shadowingField,
 } from './class-geo-builders-fields.js';
 import type { ClassifierGeo, NamespaceGeo, ClassGeometry } from './layout.js';
 import { clusterFrontierBox, graphvizClusterBoxes, stampEntityPortLeaves } from './class-geo-builders-port.js';
@@ -97,9 +98,8 @@ export interface ClassifierGeoOptions {
  * Build ClassifierGeo entries from pre-measured sizes + dot-assigned
  * positions.
  *
- * mission skin-file-loading (deferred D3 item): `theme` is a NEW param,
- * consumed ONLY for `shadowing` (`drawsBorderedBox` below) -- every other
- * field's derivation is unchanged (theme-independent, pre-existing).
+ * `options.theme` is read for `shadowing` (`class-geo-builders-fields.ts
+ * #shadowingField`) and for the header split's ink ({@link markHeaderSplitInk}).
  */
 export function buildClassifierGeos(
   ast: ClassDiagramAST,
@@ -124,11 +124,9 @@ export function buildClassifierGeos(
       ...classifierDrawFields(classifier),
       ...(options.hiddenIds.has(classifier.id) ? { hidden: true } : {}),
       ...stereotypeLabelFields(classifier),
-      ...(classifier.styleGeneration !== undefined ? { styleGeneration: classifier.styleGeneration } : {}),
       // mission skin-file-loading (deferred D3 item): see
       // `ClassifierGeo.shadowing`'s doc comment (class-geo-types.ts) for the
-      // full jar-verified mechanism the `drawsBorderedBox` gate reproduces.
-      ...(classifier.stateRoundCorner !== undefined ? { stateRoundCorner: classifier.stateRoundCorner } : {}),
+      // full jar-verified mechanism `class-geo-builders-fields.ts#drawsBorderedBox` reproduces.
       ...shadowingField(classifier, measured, options.theme),
     });
     markHeaderSplitInk(classifiers.at(-1)!, options.theme);
@@ -155,6 +153,7 @@ function classifierDrawFields(classifier: Classifier) {
   return {
     ...(circleShown(classifier) ? {} : { hideCircle: true }),
     ...(classifier.usymbol !== undefined ? { usymbol: classifier.usymbol } : {}),
+    ...(classifier.lollipopKind !== undefined ? { lollipopKind: classifier.lollipopKind } : {}),
     ...(classifier.creationIndex !== undefined ? { creationIndex: classifier.creationIndex } : {}),
     ...(classifier.url !== undefined ? { url: classifier.url } : {}),
     ...(classifier.color !== undefined ? { color: classifier.color } : {}),
@@ -166,43 +165,8 @@ function classifierDrawFields(classifier: Classifier) {
   };
 }
 
-/**
- * True for every classifier kind that reaches `renderer-classifier-box.ts
- * #renderClassifierBox`'s bordered-rect draw path -- mirrors `renderer.ts
- * #renderClassifier`'s own dispatch order EXACTLY (assoc-circle and a
- * folder-tab leaf are unwrapped BEFORE `renderClassifier` is ever called,
- * `renderer.ts`'s own classifier-loop comments; lollipop and a
- * `tryRenderUSymbol`-served icon kind decline inside it). See
- * `ClassifierGeo.shadowing`'s own doc comment for why only THESE kinds are
- * eligible (jar draws the shadow via `EntityImageClass`/`Object`/`Map`/
- * `Json`'s shared `setDeltaShadow` on the outer bordered rect -- a
- * different jar image class, with no shadow, draws every other kind here).
- */
-/** A state leaf and an object-family box cast their merged style's shadow (`rect.setDeltaShadow(style.getShadowing())`,
- *  `EntityImageObject.java:186`); every other box, the theme's. */
-function shadowingField(
-  classifier: ClassDiagramAST['classifiers'][number],
-  measured: MeasuredClassifier,
-  theme: Theme,
-): { shadowing?: number } {
-  // `shadow = getStyle().getShadowing()` (`EntityImageClass.java:197`): the merged `{root, element, classDiagram, class}`
-  // style, so a `<style> class { Shadowing N }` beats the root tier the theme's `shadowing` holds (a theme's
-  // `skinparam shadowing false` executes before it, `ValueImpl.java:51-55`).
-  const shadowing =
-    classifier.stateShadowing ?? classifier.objectStyle?.box.shadowing ?? classShadowingOf(theme) ?? theme.shadowing;
-  return shadowing !== undefined && shadowing > 0 && drawsBorderedBox(classifier, measured) ? { shadowing } : {};
-}
-
 function markHeaderSplitInk(geo: ClassifierGeo, theme: Theme): void {
   if (isObjectKind(geo.kind) && headerSplitDrawsPath(geo, theme)) geo.headerPathInk = true;
-}
-
-function drawsBorderedBox(classifier: ClassDiagramAST['classifiers'][number], measured: MeasuredClassifier): boolean {
-  if (classifier.kind === 'assoc-circle' || classifier.kind === 'lollipop') return false;
-  if (measured.folderTab !== undefined) return false;
-  if (classifier.kind === 'usecase') return false;
-  if (classifier.usymbol !== undefined) return false;
-  return true;
 }
 
 /** One entry of `DotLayoutResult.clusters` — the real graphviz-returned
@@ -250,8 +214,9 @@ function namespaceGeoFromBox(
   box: ClusterBox,
   theme: Theme,
   measurer: StringMeasurer,
-  inkShape: NamespaceGeo['inkShape'],
-): NamespaceGeo {
+): NamespaceGeo & { looks: ReturnType<typeof namespaceLooks> } {
+  const looks = namespaceLooks(ns, theme);
+  const inkShape = resolveNamespaceInkShape(theme, ns.usymbol, looks);
   return {
     id: ns.id,
     x: box.x,
@@ -261,7 +226,8 @@ function namespaceGeoFromBox(
     label: ns.display,
     ...(ns.quarkName !== undefined ? { quarkName: ns.quarkName } : {}),
     // cdd6-T3d: over `ClusterHeader#getTitle()` (icon + text, java:130-138).
-    ...namespaceFolderTitle(ns, theme, measurer),
+    ...namespaceFolderTitle(ns, looks.title, theme, measurer),
+    looks,
     ...(ns.creationIndex !== undefined ? { creationIndex: ns.creationIndex } : {}),
     ...(inkShape !== undefined ? { inkShape } : {}),
     // cdd-T12/cdd3-T21: carry-only copies -- see `class-geo-namespace-types.ts`.
@@ -270,8 +236,6 @@ function namespaceGeoFromBox(
     ...(ns.color !== undefined ? { color: ns.color } : {}),
     ...(ns.colors !== undefined ? { colors: ns.colors } : {}),
     ...(ns.url !== undefined ? { url: ns.url } : {}),
-    ...(ns.roundCorner !== undefined ? { roundCorner: ns.roundCorner } : {}),
-    ...(ns.titleWrapWidth !== undefined ? { titleWrapWidth: ns.titleWrapWidth } : {}),
   };
 }
 
@@ -317,10 +281,10 @@ export function buildNamespaceGeos(ast: ClassDiagramAST, inputs: NamespaceGeoInp
     // cdd7-T2a (D4): `Cluster.java:344-345` -- see `class-geo-builders-port.ts`.
     const box = clusterFrontierBox(ns, graphvizBox, { ast, boxes, leaves, theme, measurer });
     boxes.set(ns.id, box);
-    const geo = namespaceGeoFromBox(ns, box, theme, measurer, resolveNamespaceInkShape(theme, ns.usymbol));
+    const geo = namespaceGeoFromBox(ns, box, theme, measurer);
     const header = buildDrawnClusterHeaderStereo(ns, ast, theme, measurer); // cdd2-T19b: ClusterHeader#getStereo
     if (header !== undefined) geo.clusterHeaderStereo = header;
-    Object.assign(geo, namespaceDrawnInk(geo, theme, measurer)); // cdd3-T31: E1-2/E2-8, E1-5
+    Object.assign(geo, namespaceDrawnInk(geo, geo.looks, theme, measurer)); // cdd3-T31: E1-2/E2-8, E1-5
     namespaces.push(hiddenIds.has(ns.id) ? { ...geo, hidden: true } : geo);
   }
   stampEntityPortLeaves(ast, leaves, namespaces, { theme, measurer });
@@ -376,7 +340,6 @@ function buildDegenerateClassifierLeaf(
     ...(classifier.color !== undefined ? { color: classifier.color } : {}),
     ...mergedStyleFields(classifier),
     ...stereotypeLabelFields(classifier),
-    ...(classifier.styleGeneration !== undefined ? { styleGeneration: classifier.styleGeneration } : {}),
     // `EntityImageClass.java:197,210`: the lone class casts its merged style's shadow like any other.
     ...shadowingField(classifier, measured, theme),
   };

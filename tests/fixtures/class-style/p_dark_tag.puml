@@ -1,0 +1,17 @@
+@startuml
+skinparam mode dark
+<style>
+.t {
+ BackGroundColor green
+ LineColor red
+ FontColor yellow
+}
+</style>
+class A <<t>> {
+ x
+}
+class B {
+ +y
+}
+A --> B : lab
+@enduml

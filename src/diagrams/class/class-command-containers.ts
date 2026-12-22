@@ -9,6 +9,7 @@
  */
 import { applyGroupAttributes } from './class-entity-attributes.js';
 import { ASSOC_COUPLE_RE, ASSOC_DOUBLE_COUPLE_RE, executeCouple, executeDoubleCouple } from './class-assoc-entities.js';
+import { setGroupSymbol } from './class-group-entities.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Command } from './class-command-types.js';
 import type { Visibility } from './ast.js';
@@ -256,6 +257,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const ns = openNamespaceBlock(state, head.code, head.display);
       if (ns === undefined) return;
       state.descriptiveContainers.set(ns.id, usymbol);
+      setGroupSymbol(state, usymbol);
       // cdd2-T19b: `if (stereotype != null) p.setStereotype(Stereotype
       // .build(stereotype, false))` -- UNGATED (the SYMBOL token already
       // named the shape), so the stereotype is displayed in the cluster

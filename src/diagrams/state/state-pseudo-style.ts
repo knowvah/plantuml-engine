@@ -33,7 +33,6 @@ import { EntityImageDeepHistory } from '../../core/svek/image/EntityImageDeepHis
 import { EntityImagePseudoState } from '../../core/svek/image/EntityImagePseudoState.js';
 import type { Theme } from '../../core/theme.js';
 import type { State } from './ast.js';
-import type { StateNodeGeo } from './state-geo-types.js';
 import { hcolorToPaint } from './state-colors.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import {
@@ -71,6 +70,8 @@ export interface StatePseudoStyle {
   /** `style.getStroke(colors)`'s dash, `visible,space` (a `##[dotted]` line, `LinkStyle.java:98-108`). */
   readonly strokeDasharray?: string;
   readonly textFill?: Paint;
+  /** `style.getShadowing()`, the shape's `setDeltaShadow`; absent when it casts none. */
+  readonly shadowing?: number;
 }
 
 /** `entity.getSkinParam().getCurrentStyleBuilder()`: the document builder the state skin param holds (ssq D2). */
@@ -110,6 +111,17 @@ export function strokeWidthOf(read: Read, themeValue: number | undefined, colors
   );
 }
 
+/** `style.getShadowing()`: the caller tier, else the style's; a shape that casts none has no field. */
+export function shadowingOf(read: Read, themeValue: number): { shadowing?: number } {
+  const value = read.style.value('Shadowing');
+  const shadowing =
+    callerThemeValue(read.theme, read.query, 'Shadowing', value, themeValue) ?? read.style.getShadowing();
+  return shadowing > 0 ? { shadowing } : {};
+}
+
+/** No pseudo-state cast a shadow before csq T14. */
+const NO_SHADOW = 0;
+
 /** A dashed stroke's `stroke-dasharray`, as the SVG driver prints `UStroke`'s dash (`SvgGraphics.java`). */
 export function dashOf(stroke: UStroke): { strokeDasharray?: string } {
   const visible = stroke.getDashVisible();
@@ -142,6 +154,7 @@ function historyStyle(state: State, entity: Entity, theme: Theme): StatePseudoSt
     ),
     strokeWidth: strokeWidthOf(read, STATE_BORDER_STROKE_WIDTH, colors),
     ...dashOf(read.style.getStroke(colors)),
+    ...shadowingOf(read, NO_SHADOW),
     textFill:
       (text === undefined ? undefined : noGradient(hcolorToPaint(text))) ??
       callerThemeValue(
@@ -172,6 +185,7 @@ function circleStyleOf(builder: StyleBuilder, theme: Theme, end: boolean, colors
     ),
     stroke: colorOf(read, 'LineColor', stateBucketPaint(theme, bucket, 'border') ?? PSEUDO_ANCHOR_COLOR, colors),
     strokeWidth: strokeWidthOf(read, lineThickness),
+    ...shadowingOf(read, NO_SHADOW),
   };
 }
 
@@ -222,13 +236,14 @@ function choiceStyle(theme: Theme, builder: StyleBuilder): StatePseudoStyle {
       stateBucketPaint(theme, STATE_CHOICE_DIAMOND_BUCKET, 'border') ?? theme.colors.border,
     ),
     strokeWidth: strokeWidthOf(read, STATE_BORDER_STROKE_WIDTH),
+    ...shadowingOf(read, NO_SHADOW),
   };
 }
 
 function barStyle(state: State, entity: Entity, theme: Theme): StatePseudoStyle {
   const query = StyleQueries.ACTIVITYDIAG_ACTIVITYBAR.withStereotype(entity.getStereotype());
   const read: Read = { theme, query, style: merged(stateStyleBuilder(entity), query) };
-  return { fill: colorOf(read, 'BackGroundColor', legacyBarFill(state, theme)) };
+  return { fill: colorOf(read, 'BackGroundColor', legacyBarFill(state, theme)), ...shadowingOf(read, NO_SHADOW) };
 }
 
 type PseudoKind = 'history' | 'deepHistory' | 'initial' | 'junction' | 'final' | 'choice' | 'fork' | 'join' | 'syncBar';
@@ -258,25 +273,18 @@ export function pseudoStyleFields(state: State, theme: Theme): { pseudoStyle?: S
   return pseudoStyle === undefined ? {} : { pseudoStyle };
 }
 
+/** What the `[*]` circles of a diagram draw with. */
+export interface AnchorPseudoStyles {
+  readonly initial: StatePseudoStyle;
+  readonly final: StatePseudoStyle;
+}
+
 /**
- * The geometry with every `[*]` circle styled: the shared start/end anchors are geometry the layout synthesises, not
+ * The style of a diagram's `[*]` circles: the shared start and end anchors are geometry the layout synthesises, not
  * projected states, so they read the `*start*`/`*end*` entities' query (`StateDiagram.java:141-149`, no colour, no
- * stereotype) off the document builder. A node already styled, or a missing builder (a hand-built AST), stays as is.
+ * stereotype) off the document builder. `undefined` without a builder (a hand-built AST).
  */
-export function withAnchorPseudoStyles<G extends { states: StateNodeGeo[] }>(
-  geometry: G,
-  builder: StyleBuilder | undefined,
-  theme: Theme,
-): G {
-  if (builder === undefined) return geometry;
-  const styles = { initial: circleStyleOf(builder, theme, false), final: circleStyleOf(builder, theme, true) };
-  const walk = (nodes: StateNodeGeo[]): void => {
-    for (const node of nodes) {
-      if ((node.kind === 'initial' || node.kind === 'final') && node.pseudoStyle === undefined)
-        node.pseudoStyle = styles[node.kind];
-      walk(node.children);
-    }
-  };
-  walk(geometry.states);
-  return geometry;
+export function anchorPseudoStyles(builder: StyleBuilder | undefined, theme: Theme): AnchorPseudoStyles | undefined {
+  if (builder === undefined) return undefined;
+  return { initial: circleStyleOf(builder, theme, false), final: circleStyleOf(builder, theme, true) };
 }

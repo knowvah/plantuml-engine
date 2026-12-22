@@ -57,11 +57,12 @@ import {
   strokeOf,
   styleColor,
   textFill,
+  zoneFont,
   zoneText,
   type StateZoneText,
 } from './state-box-style.js';
 import { hcolorToPaint } from './state-colors.js';
-import { stateStyleBuilder, type Read } from './state-pseudo-style.js';
+import { shadowingOf, stateStyleBuilder, type Read } from './state-pseudo-style.js';
 import {
   STATE_BORDER_STROKE_WIDTH,
   STATE_DEFAULT_BACKGROUND,
@@ -114,6 +115,8 @@ export interface StateClusterStyle {
   readonly alignment: StateClusterAlignment;
   /** The dashed rule between concurrent regions: `STATEDIAG_STATE`'s `LineColor`, no stereotype (`ConcurrentStates.java:111-120`). */
   readonly separator: Paint;
+  /** `getStyleState()`'s for an autonom (`InnerStateAutonom.java:92`), the group style's for a cluster (`Cluster.java:363`). */
+  readonly shadowing?: number;
 }
 
 /** What a `frame X { }` draws with (`Cluster#drawU`, `ClusterDecoration#drawU`). */
@@ -125,6 +128,8 @@ export interface StateFrameStyle {
   /** The frame's back colour: the entity's BACK colour, else the style's (`group { BackGroundColor transparent }`). */
   readonly fill: Paint;
   readonly title: FontConfiguration;
+  /** The group style's (`Cluster.java:363,403`), as `StateClusterStyle.shadowing`. */
+  readonly shadowing?: number;
   readonly alignment: StateClusterAlignment;
 }
 
@@ -192,6 +197,7 @@ export function clusterStyleOf(state: State, theme: Theme, autonom: boolean): St
     border: colorsOrStyle(stateRead, 'LineColor', ColorType.LINE, resolveStateBorder(stereo, theme), colors),
     ...strokeOf(stateRead, theme, colors),
     roundCorner: roundCornerOf(roundRead, theme),
+    ...shadowingOf(roundRead, theme.shadowing ?? 0),
     ...zones,
     // `ConcurrentStates#getStyle` (`:106-108`): the plain `STATEDIAG_STATE`, no stereotype.
     separator: styleColor(readOf(theme, getStyleState(undefined, builder)), 'LineColor', legacySeparator(theme)),
@@ -259,11 +265,6 @@ function groupStyle(entity: Entity): Style {
 export interface StateClusterText {
   readonly headerLines: readonly StateStyledTextLine[];
   readonly bodyLines: readonly StateStyledTextLine[];
-}
-
-/** One zone's measuring font. */
-export function zoneFont(text: StateZoneText): FontSpec {
-  return { family: text.fontFamily, size: text.fontSize };
 }
 
 /** The zone fonts a composite measures with: its style's, else the theme's one name font. */
@@ -341,6 +342,8 @@ export function frameStyleOf(state: State, theme: Theme): StateFrameStyle | unde
     border: colorsOrStyle(read, 'LineColor', ColorType.LINE, resolveStateBorder(stereo, theme), colors),
     roundCorner: roundCornerOf(read, theme),
     stroke: new UStroke(base.getDashVisible(), base.getDashSpace(), width),
+    // The frame drew no shadow before csq T14.
+    ...shadowingOf(read, 0),
     fill: colorsOrStyle(read, 'BackGroundColor', ColorType.BACK, undefined, colors),
     title: {
       ...bridged,

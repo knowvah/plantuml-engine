@@ -1,0 +1,16 @@
+@startuml
+<style>
+state {
+ name {
+  FontStyle bold
+ }
+}
+</style>
+state "a [[http://x.y link]] <b>c</b> <plain>d</plain>" as S1
+S1 : |= h | t |
+S1 : | a | b |
+state "line1\nline2" as S2 {
+ state S3
+}
+S2 : attr
+@enduml

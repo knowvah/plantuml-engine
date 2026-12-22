@@ -10,26 +10,23 @@ import type { DiagramType } from './block-extractor.js';
 import { documentBackColor, documentStyleBuilder, type DocumentBackColor } from './document-back-color.js';
 import type { PreprocessorResult } from './preprocessor.js';
 import { resolveTheme, deepMergeTheme } from './theme.js';
-import { withCallerTheme } from './style-caller-theme.js';
+import { withClassFieldsForCaller } from './style-caller-class-fields.js';
+import { replacesElements, withCallerTheme } from './style-caller-theme.js';
 import { resolveBaseTheme } from './packaged-theme-residue.js';
 import type { Theme } from './theme.js';
 import { resolveSkinparam } from './skinparam.js';
 import type { StyleMap } from './skinparam.js';
 import { applyStyleMap } from './style-map-theme.js';
 import { applySkinRun, skinRunsOf } from './skin-loader.js';
-import { computeClassTagCascadeGenerations } from './style-cascade-class.js';
 import { legacyStereotypeFonts } from './legacy-stereotype-font.js';
-import { objectSkinDefaults } from './object-skin-default.js';
 import { elementScopeColors, type ElementScopeColors } from './style-element-scope.js';
 import { styleSkinparamSegments, type StyleSkinparamSegment } from './style-skinparam-segments.js';
-import { withoutSupersededByStyle, withoutSupersededCascades } from './skinparam-supersedes-cascade.js';
+import { withoutSupersededCascades } from './skinparam-supersedes-cascade.js';
 import { dropRootShadowed, rootColoursOf } from './style-root-shadowing.js';
-import { cleanForKeySlow } from './style/mindmap-style-builder.js';
 import { parseConditionalColor } from './klimt/color/HColorSet.js';
 import { resolveBackgroundRelativeColor } from './klimt/color/background-relative-color.js';
 import { parseClockwise } from './annotations/annotation-clockwise.js';
 import { withActivityCircleStyle } from './activity-circle-style.js';
-import { withClassShadowing } from './class-style-facts.js';
 import { withStateNameFont, withStateShadowing } from './state-style-facts.js';
 import { withActivityBoxStyle, withActivityCompositeStyle } from './activity-box-style.js';
 import { withActivityDiamondStyle } from './activity-diamond-style.js';
@@ -156,34 +153,15 @@ export function buildTheme(
   const withNoteCorner = NOTE_ROUND_CORNER_ENGINES.has(diagramType)
     ? withNoteRoundCorner(withNotes, preprocessed)
     : withNotes;
-  // The class box's merged `Shadowing` (`class-style-facts.ts`), class only.
-  const withClassFacts = diagramType === 'class' ? withClassShadowing(withNoteCorner, preprocessed) : withNoteCorner;
   // The state box's merged `Shadowing` replaces the flat root tier the state sites read (`state-style-facts.ts`).
   const withEngineFacts =
     diagramType === 'state'
-      ? withStateNameFont(withStateShadowing(withClassFacts, preprocessed), preprocessed)
-      : withClassFacts;
-
-  // G2 N39: position-scoped classifier `.tagname` cascade generations --
-  // see `preprocessed.stylePositions`'s doc comment for the mechanism.
-  // `computeClassTagCascadeGenerations` itself no-ops (returns undefined)
-  // for the overwhelmingly common 0-or-1-`<style>`-block case, so this is
-  // zero-cost for every fixture that does not exercise the mechanism.
-  const classTagCascadeGenerations = computeClassTagCascadeGenerations(preprocessed.styles);
-  const withGenerations =
-    classTagCascadeGenerations === undefined
-      ? withEngineFacts
-      : {
-          ...withEngineFacts,
-          colors: {
-            ...withEngineFacts.colors,
-            graph: { ...withEngineFacts.colors.graph, classTagCascadeGenerations },
-          },
-        };
+      ? withStateNameFont(withStateShadowing(withNoteCorner, preprocessed), preprocessed)
+      : withNoteCorner;
 
   // Stage 3b: `!option handwritten true` (sdd3-T8f), the second arm of
   // `TitledDiagram#isHandwritten` -- see `withHandwrittenOption`.
-  const withOptions = withHandwrittenOption(withGenerations, preprocessed);
+  const withOptions = withHandwrittenOption(withEngineFacts, preprocessed);
 
   // Stage 3c: the document background (D1, D3).
   const callerNamedTheme = typeof options?.theme === 'string';
@@ -201,17 +179,19 @@ export function buildTheme(
   // and no style (dss T3b, `legacy-stereotype-font.ts`).
   const withElements =
     diagramType === 'class'
-      ? withElementScope(
-          withElementScope(withScope, legacyStereotypeFonts(preprocessed.skinparam, withScope.colors.text)),
-          objectSkinDefaults(preprocessed.skinparam),
-        )
+      ? withElementScope(withScope, legacyStereotypeFonts(preprocessed.skinparam, withScope.colors.text))
       : withScope;
 
   // Stage 4: caller Partial<Theme> wins over everything
+  // #312: under a replaced `colors.elements` the class readers answer from theme fields, the document's included.
+  const beforeCaller =
+    diagramType === 'class' && replacesElements(options?.theme)
+      ? withClassFieldsForCaller(withElements, [...skinSegments, ...segments])
+      : withElements;
   const merged =
     options?.theme !== undefined && typeof options.theme === 'object'
-      ? deepMergeTheme(withElements, options.theme)
-      : withElements;
+      ? deepMergeTheme(beforeCaller, options.theme)
+      : beforeCaller;
   // ssq D4: an engine reading per-element styles yields an untouched default to a caller theme.
   const theme = withResolvedBackground(withCallerTheme(merged, options?.theme));
   // #lizard forgives -- mechanical extraction of index.ts's own pre-existing
@@ -340,40 +320,12 @@ function applySkinSegment(theme: Theme, segment: StyleSkinparamSegment, diagramT
  */
 function applySegment(theme: Theme, segment: StyleSkinparamSegment, diagramType: DiagramType | undefined): Theme {
   if (segment.kind === 'skinparam')
-    return withoutSupersededArrowCascade(
-      resolveSkinparam(segment.entries, withoutSupersededCascades(theme, segment.entries.keys())).theme,
-      segment.entries,
-    );
+    return resolveSkinparam(segment.entries, withoutSupersededCascades(theme, segment.entries.keys())).theme;
   const flatRoot = new Map([
     ...rootCascadeSkinparams(segment.styleMap.get('root')),
     ...(segment.styleMap.get('') ?? new Map<string, string>()),
   ]);
-  return withoutSupersededByStyle(
-    applyStyleMap(segment.styleMap, resolveSkinparam(flatRoot, theme).theme, diagramType),
-    segment.styleMap,
-  );
-}
-
-/**
- * `skinparam ArrowColor` (and every `<type>ArrowColor`, which `cleanForKey`
- * collapses to it, `SkinParam.java:277-283`) converts to `arrow { LineColor }`
- * (`FromSkinparamToStyle.java:151`). Being later than whatever `<style>` run
- * set the class arrow cascade (`root`/`classDiagram`/`arrow` LineColor,
- * `style-cascade-class.ts`), its counter wins on the class edge's
- * `{root, element, classDiagram, arrow}` signature (`Style.java:121-134`), so
- * the cascade value it supersedes is dropped and `colors.arrow` -- which it
- * just set -- is what the edge draws (unwind2-S5).
- */
-// Code review: withoutSupersededArrowCascade no longer drops a caller-set descriptionCascadeArrowColor when a skinparam
-// ArrowColor follows, so on the unannotated caller-themed dark path (description-caller-links.ts) the caller field
-// outranks the document's ArrowColor; no test pins that precedence. Revisit if #312 makes the caller theme config that
-// the document's later declarations override.
-function withoutSupersededArrowCascade(theme: Theme, entries: ReadonlyMap<string, string>): Theme {
-  const graph = theme.colors.graph;
-  if (graph.classCascadeArrowColor === undefined) return theme;
-  if (![...entries.keys()].some((key) => cleanForKeySlow(key).includes('arrowcolor'))) return theme;
-  const { classCascadeArrowColor: _superseded, ...rest } = graph;
-  return { ...theme, colors: { ...theme.colors, graph: rest } };
+  return applyStyleMap(segment.styleMap, resolveSkinparam(flatRoot, theme).theme, diagramType);
 }
 
 /**

@@ -4,6 +4,7 @@
  * shares. Split out of `class-edge-geo.ts` (500-line hook cap, cdd-T6) --
  * a pure move; `class-edge-geo.ts` re-exports `EdgeGeoTextContext`.
  */
+import { linkWrapWidth } from './class-link-looks.js';
 import { resolveSpriteLabelRuns, spriteRunsLabelAnchor } from './class-edge-label-sprite-runs.js';
 import type { Relationship } from './ast.js';
 import { LinkArrow } from '../../core/abel/LinkArrow.js';
@@ -16,8 +17,7 @@ import {
   spriteLabelAnchor,
   type LabelAnchorContext,
 } from './class-edge-label-anchor.js';
-import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
-import { multiLineLabelAnchorWrapped } from './class-edge-label-lines.js';
+import { drawnLabelLines, multiLineLabelAnchorWrapped, UNDERLINE_TAG } from './class-edge-label-lines.js';
 import {
   hasSeveralGuideLines,
   magicArrowAngle,
@@ -27,10 +27,9 @@ import {
   type MagicArrowDirection,
   type MagicArrowLabel,
 } from './class-magic-arrow.js';
-import { applyGuillemet, stripCreoleMarkup } from '../../core/edge-label-box.js';
-import { resolveTextEscapes } from '../../core/text-escapes.js';
+import { stripCreoleMarkup } from '../../core/edge-label-box.js';
 import { resolveMagicArrowText, resolveLoneSpriteLabel } from './class-edge-label-measure.js';
-import { stripEdgeLabelVisibility, visibilityBlockAnchor } from './class-edge-visibility.js';
+import { visibilityBlockAnchor, type EdgeLabelVisibility } from './class-edge-visibility.js';
 import type { Kal } from './class-kal.js';
 import { labelMarginOf, type NoteBoxContext } from './class-layout-edge-labels.js';
 import type { EdgeGeo } from './layout.js';
@@ -89,17 +88,9 @@ function linkArrowOf(direction: MagicArrowDirection, rel: Relationship): MagicAr
 }
 
 /**
- * The text inputs `buildEdgeGeos` threads to every label anchor. SI25 D2:
- * `labelFont` is `resolveArrowLabelFont(theme)` (`GraphvizImageBuilder
- * .java:234-235`'s `labelFont` -- the `arrow` style's font) and positions
- * the MAIN label's ink at the SAME font the DOT box was measured with;
- * `fontFamily` (`theme.fontFamily`) stays the tail/head cardinality
- * labels' family, paired with `CARDINALITY_FONT_SIZE` inside
- * `portLabelAnchor` exactly as before (SI25 D2 scope: main label only).
- * Upstream's `cardinalityFont` (`:237-238`, the `arrow.cardinality`
- * signature) is resolved for the DOT box as `theme.cardinalityFontFamily`/
- * `cardinalityFontSize` (`class-dot-graph.ts`) but NOT yet threaded to the
- * tail/head ink here -- a named follow-on, not this mission's.
+ * The text inputs `buildEdgeGeos` threads to every label anchor. `labelFont` and `cardinalityFont` are the link's own
+ * (`class-link-looks.ts`, `GraphvizImageBuilder.java:261-275`), the ones its DOT boxes were measured with; `fontFamily`
+ * is the family of the unsplit `tailLabel`/`headLabel` anchors, which only a hand-built geometry draws.
  */
 export interface EdgeGeoTextContext {
   readonly measurer: StringMeasurer;
@@ -200,66 +191,13 @@ export function attachEdgeLabel(
   if (edgeResult.labelX === undefined || edgeResult.labelY === undefined) return;
   const { measurer, labelFont } = text;
 
-  // M4 cause C (T12b follow-on, `.agent-notes/m4-single-line-width.md`):
-  // rewrite `<<x>>` -> `«x»` ONCE, here, before any of the three branches
-  // below read the label -- upstream RENDERS the guillemet-rewritten text,
-  // not just measures it (`Display.manageGuillemet` returns the rewritten
-  // `Display`; `SvekEdge`'s `labelOnly` block, which BOTH sizes the DOT
-  // reservation AND draws the glyphs, is built from that single rewritten
-  // copy -- `SvekEdge.java:302,440-445,956-980`; there is no second,
-  // unrewritten copy anywhere upstream). `class-layout-edge-labels.ts
-  // #computeMeasuredLabelAttrs` sizes the DOT box from the SAME
-  // `applyGuillemet` (`core/edge-label-box.ts`) applied to the SAME
-  // `rel.label` -- calling the one shared, pure, deterministic function
-  // from both sites cannot drift: identical input always yields identical
-  // output. Unlike M4 causes A/B (the visibility-char strip), which T12a
-  // deliberately left OUT of the rendered text because upstream also draws
-  // an icon glyph this port does not render (stripping the char alone
-  // would delete information), cause C drops nothing -- upstream's
-  // rewritten text IS the whole visible label, so both measurement and
-  // render use it unconditionally.
-  const label = applyGuillemet(rel.label);
-
-  // G2 item 43: a `\n`/`\l`/`\r`-split label draws ONE `<text>` per line
-  // in jar's real golden SVG (`Display.hasSeveralGuideLines`/`create0`'s
-  // line-wrapping, `SvekEdge.java:299`) -- see `multiLineLabelAnchor`'s doc
-  // comment for the jar-verified per-line layout formula. A label with no
-  // line breaks keeps the EXACT pre-existing single-`<text>` path below,
-  // unchanged (`EdgeGeo.label`, N62).
-  // Escapes decode PER LINE, after the split -- decoding the whole string
-  // first would let a decoded `<U+000A>` (a real newline) escape this
-  // split, mirroring `StripeSimple.ts#decodeAtomEscapes`'s own established
-  // per-line ordering. `.map` already returns a fresh mutable array, which
-  // is what `attachMultiLineLabel`'s downstream callee
-  // (`class-edge-label-anchor.ts#multiLineLabelAnchor`, outside T1's
-  // write-set) needs (`string[]`, not `readonly string[]`).
-  const { lines: splitLines, align } = splitDisplayLines(label);
-  // cdd-T6 (A2a/M2): strip the leading visibility character from the drawn
-  // FIRST line (`Display.java:415-416`) and record the icon block's own
-  // anchor, exactly as `core/edge-label-box.ts#applyVisibilityIcon` already
-  // reserved its `size+2` x `size+3` inside the DOT label box -- the
-  // reservation is unchanged, so this moves ink only. See
-  // `class-edge-visibility.ts` for the merge arithmetic and its jar
-  // verification.
-  const vis = stripEdgeLabelVisibility(splitLines[0] ?? '', text.classAttributeIconSize);
-  const lines = [vis.text, ...splitLines.slice(1)].map(resolveTextEscapes);
+  const { splitLines, align, vis, lines } = drawnLabelLines(rel.label, text.classAttributeIconSize);
   // cdd3-T13r: with a `note on link`, the label is one operand of the
   // merged block -- see `class-edge-note-box.ts#labelOperandCenter`.
-  let center = labelOperandCenter(
-    rel,
-    { x: edgeResult.labelX, y: edgeResult.labelY },
-    labelFont,
-    measurer,
-    text.noteCtx,
-  );
-  if (vis.modifier !== undefined) {
-    const placed = visibilityBlockAnchor(vis, lines, center, labelFont, measurer);
-    edgeGeo.visibilityIcon = placed.icon;
-    center = placed.center;
-  }
-  // cdd7 T2b: `SvekEdge.java:290-294` -- the label wrap width
-  // (`skinParam.maxMessageSize()`), the SAME value the reservation wraps at.
-  const ctx: LabelAnchorContext = { center, measurer, labelFont, maxWidth: text.noteCtx?.theme.maxMessageSize };
+  const placed = { x: edgeResult.labelX, y: edgeResult.labelY };
+  const operand = labelOperandCenter(rel, placed, labelFont, measurer, text.noteCtx);
+  const center = attachVisibilityIcon(edgeGeo, vis, lines, operand, text);
+  const ctx: LabelAnchorContext = { center, measurer, labelFont, maxWidth: labelWrapWidth(rel, text) };
   // cdd4-T8: the TRIMMED path (see {@link trimmedFromToPoints}'s own doc
   // comment) -- `dotPath` below is ONLY consumed by the magic-arrow angle
   // formula (single-line and multi-line arms alike), never for placement.
@@ -272,26 +210,58 @@ export function attachEdgeLabel(
     return;
   }
 
-  // G2 item 44: a single-line label ending in `" >"`/`" <"` (or the bare
-  // `>`/`<`/`"< "`/`"> "` forms) strips the arrow token and draws a small
-  // triangle glyph instead -- see `attachMagicArrow`'s doc comment. A label
-  // with no arrow token (`parseMagicArrowLabel` returns `undefined`) keeps
-  // the EXACT pre-existing plain-text path below, unchanged. Reads the
-  // resolved `lines[0]` (post-guillemet, post-escape-decode), not
-  // `rel.label`: harmless when they differ, since a magic-arrow token is a
-  // single `<`/`>`, never the `<<`/`>>` pair `applyGuillemet` rewrites, nor
-  // a `<U+XXXX>` escape -- no corpus fixture combines either with the other.
-  const resolvedLabel = lines[0] ?? '';
-  const magic = rel.labelVerbatim === true ? undefined : parseMagicArrowLabel(resolvedLabel);
-  if (magic !== undefined) {
-    attachMagicArrow(edgeGeo, magic, dotPath, ctx, rel);
-    return;
-  }
-
-  attachPlainLabel(edgeGeo, resolvedLabel, center, text, rel);
+  // A single line wraps as the reservation did (`class-edge-label-measure.ts`).
+  const lineCtx = vis.modifier === undefined ? ctx : { ...ctx, maxWidth: undefined };
+  attachSingleLineLabel(edgeGeo, { label: lines[0] ?? '', dotPath }, lineCtx, text, rel);
 }
 
-/** {@link attachEdgeLabel}'s trailing plain (non-magic-arrow) single-line
+/** {@link attachEdgeLabel}'s visibility arm: records the icon block's anchor
+ *  and returns the centre left for the text (`operand` with no icon). */
+function attachVisibilityIcon(
+  edgeGeo: EdgeGeo,
+  vis: EdgeLabelVisibility,
+  lines: readonly string[],
+  operand: { x: number; y: number },
+  text: EdgeGeoTextContext,
+): { x: number; y: number } {
+  if (vis.modifier === undefined) return operand;
+  const placed = visibilityBlockAnchor(vis, lines, operand, text.labelFont, text.measurer);
+  edgeGeo.visibilityIcon = placed.icon;
+  return placed.center;
+}
+
+/** cdd7 T2b: `SvekEdge.java:290-294` -- the label wrap width
+ *  (`skinParam.maxMessageSize()`), the SAME value the reservation wraps at. */
+function labelWrapWidth(rel: Relationship, text: EdgeGeoTextContext): number | undefined {
+  return text.noteCtx === undefined ? undefined : linkWrapWidth(rel, text.noteCtx.theme);
+}
+
+/**
+ * G2 item 44: a single-line label ending in `" >"`/`" <"` (or the bare
+ * `>`/`<`/`"< "`/`"> "` forms) strips the arrow token and draws a small
+ * triangle glyph instead -- see `attachMagicArrow`'s doc comment. A label
+ * with no arrow token (`parseMagicArrowLabel` returns `undefined`) keeps
+ * the EXACT pre-existing plain-text path ({@link attachPlainLabel}). Reads
+ * the resolved `lines[0]` (post-guillemet, post-escape-decode), not
+ * `rel.label`: harmless when they differ, since a magic-arrow token is a
+ * single `<`/`>`, never the `<<`/`>>` pair `applyGuillemet` rewrites, nor
+ * a `<U+XXXX>` escape -- no corpus fixture combines either with the other.
+ */
+function attachSingleLineLabel(
+  edgeGeo: EdgeGeo,
+  line: { readonly label: string; readonly dotPath: Array<{ x: number; y: number }> },
+  ctx: LabelAnchorContext,
+  text: EdgeGeoTextContext,
+  rel: Relationship,
+): void {
+  const magic = rel.labelVerbatim === true ? undefined : parseMagicArrowLabel(line.label);
+  if (magic !== undefined) {
+    attachMagicArrow(edgeGeo, magic, line.dotPath, ctx, rel);
+    return;
+  }
+  attachPlainLabel(edgeGeo, line.label, ctx, text, rel);
+}
+/** {@link attachSingleLineLabel}'s plain (non-magic-arrow) single-line
  *  arm -- split out purely to keep that function's own NLOC/CCN under the
  *  project's per-function caps. Takes the whole {@link EdgeGeoTextContext}
  *  (rather than its `measurer`/`labelFont`/`noteCtx.sprites` fields
@@ -302,11 +272,11 @@ export function attachEdgeLabel(
 function attachPlainLabel(
   edgeGeo: EdgeGeo,
   resolvedLabel: string,
-  center: { x: number; y: number },
+  ctx: LabelAnchorContext,
   text: EdgeGeoTextContext,
   rel: Relationship,
 ): void {
-  const { measurer, labelFont } = text;
+  const { center, measurer, labelFont } = ctx;
   // kexaba-26-kobu577: a label that is PURELY one `<$sprite>` atom draws as
   // the resolved PNG `<image>` (`class-edge-label-measure.ts
   // #resolveLoneSpriteLabel`'s own doc comment -- the SAME detection the
@@ -324,6 +294,10 @@ function attachPlainLabel(
     edgeGeo.label = spriteRunsLabelAnchor(mixed, center);
     return;
   }
+  if (ctx.maxWidth !== undefined && ctx.maxWidth > 0) {
+    edgeGeo.labelLines = multiLineLabelAnchorWrapped([resolvedLabel], 'center', ctx);
+    return;
+  }
   // rimeca-17-gice904: an inline `<u>...</u>` creole tag draws as
   // `text-decoration:underline` (see `EdgeGeo.label.underline`'s own doc
   // comment), never as literal `<U>...</U>` glyphs -- detected BEFORE
@@ -332,16 +306,6 @@ function attachPlainLabel(
   const anchor = portLabelAnchor(stripCreoleMarkup(resolvedLabel), center, measurer, labelFont);
   edgeGeo.label = underline ? { ...anchor, underline: true } : anchor;
 }
-
-/** {@link EdgeGeo.label}'s `underline` field -- `core/edge-label-box.ts
- *  #stripCreoleMarkup`'s own `u` alternative, tested standalone so the
- *  render side can recover "the tag WAS there" after the measurement side
- *  already strips it for width. `rimeca-17-gice904` (`<U>agregation</U>`)
- *  is the sole corpus fixture -- scoped to the tag's PRESENCE anywhere on
- *  the (already single-line) label, matching a real creole TextBlock's
- *  formatting for this whole-line-wrapped case; a PARTIAL-run underline
- *  (only part of the line) has zero corpus reach and is not reproduced. */
-const UNDERLINE_TAG = /<\/?u(?:[:\s][^>]*)?>/i;
 
 /**
  * A label holding a `{{ }}` block (`class-edge-label-embed.ts`): the embedded diagram is one image stripe stacked with

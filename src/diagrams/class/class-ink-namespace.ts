@@ -4,7 +4,9 @@
  * terms landed. `addNamespaceInk` moved verbatim apart from those terms.
  */
 
+import type { EmptyPackageLeafDim } from './class-empty-package.js';
 import type { NamespaceGeo } from './class-geo-namespace-types.js';
+import type { ClassifierGeo } from './class-geo-types.js';
 import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing-entity.js';
 import type { InkBox } from './class-ink-shapes.js';
 import {
@@ -18,7 +20,7 @@ import {
 } from './class-ink-shapes.js';
 
 /** An ink extent held LOCAL to `(origin.x, origin.y)` (layout-time walks). */
-export function addLocalInk(box: InkBox, origin: { x: number; y: number }, ink: LeafSymbolInk): void {
+function addLocalInk(box: InkBox, origin: { x: number; y: number }, ink: LeafSymbolInk): void {
   addPoint(box, origin.x + ink.minX, origin.y + ink.minY);
   addPoint(box, origin.x + ink.maxX, origin.y + ink.maxY);
 }
@@ -64,8 +66,22 @@ export function addNamespaceInk(box: InkBox, n: NamespaceGeo): void {
     return;
   }
   if (n.inkShape === 'rect') {
-    addNamespaceRectInk(box, n.x, n.y, n.width, n.height);
+    addNamespaceRectInk(box, n, n.looks?.shadowing ?? 0);
     return;
   }
   addPlainInk(box, n.x, n.y, n.width, n.height);
+}
+
+/**
+ * The leaf an empty package mutes to: the outline `ClusterDecoration` draws, never `EntityImageClass`'s rect and `UEmpty`
+ * (`gatula-10-bifu561`) -- a `URectangle` under `packageStyle rect` (nijeli-04), the folder's `UPolygon` with no corner,
+ * else a `UPath` -- and its title's `UText` (`LimitFinder.java:217-224`).
+ */
+export function addEmptyPackageInk(box: InkBox, leaf: ClassifierGeo, tab: EmptyPackageLeafDim): void {
+  const { x, y, width, height } = leaf;
+  if (tab.rect === true && !((tab.looks?.diagonalCorner ?? 0) > 0))
+    addNamespaceRectInk(box, leaf, tab.looks?.shadowing ?? 0);
+  else if (tab.rect !== true && tab.looks?.roundCorner === 0) addFolderPolygonInk(box, x, y, width, height);
+  else addPlainInk(box, x, y, width, height);
+  if (tab.titleInk !== undefined) addLocalInk(box, leaf, tab.titleInk);
 }

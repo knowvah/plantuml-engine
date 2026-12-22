@@ -1,0 +1,15 @@
+@startuml
+class A
+<style>
+class {
+ BackGroundColor red
+}
+class {
+ header {
+ FontColor blue
+ }
+}
+</style>
+class B
+A --> B
+@enduml

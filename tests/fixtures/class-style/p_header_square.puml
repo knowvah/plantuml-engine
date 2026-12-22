@@ -1,0 +1,18 @@
+@startuml
+<style>
+classDiagram {
+  class {
+    RoundCorner 0
+    LineColor blue
+    header {
+      BackgroundColor yellow
+    }
+  }
+}
+</style>
+class A {
+  f
+}
+class B <<x>>
+A --> B
+@enduml

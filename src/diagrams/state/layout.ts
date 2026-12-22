@@ -22,7 +22,6 @@ import { svekDimension } from '../../core/svek/SvekResult.js';
 import { applyCucaDocumentMargin } from '../../core/TextBlockExporter.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
-import { withAnchorPseudoStyles } from './state-pseudo-style.js';
 
 /** ssd T9: what the ink walk folds for the lines, `(dx, dy)` on: the root pass's core-drawn ink. */
 function inkLinesOf(geo: StateGeometry, dx: number, dy: number): InkLines {
@@ -204,9 +203,7 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
     return { totalWidth: 0, totalHeight: 0, states: [] };
   }
 
-  const laid = layoutCompositeGeometry(effAst, theme, measurer);
-  // ssq T6: the synthesised `[*]` circles read the `*start*`/`*end*` entities' style off the document builder.
-  const raw = withAnchorPseudoStyles(laid, ast.styleBuilder, theme);
+  const raw = layoutCompositeGeometry(effAst, theme, measurer);
 
   // mission G4 S14: thread `ast.concurrentGlobalIds` through unchanged --
   // see `StateGeometry.concurrentGlobalIds`'s own doc comment for why this

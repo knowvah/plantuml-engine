@@ -1,0 +1,11 @@
+@startuml
+<style>
+.g {
+ LineColor red|blue
+ LineThickness 4
+}
+</style>
+class A
+class B
+A --> B <<g>>
+@enduml

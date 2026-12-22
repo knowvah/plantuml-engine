@@ -1,0 +1,18 @@
+@startuml
+<style>
+.t {
+ LineColor red
+ LineThickness 3
+ FontColor blue
+ FontSize 20
+}
+arrow {
+ FontStyle bold
+ cardinality {
+ FontColor green
+ }
+}
+</style>
+A "1" --> "2" B <<t>> : lab
+A -- C : z
+@enduml

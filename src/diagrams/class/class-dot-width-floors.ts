@@ -12,7 +12,8 @@
 
 import type { Classifier } from './ast.js';
 import type { Theme } from '../../core/theme.js';
-import { LIKE_CLASS_KINDS, type MeasuredClassifier } from './class-layout-helpers.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
+import type { MeasuredClassifier } from './class-layout-helpers.js';
 import { kalWidthByEntity, KAL_WIDTH_FACTOR, type Kal } from './class-kal.js';
 import { widenMeasuredClassifier } from './class-layout-generic-classifier.js';
 

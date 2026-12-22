@@ -23,6 +23,7 @@
  * port's differed by exactly the icon block's width before this module.
  */
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import { atomTextLineHeight } from './class-stereotype-layout.js';
 import { applyVisibilityIcon } from '../../core/edge-label-box.js';
 import { VisibilityModifier } from '../../core/skin/VisibilityModifier.js';
 
@@ -115,9 +116,7 @@ export function visibilityBlockAnchor(
   measurer: StringMeasurer,
 ): VisibilityBlockAnchor {
   const textWidth = Math.max(...lines.map((l) => measurer.measure(l, font).width));
-  // `TextBlockVertical` stacks n lines at `font.size` apiece; a single line
-  // reduces to the measurer's own height (ADR-001: height === font.size).
-  const textHeight = (lines.length - 1) * font.size + measurer.measure(lines[0] ?? '', font).height;
+  const textHeight = lines.length * atomTextLineHeight(font.size);
   const mergedHeight = Math.max(vis.iconHeight, textHeight);
   const blockTop = center.y - Math.trunc(mergedHeight) / 2;
   const textTop = blockTop + (mergedHeight - textHeight) / 2;

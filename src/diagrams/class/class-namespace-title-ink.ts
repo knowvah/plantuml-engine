@@ -31,7 +31,9 @@ import {
   TITLE_LOCAL_TOP_OFFSET,
   type NamespaceTitleLine,
 } from './class-namespace-title-runs.js';
-import { MARGIN_TITLE_X1, MARGIN_TITLE_X2 } from './class-package-style.js';
+import type { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
+import type { GroupLooks } from './class-group-looks.js';
+import { alignedX, MARGIN_TITLE_X1, MARGIN_TITLE_X2, rectTitleX, type GroupTitle } from './class-group-title.js';
 import type { NamespaceGeo } from './class-geo-namespace-types.js';
 import { namespaceUSymbolInk } from './class-namespace-usymbol-shape.js';
 import { atomFontSpec } from './class-member-creole-sea.js';
@@ -114,20 +116,19 @@ function addLine(
  */
 export function namespaceTitleInk(
   measurer: StringMeasurer,
-  theme: Theme,
+  title: GroupTitle,
   label: string,
   place: TitleInkPlacement,
-  wrapWidth = 0,
 ): LeafSymbolInk | undefined {
   if (label.length === 0) return undefined;
-  const lines = namespaceTitleLines(measurer, theme, label, { wrapWidth });
+  const lines = namespaceTitleLines(measurer, title, label);
   const ink: MutableInk = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const sole = lines.length === 1 && lines[0]!.runs.length === 1 && lines[0]!.runs[0]!.kind === 'text';
   if (sole) {
     addLine(ink, measurer, lines[0]!, { x: place.singleX, y: place.singleBaseline, bottom: place.singleBaseline });
     return ink;
   }
-  const baselines = namespaceTitleLineBaselines(measurer, theme, lines);
+  const baselines = namespaceTitleLineBaselines(measurer, title, lines);
   let bottom = place.blockTop;
   lines.forEach((line, i) => {
     bottom += line.fontSize;
@@ -138,32 +139,37 @@ export function namespaceTitleInk(
 
 /** `USymbolFolder#asBig` (`USymbolFolder.java:228`): the title block at the
  *  fixed local `(4, 2)` -- `renderNamespaceFolder`/`renderFolderLeaf` --, each
- *  line centred on the block's `blockWidth` (`SheetBlock1`, the title style's
- *  CENTER); absent = every line at the block's left. */
-export function folderTitlePlacement(baselineOffset: number, blockWidth?: number): TitleInkPlacement {
+ *  line aligned on the block's `blockWidth` (`SheetBlock1`). */
+export function folderTitlePlacement(
+  baselineOffset: number,
+  blockWidth: number,
+  alignment: HorizontalAlignment,
+): TitleInkPlacement {
   return {
     singleX: TITLE_LOCAL_LEFT_OFFSET,
     singleBaseline: baselineOffset,
     blockTop: TITLE_LOCAL_TOP_OFFSET,
-    xForLine: (w) => TITLE_LOCAL_LEFT_OFFSET + ((blockWidth ?? w) - w) / 2,
+    xForLine: (w) => alignedX(TITLE_LOCAL_LEFT_OFFSET, blockWidth, w, alignment),
   };
 }
 
-/** `USymbolRectangle#asBig` (`USymbolRectangle.java:103-131`, CENTER): the
- *  title below the stereo at `2 + dimStereo.getHeight()`, each line centred
- *  in `width` -- `renderNamespaceRect`/`renderRectLeaf`. `wtitle` is
- *  `getWTitle` (raw text width + X1 + X2). */
+/** `USymbolRectangle#asBig` (`USymbolRectangle.java:103-131`): the title
+ *  below the stereo at `2 + dimStereo.getHeight()`, its block placed by
+ *  `alignment.block` and each line in it by `alignment.line` --
+ *  `renderNamespaceRect`/`renderRectLeaf`. `wtitle` is `getWTitle` (raw text
+ *  width + X1 + X2). */
 export function rectTitlePlacement(
-  box: { readonly width: number; readonly wtitle: number },
+  box: { readonly width: number; readonly wtitle: number; readonly baselineOffset: number },
   stereoHeight: number,
-  baselineOffset: number,
+  alignment: { readonly block: HorizontalAlignment; readonly line: HorizontalAlignment },
 ): TitleInkPlacement {
-  const rawTextWidth = box.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2);
+  const blockWidth = box.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2);
+  const blockX = rectTitleX(box.width, blockWidth, alignment.block, 1);
   return {
-    singleX: (box.width - rawTextWidth) / 2,
-    singleBaseline: stereoHeight + baselineOffset,
+    singleX: blockX,
+    singleBaseline: stereoHeight + box.baselineOffset,
     blockTop: stereoHeight + TITLE_LOCAL_TOP_OFFSET,
-    xForLine: (w) => (box.width - w) / 2,
+    xForLine: (w) => alignedX(blockX, blockWidth, w, alignment.line),
   };
 }
 
@@ -178,15 +184,17 @@ export function rectTitlePlacement(
  */
 export function namespaceDrawnInk(
   geo: NamespaceGeo,
+  looks: GroupLooks,
   theme: Theme,
   measurer: StringMeasurer,
 ): Pick<NamespaceGeo, 'symbolInk' | 'titleInk'> {
-  const symbolInk = namespaceUSymbolInk(geo, theme, measurer);
+  const symbolInk = namespaceUSymbolInk(geo, looks, theme, measurer);
   if (symbolInk !== undefined) return { symbolInk };
+  const { alignment } = looks.title;
   const place =
     theme.packageStyle === 'rect'
-      ? rectTitlePlacement(geo, geo.clusterHeaderStereo?.height ?? 0, geo.baselineOffset)
-      : folderTitlePlacement(geo.baselineOffset, geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2));
-  const titleInk = namespaceTitleInk(measurer, theme, geo.label, place, geo.titleWrapWidth);
+      ? rectTitlePlacement(geo, geo.clusterHeaderStereo?.height ?? 0, { block: alignment, line: alignment })
+      : folderTitlePlacement(geo.baselineOffset, geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2), alignment);
+  const titleInk = namespaceTitleInk(measurer, looks.title, geo.label, place);
   return titleInk !== undefined ? { titleInk } : {};
 }

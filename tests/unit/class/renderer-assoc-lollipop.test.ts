@@ -1,18 +1,18 @@
 /**
  * Unit tests for `renderer-assoc-lollipop.ts` (cdd-T29 round 2, D4) --
- * direct coverage of `renderAssocPoint`/`renderLollipop` at k=1 and a
- * scaled k, including the `geo.rows[0]` absent branch `renderer.test.ts`'s
- * full-pipeline coverage doesn't reach (every real classifier geometry has
- * a header row).
+ * direct coverage of the shape leaves' draws at k=1 and a scaled k, on
+ * hand-built geometries that carry no merged style.
  */
 import { describe, it, expect } from 'vitest';
 import {
   renderAssocPoint,
   renderAssociationDiamond,
-  renderLollipop,
+  renderLollipopCircle,
+  renderLollipopLabel,
 } from '../../../src/diagrams/class/renderer-assoc-lollipop.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 
 function makeGeo(overrides?: Partial<ClassifierGeo>): ClassifierGeo {
@@ -69,24 +69,34 @@ describe('renderAssociationDiamond (cdd-T34, E14, cukaze-78-zija070)', () => {
   });
 });
 
-describe('renderLollipop', () => {
-  it('returns an empty label when the classifier has no header row', () => {
-    const { label } = renderLollipop(makeGeo({ rows: [] }), scaleClassTheme(defaultTheme, 1));
-    expect(label).toBe('');
+describe('the interface lollipop', () => {
+  const measurer = new DeterministicMeasurer();
+  const label = (k: number, rows: ClassifierGeo['rows']): string =>
+    renderLollipopLabel(makeGeo({ rows }), scaleClassTheme(defaultTheme, k), measurer, undefined).body;
+
+  it('draws no text for a leaf without a row', () => {
+    expect(label(1, [])).not.toContain('<text');
   });
 
-  it('renders the header row as the label when present', () => {
-    const { label } = renderLollipop(
-      makeGeo({ rows: [{ text: 'IFoo', y: 9, indent: 0 }] }),
-      scaleClassTheme(defaultTheme, 1),
-    );
-    expect(label).toContain('IFoo');
+  it('centres the label under the circle', () => {
+    // 28 wide: 5 - 28 / 2 (`EntityImageLollipopInterface.java:125-131`)
+    expect(/<text x="([^"]*)"[^>]*>([^<]*)</.exec(label(1, [{ text: 'IFoo', y: 0, indent: 0 }]))?.slice(1)).toEqual([
+      '-9',
+      'IFoo',
+    ]);
   });
 
   it('scales the circle radius and stroke-width by k', () => {
-    const unscaled = renderLollipop(makeGeo(), scaleClassTheme(defaultTheme, 1)).circle;
-    const scaled = renderLollipop(makeGeo(), scaleClassTheme(defaultTheme, 2)).circle;
-    expect(scaled).toContain('stroke-width="3"');
-    expect(scaled).not.toBe(unscaled);
+    const circle = (k: number): string => renderLollipopCircle(makeGeo(), scaleClassTheme(defaultTheme, k), []);
+    expect(circle(1)).toContain('rx="5" ry="5"');
+    expect(circle(1)).toContain('stroke-width="1.5"');
+    expect(circle(2)).toContain('rx="10" ry="10"');
+    expect(circle(2)).toContain('stroke-width="3"');
+  });
+
+  it('draws a half lollipop as the arc that faces its link, and turns it by 0 with no link', () => {
+    const half = makeGeo({ kind: 'lollipop', lollipopKind: 'half' });
+    const theme = scaleClassTheme(defaultTheme, 1);
+    expect(renderLollipopCircle(half, theme, [])).toContain('d="M5,10 A5,5 0 0 0 5 0"');
   });
 });

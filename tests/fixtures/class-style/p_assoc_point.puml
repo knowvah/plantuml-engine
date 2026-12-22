@@ -1,0 +1,22 @@
+@startuml
+<style>
+classDiagram {
+ arrow {
+  LineColor red
+  LineThickness 3
+  BackGroundColor lime
+ }
+}
+</style>
+class A
+class B
+A -- B
+(A, B) .. C
+class D
+class E
+D -- E
+class F
+class G
+F -- G
+(D, E) .. (F, G)
+@enduml

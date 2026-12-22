@@ -20,6 +20,7 @@ import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
+import { checkedStyleBuilder } from '../../core/style/checked-style-builder.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import { linkStylesOf, styleFont, stylePaint } from '../../core/style/style-reads.js';
@@ -280,14 +281,6 @@ export function readsDiagramBuilder(node: Pick<DescriptiveNode, 'symbol' | 'leaf
 }
 
 /**
- * `abel/ISkinParam.ts:30-37` types the builder as an opaque `object` stand-in for `style/StyleBuilder.java`; the one it
- * holds is the style `StyleBuilder` (the state readers' cast). The single cast of that seam for this engine.
- */
-function styleBuilderOf(opaque: object): StyleBuilder {
-  return opaque as StyleBuilder;
-}
-
-/**
  * The builder an entity's image reads (dsq D2). `EntityImageDescription` (a usecase included) reads
  * `getEntity().getCurrentStyleBuilder()` (`EntityImageDescription.java:152-160`): the entity's own, or the last when
  * `isSkinParamUsed()` (`Entity.java:760-773`). A note (`EntityImageNote.java:102`), json (`EntityImageJson.java:144-150`),
@@ -301,7 +294,9 @@ function entityBuilder(
   const lastBuilder = readsDiagramBuilder(node);
   const entity = node.entity;
   if (entity === undefined) return builderAt(lastBuilder ? undefined : node.styleGeneration);
-  return styleBuilderOf(lastBuilder ? entity.getSkinParam().getCurrentStyleBuilder() : entity.getCurrentStyleBuilder());
+  return checkedStyleBuilder(
+    lastBuilder ? entity.getSkinParam().getCurrentStyleBuilder() : entity.getCurrentStyleBuilder(),
+  );
 }
 
 /** Stores {@link descriptionEntityStyle} on every node of the tree. The AST is this render's own. */
@@ -323,7 +318,7 @@ export function annotateEntityStyles(
     if (builder === undefined) continue;
     const entity = node.entity;
     const diagramBuilder =
-      (entity === undefined ? undefined : styleBuilderOf(entity.getSkinParam().getCurrentStyleBuilder())) ??
+      (entity === undefined ? undefined : checkedStyleBuilder(entity.getSkinParam().getCurrentStyleBuilder())) ??
       builderAt(undefined) ??
       builder;
     const style = descriptionEntityStyle(builder, node, theme, diagramBuilder);
@@ -359,7 +354,8 @@ export function annotateLinkStyles(
 ): void {
   for (const link of links) {
     const core = link.link;
-    const builder = core === undefined ? builderAt(link.styleGeneration, true) : styleBuilderOf(core.getStyleBuilder());
+    const builder =
+      core === undefined ? builderAt(link.styleGeneration, true) : checkedStyleBuilder(core.getStyleBuilder());
     if (builder === undefined) continue;
     const run = link.stereotypeRun ?? (link.stereotype === undefined ? undefined : `<<${link.stereotype}>>`);
     const stereotype = run === undefined ? undefined : Stereotype.build(run);

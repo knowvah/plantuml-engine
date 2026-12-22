@@ -61,17 +61,27 @@ function getSignature(styleName: SName, g: ClusterHeaderGroup): StyleQuery {
   return StyleQueries.COMPOSITE_TITLE.add(styleName); // ClusterHeader.java:164-165
 }
 
+/** {@link getStyle}'s query, for a caller that keeps it with the style (class, csq T11). @see ClusterHeader.java:146-149 */
+export function getStyleQuery(styleName: SName, g: ClusterHeaderGroup): StyleQuery {
+  return getSignature(styleName, g).withStereotype(g.getStereotype()).withStereostyles(g.getStereostyles());
+}
+
 /** The title's merged style, with the stereotype and stereostyles. @see ClusterHeader.java:145-150 */
 export function getStyle(
   styleName: SName,
   g: ClusterHeaderGroup,
   skinParam: Pick<LeafImageSkinParam, 'getCurrentStyleBuilder'>,
 ): Style {
-  const style = skinParam
-    .getCurrentStyleBuilder()
-    .getMergedStyle(getSignature(styleName, g).withStereotype(g.getStereotype()).withStereostyles(g.getStereostyles()));
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(getStyleQuery(styleName, g));
   if (style === undefined) throw new Error('NullPointerException: no title style merged for the group');
   return style;
+}
+
+/** {@link getStereoStyle}'s query. @see ClusterHeader.java:210-213 */
+export function getStereoStyleQuery(styleName: SName, g: ClusterHeaderGroup): StyleQuery {
+  return Cluster.getDefaultStyleDefinition(styleName, g.getUSymbol(), g.getGroupType()).forStereotypeItself(
+    g.getStereotype(),
+  );
 }
 
 /**
@@ -84,13 +94,7 @@ export function getStereoStyle(
   g: ClusterHeaderGroup,
   skinParam: Pick<LeafImageSkinParam, 'getCurrentStyleBuilder'>,
 ): Style {
-  const style = skinParam
-    .getCurrentStyleBuilder()
-    .getMergedStyle(
-      Cluster.getDefaultStyleDefinition(styleName, g.getUSymbol(), g.getGroupType()).forStereotypeItself(
-        g.getStereotype(),
-      ),
-    );
+  const style = skinParam.getCurrentStyleBuilder().getMergedStyle(getStereoStyleQuery(styleName, g));
   if (style === undefined) throw new Error('NullPointerException: no stereotype style merged for the group');
   return style;
 }

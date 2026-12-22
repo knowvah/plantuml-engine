@@ -300,7 +300,7 @@ export const KEY_HANDLERS_B: ReadonlyArray<readonly [keys: readonly string[], ha
   // handler param) is `resolveColor(value)`, gradient-flattened but not
   // yet hex -- resolved here, matching `classCascadeFontColor`'s own
   // "pre-resolved to SVG-ready hex at Theme-build time" contract
-  // (`style-cascade-class.ts`'s module doc comment). `automatic`
+  // (`style-map-cascade-color.ts`). `automatic`
   // (`nisune-86-faji869`) is explicitly OUT of scope (A3 M2's own fix
   // shape: "a THIRD, harder variant -- jar computes a contrast colour
   // against the header background... kept separate/lower confidence") --

@@ -3,15 +3,11 @@
  * (./class-dot-graph.ts). Split out of ./class-layout-helpers.ts (S2 — pure
  * relocation, no logic change) to keep both files under the repo's
  * 500-line-per-file cap and every function under the CCN/NLOC caps — same
- * split rationale as S1's class-object-sizing.ts. `class-layout-helpers.ts`
- * keeps `LIKE_CLASS_KINDS` (consumed by `memberPortIsP` below, imported back
- * from there) and `MeasuredClassifier`/`formatMemberText` (imported widely
- * elsewhere, not worth churning for this headroom), so every existing
- * `./class-layout-helpers.js` import site for those keeps working unchanged.
+ * split rationale as S1's class-object-sizing.ts.
  */
 
 import type { Classifier, ClassDiagramAST, ClassifierKind } from './ast.js';
-import { LIKE_CLASS_KINDS } from './class-layout-helpers.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import { clipSplineStart, clipSplineEnd, type ClipRect as CoreClipRect } from '../../core/spline-clip.js';
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -22,6 +18,7 @@ import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.j
 import { TextBlockUtils } from '../../core/klimt/shape/TextBlockUtils.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import type { UTranslate } from '../../core/klimt/UTranslate.js';
+import { clusterLooks, type GroupLooks } from './class-group-looks.js';
 import { namespaceTitleHeight, namespaceTitleWidth } from './class-namespace-title-runs.js';
 import { movePointsEnd, movePointsStart } from './renderer-arrowhead-move.js';
 
@@ -63,16 +60,6 @@ export interface ClipRect extends CoreClipRect {
  * `EntityImageMap`/`EntityImageJson`'s own per-row table, produced by
  * `class-map-port-rows.ts#mapPortRows` off the flat sizer's `dividerYs`, and
  * their `:P` marking is separately suppressed by `shouldMarkPort`.
- *
- * A PREDICATE, not a `Set` spread over `LIKE_CLASS_KINDS`: there is a real
- * import cycle here -- `class-layout-helpers.ts` -> `class-map-sizing.ts` ->
- * `class-port-rows.ts` -> this module -> `class-layout-helpers.ts` -- and
- * `LIKE_CLASS_KINDS` is declared near the END of that first module, so a
- * module-level `new Set([...LIKE_CLASS_KINDS, 'object'])` here evaluates
- * while the binding is still in its temporal dead zone and throws
- * `LIKE_CLASS_KINDS is not iterable` at import time (observed, not
- * theorized). Reading the set INSIDE the call defers it past module
- * initialization -- the shape {@link memberPortIsP} always had.
  */
 export function isRowPortKind(kind: ClassifierKind): boolean {
   return LIKE_CLASS_KINDS.has(kind) || kind === 'object';
@@ -139,8 +126,8 @@ export interface MagneticClusterBox {
   readonly width: number;
   readonly height: number;
   readonly label: string;
-  /** The title style's `MaximumWidth` (`ClusterHeader.java:129`); absent = no wrap. */
-  readonly titleWrapWidth?: number;
+  /** The group's looks, whose title it sizes; absent on hand-built geometry, which asks the theme. */
+  readonly looks?: GroupLooks;
 }
 
 /**
@@ -168,9 +155,10 @@ export function clusterMagneticBorder(
   if (usymbol !== undefined && folder === undefined) return undefined;
   // `PackageStyle.toUSymbol`: FOLDER -> USymbols.PACKAGE, RECTANGLE -> USymbolRectangle.
   if (usymbol === undefined && theme.packageStyle === 'rect') return undefined;
+  const { title: groupTitle } = box.looks ?? clusterLooks({ usymbol, tags: [] }, theme, undefined);
   const title = TextBlockUtils.empty(
-    namespaceTitleWidth(measurer, theme, box.label, box.titleWrapWidth),
-    namespaceTitleHeight(measurer, theme, box.label, box.titleWrapWidth),
+    namespaceTitleWidth(measurer, groupTitle, box.label),
+    namespaceTitleHeight(measurer, groupTitle, box.label),
   );
   const asBig = (folder ?? PACKAGE).asBig(
     title,

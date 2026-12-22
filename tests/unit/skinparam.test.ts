@@ -286,7 +286,7 @@ describe('resolveSkinparam — direct key matches', () => {
 
   // SI26 fix(T1): an unresolvable token (e.g. the `reddress` skin's
   // unexpanded `ARROWFONTCOLOR` macro) leaves the field unset -- the same
-  // guard `style-cascade-class.ts#cascadeHex` applies -- rather than landing
+  // guard `style-map-cascade-color.ts#cascadeHex` applies -- rather than landing
   // a non-colour string in `fill`. Named divergence: the jar draws it white.
   it('leaves arrowFontColor unset for an unresolvable colour token', () => {
     const r = resolveSkinparam(

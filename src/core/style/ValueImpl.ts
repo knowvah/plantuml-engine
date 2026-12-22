@@ -20,7 +20,7 @@ const JAVA_DOUBLE_OF_DIGITS_AND_DOTS = /^(\d+\.?\d*|\.\d+)$/;
 const JAVA_INT = /^[+-]?\d+$/;
 
 /** `Integer.parseInt(s)`; throws `NumberFormatException` past int range. */
-function javaParseInt(s: string): number {
+export function javaParseInt(s: string): number {
   const n = Number(s);
   if (!JAVA_INT.test(s) || n > INTEGER_MAX_VALUE || n < INTEGER_MIN_VALUE)
     throw new Error(`NumberFormatException: For input string: "${s}"`);

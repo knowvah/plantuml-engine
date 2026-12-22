@@ -1,0 +1,15 @@
+@startuml
+<style>
+diamond {
+ LineThickness 3
+ LineStyle 4
+ LineColor blue
+ BackGroundColor yellow
+}
+</style>
+class A
+class B
+<> X
+A -- X
+B -- X
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+allowmixing
+<style>
+rectangle { MinimumWidth 200; HorizontalAlignment center; FontStyle italic }
+card { MaximumWidth 80; FontSize 12 }
+</style>
+class K
+rectangle "short" as R
+card "several words that have to wrap here" as C
+K --> R
+@enduml

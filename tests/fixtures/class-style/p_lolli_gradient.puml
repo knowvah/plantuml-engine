@@ -1,0 +1,17 @@
+@startuml
+<style>
+circle {
+ BackGroundColor red/blue
+ LineColor transparent
+}
+diamond {
+ BackGroundColor red-lime
+}
+</style>
+class A
+A --() L
+A --(( M
+<> X
+A -- X
+diamond dd
+@enduml

@@ -1,0 +1,15 @@
+@startuml
+<style>
+classDiagram {
+ class {
+  LineThickness 3
+ }
+}
+root {
+ LineThickness 1
+}
+</style>
+class Alpha {
+ some long member name here [[http://x.y link]]
+}
+@enduml

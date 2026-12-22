@@ -48,7 +48,14 @@ describe('scaleEnhancedBody — divider part', () => {
       strokeWidth: 1,
       strokeDasharray: '1,2',
       doubleLine: true,
-      title: { x: 4, y: 12, width: 30, text: 'Header' },
+      title: {
+        x: 4,
+        y: 12,
+        width: 30,
+        text: 'Header',
+        atoms: [{ kind: 'bullet', width: 5, order: 0, fill: '#000' }],
+        fontSize: 9,
+      },
     };
     const body: EnhancedBodyGeo = { parts: [divider], width: 40, height: 20, portMembers: [] };
     const scaled = scaleEnhancedBody(body, 2, THEME_FONT_SIZE);
@@ -58,7 +65,14 @@ describe('scaleEnhancedBody — divider part', () => {
       strokeWidth: 2,
       strokeDasharray: '2,4',
       doubleLine: true,
-      title: { x: 8, y: 24, width: 60, text: 'Header' },
+      title: {
+        x: 8,
+        y: 24,
+        width: 60,
+        text: 'Header',
+        atoms: [{ kind: 'bullet', width: 10, order: 0, fill: '#000' }],
+        fontSize: 18,
+      },
     });
   });
 });

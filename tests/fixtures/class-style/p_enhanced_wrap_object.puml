@@ -1,0 +1,17 @@
+@startuml
+<style>
+object {
+ MaximumWidth 60
+}
+</style>
+skinparam classAttributeIconSize 12
+object a {
+ +xxx = some long text to wrap here
+ --
+ -yyy = another long text to wrap
+}
+object b {
+ +xxx = some long text to wrap here
+ -y
+}
+@enduml

@@ -263,9 +263,9 @@ describe('buildEdgeGeos — skinparam arrowThickness default (G2 N51)', () => {
     expect(geo.edges[0]!.strokeWidth).toBe(0.4);
   });
 
-  it('leaves strokeWidth unset (renderer default of 1) when no skinparam default is set', () => {
+  it('takes the arrow style thickness, 1, when no skinparam default is set (SvekEdge.java:895-901)', () => {
     const geo = layoutClass(twoClassAst, defaultTheme, new DeterministicMeasurer());
-    expect(geo.edges[0]!.strokeWidth).toBeUndefined();
+    expect(geo.edges[0]!.strokeWidth).toBe(1);
   });
 
   it('a per-edge bracket thickness override wins over the theme-level default', () => {

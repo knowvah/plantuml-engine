@@ -1,0 +1,9 @@
+@startuml
+skinparam packageStereotypeFontSize 20
+skinparam packageStereotypeFontColor red
+package q <<t>> {
+}
+package p <<t>> {
+ class A
+}
+@enduml

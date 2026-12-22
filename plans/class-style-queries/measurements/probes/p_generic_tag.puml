@@ -1,0 +1,12 @@
+@startuml
+<style>
+.t {
+ generic {
+ BackGroundColor red
+ LineColor blue
+ }
+}
+</style>
+class A<T> <<t>>
+class B<T>
+@enduml

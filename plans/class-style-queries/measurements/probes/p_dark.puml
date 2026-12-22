@@ -1,0 +1,12 @@
+@startuml
+skinparam mode dark
+<style>
+class {
+ BackGroundColor green
+}
+</style>
+class A {
+ x
+}
+A --> B
+@enduml

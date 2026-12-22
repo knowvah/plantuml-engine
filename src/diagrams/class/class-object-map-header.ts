@@ -72,28 +72,37 @@ interface UnderlinedNameContext {
   font: HeaderFontOverride;
 }
 
+/** `TextBlockUtils.withMargin(name, top, right, bottom, left)`. */
+export interface NameMargin {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+/** `withMargin(name, 2, 2)` (`EntityImageMap.java:96-97`, `EntityImageJson.java:96-97`). */
+export const FIXED_NAME_MARGIN: NameMargin = { top: 2, right: 2, bottom: 2, left: 2 };
+
+/** The name block's dimension inside its margin. */
+export function marginedNameDim(name: Dim, margin: NameMargin): Dim {
+  return { width: name.width + margin.left + margin.right, height: name.height + margin.top + margin.bottom };
+}
+
 /** Bundles {@link headerRows}'s box-layout args — introduced solely to keep
  *  that function's param count under the file's cap; the fields are the
  *  exact same values the pre-split positional params carried, zero
  *  behavior change. */
 export interface HeaderRowsOptions {
   boxWidth: number;
-  namePadding: number;
+  /** The name block's margin: an object's own `Padding`, a fixed 2 for a map or json. */
+  nameMargin: NameMargin;
   /** G3/O4: `skinparam style strictuml` -- OBJECT kind only
    *  (`buildUnderlinedNameRows`'s own doc comment); map/json callers never
    *  pass `true` (`EntityImageMap`/`Json` never call `underlinedName()`,
    *  jar-verified). Defaults to `false`. */
   underlineName?: boolean | undefined;
-  /** G3/O4: `<style> <sname> { header { FontSize N } } }` -- the CALLER
-   *  resolves this (it also feeds `nameDim`/`title.width`, upstream of
-   *  `headerRows`'s own `boxWidth` field -- `measureObjectClassifier`'s own
-   *  doc comment) and passes it through so the name row's OWN width/
-   *  baseline use the SAME size the caller already measured with, rather
-   *  than re-deriving it here. */
-  nameFontSizeOverride?: number | undefined;
   /** The full header font override (`object-kind-style.ts
-   *  #resolveHeaderFontOverride`): family / bold / italic as well as size.
-   *  Wins over {@link nameFontSizeOverride} when given. */
+   *  #resolveHeaderFontOverride`): family / bold / italic as well as size. */
   nameFont?: HeaderFontOverride | undefined;
 }
 
@@ -120,11 +129,8 @@ interface StereoHeaderRowsResult {
  *  EntityImageObject and EntityImageMap; independent of theme.fontSize. */
 const STEREO_FONT_SIZE = 12;
 
-/** `LimitFinder.java:220`, `y -= dim.getHeight() - 1.5`. */
-const LIMIT_FINDER_TEXT_DESCENT = 1.5;
-
 /** `FontParam.OBJECT_STEREOTYPE` (`FontParam.java:58`) through its skinparam chain (`legacy-stereotype-font.ts`). */
-function stereoFace(
+export function stereoFace(
   theme: Theme,
   styled: StereotypeFontValues | undefined,
 ): { family: string; size: number; bold: boolean; italic: boolean } {
@@ -152,7 +158,7 @@ function stereoLabelWidths(
 
 /** Guillemet.GUILLEMET (`«`/`»`) — upstream's default wrapping when
  *  no `skinparam guillemet` override is configured. */
-function wrapGuillemet(label: string): string {
+export function wrapGuillemet(label: string): string {
   return `«${label}»`;
 }
 
@@ -169,6 +175,12 @@ function wrapGuillemet(label: string): string {
  */
 export function baselineOffsetFor(fontSpec: FontSpec, measurer: StringMeasurer): number {
   return fontSpec.size - measurer.getDescent(fontSpec, '');
+}
+
+/** The stereotype lines the image draws; none when its portion is hidden. */
+export function stereotypeLabelsShown(classifier: Classifier): readonly string[] {
+  if (classifier.stereotype === undefined || !stereotypeShown(classifier)) return [];
+  return resolveVisibleStereotypeLabels(classifier);
 }
 
 /** EntityImageObject/Map#getNameAndSteretypeDimension: width = max of the two
@@ -201,37 +213,11 @@ export function measureStereo(classifier: Classifier, theme: Theme, measurer: St
   // `CucaDiagram#showPortion`) -- object/map/json ONLY consult this portion
   // (`EntityImageObject`/`EntityImageMap`; class headers read the labels); jar-verified
   // `kocupi-02-ripa662`.
-  if (classifier.stereotype === undefined || !stereotypeShown(classifier)) return { width: 0, height: 0 };
-  const labels = resolveVisibleStereotypeLabels(classifier);
+  const labels = stereotypeLabelsShown(classifier);
   if (labels.length === 0) return { width: 0, height: 0 };
   const face = stereoFace(theme, classifier.stereotypeFont);
   const widths = stereoLabelWidths(labels, face, measurer);
   return { width: Math.max(...widths), height: labels.length * stereoLineHeight(face.size) };
-}
-
-/**
- * Where the first stereotype line's text tops out, relative to the box: `LimitFinder#drawText`
- * (`LimitFinder.java:217-225`) does `y -= dim.getHeight() - 1.5` off the bounder's own height, unfloored. At 12 px that
- * clears the rect's `y - 1` (`:185`): `9.333 - 10.5 = -1.167`, dss follow-on 22.
- */
-function stereoTextInkTop(classifier: Classifier, theme: Theme, measurer: StringMeasurer): number | undefined {
-  if (classifier.stereotype === undefined || !stereotypeShown(classifier)) return undefined;
-  const [label] = resolveVisibleStereotypeLabels(classifier);
-  if (label === undefined) return undefined;
-  const face = stereoFace(theme, classifier.stereotypeFont);
-  const spec = { family: face.family, size: face.size };
-  const baseline = face.size - measurer.getDescent(spec, '');
-  return baseline - measurer.measure(wrapGuillemet(label), spec).height + LIMIT_FINDER_TEXT_DESCENT;
-}
-
-/** {@link stereoTextInkTop} as a `MeasuredClassifier` field. */
-export function stereoInkField(
-  classifier: Classifier,
-  theme: Theme,
-  measurer: StringMeasurer,
-): { stereoInkTop?: number } {
-  const top = stereoTextInkTop(classifier, theme, measurer);
-  return top === undefined ? {} : { stereoInkTop: top };
 }
 
 /**
@@ -336,10 +322,7 @@ function buildStereoHeaderRows(
 ): StereoHeaderRowsResult {
   const face = stereoFace(theme, classifier.stereotypeFont);
   const stereoFontSpec = { family: face.family, size: face.size };
-  const stereoLabels =
-    classifier.stereotype === undefined || !stereotypeShown(classifier)
-      ? []
-      : resolveVisibleStereotypeLabels(classifier);
+  const stereoLabels = stereotypeLabelsShown(classifier);
   const stereoWidths = stereoLabelWidths(stereoLabels, face, measurer);
   const stereoBaselineOffset = face.size - measurer.getDescent(stereoFontSpec, '');
   const rows: ClassifierGeo['rows'] = stereoLabels.map((label, i) => {
@@ -385,8 +368,8 @@ function buildStereoHeaderRows(
  *
  * The name TextBlock is drawn `TextBlockUtils.withMargin(tmp, padding)` --
  * the raw name text is itself CENTERED within that padded block
- * (`HorizontalAlignment.CENTER`), so with a symmetric `namePadding` the
- * block-level centering (against `nameWidth + 2*namePadding`) and the
+ * (`HorizontalAlignment.CENTER`), so with a symmetric `nameMargin` the
+ * block-level centering (against `nameWidth + 2*nameMargin`) and the
  * inner-block centering compose to exactly `(boxWidth - nameWidth) / 2` for
  * `indent` -- algebraically identical, verified directly against the raw
  * (unpadded) `nameWidth`/`stereoWidth` this function already measures for
@@ -400,19 +383,14 @@ function buildStereoHeaderRows(
  * `class-namespace-shape.ts#getTitleBaselineOffset`) -- the stereo row (no
  * margin) draws at `y = stereoBaselineOffset` (its own 12pt
  * `STEREO_FONT_SIZE`); the name row draws BELOW it at `y = stereoH +
- * namePadding + nameBaselineOffset` (`namePadding` accounts for the name
+ * nameMargin + nameBaselineOffset` (`nameMargin` accounts for the name
  * block's own top margin the stereo row never had) -- jar-verified: EVERY
- * sample's name-row `y` equals `stereoH + namePadding + (fontSize -
+ * sample's name-row `y` equals `stereoH + nameMargin + (fontSize -
  * descent)` exactly, and the stereo row's `y` (when present) equals
  * `STEREO_FONT_SIZE - descent(12pt)` exactly.
  *
- * `namePadding` is caller-supplied (not a shared constant here) because
- * object/map/json each define their OWN "coincidentally-equal-but-
- * independently-named" margin literal (`OBJECT_NAME_PADDING`,
- * `class-map-sizing.ts`'s `MAP_NAME_MARGIN`, `class-json-sizing.ts`'s
- * `JSON_NAME_MARGIN` -- all `2`, per each file's own doc-comment precedent
- * for NOT sharing a single named constant across files for a coincidental
- * numeric match).
+ * `nameMargin` is caller-supplied: an object's is its style's `Padding` (`EntityImageObject.java:99`), a map's and a json's
+ * is upstream's literal `withMargin(name, 2, 2)` (`EntityImageMap.java:97`, {@link FIXED_NAME_MARGIN}).
  *
  * G3/O1 landed the SAME missing-`width`/wrong-baseline fix for object FIELD
  * rows (`class-object-fields.ts#measureObjectFields`), map DATA rows
@@ -442,20 +420,20 @@ export function headerRows(
   measurer: StringMeasurer,
   options: HeaderRowsOptions,
 ): ClassifierGeo['rows'] {
-  const { boxWidth, namePadding, underlineName = false, nameFontSizeOverride } = options;
-  const nameFont: HeaderFontOverride =
-    options.nameFont ?? (nameFontSizeOverride !== undefined ? { size: nameFontSizeOverride } : {});
+  const { boxWidth, nameMargin, underlineName = false, nameFont = {} } = options;
   const nameFontSpec = headerFontSpec(theme, nameFont);
   const { rows, stereoHeight } = buildStereoHeaderRows(classifier, theme, measurer, boxWidth);
   // Same resolved text the sizer measures (`class-object-display.ts`); the
   // two are gated in lock-step by the sizer<->renderer parity test.
   const displayText = objectDisplayText(classifier.display);
   const nameBaseline = nameFontSpec.size - measurer.getDescent(nameFontSpec, displayText);
-  const nameTop = stereoHeight + namePadding;
+  const nameTop = stereoHeight + nameMargin.top;
+  // The margined block is centred (`PlacementStrategyY1Y2`), so an uneven margin moves the text off the middle.
+  const nameLeft = (width: number): number => (boxWidth - width + nameMargin.left - nameMargin.right) / 2;
   if (underlineName) {
     const nameWidth = measurer.measure(displayText, nameFontSpec).width;
     rows.push(
-      ...buildUnderlinedNameRows(displayText, nameTop + nameBaseline, (boxWidth - nameWidth) / 2, {
+      ...buildUnderlinedNameRows(displayText, nameTop + nameBaseline, nameLeft(nameWidth), {
         fontSpec: nameFontSpec,
         measurer,
         font: nameFont,
@@ -481,7 +459,7 @@ export function headerRows(
     rows.push({
       text: line.text,
       y,
-      indent: (boxWidth - line.width) / 2,
+      indent: nameLeft(line.width),
       width: line.width,
       ...(line.atoms !== undefined ? { atoms: line.atoms } : {}),
       ...line.render,

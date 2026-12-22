@@ -1,0 +1,13 @@
+@startuml
+allowmixing
+<style>
+.hot { BackGroundColor pink; LineColor green; FontColor blue; FontSize 16; LineThickness 3; RoundCorner 20 }
+</style>
+class K
+component Comp <<hot>>
+component Cold <<cold>>
+database Db <<hot>>
+usecase Uc <<hot>>
+actor Act <<hot>>
+K --> Comp
+@enduml

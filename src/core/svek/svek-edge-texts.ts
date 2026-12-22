@@ -33,7 +33,8 @@ import { VerticalAlignment } from '../klimt/geom/VerticalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
 import type { FontConfiguration } from '../klimt/shape/UText.js';
-import { StyleBuilder } from '../style/StyleBuilder.js';
+import { checkedStyleBuilder } from '../style/checked-style-builder.js';
+import type { StyleBuilder } from '../style/StyleBuilder.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
 import { getStyleName } from './diagram-type-style-name.js';
@@ -43,7 +44,7 @@ import { roseHtmlColor } from './rose-html-color.js';
 import type { GuideLine } from './GuideLine.js';
 import { addMagicArrow, addSeveralMagicArrows } from './string-with-arrow.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
-import { ClassCastException, NullPointerException } from '../real/AbstractReal.js';
+import { NullPointerException } from '../real/AbstractReal.js';
 
 /** `getMessageTextAlignment`'s default, and `stateMessageAlignment`'s. @see SvekEdge.java:402-407, SkinParam.java:743 */
 const MESSAGE_ALIGNMENT_DEFAULT = HorizontalAlignment.CENTER;
@@ -90,10 +91,7 @@ function cardinalitySignature(link: Link, diagramType: DiagramType): StyleQuery 
 
 /** `link.getStyleBuilder()`: the builder current when the link was made (typed `object` on the `abel` stub). */
 export function styleBuilderOf(link: Link): StyleBuilder {
-  const builder = link.getStyleBuilder();
-  if (!(builder instanceof StyleBuilder))
-    throw new ClassCastException('ClassCastException: the link has no StyleBuilder');
-  return builder;
+  return checkedStyleBuilder(link.getStyleBuilder());
 }
 
 function fontOf(signature: StyleQuery, link: Link, skinParam: SvekSkinParam, colors?: Colors): FontConfiguration {

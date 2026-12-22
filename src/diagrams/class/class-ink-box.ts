@@ -7,7 +7,7 @@
 import type { ClassifierGeo, EdgeGeo, NamespaceGeo } from './layout.js';
 import type { NoteGeo } from './note-layout.js';
 import { addNoteInk } from './class-ink-note.js';
-import { addNamespaceInk, addLocalInk } from './class-ink-namespace.js';
+import { addNamespaceInk, addEmptyPackageInk } from './class-ink-namespace.js';
 import { edgeExtremityInk } from './renderer-arrowhead-ink.js';
 import { drawnEdgePoints } from './class-ink-dot-path.js';
 import { ROW_TEXT_LEFT_MARGIN } from './class-member-rows.js';
@@ -22,8 +22,8 @@ import {
   HACK_X_FOR_POLYGON,
   addRectInkEmptyShownBody,
   addEllipseInk,
+  addDiamondInk,
   addPlainInk,
-  addNamespaceRectInk,
   addClassicRectInk,
   addJsonBodyInk,
 } from './class-ink-shapes.js';
@@ -50,39 +50,16 @@ export {
 // applied to these two.
 export { INK_DELTA, JAR_INK_MARGIN } from '../../core/svek/SvekResult.js';
 
-/**
- * G2 N35: the lollipop's OWN display-label row
- * (`EntityImageLollipopInterface#drawU`'s `desc.drawU(...)`, G2 N20) is
- * horizontally CENTERED under the tiny fixed-size circle
- * (`class-layout-helpers.ts#measureLollipop`'s `indent: LOLLIPOP_SIZE/2 -
- * textWidth/2`) and overhangs it on both sides whenever the label is wider
- * than `LOLLIPOP_SIZE` (10px) — routinely true, since a real interface name
- * is rarely that short. This module's own file doc comment previously
- * named "edge-label/row `UText` ink" a documented simplification, "usually
- * dominated by the classifier boxes' own ink reach" — the lollipop is the
- * counter-example: its own box is the smallest fixed size in the corpus
- * and its label is routinely the diagram's own outermost ink on that side.
- * Jar-verified (`makoko-44-mapu988`: our canvas width undershoots jar's by
- * exactly the missing label's own half-overhang, `svg/@width` 246 vs 266;
- * `paluca-39-desa696` same shape). Plain-bbox rule (no `-1`/`+1` inset),
- * matching N14's own note-text precedent — text ink is never inset; `y`
- * bounds stay pinned to the circle's own `[c.y, c.y+c.height]` span
- * deliberately (the row's OWN vertical descent below the circle is a
- * SEPARATE, not-yet-jar-verified contribution — no fixture in this
- * iteration's corpus isolates it from other dominating ink, so it is left
- * unmodeled rather than guessed).
- */
-function addLollipopRowInk(box: InkBox, c: ClassifierGeo): void {
-  const row = c.rows[0];
-  if (row === undefined) return;
-  // G9/T14: the y bounds stay pinned to the circle's own span, as this
-  // function's doc comment has always said — but that span is the ELLIPSE
-  // rule's `[c.y, c.y + c.height - 1]`, not a box's `+ c.height`. Using the
-  // latter made a labelled lollipop one pixel taller than an unlabelled one,
-  // which is exactly the "row's OWN vertical descent" the doc comment says is
-  // deliberately unmodeled.
-  addPoint(box, c.x + row.indent, c.y);
-  addPoint(box, c.x + row.indent + (row.width ?? 0), c.y + c.height - 1);
+/** A leaf's {@link ClassifierGeo.symbolInk}, the ink of what `LimitFinder` walked at layout. */
+function addSymbolInk(box: InkBox, c: ClassifierGeo): void {
+  // A leaf whose ink pass drew nothing reports `LimitFinder`'s untouched
+  // `±MAX_VALUE` sentinel, minX > maxX; upstream it adds nothing to the one
+  // shared `SvekResult` walk (`svek/SvekResult.java:130-135`). (cdd6 T3b's
+  // `{{ }}`-only label was this case only through the oracle's old
+  // `matchesProperty("SVG") = false`; the embed now draws in the ink pass.)
+  if (c.symbolInk === undefined || c.symbolInk.minX > c.symbolInk.maxX) return;
+  addPoint(box, c.x + c.symbolInk.minX, c.y + c.symbolInk.minY);
+  addPoint(box, c.x + c.symbolInk.maxX, c.y + c.symbolInk.maxY);
 }
 
 /** One classifier's own ink contribution — split out of `buildInkBox` (G2
@@ -100,7 +77,7 @@ function addLollipopRowInk(box: InkBox, c: ClassifierGeo): void {
 function addClassifierBoxInk(box: InkBox, c: ClassifierGeo): void {
   // `LimitFinder#drawUPath` (`LimitFinder.java:164-167`) on the header split's `UPath`, no inset; its bottom is the title.
   if (c.headerPathInk === true) addPoint(box, c.x + c.width, c.y);
-  if (c.stereoInkTop !== undefined) addPoint(box, c.x, c.y + c.stereoInkTop);
+  if (c.headerInkTop !== undefined) addPoint(box, c.x, c.y + c.headerInkTop);
   // T2b (json-canvas-width-1px): `kind: 'json'` dispatches per body shape
   // -- see `addJsonBodyInk`'s own doc comment.
   if (c.kind === 'json') {
@@ -170,25 +147,9 @@ function addVisibilityIconInk(box: InkBox, c: ClassifierGeo, iconSize: number): 
   addPoint(box, right + HACK_X_FOR_POLYGON, c.y);
 }
 
-function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number): void {
-  // cdd-B10FU (`pijiju-95-xexi872`): a protected classifier's own ink
-  // walk must match what `renderer-classifier-box.ts#renderClassifierBox`
-  // actually draws -- the INNER box, not the OUTER/DOT-node box `c.x`/
-  // `c.y`/`c.width`/`c.height` are (`ClassifierGeo.protectedBorder`'s own
-  // doc comment). Every ink rule below reads `c`, never `outerC`
-  // directly, so one substitution here covers all of them.
-  const c: ClassifierGeo = outerC.protectedBorder !== undefined ? { ...outerC, ...protectedInnerBox(outerC) } : outerC;
-  // G2 N33: a collapsed-empty package leaf draws the `USymbolFolder` `UPath`
-  // (`addPlainInk`), never `EntityImageClass`'s rect+`UEmpty` -- `addRectInk`
-  // shifts `gatula-10-bifu561` by (1,1). cdd3-T21 (E3-6): a `packageStyle
-  // rect` leaf is a `URectangle` -> the inset rect rule
-  // (`LimitFinder.java:184-188`, nijeli-04 height Δ1).
-  if (c.folderTab !== undefined) {
-    (c.folderTab.rect === true ? addNamespaceRectInk : addPlainInk)(box, c.x, c.y, c.width, c.height);
-    // cdd3-T31 (E1-2): `EntityImageEmptyPackage`'s title `UText` ink.
-    if (c.folderTab.titleInk !== undefined) addLocalInk(box, c, c.folderTab.titleInk);
-    return;
-  }
+/** The ink of a leaf that is no classifier box: an ellipse, a diamond or a
+ *  USymbol's own shapes. `false` leaves the box rule to the caller. */
+function addShapeLeafInk(box: InkBox, c: ClassifierGeo): boolean {
   // A `usecase` leaf is drawn as a real `<ellipse>`, never as a classifier
   // box -- see `addEllipseInk`'s own doc comment for the jar evidence.
   // cdd2-T17 (R-1, `jixamu-89-ribo225`): an association point is the SAME
@@ -197,19 +158,19 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
   // .java:77-81`), no header/body composition and no `URectangle`.
   if (c.kind === 'usecase' || c.kind === 'assoc-circle') {
     addEllipseInk(box, c.x, c.y, c.width, c.height);
-    return;
+    return true;
   }
-  // G9/T14: a lollipop is an `EntityImageLollipopInterface` — upstream draws
-  // a `UEllipse` and its label, never a box, so `LimitFinder#drawEllipse`'s
-  // uninset min corner applies, NOT `addRectInk`'s `y - 1`. Taking the box
-  // rule put our ink one pixel above the circle and pushed the whole diagram
-  // down by 1 (`bososa-44-fipu544` and four siblings: our circles at cy=12
-  // against jar's cy=11, every later shape following). Same shape as the
-  // `usecase` branch above, which already dispatches away from the box rule.
+  // A lollipop is its `UEllipse`, shadow included, and the label under it (`EntityImageLollipopInterface.java:94-133`).
   if (c.kind === 'lollipop') {
-    addEllipseInk(box, c.x, c.y, c.width, c.height);
-    addLollipopRowInk(box, c);
-    return;
+    const shadow = 2 * (c.shadowing ?? 0);
+    addEllipseInk(box, c.x, c.y, c.width + shadow, c.height + shadow);
+    addSymbolInk(box, c);
+    return true;
+  }
+  // `<> X` and `diamond X` are one `UPolygon` (`EntityImageAssociation.java:75-88`, `EntityImageBranch.java:70-96`).
+  if (c.kind === 'association') {
+    addDiamondInk(box, c);
+    return true;
   }
   // A leaf DRAWN as a USymbol contributes the ink of its own shapes, not a
   // box rule. Upstream has one ink concept — walk what was drawn — and jar's
@@ -229,16 +190,25 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
   // font/sprite context already exist — SI14's "share the measurement
   // OBJECT" shape. See `ClassifierGeo.symbolInk`.
   if (c.symbolInk !== undefined) {
-    // A leaf whose ink pass drew nothing reports `LimitFinder`'s untouched
-    // `±MAX_VALUE` sentinel, minX > maxX; upstream it adds nothing to the one
-    // shared `SvekResult` walk (`svek/SvekResult.java:130-135`). (cdd6 T3b's
-    // `{{ }}`-only label was this case only through the oracle's old
-    // `matchesProperty("SVG") = false`; the embed now draws in the ink pass.)
-    if (c.symbolInk.minX > c.symbolInk.maxX) return;
-    addPoint(box, c.x + c.symbolInk.minX, c.y + c.symbolInk.minY);
-    addPoint(box, c.x + c.symbolInk.maxX, c.y + c.symbolInk.maxY);
+    addSymbolInk(box, c);
+    return true;
+  }
+  return false;
+}
+
+function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number): void {
+  // cdd-B10FU (`pijiju-95-xexi872`): a protected classifier's own ink
+  // walk must match what `renderer-classifier-box.ts#renderClassifierBox`
+  // actually draws -- the INNER box, not the OUTER/DOT-node box `c.x`/
+  // `c.y`/`c.width`/`c.height` are (`ClassifierGeo.protectedBorder`'s own
+  // doc comment). Every ink rule below reads `c`, never `outerC`
+  // directly, so one substitution here covers all of them.
+  const c: ClassifierGeo = outerC.protectedBorder !== undefined ? { ...outerC, ...protectedInnerBox(outerC) } : outerC;
+  if (c.folderTab !== undefined) {
+    addEmptyPackageInk(box, c, c.folderTab);
     return;
   }
+  if (addShapeLeafInk(box, c)) return;
   addClassifierBoxInk(box, c);
   addVisibilityIconInk(box, c, iconSize);
   // G2 N32: `class Foo<T>`'s generic type-parameter tag box is drawn
@@ -253,6 +223,10 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
   if (c.genericTag !== undefined) {
     const tag = c.genericTag;
     addClassicRectInk(box, c.x + tag.rectX, c.y + tag.rectY, tag.rectWidth, tag.rectHeight);
+    // Its text is a `UText` of its own: past 15 pt it reaches above the box (`LimitFinder.java:215-223`).
+    for (const line of tag.lines) {
+      addEdgeTextInk(box, { x: c.x + line.x, y: c.y + line.y, width: line.width }, tag.fontSize);
+    }
   }
 }
 
@@ -276,12 +250,7 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
  * cardinality quantifiers, `renderer-edge-extras.ts
  * #renderEdgeCardinalityLabels`) through the SAME `text(...)` shape, so
  * `LimitFinder` sees one identical rule for each -- but the two families'
- * `height` differs whenever a diagram overrides one font and not the
- * other (T11, cdd3 Q-5): the main label's stays `CARDINALITY_FONT_SIZE`
- * (its default, unchanged by this task); the cardinality family (`tailLabel`/
- * `headLabel`/role lines) takes the caller's resolved `cardinalityFontSize`
- * (`theme.cardinalityFontSize`, already cascade-populated --
- * `style-cascade-class-arrow-font.ts#computeCardinalityFontOverride`).
+ * `height` is the link's own label or cardinality font size (`EdgeGeo.looks`).
  */
 const TEXT_INK_BASELINE_DROP = 1.5;
 
@@ -357,16 +326,9 @@ function addQuantifierInk(box: InkBox, e: EdgeGeo, cardinalityFontSize: number):
   }
 }
 
-/**
- * T11 (cdd3, Q-5): {@link buildInkBox}'s two render-time constants, grouped
- * into one options object to stay under this project's 5-param cap.
- * `cardinalityFontSize` defaults to the pre-T11 `CARDINALITY_FONT_SIZE`
- * constant so every caller that omits it (hand-built test geometries)
- * stays byte-identical.
- */
+/** {@link buildInkBox}'s render-time constant. */
 export interface InkBoxOptions {
   readonly iconSize?: number | undefined;
-  readonly cardinalityFontSize?: number | undefined;
 }
 
 /**
@@ -384,7 +346,6 @@ export function buildInkBox(
   options: InkBoxOptions = {},
 ): InkBox {
   const iconSize = options.iconSize ?? VISIBILITY_ICON_SIZE;
-  const cardinalityFontSize = options.cardinalityFontSize ?? CARDINALITY_FONT_SIZE;
   // #lizard forgives -- pre-existing CCN: a flat per-shape-family
   // accumulation loop, each `if` one independent ink source.
   const box = newInkBox();
@@ -409,8 +370,9 @@ export function buildInkBox(
     // (`tailLabel`/`headLabel`) are split into separate loops -- they draw
     // at DIFFERENT fonts whenever a diagram overrides one and not the other.
     for (const lbl of [e.label, ...(e.labelLines ?? [])]) {
-      if (lbl !== undefined) addEdgeTextInk(box, lbl);
+      if (lbl !== undefined) addEdgeTextInk(box, lbl, e.looks?.label.size);
     }
+    const cardinalityFontSize = e.looks?.cardinality.size ?? CARDINALITY_FONT_SIZE;
     addQuantifierInk(box, e, cardinalityFontSize);
     addRoleLinesInk(box, e, cardinalityFontSize);
     // cdd3-T10: the note-on-link `UPath` (`ComponentRoseNote.java:118-122`) -> `LimitFinder#drawUPath`.

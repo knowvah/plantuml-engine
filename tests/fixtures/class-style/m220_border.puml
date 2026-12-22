@@ -1,0 +1,6 @@
+@startuml
+skinparam ClassBorderColor<<A>> red
+skinparam ClassBorderColor<<B>> blue
+class X1 <<A>><<B>>
+class X2 <<B>><<A>>
+@enduml

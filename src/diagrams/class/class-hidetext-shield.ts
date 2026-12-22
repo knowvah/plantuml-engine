@@ -96,7 +96,7 @@ export function hideTextShieldMarginsByEntity(
   for (const classifier of ast.classifiers) {
     if (classifier.kind !== 'circle') continue;
     const links = linksTouching(ast, classifier.id);
-    const shield = measureCircleInterfaceShield(classifier.display, theme, measurer, spriteDims, links);
+    const shield = measureCircleInterfaceShield(classifier, theme, measurer, spriteDims, links);
     if (shield.isZero() && !forceTable) continue;
     out.set(classifier.id, { x1: shield.getX1(), x2: shield.getX2(), y1: shield.getY1(), y2: shield.getY2() });
   }

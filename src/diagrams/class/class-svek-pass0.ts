@@ -34,7 +34,8 @@
  *    point.
  */
 import type { Point2D } from '../../core/klimt/UTranslate.js';
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import type { ArrowLabelFont } from '../../core/arrow-label-font.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { EdgeGeo } from './class-geo-types.js';
 import { constraintAnchor } from './class-edge-constraint.js';
@@ -49,6 +50,8 @@ export interface ConstraintLink {
   /** `labelXY.getPosition()` (`SvekEdge.java:741-747`, `:808-815`): the
    *  label TABLE polygon's min corner, in this port's layout frame. */
   readonly spot: Point2D;
+  /** `FontParam.ARROW`'s skinparam font (`LinkConstraint.java:98-99`). */
+  readonly font: ArrowLabelFont;
   /** `link == link1` (`LinkConstraint.java:71`). */
   readonly isLink1: boolean;
 }
@@ -60,13 +63,6 @@ interface LinkConstraintPoints {
   y1: number;
   x2: number;
   y2: number;
-}
-
-/** The font `LinkConstraint#drawMe` builds its label with
- *  (`FontParam.ARROW`, `LinkConstraint.java:98-99`). */
-export interface ConstraintLabelFont {
-  readonly measurer: StringMeasurer;
-  readonly font: FontSpec;
 }
 
 /** The pass-0 state `runSvekPass1` resumes from. */
@@ -128,14 +124,14 @@ function ascentOf(fontSize: number): number {
  * rule (`class-ink-box.ts#addEdgeTextInk`: `baseline - size + 1.5` to
  * `baseline + 1.5`).
  */
-function constraintInk(line: ConstraintLine, text: string, label: ConstraintLabelFont): Point2D[] {
-  const { font, measurer } = label;
+function constraintInk(line: ConstraintLine, link: ConstraintLink, measurer: StringMeasurer): Point2D[] {
+  const { font } = link;
   const ink: Point2D[] = [
     { x: line.x1, y: line.y1 },
     { x: line.x2, y: line.y2 },
   ];
-  const { lines } = splitDisplayLines(text);
-  const widths = lines.map((l) => measurer.measure(l, { family: font.family, size: font.size }).width);
+  const { lines } = splitDisplayLines(link.constraint.text);
+  const widths = lines.map((l) => measurer.measure(l, font).width);
   const blockWidth = Math.max(0, ...widths);
   const cx = (line.x1 + line.x2) / 2;
   const top = (line.y1 + line.y2) / 2 - (lines.length * font.size) / 2;
@@ -156,13 +152,13 @@ export function svekPass0(
   m: Point2D,
   kals: readonly PlacedKal[],
   constraints: readonly ConstraintLink[],
-  label: ConstraintLabelFont,
+  measurer: StringMeasurer,
 ): SvekDrawState {
   const points = new Map(constraints.map((c) => [c.constraint, { x1: 0, y1: 0, x2: 0, y2: 0 }]));
   const ink: Point2D[] = [];
   const state: SvekDrawState = { m, kals, constraints, points, constraintInk: ink };
   drawConstraints(state, { x: 0, y: 0 }, m, (link, line) => {
-    ink.push(...constraintInk(line, link.constraint.text, label));
+    ink.push(...constraintInk(line, link, measurer));
   });
   return state;
 }
@@ -179,6 +175,6 @@ export function runSvekPass1(state: SvekDrawState, shift: { readonly dx: number;
   computeKal(state.kals, s);
   const d = { x: s.x - state.m.x, y: s.y - state.m.y };
   drawConstraints(state, d, s, (link, line) => {
-    link.edgeGeo.constraint = { line, text: link.constraint.text };
+    link.edgeGeo.constraint = { line, text: link.constraint.text, font: link.font };
   });
 }

@@ -1,0 +1,15 @@
+@startuml
+<style>
+class {
+  Shadowing 3
+  MinimumWidth 150
+}
+.wide {
+  MinimumWidth 220
+  Shadowing 0
+}
+</style>
+class A
+class B <<wide>>
+A --> B
+@enduml

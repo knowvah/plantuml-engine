@@ -5,6 +5,7 @@ import type { BlockUml, BlockUmlOk, RawBlock } from './core/BlockUmlBuilder.js';
 import { registry, type AssembledSvg, type DiagramPlugin } from './core/dispatcher.js';
 import { commandCutsOf } from './core/style-command.js';
 import { buildTheme } from './core/build-theme.js';
+import { laterPage, laterPageStarts } from './core/later-pages.js';
 import { firstPageOf } from './core/preprocessor-first-page.js';
 import { applyChrome, isEmpty as isAnnotationsEmpty } from './core/annotations/index.js';
 import { applyExportedChrome } from './core/annotations/chrome-export.js';
@@ -40,6 +41,7 @@ import {
 } from './core/internal-render-options.js';
 import { SOURCE_BLOCK_DESCRIPTION } from './core/tim/ReadLineReader.js';
 import { layoutServices, layoutServicesSync } from './core/elk/layout-services.js';
+import type { LayoutServices } from './core/elk/elk-backend.js';
 import { assembleSvg, seedOfUmlSource } from './core/assemble-svg.js';
 import { applyIdPrefix, computeIdPrefix } from './core/svg-id-prefix.js';
 import { OptionKey } from './core/tim/EaterOption.js';
@@ -95,7 +97,8 @@ export { combineAssetStores, type AssetPayload, type AssetStore } from './core/a
 // their order rationale and each one's Java line live in `registered-plugins.ts`.
 registerPlugins(registry);
 
-const DESCRIPTION_PLUGIN = 'description';
+/** The engines whose `newpage` is `CommandNewpage`: a fresh diagram, which keeps none of the declarations before it. */
+const FRESH_PAGE_PLUGINS: ReadonlySet<string> = new Set(['description', 'class']);
 
 /**
  * Structural annotations getter (decisions.md D3). `ast` is `unknown` here
@@ -205,6 +208,8 @@ interface PageContext {
    *  id in the assembled document is minted from it (`svg-defs.ts
    *  #applySeededDefIds`, `SvgGraphics.java:160-162`). */
   readonly seed: bigint;
+  /** The pages after the first, each with its own theme (`later-pages.ts`); empty where they share this one's. */
+  readonly laterPages: readonly Pick<PageContext, 'theme' | 'styleMap' | 'preprocessed'>[];
 }
 
 function assembleOnePage(ctx: PageContext, fragment: AssembledSvg, ast: unknown): string {
@@ -240,10 +245,11 @@ function assemblePagesUnscoped(ctx: PageContext, geo: unknown, ast: unknown): st
     return [assembleOnePage(ctx, plugin.render(geo, ctx.theme, ctx.measurer), ast)];
 
   const pages: string[] = [];
-  for (let index = 0; index < count; index++)
-    pages.push(
-      assembleOnePage(ctx, plugin.renderPage(geo, ctx.theme, index, ctx.measurer), plugin.pageAst?.(ast, index) ?? ast),
-    );
+  for (let index = 0; index < count; index++) {
+    const page = { ...ctx, ...ctx.laterPages[index - 1] };
+    const fragment = plugin.renderPage(geo, page.theme, index, ctx.measurer);
+    pages.push(assembleOnePage(page, fragment, plugin.pageAst?.(ast, index) ?? ast));
+  }
   return pages;
 }
 
@@ -279,13 +285,17 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
   const plugin = resolution.plugin;
   // sdd3-T8h: a nested `{{ }}` diagram starts from the enclosing diagram's skinparams (`nested-previous.ts`).
   // D9 (lad Amendment 1): `styleInput` is the jar-compatible normalisation, applied only when conformance asks for it.
-  // ddd-T5a: description's `newpage` is a fresh diagram (`CommandNewpage.java:68-73`); sequence's is a page break.
-  const ownPreprocessed = plugin.type === DESCRIPTION_PLUGIN ? firstPageOf(block.preprocessed) : block.preprocessed;
+  // ddd-T5a, csq T2: description's and class's `newpage` is a fresh diagram (`CommandNewpage.java:68-73`); sequence's is a page break.
+  const ownPreprocessed = FRESH_PAGE_PLUGINS.has(plugin.type) ? firstPageOf(block.preprocessed) : block.preprocessed;
   const styled = isJarCompatibleStyleInput(options) ? plugin.styleInput?.(ownPreprocessed, umlSource) : undefined;
   const preprocessed = withPrevious(styled ?? ownPreprocessed, previous);
   const { theme, styleMap } = buildTheme(preprocessed, options, plugin.type);
   const measurer = resolveMeasurer(plugin.type, options);
   const ast = astOf(resolution);
+  const laterPages = laterPageStarts(ast).map((start) => {
+    const page = withPrevious(laterPage(block.preprocessed, start), previous); // `getPrevious()`, `CommandNewpage.java:85-86`
+    return { preprocessed: page, ...buildTheme(page, options, plugin.type) };
+  });
   surfaceSpriteWarnings(ast, options?.onWarning);
   // CDD T27FU/B7FU-R2: (re-)registers the class-body AND chrome `{{ }}`-
   // embed renderers with THIS call's own `options` -- a nested diagram
@@ -302,7 +312,7 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
     inheritingRenderFn(preprocessed.skinparam, (nested) => renderSync(nested, nestedOptions)),
   );
   return {
-    ctx: { plugin, theme, styleMap, preprocessed, measurer, seed: seedOfUmlSource(umlSource) },
+    ctx: { plugin, theme, styleMap, preprocessed, measurer, seed: seedOfUmlSource(umlSource), laterPages },
     ast,
   };
 }
@@ -340,6 +350,10 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
   }
 }
 
+function withPageThemes(services: LayoutServices, ctx: PageContext): LayoutServices {
+  return { ...services, laterPageThemes: ctx.laterPages.map((page) => page.theme) };
+}
+
 /** {@link renderBlockPages}, with the sync layout. */
 function renderBlockPagesSync(block: BlockUml, options?: RenderOptions): string[] {
   if (!block.ok) return [preprocessorErrorSvg(block.failure, options)];
@@ -354,7 +368,7 @@ function renderBlockPagesSync(block: BlockUml, options?: RenderOptions): string[
       ast,
       ctx.theme,
       ctx.measurer,
-      layoutServicesSync(ctx.plugin, ast, options, ctx.preprocessed),
+      withPageThemes(layoutServicesSync(ctx.plugin, ast, options, ctx.preprocessed), ctx),
     );
     return assemblePages(ctx, geo, ast, options);
   } catch (err) {
@@ -469,7 +483,7 @@ async function renderBlockPages(block: BlockUml, options?: RenderOptions): Promi
             ast,
             ctx.theme,
             ctx.measurer,
-            await layoutServices(ctx.plugin, ast, withImages, ctx.preprocessed),
+            withPageThemes(await layoutServices(ctx.plugin, ast, withImages, ctx.preprocessed), ctx),
           )
         : await ctx.plugin.layout(ast, ctx.theme, ctx.measurer);
     return assemblePages(ctx, geo, ast, withImages);

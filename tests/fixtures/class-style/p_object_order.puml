@@ -1,0 +1,21 @@
+@startuml
+object a {
+ x = 1
+}
+skinparam objectBackgroundColor yellow
+<style>
+object {
+ BackGroundColor pink
+ FontColor blue
+ header {
+ FontColor red
+ FontStyle bold
+ }
+}
+</style>
+skinparam objectFontColor green
+map M {
+ a => b
+}
+object b <<t>>
+@enduml

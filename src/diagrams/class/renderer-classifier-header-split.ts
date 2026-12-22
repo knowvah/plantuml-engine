@@ -12,27 +12,12 @@ import type { Theme } from '../../core/theme.js';
 import { rect, PAINT_NONE } from '../../core/svg.js';
 import { isBackgroundRelativeColor } from '../../core/klimt/color/background-relative-color.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import { parseColor, type Paint } from '../../core/paint.js';
+import { type Paint } from '../../core/paint.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
+import { styledPaint } from './class-image-style.js';
 import { classStereotypeBackground } from './renderer-classifier-colors.js';
 import { classHeaderScopedBackground } from './renderer-classifier-scoped-colors.js';
-
-/** The kinds `EntityImageClass#drawInternal`'s header-background split
- *  applies to: every port kind in `LeafType#LIKE_CLASS`
- *  (`abel/LeafType.java:85-91`), the set `GeneralImageBuilder.java:110-111`
- *  draws with `EntityImageClass` -- `annotation` and `entity` too (cdd4-T7b:
- *  mizupo-59-zala765's `annotation`s split under `!theme aws-orange`'s
- *  gradient header). Disjoint from `renderer-classifier-box.ts
- *  #headerBackgroundPath`'s `object`/`map`/`json` gate (a DIFFERENT upstream
- *  image class/shape entirely, see that function's own doc comment). */
-export const CLASS_HEADER_SPLIT_KINDS: ReadonlySet<ClassifierGeo['kind']> = new Set([
-  'class',
-  'enum',
-  'interface',
-  'abstract',
-  'annotation',
-  'entity',
-]);
+import { resolvedPaint } from './class-paint.js';
 
 /**
  * The `header:`/`##[style]colour`-adjacent inline `header:` part of a
@@ -47,7 +32,7 @@ export const CLASS_HEADER_SPLIT_KINDS: ReadonlySet<ClassifierGeo['kind']> = new 
  * independent extraction of the SAME raw string, not a second parser).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClass.java:192-208
  */
-function resolveInlineHeaderColor(color: string | undefined): string | undefined {
+export function resolveInlineHeaderColor(color: string | undefined): string | undefined {
   if (color === undefined) return undefined;
   const colorToken = color.split(' ')[0];
   if (colorToken === undefined || colorToken.startsWith('##')) return undefined;
@@ -63,12 +48,13 @@ function resolveInlineHeaderColor(color: string | undefined): string | undefined
  * then `root { BackgroundColor transparent }` is transparent in the jar (`class__x-order-header-bg`), a header
  * equal to the body, so no split.
  */
-function classHeaderStyleBackground(geo: ClassifierGeo, theme: Theme): Paint | undefined {
+function themeClassHeaderBackground(geo: ClassifierGeo, bodyFill: Paint, theme: Theme): Paint {
   return (
     classStereotypeBackground(geo, theme) ??
     classHeaderScopedBackground(theme) ??
     theme.colors.graph.classCascadeHeaderBackground ??
-    theme.colors.graph.classHeaderBackground
+    theme.colors.graph.classHeaderBackground ??
+    bodyFill
   );
 }
 
@@ -103,8 +89,7 @@ function classHeaderStyleBackground(geo: ClassifierGeo, theme: Theme): Paint | u
  * quirk's "independently re-resolved default" stands in for. Jar-
  * verified `nisune-86-faji869`.
  * cdd2-T8 (S-5): a `<style> ... header { BackgroundColor } }` block sets
- * `classCascadeHeaderBackground` instead (`style-cascade-class.ts
- * #applyColorCascadeOverrides`) -- checked FIRST, ahead of the legacy
+ * `classCascadeHeaderBackground` instead (`style-caller-class-fields.ts`) -- checked FIRST, ahead of the legacy
  * skinparam-bridged `classHeaderBackground`, mirroring `classCascade
  * HeaderFontColor`'s own "explicit `<style>` block outranks the
  * FromSkinparamToStyle bridge" precedent (`skinparam-theme-builder.ts
@@ -113,8 +98,7 @@ function classHeaderStyleBackground(geo: ClassifierGeo, theme: Theme): Paint | u
 export function resolveClassHeaderFill(geo: ClassifierGeo, bodyFill: Paint, theme: Theme): Paint | undefined {
   const inline = resolveInlineHeaderColor(geo.color);
   if (inline !== undefined) {
-    const parsed = parseColor(inline);
-    const headerFill = typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
+    const headerFill = resolvedPaint(inline);
     if (typeof bodyFill !== 'string') return headerFill; // gradient body: never `.equals()`-true
     return typeof headerFill === 'string' && headerFill === bodyFill ? undefined : headerFill;
   }
@@ -136,12 +120,10 @@ export function resolveClassHeaderFill(geo: ClassifierGeo, bodyFill: Paint, them
   // and the `{element, class_, header}` styles, so when it applies it IS
   // `getStyleHeader()`'s merged BackGroundColor -- equal to `backcolor`,
   // hence no split (`tabaxa-70-pomu341`).
-  const styleHeader = classHeaderStyleBackground(geo, theme);
-  if (styleHeader !== undefined) {
-    if (typeof styleHeader !== 'string' || hasNoColorEquals(bodyFill)) return styleHeader;
-    return resolveColorToSvgHex(styleHeader) === resolveColorToSvgHex(bodyFill) ? undefined : styleHeader;
-  }
-  return hasNoColorEquals(bodyFill) ? bodyFill : undefined;
+  const legacy = themeClassHeaderBackground(geo, bodyFill, theme);
+  const headerFill = styledPaint(geo.classStyles?.styleHeader, 'BackGroundColor', theme, legacy);
+  if (typeof headerFill !== 'string' || hasNoColorEquals(bodyFill)) return headerFill;
+  return resolveColorToSvgHex(headerFill) === resolveColorToSvgHex(bodyFill) ? undefined : headerFill;
 }
 
 /** `HColorGradient`, `HColorAutomagic` and `HColorScheme` do not override `equals`, only `HColorSimple` does. */
@@ -192,6 +174,8 @@ export function classHeaderSplitRects(input: ClassHeaderSplitInput): string {
   const headerStroke = { stroke: headerFill, strokeWidth, ...dash };
   const filterAttr = filter !== undefined ? { filter } : {};
   let out = rect(geo.x, geo.y, geo.width, geo.height, { fill: bodyFill, ...boxStroke, rx: r, ry: r, ...filterAttr });
+  // `roundCorner == 0` (`EntityImageClass.java:219-224`): one header rectangle, under the border's own colour.
+  if (r === 0) return out + rect(geo.x, geo.y, geo.width, headerHeight, { fill: headerFill, ...boxStroke });
   out += rect(geo.x, geo.y, geo.width, headerHeight, { fill: headerFill, ...headerStroke, rx: r, ry: r });
   out += rect(geo.x, geo.y + headerHeight - r, geo.width, r, { fill: headerFill, ...headerStroke });
   out += rect(geo.x, geo.y, geo.width, geo.height, { fill: PAINT_NONE, ...boxStroke, rx: r, ry: r });

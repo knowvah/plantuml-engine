@@ -57,6 +57,7 @@ import { ULine } from '../../core/klimt/shape/ULine.js';
 import { rotatePoint } from '../../core/svek/extremity/rotate-point.js';
 import { javaDoubleHashCode, javaHashSetOrder } from '../../core/java-hash-set.js';
 import { protectedInnerBox } from './class-dot-graph.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import type { ClassifierGeo, EdgeGeo } from './layout.js';
 import type { Theme } from '../../core/theme.js';
 import { noGradient } from '../../core/paint.js';
@@ -73,23 +74,6 @@ export function leafPortion(id: string): string {
   const idx = id.lastIndexOf('.');
   return idx === -1 ? id : id.slice(idx + 1);
 }
-
-/** Every `LeafType#isLikeClass` kind (`abel/LeafType.java:85-91`): `GeneralImageBuilder` draws it as `EntityImageClass`. */
-const LIKE_CLASS_KINDS: ReadonlySet<ClassifierGeo['kind']> = new Set<ClassifierGeo['kind']>([
-  'class',
-  'abstract',
-  'interface',
-  'enum',
-  'annotation',
-  'entity',
-  'protocol',
-  'struct',
-  'exception',
-  'metaclass',
-  'stereotype',
-  'dataclass',
-  'record',
-]);
 
 /** USymbol leaves `GeneralImageBuilder` draws as `EntityImageDescription` (`CIRCLE`, `DESCRIPTION`, `USECASE`). */
 const DESCRIPTION_KINDS: ReadonlySet<ClassifierGeo['kind']> = new Set<ClassifierGeo['kind']>([
@@ -429,9 +413,9 @@ function renderOtherLeafStubs(
  * `dot/Neighborhood.java:69-121`'s `drawU` in full: the sametail loop
  * (`:69-96`, one shared triangle + stub per unique contact) then the
  * `allButSametails` loop (`:97-113`, one plain stub per other link).
- * `theme.colors.arrow` is upstream's bare `SName.arrow` style default
- * (`SvekResult.java:76-80`'s `getDefaultStyleDefinition`/`LineColor`) --
- * the same base an UNSTYLED edge falls back to, never a specific grouped
+ * The colour is the `arrow` style's with no stereotype, on the diagram's
+ * builder (`SvekResult.java:76-80`, `LinkLooks.plainColor`) -- the same
+ * base an unstyled edge draws with, never a specific grouped
  * child's own resolved color (the triangle is drawn once, off the
  * PARENT, not per child).
  */
@@ -445,8 +429,8 @@ export function renderGroupInheritanceNeighborhood(
   if (contacts.length === 0 && others.length === 0) return [];
   const rect = protectedInnerBox(geo);
   const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  // cdd7-T1a (D3): `colors.arrow` is a Paint; these stubs draw flat.
-  const color = noGradient(theme.colors.arrow);
+  // `HColors.noGradient(style2.value(PName.LineColor)...)` (`SvekResult.java:76-80`).
+  const color = noGradient(edges.find((e) => e.looks !== undefined)?.looks?.plainColor ?? theme.colors.arrow);
   const out: string[] = [];
   for (const pt of contacts) {
     const inter = rectSegmentIntersect(rect, center, pt);

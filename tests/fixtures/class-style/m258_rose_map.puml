@@ -1,0 +1,9 @@
+@startuml
+skin rose
+map M {
+ a => b
+}
+json J {
+ "k": "v"
+}
+@enduml

@@ -19,6 +19,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { defaultTheme } from '../../../src/core/theme.js';
 import { getWTitle } from '../../../src/diagrams/class/class-namespace-shape.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { titleOf } from '../../helpers/class-group-looks.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -34,7 +35,7 @@ describe('clusterMagneticBorder — Cluster.java:726-757 + USymbolFolder.java:24
   const r = rect();
   const border = r.magneticBorder!;
   // wtitle = title width + 6, htitle = title height + 6 (USymbolFolder.java:127-144).
-  const wtitle = getWTitle(measurer, defaultTheme, 'p1', NS.width);
+  const wtitle = getWTitle(measurer, titleOf(defaultTheme), 'p1', NS.width);
 
   it('pushes a point on the top edge right of the tab down by htitle', () => {
     const f = border.getForceAt({ x: NS.x + wtitle + 7 + 1, y: NS.y - 0.1 });

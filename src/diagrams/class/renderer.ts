@@ -13,19 +13,12 @@ import type { Theme } from '../../core/theme.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import { decorName } from './renderer-arrowhead.js';
-import {} from '../../core/svek/extremity/link-decor.js';
 import { buildClassUidPlan } from './renderer-uid.js';
 import { wrapCluster, wrapLink } from './renderer-group.js';
-import {
-  renderNamespaceFolder,
-  renderNamespaceRect,
-  namespaceFill,
-  namespaceRoundCorner,
-} from './class-namespace-shape.js';
-import { DEFAULT_GROUP_FONT_COLOR } from './class-package-style.js';
+import { groupCanvases, type DrawnCanvas } from './class-group-extent.js';
+import { renderNamespaceFolder, renderNamespaceRect } from './class-namespace-shape.js';
 import { renderNamespaceUSymbol } from './class-namespace-usymbol-shape.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import {} from './class-layout-helpers.js';
 import { beginClassDocument, finishClassDocument } from './renderer-document.js';
 import { renderClassElk } from './renderer-elk.js';
 import { renderClassLeaf, type ClassLeafRenderContext, type ClassLeafSink } from './renderer-leaf.js';
@@ -41,7 +34,11 @@ import { mergeFragmentDefs, type DrawableFragment } from '../../core/klimt/docum
  *  geometry + jar evidence. G2 N59: `skinparam packageStyle rect` selects
  *  the plain-`<rect>` `PackageStyle.RECTANGLE` variant instead -- see
  *  `renderNamespaceRect`'s own doc comment (measurer threaded, cdd-T26). */
-function renderNamespace(geo: NamespaceGeo, theme: ScaledTheme, measurer: StringMeasurer | undefined): string {
+function renderNamespace(
+  geo: NamespaceGeo,
+  theme: ScaledTheme,
+  measurer: StringMeasurer | undefined,
+): { readonly svg: string; readonly canvas?: DrawnCanvas } {
   // cdd-T12 (A2b E3): a container whose header stereotype NAMES a USymbol
   // (`package X <<Node>>`) draws that symbol's own `asBig` chrome instead
   // (`svek/Cluster.java:367-374` -> `ClusterDecoration.java:66-91`). Needs
@@ -50,32 +47,11 @@ function renderNamespace(geo: NamespaceGeo, theme: ScaledTheme, measurer: String
   // which fall through to the plain-string folder path below exactly as
   // they did pre-T12.
   if (measurer !== undefined) {
-    const drawn = renderNamespaceUSymbol(geo, theme, measurer, {
-      backColor: namespaceFill(geo, theme),
-      // `plantuml.skin:102-114` scopes the cluster's `LineColor black` /
-      // `LineThickness 1.5` to the FOLDER family only; every other group
-      // USymbol keeps the generic element default. cdd5-T5c: the cluster
-      // signature carries `group` (`Cluster.java:291`), and `skinparam
-      // packageBorderColor` is a `group` LineColor (`FromSkinparamToStyle
-      // .java:128`), so it reaches every USymbol cluster (jar gigoru-88).
-      // The per-symbol tier (`elements[<usymbol>].border`) still outranks it
-      // (`class-namespace-usymbol-shape.ts#resolveClusterUSymbolPaint`).
-      borderColor: theme.colors.graph.packageBorder ?? theme.colors.border,
-      // ugs T1b (#149): renderNamespaceUSymbol draws in layout units with
-      // `SvgOption.scale` (`SvgGraphics.java:467-474`, the leaf precedent
-      // `renderer-usymbol-entity.ts#renderClassUSymbolEntity`), so the corner
-      // goes in unscaled and is multiplied once on the way out.
-      roundCorner: namespaceRoundCorner(geo, theme),
-      // cdd3-T21: a USymbol group's title style is `{..., <usymbol>,
-      // composite, title}` (`ClusterHeader.java:150-153`) -- no `package_`,
-      // so `packageFontColor` never reaches it (jar gigoru-88: `#000`).
-      fontColor: DEFAULT_GROUP_FONT_COLOR,
-    });
+    const drawn = renderNamespaceUSymbol(geo, theme, measurer);
     if (drawn !== undefined) return drawn;
   }
-  return theme.packageStyle === 'rect'
-    ? renderNamespaceRect(geo, theme, measurer)
-    : renderNamespaceFolder(geo, theme, measurer);
+  const render = theme.packageStyle === 'rect' ? renderNamespaceRect : renderNamespaceFolder;
+  return { svg: render(geo, theme, measurer) };
 }
 
 // ---------------------------------------------------------------------------
@@ -171,6 +147,7 @@ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment
 
   // 1. Namespace boxes (behind classifiers) -- jar draws every CLUSTER
   // before any node (`svek/SvekResult.java:72-74`).
+  const usymbolGroups = new Map<string, DrawnCanvas>();
   for (const ns of geo.namespaces) {
     // cdd-T31 round 2 (E5 defect b): `Cluster#drawU` returns immediately
     // when `group.isHidden()` (svek/Cluster.java:298-300) -- the cluster's
@@ -183,7 +160,9 @@ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment
     // before the decoration (`svek/Cluster.java:337-341`, closed at
     // `:379-382`) -- see `renderer-group.ts#wrapCluster`.
     // ccb D3: `Cluster#drawU` comments `group.getName()` (`svek/Cluster.java:309-311`), the quark name, not the label.
-    children.push(wrapCluster(ns.quarkName ?? ns.label, uid, ns.id, renderNamespace(ns, theme, geo.measurer), ns.url));
+    const drawn = renderNamespace(ns, theme, geo.measurer);
+    if (drawn.canvas !== undefined) usymbolGroups.set(ns.id, drawn.canvas);
+    children.push(wrapCluster(ns.quarkName ?? ns.label, uid, ns.id, drawn.svg, ns.url));
   }
 
   // G2 N7: a `hide <entity|$tag|...>` match (`layout.ts#buildClassifierGeos`'s
@@ -290,6 +269,7 @@ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment
 
   return finishClassDocument(doc, geo, {
     body: children.join(''),
+    canvases: [...usymbolEntityFragments, ...groupCanvases(geo, theme, usymbolGroups)],
     // cdd6 T3b: `SvgGraphics#ensureVisible` (`SvgGraphics.java:129-133,
     // 1033-1034`) -- each USymbol leaf fragment's own `UGraphicSvg` extent,
     // which carries a `{{ }}` label embed the ink walk never sees.

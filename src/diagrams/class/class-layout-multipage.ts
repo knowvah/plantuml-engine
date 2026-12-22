@@ -42,9 +42,14 @@ const NEWPAGE_GAP = 20;
  * skip — it just never reaches the graphviz call). Each page's own G2/N11
  * ink shift is already baked in by `layoutSinglePage` before this function
  * ever sees it; this is a SEPARATE, purely additive y-only offset (`dx=0`)
- * stacked on top.
+ * stacked on top. `themes` holds each page's own theme; a page without one reads
+ * the first page's.
  */
-export function layoutMultiPage(pages: ClassDiagramAST[], theme: Theme, measurer: StringMeasurer): ClassGeometry {
+export function layoutMultiPage(
+  pages: ClassDiagramAST[],
+  themes: readonly [Theme, ...Theme[]],
+  measurer: StringMeasurer,
+): ClassGeometry {
   const leaves: ClassLeafGeo[] = [];
   const edges: EdgeGeo[] = [];
   const namespaces: NamespaceGeo[] = [];
@@ -57,7 +62,7 @@ export function layoutMultiPage(pages: ClassDiagramAST[], theme: Theme, measurer
 
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i]!;
-    const geo = layoutSinglePage(page, theme, measurer);
+    const geo = layoutSinglePage(page, themes[i] ?? themes[0], measurer);
     const dy = yOffset;
     pageBoundaries.push({ y: dy, width: geo.totalWidth, height: geo.totalHeight });
 

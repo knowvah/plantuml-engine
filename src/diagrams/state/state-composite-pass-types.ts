@@ -19,6 +19,7 @@
  */
 
 import type { StateKind } from './ast.js';
+import type { AnchorPseudoStyles } from './state-pseudo-style.js';
 import type { PassLinesOf } from './state-svek-lines.js';
 import type { InkBox } from './layout-ink-transition.js';
 import type { StateColors } from './state-colors.js';
@@ -120,6 +121,8 @@ export interface DiagramCtx {
    *  creation tick to its `GeoSpec`s -- see `StateDiagramAST
    *  .pseudoCreationIndex`'s own doc comment (ast.ts). */
   pseudoCreationIndex: ReadonlyMap<string, number>;
+  /** The `[*]` circles' style, set as each spec is built, so that a pass's ink counts their shadow. */
+  anchorStyles?: AnchorPseudoStyles;
   /**
    * G5 C3, mechanism 16 shape half: `true` while resolving a SEPARATELY-
    * FIRED pass boundary's own content -- an autonom composite's child pass

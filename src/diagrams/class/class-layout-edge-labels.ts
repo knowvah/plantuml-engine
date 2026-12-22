@@ -10,6 +10,7 @@
 
 import { LABEL_SHIELD } from '../../core/svek/extremity/MiddleCircleDecor.js';
 import type { Relationship } from './ast.js';
+import { linkWrapWidth } from './class-link-looks.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DotInputEdge } from '../../core/graph-layout.js';
 import type { Theme } from '../../core/theme.js';
@@ -74,14 +75,6 @@ const CONSTRAINT_SPOT = 10;
  * -- 13 absent an override). The
  * comment's other half stays true: `skinparam ArrowFontSize` has no cascade
  * path yet (`core/skinparam.ts#ELEMENT_BUCKET_SNAMES` omits `'arrow'`).
- *
- * **Known gap, not fixed by T6 (write-set escape, journalled):** a
- * diagram's `<style> arrow { cardinality { FontSize N } } }` override is
- * NOT read by `computeMultiplicityAttrs` below -- `computeCardinalityFontOverride`
- * (`style-cascade-class.ts`) resolves it from a StyleMap, but no StyleMap
- * reaches this file's functions; threading one through touches
- * `style-map-theme.ts`/`class-dot-graph.ts`, outside T6's write-set. See
- * `computeMultiplicityAttrs`'s own doc comment.
  */
 export { CARDINALITY_FONT_SIZE };
 
@@ -333,7 +326,7 @@ function computeRelLabelAttrs(
     classAttributeIconSize: noteCtx?.theme.classAttributeIconSize,
     sprites: noteCtx?.sprites,
     // cdd7 T2b: `SvekEdge.java:290-294`'s label wrap width.
-    maxWidth: noteCtx?.theme.maxMessageSize,
+    maxWidth: noteCtx === undefined ? undefined : linkWrapWidth(rel, noteCtx.theme),
     labelVerbatim: rel.labelVerbatim,
   });
 }
@@ -350,19 +343,7 @@ function computeRelLabelAttrs(
  * the right font size nor a multi-line split (`camuna-58-veca254`: oracle
  * `23x10`/`41x20`, prior output `31x13`/`71x13`).
  *
- * **T14/D3 resolved** (was: a known write-set-escape gap logged by T6).
- * `cardinalityFont` is no longer derived locally from `font.family` +
- * `CARDINALITY_FONT_SIZE` -- the caller (`edgeLabelAttrs` below, fed by
- * `class-dot-edges.ts` <- `class-dot-graph.ts`) now resolves it from
- * `theme.cardinalityFontFamily`/`cardinalityFontSize`, which
- * `style-map-theme.ts#buildStyleMapPartialTheme` folds in from
- * `computeCardinalityFontOverride` (`style-cascade-class.ts`, D3) whenever a
- * diagram's own `<style>` sets `arrow { cardinality { FontSize N } } }` --
- * `camuna-58-veca254`'s 10px override included. Absent an override, the
- * fold contributes nothing and `deepMergeTheme` keeps the base Theme's own
- * 13/sans-serif default (`theme.ts:255-256`), so this function's own
- * contract (a plain `{family,size}` font) and its jar citations above are
- * unchanged -- only WHERE the font comes from moved.
+ * `cardinalityFont` is the link's own (`class-link-looks.ts`).
  *
  * **Role labels (T17/M8, resolved).** `Relationship.fromRole`/`toRole` are
  * parsed and stored (`class-relationship-parser.ts:303-304`,
@@ -430,10 +411,7 @@ function computeMultiplicityAttrs(
 export function edgeLabelAttrs(
   rel: Relationship,
   font: { family: string; size: number },
-  // T14/D3: the resolved `{root,element,classDiagram,arrow,cardinality}`
-  // font (`GraphvizImageBuilder.java:124-126,235-241` resolves it SEPARATELY
-  // from `labelFont`) -- `class-dot-graph.ts` builds it from `theme`, not a
-  // derivation of `font`. See `computeMultiplicityAttrs`'s own doc comment.
+  // The link's `arrow.cardinality` font, resolved separately from its label's (`GraphvizImageBuilder.java:261-275`).
   cardinalityFont: { family: string; size: number },
   measurer: StringMeasurer,
   // T10: OPTIONAL -- see `computeRelLabelAttrs`'s own doc comment.

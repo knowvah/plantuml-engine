@@ -1,0 +1,13 @@
+@startuml
+<style>
+spot {
+ spotClass {
+ BackGroundColor red
+ LineColor blue
+ FontColor white
+ }
+}
+</style>
+class A
+interface I
+@enduml

@@ -1,0 +1,13 @@
+@startuml
+<style>
+.foo {
+ BackGroundColor red
+ LineColor blue
+ FontColor white
+}
+</style>
+class A:::foo {
+ x
+}
+class B
+@enduml

@@ -18,6 +18,9 @@ export interface ThemeGraphColorsA {
   interfaceBackground: string;
   enumBackground: string;
   actorStroke: string;
+  // Code review: the names this JSDoc gives to `class-namespace-shape.ts` moved: the defaults and the empty package's
+  // paints are in `class-package-style.ts` and `class-group-legacy.ts` (csq T11). Revisit if the d.ts byte-identity constraint
+  // (csq D4) is lifted (#312/#313).
   /** CDD T18b: optional, not `string` -- `defaultTheme` (theme.ts)
    *  deliberately omits these two so a genuinely unstyled theme reads
    *  `undefined`. Each `...package_,group`-signature consumer (the
@@ -68,6 +71,9 @@ export interface ThemeGraphColorsA {
    *  (`classBorderThickness .5`, matches the pre-existing default
    *  coincidentally -- already zero-diff before this field existed). */
   classBorderThickness?: number;
+  // Code review: `resolveClassTagCascadeEntry`, named here and at `classBorderColorByStereo`, is deleted; a caller's
+  // `classTagCascade` is read by `class-tag-legacy.ts` (csq T15). Revisit if the d.ts byte-identity constraint
+  // (csq D4) is lifted (#312/#313).
   /** G2 N51: `skinparam classBorderThickness<<stereo>> N` --
    *  `SkinParam#getThickness(LineParam, Stereotype)` (`SkinParam.java
    *  :904-938`): a STEREOTYPE-QUALIFIED skinparam key, resolved by
@@ -481,6 +487,9 @@ export interface ThemeGraphColorsA {
    *  set -- zero behavior change for every fixture that never uses one.
    *  Jar-verified `fumalu-64-vude116`. */
   classCascadeHeaderBackground?: string;
+  // Code review: `CLASS_SNAMES` is now in `style-map-cascade-color.ts`, and only a caller's theme, or
+  // `style-caller-class-fields.ts` under one, sets this field and the class cascade fields below it (csq T15). Revisit if the d.ts byte-identity constraint
+  // (csq D4) is lifted (#312/#313).
   /** cdd-T15 (A2a/M1, D6): the `class.qualified` style block's three paints
    *  (`svek/Kal.java:93-97`'s `{root,element,classDiagram,class_,qualified}`
    *  signature; `drawU` reads BackGroundColor + LineColor at `:138-139` and

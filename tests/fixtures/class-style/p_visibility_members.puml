@@ -1,0 +1,24 @@
+@startuml
+<style>
+visibilityIcon {
+ LineColor purple
+ private {
+ BackGroundColor red
+ }
+ IEMandatory {
+ BackGroundColor orange
+ }
+}
+</style>
+skinparam iconPrivateColor green
++class A {
+ -b
+ -c()
+ *d
+ #e()
+}
+object O {
+ -x = 1
+}
+A -- O : +link
+@enduml

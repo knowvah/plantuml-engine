@@ -1,0 +1,21 @@
+@startuml
+<style>
+class {
+  LineStyle 4-2
+  LineThickness 2
+}
+</style>
+class A {
+  f
+  --
+  g()
+}
+class B {
+  f
+  g()
+}
+class C ##[bold]red {
+  f
+}
+A --> B
+@enduml

@@ -7,18 +7,23 @@
  * nested `{..., <sname>, header}` signature for the name row
  * (`getStyleHeader()`); neither involves the `class` SName.
  *
- * Pure functions over the `<sname>` / `<sname>.header` buckets
- * `style-map-element.ts#collectElementStyleBuckets` fills.
+ * A leaf's own merged {@link StyledQuery} answers first; under it, and for
+ * a hand-built classifier with none, stand the `<sname>` / `<sname>.header`
+ * buckets `style-map-element.ts#collectElementStyleBuckets` fills.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageObject.java:93-134
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageMap.java:87-159
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java:241-253 (getUFont)
  */
 
+import { FontStyle } from '../../core/klimt/shape/UText.js';
+import { styleFont } from '../../core/style/style-reads.js';
+import type { Style } from '../../core/style/Style.js';
+import type { StyledQuery } from '../../core/style/StyledQuery.js';
+import { objectValue, type ObjectImageStyles } from './class-object-value.js';
 import type { Theme } from '../../core/theme.js';
 import type { FontSpec } from '../../core/measurer.js';
 import type { ElementColors } from '../../core/theme.js';
-import type { ObjectStyleScope } from './class-object-style.js';
 
 /** The kinds whose entity image owns an `objectDiagram` style signature. */
 export type ObjectKind = 'object' | 'map' | 'json';
@@ -27,6 +32,13 @@ export type ObjectKind = 'object' | 'map' | 'json';
 export function isObjectKind(kind: string): kind is ObjectKind {
   return kind === 'object' || kind === 'map' || kind === 'json';
 }
+
+const familyOf = (style: Style): string => styleFont(style).family;
+const sizeOf = (style: Style): number => styleFont(style).size;
+const faceOf = (style: Style): { bold: boolean; italic: boolean } => {
+  const { styles } = styleFont(style);
+  return { bold: styles.has(FontStyle.BOLD), italic: styles.has(FontStyle.ITALIC) };
+};
 
 /** A fully resolved font (family + size + bold/italic flags). */
 export interface ObjectKindFont {
@@ -71,13 +83,16 @@ export function resolveObjectBodyFont(
   theme: Theme,
   kind: ObjectKind,
   tags: readonly string[],
-  scope?: ObjectStyleScope,
+  styles?: ObjectImageStyles,
 ): ObjectKindFont {
   const bucket = bucketOf(theme, kind);
+  const styled = styles?.style;
+  const size = { bucket: stereoFontSize(bucket, tags) ?? bucket?.fontSize, root: theme.fontSize };
+  const face = { bucket: bucket?.fontStyle, root: undefined };
   return {
-    family: scope?.box.fontFamily ?? bucket?.fontFamily ?? theme.fontFamily,
-    size: scope?.box.fontSize ?? stereoFontSize(bucket, tags) ?? bucket?.fontSize ?? theme.fontSize,
-    ...fontFlags(scope?.box.fontFace ?? bucket?.fontStyle),
+    family: objectValue(styled, 'FontName', theme, { bucket: bucket?.fontFamily, root: theme.fontFamily }, familyOf),
+    size: objectValue(styled, 'FontSize', theme, size, sizeOf),
+    ...fontFlags(objectValue<ElementColors['fontStyle']>(styled, 'FontStyle', theme, face, faceOf)),
   };
 }
 
@@ -85,26 +100,45 @@ export function resolveObjectBodyFont(
  * The name row's font overrides: `getStyleHeader().getFontConfiguration(..)`
  * (`EntityImageObject.java:98`). The header signature extends the plain one,
  * so each property is the `header { }` value when set, else the `<sname>`
- * value; a property neither sets is left out (the caller keeps the theme
- * default).
+ * value. With `styles`, family and size are always answered; without them a
+ * property neither sets is left out (the caller keeps the theme default).
  */
 export function resolveHeaderFontOverride(
   theme: Theme,
   kind: ObjectKind,
   tags: readonly string[],
-  scope?: ObjectStyleScope,
+  styles?: ObjectImageStyles,
 ): HeaderFontOverride {
   const bucket = bucketOf(theme, kind);
-  if (bucket === undefined && scope === undefined) return {};
-  const header = scope?.header;
-  const size = header?.fontSize ?? stereoFontSize(bucket, tags) ?? bucket?.headerFontSize ?? bucket?.fontSize;
-  const family = header?.fontFamily ?? bucket?.headerFontFamily ?? bucket?.fontFamily;
-  const { bold, italic } = fontFlags(header?.fontFace ?? bucket?.headerFontStyle ?? bucket?.fontStyle);
+  if (styles !== undefined) return styledHeaderFont(theme, bucket, tags, styles.styleHeader);
+  if (bucket === undefined) return {};
+  const size = stereoFontSize(bucket, tags) ?? bucket.headerFontSize ?? bucket.fontSize;
+  const family = bucket.headerFontFamily ?? bucket.fontFamily;
+  const { bold, italic } = fontFlags(bucket.headerFontStyle ?? bucket.fontStyle);
   return {
     ...(family !== undefined ? { family } : {}),
     ...(size !== undefined ? { size } : {}),
     ...(bold ? { bold } : {}),
     ...(italic ? { italic } : {}),
+  };
+}
+
+function styledHeaderFont(
+  theme: Theme,
+  bucket: ElementColors | undefined,
+  tags: readonly string[],
+  styled: StyledQuery,
+): HeaderFontOverride {
+  const family = { bucket: bucket?.headerFontFamily, root: bucket?.fontFamily ?? theme.fontFamily };
+  const size = {
+    bucket: bucket?.headerFontSize,
+    root: stereoFontSize(bucket, tags) ?? bucket?.fontSize ?? theme.fontSize,
+  };
+  const face = { bucket: bucket?.headerFontStyle, root: bucket?.fontStyle };
+  return {
+    family: objectValue(styled, 'FontName', theme, family, familyOf),
+    size: objectValue(styled, 'FontSize', theme, size, sizeOf),
+    ...fontFlags(objectValue<ElementColors['fontStyle']>(styled, 'FontStyle', theme, face, faceOf)),
   };
 }
 

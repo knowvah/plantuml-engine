@@ -1,0 +1,9 @@
+@startuml
+allowmixing
+skinparam actorStyle awesome
+skinparam actorBorderColor red
+class K
+actor A
+actor B <<x>>
+K --> A
+@enduml

@@ -159,7 +159,7 @@ function resolveLeafsInCreationOrder(
     }),
   );
   items.push(
-    ...pseudoNodeItems(s.id, s.transitions, acc, ctx.pseudoCreationIndex, (spec) => {
+    ...pseudoNodeItems(s.id, s.transitions, acc, ctx, (spec) => {
       pseudoSpecs.push(spec);
       cluster.nodeIds.push(spec.id);
     }),

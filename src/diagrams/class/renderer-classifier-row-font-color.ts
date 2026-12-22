@@ -8,9 +8,12 @@
 import type { ClassifierGeo } from './layout.js';
 import type { Theme } from '../../core/theme.js';
 import { CLASS_STEREOTYPE_BUCKET, OBJECT_STEREOTYPE_BUCKET } from '../../core/legacy-stereotype-font.js';
+import { styledFontColor } from './class-image-fonts.js';
+import { relativePaint } from './class-image-style.js';
+import { objectFontColor } from './class-object-value.js';
 import { isObjectKind } from './object-kind-style.js';
 import { STEREOTYPE_FONT_DEFAULTS } from './class-stereotype-style.js';
-import { resolveClassTagCascadeEntry } from '../../core/style-cascade-class.js';
+import { legacyTagEntry } from './class-tag-legacy.js';
 import {
   resolveElementFont,
   resolveElementHeaderFont,
@@ -19,7 +22,7 @@ import {
 } from './renderer-classifier-colors.js';
 import { CLASS_BUCKET, CLASS_HEADER_BUCKET } from './renderer-classifier-scoped-colors.js';
 import { resolveClassHeaderFill } from './renderer-classifier-header-split.js';
-import { resolveBackgroundRelativeColor } from '../../core/klimt/color/background-relative-color.js';
+import { adjustColorForBackground } from '../../core/klimt/color/background-relative-color.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 
 /** The terminal `classCascade(Header)FontColor ?? classCascadeFontColor ??
@@ -70,19 +73,11 @@ export function stereotypeLabelFontColor(geo: ClassifierGeo, theme: Theme): stri
 /** `FontParam.CLASS_STEREOTYPE` / `OBJECT_STEREOTYPE`'s `defaultColor`, black (`klimt/font/FontParam.java:45,59,61`, `FontParamConstant.COLOR`). */
 const DEFAULT_STEREOTYPE_FONT_COLOR = '#000000';
 
-/** G3/O4: the object/map/json branch of {@link classifierCascadeFontColor}
- *  -- own `theme.colors.elements[kind].font` bucket FIRST (`<style>
- *  objectDiagram { object { FontColor ... } } }`/bare `object { FontColor
- *  ... }`, the OBJECT-specific override -- `EntityImageObject`/`Map`/
- *  `Json#getStyleQuery` has NO `classDiagram`/`class` token, so a
- *  class-only `.tagname` cascade must never apply), `<style> <sname> {
- *  header { FontColor } } }` winning over the bare bucket's own FontColor
- *  ONLY for the NAME row (`isHeader && !isStereoLabelRow` --
- *  `resolveElementHeaderFont`'s own doc comment; the stereo label row's
- *  FontConfiguration is independent upstream, `EntityImageObject.java`'s
- *  own ctor). Falls through to {@link terminalCascadeFontColor} ONLY as a
- *  root/element-level default -- see {@link classifierCascadeFontColor}'s
- *  own doc comment for the shared-prefix caveat this preserves. */
+/** G3/O4: the object/map/json branch of {@link classifierCascadeFontColor}: the leaf's own merged style, whose
+ *  signature has no `class` token (`EntityImageObject`/`Map`/`Json#getStyleQuery`), so a class-only `.tagname` rule
+ *  never applies; for the NAME row only, the merged header style over it (`getStyleHeader()`). The theme's
+ *  `elements[kind]` bucket and its root default answer for a caller theme and a hand-built geometry
+ *  (`class-object-value.ts#objectValue`). */
 function objectFamilyCascadeFontColor(
   geo: ClassifierGeo,
   theme: Theme,
@@ -90,13 +85,13 @@ function objectFamilyCascadeFontColor(
   isStereoLabelRow: boolean,
 ): string {
   const nameRow = isHeader && !isStereoLabelRow;
-  const scoped = (nameRow ? geo.objectStyle?.header.font : undefined) ?? geo.objectStyle?.box.font;
-  return (
-    (scoped !== undefined ? resolveColorToSvgHex(scoped) : undefined) ??
-    (nameRow ? resolveElementHeaderFont(theme, geo.kind) : undefined) ??
-    resolveElementFont(theme, geo.kind) ??
-    objectDefaultFontColor(theme)
-  );
+  const body = objectFontColor(geo.objectStyles?.style, theme, {
+    bucket: resolveElementFont(theme, geo.kind),
+    root: objectDefaultFontColor(theme),
+  });
+  if (!nameRow) return body;
+  const flat = { bucket: resolveElementHeaderFont(theme, geo.kind), root: body };
+  return objectFontColor(geo.objectStyles?.styleHeader, theme, flat);
 }
 
 /**
@@ -108,9 +103,7 @@ function objectFamilyCascadeFontColor(
  * cap (T26); pure move, no behavior change.
  */
 function tagCascadeFontColor(geo: ClassifierGeo, theme: Theme, isStereoLabelRow: boolean): string | undefined {
-  return isStereoLabelRow
-    ? undefined
-    : resolveClassTagCascadeEntry(theme, geo.stereotypeLabels, geo.styleGeneration)?.fontColor;
+  return isStereoLabelRow ? undefined : legacyTagEntry(theme, geo.stereotypeLabels)?.fontColor;
 }
 
 /**
@@ -165,12 +158,19 @@ export function classifierCascadeFontColor(
   isHeader: boolean,
   isStereoLabelRow: boolean,
 ): string {
-  if (isStereoLabelRow) return stereotypeLabelFontColor(geo, theme);
-  if (geo.kind === 'object' || geo.kind === 'map' || geo.kind === 'json') {
-    return objectFamilyCascadeFontColor(geo, theme, isHeader, isStereoLabelRow);
-  }
+  const ofObject = isObjectKind(geo.kind);
+  // An object's header is drawn on its body's fill (`EntityImageObject.java:191,212`).
+  if (isStereoLabelRow) return relativeFontColor(geo, theme, stereotypeLabelFontColor(geo, theme), !ofObject);
+  if (ofObject)
+    return relativeFontColor(geo, theme, objectFamilyCascadeFontColor(geo, theme, isHeader, isStereoLabelRow), false);
+  const fallback = styledRelativeFontColor(geo, theme, isHeader) ?? legacyClassFontColor(geo, theme, isHeader);
+  return styledFontColor(geo.classStyles, isHeader, theme, fallback);
+}
+
+/** What the caller tier answers for a class's name or member row (csq D4). */
+function legacyClassFontColor(geo: ClassifierGeo, theme: Theme, isHeader: boolean): string {
   return (
-    classCascadeFontColorTiers(geo, theme, isHeader, isStereoLabelRow) ??
+    classCascadeFontColorTiers(geo, theme, isHeader, false) ??
     classScopedFontColor(theme, isHeader) ??
     terminalCascadeFontColor(theme, isHeader)
   );
@@ -197,21 +197,26 @@ function classScopedFontColor(theme: Theme, isHeader: boolean): string | undefin
  * `renderer-classifier-colors.ts#classifierFill` already compute for the
  * box's OWN paint, reused here rather than re-derived). `undefined` when
  * `classFontColorRelative` is unset (the common case -- falls through to
- * {@link terminalCascadeFontColor}'s existing chain) OR the resolved
- * background is a gradient `Paint` (no corpus fixture combines `automatic`
- * with a gradient header/body; `HColorGradient` has no `opposite()`
- * override upstream reachable from this path either). Only ever called for
- * the NAME row (`isHeader && !isStereoLabelRow`, mirroring `classFontColor`'s
- * own header-only skinparam bridge -- see this file's `stereoFontColor`
- * sibling for the identical gating precedent).
+ * {@link terminalCascadeFontColor}'s existing chain); a gradient background
+ * counts as its first colour. Only ever called for the NAME row (`isHeader &&
+ * !isStereoLabelRow`, mirroring `classFontColor`'s own header-only skinparam
+ * bridge).
  */
 function resolveRelativeFontColor(geo: ClassifierGeo, theme: Theme): string | undefined {
   const raw = theme.colors.graph.classFontColorRelative;
-  if (raw === undefined) return undefined;
+  return raw === undefined ? undefined : relativeFontColor(geo, theme, raw, true);
+}
+
+/** The merged style's `FontColor` where it depends on the fill the text lands on; `undefined` for any other colour. */
+function styledRelativeFontColor(geo: ClassifierGeo, theme: Theme, isHeader: boolean): string | undefined {
+  const own = isHeader ? geo.classStyles?.styleName : geo.classStyles?.style;
+  const raw = relativePaint(own?.style, 'FontColor');
+  return raw === undefined ? undefined : relativeFontColor(geo, theme, raw, isHeader);
+}
+
+/** `raw` on the fill its text lands on: the header's for a name, else the body's. */
+function relativeFontColor(geo: ClassifierGeo, theme: Theme, raw: string, isHeader: boolean): string {
   const bodyFill = classifierFill(geo, theme);
-  const headerFill = resolveClassHeaderFill(geo, bodyFill, theme) ?? bodyFill;
-  if (typeof headerFill !== 'string') return undefined;
-  // The fill the text lands on, itself resolved on the diagram background.
-  const background = resolveBackgroundRelativeColor(headerFill, theme.colors.background) ?? headerFill;
-  return resolveBackgroundRelativeColor(raw, background);
+  const fill = (isHeader ? resolveClassHeaderFill(geo, bodyFill, theme) : undefined) ?? bodyFill;
+  return adjustColorForBackground(raw, fill, theme.colors.background);
 }

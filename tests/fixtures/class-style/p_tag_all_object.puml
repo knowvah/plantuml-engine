@@ -1,0 +1,18 @@
+@startuml
+<style>
+.t {
+ BackGroundColor pink
+ LineColor blue
+ FontColor green
+ FontSize 20
+ LineThickness 3
+ Shadowing 5
+}
+</style>
+object A <<t>> {
+ x = 1
+}
+map M <<t>> {
+ a => b
+}
+@enduml

@@ -52,6 +52,7 @@ import type { MeasuredClassifier } from './class-layout-helpers.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
 import { isEnhancedBody } from './class-body-enhanced.js';
 import { measureEnhancedBody } from './class-body-enhanced-layout.js';
+import { headerInkField } from './class-object-header-ink.js';
 import { measureNameBlock } from './class-object-name-block.js';
 import { memberIconBlockHeight } from './class-visibility-icon.js';
 import type { Dim } from './class-object-map-header.js';
@@ -61,10 +62,12 @@ import {
   headerRows,
   baselineOffsetFor,
   nameRowCountFields,
-  stereoInkField,
+  marginedNameDim,
+  FIXED_NAME_MARGIN,
+  type NameMargin,
 } from './class-object-map-header.js';
 import { floorAtMinimumWidth, objectBodyReportsPorts } from './class-object-map-sizing.js';
-import { measureObjectFields, methodOrFieldHeight } from './class-object-fields.js';
+import { measureObjectFields, objectFieldWrapWidth, methodOrFieldHeight } from './class-object-fields.js';
 import { resolveStyleStereotypeTags } from './class-stereotype.js';
 import { headerFontSpec, resolveHeaderFontOverride, resolveObjectBodyFont } from './object-kind-style.js';
 import type { HeaderFontOverride } from './object-kind-style.js';
@@ -109,9 +112,21 @@ interface FieldBasedObjectGeoParams {
 // object
 // ---------------------------------------------------------------------------
 
-/** `classDiagram,componentDiagram,objectDiagram > object { Padding 2 2 }`
- *  (plantuml.skin) -> ClockwiseTopRightBottomLeft.read("2 2") = all sides 2. */
-const OBJECT_NAME_PADDING = 2;
+/**
+ * `withMargin(tmp, getStyle().getPadding())` (`EntityImageObject.java:99`): `object { Padding 2 2 }` in `plantuml.skin`,
+ * none under a sheet that has no such rule (`skin debug`, `skin rose`).
+ */
+function objectNameMargin(classifier: Classifier): NameMargin {
+  const padding = classifier.objectStyles?.style.style.getPadding();
+  if (padding === undefined) return FIXED_NAME_MARGIN;
+  return {
+    top: padding.getTop(),
+    right: padding.getRight(),
+    bottom: padding.getBottom(),
+    left: padding.getLeft(),
+  };
+}
+
 /** EntityImageObject.xMarginCircle. */
 const OBJECT_X_MARGIN_CIRCLE = 5;
 
@@ -137,15 +152,12 @@ function computeObjectTitle(classifier: Classifier, theme: Theme, measurer: Stri
     theme,
     'object',
     resolveStyleStereotypeTags(classifier),
-    classifier.objectStyle,
+    classifier.objectStyles,
   );
   const nameFontSpec = headerFontSpec(theme, nameFont);
   // Tilde escapes resolved before measuring -- see `class-object-display.ts`.
   const nameBlock = measureNameBlock(classifier.display, nameFontSpec, measurer);
-  const nameDim: Dim = {
-    width: nameBlock.width + OBJECT_NAME_PADDING * 2,
-    height: nameBlock.height + OBJECT_NAME_PADDING * 2,
-  };
+  const nameDim = marginedNameDim(nameBlock, objectNameMargin(classifier));
   const stereoDim = measureStereo(classifier, theme, measurer);
   return { title: titleDimension(nameDim, stereoDim), nameFont };
 }
@@ -161,11 +173,11 @@ function buildEnhancedObjectGeo(params: EnhancedObjectBranchParams): MeasuredCla
     Math.max(enhancedBody.width, title.width + OBJECT_X_MARGIN_CIRCLE * 2),
     theme,
     'object',
-    classifier.objectStyle?.box.minimumWidth,
+    classifier.objectStyles,
   );
   const patchedHeaderRows = headerRows(classifier, theme, measurer, {
     boxWidth: width,
-    namePadding: OBJECT_NAME_PADDING,
+    nameMargin: objectNameMargin(classifier),
     underlineName: theme.strictUml === true,
     nameFont,
   });
@@ -173,6 +185,7 @@ function buildEnhancedObjectGeo(params: EnhancedObjectBranchParams): MeasuredCla
     width,
     height: title.height + enhancedBody.height,
     rows: patchedHeaderRows,
+    ...headerInkField(classifier, theme, measurer, { rows: patchedHeaderRows, nameFont }),
     dividerYs: [title.height],
     enhancedBody,
     // B35/M40: an enhanced body is upstream `BodyEnhanced1`, whose
@@ -204,7 +217,7 @@ function buildFieldBasedObjectGeo(params: FieldBasedObjectGeoParams): MeasuredCl
     theme,
     measurer,
     showFields,
-    resolveObjectBodyFont(theme, 'object', resolveStyleStereotypeTags(classifier), classifier.objectStyle),
+    resolveObjectBodyFont(theme, 'object', resolveStyleStereotypeTags(classifier), classifier.objectStyles),
   );
   const fieldsHeight = methodOrFieldHeight(fieldsDim.height, showFields);
 
@@ -212,13 +225,13 @@ function buildFieldBasedObjectGeo(params: FieldBasedObjectGeoParams): MeasuredCl
     Math.max(fieldsDim.width, title.width + OBJECT_X_MARGIN_CIRCLE * 2),
     theme,
     'object',
-    classifier.objectStyle?.box.minimumWidth,
+    classifier.objectStyles,
   );
   const height = title.height + fieldsHeight;
 
   const rows = headerRows(classifier, theme, measurer, {
     boxWidth: width,
-    namePadding: OBJECT_NAME_PADDING,
+    nameMargin: objectNameMargin(classifier),
     underlineName: theme.strictUml === true,
     nameFont,
   });
@@ -244,7 +257,7 @@ function buildFieldBasedObjectGeo(params: FieldBasedObjectGeoParams): MeasuredCl
   // above uses, so the two empty states stay distinct. SI20 T2 adds the
   // SECOND omission: a `MinimumWidth`-wrapped body reports no ports at all,
   // shape flip and edge ports notwithstanding -- `objectBodyReportsPorts`.
-  const bodyPorts = showFields && objectBodyReportsPorts(theme);
+  const bodyPorts = showFields && objectBodyReportsPorts(classifier, theme);
   const portMemberSections = { headerHeight: title.height, ...(bodyPorts ? { fields: flat } : {}) };
 
   return {
@@ -255,7 +268,7 @@ function buildFieldBasedObjectGeo(params: FieldBasedObjectGeoParams): MeasuredCl
     ...nameCounts,
     dividerYs: showFields ? [title.height] : [],
     titleHeight: title.height,
-    ...stereoInkField(classifier, theme, measurer),
+    ...headerInkField(classifier, theme, measurer, { rows, nameFont }),
     ...(emptyFieldPlaceholder ? { emptyFieldPlaceholder: true as const } : {}),
     // B35/M40: only a POPULATED field list is a real `BodyFactory.create1`
     // body, whose `decorate` wraps it in a `TextBlockMarged` that draws the
@@ -316,7 +329,7 @@ export function measureObjectClassifier(
     theme,
     'object',
     resolveStyleStereotypeTags(classifier),
-    classifier.objectStyle,
+    classifier.objectStyles,
   );
   const fontSpec = { family: bodyFont.family, size: bodyFont.size };
   const enhancedBody =
@@ -328,6 +341,7 @@ export function measureObjectClassifier(
           baselineOffset: baselineOffsetFor(fontSpec, measurer),
           iconBlockHeight: memberIconBlockHeight(theme.classAttributeIconSize),
           bodyTop: title.height,
+          maxWidth: objectFieldWrapWidth(classifier, theme),
         })
       : undefined;
 

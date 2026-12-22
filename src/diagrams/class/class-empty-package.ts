@@ -18,65 +18,47 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbolFolder.java:216-233
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbolRectangle.java:65-71,103-131
  */
-import type { StringMeasurer, FontSpec } from '../../core/measurer.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
-import { groupBorderColor, groupTitleColor, groupSpecificStroke } from './class-namespace-colors.js';
+import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import type { NamespaceGeo } from './layout.js';
-import { rect, text, PAINT_NONE } from '../../core/svg.js';
-import { parseColor, type Paint } from '../../core/paint.js';
+import { text } from '../../core/svg.js';
 import type { DisplayPositioned } from '../../core/annotations/index.js';
 import { buildAnnotationBlock } from '../../core/annotations/index.js';
 import { isDisplayPositionedNull } from '../../core/annotations/model.js';
 import { resolveAnnotationStyles } from '../../core/annotations/style.js';
 import { shiftFragmentBody } from '../../core/annotations/coord-shift.js';
-import { stereoBlockDim, wrapGuillemet, type GuillemetPair } from './class-stereotype.js';
-import { renderFolderTabShape } from './class-namespace-folder-outline.js';
+import type { Classifier } from './ast.js';
+import { atomFontSpec } from './class-member-creole-sea.js';
+import { stereoBlockDim, wrapGuillemet } from './class-stereotype.js';
+import { drawnEmptyPackageLooks, emptyPackageLooks, type GroupLooks } from './class-group-looks.js';
+import {
+  alignedX,
+  getHTitle,
+  getTitleBaselineOffset,
+  getWTitle,
+  MARGIN_TITLE_X1,
+  MARGIN_TITLE_X2,
+  MARGIN_TITLE_X3,
+} from './class-group-title.js';
+import { groupOutlinePaint, renderFolderTabShape, renderGroupRect } from './class-namespace-folder-outline.js';
 import { namespaceTitleInk, folderTitlePlacement, rectTitlePlacement } from './class-namespace-title-ink.js';
 import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing-entity.js';
 import {
   renderNamespaceTitleAuto,
   TITLE_LOCAL_TOP_OFFSET,
   TITLE_LOCAL_LEFT_OFFSET as TITLE_X_OFFSET,
-  packageTitleFontFamily,
-  packageTitleFontSize,
   namespaceTitleWidth,
   namespaceTitleHeight,
 } from './class-namespace-title-runs.js';
-import {
-  MARGIN_TITLE_X1,
-  MARGIN_TITLE_X2,
-  MARGIN_TITLE_X3,
-  PACKAGE_ROUND_CORNER,
-  getWTitle,
-  getHTitle,
-  getTitleBaselineOffset,
-  packageTitleFontColor,
-  emptyPackageBorder,
-  emptyPackageThickness,
-  emptyPackageStereoFontColor,
-  isNoPaint,
-  elementLineStyle,
-  dashArrayOf,
-} from './class-package-style.js';
-
-/**
- * The leaf's `...package_,title` style defaults (`EntityImageEmptyPackage
- * #getStyleQuery`, NOT the cluster's `...package_,group`): the generic
- * element `LineThickness 0.5` (`plantuml.skin:91-93`), `theme.colors.border`
- * (#181818), `classBackground` (#F1F1F1) -- jar-verified `gatula-10-bifu561`.
- * `<style> package {}` (the element bucket) wins over `skinparam
- * packageBorderColor`/`packageBackgroundColor` (cdd-T12, CDD T18b).
- */
-const EMPTY_PACKAGE_STROKE_WIDTH = 0.5;
+import { isNoPaint } from './class-package-style.js';
+import { fontAttrs } from './class-paint.js';
+import { resolveGuillemetOption } from './class-layout-fonts.js';
 
 /** `EntityImageEmptyPackage#calculateDimensionSlow`'s own MARGIN constant
  *  (`:73`), applied on both axes. */
 const EMPTY_PACKAGE_MARGIN = 10;
-
-/** `FontParam.PACKAGE_STEREOTYPE` (klimt/font/FontParam.java:68) -- 14pt
- *  italic; NOT the 12pt `CLASS_STEREOTYPE` the classifier header uses. */
-const PACKAGE_STEREOTYPE_FONT_SIZE = 14;
 
 /** `TextBlockUtils.withMargin(stereo, 1, 0)` (`EntityImageEmptyPackage
  *  .java:133-136`) -- the stereo block's own X margin. */
@@ -93,8 +75,8 @@ export interface EmptyPackageStereoLine {
 
 /** Box + title/stereo geometry for a collapsed-empty package leaf. */
 export interface EmptyPackageLeafDim {
-  /** `EntityImageEmptyPackage.java:104`, unscaled; absent means the skin's {@link PACKAGE_ROUND_CORNER}. */
-  roundCorner?: number;
+  /** What the leaf is drawn with, in the layout's units (`class-group-looks.ts`); absent on hand-built geometry. */
+  looks?: GroupLooks;
   width: number;
   height: number;
   wtitle: number;
@@ -118,51 +100,46 @@ export interface EmptyPackageLeafDim {
    *  `USymbolRectangle#asBig` (a `URectangle`, `LimitFinder`'s inset rect
    *  ink rule) instead of the folder `UPath`. */
   rect?: true;
-  /** f29aa9bd058: `desc = entity.getDisplay().create9(..., style.wrapWidth())`
-   *  (`EntityImageEmptyPackage.java:118-119`); absent = no wrap. */
-  titleWrapWidth?: number;
 }
 
 /** {@link measureEmptyPackageLeafDim}'s leaf inputs beyond the label and stereotype. */
 export interface EmptyPackageLeafInputs {
   /** cdd6-T3d (bijufi): the group legend is the stereo block (java:121-124). */
   readonly legend?: DisplayPositioned | undefined;
-  /** The leaf style's `MaximumWidth` ({@link EmptyPackageLeafDim#titleWrapWidth}). */
-  readonly wrapWidth?: number | undefined;
-}
-
-function stereoFont(theme: Theme): FontSpec {
-  return { family: theme.fontFamily, size: PACKAGE_STEREOTYPE_FONT_SIZE, style: 'italic' };
-}
-
-function resolveGuillemet(theme: Theme): GuillemetPair | undefined {
-  const { guillemetStart: gs, guillemetEnd: ge } = theme.colors.graph;
-  return gs === undefined && ge === undefined ? undefined : { start: gs ?? '«', end: ge ?? '»' };
+  /** The leaf's own colours and merged style; absent asks the theme alone. */
+  readonly leaf?: Pick<Classifier, 'color' | 'emptyPackageStyles'> | undefined;
+  /** Its style-matching stereotype labels, which only the theme's own tiers ask. */
+  readonly tags?: readonly string[] | undefined;
 }
 
 /**
  * The leaf's `stereoBlock` (`EntityImageEmptyPackage.java:126-137`):
  * `withMargin(Display.create(labels).create(PACKAGE_STEREOTYPE font,
- * titleHorizontalAlignment), 1, 0)` -- one line per label, each centred in
- * the block (`plantuml.skin:94-98` title `HorizontalAlignment center`).
+ * titleHorizontalAlignment), 1, 0)` -- one line per label, each aligned in
+ * the block by the title's alignment.
  */
-function buildStereo(measurer: StringMeasurer, theme: Theme, labels: readonly string[]): EmptyPackageLeafDim['stereo'] {
+function buildStereo(
+  measurer: StringMeasurer,
+  theme: Theme,
+  looks: GroupLooks,
+  labels: readonly string[],
+): EmptyPackageLeafDim['stereo'] {
   if (labels.length === 0) return undefined;
-  const font = stereoFont(theme);
-  const g = resolveGuillemet(theme);
+  const font = atomFontSpec(looks.stereo);
+  const g = resolveGuillemetOption(theme);
   const measured = labels.map((l) => {
     const content = wrapGuillemet(l, g);
     return { content, width: measurer.measure(content, font).width, descent: measurer.getDescent(font, content) };
   });
   const dim = stereoBlockDim(
     measured.map((m) => m.width),
-    PACKAGE_STEREOTYPE_FONT_SIZE,
+    font.size,
   );
   const inner = dim.width - STEREO_BLOCK_MARGIN_X * 2;
   const lineHeight = dim.height / labels.length;
   const lines = measured.map((m, i) => ({
     content: m.content,
-    x: STEREO_BLOCK_MARGIN_X + (inner - m.width) / 2,
+    x: alignedX(STEREO_BLOCK_MARGIN_X, inner, m.width, looks.title.alignment),
     baseline: i * lineHeight + lineHeight - m.descent,
     width: m.width,
   }));
@@ -194,30 +171,53 @@ function buildLegendStereo(
 function leafStereoBlock(
   measurer: StringMeasurer,
   theme: Theme,
+  looks: GroupLooks,
   labels: readonly string[],
   legend: DisplayPositioned | undefined,
 ): EmptyPackageLeafDim['stereo'] {
-  return legend !== undefined ? buildLegendStereo(legend, theme, measurer) : buildStereo(measurer, theme, labels);
+  return legend !== undefined
+    ? buildLegendStereo(legend, theme, measurer)
+    : buildStereo(measurer, theme, looks, labels);
 }
+
+/**
+ * `SkinParam#getHorizontalAlignment(packageTitleAlignment)`: the block's place in a rectangle, which the title style's
+ * alignment does not move (`EntityImageEmptyPackage.java:174-175`, `AlignmentParam.java:44`).
+ */
+const PACKAGE_TITLE_ALIGNMENT = HorizontalAlignment.CENTER;
 
 /** The leaf title's `UText` ink at its folder/rect title placement (`class-namespace-title-ink.ts`). */
 function leafTitleInk(
   measurer: StringMeasurer,
   theme: Theme,
   label: string,
+  looks: GroupLooks,
   box: {
     readonly width: number;
     readonly wtitle: number;
     readonly stereoHeight: number;
     readonly baselineOffset: number;
-    readonly wrapWidth: number | undefined;
   },
 ): LeafSymbolInk | undefined {
+  const { alignment } = looks.title;
   const place =
     theme.packageStyle === 'rect'
-      ? rectTitlePlacement(box, box.stereoHeight, box.baselineOffset)
-      : folderTitlePlacement(box.baselineOffset, box.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2));
-  return namespaceTitleInk(measurer, theme, label, place, box.wrapWidth);
+      ? rectTitlePlacement(box, box.stereoHeight, { block: PACKAGE_TITLE_ALIGNMENT, line: alignment })
+      : folderTitlePlacement(box.baselineOffset, box.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2), alignment);
+  return namespaceTitleInk(measurer, looks.title, label, place);
+}
+
+/** The leaf's parts that may be absent. */
+function optionalParts(
+  stereo: EmptyPackageLeafDim['stereo'],
+  titleInk: LeafSymbolInk | undefined,
+  theme: Theme,
+): Pick<EmptyPackageLeafDim, 'stereo' | 'titleInk' | 'rect'> {
+  return {
+    ...(stereo !== undefined ? { stereo } : {}),
+    ...(titleInk !== undefined ? { titleInk } : {}),
+    ...(theme.packageStyle === 'rect' ? { rect: true as const } : {}),
+  };
 }
 
 /**
@@ -238,110 +238,57 @@ export function measureEmptyPackageLeafDim(
   // ..., style.wrapWidth())` (`EntityImageEmptyPackage.java:118-119`) is a creole block --
   // a `<$sprite>` is its own atom, not literal glyphs -- so it is the title
   // block's width/height, not one raw-string measure.
-  const { wrapWidth } = leaf;
+  const looks = emptyPackageLooks(leaf.leaf ?? {}, leaf.tags ?? [], theme);
+  const { title } = looks;
   const dim = {
-    width: namespaceTitleWidth(measurer, theme, label, wrapWidth),
-    height: namespaceTitleHeight(measurer, theme, label, wrapWidth),
+    width: namespaceTitleWidth(measurer, title, label),
+    height: namespaceTitleHeight(measurer, title, label),
   };
-  const stereo = leafStereoBlock(measurer, theme, stereotypeLabels, leaf.legend);
+  const stereo = leafStereoBlock(measurer, theme, looks, stereotypeLabels, leaf.legend);
   const sh = stereo?.height ?? 0;
   const width = Math.max(dim.width, stereo?.width ?? 0) + EMPTY_PACKAGE_MARGIN * 2;
-  const wtitle = getWTitle(measurer, theme, label, 0, wrapWidth);
-  const baselineOffset = getTitleBaselineOffset(measurer, theme, label);
-  const titleInk = leafTitleInk(measurer, theme, label, { width, wtitle, stereoHeight: sh, baselineOffset, wrapWidth });
+  const wtitle = getWTitle(measurer, title, label, 0);
+  const baselineOffset = getTitleBaselineOffset(measurer, title, label);
+  const titleInk = leafTitleInk(measurer, theme, label, looks, { width, wtitle, stereoHeight: sh, baselineOffset });
   return {
+    looks,
     width,
     height: Math.max(dim.height + sh, dim.height * 2) + EMPTY_PACKAGE_MARGIN * 2,
     wtitle,
-    htitle: getHTitle(measurer, theme, label, wrapWidth),
+    htitle: getHTitle(measurer, title, label),
     baselineOffset,
-    ...(stereo !== undefined ? { stereo } : {}),
-    ...(titleInk !== undefined ? { titleInk } : {}),
-    ...(theme.packageStyle === 'rect' ? { rect: true as const } : {}),
-    ...(wrapWidth !== undefined ? { titleWrapWidth: wrapWidth } : {}),
+    ...optionalParts(stereo, titleInk, theme),
   };
-}
-
-/** The leaf's paint: stroke thickness, border, back (`EntityImageEmptyPackage
- *  .java:97-112`) -- each through the stereotype tier (E3-1) first. */
-function emptyPackagePaint(
-  theme: ScaledTheme,
-  tags: readonly string[],
-  geo: Pick<NamespaceGeo, 'colors'> = {},
-): { strokeWidth: number; border: Paint; fill: Paint; dash: string | undefined } {
-  const pkg = theme.colors.elements?.package;
-  const plainBorder = pkg?.border ?? theme.colors.graph.packageBorder ?? theme.colors.border;
-  // cdd6 T2a (D2): `style.getStroke(colors)` (`EntityImageEmptyPackage
-  // .java:108`) carries the LineStyle dash too; cdd-B8FU scales it with the
-  // thickness.
-  const dash = elementLineStyle(theme, ['package'], tags);
-  const k = theme.scaleK;
-  // cogr T2c: `style.eventuallyOverride(colors)` puts `ColorType.LINE` over `LineColor` (`:107-108`), and
-  // `style.getStroke(colors)` returns `getSpecificLineStroke()` outright (`Style.java:322-328`).
-  const specific = groupSpecificStroke(geo, k);
-  if (specific !== undefined) {
-    return {
-      strokeWidth: specific.thickness * k,
-      border: groupBorderColor(geo, emptyPackageBorder(theme, tags, plainBorder)),
-      fill: emptyPackageFill(theme),
-      dash: specific.dasharray,
-    };
-  }
-  return {
-    // cdd-B8FU: both tiers scaled.
-    strokeWidth: emptyPackageThickness(theme, tags, EMPTY_PACKAGE_STROKE_WIDTH) * k,
-    border: groupBorderColor(geo, emptyPackageBorder(theme, tags, plainBorder)),
-    fill: emptyPackageFill(theme),
-    dash: dashArrayOf(
-      dash === undefined ? undefined : { dashVisible: dash.dashVisible * k, dashSpace: dash.dashSpace * k },
-    ),
-  };
-}
-
-/**
- * The leaf's `style.value(PName.BackGroundColor)` (`EntityImageEmptyPackage
- * .java:111-112`): `<style> package { BackgroundColor }`, then `skinparam
- * packageBackgroundColor` -- carried as T1a's `backgroundGradient` when it
- * parses as a gradient (`HColorSet.java:107-116`; `{package_}` registration,
- * `FromSkinparamToStyle.java:129`), else the flattened solid string -- then
- * the class default. Jar kacecu-90: `BackgroundColor red-green` fills the
- * leaf `url(#…)` over `#F00`..`#008000`.
- */
-function emptyPackageFill(theme: ScaledTheme): Paint {
-  const pkg = theme.colors.elements?.package;
-  if (pkg?.background !== undefined) return pkg.background;
-  return pkg?.backgroundGradient ?? theme.colors.graph.packageBackground ?? theme.colors.graph.classBackground;
 }
 
 /** The leaf entity's own draw inputs beyond its box: the measured stereo
- *  block + symbol ({@link EmptyPackageLeafDim}) and its style-matching
- *  stereotype tags (`withStereotype(stereotype)`, `:88-91`). */
+ *  block + symbol + looks ({@link EmptyPackageLeafDim}) and, for hand-built
+ *  geometry, its style-matching stereotype tags. */
 export interface EmptyPackageLeafExtras {
-  readonly tab?: Pick<EmptyPackageLeafDim, 'stereo' | 'rect' | 'roundCorner'>;
+  readonly tab?: Pick<EmptyPackageLeafDim, 'stereo' | 'rect' | 'looks'>;
   readonly tags?: readonly string[];
 }
 
 interface EmptyPackageLeafDraw {
   readonly geo: NamespaceGeo;
-  readonly tab: Pick<EmptyPackageLeafDim, 'stereo' | 'rect' | 'roundCorner'>;
-  readonly tags: readonly string[];
+  readonly tab: Pick<EmptyPackageLeafDim, 'stereo' | 'rect'>;
+  /** At the document's scale. */
+  readonly looks: GroupLooks;
+  readonly k: number;
+  readonly measurer: StringMeasurer | undefined;
 }
 
 /** `stereotype.drawU(ug.apply(new UTranslate(x0, y0)))` for the pre-built
- *  block -- each line at its own centred x. Transparent ink draws nothing
- *  (`DriverTextSvg.java:92-94`). */
-function drawStereo(draw: EmptyPackageLeafDraw, theme: ScaledTheme, x0: number, y0: number): string {
-  const stereo = draw.tab.stereo;
+ *  block. Transparent ink draws nothing (`DriverTextSvg.java:92-94`). */
+function drawStereo({ tab: { stereo }, looks }: EmptyPackageLeafDraw, x0: number, y0: number): string {
   // cdd6-T3d: a legend block draws itself (its own style colours).
   if (stereo?.body !== undefined) return shiftFragmentBody(stereo.body, x0, y0);
-  const fill = emptyPackageStereoFontColor(theme, draw.tags);
-  if (stereo === undefined || isNoPaint(fill)) return '';
+  const fill = looks.stereo.color;
+  if (stereo === undefined || fill === null || isNoPaint(fill)) return '';
   return stereo.lines
     .map((l) =>
       text(x0 + l.x, y0 + l.baseline, l.content, {
-        fontFamily: theme.fontFamily,
-        fontSize: PACKAGE_STEREOTYPE_FONT_SIZE * theme.scaleK,
-        fontStyle: 'italic',
+        ...fontAttrs(atomFontSpec(looks.stereo)),
         fill,
         textLength: l.width,
       }),
@@ -349,119 +296,63 @@ function drawStereo(draw: EmptyPackageLeafDraw, theme: ScaledTheme, x0: number, 
     .join('');
 }
 
-/** The leaf title (`desc`), single- or multi-line, at `(x, baselineY)`. */
-function drawTitle(
-  draw: EmptyPackageLeafDraw,
-  theme: ScaledTheme,
-  measurer: StringMeasurer | undefined,
-  at: {
-    x: number;
-    blockTopY: number;
-    baselineY: number;
-    xForLine: (w: number) => number;
-  },
-): string {
-  const { geo } = draw;
-  const titleTextLength =
-    geo.label.length > 0 ? geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * theme.scaleK : undefined;
+/** The leaf title (`desc`), single- or multi-line, in the block whose left is `x` and whose top is `top`. */
+function drawTitle(draw: EmptyPackageLeafDraw, x: number, top: number): string {
+  const { geo, looks, k, measurer } = draw;
+  const blockWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * k;
   return renderNamespaceTitleAuto(
     // unwind2-S11: `ClusterDecoration#drawU(ug, back, ...)` draws the title
     // over the leaf's back (`EntityImageEmptyPackage#drawU`) -- a sprite's
     // tint start.
     {
       label: geo.label,
-      theme,
+      title: looks.title,
       measurer,
-      blockTopY: at.blockTopY,
-      back: emptyPackagePaint(theme, draw.tags, draw.geo).fill,
-      wrapWidth: geo.titleWrapWidth,
+      blockTopY: top + TITLE_LOCAL_TOP_OFFSET * k,
+      back: looks.back,
     },
-    {
-      x: at.x,
-      y: at.baselineY,
-      fontFamily: packageTitleFontFamily(theme),
-      fontSize: packageTitleFontSize(theme),
-      fontColor: groupTitleColor(geo, packageTitleFontColor(theme, draw.tags)),
-      textLength: titleTextLength,
-    },
-    (line) => at.xForLine(line.width),
+    { x, y: top + geo.baselineOffset, textLength: geo.label.length > 0 ? blockWidth : undefined },
+    (line) => alignedX(x, blockWidth, line.width, looks.title.alignment),
   );
 }
 
 /**
  * `USymbolFolder#asBig` (`:216-233`): the folder shape, title at `(4, 2)`,
  * stereo at `(4 + (width - dimStereo.w) / 2, 2 + getHTitle(dimTitle))`.
- * `roundCorner` is the leaf's own style RoundCorner (`EntityImageEmptyPackage
- * .java:104`) -- unlike `Cluster.java:323-324`, NOT zeroed under strictuml,
- * so the leaf always takes `drawFolder`'s `UPath` branch (`:92-116`).
  */
-function renderFolderLeaf(
-  draw: EmptyPackageLeafDraw,
-  theme: ScaledTheme,
-  measurer: StringMeasurer | undefined,
-): string {
-  const { geo } = draw;
-  const { strokeWidth, border, fill, dash } = emptyPackagePaint(theme, draw.tags, draw.geo);
+function renderFolderLeaf(draw: EmptyPackageLeafDraw): string {
+  const { geo, looks, k } = draw;
+  // cdd6-T3d (fokudi-24-limo685): `style.getStroke(colors)`'s LineStyle
+  // dash (EntityImageEmptyPackage.java:108) reaches the tab too.
   const { outline, hline } = renderFolderTabShape(geo, {
-    strictUml: false,
-    // cdd6-T3d (fokudi-24-limo685): `style.getStroke(colors)`'s LineStyle
-    // dash (EntityImageEmptyPackage.java:108) reaches the tab too.
-    ...(dash !== undefined ? { strokeDasharray: dash } : {}),
-    border,
-    strokeWidth,
-    fill: geo.color !== undefined ? parseColor(geo.color) : fill, // S-12: EntityImageEmptyPackage.java:97,109-112
-    roundCorner: (draw.tab.roundCorner ?? PACKAGE_ROUND_CORNER) * theme.scaleK,
-    marginX3: MARGIN_TITLE_X3 * theme.scaleK,
+    ...groupOutlinePaint(looks),
+    roundCorner: looks.roundCorner,
+    marginX3: MARGIN_TITLE_X3 * k,
   });
-  const titleX = geo.x + TITLE_X_OFFSET * theme.scaleK;
-  const top = TITLE_LOCAL_TOP_OFFSET * theme.scaleK;
-  const rawTextWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * theme.scaleK;
-  const title = drawTitle(draw, theme, measurer, {
-    x: titleX,
-    blockTopY: geo.y + top,
-    baselineY: geo.y + geo.baselineOffset,
-    // `USymbolFolder.java:228` places the block at `(4, 2)`; `SheetBlock1` centres each stripe in it.
-    xForLine: (w) => titleX + (rawTextWidth - w) / 2,
-  });
+  const titleX = geo.x + TITLE_X_OFFSET * k;
   const sw = draw.tab.stereo?.width ?? 0;
-  const stereo = drawStereo(draw, theme, titleX + (geo.width - sw) / 2, geo.y + top + geo.htitle);
-  return outline + hline + title + stereo;
+  const stereo = drawStereo(draw, titleX + (geo.width - sw) / 2, geo.y + TITLE_LOCAL_TOP_OFFSET * k + geo.htitle);
+  return outline + hline + drawTitle(draw, titleX, geo.y) + stereo;
 }
 
 /**
- * `USymbolRectangle#asBig` (`:103-131`): `drawRect` (`rect.rounded(
- * roundCorner)`, `:65-71`), stereo at `((width - dimStereo.w) / 2, 2)`,
- * title at `((width - dimTitle.w) / 2, 2 + dimStereo.h)` -- the CENTER
- * `packageTitleAlignment` default (jar nijeli-04 `DCN WAN`: title x = box
- * x + 10). `DriverRectangleSvg` writes `rx = roundCorner / 2`.
+ * `USymbolRectangle#asBig` (`:103-131`): the rectangle, stereo at `((width -
+ * dimStereo.w) / 2, 2)`, title at `((width - dimTitle.w) / 2, 2 +
+ * dimStereo.h)` -- the CENTER `packageTitleAlignment` default (jar nijeli-04
+ * `DCN WAN`: title x = box x + 10).
  */
-function renderRectLeaf(draw: EmptyPackageLeafDraw, theme: ScaledTheme, measurer: StringMeasurer | undefined): string {
-  const { geo } = draw;
-  const { strokeWidth, border, fill, dash } = emptyPackagePaint(theme, draw.tags, draw.geo);
-  const corner = ((draw.tab.roundCorner ?? PACKAGE_ROUND_CORNER) * theme.scaleK) / 2;
-  const outline = rect(geo.x, geo.y, geo.width, geo.height, {
-    stroke: isNoPaint(border) ? PAINT_NONE : border, // SvgGraphics.java:539-540 fixColor
-    strokeWidth,
-    ...(dash !== undefined ? { strokeDasharray: dash } : {}),
-    fill: geo.color !== undefined ? parseColor(geo.color) : fill,
-    rx: corner,
-    ry: corner,
-  });
-  const sw = draw.tab.stereo?.width ?? 0;
-  const sh = draw.tab.stereo?.height ?? 0;
-  const top = TITLE_LOCAL_TOP_OFFSET * theme.scaleK;
-  const stereo = drawStereo(draw, theme, geo.x + (geo.width - sw) / 2, geo.y + top);
-  const rawTextWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * theme.scaleK;
-  const title =
-    geo.label.length === 0
-      ? ''
-      : drawTitle(draw, theme, measurer, {
-          x: geo.x + (geo.width - rawTextWidth) / 2,
-          blockTopY: geo.y + sh + top,
-          baselineY: geo.y + sh + geo.baselineOffset,
-          xForLine: (w) => geo.x + (geo.width - w) / 2,
-        });
-  return outline + stereo + title;
+function renderRectLeaf(draw: EmptyPackageLeafDraw): string {
+  const { geo, looks, k } = draw;
+  const { stereo } = draw.tab;
+  const drawnStereo = drawStereo(
+    draw,
+    geo.x + (geo.width - (stereo?.width ?? 0)) / 2,
+    geo.y + TITLE_LOCAL_TOP_OFFSET * k,
+  );
+  const blockWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * k;
+  const titleX = alignedX(geo.x, geo.width, blockWidth, PACKAGE_TITLE_ALIGNMENT);
+  const title = geo.label.length === 0 ? '' : drawTitle(draw, titleX, geo.y + (stereo?.height ?? 0));
+  return renderGroupRect(geo, looks) + drawnStereo + title;
 }
 
 /** `EntityImageEmptyPackage#drawU` -> `ClusterDecoration#drawU` with
@@ -472,6 +363,8 @@ export function renderEmptyPackageIcon(
   measurer?: StringMeasurer,
   extras: EmptyPackageLeafExtras = {},
 ): string {
-  const draw: EmptyPackageLeafDraw = { geo, tab: extras.tab ?? {}, tags: extras.tags ?? [] };
-  return draw.tab.rect === true ? renderRectLeaf(draw, theme, measurer) : renderFolderLeaf(draw, theme, measurer);
+  const tab = extras.tab ?? {};
+  const looks = drawnEmptyPackageLooks(tab.looks, { colors: geo, tags: extras.tags ?? [] }, theme);
+  const draw: EmptyPackageLeafDraw = { geo, tab, looks, k: theme.scaleK, measurer };
+  return tab.rect === true ? renderRectLeaf(draw) : renderFolderLeaf(draw);
 }

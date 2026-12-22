@@ -1,0 +1,7 @@
+@startuml
+skin sonyxperiadev
+allow_mixing
+class A
+state S1
+A --> S1
+@enduml

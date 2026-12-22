@@ -1,0 +1,17 @@
+@startuml
+skin sonyxperiadev
+[*] --> S1
+state S2 {
+ [*] --> S3
+ S3 --> [*]
+}
+S1 --> S2
+S2 --> S4
+S4 : text
+S2 --> [*]
+state S5 {
+ state S6
+ --
+ state S7
+}
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+<style>
+classDiagram {
+ group {
+  LineColor red
+  LineThickness 2
+  LineStyle 4
+  BackgroundColor lightyellow
+ }
+ package {
+  LineColor green
+ }
+}
+</style>
+package p {
+ class A
+}
+rectangle r {
+ class B
+}
+package q {
+}
+@enduml

@@ -1,0 +1,12 @@
+@startuml
+class A
+A -(( right
+A --(( below
+class B
+left ))- B
+over ))-- B
+class C
+C --(( c1
+C --(( c2
+C --(( c3
+@enduml

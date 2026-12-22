@@ -12,9 +12,14 @@
 
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
-import { ALL_KW_ALT, ELEMENT_DECORATION_RUN, ELEMENT_MULTILINE_OPEN_RE } from '../../core/element-open-pattern.js';
+import { ALL_KW_ALT } from '../../core/element-open-pattern.js';
 
-export { ELEMENT_MULTILINE_OPEN_RE };
+export {
+  ELEMENT_MULTILINE_END0_RE,
+  ELEMENT_MULTILINE_END1_RE,
+  ELEMENT_MULTILINE_OPEN_RE,
+  ELEMENT_MULTILINE_OPEN_TYPE0_RE,
+} from '../../core/element-open-pattern.js';
 import type { DescriptiveNode } from './ast.js';
 import {
   cleanId,
@@ -411,50 +416,6 @@ export const CONTAINER_OPEN_RE = new RegExp(`^(${CONTAINER_KW_ALT})\\s+(.*?)\\s*
  * lets it through (D9, T8 ubrr, bezogu-47-vevu307, jar-confirmed refusal).
  */
 export const KEYWORD_RE = new RegExp(`^(${ALL_KW_ALT})\\s+(?!<(?!<))(.+)$`, 'i');
-
-/** `%g` — the four characters upstream treats as a double quote: ASCII `"`,
- *  the two typographic quotes, and `Jaws.BLOCK_E1_INVISIBLE_QUOTE`.
- *  @see ~/git/plantuml/.../regex/Pattern2.java:59 */
-const QUOTE_CHARS = '"\\u201c\\u201d\\ue121';
-
-/**
- * CommandCreateElementMultilines **TYPE0**: `<keyword> <code> [stereo][url]
- * [#color] as "text` — the open-quote form, closed by a later line ENDING in
- * a quote character. Groups: 1 TYPE, 2 CODE, 3 decoration run, 4 `DESC`
- * (the opener's own text tail).
- *
- * Two properties are load-bearing and neither is shared with the single-line
- * `CommandCreateElementFull` grammar:
- *
- * - COLOUR sits **before** `as`. On one line that ordering is a jar syntax
- *   error, so the single-line path's post-`as` color slot cannot be reused
- *   (`pecupa-75-zote612`'s `usecase UC5 #red as "…`).
- * - DESC is `([^%g]*)` anchored at `$`, so an opener may not contain a
- *   closing quote at all. That is what keeps an already-closed single-line
- *   `usecase UC4 as "My usecase4"` out of this phase.
- *
- * @see ~/git/plantuml/.../descdiagram/command/CommandCreateElementMultilines.java:96-108
- */
-export const ELEMENT_MULTILINE_OPEN_TYPE0_RE = new RegExp(
-  `^(${ALL_KW_ALT})\\s+([\\p{L}\\p{N}_.]+)` +
-    ELEMENT_DECORATION_RUN +
-    `\\s*as\\s*[${QUOTE_CHARS}]([^${QUOTE_CHARS}]*)$`,
-  'iu',
-);
-
-/** TYPE0's `END0 = ^(.*)[%g]$`, applied to the `Trim.BOTH`-trimmed last
- *  line: the block closes on the first line ENDING with a quote character,
- *  and group 1 is that line's pre-quote prefix.
- *  @see ~/git/plantuml/.../descdiagram/command/CommandCreateElementMultilines.java:80-81 */
-export const ELEMENT_MULTILINE_END0_RE = new RegExp(`^(.*)[${QUOTE_CHARS}]$`, 'u');
-
-/** TYPE1's `END1 = ^([^\[\]]*)\]$`, applied to the `Trim.BOTH`-trimmed last
- *  line: the block closes on the first line ENDING with `]` whose prefix
- *  contains NO `[` or `]` — a body line that itself contains a bracket (e.g.
- *  a nested `[bracket]`) does not close the block early, unlike a naive
- *  `^(.*)\]$`.
- *  @see ~/git/plantuml/.../descdiagram/command/CommandCreateElementMultilines.java:80-84 */
-export const ELEMENT_MULTILINE_END1_RE = /^([^[\]]*)\]$/;
 
 // ---------------------------------------------------------------------------
 // skinparam block: skinparam [NAME] { ... } (CommandSkinParamMultilines)

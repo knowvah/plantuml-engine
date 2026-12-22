@@ -59,6 +59,7 @@
  *     jar-verified at the default 14px.
  */
 import type { Visibility } from './ast.js';
+import { memberIconColors, type MemberIconStyles } from './class-member-icon-style.js';
 import type { UrlInfo } from './class-url.js';
 import type { Theme } from '../../core/theme.js';
 import type { ScaledTheme } from './class-scale-geo.js';
@@ -124,7 +125,7 @@ const IE_MANDATORY_COLOR = { line: '#000000', background: '#000000' };
 
 /** cdd2-T8 (S-7): `VisibilityModifier.java:336-350`'s five SName tokens,
  *  keyed by this port's own `Visibility` char -- the SAME cleaned kind
- *  strings `style-cascade-visibility-icon.ts#VISIBILITY_ICON_KINDS` uses
+ *  strings `style-caller-class-fields.ts#ICON_KINDS` uses
  *  as `<style>` selector text. */
 const VISIBILITY_ICON_KIND: Record<Visibility, VisibilityIconKind> = {
   '+': 'public',
@@ -143,7 +144,7 @@ const VISIBILITY_ICON_KIND: Record<Visibility, VisibilityIconKind> = {
  * (`FromSkinparamToStyle.java`'s own catalog has no IEMandatory entry).
  * cdd2-T8 (S-7): a `<style> visibilityIcon { <kind> {...} } }` cascade
  * (`theme.colors.graph.visibilityIconLineCascade`/
- * `visibilityIconBackgroundCascade`, `style-cascade-visibility-icon.ts`)
+ * `visibilityIconBackgroundCascade`, `style-caller-class-fields.ts`)
  * wins ABOVE this skinparam tier for `'*'` only (upstream's `SName
  * .IEMandatory` branch has a real StyleQuery, unlike its skinparam-
  * bridge gap, so there is no skinparam tier for it to conflict with).
@@ -263,7 +264,7 @@ export function renderMemberVisibilityIcon(
   icon: Visibility,
   isField: boolean,
   origin: { readonly x: number; readonly y: number },
-  ambient: Pick<VisibilityIconAmbient, 'url' | 'theme'>,
+  ambient: Pick<VisibilityIconAmbient, 'url' | 'theme' | 'styles'>,
 ): string {
   return renderVisibilityIconAt(icon, isField, origin, { ...ambient, member: true });
 }
@@ -277,6 +278,7 @@ export interface VisibilityIconAmbient {
   readonly strokeWidth?: number;
   /** A member row's icon, whose colours are the style engine's (`MethodsOrFieldsArea.java:360-366`). */
   readonly member?: boolean;
+  readonly styles?: MemberIconStyles | undefined;
 }
 
 /**
@@ -291,10 +293,10 @@ export interface VisibilityIconAmbient {
 function iconPaints(
   icon: Visibility,
   isField: boolean,
-  theme: ScaledTheme | undefined,
-  member: boolean,
+  { theme, member, styles }: VisibilityIconAmbient,
 ): { line: string; fill: string; paintDefs: string } {
-  const paints = colorsFor(icon, theme, member);
+  const flat = colorsFor(icon, theme, member);
+  const paints = member === true ? memberIconColors(styles?.[icon], theme, flat) : flat;
   const linePaint = resolvePaint(paints.line);
   const backgroundPaint = resolvePaint(paints.background);
   const line = linePaint.value ?? '';
@@ -323,7 +325,7 @@ function iconShapeCtx(
   // value -- and carry any `<linearGradient>` def out with the shape
   // (`svg.ts#extractGradientDefs` lifts it into the document `<defs>`).
   // The `draw*` helpers below keep their plain-string signatures.
-  const { line, fill, paintDefs } = iconPaints(icon, isField, theme, ambient.member === true);
+  const { line, fill, paintDefs } = iconPaints(icon, isField, ambient);
   const k = theme?.scaleK ?? 1;
   const ctx: IconShapeCtx = {
     fill,

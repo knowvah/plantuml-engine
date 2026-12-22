@@ -221,7 +221,7 @@ describe('renderNote — per-run creole atom rendering (G2 N55)', () => {
 // FontColor fallback tier `renderNoteLineAtoms`/`renderNoteText` previously
 // never consulted (hardcoded `fill="#000"` unconditionally, per that
 // function's own now-superseded doc comment). `theme.colors.graph
-// .noteCascadeFontColor` (`style-cascade-class.ts`, `NOTE_SNAMES`) sits
+// .noteCascadeFontColor` (`style-map-note.ts`, `NOTE_SNAMES`) sits
 // BELOW an atom's own explicit `<color>` run (unchanged precedence, G2 N55)
 // but ABOVE the hardcoded black default -- jar-verified `nufini-44-jofo787`
 // (`<style> note { Fontcolor red } }`, every note text run `fill="#F00"`).

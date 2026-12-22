@@ -14,7 +14,7 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
-import { namespaceTitleTableDims } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
 import { renderSync } from '../../../src/index.js';
 
 const measurer = new FormulaMeasurer();
@@ -50,7 +50,7 @@ describe('package visibility modifier', () => {
 
   it('widens and heightens the DOT title table by the icon block', () => {
     const { graph } = layout(TOPAVE);
-    const plain = namespaceTitleTableDims('foo', defaultTheme, measurer);
+    const plain = namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer);
     const foo = graph.clusters?.find((c) => c.label === 'foo');
     expect(foo?.labelWidth).toBeCloseTo(plain.width + ICON_W, 6);
     // mergeLR: max(14, 15) - 5 = 10 (jar WIDTH="30" HEIGHT="10").

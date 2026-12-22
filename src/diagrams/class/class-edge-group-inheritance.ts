@@ -8,7 +8,8 @@ import type { Entity } from '../../core/abel/Entity.js';
 import type { ClassDiagramAST, Relationship } from './ast.js';
 import type { LinkDecor } from './class-relationship-ast.js';
 import { EDGE_DECORATION_MAP, type EdgeDecoration } from './class-dot-edges.js';
-import { strokeForStyle } from '../../core/svek/svek-edge-stroke.js';
+import { strokeForStyle, type SvekLinkStyle } from '../../core/svek/svek-edge-stroke.js';
+import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { SametailGeo } from './class-geo-edge-extras.js';
 import type { EdgeGeo } from './layout.js';
 
@@ -31,57 +32,53 @@ export function linkEndIds(rel: Relationship, ids: ReadonlyMap<Entity, string>):
   return [ids.get(link.getEntity1()), ids.get(link.getEntity2())];
 }
 
-/**
- * G2 N26: `-[#color]->`/`-[bold]->`/`-[thickness=N]->` bracket-modifier
- * render overrides -- computed ONLY when the relationship actually
- * carried one (`Relationship.lineStyleOverride`/`.thicknessOverride`/
- * `.colorOverride`, all `undefined` for the ~700 fixtures with no
- * bracket), reusing the shared `LinkStyle#getStroke3()` formula
- * (`core/svek/svek-edge-stroke.ts#strokeForStyle`) description's own
- * edge renderer already uses for the identical upstream mechanism (see
- * `Relationship.lineStyleOverride`'s doc comment, ast.ts). Absent when
- * `!hasOverride` -- `renderer.ts#renderEdge` falls back to the
- * pre-existing `dashed`-boolean-driven default in that case, zero
- * behavior change for every other edge.
- */
-// B7/M8: the link's `<<tag>>` labels ride along regardless of whether the
-// edge carries a bracket override -- resolved against
-// `theme.colors.graph.arrowTagCascade` at render time, not here.
+/** The link's own `<<tag>>` labels, which a hand-built geometry's paints are looked up by. */
 function strokeTags(rel: Relationship): Pick<EdgeGeo, 'stereotypeTags'> {
   return rel.stereotypeTags !== undefined && rel.stereotypeTags.length > 0
     ? { stereotypeTags: rel.stereotypeTags }
     : {};
 }
 
-function hasStrokeOverride(rel: Relationship, defaultArrowThickness: number | undefined): boolean {
-  return (
-    rel.lineStyleOverride !== undefined ||
-    rel.thicknessOverride !== undefined ||
-    rel.colorOverride !== undefined ||
-    defaultArrowThickness !== undefined
-  );
+/** `link.getColors()`, which wins over the style on a grouped link too (`SvekEdge.java:935-944`). */
+function ownColor(rel: Relationship): Pick<EdgeGeo, 'colorOverride'> {
+  return rel.colorOverride === undefined ? {} : { colorOverride: rel.colorOverride };
 }
 
-export function buildStrokeOverride(
-  rel: Relationship,
-  dashed: boolean,
-  defaultArrowThickness: number | undefined,
-): Pick<EdgeGeo, 'strokeWidth' | 'strokeDasharray' | 'colorOverride' | 'stereotypeTags'> {
-  // G2 N51: `skinparam arrowThickness N` -- a theme-level DEFAULT thickness
-  // every edge picks up when it carries no bracket override of its own,
-  // see `theme.ts#arrowThickness`'s doc comment for the exact upstream
-  // `LinkType#getStroke3(UStroke defaultThickness)` formula this reduces
-  // to (a per-edge bracket override always wins over this default).
-  const tags = strokeTags(rel);
-  if (!hasStrokeOverride(rel, defaultArrowThickness)) return tags;
-  const style = rel.lineStyleOverride ?? (dashed ? 'dashed' : 'solid');
-  const stroke = strokeForStyle(style, rel.thicknessOverride ?? defaultArrowThickness);
+/** The two strokes a line falls back on (`SvekEdge.java:947-955`). */
+export interface LineStroke {
+  /** `styleLine.getStroke()`, a normal line's. */
+  readonly suggested: UStroke;
+  /** `skinParam.getThickness(LineParam.arrow, null)` (`skinparam arrowThickness`), any other line's. */
+  readonly defaultThickness: number | undefined;
+}
+
+/** `linkType.getStroke3(isNormal() ? suggestedStroke : defaultThickness)`; the link's own thickness wins
+ *  (`LinkType.java:245-256`). */
+function strokeOf(style: SvekLinkStyle, ownThickness: number | undefined, line: LineStroke): UStroke {
+  if (style === 'solid' && ownThickness === undefined) return line.suggested;
+  return strokeForStyle(style, ownThickness ?? line.defaultThickness);
+}
+
+function strokeFields(stroke: UStroke): Pick<EdgeGeo, 'strokeWidth' | 'strokeDasharray'> {
   const dasharray = stroke.getDasharraySvg();
   return {
     strokeWidth: stroke.getThickness(),
-    ...(dasharray !== undefined ? { strokeDasharray: dasharray } : {}),
-    ...(rel.colorOverride !== undefined ? { colorOverride: rel.colorOverride } : {}),
-    ...tags,
+    ...(dasharray === undefined ? {} : { strokeDasharray: dasharray }),
+  };
+}
+
+/** The stroke a link draws with, and its own bracket colour and labels. */
+export function buildStrokeOverride(
+  rel: Relationship,
+  dashed: boolean,
+  line: LineStroke,
+): Pick<EdgeGeo, 'strokeWidth' | 'strokeDasharray' | 'colorOverride' | 'stereotypeTags'> {
+  const style = rel.lineStyleOverride ?? (dashed ? 'dashed' : 'solid');
+  const stroke = strokeOf(style, rel.thicknessOverride, line);
+  return {
+    ...strokeFields(stroke),
+    ...ownColor(rel),
+    ...strokeTags(rel),
   };
 }
 
@@ -103,8 +100,8 @@ export class MissingSametailContactError extends Error {
  * cdd-T16 (M7): `Link.java:238-239`'s `getSametail() != null` guard --
  * forces BOTH decors to `LinkDecor.NONE` and the style to
  * `LinkStyle.NORMAL()` (`decoration/LinkType.java:71-72`'s 2-arg ctor,
- * always solid); only `stereotypeTags` survives (a link's `<<tag>>` is a
- * SEPARATE draw upstream, unrelated to `getType()`). `sametail` carries
+ * always solid); the link's `<<tag>>` and own colour survive (upstream reads
+ * neither from `getType()`). `sametail` carries
  * the protected parent's classifier id (`ends[0]`,
  * upstream's `link.getEntity1()` -- `dot/DotData.java:126`) and its RAW
  * spline contact point (`normalizedPts[0]`, entity1's end -- mirrors
@@ -118,10 +115,16 @@ export function groupInheritanceOverride(
   sametailByRelIndex: ReadonlyMap<number, string> | undefined,
   normalizedPts: ReadonlyArray<{ x: number; y: number }>,
   ends: LinkEndIds,
-): { dashed: false; decor: 'none'; strokeExtra: Pick<EdgeGeo, 'stereotypeTags'>; sametail?: SametailGeo } | undefined {
+):
+  | {
+      dashed: false;
+      decor: 'none';
+      strokeExtra: Pick<EdgeGeo, 'stereotypeTags' | 'colorOverride'>;
+      sametail?: SametailGeo;
+    }
+  | undefined {
   if (sametailByRelIndex?.has(i) !== true) return undefined;
-  const strokeExtra =
-    rel.stereotypeTags !== undefined && rel.stereotypeTags.length > 0 ? { stereotypeTags: rel.stereotypeTags } : {};
+  const strokeExtra = { ...strokeTags(rel), ...ownColor(rel) };
   const contact = normalizedPts[0];
   // aepp-T1g: `Neighborhood.drawU` (`dot/Neighborhood.java:72-80`) adds
   // `line.getStartContactPoint()` to `contactPoints` with NO null guard
@@ -204,7 +207,7 @@ function resolveNormalEdgeDecor(
   rel: Relationship,
   decor: EdgeDecoration,
   matchesFromTo: boolean,
-  defaultArrowThickness: number | undefined,
+  line: LineStroke,
 ): ResolvedEdgeDecor {
   const dashed = resolveDashed(rel, decor);
   const fromDecor = rel.sourceDecor ?? decor.sourceDecor;
@@ -213,7 +216,7 @@ function resolveNormalEdgeDecor(
     sourceDecor: matchesFromTo ? fromDecor : toDecor,
     targetDecor: matchesFromTo ? toDecor : fromDecor,
     dashed,
-    strokeExtra: buildStrokeOverride(rel, dashed, defaultArrowThickness),
+    strokeExtra: buildStrokeOverride(rel, dashed, line),
   };
 }
 
@@ -222,10 +225,11 @@ export function resolveEdgeDecor(
   decor: EdgeDecoration,
   matchesFromTo: boolean,
   grouped: ReturnType<typeof groupInheritanceOverride>,
-  defaultArrowThickness: number | undefined,
+  line: LineStroke,
 ): ResolvedEdgeDecor {
   if (grouped !== undefined) {
-    return { sourceDecor: 'none', targetDecor: 'none', dashed: false, strokeExtra: grouped.strokeExtra };
+    const strokeExtra = { ...strokeFields(line.suggested), ...grouped.strokeExtra };
+    return { sourceDecor: 'none', targetDecor: 'none', dashed: false, strokeExtra };
   }
-  return resolveNormalEdgeDecor(rel, decor, matchesFromTo, defaultArrowThickness);
+  return resolveNormalEdgeDecor(rel, decor, matchesFromTo, line);
 }

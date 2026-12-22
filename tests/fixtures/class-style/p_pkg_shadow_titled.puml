@@ -1,0 +1,19 @@
+@startuml
+<style>
+.t {
+ BackGroundColor pink
+ LineColor blue
+ FontColor green
+ LineThickness 3
+ Shadowing 5
+ RoundCorner 20
+}
+</style>
+title a title
+legend
+ below
+endlegend
+package p <<t>> {
+ class A
+}
+@enduml

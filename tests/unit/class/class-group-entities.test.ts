@@ -153,8 +153,6 @@ describe('collapseIfEmpty', () => {
       color: '#blue',
       url: { url: 'u' },
       legend: 'L',
-      emptyLeafRoundCorner: 7,
-      emptyLeafTitleWrapWidth: 40,
     });
     const classifier = collapseIfEmpty(state, group);
     expect(classifier).toMatchObject({
@@ -162,8 +160,6 @@ describe('collapseIfEmpty', () => {
       color: '#red',
       url: { url: 'u' },
       legend: 'L',
-      emptyLeafRoundCorner: 7,
-      emptyLeafTitleWrapWidth: 40,
     });
   });
 

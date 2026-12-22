@@ -32,6 +32,7 @@ import { advanceBodyEmbed, mergeStandaloneBraces } from './class-line-merge.js';
 import { filterPendingBodyBlanks } from './class-body-blank-filter.js';
 import type { ParseRefusal } from '../../core/parse-refusal.js';
 import { refuse, syntaxErrorMessageOf } from '../../core/parse-refusal.js';
+import { executeStyleBefore } from '../../core/style/parse-style.js';
 
 // ---------------------------------------------------------------------------
 // Mutable parse state (local to each parseClass call)
@@ -74,8 +75,11 @@ function makeDefaultAST(internal?: InternalSpriteStore, emoji?: InternalEmojiSto
  */
 export function startNewPage(state: ParseState): void {
   state.pages.push(finishPage(state));
-  state.diagram = state.newDiagram();
+  const page = state.newPage(state.currentLine);
+  state.diagram = page.diagram;
+  state.styleDispatch = page.styleDispatch;
   state.ast = beginPage(state.diagram, makeDefaultAST(state.internalSprites, state.internalEmoji));
+  if (state.currentLine !== undefined) state.ast.pageStart = state.currentLine;
   state.pendingBodyId = null;
   state.pendingJsonLines = [];
   state.pendingNote = null;
@@ -285,13 +289,13 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
   // .internalSprites`'s own doc comment for why both live on `state`.
   const internalSprites = options?.assetStore === undefined ? undefined : internalSpriteStoreFrom(options.assetStore);
   const internalEmoji = options?.assetStore === undefined ? undefined : internalEmojiStoreFrom(options.assetStore);
-  const newDiagram = pageDiagramFactory(block);
-  const diagram = newDiagram();
+  const newPage = pageDiagramFactory(block);
+  const { diagram, styleDispatch } = newPage();
   const state: ParseState = {
     ast: beginPage(diagram, makeDefaultAST(internalSprites, internalEmoji)),
     diagram,
-    newDiagram,
-    stylePositions: block.stylePositions ?? [],
+    newPage,
+    styleDispatch,
     pendingBodyId: null,
     pendingJsonLines: [],
     allowMixing: false,
@@ -333,6 +337,9 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
     state.currentTrace = merged.traces[i];
     // G2 N42: see `ParseState.currentRawLine`'s own doc comment.
     state.currentRawLine = merged.rawLines[i];
+    // csq T2: the `skinparam`/`<style>` commands before this line run first (`CommonCommands.java:64-66,89-91`).
+    const styleRefusal = executeStyleBefore(state.diagram, state.styleDispatch, state.currentLine ?? i);
+    if (styleRefusal !== null) return styleRefusal;
     if (handlePendingNoteLine(state, line)) {
       // The block's command runs at its closer (`CommandMultilines2`), so a refusal there ends the parse.
       if (state.executionRefusal !== undefined) return state.executionRefusal;
@@ -442,6 +449,8 @@ function finalizeParse(state: ParseState): ClassDiagramAST | ParseRefusal {
   // A refusal no line returned (`createSystem` stops at the first error, `PSystemCommandFactory.java:136-139`).
   if (state.executionRefusal !== undefined) return state.executionRefusal;
 
+  const styleRefusal = executeStyleBefore(state.diagram, state.styleDispatch, Number.POSITIVE_INFINITY);
+  if (styleRefusal !== null) return styleRefusal;
   state.ast = finishPage(state);
 
   // Single page (the common case): no `pages` field, AST unchanged.

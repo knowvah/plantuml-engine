@@ -30,13 +30,14 @@
 import type { Classifier, Member } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer, FontSpec } from '../../core/measurer.js';
+import { objectWrapWidth } from './class-object-value.js';
 import type { ObjectKindFont } from './object-kind-style.js';
 import { memberBaseFont } from './class-member-creole.js';
 import type { ClassifierGeo } from './layout.js';
 import type { Dim } from './class-object-map-header.js';
 import { baselineOffsetFor } from './class-object-map-header.js';
 import { CANONICAL_OBJECT_SEPARATOR } from './class-object-display.js';
-import { buildObjectMemberRow } from './class-object-member-creole.js';
+import { buildObjectMemberRows } from './class-object-member-creole.js';
 import type { ObjectMemberRow } from './class-object-member-creole.js';
 import { atomsToPlainText } from './class-member-creole.js';
 import { parseWithNewlines } from '../../core/klimt/creole/DisplayNewlines.js';
@@ -163,6 +164,11 @@ function fieldDisplayLines(text: string): readonly string[] {
   return parseWithNewlines(Pragma.createEmpty(), text)!.lines;
 }
 
+/** `style.wrapWidth()` of the members (`MethodsOrFieldsArea.java:255`); the flat path never wrapped an object's. */
+export function objectFieldWrapWidth(classifier: Classifier, theme: Theme): number {
+  return objectWrapWidth(classifier.objectStyles?.style, theme, { bucket: undefined, root: 0 });
+}
+
 /**
  * MethodsOrFieldsArea (via BodyFactory.create1 -> BodyEnhanced1 -> a single
  * buildTextBlock, since object field lines never contain a block separator/
@@ -211,8 +217,6 @@ export function measureObjectFields(
       keepChar && m.visibilityExplicit === true ? m.visibility + formatObjectMemberText(m) : formatObjectMemberText(m),
     ).map((text) => ({ member: m, text })),
   );
-  const visibleMembers = lines.map((l) => l.member);
-  const texts = lines.map((l) => l.text);
   // G3/O4: `\t` characters (`skinparam tabSize`) split a line into
   // multiple independently-positioned text runs -- see `layoutTabRuns`'s
   // own doc comment. `tabStopWidthPx` is computed once per block (font-
@@ -223,7 +227,13 @@ export function measureObjectFields(
   // stops expanded inside the resulting text atoms rather than instead of
   // them -- see `class-object-member-creole.ts`.
   const font: FontConfiguration = memberBaseFont(bodyFont, {});
-  const builds = texts.map((t) => buildObjectMemberRow(t, font, measurer, tabStopPx));
+  const layout = { tabStopPx, maxWidth: objectFieldWrapWidth(classifier, theme) };
+  const wrapped = lines.flatMap(({ member, text }) =>
+    buildObjectMemberRows(text, font, measurer, layout).map((build) => ({ member, text, build })),
+  );
+  const visibleMembers = wrapped.map((l) => l.member);
+  const texts = wrapped.map((l) => l.text);
+  const builds = wrapped.map((l) => l.build);
   const widths = builds.map((b) => b.width);
   // `MethodsOrFieldsArea#hasSmallIcon` (java:125-127): icon size 0 draws none.
   const hasIcon = theme.classAttributeIconSize !== 0 && visibleMembers.some((m) => m.visibilityExplicit === true);

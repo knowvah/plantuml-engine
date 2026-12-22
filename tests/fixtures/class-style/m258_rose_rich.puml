@@ -1,0 +1,15 @@
+@startuml
+skin rose
+abstract class A<T> <<st>> {
+ -f : int
+ #g()
+}
+interface I
+package p {
+ enum E
+}
+note right of A : hi
+A "1" --> "n" I : lab
+E -- A
+()  L
+@enduml

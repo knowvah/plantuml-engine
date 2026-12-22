@@ -28,7 +28,12 @@ import {
   wrapEntity,
   renderGroupInheritanceNeighborhood,
 } from './renderer-group.js';
-import { renderAssocPoint, renderAssociationLeaf, renderLollipop } from './renderer-assoc-lollipop.js';
+import {
+  renderAssocPoint,
+  renderAssociationLeaf,
+  renderLollipopCircle,
+  renderLollipopLabel,
+} from './renderer-assoc-lollipop.js';
 import { renderClassifierBox } from './renderer-classifier-box.js';
 import { renderClassUSymbolEntity, usesClassUSymbolEntity } from './renderer-usymbol-entity.js';
 import { renderClassEntityPort, isClassEntityPort } from './renderer-entity-port.js';
@@ -74,15 +79,17 @@ export interface ClassLeafSink {
 }
 
 /**
- * G2 N20: the lollipop circle DOES get a normal `<g class="entity">` wrap
- * (unlike assoc-circle) but the label `<text>` is a plain, unwrapped sibling
- * -- see `renderLollipop`'s own doc comment.
+ * The lollipop's circle sits in a `<g class="entity">` with no comment; its label is drawn after `closeGroup()`, a plain
+ * sibling (`EntityImageLollipopInterface.java:113-133`).
  */
 function renderLollipopLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
   const lollipopUid = ctx.uidPlan.classifierUid.get(classifier.id) ?? '';
-  const { circle, label } = renderLollipop(classifier, ctx.theme);
+  const circle = renderLollipopCircle(classifier, ctx.theme, ctx.edges);
   sink.children.push(wrapEntity(entityCommentName(classifier, 'class'), lollipopUid, classifier.id, false, circle));
-  if (label !== '') sink.children.push(label);
+  if (ctx.measurer === undefined) return;
+  const label = renderLollipopLabel(classifier, ctx.theme, ctx.measurer, ctx.sprites);
+  sink.usymbolEntityFragments.push(label);
+  sink.children.push(label.body);
 }
 
 /**

@@ -1,0 +1,7 @@
+@startuml
+skinparam defaultFontSize 10
+skinparam classFontSize 20
+class A {
+ x
+}
+@enduml

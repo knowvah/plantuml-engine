@@ -119,6 +119,8 @@ function unstyledIn(
   const { theme } = ctx;
   const { graph, arrow } = theme.colors;
   const tag = tagLook(record, theme);
+  // Code review: a caller-set descriptionCascadeArrowColor outranks the document's own `skinparam ArrowColor` here; no
+  // test pins that precedence. Revisit if #312 makes the caller theme config that later declarations override.
   const color = tag?.color ?? elementGradient(theme, 'arrow', 'border') ?? graph.descriptionCascadeArrowColor ?? arrow;
   const own = link.getColors().getColor(ColorType.ARROW, ColorType.LINE) !== undefined;
   const font = themeCardinalityFont(theme);

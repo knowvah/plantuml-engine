@@ -7,9 +7,13 @@ import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 import type { ClassifierKind, UrlInfo } from './ast.js';
 import type { GenericTagGeo } from './class-stereotype.js';
-import type { ObjectStyleScope } from './class-object-style.js';
+import type { ClassImageStyles } from './class-image-style.js';
+import type { MemberIconStyles } from './class-member-icon-style.js';
+import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { Style } from '../../core/style/Style.js';
+import type { StyledQuery } from '../../core/style/StyledQuery.js';
+import type { ShapeLeafStyle } from './class-shape-leaf.js';
+import type { ClassDescriptionStyles } from './class-description-style.js';
 import type { StateGeoTextFields } from '../state/state-sizing.js';
 import type { EmptyPackageLeafDim } from './class-namespace-shape.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
@@ -157,22 +161,30 @@ export interface ClassifierGeo {
    *  #buildBodyPrimitives` draws INSTEAD OF the `dividerYs`/`rows` Y-sort
    *  merge for one. */
   jsonBody?: readonly JsonBodyItem[];
-  /** odd T3c: copied from `Classifier.stateRoundCorner`. */
-  stateRoundCorner?: number;
   /** odd T3c: a `state` leaf draws through the state engine (`class-state-leaf.ts`). */
   stateLeaf?: StateGeoTextFields;
-  /** odd T2c: the first stereotype line's `LimitFinder` text top, off the box's `y`. */
-  stereoInkTop?: number;
+  /** odd T2c: the higher of the stereotype's and the name's `LimitFinder` text tops, off the box's `y`. */
+  headerInkTop?: number;
   /** odd T2b: `dimTitle.getHeight()` of an `object`/`map`/`json` box, which sizes its header split. */
   titleHeight?: number;
   /** odd T2b: the header split's `UPath` reaches the ink (`class-object-header-split.ts`). */
   headerPathInk?: true;
-  /** odd T2a: copied from `Classifier.objectStyle`; the renderer's first tier. */
-  objectStyle?: ObjectStyleScope;
+  /** Copied from `Classifier.classStyles`. */
+  classStyles?: ClassImageStyles;
+  /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
+  memberIconStyles?: MemberIconStyles;
+  /** Copied from `Classifier.objectStyles`. */
+  objectStyles?: ObjectImageStyles;
   /** Copied from `Classifier.stereotypeFont`: the stereotype label's `stereotype` style. */
   stereotypeFont?: StereotypeFontValues;
-  /** cuts T2 (#195): copied from `Classifier.usymbolTitleStyle`; the description leaf's `styleTitle`. */
-  usymbolTitleStyle?: Style;
+  /** Copied from `Classifier.descriptionStyles`. */
+  descriptionStyles?: ClassDescriptionStyles;
+  /** Copied from `Classifier.portStyle`. */
+  portStyle?: StyledQuery;
+  /** Copied from `Classifier.shapeStyle`. */
+  shapeStyle?: ShapeLeafStyle;
+  /** Copied from `Classifier.lollipopKind`. */
+  lollipopKind?: 'full' | 'half';
   /** G2 N37: EVERY stereotype label (2-or-3-bracket, `class-stereotype.ts
    *  #resolveStyleStereotypeTags`) this classifier carries -- feeds
    *  `renderer-classifier-box.ts`'s `.tagname` `<style>` cascade lookup
@@ -193,12 +205,6 @@ export interface ClassifierGeo {
    *  (`resolveStereotypeSprite`); a hit REPLACES the stereo block
    *  (`EntityImageDescription.java:192-194`). Omitted with it. */
   stereotypeSprite?: LeafSizingStereotypeSprite;
-  /** G2 N39: copied unchanged from `Classifier.styleGeneration` (`ast.ts`'s
-   *  doc comment) -- feeds `style-cascade-class.ts#resolveClassTagCascadeEntry`'s
-   *  position-scoped `.tagname` cascade lookup alongside {@link
-   *  stereotypeLabels}. Omitted for every classifier the parser did not
-   *  stamp (0-or-1-`<style>`-block sources, hand-built fixtures). */
-  styleGeneration?: number;
   /**
    * mission skin-file-loading (D3's rendering half, CLASS-scoped): the
    * resolved `theme.shadowing` value (`skin <name>`/`<style> element {

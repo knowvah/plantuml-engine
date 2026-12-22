@@ -1,0 +1,16 @@
+@startuml
+allow_mixing
+<style>
+.t {
+ BackGroundColor pink
+ LineColor blue
+ FontColor green
+ LineThickness 3
+ Shadowing 5
+ RoundCorner 20
+}
+</style>
+class A
+cloud c <<t>>
+A --> c
+@enduml

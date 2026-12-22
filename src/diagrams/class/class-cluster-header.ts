@@ -44,7 +44,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/activitydiagram3/ftile/EntityImageLegend.java
  */
 import type { Theme } from '../../core/theme.js';
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClassDiagramAST, Namespace } from './ast.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
@@ -74,17 +74,15 @@ import {
   spriteColor4096ToPngDataUri,
 } from '../../core/klimt/sprite/sprite-raster.js';
 import { escapeComment, withDeferredFormat } from '../../core/svg-format.js';
-import { coreVisibleLabels, splitStereotypeStyleTags, wrapGuillemet, type GuillemetPair } from './class-stereotype.js';
-import {
-  clusterStereoFontColor,
-  elementStereoFontColor,
-  isNoPaint,
-  isFolderFamilyUSymbol,
-  DEFAULT_GROUP_FONT_COLOR,
-} from './class-package-style.js';
-import { packageTitleFontFamily, packageTitleFontSize } from './class-namespace-title-runs.js';
+import { coreVisibleLabels, wrapGuillemet } from './class-stereotype.js';
+import type { Paint } from '../../core/paint.js';
+import { namespaceLooks } from './class-group-looks.js';
+import { alignedX } from './class-group-title.js';
+import { atomFontSpec } from './class-member-creole-sea.js';
+import { isNoPaint } from './class-package-style.js';
 import { spriteBackColor } from '../../core/klimt/sprite/sprite-tint.js';
-import { namespaceColorFill } from './class-namespace-shape.js';
+import { resolveGuillemetOption } from './class-layout-fonts.js';
+import { fontAttrs } from './class-paint.js';
 
 /** One composed header stereo block, top-left at (0, 0). */
 export interface ClusterHeaderStereo {
@@ -131,7 +129,7 @@ export function visibleNamespaceStereotypeLabels(ns: Namespace): string[] {
 function buildStereoSprite(
   ns: Namespace,
   sprites: SpriteRegistry | undefined,
-  theme: Theme,
+  back: Paint,
 ): ClusterHeaderStereo | undefined {
   if (ns.stereotype === undefined || sprites === undefined) return undefined;
   const deco = StereotypeDecoration.buildSimple(`<<${ns.stereotype}>>`);
@@ -146,7 +144,7 @@ function buildStereoSprite(
           // unwind2-S7: `USymbolFolder#asBig` draws the header after
           // `symbolContext.apply(ug)` (`USymbolFolder.java:224,228-229`), so
           // the sprite tints over the cluster fill (`SpriteMonochrome.java:216`).
-          spriteBackColor(namespaceColorFill(ns.color, theme, ns.usymbol)),
+          spriteBackColor(back),
           deco.spriteScale,
         )
       : color4096 !== undefined
@@ -156,61 +154,20 @@ function buildStereoSprite(
   return { width: png.width, height: png.height, body: image(0, 0, png.width, png.height, png.dataUri) };
 }
 
-/** `skinparam guillemet` -- the same resolution
- *  `class-namespace-shape.ts#measureEmptyPackageLeafDim` applies. */
-function resolveGuillemet(theme: Theme): GuillemetPair | undefined {
-  const { guillemetStart: gs, guillemetEnd: ge } = theme.colors.graph;
-  return gs === undefined && ge === undefined ? undefined : { start: gs ?? '«', end: ge ?? '»' };
-}
-
-/** `Cluster.getDefaultStyleDefinition(...).forStereotypeItself(...)`
- *  (`ClusterHeader.java:209-215`): `{root, element, classDiagram, package,
- *  group, stereotype}` -- `plantuml.skin:79-82`'s `stereotype { FontStyle
- *  italic }`, size/colour from the `package` element (the same bucket the
- *  cluster title reads). */
-function stereoFont(theme: Theme, ns: Namespace): FontSpec {
-  // cdd3-T21 (E3-5): `packageFontName` is a `{package_}` FontName
-  // (`FromSkinparamToStyle.java:278`) the stereotype merge also matches;
-  // `plantuml.skin:79-82`'s `stereotype {}` sets no FontName to outrank it.
-  // A USymbol group's signature has no `package_` ({@link stereoFontColor}).
-  const usymbolGroup = ns.usymbol !== undefined && !isFolderFamilyUSymbol(ns.usymbol);
-  const family = usymbolGroup ? theme.fontFamily : packageTitleFontFamily(theme);
-  return { family, size: packageTitleFontSize(theme), style: 'italic' };
-}
-
 /**
- * The stereo block's colour. `Cluster.getDefaultStyleDefinition` (`Cluster
- * .java:285-296`): a USymbol group's signature is `{..., group, <usymbol>}`
- * -- no `package_`, so no `package*` skinparam reaches it (jar gigoru-88's
- * `rectangle ... <<something4>>` stereo is `#000` under `packageFontColor
- * green`); the folder family keeps the package tiers
- * ({@link clusterStereoFontColor}).
- */
-function stereoFontColor(ns: Namespace, theme: Theme): string {
-  const tags = ns.stereotype === undefined ? [] : splitStereotypeStyleTags(ns.stereotype);
-  if (ns.usymbol !== undefined && !isFolderFamilyUSymbol(ns.usymbol)) {
-    // cdd6 T2a (D2): `forStereotypeItself` adds `stereotype` + the label to
-    // `{..., group, <usymbol>}` (`ClusterHeader.java:211-213`), so the
-    // by-stereo and `<usymbol> { stereotype { FontColor } }` tiers reach it
-    // (jar catana-32 / noxebo-98 / cevoti-40 / juzica-68).
-    return elementStereoFontColor(theme, ns.usymbol, tags) ?? DEFAULT_GROUP_FONT_COLOR;
-  }
-  return clusterStereoFontColor(theme, tags);
-}
-
-/**
- * `getStereoBlockWithoutLegend`: one line per visible label, each centred
- * in the block's own width (`getTitleHorizontalAlignment()` is CENTER for a
- * class package title, `plantuml.skin:94-98`). `undefined` == `empty(0,0)`.
+ * `getStereoBlockWithoutLegend`: one line per visible label in the
+ * stereotype style's font, each aligned in the block by
+ * `getTitleHorizontalAlignment()`. `undefined` == `empty(0,0)`.
  */
 function buildStereoText(ns: Namespace, ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer) {
   // `ClusterHeader.java:199-201`: the sprite is tried before the labels.
-  const sprite = buildStereoSprite(ns, ast.sprites, theme);
+  const looks = namespaceLooks(ns, theme);
+  const sprite = buildStereoSprite(ns, ast.sprites, looks.back);
   if (sprite !== undefined) return sprite;
   const labels = visibleNamespaceStereotypeLabels(ns);
   if (labels.length === 0) return undefined;
-  const font = stereoFont(theme, ns);
-  const guillemet = resolveGuillemet(theme);
+  const font = atomFontSpec(looks.stereo);
+  const guillemet = resolveGuillemetOption(theme);
   const lines = labels.map((l) => {
     const content = wrapGuillemet(l, guillemet);
     return { content, ...measurer.measure(content, font) };
@@ -218,25 +175,21 @@ function buildStereoText(ns: Namespace, ast: ClassDiagramAST, theme: Theme, meas
   const width = Math.max(...lines.map((l) => l.width));
   // cdd3-T21 (E3-1/E3-2): the stereotype style's own colour; transparent
   // ink draws no text but keeps the block's size (`DriverTextSvg.java:92-94`).
-  const fill = stereoFontColor(ns, theme);
+  const fill = looks.stereo.color;
+  const height = lines.reduce((sum, line) => sum + line.height, 0);
+  if (fill === null || isNoPaint(fill)) return { width, height, body: '' };
   let y = 0;
   let body = '';
   for (const line of lines) {
-    if (isNoPaint(fill)) {
-      y += line.height;
-      continue;
-    }
-    const baseline = y + line.height - measurer.getDescent(font, line.content);
-    body += text((width - line.width) / 2, baseline, line.content, {
-      fontFamily: font.family,
-      fontSize: font.size,
-      fontStyle: 'italic',
+    y += line.height;
+    const baseline = y - measurer.getDescent(font, line.content);
+    body += text(alignedX(0, width, line.width, looks.title.alignment), baseline, line.content, {
+      ...fontAttrs(font),
       fill,
       textLength: line.width,
     });
-    y += line.height;
   }
-  return { width, height: y, body };
+  return { width, height, body };
 }
 
 /** `EntityImageLegend.create` -- `Style#createTextBlockBordered` with the

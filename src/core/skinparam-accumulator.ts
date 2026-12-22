@@ -35,6 +35,8 @@ export interface SkinparamAccumulator {
   /** R2j: EXPLICIT `skinparam defaultFontSize` marker — see
    *  `theme.ts#defaultFontSize`'s own doc comment. */
   defaultFontSize: number | undefined;
+  /** `skinparam defaultFontStyle`'s face, `SkinParam#getFontFace`'s fallback (`SkinParam.java`). */
+  defaultFontFace: { bold: boolean; italic: boolean } | undefined;
   /** add3-T3f (PADDING): bare `skinparam padding N` — see
    *  `theme-root-fields.ts#padding`'s own doc comment. */
   padding: number | undefined;
@@ -306,6 +308,7 @@ const SCALAR_FIELD_NAMES = [
   'monospacedFontName',
   'fontSize',
   'defaultFontSize',
+  'defaultFontFace',
   'padding',
   'swimlaneWidth',
   'swimlaneWrapTitleWidth',

@@ -6,7 +6,7 @@
  * un-translated `ug` (see `Cluster.ts`'s `ClusterDecoration#drawU`).
  */
 import { styleFont, stylePaint, type DescriptionEntityStyle } from './description-entity-style.js';
-import { callerPaint, callerValue, type CallerRead } from './description-caller-tier.js';
+import { callerPaint, callerValue, type CallerRead } from '../../core/style-caller-tier.js';
 import { PAINT_NONE } from '../../core/svg.js';
 import type { Theme } from '../../core/theme.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';

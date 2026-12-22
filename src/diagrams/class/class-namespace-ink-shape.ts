@@ -5,19 +5,21 @@
  */
 import type { Theme } from '../../core/theme.js';
 import type { NamespaceGeo } from './class-geo-types.js';
+import type { GroupLooks } from './class-group-looks.js';
 
 /**
  * G2 N60 (item 42): mirrors `renderer.ts#renderNamespace`'s own
  * `theme.packageStyle === 'rect' ? renderNamespaceRect : renderNamespaceFolder`
- * dispatch, and `renderNamespaceFolder`'s own `theme.strictUml === true ?
- * <polygon> : <path>` branch inside that -- see `NamespaceGeo.inkShape`'s
+ * dispatch, and `renderNamespaceFolder`'s own corner branch (`<polygon>` for
+ * 0, else `<path>`) inside that -- see `NamespaceGeo.inkShape`'s
  * own doc comment (`layout.ts`) for the jar-verified `LimitFinder` ink-rule
- * consequence of each shape. Resolved ONCE per diagram (every namespace in
- * a class diagram shares the SAME theme-level `packageStyle`/`strictUml` --
- * this port has no per-group `PackageStyle` override yet, matching
- * `renderer.ts`'s own established scope note) rather than per-namespace.
+ * consequence of each shape.
  */
-export function resolveNamespaceInkShape(theme: Theme, usymbol: string | undefined): NamespaceGeo['inkShape'] {
+export function resolveNamespaceInkShape(
+  theme: Theme,
+  usymbol: string | undefined,
+  looks: GroupLooks,
+): NamespaceGeo['inkShape'] {
   // cdd-T12 (A2b E3): an explicit group `USymbol` wins over the diagram-wide
   // `packageStyle` fallback -- `ClusterDecoration#guess`
   // (`svek/ClusterDecoration.java:66-71`) only consults the `PackageStyle`
@@ -26,8 +28,10 @@ export function resolveNamespaceInkShape(theme: Theme, usymbol: string | undefin
   const bySymbol = usymbol !== undefined ? USYMBOL_INK_SHAPE[usymbol] : undefined;
   if (bySymbol !== undefined) return bySymbol;
   if (usymbol !== undefined && !FOLDER_FAMILY_KEYWORDS.has(usymbol)) return undefined;
-  if (theme.packageStyle === 'rect') return 'rect';
-  if (theme.strictUml === true) return 'polygon';
+  // A cut-corner rectangle is a `UPath` (`URectangle.java:88-108`).
+  if (theme.packageStyle === 'rect') return looks.diagonalCorner > 0 ? undefined : 'rect';
+  // `USymbolFolder.java:78`: no corner draws the `UPolygon`.
+  if (looks.roundCorner === 0) return 'polygon';
   return undefined;
 }
 

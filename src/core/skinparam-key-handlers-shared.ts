@@ -19,7 +19,7 @@ import { isColorSpec } from './skinparam-key-normalize.js';
  * SI26 D1: the arrow-label FontColor value as the theme carries it --
  * RESOLVED hex (`XColor#toSvg`), or `undefined` for a token that is not a
  * colour at all (an unexpanded skin macro such as `reddress`'s
- * `ARROWFONTCOLOR`, a typo). The same guard `style-cascade-class.ts
+ * `ARROWFONTCOLOR`, a typo). The same guard `style-map-cascade-color.ts
  * #cascadeHex` applies on the `<style>` path, for the same reason: an
  * unresolvable raw string as an SVG `fill` is worse than the `#000000`
  * default. Named divergence: the jar draws such tokens WHITE

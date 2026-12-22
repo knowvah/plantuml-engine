@@ -7,26 +7,25 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageState.java:84-125
  */
 import type { StringMeasurer } from '../../core/measurer.js';
-import { Stereotype } from '../../core/stereo/Stereotype.js';
-import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleQuery } from '../../core/style/StyleQuery.js';
+import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
+import { getStyle as getState2Style } from '../../core/svek/image/EntityImageState2Style.js';
+import { getStyleState } from '../../core/svek/image/EntityImageStateCommon.js';
 import { withDeferredFormat } from '../../core/svg-format.js';
 import type { Theme } from '../../core/theme.js';
 import { scaleActivityBody } from '../../core/TextBlockExporter.js';
+import { isSdlReceive } from '../state/sdl-receive.js';
 import { stateShadowFilterUrl } from '../state/state-shadow.js';
 import { renderNormal, renderSdlReceive } from '../state/renderer-box.js';
 import type { State } from '../state/ast.js';
 import type { StateNodeGeo } from '../state/state-geo-types.js';
 import { buildStateGeoTextFields, measureState, type StateGeoTextFields } from '../state/state-sizing.js';
 import type { Classifier } from './ast.js';
-import { rawStereotypeLabels, splitStereotypeLabels } from './class-stereotype.js';
+import { splitStereotypeLabels } from './class-stereotype.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { classShadowFilterUrl } from './class-shadow.js';
+import { diagramBuilderOf } from './class-style-builders.js';
 import { formatMemberText, type MeasuredClassifier } from './class-layout-helpers.js';
 import type { ClassifierGeo } from './layout.js';
-
-/** `EntityImageState2` is taken on this exact label (`GeneralImageBuilder.java:138-140`). */
-const SDL_RECEIVE = 'sdlreceive';
 
 function stateOf(classifier: Classifier): State {
   const description = classifier.members.map((member) => formatMemberText(member, true));
@@ -41,46 +40,53 @@ function stateOf(classifier: Classifier): State {
     ...(description.length > 0 ? { description } : {}),
     ...(stereotype !== undefined ? { stereotype } : {}),
     ...(classifier.color !== undefined ? { color: classifier.color } : {}),
+    // The state engine reads the leaf's styles off its entity (`state-box-style.ts#boxStyleOf`), as upstream's image does.
+    ...(classifier.entity !== undefined ? { entity: classifier.entity } : {}),
   };
+}
+
+/**
+ * The theme the state reader styles this leaf from: under a caller theme (D4) the corner stays the document's own
+ * merged one, not the theme's `stateRoundCorner`.
+ */
+function leafTheme(classifier: Classifier, theme: Theme): Theme {
+  const { stateRoundCorner } = classifier;
+  if (stateRoundCorner === undefined) return theme;
+  return { ...theme, colors: { ...theme.colors, graph: { ...theme.colors.graph, stateRoundCorner } } };
 }
 
 /** `EntityImageState#calculateDimensionSlow` through the state sizer. Its `ULine.hline(width)` reaches `x + w`
  *  (`EntityImageState.java:162`, `LimitFinder.java:179-182`); the rect stops at `y + h - 1`. */
 export function measureStateLeaf(classifier: Classifier, theme: Theme, measurer: StringMeasurer): MeasuredClassifier {
   const state = stateOf(classifier);
-  const measured = measureState(state, false, theme, measurer, 'TB');
+  const own = leafTheme(classifier, theme);
+  const measured = measureState(state, false, own, measurer, 'TB');
+  const stateLeaf = buildStateGeoTextFields(state, own, measurer);
   return {
     width: measured.width,
     height: measured.height,
     rows: [],
     dividerYs: [],
-    bodyInkWidth: measured.width,
+    // `EntityImageState2` draws a frame and no `ULine` (`EntityImageState2.java:97-105`).
+    bodyInkWidth: stateLeafDrawsNoGroup(stateLeaf) ? 0 : measured.width,
     bodyInkHeight: 0,
-    stateLeaf: buildStateGeoTextFields(state, theme, measurer),
+    stateLeaf,
   };
 }
 
 /** `EntityImageState2` opens no group (`EntityImageState2.java:88-105`), so its shapes sit in the document's. */
 export function stateLeafDrawsNoGroup(fields: StateGeoTextFields): boolean {
-  return fields.stereotype?.toLowerCase() === SDL_RECEIVE;
+  return isSdlReceive(fields);
 }
 
 /**
  * The state engine's draw of a leaf this engine laid out. It reads a document that scales once at export
  * (`withDeferredFormat`), so a class document's scale goes through that same pass, on this one fragment. Its style is
- * `EntityImageStateCommon`'s (`STYLE`), never the class diagram's: {@link annotateStateLeafStyles}.
+ * `EntityImageStateCommon`'s (`STYLE`), never the class diagram's.
  */
 export function renderStateLeaf(geo: ClassifierGeo, fields: StateGeoTextFields, theme: ScaledTheme): string {
   const k = theme.scaleK;
-  const roundCorner = geo.stateRoundCorner;
-  const unscaled: Theme = {
-    ...theme,
-    fontSize: theme.fontSize / k,
-    colors:
-      roundCorner === undefined
-        ? theme.colors
-        : { ...theme.colors, graph: { ...theme.colors.graph, stateRoundCorner: roundCorner } },
-  };
+  const unscaled: Theme = { ...theme, fontSize: theme.fontSize / k };
   const node: StateNodeGeo = {
     id: geo.id,
     kind: 'normal',
@@ -99,23 +105,20 @@ export function renderStateLeaf(geo: ClassifierGeo, fields: StateGeoTextFields, 
   return body.replaceAll(stateShadowFilterUrl(), classShadowFilterUrl());
 }
 
-/** `EntityImageStateCommon.java:61-62`: `root, element, stateDiagram, state`, with the leaf's stereotype. */
-const STATE_STYLE = StyleQuery.of3('root', 'element', 'stateDiagram', 'state');
-const SDL_STYLE = StyleQuery.of3('root', 'element', 'classDiagram', 'state');
-
-/** The two merged values the state draw reads off its theme: the corner, and the shadow its `getShape` sets. */
-export function annotateStateLeafStyles(classifiers: readonly Classifier[], builder: StyleBuilder): void {
+/**
+ * The shadow `getShape` sets (`EntityImageStateCommon.java:131-135`), and the corner {@link leafTheme} keeps, from the
+ * leaf's own merged style. Every other value of the box is `state-box-style.ts#boxStyleOf`'s.
+ */
+export function annotateStateLeafStyles(classifiers: readonly Classifier[]): void {
   for (const classifier of classifiers) {
-    if (classifier.kind !== 'state') continue;
-    const labels = classifier.stereotype === undefined ? [] : rawStereotypeLabels(classifier.stereotype);
-    const stereotype = labels.length === 0 ? undefined : Stereotype.build(labels.join(''));
-    // `EntityImageState2` reads `getStyleName()`'s diagram (`EntityImageState2.java:83-90`), with no stereotype.
-    const sdl = labels.join('').toLowerCase() === `<<${SDL_RECEIVE}>>`;
-    const style = sdl
-      ? builder.getMergedStyle(SDL_STYLE)
-      : builder.getMergedStyle(STATE_STYLE.withStereotype(stereotype));
+    const builder = classifier.kind === 'state' ? diagramBuilderOf(classifier) : undefined;
+    const { entity } = classifier;
+    if (builder === undefined || entity === undefined) continue;
+    const style = isSdlReceive(classifier)
+      ? getState2Style(builder, getStyleName(entity.getDiagramType()))?.style
+      : getStyleState(entity.getStereotype(), builder);
     if (style === undefined) continue;
-    classifier.stateRoundCorner = style.value('RoundCorner').asDouble();
     classifier.stateShadowing = style.getShadowing();
+    classifier.stateRoundCorner = style.value('RoundCorner').asDouble();
   }
 }

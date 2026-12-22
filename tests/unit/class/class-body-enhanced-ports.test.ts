@@ -39,7 +39,7 @@ describe('buildPortMembers', () => {
     const texts = ['a', 'b', 'c'];
     const builds = [build(14), build(16.1538), build(14)];
 
-    const rows = buildPortMembers(members, texts, builds, 32);
+    const rows = buildPortMembers({ members, texts, builds, memberTexts: texts }, 32);
 
     expect(rows).toHaveLength(3);
     expect(rows[0]).toEqual({ text: 'a', top: 32, height: 14 });
@@ -49,8 +49,24 @@ describe('buildPortMembers', () => {
     expect(rows[2]!.top).toBeCloseTo(62.1538, 4);
   });
 
+  it('gives a wrapped member one band, as tall as all its lines', () => {
+    const a = member('a');
+    const b = member('b');
+    const flat = {
+      members: [a, a, b],
+      texts: ['a1', 'a2', 'b'],
+      builds: [build(14), build(14), build(14)],
+      memberTexts: ['a1 a2', 'a1 a2', 'b'],
+    };
+
+    expect(buildPortMembers(flat, 32)).toEqual([
+      { text: 'a1 a2', top: 32, height: 28 },
+      { text: 'b', top: 60, height: 14 },
+    ]);
+  });
+
   it('returns [] for an empty member list', () => {
-    expect(buildPortMembers([], [], [], 32)).toEqual([]);
+    expect(buildPortMembers({ members: [], texts: [], builds: [], memberTexts: [] }, 32)).toEqual([]);
   });
 });
 

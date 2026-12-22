@@ -1,0 +1,17 @@
+@startuml
+allow_mixing
+<style>
+component {
+ BackGroundColor pink
+ LineColor blue
+ FontColor green
+}
+.t {
+ BackGroundColor yellow
+}
+</style>
+class A
+component S
+component T <<t>>
+usecase U
+@enduml
