@@ -99,7 +99,7 @@
     "@semantic-release/exec": "^8.0.1",
     "@semantic-release/github": "^13.0.0",
     "@semantic-release/npm": "file:scripts/release/no-npm-plugin",
-    "@semantic-release/release-notes-generator": "^14.1.1",
+    "@semantic-release/release-notes-generator": "^15.0.1",
     "@shikijs/themes": "^4.6.0",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
