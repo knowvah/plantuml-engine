@@ -1575,9 +1575,8 @@ updates below name the others.
 **What still reads the flat `StyleMap`** (`src/core/skinparam-style-block.ts`),
 which drops `:depth(n)`/`*` selectors and refuses nesting deeper than two
 levels: the theme fields the `src/core/style-map-*.ts` modules write for the
-engines that still take a value off the theme; class notes
-(`style-map-note.ts`, #304); and the class fields of a caller that replaced
-`colors.elements` (`style-caller-class-fields.ts`, #312).
+engines that still take a value off the theme; and class notes
+(`style-map-note.ts`, #304).
 
 **Update (jse, 2026-10-29).** The json family (`@startjson`/`@startyaml`/
 `@starthcl`) now resolves every style through the engine too, at the jar's

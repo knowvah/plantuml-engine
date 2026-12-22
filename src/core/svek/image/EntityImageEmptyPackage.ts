@@ -26,7 +26,7 @@ import { ColorType } from '../../abel/ColorType.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { SName } from '../../style/SName.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
+import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 import type { Url } from '../../url/Url.js';
@@ -72,8 +72,8 @@ export function getEmptyPackageStyle(
   builder: StyleBuilder,
   styleName: SName,
   stereotype: Stereotype | undefined,
-): StyledQuery | undefined {
-  return styledQueryOf(builder, emptyPackageQuery(styleName).withStereotype(stereotype));
+): Style | undefined {
+  return builder.getMergedStyle(emptyPackageQuery(styleName).withStereotype(stereotype));
 }
 
 /** What the constructor reads off the merged style. */

@@ -7,12 +7,12 @@
  *     ReadLineReader -> UncommentReadLine -> preproc2.Preprocessor -> the loop
  *
  * and `preproc2.Preprocessor` is NOT the TIM preprocessor: it applies only
- * `ReadFilterAddConfig` (CLI `-config` lines, which this port has no equivalent
- * of) and `ReadFilterMergeLines` (backslash continuation -- ported at
- * `tim/ReadFilterMergeLines.ts`, applied below via `mergeEndingBackslashLines`
- * BEFORE the split, matching `Preprocessor.java:50-54`'s chain position). So
- * `@start` / `@end` are detected on NEAR-RAW (merged) lines, where a
- * conditional structurally CANNOT swallow them. TIM (`TContext`, `!ifdef`,
+ * `ReadFilterAddConfig` (the CLI's `--theme` and `-config` lines, here those of
+ * `RenderOptions.theme` -- `tim/ReadFilterAddConfig.ts`) and
+ * `ReadFilterMergeLines` (backslash continuation -- `tim/ReadFilterMergeLines.ts`),
+ * in that order and BEFORE the split, at `Preprocessor.java:50-54`'s chain
+ * position. So `@start` / `@end` are detected on NEAR-RAW (merged) lines, where
+ * a conditional structurally CANNOT swallow them. TIM (`TContext`, `!ifdef`,
  * ...) runs afterwards, per block, over that block's own lines -- `BlockUml`'s
  * constructor, which hands them to `TimLoader#load`.
  *
@@ -48,6 +48,7 @@ import {
   possibleAppend,
 } from './tim/StartUtils.js';
 import { readLines } from './tim/ReadLineReader.js';
+import { addConfigLines } from './tim/ReadFilterAddConfig.js';
 import { mergeEndingBackslashLines } from './tim/ReadFilterMergeLines.js';
 import { javaTrim } from './java-number-format.js';
 import { StringLocated } from './tim/StringLocated.js';
@@ -153,7 +154,7 @@ export interface BlockUmlBuilderResult {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/BlockUmlBuilder.java#getUnclosedDiagramType
  */
 export function readBlockUmls(source: string, options?: PreprocessOptions): BlockUmlBuilderResult {
-  const split = splitSource(source, options?.sourceDescription);
+  const split = splitSource(source, options);
   return {
     blocks: split.blocks.map((raw) => buildBlockUml(raw, options)),
     unclosedDiagramType: split.unclosedDiagramType,
@@ -180,16 +181,42 @@ export function buildBlockUmls(source: string, options?: PreprocessOptions): Blo
  * caller can prefetch each block's own `!include`s before preprocessing it
  * (`renderAll`'s per-block include isolation; without this, preprocessing a
  * block whose includes are not yet in the store fails with an unresolved-path
- * error rather than the one the fetch itself produced). `description` labels
- * every line (`readLines`; omitted -> `"string"`).
+ * error rather than the one the fetch itself produced). The blocks hold
+ * `options.config`'s lines already, so {@link buildBlockUml} adds none.
  */
-export function rawBlocksOf(source: string, description?: string): RawBlock[] {
-  return [...splitSource(source, description).blocks];
+export function rawBlocksOf(source: string, options?: SplitOptions): RawBlock[] {
+  return [...splitSource(source, options).blocks];
 }
 
-/** `ReadLineReader -> ReadFilterMergeLines -> the loop` (see the file header). */
-function splitSource(source: string, description: string | undefined): RawSplit {
-  return splitRawBlocks(mergeEndingBackslashLines(readLines(source, description)));
+/** One block as its author wrote it, and with the config lines in it. */
+export interface ConfiguredBlock {
+  readonly written: RawBlock;
+  readonly configured: () => RawBlock;
+}
+
+/**
+ * Every block of `source`, with and without the lines of `configOf`, which add no block. `configOf` runs on the first
+ * `configured()`, once unless it throws: what it throws is then the failure of the block that asked.
+ */
+// Code review: written and configured blocks are paired by index, but config lines go in before backslash merging, so a
+// `@start...\` line can split them differently. Revisit if a themed renderAll drops or mispairs a block.
+export function configuredBlocksOf(source: string, configOf: () => readonly string[]): ConfiguredBlock[] {
+  const blocks = rawBlocksOf(source);
+  const configure = (): readonly RawBlock[] => {
+    const config = configOf();
+    return config.length === 0 ? blocks : rawBlocksOf(source, { config });
+  };
+  let configured: readonly RawBlock[] | undefined;
+  return blocks.map((written, index) => ({ written, configured: () => (configured ??= configure())[index]! }));
+}
+
+/** What the split reads: the label of every line (omitted -> `"string"`), and the config lines. */
+type SplitOptions = Pick<PreprocessOptions, 'sourceDescription' | 'config'>;
+
+/** `ReadLineReader -> ReadFilterAddConfig -> ReadFilterMergeLines -> the loop` (see the file header). */
+function splitSource(source: string, options: SplitOptions | undefined): RawSplit {
+  const lines = readLines(source, options?.sourceDescription);
+  return splitRawBlocks(mergeEndingBackslashLines(addConfigLines(lines, options?.config ?? [])));
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
- * The per-stereotype class values a caller's `RenderOptions.theme` can set (`graph.classTagCascade`), for the caller
- * tier (csq D4). A document's own `.tag` declarations reach a class through its merged style (`class-image-style.ts`).
+ * The per-stereotype class values a `Theme` holds (`graph.classTagCascade`), for a hand-built geometry with no core
+ * entity (csq D2). A `.tag` declaration reaches a class through its merged style (`class-image-style.ts`).
  */
 import { ownEntry } from '../../core/own-entry.js';
 import { cleanStereotypeToken } from '../../core/style-map-element.js';

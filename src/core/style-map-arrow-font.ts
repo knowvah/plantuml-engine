@@ -1,6 +1,6 @@
 /**
  * The arrow-label and cardinality fonts, off a raw `StyleMap`, as theme fields: `arrow-label-font.ts` is their one reader,
- * for the engines and the caller tiers that take a link's font off the theme.
+ * for the engines that take a link's font off the theme.
  */
 import type { StyleMap } from './skinparam.js';
 import { resolveStyleCascade } from './style-map-element.js';

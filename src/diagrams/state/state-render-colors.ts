@@ -16,14 +16,8 @@ import type { StateNodeGeo } from './state-geo-types.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
 import type { Theme } from '../../core/theme.js';
-import { isTransparentColor, parseColor, type Paint } from '../../core/paint.js';
-import {
-  STATE_BODY_BUCKET,
-  STATE_BUCKET,
-  stateBucketColor,
-  stateBucketPaint,
-  STATE_NAME_BUCKET,
-} from './state-bucket-colors.js';
+import { parseColor, type Paint } from '../../core/paint.js';
+import { STATE_BUCKET, stateBucketColor, stateBucketPaint, STATE_NAME_BUCKET } from './state-bucket-colors.js';
 
 /** Default box fill (`skinparam stateBackgroundColor`'s own terminal
  *  default) — jar-verified jocela-05-niba392 / votoki-67-gufa610 /
@@ -159,56 +153,6 @@ export function resolveStateFillBucketed(
   );
 }
 
-/** The `body` zone's default: the skin's `state { body { BackGroundColor transparent } }`
- *  (`plantuml.skin:279-281`), which `RoundedSouth#drawU` (`RoundedSouth.java:60-61`) does not draw. */
-const BODY_TRANSPARENT = 'none';
-
-/**
- * dss T3c, site 6: the colour of a composite's `body` zone, or `undefined` when the
- * jar draws nothing there. `InnerStateAutonom.java:107-117` and `Cluster.java:464-470`
- * read `STYLE.addSName(SName.body)`; `RoundedSouth.java:60-61` returns on a transparent
- * back colour. Replaces the cluster shape's old "`fill !== STATE_DEFAULT_BACKGROUND`"
- * signal, which could not see a `body`-only selector or a `body` equal to the box default.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/RoundedSouth.java
- */
-export function resolveStateBodyFill(
-  node: Pick<StateNodeGeo, 'color' | 'stereotype'>,
-  theme: Theme,
-): Paint | undefined {
-  const fill = resolveStateFillBucketed(node, theme, BODY_TRANSPARENT, STATE_BODY_BUCKET);
-  return fill === BODY_TRANSPARENT || isTransparentColor(fill) ? undefined : fill;
-}
-
-/**
- * `skinparam StateBorderColor<<X>> #color` -- `SkinParam#getColor(ColorParam,
- * Stereotype)`, a direct stereotype-qualified VALUE lookup (mission G4 S9,
- * mirrors the class engine's `classBorderThicknessByStereo` mechanism, G2
- * N51). Wins over the `state`-element bucket tier (mission G6 T4,
- * {@link resolveStateBucketBorder}) when `node`'s OWN stereotype (lowercased,
- * matching `core/skinparam.ts`'s own lowercased-key storage) has a matching
- * entry in `theme.colors.graph.stateBorderColorByStereo`. Jar-verified
- * `semala-31-joji042` (`skinparam StateBorderColor<<meblue>> blue`, `state
- * a<<meblue>>` -> box/divider `stroke="#0000FF"`; its plain, non-stereotyped
- * children keep the `#181818` default). The bucket tier itself falls back to
- * the plain `theme.colors.border` default, matching {@link
- * resolveStateFillBucketed}'s own precedence shape.
- */
-/**
- * stdd T3a: the box's stroke attributes -- `Style.getStroke(colors)` (`Style.java:322-328`): the state's
- * own `Colors` line stroke (`LinkStyle.java:98-108`), else the style's `LineThickness` (`width`).
- */
-export function stateBorderStrokeAttrs(
-  node: Pick<StateNodeGeo, 'stateColors'>,
-  theme: Pick<Theme, 'colors'>,
-): { strokeWidth: number; strokeDasharray?: string } {
-  const own = node.stateColors?.lineStroke;
-  if (own === undefined) return { strokeWidth: stateLineThickness(theme) };
-  return {
-    strokeWidth: own.thickness,
-    ...(own.dash !== undefined ? { strokeDasharray: `${own.dash[0]},${own.dash[1]}` } : {}),
-  };
-}
-
 /** stdd T3b: the state style's `LineThickness` (`style-map-state-box.ts`), then `skinparam stateBorderThickness`,
  *  which upstream converts to that same `state { LineThickness }` (`FromSkinparamToStyle.java:208`) and ours keeps
  *  in the `state` element bucket (`skinparam-key-handlers.ts#tryElementLineThicknessBucket`), else the skin's
@@ -290,40 +234,6 @@ export function resolveStateFontSize(
 }
 
 /**
- * `<style> stateDiagram { arrow { LineColor ... } } }` -- mission G4 S16.
- * Wins over `fallback` (`theme.colors.arrow` at the ONE current call
- * site) when `theme.colors.graph.stateArrowLineColor` is set. See
- * `theme.ts#stateArrowLineColor`'s own doc comment for the full
- * derivation and the `style-map-theme.ts#applyStyleMap` injection point.
- */
-export function resolveStateArrowLineColor(theme: Pick<Theme, 'colors'>, fallback: Paint): Paint {
-  const override = theme.colors.graph.stateArrowLineColor;
-  return override !== undefined ? resolveColorToSvgHex(override) : fallback;
-}
-
-/**
- * `<style> stateDiagram { arrow { HeadColor ... } } }` -- mission G4 S16,
- * the SAME cascade as {@link resolveStateArrowLineColor}, applied to the
- * arrowhead `<polygon>`'s OWN fill AND stroke (both, jar-verified
- * `nanozi-96-foda024` -- see `theme.ts#stateArrowHeadColor`'s own doc
- * comment). Mission G6 T4: when NO explicit HeadColor cascade is set, jar's
- * own default for the arrowhead is the transition's OWN `LineColor`
- * (`stateArrowLineColor`), not `fallback` directly -- jar-verified against
- * `decede-10-buvu414` (a lone `stateDiagram { LineColor green }`, no nested
- * `arrow { HeadColor ... } }`, tints the arrowhead polygon green too) and a
- * targeted probe (`stateDiagram { arrow { LineColor blue } } }` alone ->
- * polygon `fill="#0000FF" stroke="#0000FF"`). `fallback` is reached only
- * when NEITHER HeadColor nor LineColor cascade is set.
- */
-export function resolveStateArrowHeadColor(theme: Pick<Theme, 'colors'>, fallback: Paint): Paint {
-  const override = theme.colors.graph.stateArrowHeadColor;
-  if (override !== undefined) return resolveColorToSvgHex(override);
-  const lineOverride = theme.colors.graph.stateArrowLineColor;
-  if (lineOverride !== undefined) return resolveColorToSvgHex(lineOverride);
-  return fallback;
-}
-
-/**
  * `<style> stateDiagram { RoundCorner N } }` -- mission G6 T4 residual
  * closure. jar's `URectangle` halving convention: `rx`/`ry` = RoundCorner/2
  * (verified directly against the jar oracle: `RoundCorner 2` -> `rx="1"`,
@@ -345,26 +255,6 @@ export function resolveStateBoxRadius(theme: Pick<Theme, 'colors'>, fallback: nu
 /** stdd T5a: the state style's `RoundCorner` (`style-map-state-box.ts`), else the bare `stateDiagram` read. */
 export function stateRoundCornerOf(theme: Pick<Theme, 'colors'>): number | undefined {
   return theme.colors.graph.stateRoundCorner ?? theme.colors.graph.stateCascadeRoundCorner;
-}
-
-/**
- * `<style> activityBar { .fork { BackGroundColor ... } } }` -- mission G4
- * S16. Returns `undefined` (not a fallback) when unset, so callers can
- * distinguish "no cascade override" from "resolved to a color" and fall
- * through to their OWN hardcoded default (`renderer-pseudostate.ts
- * #renderForkJoin`'s `SYNCHRO_BAR_COLOR`) -- mirrors `theme.ts
- * #activityBarForkColor`'s own doc comment for the full derivation.
- */
-export function resolveActivityBarForkColor(theme: Pick<Theme, 'colors'>): string | undefined {
-  const override = theme.colors.graph.activityBarForkColor;
-  return override !== undefined ? resolveColorToSvgHex(override) : undefined;
-}
-
-/** Same mechanism as {@link resolveActivityBarForkColor}, the `.join`
- *  selector's own BackGroundColor. */
-export function resolveActivityBarJoinColor(theme: Pick<Theme, 'colors'>): string | undefined {
-  const override = theme.colors.graph.activityBarJoinColor;
-  return override !== undefined ? resolveColorToSvgHex(override) : undefined;
 }
 
 /**

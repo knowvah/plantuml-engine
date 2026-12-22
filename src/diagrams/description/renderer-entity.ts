@@ -15,9 +15,7 @@
  * exact chrome. Documented approximation, not a T17 acceptance blocker
  * (neither symbol appears in the T17 zero-diff conformance fixture).
  */
-import { portStyleQuery, styleFont, stylePaint } from './description-entity-style.js';
-import { callerFont, callerPaint } from '../../core/style-caller-tier.js';
-import { hasCallerTheme } from '../../core/style-caller-theme.js';
+import { styleFont, stylePaint } from './description-entity-style.js';
 import { rawStereotypeLabels } from './parse-helpers.js';
 import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
@@ -194,7 +192,7 @@ export function buildEntityParams(
 function portLooks(node: DescriptionNodeGeo, theme: Theme): PortLooks {
   const override = node.color !== undefined ? parseColorOverride(node.color) : {};
   const port = node.entityStyle?.port;
-  const looks = port === undefined ? legacyPortLooks(node, theme) : styledPortLooks(node, theme, port);
+  const looks = port === undefined ? legacyPortLooks(node, theme) : styledPortLooks(port);
   return { font: looks.font, fill: override.back ?? looks.fill, border: override.line ?? looks.border };
 }
 
@@ -205,7 +203,7 @@ interface PortLooks {
   readonly border: Paint;
 }
 
-/** The pre-dsq theme reads: a port with no style (D2), and the D4 caller tier's legacy values. */
+/** The pre-dsq theme reads: a port with no style (D2). */
 function legacyPortLooks(node: DescriptionNodeGeo, theme: Theme): PortLooks {
   const stereotypes = node.styleStereotype ?? node.stereotype ?? [];
   return {
@@ -215,27 +213,12 @@ function legacyPortLooks(node: DescriptionNodeGeo, theme: Theme): PortLooks {
   };
 }
 
-/**
- * The port style's reads; D4: under a caller theme each keeps its pre-dsq theme value where the style is the skin's.
- * Without a caller theme the legacy values are never read, so they are not built.
- */
-function styledPortLooks(node: DescriptionNodeGeo, theme: Theme, port: Style): PortLooks {
-  const styled: PortLooks = {
+/** The port's own merged style. */
+function styledPortLooks(port: Style): PortLooks {
+  return {
     font: styleFont(port),
     fill: stylePaint(port, 'BackGroundColor') ?? PAINT_NONE,
     border: stylePaint(port, 'LineColor') ?? PAINT_NONE,
-  };
-  if (!hasCallerTheme(theme)) return styled;
-  const legacy = legacyPortLooks(node, theme);
-  // Code review: styledPortLooks rebuilds the port style query from the geo node's printed stereotype, not its
-  // styleStereotype, so under `hide stereotype` plus a caller theme it can differ from the query that produced the
-  // stored style. Revisit if ports gain stereotype-keyed styling in the caller-theme tier, or store the query on the
-  // style as clusterQuery does.
-  const read = { theme, style: port, query: portStyleQuery(node) };
-  return {
-    font: callerFont(read, legacy.font, styled.font),
-    fill: callerPaint(read, 'BackGroundColor', legacy.fill, styled.fill),
-    border: callerPaint(read, 'LineColor', legacy.border, styled.border),
   };
 }
 

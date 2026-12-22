@@ -5,10 +5,10 @@
  */
 import type { SName } from '../../style/SName.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
+import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 
 /** `getStyle()`; `styleName` is `getStyleName()`. @see EntityImageAssociation.java:66-73 */
-export function getStyle(builder: StyleBuilder, styleName: SName): StyledQuery | undefined {
-  return styledQueryOf(builder, StyleQueries.DIAMOND.add(styleName));
+export function getStyle(builder: StyleBuilder, styleName: SName): Style | undefined {
+  return builder.getMergedStyle(StyleQueries.DIAMOND.add(styleName));
 }

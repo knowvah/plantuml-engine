@@ -74,7 +74,7 @@ function objectMinimumWidth(kind: ObjectKind, styles: ObjectImageStyles | undefi
     bucket: theme.colors.elements?.[kind]?.minimumWidth,
     root: resolveElementMinimumWidth(theme, kind) ?? 0,
   };
-  return objectValue(styles?.style, 'MinimumWidth', theme, flat, (style) => style.value('MinimumWidth').asDouble());
+  return objectValue(styles?.style, flat, (style) => style.value('MinimumWidth').asDouble());
 }
 
 /** `style.wrapWidth()` of a map's or a json's cells (`BodierMap.java:104`, `BodierJSon.java:85`); 0 for none. */
@@ -83,7 +83,7 @@ export function cellWrapWidth(classifier: Classifier, kind: ObjectKind, theme: T
     bucket: theme.colors.elements?.[kind]?.maximumWidth,
     root: resolveElementMaximumWidth(theme, kind) ?? 0,
   };
-  return objectWrapWidth(classifier.objectStyles?.style, theme, flat);
+  return objectWrapWidth(classifier.objectStyles?.style, flat);
 }
 
 /**
@@ -121,5 +121,5 @@ export function objectShadowing(classifier: Classifier, theme: Theme, root: numb
   const styled = classifier.objectStyles?.style;
   if (styled === undefined) return undefined;
   const flat = { bucket: theme.colors.elements?.[classifier.kind]?.shadowing, root };
-  return objectValue<number | undefined>(styled, 'Shadowing', theme, flat, (style) => style.getShadowing());
+  return objectValue<number | undefined>(styled, flat, (style) => style.getShadowing());
 }

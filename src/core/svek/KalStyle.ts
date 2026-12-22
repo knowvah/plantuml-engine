@@ -6,7 +6,7 @@
 import type { Stereostyles } from '../abel/Stereostyles.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
 import type { StyleBuilder } from '../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../style/StyledQuery.js';
+import type { Style } from '../style/Style.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 
 /** `this.style`. @see Kal.java:93-95 */
@@ -14,9 +14,8 @@ export function getStyle(
   builder: StyleBuilder,
   stereotype: Stereotype | undefined,
   stereostyles: Stereostyles,
-): StyledQuery | undefined {
-  return styledQueryOf(
-    builder,
+): Style | undefined {
+  return builder.getMergedStyle(
     StyleQueries.CLASSDIAG_CLASS_QUALIFIED.withStereotype(stereotype).withStereostyles(stereostyles),
   );
 }

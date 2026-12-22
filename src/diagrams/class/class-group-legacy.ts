@@ -1,6 +1,6 @@
 /**
- * What a class diagram's group read off the theme before csq T11: the answer under a caller theme for a property the
- * document left at the skin's (D4, `class-group-looks.ts`), and for a hand-built group with no core entity.
+ * What a class diagram's group read off the theme before csq T11: the answer for a hand-built group with no core
+ * entity (`class-group-looks.ts`).
  *
  * Upstream: `svek/Cluster.java:352-405`, `svek/ClusterHeader.java:117-220`,
  * `svek/image/EntityImageEmptyPackage.java:94-143`.
@@ -47,7 +47,7 @@ export const PACKAGE_STROKE_WIDTH = 1.5;
 const EMPTY_PACKAGE_STROKE_WIDTH = 0.5;
 /** `FontParam.PACKAGE_STEREOTYPE` (`klimt/font/FontParam.java:70`): 14pt italic. */
 const PACKAGE_STEREOTYPE_FONT_SIZE = 14;
-/** The class engine read no cluster's floor off the theme but a port frontier's ({@link callerFrontierFloor}). */
+/** The class engine read no cluster's floor off the theme but a port frontier's ({@link frontierFloor}). */
 const LEGACY_MINIMUM_WIDTH = 0;
 const BOLD: ReadonlySet<FontStyle> = new Set([FontStyle.BOLD]);
 const ITALIC: ReadonlySet<FontStyle> = new Set([FontStyle.ITALIC]);
@@ -189,8 +189,8 @@ export function legacyEmptyPackageLooks(tags: readonly string[], theme: Theme): 
   };
 }
 
-/** The caller theme's `MinimumWidth` of a cluster, which only this frontier's title has ever read off it (csq D4). */
-export function callerFrontierFloor(ns: Namespace, theme: Theme): number {
+/** A port frontier's title floor: the cluster style's `MinimumWidth` (`Cluster.java:273-276`). */
+export function frontierFloor(ns: Namespace, theme: Theme): number {
   const legacy = resolveElementMinimumWidth(theme, ns.usymbol ?? PACKAGE_SYMBOL) ?? 0;
-  return Math.ceil(styledNumber(ns.groupStyles?.cluster, 'MinimumWidth', theme, legacy));
+  return Math.ceil(styledNumber(ns.groupStyles?.cluster, 'MinimumWidth', legacy));
 }

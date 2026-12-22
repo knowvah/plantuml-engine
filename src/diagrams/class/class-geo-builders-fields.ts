@@ -97,10 +97,10 @@ export function shadowingField(
   measured: MeasuredClassifier,
   theme: Theme,
 ): { shadowing?: number } {
-  if (isShapeLeaf(classifier)) return shapeShadowing(classifier, theme);
+  if (isShapeLeaf(classifier)) return shapeShadowing(classifier);
   // `shadow = getStyle().getShadowing()` (`EntityImageClass.java:197`): the merged class style.
   const legacy = theme.shadowing;
   const own = classifier.stateShadowing ?? objectShadowing(classifier, theme, legacy);
-  const shadowing = own ?? styledShadowing(classifier.classStyles?.style, theme, legacy);
+  const shadowing = own ?? styledShadowing(classifier.classStyles?.style, legacy);
   return shadowing !== undefined && shadowing > 0 && drawsBorderedBox(classifier, measured) ? { shadowing } : {};
 }

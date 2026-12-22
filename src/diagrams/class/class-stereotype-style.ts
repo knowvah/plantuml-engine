@@ -48,7 +48,7 @@ function labelStyleOf(builder: StyleBuilder, kind: string, stereotype: Stereotyp
   const styled = isObjectKind(kind)
     ? getObjectStyleStereotype(kind, builder, stereotype)
     : getClassStyleStereotype(builder, stereotype);
-  return styled?.style;
+  return styled;
 }
 
 const FIELD_READS: Readonly<{ [K in keyof StereotypeFontValues]-?: [PName, (v: Value) => StereotypeFontValues[K]] }> = {

@@ -1,0 +1,13 @@
+@startmindmap
+<style>
+mindmapDiagram {
+  .svc {
+    RoundCorner 4
+  }
+}
+</style>
+* root
+** left <<svc>>
+*** leaf
+** right
+@endmindmap

@@ -57,9 +57,7 @@ import type { UrlTaggedPrimitive } from './renderer-url.js';
 import { renderCreoleTable } from './renderer-note-lines.js';
 import { classifierCascadeFontColor } from './renderer-classifier-row-font-color.js';
 import { renderRowAtoms } from './renderer-classifier-rows.js';
-import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import { styledFontColor } from './class-image-fonts.js';
 import { parseDeclarationColors } from './class-declaration-extractors.js';
 import { atomsOverBack, classifierRowBack } from './class-sprite-back.js';
 import { classStyleLineThickness } from './renderer-classifier-colors.js';
@@ -79,15 +77,10 @@ function dividerLineOpts(geo: ClassifierGeo, part: DividerPart, theme: ScaledThe
   return { stroke: borderColor, strokeWidth, ...dashField };
 }
 
-/** What a caller's theme found on a block title before csq T7: its colour was a literal (D4). */
-const CALLER_BLOCK_TITLE_COLOR = '#000000';
-
 /** The colour of `titleConfig`: the box style's font under the entity's own colours (`BodyEnhanced1.java:80`). */
 function blockTitleColor(geo: ClassifierGeo, theme: ScaledTheme): string {
   const own = parseDeclarationColors(geo.color).text;
-  if (own !== undefined) return resolveColorToSvgHex(own);
-  if (!hasCallerTheme(theme)) return classifierCascadeFontColor(geo, theme, false, false);
-  return styledFontColor(geo.classStyles, false, theme, CALLER_BLOCK_TITLE_COLOR);
+  return own === undefined ? classifierCascadeFontColor(geo, theme, false, false) : resolveColorToSvgHex(own);
 }
 
 /** The classifier box's OWN divider stroke color (`class-border`'s own

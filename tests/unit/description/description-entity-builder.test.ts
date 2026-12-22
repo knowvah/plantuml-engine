@@ -174,7 +174,7 @@ describe('dsq D2: an entity-less node reads its record (groupOf)', () => {
   }
 
   function clusterLine(n: DescriptiveNode): string | null | undefined {
-    return n.entityStyle?.cluster?.style.value('LineColor').asString();
+    return n.entityStyle?.cluster?.value('LineColor').asString();
   }
 
   it("a group's record symbol picks its cluster style; a domain/requirement group reads PACKAGE's", () => {

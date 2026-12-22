@@ -8,14 +8,13 @@
 import type { Paint } from '../../core/paint.js';
 import { VisibilityModifier } from '../../core/skin/VisibilityModifier.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../core/style/StyledQuery.js';
-import type { Theme } from '../../core/theme.js';
+import type { Style } from '../../core/style/Style.js';
 import type { Classifier, Visibility } from './ast.js';
 import { styledPaint } from './class-image-style.js';
 import { diagramBuilderOf } from './class-style-builders.js';
 
 /** One merged style per visibility character. A page's classifiers share one record: they share the diagram's builder. */
-export type MemberIconStyles = Partial<Readonly<Record<Visibility, StyledQuery>>>;
+export type MemberIconStyles = Partial<Readonly<Record<Visibility, Style>>>;
 
 /** A field and a method share a signature (`VisibilityModifier.java:337-351`). */
 const MODIFIERS: Readonly<Record<Visibility, VisibilityModifier>> = {
@@ -27,9 +26,9 @@ const MODIFIERS: Readonly<Record<Visibility, VisibilityModifier>> = {
 };
 
 function memberIconStylesOf(builder: StyleBuilder): MemberIconStyles {
-  const out: Partial<Record<Visibility, StyledQuery>> = {};
+  const out: Partial<Record<Visibility, Style>> = {};
   for (const [icon, modifier] of Object.entries(MODIFIERS) as [Visibility, VisibilityModifier][]) {
-    const styled = styledQueryOf(builder, modifier.getStyleSignature());
+    const styled = builder.getMergedStyle(modifier.getStyleSignature());
     if (styled !== undefined) out[icon] = styled;
   }
   return out;
@@ -49,13 +48,11 @@ export function annotateMemberIconStyles(classifiers: readonly Classifier[]): vo
 
 /** The icon's `LineColor` and `BackGroundColor` (`MethodsOrFieldsArea.java:360-366`); `legacy` is the flat path's pair. */
 export function memberIconColors(
-  styled: StyledQuery | undefined,
-  theme: Theme | undefined,
+  styled: Style | undefined,
   legacy: { line: Paint; background: Paint },
 ): { line: Paint; background: Paint } {
-  if (theme === undefined) return legacy;
   return {
-    line: styledPaint(styled, 'LineColor', theme, legacy.line),
-    background: styledPaint(styled, 'BackGroundColor', theme, legacy.background),
+    line: styledPaint(styled, 'LineColor', legacy.line),
+    background: styledPaint(styled, 'BackGroundColor', legacy.background),
   };
 }

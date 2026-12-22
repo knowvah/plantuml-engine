@@ -113,10 +113,14 @@ interface RenderOptions {
 }
 ```
 
-- **`theme`** — a named base theme, or a partial theme object merged on top
-  of source-driven theme resolution (see [Theme resolution](#theme-and-skinparam-resolution)
-  below). Omit to use the theme from a `!theme` directive in `source`, or
-  `'default'` if none is present.
+- **`theme`** — a theme name, or a partial theme object. Both become lines
+  inserted right after `@start`, as upstream's `--theme` does, so the
+  `!theme`, `skinparam` and `<style>` lines of `source` win (see
+  [Theme resolution](#theme-and-skinparam-resolution) below). A name is trusted
+  as `source` is: `'x from <url>'`, or a name that is neither bundled nor
+  registered, makes `render()` fetch a file and run it. If your users choose the
+  name, check it against a list of your own (see
+  [Security](https://github.com/knowvah/plantuml-engine#security)).
 - **`measurer`** — override the text measurer for this render. See
   [The measurer seam](#the-measurer-seam).
 - **`maxWidth`** — optional layout width constraint (diagram-type dependent).
@@ -134,7 +138,13 @@ interface RenderOptions {
 - **`onWarning`** — called once per recoverable degradation this render hit:
   a sprite `$name` redefinition or an unresolved jar-bundle sprite
   (`core/sprite-commands.ts`), or a YAML `KEY_AND_FOLDED_STYLE` (`>`) value
-  this port doesn't implement and drops to an empty string. Free when
+  this port doesn't implement and drops to an empty string. Also called for a
+  `theme` that is neither a name nor an object, for a name that cannot be
+  written on a `!theme` line, for each part of a `theme` object that is left out
+  (a value that could break out of its line, a field or an element that does not
+  exist, a value of the wrong type) and for a colour PlantUML does not know. Not
+  called for a theme that cannot be loaded: the diagram then is an error page. A message names the field, never its
+  value. Free when
   omitted — no warning collection happens, and nothing is ever written to
   `console.*` on this channel.
 - **`sprites`** — extra `<$name>` sprite names to prefetch that a source
@@ -242,10 +252,23 @@ function prepareIncludeStore(
 
 `render()`, `renderPages()`, and `renderAll()` call `prepareIncludeStore()`
 internally before parsing, walking the `!include`/`!includesub`/`!theme`
-targets in `source` transitively (a bundle's own `!include <bundle/thing>` lines
+targets in `source`, and the `!theme` of `options.theme`, transitively (a bundle's own `!include <bundle/thing>` lines
 are followed too) and filling an `IncludeStore` the synchronous interpreter reads from — never
 splicing fetched text back into `source` itself, so conditionals around an
 `!include` still see it as one line.
+
+When you call it yourself before `renderSync()`, give it the options that hold
+the `theme`, so that a theme which is not bundled is fetched too, and pass on
+the store it returns:
+
+```ts
+const options: RenderOptions = { theme, fetcher };
+const includeStore = await prepareIncludeStore(source, options);
+const svg = renderSync(source, { ...options, includeStore });
+```
+
+`IncludeWarmupOptions` does not declare `theme`, so TypeScript refuses it in an
+object literal: pass a variable, as here.
 
 ### Where a target is looked up
 
@@ -459,20 +482,22 @@ stores (e.g. a sprite store and an emoji store) into one, first-match-wins.
 
 ## Theme and skinparam resolution
 
-Four stages combine to produce the final `Theme` used for a render, each
-layered on the previous:
+Styling is applied in the order it is declared, and the later declaration
+wins:
 
-1. **Named base theme** — `options.theme` (if a string) overrides a `!theme`
-   directive found in `source`; otherwise the base is `'default'`.
-2. **`skinparam` directives** from `source` are applied on top of the base
-   theme.
-3. **`<style>` blocks** from `source` are applied on top of that — both
-   top-level bare declarations and element-scoped selectors (e.g.
-   `class { BackgroundColor red }`).
-4. **Caller `Partial<Theme>`** — if `options.theme` is an object rather than
-   a string, it is deep-merged on top of everything above and wins on every
-   conflicting field.
+1. **The default skin.**
+2. **`options.theme`**, as lines right after `@start`. A name is
+   `!theme <name>`, except `'default'` (no line), `'dark'`
+   (`skinparam mode dark`) and `'monochrome'` (`skinparam monochrome true`).
+   An object is the `skinparam` and `<style>` lines that mean the same as its
+   fields.
+3. **The source's own** `!theme`, `skinparam` and `<style>` lines, in the
+   order they are written.
 
-This means a caller-supplied theme object always wins, but named/string
-themes only set the starting point — source-level `skinparam`/`<style>`
-directives still apply on top of a named theme.
+So the source always wins over the caller. The exceptions are the few fields
+that no PlantUML line can express, such as `sequence.participantGap`: they are
+applied last.
+
+The [README](https://github.com/knowvah/plantuml-engine#the-theme-option)
+lists which values an object takes, the TypeScript casts, and what a theme
+does to a YAML header, an empty block and a nested `{{ }}` diagram.

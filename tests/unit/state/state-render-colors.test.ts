@@ -14,10 +14,6 @@ import {
   resolveStateFillBucketed,
   resolveStateFontColor,
   resolveStateFontSize,
-  resolveStateArrowLineColor,
-  resolveStateArrowHeadColor,
-  resolveActivityBarForkColor,
-  resolveActivityBarJoinColor,
   resolveStateBoxRadius,
 } from '../../../src/diagrams/state/state-render-colors.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
@@ -170,64 +166,6 @@ describe('resolveStateFontSize', () => {
   });
 });
 
-// mission G4 S16: <style> stateDiagram { arrow { LineColor HeadColor } } }
-// -- jar-verified nanozi-96-foda024: path stroke="#0000FF" (LineColor),
-// polygon fill="#FF0000" stroke="#FF0000" (HeadColor).
-describe('resolveStateArrowLineColor', () => {
-  it('falls back to the given default when no cascade override is set', () => {
-    expect(resolveStateArrowLineColor(defaultTheme, '#181818')).toBe('#181818');
-  });
-
-  it('resolves the statediagram.arrow LineColor cascade override', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateArrowLineColor: 'blue' } },
-    });
-    expect(resolveStateArrowLineColor(theme, '#181818')).toBe('#0000FF');
-  });
-});
-
-describe('resolveStateArrowHeadColor', () => {
-  it('falls back to the given default when no cascade override is set', () => {
-    expect(resolveStateArrowHeadColor(defaultTheme, '#181818')).toBe('#181818');
-  });
-
-  it('resolves the statediagram.arrow HeadColor cascade override', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateArrowHeadColor: 'red' } },
-    });
-    expect(resolveStateArrowHeadColor(theme, '#181818')).toBe('#FF0000');
-  });
-});
-
-// mission G4 S16: <style> activityBar { .fork {...} .join {...} } } --
-// jar-verified koguvo-74-kubo455: fork bar fill="#008000", join bar
-// fill="#FFA500".
-describe('resolveActivityBarForkColor', () => {
-  it('returns undefined when no cascade override is set', () => {
-    expect(resolveActivityBarForkColor(defaultTheme)).toBeUndefined();
-  });
-
-  it('resolves the activitybar..fork BackGroundColor cascade override', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { activityBarForkColor: 'green' } },
-    });
-    expect(resolveActivityBarForkColor(theme)).toBe('#008000');
-  });
-});
-
-describe('resolveActivityBarJoinColor', () => {
-  it('returns undefined when no cascade override is set', () => {
-    expect(resolveActivityBarJoinColor(defaultTheme)).toBeUndefined();
-  });
-
-  it('resolves the activitybar..join BackGroundColor cascade override', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { activityBarJoinColor: 'orange' } },
-    });
-    expect(resolveActivityBarJoinColor(theme)).toBe('#FFA500');
-  });
-});
-
 // mission G6 T4: `theme.colors.elements['state'].border`/`.font` -- the SAME
 // generic ELEMENT_BUCKET_SNAMES bucket `resolveStateFillBucketed` already
 // reuses for `.background`, now also consulted by `resolveStateBorder`/
@@ -279,32 +217,6 @@ describe('resolveStateFontColor — state-element bucket tier (mission G6 T4)', 
       colors: { elements: { state: { font: { color1: '#FF0000', color2: '#FFFF00', policy: '/' } } } },
     });
     expect(resolveStateFontColor({}, theme, '#000000')).toBe('#000000');
-  });
-});
-
-// mission G6 T4: jar's own arrowhead default, absent an explicit HeadColor
-// cascade, is the transition's OWN LineColor -- jar-verified against
-// `decede-10-buvu414` (bare `stateDiagram { LineColor green }`, no nested
-// `arrow { HeadColor ... } }`, still tints the arrowhead polygon green) and
-// a targeted probe (`stateDiagram { arrow { LineColor blue } } }` alone ->
-// polygon fill/stroke `#0000FF`).
-describe('resolveStateArrowHeadColor — falls back to stateArrowLineColor (mission G6 T4)', () => {
-  it('falls back to the stateArrowLineColor cascade when HeadColor is unset but LineColor is set', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateArrowLineColor: 'green' } },
-    });
-    expect(resolveStateArrowHeadColor(theme, '#181818')).toBe('#008000');
-  });
-
-  it('an explicit HeadColor cascade still wins over stateArrowLineColor', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateArrowHeadColor: 'red', stateArrowLineColor: 'green' } },
-    });
-    expect(resolveStateArrowHeadColor(theme, '#181818')).toBe('#FF0000');
-  });
-
-  it('falls back to the given default when neither HeadColor nor LineColor cascade is set', () => {
-    expect(resolveStateArrowHeadColor(defaultTheme, '#181818')).toBe('#181818');
   });
 });
 

@@ -110,7 +110,7 @@ describe('state leaves', () => {
   });
 });
 
-describe('a caller`s minimumWidth on a leaf (csq D4)', () => {
+describe('a caller`s minimumWidth on a leaf is its style`s MinimumWidth (#312)', () => {
   const theme = (minimumWidth?: number): RenderOptions => {
     const bucket = minimumWidth === undefined ? {} : { minimumWidth };
     const elements = { usecase: bucket, actor: bucket, circle: bucket, component: bucket };
@@ -119,18 +119,23 @@ describe('a caller`s minimumWidth on a leaf (csq D4)', () => {
   const viewBox = (source: string, options: RenderOptions): string | undefined =>
     / viewBox="([^"]*)"/.exec(renderSource(source, options))?.[1];
 
-  it.each(['usecase U', 'actor U', '() U'])('%s ignores it, as it did', (leaf) => {
+  // The jar's boxes with `<name> { MinimumWidth 200 }` written; an actor's is 211 wide there (#405).
+  it.each([
+    ['usecase U', '0 0 174 70'],
+    ['actor U', '0 0 284 92'],
+    ['() U', '0 0 213 75'],
+  ])('%s is widened by it', (leaf, box) => {
     const source = uml('allow_mixing', 'class A', leaf);
-    expect(viewBox(source, theme(200))).toBe(viewBox(source, theme()));
+    expect(viewBox(source, theme(200))).toBe(box);
   });
 
-  it('a component honours it, as it did', () => {
+  it('a component honours it', () => {
     const svg = renderSource(uml('allow_mixing', 'class A', 'component U'), theme(200));
     expect(Number(attrs(entity(svg, 'U'), 'rect', 'width')[0])).toBeGreaterThanOrEqual(200);
   });
 });
 
-describe('a state leaf under a caller that replaced `colors.elements` (csq D4)', () => {
+describe('a state leaf under a caller theme with an empty `colors.elements`', () => {
   it('keeps the corner the document gives it', () => {
     const source = uml('allow_mixing', ...style('.s { RoundCorner 12 }'), 'class A', 'state St <<s>>');
     const corner = (options: RenderOptions): string | undefined =>

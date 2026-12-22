@@ -87,7 +87,7 @@ function circledCharacterFontSize(theme: ScaledTheme): number | undefined {
 
 /**
  * The circled character's three colours: the stereotype's own `(C,#colour)` for the fill, else the `SPOT_*` style by leaf
- * type (`EntityImageClassHeader.java:184-194`). The flat expressions stay as D4's caller tier.
+ * type (`EntityImageClassHeader.java:184-194`). The flat expressions answer for a hand-built geometry.
  */
 function spotPaints(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint; border: Paint; glyph: string } {
   const styled = geo.classStyles?.styleSpot;
@@ -97,11 +97,11 @@ function spotPaints(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint; bord
   const fill = resolveBadgeFill(geo.kind, geo.badgeColor, spot?.background, g.spotCascadeBackground);
   const border = resolveBadgeBorder(theme.colors.border, spot?.border, g.spotCascadeBorder);
   const glyph = resolveBadgeGlyphColor(spot?.font, g.spotCascadeFont);
-  const drawnFill = geo.badgeColor !== undefined ? fill : styledPaint(styled, 'BackGroundColor', theme, fill);
-  const drawnGlyph = noGradient(styledPaint(styled, 'FontColor', theme, glyph));
+  const drawnFill = geo.badgeColor !== undefined ? fill : styledPaint(styled, 'BackGroundColor', fill);
+  const drawnGlyph = noGradient(styledPaint(styled, 'FontColor', glyph));
   return {
     fill: drawnFill,
-    border: styledPaint(styled, 'LineColor', theme, border),
+    border: styledPaint(styled, 'LineColor', border),
     // `fontColor.getAppropriateColor(spotBackColor)` (`CircledCharacter.java:62`).
     glyph: resolveBackgroundRelativeColor(drawnGlyph, noGradient(drawnFill)) ?? drawnGlyph,
   };
@@ -234,16 +234,15 @@ export function renderBadgeSpriteImage(
  * (`renderRowText`'s own doc comment); `font-style="italic"` always
  * (`FontParam.CLASS_STEREOTYPE`'s own default face, `FontParam.java:59`).
  *
- * T11 (cdd3, Q-4): a `<style> class { generic { BackgroundColor/LineColor
- * } } }` override -- or a bare `class { BackgroundColor }` (no nested
- * `generic` block, subset-match) -- wins via `theme.colors.graph
- * .genericCascadeBackground`/`genericCascadeBorder`
- * (`style-caller-class-fields.ts`). `skinparam classBackgroundColor`
- * (no `<style>` block at all) wins at the NEXT tier, via the
- * `classBackgroundExplicit` marker (`theme-graph-colors-c.ts`'s own doc
- * comment for why a marker, not a plain `??`, is needed). jar-verified
- * `camuna-58-veca254`/`nafiki-56-jixu680` (fill) and `gen-c.puml`
- * (skinparam tier, cdd2-T13 probe c).
+ * T11 (cdd3, Q-4): a `<style> class { generic { BackgroundColor/LineColor } }
+ * }` override -- or a bare `class { BackgroundColor }` (no nested `generic`
+ * block, subset-match) -- wins via `theme.colors.graph
+ * .genericCascadeBackground`/`genericCascadeBorder` (a hand-built geometry's).
+ * `skinparam classBackgroundColor` (no `<style>` block at all) wins at the NEXT
+ * tier, via the `classBackgroundExplicit` marker (`theme-graph-colors-c.ts`'s
+ * own doc comment for why a marker, not a plain `??`, is needed). jar-verified
+ * `camuna-58-veca254`/`nafiki-56-jixu680` (fill) and `gen-c.puml` (skinparam
+ * tier, cdd2-T13 probe c).
  */
 const GENERIC_TAG_BACKGROUND = '#FFFFFF';
 
@@ -256,8 +255,8 @@ function genericTagPaint(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint;
   const stroke =
     elementGradient(theme, CLASS_GENERIC_BUCKET, 'border') ?? g.genericCascadeBorder ?? theme.colors.border;
   return {
-    fill: styledPaint(styled, 'BackGroundColor', theme, fill),
-    stroke: styledPaint(styled, 'LineColor', theme, stroke),
+    fill: styledPaint(styled, 'BackGroundColor', fill),
+    stroke: styledPaint(styled, 'LineColor', stroke),
   };
 }
 

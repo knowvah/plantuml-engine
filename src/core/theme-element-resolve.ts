@@ -20,6 +20,9 @@ import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
  */
 export const ANY_ELEMENT_BUCKET = '*';
 
+/** A `()` lollipop's circle, `<diagram> { circle }`. @see svek/image/EntityImageLollipopInterface.java:69-70 */
+export const LOLLIPOP_BUCKET = 'circle.lollipop';
+
 /**
  * The gradient `bucket` holds for `role`, else `undefined`: the merged style of the element's signature
  * (`style-element-scope.ts`) where a flat tier that reader falls through to has only a `string` type and cannot hold one.

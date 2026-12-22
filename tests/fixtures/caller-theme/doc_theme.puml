@@ -1,0 +1,8 @@
+@startuml
+!theme cerulean
+class A {
+  +m()
+}
+class B
+A --> B : uses
+@enduml

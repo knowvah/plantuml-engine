@@ -7,9 +7,9 @@
  * - the deleted files do not exist and nothing imports them;
  * - only the listed class modules call the theme's style helpers (`theme-element-resolve.ts`, `usymbol-text-font.ts`,
  *   `arrow-label-font.ts`), read an `elements[...]` bucket, a `*ByStereo` map, a `*Cascade*` field or `classTagCascade`:
- *   the caller tier of `RenderOptions.theme` (D4), a hand-built AST with no core entity (D2), notes (#304) and ELK (#305).
- *   The list may only shrink. A flat theme colour (`graph.classBackground`, `graph.arrowThickness`, `colors.border`) is NOT
- *   detected: unlisted modules read those as the caller tier's last fallback;
+ *   a hand-built AST with no core entity (D2), notes (#304) and ELK (#305). The list may only shrink. A flat
+ *   theme colour (`graph.classBackground`, `graph.arrowThickness`, `colors.border`) is not detected: unlisted modules
+ *   read those as that AST's last fallback;
  * - no class module builds its own `StyleQuery` (D3).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ const THEME_READ = new RegExp(
     String.raw`\b(?:resolveElement(?:Paint|FontSize|Shadowing|LineThickness|MinimumWidth|MaximumWidth|RoundCorner)`,
     String.raw`|stereotype(?:Paint|FontColor|LineThickness|RoundCorner|TextFont)|resolveClusterTitleAlignment`,
     String.raw`|elementGradient|textFont|resolveArrowLabelFont|resolveCardinalityFont(?:Color)?|\w+ByStereo)\b`,
-    // A property read, not a local name: the caller-tier modules' own `classifierCascadeFontColor` is a function.
+    // A property read, not a local name: the fallback modules' own `classifierCascadeFontColor` is a function.
     String.raw`|(?<=\.)\w*Cascade\w*`,
     String.raw`|\belements\??\.(?:\[|[A-Za-z_$])|\belements\[`,
   ].join(''),
@@ -51,7 +51,7 @@ const THEME_READ = new RegExp(
 /** A query put together in place, instead of asked of the core function named after the upstream method. */
 const OWN_QUERY = /\bStyleQueries\.\w+|\bStyleQuery\.\w+|\bnew StyleQuery\b/g;
 
-const CALLER = 'the D4 caller tier, and a hand-built AST with no core entity (D2)';
+const HAND_BUILT = 'a hand-built AST with no core entity (D2)';
 const NOTE = 'notes: #304';
 const ELK = 'ELK: #305';
 
@@ -63,33 +63,33 @@ const ELK = 'ELK: #305';
 // module grows a new cascade.
 export const THEME_READERS: Readonly<Record<string, string>> = {
   // Class boxes.
-  'class-layout-fonts.ts': `class name, member and stereotype fonts: ${CALLER}`,
-  'class-layout-helpers.ts': `class wrap and minimum widths: ${CALLER}`,
-  'class-tag-legacy.ts': `a caller's classTagCascade: ${CALLER}`,
-  'class-visibility-icon.ts': `member icons: ${CALLER}`,
-  'renderer-classifier-badge-tag.ts': `spot and generic box: ${CALLER}`,
-  'renderer-classifier-box.ts': `class corner: ${CALLER}`,
-  'renderer-classifier-colors.ts': `class, object, map and json paints: ${CALLER}`,
-  'renderer-classifier-header-split.ts': `class header background: ${CALLER}`,
-  'renderer-classifier-row-font-color.ts': `class and object text colours: ${CALLER}`,
+  'class-layout-fonts.ts': `class name, member and stereotype fonts: ${HAND_BUILT}`,
+  'class-layout-helpers.ts': `class wrap and minimum widths: ${HAND_BUILT}`,
+  'class-tag-legacy.ts': `classTagCascade: ${HAND_BUILT}`,
+  'class-visibility-icon.ts': `member icons: ${HAND_BUILT}`,
+  'renderer-classifier-badge-tag.ts': `spot and generic box: ${HAND_BUILT}`,
+  'renderer-classifier-box.ts': `class corner: ${HAND_BUILT}`,
+  'renderer-classifier-colors.ts': `class, object, map and json paints: ${HAND_BUILT}`,
+  'renderer-classifier-header-split.ts': `class header background: ${HAND_BUILT}`,
+  'renderer-classifier-row-font-color.ts': `class and object text colours: ${HAND_BUILT}`,
   'renderer-classifier-rows.ts': 'a member row with no measured font: a hand-built geometry (D2)',
-  'renderer-classifier-scoped-colors.ts': `class and object backgrounds: ${CALLER}`,
+  'renderer-classifier-scoped-colors.ts': `class and object backgrounds: ${HAND_BUILT}`,
   // Objects, maps and json.
-  'class-object-header-split.ts': `object corner and header background: ${CALLER}`,
+  'class-object-header-split.ts': `object corner and header background: ${HAND_BUILT}`,
   'class-object-map-header.ts': 'object stereotype font: a hand-built AST (D2)',
-  'class-object-map-sizing.ts': `object widths and shadow: ${CALLER}`,
-  'object-kind-style.ts': `object fonts: ${CALLER}`,
+  'class-object-map-sizing.ts': `object widths and shadow: ${HAND_BUILT}`,
+  'object-kind-style.ts': `object fonts: ${HAND_BUILT}`,
   'renderer-classifier-dash.ts': 'object dash: a hand-built AST (D2)',
   // The other leaves.
-  'class-description-legacy.ts': `description leaves: ${CALLER}`,
+  'class-description-legacy.ts': `description leaves: ${HAND_BUILT}`,
   'class-description-looks.ts': "the description leaf sizer's box floor, as description's own (#324)",
-  'class-port-style.ts': `port font: ${CALLER}`,
-  'renderer-entity-port.ts': `port paints: ${CALLER}`,
+  'class-port-style.ts': `port font: ${HAND_BUILT}`,
+  'renderer-entity-port.ts': `port paints: ${HAND_BUILT}`,
   // Groups and links.
-  'class-group-legacy.ts': `packages: ${CALLER}`,
-  'class-package-style.ts': `package titles and stereotypes: ${CALLER}`,
-  'class-link-legacy.ts': `links, quantifiers and qualifiers: ${CALLER}`,
-  'class-link-looks.ts': `constraint font: ${CALLER}`,
+  'class-group-legacy.ts': `packages: ${HAND_BUILT}`,
+  'class-package-style.ts': `package titles and stereotypes: ${HAND_BUILT}`,
+  'class-link-legacy.ts': `links, quantifiers and qualifiers: ${HAND_BUILT}`,
+  'class-link-looks.ts': `constraint font: ${HAND_BUILT}`,
   // Other issues' elements.
   'class-elk-adapter.ts': ELK,
   'class-elk-text.ts': ELK,

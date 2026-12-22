@@ -9,6 +9,7 @@ import type { DiagramType } from '../../../src/core/block-extractor.js';
 import { buildTheme } from '../../../src/core/build-theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { preprocess, type PreprocessorResult } from '../../../src/core/preprocessor.js';
+import { configLinesOf } from '../../../src/core/theme-config.js';
 import {
   ELEMENT_SIGNATURES,
   elementScopeColors,
@@ -190,18 +191,6 @@ describe('elementScopeColors: D3, D3a', () => {
     expect(scope('skinparam mode dark', 'activity', {})['activity']).toEqual(expected);
   });
 
-  it('a caller-named theme: an untouched default keeps that theme (D3, as `documentBackColor`)', () => {
-    const colors = elementScopeColors(
-      source(style('database { FontSize 12 }')),
-      'activity',
-      {
-        activity: { font: '#FFFFFF' },
-      },
-      { callerNamedTheme: true },
-    );
-    expect(colors['activity']).toBeUndefined();
-  });
-
   it('a conditional colour is left to the flat path: `HColorScheme` answers per drawn element (HColorScheme.java:52-63)', () => {
     expect(scope(style('root { FontColor #?black:white }'), 'class')['note']).toBeUndefined();
     expect(scope(style('root { BackgroundColor #?black:white }'), 'description')['component']).toBeUndefined();
@@ -355,11 +344,17 @@ describe('buildTheme merges the scope (D2)', () => {
     expect(theme.colors.elements?.['component']).toMatchObject({ fontSize: 20, background: AAA });
   });
 
-  it('a caller `Partial<Theme>` still beats it (Stage 4)', () => {
-    const pre = source(style(`element { BackgroundColor ${AAA} }`));
-    const caller = { colors: { ...defaultTheme.colors, elements: { component: { background: BBB } } } };
-    const theme = buildTheme(pre, { theme: caller }, 'description').theme;
-    expect(theme.colors.elements?.['component']?.background).toBe(BBB);
+  it('beats a caller `Partial<Theme>`, whose lines come first (#312)', () => {
+    const css = style(`component { BackgroundColor ${AAA} }`);
+    const theme = { colors: { ...defaultTheme.colors, elements: { component: { background: BBB } } } };
+    const under = (body: string) =>
+      buildTheme(
+        preprocess(['@startuml', ...configLinesOf(theme), `${body}\n[A]\n@enduml`].join('\n')),
+        { theme },
+        'description',
+      ).theme.colors.elements?.['component']?.background;
+    expect(under(css)).toBe(AAA);
+    expect(under('')).toBe(BBB);
   });
 
   it('a `<style>` the parser rejects keeps even a foreign prefix flat: no signature applies (D6, D6a)', () => {

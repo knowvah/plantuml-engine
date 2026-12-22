@@ -13,6 +13,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildTheme } from '../../../src/core/build-theme.js';
 import { preprocess } from '../../../src/core/preprocessor.js';
+import { configLinesOf } from '../../../src/core/theme-config.js';
 
 const handwrittenOf = (body: string): boolean | undefined =>
   buildTheme(preprocess(`@startuml\n${body}\nAlice -> Bob: hi\n@enduml`), undefined, 'sequence').theme.handwritten;
@@ -68,8 +69,14 @@ describe('buildTheme honours !option handwritten (TitledDiagram.java:115-118)', 
     expect(handwrittenOf('!theme sketchy')).toBe(true);
   });
 
-  it('a caller Partial<Theme> still wins (Stage 4)', () => {
-    const pre = preprocess('@startuml\n!option handwritten true\nAlice -> Bob\n@enduml');
-    expect(buildTheme(pre, { theme: { handwritten: false } }, 'sequence').theme.handwritten).toBe(false);
+  it('a caller`s handwritten is an option line before the document`s, which wins (#312)', () => {
+    const under = (line: string, handwritten: boolean) => {
+      const theme = { handwritten };
+      const pre = preprocess(['@startuml', ...configLinesOf(theme), `${line}\nAlice -> Bob\n@enduml`].join('\n'));
+      return buildTheme(pre, { theme }, 'sequence').theme.handwritten;
+    };
+    expect(under('!option handwritten true', false)).toBe(true);
+    expect(under("' none", true)).toBe(true);
+    expect(under("' none", false)).not.toBe(true);
   });
 });

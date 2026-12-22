@@ -1,0 +1,63 @@
+<style>
+root {
+FontColor #1A2B3C
+LineColor #AA3300
+}
+activityDiagram {
+activity {
+BackGroundColor #E0F7FA
+}
+}
+</style>
+skinparam defaultFontSize 15
+skinparam linetype ortho
+skinparam nodesep 44
+skinparam backgroundColor #FFFDF0
+skinparam noteBackgroundColor #FFE0B2
+skinparam packageBorderColor #446688
+skinparam arrowThickness 2
+skinparam arrowFontColor #663399
+skinparam classBackgroundColor #DDEEFF
+skinparam classBorderColor #223344
+skinparam classBorderThickness 2
+skinparam classAttributeFontSize 11
+skinparam classFontStyle bold
+skinparam activityBackgroundColor #F1F8E9
+skinparam activityBorderColor #33691E
+skinparam activityBarColor #BF360C
+skinparam activityStartColor #01579B
+<style>
+arrow {
+LineColor #0055AA
+HeadColor #00AA55
+}
+stateDiagram {
+arrow {
+LineColor #117733
+}
+state {
+LineThickness 3
+}
+}
+classDiagram {
+class {
+header {
+BackGroundColor #BBCCDD
+}
+}
+}
+jsonDiagram, yamlDiagram {
+node {
+BackGroundColor #EDE7F6
+header {
+FontStyle bold
+}
+}
+arrow {
+LineColor #4A148C
+}
+}
+</style>
+skinparam classBackgroundColor<<foo>> #FFCCCC
+skinparam classBackgroundColor<<bar>> #CCFFCC
+skinparam stateBorderColor<<foo>> #990099

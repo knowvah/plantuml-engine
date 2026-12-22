@@ -1,0 +1,20 @@
+{
+  "class": ["sketchy", "dark", "monochrome", "partial"],
+  "object": ["sketchy", "dark", "monochrome", "partial"],
+  "description": ["sketchy", "dark", "monochrome", "partial"],
+  "state": ["sketchy", "dark", "monochrome", "partial"],
+  "activity": ["sketchy", "dark", "monochrome", "partial"],
+  "sequence": ["sketchy", "dark", "monochrome", "partial"],
+  "mindmap": ["sketchy", "dark", "monochrome", "partial"],
+  "json": ["sketchy", "dark", "monochrome", "partial"],
+  "gantt": ["sketchy", "dark", "monochrome", "partial"],
+  "timing": ["sketchy", "dark", "monochrome", "partial"],
+  "d4_probe": ["dark", "partial"],
+  "doc_theme": ["dark", "partial"],
+  "doc_skinparam": ["dark", "partial"],
+  "doc_style": ["dark", "partial"],
+  "yaml_header": ["dark"],
+  "empty_block": ["dark"],
+  "nwdiag": ["cerulean"],
+  "nested": ["dark", "partial"]
+}

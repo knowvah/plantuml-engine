@@ -1,7 +1,7 @@
 /**
  * The theme's tiers for a class diagram's package: what a cluster (`Cluster#drawU`) and a collapsed-empty package leaf
- * (`EntityImageEmptyPackage`) read before csq T11. `class-group-legacy.ts` asks them for the caller tier and hand-built
- * groups (D4), and the ELK adapter still draws with them (#305).
+ * (`EntityImageEmptyPackage`) read before csq T11. `class-group-legacy.ts` asks them for a hand-built
+ * group (csq D2), and the ELK adapter still draws with them (#305).
  *
  * A skinparam key carrying `<<label>>` is re-signed with that label at +1000 priority (`FromSkinparamToStyle.java:
  * 292-302,396-408`, `StyleLoader.java:178-186`), so a stereotype-qualified value outranks the plain one whenever the

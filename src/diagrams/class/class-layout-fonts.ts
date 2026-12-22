@@ -29,7 +29,7 @@ import { styledStereoFace, type StereotypeFontValues } from './class-stereotype-
  *
  * cdd-B7FU-R3: widened `styleValue` -> `classCascadeValue`/`styleValue` (a
  * bare, ancestor-only `<style> class { FontStyle } }`/`header { FontStyle }
- * }` cascade value, `style-caller-class-fields.ts`)
+ * }` cascade value; only a hand-built theme sets it)
  * -- ranked BELOW the `.tagname` tag cascade (a MORE specific selector) and
  * ABOVE the flat skinparam value, matching every other property's existing
  * precedence in this file (`classCascadeHeaderFontSize`'s own doc comment).
@@ -131,15 +131,14 @@ function headerFontSizeByStereo(theme: Theme, stereotypeLabels: readonly string[
 /**
  * A2s F-D mechanism A9: `<style> classDiagram { class { header { FontSize }
  * } }` -- `EntityImageClassHeader`'s styleHeader signature is
- * `element.classDiagram.class.header` (EntityImageClassHeader.java:80-82,
- * name TextBlock at :100), a MORE specific selector than the bare class
- * bucket, so it wins over `skinparam classFontSize` (which
- * FromSkinparamToStyle maps to the same header bucket; Stage-3 <style>
- * application order also puts it on top). Read from the
- * `classCascadeHeaderFontSize` cascade field (populated by
- * `style-caller-class-fields.ts` — A2s A9); the
- * element bucket stays as a secondary source for skin files. Jar evidence:
- * momaku-69-duxe918 `o1` header at 20pt (delta = w('o1'@20) - w('o1'@14) =
+ * `element.classDiagram.class.header` (EntityImageClassHeader.java:80-82, name
+ * TextBlock at :100), a MORE specific selector than the bare class bucket, so
+ * it wins over `skinparam classFontSize` (which FromSkinparamToStyle maps to
+ * the same header bucket; Stage-3 <style> application order also puts it on
+ * top). Read from the `classCascadeHeaderFontSize` cascade field (A2s A9),
+ * which only a hand-built theme sets; the element bucket stays as a secondary
+ * source for skin files. Jar evidence: momaku-69-duxe918 `o1` header at 20pt
+ * (delta = w('o1'@20) - w('o1'@14) =
  * 6.675px exact). The stereotype-qualified tier leads: upstream gives it
  * +1000 priority over every unstereotyped value at the same signature
  * ({@link headerFontSizeByStereo}), mirroring where

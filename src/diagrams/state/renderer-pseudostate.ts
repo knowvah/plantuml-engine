@@ -92,12 +92,8 @@ export function renderFinal(node: StateNodeGeo, _theme: Theme): string {
 
 /** `EntityImageSynchroBar.java`: a plain filled bar, NO stroke (`stroke:
  *  none`), NOT wrapped in a `<g>` (mission G4 S1's own `wrapClassFor`
- *  dispatch already omits the wrap for this kind). mission G4 S16: `<style>
- *  activityBar { .fork {...} .join {...} } }` -- see `state-render-colors
- *  .ts#resolveActivityBarForkColor`'s own doc comment. The cascade default
- *  is looked up ONLY for `kind:'fork'`/`'join'` -- `syncBar` (a different
- *  upstream construct, no corpus evidence of a matching selector) keeps
- *  its pre-S16 `SYNCHRO_BAR_COLOR` default unconditionally. */
+ *  dispatch already omits the wrap for this kind). A geometry with no style
+ *  (a hand-built one) keeps the `SYNCHRO_BAR_COLOR` default. */
 export function renderForkJoin(node: StateNodeGeo, _theme: Theme): string {
   // ssq T6: `EntityImageSynchroBar.java:77-87` -- `BackGroundColor` of `ACTIVITYDIAG_ACTIVITYBAR` with the entity's
   // stereotype (so `.fork`/`.join` and `skinparam ActivityBarColor<<fork>>` reach it), no entity colour.

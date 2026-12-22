@@ -3,10 +3,10 @@ import {
   collectElementStyleBuckets,
   resolveStyleCascade,
   cleanStereotypeToken,
-  collectStyleTagNames,
   computeNoteStyleTagCascade,
   computeShowStereotypeByTag,
 } from '../../../src/core/style-map-element.js';
+import { collectStyleTagNames } from '../../../src/core/style-map-tag-cascade.js';
 import { applyStyleMap } from '../../../src/core/style-map-theme.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { StyleMap } from '../../../src/core/skinparam.js';

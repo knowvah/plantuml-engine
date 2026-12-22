@@ -5,10 +5,10 @@
  */
 import type { SName } from '../../style/SName.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
+import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 
 /** `getStyle()`; `styleName` is `getStyleName()`. */
-export function getStyle(builder: StyleBuilder, styleName: SName): StyledQuery | undefined {
-  return styledQueryOf(builder, StyleQueries.STATE.add(styleName));
+export function getStyle(builder: StyleBuilder, styleName: SName): Style | undefined {
+  return builder.getMergedStyle(StyleQueries.STATE.add(styleName));
 }

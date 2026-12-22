@@ -76,7 +76,7 @@ const DEFAULT_STEREOTYPE_FONT_COLOR = '#000000';
 /** G3/O4: the object/map/json branch of {@link classifierCascadeFontColor}: the leaf's own merged style, whose
  *  signature has no `class` token (`EntityImageObject`/`Map`/`Json#getStyleQuery`), so a class-only `.tagname` rule
  *  never applies; for the NAME row only, the merged header style over it (`getStyleHeader()`). The theme's
- *  `elements[kind]` bucket and its root default answer for a caller theme and a hand-built geometry
+ *  `elements[kind]` bucket and its root default answer for a hand-built geometry
  *  (`class-object-value.ts#objectValue`). */
 function objectFamilyCascadeFontColor(
   geo: ClassifierGeo,
@@ -85,13 +85,13 @@ function objectFamilyCascadeFontColor(
   isStereoLabelRow: boolean,
 ): string {
   const nameRow = isHeader && !isStereoLabelRow;
-  const body = objectFontColor(geo.objectStyles?.style, theme, {
+  const body = objectFontColor(geo.objectStyles?.style, {
     bucket: resolveElementFont(theme, geo.kind),
     root: objectDefaultFontColor(theme),
   });
   if (!nameRow) return body;
   const flat = { bucket: resolveElementHeaderFont(theme, geo.kind), root: body };
-  return objectFontColor(geo.objectStyles?.styleHeader, theme, flat);
+  return objectFontColor(geo.objectStyles?.styleHeader, flat);
 }
 
 /**
@@ -164,10 +164,10 @@ export function classifierCascadeFontColor(
   if (ofObject)
     return relativeFontColor(geo, theme, objectFamilyCascadeFontColor(geo, theme, isHeader, isStereoLabelRow), false);
   const fallback = styledRelativeFontColor(geo, theme, isHeader) ?? legacyClassFontColor(geo, theme, isHeader);
-  return styledFontColor(geo.classStyles, isHeader, theme, fallback);
+  return styledFontColor(geo.classStyles, isHeader, fallback);
 }
 
-/** What the caller tier answers for a class's name or member row (csq D4). */
+/** A class's name or member row colour off the theme: a hand-built geometry's. */
 function legacyClassFontColor(geo: ClassifierGeo, theme: Theme, isHeader: boolean): string {
   return (
     classCascadeFontColorTiers(geo, theme, isHeader, false) ??
@@ -210,7 +210,7 @@ function resolveRelativeFontColor(geo: ClassifierGeo, theme: Theme): string | un
 /** The merged style's `FontColor` where it depends on the fill the text lands on; `undefined` for any other colour. */
 function styledRelativeFontColor(geo: ClassifierGeo, theme: Theme, isHeader: boolean): string | undefined {
   const own = isHeader ? geo.classStyles?.styleName : geo.classStyles?.style;
-  const raw = relativePaint(own?.style, 'FontColor');
+  const raw = relativePaint(own, 'FontColor');
   return raw === undefined ? undefined : relativeFontColor(geo, theme, raw, isHeader);
 }
 

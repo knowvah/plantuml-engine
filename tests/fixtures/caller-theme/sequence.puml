@@ -1,0 +1,11 @@
+@startuml
+participant Alice <<svc>>
+actor Bob
+Alice -> Bob : hello
+activate Bob
+note right of Bob : a note
+group grp
+  Bob --> Alice : reply
+end
+deactivate Bob
+@enduml

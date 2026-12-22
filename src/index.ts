@@ -1,10 +1,11 @@
-import { buildBlockUml, isBlockEmpty, rawBlocksOf, readBlockUmls } from './core/BlockUmlBuilder.js';
+import { buildBlockUml, configuredBlocksOf, isBlockEmpty, readBlockUmls } from './core/BlockUmlBuilder.js';
 import { withRemoteImages } from './core/remote-image-prefetch.js';
 import { inlineRemoteImageLines } from './core/remote-image-store.js';
-import type { BlockUml, BlockUmlOk, RawBlock } from './core/BlockUmlBuilder.js';
+import type { BlockUml, BlockUmlOk, ConfiguredBlock } from './core/BlockUmlBuilder.js';
 import { registry, type AssembledSvg, type DiagramPlugin } from './core/dispatcher.js';
 import { commandCutsOf } from './core/style-command.js';
 import { buildTheme } from './core/build-theme.js';
+import { callerConfigOf } from './core/theme-config.js';
 import { laterPage, laterPageStarts } from './core/later-pages.js';
 import { firstPageOf } from './core/preprocessor-first-page.js';
 import { applyChrome, isEmpty as isAnnotationsEmpty } from './core/annotations/index.js';
@@ -20,7 +21,7 @@ import type { StyleMap } from './core/skinparam.js';
 import type { StringMeasurer } from './core/measurer.js';
 import type { DiagramType, UmlSource } from './core/block-extractor.js';
 import { umlSourceOfBlock } from './core/uml-source-of-block.js';
-import { prepareIncludeStore } from './core/include-resolver.js';
+import { blockIncludeStores, prepareIncludeStore, type StoreOf } from './core/include-resolver.js';
 import { surfaceSpriteWarnings, type SpriteRegistry } from './core/sprite-commands.js';
 import type { PreprocessOptions, PreprocessorResult } from './core/preprocessor.js';
 import { inheritingRenderFn, takePendingPrevious, withPrevious } from './core/nested-previous.js';
@@ -37,7 +38,7 @@ import {
   injectedSeamsOf,
   isJarCompatibleStyleInput,
   sourceDescriptionOf,
-  withSourceDescription,
+  nestedRenderOptions,
 } from './core/internal-render-options.js';
 import { SOURCE_BLOCK_DESCRIPTION } from './core/tim/ReadLineReader.js';
 import { layoutServices, layoutServicesSync } from './core/elk/layout-services.js';
@@ -160,13 +161,11 @@ function applyAnnotationChrome(
   if (annotations === undefined || isAnnotationsEmpty(annotations)) return applyActivityScale(fragment, { ast, theme });
 
   const styles = resolveAnnotationStyles(theme, preprocessed, styleMap);
-  // cdd-T28 (decision journal row 103): chrome text is real creole now, so
-  // a `<$sprite>`/`<img:…>` in a title/legend/header/footer/caption has to
-  // resolve against the diagram's OWN sprite registry -- the same
-  // `ast.sprites` field `sprite-registry.ts#surfaceSpriteWarnings` reads
-  // off every engine's AST (see `spritesOf`). Without it the atom measures
-  // 0 wide and `UEmpty`'s `width == 0` guard rejects the resulting empty
-  // cell (`sequence/nereka-67-deco609`).
+  // cdd-T28 (decision journal row 103): chrome text is real creole now, so a `<$sprite>`/`<img:…>` in a
+  // title/legend/header/footer/caption has to resolve against the diagram's OWN sprite registry -- the same
+  // `ast.sprites` field `sprite-registry.ts#surfaceSpriteWarnings` reads off every engine's AST (see `spritesOf`).
+  // Without it the atom measures 0 wide and `UEmpty`'s `width == 0` guard rejects the resulting empty cell
+  // (`sequence/nereka-67-deco609`).
   const sprites = spritesOf(ast);
 
   if (!('completeSvg' in fragment)) {
@@ -297,17 +296,15 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
     return { preprocessed: page, ...buildTheme(page, options, plugin.type) };
   });
   surfaceSpriteWarnings(ast, options?.onWarning);
-  // CDD T27FU/B7FU-R2: (re-)registers the class-body AND chrome `{{ }}`-
-  // embed renderers with THIS call's own `options` -- a nested diagram
-  // measures text through the SAME bounder as its enclosing one (upstream's
-  // nested `Diagram#exportDiagram` shares the enclosing `FileFormatOption`),
-  // not a fixed default. See `class-nested-diagram-renderer.ts`'s doc
-  // comment for why this cannot be a plain import instead.
+  // CDD T27FU/B7FU-R2: (re-)registers the class-body AND chrome `{{ }}`-embed renderers with THIS call's own
+  // `options` -- a nested diagram measures text through the SAME bounder as its enclosing one (upstream's nested
+  // `Diagram#exportDiagram` shares the enclosing `FileFormatOption`), not a fixed default. See
+  // `class-nested-diagram-renderer.ts`'s doc comment for why this cannot be a plain import instead.
   // sdd3-T8h: and hands THIS diagram's skinparams (inherited ones included, as `skinParam.values()` holds them,
   // `EmbeddedDiagram.java:91`) to the diagram each `{{ }}` renders. The nested source is preprocessed, as the
   // constructor's `BlockUml` runs `TimLoader` (`EmbeddedDiagram.java:89-103`, `BlockUml.java:149-160`), and its
   // lines are labelled "block", as `EmbeddedDiagram.from` -> `BlockUml.convert` labels them (`BlockUml.java:119-127`).
-  const nestedOptions = withSourceDescription(options, SOURCE_BLOCK_DESCRIPTION);
+  const nestedOptions = nestedRenderOptions(options, SOURCE_BLOCK_DESCRIPTION);
   registerNestedDiagramRenderers(
     inheritingRenderFn(preprocessed.skinparam, (nested) => renderSync(nested, nestedOptions)),
   );
@@ -332,6 +329,7 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
  */
 export function renderPagesSync(source: string, options?: RenderOptions): string[] {
   try {
+    const config = callerConfigOf(options);
     // renderSync cannot fetch. With no store there is nothing to resolve an
     // !include against, so say so here rather than let the interpreter raise a
     // per-path IncludeNotFoundError the caller cannot act on. With a store, the
@@ -342,7 +340,7 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
           'use render(), or prefetch the includes and pass options.includeStore',
       );
     }
-    const seams = { includeStore: options?.includeStore, sourceDescription: sourceDescriptionOf(options) };
+    const seams = { config, includeStore: options?.includeStore, sourceDescription: sourceDescriptionOf(options) };
     const block = firstBlockOf(source, options, seams);
     return typeof block === 'string' ? [block] : renderBlockPagesSync(block, options);
   } catch (err) {
@@ -391,8 +389,9 @@ export async function render(source: string, options?: RenderOptions): Promise<s
     // Code review: prepareIncludeStore walks the WHOLE source, lines outside any block too, before readBlockUmls,
     // so `!include nosuch.puml` + `hello there` draws a "Failed to fetch" error page; the jar's string API draws
     // the no-valid-start image (blocks=0, measured 2026-12-15). D2's raw-split gap. Revisit if that gap is ported.
+    const config = callerConfigOf(options);
     const includeStore = await prepareIncludeStore(source, options);
-    const block = firstBlockOf(source, options, { includeStore });
+    const block = firstBlockOf(source, options, { config, includeStore });
     return typeof block === 'string' ? block : await renderBlock(block, options);
   } catch (err) {
     return errorSvg(source, err, options);
@@ -406,8 +405,9 @@ export async function render(source: string, options?: RenderOptions): Promise<s
  */
 export async function renderPages(source: string, options?: RenderOptions): Promise<string[]> {
   try {
+    const config = callerConfigOf(options);
     const includeStore = await prepareIncludeStore(source, options);
-    const block = firstBlockOf(source, options, { includeStore });
+    const block = firstBlockOf(source, options, { config, includeStore });
     return typeof block === 'string' ? [block] : await renderBlockPages(block, options);
   } catch (err) {
     return [errorSvg(source, err, options)];
@@ -428,12 +428,13 @@ export async function renderPages(source: string, options?: RenderOptions): Prom
  * A source with no closed block returns `[]`: no upstream every-block API draws the no-valid-start image.
  */
 export async function renderAll(source: string, options?: RenderOptions): Promise<string[]> {
-  // This outer catch is for document-level failures (e.g. a non-string
-  // `source`, which throws before any block exists to attribute the error
-  // to) -- `renderRawBlock` never rejects, so a single bad block cannot
-  // reach it. See that function's own catch for the per-block isolation.
+  // This outer catch is for a document-level failure, before any block exists to attribute it to (a non-string
+  // `source`): `renderRawBlock` catches its own block's.
   try {
-    return await Promise.all(rawBlocksOf(source).map((raw) => renderRawBlock(raw, options)));
+    const blocks = configuredBlocksOf(source, () => callerConfigOf(options));
+    if (blocks.length === 0) callerConfigOf(options); // no block reports what is refused
+    const storeOf = blockIncludeStores(options);
+    return await Promise.all(blocks.map((block) => renderRawBlock(block, storeOf, options)));
   } catch (err) {
     return [errorSvg(source, err, options)];
   }
@@ -442,15 +443,21 @@ export async function renderAll(source: string, options?: RenderOptions): Promis
 /** The first block of `source`, or (an SVG string) the string API's no-valid-start image when no block closed:
  *  `if (blocks.size() == 0) noValidStartFound(...)` (`SourceStringReader.java:174-177`). */
 function firstBlockOf(source: string, options: RenderOptions | undefined, seams: PreprocessOptions): BlockUml | string {
-  const read = readBlockUmls(source, { filename: options?.filename, ...injectedSeamsOf(options), ...seams });
+  const read = readBlockUmls(source, {
+    filename: options?.filename,
+    ...injectedSeamsOf(options),
+    ...seams,
+  });
   return read.blocks[0] ?? noValidStartSvg(read.unclosedDiagramType, options);
 }
 
-async function renderRawBlock(raw: RawBlock, options: RenderOptions | undefined): Promise<string> {
-  const text = raw.lines.map((s) => s.getString()).join('\n');
+/** The includes and an error page are read off the block as written, as in {@link render}: without a theme's lines. */
+async function renderRawBlock(block: ConfiguredBlock, storeOf: StoreOf, options?: RenderOptions): Promise<string> {
+  const text = block.written.lines.map((s) => s.getString()).join('\n');
   try {
-    const includeStore = await prepareIncludeStore(text, options);
-    return await renderBlock(buildBlockUml(raw, { includeStore, ...injectedSeamsOf(options) }), options);
+    const configured = block.configured();
+    const includeStore = await storeOf(text);
+    return await renderBlock(buildBlockUml(configured, { includeStore, ...injectedSeamsOf(options) }), options);
   } catch (err) {
     return errorSvg(text, err, options);
   }

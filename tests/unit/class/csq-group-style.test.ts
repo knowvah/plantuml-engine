@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { skinParamFont } from '../../../src/core/skin/SkinParamFont.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
-import { defaultTheme, type ThemeOverride } from '../../../src/core/theme.js';
+import { defaultTheme } from '../../../src/core/theme.js';
 import { clusterLooks, namespaceLooks, scaleGroupLooks } from '../../../src/diagrams/class/class-group-looks.js';
 import { annotateGroupStyles } from '../../../src/diagrams/class/class-group-style.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
@@ -165,29 +165,30 @@ describe('the stereotype of an empty package (`EntityImageEmptyPackage.java:131`
     );
   });
 
-  it('a caller that replaced `colors.elements` keeps its own colour over the skinparam one (#312)', () => {
-    const source = doc('skinparam packageStereotypeFontColor red');
-    const fill = (theme: ThemeOverride): string | undefined =>
-      rawAttr(stereoOf(renderSource(source, partialTheme(theme))), 'fill');
-    const own = { package: { stereotypeFont: '#123456' } };
-    expect(fill({ colors: { text: '#123456' } })).toBe('#F00');
-    expect(fill({ colors: { elements: own } })).toBe('#123456');
+  it('the skinparam one wins over a caller`s, which fills in where the document has none (#312)', () => {
+    const own = { colors: { elements: { package: { stereotypeFont: '#123456' } } } };
+    const fill = (skinparam: string): string | undefined =>
+      rawAttr(stereoOf(renderSource(doc(skinparam), partialTheme(own))), 'fill');
+    expect(fill('skinparam packageStereotypeFontColor red')).toBe('#F00');
+    expect(fill("' none")).toBe('#123456');
   });
 });
 
-describe('a caller`s minimumWidth (csq D4)', () => {
+describe('a caller`s minimumWidth is its style`s MinimumWidth (#312)', () => {
   const width = (source: string, minimumWidth?: number): number => {
     const bucket = minimumWidth === undefined ? {} : { minimumWidth };
     const elements = { package: bucket, node: bucket };
     return Number(/ viewBox="0 0 (\S+)/.exec(renderSource(source, partialTheme({ colors: { elements } })))![1]);
   };
 
-  it.each(['package', 'node'])('does not widen a %s, which never read it', (keyword) => {
-    const source = uml(`${keyword} p {`, 'class A', '}');
-    expect(width(source, 200)).toBe(width(source));
+  it.each([
+    ['package', 237],
+    ['node', 257],
+  ])('widens a %s as the written declaration does in the jar', (keyword, jarWidth) => {
+    expect(width(uml('allow_mixing', `${keyword} p {`, 'class A', '}'), 200)).toBe(jarWidth);
   });
 
-  it('widens the title of a port frontier, the one place that did', () => {
+  it('widens the title of a port frontier', () => {
     const source = uml('allow_mixing', 'node n {', 'port p1', 'class A', '}');
     expect(width(source, 200)).toBeGreaterThan(width(source) + 50);
   });

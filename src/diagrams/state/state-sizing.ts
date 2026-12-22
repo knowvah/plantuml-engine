@@ -481,7 +481,7 @@ export function buildStateGeoTextFields(
   const stateColors = stateColorsOf(state);
   if (stateColors !== undefined) fields.stateColors = stateColors;
   if (state.stereotype !== undefined) fields.stereotype = state.stereotype;
-  Object.assign(fields, pseudoStyleFields(state, theme));
+  Object.assign(fields, pseudoStyleFields(state));
   // dss T3c: a leaf drawn through `RoundedContainer` ends in a `RoundedSouth` `UPath`
   // (`renderer-box-zones.ts`), whose ink `LimitFinder` takes uninset (`StateNodeGeo.southCapInk`).
   const box = boxStyle ?? fallbackBoxStyle(fields, theme);

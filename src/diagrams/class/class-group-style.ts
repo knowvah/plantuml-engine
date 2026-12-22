@@ -11,7 +11,7 @@
 import type { Entity } from '../../core/abel/Entity.js';
 import { skinParamFont, type SkinParamFont } from '../../core/skin/SkinParamFont.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../core/style/StyledQuery.js';
+import type { Style } from '../../core/style/Style.js';
 import { Cluster } from '../../core/svek/Cluster.js';
 import { getStereoStyleQuery, getStyleQuery } from '../../core/svek/ClusterHeader.js';
 import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
@@ -24,26 +24,25 @@ const PACKAGE_STEREOTYPE = 'packagestereotype';
 
 /** The styles of one drawn cluster. */
 export interface GroupStyles {
-  readonly cluster: StyledQuery;
-  readonly title: StyledQuery;
-  readonly stereo: StyledQuery;
+  readonly cluster: Style;
+  readonly title: Style;
+  readonly stereo: Style;
 }
 
 /** What `EntityImageEmptyPackage`'s constructor reads for the leaf an empty group without a symbol mutes to. */
 export interface EmptyPackageStyles {
-  readonly box: StyledQuery;
+  readonly box: Style;
   /** `FontConfiguration.create(getSkinParam(), FontParam.PACKAGE_STEREOTYPE, stereotype)`: skinparam lines, no style. */
   readonly stereo: SkinParamFont;
 }
 
 function groupStylesOf(entity: Entity, builder: StyleBuilder): GroupStyles | undefined {
   const name = getStyleName(entity.getDiagramType());
-  const cluster = styledQueryOf(
-    builder,
+  const cluster = builder.getMergedStyle(
     Cluster.getStyleQuery(name, entity.getUSymbol(), entity.getGroupType(), entity.getStereotype()),
   );
-  const title = styledQueryOf(builder, getStyleQuery(name, entity));
-  const stereo = styledQueryOf(builder, getStereoStyleQuery(name, entity));
+  const title = builder.getMergedStyle(getStyleQuery(name, entity));
+  const stereo = builder.getMergedStyle(getStereoStyleQuery(name, entity));
   return cluster === undefined || title === undefined || stereo === undefined ? undefined : { cluster, title, stereo };
 }
 

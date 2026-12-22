@@ -5,10 +5,10 @@
  */
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
+import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 
 /** `getStyle()`. @see EntityImageAssociationPoint.java:67-74 */
-export function getStyle(builder: StyleBuilder, stereotype: Stereotype | undefined): StyledQuery | undefined {
-  return styledQueryOf(builder, StyleQueries.CLASSDIAG_ARROW.withStereotype(stereotype));
+export function getStyle(builder: StyleBuilder, stereotype: Stereotype | undefined): Style | undefined {
+  return builder.getMergedStyle(StyleQueries.CLASSDIAG_ARROW.withStereotype(stereotype));
 }

@@ -94,6 +94,95 @@ factory registration is commented out for MIT in `PSystemBuilder.java`), and
 the library it calls is LGPL-3.0, so a port of it could not ship in this MIT
 package.
 
+## The `theme` option
+
+`theme` works as upstream's `--theme` does: it becomes lines inserted right
+after `@startuml`, before the preprocessor runs. The document's own
+`!theme`, `skinparam` and `<style>` lines come later, so they win.
+
+```js
+import { renderSync } from '@knowvah/plantuml-engine';
+
+renderSync('@startuml\nAlice -> Bob : hi\n@enduml', { theme: 'dark' });
+```
+
+| `theme` | Inserted line |
+|---|---|
+| `'default'` | none |
+| `'dark'` | `skinparam mode dark` |
+| `'monochrome'` | `skinparam monochrome true` |
+| `'sketchy'` | `!theme sketchy` |
+| any other name, such as `'cerulean'` | `!theme cerulean` |
+
+A name may be a bundled theme, a registered one (see
+[Themes that need a package](#themes-that-need-a-package)), or
+`<name> from <where>`, with a folder, a url or a `<library>`. Any other name is
+a file: `render()`, `renderPages()` and `renderAll()` ask the fetcher for
+`puml-theme-<name>.puml`, which in a browser is a request to your own site, and
+`renderSync()` looks for it in `includeStore`. When there is none, the diagram
+is PlantUML's `Cannot load theme` page. Nothing else signals it: `onWarning` is
+not called.
+
+An object sets single values. Each one becomes the `skinparam` or `<style>`
+line that means the same, so it reaches the diagram types that read that
+line. `@startgit`, for one, reads no font or line colour. In JavaScript:
+
+```js
+const theme = { fontSize: 16, colors: { border: '#224488' } };
+
+// Every line and border is #224488.
+renderSync('@startuml\nclass A\nclass B\nA --> B\n@enduml', { theme });
+
+// The document's own arrow colour wins; the boxes stay #224488.
+renderSync('@startuml\nskinparam arrowColor red\nclass A\nclass B\nA --> B\n@enduml', { theme });
+```
+
+The TypeScript type of `theme` is narrower than what it takes: it lists four
+names, and `Partial<Theme>` asks for the whole `colors` object. Cast the
+options for another name or for a few colours:
+
+```ts
+renderSync(source, { theme: 'cerulean' as string } as RenderOptions);
+renderSync(source, { theme: { colors: { border: '#224488' } } } as RenderOptions);
+```
+
+Set only the fields you want to change. Every field that is there is written,
+default or not, so passing a whole `Theme` or a whole `colors` object
+restyles elements whose own colours PlantUML would have kept.
+
+- A colour is a PlantUML colour: a name PlantUML knows, `#RGB` or `#RRGGBB`.
+  CSS forms such as `rgb(1,2,3)`, `var(--x)` and `currentColor` are not. They
+  are drawn as an unknown colour is, and reported to `onWarning`.
+- A value that could break out of its line (one with a line break, a brace
+  or a `;`, say) is left out and reported to `onWarning`. So are a field or an
+  element that does not exist and a value of the wrong type, such as a text
+  for a number. A word PlantUML does not know (`linetype: 'zigzag'`) is written
+  as it is, and PlantUML ignores it.
+- `styleOverrides` is written first, so any other field of the object that
+  sets the same thing wins over it. A selector with a stereotype is the
+  exception: in a PlantUML style it is stronger than one without.
+- These fields have no PlantUML line and are applied directly, over the
+  document's own lines: `sequence.participantGap`, `sequence.activationWidth`
+  and, inside `colors`, `error`, `graph.classBackgroundExplicit`,
+  `graph.classFontColorRelative` and `graph.activity.circleStyle`.
+- These have no effect: `colors.note`, `colors.divider`, `graph.edgeLabel`,
+  `graph.classTagCascadeGenerations`, and `keyText`, `stringValue`,
+  `numberValue`, `booleanValue` and `nullValue` of `graph.json`. `sprites` is
+  left out and reported.
+- A `---` YAML header works only on the line right after `@startuml`. When a
+  theme adds lines there, the header is read as diagram text, which is
+  usually a syntax error. An empty `@startuml` block then draws an empty
+  diagram, not the welcome page. `--theme` does the same.
+- Some diagram types refuse style lines, and draw a syntax error under a
+  theme that writes them, as under `--theme`: `@startbpm`, `@startflow` and
+  the `help` pages refuse all of them, `@startdot` and one-word diagrams such
+  as `version` a `<style>` block or a `!theme`.
+- `@startcreole` draws its source, so it also draws the lines of an object or
+  of a `!theme`.
+- A diagram nested in `{{ }}` keeps mostly its own look, as in PlantUML. It
+  takes over the few skinparams read directly, such as `monochrome`, and the
+  directly applied fields; the theme's other lines do not reach it.
+
 ## Themes that need a package
 
 The MIT build ships only the themes MIT allows (issue #180, maintainer ruling
@@ -239,6 +328,12 @@ default, `LEGACY`**: any public host on any port, refused only for IP
 literals, dot-less hosts (`localhost`), user info and percent-encoded host
 names. This port cannot resolve DNS, so unlike the jar it does **not** refuse
 a host *name* that resolves to an internal address.
+
+A `theme` name is trusted as the source is: `theme: 'x from <url>'` is the
+line `!theme x from <url>`, as `--theme` makes it, and `render()` fetches that
+url within the same profile. A name that is neither bundled nor registered is
+fetched too, as `puml-theme-<name>.puml`. If your users choose the name, check
+it against a list of your own.
 
 **If you render diagram source you do not trust on a server, set a
 restrictive profile:**

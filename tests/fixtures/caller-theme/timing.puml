@@ -1,0 +1,13 @@
+@startuml
+robust "Browser" as WB <<svc>>
+concise "User" as WU
+@0
+WU is Idle
+WB is Idle
+@100
+WU is Waiting
+WB is Busy
+WU -> WB : click
+@200
+WB is Idle
+@enduml

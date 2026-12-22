@@ -11,26 +11,19 @@ import { KEYWORD_TO_SYMBOL, type USymbol } from '../../core/descriptive-keywords
 import { descriptionLeafUSymbol } from '../../core/decoration/symbol/usymbol-resolve.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { Style } from '../../core/style/Style.js';
-import type { StyledQuery } from '../../core/style/StyledQuery.js';
-import type { StyleQuery } from '../../core/style/StyleQuery.js';
-import {
-  getDescriptionStyles,
-  getQueryStereo,
-  getQueryTitle,
-  getStyleQuery,
-} from '../../core/svek/image/EntityImageDescriptionStyle.js';
+import { getDescriptionStyles } from '../../core/svek/image/EntityImageDescriptionStyle.js';
 import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
 import { CLASS_STYLE_NAME, entityBuilderOf } from './class-style-builders.js';
 
-/** The three styles of one description leaf, each with the query that asked for it. */
+/** The three styles of one description leaf. */
 export interface ClassDescriptionStyles {
   /** `styleTitle`: the box, the name's font and the texts' alignment. */
-  readonly styleTitle: StyledQuery;
+  readonly styleTitle: Style;
   /** `styleStereo`: the stereotype's font and alignment. */
-  readonly styleStereo: StyledQuery;
+  readonly styleStereo: Style;
   /** `style`: the description's font, wrap width, minimum width and separators. */
-  readonly style: StyledQuery;
+  readonly style: Style;
   /** `styleTitle.getStroke(colors)` (`EntityImageDescription.java:168`). */
   readonly stroke: UStroke;
 }
@@ -69,15 +62,9 @@ function stylesOf(classifier: Classifier, theme: Theme): ClassDescriptionStyles 
   if (symbol === undefined) return undefined;
   const stereotype = entity.getStereotype();
   const merged = getDescriptionStyles(builder, CLASS_STYLE_NAME, symbol, stereotype, entity.getColors());
-  if (merged.styleTitle === undefined || merged.styleStereo === undefined || merged.style === undefined)
-    return undefined;
-  const styled = (style: Style, query: StyleQuery): StyledQuery => ({ style, query });
-  return {
-    styleTitle: styled(merged.styleTitle, getQueryTitle(CLASS_STYLE_NAME, symbol).withStereotype(stereotype)),
-    styleStereo: styled(merged.styleStereo, getQueryStereo(CLASS_STYLE_NAME, symbol, stereotype)),
-    style: styled(merged.style, getStyleQuery(CLASS_STYLE_NAME, symbol).withStereotype(stereotype)),
-    stroke: merged.styleTitle.getStroke(entity.getColors()),
-  };
+  const { styleTitle, styleStereo, style } = merged;
+  if (styleTitle === undefined || styleStereo === undefined || style === undefined) return undefined;
+  return { styleTitle, styleStereo, style, stroke: styleTitle.getStroke(entity.getColors()) };
 }
 
 /** Stores each description leaf's {@link ClassDescriptionStyles}; a hand-built classifier has no entity and none. */

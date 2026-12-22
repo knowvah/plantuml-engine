@@ -495,7 +495,6 @@ export function collectElementStyleBuckets(
 // `style-map-global.ts`.
 export {
   cleanStereotypeToken,
-  collectStyleTagNames,
   resolveStyleCascade,
   computeShowStereotypeByTag,
   computeNoteStyleTagCascade,

@@ -6,7 +6,7 @@
 import type { Stereotype } from '../stereo/Stereotype.js';
 import type { SName } from '../style/SName.js';
 import type { StyleBuilder } from '../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../style/StyledQuery.js';
+import type { Style } from '../style/Style.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import { getDefaultStyleDefinition } from './SvekEdge.js';
 
@@ -19,8 +19,8 @@ export function getArrowStyle(
   builder: StyleBuilder,
   styleName: SName,
   stereotype: Stereotype | undefined,
-): StyledQuery | undefined {
-  return styledQueryOf(builder, getDefaultStyleDefinition(styleName, stereotype));
+): Style | undefined {
+  return builder.getMergedStyle(getDefaultStyleDefinition(styleName, stereotype));
 }
 
 /** `getMergedStyle(getStyleArrowCardinality(stereotype))`. @see GraphvizImageBuilder.java:124-130 */
@@ -28,6 +28,6 @@ export function getCardinalityStyle(
   builder: StyleBuilder,
   styleName: SName,
   stereotype: Stereotype | undefined,
-): StyledQuery | undefined {
-  return styledQueryOf(builder, StyleQueries.ARROW_CARDINALITY.add(styleName).withStereotype(stereotype));
+): Style | undefined {
+  return builder.getMergedStyle(StyleQueries.ARROW_CARDINALITY.add(styleName).withStereotype(stereotype));
 }

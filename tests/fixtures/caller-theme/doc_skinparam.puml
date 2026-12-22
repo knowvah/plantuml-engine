@@ -1,0 +1,7 @@
+@startuml
+skinparam classBackgroundColor red
+skinparam arrowColor blue
+class A
+class B
+A --> B
+@enduml

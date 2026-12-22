@@ -81,10 +81,12 @@ describe('description on the core svek driver', () => {
 describe("a caller's theme on a description line drawn by core", () => {
   const NOTED = ['component A', 'component B', 'A ..> B', 'note on link : n'];
 
-  it('keeps the dark note look', () => {
-    expect(linesOf(NOTED, 'dark').filter((tag) => /fill="#2D2D2D"/.test(tag) && /stroke:#CCC;/.test(tag))).toHaveLength(
-      2,
-    );
+  it("draws the skin's dark note under 'dark', as the jar does for `skinparam mode dark`", () => {
+    const note = linesOf(NOTED, 'dark').filter((tag) => tag.includes('fill="#714137"'));
+    expect(note.map((tag) => /style="([^"]*)"/.exec(tag)?.[1])).toEqual([
+      'stroke:#E7E7E7;stroke-width:0.5;',
+      'stroke:#E7E7E7;stroke-width:0.5;',
+    ]);
   });
 
   it('keeps the arrow thickness of a dashed line', () => {

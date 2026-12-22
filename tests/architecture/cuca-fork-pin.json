@@ -1485,10 +1485,6 @@
       "upstream": "EntityImageStateCommon"
     },
     {
-      "file": "src/diagrams/state/state-render-colors.ts",
-      "upstream": "RoundedSouth"
-    },
-    {
       "file": "src/diagrams/state/state-sizing.ts",
       "upstream": "BodyEnhanced1"
     },

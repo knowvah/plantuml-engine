@@ -14,7 +14,7 @@ import type { MemberIconStyles } from './class-member-icon-style.js';
 import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
 import type { EmptyPackageStyles } from './class-group-style.js';
-import type { StyledQuery } from '../../core/style/StyledQuery.js';
+import type { Style } from '../../core/style/Style.js';
 import type { ShapeLeafStyle } from './class-shape-leaf.js';
 import type { ClassDescriptionStyles } from './class-description-style.js';
 import type { DisplayPositioned } from '../../core/annotations/index.js';
@@ -186,8 +186,6 @@ export interface Classifier {
   entity?: Entity;
   /** odd T3c: a `state` leaf's merged shadow (`class-state-leaf.ts`). */
   stateShadowing?: number;
-  /** A `state` leaf's merged corner: what its box takes under a caller theme (`class-state-leaf.ts#leafTheme`). */
-  stateRoundCorner?: number;
   /** csq T6: a class-like leaf's merged `EntityImageClass` styles (`class-image-style.ts`). */
   classStyles?: ClassImageStyles;
   /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
@@ -199,7 +197,7 @@ export interface Classifier {
   /** A description leaf's merged styles (`class-description-style.ts`). */
   descriptionStyles?: ClassDescriptionStyles;
   /** A port leaf's merged style (`class-port-style.ts`). */
-  portStyle?: StyledQuery;
+  portStyle?: Style;
   /** The merged style of a lollipop, an association's diamond or its point (`class-shape-leaf.ts`). */
   shapeStyle?: ShapeLeafStyle;
   /** cdd-T3 (A1 SB3): standalone rank of the DOUBLE-couple `apoint` NAME tick, which upstream burns two ranks

@@ -15,9 +15,8 @@
  */
 import type { Theme } from '../../core/theme.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
-import { PackageStyle, packageStyleToUSymbol } from '../../core/decoration/symbol/USymbols.js';
+import { PackageStyle } from '../../core/decoration/symbol/USymbols.js';
 import { resolvePackageStyle } from '../../core/decoration/symbol/usymbol-resolve.js';
-import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import type { DescriptiveNode } from './ast.js';
 
 /** The keyword whose `USymbol` is `PackageStyle#toUSymbol()` for the styles that have one (`PackageStyle.java:69-92`). */
@@ -53,23 +52,4 @@ function restyle(nodes: readonly DescriptiveNode[], keyword: USymbol): Descripti
 export function applyPackageStyle(nodes: DescriptiveNode[], theme: Theme): DescriptiveNode[] {
   const keyword = KEYWORD_BY_PACKAGE_STYLE[resolvePackageStyle(theme)];
   return keyword === undefined ? nodes : restyle(nodes, keyword);
-}
-
-/**
- * A caller theme's `packageStyle` is not a document skinparam, so the parse gave its groups the folder symbol. Upstream
- * has the one `packageStyle()` at parse time (`CommandPackageWithUSymbol.java:194-202`), so the core group takes the
- * symbol the drawing uses before the pass sizes it. Only the `package` keyword's groups, as {@link applyPackageStyle}
- * decides; a document skinparam already reached the group, and the theme carries it too.
- */
-export function applyCallerPackageSymbols(nodes: readonly DescriptiveNode[], theme: Theme): void {
-  if (!hasCallerTheme(theme)) return;
-  const symbol = packageStyleToUSymbol(resolvePackageStyle(theme)) ?? undefined;
-  const walk = (list: readonly DescriptiveNode[]): void => {
-    for (const n of list) {
-      const isGroup = n.children.length > 0 || n.declaredAsGroup === true;
-      if (n.symbol === 'package' && isGroup) n.entity?.setUSymbol(symbol);
-      walk(n.children);
-    }
-  };
-  walk(nodes);
 }

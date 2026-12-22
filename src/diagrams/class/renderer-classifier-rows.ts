@@ -87,7 +87,7 @@ export function attributeFontSize(theme: ScaledTheme): number {
  * CDD T20 (M6) / T6FU: the visibility icon's origin Y for a member whose
  * text may be WRAPPED over several physical lines.
  * cdd-B7FU-R3: `attributeFontSize` also reads `classCascadeFontSize` (the
- * `<style> class { FontSize N } }` cascade, `style-caller-class-fields.ts`)
+ * `<style> class { FontSize N } }` cascade of a hand-built theme)
  * ahead of the flat `classAttributeFontSize` skinparam -- the SAME "cascade
  * before flat skinparam" tier `class-layout-fonts.ts#resolveAttributeFont`
  * now carries, mirroring this function's own doc comment's "EXACTLY" claim

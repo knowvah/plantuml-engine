@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { Stereostyles } from '../../../../../src/core/abel/Stereostyles.js';
 import { Stereotype } from '../../../../../src/core/stereo/Stereotype.js';
 import type { PName } from '../../../../../src/core/style/PName.js';
-import type { StyledQuery } from '../../../../../src/core/style/StyledQuery.js';
+import type { Style } from '../../../../../src/core/style/Style.js';
 import * as AssociationPointStyle from '../../../../../src/core/svek/image/EntityImageAssociationPointStyle.js';
 import * as AssociationStyle from '../../../../../src/core/svek/image/EntityImageAssociationStyle.js';
 import * as BranchStyle from '../../../../../src/core/svek/image/EntityImageBranchStyle.js';
@@ -57,10 +57,7 @@ describe('the other leaves (T5)', () => {
   );
 
   it('a lollipop, a port and an association dot take the stereotype, a diamond does not', () => {
-    const row = (merged: StyledQuery | undefined): unknown[] => [
-      read(merged, 'LineColor'),
-      read(merged, 'LineThickness'),
-    ];
+    const row = (merged: Style | undefined): unknown[] => [read(merged, 'LineColor'), read(merged, 'LineThickness')];
     expect(row(LollipopStyle.getStyle(builder, 'classDiagram', T))).toEqual(['red', '3']);
     expect(row(PortStyle.getStyle(builder, 'classDiagram', T))).toEqual(['orange', '3']);
     expect(row(AssociationPointStyle.getStyle(builder, T))).toEqual(['purple', '3']);

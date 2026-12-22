@@ -404,10 +404,10 @@ function resolveMeasureFonts(classifier: Classifier, theme: Theme) {
   const themeAttribute = resolveAttributeFont(theme, fontSpec, tagCascadeEntry, styleTags);
   const themeHeader = resolveHeaderFont(theme, themeAttribute, tagCascadeEntry, styleTags);
   return {
-    attributeFont: styledFontSpec(styles?.style, theme, themeAttribute),
-    headerFont: styledFontSpec(styles?.styleName, theme, themeHeader),
-    headerMaxWidth: styledWrapWidth(styles?.styleName, theme, theme.colors.graph.classCascadeHeaderMaximumWidth ?? 0),
-    memberMaxWidth: styledWrapWidth(styles?.style, theme, theme.colors.graph.classCascadeMaximumWidth ?? 0),
+    attributeFont: styledFontSpec(styles?.style, themeAttribute),
+    headerFont: styledFontSpec(styles?.styleName, themeHeader),
+    headerMaxWidth: styledWrapWidth(styles?.styleName, theme.colors.graph.classCascadeHeaderMaximumWidth ?? 0),
+    memberMaxWidth: styledWrapWidth(styles?.style, theme.colors.graph.classCascadeMaximumWidth ?? 0),
   };
 }
 
@@ -464,5 +464,5 @@ export function measureClassifier(
 function resolveMinClassWidth(theme: Theme, classifier: Classifier): number {
   if (!LIKE_CLASS_KINDS.has(classifier.kind)) return 0;
   const legacy = resolveElementMinimumWidth(theme, 'class') ?? 0;
-  return styledNumber(classifier.classStyles?.style, 'MinimumWidth', theme, legacy);
+  return styledNumber(classifier.classStyles?.style, 'MinimumWidth', legacy);
 }

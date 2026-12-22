@@ -117,7 +117,7 @@ interface FieldBasedObjectGeoParams {
  * none under a sheet that has no such rule (`skin debug`, `skin rose`).
  */
 function objectNameMargin(classifier: Classifier): NameMargin {
-  const padding = classifier.objectStyles?.style.style.getPadding();
+  const padding = classifier.objectStyles?.style.getPadding();
   if (padding === undefined) return FIXED_NAME_MARGIN;
   return {
     top: padding.getTop(),
@@ -341,7 +341,7 @@ export function measureObjectClassifier(
           baselineOffset: baselineOffsetFor(fontSpec, measurer),
           iconBlockHeight: memberIconBlockHeight(theme.classAttributeIconSize),
           bodyTop: title.height,
-          maxWidth: objectFieldWrapWidth(classifier, theme),
+          maxWidth: objectFieldWrapWidth(classifier),
         })
       : undefined;
 

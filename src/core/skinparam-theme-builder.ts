@@ -138,8 +138,7 @@ const GRAPH_OVERRIDE_FIELDS: FieldTable = [
   ['classFontColorByStereo', (acc) => acc.classFontColorByStereo],
   // cdd-T19 (A3 M2): the legacy `classFontColor`/`classAttributeFontColor`
   // skinparam keys bridge into the SAME `classCascade(Header)FontColor`
-  // theme fields `style-caller-class-fields.ts` writes for a caller theme
-  // -- mirrors `classCascadeRoundCorner`'s own bare-skinparam-reuses-a-
+  // theme fields a hand-built theme sets -- mirrors `classCascadeRoundCorner`'s own bare-skinparam-reuses-a-
   // cascade-field precedent two rows above.
   ['classCascadeHeaderFontColor', (acc) => acc.classFontColor],
   ['classCascadeFontColor', (acc) => acc.classAttributeFontColor],

@@ -101,7 +101,7 @@ describe('a hand-built AST', () => {
     annotateStyles(page, defaultTheme, undefined);
     expect(bare.objectStyles).toBeUndefined();
     annotateStyles(page, defaultTheme, { styleBuilder: () => builder });
-    expect(bare.objectStyles?.style.style.value('LineThickness').asDouble()).toBe(7);
+    expect(bare.objectStyles?.style.value('LineThickness').asDouble()).toBe(7);
   });
 });
 
@@ -109,6 +109,6 @@ describe('skinparam mode dark (D4)', () => {
   it('a dark document is annotated, each colour on its dark side (TitledDiagram.java:292-294)', () => {
     const ast = parseClassLines('skinparam mode dark', 'object o');
     annotateStyles(ast, defaultTheme, undefined);
-    expect(stylePaint(classifierOf(ast, 'o').objectStyles?.style.style, 'BackGroundColor')).toBe('#313139');
+    expect(stylePaint(classifierOf(ast, 'o').objectStyles?.style, 'BackGroundColor')).toBe('#313139');
   });
 });

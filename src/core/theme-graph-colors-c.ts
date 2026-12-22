@@ -37,6 +37,8 @@ export interface ThemeGraphColorsC {
    *  arrow}.withTOBECHANGED(stereotype)` (`SvekEdge.java:816-821`), keyed by cleaned tag. Written by
    *  `<style> arrow { .tag { ... } }` (`style-cascade-state.ts`) and `skinparam arrow<<tag>>`
    *  (`skinparam-arrow-stereo.ts`). Read by `state/state-link-style.ts`. */
+  // Code review: the JSDoc above is stale: `state/state-arrow-style.ts` is the reader now, of `fontColor` only (ctc
+  // T7). Revisit if the d.ts byte-identity constraint is lifted (#313).
   stateArrowTagCascade?: Readonly<Record<string, { color?: string; thickness?: number; fontColor?: string }>>;
   /** stdd T3b: `LineThickness` of `{root, element, stateDiagram, state}` (`Style.java:299-305`, declaration
    *  order), a state box's and a cluster's stroke (`EntityImageState.java:130`, `Cluster.java:480-484`).
@@ -72,7 +74,7 @@ export interface ThemeGraphColorsC {
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorSimple.java:211-214 */
   classFontColorRelative?: string;
   // Code review: `style-cascade-class-snames.ts`, named here and at `classCascadeLineThickness`, is deleted; only a
-  // caller's theme, or `style-caller-class-fields.ts` under one, sets these fields (csq T15). Revisit if the d.ts byte-identity constraint
+  // hand-built theme sets these fields (csq T15). Revisit if the d.ts byte-identity constraint
   // (csq D4) is lifted (#312/#313).
   /** T11 (cdd3, Q-4): `EntityImageClassHeader.java:138-149`'s
    *  `styleGeneric.value(BackGroundColor)` -- the generic type-parameter

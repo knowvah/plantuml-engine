@@ -76,12 +76,12 @@ describe('the circled character', () => {
   });
 });
 
-describe('the caller tier (csq D4)', () => {
+describe('a caller theme (#312)', () => {
   const CALLER = partialTheme({ colors: { graph: { classCascadeFontColor: '#5500AA' } } }).theme;
 
-  it('colours the members and leaves a block title as it was before the move', () => {
+  it('colours the members and a block title, which share the box style`s font (`BodyEnhanced1.java:80`)', () => {
     const svg = render(['class A {', 'x', '== Title ==', 'y', '}'], CALLER);
     expect(face(svg, 'x')).toBe('-|14|-|-|#50A');
-    expect(face(svg, 'Title')).toBe('-|14|-|-|#000');
+    expect(face(svg, 'Title')).toBe('-|14|-|-|#50A');
   });
 });

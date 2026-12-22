@@ -7,7 +7,7 @@
  * nested `{..., <sname>, header}` signature for the name row
  * (`getStyleHeader()`); neither involves the `class` SName.
  *
- * A leaf's own merged {@link StyledQuery} answers first; under it, and for
+ * A leaf's own merged {@link Style} answers first; under it, and for
  * a hand-built classifier with none, stand the `<sname>` / `<sname>.header`
  * buckets `style-map-element.ts#collectElementStyleBuckets` fills.
  *
@@ -19,7 +19,6 @@
 import { FontStyle } from '../../core/klimt/shape/UText.js';
 import { styleFont } from '../../core/style/style-reads.js';
 import type { Style } from '../../core/style/Style.js';
-import type { StyledQuery } from '../../core/style/StyledQuery.js';
 import { objectValue, type ObjectImageStyles } from './class-object-value.js';
 import type { Theme } from '../../core/theme.js';
 import type { FontSpec } from '../../core/measurer.js';
@@ -90,9 +89,9 @@ export function resolveObjectBodyFont(
   const size = { bucket: stereoFontSize(bucket, tags) ?? bucket?.fontSize, root: theme.fontSize };
   const face = { bucket: bucket?.fontStyle, root: undefined };
   return {
-    family: objectValue(styled, 'FontName', theme, { bucket: bucket?.fontFamily, root: theme.fontFamily }, familyOf),
-    size: objectValue(styled, 'FontSize', theme, size, sizeOf),
-    ...fontFlags(objectValue<ElementColors['fontStyle']>(styled, 'FontStyle', theme, face, faceOf)),
+    family: objectValue(styled, { bucket: bucket?.fontFamily, root: theme.fontFamily }, familyOf),
+    size: objectValue(styled, size, sizeOf),
+    ...fontFlags(objectValue<ElementColors['fontStyle']>(styled, face, faceOf)),
   };
 }
 
@@ -127,7 +126,7 @@ function styledHeaderFont(
   theme: Theme,
   bucket: ElementColors | undefined,
   tags: readonly string[],
-  styled: StyledQuery,
+  styled: Style,
 ): HeaderFontOverride {
   const family = { bucket: bucket?.headerFontFamily, root: bucket?.fontFamily ?? theme.fontFamily };
   const size = {
@@ -136,9 +135,9 @@ function styledHeaderFont(
   };
   const face = { bucket: bucket?.headerFontStyle, root: bucket?.fontStyle };
   return {
-    family: objectValue(styled, 'FontName', theme, family, familyOf),
-    size: objectValue(styled, 'FontSize', theme, size, sizeOf),
-    ...fontFlags(objectValue<ElementColors['fontStyle']>(styled, 'FontStyle', theme, face, faceOf)),
+    family: objectValue(styled, family, familyOf),
+    size: objectValue(styled, size, sizeOf),
+    ...fontFlags(objectValue<ElementColors['fontStyle']>(styled, face, faceOf)),
   };
 }
 

@@ -11,7 +11,7 @@
  */
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import type { StyledQuery } from '../../core/style/StyledQuery.js';
+import type { Style } from '../../core/style/Style.js';
 import { getStyle as kalStyleOf } from '../../core/svek/KalStyle.js';
 import { getArrowStyle, getCardinalityStyle } from '../../core/svek/SvekEdgeStyle.js';
 import type { ClassDiagramAST, Relationship } from './ast.js';
@@ -20,24 +20,19 @@ import { CLASS_STYLE_NAME } from './class-style-builders.js';
 /** The styles of one link. */
 export interface LinkStyles {
   /** `getDefaultStyleDefinition(link.getStereotype())` on the link's builder: line, head, stroke and label font. */
-  readonly arrow: StyledQuery;
+  readonly arrow: Style;
   /** `getStyleArrowCardinality(link.getStereotype())` on the link's builder. */
-  readonly cardinality: StyledQuery;
+  readonly cardinality: Style;
   /** The arrow query on the diagram's builder: the label's wrap width (`SvekEdge.java:289-294`). */
-  readonly wrap: StyledQuery;
+  readonly wrap: Style;
   /** The arrow query with no stereotype, on the diagram's builder (`SvekResult.java:76-80`). */
-  readonly plain: StyledQuery;
-  /**
-   * The link precedes a declaration of its document. Its line and label read their own style before csq, whatever the
-   * caller's theme said, and keep doing so (D4).
-   */
-  readonly beforeDeclaration: boolean;
+  readonly plain: Style;
 }
 
 /** `Kal#style` of each qualified end, by the record's own ends. */
 export interface QualifierStyles {
-  readonly from?: StyledQuery;
-  readonly to?: StyledQuery;
+  readonly from?: Style;
+  readonly to?: Style;
 }
 
 /** `link.getStereotype()`; a record no core link backs keeps the labels it was given. */
@@ -50,7 +45,7 @@ function stereotypeOf(rel: Relationship): Stereotype | undefined {
 /** `MyElkEdge#getStyle` (`MyElkEdge.java:140-145`), with the link's own stereotype. */
 export function annotateArrowStrokes(ast: ClassDiagramAST, builder: StyleBuilder): void {
   for (const rel of ast.relationships) {
-    const stroke = getArrowStyle(builder, CLASS_STYLE_NAME, stereotypeOf(rel))?.style.getStroke();
+    const stroke = getArrowStyle(builder, CLASS_STYLE_NAME, stereotypeOf(rel))?.getStroke();
     if (stroke !== undefined) rel.arrowStroke = stroke;
   }
 }
@@ -62,9 +57,7 @@ function linkStyles(rel: Relationship, own: StyleBuilder, diagram: StyleBuilder)
   const wrap = getArrowStyle(diagram, CLASS_STYLE_NAME, stereotype);
   const plain = getArrowStyle(diagram, CLASS_STYLE_NAME, undefined);
   if (arrow === undefined || cardinality === undefined || wrap === undefined || plain === undefined) return undefined;
-  // `class A implements B` carries no source line, and read the flat tiers before csq.
-  const beforeDeclaration = rel.sourceLine !== undefined && own !== diagram;
-  return { arrow, cardinality, wrap, plain, beforeDeclaration };
+  return { arrow, cardinality, wrap, plain };
 }
 
 /** Every link's {@link LinkStyles}; `ownBuilder` is `link.getStyleBuilder()`. */
@@ -83,7 +76,7 @@ export function annotateLinkStyles(
 /** `new Kal(...)`'s `style`, with the stereotype and stereostyles of the qualified entity (`Kal.java:93-95`). */
 export function annotateQualifierStyles(ast: ClassDiagramAST, diagram: StyleBuilder): void {
   const entities = new Map([...ast.namespaces, ...ast.classifiers].map((node) => [node.id, node.entity]));
-  const styleOf = (id: string, qualifier: string | undefined): StyledQuery | undefined => {
+  const styleOf = (id: string, qualifier: string | undefined): Style | undefined => {
     const entity = qualifier === undefined ? undefined : entities.get(id);
     return entity === undefined
       ? undefined

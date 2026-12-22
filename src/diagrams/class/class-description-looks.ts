@@ -3,18 +3,14 @@
  * constructor reads from its three merged styles (`class-description-style.ts`), in the layout's units. The sizer and
  * the renderer read this one answer.
  *
- * The box's colours, stroke and shadow have come from `styleTitle` since cuts T2, whatever the caller's theme says, and
- * keep doing so. Every other read moved off the theme in csq, so it goes through the caller tier (D4).
- *
  * Upstream: `svek/image/EntityImageDescription.java:159-175`.
  */
 import type { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
-import { callerFont, callerValue } from '../../core/style-caller-tier.js';
 import { styleFont, stylePaint } from '../../core/style/style-reads.js';
-import type { StyledQuery } from '../../core/style/StyledQuery.js';
+import type { Style } from '../../core/style/Style.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
 import { resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
 import type { BoxSizingOpts } from '../../core/svek/image/leaf-sizing-consts.js';
@@ -24,8 +20,6 @@ import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
 import { legacyDescriptionLooks } from './class-description-legacy.js';
 import { classUSymbolKeyword, type ClassDescriptionStyles } from './class-description-style.js';
-import { styledNumber } from './class-image-style.js';
-import { styledWrapWidth } from './class-image-fonts.js';
 import { resolveGuillemetOption } from './class-layout-fonts.js';
 
 export interface DescriptionLooks {
@@ -51,35 +45,25 @@ export interface DescriptionLooks {
 /** What a classifier and its geometry both carry. */
 type DescriptionLeaf = Pick<Classifier, 'kind' | 'usymbol' | 'color' | 'descriptionStyles'>;
 
-function alignmentOf(styled: StyledQuery, theme: Theme, legacy: HorizontalAlignment): HorizontalAlignment {
-  return callerValue(
-    { theme, ...styled },
-    'HorizontalAlignment',
-    legacy,
-    styled.style.getHorizontalAlignment() ?? legacy,
-  );
-}
-
-function styledFont(styled: StyledQuery, theme: Theme, legacy: FontConfiguration): FontConfiguration {
-  return callerFont({ theme, ...styled }, legacy, styleFont(styled.style));
+function alignmentOf(styled: Style, legacy: HorizontalAlignment): HorizontalAlignment {
+  return styled.getHorizontalAlignment() ?? legacy;
 }
 
 function styledBox(
   { styleTitle, style, stroke }: ClassDescriptionStyles,
-  theme: Theme,
   legacy: DescriptionLooks,
 ): Pick<
   DescriptionLooks,
   'forecolor' | 'backcolor' | 'roundCorner' | 'diagonalCorner' | 'deltaShadow' | 'stroke' | 'defaultThickness'
 > {
   return {
-    forecolor: stylePaint(styleTitle.style, 'LineColor') ?? legacy.forecolor,
-    backcolor: stylePaint(styleTitle.style, 'BackGroundColor') ?? legacy.backcolor,
-    roundCorner: styledNumber(styleTitle, 'RoundCorner', theme, legacy.roundCorner),
-    diagonalCorner: styledNumber(styleTitle, 'DiagonalCorner', theme, legacy.diagonalCorner),
-    deltaShadow: styleTitle.style.getShadowing(),
+    forecolor: stylePaint(styleTitle, 'LineColor') ?? legacy.forecolor,
+    backcolor: stylePaint(styleTitle, 'BackGroundColor') ?? legacy.backcolor,
+    roundCorner: styleTitle.value('RoundCorner').asDouble(),
+    diagonalCorner: styleTitle.value('DiagonalCorner').asDouble(),
+    deltaShadow: styleTitle.getShadowing(),
     stroke,
-    defaultThickness: style.style.getStroke().getThickness(),
+    defaultThickness: style.getStroke().getThickness(),
   };
 }
 
@@ -90,16 +74,16 @@ export function descriptionLooks(leaf: DescriptionLeaf, tags: readonly string[],
   if (styles === undefined) return legacy;
   const { styleTitle, styleStereo, style } = styles;
   return {
-    ...styledBox(styles, theme, legacy),
-    fcTitle: styledFont(styleTitle, theme, legacy.fcTitle),
-    fc: styledFont(style, theme, legacy.fc),
-    fcStereo: styledFont(styleStereo, theme, legacy.fcStereo),
-    titleAlignment: alignmentOf(styleTitle, theme, legacy.titleAlignment),
-    stereotypeAlignment: alignmentOf(styleStereo, theme, legacy.stereotypeAlignment),
-    wrapWidth: styledWrapWidth(style, theme, legacy.wrapWidth),
-    wrapWidthTitle: styledWrapWidth(styleTitle, theme, legacy.wrapWidthTitle),
-    minimumWidth: styledNumber(style, 'MinimumWidth', theme, legacy.minimumWidth),
-    minimumWidthTitle: styledNumber(styleTitle, 'MinimumWidth', theme, legacy.minimumWidthTitle),
+    ...styledBox(styles, legacy),
+    fcTitle: styleFont(styleTitle),
+    fc: styleFont(style),
+    fcStereo: styleFont(styleStereo),
+    titleAlignment: alignmentOf(styleTitle, legacy.titleAlignment),
+    stereotypeAlignment: alignmentOf(styleStereo, legacy.stereotypeAlignment),
+    wrapWidth: style.wrapWidth().getMaxWidth(),
+    wrapWidthTitle: styleTitle.wrapWidth().getMaxWidth(),
+    minimumWidth: style.value('MinimumWidth').asDouble(),
+    minimumWidthTitle: styleTitle.value('MinimumWidth').asDouble(),
   };
 }
 

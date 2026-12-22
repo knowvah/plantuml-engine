@@ -11,7 +11,7 @@ import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
 import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { StyledQuery } from '../../core/style/StyledQuery.js';
+import type { Style } from '../../core/style/Style.js';
 import type { ShapeLeafStyle } from './class-shape-leaf.js';
 import type { ClassDescriptionStyles } from './class-description-style.js';
 import type { StateGeoTextFields } from '../state/state-sizing.js';
@@ -180,7 +180,7 @@ export interface ClassifierGeo {
   /** Copied from `Classifier.descriptionStyles`. */
   descriptionStyles?: ClassDescriptionStyles;
   /** Copied from `Classifier.portStyle`. */
-  portStyle?: StyledQuery;
+  portStyle?: Style;
   /** Copied from `Classifier.shapeStyle`. */
   shapeStyle?: ShapeLeafStyle;
   /** Copied from `Classifier.lollipopKind`. */

@@ -27,7 +27,7 @@ export function classBorderStrokeDasharray(geo: ClassifierGeo, theme: Theme, k: 
   const lineStyle = parseDeclarationColors(geo.color).lineStyle;
   // `getStyle().getStroke(lineConfig.getColors())` (`EntityImageClass.java:215`)
   const dash =
-    lineStyle === undefined ? styledDash(geo.classStyles?.style, theme) : strokeForStyle(lineStyle).getDasharraySvg();
+    lineStyle === undefined ? styledDash(geo.classStyles?.style) : strokeForStyle(lineStyle).getDasharraySvg();
   return dash === undefined ? undefined : scaleDashArrayString(`${dash[0]},${dash[1]}`, k);
 }
 
@@ -48,7 +48,7 @@ export function classDividerDasharray(geo: ClassifierGeo, theme: Theme, k: numbe
 /** object/map/json `style.getStroke()` dash half: `<style> <sname> {
  *  LineStyle 10-5 }` (`Style.java:299-320`); `{0,0}` is an explicit solid. */
 function objectKindDasharray(geo: ClassifierGeo, theme: Theme, k: number): string | undefined {
-  const styled = geo.objectStyles?.style.style.getStroke().getDasharraySvg();
+  const styled = geo.objectStyles?.style.getStroke().getDasharraySvg();
   if (styled !== undefined) return scaleDashArrayString(`${styled[0]},${styled[1]}`, k);
   const dash = geo.objectStyles === undefined ? theme.colors.elements?.[geo.kind]?.lineStyle : undefined;
   if (dash === undefined || dash.dashVisible === 0) return undefined;

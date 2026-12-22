@@ -7,7 +7,6 @@
  */
 
 import { annotateEntityStyles, annotateLinkStyles } from './description-entity-style.js';
-import { hasCallerTheme } from '../../core/style-caller-theme.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import type { SyncPlugin, CompleteSvg, RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
@@ -150,14 +149,10 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
 
   layoutSync(ast, theme, measurer, services) {
     // dsq T5 (D2): an entity and a link read the builders the parse left on them, dark-tagged under `skinparam mode
-    // dark` (`parse-style.ts`); the layout thunk is only the entity-less fallback. D4: before dsq a document the thunk
-    // answers no builder for (`skinparam mode dark`) drew every element from the theme, so a caller theme reached it
-    // whole; a caller-themed render of one keeps that path (the `elementsReplaced` rows of #312).
-    const builderAt = services?.styleBuilder;
-    if (builderAt !== undefined || !hasCallerTheme(theme)) {
-      annotateEntityStyles(ast.nodes, builderAt ?? NO_STYLE_BUILDER, theme);
-      annotateLinkStyles(ast.links, builderAt ?? NO_STYLE_BUILDER);
-    }
+    // dark` (`parse-style.ts`); the layout thunk is only the entity-less fallback.
+    const builderAt = services?.styleBuilder ?? NO_STYLE_BUILDER;
+    annotateEntityStyles(ast.nodes, builderAt, theme);
+    annotateLinkStyles(ast.links, builderAt);
     // `DiagramChromeFactory#addWarnings` is the first chrome step (`DiagramChromeFactory.java:128`).
     const warnings = ast.warnings === undefined ? {} : { warnings: ast.warnings };
     const interactive = {

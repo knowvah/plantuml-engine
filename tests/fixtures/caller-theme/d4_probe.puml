@@ -1,0 +1,11 @@
+@startuml
+skinparam mode dark
+<style>
+arrow {
+  LineColor red
+}
+</style>
+class A
+class B
+A --> B
+@enduml

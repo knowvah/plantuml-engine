@@ -409,3 +409,9 @@ it('asks for a relative target of a library file only in a body, and never repor
   expect(asked).toEqual(['c.iuml']);
   expect(error).toBeUndefined();
 });
+
+it('rejects a source that is no text, as it does not turn it into one', async () => {
+  const noText = undefined as unknown as string;
+
+  await expect(prepareIncludeStore(noText)).rejects.toThrow(TypeError);
+});

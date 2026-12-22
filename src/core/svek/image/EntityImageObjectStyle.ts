@@ -9,7 +9,7 @@
  */
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
+import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 import { JSON_HEADER_STYLE_SIGNATURE, JSON_STYLE_SIGNATURE, jsonStereotypeStyleQuery } from './EntityImageJson.js';
@@ -39,8 +39,8 @@ export function getStyle(
   image: ObjectImage,
   builder: StyleBuilder,
   stereotype: Stereotype | undefined,
-): StyledQuery | undefined {
-  return styledQueryOf(builder, IMAGE_QUERIES[image].style.withStereotype(stereotype));
+): Style | undefined {
+  return builder.getMergedStyle(IMAGE_QUERIES[image].style.withStereotype(stereotype));
 }
 
 /** The title's font and background. @see EntityImageObject.java:138-141 */
@@ -48,8 +48,8 @@ export function getStyleHeader(
   image: ObjectImage,
   builder: StyleBuilder,
   stereotype: Stereotype | undefined,
-): StyledQuery | undefined {
-  return styledQueryOf(builder, IMAGE_QUERIES[image].header.withStereotype(stereotype));
+): Style | undefined {
+  return builder.getMergedStyle(IMAGE_QUERIES[image].header.withStereotype(stereotype));
 }
 
 /** `styleStereo`, the stereotype's font. @see EntityImageObject.java:122-126 */
@@ -57,6 +57,6 @@ export function getStyleStereotype(
   image: ObjectImage,
   builder: StyleBuilder,
   stereotype: Stereotype | undefined,
-): StyledQuery | undefined {
-  return styledQueryOf(builder, IMAGE_QUERIES[image].stereotype(stereotype));
+): Style | undefined {
+  return builder.getMergedStyle(IMAGE_QUERIES[image].stereotype(stereotype));
 }

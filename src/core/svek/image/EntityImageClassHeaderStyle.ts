@@ -9,7 +9,7 @@ import { LeafType } from '../../abel/LeafType.js';
 import type { Stereostyles } from '../../abel/Stereostyles.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
+import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 
@@ -18,16 +18,15 @@ export function getStyleHeader(
   builder: StyleBuilder,
   stereotype: Stereotype | undefined,
   stereostyles: Stereostyles,
-): StyledQuery | undefined {
-  return styledQueryOf(
-    builder,
+): Style | undefined {
+  return builder.getMergedStyle(
     StyleQueries.CLASSDIAG_CLASS_HEADER.withStereotype(stereotype).withStereostyles(stereostyles),
   );
 }
 
 /** `styleStereo`: the font of the stereotype and of the generic's text. @see EntityImageClassHeader.java:82-86 */
-export function getStyleStereotype(builder: StyleBuilder, stereotype: Stereotype | undefined): StyledQuery | undefined {
-  return styledQueryOf(builder, StyleQueries.CLASSDIAG_CLASS.add('stereotype').forStereotypeItself(stereotype));
+export function getStyleStereotype(builder: StyleBuilder, stereotype: Stereotype | undefined): Style | undefined {
+  return builder.getMergedStyle(StyleQueries.CLASSDIAG_CLASS.add('stereotype').forStereotypeItself(stereotype));
 }
 
 /** `styleGeneric`: the generic box's fill and border. @see EntityImageClassHeader.java:142-144 */
@@ -35,9 +34,8 @@ export function getStyleGeneric(
   builder: StyleBuilder,
   stereotype: Stereotype | undefined,
   stereostyles: Stereostyles,
-): StyledQuery | undefined {
-  return styledQueryOf(
-    builder,
+): Style | undefined {
+  return builder.getMergedStyle(
     StyleQueries.CLASSDIAG_CLASS_GENERIC.withStereotype(stereotype).withStereostyles(stereostyles),
   );
 }
@@ -64,8 +62,8 @@ const SPOT_QUERIES: Partial<Readonly<Record<LeafType, StyleQuery>>> = {
  * upstream asks by leaf type alone.
  * @see EntityImageClassHeader.java:176
  */
-export function getStyleSpot(builder: StyleBuilder, leafType: LeafType): StyledQuery | undefined {
+export function getStyleSpot(builder: StyleBuilder, leafType: LeafType): Style | undefined {
   const query = SPOT_QUERIES[leafType];
   if (query === undefined) throw new Error(`IllegalStateException: no spot for ${leafType}`);
-  return styledQueryOf(builder, query);
+  return builder.getMergedStyle(query);
 }

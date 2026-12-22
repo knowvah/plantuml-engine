@@ -359,7 +359,7 @@ export function measureMapClassifier(
     boxWidth: width,
     baselineOffset,
     descent: bodyFont.size - baselineOffset,
-    alignment: classifier.objectStyles?.style.style.value('HorizontalAlignment').asString()?.toLowerCase(),
+    alignment: classifier.objectStyles?.style.value('HorizontalAlignment').asString()?.toLowerCase(),
   });
 
   // `TextBlockMap#drawU`'s loop is what reaches `x + w` (`ULine.hline(trueWidth)`, `LimitFinder.java:179-182`). No row

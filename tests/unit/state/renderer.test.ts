@@ -180,15 +180,9 @@ describe('renderState — fork/join activityBar style (mission G4 S16, ssq T6)',
     expect(render('state j <<join>>')).toContain('fill="#FFA500"');
   });
 
-  it('does NOT apply activityBarForkColor to a syncBar (different upstream construct)', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { activityBarForkColor: 'green' } },
-    });
+  it('applies neither to a concurrent-state separator bar (different upstream construct)', () => {
     const node = makeNode({ kind: 'syncBar', width: 60, height: 8 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, theme));
-    expect(result).toContain('fill="#555"');
-    expect(result).not.toContain('fill="#008000"');
+    expect(assembleSvg(renderState(makeGeo({ states: [node] }), defaultTheme))).toContain('fill="#555"');
   });
 });
 

@@ -240,7 +240,7 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
   if (geo.kind === 'object' || geo.kind === 'map' || geo.kind === 'json') {
     const bucket = resolveElementBackground(theme, geo.kind, geo.stereotypeLabels);
     const flat = { bucket, root: objectDefaultBackground(theme) };
-    return objectPaint(geo.objectStyles?.style, 'BackGroundColor', theme, flat);
+    return objectPaint(geo.objectStyles?.style, 'BackGroundColor', flat);
   }
   // G2 N37: the `.tagname` sub-selector cascade (`class { .mystyle {
   // BackgroundColor cyan } } }`) wins over the plain ancestor cascade below
@@ -254,10 +254,10 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
   // `<style>` block is the later-registered of the two upstream. See
   // `theme-graph-colors-b.ts#classBackgroundColorByStereo`.
   // dss T3b: then the style engine's merged `class` background, above the flat (order-blind) cascade below.
-  return styledPaint(geo.classStyles?.style, 'BackGroundColor', theme, themeClassBackground(geo, theme));
+  return styledPaint(geo.classStyles?.style, 'BackGroundColor', themeClassBackground(geo, theme));
 }
 
-/** The class background a theme holds: the caller tier's value, and a hand-built geometry's. */
+/** The class background a theme holds: a hand-built geometry's. */
 function themeClassBackground(geo: ClassifierGeo, theme: Theme): Paint {
   const tier = classStereotypeBackground(geo, theme) ?? classScopedColor(theme, CLASS_BUCKET, 'background');
   if (tier !== undefined) return tier;
@@ -313,7 +313,7 @@ export function classBorder(geo: ClassifierGeo, theme: Theme): Paint {
       bucket: typeof bucket === 'string' ? resolveColorToSvgHex(bucket) : bucket,
       root: theme.colors.border,
     };
-    return objectPaint(geo.objectStyles?.style, 'LineColor', theme, flat);
+    return objectPaint(geo.objectStyles?.style, 'LineColor', flat);
   }
   // G2 N37: the `.tagname` sub-selector cascade wins over the plain
   // ancestor cascade -- see `classifierFill`'s identical precedent above.
@@ -324,7 +324,7 @@ export function classBorder(geo: ClassifierGeo, theme: Theme): Paint {
   // `resolveClassBackgroundByStereo` placement. See `theme-graph-colors-a
   // .ts#classBorderColorByStereo`.
   // dss T3b: then the style engine's merged `class` LineColor, above the flat (order-blind) cascade below.
-  return styledPaint(geo.classStyles?.style, 'LineColor', theme, themeClassBorder(geo, theme));
+  return styledPaint(geo.classStyles?.style, 'LineColor', themeClassBorder(geo, theme));
 }
 
 /** {@link themeClassBackground}'s border. */
@@ -405,31 +405,29 @@ export function classBorderStrokeWidth(geo: ClassifierGeo, theme: ScaledTheme): 
 }
 
 /**
- * cdd3-T24 (C-6): the class style's own `PName.LineThickness`, UNSCALED --
- * what `EntityImageClass.getStyle()` resolves, WITHOUT the inline
+ * cdd3-T24 (C-6): the class style's own `PName.LineThickness`, UNSCALED -- what
+ * `EntityImageClass.getStyle()` resolves, WITHOUT the inline
  * `colors.getSpecificLineStroke()` override {@link classBorderStrokeWidth}
- * applies on top (`Style#getStroke(Colors)`). Shared by the box stroke and
- * the body's sentinel divider: `EntityImageClass.java:92-93` hands the SAME
+ * applies on top (`Style#getStroke(Colors)`). Shared by the box stroke and the
+ * body's sentinel divider: `EntityImageClass.java:92-93` hands the SAME
  * `getStyle()` to the body, whose `BodyEnhancedAbstract#getDefaultThickness`
  * (`:121-122`) reads `style.value(PName.LineThickness)`. The merged
  * `classStyles.style` answers first; the flat tiers stand under it, for a
- * caller theme and a hand-built geometry: per-stereo
- * `classBorderThickness<<X>>`, then `classBorderThickness`, then the
- * `<style>` ancestor cascade (`classCascadeLineThickness` -- `skin rose`'s
- * root 1.0, `<style> class/root { LineThickness N }`), then the
- * `plantuml.skin:93` default.
+ * hand-built geometry: per-stereo `classBorderThickness<<X>>`, then
+ * `classBorderThickness`, then the `<style>` ancestor cascade
+ * (`classCascadeLineThickness` -- `skin rose`'s root 1.0, `<style> class/root {
+ * LineThickness N }`), then the `plantuml.skin:93` default.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/BodyEnhancedAbstract.java:121-122
  */
 export function classStyleLineThickness(geo: ClassifierGeo, theme: Theme): number {
   // object/map/json: `getStyle().getStroke()` of their OWN signature
   // (`EntityImageObject.java:189`, `EntityImageMap.java:188`).
   const kindThickness = isObjectKind(geo.kind)
-    ? (geo.objectStyles?.style.style.value('LineThickness').asDouble() ??
-      theme.colors.elements?.[geo.kind]?.lineThickness)
+    ? (geo.objectStyles?.style.value('LineThickness').asDouble() ?? theme.colors.elements?.[geo.kind]?.lineThickness)
     : undefined;
   if (kindThickness !== undefined) return kindThickness;
   const legacy = themeClassLineThickness(geo, theme);
-  return styledNumber(geo.classStyles?.style, 'LineThickness', theme, legacy);
+  return styledNumber(geo.classStyles?.style, 'LineThickness', legacy);
 }
 
 /** {@link themeClassBackground}'s line thickness. */

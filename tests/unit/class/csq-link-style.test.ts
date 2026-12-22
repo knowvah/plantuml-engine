@@ -179,10 +179,10 @@ describe('a caller theme', () => {
     expect(attr(line(svg, 'A-to-C'), 'stroke')).toBe('#F00');
   });
 
-  it('gives a constraint text its arrow font, in black', () => {
+  it('gives a constraint text its arrow font, in the document`s colour (`LinkConstraint.java:98-99`)', () => {
     const lines = ['skinparam arrowFontColor red', ...CLASSES, 'A -- B', 'A -- C', 'constraint on links : xor'];
     const graph = { arrowFontSize: 17, arrowFontFamily: 'Courier' };
     const xor = textOf(render(uml(...lines), partialTheme({ colors: { graph } })), 'xor');
-    expect(attrs(xor, 'font-size', 'font-family', 'fill')).toEqual(['17', 'Courier', '#000']);
+    expect(attrs(xor, 'font-size', 'font-family', 'fill')).toEqual(['17', 'Courier', '#F00']);
   });
 });

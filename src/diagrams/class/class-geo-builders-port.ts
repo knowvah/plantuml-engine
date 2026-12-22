@@ -33,7 +33,7 @@ import { entityPortRank } from './class-entity-port.js';
 import { buildEntityImagePort } from './renderer-entity-port.js';
 import { buildClusterHeaderStereo } from './class-cluster-header.js';
 import { namespaceTitleTableDimsFor } from './class-namespace-title-table.js';
-import { callerFrontierFloor } from './class-group-legacy.js';
+import { frontierFloor } from './class-group-legacy.js';
 
 /** An axis-aligned box in the layout frame (`DotLayoutResult` clusters,
  *  `ClassifierGeo`). */
@@ -112,7 +112,7 @@ export function clusterTitleAndAttributeWidth(
   if (ns.display.length === 0 && header === undefined) return 0;
   const dims = namespaceTitleTableDimsFor(ns, theme, measurer, header);
   if (dims.height + TITLE_TABLE_HEIGHT_OFFSET <= 0) return 0;
-  return Math.max(Math.trunc(dims.width), callerFrontierFloor(ns, theme));
+  return Math.max(Math.trunc(dims.width), frontierFloor(ns, theme));
 }
 
 /** Every namespace's graphviz cluster box (`Cluster#setPosition`,

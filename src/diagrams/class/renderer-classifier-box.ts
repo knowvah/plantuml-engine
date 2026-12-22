@@ -148,7 +148,7 @@ function ownRoundCorner(geo: ClassifierGeo, theme: ScaledTheme): number {
     legacyTagEntry(theme, geo.stereotypeLabels)?.roundCorner ??
     theme.colors.graph.classCascadeRoundCorner ??
     SKIN_ROUND_CORNER;
-  return styledNumber(geo.classStyles?.style, 'RoundCorner', theme, legacy);
+  return styledNumber(geo.classStyles?.style, 'RoundCorner', legacy);
 }
 
 function buildHeaderPrimitive(geo: ClassifierGeo, theme: ScaledTheme): UrlTaggedPrimitive {

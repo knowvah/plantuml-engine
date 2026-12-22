@@ -1,0 +1,8 @@
+@startgantt
+Project starts 2026-01-05
+[Design] lasts 5 days
+[Build] <<svc>> lasts 4 days
+[Build] starts at [Design]'s end
+-- phase --
+[Ship] happens at [Build]'s end
+@endgantt

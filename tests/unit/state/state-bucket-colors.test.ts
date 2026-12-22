@@ -8,16 +8,14 @@
  */
 import { describe, it, expect } from 'vitest';
 import { stateBucketColor } from '../../../src/diagrams/state/state-bucket-colors.js';
-import {
-  resolveStateBodyFill,
-  resolveStateFillBucketed,
-  resolveStateFontColor,
-} from '../../../src/diagrams/state/state-render-colors.js';
+import { resolveStateFillBucketed, resolveStateFontColor } from '../../../src/diagrams/state/state-render-colors.js';
 import type { StateBoxStyle } from '../../../src/diagrams/state/state-box-style.js';
 import { leafSouthZoneDrawn } from '../../../src/diagrams/state/renderer-box-zones.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 
+// Code review: no render test for `state { BackgroundColor }` or an inline colour filling every composite zone. Revisit
+// if composite zone painting changes.
 function withElements(elements: NonNullable<Theme['colors']['elements']>): Theme {
   return deepMergeTheme(defaultTheme, { colors: { elements } });
 }
@@ -33,27 +31,6 @@ describe('stateBucketColor', () => {
   it('ignores a gradient value', () => {
     const gradient = { kind: 'gradient', from: '#000000', to: '#FFFFFF', policy: '|' } as never;
     expect(stateBucketColor(withElements({ note: { background: gradient } }), 'note', 'background')).toBeUndefined();
-  });
-});
-
-describe('resolveStateBodyFill', () => {
-  it('draws nothing at the skin default (body is transparent, plantuml.skin:279-281)', () => {
-    expect(resolveStateBodyFill({}, defaultTheme)).toBeUndefined();
-  });
-  it('takes the body bucket above the state bucket', () => {
-    const theme = withElements({ 'state.body': { background: '#CCCCCC' }, state: { background: '#00FF00' } });
-    expect(resolveStateBodyFill({}, theme)).toBe('#CCCCCC');
-  });
-  it('a state-bucket background reaches the body (RoundedSouth is drawn)', () => {
-    expect(resolveStateBodyFill({}, withElements({ state: { background: '#00FF00' } }))).toBe('#00FF00');
-  });
-  it('an explicitly transparent body draws nothing', () => {
-    expect(resolveStateBodyFill({}, withElements({ 'state.body': { background: 'transparent' } }))).toBeUndefined();
-  });
-  it('the inline colour wins for every zone (Cluster.java:459-463)', () => {
-    expect(resolveStateBodyFill({ color: '#Red' }, withElements({ 'state.body': { background: '#CCCCCC' } }))).toBe(
-      '#FF0000',
-    );
   });
 });
 

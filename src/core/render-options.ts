@@ -52,6 +52,8 @@ export interface RenderOptions {
    * `renderSync` cannot await a dynamic `import()`; sync callers await `prepareIncludeStore` and pass its result as `includeStore`.
    */
   stdlibRegistry?: StdlibRegistry;
+  // Code review: onWarning also receives a refused theme value (theme-config-value.ts), which the JSDoc below omits.
+  // Revisit if the d.ts byte-identity constraint is lifted (#313).
   /** si11b sprite diagnostics (`surfaceSpriteWarnings`, `core/sprite-commands.js`): `onWarning` fires once per name collision found during parse (ADR-7; free when omitted); `sprites` is the escape hatch for macro-produced `<$name>` refs a source scan can't see (ADR-5b), consumed by the per-sprite prefetch scan. */
   onWarning?: ((message: string) => void) | undefined;
   sprites?: readonly string[] | undefined;

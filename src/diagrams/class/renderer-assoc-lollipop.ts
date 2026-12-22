@@ -1,7 +1,7 @@
 /**
  * The draws of a class diagram's three shape leaves: the point of an association class (`(A, B) .. C`), the diamond of an
- * association (`<> X`, `diamond X`) and the interface lollipop. Their merged styles are `class-shape-leaf.ts`'s, read
- * under the caller tier (D4); the geometry reaching here is already scaled, the style values are not.
+ * association (`<> X`, `diamond X`) and the interface lollipop. Their merged styles are `class-shape-leaf.ts`'s; the
+ * geometry reaching here is already scaled, the style values are not.
  */
 import { makeAtomImageResolverFor } from '../../core/creole-atoms-image-resolver.js';
 import { renderDrawableToFragment, type DrawableFragment } from '../../core/klimt/document-shell.js';
@@ -45,7 +45,7 @@ function strokeWidthOf(stroke: Paint, width: number): { 'stroke-width'?: number 
  */
 export function renderAssocPoint(geo: ClassifierGeo, theme: ScaledTheme): string {
   const r = (ASSOC_POINT_SIZE / 2) * theme.scaleK;
-  const color = shapePaint(geo, 'LineColor', theme, theme.colors.arrow);
+  const color = shapePaint(geo, 'LineColor', theme.colors.arrow);
   return ellipse(geo.x + geo.width / 2, geo.y + geo.height / 2, r, r, {
     fill: color,
     stroke: color,
@@ -56,7 +56,7 @@ export function renderAssocPoint(geo: ClassifierGeo, theme: ScaledTheme): string
 /**
  * The bare diamond both images draw (`EntityImageAssociation.java:75-88`, `EntityImageBranch.java:70-96`): fill, border,
  * stroke and shadow of the leaf's merged style. The name is never drawn. Before csq the class box's own reads stood in
- * for the style; they stay what a caller's theme reaches.
+ * for the style; they stay the answer for a hand-built geometry.
  */
 export function renderAssociationDiamond(geo: ClassifierGeo, theme: ScaledTheme): string {
   const hw = geo.width / 2;
@@ -70,11 +70,11 @@ export function renderAssociationDiamond(geo: ClassifierGeo, theme: ScaledTheme)
   ];
   const styled = geo.shapeStyle?.styled;
   const k = theme.scaleK;
-  const dash = styledDash(styled, theme);
+  const dash = styledDash(styled);
   return polygon(points, {
-    fill: shapePaint(geo, 'BackGroundColor', theme, classifierFill(geo, theme)),
-    stroke: shapePaint(geo, 'LineColor', theme, classBorderLine(geo, theme)),
-    strokeWidth: styledNumber(styled, 'LineThickness', theme, classBorderStrokeWidth(geo, theme) / k) * k,
+    fill: shapePaint(geo, 'BackGroundColor', classifierFill(geo, theme)),
+    stroke: shapePaint(geo, 'LineColor', classBorderLine(geo, theme)),
+    strokeWidth: styledNumber(styled, 'LineThickness', classBorderStrokeWidth(geo, theme) / k) * k,
     ...(dash === undefined ? {} : { strokeDasharray: scaleDashArrayString(`${dash[0]},${dash[1]}`, k) }),
     ...shadowOf(geo),
   });
@@ -124,7 +124,7 @@ function circlePoint(cx: number, cy: number, r: number, degrees: number): [strin
 }
 
 function lollipopFill(geo: ClassifierGeo, theme: ScaledTheme): Paint {
-  return shapePaint(geo, 'BackGroundColor', theme, theme.colors.graph.classBackground);
+  return shapePaint(geo, 'BackGroundColor', theme.colors.graph.classBackground);
 }
 
 /**
@@ -136,7 +136,7 @@ export function renderLollipopCircle(geo: ClassifierGeo, theme: ScaledTheme, edg
   const r = (LOLLIPOP_SIZE / 2) * k;
   const [cx, cy] = [geo.x + geo.width / 2, geo.y + geo.height / 2];
   const fill = lollipopFill(geo, theme);
-  const stroke = shapePaint(geo, 'LineColor', theme, theme.colors.border);
+  const stroke = shapePaint(geo, 'LineColor', theme.colors.border);
   const strokeWidth = LOLLIPOP_STROKE_WIDTH * k;
   if (geo.lollipopKind === 'half')
     return path(halfCirclePath(cx, cy, r, lollipopImpactAngle(geo.id, edges)), { fill, stroke, strokeWidth });

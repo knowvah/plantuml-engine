@@ -1,7 +1,7 @@
 /**
  * The state box's stroke, corner and hyperlink values, off a raw `StyleMap`. Each state reads its own merged styles
  * (`state-box-style.ts`, `state-cluster-style.ts`); these fields are what those reads fall back to for an entity-less
- * `State`, and what a caller's `RenderOptions.theme` leaves standing when it replaces `colors.elements` (#312).
+ * `State`.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageStateCommon.java:60-61,91-98
  */

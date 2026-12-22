@@ -240,8 +240,8 @@ export interface Relationship {
    * :817-822` then folds it into the arrow's style signature via
    * `withStereotype`, which fans out one signature per label
    * (`StyleQuery.java:93-104`) so a `<style> .tag {}` declaration
-   * matches by the stereotype half of the two-subset test. A caller theme's
-   * `colors.graph.arrowTagCascade` is read by it in `class-link-legacy.ts`.
+   * matches by the stereotype half of the two-subset test. A theme's
+   * `colors.graph.arrowTagCascade` is read by it, for a hand-built link, in `class-link-legacy.ts`.
    *
    * Absent for every link with no `<<...>>` — the overwhelming majority.
    */

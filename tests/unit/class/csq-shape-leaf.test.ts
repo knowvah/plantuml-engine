@@ -84,7 +84,7 @@ describe('the label', () => {
   });
 });
 
-describe("a caller's theme (D4)", () => {
+describe('a caller theme (#312)', () => {
   const source = uml('class A', 'A -() L');
 
   it('still reaches a lollipop the document does not style, and loses to one it does', () => {

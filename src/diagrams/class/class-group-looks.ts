@@ -4,9 +4,6 @@
  * (`class-group-style.ts`), under the group's own colours. Computed at layout and carried on the geometry, so the sizer
  * and the renderer read one answer.
  *
- * The corners and the wrap width have come from the styles since c4dd, whatever the caller's theme says, and keep doing
- * so. Every other read moved off the theme in csq, so it goes through the caller tier (D4).
- *
  * Upstream: `svek/Cluster.java:273-276,352-405`, `svek/ClusterHeader.java:117-143,182-220`,
  * `svek/image/EntityImageEmptyPackage.java:94-143`.
  */
@@ -15,10 +12,8 @@ import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import { parseColor, type Paint } from '../../core/paint.js';
 import { skinParamColorHex, type SkinParamFont } from '../../core/skin/SkinParamFont.js';
-import { hasReplacedElements } from '../../core/style-caller-theme.js';
-import { callerFont, callerStroke, callerValue } from '../../core/style-caller-tier.js';
 import { styleFont } from '../../core/style/style-reads.js';
-import type { StyledQuery } from '../../core/style/StyledQuery.js';
+import type { Style } from '../../core/style/Style.js';
 import { strokeForStyle } from '../../core/svek/svek-edge-stroke.js';
 import type { Theme } from '../../core/theme.js';
 import type { Classifier, Namespace } from './ast.js';
@@ -28,7 +23,7 @@ import { resolveBareOrBackColor } from '../../core/color-override.js';
 import { legacyClusterLooks, legacyEmptyPackageLooks } from './class-group-legacy.js';
 import type { EmptyPackageStyles, GroupStyles } from './class-group-style.js';
 import type { GroupTitle } from './class-group-title.js';
-import { styledNumber, styledPaint } from './class-image-style.js';
+import { styledPaint } from './class-image-style.js';
 import { groupBorderColor, groupTitleColor, packageFillValue } from './class-namespace-colors.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { splitStereotypeStyleTags } from './class-stereotype.js';
@@ -74,25 +69,23 @@ function withOwnColors(looks: GroupLooks, own: Pick<GroupSubject, 'color' | 'col
   };
 }
 
-function frameOf(styled: StyledQuery, theme: Theme, legacy: GroupLooks): Omit<GroupLooks, 'title' | 'stereo'> {
+function frameOf(styled: Style, legacy: GroupLooks): Omit<GroupLooks, 'title' | 'stereo'> {
   return {
-    back: styledPaint(styled, 'BackGroundColor', theme, legacy.back),
-    border: styledPaint(styled, 'LineColor', theme, legacy.border),
-    stroke: callerStroke({ theme, ...styled }, legacy.stroke),
-    roundCorner: styled.style.value('RoundCorner').asDouble(),
-    diagonalCorner: styled.style.value('DiagonalCorner').asDouble(),
-    shadowing: callerValue({ theme, ...styled }, 'Shadowing', legacy.shadowing, styled.style.getShadowing()),
-    minimumWidth: styledNumber(styled, 'MinimumWidth', theme, legacy.minimumWidth),
+    back: styledPaint(styled, 'BackGroundColor', legacy.back),
+    border: styledPaint(styled, 'LineColor', legacy.border),
+    stroke: styled.getStroke(),
+    roundCorner: styled.value('RoundCorner').asDouble(),
+    diagonalCorner: styled.value('DiagonalCorner').asDouble(),
+    shadowing: styled.getShadowing(),
+    minimumWidth: styled.value('MinimumWidth').asDouble(),
   };
 }
 
-function titleOf(styled: StyledQuery, theme: Theme, legacy: GroupTitle): GroupTitle {
-  const read = { theme, ...styled };
-  const alignment = styled.style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT;
+function titleOf(styled: Style, legacy: GroupTitle): GroupTitle {
   return {
-    font: callerFont(read, legacy.font, styleFont(styled.style)),
-    alignment: callerValue(read, 'HorizontalAlignment', legacy.alignment, alignment),
-    wrapWidth: styled.style.wrapWidth().getMaxWidth(),
+    font: styleFont(styled),
+    alignment: styled.getHorizontalAlignment() ?? HorizontalAlignment.LEFT,
+    wrapWidth: styled.wrapWidth().getMaxWidth(),
     sprites: legacy.sprites,
   };
 }
@@ -104,9 +97,9 @@ export function clusterLooks(group: GroupSubject, theme: Theme, styles: GroupSty
     styles === undefined
       ? legacy
       : {
-          ...frameOf(styles.cluster, theme, legacy),
-          title: titleOf(styles.title, theme, legacy.title),
-          stereo: callerFont({ theme, ...styles.stereo }, legacy.stereo, styleFont(styles.stereo.style)),
+          ...frameOf(styles.cluster, legacy),
+          title: titleOf(styles.title, legacy.title),
+          stereo: styleFont(styles.stereo),
         };
   return withOwnColors({ ...looks, roundCorner: theme.strictUml === true ? 0 : looks.roundCorner }, group);
 }
@@ -133,11 +126,10 @@ export function emptyPackageLooks(
   return emptyLeafLooks(leaf.emptyPackageStyles, own, tags, theme);
 }
 
-/** What the document's skinparam lines name, over the theme's answer. A caller that replaced `colors.elements` keeps the
- *  colour it set there, as every other read does (`style-caller-theme.ts`, #312). */
-function skinFontOver(font: SkinParamFont, legacy: FontConfiguration, theme: Theme): FontConfiguration {
+/** What the document's skinparam lines name, over the theme's answer. */
+function skinFontOver(font: SkinParamFont, legacy: FontConfiguration): FontConfiguration {
   const { color, ...named } = font;
-  if (color === undefined || hasReplacedElements(theme)) return { ...legacy, ...named };
+  if (color === undefined) return { ...legacy, ...named };
   const { hColor: _hColor, ...plain } = legacy;
   return { ...plain, ...named, color: skinParamColorHex(color) };
 }
@@ -153,9 +145,9 @@ function emptyLeafLooks(
     styles === undefined
       ? legacy
       : {
-          ...frameOf(styles.box, theme, legacy),
-          title: titleOf(styles.box, theme, legacy.title),
-          stereo: skinFontOver(styles.stereo, legacy.stereo, theme),
+          ...frameOf(styles.box, legacy),
+          title: titleOf(styles.box, legacy.title),
+          stereo: skinFontOver(styles.stereo, legacy.stereo),
         };
   return withOwnColors(looks, own);
 }

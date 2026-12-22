@@ -45,23 +45,12 @@ function stateOf(classifier: Classifier): State {
   };
 }
 
-/**
- * The theme the state reader styles this leaf from: under a caller theme (D4) the corner stays the document's own
- * merged one, not the theme's `stateRoundCorner`.
- */
-function leafTheme(classifier: Classifier, theme: Theme): Theme {
-  const { stateRoundCorner } = classifier;
-  if (stateRoundCorner === undefined) return theme;
-  return { ...theme, colors: { ...theme.colors, graph: { ...theme.colors.graph, stateRoundCorner } } };
-}
-
 /** `EntityImageState#calculateDimensionSlow` through the state sizer. Its `ULine.hline(width)` reaches `x + w`
  *  (`EntityImageState.java:162`, `LimitFinder.java:179-182`); the rect stops at `y + h - 1`. */
 export function measureStateLeaf(classifier: Classifier, theme: Theme, measurer: StringMeasurer): MeasuredClassifier {
   const state = stateOf(classifier);
-  const own = leafTheme(classifier, theme);
-  const measured = measureState(state, false, own, measurer, 'TB');
-  const stateLeaf = buildStateGeoTextFields(state, own, measurer);
+  const measured = measureState(state, false, theme, measurer, 'TB');
+  const stateLeaf = buildStateGeoTextFields(state, theme, measurer);
   return {
     width: measured.width,
     height: measured.height,
@@ -106,8 +95,8 @@ export function renderStateLeaf(geo: ClassifierGeo, fields: StateGeoTextFields, 
 }
 
 /**
- * The shadow `getShape` sets (`EntityImageStateCommon.java:131-135`), and the corner {@link leafTheme} keeps, from the
- * leaf's own merged style. Every other value of the box is `state-box-style.ts#boxStyleOf`'s.
+ * The shadow `getShape` sets (`EntityImageStateCommon.java:131-135`), from the leaf's own merged style. Every other
+ * value of the box is `state-box-style.ts#boxStyleOf`'s.
  */
 export function annotateStateLeafStyles(classifiers: readonly Classifier[]): void {
   for (const classifier of classifiers) {
@@ -115,10 +104,9 @@ export function annotateStateLeafStyles(classifiers: readonly Classifier[]): voi
     const { entity } = classifier;
     if (builder === undefined || entity === undefined) continue;
     const style = isSdlReceive(classifier)
-      ? getState2Style(builder, getStyleName(entity.getDiagramType()))?.style
+      ? getState2Style(builder, getStyleName(entity.getDiagramType()))
       : getStyleState(entity.getStereotype(), builder);
     if (style === undefined) continue;
     classifier.stateShadowing = style.getShadowing();
-    classifier.stateRoundCorner = style.value('RoundCorner').asDouble();
   }
 }

@@ -227,6 +227,11 @@ export interface PreprocessOptions {
    * `puml.metadata`: upstream's `TimLoader#setYamlHeader` (`BlockUml.java:154`, `TimLoader.java:70-72`).
    */
   readonly yamlHeader?: readonly StringLocated[] | undefined;
+  /**
+   * The lines inserted after every `@start` line (`ReadFilterAddConfig`), upstream's `--theme` and `-config`. Read by
+   * the split (`BlockUmlBuilder.ts#splitSource`), before the interpreter.
+   */
+  readonly config?: readonly string[] | undefined;
 }
 
 /**

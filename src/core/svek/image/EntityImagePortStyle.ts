@@ -6,7 +6,7 @@
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { SName } from '../../style/SName.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import { styledQueryOf, type StyledQuery } from '../../style/StyledQuery.js';
+import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 
 /** `getStyle()`; `styleName` is `getStyleName()`. @see AbstractEntityImageBorder.java:61-64 */
@@ -14,6 +14,6 @@ export function getStyle(
   builder: StyleBuilder,
   styleName: SName,
   stereotype: Stereotype | undefined,
-): StyledQuery | undefined {
-  return styledQueryOf(builder, StyleQueries.PORT.add(styleName).withStereotype(stereotype));
+): Style | undefined {
+  return builder.getMergedStyle(StyleQueries.PORT.add(styleName).withStereotype(stereotype));
 }

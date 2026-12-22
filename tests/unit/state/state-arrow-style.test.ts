@@ -5,8 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { legacyLabelColor, stateArrowFont } from '../../../src/diagrams/state/state-arrow-style.js';
+import { deepMergeTheme, defaultTheme } from '../../../src/core/theme.js';
+import { legacyLabelColor, transitionLabelFont } from '../../../src/diagrams/state/state-arrow-style.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -75,9 +75,9 @@ describe('state transition arrow style', () => {
     expect(svg).toMatch(/<text[^>]*font-weight="700"[^>]*fill="#F00"[^>]*>go<\/text>/);
   });
 
-  it('lets a caller theme keep its reach where the document leaves the style at its default', () => {
+  it("draws the skin's dark arrow under the caller theme 'dark'", () => {
     const svg = render(['state A', 'state B', 'A --> B : go'], { theme: 'dark' });
-    expect(svg).toContain('style="stroke:#CCC;stroke-width:1;" fill="none" id="A-to-B"');
+    expect(svg).toContain('style="stroke:#E7E7E7;stroke-width:1;" fill="none" id="A-to-B"');
   });
 
   it('draws the jar default without a document style or a caller theme', () => {
@@ -86,10 +86,18 @@ describe('state transition arrow style', () => {
   });
 });
 
-describe('stateArrowFont', () => {
-  it('answers the theme font when there is no link', () => {
-    const font = stateArrowFont(undefined, defaultTheme);
+describe('transitionLabelFont', () => {
+  it('answers the theme font for a leaf with no entity', () => {
+    const font = transitionLabelFont({}, defaultTheme);
     expect(font).toEqual({ family: defaultTheme.fontFamily, size: 13, color: legacyLabelColor(defaultTheme) });
     expect(font.color).toBe('#000000');
+  });
+
+  it("takes the leaf's own arrow tag over the arrow colour, with no entity", () => {
+    const theme = deepMergeTheme(defaultTheme, {
+      colors: { graph: { stateArrowTagCascade: { tag: { fontColor: '#00FF00' } } } },
+    });
+    expect(transitionLabelFont({ stereotype: 'tag' }, theme).color).toBe('#00FF00');
+    expect(transitionLabelFont({ stereotype: 'other' }, theme).color).toBe('#000000');
   });
 });

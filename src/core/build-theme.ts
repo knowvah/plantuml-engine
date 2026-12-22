@@ -9,9 +9,8 @@ import type { RenderOptions } from '../index.js';
 import type { DiagramType } from './block-extractor.js';
 import { documentBackColor, documentStyleBuilder, type DocumentBackColor } from './document-back-color.js';
 import type { PreprocessorResult } from './preprocessor.js';
-import { resolveTheme, deepMergeTheme } from './theme.js';
-import { withClassFieldsForCaller } from './style-caller-class-fields.js';
-import { replacesElements, withCallerTheme } from './style-caller-theme.js';
+import { unmappedFieldsOf } from './theme-config-partial.js';
+import { deepMergeTheme } from './theme.js';
 import { resolveBaseTheme } from './packaged-theme-residue.js';
 import type { Theme } from './theme.js';
 import { resolveSkinparam } from './skinparam.js';
@@ -48,8 +47,8 @@ const NOTE_ROUND_CORNER_ENGINES: ReadonlySet<DiagramType> = new Set<DiagramType>
 /**
  * Five-stage theme resolution:
  *
- * Stage 1 — Named base theme.
- *   String options.theme overrides !theme from source (existing behavior).
+ * Stage 1 — Base theme of the source's `!theme`. A caller's theme name is a
+ *   config line of the source by now (`theme-config.ts`, #312).
  *
  * Stage 1.5 — Apply a `skin <name>` directive's own base layer (D6,
  *   skin-file-loading mission Batch 1). BELOW Stage 2/3 so the document's
@@ -71,9 +70,10 @@ const NOTE_ROUND_CORNER_ENGINES: ReadonlySet<DiagramType> = new Set<DiagramType>
  * Stage 3d — The element colours through the same builder (dss T2a,
  *   `style-element-scope.ts`), into `theme.colors.elements`.
  *
- * Stage 4 — Caller Partial<Theme> wins over everything.
- *
- * Resolution order confirmed against upstream TContext.java:executeTheme().
+ * Stage 4 — What of a caller's `Partial<Theme>` no declaration can express
+ * (`theme-config-partial.ts#unmappedFieldsOf`). Its other fields are config lines after `@start` (`theme-config.ts`),
+ * so stages 2-3 read them before the document's own, which win: upstream runs a theme's lines in place.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/tim/TContext.java:977-1010 executeTheme
  */
 export interface ResolvedThemeAndStyles {
   readonly theme: Theme;
@@ -95,13 +95,9 @@ export function buildTheme(
   options: RenderOptions | undefined,
   diagramType: DiagramType,
 ): ResolvedThemeAndStyles {
-  // Stage 1: named base theme
-  // #180 D4: a string `options.theme` keeps the core-only path; a `!theme`
-  // name may read a registered package's residue (`packaged-theme-residue.ts`).
-  const base =
-    typeof options?.theme === 'string'
-      ? resolveTheme(options.theme)
-      : resolveBaseTheme(preprocessed.theme ?? 'default', options?.includeStore);
+  // Stage 1: the base theme of a `!theme`, a caller's named theme included (`theme-config.ts`). #180 D4: the name may
+  // read a registered package's residue (`packaged-theme-residue.ts`).
+  const base = resolveBaseTheme(preprocessed.theme ?? 'default', options?.includeStore);
 
   // Stage 1.5: a `skin <name>` directive's sheet (D6, skin-file-loading
   // mission Batch 1) -- its runs come FIRST in the declaration order, so the
@@ -164,16 +160,12 @@ export function buildTheme(
   const withOptions = withHandwrittenOption(withEngineFacts, preprocessed);
 
   // Stage 3c: the document background (D1, D3).
-  const callerNamedTheme = typeof options?.theme === 'string';
-  const withBackColor = withDocumentBackColor(
-    withOptions,
-    documentBackColor(preprocessed, diagramType, callerNamedTheme, builder),
-  );
+  const withBackColor = withDocumentBackColor(withOptions, documentBackColor(preprocessed, diagramType, builder));
 
   // Stage 3d: the element colours, one builder per document (D2, D3, D3a).
   const withScope = withElementScope(
     withBackColor,
-    elementScopeColors(preprocessed, diagramType, withBackColor.colors.elements, { callerNamedTheme, builder }),
+    elementScopeColors(preprocessed, diagramType, withBackColor.colors.elements, { builder }),
   );
   // Stage 3e: the class and object stereotype label colours, which upstream reads off the legacy skinparam chain
   // and no style (dss T3b, `legacy-stereotype-font.ts`).
@@ -182,18 +174,10 @@ export function buildTheme(
       ? withElementScope(withScope, legacyStereotypeFonts(preprocessed.skinparam, withScope.colors.text))
       : withScope;
 
-  // Stage 4: caller Partial<Theme> wins over everything
-  // #312: under a replaced `colors.elements` the class readers answer from theme fields, the document's included.
-  const beforeCaller =
-    diagramType === 'class' && replacesElements(options?.theme)
-      ? withClassFieldsForCaller(withElements, [...skinSegments, ...segments])
-      : withElements;
-  const merged =
-    options?.theme !== undefined && typeof options.theme === 'object'
-      ? deepMergeTheme(beforeCaller, options.theme)
-      : beforeCaller;
-  // ssq D4: an engine reading per-element styles yields an untouched default to a caller theme.
-  const theme = withResolvedBackground(withCallerTheme(merged, options?.theme));
+  // Stage 4: the fields of a caller's Partial<Theme> no declaration can express (#312, ctc D4).
+  const unmapped = typeof options?.theme === 'object' ? unmappedFieldsOf(options.theme) : undefined;
+  const merged = unmapped === undefined ? withElements : deepMergeTheme(withElements, unmapped);
+  const theme = withResolvedBackground(merged);
   // #lizard forgives -- mechanical extraction of index.ts's own pre-existing
   // `buildTheme` (unchanged five-stage structure); was
   // never flagged in index.ts because that file's 500-line gate short-

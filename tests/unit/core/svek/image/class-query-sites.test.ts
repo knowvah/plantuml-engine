@@ -1,12 +1,11 @@
 /**
- * csq T4 (D3): the style queries of the class image, in core. Each function answers the merged value upstream reads for its
- * query, and the query itself for the caller tier (`EntityImageClass.java:166-176`, `EntityImageClassHeader.java:82-238`).
+ * csq T4 (D3): the style queries of the class image, in core. Each function answers the merged style upstream reads for
+ * its query (`EntityImageClass.java:166-176`, `EntityImageClassHeader.java:82-238`).
  */
 import { describe, expect, it } from 'vitest';
 import { LeafType } from '../../../../../src/core/abel/LeafType.js';
 import { Stereostyles } from '../../../../../src/core/abel/Stereostyles.js';
 import { Stereotype } from '../../../../../src/core/stereo/Stereotype.js';
-import { styledQueryOf } from '../../../../../src/core/style/StyledQuery.js';
 import * as ClassHeaderStyle from '../../../../../src/core/svek/image/EntityImageClassHeaderStyle.js';
 import * as ClassStyle from '../../../../../src/core/svek/image/EntityImageClassStyle.js';
 import { builderOf, read, styled } from '../../../../helpers/merged-style.js';
@@ -14,14 +13,6 @@ import { builderOf, read, styled } from '../../../../helpers/merged-style.js';
 const NONE = Stereostyles.NONE;
 const FOO = Stereostyles.build('<<<foo>>>');
 const T = Stereotype.build('<<t>>');
-
-describe('styledQueryOf', () => {
-  it('answers the merged style with the query that asked for it', () => {
-    const merged = ClassStyle.getStyle(styled('class { LineColor red }'), T, NONE)!;
-    const again = styledQueryOf(styled('.t { LineColor blue }'), merged.query);
-    expect([read(merged, 'LineColor'), read(again, 'LineColor')]).toEqual(['red', 'blue']);
-  });
-});
 
 describe('EntityImageClass (T4)', () => {
   const builder = styled(

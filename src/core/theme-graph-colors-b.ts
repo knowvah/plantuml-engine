@@ -175,8 +175,9 @@ export interface ThemeGraphColorsB {
     >
   >;
   // Code review: this JSDoc and others in these files still name the deleted style-cascade-class*.ts. Nothing in src
-  // writes or reads classTagCascadeGenerations now (csq T15), and only a caller's theme, or style-caller-class-fields.ts
-  // under one, sets the other class cascade fields; classCascadeRoundCorner alone keeps its writer for other engines.
+  // writes or reads classTagCascadeGenerations now (csq T15). A hand-built theme sets the other class cascade fields;
+  // a skinparam also sets classCascadeHeaderFontColor, classCascadeFontColor and classCascadeRoundCorner
+  // (skinparam-theme-builder.ts).
   // Revisit if the d.ts byte-identity constraint (csq D4) is lifted (#312/#313).
   /** G2 N39: `classTagCascade`, snapshotted PER `<style>`-block boundary
    *  -- index `g` is the cascade as resolved from only the FIRST `g`

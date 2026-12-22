@@ -16,8 +16,7 @@
  * - a `frame X { }` group is drawn by `Cluster#drawU` through `ClusterDecoration` (`Cluster.java:353-376`) over the group
  *   style, and titled by `ClusterHeader` with `composite.title` plus the symbol's names.
  *
- * The entity's own `Colors` come first where upstream applies them, then the caller tier (ssq D4,
- * `style-caller-theme.ts`) over the reader's full pre-ssq expression, then the style's value.
+ * The entity's own `Colors` come first where upstream applies them, then the style's value.
  *
  * Not ported: `ClusterHeader`'s drawing (#302), `Cluster`/`InnerStateAutonom` themselves; the queries are core's
  * `EntityImageStateCommon` statics and `Cluster.getDefaultStyleDefinition`.
@@ -26,7 +25,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java
  */
 import { ColorType } from '../../core/abel/ColorType.js';
-import type { Colors } from '../../core/abel/Colors.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import { bridgeFontConfiguration } from '../../core/klimt/font/FontConfigurationBridge.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
@@ -34,7 +32,6 @@ import { FontStyle, type FontConfiguration } from '../../core/klimt/shape/UText.
 import type { StringMeasurer } from '../../core/measurer.js';
 import { isTransparentColor, noGradient, type Paint } from '../../core/paint.js';
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
-import { callerThemeValue } from '../../core/style-caller-theme.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Style } from '../../core/style/Style.js';
 import { Cluster } from '../../core/svek/Cluster.js';
@@ -51,9 +48,10 @@ import type { StateNodeGeo } from './state-geo-types.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
 import {
   colorsOrStyle,
+  DEFAULT_TEXT,
   hyperlinkOf,
-  readOf,
   roundCornerOf,
+  SKIN_ROUND_CORNER,
   strokeOf,
   styleColor,
   textFill,
@@ -61,36 +59,20 @@ import {
   zoneText,
   type StateZoneText,
 } from './state-box-style.js';
-import { hcolorToPaint } from './state-colors.js';
-import { shadowingOf, stateStyleBuilder, type Read } from './state-pseudo-style.js';
+import { shadowingOf, stateStyleBuilder } from './state-pseudo-style.js';
 import {
   STATE_BORDER_STROKE_WIDTH,
   STATE_DEFAULT_BACKGROUND,
   inlineBack,
-  resolveStateBorder,
   resolveStateFill,
-  resolveStateFillBucketed,
-  resolveStateFontColor,
   stateFontFamily,
 } from './state-render-colors.js';
-import {
-  STATE_BODY_BUCKET,
-  STATE_BUCKET,
-  STATE_DESCRIPTION_BUCKET,
-  STATE_NAME_BUCKET,
-  stateBucketPaint,
-} from './state-bucket-colors.js';
+import { STATE_BUCKET, stateBucketPaint } from './state-bucket-colors.js';
 import { measureBodyTextLines, measureTextLines } from './state-sizing.js';
 import { stateCreoleOpts } from './state-sizing-creole.js';
 import type { StateCreoleOpts } from './state-creole-opts.js';
 import type { FontSpec } from '../../core/measurer.js';
 import type { StateStyledTextLine } from './state-sizing-creole.js';
-
-/** `plantuml.skin:6`: the colour a zone reads before ssq (`'#000000'`, the skin's root text). */
-const DEFAULT_TEXT = '#000000';
-
-/** `body { BackGroundColor transparent }` (`plantuml.skin:279-281`): the south zone nothing draws on. */
-const BODY_TRANSPARENT = 'none';
 
 /** What the composite's title reads, as `Style#getHorizontalAlignment` names it (`SheetBlock1`'s stripe placement). */
 export type StateClusterAlignment = 'left' | 'center' | 'right';
@@ -135,46 +117,23 @@ export interface StateFrameStyle {
 
 const colorSet = (): HColorSet => HColorSet.instance();
 
-function alignmentOf(read: Read): StateClusterAlignment {
-  const own = read.style.getHorizontalAlignment()?.toLowerCase() ?? 'center';
-  // The caller tier answers with what a caller's `Partial<Theme>` set; the document's `name { HorizontalAlignment }`
-  // is the style's own value.
-  const legacy = read.theme.colors.graph.stateNameHorizontalAlignment;
-  const value = read.style.value('HorizontalAlignment');
-  return (callerThemeValue(read.theme, read.query, 'HorizontalAlignment', value, legacy) ??
-    own) as StateClusterAlignment;
+function alignmentOf(style: Style): StateClusterAlignment {
+  return (style.getHorizontalAlignment()?.toLowerCase() ?? 'center') as StateClusterAlignment;
 }
 
 /** The three zone back colours of `InnerStateAutonom.java:106-118` / `Cluster.java:459-471`. */
-function zoneFills(
-  state: State,
-  entity: Entity,
-  theme: Theme,
-  colors: Colors,
-): Pick<StateClusterStyle, 'fill' | 'centerFill' | 'southFill'> {
+function zoneFills(entity: Entity): Pick<StateClusterStyle, 'fill' | 'centerFill' | 'southFill'> {
   const builder = stateStyleBuilder(entity);
   const stereotype = entity.getStereotype();
-  const stereo = stereoOf(state);
-  const own = colors.getColor(ColorType.BACK);
-  const fillOf = (style: Style, bucket: string, fallback: string): Paint =>
-    own !== undefined
-      ? hcolorToPaint(own)!
-      : styleColor(readOf(theme, style), 'BackGroundColor', resolveStateFillBucketed(stereo, theme, fallback, bucket));
-  const south = fillOf(getStyleStateBody(stereotype, builder), STATE_BODY_BUCKET, BODY_TRANSPARENT);
+  const colors = entity.getColors();
+  const fillOf = (style: Style): Paint => colorsOrStyle(style, 'BackGroundColor', ColorType.BACK, colors);
+  // `body { BackGroundColor transparent }` (`plantuml.skin:279-281`): the south zone nothing draws on.
+  const south = fillOf(getStyleStateBody(stereotype, builder));
   return {
-    fill: fillOf(getStyleStateName(stereotype, builder), STATE_NAME_BUCKET, STATE_DEFAULT_BACKGROUND),
-    centerFill: fillOf(
-      getStyleStateDescription(stereotype, builder),
-      STATE_DESCRIPTION_BUCKET,
-      STATE_DEFAULT_BACKGROUND,
-    ),
-    ...(south === BODY_TRANSPARENT || isTransparentColor(south) ? {} : { southFill: south }),
+    fill: fillOf(getStyleStateName(stereotype, builder)),
+    centerFill: fillOf(getStyleStateDescription(stereotype, builder)),
+    ...(isTransparentColor(south) ? {} : { southFill: south }),
   };
-}
-
-/** The stereotype alone, the key the pre-ssq `*ByStereo` readers took. */
-function stereoOf(state: Pick<State, 'stereotype'>): Pick<State, 'stereotype'> {
-  return state.stereotype === undefined ? {} : { stereotype: state.stereotype };
 }
 
 /**
@@ -185,68 +144,47 @@ export function clusterStyleOf(state: State, theme: Theme, autonom: boolean): St
   const { entity } = state;
   if (entity === undefined) return undefined;
   const builder = stateStyleBuilder(entity);
-  const stereotype = entity.getStereotype();
   const colors = entity.getColors();
-  const stereo = stereoOf(state);
-  const stateRead = readOf(theme, getStyleState(stereotype, builder));
-  // `Cluster.getStyle()` (`Cluster.java:387-393`): the group style, for the corner radius only.
-  const roundRead = autonom ? stateRead : readOf(theme, groupStyle(entity));
-  const zones = zoneTexts(state, entity, theme, autonom);
+  const style = getStyleState(entity.getStereotype(), builder);
+  // `Cluster.getStyle()` (`Cluster.java:387-393`): the group style, for the corner radius and the shadow only.
+  const roundStyle = autonom ? style : groupStyle(entity);
   return {
-    ...zoneFills(state, entity, theme, colors),
-    border: colorsOrStyle(stateRead, 'LineColor', ColorType.LINE, resolveStateBorder(stereo, theme), colors),
-    ...strokeOf(stateRead, theme, colors),
-    roundCorner: roundCornerOf(roundRead, theme),
-    ...shadowingOf(roundRead, theme.shadowing ?? 0),
-    ...zones,
+    ...zoneFills(entity),
+    border: colorsOrStyle(style, 'LineColor', ColorType.LINE, colors),
+    ...strokeOf(style, colors),
+    roundCorner: roundCornerOf(roundStyle),
+    ...shadowingOf(roundStyle),
+    ...zoneTexts(entity, theme, autonom),
     // `ConcurrentStates#getStyle` (`:106-108`): the plain `STATEDIAG_STATE`, no stereotype.
-    separator: styleColor(readOf(theme, getStyleState(undefined, builder)), 'LineColor', legacySeparator(theme)),
+    separator: styleColor(getStyleState(undefined, builder), 'LineColor'),
   };
-}
-
-/** The pre-ssq separator colour (the `state` element bucket, then the base border): the caller tier's value. */
-function legacySeparator(theme: Theme): Paint {
-  return stateBucketPaint(theme, STATE_BUCKET, 'border') ?? theme.colors.border;
 }
 
 /** The `name` and `description` zones' fonts and the title's alignment. */
 function zoneTexts(
-  state: State,
   entity: Entity,
   theme: Theme,
   autonom: boolean,
 ): Pick<StateClusterStyle, 'name' | 'description' | 'alignment'> {
   const builder = stateStyleBuilder(entity);
   const stereotype = entity.getStereotype();
-  const stereo = stereoOf(state);
-  const fontSize = stateNameFontSizeOf(theme);
   // `InnerStateAutonom.java:76` reads `getStyleStateName`; `ClusterHeader#getStyle` (`ClusterHeader.java:113-119`) the
   // group's title query, which for a state group is the same `STATEDIAG_STATE_NAME`.
-  const nameRead = readOf(
-    theme,
-    autonom
-      ? getStyleStateName(stereotype, builder)
-      : getClusterHeaderStyle('stateDiagram', entity, { getCurrentStyleBuilder: () => builder }),
-  );
-  const descRead = readOf(theme, getStyleStateDescription(stereotype, builder));
-  const nameText = textFill(
-    nameRead,
-    autonom ? undefined : entity.getColors(),
-    noGradient(resolveStateFontColor(stereo, theme, DEFAULT_TEXT, STATE_NAME_BUCKET)),
-  );
-  const descriptionText = textFill(
-    descRead,
-    undefined,
-    resolveStateFontColor(stereo, theme, DEFAULT_TEXT, STATE_DESCRIPTION_BUCKET),
-  );
+  const name = autonom ? getStyleStateName(stereotype, builder) : titleStyle(entity);
+  const description = getStyleStateDescription(stereotype, builder);
   return {
-    name: zoneText(nameRead, theme, nameText, fontSize),
+    name: zoneText(name, theme, textFill(name, autonom ? undefined : entity.getColors())),
     description: {
-      ...zoneText(descRead, theme, descriptionText, fontSize),
-      hyperlink: hyperlinkOf(descRead, 'description'),
+      ...zoneText(description, theme, textFill(description, undefined)),
+      hyperlink: hyperlinkOf(description, theme, 'description'),
     },
-    alignment: alignmentOf(nameRead),
+    alignment: alignmentOf(name),
   };
+}
+
+/** `ClusterHeader#getStyle` (`ClusterHeader.java:113-119`) of a state group. */
+function titleStyle(entity: Entity): Style {
+  return getClusterHeaderStyle('stateDiagram', entity, { getCurrentStyleBuilder: () => stateStyleBuilder(entity) });
 }
 
 /** `Cluster.getStyle()` (`Cluster.java:387-393`): `getDefaultStyleDefinition(...).withStereotype(group.getStereotype())`. */
@@ -320,42 +258,20 @@ export function clusterTextLines(
  * A `frame X { }` group's paints (`Cluster.java:353-376`): the group style's border, round corner and stroke, the
  * entity's BACK colour else the style's, and `ClusterHeader`'s `composite.title` font over the entity's `Colors`.
  */
-export function frameStyleOf(state: State, theme: Theme): StateFrameStyle | undefined {
+export function frameStyleOf(state: State): StateFrameStyle | undefined {
   const { entity } = state;
   if (entity === undefined) return undefined;
   const colors = entity.getColors();
-  const stereo = stereoOf(state);
-  const read = readOf(theme, groupStyle(entity));
-  const title = getClusterHeaderStyle('stateDiagram', entity, {
-    getCurrentStyleBuilder: () => stateStyleBuilder(entity),
-  });
-  const titleRead = readOf(theme, title);
-  const bridged = bridgeFontConfiguration(title.getFontConfiguration(colorSet(), colors));
-  const fontColor = textFill(
-    titleRead,
-    colors,
-    noGradient(resolveStateFontColor(stereo, theme, DEFAULT_TEXT, STATE_NAME_BUCKET)),
-  );
-  const width = strokeOf(read, theme, colors).strokeWidth;
-  const base = read.style.getStroke(colors);
+  const style = groupStyle(entity);
+  const title = titleStyle(entity);
   return {
-    border: colorsOrStyle(read, 'LineColor', ColorType.LINE, resolveStateBorder(stereo, theme), colors),
-    roundCorner: roundCornerOf(read, theme),
-    stroke: new UStroke(base.getDashVisible(), base.getDashSpace(), width),
-    // The frame drew no shadow before csq T14.
-    ...shadowingOf(read, 0),
-    fill: colorsOrStyle(read, 'BackGroundColor', ColorType.BACK, undefined, colors),
-    title: {
-      ...bridged,
-      family:
-        callerThemeValue(theme, titleRead.query, 'FontName', title.value('FontName'), stateFontFamily(theme)) ??
-        bridged.family,
-      size:
-        callerThemeValue(theme, titleRead.query, 'FontSize', title.value('FontSize'), theme.fontSize) ?? bridged.size,
-      color:
-        callerThemeValue(theme, titleRead.query, 'FontColor', title.value('FontColor'), fontColor) ?? bridged.color,
-    },
-    alignment: alignmentOf(titleRead),
+    border: colorsOrStyle(style, 'LineColor', ColorType.LINE, colors),
+    roundCorner: roundCornerOf(style),
+    stroke: style.getStroke(colors),
+    ...shadowingOf(style),
+    fill: colorsOrStyle(style, 'BackGroundColor', ColorType.BACK, colors),
+    title: bridgeFontConfiguration(title.getFontConfiguration(colorSet(), colors)),
+    alignment: alignmentOf(title),
   };
 }
 
@@ -378,9 +294,6 @@ export function clusterGeoFields(
     ...(style === undefined ? {} : { clusterStyle: style }),
   };
 }
-
-/** `plantuml.skin:277-278`: `state { RoundCorner 25 }`. */
-const SKIN_ROUND_CORNER = 25;
 
 /**
  * What a hand-built geometry (no entity) draws a composite with: the skin's defaults (`plantuml.skin:277-285`), the
@@ -408,7 +321,7 @@ export function fallbackClusterStyle(node: StateNodeGeo, theme: Theme): StateClu
     name: text,
     description: text,
     alignment: 'center',
-    separator: legacySeparator(theme),
+    separator: stateBucketPaint(theme, STATE_BUCKET, 'border') ?? theme.colors.border,
   };
 }
 

@@ -40,14 +40,14 @@ function render(source: string): string {
 
 describe('annotateDescriptionStyles (EntityImageDescription.java:115-161)', () => {
   it('a usecase takes the bare title skinparams: LineColor red, stroke 2', () => {
-    const style = stylesOf('U', ...TITLE_SKINPARAMS.split('\n'), 'usecase U')!.styleTitle.style;
+    const style = stylesOf('U', ...TITLE_SKINPARAMS.split('\n'), 'usecase U')!.styleTitle;
     expect(stylePaint(style, 'LineColor')).toBe(RED);
     expect(style.getStroke().getThickness()).toBe(2);
   });
 
   it('an actor and a component take them too (GeneralImageBuilder.java:162-180)', () => {
     for (const usymbol of ['actor', 'component', 'database', 'actor/']) {
-      const style = stylesOf('D', ...TITLE_SKINPARAMS.split('\n'), `${usymbol} D`)!.styleTitle.style;
+      const style = stylesOf('D', ...TITLE_SKINPARAMS.split('\n'), `${usymbol} D`)!.styleTitle;
       expect([usymbol, stylePaint(style, 'LineColor')]).toEqual([usymbol, RED]);
       expect([usymbol, style.getStroke().getThickness()]).toEqual([usymbol, 2]);
     }
@@ -55,10 +55,10 @@ describe('annotateDescriptionStyles (EntityImageDescription.java:115-161)', () =
 
   it('a <style> after the leaf does not reach it: the entity builder (Entity.java:760-772)', () => {
     const late = ['<style>', 'title {', 'LineColor blue', 'LineThickness 3', '}', '</style>'];
-    const after = stylesOf('U', 'usecase U', ...late)!.styleTitle.style;
+    const after = stylesOf('U', 'usecase U', ...late)!.styleTitle;
     expect(stylePaint(after, 'LineColor')).toBe(DEFAULT_LINE);
     expect(after.getStroke().getThickness()).toBe(DEFAULT_THICKNESS);
-    const before = stylesOf('U', ...late, 'usecase U')!.styleTitle.style;
+    const before = stylesOf('U', ...late, 'usecase U')!.styleTitle;
     expect(stylePaint(before, 'LineColor')).toBe('#0000FF');
     expect(before.getStroke().getThickness()).toBe(3);
   });
@@ -73,7 +73,7 @@ describe('annotateDescriptionStyles (EntityImageDescription.java:115-161)', () =
     const ast = parseClassLines('allowmixing', ...tag, 'rectangle P <<hot>> #yellow [', 'one', ']');
     annotateStyles(ast, defaultTheme, undefined);
     const leaf = classifierOf(ast, 'P');
-    expect(stylePaint(leaf.descriptionStyles!.styleTitle.style, 'FontColor')).toBe('#0000FF');
+    expect(stylePaint(leaf.descriptionStyles!.styleTitle, 'FontColor')).toBe('#0000FF');
     expect(leaf.entity!.getColors().getColor(ColorType.BACK)).toEqual(HColorSet.instance().getColor('yellow'));
   });
 });

@@ -1,0 +1,75 @@
+<style>
+element {
+FontName Courier
+}
+</style>
+<style>
+component {
+BackGroundColor #D1C4E9
+LineColor #311B92
+LineThickness 2
+}
+rectangle {
+BackGroundColor #C8E6C9
+stereotype {
+FontColor #B71C1C
+}
+.foo {
+BackGroundColor #FFAB91
+}
+}
+group {
+rectangle {
+BackGroundColor #ECEFF1
+}
+}
+actor {
+LineColor #C2185B
+}
+usecase {
+FontColor #0D47A1
+FontStyle bold
+}
+class {
+BackGroundColor #FFF9C4
+LineColor #F57F17
+header {
+BackGroundColor #FFF176
+}
+}
+object {
+BackGroundColor #B2EBF2
+}
+package {
+LineColor #5D4037
+LineStyle 5-2
+}
+state {
+BackGroundColor #F8BBD0
+RoundCorner 4
+}
+participant {
+BackGroundColor #DCEDC8
+LineColor #558B2F
+Shadowing 3
+}
+note {
+BackGroundColor #FFECB3
+FontColor #E65100
+}
+activity {
+BackGroundColor #BBDEFB
+FontSize 13
+}
+diamond {
+BackGroundColor #D7CCC8
+}
+partition {
+composite {
+BackGroundColor #F5F5F5
+}
+}
+title {
+FontColor #4E342E
+}
+</style>

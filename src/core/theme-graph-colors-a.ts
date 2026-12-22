@@ -200,6 +200,7 @@ export interface ThemeGraphColorsA {
    * `theme.colors.arrow`'s own default. Jar-verified
    * `nanozi-96-foda024` (`LineColor blue` -> `path stroke="#0000FF"`).
    */
+  // Code review: no state module reads this or `stateArrowHeadColor` (ctc T7). Revisit if the d.ts may move (#313).
   stateArrowLineColor?: string;
   /**
    * mission G4 S16: the SAME `statediagram.arrow` selector's HeadColor
@@ -487,9 +488,8 @@ export interface ThemeGraphColorsA {
    *  set -- zero behavior change for every fixture that never uses one.
    *  Jar-verified `fumalu-64-vude116`. */
   classCascadeHeaderBackground?: string;
-  // Code review: `CLASS_SNAMES` is now in `style-map-cascade-color.ts`, and only a caller's theme, or
-  // `style-caller-class-fields.ts` under one, sets this field and the class cascade fields below it (csq T15). Revisit if the d.ts byte-identity constraint
-  // (csq D4) is lifted (#312/#313).
+  // Code review: `CLASS_SNAMES` is now in `style-map-cascade-color.ts`, and only a hand-built theme sets this field and
+  // the class cascade fields below it (csq T15). Revisit if the d.ts may move (csq D4, #312/#313).
   /** cdd-T15 (A2a/M1, D6): the `class.qualified` style block's three paints
    *  (`svek/Kal.java:93-97`'s `{root,element,classDiagram,class_,qualified}`
    *  signature; `drawU` reads BackGroundColor + LineColor at `:138-139` and

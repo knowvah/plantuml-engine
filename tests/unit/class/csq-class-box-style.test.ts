@@ -61,7 +61,7 @@ describe('the box style', () => {
   });
 });
 
-describe('the caller tier (csq D4)', () => {
+describe('a caller theme (#312)', () => {
   const CALLER = partialTheme({ colors: { graph: { classBackground: '#ABCDEF' } } }).theme;
 
   it('keeps the caller value for a property the document leaves at the skin default', () => {

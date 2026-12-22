@@ -1,0 +1,15 @@
+@startuml
+start
+partition grp {
+  :first; <<svc>>
+  note right: a note
+  if (ok?) then (yes)
+    :second;
+  else (no)
+    :third;
+  endif
+}
+-> labelled;
+:last;
+stop
+@enduml

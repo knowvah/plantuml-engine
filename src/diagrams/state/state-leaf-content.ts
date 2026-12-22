@@ -16,10 +16,10 @@ import type { StateGeoTextFields } from './state-sizing.js';
 import { transitionLabelBlock } from './state-transition-label-node.js';
 
 /** The json image's own shadow; the box drew none before csq T14, though its ink counted the diagram's. */
-function jsonShadowing(state: State, theme: Theme): { shadowing?: number } {
+function jsonShadowing(state: State): { shadowing?: number } {
   const { entity } = state;
   const read = entity && getObjectStyle('json', stateStyleBuilder(entity), entity.getStereotype());
-  return read === undefined ? {} : shadowingOf({ theme, ...read }, 0);
+  return read === undefined ? {} : shadowingOf(read);
 }
 
 /** The `jsonLayout` / `transitionLabel` / `mapContent` field for `state`'s kind, or nothing. */
@@ -34,5 +34,5 @@ export function leafContentFields(
   if (state.kind !== 'json') return {};
   const dim = measureJsonState(state, theme, measurer);
   const layout = layoutJsonLeaf(state.display, state.jsonValue, dim.width, font, measurer);
-  return { jsonLayout: { ...layout, ...jsonShadowing(state, theme) } };
+  return { jsonLayout: { ...layout, ...jsonShadowing(state) } };
 }

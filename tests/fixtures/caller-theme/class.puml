@@ -1,0 +1,11 @@
+@startuml
+package "pkg" {
+  class Foo <<svc>> {
+    +field : int
+    +run()
+  }
+  interface Bar
+}
+Foo --> Bar : uses
+note right of Foo : a note
+@enduml

@@ -1,6 +1,6 @@
 /**
- * What a class link and its qualifier box read off the theme before csq T12: the answer under a caller theme for a
- * property the document left at the skin's (D4, `class-link-looks.ts`), and for a hand-built link with no core object.
+ * What a class link and its qualifier box read off the theme before csq T12: the answer for a hand-built
+ * link with no core object (`class-link-looks.ts`).
  *
  * Upstream: `svek/SvekEdge.java:869-905`, `svek/GraphvizImageBuilder.java:261-275`, `svek/Kal.java:87-140`.
  */

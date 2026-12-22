@@ -1,0 +1,6 @@
+@startuml
+---
+title: x
+---
+class A
+@enduml

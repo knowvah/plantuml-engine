@@ -89,7 +89,7 @@ function themeClassHeaderBackground(geo: ClassifierGeo, bodyFill: Paint, theme: 
  * quirk's "independently re-resolved default" stands in for. Jar-
  * verified `nisune-86-faji869`.
  * cdd2-T8 (S-5): a `<style> ... header { BackgroundColor } }` block sets
- * `classCascadeHeaderBackground` instead (`style-caller-class-fields.ts`) -- checked FIRST, ahead of the legacy
+ * `classCascadeHeaderBackground` instead (a hand-built theme only) -- checked FIRST, ahead of the legacy
  * skinparam-bridged `classHeaderBackground`, mirroring `classCascade
  * HeaderFontColor`'s own "explicit `<style>` block outranks the
  * FromSkinparamToStyle bridge" precedent (`skinparam-theme-builder.ts
@@ -121,7 +121,7 @@ export function resolveClassHeaderFill(geo: ClassifierGeo, bodyFill: Paint, them
   // `getStyleHeader()`'s merged BackGroundColor -- equal to `backcolor`,
   // hence no split (`tabaxa-70-pomu341`).
   const legacy = themeClassHeaderBackground(geo, bodyFill, theme);
-  const headerFill = styledPaint(geo.classStyles?.styleHeader, 'BackGroundColor', theme, legacy);
+  const headerFill = styledPaint(geo.classStyles?.styleHeader, 'BackGroundColor', legacy);
   if (typeof headerFill !== 'string' || hasNoColorEquals(bodyFill)) return headerFill;
   return resolveColorToSvgHex(headerFill) === resolveColorToSvgHex(bodyFill) ? undefined : headerFill;
 }

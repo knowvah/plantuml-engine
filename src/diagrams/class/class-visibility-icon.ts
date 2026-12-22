@@ -125,8 +125,7 @@ const IE_MANDATORY_COLOR = { line: '#000000', background: '#000000' };
 
 /** cdd2-T8 (S-7): `VisibilityModifier.java:336-350`'s five SName tokens,
  *  keyed by this port's own `Visibility` char -- the SAME cleaned kind
- *  strings `style-caller-class-fields.ts#ICON_KINDS` uses
- *  as `<style>` selector text. */
+ *  strings a `<style>` selector uses. */
 const VISIBILITY_ICON_KIND: Record<Visibility, VisibilityIconKind> = {
   '+': 'public',
   '-': 'private',
@@ -144,10 +143,10 @@ const VISIBILITY_ICON_KIND: Record<Visibility, VisibilityIconKind> = {
  * (`FromSkinparamToStyle.java`'s own catalog has no IEMandatory entry).
  * cdd2-T8 (S-7): a `<style> visibilityIcon { <kind> {...} } }` cascade
  * (`theme.colors.graph.visibilityIconLineCascade`/
- * `visibilityIconBackgroundCascade`, `style-caller-class-fields.ts`)
- * wins ABOVE this skinparam tier for `'*'` only (upstream's `SName
- * .IEMandatory` branch has a real StyleQuery, unlike its skinparam-
- * bridge gap, so there is no skinparam tier for it to conflict with).
+ * `visibilityIconBackgroundCascade`, set by a hand-built theme only) wins ABOVE
+ * this skinparam tier for `'*'` only (upstream's `SName.IEMandatory` branch
+ * has a real StyleQuery, unlike its skinparam-bridge gap, so there is no
+ * skinparam tier for it to conflict with).
  *
  * For the other four kinds, the skinparam tier wins ABOVE the cascade --
  * the REVERSE of `classCascadeHeaderFontColor`'s "explicit `<style>`
@@ -296,7 +295,7 @@ function iconPaints(
   { theme, member, styles }: VisibilityIconAmbient,
 ): { line: string; fill: string; paintDefs: string } {
   const flat = colorsFor(icon, theme, member);
-  const paints = member === true ? memberIconColors(styles?.[icon], theme, flat) : flat;
+  const paints = member === true ? memberIconColors(styles?.[icon], flat) : flat;
   const linePaint = resolvePaint(paints.line);
   const backgroundPaint = resolvePaint(paints.background);
   const line = linePaint.value ?? '';

@@ -1,7 +1,6 @@
 /**
- * What a class diagram's description leaf read off the theme before csq T10: the answer under a caller theme for a
- * property the document left at the skin's (D4, `class-description-looks.ts`), and for a hand-built classifier with no
- * core entity.
+ * What a class diagram's description leaf read off the theme before csq T10: the answer for a hand-built
+ * classifier with no core entity (`class-description-looks.ts`).
  *
  * Upstream: `svek/image/EntityImageDescription.java:159-175`.
  */
@@ -105,7 +104,7 @@ function cornersOf({ symbol, tags, theme }: LegacyLeaf): Pick<DescriptionLooks, 
   };
 }
 
-/** The symbols the class engine sized with no floor off the theme, so a caller's `minimumWidth` never reached them (D4). */
+/** The symbols the class engine sized with no floor off the theme. */
 const UNFLOORED_SYMBOLS: ReadonlySet<USymbol> = new Set([
   'usecase',
   'usecase-business',

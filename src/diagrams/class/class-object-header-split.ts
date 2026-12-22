@@ -26,7 +26,7 @@ function headerPaint(geo: ClassifierGeo, theme: Theme, bodyBg: Paint): Paint | u
   const flat = { bucket: resolveElementHeaderBackground(theme, geo.kind), root: bodyBg };
   // `backcolor.equals(headerBackcolor)` (`:199`): `HColorGradient` has no `equals` and the body and the header each
   // parsed their own (`ValueImpl.java:92-103`), so a gradient body always splits.
-  return objectPaint(geo.objectStyles?.styleHeader, 'BackGroundColor', theme, flat);
+  return objectPaint(geo.objectStyles?.styleHeader, 'BackGroundColor', flat);
 }
 
 /** The header's own paint when `EntityImageObject.java:199` draws one. */
@@ -38,9 +38,7 @@ export function objectHeaderSplitPaint(geo: ClassifierGeo, theme: Theme): Paint 
 
 /** `getStyle().value(PName.RoundCorner)` of the kind's own signature (`EntityImageObject.java:94`), or a flat bucket's. */
 export function objectRoundCorner(geo: ClassifierGeo, theme: Theme): number | undefined {
-  return (
-    geo.objectStyles?.style.style.value('RoundCorner').asDouble() ?? theme.colors.elements?.[geo.kind]?.roundCorner
-  );
+  return geo.objectStyles?.style.value('RoundCorner').asDouble() ?? theme.colors.elements?.[geo.kind]?.roundCorner;
 }
 
 /** Whether a header split's `UPath` reaches the ink: `halfRounded(0)` keeps the `URectangle` (`URectangle.java:124-125`). */

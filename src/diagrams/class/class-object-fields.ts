@@ -165,8 +165,8 @@ function fieldDisplayLines(text: string): readonly string[] {
 }
 
 /** `style.wrapWidth()` of the members (`MethodsOrFieldsArea.java:255`); the flat path never wrapped an object's. */
-export function objectFieldWrapWidth(classifier: Classifier, theme: Theme): number {
-  return objectWrapWidth(classifier.objectStyles?.style, theme, { bucket: undefined, root: 0 });
+export function objectFieldWrapWidth(classifier: Classifier): number {
+  return objectWrapWidth(classifier.objectStyles?.style, { bucket: undefined, root: 0 });
 }
 
 /**
@@ -227,7 +227,7 @@ export function measureObjectFields(
   // stops expanded inside the resulting text atoms rather than instead of
   // them -- see `class-object-member-creole.ts`.
   const font: FontConfiguration = memberBaseFont(bodyFont, {});
-  const layout = { tabStopPx, maxWidth: objectFieldWrapWidth(classifier, theme) };
+  const layout = { tabStopPx, maxWidth: objectFieldWrapWidth(classifier) };
   const wrapped = lines.flatMap(({ member, text }) =>
     buildObjectMemberRows(text, font, measurer, layout).map((build) => ({ member, text, build })),
   );

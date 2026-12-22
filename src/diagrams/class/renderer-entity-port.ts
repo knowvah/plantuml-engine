@@ -138,7 +138,7 @@ function portColors(leaf: ClassifierGeo, theme: Theme): { backcolor: Paint; bord
   const back = resolveBareOrBackColor(leaf.color);
   const { line } = parseDeclarationColors(leaf.color);
   const styled = (pname: 'BackGroundColor' | 'LineColor', role: 'background' | 'border'): Paint =>
-    styledPaint(leaf.portStyle, pname, theme, resolveElementPaint(theme, PORT_SNAME, role));
+    styledPaint(leaf.portStyle, pname, resolveElementPaint(theme, PORT_SNAME, role));
   return {
     backcolor: back === undefined ? styled('BackGroundColor', 'background') : resolvedPaint(back),
     borderColor: line === undefined ? styled('LineColor', 'border') : resolvedPaint(line),

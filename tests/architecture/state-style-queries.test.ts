@@ -6,8 +6,8 @@
  *
  * - `src/core/style-cascade-state.ts` does not exist and nothing imports it;
  * - no `src/diagrams/state` file reads a `STATE_*_BUCKET` other than the two note buckets (D1, #304), a `state*ByStereo`
- *   map or a `graph.state*` field, except the modules that hold the caller tier (ssq D4) and the entity-less fallback
- *   the class engine's state leaf draws through (D1, #308).
+ *   map or a `graph.state*` field, except the entity-less fallbacks a hand-built record draws through (D1, #308) and
+ *   the skinparams with no style.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,14 +28,12 @@ const THEME_READ = /\bSTATE(?:_[A-Z]+)*_BUCKET\b|\bstate\w*ByStereo\b|\bgraph\.s
  * the test; a file listed that no longer reads it fails too, so the list only shrinks.
  */
 export const THEME_READERS: Readonly<Record<string, string>> = {
-  'state-bucket-colors.ts': 'defines the bucket keys the caller tier and the fallbacks read',
-  'state-render-colors.ts': 'the pre-ssq resolvers: the caller tier value and the entity-less fallback',
-  'state-box-style.ts': 'leaf box: caller tier over the pre-ssq expressions, class-engine fallback (fallbackBoxStyle)',
-  'state-cluster-style.ts': 'composite: caller tier over the pre-ssq expressions, hand-built fallback',
-  'state-pseudo-style.ts': 'pseudo-states: caller tier over the pre-ssq expressions',
-  'state-arrow-style.ts': 'transition and label font: caller tier over the pre-ssq expressions',
-  'state-link-style.ts': 'transition line, head and stroke: the pre-ssq expressions the caller tier answers with',
-  'state-creole-opts.ts': 'hyperlink styles: the caller tier value of a zone, and the class-engine fallback',
+  'state-bucket-colors.ts': 'defines the bucket keys the fallbacks read',
+  'state-render-colors.ts': 'the pre-ssq resolvers: the entity-less fallback',
+  'state-box-style.ts': 'leaf box: the hand-built fallback (fallbackBoxStyle)',
+  'state-cluster-style.ts': 'composite: the hand-built fallback (fallbackClusterStyle)',
+  'state-arrow-style.ts': 'transition label leaf: the font of a leaf with no entity',
+  'state-creole-opts.ts': 'hyperlink styles: the description stroke (`Entity.java:623`) and the hand-built fallback',
   'state-label-style.ts': 'stateMessageAlignment is a raw skinparam read (SkinParam#getHorizontalAlignment), no style',
 };
 
@@ -74,7 +72,7 @@ describe('state style queries (ssq)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('only the listed caller-tier and fallback modules read the per-diagram state theme', () => {
+  it('only the listed fallback modules read the per-diagram state theme', () => {
     const offenders = stateFiles()
       .filter((name) => !(name in THEME_READERS))
       .flatMap((name) => {

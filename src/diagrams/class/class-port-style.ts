@@ -7,7 +7,6 @@
 import { KEYWORD_TO_SYMBOL } from '../../core/descriptive-keywords.js';
 import { textFont } from '../../core/decoration/symbol/usymbol-resolve.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
-import { callerFont } from '../../core/style-caller-tier.js';
 import { styleFont } from '../../core/style/style-reads.js';
 import { getStyle } from '../../core/svek/image/EntityImagePortStyle.js';
 import type { Theme } from '../../core/theme.js';
@@ -30,7 +29,6 @@ export function annotatePortStyles(classifiers: readonly Classifier[]): void {
 
 /** `FontConfiguration.create(getSkinParam(), getStyle())`: the label's font (`AbstractEntityImageBorder.java:78-82`). */
 export function portFont(leaf: Pick<Classifier, 'portStyle'>, theme: Theme): FontConfiguration {
-  const legacy = textFont(theme, PORT_SNAME);
   const { portStyle } = leaf;
-  return portStyle === undefined ? legacy : callerFont({ theme, ...portStyle }, legacy, styleFont(portStyle.style));
+  return portStyle === undefined ? textFont(theme, PORT_SNAME) : styleFont(portStyle);
 }
