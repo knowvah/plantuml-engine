@@ -1,0 +1,22 @@
+@startuml
+<style>
+class {
+ header {
+ BackGroundColor red
+ FontSize 20
+ FontColor blue
+ }
+}
+.t {
+ header {
+ BackGroundColor yellow
+ }
+}
+</style>
+class A <<t>> {
+ x
+}
+class B {
+ y
+}
+@enduml

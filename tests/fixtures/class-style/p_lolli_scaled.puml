@@ -1,0 +1,22 @@
+@startuml
+scale 2
+<style>
+circle {
+ Shadowing 2
+ FontSize 18
+}
+diamond {
+ LineThickness 2
+ Shadowing 2
+}
+</style>
+class A
+A -() L
+A --(( M
+class C
+A -- C
+(A, C) .. D
+<> X
+A -- X
+diamond dd
+@enduml

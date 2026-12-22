@@ -12,14 +12,12 @@ import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { advanceBodyEmbed } from '../../../src/diagrams/class/class-line-merge.js';
 import { parseMemberLine } from '../../../src/diagrams/class/class-member-parser.js';
 import type { ParseState } from '../../../src/diagrams/class/class-parse-state.js';
-import { namespaceColorFill } from '../../../src/diagrams/class/class-namespace-shape.js';
-import { packageBorderColor } from '../../../src/diagrams/class/class-package-style.js';
+import { namespaceColorFill, packageBorderColor } from '../../../src/diagrams/class/class-package-style.js';
 import {
   classScopedColor,
   objectDefaultBackground,
 } from '../../../src/diagrams/class/renderer-classifier-scoped-colors.js';
 import { applyCucaDocumentMargin } from '../../../src/core/TextBlockExporter.js';
-import { OBJECT_SKIN_DEFAULT_BUCKET, objectSkinDefaults } from '../../../src/core/object-skin-default.js';
 import { applyClassDocumentMargin } from '../../../src/diagrams/class/layout-ink-extent.js';
 import { measureScopeRow, readScopeFixture, renderDbgMarkup } from './dss-test-helpers.js';
 
@@ -259,13 +257,6 @@ describe('a folder frame is not a package (Cluster.java:290-293, :387)', () => {
 });
 
 describe('object skin default under mode dark (plantuml.skin:568)', () => {
-  it('objectSkinDefaults: only in dark mode', () => {
-    expect(objectSkinDefaults(new Map())).toEqual({});
-    expect(objectSkinDefaults(new Map([['mode', 'dark']]))).toEqual({
-      [OBJECT_SKIN_DEFAULT_BUCKET]: { background: '#313139' },
-    });
-  });
-
   it('object__x-dark-class-background: an explicit classBackgroundColor leaves the object the dark default', () => {
     expect(measureScopeRow('object__x-dark-class-background').diffCount).toBe(0);
   });

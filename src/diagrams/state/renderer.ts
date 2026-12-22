@@ -24,6 +24,7 @@ import {
   colorMapperOf,
   mapDocumentBackground,
 } from '../../core/klimt/color/fragment-color-mapper.js';
+import { isSdlReceive } from './sdl-receive.js';
 import type { StateGeometry, StateNodeGeo } from './layout.js';
 import type { StateRegionGeo, StateUrl } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
@@ -124,9 +125,7 @@ function renderShape(node: StateNodeGeo, theme: Theme, measurer?: StringMeasurer
       // mission G4 S14: `<<sdlreceive>>` (EntityImageState2) is a
       // DIFFERENT shape from the regular EntityImageState box -- see
       // `renderSdlReceive`'s own doc comment (renderer-box.ts).
-      return node.stereotype?.toLowerCase() === 'sdlreceive'
-        ? renderSdlReceive(node, theme)
-        : renderNormal(node, theme);
+      return isSdlReceive(node) ? renderSdlReceive(node, theme) : renderNormal(node, theme);
     case 'json':
       return renderJson(node, theme);
     case 'transitionLabel':
@@ -167,7 +166,7 @@ function wrapClassFor(node: StateNodeGeo): 'entity' | 'start_entity' | 'end_enti
   if (node.borderPointLabelAbove !== undefined) return undefined;
   // mission G4 S14: `<<sdlreceive>>` (EntityImageState2) draws UNWRAPPED --
   // see `renderSdlReceive`'s own doc comment (renderer-box.ts).
-  if (node.kind === 'normal' && node.stereotype?.toLowerCase() === 'sdlreceive') return undefined;
+  if (node.kind === 'normal' && isSdlReceive(node)) return undefined;
   switch (node.kind) {
     case 'initial':
     case 'junction':
@@ -388,6 +387,26 @@ function hasNote(nodes: readonly StateNodeGeo[]): boolean {
   return nodes.some((n) => n.kind === 'note' || hasNote(n.children));
 }
 
+/** Whether some node's shape casts a shadow. */
+function hasShadow(nodes: readonly StateNodeGeo[]): boolean {
+  return nodes.some((n) => (n.shadowing ?? 0) > 0 || hasShadow(n.children));
+}
+
+/**
+ * The canvas `SvgGraphics#svgPolygon` makes visible past each shadowed choice (`SvgGraphics.java:129-133,710-712`):
+ * twice its shadow beyond its points. `LimitFinder` gives a polygon no shadow, so the ink walk does not count it.
+ */
+function choiceCanvas(nodes: readonly StateNodeGeo[]): { width: number; height: number } {
+  let [width, height] = [0, 0];
+  for (const node of nodes) {
+    const beyond = node.kind === 'choice' && node.shadowing !== undefined ? 2 * node.shadowing : undefined;
+    const inner = choiceCanvas(node.children);
+    width = Math.max(width, inner.width, beyond === undefined ? 0 : Math.trunc(node.x + node.width + beyond + 1));
+    height = Math.max(height, inner.height, beyond === undefined ? 0 : Math.trunc(node.y + node.height + beyond + 1));
+  }
+  return { width, height };
+}
+
 /**
  * Render a state diagram geometry into an SVG string.
  */
@@ -412,24 +431,19 @@ export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragmen
   // background rect). The pre-S1 renderer's own manual background `<rect>`
   // is removed accordingly.
   //
-  // mission skin-file-loading Batch 2: ONE shared shadow filter def per
-  // diagram (`state-shadow.ts`'s own doc comment for why a single
-  // diagram-wide gate on `theme.shadowing` is equivalent to jar's own
-  // per-shape `manageShadow`/`withShadow` once-per-document dedup -- state
-  // resolves ONE shadowing value for the whole diagram via the theme
-  // cascade, mission skin-file-loading Batch 1). `undefined` (svgRoot's own
-  // default empty extraDefs) for every pre-Batch-2/shadow-off fixture.
-  // A note casts its own merged style's shadow (`note-style-facts.ts`), whatever the diagram-wide one is.
+  // One filter per document, defined on the first shape that casts a shadow (`SvgGraphics.java`, `manageShadow`). Each
+  // shape's shadow is its own style's; a note's is `note-style-facts.ts`'s.
   const noteShadowed = (noteStyleFactsOf(theme)?.shadowing ?? 0) > 0 && hasNote(geo.states);
-  const shadowed = (theme.shadowing ?? 0) > 0 || noteShadowed || paint?.shadow.used === true;
+  const shadowed = noteShadowed || hasShadow(geo.states) || paint?.shadow.used === true;
+  const canvas = choiceCanvas(geo.states);
   const extraDefs = shadowed ? buildStateShadowFilterDef() : undefined;
   // smc-T3b: `TitledDiagram#muteColorMapper` maps EVERY drawn colour (`TitledDiagram.java:292-313`),
   // the root background too (`SvgGraphics.java:181-182`); one choke point, as class and activity.
   const colorMapper = colorMapperOf(theme);
   return {
     body: applyColorMapperToFragment(body, colorMapper),
-    width: geo.totalWidth,
-    height: geo.totalHeight,
+    width: Math.max(geo.totalWidth, canvas.width),
+    height: Math.max(geo.totalHeight, canvas.height),
     background: mapDocumentBackground(resolveColorToSvgHex(theme.colors.background), colorMapper),
     // dbp-T2b (D1): a `<style>`/`skinparam` document gradient, for the finalizer to paint as
     // `SvgGraphics`' constructor does (`SvgGraphics.java:178-183`); omitted when unset.

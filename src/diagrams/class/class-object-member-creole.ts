@@ -44,7 +44,8 @@
  * `object/nufoju-44-dabi767`'s golden ratchet pins.
  */
 
-import { resolveMemberAtoms } from './class-member-creole.js';
+import { getSplitted } from '../../core/klimt/creole/Fission.js';
+import { resolveMemberAtoms, resolveOneAtom } from './class-member-creole.js';
 import {
   buildStripeAtoms,
   buildLiteralAtoms,
@@ -80,27 +81,21 @@ export interface ObjectMemberRow {
   readonly height: number;
 }
 
-/** One member row's creole atoms, with tab stops expanded into spacer atoms. */
-export function buildObjectMemberRow(
+/** `tabStopPx`, and `style.wrapWidth()` (`MethodsOrFieldsArea.java:255`; 0 for none). */
+export interface ObjectMemberLayout {
+  readonly tabStopPx: number;
+  readonly maxWidth: number;
+}
+
+/** One member line's creole atoms, wrapped at `maxWidth` into rows whose tabs advance x and draw nothing. `SIMPLE_LINE`
+ *  as `MethodsOrFieldsArea.java:255` asks (`__` stays literal, module doc). */
+export function buildObjectMemberRows(
   text: string,
   font: FontConfiguration,
   measurer: StringMeasurer,
-  tabStopPx: number,
-): ObjectMemberRow {
-  // `CreoleMode.SIMPLE_LINE`, NOT the `FULL` that `buildMemberAtoms` defaults
-  // to. That is the whole point of `CommandCreoleBuilder.java:85-86`: under
-  // SIMPLE_LINE the creole `__underline__` command is never registered, so
-  // `__underscored__` stays literal while `""x""` and `--x--` still style.
-  // Building with FULL splits `__underscored__` into runs the jar does not
-  // produce (measured: it WIDENED pavizi-27 from 0.114 to 0.286).
-  // Same classification dispatch as `class-member-creole.ts#buildMemberAtoms`
-  // (that one hardcodes the FULL default, which is why it is not reused).
-  // `StripeSimple#analyzeAndAdd` hides the tilde escapes BEFORE the command
-  // scan (`StripeSimple.java:150`): `~X` becomes the private-use char
-  // U+E000+X, so no creole command can match it, and `AtomText`'s constructor
-  // unhides it afterwards (`AtomText.java:78`). Both halves are needed here --
-  // pavizi-27's `This is not ~""monospaced"".` must keep its quotes UNSTYLED
-  // and lose the tilde, which hiding alone or dropping alone cannot do.
+  { tabStopPx, maxWidth }: ObjectMemberLayout,
+): readonly ObjectMemberRow[] {
+  // `~x` is hidden before any command reads the line (`StripeSimple.java:149`) and unhidden per atom (`AtomText.java:80`).
   const cls = classifyStripeLine(CharHidder.hide(text));
   const atoms =
     cls.type === 'NORMAL'
@@ -112,6 +107,20 @@ export function buildObjectMemberRow(
           : // HORIZONTAL_LINE has no member-row analogue upstream; keep the
             // untouched text as one atom rather than lose it.
             [{ kind: 'text' as const, text, font }];
+  const lines =
+    maxWidth === 0
+      ? [atoms]
+      : getSplitted(atoms, maxWidth, (a) => resolveOneAtom(a, font, measurer, undefined, undefined)?.width ?? 0);
+  return lines.map((line) => placeRuns(line, font, measurer, tabStopPx));
+}
+
+/** One line's atoms, its tab characters expanded to the next stop. */
+function placeRuns(
+  atoms: Parameters<typeof resolveMemberAtoms>[0],
+  font: FontConfiguration,
+  measurer: StringMeasurer,
+  tabStopPx: number,
+): ObjectMemberRow {
   const build = resolveMemberAtoms(atoms, font, measurer);
   const out: ObjectMemberRun[] = [];
   let x = 0;
@@ -121,7 +130,7 @@ export function buildObjectMemberRow(
       x += atom.width;
       continue;
     }
-    // `AtomText.java:78` unhides in the constructor, i.e. per atom, once the
+    // `AtomText.java:80` unhides in the constructor, i.e. per atom, once the
     // commands have already been resolved against the hidden text.
     const shown = CharHidder.unhide(atom.text);
     if (!shown.includes('\t')) {

@@ -6,7 +6,7 @@
  * specific Theme color fields. `applyStyleMap` itself is a composition of
  * several table-driven sub-resolvers (`style-map-simple-fields.ts`,
  * `style-map-element.ts`,
- * `style-cascade-class.ts`) split out purely to satisfy per-file/per-function
+ * `style-map-arrow-font.ts`, …) split out purely to satisfy per-file/per-function
  * size limits — the field mappings, cascade/priority order, and defaults are
  * unchanged from the original single-function version (see .agent-notes).
  */
@@ -24,11 +24,10 @@ import {
   resolveGlobalBackground,
   resolveGlobalBorder,
 } from './style-map-element.js';
-import { computeClassStyleCascadeOverrides } from './style-cascade-class.js';
-import { computeStateLeafStyleCascadeOverrides } from './style-cascade-class-state-leaf.js';
-// T11 (cdd3): moved to a sibling module (500-line cap on style-cascade-
-// class.ts) -- see that file's own doc comment.
-import { computeCardinalityFontOverride, computeArrowFontOverride } from './style-cascade-class-arrow-font.js';
+import { computeCardinalityFontOverride, computeArrowFontOverride } from './style-map-arrow-font.js';
+import { computeNoteOverrides } from './style-map-note.js';
+import { computeRoundCornerOverride } from './style-map-round-corner.js';
+import { computeStateBoxOverrides } from './style-map-state-box.js';
 import { computeSimpleSelectorOverrides } from './style-map-simple-fields.js';
 
 type GraphColors = Theme['colors']['graph'];
@@ -37,21 +36,16 @@ type GraphColors = Theme['colors']['graph'];
  * Every `Theme.colors.graph` override reachable from `styleMap` alone
  * (i.e. everything except the document/elements/shadowing/border extras
  * handled by {@link computeStyleMapExtras}): the simple single-selector
- * table, the class-cascade ancestor
- * overrides (G2 N36), and the bare root/element BackgroundColor cascade
- * (D3).
+ * table, the shared corner (`style-map-round-corner.ts`), the state box's
+ * and the class note's values (`style-map-state-box.ts`, `style-map-note.ts`), the arrow font, and the bare root/element
+ * BackgroundColor cascade (D3).
  */
 function computeGraphOverride(styleMap: StyleMap, base: Theme): Partial<GraphColors> {
   const graphOverride: Partial<GraphColors> = { ...computeSimpleSelectorOverrides(styleMap) };
-  // G2 N36: classDiagram/root/nested-class-selector ancestor cascade (box
-  // background/border/font, badge root-fallback, edge stroke) -- merged
-  // into graphOverride BEFORE the early-return check below so a fixture
-  // with ONLY a cascade-shaped <style> block (no bare `class {}`/
-  // `database {}` selector) still produces a non-base Theme.
-  // B4 (A2s): `skinparam wrapWidth` seeds the MaximumWidth cascade defaults;
-  // an explicit <style> MaximumWidth still wins (per-field ??= inside).
-  Object.assign(graphOverride, computeClassStyleCascadeOverrides(styleMap, base.wrapWidth));
-  Object.assign(graphOverride, computeStateLeafStyleCascadeOverrides(styleMap));
+  Object.assign(graphOverride, computeRoundCornerOverride(styleMap));
+  Object.assign(graphOverride, computeStateBoxOverrides(styleMap));
+  // `skinparam wrapWidth` seeds the note's wrap width; a <style> MaximumWidth still wins.
+  Object.assign(graphOverride, computeNoteOverrides(styleMap, base.wrapWidth));
   // D3/D4 (T2 + T6): `<style> arrow { FontName/FontSize/FontStyle }` cascade
   // -- all three fields land in `graphOverride`, mirroring
   // `skinparam-theme-builder.ts`'s `GRAPH_OVERRIDE_FIELDS`. `arrowFontSize`

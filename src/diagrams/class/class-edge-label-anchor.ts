@@ -17,7 +17,8 @@ import type { QuantifierLineGeo } from './class-geo-edge-extras.js';
 import { PositionableImpl } from '../../core/klimt/geom/PositionableImpl.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import { manageCollision } from '../../core/svek/quantifier-collision.js';
-import { stripLabelLines } from './class-edge-label-lines.js';
+import { atomTextLineHeight } from './class-stereotype-layout.js';
+import { rowFlags, stripLabelLines, type RowFlags } from './class-edge-label-lines.js';
 
 /**
  * G2 item 43: lay out a `\n`/`\l`/`\r`-split edge label as one `<text>`
@@ -36,11 +37,8 @@ import { stripLabelLines } from './class-edge-label-lines.js';
  * edge by `0` (LEFT), `maxWidth-lineWidth` (RIGHT), or
  * `(maxWidth-lineWidth)/2` (CENTER) -- exactly `portLabelAnchor`'s own
  * `center.x - width/2` formula generalized from a single `width` to the
- * block's `maxWidth`. Line spacing is `labelFont.size` (13 by default,
- * `CARDINALITY_FONT_SIZE`) exactly -- jar's real per-line `y` delta on
- * every sampled fixture. `totalHeight` folds the extra `(lines.length-1)`
- * rows into the SAME single-line `m.height`/`baselineOffset` formula
- * `portLabelAnchor` already uses, so at `lines.length === 1` this
+ * block's `maxWidth`. Line spacing is `atomTextLineHeight(labelFont.size)`
+ * and the block's height `lines.length` times that, so at `lines.length === 1` this
  * function's `x`/`y` are algebraically identical to `portLabelAnchor`'s.
  * Still bound by the SAME gvts-genuine label-placement residual N25/N62
  * already named (@knowvah/dot-engine's own box-center doesn't match jar's
@@ -68,16 +66,16 @@ export function multiLineLabelAnchor(
   center: { x: number; y: number },
   measurer: StringMeasurer,
   labelFont: FontSpec,
-): Array<{ text: string; x: number; y: number; width: number; bold?: boolean; italic?: boolean }> {
+): Array<{ text: string; x: number; y: number; width: number } & RowFlags> {
   const font = labelFont;
-  const { stripped, bold, italic } = stripLabelLines(lines);
+  const { stripped, bold, italic, underline } = stripLabelLines(lines);
   const widths = stripped.map((l) => measurer.measure(l, font).width);
   const maxWidth = Math.max(...widths);
   const blockLeft = center.x - Math.floor(maxWidth) / 2;
   const firstLine = stripped[0] ?? '';
-  const m0 = measurer.measure(firstLine, font);
   const baselineOffset = font.size - measurer.getDescent(font, firstLine);
-  const totalHeight = (lines.length - 1) * font.size + m0.height;
+  const lineHeight = atomTextLineHeight(font.size);
+  const totalHeight = lines.length * lineHeight;
   const blockTop = center.y - totalHeight / 2;
   return stripped.map((text, i) => {
     const width = widths[i]!;
@@ -85,10 +83,9 @@ export function multiLineLabelAnchor(
     return {
       text,
       x: blockLeft + offset,
-      y: blockTop + baselineOffset + i * font.size,
+      y: blockTop + baselineOffset + i * lineHeight,
       width,
-      ...(bold[i] === true ? { bold: true as const } : {}),
-      ...(italic[i] === true ? { italic: true as const } : {}),
+      ...rowFlags({ bold: bold[i]!, italic: italic[i]!, underline: underline[i]! }),
     };
   });
 }
@@ -275,6 +272,7 @@ export function portLabelAnchor(
   // through `formatDecimal(value, 3)` (T5), so this raw float reaches the
   // same jar-matching output without a class-engine-local round-trip.
   const width = m.width;
+  const height = atomTextLineHeight(font.size);
   // The box is a HYBRID, and deliberately so: its CORNER comes from the
   // reservation graphviz laid out, whose dims jar TRUNCATED to whole pixels
   // (`appendTable`'s `(int)` cast, SvekEdge.java:505-506 — mirrored in
@@ -285,8 +283,8 @@ export function portLabelAnchor(
   // would offset every port label by half the truncation remainder.
   const box = new PositionableImpl(
     center.x - Math.trunc(width) / 2,
-    center.y - Math.trunc(m.height) / 2,
-    new XDimension2D(width, m.height),
+    center.y - Math.trunc(height) / 2,
+    new XDimension2D(width, height),
   );
   const placed = collisionNodes === undefined ? box : manageCollision(box, collisionNodes);
   const pos = placed.getPosition();
@@ -336,7 +334,7 @@ export function measureLabelLines(
   const { lines } = computeQuantifierBox(text, font, measurer);
   const widths = lines.map((l) => measurer.measure(l, font).width);
   const maxWidth = Math.max(...widths);
-  const totalHeight = (lines.length - 1) * font.size + measurer.measure(lines[0] ?? '', font).height;
+  const totalHeight = lines.length * atomTextLineHeight(font.size);
   return { lines, widths, maxWidth, totalHeight };
 }
 
@@ -354,7 +352,7 @@ export function labelLinesFromTopLeft(
   return measured.lines.map((lineText, i) => ({
     text: lineText,
     x: topLeft.x + (measured.maxWidth - measured.widths[i]!) / 2,
-    y: topLeft.y + i * font.size + (font.size - measurer.getDescent(font, lineText)),
+    y: topLeft.y + i * atomTextLineHeight(font.size) + (font.size - measurer.getDescent(font, lineText)),
     width: measured.widths[i]!,
   }));
 }
@@ -404,7 +402,7 @@ export function placeQuantifierBox(
  * the reserved box cannot drift. Positioning generalizes
  * {@link portLabelAnchor} from one line to n exactly as
  * {@link multiLineLabelAnchor} generalizes it for the main label -- block
- * height `(n-1) * font.size + firstLineHeight`, per-line CENTER offset
+ * height `n * atomTextLineHeight(font.size)`, per-line CENTER offset
  * inside the block's own max width, baseline `font.size - descent` from
  * each line's top -- and reduces to `portLabelAnchor`'s own formula
  * algebraically at `n === 1`, collision pass included.

@@ -37,7 +37,7 @@ const ZERO: readonly string[] = [
   'embed-desc',
   'embed-group',
   // 2026-11-25 cuts T2: the class engine stamps `styleTitle` on each description leaf from its own builder
-  // (`class-usymbol-title-style.ts`; `EntityImageDescription.java:148-168`, `Entity.java:760-772`), and the draw reads
+  // (`class-description-style.ts`; `EntityImageDescription.java:148-168`, `Entity.java:760-772`), and the draw reads
   // its `LineColor`, `BackGroundColor` and stroke below the inline colours.
   'component',
   'database',

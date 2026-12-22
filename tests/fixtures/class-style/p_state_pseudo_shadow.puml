@@ -1,0 +1,28 @@
+@startuml
+<style>
+diamond {
+ Shadowing 4
+}
+activityBar {
+ Shadowing 3
+}
+activityDiagram {
+ activity {
+  diamond {
+   Shadowing 6
+  }
+ }
+}
+</style>
+state c <<choice>>
+state f <<fork>>
+state j <<join>>
+state h <<history>>
+state d <<history*>>
+S1 --> f
+f --> c
+f --> h
+c --> j
+h --> d
+d --> j
+@enduml

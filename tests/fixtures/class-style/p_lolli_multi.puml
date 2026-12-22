@@ -1,0 +1,8 @@
+@startuml
+class A
+A --() "two\nlines"
+class B
+B --() "b **bold** <color:red>r"
+class C
+C --() "quoted name"
+@enduml

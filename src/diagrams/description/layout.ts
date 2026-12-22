@@ -16,7 +16,7 @@ import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import { nodeGeoContext, nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
 import { layoutSvekPass } from './description-svek-pass.js';
 import type { DescriptionGeometry } from './layout-helpers-types.js';
-import { applyCallerPackageSymbols, applyPackageStyle } from './layout-package-style.js';
+import { applyPackageStyle } from './layout-package-style.js';
 
 export type { DescriptionNodeGeo, DescriptionGeometry } from './layout-helpers-types.js';
 
@@ -80,7 +80,6 @@ export function layoutDescription(
 ): DescriptionGeometry {
   // `skinparam packagestyle`: the `package` keyword's group symbol (`CommandPackageWithUSymbol.java:194`).
   const ast = { ...authoredAst, nodes: applyPackageStyle(authoredAst.nodes, theme) };
-  applyCallerPackageSymbols(authoredAst.nodes, theme);
   if (ast.nodes.length === 0) return emptyGeometry(ast, INK_DELTA);
   const diagram = diagramOf(ast);
 

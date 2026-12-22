@@ -26,8 +26,6 @@ import {
   fromString,
   packageStyleToUSymbol,
 } from './USymbols.js';
-import type { SName } from '../../style/SName.js';
-import { usymbolSNames } from '../../style/usymbol-snames.js';
 import { resolveDescriptionUSymbol } from '../../svek/image/EntityImageDescription.js';
 import type { USymbol as UpstreamUSymbol } from './USymbol.js';
 import type { USymbol } from '../../descriptive-keywords.js';
@@ -57,11 +55,11 @@ export function resolveActorStyle(actorStyle: ActorStyle | undefined): ActorStyl
  *  .text` (`#181818`, this codebase's generic default used elsewhere for
  *  border/line color roles; see `theme.ts`'s own `resolveElementPaint`
  *  doc comment). Verified against `test-results/dot-cache/component/
- *  sacuso-94-gugi476/in.svg`'s `<text fill="#000000">`. Exported (G1 I2):
- *  the caller tier's link-label font reuses the SAME jar default rather
- *  than duplicating the literal (`klimt/font/FontParam.java`'s
- *  `FontParamConstant.COLOR = "black"`, the fallback every `FontParam`
- *  entry without its own override color resolves to — `ARROW` included). */
+ *  sacuso-94-gugi476/in.svg`'s `<text fill="#000000">`. Exported so the text
+ *  sizers reuse the SAME jar default rather than duplicating the literal
+ *  (`klimt/font/FontParam.java`'s `FontParamConstant.COLOR = "black"`, the
+ *  fallback every `FontParam` entry without its own override color resolves
+ *  to — `ARROW` included). */
 export const JAR_DEFAULT_TEXT_COLOR = '#000000';
 
 /** No style flags — the shared default for `textFont`'s `styles` param
@@ -112,18 +110,6 @@ const PACKAGE_STYLE_BY_SETTING: Readonly<Record<PackageStyleSetting, PackageStyl
  *  (`SkinParam.java:820-826`): FOLDER when the skinparam is absent or unknown. */
 export function resolvePackageStyle(theme: Pick<Theme, 'packageStyle'>): PackageStyle {
   return PACKAGE_STYLE_BY_SETTING[theme.packageStyle ?? 'folder'];
-}
-
-/**
- * `symbol.getSNames()` for an `EntityImageDescription` leaf's `USymbol` (`EntityImageDescription.java:111-113,142-147`),
- * shared by the description and class engines (cuts D1): both build the same image whatever the diagram
- * (`GeneralImageBuilder.java:162-180`). Undefined where `USymbols.fromString` has no symbol.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbols.java#fromString
- */
-export function symbolSNames(symbol: USymbol, theme: Theme): readonly SName[] | undefined {
-  const leaf = descriptionLeafUSymbol(symbol, theme);
-  return leaf === undefined ? undefined : usymbolSNames(leaf);
 }
 
 /**

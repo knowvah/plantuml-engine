@@ -1,0 +1,31 @@
+@startuml
+<style>
+objectDiagram {
+ MaximumWidth 60
+ object {
+ MinimumWidth 150
+ Shadowing 3
+ LineStyle 5
+ HorizontalAlignment right
+ }
+ map {
+ MinimumWidth 170
+ HorizontalAlignment right
+ }
+ json {
+ LineColor blue
+ LineThickness 3
+ RoundCorner 20
+ }
+}
+</style>
+object a {
+ xxx = some long text to wrap here
+}
+map M {
+ aa => some long text to wrap here
+}
+json J {
+ "k": "some long text to wrap here"
+}
+@enduml

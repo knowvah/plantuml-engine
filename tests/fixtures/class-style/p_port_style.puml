@@ -1,0 +1,13 @@
+@startuml
+allowmixing
+<style>
+port { BackGroundColor pink; LineColor red; FontColor blue; FontSize 18; LineThickness 2 }
+</style>
+class K
+component C {
+  port p1
+  portin p2 #yellow
+  portout p3
+}
+K --> p1
+@enduml

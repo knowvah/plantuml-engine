@@ -46,13 +46,11 @@ function fixture(slug: string): ClassGeometry {
   return layoutFixtureClass(markupOf(slug), measurer).geo;
 }
 
-const CLASS_FONT = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
-
 /** The relationship lines of a fixture, parsed through the production
  *  relationship parser — `computeKals` reads nothing else off the AST. */
 function kalsOfLines(...lines: string[]) {
   const rels = lines.map((l) => parseRelationshipLine(l)!);
-  return computeKals(rels, CLASS_FONT, measurer);
+  return computeKals(rels, defaultTheme, measurer);
 }
 
 describe('Kal — measure (Kal.java:104, textDim.delta(4,2))', () => {

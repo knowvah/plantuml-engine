@@ -10,6 +10,8 @@ import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { PendingNote } from './class-notes.js';
+import type { StyleDispatch } from '../../core/style/style-dispatch.js';
+import type { ClassPage } from './class-page-finish.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 
 export interface ParseState {
@@ -21,7 +23,9 @@ export interface ParseState {
    */
   diagram: ClassDiagram;
   /** Builds the next page's diagram (`newpage`, `CommandNewpage.java:77-88`): the block's source, a fresh model. */
-  newDiagram: () => ClassDiagram;
+  newPage: (start?: number) => ClassPage;
+  /** The page's declarations not yet executed (`core/style/parse-style.ts`, csq T2). */
+  styleDispatch: StyleDispatch;
   /**
    * When non-null we are inside an open brace body for this classifier id.
    * Lines are parsed as member definitions until `}` closes it.
@@ -147,17 +151,6 @@ export interface ParseState {
    */
   currentRawLine?: string | undefined;
   /**
-   * G2 N39: the block's `<style>`-block open positions
-   * (`UmlSource.stylePositions`, parallel to its `rawStyles`), read by
-   * `ensureClassifier` to stamp `Classifier.styleGeneration` -- see that
-   * field's own doc comment. Empty for a hand-built literal `UmlSource`
-   * fixture (every pre-N39 call site), which makes every classifier's
-   * `styleGeneration` compute to a constant `0` (harmless: `theme.ts
-   * #classTagCascadeGenerations` is itself only ever populated when the
-   * source carries >1 `<style>` block, so this value is never consulted).
-   */
-  stylePositions: readonly (number | undefined)[];
-  /**
    * T7 Mechanism A (unknown-bucket-routing-repair): non-undefined while
    * inside an open `CommandCreateElementMultilines` TYPE0/TYPE1 block (see
    * `class-multiline-element.ts`). Lines accumulate as the classifier's
@@ -183,6 +176,8 @@ export interface PendingMultilineElement {
   classifierId: string;
   terminator: 'quote' | 'bracket';
   lines: string[];
+  /** The opener's colour is unknown: the refusal lands on the closing line. */
+  badColor: boolean;
   /** TYPE1 only: the first body line's own leading-whitespace count, used to
    *  dedent every subsequent body line relative to it (`BlocLines#trimSmart(1)`). */
   baseIndent?: number | undefined;

@@ -602,7 +602,7 @@ describe('activityHorizontalAlignment (mission activity-min-box-width T1/D2; wir
   it('`skinparam defaultTextAlignment center` resolves via the root bucket (T2c)', () => {
     // `defaulttextalignment` -> `acc.elements['root'].horizontalAlignment`
     // (`skinparam-key-handlers-table-b.ts#setAlignment`) -- the SAME bucket
-    // `class/renderer-usymbol-entity-style.ts#rootHorizontalAlignment`
+    // `class/class-description-looks.ts#descriptionLooks`
     // already reads for a different diagram type.
     const theme: Theme = {
       ...DEFAULT,

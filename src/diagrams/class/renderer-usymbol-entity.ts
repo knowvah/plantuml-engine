@@ -16,13 +16,11 @@
  * faithful primitives, keep the composition class-local" split for
  * SIZING; this is the matching DRAW half, ADR-1/ADR-2).
  *
- * Deliberately NOT threaded (same scope as the pre-T4 icon renderers,
- * zero behavior change): stereotype labels (class-diagram usecase/actor
- * carries none). `deltaShadow` IS threaded (cuts T2): `styleTitle
- * .getShadowing()`, 0 under the default skin. Entity hyperlinks ARE
- * threaded (cdd3-T10, S-11: `classifier.url`); `classifier.color` IS
- * threaded (cdd5-T3b, see {@link resolveBackcolor}); `hexagonPolygon` is
- * the geo's stored node polygon (cdd8 T1e, see {@link buildUSymbolEntityParams}).
+ * Fonts, colours, stroke, shadow, corner, widths and alignments are the leaf's
+ * merged styles (csq T10, `class-description-looks.ts`), the same object the
+ * sizer read. Entity hyperlinks are `classifier.url` (cdd3-T10, S-11);
+ * `hexagonPolygon` is the geo's stored node polygon (cdd8 T1e, see
+ * {@link buildUSymbolEntityParams}).
  *
  * @see ~/git/plantuml/.../svek/image/EntityImageDescription.java
  * @see plans/si14-usymbol-measurement-sharing/decisions.md (ADR-1, ADR-2)
@@ -35,7 +33,6 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { UPolygon } from '../../core/klimt/shape/UPolygon.js';
-import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { renderDrawableToFragment, type DrawableFragment } from '../../core/klimt/document-shell.js';
 import {
   EntityImageDescription,
@@ -47,16 +44,8 @@ import { upstreamKeyword, mapComponentStyle, resolveActorStyle } from '../../cor
 import { makeAtomImageResolverFor } from '../../core/creole-atoms-image-resolver.js';
 import { entityCommentName } from './renderer-group.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
-import { classUSymbolKeyword, isClassUSymbolEntity } from './class-usymbol-title-style.js';
-// cdd7 T2b: the style-resolution helpers moved to a sibling (500-line cap).
-import {
-  resolveCorners,
-  titleAlignmentFor,
-  resolveBackcolor,
-  resolveForecolor,
-  resolveStroke,
-  resolveLeafFonts,
-} from './renderer-usymbol-entity-style.js';
+import { classUSymbolKeyword, isClassUSymbolEntity } from './class-description-style.js';
+import { descriptionLooks } from './class-description-looks.js';
 
 /**
  * `EntityImageDescriptionParams.symbol.keyword` for one class-diagram leaf
@@ -85,7 +74,7 @@ function resolveSymbolKeyword(classifier: ClassifierGeo): USymbol {
   // cdd5-T4b: a `usecase/` leaf carries its raw keyword and falls through to
   // the `KEYWORD_TO_SYMBOL` normalizer (`usecase/` -> `usecase-business`,
   // `abel/Entity.java:412-413`). cuts T2: one copy, shared with the
-  // `styleTitle` annotator (`class-usymbol-title-style.ts`).
+  // `styleTitle` annotator (`class-description-style.ts`).
   return classUSymbolKeyword(classifier);
 }
 
@@ -130,14 +119,7 @@ export function buildUSymbolEntityParams(
 ): EntityImageDescriptionParams {
   const symbolKeyword = resolveSymbolKeyword(classifier);
   const display = classifier.rows[0]?.text ?? classifier.id;
-  const { fontTitle, fontBody, fontStereo } = resolveLeafFonts(classifier, theme, symbolKeyword);
-  // cdd3-T28 (E3-14): unconditional, as upstream computes it (see
-  // ELEMENT_ROUND_CORNER's doc) -- `package`'s `USymbolFolder` tab reads it
-  // too (the jar's `A2.5,2.5` arcs on gujigi-63-roki030). cdd7 T2b: plus the
-  // stereotype-signed tier (`resolveCorners`).
-  const { roundCorner, diagonalCorner } = resolveCorners(classifier, theme, symbolKeyword);
-  const titleAlignment = titleAlignmentFor(symbolKeyword, theme);
-  const stroke = resolveStroke(classifier, theme, symbolKeyword);
+  const looks = descriptionLooks(classifier, classifier.stereotypeLabels ?? [], theme);
   return {
     // cdd3-T10 (S-11): the entity's own url (`getUrl99()`), drawn by
     // `EntityImageDescription#drawU`'s `startUrl`/`closeUrl` pair.
@@ -166,41 +148,28 @@ export function buildUSymbolEntityParams(
       ...stereotypeSpriteLabel(classifier, sprites),
     },
     paint: {
-      forecolor: resolveForecolor(classifier, theme, symbolKeyword),
-      backcolor: resolveBackcolor(classifier, theme, symbolKeyword),
-      roundCorner,
-      diagonalCorner,
-      // cuts T2: `styleTitle.getShadowing()` (`EntityImageDescription.java:167`); 0 on a leaf with no stamped style.
-      deltaShadow: (classifier.usymbolTitleStyle?.getShadowing() ?? 0) * theme.scaleK,
-      stroke,
-      // cdd6 b2 (journal row 46): `BodyEnhancedAbstract.java:121-123`
-      // `getDefaultThickness()` = the entity's own `LineThickness` -- the
-      // border stroke's value (`plantuml.skin:91-93`), not root's 1.0.
-      defaultThickness: stroke.getThickness(),
-      fontTitle,
-      // `fc` (`style`, not `styleTitle`, java:173) -- the `desc` font when the
-      // display differs from the code name, so a package's bold title style
-      // does not leak into its label (`buildDesc`).
-      fontBody,
-      fontStereo,
-      titleAlignment,
-      stereotypeAlignment: HorizontalAlignment.CENTER,
-      // cdd7 T1c (xuloxo-85): `style.wrapWidth()` -> `desc`
-      // (`EntityImageDescription.java:185-189`); `skinparam wrapWidth` is
-      // `PName.MaximumWidth` on `SName.element` (`FromSkinparamToStyle.java
-      // :250`). The sizer already reads it (`class-layout-generic-classifier
-      // .ts#buildDescriptionLeafOpts`); without it the draw re-measured the
-      // unwrapped line and drew a wider rect than the layout reserved.
-      wrapWidth: theme.wrapWidth ?? 0,
-      // ptw T2a (#219): `styleTitle.wrapWidth()` -> `name` (`MethodsOrFieldsArea.java:255`); `skinparam wrapWidth` is on
-      // `element`, so it reaches `styleTitle` too. The sizer reads the same (`leaf-sizing-folder.ts#shownTitleOpts`).
-      wrapWidthTitle: theme.wrapWidth ?? 0,
+      forecolor: looks.forecolor,
+      backcolor: looks.backcolor,
+      roundCorner: looks.roundCorner,
+      diagonalCorner: looks.diagonalCorner,
+      deltaShadow: looks.deltaShadow,
+      stroke: looks.stroke,
+      defaultThickness: looks.defaultThickness,
+      fontTitle: looks.fcTitle,
+      fontBody: looks.fc,
+      fontStereo: looks.fcStereo,
+      titleAlignment: looks.titleAlignment,
+      stereotypeAlignment: looks.stereotypeAlignment,
+      minimumWidth: looks.minimumWidth,
+      minimumWidthTitle: looks.minimumWidthTitle,
+      wrapWidth: looks.wrapWidth,
+      wrapWidthTitle: looks.wrapWidthTitle,
     },
     links: [],
     fixCircleLabelOverlapping: theme.fixCircleLabelOverlapping === true,
     // cdd6 b2 (journal row 40): `SvgNanoParser.java:187-215` -- an unset
     // sprite `stroke-width` inherits the entity's own ambient stroke.
-    atomImageResolverFor: makeAtomImageResolverFor(sprites, stroke),
+    atomImageResolverFor: makeAtomImageResolverFor(sprites, looks.stroke),
     // `AtomEmoji` draws the Twemoji artwork the registry holds (`EntityImageDescriptionEmoji#drawEmojiAtom`); the
     // description engine wires the same store (`description/renderer-entity.ts`).
     ...(sprites?.emoji === undefined

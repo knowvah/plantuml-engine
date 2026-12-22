@@ -1,0 +1,8 @@
+@startuml
+skinparam arrowThickness 3
+class A
+class B
+A --> B : lab
+A ..> C : lab
+A -[bold]-> D
+@enduml

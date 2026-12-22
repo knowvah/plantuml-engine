@@ -27,15 +27,6 @@ export interface TitleRunAssets {
   readonly spriteDims: SpriteDimsLookup | undefined;
 }
 
-/** `class-namespace-title-runs.ts#namespaceTitleLines`' optional inputs. */
-export interface NamespaceTitleLineOptions {
-  readonly sprites?: SpriteRegistry | undefined;
-  readonly spriteDims?: SpriteDimsLookup | undefined;
-  /** `style.wrapWidth().getMaxWidth()` of the title's style (`ClusterHeader.java:129`,
-   *  `EntityImageEmptyPackage.java:118-119`); 0/absent = no wrap. */
-  readonly wrapWidth?: number | undefined;
-}
-
 /** One line of atoms -> its runs (`class-namespace-title-runs.ts#namespaceTitleRuns`); `label` is the fallback text
  *  of a line that resolved to no run. */
 export function atomRuns(

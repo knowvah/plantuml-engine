@@ -99,8 +99,8 @@ export interface PreprocessorResult {
    * redefined). This field is the minimal data needed to reconstruct that
    * ordering: a diagram parser compares a classifier's own dispatch-time
    * `linePositions[i]` against this array to count how many style blocks
-   * had already executed (see `class/parser.ts#ensureClassifier`'s
-   * `styleGeneration` stamp). `undefined` for a block the reader never
+   * had already executed (`style/parse-style.ts#styleLineReader`, and the
+   * `styleGeneration` stamp of `description/parse-state-entities.ts#bind`). `undefined` for a block the reader never
    * located (same defensive fallback as {@link linePositions}).
    */
   readonly stylePositions: readonly (number | undefined)[];
@@ -227,6 +227,11 @@ export interface PreprocessOptions {
    * `puml.metadata`: upstream's `TimLoader#setYamlHeader` (`BlockUml.java:154`, `TimLoader.java:70-72`).
    */
   readonly yamlHeader?: readonly StringLocated[] | undefined;
+  /**
+   * The lines inserted after every `@start` line (`ReadFilterAddConfig`), upstream's `--theme` and `-config`. Read by
+   * the split (`BlockUmlBuilder.ts#splitSource`), before the interpreter.
+   */
+  readonly config?: readonly string[] | undefined;
 }
 
 /**

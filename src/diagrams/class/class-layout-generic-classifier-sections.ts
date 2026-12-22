@@ -135,6 +135,7 @@ export function computeEnhancedBodyGeo(
   options: {
     sprites: SpriteRegistry | undefined;
     suppress: MemberSuppression;
+    memberMaxWidth: number;
     classAttributeIconSize?: number | undefined;
   },
 ) {
@@ -148,5 +149,6 @@ export function computeEnhancedBodyGeo(
     baselineOffset: stereoGeo.memberBaselineOffset,
     iconBlockHeight: memberIconBlockHeight(options.classAttributeIconSize),
     bodyTop: stereoGeo.headerRowHeight,
+    maxWidth: options.memberMaxWidth,
   });
 }

@@ -140,7 +140,7 @@ describe('applyStyleMap -- per-signature element-bucket merge (F4-e / M1)', () =
 
 /**
  * T14/D3: `applyStyleMap`'s fold of `computeCardinalityFontOverride`
- * (`style-cascade-class.ts`, T1) into `theme.cardinalityFontSize`/
+ * (`style-map-arrow-font.ts`, T1) into `theme.cardinalityFontSize`/
  * `cardinalityFontFamily` -- the top-level Theme scalars T1 built but never
  * wired to a StyleMap. `camuna-58-veca254`'s own `<style>` block is used
  * verbatim (not synthesized), per this project's "prefer upstream fixtures"
@@ -169,7 +169,7 @@ describe('applyStyleMap -- cardinality font fold (T14, D3)', () => {
 
 /**
  * T2/T6/D3/D4: `applyStyleMap`'s fold of `computeArrowFontOverride`
- * (`style-cascade-class.ts`) into `theme.colors.graph.arrowFontFamily`/
+ * (`style-map-arrow-font.ts`) into `theme.colors.graph.arrowFontFamily`/
  * `arrowFontSize`/`arrowFontStyle`. T2 deliberately excluded `arrowFontSize`
  * from this fold (`description/layout.ts`'s pre-existing skinparam-only
  * consumer); T6 lifted that exclusion when it rewired that consumer through

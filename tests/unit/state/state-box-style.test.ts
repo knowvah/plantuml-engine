@@ -1,7 +1,8 @@
 /**
- * ssq T7 (#244): a leaf box paints from its own merged styles, the entity's Colors first, then the D4 caller tier.
- * Java: `EntityImageState.java:75-96,138-150`, `EntityImageStateEmptyDescription.java:72`,
- * `EntityImageStateCommon.java:113-116,131-151`, `EntityImageState2.java:62-80`.
+ * ssq T7 (#244): a leaf box paints from its own merged styles, the entity's Colors first, then the style's value. A
+ * caller theme is part of that style (#312). Java: `EntityImageState.java:75-96,138-150`,
+ * `EntityImageStateEmptyDescription.java:72`, `EntityImageStateCommon.java:113-116,131-151`,
+ * `EntityImageState2.java:62-80`.
  */
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
@@ -57,7 +58,7 @@ describe('leaf box style', () => {
     expect(svg.match(/<rect [^>]*fill="#F1F1F1"/g)).toHaveLength(1);
   });
 
-  it('keeps a caller theme bucket where the style is the untouched default (ssq D4)', () => {
+  it('draws a caller theme element where the document sets none (#312)', () => {
     const svg = render(
       ['state A'],
       deepMergeTheme(defaultTheme, { colors: { elements: { 'state.name': { font: '#123456' } } } }),

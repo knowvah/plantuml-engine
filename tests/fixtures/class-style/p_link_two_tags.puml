@@ -1,0 +1,16 @@
+@startuml
+<style>
+.s1 {
+ LineColor red
+ FontSize 20
+}
+.s2 {
+ LineColor blue
+ LineThickness 3
+}
+</style>
+class A
+class B
+A --> B <<s1>> <<s2>> : x
+C --> D <<s2>> : y
+@enduml

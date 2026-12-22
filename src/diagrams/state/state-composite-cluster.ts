@@ -159,7 +159,7 @@ function resolveLeafsInCreationOrder(
     }),
   );
   items.push(
-    ...pseudoNodeItems(s.id, s.transitions, acc, ctx.pseudoCreationIndex, (spec) => {
+    ...pseudoNodeItems(s.id, s.transitions, acc, ctx, (spec) => {
       pseudoSpecs.push(spec);
       cluster.nodeIds.push(spec.id);
     }),
@@ -183,7 +183,7 @@ export function resolveClusterComposite(
   // ssq T8 (#244): the zones' own fonts (`ClusterHeader.java:135-146`, `Entity.java:614-625`); a frame keeps the theme's
   // one name font (its title is `composite.title`, `frameStyleOf`).
   const clusterStyle = s.container === 'frame' ? undefined : clusterStyleOf(s, ctx.theme, false);
-  const frameStyle = s.container === 'frame' ? frameStyleOf(s, ctx.theme) : undefined;
+  const frameStyle = s.container === 'frame' ? frameStyleOf(s) : undefined;
   const fonts = clusterFonts(clusterStyle, ctx.theme);
   const creole = clusterCreoleOpts(clusterStyle, ctx.theme);
   const title = measureClusterTitle(s.display, ctx, fonts.name);

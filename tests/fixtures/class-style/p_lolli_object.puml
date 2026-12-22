@@ -1,0 +1,16 @@
+@startuml
+<style>
+objectDiagram {
+ circle {
+  BackGroundColor red
+ }
+}
+classDiagram {
+ circle {
+  LineColor blue
+ }
+}
+</style>
+object A
+A --() L
+@enduml

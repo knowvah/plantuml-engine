@@ -1,0 +1,13 @@
+@startuml
+allow_mixing
+<style>
+state {
+ BackGroundColor pink
+ RoundCorner 5
+ LineColor blue
+}
+</style>
+class A
+state S
+S : desc
+@enduml

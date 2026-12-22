@@ -1,0 +1,7 @@
+@startuml
+skinparam defaultFontColor blue
+skinparam classAttributeFontColor red
+class A {
+ x
+}
+@enduml

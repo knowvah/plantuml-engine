@@ -36,6 +36,7 @@
  *     pixel size is reported but not gated (see state-json-sizing.ts's doc).
  */
 
+import { isSdlReceive } from './sdl-receive.js';
 import type { State, StateKind } from './ast.js';
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import { stateColorsOf, type StateColors } from './state-colors.js';
@@ -278,7 +279,7 @@ function measureNormalKind(
   if (hideEmptyDescription && !hasBody) {
     return { dim: measureEmptyDescription(state, ctx), shapeType: ShapeType.ROUND_RECTANGLE };
   }
-  if (state.stereotype?.toLowerCase() === 'sdlreceive') {
+  if (isSdlReceive(state)) {
     return { dim: measureSdlReceive(state, ctx), shapeType: ShapeType.RECTANGLE };
   }
   return { dim: measureNormalState(state, ctx), shapeType: ShapeType.ROUND_RECTANGLE };
@@ -480,7 +481,7 @@ export function buildStateGeoTextFields(
   const stateColors = stateColorsOf(state);
   if (stateColors !== undefined) fields.stateColors = stateColors;
   if (state.stereotype !== undefined) fields.stereotype = state.stereotype;
-  Object.assign(fields, pseudoStyleFields(state, theme));
+  Object.assign(fields, pseudoStyleFields(state));
   // dss T3c: a leaf drawn through `RoundedContainer` ends in a `RoundedSouth` `UPath`
   // (`renderer-box-zones.ts`), whose ink `LimitFinder` takes uninset (`StateNodeGeo.southCapInk`).
   const box = boxStyle ?? fallbackBoxStyle(fields, theme);

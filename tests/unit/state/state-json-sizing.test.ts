@@ -6,6 +6,8 @@
  * layout pipeline (pure function: State + Theme + StringMeasurer -> Dim).
  */
 import { describe, it, expect } from 'vitest';
+import { layoutJsonLeaf } from '../../../src/diagrams/state/state-json-layout.js';
+import { leafContentFields } from '../../../src/diagrams/state/state-leaf-content.js';
 import { measureJsonState } from '../../../src/diagrams/state/state-json-sizing.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
@@ -158,5 +160,17 @@ describe('measureJsonState', () => {
     expect(withStereo.width).toBe(withoutStereo.width);
     // Height still grows -- the stereotype line stacks above the name regardless of width.
     expect(withStereo.height).toBeGreaterThan(withoutStereo.height);
+  });
+});
+
+describe('leafContentFields: a json leaf of a hand-built AST', () => {
+  it('has no entity to read a style from, so no shadow', () => {
+    const value: JsonNode = { kind: 'object', entries: [{ key: 'a', value: { kind: 'scalar', value: 'b' } }] };
+    const state = jsonState('J', value);
+    const font = { family: 'sans-serif', size: 14 };
+    const { width } = measureJsonState(state, defaultTheme, measurer);
+    expect(leafContentFields(state, defaultTheme, measurer, font)).toEqual({
+      jsonLayout: layoutJsonLeaf('J', value, width, font, measurer),
+    });
   });
 });

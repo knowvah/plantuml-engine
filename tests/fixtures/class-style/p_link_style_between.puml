@@ -1,0 +1,17 @@
+@startuml
+<style>
+arrow {
+ LineColor red
+ FontSize 9
+}
+</style>
+A "1" --> "2" B : one
+<style>
+arrow {
+ LineColor blue
+ FontSize 18
+ LineThickness 2
+}
+</style>
+B "3" --> "4" C : two
+@enduml

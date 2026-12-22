@@ -1,0 +1,10 @@
+@startuml
+<style>
+circle {
+ Shadowing 4
+}
+</style>
+skinparam shadowing false
+class A
+A --() L
+@enduml

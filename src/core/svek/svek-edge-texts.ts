@@ -33,7 +33,8 @@ import { VerticalAlignment } from '../klimt/geom/VerticalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
 import type { FontConfiguration } from '../klimt/shape/UText.js';
-import { StyleBuilder } from '../style/StyleBuilder.js';
+import { checkedStyleBuilder } from '../style/checked-style-builder.js';
+import type { StyleBuilder } from '../style/StyleBuilder.js';
 import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
 import { getStyleName } from './diagram-type-style-name.js';
@@ -43,7 +44,7 @@ import { roseHtmlColor } from './rose-html-color.js';
 import type { GuideLine } from './GuideLine.js';
 import { addMagicArrow, addSeveralMagicArrows } from './string-with-arrow.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
-import { ClassCastException, NullPointerException } from '../real/AbstractReal.js';
+import { NullPointerException } from '../real/AbstractReal.js';
 
 /** `getMessageTextAlignment`'s default, and `stateMessageAlignment`'s. @see SvekEdge.java:402-407, SkinParam.java:743 */
 const MESSAGE_ALIGNMENT_DEFAULT = HorizontalAlignment.CENTER;
@@ -90,10 +91,7 @@ function cardinalitySignature(link: Link, diagramType: DiagramType): StyleQuery 
 
 /** `link.getStyleBuilder()`: the builder current when the link was made (typed `object` on the `abel` stub). */
 export function styleBuilderOf(link: Link): StyleBuilder {
-  const builder = link.getStyleBuilder();
-  if (!(builder instanceof StyleBuilder))
-    throw new ClassCastException('ClassCastException: the link has no StyleBuilder');
-  return builder;
+  return checkedStyleBuilder(link.getStyleBuilder());
 }
 
 function fontOf(signature: StyleQuery, link: Link, skinParam: SvekSkinParam, colors?: Colors): FontConfiguration {
@@ -188,7 +186,10 @@ export function getMessageTextAlignment(diagramType: DiagramType, skinParam: Sve
   return skinParam.getDefaultTextAlignment(MESSAGE_ALIGNMENT_DEFAULT);
 }
 
-/** The `labelOnly` block; `guide` is the line a magic arrow points along. @see SvekEdge.java:279-305 */
+/**
+ * The `labelOnly` block; `guide` is the line a magic arrow points along. Exported for its tests.
+ * @see SvekEdge.java:279-305
+ */
 export function buildLabelOnly(link: Link, font: FontConfiguration, ctx: EdgeTextContext, guide: GuideLine): TextBlock {
   const { diagramType, skinParam } = ctx;
   const magic = link.getLinkArrow() !== LinkArrow.NONE_OR_SEVERAL;
@@ -222,17 +223,15 @@ export function labelPlainText(link: Link): string {
  * `labelText` with a `note on link`: the `EntityImageNoteLink` block merged with `labelOnly`, LEFT/RIGHT side by side
  * (`mergeLR`, vertically centred), TOP/BOTTOM stacked (`mergeTB`, horizontally centred). `HALF_*` strategies set
  * `divideLabelWidthByTwo`, applied at the DOT (`eventuallyDivideByTwo`), not here.
- * `styleBuilder` is the link's own; an engine's caller-theme tier passes one that carries the caller's note look.
  * @see SvekEdge.java:307-326
  */
 export function mergedLabelText(
   link: Link,
   labelOnly: TextBlock,
   ctx: EdgeTextContext,
-  styleBuilder: StyleBuilder = styleBuilderOf(link),
 ): { text: TextBlock; half: boolean } {
   const note = link.getNote()!;
-  const noteOnly = new EntityImageNoteLink(note.getDisplay(), note.getColors(), ctx.skinParam, styleBuilder);
+  const noteOnly = new EntityImageNoteLink(note.getDisplay(), note.getColors(), ctx.skinParam, styleBuilderOf(link));
   const strategy = note.getStrategy();
   const half = strategy === NoteLinkStrategy.HALF_NOT_PRINTED || strategy === NoteLinkStrategy.HALF_PRINTED_FULL;
 
@@ -247,7 +246,7 @@ export function mergedLabelText(
 }
 
 /** A quantifier or role label's block. @see SvekEdge.java:330-340 */
-export function quantifierBlock(
+function quantifierBlock(
   text: string | undefined,
   font: FontConfiguration,
   ctx: EdgeTextContext,

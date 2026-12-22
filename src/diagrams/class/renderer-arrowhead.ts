@@ -49,6 +49,8 @@ import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import { Back } from '../../core/klimt/Back.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
+import { ExtremityArrow } from '../../core/svek/extremity/ExtremityArrow.js';
+import { isTransparentPaint } from '../../core/svek/SvekEdge.js';
 import { place } from '../../core/svek/svek-edge-extremity.js';
 import type { LinkDecorName } from '../../core/svek/extremity/link-decor.js';
 import type { Side } from '../../core/svek/extremity/Side.js';
@@ -145,10 +147,11 @@ const NO_TEXT_BOUNDER = { calculateDimension: (): { width: number } => ({ width:
 function drawExtremityMarkup(
   drawable: UDrawable,
   isFill: boolean,
-  color: Paint,
+  paints: Pick<ExtremityDrawCtx, 'color' | 'headColor'>,
   strokeWidth: number,
   k: number,
 ): { body: string; extraDefs: string } {
+  const { color, headColor } = paints;
   const ug = UGraphicSvg.build(0, basicSvgOption({ scale: k }), '$version$', NO_TEXT_BOUNDER);
   // G2 N31: `edge.strokeWidth` (`class-geo-builders.ts#buildStrokeOverride`,
   // already the resolved `-[thickness=N]->`/`bold` thickness -- N26) was
@@ -156,8 +159,14 @@ function drawExtremityMarkup(
   // regardless of the edge's own override, unlike `SvekEdge.ts#drawU`'s
   // real `stroke.onlyThickness()` (the SAME override, description-side).
   const thicknessOnlyStroke = UStroke.withThickness(strokeWidth);
+  // `SvekEdge#drawRainbow` (`SvekEdge.java:1144-1150`): a transparent head keeps an arrow's own line, in the line colour.
+  if (isTransparentPaint(headColor)) {
+    if (drawable instanceof ExtremityArrow)
+      drawable.drawLineIfTransparent(ug.apply(new Fore(color)).apply(thicknessOnlyStroke));
+    return extractFlatContent(ug.getSvgString());
+  }
   const context = ug
-    .apply(new Fore(color))
+    .apply(new Fore(headColor))
     .apply(thicknessOnlyStroke)
     .apply(new Back(isFill ? color : 'none'));
   drawable.drawU(context);
@@ -217,7 +226,10 @@ function segmentAngle(from: Point2D, to: Point2D): number {
  *  own unit tests) is unaffected; `renderer-edge.ts` passes the diagram's
  *  real resolved factor (cdd-T29 R2, D4/journal row 175). */
 interface ExtremityDrawCtx {
+  /** The line's colour: the fill of a filled decor. */
   readonly color: Paint;
+  /** The decor's outline. */
+  readonly headColor: Paint;
   readonly backgroundColor: Paint;
   readonly strokeWidth: number;
   readonly k: number;
@@ -239,9 +251,9 @@ function placeAndDrawExtremity(
   ctx: ExtremityDrawCtx,
   side: Side | null,
 ): { body: string; extraDefs: string; trim: Point2D } {
-  const { color, backgroundColor, strokeWidth, k } = ctx;
+  const { backgroundColor, strokeWidth, k } = ctx;
   const placed = place(name, { x: point.x / k, y: point.y / k }, angle, backgroundColor, side);
-  const drawn = drawExtremityMarkup(placed.drawable, placed.isFill, color, strokeWidth, k);
+  const drawn = drawExtremityMarkup(placed.drawable, placed.isFill, ctx, strokeWidth, k);
   return { ...drawn, trim: { x: placed.trim.x * k, y: placed.trim.y * k } };
 }
 
@@ -304,6 +316,8 @@ function drawHeadExtremity(
  *    behavior, unchanged for every caller that omits it).
  */
 export interface EdgeArrowheadOptions {
+  /** `Rainbow#getArrowHeadColor`; the line's colour when absent. */
+  readonly headColor?: Paint;
   readonly resolvedStrokeWidth?: number;
   readonly k?: number;
   readonly contactRects?: ReadonlyMap<string, ContactRect> | undefined;
@@ -331,6 +345,7 @@ export function buildEdgeArrowheads(
   const k = options.k ?? 1;
   const ctx: ExtremityDrawCtx = {
     color,
+    headColor: options.headColor ?? color,
     backgroundColor,
     strokeWidth: (options.resolvedStrokeWidth ?? edge.strokeWidth ?? 1) / k,
     k,

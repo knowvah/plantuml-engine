@@ -1,0 +1,19 @@
+@startuml
+scale 1.5
+<style>
+arrow {
+ LineColor red
+ LineThickness 2
+ FontSize 16
+ FontStyle bold
+}
+class {
+ qualified {
+  FontSize 11
+  FontStyle bold
+ }
+}
+</style>
+class A
+A [key] "1" --> "2" B : lab
+@enduml

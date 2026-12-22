@@ -1,0 +1,17 @@
+@startuml
+<style>
+spot {
+ LineColor green
+ FontColor transparent
+ spotClass {
+ BackGroundColor yellow
+ }
+ spotEnum {
+ BackGroundColor transparent
+ }
+}
+</style>
+class A << (E,#FF7700) t >>
+class B << (A,orange) >>
+enum E
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+<style>
+state {
+ name {
+  FontStyle italic
+ }
+ description {
+  FontStyle bold
+ }
+}
+</style>
+state S1 : some **bold** //text//
+S1 : second
+state S2 {
+ [*] --> S3
+ S3 : inner
+}
+S1 --> S2
+state S6 {
+ state S7
+}
+S7 --> S1
+@enduml

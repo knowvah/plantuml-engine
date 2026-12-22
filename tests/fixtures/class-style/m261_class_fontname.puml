@@ -1,0 +1,15 @@
+@startuml
+<style>
+classDiagram {
+ class {
+  FontName Courier
+ }
+}
+root {
+ FontName Arial
+}
+</style>
+class Alpha {
+ some long member name here [[http://x.y link]]
+}
+@enduml

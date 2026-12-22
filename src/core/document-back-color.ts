@@ -182,10 +182,7 @@ function pairOf(raw: string): DocumentBackColor {
  *  - a `<style>` block the parser rejects (D6);
  *  - `skinparam mode dark` when the builder returns the default skin's value,
  *    which keeps `theme-dark`'s colour (D3): the port renders the value1 side
- *    only, `ColorMapper.DARK_MODE` being `theme-dark.ts`'s table;
- *  - `callerNamedTheme` (`options.theme` is a string, Stage 1) in that same case.
- *    The jar has no such option; there the named theme stands where the skin
- *    would, and a value the document declares still beats it.
+ *    only, `ColorMapper.DARK_MODE` being `theme-dark.ts`'s table.
  *
  * Otherwise the builder is authoritative, even when the value equals the
  * default (`*__order-skin-then-white`). No declaration reaching the signature
@@ -199,7 +196,6 @@ function pairOf(raw: string): DocumentBackColor {
 export function documentBackColor(
   pre: PreprocessorResult,
   diagramType: DiagramType,
-  callerNamedTheme = false,
   builder: StyleBuilder | undefined = documentStyleBuilder(pre),
 ): DocumentBackColor | undefined {
   if (builder === undefined) return undefined;
@@ -208,5 +204,5 @@ export function documentBackColor(
   // `IllegalArgumentException` on a dark-only value (`value1` null, `ValueImpl.java:100-101`); the crash page follows.
   if (value?.asString() === null) value.asColor(HColorSet.instance());
   if (!isDefaultSkinValue(value, diagramType)) return pairOf(value?.asString() ?? TRANSPARENT);
-  return callerNamedTheme || isDark(pre) ? undefined : { background: defaultTheme.colors.background };
+  return isDark(pre) ? undefined : { background: defaultTheme.colors.background };
 }

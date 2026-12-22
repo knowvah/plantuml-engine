@@ -5,21 +5,28 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageObject.java:168-205
  */
-import type { Paint } from '../../core/paint.js';
+import { parseColor, type Paint } from '../../core/paint.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
 import type { Theme } from '../../core/theme.js';
 import { classifierFill, resolveElementHeaderBackground } from './renderer-classifier-colors.js';
+import { objectPaint } from './class-object-value.js';
+import { resolveInlineHeaderColor } from './renderer-classifier-header-split.js';
 import { scopedPaint } from './renderer-classifier-scoped-colors.js';
 import type { ClassifierGeo } from './layout.js';
+import { SKIN_ROUND_CORNER } from './class-paint.js';
 
-/** `EntityImageObject.java:174-177`: an inline back colour IS the header's, whatever a style says. */
+/**
+ * `EntityImageMap.java:167-176`: an inline `header:` colour, else an inline back colour IS the header's, whatever a
+ * style says.
+ */
 function headerPaint(geo: ClassifierGeo, theme: Theme, bodyBg: Paint): Paint | undefined {
+  const inline = resolveInlineHeaderColor(geo.color);
+  if (inline !== undefined) return scopedPaint(parseColor(inline));
   if (resolveBareOrBackColor(geo.color) !== undefined) return undefined;
-  const scoped = geo.objectStyle?.header.background;
-  const styled = scoped !== undefined ? scopedPaint(scoped) : resolveElementHeaderBackground(theme, geo.kind);
+  const flat = { bucket: resolveElementHeaderBackground(theme, geo.kind), root: bodyBg };
   // `backcolor.equals(headerBackcolor)` (`:199`): `HColorGradient` has no `equals` and the body and the header each
   // parsed their own (`ValueImpl.java:92-103`), so a gradient body always splits.
-  return styled ?? (typeof bodyBg !== 'string' ? bodyBg : undefined);
+  return objectPaint(geo.objectStyles?.styleHeader, 'BackGroundColor', flat);
 }
 
 /** The header's own paint when `EntityImageObject.java:199` draws one. */
@@ -31,11 +38,8 @@ export function objectHeaderSplitPaint(geo: ClassifierGeo, theme: Theme): Paint 
 
 /** `getStyle().value(PName.RoundCorner)` of the kind's own signature (`EntityImageObject.java:94`), or a flat bucket's. */
 export function objectRoundCorner(geo: ClassifierGeo, theme: Theme): number | undefined {
-  return geo.objectStyle?.box.roundCorner ?? theme.colors.elements?.[geo.kind]?.roundCorner;
+  return geo.objectStyles?.style.value('RoundCorner').asDouble() ?? theme.colors.elements?.[geo.kind]?.roundCorner;
 }
-
-/** `plantuml.skin:204-210`, `objectDiagram { element { RoundCorner 5 } }`, for a render with no builder (dark mode). */
-const SKIN_ROUND_CORNER = 5;
 
 /** Whether a header split's `UPath` reaches the ink: `halfRounded(0)` keeps the `URectangle` (`URectangle.java:124-125`). */
 export function headerSplitDrawsPath(geo: ClassifierGeo, theme: Theme): boolean {

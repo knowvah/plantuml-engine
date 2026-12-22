@@ -27,3 +27,18 @@ export function attrsOf(tag: string): TagAttrs {
 export function tagsOf(svg: string, name: string): TagAttrs[] {
   return [...svg.matchAll(new RegExp(`<${name}\\b[^>]*>`, 'g'))].map((m) => attrsOf(m[0]));
 }
+
+/** Every `<name ...>` opening tag of `svg` as written, for a test that pins the spelling or matches a whole tag. */
+export function rawTagsOf(svg: string, name: string): string[] {
+  return svg.match(new RegExp(`<${name} [^>]*>`, 'g')) ?? [];
+}
+
+/** One attribute of a raw tag, `style` unsplit; `undefined` without the tag or the attribute. */
+export function rawAttr(tag: string | undefined, name: string): string | undefined {
+  return new RegExp(` ${name}="([^"]*)"`).exec(tag ?? '')?.[1];
+}
+
+/** {@link rawAttr} of each name. */
+export function rawAttrs(tag: string | undefined, ...names: readonly string[]): (string | undefined)[] {
+  return names.map((name) => rawAttr(tag, name));
+}

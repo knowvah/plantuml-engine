@@ -40,7 +40,7 @@ export function addPoint(box: InkBox, x: number, y: number): void {
  * NOT a fixed `x + w`. Two independent shapes compete for it:
  *
  * - the bordered `URectangle`, inset by `LimitFinder#drawRectangle`'s own
- *   `-1` on BOTH corners (`klimt/drawing/LimitFinder.java:184-188`);
+ *   `-1` on BOTH corners (`klimt/drawing/LimitFinder.java:182-186`);
  * - an invisible `UEmpty` reservation, bounded by `LimitFinder#drawEmpty`
  *   with NO inset at all (`addPoint(x,y)`, `addPoint(x+w,y+h)`,
  *   `LimitFinder.java:159-162`), so it reaches 1px FURTHER when present.
@@ -90,7 +90,7 @@ export function addPoint(box: InkBox, x: number, y: number): void {
  * body, which reserves nothing). The header's own `UEmpty` blocks then stop
  * short of the box's bottom edge whenever `diffHeight > 0`
  * (`HeaderLayout.java:98-109`), so `LimitFinder#drawRectangle`'s own
- * un-widened `y + h - 1` corner (`klimt/drawing/LimitFinder.java:184-188`)
+ * un-widened `y + h - 1` corner (`klimt/drawing/LimitFinder.java:182-186`)
  * can be the real max. `bodyInkHeight === undefined` (a shown body, or any
  * non-`isLikeClass` kind) keeps the fixed `y + h`, matching every
  * non-hidden-body fixture byte-for-byte. This does NOT touch the object
@@ -140,7 +140,7 @@ export function addRectInk(box: InkBox, c: ClassifierGeo): void {
  * The classifier's ink is therefore its own `URectangle` alone, taking
  * `LimitFinder#drawRectangle`'s native symmetric inset on BOTH corners —
  * `addPoint(x-1, y-1)`, `addPoint(x+w-1, y+h-1)`
- * (`klimt/drawing/LimitFinder.java:184-188`).
+ * (`klimt/drawing/LimitFinder.java:182-186`).
  *
  * This is NOT a widening of the general rule: the three object body states
  * carry three DIFFERENT max corners, established against the
@@ -290,9 +290,14 @@ export function addNamespaceDatabaseInk(box: InkBox, x: number, y: number, w: nu
  *  `drawDatabase`) -- upstream's own literal, kept as one named constant. */
 const USYMBOL_EMPTY_RESERVATION = 10;
 
-export function addNamespaceRectInk(box: InkBox, x: number, y: number, w: number, h: number): void {
+/** `LimitFinder#drawRectangle` (`LimitFinder.java:182-186`): the inset rect, with twice the shadow past its far corner. */
+export function addNamespaceRectInk(
+  box: InkBox,
+  { x, y, width, height }: { x: number; y: number; width: number; height: number },
+  deltaShadow = 0,
+): void {
   addPoint(box, x - 1, y - 1);
-  addPoint(box, x + w - 1, y + h - 1);
+  addPoint(box, x + width - 1 + deltaShadow * 2, y + height - 1 + deltaShadow * 2);
 }
 
 /**
@@ -305,7 +310,7 @@ export function addNamespaceRectInk(box: InkBox, x: number, y: number, w: number
  * 1. An inner, invisible `URectangle.build(width - 2*border, height)`
  *    (`border=15`), translated `dx(border)` only (no `dy`) -- doc corner
  *    `(x+border, y)`, size `(w-2*border, h)`. `LimitFinder#drawRectangle`
- *    (`LimitFinder.java:184-188`) gives the classic symmetric `-1`/`-1`
+ *    (`LimitFinder.java:182-186`) gives the classic symmetric `-1`/`-1`
  *    inset on BOTH corners (see {@link addNamespaceRectInk}'s identical
  *    rule): `(x+border-1, y-1)` .. `(x+w-border-1, y+h-1)`.
  * 2. The outer notched-bracket `UPath` outline (`buildOutlinePath`,
@@ -405,4 +410,11 @@ export function addJsonBodyInk(box: InkBox, c: ClassifierGeo): void {
   addPoint(box, maxX, maxY);
   const shadow = c.shadowing ?? 0;
   if (shadow > 0) addPoint(box, c.x + c.width - 1 + 2 * shadow, c.y + c.height - 1 + 2 * shadow);
+}
+
+/** `LimitFinder#drawUPolygon` (`LimitFinder.java:171-177`) on a diamond the size of its leaf: padded sideways, and blind
+ *  to the shadow. */
+export function addDiamondInk(box: InkBox, c: ClassifierGeo): void {
+  addPoint(box, c.x - HACK_X_FOR_POLYGON, c.y);
+  addPoint(box, c.x + c.width + HACK_X_FOR_POLYGON, c.y + c.height);
 }

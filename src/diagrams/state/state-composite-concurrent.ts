@@ -336,7 +336,7 @@ function buildConcurrentBranchAcc(
     acc,
     states,
     (c: State) => resolveMember(c, acc, childCtx, undefined),
-    { id: scopeId, transitions, pseudoCreationIndex: ctx.pseudoCreationIndex },
+    { id: scopeId, transitions, anchors: ctx },
   );
   const noteSpecs = addScopeNotes(noteScopeId, childCtx, acc);
   // dss T3f: `state-composite-autonom.ts#buildPlainAutonomPass`'s sweep; a note's

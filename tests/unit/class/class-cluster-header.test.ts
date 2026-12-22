@@ -32,7 +32,7 @@ import {
   buildClusterHeaderStereo,
   visibleNamespaceStereotypeLabels,
 } from '../../../src/diagrams/class/class-cluster-header.js';
-import { namespaceTitleTableDims } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
 import {
   getHTitle,
   getTitleBaselineOffset,
@@ -43,6 +43,7 @@ import {
 import { renderNamespaceUSymbol } from '../../../src/diagrams/class/class-namespace-usymbol-shape.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import type { NamespaceGeo } from '../../../src/diagrams/class/layout.js';
+import { titleOf } from '../../helpers/class-group-looks.js';
 
 /** `[x, y]` of the first `<tag ...>` whose own markup contains `marker`
  *  (`shiftFragmentBody` bakes offsets without re-rounding, as on the root
@@ -160,14 +161,14 @@ describe('ClusterHeader title table (ClusterHeader.java:78-94) -> svek-1.dot', (
 
   it('pack1: WIDTH 252, HEIGHT 86', () => {
     const header = buildClusterHeaderStereo(ns(ast, 'pack1'), ast, defaultTheme, measurer);
-    const dims = namespaceTitleTableDims('pack1', defaultTheme, measurer, undefined, header);
+    const dims = namespaceTitleTableDimsFor({ display: 'pack1' }, defaultTheme, measurer, header);
     expect(Math.floor(dims.width)).toBe(252);
     expect(dims.height).toBe(86);
   });
 
   it('pack2 (rectangle <<ddd>>): WIDTH 252, HEIGHT 72', () => {
     const header = buildClusterHeaderStereo(ns(ast, 'pack2'), ast, defaultTheme, measurer);
-    const dims = namespaceTitleTableDims('pack2', defaultTheme, measurer, 'rectangle', header);
+    const dims = namespaceTitleTableDimsFor({ display: 'pack2', usymbol: 'rectangle' }, defaultTheme, measurer, header);
     expect(Math.floor(dims.width)).toBe(252);
     expect(dims.height).toBe(72);
   });
@@ -182,7 +183,7 @@ describe('ClusterHeader title table (ClusterHeader.java:78-94) -> svek-1.dot', (
       '}',
     ]);
     const header = buildClusterHeaderStereo(ns(sij, 'pack2'), sij, defaultTheme, measurer);
-    const dims = namespaceTitleTableDims('pack2', defaultTheme, measurer, undefined, header);
+    const dims = namespaceTitleTableDimsFor({ display: 'pack2' }, defaultTheme, measurer, header);
     expect(Math.floor(dims.width)).toBe(252);
     expect(dims.height).toBe(58);
   });
@@ -199,9 +200,9 @@ describe('draw sites place the header block (USymbolFolder / USymbolRectangle #a
       id,
       ...box,
       label: n.display,
-      wtitle: getWTitle(measurer, defaultTheme, n.display, 0),
-      htitle: getHTitle(measurer, defaultTheme, n.display),
-      baselineOffset: getTitleBaselineOffset(measurer, defaultTheme, n.display),
+      wtitle: getWTitle(measurer, titleOf(defaultTheme), n.display, 0),
+      htitle: getHTitle(measurer, titleOf(defaultTheme), n.display),
+      baselineOffset: getTitleBaselineOffset(measurer, titleOf(defaultTheme), n.display),
       ...(n.usymbol !== undefined ? { usymbol: n.usymbol } : {}),
       ...(header !== undefined ? { clusterHeaderStereo: header } : {}),
     };
@@ -223,13 +224,7 @@ describe('draw sites place the header block (USymbolFolder / USymbolRectangle #a
       geoFor('pack2', { x: 375.61, y: 20, width: 268, height: 160 }),
       theme,
       measurer,
-      {
-        backColor: 'none',
-        borderColor: '#181818',
-        roundCorner: 5,
-        fontColor: '#000000',
-      },
-    )!;
+    )!.svg;
     const [rx, ry] = xyOf(svg, 'rect', 'width="227.7" height="24"');
     expect(rx).toBeCloseTo(395.26, 4);
     expect(ry).toBeCloseTo(34, 6);

@@ -195,7 +195,7 @@ export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: Extrac
     acc,
     s.children,
     (c: State) => resolveMember(c, acc, childCtx, undefined),
-    { id: s.id, transitions: s.transitions, pseudoCreationIndex: ctx.pseudoCreationIndex },
+    { id: s.id, transitions: s.transitions, anchors: ctx },
   );
   const noteSpecs = addScopeNotes(s.id, childCtx, acc);
   sweepOrphanNoteEdges(acc, ctx.notePool, ctx.consumedNotes, (id) => resolveEndpoint(id, ctx.classify));

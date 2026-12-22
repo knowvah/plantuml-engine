@@ -22,6 +22,8 @@ import {
 } from '../../../src/diagrams/class/class-kal-overlap.js';
 import type { Kal } from '../../../src/diagrams/class/class-kal.js';
 import type { EdgeGeo } from '../../../src/diagrams/class/layout.js';
+import { legacyQualifierLook } from '../../../src/diagrams/class/class-link-legacy.js';
+import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { layoutFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 
@@ -154,6 +156,7 @@ describe('computeKal — two draw passes (cdd4-T10, ririlu-13-zipi740)', () => {
         textDx: 0,
         baselineOffset: 11,
         position: 'DOWN',
+        look: legacyQualifierLook(defaultTheme),
       };
       return { kal, edge: { id: `e${i}`, points: pts } as EdgeGeo, onEntity1: true, init: { points: pts } };
     });

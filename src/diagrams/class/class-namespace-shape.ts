@@ -1,80 +1,33 @@
 /**
- * class-namespace-shape.ts — G2 N17: the package/namespace folder-tab
- * outline (`USymbolFolder`'s tab-notch shape, `core/decoration/symbol/
- * USymbolFolder.ts#folderPath`/`getWTitle`/`getHTitle`) wired into class's
- * plain-SVG-string render path.
+ * class-namespace-shape.ts — a class diagram's package cluster as SVG strings: `USymbolFolder#asBig`'s tab-notch folder
+ * and `USymbolRectangle#asBig`'s plain rectangle (`skinparam packageStyle rect`).
  *
- * REUSE, not re-port: `USymbolFolder.ts`'s shape geometry (arc formula,
- * `marginTitleX1/X2/X3`/`Y1/Y2` constants) is already ported and
- * jar-verified for description's `Cluster`/`ClusterDecoration` (`asBig`,
- * the SAME group/cluster draw path upstream's own `Cluster#drawU` uses for
- * `package X { ... }`). Class's renderer draws every element as a plain SVG
- * string (`core/svg.ts` primitives), never through a `UGraphic` — mirroring
- * `note-opale.ts`'s established precedent, this module re-expresses the
- * SAME verified geometry as pure functions over plain numbers instead of
- * adopting the klimt `UGraphic`/`TextBlock` machinery wholesale (see
- * `renderer-group.ts`'s own doc comment for the identical rationale).
+ * `USymbolFolder.ts`'s shape geometry is already ported for description's `Cluster`. Class draws its elements as plain SVG
+ * strings (`core/svg.ts` primitives), so this module re-expresses the same geometry over plain numbers; #302 routes it
+ * through core. Every colour, stroke, corner and font comes from the group's {@link GroupLooks}, which the geometry
+ * carries in the layout's units and {@link drawnClusterLooks} scales once.
  *
- * Upstream: `decoration/symbol/USymbolFolder.java#asBig`/`drawFolder`
- * (dispatched via `svek/ClusterDecoration.java#getTextBlock` ->
- * `USymbolFolder#asBig`, the group/cluster draw path — NOT `asSmall`,
- * which is the unrelated `folder X`/`package X` LEAF-entity notation).
- *
- * Scope (G2 N17, jar-verified against `finono-05-cuvu171`, `jinibe-02-
- * tebi269`, `pecabi-95-demu756`, `pixexi-81-sete111`): the DEFAULT
- * rounded-corner tab (`roundCorner=5`, `USymbolFolder#asBig`'s `UPath`
- * branch) only. Two upstream variants are deliberately NOT modeled this
- * iteration (named remainders, `plans/g2-class-svg/ledger.md` N17):
- *   - `skinparam style strictuml` (`roundCorner=0`, the sharp-corner
- *     `UPolygon` branch, jar-verified present via `jinibe-02-tebi269`'s own
- *     `<polygon>` output) — class has no `strictUmlStyle`/`packageStyle`
- *     skinparam threading at all yet (same gap `renderer-cluster.ts`'s own
- *     `isFolderStyled`/`buildStyleDefaults` cover for description, not
- *     ported to class).
- *   - `skinparam packageStyle rect|frame|node|...` (a DIFFERENT `USymbol`
- *     entirely, e.g. a plain unnotched rounded rect — jar-verified via
- *     `mucuxi-36-beku683`) — same unmodeled skinparam gap.
+ * Upstream: `decoration/symbol/USymbolFolder.java:216-233`, `decoration/symbol/USymbolRectangle.java:103-131`, reached
+ * through `svek/ClusterDecoration.java#getTextBlock`.
  */
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { Theme } from '../../core/theme.js';
-import { clusterBucketOf } from '../../core/style-element-scope.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import type { NamespaceGeo } from './layout.js';
-import { rect, PAINT_NONE } from '../../core/svg.js';
 import { placedClusterHeaderBody } from './class-cluster-header.js';
-import { isTransparentColor, parseColor, type Paint } from '../../core/paint.js';
-import { renderFolderTabShape } from './class-namespace-folder-outline.js';
+import { drawnClusterLooks, type GroupLooks } from './class-group-looks.js';
+import { alignedX, MARGIN_TITLE_X1, MARGIN_TITLE_X2, MARGIN_TITLE_X3, rectTitleX } from './class-group-title.js';
+import { groupOutlinePaint, renderFolderTabShape, renderGroupRect } from './class-namespace-folder-outline.js';
 import { renderVisibilityIconAt } from './class-visibility-icon.js';
 import {
   renderNamespaceTitleAuto,
   TITLE_LOCAL_TOP_OFFSET,
   TITLE_LOCAL_LEFT_OFFSET as TITLE_X_OFFSET,
-  packageTitleFontFamily,
-  packageTitleFontSize,
 } from './class-namespace-title-runs.js';
-import { groupBorderColor, groupTitleColor, groupSpecificStroke } from './class-namespace-colors.js';
-import {
-  MARGIN_TITLE_X1,
-  MARGIN_TITLE_X2,
-  MARGIN_TITLE_X3,
-  PACKAGE_ROUND_CORNER,
-  namespaceRoundCorner,
-  packageTitleFontColor,
-  packageBorderColor,
-  PACKAGE_SYMBOL,
-  packageBorderThickness,
-} from './class-package-style.js';
 
-// cdd3-T21: the title metrics and the empty-package leaf moved out (500-line
-// cap); re-exported so no import path changed.
-export {
-  PACKAGE_ROUND_CORNER,
-  namespaceRoundCorner,
-  titleFontColor,
-  getHTitle,
-  getWTitle,
-  getTitleBaselineOffset,
-} from './class-package-style.js';
+// Re-exported so no import path changed.
+export { PACKAGE_ROUND_CORNER, titleFontColor } from './class-package-style.js';
+export { getHTitle, getWTitle, getTitleBaselineOffset } from './class-group-title.js';
+export { PACKAGE_STROKE_WIDTH } from './class-group-legacy.js';
 export {
   measureEmptyPackageLeafDim,
   renderEmptyPackageIcon,
@@ -84,180 +37,69 @@ export {
 
 const TOP = TITLE_LOCAL_TOP_OFFSET; // the `2` of both `asBig` stereo/title translates
 
-/** Jar-observed default class-diagram package/namespace border width
- *  (`stroke-width:1.5`, e.g. `finono-05-cuvu171`, `jinibe-02-tebi269`) —
- *  matches description's own `CLUSTER_STROKE_WIDTH` for folder-styled
- *  containers (`renderer-cluster.ts`). */
-export const PACKAGE_STROKE_WIDTH = 1.5;
-
-/** CDD T18b: the populated-namespace cluster's own `...package_,group`
- *  unstyled defaults (`Cluster.java:285-296`) -- `plantuml.skin:102-114`'s
- *  `group { BackGroundColor transparent; package { LineThickness 1.5;
- *  LineColor black } }`. Applied explicitly (`?? PACKAGE_CLUSTER_*`) at
- *  every cluster draw site now that `theme.colors.graph.packageBackground`/
- *  `packageBorder` are optional (theme.ts no longer bakes them in) --
- *  see `emptyPackagePaint`'s doc comment for why the leaf must NOT share
- *  this same baked-in default. */
-const PACKAGE_CLUSTER_BACKGROUND_DEFAULT = 'none';
-
-const PACKAGE_CLUSTER_BORDER_DEFAULT = '#000000';
-
-/**
- * G2 N59: package/namespace outline fill for a "no paint" background color
- * (`skinparam packagebackgroundcolor transparent`/`background`) -- jar's
- * REAL captured output emits the literal CSS keyword `fill="none"` for a
- * cluster's own outline shape (`ClusterDecoration`/`PackageStyle#drawU`'s
- * `Fashion` back-color argument, jar-verified against `mucuxi-36-beku683`'s
- * `<rect fill="none">`), NOT the generic `#00000000` hex this port's shared
- * `resolveColorToSvgHex` collapses a transparent color to for MOST other
- * shapes (`core/paint.ts#isTransparentColor`'s own doc comment). Scoped to
- * package/namespace outlines only -- no evidence this applies to any other
- * element family, so the shared helper is left untouched.
- */
-function packageFillValue(color: Paint): Paint {
-  // CDD T18/D8: a gradient is never the "no paint" keyword -- upstream's
-  // `HColorSet#parseColor` returns `HColors.none()` only from its two
-  // literal-keyword arms (java:82-83), before the separator scan.
-  if (typeof color !== 'string') return color;
-  return isTransparentColor(color) ? 'none' : color;
+/** One group's draw: its geometry, its scaled looks and the diagram's theme. */
+interface GroupDraw {
+  readonly geo: NamespaceGeo;
+  readonly looks: GroupLooks;
+  readonly theme: ScaledTheme;
+  readonly measurer: StringMeasurer | undefined;
 }
 
-/**
- * cdd-T12 (diagnosis A3 M3): a namespace's OWN inline `package "X" #COLOR {`
- * background wins over the diagram-wide `skinparam packageBackgroundColor`/
- * `<style> package { BackGroundColor }` fallback -- `Cluster#drawU`
- * (`svek/Cluster.java:360-362`) resolves the back colour as
- * `getBackColor(style)` then the static
- * `getBackColor(backColor, stereotype, ...)` overload, both of which put the
- * group's own `Colors`/`ColorType.BACK` override ahead of the style value
- * (`core/svek/Cluster.ts#resolveBackColor`'s ported `backColorOverride ??
- * backGroundColorDefault` is the same precedence). `NamespaceGeo.color` is
- * already resolved to its bare/`back:` half at parse time (T11), so there is
- * nothing left to re-parse here.
- *
- * Jar-verified on `garumi-63-vuze973` (`package "Voici mon package" #DDDDDD
- * {`): `<path ... fill="#DDD">` where this port previously emitted
- * `fill="none"` (the global default).
- */
-/**
- * CDD T18/D8: `parseColor` wraps BOTH tiers, not just one -- upstream's
- * `Cluster#getBackColor` yields a single `HColor` from the one
- * `HColorSet#parseColor` (java:78-119) whichever tier supplied the token,
- * and `Cluster#drawU`'s shape is a `URectangle`/`UPolygon`, both of which
- * emit a real def for a gradient (`DriverRectangleSvg.java:82-96`,
- * `DriverPolygonSvg.java:63`). Jar-verified `dacixi-46-lina038`
- * (`namespace A::B::C #yellow\gold {`: `<path fill="url(#…)">`, where this
- * port previously emitted the unsplit literal `fill="#yellow\gold"`).
- */
-export function namespaceFill(geo: NamespaceGeo, theme: Theme): Paint {
-  return namespaceColorFill(geo.color, theme, geo.usymbol);
+/** Where the title's text block sits: its left, width, top and the single line's baseline. */
+interface TitleBox {
+  readonly x: number;
+  /** `undefined` for an empty label, which writes no `textLength`. */
+  readonly width: number | undefined;
+  readonly top: number;
+  readonly baseline: number;
 }
 
-/** {@link namespaceFill} from the namespace's own inline colour -- shared
- *  with the cluster header, which tints a stereotype sprite over it
- *  (unwind2-S7, `class-cluster-header.ts#buildStereoSprite`). */
-export function namespaceColorFill(color: string | undefined, theme: Theme, usymbol?: string): Paint {
-  if (color !== undefined) return packageFillValue(parseColor(color));
-  // dss T3b (D2a): `Cluster.getStyle` (`Cluster.java:385-391`) signs the frame `group` + its symbol's SNames,
-  // `USymbols.PACKAGE` (`package_`) for a bare `package` (`:387`), and `Cluster.getBackColor` (`:701-710`) reads
-  // `BackGroundColor` off it. `group.<symbol>` holds that merged value (`style-element-scope.ts#clusterRows`), so
-  // `classDiagram { BackgroundColor }` and `group { BackgroundColor }` reach the frame; the flat tiers stay below.
-  const scoped = theme.colors.elements?.[clusterBucketOf(usymbol ?? PACKAGE_SYMBOL)]?.background;
-  if (scoped !== undefined) return packageFillValue(scoped);
-  return packageFillValue(parseColor(theme.colors.graph.packageBackground ?? PACKAGE_CLUSTER_BACKGROUND_DEFAULT));
+/** `ClusterHeader#getTitleBlock`'s text: each line aligned inside the block (`SheetBlock1`), over the cluster's own back,
+ *  which `symbolContext.apply(ug)` set before it (`USymbolFolder.java:224,228-229`). */
+function drawTitle({ geo, looks, measurer }: GroupDraw, at: TitleBox): string {
+  const { title } = looks;
+  return renderNamespaceTitleAuto(
+    { label: geo.label, title, measurer, blockTopY: at.top, back: looks.back },
+    { x: at.x, y: at.baseline, textLength: at.width },
+    (line) => alignedX(at.x, at.width ?? line.width, line.width, title.alignment),
+  );
 }
-
-// folderPathD / folderPolygonPoints / renderFolderPolygon / FolderTabPaint /
-// renderFolderTabShape all live in class-namespace-folder-outline.ts (T7b +
-// cdd-B8FU, file-length split -- see that module's own doc comment).
 
 export function renderNamespaceFolder(geo: NamespaceGeo, theme: ScaledTheme, measurer?: StringMeasurer): string {
-  // G2 N18: `packageBorderThickness`/`packageFontSize`/`packageFontColor`
-  // override the folder defaults; `fontSize` must match `titleFont` or the
-  // pre-computed `htitle`/`wtitle` disagree with the drawn glyphs.
-  // cdd-B8FU: both tiers (the `<style>`/skinparam override AND the
-  // PACKAGE_STROKE_WIDTH default) get their own scaleK factor -- the
-  // "materialize the fallback" rule (`renderer-classifier-rows.ts
-  // #attributeFontSize`'s own doc comment) applies here identically.
-  // cdd3-T21 (E3-1): each through the group's `package<Role><<label>>`
-  // tier first (`Cluster#getStyle`'s `withStereotype`, `Cluster.java:386-
-  // 392`) -- giraca-14's `packageBorderThickness<<stereo>> 1.5`.
-  const tags = geo.stereotypeTags ?? [];
-  const specific = groupSpecificStroke(geo, theme.scaleK);
-  const strokeWidth =
-    specific !== undefined
-      ? specific.thickness * theme.scaleK
-      : packageBorderThickness(theme, tags, PACKAGE_STROKE_WIDTH) * theme.scaleK;
-  // CDD T18b: `theme.colors.graph.packageBorder` is optional now -- this IS
-  // a `...package_,group`-signature draw site, so it supplies the
-  // cluster's own unstyled default explicitly (see that constant's doc
-  // comment).
-  const border = groupBorderColor(geo, packageBorderColor(theme, tags, PACKAGE_CLUSTER_BORDER_DEFAULT, geo.usymbol));
-  // G2 N18: `strictuml` -> sharp-corner `UPolygon` branch (roundCorner=0).
-  // G2 N59: `packageFillValue` maps "no paint" to jar's literal `fill="none"`.
-  const fill = namespaceFill(geo, theme);
+  const k = theme.scaleK;
+  const looks = drawnClusterLooks(geo, theme);
   const { outline, hline } = renderFolderTabShape(geo, {
-    strictUml: theme.strictUml,
-    border,
-    strokeWidth,
-    fill,
-    roundCorner: (geo.roundCorner ?? PACKAGE_ROUND_CORNER) * theme.scaleK,
-    marginX3: MARGIN_TITLE_X3 * theme.scaleK,
-    ...(specific?.dasharray !== undefined ? { strokeDasharray: specific.dasharray } : {}),
+    ...groupOutlinePaint(looks),
+    roundCorner: looks.roundCorner,
+    marginX3: MARGIN_TITLE_X3 * k,
   });
-  // G2 N18: deterministic-text `textLength` from `wtitle` (= rawTextWidth +
-  // X1 + X2 for a non-empty label, `getWTitle`); omitted for the empty-label
-  // `max(30, width/4)` fallback. cdd-B8FU: `geo.wtitle` is already scaled,
-  // so the margin literals subtracted back out take their own scaleK.
-  // cdd6-T3d: the visibility icon sits at the title block's left, the text
-  // after it (`ClusterHeader.java:138` mergeLR); `wtitle` includes the icon.
-  const vis = renderTitleVisibility(geo, geo.x + TITLE_X_OFFSET * theme.scaleK, geo.y, theme);
-  const titleTextLength =
-    geo.label.length > 0 ? geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * theme.scaleK - vis.dx : undefined;
-  const titleX = geo.x + TITLE_X_OFFSET * theme.scaleK + vis.dx;
-  const label = renderNamespaceTitleAuto(
-    // unwind2-S11: `symbolContext.apply(ug)` precedes the title draw
-    // (`USymbolFolder.java:224,228-229`) -- a sprite's tint back.
+  // cdd6-T3d: the visibility icon sits at the title block's left, the text after it (`ClusterHeader.java:138` mergeLR);
+  // `wtitle` (= the block's width + X1 + X2) includes the icon.
+  const blockX = geo.x + TITLE_X_OFFSET * k;
+  const vis = renderTitleVisibility(geo, blockX, geo.y, theme, looks);
+  const label = drawTitle(
+    { geo, looks, theme, measurer },
     {
-      label: geo.label,
-      theme,
-      measurer,
-      blockTopY: geo.y + TITLE_LOCAL_TOP_OFFSET * theme.scaleK,
-      back: fill,
-      wrapWidth: geo.titleWrapWidth,
+      x: blockX + vis.dx,
+      width: geo.label.length > 0 ? geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * k - vis.dx : undefined,
+      top: geo.y + TOP * k,
+      baseline: geo.y + geo.baselineOffset,
     },
-    {
-      x: titleX,
-      y: geo.y + geo.baselineOffset,
-      fontFamily: packageTitleFontFamily(theme), // E3-5 packageFontName
-      fontSize: packageTitleFontSize(theme),
-      fontColor: groupTitleColor(geo, packageTitleFontColor(theme, tags)),
-      textLength: titleTextLength,
-    },
-    // The title block draws at `(4, 2)` (`USymbolFolder.java:228`); inside it each stripe is centred on the block
-    // width (`SheetBlock1`, the title style's CENTER, `plantuml.skin` `composite,package { title {...} }`).
-    (line) => titleX + ((titleTextLength ?? line.width) - line.width) / 2,
   );
-  // cdd2-T19b: `stereotype.drawU(ug.apply(new UTranslate(4 + posStereo, 2 +
-  // getHTitle(dimTitle))))`, `posStereo = (width - dimStereo.w) / 2`
-  // (`USymbolFolder.java` `asBig`); `geo.htitle` IS `getHTitle`.
-  const stereo = placeHeaderStereo(
-    geo,
-    geo.x + TITLE_X_OFFSET * theme.scaleK,
-    geo.y + TOP * theme.scaleK + geo.htitle,
-    theme.scaleK,
-  );
+  // cdd2-T19b: `stereotype.drawU(ug.apply(new UTranslate(4 + posStereo, 2 + getHTitle(dimTitle))))`, `posStereo =
+  // (width - dimStereo.w) / 2` (`USymbolFolder.java:229-232`); `geo.htitle` IS `getHTitle`.
+  const stereo = placeHeaderStereo(geo, blockX, geo.y + TOP * k + geo.htitle, k);
   return outline + hline + vis.icon + label + stereo.body;
-  // #lizard forgives -- pre-existing (unchanged by A2s F-D): linear jar-verified draw sequence (G2 N17/N18); splitting would refactor faithfully-ported geometry mid-port.
 }
 
 /**
  * G2 N59: `skinparam packageStyle rect|rectangle` -- `PackageStyle
  * .RECTANGLE#asBig` (`decoration/symbol/USymbolRectangle.java`), NOT
  * `USymbolFolder#asBig` (`renderNamespaceFolder`'s own doc comment): a
- * plain outline (`URectangle`, no tab notch, no hline) with the title
- * CENTERED horizontally and NO stereotype offset -- `posTitle = (width -
- * rawTextWidth) / 2` (jar-verified against `mucuxi-36-beku683`: box
+ * plain outline (`URectangle`, no tab notch, no hline) with the title placed
+ * by its style's `HorizontalAlignment` ({@link rectTitleX}: 3 from the left,
+ * 3 from the right, or centred, `USymbolRectangle.java:125-131`). The skin
+ * centres it: `posTitle = (width - rawTextWidth) / 2` (jar-verified against `mucuxi-36-beku683`: box
  * `x=7 width=48`, title `"a"` `x=27.1063`, `rawTextWidth=7.7875`,
  * `(48-7.7875)/2=20.10625` local -> `7+20.10625=27.10625` matches exactly).
  * The vertical baseline offset is the SAME `geo.baselineOffset`
@@ -273,59 +115,25 @@ export function renderNamespaceFolder(geo: NamespaceGeo, theme: ScaledTheme, mea
  * strictuml (no rx); nijeli-04 is not (`rx="2.5"`).
  */
 export function renderNamespaceRect(geo: NamespaceGeo, theme: ScaledTheme, measurer?: StringMeasurer): string {
-  // cdd-B8FU: both tiers scaled -- see renderNamespaceFolder's identical
-  // citation.
-  const tags = geo.stereotypeTags ?? [];
-  const specific = groupSpecificStroke(geo, theme.scaleK);
-  const strokeWidth =
-    specific !== undefined
-      ? specific.thickness * theme.scaleK
-      : packageBorderThickness(theme, tags, PACKAGE_STROKE_WIDTH) * theme.scaleK;
-  const fill = namespaceFill(geo, theme);
-  // CDD T18b: `...package_,group`-signature site -- see
-  // `PACKAGE_CLUSTER_BORDER_DEFAULT`'s doc comment.
-  const border = groupBorderColor(geo, packageBorderColor(theme, tags, PACKAGE_CLUSTER_BORDER_DEFAULT, geo.usymbol));
-  const corner = (namespaceRoundCorner(geo, theme) * theme.scaleK) / 2;
-  const outline = rect(geo.x, geo.y, geo.width, geo.height, {
-    stroke: isTransparentColor(border) ? PAINT_NONE : border, // SvgGraphics.java:539-540 fixColor
-    strokeWidth,
-    fill,
-    rx: corner,
-    ry: corner,
-    ...(specific?.dasharray !== undefined ? { strokeDasharray: specific.dasharray } : {}),
-  });
+  const k = theme.scaleK;
+  const looks = drawnClusterLooks(geo, theme);
+  const outline = renderGroupRect(geo, looks);
   // cdd2-T19b: `USymbolRectangle#asBig`: stereo at `((width - w) / 2, 2)`
-  // BEFORE the title, title at `2 + dimStereo.getHeight()` (CENTER branch).
-  const stereo = placeHeaderStereo(geo, geo.x, geo.y + TOP * theme.scaleK, theme.scaleK);
+  // BEFORE the title, title at `2 + dimStereo.getHeight()`.
+  const stereo = placeHeaderStereo(geo, geo.x, geo.y + TOP * k, k);
   if (geo.label.length === 0) return outline + stereo.body;
-  const rawTextWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * theme.scaleK;
-  const posTitle = (geo.width - rawTextWidth) / 2;
-  // cdd6-T3d: `rawTextWidth` is the merged icon+text block; the text follows the icon.
-  const vis = renderTitleVisibility(geo, geo.x + posTitle, geo.y + stereo.height, theme);
-  const textWidth = rawTextWidth - vis.dx;
-  // cdd-T26 residual round: each physical line is centred against
-  // `geo.width` independently -- the exact per-line generalization of this
-  // function's own pre-existing single-line `posTitle` formula (`(width -
-  // rawTextWidth) / 2`), matching `mucuxi-36-beku683`'s own citation above
-  // for a markup-free, single-line label.
-  const label = renderNamespaceTitleAuto(
+  // cdd6-T3d: the merged icon+text block; the text follows the icon.
+  const blockWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * k;
+  const blockX = geo.x + rectTitleX(geo.width, blockWidth, looks.title.alignment, k);
+  const vis = renderTitleVisibility(geo, blockX, geo.y + stereo.height, theme, looks);
+  const label = drawTitle(
+    { geo, looks, theme, measurer },
     {
-      label: geo.label,
-      theme,
-      measurer,
-      blockTopY: geo.y + stereo.height + TITLE_LOCAL_TOP_OFFSET * theme.scaleK,
-      back: fill, // `USymbolRectangle#asBig`, the same `symbolContext.apply(ug)`
-      wrapWidth: geo.titleWrapWidth,
+      x: blockX + vis.dx,
+      width: blockWidth - vis.dx,
+      top: geo.y + stereo.height + TOP * k,
+      baseline: geo.y + stereo.height + geo.baselineOffset,
     },
-    {
-      x: geo.x + posTitle + vis.dx,
-      y: geo.y + stereo.height + geo.baselineOffset,
-      fontFamily: packageTitleFontFamily(theme),
-      fontSize: packageTitleFontSize(theme),
-      fontColor: groupTitleColor(geo, packageTitleFontColor(theme, tags)),
-      textLength: textWidth,
-    },
-    (line) => geo.x + posTitle + vis.dx + (textWidth - line.width) / 2,
   );
   return outline + stereo.body + vis.icon + label;
 }
@@ -343,6 +151,7 @@ function renderTitleVisibility(
   blockX: number,
   blockTopY: number,
   theme: ScaledTheme,
+  looks: GroupLooks,
 ): { icon: string; dx: number } {
   const v = geo.visibilityBlock;
   if (v === undefined) return { icon: '', dx: 0 };
@@ -350,7 +159,7 @@ function renderTitleVisibility(
   const y = blockTopY + (TOP + (geo.visibilityIconDy ?? 0)) * k;
   // The icon inherits the cluster ug's stroke (USymbolFolder.java:224 before
   // :228) -- the same thickness the outline draws with, unscaled here.
-  const strokeWidth = packageBorderThickness(theme, geo.stereotypeTags ?? [], PACKAGE_STROKE_WIDTH);
+  const strokeWidth = looks.stroke.getThickness() / k;
   const icon = renderVisibilityIconAt(v.modifier, false, { x: blockX, y }, { theme, strokeWidth });
   return { icon, dx: v.width * k };
 }

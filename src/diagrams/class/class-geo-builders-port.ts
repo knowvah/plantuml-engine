@@ -27,13 +27,13 @@ import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing-entity.js';
 import { frontierCalculator, ensureMinWidth, type RectangleArea } from '../../core/svek/FrontierCalculator.js';
-import { resolveElementMinimumWidth } from '../../core/theme.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
 import { LimitFinder } from '../../core/klimt/drawing/LimitFinder.js';
 import { entityPortRank } from './class-entity-port.js';
 import { buildEntityImagePort } from './renderer-entity-port.js';
 import { buildClusterHeaderStereo } from './class-cluster-header.js';
 import { namespaceTitleTableDimsFor } from './class-namespace-title-table.js';
+import { frontierFloor } from './class-group-legacy.js';
 
 /** An axis-aligned box in the layout frame (`DotLayoutResult` clusters,
  *  `ClassifierGeo`). */
@@ -51,9 +51,6 @@ const TITLE_MIN_WIDTH_MARGIN = 10;
 /** `ClusterHeader`'s title table height is emitted as `HEIGHT = TAH - 5`
  *  (`core/cluster-title-table.ts#computeTitleTableHeight`); add it back. */
 const TITLE_TABLE_HEIGHT_OFFSET = 5;
-
-/** The `USymbols.PACKAGE` default of `Cluster#getStyle` (`Cluster.java:390-391`). */
-const DEFAULT_CLUSTER_SNAME = 'package';
 
 function toRect(b: PortBox): RectangleArea {
   return { minX: b.x, minY: b.y, maxX: b.x + b.width, maxY: b.y + b.height };
@@ -101,7 +98,7 @@ export function portFrontierBox(input: PortFrontierInput): PortBox | undefined {
 /**
  * `Cluster#getTitleAndAttributeWidth()` gated on `getTitleAndAttributeHeight()
  * > 0` (`Cluster.java:261-268,427`): `ClusterHeader`'s `(int)` title width
- * (`ClusterHeader.java:92`), floored by the cluster style's `MinimumWidth`.
+ * (`ClusterHeader.java:92`), floored by the cluster style's `MinimumWidth` (`namespaceTitleTableDimsFor`).
  * The height is non-zero exactly when the header has a label
  * (`ClusterHeader.java:83`), which is `class-dot-clusters.ts`'s `isLabel`.
  */
@@ -115,8 +112,7 @@ export function clusterTitleAndAttributeWidth(
   if (ns.display.length === 0 && header === undefined) return 0;
   const dims = namespaceTitleTableDimsFor(ns, theme, measurer, header);
   if (dims.height + TITLE_TABLE_HEIGHT_OFFSET <= 0) return 0;
-  const minimumWidth = resolveElementMinimumWidth(theme, ns.usymbol ?? DEFAULT_CLUSTER_SNAME) ?? 0;
-  return Math.max(Math.trunc(dims.width), Math.ceil(minimumWidth));
+  return Math.max(Math.trunc(dims.width), frontierFloor(ns, theme));
 }
 
 /** Every namespace's graphviz cluster box (`Cluster#setPosition`,

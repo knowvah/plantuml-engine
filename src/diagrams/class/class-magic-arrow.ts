@@ -43,6 +43,7 @@ import { type MagicArrowDirection, type MagicArrowLabel, parseMagicArrowLabel } 
 // comment.
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import { atomTextLineHeight } from './class-stereotype-layout.js';
 import { ARROW_LABEL_FONT_SIZE } from '../../core/klimt/font/FontParam.js';
 
 export { type MagicArrowDirection, type MagicArrowLabel, parseMagicArrowLabel };
@@ -107,14 +108,15 @@ export function splitGuideLines(lines: readonly string[], font: FontSpec, measur
   return lines.map((line) => {
     const magic = parseMagicArrowLabel(line);
     const text = magic === undefined ? line : (magic.text ?? '');
-    const m = text !== '' ? measurer.measure(text, font) : { width: 0, height: 0 };
+    const width = text === '' ? 0 : measurer.measure(text, font).width;
+    const height = text === '' ? 0 : atomTextLineHeight(font.size);
     const hasToken = magic !== undefined;
     return {
       text,
       ...(hasToken ? { direction: magic.direction } : {}),
-      textWidth: m.width,
-      blockWidth: hasToken ? font.size + m.width : m.width,
-      blockHeight: hasToken ? Math.max(font.size, m.height) : m.height,
+      textWidth: width,
+      blockWidth: hasToken ? font.size + width : width,
+      blockHeight: hasToken ? Math.max(font.size, height) : height,
     };
   });
 }
@@ -247,7 +249,7 @@ export function magicArrowAngle(
   direction: MagicArrowDirection,
   isAutolink = false,
 ): number {
-  const internal = isAutolink ? autolinkStartAngle(points) : straightAngle(points);
+  const internal = isAutolink ? splineStartAngle(points) : straightAngle(points);
   return direction === 'backward' ? Math.PI + internal : internal;
 }
 
@@ -257,7 +259,8 @@ function straightAngle(points: ReadonlyArray<{ x: number; y: number }>): number 
   return Math.atan2(end.x - start.x, end.y - start.y);
 }
 
-function autolinkStartAngle(points: ReadonlyArray<{ x: number; y: number }>): number {
+/** `DotPath#getStartAngle` (`DotPath.java:302-317`) of a spline's points. */
+export function splineStartAngle(points: ReadonlyArray<{ x: number; y: number }>): number {
   const p0 = points[0]!;
   const c1 = points[1]!;
   let dx = c1.x - p0.x;

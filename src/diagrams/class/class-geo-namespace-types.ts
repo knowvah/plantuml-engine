@@ -14,14 +14,12 @@ import type { UrlInfo } from './class-url.js';
 import type { DeclarationColors } from './class-declaration-extractors.js';
 import type { NamespaceVisibilityBlock } from './class-namespace-title-table.js';
 import type { ClusterHeaderStereo } from './class-cluster-header.js';
+import type { GroupLooks } from './class-group-looks.js';
 import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing-entity.js';
 
 export interface NamespaceGeo {
-  /** `Cluster.java:321`, unscaled; absent means the skin's {@link PACKAGE_ROUND_CORNER} (`namespaceRoundCorner`). */
-  roundCorner?: number;
-  /** The title style's `MaximumWidth` (`ClusterHeader.java:129`, 927f7531ddf; `EntityImageEmptyPackage.java:118-119`
-   *  for an empty leaf), copied from `Namespace.titleWrapWidth`; absent = no wrap. */
-  titleWrapWidth?: number;
+  /** What the group is drawn with, in the layout's units (`class-group-looks.ts`); absent on hand-built geometry. */
+  looks?: GroupLooks;
   id: string;
   x: number;
   y: number;

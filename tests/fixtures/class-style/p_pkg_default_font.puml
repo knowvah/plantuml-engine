@@ -1,0 +1,12 @@
+@startuml
+skinparam defaultFontSize 18
+skinparam defaultFontName Courier
+package q <<t>> {
+}
+package p <<t>> {
+ class A
+}
+node n <<t>> {
+ class B
+}
+@enduml

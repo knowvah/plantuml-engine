@@ -6,7 +6,7 @@
  * un-translated `ug` (see `Cluster.ts`'s `ClusterDecoration#drawU`).
  */
 import { styleFont, stylePaint, type DescriptionEntityStyle } from './description-entity-style.js';
-import { callerPaint, callerValue, type CallerRead } from './description-caller-tier.js';
+import type { Style } from '../../core/style/Style.js';
 import { PAINT_NONE } from '../../core/svg.js';
 import type { Theme } from '../../core/theme.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
@@ -288,33 +288,18 @@ export function buildStyleDefaults(
   entityStyle?: DescriptionEntityStyle,
 ): ClusterStyleDefaults {
   const cluster = entityStyle?.cluster;
-  return cluster === undefined
-    ? legacyStyleDefaults(theme, symbol, stereotypes)
-    : styledDefaults({ theme, style: cluster.style, query: cluster.query }, symbol, stereotypes);
+  return cluster === undefined ? legacyStyleDefaults(theme, symbol, stereotypes) : styledDefaults(cluster);
 }
 
-/**
- * dsq T6 (#250): `Cluster#drawU` off `getStyle()` (`Cluster.java:310-366,387-392`): `style.getShadowing()` (`:316-317`),
- * `LineColor` (`:319`), `RoundCorner` (`:321`), `DiagonalCorner` (`:328`), `getStrokeInternal` (`:402-407`) and
- * `getBackColor(style)` (`:686-695`, the group's inline BACK first, applied by core `Cluster`). D4: a caller theme kept
- * its pre-dsq reach on the fill and the shadow, both theme reads before.
- */
-function styledDefaults(read: CallerRead, symbol: USymbol, stereotypes: readonly string[]): ClusterStyleDefaults {
-  const style = read.style;
-  const legacyBack = clusterBackground(read.theme, symbol, stereotypes);
-  const legacyShadow = resolveElementShadowing(read.theme, symbol, stereotypes);
+/** The defaults off `Cluster#getStyle`'s merged style. */
+function styledDefaults(style: Style): ClusterStyleDefaults {
   return {
-    shadowing: callerValue(read, 'Shadowing', legacyShadow, style.getShadowing()),
+    shadowing: style.getShadowing(),
     roundCorner: style.value('RoundCorner').asDouble(),
     strictUmlStyle: false,
     diagonalCorner: style.value('DiagonalCorner').asDouble(),
     lineColorDefault: stylePaint(style, 'LineColor') ?? PAINT_NONE,
-    backGroundColorDefault: callerPaint(
-      read,
-      'BackGroundColor',
-      legacyBack,
-      stylePaint(style, 'BackGroundColor') ?? PAINT_NONE,
-    ),
+    backGroundColorDefault: stylePaint(style, 'BackGroundColor') ?? PAINT_NONE,
     strokeDefault: style.getStroke(),
   };
 }

@@ -1,11 +1,9 @@
 /**
  * The link half of description's `ElkDiagramAdapter`: each member is the `Link` read the ELK maker and `MyElkEdge`
- * make,
- * answered from the core diagram's links (label, quantifiers, colours, note, visibility icon). Only the arrow look a
- * caller theme reaches comes from the record the parse kept beside the link, which holds the styles
- * (`description-entity-style.ts#annotateLinkStyles`).
- * The reads are core `CucaDiagramFileMakerElk`'s (`elk/CucaDiagramFileMakerElk.java:149-278`) and core `MyElkEdge`'s
- * (`elk/MyElkEdge.java:140-210`).
+ * make, answered from the core diagram's links (label, quantifiers, colours, note, visibility icon). Only the arrow
+ * look comes from the record the parse kept beside the link, which holds the styles
+ * (`description-entity-style.ts#annotateLinkStyles`). The reads are core `CucaDiagramFileMakerElk`'s
+ * (`elk/CucaDiagramFileMakerElk.java:149-278`) and core `MyElkEdge`'s (`elk/MyElkEdge.java:140-210`).
  */
 import type { Colors } from '../../core/abel/Colors.js';
 import type { Entity } from '../../core/abel/Entity.js';
@@ -25,12 +23,11 @@ import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Paint } from '../../core/paint.js';
-import { mergedLabelText, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
+import { mergedLabelText } from '../../core/svek/svek-edge-texts.js';
 import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
 import type { Theme } from '../../core/theme.js';
 import type { DescriptionDiagramAST, DescriptiveLink } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
-import { callerNoteBuilder } from './description-caller-note.js';
 import { addVisibilityModifier, elkDisplayBlock } from './description-elk-label.js';
 import { styleFont, stylePaint } from './description-entity-style.js';
 import { diagramOf } from './layout.js';
@@ -151,8 +148,7 @@ export class DescriptionElkLinks {
       return TextBlockUtils.withMargin(labelOnly, LABEL_MARGIN, LABEL_MARGIN);
     }
     const ctx = { diagramType: this.diagram.getDiagramType(), skinParam: this.diagram.getSkinParam(), stringBounder };
-    const noteBuilder = callerNoteBuilder(styleBuilderOf(link), this.input.theme);
-    return mergedLabelText(link, labelOnly, ctx, noteBuilder).text;
+    return mergedLabelText(link, labelOnly, ctx).text;
   }
 
   getQuantifier(linkId: string, n: 1 | 2, stringBounder: StringBounder): TextBlock | null {

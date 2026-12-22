@@ -14,9 +14,9 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import { measureLeafNode, type LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
 import { LOLLIPOP_SIZE } from './class-lollipop.js';
+import { drawLollipopDesc, lollipopDesc, lollipopFont } from './class-shape-leaf.js';
 import { spriteDimsLookupFor, type SpriteRegistry } from '../../core/sprite-commands.js';
 import type { Theme } from '../../core/theme.js';
-import { resolveElementFontSize } from '../../core/theme-element-resolve.js';
 import { resolveActorStyle, mapComponentStyle } from '../../core/decoration/symbol/usymbol-resolve.js';
 import {
   sizingAtomImageResolverFor,
@@ -24,10 +24,18 @@ import {
   measureEntityLeafInk,
 } from '../../core/svek/image/leaf-sizing-entity.js';
 import type { LeafSizingSubject } from '../../core/svek/image/LeafSizingSubject.js';
-import { titleStrokeSizing } from './class-usymbol-title-style.js';
-import { leafStereotypeSizing } from './class-stereotype.js';
-import { KEYWORD_TO_SYMBOL } from '../../core/descriptive-keywords.js';
-import { DEFAULT_SIZING_STROKE_THICKNESS } from '../../core/svek/image/leaf-sizing-consts.js';
+import { classUSymbolKeyword } from './class-description-style.js';
+import {
+  descriptionLooks,
+  descriptionSizing,
+  descriptionSizingOpts,
+  type DescriptionLooks,
+} from './class-description-looks.js';
+import {
+  leafStereotypeSizing,
+  resolveStyleStereotypeTags,
+  resolveVisibleStereotypeLabels,
+} from './class-stereotype.js';
 import {
   EntityImageDescription,
   type EntityImageDescriptionParams,
@@ -36,9 +44,6 @@ import {
 } from '../../core/svek/image/EntityImageDescription.js';
 import { LimitFinder } from '../../core/klimt/drawing/LimitFinder.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
-import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
-import type { FontStyle } from '../../core/klimt/shape/UText.js';
 import type { SpriteDimsLookup } from '../../core/creole-atoms.js';
 
 /**
@@ -49,33 +54,26 @@ import type { SpriteDimsLookup } from '../../core/creole-atoms.js';
  * (`svek/GeneralImageBuilder.java:173-174`). cuts T3: every usecase/actor
  * is now the one `LeafSizingSubject` both `measureEntityLeaf` (the box, no
  * min-width floor) and `measureEntityLeafInk` (an actor's ink) read, with
- * `opts: undefined` as `measureUsecaseOrActorLeaf` passes.
+ * the leaf's own `descriptionSizingOpts`.
  */
-function usecaseOrActorSubject(
-  classifier: Classifier,
-  symbol: 'usecase' | 'actor',
-  titleAlignment: HorizontalAlignment | undefined,
-): LeafSizingSubject {
-  // cogr-T4a: `defaultAlign = styleTitle.getHorizontalAlignment()` (`EntityImageDescription.java:175`) feeds `desc`
-  // (`:188-191`), so the ellipse fit measures the aligned block, not the default one. cuts T3: and the `Fashion`'s
-  // stroke is `styleTitle.getStroke(colors)` (`:168,177`), which sizes the leaf.
-  const sizing = { ...(titleAlignment === undefined ? {} : { titleAlignment }), ...titleStrokeSizing(classifier) };
-  const entitySizing = Object.keys(sizing).length === 0 ? {} : { entitySizing: sizing };
-  const sized =
-    classifier.kind !== 'usecase' || classifier.usymbol === undefined
-      ? symbol
-      : (KEYWORD_TO_SYMBOL.get(classifier.usymbol) ?? 'usecase-business');
-  // cuts T4 push-forward: plus the `stereo` block the draw adds (`EntityImageDescription.java:192-202`).
-  return { id: '', display: classifier.display, symbol: sized, ...leafStereotypeSizing(classifier), ...entitySizing };
+function usecaseOrActorSubject(classifier: Classifier, looks: DescriptionLooks): LeafSizingSubject {
+  return {
+    id: '',
+    display: classifier.display,
+    symbol: classUSymbolKeyword(classifier),
+    // cuts T4 push-forward: plus the `stereo` block the draw adds (`EntityImageDescription.java:192-202`).
+    ...leafStereotypeSizing(classifier),
+    entitySizing: descriptionSizing(looks),
+  };
 }
 
 /**
  * Measure the usecase/actor USymbol box — the two allowmixing kinds whose
  * svek box is NOT the generic name+members rect (see measureClassifier).
  *
- * SI10/ADR-2: routes through the description engine's
- * `measureUsecaseOrActorLeaf` (the SAME faithful `EntityImageDescription`
- * path the description diagram engine uses for these two USymbols) rather
+ * SI10/ADR-2: routes through the description engine's `measureEntityLeaf`
+ * (the SAME faithful `EntityImageDescription` path the description diagram
+ * engine uses for these two USymbols) rather
  * than the class engine's own analytic substitute. This function still
  * builds its own `MeasuredClassifier` shape (`rows`/`dividerYs`) — that
  * composition is class-specific and unaffected by where `dim` comes from.
@@ -89,15 +87,16 @@ function usecaseOrActorSubject(
  */
 export function measureUsecaseOrActor(
   classifier: Classifier,
-  fontSpec: { family: string; size: number },
+  theme: Theme,
   measurer: StringMeasurer,
   sprites?: SpriteRegistry,
-  titleAlignment?: HorizontalAlignment,
 ): MeasuredClassifier {
-  const symbol = classifier.kind === 'usecase' ? 'usecase' : 'actor';
   const spriteDims = sprites !== undefined ? spriteDimsLookupFor(sprites) : undefined;
-  const subject = usecaseOrActorSubject(classifier, symbol, titleAlignment);
-  const leafCtx = { opts: undefined, sprites: spriteDims, measurer };
+  const looks = descriptionLooks(classifier, resolveStyleStereotypeTags(classifier), theme);
+  const subject = usecaseOrActorSubject(classifier, looks);
+  const fontSpec = { family: looks.fcTitle.family, size: looks.fcTitle.size };
+  const opts = descriptionSizingOpts(looks, subject.symbol, theme);
+  const leafCtx = { opts, sprites: spriteDims, measurer };
   const dim = measureEntityLeaf(subject, fontSpec, leafCtx, false);
   // The DRAWN ink extent, carried through to `class-ink-box.ts
   // #addClassifierInk` so an actor's ink is its own head/body/label union
@@ -112,7 +111,7 @@ export function measureUsecaseOrActor(
   // be dead work. Routing usecase through the same walk is a separate,
   // measurable question — see this mission's journal.
   // cuts T3: the walk draws the SAME subject the box is sized from, so a wider `styleTitle` stroke reaches the ink.
-  const symbolInk = symbol === 'actor' ? measureEntityLeafInk(subject, fontSpec, leafCtx) : undefined;
+  const symbolInk = classifier.kind !== 'usecase' ? measureEntityLeafInk(subject, fontSpec, leafCtx) : undefined;
 
   // SI14 T5: no longer pre-resolves the label's creole atoms here. That
   // existed only because `renderClass(geo, theme)` received no sprite
@@ -139,40 +138,42 @@ export function measureUsecaseOrActor(
   };
 }
 
+/** The ink of the label drawn under a lollipop, `desc.drawU(ug.apply(new UTranslate(x, y)))` in `LimitFinder`'s walk. */
+function lollipopLabelInk(
+  classifier: Classifier,
+  theme: Theme,
+  measurer: StringMeasurer,
+  sprites: SpriteDimsLookup | undefined,
+): LeafSymbolInk | undefined {
+  const font = lollipopFont(classifier, theme, CIRCLE_SIZING_PLACEHOLDER_COLOR);
+  const desc = lollipopDesc(classifier.display, font, theme, sizingAtomImageResolverFor(sprites)(font));
+  const finder = LimitFinder.create(new MeasurerStringBounder(measurer), false);
+  drawLollipopDesc(desc, finder);
+  const minX = finder.getMinX();
+  if (!Number.isFinite(minX) || minX > finder.getMaxX()) return undefined;
+  return { minX, minY: finder.getMinY(), maxX: finder.getMaxX(), maxY: finder.getMaxY() };
+}
+
 /**
- * G2 N20: the lollipop interface's own display-label text --
- * `EntityImageLollipopInterface.java:94-133`'s `desc.drawU(...)` call, drawn
- * OUTSIDE the circle's own `<g class="entity">` wrap (`renderer.ts`'s
- * `renderLollipop` pushes this row's rendered `<text>` as an unwrapped
- * sibling, mirroring jar's own `closeGroup()`-then-`desc.drawU(...)`
- * sequence). Jar never reserves DOT/layout space for it --
- * `calculateDimensionSlow` returns a flat `(SIZE, SIZE)` ignoring `desc`
- * entirely (`class-dot-graph.ts#buildOneDotNode`'s own "generic width/
- * height discarded" doc comment is the matching DOT-side half of this
- * fact) -- so `width`/`height` returned here are informational only, never
- * consulted for node sizing.
- *
- * Byte-verified against `bososa-44-fipu544`'s `dummylol2` ("toto1"): jar's
- * `<text x="6" y="26.8889" ... textLength="31.0625">toto1</text>` = node-left
- * `16.5313` + `(SIZE/2 - textWidth/2)` = `16.5313 + (5 - 15.53125)`, node-top
- * `6 + SIZE(10) + baselineOffset(10.8889)` -- `baselineOffset` is the SAME
- * ascent-from-line-top formula every other class text row uses (`measure
- * GenericClassifier`'s own doc comment in class-layout-generic-classifier.ts).
+ * The interface lollipop: a fixed `(SIZE, SIZE)` node (`EntityImageLollipopInterface.java:89-91`), whose label is drawn
+ * under the circle and reserves nothing. The label's own ink rides on `symbolInk`: it reaches past the circle on both
+ * sides and below, and the document's size counts it. Its row carries the text alone; the renderer draws the block.
  */
 export function measureLollipop(
   classifier: Classifier,
-  fontSpec: { family: string; size: number },
+  theme: Theme,
   measurer: StringMeasurer,
+  sprites: SpriteRegistry | undefined,
 ): MeasuredClassifier {
-  const textWidth = measurer.measure(classifier.display, fontSpec).width;
-  const baselineOffset = fontSpec.size - measurer.getDescent(fontSpec, '');
-  const row = {
-    text: classifier.display,
-    y: LOLLIPOP_SIZE + baselineOffset,
-    indent: LOLLIPOP_SIZE / 2 - textWidth / 2,
-    width: textWidth,
+  const spriteDims = sprites === undefined ? undefined : spriteDimsLookupFor(sprites);
+  const symbolInk = lollipopLabelInk(classifier, theme, measurer, spriteDims);
+  return {
+    width: LOLLIPOP_SIZE,
+    height: LOLLIPOP_SIZE,
+    rows: [{ text: classifier.display, y: 0, indent: 0 }],
+    dividerYs: [],
+    ...(symbolInk === undefined ? {} : { symbolInk }),
   };
-  return { width: LOLLIPOP_SIZE, height: LOLLIPOP_SIZE, rows: [row], dividerYs: [] };
 }
 
 /** `EntityImageAssociation.SIZE` (java:54) -- the `<> name` association
@@ -211,9 +212,6 @@ export function measureAssociationDiamond(): MeasuredClassifier {
  *  #ENTITY_STROKE_WIDTH`'s own established duplication precedent for the
  *  identical reason. */
 const CIRCLE_SIZING_PLACEHOLDER_COLOR = '#000000';
-/** No style flags -- matches `leaf-sizing-entity.ts#SIZING_FONT_STYLES`'s
- *  identical empty-set convention for a sizing-only `FontConfiguration`. */
-const CIRCLE_SIZING_FONT_STYLES: ReadonlySet<FontStyle> = new Set();
 
 /**
  * Sizing-time `EntityImageDescriptionParams` for a `circle`/`() "name"`
@@ -241,17 +239,13 @@ const CIRCLE_SIZING_FONT_STYLES: ReadonlySet<FontStyle> = new Set();
  * `[]` and every pre-existing caller stays byte-identical.
  */
 function buildCircleInterfaceSizingParams(
-  display: string,
+  classifier: Classifier,
   theme: Theme,
   sprites: SpriteDimsLookup | undefined,
   links: readonly EntityImageDescriptionLinkInfo[] = [],
 ): EntityImageDescriptionParams {
-  const font = {
-    family: theme.fontFamily,
-    size: resolveElementFontSize(theme, 'circle', 'title') ?? theme.fontSize,
-    color: null,
-    styles: CIRCLE_SIZING_FONT_STYLES,
-  };
+  const { display } = classifier;
+  const looks = descriptionLooks(classifier, resolveStyleStereotypeTags(classifier), theme);
   return {
     entity: { name: '', uid: '', qualifiedName: '', location: null, url: null },
     symbol: {
@@ -259,18 +253,21 @@ function buildCircleInterfaceSizingParams(
       actorStyle: resolveActorStyle(undefined),
       componentStyle: mapComponentStyle(undefined),
     },
-    labels: { codeName: display, displayText: display, stereotypeLabels: [] },
+    labels: { codeName: display, displayText: display, stereotypeLabels: resolveVisibleStereotypeLabels(classifier) },
     paint: {
       forecolor: CIRCLE_SIZING_PLACEHOLDER_COLOR,
       backcolor: CIRCLE_SIZING_PLACEHOLDER_COLOR,
       roundCorner: 0,
       diagonalCorner: 0,
       deltaShadow: 0,
-      stroke: UStroke.withThickness(DEFAULT_SIZING_STROKE_THICKNESS),
-      fontTitle: font,
-      fontStereo: font,
-      titleAlignment: HorizontalAlignment.CENTER,
-      stereotypeAlignment: HorizontalAlignment.CENTER,
+      stroke: looks.stroke,
+      fontTitle: looks.fcTitle,
+      fontBody: looks.fc,
+      fontStereo: looks.fcStereo,
+      titleAlignment: looks.titleAlignment,
+      stereotypeAlignment: looks.stereotypeAlignment,
+      wrapWidth: looks.wrapWidth,
+      minimumWidth: looks.minimumWidth,
     },
     links,
     fixCircleLabelOverlapping: theme.fixCircleLabelOverlapping === true,
@@ -303,13 +300,13 @@ function buildCircleInterfaceSizingParams(
  * `measureUsecaseOrActorLeafInk`'s own contract.
  */
 function measureCircleInterfaceInk(
-  display: string,
+  classifier: Classifier,
   theme: Theme,
   measurer: StringMeasurer,
   sprites: SpriteDimsLookup | undefined,
 ): LeafSymbolInk | undefined {
   const bounder = new MeasurerStringBounder(measurer);
-  const params = buildCircleInterfaceSizingParams(display, theme, sprites);
+  const params = buildCircleInterfaceSizingParams(classifier, theme, sprites);
   const finder = LimitFinder.create(bounder, false);
   new EntityImageDescription(params).drawU(finder);
   const minX = finder.getMinX();
@@ -392,7 +389,7 @@ export function measureCircleInterface(
     undefined,
     spriteDims,
   );
-  const symbolInk = measureCircleInterfaceInk(classifier.display, theme, measurer, spriteDims);
+  const symbolInk = measureCircleInterfaceInk(classifier, theme, measurer, spriteDims);
   const ensureVisibleInk = measureCircleInterfaceEnsureVisible(symbolInk);
   const row = { text: classifier.display, y: dim.height / 2, indent: 0, italic: false };
   return {
@@ -423,13 +420,13 @@ export function measureCircleInterface(
  * own doc comment) -- see `class-hidetext-shield.ts#linksTouching`.
  */
 export function measureCircleInterfaceShield(
-  display: string,
+  classifier: Classifier,
   theme: Theme,
   measurer: StringMeasurer,
   sprites: SpriteDimsLookup | undefined,
   links: readonly EntityImageDescriptionLinkInfo[],
 ): Margins {
   const bounder = new MeasurerStringBounder(measurer);
-  const params = buildCircleInterfaceSizingParams(display, theme, sprites, links);
+  const params = buildCircleInterfaceSizingParams(classifier, theme, sprites, links);
   return new EntityImageDescription(params).getShield(bounder);
 }

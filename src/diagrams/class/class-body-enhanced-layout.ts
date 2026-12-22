@@ -12,11 +12,6 @@
  * see `plans/g2-class-svg/ledger.md` N42 for the full byte-level derivation
  * (`decorate()`/`TextBlockLineBefore`/`UHorizontalLine` arithmetic).
  *
- * NOT verified against a jar sample: a titled OR untitled separator whose
- * OWN content-plus-margin width would exceed the header's width (every
- * target fixture's header dominates) — `rowsBlockWidth`'s own doc comment
- * flags the specific unverified edge case.
- *
  * CDD T27FU: {@link buildRowsBlockRows} additionally ports `MethodsOrFields
  * Area`'s embedded-`{{ }}`-diagram separation/stacking (java:109-123,
  * 141-152,429-440 — {@link extractEmbeds}/{@link stackEmbeds}'s own doc
@@ -35,8 +30,13 @@ import type { Member } from './ast.js';
 import { parseMemberLine } from './class-member-parser.js';
 import { buildMemberRow, type MemberRowBuild } from './class-member-creole.js';
 import { formatMemberText } from './class-layout-helpers.js';
-import { sectionWidth, ROW_TEXT_LEFT_MARGIN } from './class-member-rows.js';
-import { buildEnhancedRow } from './class-body-enhanced-visibility.js';
+import {
+  annotateWrappedMembers,
+  buildSectionRows,
+  buildWrappedSectionRowBuilds,
+  sectionWidth,
+  SECTION_MARGIN_TOP,
+} from './class-member-rows.js';
 import { splitEnhancedBlocks, type BlockSeparatorSpec } from './class-body-enhanced.js';
 import type { TreeConnector } from './class-body-tree.js';
 import {
@@ -45,7 +45,6 @@ import {
   BODY_ENHANCED_MARGIN_X,
 } from './class-body-enhanced-geometry.js';
 import type { EmbeddedRenderer } from './class-nested-diagram-renderer.js';
-import { visibilityMemberStep } from './class-visibility-icon.js';
 import { layoutTableBlock, layoutTreeBlock } from './class-body-enhanced-special-blocks.js';
 import type { NoteTableDraw } from './note-layout-measure-table.js';
 import { extractEmbeds, stackEmbeds, type EmbeddedBlockGeo } from './class-body-enhanced-embeds.js';
@@ -54,7 +53,6 @@ import { buildPortMembers, translatePortMembers, type EnhancedPortMemberInput } 
 export type { EmbeddedBlockGeo } from './class-body-enhanced-embeds.js';
 
 const ROW_ICON_ZONE_WIDTH = 14;
-const ROW_INDENT_WITH_ICON = ROW_TEXT_LEFT_MARGIN + ROW_ICON_ZONE_WIDTH;
 /** `AtomWithMargin(tree, 2, 2)` — vertical-only top/bottom margin wrapping
  *  the WHOLE tree block (distinct from `AtomTree`'s own internal
  *  `CELL_TEXT_MARGIN`, see `class-body-tree.ts`'s module doc comment). */
@@ -90,6 +88,8 @@ export interface EnhancedLayoutCtx {
    *  state); production leaves it unset and falls back to the renderer
    *  `src/index.ts` registers once, where the class plugin is wired. */
   readonly nestedRenderer?: EmbeddedRenderer;
+  /** `style.wrapWidth()` of the members (`MethodsOrFieldsArea.java:255,264`); absent or 0 for none. */
+  readonly maxWidth?: number;
 }
 
 /** One rendered divider primitive — a plain horizontal line, optionally
@@ -116,7 +116,15 @@ export interface EnhancedDividerPart {
    *  together." -- jar's own `<line y=132>`/`<line y=134>` pair, SAME
    *  x1/x2 span). Absent (single line) for every other separator char. */
   readonly doubleLine?: boolean;
-  readonly title?: { readonly x: number; readonly y: number; readonly width: number; readonly text: string };
+  readonly title?: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly text: string;
+    readonly atoms: MemberRowBuild['atoms'];
+    /** The font the atoms were measured at: an atom that is not text sits a descent of it below the baseline. */
+    readonly fontSize: number;
+  };
 }
 
 export interface EnhancedRowsPart {
@@ -232,15 +240,26 @@ interface RowsBlockResult {
  *  {@link stackEmbeds}), mirroring `MethodsOrFieldsArea`'s own constructor
  *  + dimension/draw split. */
 function buildRowsBlockRows(lines: readonly string[], ctx: EnhancedLayoutCtx, contentTop: number): RowsBlockResult {
-  // #lizard forgives(nloc,cyclomatic_complexity) -- pre-existing lizard span
-  // mis-detection (`.agent-notes/O1-lizard-forgive-call-consumption.md`,
-  // `renderer-classifier-box.ts#buildHeaderPrimitive`'s identical
-  // precedent): the `buildEnhancedRow(...)` call nested inside this
-  // function's `.map` closure (cdd5-T4e) bleeds lizard's brace counter past
-  // this function's real closing `}` into later code, not a genuine
-  // complexity increase.
-  const { fontSpec, measurer, sprites, baselineOffset } = ctx;
   const { memberLines, embedSources } = extractEmbeds(lines);
+  const { flat, hasIcon } = blockRowBuilds(memberLines, ctx);
+  const rows = placeBlockRows(flat, hasIcon, ctx, contentTop);
+  const membersHeight = flat.builds.reduce((sum, b) => sum + b.height, 0);
+  const embeds = stackEmbeds(embedSources, ctx, contentTop + membersHeight);
+  return {
+    rows,
+    width: Math.max(sectionWidth(flat.builds, hasIcon), embedsWidth(embeds)),
+    contentHeight: membersHeight + embeds.reduce((sum, e) => sum + e.height, 0),
+    embeds,
+    portMembers: buildPortMembers(flat, contentTop),
+  };
+}
+
+/** A rows-block's member lines parsed, formatted and wrapped, and whether
+ *  the block reserves the visibility-icon column. */
+function blockRowBuilds(
+  memberLines: readonly string[],
+  ctx: EnhancedLayoutCtx,
+): { flat: ReturnType<typeof buildWrappedSectionRowBuilds>; hasIcon: boolean } {
   // A2s R2d (pejone-71-tige404/xonamo-50-podo529): a null parse is a blank
   // (or blank-equivalent) line, and upstream's enhanced path KEEPS it as one
   // empty row -- `rawBodyWithoutHidden()` wraps every raw line in a Member
@@ -257,71 +276,54 @@ function buildRowsBlockRows(lines: readonly string[], ctx: EnhancedLayoutCtx, co
   // NOT point-free: `formatMemberText` has an optional 2nd param (A13
   // `keepVisibilityChar`) that `.map`'s index argument would silently fill.
   const texts = members.map((m) => formatMemberText(m));
-  const builds: MemberRowBuild[] = members.map((m, i) => buildMemberRow(texts[i]!, m, fontSpec, measurer, sprites));
-  const hasIcon = members.some((m) => m.visibilityExplicit === true);
-  const indent = hasIcon ? ROW_INDENT_WITH_ICON : ROW_TEXT_LEFT_MARGIN;
-  // A2s R2i follow-up: per-row heights come from the atom-aware
-  // `MemberRowBuild.height` (sprite/img/emoji rows taller/shorter than the
-  // font size), summed row-by-row like the classic path
-  // (`MethodsOrFieldsArea#calculateDimensionOnlyMembers`, java:161-166).
-  // CDD B7FU-R2 (rotisi-30-loge424 Toto): `y` is BOTTOM-anchored ONLY for a
-  // row with an `'image'` atom (sprite/img/latex) -- `y = rowTop + height -
-  // (fontSize - baselineOffset)` -- sup/sub and small-font height floors
-  // must NOT shift `y` (`class-member-rows.ts#buildSectionRows`'s own doc
-  // comment: exposant-01-class/sovuxo-25-tepi226 regressions, same fix).
-  let rowTop = contentTop;
-  // `MethodsOrFieldsArea#calculateDimensionOnlyMembers` sums the text heights alone (java:154-178), where the rows step
-  // by `maxHeight12`: the block ends here, whatever a large icon did to `rowTop`.
-  let blockBottom = contentTop;
-  const bottomAnchor = fontSpec.size - baselineOffset;
-  // cdd-T23/T19 + cdd5-T4e: row shape built by `class-body-enhanced-
-  // visibility.ts#buildEnhancedRow` (isMethodMember bucketing,
-  // visibilityBlockHeight/TopDy one-row-block rationale, own doc comment).
-  const rows: ClassifierGeo['rows'] = members.map((m, i) => {
-    // odd T2d: `PlacementStrategyVisibility`, on this path too (`MethodsOrFieldsArea#getLayout`).
-    const step = hasIcon
-      ? visibilityMemberStep(ctx.iconBlockHeight, m.visibilityExplicit === true, builds[i]!.height)
-      : { maxHeight12: builds[i]!.height, textDrop: 0 };
-    const row = buildEnhancedRow({
-      m,
-      text: texts[i]!,
-      build: builds[i]!,
-      rowTop,
-      textDrop: step.textDrop,
-      indent,
-      baselineOffset,
-      bottomAnchor,
-    });
-    rowTop += step.maxHeight12;
-    blockBottom += builds[i]!.height;
-    return row;
-  });
-  const embeds = stackEmbeds(embedSources, ctx, blockBottom);
-  const portMembers = buildPortMembers(members, texts, builds, contentTop);
-  // Box geometry uses each embed's size -- the SAME `UImageSvg` size that is
-  // drawn (`class-body-enhanced-embeds.ts#renderEmbed`). Width margin
-  // mirrors `TextBlockUtils.withMargin(this, 6, 4)` (`MethodsOrFieldsArea
-  // .java:87`) -- margin distributes over `Math.max` identically to
-  // `sectionWidth`'s own `+ NAME_MARGIN_TOTAL * 2`, so adding it here is
-  // equivalent to wrapping the combined area once (`BODY_ENHANCED_MARGIN_X`
-  // = `BodyEnhanced1.getMarginX()`); zero when the block has no embed.
-  const embedsHeight = embeds.reduce((sum, e) => sum + e.height, 0);
-  const embedsWidth =
-    embeds.length === 0 ? 0 : embeds.reduce((max, e) => Math.max(max, e.width), 0) + BODY_ENHANCED_MARGIN_X * 2;
   return {
-    rows,
-    width: Math.max(sectionWidth(builds, hasIcon), embedsWidth),
-    contentHeight: blockBottom - contentTop + embedsHeight,
-    embeds,
-    portMembers,
+    flat: buildWrappedSectionRowBuilds(members, texts, ctx.fontSpec, ctx.measurer, ctx.maxWidth ?? 0, ctx.sprites),
+    hasIcon: members.some((m) => m.visibilityExplicit === true),
   };
+}
+
+/** One `MethodsOrFieldsArea` per block draws and measures the members, as
+ *  the classic sections' does. */
+function placeBlockRows(
+  flat: ReturnType<typeof buildWrappedSectionRowBuilds>,
+  hasIcon: boolean,
+  ctx: EnhancedLayoutCtx,
+  contentTop: number,
+): ClassifierGeo['rows'] {
+  const rowCtx = {
+    baselineOffset: ctx.baselineOffset,
+    iconZoneWidth: ROW_ICON_ZONE_WIDTH,
+    iconBlockHeight: ctx.iconBlockHeight,
+    fontSize: ctx.fontSpec.size,
+  };
+  const placed = buildSectionRows(
+    flat.members,
+    flat.texts,
+    flat.builds,
+    contentTop - SECTION_MARGIN_TOP,
+    hasIcon,
+    rowCtx,
+  );
+  return annotateWrappedMembers(placed, flat);
+}
+
+/** Box geometry uses each embed's size -- the SAME `UImageSvg` size that is
+ *  drawn (`class-body-enhanced-embeds.ts#renderEmbed`). Width margin
+ *  mirrors `TextBlockUtils.withMargin(this, 6, 4)` (`MethodsOrFieldsArea
+ *  .java:87`) -- margin distributes over `Math.max` identically to
+ *  `sectionWidth`'s own `+ NAME_MARGIN_TOTAL * 2`, so adding it here is
+ *  equivalent to wrapping the combined area once (`BODY_ENHANCED_MARGIN_X`
+ *  = `BodyEnhanced1.getMarginX()`); zero when the block has no embed. */
+function embedsWidth(embeds: readonly EmbeddedBlockGeo[]): number {
+  if (embeds.length === 0) return 0;
+  return embeds.reduce((max, e) => Math.max(max, e.width), 0) + BODY_ENHANCED_MARGIN_X * 2;
 }
 
 /**
  * `TextBlockLineBefore#calculateDimension`'s `dim.atLeast(dimTitle.width +
  * 8, ...)` floor — a titled separator's OWN label can widen the block past
  * its member content. Unverified against a jar sample where this floor
- * actually binds (see this file's own module doc comment); implemented
+ * actually binds; implemented
  * per the literal upstream formula rather than left out, since it is
  * directly part of the ported `decorate()` algorithm, not a speculative
  * extension.
@@ -346,6 +348,18 @@ function layoutUndividedRows(
   const { rows, width, contentHeight, embeds, portMembers } = buildRowsBlockRows(lines, ctx, cursor);
   parts.push(rowsPart(rows, embeds, portMembers));
   return { cursor: cursor + contentHeight, width };
+}
+
+/** The separator line a block draws at `y`, in its character's stroke. */
+function dividerPart(y: number, char: string): Extract<EnhancedBodyPart, { kind: 'divider' }> {
+  const strokeDasharray = separatorStrokeDasharray(char);
+  return {
+    kind: 'divider',
+    y,
+    strokeWidth: separatorStrokeWidth(char),
+    ...(strokeDasharray !== undefined ? { strokeDasharray } : {}),
+    ...(separatorIsDouble(char) ? { doubleLine: true as const } : {}),
+  };
 }
 
 /** `decorate()`'s no-title branch — divider/content Y offsets and the
@@ -373,17 +387,7 @@ function layoutPlainDividerRows(
   const embeds = translateEmbeds(probe.embeds, contentTop);
   const portMembers = translatePortMembers(probe.portMembers, contentTop);
   const width = probe.width;
-  const dasharrayField = separatorStrokeDasharray(char);
-  const partsOut: EnhancedBodyPart[] = [
-    {
-      kind: 'divider',
-      y: dividerY,
-      strokeWidth: separatorStrokeWidth(char),
-      ...(dasharrayField !== undefined ? { strokeDasharray: dasharrayField } : {}),
-      ...(separatorIsDouble(char) ? { doubleLine: true as const } : {}),
-    },
-    rowsPart(rows, embeds, portMembers),
-  ];
+  const partsOut: EnhancedBodyPart[] = [dividerPart(dividerY, char), rowsPart(rows, embeds, portMembers)];
   return {
     rows: partsOut,
     result: { cursor: cursor + offsets.totalHeight, width: rowsBlockWidth(width, undefined) },
@@ -418,21 +422,15 @@ function layoutTitledDividerRows(
   const width = probe.width;
   const dividerY = cursor + offsets.dividerY;
   const titleBaselineY = dividerY - dimTitleHeight / 2 - 0.5 + baselineOffset;
-  const titledDasharrayField = separatorStrokeDasharray(separator.char);
+  const { width: titleWidth, atoms } = titleBuild;
+  const title = { x: 0, y: titleBaselineY, width: titleWidth, text: separator.title!, atoms, fontSize: fontSpec.size };
   const partsOut: EnhancedBodyPart[] = [
     rowsPart(rows, embeds, portMembers),
-    {
-      kind: 'divider',
-      y: dividerY,
-      strokeWidth: separatorStrokeWidth(separator.char),
-      ...(titledDasharrayField !== undefined ? { strokeDasharray: titledDasharrayField } : {}),
-      ...(separatorIsDouble(separator.char) ? { doubleLine: true as const } : {}),
-      title: { x: 0, y: titleBaselineY, width: titleBuild.width, text: separator.title! },
-    },
+    { ...dividerPart(dividerY, separator.char), title },
   ];
   return {
     rows: partsOut,
-    result: { cursor: cursor + offsets.totalHeight, width: rowsBlockWidth(width, titleBuild.width) },
+    result: { cursor: cursor + offsets.totalHeight, width: rowsBlockWidth(width, titleWidth) },
   };
 }
 

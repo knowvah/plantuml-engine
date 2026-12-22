@@ -1,0 +1,15 @@
+@startuml
+skinparam style strictuml
+<style>
+circle {
+ Shadowing 4
+}
+diamond {
+ Shadowing 4
+}
+</style>
+class A
+A --() L
+<> X
+A -- X
+@enduml

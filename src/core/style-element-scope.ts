@@ -8,8 +8,7 @@
  * stays on its existing tier: a snapshot per bucket cannot vary per instance.
  *
  * One bucket holds one signature, so a second signature on one SName takes its
- * own key (D2a): {@link clusterBucketOf}, {@link LINK_NOTE_BUCKET},
- * {@link STATE_CHOICE_BUCKET}.
+ * own key (D2a): {@link clusterBucketOf}, {@link LINK_NOTE_BUCKET}.
  *
  * Sequence, json and yaml have no row: they read the builder directly
  * (`sequence-skin-param.ts`, `diagrams/json`). Files and board discard the
@@ -27,7 +26,6 @@ import {
   styleNameOf,
 } from './document-back-color.js';
 import { asColorToken, parseConditionalColor } from './klimt/color/HColorSet.js';
-import { isUntouchedDefault } from './style-caller-theme.js';
 import { noGradient, parseColor } from './paint.js';
 import type { PreprocessorResult } from './preprocessor.js';
 import { buildMindmapStyleBuilder } from './style/mindmap-style-builder.js';
@@ -38,6 +36,7 @@ import { setDarkScheme, type StyleBuilder } from './style/StyleBuilder.js';
 import { StyleQuery } from './style/StyleQuery.js';
 import type { Value } from './style/Value.js';
 import type { ElementColors } from './theme.js';
+import { LOLLIPOP_BUCKET } from './theme-element-resolve.js';
 
 /** One element's signature(s) and the `theme.colors.elements` key that carries them. */
 export interface ElementSignature {
@@ -61,8 +60,6 @@ export type ElementScopeColors = Pick<ElementColors, 'background' | 'border' | '
 
 /** What {@link elementScopeColors} takes beyond the document. */
 export interface ElementScopeOptions {
-  /** `options.theme` is a string (`documentBackColor`'s same exception). */
-  readonly callerNamedTheme?: boolean;
   /** The document's one builder (`documentStyleBuilder`); absent, it is built here. */
   readonly builder?: StyleBuilder | undefined;
 }
@@ -132,9 +129,6 @@ export const CLASS_GENERIC_BUCKET = 'class.generic';
 /** A link's `[key]` box: its gradient colours, which the flat `classCascadeQualified*` fields cannot hold (D2a). @see svek/Kal.java:93-94 */
 export const CLASS_QUALIFIED_BUCKET = 'class.qualified';
 
-/** State's `<<choice>>`: `EntityImageBranch`'s `activityDiagram` signature; `diamond` is its history (D2a). */
-export const STATE_CHOICE_BUCKET = 'activity.diamond';
-
 /** `<bucket>, getSNames(), title's getSNames() if different`, every `USymbol` of `USymbols.java:60-95`. */
 const USYMBOLS: readonly (readonly [string, readonly SName[], (readonly SName[])?])[] = [
   ['action', ['action']], // USymbols.java:60, USymbolAction.java:60
@@ -169,11 +163,6 @@ const USYMBOLS: readonly (readonly [string, readonly SName[], (readonly SName[])
   ['usecase', ['usecase']], // USymbolUsecase.java:67-70, Entity.java:410-411
   ['usecase-business', ['usecase', 'business']], // USymbolUsecase.java:67-69, Entity.java:412-413
 ];
-
-/** A `USymbol`'s `getSNames()`, by its port name; an unknown name holds no symbol's selector. */
-export function usymbolSNames(symbol: string): readonly SName[] {
-  return USYMBOLS.find(([bucket]) => bucket === symbol)?.[1] ?? [];
-}
 
 /**
  * The leaf: fill and line off `styleTitle` (`EntityImageDescription.java:152-153,162-166`), text off `style`
@@ -275,7 +264,7 @@ function classRows(): ElementSignature[] {
     { bucket: 'map', snames: [...RE, 'objectDiagram', 'map'] }, // EntityImageMap.java:137-138
     { bucket: 'json', snames: [...RE, 'objectDiagram', 'json'] }, // EntityImageJson.java:139-140
     // GeneralImageBuilder.java:154-155, EntityImageLollipopInterface.java:69-70
-    { bucket: 'circle.lollipop', snames: [...RE, diagram, 'circle'] },
+    { bucket: LOLLIPOP_BUCKET, snames: [...RE, diagram, 'circle'] },
     { bucket: 'port', snames: [...RE, diagram, 'port'] }, // EntityImagePort.java:73
     ...visibilityIconRows(),
   ];
@@ -369,12 +358,10 @@ function heldByFlat(
   return flat?.[row.shadows]?.[role] !== undefined || out[row.shadows]?.[role] !== undefined;
 }
 
-/** The two builders one read compares, and what an untouched default does. */
+/** The two builders one read compares. */
 interface ScopeRead {
   readonly builder: StyleBuilder;
   readonly defaultBuilder: StyleBuilder;
-  /** An untouched default keeps the flat path outright: a caller-named theme (D3). */
-  readonly keepDefault: boolean;
   /** `SkinParam#isDark`: every value the builder answers is written, as `ColorMapper.DARK_MODE` paints it (smc D2). */
   readonly dark: boolean;
   readonly flat: Partial<Record<string, ElementColors>> | undefined;
@@ -402,8 +389,9 @@ function roleColor(
   const raw = writableColor(value);
   if (raw === undefined) return undefined;
   const untouched = read.defaultBuilder.getMergedStyle(query)?.value(ROLE_PNAMES[role]);
-  const isDefault = isUntouchedDefault(value, untouched);
-  if (!read.dark && isDefault && (read.keepDefault || !heldByFlat(row, role, read.flat, out))) return undefined;
+  // `value1/value2 (priority)` (`DarkString.java:86-88`): a declaration equal to the default is not the default.
+  const isDefault = value?.toString() === untouched?.toString();
+  if (!read.dark && isDefault && !heldByFlat(row, role, read.flat, out)) return undefined;
   return writtenColor(role, raw);
 }
 
@@ -413,7 +401,7 @@ function writtenColor(role: keyof typeof ROLE_PNAMES, raw: string): ElementColor
 }
 
 /** The value's string, unless it has none (`ValueNull`, a dark-only value) or is conditional (see {@link roleColor}). */
-export function writableColor(value: Value | undefined): string | undefined {
+function writableColor(value: Value | undefined): string | undefined {
   const raw = value?.asString();
   return !raw || parseConditionalColor(raw) !== undefined ? undefined : raw;
 }
@@ -463,7 +451,6 @@ export function elementScopeColors(
   const read: ScopeRead = {
     builder,
     defaultBuilder: buildMindmapStyleBuilder({ skinparam: new Map(), styles: [] }),
-    keepDefault: options.callerNamedTheme === true,
     dark,
     flat,
   };

@@ -19,9 +19,7 @@
  * banner. The `sonyxperiadev` residuals reproduce with the same
  * declarations in an inline `<style>` and no `skin` line at all (sequence
  * ignores `participant`/`lifeLine` styles and emits `document
- * BackGroundColor white` raw; state/usecase text ignores `root FontColor`;
- * no engine but object reads `root FontStyle`) -- engine style-reading gaps, not the
- * skin.
+ * BackGroundColor white` raw) -- engine style-reading gaps, not the skin.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -51,7 +49,8 @@ const PINS: Readonly<Record<string, number>> = {
   // HorizontalAlignment (sdd2 T4c, `Rose.java:299-342`).
   'skin-sequence-sonyxperiadev': 0,
   'skin-state-reddress': 5,
-  'skin-state-sonyxperiadev': 1,
+  // 1 -> 0 at csq/T14: a state's text takes the style's `FontStyle` (`EntityImageState.java:88-93`).
+  'skin-state-sonyxperiadev': 0,
   'skin-strictuml': 5,
   'skin-usecase-reddress': 5,
   'skin-usecase-sonyxperiadev': 0,

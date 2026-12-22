@@ -20,32 +20,32 @@ const BLOCK: UmlSource = { lines: [], type: 'class' };
 describe('pageDiagramFactory', () => {
   it('builds a class diagram, and a different one on every call', () => {
     const make = pageDiagramFactory(BLOCK);
-    const first = make();
-    const second = make();
+    const first = make().diagram;
+    const second = make().diagram;
     expect(first.getDiagramType()).toBe('CLASS');
     expect(second).not.toBe(first);
   });
 
   it('gives each diagram its own model: a leaf in one is unknown to the next', () => {
     const make = pageDiagramFactory(BLOCK);
-    const first = make();
+    const first = make().diagram;
     const quark = first.quarkInContext(true, 'A');
     expect(quark.getName()).toBe('A');
-    expect(make().quarkInContext(true, 'A')).not.toBe(quark);
+    expect(make().diagram.quarkInContext(true, 'A')).not.toBe(quark);
   });
 
   it('starts every diagram with its uid counter at the first tick', () => {
     const make = pageDiagramFactory(BLOCK);
-    const a = make();
+    const a = make().diagram;
     a.getUniqueSequenceValue();
     a.getUniqueSequenceValue();
-    expect(make().getUniqueSequenceValue()).toBe(1);
+    expect(make().diagram.getUniqueSequenceValue()).toBe(1);
   });
 });
 
 describe('beginPage', () => {
   it('returns the AST it was given and points its classifiers and notes at the diagram records', () => {
-    const diagram = pageDiagramFactory(BLOCK)();
+    const diagram = pageDiagramFactory(BLOCK)().diagram;
     const ast = { classifiers: [], notes: [], namespaces: [], relationships: [] } as unknown as ClassDiagramAST;
     expect(beginPage(diagram, ast)).toBe(ast);
     expect(ast.classifiers).toBe(diagram.getClassifierRecords());

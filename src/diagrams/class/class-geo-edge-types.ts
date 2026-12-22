@@ -4,7 +4,7 @@
  * cap -- a pure move (same precedent as `NamespaceGeo`/`ClassGeometry`/
  * `JsonBodyItem`), re-exported from there so no import path changed.
  */
-import type { Style } from '../../core/style/Style.js';
+import type { LinkLooks } from './class-link-looks.js';
 import type { EdgeLabelRun } from './class-edge-label-sprite-runs.js';
 import type { LinkDecor, UrlInfo } from './ast.js';
 import type { MiddleDecor } from './class-arrow-middle-decor.js';
@@ -103,6 +103,9 @@ export interface EdgeGeo {
      *  `renderer-edge-label.ts#renderEdgeMainLabel` as a per-line
      *  `font-style="italic"` override. */
     italic?: boolean;
+    /** This line's raw creole carried a `<u>...</u>` wrap -- {@link label}'s
+     *  own `underline`, per line. */
+    underline?: boolean;
   }>;
   /** G2 item 44: the magic-arrow glyph (`class-magic-arrow.ts`) -- a small
    *  filled triangle drawn ALONGSIDE `label` (present together when the
@@ -250,10 +253,10 @@ export interface EdgeGeo {
   /** cdd3-T10 (S-4t): copied unchanged from `Relationship.labelTextColor`
    *  -- the muted label font colour (`SvekEdge.java:260-262`). */
   labelTextColor?: string;
-  /** Copied unchanged from `Relationship.arrowStyle`: the arrow style of the builder current at the link's command. */
-  arrowStyle?: Style;
+  /** csq T12: what the link's merged styles answer, in the layout's units; absent on a hand-built geometry. */
+  looks?: LinkLooks;
   /** B7/M8: copied unchanged from `Relationship.stereotypeTags` — the link's
-   *  own `<<tag>>` style-class label(s). `renderer-edge.ts` looks each up in
+   *  own `<<tag>>` style-class label(s). `class-link-legacy.ts` looks each up in
    *  `theme.colors.graph.arrowTagCascade`. Absent for every link with no
    *  `<<...>>`. */
   stereotypeTags?: readonly string[];

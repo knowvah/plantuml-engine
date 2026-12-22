@@ -1,0 +1,22 @@
+@startuml
+class A
+A -() L
+<> X
+A -- X
+<style>
+circle {
+ BackGroundColor red
+ FontColor blue
+}
+diamond {
+ BackGroundColor lime
+}
+</style>
+class B
+B -() M
+<style>
+circle {
+ LineColor green
+}
+</style>
+@enduml

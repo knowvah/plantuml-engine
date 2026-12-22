@@ -32,7 +32,6 @@ import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { layoutGraph as layout } from '../../core/graph-layout.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
 import { exportVisibility, portionShown } from './class-visibility.js';
 import { EntityPortion } from '../../core/abel/EntityPortion.js';
 import { collapseEmptyNamespacesFinal, packedGroupRanksField } from './class-namespace.js';
@@ -280,10 +279,6 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
   // #clipClusterEdgeEnds`'s own doc comment.
   // cdd2-T12 (CLIP-1a): plus `Cluster#getMagneticBorder` (`class-shield-helpers.ts`).
   const clusterRects = new Map(namespaces.map((ns) => [ns.id, clusterClipRect(ns, theme, measurer)]));
-  // SI25 D2: the MAIN label's ink follows `resolveArrowLabelFont(theme)` --
-  // the SAME font `class-layout-edge-labels.ts` measured the DOT box with;
-  // tail/head cardinality labels stay at `theme.fontFamily` (see
-  // `class-edge-geo.ts#EdgeGeoTextContext`).
   const { edges, svek } = buildEdgeGeos(
     effAst,
     inNodeMapOrder(result, dotGraph), // cdd3-T16: `Bibliotekon#allNodes`
@@ -291,14 +286,10 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
     {
       // unwind2-S3: link-label lines are `AtomText` runs -- tab-stop widths.
       measurer: tabStopMeasurer(measurer),
-      labelFont: resolveArrowLabelFont(theme),
       fontFamily: theme.fontFamily,
       // cdd-T6 (A2a/M2): the SAME `skinparam classAttributeIconSize`
       // `class-layout-edge-labels.ts` reserved the label box with.
       classAttributeIconSize: theme.classAttributeIconSize,
-      // cdd-T6 (A2a/M10): the SAME resolved `arrow.cardinality` font
-      // `class-dot-graph.ts` sizes the tail/head DOT boxes with.
-      cardinalityFont: { family: theme.cardinalityFontFamily!, size: theme.cardinalityFontSize! },
       // cdd-T6 (A2a/M5, M9): the SAME theme+sprite pair `class-dot-graph.ts`
       // sized a `note on link`-merged label box with.
       noteCtx: { theme, ...(effAst.sprites !== undefined ? { sprites: effAst.sprites } : {}) },
@@ -318,7 +309,7 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
     posMap,
     anchors,
     clusterRects,
-    theme.colors.graph.arrowThickness,
+    theme,
   );
   // Mission note-leaf-model D3: `mapNoteGeos` reads NO classifier -- a
   // member-tip (`::member`) note's notch is resolved inside the draw passes
@@ -361,11 +352,9 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
   // slot counted in the dense-renumbering merge, even one that never draws.
   const markedEdges = edges.map((e) => (consumedEdgeIds.has(e.id) ? { ...e, consumedByOpaleNote: true as const } : e));
 
-  // T11 (cdd3, Q-5): `cardinalityFontSize` rides alongside `iconSize` now (5-param cap on the callee).
   const assembled = assembleShiftedGeometry(classifiers, namespaces, markedEdges, notes, {
     iconSize: iconSizeOf(theme),
     margin: classDocumentMargin(theme),
-    cardinalityFontSize: theme.cardinalityFontSize,
     svek, // cdd4-T10: `SvekResult#drawU`'s pass-0 state (`class-svek-pass0.ts`)
     // cdd6 T3b: no `moveDelta` under a mainframe (`layout-ink-extent.ts#mainframePlacement`).
     mainframe: ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame),
@@ -419,14 +408,23 @@ export { classPageAst, classPageCount, sliceClassGeometryPage } from './class-la
  * @param ast      - Parsed class diagram AST.
  * @param theme    - Visual theme for font metrics and sizing.
  * @param measurer - Text measurement implementation.
+ * @param laterPageThemes - The theme of each page after the first; `theme` where one is absent.
  * @returns        Pixel geometry for all classifiers, edges, and namespaces.
  */
-export function layoutClass(ast: ClassDiagramAST, skinTheme: Theme, measurer: StringMeasurer): ClassGeometry {
+export function layoutClass(
+  ast: ClassDiagramAST,
+  skinTheme: Theme,
+  measurer: StringMeasurer,
+  laterPageThemes: readonly Theme[] = [],
+): ClassGeometry {
   // unwind2-S11: a cluster title reads the diagram's own `sprite` map
   // through its skin param (`StripeSimple.java:229`), `Theme#sprites` here.
-  const theme = ast.sprites === undefined ? skinTheme : { ...skinTheme, sprites: ast.sprites };
+  const withSprites = (t: Theme): Theme => (ast.sprites === undefined ? t : { ...t, sprites: ast.sprites });
+  const theme = withSprites(skinTheme);
   const geo =
-    ast.pages !== undefined ? layoutMultiPage(ast.pages, theme, measurer) : layoutSinglePage(ast, theme, measurer);
+    ast.pages !== undefined
+      ? layoutMultiPage(ast.pages, [theme, ...laterPageThemes.map(withSprites)], measurer)
+      : layoutSinglePage(ast, theme, measurer);
   // cdd-T30/cdd3-T34 (C-10): `theme.dpi` default 96 (`Theme.dpi`'s doc
   // comment); `resolveClassScaleFactor`'s own doc comment for the basis.
   const k = resolveClassScaleFactor(geo, ast.scale, theme.dpi);

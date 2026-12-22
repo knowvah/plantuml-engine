@@ -183,9 +183,8 @@ Alice -> Bob: hi
     });
     expect(results).toHaveLength(1);
     expect(results[0]).toMatch(/^<svg/);
-    // sdd1 D5: sequence labels take their font from the merged Style, so a
-    // Theme fontFamily no longer reaches them (see the defaultFontName test).
-    expect(results[0]).not.toContain('Courier New, monospace');
+    // #312: the caller's fontFamily is `skinparam defaultFontName`, which every merged style holds.
+    expect(results[0]).toContain('font-family="Courier New, monospace"');
   });
 
   it('renders each block independently in renderAll', async () => {
@@ -195,7 +194,7 @@ Alice -> Bob: hi
     });
     expect(results).toHaveLength(2);
     for (const svg of results) {
-      expect(svg).toContainText('#1E1E1E');
+      expect(svg).toContainText('#1B1B1B');
     }
   });
 });
@@ -213,12 +212,12 @@ describe('theme variants', () => {
     expect(svg).toMatch(/^<svg/);
   });
 
-  it('dark theme — SVG contains dark background fill #1E1E1E', () => {
+  it('dark theme — SVG contains dark background fill #1B1B1B', () => {
     const svg = renderSync(DARK_THEME_PUML, {
       measurer: testMeasurer,
       theme: 'dark',
     });
-    expect(svg).toContainText('#1E1E1E');
+    expect(svg).toContainText('#1B1B1B');
   });
 
   it('default theme — SVG contains white background fill, shortened to #FFF (rule 2)', () => {
@@ -257,7 +256,7 @@ describe('theme variants', () => {
     expect(svg).toBeValidSvg();
   });
 
-  it('font family reaches labels through skinparam defaultFontName, not Theme (sdd1 D5)', () => {
+  it('font family reaches labels through skinparam defaultFontName and through Theme (#312)', () => {
     // Since sdd1 T3d every sequence label font is the merged Style's
     // (AbstractTextualComponent.java:80-92). The jar's route is
     // `skinparam defaultFontName`; jar-verified: participant and message
@@ -267,18 +266,17 @@ describe('theme variants', () => {
       theme: { fontFamily: 'Courier New, monospace' },
     });
     expect(viaTheme).toBeValidSvg();
-    expect(viaTheme).not.toContainText('Courier New, monospace');
+    expect(viaTheme).toContainText('font-family="Courier New, monospace"');
     const viaSkinparam = renderSync(BASIC_PUML.replace('@startuml', '@startuml\nskinparam defaultFontName Courier'), {
       measurer: testMeasurer,
     });
     expect(viaSkinparam).toContainText('font-family="Courier"');
   });
 
-  it('Partial<Theme> border override no longer reaches a participant (sdd1 D5)', () => {
+  it('Partial<Theme> border reaches a participant, as the jar draws `root { LineColor }` (#312)', () => {
     // Participant paint is style-owned since sdd1 T2a: it comes from the
-    // merged `participant` Style, as the jar draws it, never from
-    // `theme.colors.border`. The jar's route is `skinparam
-    // participantBorderColor` (FromSkinparamToStyle).
+    // merged `participant` Style, which holds the `root { LineColor }` a
+    // caller's `colors.border` is written as.
     const viaTheme = renderSync(BASIC_PUML, {
       measurer: testMeasurer,
       theme: {
@@ -286,7 +284,7 @@ describe('theme variants', () => {
       },
     });
     expect(viaTheme).toBeValidSvg();
-    expect(viaTheme).not.toContainText('#F00');
+    expect(viaTheme).toContainText('stroke:#F00');
     const viaSkinparam = renderSync(
       BASIC_PUML.replace('@startuml', '@startuml\nskinparam participantBorderColor #FF0000'),
       {

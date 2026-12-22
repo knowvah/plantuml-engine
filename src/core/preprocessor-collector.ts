@@ -144,7 +144,7 @@ const RE_SKINPARAM_BLOCK_CLOSE = /^\s*\}\s*$/;
  * `EmbeddedDiagram#createAndSkip` like any other.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandCreateElementMultilines.java:200-202
  */
-function embeddedOpenerOf(raw: string): string | null {
+export function embeddedOpenerOf(raw: string): string | null {
   const direct = getEmbeddedType(raw);
   if (direct !== null) return direct;
   const open = ELEMENT_MULTILINE_OPEN_RE.exec(raw.trim());
@@ -156,7 +156,7 @@ function embeddedOpenerOf(raw: string): string | null {
  * (`END1`, `^([^\[\]]*)\]$`, whose group 1 `executeNow` appends as the last display line, `:204-205`).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandCreateElementMultilines.java:80-84
  */
-function embeddedCloserOf(raw: string): boolean {
+export function embeddedCloserOf(raw: string): boolean {
   if (trim2(raw) === EmbeddedDiagram.EMBEDDED_END) return true;
   const end = RE_ELEMENT_BODY_END.exec(raw.trim());
   return end !== null && trim2(end[1]!) === EmbeddedDiagram.EMBEDDED_END;

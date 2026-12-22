@@ -1,0 +1,13 @@
+@startuml
+<style>
+arrow {
+ FontSize 20
+ FontColor red
+}
+</style>
+class A
+class B
+A --> B : goes >
+B --> C : first\nsecond longer
+C --> C : self
+@enduml

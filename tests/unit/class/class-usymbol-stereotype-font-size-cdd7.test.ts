@@ -4,9 +4,9 @@
  * `styleStereo.getFontConfiguration(...)` (`EntityImageDescription.java
  * :155-157,174`), and `skinparam <sname>StereotypeFontSize N` registers
  * `PName.FontSize` on `{stereotype, <sname>}` (`FromSkinparamToStyle.java
- * :280`, `addMagic`). The draw (`renderer-usymbol-entity-style.ts
- * #resolveLeafFonts`) already read it; the sizer
- * (`class-layout-generic-classifier.ts#buildDescriptionLeafOpts`) did not,
+ * :280`, `addMagic`). The draw (`class-description-looks.ts
+ * #descriptionLooks`) already read it; the sizer
+ * (`class-description-looks.ts#descriptionSizingOpts`) did not,
  * so the node was measured with a 14pt «label» line (C4's
  * `StereotypeFontSize 12` leaves were 2px too tall).
  *

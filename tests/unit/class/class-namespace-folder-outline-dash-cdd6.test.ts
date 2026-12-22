@@ -16,7 +16,6 @@ import type { NamespaceGeo } from '../../../src/diagrams/class/layout.js';
 // fokudi's leaf geometry (jar: path M8.5,6 ... L86.725,51.5; tab line y=26).
 const GEO = { x: 6, y: 6, wtitle: 66.725, htitle: 20, width: 80.725, height: 48 } as unknown as NamespaceGeo;
 const PAINT: FolderTabPaint = {
-  strictUml: false,
   border: '#181818',
   strokeWidth: 0.5,
   fill: '#F1F1F1',
@@ -37,7 +36,7 @@ describe('renderFolderTabShape dash (fokudi-24-limo685)', () => {
   });
 
   it('dashes the strictuml polygon before its linejoin suffix', () => {
-    const { outline } = renderFolderTabShape(GEO, { ...PAINT, strictUml: true });
+    const { outline } = renderFolderTabShape(GEO, { ...PAINT, roundCorner: 0 });
     expect(outline).toContain('style="stroke:#181818;stroke-width:0.5;stroke-dasharray:7,7;stroke-linejoin:miter;');
   });
 

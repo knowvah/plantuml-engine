@@ -276,22 +276,15 @@ export interface StateNodeGeo {
   clusterTitleBaselineMargin?: number;
   /**
    * mission skin-file-loading Batch 2 (D3's rendering half, STATE-scoped):
-   * the resolved `theme.shadowing` value (`skin <name>`/`<style> element {
-   * Shadowing N } }`, `Theme.shadowing`'s own doc comment) this node's own
-   * box draws WITH -- upstream `EntityImageState`/`InnerStateAutonom`'s
+   * the shadow this node's own box draws WITH, off its own merged style
+   * (`theme.shadowing` only for a hand-built record with no style) -- upstream `EntityImageState`/`InnerStateAutonom`'s
    * shared `getStyleState().getShadowing()` read. Populated ONLY for the
    * node kinds jar actually draws a shadow for (`kind:'normal'`/`'json'`
    * leaf boxes via `EntityImageStateCommon#getShape`, and both composite shapes:
    * `InnerStateAutonom` and, since stdd T3c, the cluster (`Cluster.java:315,354` passes
-   * `style.getShadowing()` to `drawUState`; `RoundedContainer.java:81-84` draws it) -- every OTHER
-   * kind (pseudostates: initial/final/history/deepHistory/fork/join/
-   * syncBar/choice) is left `undefined` even when `theme.shadowing > 0`,
-   * a deliberate, named scope limit (no corpus fixture combines a bundled
-   * skin with a pseudostate this iteration -- the mission's own Jar refs
-   * cite only `EntityImageState.java`/`InnerStateAutonom.java`). `undefined`
-   * or `0` behave identically (no shadow) -- absent for every pre-Batch-2
-   * fixture (`theme.shadowing` is always `undefined` before `skin <name>`
-   * loading, Batch 1) and for a hand-built test geometry.
+   * `style.getShadowing()` to `drawUState`; `RoundedContainer.java:81-84` draws it) -- a
+   * pseudo-state takes its own image's style (csq T14, `state-pseudo-style.ts`).
+   * `undefined` or `0` behave identically (no shadow).
    * @see layout-ink-extent.ts#addStateBoxInk (ink reservation)
    * @see renderer-box.ts#renderNormal / renderer-composite-box.ts#renderCompositeMeasured (draw)
    */

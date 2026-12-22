@@ -1,6 +1,8 @@
 import type { Clock } from './clock.js';
 import type { TimRandomSource } from './tim/builtin/TimEnvironment.js';
 import type { RenderOptions } from './render-options.js';
+import { unmappedFieldsOf } from './theme-config-partial.js';
+import type { Theme } from './theme.js';
 
 /**
  * Render options the library's own conformance tooling passes alongside the
@@ -67,9 +69,17 @@ export function sourceDescriptionOf(options: RenderOptions | undefined): string 
   return (options as InternalRenderOptions | undefined)?.sourceDescription;
 }
 
-/** `options` with the source `description` (the nested render of a `{{ }}` embed). */
-export function withSourceDescription(options: RenderOptions | undefined, description: string): InternalRenderOptions {
-  return { ...options, sourceDescription: description };
+/**
+ * The options of a `{{ }}` embed's own render: the source `description`, and no config from the caller's theme.
+ * Upstream builds the embed's `BlockUml` from its lines, which `ReadFilterAddConfig` never sees; the config's
+ * skinparams reach it as the enclosing diagram's (`nested-previous.ts`). The fields no line can express are no config and have no
+ * upstream counterpart: they reach the embed as they reach the diagram around it (#312, ruling of 2026-12-22).
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/EmbeddedDiagram.java:89-103
+ */
+export function nestedRenderOptions(options: RenderOptions | undefined, description: string): InternalRenderOptions {
+  const { theme, ...own } = options ?? {};
+  const unmapped = typeof theme === 'object' ? unmappedFieldsOf(theme) : undefined;
+  return { ...own, ...(unmapped && { theme: unmapped as Partial<Theme> }), sourceDescription: description };
 }
 
 /** `options` with the injected `clock` (conformance renders of clock-dependent sources). */

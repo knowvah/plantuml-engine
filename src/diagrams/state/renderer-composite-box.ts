@@ -84,13 +84,14 @@ import { roundedBottomRectD, roundedTopRectD } from '../../core/svg-path-builder
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import type { StateNodeGeo, StateTextLine } from './state-geo-types.js';
 import { isTransparentColor, type Paint } from '../../core/paint.js';
+import type { FontFace } from '../../core/klimt/shape/UText.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { renderFrameCluster } from './renderer-frame-cluster.js';
 import { rect, line, text } from '../../core/svg.js';
 // G1/G8/G23: one engine, one text/table/symbol emitter -- see
 // `renderer-box.ts`'s own doc comments for each.
-import { renderStateTextLines, renderOOSymbol, isOOSymbolStereotype } from './renderer-box.js';
+import { renderStateTextLines, renderOOSymbol, isOOSymbolStereotype, zoneTextOpts } from './renderer-box.js';
 import { styledLines } from './state-sizing-creole.js';
 import { textAscent } from './state-render-colors.js';
 import { fallbackClusterStyle, type StateClusterStyle } from './state-cluster-style.js';
@@ -171,6 +172,7 @@ function renderCompositeTextLines(
     readonly fontWeight?: '700';
     readonly fontSize?: number;
     readonly fontFamily?: string;
+    readonly fontFace?: FontFace;
   } = {},
 ): string {
   return renderStateTextLines(lines, xForLine, startY, theme, { fill: style.fill ?? '#000000', ...style });
@@ -192,11 +194,6 @@ function strokeAttrsOf(cs: StateClusterStyle): { strokeWidth: number; strokeDash
     strokeWidth: cs.strokeWidth,
     ...(cs.strokeDasharray === undefined ? {} : { strokeDasharray: cs.strokeDasharray }),
   };
-}
-
-/** A zone's text paint: the zone's fill, its own size and family. */
-function zoneTextStyle(zone: StateClusterStyle['name']): { fill: string; fontSize: number; fontFamily: string } {
-  return { fill: zone.fill, fontSize: zone.fontSize, fontFamily: zone.fontFamily };
 }
 
 /** Pre-mechanism-6 shape — dashed outer rect + a single centered,
@@ -290,7 +287,7 @@ function buildCoreLayers(
     titleLineX(node, headerLines, (node.width - textBlockWidth(headerLines)) / 2),
     node.y + MARGIN + ascent,
     theme,
-    zoneTextStyle(cs.name),
+    zoneTextOpts(cs.name),
   );
 
   return { header, outline, shadowRect, divider1, title, dividerY1, ascent, fill, fontColor };
@@ -335,7 +332,7 @@ function buildActionZone(node: StateNodeGeo, theme: Theme, cs: StateClusterStyle
     () => node.x + MARGIN,
     dividerY1 + ascent,
     theme,
-    zoneTextStyle(cs.description),
+    zoneTextOpts(cs.description),
   );
   return { bottomY: dividerY2, bg, divider2, text: text_ };
 }
@@ -447,14 +444,14 @@ function renderClusterMeasured(node: StateNodeGeo, theme: Theme): string {
     titleLineX(node, headerLines, blockX),
     node.y + titleMargin + ascent,
     theme,
-    { ...zoneTextStyle(cs.name), ...(node.packageTitle === true ? { fontWeight: '700' as const } : {}) },
+    { ...zoneTextOpts(cs.name), ...(node.packageTitle === true ? { fontWeight: '700' as const } : {}) },
   );
   const description = renderCompositeTextLines(
     bodyLines,
     () => node.x + MARGIN,
     node.y + nameHeight + MARGIN / 2 + textAscent(cs.description.fontSize),
     theme,
-    zoneTextStyle(cs.description),
+    zoneTextOpts(cs.description),
   );
   const symbol = isOOSymbolStereotype(node.stereotype)
     ? renderOOSymbol(node.x + node.width, node.y + node.height, 'none', border, DEFAULT_STROKE_WIDTH)

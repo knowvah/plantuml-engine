@@ -22,7 +22,7 @@
  * (grep of `src/main/java/net/`), so it is a no-op at every call site; and
  * `params`, the flat skinparam map the style engine never reads.
  */
-import type { PreprocessorResult } from '../preprocessor.js';
+import type { PreprocessorResult, SkinparamAssignment } from '../preprocessor.js';
 import { StyleParsingException } from './parser/StyleParsingException.js';
 import { BlocLines } from '../utils/BlocLines.js';
 import { trin } from '../string-utils-trim.js';
@@ -94,6 +94,50 @@ export function positionedDeclarationsOf(
     position = stylePositions[declaration.index] ?? position;
     return { position, style: declaration.style };
   });
+}
+
+/**
+ * One declaration placed in the document. A skinparam carries its OWN value:
+ * a key assigned twice executes twice, each with its value
+ * (`SkinParam#setParam`, SkinParam.java:227-252, as `CommandSkinParam.java:101`
+ * calls it).
+ */
+export type LocatedDeclaration =
+  | { readonly position: number; readonly key: string; readonly value: string }
+  | { readonly position: number; readonly style: string };
+
+/**
+ * Every declaration at its own document line (T1e): `<style>` blocks at
+ * `stylePositions`, each skinparam assignment at `skinparamAssignments`
+ * (a `skinparam NAME {` block at its opening line, `CommandSkinParamMultilines
+ * .java:90-102`), ordered by line and then by the declaration counter. A
+ * declaration the reader never located sits where the one before it does.
+ */
+export function locatedDeclarationsOf(
+  styleSource: Pick<MindmapStyleSource, 'styles' | 'declarationOrder'>,
+  stylePositions: readonly (number | undefined)[],
+  assignments: readonly SkinparamAssignment[],
+): LocatedDeclaration[] {
+  const order = styleSource.declarationOrder;
+  const located = [
+    ...assignments.map((a) => ({
+      at: a.order,
+      position: a.position,
+      declaration: { key: a.key, value: a.value },
+    })),
+    ...styleSource.styles.map((style, i) => ({
+      at: order?.styles[i] ?? Number.MAX_SAFE_INTEGER,
+      position: stylePositions[i],
+      declaration: { style },
+    })),
+  ].sort((a, b) => a.at - b.at);
+  let position = -1;
+  return located
+    .map((entry) => {
+      position = entry.position ?? position;
+      return { position, ...entry.declaration };
+    })
+    .sort((a, b) => a.position - b.position);
 }
 
 /** `\<\<(.*?)\>\>`. @see SkinParam.java:197-198 */
@@ -306,9 +350,9 @@ export function createMindmapSkinParam(
  */
 export function executeDeclaration(
   skinParam: SkinParam,
-  declaration: { readonly key: string } | { readonly style: string },
+  declaration: { readonly key: string; readonly value?: string } | { readonly style: string },
   skinparam: ReadonlyMap<string, string>,
 ): void {
   if ('style' in declaration) skinParam.executeStyle(declaration.style);
-  else skinParam.setParam(declaration.key, skinparam.get(declaration.key)!);
+  else skinParam.setParam(declaration.key, declaration.value ?? skinparam.get(declaration.key)!);
 }

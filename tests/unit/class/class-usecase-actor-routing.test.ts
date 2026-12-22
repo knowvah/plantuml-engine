@@ -51,7 +51,7 @@ describe("measureUsecaseOrActor routes through the description engine's faithful
       typeParams: [],
       members: [],
     };
-    const measured = measureUsecaseOrActor(classifier, fontSpec, measurer);
+    const measured = measureUsecaseOrActor(classifier, defaultTheme, measurer);
 
     // Jar numbers (tests/fixtures/isw-T2-cls/usecase-hello.svg, `usecase
     // "Hello World" as u`, oracle seam #4 v2): the ellipse is rx 53.371 x ry
@@ -89,7 +89,7 @@ describe("measureUsecaseOrActor routes through the description engine's faithful
       typeParams: [],
       members: [],
     };
-    const measured = measureUsecaseOrActor(classifier, fontSpec, measurer);
+    const measured = measureUsecaseOrActor(classifier, defaultTheme, measurer);
 
     // Literal numbers -- the same "Bob" 27x74 leaf-sizing-widen-routing.test.ts (T1) pins.
     expect(measured.width).toBe(27);
@@ -116,8 +116,8 @@ describe("measureUsecaseOrActor routes through the description engine's faithful
     };
     const registry = spriteRegistryWithIcon();
 
-    const withoutSprites = measureUsecaseOrActor(classifier, fontSpec, measurer);
-    const withSprites = measureUsecaseOrActor(classifier, fontSpec, measurer, registry);
+    const withoutSprites = measureUsecaseOrActor(classifier, defaultTheme, measurer);
+    const withSprites = measureUsecaseOrActor(classifier, defaultTheme, measurer, registry);
 
     // Un-resolvable `<$icon>` (no lookup passed) adds no atom, leaving the stripe's one space
     // (`StripeSimple.java:124-125`). Jar, `allowmixing` + `usecase "<$icon>"`: rx 11.959, ry 10.167.

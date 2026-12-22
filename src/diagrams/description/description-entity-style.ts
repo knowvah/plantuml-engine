@@ -20,6 +20,7 @@ import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import type { SName } from '../../core/style/SName.js';
 import type { Style } from '../../core/style/Style.js';
+import { checkedStyleBuilder } from '../../core/style/checked-style-builder.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import { linkStylesOf, styleFont, stylePaint } from '../../core/style/style-reads.js';
@@ -53,8 +54,8 @@ export interface DescriptionEntityStyle {
   readonly body?: Style;
   /** `styleStereo`, EntityImageDescription.java:155-157. */
   readonly stereo?: Style;
-  /** `Cluster#getStyle`, Cluster.java:387-392, with its query (the D4 caller tier's untouched-default comparison). */
-  readonly cluster?: { readonly style: Style; readonly query: StyleQuery };
+  /** `Cluster#getStyle`, Cluster.java:387-392. */
+  readonly cluster?: Style;
   /** `EntityImageNote#getStyleQuery`, EntityImageNote.java:187-190. */
   readonly note?: Style;
   /** `ClusterHeader#getStyle`, ClusterHeader.java:145-150: the title. */
@@ -139,7 +140,7 @@ function clusterStyles(builder: StyleBuilder, group: ClusterHeaderGroup): Descri
   const clusterTitle = getClusterHeaderStyle(STYLE_NAME, group, skinParam);
   const clusterStereo = getClusterHeaderStereoStyle(STYLE_NAME, group, skinParam);
   return {
-    ...(cluster === undefined ? {} : { cluster: { style: cluster, query: clusterQuery } }),
+    ...(cluster === undefined ? {} : { cluster }),
     clusterTitle,
     clusterStereo,
   };
@@ -177,7 +178,10 @@ function leafTypeStyle(builder: StyleBuilder, node: DescriptiveNode): Descriptio
   };
 }
 
-/** `EntityImagePort#getStyleQuery` with the stereotype (`EntityImagePort.java:72-73`, `AbstractEntityImageBorder.java:63`). */
+/**
+ * `EntityImagePort#getStyleQuery` with the stereotype (`EntityImagePort.java:72-73`,
+ * `AbstractEntityImageBorder.java:63`). Exported for its tests.
+ */
 export function portStyleQuery(node: Pick<DescriptiveNode, 'entity' | 'stereotype'>): StyleQuery {
   return StyleQueries.PORT.add(STYLE_NAME).withStereotype(stereotypeOf(node));
 }
@@ -280,14 +284,6 @@ export function readsDiagramBuilder(node: Pick<DescriptiveNode, 'symbol' | 'leaf
 }
 
 /**
- * `abel/ISkinParam.ts:30-37` types the builder as an opaque `object` stand-in for `style/StyleBuilder.java`; the one it
- * holds is the style `StyleBuilder` (the state readers' cast). The single cast of that seam for this engine.
- */
-function styleBuilderOf(opaque: object): StyleBuilder {
-  return opaque as StyleBuilder;
-}
-
-/**
  * The builder an entity's image reads (dsq D2). `EntityImageDescription` (a usecase included) reads
  * `getEntity().getCurrentStyleBuilder()` (`EntityImageDescription.java:152-160`): the entity's own, or the last when
  * `isSkinParamUsed()` (`Entity.java:760-773`). A note (`EntityImageNote.java:102`), json (`EntityImageJson.java:144-150`),
@@ -301,7 +297,9 @@ function entityBuilder(
   const lastBuilder = readsDiagramBuilder(node);
   const entity = node.entity;
   if (entity === undefined) return builderAt(lastBuilder ? undefined : node.styleGeneration);
-  return styleBuilderOf(lastBuilder ? entity.getSkinParam().getCurrentStyleBuilder() : entity.getCurrentStyleBuilder());
+  return checkedStyleBuilder(
+    lastBuilder ? entity.getSkinParam().getCurrentStyleBuilder() : entity.getCurrentStyleBuilder(),
+  );
 }
 
 /** Stores {@link descriptionEntityStyle} on every node of the tree. The AST is this render's own. */
@@ -317,13 +315,13 @@ export function annotateEntityStyles(
     // the layout walk becomes iterative.
     annotateEntityStyles(node.children, builderAt, theme);
     const builder = entityBuilder(node, builderAt);
-    // Code review: annotateEntityStyles and annotateLinkStyles only assign when a style merged and never clear, and
-    // layoutSync skips them under a caller theme with no builder, so reusing one AST across layouts would leave stale
-    // styles. Revisit if an AST is ever laid out more than once (different themes or a cached parse).
+    // Code review: annotateEntityStyles and annotateLinkStyles only assign when a style merged and never clear, so
+    // reusing one AST across layouts would leave stale styles. Revisit if an AST is ever laid out more than once
+    // (different themes or a cached parse).
     if (builder === undefined) continue;
     const entity = node.entity;
     const diagramBuilder =
-      (entity === undefined ? undefined : styleBuilderOf(entity.getSkinParam().getCurrentStyleBuilder())) ??
+      (entity === undefined ? undefined : checkedStyleBuilder(entity.getSkinParam().getCurrentStyleBuilder())) ??
       builderAt(undefined) ??
       builder;
     const style = descriptionEntityStyle(builder, node, theme, diagramBuilder);
@@ -359,7 +357,8 @@ export function annotateLinkStyles(
 ): void {
   for (const link of links) {
     const core = link.link;
-    const builder = core === undefined ? builderAt(link.styleGeneration, true) : styleBuilderOf(core.getStyleBuilder());
+    const builder =
+      core === undefined ? builderAt(link.styleGeneration, true) : checkedStyleBuilder(core.getStyleBuilder());
     if (builder === undefined) continue;
     const run = link.stereotypeRun ?? (link.stereotype === undefined ? undefined : `<<${link.stereotype}>>`);
     const stereotype = run === undefined ? undefined : Stereotype.build(run);

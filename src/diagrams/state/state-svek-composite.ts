@@ -52,7 +52,6 @@ import type { CorePassLinesOf } from './state-composite-pass-types.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { scopedPseudoIds } from './state-composite-pseudo.js';
 import { stateLeafImageOf } from './state-leaf-image.js';
-import { withCallerArrowLooks } from './state-svek-caller-theme.js';
 import { flatLinesOf, shiftFlatLines, type FlatSvekLines, type PassLinesOf } from './state-svek-lines.js';
 import type { StateGeometry, StateNodeGeo } from './state-geo-types.js';
 import { isConcurrentRegion, regionNumberOf, scopeIdOf } from './state-scopes.js';
@@ -177,8 +176,6 @@ class CorePassLines {
   private readonly inputs = new Map<SvekResult, ReadonlyMap<SvekEdgeLine, SvekEdgeInput>>();
 
   constructor(
-    private readonly ast: StateDiagramAST,
-    private readonly theme: Theme,
     private readonly measurer: StringMeasurer,
     private readonly edgeCtx: Parameters<typeof edgeInputsOf>[1],
     private readonly pass: Pick<FlatSvekLines, 'names' | 'noteSkinParam'>,
@@ -189,7 +186,7 @@ class CorePassLines {
     const bibliotekon = result.getDotStringFactory().getBibliotekon();
     let inputs = this.inputs.get(result);
     if (inputs === undefined) {
-      inputs = withCallerArrowLooks(edgeInputsOf(bibliotekon, this.edgeCtx), this.ast, this.theme, this.edgeCtx);
+      inputs = edgeInputsOf(bibliotekon, this.edgeCtx);
       this.inputs.set(result, inputs);
     }
     const built = inputs;
@@ -345,14 +342,12 @@ function minMaxSeamOf(read: CompositeRead, ctx: DiagramCtx): (result: SvekResult
 }
 
 /** The read-back inputs, taken before the driver's `overrideImage` rewrites the diagram's groups. */
-function compositeReadOf(diagram: StateDiagram, ast: StateDiagramAST, theme: Theme, measurer: StringMeasurer) {
+function compositeReadOf(diagram: StateDiagram, ast: StateDiagramAST, measurer: StringMeasurer) {
   const names = entityNamesOf(diagram, ast);
   const states = statesByEntity(topStates(ast));
   const seams = svekDriverSeamsOf(measurer);
   const skinParam = diagram.getSkinParam();
   const lines = new CorePassLines(
-    ast,
-    theme,
     measurer,
     { diagramType: UpstreamDiagramType.STATE, skinParam, stringBounder: seams.stringBounder },
     { names, noteSkinParam: skinParam },
@@ -375,7 +370,7 @@ export function layoutCompositeThroughCore(
   if (diagram === undefined) throw new IllegalStateException('a state layout without its parsed StateDiagram');
   // Code review: layoutState consumes ast.diagram (core overrideImage mutates it), so re-laying out the same AST is
   // unsupported. Revisit if a caller lays out one parsed AST twice (re-render, scale retry).
-  const { read, seams: seams0 } = compositeReadOf(diagram, ast, theme, measurer);
+  const { read, seams: seams0 } = compositeReadOf(diagram, ast, measurer);
   const passOf = new WeakMap<PassAccumulator, CorePassLinesOf>();
   const ctx = newDiagramCtx(ast, theme, measurer, {
     layoutPass: (acc) => readCurrentPass(read, passOf, acc),

@@ -16,13 +16,14 @@
  * here unchanged.
  */
 import type { Paint } from '../../core/paint.js';
+import { styledNumber } from './class-image-style.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import { isObjectKind } from './object-kind-style.js';
 import { roundedTopRectD } from '../../core/svg-path-builder.js';
 import type { ClassifierGeo, JsonBodyItem } from './layout.js';
 import { ROW_TEXT_LEFT_MARGIN } from './layout.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { rect, line, path } from '../../core/svg.js';
-import {} from '../../core/klimt/color/HColorSet.js';
 import { mapColumnDividerEntries } from './renderer-classifier-map-dividers.js';
 import { protectedInnerBox } from './class-dot-graph.js';
 import { hasBadge } from './class-badge.js';
@@ -30,11 +31,7 @@ import { renderBadge, renderGenericTag, renderBadgeSpriteImage } from './rendere
 import { renderMemberVisibilityIcon, renderVisibilityUrlBackground } from './class-visibility-icon.js';
 import { renderHeaderVisibilityIcon } from './renderer-classifier-header-icon.js';
 import { wrapClassifierBody, type UrlTaggedPrimitive } from './renderer-url.js';
-import {} from '../../core/svg.js';
-import {} from '../../core/klimt/shape/UText.js';
-import type {} from './class-member-creole.js';
-import { resolveClassTagCascadeEntry } from '../../core/style-cascade-class.js';
-import {} from './renderer-openiconic.js';
+import { legacyTagEntry } from './class-tag-legacy.js';
 import { buildEnhancedBodyPrimitives } from './renderer-body-enhanced.js';
 import { classShadowFilterUrl } from './class-shadow.js';
 import { objectHeaderSplitPaint, objectRoundCorner } from './class-object-header-split.js';
@@ -49,11 +46,8 @@ import {
 } from './renderer-classifier-colors.js';
 import { renderRow, renderRowText, wrappedVisibilityIconOriginY } from './renderer-classifier-rows.js';
 // CDD T20 (E1): see that module's own doc comment (500-line-cap split).
-import {
-  CLASS_HEADER_SPLIT_KINDS,
-  resolveClassHeaderFill,
-  classHeaderSplitRects,
-} from './renderer-classifier-header-split.js';
+import { resolveClassHeaderFill, classHeaderSplitRects } from './renderer-classifier-header-split.js';
+import { SKIN_ROUND_CORNER } from './class-paint.js';
 export { renderRow };
 
 // ---------------------------------------------------------------------------
@@ -109,18 +103,9 @@ function headerBackgroundPath(geo: ClassifierGeo, theme: ScaledTheme, roundCorne
 }
 
 /**
- * CDD T20 (E1): the outer box's shape -- either the plain single rect
- * (the pre-T20, and still object/map/json/roundCorner==0, form) or the
- * class-family four-shape header split (`classHeaderSplitRects`'s own doc
- * comment), gated on {@link CLASS_HEADER_SPLIT_KINDS} and a resolved
- * header fill. `roundCorner == 0` is deliberately left on the plain-rect
- * path -- `EntityImageClass.java:198-206`'s sibling TWO-shape branch (no
- * `rect3`, header rect stroked with the BORDER colour not the header
- * colour) is a genuine, DIFFERENT shape this task's corpus reach does not
- * exercise (no sampled fixture combines a header split with `RoundCorner
- * 0`) -- left undrawn rather than guessed, same precedent `headerBackground
- * Path`'s own doc comment already established for a suppressed-fields
- * object/map/json.
+ * CDD T20 (E1): the outer box's shape -- the plain single rect, or for a
+ * like-class leaf whose header fill differs, the header split
+ * ({@link classHeaderSplitRects}, `EntityImageClass.java:218-239`).
  */
 // mission skin-file-loading (deferred D3 item): `geo.shadowing`'s own doc
 // comment -- the outer bordered rect is the ONE shape jar's
@@ -140,10 +125,7 @@ function buildBoxShape(geo: ClassifierGeo, theme: ScaledTheme, roundCorner: numb
   const strokeWidth = classBorderStrokeWidth(geo, theme);
   const dasharray = classBorderStrokeDasharray(geo, theme, theme.scaleK);
   const filter = boxShadowFilter(geo);
-  const headerFill =
-    roundCorner !== 0 && CLASS_HEADER_SPLIT_KINDS.has(geo.kind)
-      ? resolveClassHeaderFill(geo, bodyFill, theme)
-      : undefined;
+  const headerFill = LIKE_CLASS_KINDS.has(geo.kind) ? resolveClassHeaderFill(geo, bodyFill, theme) : undefined;
   if (headerFill !== undefined) {
     return classHeaderSplitRects({ geo, roundCorner, bodyFill, border, strokeWidth, dasharray, headerFill, filter });
   }
@@ -156,6 +138,17 @@ function buildBoxShape(geo: ClassifierGeo, theme: ScaledTheme, roundCorner: numb
     ...(dasharray !== undefined ? { strokeDasharray: dasharray } : {}),
     ...(filter !== undefined ? { filter } : {}),
   });
+}
+
+/** The box's `getStyle().value(PName.RoundCorner).asDouble()` (`EntityImageClass.java:88`), unscaled. */
+function ownRoundCorner(geo: ClassifierGeo, theme: ScaledTheme): number {
+  const kindRoundCorner = isObjectKind(geo.kind) ? objectRoundCorner(geo, theme) : undefined;
+  if (kindRoundCorner !== undefined) return kindRoundCorner;
+  const legacy =
+    legacyTagEntry(theme, geo.stereotypeLabels)?.roundCorner ??
+    theme.colors.graph.classCascadeRoundCorner ??
+    SKIN_ROUND_CORNER;
+  return styledNumber(geo.classStyles?.style, 'RoundCorner', legacy);
 }
 
 function buildHeaderPrimitive(geo: ClassifierGeo, theme: ScaledTheme): UrlTaggedPrimitive {
@@ -178,12 +171,7 @@ function buildHeaderPrimitive(geo: ClassifierGeo, theme: ScaledTheme): UrlTagged
   // 466-472`) -- scaled ONCE here so downstream readers need no changes.
   // object/map/json: `getStyle().value(PName.RoundCorner)` of their OWN
   // signature (`EntityImageObject.java:96`, `EntityImageMap.java:92`).
-  const kindRoundCorner = isObjectKind(geo.kind) ? objectRoundCorner(geo, theme) : undefined;
-  const roundCorner =
-    (kindRoundCorner ??
-      resolveClassTagCascadeEntry(theme, geo.stereotypeLabels, geo.styleGeneration)?.roundCorner ??
-      theme.colors.graph.classCascadeRoundCorner ??
-      5) * theme.scaleK;
+  const roundCorner = ownRoundCorner(geo, theme) * theme.scaleK;
   let body = buildBoxShape(geo, theme, roundCorner);
   // G3/O4: `<style> <sname> { header { BackgroundColor } } }` -- object/
   // map/json only (`headerBackgroundPath`'s own doc comment); drawn ONLY
@@ -317,7 +305,7 @@ export function pushIconRowPrimitives(
     icon,
     isField,
     { x: iconOriginX, y: iconOriginY },
-    { url: effectiveUrl, theme },
+    { url: effectiveUrl, theme, styles: geo.memberIconStyles },
   );
   interleaved.push(iconEntry(row.y, effectiveUrl, shape));
   interleaved.push({ y: row.y, item: { url: effectiveUrl, body: renderRowText(geo, row, theme) } });

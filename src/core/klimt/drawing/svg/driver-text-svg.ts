@@ -98,11 +98,11 @@ function solidBackOf(param: UParam): string {
 }
 
 /**
- * `FontConfiguration#adjustColorForBackground` (`FontConfiguration.java:350-357`): a `#?light:dark` or `automatic` text
+ * `FontConfiguration#adjustColorForBackground` (`FontConfiguration.java:361-368`): a `#?light:dark` or `automatic` text
  * colour against the back it draws on. A gradient back is its first colour (`HColorGradient#toColor`). `automatic` on a
  * transparent back is left to the diagram background (`resolveDocumentColors`).
  */
-function adjustColorForBackground(color: string, param: UParam): string {
+function adjustColorForParam(color: string, param: UParam): string {
   if (!isBackgroundRelativeColor(color)) return color;
   const hex = solidBackOf(param);
   if (hex === TRANSPARENT && !color.includes('?')) return color;
@@ -155,7 +155,7 @@ export class DriverTextSvg implements UDriver<UText> {
     // before the text itself and instead of the `feFlood` filter.
     this.drawBackGradient(deco.backGradient, x, y, dim, mapper);
 
-    this.svg.setFillColor(fontColorOf(font, adjustColorForBackground(font.color, param), mapper));
+    this.svg.setFillColor(fontColorOf(font, adjustColorForParam(font.color, param), mapper));
     this.svg.text(trimmed, x, y, {
       fontFamily: drawFont.family,
       fontSize: drawFont.size,

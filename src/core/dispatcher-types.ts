@@ -267,6 +267,9 @@ export interface RenderFragment {
    * (`core/annotations/body-ink.ts`). Set by `diagrams/mindmap/index.ts`.
    */
   frameInk?: InkBox;
+  // Code review: the doc below names sequence as the only producer of a fold. Activity and class produce one too, for
+  // `core/assemble-svg-activity.ts#finalizeActivityFragment` and `core/assemble-svg.ts#finalizeClassFragment`. The doc stays
+  // for d.ts byte identity (csq D4). Revisit with #312/#313.
   /**
    * sdd3-T8g, INTERNAL (not re-exported by `src/index.ts`): the sequence page graphic's own `ensureVisible` fold --
    * `SvgGraphics#maxX`/`maxY`, a running maximum over every drawn primitive seeded with the document dimension

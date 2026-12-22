@@ -1,8 +1,8 @@
 /**
  * cdd-B7FU-R3 (`ropera-76-jico895`): `resolveAttributeFont`/
  * `resolveHeaderFont`'s new `<style> class { FontSize; FontStyle; header {
- * FontSize; FontStyle } } }` cascade tiers -- see `style-cascade-class-
- * font.ts`'s own doc comment for the upstream `file:line` derivation.
+ * FontSize; FontStyle } } }` cascade tiers, which only a hand-built theme sets.
+ *
  * Direct unit coverage since `resolveAttributeFont`/`resolveHeaderFont`
  * have no pre-existing test file (exercised only indirectly through full
  * fixture renders before this task).

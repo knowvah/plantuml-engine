@@ -373,10 +373,6 @@
       "upstream": "LeafType"
     },
     {
-      "file": "src/diagrams/class/class-cluster-corner.ts",
-      "upstream": "Cluster"
-    },
-    {
       "file": "src/diagrams/class/class-cluster-header.ts",
       "upstream": "ClusterHeader"
     },
@@ -837,22 +833,6 @@
       "upstream": "CommandUrl"
     },
     {
-      "file": "src/diagrams/class/class-usymbol-alignment.ts",
-      "upstream": "EntityImageDescription"
-    },
-    {
-      "file": "src/diagrams/class/class-usymbol-title-style.ts",
-      "upstream": "Entity"
-    },
-    {
-      "file": "src/diagrams/class/class-usymbol-title-style.ts",
-      "upstream": "EntityImageDescription"
-    },
-    {
-      "file": "src/diagrams/class/class-usymbol-title-style.ts",
-      "upstream": "GeneralImageBuilder"
-    },
-    {
       "file": "src/diagrams/class/class-visibility-icon.ts",
       "upstream": "MethodsOrFieldsArea"
     },
@@ -897,10 +877,6 @@
       "upstream": "PSystemCommandFactory"
     },
     {
-      "file": "src/diagrams/class/renderer-assoc-lollipop.ts",
-      "upstream": "EntityImageBranch"
-    },
-    {
       "file": "src/diagrams/class/renderer-body-enhanced.ts",
       "upstream": "BodyEnhanced1"
     },
@@ -915,14 +891,6 @@
     {
       "file": "src/diagrams/class/renderer-classifier-colors.ts",
       "upstream": "EntityImageMap"
-    },
-    {
-      "file": "src/diagrams/class/renderer-edge-extras.ts",
-      "upstream": "Kal"
-    },
-    {
-      "file": "src/diagrams/class/renderer-edge.ts",
-      "upstream": "SvekEdge"
     },
     {
       "file": "src/diagrams/class/renderer-empty-package-leaf.ts",
@@ -951,10 +919,6 @@
     {
       "file": "src/diagrams/class/renderer-note.ts",
       "upstream": "EntityImageNote"
-    },
-    {
-      "file": "src/diagrams/class/renderer-usymbol-entity-style.ts",
-      "upstream": "EntityImageDescription"
     },
     {
       "file": "src/diagrams/crash/CrashDiagramFactory.ts",
@@ -1519,10 +1483,6 @@
     {
       "file": "src/diagrams/state/state-render-colors.ts",
       "upstream": "EntityImageStateCommon"
-    },
-    {
-      "file": "src/diagrams/state/state-render-colors.ts",
-      "upstream": "RoundedSouth"
     },
     {
       "file": "src/diagrams/state/state-sizing.ts",

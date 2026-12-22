@@ -4,6 +4,8 @@
  * and `AtomTable#drawU`'s cells and rules. Pure move; `renderer-box.ts` re-exports both.
  */
 import { line, text, linkWrap, image, ellipse, rect } from '../../core/svg.js';
+import { BOLD_CSS_WEIGHT } from '../../core/klimt/font/FontConfigurationBridge.js';
+import { NORMAL_FONT_FACE, type FontFace } from '../../core/klimt/shape/UText.js';
 import type { CreoleRunBullet } from '../../core/svek/image/creole-text-run-types.js';
 import { rollbackSvgText } from '../../core/math/latex-atom.js';
 import type { StateTableGeo, StateTextRun } from './state-sizing-creole.js';
@@ -64,6 +66,8 @@ interface RunStyle {
   readonly back?: Paint;
   /** stdd T1d: the whole block is bold (a package title, `plantuml.skin:72-76`). */
   readonly fontWeight?: '700';
+  /** The block font's own face, which a run's `<plain>` does not clear (`FontConfiguration.java:102-104`). */
+  readonly fontFace?: FontFace;
 }
 
 /**
@@ -92,6 +96,21 @@ function bulletMarkup(bullet: CreoleRunBullet, x: number, lineTop: number, fill:
   return rect(x + 1 + 8 * bullet.order, top, 3.5, 3.5, { fill });
 }
 
+/**
+ * The weight and slant a run is drawn with (`DriverTextSvg.java:91-109`): a bold run takes at least 700, any other the
+ * face's own weight when it is not the normal one; italic comes from either.
+ */
+export function faceAttrs(
+  face: FontFace = NORMAL_FONT_FACE,
+  run: { readonly bold: boolean; readonly italic: boolean } = { bold: false, italic: false },
+): { fontWeight?: `${number}`; fontStyle?: 'italic' } {
+  const weight = run.bold ? Math.max(face.cssWeight, BOLD_CSS_WEIGHT) : face.cssWeight;
+  return {
+    ...(weight === NORMAL_FONT_FACE.cssWeight ? {} : { fontWeight: `${weight}` as const }),
+    ...(run.italic || face.italic ? { fontStyle: 'italic' as const } : {}),
+  };
+}
+
 /** One text run's `<text>` (`AtomText#drawU`), inside its `<a>` when the run carries a url. */
 function runTextMarkup(run: StateTextRun, x: number, y: number, style: RunStyle): string {
   const decoration = runDecoration(run);
@@ -101,8 +120,7 @@ function runTextMarkup(run: StateTextRun, x: number, y: number, style: RunStyle)
     fontSize: run.size,
     lengthAdjust: 'spacing',
     textLength: run.drawWidth ?? run.width,
-    ...(run.bold || style.fontWeight !== undefined ? { fontWeight: '700' as const } : {}),
-    ...(run.italic ? { fontStyle: 'italic' as const } : {}),
+    ...faceAttrs(style.fontFace, { bold: run.bold || style.fontWeight !== undefined, italic: run.italic }),
     ...(decoration !== undefined ? { textDecoration: decoration } : {}),
   });
   return run.url !== undefined ? linkWrap(drawn, { url: run.url, tooltip: run.url }) : drawn;
@@ -169,6 +187,7 @@ export function renderStateTable(
   style: {
     readonly fontFamily: string;
     readonly fontSize: number;
+    readonly fontFace?: FontFace;
     readonly fill: string;
     readonly ascent: number;
     /** stdd T5a, ubt-T2b: the ambient `UStroke` the grid rules take -- a note's own
@@ -187,6 +206,7 @@ export function renderStateTable(
     out += renderStateRuns(cell.runs, x + cell.x, y + cell.y, style.fontSize, {
       fontFamily: style.fontFamily,
       fill: style.fill,
+      ...(style.fontFace === undefined ? {} : { fontFace: style.fontFace }),
     });
   }
   const lastX = x + (table.colX[table.colX.length - 1] as number);

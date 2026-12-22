@@ -1,0 +1,14 @@
+@startuml
+skinparam wrapMessageWidth 150
+<style>
+arrow {
+ .t {
+  MaximumWidth 50
+ }
+}
+</style>
+class A
+class B
+A --> B : a rather long label that wraps
+B --> C <<t>> : a rather long label that wraps
+@enduml

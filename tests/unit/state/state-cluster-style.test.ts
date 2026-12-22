@@ -59,8 +59,8 @@ describe('a composite title and description fonts (Entity.java:614-625)', () => 
   });
 });
 
-describe('a caller theme keeps its reach on a composite (ssq D4)', () => {
-  it('answers a caller element bucket where the style value is the untouched default', () => {
+describe('a caller theme reaches a composite (#312)', () => {
+  it('draws a caller element where the document sets none', () => {
     const theme = {
       colors: { elements: { state: { background: '#ABCDEF' } } },
     } as unknown as NonNullable<NonNullable<Options>['theme']>;

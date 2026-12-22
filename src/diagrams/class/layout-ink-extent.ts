@@ -432,8 +432,7 @@ export function assembleShiftedGeometry(
   namespaces: NamespaceGeo[],
   edges: EdgeGeo[],
   notes: NoteGeo[],
-  // G9/T12: `classAttributeIconSize` + T11's `cardinalityFontSize`, grouped
-  // (5-param cap) -- see `class-ink-box.ts#addVisibilityIconInk`/`buildInkBox`.
+  // G9/T12: `classAttributeIconSize` (`class-ink-box.ts#addVisibilityIconInk`).
   inkOptions: ClassInkOptions,
 ): ClassGeometry {
   // cdd-T31 round 2 (E5 defect b): a hidden NAMESPACE's own cluster

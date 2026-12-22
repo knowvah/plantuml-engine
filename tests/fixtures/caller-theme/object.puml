@@ -1,0 +1,10 @@
+@startuml
+object user <<svc>> {
+  name = "Dummy"
+}
+map cities {
+  UK => London
+}
+user --> cities : lives
+note left of user : a note
+@enduml

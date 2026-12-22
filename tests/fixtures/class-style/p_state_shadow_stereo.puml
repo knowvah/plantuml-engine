@@ -1,0 +1,10 @@
+@startuml
+<style>
+.x {
+ Shadowing 4
+}
+</style>
+state S1 <<x>>
+state S2
+S1 --> S2
+@enduml

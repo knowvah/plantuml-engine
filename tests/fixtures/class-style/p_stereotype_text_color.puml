@@ -1,0 +1,20 @@
+@startuml
+<style>
+classDiagram {
+ class {
+ stereotype {
+ FontColor green
+ FontSize 16
+ }
+ }
+}
+.t {
+ stereotype {
+ FontStyle bold
+ }
+}
+</style>
+class A<T> <<t>> #text:red
+class B<U> #text:blue
+class C <<u>>
+@enduml

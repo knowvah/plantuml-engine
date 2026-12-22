@@ -79,6 +79,7 @@ interface MinimalGeoOverrides {
   notes?: NoteGeo[];
   edges?: EdgeGeo[];
   namespaces?: NamespaceGeo[];
+  measurer?: NonNullable<ClassGeometry['measurer']>;
 }
 
 function makeMinimalGeo(overrides?: MinimalGeoOverrides): ClassGeometry {
@@ -296,6 +297,7 @@ describe('renderClass — interface lollipop (G2 N20)', () => {
   // sequence).
   function makeLollipopGeo(overrides?: Partial<ClassifierGeo>): ClassGeometry {
     return makeMinimalGeo({
+      measurer: new DeterministicMeasurer(),
       classifiers: [
         makeClassifierGeo('__lol0', '', {
           kind: 'lollipop' as ClassifierGeo['kind'],
@@ -304,7 +306,7 @@ describe('renderClass — interface lollipop (G2 N20)', () => {
           width: 10,
           height: 10,
           dividerYs: [],
-          rows: [{ text: 'toto1', y: 20.8889, indent: -10.53125, width: 31.0625 }],
+          rows: [{ text: 'toto1', y: 0, indent: 0 }],
           ...overrides,
         }),
       ],
@@ -347,11 +349,8 @@ describe('renderClass — interface lollipop (G2 N20)', () => {
       const textIdx = svg.indexOf('<text', entityOpen);
       expect(textIdx).toBeGreaterThan(entityClose);
       expect(svg).toContain('>toto1<');
-      // Byte-verified target is x="6"/y="26.8889" (bososa-44-fipu544's
-      // dummylol2/"toto1") -- asserted numerically (not string-exact) since
-      // this test's hand-picked geo.x (16.5313) carries the SAME limited
-      // decimal precision as the jar sample itself, and indent + geo.x floats
-      // to 6.00005, not a bare 6.
+      // The jar's `dummylol2` of bososa-44-fipu544; this test's hand-picked geo.x (16.5313) is itself rounded, so the
+      // two are compared as numbers.
       const xMatch = /<text x="([\d.]+)" y="([\d.]+)"/.exec(svg);
       expect(xMatch).not.toBeNull();
       expect(Number(xMatch![1])).toBeCloseTo(6, 3);

@@ -125,7 +125,7 @@ test.describe('SVG rendering correctness', () => {
 
     // Switch to dark theme and wait for re-render
     await page.locator('#theme').selectOption('dark');
-    await expect.poll(() => page.locator('#preview').innerHTML(), { timeout: 5000 }).toContain('#1E1E1E');
+    await expect.poll(() => page.locator('#preview').innerHTML(), { timeout: 5000 }).toContain('#1B1B1B');
 
     // Switch back to default
     await page.locator('#theme').selectOption('default');

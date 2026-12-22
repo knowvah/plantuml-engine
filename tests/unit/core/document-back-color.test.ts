@@ -7,6 +7,7 @@ import { renderSync } from '../../../src/index.js';
 import { currentStyleBuilderOf, documentBackColor, styleNameOf } from '../../../src/core/document-back-color.js';
 import { withPrevious } from '../../../src/core/nested-previous.js';
 import { preprocess, type PreprocessorResult } from '../../../src/core/preprocessor.js';
+import { configLinesOf } from '../../../src/core/theme-config.js';
 import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 
 const GREY = '#AAAAAA';
@@ -216,20 +217,6 @@ describe('documentBackColor: a dark-only @media value (smc T1c, D4)', () => {
   });
 });
 
-describe('documentBackColor: a caller-named theme', () => {
-  const UNRELATED = style('note {\n BackgroundColor red\n}');
-
-  it('keeps the named theme when the builder returns the skin value', () => {
-    expect(documentBackColor(source(UNRELATED), 'sequence', true)).toBeUndefined();
-  });
-
-  it('a colour the document declares still wins over it', () => {
-    expect(documentBackColor(source(style(`document {\n BackgroundColor ${GREY}\n}`)), 'sequence', true)).toEqual(
-      GREY_PAIR,
-    );
-  });
-});
-
 describe('documentBackColor: malformed <style> (D6)', () => {
   it('a block the parser rejects keeps the flat path: undefined, no throw', () => {
     expect(read(style('document {\n LineThickness abc\n}'))).toBeUndefined();
@@ -282,13 +269,17 @@ describe('buildTheme applies the pair after the segments, before Stage 4', () =>
     expect('backgroundGradient' in colors(body)).toBe(false);
   });
 
-  it('the caller Partial<Theme> background still wins', () => {
+  it('a caller Partial<Theme> background yields to the document`s (#312)', () => {
     const css = style(`document {\n BackgroundColor ${GREY}\n}`);
-    expect(colors(css, { theme: { colors: { background: '#123456' } } as never }).background).toBe('#123456');
-  });
-
-  it("a caller's named theme keeps its canvas under an unrelated <style>", () => {
-    expect(colors(style('note {\n BackgroundColor red\n}'), { theme: 'dark' }).background).toBe('#1E1E1E');
+    const theme = { colors: { background: '#123456' } } as never;
+    const under = (body: string) =>
+      buildTheme(
+        preprocess(['@startuml', ...configLinesOf(theme), `${body}\nA -> B\n@enduml`].join('\n')),
+        { theme },
+        'sequence',
+      ).theme.colors;
+    expect(under(css).background).toBe(GREY);
+    expect(under('').background).toBe('#123456');
   });
 
   it('skinparam mode dark keeps the theme-dark canvas under an unrelated <style>', () => {

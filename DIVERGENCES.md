@@ -1568,12 +1568,15 @@ priority walk up the parents (`mindmap/Idea.java:96-104`, `wbs/WElement.java:110
 `Style`, `StyleStorage`, `StyleBuilder`, `parser/StyleParser`, `StyleLoader`,
 `FromSkinparamToStyle`), seeded from the oracle jar's `skin/plantuml.skin`
 embedded verbatim (`src/core/style/skins/plantuml-skin.ts`, drift-gated
-against the jar). **Only the mindmap engine consumes it**
-(`src/core/style/mindmap-style-builder.ts`, `src/diagrams/mindmap/`). Every
-other engine still resolves styles through the flat `StyleMap`
-(`src/core/skinparam-style-block.ts` and the `style-cascade-*` modules),
+against the jar). Mindmap was its first engine
+(`src/core/style/mindmap-style-builder.ts`, `src/diagrams/mindmap/`); the
+updates below name the others.
+
+**What still reads the flat `StyleMap`** (`src/core/skinparam-style-block.ts`),
 which drops `:depth(n)`/`*` selectors and refuses nesting deeper than two
-levels.
+levels: the theme fields the `src/core/style-map-*.ts` modules write for the
+engines that still take a value off the theme; and class notes
+(`style-map-note.ts`, #304).
 
 **Update (jse, 2026-10-29).** The json family (`@startjson`/`@startyaml`/
 `@starthcl`) now resolves every style through the engine too, at the jar's
@@ -1583,8 +1586,11 @@ the parse builds a `JsonSkinParam` (`src/diagrams/json/json-skin-param.ts`),
 paint, and the hand-keyed json `StyleMap` projection
 (`style-map-json-diagram.ts`, `computeJsonGraphOverride`) is deleted. The
 `Theme.colors.graph.json` TYPE and its theme seeds remain (public type) but
-nothing reads them. Engines on the style engine now: mindmap, wbs, salt, gantt,
-files, json/yaml/hcl.
+nothing reads them.
+
+**Update (csq, 2026-12-21).** Every element of the class, state and description
+engines but the class note reads its own merged style too, on the builder
+upstream uses for it; no `style-cascade-*` module is left.
 
 **Consequences.** A `<style>` block is parsed twice on a multi-diagram source
 (once per path). The two paths agree on the 142-fixture mindmap corpus and on
@@ -1596,8 +1602,7 @@ principle diverge; none does today.
 `StyleBuilder` with `buildMindmapStyleBuilder`'s sibling for that engine,
 replace its `StyleMap` reads with `getMergedStyle(signature)` calls at the
 `SName` signatures upstream uses, and retire the flat cascade for that
-engine. WBS is first (it shares `IdeaShape`, `FtileBoxOld.createWbs` and
-`WElement.STEP_BY_PARENT`), then the cuca family.
+engine. WBS and the cuca family (class, state, description) are done.
 
 ### Error pages print this port's version, and the source name is `string`
 

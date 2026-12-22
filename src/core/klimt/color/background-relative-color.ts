@@ -17,6 +17,7 @@ import { HColorScheme } from './HColorScheme.js';
 import { parseSimpleColor, resolveConditionalColor, toSvgHex } from './HColorSet.js';
 import { HColorSimple } from './HColorSimple.js';
 import { HColors } from './HColors.js';
+import { isTransparentColor, noGradient, type Paint } from '../../paint.js';
 
 /** The spelling `HColorSet#parseColor` reads as `HColorAutomagic` (`HColorSet.java:85-86`). */
 const AUTOMATIC = 'automatic';
@@ -77,6 +78,20 @@ function solidOf(back: HColorOrPaint): string {
   if (typeof back === 'string') return back;
   if (back instanceof HColorSimple) return toSvgHex(back.getAwtColor());
   return back instanceof HColorGradient ? solidOf(back.getColor1()) : back.color1;
+}
+
+/**
+ * The colour a text is drawn in: one that depends on what lies behind it is resolved on `backcolor`, the fill the text
+ * lands on, or on the diagram background where that fill is transparent.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/font/FontConfiguration.java:361-368
+ */
+export function adjustColorForBackground(color: string, backcolor: Paint, defaultBackground: string): string {
+  if (!isBackgroundRelativeColor(color)) return color;
+  // The fill was itself resolved on the diagram background when it was applied (`AbstractCommonUGraphic.java:121-140`).
+  const fill = noGradient(backcolor);
+  const drawn = resolveBackgroundRelativeColor(fill, defaultBackground) ?? fill;
+  const back = drawn === 'none' || isTransparentColor(drawn) ? defaultBackground : drawn;
+  return resolveBackgroundRelativeColor(color, back) ?? color;
 }
 
 /** `AbstractCommonUGraphic#resolve`: `color` as drawn on `defaultBackground`. */

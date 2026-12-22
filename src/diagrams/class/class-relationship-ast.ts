@@ -7,7 +7,7 @@ import type { NotePosition } from './class-note-decl-ast.js';
 import type { MiddleDecor } from './class-arrow-middle-decor.js';
 import type { UrlInfo } from './class-url.js';
 import type { RelationshipType, LinkDecor } from './class-relationship-decor-ast.js';
-import type { Style } from '../../core/style/Style.js';
+import type { LinkStyles, QualifierStyles } from './class-link-style.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { Link } from '../../core/abel/Link.js';
 export type { MiddleDecor, RelationshipType, LinkDecor };
@@ -15,13 +15,12 @@ export type { MiddleDecor, RelationshipType, LinkDecor };
 export interface Relationship {
   /** cmc T5 (D4/D6): the core link this record was kept with; absent on a record no link backs yet. */
   link?: Link;
-  /** `styleLine.getStroke()` (`MyElkEdge.java:170`) off the merged style (`class-cluster-corner.ts`); the ELK path's. */
+  /** `styleLine.getStroke()` (`MyElkEdge.java:170`) off the merged style (`class-link-style.ts`); the ELK path's. */
   arrowStroke?: UStroke;
-  /**
-   * The `arrow` style merged over the builder current at this link's command (`Link.java:93,130`), set by
-   * `class-cluster-corner.ts#annotateLinkStyles` only for a link a later `skinparam`/`<style>` would otherwise reach.
-   */
-  arrowStyle?: Style;
+  /** csq T12: the merged styles this link reads (`class-link-style.ts#annotateLinkStyles`); absent on a hand-built record. */
+  styles?: LinkStyles;
+  /** csq T12: the merged style of each qualified end's box (`Kal.java:93-95`). */
+  qualifierStyles?: QualifierStyles;
   from: string;
   to: string;
   type: RelationshipType;
@@ -241,8 +240,8 @@ export interface Relationship {
    * :817-822` then folds it into the arrow's style signature via
    * `withStereotype`, which fans out one signature per label
    * (`StyleQuery.java:93-104`) so a `<style> .tag {}` declaration
-   * matches by the stereotype half of the two-subset test. Read by
-   * `renderer-edge.ts` through `theme.colors.graph.arrowTagCascade`.
+   * matches by the stereotype half of the two-subset test. A theme's
+   * `colors.graph.arrowTagCascade` is read by it, for a hand-built link, in `class-link-legacy.ts`.
    *
    * Absent for every link with no `<<...>>` — the overwhelming majority.
    */

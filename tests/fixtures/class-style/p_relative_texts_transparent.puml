@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #203040
+<style>
+root {
+ FontColor automatic
+}
+class {
+ BackGroundColor transparent
+ generic {
+  BackGroundColor transparent
+ }
+}
+object {
+ BackGroundColor transparent
+}
+map {
+ BackGroundColor #White-#Black
+}
+</style>
+class G<T> <<s>> {
+  +a : int
+}
+object O <<s>> {
+  x = 1
+}
+map M {
+  k => v
+}
+@enduml

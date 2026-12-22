@@ -1,0 +1,7 @@
+@startuml
+skinparam classStereotypeFontSize 20
+skinparam defaultFontSize 10
+class A <<s>> {
+ x
+}
+@enduml

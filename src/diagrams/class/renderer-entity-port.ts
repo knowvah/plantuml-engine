@@ -35,9 +35,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { Paint } from '../../core/paint.js';
-import { parseColor } from '../../core/paint.js';
 import { resolveElementPaint } from '../../core/theme.js';
-import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
@@ -49,19 +47,17 @@ import { RADIUS } from '../../core/abel/EntityPosition.js';
 import { decorateEntityDrawing, type EntityDecorationInfo } from '../../core/svek/DecorateEntityImage.js';
 import { requireGroups } from '../../core/svek/image/EntityImageDescriptionShield.js';
 import { buildTextBlock } from '../../core/svek/image/EntityImageDescriptionTextBlock.js';
-import { textFont } from '../../core/decoration/symbol/usymbol-resolve.js';
 import { renderDrawableToFragment, type DrawableFragment } from '../../core/klimt/document-shell.js';
 import { leafPortion } from './renderer-group.js';
+import { parseDeclarationColors } from './class-declaration-extractors.js';
 import { entityPortRank } from './class-entity-port.js';
+import { styledPaint } from './class-image-style.js';
+import { PORT_SNAME, portFont } from './class-port-style.js';
+import { resolvedPaint } from './class-paint.js';
 
 /** `EntityImagePort#getUStroke` -- `UStroke.withThickness(1.5)`.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImagePort.java:142-144 */
 const PORT_STROKE_THICKNESS = 1.5;
-
-/** `SName.port` -- the last element of `EntityImagePort#getStyleQuery`
- *  (`root, element, <diagram>, port`).
- *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImagePort.java:70-73 */
-const PORT_SNAME = 'port';
 
 /** Everything `EntityImagePort#drawU` reads, resolved. `radius` is
  *  `EntityPosition.RADIUS` times the diagram scale (the port pre-scales its
@@ -132,24 +128,21 @@ export function entityPortDisplay(leaf: Pick<ClassifierGeo, 'rows' | 'id'>): str
  *  `port` style's font. `buildTextBlock` is this port's `Display.create`
  *  substitute (`EntityImageDescriptionTextBlock.ts`).
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/AbstractEntityImageBorder.java:78-82 */
-export function entityPortDesc(leaf: Pick<ClassifierGeo, 'rows' | 'id'>, theme: Theme): TextBlock {
-  return buildTextBlock(entityPortDisplay(leaf), textFont(theme, PORT_SNAME), HorizontalAlignment.CENTER);
+export function entityPortDesc(leaf: Pick<ClassifierGeo, 'rows' | 'id' | 'portStyle'>, theme: Theme): TextBlock {
+  return buildTextBlock(entityPortDisplay(leaf), portFont(leaf, theme), HorizontalAlignment.CENTER);
 }
 
-/** `EntityImagePort.java:122-134`: the entity's own BACK colour (`#color`,
- *  `ColorParser.simpleColor(BACK)`) over the style's `BackGroundColor`; the
- *  LINE colour is the style's `LineColor` (the entity-level `##line` colour
- *  has no extraction in this port yet -- see the T2a report). */
+/** `EntityImagePort.java:122-134`: the entity's own BACK and LINE colours over the style's `BackGroundColor` and
+ *  `LineColor`. */
 function portColors(leaf: ClassifierGeo, theme: Theme): { backcolor: Paint; borderColor: Paint } {
   const back = resolveBareOrBackColor(leaf.color);
-  const parsed = back === undefined ? undefined : parseColor(back);
-  const backcolor =
-    parsed === undefined
-      ? resolveElementPaint(theme, PORT_SNAME, 'background')
-      : typeof parsed === 'string'
-        ? resolveColorToSvgHex(parsed)
-        : parsed;
-  return { backcolor, borderColor: resolveElementPaint(theme, PORT_SNAME, 'border') };
+  const { line } = parseDeclarationColors(leaf.color);
+  const styled = (pname: 'BackGroundColor' | 'LineColor', role: 'background' | 'border'): Paint =>
+    styledPaint(leaf.portStyle, pname, resolveElementPaint(theme, PORT_SNAME, role));
+  return {
+    backcolor: back === undefined ? styled('BackGroundColor', 'background') : resolvedPaint(back),
+    borderColor: line === undefined ? styled('LineColor', 'border') : resolvedPaint(line),
+  };
 }
 
 /** Build the image for one laid-out port leaf. `scaleK` is 1 at layout time

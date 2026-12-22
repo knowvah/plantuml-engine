@@ -1,0 +1,16 @@
+@startuml
+<style>
+arrow {
+ LineColor blue
+ HeadColor red
+}
+</style>
+class A
+class B
+A --> B
+A --|> C
+A *-- D
+A o-- E
+A -[#green]-> F
+A --+ G
+@enduml

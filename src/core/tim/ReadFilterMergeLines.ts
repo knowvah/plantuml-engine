@@ -12,6 +12,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc2/ReadFilterMergeLines.java
  */
 
+import { nextUncommentedLine } from './ReadFilterQuoteComment.js';
 import { isEndDirective, isStartDirective } from './StartUtils.js';
 import { StringLocated } from './StringLocated.js';
 
@@ -52,42 +53,10 @@ function mergeEndBackslash(current: StringLocated, next: StringLocated): StringL
 }
 
 /**
- * Comment lines consumed while looking ahead for a continuation are dropped
- * entirely, and an inline comment is stripped from the line that is finally
- * merged in -- upstream reads the lookahead through a SEPARATE
- * `ReadFilterQuoteComment`-wrapped cursor over the same source
- * (`ReadFilterMergeLines.java:70-78`), so those comment lines never resurface
- * as output either.
- * @see ~/git/plantuml/.../preproc2/ReadFilterQuoteComment.java#readLine
- */
-function nextUncommentedLine(
-  lines: readonly StringLocated[],
-  from: number,
-): { line: StringLocated; index: number } | undefined {
-  let longComment = false;
-  for (let i = from; i < lines.length; i++) {
-    const trim = lines[i]!.getString().replace(/\t/gu, ' ').trim();
-    if (longComment) {
-      if (trim.endsWith("'/")) longComment = false;
-      continue;
-    }
-    if (trim.startsWith("'")) continue;
-    if (trim.startsWith("/'")) {
-      if (trim.endsWith("'/")) continue;
-      if (!trim.includes("'/")) {
-        longComment = true;
-        continue;
-      }
-    }
-    return { line: lines[i]!.removeInnerComment(), index: i + 1 };
-  }
-  return undefined;
-}
-
-/**
- * Merge every trailing-`\` line with the line(s) that follow it. The merged
- * line keeps the FIRST line's location (`mergeEndBackslash` above), so error
- * diagrams still cite the line a user would expect.
+ * Merge every trailing-`\` line with the line(s) that follow it. The lookahead reads through a SEPARATE
+ * `ReadFilterQuoteComment`-wrapped cursor over the same source (`ReadFilterMergeLines.java:70-78`), so the comment
+ * lines it drops never resurface as output. The merged line keeps the FIRST line's location (`mergeEndBackslash`
+ * above), so error diagrams still cite the line a user would expect.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/preproc2/ReadFilterMergeLines.java#applyFilter
  */

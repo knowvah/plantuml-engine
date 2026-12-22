@@ -1,0 +1,16 @@
+@startuml
+<style>
+.big { FontSize 22
+ FontName Courier }
+</style>
+class A <<big>> {
+ |= h |= k |
+ | 1 | 2 |
+ --
+ |_ root
+ |_ leaf
+ --
+ * bullet
+ + plus
+}
+@enduml

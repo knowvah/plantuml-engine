@@ -1,0 +1,22 @@
+{
+  "colors": {
+    "elements": {
+      "*": { "fontFamily": "Courier" },
+      "component": { "background": "#D1C4E9", "border": "#311B92", "lineThickness": 2 },
+      "rectangle": { "background": "#C8E6C9", "stereotypeFont": "#B71C1C", "backgroundColorByStereo": { "foo": "#FFAB91" } },
+      "group.rectangle": { "background": "#ECEFF1" },
+      "actor": { "border": "#C2185B" },
+      "usecase": { "font": "#0D47A1", "fontStyle": { "bold": true, "italic": false } },
+      "class": { "background": "#FFF9C4", "border": "#F57F17", "headerBackground": "#FFF176" },
+      "object": { "background": "#B2EBF2" },
+      "package": { "border": "#5D4037", "lineStyle": { "dashVisible": 5, "dashSpace": 2 } },
+      "state": { "background": "#F8BBD0", "roundCorner": 4 },
+      "participant": { "background": "#DCEDC8", "border": "#558B2F", "shadowing": 3 },
+      "note": { "background": "#FFECB3", "font": "#E65100" },
+      "activity": { "background": "#BBDEFB", "fontSize": 13 },
+      "diamond": { "background": "#D7CCC8" },
+      "composite.partition": { "background": "#F5F5F5" },
+      "title": { "font": "#4E342E" }
+    }
+  }
+}

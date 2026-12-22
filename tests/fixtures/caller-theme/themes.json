@@ -1,0 +1,61 @@
+{
+  "sketchy": { "theme": "sketchy", "jarTheme": "sketchy" },
+  "dark": { "theme": "dark", "config": ["skinparam mode dark"] },
+  "monochrome": { "theme": "monochrome", "config": ["skinparam monochrome true"] },
+  "cerulean": { "theme": "cerulean", "jarTheme": "cerulean" },
+  "partial": {
+    "theme": {
+      "fontSize": 16,
+      "colors": {
+        "text": "#0000AA",
+        "border": "#AA0000",
+        "arrow": "#00AA00",
+        "background": "#FFFFEE",
+        "noteBackground": "#EEFFFF",
+        "elements": {
+          "component": { "background": "#FFCCFF" },
+          "participant": { "background": "#CCFFFF", "fontSize": 18 },
+          "node": { "background": "#FFEECC" }
+        },
+        "graph": {
+          "classBackground": "#DDFFDD",
+          "stateRoundCorner": 6
+        }
+      }
+    },
+    "config": [
+      "<style>",
+      "root {",
+      "FontColor #0000AA",
+      "LineColor #AA0000",
+      "}",
+      "</style>",
+      "skinparam defaultFontSize 16",
+      "skinparam backgroundColor #FFFFEE",
+      "skinparam noteBackgroundColor #EEFFFF",
+      "skinparam classBackgroundColor #DDFFDD",
+      "<style>",
+      "arrow {",
+      "LineColor #00AA00",
+      "}",
+      "stateDiagram {",
+      "state {",
+      "RoundCorner 6",
+      "}",
+      "}",
+      "</style>",
+      "<style>",
+      "component {",
+      "BackGroundColor #FFCCFF",
+      "}",
+      "participant {",
+      "BackGroundColor #CCFFFF",
+      "FontSize 18",
+      "}",
+      "node {",
+      "BackGroundColor #FFEECC",
+      "}",
+      "</style>"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+@startuml
+allowmixing
+<style>
+circle { LineColor red; BackGroundColor yellow; FontColor blue; FontSize 11 }
+stereotype { FontColor green }
+</style>
+class K
+circle Ci <<s>>
+() Lol
+circle Plain
+K --> Ci
+@enduml

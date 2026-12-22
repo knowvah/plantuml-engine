@@ -1,0 +1,12 @@
+@startuml
+actor Bob
+package "grp" {
+  component Comp <<svc>>
+  database Db
+}
+usecase Uc
+Bob --> Comp : calls
+Comp --> Uc
+Comp --> Db
+note right of Comp : a note
+@enduml

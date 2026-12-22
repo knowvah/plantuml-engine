@@ -15,6 +15,7 @@ import type { RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { applyColorMapperToFragment, colorMapperOf } from '../../core/klimt/color/fragment-color-mapper.js';
+import type { DrawnCanvas } from './class-group-extent.js';
 import { buildClassShadowFilterDef } from './class-shadow.js';
 import { scaleShadowFilterDefs } from '../../core/svg-defs-scale.js';
 
@@ -39,6 +40,8 @@ export interface ClassDocumentBody {
   readonly body: string;
   readonly width: number;
   readonly height: number;
+  /** What each shape drawn past the ink walk's answer needs (`SvgGraphics#ensureVisible`). */
+  readonly canvases?: readonly DrawnCanvas[];
   /** The body's own defs, appended after the document's. */
   readonly extraDefs: string;
 }
@@ -55,6 +58,22 @@ function pathHoverDef(theme: ScaledTheme, colorMapper: ClassDocument['colorMappe
   const resolvedHoverHex = resolveColorToSvgHex(theme.colors.graph.pathHoverColor);
   const hoverHex = colorMapper !== undefined ? colorMapper(resolvedHoverHex) : resolvedHoverHex;
   return `<style type="text/css"><![CDATA[path:hover { stroke: ${hoverHex} !important;}]]></style>`;
+}
+
+/** The `deltaShadow` a leaf is drawn with. */
+function leafShadowing(leaf: ClassGeometry['leaves'][number], theme: Theme): number {
+  if (isNoteGeo(leaf)) return resolveElementShadowing(theme, 'note');
+  return leaf.folderTab?.looks?.shadowing ?? leaf.shadowing ?? 0;
+}
+
+/** One shared shadow filter def per diagram (`class-shadow.ts
+ *  #buildClassShadowFilterDef`), written when any shape casts a shadow. */
+function hasAnyShadow(geo: ClassGeometry, theme: Theme): boolean {
+  if ((theme.shadowing ?? 0) > 0) return true;
+  // The ELK drawing keeps its leaves apart (`class-elk-layout.ts`).
+  const leaves = [...geo.leaves, ...(geo.elk?.leafGeos.values() ?? [])];
+  if (leaves.some((leaf) => leafShadowing(leaf, theme) > 0)) return true;
+  return geo.namespaces.some((n) => (n.looks?.shadowing ?? 0) > 0);
 }
 
 /**
@@ -83,17 +102,8 @@ export function beginClassDocument(geo: ClassGeometry, rawTheme: Theme): ClassDo
   const colorMapper = colorMapperOf(theme);
   const resolvedBackground = resolveColorToSvgHex(theme.colors.background);
   const canonicalBackground = colorMapper !== undefined ? colorMapper(resolvedBackground) : resolvedBackground;
-  // mission skin-file-loading (deferred D3 item): ONE shared shadow filter
-  // def per diagram, gated on the SAME `theme.shadowing > 0` diagram-level
-  // check `class-shadow.ts#buildClassShadowFilterDef`'s own doc comment
-  // establishes (mirrors `state/renderer.ts`'s identical Batch-2 gate) --
-  // byte-identical (empty extraDefs) for every pre-mission/shadow-off
-  // fixture.
-  const anyShadow =
-    (theme.shadowing ?? 0) > 0 ||
-    geo.leaves.some((c) => (isNoteGeo(c) ? resolveElementShadowing(theme, 'note') : (c.shadowing ?? 0)) > 0);
   // `SvgGraphics#addFilter` writes `format(2)` and `format(4)` (`SvgGraphics.java:1081,1084`), scaled by the document.
-  const shadowDef = anyShadow ? scaleShadowFilterDefs(buildClassShadowFilterDef(), theme.scaleK) : '';
+  const shadowDef = hasAnyShadow(geo, theme) ? scaleShadowFilterDefs(buildClassShadowFilterDef(), theme.scaleK) : '';
   // G2 N4/N48: full-canvas background rect, ONLY for a non-default
   // (non-black, non-white, non-transparent) background -- see
   // `renderClass`'s own doc comment for the jar-verified exclusion list and
@@ -125,6 +135,15 @@ export function beginClassDocument(geo: ClassGeometry, rawTheme: Theme): ClassDo
   };
 }
 
+/** The canvases as the fragment's drawn fold, which chrome and the document's margin move with the body. */
+function drawnFold(canvases: readonly DrawnCanvas[]): Pick<RenderFragment, 'drawnMaxX' | 'drawnMaxY'> {
+  if (canvases.length === 0) return {};
+  return {
+    drawnMaxX: Math.max(...canvases.map((c) => c.width)),
+    drawnMaxY: Math.max(...canvases.map((c) => c.height)),
+  };
+}
+
 /**
  * The fragment `renderClass` returns, from the document and its drawn body.
  */
@@ -146,6 +165,7 @@ export function finishClassDocument(
     body: applyColorMapperToFragment(drawn.body, doc.colorMapper),
     width: drawn.width,
     height: drawn.height,
+    ...drawnFold(drawn.canvases ?? []),
     // The root's `width`/`height` are `format(maxX)` (`SvgGraphics.java:808-811`), scaled, where the viewBox truncates.
     ...(theme.scaleK === 1 ? {} : { scaledCanvas: true as const }),
     background: doc.canonicalBackground,

@@ -12,6 +12,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/proxy/core/RecursiveGraphLayoutEngine.java
  */
 import type { StyleBuilder } from '../style/StyleBuilder.js';
+import type { Theme } from '../theme.js';
 import type { ElkLayoutRunner } from './proxy/core/RecursiveGraphLayoutEngine.js';
 import type { ElkGraphUtil } from './proxy/graph/util/ElkGraphUtil.js';
 
@@ -48,6 +49,8 @@ export interface LayoutServices {
    * then the right one: read `styleBuilder`) or the `<style>` does not parse.
    */
   readonly styleBuilderAt?: ((position: number) => StyleBuilder | undefined) | undefined;
+  /** The theme of each page after the first (`later-pages.ts`); a page without one reads the first page's. */
+  readonly laterPageThemes?: readonly Theme[] | undefined;
 }
 
 /** A backend could not lay a graph out: ELK failed, or the graph is not one it built. */

@@ -14,7 +14,6 @@ import { describe, it, expect } from 'vitest';
 import { renderDescription, unwrapKlimtSvg } from '../../../src/diagrams/description/renderer.js';
 import type { DescriptionGeometry, DescriptionNodeGeo } from '../../../src/diagrams/description/layout.js';
 import type { DescriptiveLink, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
-import { withCallerTheme } from '../../../src/core/style-caller-theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 import { defaultTheme, darkTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import { ActorStyle } from '../../../src/core/skin/ActorStyle.js';
@@ -1157,17 +1156,6 @@ describe('renderDescription — edges', () => {
     const labelText = svg.match(/<text[^>]*>«include»<\/text>/)?.[0];
     expect(labelText).toContain('fill="#000"');
     expect(defaultTheme.colors.graph.edgeLabel).not.toBe('#000000');
-  });
-
-  // A caller theme's `arrowFontColor` reaches the label of a link with no stored arrow style
-  // (`description-caller-links.ts`), as `labelFont` is one `FontConfiguration` carrying font and colour
-  // (`svek/GraphvizImageBuilder.java:244-246`). The klimt pipeline shortens `#0000FF`.
-  it('a caller arrowFontColor colours the edge label text', () => {
-    const caller = { colors: { graph: { arrowFontColor: '#0000FF' } } };
-    const theme = withCallerTheme(deepMergeTheme(defaultTheme, caller), 'caller');
-    const svg = renderLaidOut(twoNodeGeo({ label: 'lab' }), theme);
-    const labelText = svg.match(/<text[^>]*>lab<\/text>/)?.[0];
-    expect(labelText).toContain('fill="#00F"');
   });
 
   // D3 pin: with no arrowFontColor override the label stays at the jar's

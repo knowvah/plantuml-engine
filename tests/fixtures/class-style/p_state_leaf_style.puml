@@ -1,0 +1,13 @@
+@startuml
+allowmixing
+<style>
+stateDiagram { state { BackGroundColor pink; LineColor red; RoundCorner 5; FontSize 18
+ LineThickness 2 } }
+classDiagram { state { BackGroundColor yellow; LineColor blue } }
+</style>
+class K
+state S
+state T #lightgreen
+state R <<sdlreceive>>
+K --> S
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+<style>
+.t {
+ BackGroundColor pink
+ LineColor blue
+ FontColor green
+ LineThickness 3
+ Shadowing 5
+ RoundCorner 20
+}
+</style>
+package p <<t>> #lightblue;line:red;line.dashed;text:orange {
+ class A
+}
+rectangle r <<t>> #line:purple;line.bold {
+ class B
+}
+package q <<t>> #yellow {
+}
+@enduml

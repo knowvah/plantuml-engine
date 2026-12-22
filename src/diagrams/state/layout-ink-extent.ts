@@ -88,6 +88,7 @@
  * @see plans/g4-state-svg/ledger.md (S1, mechanism 4; S4, mechanism 7)
  * @see class/layout-ink-extent.ts (the class-engine precedent this mirrors)
  */
+import { isSdlReceive } from './sdl-receive.js';
 import type { StateNodeGeo } from './state-geo-types.js';
 import { flatLinesInk, type FlatSvekLines } from './state-svek-lines.js';
 import { RADIUS } from '../../core/abel/EntityPosition.js';
@@ -121,8 +122,8 @@ const HACK_X_FOR_POLYGON = 10;
  *  doc comment for the jar-verified asymmetric-per-axis mechanism.
  *
  *  mission skin-file-loading Batch 2 (D3's rendering half): `shadow` (the
- *  node's own resolved `theme.shadowing`, `StateNodeGeo.shadowing`'s own
- *  doc comment; `0` for every pre-Batch-2 fixture) folds jar's real
+ *  node's own style's, `StateNodeGeo.shadowing`'s doc comment;
+ *  `theme.shadowing` only for a hand-built record) folds jar's real
  *  `LimitFinder#drawRectangle` shadow term (`addPoint(x-1,y-1);
  *  addPoint(x+w-1+2*shadow, y+h-1+2*shadow)`, `~/git/plantuml/.../klimt/
  *  drawing/LimitFinder.java:184-188`) into this rule's own max corner via
@@ -159,34 +160,30 @@ function addStateBoxInk(box: InkBox, node: StateNodeGeo, hasDivider: boolean): v
   }
 }
 
-/** Does this leaf box's renderer actually draw the horizontal divider line
- *  whose ink {@link addStateBoxInk}'s uninset max-X models? Mirrors
- *  `renderer-box.ts#renderNormal`'s OWN two early-return branches exactly —
- *  `headerLines === undefined` (unmeasured fallback: box + centred text) and
- *  `emptyDescription === true` (`renderEmptyDescription`: box + header only)
- *  both return before the `line(...)` call. Keeping the predicate identical
- *  to the renderer's is the point: sizer and renderer must agree on which
- *  shapes exist. */
+/** Whether the leaf's image draws the divider line whose ink {@link addStateBoxInk}'s uninset max-X models:
+ *  `EntityImageState` alone does. `renderer-box.ts#renderNormal` returns before its `line(...)` for an unmeasured box and
+ *  an empty description, and `EntityImageState2`'s frame has none (`USymbolFrame.java:68-96`). */
 function rendersDivider(node: StateNodeGeo): boolean {
+  if (isSdlReceive(node)) return false;
   return node.headerLines !== undefined && node.emptyDescription !== true;
 }
 
 /** `fork`/`join`/`syncBar` bar — `LimitFinder#drawRectangle`'s real rule, no divider-line/UEmpty ink. */
-function addBarInk(box: InkBox, x: number, y: number, w: number, h: number): void {
+function addBarInk(box: InkBox, x: number, y: number, w: number, h: number, shadow = 0): void {
   addPoint(box, x - 1, y - 1);
-  addPoint(box, x + w - 1, y + h - 1);
+  addPoint(box, x + w - 1 + 2 * shadow, y + h - 1 + 2 * shadow);
 }
 
 /** `initial`/`final`/`history`/`deepHistory` ellipse (`cx,cy,r,r` render
  *  call shape) — `LimitFinder#drawEllipse`'s real rule (NO `-1` on the min
  *  corner). */
-function addEllipseInk(box: InkBox, cx: number, cy: number, r: number): void {
+function addEllipseInk(box: InkBox, cx: number, cy: number, r: number, shadow = 0): void {
   const x = cx - r;
   const y = cy - r;
   const w = 2 * r;
   const h = 2 * r;
   addPoint(box, x, y);
-  addPoint(box, x + w - 1, y + h - 1);
+  addPoint(box, x + w - 1 + 2 * shadow, y + h - 1 + 2 * shadow);
 }
 
 /**
@@ -357,14 +354,14 @@ function addNodeInk(box: InkBox, node: StateNodeGeo): void {
     case 'history':
     case 'deepHistory': {
       const r = node.width / 2;
-      addEllipseInk(box, node.x + r, node.y + r, r);
+      addEllipseInk(box, node.x + r, node.y + r, r, node.shadowing);
       return;
     }
     case 'fork':
     case 'join':
     case 'syncBar':
     case 'transitionLabel': // snl T4: its `URectangle` (`EntityImageTransitionLabel.java:120-121`), text inside
-      addBarInk(box, node.x, node.y, node.width, node.height);
+      addBarInk(box, node.x, node.y, node.width, node.height, node.shadowing);
       return;
     case 'choice': {
       const size = node.width / 2;

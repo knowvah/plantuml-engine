@@ -23,12 +23,13 @@ import { Fore } from '../../core/klimt/Fore.js';
 import { Back } from '../../core/klimt/Back.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
-import { CLASS_QUALIFIED_BUCKET } from '../../core/style-element-scope.js';
-import { elementGradient } from '../../core/theme-element-resolve.js';
 import { buildDotPathFromSplinePoints } from '../../core/svek/svek-edge-geometry.js';
 import { extractFlatContent } from '../../core/klimt/document-shell.js';
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
-import { resolveArrowLabelFont, resolveCardinalityFont } from '../../core/arrow-label-font.js';
+import type { ArrowLabelFont } from '../../core/arrow-label-font.js';
+import { linkLooks } from './class-link-looks.js';
+import { arrowLabelTextAttrs } from './renderer-edge-label.js';
+import { legacyQualifierLook, type QualifierLook } from './class-link-legacy.js';
 import { KAL_STROKE_THICKNESS } from './class-kal.js';
 
 /**
@@ -176,9 +177,8 @@ function ascentDescent(fontSize: number): { ascent: number; descent: number } {
  * (`class-edge-constraint.ts#attachConstraints`'s own doc comment records
  * the observed "both ends stamped" behaviour) — `stroke="#000"` (`HColors
  * .BLACK`, NOT the edge's own resolved `strokeColor`) and the text
- * `FontConfiguration.create(skinParam, FontParam.ARROW, null)` (the SAME
- * arrow font {@link resolveArrowLabelFont} already resolves for the main
- * label) with a plain `fill="#000"`, jar-verified against `gujigi-63-
+ * `FontConfiguration.create(skinParam, FontParam.ARROW, null)`
+ * (`class-link-looks.ts#constraintFont`), jar-verified against `gujigi-63-
  * roki030`'s four constrained links.
  *
  * `measurer` is `undefined` only for a hand-built `ClassGeometry` test
@@ -198,18 +198,11 @@ export function renderEdgeConstraint(geo: EdgeGeo, theme: ScaledTheme, measurer:
     }),
   ];
   if (measurer === undefined) return parts.join('');
-  // cdd-B8FU: `resolveArrowLabelFont` (`core/arrow-label-font.ts`) is
-  // SHARED with description/state -- its own `size` tier is independent of
-  // `theme.fontSize` (which `scaleClassTheme` scales), so it stays
-  // unscaled regardless of `ScaledTheme`; scaled HERE, in class-only code,
-  // before it feeds the render-time measurer (this function measures text
-  // at RENDER time, unlike a layout-time `row.width`, so an unscaled font
-  // size here would measure inconsistently with `c.line`'s already-scaled
-  // positions).
-  const rawFont = resolveArrowLabelFont(theme);
+  // In the layout's units: scaled here, before it feeds the render-time measurer, as `c.line` already is.
+  const rawFont = c.font ?? { ...linkLooks(geo, theme).label, color: '#000' };
   const font = { ...rawFont, size: rawFont.size * theme.scaleK };
   const { lines } = splitDisplayLines(c.text);
-  const widths = lines.map((l) => measurer.measure(l, { family: font.family, size: font.size }).width);
+  const widths = lines.map((l) => measurer.measure(l, font).width);
   const blockWidth = Math.max(0, ...widths);
   const cx = (c.line.x1 + c.line.x2) / 2;
   const cy = (c.line.y1 + c.line.y2) / 2;
@@ -219,12 +212,11 @@ export function renderEdgeConstraint(geo: EdgeGeo, theme: ScaledTheme, measurer:
     const w = widths[i] ?? 0;
     const baseline = top + i * font.size + ascent;
     const left = cx - blockWidth / 2 + (blockWidth - w) / 2;
-    const placed = placeDriverRun(left, ln, (t) => measurer.measure(t, { family: font.family, size: font.size }).width);
+    const placed = placeDriverRun(left, ln, (t) => measurer.measure(t, font).width);
     parts.push(
       text(placed.x, baseline, placed.text, {
-        fill: '#000',
-        fontSize: font.size,
-        fontFamily: font.family,
+        fill: font.color,
+        ...arrowLabelTextAttrs(rawFont, theme.scaleK),
         lengthAdjust: 'spacing',
         textLength: placed.textLength,
       }),
@@ -248,37 +240,27 @@ export function renderEdgeConstraint(geo: EdgeGeo, theme: ScaledTheme, measurer:
  * every other T6 field's optional-with-fallback contract, e.g.
  * `NoteGeo.lineAtoms`).
  *
- * T11 (cdd3, Q-5): font size/family/weight/style/colour all now come from
- * {@link resolveCardinalityFont} (`GraphvizImageBuilder.java:236-237`'s
- * `cardinalityFont`) instead of the hardcoded `CARDINALITY_FONT_SIZE`/
- * `theme.fontFamily` pair -- `font-weight`/`font-style` mirror
- * `renderer-edge.ts#arrowLabelTextAttrs`'s own `'700'`/`'italic'`
- * conversion (the raw numeric weight jar's deterministic-text SVG emits).
+ * `cardinalityFont` is the link's own, in the layout's units (`class-link-looks.ts`,
+ * `GraphvizImageBuilder.java:261-275`), drawn with `renderer-edge-label.ts#arrowLabelTextAttrs`.
  * jar-verified `camuna-58-veca254`/`nafiki-56-jixu680`.
  */
-export function renderEdgeCardinalityLabels(geo: EdgeGeo, theme: ScaledTheme, measurer?: StringMeasurer): string[] {
+export function renderEdgeCardinalityLabels(
+  geo: EdgeGeo,
+  cardinalityFont: ArrowLabelFont,
+  theme: ScaledTheme,
+  measurer?: StringMeasurer,
+): string[] {
   const parts: string[] = [];
-  const cardinalityFont = resolveCardinalityFont(theme);
-  const font = {
-    fill: cardinalityFont.color,
-    fontSize: cardinalityFont.size * theme.scaleK,
-    fontFamily: cardinalityFont.family,
-    ...(cardinalityFont.weight === 'bold' ? { fontWeight: '700' as const } : {}),
-    ...(cardinalityFont.style === 'italic' ? { fontStyle: 'italic' as const } : {}),
-  };
+  const { color, ...own } = cardinalityFont;
+  const spec = { ...own, size: own.size * theme.scaleK };
   // isw-T2-cls F2e: `DriverTextSvg.java:113-126` on each label run -- a
   // leading space shifts x, textLength is the trimmed width.
-  const spec = {
-    family: font.fontFamily,
-    size: font.fontSize,
-    ...(cardinalityFont.weight === 'bold' ? { weight: 'bold' as const } : {}),
-    ...(cardinalityFont.style === 'italic' ? { style: 'italic' as const } : {}),
-  };
   const drawRun = (l: { x: number; y: number; text: string; width: number }): string => {
     const placed =
       measurer === undefined ? undefined : placeDriverRun(l.x, l.text, (t) => measurer.measure(t, spec).width);
     return text(placed?.x ?? l.x, l.y, placed?.text ?? l.text, {
-      ...font,
+      fill: color,
+      ...arrowLabelTextAttrs(cardinalityFont, theme.scaleK),
       lengthAdjust: 'spacing',
       textLength: placed?.textLength ?? l.width,
     });
@@ -319,27 +301,22 @@ export function renderEdgeCardinalityLabels(geo: EdgeGeo, theme: ScaledTheme, me
  * group, immediately before `ug.closeGroup()` — so this is the last thing
  * `renderEdge` pushes.
  *
- * The three paints fall back to the class box's own resolved values, which
- * is what the Style system's inheritance produces with no `qualified {}`
- * block (`baneru-00-kuro607`: `#F1F1F1` / `#181818` / `#000`); the cascade
- * fields are set only when a `<style>` actually declares them
- * (`camuna-58-veca254`: `#008000` / `#FFFFF0`).
+ * The paints and the font are the box's own merged style (`Kal.java:93-99,136-137`), read at layout.
  */
 export function renderEdgeKalBoxes(geo: EdgeGeo, theme: ScaledTheme): string {
   const k = geo.kalBox;
   if (k === undefined) return '';
-  const { fill, stroke, fontColor } = kalInk(theme);
   const parts: string[] = [];
   for (const box of [k.start, k.end]) {
     if (box === undefined) continue;
+    const { fill, stroke, font } = box.look ?? unscaledLegacyLook(theme);
     parts.push(
       rect(box.x, box.y, box.width, box.height, { fill, stroke, strokeWidth: KAL_STROKE_THICKNESS * theme.scaleK }),
     );
     parts.push(
       text(box.textX, box.textY, box.text, {
-        fill: fontColor,
-        fontSize: theme.fontSize,
-        fontFamily: theme.fontFamily,
+        fill: font.color,
+        ...arrowLabelTextAttrs(font, theme.scaleK),
         lengthAdjust: 'spacing',
         textLength: box.textWidth,
       }),
@@ -348,38 +325,9 @@ export function renderEdgeKalBoxes(geo: EdgeGeo, theme: ScaledTheme): string {
   return parts.join('');
 }
 
-/**
- * `Kal.java:93-99,138-139`: the three colours of one merged `class.qualified` style.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Kal.java:93-99
- */
-function kalInk(theme: ScaledTheme): { fill: Paint; stroke: Paint; fontColor: string } {
-  const g = theme.colors.graph;
-  return {
-    fill: kalFill(theme),
-    stroke: kalStroke(theme),
-    fontColor: g.classCascadeQualifiedFontColor ?? g.classCascadeFontColor ?? '#000000',
-  };
-}
-
-function kalFill(theme: ScaledTheme): Paint {
-  const g = theme.colors.graph;
-  return (
-    elementGradient(theme, CLASS_QUALIFIED_BUCKET, 'background') ??
-    g.classCascadeQualifiedBackground ??
-    g.classCascadeBackground ??
-    g.classBackground
-  );
-}
-
-function kalStroke(theme: ScaledTheme): Paint {
-  const g = theme.colors.graph;
-  return (
-    elementGradient(theme, CLASS_QUALIFIED_BUCKET, 'border') ??
-    g.classCascadeQualifiedBorder ??
-    g.classCascadeBorder ??
-    g.classBorder ??
-    theme.colors.border
-  );
+/** A hand-built box's look, in the layout's units: the scaled theme's font size is already multiplied. */
+function unscaledLegacyLook(theme: ScaledTheme): QualifierLook {
+  return legacyQualifierLook({ ...theme, fontSize: theme.fontSize / theme.scaleK });
 }
 
 /** {@link renderEdgeDotPath}'s stroke inputs: the colour and the

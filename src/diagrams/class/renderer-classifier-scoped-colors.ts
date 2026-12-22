@@ -13,7 +13,6 @@ import { isTransparentColor } from '../../core/paint.js';
 import type { Paint } from '../../core/paint.js';
 import { PAINT_NONE } from '../../core/svg.js';
 import { defaultTheme } from '../../core/theme.js';
-import { OBJECT_SKIN_DEFAULT_BUCKET } from '../../core/object-skin-default.js';
 
 /**
  * dss T3b: the terminal fill of an `object`/`map`/`json` box. Their signature is `{root, element, objectDiagram,
@@ -30,7 +29,7 @@ export function objectDefaultBackground(theme: Theme): Paint {
   const classOnly =
     theme.colors.graph.classBackgroundExplicit === true || theme.colors.elements?.['class']?.background !== undefined;
   if (!classOnly) return theme.colors.graph.classBackground;
-  return theme.colors.elements?.[OBJECT_SKIN_DEFAULT_BUCKET]?.background ?? defaultTheme.colors.graph.classBackground;
+  return defaultTheme.colors.graph.classBackground;
 }
 
 /** The class box's own bucket (`EntityImageClass.java:162-163`, `{root,element,classDiagram,class_}`). */

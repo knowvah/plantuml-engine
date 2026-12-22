@@ -1,0 +1,10 @@
+@startuml
+<style>
+arrow {
+ MaximumWidth 60
+}
+</style>
+class A
+class B
+A --> B : a rather long label that wraps
+@enduml

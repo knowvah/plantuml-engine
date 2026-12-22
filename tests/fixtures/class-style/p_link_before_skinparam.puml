@@ -1,0 +1,7 @@
+@startuml
+A --> B : one
+skinparam arrowColor green
+skinparam arrowFontSize 20
+B --> C : two
+class D implements A
+@enduml

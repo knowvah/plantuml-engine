@@ -1,0 +1,12 @@
+@startuml
+skinparam shadowing true
+state S1
+json J {
+ "a": "b"
+}
+map M {
+ a => b
+}
+state e <<end>>
+S1 --> e
+@enduml

@@ -53,6 +53,8 @@ import { isFetchOk } from './security/fetch-gate.js';
 import { withIncludeTimeout } from './include-resolver-timeout.js';
 import { walkIncludes, type WalkSources } from './include-prefetch-walk.js';
 import { networkUrlOf } from './include-targets.js';
+import type { RenderOptions } from './render-options.js';
+import { configLinesOf } from './theme-config.js';
 import {
   CspIncludeError,
   CorsIncludeError,
@@ -315,7 +317,12 @@ export interface IncludeWarmupOptions {
  */
 export async function prepareIncludeStore(source: string, options?: IncludeWarmupOptions): Promise<IncludeStore> {
   const profile = options?.securityProfile ?? DEFAULT_SECURITY_PROFILE;
-  return startPrefetchWalk(source, {
+  // A render's caller theme may be `!theme <name>` (#312): its target is walked as if written at the top of the source.
+  // `IncludeWarmupOptions` is published without `theme`, so a caller passes the `RenderOptions` that holds it.
+  const { theme } = (options ?? {}) as Pick<RenderOptions, 'theme'>;
+  const config = configLinesOf(theme);
+  const walked = config.length === 0 ? source : [...config, source].join('\n');
+  return startPrefetchWalk(walked, {
     base: options?.includeStore,
     fetcher: options?.fetcher ?? ((url: string) => fetchInclude(url, getTimeout(profile))),
     registry: options?.stdlibRegistry,
@@ -323,4 +330,21 @@ export async function prepareIncludeStore(source: string, options?: IncludeWarmu
     profile,
     allowlist: options?.urlAllowlist ?? [],
   });
+}
+
+/** The store of one block's source. */
+export type StoreOf = (source: string) => Promise<IncludeStore>;
+
+/**
+ * {@link prepareIncludeStore} for each block of one source. What the caller's theme names is walked once, when the first
+ * block asks, and is the base of every block's own walk; when it fails, each block fails with it.
+ */
+export function blockIncludeStores(options: RenderOptions | undefined): StoreOf {
+  const { theme, ...own } = options ?? {};
+  if (configLinesOf(theme).length === 0) return (source) => prepareIncludeStore(source, own);
+  let themed: Promise<IncludeStore> | undefined;
+  return async (source) => {
+    themed ??= prepareIncludeStore('', options);
+    return prepareIncludeStore(source, { ...own, includeStore: await themed });
+  };
 }

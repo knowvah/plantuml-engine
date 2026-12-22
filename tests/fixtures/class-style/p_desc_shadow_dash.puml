@@ -1,0 +1,10 @@
+@startuml
+allowmixing
+<style>
+node { Shadowing 4; LineStyle 5-3; LineColor navy }
+</style>
+class K
+node N
+folder F
+K --> N
+@enduml

@@ -132,25 +132,35 @@ export function runInCreationOrder(items: readonly CreationOrdered[]): void {
   for (const item of [...items].sort((a, b) => key(a) - key(b))) item.run();
 }
 
+/** What a `[*]` circle's spec takes from the diagram: its creation tick and its style. */
+type AnchorCtx = Pick<DiagramCtx, 'pseudoCreationIndex' | 'anchorStyles'>;
+
 /** The scope's `[*]` pseudostates as {@link CreationOrdered} items: each pushes its node and hands its
  *  spec to `onSpec` when run. */
 export function pseudoNodeItems(
   scopeId: string,
   transitions: readonly Transition[],
   acc: PassAccumulator,
-  pseudoCreationIndex: ReadonlyMap<string, number>,
+  anchors: AnchorCtx,
   onSpec: (spec: GeoSpec) => void,
 ): CreationOrdered[] {
   const { start, end } = usesPseudo(transitions);
   const { initialId, finalId } = scopedPseudoIds(scopeId);
   const items: CreationOrdered[] = [];
   const item = (id: string, kind: 'start' | 'end', size: number, stateKind: 'initial' | 'final'): CreationOrdered => {
-    const ci = pseudoCreationIndex.get(pseudoTickKey(scopeId, kind));
+    const ci = anchors.pseudoCreationIndex.get(pseudoTickKey(scopeId, kind));
     return {
       ...(ci !== undefined ? { creationIndex: ci } : {}),
       run: () => {
         acc.nodes.push({ id, width: size, height: size, shape: 'circle' });
-        onSpec({ kind: 'state', id, stateKind, display: '', ...(ci !== undefined ? { creationIndex: ci } : {}) });
+        onSpec({
+          kind: 'state',
+          id,
+          stateKind,
+          display: '',
+          ...(ci !== undefined ? { creationIndex: ci } : {}),
+          ...(anchors.anchorStyles === undefined ? {} : { pseudoStyle: anchors.anchorStyles[stateKind] }),
+        });
       },
     };
   };
@@ -163,10 +173,10 @@ export function addLocalPseudoNodes(
   scopeId: string,
   transitions: readonly Transition[],
   acc: PassAccumulator,
-  pseudoCreationIndex: ReadonlyMap<string, number> = new Map(),
+  anchors: AnchorCtx,
 ): GeoSpec[] {
   const specs: GeoSpec[] = [];
-  for (const item of pseudoNodeItems(scopeId, transitions, acc, pseudoCreationIndex, (sp) => specs.push(sp))) {
+  for (const item of pseudoNodeItems(scopeId, transitions, acc, anchors, (sp) => specs.push(sp))) {
     item.run();
   }
   return specs;
@@ -244,7 +254,7 @@ export function pushLocalNodesInCreationOrder(
   acc: PassAccumulator,
   states: readonly State[],
   resolveOne: (s: State) => GeoSpec,
-  scope: { id: string; transitions: readonly Transition[]; pseudoCreationIndex: ReadonlyMap<string, number> },
+  scope: { id: string; transitions: readonly Transition[]; anchors: AnchorCtx },
 ): { memberSpecs: GeoSpec[]; pseudoSpecs: GeoSpec[] } {
   const memberRuns: NodeRun[] = [];
   const memberSpecs = states.map((s) => {
@@ -258,7 +268,7 @@ export function pushLocalNodesInCreationOrder(
     return spec;
   });
   const pseudoAt = acc.nodes.length;
-  const pseudoSpecs = addLocalPseudoNodes(scope.id, scope.transitions, acc, scope.pseudoCreationIndex);
+  const pseudoSpecs = addLocalPseudoNodes(scope.id, scope.transitions, acc, scope.anchors);
   // `addLocalPseudoNodes` pushes exactly ONE node per returned spec, in the
   // same order (see its body directly above) -- so spec `i` owns node
   // `pseudoAt + i`.

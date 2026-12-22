@@ -6,33 +6,18 @@
  */
 
 import type { ClassifierGeo } from './layout.js';
-import {} from './layout.js';
 import type { Theme } from '../../core/theme.js';
 import type { ScaledTheme } from './class-scale-geo.js';
-import {} from '../../core/svg.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import { noGradient, parseColor } from '../../core/paint.js';
+import { noGradient } from '../../core/paint.js';
 import type { Paint } from '../../core/paint.js';
+import { objectPaint } from './class-object-value.js';
 import { isObjectKind } from './object-kind-style.js';
-import {
-  CLASS_BUCKET,
-  classScopedColor,
-  objectDefaultBackground,
-  scopedPaint,
-} from './renderer-classifier-scoped-colors.js';
+import { styledNumber, styledPaint } from './class-image-style.js';
+import { CLASS_BUCKET, classScopedColor, objectDefaultBackground } from './renderer-classifier-scoped-colors.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
 import { cleanStereotypeToken } from '../../core/style-map-element.js';
-import {} from './class-map-sizing.js';
-import {} from './class-badge.js';
-import {} from './class-visibility-icon.js';
-import {} from './renderer-url.js';
-import {} from '../../core/svg.js';
-import {} from '../../core/klimt/shape/UText.js';
-import type {} from './class-member-creole.js';
-import { resolveClassTagCascadeEntry } from '../../core/style-cascade-class.js';
-import {} from './renderer-openiconic.js';
-import {} from './renderer-body-enhanced.js';
-import {} from './class-shadow.js';
+import { legacyTagEntry } from './class-tag-legacy.js';
 // CDD T20 (M1): `Colors.java:95-124`'s `line`/`lineStyle` fields, T18-added
 // to `extractDecorations` but never consumed on the render side (that
 // function's own doc comment named them "named for T19/T20") -- imported
@@ -46,6 +31,8 @@ import { parseDeclarationColors } from './class-declaration-extractors.js';
 // 1, BOLD->thickness 2 no dash; `nonZeroThickness()`'s null-thickness
 // default is exactly `strokeForStyle`'s own no-override path).
 import { strokeForStyle } from '../../core/svek/svek-edge-stroke.js';
+import { ownEntry } from '../../core/own-entry.js';
+import { resolvedPaint } from './class-paint.js';
 
 /** `theme.colors.graph.classCascadeBackground ?? classBackground` -- the
  *  terminal class-family default every kind falls back to when no
@@ -126,7 +113,7 @@ export function resolveElementHeaderFont(theme: Theme, sname: string): string | 
  *  classBackgroundColor<<label>>` entry, resolved through the SAME
  *  `parseColor` + `resolveColorToSvgHex` pair a classifier's own inline
  *  colour takes (so a `#A-B` value is a gradient `Paint`, not a flattened
- *  string). "First match wins" mirrors {@link resolveClassTagCascadeEntry}'s
+ *  string). "First match wins" mirrors {@link legacyTagEntry}'s
  *  own documented simplification for the identical upstream tier.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/FromSkinparamToStyle.java:396-408
  */
@@ -137,10 +124,8 @@ export function resolveClassBackgroundByStereo(
   const byStereo = theme.colors.graph.classBackgroundColorByStereo;
   if (byStereo === undefined || stereotypeLabels === undefined) return undefined;
   for (const label of stereotypeLabels) {
-    const raw = byStereo[cleanStereotypeToken(label)];
-    if (raw === undefined) continue;
-    const parsed = parseColor(raw);
-    return typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
+    const raw = ownEntry(byStereo, cleanStereotypeToken(label));
+    if (raw !== undefined) return resolvedPaint(raw);
   }
   return undefined;
 }
@@ -159,10 +144,8 @@ export function resolveClassBorderByStereo(
   const byStereo = theme.colors.graph.classBorderColorByStereo;
   if (byStereo === undefined || stereotypeLabels === undefined) return undefined;
   for (const label of stereotypeLabels) {
-    const raw = byStereo[cleanStereotypeToken(label)];
-    if (raw === undefined) continue;
-    const parsed = parseColor(raw);
-    return typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
+    const raw = ownEntry(byStereo, cleanStereotypeToken(label));
+    if (raw !== undefined) return resolvedPaint(raw);
   }
   return undefined;
 }
@@ -180,7 +163,7 @@ export function resolveClassFontColorByStereo(
   const byStereo = theme.colors.graph.classFontColorByStereo;
   if (byStereo === undefined || stereotypeLabels === undefined) return undefined;
   for (const label of stereotypeLabels) {
-    const raw = byStereo[cleanStereotypeToken(label)];
+    const raw = ownEntry(byStereo, cleanStereotypeToken(label));
     if (raw !== undefined) return resolveColorToSvgHex(raw);
   }
   return undefined;
@@ -204,7 +187,7 @@ export function resolveClassFontColorByStereo(
  */
 export function classStereotypeBackground(geo: ClassifierGeo, theme: Theme): Paint | undefined {
   return (
-    resolveClassTagCascadeEntry(theme, geo.stereotypeLabels, geo.styleGeneration)?.background ??
+    legacyTagEntry(theme, geo.stereotypeLabels)?.background ??
     resolveClassBackgroundByStereo(theme, geo.stereotypeLabels)
   );
 }
@@ -237,10 +220,7 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
   // straight to `fill=` (jar-verified `taceve-49-mezi408`'s Test1-4).
   // A non-gradient token still goes through `resolveColorToSvgHex`
   const override = resolveBareOrBackColor(geo.color);
-  if (override !== undefined) {
-    const parsed = parseColor(override);
-    return typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
-  }
+  if (override !== undefined) return resolvedPaint(override);
   // G3/O1: `object`/`map`/`json` each carry their OWN StyleQuery
   // upstream (`SName.object`/`map`/`json` under `SName.objectDiagram`),
   // independent of class's `SName.class_` (`EntityImageObject`/`Map`/
@@ -258,14 +238,14 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
   // for FontSize, and is retired. (The GENERIC rewrite -- upstream needs no
   // per-key matcher at all -- remains tracked; see the ledger's M22 row.)
   if (geo.kind === 'object' || geo.kind === 'map' || geo.kind === 'json') {
-    const scoped = geo.objectStyle?.box.background;
-    if (scoped !== undefined) return scopedPaint(scoped);
-    return resolveElementBackground(theme, geo.kind, geo.stereotypeLabels) ?? objectDefaultBackground(theme);
+    const bucket = resolveElementBackground(theme, geo.kind, geo.stereotypeLabels);
+    const flat = { bucket, root: objectDefaultBackground(theme) };
+    return objectPaint(geo.objectStyles?.style, 'BackGroundColor', flat);
   }
   // G2 N37: the `.tagname` sub-selector cascade (`class { .mystyle {
   // BackgroundColor cyan } } }`) wins over the plain ancestor cascade below
   // when the classifier carries a matching stereotype -- see
-  // `style-cascade-class.ts#resolveClassTagCascadeEntry`'s own doc comment.
+  // `class-tag-legacy.ts`.
   // CDD T6FU: `skinparam classBackgroundColor<<stereo>>` -- the SAME
   // stereotype-tagged-style tier as the `.tagname` cascade above
   // (`FromSkinparamToStyle#addStyle`'s `sig.addStereotype(s)` +
@@ -274,6 +254,11 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
   // `<style>` block is the later-registered of the two upstream. See
   // `theme-graph-colors-b.ts#classBackgroundColorByStereo`.
   // dss T3b: then the style engine's merged `class` background, above the flat (order-blind) cascade below.
+  return styledPaint(geo.classStyles?.style, 'BackGroundColor', themeClassBackground(geo, theme));
+}
+
+/** The class background a theme holds: a hand-built geometry's. */
+function themeClassBackground(geo: ClassifierGeo, theme: Theme): Paint {
   const tier = classStereotypeBackground(geo, theme) ?? classScopedColor(theme, CLASS_BUCKET, 'background');
   if (tier !== undefined) return tier;
   // G2 N36: `classCascadeBackground` is a STRICT SUPERSET of what the
@@ -288,7 +273,7 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
  *  the style engine's merged `class` LineColor. */
 function classBorderTier(geo: ClassifierGeo, theme: Theme): Paint | undefined {
   return (
-    resolveClassTagCascadeEntry(theme, geo.stereotypeLabels, geo.styleGeneration)?.border ??
+    legacyTagEntry(theme, geo.stereotypeLabels)?.border ??
     resolveClassBorderByStereo(theme, geo.stereotypeLabels) ??
     classScopedColor(theme, CLASS_BUCKET, 'border')
   );
@@ -316,19 +301,19 @@ export function classBorder(geo: ClassifierGeo, theme: Theme): Paint {
   // `getStyle().value(LineColor)` `if (borderColor == null)`). Gradient-
   // aware, mirroring `classifierFill`'s identical `parseColor` step.
   const inlineLine = parseDeclarationColors(geo.color).line;
-  if (inlineLine !== undefined) {
-    const parsed = parseColor(inlineLine);
-    return typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
-  }
+  if (inlineLine !== undefined) return resolvedPaint(inlineLine);
   // `EntityImageObject.java:149` / `EntityImageMap.java:155`: object/map/json
   // draw `style.value(PName.LineColor)` of their OWN signature, never the
   // class cascade below.
   if (isObjectKind(geo.kind)) {
     // dss T3b: no class tier below a kind with no `classDiagram`/`class_` in its signature; the skin default is the
     // root `LineColor` (`theme.colors.border`), which `root`/`element` declarations reach.
-    const kindBorder = geo.objectStyle?.box.border ?? theme.colors.elements?.[geo.kind]?.border;
-    if (kindBorder === undefined) return theme.colors.border;
-    return typeof kindBorder === 'string' ? resolveColorToSvgHex(kindBorder) : kindBorder;
+    const bucket = theme.colors.elements?.[geo.kind]?.border;
+    const flat = {
+      bucket: typeof bucket === 'string' ? resolveColorToSvgHex(bucket) : bucket,
+      root: theme.colors.border,
+    };
+    return objectPaint(geo.objectStyles?.style, 'LineColor', flat);
   }
   // G2 N37: the `.tagname` sub-selector cascade wins over the plain
   // ancestor cascade -- see `classifierFill`'s identical precedent above.
@@ -339,6 +324,11 @@ export function classBorder(geo: ClassifierGeo, theme: Theme): Paint {
   // `resolveClassBackgroundByStereo` placement. See `theme-graph-colors-a
   // .ts#classBorderColorByStereo`.
   // dss T3b: then the style engine's merged `class` LineColor, above the flat (order-blind) cascade below.
+  return styledPaint(geo.classStyles?.style, 'LineColor', themeClassBorder(geo, theme));
+}
+
+/** {@link themeClassBackground}'s border. */
+function themeClassBorder(geo: ClassifierGeo, theme: Theme): Paint {
   const tier = classBorderTier(geo, theme);
   if (tier !== undefined) return tier;
   // G2 N51: `skinparam classBorderColor #X` -- the bare (non-`<style>`,
@@ -386,7 +376,7 @@ export function classBorderLine(geo: ClassifierGeo, theme: Theme): string {
  * default -- see `theme.ts#classBorderThicknessByStereo`'s own doc
  * comment for why this is a DIRECT skinparam-value lookup, not a
  * `<style>`/`.tagname` cascade (so it does NOT consult
- * `resolveClassTagCascadeEntry`, unlike `classBorder`/`classifierFill`
+ * `legacyTagEntry`, unlike `classBorder`/`classifierFill`
  * above).
  */
 export const CLASS_BORDER_STROKE_WIDTH_DEFAULT = 0.5;
@@ -408,32 +398,40 @@ export function classBorderStrokeWidth(geo: ClassifierGeo, theme: ScaledTheme): 
   // `line.bold`/`##[style]` is set, never blended with them
   // (`EntityImageClass.java:215`: `getStyle().getStroke(lineConfig
   // .getColors())` returns `stroke` wholesale, no merge with `LineThickness`).
-  const lineStyle = parseDeclarationColors(geo.color).lineStyle;
+  // An object, map or json takes `style.getStroke()` alone (`EntityImageObject.java:189`, `EntityImageMap.java:188`).
+  const lineStyle = isObjectKind(geo.kind) ? undefined : parseDeclarationColors(geo.color).lineStyle;
   if (lineStyle !== undefined) return strokeForStyle(lineStyle).getThickness() * theme.scaleK;
   return classStyleLineThickness(geo, theme) * theme.scaleK;
 }
 
 /**
- * cdd3-T24 (C-6): the class style's own `PName.LineThickness`, UNSCALED --
- * what `EntityImageClass.getStyle()` resolves, WITHOUT the inline
+ * cdd3-T24 (C-6): the class style's own `PName.LineThickness`, UNSCALED -- what
+ * `EntityImageClass.getStyle()` resolves, WITHOUT the inline
  * `colors.getSpecificLineStroke()` override {@link classBorderStrokeWidth}
- * applies on top (`Style#getStroke(Colors)`). Shared by the box stroke and
- * the body's sentinel divider: `EntityImageClass.java:92-93` hands the SAME
+ * applies on top (`Style#getStroke(Colors)`). Shared by the box stroke and the
+ * body's sentinel divider: `EntityImageClass.java:92-93` hands the SAME
  * `getStyle()` to the body, whose `BodyEnhancedAbstract#getDefaultThickness`
- * (`:121-122`) reads `style.value(PName.LineThickness)`. Tiers: per-stereo
- * `classBorderThickness<<X>>`, then `classBorderThickness`, then the
- * `<style>` ancestor cascade (`classCascadeLineThickness` -- `skin rose`'s
- * root 1.0, `<style> class/root { LineThickness N }`), then the
- * `plantuml.skin:93` default.
+ * (`:121-122`) reads `style.value(PName.LineThickness)`. The merged
+ * `classStyles.style` answers first; the flat tiers stand under it, for a
+ * hand-built geometry: per-stereo `classBorderThickness<<X>>`, then
+ * `classBorderThickness`, then the `<style>` ancestor cascade
+ * (`classCascadeLineThickness` -- `skin rose`'s root 1.0, `<style> class/root {
+ * LineThickness N }`), then the `plantuml.skin:93` default.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/BodyEnhancedAbstract.java:121-122
  */
 export function classStyleLineThickness(geo: ClassifierGeo, theme: Theme): number {
   // object/map/json: `getStyle().getStroke()` of their OWN signature
-  // (`EntityImageObject.java:158`, `EntityImageMap.java:158`).
+  // (`EntityImageObject.java:189`, `EntityImageMap.java:188`).
   const kindThickness = isObjectKind(geo.kind)
-    ? (geo.objectStyle?.box.lineThickness ?? theme.colors.elements?.[geo.kind]?.lineThickness)
+    ? (geo.objectStyles?.style.value('LineThickness').asDouble() ?? theme.colors.elements?.[geo.kind]?.lineThickness)
     : undefined;
   if (kindThickness !== undefined) return kindThickness;
+  const legacy = themeClassLineThickness(geo, theme);
+  return styledNumber(geo.classStyles?.style, 'LineThickness', legacy);
+}
+
+/** {@link themeClassBackground}'s line thickness. */
+function themeClassLineThickness(geo: ClassifierGeo, theme: Theme): number {
   const graph = theme.colors.graph;
   const byStereo = graph.classBorderThicknessByStereo;
   if (byStereo !== undefined && geo.stereotypeLabels !== undefined) {

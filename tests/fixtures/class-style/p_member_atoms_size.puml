@@ -1,0 +1,20 @@
+@startuml
+sprite $foo [8x8/16] {
+FFFFFFFF
+F000000F
+F0FFFF0F
+F0F00F0F
+F0F00F0F
+F0FFFF0F
+F000000F
+FFFFFFFF
+}
+skinparam classAttributeFontSize 24
+skinparam classFontSize 30
+class A {
+ a <$foo> b
+ + <&star> star
+ + c <$foo>
+}
+class "N <$foo> x <&star> y" as N
+@enduml

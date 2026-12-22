@@ -160,7 +160,7 @@ describe('T2d — attachEdgeLabel marks an underlined label (rimeca-17-gice904)'
 });
 
 describe('T2d — renderEdgeMainLabel renders the two new EdgeGeo shapes', () => {
-  const fontAttrs = arrowLabelTextAttrs({ ...defaultTheme, scaleK: 1 });
+  const fontAttrs = arrowLabelTextAttrs(resolveArrowLabelFont(defaultTheme), 1);
 
   it('draws text-decoration="underline" for an underlined label', () => {
     const geo: EdgeGeo = baseEdge({
@@ -232,7 +232,7 @@ describe('T1b — computeMeasuredLabelAttrs measures the stripped multi-line wid
 });
 
 describe('T1b — renderEdgeMainLabel draws font-weight/font-style for bold/italic lines', () => {
-  const fontAttrs = arrowLabelTextAttrs({ ...defaultTheme, scaleK: 1 });
+  const fontAttrs = arrowLabelTextAttrs(resolveArrowLabelFont(defaultTheme), 1);
 
   it('draws font-style="italic" for an italic line', () => {
     const geo: EdgeGeo = baseEdge({

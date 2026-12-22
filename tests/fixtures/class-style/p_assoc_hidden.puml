@@ -1,0 +1,12 @@
+@startuml
+<style>
+diamond {
+ Shadowing 9
+}
+</style>
+class A
+A --() L
+<> Y
+A -- Y
+hide Y
+@enduml

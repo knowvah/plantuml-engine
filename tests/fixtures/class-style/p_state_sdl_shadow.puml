@@ -1,0 +1,10 @@
+@startuml
+<style>
+state {
+ Shadowing 7
+}
+</style>
+state S5 <<sdlreceive>>
+state S1
+S1 --> S5
+@enduml

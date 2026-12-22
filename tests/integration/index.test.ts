@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { render, renderSync, renderAll } from '../../src/index.js';
+import { render, renderSync, renderAll, type RenderOptions } from '../../src/index.js';
 import { MapIncludeStore } from '../../src/core/include-resolver.js';
 import { registry } from '../../src/core/dispatcher.js';
 import { defaultTheme } from '../../src/core/theme.js';
@@ -327,18 +327,24 @@ describe('three-stage theme resolution', () => {
     expect(svg).not.toContain('background:#0B58A8');
   });
 
-  it('caller Partial<Theme> overrides skinparam backgroundColor', async () => {
-    const source = ['skinparam backgroundColor #ABC', '@startuml', 'Alice -> Bob : hi', '@enduml'].join('\n');
-    // Build a valid Partial<Theme> — colors must be the full colors shape.
-    // Only `background` changes; everything else falls back to defaultTheme.
-    const callerTheme = {
-      colors: { ...defaultTheme.colors, background: '#123' },
+  it('a skinparam of the document beats a caller Partial<Theme>, which fills in without one (#312)', async () => {
+    const callerTheme = { colors: { ...defaultTheme.colors, background: '#123' } };
+    const draw = (line: string) =>
+      render(['@startuml', line, 'Alice -> Bob : hi', '@enduml'].join('\n'), { theme: callerTheme });
+    expect(await draw('skinparam backgroundColor #ABC')).toContain('background:#AABBCC;');
+    expect(await draw("' none")).toContain('background:#112233;');
+  });
+
+  it('a document arrow colour beats any caller theme, in dark mode too (#312, the D4 probe)', async () => {
+    const own = ['skinparam mode dark', '<style>', 'arrow { LineColor red }', '</style>'];
+    const link = async (lines: readonly string[], theme: NonNullable<RenderOptions['theme']>) => {
+      const source = ['@startuml', ...lines, '[A] --> [B]', '@enduml'].join('\n');
+      return /<path[^>]*style="[^"]*stroke:(#[0-9A-F]+)/.exec(await render(source, { theme }))?.[1];
     };
-    const svg = await render(source, { theme: callerTheme });
-    expectNoErrorDiagram(svg);
-    // Caller partial (#123) wins over skinparam (#ABC)
-    expect(svg).toContain('#123');
-    expect(svg).not.toContain('#ABC');
+    const partial = { colors: { ...defaultTheme.colors, arrow: '#123456' } };
+    expect([await link(own, 'dark'), await link(own, partial)]).toEqual(['#F00', '#F00']);
+    // Without the document's own line each theme's colour is drawn.
+    expect([await link([], 'dark'), await link([], partial)]).toEqual(['#E7E7E7', '#123456']);
   });
 
   it('applies backgroundColor from a <style> document block', async () => {

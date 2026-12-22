@@ -52,6 +52,18 @@ interface SizedGlyph {
 }
 
 const BADGE_GLYPH_C_BY_FONT_SIZE: Partial<Record<number, SizedGlyph>> = {
+  // csq T7: `tests/fixtures/class-style/m255_attr_size.svg` (`skinparam defaultFontSize 10`).
+  10: {
+    refCx: 20,
+    refCy: 21,
+    d:
+      'M21.278,24.79 Q20.937,24.966 20.561,25.054 Q20.185,25.142 19.77,25.142 Q18.295,25.142 ' +
+      '17.519,24.17 Q16.742,23.198 16.742,21.362 Q16.742,19.521 17.519,18.55 Q18.295,17.578 ' +
+      '19.77,17.578 Q20.185,17.578 20.565,17.666 Q20.946,17.754 21.278,17.93 L21.278,19.531 ' +
+      'Q20.907,19.189 20.558,19.031 Q20.209,18.872 19.838,18.872 Q19.047,18.872 18.644,19.5 ' +
+      'Q18.241,20.127 18.241,21.362 Q18.241,22.593 18.644,23.22 Q19.047,23.848 19.838,23.848 ' +
+      'Q20.209,23.848 20.558,23.689 Q20.907,23.53 21.278,23.188 Z',
+  },
   12: {
     // cdd2-T15 (mechanism C-1): befasi-62-vimu310 ent0034 (`WaveModel`,
     // a plain `class` with no stereotype -- upstream's default badge
@@ -319,6 +331,19 @@ const BADGE_GLYPH_OTHER_LETTERS_BY_FONT_SIZE: Partial<Record<string, Partial<Rec
  * combination rather than omitting the `<path>` entirely.
  */
 const BADGE_GLYPH_C_BY_VARIANT: Partial<Record<string, SizedGlyph>> = {
+  // csq T7: `tests/fixtures/class-style/m255_font_style.svg` (`skinparam defaultFontStyle italic`).
+  '17|default|0|1': {
+    refCx: 22,
+    refCy: 23,
+    d:
+      'M23.836,29.06 Q23.139,29.4 22.429,29.571 Q21.719,29.741 20.964,29.741 Q19.055,29.741 ' +
+      '18.005,28.637 Q16.955,27.533 16.955,25.541 Q16.955,23.714 17.536,21.921 Q18.117,20.128 ' +
+      '19.063,18.991 Q19.951,17.912 21.022,17.397 Q22.093,16.883 23.462,16.883 Q24.126,16.883 ' +
+      '24.782,17.057 Q25.438,17.231 26.061,17.563 L25.72,19.282 Q25.189,18.759 24.6,18.501 ' +
+      'Q24.01,18.244 23.346,18.244 Q22.558,18.244 21.885,18.58 Q21.213,18.917 20.624,19.605 ' +
+      'Q19.76,20.626 19.233,22.22 Q18.706,23.814 18.706,25.416 Q18.706,26.852 19.354,27.616 ' +
+      'Q20.001,28.379 21.221,28.379 Q21.927,28.379 22.678,28.114 Q23.429,27.848 24.16,27.342 Z',
+  },
   '18|helvetica|0|0': {
     refCx: 23,
     refCy: 29,

@@ -1,0 +1,9 @@
+@startuml
+skinparam arrowColor<<t>> red
+skinparam arrowFontColor<<t>> blue
+skinparam arrowThickness<<t>> 3
+class A
+class B
+A --> B <<t>> : lab
+A --> C : lab
+@enduml

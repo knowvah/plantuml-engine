@@ -12,6 +12,7 @@ import type { Theme } from '../../core/theme.js';
 import { line, rect, text } from '../../core/svg.js';
 import { JSON_NAME_MARGIN } from '../../core/svek/image/EntityImageJson.js';
 import type { StateNodeGeo } from './state-geo-types.js';
+import { stateShadowAttrs } from './state-shadow.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
 import {
   resolveStateBorder,
@@ -40,6 +41,7 @@ export function renderJsonLeaf(node: StateNodeGeo, theme: Theme, layout: JsonLea
     strokeWidth: STATE_BORDER_STROKE_WIDTH,
     rx: JSON_BOX_RX,
     ry: JSON_BOX_RX,
+    ...stateShadowAttrs(node),
   });
   const textAttrs = { fill: JSON_TEXT_FILL, fontFamily, fontSize, lengthAdjust: 'spacing' as const };
   const ascent = textAscent(fontSize);

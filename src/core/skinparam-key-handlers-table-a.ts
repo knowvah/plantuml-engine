@@ -144,7 +144,7 @@ export const KEY_HANDLERS_A: ReadonlyArray<readonly [keys: readonly string[], ha
   // SI26 D1: `FromSkinparamToStyle.java:424-429` (`addConFont`) registers
   // `arrowFontColor` as `PName.FontColor` on `SName.arrow`.
   // Stored RESOLVED (`resolveColorToSvgHex`, `XColor#toSvg`) unlike its
-  // raw-valued neighbours: the `<style>` path (`style-cascade-class.ts
+  // raw-valued neighbours: the `<style>` path (`style-map-cascade-color.ts
   // #cascadeFontColorHex`) lands hex in the same field, and the renderers
   // (T3-T5) draw it verbatim.
   [
@@ -262,6 +262,8 @@ export const KEY_HANDLERS_A: ReadonlyArray<readonly [keys: readonly string[], ha
       acc.fontSize = Number(value);
     },
   ],
+  // `SkinParam#getFontFace`: a font parameter with no style of its own takes this one.
+  [['defaultfontstyle'], (acc, value) => (acc.defaultFontFace = parseFontStyleFlags(value))],
   [
     ['defaultfontsize'],
     (acc, value) => {

@@ -1,0 +1,19 @@
+@startuml
+<style>
+arrow {
+ FontColor green
+ cardinality {
+  FontSize 18
+  FontStyle italic
+ }
+ .big {
+  cardinality {
+   FontSize 24
+   FontColor red
+  }
+ }
+}
+</style>
+A "1" --> "many" B : lab
+B "0..1" --> "n" C <<big>>
+@enduml

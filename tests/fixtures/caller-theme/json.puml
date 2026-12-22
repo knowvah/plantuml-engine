@@ -1,0 +1,7 @@
+@startjson
+{
+  "name": "Dummy",
+  "list": [1, true, null],
+  "inner": { "a": "b" }
+}
+@endjson

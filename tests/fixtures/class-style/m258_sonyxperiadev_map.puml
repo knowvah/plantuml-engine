@@ -1,0 +1,9 @@
+@startuml
+skin sonyxperiadev
+map M {
+ a => b
+}
+json J {
+ "k": "v"
+}
+@enduml

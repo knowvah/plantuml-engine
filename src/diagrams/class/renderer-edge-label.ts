@@ -4,13 +4,13 @@
  * `renderer-edge.ts` (cdd3-T33, 500-line hook cap) — a pure move,
  * re-exported from that file so no consumer's import path changed.
  */
+import { fontAttrs } from './class-paint.js';
 import { spriteTintHref } from '../../core/klimt/sprite/sprite-tint.js';
 import type { EdgeLabelRun } from './class-edge-label-sprite-runs.js';
 import { text, attrs, image, linkWrap } from '../../core/svg.js';
 import { rollbackSvgText } from '../../core/math/latex-atom.js';
 import { formatDecimal, DEFAULT_SVG_DECIMALS } from '../../core/svg-format.js';
-import { resolveArrowLabelFont } from '../../core/arrow-label-font.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { ArrowLabelFont } from '../../core/arrow-label-font.js';
 import type { EdgeGeo } from './layout.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import { placeDriverRun } from './class-driver-text-placement.js';
@@ -71,20 +71,9 @@ function placeLabelRun(run: LabelTextRun, measure: (s: string) => number): Label
   return { text: placed.text, x: placed.x, width: placed.textLength };
 }
 
-export function arrowLabelTextAttrs(theme: ScaledTheme): {
-  fontSize: number;
-  fontFamily: string;
-  fontWeight?: '700';
-  fontStyle?: 'italic';
-} {
-  // cdd-B8FU: `resolveArrowLabelFont` (SHARED `core/arrow-label-font.ts`) stays unscaled regardless of `ScaledTheme` -- scaled here (class-only).
-  const font = resolveArrowLabelFont(theme);
-  return {
-    fontSize: font.size * theme.scaleK,
-    fontFamily: font.family,
-    ...(font.weight === 'bold' ? { fontWeight: '700' as const } : {}),
-    ...(font.style === 'italic' ? { fontStyle: 'italic' as const } : {}),
-  };
+/** The link's label font at document scale `k`. */
+export function arrowLabelTextAttrs(font: ArrowLabelFont, k: number): ReturnType<typeof fontAttrs> {
+  return fontAttrs({ ...font, size: font.size * k });
 }
 
 /**
@@ -128,7 +117,13 @@ function renderLabelLine(
   measurer: StringMeasurer | undefined,
 ): string[] {
   return labelTextRuns(line, font, measurer).map((run) =>
-    text(run.x, line.y, run.text, { fill: labelColor, ...font, lengthAdjust: 'spacing', textLength: run.width }),
+    text(run.x, line.y, run.text, {
+      fill: labelColor,
+      ...font,
+      ...(line.underline === true ? { textDecoration: 'underline' } : {}),
+      lengthAdjust: 'spacing',
+      textLength: run.width,
+    }),
   );
 }
 
@@ -159,18 +154,13 @@ function lineFontAttrs(base: LabelFontAttrs, line: { bold?: boolean; italic?: bo
  * (`GraphvizImageBuilder.java:124-126,234-241`), so a diagram overriding
  * ONLY `arrow { FontSize/FontStyle/FontName }` (not `arrow.cardinality`)
  * now diverges the two -- `geo.label`/`geo.labelLines` (the main label)
- * draw at `labelFontAttrs` (caller's {@link arrowLabelTextAttrs});
- * `geo.tailLabel`/`geo.headLabel` (cardinality/quantifier) keep the
- * untouched `CARDINALITY_FONT_SIZE` literal below. **T3 (D2/D3/D5/D6,
- * `plans/arrow-label-font-colour/decisions.md`, oracle experiment "a"):**
- * `fill` is no longer a shared `#000000` literal -- the main label/
- * per-line glyph fill is `labelColor`
- * (`resolveArrowLabelFont(theme).color`, D2/D3), the tail/head fill is
- * `cardinalityColor` (`resolveCardinalityFontColor(theme)`, D5 -- inherits
- * `labelColor` absent a `theme.cardinalityFontColor` override, D6). Absent
- * any override both still resolve to `#000000` (D3: NEVER
- * `theme.colors.text`), so every fixture with no arrow font override
- * renders byte-identical to before.
+ * draw at `labelFontAttrs` (caller's {@link arrowLabelTextAttrs}) in
+ * `labelColor`, glyphs included, and `geo.tailLabel`/`geo.headLabel` at the
+ * cardinality font. Both fonts and both colours are the link's own merged
+ * looks (`class-link-looks.ts#linkLooks`, `EdgeGeo.looks`): the `arrow` and
+ * `arrow.cardinality` styles on the link's builder, with the theme's
+ * `resolveArrowLabelFont`/`resolveCardinalityFontColor` only as the caller
+ * tier (`class-link-legacy.ts`).
  *
  * G2 item 43: `geo.labelLines` (multi-line `label`) draws one `<text>`
  * per line -- mutually exclusive with `geo.label`

@@ -1,0 +1,16 @@
+@startuml
+state S1 : some text
+state S2 {
+ state S3
+ S3 --> S4
+}
+S1 --> S2
+S2 : body text
+state S5 <<sdlreceive>>
+S1 --> S5
+<style>
+root {
+ FontStyle bold
+}
+</style>
+@enduml

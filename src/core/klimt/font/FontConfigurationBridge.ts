@@ -7,7 +7,7 @@ import { FontStyle, type FontConfiguration } from '../shape/UText.js';
 import { UFont } from './UFont.js';
 
 /** `UFontFace#isBold`: CSS weight 700 and above. @see UFontFace.java:158-160 */
-const BOLD_CSS_WEIGHT = 700;
+export const BOLD_CSS_WEIGHT = 700;
 
 /**
  * PORT-ONLY bridge between the port's two `FontConfiguration` types: the

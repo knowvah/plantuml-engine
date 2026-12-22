@@ -1,0 +1,26 @@
+@startuml
+class A
+<style>
+class {
+ BackGroundColor red
+ LineThickness 2
+}
+</style>
+class B {
+ x
+}
+<style>
+class {
+ BackGroundColor yellow
+ FontSize 20
+ header {
+  FontSize 24
+ }
+}
+</style>
+class C {
+ y
+}
+A --> B
+B --> C
+@enduml

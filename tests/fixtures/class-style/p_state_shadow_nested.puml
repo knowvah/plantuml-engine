@@ -1,0 +1,27 @@
+@startuml
+<style>
+.x {
+ Shadowing 6
+}
+state {
+ group {
+  Shadowing 3
+ }
+}
+</style>
+state S1 {
+ state S2 <<x>> {
+  state S3
+  state S4 <<x>>
+  S3 --> S4
+ }
+ state S5 <<x>>
+}
+state S6 {
+ [*] --> S7
+}
+S1 --> S7
+frame F {
+ state S8
+}
+@enduml

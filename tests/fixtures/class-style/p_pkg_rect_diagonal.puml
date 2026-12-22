@@ -1,0 +1,18 @@
+@startuml
+skinparam packageStyle rect
+<style>
+.t {
+ DiagonalCorner 12
+ Shadowing 3
+}
+package {
+ RoundCorner 8
+}
+</style>
+package p <<t>> {
+ class A
+}
+package r {
+ class B
+}
+@enduml

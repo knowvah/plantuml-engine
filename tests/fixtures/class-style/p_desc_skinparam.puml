@@ -1,0 +1,15 @@
+@startuml
+allowmixing
+class K
+component Before
+skinparam component {
+  FontSize 20
+  FontColor red
+  BorderColor blue
+  BackgroundColor<<s>> yellow
+  StereotypeFontSize 9
+  StereotypeFontColor green
+}
+component Aft <<s>>
+K --> Before
+@enduml

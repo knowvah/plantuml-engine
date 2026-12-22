@@ -1,0 +1,28 @@
+@startuml
+<style>
+diamond {
+ LineColor blue
+ BackGroundColor yellow
+}
+activityDiagram {
+ diamond {
+  LineColor red
+  LineThickness 2
+ }
+ activity {
+  BackGroundColor pink
+ }
+}
+classDiagram {
+ diamond {
+  BackGroundColor lime
+ }
+}
+</style>
+class A
+class B
+<> X
+diamond Y
+A -- X
+B -- Y
+@enduml

@@ -252,7 +252,7 @@ export function resolveMemberAtoms(
   sprites?: SpriteRegistry,
   // T26 (gekope-01-ricu859): opt-in tab-stop expansion
   // (`class-member-creole-render-text.ts#resolveTabbedTextRuns`) -- default
-  // OFF so `class-object-member-creole.ts#buildObjectMemberRow` (the ONE
+  // OFF so `class-object-member-creole.ts#buildObjectMemberRows` (the ONE
   // other caller of this shared function that ALREADY re-tokenizes a
   // tab-bearing atom itself, with its own skinparam-tabSize-aware stop) and
   // `class-map-sizing.ts`/`class-json-sizing.ts`/`note-layout-measure*.ts`
@@ -411,8 +411,7 @@ export function buildMemberRow(
  * `MethodsOrFieldsArea#createTextBlock` (java:255-256/264-265) passes
  * `style.wrapWidth()` (`Style#wrapWidth`, `PName.MaximumWidth` resolved
  * against `EntityImageClass.getStyleQuery()` == `{root,element,
- * classDiagram,class_}` -- the SAME `CLASS_SNAMES` signature `style-cascade-
- * class.ts` already uses for `RoundCorner`) into the SAME `Display#create8`
+ * classDiagram,class_}` -- the class style's own signature) into the SAME `Display#create8`
  * call `buildMemberAtoms` mirrors -- so a member row wraps at WORD
  * boundaries exactly like a description body line, operating on the row's
  * OWN already-built `CreoleAtom[]` (not a synthetic single-text atom -- a

@@ -6,9 +6,12 @@
  * re-exports every public function so every importer is unchanged).
  */
 
-import type { ElementColors } from './theme.js';
+import type { ElementColors, Theme } from './theme.js';
 import type { StyleMap } from './skinparam.js';
 import { parseColor } from './paint.js';
+
+/** What `graph.classTagCascade` holds for one label. */
+export type TagCascadeEntry = NonNullable<Theme['colors']['graph']['classTagCascade']>[string];
 
 /**
  * `StyleAtom#clean` (java): lowercase every char, DROPPING `_`
@@ -52,14 +55,12 @@ function parseTagSelector(path: string): { snamePath: string; tag: string } | un
 }
 
 /**
- * Every DISTINCT `.tagname` token appearing ANYWHERE in `styleMap`
- * (CLEANED, deduplicated) -- G2 N37. Used to enumerate which per-tag
- * cascade entries are worth precomputing at Theme-build time
- * (`style-cascade-class.ts#computeClassStyleCascadeOverrides`'s
- * `classTagCascade`, this module's own `computeNoteStyleTagCascade`) --
- * a tag with no class/note-relevant declaration simply resolves every
- * property to `undefined` and is dropped, so no snames-scoping filter is
- * needed here.
+ * Every DISTINCT `.tagname` token appearing ANYWHERE in `styleMap` (CLEANED,
+ * deduplicated) -- G2 N37. Used to enumerate which per-tag cascade entries are
+ * worth precomputing at Theme-build time ({@link computeNoteStyleTagCascade})
+ * -- a tag with no class/note-relevant declaration simply resolves every
+ * property to `undefined` and is dropped, so no snames-scoping filter is needed
+ * here.
  */
 export function collectStyleTagNames(styleMap: StyleMap): ReadonlySet<string> {
   const tags = new Set<string>();
@@ -167,14 +168,13 @@ export function computeShowStereotypeByTag(styleMap: StyleMap): Readonly<Record<
 }
 
 /**
- * G2 N37: the `.tagname` cascade applied to the NOTE bucket (`note {
- * .faint { BackgroundColor red } } }`) -- mirrors `style-cascade-class.ts
- * #computeClassStyleCascadeOverrides`'s `classTagCascade` precedent but
- * scoped to `note` alone (no corpus sample exercises a bare root-level
- * `.tag {}` reaching a note the way `rakici-44-tivo701` does for
- * classifiers, so this does not add `root`/`element` to the query set --
- * narrower by design, not by oversight). Returns only the properties each
- * tag actually sets (empty entries are dropped).
+ * G2 N37: the `.tagname` cascade applied to the NOTE bucket (`note { .faint {
+ * BackgroundColor red } } }`) -- scoped to `note` alone (no corpus sample
+ * exercises a bare root-level `.tag {}` reaching a note the way
+ * `rakici-44-tivo701` does for classifiers, so this does not add
+ * `root`/`element` to the query set -- narrower by design, not by oversight).
+ * Returns only the properties each tag actually sets (empty entries are
+ * dropped).
  */
 export function computeNoteStyleTagCascade(styleMap: StyleMap): Readonly<Record<string, ElementColors>> {
   const result: Record<string, ElementColors> = {};

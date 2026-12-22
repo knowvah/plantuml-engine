@@ -1,0 +1,10 @@
+@startuml
+allowmixing
+<style>
+.hot { BackGroundColor pink; LineColor red; FontColor blue; Shadowing 3 }
+</style>
+class K
+state S <<hot>>
+state T
+K --> S
+@enduml

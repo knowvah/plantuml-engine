@@ -9,11 +9,13 @@
  *
  * @see ~/git/plantuml/.../decoration/symbol/USymbolFolder.java#drawFolder
  */
-import { attrs, resolvePaint, path, line, PAINT_NONE } from '../../core/svg.js';
+import { attrs, resolvePaint, path, line, rect, PAINT_NONE } from '../../core/svg.js';
 import { isTransparentColor, type Paint } from '../../core/paint.js';
 import type { NamespaceGeo } from './layout.js';
 import { moveTo, lineTo, arcTo } from '../../core/svg-path-builder.js';
-import { formatDecimal, DEFAULT_SVG_DECIMALS } from '../../core/svg-format.js';
+import { fmt, formatDecimal, DEFAULT_SVG_DECIMALS } from '../../core/svg-format.js';
+import type { GroupLooks } from './class-group-looks.js';
+import { classShadowFilterUrl } from './class-shadow.js';
 
 /**
  * {@link folderPathD}/{@link folderPolygonPoints}'s geometry inputs,
@@ -102,6 +104,37 @@ export function folderPolygonPoints(geo: FolderTabGeo): Array<[number, number]> 
   ];
 }
 
+/** A group outline's resolved paint, already scaled. */
+export interface FolderPolygonPaint {
+  readonly border: Paint;
+  readonly strokeWidth: number;
+  readonly fill: Paint;
+  /** cdd6 T3f (fokudi-24-limo685): the resolved LineStyle dash (`Style#getStroke`) -- `USymbolFolder#drawFolder` strokes
+   *  the outline AND the tab line with it. Absent = solid. */
+  readonly strokeDasharray?: string | undefined;
+  /** `shape.setDeltaShadow(shadowing)` (`USymbolFolder.java:113`, `USymbolRectangle.java:69`): the outline's alone. */
+  readonly filter?: string | undefined;
+}
+
+/** {@link renderFolderTabShape}'s paint and its already-scaled geometry literals. */
+export interface FolderTabPaint extends FolderPolygonPaint {
+  /** 0 draws the sharp-corner `UPolygon` (`USymbolFolder.java:78-88`). */
+  readonly roundCorner: number;
+  readonly marginX3: number;
+}
+
+/** The outline paint of a group's looks, already scaled. */
+export function groupOutlinePaint(looks: GroupLooks): FolderPolygonPaint {
+  const dash = looks.stroke.getDasharraySvg();
+  return {
+    border: looks.border,
+    strokeWidth: looks.stroke.getThickness(),
+    fill: looks.back,
+    strokeDasharray: dash === undefined ? undefined : `${fmt(dash[0])},${fmt(dash[1])}`,
+    filter: looks.shadowing > 0 ? classShadowFilterUrl() : undefined,
+  };
+}
+
 /** `USymbolFolder#drawFolder`'s `UPolygon` draw call under `strictuml`,
  *  matching `SvgGraphics`'s own `<polygon>` serialization for a klimt
  *  `UPolygon` (`svg-graphics-elements.ts#svgPolygon`, comma-only point
@@ -120,21 +153,15 @@ export function folderPolygonPoints(geo: FolderTabGeo): Array<[number, number]> 
  *  `test-results/dot-cache/class/jinibe-02-tebi269/in.svg`. Routed through
  *  `attrs()` (the shared emission choke point, ADR-1) rather than a raw
  *  template literal (T7b). */
-export function renderFolderPolygon(
-  points: ReadonlyArray<[number, number]>,
-  stroke: Paint,
-  strokeWidth: number,
-  fill: Paint,
-  // cdd6 T3f: `SvgGraphics#styleMe` writes the dash after the width,
-  // before the polygon's own linejoin suffix.
-  strokeDasharray?: string,
-): string {
+export function renderFolderPolygon(points: ReadonlyArray<[number, number]>, paint: FolderPolygonPaint): string {
+  const { border: stroke, strokeWidth, fill, strokeDasharray, filter } = paint;
   const d3 = DEFAULT_SVG_DECIMALS;
   const pts = points.map(([x, y]) => `${formatDecimal(x, d3)},${formatDecimal(y, d3)}`).join(',');
   // cdd3-T10 (S-6): `DriverPolygonSvg.java:64` -> `DriverRectangleSvg
   // #applyStrokeColor` (`:97-110`) writes the MAPPED colour (`toSvg(mapper)`),
   // never the raw token -- the same `resolvePaint` the `path()`/`line()`
   // siblings below apply (`White` -> `#FFF`, guxode-39-dobi371).
+  // cdd6 T3f: `SvgGraphics#styleMe` writes the dash after the width, before the polygon's own linejoin suffix.
   const dash = strokeDasharray !== undefined ? `stroke-dasharray:${strokeDasharray};` : '';
   const style = `stroke:${resolvePaint(stroke).value ?? ''};stroke-width:${formatDecimal(strokeWidth, d3)};${dash}stroke-linejoin:miter;stroke-miterlimit:10;`;
   // CDD T18: `DriverPolygonSvg#draw` (java:63-64) delegates its fill to
@@ -145,30 +172,8 @@ export function renderFolderPolygon(
     ['points', pts],
     ['fill', resolved.value],
     ['style', style],
+    ['filter', filter],
   ])}/>`;
-}
-
-/**
- * {@link renderFolderTabShape}'s resolved paint + ALREADY-SCALED geometry
- * literals -- `roundCorner`/`marginX3` are `class-namespace-shape.ts`'s own
- * `PACKAGE_ROUND_CORNER`/`MARGIN_TITLE_X3` constants pre-multiplied by the
- * caller's `theme.scaleK` (this module owns no theme/scale knowledge of its
- * own, keeping the class-namespace-shape.ts <-> class-namespace-folder-
- * outline.ts import direction one-way). Bundled to stay inside this
- * project's 5-parameter budget (same `Ctx` precedent as `FolderTabGeo`'s
- * own doc comment). */
-export interface FolderTabPaint {
-  readonly strictUml: boolean | undefined;
-  readonly border: Paint;
-  readonly strokeWidth: number;
-  readonly fill: Paint;
-  readonly roundCorner: number;
-  readonly marginX3: number;
-  /** cdd6 T3f (fokudi-24-limo685): the resolved LineStyle dash
-   *  (`style.getStroke(colors)`, `EntityImageEmptyPackage.java:108` /
-   *  `Cluster.java:385-390`), already scaled -- `USymbolFolder#drawFolder`
-   *  strokes the outline AND the tab line with it. Absent = solid. */
-  readonly strokeDasharray?: string;
 }
 
 /** `USymbolFolder#asBig`'s outline path + tab hline, shared by
@@ -182,7 +187,7 @@ export interface FolderTabPaint {
  *  it back over the 500-line hook cap -- a pure move plus the new
  *  `roundCorner`/`marginX3` scaling this task adds. */
 export function renderFolderTabShape(geo: NamespaceGeo, paint: FolderTabPaint): { outline: string; hline: string } {
-  const { strictUml, border, strokeWidth, fill, roundCorner, marginX3, strokeDasharray } = paint;
+  const { border, strokeWidth, roundCorner, marginX3, strokeDasharray } = paint;
   const tabGeo: FolderTabGeo = {
     ox: geo.x,
     oy: geo.y,
@@ -192,21 +197,55 @@ export function renderFolderTabShape(geo: NamespaceGeo, paint: FolderTabPaint): 
     height: geo.height,
     marginX3,
   };
-  // cdd3-T21 (E3-1): `HColors.transparent().toSvg()` is `none` -- the tab
-  // line draws `stroke:none` (dojanu-92 p2's `packageBorderColor<<Layout>>
-  // Transparent`), not the `#00000000` hex `resolvePaint` would emit.
-  const stroke = isTransparentColor(border) ? PAINT_NONE : border;
-  const dash = strokeDasharray !== undefined ? { strokeDasharray } : {};
   const outline =
-    strictUml === true
-      ? renderFolderPolygon(folderPolygonPoints(tabGeo), border, strokeWidth, fill, strokeDasharray)
-      : folderPath(folderPathD(tabGeo, roundCorner), { stroke, strokeWidth, ...dash }, fill);
+    roundCorner === 0
+      ? renderFolderPolygon(folderPolygonPoints(tabGeo), paint)
+      : outlinePath(folderPathD(tabGeo, roundCorner), paint);
   const hline = line(geo.x, geo.y + geo.htitle, geo.x + geo.wtitle + marginX3, geo.y + geo.htitle, {
-    stroke,
+    stroke: strokeColor(border),
     strokeWidth,
-    ...dash,
+    ...(strokeDasharray !== undefined ? { strokeDasharray } : {}),
   });
   return { outline, hline };
+}
+
+/** cdd3-T21 (E3-1): `HColors.transparent().toSvg()` is `none` -- the tab line draws `stroke:none` (dojanu-92 p2's
+ *  `packageBorderColor<<Layout>> Transparent`), not the `#00000000` hex `resolvePaint` would emit. */
+function strokeColor(border: Paint): Paint {
+  return isTransparentColor(border) ? PAINT_NONE : border; // SvgGraphics.java:539-540 fixColor
+}
+
+/** `URectangle#diagonalCorner`: the rectangle with cut corners. @see klimt/shape/URectangle.java:88-108 */
+function diagonalPathD(geo: NamespaceGeo, d: number): string {
+  const { x, y, width: w, height: h } = geo;
+  return [
+    moveTo(x + d, y),
+    lineTo(x + w - d, y),
+    lineTo(x + w, y + d),
+    lineTo(x + w, y + h - d),
+    lineTo(x + w - d, y + h),
+    lineTo(x + d, y + h),
+    lineTo(x, y + h - d),
+    lineTo(x, y + d),
+    lineTo(x + d, y),
+  ].join(' ');
+}
+
+/** `USymbolRectangle#drawRect` with a group's looks, already scaled; `DriverRectangleSvg` writes `rx = roundCorner / 2`.
+ *  @see decoration/symbol/USymbolRectangle.java:65-71 */
+export function renderGroupRect(geo: NamespaceGeo, looks: GroupLooks): string {
+  const paint = groupOutlinePaint(looks);
+  if (looks.diagonalCorner > 0) return outlinePath(diagonalPathD(geo, looks.diagonalCorner), paint);
+  const { fill, strokeWidth, strokeDasharray, filter } = paint;
+  return rect(geo.x, geo.y, geo.width, geo.height, {
+    stroke: strokeColor(paint.border),
+    strokeWidth,
+    fill,
+    rx: looks.roundCorner / 2,
+    ry: looks.roundCorner / 2,
+    ...(strokeDasharray !== undefined ? { strokeDasharray } : {}),
+    ...(filter !== undefined ? { filter } : {}),
+  });
 }
 
 /**
@@ -217,12 +256,17 @@ export function renderFolderTabShape(geo: NamespaceGeo, paint: FolderTabPaint): 
  * fill="none"/>`). Otherwise fill + stroke + thickness as usual.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/DriverPathSvg.java:57-78
  */
-function folderPath(
-  d: string,
-  stroke: { stroke: Paint; strokeWidth: number; strokeDasharray?: string },
-  fill: Paint,
-): string {
-  if (typeof fill === 'string' && resolvePaint(fill).value === resolvePaint(stroke.stroke).value)
-    return path(d, { fill });
-  return path(d, { ...stroke, fill });
+function outlinePath(d: string, paint: FolderPolygonPaint): string {
+  const { fill, strokeWidth, strokeDasharray } = paint;
+  const stroke = strokeColor(paint.border);
+  const filter = paint.filter === undefined ? {} : { filter: paint.filter };
+  if (typeof fill === 'string' && resolvePaint(fill).value === resolvePaint(stroke).value)
+    return path(d, { fill, ...filter });
+  return path(d, {
+    stroke,
+    strokeWidth,
+    ...(strokeDasharray !== undefined ? { strokeDasharray } : {}),
+    fill,
+    ...filter,
+  });
 }

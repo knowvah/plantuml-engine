@@ -2,6 +2,7 @@
  * The stereotype half of the descriptive parser's string helpers, split out of `parse-helpers-strings.ts` (500-line
  * cap): the labels a `<<...>>` run holds, as `Stereotype#getLabels` cuts them, and the sprite it names.
  */
+import { STEREOTYPE_RUN_RE } from '../../core/element-open-pattern.js';
 import { resolveTextEscapes } from '../../core/text-escapes.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import { GUILLEMET_DOUBLE_COMPARATOR, GUILLEMET_NONE } from '../../core/stereo/StereotypeDecoration.js';
@@ -140,8 +141,7 @@ export function writtenStereotypeRun(labels: readonly string[]): string | undefi
  * matched and consumed (cases 1 and 2) — see `DescriptiveNode.stereotype`.
  */
 export function extractNodeStereotype(rest: string): StereotypeResult | undefined {
-  // `>>+`: the lazy `<<.+?>>` of `CommandCreateElementFull.java:117` runs on to a line end, past a third `>`.
-  const run = /(?:<<\s*.+?\s*>>+\s*)+/.exec(rest);
+  const run = STEREOTYPE_RUN_RE.exec(rest);
   if (run === null) return undefined;
   const before = rest.slice(0, run.index).trimEnd();
   const after = rest.slice(run.index + run[0].length).trimStart();

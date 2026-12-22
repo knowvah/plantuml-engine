@@ -72,10 +72,7 @@ describe('the later declaration wins', () => {
 });
 
 describe('class and usecase agree', () => {
-  // The class family resolves `classBackgroundColor<<label>>` through the flat theme
-  // (`renderer-classifier-colors.ts#resolveClassBackgroundByStereo`), which still takes the FIRST label with a value:
-  // its `*ByStereo` maps carry no declaration order to pick the later one by. The jar paints both blue.
-  it.fails('class: skinparam ClassBackgroundColor<<A>>/<<B>>', () => {
+  it('class: skinparam ClassBackgroundColor<<A>>/<<B>>', () => {
     const svg = render([
       ...SKIN_AB.map((l) => l.replace('Component', 'Class')),
       'class X1 <<A>> <<B>>',

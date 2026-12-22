@@ -137,7 +137,14 @@ export interface UmlSource {
    */
   readonly styleSource?: Pick<
     PreprocessorResult,
-    'skin' | 'skinparam' | 'skinparamAssignments' | 'styles' | 'declarationOrder' | 'options' | 'warnings'
+    | 'skin'
+    | 'skinDirectives'
+    | 'skinparam'
+    | 'skinparamAssignments'
+    | 'styles'
+    | 'declarationOrder'
+    | 'options'
+    | 'warnings'
   >;
 }
 

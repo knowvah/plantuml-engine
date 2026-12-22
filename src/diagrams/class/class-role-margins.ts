@@ -16,6 +16,7 @@ import type { Relationship } from './ast.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import { measureLabelLines } from './class-edge-label-anchor.js';
 import { createRoleBlock } from '../../core/svek/RoleLabels.js';
+import { linkLooks } from './class-link-looks.js';
 import { kalMarginsByEntity, type Kal, type KalMargins } from './class-kal.js';
 import type { Theme } from '../../core/theme.js';
 import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../../core/edge-label-box.js';
@@ -67,17 +68,20 @@ function marginsForRole(
  */
 export function roleMarginsByEntity(
   relationships: readonly Relationship[],
-  cardinalityFont: FontSpec,
+  fontOf: (rel: Relationship) => FontSpec,
   ctx: { measurer: StringMeasurer; classAttributeIconSize: number },
 ): Map<string, KalMargins> {
   const out = new Map<string, KalMargins>();
   for (const rel of relationships) {
+    if (rel.fromRole === undefined && rel.toRole === undefined) continue;
+    // `GraphvizImageBuilder.java:252-255`: the link's own cardinality font.
+    const font = fontOf(rel);
     for (const [entityId, role] of [
       [rel.from, rel.fromRole],
       [rel.to, rel.toRole],
     ] as const) {
       if (role === undefined) continue;
-      const m = marginsForRole(role, cardinalityFont, ctx);
+      const m = marginsForRole(role, font, ctx);
       const prev = out.get(entityId);
       out.set(entityId, prev === undefined ? m : mergeMargins(prev, m));
     }
@@ -97,10 +101,12 @@ export function entityMarginsByEntity(
   theme: Theme,
   measurer: StringMeasurer,
 ): Map<string, KalMargins> {
-  const cardinalityFont = { family: theme.cardinalityFontFamily!, size: theme.cardinalityFontSize! };
   const classAttributeIconSize = theme.classAttributeIconSize ?? CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT;
   return mergeMarginMaps(
     kalMarginsByEntity(kals),
-    roleMarginsByEntity(relationships, cardinalityFont, { measurer, classAttributeIconSize }),
+    roleMarginsByEntity(relationships, (rel) => linkLooks(rel, theme).cardinality, {
+      measurer,
+      classAttributeIconSize,
+    }),
   );
 }

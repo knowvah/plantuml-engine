@@ -38,7 +38,7 @@ import { buildWrappedMemberRows, atomsToPlainText } from './class-member-creole.
  * height (`plans/g2-class-svg/ledger.md` N4).
  */
 const EMPTY_SECTION_HEIGHT = 8;
-const SECTION_MARGIN_TOP = 4;
+export const SECTION_MARGIN_TOP = 4;
 
 /**
  * A member row's left indent from the classifier box's own left edge -- G2
@@ -256,15 +256,17 @@ interface OneRowInput {
   blockHeight: number;
   /** The member block's own top, in the same frame as `y`. */
   blockTop: number;
+  fontSize: number;
 }
 function buildOneRow(input: OneRowInput): ClassifierGeo['rows'][number] {
-  const { text, member, build, y, indent, showIcon, blockHeight, blockTop } = input;
+  const { text, member, build, y, indent, showIcon, blockHeight, blockTop, fontSize } = input;
   return {
     text,
     y,
     indent,
     width: build.width,
     atoms: build.atoms,
+    fontSize,
     ...iconRowFields(showIcon, member, blockHeight, blockTop - y),
     ...(member.ownUrl !== undefined ? { url: member.ownUrl } : {}),
   };
@@ -367,7 +369,8 @@ export function buildSectionRows(
     const top = sectionTop + SECTION_MARGIN_TOP + rowTop;
     const y = top + step.textDrop + (hasImageAtom ? build.height - bottomAnchor : baselineOffset);
     rowTop += build.height + (members[i + 1] === member ? 0 : step.maxHeight12 - blockHeight);
-    rows.push(buildOneRow({ text, member, build, y, indent, showIcon, blockHeight: blockHeights[i]!, blockTop: top }));
+    const placed = { y, indent, showIcon, blockHeight: blockHeights[i]!, blockTop: top };
+    rows.push(buildOneRow({ text, member, build, fontSize, ...placed }));
   }
   return rows;
 }

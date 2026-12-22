@@ -28,8 +28,6 @@ import type { Theme } from '../../core/theme.js';
 import type { DescriptionDiagramAST } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import { descriptionLeafImageOf } from './description-leaf-image.js';
-import { applyCallerLinkFonts, withCallerLinkLooks } from './description-caller-links.js';
-import { callerNoteSkinParam } from './description-caller-note.js';
 import type { NodeGeoContext } from './description-node-geo.js';
 import type { DescriptionSvekLines } from './description-svek-lines.js';
 import { fitClusters, indexPass, readNodes } from './description-svek-read.js';
@@ -85,9 +83,9 @@ class InkPass {
     fitClusters(bibliotekon, this.stringBounder);
     const skinParam = diagram.getSkinParam();
     const edgeCtx = { diagramType: diagram.getDiagramType(), skinParam, stringBounder: this.stringBounder };
-    const inputs = withCallerLinkLooks(edgeInputsOf(bibliotekon, edgeCtx), diagram, theme, edgeCtx);
+    const inputs = edgeInputsOf(bibliotekon, edgeCtx);
     const index = indexPass(bibliotekon, geoContext);
-    const lines = { bibliotekon, inputs, noteSkinParam: callerNoteSkinParam(skinParam, theme), ...index };
+    const lines = { bibliotekon, inputs, noteSkinParam: skinParam, ...index };
     const nodes = readNodes(lines, geoContext, this.stringBounder);
     const body = { nodes, lines, theme, sprites: ast.sprites };
     const minMax = runInkWalk((ug: UGraphic) => drawBody(ug, body, false), driverBounderFor(measurer), measurer);
@@ -115,7 +113,6 @@ function frameInkOf(minMax: MinMax): InkBox {
  */
 export function layoutSvekPass(input: SvekPassInput): SvekPass | EntityImageDegenerated | EntityImageSimpleEmpty {
   const { ast, diagram, theme, measurer, geoContext } = input;
-  applyCallerLinkFonts(diagram, theme);
   // `CucaDiagram#getTextBlock` builds the phantom groups before it picks a maker (`CucaDiagram.java:462-465`).
   diagram.eventuallyBuildPhantomGroups(undefined);
   const seams = svekDriverSeamsOf(measurer);

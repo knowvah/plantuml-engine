@@ -1,68 +1,62 @@
 /**
- * renderer-assoc-lollipop.ts — the association-class-couple "point" entity
- * (`(A,B) .. C`) and the interface lollipop, split out of `renderer.ts`
- * when cdd-T29 round 2's `scaleK` threading pushed that file back over the
- * 500-line hook cap (pre-authorised split, same precedent as `renderer-
- * classifier-map-dividers.ts`'s sibling split this same round) -- a pure
- * move, re-imported back unchanged.
+ * The draws of a class diagram's three shape leaves: the point of an association class (`(A, B) .. C`), the diamond of an
+ * association (`<> X`, `diamond X`) and the interface lollipop. Their merged styles are `class-shape-leaf.ts`'s; the
+ * geometry reaching here is already scaled, the style values are not.
  */
-import { ellipse, polygon } from '../../core/svg.js';
-import type { ClassifierGeo } from './layout.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import { makeAtomImageResolverFor } from '../../core/creole-atoms-image-resolver.js';
+import { renderDrawableToFragment, type DrawableFragment } from '../../core/klimt/document-shell.js';
+import { Back } from '../../core/klimt/Back.js';
+import { UTranslate } from '../../core/klimt/UTranslate.js';
+import type { StringMeasurer } from '../../core/measurer.js';
+import type { Paint } from '../../core/paint.js';
+import type { SpriteRegistry } from '../../core/sprite-commands.js';
+import { ellipse, path, polygon, PAINT_NONE, resolvePaint } from '../../core/svg.js';
+import { DEFAULT_SVG_DECIMALS, formatDecimal } from '../../core/svg-format.js';
+import { styledDash, styledNumber } from './class-image-style.js';
 import { ASSOC_POINT_SIZE, LOLLIPOP_SIZE } from './class-lollipop.js';
-import { renderRow } from './renderer-classifier-box.js';
+import { splineStartAngle } from './class-magic-arrow.js';
+import { scaleDashArrayString } from './class-scale-geo-row.js';
+import type { ScaledTheme } from './class-scale-geo.js';
+import { classShadowFilterUrl } from './class-shadow.js';
+import { drawLollipopDesc, isBranchLeaf, lollipopDesc, lollipopFont, shapePaint } from './class-shape-leaf.js';
+import type { ClassifierGeo, EdgeGeo } from './layout.js';
 import { classifierFill, classBorderLine, classBorderStrokeWidth } from './renderer-classifier-colors.js';
+import { classifierCascadeFontColor } from './renderer-classifier-row-font-color.js';
 import { leafPortion, wrapEntity } from './renderer-group.js';
 
+/** `getUStroke()` (`EntityImageLollipopInterface.java:73-75`): no style reaches it. */
+const LOLLIPOP_STROKE_WIDTH = 1.5;
+/** The extent of a half lollipop's arc, in degrees (`:102`). */
+const HALF_CIRCLE_EXTENT = 180;
+
+/** `SvgGraphics#addFilterShadowId`: the document's one shadow filter. */
+function shadowOf(geo: ClassifierGeo): { filter?: string } {
+  return (geo.shadowing ?? 0) > 0 ? { filter: classShadowFilterUrl() } : {};
+}
+
+/** A border that paints nothing writes no width (`svg.ts#strokeDecorationOf`). */
+function strokeWidthOf(stroke: Paint, width: number): { 'stroke-width'?: number } {
+  return resolvePaint(stroke).value === PAINT_NONE ? {} : { 'stroke-width': width };
+}
+
 /**
- * `(A,B) .. C`'s tiny circle connector — G2 N8, `EntityImageAssociationPoint
- * .java#drawU`: a bare `<ellipse>` (radius {@link ASSOC_POINT_SIZE}`/2`),
- * fill AND stroke both the SAME `LineColor` value (`CopyForegroundColorTo
- * BackgroundColor`, upstream's own instruction to duplicate the foreground
- * color into the background/fill slot) — never wrapped in a `<g class=
- * "entity">`, never assigned an `id`, never preceded by a `<!--class ...-->`
- * comment (`GeneralImageBuilder`'s dispatch draws this leaf kind directly,
- * bypassing the normal per-entity wrapping every other classifier kind gets
- * — see `renderClass`'s own classifier loop, which special-cases
- * `kind === 'assoc-circle'` to call this instead of `wrapEntity`).
+ * `EntityImageAssociationPoint#drawU` (`EntityImageAssociationPoint.java:76-81`): a bare ellipse whose `LineColor` is
+ * copied to its background, in no group, with no id and no comment.
  */
 export function renderAssocPoint(geo: ClassifierGeo, theme: ScaledTheme): string {
   const r = (ASSOC_POINT_SIZE / 2) * theme.scaleK;
+  const color = shapePaint(geo, 'LineColor', theme.colors.arrow);
   return ellipse(geo.x + geo.width / 2, geo.y + geo.height / 2, r, r, {
-    fill: theme.colors.arrow,
-    stroke: theme.colors.arrow,
-    'stroke-width': theme.scaleK,
+    fill: color,
+    stroke: color,
+    ...strokeWidthOf(color, theme.scaleK),
   });
 }
 
 /**
- * cdd-T34 (E14, `<> name` n-ary association diamond, `cukaze-78-zija070`):
- * `EntityImageAssociation#drawU` (`svek/image/EntityImageAssociation.java:
- * 68-84`) -- a bare `UPolygon` diamond, no fill/border/badge of its own
- * kind, sharing the SAME `root,element,class_,diamond` style-signature
- * defaults every OTHER classifier box already resolves through {@link
- * classifierFill}/{@link classBorderLine}/{@link classBorderStrokeWidth}
- * (jar-verified: cukaze's diamond `fill="#F1F1F1"`/`stroke="#181818"`/
- * `stroke-width="0.5"` are byte-identical to its own two classifier boxes'
- * -- this port has no separate `diamond` StyleQuery, so the shared
- * classifier-box resolution is the faithful approximation).
- *
- * UNWRAPPED like {@link renderAssocPoint} above -- `EntityImageAssociation`
- * (an `AbstractEntityImage`, no name/badge/body) is one of the leaf kinds
- * `GeneralImageBuilder` draws directly, bypassing the normal `<g class=
- * "entity" id="…">` + `<!--class …-->` wrap every named classifier gets
- * (jar-verified: no `<g>`, no `id`, no comment around cukaze's `<polygon>`)
- * -- `renderClass`'s classifier loop special-cases `kind === 'association'`
- * to call this instead of `wrapEntity`/`renderClassifier`.
- *
- * `geo.width`/`geo.height` are already the resolved `SIZE*2` square
- * (`class-layout-leaf-shapes.ts#measureAssociationDiamond`, already scaled
- * by `scaleClassGeometry` like every other `ClassifierGeo` field) -- the
- * four points are derived from them rather than a re-declared `SIZE`
- * constant, so this stays correct under `scale ...` with no extra
- * multiplication (`classBorderStrokeWidth` scales the stroke width itself).
- *
- * @see ~/git/plantuml/.../svek/image/EntityImageAssociation.java:68-84
+ * The bare diamond both images draw (`EntityImageAssociation.java:75-88`, `EntityImageBranch.java:70-96`): fill, border,
+ * stroke and shadow of the leaf's merged style. The name is never drawn. Before csq the class box's own reads stood in
+ * for the style; they stay the answer for a hand-built geometry.
  */
 export function renderAssociationDiamond(geo: ClassifierGeo, theme: ScaledTheme): string {
   const hw = geo.width / 2;
@@ -74,60 +68,105 @@ export function renderAssociationDiamond(geo: ClassifierGeo, theme: ScaledTheme)
     { x: geo.x, y: geo.y + hh },
     { x: geo.x + hw, y: geo.y },
   ];
+  const styled = geo.shapeStyle?.styled;
+  const k = theme.scaleK;
+  const dash = styledDash(styled);
   return polygon(points, {
-    fill: classifierFill(geo, theme),
-    stroke: classBorderLine(geo, theme),
-    strokeWidth: classBorderStrokeWidth(geo, theme),
+    fill: shapePaint(geo, 'BackGroundColor', classifierFill(geo, theme)),
+    stroke: shapePaint(geo, 'LineColor', classBorderLine(geo, theme)),
+    strokeWidth: styledNumber(styled, 'LineThickness', classBorderStrokeWidth(geo, theme) / k) * k,
+    ...(dash === undefined ? {} : { strokeDasharray: scaleDashArrayString(`${dash[0]},${dash[1]}`, k) }),
+    ...shadowOf(geo),
   });
 }
 
 /**
- * cdd5-T4b: the `kind: 'association'` leaf as drawn -- `<> X`
- * (`EntityImageAssociation`) bare, `diamond X` (`LeafType.STATE_CHOICE`,
- * `EntityImageBranch`, marked by its `usymbol` keyword) inside the entity
- * group `EntityImageBranch.java:86-94` opens ("group.put(UGroupType.CLASS,
- * \"entity\"); ... ug.startGroup(group);"), with no `<!--class-->` comment
- * (that `drawU` draws no `UComment`).
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageBranch.java:86-94
+ * The `kind: 'association'` leaf as drawn: `<> X` bare, `diamond X` inside the entity group `EntityImageBranch` opens
+ * (`EntityImageBranch.java:87-94`), with no `<!--class-->` comment.
  */
 export function renderAssociationLeaf(geo: ClassifierGeo, theme: ScaledTheme, uid: string | undefined): string {
   const diamond = renderAssociationDiamond(geo, theme);
-  if (geo.usymbol !== 'diamond') return diamond;
+  if (!isBranchLeaf(geo)) return diamond;
   return wrapEntity(leafPortion(geo.id), uid ?? '', geo.id, false, diamond);
 }
 
 /**
- * `Name ()-- Existing` interface lollipop -- G2 N8 established the DOT
- * sizing (`class-dot-graph.ts#buildOneDotNode`'s fixed {@link LOLLIPOP_SIZE}
- * node); G2 N20 lands the render half (`EntityImageLollipopInterface
- * .java:94-133`). UNLIKE {@link renderAssocPoint} above, jar DOES wrap the
- * circle in a real `<g class="entity" id="ent%04d">` (no `<!--class ...-->`
- * comment though -- `drawU` never calls `ug.draw(new UComment(...))`,
- * matching `wrapEntity`'s own `withComment=false` path) -- but the
- * display-label `<text>` is drawn AFTER `closeGroup()`, entirely OUTSIDE
- * that group, as a plain sibling (see `measureLollipop`'s own doc comment
- * in `class-layout-helpers.ts` for the byte-verified position formula).
- * `renderClass`'s classifier loop pushes the two pieces as separate
- * `children[]` entries to reproduce this exact sibling (not nested)
- * structure.
- *
- * The required-interface "half circle" socket shape (`LeafType
- * .LOLLIPOP_HALF`, `classifier.lollipopKind === 'half'`) needs the
- * connecting edge's own impact angle (`EntityImageLollipopInterface
- * #addImpact`, `UEllipse(SIZE, SIZE, angle - 90, 180)` -- an open 180deg
- * arc oriented away from the edge) -- ZERO reach across the entire
- * 708-fixture class corpus (grepped every `((--`/`--((`/`))--`/`--))`
- * spelling), so this draws the SAME full ellipse for both kinds rather
- * than adding unverified arc math; named divergence,
- * `plans/g2-class-svg/ledger.md` N20.
+ * The angle of a half lollipop: `addImpact` takes the direction its link arrives in (`SvekEdge.java:766-770`: the start
+ * angle plus pi for the first end, the end angle for the second, which is the same thing read from the lollipop's side),
+ * and turns it to degrees (`EntityImageLollipopInterface.java:141-143`). With no link drawn yet, as under ELK, 0.
  */
-export function renderLollipop(geo: ClassifierGeo, theme: ScaledTheme): { circle: string; label: string } {
-  const r = (LOLLIPOP_SIZE / 2) * theme.scaleK;
-  const circle = ellipse(geo.x + geo.width / 2, geo.y + geo.height / 2, r, r, {
-    fill: theme.colors.graph.classBackground,
-    stroke: theme.colors.border,
-    'stroke-width': 1.5 * theme.scaleK,
+function lollipopImpactAngle(id: string, edges: readonly EdgeGeo[]): number {
+  let angle = 0;
+  for (const edge of edges) {
+    if (edge.points.length < 2) continue;
+    // The path runs from `svekNode1` to `svekNode2` (`SvekEdge.java:644-655`), whichever end the arrowhead is on.
+    const [first, second] = [edge.sourceContactId ?? edge.from, edge.targetContactId ?? edge.to];
+    if (first !== id && second !== id) continue;
+    const outward = second === id ? [...edge.points].reverse() : edge.points;
+    angle = 180 - ((splineStartAngle(outward) + Math.PI) * 180) / Math.PI;
+  }
+  return angle;
+}
+
+/** `DriverEllipseSvg#draw` for `new UEllipse(SIZE, SIZE, angle - 90, 180)` (`EntityImageLollipopInterface.java:102`):
+ *  it adds the 90 back and joins the two ends of the extent (`DriverEllipseSvg.java:71-80`, `SvgGraphics.java:423-435`). */
+function halfCirclePath(cx: number, cy: number, r: number, angle: number): string {
+  const [x1, y1] = circlePoint(cx, cy, r, angle);
+  const [x2, y2] = circlePoint(cx, cy, r, angle + HALF_CIRCLE_EXTENT);
+  const radius = formatDecimal(r, DEFAULT_SVG_DECIMALS);
+  return `M${x1},${y1} A${radius},${radius} 0 0 0 ${x2} ${y2}`;
+}
+
+function circlePoint(cx: number, cy: number, r: number, degrees: number): [string, string] {
+  const radians = (degrees * Math.PI) / 180;
+  const print = (value: number): string => formatDecimal(value, DEFAULT_SVG_DECIMALS);
+  return [print(cx + Math.sin(radians) * r), print(cy + Math.cos(radians) * r)];
+}
+
+function lollipopFill(geo: ClassifierGeo, theme: ScaledTheme): Paint {
+  return shapePaint(geo, 'BackGroundColor', theme.colors.graph.classBackground);
+}
+
+/**
+ * The circle of `EntityImageLollipopInterface#drawU` (`EntityImageLollipopInterface.java:94-122`): full for a provided
+ * interface, the half that faces the link for a required one, which casts no shadow.
+ */
+export function renderLollipopCircle(geo: ClassifierGeo, theme: ScaledTheme, edges: readonly EdgeGeo[]): string {
+  const k = theme.scaleK;
+  const r = (LOLLIPOP_SIZE / 2) * k;
+  const [cx, cy] = [geo.x + geo.width / 2, geo.y + geo.height / 2];
+  const fill = lollipopFill(geo, theme);
+  const stroke = shapePaint(geo, 'LineColor', theme.colors.border);
+  const strokeWidth = LOLLIPOP_STROKE_WIDTH * k;
+  if (geo.lollipopKind === 'half')
+    return path(halfCirclePath(cx, cy, r, lollipopImpactAngle(geo.id, edges)), { fill, stroke, strokeWidth });
+  return ellipse(cx, cy, r, r, {
+    fill,
+    stroke,
+    ...strokeWidthOf(stroke, strokeWidth),
+    ...shadowOf(geo),
   });
-  const label = geo.rows[0] !== undefined ? renderRow(geo, geo.rows[0], theme) : '';
-  return { circle, label };
+}
+
+/**
+ * The label under the circle, drawn after the group closes (`EntityImageLollipopInterface.java:123-133`). It is drawn in
+ * layout units and scaled once at export (`SvgGraphics.java:467-474`).
+ */
+export function renderLollipopLabel(
+  geo: ClassifierGeo,
+  theme: ScaledTheme,
+  measurer: StringMeasurer,
+  sprites: SpriteRegistry | undefined,
+): DrawableFragment {
+  const k = theme.scaleK;
+  const unscaled = { ...theme, fontSize: theme.fontSize / k, scaleK: 1 };
+  const font = lollipopFont(geo, unscaled, classifierCascadeFontColor(geo, theme, false, false));
+  const text = geo.rows[0]?.text ?? '';
+  // The label inherits `ug.apply(backgroundColor.bg())` (`:110`), which a background-relative colour reads.
+  const back = new Back(lollipopFill(geo, theme));
+  const desc = lollipopDesc(text, font, unscaled, makeAtomImageResolverFor(sprites)(font));
+  return renderDrawableToFragment(
+    { drawU: (ug) => drawLollipopDesc(desc, ug.apply(back).apply(new UTranslate(geo.x / k, geo.y / k))) },
+    { width: 0, height: 0, measurer, uid: `lollipop-${geo.id}`, ...(k === 1 ? {} : { scale: k }) },
+  );
 }

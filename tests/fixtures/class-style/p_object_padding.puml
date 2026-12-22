@@ -1,0 +1,20 @@
+@startuml
+<style>
+object {
+ Padding 3 10 6 1
+ header {
+ FontSize 30
+ }
+}
+</style>
+object a
+object b <<s>> {
+ x = 1
+}
+object c {
+ y = 2
+ --
+ z = 3
+}
+a --> b
+@enduml

@@ -1,0 +1,15 @@
+@startuml
+<style>
+.t {
+ BackGroundColor pink
+ LineColor blue
+ FontColor green
+ LineThickness 3
+ Shadowing 5
+ RoundCorner 20
+}
+</style>
+package q <<t>> {
+}
+class A
+@enduml

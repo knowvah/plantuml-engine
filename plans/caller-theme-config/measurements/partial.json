@@ -1,0 +1,33 @@
+{
+  "fontSize": 15,
+  "linetype": "ortho",
+  "nodeSep": 44,
+  "sequence": {},
+  "colors": {
+    "text": "#1A2B3C",
+    "border": "#AA3300",
+    "background": "#FFFDF0",
+    "nodeBackground": "#E0F7FA",
+    "arrow": "#0055AA",
+    "arrowHead": "#00AA55",
+    "noteBackground": "#FFE0B2",
+    "graph": {
+      "classBackground": "#DDEEFF",
+      "classBorder": "#223344",
+      "classBorderThickness": 2,
+      "classFontBold": true,
+      "classFontItalic": false,
+      "classAttributeFontSize": 11,
+      "classBackgroundColorByStereo": { "foo": "#FFCCCC", "bar": "#CCFFCC" },
+      "classCascadeHeaderBackground": "#BBCCDD",
+      "packageBorder": "#446688",
+      "arrowThickness": 2,
+      "arrowFontColor": "#663399",
+      "stateBorderColorByStereo": { "foo": "#990099" },
+      "stateLineThickness": 3,
+      "stateArrowLineColor": "#117733",
+      "activity": { "background": "#F1F8E9", "border": "#33691E", "barColor": "#BF360C", "startColor": "#01579B" },
+      "json": { "background": "#EDE7F6", "headerFontBold": true, "arrowColor": "#4A148C" }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+@startuml
+<style>
+activityDiagram {
+ activity {
+  diamond {
+   Shadowing 25
+  }
+ }
+}
+</style>
+state c <<choice>>
+state S1
+S1 -> c
+@enduml

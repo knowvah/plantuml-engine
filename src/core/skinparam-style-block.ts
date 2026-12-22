@@ -70,8 +70,7 @@ function normalizeStyleInput(raw: string): string {
  * "bordercolor" (mirroring the flat `<sname>BorderColor` skinparam suffix
  * convention, `matchElementColorKey`), while `applyStyleMap`'s
  * `statediagram.arrow` reader reads "linecolor" (the raw upstream style
- * property name, matching `style-cascade-class.ts`'s own `'linecolor'`
- * usage for the class engine's identical arrow selector).
+ * property name, as the class engine's identical arrow selector is keyed).
  */
 const STATE_DIAGRAM_CASCADE_TARGETS: ReadonlyArray<
   readonly [target: string, mapping: ReadonlyArray<readonly [srcKey: string, destKey: string]>]

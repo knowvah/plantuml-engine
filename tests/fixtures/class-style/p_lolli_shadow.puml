@@ -1,0 +1,19 @@
+@startuml
+<style>
+circle {
+ Shadowing 4
+}
+diamond {
+ Shadowing 3
+}
+</style>
+class A
+A --() L
+class C
+A -- C
+(A, C) .. D
+<> X
+diamond dd
+A -- X
+C -- dd
+@enduml

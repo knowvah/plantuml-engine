@@ -41,7 +41,7 @@ const ZERO: readonly string[] = [
   'skin-title-in-rectangle',
   'style-before-and-after',
   // 2026-11-25 cuts T2/T3 (#195): the class engine strokes and sizes a mixed-in usecase and actor from `styleTitle`
-  // on the entity's builder (`class-usymbol-title-style.ts`; `EntityImageDescription.java:148-177`).
+  // on the entity's builder (`class-description-style.ts`; `EntityImageDescription.java:148-177`).
   'skin-title-allowmixing',
 ];
 

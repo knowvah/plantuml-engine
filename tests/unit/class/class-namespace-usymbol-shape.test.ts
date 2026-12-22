@@ -33,27 +33,15 @@ import { renderSync } from '../../../src/index.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import type { NamespaceGeo } from '../../../src/diagrams/class/layout.js';
 import { renderNamespaceUSymbol } from '../../../src/diagrams/class/class-namespace-usymbol-shape.js';
-import {
-  getWTitle,
-  getHTitle,
-  getTitleBaselineOffset,
-  namespaceFill,
-  PACKAGE_ROUND_CORNER,
-} from '../../../src/diagrams/class/class-namespace-shape.js';
+import { getWTitle, getHTitle, getTitleBaselineOffset } from '../../../src/diagrams/class/class-namespace-shape.js';
 import { wrapCluster } from '../../../src/diagrams/class/renderer-group.js';
-import { namespaceTitleTableDims } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
+import { titleOf } from '../../helpers/class-group-looks.js';
 
 const measurer = new DeterministicMeasurer();
 const UGS_FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/usymbol-group-scale');
 const scaledDefaultTheme = scaleClassTheme(defaultTheme, 1);
-
-const NODE_PAINT = {
-  backColor: 'none',
-  borderColor: defaultTheme.colors.border,
-  roundCorner: PACKAGE_ROUND_CORNER,
-  fontColor: '#000000',
-} as const;
 
 /** `dativu-93-pona469`'s first cluster, verbatim from the cached oracle. */
 function dativuGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
@@ -65,16 +53,16 @@ function dativuGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
     height: 102,
     label: 'foo',
     usymbol: 'node',
-    wtitle: getWTitle(measurer, defaultTheme, 'foo', 0),
-    htitle: getHTitle(measurer, defaultTheme, 'foo'),
-    baselineOffset: getTitleBaselineOffset(measurer, defaultTheme, 'foo'),
+    wtitle: getWTitle(measurer, titleOf(defaultTheme), 'foo', 0),
+    htitle: getHTitle(measurer, titleOf(defaultTheme), 'foo'),
+    baselineOffset: getTitleBaselineOffset(measurer, titleOf(defaultTheme), 'foo'),
     ...overrides,
   };
 }
 
 describe('renderNamespaceUSymbol — <<Node>> container (dativu-93-pona469)', () => {
   it('draws USymbolNode#asBig byte-exactly: polygon + 3 lines + centred bold title', () => {
-    expect(renderNamespaceUSymbol(dativuGeo(), scaledDefaultTheme, measurer, NODE_PAINT)).toBe(
+    expect(renderNamespaceUSymbol(dativuGeo(), scaledDefaultTheme, measurer)?.svg).toBe(
       '<polygon points="16,16,26,6,166,6,166,98,156,108,16,108,16,16" fill="none"' +
         ' style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>' +
         '<line x1="156" y1="16" x2="166" y2="6" style="stroke:#181818;stroke-width:1;"/>' +
@@ -86,38 +74,30 @@ describe('renderNamespaceUSymbol — <<Node>> container (dativu-93-pona469)', ()
   });
 
   it("emits the jar's 5 cluster children (was 3: the plain folder path/line/text)", () => {
-    const svg = renderNamespaceUSymbol(dativuGeo(), scaledDefaultTheme, measurer, NODE_PAINT) ?? '';
+    const svg = renderNamespaceUSymbol(dativuGeo(), scaledDefaultTheme, measurer)?.svg ?? '';
     expect(svg.match(/<(polygon|line|text)\b/g)).toHaveLength(5);
   });
 
   it('declines (undefined) for a namespace with no USymbol keyword — folder path still owns it', () => {
     // `exactOptionalPropertyTypes`: an absent key, not an `undefined` value.
     const { usymbol: _omitted, ...noSymbol } = dativuGeo();
-    expect(renderNamespaceUSymbol(noSymbol, scaledDefaultTheme, measurer, NODE_PAINT)).toBe(undefined);
+    expect(renderNamespaceUSymbol(noSymbol, scaledDefaultTheme, measurer)).toBe(undefined);
   });
 
   it('declines for the folder family: USymbols.PACKAGE/FOLDER are both USymbolFolder', () => {
-    expect(renderNamespaceUSymbol(dativuGeo({ usymbol: 'package' }), scaledDefaultTheme, measurer, NODE_PAINT)).toBe(
-      undefined,
-    );
-    expect(renderNamespaceUSymbol(dativuGeo({ usymbol: 'folder' }), scaledDefaultTheme, measurer, NODE_PAINT)).toBe(
-      undefined,
-    );
+    expect(renderNamespaceUSymbol(dativuGeo({ usymbol: 'package' }), scaledDefaultTheme, measurer)).toBe(undefined);
+    expect(renderNamespaceUSymbol(dativuGeo({ usymbol: 'folder' }), scaledDefaultTheme, measurer)).toBe(undefined);
   });
 
   it('declines for a keyword that resolves to no USymbol at all', () => {
-    expect(
-      renderNamespaceUSymbol(dativuGeo({ usymbol: 'not-a-symbol' }), scaledDefaultTheme, measurer, NODE_PAINT),
-    ).toBe(undefined);
+    expect(renderNamespaceUSymbol(dativuGeo({ usymbol: 'not-a-symbol' }), scaledDefaultTheme, measurer)).toBe(
+      undefined,
+    );
   });
 
   it('paints the resolved back colour into the shape (inline `package X <<Node>> #DDDDDD`)', () => {
     const geo = dativuGeo({ color: '#DDDDDD' });
-    const svg =
-      renderNamespaceUSymbol(geo, scaledDefaultTheme, measurer, {
-        ...NODE_PAINT,
-        backColor: namespaceFill(geo, defaultTheme),
-      }) ?? '';
+    const svg = renderNamespaceUSymbol(geo, scaledDefaultTheme, measurer)?.svg ?? '';
     expect(svg).toContain('<polygon points="16,16,26,6,166,6,166,98,156,108,16,108,16,16" fill="#DDD"');
   });
 });
@@ -153,34 +133,36 @@ describe('wrapCluster — package [[url]] (dopuzi-50-muxo994, A2b E4)', () => {
   });
 });
 
-describe('namespaceTitleTableDims — ClusterHeader per-USymbol supplement (A2b E3)', () => {
+describe('namespaceTitleTableDimsFor — ClusterHeader per-USymbol supplement (A2b E3)', () => {
   // `ClusterHeader.java:87-94` adds `uSymbol.suppWidthBecauseOfShape()` /
   // `suppHeightBecauseOfShape()`. Verified against the cached oracle DOT
   // `test-results/dot-cache/class/dativu-93-pona469/svek-1.dot`:
   //   cluster6  label=<TABLE ... WIDTH="79"  HEIGHT="14">   ("foo",  <<Node>>)
   //   cluster12 label=<TABLE ... WIDTH="87"  HEIGHT="14">   ("foo1", <<Node>>)
   it('adds USymbolNode’s width+60 / height+5 (dativu-93-pona469 svek-1.dot)', () => {
-    const plain = namespaceTitleTableDims('foo', defaultTheme, measurer);
-    const node = namespaceTitleTableDims('foo', defaultTheme, measurer, 'node');
+    const plain = namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer);
+    const node = namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'node' }, defaultTheme, measurer);
     expect(Math.floor(plain.width)).toBe(19);
     expect(plain.height).toBe(9);
     expect(Math.floor(node.width)).toBe(79);
     expect(node.height).toBe(14);
-    expect(Math.floor(namespaceTitleTableDims('foo1', defaultTheme, measurer, 'node').width)).toBe(87);
+    expect(
+      Math.floor(namespaceTitleTableDimsFor({ display: 'foo1', usymbol: 'node' }, defaultTheme, measurer).width),
+    ).toBe(87);
   });
 
   it('adds USymbolDatabase’s height+15 with no width term (USymbolDatabase.java:172-175)', () => {
-    const db = namespaceTitleTableDims('foo', defaultTheme, measurer, 'database');
+    const db = namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'database' }, defaultTheme, measurer);
     expect(Math.floor(db.width)).toBe(19);
     expect(db.height).toBe(24);
   });
 
   it('adds nothing for the base USymbol default or an unresolvable keyword', () => {
-    expect(namespaceTitleTableDims('foo', defaultTheme, measurer, 'package')).toEqual(
-      namespaceTitleTableDims('foo', defaultTheme, measurer),
+    expect(namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'package' }, defaultTheme, measurer)).toEqual(
+      namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer),
     );
-    expect(namespaceTitleTableDims('foo', defaultTheme, measurer, 'not-a-symbol')).toEqual(
-      namespaceTitleTableDims('foo', defaultTheme, measurer),
+    expect(namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'not-a-symbol' }, defaultTheme, measurer)).toEqual(
+      namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer),
     );
   });
 });
@@ -192,8 +174,7 @@ describe('namespaceTitleTableDims — ClusterHeader per-USymbol supplement (A2b 
  * database { BackgroundColor yellow; border { color grey }; Font { Color
  * LightGrey } }` element-bucket override outranks the generic
  * `plantuml.skin:102-104` `group { BackGroundColor transparent;
- * LineThickness 1.0 }` default (`resolveClusterUSymbolPaint`, inlined in
- * `renderNamespaceUSymbol`) — but an inline `#COLOR` override
+ * LineThickness 1.0 }` default (`class-group-legacy.ts`) — but an inline `#COLOR` override
  * (`NamespaceGeo.color`) still wins the background role, matching
  * `Cluster#drawU`'s own `group.getColors()`-first cascade. Separately,
  * `ClusterHeader.java:125`'s title alignment (`style
@@ -228,16 +209,15 @@ describe('renderNamespaceUSymbol — <<Database>> per-symbol paint + multi-line 
 
   it('an element-bucket override wins over the generic group default (background/border/font)', () => {
     const theme = themeWithDatabaseBucket();
-    const svg = renderNamespaceUSymbol(daxenoGeo(), theme, measurer, NODE_PAINT) ?? '';
-    // NODE_PAINT's own fallback ('none' fill, defaultTheme.colors.border
-    // stroke, '#000000' font) must NOT survive.
+    const svg = renderNamespaceUSymbol(daxenoGeo(), theme, measurer)?.svg ?? '';
+    // The unstyled group's paint ('none' fill, the theme's border, '#000000' font) must not survive.
     expect(svg).toContain('fill="#FF0"');
     expect(svg).toContain('stroke:#808080');
     expect(svg).toContain('fill="#D3D3D3"');
   });
 
   it('an unstyled USymbol (no matching bucket) keeps the generic fallback — regression guard, dativu-93-pona469', () => {
-    const svg = renderNamespaceUSymbol(dativuGeo(), scaledDefaultTheme, measurer, NODE_PAINT) ?? '';
+    const svg = renderNamespaceUSymbol(dativuGeo(), scaledDefaultTheme, measurer)?.svg ?? '';
     expect(svg).toContain('fill="none"');
     expect(svg).toContain(`stroke:${defaultTheme.colors.border}`);
   });
@@ -245,15 +225,14 @@ describe('renderNamespaceUSymbol — <<Database>> per-symbol paint + multi-line 
   it('an inline `package "X" #COLOR <<Database>>` override still wins over the element bucket for background', () => {
     const theme = themeWithDatabaseBucket();
     const geo = daxenoGeo({ color: '#123456' });
-    const svg =
-      renderNamespaceUSymbol(geo, theme, measurer, { ...NODE_PAINT, backColor: namespaceFill(geo, theme) }) ?? '';
+    const svg = renderNamespaceUSymbol(geo, theme, measurer)?.svg ?? '';
     expect(svg).toContain('fill="#123456"');
     expect(svg).not.toContain('fill="#FF0"');
   });
 
   it('each title line is centred within the merged block, not left-flush (ClusterHeader.java:125, plantuml.skin:94-98)', () => {
     const theme = themeWithDatabaseBucket();
-    const svg = renderNamespaceUSymbol(daxenoGeo(), theme, measurer, NODE_PAINT) ?? '';
+    const svg = renderNamespaceUSymbol(daxenoGeo(), theme, measurer)?.svg ?? '';
     const xs = [...svg.matchAll(/<text x="([\d.]+)"/g)].map((m) => Number(m[1]));
     expect(xs).toHaveLength(2);
     // "styled2" (18px) is narrower than "should be styled" (14px) despite

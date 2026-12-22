@@ -6,7 +6,10 @@
  * dobi371's `skinparam package { borderColor White }` draws `stroke:#FFF`.
  */
 import { describe, it, expect } from 'vitest';
-import { renderFolderPolygon } from '../../../src/diagrams/class/class-namespace-folder-outline.js';
+import {
+  renderFolderPolygon,
+  type FolderPolygonPaint,
+} from '../../../src/diagrams/class/class-namespace-folder-outline.js';
 
 const POINTS: ReadonlyArray<[number, number]> = [
   [290, 108],
@@ -14,15 +17,17 @@ const POINTS: ReadonlyArray<[number, number]> = [
   [290, 108],
 ];
 
+const paint = (border: string): FolderPolygonPaint => ({ border, strokeWidth: 1.5, fill: 'none' });
+
 describe('renderFolderPolygon stroke resolution (guxode-39-dobi371)', () => {
   it('resolves a named colour to its shortened hex (jar: stroke:#FFF)', () => {
-    expect(renderFolderPolygon(POINTS, 'White', 1.5, 'none')).toContain(
+    expect(renderFolderPolygon(POINTS, paint('White'))).toContain(
       'style="stroke:#FFF;stroke-width:1.5;stroke-linejoin:miter;stroke-miterlimit:10;"',
     );
   });
 
   it('still shortens a plain #RRGGBB stroke', () => {
-    expect(renderFolderPolygon(POINTS, '#181818', 1.5, 'none')).toContain('stroke:#181818;');
-    expect(renderFolderPolygon(POINTS, '#FF0000', 1.5, 'none')).toContain('stroke:#F00;');
+    expect(renderFolderPolygon(POINTS, paint('#181818'))).toContain('stroke:#181818;');
+    expect(renderFolderPolygon(POINTS, paint('#FF0000'))).toContain('stroke:#F00;');
   });
 });

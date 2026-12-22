@@ -718,8 +718,8 @@ describe('computeClassDocumentDims — generic tag box (G2 N32)', () => {
   );
 });
 
-// G2 N35: the lollipop interface's own display-label row (`renderer.ts
-// #renderLollipop`'s `label`, G2 N20) is centered under the tiny fixed-size
+// G2 N35: the lollipop interface's own display-label row (`renderer-assoc-
+// lollipop.ts#renderLollipopLabel`, G2 N20) is centered under the tiny fixed-size
 // circle and overhangs it on both sides once the label is wider than
 // `LOLLIPOP_SIZE` (10px) -- `layout-ink-extent.ts`'s own file doc comment
 // previously named "edge-label/row UText ink" a documented simplification
@@ -728,8 +728,20 @@ describe('computeClassDocumentDims — generic tag box (G2 N32)', () => {
 // (`svg/@width` undershoots by exactly the missing overhang) and
 // `paluca-39-desa696` (same shape) -- see `plans/g2-class-svg/ledger.md` N35.
 describe('computeClassDocumentDims - lollipop label overhang (G2 N35)', () => {
-  function makeLollipopGeo(indent: number, width: number): ClassifierGeo {
-    return {
+  /** A 10x10 circle whose label's ink spans `minX`..`maxX`, 14 high, 1.5 under the circle. */
+  function makeLollipopGeo(minX: number, maxX: number): ClassifierGeo {
+    const symbolInk = { minX, minY: 11.5, maxX, maxY: 25.5 };
+    return { id: 'L', kind: 'lollipop', x: 0, y: 0, width: 10, height: 10, dividerYs: [], rows: [], symbolInk };
+  }
+
+  it('a label wider than the circle overhangs on both sides, and its height counts', () => {
+    // The circle takes `LimitFinder#drawEllipse`'s rule, (0,0)/(9,9); the label its own ink.
+    // width = (20 - -10) + 15 + 5 = 50 -> 51; height = 25.5 + 15 + 5 = 45.5 -> 46.
+    expect(computeClassDocumentDims([makeLollipopGeo(-10, 20)], [], [], [])).toEqual({ width: 51, height: 46 });
+  });
+
+  it('a label narrower than the circle does not widen the canvas', () => {
+    const bare: ClassifierGeo = {
       id: 'L',
       kind: 'lollipop',
       x: 0,
@@ -737,38 +749,11 @@ describe('computeClassDocumentDims - lollipop label overhang (G2 N35)', () => {
       width: 10,
       height: 10,
       dividerYs: [],
-      rows: [{ text: 'label', y: 20, indent, width }],
+      rows: [],
     };
-  }
-
-  it('a label wider than the circle overhangs on both sides and widens the canvas', () => {
-    // G9/T14: the circle takes `LimitFinder#drawEllipse`'s rule, not a box's
-    // -- `addEllipseInk(0,0,10,10)` -> (0,0)/(9,9), where the old box rule
-    // gave (-1,-1)/(10,10) and made the whole diagram 1px taller. Corpus-
-    // verified: it takes all five lollipop fixtures to zero diffs
-    // (`bososa-44-fipu544`, `rilaki-69-cuni337`, `makoko-44-mapu988`,
-    // `gidabo-27-juza410`, `rofijo-47-masa695`).
-    //
-    // textWidth=30 -> indent = 10/2 - 30/2 = -10, row spans x in [-10, 20],
-    // its y pinned to the circle's own [0, 9]. Combined: minX=-10, maxX=20,
-    // minY=0, maxY=9. width=(20-(-10))+15+0+5=50 -> floor(51)=51.
-    // height=(9-0)+15+0+5=29 -> floor(30)=30.
-    const classifiers = [makeLollipopGeo(-10, 30)];
-    const dims = computeClassDocumentDims(classifiers, [], [], []);
-    expect(dims).toEqual({ width: 51, height: 30 });
-  });
-
-  it('a label narrower than the circle does NOT widen the canvas beyond the circle box', () => {
-    // textWidth=4 -> indent = 5-2 = 3, row spans x in [3, 7] -- entirely
-    // inside the circle's own [-1, 10] ink span, so it never dominates.
-    const withLabel = computeClassDocumentDims([makeLollipopGeo(3, 4)], [], [], []);
-    const withoutLabel = computeClassDocumentDims(
-      [{ id: 'L', kind: 'lollipop', x: 0, y: 0, width: 10, height: 10, dividerYs: [], rows: [] }],
-      [],
-      [],
-      [],
-    );
-    expect(withLabel).toEqual(withoutLabel);
+    const withLabel = computeClassDocumentDims([makeLollipopGeo(3, 7)], [], [], []);
+    expect(withLabel.width).toBe(computeClassDocumentDims([bare], [], [], []).width);
+    expect(withLabel.height).toBe(46);
   });
 
   it(

@@ -22,6 +22,7 @@ import {
   buildMindmapStyleBuilder,
   cleanForKeySlow,
   DEFAULT_SKIN,
+  locatedDeclarationsOf,
   type ConvertSkinparam,
 } from '../../../../src/core/style/mindmap-style-builder.js';
 import type { PName } from '../../../../src/core/style/PName.js';
@@ -151,5 +152,26 @@ describe('cleanForKeySlow (SkinParam.java:285-301)', () => {
     ['node<<A>>BackgroundColor<<b>>', ['nodebackgroundcolor<<a>>', 'nodebackgroundcolor<<b>>']],
   ])('%s', (key, expected) => {
     expect(cleanForKeySlow(key)).toEqual(expected);
+  });
+});
+
+describe('locatedDeclarationsOf', () => {
+  const assignment = { key: 'arrowcolor', value: 'red', position: 4, order: 1 };
+
+  it('sits a style with no position where the declaration before it does', () => {
+    const declarationOrder = { skinparam: new Map([['arrowcolor', 1]]), styles: [0, 2] };
+    const styles = ['a { }', 'b { }'];
+    expect(locatedDeclarationsOf({ styles, declarationOrder }, [undefined, undefined], [assignment])).toEqual([
+      { position: -1, style: 'a { }' },
+      { position: 4, key: 'arrowcolor', value: 'red' },
+      { position: 4, style: 'b { }' },
+    ]);
+  });
+
+  it('runs the styles of a source with no declaration order after its assignments', () => {
+    expect(locatedDeclarationsOf({ styles: ['a { }'] }, [4], [assignment])).toEqual([
+      { position: 4, key: 'arrowcolor', value: 'red' },
+      { position: 4, style: 'a { }' },
+    ]);
   });
 });

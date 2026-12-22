@@ -1,0 +1,7 @@
+@startuml
+skinparam shadowing true
+class A
+A --() L
+<> X
+A -- X
+@enduml

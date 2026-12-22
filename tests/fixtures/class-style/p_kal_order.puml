@@ -1,0 +1,12 @@
+@startuml
+class A
+A [one] --> B
+<style>
+class {
+ qualified {
+  BackGroundColor yellow
+ }
+}
+</style>
+A [two] --> C
+@enduml

@@ -18,6 +18,7 @@ export type { UrlInfo };
 import type { RefusedLine } from '../../core/parse-refusal.js';
 import type { DiagramAnnotations, DisplayPositioned } from '../../core/annotations/index.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
+import type { EmptyPackageStyles, GroupStyles } from './class-group-style.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { Warning } from '../../core/warning/Warning.js';
 
@@ -102,14 +103,10 @@ export interface Namespace {
    * comment prints it (`svek/Cluster.java:309-311`), and so does the leaf a collapsed group mutes to.
    */
   quarkName?: string;
-  /** `Cluster.java:321` off the merged style (`class-cluster-corner.ts`); absent with no builder. */
-  roundCorner?: number;
-  /** `EntityImageEmptyPackage.java:104`, for a namespace that collapses to a leaf. */
-  emptyLeafRoundCorner?: number;
-  /** `ClusterHeader.java:129`'s `style.wrapWidth()` (927f7531ddf) off the title style (`class-cluster-corner.ts`). */
-  titleWrapWidth?: number;
-  /** `EntityImageEmptyPackage.java:118-119`'s `style.wrapWidth()` (f29aa9bd058), for a namespace that collapses. */
-  emptyLeafTitleWrapWidth?: number;
+  /** The merged styles the drawn cluster reads (`class-group-style.ts`); absent with no core entity. */
+  groupStyles?: GroupStyles;
+  /** What `EntityImageEmptyPackage` reads, for a namespace that collapses to a leaf (`class-group-style.ts`). */
+  emptyPackageStyles?: EmptyPackageStyles;
   /** Classifier ids contained within this namespace. */
   classifiers: string[];
   /**
@@ -300,6 +297,11 @@ export interface ClassDiagramAST {
    * @see ~/git/plantuml/.../NewpagedDiagram.java:61-162
    */
   pages?: ClassDiagramAST[];
+  /**
+   * The document line of the `newpage` that opened this page, which places the declarations it owns
+   * (`core/later-pages.ts`). Absent on the first page and on a hand-built AST.
+   */
+  pageStart?: number;
   /**
    * title/caption/legend/header/footer/mainframe chrome, populated by
    * {@link matchAnnotationCommand} at the parser's command-dispatch position

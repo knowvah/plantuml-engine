@@ -34,7 +34,7 @@ import type { Classifier, Relationship } from './ast.js';
 import { newClassifierRecord, recordIdOf, tickOf } from './class-parse-entities.js';
 import type { ParseState } from './class-parse-state.js';
 import { addLinkKept, keepRelationship, NO_CLASS } from './class-link-entities.js';
-import { CLASS_ID, stripQuotes } from './class-relationship-parser.js';
+import { CLASS_ID } from './class-relationship-parser.js';
 import { boundEntityOf } from './class-ensure-classifier.js';
 
 /** Fixed circle diameter (px, pre-/72 inch conversion) — matches upstream's
@@ -162,7 +162,7 @@ function createLollipopLeaf(state: ParseState, idNewLong: Quark<Entity>, m: Loll
     type,
     undefined,
   );
-  const record = newClassifierRecord(idNewLong, 'lollipop', stripQuotes(m.lollipopName));
+  const record = newClassifierRecord(idNewLong, 'lollipop', [...lollipop.getDisplay()].join('\n'));
   record.id = `__lol${d.countClassifiers('lollipop')}`;
   record.lollipopKind = type === LeafType.LOLLIPOP_HALF ? 'half' : 'full';
   record.creationIndex = tickOf(lollipop);

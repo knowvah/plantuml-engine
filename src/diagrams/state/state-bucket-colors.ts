@@ -9,17 +9,12 @@
  * default otherwise. {@link stateBucketPaint} keeps a gradient for a shape whose
  * driver draws one; {@link stateBucketColor} is the solid read.
  *
+ * Only a hand-built record with no entity and a note read them; every other image reads its own merged style.
  * Buckets, with the Java signature each one mirrors:
- *   circle.start  `EntityImageCircleStart.java:56-58`
- *   circle.end    `EntityImageCircleEnd.java:57-59`
- *   activity.diamond  `EntityImageBranch.java:62-63` (`activityDiagram`, not `stateDiagram`)
  *   note          `EntityImageNote.java:188-189`
- *   note.link     `EntityImageNoteLink.java:64` -> `ComponentType.java:98-99` (`sequenceDiagram`, not `stateDiagram`)
- *   activitybar   `EntityImageSynchroBar.java:62-63` (`activityDiagram`, fork and join)
- *   diamond       `EntityImagePseudoState.java:70-71` (`stateDiagram`, history)
  *   state         `ConcurrentStates.java:115-116` (the concurrent rule), `EntityImageState2.java:80-83`
  *   arrow         `SvekEdge.java:817-819`
- *   state.name | state.description | state.body
+ *   state.name | state.description
  *                 `EntityImageStateCommon.java:61-62` + `addSName`,
  *                 `InnerStateAutonom.java:107-117`, `Cluster.java:464-470`
  *
@@ -27,24 +22,13 @@
  */
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import type { Paint } from '../../core/paint.js';
-import { STATE_CHOICE_BUCKET } from '../../core/style-element-scope.js';
 import type { Theme } from '../../core/theme.js';
 
 /** The one colour role a bucket read takes. */
 export type StateBucketRole = 'background' | 'border' | 'font';
 
-/** `EntityImageCircleStart.java:56-58`. */
-export const STATE_CIRCLE_START_BUCKET = 'circle.start';
-/** `EntityImageCircleEnd.java:57-59`. */
-export const STATE_CIRCLE_END_BUCKET = 'circle.end';
-/** `EntityImageBranch.java:62-63`: `<<choice>>` signs as an activity diamond. */
-export const STATE_CHOICE_DIAMOND_BUCKET: string = STATE_CHOICE_BUCKET;
 /** `EntityImageNote.java:188-189`. */
 export const STATE_NOTE_BUCKET = 'note';
-/** `EntityImageSynchroBar.java:62-63`: fork, join and syncBar sign as an activity bar. */
-export const STATE_ACTIVITY_BAR_BUCKET = 'activitybar';
-/** `EntityImagePseudoState.java:70-71`: `[H]` and `[H*]`. */
-export const STATE_HISTORY_BUCKET = 'diamond';
 /** `ConcurrentStates.java:115-116`, `EntityImageState2.java:80-83`, `EntityImageStateCommon.java:61-62`. */
 export const STATE_BUCKET = 'state';
 /** `SvekEdge.java:817-819`. */
@@ -53,8 +37,6 @@ export const STATE_ARROW_BUCKET = 'arrow';
 export const STATE_NAME_BUCKET = 'state.name';
 /** `EntityImageStateCommon.getStyleStateDescription` (`EntityImageStateCommon.java:80-82`). */
 export const STATE_DESCRIPTION_BUCKET = 'state.description';
-/** `EntityImageStateCommon.getStyleStateBody` (`EntityImageStateCommon.java:94-96`). */
-export const STATE_BODY_BUCKET = 'state.body';
 
 /**
  * What a bucket holds for `role`, a solid resolved to its SVG colour and a gradient whole

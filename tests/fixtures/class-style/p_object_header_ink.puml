@@ -1,0 +1,14 @@
+@startuml
+<style>
+header {
+ FontSize 30
+}
+</style>
+map M {
+ a => b
+}
+json J {
+ "k": "v"
+}
+class K
+@enduml

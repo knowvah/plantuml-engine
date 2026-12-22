@@ -1,56 +1,32 @@
 /**
- * class-package-style.ts — the package title metrics (`USymbolFolder`'s
- * `getWTitle`/`getHTitle`, the title font) and the package style values a
- * cluster (`Cluster#drawU`) and a collapsed-empty package leaf
- * (`EntityImageEmptyPackage`) resolve against their entity's stereotype.
+ * The theme's tiers for a class diagram's package: what a cluster (`Cluster#drawU`) and a collapsed-empty package leaf
+ * (`EntityImageEmptyPackage`) read before csq T11. `class-group-legacy.ts` asks them for a hand-built
+ * group (csq D2), and the ELK adapter still draws with them (#305).
  *
- * Split out of `class-namespace-shape.ts` (cdd3-T21, 500-line cap) so both
- * that module and `class-empty-package.ts` read ONE resolution without an
- * import cycle; `class-namespace-shape.ts` re-exports the title metrics, so
- * no existing import path changed.
- *
- * Style tiers (cdd3-T21, E3-1/E3-2/E3-5). Upstream resolves every value
- * below through a merged `Style` (`StyleQuery.withStereotype(
- * stereotype).getMergedStyle(...)`); a skinparam key carrying `<<label>>` is
- * re-signed with that label at +1000 priority (`FromSkinparamToStyle.java:
- * 292-302,396-408`, `StyleLoader.java:178-186`), so a stereotype-qualified
- * value outranks the plain one whenever the entity carries the label. This
- * port holds the stereotype tier in `ElementColors.*ByStereo` maps (see
- * `skinparam-stereo-keys.ts#applyPackageByStereo`).
+ * A skinparam key carrying `<<label>>` is re-signed with that label at +1000 priority (`FromSkinparamToStyle.java:
+ * 292-302,396-408`, `StyleLoader.java:178-186`), so a stereotype-qualified value outranks the plain one whenever the
+ * entity carries the label. The theme holds that tier in `ElementColors.*ByStereo` maps
+ * (`skinparam-stereo-keys.ts#applyPackageByStereo`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:285-324
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:115-220
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageEmptyPackage.java:91-138
  */
-import type { StringMeasurer, FontSpec } from '../../core/measurer.js';
+import { ownEntry } from '../../core/own-entry.js';
 import type { Theme } from '../../core/theme.js';
 import { clusterBucketOf } from '../../core/style-element-scope.js';
 import type { ElementColors } from '../../core/theme-graph-colors.js';
-import { isTransparentColor, type Paint } from '../../core/paint.js';
+import { isTransparentColor, parseColor, type Paint } from '../../core/paint.js';
+import { packageFillValue } from './class-namespace-colors.js';
+import { BLACK, SKIN_ROUND_CORNER } from './class-paint.js';
 import type { LineStyleDash } from '../../core/style-line-style.js';
-import { namespaceTitleWidth, namespaceTitleHeight, packageTitleFontSpec } from './class-namespace-title-runs.js';
 
-// marginTitleX1/X2/X3/Y1/Y2 — upstream's own field names
-// (USymbolFolder.java), kept verbatim per this project's porting discipline.
-export const MARGIN_TITLE_X1 = 3;
-export const MARGIN_TITLE_X2 = 3;
-export const MARGIN_TITLE_X3 = 7;
-const MARGIN_TITLE_Y1 = 3;
-/** The package style's `RoundCorner` in the class/object family --
- *  `plantuml.skin:205-210` (`classDiagram,componentDiagram,objectDiagram {
- *  element { RoundCorner 5 } }`): `A2.5,2.5`/`A3.75,3.75` folder arcs,
- *  `rx="2.5"` rects. */
-export const PACKAGE_ROUND_CORNER = 5;
-
-/** A group's corner as `Cluster.java:321-324` has it: the merged style's, `strictuml` zeroing it. Unscaled. */
-export function namespaceRoundCorner(geo: { readonly roundCorner?: number }, theme: Theme): number {
-  return theme.strictUml === true ? 0 : (geo.roundCorner ?? PACKAGE_ROUND_CORNER);
-}
-const MARGIN_TITLE_Y2 = 3;
+/** The package style's `RoundCorner` in the class/object family: `A2.5,2.5`/`A3.75,3.75` folder arcs, `rx="2.5"` rects. */
+export const PACKAGE_ROUND_CORNER = SKIN_ROUND_CORNER;
 
 /** `FontParam.PACKAGE`'s `defaultColor` (`klimt/font/FontParam.java:67`,
  *  `plantuml.skin:9` `root { FontColor black }`). */
-const DEFAULT_FONT_COLOR = '#000000';
+const DEFAULT_FONT_COLOR = BLACK;
 
 /** The symbol a group with no keyword of its own is signed with: `USymbols.PACKAGE` (`Cluster.java:387`). */
 export const PACKAGE_SYMBOL = 'package';
@@ -58,6 +34,14 @@ export const PACKAGE_SYMBOL = 'package';
 /** A group's text colour when no element tier applies -- `plantuml.skin:9`
  *  `root { FontColor black }`. */
 export const DEFAULT_GROUP_FONT_COLOR = DEFAULT_FONT_COLOR;
+
+/**
+ * The buckets a USymbol cluster's frame reads: `group.<usymbol>` is its own signature (`Cluster.java:291-292`), over the
+ * symbol's own bucket, which is the leaf's and may hold a value the cluster never sees.
+ */
+export function usymbolClusterBucket(theme: Theme, usymbol: string): ElementColors {
+  return { ...theme.colors.elements?.[usymbol], ...theme.colors.elements?.[clusterBucketOf(usymbol)] };
+}
 
 /** The keywords `ClusterDecoration` resolves to `USymbolFolder` (`USymbols
  *  .java`: `PACKAGE`/`FOLDER`), which this engine draws through the
@@ -82,7 +66,7 @@ function cleanStyleTag(tag: string): string {
 export function byStereo<T>(map: Readonly<Record<string, T>> | undefined, tags: readonly string[]): T | undefined {
   if (map === undefined) return undefined;
   for (const tag of tags) {
-    const v = map[cleanStyleTag(tag)];
+    const v = ownEntry(map, cleanStyleTag(tag));
     if (v !== undefined) return v;
   }
   return undefined;
@@ -93,11 +77,6 @@ export function byStereo<T>(map: Readonly<Record<string, T>> | undefined, tags: 
  *  line (`DriverLineSvg` -> `toSvg`). */
 export function isNoPaint(color: Paint): boolean {
   return isTransparentColor(color);
-}
-
-/** The title font every package title measure reads (G2 N18 + E3-5). */
-export function titleFont(theme: Theme): FontSpec {
-  return packageTitleFontSpec(theme);
 }
 
 /** The folder-tab title's own text colour -- `skinparam packageFontColor`/
@@ -192,14 +171,6 @@ export function elementLineStyle(
   return buckets.find((b) => b?.lineStyle !== undefined)?.lineStyle;
 }
 
-/** `UStroke(dashVisible, dashSpace, thickness)` -> the SVG
- *  `stroke-dasharray` value (`SvgGraphics` writes `visible,space`), or
- *  `undefined` for a solid stroke (`{0, 0}`, `UStroke.withThickness`). */
-export function dashArrayOf(dash: LineStyleDash | undefined): string | undefined {
-  if (dash === undefined || (dash.dashVisible === 0 && dash.dashSpace === 0)) return undefined;
-  return `${String(dash.dashVisible)},${String(dash.dashSpace)}`;
-}
-
 /** Cluster border (`Cluster.java:316-320`): `packageBorderColor<<label>>`,
  *  then `packageBorderColor`, then `<style> package { LineColor }` (cdd5-T5c:
  *  the folder signature `{..., group, package_}`, `Cluster.java:291` with
@@ -250,7 +221,7 @@ export function emptyPackageThickness(theme: Theme, tags: readonly string[], fal
 }
 
 /** Empty-leaf border: the stereotype tier over the leaf's existing cascade
- *  (`class-empty-package.ts#emptyPackagePaint`). */
+ *  (`class-group-legacy.ts#legacyEmptyPackageLooks`). */
 export function emptyPackageBorder(theme: Theme, tags: readonly string[], fallback: Paint): Paint {
   return byStereo(packageBucket(theme)?.borderByStereo, tags) ?? fallback;
 }
@@ -285,40 +256,40 @@ export function emptyPackageStereoFontColor(theme: Theme, tags: readonly string[
   return byStereo(pkg?.stereotypeFontByStereo, tags) ?? pkg?.stereotypeFont ?? DEFAULT_FONT_COLOR;
 }
 
-/**
- * `USymbolFolder#getHTitle`: `measuredHeight + marginTitleY1 +
- * marginTitleY2`, or 10 for an empty title -- jar-verified at 14pt
- * (`finono-05-cuvu171`: 20) and 40pt (`pixexi-81-sete111`: 46). Sums every
- * physical line's own height (cdd-T26, `daxeno-00-kasu166`).
- */
-export function getHTitle(measurer: StringMeasurer, theme: Theme, label: string, wrapWidth = 0): number {
-  // isw-T2-cls: the SAME title block `getWTitle` tests (`USymbolFolder.java:
-  // 127-143` reads `dimTitle.getWidth()` in both). An empty label is one " "
-  // atom (`StripeSimple.java:125-126`), 3.85 wide at 14pt, so it takes the
-  // `height + marginTitleY1 + marginTitleY2` branch (jar probe `package "" as
-  // p`: tab bottom at 26, not 16).
-  if (namespaceTitleWidth(measurer, theme, label, wrapWidth) === 0) return 10;
-  return namespaceTitleHeight(measurer, theme, label, wrapWidth) + MARGIN_TITLE_Y1 + MARGIN_TITLE_Y2;
+/** The package title face -- `plantuml.skin:72-76,94-98` (`package { title {
+ *  FontStyle bold } }`) unless `skinparam packageFontStyle` overrides it
+ *  (cdd3-T21 E3-5: `addConFont`, `FromSkinparamToStyle.java:278`, a
+ *  skinparam-priority `FontStyle` on `{package_}`; nijeli-04's `normal`
+ *  draws every title without `font-weight`). */
+export function packageTitleFaces(theme: Theme): { readonly bold: boolean; readonly italic: boolean } {
+  return theme.colors.elements?.package?.fontStyle ?? { bold: true, italic: false };
+}
+
+/** `skinparam packageFontName` (cdd3-T21 E3-5) over the diagram font. */
+export function packageTitleFontFamily(theme: Theme): string {
+  return theme.colors.elements?.package?.fontFamily ?? theme.fontFamily;
+}
+
+/** `skinparam packageFontSize N` / `skinparam package { FontSize N }` over
+ *  the diagram default (G2 N18, `pixexi-81-sete111`). */
+export function packageTitleFontSize(theme: Theme): number {
+  return theme.colors.elements?.package?.fontSize ?? theme.fontSize;
 }
 
 /**
- * `USymbolFolder#getWTitle`: title text width plus X1/X2, falling back to
- * `max(30, width/4)` for an empty label -- jar-verified `titleWidth+6`
- * (`finono-05-cuvu171`, `jinibe-02-tebi269`).
+ * CDD T18b: the populated-namespace cluster's own `...package_,group` unstyled back (`Cluster.java:288-298`) --
+ * `plantuml.skin:102-104`'s `group { BackGroundColor transparent }`. The leaf must not share it.
  */
-export function getWTitle(measurer: StringMeasurer, theme: Theme, label: string, width: number, wrapWidth = 0): number {
-  const titleWidth = namespaceTitleWidth(measurer, theme, label, wrapWidth);
-  if (titleWidth === 0) return Math.max(30, width / 4);
-  return titleWidth + MARGIN_TITLE_X1 + MARGIN_TITLE_X2;
-}
+const PACKAGE_CLUSTER_BACKGROUND_DEFAULT = 'none';
 
-/**
- * The title baseline's Y offset from the box top: `USymbolFolder#asBig`
- * draws the title at local `(4, 2)` (`title.drawU(ug.apply(new UTranslate(4,
- * 2)))`), glyph baseline = ascent below that line top -- jar-verified
- * `finono-05-cuvu171` (`y=18.8889` = 6 + 2 + 10.8889). Reads the SAME font
- * `titleFont` measures with (cdd-T37, `pixexi-81-sete111`).
- */
-export function getTitleBaselineOffset(measurer: StringMeasurer, theme: Theme, label: string): number {
-  return 2 + titleFont(theme).size - measurer.getDescent(titleFont(theme), label);
+/** A cluster's fill off the theme, from its own inline colour when it has one (`Cluster.java:752-759`). */
+export function namespaceColorFill(color: string | undefined, theme: Theme, usymbol?: string): Paint {
+  if (color !== undefined) return packageFillValue(parseColor(color));
+  // dss T3b (D2a): `Cluster.getStyle` (`Cluster.java:385-391`) signs the frame `group` + its symbol's SNames,
+  // `USymbols.PACKAGE` (`package_`) for a bare `package` (`:387`), and `Cluster.getBackColor` (`:701-710`) reads
+  // `BackGroundColor` off it. `group.<symbol>` holds that merged value (`style-element-scope.ts#clusterRows`), so
+  // `classDiagram { BackgroundColor }` and `group { BackgroundColor }` reach the frame; the flat tiers stay below.
+  const scoped = theme.colors.elements?.[clusterBucketOf(usymbol ?? PACKAGE_SYMBOL)]?.background;
+  if (scoped !== undefined) return packageFillValue(scoped);
+  return packageFillValue(parseColor(theme.colors.graph.packageBackground ?? PACKAGE_CLUSTER_BACKGROUND_DEFAULT));
 }

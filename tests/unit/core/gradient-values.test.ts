@@ -15,7 +15,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { isTransparentColor, parseColor, type Gradient } from '../../../src/core/paint.js';
 import { preprocess } from '../../../src/core/preprocessor.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
-import { cascadeFontColorHex, cascadeHex } from '../../../src/core/style-cascade-class.js';
+import { cascadeFontColorHex, cascadeHex } from '../../../src/core/style-map-cascade-color.js';
 import {
   CLASS_GENERIC_BUCKET,
   CLASS_QUALIFIED_BUCKET,
@@ -39,7 +39,6 @@ import { resolveElementHeaderBackground } from '../../../src/diagrams/class/rend
 import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
 import type { ScaledTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { stateBucketColor, stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
-import { resolveStateBodyFill } from '../../../src/diagrams/state/state-render-colors.js';
 import { renderSync } from '../../../src/index.js';
 
 const TOKEN = '#0A0-#00A';
@@ -198,8 +197,12 @@ describe('state readers', () => {
   });
 
   it('a gradient body zone is drawn (RoundedSouth.java:66 skips a transparent colour only)', () => {
-    expect(resolveStateBodyFill({}, withElements({ 'state.body': { background: GRADIENT } }))).toEqual(GRADIENT);
-    expect(resolveStateBodyFill({}, defaultTheme)).toBeUndefined();
+    const composite = (body: string): string =>
+      render(
+        `@startuml\n<style>\nstateDiagram {\n  body {\n    BackGroundColor ${body}\n  }\n}\n</style>\nstate C {\n  state A\n}\n@enduml`,
+      );
+    expect(composite(TOKEN).match(/<path [^>]*fill="url\(#/g)).toHaveLength(1);
+    expect(composite('transparent')).not.toContain('fill="url(#');
   });
 });
 

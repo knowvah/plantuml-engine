@@ -1,0 +1,9 @@
+@startuml
+package P {
+ class A
+ A --() L
+ A --(( M
+ <> Y
+ A - Y
+}
+@enduml

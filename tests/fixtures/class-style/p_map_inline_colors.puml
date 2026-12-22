@@ -1,0 +1,14 @@
+@startuml
+map M #back:pink;line:blue;header:red;line.dashed;text:green {
+ a => b
+}
+map N #pink;line:blue;line.bold {
+ a => b
+}
+map O #header:yellow {
+ a => b
+}
+class C #back:pink;header:red;line:blue {
+ x
+}
+@enduml

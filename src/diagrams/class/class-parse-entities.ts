@@ -15,7 +15,6 @@ import { fromString } from '../../core/decoration/symbol/USymbols.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { MAGIC_SEPARATOR } from '../../core/plasma/Plasma.js';
 import type { Quark } from '../../core/plasma/Quark.js';
-import { countStyleBlocksBefore } from '../../core/style-generation.js';
 import type { ClassNote, Classifier, ClassifierKind, Namespace } from './ast.js';
 import { parentOf, type ClassDiagram } from './ClassDiagram.js';
 import { refuseExecution, type ParseState } from './class-parse-state.js';
@@ -135,7 +134,6 @@ export interface LeafCreation {
 export function createLeafRecord(state: ParseState, quark: Quark<Entity>, creation: LeafCreation): Classifier {
   const d = state.diagram;
   const record = newClassifierRecord(quark, creation.kind, creation.display ?? quark.getName());
-  record.styleGeneration = countStyleBlocksBefore(state.stylePositions, state.currentLine);
   const display = Display.getWithNewlines(d.getPragma(), record.display);
   const usymbol = usymbolOf(d, creation.usymbol);
   const entity = d.reallyCreateLeaf(undefined, quark, display, leafTypeOfKind(creation.kind), usymbol);

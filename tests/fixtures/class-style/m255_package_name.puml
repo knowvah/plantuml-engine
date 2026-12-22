@@ -1,0 +1,7 @@
+@startuml
+skinparam packageFontName Courier
+skinparam defaultFontName Arial
+package p {
+ class A
+}
+@enduml

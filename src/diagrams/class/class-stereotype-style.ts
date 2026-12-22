@@ -17,13 +17,13 @@
 import { noGradient, parseColor } from '../../core/paint.js';
 import { parseFontStyleFlags } from '../../core/skinparam-key-handlers-shared.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
-import { writableColor } from '../../core/style-element-scope.js';
 import { buildMindmapStyleBuilder } from '../../core/style/mindmap-style-builder.js';
 import type { PName } from '../../core/style/PName.js';
-import type { SName } from '../../core/style/SName.js';
+import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
-import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { Value } from '../../core/style/Value.js';
+import { getStyleStereotype as getClassStyleStereotype } from '../../core/svek/image/EntityImageClassHeaderStyle.js';
+import { getStyleStereotype as getObjectStyleStereotype } from '../../core/svek/image/EntityImageObjectStyle.js';
 import type { Classifier } from './ast.js';
 import { rawStereotypeLabels } from './class-stereotype.js';
 import { isObjectKind } from './object-kind-style.js';
@@ -43,12 +43,12 @@ export interface StereotypeFontValues {
  */
 export const STEREOTYPE_FONT_DEFAULTS = { size: 12, bold: false, italic: true, color: '#000000' } as const;
 
-/** `EntityImageClassHeader#getStyleQuery` is `StyleQueries.CLASSDIAG_CLASS_HEADER`; the label drops `header`. */
-const CLASS_SNAMES: readonly SName[] = ['root', 'element', 'classDiagram', 'class_'];
-
-/** `StyleQueries.OBJECTDIAG_OBJECT` / `_MAP` / `_JSON`. */
-function querySNames(kind: string): readonly SName[] {
-  return isObjectKind(kind) ? ['root', 'element', 'objectDiagram', kind] : CLASS_SNAMES;
+/** The label's style on `builder`: the object images' own query, else `EntityImageClassHeader`'s. */
+function labelStyleOf(builder: StyleBuilder, kind: string, stereotype: Stereotype | undefined): Style | undefined {
+  const styled = isObjectKind(kind)
+    ? getObjectStyleStereotype(kind, builder, stereotype)
+    : getClassStyleStereotype(builder, stereotype);
+  return styled;
 }
 
 const FIELD_READS: Readonly<{ [K in keyof StereotypeFontValues]-?: [PName, (v: Value) => StereotypeFontValues[K]] }> = {
@@ -58,10 +58,11 @@ const FIELD_READS: Readonly<{ [K in keyof StereotypeFontValues]-?: [PName, (v: V
   fontFace: ['FontStyle', (v) => parseFontStyleFlags(v.asString() ?? '')],
 };
 
-/** A gradient `FontColor` prints its first colour (`style-element-scope.ts#roleColor`). */
+/** A gradient `FontColor` prints its first colour (`style-element-scope.ts#roleColor`); a background-relative one keeps
+ *  its spelling, for the renderer to resolve on the fill (`adjustColorForBackground`). */
 function fontColorOf(value: Value): string | undefined {
-  const raw = writableColor(value);
-  return raw === undefined ? undefined : noGradient(parseColor(raw));
+  const raw = value.asString();
+  return !raw ? undefined : noGradient(parseColor(raw));
 }
 
 /** `Style#getUFont` (`Style.java:241-253`): -1 for no digits, which keeps the skin's size. */
@@ -70,7 +71,8 @@ function sizeOf(value: Value): number | undefined {
   return size === -1 ? undefined : size;
 }
 
-function stereotypeOf(raw: string | undefined): Stereotype | undefined {
+/** The {@link Stereotype} of a hand-built classifier's raw `<<...>>`, which has no core entity to ask. */
+export function stereotypeOf(raw: string | undefined): Stereotype | undefined {
   const labels = raw === undefined ? [] : rawStereotypeLabels(raw);
   return labels.length === 0 ? undefined : Stereotype.build(labels.join(''));
 }
@@ -83,9 +85,8 @@ function valuesOf(
   kind: string,
   stereotype: Stereotype | undefined,
 ): StereotypeFontValues {
-  const signature = StyleQuery.of3(...querySNames(kind), 'stereotype').forStereotypeItself(stereotype);
-  const style = builder.getMergedStyle(signature);
-  const untouched = defaultBuilder.getMergedStyle(signature);
+  const style = labelStyleOf(builder, kind, stereotype);
+  const untouched = labelStyleOf(defaultBuilder, kind, stereotype);
   const out: Record<string, unknown> = {};
   for (const [field, [pname, convert]] of Object.entries(FIELD_READS)) {
     const value = style?.value(pname);
@@ -109,22 +110,28 @@ function drawsGenericBox(classifier: Classifier): boolean {
 export function annotateStereotypeFonts(classifiers: readonly Classifier[], builder: StyleBuilder): void {
   const defaultBuilder = buildMindmapStyleBuilder({ skinparam: new Map(), styles: [] });
   for (const classifier of classifiers) {
-    const stereotype = stereotypeOf(classifier.stereotype);
+    const stereotype = classifier.entity?.getStereotype() ?? stereotypeOf(classifier.stereotype);
     if (stereotype === undefined && !drawsGenericBox(classifier)) continue;
     classifier.stereotypeFont = valuesOf(builder, defaultBuilder, classifier.kind, stereotype);
   }
 }
 
-/** The classifier's merged-style answers the geo carries to the renderer: `objectStyle`, `stereotypeFont`, and a
- *  description leaf's `usymbolTitleStyle` (`class-usymbol-title-style.ts`). */
-export function mergedStyleFields(
-  classifier: Pick<Classifier, 'objectStyle' | 'stereotypeFont' | 'usymbolTitleStyle'>,
-): Pick<Classifier, 'objectStyle' | 'stereotypeFont' | 'usymbolTitleStyle'> {
-  return {
-    ...(classifier.objectStyle !== undefined ? { objectStyle: classifier.objectStyle } : {}),
-    ...(classifier.stereotypeFont !== undefined ? { stereotypeFont: classifier.stereotypeFont } : {}),
-    ...(classifier.usymbolTitleStyle !== undefined ? { usymbolTitleStyle: classifier.usymbolTitleStyle } : {}),
-  };
+/** The merged-style answers a classifier's geometry carries to the renderer, by the name both give them. */
+const MERGED_STYLE_FIELDS = [
+  'classStyles',
+  'descriptionStyles',
+  'memberIconStyles',
+  'objectStyles',
+  'portStyle',
+  'shapeStyle',
+  'stereotypeFont',
+] as const;
+type MergedStyles = Pick<Classifier, (typeof MERGED_STYLE_FIELDS)[number]>;
+
+/** The {@link MERGED_STYLE_FIELDS} `classifier` has. */
+export function mergedStyleFields(classifier: MergedStyles): MergedStyles {
+  const set = MERGED_STYLE_FIELDS.filter((field) => classifier[field] !== undefined);
+  return Object.fromEntries(set.map((field) => [field, classifier[field]]));
 }
 
 /** The label face: what the merged style moved off the skin, else the skin's 12 pt italic in the root family. */

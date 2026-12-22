@@ -15,7 +15,7 @@ import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { toSvekDot } from '../../../src/core/svek-dot-emit.js';
-import { namespaceTitleTableDims } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -45,7 +45,7 @@ describe('class PORTIN/PORTOUT leaves: DOT input', () => {
     expect(cluster?.nodeIds).toEqual(['Pa.Pi', 'Pa.C', 'zaent-Pa']);
     expect(cluster?.innerMarginLevels).toBeUndefined();
     expect(cluster?.titleTableWidth).toBeUndefined();
-    const dims = namespaceTitleTableDims('Pa', defaultTheme, measurer);
+    const dims = namespaceTitleTableDimsFor({ display: 'Pa' }, defaultTheme, measurer);
     const anchor = graph.nodes.find((n) => n.id === 'zaent-Pa');
     expect(anchor).toMatchObject({ shape: 'rect', titleLabelWidth: dims.width, titleLabelHeight: dims.height });
     const port = graph.nodes.find((n) => n.id === 'Pa.Pi');

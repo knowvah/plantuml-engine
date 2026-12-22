@@ -13,12 +13,11 @@
  */
 
 import { resolveHyperlinkSpec } from '../../core/hyperlink-font.js';
+import type { TagCascadeEntry } from '../../core/style-map-tag-cascade.js';
+import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
 import type { Theme } from '../../core/theme.js';
-import type { resolveClassTagCascadeEntry } from '../../core/style-cascade-class.js';
 import { CLASS_STEREOTYPE_FONT_SIZE, type GuillemetPair } from './class-stereotype.js';
 import { styledStereoFace, type StereotypeFontValues } from './class-stereotype-style.js';
-
-type TagCascadeEntry = ReturnType<typeof resolveClassTagCascadeEntry>;
 
 /**
  * G2 N37: `.tagname` `<style>` cascade FontStyle wins over the more general
@@ -30,7 +29,7 @@ type TagCascadeEntry = ReturnType<typeof resolveClassTagCascadeEntry>;
  *
  * cdd-B7FU-R3: widened `styleValue` -> `classCascadeValue`/`styleValue` (a
  * bare, ancestor-only `<style> class { FontStyle } }`/`header { FontStyle }
- * }` cascade value, `style-cascade-class-font.ts#applyFontCascadeOverrides`)
+ * }` cascade value; only a hand-built theme sets it)
  * -- ranked BELOW the `.tagname` tag cascade (a MORE specific selector) and
  * ABOVE the flat skinparam value, matching every other property's existing
  * precedence in this file (`classCascadeHeaderFontSize`'s own doc comment).
@@ -78,7 +77,7 @@ function attributeFontSizeByStereo(theme: Theme, stereotypeLabels: readonly stri
 export function resolveAttributeFont(
   theme: Theme,
   fontSpec: { family: string; size: number },
-  tagCascadeEntry: TagCascadeEntry,
+  tagCascadeEntry: TagCascadeEntry | undefined,
   stereotypeLabels?: readonly string[],
 ) {
   return {
@@ -132,15 +131,14 @@ function headerFontSizeByStereo(theme: Theme, stereotypeLabels: readonly string[
 /**
  * A2s F-D mechanism A9: `<style> classDiagram { class { header { FontSize }
  * } }` -- `EntityImageClassHeader`'s styleHeader signature is
- * `element.classDiagram.class.header` (EntityImageClassHeader.java:80-82,
- * name TextBlock at :100), a MORE specific selector than the bare class
- * bucket, so it wins over `skinparam classFontSize` (which
- * FromSkinparamToStyle maps to the same header bucket; Stage-3 <style>
- * application order also puts it on top). Read from the
- * `classCascadeHeaderFontSize` cascade field (populated by
- * `style-cascade-class.ts`'s HEADER_SNAMES fontsize lookup — A2s A9); the
- * element bucket stays as a secondary source for skin files. Jar evidence:
- * momaku-69-duxe918 `o1` header at 20pt (delta = w('o1'@20) - w('o1'@14) =
+ * `element.classDiagram.class.header` (EntityImageClassHeader.java:80-82, name
+ * TextBlock at :100), a MORE specific selector than the bare class bucket, so
+ * it wins over `skinparam classFontSize` (which FromSkinparamToStyle maps to
+ * the same header bucket; Stage-3 <style> application order also puts it on
+ * top). Read from the `classCascadeHeaderFontSize` cascade field (A2s A9),
+ * which only a hand-built theme sets; the element bucket stays as a secondary
+ * source for skin files. Jar evidence: momaku-69-duxe918 `o1` header at 20pt
+ * (delta = w('o1'@20) - w('o1'@14) =
  * 6.675px exact). The stereotype-qualified tier leads: upstream gives it
  * +1000 priority over every unstereotyped value at the same signature
  * ({@link headerFontSizeByStereo}), mirroring where
@@ -176,7 +174,7 @@ function resolveHeaderFontSize(
 export function resolveHeaderFont(
   theme: Theme,
   attributeFont: ReturnType<typeof resolveAttributeFont>,
-  tagCascadeEntry: TagCascadeEntry,
+  tagCascadeEntry: TagCascadeEntry | undefined,
   stereotypeLabels?: readonly string[],
 ) {
   return {
@@ -209,9 +207,9 @@ export function resolveHeaderFont(
  * than gating on presence.
  */
 export function resolveGuillemetOption(theme: Theme): GuillemetPair | undefined {
-  return theme.colors.graph.guillemetStart !== undefined || theme.colors.graph.guillemetEnd !== undefined
-    ? { start: theme.colors.graph.guillemetStart ?? '«', end: theme.colors.graph.guillemetEnd ?? '»' }
-    : undefined;
+  const { guillemetStart: start, guillemetEnd: end } = theme.colors.graph;
+  if (start === undefined && end === undefined) return undefined;
+  return { start: start ?? GUILLEMET_DEFAULT.start, end: end ?? GUILLEMET_DEFAULT.end };
 }
 
 /**

@@ -10,20 +10,22 @@
  */
 
 import type { Theme } from '../../core/theme.js';
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import { computeTitleTableHeight } from '../../core/cluster-title-table.js';
 import { resolveDescriptionUSymbol } from '../../core/svek/image/EntityImageDescription.js';
 import { resolveActorStyle, mapComponentStyle } from '../../core/decoration/symbol/usymbol-resolve.js';
-import {
-  namespaceTitleWidth,
-  namespaceTitleLines,
-  namespaceTitleHeight,
-  packageTitleFontSpec,
-} from './class-namespace-title-runs.js';
+import { namespaceTitleLines, namespaceTitleHeight } from './class-namespace-title-runs.js';
 import type { Namespace, Visibility } from './ast.js';
 import { HEADER_VISIBILITY_TOP_MARGIN } from './class-header-visibility-geo.js';
 import { VISIBILITY_ICON_SIZE } from './class-visibility-icon.js';
-import { getHTitle, getTitleBaselineOffset, getWTitle } from './class-package-style.js';
+import { namespaceLooks } from './class-group-looks.js';
+import { getHTitle, getTitleBaselineOffset, getWTitle, type GroupTitle } from './class-group-title.js';
+
+/** What the title table reads off a namespace record. */
+type TitledNamespace = Pick<
+  Namespace,
+  'display' | 'usymbol' | 'visibilityModifier' | 'color' | 'colors' | 'stereotype' | 'groupStyles'
+>;
 
 /** cdd6-T3d (topave-65-ceso890): `ClusterHeader#getTitleBlock`'s icon block,
  *  `TextBlockUtils.withMargin(modifier.getUBlock(classAttributeIconSize, fore,
@@ -78,22 +80,6 @@ function titleSupp(usymbol: string | undefined, theme: Theme): { width: number; 
   return { width: symbol.suppWidthBecauseOfShape(), height: symbol.suppHeightBecauseOfShape() };
 }
 
-/** `ClusterHeader`'s title font for a class/object package cluster --
- *  `getStyle()` resolves the `package.title` style signature
- *  (`plantuml.skin`'s `package { title { FontStyle bold } }`), the SAME
- *  `TextBlock` `Cluster.java:368/432/439` draws for the visible folder-tab
- *  title -- i.e. this is not a second, independent font choice, it is the
- *  one `class-namespace-shape.ts#titleFont` already established for that
- *  render path. Duplicated rather than exported (this is the DOT-title-
- *  table's only OTHER call site) per this project's own "small enough to
- *  duplicate beats widening a module's public surface for one extra caller"
- *  precedent (state-composite-header.ts's `measureLines` doc comment). */
-function namespaceTitleFont(theme: Theme): FontSpec {
-  // cdd3-T21 (E3-5): `packageFontName`/`packageFontStyle` reach the
-  // measured title too -- the SAME font the drawn title uses.
-  return packageTitleFontSpec(theme);
-}
-
 /**
  * `ClusterHeader`'s title-table dims for a class/object package cluster:
  * `dimLabel.getWidth()`/`getHeight()` (`ClusterHeader.java:78-90`) with the
@@ -140,36 +126,48 @@ function namespaceTitleFont(theme: Theme): FontSpec {
  * = the OLD `computeTitleTableHeight(1, 0, 0, fontSize)` byte-identically
  * (`titleLinesHeight`'s own array-form doc comment).
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:73-96
- */
-export function namespaceTitleTableDims(
-  display: string,
-  theme: Theme,
-  measurer: StringMeasurer,
-  usymbol?: string,
-  stereo?: { readonly width: number; readonly height: number },
-): { width: number; height: number } {
-  return titleTableDims(display, { theme, measurer }, { usymbol, stereo, visibility: undefined, wrapWidth: 0 });
-}
-
-/**
- * {@link namespaceTitleTableDims} read off the namespace itself, including
- * cdd6-T3d's visibility icon: `title = mergeLR(uBlock, title, CENTER)`
+ * csq T11: the title's font and wrap are the group's own (`class-group-looks.ts`), and the width is floored by the frame
+ * style's `MinimumWidth` (`Cluster#getTitleAndAttributeWidth`, `Cluster.java:273-276`).
+ *
+ * cdd6-T3d adds the visibility icon: `title = mergeLR(uBlock, title, CENTER)`
  * (`ClusterHeader.java:138`) -- widths add, heights max -- BEFORE the
  * `mergeTB(stereo, title)` stack (`:78`). Jar-verified `topave-65-ceso890`:
  * `- package foo` emits `WIDTH="30" HEIGHT="10"` (`floor(19.425 + 11)`,
  * `max(14, 15) - 5`).
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:78-90
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:73-96
  */
 export function namespaceTitleTableDimsFor(
-  ns: Pick<Namespace, 'display' | 'usymbol' | 'visibilityModifier' | 'titleWrapWidth'>,
+  ns: TitledNamespace,
   theme: Theme,
   measurer: StringMeasurer,
   stereo?: { readonly width: number; readonly height: number },
 ): { width: number; height: number } {
+  const looks = namespaceLooks(ns, theme);
   const visibility = namespaceVisibilityBlock(ns, theme);
-  const wrapWidth = ns.titleWrapWidth ?? 0;
-  return titleTableDims(ns.display, { theme, measurer }, { usymbol: ns.usymbol, stereo, visibility, wrapWidth });
+  const lines = namespaceTitleLines(measurer, looks.title, ns.display);
+  const width = Math.max(0, ...lines.map((l) => l.width)) + (visibility?.width ?? 0);
+  // `nominalFontSize` (declared), never `fontSize` (measured) --
+  // `ClusterHeader.java:78`'s formula is `fontSize`-based, not a measured
+  // pixel height; see `NamespaceTitleLine`'s own doc comment.
+  // cdd2-T19b: `dimLabel = mergeTB(stereo, title)` (`ClusterHeader.java:
+  // 78-79`) -- the header stereo block (`class-cluster-header.ts`, displayed
+  // stereotype + the group's own legend) stacks ABOVE the title: its height
+  // joins the per-line sum, its width the max.
+  const titleHeights = mergedTitleHeights(
+    lines.map((l) => l.nominalFontSize),
+    visibility,
+  );
+  const lineHeights = [...(stereo !== undefined ? [stereo.height] : []), ...titleHeights];
+  // cdd-T12: `suppWidthBecauseOfShape`/`suppHeightBecauseOfShape` -- see
+  // {@link titleSupp}'s own doc comment for the ClusterHeader citation.
+  const supp = titleSupp(ns.usymbol, theme);
+  // The font size still feeds the (always-0 here) `stereoLines`/`attrLines`
+  // terms -- see `titleAndAttributeHeight`'s own doc comment; `lineHeights`
+  // (the array form) supplies the title term directly, per-line.
+  return {
+    width: Math.max(Math.max(width, stereo?.width ?? 0) + supp.width, Math.ceil(looks.minimumWidth)),
+    height: computeTitleTableHeight(lineHeights, 0, 0, looks.title.font.size) + supp.height,
+  };
 }
 
 /** cdd6-T3d: the title term of `mergeTB(stereo, title)` -- per-line heights,
@@ -185,46 +183,6 @@ function mergedTitleHeights(lineHeights: number[], visibility: NamespaceVisibili
   ];
 }
 
-function titleTableDims(
-  display: string,
-  ctx: { theme: Theme; measurer: StringMeasurer },
-  opts: {
-    usymbol: string | undefined;
-    stereo: { readonly width: number; readonly height: number } | undefined;
-    visibility: NamespaceVisibilityBlock | undefined;
-    /** `style.wrapWidth()` (`ClusterHeader.java:129`, 927f7531ddf). */
-    wrapWidth: number;
-  },
-): { width: number; height: number } {
-  const { theme, measurer } = ctx;
-  const { stereo, visibility, wrapWidth } = opts;
-  const font = namespaceTitleFont(theme);
-  const lines = namespaceTitleLines(measurer, theme, display, { wrapWidth });
-  const width = namespaceTitleWidth(measurer, theme, display, wrapWidth) + (visibility?.width ?? 0);
-  // `nominalFontSize` (declared), never `fontSize` (measured) --
-  // `ClusterHeader.java:78`'s formula is `fontSize`-based, not a measured
-  // pixel height; see `NamespaceTitleLine`'s own doc comment.
-  // cdd2-T19b: `dimLabel = mergeTB(stereo, title)` (`ClusterHeader.java:
-  // 78-79`) -- the header stereo block (`class-cluster-header.ts`, displayed
-  // stereotype + the group's own legend) stacks ABOVE the title: its height
-  // joins the per-line sum, its width the max.
-  const titleHeights = mergedTitleHeights(
-    lines.map((l) => l.nominalFontSize),
-    visibility,
-  );
-  const lineHeights = [...(stereo !== undefined ? [stereo.height] : []), ...titleHeights];
-  // cdd-T12: `suppWidthBecauseOfShape`/`suppHeightBecauseOfShape` -- see
-  // {@link titleSupp}'s own doc comment for the ClusterHeader citation.
-  const supp = titleSupp(opts.usymbol, theme);
-  // `font.size` still feeds the (always-0 here) `stereoLines`/`attrLines`
-  // terms -- see `titleAndAttributeHeight`'s own doc comment; `lineHeights`
-  // (the array form) supplies the title term directly, per-line.
-  return {
-    width: Math.max(width, stereo?.width ?? 0) + supp.width,
-    height: computeTitleTableHeight(lineHeights, 0, 0, font.size) + supp.height,
-  };
-}
-
 /**
  * cdd6-T3d (topave-65-ceso890): the folder tab's `getWTitle`/`getHTitle` and
  * title baseline for a namespace, over `ClusterHeader#getTitle()` -- the
@@ -237,7 +195,8 @@ function titleTableDims(
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbolFolder.java
  */
 export function namespaceFolderTitle(
-  ns: Pick<Namespace, 'display' | 'visibilityModifier' | 'titleWrapWidth'>,
+  ns: Pick<Namespace, 'display' | 'visibilityModifier'>,
+  title: GroupTitle,
   theme: Theme,
   measurer: StringMeasurer,
 ): {
@@ -247,13 +206,12 @@ export function namespaceFolderTitle(
   visibilityBlock?: NamespaceVisibilityBlock;
   visibilityIconDy?: number;
 } {
-  const wrapWidth = ns.titleWrapWidth ?? 0;
-  const wtitle = getWTitle(measurer, theme, ns.display, 0, wrapWidth);
-  const htitle = getHTitle(measurer, theme, ns.display, wrapWidth);
-  const baselineOffset = getTitleBaselineOffset(measurer, theme, ns.display);
+  const wtitle = getWTitle(measurer, title, ns.display, 0);
+  const htitle = getHTitle(measurer, title, ns.display);
+  const baselineOffset = getTitleBaselineOffset(measurer, title, ns.display);
   const visibility = namespaceVisibilityBlock(ns, theme);
   if (visibility === undefined) return { wtitle, htitle, baselineOffset };
-  const textH = namespaceTitleHeight(measurer, theme, ns.display, wrapWidth);
+  const textH = namespaceTitleHeight(measurer, title, ns.display);
   const merged = Math.max(textH, visibility.height);
   return {
     wtitle: wtitle + visibility.width,

@@ -1,0 +1,14 @@
+@startuml
+skinparam {
+ componentStyle uml2
+ roundCorner 6
+ shadowing false
+}
+allow_mixing
+actor User
+agent Screen
+package "Floyd" {
+ class Main
+}
+Main --> Screen : see
+@enduml

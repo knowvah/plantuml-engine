@@ -1,13 +1,11 @@
 /**
- * The per-group `Colors` a cluster reads at draw time: `LINE` for the border, `TEXT` for the title, and
- * `getSpecificLineStroke()` for the stroke. `Namespace.color` keeps only the BACK half.
+ * The per-group `Colors` a cluster reads beside its styles: `LINE` for the border and `TEXT` for the title.
+ * `Namespace.color` keeps only the BACK half.
  */
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import { parseColor } from '../../core/paint.js';
-import type { Paint } from '../../core/paint.js';
-import { strokeForStyle } from '../../core/svek/svek-edge-stroke.js';
-import { scaleDashArrayString } from './class-scale-geo-row.js';
+import { isTransparentColor, type Paint } from '../../core/paint.js';
 import type { NamespaceGeo } from './class-geo-namespace-types.js';
+import { resolvedPaint } from './class-paint.js';
 
 /**
  * `Cluster#drawU`: `if (group.getColors().getColor(ColorType.LINE) != null) borderColor = ...; else borderColor =
@@ -16,9 +14,7 @@ import type { NamespaceGeo } from './class-geo-namespace-types.js';
  */
 export function groupBorderColor(geo: Pick<NamespaceGeo, 'colors'>, styled: Paint): Paint {
   const line = geo.colors?.line;
-  if (line === undefined) return styled;
-  const parsed = parseColor(line);
-  return typeof parsed === 'string' ? resolveColorToSvgHex(parsed) : parsed;
+  return line === undefined ? styled : resolvedPaint(line);
 }
 
 /**
@@ -31,24 +27,10 @@ export function groupTitleColor(geo: Pick<NamespaceGeo, 'colors'>, styled: strin
   return text === undefined ? styled : resolveColorToSvgHex(text);
 }
 
-/** A `line.<style>` stroke: its thickness and its scaled `stroke-dasharray` (absent when solid). */
-export interface GroupSpecificStroke {
-  readonly thickness: number;
-  readonly dasharray: string | undefined;
-}
-
 /**
- * `Cluster#getStrokeInternal`: `colors.getSpecificLineStroke()` replaces `style.getStroke()` outright.
- * `undefined` when the group carries no `line.<style>`.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:437-442
+ * A colour that paints nothing is the keyword `none`, as the jar writes a group's own outline (`mucuxi-36-beku683`:
+ * `<rect fill="none">`), not the `#00000000` most shapes carry. A gradient is never that keyword (`HColorSet.java:82-83`).
  */
-export function groupSpecificStroke(geo: Pick<NamespaceGeo, 'colors'>, k: number): GroupSpecificStroke | undefined {
-  const lineStyle = geo.colors?.lineStyle;
-  if (lineStyle === undefined) return undefined;
-  const stroke = strokeForStyle(lineStyle);
-  const dash = stroke.getDasharraySvg();
-  return {
-    thickness: stroke.getThickness(),
-    dasharray: dash === undefined ? undefined : scaleDashArrayString(`${dash[0]},${dash[1]}`, k),
-  };
+export function packageFillValue(color: Paint): Paint {
+  return typeof color === 'string' && isTransparentColor(color) ? 'none' : color;
 }

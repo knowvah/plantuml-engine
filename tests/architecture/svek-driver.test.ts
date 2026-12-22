@@ -49,7 +49,7 @@ const ON_CORE = ['activity-legacy', 'cheneer', 'state', 'description'];
 const MOVED_BY_STEP = ['state', 'description'];
 /** Per engine, per class: the forks left for the class step mission (measured at T11). */
 const STEP_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  class: { SvekEdge: 9, GraphvizImageBuilder: 4, SvekResult: 4, SvekNode: 3, DotStringFactory: 1, Bibliotekon: 1 },
+  class: { SvekEdge: 8, GraphvizImageBuilder: 4, SvekResult: 4, SvekNode: 3, DotStringFactory: 1, Bibliotekon: 1 },
 };
 
 function tsFiles(dir: string): string[] {

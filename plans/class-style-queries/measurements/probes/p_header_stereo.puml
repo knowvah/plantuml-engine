@@ -1,0 +1,6 @@
+@startuml
+skinparam classHeaderBackgroundColor<<x>> gold
+skinparam classHeaderBackgroundColor #dadada
+class A <<x>>
+class B
+@enduml

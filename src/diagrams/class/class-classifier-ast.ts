@@ -9,9 +9,14 @@ import type { Member, Visibility } from './class-member-ast.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { UrlInfo } from './class-url.js';
 import type { MapRow } from './ast.js';
-import type { ObjectStyleScope } from './class-object-style.js';
+import type { ClassImageStyles } from './class-image-style.js';
+import type { MemberIconStyles } from './class-member-icon-style.js';
+import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
+import type { EmptyPackageStyles } from './class-group-style.js';
 import type { Style } from '../../core/style/Style.js';
+import type { ShapeLeafStyle } from './class-shape-leaf.js';
+import type { ClassDescriptionStyles } from './class-description-style.js';
 import type { DisplayPositioned } from '../../core/annotations/index.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
@@ -52,10 +57,8 @@ export interface Classifier {
   typeParamsRawText?: string;
   members: Member[];
   stereotype?: string;
-  /** A collapsed group's corner, `EntityImageEmptyPackage.java:104` off the merged style (`class-cluster-corner.ts`). */
-  emptyLeafRoundCorner?: number;
-  /** A collapsed group's title wrap width, `EntityImageEmptyPackage.java:118-119` (`class-cluster-corner.ts`). */
-  emptyLeafTitleWrapWidth?: number;
+  /** What `EntityImageEmptyPackage` reads, of a collapsed group (`class-group-style.ts`). */
+  emptyPackageStyles?: EmptyPackageStyles;
   /**
    * G2 N24: the classifier's stereotype, split into individual labels and
    * filtered through `hide|show [<<pattern>>] stereotype(s)` directives
@@ -181,40 +184,26 @@ export interface Classifier {
    * (#301/#303).
    */
   entity?: Entity;
-  /** odd T3c: a `state` leaf's merged `RoundCorner` and shadow (`class-state-leaf.ts`). */
-  stateRoundCorner?: number;
+  /** odd T3c: a `state` leaf's merged shadow (`class-state-leaf.ts`). */
   stateShadowing?: number;
+  /** csq T6: a class-like leaf's merged `EntityImageClass` styles (`class-image-style.ts`). */
+  classStyles?: ClassImageStyles;
+  /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
+  memberIconStyles?: MemberIconStyles;
   /** odd T2a: what an `object`/`map`/`json` image asks its merged styles (`class-object-style.ts`). */
-  objectStyle?: ObjectStyleScope;
+  objectStyles?: ObjectImageStyles;
   /** The `<<stereotype>>` label's `stereotype` style (`class-stereotype-style.ts`, upstream 53fba993513/e7e3d8063b5). */
   stereotypeFont?: StereotypeFontValues;
-  /** cuts T2 (#195): a description leaf's merged `styleTitle` (`class-usymbol-title-style.ts`,
-   *  `EntityImageDescription.java:148-151`). */
-  usymbolTitleStyle?: Style;
+  /** A description leaf's merged styles (`class-description-style.ts`). */
+  descriptionStyles?: ClassDescriptionStyles;
+  /** A port leaf's merged style (`class-port-style.ts`). */
+  portStyle?: Style;
+  /** The merged style of a lollipop, an association's diamond or its point (`class-shape-leaf.ts`). */
+  shapeStyle?: ShapeLeafStyle;
   /** cdd-T3 (A1 SB3): standalone rank of the DOUBLE-couple `apoint` NAME tick, which upstream burns two ranks
    *  BEFORE the point entity (`objectdiagram/AbstractClassOrObjectDiagram.java:120-129`) -- so {@link phantomSlot}'s
    *  "rank at `creationIndex - 1`" encoding cannot express it. Single couples (`:226-231`) keep `phantomSlot`. */
   apointNameCreationIndex?: number;
-  /**
-   * G2 N39: source-order count of `<style>` blocks that had ALREADY been
-   * dispatched (`ParseState.currentLine` strictly AFTER the block's own
-   * `stylePositions` entry) at the moment THIS classifier was created --
-   * mirrors upstream `Entity#currentStyleBuilder`, a snapshot of the live
-   * `StyleBuilder` captured at `CucaDiagram#createLeaf`/`#createGroup`
-   * (`net/atmp/CucaDiagram.java:808-819`), NOT re-resolved against later
-   * `<style>` block mutations. Stamped at the SAME chokepoint as
-   * {@link creationIndex}
-   * (`class-ensure-classifier.ts#ensureClassifier`), unconditionally -- like `creationIndex`,
-   * absent only for a classifier built by hand (most unit tests construct
-   * `Classifier` literals directly, bypassing `ensureClassifier`). Computes
-   * to `0` for every classifier when the source carries 0 or 1 `<style>`
-   * blocks (the overwhelming majority) -- harmless, since `theme.ts
-   * #classTagCascadeGenerations` is itself only ever populated for a
-   * source with MORE than one block, so this value is never consulted in
-   * that case. See `preprocessor.ts#PreprocessorResult.stylePositions`'s
-   * doc comment for the full jar derivation.
-   */
-  styleGeneration?: number;
   /**
    * G2 N19: true when this classifier's `creationIndex` was preceded by a
    * discarded phantom counter slot -- mirrors `ClassNote.phantomSlot`'s

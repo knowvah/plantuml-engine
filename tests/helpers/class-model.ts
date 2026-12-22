@@ -73,10 +73,10 @@ export function drawnOf(c: Classifier): DrawnPortions {
  * empty AST sharing the diagram's record lists, no refusal. Commands under test run on it directly.
  */
 export function newClassState(): ParseState {
-  const newDiagram = pageDiagramFactory(EMPTY_SOURCE);
-  const diagram = newDiagram();
+  const newPage = pageDiagramFactory(EMPTY_SOURCE);
+  const { diagram, styleDispatch } = newPage();
   const ast = beginPage(diagram, { classifiers: [], relationships: [], namespaces: [], notes: [] });
-  return { ast, diagram, newDiagram, pages: [] } as unknown as ParseState;
+  return { ast, diagram, newPage, styleDispatch, pages: [] } as unknown as ParseState;
 }
 
 /** A `class` leaf named `name` in the current group, bound to its classifier record (the entity is `record.entity`). */

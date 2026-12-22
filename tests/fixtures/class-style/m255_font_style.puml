@@ -1,0 +1,7 @@
+@startuml
+skinparam classFontStyle bold
+skinparam defaultFontStyle italic
+class A {
+ x
+}
+@enduml

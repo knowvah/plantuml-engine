@@ -78,7 +78,8 @@ export const BADGE_BOX_HEIGHT = BADGE_RADIUS * 2 + BADGE_TOP_BOTTOM_MARGIN * 2;
 /** `FontParam.CIRCLED_CHARACTER`'s own default font size (17,
  *  `klimt/font/FontParam.java:55`) -- feeds {@link resolveBadgeRadius}'s
  *  formula when `skinparam circledCharacterFontSize` is unset. */
-export { DEFAULT_CIRCLED_CHARACTER_FONT_SIZE } from '../../core/stereotype-decoration.js';
+import { DEFAULT_CIRCLED_CHARACTER_FONT_SIZE } from '../../core/stereotype-decoration.js';
+export { DEFAULT_CIRCLED_CHARACTER_FONT_SIZE };
 
 /**
  * `SkinParam#getCircledCharacterRadius()` (`skin/SkinParam.java:542-545`):
@@ -215,7 +216,7 @@ export function resolveBadgeFill(
   // root { BackGroundColor } }` ancestor-cascade fallback (`EntityImage
   // ClassHeader#spotStyleQuery`'s `{root,element,spot,spot<Kind>}`
   // signature has NO `classDiagram` token, so ONLY `root` can ever reach
-  // it -- see `style-cascade-class.ts`'s own doc comment). Sits BELOW the
+  // it). Sits BELOW the
   // `spot<Kind>` bucket above, ABOVE the hardcoded kind default.
   rootFallback?: string,
 ): Paint {
@@ -405,16 +406,13 @@ export function badgeGlyphPath(
   k = 1,
 ): string {
   const letter = resolveBadgeLetter(kind, charOverride);
-  const sized =
-    circledCharacterFontSize !== undefined
-      ? lookupSizedGlyph(
-          letter,
-          circledCharacterFontSize,
-          circledCharacterFontFamily,
-          circledCharacterFontBold,
-          circledCharacterFontItalic,
-        )
-      : undefined;
+  const sized = lookupSizedGlyph(
+    letter,
+    circledCharacterFontSize ?? DEFAULT_CIRCLED_CHARACTER_FONT_SIZE,
+    circledCharacterFontFamily,
+    circledCharacterFontBold,
+    circledCharacterFontItalic,
+  );
   const refD = sized?.d ?? BADGE_GLYPH_D[letter];
   const refCx = sized?.refCx ?? REFERENCE_CX;
   const refCy = sized?.refCy ?? REFERENCE_CY;

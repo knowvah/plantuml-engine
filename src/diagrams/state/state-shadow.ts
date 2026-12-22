@@ -23,7 +23,7 @@
  * shape's own ink/viewport reservation (`2 * deltaShadow`) -- verified by
  * reading `manageShadow`'s body directly: the filter element construction
  * takes no `deltaShadow` parameter at all. So ONE filter def, independent
- * of the diagram's resolved `theme.shadowing` magnitude, covers every
+ * of each shape's own resolved `Shadowing`, covers every
  * shadowed shape in a diagram (mirrors `manageShadow`'s own `withShadow`
  * once-per-document dedup, reproduced here as "define once at the document
  * root defs, reference by id everywhere").
@@ -53,12 +53,10 @@ const SHADOW_COLOR_MATRIX_VALUES = '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .4 0';
 
 /**
  * The shared `<filter>` def -- pass into `svgRoot`'s `extraDefs` (or
- * `RenderFragment.extraDefs`) exactly once per diagram, gated on
- * `theme.shadowing !== undefined && theme.shadowing > 0` (the SAME "is any
- * shape in this diagram shadowed at all" question `manageShadow`'s own
- * `deltaShadow !== 0` gate answers upstream — state resolves ONE shadowing
- * value per diagram via the theme cascade, mission skin-file-loading Batch
- * 1, so a diagram-level gate is equivalent to per-shape gating here).
+ * `RenderFragment.extraDefs`) at most once per diagram, when any shape
+ * casts a shadow (`renderer.ts#renderState`'s `shadowed`). Each shape's
+ * shadow is its own merged style's (`StateNodeGeo.shadowing`), as
+ * `manageShadow`'s `deltaShadow !== 0` gate is per shape upstream.
  */
 export function buildStateShadowFilterDef(): string {
   return (
@@ -87,6 +85,11 @@ export function buildStateShadowFilterDef(): string {
  *  gate, reproduced at each call site via `node.shadowing`). */
 export function stateShadowFilterUrl(): string {
   return `url(#${STATE_SHADOW_FILTER_ID})`;
+}
+
+/** The `filter` of a shape whose node casts a shadow (`setDeltaShadow`), as an attribute to spread. */
+export function stateShadowAttrs(node: { readonly shadowing?: number }): { filter?: string } {
+  return (node.shadowing ?? 0) > 0 ? { filter: stateShadowFilterUrl() } : {};
 }
 
 /** Whether a core-drawn fragment of the document has put a shape on the document's filter ({@link onDocumentShadow}). */

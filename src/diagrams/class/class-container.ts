@@ -29,7 +29,7 @@ import { applyGroupAttributes } from './class-entity-attributes.js';
 import type { ParseState } from './parser.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Namespace } from './ast.js';
-import { collapseIfEmpty, openNamespaceBlock } from './class-group-entities.js';
+import { collapseIfEmpty, openNamespaceBlock, setGroupSymbol } from './class-group-entities.js';
 import { namespaceRecordOf } from './class-parse-entities.js';
 import { NOTE_URL, NOTE_COLOR } from './class-notes.js';
 import { stripQuotes } from './class-relationship-parser.js';
@@ -230,6 +230,7 @@ export function setNamespaceStereotype(
   if (gated && USYMBOL_NAMES.has(registryName)) {
     const keyword = USYMBOL_REGISTRY_TO_KEYWORD.get(registryName);
     if (keyword !== undefined) applyNamespaceUsymbol(state, ns, keyword);
+    setGroupSymbol(state, registryName);
     return undefined;
   }
   // Kept verbatim: StereotypePattern.java:68 captures `<<.+?>>` untrimmed and

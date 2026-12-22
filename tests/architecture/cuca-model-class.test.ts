@@ -2,9 +2,8 @@
  * cmc T11: the class engine stays on the core cuca model (#299, class step, #311).
  *
  * - No `src/diagrams/class` file is an engine-local copy of `CucaDiagram`, `Entity`, `Link`, `Quark`, `HideOrShow`,
- *   `Plasma` or `EntityFactory` in the fork pin (`cuca-fork-pin.json`). One entry is allowed, named with its owner:
- *   `class-usymbol-title-style.ts`'s per-leaf style builder. It waits on the class diagram's skin param carrying the
- *   `<style>` rules, which #308 does (step 4 of umbrella #222; evidence in its comment of 2026-12-04).
+ *   `Plasma` or `EntityFactory` in the fork pin (`cuca-fork-pin.json`). #308 retired the last one, `class-usymbol-title-style.ts`'s
+ *   per-leaf style builder: a class leaf's style builder is its entity's.
  * - No class file declares its own entity store, scope stack, counter or hide fold again: it exports none of the
  *   retired helpers' names, and `ParseState` declares none of the retired fields.
  */
@@ -25,8 +24,8 @@ const MODEL_CLASSES: ReadonlySet<string> = new Set([
   'Plasma',
   'EntityFactory',
 ]);
-/** The one class model copy left, and the issue that retires it (#308, umbrella #222). */
-const ALLOWED = new Set(['src/diagrams/class/class-usymbol-title-style.ts Entity']);
+/** The class model copies allowed, by `file upstream`: none. */
+const ALLOWED: ReadonlySet<string> = new Set();
 /**
  * The retired helpers whose return would mean a second class model: `ensureClassifier`'s creator internals, the
  * by-name resolver, the parse-end hide/remove folds, and the engine-side packers (cmc README "Done when").
@@ -93,7 +92,7 @@ const BASE_ENTRIES: readonly CucaFork[] = [
   { file: 'src/diagrams/class/renderer-note-connector.ts', upstream: 'Link' },
 ];
 
-/** The class forks of the model layer a pin lists, minus the allowed one. */
+/** The class forks of the model layer a pin lists, minus the allowed ones. */
 export function classModelForks(forks: readonly CucaFork[]): string[] {
   return forks
     .filter((f) => f.file.startsWith(CLASS_DIR) && MODEL_CLASSES.has(f.upstream))
@@ -131,7 +130,7 @@ describe('the class engine stays on the core cuca model (cmc T11)', () => {
     expect(classModelForks(pin())).toEqual([]);
   });
 
-  it('fails on a pin that re-adds any of the 29 base entries except the one #308 owns', () => {
+  it('fails on a pin that re-adds any of the 29 base entries', () => {
     expect(BASE_ENTRIES).toHaveLength(29);
     for (const fork of BASE_ENTRIES) {
       const key = `${fork.file} ${fork.upstream}`;

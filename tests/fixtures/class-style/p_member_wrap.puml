@@ -1,0 +1,13 @@
+@startuml
+<style>
+.w { MaximumWidth 60 }
+class { header { MaximumWidth 80 } }
+</style>
+class "a long name that wraps" as A <<w>> {
+ + a long member text that wraps
+ b
+}
+class "another long name that wraps" as B {
+ + a long member text that does not wrap
+}
+@enduml

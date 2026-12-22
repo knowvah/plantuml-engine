@@ -13,6 +13,7 @@
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { StateNodeGeo } from './state-geo-types.js';
+import { onDocumentShadow } from './state-shadow.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { TextBlockUtils } from '../../core/klimt/shape/TextBlockUtils.js';
@@ -40,7 +41,7 @@ export function renderFrameCluster(node: StateNodeGeo, theme: Theme, measurer: S
           ug,
           style.fill,
           style.border,
-          0,
+          node.shadowing ?? 0,
           style.roundCorner,
           HorizontalAlignment.CENTER,
           HorizontalAlignment.CENTER,
@@ -50,5 +51,6 @@ export function renderFrameCluster(node: StateNodeGeo, theme: Theme, measurer: S
     },
     { width: node.x + node.width, height: node.y + node.height, measurer, uid: node.id },
   );
-  return fragment.body;
+  // The document defines the one filter (`renderer.ts`, off `node.shadowing`).
+  return onDocumentShadow(fragment, { used: false }).body;
 }

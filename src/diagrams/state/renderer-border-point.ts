@@ -39,6 +39,7 @@ import type { Theme } from '../../core/theme.js';
 import { ellipse, line, rect, text } from '../../core/svg.js';
 import { positionFromStereotype, type EntityPositionKind } from './state-entity-position.js';
 import { textAscent } from './state-render-colors.js';
+import { faceAttrs } from './renderer-box-runs.js';
 import { fallbackBoxStyle } from './state-box-style.js';
 
 /** `EntityPosition.RADIUS` (`:56`). */
@@ -154,6 +155,7 @@ export function renderBorderPoint(node: StateNodeGeo, theme: Theme): string {
         fill: fontColor,
         fontFamily: style.name.fontFamily,
         fontSize,
+        ...faceAttrs(style.name.fontFace),
         lengthAdjust: 'spacing',
         textLength: ln.width,
       },

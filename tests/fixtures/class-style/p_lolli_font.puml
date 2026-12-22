@@ -1,0 +1,16 @@
+@startuml
+<style>
+circle {
+ FontColor green
+ FontSize 20
+ FontName Courier
+ FontStyle bold
+ LineThickness 4
+ LineStyle 3
+}
+</style>
+class A
+A -() "Long label"
+class B
+B --() "b **bold** <color:red>r"
+@enduml

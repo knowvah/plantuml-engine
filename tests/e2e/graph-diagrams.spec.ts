@@ -112,7 +112,7 @@ test.describe('Theme switching', () => {
     await page.locator('#theme').selectOption('dark');
 
     // The re-rendered SVG should contain the dark background color
-    await expect.poll(() => page.locator('#preview').innerHTML(), { timeout: 7000 }).toContain('#1E1E1E');
+    await expect.poll(() => page.locator('#preview').innerHTML(), { timeout: 7000 }).toContain('#1B1B1B');
   });
 });
 

@@ -1,0 +1,22 @@
+@startuml
+<style>
+json {
+ header {
+ BackGroundColor red
+ FontColor white
+ }
+ LineColor blue
+}
+map {
+ header {
+ FontSize 20
+ }
+}
+</style>
+json J {
+ "k": [1,2]
+}
+map M {
+ a => b
+}
+@enduml

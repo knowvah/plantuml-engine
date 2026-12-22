@@ -1,0 +1,16 @@
+@startuml
+<style>
+class {
+ FontStyle bold
+ FontColor red
+ header {
+ FontStyle italic
+ }
+ MaximumWidth 60
+ HyperLinkColor green
+}
+</style>
+class A {
+ +some long member name here [[http://x.y z]]
+}
+@enduml

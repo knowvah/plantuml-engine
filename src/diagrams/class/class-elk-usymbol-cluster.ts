@@ -20,14 +20,13 @@
  */
 import type { USymbol } from '../../core/decoration/symbol/USymbol.js';
 import type { ElkClusterStyle } from '../../core/elk/ElkDiagramAdapter.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
-import { clusterBucketOf } from '../../core/style-element-scope.js';
 import type { Theme } from '../../core/theme.js';
 import type { Namespace } from './ast.js';
-import { namespaceColorFill } from './class-namespace-shape.js';
-import { GROUP_STROKE_WIDTH, resolveKeywordUSymbol } from './class-namespace-usymbol-shape.js';
-import { byStereo, elementLineStyle, isFolderFamilyUSymbol, namespaceRoundCorner } from './class-package-style.js';
+import { usymbolFrame } from './class-group-legacy.js';
+import { namespaceLooks } from './class-group-looks.js';
+import { resolveKeywordUSymbol } from './class-namespace-usymbol-shape.js';
+import { isFolderFamilyUSymbol, namespaceColorFill } from './class-package-style.js';
 
 /** The group's USymbol keyword, `undefined` for a bare package or the folder family (`ClusterDecoration#guess`). */
 function keywordOf(ns: Namespace): string | undefined {
@@ -39,6 +38,11 @@ export function classElkGroupUSymbol(ns: Namespace, theme: Theme): USymbol | nul
   return resolveKeywordUSymbol(keywordOf(ns), theme) ?? null;
 }
 
+/** `MyElkCluster`'s corner: the frame style's, 0 under `strictuml` (`MyElkCluster.java:98-104`). */
+export function classElkRoundCorner(ns: Namespace, theme: Theme): number {
+  return namespaceLooks(ns, theme).roundCorner;
+}
+
 /** The style `MyElkCluster` reads for a USymbol group, `undefined` for a group that is not one. */
 export function classElkUSymbolClusterStyle(
   ns: Namespace,
@@ -47,20 +51,8 @@ export function classElkUSymbolClusterStyle(
 ): ElkClusterStyle | undefined {
   const keyword = keywordOf(ns);
   if (keyword === undefined || classElkGroupUSymbol(ns, theme) === null) return undefined;
-  const own = theme.colors.elements?.[keyword];
-  const specific = { ...own, ...theme.colors.elements?.[clusterBucketOf(keyword)] };
-  const thickness = byStereo(own?.lineThicknessByStereo, tags) ?? own?.lineThickness ?? GROUP_STROKE_WIDTH;
-  const dash = elementLineStyle(theme, [keyword, 'group'], tags) ?? { dashVisible: 0, dashSpace: 0 };
-  return {
-    shadowing: theme.shadowing ?? 0,
-    stroke: new UStroke(dash.dashVisible, dash.dashSpace, thickness),
-    roundCorner: namespaceRoundCorner(ns, theme),
-    lineColor:
-      byStereo(specific.borderByStereo, tags) ??
-      specific.border ??
-      theme.colors.graph.packageBorder ??
-      theme.colors.border,
-  };
+  const { stroke, border } = usymbolFrame(keyword, tags, theme);
+  return { shadowing: theme.shadowing ?? 0, stroke, roundCorner: classElkRoundCorner(ns, theme), lineColor: border };
 }
 
 /** `Cluster.getBackColor` for a group: its USymbol's element tier, else the package background. */

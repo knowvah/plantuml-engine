@@ -13,7 +13,10 @@
  */
 
 import type { Theme } from '../../core/theme.js';
-import { resolveElementMinimumWidth } from '../../core/theme.js';
+import { resolveElementMaximumWidth, resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
+import type { Classifier } from './ast.js';
+import { objectValue, objectWrapWidth, type ObjectImageStyles } from './class-object-value.js';
+import type { ObjectKind } from './object-kind-style.js';
 
 export type { Dim } from './class-object-map-header.js';
 export { measureNameBlock } from './class-object-name-block.js';
@@ -23,7 +26,8 @@ export {
   headerRows,
   baselineOffsetFor,
   nameRowCountFields,
-  stereoInkField,
+  marginedNameDim,
+  FIXED_NAME_MARGIN,
 } from './class-object-map-header.js';
 
 // ---------------------------------------------------------------------------
@@ -55,8 +59,31 @@ export {
  * only); `MinimumWidth` was swept in with them and object/map/json got no
  * floor at all.
  */
-export function floorAtMinimumWidth(width: number, theme: Theme, sname: string, scoped?: number): number {
-  return Math.max(width, scoped ?? resolveElementMinimumWidth(theme, sname) ?? 0);
+export function floorAtMinimumWidth(
+  width: number,
+  theme: Theme,
+  kind: ObjectKind,
+  styles: ObjectImageStyles | undefined,
+): number {
+  return Math.max(width, objectMinimumWidth(kind, styles, theme));
+}
+
+/** `getStyle().value(PName.MinimumWidth).asDouble()` (`EntityImageObject.java:148`). */
+function objectMinimumWidth(kind: ObjectKind, styles: ObjectImageStyles | undefined, theme: Theme): number {
+  const flat = {
+    bucket: theme.colors.elements?.[kind]?.minimumWidth,
+    root: resolveElementMinimumWidth(theme, kind) ?? 0,
+  };
+  return objectValue(styles?.style, flat, (style) => style.value('MinimumWidth').asDouble());
+}
+
+/** `style.wrapWidth()` of a map's or a json's cells (`BodierMap.java:104`, `BodierJSon.java:85`); 0 for none. */
+export function cellWrapWidth(classifier: Classifier, kind: ObjectKind, theme: Theme): number {
+  const flat = {
+    bucket: theme.colors.elements?.[kind]?.maximumWidth,
+    root: resolveElementMaximumWidth(theme, kind) ?? 0,
+  };
+  return objectWrapWidth(classifier.objectStyles?.style, flat);
 }
 
 /**
@@ -85,6 +112,14 @@ export function floorAtMinimumWidth(width: number, theme: Theme, sname: string, 
  * the plain `asBlockMemberImpl` composition `classPortRows` models — and this
  * engine publishes no `portMemberSections` for an enhanced body at all.
  */
-export function objectBodyReportsPorts(theme: Theme): boolean {
-  return (resolveElementMinimumWidth(theme, 'object') ?? 0) <= 0;
+export function objectBodyReportsPorts(classifier: Classifier, theme: Theme): boolean {
+  return objectMinimumWidth('object', classifier.objectStyles, theme) <= 0;
+}
+
+/** `style.getShadowing()` (`EntityImageObject.java:188`); `undefined` for a kind with no object style. */
+export function objectShadowing(classifier: Classifier, theme: Theme, root: number | undefined): number | undefined {
+  const styled = classifier.objectStyles?.style;
+  if (styled === undefined) return undefined;
+  const flat = { bucket: theme.colors.elements?.[classifier.kind]?.shadowing, root };
+  return objectValue<number | undefined>(styled, flat, (style) => style.getShadowing());
 }

@@ -1,0 +1,13 @@
+@startuml
+hide empty description
+<style>
+state {
+ name {
+  FontStyle bold italic
+ }
+}
+</style>
+state S1
+state "a\nb" as S2
+S1 --> S2
+@enduml

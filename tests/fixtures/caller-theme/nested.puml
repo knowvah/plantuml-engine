@@ -1,0 +1,11 @@
+@startuml
+class A
+note right of A
+  before
+  {{
+  class Inner
+  class Other
+  Inner --> Other
+  }}
+end note
+@enduml

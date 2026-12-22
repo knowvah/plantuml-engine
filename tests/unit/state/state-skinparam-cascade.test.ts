@@ -112,9 +112,8 @@ describe('resolveSkinparam — statefontsize<<X>> (mission G4 S16)', () => {
  * green; FontColor red } </style>` tints every box's fill/stroke/text AND
  * the transition's own path+arrowhead stroke, while the SAME properties on a
  * bare `state { ... }` selector (no diagram-type wrapper) reach ONLY the
- * element bucket, never the edge (see `state-render-colors.ts
- * #resolveStateBorder`/`#resolveStateArrowHeadColor`'s own doc comments for
- * the consumption side of this same mechanism). Kept in `tests/unit/state/`
+ * element bucket, never the edge (a link's line and head are read off its
+ * merged style, `svek/svek-result-edges.ts#edgeInputsOf`). Kept in `tests/unit/state/`
  * per this file's own top doc-comment rationale (a state-scoped test of a
  * `core/skinparam.ts` function).
  */

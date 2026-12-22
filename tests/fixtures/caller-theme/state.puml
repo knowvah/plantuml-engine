@@ -1,0 +1,10 @@
+@startuml
+state Outer {
+  [*] --> Idle
+  Idle --> Busy : go
+}
+state Busy <<svc>>
+Busy : working
+Outer --> [*]
+note right of Idle : a note
+@enduml

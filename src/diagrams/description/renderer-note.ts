@@ -75,7 +75,7 @@ function requireGroups(ug: UGraphic): UGraphicWithGroups {
  * 'title')` is the SAME call `leaf-sizing-ctx.ts#LeafSizingCtx.fontSizeFor` makes, so a
  * `<style> note { FontSize N }` override moves box and ink together.
  */
-export function noteFont(theme: Theme): FontConfiguration {
+function noteFont(theme: Theme): FontConfiguration {
   return { ...textFont(theme, 'note'), size: resolveElementFontSize(theme, 'note', 'title') ?? NOTE_FONT_SIZE };
 }
 
@@ -115,7 +115,7 @@ function tagBackground(theme: Theme, labels: readonly string[]): Paint | undefin
 type NotePaintSource = Pick<DescriptionNodeGeo, 'color' | 'stereotype' | 'styleStereotype' | 'entityStyle'>;
 
 /** `EntityImageNote.java:100-108`: see the module doc comment. */
-export function resolveNotePaints(node: NotePaintSource, theme: Theme): NotePaints {
+function resolveNotePaints(node: NotePaintSource, theme: Theme): NotePaints {
   const override = node.color !== undefined ? parseColorOverride(node.color) : {};
   const bucket = theme.colors.elements?.['note'];
   const styled = tagBackground(theme, node.styleStereotype ?? node.stereotype ?? []) ?? bucket?.background;

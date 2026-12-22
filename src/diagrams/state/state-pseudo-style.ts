@@ -12,18 +12,12 @@
  *   (`EntityImageBranch.java:64-66,77-99`);
  * - fork, join and the `=name=` bar (`EntityImageSynchroBar`): `ACTIVITYDIAG_ACTIVITYBAR` with the stereotype, its
  *   `BackGroundColor` alone (`EntityImageSynchroBar.java:62-64,77-87`).
- *
- * The caller tier (ssq D4, `style-caller-theme.ts`): with a caller theme, a value the untouched default skin answers
- * yields to what the theme set before this move (the element bucket a caller `Partial<Theme>` may hold, then the
- * theme's base colour).
  */
 import type { Colors } from '../../core/abel/Colors.js';
 import { ColorType } from '../../core/abel/ColorType.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { noGradient, type Paint } from '../../core/paint.js';
-import { callerThemeValue } from '../../core/style-caller-theme.js';
-import type { PName } from '../../core/style/PName.js';
 import type { Style } from '../../core/style/Style.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
@@ -31,34 +25,8 @@ import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { StyleQuery } from '../../core/style/StyleQuery.js';
 import { EntityImageDeepHistory } from '../../core/svek/image/EntityImageDeepHistory.js';
 import { EntityImagePseudoState } from '../../core/svek/image/EntityImagePseudoState.js';
-import type { Theme } from '../../core/theme.js';
 import type { State } from './ast.js';
-import type { StateNodeGeo } from './state-geo-types.js';
 import { hcolorToPaint } from './state-colors.js';
-import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import {
-  resolveActivityBarForkColor,
-  resolveActivityBarJoinColor,
-  STATE_BORDER_STROKE_WIDTH,
-  STATE_DEFAULT_BACKGROUND,
-  resolveStateFill,
-} from './state-render-colors.js';
-import {
-  STATE_ACTIVITY_BAR_BUCKET,
-  STATE_CHOICE_DIAMOND_BUCKET,
-  STATE_CIRCLE_END_BUCKET,
-  STATE_CIRCLE_START_BUCKET,
-  STATE_HISTORY_BUCKET,
-  stateBucketColor,
-  stateBucketPaint,
-} from './state-bucket-colors.js';
-
-/** `CircleStart`/`CircleEnd`'s default before ssq (renderer-pseudostate.ts). */
-const PSEUDO_ANCHOR_COLOR = '#222222';
-/** `EntityImageSynchroBar`'s default before ssq. */
-const SYNCHRO_BAR_COLOR = '#555555';
-/** The history label's default before ssq (`plantuml.skin` root `FontColor black`). */
-const DEFAULT_TEXT = '#000000';
 
 /** `getStyleName()` of every state image: `DiagramType.STATE`'s `stateDiagram` (`DiagramType.java`). */
 const STATE_STYLE_NAME = 'stateDiagram';
@@ -71,18 +39,13 @@ export interface StatePseudoStyle {
   /** `style.getStroke(colors)`'s dash, `visible,space` (a `##[dotted]` line, `LinkStyle.java:98-108`). */
   readonly strokeDasharray?: string;
   readonly textFill?: Paint;
+  /** `style.getShadowing()`, the shape's `setDeltaShadow`; absent when it casts none. */
+  readonly shadowing?: number;
 }
 
 /** `entity.getSkinParam().getCurrentStyleBuilder()`: the document builder the state skin param holds (ssq D2). */
 export function stateStyleBuilder(entity: Entity): StyleBuilder {
   return entity.getSkinParam().getCurrentStyleBuilder() as StyleBuilder;
-}
-
-/** One read: the query, its merged style, and the theme value the caller tier yields to. */
-export interface Read {
-  readonly theme: Theme;
-  readonly query: StyleQuery;
-  readonly style: Style;
 }
 
 function merged(builder: StyleBuilder, query: StyleQuery): Style {
@@ -91,23 +54,18 @@ function merged(builder: StyleBuilder, query: StyleQuery): Style {
   return style;
 }
 
-/** `colors.getColor(type)` when `colors` is given and holds one, else the caller tier, else the style's colour. */
-export function colorOf(read: Read, pname: PName, themeValue: Paint | undefined, colors?: Colors): Paint {
+// Code review: hcolorToPaint returns undefined for scheme and automatic colours, and `!` passes it through unpainted.
+// Revisit if these must draw as the jar does.
+/** `colors.getColor(type)` when `colors` is given and holds one, else the style's colour. */
+function colorOf(style: Style, pname: 'LineColor' | 'BackGroundColor', colors?: Colors): Paint {
   const own = colors?.getColor(pname === 'LineColor' ? ColorType.LINE : ColorType.BACK);
-  if (own !== undefined) return hcolorToPaint(own)!;
-  const value = read.style.value(pname);
-  return (
-    callerThemeValue(read.theme, read.query, pname, value, themeValue) ??
-    hcolorToPaint(value.asColor(HColorSet.instance()))!
-  );
+  return hcolorToPaint(own ?? style.value(pname).asColor(HColorSet.instance()))!;
 }
 
-export function strokeWidthOf(read: Read, themeValue: number | undefined, colors?: Colors): number {
-  const value = read.style.value('LineThickness');
-  return (
-    callerThemeValue(read.theme, read.query, 'LineThickness', value, themeValue) ??
-    read.style.getStroke(colors).getThickness()
-  );
+/** `style.getShadowing()`; a shape that casts none has no field. */
+export function shadowingOf(style: Style): { shadowing?: number } {
+  const shadowing = style.getShadowing();
+  return shadowing > 0 ? { shadowing } : {};
 }
 
 /** A dashed stroke's `stroke-dasharray`, as the SVG driver prints `UStroke`'s dash (`SvgGraphics.java`). */
@@ -116,167 +74,98 @@ export function dashOf(stroke: UStroke): { strokeDasharray?: string } {
   return visible === 0 ? {} : { strokeDasharray: `${visible},${stroke.getDashSpace()}` };
 }
 
-function historyStyle(state: State, entity: Entity, theme: Theme): StatePseudoStyle {
+function historyStyle(entity: Entity, deep: boolean): StatePseudoStyle {
   const skin = {
     getCurrentStyleBuilder: () => stateStyleBuilder(entity),
     getIHtmlColorSet: () => HColorSet.instance(),
   };
-  const image =
-    state.kind === 'deepHistory' ? new EntityImageDeepHistory(entity, skin) : new EntityImagePseudoState(entity, skin);
-  const read: Read = { theme, query: image.getStyleQuery(), style: image.getStyle() };
+  const image = deep ? new EntityImageDeepHistory(entity, skin) : new EntityImagePseudoState(entity, skin);
+  const style = image.getStyle();
   const colors = image.getColors();
-  const text = colors.getColor(ColorType.TEXT);
-  const fontValue = read.style.value('FontColor');
+  const stroke = style.getStroke(colors);
+  const text = colors.getColor(ColorType.TEXT) ?? style.getFontConfiguration(HColorSet.instance()).getColor();
   return {
-    fill: colorOf(
-      read,
-      'BackGroundColor',
-      stateBucketPaint(theme, STATE_HISTORY_BUCKET, 'background') ?? STATE_DEFAULT_BACKGROUND,
-      colors,
-    ),
-    stroke: colorOf(
-      read,
-      'LineColor',
-      stateBucketPaint(theme, STATE_HISTORY_BUCKET, 'border') ?? theme.colors.border,
-      colors,
-    ),
-    strokeWidth: strokeWidthOf(read, STATE_BORDER_STROKE_WIDTH, colors),
-    ...dashOf(read.style.getStroke(colors)),
-    textFill:
-      (text === undefined ? undefined : noGradient(hcolorToPaint(text))) ??
-      callerThemeValue(
-        theme,
-        read.query,
-        'FontColor',
-        fontValue,
-        stateBucketColor(theme, STATE_HISTORY_BUCKET, 'font') ?? DEFAULT_TEXT,
-      ) ??
-      // A gradient text colour prints its first colour (`DriverTextSvg.java:178`, `HColorGradient.java:103-105`).
-      noGradient(hcolorToPaint(read.style.getFontConfiguration(HColorSet.instance()).getColor())!),
+    fill: colorOf(style, 'BackGroundColor', colors),
+    stroke: colorOf(style, 'LineColor', colors),
+    strokeWidth: stroke.getThickness(),
+    ...dashOf(stroke),
+    ...shadowingOf(style),
+    // A gradient text colour prints its first colour (`DriverTextSvg.java:178`, `HColorGradient.java:103-105`).
+    // Code review: as in `colorOf`, hcolorToPaint returns undefined for scheme and automatic colours. Revisit with it.
+    textFill: noGradient(hcolorToPaint(text)!),
   };
 }
 
 /** `CircleStart`/`CircleEnd` over `CIRCLE_START`/`CIRCLE_END` plus the diagram style name, `colors` first. */
-function circleStyleOf(builder: StyleBuilder, theme: Theme, end: boolean, colors?: Colors): StatePseudoStyle {
-  const query = (end ? StyleQueries.CIRCLE_END : StyleQueries.CIRCLE_START).add(STATE_STYLE_NAME);
-  const read: Read = { theme, query, style: merged(builder, query) };
-  const bucket = end ? STATE_CIRCLE_END_BUCKET : STATE_CIRCLE_START_BUCKET;
-  const graph = theme.colors.graph;
-  const lineThickness = end ? graph.stateCircleEndLineThickness : graph.stateCircleStartLineThickness;
+function circleStyleOf(builder: StyleBuilder, end: boolean, colors?: Colors): StatePseudoStyle {
+  const style = merged(builder, (end ? StyleQueries.CIRCLE_END : StyleQueries.CIRCLE_START).add(STATE_STYLE_NAME));
   return {
-    fill: colorOf(
-      read,
-      'BackGroundColor',
-      stateBucketPaint(theme, bucket, 'background') ?? PSEUDO_ANCHOR_COLOR,
-      colors,
-    ),
-    stroke: colorOf(read, 'LineColor', stateBucketPaint(theme, bucket, 'border') ?? PSEUDO_ANCHOR_COLOR, colors),
-    strokeWidth: strokeWidthOf(read, lineThickness),
+    fill: colorOf(style, 'BackGroundColor', colors),
+    stroke: colorOf(style, 'LineColor', colors),
+    strokeWidth: style.getStroke().getThickness(),
+    ...shadowingOf(style),
   };
 }
 
-function circleStyle(entity: Entity, theme: Theme, end: boolean): StatePseudoStyle {
-  return circleStyleOf(stateStyleBuilder(entity), theme, end, entity.getColors());
+function circleStyle(entity: Entity, end: boolean): StatePseudoStyle {
+  return circleStyleOf(stateStyleBuilder(entity), end, entity.getColors());
 }
 
-/** The choice fill before ssq: the diamond bucket, the `activity` bucket, `skinparam activityBackgroundColor`. */
-function legacyChoiceFill(theme: Theme): Paint {
-  const raw = theme.colors.graph.activity?.background;
-  return (
-    stateBucketPaint(theme, STATE_CHOICE_DIAMOND_BUCKET, 'background') ??
-    stateBucketPaint(theme, 'activity', 'background') ??
-    (typeof raw === 'string' ? resolveColorToSvgHex(raw) : raw) ??
-    STATE_DEFAULT_BACKGROUND
-  );
-}
-
-/** The bar fill before ssq: the inline colour, `.fork`/`.join`, `ActivityBarColor<<x>>`, the `activityBar` bucket. */
-function legacyBarFill(state: State, theme: Theme): Paint {
-  const kindColor =
-    state.kind === 'fork'
-      ? resolveActivityBarForkColor(theme)
-      : state.kind === 'join'
-        ? resolveActivityBarJoinColor(theme)
-        : undefined;
-  const byStereo =
-    state.stereotype === undefined
-      ? undefined
-      : theme.colors.graph.activityBarColorByStereo?.[state.stereotype.toLowerCase()];
-  return resolveStateFill(
-    state,
-    kindColor ??
-      (byStereo === undefined ? undefined : resolveColorToSvgHex(byStereo)) ??
-      stateBucketPaint(theme, STATE_ACTIVITY_BAR_BUCKET, 'background') ??
-      SYNCHRO_BAR_COLOR,
-  );
-}
-
-function choiceStyle(theme: Theme, builder: StyleBuilder): StatePseudoStyle {
-  const query = StyleQueries.ACTIVITYDIAG_ACTIVITY_DIAMOND;
-  const read: Read = { theme, query, style: merged(builder, query) };
+function choiceStyle(entity: Entity): StatePseudoStyle {
+  const style = merged(stateStyleBuilder(entity), StyleQueries.ACTIVITYDIAG_ACTIVITY_DIAMOND);
   return {
-    fill: colorOf(read, 'BackGroundColor', legacyChoiceFill(theme)),
-    stroke: colorOf(
-      read,
-      'LineColor',
-      stateBucketPaint(theme, STATE_CHOICE_DIAMOND_BUCKET, 'border') ?? theme.colors.border,
-    ),
-    strokeWidth: strokeWidthOf(read, STATE_BORDER_STROKE_WIDTH),
+    fill: colorOf(style, 'BackGroundColor'),
+    stroke: colorOf(style, 'LineColor'),
+    strokeWidth: style.getStroke().getThickness(),
+    ...shadowingOf(style),
   };
 }
 
-function barStyle(state: State, entity: Entity, theme: Theme): StatePseudoStyle {
+function barStyle(entity: Entity): StatePseudoStyle {
   const query = StyleQueries.ACTIVITYDIAG_ACTIVITYBAR.withStereotype(entity.getStereotype());
-  const read: Read = { theme, query, style: merged(stateStyleBuilder(entity), query) };
-  return { fill: colorOf(read, 'BackGroundColor', legacyBarFill(state, theme)) };
+  const style = merged(stateStyleBuilder(entity), query);
+  return { fill: colorOf(style, 'BackGroundColor'), ...shadowingOf(style) };
 }
 
 type PseudoKind = 'history' | 'deepHistory' | 'initial' | 'junction' | 'final' | 'choice' | 'fork' | 'join' | 'syncBar';
 
 /** Each pseudo-state kind's image read. */
-const STYLE_OF_KIND: Readonly<Record<PseudoKind, (state: State, entity: Entity, theme: Theme) => StatePseudoStyle>> = {
-  history: historyStyle,
-  deepHistory: historyStyle,
-  initial: (_s, entity, theme) => circleStyle(entity, theme, false),
-  junction: (_s, entity, theme) => circleStyle(entity, theme, false),
-  final: (_s, entity, theme) => circleStyle(entity, theme, true),
-  choice: (_s, entity, theme) => choiceStyle(theme, stateStyleBuilder(entity)),
+const STYLE_OF_KIND: Readonly<Record<PseudoKind, (entity: Entity) => StatePseudoStyle>> = {
+  history: (entity) => historyStyle(entity, false),
+  deepHistory: (entity) => historyStyle(entity, true),
+  initial: (entity) => circleStyle(entity, false),
+  junction: (entity) => circleStyle(entity, false),
+  final: (entity) => circleStyle(entity, true),
+  choice: choiceStyle,
   fork: barStyle,
   join: barStyle,
   syncBar: barStyle,
 };
 
 /** The pseudo-state's paints, or `undefined` for a normal state or a record with no entity (a hand-built AST). */
-export function pseudoStyleOf(state: State, theme: Theme): StatePseudoStyle | undefined {
+function pseudoStyleOf(state: State): StatePseudoStyle | undefined {
   const read = Object.hasOwn(STYLE_OF_KIND, state.kind) ? STYLE_OF_KIND[state.kind as PseudoKind] : undefined;
-  return state.entity === undefined || read === undefined ? undefined : read(state, state.entity, theme);
+  return state.entity === undefined || read === undefined ? undefined : read(state.entity);
 }
 
 /** `{ pseudoStyle }` for a pseudo-state with an entity, else `{}` (spread into the geometry's text fields). */
-export function pseudoStyleFields(state: State, theme: Theme): { pseudoStyle?: StatePseudoStyle } {
-  const pseudoStyle = pseudoStyleOf(state, theme);
+export function pseudoStyleFields(state: State): { pseudoStyle?: StatePseudoStyle } {
+  const pseudoStyle = pseudoStyleOf(state);
   return pseudoStyle === undefined ? {} : { pseudoStyle };
 }
 
+/** What the `[*]` circles of a diagram draw with. */
+export interface AnchorPseudoStyles {
+  readonly initial: StatePseudoStyle;
+  readonly final: StatePseudoStyle;
+}
+
 /**
- * The geometry with every `[*]` circle styled: the shared start/end anchors are geometry the layout synthesises, not
+ * The style of a diagram's `[*]` circles: the shared start and end anchors are geometry the layout synthesises, not
  * projected states, so they read the `*start*`/`*end*` entities' query (`StateDiagram.java:141-149`, no colour, no
- * stereotype) off the document builder. A node already styled, or a missing builder (a hand-built AST), stays as is.
+ * stereotype) off the document builder. `undefined` without a builder (a hand-built AST).
  */
-export function withAnchorPseudoStyles<G extends { states: StateNodeGeo[] }>(
-  geometry: G,
-  builder: StyleBuilder | undefined,
-  theme: Theme,
-): G {
-  if (builder === undefined) return geometry;
-  const styles = { initial: circleStyleOf(builder, theme, false), final: circleStyleOf(builder, theme, true) };
-  const walk = (nodes: StateNodeGeo[]): void => {
-    for (const node of nodes) {
-      if ((node.kind === 'initial' || node.kind === 'final') && node.pseudoStyle === undefined)
-        node.pseudoStyle = styles[node.kind];
-      walk(node.children);
-    }
-  };
-  walk(geometry.states);
-  return geometry;
+export function anchorPseudoStyles(builder: StyleBuilder | undefined): AnchorPseudoStyles | undefined {
+  if (builder === undefined) return undefined;
+  return { initial: circleStyleOf(builder, false), final: circleStyleOf(builder, true) };
 }

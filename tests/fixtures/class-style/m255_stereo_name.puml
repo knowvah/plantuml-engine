@@ -1,0 +1,7 @@
+@startuml
+skinparam classStereotypeFontName Courier
+skinparam defaultFontName Arial
+class A <<s>> {
+ x
+}
+@enduml

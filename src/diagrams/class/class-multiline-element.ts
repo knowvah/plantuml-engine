@@ -36,7 +36,10 @@ import {
   extractColor,
   extractNodeStereotype,
 } from '../description/parse-helpers.js';
+import type { Entity } from '../../core/abel/Entity.js';
+import { STEREOTYPE_RUN_RE } from '../../core/element-open-pattern.js';
 import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
+import { addUrl, classColorsOf, classStereotypeOf, colorAccepted, refuseBadColor } from './class-entity-attributes.js';
 import { parseUrlBracket, URL_BRACKET_RE } from './class-url.js';
 import { scanEmbeddedElementBlock } from './class-embedded-block.js';
 import { ensureClassifier, type ParseState } from './parser.js';
@@ -90,16 +93,27 @@ function ensureMultilineLeaf(state: ParseState, code: string, usymbol: string): 
   return classifier.id;
 }
 
+/**
+ * The opener's STEREO, URL and COLOR on its entity, in the Java's order; the colours are set even when none is written.
+ * False when the colour refuses.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandCreateElementMultilines.java:213-235
+ */
+function applyEntityDecorations(state: ParseState, entity: Entity, run: string, color: string | undefined): boolean {
+  const stereotype = STEREOTYPE_RUN_RE.exec(run)?.[0].trimEnd();
+  if (stereotype !== undefined) entity.setStereotype(classStereotypeOf(stereotype));
+  addUrl(state.diagram, entity, URL_BRACKET_RE.exec(run)?.[0]);
+  return colorAccepted(() => entity.setColors(classColorsOf(color)));
+}
+
 /** Apply the opener's captured STEREO/COLOR run, mirroring the description
  *  engine's `applyElementDecorations`. BOTH types parse COLOR: TYPE0 before
  *  `as`, TYPE1 before `[` -- `ColorParser.exp1()` sits in both concats
  *  (`CommandCreateElementMultilines.java:98-122`) and `executeNow` sets the
  *  colors unconditionally (:233-234); cdd6 T3f, dezobu-62-vuzu421's
- *  `#Motivation`. */
-function applyDecorations(state: ParseState, classifierId: string, run: string): void {
-  if (run.trim() === '') return;
+ *  `#Motivation`. False when the colour refuses. */
+function applyDecorations(state: ParseState, classifierId: string, run: string): boolean {
   const classifier = recordById(state, classifierId);
-  if (classifier === undefined) return;
+  if (classifier === undefined) return true;
   const sr = extractNodeStereotype(run);
   if (sr !== undefined) classifier.stereotype = sr.stereotypes.join(', ');
   // cdd7 T2b: `Stereotype#getSprite` (`Stereotype.java:108-117`) -- the
@@ -112,6 +126,8 @@ function applyDecorations(state: ParseState, classifierId: string, run: string):
   const urlMatch = URL_BRACKET_RE.exec(run);
   const url = urlMatch === null ? undefined : parseUrlBracket(urlMatch[0]);
   if (url !== undefined) classifier.url = url;
+  const { entity } = classifier;
+  return entity === undefined || applyEntityDecorations(state, entity, run, cr?.color);
 }
 
 /** A display row from the opener's own tail or the closer's pre-terminator
@@ -170,11 +186,14 @@ function pushBodyLine(pending: PendingMultilineElement, raw: string): void {
 }
 
 /** Close the pending block: the accumulated body IS the classifier's
- *  display, unconditionally (even when empty) — mirrors `finishElementBlock`. */
+ *  display, unconditionally (even when empty) — mirrors `finishElementBlock`.
+ *  A colour the opener refused lands here, on the block's last line, after the
+ *  display is set (`CommandMultilines2.java:119-122`). */
 function finishBlock(state: ParseState, pending: PendingMultilineElement): void {
   const classifier = recordById(state, pending.classifierId);
   if (classifier !== undefined) classifier.display = pending.lines.join('\n');
   state.pendingMultilineElement = undefined;
+  if (pending.badColor) refuseBadColor(state, false);
 }
 
 /**
@@ -223,8 +242,8 @@ function tryType1(state: ParseState, line: string): boolean {
   if (NATIVE_DECL_KEYWORDS.has(usymbol)) return false;
   const code = open[2]!;
   const classifierId = ensureMultilineLeaf(state, code, usymbol);
-  applyDecorations(state, classifierId, open[3]!);
-  const pending: PendingMultilineElement = { classifierId, terminator: 'bracket', lines: [] };
+  const badColor = !applyDecorations(state, classifierId, open[3]!);
+  const pending: PendingMultilineElement = { classifierId, terminator: 'bracket', lines: [], badColor };
   state.pendingMultilineElement = pending;
   const desc = open[4]!;
   const closes = /\]\s*$/.test(desc);
@@ -252,8 +271,8 @@ function tryType0(state: ParseState, lines: readonly string[], i: number, line: 
   if (!closerFound) return false;
   const code = open[2]!;
   const classifierId = ensureMultilineLeaf(state, code, usymbol);
-  applyDecorations(state, classifierId, open[3]!);
-  const pending: PendingMultilineElement = { classifierId, terminator: 'quote', lines: [] };
+  const badColor = !applyDecorations(state, classifierId, open[3]!);
+  const pending: PendingMultilineElement = { classifierId, terminator: 'quote', lines: [], badColor };
   state.pendingMultilineElement = pending;
   pushEdgeText(pending, open[4]!);
   return true;

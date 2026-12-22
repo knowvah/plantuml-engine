@@ -1,0 +1,9 @@
+@startuml
+<style>
+circle {
+ FontSize 30
+}
+</style>
+class A
+A -() "A very long label"
+@enduml

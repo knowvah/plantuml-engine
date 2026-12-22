@@ -25,7 +25,7 @@ import type { MemberRenderAtom } from './class-member-creole.js';
 import { renderRowOpenIconicAtom } from './renderer-openiconic.js';
 import { imageAtomMarkup, renderMemberRowDrawable } from './class-member-sprite-render.js';
 import {} from './renderer-body-enhanced.js';
-import {} from './class-shadow.js';
+import { isObjectKind } from './object-kind-style.js';
 import { classifierCascadeFontColor, isStereotypeLabelRow } from './renderer-classifier-row-font-color.js';
 import { parseDeclarationColors } from './class-declaration-extractors.js';
 import { atomsOverBack, classifierRowBack } from './class-sprite-back.js';
@@ -76,8 +76,8 @@ export function attributeFontSize(theme: ScaledTheme): number {
   // cdd-B8FU: the two override tiers are UNSCALED skinparam/`<style>`
   // values (unlike `theme.fontSize`, already scaled by T29's
   // `scaleClassTheme`) -- materialized the same way `edgeStrokeWidth`'s
-  // fallback tiers are (`renderer-edge.ts#resolveEdgeStrokeWidth`, T29
-  // round 2), so the icon-centering math below stays consistent whichever
+  // fallback tiers are (`renderer-edge.ts#resolveStrokeAndArrowheads`,
+  // T29 round 2), so the icon-centering math below stays consistent whichever
   // tier wins.
   const override = theme.colors.graph.classCascadeFontSize ?? theme.colors.graph.classAttributeFontSize;
   return override !== undefined ? override * theme.scaleK : theme.fontSize;
@@ -87,7 +87,7 @@ export function attributeFontSize(theme: ScaledTheme): number {
  * CDD T20 (M6) / T6FU: the visibility icon's origin Y for a member whose
  * text may be WRAPPED over several physical lines.
  * cdd-B7FU-R3: `attributeFontSize` also reads `classCascadeFontSize` (the
- * `<style> class { FontSize N } }` cascade, `style-cascade-class-font.ts`)
+ * `<style> class { FontSize N } }` cascade of a hand-built theme)
  * ahead of the flat `classAttributeFontSize` skinparam -- the SAME "cascade
  * before flat skinparam" tier `class-layout-fonts.ts#resolveAttributeFont`
  * now carries, mirroring this function's own doc comment's "EXACTLY" claim
@@ -132,10 +132,73 @@ export function renderRow(geo: ClassifierGeo, row: ClassifierGeo['rows'][number]
             x: geo.x + ROW_TEXT_LEFT_MARGIN * theme.scaleK,
             y: wrappedVisibilityIconOriginY(geo, row, theme),
           },
-          { theme },
+          { theme, styles: geo.memberIconStyles },
         )
       : '';
   return icon + renderRowText(geo, row, theme);
+}
+
+/** The colour a row's text draws in ({@link renderRowText}'s own flags). */
+function rowFontColor(
+  geo: ClassifierGeo,
+  theme: ScaledTheme,
+  isHeader: boolean,
+  isStereotypeRow: boolean,
+): ReturnType<typeof classifierCascadeFontColor> {
+  // G2 N37: the `.tagname` sub-selector cascade wins over the plain
+  // ancestor cascade for BOTH the name row AND member rows uniformly (jar-
+  // verified `dozude-05-jeve029`: the tag's `FontColor red` applies to the
+  // header name AND a member row alike) -- but NEVER a stereotype label row
+  // (`renderRowText`'s `isStereoLabelRow`). See `class-tag-legacy.ts`.
+  // G3/O2: `object`/`map`/`json` read their OWN merged style, whose
+  // signature has no `classDiagram`/`class` token (`EntityImageObject`/
+  // `Map`/`Json#getStyleQuery`), so a class-only rule never applies to
+  // them; a `root { FontColor Red }` does (jar-verified
+  // `lapato-45-neje847`), as `root` heads every signature. See
+  // `renderer-classifier-row-font-color.ts#objectFamilyCascadeFontColor`.
+  //
+  // cdd-T19 (A3 M1 text half): a classifier's OWN inline `#text:color`
+  // decoration (`class-declaration-extractors.ts#extractDecorations`'s
+  // `text?` field, T18) wins over EVERYTHING below -- `Style.java:206-208
+  // eventuallyOverride(Colors)` puts the inline `ColorType.TEXT` value into
+  // `PName.FontColor` at `Integer.MAX_VALUE` priority (`:191-192`), and
+  // `getFontConfiguration(set, colors)` (`:259-263`) checks
+  // `colors.getColor(ColorType.TEXT)` BEFORE `value(PName.FontColor)` at
+  // all -- i.e. the classifier's own override is checked first, full stop,
+  // not merged into the cascade. `MethodsOrFieldsArea.java:240`'s
+  // `FontConfiguration.create(skinParam, style, leaf.getColors())` and
+  // `EntityImageClassHeader.java:99`'s identical `entity.getColors()` call
+  // both pass the SAME per-classifier `Colors`, so the tier applies
+  // uniformly to the header AND every member row -- no `isHeader` branch
+  // needed. `geo.color` is the raw, un-decomposed `COLOR [LINECOLOR]`
+  // capture `renderer-classifier-colors.ts#classifierFill`'s
+  // `resolveBareOrBackColor(geo.color)` already reads for the BACK half;
+  // `parseDeclarationColors` re-parses the SAME string for its `text:`
+  // part (`Colors.java:95-124`, T18's extractor), then resolved to hex
+  // exactly like every other named-colour tier this file's own module doc
+  // comment documents (`resolveColorToSvgHex`, the M5 precedent).
+  //
+  // The stereotype's own font takes no entity colours: `styleStereo.getFontConfiguration(set)`, not `(set, colors)`
+  // (`EntityImageClassHeader.java:83-87`), and neither does any font of a map (`EntityImageMap.java:94,107`), the one
+  // object-family leaf whose declaration accepts `text:`.
+  const inline = !isStereotypeRow && !isObjectKind(geo.kind) ? parseDeclarationColors(geo.color).text : undefined;
+  if (inline !== undefined) return resolveColorToSvgHex(inline);
+  return classifierCascadeFontColor(geo, theme, isHeader, isStereotypeRow);
+}
+
+/** {@link renderRowText}'s creole arm. */
+function renderAtomRow(
+  geo: ClassifierGeo,
+  row: ClassifierGeo['rows'][number] & { readonly atoms: readonly MemberRenderAtom[] },
+  theme: ScaledTheme,
+  isHeader: boolean,
+  fontColor: ReturnType<typeof rowFontColor>,
+): string {
+  // unwind2-S7: a sprite atom tints over the row's back (`class-sprite-back.ts`).
+  const atoms = atomsOverBack(row.atoms, classifierRowBack(geo, theme, isHeader));
+  // An atom that is not text sits on the bottom of the row's own line, a descent below its baseline.
+  const rowTheme = row.fontSize === undefined ? theme : { ...theme, fontSize: row.fontSize };
+  return renderRowAtoms(atoms, geo.x + row.indent, geo.y + row.y, rowTheme, fontColor);
 }
 
 /**
@@ -165,63 +228,8 @@ export function renderRowText(
   // loop).
   isStereoLabelRow = false,
 ): string {
-  // G2 N37: the `.tagname` sub-selector cascade wins over the plain
-  // ancestor cascade for BOTH the name row AND member rows uniformly (jar-
-  // verified `dozude-05-jeve029`: the tag's `FontColor red` applies to the
-  // header name AND a member row alike) -- but NEVER a stereotype label row
-  // (`isStereoLabelRow`'s own doc comment above). See `style-cascade-class
-  // .ts#resolveClassTagCascadeEntry`'s own doc comment.
-  // G3/O2: `object`/`map`/`json` read their OWN `theme.colors.elements
-  // [kind].font` bucket FIRST (`<style> objectDiagram { object { FontColor
-  // ... } } }`/bare `object { FontColor ... }`, the OBJECT-specific
-  // override -- `EntityImageObject`/`Map`/`Json#getStyleSignature` has NO
-  // `classDiagram`/`class` token, so a class-only `.tagname` cascade must
-  // never apply). Falls through to the SAME `classCascade(Header)FontColor`
-  // terminal chain the class branch uses below ONLY as a root/element-level
-  // default -- jar-verified `lapato-45-neje847` (regression guard): a bare
-  // `<style> root { FontColor Red } </style>` with NO objectDiagram/object
-  // block still tints object row text red, because `classCascadeFontColor`'s
-  // OWN `resolveStyleCascade` query set starts with `root`/`element` (the
-  // FIRST two tokens of EVERY StyleSignature chain, shared identically by
-  // class/object/map/json) -- exactly the SAME "falls through to the class
-  // default only because of a shared prefix, not a shared cascade" shape
-  // `classifierFill`'s own doc comment already establishes for
-  // BackgroundColor (`classDefaultBackground`). A `<style> classDiagram {
-  // ... } }`/`class { ... }`-SCOPED override incorrectly leaking into
-  // object text through this SAME shared fallback is a pre-existing,
-  // un-narrowed edge case (no fixture in the corpus isolates it), not
-  // introduced by this iteration.
-  //
-  // cdd-T19 (A3 M1 text half): a classifier's OWN inline `#text:color`
-  // decoration (`class-declaration-extractors.ts#extractDecorations`'s
-  // `text?` field, T18) wins over EVERYTHING below -- `Style.java:206-208
-  // eventuallyOverride(Colors)` puts the inline `ColorType.TEXT` value into
-  // `PName.FontColor` at `Integer.MAX_VALUE` priority (`:191-192`), and
-  // `getFontConfiguration(set, colors)` (`:259-263`) checks
-  // `colors.getColor(ColorType.TEXT)` BEFORE `value(PName.FontColor)` at
-  // all -- i.e. the classifier's own override is checked first, full stop,
-  // not merged into the cascade. `MethodsOrFieldsArea.java:240`'s
-  // `FontConfiguration.create(skinParam, style, leaf.getColors())` and
-  // `EntityImageClassHeader.java:99`'s identical `entity.getColors()` call
-  // both pass the SAME per-classifier `Colors`, so the tier applies
-  // uniformly to the header AND every member row -- no `isHeader` branch
-  // needed. `geo.color` is the raw, un-decomposed `COLOR [LINECOLOR]`
-  // capture `renderer-classifier-colors.ts#classifierFill`'s
-  // `resolveBareOrBackColor(geo.color)` already reads for the BACK half;
-  // `parseDeclarationColors` re-parses the SAME string for its `text:`
-  // part (`Colors.java:95-124`, T18's extractor), then resolved to hex
-  // exactly like every other named-colour tier this file's own module doc
-  // comment documents (`resolveColorToSvgHex`, the M5 precedent).
-  const inlineTextColor = parseDeclarationColors(geo.color).text;
-  const resolvedInlineTextColor = inlineTextColor !== undefined ? resolveColorToSvgHex(inlineTextColor) : undefined;
-  const fontColor =
-    resolvedInlineTextColor ??
-    classifierCascadeFontColor(geo, theme, isHeader, isStereotypeLabelRow(row, isStereoLabelRow));
-  if (row.atoms !== undefined) {
-    // unwind2-S7: a sprite atom tints over the row's back (`class-sprite-back.ts`).
-    const atoms = atomsOverBack(row.atoms, classifierRowBack(geo, theme, isHeader));
-    return renderRowAtoms(atoms, geo.x + row.indent, geo.y + row.y, theme, fontColor);
-  }
+  const fontColor = rowFontColor(geo, theme, isHeader, isStereotypeLabelRow(row, isStereoLabelRow));
+  if (row.atoms !== undefined) return renderAtomRow(geo, { ...row, atoms: row.atoms }, theme, isHeader, fontColor);
   return text(geo.x + row.indent + (row.renderDx ?? 0), geo.y + row.y, row.text, {
     // G2 N23: `row.fontFamily`/`row.fontSize` (set only on the header row
     // when `skinparam class { AttributeFontSize/AttributeFontName }` is in

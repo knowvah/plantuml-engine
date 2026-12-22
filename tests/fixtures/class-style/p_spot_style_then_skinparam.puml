@@ -1,0 +1,13 @@
+@startuml
+<style>
+spot {
+ spotClass {
+ BackGroundColor yellow
+ FontColor blue
+ }
+}
+</style>
+skinparam stereotypeCBackgroundColor red
+class A
+interface I
+@enduml
