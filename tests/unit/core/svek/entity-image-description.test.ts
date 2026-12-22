@@ -321,7 +321,7 @@ describe('EntityImageDescription — requireGroups guard', () => {
       getTranslate: () => UTranslate.none(),
       getStringBounder: () => ({ calculateDimension: () => new XDimension2D(0, 0) }),
     };
-    expect(() => entity.drawU(bareUg as never)).toThrow(/startGroup\/closeGroup/);
+    expect(() => entity.drawU(bareUg)).toThrow(/startGroup\/closeGroup/);
   });
 });
 

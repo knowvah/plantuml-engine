@@ -158,8 +158,8 @@ describe('str methods wrapped by forStr (Methods.java:41-98)', () => {
   it('str.format passes its arguments, and its keywords, to Fmt.strFormat', () => {
     const interp = fakeInterp();
     const fmt = Methods.lookup('x', 'format');
-    expect(PyStr.text(fmt?.call(interp, ['{}-{}', 1, 2]) as PyStr)).toBe('1-2');
-    expect(PyStr.text(fmt?.callKw(interp, ['{k}{}', 7], new Map([['k', 1]])) as PyStr)).toBe('17');
+    expect(PyStr.text(fmt?.call(interp, ['{}-{}', 1, 2]))).toBe('1-2');
+    expect(PyStr.text(fmt?.callKw(interp, ['{k}{}', 7], new Map([['k', 1]])))).toBe('17');
   });
 });
 

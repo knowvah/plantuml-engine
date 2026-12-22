@@ -52,7 +52,7 @@ describe('svek-edge-input: the decors of a LinkType', () => {
 describe('svek-edge-input: colours and borders', () => {
   it('each colour after the first is a supplementary path', () => {
     const [twice, once] = inputsOf('A -[#red;#blue;#00FF00]-> B', 'A -[#red]-> B');
-    expect(twice!.supplementaryColors!.map((c) => lightPaintOf(c as object))).toEqual(['#0000FF', '#00FF00']);
+    expect(twice!.supplementaryColors!.map((c) => lightPaintOf(c))).toEqual(['#0000FF', '#00FF00']);
     expect(once!.supplementaryColors).toBeUndefined();
   });
 
@@ -60,7 +60,7 @@ describe('svek-edge-input: colours and borders', () => {
     const [input] = inputsOf('usecase U', 'U --> A');
     const at = { x: 0, y: 0 };
     expect(input!.magnet1).toBeDefined();
-    expect(input!.magnet2!.getForceAt(at, undefined as never)).toEqual({ dx: 0, dy: 0 });
+    expect(input!.magnet2!.getForceAt(at, undefined)).toEqual({ dx: 0, dy: 0 });
   });
 
   it('the label table grows by twice the shield, is halved for a HALF_* note, then truncated', () => {
