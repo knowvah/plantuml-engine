@@ -82,7 +82,7 @@ describe('the handler table (D4)', () => {
 describe('the public API', () => {
   it('defines __name__ as "__main__" and makes modules importable', () => {
     const interp = newInterp();
-    expect(PyStr.text(interp.globals.get('__name__') as PyStr)).toBe('__main__');
+    expect(PyStr.text(interp.globals.get('__name__'))).toBe('__main__');
     expect(interp.getGlobalAsString('nope')).toBeUndefined();
     const m = new PyModule('palette');
     interp.addModule(m);
