@@ -1,7 +1,7 @@
 /**
  * The `RoundCorner` a `<style>` declares for `root`, `element`, `classDiagram` or `class`, which `skinparam roundCorner`
- * also writes (`root { RoundCorner }`, `FromSkinparamToStyle.java:164`). Class reads its own merged style; the field
- * stays for the engines that still take a corner off the theme: `activity-style-defaults.ts`, `state-render-colors.ts`,
+ * also writes (`root { RoundCorner }`, `FromSkinparamToStyle.java:166`). Class and state read their own merged
+ * styles; the field stays for the readers that still take a corner off the theme: `activity-style-defaults.ts`,
  * `description/renderer-note.ts`, `sequence/renderer-document.ts` and `theme-element-resolve.ts`.
  */
 import type { StyleMap } from './skinparam.js';

@@ -1,107 +1,107 @@
 /**
- * Feature: `resolveSkinparam`'s `statebackgroundcolor<<X>>`/
- * `statefontcolor<<X>>`/`statefontsize<<X>>` parsing (mission G4 S15/S16).
- *
- * Mirrors `core/skinparam.ts`'s own pre-existing `statebordercolor<<X>>`
- * (mission G4 S9) direct stereotype-qualified value-lookup mechanism
- * (`SkinParam#getColor(ColorParam, Stereotype)`), applied to a state box's
- * own fill/text color/font-size instead of its border. `statefontsize<<X>>`
- * (mission G4 S16) is the SAME direct-value-lookup shape (jar-verified via
- * `FromSkinparamToStyle.java`'s `addConFont("state", SName.state)` ->
- * `getFirstValueNonNullWithSuffix("fontsize" + stereotype, ...)`, NOT the
- * `<style>`-block cascade family this mission's write-set boundary blocks --
- * see `state-render-colors.ts#resolveStateFontSize`'s own doc comment for
- * the full derivation). Kept in `tests/unit/state/` (this mission's own
- * write-set) rather than the top-level `tests/unit/skinparam.test.ts`
- * (outside the write-set) — a state-scoped test of a `core/skinparam.ts`
- * function, same rationale as `state-render-colors.test.ts` testing
- * `theme.ts`-typed color resolution from within this mission's own
- * directory.
- *
- * Jar-verified `laferu-31-tice836` (`skinparam stateBackgroundColor<<Foo>>
- * red` + `skinparam stateFontColor<<Foo>> yellow` + `skinparam
- * stateFontSize<<Foo>> 30`, `state state1 <<Foo>>` -> `fill="#FF0000"`,
- * label `fill="#FFFF00" font-size="30"`).
- *
- * @see plans/g4-state-svg/ledger.md (S15, S16)
+ * `skinparam state…<<X>>` and `arrow…<<X>>`, drawn: upstream strips the stereotype off any key and signs the
+ * converted style with it (`FromSkinparamToStyle.java:305-316,409-422`), and a state box and a link read that through
+ * their own merged style. The expected attributes are the jar's for these documents (`scripts/oracle-render.sh`);
+ * `laferu-31-tice836` and `semala-31-joji042` are the corpus rows. The second half is `parseStyleBlock`'s
+ * `stateDiagram { … }` alias.
  */
 import { describe, it, expect } from 'vitest';
 import { resolveSkinparam, parseStyleBlock } from '../../../src/core/skinparam.js';
 import { defaultTheme } from '../../../src/core/theme.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { renderSync } from '../../../src/index.js';
 
-describe('resolveSkinparam — statebackgroundcolor<<X>>/statefontcolor<<X>> (mission G4 S15)', () => {
-  it('maps statebackgroundcolor<<stereo>> to colors.graph.stateBackgroundColorByStereo', () => {
-    const { theme, unknown } = resolveSkinparam(new Map([['statebackgroundcolor<<Foo>>', 'red']]), defaultTheme);
-    expect(theme.colors.graph.stateBackgroundColorByStereo).toEqual({ foo: 'red' });
-    expect(unknown).toEqual([]);
+function drawn(...lines: string[]): string {
+  return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
+}
+
+/** The box, divider and name of the state `name`. */
+function stateOf(svg: string, name: string): string {
+  return new RegExp(`<g class="entity" data-qualified-name="${name}".*?</g>`, 's').exec(svg)?.[0] ?? '';
+}
+
+describe('skinparam state…<<X>> reaches the state of that stereotype', () => {
+  it.each([
+    ['stateBorderColor<<foo>> red', /<rect [^>]*stroke="#F00"/],
+    ['stateBackgroundColor<<foo>> red', /<rect [^>]*fill="#F00"/],
+    ['stateFontColor<<foo>> red', /<text [^>]*fill="#F00"[^>]*>L</],
+    ['stateFontSize<<foo>> 30', /<text [^>]*font-size="30"[^>]*>L</],
+  ])('skinparam %s', (line, drawnAs) => {
+    const svg = drawn(`skinparam ${line}`, 'state L <<foo>>', 'state M <<bar>>');
+    expect(stateOf(svg, 'L')).toMatch(drawnAs);
+    expect(stateOf(svg, 'M')).toBe(stateOf(drawn(`skinparam ${line}`, 'state L <<foo>>', 'state M'), 'M'));
+    expect(stateOf(svg, 'M')).toMatch(/<rect [^>]*fill="#F1F1F1" stroke="#181818"/);
   });
 
-  it('maps statefontcolor<<stereo>> to colors.graph.stateFontColorByStereo', () => {
-    const { theme, unknown } = resolveSkinparam(new Map([['statefontcolor<<Foo>>', 'yellow']]), defaultTheme);
-    expect(theme.colors.graph.stateFontColorByStereo).toEqual({ foo: 'yellow' });
-    expect(unknown).toEqual([]);
-  });
-
-  it('lowercases the stereotype label in statebackgroundcolor<<X>>/statefontcolor<<X>>', () => {
-    const { theme } = resolveSkinparam(
-      new Map([
-        ['statebackgroundcolor<<MeBlue>>', '#FF0000'],
-        ['statefontcolor<<MeBlue>>', '#FFFF00'],
-      ]),
-      defaultTheme,
+  it('wins over the plain border and font colour, even one set after it', () => {
+    const svg = drawn(
+      'skinparam stateBorderColor<<foo>> red',
+      'skinparam stateBorderColor blue',
+      'skinparam stateFontColor<<foo>> red',
+      'skinparam stateFontColor blue',
+      'state L <<foo>>',
+      'state M',
     );
-    expect(theme.colors.graph.stateBackgroundColorByStereo).toEqual({ meblue: '#FF0000' });
-    expect(theme.colors.graph.stateFontColorByStereo).toEqual({ meblue: '#FFFF00' });
+    expect(stateOf(svg, 'L')).toMatch(/<rect [^>]*stroke="#F00"[\s\S]*<text [^>]*fill="#F00"[^>]*>L</);
+    expect(stateOf(svg, 'M')).toMatch(/<rect [^>]*stroke="#00F"[\s\S]*<text [^>]*fill="#00F"[^>]*>M</);
   });
 
-  it('does not confuse statebackgroundcolor<<X>> with the plain stateBackgroundColor bucket', () => {
-    const { theme } = resolveSkinparam(
-      new Map([
-        ['statebackgroundcolor', 'white'],
-        ['statebackgroundcolor<<Foo>>', 'red'],
-      ]),
-      defaultTheme,
+  it('all four on one stereotype, whatever the case (laferu-31-tice836)', () => {
+    const state1 = stateOf(
+      drawn(
+        'skinparam stateBackgroundColor<<Foo>> red',
+        'skinparam stateFontColor<<Foo>> yellow',
+        'skinparam stateBorderColor<<Foo>> blue',
+        'skinparam stateFontSize<<Foo>> 30',
+        'state state1 <<foo>>',
+      ),
+      'state1',
     );
-    expect(theme.colors.elements?.['state']?.background).toBe('white');
-    expect(theme.colors.graph.stateBackgroundColorByStereo).toEqual({ foo: 'red' });
-  });
-
-  it('an unrecognized stereotype-qualified key outside these two forms stays unknown', () => {
-    const { unknown } = resolveSkinparam(new Map([['statesomethingelse<<Foo>>', 'red']]), defaultTheme);
-    expect(unknown).toEqual(['statesomethingelse<<foo>>']);
+    expect(state1).toContain('width="101.563" height="50" fill="#F00" stroke="#00F"');
+    expect(state1).toMatch(/<text [^>]*font-size="30" fill="#FF0" textLength="81.563"[^>]*>state1</);
   });
 });
 
-describe('resolveSkinparam — statefontsize<<X>> (mission G4 S16)', () => {
-  it('maps statefontsize<<stereo>> to colors.graph.stateFontSizeByStereo', () => {
-    const { theme, unknown } = resolveSkinparam(new Map([['statefontsize<<Foo>>', '30']]), defaultTheme);
-    expect(theme.colors.graph.stateFontSizeByStereo).toEqual({ foo: 30 });
-    expect(unknown).toEqual([]);
+describe('skinparam arrow…<<X>> reaches the link of that stereotype', () => {
+  const ARROWS = ['skinparam arrowColor<<foo>> red', 'skinparam arrowFontColor<<foo>> green'];
+  it.each(['state', 'component'])('%s links', (kind) => {
+    const svg = drawn(...ARROWS, `${kind} A`, `${kind} B`, 'A --> B <<foo>> : go', 'B --> A : back');
+    expect(svg).toContain('style="stroke:#F00;stroke-width:1;" fill="none" id="A-to-B"');
+    expect(svg).toContain('style="stroke:#181818;stroke-width:1;" fill="none" id="B-to-A"');
+    expect(svg).toMatch(/<text [^>]*fill="#008000"[^>]*>go</);
+    expect(svg).toMatch(/<text [^>]*fill="#000"[^>]*>back</);
   });
+});
 
-  it('lowercases the stereotype label in statefontsize<<X>>', () => {
-    const { theme } = resolveSkinparam(new Map([['statefontsize<<MeBlue>>', '18']]), defaultTheme);
-    expect(theme.colors.graph.stateFontSizeByStereo).toEqual({ meblue: 18 });
-  });
-
-  it('ignores a non-numeric statefontsize<<X>> value', () => {
-    const { theme, unknown } = resolveSkinparam(new Map([['statefontsize<<Foo>>', 'notanumber']]), defaultTheme);
-    expect(theme.colors.graph.stateFontSizeByStereo).toBeUndefined();
-    expect(unknown).toEqual([]);
-  });
-
-  it('combines with statebackgroundcolor<<X>>/statefontcolor<<X>> on the same stereotype (laferu-31-tice836)', () => {
-    const { theme } = resolveSkinparam(
+describe('resolveSkinparam — state…<<X>> has no theme field of its own (#313)', () => {
+  it('files the size and the background in the state bucket, as for any element', () => {
+    const { theme, unknown } = resolveSkinparam(
       new Map([
+        ['statebackgroundcolor', 'white'],
         ['statebackgroundcolor<<Foo>>', 'red'],
-        ['statefontcolor<<Foo>>', 'yellow'],
         ['statefontsize<<Foo>>', '30'],
       ]),
       defaultTheme,
     );
-    expect(theme.colors.graph.stateBackgroundColorByStereo).toEqual({ foo: 'red' });
-    expect(theme.colors.graph.stateFontColorByStereo).toEqual({ foo: 'yellow' });
-    expect(theme.colors.graph.stateFontSizeByStereo).toEqual({ foo: 30 });
+    expect(theme.colors.elements?.['state']).toEqual({
+      background: 'white',
+      backgroundColorByStereo: { foo: 'red' },
+      fontSizeByStereo: { foo: 30 },
+    });
+    expect(unknown).toEqual([]);
+  });
+
+  it('leaves the border, the font colour, a size that is no number and the arrow colours unknown', () => {
+    const keys = [
+      'statebordercolor<<foo>>',
+      'statefontcolor<<foo>>',
+      'statefontsize<<foo>>',
+      'arrowcolor<<foo>>',
+      'arrowfontcolor<<foo>>',
+    ];
+    const { theme, unknown } = resolveSkinparam(new Map(keys.map((key) => [key, 'red'])), defaultTheme);
+    expect(unknown).toEqual(keys);
+    expect(theme.colors.elements?.['state']).toBeUndefined();
   });
 });
 
@@ -137,16 +137,7 @@ describe('parseStyleBlock — bare stateDiagram{} cascade alias (mission G6 T4)'
     );
   });
 
-  it('aliases LineColor into statediagram.arrow (linecolor key unchanged)', () => {
-    const styleMap = parseStyleBlock(`
-      stateDiagram {
-        LineColor green
-      }
-    `);
-    expect(styleMap.get('statediagram.arrow')).toEqual(new Map([['linecolor', 'green']]));
-  });
-
-  it('does not alias RoundCorner/Shadowing (unconsumed by either target)', () => {
+  it('does not alias RoundCorner/Shadowing (the bucket has no such key)', () => {
     const styleMap = parseStyleBlock(`
       stateDiagram {
         RoundCorner 2
@@ -169,19 +160,14 @@ describe('parseStyleBlock — bare stateDiagram{} cascade alias (mission G6 T4)'
     expect(styleMap.get('statediagram.state')?.get('backgroundcolor')).toBe('yellow');
   });
 
-  it('does not overwrite an explicit nested arrow{} selector own LineColor', () => {
-    const styleMap = parseStyleBlock(`
-      stateDiagram {
-        LineColor green
-        arrow {
-          LineColor blue
-        }
-      }
-    `);
-    expect(styleMap.get('statediagram.arrow')?.get('linecolor')).toBe('blue');
+  it('fills no arrow selector: a transition reads its own merged style (#313)', () => {
+    expect([...parseStyleBlock('stateDiagram {\n LineColor green\n}').keys()]).toEqual([
+      'statediagram',
+      'statediagram.state',
+    ]);
   });
 
-  // Negative case: a bare classDiagram{} block must NOT leak into either
+  // Negative case: a bare classDiagram{} block must NOT leak into the
   // state-diagram cascade target — selector "classdiagram" shares no token
   // with the "statediagram" bare-key lookup this alias keys off.
   it('does NOT alias a bare classDiagram{} block into statediagram.state/statediagram.arrow', () => {

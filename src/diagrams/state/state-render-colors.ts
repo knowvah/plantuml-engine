@@ -106,18 +106,6 @@ function resolveStateBucketFontColor(theme: Theme): string | undefined {
   return typeof bucket === 'string' ? resolveColorToSvgHex(bucket) : undefined;
 }
 
-/** mission G4 S15: `skinparam stateBackgroundColor<<stereo>> #X` --
- *  `theme.colors.graph.stateBackgroundColorByStereo`'s own doc comment
- *  (theme.ts) for the precedence tier this sits at (below the `#color`
- *  inline override, above the bare `state`-element bucket). Keyed by the
- *  node's OWN lowercased stereotype, mirroring `resolveStateBorder`'s
- *  identical lookup shape. */
-function resolveStateBackgroundByStereo(node: Pick<StateNodeGeo, 'stereotype'>, theme: Theme): string | undefined {
-  if (node.stereotype === undefined) return undefined;
-  const override = theme.colors.graph.stateBackgroundColorByStereo?.[node.stereotype.toLowerCase()];
-  return override !== undefined ? resolveColorToSvgHex(override) : undefined;
-}
-
 /**
  * `resolveStateFill` PLUS the `state`-element bucket tier, for the call
  * sites that share jar's `EntityImageStateCommon` StyleQuery (plain
@@ -126,15 +114,16 @@ function resolveStateBackgroundByStereo(node: Pick<StateNodeGeo, 'stereotype'>, 
  * colors and stay on the plain {@link resolveStateFill} (module doc
  * comment's own scoping note; `core/skinparam.ts`'s `'state'` bucket entry
  * doc comment). Precedence: `#color`/`#back:color` inline override (highest)
- * -> `skinparam stateBackgroundColor<<stereo>>` (mission G4 S15) ->
- * `skinparam stateBackgroundColor` bucket -> the `skin <name>`/`<style>
+ * -> `skinparam stateBackgroundColor` bucket -> the `skin <name>`/`<style>
  * root {}`/`element {}` universal cascade (mission skin-file-loading
  * Batch 1, D3 -- {@link resolveStateRootElementBackground}) -> `fallback`
  * (the per-kind hardcoded default, e.g. {@link STATE_DEFAULT_BACKGROUND}).
+ * No stereotype tier (stf D2, #313): `skinparam stateBackgroundColor<<X>>`
+ * reaches a state through its own merged style (`state-box-style.ts`).
  * `zoneBucket` (dss T3c) names the composite zone being filled; see the tier note below.
  */
 export function resolveStateFillBucketed(
-  node: Pick<StateNodeGeo, 'color' | 'stereotype'>,
+  node: Pick<StateNodeGeo, 'color'>,
   theme: Theme,
   fallback: string,
   zoneBucket?: string,
@@ -142,10 +131,9 @@ export function resolveStateFillBucketed(
   const override = resolveBareOrBackColor(node.color);
   if (override !== undefined) return inlineBack(override);
   return (
-    resolveStateBackgroundByStereo(node, theme) ??
     // dss T3c: a zone (`state.name|description|body`) is a narrower signature
     // than `state` (`EntityImageStateCommon.java:75-96`), so its bucket sits
-    // above the `state` one and below the stereotype tier (+1000 priority).
+    // above the `state` one.
     (zoneBucket !== undefined ? stateBucketPaint(theme, zoneBucket, 'background') : undefined) ??
     resolveStateBucketBackground(theme) ??
     resolveStateRootElementBackground(theme) ??
@@ -153,40 +141,26 @@ export function resolveStateFillBucketed(
   );
 }
 
-/** stdd T3b: the state style's `LineThickness` (`style-map-state-box.ts`), then `skinparam stateBorderThickness`,
- *  which upstream converts to that same `state { LineThickness }` (`FromSkinparamToStyle.java:208`) and ours keeps
- *  in the `state` element bucket (`skinparam-key-handlers.ts#tryElementLineThicknessBucket`), else the skin's
- *  `element` 0.5. */
-export function stateLineThickness(theme: Pick<Theme, 'colors'>): number {
-  return (
-    theme.colors.graph.stateLineThickness ??
-    theme.colors.elements?.['state']?.lineThickness ??
-    STATE_BORDER_STROKE_WIDTH
-  );
+/** stdd T3b: the stroke of a record with no entity: `skinparam stateBorderThickness`, which upstream converts to
+ *  `state { LineThickness }` (`FromSkinparamToStyle.java:219`) and ours keeps in the `state` element bucket
+ *  (`skinparam-key-handlers.ts#tryElementLineThicknessBucket`), else the skin's `element` 0.5. */
+export function stateBucketLineThickness(theme: Pick<Theme, 'colors'>): number {
+  return theme.colors.elements?.['state']?.lineThickness ?? STATE_BORDER_STROKE_WIDTH;
 }
 
-export function resolveStateBorder(node: Pick<StateNodeGeo, 'stereotype' | 'stateColors'>, theme: Theme): Paint {
-  // stdd T3a: `EntityImageStateCommon.java:144-150` -- the state's own LINE colour first.
+export function resolveStateBorder(node: Pick<StateNodeGeo, 'stateColors'>, theme: Theme): Paint {
+  // stdd T3a: `EntityImageStateCommon.java:152-157` -- the state's own LINE colour first.
   if (node.stateColors?.lineColor !== undefined) return node.stateColors.lineColor;
-  if (node.stereotype !== undefined) {
-    const override = theme.colors.graph.stateBorderColorByStereo?.[node.stereotype.toLowerCase()];
-    if (override !== undefined) return resolveColorToSvgHex(override);
-  }
   return resolveStateBucketBorder(theme) ?? theme.colors.border;
 }
 
 /**
- * `skinparam StateFontColor<<X>> #color` -- mission G4 S15, the SAME
- * direct-value-lookup mechanism as {@link resolveStateBorder}, applied to
- * a state box's own label text color. Wins over the `state`-element bucket
- * tier (mission G6 T4, {@link resolveStateBucketFontColor}) when `node`'s
- * OWN stereotype (lowercased) has a matching entry in
- * `theme.colors.graph.stateFontColorByStereo`; the bucket tier itself wins
- * over `fallback` (the box's pre-existing hardcoded `#000000` text default),
- * matching {@link resolveStateFillBucketed}'s own precedence shape.
+ * A state box's own label text color with no entity: the state's TEXT colour, the zone's bucket, the `state`-element
+ * bucket (mission G6 T4, {@link resolveStateBucketFontColor}), then `fallback` (the box's hardcoded `#000000` text
+ * default), matching {@link resolveStateFillBucketed}'s own precedence shape.
  */
 export function resolveStateFontColor(
-  node: Pick<StateNodeGeo, 'stereotype' | 'stateColors'>,
+  node: Pick<StateNodeGeo, 'stateColors'>,
   theme: Theme,
   fallback: string,
   zoneBucket?: string,
@@ -196,10 +170,6 @@ export function resolveStateFontColor(
   if (zoneBucket === STATE_NAME_BUCKET && typeof node.stateColors?.textColor === 'string') {
     return node.stateColors.textColor;
   }
-  if (node.stereotype !== undefined) {
-    const override = theme.colors.graph.stateFontColorByStereo?.[node.stereotype.toLowerCase()];
-    if (override !== undefined) return resolveColorToSvgHex(override);
-  }
   // dss T3c: the `name`/`description` zone's own FontColor (`EntityImageStateCommon.java:75-82`)
   // sits above the `state` one, as in {@link resolveStateFillBucketed}.
   return (
@@ -207,54 +177,6 @@ export function resolveStateFontColor(
     resolveStateBucketFontColor(theme) ??
     fallback
   );
-}
-
-/**
- * `skinparam StateFontSize<<X>> N` -- mission G4 S16, the SAME direct-value-
- * lookup mechanism as {@link resolveStateBorder}/{@link resolveStateFontColor},
- * applied to a state box's own label TEXT SIZE. Wins over `fallback` (the
- * caller's own default -- `theme.fontSize` at every current call site) when
- * `node`'s OWN stereotype (lowercased) has a matching entry in
- * `theme.colors.graph.stateFontSizeByStereo`. Unlike its two color siblings,
- * this is read from BOTH `state-sizing.ts` (layout-time measurement, which
- * feeds the box's own DOT node width/height) and `renderer-box.ts`
- * (render-time `<text font-size>` + line-step formula) -- see
- * `theme.ts#stateFontSizeByStereo`'s own doc comment for the full mechanism.
- */
-export function resolveStateFontSize(
-  node: Pick<StateNodeGeo, 'stereotype'>,
-  theme: Pick<Theme, 'colors'>,
-  fallback: number,
-): number {
-  if (node.stereotype !== undefined) {
-    const override = theme.colors.graph.stateFontSizeByStereo?.[node.stereotype.toLowerCase()];
-    if (override !== undefined) return override;
-  }
-  return fallback;
-}
-
-/**
- * `<style> stateDiagram { RoundCorner N } }` -- mission G6 T4 residual
- * closure. jar's `URectangle` halving convention: `rx`/`ry` = RoundCorner/2
- * (verified directly against the jar oracle: `RoundCorner 2` -> `rx="1"`,
- * `RoundCorner 10` -> `rx="5"`, no override -> `rx="12.5"` i.e. jar's own
- * default `RoundCorner 25` -- mirrors `theme.ts#classCascadeRoundCorner`'s
- * identical halving formula for the class engine). Applies uniformly to
- * EVERY state-diagram box shape (leaf box, composite/cluster outline, AND
- * the composite header's own half-rounded arc) since jar's bare
- * `stateDiagram { RoundCorner }` selector reaches all of them (mission G6
- * T4 diagnosis, `decede-10-buvu414`). `fallback` is the pre-existing
- * hardcoded `STATE_BOX_RX` (12.5) -- every call site passes it unchanged,
- * so the DEFAULT (no `<style>` RoundCorner) render stays byte-identical.
- */
-export function resolveStateBoxRadius(theme: Pick<Theme, 'colors'>, fallback: number): number {
-  const raw = stateRoundCornerOf(theme);
-  return raw !== undefined ? raw / 2 : fallback;
-}
-
-/** stdd T5a: the state style's `RoundCorner` (`style-map-state-box.ts`), else the bare `stateDiagram` read. */
-export function stateRoundCornerOf(theme: Pick<Theme, 'colors'>): number | undefined {
-  return theme.colors.graph.stateRoundCorner ?? theme.colors.graph.stateCascadeRoundCorner;
 }
 
 /**

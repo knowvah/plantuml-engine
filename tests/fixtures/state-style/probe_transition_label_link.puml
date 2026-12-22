@@ -1,0 +1,11 @@
+@startuml
+<style>
+stateDiagram { state { name { HyperLinkColor red
+ HyperlinkUnderlineThickness 4 }
+ description { HyperLinkColor red } } }
+</style>
+skinparam stateDiagramEdgeLabelStyle node
+state A
+state B
+A --> B : hi [[http://x.y z]]
+@enduml

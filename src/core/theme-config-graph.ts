@@ -9,8 +9,6 @@ const CLASS = ['classDiagram', 'class'] as const;
 const CLASS_HEADER = [...CLASS, 'header'] as const;
 const CLASS_GENERIC = [...CLASS, 'generic'] as const;
 const CLASS_QUALIFIED = [...CLASS, 'qualified'] as const;
-const STATE = ['stateDiagram', 'state'] as const;
-const STATE_ARROW = ['stateDiagram', 'arrow'] as const;
 
 /** The value of one field, whose own fields a nested table has to cover. */
 type Fields<K extends keyof ThemeGraphColors> = NonNullable<ThemeGraphColors[K]>;
@@ -43,14 +41,6 @@ const CLASS_ARROW_TAG = {
   color: { style: [], property: 'LineColor' },
   thickness: { style: [], property: 'LineThickness', as: 'number' },
 } satisfies TableOf<Fields<'arrowTagCascade'>[string]>;
-
-/**
- * `colors.graph.stateArrowTagCascade[tag]` and `descriptionArrowTagCascade[tag]`, which also have the label's colour.
- */
-const ARROW_TAG = {
-  ...CLASS_ARROW_TAG,
-  fontColor: { style: [], property: 'FontColor' },
-} satisfies TableOf<Fields<'stateArrowTagCascade'>[string]> & TableOf<Fields<'descriptionArrowTagCascade'>[string]>;
 
 const ACTIVITY_FIELDS = {
   background: { skinparam: 'activityBackgroundColor' },
@@ -183,40 +173,11 @@ const CLASS_FIELDS = {
   genericCascadeBackground: { style: CLASS_GENERIC, property: 'BackGroundColor' },
   genericCascadeBorder: { style: CLASS_GENERIC, property: 'LineColor' },
   classTagCascade: { style: CLASS, each: 'tag', fields: CLASS_TAG },
-  classTagCascadeGenerations: { unmapped: 'object' }, // `build-theme.ts`'s own bookkeeping
+  classTagCascadeGenerations: { unmapped: 'object' }, // nothing in `src` reads it
   classBackgroundExplicit: { unmapped: 'boolean' }, // that a `skinparam classBackgroundColor` was seen
   classFontColorRelative: { unmapped: 'string' }, // the `#?dark:light` of a `skinparam classFontColor`, before it is resolved
   classCascadeArrowColor: { style: ['classDiagram', 'arrow'], property: 'LineColor' },
   arrowTagCascade: { style: ['classDiagram', 'arrow'], each: 'tag', fields: CLASS_ARROW_TAG },
-} satisfies GraphPart;
-
-const STATE_FIELDS = {
-  stateBorderColorByStereo: { skinparam: 'stateBorderColor', each: 'stereotype' },
-  stateBackgroundColorByStereo: { skinparam: 'stateBackgroundColor', each: 'stereotype' },
-  stateFontColorByStereo: { skinparam: 'stateFontColor', each: 'stereotype' },
-  stateFontSizeByStereo: { skinparam: 'stateFontSize', each: 'stereotype', as: 'number' },
-  stateArrowLineColor: { style: STATE_ARROW, property: 'LineColor' },
-  stateArrowHeadColor: { style: STATE_ARROW, property: 'HeadColor' },
-  stateArrowLineThickness: { style: STATE_ARROW, property: 'LineThickness', as: 'number' },
-  stateArrowTagCascade: { style: STATE_ARROW, each: 'tag', fields: ARROW_TAG },
-  stateMessageAlignment: { skinparam: 'stateMessageAlignment' },
-  stateCascadeRoundCorner: { style: ['stateDiagram'], property: 'RoundCorner', as: 'number' },
-  stateRoundCorner: { style: STATE, property: 'RoundCorner', as: 'number' },
-  stateLineThickness: { style: STATE, property: 'LineThickness', as: 'number' },
-  stateCircleStartLineThickness: {
-    style: ['stateDiagram', 'circle', 'start'],
-    property: 'LineThickness',
-    as: 'number',
-  },
-  stateCircleEndLineThickness: { style: ['stateDiagram', 'circle', 'end'], property: 'LineThickness', as: 'number' },
-  stateNameHyperlinkColor: { style: [...STATE, 'name'], property: 'HyperLinkColor' },
-  stateNameHyperlinkUnderlineThickness: {
-    style: [...STATE, 'name'],
-    property: 'HyperlinkUnderlineThickness',
-    as: 'number',
-  },
-  stateNameHorizontalAlignment: { style: [...STATE, 'name'], property: 'HorizontalAlignment' },
-  stateDescriptionHyperlinkColor: { style: [...STATE, 'description'], property: 'HyperLinkColor' },
 } satisfies GraphPart;
 
 const SHARED_FIELDS = {
@@ -242,8 +203,7 @@ const SHARED_FIELDS = {
   arrowFontFamily: { skinparam: 'arrowFontName' },
   arrowFontStyle: { skinparam: 'arrowFontStyle' },
   arrowFontColor: { skinparam: 'arrowFontColor' },
-  descriptionCascadeArrowColor: { style: ['componentDiagram', 'arrow'], property: 'LineColor' },
-  descriptionArrowTagCascade: { style: ['componentDiagram', 'arrow'], each: 'tag', fields: ARROW_TAG },
+  stateMessageAlignment: { skinparam: 'stateMessageAlignment' },
   noteCascadeMaximumWidth: { style: ['note'], property: 'MaximumWidth', as: 'number' },
   noteCascadeFontColor: { style: ['note'], property: 'FontColor' },
   noteCascadeBorder: { style: ['note'], property: 'LineColor' },
@@ -286,6 +246,5 @@ const NESTED_FIELDS = {
 export const GRAPH_FIELDS: TableOf<ThemeGraphColors> = {
   ...SHARED_FIELDS,
   ...CLASS_FIELDS,
-  ...STATE_FIELDS,
   ...NESTED_FIELDS,
 };

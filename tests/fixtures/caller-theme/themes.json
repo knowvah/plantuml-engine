@@ -18,12 +18,19 @@
           "node": { "background": "#FFEECC" }
         },
         "graph": {
-          "classBackground": "#DDFFDD",
-          "stateRoundCorner": 6
+          "classBackground": "#DDFFDD"
         }
-      }
+      },
+      "styleOverrides": { "stateDiagram.state": { "RoundCorner": 6 } }
     },
     "config": [
+      "<style>",
+      "stateDiagram {",
+      "state {",
+      "RoundCorner 6",
+      "}",
+      "}",
+      "</style>",
       "<style>",
       "root {",
       "FontColor #0000AA",
@@ -37,11 +44,6 @@
       "<style>",
       "arrow {",
       "LineColor #00AA00",
-      "}",
-      "stateDiagram {",
-      "state {",
-      "RoundCorner 6",
-      "}",
       "}",
       "</style>",
       "<style>",

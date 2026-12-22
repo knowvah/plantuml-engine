@@ -1,13 +1,12 @@
-/** #312: a caller's description arrow colour is `componentDiagram { arrow { LineColor } }`, in either mode. */
+/** #312, #313: a caller's description arrow colour is `componentDiagram { arrow { LineColor } }`, in either mode. */
 import { describe, expect, it } from 'vitest';
 
 import type { Theme } from '../../../src/core/theme.js';
 import { renderSync, type RenderOptions } from '../../../src/index.js';
 
 const CASCADE = '#0B0B0B';
-/** A caller `Partial<Theme>` setting the one field, as an untyped caller may. */
 const CALLER_CASCADE: RenderOptions = {
-  theme: { colors: { graph: { descriptionCascadeArrowColor: CASCADE } } } as unknown as Partial<Theme>,
+  theme: { styleOverrides: { 'componentDiagram.arrow': { LineColor: CASCADE } } },
 };
 
 function linkStroke(source: string, options: RenderOptions): string | undefined {
@@ -26,7 +25,7 @@ function sourceOf(dark: boolean): string {
   ].join('\n');
 }
 
-describe('a caller`s descriptionCascadeArrowColor (#312)', () => {
+describe('a caller`s componentDiagram.arrow LineColor (#312)', () => {
   it.each([
     ['dark', true, '#E7E7E7'],
     ['light', false, '#181818'],

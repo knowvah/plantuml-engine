@@ -1,0 +1,8 @@
+@startuml
+skinparam stateBorderColor<<foo>> red
+state Z
+json J <<foo>> {
+ "a":"b"
+}
+Z --> J
+@enduml

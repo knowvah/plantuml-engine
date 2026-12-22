@@ -57,7 +57,7 @@ import type { StateTextLine, StateUrl } from './state-geo-types.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
 import { measureMapState, type MapLeafContent } from './renderer-map.js';
 import { measureJsonState } from './state-json-sizing.js';
-import { resolveStateFontSize, stateFontFamily } from './state-render-colors.js';
+import { stateFontFamily } from './state-render-colors.js';
 import { leafSouthZoneDrawn } from './renderer-box-zones.js';
 import { isBorderPoint } from './state-entity-position.js';
 // G1/G23 (mission state-declared-size-fix, D1): the ONE creole seam. Every `measurer.measure` this file used to run
@@ -327,11 +327,8 @@ export function measureState(
   if (fixedDim !== undefined) {
     return { ...fixedDim, shapeType: FIXED_PSEUDOSTATE_SHAPE[state.kind]! };
   }
-  // mission G4 S16: `skinparam stateFontSize<<X>> N` -- see `resolveStateFontSize`'s doc comment
-  // (state-render-colors.ts) for why this is a LAYOUT-time concern (feeds the DOT node's width/height),
-  // unlike its `stateBackgroundColor<<X>>`/`stateFontColor<<X>>` siblings, which are render-time-only.
-  const fontSize = resolveStateFontSize(state, theme, stateNameFontSizeOf(theme));
-  const font: FontSpec = { family: stateFontFamily(theme), size: fontSize };
+  // A box with an entity is measured with its zones' own fonts, `stateFontSize<<X>>` included (`zoneContexts`).
+  const font: FontSpec = { family: stateFontFamily(theme), size: stateNameFontSizeOf(theme) };
   const zones = zoneContexts(boxStyleOf(state, theme, hideEmptyDescription), theme, true, font);
   const ctx: TextCtx = { ...zones.name, measurer, fields: zones.fields };
   const { dim, shapeType } = measureNormalKind(state, hideEmptyDescription, ctx);
@@ -452,11 +449,7 @@ export function buildStateGeoTextFields(
   measurer: StringMeasurer,
   hideEmptyDescription = false,
 ): StateGeoTextFields {
-  // mission G4 S16: `skinparam stateFontSize<<X>> N` -- see
-  // `measureState`'s own doc comment above; the SAME resolved font size
-  // measures `StateTextLine.width` here so the renderer's `textLength`
-  // attribute matches jar's own larger/smaller glyph metrics.
-  const fontSize = resolveStateFontSize(state, theme, stateNameFontSizeOf(theme));
+  const fontSize = stateNameFontSizeOf(theme);
   const font: FontSpec = { family: stateFontFamily(theme), size: fontSize };
   // G1: `wrapWidth` only on the LEAF branch, as `measureState` -- see `isLeafState`.
   const opts = stateCreoleOpts(theme, isLeafState(state));

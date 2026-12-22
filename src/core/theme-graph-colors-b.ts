@@ -12,8 +12,8 @@ export interface ThemeGraphColorsB {
   /** G2 N66: `EntityImageNote`'s OWN `Style#wrapWidth` cascade -- a
    *  class-diagram NOTE's body text has a SEPARATE style signature from
    *  a classifier's (`EntityImageNote.getStyleSignature()`, `{root,
-   *  element,classDiagram,note}` -- `NOTE_SNAMES` in `style-cascade-
-   *  class.ts`, identical to `CLASS_SNAMES` except its trailing token is
+   *  element,classDiagram,note}` -- `NOTE_SNAMES` in `style-map-note.ts`,
+   *  identical to the class signature except its trailing token is
    *  `note` not `class_`), so a bare `class { MaximumWidth N } }`
    *  selector does NOT reach a note (`class_` != `note`), but the SHARED
    *  ancestor tokens (`element`/`classDiagram`/`root`) do -- jar-verified
@@ -33,8 +33,8 @@ export interface ThemeGraphColorsB {
    *  `MaximumWidth`, wired here for `FontColor` -- mirrors
    *  `classCascadeFontColor`'s exact mechanism (`cascadeFontColorHex`,
    *  including the `#?light:dark[:transparent]` conditional path,
-   *  `style-cascade-class.ts`) applied to the note signature instead of
-   *  `CLASS_SNAMES`. Unlike `classCascadeFontColor`/
+   *  `style-map-cascade-color.ts`) applied to the note signature instead of
+   *  the class one. Unlike `classCascadeFontColor`/
    *  `classCascadeHeaderFontColor`, there is no header-split sibling --
    *  a note body has no separate "header" sub-selector upstream
    *  (`EntityImageNote` never nests a `header {}` selector the way
@@ -104,8 +104,8 @@ export interface ThemeGraphColorsB {
    *  second, parallel field) mirrors that identity directly. Precedence
    *  follows source-pipeline order (`index.ts`: `resolveSkinparam` runs
    *  before `applyStyleMap`): a real `<style>` block's own
-   *  CLASS_SNAMES-cascade value (`style-cascade-class.ts
-   *  #computeClassStyleCascadeOverrides`) overwrites the
+   *  class-signature value (`style-map-round-corner.ts
+   *  #computeRoundCornerOverride`) overwrites the
    *  skinparam-sourced baseline when BOTH are present (`Object.assign`
    *  only clobbers the key when the style-block computation actually
    *  returns a defined value) -- jar-verified against `dofima-22-
@@ -115,7 +115,7 @@ export interface ThemeGraphColorsB {
   /** cdd-B7FU-R3 (`ropera-76-jico895`): `<style> class { FontSize N;
    *  FontStyle <tokens> } }`'s PLAIN (non-header) font cascade --
    *  `EntityImageClass.java:92-93,163` feeds the member/field body's
-   *  `FontConfiguration` from `getStyle()` (`CLASS_SNAMES`), via
+   *  `FontConfiguration` from `getStyle()` (the class signature), via
    *  `Style#getUFont` (`style/Style.java:241-253`: `PName.FontSize`
    *  defaulting to 14, `PName.FontStyle.asFontFace()` for bold/italic).
    *  Bold/italic are independent booleans, mirroring `classTagCascade`'s
@@ -128,7 +128,7 @@ export interface ThemeGraphColorsB {
   classCascadeFontItalic?: boolean;
   /** cdd-B7FU-R3: the HEADER-nested sibling of the pair above --
    *  `<style> class { header { FontStyle <tokens> } } }`, `EntityImage
-   *  ClassHeader.java:93-101` (`HEADER_SNAMES`). Size is already covered
+   *  ClassHeader.java:93-101` (the header signature). Size is already covered
    *  by `theme-graph-colors-a.ts#classCascadeHeaderFontSize`; absent when
    *  the `<style>` block sets no header-scoped `FontStyle` (the plain
    *  `classCascadeFontBold`/`Italic` fields above already carry the
@@ -148,14 +148,13 @@ export interface ThemeGraphColorsB {
    *  tag name (`cleanStereotypeToken` -- lowercase, `_`/`.` stripped,
    *  mirrors upstream `StyleSignatureBasic#clean`) so a classifier's own
    *  `<<mystyle>>`/`<<<mystyle>>>` stereotype label(s) look themselves up
-   *  directly. Each entry is the FULLY cascade-resolved value for that
-   *  tag (ancestor cascade already folded in when the tag itself sets no
-   *  override of its own -- computed by calling the SAME
-   *  `resolveStyleCascade` with this one tag in its `stereotypeTags`
-   *  query, so ordinary last-registered-wins semantics apply uniformly).
+   *  directly. No document fills it: a `.tag` declaration reaches a
+   *  class through its merged style (`class-image-style.ts`), and a
+   *  caller's value becomes a config line (`theme-config-graph.ts`), so
+   *  only a theme built by hand carries it.
    *  A classifier carrying MULTIPLE simultaneous tags with DIFFERING
-   *  overrides picks its FIRST matching label's entry (`renderer-
-   *  classifier-box.ts#resolveClassTagCascade`'s own doc comment) -- no
+   *  overrides picks its FIRST matching label's entry
+   *  (`class-tag-legacy.ts#legacyTagEntry`) -- no
    *  sampled corpus fixture combines multiple simultaneously-tagged,
    *  differently-overridden labels on one classifier, so exact upstream
    *  cross-tag registration-order fidelity is out of this iteration's
@@ -174,30 +173,13 @@ export interface ThemeGraphColorsB {
       }
     >
   >;
-  // Code review: this JSDoc and others in these files still name the deleted style-cascade-class*.ts. Nothing in src
-  // writes or reads classTagCascadeGenerations now (csq T15). A hand-built theme sets the other class cascade fields;
-  // a skinparam also sets classCascadeHeaderFontColor, classCascadeFontColor and classCascadeRoundCorner
-  // (skinparam-theme-builder.ts).
-  // Revisit if the d.ts byte-identity constraint (csq D4) is lifted (#312/#313).
-  /** G2 N39: `classTagCascade`, snapshotted PER `<style>`-block boundary
-   *  -- index `g` is the cascade as resolved from only the FIRST `g`
-   *  `<style>` blocks in source order (index 0 = no blocks applied yet,
-   *  index `preprocessed.styles.length` = the SAME value as
-   *  {@link classTagCascade} itself). Upstream captures a classifier's
-   *  style resolution AT ITS OWN CREATION TIME (`Entity
-   *  #currentStyleBuilder`, `net/atmp/CucaDiagram.java:808-819`) rather
-   *  than deferring to a single document-wide final merge -- a SECOND
-   *  `<style>` block redefining the SAME selector only affects
-   *  classifiers declared AFTER it (jar-verified `fexuta-62-piko653`,
-   *  see `preprocessor.ts#PreprocessorResult.stylePositions`'s doc
-   *  comment for the full derivation). Populated ONLY when the source
-   *  carries MORE THAN ONE `<style>` block (`style-cascade-class.ts
-   *  #computeClassTagCascadeGenerations`) -- undefined for every
-   *  single-or-no-block fixture (the overwhelming majority), which
-   *  falls back to the single {@link classTagCascade} field unchanged
-   *  (zero behavior change). Read by `style-cascade-class.ts
-   *  #resolveClassTagCascadeEntry` via a classifier's own `Classifier
-   *  .styleGeneration` (`ast.ts`'s doc comment). */
+  /** {@link classTagCascade} as each `<style>` block left it, index `g`
+   *  after the first `g` blocks. Nothing in `src` writes or reads it now,
+   *  so a caller's value draws nothing: a class takes the styles of its own
+   *  creation time through its merged style (`Entity#currentStyleBuilder`,
+   *  `abel/Entity.java:766-773`, set at `net/atmp/CucaDiagram.java:887`),
+   *  so a second block restyles only the classes declared after it
+   *  (jar-verified `fexuta-62-piko653`). */
   classTagCascadeGenerations?: readonly (
     | Readonly<
         Record<

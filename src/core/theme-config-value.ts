@@ -119,9 +119,13 @@ export function fieldsOf(field: string, value: unknown, warn: Warn): Fields | un
 
 /** Reports each key of `source` that `known` refuses. `path` is empty, or ends in a dot. */
 export function warnUnknownFields(path: string, source: Fields, known: (key: string) => boolean, warn: Warn): void {
+  // Code review: an unknown key whose value is undefined or null is still reported, though a known field treats both as
+  // absent. Revisit if callers spread optional values, or removed field names, into a theme object.
   for (const [index, key] of Object.keys(source).entries()) {
     if (known(key)) continue;
     const subject = STYLE_NAME.test(key) ? `'${path}${key}'` : entryOf(path.slice(0, -1) || 'theme', index);
+    // Code review: a field deleted by #313 gets this generic warning, with no styleOverrides replacement named. Revisit
+    // if callers report they cannot find the replacements in the release notes.
     ignored(warn, subject, 'there is no such field');
   }
 }

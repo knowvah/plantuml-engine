@@ -27,7 +27,6 @@ import {
 import { computeCardinalityFontOverride, computeArrowFontOverride } from './style-map-arrow-font.js';
 import { computeNoteOverrides } from './style-map-note.js';
 import { computeRoundCornerOverride } from './style-map-round-corner.js';
-import { computeStateBoxOverrides } from './style-map-state-box.js';
 import { computeSimpleSelectorOverrides } from './style-map-simple-fields.js';
 
 type GraphColors = Theme['colors']['graph'];
@@ -36,14 +35,13 @@ type GraphColors = Theme['colors']['graph'];
  * Every `Theme.colors.graph` override reachable from `styleMap` alone
  * (i.e. everything except the document/elements/shadowing/border extras
  * handled by {@link computeStyleMapExtras}): the simple single-selector
- * table, the shared corner (`style-map-round-corner.ts`), the state box's
- * and the class note's values (`style-map-state-box.ts`, `style-map-note.ts`), the arrow font, and the bare root/element
+ * table, the shared corner (`style-map-round-corner.ts`), the class note's
+ * values (`style-map-note.ts`), the arrow font, and the bare root/element
  * BackgroundColor cascade (D3).
  */
 function computeGraphOverride(styleMap: StyleMap, base: Theme): Partial<GraphColors> {
   const graphOverride: Partial<GraphColors> = { ...computeSimpleSelectorOverrides(styleMap) };
   Object.assign(graphOverride, computeRoundCornerOverride(styleMap));
-  Object.assign(graphOverride, computeStateBoxOverrides(styleMap));
   // `skinparam wrapWidth` seeds the note's wrap width; a <style> MaximumWidth still wins.
   Object.assign(graphOverride, computeNoteOverrides(styleMap, base.wrapWidth));
   // D3/D4 (T2 + T6): `<style> arrow { FontName/FontSize/FontStyle }` cascade

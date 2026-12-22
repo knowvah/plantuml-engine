@@ -20,48 +20,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:1092
  */
 export interface ThemeGraphColorsC {
-  // Code review: this JSDoc still names the deleted style-cascade-description.ts as the writer of
-  // descriptionCascadeArrowColor and the `<style> arrow` half of descriptionArrowTagCascade; nothing in src writes them
-  // from `<style>` now (only a caller or skinparam arrow<<tag>> does). Revisit if the d.ts byte-identity constraint
-  // (dsq D4) is lifted (#312/#313).
-  /** gtc T2b: `<style> arrow { LineColor }` over a description diagram's link signature `{root, element,
-   *  componentDiagram, arrow}` (`SvekEdge.java:816-821`); `style-cascade-description.ts`. Read by
-   *  `description/renderer-edge.ts` below an inline link colour and above `theme.colors.arrow`. */
-  descriptionCascadeArrowColor?: string;
-  /** gtc T3: the per-stereotype tier of the description arrow signature -- `{root, element, componentDiagram,
-   *  arrow}.withTOBECHANGED(stereotype)` (`SvekEdge.java:816-821`) -- keyed by CLEANED tag. Written by `<style> arrow {
-   *  .tag { LineColor; LineThickness } }` (`style-cascade-description.ts`) and by `skinparam arrow<<tag>> { Color
-   *  X;line.Bold() }` (`skinparam-arrow-stereo.ts`). `fontColor` (gtc T6h): the same signature's `FontColor`, the link label colour (`skinparam arrow<<tag>> { FontColor X }`, `<style> arrow { .tag { FontColor } }`). Absent = no tagged declaration. */
-  descriptionArrowTagCascade?: Readonly<Record<string, { color?: string; thickness?: number; fontColor?: string }>>;
-  /** stdd T2a: the state twin of `descriptionArrowTagCascade` -- `{root, element, stateDiagram,
-   *  arrow}.withTOBECHANGED(stereotype)` (`SvekEdge.java:816-821`), keyed by cleaned tag. Written by
-   *  `<style> arrow { .tag { ... } }` (`style-cascade-state.ts`) and `skinparam arrow<<tag>>`
-   *  (`skinparam-arrow-stereo.ts`). Read by `state/state-link-style.ts`. */
-  // Code review: the JSDoc above is stale: `state/state-arrow-style.ts` is the reader now, of `fontColor` only (ctc
-  // T7). Revisit if the d.ts byte-identity constraint is lifted (#313).
-  stateArrowTagCascade?: Readonly<Record<string, { color?: string; thickness?: number; fontColor?: string }>>;
-  /** stdd T3b: `LineThickness` of `{root, element, stateDiagram, state}` (`Style.java:299-305`, declaration
-   *  order), a state box's and a cluster's stroke (`EntityImageState.java:130`, `Cluster.java:480-484`).
-   *  Absent = the skin's `element { LineThickness 0.5 }`. `style-cascade-state.ts`. */
-  stateLineThickness?: number;
-  /** stdd T3b: the start circle's `{..., circle, start}` LineThickness (`CircleStart.java:82`); absent = 1. */
-  stateCircleStartLineThickness?: number;
-  /** stdd T3b: the end circle's `{..., circle, end}` LineThickness (`CircleEnd.java:86`); absent = 1. */
-  stateCircleEndLineThickness?: number;
-  /** stdd T3d: `HyperLinkColor` of `{root, element, stateDiagram, state, name}` (`Style.java:265`). */
-  stateNameHyperlinkColor?: string;
-  /** stdd T3d: `HyperlinkUnderlineThickness` of the same signature (`Style.java:266`); absent = the skin's 1. */
-  stateNameHyperlinkUnderlineThickness?: number;
-  /** stdd T3d: `HyperLinkColor` of `{..., state, description}` (`Entity.java:614,623`). */
-  stateDescriptionHyperlinkColor?: string;
-  /** stdd T5a: `RoundCorner` merged over `{root, element, stateDiagram, state}`; wins over the bare
-   *  `stateDiagram { RoundCorner }` read ({@link stateCascadeRoundCorner}), which it subsumes. */
-  stateRoundCorner?: number;
-  /** stdd T5a: `HorizontalAlignment` of `{root, element, stateDiagram, state, name}` -- a composite title's
-   *  (`ClusterHeader.java:181-183`, `InnerStateAutonom.java:91`); absent = the skin's `center` (`plantuml.skin:284`). */
-  stateNameHorizontalAlignment?: 'left' | 'center' | 'right';
-  /** stdd T5a: `LineThickness` of `{root, element, stateDiagram, arrow}` (`SvekEdge.java:874-905`). */
-  stateArrowLineThickness?: number;
   monospacedFontName?: string;
   /** cdd2-T8 (S-13): `skinparam classFontColor automatic` -- see
    *  `skinparam-accumulator.ts#classFontColorRelative`'s own doc comment.
@@ -73,16 +31,16 @@ export interface ThemeGraphColorsC {
    *  Jar-verified `nisune-86-faji869`.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorSimple.java:211-214 */
   classFontColorRelative?: string;
-  // Code review: `style-cascade-class-snames.ts`, named here and at `classCascadeLineThickness`, is deleted; only a
-  // hand-built theme sets these fields (csq T15). Revisit if the d.ts byte-identity constraint
-  // (csq D4) is lifted (#312/#313).
   /** T11 (cdd3, Q-4): `EntityImageClassHeader.java:138-149`'s
    *  `styleGeneric.value(BackGroundColor)` -- the generic type-parameter
    *  tag's OWN ancestor cascade (`{root,element,classDiagram,class_,
-   *  generic}`, `style-cascade-class-snames.ts#GENERIC_SNAMES`, a strict
-   *  superset of `CLASS_SNAMES` so a bare `class { BackgroundColor }` --
+   *  generic}`, a strict superset of the class signature
+   *  (`style-map-cascade-color.ts#CLASS_SNAMES`) so a bare `class { BackgroundColor }` --
    *  no nested `generic` block -- also matches, jar-verified cdd2-T13
-   *  probe a). Read by `renderer-classifier-badge-tag.ts#renderGenericTag`.
+   *  probe a). A document's value is in the tag's merged style and a
+   *  caller's becomes a config line (`theme-config-graph.ts`), so only a
+   *  theme built by hand carries these two, under that merged style. Read
+   *  by `renderer-classifier-badge-tag.ts#renderGenericTag`.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:138-149 */
   genericCascadeBackground?: string;
   /** T11: the same signature's `LineColor` half. */
@@ -114,13 +72,13 @@ export interface ThemeGraphColorsC {
    *  theme literal. */
   classBackgroundExplicit?: true;
   /** cdd3-T24 (C-6): `EntityImageClass`'s `getStyle().value(PName
-   *  .LineThickness)` over `{root,element,classDiagram,class_}`
-   *  (`style-cascade-class-snames.ts#CLASS_SNAMES`) -- the box stroke
+   *  .LineThickness)` over `{root,element,classDiagram,class_}` -- the box stroke
    *  (`EntityImageClass.java:215`) and the body's sentinel divider
    *  (`BodyEnhancedAbstract.java:121-122`). `skin rose` resolves 1.0
    *  (`rose.skin:11`, no element override). Absent = the `plantuml.skin:93`
    *  `element { LineThickness 0.5 }` default, applied by the reader
-   *  (`renderer-classifier-colors.ts#classStyleLineThickness`).
+   *  (`renderer-classifier-colors.ts#classStyleLineThickness`). Only a theme
+   *  built by hand carries it, under the class's merged style.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClass.java:215 */
   classCascadeLineThickness?: number;
   /** cdd3-T24 (E3-8): `EntityImageNote`'s `style.getStroke()` thickness
@@ -134,14 +92,14 @@ export interface ThemeGraphColorsC {
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageNote.java:108 */
   noteCascadeBorder?: string;
   /** cdd6 T3g: `PName.HyperLinkColor` over `EntityImageClass`'s own
-   *  `{root,element,classDiagram,class_}` signature (`CLASS_SNAMES`) -- the
+   *  `{root,element,classDiagram,class_}` signature -- the
    *  member rows' `FontConfiguration.create(skinParam, style, colors)`
    *  reads it (`FontConfiguration.java:213-219`) and `StripeSimple.java
    *  :224-225` (`addUrl`) draws a `[[url]]` atom in it. SVG-ready hex.
    *  Absent = `CommandCreoleUrl.ts`'s `#0000FF`. */
   classCascadeHyperlinkColor?: string;
-  /** cdd6 T3g: the same over the header signature (`HEADER_SNAMES`,
-   *  `EntityImageClassHeader.java:93-101`'s `styleHeader`) -- the classifier
+  /** cdd6 T3g: the same over the header signature
+   *  (`EntityImageClassHeader.java:93-101`'s `styleHeader`) -- the classifier
    *  NAME's links. */
   classCascadeHeaderHyperlinkColor?: string;
   /** `PName.HyperlinkUnderlineThickness` of the same two signatures, and of `EntityImageNote`'s

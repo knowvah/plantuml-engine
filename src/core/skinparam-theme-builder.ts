@@ -117,10 +117,6 @@ const GRAPH_OVERRIDE_FIELDS: FieldTable = [
   // G2 N65 item 47: see `theme.ts#classCascadeRoundCorner`'s doc comment
   // for why a bare skinparam reuses that SAME field.
   ['classCascadeRoundCorner', (acc) => acc.roundCorner],
-  // smc-T4b: `skinparam roundCorner` converts to `root { RoundCorner }` (`FromSkinparamToStyle.java:164`), which the
-  // state style `{root, element, stateDiagram, state}` merges (`EntityImageStateCommon`, `Cluster.java:320`), so the
-  // state boxes read it through the field a `<style>` `state`/`root` RoundCorner writes.
-  ['stateRoundCorner', (acc) => acc.roundCorner],
   ['interfaceBackground', (acc) => acc.interfaceBackground],
   ['enumBackground', (acc) => acc.enumBackground],
   ['actorStroke', (acc) => acc.actorStroke],
@@ -130,8 +126,6 @@ const GRAPH_OVERRIDE_FIELDS: FieldTable = [
   ['classBorder', (acc) => acc.classBorder],
   ['classBorderThickness', (acc) => acc.classBorderThickness],
   ['classBorderThicknessByStereo', (acc) => acc.classBorderThicknessByStereo],
-  ['descriptionArrowTagCascade', (acc) => acc.descriptionArrowTagCascade],
-  ['stateArrowTagCascade', (acc) => acc.stateArrowTagCascade],
   ['stateMessageAlignment', (acc) => acc.stateMessageAlignment],
   ['classBackgroundColorByStereo', (acc) => acc.classBackgroundColorByStereo],
   ['classBorderColorByStereo', (acc) => acc.classBorderColorByStereo],
@@ -144,11 +138,7 @@ const GRAPH_OVERRIDE_FIELDS: FieldTable = [
   ['classCascadeFontColor', (acc) => acc.classAttributeFontColor],
   ['classAttributeFontSizeByStereo', (acc) => acc.classAttributeFontSizeByStereo],
   ['classFontSizeByStereo', (acc) => acc.classFontSizeByStereo],
-  ['stateBorderColorByStereo', (acc) => acc.stateBorderColorByStereo],
-  ['stateBackgroundColorByStereo', (acc) => acc.stateBackgroundColorByStereo],
   ['activityBarColorByStereo', (acc) => acc.activityBarColorByStereo],
-  ['stateFontColorByStereo', (acc) => acc.stateFontColorByStereo],
-  ['stateFontSizeByStereo', (acc) => acc.stateFontSizeByStereo],
   ['arrowThickness', (acc) => acc.arrowThickness],
   ['arrowFontSize', (acc) => acc.arrowFontSize],
   ['arrowFontFamily', (acc) => acc.arrowFontFamily],

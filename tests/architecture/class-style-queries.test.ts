@@ -226,18 +226,18 @@ describe('the detectors', () => {
     const source = [
       'const a = resolveCardinalityFontColor(theme);',
       'const b = theme.colors.graph.noteTagCascade;',
-      'const c = theme.colors.graph.stateCascadeRoundCorner;',
-      'const d = theme.colors.graph.descriptionCascadeArrowColor;',
-      'const e = graph.descriptionArrowTagCascade ?? graph.stateArrowTagCascade;',
+      'const c = theme.colors.graph.classCascadeRoundCorner;',
+      'const d = theme.colors.graph.genericCascadeBorder;',
+      'const e = graph.arrowTagCascade ?? graph.classTagCascade;',
       'const f = classifierCascadeFontColor(geo, theme);',
     ].join('\n');
     expect(themeReadsOf(source)).toEqual([
       'resolveCardinalityFontColor',
       'noteTagCascade',
-      'stateCascadeRoundCorner',
-      'descriptionCascadeArrowColor',
-      'descriptionArrowTagCascade',
-      'stateArrowTagCascade',
+      'classCascadeRoundCorner',
+      'genericCascadeBorder',
+      'arrowTagCascade',
+      'classTagCascade',
     ]);
   });
 

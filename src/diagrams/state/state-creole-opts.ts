@@ -34,32 +34,23 @@ export interface StateCreoleOpts {
  * `LineBreakStrategy.NONE` (`Display.java:614-623`) — no wrap.
  */
 /**
- * stdd T3d: a state text's hyperlink fields. The NAME is `Style#getFontConfiguration` (`Style.java:259-267`):
- * the `{root, element, stateDiagram, state, name}` style's `HyperLinkColor` and `HyperlinkUnderlineThickness`
- * (`EntityImageStateCommon.java:72-74`, `InnerStateAutonom.java:91`, `ClusterHeader.java:156-157`). The
- * DESCRIPTION is `FontConfiguration.create(skinParam, style)` (`Entity.java:623`, `FontConfiguration.java:
- * 213-219`): the `description` style's colour, but the legacy `skinParam.useUnderlineForHyperlink()`
- * (`SkinParam.java:1057-1061`) for the stroke. `skinparam hyperlinkColor` is `root { HyperLinkColor }`
- * (`FromSkinparamToStyle.java`, `skinparam-key-handlers-table-c.ts`) and `skinparam hyperlinkUnderline false` is
- * `element { HyperlinkUnderlineThickness 0 }` (`FromSkinparamToStyle.java:251,314-318`).
+ * stdd T3d: the hyperlink look of a state text with no merged style, such as one of a record with no entity. A box, a
+ * composite and a transition label with an entity read their own style (`state-box-style.ts#hyperlinkOf`). The colour
+ * is `skinparam hyperlinkColor`, which is `root { HyperLinkColor }` (`FromSkinparamToStyle.java:137`), and the
+ * underline is `skinParam.useUnderlineForHyperlink()` (`SkinParam.java:1077-1081`).
  */
-export function stateHyperlinkStyle(theme: Theme, zone: 'name' | 'description'): CreoleHyperlinkStyle {
-  const legacyThickness = theme.hyperlinkUnderline === false ? 0 : DEFAULT_HYPERLINK_UNDERLINE_THICKNESS;
-  const graph = theme.colors.graph;
-  const color =
-    (zone === 'name' ? graph.stateNameHyperlinkColor : graph.stateDescriptionHyperlinkColor) ??
-    theme.colors.elements?.['root']?.hyperlinkColor;
-  const underlineThickness =
-    zone === 'name' ? (graph.stateNameHyperlinkUnderlineThickness ?? legacyThickness) : legacyThickness;
+export function stateHyperlinkStyle(theme: Theme): CreoleHyperlinkStyle {
+  const underlineThickness = theme.hyperlinkUnderline === false ? 0 : DEFAULT_HYPERLINK_UNDERLINE_THICKNESS;
+  const color = theme.colors.elements?.['root']?.hyperlinkColor;
   return { ...(color !== undefined ? { color } : {}), underlineThickness };
 }
 
-/** `root { HyperLinkUnderlineThickness 1 }` (`plantuml.skin:8`), `UStroke.simple()` (`SkinParam.java:1059`). */
+/** `root { HyperLinkUnderlineThickness 1 }` (`plantuml.skin:8`), `UStroke.simple()` (`SkinParam.java:1079`). */
 const DEFAULT_HYPERLINK_UNDERLINE_THICKNESS = 1;
 
-export function stateCreoleOpts(theme: Theme, wrap: boolean, zone: 'name' | 'description' = 'name'): StateCreoleOpts {
+export function stateCreoleOpts(theme: Theme, wrap: boolean): StateCreoleOpts {
   return {
-    hyperlink: stateHyperlinkStyle(theme, zone),
+    hyperlink: stateHyperlinkStyle(theme),
     ...(wrap && theme.wrapWidth !== undefined ? { wrapWidth: theme.wrapWidth } : {}),
     tabSize: DEFAULT_TAB_SIZE,
     ...(theme.sprites !== undefined ? { spriteRegistry: theme.sprites } : {}),

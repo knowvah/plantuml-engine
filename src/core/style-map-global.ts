@@ -69,8 +69,7 @@ export function resolveGlobalShadowing(styleMap: StyleMap): number | undefined {
  * `document { BackGroundColor white }` (canvas) vs `root { BackGroundColor
  * #FEFECE }` (entity-fill default) -- jar-verified `nimana-36-veco708`:
  * canvas stays `#FFFFFF`, state box fill is `#FEFECE`). Returns the RAW
- * value (unresolved) -- consumers resolve via `resolveColorToSvgHex`,
- * matching `stateArrowLineColor`'s own storage convention.
+ * value (unresolved) -- consumers resolve via `resolveColorToSvgHex`.
  */
 export function resolveGlobalBackground(styleMap: StyleMap): string | undefined {
   return resolveRootElementProperty(styleMap, 'backgroundcolor');

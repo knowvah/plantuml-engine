@@ -159,11 +159,8 @@ export interface StateNodeGeo {
    */
   creationIndex?: number;
   /**
-   * mission G4 S9 (`StateBorderColor<<X>>` cascade): this node's OWN
-   * `<<stereotype>>` label (`State.stereotype`, raw case as written in the
-   * source -- lowercased only at LOOKUP time,
-   * `state-render-colors.ts#resolveStateBorder`, matching `core/skinparam
-   * .ts`'s own lowercased-key storage for `stateBorderColorByStereo`).
+   * mission G4 S9: this node's OWN `<<stereotype>>` label
+   * (`State.stereotype`, raw case as written in the source).
    * Threaded onto BOTH a plain leaf (`buildStateGeoTextFields`) and a
    * composite's own title node (`kind:'state'`/`'autonom'` GeoSpec
    * variants, state-composite-pass.ts) -- NOT onto a non-autonom `'cluster'`

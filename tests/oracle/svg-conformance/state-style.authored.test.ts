@@ -71,10 +71,32 @@ const ZERO: readonly string[] = [
   // 2026-11-28 ssq T9 (#292): the link's `<<tag>>` is the query's stereotype, so its label colour is the tag's
   // (SvekEdge.java:816-821); the link's own `-[#red]->` still wins over the tag's LineColor (SvekEdge.java:906-915).
   'probe_arrow_stereo_tag',
+  // 2026-12-22 stf T2 (#313): the history circle's `DIAMOND.add(getStyleName())` (EntityImagePseudoState.java:72-73,
+  // 92-96, StyleQueries.java:160) holds no `state`, so `stateFontSize<<history>>` leaves the `H` where it is.
+  'probe_history_font_size_stereo',
+  // stf T2 (#313): the label's `ARROW.add(SName.stateDiagram)` (EntityImageTransitionLabel.java:67-68,
+  // StyleQueries.java:88) holds neither `state` nor `name`, so their HyperLinkColor never reaches its link.
+  'probe_transition_label_link',
+  // stf review (#313): that same style gives the link its HyperLinkColor and its underline, off `root`, `element`,
+  // `stateDiagram` and `arrow` (EntityImageTransitionLabel.java:67-69, Style.java:271-283).
+  'probe_label_link_root',
+  'probe_label_link_element',
+  'probe_label_link_diagram',
+  'probe_label_link_arrow',
+  'probe_label_link_underline',
+  // stf review (#313): a box's name and description links read their own zone's style, the underline included
+  // (EntityImageStateCommon.java:72-74, Entity.java:626, FontConfiguration.java:213-224).
+  'probe_box_link_zones',
+  'probe_box_link_description_underline',
 ];
 
 /** Row -> the diff count it may not exceed, and the mechanism that holds it. */
-const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {};
+const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
+  // 2026-12-22 stf T2 (#313): the leaf merges `OBJECTDIAG_JSON.withStereotype` (EntityImageJson.java:145-151,
+  // StyleQueries.java:228), which holds no `state`, so `state…<<foo>>` never reaches it: stroke #181818, cells at 14.
+  probe_json_border_stereo: { maxDiffs: 10, reason: 'residual #303: no `«foo»` line above the json name' },
+  probe_json_font_size_stereo: { maxDiffs: 10, reason: 'residual #303: no `«foo»` line above the json name' },
+};
 
 function rowsOnDisk(): string[] {
   return readdirSync(FIXTURES)

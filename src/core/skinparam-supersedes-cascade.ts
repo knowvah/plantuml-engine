@@ -12,44 +12,23 @@
  * the skinparam's tier.
  * A later `<style>` run writes the cascade field again and wins in turn.
  *
- * Only the keys below, each with the row that measures it; a key `FromSkinparamToStyle` does not convert
- * (`FromSkinparamToStyle.java:304-336`) cannot supersede anything.
+ * Only `roundCorner` needs this, measured by the row named below; the state and arrow keys went with their fields
+ * (#313).
  */
 import { cleanForKeySlow } from './style/mindmap-style-builder.js';
 import type { Theme } from './theme.js';
 
-type GraphColors = Theme['colors']['graph'];
+/** `skinparam roundCorner` as {@link cleanForKeySlow} names it; one with a stereotype keeps its `<<…>>`. */
+const ROUND_CORNER_KEY = 'roundcorner';
 
-/** A key whose cleaned name is on the left supersedes the cascade fields on the right. */
-const SUPERSEDED_BY_KEY: ReadonlyMap<string, readonly (keyof GraphColors)[]> = new Map([
-  // `addConvert("stateBorderThickness", PName.LineThickness, SName.state)` (`:208`): `state__casc-thickness-after`.
-  ['stateborderthickness', ['stateLineThickness']],
-  // `addConvert("roundCorner", PName.RoundCorner, SName.root)` (`:164`): the root's value, later than a `state`
-  // or `class` value, merges over it by counter, `state__casc-roundcorner-after`.
-  ['roundcorner', ['classCascadeRoundCorner', 'stateCascadeRoundCorner', 'stateRoundCorner']],
-  // `addConvert("arrowThickness", PName.LineThickness, SName.arrow)` (`FromSkinparamToStyle.java:150`): the state arrow's
-  // `{root, element, stateDiagram, arrow}` LineThickness, later than a theme's `root { LineThickness 1 }`:
-  // `state__casc-control-theme`.
-  ['arrowthickness', ['stateArrowLineThickness']],
-]);
-
-/** The graph fields a skinparam run with these keys supersedes. */
-export function supersededCascadeFields(keys: Iterable<string>): ReadonlySet<keyof GraphColors> {
-  const fields = new Set<keyof GraphColors>();
-  for (const key of keys)
-    for (const cleaned of cleanForKeySlow(key)) {
-      if (cleaned.includes('<<')) continue;
-      for (const field of SUPERSEDED_BY_KEY.get(cleaned) ?? []) fields.add(field);
-    }
-  return fields;
-}
-
-/** `theme` without the cascade values a skinparam run with these keys supersedes. */
+/**
+ * `theme` without its `classCascadeRoundCorner` when `keys`, a skinparam run after it, holds a plain `roundCorner`:
+ * `addConvert("roundCorner", PName.RoundCorner, SName.root)` (`FromSkinparamToStyle.java:166`), the root's value, later
+ * than a `class` value, merges over it by counter, `class__casc-roundcorner-after`.
+ */
 export function withoutSupersededCascades(theme: Theme, keys: Iterable<string>): Theme {
-  const fields = supersededCascadeFields(keys);
-  const graph = theme.colors.graph;
-  if (![...fields].some((field) => graph[field] !== undefined)) return theme;
-  const rest: Record<string, unknown> = { ...graph };
-  for (const field of fields) delete rest[field];
-  return { ...theme, colors: { ...theme.colors, graph: rest as unknown as GraphColors } };
+  const { classCascadeRoundCorner, ...graph } = theme.colors.graph;
+  if (classCascadeRoundCorner === undefined) return theme;
+  if (![...keys].some((key) => cleanForKeySlow(key).includes(ROUND_CORNER_KEY))) return theme;
+  return { ...theme, colors: { ...theme.colors, graph } };
 }

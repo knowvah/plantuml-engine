@@ -20,15 +20,16 @@ import {
 import type { ShapeType } from '../../core/svek/ShapeType.js';
 import type { State } from './ast.js';
 import { renderStateRuns } from './renderer-box-runs.js';
-import { legacyLabelColor, transitionLabelFont } from './state-arrow-style.js';
+import { legacyLabelColor, transitionLabelFont, transitionLabelHyperlink } from './state-arrow-style.js';
 import type { StateNodeGeo } from './state-geo-types.js';
 import { stateCreoleBlock, stateCreoleOpts, type StateCreoleBlock } from './state-sizing-creole.js';
 
-/** The label's text block (`:76-79`), centred lines in the arrow font. */
+/** The label's text block (`:76-79`), centred lines in the arrow style's font and hyperlink look. */
 export function transitionLabelBlock(state: State, theme: Theme, measurer: StringMeasurer): StateCreoleBlock {
   const font = transitionLabelFont(state, theme);
   const { color: _color, ...spec } = font;
-  const block = stateCreoleBlock(splitDisplayLines(state.display).lines, spec, measurer, stateCreoleOpts(theme, false));
+  const opts = { ...stateCreoleOpts(theme, false), hyperlink: transitionLabelHyperlink(state, theme) };
+  const block = stateCreoleBlock(splitDisplayLines(state.display).lines, spec, measurer, opts);
   return { ...block, font };
 }
 

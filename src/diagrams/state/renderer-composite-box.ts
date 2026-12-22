@@ -135,10 +135,8 @@ function compositeHeaderPath(
  *  `M223.82,42.5 L305.82,42.5 L305.82,121.5 A1,1 0 0 1 304.82,122.5
  *  L224.82,122.5 A1,1 0 0 1 223.82,121.5 L223.82,42.5` (x0=223.82,
  *  y0=23.5, width=82, height=99, headerHeight=19, r=1 -- this fixture's own
- *  `<style> stateDiagram { RoundCorner 2 } }` cascade, RESOLVED (mission G6
- *  T4) via the `r` parameter's own `resolveStateBoxRadius(theme,
- *  STATE_BOX_RX)` call at each of this function's two call sites, no longer
- *  a gap). */
+ *  `<style> stateDiagram { RoundCorner 2 } }`, which reaches the `r`
+ *  parameter through the composite's merged style). */
 function compositeBodyPath(
   x0: number,
   y0: number,
@@ -162,9 +160,8 @@ function renderCompositeTextLines(
   xForLine: (ln: StateTextLine) => number,
   startY: number,
   theme: Theme,
-  // mission G6 T4: `StateFontColor<<X>>`/`<style> state { FontColor } }`/
-  // the `stateDiagram { FontColor } }` cascade alias -- see
-  // `state-render-colors.ts#resolveStateFontColor`'s own doc comment.
+  // The zone's text colour, `StateFontColor<<X>>` and the `<style>` forms
+  // included (`state-cluster-style.ts#StateClusterStyle`).
   // Defaults to jar's own hardcoded `#000000` title-text default (every
   // pre-T4 call site's unchanged behavior).
   style: {

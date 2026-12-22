@@ -133,13 +133,9 @@ describe('skinparam front-end — <sname>FontSize<<label>>', () => {
     expect(unknown).toEqual([]);
   });
 
-  it('does NOT swallow statefontsize<<X>>, which has its own graph-level slot', () => {
-    // `^(\w+)fontsize<<(.+)>>$` matches `statefontsize<<foo>>` with
-    // `sname=state`, and `state` IS in ELEMENT_BUCKET_SNAMES — so this matcher
-    // has to run after the whole STEREO_KEY_MATCHERS table, not before it.
+  it('takes statefontsize<<X>> like any other element (#313: state has no slot of its own)', () => {
     const { theme, unknown } = resolveSkinparam(new Map([['statefontsize<<foo>>', '30']]), defaultTheme);
-    expect(theme.colors.graph.stateFontSizeByStereo).toEqual({ foo: 30 });
-    expect(theme.colors.elements?.['state']).toBeUndefined();
+    expect(theme.colors.elements?.['state']).toEqual({ fontSizeByStereo: { foo: 30 } });
     expect(unknown).toEqual([]);
   });
 
