@@ -3,13 +3,17 @@
  * value, or by its colour in a drawn document; the lines of the others are pinned here, checked against
  * `plans/caller-theme-config/field-map.md`.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ELEMENT_FIELDS } from '../../../src/core/theme-config-elements.js';
 import { COLOR_FIELDS, ROOT_FIELDS } from '../../../src/core/theme-config-fields.js';
 import { GRAPH_FIELDS } from '../../../src/core/theme-config-graph.js';
 import type { FieldTable, TableOf } from '../../../src/core/theme-config-line.js';
+import { CI_RENDER_BUDGET_MS } from '../../helpers/ci-test-budgets.js';
 import { changesADrawing, drawAll } from '../../helpers/theme-config-documents.js';
 import { heldOnlyOf, probesOf, unprovenOf, unreadKeysOf } from '../../helpers/theme-config-probe.js';
+
+// The probes draw every field of a table in one test: `Theme.colors.graph` passed 5,000ms on CI (run 51127099779).
+vi.setConfig({ testTimeout: CI_RENDER_BUDGET_MS });
 
 /** Every table's probes, by the table they are of. */
 const PROBES = {
@@ -111,14 +115,10 @@ describe('each skinparam key has a reader', () => {
 });
 
 describe('each mapped field is held, drawn or pinned', () => {
-  it.each(Object.entries(PROBES))(
-    '%s: the held fields that no document draws',
-    (_name, probes) => {
-      const names = new Set(probes.map((probe) => probe.name));
-      expect(heldOnlyOf(probes, changesADrawing)).toEqual(HELD_ONLY.filter((name) => names.has(name)));
-    },
-    30_000,
-  );
+  it.each(Object.entries(PROBES))('%s: the held fields that no document draws', (_name, probes) => {
+    const names = new Set(probes.map((probe) => probe.name));
+    expect(heldOnlyOf(probes, changesADrawing)).toEqual(HELD_ONLY.filter((name) => names.has(name)));
+  });
 
   it('Theme', () => {
     // #404: the sequence layout never sees `skinparam footbox`.
