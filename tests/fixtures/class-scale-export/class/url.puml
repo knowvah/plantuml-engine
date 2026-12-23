@@ -1,0 +1,5 @@
+@startuml
+scale 2
+title T
+class A [[http://x.y{tip}]]
+@enduml

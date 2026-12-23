@@ -20,8 +20,6 @@ import { ClassLeafImages } from './class-leaf-image.js';
 import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
 import { shiftLeafGeo, shiftNamespaceGeo } from './class-layout-shift.js';
 import { applyTopUrlToClassifiers } from './class-url.js';
-import { resolveClassScaleFactor } from './class-layout-scale-resolve.js';
-import { scaleClassGeometry } from './class-scale-geo.js';
 import { degeneratePageGeometry, emptyPageGeometry } from './class-geo-builders-degenerate.js';
 import type { ClassGeometry } from './class-geo-types.js';
 import type { ClassSvekPass } from './class-svek-lines.js';
@@ -113,8 +111,13 @@ function solvedGeometry(placed: PlacedPass, input: ClassPassInput): ClassGeometr
   };
 }
 
-/** One page: a solved pass, or the image core draws without one. */
+/** One page at 1x, with its own `scale ...` directive for the exporter. */
 export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassGeometry {
+  return { ...pageGeometry(ast, theme, measurer), ...scaleField(ast) };
+}
+
+/** A solved pass, or the image core draws without one. */
+function pageGeometry(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassGeometry {
   const page = drawnPage(ast, theme);
   const { diagram } = ast;
   const measured = preMeasureClassifiers(page, theme, measurer);
@@ -128,6 +131,11 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
   return solvedGeometry(placed, input);
 }
 
+/** The page's `scale ...` directive, for the exporter to resolve (`UgDiagram#getExporter` hands `getScale()` on). */
+export function scaleField(ast: ClassDiagramAST): Pick<ClassGeometry, 'scale'> {
+  return ast.scale === undefined ? {} : { scale: ast.scale };
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -139,10 +147,8 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
  * page is laid out independently via `layoutSinglePage` and stacked
  * vertically (`layoutMultiPage`); otherwise laid out directly.
  *
- * cdd-T29 (D4): `scale ...` is resolved AFTER layout, from the diagram's
- * OWN final dimension — matches `UgDiagram.java:138` (`core/scale-command
- * .ts`'s module doc, D4; `resolveClassScaleFactor`'s doc comment for the
- * fractional-vs-truncated basis, cdd3-T34).
+ * The geometry is at 1x, whatever `scale` or `dpi` say: the exporter multiplies the composed document once
+ * (`core/TextBlockExporter.java:171-178`), so the directive rides along unresolved ({@link scaleField}).
  *
  * Two style sources: `skinTheme` styles the classifiers, clusters and notes laid out here; the links, and the notes core
  * draws, take their styles from `ast.diagram`'s own skin params. A theme edited after the parse restyles the first only,
@@ -166,12 +172,7 @@ export function layoutClass(
   // through its skin param (`StripeSimple.java:229`), `Theme#sprites` here.
   const withSprites = (t: Theme): Theme => (ast.sprites === undefined ? t : { ...t, sprites: ast.sprites });
   const theme = withSprites(skinTheme);
-  const geo =
-    ast.pages !== undefined
-      ? layoutMultiPage(ast.pages, [theme, ...laterPageThemes.map(withSprites)], measurer)
-      : layoutSinglePage(ast, theme, measurer);
-  // cdd-T30/cdd3-T34 (C-10): `theme.dpi` default 96 (`Theme.dpi`'s doc
-  // comment); `resolveClassScaleFactor`'s own doc comment for the basis.
-  const k = resolveClassScaleFactor(geo, ast.scale, theme.dpi);
-  return scaleClassGeometry(geo, k, theme.fontSize);
+  return ast.pages !== undefined
+    ? layoutMultiPage(ast.pages, [theme, ...laterPageThemes.map(withSprites)], measurer)
+    : layoutSinglePage(ast, theme, measurer);
 }

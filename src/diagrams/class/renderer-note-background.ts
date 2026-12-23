@@ -4,7 +4,7 @@
  * cap (T26; mirrors that file's own `renderBulletAtom` split precedent, same
  * reason). Pure move, zero behavior change.
  */
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { parseColor, type Paint } from '../../core/paint.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
@@ -26,7 +26,7 @@ import { cleanStereotypeToken } from '../../core/style-map-element.js';
  */
 export function resolveNoteBackground(
   color: string | undefined,
-  theme: ScaledTheme,
+  theme: Theme,
   // G2 N37: the note's OWN `<<stereotype>>` (`ClassNote.stereotype`) --
   // resolves the `.tagname` `<style>` cascade (`note { .faint {
   // BackgroundColor red } } }`) between the explicit `#color` override and
@@ -64,7 +64,7 @@ export function resolveNoteBackground(
  * FIRST matching label's background (already a resolved `Paint` from
  * `computeNoteStyleTagCascade`'s `parseColor` call), or `undefined`.
  */
-function resolveNoteTagBackground(theme: ScaledTheme, stereotype: string | undefined): Paint | undefined {
+function resolveNoteTagBackground(theme: Theme, stereotype: string | undefined): Paint | undefined {
   if (stereotype === undefined) return undefined;
   const cascade = theme.colors.noteTagCascade;
   if (cascade === undefined) return undefined;

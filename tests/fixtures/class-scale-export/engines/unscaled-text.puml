@@ -1,0 +1,6 @@
+@startuml
+title a title
+class A {
+  x="3.14159"
+}
+@enduml

@@ -12,7 +12,7 @@ import { USegmentType } from '../../klimt/shape/UPath.js';
 import { XPoint2D } from '../../klimt/geom/XPoint2D.js';
 import { Direction } from '../../abel/Direction.js';
 import { arcTo, lineTo, moveTo } from '../../svg-path-builder.js';
-import { OPALE_DELTA, corner, getPolygonLinked, polygonNormal } from './OpalePolygons.js';
+import { corner, getPolygonLinked, polygonNormal } from './OpalePolygons.js';
 import type { OpaleBox, OpaleConnector, OpaleDirection } from './Opale.js';
 import { OPALE_CORNERSIZE } from './Opale.js';
 
@@ -36,21 +36,19 @@ function pathData(path: UPath, dx: number, dy: number): string {
 }
 
 /**
- * `Opale#drawU`'s outline at `roundCorner` (`k`: the ambient scale; `cornersize`, the corner and the notch's `delta` of
- * `OpalePolygons.ts` scale with it: the jar draws the unscaled `Opale` geometry through a scaled `UGraphic`): the notched polygon of the connector's direction when the note has one
+ * `Opale#drawU`'s outline at `roundCorner`: the notched polygon of the connector's direction when the note has one
  * (`getPolygonLinked`), else `getPolygonNormal`. @see Opale.java:108-122
  */
 export function opaleRoundedOutline(
   box: OpaleBox,
   connector: { readonly direction: OpaleDirection; readonly pp: OpaleConnector } | undefined,
   roundCorner: number,
-  k = 1,
 ): string {
   const { origin, width, height } = box;
-  const cornersize = OPALE_CORNERSIZE * k;
+  const cornersize = OPALE_CORNERSIZE;
   if (connector === undefined)
-    return pathData(polygonNormal(width, height, roundCorner * k, cornersize), origin.x, origin.y);
-  const bounds = { width, height, roundCorner: roundCorner * k, cornersize, delta: OPALE_DELTA * k };
+    return pathData(polygonNormal(width, height, roundCorner, cornersize), origin.x, origin.y);
+  const bounds = { width, height, roundCorner, cornersize };
   const { pp1, pp2 } = connector.pp;
   const polygon = getPolygonLinked(
     DIRECTIONS[connector.direction],
@@ -66,7 +64,6 @@ export function opaleRoundedCorner(
   origin: { readonly x: number; readonly y: number },
   width: number,
   roundCorner: number,
-  k = 1,
 ): string {
-  return pathData(corner(width, roundCorner * k, OPALE_CORNERSIZE * k), origin.x, origin.y);
+  return pathData(corner(width, roundCorner, OPALE_CORNERSIZE), origin.x, origin.y);
 }

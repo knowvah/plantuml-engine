@@ -11,7 +11,7 @@ import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
 import { LimitFinder } from '../../core/klimt/drawing/LimitFinder.js';
 import { EntityImageDescription } from '../../core/svek/image/EntityImageDescription.js';
 import type { ClassifierGeo } from './class-geo-types.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { buildUSymbolEntityParams, usesClassUSymbolEntity } from './renderer-usymbol-entity.js';
 
 /**
@@ -21,7 +21,7 @@ import { buildUSymbolEntityParams, usesClassUSymbolEntity } from './renderer-usy
 export function stampHexagonInk(
   leaf: ClassifierGeo,
   polygon: UPolygon,
-  theme: ScaledTheme,
+  theme: Theme,
   measurer: StringMeasurer,
   sprites: SpriteRegistry | undefined,
 ): void {

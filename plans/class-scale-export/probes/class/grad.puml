@@ -1,0 +1,9 @@
+@startuml
+scale 1.5
+title T
+class A #red|blue
+class B #red/blue
+package P <<Node>> #aaa/bbb {
+class C
+}
+@enduml

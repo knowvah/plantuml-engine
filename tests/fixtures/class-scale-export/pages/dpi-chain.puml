@@ -1,0 +1,9 @@
+@startuml
+skinparam dpi 150
+class A
+newpage
+skinparam dpi 200
+class B
+newpage
+class C
+@enduml

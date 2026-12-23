@@ -16,9 +16,8 @@ import type { Member } from '../../../src/diagrams/class/ast.js';
 import type { MemberRowBuild } from '../../../src/diagrams/class/class-member-creole.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 const BASELINE_OFFSET = 14 - 14 / 4.5;
 const CTX: SectionRowContext = {
   baselineOffset: BASELINE_OFFSET,

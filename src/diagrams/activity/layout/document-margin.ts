@@ -132,11 +132,16 @@ const DEFAULT_DPI = 96;
  * document.
  */
 function withActivityScale(
-  fragment: RenderFragment,
+  composed: RenderFragment,
   dimWidth: number,
   dimHeight: number,
   doc: ActivityDocumentContext,
 ): RenderFragment {
+  // `maybeDrawBorder` is sized from `calculateFinalDimension` too (`core/TextBlockExporter.java:310-314, 326-343`).
+  const fragment =
+    composed.diagramBorderColor === undefined
+      ? composed
+      : { ...composed, exportedDimension: { width: dimWidth, height: dimHeight } };
   if (!isExportScaled(doc.scaleSpec, doc.dpi)) return fragment;
   const dpi = doc.dpi ?? DEFAULT_DPI;
   const dpiPart = dpi === DEFAULT_DPI ? {} : { dpi };

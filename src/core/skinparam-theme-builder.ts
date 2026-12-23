@@ -164,7 +164,9 @@ const GRAPH_OVERRIDE_FIELDS: FieldTable = [
   ['pathHoverColor', (acc) => acc.pathHoverColor],
   ['diagramBorderColor', (acc) => acc.diagramBorderColor],
   ['diagramBorderThickness', (acc) => acc.diagramBorderThickness],
-  ['diagramBorderRoundCorner', (acc) => acc.diagramBorderRoundCorner],
+  // `SkinParam#getRoundCorner(CornerParam.diagramBorder)` (`SkinParam.java:911-925`): its own key, else the plain
+  // `roundCorner`. Both are skinparams: a `<style>` corner never reaches the border.
+  ['diagramBorderRoundCorner', (acc) => acc.diagramBorderRoundCorner ?? acc.roundCorner],
   ['iconPrivateColor', (acc) => acc.iconPrivateColor],
   ['iconPrivateBackgroundColor', (acc) => acc.iconPrivateBackgroundColor],
   ['iconPackageColor', (acc) => acc.iconPackageColor],

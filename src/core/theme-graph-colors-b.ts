@@ -297,6 +297,8 @@ export interface ThemeGraphColorsB {
    *  `CornerParam.diagramBorder`) are NOT modeled -- zero corpus reach
    *  for either, jar's own default (`UStroke.simple()`, thickness 1,
    *  square corners) is what `renderer-shell.ts` hardcodes instead. */
+  // The comment above is published in `dist/*.d.ts`, so it stands until a change to it is due. What holds now: the
+  // thickness and the corner are modelled below, and drawn (`core/diagram-border.ts`).
   diagramBorderColor?: string;
   /** `diagramBorderThickness N` (`SkinParam.java:921-967`; `maybeDrawBorder`). */
   diagramBorderThickness?: number;

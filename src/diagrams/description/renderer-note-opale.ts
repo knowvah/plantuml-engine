@@ -78,13 +78,12 @@ const OPALE_DIRECTIONS: Record<OpaleDirection, Direction> = {
 
 /** Dispatch table mirroring `class/renderer-note.ts#opaleOutline`'s own
  *  switch (`Opale.java:106-115`'s `strategy` dispatch). */
-const OPALE_OUTLINE_BUILDERS: Record<OpaleDirection, (box: OpaleBox, connector: OpaleConnector, k?: number) => string> =
-  {
-    left: opalePolygonLeft,
-    right: opalePolygonRight,
-    up: opalePolygonUp,
-    down: opalePolygonDown,
-  };
+const OPALE_OUTLINE_BUILDERS: Record<OpaleDirection, (box: OpaleBox, connector: OpaleConnector) => string> = {
+  left: opalePolygonLeft,
+  right: opalePolygonRight,
+  up: opalePolygonUp,
+  down: opalePolygonDown,
+};
 
 /**
  * `Opale.getPolygonNormal(width, height, roundCorner)` with `roundCorner`
@@ -149,8 +148,6 @@ function drawRoundedNoteShape(
  *   applies `bg` and `border`, strokes ONLY the polygon (`stroked.draw
  *   (polygon)`) and draws the corner (`ug.draw(Opale.getCorner(...))`) on the
  *   UNstroked graphic, so the fold keeps the default stroke width (1).
- *
- * `k` stays 1 (unscaled): description has no `ScaledTheme`.
  */
 export function drawNoteShape(ug: UGraphic, node: DescriptionNodeGeo, paints: NotePaints): void {
   const box: OpaleBox = { origin: { x: 0, y: 0 }, width: node.width, height: node.height };

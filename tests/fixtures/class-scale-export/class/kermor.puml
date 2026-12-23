@@ -1,0 +1,13 @@
+@startuml
+scale 1.5
+title T
+class A
+class B
+A --> B
+note on link
+hi
+end note
+note left of A::x
+tip
+end note
+@enduml

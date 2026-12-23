@@ -11,7 +11,7 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClusterBox } from '../../core/svek/solved-svek-pass.js';
 import { namespaceLooks, type GroupLooks } from './class-group-looks.js';
 import { namespaceFolderTitle } from './class-namespace-title-table.js';
-import { buildDrawnClusterHeaderStereo } from './class-cluster-header.js';
+import { buildClusterHeaderStereo } from './class-cluster-header.js';
 import { stereotypeLabelFields, splitStereotypeStyleTags } from './class-stereotype.js';
 import { mergedStyleFields } from './class-stereotype-style.js';
 import { namespaceDrawnInk } from './class-namespace-title-ink.js';
@@ -115,7 +115,7 @@ export function namespaceGeoAt(
     label: ns.display,
     ...groupDrawFields(ns, looks, theme, measurer),
   };
-  const header = buildDrawnClusterHeaderStereo(ns, ast, theme, measurer);
+  const header = buildClusterHeaderStereo(ns, ast, theme, measurer);
   if (header !== undefined) geo.clusterHeaderStereo = header;
   Object.assign(geo, namespaceDrawnInk(geo, looks, theme, measurer));
   if (hidden) geo.hidden = true;

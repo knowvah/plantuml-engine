@@ -1,0 +1,10 @@
+@startuml
+'
+'
+'
+'
+title U
+class B
+class C
+B-->C
+@enduml

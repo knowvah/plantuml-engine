@@ -1,0 +1,11 @@
+@startuml
+skinparam diagramBorderColor blue
+skinparam diagramBorderThickness 5
+skinparam backgroundColor #EEE
+start
+:one;
+if (x?) then (y)
+:two;
+endif
+stop
+@enduml

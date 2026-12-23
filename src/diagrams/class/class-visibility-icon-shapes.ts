@@ -9,11 +9,7 @@ import type { Visibility } from './ast.js';
 import { attrs } from '../../core/svg.js';
 import { fmt, formatDecimal, shortenColor, DEFAULT_SVG_DECIMALS } from '../../core/svg-format.js';
 
-/** cdd-B8FU: jar's `format()` scales EVERY emitted numeral
- *  (`SvgGraphics.java:466-472,557`), this glyph's own `stroke-width`
- *  included -- multiplied by `k` at every `draw*` call site below (T29's
- *  `ScaledTheme` thread already scales `originX`/`originY`/`size`, the
- *  row-geometry inputs; this is the one remaining render-time literal). */
+/** The glyph's `stroke-width` on a `ug` that no stroke was applied to: `UStroke.simple()` (`UStroke.java:71-73`). */
 export const STROKE_WIDTH = 1;
 
 /** `stroke:X;stroke-width:Y;<suffix>` -- the ONE combined `style=` value
@@ -37,8 +33,7 @@ export interface IconShapeCtx {
   readonly fill: string;
   readonly stroke: string;
   readonly size: number;
-  readonly k: number;
-  /** cdd6-T3d: the caller's ambient stroke thickness, UNSCALED --
+  /** cdd6-T3d: the caller's ambient stroke thickness --
    *  `VisibilityModifier#drawInternal` sets no `UStroke` of its own
    *  (`VisibilityModifier.java:127-176`), so the glyph inherits the ug's. */
   readonly strokeWidth: number;
@@ -46,7 +41,7 @@ export interface IconShapeCtx {
 
 function polygonTag(points: ReadonlyArray<readonly [number, number]>, ctx: IconShapeCtx): string {
   const pts = points.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(',');
-  const style = styleAttr(ctx.stroke, ctx.strokeWidth * ctx.k, 'stroke-linejoin:miter;stroke-miterlimit:10;');
+  const style = styleAttr(ctx.stroke, ctx.strokeWidth, 'stroke-linejoin:miter;stroke-miterlimit:10;');
   const fill = ctx.fill;
   return `<polygon${attrs([
     ['points', pts],
@@ -55,48 +50,36 @@ function polygonTag(points: ReadonlyArray<readonly [number, number]>, ctx: IconS
   ])}/>`;
 }
 
-/**
- * `VisibilityModifier#drawSquare`: translate(x+2,y+2), size-4 square --
- * cdd3-T34 (E1-8): `x`/`y`/`ctx.size` already carry `k` (scaled row
- * position, `iconSizeOf(theme) * k`), but the RAW local constants `2`/`4`
- * do not -- upstream draws this whole shape inside ONE ambient
- * scale-wrapped `UGraphic` (`TextBlockExporter.java:205-208`), so every
- * local numeral scales too, not just `size`. `ctx.size - 4` would leave
- * the raw `4` unscaled (`(rawSize*k) - 4` instead of `(rawSize - 4) * k`);
- * multiplying the local `2`/`4` by `ctx.k` reproduces the single ambient
- * transform.
- */
+/** `VisibilityModifier#drawSquare`: translate(x+2,y+2), size-4 square. */
 function drawSquare(x: number, y: number, ctx: IconShapeCtx): string {
-  const s = ctx.size - 4 * ctx.k;
+  const s = ctx.size - 4;
   return `<rect${attrs([
-    ['x', x + 2 * ctx.k],
-    ['y', y + 2 * ctx.k],
+    ['x', x + 2],
+    ['y', y + 2],
     ['width', s],
     ['height', s],
     ['fill', ctx.fill],
-    ['style', styleAttr(ctx.stroke, ctx.strokeWidth * ctx.k)],
+    ['style', styleAttr(ctx.stroke, ctx.strokeWidth)],
   ])}/>`;
 }
 
-/** `VisibilityModifier#drawCircle`: translate(x+2,y+2), size-4 diameter --
- *  same `k`-scaling rationale as {@link drawSquare}. */
+/** `VisibilityModifier#drawCircle`: translate(x+2,y+2), size-4 diameter. */
 function drawCircle(x: number, y: number, ctx: IconShapeCtx): string {
-  const r = (ctx.size - 4 * ctx.k) / 2;
+  const r = (ctx.size - 4) / 2;
   return `<ellipse${attrs([
-    ['cx', x + 2 * ctx.k + r],
-    ['cy', y + 2 * ctx.k + r],
+    ['cx', x + 2 + r],
+    ['cy', y + 2 + r],
     ['rx', r],
     ['ry', r],
     ['fill', ctx.fill],
-    ['style', styleAttr(ctx.stroke, ctx.strokeWidth * ctx.k)],
+    ['style', styleAttr(ctx.stroke, ctx.strokeWidth)],
   ])}/>`;
 }
 
-/** `VisibilityModifier#drawDiamond`: size-2 diamond, translate(x+1,y) --
- *  same `k`-scaling rationale as {@link drawSquare}. */
+/** `VisibilityModifier#drawDiamond`: size-2 diamond, translate(x+1,y). */
 function drawDiamond(x: number, y: number, ctx: IconShapeCtx): string {
-  const s = ctx.size - 2 * ctx.k;
-  const ox = x + 1 * ctx.k;
+  const s = ctx.size - 2;
+  const ox = x + 1;
   const points: Array<[number, number]> = [
     [ox + s / 2, y],
     [ox + s, y + s / 2],
@@ -106,15 +89,14 @@ function drawDiamond(x: number, y: number, ctx: IconShapeCtx): string {
   return polygonTag(points, ctx);
 }
 
-/** `VisibilityModifier#drawTriangle`: size-2 triangle, translate(x+1,y) --
- *  same `k`-scaling rationale as {@link drawSquare}. */
+/** `VisibilityModifier#drawTriangle`: size-2 triangle, translate(x+1,y). */
 function drawTriangle(x: number, y: number, ctx: IconShapeCtx): string {
-  const s = ctx.size - 2 * ctx.k;
-  const ox = x + 1 * ctx.k;
+  const s = ctx.size - 2;
+  const ox = x + 1;
   const points: Array<[number, number]> = [
-    [ox + s / 2, y + 1 * ctx.k],
-    [ox, y + s - 1 * ctx.k],
-    [ox + s, y + s - 1 * ctx.k],
+    [ox + s / 2, y + 1],
+    [ox, y + s - 1],
+    [ox + s, y + s - 1],
   ];
   return polygonTag(points, ctx);
 }

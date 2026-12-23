@@ -1,0 +1,12 @@
+@startuml
+!pragma layout elk
+skinparam dpi 150
+title T
+package P {
+class A {
++foo()
+}
+}
+class B
+A --> B : x
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+title A title that is wider than the block
+skinparam diagramBorderColor red
+skinparam diagramBorderThickness 2
+start
+:one;
+if (x?) then (y)
+:two;
+endif
+stop
+@enduml

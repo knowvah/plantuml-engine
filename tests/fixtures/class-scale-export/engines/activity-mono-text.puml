@@ -1,0 +1,6 @@
+@startuml
+skinparam monochrome true
+start
+:fill="#FF0000" stroke:#FF0000;
+stop
+@enduml

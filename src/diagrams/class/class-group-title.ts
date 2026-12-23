@@ -41,9 +41,9 @@ export function alignedX(x: number, available: number, width: number, alignment:
 /** `USymbolRectangle#asBig`'s margin beside a title that is not centred (`USymbolRectangle.java:122-128`). */
 const RECT_TITLE_MARGIN = 3;
 
-/** `USymbolRectangle#asBig`'s `posTitle` at document scale `k`, from the rectangle's left (`USymbolRectangle.java:122-128`). */
-export function rectTitleX(width: number, blockWidth: number, alignment: HorizontalAlignment, k: number): number {
-  const margin = alignment === HorizontalAlignment.CENTER ? 0 : RECT_TITLE_MARGIN * k;
+/** `USymbolRectangle#asBig`'s `posTitle`, from the rectangle's left (`USymbolRectangle.java:122-128`). */
+export function rectTitleX(width: number, blockWidth: number, alignment: HorizontalAlignment): number {
+  const margin = alignment === HorizontalAlignment.CENTER ? 0 : RECT_TITLE_MARGIN;
   return alignedX(margin, width - 2 * margin, blockWidth, alignment);
 }
 

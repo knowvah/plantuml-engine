@@ -31,6 +31,7 @@ import { drawBody } from './renderer-draw-sequence.js';
 import { driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
 import { resolveScaleFactor } from '../../core/scale-command.js';
 import { CUCA_DOCUMENT_MARGIN, calculateMargin, type DocumentMargin } from '../../core/document-margin.js';
+import { drawDiagramBorder } from '../../core/diagram-border.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { extractViewBoxDims, extractFlatContent, VERSION_PLACEHOLDER } from '../../core/klimt/document-shell.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
@@ -174,6 +175,8 @@ export function renderDescription(
   });
   const ug = UGraphicSvg.build(geo.seed ?? 0n, option, VERSION_PLACEHOLDER, driverBounder, measurer);
 
+  // A chromed document draws its border after the chrome (`assemble-svg.ts#finalizeDescriptionFragment`).
+  if (geo.chromed !== true) drawDiagramBorder(ug, theme, dims);
   // `TextBlockExporter#exportTo`: `ug.apply(new UTranslate(margin.getLeft(), margin.getTop()))`.
   const translated = ug.apply(new UTranslate(margin.left, margin.top));
   // `if (isHandwritten) ug = new UGraphicHandwritten(ug)` (`TextBlockExporter.java:284-286`); the ink walk above is not.

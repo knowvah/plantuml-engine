@@ -23,9 +23,8 @@ import type { ClassifierGeo } from '../../../src/diagrams/class/class-geo-types.
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import type { Classifier } from '../../../src/diagrams/class/ast.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 
 const measurer = new DeterministicMeasurer();
 
@@ -350,7 +349,6 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
     const businessThemed = deepMergeTheme(defaultTheme, {
       colors: { elements: { 'actor-business': { background: '#123456' } } },
     });
-    const scaled = scaleClassTheme(businessThemed, 1);
     const geo: ClassifierGeo = {
       uid: 'ent0001',
       id: 'ab1',
@@ -363,7 +361,7 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
       dividerYs: [],
       rows: [{ text: 'ab1', y: 9, indent: 0 }],
     };
-    const fragment = renderClassUSymbolEntity(geo, scaled, measurer, undefined, 'U7');
+    const fragment = renderClassUSymbolEntity(geo, businessThemed, measurer, undefined, 'U7');
     // Only reachable if `resolveSymbolKeyword` resolved the canonical
     // `actor-business` bucket -- the raw `'actor/'` string matches no key
     // in `theme.colors.elements`, so a pre-fix run falls through to the

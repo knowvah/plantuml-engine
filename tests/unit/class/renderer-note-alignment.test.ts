@@ -18,7 +18,6 @@ import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 import type { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlignment.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
 import { preprocess } from '../../../src/core/preprocessor.js';
 
@@ -39,10 +38,10 @@ function note(lineWidths: number[]): NoteGeo {
   };
 }
 
-function themed(horizontalAlignment: HorizontalAlignment | undefined): ReturnType<typeof scaleClassTheme> {
+function themed(horizontalAlignment: HorizontalAlignment | undefined): Theme {
   const noteBucket = horizontalAlignment === undefined ? {} : { horizontalAlignment };
   const base: Theme = { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: noteBucket } } };
-  return scaleClassTheme(base, 1);
+  return base;
 }
 
 function textXs(svg: string): number[] {

@@ -21,6 +21,17 @@ import { layoutSinglePage } from './layout.js';
  */
 const NEWPAGE_GAP = 20;
 
+/** The fields a page's export reads, off the page's own geometry (`TextBlockExporter.java:310-320`). */
+function exportedBy(geo: ClassGeometry): ClassPageBoundary['exported'] {
+  const { rawWidth, rawHeight, documentMargin, scale } = geo;
+  return {
+    ...(rawWidth === undefined ? {} : { rawWidth }),
+    ...(rawHeight === undefined ? {} : { rawHeight }),
+    ...(documentMargin === undefined ? {} : { documentMargin }),
+    ...(scale === undefined ? {} : { scale }),
+  };
+}
+
 /** A page's records name it by its index; the first page's stay as they are. */
 function onPage<T extends { page?: number }>(geo: T, page: number): T {
   return page === 0 ? geo : { ...geo, page };
@@ -47,7 +58,7 @@ export function layoutMultiPage(
   pages.forEach((page, i) => {
     const y = i === 0 ? 0 : bottom + NEWPAGE_GAP;
     const geo = layoutSinglePage(page, themes[i] ?? themes[0], measurer);
-    pageBoundaries.push({ y, width: geo.totalWidth, height: geo.totalHeight });
+    pageBoundaries.push({ y, width: geo.totalWidth, height: geo.totalHeight, exported: exportedBy(geo) });
     leaves.push(...geo.leaves.map((leaf) => onPage(shiftLeafGeo(leaf, 0, y), i)));
     namespaces.push(...geo.namespaces.map((ns) => onPage(shiftNamespaceGeo(ns, 0, y), i)));
     const pass = geo.passes?.[0];
@@ -67,7 +78,7 @@ export function sliceClassGeometryPage(geo: ClassGeometry, pageIndex: number): C
   if (boundaries === undefined || boundaries.length <= 1) return geo;
 
   const index = Math.min(Math.max(pageIndex, 0), boundaries.length - 1);
-  const { y, width, height } = boundaries[index]!;
+  const { y, width, height, exported } = boundaries[index]!;
   const drawn = (record: { readonly page?: number }): boolean => (record.page ?? 0) === index;
   // A sliced page has no boundaries of its own: `getNbPages` counts them.
   const { pageBoundaries: _pageBoundaries, ...rest } = geo;
@@ -75,8 +86,9 @@ export function sliceClassGeometryPage(geo: ClassGeometry, pageIndex: number): C
     ...rest,
     totalWidth: width,
     totalHeight: height,
-    rawWidth: width,
-    rawHeight: height,
+    // Code review: `...exported` omits unset keys, so it cannot clear one inherited from the stacked geometry. Revisit
+    // if layoutMultiPage ever sets rawWidth, rawHeight, documentMargin or scale at top level.
+    ...exported,
     leaves: geo.leaves.filter(drawn).map((leaf) => shiftLeafGeo(leaf, 0, -y)),
     namespaces: geo.namespaces.filter(drawn).map((ns) => shiftNamespaceGeo(ns, 0, -y)),
     ...(geo.passes === undefined

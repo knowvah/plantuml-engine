@@ -43,7 +43,6 @@ const HELD_ONLY: readonly string[] = [
   'colors.graph.circledCharacterFontFamily',
   'colors.graph.circledCharacterFontBold',
   'colors.graph.monospacedFontName',
-  'colors.graph.diagramBorderThickness',
   'colors.graph.diagramBorderRoundCorner',
   'colors.graph.iconPrivateColor',
   'colors.graph.iconPrivateBackgroundColor',

@@ -1,0 +1,4 @@
+@startuml
+scale 2
+class A [[http://x.y{ onmouseover=alert(1) x=}]]
+@enduml

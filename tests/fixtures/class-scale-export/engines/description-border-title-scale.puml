@@ -1,0 +1,9 @@
+@startuml
+title T
+scale 1.5
+skinparam diagramBorderColor red
+skinparam backgroundColor #EEE
+component A
+component B
+A --> B
+@enduml

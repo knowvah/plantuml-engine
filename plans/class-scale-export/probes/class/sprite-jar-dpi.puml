@@ -1,0 +1,7 @@
+@startuml
+skinparam dpi 150
+sprite Netw jar:archimate/network
+class Foo {
+<$Netw> x
+}
+@enduml

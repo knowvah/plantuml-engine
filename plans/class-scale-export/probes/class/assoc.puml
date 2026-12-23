@@ -1,0 +1,13 @@
+@startuml
+scale 1.5
+title T
+class A
+class B
+class C
+A "1" -- "2" B
+(A,B) .. C
+() L
+L -( A
+<> dia
+dia -- A
+@enduml

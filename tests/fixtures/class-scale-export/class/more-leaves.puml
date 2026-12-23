@@ -1,0 +1,24 @@
+@startuml
+scale 1.3
+allow_mixing
+title T
+skinparam classAttributeFontSize 18
+package Pa {
+  portin Pi
+  portout Po
+  component C
+}
+map M {
+  a => 1
+  bb => two
+}
+class D #line.dashed {
+  +a : int
+}
+class E ##[dotted]blue
+diamond di
+D --( E
+Pi --> C
+C --> Po
+di --> D
+@enduml

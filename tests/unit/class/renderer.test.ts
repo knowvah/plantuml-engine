@@ -1204,8 +1204,7 @@ describe('renderClass — non-default background (G2 N4)', () => {
 
 // ---------------------------------------------------------------------------
 // G2 N66 (near-zero harvest, `vinujo-78-kapo329`): `skinparam
-// diagramBorderColor` -- see `renderer-shell.ts#diagramBorderRect`'s
-// own doc comment for the full mechanism + chrome-scope guard.
+// diagramBorderColor` -- `core/diagram-border.ts`.
 // ---------------------------------------------------------------------------
 describe('renderClass — diagramBorderColor (G2 N66)', () => {
   it(
@@ -1235,26 +1234,19 @@ describe('renderClass — diagramBorderColor (G2 N66)', () => {
     expect(svg).not.toContain('fill="none" stroke=');
   });
 
-  it('does NOT draw the border when rawWidth/rawHeight are unset (chrome-scope guard, no signal to verify against)', () => {
+  it('does NOT draw the border when rawWidth/rawHeight are unset (no block to size it from)', () => {
     const theme = deepMergeTheme(defaultTheme, { colors: { graph: { diagramBorderColor: 'black' } } });
     const geo = makeMinimalGeo({ totalWidth: 115, totalHeight: 68 });
     const svg = assembleSvg(renderClass(geo, theme));
     expect(svg).not.toContain('fill="none" stroke=');
   });
 
-  it(
-    'does NOT draw the border when totalWidth/Height diverge from the raw-derived expectation ' +
-      "(simulated chrome inflation -- declared out of this item's verified scope)",
-    () => {
-      const theme = deepMergeTheme(defaultTheme, { colors: { graph: { diagramBorderColor: 'black' } } });
-      // rawWidth/rawHeight say the class body alone would margin/floor to
-      // 115x68, but totalWidth/Height claim a LARGER canvas (as chrome
-      // inflating the canvas would) -- the guard must decline to draw.
-      const geo = makeMinimalGeo({ totalWidth: 200, totalHeight: 150, rawWidth: 109.7875, rawHeight: 62 });
-      const svg = assembleSvg(renderClass(geo, theme));
-      expect(svg).not.toContain('fill="none" stroke=');
-    },
-  );
+  it('sizes the border from the raw block, whatever canvas the ink asked for (TextBlockExporter.java:310-314)', () => {
+    const theme = deepMergeTheme(defaultTheme, { colors: { graph: { diagramBorderColor: 'black' } } });
+    const geo = makeMinimalGeo({ totalWidth: 200, totalHeight: 150, rawWidth: 109.7875, rawHeight: 62 });
+    const svg = assembleSvg(renderClass(geo, theme));
+    expect(svg).toContain('<rect x="0" y="0" width="113.788" height="66" fill="none" stroke="#000" stroke-width="1"/>');
+  });
 });
 
 describe('renderClass — notes', () => {

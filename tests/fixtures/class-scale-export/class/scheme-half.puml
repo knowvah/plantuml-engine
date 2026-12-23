@@ -1,0 +1,4 @@
+@startuml
+skinparam classBackgroundColor ?red:zz:green
+class A
+@enduml

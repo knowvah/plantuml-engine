@@ -1,0 +1,13 @@
+@startuml
+scale 0.33
+title T
+legend right
+abc
+end legend
+class A {
+#x : int
+~y()
+}
+class B
+A *-- B
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+skinparam diagramBorderColor red
+<style>
+classDiagram {
+class {
+RoundCorner 20
+}
+}
+</style>
+class A
+@enduml

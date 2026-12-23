@@ -322,11 +322,9 @@ export interface ClassDiagramAST {
    * concern only, `core/TextBlockExporter.java:205-209`) -- mirrors the
    * description engine's identical `DescriptionDiagramAST.scale` (`ast.ts`
    * doc comment) and the sequence engine's `SequenceDiagramAST.scale`.
-   * `layoutClass` (T29) resolves this into a factor via
-   * `resolveScaleFactor` against the FINAL unscaled document dimension and
-   * multiplies the returned `ClassGeometry` by it (`class-scale-geo.ts`).
-   * Absent = no `scale` directive (factor 1, byte-identical to pre-T29
-   * output).
+   * `layoutClass` hands it on (`ClassGeometry.scale`) and the export resolves
+   * it against the chrome-composed dimension (`core/TextBlockExporter.ts
+   * #exportTo`). Absent = no `scale` directive.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandScale.java
    */
   scale?: ScaleSpec;

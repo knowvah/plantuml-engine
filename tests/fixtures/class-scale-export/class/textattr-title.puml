@@ -1,0 +1,6 @@
+@startuml
+title T
+class A {
+x="10" width="5" y="7"
+}
+@enduml

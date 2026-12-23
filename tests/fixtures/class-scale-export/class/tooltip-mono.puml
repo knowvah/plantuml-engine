@@ -1,0 +1,4 @@
+@startuml
+skinparam monochrome true
+class A [[http://x.y{fill:#FF0000 set fill=}]]
+@enduml

@@ -36,6 +36,7 @@ import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
 import { isExportScaled } from '../../core/scale-command.js';
 import { escapeComment, withDeferredFormat } from '../../core/svg-format.js';
 import { line, linkWrap } from '../../core/svg.js';
+import { diagramBorderOf } from '../../core/diagram-border.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 
 /** `net.sourceforge.plantuml.core.DiagramType#STATE` -- verified against
@@ -460,11 +461,8 @@ export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragmen
     // dss T3f: the margin the layout folded (`layout.ts#applyStateDocumentMargin`), for
     // chrome to re-apply (`document-margin.ts#documentMarginOf`).
     ...(geo.documentMargin !== undefined ? { documentMargin: geo.documentMargin } : {}),
-    // dss T3f: `TextBlockExporter#maybeDrawBorder` (`TextBlockExporter.java:171`) has no
-    // diagram-type branch, so `class/renderer-document.ts`'s read holds here.
-    ...(theme.colors.graph.diagramBorderColor !== undefined
-      ? { diagramBorderColor: resolveColorToSvgHex(theme.colors.graph.diagramBorderColor) }
-      : {}),
+    // `TextBlockExporter#maybeDrawBorder` (`core/TextBlockExporter.java:326-343`), drawn by the finalizer.
+    ...diagramBorderOf(theme),
     ...(extraDefs !== undefined ? { extraDefs } : {}),
     // lad-T1c: `TextBlockExporter.java:306-307` -- `skinparam lengthAdjust` is the document's
     // `SvgOption`, read by `SvgGraphics.java:155-158,699-705`. Unset stays unset (D4).

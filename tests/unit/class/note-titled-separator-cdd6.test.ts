@@ -17,11 +17,10 @@ import { measureNote } from '../../../src/diagrams/class/note-layout-measure.js'
 import { renderNote } from '../../../src/diagrams/class/renderer-note.js';
 import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 const measurer = new DeterministicMeasurer();
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 const NUVEJI_NOTE =
   'This is working also in notes\nYou can also add title in all these lines\n==Title==\n--Another title--';
 const NOTE_X = 237.26;

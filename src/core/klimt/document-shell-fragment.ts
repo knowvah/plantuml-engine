@@ -178,9 +178,6 @@ export interface RenderDrawableToFragmentOptions {
   /** Per-drawable id-namespace seed -- see this interface's own doc
    *  comment above for the exact mechanism. */
   readonly uid: string;
-  /** `SvgOption#scale` (`SvgGraphics.java:466-472`): the factor `format` multiplies every emitted numeric by. The
-   *  `drawable` then draws in unscaled units. Absent = 1. */
-  readonly scale?: number;
   /** The document's back colour, which a background-relative colour drawn over nothing is resolved against. */
   readonly backcolor?: HColorOrPaint;
 }
@@ -222,7 +219,6 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
   const seed = seedOf(opts.uid);
   const option = basicSvgOption({
     minDim: { width: opts.width, height: opts.height },
-    ...(opts.scale === undefined ? {} : { scale: opts.scale }),
     ...(opts.backcolor === undefined ? {} : { outerBackcolor: opts.backcolor }),
   });
   const stringBounder = driverBounderFor(opts.measurer);

@@ -182,6 +182,10 @@ export interface RenderFragment {
    * `undefined` for every other engine (unread, harmless) and for class
    * diagrams with no such skinparam.
    */
+  // The comments on this field and the next two are published in `dist/*.d.ts`, so they stand until a change to it is
+  // due. What holds now: class, state, sequence, description and activity set all three
+  // (`core/diagram-border.ts#diagramBorderOf`), and the border is drawn around the chrome too
+  // (`TextBlockExporter.java:282, 326-343`).
   diagramBorderColor?: string;
   /** Sequence: `maybeDrawBorder`'s stroke thickness (`TextBlockExporter.java:221-223`; unset = 1). */
   diagramBorderThickness?: number;

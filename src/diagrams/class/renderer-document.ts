@@ -1,5 +1,5 @@
 /**
- * The class document's composition around its body: the scaled theme, the
+ * The class document's composition around its body: the theme, the
  * colour mapper, the document background and `<defs>` preamble, and the
  * returned `RenderFragment`'s fields. Moved out of `renderer.ts#renderClass`
  * unchanged (cdd8 T3a) so the svek body and the ELK body
@@ -10,14 +10,15 @@
 import { isNoteGeo } from './class-geo-types.js';
 import type { ClassGeometry } from './layout.js';
 import { resolveElementShadowing, type Theme } from '../../core/theme.js';
-import { scaleClassTheme, type ScaledTheme } from './class-scale-geo.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
-import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
+import { diagramBorderOf } from '../../core/diagram-border.js';
+import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
+import { HColorSet, resolveColorToSvgHex, toSvgHex } from '../../core/klimt/color/HColorSet.js';
+import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { applyColorMapperToFragment, colorMapperOf } from '../../core/klimt/color/fragment-color-mapper.js';
 import type { DrawnCanvas } from './class-group-extent.js';
 import { buildClassShadowFilterDef } from './class-shadow.js';
-import { scaleShadowFilterDefs } from '../../core/svg-defs-scale.js';
 
 /** `net.sourceforge.plantuml.core.DiagramType#CLASS` -- verified against
  *  every cached jar class-diagram fixture's `data-diagram-type` root
@@ -25,9 +26,12 @@ import { scaleShadowFilterDefs } from '../../core/svg-defs-scale.js';
  *  T8: was `class/renderer-shell.ts`'s own copy of this constant. */
 const DIAGRAM_TYPE_CLASS = 'CLASS';
 
+/** The alpha of a colour printed without one. */
+const OPAQUE = 255;
+
 /** What {@link beginClassDocument} resolves once per document. */
 export interface ClassDocument {
-  readonly theme: ScaledTheme;
+  readonly theme: Theme;
   readonly colorMapper: ((hex: string) => string) | undefined;
   readonly canonicalBackground: string;
   /** The document-level `<defs>` payload: the path-hover rule and the shadow filter. */
@@ -46,17 +50,30 @@ export interface ClassDocumentBody {
   readonly extraDefs: string;
 }
 
+/** `getColorOrWhite(value).toRGB(mapper)` before the mapper. `automatic` and `?light:dark` have no `toColor`
+ *  (`klimt/color/HColor.java:65-67`), so the jar draws its error page. */
+function hoverRgb(value: string): string {
+  const color = HColorSet.instance().getColorOrWhite(value);
+  if (!(color instanceof HColorSimple || color instanceof HColorGradient))
+    throw new Error(`java.lang.UnsupportedOperationException: skinparam pathHoverColor ${value} is not one colour`);
+  const { r, g, b } = color instanceof HColorGradient ? color.toColor() : color.getAwtColor();
+  return toSvgHex({ r, g, b, a: OPAQUE });
+}
+
 /** G2 N40: `skinparam pathHoverColor <color>` -- a global CSS hover rule,
  *  the SAME `<style type="text/css"><![CDATA[path:hover{...}]]></style>`
  *  shape `core/klimt/drawing/svg/svg-graphics-core.ts#getPathHover`
  *  already ports as shared (but unwired) machinery -- class's own
  *  string-based `<defs>` assembly (this file's established "class-local
  *  pure-string wrapping" precedent, N2) reproduces it directly rather
- *  than routing through klimt. Jar-verified `dasagu-52-vani172`. */
-function pathHoverDef(theme: ScaledTheme, colorMapper: ClassDocument['colorMapper']): string {
+ *  than routing through klimt. Jar-verified `dasagu-52-vani172`.
+ *
+ *  The colour is `TextBlockExporter#getHoverPathColorRGB` (`core/TextBlockExporter.java:505-514`): `HColor#toRGB`, so
+ *  without its alpha, and only ever a hex -- a `<style>` body cannot escape what it holds. */
+function pathHoverDef(theme: Theme, colorMapper: ClassDocument['colorMapper']): string {
   if (theme.colors.graph.pathHoverColor === undefined) return '';
-  const resolvedHoverHex = resolveColorToSvgHex(theme.colors.graph.pathHoverColor);
-  const hoverHex = colorMapper !== undefined ? colorMapper(resolvedHoverHex) : resolvedHoverHex;
+  const rgb = hoverRgb(theme.colors.graph.pathHoverColor);
+  const hoverHex = colorMapper !== undefined ? colorMapper(rgb) : rgb;
   return `<style type="text/css"><![CDATA[path:hover { stroke: ${hoverHex} !important;}]]></style>`;
 }
 
@@ -80,16 +97,9 @@ function hasAnyShadow(geo: ClassGeometry, theme: Theme): boolean {
  * The document preamble `renderClass` opens with.
  */
 export function beginClassDocument(geo: ClassGeometry, rawTheme: Theme): ClassDocument {
-  // cdd-T29 R2 (D4/journal row 175): `index.ts`'s `render(geo, theme)` call
-  // site (outside this task's write-set) passes the UNSCALED theme
-  // unchanged -- this is the one remaining seam that can turn it into a
-  // `ScaledTheme` for every render-time pixel-literal constant this file's
-  // call tree carries (mirrors `sequence/scale-geo.ts`'s identical
-  // `scaleSequenceTheme` derivation).
   // unwind2-S11: the layout's `sprite` map rides `Theme#sprites`, as
   // `layoutClass` laid it out (a cluster title's `<$sprite>`).
-  const skinTheme = geo.sprites === undefined ? rawTheme : { ...rawTheme, sprites: geo.sprites };
-  const theme = scaleClassTheme(skinTheme, geo.scaleK ?? 1);
+  const theme = geo.sprites === undefined ? rawTheme : { ...rawTheme, sprites: geo.sprites };
   // G2 N61: `skinparam monochrome true|reverse` applies to the document
   // background too (jar's `ColorMapper` is universal, not scoped to
   // entity/link colors) -- transformed HERE so every downstream reader of
@@ -102,8 +112,7 @@ export function beginClassDocument(geo: ClassGeometry, rawTheme: Theme): ClassDo
   const colorMapper = colorMapperOf(theme);
   const resolvedBackground = resolveColorToSvgHex(theme.colors.background);
   const canonicalBackground = colorMapper !== undefined ? colorMapper(resolvedBackground) : resolvedBackground;
-  // `SvgGraphics#addFilter` writes `format(2)` and `format(4)` (`SvgGraphics.java:1081,1084`), scaled by the document.
-  const shadowDef = hasAnyShadow(geo, theme) ? scaleShadowFilterDefs(buildClassShadowFilterDef(), theme.scaleK) : '';
+  const shadowDef = hasAnyShadow(geo, theme) ? buildClassShadowFilterDef() : '';
   // G2 N4/N48: full-canvas background rect, ONLY for a non-default
   // (non-black, non-white, non-transparent) background -- see
   // `renderClass`'s own doc comment for the jar-verified exclusion list and
@@ -166,8 +175,6 @@ export function finishClassDocument(
     width: drawn.width,
     height: drawn.height,
     ...drawnFold(drawn.canvases ?? []),
-    // The root's `width`/`height` are `format(maxX)` (`SvgGraphics.java:808-811`), scaled, where the viewBox truncates.
-    ...(theme.scaleK === 1 ? {} : { scaledCanvas: true as const }),
     background: doc.canonicalBackground,
     // dbp-T2b (D1): see {@link beginClassDocument}'s `documentBackgroundRect`; omitted when unset.
     ...(theme.colors.backgroundGradient === undefined ? {} : { backgroundGradient: theme.colors.backgroundGradient }),
@@ -188,14 +195,8 @@ export function finishClassDocument(
     // `core/assemble-svg.ts`'s class finalize function at the FINAL
     // (post-chrome) canvas size, not here.
     ...(doc.documentBackgroundRect !== undefined ? { documentBackgroundRect: doc.documentBackgroundRect } : {}),
-    // G2 N66: `skinparam diagramBorderColor` -- resolved to an SVG-ready
-    // hex HERE (mirrors `canonicalBackground`'s own resolution), drawn by
-    // `core/assemble-svg.ts`'s class finalize function
-    // (`RenderFragment.diagramBorderColor`'s own doc comment for the
-    // chrome-scope guard).
-    ...(theme.colors.graph.diagramBorderColor !== undefined
-      ? { diagramBorderColor: resolveColorToSvgHex(theme.colors.graph.diagramBorderColor) }
-      : {}),
+    // `TextBlockExporter#maybeDrawBorder` (`core/TextBlockExporter.java:326-343`), drawn by the finalizer.
+    ...diagramBorderOf(theme),
     // lad-T1b: `TextBlockExporter.java:306-307` -- `skinparam lengthAdjust` is the
     // document's `SvgOption` (`SkinParam.java:1258-1269`), read by
     // `SvgGraphics.java:155-158,699-705`. Spread only when defined (D4).

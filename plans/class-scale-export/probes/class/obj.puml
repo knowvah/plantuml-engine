@@ -1,0 +1,9 @@
+@startuml
+scale 1.5
+title T
+object A {
+x = 1
+}
+object B
+A --> B : y
+@enduml

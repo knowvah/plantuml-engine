@@ -123,11 +123,8 @@ import { drawResolvedInline, type ResolvedAtomImageWithRaster } from './EntityIm
  * `Theme` nor a per-symbol resolver to do it itself) -- `leaf-sizing-
  * entity.ts#sizingPaint` now does, mirroring `opts.lineThickness`'s
  * existing `stroke` thread. `renderer-usymbol-entity.ts#buildUSymbolEntityParams`
- * (the class engine's DRAW-time construction) needs the identical one-line
- * addition -- `defaultThickness: (resolveElementLineThickness(theme,
- * symbolKeyword) ?? ENTITY_STROKE_WIDTH) * theme.scaleK`, mirroring its own
- * `paint.stroke` line immediately above -- but that file is outside this
- * task's write-set; reported as a residual rather than edited.
+ * (the class engine's DRAW-time construction) passes the same value on its own
+ * `paint`.
  */
 const ROOT_LINE_THICKNESS = 1.0;
 

@@ -1,0 +1,4 @@
+@startuml
+skinparam diagramBorderThickness 1000
+component A
+@enduml

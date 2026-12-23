@@ -1,0 +1,5 @@
+@startuml
+skinparam roundcorner 10
+skinparam diagramBorderColor blue
+[*] --> A
+@enduml

@@ -11,8 +11,9 @@ import { attrs, resolvePaint, path, line, rect, PAINT_NONE } from '../../core/sv
 import { isTransparentColor, type Paint } from '../../core/paint.js';
 import type { NamespaceGeo } from './layout.js';
 import { moveTo, lineTo, arcTo } from '../../core/svg-path-builder.js';
-import { fmt, formatDecimal, DEFAULT_SVG_DECIMALS } from '../../core/svg-format.js';
+import { formatDecimal, DEFAULT_SVG_DECIMALS } from '../../core/svg-format.js';
 import type { GroupLooks } from './class-group-looks.js';
+import { dashArrayOf } from './class-image-style.js';
 import { classShadowFilterUrl } from './class-shadow.js';
 
 /**
@@ -30,11 +31,7 @@ export interface FolderTabGeo {
   readonly htitle: number;
   readonly width: number;
   readonly height: number;
-  /** cdd-B8FU: was a hardcoded `7` (MARGIN_TITLE_X3) -- `wtitle`/`width`/
-   *  `height` are already scaled by the caller (post `scaleNamespaceGeo`),
-   *  so this margin needs the SAME `theme.scaleK` factor threaded in
-   *  rather than baked in unscaled (`class-namespace-shape.ts
-   *  #renderFolderTabShape` passes `MARGIN_TITLE_X3 * theme.scaleK`). */
+  /** `marginTitleX3` (`USymbolFolder.java:62`): how far the tab's slanted edge reaches past the title. */
   readonly marginX3: number;
 }
 
@@ -101,7 +98,7 @@ export function folderPolygonPoints(geo: FolderTabGeo): Array<[number, number]> 
   ];
 }
 
-/** A group outline's resolved paint, already scaled. */
+/** A group outline's resolved paint. */
 export interface FolderPolygonPaint {
   readonly border: Paint;
   readonly strokeWidth: number;
@@ -113,21 +110,20 @@ export interface FolderPolygonPaint {
   readonly filter?: string | undefined;
 }
 
-/** {@link renderFolderTabShape}'s paint and its already-scaled geometry literals. */
+/** {@link renderFolderTabShape}'s paint and corner. */
 export interface FolderTabPaint extends FolderPolygonPaint {
   /** 0 draws the sharp-corner `UPolygon` (`USymbolFolder.java:78-88`). */
   readonly roundCorner: number;
   readonly marginX3: number;
 }
 
-/** The outline paint of a group's looks, already scaled. */
+/** The outline paint of a group's looks. */
 export function groupOutlinePaint(looks: GroupLooks): FolderPolygonPaint {
-  const dash = looks.stroke.getDasharraySvg();
   return {
     border: looks.border,
     strokeWidth: looks.stroke.getThickness(),
     fill: looks.back,
-    strokeDasharray: dash === undefined ? undefined : `${fmt(dash[0])},${fmt(dash[1])}`,
+    strokeDasharray: dashArrayOf(looks.stroke.getDasharraySvg()),
     filter: looks.shadowing > 0 ? classShadowFilterUrl() : undefined,
   };
 }
@@ -180,9 +176,7 @@ export function renderFolderPolygon(points: ReadonlyArray<[number, number]>, pai
  *  extracted (pure move, zero behavior change) to keep both call sites
  *  under this project's per-function NLOC cap once each grew a `measurer`
  *  param for the multi-line title fix. cdd-B8FU: moved here (was
- *  `class-namespace-shape.ts`) when that file's own scaleK threading pushed
- *  it back over the 500-line hook cap -- a pure move plus the new
- *  `roundCorner`/`marginX3` scaling this task adds. */
+ *  `class-namespace-shape.ts`) for the 500-line hook cap. */
 export function renderFolderTabShape(geo: NamespaceGeo, paint: FolderTabPaint): { outline: string; hline: string } {
   const { border, strokeWidth, roundCorner, marginX3, strokeDasharray } = paint;
   const tabGeo: FolderTabGeo = {
@@ -228,7 +222,7 @@ function diagonalPathD(geo: NamespaceGeo, d: number): string {
   ].join(' ');
 }
 
-/** `USymbolRectangle#drawRect` with a group's looks, already scaled; `DriverRectangleSvg` writes `rx = roundCorner / 2`.
+/** `USymbolRectangle#drawRect` with a group's looks; `DriverRectangleSvg` writes `rx = roundCorner / 2`.
  *  @see decoration/symbol/USymbolRectangle.java:65-71 */
 export function renderGroupRect(geo: NamespaceGeo, looks: GroupLooks): string {
   const paint = groupOutlinePaint(looks);

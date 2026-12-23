@@ -7,6 +7,7 @@
  */
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
+import type { ScaleSpec } from '../../core/scale-command.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { Warning } from '../../core/warning/Warning.js';
 import type { ClassElkGeometry } from './class-geo-types.js';
@@ -73,22 +74,12 @@ export interface ClassGeometry {
    */
   sprites?: SpriteRegistry;
   /**
-   * cdd-T29 round 2 (D4): the resolved `scale ...` factor `layoutClass`
-   * computed (`resolveScaleFactor`), carried onto the geometry for the SAME
-   * reason `measurer`/`sprites` above are: `SyncPlugin.render(geo, theme)`
-   * (`dispatcher.ts`) only receives the geo, and `index.ts`'s own
-   * `render(geo, theme)` call site (outside this task's write-set) passes
-   * the UNSCALED `theme` unchanged -- `renderer.ts#renderClass` is the one
-   * remaining seam that can turn it into a `ScaledTheme`
-   * (`class-scale-geo.ts#scaleClassTheme`) for every render-time
-   * pixel-literal constant this port's class renderer carries (box/divider
-   * border stroke-width, badge radius, round-corner, arrowhead geometry,
-   * dash patterns, ...) that has no OTHER geo-side field to scale, unlike
-   * `ClassifierGeo.rows[].fontSize`'s own materialized-fallback precedent.
-   * Absent (or `1`) is a true no-op: `scaleClassGeometry` only ever sets
-   * this when `k !== 1`, and every reader falls back to `1` via `??`.
+   * The diagram's own `scale ...` directive, unresolved: the exporter reads the chrome-composed dimension
+   * (`core/TextBlockExporter.java:316-320`), so no layout can know the factor. The geometry itself is at 1x.
    */
-  scaleK?: number;
+  // Code review: a stacked newpage geometry carries no top-level `scale`, so drawing it whole draws at 1x. Revisit if
+  // any caller renders the stack without sliceClassGeometryPage.
+  scale?: ScaleSpec;
   /**
    * cdd-T34 (E14 `newpage`): one entry per page `layoutMultiPage`
    * (`class-layout-multipage.ts`) stacked into this geometry, in page
@@ -105,9 +96,7 @@ export interface ClassGeometry {
    * different route -- stripping `ast.pages` and re-laying-out page 0
    * alone). Only ever set by `layoutMultiPage`; absent (not `undefined`
    * via `??`, genuinely omitted) for every single-page diagram — the
-   * overwhelming common case pays zero cost. `layoutClass`/`scaleClassGeometry`
-   * scale each entry's `y`/`width`/`height` by the SAME `k` as every other
-   * geometric field when `scale ...` is present (D4).
+   * overwhelming common case pays zero cost.
    */
   pageBoundaries?: readonly ClassPageBoundary[];
   /**
@@ -126,6 +115,11 @@ export interface ClassPageBoundary {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /**
+   * What the page exports itself by: its own block, margin and `scale`. `NewpagedDiagram#getExporter` builds the
+   * exporter of the page's own diagram (`NewpagedDiagram.java:122-146`), so none of it comes from another page.
+   */
+  readonly exported: Pick<ClassGeometry, 'rawWidth' | 'rawHeight' | 'documentMargin' | 'scale'>;
 }
 
 // cdd-T6: `JsonBodyItem` is re-exported alongside `ClassGeometry` purely

@@ -47,7 +47,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/BodyEnhanced1.java:186-190
  */
 import type { ClassifierGeo } from './layout.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { rect, line, image } from '../../core/svg.js';
 import type { Paint } from '../../core/paint.js';
 import { renderRow, pushIconRowPrimitives } from './renderer-classifier-box.js';
@@ -61,6 +61,7 @@ import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { parseDeclarationColors } from './class-declaration-extractors.js';
 import { atomsOverBack, classifierRowBack } from './class-sprite-back.js';
 import { classStyleLineThickness } from './renderer-classifier-colors.js';
+import { BLACK, SIMPLE_STROKE_WIDTH } from './class-paint.js';
 
 type DividerPart = Extract<EnhancedBodyPart, { kind: 'divider' }>;
 
@@ -70,15 +71,15 @@ type DividerPart = Extract<EnhancedBodyPart, { kind: 'divider' }>;
  *  matching `core/svg.ts#line`'s "omit when undefined" convention.
  *  cdd3-T24 (C-6): the `'_'` sentinel carries no width of its own --
  *  `UHorizontalLine`'s `defaultStroke` is the class style's LineThickness
- *  (`BodyEnhancedAbstract.java:121-122`), scaled like every other width. */
-function dividerLineOpts(geo: ClassifierGeo, part: DividerPart, theme: ScaledTheme, borderColor: string) {
+ *  (`BodyEnhancedAbstract.java:121-122`). */
+function dividerLineOpts(geo: ClassifierGeo, part: DividerPart, theme: Theme, borderColor: string) {
   const dashField = part.strokeDasharray !== undefined ? { strokeDasharray: part.strokeDasharray } : {};
-  const strokeWidth = part.strokeWidth ?? classStyleLineThickness(geo, theme) * theme.scaleK;
+  const strokeWidth = part.strokeWidth ?? classStyleLineThickness(geo, theme);
   return { stroke: borderColor, strokeWidth, ...dashField };
 }
 
 /** The colour of `titleConfig`: the box style's font under the entity's own colours (`BodyEnhanced1.java:80`). */
-function blockTitleColor(geo: ClassifierGeo, theme: ScaledTheme): string {
+function blockTitleColor(geo: ClassifierGeo, theme: Theme): string {
   const own = parseDeclarationColors(geo.color).text;
   return own === undefined ? classifierCascadeFontColor(geo, theme, false, false) : resolveColorToSvgHex(own);
 }
@@ -86,7 +87,7 @@ function blockTitleColor(geo: ClassifierGeo, theme: ScaledTheme): string {
 /** The classifier box's OWN divider stroke color (`class-border`'s own
  *  ancestor cascade) — a plain `<line>`, matching `dividerYs`' identical
  *  existing convention (`renderer-classifier-box.ts#buildBodyPrimitives`). */
-function renderDividerPart(geo: ClassifierGeo, part: DividerPart, theme: ScaledTheme, borderColor: string): string {
+function renderDividerPart(geo: ClassifierGeo, part: DividerPart, theme: Theme, borderColor: string): string {
   const y = geo.y + part.y;
   const opts = dividerLineOpts(geo, part, theme, borderColor);
   // G3/O4: `UHorizontalLine#drawHLine`'s `style == '='` branch -- draws
@@ -138,7 +139,7 @@ function renderDividerPart(geo: ClassifierGeo, part: DividerPart, theme: ScaledT
 function buildRowsPartPrimitives(
   geo: ClassifierGeo,
   part: Extract<EnhancedBodyPart, { kind: 'rows' }>,
-  theme: ScaledTheme,
+  theme: Theme,
 ): UrlTaggedPrimitive[] {
   const primitives: UrlTaggedPrimitive[] = [];
   for (const row of part.rows) {
@@ -186,6 +187,9 @@ function buildEmbedPrimitives(
   return primitives;
 }
 
+/** The side of a tree entry's bullet (`salt/element/Skeleton2.java:63`). */
+const TREE_BULLET_SIZE = 2;
+
 /** `Skeleton2#draw`'s per-entry draw: `drawHline` (a 2x2 bullet `<rect>` +
  *  an 8px `<line>`) THEN `drawVline` (a `<line>` up to the mother/sister
  *  entry). */
@@ -193,45 +197,35 @@ function renderTreeConnector(
   geo: ClassifierGeo,
   c: Extract<EnhancedBodyPart, { kind: 'tree' }>['connectors'][number],
   fill: Paint,
-  k: number,
 ): string {
-  // cdd-T29 R2: `bulletX`/`bulletY`/`hx1`/etc. are already-scaled geometry
-  // (`class-scale-geo-body.ts#scaleTreeConnector`); the bullet's own `2,2`
-  // size and the three `stroke-width:1` literals are NOT -- local
-  // pixel-literal constants (`Skeleton2#draw`'s own fixed bullet/stroke),
-  // scaled here like `sequence/scale-geo.ts`'s identical local-constant
-  // precedent.
+  const rule = { stroke: BLACK, strokeWidth: SIMPLE_STROKE_WIDTH };
   return (
-    rect(geo.x + c.bulletX, geo.y + c.bulletY, 2 * k, 2 * k, { fill, stroke: '#000000', strokeWidth: k }) +
-    line(geo.x + c.hx1, geo.y + c.hy, geo.x + c.hx2, geo.y + c.hy, { stroke: '#000000', strokeWidth: k }) +
-    line(geo.x + c.vx, geo.y + c.vy1, geo.x + c.vx, geo.y + c.vy2, { stroke: '#000000', strokeWidth: k })
+    rect(geo.x + c.bulletX, geo.y + c.bulletY, TREE_BULLET_SIZE, TREE_BULLET_SIZE, { fill, ...rule }) +
+    line(geo.x + c.hx1, geo.y + c.hy, geo.x + c.hx2, geo.y + c.hy, rule) +
+    line(geo.x + c.vx, geo.y + c.vy1, geo.x + c.vx, geo.y + c.vy2, rule)
   );
 }
 
 function renderTreePart(
   geo: ClassifierGeo,
   part: Extract<EnhancedBodyPart, { kind: 'tree' }>,
-  theme: ScaledTheme,
+  theme: Theme,
   fill: Paint,
 ): string {
   let out = '';
   for (const row of part.rows) out += renderRow(geo, row, theme);
-  for (const c of part.connectors) out += renderTreeConnector(geo, c, fill, theme.scaleK);
+  for (const c of part.connectors) out += renderTreeConnector(geo, c, fill);
   return out;
 }
 
 /** `Display#create7` draws under the body's font, and `AtomTable`'s rules take its colour; their stroke is the
  *  graphic's default 1, which no style reaches here (jar: `stroke-width:1` under `objectBorderThickness 3`). */
-function renderTablePart(
-  geo: ClassifierGeo,
-  part: Extract<EnhancedBodyPart, { kind: 'table' }>,
-  theme: ScaledTheme,
-): string {
+function renderTablePart(geo: ClassifierGeo, part: Extract<EnhancedBodyPart, { kind: 'table' }>, theme: Theme): string {
   const color = classifierCascadeFontColor(geo, theme, false, false);
   return renderCreoleTable(
     part.table,
     { x0: geo.x + part.x, rowTop: geo.y + part.y, baselineOffset: part.baselineOffset },
-    { fontColor: color, lineColor: color, strokeWidth: theme.scaleK },
+    { fontColor: color, lineColor: color, strokeWidth: SIMPLE_STROKE_WIDTH },
   );
 }
 
@@ -259,7 +253,7 @@ function renderTablePart(
 export function buildEnhancedBodyPrimitives(
   geo: ClassifierGeo,
   body: EnhancedBodyGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   fill: Paint,
   borderColor: string,
 ): UrlTaggedPrimitive[] {

@@ -9,7 +9,7 @@
 import type { ClassifierGeo } from './class-geo-types.js';
 import { isNoteGeo } from './class-geo-types.js';
 import { clusterGeoLooks, type GroupLooks } from './class-group-looks.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import type { ClassGeometry, NamespaceGeo } from './layout.js';
 
 /** `ensureVisible`'s `(int) (x + 1)`, before the cast. */
@@ -22,18 +22,18 @@ type Box = Pick<ClassifierGeo, 'x' | 'y' | 'width' | 'height'>;
 
 /** A folder's or a rectangle's outline. The folder's lower corners are arcs of `roundCorner / 2`; a rectangle, plain or
  *  with cut corners, and the polygon of a folder without a corner have none. */
-function outlineCanvas(box: Box, looks: GroupLooks, rect: boolean, k: number): DrawnCanvas {
+function outlineCanvas(box: Box, looks: GroupLooks, rect: boolean): DrawnCanvas {
   const beyond = 2 * looks.shadowing + (rect ? 0 : looks.roundCorner / 2);
-  return { width: box.x + box.width + (beyond + 1) * k, height: box.y + box.height + (beyond + 1) * k };
+  return { width: box.x + box.width + beyond + 1, height: box.y + box.height + beyond + 1 };
 }
 
-function namespaceCanvas(geo: NamespaceGeo, theme: ScaledTheme): DrawnCanvas {
-  return outlineCanvas(geo, clusterGeoLooks(geo, theme), theme.packageStyle === 'rect', theme.scaleK);
+function namespaceCanvas(geo: NamespaceGeo, theme: Theme): DrawnCanvas {
+  return outlineCanvas(geo, clusterGeoLooks(geo, theme), theme.packageStyle === 'rect');
 }
 
 /** A shadowed diamond's right and bottom points, twice its shadow further. */
-function diamondCanvas(leaf: ClassifierGeo, k: number): DrawnCanvas {
-  const beyond = (2 * (leaf.shadowing ?? 0) + 1) * k;
+function diamondCanvas(leaf: ClassifierGeo): DrawnCanvas {
+  const beyond = 2 * (leaf.shadowing ?? 0) + 1;
   return { width: leaf.x + leaf.width + beyond, height: leaf.y + leaf.height + beyond };
 }
 
@@ -41,7 +41,7 @@ function diamondCanvas(leaf: ClassifierGeo, k: number): DrawnCanvas {
  *  groups drawn as a USymbol (`renderNamespaceUSymbol`). */
 export function groupCanvases(
   geo: ClassGeometry,
-  theme: ScaledTheme,
+  theme: Theme,
   usymbols: ReadonlyMap<string, DrawnCanvas>,
 ): DrawnCanvas[] {
   if (geo.measurer === undefined) return [];
@@ -49,9 +49,9 @@ export function groupCanvases(
   const canvases = drawn.map((ns) => usymbols.get(ns.id) ?? namespaceCanvas(ns, theme));
   for (const leaf of geo.leaves) {
     if (isNoteGeo(leaf) || leaf.hidden === true) continue;
-    if (leaf.kind === 'association' && leaf.shadowing !== undefined) canvases.push(diamondCanvas(leaf, theme.scaleK));
+    if (leaf.kind === 'association' && leaf.shadowing !== undefined) canvases.push(diamondCanvas(leaf));
     if (leaf.folderTab?.looks === undefined) continue;
-    canvases.push(outlineCanvas(leaf, leaf.folderTab.looks, leaf.folderTab.rect === true, theme.scaleK));
+    canvases.push(outlineCanvas(leaf, leaf.folderTab.looks, leaf.folderTab.rect === true));
   }
   return canvases;
 }

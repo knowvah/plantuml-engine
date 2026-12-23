@@ -22,7 +22,6 @@ import { stampEntityPort } from './class-geo-builders-port.js';
 import type { ClassifierGeo, ClassLeafGeo, NamespaceGeo } from './class-geo-types.js';
 import { stampHexagonInk } from './class-hexagon-leaf.js';
 import type { ClassLeafImages } from './class-leaf-image.js';
-import { scaleClassTheme } from './class-scale-geo.js';
 import { isClassEntityPort } from './renderer-entity-port.js';
 import { noteGeoAt, tipGeosAt, tipMetricsOf } from './note-geo.js';
 
@@ -59,7 +58,7 @@ function stampSolved(geo: ClassifierGeo, node: SvekNode, entity: Entity, { ctx, 
   if (isClassEntityPort(geo)) stampEntityPort(geo, parentBox(entity, bibliotekon), { theme, measurer });
   // Smetana never calls `SvekNode#setPolygon`, so its hexagon draws no outline.
   const polygon = ast.layoutEngine === 'smetana' ? undefined : node.getPolygon();
-  if (polygon !== undefined) stampHexagonInk(geo, polygon, scaleClassTheme(theme, 1), measurer, ast.sprites);
+  if (polygon !== undefined) stampHexagonInk(geo, polygon, theme, measurer, ast.sprites);
 }
 
 function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier, read: LeafRead): ClassifierGeo {

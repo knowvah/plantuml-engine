@@ -1,13 +1,10 @@
 /**
  * `skinparam dpi N` acceptance pin for the class engine (cdd-T30).
  *
- * `resolveScaleFactor`'s new `dpi` term (`core/scale-command.ts`,
- * `core/TextBlockExporter.java:205-209`) is now read from `theme.dpi` at
- * `layout.ts#layoutClass`'s EXISTING `resolveScaleFactor` call site — the
- * same call cdd-T29 wired for `scale ...`, widened, not a second scale-
- * resolution path. None of these five fixtures declares a `scale ...`
+ * The export multiplies the document by `dpi / 96`
+ * (`core/TextBlockExporter.java:310-320`), as it does for `scale ...`. None of these five fixtures declares a `scale ...`
  * directive; the entire multiplier below comes from `dpi/96` alone
- * (`fromScale` defaults to 1 when `ast.scale` is `undefined`).
+ * (no directive is a factor of 1).
  *
  * Renders via `renderFixtureClass` + `DeterministicMeasurer` (the same
  * pipeline `class.golden.ratchet.test.ts` uses) against the jar-captured
@@ -27,7 +24,7 @@
  * `class-visibility-icon.ts`/`renderer-note.ts` literals and
  * `kicuna-39-riki626`'s middle decor/
  * `class-namespace-shape.ts` package-tab literals (all named residuals in
- * `.agent-notes/cdd-T30.md`) are now threaded with `scaleK` -- their
+ * `.agent-notes/cdd-T30.md`) are scaled at the export -- their
  * `@stroke-width` structural diffs are zero (see each fixture's own test
  * below). Both fixtures still carry sub-pixel NUMERIC residuals outside
  * this task's mechanism (not asserted here, tracked in the agent notes).
@@ -93,8 +90,7 @@ describe.skipIf(!existsSync(fixtureDir('bavoxa-34-keje375')))(
       expect(ours).toContain('font-size="25"');
       // classBorderStrokeWidth default 0.5 * 2.08333 = 1.042 (classifier box
       // rect); the composition-edge/qualifier-box stroke-width 1 * 2.08333
-      // = 2.083 (class-scale-geo.ts / renderer-classifier-colors.ts, cdd-
-      // T29's `ScaledTheme` thread).
+      // = 2.083 (`core/TextBlockExporter.ts#exportTo`).
       expect(ours).toContain('stroke-width="1.042"');
       expect(ours).toContain('stroke-width="2.083"');
     });
@@ -111,8 +107,7 @@ describe.skipIf(!existsSync(fixtureDir('paluca-39-desa696')))(
       // classBorderStrokeWidth default 0.5*3.125=1.563 (classifier box rect
       // and member-section dividers), the classifier circle's default
       // 1*3.125=3.125, and the lollipop-interface circle's 1.5*3.125=4.688
-      // (renderer-classifier-colors.ts / renderer-classifier-box.ts, cdd-
-      // T29's `ScaledTheme` thread).
+      // (`core/TextBlockExporter.ts#exportTo`).
       expect(ours).toContain('stroke-width="1.563"');
       expect(ours).toContain('stroke-width="3.125"');
       expect(ours).toContain('stroke-width="4.688"');
@@ -123,7 +118,7 @@ describe.skipIf(!existsSync(fixtureDir('paluca-39-desa696')))(
 describe.skipIf(!existsSync(fixtureDir('ziparo-17-joku307')))(
   'layoutClass — dpi 300, no scale directive (ziparo-17-joku307, class + notes + visibility icons)',
   () => {
-    it('scales the classifier box, divider and note-box stroke-widths that cdd-T29 already threads scaleK through', () => {
+    it('scales the classifier box, divider and note-box stroke-widths', () => {
       const { markup } = readFixture('ziparo-17-joku307');
       const ours = render(markup);
       expect(ours).toContain('font-size="43.75"');
@@ -134,12 +129,12 @@ describe.skipIf(!existsSync(fixtureDir('ziparo-17-joku307')))(
       expect(ours).toContain('stroke-width="3.125"');
     });
 
-    it('cdd-B8FU FIXED: the four member visibility-icon glyphs now scale (class-visibility-icon.ts:165 STROKE_WIDTH * theme.scaleK) -- zero structural stroke-width diffs remain', () => {
+    it('cdd-B8FU FIXED: the four member visibility-icon glyphs now scale -- zero structural stroke-width diffs remain', () => {
       const { markup, oracle } = readFixture('ziparo-17-joku307');
       const ours = render(markup);
       const { diffs } = compareSvg(ours, oracle, 'deterministic');
       // cdd-B8FU: was a NAMED residual (T30's own unscaled-1/-0.5 literals);
-      // class-visibility-icon.ts / renderer-note.ts now thread scaleK, so
+      // the export scales them, so
       // every stroke-width attribute matches the jar exactly (no structural
       // diff at all -- a numeric sub-pixel residual may remain elsewhere,
       // but never on @stroke-width).
@@ -158,7 +153,7 @@ describe.skipIf(!existsSync(fixtureDir('kicuna-39-riki626')))(
       expect(ours).toContain('font-size="43.75"');
     });
 
-    it('cdd-B8FU FIXED: the aggregation diamond middleDecor stroke-width now scales (core SvekEdge via SvgOption.scale) -- zero structural stroke-width diffs remain', () => {
+    it('cdd-B8FU FIXED: the aggregation diamond middleDecor stroke-width now scales -- zero structural stroke-width diffs remain', () => {
       const { markup, oracle } = readFixture('kicuna-39-riki626');
       const ours = render(markup);
       const { diffs } = compareSvg(ours, oracle, 'deterministic');

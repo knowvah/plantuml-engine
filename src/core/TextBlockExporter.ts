@@ -48,7 +48,8 @@ import { backcolorMarkup } from './assemble-svg-backcolor.js';
 import { spliceIntoContentGroup } from './assemble-svg-splice.js';
 import type { RenderFragment } from './dispatcher.js';
 import type { ClockwiseTopRightBottomLeft } from './klimt/geom/ClockwiseTopRightBottomLeft.js';
-import { attrs, group } from './svg.js';
+import { editAttributes } from './serialized-markup.js';
+import { group } from './svg.js';
 import { mapOutsideInlineDefs } from './svg-defs.js';
 import { DEFAULT_SVG_DECIMALS, formatDecimal } from './svg-format.js';
 import { resolveScaleFactor } from './scale-command.js';
@@ -199,13 +200,28 @@ function scaleStyleAttr(value: string, factor: number): string {
  *  scalable value for (see this section's own doc comment for the grep
  *  evidence). `font-weight` (a CSS weight token) and anything inside
  *  `style` besides `stroke-width` are deliberately excluded. */
-const SCALABLE_ATTR_RE = /\b(x|y|width|height|rx|ry|font-size|textLength|points|d|style)="([^"]*)"/g;
+const SCALABLE_ATTRS = new Set([
+  'x',
+  'y',
+  'width',
+  'height',
+  'rx',
+  'ry',
+  'font-size',
+  'stroke-width',
+  'textLength',
+  'points',
+  'd',
+  'style',
+]);
 
-function scaleFragmentAttr(name: string, value: string, factor: number): string {
-  if (name === 'points') return attrs([['points', scalePoints(value, factor)]]).trimStart();
-  if (name === 'd') return attrs([['d', scalePathD(value, factor)]]).trimStart();
-  if (name === 'style') return attrs([['style', scaleStyleAttr(value, factor)]]).trimStart();
-  return attrs([[name, scaleToken(value, factor)]]).trimStart();
+/** The attribute's value at `factor`, or `undefined` for one that holds no length. */
+function scaleFragmentAttr(name: string, value: string, factor: number): string | undefined {
+  if (!SCALABLE_ATTRS.has(name)) return undefined;
+  if (name === 'points') return scalePoints(value, factor);
+  if (name === 'd') return scalePathD(value, factor);
+  if (name === 'style') return scaleStyleAttr(value, factor);
+  return scaleToken(value, factor);
 }
 
 /**
@@ -229,7 +245,7 @@ export function scaleFragmentBody(body: string, factor: number): string {
  *  `SvgGraphics#format` (`SvgGraphics.java:468-475`). */
 export function formatScaledFragmentBody(body: string, factor: number): string {
   return mapOutsideInlineDefs(body, (segment) =>
-    segment.replace(SCALABLE_ATTR_RE, (_match, name: string, value: string) => scaleFragmentAttr(name, value, factor)),
+    editAttributes(segment, (name, value) => scaleFragmentAttr(name, value, factor)),
   );
 }
 
@@ -248,20 +264,15 @@ export const BODY_ANCHOR = '<g data-body-anchor="" transform="translate(0,0)"/>'
 const BODY_ANCHOR_RE = /<g data-body-anchor="" transform="translate\(([^,)"<]+),([^)"<]+)\)"\/>/;
 
 /**
- * add4-T3b (ACT-SCALE): the attributes `formatScaledFragmentBody`'s mindmap
- * vocabulary ({@link SCALABLE_ATTR_RE}) does not name, which a body drawn with
- * its numbers deferred (activity, description, sequence) also carries. Every
- * one is a `SvgGraphics#format`-ed length (`SvgGraphics.java:468-475`): ellipse
- * centres, line endpoints, and the dash pattern (`setStrokeWidth`, `:557-562`).
- * `stroke-width="..."` is NOT listed: the mindmap regex's `\bwidth` alternative
- * already matches it after the `-` (pinned by `assemble-svg-activity-scale
- * .test.ts`), so listing it here would scale it twice.
+ * add4-T3b (ACT-SCALE): the attributes {@link SCALABLE_ATTRS} does not name, which a body drawn with its numbers deferred
+ * (class, state, activity, description, sequence) also carries. Every one is a `SvgGraphics#format`-ed length
+ * (`SvgGraphics.java:468-475`): ellipse centres, line endpoints, and the dash pattern (`setStrokeWidth`, `:557-562`).
  */
-export const ACTIVITY_EXTRA_SCALABLE_ATTR_RE = /(?<![\w-])(cx|cy|x1|y1|x2|y2|stroke-dasharray)="([^"]*)"/g;
-const EXTRA_NUMBER_RE = /-?\d+(?:\.\d+)?/g;
+const ACTIVITY_EXTRA_SCALABLE_ATTRS = new Set(['cx', 'cy', 'x1', 'y1', 'x2', 'y2', 'stroke-dasharray']);
 
-function scaleExtraNumbers(value: string, factor: number): string {
-  return value.replace(EXTRA_NUMBER_RE, (token) => formatDecimal(Number(token) * factor, DEFAULT_SVG_DECIMALS));
+function scaleExtraAttr(name: string, value: string, factor: number): string | undefined {
+  if (!ACTIVITY_EXTRA_SCALABLE_ATTRS.has(name)) return undefined;
+  return scalePoints(value, factor);
 }
 
 /** The whole composed body at `factor` -- upstream draws it through ONE scaled
@@ -271,9 +282,10 @@ function scaleExtraNumbers(value: string, factor: number): string {
  *  (`SvgGraphics.java:468-475`) -- the body was drawn deferred
  *  (`RenderFragment.numbersDeferred`), so this runs at factor 1 too. */
 export function scaleActivityBody(body: string, factor: number): string {
-  return mapOutsideInlineDefs(formatScaledFragmentBody(body, factor), (segment) =>
-    segment.replace(ACTIVITY_EXTRA_SCALABLE_ATTR_RE, (_m, name: string, value: string) =>
-      attrs([[name, scaleExtraNumbers(value, factor)]]).trimStart(),
+  return mapOutsideInlineDefs(body, (segment) =>
+    editAttributes(
+      segment,
+      (name, value) => scaleFragmentAttr(name, value, factor) ?? scaleExtraAttr(name, value, factor),
     ),
   );
 }
@@ -327,7 +339,7 @@ const LEADING_BACKGROUND_RECT_RE =
 /**
  * A carrier's `drawBodyAt` draws the block through its own klimt `UGraphic`, whose constructor paints the document
  * rect at THAT pass' canvas -- after the chrome strings the block is spliced between. The jar paints one rect, first,
- * at the final canvas (`TextBlockExporter.java:169-171`, `SvgGraphics.java:176-192,819-821`), so the pass' own rect is
+ * at the final canvas (`TextBlockExporter.java:169-171`, `SvgGraphics.java:183-199,864-867`), so the pass' own rect is
  * dropped here and {@link finalizeTitledDiagramFragment} paints the real one.
  */
 function liftBackgroundRect(drawn: Pick<RenderFragment, 'body' | 'width' | 'height'>): typeof drawn {
@@ -373,7 +385,8 @@ function exportExtents(fragment: RenderFragment): { dim: Extent; canvas: Extent 
 /**
  * The ONE `TextBlockExporter#exportTo` tail (`core/TextBlockExporter.java:
  * 159-177`) for every engine whose chrome is composed OUTSIDE klimt as a
- * string splice: mindmap, wbs, salt, activity, description and sequence.
+ * string splice: mindmap, wbs, salt, class, state, activity, description
+ * and sequence.
  * `body` is the producer's body after its own pre-draw rects
  * (`SvgGraphics`'s constructor `paintBackcolor` and `maybeDrawBorder` run
  * BEFORE `textBlock.drawU(ug)`, `:168-176`); a producer with none passes

@@ -3,7 +3,7 @@
  * (500-line cap) when the member rows' icons took their own entry point (`renderMemberVisibilityIcon`, T3g). The header's
  * colours are `Rose`'s, not the style engine's (`EntityImageClassHeader.java:111-112`), so it keeps `renderVisibilityIcon`.
  */
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { renderVisibilityIcon, VISIBILITY_ICON_SIZE } from './class-visibility-icon.js';
 import type { ClassifierGeo } from './layout.js';
 
@@ -11,10 +11,10 @@ import type { ClassifierGeo } from './layout.js';
  *  variant), `iconWidth` = raw `classAttributeIconSize + 1` left of the tagged
  *  name row (`class-header-visibility-geo.ts`). No url: rare, unsurveyed.
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:109-121 */
-export function renderHeaderVisibilityIcon(geo: ClassifierGeo, headerRowCount: number, theme: ScaledTheme): string {
+export function renderHeaderVisibilityIcon(geo: ClassifierGeo, headerRowCount: number, theme: Theme): string {
   const row = geo.rows.slice(0, headerRowCount).find((r) => r.visibilityIcon !== undefined);
   if (row?.visibilityIcon === undefined) return '';
-  const iconWidth = ((theme.classAttributeIconSize ?? VISIBILITY_ICON_SIZE) + 1) * theme.scaleK;
+  const iconWidth = (theme.classAttributeIconSize ?? VISIBILITY_ICON_SIZE) + 1;
   const x = geo.x + row.indent - iconWidth;
   return renderVisibilityIcon(
     row.visibilityIcon,

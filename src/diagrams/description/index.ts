@@ -36,6 +36,7 @@ import { CUCA_DOCUMENT_MARGIN, calculateMargin } from '../../core/document-margi
 import { muteColorMapper, toSvgSolid } from '../../core/klimt/color/ColorMapper.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { jarMeasurer } from '../../core/measurer-jar.js';
+import { diagramBorderOf } from '../../core/diagram-border.js';
 import { firstPageAssignments } from '../../core/preprocessor-first-page.js';
 import { skinParamWarnings, withWarningBanner } from '../../core/skinparam-warnings.js';
 
@@ -193,6 +194,7 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
       ...unwrapKlimtSvg(svg, toSvgSolid(resolveColorToSvgHex(theme.colors.background), muteColorMapper(theme))),
       ...(deferred ? { numbersDeferred: true as const } : {}),
       ...block,
+      ...diagramBorderOf(theme),
       // lad-T2b: `TextBlockExporter.java:306-307` -- the shell re-roots the fragment, so it carries the option.
       ...(theme.lengthAdjust !== undefined ? { lengthAdjust: theme.lengthAdjust } : {}),
       // sds T2: `TextBlockExporter.java:418-421` -- the unchromed document carries the flag on its klimt option

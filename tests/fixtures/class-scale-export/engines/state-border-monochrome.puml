@@ -1,0 +1,5 @@
+@startuml
+skinparam diagramBorderColor red
+skinparam monochrome true
+[*] --> A
+@enduml

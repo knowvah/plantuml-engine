@@ -23,7 +23,7 @@ const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/u
 
 /** Rows at 0 diffs. */
 const ZERO: readonly string[] = [
-  // 2026-11-16 ugs T1a: controls. The folder family draws plain strings with its own `scaleK`
+  // 2026-11-16 ugs T1a: controls. The folder family draws plain strings
   // (`class-namespace-shape.ts#renderNamespaceFolder`), and the description engine draws its clusters through klimt
   // with `SvgOption.scale` (`description/renderer.ts`).
   'scale-folder',

@@ -6,8 +6,7 @@ import {
   visibilityModifierName,
   VISIBILITY_ICON_SIZE,
 } from '../../../src/diagrams/class/class-visibility-icon.js';
-import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme, type ScaledTheme } from '../../../src/diagrams/class/class-scale-geo.js';
+import { defaultTheme, deepMergeTheme, type Theme } from '../../../src/core/theme.js';
 
 // ---------------------------------------------------------------------------
 // G2 N6: shape/color/wrapper for the member-row visibility icon --
@@ -151,23 +150,20 @@ describe('VISIBILITY_ICON_SIZE', () => {
 // `iconProtectedBackgroundColor` actually diverges from the hardcoded
 // default `#FFFF44`, to `#FECF6C`).
 describe('renderVisibilityIcon — theme icon-color overrides (G2 N54)', () => {
-  const themeWithOverride = scaleClassTheme(
-    deepMergeTheme(defaultTheme, {
-      colors: {
-        graph: {
-          iconPrivateColor: '#C82930',
-          iconPrivateBackgroundColor: '#F24D5C',
-          iconPackageColor: '#1963A0',
-          iconPackageBackgroundColor: '#4177AF',
-          iconProtectedColor: '#B38D22',
-          iconProtectedBackgroundColor: '#FECF6C',
-          iconPublicColor: '#038048',
-          iconPublicBackgroundColor: '#84BE84',
-        },
+  const themeWithOverride = deepMergeTheme(defaultTheme, {
+    colors: {
+      graph: {
+        iconPrivateColor: '#C82930',
+        iconPrivateBackgroundColor: '#F24D5C',
+        iconPackageColor: '#1963A0',
+        iconPackageBackgroundColor: '#4177AF',
+        iconProtectedColor: '#B38D22',
+        iconProtectedBackgroundColor: '#FECF6C',
+        iconPublicColor: '#038048',
+        iconPublicBackgroundColor: '#84BE84',
       },
-    }),
-    1,
-  );
+    },
+  });
 
   it('protected method background diverges from the hardcoded default when overridden', () => {
     const svg = renderVisibilityIcon('#', false, 13, 88.5, undefined, themeWithOverride);
@@ -180,7 +176,7 @@ describe('renderVisibilityIcon — theme icon-color overrides (G2 N54)', () => {
   });
 
   it('theme with no graph override set -- falls back to the hardcoded default', () => {
-    const svg = renderVisibilityIcon('#', false, 13, 88.5, undefined, scaleClassTheme(defaultTheme, 1));
+    const svg = renderVisibilityIcon('#', false, 13, 88.5, undefined, defaultTheme);
     expect(svg).toContain('fill="#FF4" style="stroke:#B38D22;');
   });
 
@@ -201,17 +197,14 @@ describe('renderVisibilityIcon — theme icon-color overrides (G2 N54)', () => {
 // PROTECTED method icon).
 // @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/VisibilityModifier.java:336-350
 describe('renderMemberVisibilityIcon — <style> visibilityIcon cascade (cdd2-T8, S-7)', () => {
-  const themeWithStyleCascade = scaleClassTheme(
-    deepMergeTheme(defaultTheme, {
-      colors: {
-        graph: {
-          visibilityIconLineCascade: { protected: '#B8860B' },
-          visibilityIconBackgroundCascade: { protected: '#B8860B' },
-        },
+  const themeWithStyleCascade = deepMergeTheme(defaultTheme, {
+    colors: {
+      graph: {
+        visibilityIconLineCascade: { protected: '#B8860B' },
+        visibilityIconBackgroundCascade: { protected: '#B8860B' },
       },
-    }),
-    1,
-  );
+    },
+  });
 
   it('protected method: the <style> cascade wins over the hardcoded default', () => {
     const svg = renderMemberVisibilityIcon('#', false, { x: 13, y: 88.5 }, { theme: themeWithStyleCascade });
@@ -230,51 +223,42 @@ describe('renderMemberVisibilityIcon — <style> visibilityIcon cascade (cdd2-T8
   // the document's own skinparam; unconditionally preferring the cascade
   // regressed `rakopi-21-sufa571` (`colorsFor`'s own doc comment).
   it('the legacy skinparam icon<Kind>Color tier wins over the cascade (rakopi-21-sufa571 shape)', () => {
-    const theme = scaleClassTheme(
-      deepMergeTheme(defaultTheme, {
-        colors: {
-          graph: {
-            iconProtectedColor: '#B8860B',
-            iconProtectedBackgroundColor: '#B8860B',
-            visibilityIconLineCascade: { protected: '#B38D22' },
-            visibilityIconBackgroundCascade: { protected: '#FFFF44' },
-          },
+    const theme = deepMergeTheme(defaultTheme, {
+      colors: {
+        graph: {
+          iconProtectedColor: '#B8860B',
+          iconProtectedBackgroundColor: '#B8860B',
+          visibilityIconLineCascade: { protected: '#B38D22' },
+          visibilityIconBackgroundCascade: { protected: '#FFFF44' },
         },
-      }),
-      1,
-    );
+      },
+    });
     const svg = renderMemberVisibilityIcon('#', false, { x: 13, y: 88.5 }, { theme: theme });
     expect(svg).toContain('fill="#B8860B" style="stroke:#B8860B;');
   });
 
   it('the cascade still applies when no skinparam icon<Kind>Color is set', () => {
-    const theme = scaleClassTheme(
-      deepMergeTheme(defaultTheme, {
-        colors: {
-          graph: {
-            visibilityIconLineCascade: { protected: '#B8860B' },
-            visibilityIconBackgroundCascade: { protected: '#B8860B' },
-          },
+    const theme = deepMergeTheme(defaultTheme, {
+      colors: {
+        graph: {
+          visibilityIconLineCascade: { protected: '#B8860B' },
+          visibilityIconBackgroundCascade: { protected: '#B8860B' },
         },
-      }),
-      1,
-    );
+      },
+    });
     const svg = renderMemberVisibilityIcon('#', false, { x: 13, y: 88.5 }, { theme: theme });
     expect(svg).toContain('fill="#B8860B" style="stroke:#B8860B;');
   });
 
   it('IE_MANDATORY DOES reach the <style> cascade, unlike the skinparam tier', () => {
-    const theme = scaleClassTheme(
-      deepMergeTheme(defaultTheme, {
-        colors: {
-          graph: {
-            visibilityIconLineCascade: { iemandatory: '#B8860B' },
-            visibilityIconBackgroundCascade: { iemandatory: '#B8860B' },
-          },
+    const theme = deepMergeTheme(defaultTheme, {
+      colors: {
+        graph: {
+          visibilityIconLineCascade: { iemandatory: '#B8860B' },
+          visibilityIconBackgroundCascade: { iemandatory: '#B8860B' },
         },
-      }),
-      1,
-    );
+      },
+    });
     const svg = renderMemberVisibilityIcon('*', true, { x: 13, y: 102.5 }, { theme: theme });
     expect(svg).toContain('fill="#B8860B" style="stroke:#B8860B;');
   });
@@ -298,8 +282,7 @@ describe('renderVisibilityIcon — classAttributeIconSize (ledger M5)', () => {
   /** `VisibilityModifier#drawSquare`: evened size, minus 4. */
   const squareEdgeFor = (iconSize: number): number => iconSize - (iconSize % 2) - 4;
 
-  const themeWith = (classAttributeIconSize: number): ScaledTheme =>
-    scaleClassTheme({ ...defaultTheme, classAttributeIconSize }, 1);
+  const themeWith = (classAttributeIconSize: number): Theme => ({ ...defaultTheme, classAttributeIconSize });
 
   it.each([
     [10, 6], // the default — must stay byte-identical to pre-B4 output

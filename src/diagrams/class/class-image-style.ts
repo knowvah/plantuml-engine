@@ -18,6 +18,7 @@ import { stylePaint } from '../../core/style/style-reads.js';
 import type { PName } from '../../core/style/PName.js';
 import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
+import { fmt } from '../../core/svg-format.js';
 import {
   getStyleGeneric,
   getStyleHeader as getStyleName,
@@ -107,4 +108,9 @@ export function styledShadowing(styled: Style | undefined, legacy: number | unde
 /** `getStyle().getStroke(...)`'s dash (`EntityImageClass.java:215`), `undefined` for a solid line or no style. */
 export function styledDash(styled: Style | undefined): ReturnType<UStroke['getDasharraySvg']> {
   return styled?.getStroke().getDasharraySvg();
+}
+
+/** `stroke-dasharray`: `format(dash[0]) + "," + format(dash[1])`, or nothing (`SvgGraphics.java:601-607`). */
+export function dashArrayOf(dash: ReturnType<UStroke['getDasharraySvg']>): string | undefined {
+  return dash === undefined ? undefined : `${fmt(dash[0])},${fmt(dash[1])}`;
 }

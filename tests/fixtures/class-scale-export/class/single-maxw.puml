@@ -1,0 +1,4 @@
+@startuml
+scale max 60 width
+class A
+@enduml

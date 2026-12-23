@@ -1,0 +1,7 @@
+@startuml
+scale 2
+sprite Netw jar:archimate/network
+class Foo {
+<$Netw> x
+}
+@enduml

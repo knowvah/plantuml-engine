@@ -3,7 +3,7 @@
  * (cdd3-T9, 500-line cap) when S-12 added its BACK colour carry.
  */
 import type { ClassifierGeo, NamespaceGeo } from './layout.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { renderEmptyPackageIcon } from './class-namespace-shape.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
@@ -23,11 +23,7 @@ import { linkWrap } from '../../core/svg.js';
  * fields.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageEmptyPackage.java
  */
-export function renderEmptyPackageLeaf(
-  geo: ClassifierGeo,
-  theme: ScaledTheme,
-  measurer: StringMeasurer | undefined,
-): string {
+export function renderEmptyPackageLeaf(geo: ClassifierGeo, theme: Theme, measurer: StringMeasurer | undefined): string {
   const folderTab = geo.folderTab;
   if (folderTab === undefined) return '';
   const label = geo.rows[0]?.text ?? geo.id;

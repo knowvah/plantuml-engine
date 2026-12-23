@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { renderNote, renderPlainNote } from '../../../src/diagrams/class/renderer-note.js';
 import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import {
   buildMemberAtoms,
@@ -16,7 +15,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { measureNote } from '../../../src/diagrams/class/note-layout-measure.js';
 import { deepMergeTheme } from '../../../src/core/theme.js';
 
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 
 const baseNote: NoteGeo = {
   uid: 'ent0001',
@@ -82,10 +81,7 @@ describe('renderNote / renderPlainNote — body vertex order and fold paint (cdd
 // (`ELEMENT_BUCKET_SNAMES`, G2 N34); this only wires the consuming side.
 describe('renderNote — theme-overridden note fontSize (G2 N39)', () => {
   it('draws every text row at the theme-overridden fontSize, not the hardcoded default 13', () => {
-    const overridden = scaleClassTheme(
-      { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } },
-      1,
-    );
+    const overridden = { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } };
     const svg = renderNote(baseNote, overridden);
     expect(svg).toContain('font-size="10"');
     expect(svg).not.toContain('font-size="13"');
@@ -97,10 +93,7 @@ describe('renderNote — theme-overridden note fontSize (G2 N39)', () => {
   });
 
   it('spaces stacked lines by the OVERRIDDEN fontSize, not the hardcoded default', () => {
-    const overridden = scaleClassTheme(
-      { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } },
-      1,
-    );
+    const overridden = { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } };
     const svg = renderNote(baseNote, overridden);
     const ys = [...svg.matchAll(/<text x="[^"]*" y="([^"]*)"/g)].map((m) => Number(m[1]));
     expect(ys).toHaveLength(2);
@@ -191,13 +184,10 @@ describe('renderNote — per-run creole atom rendering (G2 N55)', () => {
 // (`<style> note { Fontcolor red } }`, every note text run `fill="#F00"`).
 describe('renderNote — note FontColor cascade (G2 N67 item 49)', () => {
   it('the per-atom creole path (lineAtoms) uses the cascade when the atom has no OWN color (nufini-44-jofo787 shape)', () => {
-    const themed = scaleClassTheme(
-      {
-        ...defaultTheme,
-        colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
-      },
-      1,
-    );
+    const themed = {
+      ...defaultTheme,
+      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
+    };
     const plainFont = { family: 'sans-serif', size: 13, color: null, styles: new Set<FontStyle>() };
     const note: NoteGeo = {
       ...baseNote,
@@ -210,13 +200,10 @@ describe('renderNote — note FontColor cascade (G2 N67 item 49)', () => {
   });
 
   it("an atom's OWN explicit color still wins over the cascade", () => {
-    const themed = scaleClassTheme(
-      {
-        ...defaultTheme,
-        colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
-      },
-      1,
-    );
+    const themed = {
+      ...defaultTheme,
+      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
+    };
     const plainFont = { family: 'sans-serif', size: 13, color: '#0000FF', styles: new Set<FontStyle>() };
     const note: NoteGeo = {
       ...baseNote,
@@ -230,13 +217,10 @@ describe('renderNote — note FontColor cascade (G2 N67 item 49)', () => {
   });
 
   it('the pre-cutover fallback path (no lineAtoms) ALSO uses the cascade', () => {
-    const themed = scaleClassTheme(
-      {
-        ...defaultTheme,
-        colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
-      },
-      1,
-    );
+    const themed = {
+      ...defaultTheme,
+      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
+    };
     const svg = renderNote(baseNote, themed);
     const texts = [...svg.matchAll(/<text[^>]*fill="([^"]*)"[^>]*>/g)];
     expect(texts.map((m) => m[1])).toEqual(['#F00', '#F00']);
@@ -359,10 +343,7 @@ describe('renderNote — <sub> note line: measure and render share the same runs
 // render use the same runs" construction.
 describe('renderNote — C-1 wrapped bullet draws its ellipse ONCE, not per wrapped row', () => {
   const measurer = new DeterministicMeasurer();
-  const wrapTheme = scaleClassTheme(
-    deepMergeTheme(defaultTheme, { colors: { graph: { noteCascadeMaximumWidth: 300 } } }),
-    1,
-  );
+  const wrapTheme = deepMergeTheme(defaultTheme, { colors: { graph: { noteCascadeMaximumWidth: 300 } } });
 
   it('a wrapped "* ..." bullet line draws exactly one <ellipse> across every wrapped row', () => {
     const text =

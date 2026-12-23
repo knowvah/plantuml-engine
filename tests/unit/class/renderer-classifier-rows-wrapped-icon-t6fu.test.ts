@@ -30,9 +30,8 @@ import { describe, it, expect } from 'vitest';
 import { renderRow, attributeFontSize } from '../../../src/diagrams/class/renderer-classifier-rows.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 
 function geoWithRow(row: ClassifierGeo['rows'][number]): ClassifierGeo {
   return { uid: 'ent0001', id: 'A', kind: 'class', x: 10, y: 20, width: 200, height: 80, dividerYs: [], rows: [row] };

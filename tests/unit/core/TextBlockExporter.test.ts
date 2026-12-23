@@ -207,6 +207,26 @@ describe('scaleActivityBody -- the single format pass', () => {
   ])('prints 0, never -0, for a deferred number that rounds to zero: %s (nzn)', (deferred, expected) => {
     expect(scaleActivityBody(deferred, 1)).toBe(expected);
   });
+
+  // The jar formats numbers (SvgGraphics.java:540-542), so its text keeps `width="7"`.
+  it('scales the rect, not the text that reads like one', () => {
+    expect(scaleActivityBody('<rect width="7"/><text x="1">width="7" x1="7"</text>', 2)).toBe(
+      '<rect width="14"/><text x="2">width="7" x1="7"</text>',
+    );
+  });
+
+  // Was `title="... NaN="`: the value's `x=` was read as an attribute, and its quote closed the tooltip early.
+  it('never reads an attribute inside a tooltip', () => {
+    expect(scaleActivityBody('<a title=" onmouseover=alert(1) x=" xlink:title="cx="><rect x="1"/></a>', 2)).toBe(
+      '<a title=" onmouseover=alert(1) x=" xlink:title="cx="><rect x="2"/></a>',
+    );
+  });
+
+  it('scales the attributes after a value that holds ">"', () => {
+    expect(scaleActivityBody('<a title="p>q" x="1"><line title=">" x1="1"/></a>', 2)).toBe(
+      '<a title="p>q" x="2"><line title=">" x1="2"/></a>',
+    );
+  });
 });
 
 describe('exportTo — the canvas floors at the drawn body canvas (T2a)', () => {

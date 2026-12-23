@@ -9,7 +9,7 @@
  */
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
+import type { UStroke } from '../../core/klimt/UStroke.js';
 import { parseColor, type Paint } from '../../core/paint.js';
 import { skinParamColorHex, type SkinParamFont } from '../../core/skin/SkinParamFont.js';
 import { styleFont } from '../../core/style/style-reads.js';
@@ -25,7 +25,6 @@ import type { EmptyPackageStyles, GroupStyles } from './class-group-style.js';
 import type { GroupTitle } from './class-group-title.js';
 import { styledPaint } from './class-image-style.js';
 import { groupBorderColor, groupTitleColor, packageFillValue } from './class-namespace-colors.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import { splitStereotypeStyleTags } from './class-stereotype.js';
 import type { NamespaceGeo } from './layout.js';
 
@@ -152,41 +151,16 @@ function emptyLeafLooks(
   return withOwnColors(looks, own);
 }
 
-/** The looks at document scale `k`: a string draw multiplies each number itself (`SvgGraphics.java:467-474`). */
-export function scaleGroupLooks(looks: GroupLooks, k: number): GroupLooks {
-  if (k === 1) return looks;
-  const { title, stereo, stroke } = looks;
-  return {
-    ...looks,
-    stroke: new UStroke(stroke.getDashVisible() * k, stroke.getDashSpace() * k, stroke.getThickness() * k),
-    roundCorner: looks.roundCorner * k,
-    diagonalCorner: looks.diagonalCorner * k,
-    title: { ...title, font: { ...title.font, size: title.font.size * k }, wrapWidth: title.wrapWidth * k },
-    stereo: { ...stereo, size: stereo.size * k },
-  };
+/** The looks a cluster's geometry carries; hand-built geometry asks the theme. */
+export function clusterGeoLooks(geo: NamespaceGeo, theme: Theme): GroupLooks {
+  return geo.looks ?? clusterLooks({ ...geo, tags: geo.stereotypeTags ?? [] }, theme, undefined);
 }
 
-/** The theme before `class-scale-geo.ts#scaleClassTheme`. */
-function unscaledTheme(theme: ScaledTheme): Theme {
-  return theme.scaleK === 1 ? theme : { ...theme, fontSize: theme.fontSize / theme.scaleK };
-}
-
-/** The looks a cluster's geometry carries, in the layout's units; hand-built geometry asks the theme. */
-export function clusterGeoLooks(geo: NamespaceGeo, theme: ScaledTheme): GroupLooks {
-  return geo.looks ?? clusterLooks({ ...geo, tags: geo.stereotypeTags ?? [] }, unscaledTheme(theme), undefined);
-}
-
-/** {@link clusterGeoLooks} at the document's scale. */
-export function drawnClusterLooks(geo: NamespaceGeo, theme: ScaledTheme): GroupLooks {
-  return scaleGroupLooks(clusterGeoLooks(geo, theme), theme.scaleK);
-}
-
-/** The looks an empty package leaf is drawn with, at the document's scale. */
+/** The looks an empty package leaf is drawn with. */
 export function drawnEmptyPackageLooks(
   looks: GroupLooks | undefined,
   leaf: { readonly colors: Pick<NamespaceGeo, 'color' | 'colors'>; readonly tags: readonly string[] },
-  theme: ScaledTheme,
+  theme: Theme,
 ): GroupLooks {
-  const own = looks ?? emptyLeafLooks(undefined, leaf.colors, leaf.tags, unscaledTheme(theme));
-  return scaleGroupLooks(own, theme.scaleK);
+  return looks ?? emptyLeafLooks(undefined, leaf.colors, leaf.tags, theme);
 }

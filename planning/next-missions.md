@@ -35,6 +35,12 @@ post-D7 measurements.
 
 ---
 
+## class-scale-export (cse) — DONE 2026-12-23 (one commit on `feature/parity-queue`, #344; per-task history on the local tag `class-scale-export/pre-squash`)
+
+A class diagram draws at 1x and core `TextBlockExporter.ts#exportTo` scales it once, with its chrome and margin, as the jar does (`core/TextBlockExporter.java:171-178, 310-320`). That also closes #198 (ELK ignored `scale`) and #406 (a scaled SVG sprite was an error page). Every `scaleK` in class is gone, and `tests/architecture/class-export-scale.test.ts` keeps it out. Each `newpage` page exports itself. Class, state, sequence, description and activity share one `maybeDrawBorder` (`diagram-border.ts`). Every pass over a finished body edits whole attributes through `serialized-markup.ts#editAttributes`, so neither a text nor a tooltip that reads like one changes. `skinparam pathHoverColor` prints only a hex. `tests/oracle/svg-conformance/class-scale-export.authored.test.ts` holds the rows at 0 diffs; `dist/*.d.ts` is unchanged.
+
+Follow-ons: #409 (14 other engines draw no diagram border); the published border and scale comments (entry 8 of the activity list below, "Stale published comments"). Brief: `plans/class-scale-export/`.
+
 ## teoz-over-several-push (tosp) — DONE 2026-12-17 (one commit on `feature/parity-queue`, #268; per-task history on the local tag `teoz-over-several-push/pre-squash`)
 
 In a teoz `&` run, a note over several participants and the tile beside it are now pushed apart, as the jar does through `PlayingSpace#ensureDisjoint` (`PlayingSpace.java:238-286`) unless `cannotPushApart` holds (`:294-311`, ported with #3022). The port registered nothing for such a pair, because `noteTileFootprint` had no anchor for `RealUtils.middle`, so its diagram came out narrower (the issue's repro was 219 wide against the jar's 276). `Anchor` is now `PointAnchor | MiddleAnchor` (`sequence-layout-participant-constraints.ts`), and `anchorReal` resolves `'M'` through `RealMiddle2` (`sequence-real-force.ts`). The `Scan` carries the head widths and their pre-solve `posB` (`preSolvePosB`, `sequence-layout-shared.ts`, shared with `addTileMargins`). A lone `NoteTile` spans the midpoint ± `used / 2` and `posB(ls1)`/`posD(ls2)`, with `getUsedWidth` read before the solve (`NoteTile.java:176-188,315-332`). A `/` group's `NotesTile` gives one midpoint per member over several (`NotesTile.java:165-169,228-246`). `leastOf` and the group footprints are typed `PointAnchor`, so no midpoint reaches them. `tests/oracle/svg-conformance/teoz-over-several-push.authored.test.ts` holds 26 rows at 0 diffs against the jar: the issue's repro, 21 planned rows (5 of them controls at 0 on the base) and 4 push-forward probes (a run of four, a self message, two group members over several, a created participant). No render hash outside the new rows moved, and `dist/*.d.ts` is unchanged. Follow-on: #379 (a `&` tile after a group: the group gives no footprint for a standalone note child, `otherChild`, and the diagram ends above the group frame, probably the unmodelled ink term of `PlayingSpace#getPreferredHeight`). Brief: `plans/teoz-over-several-push/`.
@@ -242,7 +248,7 @@ Under `scale`, `SvgGraphics#format` multiplies every emitted number by the docum
 Follow-ons:
 - **#196 (`queue:ready`)**: `package X <<Group>>`/`<<Partition>>` draws the folder tab, because `class-container.ts#USYMBOL_REGISTRY_TO_KEYWORD` maps neither name; upstream draws `USymbolFrame#asBig` (`CommandPackage.java:179-183`, `USymbols.java:81,87`). 84 diffs at every scale.
 - **#197 (`queue:ready`)**: `skinparam packageFontSize` sizes and draws a USymbol group's title. Upstream's title style is `{…, <usymbol>, composite, title}` with no `package_` (`ClusterHeader.java:152-160`). 101 diffs at every scale.
-- **#198 (`queue:ready`)**: the class ELK path ignores `scale` entirely; only svek resolves and applies the factor (`layout.ts:487-490`).
+- ~~**#198**: the class ELK path ignores `scale` entirely.~~ **Struck by class-scale-export (2026-12-23):** svek and ELK both export through core `exportTo`.
 
 ## usecase-title-style (uts) — DONE 2026-11-16 (one commit on `feature/parity-queue`, #148; per-task history on the local tag `usecase-title-style/pre-squash`)
 
@@ -568,7 +574,7 @@ Dark mode, monochrome and reverse colour, malformed `<style>`, and the `FontSize
 2. **Activity builder capture** — *partly struck by aar T6a (2026-11-06): the if, while and repeat diamonds now read the builder captured at their opener (`activity-theme-at.ts`); repeat-inline and `backward:` boxes remain.* Only plain `:label;` boxes take the builder current at their command (`activity-box-builder-at.ts`); `InstructionIf.java:104`, `InstructionRepeat.java:105`, `InstructionWhile`, repeat-inline and `backward:` also capture it.
 3. **Activity shadows not ported** — diamond, fork bar, spot (`FtileDiamond.java:89`, `FtileCircleSpot`); swimlane extents ignore shadows (`swimlane-context.ts#itemsExtentOf`).
 4. **Rounded Opale** — tip notes and the class link-box are not wired.
-5. **Mapper gaps** — `backgroundGradient` and `diagramBorderColor` are not mapped by monochrome/reverse in activity, sequence, state or class (`SvgGraphics.java:178-181`).
+5. **Mapper gaps** — `backgroundGradient` is not mapped by monochrome/reverse in activity, sequence, state or class (`SvgGraphics.java:178-181`). ~~`diagramBorderColor`~~: struck by class-scale-export (2026-12-23), mapped in `diagram-border.ts#diagramBorderOf`.
 6. **Stale `known-*` routing/refusal baseline rows** — a fixed row stays `known-misroute`/`known-gap` silently (found on `gigefo-15`, stale since ubt).
 
 ## diagram-style-scope (dss) — DONE 2026-11-03 (branch `feat/diagram-style-scope` off `4f653cac9`, one commit per batch after the squash, unsigned, not pushed; lands via PR after the user's `git rebase --force-rebase -S 4f653cac9`; working history on the local tag `dss/pre-squash`)
@@ -586,7 +592,7 @@ Needs a ruling only the user can sign:
 5. **A gradient `LineColor` reaching `partition`** — the jar throws `UnsupportedOperationException` at `HColor.java:126`, from `FtileGroup.java:102`; we draw. Check the latest release jar under the error-page ruling.
 6. **`:a| <<foo>>`** — jar error, ours draws: same check.
 7. ~~**`skinparam Partition*` vs `rectangle*` last-wins**~~ — **struck by partition-skinparam-order (pso, #138, 2026-11-13, `partition-skinparam-order/pre-squash`):** a frame's fill, line and title colour read off its merged positional style through the new `graph.activity.compositeStyleOf` (`FtileGroup.java:99-102`); 48 `__frameorder-` rows at 0. Was: needs D3 opened or a `Theme` field.
-8. **Stale `withDiagramBorderRect` comment on `RenderFragment`** (`dispatcher-types.ts`) — T3f split the helper to `diagramBorderRect`; the frozen d.ts holds the comment, so correcting it is a public d.ts change.
+8. **Stale published comments on the border and the scale** — the frozen d.ts holds them, so correcting them is a public d.ts change; `//` notes beside them say what is true (class-scale-export, 2026-12-23). In `dispatcher-types.ts`, `RenderFragment`: `diagramBorderColor` names `withDiagramBorderRect` (now `diagram-border.ts#diagramBorderRect`); `diagramBorderThickness` and `diagramBorderRoundCorner` say "Sequence" and cite `TextBlockExporter.java:221-223` (`:326-343`, five engines); the engine lists of `scaleSpec` and `numbersDeferred` omit class and state. In `theme-graph-colors-b.ts`, `diagramBorderColor` says thickness and corner are not modelled.
 
 Layout and parser, not colour reads:
 9. ~~**A floating note after `end split`**~~ — **struck by aar (2026-11-06, `activity-authored-rows/pre-squash`, #121):** T2b hands the note to the last branch (`InstructionSplit.java:155-158`, `InstructionList.java:190-196`); all 10 `activity__loops-*` rows and the `splitnote-*` rows at 0. Was: `InstructionSplit.java:155-158` hands it to the last branch's last instruction; `activity__loops-*` 311, `split` + note alone 87. Ours not traced.
@@ -882,7 +888,7 @@ unknown-bucket twins of sequence rows (nuzise, baketu, tumuke).
   per-engine ratchet harnesses other than sequence pass no `filename`.
 - **klimt gaps the moves worked around.** `ULine.rotate`/`UPolygon.rotate`
   (arrowhead rotation stays baked in `sequence-arrowhead.ts`); `UAntiAliasing`
-  (the delay line omits `apply(OFF)`); `scaleK` remnants in
+  (the delay line omits `apply(OFF)`); sequence's `scaleK` remnants (class has none since #344) in
   `sequence-shadow.ts` and the layout's participant sizing (identity at the
   page's scale 1); stale `scale-geo.ts` comments.
 - **Spot glyph data** (`core/spot-glyph-data.ts`) is lossy at the third decimal

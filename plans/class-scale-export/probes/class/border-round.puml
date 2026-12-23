@@ -1,0 +1,7 @@
+@startuml
+scale 1.5
+skinparam diagramBorderColor red
+skinparam diagramBorderRoundCorner 12
+title T
+class A
+@enduml

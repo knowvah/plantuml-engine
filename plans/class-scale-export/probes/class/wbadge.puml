@@ -1,0 +1,7 @@
+@startuml
+scale 1.3
+class A << (S,#FF7700) S1 >>
+interface I<T>
+enum E
+abstract G
+@enduml

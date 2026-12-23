@@ -21,7 +21,6 @@
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import type { NamespaceGeo } from './layout.js';
 import { text } from '../../core/svg.js';
 import type { DisplayPositioned } from '../../core/annotations/index.js';
@@ -272,9 +271,7 @@ export interface EmptyPackageLeafExtras {
 interface EmptyPackageLeafDraw {
   readonly geo: NamespaceGeo;
   readonly tab: Pick<EmptyPackageLeafDim, 'stereo' | 'rect'>;
-  /** At the document's scale. */
   readonly looks: GroupLooks;
-  readonly k: number;
   readonly measurer: StringMeasurer | undefined;
 }
 
@@ -298,8 +295,8 @@ function drawStereo({ tab: { stereo }, looks }: EmptyPackageLeafDraw, x0: number
 
 /** The leaf title (`desc`), single- or multi-line, in the block whose left is `x` and whose top is `top`. */
 function drawTitle(draw: EmptyPackageLeafDraw, x: number, top: number): string {
-  const { geo, looks, k, measurer } = draw;
-  const blockWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * k;
+  const { geo, looks, measurer } = draw;
+  const blockWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2);
   return renderNamespaceTitleAuto(
     // unwind2-S11: `ClusterDecoration#drawU(ug, back, ...)` draws the title
     // over the leaf's back (`EntityImageEmptyPackage#drawU`) -- a sprite's
@@ -308,7 +305,7 @@ function drawTitle(draw: EmptyPackageLeafDraw, x: number, top: number): string {
       label: geo.label,
       title: looks.title,
       measurer,
-      blockTopY: top + TITLE_LOCAL_TOP_OFFSET * k,
+      blockTopY: top + TITLE_LOCAL_TOP_OFFSET,
       back: looks.back,
     },
     { x, y: top + geo.baselineOffset, textLength: geo.label.length > 0 ? blockWidth : undefined },
@@ -321,17 +318,17 @@ function drawTitle(draw: EmptyPackageLeafDraw, x: number, top: number): string {
  * stereo at `(4 + (width - dimStereo.w) / 2, 2 + getHTitle(dimTitle))`.
  */
 function renderFolderLeaf(draw: EmptyPackageLeafDraw): string {
-  const { geo, looks, k } = draw;
+  const { geo, looks } = draw;
   // cdd6-T3d (fokudi-24-limo685): `style.getStroke(colors)`'s LineStyle
   // dash (EntityImageEmptyPackage.java:108) reaches the tab too.
   const { outline, hline } = renderFolderTabShape(geo, {
     ...groupOutlinePaint(looks),
     roundCorner: looks.roundCorner,
-    marginX3: MARGIN_TITLE_X3 * k,
+    marginX3: MARGIN_TITLE_X3,
   });
-  const titleX = geo.x + TITLE_X_OFFSET * k;
+  const titleX = geo.x + TITLE_X_OFFSET;
   const sw = draw.tab.stereo?.width ?? 0;
-  const stereo = drawStereo(draw, titleX + (geo.width - sw) / 2, geo.y + TITLE_LOCAL_TOP_OFFSET * k + geo.htitle);
+  const stereo = drawStereo(draw, titleX + (geo.width - sw) / 2, geo.y + TITLE_LOCAL_TOP_OFFSET + geo.htitle);
   return outline + hline + drawTitle(draw, titleX, geo.y) + stereo;
 }
 
@@ -342,14 +339,10 @@ function renderFolderLeaf(draw: EmptyPackageLeafDraw): string {
  * `DCN WAN`: title x = box x + 10).
  */
 function renderRectLeaf(draw: EmptyPackageLeafDraw): string {
-  const { geo, looks, k } = draw;
+  const { geo, looks } = draw;
   const { stereo } = draw.tab;
-  const drawnStereo = drawStereo(
-    draw,
-    geo.x + (geo.width - (stereo?.width ?? 0)) / 2,
-    geo.y + TITLE_LOCAL_TOP_OFFSET * k,
-  );
-  const blockWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2) * k;
+  const drawnStereo = drawStereo(draw, geo.x + (geo.width - (stereo?.width ?? 0)) / 2, geo.y + TITLE_LOCAL_TOP_OFFSET);
+  const blockWidth = geo.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2);
   const titleX = alignedX(geo.x, geo.width, blockWidth, PACKAGE_TITLE_ALIGNMENT);
   const title = geo.label.length === 0 ? '' : drawTitle(draw, titleX, geo.y + (stereo?.height ?? 0));
   return renderGroupRect(geo, looks) + drawnStereo + title;
@@ -359,12 +352,12 @@ function renderRectLeaf(draw: EmptyPackageLeafDraw): string {
  *  `packageStyle().toUSymbol()` (`ClusterDecoration.java:66-71`). */
 export function renderEmptyPackageIcon(
   geo: NamespaceGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   measurer?: StringMeasurer,
   extras: EmptyPackageLeafExtras = {},
 ): string {
   const tab = extras.tab ?? {};
   const looks = drawnEmptyPackageLooks(tab.looks, { colors: geo, tags: extras.tags ?? [] }, theme);
-  const draw: EmptyPackageLeafDraw = { geo, tab, looks, k: theme.scaleK, measurer };
+  const draw: EmptyPackageLeafDraw = { geo, tab, looks, measurer };
   return tab.rect === true ? renderRectLeaf(draw) : renderFolderLeaf(draw);
 }

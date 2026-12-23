@@ -17,7 +17,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageNote.java:108
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTips.java:190-202
  */
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { resolveElementLineThickness, resolveElementShadowing } from '../../core/theme-element-resolve.js';
@@ -26,7 +26,7 @@ import { classShadowFilterUrl } from './class-shadow.js';
 /** `plantuml.skin:322-326` `note { LineThickness 0.5 }`. */
 export const NOTE_STROKE_WIDTH = 0.5;
 
-/** The note's resolved `LineColor` and SCALED `LineThickness`. */
+/** The note's resolved `LineColor` and `LineThickness`. */
 export interface NoteStroke {
   readonly stroke: Paint;
   readonly strokeWidth: number;
@@ -35,7 +35,7 @@ export interface NoteStroke {
   readonly filter?: string;
 }
 
-function noteBorder(theme: ScaledTheme): Paint {
+function noteBorder(theme: Theme): Paint {
   const bucket = theme.colors.elements?.['note']?.border;
   // A bucket value is a raw `parseColor` result: a colour NAME still needs
   // HColorSet resolution (same as `renderer-note.ts#resolveNoteBackground`).
@@ -43,13 +43,13 @@ function noteBorder(theme: ScaledTheme): Paint {
   return theme.colors.graph.noteCascadeBorder ?? theme.colors.border;
 }
 
-export function resolveNoteStroke(theme: ScaledTheme): NoteStroke {
+export function resolveNoteStroke(theme: Theme): NoteStroke {
   const thickness =
     resolveElementLineThickness(theme, 'note') ?? theme.colors.graph.noteCascadeLineThickness ?? NOTE_STROKE_WIDTH;
   const shadowed = resolveElementShadowing(theme, 'note') > 0;
   return {
     stroke: noteBorder(theme),
-    strokeWidth: thickness * theme.scaleK,
+    strokeWidth: thickness,
     ...(shadowed ? { filter: classShadowFilterUrl() } : {}),
   };
 }
@@ -60,7 +60,7 @@ export function resolveNoteStroke(theme: ScaledTheme): NoteStroke {
  * `skinparam noteFontColor` lands there too, `FromSkinparamToStyle.java:153`'s family), then the flat
  * `{root,element,classDiagram,note}` cascade, then black. A creole `<color>` run keeps its own colour above all.
  */
-export function resolveNoteFontColor(theme: ScaledTheme): string {
+export function resolveNoteFontColor(theme: Theme): string {
   const bucket = theme.colors.elements?.['note']?.font;
   if (typeof bucket === 'string') return resolveColorToSvgHex(bucket);
   return theme.colors.graph.noteCascadeFontColor ?? NOTE_DEFAULT_FONT_COLOR;

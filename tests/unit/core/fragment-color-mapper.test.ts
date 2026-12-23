@@ -61,14 +61,17 @@ describe('applyMonochromeToFragment', () => {
     );
   });
 
-  it('rewrites a stop-color: declaration with a following space', () => {
-    const svg = '<stop stop-color: #ADD1B2 />';
-    expect(applyMonochromeToFragment(svg, 'true')).toBe('<stop stop-color: #C2C2C2 />');
+  it('rewrites a gradient stop, as an attribute and as a declaration with a space after the colon', () => {
+    const svg = '<stop stop-color="#ADD1B2"/><stop style="stop-color: #ADD1B2;"/>';
+    expect(applyMonochromeToFragment(svg, 'true')).toBe(
+      '<stop stop-color="#C2C2C2"/><stop style="stop-color: #C2C2C2;"/>',
+    );
   });
 
-  it('rewrites a CSS-style "stroke: #RRGGBB" with a space after the colon', () => {
-    const svg = 'path:hover { stroke: #ADD1B2 !important;}';
-    expect(applyMonochromeToFragment(svg, 'true')).toBe('path:hover { stroke: #C2C2C2 !important;}');
+  // A shape's driver maps its paint (`DriverRectangleSvg.java:90-104`); no driver maps a text or a tooltip.
+  it('leaves a text and a tooltip that read like a colour', () => {
+    const svg = '<a title="fill:#ADD1B2 fill="><text x="1">fill="#ADD1B2" stroke:#ADD1B2</text></a>';
+    expect(applyMonochromeToFragment(svg, 'true')).toBe(svg);
   });
 
   it('does not touch a "fill: none" or unrelated hex-free markup', () => {

@@ -1,0 +1,7 @@
+@startuml
+!option handwritten true
+skinparam diagramBorderColor red
+component A
+component B
+A --> B
+@enduml

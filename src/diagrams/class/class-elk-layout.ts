@@ -25,7 +25,7 @@ import { shiftClassifierGeo } from './class-layout-shift.js';
 import { ClassLeafImages } from './class-leaf-image.js';
 import { iconSizeOf } from './class-visibility-icon.js';
 import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
-import { drawnPage, preMeasureClassifiers } from './layout.js';
+import { drawnPage, preMeasureClassifiers, scaleField } from './layout.js';
 
 /**
  * The leaf draw of the maker's `LimitFinder` pass (`TextBlockUtils.getMinMax(new MyElkDrawing(...), stringBounder,
@@ -69,6 +69,7 @@ export function layoutClassElk(
   return {
     ...documentDimsFields({ width: raw.getWidth(), height: raw.getHeight() }, margin),
     ...documentMarginField(margin),
+    ...scaleField(ast),
     leaves: [],
     namespaces: [],
     elk: { adapter, result, leafGeos: adapter.leafGeos() },

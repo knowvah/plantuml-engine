@@ -62,7 +62,6 @@ import type { Visibility } from './ast.js';
 import { memberIconColors, type MemberIconStyles } from './class-member-icon-style.js';
 import type { UrlInfo } from './class-url.js';
 import type { Theme } from '../../core/theme.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import { linkWrap, attrs, resolvePaint } from '../../core/svg.js';
 import type { Paint } from '../../core/paint.js';
 import { STROKE_WIDTH, drawIconShape, type IconShapeCtx } from './class-visibility-icon-shapes.js';
@@ -93,12 +92,9 @@ export function iconSizeOf(theme?: Theme): number {
 }
 
 /** `VisibilityModifier#getUBlock`'s `calculateDimension` height (RAW size + 1,
- *  skin/VisibilityModifier.java:100-102) -- cdd-B8FU: scaled by `k`, since
- *  `classAttributeIconSize` (a layout dimension) and the flat `+1` are both
- *  render-time numerals jar's `format()` would scale, unlike `theme.fontSize`
- *  which `scaleClassTheme` already scales. */
-function iconBlockHeight(theme: ScaledTheme | undefined, k: number): number {
-  return ((theme?.classAttributeIconSize ?? VISIBILITY_ICON_SIZE) + 1) * k;
+ *  skin/VisibilityModifier.java:100-102). */
+function iconBlockHeight(theme: Theme | undefined): number {
+  return memberIconBlockHeight(theme?.classAttributeIconSize);
 }
 
 /**
@@ -107,11 +103,9 @@ function iconBlockHeight(theme: ScaledTheme | undefined, k: number): number {
  * fontSize` regime (see module doc comment): `2 + (fontSize -
  * ICON_BLOCK_HEIGHT) / 2`, evaluated at the corpus's only sampled
  * `fontSize` (14) and left as a function of `rowHeight` for other sizes.
- * cdd-B8FU: the flat `2` is a render-time numeral, scaled by `k`; `blockHeight`
- * (from {@link iconBlockHeight}) is already scaled, matching `rowHeight`.
  */
-function centeringDelta(rowHeight: number, blockHeight: number, k: number): number {
-  return 2 * k + (rowHeight - blockHeight) / 2;
+function centeringDelta(rowHeight: number, blockHeight: number): number {
+  return 2 + (rowHeight - blockHeight) / 2;
 }
 
 /** Default (unthemed) `visibilityIcon { ... }` colors, `plantuml.skin`. */
@@ -242,7 +236,7 @@ export function renderVisibilityIcon(
   originX: number,
   originY: number,
   url?: UrlInfo,
-  theme?: ScaledTheme,
+  theme?: Theme,
 ): string {
   return renderVisibilityIconAt(icon, isField, { x: originX, y: originY }, { url, theme });
   // #lizard forgives -- pre-existing 6-param signature (icon/isField/
@@ -265,11 +259,11 @@ export function renderMemberVisibilityIcon(
 }
 
 /** The ambient drawing context a {@link renderVisibilityIconAt} caller
- *  supplies: the row's url, the (scaled) theme, and the ug's current stroke
- *  thickness (UNSCALED; default {@link STROKE_WIDTH}, a member row's). */
+ *  supplies: the row's url, the theme, and the ug's current stroke
+ *  thickness (default {@link STROKE_WIDTH}, a member row's). */
 export interface VisibilityIconAmbient {
   readonly url?: UrlInfo | undefined;
-  readonly theme?: ScaledTheme | undefined;
+  readonly theme?: Theme | undefined;
   readonly strokeWidth?: number;
   /** A member row's icon, whose colours are the style engine's (`MethodsOrFieldsArea.java:360-366`). */
   readonly member?: boolean;
@@ -298,12 +292,6 @@ function iconPaints(
   const filled = isFilled(icon, isField);
   const fill = filled ? (backgroundPaint.value ?? '') : 'none';
   const paintDefs = linePaint.def + (filled ? backgroundPaint.def : '');
-  // cdd-B8FU: `classAttributeIconSize` is a LAYOUT dimension (not a font
-  // metric `scaleClassTheme` touches), so `iconSizeOf`'s return stays
-  // unscaled regardless of whether `theme` is a `ScaledTheme` -- scaled
-  // here, at the one render-time site that turns it into local shape
-  // geometry (mirrors `class-badge.ts#BADGE_RADIUS`'s identical gap, T29
-  // round 2).
   return { line, fill, paintDefs };
 }
 
@@ -321,12 +309,10 @@ function iconShapeCtx(
   // (`svg.ts#extractGradientDefs` lifts it into the document `<defs>`).
   // The `draw*` helpers below keep their plain-string signatures.
   const { line, fill, paintDefs } = iconPaints(icon, isField, ambient);
-  const k = theme?.scaleK ?? 1;
   const ctx: IconShapeCtx = {
     fill,
     stroke: line,
-    size: iconSizeOf(theme) * k,
-    k,
+    size: iconSizeOf(theme),
     strokeWidth: ambient.strokeWidth ?? STROKE_WIDTH,
   };
   return { ctx, paintDefs };
@@ -382,27 +368,19 @@ export function renderVisibilityIconAt(
  * @see ~/git/plantuml/.../skin/VisibilityModifier.java:94-116
  * @see ~/git/plantuml/.../cucadiagram/MethodsOrFieldsArea.java:341-368
  */
-export function renderVisibilityUrlBackground(
-  originX: number,
-  originY: number,
-  fill: Paint,
-  url: UrlInfo,
-  k = 1,
-): string {
+export function renderVisibilityUrlBackground(originX: number, originY: number, fill: Paint, url: UrlInfo): string {
   // T7b: routed through `attrs()` (was a raw template literal). Rule 4
   // (`core/svg.ts#strokeDecorationOf`) drops `stroke-width` when
   // `stroke="none"` -- matches upstream's own `if (!"none".equals(stroke))`
   // guard, so the combined `style=` carries `stroke:none;` alone, not the
   // pre-T7b literal's redundant `stroke-width="1"`.
   // CDD T18: `fill` is `classifierFill`'s widened `Paint` return.
-  // cdd-B8FU: `VISIBILITY_ICON_SIZE` is a render-time literal -- scaled by
-  // `k` (defaults to 1 so every pre-existing caller/test is unaffected).
   const resolved = resolvePaint(fill);
   const shape = `${resolved.def}<rect${attrs([
     ['x', originX],
     ['y', originY],
-    ['width', VISIBILITY_ICON_SIZE * 2 * k],
-    ['height', VISIBILITY_ICON_SIZE * k],
+    ['width', VISIBILITY_ICON_SIZE * 2],
+    ['height', VISIBILITY_ICON_SIZE],
     ['fill', resolved.value],
     ['style', 'stroke:none;'],
   ])}/>`;
@@ -420,14 +398,13 @@ export function renderVisibilityUrlBackground(
  * (matches `renderer.ts`'s pre-existing `iconBaselineLift` doc comment,
  * which this function replaces).
  */
-export function visibilityIconOriginY(rowBaselineY: number, rowHeight: number, theme?: ScaledTheme): number {
+export function visibilityIconOriginY(rowBaselineY: number, rowHeight: number, theme?: Theme): number {
   const descent = rowHeight / 4.5;
   const ascent = rowHeight - descent;
-  const k = theme?.scaleK ?? 1;
   // The centring follows `classAttributeIconSize` because upstream's block IS
   // `size + 1` (skin/VisibilityModifier.java:100-102) and the placement
   // strategy centres against that block, not against a fixed 11.
-  return rowBaselineY - ascent + centeringDelta(rowHeight, iconBlockHeight(theme, k), k);
+  return rowBaselineY - ascent + centeringDelta(rowHeight, iconBlockHeight(theme));
 }
 
 /** `MethodsOrFieldsArea#getUBlock(null, ...)`, a member with no modifier: `new XDimension2D(1, 1)` (java:345-347). */
@@ -460,19 +437,13 @@ export function visibilityMemberStep(
  * (`PlacementStrategyVisibility.java:62-67`) -- `y` is the member block's
  * own TOP, `height1` the icon block (`classAttributeIconSize + 1`,
  * `VisibilityModifier.java:100-102`), `height2` the member's whole
- * TextBlock height. The flat `2` is a render-time numeral, scaled by `k`
- * (cdd-B8FU precedent, {@link centeringDelta}).
+ * TextBlock height.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/geom/PlacementStrategyVisibility.java:56-69
  */
-export function visibilityIconOriginYFromTop(
-  blockTopY: number,
-  memberBlockHeight: number,
-  theme?: ScaledTheme,
-): number {
-  const k = theme?.scaleK ?? 1;
-  const height1 = iconBlockHeight(theme, k);
+export function visibilityIconOriginYFromTop(blockTopY: number, memberBlockHeight: number, theme?: Theme): number {
+  const height1 = iconBlockHeight(theme);
   const maxHeight12 = Math.max(height1, memberBlockHeight);
-  return 2 * k + blockTopY + (maxHeight12 - height1) / 2;
+  return 2 + blockTopY + (maxHeight12 - height1) / 2;
 }
 
 /** cdd3-T22: {@link visibilityIconOriginYFromTop} for a row that carries its
@@ -482,7 +453,7 @@ export function visibilityIconOriginYFromTop(
 export function rowIconTopOriginY(
   baselineY: number,
   row: { readonly visibilityBlockTopDy?: number; readonly visibilityBlockHeight?: number },
-  theme?: ScaledTheme,
+  theme?: Theme,
 ): number | undefined {
   if (row.visibilityBlockTopDy === undefined || row.visibilityBlockHeight === undefined) return undefined;
   return visibilityIconOriginYFromTop(baselineY + row.visibilityBlockTopDy, row.visibilityBlockHeight, theme);

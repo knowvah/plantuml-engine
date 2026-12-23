@@ -19,21 +19,19 @@
  *     `Display.create(visibleStereotypes).create(fontConfiguration,
  *     getTitleHorizontalAlignment(), skinParam)`.
  *
- * The block is built ONCE at layout time as a plain SVG string with its own
- * top-left at (0, 0) -- this engine's "measure once, at layout time"
- * convention (`NamespaceGeo.wtitle`) -- and placed by each draw site:
+ * The block is measured ONCE, at layout time, with its own top-left at
+ * (0, 0) -- this engine's "measure once, at layout time" convention
+ * (`NamespaceGeo.wtitle`) -- and drawn as a plain SVG string by each draw site:
  * `USymbolFolder#asBig` (`class-namespace-shape.ts`), `USymbolRectangle
  * #asBig` (`packageStyle rect`), and every other `USymbol#asBig` through
  * {@link clusterHeaderStereoTextBlock} (`undefined` -> `TextBlockUtils.empty(0,
- * 0)`, `ClusterHeader.java:189`). Under `scale`, each draw site places the
- * block in layout units and formats its deferred twin once at the factor
- * ({@link placedClusterHeaderBody}, ugs T1c).
+ * 0)`, `ClusterHeader.java:185-196`).
  *
  * A `<<$sprite>>` stereotype (`stereotype.getSprite(skinParam)`,
  * `ClusterHeader.java:199-201`) replaces the label block (cdd5-T5c,
- * {@link buildStereoSprite}); an SVG sprite there is not drawn (the block is a
- * pre-built string, and the SVG sprite path draws through a klimt
- * `UGraphic`) -- it degrades to the label block.
+ * {@link buildStereoSprite}); an SVG sprite there is not drawn (the block
+ * draws a string, and the SVG sprite path draws through a klimt `UGraphic`) --
+ * it degrades to the label block.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/DecorateEntityImage.java
@@ -51,7 +49,6 @@ import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
 import { getTextX } from '../../core/annotations/index.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 import { shiftFragmentBody } from '../../core/annotations/coord-shift.js';
-import { scaleActivityBody } from '../../core/TextBlockExporter.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { VerticalAlignment } from '../../core/klimt/geom/VerticalAlignment.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -71,7 +68,7 @@ import {
   spriteToPngDataUri,
   spriteColor4096ToPngDataUri,
 } from '../../core/klimt/sprite/sprite-raster.js';
-import { escapeComment, withDeferredFormat } from '../../core/svg-format.js';
+import { escapeComment } from '../../core/svg-format.js';
 import { coreVisibleLabels, wrapGuillemet } from './class-stereotype.js';
 import type { Paint } from '../../core/paint.js';
 import { namespaceLooks } from './class-group-looks.js';
@@ -86,11 +83,9 @@ import { fontAttrs } from './class-paint.js';
 export interface ClusterHeaderStereo {
   readonly width: number;
   readonly height: number;
-  readonly body: string;
-  /** ugs T1c (D2): {@link body} drawn with its numbers deferred (`svg-format.ts#withDeferredFormat`), for a draw at a
-   *  document scale other than 1: upstream formats the header once, after the multiply (`SvgGraphics.java:467-474`),
-   *  and rescaling the 3-dp {@link body} double-rounds. Set by {@link buildDrawnClusterHeaderStereo}. */
-  readonly deferredBody?: string;
+  /** The block's markup, drawn in the document's own number format (`svg-format.ts#withDeferredFormat`): the jar
+   *  formats each number once, after the export's scale (`SvgGraphics.java:540-542`). */
+  readonly draw: () => string;
 }
 
 /**
@@ -149,7 +144,7 @@ function buildStereoSprite(
         ? spriteColor4096ToPngDataUri(color4096, deco.spriteScale)
         : undefined;
   if (png === undefined) return undefined;
-  return { width: png.width, height: png.height, body: image(0, 0, png.width, png.height, png.dataUri) };
+  return { width: png.width, height: png.height, draw: () => image(0, 0, png.width, png.height, png.dataUri) };
 }
 
 /**
@@ -175,19 +170,22 @@ function buildStereoText(ns: Namespace, ast: ClassDiagramAST, theme: Theme, meas
   // ink draws no text but keeps the block's size (`DriverTextSvg.java:92-94`).
   const fill = looks.stereo.color;
   const height = lines.reduce((sum, line) => sum + line.height, 0);
-  if (fill === null || isNoPaint(fill)) return { width, height, body: '' };
-  let y = 0;
-  let body = '';
-  for (const line of lines) {
-    y += line.height;
-    const baseline = y - measurer.getDescent(font, line.content);
-    body += text(alignedX(0, width, line.width, looks.title.alignment), baseline, line.content, {
-      ...fontAttrs(font),
-      fill,
-      textLength: line.width,
-    });
-  }
-  return { width, height, body };
+  if (fill === null || isNoPaint(fill)) return { width, height, draw: () => '' };
+  const draw = (): string => {
+    let y = 0;
+    let body = '';
+    for (const line of lines) {
+      y += line.height;
+      const baseline = y - measurer.getDescent(font, line.content);
+      body += text(alignedX(0, width, line.width, looks.title.alignment), baseline, line.content, {
+        ...fontAttrs(font),
+        fill,
+        textLength: line.width,
+      });
+    }
+    return body;
+  };
+  return { width, height, draw };
 }
 
 /** The group's own legend, core's block (`EntityImageLegend.create`) drawn at the origin. */
@@ -200,8 +198,11 @@ function buildLegendBlock(ns: Namespace, measurer: StringMeasurer): ClusterHeade
   const dim = block.calculateDimension(new MeasurerStringBounder(measurer));
   const { width, height } = { width: dim.getWidth(), height: dim.getHeight() };
   const uid = `${ns.entity.getUid()}-legend`;
-  const { body, extraDefs = '' } = renderDrawableToFragment(block, { uid, width, height, measurer });
-  return { width, height, body: extraDefs + body };
+  const draw = (): string => {
+    const { body, extraDefs = '' } = renderDrawableToFragment(block, { uid, width, height, measurer });
+    return extraDefs + body;
+  };
+  return { width, height, draw };
 }
 
 /**
@@ -221,44 +222,23 @@ export function buildClusterHeaderStereo(
   const stereo = buildStereoText(ns, ast, theme, measurer);
   const legend = buildLegendBlock(ns, measurer);
   if (legend === undefined) return stereo;
-  const text2 = stereo ?? { width: 0, height: 0, body: '' };
+  const text2 = stereo ?? { width: 0, height: 0, draw: () => '' };
   const width = Math.max(legend.width, text2.width);
   const height = legend.height + text2.height;
   const top = ns.legend!.verticalAlignment === VerticalAlignment.TOP;
   const halign = ns.legend!.horizontalAlignment ?? HorizontalAlignment.CENTER;
   const xText = getTextX(text2, { width, height }, halign);
-  const legendBody = shiftFragmentBody(legend.body, (width - legend.width) / 2, top ? text2.height : 0);
-  const stereoBody = shiftFragmentBody(text2.body, xText, top ? 0 : legend.height);
-  return { width, height, body: top ? stereoBody + legendBody : legendBody + stereoBody };
+  const draw = (): string => {
+    const legendBody = shiftFragmentBody(legend.draw(), (width - legend.width) / 2, top ? text2.height : 0);
+    const stereoBody = shiftFragmentBody(text2.draw(), xText, top ? 0 : legend.height);
+    return top ? stereoBody + legendBody : legendBody + stereoBody;
+  };
+  return { width, height, draw };
 }
 
-/**
- * {@link buildClusterHeaderStereo} for the header a cluster DRAWS: it also carries the body drawn deferred
- * ({@link ClusterHeaderStereo.deferredBody}), since the class scale factor is resolved only after layout
- * (`layout.ts#layoutClass`, `UgDiagram.java:138`). Built for every header, scaled or not: a page AST need not carry
- * the `scale` directive, and the unscaled draw never reads it.
- */
-export function buildDrawnClusterHeaderStereo(
-  ns: Namespace,
-  ast: ClassDiagramAST,
-  theme: Theme,
-  measurer: StringMeasurer,
-): ClusterHeaderStereo | undefined {
-  const header = buildClusterHeaderStereo(ns, ast, theme, measurer);
-  if (header === undefined) return undefined;
-  const deferred = withDeferredFormat(true, () => buildClusterHeaderStereo(ns, ast, theme, measurer));
-  return deferred === undefined ? header : { ...header, deferredBody: deferred.body };
-}
-
-/**
- * The header body placed at `(dx, dy)` in layout units and drawn at document scale `k`: upstream draws the header
- * `TextBlock` through the cluster's scaled `UGraphic` (`ClusterHeader.java:173-220`), so each number is
- * `format((d + v) * k)` (`SvgGraphics.java:467-474`). The shift keeps full precision (`coord-shift.ts`) and
- * `scaleActivityBody` is the single format step. At `k === 1` this is the plain shift of the formatted body.
- */
-export function placedClusterHeaderBody(header: ClusterHeaderStereo, dx: number, dy: number, k: number): string {
-  if (k === 1 || header.deferredBody === undefined) return shiftFragmentBody(header.body, dx * k, dy * k);
-  return scaleActivityBody(shiftFragmentBody(header.deferredBody, dx, dy), k);
+/** The header's markup placed at `(dx, dy)`. */
+export function placedClusterHeaderBody(header: ClusterHeaderStereo, dx: number, dy: number): string {
+  return shiftFragmentBody(header.draw(), dx, dy);
 }
 
 /** Comment token the klimt draw leaves where the header belongs. */
@@ -272,12 +252,9 @@ const MARKER_COMMENT = '<!--' + escapeComment(MARKER) + '-->';
  * dimensions so every `asBig` positions title and stereo exactly as
  * upstream, and at draw time records its translate and leaves a comment
  * marker in draw order; {@link spliceClusterHeaderStereo} then replaces the
- * marker with the pre-built string body at that translate.
+ * marker with the header's markup at that translate.
  */
-export function clusterHeaderStereoTextBlock(
-  header: ClusterHeaderStereo | undefined,
-  k = 1,
-): {
+export function clusterHeaderStereoTextBlock(header: ClusterHeaderStereo | undefined): {
   block: TextBlock;
   splice(svg: string): string;
 } {
@@ -296,7 +273,7 @@ export function clusterHeaderStereoTextBlock(
   };
   return {
     block,
-    // ugs T1b/T1c: a draw at `SvgOption.scale` k records its translate in layout units (`SvgGraphics.java:467-474`).
-    splice: (svg) => svg.replace(MARKER_COMMENT, placedClusterHeaderBody(header, dx, dy, k)),
+    // A replacement function: `$$` or `$&` in a stereotype is text, not a pattern.
+    splice: (svg) => svg.replace(MARKER_COMMENT, () => placedClusterHeaderBody(header, dx, dy)),
   };
 }

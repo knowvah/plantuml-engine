@@ -1,0 +1,4 @@
+@startuml
+skinparam pathHoverColor red-blue
+class A
+@enduml

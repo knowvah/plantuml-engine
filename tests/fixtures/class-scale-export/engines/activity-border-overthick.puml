@@ -1,0 +1,7 @@
+@startuml
+skinparam diagramBorderThickness 1000
+title T
+start
+:one;
+stop
+@enduml

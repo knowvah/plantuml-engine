@@ -1,0 +1,9 @@
+@startuml
+scale 1.5
+title T
+class A {
++[[http://x.y{tip}]] one
+-two [[http://x.y]]
+#three()
+}
+@enduml

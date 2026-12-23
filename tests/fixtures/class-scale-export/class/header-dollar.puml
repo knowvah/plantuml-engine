@@ -1,0 +1,6 @@
+@startuml
+allow_mixing
+node P <<a$$b $& $` $'>> {
+class A
+}
+@enduml

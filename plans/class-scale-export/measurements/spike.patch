@@ -1,0 +1,507 @@
+--- a/src/core/TextBlockExporter.ts
++++ b/src/core/TextBlockExporter.ts
+@@ -43,7 +43,7 @@
+   CUCA_DOCUMENT_MARGIN_BOTTOM,
+   CUCA_DOCUMENT_MARGIN_LEFT,
+ } from './atmp/CucaDiagram.js';
+-import { shiftFragmentBody } from './annotations/coord-shift.js';
++import { inTags, shiftFragmentBody } from './annotations/coord-shift.js';
+ import { backcolorMarkup } from './assemble-svg-backcolor.js';
+ import { spliceIntoContentGroup } from './assemble-svg-splice.js';
+ import type { RenderFragment } from './dispatcher.js';
+@@ -229,7 +229,7 @@
+  *  `SvgGraphics#format` (`SvgGraphics.java:468-475`). */
+ export function formatScaledFragmentBody(body: string, factor: number): string {
+   return mapOutsideInlineDefs(body, (segment) =>
+-    segment.replace(SCALABLE_ATTR_RE, (_match, name: string, value: string) => scaleFragmentAttr(name, value, factor)),
++    inTags(segment, (tag) => tag.replace(SCALABLE_ATTR_RE, (_match, name: string, value: string) => scaleFragmentAttr(name, value, factor))),
+   );
+ }
+ 
+@@ -272,8 +272,10 @@
+  *  (`RenderFragment.numbersDeferred`), so this runs at factor 1 too. */
+ export function scaleActivityBody(body: string, factor: number): string {
+   return mapOutsideInlineDefs(formatScaledFragmentBody(body, factor), (segment) =>
+-    segment.replace(ACTIVITY_EXTRA_SCALABLE_ATTR_RE, (_m, name: string, value: string) =>
+-      attrs([[name, scaleExtraNumbers(value, factor)]]).trimStart(),
++    inTags(segment, (tag) =>
++      tag.replace(ACTIVITY_EXTRA_SCALABLE_ATTR_RE, (_m, name: string, value: string) =>
++        attrs([[name, scaleExtraNumbers(value, factor)]]).trimStart(),
++      ),
+     ),
+   );
+ }
+--- a/src/core/annotations/coord-shift.ts
++++ b/src/core/annotations/coord-shift.ts
+@@ -159,6 +159,10 @@
+  * already-serialized SVG fragment string — see this module's doc comment
+  * for the full mechanism and scope. Pure function: no mutation, no DOM.
+  */
++const TAG_RE = /<[A-Za-z][^<>"]*(?:"[^"]*"[^<>"]*)*>/g;
++export function inTags(markup: string, edit: (tag: string) => string): string {
++  return markup.replace(TAG_RE, edit);
++}
+ export function shiftFragmentBody(body: string, dx: number, dy: number): string {
+   if (dx === 0 && dy === 0) return body;
+   // cdd-B7FU-R1: an inline `<linearGradient>`/`<filter>` def carries
+@@ -169,13 +173,13 @@
+   // as a PRE-EXISTING `x1="NaN"` (from `Number('0%')`) on any class diagram
+   // combining a gradient fill with chrome.
+   return mapOutsideInlineDefs(body, (segment) =>
+-    segment.replace(SHIFTABLE_ATTR_RE, (match, name: string, value: string) => {
++    inTags(segment, (tag) => tag.replace(SHIFTABLE_ATTR_RE, (match, name: string, value: string) => {
+       if (X_ATTRS.has(name)) return attrs([[name, shiftNumberToken(value, dx)]]).trimStart();
+       if (Y_ATTRS.has(name)) return attrs([[name, shiftNumberToken(value, dy)]]).trimStart();
+       if (name === 'points') return attrs([['points', shiftPoints(value, dx, dy)]]).trimStart();
+       if (name === 'd') return attrs([['d', shiftPathD(value, dx, dy)]]).trimStart();
+       return attrs([['transform', shiftTransform(value, dx, dy)]]).trimStart();
+-    }),
++    })),
+   );
+ }
+ 
+--- a/src/core/assemble-svg-sequence.ts
++++ b/src/core/assemble-svg-sequence.ts
+@@ -1,3 +1,4 @@
++import { diagramBorderRect } from './diagram-border.js';
+ /**
+  * assemble-svg-sequence.ts -- sequence's per-diagram body finalization,
+  * dispatched from `assemble-svg.ts#finalizeShellFragment`. Moved out of that
+@@ -77,14 +78,6 @@
+   );
+ }
+ 
+-/** `UStroke.simple()` (`klimt/UStroke.java:75-77`, thickness 1.0), the stroke `maybeDrawBorder`
+- *  falls back to when `LineParam.diagramBorder` has no thickness
+- *  (`core/TextBlockExporter.java:221-223`). */
+-const SEQUENCE_DIAGRAM_BORDER_THICKNESS = 1;
+-
+-/** `DriverRectangleSvg.java:78`: `svgRectangle(..., rx / 2, ry / 2, ...)`. */
+-const SVG_ROUND_CORNER_DIVISOR = 2;
+-
+ /**
+  * `TextBlockExporter#calculateFinalDimension` (`:198-203`): the chrome-composed
+  * block plus the document margin, before `ensureVisible`. Chrome sets it
+@@ -105,27 +98,6 @@
+   };
+ }
+ 
+-/**
+- * `TextBlockExporter#maybeDrawBorder` (`:214-231`), called right after
+- * `createUGraphic` and before the margin translate (`:168-170`):
+- * `URectangle.build(dim.w - t, dim.h - t)` at the origin, in
+- * `diagramBorderColor`. Drawn after the constructor's background rect and
+- * before the diagram, chrome included.
+- */
+-function sequenceBorderRect(fragment: RenderFragment): string {
+-  if (fragment.diagramBorderColor === undefined) return '';
+-  const dim = sequenceExportedDimension(fragment);
+-  const t = fragment.diagramBorderThickness ?? SEQUENCE_DIAGRAM_BORDER_THICKNESS;
+-  // `URectangle#rounded(c)` (`:227-228`); `DriverRectangleSvg.java:78` halves it
+-  // on emission, and a zero radius emits no rx/ry.
+-  const corner = (fragment.diagramBorderRoundCorner ?? 0) / SVG_ROUND_CORNER_DIVISOR;
+-  return rect(0, 0, dim.width - t, dim.height - t, {
+-    fill: 'none',
+-    stroke: fragment.diagramBorderColor,
+-    strokeWidth: t,
+-    ...(corner > 0 ? { rx: corner, ry: corner } : {}),
+-  });
+-}
+ 
+ /**
+  * sequence's per-diagram body finalization. Sequence reaches this module
+@@ -145,7 +117,7 @@
+  * `<g class="header">`/`<g class="title">` behind a 0,0 background rect).
+  */
+ export function finalizeSequenceBody(fragment: RenderFragment): string {
+-  const documentChrome = sequenceBackgroundRect(fragment) + sequenceBorderRect(fragment);
++  const documentChrome = sequenceBackgroundRect(fragment) + diagramBorderRect(fragment, sequenceExportedDimension(fragment));
+   return fragment.bodyWrapped === true
+     ? spliceIntoContentGroup(fragment.body, documentChrome)
+     : group(documentChrome + fragment.body);
+--- a/src/core/assemble-svg.ts
++++ b/src/core/assemble-svg.ts
+@@ -1,3 +1,4 @@
++import { diagramBorderRect } from './diagram-border.js';
+ /**
+  * The single central document-assembly choke point — extracted from
+  * `src/index.ts` (mission A5 / T4), which sits at the repo's 500-line hook cap.
+@@ -118,42 +119,6 @@
+   };
+ }
+ 
+-/**
+- * G2 N66 (near-zero harvest, `vinujo-78-kapo329`): `fragment
+- * .diagramBorderColor`'s whole-canvas `<rect fill="none">` border, spliced
+- * in as the outer `<g>`'s FIRST child, BEFORE the diagram's own draw
+- * (`TextBlockExporter#maybeDrawBorder`, `:170`) -- and then displaced to
+- * second by the document background, which `SvgGraphics`' constructor
+- * painted earlier still, inside `createUGraphic` (`:169`; dbp-T2a, see
+- * {@link finalizeClassBody}).
+- *
+- * Requires `fragment.width`/`fragment.height` (FINAL, post-chrome) to
+- * exactly equal what {@link applyCucaDocumentMargin} computes from
+- * `fragment.preChromeWidth`/`preChromeHeight` -- i.e., chrome did NOT
+- * inflate the canvas beyond the class body's own bounds. A chrome-present
+- * (title/caption/legend/header/footer) fixture combined with `skinparam
+- * diagramBorderColor` has ZERO corpus reach (grepped the full 718-fixture
+- * class corpus) and would need the CHROME-INCLUSIVE raw dims (not
+- * currently threaded anywhere) to compute jar's exact PRE-floor border-rect
+- * formula correctly -- rather than draw a possibly-wrong-sized rect, this
+- * guard silently no-ops for that case.
+- */
+-function diagramBorderRect(fragment: RenderFragment): string {
+-  const colorHex = fragment.diagramBorderColor;
+-  if (colorHex === undefined) return '';
+-  if (fragment.preChromeWidth === undefined || fragment.preChromeHeight === undefined) return '';
+-  const rawDims = { width: fragment.preChromeWidth, height: fragment.preChromeHeight };
+-  // dss T3b: the margin the exporter applied (`TextBlockExporter.java:510-516`): a style `Margin`, else the cuca default.
+-  const margin = documentMarginOf(fragment) ?? CUCA_DOCUMENT_MARGIN;
+-  const expectedFinal = applyCucaDocumentMargin(rawDims, margin);
+-  if (expectedFinal.width !== fragment.width || expectedFinal.height !== fragment.height) return '';
+-  const rectDims = computeBorderRectDims(rawDims, DIAGRAM_BORDER_THICKNESS, margin);
+-  return rect(0, 0, rectDims.width, rectDims.height, {
+-    fill: 'none',
+-    stroke: colorHex,
+-    strokeWidth: DIAGRAM_BORDER_THICKNESS,
+-  });
+-}
+ 
+ /**
+  * `class/renderer.ts#renderClass`'s per-diagram body finalization: exactly
+@@ -174,27 +139,29 @@
+  * (`class/renderer-document.ts#beginClassDocument`), sized to the final canvas
+  * untruncated, as before.
+  */
+-function finalizeClassBody(fragment: RenderFragment, canvas: { width: number; height: number }): string {
+-  const body = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);
+-  const border = diagramBorderRect(fragment);
+-  const withBorder = border === '' ? body : spliceAsFirstChild(body, border);
+-  const background = backcolorMarkup(
+-    fragment.documentBackgroundRect,
+-    fragment.backgroundGradient,
+-    canvas.width,
+-    canvas.height,
+-  );
+-  return background === '' ? withBorder : spliceAsFirstChild(withBorder, background);
++function withExportedDimension(fragment: RenderFragment): RenderFragment {
++  const margin = documentMarginOf(fragment);
++  if (fragment.exportedDimension !== undefined || margin === undefined) return fragment;
++  return {
++    ...fragment,
++    exportedDimension: {
++      width: fragment.preChromeWidth! + margin.left + margin.right,
++      height: fragment.preChromeHeight! + margin.top + margin.bottom,
++    },
++  };
+ }
+-
+-/** The canvas is `ensureVisible`'s running maximum: the document's dimension, or a point drawn past it (`RenderFragment
+- *  .drawnMaxX/Y`, `SvgGraphics.java:135-141`). */
+ function finalizeClassFragment(fragment: RenderFragment): RenderFragment {
+   const canvas = {
+     width: Math.max(fragment.width, Math.trunc(fragment.drawnMaxX ?? 0)),
+     height: Math.max(fragment.height, Math.trunc(fragment.drawnMaxY ?? 0)),
+   };
+-  return { ...fragment, ...canvas, body: finalizeClassBody(fragment, canvas) };
++  const body = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);
++  const sized = withExportedDimension({ ...fragment, ...canvas });
++  const border = sized.exportedDimension === undefined ? '' : diagramBorderRect(sized, sized.exportedDimension);
++  const content = border === '' ? body : spliceAsFirstChild(body, border);
++  const exported = exportTo(sized, content);
++  const background = backcolorMarkup(fragment.documentBackgroundRect, fragment.backgroundGradient, exported.width, exported.height);
++  return background === '' ? exported : { ...exported, body: spliceAsFirstChild(exported.body, background) };
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -222,9 +189,6 @@
+  * the body back untouched and this is dss T3f's `finalizeStateBody` byte for byte.
+  */
+ function finalizeStateFragment(fragment: RenderFragment): RenderFragment {
+-  const border = diagramBorderRect(fragment);
+-  const content =
+-    fragment.bodyWrapped === true ? spliceIntoContentGroup(fragment.body, border) : group(border + fragment.body);
+   // `calculateFinalDimension` (`:198-203`) is the svek block plus the margin, before `ensureVisible`'s bump
+   // (`SvgGraphics.java:129-135`): the layout folded the margin (`layout.ts#applyStateDocumentMargin`) and kept
+   // the block as `preChromeWidth`/`preChromeHeight`; the chromed path already set `exportedDimension`.
+@@ -242,12 +206,15 @@
+           },
+         }
+       : fragment;
++  const border = carrier.exportedDimension === undefined ? '' : diagramBorderRect(carrier, carrier.exportedDimension);
++  const content =
++    fragment.bodyWrapped === true ? spliceIntoContentGroup(fragment.body, border) : group(border + fragment.body);
+   const exported = exportTo(carrier, content);
+   const backgroundRect = backcolorMarkup(
+     fragment.background,
+     fragment.backgroundGradient,
+-    Math.trunc(exported.width),
+-    Math.trunc(exported.height),
++    exported.width,
++    exported.height,
+   );
+   return { ...exported, body: spliceIntoContentGroup(exported.body, backgroundRect) };
+ }
+--- /dev/null
++++ b/src/core/diagram-border.ts
+@@ -0,0 +1,45 @@
++import type { RenderFragment } from './dispatcher-types.js';
++import type { Theme } from './theme.js';
++import { resolveColorToSvgHex } from './klimt/color/HColorSet.js';
++import { rect } from './svg.js';
++/** `UStroke.simple()` (`klimt/UStroke.java:75-77`, thickness 1.0), the stroke `maybeDrawBorder`
++ *  falls back to when `LineParam.diagramBorder` has no thickness
++ *  (`core/TextBlockExporter.java:221-223`). */
++const SEQUENCE_DIAGRAM_BORDER_THICKNESS = 1;
++
++/** `DriverRectangleSvg.java:78`: `svgRectangle(..., rx / 2, ry / 2, ...)`. */
++const SVG_ROUND_CORNER_DIVISOR = 2;
++
++
++/** `HColors.BLACK`, `maybeDrawBorder`'s colour when only a thickness is set
++ *  (`core/TextBlockExporter.java:228`). */
++const DIAGRAM_BORDER_DEFAULT_COLOR = '#000000';
++
++/**
++ * `maybeDrawBorder` (`core/TextBlockExporter.java:214-231`): the border is
++ * drawn when `diagramBorderColor` OR a `diagramBorderThickness` is set (a
++ * thickness alone draws it in black); the corner is `CornerParam
++ * .diagramBorder`, falling back to the plain `roundCorner`
++ * (`SkinParam.java:891-904`, stored as `classCascadeRoundCorner`).
++ */
++export function diagramBorderOf(
++  theme: Theme,
++): Pick<RenderFragment, 'diagramBorderColor' | 'diagramBorderThickness' | 'diagramBorderRoundCorner'> {
++  const { diagramBorderColor, diagramBorderThickness, diagramBorderRoundCorner, classCascadeRoundCorner } =
++    theme.colors.graph;
++  if (diagramBorderColor === undefined && diagramBorderThickness === undefined) return {};
++  const corner = diagramBorderRoundCorner ?? classCascadeRoundCorner;
++  return {
++    diagramBorderColor:
++      diagramBorderColor === undefined ? DIAGRAM_BORDER_DEFAULT_COLOR : resolveColorToSvgHex(diagramBorderColor),
++    ...(diagramBorderThickness === undefined ? {} : { diagramBorderThickness }),
++    ...(corner === undefined ? {} : { diagramBorderRoundCorner: corner }),
++  };
++}
++
++export function diagramBorderRect(fragment: RenderFragment, dim: { readonly width: number; readonly height: number }): string {
++  if (fragment.diagramBorderColor === undefined) return '';
++  const t = fragment.diagramBorderThickness ?? SEQUENCE_DIAGRAM_BORDER_THICKNESS;
++  const corner = (fragment.diagramBorderRoundCorner ?? 0) / SVG_ROUND_CORNER_DIVISOR;
++  return rect(0, 0, dim.width - t, dim.height - t, { fill: 'none', stroke: fragment.diagramBorderColor, strokeWidth: t, ...(corner > 0 ? { rx: corner, ry: corner } : {}) });
++}
+--- a/src/core/later-pages.ts
++++ b/src/core/later-pages.ts
+@@ -26,5 +26,15 @@
+ 
+ /** The declarations of the page that opens at `start`. `!theme` stands on the first page (its lines run there). */
+ export function laterPage(preprocessed: PreprocessorResult, start: number): PreprocessorResult {
+-  return start === DOCUMENT_START ? preprocessed : { ...pageAfter(preprocessed, start), theme: null };
++  if (start === DOCUMENT_START) return preprocessed;
++  const page = { ...pageAfter(preprocessed, start), theme: null };
++  const dpi = preprocessed.skinparamAssignments
++    ?.filter((a) => a.key.toLowerCase() === 'dpi' && (a.position ?? DOCUMENT_START) < start)
++    .at(-1);
++  if (dpi === undefined) return page;
++  return {
++    ...page,
++    skinparam: new Map([[dpi.key, dpi.value], ...page.skinparam]),
++    skinparamAssignments: [dpi, ...(page.skinparamAssignments ?? [])],
++  };
+ }
+--- a/src/core/svg-format.ts
++++ b/src/core/svg-format.ts
+@@ -116,6 +116,11 @@
+  * the same (`StringUtilsTest.java#test_formatDecimal_matchesReference`).
+  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/StringUtils.java#formatDecimal (:517-558, b066ee08)
+  */
++/** Whether a draw now runs inside a deferring scope. */
++export function isFormatDeferred(): boolean {
++  return deferredFormat;
++}
++
+ export function formatDecimal(x: number, decimals: number): string {
+   if (x === 0) return '0';
+   if (deferredFormat) {
+--- a/src/diagrams/class/class-cluster-header.ts
++++ b/src/diagrams/class/class-cluster-header.ts
+@@ -71,7 +71,7 @@
+   spriteToPngDataUri,
+   spriteColor4096ToPngDataUri,
+ } from '../../core/klimt/sprite/sprite-raster.js';
+-import { escapeComment, withDeferredFormat } from '../../core/svg-format.js';
++import { escapeComment, isFormatDeferred, withDeferredFormat } from '../../core/svg-format.js';
+ import { coreVisibleLabels, wrapGuillemet } from './class-stereotype.js';
+ import type { Paint } from '../../core/paint.js';
+ import { namespaceLooks } from './class-group-looks.js';
+@@ -257,6 +257,7 @@
+  * `scaleActivityBody` is the single format step. At `k === 1` this is the plain shift of the formatted body.
+  */
+ export function placedClusterHeaderBody(header: ClusterHeaderStereo, dx: number, dy: number, k: number): string {
++  if (isFormatDeferred()) return shiftFragmentBody(header.deferredBody ?? header.body, dx, dy);
+   if (k === 1 || header.deferredBody === undefined) return shiftFragmentBody(header.body, dx * k, dy * k);
+   return scaleActivityBody(shiftFragmentBody(header.deferredBody, dx, dy), k);
+ }
+--- a/src/diagrams/class/class-geo-geometry-types.ts
++++ b/src/diagrams/class/class-geo-geometry-types.ts
+@@ -89,6 +89,7 @@
+    * this when `k !== 1`, and every reader falls back to `1` via `??`.
+    */
+   scaleK?: number;
++  scale?: import('../../core/scale-command.js').ScaleSpec;
+   /**
+    * cdd-T34 (E14 `newpage`): one entry per page `layoutMultiPage`
+    * (`class-layout-multipage.ts`) stacked into this geometry, in page
+--- a/src/diagrams/class/class-layout-multipage.ts
++++ b/src/diagrams/class/class-layout-multipage.ts
+@@ -47,7 +47,7 @@
+   pages.forEach((page, i) => {
+     const y = i === 0 ? 0 : bottom + NEWPAGE_GAP;
+     const geo = layoutSinglePage(page, themes[i] ?? themes[0], measurer);
+-    pageBoundaries.push({ y, width: geo.totalWidth, height: geo.totalHeight });
++    pageBoundaries.push({ y, width: geo.totalWidth, height: geo.totalHeight, own: { rawWidth: geo.rawWidth, rawHeight: geo.rawHeight, documentMargin: geo.documentMargin, scale: page.scale } } as ClassPageBoundary);
+     leaves.push(...geo.leaves.map((leaf) => onPage(shiftLeafGeo(leaf, 0, y), i)));
+     namespaces.push(...geo.namespaces.map((ns) => onPage(shiftNamespaceGeo(ns, 0, y), i)));
+     const pass = geo.passes?.[0];
+@@ -75,8 +75,7 @@
+     ...rest,
+     totalWidth: width,
+     totalHeight: height,
+-    rawWidth: width,
+-    rawHeight: height,
++    ...(boundaries[index] as unknown as { own: Partial<ClassGeometry> }).own,
+     leaves: geo.leaves.filter(drawn).map((leaf) => shiftLeafGeo(leaf, 0, -y)),
+     namespaces: geo.namespaces.filter(drawn).map((ns) => shiftNamespaceGeo(ns, 0, -y)),
+     ...(geo.passes === undefined
+--- a/src/diagrams/class/index.ts
++++ b/src/diagrams/class/index.ts
+@@ -91,7 +91,8 @@
+     const spritesField = ast.sprites !== undefined ? { sprites: ast.sprites } : {};
+     const errorsField = errors.length > 0 ? { errors, errorAt: ast.errorAt } : {};
+     const warningsField = ast.warnings !== undefined ? { warnings: ast.warnings } : {};
+-    return { ...geo, measurer, ...spritesField, ...errorsField, ...warningsField };
++    const scaleField = ast.scale !== undefined ? { scale: ast.scale } : {};
++    return { ...geo, ...scaleField, measurer, ...spritesField, ...errorsField, ...warningsField };
+   },
+ 
+   render(geo, theme) {
+--- a/src/diagrams/class/layout.ts
++++ b/src/diagrams/class/layout.ts
+@@ -20,8 +20,6 @@
+ import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
+ import { shiftLeafGeo, shiftNamespaceGeo } from './class-layout-shift.js';
+ import { applyTopUrlToClassifiers } from './class-url.js';
+-import { resolveClassScaleFactor } from './class-layout-scale-resolve.js';
+-import { scaleClassGeometry } from './class-scale-geo.js';
+ import { degeneratePageGeometry, emptyPageGeometry } from './class-geo-builders-degenerate.js';
+ import type { ClassGeometry } from './class-geo-types.js';
+ import type { ClassSvekPass } from './class-svek-lines.js';
+@@ -172,6 +170,5 @@
+       : layoutSinglePage(ast, theme, measurer);
+   // cdd-T30/cdd3-T34 (C-10): `theme.dpi` default 96 (`Theme.dpi`'s doc
+   // comment); `resolveClassScaleFactor`'s own doc comment for the basis.
+-  const k = resolveClassScaleFactor(geo, ast.scale, theme.dpi);
+-  return scaleClassGeometry(geo, k, theme.fontSize);
++  return ast.scale === undefined ? geo : { ...geo, scale: ast.scale };
+ }
+--- a/src/diagrams/class/renderer-document.ts
++++ b/src/diagrams/class/renderer-document.ts
+@@ -1,3 +1,4 @@
++import { diagramBorderOf } from '../../core/diagram-border.js';
+ /**
+  * The class document's composition around its body: the scaled theme, the
+  * colour mapper, the document background and `<defs>` preamble, and the
+@@ -193,9 +194,7 @@
+     // `core/assemble-svg.ts`'s class finalize function
+     // (`RenderFragment.diagramBorderColor`'s own doc comment for the
+     // chrome-scope guard).
+-    ...(theme.colors.graph.diagramBorderColor !== undefined
+-      ? { diagramBorderColor: resolveColorToSvgHex(theme.colors.graph.diagramBorderColor) }
+-      : {}),
++    ...diagramBorderOf(theme),
+     // lad-T1b: `TextBlockExporter.java:306-307` -- `skinparam lengthAdjust` is the
+     // document's `SvgOption` (`SkinParam.java:1258-1269`), read by
+     // `SvgGraphics.java:155-158,699-705`. Spread only when defined (D4).
+--- a/src/diagrams/class/renderer.ts
++++ b/src/diagrams/class/renderer.ts
+@@ -20,6 +20,8 @@
+ import { renderClassElk } from './renderer-elk.js';
+ import { renderClassLeaf, type ClassLeafRenderContext, type ClassLeafSink } from './renderer-leaf.js';
+ import { groupNotesFragment, linesFragment, untranslatedFragment, type ClassSvekPass } from './class-svek-lines.js';
++import { isExportScaled } from '../../core/scale-command.js';
++import { withDeferredFormat } from '../../core/svg-format.js';
+ import { mergeFragmentDefs } from '../../core/klimt/document-shell.js';
+ 
+ /** G2 N17: the folder-tab outline (`USymbolFolder`'s tab-notch shape) --
+@@ -112,6 +114,17 @@
+  * @param theme - Visual theme.
+  */
+ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment {
++  const deferred = isExportScaled(geo.scale, rawTheme.dpi);
++  const fragment = withDeferredFormat(deferred, () => drawClass(geo, rawTheme));
++  return {
++    ...fragment,
++    ...(geo.scale === undefined ? {} : { scaleSpec: geo.scale }),
++    ...(rawTheme.dpi === undefined ? {} : { dpi: rawTheme.dpi }),
++    ...(deferred ? { numbersDeferred: true as const } : {}),
++  };
++}
++
++function drawClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment {
+   // cdd8 T3a: `!pragma layout elk` -- `CucaDiagram.java:478-479` picks the
+   // ELK maker; its drawing replaces the svek body inside the same document.
+   if (geo.elk !== undefined) return renderClassElk(geo, rawTheme);
+--- a/src/diagrams/sequence/renderer-document.ts
++++ b/src/diagrams/sequence/renderer-document.ts
+@@ -1,3 +1,4 @@
++import { diagramBorderOf } from '../../core/diagram-border.js';
+ /**
+  * renderer-document.ts -- the document-level fields of the sequence
+  * fragment: canvas size, the margin-less block chrome composes around, and
+@@ -154,28 +155,3 @@
+   };
+ }
+ 
+-/** `HColors.BLACK`, `maybeDrawBorder`'s colour when only a thickness is set
+- *  (`core/TextBlockExporter.java:228`). */
+-const DIAGRAM_BORDER_DEFAULT_COLOR = '#000000';
+-
+-/**
+- * `maybeDrawBorder` (`core/TextBlockExporter.java:214-231`): the border is
+- * drawn when `diagramBorderColor` OR a `diagramBorderThickness` is set (a
+- * thickness alone draws it in black); the corner is `CornerParam
+- * .diagramBorder`, falling back to the plain `roundCorner`
+- * (`SkinParam.java:891-904`, stored as `classCascadeRoundCorner`).
+- */
+-function diagramBorderOf(
+-  theme: Theme,
+-): Pick<RenderFragment, 'diagramBorderColor' | 'diagramBorderThickness' | 'diagramBorderRoundCorner'> {
+-  const { diagramBorderColor, diagramBorderThickness, diagramBorderRoundCorner, classCascadeRoundCorner } =
+-    theme.colors.graph;
+-  if (diagramBorderColor === undefined && diagramBorderThickness === undefined) return {};
+-  const corner = diagramBorderRoundCorner ?? classCascadeRoundCorner;
+-  return {
+-    diagramBorderColor:
+-      diagramBorderColor === undefined ? DIAGRAM_BORDER_DEFAULT_COLOR : resolveColorToSvgHex(diagramBorderColor),
+-    ...(diagramBorderThickness === undefined ? {} : { diagramBorderThickness }),
+-    ...(corner === undefined ? {} : { diagramBorderRoundCorner: corner }),
+-  };
+-}
+--- a/src/diagrams/state/renderer.ts
++++ b/src/diagrams/state/renderer.ts
+@@ -1,3 +1,4 @@
++import { diagramBorderOf } from '../../core/diagram-border.js';
+ /**
+  * State diagram SVG renderer.
+  *
+@@ -462,9 +463,7 @@
+     ...(geo.documentMargin !== undefined ? { documentMargin: geo.documentMargin } : {}),
+     // dss T3f: `TextBlockExporter#maybeDrawBorder` (`TextBlockExporter.java:171`) has no
+     // diagram-type branch, so `class/renderer-document.ts`'s read holds here.
+-    ...(theme.colors.graph.diagramBorderColor !== undefined
+-      ? { diagramBorderColor: resolveColorToSvgHex(theme.colors.graph.diagramBorderColor) }
+-      : {}),
++    ...diagramBorderOf(theme),
+     ...(extraDefs !== undefined ? { extraDefs } : {}),
+     // lad-T1c: `TextBlockExporter.java:306-307` -- `skinparam lengthAdjust` is the document's
+     // `SvgOption`, read by `SvgGraphics.java:155-158,699-705`. Unset stays unset (D4).

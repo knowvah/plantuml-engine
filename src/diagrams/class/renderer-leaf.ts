@@ -14,7 +14,7 @@ import { renderStateLeaf, stateLeafDrawsNoGroup } from './class-state-leaf.js';
 import type { ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
 import { isNoteGeo } from './class-geo-types.js';
 import { renderOneNote, type NoteTips } from './renderer-note-dispatch.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { renderUSymbolIcon } from '../../core/usymbol-shapes.js';
@@ -36,14 +36,14 @@ import type { DrawableFragment } from '../../core/klimt/document-shell.js';
  *  enough). Returns undefined when this classifier has no icon to draw (the
  *  normal box path below applies) or the icon renderer declines. Split out of
  *  renderClassifier purely to keep that function's own NLOC/CCN under cap. */
-function tryRenderUSymbol(geo: ClassifierGeo, theme: ScaledTheme): string | undefined {
+function tryRenderUSymbol(geo: ClassifierGeo, theme: Theme): string | undefined {
   const usymbol = geo.kind === 'usecase' ? 'usecase' : geo.usymbol;
   if (usymbol === undefined) return undefined;
   const display = geo.rows[0]?.text ?? geo.id;
   return renderUSymbolIcon(usymbol, { ...geo, display }, theme);
 }
 
-function renderClassifier(geo: ClassifierGeo, theme: ScaledTheme): string {
+function renderClassifier(geo: ClassifierGeo, theme: Theme): string {
   if (geo.stateLeaf !== undefined) return renderStateLeaf(geo, geo.stateLeaf, theme);
   const icon = tryRenderUSymbol(geo, theme);
   if (icon !== undefined) return icon;
@@ -52,7 +52,7 @@ function renderClassifier(geo: ClassifierGeo, theme: ScaledTheme): string {
 
 /** What one leaf's draw reads besides the leaf itself. */
 export interface ClassLeafRenderContext {
-  readonly theme: ScaledTheme;
+  readonly theme: Theme;
   readonly tips: NoteTips;
   readonly measurer: StringMeasurer | undefined;
   readonly sprites: SpriteRegistry | undefined;

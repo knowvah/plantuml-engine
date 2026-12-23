@@ -1,0 +1,26 @@
+@startuml
+scale 1.5
+title T
+class A<T extends B> {
+  +a : int
+  .. dotted title ..
+  -b()
+  == double ==
+  |_ root
+    |_ leaf
+    |_ <&key> icon
+  __ under __
+  ~c
+}
+note right of A
+  one <b>bold</b>
+  ----
+  |= x |= y |
+  | 1 | 2 |
+  ..titled..
+  * bullet
+end note
+note left of A::b
+  a tip
+end note
+@enduml

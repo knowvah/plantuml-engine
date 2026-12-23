@@ -1,14 +1,13 @@
 /**
  * renderer-classifier-map-dividers.ts — `mapColumnDividerEntries`, split
- * out of `renderer-classifier-box.ts` when cdd-T29 round 2's `scaleK`
- * threading pushed that file back over the 500-line hook cap (pre-
+ * out of `renderer-classifier-box.ts` for the 500-line hook cap (pre-
  * authorised split, same precedent as that file's own prior `renderer-
  * classifier-badge-tag.ts`/`renderer-classifier-header-split.ts` splits) --
  * a pure move, re-imported back unchanged.
  */
 import { line } from '../../core/svg.js';
 import type { ClassifierGeo } from './layout.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { MAP_CELL_MARGIN_X } from './class-map-sizing.js';
 import { classBorderLine, MAP_JSON_DIVIDER_STROKE_WIDTH } from './renderer-classifier-colors.js';
 import type { UrlTaggedPrimitive } from './renderer-url.js';
@@ -42,7 +41,7 @@ import type { UrlTaggedPrimitive } from './renderer-url.js';
  */
 export function mapColumnDividerEntries(
   geo: ClassifierGeo,
-  theme: ScaledTheme,
+  theme: Theme,
 ): Array<{ y: number; item: UrlTaggedPrimitive }> {
   if (geo.kind !== 'map' || geo.dividerYs.length === 0) return [];
   const valueCells = geo.rows.filter((r) => r.mapValueCell === true);
@@ -52,17 +51,14 @@ export function mapColumnDividerEntries(
     if (value === undefined || value.text === '') continue; // linked/point row
     const top = geo.dividerYs[i]!;
     const bottom = geo.dividerYs[i + 1] ?? geo.height;
-    // cdd-B8FU: `value.indent` is already scaled (class-scale-geo-row.ts's
-    // `row.indent * k`); MAP_CELL_MARGIN_X is the raw layout-time constant
-    // (`class-map-sizing.ts`, unscaled) and needs its own scaleK factor here.
-    const dividerX = geo.x + value.indent - MAP_CELL_MARGIN_X * theme.scaleK;
+    const dividerX = geo.x + value.indent - MAP_CELL_MARGIN_X;
     entries.push({
       y: value.y,
       item: {
         url: geo.url,
         body: line(dividerX, geo.y + top, dividerX, geo.y + bottom, {
           stroke: classBorderLine(geo, theme),
-          strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH * theme.scaleK,
+          strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH,
         }),
       },
     });

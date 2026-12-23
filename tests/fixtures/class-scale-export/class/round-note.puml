@@ -1,0 +1,7 @@
+@startuml
+scale 1.5
+skinparam roundCorner 20
+class A
+note "free" as N
+note right of A : linked
+@enduml

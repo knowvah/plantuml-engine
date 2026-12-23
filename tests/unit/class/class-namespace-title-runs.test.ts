@@ -20,7 +20,6 @@ import {
   namespaceTitleLineBaselines,
 } from '../../../src/diagrams/class/class-namespace-title-runs.js';
 import { titleTableOf } from '../../helpers/class-solved.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { computeTitleTableHeight } from '../../../src/core/cluster-title-table.js';
 import { createSpriteRegistry, addSprite } from '../../../src/core/sprite-commands.js';
 import { SpriteMonochrome } from '../../../src/core/klimt/sprite/SpriteMonochrome.js';
@@ -127,14 +126,14 @@ function jabamaGeo(): NamespaceGeo {
 
 describe('renderNamespaceFolder — cdd-T26 multi-run title wiring (jabama-09-kago823)', () => {
   it('emits two <text> runs (not one literal-markup run) when a measurer is supplied', () => {
-    const svg = renderNamespaceFolder(jabamaGeo(), scaleClassTheme(defaultTheme, 1), measurer);
+    const svg = renderNamespaceFolder(jabamaGeo(), defaultTheme, measurer);
     expect(svg).not.toContain('&lt;img:');
     expect(svg).toContain('>MyNamespaceName</text>');
     expect(svg).toMatch(/>\(Cannot.decode\)<\/text>/u);
   });
 
   it('falls back to the single-run literal-text path when no measurer is supplied (pre-T26 behavior)', () => {
-    const svg = renderNamespaceFolder(jabamaGeo(), scaleClassTheme(defaultTheme, 1));
+    const svg = renderNamespaceFolder(jabamaGeo(), defaultTheme);
     expect(svg).toContain('>MyNamespaceName &lt;img:HelloWorld.png{scale=1.5}></text>');
   });
 
@@ -144,9 +143,7 @@ describe('renderNamespaceFolder — cdd-T26 multi-run title wiring (jabama-09-ka
       label: 'foo',
       wtitle: getWTitle(measurer, titleOf(defaultTheme), 'foo', 0),
     };
-    expect(renderNamespaceFolder(geo, scaleClassTheme(defaultTheme, 1), measurer)).toBe(
-      renderNamespaceFolder(geo, scaleClassTheme(defaultTheme, 1)),
-    );
+    expect(renderNamespaceFolder(geo, defaultTheme, measurer)).toBe(renderNamespaceFolder(geo, defaultTheme));
   });
 });
 
@@ -230,7 +227,7 @@ describe('renderNamespaceRect/renderEmptyPackageIcon — cdd-T26 multi-line wiri
   }
 
   it('renderNamespaceRect draws two lines, each centred against geo.width independently', () => {
-    const svg = renderNamespaceRect(daxenoRectGeo(), scaleClassTheme(defaultTheme, 1), measurer);
+    const svg = renderNamespaceRect(daxenoRectGeo(), defaultTheme, measurer);
     expect(svg).toContain('>styled2</text>');
     expect(svg).toMatch(/>should.be.styled<\/text>/u);
     expect(svg).not.toContain('\\nshould');
@@ -242,13 +239,11 @@ describe('renderNamespaceRect/renderEmptyPackageIcon — cdd-T26 multi-line wiri
       label: 'foo',
       wtitle: getWTitle(measurer, titleOf(defaultTheme), 'foo', 0),
     };
-    expect(renderNamespaceRect(geo, scaleClassTheme(defaultTheme, 1), measurer)).toBe(
-      renderNamespaceRect(geo, scaleClassTheme(defaultTheme, 1)),
-    );
+    expect(renderNamespaceRect(geo, defaultTheme, measurer)).toBe(renderNamespaceRect(geo, defaultTheme));
   });
 
   it('renderEmptyPackageIcon draws two lines at the fixed geo.x+4 left margin', () => {
-    const svg = renderEmptyPackageIcon(daxenoRectGeo(), scaleClassTheme(defaultTheme, 1), measurer);
+    const svg = renderEmptyPackageIcon(daxenoRectGeo(), defaultTheme, measurer);
     expect(svg).toContain('>styled2</text>');
     expect(svg).toMatch(/>should.be.styled<\/text>/u);
     expect(svg).not.toContain('\\nshould');
@@ -260,9 +255,7 @@ describe('renderNamespaceRect/renderEmptyPackageIcon — cdd-T26 multi-line wiri
       label: 'foo',
       wtitle: getWTitle(measurer, titleOf(defaultTheme), 'foo', 0),
     };
-    expect(renderEmptyPackageIcon(geo, scaleClassTheme(defaultTheme, 1), measurer)).toBe(
-      renderEmptyPackageIcon(geo, scaleClassTheme(defaultTheme, 1)),
-    );
+    expect(renderEmptyPackageIcon(geo, defaultTheme, measurer)).toBe(renderEmptyPackageIcon(geo, defaultTheme));
   });
 });
 
@@ -362,7 +355,7 @@ describe('namespace title creole (cdd5-T5c)', () => {
       label: GUILLEMET_LABEL,
       wtitle: getWTitle(measurer, titleOf(defaultTheme), GUILLEMET_LABEL, 0),
     };
-    const svg = renderNamespaceFolder(geo, scaleClassTheme(defaultTheme, 1), measurer);
+    const svg = renderNamespaceFolder(geo, defaultTheme, measurer);
     expect(svg).toMatch(/<text x="10" y="18.889"[^>]*textLength="95.725">«profile» profile<\/text>/u);
   });
 
@@ -380,7 +373,7 @@ describe('namespace title creole (cdd5-T5c)', () => {
       label: URL_LABEL,
       wtitle: getWTitle(measurer, titleOf(defaultTheme), URL_LABEL, 0),
     };
-    const svg = renderNamespaceFolder(geo, scaleClassTheme(defaultTheme, 1), measurer);
+    const svg = renderNamespaceFolder(geo, defaultTheme, measurer);
     expect(svg).toContain('<a target="_top" href="link" xlink:href="link"');
     expect(svg).toMatch(/<a [^>]*><text x="10" y="18.889"[^>]*>to confluence page<\/text><\/a>/u);
     expect(svg).toMatch(/fill="#00F" text-decoration="underline"/u);

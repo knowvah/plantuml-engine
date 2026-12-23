@@ -1,0 +1,9 @@
+@startuml
+skinparam diagramBorderColor red
+scale 1.5
+class A
+newpage
+skinparam diagramBorderThickness 3
+scale 2
+class B
+@enduml

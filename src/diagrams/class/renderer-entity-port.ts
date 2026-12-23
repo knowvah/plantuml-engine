@@ -29,7 +29,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/EntityPosition.java:56
  */
 import type { ClassifierGeo } from './class-geo-types.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
@@ -148,16 +147,15 @@ function portColors(leaf: ClassifierGeo, theme: Theme): { backcolor: Paint; bord
   };
 }
 
-/** Build the image for one laid-out port leaf. `scaleK` is 1 at layout time
- *  (the ink walk) and the diagram scale at draw time. */
-export function buildEntityImagePort(leaf: ClassifierGeo, theme: Theme, scaleK: number, uid: string): EntityImagePort {
+/** Build the image for one laid-out port leaf, for the ink walk and for the draw. */
+export function buildEntityImagePort(leaf: ClassifierGeo, theme: Theme, uid: string): EntityImagePort {
   return new EntityImagePort({
     entity: { name: leafPortion(leaf.id), qualifiedName: leaf.id, uid, location: null },
     desc: entityPortDesc(leaf, theme),
     upPosition: leaf.entityPortUp === true,
     ...portColors(leaf, theme),
-    radius: RADIUS * scaleK,
-    strokeThickness: PORT_STROKE_THICKNESS * scaleK,
+    radius: RADIUS,
+    strokeThickness: PORT_STROKE_THICKNESS,
   });
 }
 
@@ -169,11 +167,11 @@ export function buildEntityImagePort(leaf: ClassifierGeo, theme: Theme, scaleK: 
  */
 export function renderClassEntityPort(
   leaf: ClassifierGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   measurer: StringMeasurer,
   uid: string,
 ): DrawableFragment {
-  const image = buildEntityImagePort(leaf, theme, theme.scaleK, uid);
+  const image = buildEntityImagePort(leaf, theme, uid);
   const drawable: UDrawable = {
     drawU(ug: UGraphic): void {
       image.drawU(ug.apply(new UTranslate(leaf.x, leaf.y)));

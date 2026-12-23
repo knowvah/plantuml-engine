@@ -1,0 +1,9 @@
+@startuml
+skinparam diagramBorderColor red
+start
+:one;
+if (x?) then (y)
+:two;
+endif
+stop
+@enduml

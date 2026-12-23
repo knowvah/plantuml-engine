@@ -1,0 +1,14 @@
+@startuml
+!pragma layout elk
+scale 1.5
+<style>
+document {
+Margin 20
+}
+</style>
+skinparam backgroundColor #EEE
+title T
+class A
+class B
+A-->B
+@enduml

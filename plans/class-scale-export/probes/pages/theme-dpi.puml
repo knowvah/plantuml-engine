@@ -1,0 +1,8 @@
+@startuml
+!theme cerulean
+title T
+class A
+newpage
+title U
+class B
+@enduml

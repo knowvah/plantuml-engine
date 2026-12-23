@@ -22,7 +22,7 @@ import { isObjectKind } from './object-kind-style.js';
 import { roundedTopRectD } from '../../core/svg-path-builder.js';
 import type { ClassifierGeo, JsonBodyItem } from './layout.js';
 import { ROW_TEXT_LEFT_MARGIN } from './layout.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { rect, line, path } from '../../core/svg.js';
 import { mapColumnDividerEntries } from './renderer-classifier-map-dividers.js';
 import { protectedInnerBox } from './class-protected-box.js';
@@ -82,7 +82,7 @@ export { renderRow };
  *
  * `halfRounded(0)` returns the `URectangle` itself (`URectangle.java:124-125`), so a square corner draws a rect.
  */
-function headerBackgroundPath(geo: ClassifierGeo, theme: ScaledTheme, roundCorner: number, fill: Paint): string {
+function headerBackgroundPath(geo: ClassifierGeo, theme: Theme, roundCorner: number, fill: Paint): string {
   // `URectangle.build(widthTotal, dimTitle.getHeight())` (`EntityImageObject.java:200`), divider or none.
   const headerHeight = geo.titleHeight ?? geo.dividerYs[0];
   if (headerHeight === undefined) return '';
@@ -91,7 +91,7 @@ function headerBackgroundPath(geo: ClassifierGeo, theme: ScaledTheme, roundCorne
   const y0 = geo.y;
   const x1 = geo.x + geo.width;
   const y1 = geo.y + headerHeight;
-  const dasharray = classBorderStrokeDasharray(geo, theme, theme.scaleK);
+  const dasharray = classBorderStrokeDasharray(geo, theme);
   const stroke = {
     fill,
     stroke: classBorder(geo, theme),
@@ -119,11 +119,11 @@ function boxShadowFilter(geo: ClassifierGeo): string | undefined {
   return geo.shadowing !== undefined && geo.shadowing > 0 ? classShadowFilterUrl() : undefined;
 }
 
-function buildBoxShape(geo: ClassifierGeo, theme: ScaledTheme, roundCorner: number): string {
+function buildBoxShape(geo: ClassifierGeo, theme: Theme, roundCorner: number): string {
   const bodyFill = classifierFill(geo, theme);
   const border = classBorder(geo, theme);
   const strokeWidth = classBorderStrokeWidth(geo, theme);
-  const dasharray = classBorderStrokeDasharray(geo, theme, theme.scaleK);
+  const dasharray = classBorderStrokeDasharray(geo, theme);
   const filter = boxShadowFilter(geo);
   const headerFill = LIKE_CLASS_KINDS.has(geo.kind) ? resolveClassHeaderFill(geo, bodyFill, theme) : undefined;
   if (headerFill !== undefined) {
@@ -140,8 +140,8 @@ function buildBoxShape(geo: ClassifierGeo, theme: ScaledTheme, roundCorner: numb
   });
 }
 
-/** The box's `getStyle().value(PName.RoundCorner).asDouble()` (`EntityImageClass.java:88`), unscaled. */
-function ownRoundCorner(geo: ClassifierGeo, theme: ScaledTheme): number {
+/** The box's `getStyle().value(PName.RoundCorner).asDouble()` (`EntityImageClass.java:88`). */
+function ownRoundCorner(geo: ClassifierGeo, theme: Theme): number {
   const kindRoundCorner = isObjectKind(geo.kind) ? objectRoundCorner(geo, theme) : undefined;
   if (kindRoundCorner !== undefined) return kindRoundCorner;
   const legacy =
@@ -151,7 +151,7 @@ function ownRoundCorner(geo: ClassifierGeo, theme: ScaledTheme): number {
   return styledNumber(geo.classStyles?.style, 'RoundCorner', legacy);
 }
 
-function buildHeaderPrimitive(geo: ClassifierGeo, theme: ScaledTheme): UrlTaggedPrimitive {
+function buildHeaderPrimitive(geo: ClassifierGeo, theme: Theme): UrlTaggedPrimitive {
   // #lizard forgives(nloc,cyclomatic_complexity) -- pre-existing lizard
   // span mis-detection (confirmed against the pre-T20 HEAD revision of
   // this SAME file: lizard already mis-bounds this function there too,
@@ -167,11 +167,9 @@ function buildHeaderPrimitive(geo: ClassifierGeo, theme: ScaledTheme): UrlTagged
   // convention) -- see `theme.ts#classCascadeRoundCorner`'s own doc
   // comment. Zero behavior change for every classifier with no `<style>`
   // RoundCorner declaration.
-  // cdd-T29 R2: `rx`/`ry` scale like any coordinate (`SvgGraphics.java:
-  // 466-472`) -- scaled ONCE here so downstream readers need no changes.
   // object/map/json: `getStyle().value(PName.RoundCorner)` of their OWN
   // signature (`EntityImageObject.java:96`, `EntityImageMap.java:92`).
-  const roundCorner = ownRoundCorner(geo, theme) * theme.scaleK;
+  const roundCorner = ownRoundCorner(geo, theme);
   let body = buildBoxShape(geo, theme, roundCorner);
   // G3/O4: `<style> <sname> { header { BackgroundColor } } }` -- object/
   // map/json only (`headerBackgroundPath`'s own doc comment); drawn ONLY
@@ -220,18 +218,15 @@ function buildHeaderPrimitive(geo: ClassifierGeo, theme: ScaledTheme): UrlTagged
  * through that context, so they inherit it -- jar-verified `sosono-24-
  * vuro518`'s divider lines.
  */
-function dividerLine(geo: ClassifierGeo, theme: ScaledTheme, divY: number, isMapOrJsonDivider: boolean): string {
+function dividerLine(geo: ClassifierGeo, theme: Theme, divY: number, isMapOrJsonDivider: boolean): string {
   if (isMapOrJsonDivider) {
     return line(geo.x, geo.y + divY, geo.x + geo.width, geo.y + divY, {
       stroke: classBorderLine(geo, theme),
-      strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH * theme.scaleK,
+      strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH,
     });
   }
-  const dasharray = classDividerDasharray(geo, theme, theme.scaleK);
-  // cdd-T29 R2: the 1px inset is a render-time pixel-literal constant, not
-  // geo-sourced -- scaled here like every other local literal this round's
-  // audit found (D4/journal row 175).
-  return line(geo.x + theme.scaleK, geo.y + divY, geo.x + geo.width - theme.scaleK, geo.y + divY, {
+  const dasharray = classDividerDasharray(geo, theme);
+  return line(geo.x + 1, geo.y + divY, geo.x + geo.width - 1, geo.y + divY, {
     stroke: classBorderLine(geo, theme),
     strokeWidth: classBorderStrokeWidth(geo, theme),
     ...(dasharray !== undefined ? { strokeDasharray: dasharray } : {}),
@@ -280,24 +275,16 @@ function iconEntry(y: number, url: UrlTaggedPrimitive['url'], body: string): { y
 export function pushIconRowPrimitives(
   interleaved: Array<{ y: number; item: UrlTaggedPrimitive }>,
   geo: ClassifierGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   row: ClassifierGeo['rows'][number],
   effectiveUrl: UrlTaggedPrimitive['url'],
 ): void {
   const icon = row.visibilityIcon;
   if (icon === undefined) return;
-  // cdd3-T34 (E1-8): render-time numeral, scaled by `theme.scaleK` --
-  // see `renderer-classifier-rows.ts#renderRow`'s identical fix.
-  const iconOriginX = geo.x + ROW_TEXT_LEFT_MARGIN * theme.scaleK;
+  const iconOriginX = geo.x + ROW_TEXT_LEFT_MARGIN;
   const iconOriginY = wrappedIconOriginY(geo, row, theme);
   if (row.url !== undefined) {
-    const bg = renderVisibilityUrlBackground(
-      iconOriginX,
-      iconOriginY,
-      classifierFill(geo, theme),
-      row.url,
-      theme.scaleK,
-    );
+    const bg = renderVisibilityUrlBackground(iconOriginX, iconOriginY, classifierFill(geo, theme), row.url);
     interleaved.push(iconEntry(row.y, effectiveUrl, bg));
   }
   const isField = row.visibilityIsField === true;
@@ -331,9 +318,9 @@ export function pushIconRowPrimitives(
 function buildJsonBodyPrimitives(
   geo: ClassifierGeo,
   body: readonly JsonBodyItem[],
-  theme: ScaledTheme,
+  theme: Theme,
 ): UrlTaggedPrimitive[] {
-  const stroke = { stroke: classBorderLine(geo, theme), strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH * theme.scaleK };
+  const stroke = { stroke: classBorderLine(geo, theme), strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH };
   return body.map((item) => {
     if (item.kind === 'hline')
       return {
@@ -358,7 +345,7 @@ function buildJsonBodyPrimitives(
 function pushMemberRowPrimitives(
   interleaved: Array<{ y: number; item: UrlTaggedPrimitive }>,
   geo: ClassifierGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   memberRows: ClassifierGeo['rows'],
 ): void {
   for (const row of memberRows) {
@@ -375,7 +362,7 @@ function pushMemberRowPrimitives(
   }
 }
 
-function buildBodyPrimitives(geo: ClassifierGeo, theme: ScaledTheme): UrlTaggedPrimitive[] {
+function buildBodyPrimitives(geo: ClassifierGeo, theme: Theme): UrlTaggedPrimitive[] {
   // G2 N42: an enhanced body (`--`/`==`/`..`/`__` block separator or a
   // `|_` tree-list line) draws its OWN part list, in EXACT jar draw order
   // (never the Y-sort merge below -- `renderer-body-enhanced.ts`'s own
@@ -448,7 +435,7 @@ function buildBodyPrimitives(geo: ClassifierGeo, theme: ScaledTheme): UrlTaggedP
  * #wrapClassifierBody` -- see that module's own doc comment for the full
  * mechanism.
  */
-export function renderClassifierBox(outerGeo: ClassifierGeo, theme: ScaledTheme): string {
+export function renderClassifierBox(outerGeo: ClassifierGeo, theme: Theme): string {
   // cdd-B10FU (`pijiju-95-xexi872`): a `skinparam groupInheritance`-
   // protected classifier's `x`/`y`/`width`/`height` stay the OUTER (DOT-
   // node) box (`ClassifierGeo.protectedBorder`'s own doc comment) --

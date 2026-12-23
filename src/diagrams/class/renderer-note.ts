@@ -10,7 +10,7 @@
  */
 import type { NoteGeo } from './note-layout-types.js';
 import type { TipShape } from './note-tips-resolve.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { text, path, linkWrap, decorationLines } from '../../core/svg.js';
 import { textRenderDecorations } from '../../core/klimt/drawing/svg/driver-text-svg-decorations.js';
 import { renderBulletAtom } from './renderer-bullet-atom.js';
@@ -77,8 +77,6 @@ const NOTE_FOLD_STROKE_WIDTH = 1;
  * #cornersize` ({@link NOTE_FOLD}); `(x,y)` the note's absolute origin.
  */
 function noteBodyPathData(x: number, y: number, w: number, h: number, f: number): string {
-  // cdd-B8FU: `f` (the fold size) is passed ALREADY scaled by every call
-  // site below -- this function itself stays a pure geometry builder.
   return [
     moveTo(x, y),
     lineTo(x, y + h),
@@ -128,7 +126,7 @@ function renderNoteLineAtoms(
   startX: number,
   lineTop: number,
   lineHeight: number,
-  theme: ScaledTheme,
+  theme: Theme,
   // The SAME per-line baseline offset `renderNoteText` already computed
   // (`fontSize - fontSize/4.5`, at the note's OWN resolved font size, NOT
   // `theme.fontSize` -- a note draws at `NOTE_FONT_SIZE`/its own override,
@@ -199,7 +197,7 @@ function renderNoteLineAtoms(
       continue;
     }
     if (atom.kind === 'bullet') {
-      out += renderBulletAtom(atom, x, lineTop, lineHeight, theme.scaleK);
+      out += renderBulletAtom(atom, x, lineTop, lineHeight);
       x += atom.width;
       continue;
     }
@@ -240,10 +238,10 @@ function renderNoteLineAtoms(
  * the sheet alignment (`CreoleParser.java:110-113`) and `SheetBlock1#initMap`
  * (`SheetBlock1.java:155-170`) shifts it by `(maxWidth - width) / coef`,
  * coef 2 = CENTER, 1 = RIGHT, 0 = LEFT/none (`:181-193`). `maxWidth` is the
- * widest line (`note.lineWidths`, already scaled). Per-line `<l>`/`<c>`/`<r>`
+ * widest line (`note.lineWidths`). Per-line `<l>`/`<c>`/`<r>`
  * cell markers (`StripeSimple.java:168-195`) are not modelled here.
  */
-function noteLineAlignDx(note: NoteGeo, i: number, theme: ScaledTheme): number {
+function noteLineAlignDx(note: NoteGeo, i: number, theme: Theme): number {
   const alignment = theme.colors.elements?.['note']?.horizontalAlignment;
   const coef = alignment === 'CENTER' ? 2 : alignment === 'RIGHT' ? 1 : 0;
   if (coef === 0) return 0;
@@ -265,14 +263,9 @@ interface NoteLineRowCtx {
  *  `<text>` fallback) -- split out of {@link renderNoteText} purely to
  *  keep that function's own NLOC under this project's complexity cap
  *  after the cdd-T10 wiring fix added a second per-row push. */
-function renderNoteLineContent(note: NoteGeo, ln: string, row: NoteLineRowCtx, theme: ScaledTheme): string {
+function renderNoteLineContent(note: NoteGeo, ln: string, row: NoteLineRowCtx, theme: Theme): string {
   const { i, lineTop, lineHeight, baselineOffset, fontSize } = row;
-  // cdd-B8FU: `NOTE_MARGIN_X1` is a render-time literal (imported from the
-  // SHARED `core/svek/image/Opale.ts`, but used here as a plain number --
-  // scaling this call site does not touch that file) -- `note.x` is already
-  // scaled (`class-scale-geo-note.ts`), so the margin must be too.
-  const marginX1 = NOTE_MARGIN_X1 * theme.scaleK;
-  const startX = note.x + marginX1 + noteLineAlignDx(note, i, theme);
+  const startX = note.x + NOTE_MARGIN_X1 + noteLineAlignDx(note, i, theme);
   if (note.lineAtoms !== undefined) {
     // unwind2-S7: the text draws on the note's `Back` (`EntityImageNote.java
     // :283,288`, `Opale.java:107,127`), which a sprite atom tints from.
@@ -316,15 +309,15 @@ function renderNoteLineContent(note: NoteGeo, ln: string, row: NoteLineRowCtx, t
  *  every row; jar-verified against `sisolu-74-minu975`. */
 function renderNoteText(
   note: NoteGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   // T2d (colede-79-give418): the note's OWN inherited table-grid stroke --
-  // `FREESTANDING_TABLE_STROKE_WIDTH * theme.scaleK` from `renderPlainNote`,
+  // `FREESTANDING_TABLE_STROKE_WIDTH` from `renderPlainNote`,
   // `resolveNoteStroke(theme).strokeWidth` from `renderTipNote`/
   // `renderOpaleNote` (`renderer-note-lines.ts`'s own doc comment on that
   // constant has the jar-verified derivation). Defaults to the freestanding
   // value so every pre-existing hand-built `NoteGeo` test literal (which
   // never carries a table) keeps compiling unchanged.
-  tableStrokeWidth: number = FREESTANDING_TABLE_STROKE_WIDTH * theme.scaleK,
+  tableStrokeWidth: number = FREESTANDING_TABLE_STROKE_WIDTH,
 ): string {
   const parts: string[] = [];
   // G2 N39: `<style> note { FontSize N }` / `skinparam noteFontSize N`
@@ -332,12 +325,7 @@ function renderNoteText(
   // formula (`fontSize - descent`, `descent == size/4.5`) is recomputed here
   // per-note rather than as a module constant, since it now varies with the
   // resolved size.
-  // cdd-B8FU: BOTH the `<style>`/skinparam override AND the `NOTE_FONT_SIZE`
-  // default are UNSCALED (independent of `theme.fontSize`, which
-  // `scaleClassTheme` already scales) -- materialized the same way
-  // `attributeFontSize`'s own fallback tiers are (`renderer-classifier-
-  // rows.ts`, this same round).
-  const fontSize = (theme.colors.elements?.['note']?.fontSize ?? NOTE_FONT_SIZE) * theme.scaleK;
+  const fontSize = theme.colors.elements?.['note']?.fontSize ?? NOTE_FONT_SIZE;
   const baselineOffset = fontSize - fontSize / 4.5;
   // G2 N56: cumulative running top-of-line, mirroring jar's real `SheetBlock1
   // #initMap`'s `y += sea.getHeight()` stack -- each line's OWN resolved
@@ -348,7 +336,7 @@ function renderNoteText(
   // that constructs one directly (mirrors `lineAtoms`'s identical optional-
   // with-fallback contract) -- `undefined` falls back to the flat `fontSize`
   // per line, BYTE-IDENTICAL to the pre-N56 formula.
-  let lineTop = note.y + NOTE_MARGIN_Y * theme.scaleK;
+  let lineTop = note.y + NOTE_MARGIN_Y;
   note.lines.forEach((ln, i) => {
     const lineHeight = note.lineHeights?.[i] ?? fontSize;
     parts.push(renderNoteLineContent(note, ln, { i, lineTop, lineHeight, baselineOffset, fontSize }, theme));
@@ -374,7 +362,7 @@ function renderNoteText(
  *  the EMISSION site; T9b moves the STYLE/id-owning code too, since the
  *  note's own `NOTE_STROKE_WIDTH`/`'4 4'` never applied to it upstream in
  *  the first place -- see `NOTE_STROKE_WIDTH`'s own doc comment). */
-export function renderNote(note: NoteGeo, theme: ScaledTheme): string {
+export function renderNote(note: NoteGeo, theme: Theme): string {
   return renderPlainNote(note, theme).entityParts.join('');
 }
 
@@ -382,17 +370,9 @@ export function renderNote(note: NoteGeo, theme: ScaledTheme): string {
  * Plain note: folded-corner box (body + fold, two separate `UPath`s per
  * `EntityImageNote.java:275-289`) plus its per-line text.
  */
-export function renderPlainNote(note: NoteGeo, theme: ScaledTheme): { entityParts: string[] } {
+export function renderPlainNote(note: NoteGeo, theme: Theme): { entityParts: string[] } {
   const fill = resolveNoteBackground(note.color, theme, note.stereotype);
   const { x, y, width: w, height: h } = note;
-  // cdd-B8FU: `NOTE_FOLD` feeds `noteBodyPathData` -- a class-local
-  // geometry builder, its OWN copy of the cornersize constant (unlike the
-  // SEPARATE `opaleCorner` fold-flap primitive below, which lives in the
-  // SHARED `core/svek/image/Opale.ts`). cdd3-T34 (E1-8): `opaleCorner` now
-  // takes `k` too (that module was out of a PRIOR task's write-set, not
-  // this one's) -- both copies of the same upstream `cornersize` constant
-  // scale identically now.
-  const f = NOTE_FOLD * theme.scaleK;
   const ns = resolveNoteStroke(theme);
   const roundCorner = noteRoundCornerOfTheme(theme);
   const origin = { x, y };
@@ -401,8 +381,8 @@ export function renderPlainNote(note: NoteGeo, theme: ScaledTheme): { entityPart
     // own doc comment), the note style's OWN stroke (`applyStroke`).
     path(
       roundCorner === 0
-        ? noteBodyPathData(x, y, w, h, f)
-        : opaleRoundedOutline({ origin, width: w, height: h }, undefined, roundCorner, theme.scaleK),
+        ? noteBodyPathData(x, y, w, h, NOTE_FOLD)
+        : opaleRoundedOutline({ origin, width: w, height: h }, undefined, roundCorner),
       { fill, ...ns },
     ),
     // Fold: `Opale.getCorner`, reused unchanged from `note-opale.ts`/
@@ -411,12 +391,11 @@ export function renderPlainNote(note: NoteGeo, theme: ScaledTheme): { entityPart
     // background (not `none`) at the diagram's DEFAULT stroke width, per
     // `EntityImageNote.java:275-289` (see `NOTE_FOLD_STROKE_WIDTH`'s doc
     // comment).
-    path(
-      roundCorner === 0
-        ? opaleCorner(origin, w, theme.scaleK)
-        : opaleRoundedCorner(origin, w, roundCorner, theme.scaleK),
-      { fill, stroke: ns.stroke, strokeWidth: NOTE_FOLD_STROKE_WIDTH * theme.scaleK },
-    ),
+    path(roundCorner === 0 ? opaleCorner(origin, w) : opaleRoundedCorner(origin, w, roundCorner), {
+      fill,
+      stroke: ns.stroke,
+      strokeWidth: NOTE_FOLD_STROKE_WIDTH,
+    }),
     renderNoteText(note, theme),
   ];
   return { entityParts };
@@ -432,20 +411,17 @@ export function renderPlainNote(note: NoteGeo, theme: ScaledTheme): { entityPart
  * `renderAssocPoint`'s identical unwrapped precedent, G2 N8).
  * @see ~/git/plantuml/.../svek/image/EntityImageTips.java#drawU
  */
-export function renderTipNote(note: NoteGeo, tip: TipShape, theme: ScaledTheme): string {
+export function renderTipNote(note: NoteGeo, tip: TipShape, theme: Theme): string {
   const box: OpaleBox = { origin: { x: note.x, y: note.y }, width: note.width, height: note.height };
   const connector: OpaleConnector = { pp1: tip.pp1, pp2: tip.pp2 };
-  // cdd3-T34 (E1-8): `theme.scaleK` -- `opalePolygonLeft/Right`'s own doc
-  // comment (`cornersize`/`delta` are RAW, ambient-scaled upstream numerals).
-  const k = theme.scaleK;
-  const outline = tip.direction === 'left' ? opalePolygonLeft(box, connector, k) : opalePolygonRight(box, connector, k);
+  const outline = tip.direction === 'left' ? opalePolygonLeft(box, connector) : opalePolygonRight(box, connector);
   const fill = resolveNoteBackground(note.color, theme, note.stereotype);
   // `Opale#drawU` (`Opale.java:123-126`) draws outline AND fold on the
   // stroked `ug` -- both take the note style's stroke.
   const ns = resolveNoteStroke(theme);
   const parts: string[] = [
     path(outline, { fill, ...ns }),
-    path(opaleCorner({ x: note.x, y: note.y }, note.width, k), {
+    path(opaleCorner({ x: note.x, y: note.y }, note.width), {
       fill,
       stroke: ns.stroke,
       strokeWidth: ns.strokeWidth,
@@ -457,18 +433,17 @@ export function renderTipNote(note: NoteGeo, tip: TipShape, theme: ScaledTheme):
 
 /** Dispatch to the right `opalePolygon*` function by direction --
  *  `Opale.java#drawU`'s own `strategy` switch, shared by {@link renderTipNote}
- *  (LEFT/RIGHT only) and {@link renderOpaleNote} (all four). `k` -- see
- *  `Opale.ts#opalePolygonLeft`'s own doc comment. */
-function opaleOutline(direction: OpaleDirection, box: OpaleBox, connector: OpaleConnector, k: number): string {
+ *  (LEFT/RIGHT only) and {@link renderOpaleNote} (all four). */
+function opaleOutline(direction: OpaleDirection, box: OpaleBox, connector: OpaleConnector): string {
   switch (direction) {
     case 'left':
-      return opalePolygonLeft(box, connector, k);
+      return opalePolygonLeft(box, connector);
     case 'right':
-      return opalePolygonRight(box, connector, k);
+      return opalePolygonRight(box, connector);
     case 'up':
-      return opalePolygonUp(box, connector, k);
+      return opalePolygonUp(box, connector);
     case 'down':
-      return opalePolygonDown(box, connector, k);
+      return opalePolygonDown(box, connector);
   }
 }
 
@@ -486,29 +461,28 @@ function opaleOutline(direction: OpaleDirection, box: OpaleBox, connector: Opale
  * edge.
  * @see ~/git/plantuml/.../svek/image/EntityImageNote.java#drawU
  */
-export function renderOpaleNote(note: NoteGeo, theme: ScaledTheme): string {
+export function renderOpaleNote(note: NoteGeo, theme: Theme): string {
   const opale = note.opale!;
   const box: OpaleBox = { origin: { x: note.x, y: note.y }, width: note.width, height: note.height };
   const connector: OpaleConnector = { pp1: opale.pp1, pp2: opale.pp2 };
   const fill = resolveNoteBackground(note.color, theme, note.stereotype);
   // `EntityImageNote.java:236-237,263-264`: `opale.drawU(applyStroke(ug2))`
   // -- outline and fold both on the stroked ug (`Opale.java:123-126`).
-  // cdd3-T34 (E1-8): `theme.scaleK` -- `opalePolygonLeft`'s own doc comment.
   const ns = resolveNoteStroke(theme);
-  const k = theme.scaleK;
   const roundCorner = noteRoundCornerOfTheme(theme);
   const origin = { x: note.x, y: note.y };
   const parts: string[] = [
     path(
       roundCorner === 0
-        ? opaleOutline(opale.direction, box, connector, k)
-        : opaleRoundedOutline(box, { direction: opale.direction, pp: connector }, roundCorner, k),
+        ? opaleOutline(opale.direction, box, connector)
+        : opaleRoundedOutline(box, { direction: opale.direction, pp: connector }, roundCorner),
       { fill, ...ns },
     ),
-    path(
-      roundCorner === 0 ? opaleCorner(origin, note.width, k) : opaleRoundedCorner(origin, note.width, roundCorner, k),
-      { fill, stroke: ns.stroke, strokeWidth: ns.strokeWidth },
-    ),
+    path(roundCorner === 0 ? opaleCorner(origin, note.width) : opaleRoundedCorner(origin, note.width, roundCorner), {
+      fill,
+      stroke: ns.stroke,
+      strokeWidth: ns.strokeWidth,
+    }),
   ];
   parts.push(renderNoteText(note, theme, ns.strokeWidth));
   return parts.join('');

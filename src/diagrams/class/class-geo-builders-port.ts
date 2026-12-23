@@ -22,7 +22,7 @@ function entityPortUpPosition(port: ClusterBox, parent: ClusterBox | undefined):
 /** The port image's own extent in the leaf's frame, which the ink walk sees of it (`SvekResult.java:130-135`). */
 function entityPortSymbolInk(leaf: ClassifierGeo, theme: Theme, measurer: StringMeasurer): LeafSymbolInk {
   const finder = LimitFinder.create(new MeasurerStringBounder(measurer), false);
-  buildEntityImagePort(leaf, theme, 1, '').drawU(finder);
+  buildEntityImagePort(leaf, theme, '').drawU(finder);
   return { minX: finder.getMinX(), minY: finder.getMinY(), maxX: finder.getMaxX(), maxY: finder.getMaxY() };
 }
 

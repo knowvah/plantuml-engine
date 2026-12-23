@@ -111,6 +111,8 @@ const RE_SCALE_MAX_WIDTH_AND_HEIGHT = /^scale\s+max\s+([0-9.]+)\s*[*x]\s*([0-9.]
  *  directive in this parser already gets (see `command-table.ts`'s
  *  `remove`/`restore` handling for the established precedent). */
 function buildSimple(m: RegExpExecArray): ScaleSpec | undefined {
+  // Code review: `1.2.3` and `.` parse to NaN here, where the jar shows an error page. Revisit if non-finite `scale` or
+  // `dpi` values are rejected at parse time.
   const numerator = Number(m[1]);
   const denominator = m[2] === undefined ? 1 : Number(m[2]);
   if (numerator === 0 || denominator === 0) return undefined;

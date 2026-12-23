@@ -9,7 +9,6 @@ import { sliceClassGeometryPage, type ClassGeometry, type NamespaceGeo } from '.
 import { classifierLeaves, noteLeaves } from './class-geo-types.js';
 import { resolveTips } from './note-tips-resolve.js';
 import type { Theme } from '../../core/theme.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import { wrapCluster } from './renderer-group.js';
 import { groupCanvases, type DrawnCanvas } from './class-group-extent.js';
@@ -21,6 +20,8 @@ import { renderClassElk } from './renderer-elk.js';
 import { renderClassLeaf, type ClassLeafRenderContext, type ClassLeafSink } from './renderer-leaf.js';
 import { groupNotesFragment, linesFragment, untranslatedFragment, type ClassSvekPass } from './class-svek-lines.js';
 import { mergeFragmentDefs } from '../../core/klimt/document-shell.js';
+import { isExportScaled } from '../../core/scale-command.js';
+import { withDeferredFormat } from '../../core/svg-format.js';
 
 /** G2 N17: the folder-tab outline (`USymbolFolder`'s tab-notch shape) --
  *  was a plain dashed rect, the single largest named G2 mechanism
@@ -30,7 +31,7 @@ import { mergeFragmentDefs } from '../../core/klimt/document-shell.js';
  *  `renderNamespaceRect`'s own doc comment (measurer threaded, cdd-T26). */
 function renderNamespace(
   geo: NamespaceGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   measurer: StringMeasurer | undefined,
 ): { readonly svg: string; readonly canvas?: DrawnCanvas } {
   // cdd-T12 (A2b E3): a container whose header stereotype NAMES a USymbol
@@ -54,10 +55,10 @@ function passOf(geo: ClassGeometry, record: { readonly page?: number }): ClassSv
 }
 
 /** The kermor notes of a cluster, which it draws before itself (`svek/Cluster.java:315-320`). */
-function drawKermorNotes(geo: ClassGeometry, ns: NamespaceGeo, k: number, sink: ClassLeafSink): void {
+function drawKermorNotes(geo: ClassGeometry, ns: NamespaceGeo, sink: ClassLeafSink): void {
   const pass = passOf(geo, ns);
   if (pass === undefined || ns.uid === undefined) return;
-  const notes = groupNotesFragment(pass, ns.uid, k);
+  const notes = groupNotesFragment(pass, ns.uid);
   if (notes === undefined) return;
   sink.fragments.push(notes);
   sink.children.push(notes.body);
@@ -65,11 +66,11 @@ function drawKermorNotes(geo: ClassGeometry, ns: NamespaceGeo, k: number, sink: 
 
 /** Every cluster, before any node (`SvekResult.java:71-74`); a hidden one draws nothing at all (`svek/Cluster.java:312-313`).
  *  Answers the canvas each `USymbol` cluster was drawn on. */
-function drawNamespaces(geo: ClassGeometry, theme: ScaledTheme, sink: ClassLeafSink): Map<string, DrawnCanvas> {
+function drawNamespaces(geo: ClassGeometry, theme: Theme, sink: ClassLeafSink): Map<string, DrawnCanvas> {
   const canvases = new Map<string, DrawnCanvas>();
   for (const ns of geo.namespaces) {
     if (ns.hidden === true) continue;
-    drawKermorNotes(geo, ns, theme.scaleK, sink);
+    drawKermorNotes(geo, ns, sink);
     // `Cluster#drawU` comments `group.getName()` (`svek/Cluster.java:322-324`), the quark name, not the label.
     const drawn = renderNamespace(ns, theme, geo.measurer);
     if (drawn.canvas !== undefined) canvases.set(ns.id, drawn.canvas);
@@ -79,7 +80,7 @@ function drawNamespaces(geo: ClassGeometry, theme: ScaledTheme, sink: ClassLeafS
 }
 
 /** Every leaf, note or not, in `Bibliotekon#allNodes` order (`SvekResult.java:81-91`). */
-function drawLeaves(geo: ClassGeometry, theme: ScaledTheme, sink: ClassLeafSink): void {
+function drawLeaves(geo: ClassGeometry, theme: Theme, sink: ClassLeafSink): void {
   const ctx: ClassLeafRenderContext = {
     theme,
     tips: resolveTips(noteLeaves(geo.leaves), classifierLeaves(geo.leaves)),
@@ -87,19 +88,17 @@ function drawLeaves(geo: ClassGeometry, theme: ScaledTheme, sink: ClassLeafSink)
     sprites: geo.sprites,
     around: (leaf) => {
       const pass = passOf(geo, leaf);
-      return pass === undefined || leaf.uid === undefined
-        ? undefined
-        : untranslatedFragment(pass, leaf.uid, theme.scaleK);
+      return pass === undefined || leaf.uid === undefined ? undefined : untranslatedFragment(pass, leaf.uid);
     },
   };
   for (const leaf of geo.leaves) renderClassLeaf(leaf, ctx, sink);
 }
 
 /** Every line, after the last node (`SvekResult.java:93-99`). */
-function drawLinks(geo: ClassGeometry, theme: ScaledTheme, sink: ClassLeafSink): void {
+function drawLinks(geo: ClassGeometry, sink: ClassLeafSink): void {
   geo.passes?.forEach((pass, page) => {
     if (pass === undefined) return;
-    const lines = linesFragment(pass, page, theme.scaleK);
+    const lines = linesFragment(pass, page);
     sink.fragments.push(lines);
     sink.children.push(lines.body);
   });
@@ -108,10 +107,24 @@ function drawLinks(geo: ClassGeometry, theme: ScaledTheme, sink: ClassLeafSink):
 /**
  * Renders a class geometry into the fragment `core/assemble-svg.ts` closes the document around.
  *
+ * Draws at 1x and hands on what the exporter scales by: it alone knows the chrome-composed dimension
+ * (`core/TextBlockExporter.java:171-178, 316-320`). A document it will scale keeps every number unrounded until then, as
+ * `SvgGraphics#format` multiplies before it rounds (`klimt/drawing/svg/SvgGraphics.java:540-542`).
+ *
  * @param geo   - Pre-computed geometry from layoutClass().
- * @param theme - Visual theme.
+ * @param rawTheme - Visual theme.
  */
 export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment {
+  const deferred = isExportScaled(geo.scale, rawTheme.dpi);
+  return {
+    ...withDeferredFormat(deferred, () => drawClass(geo, rawTheme)),
+    ...(geo.scale === undefined ? {} : { scaleSpec: geo.scale }),
+    ...(rawTheme.dpi === undefined ? {} : { dpi: rawTheme.dpi }),
+    ...(deferred ? { numbersDeferred: true as const } : {}),
+  };
+}
+
+function drawClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment {
   // cdd8 T3a: `!pragma layout elk` -- `CucaDiagram.java:478-479` picks the
   // ELK maker; its drawing replaces the svek body inside the same document.
   if (geo.elk !== undefined) return renderClassElk(geo, rawTheme);
@@ -122,7 +135,7 @@ export function renderClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment
   for (const pass of geo.passes ?? []) pass?.restore();
   const usymbolGroups = drawNamespaces(geo, theme, sink);
   drawLeaves(geo, theme, sink);
-  drawLinks(geo, theme, sink);
+  drawLinks(geo, sink);
 
   const { children, fragments } = sink;
   return finishClassDocument(doc, geo, {

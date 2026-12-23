@@ -30,7 +30,8 @@
 import type { NoteGeo } from './note-layout-types.js';
 import type { NoteDividerDraw, NoteDividerTitle, NoteTableDraw } from './note-layout-measure-rows.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
+import { SIMPLE_STROKE_WIDTH } from './class-paint.js';
 import { resolveNoteFontColor } from './renderer-note-stroke.js';
 import { line, text, linkWrap, attrs } from '../../core/svg.js';
 import { drawsUnderline } from '../../core/klimt/drawing/svg/driver-text-svg-decorations.js';
@@ -60,7 +61,7 @@ import { OPALE_MARGIN_X1 as NOTE_MARGIN_X1 } from '../../core/svek/image/Opale.j
  *   `resolveNoteStroke(theme).strokeWidth` in instead (`renderer-note.ts`'s
  *   three call sites).
  */
-export const FREESTANDING_TABLE_STROKE_WIDTH = 1;
+export const FREESTANDING_TABLE_STROKE_WIDTH = SIMPLE_STROKE_WIDTH;
 
 /** `FontStyle` set -> the SVG `text-decoration` value -- duplicated from
  *  `renderer-note.ts#noteAtomDecoration` (private, read-only for this
@@ -78,7 +79,7 @@ function lineAtomDecoration(font: FontConfiguration): string | undefined {
 
 /** One `UHorizontalLine#drawHLine` (`UHorizontalLine.java:143-147`): the
  *  `[x1, x2]` rule at `y`, plus its `doubleLine` twin 2px below for `==`. */
-function hline(x1: number, x2: number, y: number, d: NoteDividerDraw, theme: ScaledTheme): string {
+function hline(x1: number, x2: number, y: number, d: NoteDividerDraw, theme: Theme): string {
   const style = {
     stroke: theme.colors.border,
     strokeWidth: d.strokeWidth,
@@ -99,15 +100,11 @@ function renderDividerLine(
   note: NoteGeo,
   rowTop: number,
   d: NoteDividerDraw,
-  theme: ScaledTheme,
+  theme: Theme,
   baselineOffset: number,
 ): string {
-  // cdd-B8FU: the 1px inset is a render-time pixel-literal constant, not
-  // geo-sourced -- scaled here like `class-body-enhanced-layout.ts
-  // #renderDividerPart`'s identical inset (`renderer-classifier-box.ts`,
-  // T29 round 2).
-  const x1 = note.x + theme.scaleK;
-  const x2 = note.x + note.width - theme.scaleK;
+  const x1 = note.x + 1;
+  const x2 = note.x + note.width - 1;
   const y = rowTop + d.dividerYOffset;
   if (d.title !== undefined) return renderTitledDivider({ x1, x2, y, baselineOffset }, d, d.title, theme);
   return hline(x1, x2, y, d, theme);
@@ -120,15 +117,12 @@ function renderDividerLine(
  * `y1 = y - titleH / 2 - 0.5` (`:154-166`, `clearArea` false here), then the
  * `secondHalf` rule, in that order. Title lines baseline at their own top +
  * the note's `baselineOffset` (same creole engine and font as a note row).
- * The title's width/height/atoms are layout-time values: `class-scale-geo-
- * note.ts#scaleLineDivider` does not scale them (outside cdd6 T3f's
- * write-set; exact at scale 1).
  */
 function renderTitledDivider(
   at: { x1: number; x2: number; y: number; baselineOffset: number },
   d: NoteDividerDraw,
   title: NoteDividerTitle,
-  theme: ScaledTheme,
+  theme: Theme,
 ): string {
   const len = (at.x2 - at.x1 - title.width) / 2;
   const titleX = at.x1 + len;
@@ -137,7 +131,7 @@ function renderTitledDivider(
   for (const sub of title.lines)
     out += renderTableCellLine(titleX, titleTop + sub.y + at.baselineOffset, sub.atoms, {
       fontColor: resolveNoteFontColor(theme),
-      strokeWidth: theme.scaleK,
+      strokeWidth: SIMPLE_STROKE_WIDTH,
     });
   return out + hline(at.x2 - len, at.x2, at.y, d, theme);
 }
@@ -265,7 +259,7 @@ function renderTableCells(
 
 /** The grid's `nbRows+1` horizontal then `nbCols+1` vertical rules, full
  *  span each — `AtomTable.ts#drawGrid`'s own draw order and geometry.
- *  `strokeWidth` is the CALLER's already-resolved, already-scaled inherited
+ *  `strokeWidth` is the CALLER's already-resolved inherited
  *  stroke ({@link FREESTANDING_TABLE_STROKE_WIDTH} or
  *  `resolveNoteStroke(theme).strokeWidth` -- this constant's own doc
  *  comment). */
@@ -289,7 +283,7 @@ export interface TableAmbient {
   readonly strokeWidth: number;
 }
 
-/** One creole table, cells then grid (`AtomTable#drawU`, `AtomTable.java:102-153`), at an already-scaled origin. */
+/** One creole table, cells then grid (`AtomTable#drawU`, `AtomTable.java:102-153`). */
 export function renderCreoleTable(
   table: NoteTableDraw,
   at: { readonly x0: number; readonly rowTop: number; readonly baselineOffset: number },
@@ -321,8 +315,8 @@ export interface NoteRowExtraPosition {
 export function renderNoteRowExtra(
   note: NoteGeo,
   pos: NoteRowExtraPosition,
-  theme: ScaledTheme,
-  // T2d (colede-79-give418): the CALLER's already-resolved, already-scaled
+  theme: Theme,
+  // T2d (colede-79-give418): the CALLER's already-resolved
   // inherited table-grid stroke -- {@link FREESTANDING_TABLE_STROKE_WIDTH}
   // for a freestanding note, `resolveNoteStroke(theme).strokeWidth` for an
   // opale one (that constant's own doc comment; `renderer-note.ts`'s three
@@ -337,7 +331,7 @@ export function renderNoteRowExtra(
     table !== undefined
       ? renderCreoleTable(
           table,
-          { x0: note.x + NOTE_MARGIN_X1 * theme.scaleK, rowTop: lineTop, baselineOffset },
+          { x0: note.x + NOTE_MARGIN_X1, rowTop: lineTop, baselineOffset },
           {
             fontColor: resolveNoteFontColor(theme),
             strokeWidth: tableStrokeWidth,
