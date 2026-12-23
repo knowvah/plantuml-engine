@@ -1,7 +1,7 @@
 /**
  * cdd3-T34 — C-10: `layoutClass`'s `scale ...` factor must resolve from the
  * FRACTIONAL, pre-`SvgGraphics#ensureVisible` document dimension
- * (`core/TextBlockExporter.java:199-201,205-208`), not the already-truncated
+ * (`core/TextBlockExporter.java:310-314,316-320`), not the already-truncated
  * `geo.totalWidth`/`totalHeight` (`applyCucaDocumentMargin`'s
  * `Math.floor(dim + 1)`). Every expected value below is read off the
  * fixture's own oracle SVG (`test-results/dot-cache/class/<slug>/in.svg`),
@@ -25,7 +25,7 @@ function fontSizes(svg: string): string[] {
 }
 
 describe('C-10 — scale max N width/height, scale N width (fractional pre-dim basis)', () => {
-  it('cagace-55-libu760 (`scale max 50 width`): font-size 8.44, jar TextBlockExporter.java:199-201 pre=82.9375', () => {
+  it('cagace-55-libu760 (`scale max 50 width`): font-size 8.44, jar TextBlockExporter.java:310-314 pre=82.9375', () => {
     const svg = renderSync(fixtureSource('cagace-55-libu760'), { measurer });
     expect(fontSizes(svg)).toEqual(['8.44']);
     expect(svg).toContain('viewBox="0 0 50 40"');

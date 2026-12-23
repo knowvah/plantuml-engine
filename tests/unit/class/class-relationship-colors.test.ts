@@ -7,53 +7,34 @@
  * 201`), and `SvekEdge.java:884-885` reads `getColor(ARROW, LINE)`.
  */
 import { describe, it, expect } from 'vitest';
-import { parseRelColors } from '../../../src/diagrams/class/class-relationship-colors.js';
-import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
+import { ColorType } from '../../../src/core/abel/ColorType.js';
+import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
-describe('parseRelColors (Colors.java:95-124, mainType LINE)', () => {
-  it('returns nothing for an absent spec', () => {
-    expect(parseRelColors(undefined)).toEqual({});
+const color = (name: string): unknown => HColorSet.instance().getColor(name);
+
+/** What `spec`, trailing a link, leaves under ARROW-else-LINE (`SvekEdge.java:884-885`) and TEXT (`:260-262`). */
+function colorsOf(spec: string, arrow = '-->'): readonly unknown[] {
+  const colors = parsedLink(`A ${arrow} B ${spec}`).link.getColors();
+  return [colors.getColor(ColorType.ARROW, ColorType.LINE), colors.getColor(ColorType.TEXT)];
+}
+
+describe('a trailing colour spec on the core link (Colors.java:95-124, mainType LINE)', () => {
+  it.each([
+    ['', undefined, undefined],
+    ['#red;text:blue', 'red', 'blue'],
+    ['#line.dashed;text:777', undefined, '777'],
+    ['#line:yellow', 'yellow', undefined],
+    ['#blue;line.bold:purple', 'purple', undefined],
+    ['#blue;shadowing:true', 'blue', undefined],
+  ] as const)('%j: line %s, text %s', (spec, line, text) => {
+    expect(colorsOf(spec)).toEqual([line, text].map((name) => (name === undefined ? undefined : color(name))));
   });
 
-  it('keys a bare token to LINE and text:COLOR to TEXT (xoxuni #red;text:blue)', () => {
-    expect(parseRelColors('#red;text:blue')).toEqual({ line: '#red', text: '#blue' });
-  });
-
-  it('skips a bare token containing a dot (line.dashed style, Colors.java:101)', () => {
-    expect(parseRelColors('#line.dashed;text:777')).toEqual({ text: '#777' });
-  });
-
-  it('lets an explicit arrow: key win over LINE (SvekEdge.java:885 getColor(ARROW, LINE))', () => {
-    expect(parseRelColors('#red;arrow:green')).toEqual({ line: '#green' });
-    expect(parseRelColors('line:yellow')).toEqual({ line: '#yellow' });
-  });
-
-  it('keys by the name before a dot (ColorType.getType, ColorType.java:41-47)', () => {
-    expect(parseRelColors('#blue;line.bold:purple')).toEqual({ line: '#purple' });
-  });
-
-  it('ignores shadowing:... (Colors.java:109-110)', () => {
-    expect(parseRelColors('#blue;shadowing:true')).toEqual({ line: '#blue' });
-  });
-});
-
-describe('parseRelationshipLine trailing ;text:COLOR (CommandLinkClass.java:368)', () => {
-  it('carries labelTextColor from nuvake `Dummy --> Foo2 #blue;text:red : Another link`', () => {
-    const r = parseRelationshipLine('Dummy --> Foo2 #blue;text:red : Another link')!;
-    expect(r.colorOverride).toBe('#blue');
-    expect(r.labelTextColor).toBe('#red');
-  });
-
-  it('keeps the text colour even when a bracket colour owns the line', () => {
-    const r = parseRelationshipLine('A -[#green]-> B #blue;text:red : x')!;
-    expect(r.colorOverride).toBe('green');
-    expect(r.labelTextColor).toBe('#red');
-  });
-
-  it('leaves labelTextColor absent without a text: token', () => {
-    expect(parseRelationshipLine('A --> B #blue : x')!.labelTextColor).toBeUndefined();
+  it('a bracket colour owns the line and the spec keeps the text colour (CommandLinkClass.java:376-377)', () => {
+    expect(colorsOf('#blue;text:red : x', '-[#green]->')).toEqual([color('green'), color('red')]);
   });
 });
 

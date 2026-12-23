@@ -60,7 +60,7 @@ export interface DescriptiveLink {
    * A lazy marker like `DescriptiveNode.removed` -- set/cleared eagerly by
    * `removeMatchingLinks` at command-execution time (see that function's
    * doc for why eager evaluation is equivalent here); filtered out only at
-   * DOT-edge build time (`layout.ts#buildDotEdges`).
+   * DOT-edge build time (`Link#isRemoved`).
    * @see plans/description-dot-100/decision-journal.md (I3)
    */
   removed?: true;

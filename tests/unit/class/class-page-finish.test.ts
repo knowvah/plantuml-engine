@@ -8,12 +8,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { openNamespaceBlock } from '../../../src/diagrams/class/class-group-entities.js';
 import { addFreeNote } from '../../../src/diagrams/class/class-note-entities.js';
 import { beginPage, finishPage, pageDiagramFactory } from '../../../src/diagrams/class/class-page-finish.js';
 import { addClassLeaf, newClassState } from '../../helpers/class-model.js';
 import { parseClass } from './parse-helper.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 const BLOCK: UmlSource = { lines: [], type: 'class' };
 
@@ -44,10 +44,11 @@ describe('pageDiagramFactory', () => {
 });
 
 describe('beginPage', () => {
-  it('returns the AST it was given and points its classifiers and notes at the diagram records', () => {
+  it('binds the AST to its diagram and points its classifiers and notes at the diagram records', () => {
     const diagram = pageDiagramFactory(BLOCK)().diagram;
-    const ast = { classifiers: [], notes: [], namespaces: [], relationships: [] } as unknown as ClassDiagramAST;
-    expect(beginPage(diagram, ast)).toBe(ast);
+    const ast = beginPage(diagram, { classifiers: [], notes: [], namespaces: [], relationships: [], pageStart: 7 });
+    expect(ast.diagram).toBe(diagram);
+    expect(ast.pageStart).toBe(7);
     expect(ast.classifiers).toBe(diagram.getClassifierRecords());
     expect(ast.notes).toBe(diagram.getNoteRecords());
   });
@@ -71,15 +72,15 @@ describe('finishPage', () => {
     const ast = finishPage(state);
     expect(ast).toBe(state.ast);
     expect(ast.classifiers.map((c) => c.id)).toEqual(['p.A']);
-    expect(ast.namespaces.map((n) => [n.id, n.creationIndex, n.classifiers])).toEqual([['p', 1, ['p.A']]]);
+    expect(ast.namespaces.map((n) => [n.id, tickOfRecord(n), n.classifiers])).toEqual([['p', 1, ['p.A']]]);
   });
 
   it('numbers the phantom groups of a free note after its leaf (the closing sweep)', () => {
     const state = newClassState();
     addFreeNote(state, 'a.N', 't', {});
     const ast = finishPage(state);
-    expect(ast.namespaces.map((n) => [n.id, n.creationIndex])).toEqual([['a', 2]]);
-    expect(ast.notes.map((n) => [n.id, n.creationIndex])).toEqual([['a.N', 1]]);
+    expect(ast.namespaces.map((n) => [n.id, tickOfRecord(n)])).toEqual([['a', 2]]);
+    expect(ast.notes.map((n) => [n.id, tickOfRecord(n)])).toEqual([['a.N', 1]]);
   });
 
   it('filters a classifier stereotype through the core hide/show answers', () => {
@@ -113,7 +114,7 @@ describe('finishPage', () => {
       lines: ['!pragma useIntermediatePackages false', 'package a {', 'package b {', 'class X', '}', '}'],
       type: 'class',
     });
-    expect(ast.namespaces.map((n) => [n.id, n.packed, n.display, n.creationIndex])).toEqual([
+    expect(ast.namespaces.map((n) => [n.id, n.packed, n.display, tickOfRecord(n)])).toEqual([
       ['a', true, 'a', 1],
       ['a.b', undefined, 'a.b', 2],
     ]);

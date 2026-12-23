@@ -108,7 +108,7 @@ describe('renderJson -- the hand-over core expects', () => {
 describe('scale at export -- lengths introduced after layout stay 1x until the multiply', () => {
   it('CELL_MARGIN_X is added at 1x: key text x = (node.x + 5 + 10) * 2', () => {
     // TextBlockUtils.withMargin(..., 5, 2) (TextBlockJson.java:348) runs before the
-    // scale, the margin translate (TextBlockExporter.java:173) too: (0 + 5 + 10) * 2 = 30.
+    // scale, the margin translate (TextBlockExporter.java:284) too: (0 + 5 + 10) * 2 = 30.
     const svg = render(geoOf({ scale: SCALE_2 }));
     expect(svg).toMatch(/<text x="30" y="/);
   });

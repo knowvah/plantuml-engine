@@ -23,7 +23,7 @@ import { BODY_ANCHOR, finalizeTitledDiagramFragment } from '../../../src/core/Te
 
 const INNER = '<text x="1" y="2">A</text>';
 const TITLE = '<g class="title"><text x="3" y="4">T</text></g>';
-/** The chrome strings shift by the margin's (left, top) = (10, 10) (`TextBlockExporter.java:173`). */
+/** The chrome strings shift by the margin's (left, top) = (10, 10) (`TextBlockExporter.java:284`). */
 const TITLE_SHIFTED = '<g class="title"><text x="13" y="14">T</text></g>';
 const RED_BLUE: Gradient = { color1: 'red', color2: 'blue', policy: '/' };
 /** The carrier's own rect: the klimt pass painted it at ITS canvas (90 x 90), not the final one. */

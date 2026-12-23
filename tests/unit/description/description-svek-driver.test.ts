@@ -62,12 +62,11 @@ describe('description on the core svek driver', () => {
         '@enduml',
       ].join('\n'),
     );
-    const outer = graphs.findIndex((g) => g.nodes[0]!.id === 'ent0001');
-    expect(outer).toBe(1);
-    expect(graphs.map((g) => [g.nodes.length, g.edges.length])).toEqual(graphs.map(() => [2, 1]));
-    expect(graphs[0]!.nodes.map((n) => n.id)).toEqual(['I', 'O']);
+    // Each diagram numbers its own entities, so both graphs start at ent0001.
+    expect(graphs.map((g) => g.nodes.map((n) => n.id))).toEqual(graphs.map(() => ['ent0001', 'ent0002']));
+    expect(graphs.map((g) => g.edges.length)).toEqual(graphs.map(() => 1));
     // The component holds the whole embedded drawing: two 48-high classes and the link between them.
-    expect(graphs[outer]!.nodes[0]!.height).toBe(208);
+    expect(graphs.slice(0, 2).map((g) => g.nodes[0]!.height)).toEqual([48, 208]);
   });
 
   it('a hidden link keeps its solved line and draws no path', () => {

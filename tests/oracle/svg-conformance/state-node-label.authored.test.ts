@@ -125,17 +125,20 @@ interface SmetanaRow extends OpenRow {
 /** `!pragma layout smetana` rows: geometry held by the dot-engine ruling (2026-08-09, decisions.md D5). */
 const SMETANA: Readonly<Record<string, SmetanaRow>> = {
   // 2026-11-24 snl T3+T6: the element set is the jar's (the label leaf is removed with `Faulted`, D5). The label image
-  // matches (T4); what is left is Smetana's geometry, and the jar's Smetana SVG writes no link comments. Ruling.
+  // matches (T4); what is left is Smetana's geometry. Ruling.
+  // 2026-12-22 csd T13: links draw through core `SmetanaEdge` as the jar's do (`SmetanaEdge.java:131-200`): no comment,
+  // no id, the extremities before the path. Comments 2 -> 0. The links' shapes now pair with the jar's, so each of their
+  // coordinates counts: 35 -> 50 and 33 -> 48, every one a coordinate.
   'snl-vega-smetana-hide': {
-    maxDiffs: 35,
-    maxComments: 2,
+    maxDiffs: 50,
+    maxComments: 0,
     elementSet: true,
     reason: 'ruling 2026-08-09: Smetana geometry only (dot-engine, not Smetana)',
   },
   // 2026-11-24 snl T4 push-forward: the issue repro under `!pragma layout smetana`, same element set, geometry held.
   'snl-pf-smetana-issue': {
-    maxDiffs: 33,
-    maxComments: 2,
+    maxDiffs: 48,
+    maxComments: 0,
     elementSet: true,
     reason: 'ruling 2026-08-09: Smetana geometry only (dot-engine, not Smetana)',
   },

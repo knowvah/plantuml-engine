@@ -71,7 +71,7 @@ function leafShadowing(leaf: ClassGeometry['leaves'][number], theme: Theme): num
 function hasAnyShadow(geo: ClassGeometry, theme: Theme): boolean {
   if ((theme.shadowing ?? 0) > 0) return true;
   // The ELK drawing keeps its leaves apart (`class-elk-layout.ts`).
-  const leaves = [...geo.leaves, ...(geo.elk?.leafGeos.values() ?? [])];
+  const leaves = [...geo.leaves, ...(geo.elk?.leafGeos ?? [])];
   if (leaves.some((leaf) => leafShadowing(leaf, theme) > 0)) return true;
   return geo.namespaces.some((n) => (n.looks?.shadowing ?? 0) > 0);
 }
@@ -173,7 +173,7 @@ export function finishClassDocument(
     ...(theme.colors.backgroundGradient === undefined ? {} : { backgroundGradient: theme.colors.backgroundGradient }),
     ...(extraDefs.length > 0 ? { extraDefs } : {}),
     // G2 N46: pre-margin/pre-quirk ink dims, present only when
-    // `assembleShiftedGeometry` computed them (`ClassGeometry.rawWidth`'s
+    // the layout computed them (`ClassGeometry.rawWidth`'s
     // own doc comment) -- `core/annotations/chrome.ts#applyChrome` uses
     // these (not `width`/`height` above) as the chrome-composition
     // "original" size, and `index.ts#applyAnnotationChrome`'s class branch

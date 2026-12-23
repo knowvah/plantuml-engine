@@ -1,0 +1,12 @@
+@startuml
+class A
+class B
+class C
+class D
+A --> B : named
+A --> C
+constraint on links : {xor\nor both}
+C --> D
+B --> D
+constraint on links : --plain--
+@enduml

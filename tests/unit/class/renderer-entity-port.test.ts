@@ -22,6 +22,7 @@ const BONACO = '@startuml\nallowmixing\n\nPackage Pa {\n    portin Pi\n    compo
 
 function port(overrides: Partial<ClassifierGeo> = {}): ClassifierGeo {
   return {
+    uid: 'ent0001',
     id: 'Pa.Pi',
     kind: 'descriptive',
     x: 18,

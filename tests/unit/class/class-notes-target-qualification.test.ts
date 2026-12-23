@@ -14,6 +14,7 @@ import { describe, it, expect } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const block: UmlSource = {
@@ -98,9 +99,8 @@ describe('note entity ticks (cmc T4)', () => {
       note right of A : n
       class B
     `);
-    expect(ast.notes[0]!.creationIndex).toBe(3);
-    expect(ast.notes[0]!.phantomSlot).toBe(true);
-    expect(ast.classifiers.find((c) => c.id === 'B')!.creationIndex).toBe(5);
+    expect(tickOfRecord(ast.notes[0])).toBe(3);
+    expect(tickOfRecord(ast.classifiers.find((c) => c.id === 'B'))).toBe(5);
   });
 
   it('creates one TIPS leaf per host and side, ticking only on the first tip', () => {
@@ -117,8 +117,8 @@ describe('note entity ticks (cmc T4)', () => {
       end note
       class B
     `);
-    expect(ast.notes.map((n) => n.tipGroupPhantomIndex)).toEqual([2, undefined]);
-    expect(ast.classifiers.find((c) => c.id === 'B')!.creationIndex).toBe(4);
+    expect(ast.notes.map((n) => tickOfRecord(n))).toEqual([2, undefined]);
+    expect(tickOfRecord(ast.classifiers.find((c) => c.id === 'B'))).toBe(4);
   });
 
   it('refuses a free note whose alias already holds an entity', () => {

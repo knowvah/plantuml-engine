@@ -6,7 +6,7 @@
  * per input, a total per engine, and exits 1 on any difference or any missing/extra input.
  *
  * Inputs (de-duplicated by content hash, first path kept as the key):
- * - `oracle/goldens/{activity-legacy,cheneer,state,description,class}/<slug>/input.puml` (kind `golden`);
+ * - `oracle/goldens/{activity-legacy,cheneer,state,description,class,object}/<slug>/input.puml` (kind `golden`);
  * - `test-results/dot-cache/{activity,state,class,object,component,usecase,unknown}/<row>/in.puml` (kind `cache`);
  * - every `.puml` under `tests/fixtures/` (kind `fixture`).
  * Each is kept only when its first block routes to one of the five engines. Routing copied from
@@ -15,10 +15,16 @@
  * survey's row render: deterministic measurer, jar-compatible style input, the survey asset store, `in.puml`, ELK);
  * `stable`/`firstDiff` from `ast-snapshot.mts`.
  *
+ * `--shard i/n` takes every n-th distinct input, so n processes split one run; a sharded `capture` writes
+ * `index.<i>.json`, and `merge <dir>` then writes the one `index.json` that `compare` and `jar-ward.mts` read. The
+ * shards' inputs together are the unsharded run's.
+ *
  * Usage: npx tsx plans/svek-driver-core/measurements/svek-snapshot.mts capture|compare <dir> [--engines a,b]
+ *        [--shard i/n]
+ *        npx tsx plans/svek-driver-core/measurements/svek-snapshot.mts merge <dir>
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { combineAssetStores, loadElk, renderSync } from '../../../src/index.js';
@@ -32,12 +38,12 @@ import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import { fixtureIncludeStore } from '../../../tests/helpers/fixture-include-store.js';
 import { buildEmojiAssetsStore } from '../../../tests/helpers/emoji-assets-store.js';
 import { buildSpriteAssetsStore } from '../../../tests/helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../tests/helpers/utility-assets-store.js';
 import { remoteImageFixtureStore } from '../../../tests/oracle/svg-conformance/remote-image-fixtures.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const FIXTURES_DIR = join(REPO, 'tests', 'fixtures');
-const GOLDEN_ENGINES = ['activity-legacy', 'cheneer', 'state', 'description', 'class'] as const;
+/** The golden trees; `object` holds class-engine diagrams. */
+const GOLDEN_TREES = ['activity-legacy', 'cheneer', 'state', 'description', 'class', 'object'] as const;
 const CACHE_TYPES = ['activity', 'state', 'class', 'object', 'component', 'usecase', 'unknown'] as const;
 /** Plugin `type` → snapshot engine name (`src/diagrams/<engine>/index.ts`). */
 const ENGINE_OF_PLUGIN: Record<string, string> = {
@@ -49,7 +55,7 @@ const ENGINE_OF_PLUGIN: Record<string, string> = {
 };
 const ENGINES = Object.values(ENGINE_OF_PLUGIN);
 
-const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 const routingStore = combineAssetStores(assetStore, remoteImageFixtureStore());
 
 type Kind = 'golden' | 'cache' | 'fixture';
@@ -92,8 +98,8 @@ function engineOf(text: string): string | undefined {
 
 function candidates(): Array<{ kind: Kind; path: string }> {
   const out: Array<{ kind: Kind; path: string }> = [];
-  for (const engine of GOLDEN_ENGINES) {
-    const dir = join(REPO, 'oracle', 'goldens', engine);
+  for (const tree of GOLDEN_TREES) {
+    const dir = join(REPO, 'oracle', 'goldens', tree);
     for (const slug of readdirSync(dir).sort()) {
       const path = join(dir, slug, 'input.puml');
       if (existsSync(path)) out.push({ kind: 'golden', path });
@@ -113,7 +119,10 @@ function candidates(): Array<{ kind: Kind; path: string }> {
   return out;
 }
 
-function inputs(): Input[] {
+/** `--shard i/n`: this process's index and the number of them. */
+type Shard = readonly [index: number, count: number];
+
+function inputs([shard, shards]: Shard): Input[] {
   const seen = new Set<string>();
   const out: Input[] = [];
   for (const { kind, path } of candidates()) {
@@ -121,6 +130,8 @@ function inputs(): Input[] {
     const hash = createHash('sha256').update(text).digest('hex');
     if (seen.has(hash)) continue;
     seen.add(hash);
+    // Before the routing, which costs more than half of a run's fixed time.
+    if ((seen.size - 1) % shards !== shard) continue;
     const engine = engineOf(text);
     if (engine === undefined) continue;
     const key = relative(REPO, path).replace(/\.puml$/, '').replaceAll('/', '__');
@@ -210,10 +221,32 @@ function render(input: Input, elk: Awaited<ReturnType<typeof loadElk>>): Snap {
   return { svg, dots };
 }
 
-function parseArgs(argv: string[]): { command: string; dir: string; engines: Set<string> } {
+const COMMANDS = ['capture', 'compare', 'merge'];
+const SHARD_INDEX = /^index\.\d+\.json$/;
+
+function shardOf(rest: readonly string[]): Shard {
+  const flag = rest.indexOf('--shard');
+  const [index, count] = (flag < 0 ? '0/1' : (rest[flag + 1] ?? '')).split('/').map(Number);
+  if (index === undefined || count === undefined || !(index >= 0 && index < count)) {
+    console.error('--shard takes i/n with 0 <= i < n');
+    process.exit(2);
+  }
+  return [index, count];
+}
+
+/** One `index.json` from the `index.<i>.json` files a sharded capture wrote. */
+function mergeIndex(dir: string): void {
+  const files = readdirSync(dir).filter((f) => SHARD_INDEX.test(f));
+  const rows = files.flatMap((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as unknown[]);
+  writeFileSync(join(dir, 'index.json'), `${JSON.stringify(rows, null, 1)}\n`);
+  for (const f of files) rmSync(join(dir, f));
+  console.log(`merged ${files.length} shards, ${rows.length} inputs`);
+}
+
+function parseArgs(argv: string[]): { command: string; dir: string; engines: Set<string>; shard: Shard } {
   const [command, dir, ...rest] = argv;
-  if ((command !== 'capture' && command !== 'compare') || dir === undefined) {
-    console.error('usage: svek-snapshot.mts capture|compare <dir> [--engines a,b]');
+  if (command === undefined || !COMMANDS.includes(command) || dir === undefined) {
+    console.error('usage: svek-snapshot.mts capture|compare|merge <dir> [--engines a,b] [--shard i/n]');
     process.exit(2);
   }
   const flag = rest.indexOf('--engines');
@@ -224,13 +257,17 @@ function parseArgs(argv: string[]): { command: string; dir: string; engines: Set
       process.exit(2);
     }
   }
-  return { command, dir, engines };
+  return { command, dir, engines, shard: shardOf(rest) };
 }
 
-const { command, dir, engines } = parseArgs(process.argv.slice(2));
+const { command, dir, engines, shard } = parseArgs(process.argv.slice(2));
+if (command === 'merge') {
+  mergeIndex(dir);
+  process.exit(0);
+}
 const started = Date.now();
 const elk = await loadElk();
-const all = inputs();
+const all = inputs(shard);
 const selected = all.filter((i) => engines.has(i.engine));
 const counts: Record<string, Record<string, number>> = {};
 for (const i of selected) {
@@ -246,12 +283,16 @@ if (command === 'capture') {
     writeFileSync(join(dir, 'snap', `${input.key}.json`), JSON.stringify(render(input, elk)));
   }
   const index = selected.map(({ engine, kind, key, path }) => ({ engine, kind, key, path: relative(REPO, path) }));
-  writeFileSync(join(dir, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
+  const name = shard[1] === 1 ? 'index.json' : `index.${shard[0]}.json`;
+  writeFileSync(join(dir, name), `${JSON.stringify(index, null, 1)}\n`);
 } else {
   const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) as Array<{ engine: string; key: string }>;
+  // A shard sees only its own inputs: which base rows are missing is known once `/shard` outputs are put together, so
+  // each shard prints `SEEN` rows for the rows it owns and an unsharded run checks the whole index.
   const baseKeys = new Set(index.filter((r) => engines.has(r.engine)).map((r) => `${r.engine} ${r.key}`));
   for (const input of selected) {
     const id = `${input.engine} ${input.key}`;
+    if (shard[1] > 1) console.log(`SEEN ${id}`);
     if (!baseKeys.delete(id)) {
       console.log(`DIFF ${id} extra-input`);
       diffs[input.engine]!++;
@@ -268,7 +309,7 @@ if (command === 'capture') {
       diffs[input.engine]!++;
     }
   }
-  for (const id of baseKeys) {
+  for (const id of shard[1] === 1 ? baseKeys : []) {
     console.log(`DIFF ${id} missing-input`);
     diffs[id.split(' ')[0]!]!++;
   }

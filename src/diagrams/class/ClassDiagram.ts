@@ -17,7 +17,7 @@ import type { Quark } from '../../core/plasma/Quark.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { AbstractClassOrObjectDiagram } from '../../core/objectdiagram/AbstractClassOrObjectDiagram.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
-import { createSpriteRegistry } from '../../core/sprite-registry.js';
+import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
@@ -319,7 +319,8 @@ export function parentOf(quark: Quark<Entity>): Quark<Entity> {
 }
 
 /**
- * The factory's `createEmptyDiagram`: a fresh diagram with the block's skin param.
+ * The factory's `createEmptyDiagram`: a fresh diagram with the block's skin param. `sprites` is the registry the parse
+ * fills, which `skinParam.getSprite` reads (`SkinParam.java:819-836`).
  * @see ClassDiagramFactory.java:95-98
  */
 export function createClassDiagram(
@@ -327,11 +328,12 @@ export function createClassDiagram(
   preprocessing: PreprocessingArtifact,
   previous?: Previous,
   dispatch: StyleDispatch = createStyleDispatch({}),
+  sprites: SpriteRegistry = createSpriteRegistry(),
 ): ClassDiagram {
   const skinParam = new ClassSkinParam({
     style: dispatch.style,
     skinparam: dispatch.skinparam,
-    sprites: createSpriteRegistry(),
+    sprites,
     options: preprocessing.getOptions(),
   });
   return new ClassDiagram(source, previous, preprocessing, skinParam);

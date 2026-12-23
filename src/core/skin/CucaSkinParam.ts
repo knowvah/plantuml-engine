@@ -15,10 +15,10 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java
  */
-import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../edge-label-box.js';
 import type { FontParam, ISkinParamWithSimple, UFont } from '../abel/ISkinParam.js';
 import { Colors, type ColorParamOfType, type HColor } from '../abel/Colors.js';
 import { chromeAtomOps } from '../annotations/blocks-creole.js';
+import { UNTINTED_GLYPH_COLOR } from '../svek/image/EntityImageDescriptionEmoji.js';
 import { LinkStyle } from '../decoration/LinkStyle.js';
 import type { NestedDiagramRenderer } from '../EmbeddedDiagram.js';
 import { HColorSet, type ParsedColor } from '../klimt/color/HColorSet.js';
@@ -53,6 +53,9 @@ import { StyleQueries } from '../style/StyleQueries.js';
 import { guillemetFromDescription, type GuillemetPair } from '../text/Guillemet.js';
 import type { OptionKey } from '../tim/EaterOption.js';
 import { documentBackground } from '../klimt/color/background-relative-color.js';
+
+/** `getAsInt("classAttributeIconSize", 10)`. @see SkinParam.java:583-585 */
+export const CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT = 10;
 
 /** `getDpi`'s default. @see SkinParam.java:671 */
 const DEFAULT_DPI = 96;
@@ -108,6 +111,8 @@ export class CucaSkinParam implements ISkinParamWithSimple {
   private readonly option: OptionStore;
   /** @see SkinParam.java:206 */
   private rankdir: Rankdir = Rankdir.TOP_TO_BOTTOM;
+  /** @see SkinParam.java:1292 */
+  private paramSameClassWidth = 0;
   /** Port-only (ADR-9): the creole atom capability the leaf images share, over the root style's font. */
   readonly atomOps: AtomOps;
 
@@ -117,7 +122,9 @@ export class CucaSkinParam implements ISkinParamWithSimple {
     const values = source.options ?? new Map<string, string>();
     this.option = { getValue: (key: OptionKey) => values.get(key) ?? null };
     for (const [key, value] of source.skinparam) this.setParam(key, value);
-    this.atomOps = lazyAtomOps(() => chromeAtomOps(source.sprites, rootFont(this.getCurrentStyleBuilder())));
+    this.atomOps = lazyAtomOps(() =>
+      chromeAtomOps(source.sprites, rootFont(this.getCurrentStyleBuilder()), undefined, UNTINTED_GLYPH_COLOR),
+    );
   }
 
   /** The `params` half of `setParam`. @see SkinParam.java:225-232 */
@@ -376,6 +383,21 @@ export class CucaSkinParam implements ISkinParamWithSimple {
     }
     if (value?.toLowerCase() === 'roundedbox') return false;
     return value?.toLowerCase() === 'octagon';
+  }
+
+  /** `isTrue("sameclasswidth")`. @see SkinParam.java:1037-1039 */
+  sameClassWidth(): boolean {
+    return this.getValue('sameclasswidth')?.toLowerCase() === 'true';
+  }
+
+  /** @see SkinParam.java:1294-1297 */
+  setParamSameClassWidth(width: number): void {
+    this.paramSameClassWidth = width;
+  }
+
+  /** @see SkinParam.java:1300-1302 */
+  getParamSameClassWidth(): number {
+    return this.paramSameClassWidth;
   }
 
   /** @see SkinParam.java:1041-1044 */

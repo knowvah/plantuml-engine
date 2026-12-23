@@ -14,7 +14,9 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:104-189
  */
 import type { Entity } from '../abel/Entity.js';
-import { LeafType } from '../abel/LeafType.js';
+import { isLikeClass, LeafType } from '../abel/LeafType.js';
+import type { ContactLines } from '../dot/Neighborhood.js';
+import { EntityImageProtected } from './EntityImageProtected.js';
 import { EntityImageActivity, type NodePolygons } from './image/EntityImageActivity.js';
 import { EntityImageBranch } from './image/EntityImageBranch.js';
 import { EntityImageCircleEnd } from './image/EntityImageCircleEnd.js';
@@ -28,8 +30,10 @@ import type { PortionShower } from '../cucadiagram/PortionShower.js';
 import type { EntityImageState } from './image/EntityImageState.js';
 import { EntityImageNote } from './image/EntityImageNote.js';
 import type { InnerActivity } from './InnerActivity.js';
+import type { SvekNodeImage } from './SvekNode.js';
 import { EntityImageSynchroBar } from './image/EntityImageSynchroBar.js';
 import { EntityImageTransitionLabel } from './image/EntityImageTransitionLabel.js';
+import { UnportedError } from './UnportedError.js';
 
 /** The images this builder answers. */
 export type LegacyLeafImage =
@@ -49,6 +53,21 @@ export type LegacyLeafImage =
   | EntityImageState
   /** An autarkic group's image, stored by `Entity#overrideImage` (`GroupMakerActivity`), never built here. */
   | InnerActivity;
+
+/** The clear border around a class with a neighbourhood. @see GeneralImageBuilder.java:114 */
+export const PROTECTED_BORDER = 20;
+
+/**
+ * The `isLikeClass` arm's wrap, for an image the engine built (`LeafImageOf`): one with a neighbourhood gets a border.
+ * `getLeafType()!`: only a leaf is printed, and a leaf always has a leaf type.
+ * @see GeneralImageBuilder.java:110-118
+ */
+export function protectedImageOf(leaf: Entity, image: SvekNodeImage, bibliotekon: ContactLines): SvekNodeImage {
+  if (!isLikeClass(leaf.getLeafType()!)) return image;
+  const neighborhood = leaf.getNeighborhood();
+  if (neighborhood === undefined) return image;
+  return new EntityImageProtected(image, PROTECTED_BORDER, neighborhood, bibliotekon);
+}
 
 /** @see GeneralImageBuilder.java:104-189 */
 export function createEntityImageBlockInternal(
@@ -77,7 +96,7 @@ export function createEntityImageBlockInternal(
 
   if (leafType === LeafType.EMPTY_PACKAGE) {
     // `leaf.getUSymbol() != null` builds an `EntityImageDescription` (GeneralImageBuilder.java:201-203): not ported.
-    if (leaf.getUSymbol() !== undefined) throw new Error('unported: EntityImageDescription for an empty package');
+    if (leaf.getUSymbol() !== undefined) throw new UnportedError('EntityImageDescription for an empty package', '#303');
     return new EntityImageEmptyPackage(leaf, skinParam, portionShower);
   }
 
@@ -94,5 +113,5 @@ export function createEntityImageBlockInternal(
   if (leafType === LeafType.CHEN_CIRCLE) return new EntityImageChenCircle(leaf, skinParam);
 
   // #lizard forgives -- upstream's one dispatch over the leaf types, branch for branch; do-not-refactor-while-porting.
-  throw new Error(`unported: GeneralImageBuilder has no image for leaf type ${String(leafType)} yet`);
+  throw new UnportedError(`GeneralImageBuilder has no image for leaf type ${String(leafType)}`, '#303');
 }

@@ -32,7 +32,7 @@ import { trim2, trin } from '../string-utils-trim.js';
  * of which this port can obtain from a `Style` object at all — this port
  * has no `Style`/`PName` cascade anywhere (ADR-8 corollary; the same gap
  * `BodyEnhancedAbstract.ts`'s own `getDefaultThickness()` doc comment
- * already names, `Display.ts#withoutStereotypeIfNeeded`,
+ * already names,
  * `SheetBlock1.ts`'s Style-overload drop, `ClockwiseTopRightBottomLeft.ts
  * #marginForDocument` — five independent hits this mission per ADR-9/10):
  *

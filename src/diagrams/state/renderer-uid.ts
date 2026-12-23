@@ -1,7 +1,6 @@
 /**
  * renderer-uid.ts — mission G4 S1, mechanism 2: node uid assignment
- * for the state renderer, mirroring `class/renderer-uid.ts#buildClassUidPlan`
- * (G2 N2 precedent — the `ent%04d` counter).
+ * for the state renderer (the `ent%04d` counter).
  *
  * mission G4 S7 (mechanism 10, id-numbering creation-index gap): this port's
  * state parser gives a real parse-time `creationIndex` (`ast.ts`'s

@@ -1,7 +1,6 @@
 /**
  * hexagon-polygon.ts -- the svek node polygon of a `USymbols.HEXAGON` leaf, shared by the engines that draw
- * `EntityImageDescription#drawHexagon`. `diagrams/class/class-hexagon-leaf.ts` carries the full derivation and re-exports
- * this; it lives in core so `diagrams/description` need not import a sibling engine.
+ * `EntityImageDescription#drawHexagon`. It lives in core so `diagrams/description` need not import a sibling engine.
  *
  * `SvekNode#appendShapeInternal` emits `shape=hexagon` (`svek/SvekNode.java:337-338`), `DotStringFactory.java:414-420`
  * reads graphviz's `points=` back as the node polygon, and `EntityImageDescription.java:307-341` draws it. Graphviz's

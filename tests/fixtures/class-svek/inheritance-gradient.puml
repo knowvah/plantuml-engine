@@ -1,0 +1,7 @@
+@startuml
+skinparam groupInheritance 2
+skinparam ArrowColor red|blue
+class A
+A <|-- B
+A <|-- C
+@enduml

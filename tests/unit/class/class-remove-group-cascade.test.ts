@@ -9,13 +9,17 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { computeRemovedRanks, removedClassIds, withoutRemoved } from '../../../src/diagrams/class/class-visibility.js';
+import { classifierLeaves, layoutClass } from '../../../src/diagrams/class/layout.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { defaultTheme } from '../../../src/core/theme.js';
+import { removedClassIds } from '../../helpers/class-model.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
-/** The page without what core removes (`class-visibility.ts#withoutRemoved`). */
-function filterRemovedEntities(ast: ClassDiagramAST): ClassDiagramAST {
-  return withoutRemoved(ast, removedClassIds(ast));
+/** The ids a page draws: core skips what it removes. */
+function drawnIds(ast: ClassDiagramAST): { leaves: string[]; groups: string[] } {
+  const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
+  return { leaves: classifierLeaves(geo.leaves).map((c) => c.id), groups: geo.namespaces.map((ns) => ns.id) };
 }
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -31,19 +35,17 @@ describe('remove folds over groups and cascades to their contents', () => {
   it('`remove *` removes the package, so `restore P.A` cannot bring A back (jititi)', () => {
     const ast = parse('package P {\nclass A $shared\nclass B\n}\nremove *\nrestore P.A');
     expect([...removedClassIds(ast)].sort()).toEqual(['P', 'P.A', 'P.B']);
-    const filtered = filterRemovedEntities(ast);
-    expect(filtered.classifiers).toEqual([]);
-    expect(filtered.namespaces).toEqual([]);
+    expect(drawnIds(ast)).toEqual({ leaves: [], groups: [] });
   });
 
   it('`remove Foo.Bar` removes the nested namespace and its class only (xamive)', () => {
     const ast = parse('namespace Foo {\nnamespace Bar {\nclass Quz\n}\nclass Quz\n}\nnamespace Bar {}\nremove Foo.Bar');
     expect([...removedClassIds(ast)].sort()).toEqual(['Foo.Bar', 'Foo.Bar.Quz']);
-    const filtered = filterRemovedEntities(ast);
-    expect(filtered.classifiers.map((c) => c.id)).not.toContain('Foo.Bar.Quz');
-    expect(filtered.classifiers.map((c) => c.id)).toContain('Foo.Quz');
-    expect(filtered.namespaces.map((n) => n.id)).not.toContain('Foo.Bar');
-    expect(filtered.namespaces.map((n) => n.id)).toContain('Foo');
+    const { leaves, groups } = drawnIds(ast);
+    expect(leaves).toContain('Foo.Quz');
+    expect(leaves).not.toContain('Foo.Bar.Quz');
+    // The empty root namespace is muted to a leaf (`GraphvizImageBuilder.java:413-437`).
+    expect(groups).toEqual(['Foo']);
   });
 
   it('`remove @unlinked` removes a group only when every child is unlinked', () => {
@@ -57,13 +59,13 @@ describe('a removed group keeps its burned uid rank (cdd5 close-b5, xamive)', ()
   // (abel/Entity.java:171) and `remove` only skips the group at export
   // (GraphvizImageBuilder printGroups:413), so a removed namespace leaves a
   // hole in the numbering exactly like a removed leaf does.
-  it('re-injects the removed namespace creationIndex', () => {
+  it('leaves the hole of the removed namespace and its class in the drawn uids', () => {
     const ast = parse('namespace Foo {\nnamespace Bar {\nclass Quz\n}\nclass Quz\n}\nnamespace Bar {}\nremove Foo.Bar');
-    const nsBar = ast.namespaces.find((n) => n.id === 'Foo.Bar');
-    const inner = ast.classifiers.find((c) => c.id === 'Foo.Bar.Quz');
-    expect(nsBar?.creationIndex).toBeDefined();
-    expect(computeRemovedRanks(ast, removedClassIds(ast)).sort((a, b) => a - b)).toEqual(
-      [nsBar!.creationIndex!, inner!.creationIndex!].sort((a, b) => a - b),
-    );
+    const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
+    expect(geo.namespaces.map((ns) => ns.uid)).toEqual(['ent0001']);
+    expect(classifierLeaves(geo.leaves).map((c) => [c.id, c.uid])).toEqual([
+      ['Foo.Quz', 'ent0004'],
+      ['Bar', 'ent0005'],
+    ]);
   });
 });

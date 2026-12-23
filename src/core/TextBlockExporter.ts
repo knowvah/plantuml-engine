@@ -426,7 +426,7 @@ export function exportTo(fragment: RenderFragment, body: string): RenderFragment
  * - chrome composed (`annotations/chrome.ts#applyChrome` wrapped the body):
  *   the engine handed chrome its RAW text block, as upstream's
  *   `DiagramChromeFactory.create` receives it, and the margin comes after
- *   (`TextBlockExporter.java:173`, `:198-202`): {@link exportTo}'s
+ *   (`TextBlockExporter.java:284`, `:310-314`): {@link exportTo}'s
  *   `exportMargin` arm. The margin is the producer's
  *   `Builder#calculateMargin` result (`:510-516`: style `Margin`, else
  *   `getDefaultMargins()` -- `same(10)` for mindmap, `TitledDiagram.java:

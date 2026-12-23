@@ -15,10 +15,11 @@ import { describe, it, expect } from 'vitest';
 // narrowing seam, which throws naming the refusal rather than letting an
 // unexpected `ParseRefusal` surface as a missing-property failure.
 import { parseClass } from '../class/parse-helper.js';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
+import { layoutAst as layoutClass, solvedLinks } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 const theme = defaultTheme;
@@ -85,7 +86,7 @@ describe('layoutClass with object diagram — multiple objects', () => {
     const ast = parseClass(src(['object Alice', 'object Bob', 'Alice --> Bob']));
     const geo = layoutClass(ast, theme, measurer);
     expect(classifierLeaves(geo.leaves)).toHaveLength(2);
-    expect(geo.edges).toHaveLength(1);
+    expect(solvedLinks(geo)).toHaveLength(1);
 
     const [a, b] = classifierLeaves(geo.leaves);
     // They must not overlap
@@ -116,7 +117,7 @@ describe('layoutClass with object diagram — empty', () => {
     expect(geo.totalWidth).toBe(16);
     expect(geo.totalHeight).toBe(16);
     expect(classifierLeaves(geo.leaves)).toHaveLength(0);
-    expect(geo.edges).toHaveLength(0);
+    expect(solvedLinks(geo)).toHaveLength(0);
   });
 });
 
@@ -148,7 +149,7 @@ describe('layoutClass with object diagram — canonical example', () => {
     );
     const geo = layoutClass(ast, theme, measurer);
     expect(classifierLeaves(geo.leaves)).toHaveLength(3);
-    expect(geo.edges).toHaveLength(2);
+    expect(solvedLinks(geo)).toHaveLength(2);
     expect(geo.totalWidth).toBeGreaterThan(0);
     expect(geo.totalHeight).toBeGreaterThan(0);
   });

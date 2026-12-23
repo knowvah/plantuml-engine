@@ -17,7 +17,7 @@ import { MAGIC_SEPARATOR } from '../../core/plasma/Plasma.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import type { ClassNote, Classifier, ClassifierKind, Namespace } from './ast.js';
 import { parentOf, type ClassDiagram } from './ClassDiagram.js';
-import { refuseExecution, type ParseState } from './class-parse-state.js';
+import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
 
 /** The uid prefix, three letters in both forms: `"ent"` (`abel/Entity.java:173`) and `"lnk"` (`abel/Link.java:135`). */
 const UID_PREFIX_LENGTH = 3;
@@ -97,9 +97,26 @@ export function leafTypeOfKind(kind: ClassifierKind): LeafType {
   return LEAF_TYPE_OF_KIND[kind];
 }
 
+/**
+ * The keywords whose `LeafType` is not their kind's, and that carry no `USymbol`.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateElementFull2.java:240-256
+ */
+const LEAF_TYPE_OF_KEYWORD: ReadonlyMap<string, LeafType> = new Map([
+  ['port', LeafType.PORTIN],
+  ['portin', LeafType.PORTIN],
+  ['portout', LeafType.PORTOUT],
+  ['usecase/', LeafType.USECASE_BUSINESS],
+]);
+
+/** The `LeafType` a creating command passes: its keyword's, else its kind's. */
+function leafTypeOf(creation: LeafCreation): LeafType {
+  const ofKeyword = LEAF_TYPE_OF_KEYWORD.get(creation.usymbol?.toLowerCase() ?? '');
+  return ofKeyword ?? leafTypeOfKind(creation.kind);
+}
+
 /** A descriptive keyword's `USymbol` (`USymbols.fromString`, D3), undefined for every other kind. */
 export function usymbolOf(diagram: ClassDiagram, keyword: string | undefined): USymbol | undefined {
-  if (keyword === undefined) return undefined;
+  if (keyword === undefined || LEAF_TYPE_OF_KEYWORD.has(keyword.toLowerCase())) return undefined;
   return fromString(keyword, diagram.getSkinParam()) ?? undefined;
 }
 
@@ -136,8 +153,7 @@ export function createLeafRecord(state: ParseState, quark: Quark<Entity>, creati
   const record = newClassifierRecord(quark, creation.kind, creation.display ?? quark.getName());
   const display = Display.getWithNewlines(d.getPragma(), record.display);
   const usymbol = usymbolOf(d, creation.usymbol);
-  const entity = d.reallyCreateLeaf(undefined, quark, display, leafTypeOfKind(creation.kind), usymbol);
-  record.creationIndex = tickOf(entity);
+  const entity = d.reallyCreateLeaf(commandLocation(state), quark, display, leafTypeOf(creation), usymbol);
   d.bindClassifier(entity, record);
   d.fileMember(parentOf(quark), record.id);
   return record;

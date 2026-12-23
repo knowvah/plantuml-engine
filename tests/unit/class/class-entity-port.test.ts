@@ -9,28 +9,17 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { toSvekDot } from '../../../src/core/svek-dot-emit.js';
-import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { classGraphOf, titleTableOf } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
 function captureDotGraph(lines: string[]): DotInputGraph {
   const ast = parseClass({ lines, type: 'class' });
-  let g: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: x }) => {
-    g = x;
-  });
-  try {
-    layoutClass(ast, defaultTheme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  if (g === undefined) throw new Error('no layout input captured');
+  const g = classGraphOf(ast, defaultTheme, measurer);
   return g;
 }
 
@@ -45,7 +34,7 @@ describe('class PORTIN/PORTOUT leaves: DOT input', () => {
     expect(cluster?.nodeIds).toEqual(['Pa.Pi', 'Pa.C', 'zaent-Pa']);
     expect(cluster?.innerMarginLevels).toBeUndefined();
     expect(cluster?.titleTableWidth).toBeUndefined();
-    const dims = namespaceTitleTableDimsFor({ display: 'Pa' }, defaultTheme, measurer);
+    const dims = titleTableOf(['package Pa {', 'class A', '}'], defaultTheme, measurer);
     const anchor = graph.nodes.find((n) => n.id === 'zaent-Pa');
     expect(anchor).toMatchObject({ shape: 'rect', titleLabelWidth: dims.width, titleLabelHeight: dims.height });
     const port = graph.nodes.find((n) => n.id === 'Pa.Pi');
@@ -57,8 +46,8 @@ describe('class PORTIN/PORTOUT leaves: DOT input', () => {
     const dot = toSvekDot(captureDotGraph(BONACO));
     expect(dot).toContain('{rank=source;sh0010;}');
     expect(dot).toContain('sh0010->zaent0001;');
-    expect(dot).toContain('subgraph cluster0ee {label="";');
-    expect(dot).not.toContain('cluster0p0');
+    expect(dot).toContain('subgraph cluster1ee {label="";');
+    expect(dot).not.toContain('cluster1p0');
   });
 
   it('ranks portout below the content after the source ports (PortoutRanking.java:79-123)', () => {

@@ -165,8 +165,7 @@ export function isMethodMember(m: Classifier['members'][number]): boolean {
 
 /** Values shared by BOTH compartments (fields and methods) of one
  *  classifier's row build -- bundled to stay inside this project's
- *  per-function param-count cap (mirrors `note-layout.ts#TipContext`'s own
- *  identical rationale). `measurer`/`fontSpec` dropped (G2 N22): every
+ *  per-function param-count cap. `measurer`/`fontSpec` dropped (G2 N22): every
  *  member row's width now comes pre-measured off its own `MemberRowBuild`
  *  (`class-member-creole.ts#buildMemberRow`, built once per member in
  *  `measureGenericClassifier` and reused for BOTH the section max-width

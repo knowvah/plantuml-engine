@@ -19,7 +19,7 @@ import { PreprocessingArtifact } from '../../src/core/tim/PreprocessingArtifact.
 import type { DescriptionDiagramAST, DescriptiveLink, DescriptiveNode } from '../../src/diagrams/description/ast.js';
 import { createDescriptionDiagram } from '../../src/diagrams/description/DescriptionDiagram.js';
 import { executeLinkLine } from '../../src/diagrams/description/link-entities.js';
-import { Labels } from '../../src/diagrams/description/link-labels.js';
+import { Labels } from '../../src/core/descdiagram/command/Labels.js';
 import { finalizePage, type ParseState } from '../../src/diagrams/description/parse-state.js';
 import { createLeafEntity, enterGroupEntity } from '../../src/diagrams/description/parse-state-entities.js';
 

@@ -45,7 +45,7 @@ import { drawWithAtomUrl } from './EntityImageDescriptionTextBlock.js';
 import { measuringFont } from './EntityImageDescriptionTextMeasure.js';
 import { asAtomOpenIconic, type AtomOpenIconic } from '../../klimt/creole/atom/AtomOpenIconic.js';
 import { emojiSquareDim, emojiStartingAltitude } from '../../klimt/creole/atom/AtomEmoji.js';
-import { drawEmojiAtom, type EmojiArtworkResolver } from './EntityImageDescriptionEmoji.js';
+import { drawEmojiAtom, UNTINTED_GLYPH_COLOR, type EmojiArtworkResolver } from './EntityImageDescriptionEmoji.js';
 import type {
   EntityImageDescriptionLabels,
   EntityImageDescriptionPaint,
@@ -281,7 +281,7 @@ export function descAtomOps(
       // runs changes LAYOUT, not just looks: `Footprint` collects the points
       // actually drawn, so a use-case ellipse fits the glyph.
       if (atom.kind === 'emoji') {
-        drawEmojiAtom(ug, atom, resolveEmojiArtwork);
+        drawEmojiAtom(ug, atom, resolveEmojiArtwork, UNTINTED_GLYPH_COLOR);
         return;
       }
       // `AtomSpace#drawU` is empty.

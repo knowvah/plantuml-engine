@@ -9,13 +9,12 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/AbstractEntityDiagram.java:85-106
  */
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
-import type { ClassDiagramAST } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 
 /** `packSomePackage`'s separator when the diagram has none. @see AbstractEntityDiagram.java:87-88 */
 const DEFAULT_SEPARATOR = '.';
 
-/** A record's length when its arrow set none (`class-dot-graph.ts`'s `rel.length ?? 2`). */
+/** A record's length when its arrow set none. */
 const DEFAULT_LENGTH = 2;
 
 /** `Display#get(0)` of a raw display, re-escaped so prepending it to another raw display re-parses to the same text. */
@@ -52,15 +51,4 @@ function copyPacking(diagram: ClassDiagram): void {
 export function copyFinalErrorToRecords(diagram: ClassDiagram): void {
   copyLengths(diagram);
   copyPacking(diagram);
-}
-
-/**
- * `ClassGeometry.packedGroupRanks` for a page AST, as a spreadable field
- * (absent when nothing is packed): each packed group's burned uid tick.
- */
-export function packedGroupRanksField(ast: ClassDiagramAST): { packedGroupRanks?: readonly number[] } {
-  const ranks = ast.namespaces.flatMap((n) =>
-    n.packed === true && n.creationIndex !== undefined ? [n.creationIndex] : [],
-  );
-  return ranks.length > 0 ? { packedGroupRanks: ranks } : {};
 }

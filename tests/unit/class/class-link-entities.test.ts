@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Relationship } from '../../../src/diagrams/class/ast.js';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const block: UmlSource = {
@@ -39,7 +40,7 @@ describe('class links as core Links', () => {
     const rel = ast.relationships[0]!;
     const link = onlyLink(rel);
     expect(link.getUid()).toBe('lnk3');
-    expect(rel.creationIndex).toBe(3);
+    expect(tickOfRecord(rel)).toBe(3);
     expect(link.getEntity1().getName()).toBe('A');
     expect(link.getEntity2().getName()).toBe('B');
   });
@@ -54,8 +55,7 @@ describe('class links as core Links', () => {
     const link = onlyLink(rel);
     expect(link.isInverted()).toBe(true);
     expect(link.getUid()).toBe('lnk4');
-    expect(rel.creationIndex).toBe(4);
-    expect(rel.phantomSlot).toBe(true);
+    expect(tickOfRecord(rel)).toBe(4);
     expect(link.getEntity1().getName()).toBe('B');
   });
 
@@ -68,8 +68,8 @@ describe('class links as core Links', () => {
       class C
     `);
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.creationIndex).toBe(3);
-    expect(ast.classifiers.find((c) => c.id === 'C')!.creationIndex).toBe(5);
+    expect(tickOfRecord(ast.relationships[0])).toBe(3);
+    expect(tickOfRecord(ast.classifiers.find((c) => c.id === 'C'))).toBe(5);
   });
 
   it('builds the LinkArg in written order: label, quantifiers, qualifiers, queue', () => {

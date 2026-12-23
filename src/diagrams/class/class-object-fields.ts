@@ -4,8 +4,7 @@
  * ./class-object-sizing.ts (S-C -- pure relocation, no logic change) to keep
  * both files under the repo's 500-line-per-file cap and every function
  * under the CCN/NLOC caps -- same split rationale as class-object-sizing.ts's
- * own module doc (split from class-object-map-sizing.ts, S1) and
- * class-shield-helpers.ts's (split from class-layout-helpers.ts, S2).
+ * own module doc (split from class-object-map-sizing.ts, S1).
  * `class-object-sizing.ts` keeps `measureObjectClassifier` and its title/
  * geo-builder helpers, and imports {@link measureObjectFields} and
  * {@link methodOrFieldHeight} back from here for its field-based branch --

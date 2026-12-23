@@ -1,8 +1,6 @@
 /**
  * Mission `linetype-ortho-routing` T5: `theme.linetype` forwarded onto the
- * `DotInputGraph` assembled by `class-dot-graph.ts#buildDotGraph`
- * (decisions.md D3 — same expression, `theme.linetype`, the label half
- * already reads at `class-dot-graph.ts:401`).
+ * `DotInputGraph` core `DotStringFactory` builds.
  *
  * The five class fixtures that carry `splines=` in their pinned jar DOT
  * (`.agent-notes/lor-containment.md`): three ortho
@@ -51,7 +49,7 @@ function ourSplinesLine(slug: string): string | undefined {
   return dot.split('\n').find((l) => l.includes('splines') || l.includes('forcelabels'));
 }
 
-describe('class-dot-graph.ts buildDotGraph — forwards theme.linetype', () => {
+describe('class DOT graph — forwards the linetype', () => {
   it('carries linetype: "ortho" on the DotInputGraph', () => {
     const puml = ['@startuml', 'skinparam linetype ortho', 'class A', 'class B', 'A --> B', '@enduml'].join('\n');
     expect(captureFirst(puml).linetype).toBe('ortho');

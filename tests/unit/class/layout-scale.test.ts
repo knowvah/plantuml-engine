@@ -6,8 +6,7 @@
  * `.agent-notes/cdd-T29.md` for the fixture-level before/after readings.
  */
 import { describe, it, expect } from 'vitest';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
 import type { ClassGeometry } from '../../../src/diagrams/class/class-geo-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
@@ -17,10 +16,11 @@ import {
   CUCA_DOCUMENT_MARGIN_BOTTOM,
   CUCA_DOCUMENT_MARGIN_LEFT,
 } from '../../../src/core/atmp/CucaDiagram.js';
+import { layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
-function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
+function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   return {
     classifiers: [{ id: 'Foo1', display: 'Foo1', kind: 'class', typeParams: [], members: [] }],
     relationships: [],

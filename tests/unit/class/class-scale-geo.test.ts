@@ -5,13 +5,14 @@
  */
 import { describe, it, expect } from 'vitest';
 import { scaleClassGeometry } from '../../../src/diagrams/class/class-scale-geo.js';
-import type { ClassGeometry, ClassifierGeo, EdgeGeo, NamespaceGeo } from '../../../src/diagrams/class/layout.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
+import type { ClassGeometry, ClassifierGeo, NamespaceGeo } from '../../../src/diagrams/class/layout.js';
+import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 
 const THEME_FONT_SIZE = 14;
 
 function makeClassifier(overrides?: Partial<ClassifierGeo>): ClassifierGeo {
   return {
+    uid: 'ent0001',
     id: 'c1',
     kind: 'class',
     x: 10,
@@ -24,24 +25,9 @@ function makeClassifier(overrides?: Partial<ClassifierGeo>): ClassifierGeo {
   };
 }
 
-function makeEdge(overrides?: Partial<EdgeGeo>): EdgeGeo {
-  return {
-    id: 'e1',
-    points: [
-      { x: 0, y: 0 },
-      { x: 10, y: 10 },
-    ],
-    targetDecor: 'triangle',
-    sourceDecor: 'none',
-    dashed: false,
-    from: 'a',
-    to: 'b',
-    ...overrides,
-  };
-}
-
 function makeNamespace(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
   return {
+    uid: 'ent0001',
     id: 'ns1',
     x: 0,
     y: 0,
@@ -60,7 +46,6 @@ function makeGeo(overrides?: Partial<ClassGeometry>): ClassGeometry {
     totalWidth: 200,
     totalHeight: 100,
     leaves: [makeClassifier()],
-    edges: [makeEdge()],
     namespaces: [makeNamespace()],
     ...overrides,
   };
@@ -240,8 +225,9 @@ describe('scaleClassGeometry — classifier leaves', () => {
 });
 
 describe('scaleClassGeometry — note leaves', () => {
-  it('multiplies x/y/width/height/lineWidths/connector by k, dispatched via isNoteGeo', () => {
+  it('multiplies x/y/width/height/lineWidths by k, dispatched via isNoteGeo', () => {
     const note: NoteGeo = {
+      uid: 'ent0001',
       id: 'n1',
       kind: 'note',
       x: 4,
@@ -250,7 +236,6 @@ describe('scaleClassGeometry — note leaves', () => {
       height: 30,
       lines: ['hi'],
       lineWidths: [20],
-      connector: [{ x: 1, y: 2 }],
     };
     const geo = makeGeo({ leaves: [note] });
     const scaled = scaleClassGeometry(geo, 0.5, THEME_FONT_SIZE);
@@ -260,49 +245,6 @@ describe('scaleClassGeometry — note leaves', () => {
     expect(n.width).toBe(30);
     expect(n.height).toBe(15);
     expect(n.lineWidths).toEqual([10]);
-    expect(n.connector).toEqual([{ x: 0.5, y: 1 }]);
-  });
-});
-
-describe('scaleClassGeometry — edges', () => {
-  it('multiplies every point by k', () => {
-    const geo = makeGeo();
-    const scaled = scaleClassGeometry(geo, 0.5, THEME_FONT_SIZE);
-    expect(scaled.edges[0]!.points).toEqual([
-      { x: 0, y: 0 },
-      { x: 5, y: 5 },
-    ]);
-  });
-
-  it('multiplies label x/y/width/fontSize when present', () => {
-    const geo = makeGeo({
-      edges: [makeEdge({ label: { text: '1', x: 10, y: 20, width: 8, fontSize: 12 } })],
-    });
-    const scaled = scaleClassGeometry(geo, 2, THEME_FONT_SIZE);
-    expect(scaled.edges[0]!.label).toEqual({ text: '1', x: 20, y: 40, width: 16, fontSize: 24 });
-  });
-
-  it('multiplies strokeWidth and strokeDasharray when present', () => {
-    const geo = makeGeo({ edges: [makeEdge({ strokeWidth: 1, strokeDasharray: [4, 2] })] });
-    const scaled = scaleClassGeometry(geo, 0.5, THEME_FONT_SIZE);
-    expect(scaled.edges[0]!.strokeWidth).toBe(0.5);
-    expect(scaled.edges[0]!.strokeDasharray).toEqual([2, 1]);
-  });
-
-  it('multiplies kalBox start/end fields when present', () => {
-    const geo = makeGeo({
-      edges: [
-        makeEdge({
-          kalBox: {
-            start: { x: 1, y: 2, width: 10, height: 8, text: '1', textX: 3, textY: 9, textWidth: 6, position: 'DOWN' },
-          },
-        }),
-      ],
-    });
-    const scaled = scaleClassGeometry(geo, 2, THEME_FONT_SIZE);
-    expect(scaled.edges[0]!.kalBox).toEqual({
-      start: { x: 2, y: 4, width: 20, height: 16, text: '1', textX: 6, textY: 18, textWidth: 12, position: 'DOWN' },
-    });
   });
 });
 

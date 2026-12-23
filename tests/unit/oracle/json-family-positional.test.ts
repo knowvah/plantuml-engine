@@ -241,7 +241,7 @@ describe('corpus rows (acceptance, needs test-results/dot-cache)', () => {
   it('measures a conformant row inside the comparator band', { timeout: TIMEOUT_MS }, () => {
     // jff T2b: was 0.001 (52.637 vs the jar's 52.638) while the body was
     // formatted at draw time; it is now formatted once after the title
-    // translate (SvgGraphics.java:468-475, TextBlockExporter.java:173).
+    // translate (SvgGraphics.java:468-475, TextBlockExporter.java:284).
     const r = measureResidue('json', 'babico-87-soxo095');
     expect(r.aligned).toBe(true);
     expect(r.nodeMax).toBe(0);

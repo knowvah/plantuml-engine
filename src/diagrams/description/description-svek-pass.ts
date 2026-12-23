@@ -29,8 +29,8 @@ import type { DescriptionDiagramAST } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import { descriptionLeafImageOf } from './description-leaf-image.js';
 import type { NodeGeoContext } from './description-node-geo.js';
-import type { DescriptionSvekLines } from './description-svek-lines.js';
-import { fitClusters, indexPass, readNodes } from './description-svek-read.js';
+import { fitClusters, indexPass, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
+import { readNodes } from './description-svek-read.js';
 import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import { drawBody } from './renderer-draw-sequence.js';
 
@@ -48,7 +48,7 @@ export interface SvekPassInput {
 /** The solved and placed pass. */
 export interface SvekPass {
   readonly nodes: DescriptionNodeGeo[];
-  readonly lines: DescriptionSvekLines;
+  readonly lines: SolvedSvekPass;
   /** `SvekResult#calculateDimension`'s return: the ink plus 15 (`SvekResult.java:133`). */
   readonly block: { readonly width: number; readonly height: number };
   /** The ink of the body as drawn, which a `mainframe` frames (`BigFrame.java:77-91`). */
@@ -57,7 +57,7 @@ export interface SvekPass {
 
 /** What the first drawing walk leaves: the pass's lines and its measured ink. */
 interface InkResult {
-  readonly lines: DescriptionSvekLines;
+  readonly lines: SolvedSvekPass;
   readonly minMax: MinMax;
 }
 
@@ -84,7 +84,7 @@ class InkPass {
     const skinParam = diagram.getSkinParam();
     const edgeCtx = { diagramType: diagram.getDiagramType(), skinParam, stringBounder: this.stringBounder };
     const inputs = edgeInputsOf(bibliotekon, edgeCtx);
-    const index = indexPass(bibliotekon, geoContext);
+    const index = indexPass(bibliotekon, geoContext.records.keys());
     const lines = { bibliotekon, inputs, noteSkinParam: skinParam, ...index };
     const nodes = readNodes(lines, geoContext, this.stringBounder);
     const body = { nodes, lines, theme, sprites: ast.sprites };

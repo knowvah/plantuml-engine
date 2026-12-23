@@ -105,15 +105,24 @@ function addTags(entity: Entity, tags: readonly string[] | undefined): void {
   for (const tag of tags ?? []) entity.addStereotag(new Stereotag(tag));
 }
 
-/** Runs `set`, or answers false when it throws `NoSuchColorException`. */
-export function colorAccepted(set: () => void): boolean {
+/** What `build` answers, or undefined when it throws `NoSuchColorException`. */
+export function withAcceptedColor<T>(build: () => T): T | undefined {
   try {
-    set();
-    return true;
+    return build();
   } catch (error) {
     if (!(error instanceof NoSuchColorException)) throw error;
-    return false;
+    return undefined;
   }
+}
+
+/** Runs `set`, or answers false when it throws `NoSuchColorException`. */
+export function colorAccepted(set: () => void): boolean {
+  return (
+    withAcceptedColor(() => {
+      set();
+      return true;
+    }) ?? false
+  );
 }
 
 /** A class command's own fields. */

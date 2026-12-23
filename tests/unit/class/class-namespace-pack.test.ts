@@ -22,6 +22,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { ClassDiagram } from '../../../src/diagrams/class/ClassDiagram.js';
 import { copyFinalErrorToRecords } from '../../../src/diagrams/class/class-final-error.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 const PRAGMA = '!pragma useIntermediatePackages false';
 
@@ -48,7 +49,7 @@ function groupIds(svg: string): string[] {
 describe('packSomePackage — parse side (AbstractEntityDiagram.java:85-106)', () => {
   it('sugifi: keeps the whole quark chain and packs the single-child outer group', () => {
     const ast = parse(`${PRAGMA}\nclass A.B.Z {\n}`);
-    expect(ast.namespaces.map((n) => [n.id, n.display, n.packed === true, n.creationIndex])).toEqual([
+    expect(ast.namespaces.map((n) => [n.id, n.display, n.packed === true, tickOfRecord(n)])).toEqual([
       // Z = 1 (Entity ctor, CucaDiagram.java:228); A = 2, A.B = 3 (the
       // like-class sweep, CucaDiagram.java:239-240,325-336); A packed after.
       ['A', 'A', true, 2],

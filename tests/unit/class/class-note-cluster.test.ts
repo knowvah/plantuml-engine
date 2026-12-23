@@ -6,9 +6,7 @@
  * Quark tree (CucaDiagram.java:175-184 getCurrentGroup, :218-242
  * reallyCreateLeaf). Our port projects that onto `ClassNote.namespace` +
  * `Namespace.classifiers`, the same fields/collection `ensureClassifier` uses
- * for classifiers — `buildDotClusters` (class-dot-graph.ts) reads
- * `Namespace.classifiers` as the sole source of cluster membership, so a note
- * whose id isn't pushed there emits top-level regardless of source nesting.
+ * for classifiers, and lays the core `Entity` out.
  *
  * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java:218-242 reallyCreateLeaf
  * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java:197
@@ -16,10 +14,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
@@ -37,21 +34,12 @@ function parse(source: string): ReturnType<typeof parseClass> {
 /** Capture the DotInputGraph built for `source` (pre-layout, clusters intact). */
 function captureDotGraph(source: string): { ast: ReturnType<typeof parseClass>; graph: DotInputGraph } {
   const ast = parse(source);
-  let g: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: x }) => {
-    g = x;
-  });
-  try {
-    layoutClass(ast, defaultTheme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return { ast, graph: g! };
+  return { ast, graph: classGraphOf(ast, defaultTheme, measurer) };
 }
 
 /** Find the cluster whose label matches `label`. */
 function clusterByLabel(graph: DotInputGraph, label: string) {
-  return graph.clusters?.find((c) => c.label === label);
+  return graph.clusters?.find((c) => c.label === `[${label}]`);
 }
 
 describe('note-in-package cluster membership', () => {

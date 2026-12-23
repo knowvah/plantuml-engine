@@ -1,24 +1,12 @@
 /**
- * class-layout-multipage.ts — `newpage` page-stacking combinator (T7),
- * split out of `layout.ts` (already at the project's 500-line hook cap
- * before cdd-T29 added its scale-wiring lines) -- a pure move, exported
- * `layoutSinglePage` is the only new surface this split requires
- * (`layout.ts` re-exports `layoutMultiPage` below so `layoutClass`'s own
- * call site is a one-line import change, same precedent as `class-layout-
- * shift.ts`/`class-geo-builders.ts`'s earlier splits from this same file).
+ * `newpage`: every page laid out on its own, then stacked into one document, and one page cut back out of the stack.
  */
 import type { ClassDiagramAST } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import {
-  isNoteGeo,
-  type ClassGeometry,
-  type ClassLeafGeo,
-  type ClassPageBoundary,
-  type EdgeGeo,
-  type NamespaceGeo,
-} from './class-geo-types.js';
-import { shiftClassifierGeo, shiftEdgeGeo, shiftNamespaceGeo, shiftNoteGeo } from './class-layout-shift.js';
+import type { ClassGeometry, ClassLeafGeo, ClassPageBoundary, NamespaceGeo } from './class-geo-types.js';
+import { shiftLeafGeo, shiftNamespaceGeo } from './class-layout-shift.js';
+import type { ClassSvekPass } from './class-svek-lines.js';
 import { layoutSinglePage } from './layout.js';
 
 /**
@@ -33,17 +21,17 @@ import { layoutSinglePage } from './layout.js';
  */
 const NEWPAGE_GAP = 20;
 
+/** A page's records name it by its index; the first page's stay as they are. */
+function onPage<T extends { page?: number }>(geo: T, page: number): T {
+  return page === 0 ? geo : { ...geo, page };
+}
+
 /**
- * Lay out every page independently (each page is a complete, standalone
- * diagram per upstream `NewpagedDiagram` semantics — see T6/ast.ts), then
- * stack the resulting geometries vertically with `NEWPAGE_GAP` between them.
- * One dot-layout pass per non-degenerate page, in page order (a degenerate
- * page still contributes its own geometry via `layoutSinglePage`'s internal
- * skip — it just never reaches the graphviz call). Each page's own G2/N11
- * ink shift is already baked in by `layoutSinglePage` before this function
- * ever sees it; this is a SEPARATE, purely additive y-only offset (`dx=0`)
- * stacked on top. `themes` holds each page's own theme; a page without one reads
- * the first page's.
+ * Lays out every page as the standalone diagram it is (`NewpagedDiagram.java:87-162`), then stacks the geometries with
+ * {@link NEWPAGE_GAP} between them. `themes` holds each page's own theme; a page without one reads the first page's.
+ *
+ * Each page starts its own uid sequence, so two pages hold the same `ent0001`. Draw the stack a page at a time through
+ * {@link sliceClassGeometryPage}, as `renderSync` and `renderPagesSync` do: drawn whole, it would repeat those ids.
  */
 export function layoutMultiPage(
   pages: ClassDiagramAST[],
@@ -51,85 +39,51 @@ export function layoutMultiPage(
   measurer: StringMeasurer,
 ): ClassGeometry {
   const leaves: ClassLeafGeo[] = [];
-  const edges: EdgeGeo[] = [];
   const namespaces: NamespaceGeo[] = [];
-  // cdd-T34 (E14 `newpage`): one boundary per page, in page order -- see
-  // `ClassGeometry.pageBoundaries`'s own doc comment for the mechanism and
-  // `sliceClassGeometryPage` below for the sole reader.
+  const passes: (ClassSvekPass | undefined)[] = [];
   const pageBoundaries: ClassPageBoundary[] = [];
   let maxWidth = 0;
-  let yOffset = 0;
-
-  for (let i = 0; i < pages.length; i++) {
-    const page = pages[i]!;
+  let bottom = 0;
+  pages.forEach((page, i) => {
+    const y = i === 0 ? 0 : bottom + NEWPAGE_GAP;
     const geo = layoutSinglePage(page, themes[i] ?? themes[0], measurer);
-    const dy = yOffset;
-    pageBoundaries.push({ y: dy, width: geo.totalWidth, height: geo.totalHeight });
-
-    // T4: each page's own `leaves` is already jar's real draw order (D3,
-    // `layoutSinglePage`'s own `orderLeaves` call); shifting per-kind and
-    // re-pushing in the same relative order preserves that order, and pages
-    // concatenate in page order (the outer `for` loop) -- no re-sort needed
-    // here, each page IS its own upstream `NewpagedDiagram` page.
-    for (const leaf of geo.leaves) {
-      leaves.push(isNoteGeo(leaf) ? shiftNoteGeo(leaf, 0, dy) : shiftClassifierGeo(leaf, 0, dy));
-    }
-    for (const e of geo.edges) edges.push(shiftEdgeGeo(e, 0, dy));
-    for (const n of geo.namespaces) namespaces.push(shiftNamespaceGeo(n, 0, dy));
-
+    pageBoundaries.push({ y, width: geo.totalWidth, height: geo.totalHeight });
+    leaves.push(...geo.leaves.map((leaf) => onPage(shiftLeafGeo(leaf, 0, y), i)));
+    namespaces.push(...geo.namespaces.map((ns) => onPage(shiftNamespaceGeo(ns, 0, y), i)));
+    const pass = geo.passes?.[0];
+    passes.push(pass === undefined ? undefined : { ...pass, pageY: y });
     maxWidth = Math.max(maxWidth, geo.totalWidth);
-    yOffset += geo.totalHeight;
-    if (i < pages.length - 1) yOffset += NEWPAGE_GAP;
-  }
-
-  return { totalWidth: maxWidth, totalHeight: yOffset, leaves, edges, namespaces, pageBoundaries };
+    bottom = y + geo.totalHeight;
+  });
+  return { totalWidth: maxWidth, totalHeight: bottom, leaves, namespaces, passes, pageBoundaries };
 }
 
 /**
- * One page of `geo`, 0-based — the render-time inverse of the stacking loop
- * above. Returns `geo` UNCHANGED (`===`) when it carries no
- * `pageBoundaries` (every non-`newpage` document, decisions.md D5-style
- * byte-stability for the unaffected common case) or when `pageIndex` names
- * exactly one boundary (a single-page `pages` array, which cannot occur
- * from a real parse but is defensive against a hand-built geometry).
- *
- * `pageIndex` is clamped into range rather than throwing, mirroring
- * `paginateSequence`'s identical contract (`sequence-page.ts`) —
- * `PlayingSpaceWithParticipants#getYMax`'s "answer for an index past the
- * end" precedent.
- *
- * Filters each collection by whether its own `y` (a leaf's/namespace's
- * top, an edge's first point) falls inside the target boundary's
- * `[y, y + height)` band, then shifts every retained item back by `-y` --
- * safe because `layoutMultiPage` never overlaps two pages' bands (each
- * page is a fully independent `NewpagedDiagram` page, separated by
- * `NEWPAGE_GAP`), so no leaf/edge/namespace can straddle two boundaries.
+ * One page of `geo`, 0-based, as it is laid out alone; `geo` itself when it is one page. `pageIndex` is clamped into
+ * range, as `paginateSequence`'s is (`sequence-page.ts`).
  */
 export function sliceClassGeometryPage(geo: ClassGeometry, pageIndex: number): ClassGeometry {
   const boundaries = geo.pageBoundaries;
   if (boundaries === undefined || boundaries.length <= 1) return geo;
 
   const index = Math.min(Math.max(pageIndex, 0), boundaries.length - 1);
-  const boundary = boundaries[index]!;
-  const top = boundary.y;
-  const bottom = boundary.y + boundary.height;
-  const inBand = (y: number) => y >= top - 0.5 && y < bottom + 0.5;
-
-  // `exactOptionalPropertyTypes`: drop `pageBoundaries` (a sliced page has
-  // no boundaries of its own -- calling `getNbPages` on it would wrongly
-  // report >1) via destructure rather than an explicit `undefined` assign.
+  const { y, width, height } = boundaries[index]!;
+  const drawn = (record: { readonly page?: number }): boolean => (record.page ?? 0) === index;
+  // A sliced page has no boundaries of its own: `getNbPages` counts them.
   const { pageBoundaries: _pageBoundaries, ...rest } = geo;
   return {
     ...rest,
-    totalWidth: boundary.width,
-    totalHeight: boundary.height,
-    rawWidth: boundary.width,
-    rawHeight: boundary.height,
-    leaves: geo.leaves
-      .filter((leaf) => inBand(leaf.y))
-      .map((leaf) => (isNoteGeo(leaf) ? shiftNoteGeo(leaf, 0, -top) : shiftClassifierGeo(leaf, 0, -top))),
-    edges: geo.edges.filter((e) => inBand(e.points[0]?.y ?? top)).map((e) => shiftEdgeGeo(e, 0, -top)),
-    namespaces: geo.namespaces.filter((n) => inBand(n.y)).map((n) => shiftNamespaceGeo(n, 0, -top)),
+    totalWidth: width,
+    totalHeight: height,
+    rawWidth: width,
+    rawHeight: height,
+    leaves: geo.leaves.filter(drawn).map((leaf) => shiftLeafGeo(leaf, 0, -y)),
+    namespaces: geo.namespaces.filter(drawn).map((ns) => shiftNamespaceGeo(ns, 0, -y)),
+    ...(geo.passes === undefined
+      ? {}
+      : {
+          passes: geo.passes.map((pass, i) => (i === index && pass !== undefined ? { ...pass, pageY: 0 } : undefined)),
+        }),
   };
 }
 

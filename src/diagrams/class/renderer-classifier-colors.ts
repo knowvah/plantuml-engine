@@ -384,8 +384,7 @@ export const CLASS_BORDER_STROKE_WIDTH_DEFAULT = 0.5;
  * cdd-T29 round 2 (D4/journal row 175): jar's `format()` scales EVERY
  * emitted numeric at serialization (`SvgGraphics.java:466-472,557`),
  * `stroke-width` included -- this port computes the resolved thickness
- * fresh at render time (no `ClassGeometry` field carries it, unlike
- * `EdgeGeo.strokeWidth`'s own optional override), so `theme.scaleK` is the
+ * fresh at render time (no `ClassGeometry` field carries it), so `theme.scaleK` is the
  * only remaining seam: multiplied uniformly across all three return paths
  * (inline override, per-stereotype, and the `classBorderThickness`
  * skinparam/`0.5` default) since upstream scales the resolved value

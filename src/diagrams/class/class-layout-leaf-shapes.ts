@@ -417,7 +417,7 @@ export function measureCircleInterface(
  * built by the ctor) plus `this.links`/`this.fixCircleLabelOverlapping`, so
  * no separate params shape is needed. `links` is the caller's
  * ALREADY-FILTERED `contains(leaf)` collection (`EntityImageDescriptionLinkInfo`'s
- * own doc comment) -- see `class-hidetext-shield.ts#linksTouching`.
+ * own doc comment).
  */
 export function measureCircleInterfaceShield(
   classifier: Classifier,

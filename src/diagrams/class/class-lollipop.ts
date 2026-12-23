@@ -31,8 +31,8 @@ import { parentOf } from './ClassDiagram.js';
 import { trin } from '../../core/string-utils-trim.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../../core/url/Url.js';
 import type { Classifier, Relationship } from './ast.js';
-import { newClassifierRecord, recordIdOf, tickOf } from './class-parse-entities.js';
-import type { ParseState } from './class-parse-state.js';
+import { newClassifierRecord, recordIdOf } from './class-parse-entities.js';
+import { commandLocation, type ParseState } from './class-parse-state.js';
 import { addLinkKept, keepRelationship, NO_CLASS } from './class-link-entities.js';
 import { CLASS_ID } from './class-relationship-parser.js';
 import { boundEntityOf } from './class-ensure-classifier.js';
@@ -47,11 +47,8 @@ export const LOLLIPOP_SIZE = 10;
  * upstream's `EntityImageAssociationPoint.SIZE = 4`; the node is never
  * text-measured (G2 N8, `class-assoc-entities.ts`'s `kind: 'assoc-circle'`
  * classifiers). Lives alongside {@link LOLLIPOP_SIZE} (both are
- * fixed-diameter, non-text-measured dot-graph node sizes reused by
- * `class-dot-graph.ts`'s node-sizing AND `renderer.ts`'s draw radius) rather
- * than in `class-assoc-entities.ts` itself, to avoid a cycle: that module
- * already needs `class-dot-edges.ts#EDGE_DECORATION_MAP` for the couple's
- * class-link decor (G2 N8), and `class-dot-graph.ts` needs this constant.
+ * fixed-diameter, non-text-measured dot-graph node sizes, reused by the
+ * node's sizer and its draw radius).
  */
 export const ASSOC_POINT_SIZE = 4;
 
@@ -156,7 +153,7 @@ function createLollipopLeaf(state: ParseState, idNewLong: Quark<Entity>, m: Loll
   const d = state.diagram;
   const type = getType(m.parens);
   const lollipop = d.reallyCreateLeaf(
-    undefined,
+    commandLocation(state),
     idNewLong,
     Display.getWithNewlines(d.getPragma(), m.lollipopName),
     type,
@@ -165,8 +162,6 @@ function createLollipopLeaf(state: ParseState, idNewLong: Quark<Entity>, m: Loll
   const record = newClassifierRecord(idNewLong, 'lollipop', [...lollipop.getDisplay()].join('\n'));
   record.id = `__lol${d.countClassifiers('lollipop')}`;
   record.lollipopKind = type === LeafType.LOLLIPOP_HALF ? 'half' : 'full';
-  record.creationIndex = tickOf(lollipop);
-  record.phantomSlot = true;
   d.bindClassifier(lollipop, record);
   d.fileMember(parentOf(idNewLong), record.id);
   return record;
@@ -194,7 +189,7 @@ function addLollipopLink(
   );
   const type = new LinkType(LinkDecor.NONE, LinkDecor.NONE);
   const link = new Link(
-    undefined,
+    commandLocation(state),
     d,
     d.getSkinParam().getCurrentStyleBuilder(),
     ends[0],
@@ -214,8 +209,8 @@ export type LollipopOutcome = 'no-match' | 'ok' | { refusalMessage: string };
 /**
  * One `Name ()-- Existing` / `Existing --() Name` line, as `CommandLinkLollipop#executeArg` runs it: the `lol` suffix
  * tick, the existing side's quark (`quarkInContext(true, cleanId(...))`, "No class X" when it holds no entity), the
- * lollipop leaf, then the link. The record keeps what layout reads: `from`/`to` are the ENT1/ENT2 record ids, the
- * dashed queue picks the `usage` type, and neither end is decorated.
+ * lollipop leaf, then the link. In the record `from`/`to` are the ENT1/ENT2 record ids and a dashed queue picks the
+ * `usage` type.
  */
 export function executeLollipop(state: ParseState, line: string): LollipopOutcome {
   const m = LOLLIPOP_RE.exec(line);
@@ -232,19 +227,12 @@ export function executeLollipop(state: ParseState, line: string): LollipopOutcom
   const ends: [Entity, Entity] = lol.isLolThenEnt ? [lollipop, normal] : [normal, lollipop];
   const { link, kept } = addLollipopLink(state, ends, normal, m, lol.dashes);
   const normalId = recordIdOf(d, normal) ?? quark.getName();
-  const labels = lollipopLabels(m[3], m[8], m[10]);
   const rel: Relationship = {
     from: lol.isLolThenEnt ? record.id : normalId,
     to: lol.isLolThenEnt ? normalId : record.id,
     type: lol.dashes.includes('.') ? 'usage' : 'association',
-    sourceDecor: 'none',
-    targetDecor: 'none',
     length: link.getLength(),
-    ...(labels.first !== undefined ? { fromMultiplicity: labels.first } : {}),
-    ...(labels.second !== undefined ? { toMultiplicity: labels.second } : {}),
-    ...(labels.labelLink !== undefined && labels.labelLink.trim() !== '' ? { label: labels.labelLink.trim() } : {}),
     ...(m[1] !== undefined ? { weight: Number(m[1]) } : {}),
-    creationIndex: tickOf(link),
   };
   if (kept) keepRelationship(state, link, rel);
   return 'ok';

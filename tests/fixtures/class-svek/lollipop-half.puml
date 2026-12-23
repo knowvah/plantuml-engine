@@ -1,0 +1,9 @@
+@startuml
+class A
+class B
+A --(( one
+B -(( two
+three ))-- B
+A --() four
+A --> B
+@enduml

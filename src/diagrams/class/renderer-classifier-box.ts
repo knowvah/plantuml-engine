@@ -25,7 +25,7 @@ import { ROW_TEXT_LEFT_MARGIN } from './layout.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { rect, line, path } from '../../core/svg.js';
 import { mapColumnDividerEntries } from './renderer-classifier-map-dividers.js';
-import { protectedInnerBox } from './class-dot-graph.js';
+import { protectedInnerBox } from './class-protected-box.js';
 import { hasBadge } from './class-badge.js';
 import { renderBadge, renderGenericTag, renderBadgeSpriteImage } from './renderer-classifier-badge-tag.js';
 import { renderMemberVisibilityIcon, renderVisibilityUrlBackground } from './class-visibility-icon.js';
@@ -458,8 +458,8 @@ export function renderClassifierBox(outerGeo: ClassifierGeo, theme: ScaledTheme)
   // badge, every row and every divider line, since all of them read
   // `geo.x`/`geo.y`/`geo.width`/`geo.height` from whichever geo they're
   // handed, never `outerGeo` directly.
-  const geo: ClassifierGeo =
-    outerGeo.protectedBorder !== undefined ? { ...outerGeo, ...protectedInnerBox(outerGeo) } : outerGeo;
+  const border = outerGeo.protectedBorder;
+  const geo: ClassifierGeo = border !== undefined ? { ...outerGeo, ...protectedInnerBox(outerGeo, border) } : outerGeo;
   // G3/O3: map's own vertical column dividers now interleave INSIDE
   // buildBodyPrimitives' own Y-sort (mapColumnDividerEntries), not appended
   // here as one extra batched-at-the-end primitive (pre-O3 bug).

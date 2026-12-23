@@ -179,7 +179,7 @@ export function buildUSymbolEntityParams(
     // `drawHexagon` draws `bibliotekon.getNode(entity).getPolygon()`, the
     // points `DotStringFactory.java:414-420` read back off graphviz for a
     // `ShapeType.HEXAGON` node -- stamped on the geo by `class-hexagon-leaf.ts
-    // #stampHexagonLeaves`. `null` (upstream's own `hexagon != null` miss) only
+    // #stampHexagonInk`. `null` (upstream's own `hexagon != null` miss) only
     // for a leaf with no stored polygon, i.e. never a HEXAGON shape.
     hexagonPolygon: classifier.hexagonPolygon === undefined ? null : new UPolygon(classifier.hexagonPolygon),
   };
@@ -282,9 +282,8 @@ export function usesClassUSymbolEntity(classifier: ClassifierGeo): boolean {
  *
  * `uid` doubles as both the entity's own `data-uid`/`id` attribute value
  * AND the fragment's id-namespace seed (`RenderDrawableToFragmentOptions
- * .uid`'s own doc comment) — the SAME uid `renderClass`'s classifier loop
- * already assigns via `uidPlan.classifierUid`, so reusing it here needs no
- * new uniqueness scheme.
+ * .uid`'s own doc comment) — the core entity's own
+ * `getUid`, so reusing it here needs no new uniqueness scheme.
  */
 export function renderClassUSymbolEntity(
   classifier: ClassifierGeo,

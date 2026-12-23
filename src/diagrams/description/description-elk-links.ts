@@ -5,13 +5,12 @@
  * (`description-entity-style.ts#annotateLinkStyles`). The reads are core `CucaDiagramFileMakerElk`'s
  * (`elk/CucaDiagramFileMakerElk.java:149-278`) and core `MyElkEdge`'s (`elk/MyElkEdge.java:140-210`).
  */
-import type { Colors } from '../../core/abel/Colors.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Link } from '../../core/abel/Link.js';
 import { fontConfigurationOf, resolveArrowLabelFont } from '../../core/arrow-label-font.js';
-import type { ColorType } from '../../core/abel/ColorType.js';
 import type { LinkType } from '../../core/decoration/LinkType.js';
 import type { ElkArrowStyle, ElkColors } from '../../core/elk/ElkDiagramAdapter.js';
+import { elkColorsOf } from '../../core/elk/elk-colors.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
@@ -23,12 +22,11 @@ import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Paint } from '../../core/paint.js';
-import { mergedLabelText } from '../../core/svek/svek-edge-texts.js';
-import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
+import { addVisibilityModifier, MARGIN_LABEL, mergedLabelText } from '../../core/svek/svek-edge-texts.js';
 import type { Theme } from '../../core/theme.js';
 import type { DescriptionDiagramAST, DescriptiveLink } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
-import { addVisibilityModifier, elkDisplayBlock } from './description-elk-label.js';
+import { elkDisplayBlock } from './description-elk-label.js';
 import { styleFont, stylePaint } from './description-entity-style.js';
 import { diagramOf } from './layout.js';
 
@@ -38,29 +36,11 @@ const LINK_ID_PREFIX = 'link';
 /** `Cluster.java`'s default arrow `LineThickness`: `plantuml.skin:316-319` (`arrow { LineThickness 1.0 }`). */
 const ARROW_LINE_THICKNESS = 1;
 
-/** `marginLabel`: `CucaDiagramFileMakerElk.java:192`. */
-const LABEL_MARGIN = 1;
-
 /** What the adapter reads; the diagram is the AST's own (`diagramOf`). */
 export interface DescriptionElkInput {
   readonly ast: DescriptionDiagramAST;
   readonly theme: Theme;
   readonly measurer: StringMeasurer;
-}
-
-/**
- * `Colors` as the ELK path reads them: `HColor` as the light paint, `undefined` as `null` (`MyElkEdge.java:161-167`).
- */
-function elkColorsOf(colors: Colors): ElkColors {
-  return {
-    getColor(key1: ColorType, key2?: ColorType): Paint | null {
-      const color = colors.getColor(key1, key2);
-      return color === undefined ? null : lightPaintOf(color);
-    },
-    getSpecificLineStroke(): UStroke | null {
-      return colors.getSpecificLineStroke() ?? null;
-    },
-  };
 }
 
 export class DescriptionElkLinks {
@@ -131,7 +111,7 @@ export class DescriptionElkLinks {
     const wrap = styleWidth !== undefined && styleWidth.getMaxWidth() > 0 ? styleWidth : this.maxMessageSize();
     const font = styleFont(record?.arrowStyle) ?? this.arrowFont();
     const block = this.displayBlock(link.getLabel(), CreoleMode.SIMPLE_LINE, wrap, font);
-    return addVisibilityModifier(block, link, this.diagram.getSkinParam());
+    return addVisibilityModifier(block, link, this.diagram.getSkinParam(), MARGIN_LABEL);
   }
 
   /**
@@ -145,7 +125,7 @@ export class DescriptionElkLinks {
     if (link.getNote() === undefined) {
       if (labelOnly === TextBlockUtils.EMPTY_TEXT_BLOCK) return TextBlockUtils.empty(0, 0);
       if (TextBlockUtils.isEmpty(labelOnly, stringBounder)) return labelOnly;
-      return TextBlockUtils.withMargin(labelOnly, LABEL_MARGIN, LABEL_MARGIN);
+      return TextBlockUtils.withMargin(labelOnly, MARGIN_LABEL, MARGIN_LABEL);
     }
     const ctx = { diagramType: this.diagram.getDiagramType(), skinParam: this.diagram.getSkinParam(), stringBounder };
     return mergedLabelText(link, labelOnly, ctx).text;

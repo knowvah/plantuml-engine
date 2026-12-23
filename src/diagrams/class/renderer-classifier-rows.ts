@@ -75,9 +75,7 @@ import { atomsOverBack, classifierRowBack } from './class-sprite-back.js';
 export function attributeFontSize(theme: ScaledTheme): number {
   // cdd-B8FU: the two override tiers are UNSCALED skinparam/`<style>`
   // values (unlike `theme.fontSize`, already scaled by T29's
-  // `scaleClassTheme`) -- materialized the same way `edgeStrokeWidth`'s
-  // fallback tiers are (`renderer-edge.ts#resolveStrokeAndArrowheads`,
-  // T29 round 2), so the icon-centering math below stays consistent whichever
+  // `scaleClassTheme`) -- materialized here, so the icon-centering math below stays consistent whichever
   // tier wins.
   const override = theme.colors.graph.classCascadeFontSize ?? theme.colors.graph.classAttributeFontSize;
   return override !== undefined ? override * theme.scaleK : theme.fontSize;

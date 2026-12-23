@@ -17,6 +17,12 @@ import { parseColor } from '../../klimt/color/HColorSet.js';
 import { emojiRenderRun } from '../../klimt/creole/atom/AtomEmoji.js';
 import { measureLine } from './EntityImageDescriptionTextMeasure.js';
 
+/**
+ * The fill of an untinted platform glyph. `UText` with no colour draws nothing, and a colour emoji font ignores the
+ * fill, so black shows the glyph's own colours; it is what the class member rows write for the same atom.
+ */
+export const UNTINTED_GLYPH_COLOR = '#000000';
+
 /** The emoji atom fields this draw path needs. */
 export interface EmojiAtomLike {
   readonly unicode: string;
@@ -41,12 +47,13 @@ export type EmojiArtworkResolver = (unicode: string) => string | undefined;
  * Without artwork: the A2s R2i platform-glyph text run, unchanged. This is
  * the default path — no emoji asset store is wired unless the caller supplies
  * one (`@knowvah/plantuml-emoji`, CC-BY 4.0, ships separately from the MIT
- * core precisely so it is opt-in).
+ * core precisely so it is opt-in). An untinted atom's run is filled with `untinted`, and draws nothing without it.
  */
 export function drawEmojiAtom(
   ug: UGraphic,
   atom: EmojiAtomLike,
   resolveArtwork: EmojiArtworkResolver | undefined,
+  untinted?: string,
 ): void {
   const artwork = resolveArtwork?.(atom.unicode);
   if (artwork !== undefined) {
@@ -55,7 +62,7 @@ export function drawEmojiAtom(
     new SvgNanoParser(artwork).drawU(ug, atom.factor, tint, tint);
     return;
   }
-  const run = emojiRenderRun(atom as Parameters<typeof emojiRenderRun>[0]);
+  const run = emojiRenderRun({ ...atom, color: atom.color ?? untinted ?? null });
   const m = measureLine(ug.getStringBounder(), run.text, run.font);
   ug.apply(new UTranslate(0, m.height - m.descent)).draw(UText.build(run.text, run.font));
 }

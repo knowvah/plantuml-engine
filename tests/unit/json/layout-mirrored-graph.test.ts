@@ -122,7 +122,7 @@ describe('layoutJson — the graph handed to the engine (AC2)', () => {
  * every edge point and `ep` through `Mirror#invAndXYSwitch` = `(max - y, x)`
  * (`JsonCurve.java:96-108`, `Mirror.java:55-59`). No document margin: jff-T2b
  * draws the block at its own origin (`JsonDiagram.java:122`); the exporter
- * translates by the margin (`TextBlockExporter.java:173`).
+ * translates by the margin (`TextBlockExporter.java:284`).
  */
 describe('layoutJson — placement through the jar mirror (T3a)', () => {
   const BODY = '{"a": {"b": 1}, "c": [1]}';

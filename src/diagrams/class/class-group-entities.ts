@@ -20,8 +20,8 @@ import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import { parentOf } from './ClassDiagram.js';
 import type { Classifier, Namespace } from './ast.js';
-import { groupIdOfQuark, namespaceRecordOf, newClassifierRecord, tickOf } from './class-parse-entities.js';
-import type { ParseState } from './class-parse-state.js';
+import { groupIdOfQuark, namespaceRecordOf, newClassifierRecord } from './class-parse-entities.js';
+import { commandLocation, type ParseState } from './class-parse-state.js';
 
 /** The one-line empty forms: `package X {}` keeps its display, `namespace X {}` shows its qualified name. */
 export type EmptyBlockForm = 'package' | 'namespace';
@@ -50,18 +50,26 @@ function muteLeafRecord(state: ParseState, leaf: Entity): void {
 }
 
 /**
- * The display a new group's record starts with: the qualified name for `namespace X {}`
- * (`CommandNamespaceEmpty.java:83`), the given display, else the quark's name (`CommandPackage.java:110`).
+ * The display the command hands to `gotoGroup`: the qualified name for `namespace X {}`
+ * (`CommandNamespaceEmpty.java:118`), the written one, else the quark's name (`CommandPackage.java:205`,
+ * `CommandNamespace.java:122`).
  */
-function recordDisplay(quark: Quark<Entity>, id: string, display: string, emptyForm: EmptyBlockForm | undefined) {
+function commandDisplay(quark: Quark<Entity>, id: string, display: string, emptyForm: EmptyBlockForm | undefined) {
   if (emptyForm === 'namespace') return groupIdOfQuark(quark);
   return display === id && emptyForm === undefined ? quark.getName() : display;
 }
 
+/** An entity's display as a record's text, one line per element. */
+function displayText(entity: Entity): string {
+  const display = entity.getDisplay();
+  return display.isNull ? '' : display.asList().map(String).join('\n');
+}
+
 /**
  * A group opener: `quarkInContext(false, id)` then `gotoGroup`. Returns the group's record, or undefined with
- * `state.executionRefusal` set. A re-entered group keeps its record; a fresh or muted one gets a new record whose
- * display follows {@link recordDisplay}, while a group built on a data-less parent quark keeps its name.
+ * `state.executionRefusal` set. A re-entered group keeps its record. A new one gets a record that shows
+ * {@link commandDisplay}; a muted leaf's shows the display the entity already had, which `gotoGroup` leaves alone
+ * (`CucaDiagram.java:352-358`, #332).
  */
 export function openNamespaceBlock(
   state: ParseState,
@@ -73,14 +81,14 @@ export function openNamespaceBlock(
   // `CommandPackage.java:204` / `CommandNamespace.java:116`: the throwing lookup, a bad name the jar's crash page.
   const quark = d.quarkInContext(false, id);
   const existing = quark.getData();
-  // A data-less quark with children is a parent an earlier name registered; one without is new (a lookup such as
-  // `refuseExistingNamespace` may have registered it a moment ago).
-  const fresh = existing === undefined && quark.countChildren() === 0;
-  if (existing !== undefined && !existing.isGroup()) muteLeafRecord(state, existing);
-  d.gotoGroup(undefined, quark, Display.getWithNewlines(d.getPragma(), display), GroupType.PACKAGE);
+  // Asked before `gotoGroup`, which makes a leaf the group.
+  const reentered = existing?.isGroup() === true;
+  if (existing !== undefined && !reentered) muteLeafRecord(state, existing);
+  const written = commandDisplay(quark, id, display, emptyForm);
+  d.gotoGroup(commandLocation(state), quark, Display.getWithNewlines(d.getPragma(), written), GroupType.PACKAGE);
   const group = d.getCurrentGroup();
-  if (existing?.isGroup() === true) return namespaceRecordOf(d, group);
-  const shown = fresh || existing !== undefined ? recordDisplay(quark, id, display, emptyForm) : quark.getName();
+  if (reentered) return namespaceRecordOf(d, group);
+  const shown = existing === undefined ? written : displayText(existing);
   const record: Namespace = { id: groupIdOfQuark(quark), display: shown, quarkName: quark.getName(), classifiers: [] };
   d.bindNamespace(group, record);
   return record;
@@ -115,7 +123,6 @@ export function collapseIfEmpty(state: ParseState, group: Entity): Classifier | 
   classifier.id = ns.id;
   classifier.quarkName = ns.quarkName ?? ns.id;
   classifier.collapsedGroup = true;
-  classifier.creationIndex = tickOf(group);
   copyGroupFields(ns, classifier);
   state.diagram.bindClassifier(group, classifier);
   state.diagram.fileMember(parentOf(quark), ns.id);

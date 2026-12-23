@@ -9,7 +9,7 @@ import { ColorType } from '../../../src/core/abel/ColorType.js';
 import type { Link } from '../../../src/core/abel/Link.js';
 import { LinkArrow } from '../../../src/core/abel/LinkArrow.js';
 import type { HColorSimple } from '../../../src/core/klimt/color/HColorSimple.js';
-import { Labels } from '../../../src/diagrams/description/link-labels.js';
+import { Labels } from '../../../src/core/descdiagram/command/Labels.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { parseRefusalOf } from '../../../src/core/parse-refusal.js';
 import { parseDescriptionLines } from '../../helpers/description-parse.js';

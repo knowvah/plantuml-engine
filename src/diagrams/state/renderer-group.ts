@@ -85,7 +85,7 @@ export function wrapEndEntity(qualifiedName: string, uid: string, inner: string)
 
 /** Parameter bundle for {@link wrapLink} — collapsed from 4 positional args
  *  into one object to stay inside this project's per-function param-count
- *  budget (mirrors `class/renderer-group.ts#WrapLinkInfo`'s own precedent). */
+ *  budget. */
 export interface WrapLinkInfo {
   readonly from: string;
   readonly to: string;
@@ -111,8 +111,7 @@ export interface WrapLinkInfo {
  *  tail decor, no reversal question), unlike class's multi-decor edges. */
 export function wrapLink(info: WrapLinkInfo, inner: string): string {
   const { from, to, uid, fromUid, toUid } = info;
-  // SI-saea T3c/D8: `escapeComment` defangs `--`, matching class's wrapLink
-  // (`class/renderer-group.ts`) and the jar's `XmlWriter.comment`.
+  // SI-saea T3c/D8: `escapeComment` defangs `--`, as the jar's `XmlWriter.comment`.
   const word = info.reverse === true ? 'reverse link ' : 'link ';
   const comment = '<!--' + word + escapeComment(from) + ' to ' + escapeComment(to) + '-->';
   const commentMarkup = info.activeUrl === undefined ? comment : linkWrap(comment, info.activeUrl);

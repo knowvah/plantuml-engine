@@ -30,6 +30,7 @@ const NOTE_Y = 39;
 function nuvejiGeo(text: string = NUVEJI_NOTE): NoteGeo {
   const m = measureNote(text, defaultTheme, measurer);
   return {
+    uid: 'ent0001',
     id: 'n',
     kind: 'note',
     x: NOTE_X,
@@ -42,7 +43,6 @@ function nuvejiGeo(text: string = NUVEJI_NOTE): NoteGeo {
     lineHeights: m.lineHeights,
     lineDividers: m.lineDividers,
     lineTables: m.lineTables,
-    connector: [],
   };
 }
 

@@ -354,26 +354,15 @@ function linkMapRow(
   const rel: Relationship = {
     from: classifier.id,
     to: destId,
-    // LinkType(LinkDecor.ARROW, LinkDecor.NONE) — verified (via
-    // CommandLinkClass#getLinkType/executeArg) to be EXACTLY the LinkType
-    // a plain `entity1 -> entity2` relationship line produces: LinkType's
-    // decor1 field holds the decor found near ENT2 (the arrow's target
-    // head), decor2 holds the decor found near ENT1 (the source) — see
-    // `getLinkType`'s `new LinkType(decors2, decors1)` swap. So this
-    // reuses the same type/decor pair `resolveArrow('->')` /
-    // `parseArrowDecors('->', false)` compute for a bare `->` token:
-    // association, source undecorated, target open-arrowhead.
-    type: 'association',
-    sourceDecor: 'none',
-    targetDecor: 'open',
+    type: 'association', // `new LinkType(LinkDecor.ARROW, LinkDecor.NONE)`
     fromPort: link.key,
     length: link.length,
   };
   // `CommandCreateMap#executeNow` runs `new Link(...)` inside its row loop and `Link.java:135` takes the uid from
   // the counter `Entity.java:171` shares, so the link numbers before the next statement's entity. A block command
   // runs at `}`, and no other statement can interleave a map's body, so stamping per line gives the same order.
-  const mapLink = newMapLink(state.diagram, boundEntityOf(classifier), entity2, link.key, link.length);
-  if (addClassLink(state.diagram, rel, mapLink, false)) state.ast.relationships.push(rel);
+  const mapLink = newMapLink(state, boundEntityOf(classifier), entity2, link.key, link.length);
+  if (addClassLink(state.diagram, rel, mapLink)) state.ast.relationships.push(rel);
   return true;
 }
 

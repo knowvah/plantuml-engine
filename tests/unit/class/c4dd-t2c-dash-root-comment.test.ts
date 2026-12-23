@@ -35,6 +35,6 @@ describe('class dash, root and link comment against the jar', () => {
   });
 
   it('formats an arrowThickness dash under a dpi to three decimals', () => {
-    expect(renderJarFixture(DIR, 'class-dpi-arrow-thickness-dash')).toContain('stroke-dasharray="7.292,7.292"');
+    expect(renderJarFixture(DIR, 'class-dpi-arrow-thickness-dash')).toContain('stroke-dasharray:7.292,7.292;');
   });
 });

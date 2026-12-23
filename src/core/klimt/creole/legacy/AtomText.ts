@@ -69,7 +69,6 @@
  */
 
 import { getSpace, type FontConfiguration } from '../../shape/UText.js';
-import type { FontSpec, StringMeasurer } from '../../../measurer.js';
 
 /** Upstream `AtomText#getStartingAltitude(StringBounder)` (java:321-323) —
  *  a straight `return fontConfiguration.getSpace()`, i.e. the run's
@@ -224,27 +223,6 @@ export function layoutTabbedText(
     x += width;
   }
   return { tokens, width: x };
-}
-
-/**
- * `measurer` with every width taken through `AtomText#getWidth`
- * (java:239-256) — for a seam whose strings are each ONE plain-text run (a
- * stripped link-label line), where a raw `measure` would size a tab at the
- * width table's 0. Heights and descents are the wrapped measurer's own: the
- * tab walk only moves `x` (`AtomText.java:176-184` takes `h` off the whole
- * text). A tab-free string measures byte-identically.
- */
-export function tabStopMeasurer(measurer: StringMeasurer): StringMeasurer {
-  return {
-    measure(text: string, font: FontSpec): { width: number; height: number } {
-      const dim = measurer.measure(text, font);
-      if (!hasTabulation(text)) return dim;
-      return { width: atomTextWidth(text, font.size, (s) => measurer.measure(s, font).width), height: dim.height };
-    },
-    getDescent(font: FontSpec, text: string): number {
-      return measurer.getDescent(font, text);
-    },
-  };
 }
 
 /** `SkinParam#getTabSize()`'s default (`skin/SkinParam.java:1096-1097`,

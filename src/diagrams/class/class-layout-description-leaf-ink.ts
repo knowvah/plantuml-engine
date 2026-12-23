@@ -82,7 +82,7 @@ import type { LeafSizingSubject } from '../../core/svek/image/LeafSizingSubject.
  *   call chain the moment any `descriptive` `hexagon` leaf with no visible
  *   members exists in the suite. Its polygon exists only after layout
  *   (`DotStringFactory.java:414-420`), so cdd8 T1e stamps the hexagon's ink
- *   post-layout instead (`class-hexagon-leaf.ts#stampHexagonLeaves`).
+ *   post-layout instead (`class-hexagon-leaf.ts#stampHexagonInk`).
  *
  * Every OTHER usymbol -- `rectangle`, `queue`, `card`, `entity`, `stack`,
  * `frame`, `label`, `collections`, `artifact`, `person`, `agent`, `cloud`,

@@ -13,7 +13,7 @@ import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 
 const GRADIENT = { color1: 'red', color2: 'blue', policy: '/' } as const;
 
-const GEO: ClassGeometry = { totalWidth: 300, totalHeight: 200, edges: [], namespaces: [], leaves: [] };
+const GEO: ClassGeometry = { totalWidth: 300, totalHeight: 200, namespaces: [], leaves: [] };
 
 describe('renderClass — document gradient (dbp-T2b)', () => {
   const gradientTheme = {

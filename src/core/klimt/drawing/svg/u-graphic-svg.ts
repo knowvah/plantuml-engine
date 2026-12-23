@@ -206,7 +206,7 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
     // `result.copy(option.getBackcolor(), option.getColorMapper(), ...)`,
     // UGraphicSvg.java:91; an unset mapper is `SvgOption`'s IDENTITY default
     // (SvgOption.java:62).
-    result.basicCopy(option.backcolor, option.colorMapper ?? ColorMapper.IDENTITY);
+    result.basicCopy(option.backcolor ?? option.outerBackcolor, option.colorMapper ?? ColorMapper.IDENTITY);
     return result;
   }
 

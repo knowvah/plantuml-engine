@@ -32,6 +32,10 @@ export interface SvekSkinParam extends LeafImageSkinParam {
   getDotSplines(): 'polyline' | 'ortho' | undefined;
   /** The sprites a label's creole reads (`ISkinSimple#getSprite`). */
   getSprites(): SpriteRegistry;
+  /** `skinparam sameClassWidth`; absent on a skin param whose diagram has no class. @see SkinParam.java:1037-1039 */
+  sameClassWidth?(): boolean;
+  /** The width every class image is widened to; the driver sets it before each is built. @see SkinParam.java:1294-1297 */
+  setParamSameClassWidth?(width: number): void;
   /** `skinparam swimlanes`; absent on a skin param with no swimlanes (Chen). @see SkinParam.java:850-859 */
   swimlanes?(): boolean;
 }

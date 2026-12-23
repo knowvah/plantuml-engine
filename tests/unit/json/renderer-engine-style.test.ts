@@ -32,7 +32,7 @@ const ROW: JsonRowGeo = {
 };
 
 /** At the block origin: jff-T2b's exporter adds the same(10) margin
- *  (`TextBlockExporter.java:173`), so the oracle coordinates stay (10, 10). */
+ *  (`TextBlockExporter.java:284`), so the oracle coordinates stay (10, 10). */
 const NODE: JsonNodeGeo = {
   id: 'n0',
   x: 0,

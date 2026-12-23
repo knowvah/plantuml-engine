@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { scaleNoteGeo } from '../../../src/diagrams/class/class-scale-geo-note.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
+import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import type { MemberRenderAtom } from '../../../src/diagrams/class/class-member-creole.js';
 
 const textAtom: MemberRenderAtom = {
@@ -19,6 +19,7 @@ const textAtom: MemberRenderAtom = {
 
 function makeNote(overrides?: Partial<NoteGeo>): NoteGeo {
   return {
+    uid: 'ent0001',
     id: 'n1',
     kind: 'note',
     x: 0,
@@ -27,7 +28,6 @@ function makeNote(overrides?: Partial<NoteGeo>): NoteGeo {
     height: 10,
     lines: ['hi'],
     lineWidths: [10],
-    connector: [],
     ...overrides,
   };
 }

@@ -5,6 +5,7 @@ import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Classifier, Member, Relationship } from '../../../src/diagrams/class/ast.js';
 import { drawnOf } from '../../helpers/class-model.js';
+import { linkOf, linkView } from '../../helpers/class-link-view.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -289,8 +290,10 @@ describe('association-class couple — (A,B) .. C', () => {
     expect(ast.relationships).toHaveLength(3);
     expect(ast.relationships.some((r) => r.from === 'A' && r.to === 'B')).toBe(false);
     // Multiplicities move to the tail (A→circle) and head (circle→B) edges.
-    expect(ast.relationships.find((r) => r.from === 'A' && r.to === circle.id)?.fromMultiplicity).toBe('0..*');
-    expect(ast.relationships.find((r) => r.from === circle.id && r.to === 'B')?.toMultiplicity).toBe('1');
+    expect(linkView(ast.relationships.find((r) => r.from === 'A' && r.to === circle.id)!).fromMultiplicity).toBe(
+      '0..*',
+    );
+    expect(linkView(ast.relationships.find((r) => r.from === circle.id && r.to === 'B')!).toMultiplicity).toBe('1');
   });
 
   it('a self-couple (A,A) places the class-link one rank down (length 2)', () => {
@@ -304,7 +307,7 @@ describe('association-class couple — (A,B) .. C', () => {
     const circles = ast.classifiers.filter((c) => c.kind === 'assoc-circle');
     expect(circles).toHaveLength(2);
     // no invisible edge here (different pairs); one visible circle→circle edge
-    expect(ast.relationships.filter((r) => r.invis === true)).toHaveLength(0);
+    expect(ast.relationships.filter((r) => linkOf(r).isInvis())).toHaveLength(0);
     const ids = new Set(circles.map((c) => c.id));
     const link = ast.relationships.find((r) => ids.has(r.from) && ids.has(r.to));
     expect(link?.length).toBe(1); // minlen 0
@@ -315,7 +318,7 @@ describe('association-class couple — (A,B) .. C', () => {
     const circles = ast.classifiers.filter((c) => c.kind === 'assoc-circle');
     expect(circles).toHaveLength(2);
     // exactly one invisible constraint edge, between the two circles
-    const invis = ast.relationships.filter((r) => r.invis === true);
+    const invis = ast.relationships.filter((r) => linkOf(r).isInvis());
     expect(invis).toHaveLength(1);
     const ids = new Set(circles.map((c) => c.id));
     expect(ids.has(invis[0]!.from) && ids.has(invis[0]!.to)).toBe(true);
@@ -411,13 +414,13 @@ describe('relationships — composition', () => {
   it('multiplicity on right side: A *-- "1..n" B', () => {
     const r = firstRelationship('A *-- "1..n" B');
     expect(r.type).toBe('composition');
-    expect(r.toMultiplicity).toBe('1..n');
+    expect(linkView(r).toMultiplicity).toBe('1..n');
   });
 
   it('multiplicity on both sides: A "1" *-- "0..n" B', () => {
     const r = firstRelationship('A "1" *-- "0..n" B');
-    expect(r.fromMultiplicity).toBe('1');
-    expect(r.toMultiplicity).toBe('0..n');
+    expect(linkView(r).fromMultiplicity).toBe('1');
+    expect(linkView(r).toMultiplicity).toBe('0..n');
   });
 });
 
@@ -460,12 +463,12 @@ describe('relationships — usage', () => {
 describe('relationships — label', () => {
   it('label is captured after colon', () => {
     const r = firstRelationship('A --> B : uses');
-    expect(r.label).toBe('uses');
+    expect(linkView(r).label).toBe('uses');
   });
 
   it('no label → label is absent', () => {
     const r = firstRelationship('A --> B');
-    expect(r.label).toBeUndefined();
+    expect(linkView(r).label).toBeUndefined();
   });
 });
 
@@ -1202,38 +1205,38 @@ describe('quoted-name consistency and rectangle leaf', () => {
 describe('relationships — per-end head decorations (D6)', () => {
   it('a plain -- association has no decoration at either end', () => {
     const r = firstRelationship('A -- B');
-    expect(r.sourceDecor).toBe('none');
-    expect(r.targetDecor).toBe('none');
+    expect(linkView(r).sourceDecor).toBe('NONE');
+    expect(linkView(r).targetDecor).toBe('NONE');
   });
 
   it('a directed --> has an open arrow only at the target', () => {
     const r = firstRelationship('A --> B');
-    expect(r.targetDecor).toBe('open');
-    expect(r.sourceDecor).toBe('none');
+    expect(linkView(r).targetDecor).toBe('ARROW');
+    expect(linkView(r).sourceDecor).toBe('NONE');
   });
 
   it('inheritance <|-- puts the triangle at the target (parent)', () => {
     const r = firstRelationship('A <|-- B');
-    expect(r.targetDecor).toBe('triangle');
-    expect(r.sourceDecor).toBe('none');
+    expect(linkView(r).targetDecor).toBe('EXTENDS');
+    expect(linkView(r).sourceDecor).toBe('NONE');
   });
 
   it('composition *-- puts the filled diamond at the source (whole)', () => {
     const r = firstRelationship('A *-- B');
-    expect(r.sourceDecor).toBe('filledDiamond');
-    expect(r.targetDecor).toBe('none');
+    expect(linkView(r).sourceDecor).toBe('COMPOSITION');
+    expect(linkView(r).targetDecor).toBe('NONE');
   });
 
   it('--* puts the filled diamond at the target end', () => {
     const r = firstRelationship('A --* B');
-    expect(r.targetDecor).toBe('filledDiamond');
-    expect(r.sourceDecor).toBe('none');
+    expect(linkView(r).targetDecor).toBe('COMPOSITION');
+    expect(linkView(r).sourceDecor).toBe('NONE');
   });
 
   it('o--> carries BOTH the aggregation diamond (source) and open arrow (target)', () => {
     const r = firstRelationship('A o--> B');
-    expect(r.sourceDecor).toBe('diamond');
-    expect(r.targetDecor).toBe('open');
+    expect(linkView(r).sourceDecor).toBe('AGGREGATION');
+    expect(linkView(r).targetDecor).toBe('ARROW');
   });
 });
 

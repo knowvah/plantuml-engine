@@ -1,0 +1,7 @@
+@startuml
+class A
+class B
+class C
+A "1"/+owner --> "*"/items B : has
+A /left --> /-right C
+@enduml

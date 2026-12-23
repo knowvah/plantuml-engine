@@ -17,12 +17,13 @@ import { renderClass } from '../../../src/diagrams/class/renderer.js';
 import { assembleSvg } from '../../../src/index.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { ClassGeometry, ClassifierGeo } from '../../../src/diagrams/class/layout.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
+import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 
 describe('ClassGeometry.leaves fold — byte-identical render (T3)', () => {
   it('renders a classifier leaf + a note leaf to the pinned SVG string', () => {
     const classifier: ClassifierGeo = {
       id: 'A',
+      uid: 'ent0001',
       kind: 'class',
       x: 10,
       y: 10,
@@ -33,6 +34,7 @@ describe('ClassGeometry.leaves fold — byte-identical render (T3)', () => {
     };
     const note: NoteGeo = {
       id: 'n0',
+      uid: 'ent0002',
       kind: 'note',
       x: 150,
       y: 10,
@@ -40,7 +42,6 @@ describe('ClassGeometry.leaves fold — byte-identical render (T3)', () => {
       height: 40,
       lines: ['hello'],
       lineWidths: [30],
-      connector: [],
     };
     // T3: `leaves` REPLACES `classifiers`/`notes` -- concatenation order,
     // unchanged (order semantics land in T4).
@@ -48,7 +49,6 @@ describe('ClassGeometry.leaves fold — byte-identical render (T3)', () => {
       totalWidth: 260,
       totalHeight: 100,
       leaves: [classifier, note],
-      edges: [],
       namespaces: [],
     };
 

@@ -54,10 +54,21 @@ const SPREAD_REPEAT = 'repeat';
 /** `userSpaceOnUse` (`SvgSaxParser.java:931-932`). */
 const USER_SPACE_ON_USE = 'userSpaceOnUse';
 
-/** Java `Double.parseDouble` after `String.trim()` minus the hex-float form (not valid in SVG numbers). */
-const JAVA_DOUBLE = /^[+-]?(?:NaN|Infinity|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?)$/;
-const JAVA_TRIM = /^[\u0000- ]+|[\u0000- ]+$/g;
+/**
+ * Java `Double.parseDouble` after `String.trim()` minus the hex-float form (not valid in SVG numbers). The digits before
+ * the point match one way only, and the trim is a loop: diagram text reaches both, so neither may backtrack.
+ */
+const JAVA_DOUBLE = /^[+-]?(?:NaN|Infinity|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?)$/;
 const JAVA_DOUBLE_SUFFIX = /[fFdD]$/;
+
+/** `String#trim`: strips every char <= U+0020, unlike JS `trim`. */
+function javaTrim(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text.charCodeAt(start) <= 0x20) start++;
+  while (end > start && text.charCodeAt(end - 1) <= 0x20) end--;
+  return text.substring(start, end);
+}
 
 /**
  * `Double.parseDouble(String)`: `undefined` where Java throws
@@ -67,7 +78,7 @@ const JAVA_DOUBLE_SUFFIX = /[fFdD]$/;
  * (`0x1p3`) is not accepted: nothing in an SVG sprite spells it.
  */
 export function parseJavaDouble(value: string): number | undefined {
-  const trimmed = value.replace(JAVA_TRIM, '');
+  const trimmed = javaTrim(value);
   if (!JAVA_DOUBLE.test(trimmed)) return undefined;
   return Number(trimmed.replace(JAVA_DOUBLE_SUFFIX, ''));
 }

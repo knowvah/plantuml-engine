@@ -52,6 +52,7 @@ describe('buildSectionRows — visibility block top (cdd3-T22)', () => {
 
   it('a 22-tall row centres the icon 4 px lower than a 14-tall row ((22 - 14) / 2)', () => {
     const geo = (rows: ClassifierGeo['rows']): ClassifierGeo => ({
+      uid: 'ent0001',
       id: 'A',
       kind: 'class',
       x: 0,

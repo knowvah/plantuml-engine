@@ -1,0 +1,10 @@
+@startuml
+class A
+class B
+A --> B : first
+newpage
+class C
+class D
+C *-- D : second
+note right of C : beside
+@enduml

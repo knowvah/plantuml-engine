@@ -85,7 +85,7 @@ describe('named-open residual — see .agent-notes/cdd-B7FU-R2.md', () => {
     'xadado-92-lazo250 full conformance -- blocked on an UNRELATED, pre-existing component-cluster/DOT ' +
       'layout divergence (a ~11-109px positional drift affecting every element in the diagram, not just the ' +
       'two embedded-diagram note regions this task wired) that predates this task and is outside its write-set ' +
-      '(class-dot-graph.ts/class-namespace-*.ts own the component/cluster layout, neither listed). The two ' +
+      '(class-namespace-*.ts own the cluster layout, not listed). The two ' +
       "note images' own SIZE is already byte-exact against the jar (see the describe block above); only their " +
       'X/Y position inherits the same pre-existing drift every other element in this fixture already carries.',
   );

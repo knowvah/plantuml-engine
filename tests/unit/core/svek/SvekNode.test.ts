@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { SvekNode } from '../../../../src/core/svek/SvekNode.js';
+import { kalOn } from '../../../helpers/kal.js';
 import { ColorSequence } from '../../../../src/core/svek/ColorSequence.js';
 import { ShapeType } from '../../../../src/core/svek/ShapeType.js';
 import { Ports } from '../../../../src/core/svek/Ports.js';
@@ -251,12 +252,30 @@ describe('SvekNode members (SvekNode.java:76-511)', () => {
     expect(drawn).toEqual([]);
   });
 
-  it('a leaf with a Kal reaches the unported Kal arms', () => {
+  it('spreads the boxes of the DOWN and of the UP side, and draws every side', () => {
     const world = makeWorld();
     const a = makeLeaf(world, 'a');
-    a.addKal({ getPosition: () => Direction.DOWN });
+    const moves: [string, number][] = [];
+    const drawn: string[] = [];
+    const add = (name: string, position: Direction, x1: number): void =>
+      a.addKal({
+        ...kalOn(position, x1, x1 + 20),
+        moveX: (dx) => moves.push([name, dx]),
+        drawU: () => drawn.push(name),
+      });
+    add('right', Direction.RIGHT, 0);
+    add('up', Direction.UP, 0);
+    add('down1', Direction.DOWN, 0);
+    add('down2', Direction.DOWN, 10);
     const node = new SvekNode(a, stubImage(10, 10), new ColorSequence(), SB);
-    expect(() => node.fixOverlap()).toThrow(/^unported: Kal#moveX/);
-    expect(() => node.drawKals({} as never)).toThrow(/^unported: Kal#drawU/);
+    node.fixOverlap();
+    // Two 20-wide boxes 10 apart overlap by 10: pushed apart about their mean. A side's only box stays.
+    expect(moves).toEqual([
+      ['down1', -5],
+      ['down2', 5],
+      ['up', 0],
+    ]);
+    node.drawKals({} as never);
+    expect(drawn).toEqual(['down1', 'down2', 'up', 'right']);
   });
 });

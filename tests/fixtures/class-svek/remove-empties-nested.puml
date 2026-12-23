@@ -1,0 +1,13 @@
+@startuml
+package p {
+  package q {
+    class x
+  }
+  class y
+}
+class A
+A --> p
+remove p.q.x
+remove y
+remove x
+@enduml

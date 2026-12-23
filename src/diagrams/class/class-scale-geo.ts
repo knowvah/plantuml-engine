@@ -19,14 +19,13 @@
  * `ClassGeometry` by it, leaving `core/svg.ts` (the shared string emitter
  * ten engines share) untouched.
  *
- * This module is split across FOUR files purely to keep each one under this
+ * This module is split across THREE files purely to keep each one under this
  * project's 500-line cap (pre-authorised split, same precedent as `class-
  * geo-types.ts`'s own splits): `class-scale-geo-row.ts` (row/atom/chrome
  * primitives -- read its header for the `row.fontSize` theme-fallback
  * materialization this task's fidelity depends on),
  * `class-scale-geo-body.ts` (enhanced/json body content),
- * `class-scale-geo-edge.ts` (`EdgeGeo` and its label/box variants), and
- * `class-scale-geo-note.ts` (`NoteGeo`). This file is the one public import
+ * and `class-scale-geo-note.ts` (`NoteGeo`). This file is the one public import
  * site (`scaleClassGeometry`) `layout.ts` calls.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:205-209
@@ -44,7 +43,6 @@ import {
   scaleBadgeSpriteImage,
 } from './class-scale-geo-row.js';
 import { scaleEnhancedBody, scaleJsonBody } from './class-scale-geo-body.js';
-import { scaleEdgeGeo } from './class-scale-geo-edge.js';
 import { scaleNoteGeo } from './class-scale-geo-note.js';
 import type { Theme } from '../../core/theme.js';
 
@@ -62,6 +60,7 @@ function scaleClassifierGeo(c: ClassifierGeo, k: number, themeFontSize: number):
     y: c.y * k,
     width: c.width * k,
     height: c.height * k,
+    ...(c.protectedBorder !== undefined ? { protectedBorder: c.protectedBorder * k } : {}),
     dividerYs: c.dividerYs.map((y) => y * k),
     rows: c.rows.map((r) => scaleRow(r, k, themeFontSize)),
     ...(c.symbolInk !== undefined ? { symbolInk: scaleSymbolInk(c.symbolInk, k) } : {}),
@@ -124,14 +123,13 @@ export function scaleClassGeometry(geo: ClassGeometry, k: number, themeFontSize:
     leaves: geo.leaves.map((leaf) =>
       isNoteGeo(leaf) ? scaleNoteGeo(leaf, k) : scaleClassifierGeo(leaf, k, themeFontSize),
     ),
-    edges: geo.edges.map((e) => scaleEdgeGeo(e, k)),
     namespaces: geo.namespaces.map((n) => scaleNamespaceGeo(n, k)),
     // cdd-T34 (E14 `newpage`): scale each page boundary's `y`/`width`/
     // `height` by the SAME `k` as every other geometric field -- `scale
     // ...` resolves from the STACKED document's own final dimension
     // (`resolveScaleFactor`, D4), so a page's stacked position must scale
-    // with it or `sliceClassGeometryPage`'s band filter would compare
-    // scaled leaf `y`s against unscaled boundaries.
+    // with it, or `sliceClassGeometryPage` would shift scaled leaf `y`s back
+    // by an unscaled one.
     ...(geo.pageBoundaries !== undefined
       ? { pageBoundaries: geo.pageBoundaries.map((b) => ({ y: b.y * k, width: b.width * k, height: b.height * k })) }
       : {}),
@@ -156,9 +154,9 @@ export function scaleClassGeometry(geo: ClassGeometry, k: number, themeFontSize:
  * border `stroke-width` (`renderer-classifier-colors.ts
  * #classBorderStrokeWidth`), the badge circle's radius (`class-badge.ts
  * #BADGE_RADIUS`), a classifier's `roundCorner`
- * (`renderer-classifier-box.ts`), arrowhead geometry
- * (`renderer-arrowhead.ts`), and every other render-time-only numeral this
- * task's round-2 audit found (see `.agent-notes/cdd-T29.md`).
+ * (`renderer-classifier-box.ts`), and every other render-time-only numeral
+ * this task's round-2 audit found (see `.agent-notes/cdd-T29.md`). Lines and
+ * arrowheads are core's, drawn at the fragment's scale.
  */
 export interface ScaledTheme extends Theme {
   readonly scaleK: number;

@@ -10,8 +10,6 @@ import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { renderEdgeDotPath } from '../../../src/diagrams/class/renderer-edge-extras.js';
-import type { EdgeGeo } from '../../../src/diagrams/class/layout.js';
 
 const LOLLIPOP_BODY = 'something -right(0- anything : description';
 
@@ -63,7 +61,7 @@ describe('gradient arrowColor (DriverDotPathSvg -> createSvgGradient)', () => {
   it('a flat arrow colour emits no gradient def', () => {
     const svg = render(['skinparam classArrowColor Red', 'A - B']);
     expect(svg).not.toContain('<linearGradient');
-    expect(svg).toContain('fill="none" stroke="#F00" stroke-width="1" id="A-B"');
+    expect(svg).toMatch(/<path [^>]*style="stroke:#F00;stroke-width:1;" fill="none" id="A-B"/);
   });
 
   it('dashes both a dashed link style and a [dashed] bracket, sharing one def (oracle probe)', () => {
@@ -79,25 +77,5 @@ describe('gradient arrowColor (DriverDotPathSvg -> createSvgGradient)', () => {
     // Plain string count: the id comes from the SVG, so it is never compiled
     // into a regex (CodeQL js/bad-tag-filter follows SVG text into one).
     expect(svg.split(`fill="url(#${id})"`).length - 1).toBe(2);
-  });
-
-  it('renderEdgeDotPath declines a point list that is not a 1 + 3n spline', () => {
-    const geo = { points: [], sourceLine: 1 } as unknown as EdgeGeo;
-    const stroke = {
-      color: { color1: 'Red', color2: 'Green', policy: '|' as const },
-      thickness: 1,
-      linkId: 'A-B',
-      k: 1,
-    };
-    expect(
-      renderEdgeDotPath(
-        geo,
-        [
-          { x: 0, y: 0 },
-          { x: 10, y: 0 },
-        ],
-        stroke,
-      ),
-    ).toBeUndefined();
   });
 });

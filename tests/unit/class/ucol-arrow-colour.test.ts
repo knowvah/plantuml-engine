@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { parseArrowStyleOverrides } from '../../../src/diagrams/class/class-arrow-grammar.js';
+import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
@@ -17,22 +18,18 @@ const linkOf = (arrow: string): string[] => {
 };
 
 describe('class arrow-style colour token (M1)', () => {
-  it('an unresolvable token is getColorOrWhite: WHITE', () => {
-    expect(parseArrowStyleOverrides('-[#zzblue]->').color).toBe('FFFFFF');
-  });
-
-  it('a resolvable token keeps its stored form', () => {
-    expect(parseArrowStyleOverrides('-[#red]->').color).toBe('red');
-    expect(parseArrowStyleOverrides('-[#red,dashed]->')).toEqual({ color: 'red', lineStyle: 'dashed' });
-  });
-
-  it('the last colour token wins, so #red,#zzblue is WHITE', () => {
-    expect(parseArrowStyleOverrides('-[#red,#zzblue]->').color).toBe('FFFFFF');
+  it.each([
+    ['-[#zzblue]->', 'white'],
+    ['-[#red]->', 'red'],
+    ['-[#red,dashed]->', 'red'],
+    ['-[#red,#zzblue]->', 'white'],
+  ] as const)('%s is getColorOrWhite: %s, the last token winning', (arrow, name) => {
+    expect(parsedLink(`A ${arrow} B`).link.getSpecificColor()).toEqual(HColorSet.instance().getColor(name));
   });
 
   it('draws the jar path stroke and arrowhead fill/stroke #FFF for -[#zzblue]->', () => {
     const [path, head] = linkOf('-[#zzblue]->');
-    expect(path).toContain('stroke="#FFF"');
+    expect(path).toContain('stroke:#FFF;');
     expect(head).toContain('fill="#FFF"');
     expect(head).toContain('stroke:#FFF;');
   });

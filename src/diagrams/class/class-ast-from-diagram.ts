@@ -2,32 +2,28 @@
  * cmc D4: the `ClassDiagramAST` layout, ELK and render read, projected from the page's `ClassDiagram`.
  *
  * Classifiers are the bound records in bind order (creation order, the order `classifierIndex` kept); namespaces are
- * the group quarks in quark registration order (`Plasma#quarks`), each with `parentId` from its quark parent and
- * `creationIndex` from its uid tick; notes are the note records in bind order; togethers come from the diagram's
+ * the group quarks in quark registration order (`Plasma#quarks`), each with `parentId` from its quark parent; notes are the note records in bind order; togethers come from the diagram's
  * together blocks; relationships are the link records in `getLinks()` order. `base` carries what the diagram does not
  * model yet (directives, annotations, sprites). Each record's `entity` is set where it has one.
  *
  * `ClassDiagram#checkFinalError` runs on the model before the projection (T7, D9; `class-final-error.ts` copies its
- * effects onto the records), then `getTextBlock`'s closing sweep: {@link stampPhantomGroups} numbers what it built.
+ * effects onto the records), then `getTextBlock`'s closing sweep: {@link sweepPhantomGroups} binds what it built.
  *
  * Upstream (core, reached through `ClassDiagram`): ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:461-464
  */
 import type { Entity } from '../../core/abel/Entity.js';
-import { LeafType } from '../../core/abel/LeafType.js';
 import type { Together } from '../../core/abel/Together.js';
 import type { Quark } from '../../core/plasma/Quark.js';
-import type { ClassDiagramAST, ClassNote, ClassTogether, Namespace, Relationship } from './ast.js';
+import type { ClassDiagramAST, ClassTogether, Namespace, Relationship } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
-import { groupIdOfQuark, namespaceRecordOf, parentIdOfQuark, tickOf } from './class-parse-entities.js';
+import { groupIdOfQuark, namespaceRecordOf, parentIdOfQuark } from './class-parse-entities.js';
 
-/** The record of a group quark: its group's (with the uid tick), or a phantom's still waiting for its group. */
+/** The record of a group quark: its group's, or a phantom's still waiting for its group. */
 function groupRecord(diagram: ClassDiagram, quark: Quark<Entity>): Namespace | undefined {
   const data = quark.getData();
   if (data !== undefined) {
     if (!data.isGroup() || diagram.classifierOf(data) !== undefined) return undefined;
-    const record = namespaceRecordOf(diagram, data);
-    record.creationIndex = tickOf(data);
-    return record;
+    return namespaceRecordOf(diagram, data);
   }
   if (quark.countChildren() === 0) return undefined;
   return diagram.phantomRecordOf(quark, () => ({
@@ -83,19 +79,6 @@ function togethersOf(diagram: ClassDiagram): ClassTogether[] {
 }
 
 /**
- * A note record with its entity's uid tick (cmc T7): a tip group leader's `tipGroupPhantomIndex` is its `TIPS` leaf's
- * tick, any other note's `creationIndex` its `NOTE` leaf's (`abel/Entity.java:173`). A later tip of a group has no
- * entity of its own and keeps neither.
- */
-function withEntityTick(note: ClassNote): ClassNote {
-  const entity = note.entity;
-  if (entity === undefined) return note;
-  if (entity.getLeafType() === LeafType.TIPS) note.tipGroupPhantomIndex = tickOf(entity);
-  else note.creationIndex = tickOf(entity);
-  return note;
-}
-
-/**
  * The relationship records in `getLinks()` order: each link's bound record; a link with none (a note's, a tip's, a
  * magma link) projects nothing (cmc T7; on every snapshot input this equals the parse-time list).
  */
@@ -122,7 +105,7 @@ export function classAstFromDiagram(diagram: ClassDiagram, base: ClassDiagramAST
   base.classifiers = [...diagram.getClassifierRecords()];
   base.namespaces = namespacesOf(diagram);
   base.relationships = relationshipsOf(diagram);
-  base.notes = diagram.getNoteRecords().map(withEntityTick);
+  base.notes = [...diagram.getNoteRecords()];
   const engine = layoutEngineOf(diagram);
   if (engine !== undefined) base.layoutEngine = engine;
   if (diagram.getTogetherBlocks().length > 0) base.togethers = togethersOf(diagram);
@@ -130,24 +113,10 @@ export function classAstFromDiagram(diagram: ClassDiagram, base: ClassDiagramAST
 }
 
 /**
- * `getTextBlock`'s closing sweep (`CucaDiagram.java:464`), then each phantom record numbered with the group the
- * sweep built for its quark.
+ * `getTextBlock`'s closing sweep (`CucaDiagram.java:464`), then each group it built bound to the phantom record of its
+ * quark, so `Namespace.entity` is set before the empty groups collapse.
  */
-export function stampPhantomGroups(diagram: ClassDiagram, ast: ClassDiagramAST): void {
+export function sweepPhantomGroups(diagram: ClassDiagram): void {
   diagram.eventuallyBuildPhantomGroups(undefined);
-  for (const record of ast.namespaces) {
-    if (record.creationIndex !== undefined) continue;
-    const group = groupOfRecord(diagram, record);
-    if (group !== undefined) record.creationIndex = tickOf(group);
-  }
-}
-
-/** The group entity a phantom record's quark now holds (`namespaceOf` binds it to the record on the way). */
-function groupOfRecord(diagram: ClassDiagram, record: Namespace): Entity | undefined {
-  for (const quark of diagram.quarks()) {
-    const data = quark.getData();
-    if (data !== undefined && !quark.isRoot() && data.isGroup() && diagram.namespaceOrClaimPhantom(data) === record)
-      return data;
-  }
-  return undefined;
+  for (const group of diagram.groups()) diagram.namespaceOrClaimPhantom(group);
 }

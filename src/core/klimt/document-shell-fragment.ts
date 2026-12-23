@@ -25,6 +25,7 @@ import { seedOf } from './drawing/svg/svg-seed.js';
 import { driverBounderFor } from './drawing/ink-walk.js';
 import type { UDrawable } from './shape/UDrawable.js';
 import type { StringMeasurer } from '../measurer.js';
+import type { HColorOrPaint } from './color/ColorMapper.js';
 
 /**
  * Every root/child attribute value `SvgGraphicsCore#finalizeRootAttributes`/
@@ -180,6 +181,8 @@ export interface RenderDrawableToFragmentOptions {
   /** `SvgOption#scale` (`SvgGraphics.java:466-472`): the factor `format` multiplies every emitted numeric by. The
    *  `drawable` then draws in unscaled units. Absent = 1. */
   readonly scale?: number;
+  /** The document's back colour, which a background-relative colour drawn over nothing is resolved against. */
+  readonly backcolor?: HColorOrPaint;
 }
 
 /** {@link renderDrawableToFragment}'s return shape -- the exact contract
@@ -220,6 +223,7 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
   const option = basicSvgOption({
     minDim: { width: opts.width, height: opts.height },
     ...(opts.scale === undefined ? {} : { scale: opts.scale }),
+    ...(opts.backcolor === undefined ? {} : { outerBackcolor: opts.backcolor }),
   });
   const stringBounder = driverBounderFor(opts.measurer);
   const ug = UGraphicSvg.build(seed, option, VERSION_PLACEHOLDER, stringBounder, opts.measurer);

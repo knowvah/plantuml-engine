@@ -1,0 +1,21 @@
+@startuml
+package pack1 <<st>> {
+legend top right
+  This is the legend
+  on **several** lines
+end legend
+class foo2
+}
+package pack2 <<a longer stereotype>> {
+legend bottom left
+one line
+end legend
+class foo3
+}
+package pack3 {
+legend
+no stereotype
+end legend
+class foo4
+}
+@enduml

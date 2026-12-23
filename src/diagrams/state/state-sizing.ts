@@ -78,8 +78,7 @@ import { JUNCTION_SIZE } from '../../core/svek/image/CircleStart.js';
  * text renders LEFT-aligned unconditionally (`renderer-box.ts`'s own doc
  * comment on body-line placement), never derived from a `\l`/`\r` escape
  * here (a pre-existing, out-of-scope gap, unaffected by this rewire). Local
- * wrapper, not a re-export of the retired `splitCreoleLines`
- * (`core/edge-label-box.ts`) -- every one of this file's own 6 call sites
+ * wrapper -- every one of this file's own 6 call sites
  * below and its 3 re-export consumers (`state-composite-{header,sizing,
  * cluster}.ts`) only ever need the line array.
  */

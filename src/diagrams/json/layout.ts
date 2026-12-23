@@ -168,7 +168,7 @@ const PARSE_FAILURE_FONT = { family: 'monospace', size: 14 };
  * rectangle contributes, and `TextBlockMarged` draws a `UEmpty` of the full
  * margined size at the block origin so the ink is `text + 2·5` wide by
  * `text + 2·2` tall. The exporter adds the document margin and `+1`
- * (`TextBlockExporter.java:173,198-203`). Jar-verified on
+ * (`TextBlockExporter.java:284,310-314`). Jar-verified on
  * `json/nixaxa-46-muge983`: `trunc(230.388 + 10 + 20 + 1) = 261` by
  * `trunc(14 + 4 + 20 + 1) = 39`, against its golden's `viewBox="0 0 261 39"`.
  */
@@ -312,7 +312,7 @@ function buildJsonDotEdges(flatNodes: FlatNode[], measured: MeasuredNode[]): Dot
  * upstream draws `node.block` at that translation (`SmetanaForJson.java:
  * 166-168`), never the engine box. jff-T2b: no document margin here --
  * `SmetanaForJson` draws at the block's own origin (`JsonDiagram.java:122`)
- * and the exporter translates by the margin (`TextBlockExporter.java:173`).
+ * and the exporter translates by the margin (`TextBlockExporter.java:284`).
  */
 function placeJsonNodes(measured: MeasuredNode[], positions: ReadonlyMap<string, JsonNodePosition>): JsonNodeGeo[] {
   const nodes: JsonNodeGeo[] = [];

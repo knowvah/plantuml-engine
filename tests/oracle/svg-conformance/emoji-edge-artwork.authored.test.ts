@@ -53,13 +53,15 @@ const ZERO: readonly string[] = [
   // 2026-12-12 dsd T13 (#202): a note on link is core's `EntityImageNoteLink` (`SvekEdge.java:310-315`), whose body
   // reads the diagram's skin param, so the emoji atom draws its artwork.
   'desc-edge-emoji-note',
+  // 2026-12-22 csd T17 (#199): class lays out and draws its links through core `SvekEdge`, so the label and both
+  // quantifiers take the block the DOT measured (`SvekEdge.java:286-299,328-340`).
+  'class-edge-emoji',
+  'class-quantifier-emoji',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
 const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-11-16 eea T2: unchanged by T1b-T1d, each `XX` control 0 (D3), filed. None goes through `SvekEdge`'s label.
-  'class-edge-emoji': { maxDiffs: 58, reason: '#199: the class edge label measures <:name:> as text' },
-  'class-quantifier-emoji': { maxDiffs: 97, reason: '#199: the class quantifier measures <:name:> as text' },
+  // 2026-11-16 eea T2: unchanged by T1b-T1d, its `XX` control 0 (D3), filed. It does not go through `SvekEdge`'s label.
   'desc-cluster-title-emoji': { maxDiffs: 39, reason: '#200: a group title draws the glyph and moves the tab' },
   // 2026-11-16 eea T1b/T2: a note body goes through `buildDesc`/`descAtomOps`, not `buildTextBlock`, and gets no emoji
   // artwork (`leaf-sizing.ts#buildNoteBody`); the `XX` control of each is 0, filed.

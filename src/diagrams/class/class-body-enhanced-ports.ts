@@ -11,13 +11,13 @@
  * never published a port-election input for an enhanced body, so
  * `FlatBar::prop`-shaped edge endpoints on an enhanced-body classifier
  * (`juxora-90-fisu720`) silently found no elected row and attached to the
- * wrong one (`class-port-rows.ts#classFamilyPortRows`'s own
+ * wrong one (`class-port-rows.ts#classFamilyPorts`'s own
  * `measured.portMemberSections !== undefined` gate was simply never true
  * for these classifiers). This file supplies that input, in the SAME
  * `{text, top, height}` per-member shape `MethodsOrFieldsArea#getPorts`
  * (java:194-211) elects from -- `class-port-rows.ts`'s own `electedFor`/
  * `sortShortNamesBySize`/`Ports` primitives are the reused election
- * mechanism (see that file's own new `enhancedBodyPortRows` consumer);
+ * mechanism (see that file's own new `enhancedBodyPorts` consumer);
  * this file supplies ONLY the per-row `{text, top, height}` triples, never
  * re-deriving the election itself.
  *
@@ -28,7 +28,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/TextBlockLineBefore.java:102-106 (getPorts -- pass-through)
  */
 import type { FlatMemberRows } from './class-member-rows.js';
-import type { DotInputPortRow } from '../../core/graph-layout.types.js';
 import { Ports } from '../../core/svek/Ports.js';
 import { MethodsOrFieldsArea } from '../../core/cucadiagram/MethodsOrFieldsArea.js';
 import type { Elected } from '../../core/cucadiagram/Elected.js';
@@ -46,7 +45,7 @@ import type { Elected } from '../../core/cucadiagram/Elected.js';
  * which `MethodsOrFieldsArea#getPorts` feeds from that SAME pre-increment
  * `y`. Coordinate space: the SAME `geo.y`-relative (classifier-top-
  * relative, `headerRowHeight`-inclusive) space every `ClassifierGeo.rows[]
- * .y` already uses -- matches `class-port-rows.ts#classPortRows`'s own
+ * .y` already uses -- matches `class-port-rows.ts#classPorts`'s own
  * `position` convention (`compartmentTop` starts at the caller's
  * `headerHeight`), so no further translation is needed once these values
  * reach `class-layout-generic-classifier.ts`.
@@ -95,7 +94,7 @@ export function translatePortMembers(
  *  prototype-call trick `class-port-rows.ts#electedFor`'s own doc comment
  *  justifies in full (both methods are pure over their own parameters) --
  *  NOT imported from that file to avoid a circular import (`class-port-
- *  rows.ts` itself calls INTO this file's {@link enhancedBodyPortRows}). */
+ *  rows.ts` itself calls INTO this file's {@link enhancedBodyPorts}). */
 function electedFor(memberText: string, sortedShortNames: readonly string[]): Elected | null {
   return MethodsOrFieldsArea.prototype.getElected(memberText, sortedShortNames);
 }
@@ -109,8 +108,8 @@ function sortShortNamesBySize(shortNames: Iterable<string>): string[] {
 
 /**
  * The port bands of an ENHANCED body's rows-blocks -- `class-port-rows.ts
- * #classFamilyPortRows`'s dispatch target when `MeasuredClassifier
- * .enhancedPortRows` is set. Unlike that file's own `classPortRows` (the
+ * #classFamilyPorts`'s dispatch target when `MeasuredClassifier
+ * .enhancedPortRows` is set. Unlike that file's own `classPorts` (the
  * classic fields/methods path), `members[].top` is ALREADY absolute
  * (`EnhancedPortMemberInput`'s own doc comment) -- an enhanced body's real
  * per-block margin/divider geometry (`ClassifierBodyGeometry.derive
@@ -122,16 +121,16 @@ function sortShortNamesBySize(shortNames: Iterable<string>): string[] {
  * row) over the supplied, already-correct positions.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/MethodsOrFieldsArea.java:194-211
  */
-export function enhancedBodyPortRows(
+export function enhancedBodyPorts(
   members: readonly EnhancedPortMemberInput[],
   portShortNames: Iterable<string>,
-): DotInputPortRow[] {
+): Ports {
   const sortedShortNames = sortShortNamesBySize(portShortNames);
-  if (sortedShortNames.length === 0) return [];
   const ports = new Ports();
+  if (sortedShortNames.length === 0) return ports;
   for (const member of members) {
     const elected = electedFor(member.text, sortedShortNames);
     if (elected !== null) ports.add(elected.getShortName(), elected.getScore(), member.top, member.height);
   }
-  return ports.getAllPortGeometry().map((g) => ({ id: g.getId(), position: g.getPosition(), height: g.getHeight() }));
+  return ports;
 }

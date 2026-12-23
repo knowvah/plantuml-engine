@@ -1,0 +1,14 @@
+@startuml
+set separator .
+class Loose1
+class Loose2
+class a.b.C
+Loose1 --> a.b.C : one
+note on link: on the link
+newpage
+class Loose3
+class Loose4
+class d.e.F
+Loose3 --> d.e.F
+note left of Loose4: beside
+@enduml

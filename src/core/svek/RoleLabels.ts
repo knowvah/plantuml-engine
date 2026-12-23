@@ -3,18 +3,23 @@
  * drawn. Upstream `RoleLabels` is shared by the Graphviz, Smetana and ELK
  * engines; this port serves the Graphviz (svek) and ELK paths.
  *
- * Upstream `RoleLabels#create` builds a text block; {@link createRoleBlock}
- * is its data half (text with the leading visibility character stripped,
- * plus the icon block's reserved size) and the class renderer draws it.
- *
  * Param bundling: upstream `getPosition` takes seven positional parameters;
  * the project caps functions at five, so the three label boxes and the four
  * line inputs ride in two objects. Every field keeps its upstream name.
  *
  * @see net/sourceforge/plantuml/svek/RoleLabels.java (upstream a5731db447f)
  */
-import type { RectangleArea } from './FrontierCalculator.js';
+import { ColorMapper, toSvgPaint } from '../klimt/color/ColorMapper.js';
+import { Display } from '../klimt/creole/Display.js';
+import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
+import { VerticalAlignment } from '../klimt/geom/VerticalAlignment.js';
+import type { TextBlock } from '../klimt/shape/TextBlock.js';
+import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
+import type { FontConfiguration } from '../klimt/shape/UText.js';
 import { VisibilityModifier } from '../skin/VisibilityModifier.js';
+import type { RectangleArea } from './FrontierCalculator.js';
+import { roseHtmlColor } from './rose-html-color.js';
+import type { SvekSkinParam } from './svek-skin-param.js';
 
 export interface Pt {
   readonly x: number;
@@ -42,36 +47,33 @@ export interface RoleLabelLine {
   readonly pathSamples?: readonly Pt[] | undefined;
 }
 
-/** What a role is made of: its text (a leading visibility character
- *  stripped) and, when it had one, the icon merged LEFT of it. */
-export interface RoleBlock {
-  readonly text: string;
-  readonly icon?: {
-    /** `VisibilityModifier#name`, the `data-visibility-modifier` value. */
-    readonly modifier: string;
-    /** The block's reserved size: `withMargin(icon, 0, 1, 2, 0)` of the
-     *  `size + 1` square, i.e. `size + 2` by `size + 3`
-     *  (`TextBlockUtils.withMargin`, `SvekEdge#addVisibilityModifier`). */
-    readonly width: number;
-    readonly height: number;
-  };
-}
-
 /**
- * `RoleLabels#create`'s data half. "A role is a property of the class, so it
- * gets the icons of the fields (hollow), as the attributes do, and not the
- * ones of the methods (filled)" -- hence `getVisibilityModifier(role, true)`.
+ * The role's text block, the icon of its leading visibility character merged LEFT of it. "A role is a property of the
+ * class, so it gets the icons of the fields (hollow), as the attributes do, and not the ones of the methods (filled)":
+ * hence `getVisibilityModifier(role, true)`.
  *
- * @see RoleLabels.java#create (`:72-96`)
+ * @see RoleLabels.java#create (`:77-100`)
  */
-export function createRoleBlock(role: string, classAttributeIconSize: number): RoleBlock {
-  if (classAttributeIconSize <= 0) return { text: role };
-  const modifier = VisibilityModifier.getVisibilityModifier(role, true);
-  if (modifier === null) return { text: role };
-  return {
-    text: role.slice(1).trim(),
-    icon: { modifier: modifier.name, width: classAttributeIconSize + 2, height: classAttributeIconSize + 3 },
-  };
+export function create(role: string, font: FontConfiguration, skinParam: SvekSkinParam): TextBlock {
+  let visibilityModifier: VisibilityModifier | null = null;
+  let text = role;
+  if (skinParam.classAttributeIconSize() > 0) {
+    visibilityModifier = VisibilityModifier.getVisibilityModifier(role, true);
+    if (visibilityModifier !== null) text = role.slice(1).trim();
+  }
+
+  const result = Display.getWithNewlines(skinParam.getPragma(), text).create(
+    { fontConfiguration: font, spriteContainer: skinParam, atomOps: skinParam.atomOps },
+    skinParam.getDefaultTextAlignment(HorizontalAlignment.CENTER),
+  );
+  if (visibilityModifier === null) return result;
+
+  const fore = toSvgPaint(
+    roseHtmlColor(skinParam, undefined, visibilityModifier.getForeground()),
+    ColorMapper.IDENTITY,
+  );
+  const icon = visibilityModifier.getUBlock(skinParam.classAttributeIconSize(), fore, null, false);
+  return TextBlockUtils.mergeLR(TextBlockUtils.withMargin(icon, 0, 1, 2, 0), result, VerticalAlignment.CENTER);
 }
 
 /** `RoleLabels.java:67`. */

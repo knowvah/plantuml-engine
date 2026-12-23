@@ -7,8 +7,7 @@ import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 /**
  * SI31 T1 (`docs/graphviz-issues/16-edge-xlabel-position-not-in-getlayout.md`):
  * `addEdges` had no `xlabel` branch, so a transition moved to `xlabel` under
- * `linetype ortho` (the former `state-dot-graph.ts#moveLabelToXlabel`, retired by #334,
- * `class-dot-edges.ts#moveLabelToXlabel` -- both mirror `SvekEdge.java
+ * `linetype ortho` (`SvekEdge.java
  * :433-437`'s `dotSplines == ORTHO` fork) reached @knowvah/dot-engine with NO
  * label text at all -- the attribute was declared on `DotInputEdge
  * .attributes` but never read here. These tests are white-box, mirroring
@@ -28,7 +27,7 @@ function build(input: DotInputGraph): Graph {
 }
 
 describe('addEdges — xlabel forwarding (SI31 T1, docs/graphviz-issues/16)', () => {
-  it('forwards xlabel as a FIXEDSIZE HTML table when xlabelWidth/xlabelHeight are set (moveLabelToXlabel always sets both)', () => {
+  it('forwards xlabel as a FIXEDSIZE HTML table when xlabelWidth/xlabelHeight are set', () => {
     const input: DotInputGraph = {
       nodes: twoNodes,
       edges: [

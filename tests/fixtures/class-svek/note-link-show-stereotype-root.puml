@@ -1,0 +1,16 @@
+@startuml
+<style>
+sequenceDiagram {
+ note {
+  ShowStereotype false
+ }
+}
+root {
+  ShowStereotype false
+}
+</style>
+class A <<st>>
+class B
+A --> B : label
+note on link : <<foo>> on the link
+@enduml

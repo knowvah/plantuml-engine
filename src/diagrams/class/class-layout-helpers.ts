@@ -18,18 +18,14 @@
  * ./class-layout-generic-classifier.ts / ./class-layout-header-geo.ts /
  * ./class-layout-leaf-shapes.ts (same split rationale -- this file was
  * already at the 500-line cap; re-exported below so import sites are
- * unchanged). Edge-label sizing (`edgeLabelAttrs` and friends) lives in
- * ./class-layout-edge-labels.ts, same reason. The port/qualifier "shield"
- * helpers (`packageEndpointAnchors`/`shieldedClassifierIds`/
- * `memberPortIsP`) moved to ./class-shield-helpers.ts (S2 -- same reason;
- * that module needs nothing from here).
+ * unchanged).
  */
 
 import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
 import type { Classifier } from './ast.js';
 import { styledFontSpec, styledWrapWidth } from './class-image-fonts.js';
 import { styledNumber } from './class-image-style.js';
-import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
+import { isCollapsedGroup, LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClassifierGeo } from './layout.js';
@@ -37,7 +33,6 @@ import { measureObjectClassifier } from './class-object-sizing.js';
 import { measureMapClassifier } from './class-map-sizing.js';
 import { legacyTagEntry } from './class-tag-legacy.js';
 import { measureJsonClassifier } from './class-json-sizing.js';
-import { isCollapsedGroup } from './class-magma.js';
 import { measureStateLeaf } from './class-state-leaf.js';
 import type { StateGeoTextFields } from '../state/state-sizing.js';
 import { measureEmptyPackageLeafDim, type EmptyPackageLeafDim } from './class-namespace-shape.js';
@@ -48,12 +43,6 @@ import { resolveElementMinimumWidth } from '../../core/theme-element-resolve.js'
 import { ROW_TEXT_LEFT_MARGIN, isMethodMember, type FlatMemberRows } from './class-member-rows.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
 import type { JsonBodyItem } from './class-geo-types.js';
-import {
-  CARDINALITY_FONT_SIZE,
-  wrapPlainTextLine,
-  edgeLabelAttrs,
-  type NoteBoxContext,
-} from './class-layout-edge-labels.js';
 import { measureGenericClassifier, tryMeasureDescriptionLeaf } from './class-layout-generic-classifier.js';
 // R2j: the attribute/header/stereotype font + guillemet resolvers moved to
 // class-layout-fonts.ts (this file was at the 500-line cap) -- see that
@@ -66,17 +55,9 @@ import {
 } from './class-layout-fonts.js';
 import { measureUsecaseOrActor, measureLollipop, measureAssociationDiamond } from './class-layout-leaf-shapes.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
-// Re-exported for existing external consumers (layout.ts, note-layout.ts) -- G2/N14 moved the implementations to class-member-rows.ts
+// Re-exported for existing external consumers (layout.ts) -- G2/N14 moved the implementations to class-member-rows.ts
 // to keep this file under the 500-line cap; the public import path is unchanged.
 export { ROW_TEXT_LEFT_MARGIN, isMethodMember };
-// Re-exported for existing external consumers (renderer-edge.ts, tests) --
-// moved to class-layout-edge-labels.ts to keep this file under the 500-line
-// cap; the public import path is unchanged. T1 retired the SIBLING
-// `splitEdgeLabelLines`/`EdgeLabelAlign`/`EdgeLabelLines` re-exports that
-// used to live here -- `class-edge-geo.ts` (this re-export's only other
-// consumer) now imports `splitDisplayLines` from
-// `core/klimt/creole/DisplayNewlines.ts` directly.
-export { CARDINALITY_FONT_SIZE, wrapPlainTextLine, edgeLabelAttrs, type NoteBoxContext };
 
 /**
  * Format a member text string for class/interface/enum members (no
@@ -153,7 +134,7 @@ export interface MeasuredClassifier {
   symbolInk?: LeafSymbolInk;
   /** cdd6-T2c (D4): the DEGENERATE canvas's OWN `ensureVisible` extent for
    *  this SAME drawn ink -- `SvgGraphics#ensureVisible`
-   *  (`SvgGraphics.java:129-133`) does not always record the same corner
+   *  (`SvgGraphics.java:135-142`) does not always record the same corner
    *  `LimitFinder` does (`LimitFinder.java:217-225`'s own text-height
    *  hack, `y -= dim.getHeight() - 1.5`, vs `SvgGraphics.java:757-758`'s
    *  un-adjusted baseline `ensureVisible(x, y); ensureVisible(x +
@@ -203,7 +184,7 @@ export interface MeasuredClassifier {
    *  every classifier with no `typeParams` (zero behavior change). */
   genericTag?: GenericTagGeo;
   /** G2 N33: present only for a collapsed-empty `package`/`namespace` leaf
-   *  (`class-magma.ts#isCollapsedGroup`) -- see
+   *  (`Classifier.collapsedGroup`) -- see
    *  `class-namespace-shape.ts#measureEmptyPackageLeafDim`'s doc comment.
    *  `renderer.ts` reads this to draw the folder-tab icon UNWRAPPED instead
    *  of the generic classifier box. */
@@ -245,7 +226,7 @@ export interface MeasuredClassifier {
   /**
    * T2 (SI17) publish-only plumbing -- see `plans/si17-class-row-ports/
    * decision-journal.md`'s "SCOPE DECISION" entry. `class-port-rows.ts
-   * #classPortRows` (ADR-1's block-tree frame) needs the header height plus
+   * #classPorts` (ADR-1's block-tree frame) needs the header height plus
    * each compartment's OWN per-member measured height, both of which this
    * file's `buildNormalClassifierResult` already computes and then discards
    * -- `rows[].y` keeps only the baked-in text BASELINE
@@ -257,7 +238,7 @@ export interface MeasuredClassifier {
    * Present for a row-port leaf: a `LIKE_CLASS_KINDS` one via
    * `buildNormalClassifierResult`, or an `object` via SI20's
    * `buildFieldBasedObjectGeo`; `undefined` for every other shape
-   * (map/json/usecase/lollipop/…, none of which use `classPortRows`).
+   * (map/json/usecase/lollipop/…, none of which use `classPorts`).
    */
   portMemberSections?: {
     readonly headerHeight: number;
@@ -270,12 +251,12 @@ export interface MeasuredClassifier {
    * (`class-layout-generic-classifier.ts`) publishes this from `Enhanced
    * BodyGeo.portMembers` (`class-body-enhanced-layout.ts`) whenever the
    * classifier's body took the enhanced (block-separator/tree/embed)
-   * render path, so `class-port-rows.ts#classFamilyPortRows` has a
+   * render path, so `class-port-rows.ts#classFamilyPorts` has a
    * port-election input to dispatch on there too -- `MethodsOrFieldsArea
    * #getPorts`'s own `y`/`dim.getHeight()` accumulation (java:194-211),
    * but ALREADY absolute (`geo.y`-relative, header-height-inclusive), so
-   * `class-port-rows.ts#enhancedBodyPortRows` (the classic path's OWN
-   * `classPortRows` compartment-position formula does not apply here --
+   * `class-port-rows.ts#enhancedBodyPorts` (the classic path's OWN
+   * `classPorts` compartment-position formula does not apply here --
    * an enhanced body's real block-by-block margin/divider geometry does
    * not match the classic `SECTION_MARGIN`-flat-compartment model) needs
    * no further translation. `undefined` for every classic-path classifier

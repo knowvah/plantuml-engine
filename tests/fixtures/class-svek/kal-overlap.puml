@@ -1,0 +1,10 @@
+@startuml
+class A
+class B
+class C
+class D
+A [one key] --> B
+A [another key] --> C
+A [third key] --> D
+B --> [head key] D
+@enduml

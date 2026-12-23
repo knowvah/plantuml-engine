@@ -2,12 +2,8 @@
  * class-geo-builders-degenerate-ink.ts — the `symbolInk` -> `ensureVisible`
  * translation for the degenerate-single-classifier canvas, split out of
  * `class-geo-builders.ts` purely to keep that file under the project's
- * 500-line cap (cdd6-T2c, mirrors the existing `class-geo-builders-
- * degenerate-note.ts` split precedent -- see that file's own doc comment).
- * A pure move; no behavior change to anything this file does not itself
- * introduce.
- *
- * @see degenerateClassifierDims in ./class-geo-builders.ts
+ * 500-line cap (cdd6-T2c). A pure move; no behavior change to anything this
+ * file does not itself introduce.
  */
 import type { MeasuredClassifier } from './class-layout-helpers.js';
 
@@ -15,9 +11,9 @@ import type { MeasuredClassifier } from './class-layout-helpers.js';
  * cdd6-T2c (D4): the DEGENERATE canvas's own `ensureVisible` extent for a
  * leaf's `symbolInk`-bearing drawn shapes -- `LimitFinder` (which
  * `symbolInk` walks, `LimitFinder.java:217-225`) and `SvgGraphics#ensureVisible`
- * (which sizes the REAL degenerate canvas, `SvgGraphics.java:129-133`) do
+ * (which sizes the REAL degenerate canvas, `SvgGraphics.java:135-142`) do
  * NOT record the same corner for every shape kind, so `symbolInk` cannot be
- * folded into `degenerateClassifierDims` directly -- see
+ * folded into the page's dimension directly -- see
  * `MeasuredClassifier.ensureVisibleInk`'s own doc comment.
  *
  * Two producers:
@@ -30,11 +26,11 @@ import type { MeasuredClassifier } from './class-layout-helpers.js';
  *    rule (`LimitFinder.java:198-201`: `addPoint(x, y); addPoint(x +
  *    shape.getWidth() - 1, y + shape.getHeight() - 1);`) against
  *    `SvgGraphics`'s un-shrunk `ensureVisible(x + width, y + height)`
- *    (`SvgGraphics.java:1033-1034`/`987-999`). Every OTHER `symbolInk`
+ *    (`SvgGraphics.java:1041-1042`/`987-999`). Every OTHER `symbolInk`
  *    producer this port has (`descriptionLeafSymbolInk` -- `frame`/`queue`/
  *    `rectangle`/etc) sizes its returned box TO its own label ink
  *    (`measureEntityLeaf`), so this fallback correction only ever changes
- *    the `Math.max` outcome in `degenerateClassifierDims` when the DRAWN
+ *    the `Math.max` outcome of the page's dimension when the DRAWN
  *    content overflows that box -- structurally only an embedded-image
  *    leaf (jar-verified `unknown/josebu-55-seje426` (b): `diagnosis/
  *    verify.md`'s "nested renders — josebu" section; a synthetic

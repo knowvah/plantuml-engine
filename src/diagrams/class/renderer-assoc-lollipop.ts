@@ -14,12 +14,11 @@ import { ellipse, path, polygon, PAINT_NONE, resolvePaint } from '../../core/svg
 import { DEFAULT_SVG_DECIMALS, formatDecimal } from '../../core/svg-format.js';
 import { styledDash, styledNumber } from './class-image-style.js';
 import { ASSOC_POINT_SIZE, LOLLIPOP_SIZE } from './class-lollipop.js';
-import { splineStartAngle } from './class-magic-arrow.js';
 import { scaleDashArrayString } from './class-scale-geo-row.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { classShadowFilterUrl } from './class-shadow.js';
 import { drawLollipopDesc, isBranchLeaf, lollipopDesc, lollipopFont, shapePaint } from './class-shape-leaf.js';
-import type { ClassifierGeo, EdgeGeo } from './layout.js';
+import type { ClassifierGeo } from './class-geo-types.js';
 import { classifierFill, classBorderLine, classBorderStrokeWidth } from './renderer-classifier-colors.js';
 import { classifierCascadeFontColor } from './renderer-classifier-row-font-color.js';
 import { leafPortion, wrapEntity } from './renderer-group.js';
@@ -84,28 +83,16 @@ export function renderAssociationDiamond(geo: ClassifierGeo, theme: ScaledTheme)
  * The `kind: 'association'` leaf as drawn: `<> X` bare, `diamond X` inside the entity group `EntityImageBranch` opens
  * (`EntityImageBranch.java:87-94`), with no `<!--class-->` comment.
  */
-export function renderAssociationLeaf(geo: ClassifierGeo, theme: ScaledTheme, uid: string | undefined): string {
+export function renderAssociationLeaf(geo: ClassifierGeo, theme: ScaledTheme, uid: string): string {
   const diamond = renderAssociationDiamond(geo, theme);
   if (!isBranchLeaf(geo)) return diamond;
-  return wrapEntity(leafPortion(geo.id), uid ?? '', geo.id, false, diamond);
+  return wrapEntity(leafPortion(geo.id), uid, geo.id, false, diamond);
 }
 
-/**
- * The angle of a half lollipop: `addImpact` takes the direction its link arrives in (`SvekEdge.java:766-770`: the start
- * angle plus pi for the first end, the end angle for the second, which is the same thing read from the lollipop's side),
- * and turns it to degrees (`EntityImageLollipopInterface.java:141-143`). With no link drawn yet, as under ELK, 0.
- */
-function lollipopImpactAngle(id: string, edges: readonly EdgeGeo[]): number {
-  let angle = 0;
-  for (const edge of edges) {
-    if (edge.points.length < 2) continue;
-    // The path runs from `svekNode1` to `svekNode2` (`SvekEdge.java:644-655`), whichever end the arrowhead is on.
-    const [first, second] = [edge.sourceContactId ?? edge.from, edge.targetContactId ?? edge.to];
-    if (first !== id && second !== id) continue;
-    const outward = second === id ? [...edge.points].reverse() : edge.points;
-    angle = 180 - ((splineStartAngle(outward) + Math.PI) * 180) / Math.PI;
-  }
-  return angle;
+/** Where the half circle starts, in degrees. No line reported an angle: Java's field default, 0.
+ *  @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageLollipopInterface.java:100-140 */
+function halfCircleStart({ lollipopImpact }: ClassifierGeo): number {
+  return lollipopImpact === undefined ? 0 : 180 - (lollipopImpact * 180) / Math.PI;
 }
 
 /** `DriverEllipseSvg#draw` for `new UEllipse(SIZE, SIZE, angle - 90, 180)` (`EntityImageLollipopInterface.java:102`):
@@ -131,7 +118,7 @@ function lollipopFill(geo: ClassifierGeo, theme: ScaledTheme): Paint {
  * The circle of `EntityImageLollipopInterface#drawU` (`EntityImageLollipopInterface.java:94-122`): full for a provided
  * interface, the half that faces the link for a required one, which casts no shadow.
  */
-export function renderLollipopCircle(geo: ClassifierGeo, theme: ScaledTheme, edges: readonly EdgeGeo[]): string {
+export function renderLollipopCircle(geo: ClassifierGeo, theme: ScaledTheme): string {
   const k = theme.scaleK;
   const r = (LOLLIPOP_SIZE / 2) * k;
   const [cx, cy] = [geo.x + geo.width / 2, geo.y + geo.height / 2];
@@ -139,7 +126,7 @@ export function renderLollipopCircle(geo: ClassifierGeo, theme: ScaledTheme, edg
   const stroke = shapePaint(geo, 'LineColor', theme.colors.border);
   const strokeWidth = LOLLIPOP_STROKE_WIDTH * k;
   if (geo.lollipopKind === 'half')
-    return path(halfCirclePath(cx, cy, r, lollipopImpactAngle(geo.id, edges)), { fill, stroke, strokeWidth });
+    return path(halfCirclePath(cx, cy, r, halfCircleStart(geo)), { fill, stroke, strokeWidth });
   return ellipse(cx, cy, r, r, {
     fill,
     stroke,

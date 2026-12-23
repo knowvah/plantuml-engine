@@ -130,7 +130,6 @@ export class DotStringFactory {
   private readonly skinParam: SvekSkinParam;
   private readonly bibliotekon: Bibliotekon;
   private readonly root: ClusterLayout;
-  private newrank = false;
   private dotInput: DotInputGraph | undefined;
   private originShift: { readonly x: number; readonly y: number } | undefined;
   private layoutResult: DotLayoutResult | undefined;
@@ -146,24 +145,6 @@ export class DotStringFactory {
   /** @see DotStringFactory.java:84-86 */
   getBibliotekon(): Bibliotekon {
     return this.bibliotekon;
-  }
-
-  /** The `newrank=true` fallback. @see DotStringFactory.java:98-100 */
-  setNewrank(newrank: boolean): void {
-    this.newrank = newrank;
-  }
-
-  /**
-   * Every node and every visible line laid out. The seam's layout always places every node and edge of its input,
-   * so this answers whether each has an entry in the result. @see DotStringFactory.java:105-116
-   */
-  isLayoutComplete(result: DotLayoutResult): boolean {
-    const nodes = new Set(result.nodes.map((n) => n.id));
-    const edges = new Set(result.edges.map((e) => e.id));
-    return (
-      this.bibliotekon.allNodes().every((node) => nodes.has(node.getUid())) &&
-      this.lines().every((line) => line.getLink().isInvis() || edges.has(line.id))
-    );
   }
 
   private lines(): readonly SvekEdgeLine[] {
@@ -234,10 +215,6 @@ export class DotStringFactory {
    * @see DotStringFactory.java:141-233
    */
   createDotString(stringBounder: StringBounder, dotMode: DotMode, dotStrings: readonly string[]): DotInputGraph {
-    // Code review: `addLine` drops an edge whose node is unknown, so nothing reaches this retry, and the
-    // error names no edge. Revisit if the layout seam can lose a node or an edge.
-    if (this.newrank)
-      throw new UnportedError('newrank', 'the seam has no newrank attribute, DotStringFactory.java:175');
     const kermor = this.isKermor();
     const dotSplines = this.skinParam.getDotSplines();
     const xlabel = dotSplines === DOT_SPLINES_ORTHO || dotMode === DotMode.NO_LEFT_RIGHT_AND_XLABEL;
@@ -335,8 +312,7 @@ export class DotStringFactory {
     const edges = firstById(result.edges);
     for (const line of this.lines()) {
       const edge = edges.get(line.id);
-      if (edge === undefined) throw new IllegalStateException(`Graphviz did not lay out edge ${line.id}`);
-      line.solveLine(edge);
+      if (edge !== undefined) line.solveLine(edge); // a line graphviz lost stays unsolved (`SvekEdge.java:679-681`)
     }
     if (this.skinParam.getDotSplines() === DOT_SPLINES_ORTHO) alignEdgesAtLabelNodes(this.bibliotekon);
   }

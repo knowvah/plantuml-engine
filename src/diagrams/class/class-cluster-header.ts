@@ -33,11 +33,7 @@
  * `ClusterHeader.java:199-201`) replaces the label block (cdd5-T5c,
  * {@link buildStereoSprite}); an SVG sprite there is not drawn (the block is a
  * pre-built string, and the SVG sprite path draws through a klimt
- * `UGraphic`) -- it degrades to the label block. Not modelled: user
- * `skinparam legend*`/`<style> legend` overrides on a GROUP legend (this
- * layer sees only the `Theme`, not the skinparam map
- * `index.ts#applyAnnotationChrome` resolves the root legend's style from) --
- * no corpus fixture combines it with a group.
+ * `UGraphic`) -- it degrades to the label block.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/DecorateEntityImage.java
@@ -48,10 +44,12 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClassDiagramAST, Namespace } from './ast.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
-import type { AnnotationBlock } from '../../core/annotations/index.js';
-import { buildAnnotationBlock, getTextX } from '../../core/annotations/index.js';
-import { isDisplayPositionedNull } from '../../core/annotations/model.js';
-import { resolveAnnotationStyles } from '../../core/annotations/style.js';
+import { renderDrawableToFragment } from '../../core/klimt/document-shell-fragment.js';
+import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
+import { create as createLegend } from '../../core/svek/EntityImageLegend.js';
+import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
+import { getTextX } from '../../core/annotations/index.js';
+import type { ClassDiagram } from './ClassDiagram.js';
 import { shiftFragmentBody } from '../../core/annotations/coord-shift.js';
 import { scaleActivityBody } from '../../core/TextBlockExporter.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
@@ -192,20 +190,18 @@ function buildStereoText(ns: Namespace, ast: ClassDiagramAST, theme: Theme, meas
   return { width, height, body };
 }
 
-/** `EntityImageLegend.create` -- `Style#createTextBlockBordered` with the
- *  `{root, root, document, classDiagram, legend}` style, the SAME bordered
- *  block the root legend draws (`core/annotations/blocks.ts`). */
-function buildLegendBlock(ns: Namespace, theme: Theme, measurer: StringMeasurer): AnnotationBlock | undefined {
-  const legend = ns.legend;
-  if (legend === undefined || isDisplayPositionedNull(legend)) return undefined;
-  const style = resolveAnnotationStyles(theme, new Map(), new Map()).legend;
-  return buildAnnotationBlock('legend', legend.display!, style, measurer);
-}
-
-/** Body with its optional inline defs, `usymbol-shapes.ts#filledPath`'s
- *  prepend convention (`svgRoot` dedupes them). */
-function withDefs(block: AnnotationBlock): string {
-  return (block.extraDefs ?? '') + block.body;
+/** The group's own legend, core's block (`EntityImageLegend.create`) drawn at the origin. */
+function buildLegendBlock(ns: Namespace, measurer: StringMeasurer): ClusterHeaderStereo | undefined {
+  const legend = ns.entity?.getLegend();
+  if (ns.entity === undefined || legend === undefined || legend.isNull()) return undefined;
+  const diagram = ns.entity.getDiagram() as ClassDiagram;
+  const styleName = getStyleName(diagram.getDiagramType());
+  const block = createLegend(legend.getDisplay(), styleName, diagram.getSkinParam());
+  const dim = block.calculateDimension(new MeasurerStringBounder(measurer));
+  const { width, height } = { width: dim.getWidth(), height: dim.getHeight() };
+  const uid = `${ns.entity.getUid()}-legend`;
+  const { body, extraDefs = '' } = renderDrawableToFragment(block, { uid, width, height, measurer });
+  return { width, height, body: extraDefs + body };
 }
 
 /**
@@ -223,7 +219,7 @@ export function buildClusterHeaderStereo(
   measurer: StringMeasurer,
 ): ClusterHeaderStereo | undefined {
   const stereo = buildStereoText(ns, ast, theme, measurer);
-  const legend = buildLegendBlock(ns, theme, measurer);
+  const legend = buildLegendBlock(ns, measurer);
   if (legend === undefined) return stereo;
   const text2 = stereo ?? { width: 0, height: 0, body: '' };
   const width = Math.max(legend.width, text2.width);
@@ -231,7 +227,7 @@ export function buildClusterHeaderStereo(
   const top = ns.legend!.verticalAlignment === VerticalAlignment.TOP;
   const halign = ns.legend!.horizontalAlignment ?? HorizontalAlignment.CENTER;
   const xText = getTextX(text2, { width, height }, halign);
-  const legendBody = shiftFragmentBody(withDefs(legend), (width - legend.width) / 2, top ? text2.height : 0);
+  const legendBody = shiftFragmentBody(legend.body, (width - legend.width) / 2, top ? text2.height : 0);
   const stereoBody = shiftFragmentBody(text2.body, xText, top ? 0 : legend.height);
   return { width, height, body: top ? stereoBody + legendBody : legendBody + stereoBody };
 }

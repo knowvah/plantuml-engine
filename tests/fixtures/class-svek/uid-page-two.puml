@@ -1,0 +1,8 @@
+@startuml
+set separator .
+class Loose3
+class Loose4
+class d.e.F
+Loose3 --> d.e.F
+note left of Loose4: beside
+@enduml

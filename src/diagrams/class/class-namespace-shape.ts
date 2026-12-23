@@ -105,7 +105,7 @@ export function renderNamespaceFolder(geo: NamespaceGeo, theme: ScaledTheme, mea
  * The vertical baseline offset is the SAME `geo.baselineOffset`
  * `renderNamespaceFolder` uses -- jar-verified identical local Y (`12.8889`)
  * for BOTH styles, confirming the footprint/`topPad` formula
- * (`class-geo-builders.ts#buildNamespaceGeos`) is style-agnostic (only the
+ * (`class-geo-builders.ts#namespaceGeoAt`) is style-agnostic (only the
  * DRAWN shape differs, not the reserved box).
  *
  * cdd3-T21 (E3-4): `rounded = style.value(RoundCorner)`, forced to 0 only

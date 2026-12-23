@@ -1,0 +1,9 @@
+@startuml
+!pragma kermor true
+package P {
+class A
+}
+class B
+A --> B
+note top of P : on the group
+@enduml

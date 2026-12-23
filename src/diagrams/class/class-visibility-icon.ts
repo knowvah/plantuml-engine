@@ -169,11 +169,7 @@ const VISIBILITY_ICON_KIND: Record<Visibility, VisibilityIconKind> = {
  * directive, `<style>`-only) is unaffected either way, since it never sets
  * an `icon<Kind>Color` skinparam to conflict with.
  */
-// cdd-T7 (flagged extension, `.agent-notes/cdd-T7.md`): exported so
-// `renderer-edge-extras.ts` can resolve a link label's visibility-icon
-// LineColor through the SAME theme-override-aware table (`iconPrivateColor`
-// etc) member rows already use, rather than re-deriving it against the
-// unthemed `core/skin/ColorParam.ts` defaults only.
+// Exported for its unit test only: a link label's icon is core's (`svek-edge-texts.ts`).
 export function colorsFor(icon: Visibility, theme?: Theme, member = false): { line: Paint; background: Paint } {
   const fallback = icon === '*' ? IE_MANDATORY_COLOR : VISIBILITY_COLORS[icon];
   const g = theme?.colors.graph;

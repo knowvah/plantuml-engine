@@ -327,23 +327,23 @@ const CALL_SITE_AUDIT: readonly CallSiteAudit[] = [
     file: 'src/diagrams/state/state-composite-cluster.ts:201 (measureClusterTitle with fonts.name)',
     expectedSize: 14,
     actualSize: 'correct',
-    note: "fonts.name, consumed by measureClusterTitle for the composite's OWN header/title text (matches SvekResult's title TABLE, class-dot-graph.ts's namespace-title precedent) -- this is body/entity-name text (FontParam.STATE default, 14), not an arrow label. Initially flagged for verification in an earlier pass of this audit; confirmed correct by reading the call site's only caller.",
+    note: "fonts.name, consumed by measureClusterTitle for the composite's OWN header/title text (matches SvekResult's title TABLE, ClusterHeader.ts's title) -- this is body/entity-name text (FontParam.STATE default, 14), not an arrow label. Initially flagged for verification in an earlier pass of this audit; confirmed correct by reading the call site's only caller.",
   },
   {
     diagramType: 'class',
     role: 'relationship label (association/dependency text)',
-    file: 'src/diagrams/class/class-dot-graph.ts:298',
+    file: 'src/core/svek/svek-edge-texts.ts (labelFontOf)',
     expectedSize: 13,
-    actualSize: 14,
-    note: 'labelFont = { family: theme.fontFamily, size: theme.fontSize }, fed into buildDotEdges -> edgeLabelAttrs. Documented as a KNOWN, deliberately-unfixed mismatch in class-layout-helpers.ts:96-100 ("pre-existing, separate, NOT-fixed-this-iteration mismatch ... left untouched to avoid ANY risk to the frozen DOT gate").',
+    actualSize: 'correct',
+    note: "Audited 2026-12-22: core `SvekEdge` measures the label with the font of the link's own merged `arrow` style (GraphvizImageBuilder.java:271-273), whose size is 13 in the default skin.",
   },
   {
     diagramType: 'class',
     role: 'cardinality / multiplicity label (taillabel/headlabel)',
-    file: 'src/diagrams/class/class-layout-helpers.ts:102 (CARDINALITY_FONT_SIZE)',
+    file: 'src/core/svek/svek-edge-texts.ts (cardinalityFontOf)',
     expectedSize: 13,
     actualSize: 'correct',
-    note: 'CARDINALITY_FONT_SIZE = 13, jar-verified against every sampled font-size="13" multiplicity glyph -- this call site is ALREADY correct; proves the fix is a known, applied pattern elsewhere in the SAME file, not a novel one.',
+    note: 'Audited 2026-12-22: the merged `arrow { cardinality }` style (GraphvizImageBuilder.java:274-276), 13 in the default skin; jar-verified against every sampled font-size="13" multiplicity glyph.',
   },
 ];
 
@@ -351,7 +351,7 @@ function printCallSiteAudit(): void {
   console.log(
     'This table cannot be derived from oracle SVGs (see file header) -- it is a static\n' +
       'source-code audit against upstream FontParam.ARROW(13, normal)\n' +
-      '(~/git/knowvah/plantuml/.../klimt/font/FontParam.java:54).\n',
+      '(~/git/knowvah/plantuml/.../klimt/font/FontParam.java:56).\n',
   );
   for (const row of CALL_SITE_AUDIT) {
     const status =

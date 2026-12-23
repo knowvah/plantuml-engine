@@ -54,6 +54,13 @@ const HELD_ONLY: readonly string[] = [
   'colors.graph.classStereotypeFontItalic',
 ];
 
+/** The cardinality fields with no colour to look for, by the line they print. */
+const CARDINALITY_FACES = {
+  cardinalityFontSize: '<style> arrow { cardinality { FontSize 17 } } </style>',
+  cardinalityFontFamily: '<style> arrow { cardinality { FontName Courier } } </style>',
+  cardinalityFontStyle: '<style> arrow { cardinality { FontStyle bold } } </style>',
+};
+
 /** The pairs of `table`, each with the two entries it is listed under. */
 function pairsOf(table: FieldTable): readonly (readonly [string, readonly unknown[]])[] {
   return Object.entries(table).flatMap(([key, line]) => {
@@ -122,7 +129,13 @@ describe('each mapped field is held, drawn or pinned', () => {
 
   it('Theme', () => {
     // #404: the sequence layout never sees `skinparam footbox`.
-    expect(unprovenOf(PROBES.root, drawAll)).toEqual({ footbox: 'skinparam footbox hide' });
+    // The cardinality faces reach the drawing through the link's own style merge (`GraphvizImageBuilder.java:274-276`),
+    // so no built theme holds them; the next test draws them.
+    expect(unprovenOf(PROBES.root, drawAll)).toEqual({ footbox: 'skinparam footbox hide', ...CARDINALITY_FACES });
+  });
+
+  it.each(Object.entries(CARDINALITY_FACES))('Theme.%s changes a drawing', (_name, line) => {
+    expect(changesADrawing([line])).toBe(true);
   });
 
   it('Theme.colors', () => {

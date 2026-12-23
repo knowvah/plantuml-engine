@@ -6,135 +6,52 @@
  * `Link extends WithLinkType` and description's `DescriptiveLink` bracket
  * grammar both go through, `CommandLinkClass.java:368`).
  *
- * Three layers, each jar-verified against a real corpus fixture:
- *  - `parseArrowStyleOverrides` (class-arrow-grammar.ts): pure token parse.
- *  - `parseRelationshipLine` (class-relationship-parser.ts): wiring onto
- *    `Relationship.lineStyleOverride`/`.thicknessOverride`/`.colorOverride`.
- *  - `renderFixtureClass` (parse -> layout -> render, real pipeline):
- *    the rendered `<path style="...">` byte-matches
- *    `test-results/dot-cache/class/<slug>/in.svg`'s own edge style string.
+ * The parsed core link, then the rendered `<path style="...">`, which byte-matches
+ * `test-results/dot-cache/class/<slug>/in.svg`'s own edge style string.
  */
 import { describe, it, expect } from 'vitest';
-import { parseArrowStyleOverrides } from '../../../src/diagrams/class/class-arrow-grammar.js';
-import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
+import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 const measurer = new FormulaMeasurer();
 
 // ---------------------------------------------------------------------------
-// parseArrowStyleOverrides — pure token parse
+// The core link
 // ---------------------------------------------------------------------------
 
-describe('parseArrowStyleOverrides', () => {
-  it('returns {} for an arrow with no bracket', () => {
-    expect(parseArrowStyleOverrides('-->')).toEqual({});
+describe('bracket tokens on the core link (WithLinkType.java:126-166)', () => {
+  it.each([
+    ['A --> B', undefined, 'NORMAL(null)'],
+    ['A -[#blue]-> B', 'blue', 'NORMAL(null)'],
+    ['A -[#FF0000]-> B', '#FF0000', 'NORMAL(null)'],
+    ['A -[thickness=8]-> B', undefined, 'NORMAL(8.0)'],
+    ['A -[dashed]-> B', undefined, 'DASHED(null)'],
+    ['A -[dotted]-> B', undefined, 'DOTTED(null)'],
+    ['A -[bold]-> B', undefined, 'BOLD(null)'],
+    ['A <|-[#FF0000,bold]- B', '#FF0000', 'BOLD(null)'],
+    ['A -[dashed,thickness=2]-> B', undefined, 'DASHED(2.0)'],
+    ['A -[plain]-> B', undefined, 'NORMAL(null)'],
+    ['A -[node]-> B', undefined, 'NORMAL(null)'],
+    ['A -[hidden]-> B', undefined, 'NORMAL(null)'],
+    ['A -[norank]-> B', undefined, 'NORMAL(null)'],
+    ['A -[#red,norank]-> B', 'red', 'NORMAL(null)'],
+    ['A -[single]-> B', undefined, 'NORMAL(null)'],
+  ] as const)('%s: colour %s, style %s', (line, name, style) => {
+    const { link } = parsedLink(line);
+    expect(link.getSpecificColor()).toEqual(name === undefined ? undefined : HColorSet.instance().getColor(name));
+    expect(link.getType().getStyle().toString()).toBe(style);
   });
 
-  it('extracts a bare #color token, stripping the leading #', () => {
-    expect(parseArrowStyleOverrides('-[#blue]->')).toEqual({ color: 'blue' });
-  });
-
-  it('extracts an uppercase hex color token', () => {
-    expect(parseArrowStyleOverrides('-[#FF0000]->')).toEqual({ color: 'FF0000' });
-  });
-
-  it('extracts a bracket thickness=N token as a number', () => {
-    expect(parseArrowStyleOverrides('-[thickness=5]->')).toEqual({ thickness: 5 });
-  });
-
-  it('extracts dashed/dotted/bold keywords as lineStyle', () => {
-    expect(parseArrowStyleOverrides('-[dashed]->')).toEqual({ lineStyle: 'dashed' });
-    expect(parseArrowStyleOverrides('-[dotted]->')).toEqual({ lineStyle: 'dotted' });
-    expect(parseArrowStyleOverrides('-[bold]->')).toEqual({ lineStyle: 'bold' });
-  });
-
-  it('composes a color + a style keyword from one comma-separated segment', () => {
-    expect(parseArrowStyleOverrides('-[#FF0000,bold]->')).toEqual({
-      color: 'FF0000',
-      lineStyle: 'bold',
-    });
-  });
-
-  it('composes a style keyword + thickness=N from one comma-separated segment', () => {
-    expect(parseArrowStyleOverrides('-[dashed,thickness=2]->')).toEqual({
-      lineStyle: 'dashed',
-      thickness: 2,
-    });
-  });
-
-  it('plain/node are still no-ops — never misclassified as color', () => {
-    expect(parseArrowStyleOverrides('-[plain]->')).toEqual({});
-    expect(parseArrowStyleOverrides('-[node]->')).toEqual({});
-  });
-
-  // T5/M12: `hidden` gained its own field (`Link#isHidden()`) — no longer a
-  // NON_COLOR_KEYWORDS no-op. See class-arrow-decors.test.ts's own
-  // "T5/M12: -[hidden]- carried as its own field" block for the
-  // parseRelationshipLine-level coverage.
-  it('hidden is carried as its own field, never a color', () => {
-    expect(parseArrowStyleOverrides('-[hidden]->')).toEqual({ hidden: true });
-  });
-
-  it('norank is carried as the constraint flag, never a color', () => {
-    // `WithLinkType.goNorank` (decoration/WithLinkType.java:156-158) calls
-    // `Link#setConstraint(false)`, which `SvekEdge.java:475-476` emits as
-    // `constraint=false` -- rank-affecting, so it must reach the DOT rather
-    // than being discarded with the render no-ops above. Same shape as
-    // `single` below.
-    expect(parseArrowStyleOverrides('-[norank]->')).toEqual({ norank: true });
-    expect(parseArrowStyleOverrides('-[#red,norank]->')).toEqual({ color: 'red', norank: true });
-  });
-
-  it('single is carried as the add-time dedup flag (SI1/T11), never a color', () => {
-    // WithLinkType.goSingle/isSingle (decoration/WithLinkType.java:110-116)
-    // -- consumed by the relationship-push dedup, not by rendering.
-    expect(parseArrowStyleOverrides('-[single]->')).toEqual({ single: true });
-    expect(parseArrowStyleOverrides('-[SINGLE]->')).toEqual({ single: true });
-  });
-});
-
-// ---------------------------------------------------------------------------
-// parseRelationshipLine wiring
-// ---------------------------------------------------------------------------
-
-describe('parseRelationshipLine — bracket overrides on Relationship', () => {
-  // kipure-14-suli112: `Subscriber "1" -[#blue]-> "1..*" IpSession`.
-  it('wires a bare #color bracket onto Relationship.colorOverride', () => {
-    const r = parseRelationshipLine('A -[#blue]-> B');
-    expect(r).toMatchObject({ colorOverride: 'blue' });
-    expect(r?.lineStyleOverride).toBeUndefined();
-    expect(r?.thicknessOverride).toBeUndefined();
-  });
-
-  // pofebo-79-nape407: `foo -[thickness=N]-> barN`.
-  it('wires a thickness=N bracket onto Relationship.thicknessOverride', () => {
-    const r = parseRelationshipLine('A -[thickness=8]-> B');
-    expect(r).toMatchObject({ thicknessOverride: 8 });
-    expect(r?.colorOverride).toBeUndefined();
-  });
-
-  // ruzibe-92-doti700: `a <|-[#FF0000,bold]- b`.
-  it('wires a color+bold bracket on an extension arrow', () => {
-    const r = parseRelationshipLine('A <|-[#FF0000,bold]- B');
-    expect(r).toMatchObject({
-      type: 'extension',
-      colorOverride: 'FF0000',
-      lineStyleOverride: 'bold',
-    });
-  });
-
-  // vufuko-05-lapu034: `c1 -[dashed,thickness=2]-> c3`.
-  it('wires a dashed+thickness bracket', () => {
-    const r = parseRelationshipLine('A -[dashed,thickness=2]-> B');
-    expect(r).toMatchObject({ lineStyleOverride: 'dashed', thicknessOverride: 2 });
-  });
-
-  it('leaves every override field absent when no bracket is present', () => {
-    const r = parseRelationshipLine('A --> B');
-    expect(r?.colorOverride).toBeUndefined();
-    expect(r?.lineStyleOverride).toBeUndefined();
-    expect(r?.thicknessOverride).toBeUndefined();
+  it('hidden, norank and single set their own flags and no other', () => {
+    const flags = (token: string): boolean[] => {
+      const { link } = parsedLink(`A -[${token}]-> B`);
+      return [link.isHidden(), link.isConstraint(), link.isSingle()];
+    };
+    expect(flags('hidden')).toEqual([true, true, false]);
+    expect(flags('norank')).toEqual([false, false, false]);
+    expect(flags('single')).toEqual([false, true, true]);
   });
 });
 
@@ -144,10 +61,7 @@ describe('parseRelationshipLine — bracket overrides on Relationship', () => {
 
 describe('renderFixtureClass — bracket overrides reach the rendered <path style>', () => {
   // kipure-14-suli112/in.svg: jar's own `<path style="stroke:#0000FF;
-  // stroke-width:1;">` -- this port's `path()` primitive emits the SAME
-  // stroke/stroke-width VALUES as separate SVG attributes rather than a
-  // combined `style` string (this renderer's own established convention,
-  // see `renderer.test.ts`'s identical `stroke-width="1.5"` assertions).
+  // stroke-width:1;">`.
   it('resolves a named #color through HColorSet to its jar hex value', () => {
     const svg = renderFixtureClass(
       `@startuml
@@ -157,7 +71,7 @@ Subscriber -[#blue]-> IpSession
 @enduml`,
       measurer,
     );
-    expect(svg).toContain('stroke="#00F" stroke-width="1"');
+    expect(svg).toContain('style=\"stroke:#00F;stroke-width:1;');
   });
 
   // pofebo-79-nape407/in.svg: thickness=N -> stroke-width:N verbatim
@@ -173,8 +87,8 @@ foo -[thickness=8]-> bar2
 @enduml`,
       measurer,
     );
-    expect(svg).toContain('stroke="#181818" stroke-width="1"');
-    expect(svg).toContain('stroke="#181818" stroke-width="8"');
+    expect(svg).toContain('style=\"stroke:#181818;stroke-width:1;');
+    expect(svg).toContain('style=\"stroke:#181818;stroke-width:8;');
   });
 
   // ruzibe-92-doti700/in.svg: lnk3 `stroke:#FF0000;stroke-width:2;` (bold,
@@ -192,9 +106,9 @@ a <|-[#00FF00,plain]- c
 @enduml`,
       measurer,
     );
-    expect(svg).toContain('stroke="#F00" stroke-width="2"');
-    expect(svg).not.toMatch(/stroke="#F00" stroke-width="2" stroke-dasharray/);
-    expect(svg).toContain('stroke="#0F0" stroke-width="1"');
+    expect(svg).toContain('style=\"stroke:#F00;stroke-width:2;');
+    expect(svg).not.toContain('stroke:#F00;stroke-width:2;stroke-dasharray');
+    expect(svg).toContain('style=\"stroke:#0F0;stroke-width:1;');
   });
 
   // vufuko-05-lapu034/in.svg: lnk4 `stroke-width:1;stroke-dasharray:1,3;`
@@ -211,9 +125,9 @@ c1 -[dashed,thickness=2]-> c3
 @enduml`,
       measurer,
     );
-    expect(svg).toContain('stroke-dasharray="1,3"');
-    expect(svg).toContain('stroke-width="2"');
-    expect(svg).toContain('stroke-dasharray="7,7"');
+    expect(svg).toContain('stroke-dasharray:1,3;');
+    expect(svg).toContain('stroke-width:2;');
+    expect(svg).toContain('stroke-dasharray:7,7;');
   });
 
   it('an edge with no bracket keeps the pre-existing default (solid, width 1)', () => {
@@ -225,7 +139,7 @@ a --> b
 @enduml`,
       measurer,
     );
-    expect(svg).toContain('stroke="#181818" stroke-width="1"');
+    expect(svg).toContain('style=\"stroke:#181818;stroke-width:1;');
     expect(svg).not.toContain('stroke-dasharray');
   });
 });

@@ -1,80 +1,19 @@
 /**
- * cmc T8: the hidden, removed and portion answers class layout, ELK and the member rows read, from core through the
- * projection's back-pointers: `Entity#isHidden`/`isRemoved` (the parent
- * chain, `CucaDiagram#isHidden`/`isRemoved` with the single-link note delegation, the `@unlinked` rule through
- * `Entity#isAloneAndUnlinked`), `Link#isRemoved`, `CucaDiagram#showPortion` and the hidden visibility modifiers the
- * bodier filters a member by.
+ * cmc T8: the portion answers class's sizers and member rows read, from core through the record's entity:
+ * `CucaDiagram#showPortion` and the hidden visibility modifiers the bodier filters a member by.
  *
- * A record with no entity takes its parent's answer: a classifier or note its namespace's, a namespace its parent's,
- * a tip after the first on its (host, side) the `TIPS` leaf's (`ClassNote.tipsEntity`).
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Entity.java:434-476
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Link.java:492-498
  * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:585-595
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/BodierLikeClassOrObject.java:156-206
  */
 import type { Entity } from '../../core/abel/Entity.js';
-import type { Link } from '../../core/abel/Link.js';
 import type { CucaDiagram } from '../../core/cucadiagram/CucaDiagram.js';
 import { EntityPortion } from '../../core/abel/EntityPortion.js';
 import { LeafType, isLikeClass } from '../../core/abel/LeafType.js';
 import { VisibilityModifier } from '../../core/skin/VisibilityModifier.js';
-import { GroupType } from '../../core/abel/GroupType.js';
-import type { ClassDiagramAST, ClassNote, Classifier, Member, Relationship } from './ast.js';
+import type { Classifier, Member } from './ast.js';
 import { isMethodMember } from './class-member-rows.js';
 import { parseMemberLine } from './class-member-parser.js';
 import { VISIBILITY_PROBE_SUFFIX } from './class-entity-attributes.js';
-
-type Answer = (entity: Entity) => boolean;
-
-/** The ids `answer` holds for, each record without an entity inheriting its parent's answer. */
-function collect(ast: ClassDiagramAST, answer: Answer): Set<string> {
-  const out = new Set<string>();
-  const inherited = (parent: string | undefined): boolean => parent !== undefined && out.has(parent);
-  const own = (entity: Entity | undefined, parent: string | undefined): boolean =>
-    entity === undefined ? inherited(parent) : answer(entity);
-  // Quark registration order puts a parent namespace before its children.
-  for (const ns of ast.namespaces) if (own(ns.entity, ns.parentId)) out.add(ns.id);
-  for (const c of ast.classifiers) if (own(c.entity, c.namespace)) out.add(c.id);
-  for (const n of ast.notes) if (own(n.entity ?? n.tipsEntity, n.namespace)) out.add(n.id);
-  return out;
-}
-
-/** Ids of the classifiers, namespaces and notes core hides. */
-export function hiddenClassIds(ast: ClassDiagramAST): Set<string> {
-  return collect(ast, (e) => e.isHidden());
-}
-
-/** Ids of the classifiers, namespaces and notes core removes. */
-export function removedClassIds(ast: ClassDiagramAST): Set<string> {
-  return collect(ast, (e) => e.isRemoved());
-}
-
-/** `Link#isRemoved`: removed by its own stereotype or with either end; a record without a link, by its ends. */
-export function isRelationshipRemoved(rel: Relationship, removed: ReadonlySet<string>): boolean {
-  const link: Link | undefined = rel.link;
-  if (link !== undefined) return link.isRemoved();
-  return removed.has(rel.from) || removed.has(rel.to);
-}
-
-/**
- * The page without the records core removes, the port's form of the export-time `isRemoved()` skips
- * (`GraphvizImageBuilder.java:230,350,413`); the same object when nothing is removed. A surviving group's member list
- * drops its removed members.
- */
-export function withoutRemoved(ast: ClassDiagramAST, removed: ReadonlySet<string>): ClassDiagramAST {
-  const relationships = ast.relationships.filter((r) => !isRelationshipRemoved(r, removed));
-  if (removed.size === 0 && relationships.length === ast.relationships.length) return ast;
-  return {
-    ...ast,
-    classifiers: ast.classifiers.filter((c) => !removed.has(c.id)),
-    notes: ast.notes.filter((n) => !removed.has(n.id)),
-    relationships,
-    namespaces: ast.namespaces
-      .filter((ns) => !removed.has(ns.id))
-      .map((ns) => ({ ...ns, classifiers: ns.classifiers.filter((id) => !removed.has(id)) })),
-  };
-}
 
 /** The member portions, which only `EntityImageClass` and `EntityImageObject` ask about (`:90-91`, `:109`). */
 const MEMBER_PORTIONS: ReadonlySet<EntityPortion> = new Set([EntityPortion.FIELD, EntityPortion.METHOD]);
@@ -167,87 +106,4 @@ export function shownRawBodyLines(c: Classifier): string[] | undefined {
     const member = parseMemberLine(line);
     return member === null || keeps(hidden, member);
   });
-}
-
-function pushRank(ranks: number[], n: number | undefined): void {
-  if (n !== undefined) ranks.push(n);
-}
-
-/** A removed note's own creation-index burn, plus its `GMN`/connector
- *  phantom slots (`phantomSlot`) and member-tip group phantom pair
- *  (`tipGroupPhantomIndex`) -- see {@link computeRemovedRanks}'s doc. */
-function pushNoteRanks(ranks: number[], n: ClassNote, removed: ReadonlySet<string>): void {
-  if (!removed.has(n.id)) return;
-  pushRank(ranks, n.creationIndex);
-  if (n.phantomSlot === true && n.creationIndex !== undefined) {
-    ranks.push(n.creationIndex - 1, n.creationIndex + 1);
-  }
-  if (n.tipGroupPhantomIndex !== undefined) ranks.push(n.tipGroupPhantomIndex, n.tipGroupPhantomIndex + 1);
-}
-
-/** A removed relationship's own creation-index burn, plus its discarded
- *  pre-`getInv()` `Link` phantom slot (`phantomSlot`). */
-function pushRelationshipRanks(ranks: number[], r: Relationship, removed: ReadonlySet<string>): void {
-  if (!isRelationshipRemoved(r, removed)) return;
-  pushRank(ranks, r.creationIndex);
-  if (r.phantomSlot === true && r.creationIndex !== undefined) ranks.push(r.creationIndex - 1);
-}
-
-/**
- * cdd-T3 (A1 SB5): every shared-counter rank the records {@link withoutRemoved} drops had ALREADY been burned upstream. `remove`/`restore` is
- * an EXPORT-time skip there — `Entity`'s ctor (`abel/Entity.java:171`) and
- * `Link`'s (`abel/Link.java:135`) run at PARSE time, and
- * `GraphvizImageBuilder` only consults `isRemoved()` when it walks the
- * entities to print (`printEntities:350`, `printGroups:413`, `link:230`).
- * So a removed leaf leaves a HOLE in jar's numbering; this port's dense
- * re-numbering (`renderer-uid.ts`'s module doc comment) would close it.
- *
- * Returns the ranks to re-inject as uid-less phantoms, covering every burn
- * the dropped row carried ({@link pushNoteRanks}/{@link pushRelationshipRanks}).
- * Classifier-level standalone ranks (`subsumedLinkCreationIndex` and the
- * repeat-couple pair) are NOT re-injected here: they belong to the couple
- * circle that survives, not to the removed row.
- */
-export function computeRemovedRanks(ast: ClassDiagramAST, removed: ReadonlySet<string>): number[] {
-  const ranks: number[] = [];
-  for (const c of ast.classifiers) if (removed.has(c.id)) pushRank(ranks, c.creationIndex);
-  // cdd5 close-b5 (xamive): a removed GROUP burned its rank at parse time
-  // too (abel/Entity.java:171) and is only skipped at export (printGroups:413).
-  for (const ns of ast.namespaces) if (removed.has(ns.id)) pushRank(ranks, ns.creationIndex);
-  for (const n of ast.notes) pushNoteRanks(ranks, n, removed);
-  for (const r of ast.relationships) pushRelationshipRanks(ranks, r, removed);
-  return ranks;
-}
-
-/**
- * `GraphvizImageBuilder#printGroups` mutes each empty `PACKAGE` group it draws as a leaf to `EMPTY_PACKAGE`
- * (`GraphvizImageBuilder.java:425-426`, `CucaDiagramFileMakerElk.java:320-322`) after its `isRemoved()` check and
- * before anything reads `isHidden()`, so `@unlinked` asks the leaf branch of `Entity#isAloneAndUnlinked` (its links),
- * not the group branch (its children). Here: every classifier record the page draws for a group entity.
- */
-function muteEmptyPackages(ast: ClassDiagramAST): void {
-  for (const c of ast.classifiers) {
-    const entity = c.entity;
-    if (entity?.isGroup() === true && entity.getGroupType() === GroupType.PACKAGE)
-      entity.muteToType(LeafType.EMPTY_PACKAGE);
-  }
-}
-
-/** What the export reads of the page: the surviving records, the ranks the removed ones burned, the hidden ids. */
-export interface ExportVisibility {
-  readonly effAst: ClassDiagramAST;
-  readonly removedRanks: number[];
-  readonly hiddenIds: ReadonlySet<string>;
-}
-
-/**
- * The page's removed and hidden answers in the export's order: removal first (the `isRemoved()` skips), then the
- * empty-package mute ({@link muteEmptyPackages}), then `isHidden()`. Mutates the core model as the Java export does.
- */
-export function exportVisibility(pageAst: ClassDiagramAST): ExportVisibility {
-  const removed = removedClassIds(pageAst);
-  const effAst = withoutRemoved(pageAst, removed);
-  const removedRanks = computeRemovedRanks(pageAst, removed);
-  muteEmptyPackages(effAst);
-  return { effAst, removedRanks, hiddenIds: hiddenClassIds(effAst) };
 }

@@ -1,0 +1,6 @@
+@startuml
+skinparam arrowFontSize 20
+class A
+class B
+A --> B : ab >\ncd <
+@enduml

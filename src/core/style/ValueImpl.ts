@@ -15,7 +15,7 @@ const DOUBLE_MIN_VALUE = Number.MIN_VALUE;
 /** `HColors.transparent()` = `getColorOrWhite("#00000000")` (see `Value.ts#HColorSet`). */
 const TRANSPARENT_CODE = '#00000000';
 /** A Java `Double.parseDouble` literal over the `[0-9.]` alphabet `asDouble` keeps. */
-const JAVA_DOUBLE_OF_DIGITS_AND_DOTS = /^(\d+\.?\d*|\.\d+)$/;
+const JAVA_DOUBLE_OF_DIGITS_AND_DOTS = /^(\d+(?:\.\d*)?|\.\d+)$/;
 /** `Integer.parseInt` over ASCII: optional sign, then digits. */
 const JAVA_INT = /^[+-]?\d+$/;
 

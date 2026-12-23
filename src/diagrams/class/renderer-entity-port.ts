@@ -4,8 +4,9 @@
  * `GeneralImageBuilder.java:122-127`, checked BEFORE the `DESCRIPTION`
  * branch), in place of the class box / `EntityImageDescription` every other
  * leaf gets. cdd7-T2a (bonaco-71-xefu608, D4): the draw half of the port leaf;
- * the DOT half is `class-entity-port.ts`, the post-layout cluster frontier is
- * `class-geo-builders-port.ts`.
+ * the DOT half is `class-leaf-image.ts`, the post-layout cluster frontier is
+ * core's `ClusterLayout#fitToEntryExitPoints`; `class-geo-builders-port.ts`
+ * stamps `entityPortUp` and `symbolInk`.
  *
  * `drawU` (`EntityImagePort.java:100-140`), 1:1:
  * - the desc text block, translated by `x = -(descWidth - 2*RADIUS)/2`
@@ -50,7 +51,6 @@ import { buildTextBlock } from '../../core/svek/image/EntityImageDescriptionText
 import { renderDrawableToFragment, type DrawableFragment } from '../../core/klimt/document-shell.js';
 import { leafPortion } from './renderer-group.js';
 import { parseDeclarationColors } from './class-declaration-extractors.js';
-import { entityPortRank } from './class-entity-port.js';
 import { styledPaint } from './class-image-style.js';
 import { PORT_SNAME, portFont } from './class-port-style.js';
 import { resolvedPaint } from './class-paint.js';
@@ -110,10 +110,13 @@ export class EntityImagePort implements UDrawable {
   }
 }
 
+/** The keywords of a `portin` or `portout` leaf. @see CommandCreateElementFull2.java:240-248 */
+const PORT_KEYWORDS: ReadonlySet<string> = new Set(['port', 'portin', 'portout']);
+
 /** `GeneralImageBuilder.java:122-127`: a PORTIN/PORTOUT leaf draws
  *  `EntityImagePort`, checked before the `DESCRIPTION` branch. */
 export function isClassEntityPort(leaf: Pick<ClassifierGeo, 'usymbol'>): boolean {
-  return entityPortRank(leaf) !== undefined;
+  return leaf.usymbol !== undefined && PORT_KEYWORDS.has(leaf.usymbol);
 }
 
 /** The display a port leaf's desc draws -- the header row's text, the same

@@ -25,7 +25,7 @@
  *
  * cdd-B8FU (`.agent-notes/cdd-B8FU.md`): `ziparo-17-joku307`'s
  * `class-visibility-icon.ts`/`renderer-note.ts` literals and
- * `kicuna-39-riki626`'s `renderer-arrowhead.ts#drawMiddleDecorShape`/
+ * `kicuna-39-riki626`'s middle decor/
  * `class-namespace-shape.ts` package-tab literals (all named residuals in
  * `.agent-notes/cdd-T30.md`) are now threaded with `scaleK` -- their
  * `@stroke-width` structural diffs are zero (see each fixture's own test
@@ -158,7 +158,7 @@ describe.skipIf(!existsSync(fixtureDir('kicuna-39-riki626')))(
       expect(ours).toContain('font-size="43.75"');
     });
 
-    it('cdd-B8FU FIXED: the aggregation diamond middleDecor stroke-width now scales (renderer-arrowhead.ts#drawMiddleDecorShape via SvgOption.scale) -- zero structural stroke-width diffs remain', () => {
+    it('cdd-B8FU FIXED: the aggregation diamond middleDecor stroke-width now scales (core SvekEdge via SvgOption.scale) -- zero structural stroke-width diffs remain', () => {
       const { markup, oracle } = readFixture('kicuna-39-riki626');
       const ours = render(markup);
       const { diffs } = compareSvg(ours, oracle, 'deterministic');

@@ -8,11 +8,12 @@
  * (`EntityImageJson.java:192`).
  */
 import { describe, it, expect } from 'vitest';
-import { computeClassRawInkDims } from '../../../src/diagrams/class/layout-ink-extent.js';
+import { classBlockDims } from '../../helpers/class-ink.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 
 function jsonLeaf(overrides: Partial<ClassifierGeo>): ClassifierGeo {
   return {
+    uid: 'ent0001',
     id: 'J',
     kind: 'json',
     x: 0,
@@ -27,7 +28,7 @@ function jsonLeaf(overrides: Partial<ClassifierGeo>): ClassifierGeo {
 
 describe('addJsonBodyInk (T2b)', () => {
   it('a primitive-root json leaf (no hline) bounds at x+w-1, not x+w', () => {
-    const dims = computeClassRawInkDims([jsonLeaf({ x: 10, y: 10, width: 100, height: 40 })], [], [], []);
+    const dims = classBlockDims([jsonLeaf({ x: 10, y: 10, width: 100, height: 40 })]);
     // No ink shape reaches x+w=110; the rect's own `-1` inset corner is the
     // real max: 109. Raw = extent (109 - 9 = 100 wide, 40 - 9 = ... ) +
     // SvekResult's `.delta(15,15)`.
@@ -35,57 +36,37 @@ describe('addJsonBodyInk (T2b)', () => {
   });
 
   it('an object-root json leaf (hline present) bounds at x+w, one px wider than the primitive case', () => {
-    const primitive = computeClassRawInkDims([jsonLeaf({ x: 10, y: 10, width: 100, height: 40 })], [], [], []);
-    const withObject = computeClassRawInkDims(
-      [
-        jsonLeaf({
-          x: 10,
-          y: 10,
-          width: 100,
-          height: 40,
-          jsonBody: [{ kind: 'hline', x: 10, y: 30, width: 100 }],
-        }),
-      ],
-      [],
-      [],
-      [],
-    );
+    const primitive = classBlockDims([jsonLeaf({ x: 10, y: 10, width: 100, height: 40 })]);
+    const withObject = classBlockDims([
+      jsonLeaf({
+        x: 10,
+        y: 10,
+        width: 100,
+        height: 40,
+        jsonBody: [{ kind: 'hline', x: 10, y: 30, width: 100 }],
+      }),
+    ]);
     expect(withObject.width).toBe(primitive.width + 1);
   });
 
   it('height is unaffected by the hline dispatch: a primitive draws its text, which reaches y+h', () => {
     const text = { kind: 'text', row: { text: 'a', y: 30, indent: 5, width: 10 } } as const;
-    const primitive = computeClassRawInkDims(
-      [jsonLeaf({ x: 10, y: 10, width: 100, height: 40, jsonBody: [text] })],
-      [],
-      [],
-      [],
-    );
-    const withObject = computeClassRawInkDims(
-      [
-        jsonLeaf({
-          x: 10,
-          y: 10,
-          width: 100,
-          height: 40,
-          jsonBody: [{ kind: 'hline', x: 10, y: 30, width: 100 }],
-        }),
-      ],
-      [],
-      [],
-      [],
-    );
+    const primitive = classBlockDims([jsonLeaf({ x: 10, y: 10, width: 100, height: 40, jsonBody: [text] })]);
+    const withObject = classBlockDims([
+      jsonLeaf({
+        x: 10,
+        y: 10,
+        width: 100,
+        height: 40,
+        jsonBody: [{ kind: 'hline', x: 10, y: 30, width: 100 }],
+      }),
+    ]);
     expect(withObject.height).toBe(primitive.height);
   });
 
   it('an empty body bounds at y+h-1: its one vline has no height (TextBlockCucaJSon.java:167)', () => {
     const vline = { kind: 'vline', x: 10, y: 30, height: 0 } as const;
-    const empty = computeClassRawInkDims(
-      [jsonLeaf({ x: 10, y: 10, width: 100, height: 40, jsonBody: [vline] })],
-      [],
-      [],
-      [],
-    );
+    const empty = classBlockDims([jsonLeaf({ x: 10, y: 10, width: 100, height: 40, jsonBody: [vline] })]);
     expect(empty.height).toBe(49 - 9 + 15);
   });
 });

@@ -32,7 +32,7 @@ import {
   buildClusterHeaderStereo,
   visibleNamespaceStereotypeLabels,
 } from '../../../src/diagrams/class/class-cluster-header.js';
-import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { titleTableOf } from '../../helpers/class-solved.js';
 import {
   getHTitle,
   getTitleBaselineOffset,
@@ -157,35 +157,22 @@ describe('ClusterHeader#getStereoBlock dimensions', () => {
 });
 
 describe('ClusterHeader title table (ClusterHeader.java:78-94) -> svek-1.dot', () => {
-  const ast = parse(XENERE);
+  const LEGEND_OF_2 = ['legend', 'This is the legend for the package2', 'end legend', 'class foo3', '}'];
 
   it('pack1: WIDTH 252, HEIGHT 86', () => {
-    const header = buildClusterHeaderStereo(ns(ast, 'pack1'), ast, defaultTheme, measurer);
-    const dims = namespaceTitleTableDimsFor({ display: 'pack1' }, defaultTheme, measurer, header);
-    expect(Math.floor(dims.width)).toBe(252);
-    expect(dims.height).toBe(86);
+    expect(titleTableOf(XENERE, defaultTheme, measurer)).toEqual({ width: 252, height: 86 });
   });
 
   it('pack2 (rectangle <<ddd>>): WIDTH 252, HEIGHT 72', () => {
-    const header = buildClusterHeaderStereo(ns(ast, 'pack2'), ast, defaultTheme, measurer);
-    const dims = namespaceTitleTableDimsFor({ display: 'pack2', usymbol: 'rectangle' }, defaultTheme, measurer, header);
-    expect(Math.floor(dims.width)).toBe(252);
-    expect(dims.height).toBe(72);
+    const lines = ['allowmixing', 'rectangle pack2 <<ddd>> {', ...LEGEND_OF_2];
+    expect(titleTableOf(lines, defaultTheme, measurer)).toEqual({ width: 252, height: 72 });
   });
 
   it('sijoba pack2 (no stereotype): WIDTH 252, HEIGHT 58', () => {
-    const sij = parse([
-      'package pack2 {',
-      'legend',
-      'This is the legend for the package2',
-      'end legend',
-      'class foo3',
-      '}',
-    ]);
-    const header = buildClusterHeaderStereo(ns(sij, 'pack2'), sij, defaultTheme, measurer);
-    const dims = namespaceTitleTableDimsFor({ display: 'pack2' }, defaultTheme, measurer, header);
-    expect(Math.floor(dims.width)).toBe(252);
-    expect(dims.height).toBe(58);
+    expect(titleTableOf(['package pack2 {', ...LEGEND_OF_2], defaultTheme, measurer)).toEqual({
+      width: 252,
+      height: 58,
+    });
   });
 });
 
@@ -197,6 +184,7 @@ describe('draw sites place the header block (USymbolFolder / USymbolRectangle #a
     const n = ns(ast, id);
     const header = buildClusterHeaderStereo(n, ast, defaultTheme, measurer);
     return {
+      uid: 'ent0001',
       id,
       ...box,
       label: n.display,

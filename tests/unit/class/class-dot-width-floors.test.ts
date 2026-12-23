@@ -35,7 +35,7 @@ function leafRows(slug: string, id: string) {
 // Math.fround, like FontMetrics.getStringBounds -> Rectangle2D.Float), so 72.995
 // is 72.99500198...; the jar's own DOT prints it at 6 decimals. Compare at the
 // jar's printed precision (4 digits), not at 1e-7.
-describe('applyKalWidthFloor re-runs HeaderLayout on the widened box (baneru-00-kuro607)', () => {
+describe('the qualifier width floor re-runs HeaderLayout on the widened box (baneru-00-kuro607)', () => {
   it('widens class1 to the Kal floor 72.995 (EntityImageClass.java:113)', () => {
     expect(leafRows('baneru-00-kuro607', 'class1').width).toBeCloseTo(72.995, 4);
   });

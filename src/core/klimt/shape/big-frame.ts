@@ -77,8 +77,7 @@ export interface BigFrameStyle {
  * already at or past `(0,0)`, so `delta` is `(0,0)` at this point. cdd6 T3b:
  * class hands over its UN-normalized svek body (no `moveDelta` under a
  * mainframe, `svek/SvekResult.java:130-135`) with `delta` folded into its
- * placement and `originalDim` = BigFrame's `ww`/`hh` (`diagrams/class/
- * layout-ink-extent.ts#mainframePlacement`). Every other engine still hands
+ * placement and `originalDim` = BigFrame's `ww`/`hh`. Every other engine still hands
  * over a `(0,0)`-origin block whose footprint is its ink.
  */
 export interface BigFrameLayout {

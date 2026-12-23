@@ -21,7 +21,7 @@ const theme = scaleClassTheme(defaultTheme, 1);
 
 function geoAt(text: string, x: number, y: number): NoteGeo {
   const m = measureNote(text, defaultTheme, measurer);
-  return { id: 'n', kind: 'note', x, y, ...m, connector: [] };
+  return { uid: 'ent0001', id: 'n', kind: 'note', x, y, ...m };
 }
 
 /** `<text x=.. y=..>content` triples in document order. */

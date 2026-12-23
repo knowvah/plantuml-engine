@@ -7,6 +7,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNote.java:205-213
  */
 import { describe, expect, it } from 'vitest';
+import { Rankdir } from '../../../src/core/klimt/geom/Rankdir.js';
 import type { Entity } from '../../../src/core/abel/Entity.js';
 import { LeafType } from '../../../src/core/abel/LeafType.js';
 import { openNamespaceBlock } from '../../../src/diagrams/class/class-group-entities.js';
@@ -30,14 +31,13 @@ describe('addAttachedNote', () => {
     const id = addAttachedNote(state, host, 'right', 'hello', PLAIN);
     expect(id).toBe('__note_0');
     const record = state.diagram.getNoteRecords()[0]!;
-    expect(record).toMatchObject({ id: '__note_0', target: 'A', position: 'right', text: 'hello', phantomSlot: true });
+    expect(record).toMatchObject({ id: '__note_0', target: 'A', position: 'right', text: 'hello' });
     const note = record.entity!;
     expect(note.getLeafType()).toBe(LeafType.NOTE);
     // A = 1, the GMN phantom = 2, the note = 3, its link = 4.
     expect(tickOf(note)).toBe(3);
     expect(state.diagram.getLinks()).toHaveLength(1);
-    expect(record.link).toBe(state.diagram.getLinks()[0]);
-    expect(record.link?.getUid()).toBe('lnk4');
+    expect(state.diagram.getLinks()[0]!.getUid()).toBe('lnk4');
     expect(state.diagram.noteOf(note)).toBe(record);
   });
 
@@ -52,17 +52,15 @@ describe('addAttachedNote', () => {
     ]);
   });
 
-  it('copies implicitTarget, color, stereotype and url, and omits the unset ones', () => {
+  it('copies color, stereotype and url, and omits the unset ones', () => {
     const state = newClassState();
     const host = addClassLeaf(state, 'A');
     const url = { url: 'http://x' } as never;
     addAttachedNote(state, host, 'right', 't', { implicitTarget: true, color: '#red', stereotype: '<<s>>', url });
     addAttachedNote(state, host, 'right', 'u', PLAIN);
     const [decorated, plain] = state.diagram.getNoteRecords();
-    expect(decorated).toMatchObject({ implicitTarget: true, color: '#red', stereotype: '<<s>>', url });
-    expect(Object.keys(plain!).sort()).toEqual(
-      ['entity', 'id', 'link', 'phantomSlot', 'position', 'target', 'text'].sort(),
-    );
+    expect(decorated).toMatchObject({ color: '#red', stereotype: '<<s>>', url });
+    expect(Object.keys(plain!).sort()).toEqual(['entity', 'id', 'position', 'target', 'text'].sort());
   });
 
   it('inside a package: the record carries the namespace and is filed under the group quark', () => {
@@ -78,7 +76,7 @@ describe('addAttachedNote', () => {
   it('turns the side a quarter under left to right direction', () => {
     const top = newClassState();
     const lr = newClassState();
-    lr.ast.rankdir = 'LR';
+    lr.diagram.getSkinParam().setRankdir(Rankdir.LEFT_TO_RIGHT);
     addAttachedNote(top, addClassLeaf(top, 'A'), 'top', 't', PLAIN);
     addAttachedNote(lr, addClassLeaf(lr, 'A'), 'top', 't', PLAIN);
     const [tb] = top.diagram.getLinks();
@@ -206,7 +204,7 @@ describe('addNoteOn', () => {
     addClassLeaf(state, 'A');
     addClassLeaf(state, 'B');
     expect(addNoteOn(state, 'A', 'right', 't', { implicitTarget: true })).toBe('__note_0');
-    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ target: 'B', implicitTarget: true });
+    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ target: 'B' });
   });
 
   it('an undefined target also uses the last entity', () => {

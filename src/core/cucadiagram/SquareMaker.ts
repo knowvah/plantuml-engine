@@ -8,12 +8,7 @@ import type { SquareLinker } from './SquareLinker.js';
  * SI1/T10 closure pull — full port (3/3 members; the commented-out
  * alternative `getBottomLeft` upstream keeps is preserved below).
  * Package-private upstream; exported here (TS has no package
- * visibility — the `plasma/Quark.ts` precedent). NOTE: an
- * engine-facing adaptation of this algorithm already exists in
- * `src/core/magma.ts` (dot-id based, jar-verified) — that seam stays;
- * this is the faithful abel-model version `CucaDiagram
- * #applySingleStrategy` consumes (ADR-3-style dual residency,
- * journaled).
+ * visibility — the `plasma/Quark.ts` precedent).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/SquareMaker.java:40
  */

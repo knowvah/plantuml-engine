@@ -164,11 +164,13 @@ export function chromeFontConfiguration(style: AnnotationBoxStyle, hyperlinkColo
  * `AtomMath` all `return 0`); a composite `Atom` — and a `<&glyph>` token, as
  * `AtomOpenIconic` — answers all three. `ambientStroke` is the `UStroke` the
  * caller's `ug` holds where the block is drawn, which a sprite shape with no
- * `stroke-width` of its own keeps (`makeAtomImageResolverFor`'s D3 seam). */
+ * `stroke-width` of its own keeps (`makeAtomImageResolverFor`'s D3 seam). `untintedGlyph` fills an emoji's platform
+ * glyph when the atom has no colour; without it such a glyph is not drawn (`drawEmojiAtom`). */
 export function chromeAtomOps(
   sprites: SpriteRegistry | undefined,
   baseFont: FontConfiguration,
   ambientStroke?: UStroke,
+  untintedGlyph?: string,
 ): AtomOps {
   const resolverFor = makeAtomImageResolverFor(sprites, ambientStroke);
   // The registry's Twemoji store (`Emoji.java:167`'s classpath read, ADR-2):
@@ -203,7 +205,7 @@ export function chromeAtomOps(
         return;
       }
       if (atom.kind === 'vertical') return drawVerticalTexts(atom.lines, ops, ug);
-      if (atom.kind === 'emoji' && emojiArtwork !== undefined) return drawEmojiAtom(ug, atom, emojiArtwork);
+      if (atom.kind === 'emoji') return drawEmojiAtom(ug, atom, emojiArtwork, untintedGlyph);
       drawAtom(atom, ug, resolverFor(fontOfAtom(atom, baseFont)));
     },
   };

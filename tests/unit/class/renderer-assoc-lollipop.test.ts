@@ -17,6 +17,7 @@ import { defaultTheme } from '../../../src/core/theme.js';
 
 function makeGeo(overrides?: Partial<ClassifierGeo>): ClassifierGeo {
   return {
+    uid: 'ent0001',
     id: 'c1',
     kind: 'assoc-circle',
     x: 0,
@@ -87,7 +88,7 @@ describe('the interface lollipop', () => {
   });
 
   it('scales the circle radius and stroke-width by k', () => {
-    const circle = (k: number): string => renderLollipopCircle(makeGeo(), scaleClassTheme(defaultTheme, k), []);
+    const circle = (k: number): string => renderLollipopCircle(makeGeo(), scaleClassTheme(defaultTheme, k));
     expect(circle(1)).toContain('rx="5" ry="5"');
     expect(circle(1)).toContain('stroke-width="1.5"');
     expect(circle(2)).toContain('rx="10" ry="10"');
@@ -97,6 +98,6 @@ describe('the interface lollipop', () => {
   it('draws a half lollipop as the arc that faces its link, and turns it by 0 with no link', () => {
     const half = makeGeo({ kind: 'lollipop', lollipopKind: 'half' });
     const theme = scaleClassTheme(defaultTheme, 1);
-    expect(renderLollipopCircle(half, theme, [])).toContain('d="M5,10 A5,5 0 0 0 5 0"');
+    expect(renderLollipopCircle(half, theme)).toContain('d="M5,10 A5,5 0 0 0 5 0"');
   });
 });

@@ -20,14 +20,13 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { fixtureIncludeStore } from '../../../tests/helpers/fixture-include-store.js';
 import { buildEmojiAssetsStore } from '../../../tests/helpers/emoji-assets-store.js';
 import { buildSpriteAssetsStore } from '../../../tests/helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../tests/helpers/utility-assets-store.js';
 import { compareSvg } from '../../../tests/oracle/svg-conformance/compare.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CACHE_DIR = join(REPO, 'test-results', 'dot-cache');
 const ORACLE_DIR = '/tmp/ssd-oracles';
 
-const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
 interface Row {
   readonly engine: string;

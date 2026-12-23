@@ -348,7 +348,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
   // 5e. `note on|of link: text` — see NOTE_ON_LINK_RE's doc (class-notes.ts).
   // T10: position is now group 1 (optional, default BOTTOM); cdd2-T19c:
   // group 2's NOTE_COLOR is now wired through to `applyNoteOnLink`, which
-  // parses it via `parseNoteOnLinkColors`; text is group 3.
+  // parses it via `noteColorsOf`; text is group 3.
   {
     pattern: NOTE_ON_LINK_RE,
     execute: (state, match) =>
@@ -356,7 +356,6 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
         state,
         resolveLinkNotePosition(match[1]),
         Display.getWithNewlines(state.diagram.getPragma(), match[3]!),
-        match[3]!,
         match[2],
       ),
   },

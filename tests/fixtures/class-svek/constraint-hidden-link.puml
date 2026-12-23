@@ -1,0 +1,8 @@
+@startuml
+class A
+class B
+class C
+A -[hidden]-> B
+A --> C
+constraint on links : xor
+@enduml

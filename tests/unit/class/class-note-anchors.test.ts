@@ -15,16 +15,15 @@
  * (c) `note top/bottom of <package>` routes to the package's `zaent-*`
  *     point anchor, registered as a cluster member alongside its classifiers
  *     (pecabi-95-demu756, sanixi-31-nofa193) — the same anchor mechanism
- *     `packageEndpointAnchors` already implements for relationship endpoints.
+ *     relationship endpoints use.
  *
  * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
@@ -41,17 +40,7 @@ function parse(source: string): ReturnType<typeof parseClass> {
 
 /** Capture the DotInputGraph built for `source` (pre-layout, clusters intact). */
 function captureDotGraph(source: string): DotInputGraph {
-  const ast = parse(source);
-  let g: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: x }) => {
-    g = x;
-  });
-  try {
-    layoutClass(ast, defaultTheme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return g!;
+  return classGraphOf(parse(source), defaultTheme, measurer);
 }
 
 describe('(a) same-side note merge', () => {
@@ -125,7 +114,7 @@ describe('(b) Class::member note targets', () => {
 describe('(c) note-of-package point anchor', () => {
   it('routes a note-of-package edge to the zaent point anchor inside the package cluster', () => {
     const graph = captureDotGraph(['package p {', '  class cl1', '}', 'note top of p : bar'].join('\n'));
-    const cluster = graph.clusters?.find((c) => c.label === 'p');
+    const cluster = graph.clusters?.find((c) => c.label === '[p]');
     expect(cluster).toBeDefined();
     expect(cluster!.nodeIds).toContain('zaent-p');
     expect(cluster!.nodeIds).toContain('p.cl1');

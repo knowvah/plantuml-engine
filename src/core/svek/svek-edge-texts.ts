@@ -39,7 +39,9 @@ import { StyleQueries } from '../style/StyleQueries.js';
 import type { StyleQuery } from '../style/StyleQuery.js';
 import { getStyleName } from './diagram-type-style-name.js';
 import { LABEL_SHIELD } from './extremity/MiddleCircleDecor.js';
+import { Margins } from './image/EntityImageDescriptionSupport.js';
 import { EntityImageNoteLink } from './image/EntityImageNoteLink.js';
+import { create as createRole } from './RoleLabels.js';
 import { roseHtmlColor } from './rose-html-color.js';
 import type { GuideLine } from './GuideLine.js';
 import { addMagicArrow, addSeveralMagicArrows } from './string-with-arrow.js';
@@ -52,8 +54,12 @@ const MESSAGE_ALIGNMENT_DEFAULT = HorizontalAlignment.CENTER;
 const STATE_MESSAGE_ALIGNMENT_KEY = 'stateMessageAlignment';
 /** `getHorizontalAlignment`'s `first` value. @see SkinParam.java:704 */
 const ALIGNMENT_FIRST = 'first';
-/** `marginLabel` of a link between two different entities (`6` for a self link). @see SvekEdge.java:372 */
-const MARGIN_LABEL = 1;
+/**
+ * `marginLabel` of a link between two different entities (`6` for a self link). The ELK maker takes it for every link
+ * (`CucaDiagramFileMakerElk.java:182, 192`).
+ * @see SvekEdge.java:398
+ */
+export const MARGIN_LABEL = 1;
 const MARGIN_LABEL_SELF = 6;
 
 /** What the DOT and the drawing half read from one link's texts. */
@@ -102,7 +108,7 @@ function fontOf(signature: StyleQuery, link: Link, skinParam: SvekSkinParam, col
 
 /**
  * `labelFont` of `GraphvizImageBuilder#buildImage`, muted by the link's own `text:` colour.
- * @see GraphvizImageBuilder.java:244-246, SvekEdge.java:260-263, FontConfiguration.java:194-200
+ * @see GraphvizImageBuilder.java:271-273, SvekEdge.java:260-263, FontConfiguration.java:194-200
  */
 export function labelFontOf(link: Link, diagramType: DiagramType, skinParam: SvekSkinParam): FontConfiguration {
   return fontOf(arrowSignature(link, diagramType), link, skinParam, link.getColors());
@@ -117,21 +123,27 @@ export function elkLabelFontOf(link: Link, diagramType: DiagramType, skinParam: 
   return fontOf(arrowSignature(link, diagramType), link, skinParam);
 }
 
-/** `cardinalityFont` of `GraphvizImageBuilder#buildImage`. @see GraphvizImageBuilder.java:232-234 */
+/** `cardinalityFont` of `GraphvizImageBuilder#buildImage`. @see GraphvizImageBuilder.java:274-276 */
 function cardinalityFontOf(link: Link, diagramType: DiagramType, skinParam: SvekSkinParam): FontConfiguration {
   return fontOf(cardinalitySignature(link, diagramType), link, skinParam);
 }
 
-function contextOf(font: FontConfiguration, skinParam: SvekSkinParam): CreoleRenderContext {
+export function contextOf(font: FontConfiguration, skinParam: SvekSkinParam): CreoleRenderContext {
   return { fontConfiguration: font, spriteContainer: skinParam, atomOps: skinParam.atomOps };
 }
 
 /**
- * The link's visibility icon (the `+`/`-`/`#`/`~` `LinkArg.build` took off the label) left of the label, then the
- * margin (6 for a self link). `new Rose().getHtmlColor(skinParam, fore)` is `roseHtmlColor` with no stereotype.
+ * The link's visibility icon (the `+`/`-`/`#`/`~` `LinkArg.build` took off the label) left of the label, then
+ * `marginLabel`. `new Rose().getHtmlColor(skinParam, fore)` is `roseHtmlColor` with no stereotype. The ELK maker's copy
+ * differs in the margin only: always {@link MARGIN_LABEL} (`CucaDiagramFileMakerElk.java:173-184`).
  * @see SvekEdge.java:389-400
  */
-function addVisibilityModifier(block0: TextBlock, link: Link, skinParam: SvekSkinParam): TextBlock {
+export function addVisibilityModifier(
+  block0: TextBlock,
+  link: Link,
+  skinParam: SvekSkinParam,
+  marginLabel: number,
+): TextBlock {
   let block = block0;
   const visibilityModifier = link.getVisibilityModifier();
   if (visibilityModifier !== undefined) {
@@ -143,8 +155,12 @@ function addVisibilityModifier(block0: TextBlock, link: Link, skinParam: SvekSki
     visibility = TextBlockUtils.withMargin(visibility, 0, 1, 2, 0);
     block = TextBlockUtils.mergeLR(visibility, block, VerticalAlignment.CENTER);
   }
-  const marginLabel = link.getEntity1() === link.getEntity2() ? MARGIN_LABEL_SELF : MARGIN_LABEL;
   return TextBlockUtils.withMargin(block, marginLabel, marginLabel);
+}
+
+/** `marginLabel`: 6 for a self link. @see SvekEdge.java:398 */
+function marginLabelOf(link: Link): number {
+  return link.getEntity1() === link.getEntity2() ? MARGIN_LABEL_SELF : MARGIN_LABEL;
 }
 
 /**
@@ -209,7 +225,7 @@ export function buildLabelOnly(link: Link, font: FontConfiguration, ctx: EdgeTex
         skinParam,
       )
     : createLabelBlock(link, font, diagramType, skinParam, skinParam.getCurrentStyleBuilder());
-  const labelOnly = addVisibilityModifier(block, link, skinParam);
+  const labelOnly = addVisibilityModifier(block, link, skinParam, marginLabelOf(link));
   return magic && !several ? addMagicArrow(labelOnly, guide, font) : labelOnly;
 }
 
@@ -245,7 +261,7 @@ export function mergedLabelText(
   return { text, half };
 }
 
-/** A quantifier or role label's block. @see SvekEdge.java:330-340 */
+/** A quantifier's block. @see SvekEdge.java:329-339 */
 function quantifierBlock(
   text: string | undefined,
   font: FontConfiguration,
@@ -256,6 +272,35 @@ function quantifierBlock(
     contextOf(font, ctx.skinParam),
     HorizontalAlignment.CENTER,
   );
+}
+
+/** A role's block. @see SvekEdge.java:341-349 */
+function roleBlock(role: string | undefined, font: FontConfiguration, ctx: EdgeTextContext): TextBlock | undefined {
+  return role === undefined ? undefined : createRole(role, font, ctx.skinParam);
+}
+
+/** `marginsForRole`'s `+ 2`. @see SvekEdge.java:382 */
+const ROLE_MARGIN_PAD = 2;
+
+/** @see SvekEdge.java:380-386 */
+function marginsForRole(role: string, font: FontConfiguration, ctx: EdgeTextContext): Margins {
+  const block = createRole(role, font, ctx.skinParam);
+  const width = Math.ceil(block.calculateDimension(ctx.stringBounder).getWidth()) + ROLE_MARGIN_PAD;
+  return new Margins(width, width, 0, 0);
+}
+
+/**
+ * Room around both ends for the roles, which graphviz does not know of: the quantifier alone is in the DOT, and the
+ * role draws on the other side of the line. Called for every link before the first `SvekEdge` is built, since an edge
+ * reads (and its node caches) the shield of its two ends.
+ * @see SvekEdge.java:367-378, GraphvizImageBuilder.java:252-261
+ */
+export function reserveRoomForRoles(link: Link, ctx: EdgeTextContext): void {
+  const font = cardinalityFontOf(link, ctx.diagramType, ctx.skinParam);
+  const role1 = link.getRole1();
+  if (role1 !== undefined) link.getEntity1().ensureMargins(marginsForRole(role1, font, ctx));
+  const role2 = link.getRole2();
+  if (role2 !== undefined) link.getEntity2().ensureMargins(marginsForRole(role2, font, ctx));
 }
 
 /**
@@ -284,8 +329,8 @@ export function buildEdgeTexts(link: Link, ctx: EdgeTextContext, guide: GuideLin
     labelDim: empty ? undefined : labelDimOf(labelText, ctx),
     startTailText: quantifierBlock(link.getQuantifier1(), cardinalityFont, ctx),
     endHeadText: quantifierBlock(link.getQuantifier2(), cardinalityFont, ctx),
-    startTailRoleText: quantifierBlock(link.getRole1(), cardinalityFont, ctx),
-    endHeadRoleText: quantifierBlock(link.getRole2(), cardinalityFont, ctx),
+    startTailRoleText: roleBlock(link.getRole1(), cardinalityFont, ctx),
+    endHeadRoleText: roleBlock(link.getRole2(), cardinalityFont, ctx),
     divideLabelWidthByTwo: merged?.half ?? false,
     labelShield: link.getType().getMiddleDecor() === LinkMiddleDecor.NONE ? 0 : LABEL_SHIELD,
   };

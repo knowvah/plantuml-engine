@@ -1,5 +1,6 @@
 import type { UShape } from '../UShape.js';
 import type { Point2D } from '../UTranslate.js';
+import { roundOrthogonalPaths } from './dot-path-round-corners.js';
 import { UPath, USegmentType } from './UPath.js';
 import { MinMax } from '../geom/MinMax.js';
 
@@ -60,11 +61,7 @@ function bezierFlatnessSq(b: Bezier): number {
 }
 
 /**
- * `XCubicCurve2D#subdivide` — de Casteljau split at t=0.5, ported verbatim
- * (same formula `class-edge-constraint.ts#subdivide` already carries for
- * the class engine's flat point-array convention; duplicated here rather
- * than imported since that module intentionally stays independent of this
- * one — see its own header doc comment).
+ * `XCubicCurve2D#subdivide` — de Casteljau split at t=0.5, ported verbatim.
  * @see ~/git/plantuml/.../klimt/geom/XCubicCurve2D.java#subdivide
  */
 function subdivideBezier(b: Bezier): [Bezier, Bezier] {
@@ -83,6 +80,24 @@ function subdivideBezier(b: Bezier): [Bezier, Bezier] {
   const left: Bezier = { x1: b.x1, y1: b.y1, ctrlx1, ctrly1, ctrlx2: ctrlx12, ctrly2: ctrly12, x2: midx, y2: midy };
   const right: Bezier = { x1: midx, y1: midy, ctrlx1: ctrlx21, ctrly1: ctrly21, ctrlx2, ctrly2, x2: b.x2, y2: b.y2 };
   return [left, right];
+}
+
+/** A segment flatter than this (`getFlatnessSq`) is sampled as it stands. @see DotPath.java:145 */
+const SAMPLE_FLATNESS_SQ = 0.5;
+/** Control points further apart than this are subdivided still. @see DotPath.java:145 */
+const SAMPLE_CTRL_DISTANCE = 4;
+
+/** @see DotPath.java:142-155 */
+function sampleBezier(bez: Bezier, result: Point2D[]): void {
+  const p1 = { x: bez.ctrlx1, y: bez.ctrly1 };
+  const p2 = { x: bez.ctrlx2, y: bez.ctrly2 };
+  if (bezierFlatnessSq(bez) > SAMPLE_FLATNESS_SQ || Math.sqrt(distSq(p1, p2)) > SAMPLE_CTRL_DISTANCE) {
+    const [left, right] = subdivideBezier(bez);
+    sampleBezier(left, result);
+    sampleBezier(right, result);
+  } else {
+    result.push(p1, p2);
+  }
 }
 
 /** `BezierUtils#getStartingAngle` — the tangent direction LEAVING `b`'s own
@@ -152,18 +167,16 @@ interface MoveDelta {
  * subdivision per segment plus `BezierUtils#getStartingAngle`/
  * `getEndingAngle`, both ported as local helpers below — see
  * `getMiddle`'s own doc comment), and `addAfter`, both overloads
- * (ipe D4: `UMotif#addHorizontal`/`addVertical` build their path with it).
+ * (ipe D4: `UMotif#addHorizontal`/`addVertical` build their path with it), and
+ * `sample()` (csd T3: a role label keeps clear of the line), and
+ * `muteToRoundOrthogonalPaths(radius)` (`dot-path-round-corners.ts`).
  *
  * Deferred (NOT read by `DriverDotPathSvg`, out of D3' scope,
  * reported — these belong to the svek layout/label-positioning
  * subsystem, a separate future task):
  * - `getMinFinder()` — needs the full `MinFinder` class.
- * - `sample()` — needs Bezier subdivision + flatness-driven recursion.
  * - `simulateCompound(head, tail)` — needs `RectangleArea` +
  *   subdivision, for compound-edge clipping against node shapes.
- * - `muteToRoundOrthogonalPaths(radius)` + its private corner-detection
- *   helpers (~190 ln) — an edge-styling heuristic layered on top of the
- *   raw beziers, not part of the driver's serialization contract.
  * - `draw(Graphics2D, x, y)` — AWT drawing; N/A for an SVG-only
  *   renderer (superseded entirely by `toUPath()` + the SVG driver).
  * - `manageEnsureVisible(x, y, visible)` — needs the `EnsureVisible`
@@ -259,6 +272,23 @@ export class DotPath implements UShape {
       result = result.addPoint(c.ctrlx2, c.ctrly2);
     }
     return result;
+  }
+
+  /**
+   * Control points of the subdivided path, dense enough to stand for the line. Upstream answers a `HashSet`; its two
+   * readers (`RoleLabels#getPosition`, `SvekEdge#drawU`'s constraint) take minima and maxima over it, so the order and
+   * a repeated point change nothing.
+   * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/DotPath.java:134-155
+   */
+  sample(): Point2D[] {
+    const result: Point2D[] = [];
+    for (const bez of this.beziers) sampleBezier(bez, result);
+    return result;
+  }
+
+  /** In place, as upstream. @see DotPath.java:515-547 */
+  muteToRoundOrthogonalPaths(radius: number): void {
+    this.beziers = [...roundOrthogonalPaths(this.beziers, radius)];
   }
 
   /** THE method `DriverDotPathSvg.java` reads: flattens beziers to a UPath op list. */
@@ -373,7 +403,7 @@ export class DotPath implements UShape {
    * anchor `SvekEdge#drawU` draws a mid-link decoration at (cdd-T7/A5-M4).
    *
    * Subdivides each segment ONCE (t=0.5, NOT the recursive flatness-driven
-   * split `sample()`/`class-edge-constraint.ts#sampleEdgePath` use), then
+   * split `sample()` uses), then
    * scans the four candidate points every segment's split produces (its own
    * start, its subdivision midpoint from each half, its own end) and keeps
    * whichever minimizes `distanceSq(start) + distanceSq(end)` — minimized

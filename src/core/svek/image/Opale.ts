@@ -371,13 +371,13 @@ export function resolveOpaleConnector(
  * box). Scope note: intended ONLY for a SINGLE-member group with a real
  * 2+-point connector -- whether upstream ever merges multiple non-tip
  * `note <pos> of X` statements onto one opalisable svek node (the way it
- * merges member-tips, `note-layout.ts#NoteGroup`'s own doc comment) is
+ * merges member-tips) is
  * unverified against any fixture in this mission's corpus; the caller
  * narrows to singleton groups to avoid inventing untested multi-member
  * Opale-stacking behavior. `note`/`m`/`points` are kept as plain structural
  * types (not `ClassNote`/`NoteMeasurement` by name) and the return type is
  * `import type`-only `NoteGeo` -- both erased at compile time
- * (`verbatimModuleSyntax`), so this module can build a `note-layout.ts`
+ * (`verbatimModuleSyntax`), so this module can build that
  * shape without a runtime import cycle (that module already imports FROM
  * this one).
  */

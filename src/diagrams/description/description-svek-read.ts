@@ -5,47 +5,11 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
-import { IllegalStateException } from '../../core/real/AbstractReal.js';
-import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
-import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
-import type { SvekNode } from '../../core/svek/SvekNode.js';
-import type { DescriptionSvekLines } from './description-svek-lines.js';
 import { nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
-import type { Bbox, DescriptionNodeGeo } from './layout-helpers-types.js';
+import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import { tickOf } from './parse-state-entities.js';
-import { opalesOf } from './renderer-note-opale.js';
-
-/** The clusters `SvekResult#drawU` draws: every one whose group is not packed (`SvekResult.java:71-74`). */
-export function drawnClusters(bibliotekon: Bibliotekon): ClusterLayout[] {
-  return bibliotekon.allCluster().filter((cluster) => !cluster.getGroup().isPacked());
-}
-
-/** One `Cluster#drawU` walk's refit onto the entry and exit points (`Cluster.java:346-347`). */
-export function fitClusters(bibliotekon: Bibliotekon, stringBounder: StringBounder): void {
-  for (const cluster of drawnClusters(bibliotekon)) cluster.fitToEntryExitPoints(stringBounder);
-}
-
-/** The maps one pass is read by, built once: both `Bibliotekon` lookups scan their whole registry. */
-export function indexPass(
-  bibliotekon: Bibliotekon,
-  ctx: NodeGeoContext,
-): Pick<DescriptionSvekLines, 'entityOf' | 'clusterOfUid'> {
-  const entityOf = new Map<SvekNode, Entity>();
-  for (const entity of ctx.records.keys()) {
-    const node = bibliotekon.getNode(entity);
-    if (node !== undefined) entityOf.set(node, entity);
-  }
-  for (const node of bibliotekon.allNodes())
-    if (!entityOf.has(node)) throw new IllegalStateException(`the node ${node.getUid()} has no AST record`);
-  const clusterOfUid = new Map(bibliotekon.allCluster().map((cluster) => [cluster.getGroup().getUid(), cluster]));
-  return { entityOf, clusterOfUid };
-}
-
-function clusterBox(cluster: ClusterLayout): Bbox {
-  const area = cluster.getRectangleArea();
-  if (area === undefined) throw new IllegalStateException('the cluster is not solved');
-  return { ...area };
-}
+import { opalesOf } from '../../core/svek/solved-opales.js';
+import { clusterBox, drawnClusters, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 
 /** One entity the pass draws. */
 interface Placed {
@@ -86,7 +50,7 @@ function placedNodes(pass: ReadPass, ctx: NodeGeoContext, sb: StringBounder): Pl
 }
 
 /** The solved pass and its {@link indexPass} maps. */
-type ReadPass = Pick<DescriptionSvekLines, 'bibliotekon' | 'entityOf'>;
+type ReadPass = Pick<SolvedSvekPass, 'bibliotekon' | 'entityOf'>;
 
 /** The pass as the renderer's tree, siblings in creation order. */
 export function readNodes(pass: ReadPass, ctx: NodeGeoContext, stringBounder: StringBounder): DescriptionNodeGeo[] {

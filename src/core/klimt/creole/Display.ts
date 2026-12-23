@@ -48,6 +48,8 @@ import type { HorizontalAlignment } from '../geom/HorizontalAlignment.js';
 import { CreoleMode } from './CreoleMode.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import { Pragma } from '../../skin/Pragma.js';
+import type { Style } from '../../style/Style.js';
+import { ValueNull } from '../../style/ValueNull.js';
 import type { StringLocated } from '../../tim/StringLocated.js';
 import type { DisplayLike, DisplayLine, MemberLike } from './SheetBuilder.js';
 import {
@@ -275,16 +277,14 @@ export class Display implements DisplayLike, Iterable<DisplayLine> {
     return getStereotypeIfAnyRead(this);
   }
 
-  /** java:127-137 -- BLOCKED on `Style`/`PName`/`Value`/`ValueNull`, none
-   *  of which exists anywhere in this port (the SAME gap
-   *  `Stereotype.ts#getStyles`/`SheetBlock1.ts`/`ClockwiseTopRightBottomLeft
-   *  .ts#marginForDocument` already hit in this batch). ADR-8 corollary:
-   *  genuinely large, separable follow-on, not silently dropped. */
-  withoutStereotypeIfNeeded(_usedStyle: unknown): Display {
+  /** This display with its `Stereotype` lines switched off when `usedStyle` says `ShowStereotype false`.
+   *  @see Display.java:128-138 */
+  withoutStereotypeIfNeeded(usedStyle: Pick<Style, 'value'>): Display {
     if (this === Display.NULL) return Display.NULL;
-    throw new Error(
-      'Display.withoutStereotypeIfNeeded: needs style/Style + PName + Value + ValueNull -- absent anywhere in this port.',
-    );
+    const showStereotype = usedStyle.value('ShowStereotype');
+    if (showStereotype instanceof ValueNull || showStereotype.asBoolean()) return this;
+    const { displayData, naturalHorizontalAlignment, isNull, defaultCreoleMode } = this.f;
+    return Display.fromElements(false, displayData ?? [], naturalHorizontalAlignment, isNull, defaultCreoleMode);
   }
 
   /** java:566-573 -- BLOCKED on `url/UrlBuilder.java`(148)+`Url.java`(131)+

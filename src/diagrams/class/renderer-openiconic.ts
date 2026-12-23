@@ -3,8 +3,7 @@
  * of `renderer-classifier-box.ts#renderRowAtoms` purely to keep that
  * function's own NLOC under this project's complexity cap and to avoid
  * growing `renderer-classifier-box.ts` (already at this repo's 500-line
- * file cap) any further than necessary; mirrors the existing `renderer-
- * note.ts`/`renderer-arrowhead.ts` split-out-of-renderer.ts precedent.
+ * file cap) any further than necessary.
  */
 import type { Theme } from '../../core/theme.js';
 import { buildOpenIconicPathD, openIconicOriginY } from '../../core/openiconic-glyphs.js';

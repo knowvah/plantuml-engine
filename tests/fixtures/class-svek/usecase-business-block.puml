@@ -1,0 +1,11 @@
+@startuml
+class A
+usecase/ U [
+x
+y
+]
+usecase V [
+x
+]
+U --> V
+@enduml

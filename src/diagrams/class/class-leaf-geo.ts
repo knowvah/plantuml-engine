@@ -16,7 +16,7 @@
  * stays today's `[...classifiers, ...notes]` concatenation, unchanged.
  */
 import type { ClassifierGeo } from './class-geo-types.js';
-import type { NoteGeo } from './note-layout.js';
+import type { NoteGeo } from './note-layout-types.js';
 
 export type ClassLeafGeo = ClassifierGeo | NoteGeo;
 

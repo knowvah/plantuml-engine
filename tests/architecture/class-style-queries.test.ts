@@ -85,18 +85,14 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
   'class-description-looks.ts': "the description leaf sizer's box floor, as description's own (#324)",
   'class-port-style.ts': `port font: ${HAND_BUILT}`,
   'renderer-entity-port.ts': `port paints: ${HAND_BUILT}`,
-  // Groups and links.
+  // Groups.
   'class-group-legacy.ts': `packages: ${HAND_BUILT}`,
   'class-package-style.ts': `package titles and stereotypes: ${HAND_BUILT}`,
-  'class-link-legacy.ts': `links, quantifiers and qualifiers: ${HAND_BUILT}`,
-  'class-link-looks.ts': `constraint font: ${HAND_BUILT}`,
   // Other issues' elements.
-  'class-elk-adapter.ts': ELK,
-  'class-elk-text.ts': ELK,
+  'class-elk-links.ts': ELK,
   'note-layout-measure.ts': NOTE,
   'renderer-document.ts': `a note's shadow on the document extent; ${NOTE}`,
   'renderer-note-background.ts': NOTE,
-  'renderer-note-link-box.ts': NOTE,
   'renderer-note-stroke.ts': NOTE,
   'renderer-note.ts': NOTE,
 };
@@ -105,7 +101,7 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
  * How many modules {@link THEME_READERS} lists. Lower it when a module leaves the list; raising it needs a decision
  * journal entry naming the new reader, so the list cannot grow by a one-line edit to it alone.
  */
-const THEME_READER_CEILING = 32;
+const THEME_READER_CEILING = 28;
 
 /**
  * `source` with comments and import statements removed, so a doc comment or an import is not a read. Printed from the

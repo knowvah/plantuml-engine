@@ -76,6 +76,7 @@ describe('getTitleBaselineOffset', () => {
 
 function finonoGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
   return {
+    uid: 'ent0001',
     id: 'foo',
     x: 6,
     y: 6,
@@ -217,6 +218,7 @@ describe('titleFont / titleFontColor font-size + color resolution (G2 N18)', () 
 
 function jinibeGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
   return {
+    uid: 'ent0001',
     id: 'a',
     x: 16,
     y: 6,

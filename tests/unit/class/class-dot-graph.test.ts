@@ -1,13 +1,8 @@
 /**
- * Mission G5/C1, site 4: `class-dot-graph.ts#buildDotGraph`'s `labelFont`
- * (feeding `class-layout-helpers.ts#edgeLabelAttrs` for every relationship
- * label) must measure at upstream's `FontParam.ARROW` default size (13),
+ * Mission G5/C1, site 4: a relationship's label
+ * must measure at upstream's `FontParam.ARROW` default size (13),
  * not `theme.fontSize` (14, `FontParam.CLASS`'s body-text default) —
  * `plans/g5-measurer-calibration/ledger.md` §C0's jar-verified diagnosis.
- * This exact gap was already flagged as a KNOWN, deliberately-unfixed spot
- * in `class-layout-helpers.ts`'s own `CARDINALITY_FONT_SIZE` doc comment
- * ("NOT the same font `edgeLabelAttrs` below measures with for DOT-gate
- * sizing... a pre-existing, separate, NOT-fixed-this-iteration mismatch").
  *
  * `bejusa-95-gafo325`'s `PCAN_DRV "1" *-left- "1" Bus_Control : contains`
  * is the corpus's real oracle fixture exercising this exact call site: its
@@ -39,7 +34,7 @@ function captureAll(puml: string): DotInputGraph[] {
   return captured;
 }
 
-describe('class-dot-graph.ts buildDotGraph — relationship-label font size', () => {
+describe('class DOT graph — relationship-label font size', () => {
   it('measures "contains" at font-size 13 (jar-exact 48.425px), not 14 (bejusa-95-gafo325)', () => {
     const puml = readFileSync(join(CACHE, 'bejusa-95-gafo325', 'in.puml'), 'utf8');
     const graphs = captureAll(puml);
@@ -57,45 +52,29 @@ describe('class-dot-graph.ts buildDotGraph — relationship-label font size', ()
     // taillabel/headlabel stay 7x13, unmargined, exactly as upstream's single
     // `addVisibilityModifier` call site (SvekEdge.java:302) predicts.
     const LINK_LABEL_MARGIN_BOTH_SIDES = 2;
-    expect(edge!.attributes!.labelWidth).toBeCloseTo(expectedAt13 + LINK_LABEL_MARGIN_BOTH_SIDES, 6);
-    expect(edge!.attributes!.labelWidth).not.toBeCloseTo(expectedAt14 + LINK_LABEL_MARGIN_BOTH_SIDES, 3);
+    expect(edge!.attributes!.labelWidth).toBe(Math.trunc(expectedAt13 + LINK_LABEL_MARGIN_BOTH_SIDES));
+    expect(edge!.attributes!.labelWidth).not.toBe(Math.trunc(expectedAt14 + LINK_LABEL_MARGIN_BOTH_SIDES));
   });
 });
 
 /**
- * B1 (SI17) — `applyShapeAndPorts`/`shieldedClassifierIds` wiring: a leaf
- * that is BOTH a `::member` port target (ADR-4's `portRows`) AND the
- * qualified end of a DIFFERENT relationship (`[Qualifier]`, `hasKal2`) must
- * carry `qualifierShielded: true` on its emitted node -- the exact
- * regression risk named in the B1 mission brief. No corpus fixture combines
- * the two (T3's diagnosis), so this is a synthetic fixture built from the
- * two mechanisms' own individually jar-verified grammars (`A --> [Right] B`
- * / `pack.ClassA::a --> ClassB::b`, both `parser.test.ts`-covered).
+ * B1 (SI17): a leaf that is both a `::member` port target and the qualified end of another link. Its table has no
+ * `PORT="h"` cell (`SvekNode.java:262-291`), yet `Bibliotekon#getNodeUid` still names `:h` (`Bibliotekon.java:125-134`),
+ * before the member's own port. The jar's DOT: `sh0006->sh0007:h` and `sh0008->sh0007:h:paf622f13962daec263aae79dbf2b2ea3`.
  */
-describe('class-dot-graph.ts buildDotGraph — B1 qualifierShielded wiring', () => {
-  it('marks a port-row node qualifierShielded when it is ALSO a qualified target', () => {
-    const puml = [
-      '@startuml',
-      'class A',
-      'class B {',
-      '  method1()',
-      '}',
-      'class C',
-      'A --> [Q] B',
-      'C --> B::method1',
-      '@enduml',
-    ].join('\n');
-    const graphs = captureAll(puml);
-    const portRowNode = graphs.flatMap((g) => g.nodes).find((n) => n.portRows !== undefined);
-    expect(portRowNode, 'expected one node with portRows (class B)').toBeDefined();
-    expect(portRowNode!.qualifierShielded).toBe(true);
+describe('the ports of a link to a leaf with member rows', () => {
+  const portsOf = (...links: string[]): (string | undefined)[] => {
+    const source = ['@startuml', 'class A', 'class B {', '  method1()', '}', 'class C', ...links, '@enduml'];
+    const [graph] = captureAll(source.join('\n'));
+    expect(graph!.nodes.filter((n) => n.portRows !== undefined)).toHaveLength(1);
+    return graph!.edges.map((e) => e.attributes?.headport);
+  };
+
+  it('are `h` on every link once the leaf is also a qualified target', () => {
+    expect(portsOf('A --> [Q] B', 'C --> B::method1')).toEqual(['h', 'h']);
   });
 
-  it('leaves a port-row node WITHOUT a qualifier unshielded', () => {
-    const puml = ['@startuml', 'class B {', '  method1()', '}', 'class C', 'C --> B::method1', '@enduml'].join('\n');
-    const graphs = captureAll(puml);
-    const portRowNode = graphs.flatMap((g) => g.nodes).find((n) => n.portRows !== undefined);
-    expect(portRowNode, 'expected one node with portRows (class B)').toBeDefined();
-    expect(portRowNode!.qualifierShielded).toBeUndefined();
+  it('are the member band alone on a leaf without a qualifier', () => {
+    expect(portsOf('A --> B', 'C --> B::method1')).toEqual([undefined, 'paf622f13962daec263aae79dbf2b2ea3']);
   });
 });

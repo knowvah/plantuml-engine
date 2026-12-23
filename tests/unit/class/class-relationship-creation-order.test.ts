@@ -21,6 +21,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -41,8 +42,10 @@ describe('relationship-endpoint auto-creation order (G2 N59)', () => {
     () => {
       const ast = parse('MainWindow <|-- Gtk::Window');
       expect(ast.classifiers.map((c) => c.id)).toEqual(['MainWindow', 'Gtk']);
-      expect(ast.classifiers[0]).toMatchObject({ id: 'MainWindow', creationIndex: 1 });
-      expect(ast.classifiers[1]).toMatchObject({ id: 'Gtk', creationIndex: 2 });
+      expect(ast.classifiers[0]!.id).toBe('MainWindow');
+      expect(tickOfRecord(ast.classifiers[0])).toBe(1);
+      expect(ast.classifiers[1]!.id).toBe('Gtk');
+      expect(tickOfRecord(ast.classifiers[1])).toBe(2);
       expect(ast.relationships[0]).toMatchObject({ from: 'Gtk', to: 'MainWindow', type: 'extension' });
     },
   );
@@ -72,7 +75,7 @@ describe('relationship-endpoint auto-creation order (G2 N59)', () => {
     () => {
       const ast = parse('class MainWindow\nMainWindow <|-- Gtk');
       expect(ast.classifiers.map((c) => c.id)).toEqual(['MainWindow', 'Gtk']);
-      expect(ast.classifiers[0]!.creationIndex).toBe(1);
+      expect(tickOfRecord(ast.classifiers[0])).toBe(1);
     },
   );
 

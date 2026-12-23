@@ -18,22 +18,22 @@ import type { ClassGeometry } from './class-geo-types.js';
 /**
  * `Scale#getScale` reads the FRACTIONAL, pre-`SvgGraphics#ensureVisible`
  * dimension `TextBlockExporter#calculateFinalDimension` computes
- * (`core/TextBlockExporter.java:199-201`: `dim.getWidth() +
+ * (`core/TextBlockExporter.java:310-314`: `dim.getWidth() +
  * margin.getLeft() + margin.getRight()`, never truncated) -- NOT
  * `geo.totalWidth`/`totalHeight`, which is ALREADY `SvgGraphics
  * #ensureVisible`-truncated (`applyCucaDocumentMargin`'s `Math.floor(dim
  * + 1)`, `core/TextBlockExporter.ts`'s own doc comment). `geo.rawWidth`/
- * `rawHeight` (`layout-ink-extent.ts#computeClassRawInkDims`, the
+ * `rawHeight` (core `SvekResult#calculateDimension`, the
  * PRE-margin ink dimension) plus the SAME `CucaDiagram` margins
- * `computeClassDocumentDims` applies -- before ITS OWN truncation --
+ * `applyClassDocumentMargin` applies -- before ITS OWN truncation --
  * reproduces the exact fractional value `Scale#getScale` receives
  * upstream. Falls back to `totalWidth`/`totalHeight` when `rawWidth` is
- * absent (the empty-diagram sentinel and `layoutMultiPage`'s stacked
- * geometry, `ClassGeometry.rawWidth`'s own doc comment) -- unchanged,
- * pre-T34 behavior for those two cases; `layoutMultiPage`'s own stacked
+ * absent (`layoutMultiPage`'s stacked geometry,
+ * `ClassGeometry.rawWidth`'s own doc comment) -- unchanged,
+ * pre-T34 behavior for that case; `layoutMultiPage`'s own stacked
  * fractional dimension is a separate, not-yet-ported mechanism (no
  * `newpage` + `scale` fixture in this mission's corpus).
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:199-208
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:310-320
  */
 export function resolveClassScaleFactor(
   geo: Pick<ClassGeometry, 'totalWidth' | 'totalHeight' | 'rawWidth' | 'rawHeight'>,

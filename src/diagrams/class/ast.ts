@@ -8,6 +8,7 @@
 // './ast.js'` still works for existing/expected import sites.
 // ---------------------------------------------------------------------------
 
+import type { ClassDiagram } from './ClassDiagram.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Member, Visibility } from './class-member-ast.js';
 export type { Member, Visibility };
@@ -85,8 +86,8 @@ export type { JsonNode };
 
 import type { ClassifierKind, Classifier } from './class-classifier-ast.js';
 export type { ClassifierKind, Classifier };
-import type { RelationshipType, LinkDecor, MiddleDecor, Relationship } from './class-relationship-ast.js';
-export type { RelationshipType, LinkDecor, MiddleDecor, Relationship };
+import type { RelationshipType, Relationship } from './class-relationship-ast.js';
+export type { RelationshipType, Relationship };
 import type { NotePosition, ClassNote } from './class-note-decl-ast.js';
 export type { NotePosition, ClassNote };
 
@@ -115,12 +116,6 @@ export interface Namespace {
    * absent ⇒ top-level. Mirrors upstream's Quark hierarchy.
    */
   parentId?: string;
-  /**
-   * G2 N2 (mechanism 3): parse-time creation order -- see
-   * {@link Classifier.creationIndex}'s doc comment (same shared counter,
-   * same exact/fallback gate).
-   */
-  creationIndex?: number;
   /**
    * cmc D4: the core entity this record projects; absent only on a hand-built AST. Retired with the projection
    * (#301/#303).
@@ -225,9 +220,8 @@ export interface Namespace {
   /**
    * cdd3-T9 S-1: set by `class-final-error.ts` from core `packSomePackage` under
    * `!pragma useIntermediatePackages false` -- a single-child group whose
-   * first display line was prepended to its child's. It keeps its
-   * `creationIndex` (the uid tick is already burned), but emits no DOT
-   * subgraph and is never drawn.
+   * first display line was prepended to its child's. Its uid tick is
+   * already burned, but it emits no DOT subgraph and is never drawn.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Entity.java:717-741
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotString.java:83-88
    */
@@ -349,12 +343,7 @@ export interface ClassDiagramAST {
    * shape (element order, emitted attributes) is meant to mirror
    * `SmetanaEdge#drawU`; numeric geometry stays the accepted Smetana-
    * arithmetic delta. Absent = the svek/SvekEdge draw shape (today's
-   * behavior, unchanged). Threading this flag onto `EdgeGeo.smetana`
-   * (`class-geo-types.ts`'s doc comment) -- so a real `parseClass()` render
-   * actually exercises the smetana draw shape -- is a one-line addition in
-   * `class-edge-geo.ts#buildEdgeGeos` (already receives `ast` as its first
-   * parameter), outside this file's write-set; named remainder, T3c's own
-   * report. Projected from core `isUseElk`/`isUseSmetana` (`CucaDiagram.java:478-481`;
+   * behavior, unchanged). Core draws it (`src/core/sdot/SmetanaEdge.ts`). Projected from core `isUseElk`/`isUseSmetana` (`CucaDiagram.java:478-481`;
    * `class-ast-from-diagram.ts#layoutEngineOf`, cmc T10).
    * @see ~/git/plantuml/.../command/CommandPragma.java:104-117
    *
@@ -364,4 +353,9 @@ export interface ClassDiagramAST {
    * the layout. Wins over `'smetana'` (upstream tests `isUseElk()` first).
    */
   layoutEngine?: 'smetana' | 'elk';
+  /**
+   * csd D2: the parsed core diagram this AST projects, which the svek driver lays out.
+   * Laying it out mutates it, as upstream, so one parse is laid out once.
+   */
+  diagram: ClassDiagram;
 }

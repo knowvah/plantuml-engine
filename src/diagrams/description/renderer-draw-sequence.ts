@@ -9,8 +9,7 @@
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { Theme } from '../../core/theme.js';
-import { drawGroupNotes, drawLines, type DescriptionSvekLines } from './description-svek-lines.js';
-import { drawnClusters } from './description-svek-read.js';
+import { drawGroupNotes, drawLines, drawnClusters, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import { buildCluster } from './renderer-cluster.js';
 import { drawEntity } from './renderer-entity.js';
@@ -20,7 +19,7 @@ import { UGraphicHidden } from './renderer-hidden-graphic.js';
 export interface DescriptionBody {
   readonly nodes: readonly DescriptionNodeGeo[];
   /** Absent for a degenerate diagram, whose one leaf is all there is (`EntityImageDegenerated.java:87-93`). */
-  readonly lines?: DescriptionSvekLines | undefined;
+  readonly lines?: SolvedSvekPass | undefined;
   readonly theme: Theme;
   readonly sprites?: SpriteRegistry | undefined;
   /** `DescriptionGeometry.smetanaDrawOrder`. */

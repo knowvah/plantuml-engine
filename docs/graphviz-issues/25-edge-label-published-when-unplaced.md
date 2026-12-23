@@ -57,6 +57,10 @@ flag is already tracked internally for those three fields — the fix is to
 apply the identical `set` check to the plain `label` field before populating
 `EdgeGeometry.label`.
 
+**Consumer half: closed 2026-12-22.** The gate landed in dot-engine 1.6.1, and
+core `SvekEdge` (`src/core/svek/svek-edge-line.ts`) now reads every class edge
+label; `class-edge-geo.ts` is gone. The note as filed:
+
 **Consumer note (not this repo's fix to make until the gate lands):** once
 gated, `class/class-edge-geo.ts` (plantuml-ts) should stop drawing a label
 and reserving ink when `label` comes back absent, mirroring how it already

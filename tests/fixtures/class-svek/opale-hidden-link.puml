@@ -1,0 +1,5 @@
+@startuml
+class Bar
+note "x" as N1
+N1 .[hidden]. Bar
+@enduml

@@ -255,7 +255,7 @@ describe('renderJson — structural', () => {
     // document is `<defs/>` plus ONE content `<g>`.
     expect(body).not.toContain('<g transform=');
     // `finalizeJsonFragment` -> `exportTo` draws the block at the export margin
-    // (`TextBlockExporter.java:173`, 10 each side): (10, 20) -> (20, 30), (300, 50) -> (310, 60).
+    // (`TextBlockExporter.java:284`, 10 each side): (10, 20) -> (20, 30), (300, 50) -> (310, 60).
     expect(body).toContain('x="20" y="30"');
     expect(body).toContain('x="310" y="60"');
   });
@@ -676,7 +676,7 @@ describe('renderJson — skinparam dpi has NO EFFECT (cdd-T30, StyleExtractor.ja
     // Stamped as `json/index.ts#render` does, so the export tail runs.
     const withoutDpi = assembleSvg({ ...renderJson(geo, defaultTheme), diagramType: 'JSON' });
     const withDpi = assembleSvg({ ...renderJson(geo, { ...defaultTheme, dpi: 600 }), diagramType: 'JSON' });
-    // `scale 2` alone still doubles x: block origin 0 + margin 10 (TextBlockExporter.java:173)
+    // `scale 2` alone still doubles x: block origin 0 + margin 10 (TextBlockExporter.java:284)
     // -> 10 -> 20; dpi 600 changes nothing.
     expect(withoutDpi).toContain('<rect x="20" y="60"');
     expect(withDpi).toBe(withoutDpi);

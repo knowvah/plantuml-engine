@@ -19,6 +19,7 @@ export const CORE_CUCA_DIRS = [
   'src/core/abel',
   'src/core/plasma',
   'src/core/elk',
+  'src/core/sdot',
   'src/core/command',
   'src/core/classdiagram',
   'src/core/objectdiagram',

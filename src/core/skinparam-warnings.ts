@@ -120,7 +120,7 @@ export function uniqueWarnings(...lists: readonly (readonly Warning[])[]): reado
 }
 
 /** `Math.floor(raw + near + far + SVG_CANVAS_CEIL)`: a canvas side for a raw
- *  span (`TextBlockExporter.java:199-202` + `SvgGraphics#ensureVisible`). */
+ *  span (`TextBlockExporter.java:310-314` + `SvgGraphics#ensureVisible`). */
 function canvasSide(raw: number, near: number, far: number): number {
   return Math.floor(raw + (near + far + SVG_CANVAS_CEIL));
 }

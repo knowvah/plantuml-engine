@@ -184,7 +184,7 @@ describe('UgDiagram#exportDiagram — getExporter steps (UgDiagram.java:123-150)
     expect(d.calls).toEqual([3]);
   });
 
-  it('translates by an overridden margin and widens the canvas by it (TextBlockExporter.java:173, :198-202)', () => {
+  it('translates by an overridden margin and widens the canvas by it (TextBlockExporter.java:284, :310-314)', () => {
     const svg = new MarginedDiagram(new FixedBlock(100.5, 40.25)).exportDiagram(0, measurer);
     // margin1margin2(5, 7): top/bottom 5, left/right 7 -> (int)(100.5 + 14 + 1), (int)(40.25 + 10 + 1)
     expect(rootAttr(svg, 'width')).toBe('115px');

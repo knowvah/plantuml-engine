@@ -15,7 +15,7 @@ import { Side } from './Side.js';
  * `minY = y`, `maxX = x + width`, `maxY = y + height` reproduces the
  * same four edges `RectangleArea`'s constructor stores directly.
  */
-export interface ContactRect {
+interface ContactRect {
   readonly x: number;
   readonly y: number;
   readonly width: number;

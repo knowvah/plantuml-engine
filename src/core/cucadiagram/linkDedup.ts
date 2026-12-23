@@ -83,9 +83,8 @@ export function dropsAsSingleDuplicate<TLink>(
  *  on any token `equalsIgnoreCase("single")`. This is THE upstream gate for
  *  `isSingle` — no other code path sets it. Used by parsers that store the
  *  raw bracket text (state's `Transition.arrowStyle`) instead of a parsed
- *  flag; description/class tokenize identically at parse time
- *  (`link-grammar.ts#parseArrowStyle`,
- *  `class-arrow-grammar.ts#parseArrowStyleOverrides`).
+ *  flag; description tokenizes identically at parse time
+ *  (`link-grammar.ts#parseArrowStyle`).
  *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/WithLinkType.java:126-166
  *  @see src/core/decoration/WithLinkType.ts#applyStyle */
 export function arrowStyleHasSingle(rawStyle: string | undefined): boolean {

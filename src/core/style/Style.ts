@@ -37,7 +37,7 @@ const NORMAL_CSS_WEIGHT = 400;
 /** `new StringTokenizer(dash, "-;,")` delimiters (Style.java:310). */
 const DASH_DELIMITERS = /[-;,]/;
 /** `Double.parseDouble` over a trimmed decimal literal (hex floats not ported). */
-const JAVA_DOUBLE = /^[+-]?(NaN|Infinity|(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?[fFdD]?)$/;
+const JAVA_DOUBLE = /^[+-]?(NaN|Infinity|(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?[fFdD]?)$/;
 
 /** `ug.apply(HColor)`: the style layer's `HColor` is an `HColorSimple`/`HColorGradient`; Java's cast otherwise. */
 function foregroundOf(color: HColor): HColorOrPaint {

@@ -20,33 +20,31 @@ import { fileURLToPath } from 'node:url';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
+import { parseClassLines } from '../../helpers/class-parse.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 
 const CACHE = join(dirname(fileURLToPath(import.meta.url)), '../../../test-results/dot-cache/class');
 const measurer = new DeterministicMeasurer();
 
 function capture(puml: string): { graph: DotInputGraph; svg: string } {
-  const captured: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => captured.push(g));
-  let svg: string;
-  try {
-    svg = renderSync(puml, { measurer });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  expect(captured).toHaveLength(1);
-  return { graph: captured[0]!, svg };
+  let svg = '';
+  expect(
+    captureGraphs(() => {
+      svg = renderSync(puml, { measurer });
+    }),
+  ).toHaveLength(1);
+  const lines = puml.split('\n').filter((l) => l.trim() !== '' && !/^\s*@(start|end)uml/.test(l));
+  return { graph: classGraphOf(parseClassLines(...lines)), svg };
 }
 
 const fixture = (slug: string): string => readFileSync(join(CACHE, slug, 'in.puml'), 'utf8');
 const nodeIds = (g: DotInputGraph): string[] => g.nodes.map((n) => n.id);
 
-/** `note-layout-groups.ts#groupEdge` / `core/magma.ts` id prefixes. */
-function edgeKind(id: string): 'rel' | 'note' | 'magma' {
-  if (id.startsWith('__noteedge_')) return 'note';
-  if (id.startsWith('magma-edge-')) return 'magma';
-  return 'rel';
+function edgeKind(e: DotInputGraph['edges'][number]): 'rel' | 'note' | 'magma' {
+  if ([e.from, e.to].some((id) => /note/i.test(id))) return 'note';
+  return e.attributes?.invis === true ? 'magma' : 'rel';
 }
 
 describe('cdd3-T14 E1-1: root DOT nodes in printGroups-then-creation order', () => {
@@ -66,7 +64,7 @@ describe('cdd3-T14 E1-1: root DOT nodes in printGroups-then-creation order', () 
   it('nuxoni-26-xala894: the root magma square starts at Note1 (CucaDiagram.java:708 g.leafs())', () => {
     // jar svek-1.dot: sh0006->sh0007 minlen=0, sh0006->sh0008 minlen=1.
     const { graph } = capture(fixture('nuxoni-26-xala894'));
-    const magma = graph.edges.filter((e) => edgeKind(e.id) === 'magma');
+    const magma = graph.edges.filter((e) => e.attributes?.invis === true);
     expect(magma.map((e) => [e.from, e.to, e.attributes?.minLen])).toEqual([
       ['Note1', 'Note2', 0],
       ['Note1', 'MyClass', 1],
@@ -78,7 +76,7 @@ describe('cdd3-T14 E1-4 / C-14: DOT links in getLinks() order', () => {
   it('dibinu-95-kavo178: relationships, then note links, then magma (ClassDiagram.java:87)', () => {
     // jar colours: 0F,13 relations; 17,1B note links; 1F,23,27 magma.
     const { graph } = capture(fixture('dibinu-95-kavo178'));
-    expect(graph.edges.map((e) => edgeKind(e.id))).toEqual(['rel', 'rel', 'note', 'note', 'magma', 'magma', 'magma']);
+    expect(graph.edges.map((e) => edgeKind(e))).toEqual(['rel', 'rel', 'note', 'note', 'magma', 'magma', 'magma']);
   });
 
   it('a note link sits at its CommandFactoryNoteOnEntity.java:360 addLink slot, between relationships', () => {
@@ -97,7 +95,7 @@ describe('cdd3-T14 E1-4 / C-14: DOT links in getLinks() order', () => {
     ].join('\n');
     const { graph, svg } = capture(puml);
     expect(nodeIds(graph)).toEqual(['A', 'B', '__note_0', 'C']);
-    expect(graph.edges.map((e) => edgeKind(e.id))).toEqual(['rel', 'note', 'rel']);
+    expect(graph.edges.map((e) => edgeKind(e))).toEqual(['rel', 'note', 'rel']);
     // jar in.svg draws lnk3 (A->B), lnk6 (A->note), lnk8 (B->C) -- ONE
     // getLinks() loop (GraphvizImageBuilder.java:229, Bibliotekon.allLines).
     const linkIds = [...svg.matchAll(/<g class="link"[^>]*id="(lnk\d+)"/g)].map((m) => m[1]);

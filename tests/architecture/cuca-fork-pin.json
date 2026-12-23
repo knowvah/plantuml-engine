@@ -277,10 +277,6 @@
       "upstream": "CommandPragma"
     },
     {
-      "file": "src/diagrams/class/class-arrow-grammar.ts",
-      "upstream": "SvekEdge"
-    },
-    {
       "file": "src/diagrams/class/class-assoc-entities.ts",
       "upstream": "AbstractClassOrObjectDiagram"
     },
@@ -390,10 +386,6 @@
     },
     {
       "file": "src/diagrams/class/class-command-directives.ts",
-      "upstream": "CommandPragma"
-    },
-    {
-      "file": "src/diagrams/class/class-command-directives.ts",
       "upstream": "CommandRemoveRestore"
     },
     {
@@ -437,34 +429,6 @@
       "upstream": "CommandCreateElementFull"
     },
     {
-      "file": "src/diagrams/class/class-dot-clusters.ts",
-      "upstream": "GraphvizImageBuilder"
-    },
-    {
-      "file": "src/diagrams/class/class-dot-together.ts",
-      "upstream": "SvekNode"
-    },
-    {
-      "file": "src/diagrams/class/class-edge-label-attach.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/class/class-edge-label-sprite-runs.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/class/class-elk-adapter.ts",
-      "upstream": "CucaDiagramFileMakerElk"
-    },
-    {
-      "file": "src/diagrams/class/class-elk-text.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-elk-text.ts",
-      "upstream": "CucaDiagramFileMakerElk"
-    },
-    {
       "file": "src/diagrams/class/class-elk-usymbol-cluster.ts",
       "upstream": "ClusterHeader"
     },
@@ -493,28 +457,12 @@
       "upstream": "CommandCreateClassMultilines"
     },
     {
-      "file": "src/diagrams/class/class-entity-port.ts",
-      "upstream": "EntityPosition"
-    },
-    {
-      "file": "src/diagrams/class/class-entity-port.ts",
-      "upstream": "SvekNode"
-    },
-    {
       "file": "src/diagrams/class/class-final-error.ts",
       "upstream": "AbstractEntityDiagram"
     },
     {
-      "file": "src/diagrams/class/class-geo-builders-port.ts",
-      "upstream": "Cluster"
-    },
-    {
       "file": "src/diagrams/class/class-geo-json-types.ts",
       "upstream": "TextBlockCucaJSon"
-    },
-    {
-      "file": "src/diagrams/class/class-hexagon-leaf.ts",
-      "upstream": "DotStringFactory"
     },
     {
       "file": "src/diagrams/class/class-hide-commands.ts",
@@ -533,14 +481,6 @@
       "upstream": "CommandRemoveRestore"
     },
     {
-      "file": "src/diagrams/class/class-ink-dot-path.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/class/class-ink-note.ts",
-      "upstream": "SvekEdge"
-    },
-    {
       "file": "src/diagrams/class/class-ink-shapes.ts",
       "upstream": "TextBlockCucaJSon"
     },
@@ -557,24 +497,8 @@
       "upstream": "TextBlockCucaJSon"
     },
     {
-      "file": "src/diagrams/class/class-kal-overlap.ts",
-      "upstream": "SvekResult"
-    },
-    {
       "file": "src/diagrams/class/class-layout-generic-classifier-sections.ts",
       "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/class-leaf-magnetic-border.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/class/class-leaf-magnetic-border.ts",
-      "upstream": "SvekNode"
-    },
-    {
-      "file": "src/diagrams/class/class-leaf-order.ts",
-      "upstream": "GraphvizImageBuilder"
     },
     {
       "file": "src/diagrams/class/class-line-merge.ts",
@@ -677,10 +601,6 @@
       "upstream": "MethodsOrFieldsArea"
     },
     {
-      "file": "src/diagrams/class/class-node-map-order.ts",
-      "upstream": "Bibliotekon"
-    },
-    {
       "file": "src/diagrams/class/class-note-columns.ts",
       "upstream": "CommandFactoryNote"
     },
@@ -781,34 +701,6 @@
       "upstream": "CommandFactoryNote"
     },
     {
-      "file": "src/diagrams/class/class-relationship-ast.ts",
-      "upstream": "CommandCreateClassMultilines"
-    },
-    {
-      "file": "src/diagrams/class/class-relationship-ast.ts",
-      "upstream": "CommandFactoryNoteOnLink"
-    },
-    {
-      "file": "src/diagrams/class/class-relationship-ast.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/class/class-relationship-colors.ts",
-      "upstream": "Colors"
-    },
-    {
-      "file": "src/diagrams/class/class-role-margins.ts",
-      "upstream": "GraphvizImageBuilder"
-    },
-    {
-      "file": "src/diagrams/class/class-role-margins.ts",
-      "upstream": "SvekEdge"
-    },
-    {
-      "file": "src/diagrams/class/class-shield-helpers.ts",
-      "upstream": "Cluster"
-    },
-    {
       "file": "src/diagrams/class/class-state-leaf.ts",
       "upstream": "EntityImageState"
     },
@@ -839,14 +731,6 @@
     {
       "file": "src/diagrams/class/class-visibility.ts",
       "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/note-freestanding.ts",
-      "upstream": "GraphvizImageBuilder"
-    },
-    {
-      "file": "src/diagrams/class/note-hidden.ts",
-      "upstream": "SvekResult"
     },
     {
       "file": "src/diagrams/class/note-layout-types.ts",
@@ -899,18 +783,6 @@
     {
       "file": "src/diagrams/class/renderer-group.ts",
       "upstream": "GeneralImageBuilder"
-    },
-    {
-      "file": "src/diagrams/class/renderer-group.ts",
-      "upstream": "SvekResult"
-    },
-    {
-      "file": "src/diagrams/class/renderer-note-connector.ts",
-      "upstream": "CommandFactoryNoteOnEntity"
-    },
-    {
-      "file": "src/diagrams/class/renderer-note-dispatch.ts",
-      "upstream": "SvekResult"
     },
     {
       "file": "src/diagrams/class/renderer-note-stroke.ts",

@@ -242,7 +242,7 @@ A <|-- B
       setLayoutInputObserver(undefined);
     }
     const nodes = graphs.flatMap((g) => g.nodes);
-    expect(nodes.map((n) => n.id)).toEqual(['A', 'B']);
+    expect(nodes.map((n) => n.id)).toEqual(['ent0001', 'ent0002']);
     for (const n of nodes) {
       expect(n.width).toBeCloseTo(ORACLE_IN.tabaxaNode.width * DOT_PX_PER_INCH, PX_DIGITS);
       expect(n.height).toBeCloseTo(ORACLE_IN.tabaxaNode.height * DOT_PX_PER_INCH, PX_DIGITS);

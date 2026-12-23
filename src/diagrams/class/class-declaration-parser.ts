@@ -466,35 +466,10 @@ function applyInheritanceClauses(
     const quark = quarkAt(state, parent.id, false); // `CommandCreateClassMultilines.java:357`, the throwing lookup
     const p = leafAt(state, quark, parent.id, { kind: parent.kind });
     const parentEntity = entityAt(quark);
-    // G2 N43 (tebito-30-cozi447/xemife-30-cada335, jar-verified uid off-by-
-    // one): stamp AFTER the parent endpoint resolves/auto-creates -- mirrors
-    // the primary relationship-dispatch site's own identical ordering
-    // (class-commands.ts's "6. relationship" rule, same doc comment there)
-    // -- an auto-created endpoint's own uid always precedes the link's. This
-    // call site (inline `extends`/`implements`) never stamped `creationIndex`
-    // on its own relationship at all, so `renderer-uid.ts#hasExactCreationOrder`
-    // (`geo.edges.every((e) => e.creationIndex !== undefined)`) always failed
-    // for ANY diagram containing one, silently dropping the WHOLE diagram to
-    // the less-precise fallback numbering -- not just the inheritance edge's
-    // own id.
-    const rel: Relationship = {
-      from: child.id,
-      to: p.id,
-      type: parent.relType,
-      // `manageExtends` builds `Link(cl1 = parent, cl2 = child)` and never
-      // reverses it (see the jar-verified note below), so the parent leads
-      // in dot regardless of which side was written first.
-      parentIsLinkEntity1: true,
-      // T1/B33: `manageExtends` builds `Link(cl1 = parent, cl2 = child)`
-      // while this port normalizes to `from` = child / `to` = parent, so
-      // the dot edge runs `to -> from`. Stated explicitly rather than
-      // inferred from ids, same as the arrow-grammar path.
-      dotEdgeReversed: true,
-      // No `codeLine` (jar-verified: 0/5 sampled inline-extends edges carry one, unlike arrow-token relationships):
-      // `sourceLine` deliberately left unset. The core link's ends name the `<path id>`, parent first.
-    };
-    // cmc T5: the core link `manageExtends` builds (`CommandCreateClassMultilines.java:362-370`), ticked from its uid.
-    const link = newExtendsLink(state.diagram, parentEntity, childEntity, parent.relType === 'implementation');
-    if (addClassLink(state.diagram, rel, link, false)) state.ast.relationships.push(rel);
+    // The parent resolves or is created before the link, so its uid precedes the link's.
+    const rel: Relationship = { from: child.id, to: p.id, type: parent.relType };
+    // cmc T5: the core link `manageExtends` builds (`CommandCreateClassMultilines.java:362-370`), its ends parent first.
+    const link = newExtendsLink(state, parentEntity, childEntity, parent.relType === 'implementation');
+    if (addClassLink(state.diagram, rel, link)) state.ast.relationships.push(rel);
   }
 }

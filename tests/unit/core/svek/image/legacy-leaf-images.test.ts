@@ -362,7 +362,7 @@ describe('createEntityImageBlockInternal (GeneralImageBuilder.java:104-189)', ()
     note.muteToType(LeafType.CIRCLE);
 
     expect(() => createEntityImageBlockInternal(note, noted.getSkinParam(), NO_POLYGONS, PortionShower.ALL)).toThrow(
-      'unported: GeneralImageBuilder has no image for leaf type CIRCLE yet',
+      'unported: GeneralImageBuilder has no image for leaf type CIRCLE (#303)',
     );
   });
 });

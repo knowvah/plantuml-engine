@@ -7,10 +7,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseClassLines } from '../../helpers/class-parse.js';
 import { partialTheme, render, style, uml } from '../../helpers/class-style.js';
-import { rawTagsOf as tags, rawAttr as attr, rawAttrs as attrs } from '../../helpers/svg-tags.js';
+import { attrsOf, rawTagsOf as tags, rawAttr as attr, rawAttrs as attrs } from '../../helpers/svg-tags.js';
 
 /** Each link's `<path>`, by its id. */
 const line = (svg: string, id: string): string | undefined => tags(svg, 'path').find((t) => attr(t, 'id') === id);
+/** A line's stroke properties, which its `style` holds. */
+const drawn = (tag: string | undefined, ...names: readonly string[]): (string | undefined)[] =>
+  names.map((name) => attrsOf(tag ?? '')[name]);
 const textOf = (svg: string, text: string): string | undefined =>
   (svg.match(/<text [^>]*>[^<]*/g) ?? []).find((t) => t.endsWith(`>${text}`));
 const CLASSES = ['class A', 'class B', 'class C'];
@@ -25,8 +28,8 @@ describe('the line', () => {
         'B "3" --> "4" C : two',
       ),
     );
-    expect(attrs(line(svg, 'A-to-B'), 'stroke', 'stroke-width')).toEqual(['#F00', '1']);
-    expect(attrs(line(svg, 'B-to-C'), 'stroke', 'stroke-width')).toEqual(['#00F', '2']);
+    expect(drawn(line(svg, 'A-to-B'), 'stroke', 'stroke-width')).toEqual(['#F00', '1']);
+    expect(drawn(line(svg, 'B-to-C'), 'stroke', 'stroke-width')).toEqual(['#00F', '2']);
     expect(attrs(textOf(svg, 'one'), 'font-size', 'y')).toEqual(['9', '93']);
     expect(attr(textOf(svg, 'two'), 'font-size')).toBe('18');
   });
@@ -37,7 +40,7 @@ describe('the line', () => {
       uml(...css, ...CLASSES, 'class D', 'class E', 'A --> B', 'A ..> C', 'A -[bold]-> D', 'A -[thickness=5]-> E'),
     );
     const strokes = ['A-to-B', 'A-to-C', 'A-to-D', 'A-to-E'].map((id) =>
-      attrs(line(svg, id), 'stroke-width', 'stroke-dasharray'),
+      drawn(line(svg, id), 'stroke-width', 'stroke-dasharray'),
     );
     expect(strokes).toEqual([
       ['3', '2,5'],
@@ -53,7 +56,7 @@ describe('the line', () => {
     const [diamond, arrow] = tags(svg, 'polygon');
     expect(diamond).toContain('fill="#F00" style="stroke:#F00;');
     expect(arrow).toContain('fill="#008000" style="stroke:#008000;');
-    expect(attr(line(svg, 'A-backto-B'), 'stroke')).toBe('#00F');
+    expect(drawn(line(svg, 'A-backto-B'), 'stroke')).toEqual(['#00F']);
   });
 
   it('p_link_head_none: a transparent head leaves only the line of an arrow', () => {
@@ -67,7 +70,7 @@ describe('the line', () => {
     const css = style('.h {', ' LineColor transparent', '}');
     const svg = render(uml(...css, ...CLASSES, 'A --> B <<h>>', 'A --> C'));
     expect(line(svg, 'A-to-B')).toBeUndefined();
-    expect(attr(line(svg, 'A-to-C'), 'stroke')).toBe('#181818');
+    expect(drawn(line(svg, 'A-to-C'), 'stroke')).toEqual(['#181818']);
   });
 
   it('p_link_grouped: a grouped link keeps its own colour', () => {
@@ -75,7 +78,7 @@ describe('the line', () => {
     const lines = ['skinparam groupInheritance 2', ...css, 'class P', ...CLASSES, 'P <|-- A', 'P <|-[#blue]- B'];
     const svg = render(uml(...lines));
     const strokes = tags(svg, 'path').filter((t) => attr(t, 'id') !== undefined);
-    expect(strokes.map((t) => attrs(t, 'stroke', 'stroke-width'))).toEqual([
+    expect(strokes.map((t) => drawn(t, 'stroke', 'stroke-width'))).toEqual([
       ['#F00', '2'],
       ['#00F', '2'],
     ]);
@@ -95,10 +98,10 @@ describe('the labels', () => {
       '}',
     );
     const svg = render(uml(...css, ...CLASSES, 'A --> B <<s1>> <<s2>> : x'));
-    expect(attrs(line(svg, 'A-to-B'), 'stroke', 'stroke-width')).toEqual(['#00F', '3']);
+    expect(drawn(line(svg, 'A-to-B'), 'stroke', 'stroke-width')).toEqual(['#00F', '3']);
     expect(attr(textOf(svg, 'x'), 'font-size')).toBe('20');
     const [link] = parseClassLines(...CLASSES, 'A --> B <<s1>> <<s2>>').relationships;
-    expect(link?.stereotypeTags).toEqual(['s1', 's2']);
+    expect(link!.link!.getStereotype()!.getMultipleLabels()).toEqual(['s1', 's2']);
   });
 
   it('p_link_cardinality: quantifiers read arrow.cardinality, with the link label', () => {
@@ -156,7 +159,7 @@ describe('the labels', () => {
       uml(...css, ...CLASSES, 'A --> B <<constructor>> <<red>>'),
       partialTheme({ colors: { elements: {} } }),
     );
-    expect(attr(line(svg, 'A-to-B'), 'stroke')).toBe('#F00');
+    expect(drawn(line(svg, 'A-to-B'), 'stroke')).toEqual(['#F00']);
   });
 });
 
@@ -175,8 +178,8 @@ describe('a caller theme', () => {
   it('colours a link the document leaves alone, and not one it styles', () => {
     const css = style('.t {', ' LineColor red', '}');
     const svg = render(uml(...css, ...CLASSES, 'A --> B', 'A --> C <<t>>'), partialTheme({ colors }));
-    expect(attr(line(svg, 'A-to-B'), 'stroke')).toBe('#123456');
-    expect(attr(line(svg, 'A-to-C'), 'stroke')).toBe('#F00');
+    expect(drawn(line(svg, 'A-to-B'), 'stroke')).toEqual(['#123456']);
+    expect(drawn(line(svg, 'A-to-C'), 'stroke')).toEqual(['#F00']);
   });
 
   it('gives a constraint text its arrow font, in the document`s colour (`LinkConstraint.java:98-99`)', () => {

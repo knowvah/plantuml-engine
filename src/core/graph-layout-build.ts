@@ -34,17 +34,11 @@ import { printedClusters } from './svek-dot-horizontal.js';
  *  by 72 on the way in round-trips: output points == original pixel value. */
 export const PX_PER_INCH = 72;
 
-// `addEdges`/`EdgeIndex`/`edgeKey`/`CARDINALITY_FONT_SIZE` moved to
+// `addEdges`/`EdgeIndex`/`edgeKey` moved to
 // ./graph-layout-build-edges.ts (G7 T14b, 500-line file-cap compliance --
 // pure move). Re-exported here so `graph-layout.ts`'s existing import path
 // keeps working unchanged.
-export {
-  addClustersAndEdges,
-  addEdges,
-  edgeKey,
-  CARDINALITY_FONT_SIZE,
-  type EdgeIndex,
-} from './graph-layout-build-edges.js';
+export { addClustersAndEdges, addEdges, edgeKey, type EdgeIndex } from './graph-layout-build-edges.js';
 
 export function applyGraphAttrs(b: GvGraphBuilder, input: DotInputGraph): void {
   // gip T1c: a Smetana-path graph's whole attribute set (`SmetanaForGit.java:152`).
@@ -388,7 +382,7 @@ export function addClusters(b: GvGraphBuilder, input: DotInputGraph): ClusterInd
     // ClusterDotString.java:151-170: the lane's rank groups open after `i`.
     if (c.swimlane === true) addSwimlaneRanks(innermost, c.id);
     // T1b: rank groups for a port cluster WITHOUT an anchor -- since
-    // cdd4-T6 only the kermor path (`buildDotClusters` leaves `portAnchorId`
+    // cdd4-T6 only the kermor path (core `Cluster` leaves `portAnchorId`
     // unset there; `ClusterDotStringKermor.printRanks` has no chain). The
     // `hasPort()` family now takes `buildHasPortClusterHandles` above.
     // `__portrank_N` must never be `cluster`-prefixed: dot-engine promotes

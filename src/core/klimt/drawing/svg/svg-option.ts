@@ -54,6 +54,11 @@ export interface SvgOption {
   readonly svgDimensionStyle: boolean;
   readonly minDim: Dimension2D;
   readonly backcolor: HColorOrPaint | undefined;
+  /**
+   * Port-only: the back colour of the document a fragment is spliced into (`document-shell-fragment.ts`). It resolves
+   * the fragment's background-relative colours as `backcolor` does, and that document draws it.
+   */
+  readonly outerBackcolor?: HColorOrPaint;
   /** `SvgOption.getColorMapper()` (net/atmp/SvgOption.java:62,219-221); unset = IDENTITY. */
   readonly colorMapper?: ColorMapper;
   readonly scale: number;

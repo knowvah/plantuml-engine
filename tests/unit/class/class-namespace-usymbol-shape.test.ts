@@ -35,7 +35,7 @@ import type { NamespaceGeo } from '../../../src/diagrams/class/layout.js';
 import { renderNamespaceUSymbol } from '../../../src/diagrams/class/class-namespace-usymbol-shape.js';
 import { getWTitle, getHTitle, getTitleBaselineOffset } from '../../../src/diagrams/class/class-namespace-shape.js';
 import { wrapCluster } from '../../../src/diagrams/class/renderer-group.js';
-import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { titleTableOf } from '../../helpers/class-solved.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { titleOf } from '../../helpers/class-group-looks.js';
 
@@ -46,6 +46,7 @@ const scaledDefaultTheme = scaleClassTheme(defaultTheme, 1);
 /** `dativu-93-pona469`'s first cluster, verbatim from the cached oracle. */
 function dativuGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
   return {
+    uid: 'ent0001',
     id: 'foo',
     x: 16,
     y: 6,
@@ -133,37 +134,26 @@ describe('wrapCluster — package [[url]] (dopuzi-50-muxo994, A2b E4)', () => {
   });
 });
 
-describe('namespaceTitleTableDimsFor — ClusterHeader per-USymbol supplement (A2b E3)', () => {
-  // `ClusterHeader.java:87-94` adds `uSymbol.suppWidthBecauseOfShape()` /
-  // `suppHeightBecauseOfShape()`. Verified against the cached oracle DOT
-  // `test-results/dot-cache/class/dativu-93-pona469/svek-1.dot`:
+describe('ClusterHeader title table — the USymbol supplement (A2b E3)', () => {
+  // `ClusterHeader.java:87-94` adds `uSymbol.suppWidthBecauseOfShape()` / `suppHeightBecauseOfShape()`. Verified
+  // against the cached oracle DOT `test-results/dot-cache/class/dativu-93-pona469/svek-1.dot`:
   //   cluster6  label=<TABLE ... WIDTH="79"  HEIGHT="14">   ("foo",  <<Node>>)
   //   cluster12 label=<TABLE ... WIDTH="87"  HEIGHT="14">   ("foo1", <<Node>>)
+  const titleOf = (opening: string): { readonly width: number; readonly height: number } =>
+    titleTableOf([`package ${opening} {`, 'class A', '}'], defaultTheme, measurer);
+
   it('adds USymbolNode’s width+60 / height+5 (dativu-93-pona469 svek-1.dot)', () => {
-    const plain = namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer);
-    const node = namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'node' }, defaultTheme, measurer);
-    expect(Math.floor(plain.width)).toBe(19);
-    expect(plain.height).toBe(9);
-    expect(Math.floor(node.width)).toBe(79);
-    expect(node.height).toBe(14);
-    expect(
-      Math.floor(namespaceTitleTableDimsFor({ display: 'foo1', usymbol: 'node' }, defaultTheme, measurer).width),
-    ).toBe(87);
+    expect(titleOf('foo')).toEqual({ width: 19, height: 9 });
+    expect(titleOf('foo <<Node>>')).toEqual({ width: 79, height: 14 });
+    expect(titleOf('foo1 <<Node>>')).toEqual({ width: 87, height: 14 });
   });
 
   it('adds USymbolDatabase’s height+15 with no width term (USymbolDatabase.java:172-175)', () => {
-    const db = namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'database' }, defaultTheme, measurer);
-    expect(Math.floor(db.width)).toBe(19);
-    expect(db.height).toBe(24);
+    expect(titleOf('foo <<Database>>')).toEqual({ width: 19, height: 24 });
   });
 
-  it('adds nothing for the base USymbol default or an unresolvable keyword', () => {
-    expect(namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'package' }, defaultTheme, measurer)).toEqual(
-      namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer),
-    );
-    expect(namespaceTitleTableDimsFor({ display: 'foo', usymbol: 'not-a-symbol' }, defaultTheme, measurer)).toEqual(
-      namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer),
-    );
+  it('adds nothing for the folder', () => {
+    expect(titleOf('foo <<Folder>>')).toEqual(titleOf('foo'));
   });
 });
 
@@ -193,6 +183,7 @@ describe('renderNamespaceUSymbol — <<Database>> per-symbol paint + multi-line 
 
   function daxenoGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
     return {
+      uid: 'ent0001',
       id: 'ent0002',
       x: 0,
       y: 0,

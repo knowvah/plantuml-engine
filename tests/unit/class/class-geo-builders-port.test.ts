@@ -14,12 +14,7 @@
  * (-17.005,+17.611).
  */
 import { describe, it, expect } from 'vitest';
-import {
-  portFrontierBox,
-  entityPortUpPosition,
-  entityPortSymbolInk,
-  clusterTitleAndAttributeWidth,
-} from '../../../src/diagrams/class/class-geo-builders-port.js';
+import { stampEntityPort } from '../../../src/diagrams/class/class-geo-builders-port.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/class-geo-types.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
@@ -35,85 +30,36 @@ function leaf(
   box: { x: number; y: number; width: number; height: number },
   usymbol: string,
 ): ClassifierGeo {
-  return { id, kind: 'descriptive', ...box, dividerYs: [], rows: [{ text: id, y: 0, indent: 0 }], usymbol };
+  return {
+    uid: 'ent0001',
+    id,
+    kind: 'descriptive',
+    ...box,
+    dividerYs: [],
+    rows: [{ text: id, y: 0, indent: 0 }],
+    usymbol,
+  };
 }
 
 const PORT = leaf('Pi', { x: 35, y: 16, width: 12, height: 12 }, 'portin');
-const C = leaf('C', { x: 92.925, y: 88, width: 50.15, height: 44 }, 'component');
-const CLUSTER = { x: 8, y: 8, width: 151, height: 140 };
+const PARENT = { x: 23, y: 22, width: 136, height: 126 };
 
-describe('portFrontierBox (Cluster#manageEntryExitPoint)', () => {
-  it('pulls the top border onto the port centre and pushes minX by DELTA', () => {
-    const box = portFrontierBox({
-      box: CLUSTER,
-      members: [PORT, C],
-      childBoxes: [],
-      rankdir: 'TB',
-      titleAndAttributeWidth: 17,
-    });
-    expect(box).toEqual({ x: 23, y: 22, width: 136, height: 126 });
-  });
+function stamped(port: ClassifierGeo, parent?: typeof PARENT): ClassifierGeo {
+  const copy = { ...port };
+  stampEntityPort(copy, parent, { theme: defaultTheme, measurer });
+  return copy;
+}
 
-  it('is skipped when no member is a port', () => {
-    expect(
-      portFrontierBox({ box: CLUSTER, members: [C], childBoxes: [], rankdir: 'TB', titleAndAttributeWidth: 17 }),
-    ).toBe(undefined);
-  });
-
-  it('merges child cluster rectangles into insides', () => {
-    const child = { x: 20, y: 60, width: 30, height: 70 };
-    const box = portFrontierBox({
-      box: CLUSTER,
-      members: [PORT, C],
-      childBoxes: [child],
-      rankdir: 'TB',
-      titleAndAttributeWidth: 0,
-    });
-    // child minX 20 < port centre 41: the port no longer touches minX, so minX
-    // falls back to the graphviz box (8); no push (|41-8| >= 18).
-    expect(box).toEqual({ x: 8, y: 22, width: 151, height: 126 });
-  });
-
-  it('widens to getTitleAndAttributeWidth() + 10 (ensureMinWidth)', () => {
-    const lone = portFrontierBox({
-      box: CLUSTER,
-      members: [PORT],
-      childBoxes: [],
-      rankdir: 'TB',
-      titleAndAttributeWidth: 50,
-    });
-    // core: 2x2 seed at (82.5,77) merged with (41,22) -> (41,22)-(84.5,79); minX
-    // pushed to 23 (width 61.5 >= 60, unchanged by ensureMinWidth).
-    expect(lone).toEqual({ x: 23, y: 22, width: 136, height: 126 });
-    const wide = portFrontierBox({
-      box: CLUSTER,
-      members: [PORT],
-      childBoxes: [],
-      rankdir: 'TB',
-      titleAndAttributeWidth: 200,
-    });
-    expect(wide?.width).toBe(210);
-    expect(wide?.x).toBe(8); // error = newMinX - initial.minX < 0 -> shifted right onto initial.minX
-  });
-});
-
-describe('entityPortUpPosition (EntityImagePort#upPosition)', () => {
+describe('stampEntityPort (EntityImagePort#upPosition)', () => {
   it('is up when the node minY is above the parent centre', () => {
-    expect(entityPortUpPosition(PORT, { x: 23, y: 22, width: 136, height: 126 })).toBe(true);
+    expect(stamped(PORT, PARENT).entityPortUp).toBe(true);
   });
   it('is down below the centre, and without a parent', () => {
-    expect(entityPortUpPosition({ ...PORT, y: 140 }, { x: 23, y: 22, width: 136, height: 126 })).toBe(false);
-    expect(entityPortUpPosition(PORT, undefined)).toBe(false);
+    expect(stamped({ ...PORT, y: 140 }, PARENT).entityPortUp).toBe(false);
+    expect(stamped(PORT).entityPortUp).toBe(false);
   });
-});
-
-describe('entityPortSymbolInk', () => {
   it('walks the desc text above the symbol and the RADIUS*2 rect', () => {
-    const ink = entityPortSymbolInk(
-      { ...PORT, rows: [{ text: 'Pi', y: 0, indent: 0 }], entityPortUp: true },
-      defaultTheme,
-      measurer,
-    );
+    const ink = stamped(PORT, PARENT).symbolInk!;
     // text "Pi" 12.5125 wide, 14 high: x = -(12.513-12)/2, y = -(12+14);
     // LimitFinder#drawText: baseline(-26+10.889) - 14 + 1.5; rect: (-1,-1)..(11,11)
     // (LimitFinder.java:184-188), whose -1 is left of the text's -0.2565.
@@ -121,15 +67,6 @@ describe('entityPortSymbolInk', () => {
     expect(ink.minY).toBeCloseTo(-27.611, 3);
     expect(ink.maxX).toBeCloseTo(12.25625, 5);
     expect(ink.maxY).toBe(11);
-  });
-});
-
-describe('clusterTitleAndAttributeWidth', () => {
-  it('is the (int) title width, 0 without a label', () => {
-    const ast = parseClass({ lines: BONACO, type: 'class' });
-    const ns = ast.namespaces[0]!;
-    expect(clusterTitleAndAttributeWidth(ns, ast, defaultTheme, measurer)).toBe(17);
-    expect(clusterTitleAndAttributeWidth({ ...ns, display: '' }, ast, defaultTheme, measurer)).toBe(0);
   });
 });
 

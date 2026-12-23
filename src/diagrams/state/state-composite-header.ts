@@ -41,8 +41,7 @@ export function measureLines(
   return { width, height };
 }
 
-/** Title dims for a composite's cluster label (svek's title TABLE — matches
- *  class-dot-graph.ts's namespace-title measurement precedent). `lineCount`
+/** Title dims for a composite's cluster label (svek's title TABLE). `lineCount`
  *  (G5 C3) gates `CLUSTER_TITLE_TABLE_HEIGHT`/`CLUSTER_HEADER_HEIGHT`
  *  eligibility (state-composite-cluster.ts) — jar-verified ONLY for a
  *  single-line title. */

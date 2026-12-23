@@ -4,6 +4,7 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { linkView, tickOfRecord } from '../../helpers/class-link-view.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -56,8 +57,8 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     // regardless of which side is the lollipop.
     expect(rel.from).toBe(foo.id);
     expect(rel.to).toBe(bar.id);
-    expect(rel.sourceDecor).toBe('none');
-    expect(rel.targetDecor).toBe('none');
+    expect(linkView(rel).sourceDecor).toBe('NONE');
+    expect(linkView(rel).targetDecor).toBe('NONE');
     expect(rel.length).toBe(1); // single dash, no prior horizontal lollipop
   });
 
@@ -147,8 +148,8 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       toto1 "1" ()-- "*" dummy
     `);
     const rel = ast.relationships[0]!;
-    expect(rel.fromMultiplicity).toBe('1');
-    expect(rel.toMultiplicity).toBe('*');
+    expect(linkView(rel).fromMultiplicity).toBe('1');
+    expect(linkView(rel).toMultiplicity).toBe('*');
   });
 
   it('a trailing ": label" becomes the relationship label', () => {
@@ -157,7 +158,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       toto1 ()-- dummy : implements
     `);
     const rel = ast.relationships[0]!;
-    expect(rel.label).toBe('implements');
+    expect(linkView(rel).label).toBe('implements');
   });
 
   it(
@@ -171,7 +172,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
   );
 
   it(
-    'DOT node shape matches the oracle: shape=circle (via KIND_SHAPE), not ' +
+    'DOT node shape matches the oracle: shape=circle, not ' +
       'the shape=plaintext used by the standalone `() name` declaration',
     () => {
       const ast = parse(`
@@ -180,7 +181,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     `);
       const toto1 = ast.classifiers.find((c) => c.kind === 'lollipop')!;
       expect(toto1.kind).toBe('lollipop');
-      // (KIND_SHAPE['lollipop'] === 'circle' is asserted directly against the
+      // (The circle shape is asserted directly against the
       // oracle in tests/oracle/class-dot-parity.test.ts's target fixtures.)
     },
   );
@@ -219,8 +220,8 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     `);
     const rel = ast.relationships[0]!;
     expect(rel.type).toBe('usage');
-    expect(rel.sourceDecor).toBe('none');
-    expect(rel.targetDecor).toBe('none');
+    expect(linkView(rel).sourceDecor).toBe('NONE');
+    expect(linkView(rel).targetDecor).toBe('NONE');
   });
 
   it('an undotted body produces a solid (association-typed) link', () => {
@@ -274,14 +275,13 @@ describe('interface lollipop shorthand: G2 N19 synthetic-id naming', () => {
       toto3 ()-- dummy
     `);
       const dummy = ast.classifiers.find((c) => c.kind === 'class')!;
-      expect(dummy.creationIndex).toBe(1);
+      expect(tickOfRecord(dummy)).toBe(1);
       const lollipops = ast.classifiers.filter((c) => c.kind === 'lollipop');
       expect(lollipops.map((c) => c.entity?.getName())).toEqual(['dummylol2', 'dummylol5', 'dummylol8']);
-      expect(lollipops.map((c) => c.creationIndex)).toEqual([3, 6, 9]);
-      for (const lol of lollipops) expect(lol.phantomSlot).toBe(true);
+      expect(lollipops.map((c) => tickOfRecord(c))).toEqual([3, 6, 9]);
 
       const rels = ast.relationships;
-      expect(rels.map((r) => r.creationIndex)).toEqual([4, 7, 10]);
+      expect(rels.map((r) => tickOfRecord(r))).toEqual([4, 7, 10]);
     },
   );
 
@@ -343,7 +343,7 @@ describe('lollipop entities and links through ClassDiagram (cmc T5)', () => {
       [undefined, 'uses', '*'],
       [undefined, 'plain', undefined],
     ]);
-    expect(ast.relationships.map((r) => r.label)).toEqual(['uses', 'uses', 'uses', 'plain']);
+    expect(ast.relationships.map((r) => linkView(r).label)).toEqual(['uses', 'uses', 'uses', 'plain']);
   });
 
   it('carries the weight onto the link', () => {

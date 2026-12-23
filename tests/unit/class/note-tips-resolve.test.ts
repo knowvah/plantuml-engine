@@ -2,7 +2,7 @@
  * `note-tips-resolve.ts` -- the draw-time port of `EntityImageTips#drawU`
  * (mission note-leaf-model T3/D3). The stacking/notch arithmetic itself is
  * pinned by `note-layout.test.ts`'s member-tip block through the real
- * `mapNoteGeos` -> `resolveTips` chain; this file covers the branches that
+ * `tipGeosAt` -> `resolveTips` chain; this file covers the branches that
  * block does not reach: the one-sided direction flip, an enhanced-body host,
  * a missing host, and NOTE leaves being ignored.
  */
@@ -11,12 +11,13 @@ import { readFileSync } from 'node:fs';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { resolveTips } from '../../../src/diagrams/class/note-tips-resolve.js';
-import type { NoteGeo, ClassifierAnchor } from '../../../src/diagrams/class/note-layout.js';
+import type { NoteGeo, ClassifierAnchor } from '../../../src/diagrams/class/note-layout-types.js';
 
 const METRICS = { baselineOffset: 10, rowHeight: 13 };
 
 function tip(id: string, member: string, position: 'left' | 'right', x: number, y = 0): NoteGeo {
   return {
+    uid: 'ent0001',
     id,
     kind: 'tips',
     x,
@@ -25,7 +26,6 @@ function tip(id: string, member: string, position: 'left' | 'right', x: number, 
     height: 40,
     lines: ['hi'],
     lineWidths: [10],
-    connector: [],
     target: 'A',
     tipRequest: { member, position, ...METRICS },
   };
@@ -44,6 +44,7 @@ const classicHost: ClassifierAnchor = {
 describe('resolveTips -- EntityImageTips#drawU at draw time', () => {
   it('ignores NOTE leaves entirely (returns no entry for them)', () => {
     const plain: NoteGeo = {
+      uid: 'ent0001',
       id: 'n',
       kind: 'note',
       x: 0,
@@ -52,7 +53,6 @@ describe('resolveTips -- EntityImageTips#drawU at draw time', () => {
       height: 1,
       lines: [],
       lineWidths: [],
-      connector: [],
       target: 'A',
     };
     expect(resolveTips([plain], [classicHost]).size).toBe(0);

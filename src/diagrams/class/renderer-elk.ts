@@ -9,7 +9,7 @@
  * (`MyElkDrawing.java:131-142`) and spliced into the klimt document at its
  * place in the draw order: clusters, then nodes, then edges (`:110-114`).
  * The splice bypasses `SvgGraphics#ensureVisible`, so the leaf's own extent
- * is added back from its box -- `SvgGraphics.java:1033-1034`'s
+ * is added back from its box -- `SvgGraphics.java:639`'s
  * `ensureVisible(x + width + 2 * deltaShadow, y + height + 2 * deltaShadow)`
  * for the `URectangle` that bounds every class leaf.
  */
@@ -17,8 +17,6 @@ import type { ClassGeometry, ClassifierGeo } from './class-geo-types.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
-import type { UGraphic } from '../../core/klimt/UGraphic.js';
-import type { XPoint2D } from '../../core/klimt/geom/XPoint2D.js';
 import { UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
 import { MyElkDrawing } from '../../core/elk/MyElkDrawing.js';
 import { mergeFragmentDefs, renderDrawableToFragment, type DrawableFragment } from '../../core/klimt/document-shell.js';
@@ -27,11 +25,10 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import { beginClassDocument, finishClassDocument } from './renderer-document.js';
 import { renderClassLeaf, type ClassLeafRenderContext, type ClassLeafSink } from './renderer-leaf.js';
-import { buildClassUidPlan } from './renderer-uid.js';
 import { shiftClassifierGeo } from './class-layout-shift.js';
-import { withClassElkLeafDrawer } from './class-elk-adapter.js';
+import type { ClassElkLeafDrawer } from './class-elk-adapter.js';
 
-/** `SvgGraphics#ensureVisible`'s truncating `(int) (v + 1)` (`SvgGraphics.java:129-133`). */
+/** `SvgGraphics#ensureVisible`'s truncating `(int) (v + 1)` (`SvgGraphics.java:135-142`). */
 function ensureVisibleExtent(v: number): number {
   return Math.floor(v + 1);
 }
@@ -44,7 +41,7 @@ interface ElkLeafPass {
   maxY: number;
 }
 
-/** A leaf's `URectangle` extent: `SvgGraphics.java:1033-1034`. */
+/** A leaf's `URectangle` extent: `SvgGraphics.java:639`. */
 function recordLeafExtent(pass: ElkLeafPass, leaf: ClassifierGeo): void {
   const shadow = 2 * (leaf.shadowing ?? 0);
   pass.maxX = Math.max(pass.maxX, ensureVisibleExtent(leaf.x + leaf.width + shadow));
@@ -56,28 +53,26 @@ function recordLeafExtent(pass: ElkLeafPass, leaf: ClassifierGeo): void {
  * (`MyElkDrawing.java:136-142`) for a class leaf: its string draw at
  * `corner` plus the graphic's own translate, appended where the graphic draws.
  */
-function svgLeafDrawer(pass: ElkLeafPass, leafGeos: ReadonlyMap<string, ClassifierGeo>) {
-  return (entityId: string, ug: UGraphic, corner: XPoint2D): void => {
+function svgLeafDrawer(pass: ElkLeafPass): ClassElkLeafDrawer {
+  return (geo, ug, corner) => {
     if (!(ug instanceof UGraphicSvg)) throw new Error('class ELK: the render adapter draws into a UGraphicSvg only');
-    const geo = leafGeos.get(entityId);
-    if (geo === undefined) throw new Error(`class ELK: unknown leaf ${entityId}`);
     const translate = ug.getTranslate();
     const leaf = shiftClassifierGeo(geo, corner.x + translate.getDx(), corner.y + translate.getDy());
-    const sink: ClassLeafSink = { children: [], noteConnectors: [], usymbolEntityFragments: pass.fragments };
+    const sink: ClassLeafSink = { children: [], fragments: pass.fragments };
     renderClassLeaf(leaf, pass.ctx, sink);
     ug.getSvgGraphics().getG().appendRaw(sink.children.join(''));
     recordLeafExtent(pass, leaf);
   };
 }
 
-/** The drawing translated by the style margin (`TextBlockExporter.java:173`); untouched when no style sets one. */
+/** The drawing translated by the style margin (`TextBlockExporter.java:284`); untouched when no style sets one. */
 function marginedDrawing(drawing: MyElkDrawing, margin: DocumentMargin | undefined): UDrawable {
   if (margin === undefined) return drawing;
   return { drawU: (ug) => drawing.drawU(ug.apply(new UTranslate(margin.left, margin.top))) };
 }
 
 /**
- * The drawing as a fragment: translated by the style margin (`TextBlockExporter.java:173`) and seeded with
+ * The drawing as a fragment: translated by the style margin (`TextBlockExporter.java:284`) and seeded with
  * `calculateFinalDimension` over the same margin as `ensureVisible`'s `minDim` (`:199-203`).
  */
 function drawElk(drawing: MyElkDrawing, geo: ClassGeometry, measurer: StringMeasurer): DrawableFragment {
@@ -100,17 +95,14 @@ export function renderClassElk(geo: ClassGeometry, rawTheme: Theme): RenderFragm
   const elk = geo.elk;
   if (elk === undefined) throw new Error('renderClassElk: the geometry has no ELK layout');
   const doc = beginClassDocument(geo, rawTheme);
-  const uidPlan = buildClassUidPlan(elk.uidPlanInput);
   const ctx: ClassLeafRenderContext = {
     theme: doc.theme,
-    uidPlan,
-    noteCtx: { uidPlan, tips: new Map() },
+    tips: new Map(),
     measurer: geo.measurer,
     sprites: geo.sprites,
-    edges: [],
   };
   const pass: ElkLeafPass = { ctx, fragments: [], maxX: 0, maxY: 0 };
-  const adapter = withClassElkLeafDrawer(elk.adapter, svgLeafDrawer(pass, elk.leafGeos));
+  const adapter = elk.adapter.drawnBy(svgLeafDrawer(pass));
   const measurer = geo.measurer;
   if (measurer === undefined) throw new Error('renderClassElk: the geometry carries no measurer');
   const drawn = drawElk(new MyElkDrawing(adapter, elk.result.minMax, elk.result), geo, measurer);

@@ -9,13 +9,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
-import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
 import { renderSync } from '../../../src/index.js';
+import { layoutAst as layoutClass, titleTableOf } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 /** `classAttributeIconSize` default 10: block `size + 1` wide, `+ 4` top margin. */
@@ -50,9 +49,9 @@ describe('package visibility modifier', () => {
 
   it('widens and heightens the DOT title table by the icon block', () => {
     const { graph } = layout(TOPAVE);
-    const plain = namespaceTitleTableDimsFor({ display: 'foo' }, defaultTheme, measurer);
-    const foo = graph.clusters?.find((c) => c.label === 'foo');
-    expect(foo?.labelWidth).toBeCloseTo(plain.width + ICON_W, 6);
+    const plain = titleTableOf(['package foo {', 'class A', '}'], defaultTheme, measurer);
+    const foo = graph.clusters?.find((c) => c.label === '[foo]');
+    expect(foo?.labelWidth).toBe(plain.width + ICON_W);
     // mergeLR: max(14, 15) - 5 = 10 (jar WIDTH="30" HEIGHT="10").
     expect(foo?.labelHeight).toBe(ICON_H - 5);
     expect(foo?.titleTableHeight).toBe(ICON_H - 5);

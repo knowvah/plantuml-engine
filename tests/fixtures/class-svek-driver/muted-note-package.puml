@@ -1,0 +1,6 @@
+@startuml
+note "hello" as N
+package N {
+class A
+}
+@enduml

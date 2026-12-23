@@ -109,7 +109,7 @@ describe('unwind2-S3: tab stops (AtomText.java:210-256)', () => {
 describe('unwind2-S3: tabs in link labels', () => {
   // The class link label is `Display.getWithNewlines` + `create0`
   // (`svek/SvekEdge.java:288-300`): AtomText runs, sized and drawn through
-  // the tab walk (`class-layout-edge-labels.ts`, `renderer-edge-label.ts`).
+  // the tab walk.
   it('class-link-tab: tabs advance to the next stop, conformant with the jar', () => {
     expectConformant('class-link-tab');
   });

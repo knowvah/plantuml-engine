@@ -296,9 +296,7 @@ export interface DotInputEdge {
     /**
      * G20b (`docs/graphviz-issues/16-edge-xlabel-position-not-in-getlayout
      * .md`, SI31 T1): `label` moved to `xlabel` under `linetype ortho`
-     * (`class-dot-edges.ts#moveLabelToXlabel`, and state's former
-     * `state-dot-graph.ts` copy, retired by #334 — both mirror `SvekEdge.java:433-437`'s
-     * `dotSplines == ORTHO` fork). Like `tailLabel`/`headLabel` above, this
+     * (core `SvekEdge`, `SvekEdge.java:456-465`'s `dotSplines == ORTHO` fork). Like `tailLabel`/`headLabel` above, this
      * text IS fed into the real @knowvah/dot-engine layout call
      * (`graph-layout-build-edges.ts#addEdges`) — no longer emitter-only —
      * so @knowvah/dot-engine's own external-label force-placement search
@@ -308,7 +306,7 @@ export interface DotInputEdge {
      * result onto the edge's `labelX`/`labelY` (not a new field — for an
      * ortho edge the xlabel IS the transition's label). `xlabelWidth`/
      * `xlabelHeight` play the SAME `labelBoxWidth`/`labelBoxHeight` role as
-     * `label`'s own FIXEDSIZE-table variant above: `moveLabelToXlabel`
+     * `label`'s own FIXEDSIZE-table variant above: it
      * always sets both alongside `xlabel`, so the box branch is the one
      * that fires in this port. Before dot-engine 1.6.0 these three fields
      * were declared here but dead on the layout path — `getLayout()`
@@ -320,18 +318,6 @@ export interface DotInputEdge {
     xlabel?: string;
     xlabelWidth?: number;
     xlabelHeight?: number;
-    /**
-     * G2/N14: per-edge override of `DotInputGraph.manualArrowheads` — this
-     * edge draws NO arrowhead at all (a class-diagram note connector,
-     * merged into the note's own Opale outline, `SvekEdge#drawU`'s `if
-     * (opale) return;`), so @knowvah/dot-engine must NOT reserve its default
-     * ~10-11px arrow-length clip gap when trimming the routed spline to the
-     * target node's boundary (`graph-layout.ts#addEdges`'s own doc comment
-     * — the SAME mechanism `manualArrowheads` already handles graph-wide,
-     * scoped here to a single edge so it doesn't touch the arrowhead-marker
-     * clip behavior every OTHER class-diagram edge already relies on).
-     */
-    noArrow?: boolean;
     /**
      * `sametail` — graphviz groups every edge sharing this value onto ONE
      * shared tail point instead of letting them fan out from the node
@@ -425,13 +411,6 @@ export interface DotInputGraph {
   /** Cluster structure for Svek-DOT emission. Layout ignores it (clusters are
    *  still resolved post-layout); only the emitter reads it. Emitter-only. */
   clusters?: DotInputCluster[];
-  /** cdd3-T14 (E1-1): `GraphvizImageBuilder#printGroups`'s sibling order
-   *  (`svek/GraphvizImageBuilder.java:408-420`), depth-first -- cluster ids
-   *  and the node ids of EMPTY packages it mutes to `LeafType.EMPTY_PACKAGE`
-   *  and prints in place (`:416-418`). Read only by `svek-dot-sequence.ts`
-   *  to give a muted package its ColorSequence value at its group slot.
-   *  Absent = no muted packages (every engine but class). Emitter-only. */
-  printGroupsOrder?: readonly string[];
   /** cdd3-T18: every `together { }` block (`abel/Together.java:39-51`), in
    *  opening order. `parentId` is the enclosing together when the block
    *  opened directly inside another one (`CucaDiagram#gotoTogether`,

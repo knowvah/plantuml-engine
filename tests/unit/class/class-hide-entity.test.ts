@@ -13,8 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { hiddenClassIds } from '../../../src/diagrams/class/class-visibility.js';
-import { drawnOf, type DrawnPortions } from '../../helpers/class-model.js';
+import { drawnOf, type DrawnPortions, hiddenClassIds } from '../../helpers/class-model.js';
 import { parseClass } from './parse-helper.js';
 
 const measurer = new DeterministicMeasurer();

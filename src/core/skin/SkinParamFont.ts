@@ -9,7 +9,8 @@
  */
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../url/Url.js';
 import { colorOrWhite, resolveColorToSvgHex } from '../klimt/color/HColorSet.js';
-import { FontStyle } from '../klimt/shape/UText.js';
+import { ARROW_LABEL_FONT_SIZE } from '../klimt/font/FontParam.js';
+import { FontStyle, type FontConfiguration } from '../klimt/shape/UText.js';
 import { GUILLEMET_DOUBLE_COMPARATOR } from '../stereo/StereotypeDecoration.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
 import { javaParseInt } from '../style/ValueImpl.js';
@@ -59,5 +60,28 @@ export function skinParamFont(
     ...(family === undefined ? {} : { family: eventuallyRemoveStartingAndEndingDoubleQuote(family) }),
     ...(color === undefined ? {} : { color }),
     ...(style === undefined ? {} : { styles: stylesOf(style) }),
+  };
+}
+
+/** `FontParam.ARROW`'s family and colour when no line names one. @see FontParam.java:46-47, 56, 155-157 */
+const ARROW_FAMILY = 'sans-serif';
+const ARROW_COLOR = '#000000';
+
+/**
+ * `FontConfiguration.create(skinParam, FontParam.ARROW, null)`: the arrow font of the `skinparam` lines alone, with no
+ * `<style>` rule.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/klimt/font/FontConfiguration.java:202-206
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:325-331, 1077-1081
+ */
+export function arrowFontConfiguration(skinParam: { getValue(key: string): string | null }): FontConfiguration {
+  const own = skinParamFont(skinParam, 'arrow', undefined);
+  const hyperlink = skinParam.getValue('hyperlinkcolor');
+  return {
+    family: own.family ?? ARROW_FAMILY,
+    size: own.size ?? ARROW_LABEL_FONT_SIZE,
+    color: skinParamColorHex(own.color ?? ARROW_COLOR),
+    styles: own.styles ?? new Set(),
+    ...(hyperlink === null ? {} : { hyperlinkColor: skinParamColorHex(hyperlink) }),
+    ...(skinParam.getValue('hyperlinkunderline')?.toLowerCase() === 'false' ? { hyperlinkUnderlineStroke: null } : {}),
   };
 }

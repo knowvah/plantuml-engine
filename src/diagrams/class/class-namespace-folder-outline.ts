@@ -3,9 +3,7 @@
  * (`USymbolFolder#drawFolder`'s two branches: the default rounded-arc
  * `UPath`, and the `skinparam style strictuml` sharp-corner `UPolygon`).
  * Split out of `class-namespace-shape.ts` purely to keep that file under
- * this project's 500-line file cap (T7b) -- mirrors the existing
- * `renderer-arrowhead.ts`/`renderer-group.ts`/`renderer-uid.ts`
- * split-out-of-`renderer.ts` precedent; no behavior change.
+ * this project's 500-line file cap (T7b); no behavior change.
  *
  * @see ~/git/plantuml/.../decoration/symbol/USymbolFolder.java#drawFolder
  */
@@ -21,8 +19,7 @@ import { classShadowFilterUrl } from './class-shadow.js';
  * {@link folderPathD}/{@link folderPolygonPoints}'s geometry inputs,
  * bundled to stay inside this project's 5-parameter budget once cdd-B8FU
  * added {@link FolderTabGeo.marginX3} -- the same `Ctx`-bundling precedent
- * `class-visibility-icon.ts#IconShapeCtx`/`renderer-arrowhead.ts
- * #MiddleDecorCtx` already establish. Field names mirror
+ * `class-visibility-icon.ts#IconShapeCtx` already establishes. Field names mirror
  * `USymbolFolder#asBig`'s own local variable names (`ox`/`oy`/`wtitle`/
  * `htitle`/`width`/`height`), porting discipline unaffected by the bundle.
  */

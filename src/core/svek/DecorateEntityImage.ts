@@ -126,7 +126,12 @@ export class DecorateEntityImage implements TextBlock {
     this.text2 = parts.text2;
   }
 
-  static addTop(group: UGroup, original: TextBlock, text: TextBlock, horizontal: HorizontalAlignment): TextBlock {
+  static addTop(
+    group: UGroup | null,
+    original: TextBlock,
+    text: TextBlock,
+    horizontal: HorizontalAlignment,
+  ): TextBlock {
     return new DecorateEntityImage({
       original,
       group1: group,
@@ -138,7 +143,12 @@ export class DecorateEntityImage implements TextBlock {
     });
   }
 
-  static addBottom(group: UGroup, original: TextBlock, text: TextBlock, horizontal: HorizontalAlignment): TextBlock {
+  static addBottom(
+    group: UGroup | null,
+    original: TextBlock,
+    text: TextBlock,
+    horizontal: HorizontalAlignment,
+  ): TextBlock {
     return new DecorateEntityImage({
       original,
       group1: null,
@@ -151,7 +161,7 @@ export class DecorateEntityImage implements TextBlock {
   }
 
   static add(
-    group: UGroup,
+    group: UGroup | null,
     original: TextBlock,
     text: TextBlock,
     horizontal: HorizontalAlignment,

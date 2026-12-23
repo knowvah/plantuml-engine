@@ -26,6 +26,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -57,9 +58,9 @@ describe('muteClassifierToGroup creationIndex reuse (G2 N8)', () => {
       const vcan = ast.classifiers.find((c) => c.id === 'VCAN_DRV')!;
       const pcanNs = ast.namespaces.find((n) => n.id === 'PCAN_DRV')!;
       const bus = ast.classifiers.find((c) => c.id === 'PCAN_DRV.Bus')!;
-      expect(vcan.creationIndex).toBe(1);
-      expect(pcanNs.creationIndex).toBe(2); // reused from the muted PCAN_DRV classifier
-      expect(bus.creationIndex).toBe(4);
+      expect(tickOfRecord(vcan)).toBe(1);
+      expect(tickOfRecord(pcanNs)).toBe(2); // reused from the muted PCAN_DRV classifier
+      expect(tickOfRecord(bus)).toBe(4);
       // The muted classifier itself no longer exists as a top-level classifier.
       expect(ast.classifiers.some((c) => c.id === 'PCAN_DRV')).toBe(false);
     },
@@ -78,9 +79,9 @@ describe('muteClassifierToGroup creationIndex reuse (G2 N8)', () => {
       const a = ast.classifiers.find((c) => c.id === 'A')!;
       const p = ast.namespaces.find((n) => n.id === 'P')!;
       const q = ast.classifiers.find((c) => c.id === 'P.Q')!;
-      expect(a.creationIndex).toBe(1);
-      expect(p.creationIndex).toBe(2);
-      expect(q.creationIndex).toBe(3);
+      expect(tickOfRecord(a)).toBe(1);
+      expect(tickOfRecord(p)).toBe(2);
+      expect(tickOfRecord(q)).toBe(3);
     },
   );
 
@@ -109,10 +110,10 @@ describe('muteClassifierToGroup creationIndex reuse (G2 N8)', () => {
       const y = ast.classifiers.find((c) => c.id === 'a.X.Y')!;
       const aNs = ast.namespaces.find((n) => n.id === 'a')!;
       const axNs = ast.namespaces.find((n) => n.id === 'a.X')!;
-      expect(aNs.creationIndex).toBe(2); // phantom group, numbered after its leaf
-      expect(axNs.creationIndex).toBe(1); // reused from the muted "a.X" classifier
-      expect(q.creationIndex).toBe(3);
-      expect(y.creationIndex).toBe(5);
+      expect(tickOfRecord(aNs)).toBe(2); // phantom group, numbered after its leaf
+      expect(tickOfRecord(axNs)).toBe(1); // reused from the muted "a.X" classifier
+      expect(tickOfRecord(q)).toBe(3);
+      expect(tickOfRecord(y)).toBe(5);
       // The muted "a.X" classifier no longer exists as a top-level classifier
       // (only the namespace remains).
       expect(ast.classifiers.some((c) => c.id === 'a.X')).toBe(false);

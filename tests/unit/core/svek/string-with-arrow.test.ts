@@ -31,6 +31,10 @@ describe('StringWithArrow (StringWithArrow.java:56-91)', () => {
     ['"uses >"', 'uses', LinkArrow.DIRECT_NORMAL],
     ['<uses', '<uses', LinkArrow.NONE_OR_SEVERAL],
     ['> a\\n< b', '> a\\n< b', LinkArrow.NONE_OR_SEVERAL],
+    // `trin` keeps the wide spaces and strips the control characters and the no-break space.
+    ['> \u3000x', '\u3000x', LinkArrow.DIRECT_NORMAL],
+    ['x\u2003 <', 'x\u2003', LinkArrow.BACKWARD],
+    ['< \u00a0\tx\u00a0', 'x', LinkArrow.BACKWARD],
   ])('splits %j into %j and its arrow', (complete, label, arrow) => {
     const tmp = new StringWithArrow(complete);
     expect(tmp.getLabel()).toBe(label);

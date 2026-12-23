@@ -56,8 +56,7 @@ export interface LineStyle {
   fillOpacity?: number;
   markerEnd?: string;
   markerStart?: string;
-  /** `<path id="...">` -- jar's `Link#idCommentForSvg()` value
-   *  (`class/renderer.ts#linkIdForSvg`). */
+  /** `<path id="...">` -- jar's `Link#idCommentForSvg()` value. */
   id?: string;
   /** `<path codeLine="...">` -- jar's `Link#getCodeLine()` (0-indexed
    *  source line), emitted verbatim as a string attribute, matching

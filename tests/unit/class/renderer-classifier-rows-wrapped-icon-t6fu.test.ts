@@ -35,7 +35,7 @@ import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js'
 const theme = scaleClassTheme(defaultTheme, 1);
 
 function geoWithRow(row: ClassifierGeo['rows'][number]): ClassifierGeo {
-  return { id: 'A', kind: 'class', x: 10, y: 20, width: 200, height: 80, dividerYs: [], rows: [row] };
+  return { uid: 'ent0001', id: 'A', kind: 'class', x: 10, y: 20, width: 200, height: 80, dividerYs: [], rows: [row] };
 }
 
 const BASE_ROW: ClassifierGeo['rows'][number] = {

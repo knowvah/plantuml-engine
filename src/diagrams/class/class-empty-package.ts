@@ -1,6 +1,6 @@
 /**
  * class-empty-package.ts — `EntityImageEmptyPackage`: a collapsed-empty
- * `package`/`namespace` leaf (G2 N33, `class-magma.ts#isCollapsedGroup`).
+ * `package`/`namespace` leaf (G2 N33, `Classifier.collapsedGroup`).
  *
  * Split out of `class-namespace-shape.ts` (cdd3-T21, 500-line cap), which
  * re-exports every symbol below so no import path changed.

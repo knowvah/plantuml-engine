@@ -10,7 +10,6 @@
  */
 import type { DiagramPlugin } from '../dispatcher.js';
 import { currentStyleBuilderOf } from '../document-back-color.js';
-import { builderAtPosition, lastDeclarationPosition } from '../activity-box-builder-at.js';
 import type { PositionedStyleSource } from '../activity-box-builder-at.js';
 import { StyleParsingException } from '../style/parser/StyleParsingException.js';
 import type { StyleBuilder } from '../style/StyleBuilder.js';
@@ -50,19 +49,6 @@ function styleBuilderThunk(
   };
 }
 
-/** See `LayoutServices.styleBuilderAt`. */
-function styleBuilderAtThunk(
-  source: PositionedStyleSource | undefined,
-  styleBuilder: ((generation?: number, positional?: boolean) => StyleBuilder | undefined) | undefined,
-): ((position: number) => StyleBuilder | undefined) | undefined {
-  if (source === undefined || styleBuilder === undefined) return undefined;
-  const lastDeclaration = lastDeclarationPosition(source);
-  return (position) => {
-    if (lastDeclaration === undefined || lastDeclaration < position) return undefined;
-    return builderAtPosition(source, position) ?? undefined;
-  };
-}
-
 function tryBuild(source: PositionedStyleSource): StyleBuilder | undefined {
   try {
     return currentStyleBuilderOf(source);
@@ -84,8 +70,7 @@ export function layoutServicesSync(
   styleSource?: PositionedStyleSource,
 ): LayoutServices {
   if (options?.elk === undefined && requiresElk(plugin, ast)) throw new Error(ELK_RENDER_SYNC_UNSUPPORTED);
-  const styleBuilder = styleBuilderThunk(styleSource);
-  return { elk: options?.elk, styleBuilder, styleBuilderAt: styleBuilderAtThunk(styleSource, styleBuilder) };
+  return { elk: options?.elk, styleBuilder: styleBuilderThunk(styleSource) };
 }
 
 /** `render()`'s services: the caller's backend, else elk-engine loaded only for a diagram that requires ELK. */
@@ -96,8 +81,6 @@ export async function layoutServices(
   styleSource?: PositionedStyleSource,
 ): Promise<LayoutServices> {
   const styleBuilder = styleBuilderThunk(styleSource);
-  const styleBuilderAt = styleBuilderAtThunk(styleSource, styleBuilder);
-  if (options?.elk !== undefined || !requiresElk(plugin, ast))
-    return { elk: options?.elk, styleBuilder, styleBuilderAt };
-  return { elk: await loadElk(), styleBuilder, styleBuilderAt };
+  if (options?.elk !== undefined || !requiresElk(plugin, ast)) return { elk: options?.elk, styleBuilder };
+  return { elk: await loadElk(), styleBuilder };
 }

@@ -1,86 +1,71 @@
 /**
- * Round-trip coverage for `withOptionalFields` (class-relationship-parser.ts)
- * — code review 2026-09-21: the function used to build its result via
- * `{ ...base } as unknown as Record<string, unknown>` / `rel as unknown as
- * Relationship`, a double `as unknown as` that defeated field-name checking
- * entirely. It was rewritten to a single, narrower cast (`Pick<Relationship,
- * 'from' | 'to' | 'type'> & Record<string, unknown>` -> `Relationship`), but
- * that rewrite is still a cast, not a fully type-checked assembly. These
- * tests assert every `OptionalRelFields` key actually lands on the returned
- * `Relationship` with the value it was given, across three relationship
- * lines chosen so each of the interface's 24 keys is set by at least one of
- * them (see `class-relationship-parser.ts`'s `OptionalRelFields` interface
- * for the full key list).
+ * Each optional part of a relationship line, on the record `parseRelationshipWithArrow` returns (ports, qualifiers,
+ * length, weight, `swapDirection`) and on the core link `CommandLinkClass#executeArg` builds from it.
  */
 import { describe, it, expect } from 'vitest';
+import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 
-describe('withOptionalFields round-trip (via parseRelationshipLine)', () => {
-  it('carries multiplicities, roles, ports, qualifiers, label, weight, ids, and #color/thickness overrides', () => {
-    const r = parseRelationshipLine(
-      '@2.5 A [Q1] "1"/roleA <-[#blue,thickness=3]- "0..*"/roleB [Q2] B::member <<tag>> : mylabel',
-    )!;
-    expect(r.fromMultiplicity).toBe('0..*');
-    expect(r.toMultiplicity).toBe('1');
-    expect(r.fromRole).toBe('roleB');
-    expect(r.toRole).toBe('roleA');
-    expect(r.fromPort).toBe('member');
-    expect(r.fromQualifier).toBe('Q2');
-    expect(r.toQualifier).toBe('Q1');
-    expect(r.label).toBe('mylabel');
-    expect(r.length).toBe(2);
-    expect(r.weight).toBe(2.5);
-    expect(r.thicknessOverride).toBe(3);
-    expect(r.colorOverride).toBe('blue');
-    expect(r.swapDirection).toBe(true);
-    expect(r.dotEdgeReversed).toBe(true);
+const color = (name: string): unknown => HColorSet.instance().getColor(name);
+
+describe('a relationship line with every optional part', () => {
+  const LINE =
+    '@2.5 A [Q1] "1"/roleA <-[#blue,thickness=3]- "0..*"/roleB [Q2] B::member [[http://x]] <<tag>> : mylabel';
+
+  it('the record holds the ports, qualifiers, length, weight and swap', () => {
+    expect(parseRelationshipLine('@2.5 A [Q1] <-- [Q2] B::member : mylabel')).toEqual({
+      from: 'B',
+      to: 'A',
+      type: 'association',
+      length: 2,
+      weight: 2.5,
+      swapDirection: true,
+      fromPort: 'member',
+      fromQualifier: 'Q2',
+      toQualifier: 'Q1',
+    });
   });
 
-  it('carries toPort, single, norank, and parentIsLinkEntity1 on an extension arrow', () => {
-    const r = parseRelationshipLine('A::a1 <|-[norank,single]- B::b1')!;
-    expect(r.fromPort).toBe('b1');
-    expect(r.toPort).toBe('a1');
-    expect(r.single).toBe(true);
-    expect(r.norank).toBe(true);
-    expect(r.parentIsLinkEntity1).toBe(true);
+  it('a line with none of them leaves the record bare', () => {
+    expect(parseRelationshipLine('A --> B')).toEqual({ from: 'A', to: 'B', type: 'association', length: 2 });
   });
 
-  it('carries lineStyleOverride, and an explicit dotEdgeReversed: false survives', () => {
-    const r = parseRelationshipLine('A -[dashed]-> B')!;
-    expect(r.lineStyleOverride).toBe('dashed');
-    expect(r.dotEdgeReversed).toBe(false);
-    expect(r.swapDirection).toBeUndefined();
+  it('the core link holds the quantifiers, roles, kals, label, weight and style in written order', () => {
+    const { link } = parsedLink(LINE);
+    expect([link.getQuantifier1(), link.getQuantifier2()]).toEqual(['1', '0..*']);
+    expect([link.getRole1(), link.getRole2()]).toEqual(['roleA', 'roleB']);
+    expect([link.getLinkArg().getKal1(), link.getLinkArg().getKal2()]).toEqual(['Q1', 'Q2']);
+    expect([link.getPortName1(), link.getPortName2()]).toEqual([undefined, 'member']);
+    expect([...link.getLabel()].map(String)).toEqual(['mylabel']);
+    expect([link.getLength(), link.getWeight()]).toEqual([2, 2.5]);
+    expect(link.getType().getStyle().toString()).toBe('NORMAL(3.0)');
+    expect(link.getSpecificColor()).toEqual(color('blue'));
+    expect(link.getUrl()?.getUrl()).toBe('http://x');
+    expect(link.getStereotype()?.getLabels({ start: '', end: '' })).toEqual(['tag']);
+  });
+
+  it('norank and single set the constraint and the dedup flag', () => {
+    const { rel, link } = parsedLink('A::a1 <|-[norank,single]- B::b1');
+    expect([rel.fromPort, rel.toPort]).toEqual(['b1', 'a1']);
+    expect([link.isSingle(), link.isConstraint()]).toEqual([true, false]);
+    expect([link.getEntity1().getName(), link.getEntity2().getName()]).toEqual(['A', 'B']);
   });
 });
 
-/**
- * S-4 (cdd2-T7, begico-70-guva302/xoxuni-96-fere626): `CommandLinkClass
- * .java:368`'s `link.setColors(color().getColor(arg, ...))` -- the trailing
- * `#color[;text:color2]` spec after the second endpoint (REL_RE's own
- * REL_COLOR group, matched but discarded -- `class-relationship-parser.ts`'s
- * own doc comment on that group) is now captured independently via
- * `REL_COLOR_CAPTURE_RE` and resolved onto `Relationship.colorOverride`
- * (the SAME field the `-[#color]->` bracket form already populates).
- */
-describe('S-4 (cdd2-T7) — trailing #color spec sets colorOverride', () => {
-  it('a bare trailing #color (begico) sets colorOverride to the LINE color', () => {
-    const r = parseRelationshipLine('research .. correlations #Green : "label"')!;
-    expect(r.colorOverride).toBe('#Green');
+/** `CommandLinkClass.java:376-377`: `setColors` for the trailing `#color` spec, then `applyStyle` for the bracket. */
+describe('S-4 (cdd2-T7) — a trailing #color spec colours the link', () => {
+  it.each([
+    ['research .. correlations #Green : "label"', 'Green', 'label'],
+    ['cl1 --> cl2 #red;text:blue : foo3', 'red', 'foo3'],
+    ['A -[#blue]-> B #red', 'blue', undefined],
+  ] as const)('%s', (line, name, label) => {
+    const { link, view } = parsedLink(line);
+    expect(link.getSpecificColor()).toEqual(color(name));
+    expect(view.label).toBe(label);
   });
 
-  it('a compound #color;text:color2 spec (xoxuni) sets colorOverride to the LINE half only', () => {
-    const r = parseRelationshipLine('cl1 --> cl2 #red;text:blue : foo3')!;
-    expect(r.colorOverride).toBe('#red');
-    expect(r.label).toBe('foo3');
-  });
-
-  it('the bracket form wins over a trailing spec when (implausibly) both are present', () => {
-    const r = parseRelationshipLine('A -[#blue]-> B #red')!;
-    expect(r.colorOverride).toBe('blue');
-  });
-
-  it('a line with no trailing color spec leaves colorOverride unset', () => {
-    const r = parseRelationshipLine('A --> B')!;
-    expect(r.colorOverride).toBeUndefined();
+  it('a line with no colour has none', () => {
+    expect(parsedLink('A --> B').link.getSpecificColor()).toBeUndefined();
   });
 });

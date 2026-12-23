@@ -393,7 +393,7 @@ function hasShadow(nodes: readonly StateNodeGeo[]): boolean {
 }
 
 /**
- * The canvas `SvgGraphics#svgPolygon` makes visible past each shadowed choice (`SvgGraphics.java:129-133,710-712`):
+ * The canvas `SvgGraphics#svgPolygon` makes visible past each shadowed choice (`SvgGraphics.java:135-142,710-712`):
  * twice its shadow beyond its points. `LimitFinder` gives a polygon no shadow, so the ink walk does not count it.
  */
 function choiceCanvas(nodes: readonly StateNodeGeo[]): { width: number; height: number } {

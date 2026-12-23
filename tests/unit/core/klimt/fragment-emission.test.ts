@@ -275,3 +275,35 @@ describe('mergeFragmentDefs', () => {
     expect(mergeFragmentDefs([])).toBeUndefined();
   });
 });
+
+describe('renderDrawableToFragment backcolor', () => {
+  const automaticRect: UDrawable = {
+    drawU(ug: UGraphic): void {
+      ug.apply(new Fore('none')).apply(new Back('automatic')).draw(URectangle.build(10, 10));
+    },
+  };
+  const fillOn = (backcolor?: string): string | undefined => {
+    const opts = {
+      uid: 'u',
+      width: 10,
+      height: 10,
+      measurer: stubMeasurer,
+      ...(backcolor === undefined ? {} : { backcolor }),
+    };
+    return /<rect [^>]*fill="([^"]*)"/.exec(renderDrawableToFragment(automaticRect, opts).body)?.[1];
+  };
+
+  it('is what a background-relative colour drawn over nothing is resolved against, and is not drawn itself', () => {
+    expect(fillOn('#000000')).toBe('#FFF');
+    expect(fillOn('#FFFFFF')).toBe('#000');
+    const { body } = renderDrawableToFragment(automaticRect, {
+      uid: 'u',
+      width: 10,
+      height: 10,
+      measurer: stubMeasurer,
+      backcolor: '#000000',
+    });
+    expect(body.match(/<rect /g)).toHaveLength(1);
+    expect(body).not.toContain('background');
+  });
+});

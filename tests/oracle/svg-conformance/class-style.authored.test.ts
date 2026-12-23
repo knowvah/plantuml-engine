@@ -274,8 +274,10 @@ interface OpenRow {
 
 /** Row -> the counts it may not exceed, and the issue that holds it. */
 const OPEN: Readonly<Record<string, OpenRow>> = {
+  // 2026-12-22 csd T13: 442 -> 443. Core sizes the link label with `skinparam padding 2` as the jar does, the leaves are
+  // still 4 px short (#399), and one path coordinate that matched by chance is now off by those 4.
   m255_adaml_example: {
-    maxDiffs: 442,
+    maxDiffs: 443,
     maxComments: 0,
     reason: '#217 (`skinparam packageStyle frame`) and #399 (`skinparam padding`)',
   },

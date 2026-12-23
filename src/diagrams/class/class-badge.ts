@@ -197,10 +197,7 @@ export function badgeFill(kind: ClassifierKind): string {
  * (`EntityImageClassHeader.java:180-182`: `stereotype.getHtmlColor() ==
  * null ? spotBackColor : stereotype.getHtmlColor()`) -- the custom color
  * wins over the kind default when present, resolved through the SAME
- * `HColorSet` table every other fill/stroke in this renderer uses (unlike
- * description's own `colorOverride`, an I2-ledgered unresolved-named-color
- * gap -- see `Relationship.colorOverride`'s doc comment, ast.ts, for the
- * precedent this mirrors).
+ * `HColorSet` table every other fill/stroke in this renderer uses.
  */
 export function resolveBadgeFill(
   kind: ClassifierKind,

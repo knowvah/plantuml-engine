@@ -19,7 +19,7 @@ import {
   namespaceTitleHeight,
   namespaceTitleLineBaselines,
 } from '../../../src/diagrams/class/class-namespace-title-runs.js';
-import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { titleTableOf } from '../../helpers/class-solved.js';
 import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { computeTitleTableHeight } from '../../../src/core/cluster-title-table.js';
 import { createSpriteRegistry, addSprite } from '../../../src/core/sprite-commands.js';
@@ -112,6 +112,7 @@ describe('renderNamespaceTitleRuns', () => {
 function jabamaGeo(): NamespaceGeo {
   const label = IMG_LABEL;
   return {
+    uid: 'ent0001',
     id: 'net.f-oo',
     x: 6,
     y: 6,
@@ -149,16 +150,16 @@ describe('renderNamespaceFolder — cdd-T26 multi-run title wiring (jabama-09-ka
   });
 });
 
-describe('namespaceTitleTableDimsFor — cdd-T26 DOT-graph sizing', () => {
+describe('ClusterHeader title table — cdd-T26 DOT-graph sizing', () => {
   it('sizes a markup-free title exactly as one raw measure() call (cidepu-54-bemo048)', () => {
-    const dims = namespaceTitleTableDimsFor({ display: 'pack' }, defaultTheme, measurer);
-    expect(dims.width).toBeCloseTo(29.575, 2);
+    const dims = titleTableOf(['package pack {', 'class A', '}'], defaultTheme, measurer);
+    expect(dims.width).toBe(29);
     expect(dims.height).toBe(9);
   });
 
   it('sums the bold-name run and the monospace fallback run, not one raw bold measure', () => {
-    const dims = namespaceTitleTableDimsFor({ display: IMG_LABEL }, defaultTheme, measurer);
-    expect(dims.width).toBeCloseTo(130.725 + 3.85 + 104.213, 2); // jabama-09 svek-1.dot WIDTH="238"
+    const dims = titleTableOf([`package "${IMG_LABEL}" as P {`, 'class A', '}'], defaultTheme, measurer);
+    expect(dims.width).toBe(Math.floor(130.725 + 3.85 + 104.213)); // jabama-09 svek-1.dot WIDTH="238"
   });
 });
 
@@ -215,6 +216,7 @@ describe('computeTitleTableHeight — cdd-T26 array (per-line font size) form', 
 describe('renderNamespaceRect/renderEmptyPackageIcon — cdd-T26 multi-line wiring', () => {
   function daxenoRectGeo(): NamespaceGeo {
     return {
+      uid: 'ent0001',
       id: 'p',
       x: 6,
       y: 6,

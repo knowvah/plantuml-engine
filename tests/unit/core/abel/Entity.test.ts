@@ -14,6 +14,7 @@ import { USymbols } from '../../../../src/core/decoration/symbol/USymbols.js';
 import { Neighborhood } from '../../../../src/core/dot/Neighborhood.js';
 import { Margins } from '../../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { Url } from '../../../../src/core/url/Url.js';
+import { kalOn } from '../../../helpers/kal.js';
 import { makeWorld, makeLeaf, makeGroup, MockBodier } from './helpers.js';
 
 /** Behavior tests from abel/Entity.java (fields/uids/mutes/accessors half). */
@@ -260,9 +261,9 @@ describe('Entity (base half)', () => {
   it('kals are grouped by direction, in insertion order', () => {
     const world = makeWorld();
     const leaf = makeLeaf(world, 'A');
-    const k1 = { getPosition: () => 'LEFT' as const };
-    const k2 = { getPosition: () => 'LEFT' as const };
-    const k3 = { getPosition: () => 'UP' as const };
+    const k1 = kalOn('LEFT');
+    const k2 = kalOn('LEFT');
+    const k3 = kalOn('UP');
     leaf.addKal(k1);
     leaf.addKal(k2);
     leaf.addKal(k3);

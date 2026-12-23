@@ -34,6 +34,7 @@ import type { ClusterLayout } from './cluster-layout.js';
 import type { Margins } from './image/EntityImageDescriptionSupport.js';
 import type { Ports } from './Ports.js';
 import { ShapeType } from './ShapeType.js';
+import { LineOfSegments } from './LineOfSegments.js';
 import { UnportedError } from './UnportedError.js';
 
 /** `IEntityImage`, as far as a svek node reads it. @see IEntityImage.java:46-60 */
@@ -404,17 +405,16 @@ export class SvekNode {
   }
 }
 
-/**
- * `LineOfSegments` over the boxes, then `kal.moveX`. Core `Kal` is a stub (`abel/Kal.ts`) and no core path files
- * one (`Entity#addKal` has no core caller; class keeps its own copy in `class-kal-overlap.ts`, sdc D7), so a box
- * here is unported.
- * @see SvekNode.java:443-455
- */
+/** Spreads the boxes of one side until none overlaps, about their mean. @see SvekNode.java:457-468 */
 function fixHoverlap(list: readonly Kal[]): void {
-  if (list.length > 0) throw new UnportedError('Kal#moveX and LineOfSegments', 'SvekNode.java:443-455');
+  const los = new LineOfSegments();
+  for (const kal of list) los.addSegment(kal.getX1(), kal.getX2());
+
+  const res = los.solveOverlaps();
+  list.forEach((kal, i) => kal.moveX(res[i]! - kal.getX1()));
 }
 
-/** `kal.drawU(ug)` for each box; see {@link fixHoverlap}. @see SvekNode.java:457-460 */
-function drawList(_ug: UGraphic, list: readonly Kal[]): void {
-  if (list.length > 0) throw new UnportedError('Kal#drawU', 'SvekNode.java:457-460');
+/** @see SvekNode.java:470-473 */
+function drawList(ug: UGraphic, list: readonly Kal[]): void {
+  for (const kal of list) kal.drawU(ug);
 }

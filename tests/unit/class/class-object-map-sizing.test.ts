@@ -17,19 +17,17 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
-import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
+import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import type { Classifier } from '../../../src/diagrams/class/ast.js';
 import { MAP_POINT_SENTINEL } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
-import type { DotInputGraph } from '../../../src/core/graph-layout.js';
-import { withClassModel } from '../../helpers/class-model.js';
+import { asParsed, classGraphOf, layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
 
 const measurer = new DeterministicMeasurer();
 const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
 
-function makeAST(classifiers: Classifier[], relationships: ClassDiagramAST['relationships'] = []): ClassDiagramAST {
+function makeAST(classifiers: Classifier[], relationships: WrittenAST['relationships'] = []): WrittenAST {
   return { classifiers, relationships, namespaces: [], notes: [] };
 }
 
@@ -314,6 +312,7 @@ describe('measureMapClassifier — 3-row map, no stereotype (bepafe-03-teda035)'
 describe('measureMapClassifier — linked (Point) row + 2 plain rows (diveje-52-xefe514)', () => {
   it("centers the Point row's key within the FULL box width (not colA), and draws no value", () => {
     const ast = makeAST([
+      objectClassifier('London', 'London'),
       {
         id: 'CapitalCity',
         display: 'CapitalCity',
@@ -328,7 +327,7 @@ describe('measureMapClassifier — linked (Point) row + 2 plain rows (diveje-52-
       },
     ]);
     const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
+    const c = classifierLeaves(geo.leaves)[1]!;
     expect(c.width).toBeCloseTo(151.425, 3);
     const [ukKey, ukValue] = c.rows.slice(1);
     // (boxWidth(151.425) - rawWidth(19.5125)) / 2 = 65.95625 -- jar x=72.9563
@@ -498,25 +497,15 @@ describe('map DOT emission', () => {
           from: 'CapitalCity',
           to: 'London',
           type: 'association',
-          sourceDecor: 'none',
-          targetDecor: 'open',
           fromPort: 'UK',
           length: 1,
         },
       ],
     );
 
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, theme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
+    const captured = classGraphOf(ast, theme, measurer);
 
-    const mapNode = captured!.nodes.find((n) => n.id === 'CapitalCity');
+    const mapNode = captured.nodes.find((n) => n.id === 'CapitalCity');
     expect(mapNode?.shape).toBe('plaintext');
     expect(mapNode?.isPort).toBeUndefined();
   });
@@ -532,7 +521,7 @@ describe('measureObjectClassifier — skinparam tabSize field-text expansion (nu
   // matching `parseObjectField`'s own `rawDisplay` capture verbatim -- NOT
   // a real tab byte. `formatObjectMemberText` unescapes it before layout
   // (jar's `Display.getWithNewlines`'s own `c2 == 't'` branch).
-  function tabAst(): ClassDiagramAST {
+  function tabAst(): WrittenAST {
     return makeAST([
       objectClassifier('foo', 'foo', {
         members: [
@@ -687,7 +676,7 @@ describe('measureObjectClassifier — skinparam style strictuml underline (jotag
 describe('measureObjectClassifier -- hidden STEREOTYPE portion (kocupi-02-ripa662)', () => {
   it('draws NO stereo row and collapses the title to the name-only height', () => {
     const ast = makeAST([objectClassifier('foo', 'foo', { stereotype: 'Foo' })]);
-    const geo = layoutClass(withClassModel(ast, ['hide object stereotypes']), theme, measurer);
+    const geo = layoutClass(asParsed(ast, ['hide object stereotypes']), theme, measurer);
     const c = classifierLeaves(geo.leaves)[0]!;
     // header(name only, no stereo) + empty-fields placeholder -- no
     // divider between them since showFields defaults true with zero
@@ -776,7 +765,7 @@ describe('measureMapClassifier — creole cells + empty-value rows (fusopu-05-lo
    *  else: 71.425 - 7 = 64.425. */
   const INTERFACE_COL_A = 64.425;
 
-  function interfaceAst(): ClassDiagramAST {
+  function interfaceAst(): WrittenAST {
     return makeAST([
       {
         id: 'Interface',
@@ -822,6 +811,7 @@ describe('measureMapClassifier — creole cells + empty-value rows (fusopu-05-lo
     const point = classifierLeaves(
       layoutClass(
         makeAST([
+          objectClassifier('London', 'London'),
           {
             id: 'M',
             display: 'M',
@@ -834,7 +824,7 @@ describe('measureMapClassifier — creole cells + empty-value rows (fusopu-05-lo
         theme,
         measurer,
       ).leaves,
-    )[0]!;
+    )[1]!;
     const pointValue = point.rows.slice(1)[1]!;
     expect(pointValue.text).toBe('');
     expect(pointValue.atoms).toBeUndefined();

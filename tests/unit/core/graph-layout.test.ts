@@ -141,7 +141,7 @@ describe('layoutGraph — edge labels', () => {
   });
 
   // SI31 T1 (docs/graphviz-issues/16): an `xlabel`-carrying edge (what
-  // `linetype ortho`'s `moveLabelToXlabel` sends instead of `label`) must
+  // `linetype ortho` sends instead of `label`) must
   // ALSO get a real placed position back — before dot-engine 1.6.0, `getLayout`
   // published no `xlabel` field at all, so `attachInlineTransitionLabel`'s
   // `edgeResult?.labelX !== undefined` gate silently failed for every ortho
@@ -359,9 +359,7 @@ describe('layoutGraph — cluster title-table label (G5 C3, mechanism 16 shape h
 // T7 (`plans/namespace-cluster-box/`, docs/graphviz-issues/14's RESOLVED
 // note): `@knowvah/dot-engine@1.5.0` publishes `ClusterGeometry.label` --
 // the title-table reservation's PLACED position, previously invisible to
-// this seam. Additive: no consumer reads it yet (`class-geo-builders.ts
-// #namespaceGeoFromBox`'s own doc comment records why that specific
-// consumer deliberately does NOT read it -- a measured 333-shape
+// this seam. Additive: no consumer reads it yet (class deliberately does NOT read it -- a measured 333-shape
 // regression traced to `USymbolFolder#asBig` drawing a class/object
 // package title at a fixed local offset, independent of this value). This
 // block asserts only the SEAM's own contract: the field is copied and

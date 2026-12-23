@@ -176,7 +176,7 @@ export function renderDescription(
 
   // `TextBlockExporter#exportTo`: `ug.apply(new UTranslate(margin.getLeft(), margin.getTop()))`.
   const translated = ug.apply(new UTranslate(margin.left, margin.top));
-  // `if (isHandwritten) ug = new UGraphicHandwritten(ug)` (`TextBlockExporter.java:173-175`); the ink walk above is not.
+  // `if (isHandwritten) ug = new UGraphicHandwritten(ug)` (`TextBlockExporter.java:284-286`); the ink walk above is not.
   body.draw(theme.handwritten === true ? new UGraphicHandwritten(translated) : translated);
 
   return ug.getSvgString();

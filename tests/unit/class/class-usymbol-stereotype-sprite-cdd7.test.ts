@@ -69,7 +69,7 @@ describe('class USymbol leaf stereotype sprite (EntityImageDescription.java:192-
   });
 
   // b2 residual round (journal row 29): a SINGLE-classifier diagram takes
-  // `class-geo-builders.ts#buildDegenerateClassifierLeaf`, which copied only
+  // the degenerate path, which copied only
   // `stereotypeLabels` and so lost the sprite (dezobu stayed 1/9 after the
   // chain landed). It now spreads `stereotypeLabelFields` like the general
   // path. Values: oracle probe of this exact source.

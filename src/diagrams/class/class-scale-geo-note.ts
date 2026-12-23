@@ -10,7 +10,7 @@
  * "every numeric field, multiplied by k" mechanical rule the rest of this
  * file family follows, not independently jar-verified.
  */
-import type { NoteGeo } from './note-layout.js';
+import type { NoteGeo } from './note-layout-types.js';
 import type { NoteDividerDraw, NoteTableDraw, NoteTableCell } from './note-layout-measure-rows.js';
 import { scaleAtom, scaleDashArrayString } from './class-scale-geo-row.js';
 
@@ -50,7 +50,6 @@ export function scaleNoteGeo(note: NoteGeo, k: number): NoteGeo {
     width: note.width * k,
     height: note.height * k,
     lineWidths: note.lineWidths.map((w) => w * k),
-    connector: note.connector.map((p) => ({ x: p.x * k, y: p.y * k })),
     ...(note.lineAtoms !== undefined
       ? { lineAtoms: note.lineAtoms.map((line) => line.map((a) => scaleAtom(a, k))) }
       : {}),

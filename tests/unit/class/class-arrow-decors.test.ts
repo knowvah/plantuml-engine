@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { parseArrowDecors } from '../../../src/diagrams/class/class-arrow-decor-map.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 import { renderSync } from '../../../src/index.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -57,19 +57,14 @@ describe('LinkDecor.EXTENDS second decor "^" — zuramo-86-liku129', () => {
 
   // T5/M6: `LinkDecor.java:71` -- `EXTENDS(decors1("<|","^"),
   // decors2("|>","^"),...)` -- `^` resolves to EXTENDS via EITHER lookup, so
-  // it renders as the SAME `'triangle'` decor `<|`/`|>` already use, never a
-  // distinct `'arrowTriangle'` (that name belongs to the unrelated
-  // `ARROW_TRIANGLE` enum member, glyphs `<<`/`>>` -- not reachable by this
-  // port's arrow grammar, see class-arrow-decor-map.ts). `.agent-notes/
-  // cdd-T5.md` records the end-binding derivation from `SvekEdge.java:
-  // 677-709` (`extremity1`/near-source reads `LinkType#getDecor2()`,
-  // extremity2/near-target reads `getDecor1()`).
-  it('binds redefines to the source end and triangle (not arrowTriangle) to the target end', () => {
-    const rel = parseRelationshipLine('foo <||--^ bar');
-    expect(rel?.from).toBe('foo');
-    expect(rel?.to).toBe('bar');
-    expect(rel?.sourceDecor).toBe('redefines');
-    expect(rel?.targetDecor).toBe('triangle');
+  // it draws the same triangle `<|`/`|>` do, never the unrelated
+  // `ARROW_TRIANGLE` (`<<`/`>>`). The near-source extremity reads
+  // `LinkType#getDecor2()`, the near-target one `getDecor1()`
+  // (`SvekEdge.java:677-709`).
+  it('binds REDEFINES to the source end and EXTENDS (not ARROW_TRIANGLE) to the target end', () => {
+    const { rel, view } = parsedLink('foo <||--^ bar');
+    expect([rel.from, rel.to]).toEqual(['foo', 'bar']);
+    expect([view.sourceDecor, view.targetDecor]).toEqual(['REDEFINES', 'EXTENDS']);
   });
 });
 
@@ -86,11 +81,9 @@ describe('LinkDecor.REDEFINES ("<||"/"||>") — zuramo-86-liku129, nixema-71-tuk
   });
 
   it('T5/M6: "||>" carries the redefines decor at the target end', () => {
-    const rel = parseRelationshipLine('A --||>C');
-    expect(rel?.from).toBe('A');
-    expect(rel?.to).toBe('C');
-    expect(rel?.sourceDecor).toBe('none');
-    expect(rel?.targetDecor).toBe('redefines');
+    const { rel, view } = parsedLink('A --||>C');
+    expect([rel.from, rel.to]).toEqual(['A', 'C']);
+    expect([view.sourceDecor, view.targetDecor]).toEqual(['NONE', 'REDEFINES']);
   });
 });
 
@@ -111,11 +104,9 @@ describe('LinkDecor.DEFINEDBY ("<|:"/":|>") — nixema-71-tuke505', () => {
   // swaps from/to (parent written first) exactly like plain `<|--`; the
   // definedBy decor rides the target (parent) end, `'none'` at source.
   it('T5/M6: "<|:" swaps from/to and carries definedBy at the target (parent) end', () => {
-    const rel = parseRelationshipLine('A <|:-- B');
-    expect(rel?.from).toBe('B');
-    expect(rel?.to).toBe('A');
-    expect(rel?.sourceDecor).toBe('none');
-    expect(rel?.targetDecor).toBe('definedBy');
+    const { rel, view } = parsedLink('A <|:-- B');
+    expect([rel.from, rel.to]).toEqual(['B', 'A']);
+    expect([view.sourceDecor, view.targetDecor]).toEqual(['NONE', 'DEFINEDBY']);
   });
 });
 
@@ -149,15 +140,9 @@ describe('CommandLinkClass INSIDE middle-circle marker ("0)"/"(0"/"0"/"(0)") —
   // T5/M6: `"0)"` is `LinkMiddleDecor.CIRCLE_CIRCLED1`
   // (`withMiddleCircleCircled1()`, CommandLinkClass.java:499-500) -- NOT
   // `LinkDecor.CIRCLE_CONNECT` (a different Java enum, a HEAD decor, glyph
-  // "0)"/"(0" used only when NO body char separates it from an entity --
-  // unreachable via this port's arrow grammar today, see
-  // class-arrow-decor-map.ts's own doc comment). The task brief's own
-  // acceptance text names this `'circleConnect'`; that is the wrong Java
-  // member for THIS glyph position and is corrected here to the value
-  // `LinkDecor.java`/`LinkType.java:143-149` actually specify.
-  it('T5/M6: "-0)-" resolves to middleDecor "circleCircled1", not "circleConnect"', () => {
-    const rel = parseRelationshipLine('foo1 -0)- foo2');
-    expect(rel?.middleDecor).toBe('circleCircled1');
+  // "0)"/"(0" used only when NO body char separates it from an entity).
+  it('T5/M6: "-0)-" is the middle decor CIRCLE_CIRCLED1, not the head decor CIRCLE_CONNECT', () => {
+    expect(parsedLink('foo1 -0)- foo2').view.middleDecor).toBe('CIRCLE_CIRCLED1');
   });
 
   // The sibling three INSIDE forms (CommandLinkClass.java:498-507) -- same
@@ -166,101 +151,71 @@ describe('CommandLinkClass INSIDE middle-circle marker ("0)"/"(0"/"0"/"(0)") —
   // these three, verified by grep over test-results/dot-cache/class and
   // oracle/goldens/svg-class).
   it.each([
-    ['foo1 -0- foo2', 'circle'],
-    ['foo1 -(0- foo2', 'circleCircled2'],
-    ['foo1 -(0)- foo2', 'circleCircled'],
-  ] as const)('T5/M6: %s -> middleDecor %s', (line, expected) => {
-    const rel = parseRelationshipLine(line);
-    expect(rel?.middleDecor).toBe(expected);
-  });
-
-  it('T5/M6: an ordinary arrow with no INSIDE token carries no middleDecor', () => {
-    const rel = parseRelationshipLine('foo1 --> foo2');
-    expect(rel?.middleDecor).toBeUndefined();
+    ['foo1 -0- foo2', 'CIRCLE'],
+    ['foo1 -(0- foo2', 'CIRCLE_CIRCLED2'],
+    ['foo1 -(0)- foo2', 'CIRCLE_CIRCLED'],
+    ['foo1 --> foo2', 'NONE'],
+  ] as const)('T5/M6: %s -> middle decor %s', (line, expected) => {
+    expect(parsedLink(line).view.middleDecor).toBe(expected);
   });
 });
 
 describe('T5/M4: dashed BODY independent of the decor that wins resolveType', () => {
-  it('A ..> B (plain dependency) is unaffected: dashedBody true, type dependency', () => {
-    const rel = parseRelationshipLine('A ..> B');
-    expect(rel?.type).toBe('dependency');
-    expect(rel?.dashedBody).toBe(true);
-  });
-
   // CommandLinkClass.java:495-497: `goDashed()` applies whenever
-  // ARROW_BODY1/ARROW_BODY2 contains "." REGARDLESS of decor -- composition
-  // still resolves its TYPE from the `*` decor (resolveType's significance
-  // order), but the body's own dottedness is an independent field.
-  it('A *..> B (composition, dashed body): type composition, dashedBody true', () => {
-    const rel = parseRelationshipLine('A *..> B');
-    expect(rel?.type).toBe('composition');
-    expect(rel?.dashedBody).toBe(true);
-  });
-
-  it('A *--> B (composition, solid body): dashedBody false', () => {
-    const rel = parseRelationshipLine('A *--> B');
-    expect(rel?.type).toBe('composition');
-    expect(rel?.dashedBody).toBe(false);
+  // ARROW_BODY1/ARROW_BODY2 contains "." REGARDLESS of decor.
+  it.each([
+    ['A ..> B', 'dependency', 'DASHED(null)'],
+    ['A *..> B', 'composition', 'DASHED(null)'],
+    ['A *--> B', 'composition', 'NORMAL(null)'],
+  ] as const)('%s: type %s, style %s', (line, type, style) => {
+    const { rel, link } = parsedLink(line);
+    expect(rel.type).toBe(type);
+    expect(link.getType().getStyle().toString()).toBe(style);
   });
 });
 
-describe('T5/M12: -[hidden]- carried as its own field — guxode-39-dobi371', () => {
-  it('A -[hidden]- B sets hidden true', () => {
-    const rel = parseRelationshipLine('A -[hidden]- B');
-    expect(rel?.hidden).toBe(true);
-  });
-
-  it('an ordinary association has no hidden field', () => {
-    const rel = parseRelationshipLine('A -- B');
-    expect(rel?.hidden).toBeUndefined();
-  });
-
-  // `plain`/`node` remain no-ops (NON_COLOR_KEYWORDS) -- only `hidden`
-  // gained its own field.
-  it('A -[plain]- B is still parsed with no hidden field', () => {
-    const rel = parseRelationshipLine('A -[plain]- B');
-    expect(rel).not.toBeNull();
-    expect(rel?.hidden).toBeUndefined();
+describe('T5/M12: -[hidden]- hides the link — guxode-39-dobi371', () => {
+  it.each([
+    ['A -[hidden]- B', true],
+    ['A -- B', false],
+    ['A -[plain]- B', false],
+  ] as const)('%s: isHidden() %s', (line, hidden) => {
+    expect(parsedLink(line).link.isHidden()).toBe(hidden);
   });
 });
 
 describe('T5/M3: [[url]] on a relationship — fitini-85-kupo803', () => {
-  it('a1 --> a2 [[http://x]] : foo captures the url (UrlInfo.url, not .href)', () => {
-    const rel = parseRelationshipLine('a1 --> a2 [[http://x]] : foo');
-    expect(rel?.url).toEqual({ url: 'http://x', tooltip: 'http://x', label: 'http://x' });
-    expect(rel?.label).toBe('foo');
+  const urlOf = (line: string): readonly (string | undefined)[] => {
+    const url = parsedLink(line).link.getUrl();
+    return [url?.getUrl(), url?.getTooltip(), url?.getLabel()];
+  };
+
+  it('a1 --> a2 [[http://x]] : foo sets the url and keeps the label', () => {
+    expect(urlOf('a1 --> a2 [[http://x]] : foo')).toEqual(['http://x', 'http://x', 'http://x']);
+    expect(parsedLink('a1 --> a2 [[http://x]] : foo').view.label).toBe('foo');
   });
 
-  it('a relationship with no [[url]] carries no url field', () => {
-    const rel = parseRelationshipLine('a1 --> a2 : foo');
-    expect(rel?.url).toBeUndefined();
+  it('a relationship with no [[url]] has none', () => {
+    expect(parsedLink('a1 --> a2 : foo').link.getUrl()).toBeUndefined();
   });
 
   it('carries a labelled url ([[url label]])', () => {
-    const rel = parseRelationshipLine('a1 --> a2 [[http://x my label]]');
-    expect(rel?.url).toEqual({ url: 'http://x', tooltip: 'http://x', label: 'my label' });
+    expect(urlOf('a1 --> a2 [[http://x my label]]')).toEqual(['http://x', 'http://x', 'my label']);
   });
 });
 
 describe('inline `#color;attr` block after the arrow (ColorParser PART2) — nuvake-96-gofe203, xoxuni-96-fere626', () => {
   it('keeps the relationship label when a color block sits before the colon', () => {
-    const rel = parseRelationshipLine('Dummy --> Foo2 #blue;text:red : Another link');
-    expect(rel).not.toBeNull();
-    expect(rel?.label).toBe('Another link');
-    expect(rel?.from).toBe('Dummy');
-    expect(rel?.to).toBe('Foo2');
+    const { rel, view } = parsedLink('Dummy --> Foo2 #blue;text:red : Another link');
+    expect([rel.from, rel.to, view.label]).toEqual(['Dummy', 'Foo2', 'Another link']);
   });
 
   it('does not swallow the label separator for a simple `#color;attr:value` block', () => {
-    const rel = parseRelationshipLine('cl1 --> cl2 #red;text:blue : foo3');
-    expect(rel).not.toBeNull();
-    expect(rel?.label).toBe('foo3');
+    expect(parsedLink('cl1 --> cl2 #red;text:blue : foo3').view.label).toBe('foo3');
   });
 
   it('still parses when no color block is present (regression)', () => {
-    const rel = parseRelationshipLine('Dummy --> Foo : A link');
-    expect(rel).not.toBeNull();
-    expect(rel?.label).toBe('A link');
+    expect(parsedLink('Dummy --> Foo : A link').view.label).toBe('A link');
   });
 });
 
@@ -287,8 +242,9 @@ describe('regressions on already-working arrow forms', () => {
 
 describe('LinkDecor.CIRCLE ("0") — zefefo-37-xigo245', () => {
   // LinkDecor.java:90: CIRCLE(decors1("0"), decors2("0"), 0, false, 0.5)
-  it.each(['0--0', '0-[dashed]--0'])('maps both `0` heads of %s to circle', (arrow) => {
-    expect(parseArrowDecors(arrow, false)).toEqual({ sourceDecor: 'circle', targetDecor: 'circle' });
+  it.each(['0--0', '0-[dashed]--0'])('maps both `0` heads of %s to CIRCLE', (arrow) => {
+    const { view } = parsedLink(`A ${arrow} B`);
+    expect([view.sourceDecor, view.targetDecor]).toEqual(['CIRCLE', 'CIRCLE']);
   });
 
   it('draws two circle extremities and no data-link-type (LinkType.java:301-307 returns null)', () => {
@@ -328,9 +284,10 @@ describe('LinkDecor.ARROW_TRIANGLE ("<<"/">>") — xuloxo-85-vibu502, gikaju-64-
     expect(rel?.length).toBe(2);
   });
 
-  it('resolves both heads to the arrowTriangle decor, independent of side', () => {
-    expect(parseArrowDecors('-->>', false)).toEqual({ sourceDecor: 'none', targetDecor: 'arrowTriangle' });
-    expect(parseArrowDecors('<<--', false)).toEqual({ sourceDecor: 'arrowTriangle', targetDecor: 'none' });
+  it('resolves both heads to ARROW_TRIANGLE, at the end each is written beside', () => {
+    const [right, left] = [parsedLink('A -->> B').link.getType(), parsedLink('A <<-- B').link.getType()];
+    expect([right.getDecor2(), right.getDecor1()]).toEqual(['NONE', 'ARROW_TRIANGLE']);
+    expect([left.getDecor2(), left.getDecor1()]).toEqual(['ARROW_TRIANGLE', 'NONE']);
   });
 
   it('auto-creates both endpoints via full parseClass (routes CLASS, not DESCRIPTION)', () => {

@@ -4,27 +4,21 @@
  * GraphvizImageBuilder.buildImage:211-223 (dotData.isDegeneratedWithFewEntities,
  * dot/DotData.java:69-71) skips graphviz entirely for a diagram with zero
  * groups, zero links, and 0 or 1 leaf entities. This mirrors core
- * `GraphvizImageBuilder.ts#degenerated` in `layoutClass` (see `degenerateSingleClassifier` in ../../../src/diagrams/
- * class/layout.ts).
+ * `GraphvizImageBuilder.ts#degenerated` in `layoutClass` (`class-geo-builders-degenerate.ts`).
  */
 import { describe, it, expect } from 'vitest';
-import { layoutClass, classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
-import type {
-  ClassDiagramAST,
-  Classifier,
-  Namespace,
-  Relationship,
-  ClassNote,
-} from '../../../src/diagrams/class/ast.js';
+import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
+import type { Classifier, Namespace, Relationship, ClassNote } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { renderFixture } from '../../helpers/render.js';
+import { layoutAst as layoutClass, solvedLinks, type WrittenAST } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
-function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
+function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   return {
     classifiers: [],
     relationships: [],
@@ -39,7 +33,7 @@ function makeClassifier(id: string, overrides?: Partial<Classifier>): Classifier
 }
 
 /** Run layoutClass while counting how many DOT graphs the layout engine sees. */
-function layoutAndCount(ast: ClassDiagramAST): { geo: ReturnType<typeof layoutClass>; captured: number } {
+function layoutAndCount(ast: WrittenAST): { geo: ReturnType<typeof layoutClass>; captured: number } {
   let captured = 0;
   const graphs: DotInputGraph[] = [];
   setLayoutInputObserver(({ graph: g }) => {
@@ -69,7 +63,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     expect(classifierLeaves(geo.leaves)[0]?.y).toBe(7);
     expect(geo.totalWidth).toBeGreaterThan(0);
     expect(geo.totalHeight).toBeGreaterThan(0);
-    expect(geo.edges).toHaveLength(0);
+    expect(solvedLinks(geo)).toHaveLength(0);
     expect(geo.namespaces).toHaveLength(0);
     expect(noteLeaves(geo.leaves)).toHaveLength(0);
   });
@@ -82,7 +76,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
     expect(classifierLeaves(geo.leaves)).toHaveLength(2);
-    expect(geo.edges).toHaveLength(1);
+    expect(solvedLinks(geo)).toHaveLength(1);
   });
 
   it('one classifier + a note attached to it -- NOT degenerate (notes count as leafs upstream)', () => {
@@ -124,7 +118,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     // and GeneralImageBuilder.java:118-119 routes the single NOTE leaf
     // through EntityImageNote, wrapped in the SAME EntityImageDegenerated
     // (delta=7) translate as a single classifier -- see
-    // `degenerateNoteGeo` (class-geo-builders-degenerate-note.ts).
+    // `class-geo-builders-degenerate.ts`.
     const note: ClassNote = { id: 'N1', text: 'alone' };
     const ast = makeAST({ notes: [note] });
     const { geo, captured } = layoutAndCount(ast);
@@ -132,7 +126,6 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     expect(noteLeaves(geo.leaves)).toHaveLength(1);
     expect(noteLeaves(geo.leaves)[0]?.x).toBe(7);
     expect(noteLeaves(geo.leaves)[0]?.y).toBe(7);
-    expect(noteLeaves(geo.leaves)[0]?.connector).toEqual([]);
     expect(geo.totalWidth).toBeGreaterThan(0);
     expect(geo.totalHeight).toBeGreaterThan(0);
   });

@@ -32,8 +32,7 @@ function styleAttr(stroke: string, strokeWidth: number, suffix = ''): string {
 }
 
 /** Shared shape-draw inputs -- bundled to stay inside this project's
- *  per-function param-count cap (mirrors `renderer-arrowhead.ts
- *  #ExtremityDrawCtx`'s identical rationale, cdd-T29 round 2). */
+ *  per-function param-count cap. */
 export interface IconShapeCtx {
   readonly fill: string;
   readonly stroke: string;

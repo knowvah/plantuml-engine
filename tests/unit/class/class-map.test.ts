@@ -16,6 +16,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
+import { linkView } from '../../helpers/class-link-view.js';
+import { LinkDecor } from '../../../src/core/decoration/LinkDecor.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
@@ -99,10 +101,13 @@ describe('map body — "key *-> dest" linked row', () => {
       from: 'm',
       to: 'POL',
       type: 'association',
-      sourceDecor: 'none',
-      targetDecor: 'open',
       fromPort: 'Warsaw',
       length: 1,
+    });
+    // `new LinkType(LinkDecor.ARROW, LinkDecor.NONE)` (CommandCreateMap.java:191).
+    expect(linkView(ast.relationships[0]!)).toMatchObject({
+      sourceDecor: LinkDecor.NONE,
+      targetDecor: LinkDecor.ARROW,
     });
   });
 

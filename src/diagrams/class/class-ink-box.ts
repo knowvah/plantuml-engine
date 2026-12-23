@@ -4,16 +4,12 @@
  * cap). Shared margin/ink constants are exported here (single owner).
  */
 
-import type { ClassifierGeo, EdgeGeo, NamespaceGeo } from './layout.js';
-import type { NoteGeo } from './note-layout.js';
+import type { ClassifierGeo, NamespaceGeo } from './class-geo-types.js';
+import type { NoteGeo } from './note-layout-types.js';
 import { addNoteInk } from './class-ink-note.js';
 import { addNamespaceInk, addEmptyPackageInk } from './class-ink-namespace.js';
-import { edgeExtremityInk } from './renderer-arrowhead-ink.js';
-import { drawnEdgePoints } from './class-ink-dot-path.js';
 import { ROW_TEXT_LEFT_MARGIN } from './class-member-rows.js';
 import { VISIBILITY_ICON_SIZE } from './class-visibility-icon.js';
-import { CARDINALITY_FONT_SIZE } from './class-layout-edge-labels.js';
-import { addEdgeLabelMarginInk, addMultiLineLabelMarginInk } from './class-ink-edge-label-margin.js';
 import type { InkBox } from './class-ink-shapes.js';
 import {
   newInkBox,
@@ -23,32 +19,11 @@ import {
   addRectInkEmptyShownBody,
   addEllipseInk,
   addDiamondInk,
-  addPlainInk,
   addClassicRectInk,
   addJsonBodyInk,
 } from './class-ink-shapes.js';
-import { protectedInnerBox } from './class-dot-graph.js';
+import { protectedInnerBox } from './class-protected-box.js';
 export type { InkBox } from './class-ink-shapes.js';
-
-// `CucaDiagram#getDefaultMargins()` — single owner at
-// `core/atmp/CucaDiagram.ts`; the class, description and state engines all
-// inherit this one method. Re-exported under the pre-existing names so this
-// module's consumers are unaffected.
-export {
-  CUCA_DOCUMENT_MARGIN_TOP as DOCUMENT_MARGIN_TOP,
-  CUCA_DOCUMENT_MARGIN_RIGHT as DOCUMENT_MARGIN_RIGHT,
-  CUCA_DOCUMENT_MARGIN_BOTTOM as DOCUMENT_MARGIN_BOTTOM,
-  CUCA_DOCUMENT_MARGIN_LEFT as DOCUMENT_MARGIN_LEFT,
-} from '../../core/atmp/CucaDiagram.js';
-
-// `INK_DELTA`/`JAR_INK_MARGIN` now have a single owner, `core/svek/
-// SvekResult.ts` — they are that method's constants, shared by every svek
-// engine, and were previously declared four times across three engines.
-// Re-exported here so this module's existing consumers are unaffected.
-// The klimt-free-module convention below still holds for
-// `HACK_X_FOR_POLYGON`, which `LimitFinder.ts` keeps private; it never
-// applied to these two.
-export { INK_DELTA, JAR_INK_MARGIN } from '../../core/svek/SvekResult.js';
 
 /** A leaf's {@link ClassifierGeo.symbolInk}, the ink of what `LimitFinder` walked at layout. */
 function addSymbolInk(box: InkBox, c: ClassifierGeo): void {
@@ -203,7 +178,8 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
   // `c.y`/`c.width`/`c.height` are (`ClassifierGeo.protectedBorder`'s own
   // doc comment). Every ink rule below reads `c`, never `outerC`
   // directly, so one substitution here covers all of them.
-  const c: ClassifierGeo = outerC.protectedBorder !== undefined ? { ...outerC, ...protectedInnerBox(outerC) } : outerC;
+  const border = outerC.protectedBorder;
+  const c: ClassifierGeo = border !== undefined ? { ...outerC, ...protectedInnerBox(outerC, border) } : outerC;
   if (c.folderTab !== undefined) {
     addEmptyPackageInk(box, c, c.folderTab);
     return;
@@ -218,213 +194,49 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
   // classifier's own box, contributing its OWN min/max corner
   // independently. Jar-verified `caboco-62-jula911`: the tag's 3px
   // top/right overhang is exactly what shifts the whole diagram's ink
-  // origin (`computeClassInkShift`) and widens the canvas
-  // (`computeClassDocumentDims`) by 3px each.
+  // origin (`SvekResult#moveDelta`) and widens the canvas
+  // (`applyClassDocumentMargin`) by 3px each.
   if (c.genericTag !== undefined) {
     const tag = c.genericTag;
     addClassicRectInk(box, c.x + tag.rectX, c.y + tag.rectY, tag.rectWidth, tag.rectHeight);
     // Its text is a `UText` of its own: past 15 pt it reaches above the box (`LimitFinder.java:215-223`).
     for (const line of tag.lines) {
-      addEdgeTextInk(box, { x: c.x + line.x, y: c.y + line.y, width: line.width }, tag.fontSize);
+      addTextInk(box, { x: c.x + line.x, y: c.y + line.y, width: line.width }, tag.fontSize);
     }
   }
 }
 
 /**
- * `LimitFinder#drawText` (`klimt/drawing/LimitFinder.java:217-225`) records a
- * `UText` from the BASELINE it is drawn at: `[y - (height - 1.5), y + 1.5]`
- * horizontally spanning `[x, x + width]`. A text block's own box instead spans
- * `[y - ascent, y - ascent + height]`, so the two disagree at both edges.
- *
- * G9/T16: every edge label used to contribute its ANCHOR POINT only — one
- * `addPoint` at the `<text>`'s own `(x, y)` — an explicit simplification this
- * module's header called "usually dominated by the classifier boxes' own ink
- * reach". `style-stereotype-on-arrow-3` and `zebufu-01-pevo013` are the case
- * where it is not: their label baseline sits at 17.111, so jar's ink reaches
- * `17.111 - 11.5 = 5.611`, which is 0.389 ABOVE the topmost classifier's own
- * `y - 1` at 6. Jar's whole drawing therefore sat 0.389px lower than ours,
- * uniformly, on an otherwise byte-identical 143x55 canvas.
- *
- * `renderer-edge.ts` draws `label`/`labelLines` (the main arrow label, its
- * OWN font -- `arrowLabelTextAttrs`) and `tailLabel`/`headLabel` (the
- * cardinality quantifiers, `renderer-edge-extras.ts
- * #renderEdgeCardinalityLabels`) through the SAME `text(...)` shape, so
- * `LimitFinder` sees one identical rule for each -- but the two families'
- * `height` is the link's own label or cardinality font size (`EdgeGeo.looks`).
+ * `LimitFinder#drawText` records a `UText` from the baseline it is drawn at: `[y - (height - 1.5), y + 1.5]`, over
+ * `[x, x + width]`. A text block's own box spans `[y - ascent, y - ascent + height]` instead.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/LimitFinder.java:215-223
  */
 const TEXT_INK_BASELINE_DROP = 1.5;
 
-function addEdgeTextInk(
-  box: InkBox,
-  label: { x: number; y: number; width: number },
-  fontSize: number = CARDINALITY_FONT_SIZE,
-): void {
+function addTextInk(box: InkBox, label: { x: number; y: number; width: number }, fontSize: number): void {
   addPoint(box, label.x, label.y - fontSize + TEXT_INK_BASELINE_DROP);
   addPoint(box, label.x + label.width, label.y + TEXT_INK_BASELINE_DROP);
 }
 
-/**
- * a5731db447f: a role standing in for the quantifier (no `roleLines` on its
- * end) is the label graphviz itself reserved, as ONE merged block whose
- * left edge is the icon block's -- `getXY`'s table is what bounds the canvas
- * on that side (`tailonly`: jar text at x=18, icon block at 6), where the
- * drawn rect is `2` inside it. The block's left edge joins the ink at the
- * text's own top, so only the x extent changes.
- */
-function addStandInRoleIconInk(box: InkBox, e: EdgeGeo, cardinalityFontSize: number): void {
-  for (let i = 0; i < 2; i++) {
-    const icon = e.roleIcons?.[i];
-    const first = e.quantifierLines?.[i]?.[0];
-    if (icon === undefined || first === undefined || (e.roleLines?.[i] ?? []).length > 0) continue;
-    addPoint(box, icon.x, first.y - cardinalityFontSize + TEXT_INK_BASELINE_DROP);
-  }
-}
-
-/**
- * cdd2-T13 (Q-9): the ADDITIVE role label's own `UText` ink. Upstream draws
- * it through `SvekEdge#drawRoleLabel` (`svek/SvekEdge.java:1029-1063`,
- * `role.drawU(ug.apply(new UTranslate(x + roleX, y + roleY)))`), inside the
- * same `drawU` pass `LimitFinder` walks, so `LimitFinder#drawText`
- * (`klimt/drawing/LimitFinder.java:217-225`) records every role line exactly
- * like a quantifier line. `renderer-edge-extras.ts
- * #renderEdgeCardinalityLabels` draws `e.roleLines` with the same `text(...)`
- * call as the quantifier lines, so {@link addEdgeTextInk}'s rule applies --
- * T11: at `cardinalityFontSize`, the SAME font the role line itself draws at
- * (`cardinalityFont`, `GraphvizImageBuilder.java:236-237`).
- * `nenexe-35-zere033`: the head role `items` (x 47.429 + 31.038) is the
- * diagram's rightmost ink; without it our canvas was 2px narrow.
- */
-function addRoleLinesInk(box: InkBox, e: EdgeGeo, cardinalityFontSize: number): void {
-  addStandInRoleIconInk(box, e, cardinalityFontSize);
-  for (const line of [...(e.roleLines?.[0] ?? []), ...(e.roleLines?.[1] ?? [])]) {
-    addEdgeTextInk(box, line, cardinalityFontSize);
-  }
-}
-
-/**
- * cdd3-T31 (B-3): the quantifier ink is what `SvekEdge#drawU` DRAWS --
- * `startTailText`/`endHeadText`, each built by `Display.getWithNewlines(...)
- * .create(cardinalityFont, CENTER, skinParam)` (`svek/SvekEdge.java:330-340`)
- * and drawn at `:956-980` -- one `UText` per physical line, which
- * `LimitFinder#drawText` (`klimt/drawing/LimitFinder.java:217-225`) bounds.
- * `renderer-edge-extras.ts#renderEdgeCardinalityLabels` draws exactly
- * `e.quantifierLines` whenever present; `tailLabel`/`headLabel` are the
- * legacy RAW-string anchors (`"~* initiators"`, 61.1 px, where the drawn
- * creole line is `"* initiators"`, 53.46 px -- `focaci-80-suzu938`) and are
- * bounded only for a hand-built geometry that omits `quantifierLines`, which
- * is exactly when the renderer draws them instead.
- */
-function addQuantifierInk(box: InkBox, e: EdgeGeo, cardinalityFontSize: number): void {
-  if (e.quantifierLines !== undefined) {
-    for (const line of [...e.quantifierLines[0], ...e.quantifierLines[1]]) {
-      addEdgeTextInk(box, line, cardinalityFontSize);
-    }
-    return;
-  }
-  for (const lbl of [e.tailLabel, e.headLabel]) {
-    if (lbl !== undefined) addEdgeTextInk(box, lbl, cardinalityFontSize);
-  }
-}
-
 /** {@link buildInkBox}'s render-time constant. */
-export interface InkBoxOptions {
+interface InkBoxOptions {
   readonly iconSize?: number | undefined;
 }
 
 /**
- * The shared ink-point accumulation walk both `computeClassDocumentDims`
- * (dimension) and `computeClassInkShift` (N11, position) consume — one
- * `LimitFinder`-shaped pass over clusters/nodes/edges (`SvekResult#drawU`'s
- * own draw sequence: clusters, then nodes, then edges — order doesn't
- * matter for a min/max accumulator, only membership does).
+ * The extent of what class draws itself: one `LimitFinder`-shaped pass over its clusters and leaves. Core walks the
+ * lines (`class-svek-pass.ts`).
  */
 export function buildInkBox(
   classifiers: readonly ClassifierGeo[],
   namespaces: readonly NamespaceGeo[],
-  edges: readonly EdgeGeo[],
   notes: readonly NoteGeo[],
   options: InkBoxOptions = {},
 ): InkBox {
   const iconSize = options.iconSize ?? VISIBILITY_ICON_SIZE;
-  // #lizard forgives -- pre-existing CCN: a flat per-shape-family
-  // accumulation loop, each `if` one independent ink source.
   const box = newInkBox();
   for (const c of classifiers) addClassifierInk(box, c, iconSize);
   for (const n of namespaces) addNamespaceInk(box, n);
-  // Note-leaf ink term (dropped-tip exclusion, plain-box rule, cdd3-T15's
-  // non-opalised connector reveal) -- see `class-ink-note.ts#addNoteInk`'s
-  // own doc comment.
   addNoteInk(box, notes, classifiers);
-  for (const e of edges) {
-    // G2/N16 Kind B: a consumed (never-drawn) freestanding-note connector
-    // contributes no ink of its own -- `EdgeGeo.consumedByOpaleNote`'s doc
-    // comment; the note's own box already covers its Opale outline.
-    if (e.consumedByOpaleNote === true) continue;
-    // cdd2-T13 (Q-6): the post-extremity-move path -- see {@link
-    // drawnEdgePoints}.
-    for (const p of drawnEdgePoints(e)) addPoint(box, p.x, p.y);
-    // G9/T16: every drawn label gets `LimitFinder#drawText`'s own box -- see
-    // {@link addEdgeTextInk}. This replaced a documented "anchor point only"
-    // simplification that `style-stereotype-on-arrow-3` disproved. T11: the
-    // main label (`label`/`labelLines`) and the cardinality family
-    // (`tailLabel`/`headLabel`) are split into separate loops -- they draw
-    // at DIFFERENT fonts whenever a diagram overrides one and not the other.
-    for (const lbl of [e.label, ...(e.labelLines ?? [])]) {
-      if (lbl !== undefined) addEdgeTextInk(box, lbl, e.looks?.label.size);
-    }
-    const cardinalityFontSize = e.looks?.cardinality.size ?? CARDINALITY_FONT_SIZE;
-    addQuantifierInk(box, e, cardinalityFontSize);
-    addRoleLinesInk(box, e, cardinalityFontSize);
-    // cdd3-T10: the note-on-link `UPath` (`ComponentRoseNote.java:118-122`) -> `LimitFinder#drawUPath`.
-    if (e.noteBox !== undefined)
-      addPlainInk(box, e.noteBox.inkBox.x, e.noteBox.inkBox.y, e.noteBox.inkBox.width, e.noteBox.inkBox.height);
-    // cdd-T35: the main label's own `TextBlockMarged` margin -- see
-    // {@link addEdgeLabelMarginInk}'s own doc comment.
-    addEdgeLabelMarginInk(box, e);
-    // cdd-B10FU: the SAME margin, multi-line arm -- see
-    // {@link addMultiLineLabelMarginInk}'s own doc comment.
-    addMultiLineLabelMarginInk(box, e);
-    // G2 item 44 / cdd4-T8 (jakapi-64-tine258, D8): the magic-arrow glyph
-    // is a `UPolygon` (`klimt/shape/TextBlockArrow2.java:62-77`,
-    // `final UPolygon triangle = new UPolygon(); ... ug.draw(triangle);`),
-    // so it gets `LimitFinder#drawUPolygon`'s own x-only pad, exactly like
-    // every other `UPolygon` this file bounds (`HACK_X_FOR_POLYGON`,
-    // `klimt/drawing/LimitFinder.java:169-177`:
-    // `addPoint(x + shape.getMinX() - HACK_X_FOR_POLYGON, y + shape.getMinY());
-    // addPoint(x + shape.getMaxX() + HACK_X_FOR_POLYGON, y + shape.getMaxY());`)
-    // -- unlike the single-point simplification above, the WHOLE triangle is
-    // cheap to bound exactly (only 3 points), so every vertex is added, each
-    // ± the pad on x. SI25 D1: the per-line glyphs of a multi-guide-line
-    // label (`labelLines[i].glyph`) get the identical rule -- `UPolygon`
-    // through `LimitFinder` either way.
-    if (e.arrowGlyph !== undefined) {
-      for (const p of e.arrowGlyph.points) {
-        addPoint(box, p.x - HACK_X_FOR_POLYGON, p.y);
-        addPoint(box, p.x + HACK_X_FOR_POLYGON, p.y);
-      }
-    }
-    // `LimitFinder#drawImageSvg` (`LimitFinder.java:201-204`): a label's `{{ }}` image, corner to corner.
-    for (const img of e.labelEmbeds ?? []) {
-      addPoint(box, img.x, img.y);
-      addPoint(box, img.x + img.width - 1, img.y + img.height - 1);
-    }
-    for (const line of e.labelLines ?? []) {
-      if (line.glyph !== undefined) {
-        for (const p of line.glyph.points) {
-          addPoint(box, p.x - HACK_X_FOR_POLYGON, p.y);
-          addPoint(box, p.x + HACK_X_FOR_POLYGON, p.y);
-        }
-      }
-    }
-    // G2 N54: arrowhead-polygon ink (`UPolygon`/`HACK_X_FOR_POLYGON=10` and
-    // every other decor shape's own `LimitFinder` rule) -- see
-    // `renderer-arrowhead.ts#edgeExtremityInk`'s doc comment for the full
-    // jar-verified mechanism.
-    const extremityInk = edgeExtremityInk(e);
-    if (extremityInk !== undefined) {
-      addPoint(box, extremityInk.minX, extremityInk.minY);
-      addPoint(box, extremityInk.maxX, extremityInk.maxY);
-    }
-  }
   return box;
 }

@@ -25,14 +25,15 @@ import { CENTER_ID } from './Cluster.js';
 import { usePortP } from '../abel/EntityPosition.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import type { GuideLine } from './GuideLine.js';
+import { Kal } from './Kal.js';
 import type { DotPath } from '../klimt/shape/DotPath.js';
+import { UTranslate, type Point2D } from '../klimt/UTranslate.js';
 import type { SvekEdge } from './SvekEdge.js';
 import { appendLine, type DotEnd } from './svek-edge-dot-line.js';
 import { buildDotPathFromSplinePoints } from './svek-edge-geometry.js';
 import { getHorizontalDzeta, getVerticalDzeta } from './svek-edge-dzeta.js';
-import { solveLine, type SolvedLine } from './svek-edge-solve.js';
+import { orientedLine, solveLine, type SolvedLine } from './svek-edge-solve.js';
 import { buildEdgeTexts, type EdgeTextContext, type EdgeTexts } from './svek-edge-texts.js';
-import { UnportedError } from './UnportedError.js';
 
 /** DOT's `node:port:compass` separator. @see EntityPort.java:58-63 */
 const PORT_SEPARATOR = ':';
@@ -89,7 +90,17 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
   readonly noteLabelColor: number;
   readonly startTailColor: number;
   readonly endHeadColor: number;
+  /** The qualifier boxes of the two ends. @see SvekEdge.java:386-387 */
+  readonly kal1: Kal | undefined;
+  readonly kal2: Kal | undefined;
   private solved: SolvedLine | undefined;
+  /**
+   * The spline as graphviz routed it, before the cluster clip and the decorations: a qualifier box hangs on its ends.
+   * `moveStartPoint` moves it, so the second pass starts from what the first left. @see SvekEdge.java:145, 709-710
+   */
+  private dotPathInit: DotPath | undefined;
+  /** Port-only: what `moveStartPoint` did to `dotPath`, which the drawing half rebuilds (`SvekEdgeInput.startMoves`). */
+  private readonly startMoves: { readonly x: number; readonly y: number }[] = [];
   /** Set while printing a cluster with entry/exit points; `solveLine` fits it first. @see SvekEdge.java:158 */
   private projectionCluster: ClusterLayout | undefined;
   /** @see SvekEdge.java:142 */
@@ -98,18 +109,21 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
   private opale = false;
   /** The drawing half the label is being drawn by ({@link SvekEdgeLine#setDrawn}). */
   private drawn: Pick<SvekEdge, 'getArrowDirectionInRadianInternal'> | undefined;
+  private drawnPath: (() => DotPath) | undefined;
   /** The translation `moveDelta` accumulates; the drawing half is drawn under it. @see SvekEdge.java:1272-1275 */
   private dx = 0;
   private dy = 0;
+  private moved = false;
+  private readonly bibliotekon: Bibliotekon;
 
   /** @see SvekEdge.java:227-358 */
   constructor(id: string, link: Link, ctx: EdgeTextContext, bibliotekon: Bibliotekon) {
-    const linkArg = link.getLinkArg();
-    if (linkArg.getKal1() !== undefined || linkArg.getKal2() !== undefined)
-      throw new UnportedError('Kal', 'SvekEdge.java:241-245');
-
     this.id = id;
     this.link = link;
+    const linkArg = link.getLinkArg();
+    this.kal1 = this.kalOf(linkArg.getKal1(), link.getEntity1(), ctx);
+    this.kal2 = this.kalOf(linkArg.getKal2(), link.getEntity2(), ctx);
+
     const port1 = link.getEntityPort1(bibliotekon);
     const port2 = link.getEntityPort2(bibliotekon);
     this.startUid = port1.getFullString();
@@ -127,6 +141,17 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
     this.endHeadColor = colorSequence.getValue();
     this.texts = buildEdgeTexts(link, ctx, this);
     this.stringBounder = ctx.stringBounder;
+    this.bibliotekon = bibliotekon;
+  }
+
+  /**
+   * Smetana's maker builds a `SmetanaEdge`, which has no qualifier box and reserves no margin for one
+   * (`CucaDiagramFileMakerSmetana.java:279-288`). @see SvekEdge.java:241-246
+   */
+  private kalOf(text: string | undefined, entity: Entity, ctx: EdgeTextContext): Kal | undefined {
+    return text === undefined || entity.getDiagram().isUseSmetana()
+      ? undefined
+      : new Kal(this, text, { entity, link: this.link }, ctx);
   }
 
   /**
@@ -171,13 +196,26 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
 
   /**
    * Reads this line's spline and label positions from the layout. The projection cluster takes its entry/exit box
-   * before the path is clipped to `lhead`/`ltail` (`SvekEdge.java:712-722`).
+   * before the path is clipped to `lhead`/`ltail` (`SvekEdge.java:712-722`). A line graphviz lost has no points and
+   * stays unsolved, as upstream's `dotPath` stays null (`:679-681`).
    * @see SvekEdge.java:675-824
    */
   solveLine(edge: DotLayoutResult['edges'][number]): void {
+    if (edge.points.length === 0) return;
+
     this.projectionCluster?.manageEntryExitPoint(this.stringBounder);
-    this.solved = solveLine(edge, this.ltail, this.lhead);
+    const oriented = { ...edge, points: this.orient(edge.points) };
+    this.dotPathInit = buildDotPathFromSplinePoints(oriented.points);
+    this.solved = solveLine(oriented, this.ltail, this.lhead);
     if (!this.isOpalisable()) this.setOpale(false);
+  }
+
+  /** Two nodes' line from the first to the second, which graphviz sometimes inverts. @see SvekEdge.java:693-707 */
+  private orient(points: DotLayoutResult['edges'][number]['points']): DotLayoutResult['edges'][number]['points'] {
+    const svekNode1 = this.bibliotekon.getNode(this.link.getEntity1());
+    const svekNode2 = this.bibliotekon.getNode(this.link.getEntity2());
+    if (svekNode1 === undefined || svekNode2 === undefined) return points;
+    return orientedLine(points, svekNode1.getRectangleArea(), svekNode2.getRectangleArea());
   }
 
   /** `dotPath.getBeziers().size() <= 1`: a spline is `1 + 3n` control points. @see SvekEdge.java:856-858 */
@@ -200,12 +238,53 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
   replaceDotPath(points: readonly { readonly x: number; readonly y: number }[]): void {
     if (this.solved === undefined) throw new IllegalStateException('IllegalStateException: the line is not solved');
     this.solved = { ...this.solved, points: points.map((p) => ({ x: p.x, y: p.y })) };
+    this.dotPathInit = buildDotPathFromSplinePoints(points);
+  }
+
+  /** Anchors both boxes on `dotPathInit`, at the start of every drawing pass. @see SvekEdge.java:1100-1109 */
+  computeKal(): void {
+    if (this.kal1 === undefined && this.kal2 === undefined) return;
+    if (this.dotPathInit === undefined)
+      throw new IllegalStateException('IllegalStateException: the line is not solved');
+    const start = this.dotPathInit.getStartPoint();
+    const end = this.dotPathInit.getEndPoint();
+    const delta = new UTranslate(this.dx, this.dy);
+    this.kal1?.setTranslate(new UTranslate(start.x, start.y).compose(delta));
+    this.kal2?.setTranslate(new UTranslate(end.x, end.y).compose(delta));
+  }
+
+  /** @see SvekEdge.java:1377-1380 (`moveEndPoint`, `:1382-1385`, has no caller upstream) */
+  moveStartPoint(dx: number, dy: number): void {
+    this.startMoves.push({ x: dx, y: dy });
+    this.dotPathInit?.moveStartPoint(dx, dy);
+  }
+
+  /** Port-only: what `moveStartPoint` has moved so far, to be put back before the pass is drawn again
+   *  (`svek-draw-state.ts`). */
+  keepStart(): () => void {
+    const moves = this.startMoves.length;
+    const dotPath = this.dotPathInit?.copy();
+    return () => {
+      this.startMoves.length = moves;
+      this.dotPathInit = dotPath?.copy();
+    };
+  }
+
+  /** The live list {@link moveStartPoint} grows. */
+  getStartMoves(): readonly { readonly x: number; readonly y: number }[] {
+    return this.startMoves;
   }
 
   /** @see SvekEdge.java:1272-1275 */
   moveDelta(deltaX: number, deltaY: number): void {
     this.dx += deltaX;
     this.dy += deltaY;
+    this.moved = true;
+  }
+
+  /** Port-only: whether {@link moveDelta} ran, after which the drawing stands in the jar's frame. */
+  isMoved(): boolean {
+    return this.moved;
   }
 
   /** The accumulated `moveDelta`. */
@@ -219,6 +298,27 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
     const result = buildDotPathFromSplinePoints(this.solved.points);
     result.moveDelta(this.dx, this.dy);
     return result;
+  }
+
+  /** Port-only: how the drawing half answers `dotPath`, which its decorations shorten (`edgeInputsOf`). */
+  setDrawnPath(drawnPath: () => DotPath): void {
+    this.drawnPath = drawnPath;
+  }
+
+  /** @see SvekEdge.java:1345-1355 */
+  getStartContactPoint(): Point2D | undefined {
+    return this.contactPoint((dotPath) => dotPath.getStartPoint());
+  }
+
+  /** @see SvekEdge.java:1357-1366 */
+  getEndContactPoint(): Point2D | undefined {
+    return this.contactPoint((dotPath) => dotPath.getEndPoint());
+  }
+
+  private contactPoint(endOf: (dotPath: DotPath) => Point2D): Point2D | undefined {
+    if (this.drawnPath === undefined) return undefined;
+    const end = endOf(this.drawnPath());
+    return { x: end.x + this.dx, y: end.y + this.dy };
   }
 
   /** What `solveLine` read; `undefined` before. */

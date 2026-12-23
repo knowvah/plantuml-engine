@@ -1,6 +1,6 @@
 /**
- * G2 N33 — collapsed-empty `package`/`namespace` leaf (`class-magma.ts
- * #isCollapsedGroup`) draws its OWN small `EntityImageEmptyPackage`
+ * G2 N33 — collapsed-empty `package`/`namespace` leaf (`Classifier
+ * .collapsedGroup`) draws its OWN small `EntityImageEmptyPackage`
  * folder-tab icon instead of the generic classifier box. Jar-verified
  * against `gatula-10-bifu561` (`package foo {}` / `namespace bar {}` /
  * `class qux {}`): geometry (39.425x48 for "foo"), color (classifier-box
@@ -66,7 +66,7 @@ describe('renderEmptyPackageIcon', () => {
   it('draws classifier-box default colors (#181818/0.5/classBackground), not package-cluster colors', () => {
     const dim = measureEmptyPackageLeafDim(measurer, defaultTheme, 'foo');
     const svg = renderEmptyPackageIcon(
-      { id: 'foo', x: 6, y: 7, label: 'foo', ...dim },
+      { uid: 'ent0001', id: 'foo', x: 6, y: 7, label: 'foo', ...dim },
       scaleClassTheme(defaultTheme, 1),
     );
     expect(svg).toContain(`stroke="${defaultTheme.colors.border}"`);
@@ -77,7 +77,7 @@ describe('renderEmptyPackageIcon', () => {
   it('draws NO <g> wrapper (plain path+line+text siblings)', () => {
     const dim = measureEmptyPackageLeafDim(measurer, defaultTheme, 'foo');
     const svg = renderEmptyPackageIcon(
-      { id: 'foo', x: 6, y: 7, label: 'foo', ...dim },
+      { uid: 'ent0001', id: 'foo', x: 6, y: 7, label: 'foo', ...dim },
       scaleClassTheme(defaultTheme, 1),
     );
     expect(svg).not.toContain('<g');

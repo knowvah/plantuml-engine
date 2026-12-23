@@ -1,178 +1,64 @@
-import { describe, it, expect } from 'vitest';
-import {
-  findFreestandingNoteRelationshipIndices,
-  findFreestandingNoteConnectors,
-} from '../../../src/diagrams/class/note-freestanding.js';
-import type { ClassNote, Namespace, Relationship } from '../../../src/diagrams/class/ast.js';
-import type { EdgeGeo } from '../../../src/diagrams/class/layout.js';
-import { renderSync } from '../../../src/index.js';
+/**
+ * Which note link of a class page is opale: the note then draws notched towards the other end and the link draws
+ * nothing itself (`GraphvizImageBuilder.java:131-148`, `isOpalisable`; `:245-265`, the other end must be a node).
+ */
+import { describe, expect, it } from 'vitest';
+
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { defaultTheme } from '../../../src/core/theme.js';
+import { layoutClass } from '../../../src/diagrams/class/layout.js';
+import { renderSync } from '../../../src/index.js';
+import { isOpalisable } from '../../../src/core/svek/graphviz-image-builder-opale.js';
+import { classDiagramOf } from '../../helpers/class-core-dot.js';
+import { parseClassLines } from '../../helpers/class-parse.js';
+import { solvedLinks } from '../../helpers/class-solved.js';
 
-// ---------------------------------------------------------------------------
-// Test helpers
-// ---------------------------------------------------------------------------
-
-function makeNote(id: string, overrides?: Partial<ClassNote>): ClassNote {
-  return { id, text: 'x', ...overrides };
+/** Each link of the page as `from>to`, with ` opale` when it is a note's own outline. */
+function linksOf(...lines: string[]): string[] {
+  const geo = layoutClass(parseClassLines(...lines), defaultTheme, new DeterministicMeasurer());
+  return solvedLinks(geo).map((l) => `${l.from}>${l.to}${l.opale ? ' opale' : ''}`);
 }
 
-function makeRelationship(from: string, to: string, overrides?: Partial<Relationship>): Relationship {
-  return { from, to, type: 'association', ...overrides };
-}
+const NOTE = 'note "x" as N1';
 
-function makeNamespace(id: string): Namespace {
-  return { id, display: id, classifiers: [] };
-}
-
-function makeEdgeGeo(id: string, from: string, to: string): EdgeGeo {
-  return { id, from, to, points: [], targetDecor: 'none', sourceDecor: 'none', dashed: false };
-}
-
-// ---------------------------------------------------------------------------
-// findFreestandingNoteRelationshipIndices (PRE-layout, class-dot-graph.ts's
-// noArrow gate)
-// ---------------------------------------------------------------------------
-
-describe('findFreestandingNoteRelationshipIndices', () => {
-  it('returns the index of a relationship connecting a freestanding note to a real entity', () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('N1', 'Bar')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels)).toEqual(new Set([0]));
+describe('the opale link of a freestanding note', () => {
+  it.each([
+    ['one link to a class', ['class Bar', NOTE, 'N1 .. Bar'], ['N1>Bar opale']],
+    ['the note at the far end', ['class Bar', NOTE, 'Bar .. N1'], ['Bar>N1 opale']],
+    ['two links', ['class Bar', 'class Baz', NOTE, 'N1 .. Bar', 'N1 .. Baz'], ['N1>Bar', 'N1>Baz']],
+    ['a link to another note', [NOTE, 'note "y" as N2', 'N1 .. N2'], ['N1>N2']],
+    [
+      'two notes with one link each, beside a plain one',
+      ['class Foo', 'class Bar', 'class Baz', NOTE, 'note "y" as N2', 'Foo -- Bar', 'N1 .. Bar', 'N2 .. Baz'],
+      ['Foo>Bar', 'N1>Bar opale', 'N2>Baz opale'],
+    ],
+    [
+      'a package: it is a cluster, not a node (cikifu-97-pasu472)',
+      ['package p {', 'class A', '}', NOTE, 'p .. N1'],
+      ['p>N1'],
+    ],
+    ['a lollipop', ['class A', 'A -() I', NOTE, 'N1 .. I'], ['A>Alol2', 'N1>I opale']],
+    [
+      'the point of an association couple (temise-16-neco018)',
+      ['class A', 'class B', NOTE, 'A -- B', 'N1 .. (A, B)'],
+      ['A>apoint5', 'apoint5>B', 'N1>apoint5 opale'],
+    ],
+    // `onlyOneLink` skips an invisible link, not a hidden one (jar: tests/fixtures/class-svek/opale-hidden-link.svg).
+    ['a hidden link', ['class Bar', NOTE, 'N1 .[hidden]. Bar'], ['N1>Bar opale']],
+  ])('%s', (_title, lines, expected) => {
+    expect(linksOf(...lines)).toEqual(expected);
   });
 
-  it('matches when the note is the TO endpoint instead of FROM', () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('Bar', 'N1')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels)).toEqual(new Set([0]));
-  });
-
-  it('excludes an ATTACHED note (target set -- not freestanding)', () => {
-    const notes = [makeNote('N1', { target: 'Bar', position: 'right' })];
-    const rels = [makeRelationship('N1', 'Bar')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels).size).toBe(0);
-  });
-
-  it('excludes a note with TWO connections (isOpalisable requires exactly one)', () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('N1', 'Bar'), makeRelationship('N1', 'Baz')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels).size).toBe(0);
-  });
-
-  it('excludes a note-to-note relationship', () => {
-    const notes = [makeNote('N1'), makeNote('N2')];
-    const rels = [makeRelationship('N1', 'N2')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels).size).toBe(0);
-  });
-
-  it('excludes an invisible relationship', () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('N1', 'Bar', { invis: true })];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels).size).toBe(0);
-  });
-
-  it("preserves the relationship's own index among several unrelated ones", () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('Foo', 'Goo'), makeRelationship('N1', 'Bar'), makeRelationship('Baz', 'Qux')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels)).toEqual(new Set([1]));
-  });
-
-  it('returns an empty set when there are no freestanding notes at all', () => {
-    expect(findFreestandingNoteRelationshipIndices([], [makeRelationship('Foo', 'Bar')]).size).toBe(0);
-  });
-
-  it('two DIFFERENT freestanding notes each with their own single connection are both eligible', () => {
-    const notes = [makeNote('N1'), makeNote('N2')];
-    const rels = [makeRelationship('N1', 'Bar'), makeRelationship('N2', 'Baz')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels)).toEqual(new Set([0, 1]));
-  });
-
-  // cdd3-T15 (E3-21): `GraphvizImageBuilder.java:133-148`'s `isOpalisable`
-  // has NO synthetic-entity exclusion -- `single.getOther(entity)
-  // .getLeafType() != LeafType.NOTE` is the ONLY "other end" condition, and
-  // an assoc-circle/lollipop leaf's `LeafType` is never `NOTE`. The
-  // synthetic-entity scope guard this test used to assert (added against a
-  // regression measured BEFORE E3-7/E3-19 landed) is removed -- see
-  // `temise-16-neco018` in `.agent-notes/cdd3-T15.md`.
-  it('MATCHES a relationship whose other endpoint is an assoc-circle synthetic entity ((A,B) couple point) -- temise-16-neco018', () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('N1', '__assoc0')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels)).toEqual(new Set([0]));
-  });
-
-  it('MATCHES a relationship whose other endpoint is a lollipop synthetic entity', () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('N1', '__lol0')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels)).toEqual(new Set([0]));
-  });
-
-  // cdd5-T3c (freestanding-note-opale-group-endpoint): the "other end" must
-  // have a SvekNode (`GraphvizImageBuilder.java:245-251`'s `other != null`) --
-  // a package/namespace is drawn as an SvekCluster and has none.
-  it('EXCLUDES a relationship whose other endpoint is a package/namespace -- cikifu-97-pasu472', () => {
-    const notes = [makeNote('monolit')];
-    const rels = [makeRelationship('decoder_core', 'monolit')];
-    const namespaces = [makeNamespace('decoder_core')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels, namespaces).size).toBe(0);
-  });
-
-  it('still MATCHES when the other endpoint is an ordinary classifier, not a namespace id', () => {
-    const notes = [makeNote('N1')];
-    const rels = [makeRelationship('N1', 'Bar')];
-    const namespaces = [makeNamespace('SomeOtherPackage')];
-    expect(findFreestandingNoteRelationshipIndices(notes, rels, namespaces)).toEqual(new Set([0]));
-  });
-});
-
-// ---------------------------------------------------------------------------
-// findFreestandingNoteConnectors (POST-layout, layout.ts's connector-point
-// + edge-suppression source)
-// ---------------------------------------------------------------------------
-
-describe('findFreestandingNoteConnectors', () => {
-  it('maps the freestanding note id to its ONE connecting EdgeGeo', () => {
-    const notes = [makeNote('N1')];
-    const edges = [makeEdgeGeo('edge-0', 'N1', 'Bar')];
-    const result = findFreestandingNoteConnectors(notes, edges);
-    expect(result.get('N1')).toBe(edges[0]);
-    expect(result.size).toBe(1);
-  });
-
-  it('excludes a note with two connecting edges', () => {
-    const notes = [makeNote('N1')];
-    const edges = [makeEdgeGeo('edge-0', 'N1', 'Bar'), makeEdgeGeo('edge-1', 'N1', 'Baz')];
-    expect(findFreestandingNoteConnectors(notes, edges).size).toBe(0);
-  });
-
-  it('excludes an edge unrelated to any note', () => {
-    const notes = [makeNote('N1')];
-    const edges = [makeEdgeGeo('edge-0', 'Foo', 'Goo')];
-    expect(findFreestandingNoteConnectors(notes, edges).size).toBe(0);
-  });
-
-  it('excludes an ATTACHED note (its connector comes from note-layout.ts, not this module)', () => {
-    const notes = [makeNote('N1', { target: 'Bar', position: 'right' })];
-    const edges = [makeEdgeGeo('edge-0', 'N1', 'Bar')];
-    expect(findFreestandingNoteConnectors(notes, edges).size).toBe(0);
-  });
-
-  it('returns an empty map for an empty edge list', () => {
-    expect(findFreestandingNoteConnectors([makeNote('N1')], []).size).toBe(0);
-  });
-
-  // cdd3-T15 (E3-21): see the matching test above.
-  it('MATCHES an edge whose other endpoint is an assoc-circle synthetic entity (N1 .. (A,B)) -- temise-16-neco018', () => {
-    const notes = [makeNote('N1')];
-    const edges = [makeEdgeGeo('edge-0', 'N1', '__assoc0')];
-    const result = findFreestandingNoteConnectors(notes, edges);
-    expect(result.get('N1')).toBe(edges[0]);
-  });
-
-  // cdd5-T3c: see the matching PRE-layout test above.
-  it('EXCLUDES an edge whose other endpoint is a package/namespace -- cikifu-97-pasu472', () => {
-    const notes = [makeNote('monolit')];
-    const edges = [makeEdgeGeo('edge-0', 'decoder_core', 'monolit')];
-    const namespaces = [makeNamespace('decoder_core')];
-    expect(findFreestandingNoteConnectors(notes, edges, namespaces).size).toBe(0);
+  // No class source puts an invisible link on a note: `isOpalisable` is asked directly (`onlyOneLink`, `:367-379`).
+  it('is still the only link of the note beside an invisible one', () => {
+    const diagram = classDiagramOf('class Bar', 'class Baz', NOTE, 'N1 .. Bar', 'N1 .. Baz');
+    const links = diagram.getLinks();
+    const note = links[0]!.getEntity1();
+    expect([note.getName(), isOpalisable(note, links, false)]).toEqual(['N1', false]);
+    links[1]!.setInvis(true);
+    expect(isOpalisable(note, links, false)).toBe(true);
+    links[0]!.setInvis(true);
+    expect(isOpalisable(note, links, false)).toBe(false);
   });
 });
 

@@ -88,27 +88,35 @@ describe('usesClassUSymbolEntity dispatch (cdd-T22 widened gate)', () => {
   const base = { x: 0, y: 0, width: 10, height: 10, dividerYs: [], rows: [] } satisfies Partial<ClassifierGeo>;
 
   it('routes usecase, circle, descriptive+actor, descriptive+component, descriptive+database and descriptive+rectangle', () => {
-    expect(usesClassUSymbolEntity({ ...base, id: 'u', kind: 'usecase' })).toBe(true);
-    expect(usesClassUSymbolEntity({ ...base, id: 'c', kind: 'circle' })).toBe(true);
-    expect(usesClassUSymbolEntity({ ...base, id: 'a', kind: 'descriptive', usymbol: 'actor' })).toBe(true);
-    expect(usesClassUSymbolEntity({ ...base, id: 'k', kind: 'descriptive', usymbol: 'component' })).toBe(true);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'u', kind: 'usecase' })).toBe(true);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'c', kind: 'circle' })).toBe(true);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'a', kind: 'descriptive', usymbol: 'actor' })).toBe(
+      true,
+    );
+    expect(
+      usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'k', kind: 'descriptive', usymbol: 'component' }),
+    ).toBe(true);
     // cdd-B7FU-R3 (`daxeno-00-kasu166`): `database` now routes here too --
     // `core/usymbol-shapes.ts#renderDatabaseIcon`'s hand-rolled single
     // middle-anchored `<text>` has no creole/multi-line support, where
     // `USymbolDatabase#asSmall` (already ported) draws a real
     // `TextBlockUtils.mergeTB` block.
-    expect(usesClassUSymbolEntity({ ...base, id: 'd', kind: 'descriptive', usymbol: 'database' })).toBe(true);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'd', kind: 'descriptive', usymbol: 'database' })).toBe(
+      true,
+    );
     // cdd3-T12 (sijisi-94-ripu606): `rectangle` now routes here too -- a
     // plain `rectangle "foo3"` leaf resolves to `USymbols.RECTANGLE`
     // (`USymbolRectangle.java`) exactly like `component` resolves to
     // `USymbols.COMPONENT2`; pre-T12 it fell through to the generic
     // classifier box (`renderClassifierBox`), drawing a members-badge no
     // rectangle leaf carries.
-    expect(usesClassUSymbolEntity({ ...base, id: 'r', kind: 'descriptive', usymbol: 'rectangle' })).toBe(true);
+    expect(
+      usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'r', kind: 'descriptive', usymbol: 'rectangle' }),
+    ).toBe(true);
   });
 
   it('does NOT route an ordinary classifier', () => {
-    expect(usesClassUSymbolEntity({ ...base, id: 'x', kind: 'class' })).toBe(false);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'x', kind: 'class' })).toBe(false);
   });
 
   // cdd5-T3b (`desc-leaf-classbox-fallback` = S2 `descriptive-usymbol-
@@ -138,7 +146,9 @@ describe('usesClassUSymbolEntity dispatch (cdd-T22 widened gate)', () => {
       'action',
       'process',
     ]) {
-      expect(usesClassUSymbolEntity({ ...base, id: `w-${usymbol}`, kind: 'descriptive', usymbol })).toBe(true);
+      expect(
+        usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: `w-${usymbol}`, kind: 'descriptive', usymbol }),
+      ).toBe(true);
     }
   });
 
@@ -147,16 +157,24 @@ describe('usesClassUSymbolEntity dispatch (cdd-T22 widened gate)', () => {
   // (`class-declaration-parser.ts#resolveDeclKind`'s `usymbol: rawKind`)
   // -- also routed by the widened gate.
   it('routes a raw business-variant keyword (actor/, usecase/)', () => {
-    expect(usesClassUSymbolEntity({ ...base, id: 'ab', kind: 'descriptive', usymbol: 'actor/' })).toBe(true);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'ab', kind: 'descriptive', usymbol: 'actor/' })).toBe(
+      true,
+    );
   });
 
   // `port`/`portin`/`portout` (`class-portin-unported`, S3, out of this
   // task's write-set) stay excluded -- widening the gate must not silently
   // reroute this unrelated bug into a NEW wrong draw path.
   it('does NOT route port/portin/portout', () => {
-    expect(usesClassUSymbolEntity({ ...base, id: 'p1', kind: 'descriptive', usymbol: 'port' })).toBe(false);
-    expect(usesClassUSymbolEntity({ ...base, id: 'p2', kind: 'descriptive', usymbol: 'portin' })).toBe(false);
-    expect(usesClassUSymbolEntity({ ...base, id: 'p3', kind: 'descriptive', usymbol: 'portout' })).toBe(false);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'p1', kind: 'descriptive', usymbol: 'port' })).toBe(
+      false,
+    );
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'p2', kind: 'descriptive', usymbol: 'portin' })).toBe(
+      false,
+    );
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'p3', kind: 'descriptive', usymbol: 'portout' })).toBe(
+      false,
+    );
   });
 
   // cdd5-T3b (`xagomi-49-caki729`): `hexagon` IS routed -- see
@@ -164,13 +182,16 @@ describe('usesClassUSymbolEntity dispatch (cdd-T22 widened gate)', () => {
   // drawing the label with no polygon outline is the faithful state, not a
   // regression from the pre-fix wrong class box.
   it('routes hexagon', () => {
-    expect(usesClassUSymbolEntity({ ...base, id: 'h1', kind: 'descriptive', usymbol: 'hexagon' })).toBe(true);
+    expect(usesClassUSymbolEntity({ uid: 'ent0001', ...base, id: 'h1', kind: 'descriptive', usymbol: 'hexagon' })).toBe(
+      true,
+    );
   });
 });
 
 describe('renderClassUSymbolEntity draws circle and component through the faithful EntityImageDescription path', () => {
   it('draws a circle as an 8px-radius ellipse plus a label below it (E8)', () => {
     const geo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'c1',
       kind: 'circle',
       x: 10,
@@ -191,6 +212,7 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
 
   it('draws a component with the UML2 notch icon and the jar rx="2.5" rounded corner (cacoma-43-poxu615)', () => {
     const geo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'c2',
       kind: 'descriptive',
       usymbol: 'component',
@@ -212,6 +234,7 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
 
   it('draws a rectangle leaf as a plain rounded box, no badge/members (cdd3-T12, sijisi-94-ripu606)', () => {
     const geo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'r1',
       kind: 'descriptive',
       usymbol: 'rectangle',
@@ -246,6 +269,7 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
   // outline here) instead of the generic class box's `<rect>` + `C` badge.
   it('draws a file leaf via its own USymbol path, not a class-box rect', () => {
     const geo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'f1',
       kind: 'descriptive',
       usymbol: 'file',
@@ -271,6 +295,7 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
   // (`!pragma layout smetana`, Smetana's node has no stored polygon).
   it('draws a hexagon leaf as bare label text, no throw, no class box', () => {
     const geo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'h1',
       kind: 'descriptive',
       usymbol: 'hexagon',
@@ -294,6 +319,7 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
   // instead of the theme default (`#F1F1F1`).
   it('threads the classifier own inline BACK color into backcolor', () => {
     const withoutGeo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'e1',
       kind: 'descriptive',
       usymbol: 'entity',
@@ -326,6 +352,7 @@ describe('renderClassUSymbolEntity draws circle and component through the faithf
     });
     const scaled = scaleClassTheme(businessThemed, 1);
     const geo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'ab1',
       kind: 'descriptive',
       usymbol: 'actor/',

@@ -123,7 +123,6 @@ describe('collapseIfEmpty', () => {
       kind: 'descriptive',
       quarkName: 'p',
       collapsedGroup: true,
-      creationIndex: tickOf(group),
       members: [],
     });
     expect(classifier?.entity).toBe(group);

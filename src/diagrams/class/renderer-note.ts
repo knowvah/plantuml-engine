@@ -1,16 +1,14 @@
 /**
  * Note rendering — folded-corner box + dashed connector, or the Opale
  * zigzag-notch member-tip shape (G2/N13). Split out of `renderer.ts` to
- * keep that file under the project's 500-line file cap (mirrors
- * `renderer-arrowhead.ts`/`renderer-group.ts`/`renderer-uid.ts`'s own
- * "split purely for size, no behavior change" precedent).
+ * keep that file under the project's 500-line file cap (no behavior change).
  *
  * `renderBulletAtom` was further split out to `renderer-bullet-atom.ts`
  * (same reason), re-exported here unchanged for
  * `renderer-classifier-rows.ts`'s own import. `resolveNoteBackground` was
  * split out to `renderer-note-background.ts` (T26, same 500-line reason).
  */
-import type { NoteGeo } from './note-layout.js';
+import type { NoteGeo } from './note-layout-types.js';
 import type { TipShape } from './note-tips-resolve.js';
 import type { ScaledTheme } from './class-scale-geo.js';
 import { text, path, linkWrap, decorationLines } from '../../core/svg.js';
@@ -47,11 +45,11 @@ import { renderNoteRowExtra, FREESTANDING_TABLE_STROKE_WIDTH } from './renderer-
  *  (`note-opale.ts#opaleCorner`, the SAME upstream constant). */
 import { OPALE_CORNERSIZE as NOTE_FOLD } from '../../core/svek/image/Opale.js';
 /** `Opale.java`'s `marginX1`/`marginY` -- text inset from the note box's
- *  own top-left corner (matches `note-layout.ts#measureNote`'s sizing). */
+ *  own top-left corner (matches `note-layout-measure.ts#measureNote`'s sizing). */
 import { OPALE_MARGIN_X1 as NOTE_MARGIN_X1 } from '../../core/svek/image/Opale.js';
 import { OPALE_MARGIN_Y as NOTE_MARGIN_Y } from '../../core/svek/image/Opale.js';
 /** `plantuml.skin`'s `note { FontSize 13 }` default -- one point smaller
- *  than the diagram's normal text (matches `note-layout.ts#NOTE_FONT_SIZE`).
+ *  than the diagram's normal text (matches `note-layout-measure.ts#NOTE_FONT_SIZE`).
  *  G2 N39: the DEFAULT only -- see that constant's own doc comment for the
  *  `theme.colors.elements['note'].fontSize` override this renderer now also
  *  consults (`renderNoteText`'s own `fontSize` local). */
@@ -59,12 +57,11 @@ import { NOTE_FONT_SIZE } from '../../core/klimt/font/FontParam.js';
 /** cdd3-T24 (E3-8): the note's OWN style stroke (body + opale fold) now
  *  resolves from the note style -- `renderer-note-stroke.ts`. cdd-T9b: the
  *  dashed host connector is NOT this stroke (a separate `Link`,
- *  `renderer-note-connector.ts#renderNoteConnectorPath`). */
-import { NOTE_STROKE_WIDTH, resolveNoteFontColor, resolveNoteStroke } from './renderer-note-stroke.js';
+ *  core `SvekEdge`). */
+import { resolveNoteFontColor, resolveNoteStroke } from './renderer-note-stroke.js';
 import { atomsOverBack } from './class-sprite-back.js';
 import { noteRoundCornerOfTheme } from '../../core/note-style-facts.js';
 import { opaleRoundedCorner, opaleRoundedOutline } from '../../core/svek/image/opale-rounded-path.js';
-export { NOTE_STROKE_WIDTH };
 
 /** `EntityImageNote.java:275-289` `ug.draw(Opale.getCorner(...))`: the fold
  *  draws on the UNSTROKED `ug`, so it keeps the diagram's DEFAULT stroke
@@ -79,7 +76,7 @@ const NOTE_FOLD_STROKE_WIDTH = 1;
  * -- DOWN the left side first, opposite the old winding. `f` = `Opale
  * #cornersize` ({@link NOTE_FOLD}); `(x,y)` the note's absolute origin.
  */
-export function noteBodyPathData(x: number, y: number, w: number, h: number, f: number): string {
+function noteBodyPathData(x: number, y: number, w: number, h: number, f: number): string {
   // cdd-B8FU: `f` (the fold size) is passed ALREADY scaled by every call
   // site below -- this function itself stays a pure geometry builder.
   return [
@@ -100,8 +97,7 @@ export function noteBodyPathData(x: number, y: number, w: number, h: number, f: 
  * `core/svg.ts#attrs`), x-advance stays the exact unrounded `atom.width`)
  * -- duplicated rather than imported since that function is private to a
  * file this module
- * does not otherwise depend on (mirrors `buildConnectorPathData`'s own
- * "duplicated to avoid a needless cross-file dependency" precedent above).
+ * does not otherwise depend on.
  * G2 N67 item 49: an atom's OWN creole-resolved color (a `<color>` command)
  * still wins when set (matching `renderRowAtoms`'s identical precedence);
  * below that, `theme.colors.graph.noteCascadeFontColor` (`<style> note {
@@ -144,7 +140,7 @@ function renderNoteLineAtoms(
   // atom now uses) rather than guessing an extension `AtomOpenIconic`/
   // `AtomImg`'s own `getStartingAltitude` (0 and -3*factor respectively,
   // NEITHER of which this port's Sea-alignment model currently threads)
-  // would need to justify -- see `note-layout.ts#noteLineHeight`'s matching
+  // would need to justify -- see `note-layout-measure.ts#noteLineHeight`'s matching
   // scope note.
   baselineOffset: number,
 ): string {
@@ -162,7 +158,7 @@ function renderNoteLineAtoms(
       // `renderNoteText`'s own flat `baselineOffset` already used, now
       // applied PER ATOM instead of once per line) -- every atom's own
       // measured-rect BOTTOM aligns to `lineTop + lineHeight`, jar-verified
-      // against `fogexa-30-zupo141`'s mixed-size line (`note-layout.ts
+      // against `fogexa-30-zupo141`'s mixed-size line (`note-layout-measure.ts
       // #noteLineHeight`'s own doc comment has the full derivation). SI30
       // D2: the UNMUTED `atom.font.size / 4.5` term stays unchanged --
       // {@link noteTextAtomY} adds the atom's own `Sea` correction on top
@@ -300,25 +296,25 @@ function renderNoteLineContent(note: NoteGeo, ln: string, row: NoteLineRowCtx, t
  * Note body text, one line per row, LEFT-anchored.
  *
  * G2 N55: when `note.lineAtoms` is present (every note built by
- * `note-layout.ts#measureNote` -- the ONLY production path -- always sets
+ * `note-layout-measure.ts#measureNote` -- the ONLY production path -- always sets
  * it), each line draws as its own per-RUN creole atom sequence via {@link
  * renderNoteLineAtoms} instead of one plain `<text>` of the literal source
  * string -- jar-verified against `tenobo-24-liga464`'s `Yet **another**`
  * note line (two `<text>` runs, "Yet" plain + "another" bold, x split at the
  * first run's own measured width). `note.lineAtoms` is OPTIONAL only for a
  * hand-built `NoteGeo` test literal that constructs one directly, bypassing
- * `note-layout.ts` (`renderer-note.test.ts`'s pre-cutover fixtures) -- that
+ * `note-geo.ts` (`renderer-note.test.ts`'s pre-cutover fixtures) -- that
  * case falls back to the ORIGINAL single-`<text>`-per-line rendering below,
  * unchanged, matching `renderer-classifier-box.ts#renderRowText`'s identical
  * `row.atoms !== undefined` optional-with-fallback precedent (G2 N22).
  *
  * G2/N21: `textLength` uses EACH line's own measured width
- *  (`note.lineWidths[i]`, `note-layout.ts#measureNote`), not the note box's
+ *  (`note.lineWidths[i]`, `note-layout-measure.ts#measureNote`), not the note box's
  *  shared max-line-driven width -- jar draws every line's `<text>` with its
  *  OWN `textLength`, so a multi-line note whose lines have different widths
  *  (the common case) previously emitted the SAME (longest-line) value on
  *  every row; jar-verified against `sisolu-74-minu975`. */
-export function renderNoteText(
+function renderNoteText(
   note: NoteGeo,
   theme: ScaledTheme,
   // T2d (colede-79-give418): the note's OWN inherited table-grid stroke --
@@ -345,8 +341,8 @@ export function renderNoteText(
   const baselineOffset = fontSize - fontSize / 4.5;
   // G2 N56: cumulative running top-of-line, mirroring jar's real `SheetBlock1
   // #initMap`'s `y += sea.getHeight()` stack -- each line's OWN resolved
-  // height (`note.lineHeights[i]`, `note-layout.ts#measureNote`) advances the
-  // NEXT line's top, not a flat `fontSize` (see `note-layout.ts
+  // height (`note.lineHeights[i]`, `note-layout-measure.ts#measureNote`) advances the
+  // NEXT line's top, not a flat `fontSize` (see `note-layout-measure.ts
   // #noteLineHeight`'s own doc comment for the jar derivation). `note
   // .lineHeights` is OPTIONAL only for a hand-built `NoteGeo` test literal
   // that constructs one directly (mirrors `lineAtoms`'s identical optional-
@@ -374,7 +370,7 @@ export function renderNoteText(
  *  is no longer built here at all -- it is a completely separate upstream
  *  `Link` (`CommandFactoryNoteOnEntity.java:342`), drawn as its own `<g
  *  class="link">` by `renderer.ts`'s edges phase via
- *  `renderer-note-connector.ts#renderNoteConnectorPath` (T9 already moved
+ *  core `SvekEdge` (T9 already moved
  *  the EMISSION site; T9b moves the STYLE/id-owning code too, since the
  *  note's own `NOTE_STROKE_WIDTH`/`'4 4'` never applied to it upstream in
  *  the first place -- see `NOTE_STROKE_WIDTH`'s own doc comment). */

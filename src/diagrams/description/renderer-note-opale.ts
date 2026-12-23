@@ -2,9 +2,7 @@
  * renderer-note-opale.ts — T1e (opale note port): draws a `symbol ===
  * 'note'` leaf's Opale fold-outline + corner triangle instead of a plain
  * box, when `DescriptionNodeGeo.opale` resolved
- * ({@link opalesOf}, off the solved pass, with the SAME `Opale.ts
- * #resolveOpaleConnector` call `class/note-opale.ts#buildOpaleNoteGeo`
- * makes for the class engine's own note renderer). Split out of
+ * (core `opalesOf`, off the solved pass, as class's own note renderer does). Split out of
  * `renderer-entity.ts` purely to keep that file under the project's
  * 500-line cap (it was already at 481 lines before this task) — no
  * behavior change to anything already in that file.
@@ -36,11 +34,6 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { parseSvgPath } from '../../core/klimt/sprite/SvgPath.js';
 import { moveTo, lineTo } from '../../core/svg-path-builder.js';
 import { Direction } from '../../core/abel/Direction.js';
-import type { Entity } from '../../core/abel/Entity.js';
-import { LeafType } from '../../core/abel/LeafType.js';
-import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
-import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
-import type { SvekEdgeLine } from '../../core/svek/svek-edge-line.js';
 import { XPoint2D } from '../../core/klimt/geom/XPoint2D.js';
 import { corner, getPolygonLinked, polygonNormal } from '../../core/svek/image/OpalePolygons.js';
 import type { DescriptionNodeGeo } from './layout-helpers-types.js';
@@ -51,7 +44,6 @@ import {
   opalePolygonUp,
   opalePolygonDown,
   opaleCorner,
-  resolveOpaleConnector,
   type OpaleBox,
   type OpaleConnector,
   type OpaleDirection,
@@ -181,37 +173,4 @@ export function drawNoteShape(ug: UGraphic, node: DescriptionNodeGeo, paints: No
   const outline = parseSvgPath(OPALE_OUTLINE_BUILDERS[opale.direction](box, connector), UTranslate.none());
   styled.draw(shadowed(outline, paints.shadowing));
   styled.draw(corner);
-}
-
-/**
- * The opale of each note core folded its one link into (`isOpalisable`, `GraphvizImageBuilder.java:132-147, 256-270`):
- * the link's path in the note's frame, its far end pulled to the other image's border.
- * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageNote.java:237-260
- */
-function opaleOf(line: SvekEdgeLine, bibliotekon: Bibliotekon, sb: StringBounder) {
-  const link = line.getLink();
-  const onFirst = link.getEntity1().getLeafType() === LeafType.NOTE;
-  const note = onFirst ? link.getEntity1() : link.getEntity2();
-  const node = bibliotekon.getNode(note)!;
-  const points = line.getSolved()!.points.map((p) => ({ x: p.x + line.getDelta().x, y: p.y + line.getDelta().y }));
-  const size = { width: node.getWidth(), height: node.getHeight() };
-  const opale = resolveOpaleConnector(size, node.getPosition(), points);
-  if (opale === undefined) return undefined;
-  const other = bibliotekon.getNode(link.getOther(note))!;
-  const force = other.getMagneticBorder().getForceAt(points.at(-1)!, sb);
-  return { note, opale: { ...opale, pp2: { x: opale.pp2.x + force.getDx(), y: opale.pp2.y + force.getDy() } } };
-}
-
-/** The opale of every note a line of the solved pass is folded into. */
-export function opalesOf(
-  bibliotekon: Bibliotekon,
-  sb: StringBounder,
-): Map<Entity, NonNullable<DescriptionNodeGeo['opale']>> {
-  const out = new Map<Entity, NonNullable<DescriptionNodeGeo['opale']>>();
-  for (const line of bibliotekon.allLines()) {
-    if (!line.isOpale()) continue;
-    const found = opaleOf(line, bibliotekon, sb);
-    if (found !== undefined) out.set(found.note, found.opale);
-  }
-  return out;
 }

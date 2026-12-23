@@ -350,13 +350,7 @@ export function hasSeveralGuideLinesOfString(s: string): boolean {
  * only alignment source this adapter's callers share (a relationship/
  * transition/link label with no explicit alignment escape).
  *
- * Retires THREE separate re-derivations this mission's T0 survey found:
- * `core/edge-label-box.ts`'s `splitCreoleLines` (real-newline-splitting,
- * escape-blind), `diagrams/class/class-edge-label-lines.ts`'s
- * `splitEdgeLabelLines`/`resolveLabelEscape` (an independent, narrower
- * re-implementation of THIS function's own escape scan), and the class
- * engine's inverted `core/` -> `diagrams/class/` import
- * (`edge-label-box-backlog` T5) that motivated this mission.
+ * It replaced three separate re-derivations of this scan.
  */
 export function splitDisplayLines(text: string): {
   readonly lines: readonly string[];

@@ -13,6 +13,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { linkOf, tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -27,7 +28,8 @@ describe('class relationships — single keyword (add-time dedup, not a render s
   it('CSD-1: A -[single]-> B parses with single=true, link kept (first of its pair)', () => {
     const ast = parse('class A\nclass B\nA -[single]-> B');
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]).toMatchObject({ from: 'A', to: 'B', single: true });
+    expect(ast.relationships[0]).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkOf(ast.relationships[0]!).isSingle()).toBe(true);
   });
 
   it('CSD-2: three identical single links between the same pair collapse to one', () => {
@@ -54,7 +56,7 @@ describe('class relationships — single keyword (add-time dedup, not a render s
   it('CSD-6: a single link still dedups against a prior NON-single link on the same pair', () => {
     const ast = parse(['A --> B', 'A -[single]-> B'].join('\n'));
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.single).toBeUndefined();
+    expect(linkOf(ast.relationships[0]!).isSingle()).toBe(false);
   });
 
   it('CSD-7: both endpoints are still auto-created even when the link itself is dropped', () => {
@@ -66,9 +68,9 @@ describe('class relationships — single keyword (add-time dedup, not a render s
     // A(1), B(2), kept link(3), dropped link burns 4, C(5).
     const ast = parse(['A --> B', 'A -[single]-> B', 'class C'].join('\n'));
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.creationIndex).toBe(3);
+    expect(tickOfRecord(ast.relationships[0])).toBe(3);
     const c = ast.classifiers.find((cl) => cl.id === 'C');
-    expect(c?.creationIndex).toBe(5);
+    expect(tickOfRecord(c)).toBe(5);
   });
 
   it('CSD-9: dedup applies with single combined with other bracket tokens', () => {

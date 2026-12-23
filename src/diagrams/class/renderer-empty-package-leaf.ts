@@ -12,7 +12,7 @@ import { linkWrap } from '../../core/svg.js';
 
 /**
  * G2 N33: a collapsed-empty `package`/`namespace` leaf (`ClassifierGeo
- * .folderTab` present, `class-magma.ts#isCollapsedGroup`'s doc comment)
+ * .folderTab` present, `Classifier.collapsedGroup`'s doc comment)
  * draws its OWN small `EntityImageEmptyPackage` folder-tab icon -- the
  * SAME `renderNamespaceFolder`/`USymbolFolder#asBig` shape a non-empty
  * package's CLUSTER wrapper uses, just sized by
@@ -20,8 +20,7 @@ import { linkWrap } from '../../core/svg.js';
  * own content-driven dimension. Reuses `renderNamespaceFolder` by
  * constructing a `NamespaceGeo`-shaped view over the classifier's own
  * (DOT-driven) `x`/`y`/`width`/`height` plus the pre-computed `folderTab`
- * fields -- `id`/`creationIndex` are irrelevant to rendering (unused by
- * `renderNamespaceFolder`) so are filled with placeholders.
+ * fields.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageEmptyPackage.java
  */
 export function renderEmptyPackageLeaf(
@@ -34,6 +33,7 @@ export function renderEmptyPackageLeaf(
   const label = geo.rows[0]?.text ?? geo.id;
   const nsGeo: NamespaceGeo = {
     id: geo.id,
+    uid: geo.uid,
     x: geo.x,
     y: geo.y,
     width: geo.width,

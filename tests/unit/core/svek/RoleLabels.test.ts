@@ -1,45 +1,11 @@
 /**
- * `svek/RoleLabels.java` (upstream a5731db447f): the role block's data half
- * and the placement rules. Expected values are hand-evaluated from the Java
+ * `svek/RoleLabels.java` (upstream a5731db447f): the placement rules
+ * (the role's block is in `svek-edge-roles.test.ts`). Expected values are hand-evaluated from the Java
  * (`getPosition`/`getMirroredPosition`/`searchFreePosition`), with the file:line
  * of the branch each case takes.
  */
 import { describe, it, expect } from 'vitest';
-import { createRoleBlock, getPosition } from '../../../../src/core/svek/RoleLabels.js';
-
-describe('createRoleBlock (RoleLabels.java:72-96)', () => {
-  it('turns a leading visibility character into the FIELD icon and strips it', () => {
-    const b = createRoleBlock('-employer', 10);
-    expect(b.text).toBe('employer');
-    // withMargin(icon, 0, 1, 2, 0) of the (size + 1) square: 12 x 13
-    expect(b.icon).toEqual({ modifier: 'PRIVATE_FIELD', width: 12, height: 13 });
-  });
-
-  it.each([
-    ['#prot', 'PROTECTED_FIELD'],
-    ['~pkg', 'PACKAGE_PRIVATE_FIELD'],
-    ['+pub', 'PUBLIC_FIELD'],
-    ['*mand', 'IE_MANDATORY'],
-  ])('maps %s to %s', (role, modifier) => {
-    expect(createRoleBlock(role, 10).icon?.modifier).toBe(modifier);
-  });
-
-  it('trims the text after the stripped character', () => {
-    expect(createRoleBlock('+  pub', 10).text).toBe('pub');
-  });
-
-  it('keeps the role as written without a visibility character', () => {
-    expect(createRoleBlock('owner', 10)).toEqual({ text: 'owner' });
-  });
-
-  it('keeps the role as written when classAttributeIconSize is 0', () => {
-    expect(createRoleBlock('-owner', 0)).toEqual({ text: '-owner' });
-  });
-
-  it('keeps a doubled character as text (getVisibilityModifier: s[1] == c)', () => {
-    expect(createRoleBlock('--x', 10)).toEqual({ text: '--x' });
-  });
-});
+import { getPosition } from '../../../../src/core/svek/RoleLabels.js';
 
 const Q_DIM = { width: 20, height: 13 };
 const R_DIM = { width: 30, height: 13 };

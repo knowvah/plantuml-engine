@@ -1,7 +1,6 @@
 /**
  * `ClassGeometry` -- split out of `class-geo-types.ts` (500-line hook cap,
- * cdd-T17: the `EdgeGeo.roleLines` field pushed it back over after the
- * cdd-T6 split already once cleared it). A pure move: the interface below
+ * cdd-T17: line cap). A pure move: the interface below
  * is unchanged, and `class-geo-types.ts` re-exports it so no consumer's
  * import path changed -- same precedent as that file's own `NamespaceGeo`/
  * `JsonBodyItem` splits.
@@ -10,7 +9,8 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { Warning } from '../../core/warning/Warning.js';
-import type { ClassElkGeometry, EdgeGeo } from './class-geo-types.js';
+import type { ClassElkGeometry } from './class-geo-types.js';
+import type { ClassSvekPass } from './class-svek-lines.js';
 import type { NamespaceGeo } from './class-geo-namespace-types.js';
 import type { ClassLeafGeo } from './class-leaf-geo.js';
 import type { JsonBodyItem } from './class-geo-json-types.js';
@@ -18,24 +18,17 @@ import type { JsonBodyItem } from './class-geo-json-types.js';
 export interface ClassGeometry {
   /** The AST's skinparam warnings, drawn as a banner by the plugin (`class-warnings.ts`). */
   warnings?: readonly Warning[];
-  /** cdd-T3 (A1 SB5): `class-visibility.ts#computeRemovedRanks`'s output (see its doc comment). */
-  removedRanks?: readonly number[];
-  /** cdd3-T9 S-1: `creationIndex` of every packed group (`Namespace.packed`)
-   *  -- burned uid ticks with no drawn cluster (`renderer-uid.ts`). */
-  packedGroupRanks?: readonly number[];
   totalWidth: number;
   totalHeight: number;
   /**
    * G2 N46: the PRE-`CucaDiagram#getDefaultMargins()`/`SvgGraphics
-   * #ensureVisible` ink-walk dims (`layout-ink-extent.ts
-   * #computeClassRawInkDims`) -- what jar's `DiagramChromeFactory.create`
+   * #ensureVisible` ink-walk dims (core `SvekResult
+   * #calculateDimension`) -- what jar's `DiagramChromeFactory.create`
    * receives as `raw` and every `DecorateEntityImage#getTextX` centering
    * computation runs against, DISTINCT from `totalWidth`/`totalHeight`
    * (post-margin, post-quirk -- the correct value for a NO-chrome canvas).
-   * Optional: `assembleShiftedGeometry`'s main DOT-driven path AND
-   * `class-geo-builders.ts#degenerateSingleClassifier` (G2 N48, item 24's
-   * first of 3 named sub-cases) both set it. The empty-diagram sentinel and
-   * `layoutMultiPage`'s page-stacking combiner still leave it `undefined`
+   * Optional: every page sets it, an empty one and one of a single leaf
+   * included. `layoutMultiPage`'s page-stacking combiner leaves it `undefined`
    * -- `renderer.ts#renderClass` and `index.ts#applyAnnotationChrome`'s
    * class branch fall back to `totalWidth`/`totalHeight` in that case
    * (today's behavior, unchanged; named remainder, not chased this
@@ -46,7 +39,11 @@ export interface ClassGeometry {
   /** dss T3b: the style `Margin` the body was drawn inside (`TextBlockExporter.java:510-516`); becomes
    *  `RenderFragment.documentMargin`. Absent: `CucaDiagram#getDefaultMargins()`, or a mainframe (not applied). */
   documentMargin?: DocumentMargin;
-  edges: EdgeGeo[];
+  /**
+   * csd T13: each page's solved svek pass, by its place in the source, which core draws the lines from (D3). A page
+   * core draws without a layout has none; an ELK diagram has no list at all.
+   */
+  passes?: readonly (ClassSvekPass | undefined)[];
   namespaces: NamespaceGeo[];
   /** Single leaf collection, replacing `classifiers`/`notes` (T3) -- see `class-leaf-geo.ts`'s doc comment for jar mechanism + draw-order. */
   leaves: ClassLeafGeo[];
@@ -95,14 +92,13 @@ export interface ClassGeometry {
   /**
    * cdd-T34 (E14 `newpage`): one entry per page `layoutMultiPage`
    * (`class-layout-multipage.ts`) stacked into this geometry, in page
-   * order — the STACKED `y` this page's leaves/namespaces/edges were
+   * order — the STACKED `y` this page's leaves, namespaces and `passes` were
    * shifted by, plus that page's OWN pre-stack `width`/`height` (each page
    * is a fully independent `CucaDiagram`, `NewpagedDiagram.java:87-162`,
    * so widths differ page to page and `totalWidth` alone cannot recover
    * one page's own canvas size). `class-layout-multipage.ts#sliceClassGeometryPage`
-   * is the sole reader: it filters `leaves`/`edges`/`namespaces` by which
-   * page's `[y, y + height)` band a leaf/namespace's own `y` (an edge's
-   * first point's `y`) falls into, then shifts everything back by `-y` to
+   * is the sole reader: it filters leaves and namespaces by their `page`
+   * index, keeps that page's `passes` entry and shifts back by `-y`, to
    * reproduce that page's standalone geometry, matching `layoutSinglePage`
    * byte-for-byte (verified: `tests/unit/class/class-newpage-layout.test.ts`'s
    * own G2 N28 harness already reaches this exact equivalence via a
@@ -118,7 +114,7 @@ export interface ClassGeometry {
    * cdd8 T3a: present only for a `!pragma layout elk` diagram
    * (`CucaDiagram.java:478-479`): the ELK maker's result and the adapter it
    * read, which `renderer-elk.ts` draws through `MyElkDrawing` in place of the
-   * svek body. `leaves`/`edges`/`namespaces` are empty then. See
+   * svek body. `leaves`/`namespaces` are empty and `passes` absent then. See
    * {@link ClassElkGeometry}.
    */
   elk?: ClassElkGeometry;
