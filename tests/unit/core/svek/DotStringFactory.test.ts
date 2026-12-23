@@ -130,7 +130,6 @@ describe('DotStringFactory refilled from the core pass, every legacy activity go
     for (const { slug, diagram, geometry } of GOLDEN_LIST) {
       const factory = factoryOf(diagram, geometry);
       const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagram.getDotStringSkek()));
-      expect(factory.isLayoutComplete(result), slug).toBe(true);
       factory.solve(result);
       const bib = factory.getBibliotekon();
       expect(
@@ -209,19 +208,14 @@ describe('DotStringFactory, the rest of its surface', () => {
     expect(graph.nodes.filter((n) => n.implicit === true).length).toBe(1);
   });
 
-  it('newrank has no seam attribute', () => {
-    const factory = factoryOf(diagram, geometry);
-    factory.setNewrank(true);
-    expect(() => factory.createDotString(SB, DotMode.NORMAL, [])).toThrow(/unported: newrank/);
-  });
-
-  it('a layout missing a node or a line is incomplete, and solve refuses it', () => {
+  it('solve refuses a layout missing a node, and leaves a missing line unsolved (SvekEdge.java:679-681)', () => {
     const factory = factoryOf(diagram, geometry);
     const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, []));
-    expect(factory.isLayoutComplete({ ...result, nodes: result.nodes.slice(1) })).toBe(false);
-    expect(factory.isLayoutComplete({ ...result, edges: result.edges.slice(1) })).toBe(false);
     expect(() => factory.solve({ ...result, nodes: result.nodes.slice(1) })).toThrow(/did not lay out node/);
-    expect(() => factory.solve({ ...result, edges: result.edges.slice(1) })).toThrow(/did not lay out edge/);
+    factory.solve({ ...result, edges: result.edges.slice(1) });
+    const lost = result.edges[0]!.id;
+    const lines = factory.getBibliotekon().allLines();
+    expect(lines.filter((l) => l.getSolved() === undefined).map((l) => l.id)).toEqual([lost]);
   });
 
   it('moveDelta moves every node and cluster, and accumulates on every line', () => {
@@ -249,19 +243,26 @@ describe('DotStringFactory#alignEdgesAtLabelNodes under splines=ortho (DotString
   type P = { x: number; y: number };
   const seg = (a: P, b: P): P[] => [a, a, b, b];
 
-  /** Solves a layout with the label node at {@link LABEL} and the two lines on the given paths. */
+  /**
+   * Solves a layout with every node centred on the label node, which stands at {@link LABEL}, and the two lines on the
+   * given paths. With one centre for both ends, no line is reversed (`inversed < normal`, SvekEdge.java:699-707).
+   */
   function solveWith(path0: P[], path1: P[]) {
     const factory = factoryOf(diagram, geometry);
     const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagram.getDotStringSkek()));
     const bib = factory.getBibliotekon();
     const label = bib.allNodes().find((n) => bib.getLeaf(n).getName() === 'transition_1')!;
-    const nodes = result.nodes.map((n) => (n.id === label.getUid() ? { ...n, ...LABEL } : n));
+    const center = { x: LABEL.x + label.getWidth() / 2, y: LABEL.y + label.getHeight() / 2 };
+    const nodes = result.nodes.map((n) => {
+      const node = bib.allNodes().find((candidate) => candidate.getUid() === n.id)!;
+      return { ...n, x: center.x - node.getWidth() / 2, y: center.y - node.getHeight() / 2 };
+    });
     const edges = result.edges.map((e, i) => ({ ...e, points: i === 0 ? path0 : path1 }));
     factory.solve({ ...result, nodes, edges });
     const lines = bib.allLines();
     return {
-      cx: LABEL.x + label.getWidth() / 2,
-      cy: LABEL.y + label.getHeight() / 2,
+      cx: center.x,
+      cy: center.y,
       solved: lines.map((l) => l.getSolved()!.points),
     };
   }

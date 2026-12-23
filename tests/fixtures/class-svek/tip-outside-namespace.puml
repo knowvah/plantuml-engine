@@ -1,0 +1,8 @@
+@startuml
+class B
+namespace p.x {
+note right of p.x::g
+ t
+end note
+}
+@enduml

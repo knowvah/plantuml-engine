@@ -1,5 +1,5 @@
 /**
- * `class-dot-edges.ts#buildDotEdgeAttrs` — B-1
+ * The weight of a class link in the DOT — B-1
  * (`plans/class-divergence-drive-3/diagnosis/B.md` § majuva-44-luta965).
  *
  * `@N` sets `Relationship.weight` (`CommandLinkClass.java:381-385`), and this
@@ -34,7 +34,7 @@ function captureAll(puml: string): DotInputGraph[] {
   return captured;
 }
 
-describe('buildDotEdgeAttrs — @N weight is parsed but never forwarded to the DOT edge (B-1)', () => {
+describe('class link — @N weight is parsed but never forwarded to the DOT edge (B-1)', () => {
   it('majuva-44-luta965: neither `@3 Dog --|> Mammal` nor `@3 Cat --|> Mammal` sets attributes.weight', () => {
     const puml = readFileSync(join(CACHE, 'majuva-44-luta965', 'in.puml'), 'utf8');
     const graphs = captureAll(puml);
@@ -47,7 +47,7 @@ describe('buildDotEdgeAttrs — @N weight is parsed but never forwarded to the D
 
   it('a synthetic `@5` relationship still leaves attributes.weight undefined', () => {
     const graphs = captureAll(['@startuml', 'class A', 'class B', '@5 A --|> B', '@enduml'].join('\n'));
-    const edge = graphs.flatMap((g) => g.edges).find((e) => e.from === 'A' || e.to === 'A');
+    const edge = graphs.flatMap((g) => g.edges).find((e) => e.from === 'ent0001' || e.to === 'ent0001');
     expect(edge).toBeDefined();
     expect(edge!.attributes?.weight).toBeUndefined();
   });

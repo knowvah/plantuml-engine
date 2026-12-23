@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderNote, renderPlainNote } from '../../../src/diagrams/class/renderer-note.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
+import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import {
   buildMemberAtoms,
@@ -16,9 +15,10 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { measureNote } from '../../../src/diagrams/class/note-layout-measure.js';
 import { deepMergeTheme } from '../../../src/core/theme.js';
 
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 
 const baseNote: NoteGeo = {
+  uid: 'ent0001',
   id: '__note_0',
   kind: 'note',
   x: 0,
@@ -27,7 +27,6 @@ const baseNote: NoteGeo = {
   height: 23,
   lines: ['l1', 'l2'],
   lineWidths: [10, 8],
-  connector: [],
 };
 
 // cdd-T8 (A5/M2): body is a `<path>` in `Opale.getPolygonNormal`'s vertex
@@ -74,42 +73,6 @@ describe('renderNote / renderPlainNote — body vertex order and fold paint (cdd
     expect(result.entityParts[0]).toContain('M0,0 L0,23 L40,23 L40,10 L30,0 L0,0');
     expect(result.entityParts[1]).toContain('M30,0 L30,10 L40,10 L30,0');
   });
-
-  // cdd-T9b: a note's host connector is a completely separate upstream
-  // `Link` (`CommandFactoryNoteOnEntity.java:342`), never the note's own
-  // `NOTE_STROKE_WIDTH`/`'4 4'` style -- `renderPlainNote`/`renderNote` no
-  // longer build it at all, regardless of `note.connector` geometry (see
-  // `renderer-note-connector.ts#renderNoteConnectorPath` for where it now
-  // lives). This replaces the pre-T9b tests asserting `renderPlainNote`
-  // returned a `'4 4'`-dashed connector string.
-  it('renderPlainNote ignores note.connector geometry entirely -- entityParts never carry a dashed connector', () => {
-    const anchored: NoteGeo = {
-      ...baseNote,
-      connector: [
-        { x: 40, y: 10 },
-        { x: 60, y: 10 },
-      ],
-    };
-    const result = renderPlainNote(anchored, theme);
-    expect('connector' in result).toBe(false);
-    expect(result.entityParts).toHaveLength(3);
-    for (const part of result.entityParts) {
-      expect(part).not.toContain('stroke-dasharray');
-    }
-  });
-
-  it('renderNote draws only the box+text, never a connector, even when note.connector is non-empty', () => {
-    const anchored: NoteGeo = {
-      ...baseNote,
-      connector: [
-        { x: 40, y: 10 },
-        { x: 60, y: 10 },
-      ],
-    };
-    const svg = renderNote(anchored, theme);
-    expect(svg).not.toContain('stroke-dasharray');
-    expect(svg).toContain('M0,0 L0,23');
-  });
 });
 
 // G2 N39: `<style> note { FontSize N }` / `skinparam noteFontSize N` --
@@ -118,10 +81,7 @@ describe('renderNote / renderPlainNote — body vertex order and fold paint (cdd
 // (`ELEMENT_BUCKET_SNAMES`, G2 N34); this only wires the consuming side.
 describe('renderNote — theme-overridden note fontSize (G2 N39)', () => {
   it('draws every text row at the theme-overridden fontSize, not the hardcoded default 13', () => {
-    const overridden = scaleClassTheme(
-      { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } },
-      1,
-    );
+    const overridden = { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } };
     const svg = renderNote(baseNote, overridden);
     expect(svg).toContain('font-size="10"');
     expect(svg).not.toContain('font-size="13"');
@@ -133,10 +93,7 @@ describe('renderNote — theme-overridden note fontSize (G2 N39)', () => {
   });
 
   it('spaces stacked lines by the OVERRIDDEN fontSize, not the hardcoded default', () => {
-    const overridden = scaleClassTheme(
-      { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } },
-      1,
-    );
+    const overridden = { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } } };
     const svg = renderNote(baseNote, overridden);
     const ys = [...svg.matchAll(/<text x="[^"]*" y="([^"]*)"/g)].map((m) => Number(m[1]));
     expect(ys).toHaveLength(2);
@@ -158,6 +115,7 @@ describe('renderNote — per-run creole atom rendering (G2 N55)', () => {
   const boldFont = { family: 'sans-serif', size: 13, color: null, styles: new Set([FontStyle.BOLD]) };
 
   const boldNote: NoteGeo = {
+    uid: 'ent0001',
     id: '__note_0',
     kind: 'note',
     x: 0,
@@ -172,7 +130,6 @@ describe('renderNote — per-run creole atom rendering (G2 N55)', () => {
         { kind: 'text', text: 'another', font: boldFont, width: 50 } satisfies MemberRenderAtom,
       ],
     ],
-    connector: [],
   };
 
   it("draws one <text> per atom run, x-advancing by the PRIOR atom's own width (jar: tenobo-24-liga464)", () => {
@@ -227,13 +184,10 @@ describe('renderNote — per-run creole atom rendering (G2 N55)', () => {
 // (`<style> note { Fontcolor red } }`, every note text run `fill="#F00"`).
 describe('renderNote — note FontColor cascade (G2 N67 item 49)', () => {
   it('the per-atom creole path (lineAtoms) uses the cascade when the atom has no OWN color (nufini-44-jofo787 shape)', () => {
-    const themed = scaleClassTheme(
-      {
-        ...defaultTheme,
-        colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
-      },
-      1,
-    );
+    const themed = {
+      ...defaultTheme,
+      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
+    };
     const plainFont = { family: 'sans-serif', size: 13, color: null, styles: new Set<FontStyle>() };
     const note: NoteGeo = {
       ...baseNote,
@@ -246,13 +200,10 @@ describe('renderNote — note FontColor cascade (G2 N67 item 49)', () => {
   });
 
   it("an atom's OWN explicit color still wins over the cascade", () => {
-    const themed = scaleClassTheme(
-      {
-        ...defaultTheme,
-        colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
-      },
-      1,
-    );
+    const themed = {
+      ...defaultTheme,
+      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
+    };
     const plainFont = { family: 'sans-serif', size: 13, color: '#0000FF', styles: new Set<FontStyle>() };
     const note: NoteGeo = {
       ...baseNote,
@@ -266,13 +217,10 @@ describe('renderNote — note FontColor cascade (G2 N67 item 49)', () => {
   });
 
   it('the pre-cutover fallback path (no lineAtoms) ALSO uses the cascade', () => {
-    const themed = scaleClassTheme(
-      {
-        ...defaultTheme,
-        colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
-      },
-      1,
-    );
+    const themed = {
+      ...defaultTheme,
+      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, noteCascadeFontColor: '#FF0000' } },
+    };
     const svg = renderNote(baseNote, themed);
     const texts = [...svg.matchAll(/<text[^>]*fill="([^"]*)"[^>]*>/g)];
     expect(texts.map((m) => m[1])).toEqual(['#F00', '#F00']);
@@ -291,13 +239,14 @@ describe('renderNote — note FontColor cascade (G2 N67 item 49)', () => {
 // all FOUR atoms sit on the SAME physical line, but the 18pt run's baseline
 // sits 1.1111 HIGHER (its own larger descent pulls it up relative to the
 // smaller runs, since every atom's measured-rect BOTTOM -- not baseline --
-// aligns to the line's shared `lineTop + lineHeight`). See `note-layout.ts
+// aligns to the line's shared `lineTop + lineHeight`). See `note-layout-measure.ts
 // #noteLineHeight`'s own doc comment for the full derivation.
 describe('renderNote — per-atom baseline on a mixed-font-size line (G2 N56)', () => {
   const plain13 = { family: 'sans-serif', size: 13, color: null, styles: new Set<FontStyle>() };
   const big18 = { family: 'sans-serif', size: 18, color: null, styles: new Set<FontStyle>() };
 
   const mixedNote: NoteGeo = {
+    uid: 'ent0001',
     id: '__note_0',
     kind: 'note',
     x: 6,
@@ -315,7 +264,6 @@ describe('renderNote — per-atom baseline on a mixed-font-size line (G2 N56)', 
       ],
     ],
     lineHeights: [18],
-    connector: [],
   };
 
   it("the 18pt run's baseline sits ABOVE the 13pt runs' baseline on the SAME line", () => {
@@ -345,6 +293,7 @@ describe('renderNote — <sub> note line: measure and render share the same runs
   const build = resolveMemberAtoms(atoms, font, measurer);
 
   const subNote: NoteGeo = {
+    uid: 'ent0001',
     id: '__note_0',
     kind: 'note',
     x: 6,
@@ -355,7 +304,6 @@ describe('renderNote — <sub> note line: measure and render share the same runs
     lineWidths: [build.width],
     lineAtoms: [build.atoms],
     lineHeights: [build.height],
-    connector: [],
   };
 
   it('draws the sub run at its sizer-measured muted size and dy', () => {
@@ -395,10 +343,7 @@ describe('renderNote — <sub> note line: measure and render share the same runs
 // render use the same runs" construction.
 describe('renderNote — C-1 wrapped bullet draws its ellipse ONCE, not per wrapped row', () => {
   const measurer = new DeterministicMeasurer();
-  const wrapTheme = scaleClassTheme(
-    deepMergeTheme(defaultTheme, { colors: { graph: { noteCascadeMaximumWidth: 300 } } }),
-    1,
-  );
+  const wrapTheme = deepMergeTheme(defaultTheme, { colors: { graph: { noteCascadeMaximumWidth: 300 } } });
 
   it('a wrapped "* ..." bullet line draws exactly one <ellipse> across every wrapped row', () => {
     const text =
@@ -406,6 +351,7 @@ describe('renderNote — C-1 wrapped bullet draws its ellipse ONCE, not per wrap
     const m = measureNote(text, wrapTheme, measurer);
     expect(m.lineAtoms.length).toBeGreaterThan(1); // guard: this note must actually wrap
     const note: NoteGeo = {
+      uid: 'ent0001',
       id: '__note_0',
       kind: 'note',
       x: 0,
@@ -416,7 +362,6 @@ describe('renderNote — C-1 wrapped bullet draws its ellipse ONCE, not per wrap
       lineWidths: m.lineWidths,
       lineAtoms: m.lineAtoms,
       lineHeights: m.lineHeights,
-      connector: [],
     };
     const svg = renderNote(note, wrapTheme);
     expect((svg.match(/<ellipse/g) ?? []).length).toBe(1);
@@ -429,6 +374,7 @@ describe('renderNote — C-2 numbered-list header renders "N." at x=12, textLeng
   it('draws "1." then the trimmed content, jar-shaped x/textLength', () => {
     const m = measureNote('# here', defaultTheme, measurer);
     const note: NoteGeo = {
+      uid: 'ent0001',
       id: '__note_0',
       kind: 'note',
       x: 0,
@@ -439,7 +385,6 @@ describe('renderNote — C-2 numbered-list header renders "N." at x=12, textLeng
       lineWidths: m.lineWidths,
       lineAtoms: m.lineAtoms,
       lineHeights: m.lineHeights,
-      connector: [],
     };
     const svg = renderNote(note, theme);
     const texts = [...svg.matchAll(/<text x="([^"]*)"[^>]*textLength="([^"]*)"[^>]*>([^<]*)<\/text>/g)];

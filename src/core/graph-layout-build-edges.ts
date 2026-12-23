@@ -18,7 +18,7 @@ import { orderLines0Edges } from './svek-dot-lines0.js';
  *  overrides `cardinality` specifically) — the font @knowvah/dot-engine must measure
  *  `tailLabel`/`headLabel` text with so its `xladjust` placement search uses
  *  the same box size jar's own `cardinalityFont` would. */
-export const CARDINALITY_FONT_SIZE = 13;
+const CARDINALITY_FONT_SIZE = 13;
 
 /** `EntityPort.forPort`'s compass suffix (`abel/Link.java:227-231`), the same
  *  `PORT="P"` cell name `svek-dot-emit-labels.ts#portTable` writes. */
@@ -128,7 +128,7 @@ function addEdgeBatch(b: GvGraphBuilder, input: DotInputGraph, idx: EdgeIndex, e
     // their already-correct, already-tested output.
     const a = e.attributes;
     const attrs: Record<string, string> =
-      input.manualArrowheads === true || a?.noArrow === true ? { arrowtail: 'none', arrowhead: 'none' } : {};
+      input.manualArrowheads === true ? { arrowtail: 'none', arrowhead: 'none' } : {};
     if (a?.weight !== undefined) attrs.weight = a.weight.toString();
     if (a?.minLen !== undefined) attrs.minlen = a.minLen.toString();
     // A5/T7: a record field port on the TAIL node, resolved by the engine's own
@@ -191,15 +191,12 @@ function addEdgeBatch(b: GvGraphBuilder, input: DotInputGraph, idx: EdgeIndex, e
       attrs.fontname = 'Times';
     }
     // G20b (docs/graphviz-issues/16): `label` moved to `xlabel` under
-    // `linetype ortho` (`class-dot-edges.ts#moveLabelToXlabel`, and the former
-    // `state-dot-graph.ts` copy retired by #334 -- SvekEdge.java:433-437's
+    // `linetype ortho` (core `SvekEdge`, SvekEdge.java:456-465's
     // `dotSplines == ORTHO` fork) had no forwarding branch here at all, so
     // @knowvah/dot-engine never saw the text and placed nothing --
     // `getLayout()` published no position for the label to read (dot-engine
-    // 1.6.0 fixed the snapshot side; this is the consumption side). Both
-    // callers always set `xlabelWidth`/`xlabelHeight` alongside `xlabel`
-    // (mirrors `moveLabelToXlabel`'s own `attrs.xlabelWidth = attrs
-    // .labelWidth!` assignment), so the box variant below is the one that
+    // 1.6.0 fixed the snapshot side; this is the consumption side). It
+    // always sets `xlabelWidth`/`xlabelHeight` alongside `xlabel`, so the box variant below is the one that
     // actually fires in this port; the plain-text branch here exists for
     // the same reason `label`'s does -- `DotInputEdge.attributes` declares
     // the three xlabel fields independently optional.
@@ -241,8 +238,7 @@ function addEdgeBatch(b: GvGraphBuilder, input: DotInputGraph, idx: EdgeIndex, e
       // both dims towards zero here (`appendTable`'s `(int)` cast,
       // SvekEdge.java:504-507), never rounds -- `labelBoxWidth`/
       // `labelBoxHeight` are already exact integers by construction
-      // (`computeReservedLabelBox`'s own `Math.floor`/integer-arithmetic
-      // formula), so `Math.floor` here is a defensive no-op matching that
+      // (core `SvekEdge` truncates them), so `Math.floor` here is a defensive no-op matching that
       // convention, not a behavior change.
       edge.setHtmlAttr(
         'label',

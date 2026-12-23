@@ -135,7 +135,7 @@ interface DrawPass {
  *  The background goes through the muted colour mapper
  *  (`backcolor.toSvg(option.getColorMapper())`, SvgGraphics.java:176-188).
  *  After the translate, `if (isHandwritten) ug = new UGraphicHandwritten(ug)`
- *  (TextBlockExporter.java:173-175), so the warnings banner jiggles too. */
+ *  (TextBlockExporter.java:284-286), so the warnings banner jiggles too. */
 function drawFragment(
   diagram: MindMapDiagram,
   measurer: StringMeasurer,

@@ -3,11 +3,10 @@
  * (mission A4 Phase L iter 9) — the two branches
  * `state-note-attached-dot.test.ts`'s fixture-driven tests don't exercise
  * (no fixture in this corpus's note set uses `left to right direction` or
- * genuine same-side/same-host merging):
+ * two notes on one side of one host):
  *   - `Position.withRankdir` LR rotation (utils/Position.java:49-66).
- *   - same-scope/same-host/same-side EXPLICIT-target notes merge into ONE
- *     DOT node (mirrors class engine's `NoteGroup` — see note-layout.ts's
- *     doc for the class precedent, zepeki-75-pifo352).
+ *   - each note is its own DOT node with its own link, on the same side of
+ *     the same host too (`CommandFactoryNoteOnEntity.java:328-360`).
  */
 import { describe, it, expect } from 'vitest';
 import type { StateNote, StateDiagramAST } from '../../../src/diagrams/state/ast.js';

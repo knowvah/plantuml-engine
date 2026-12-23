@@ -1,0 +1,14 @@
+@startuml
+<style>
+note {
+  ShowStereotype false
+}
+</style>
+class A
+class B
+A --> B : label
+note on link
+<<foo>>
+on the link
+end note
+@enduml

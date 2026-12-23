@@ -1,0 +1,7 @@
+@startuml
+skinparam diagramBorderColor green
+skinparam roundCorner 20
+component A
+component B
+A --> B
+@enduml

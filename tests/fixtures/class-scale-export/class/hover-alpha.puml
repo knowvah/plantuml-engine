@@ -1,0 +1,5 @@
+@startuml
+skinparam pathHoverColor #FF000080
+skinparam monochrome true
+class A
+@enduml

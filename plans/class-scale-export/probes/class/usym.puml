@@ -1,0 +1,12 @@
+@startuml
+scale 1.5
+allowmixing
+title T
+actor Bob
+database D
+node N {
+class A
+}
+cloud C
+Bob --> A
+@enduml

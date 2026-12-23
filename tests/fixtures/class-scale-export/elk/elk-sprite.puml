@@ -1,0 +1,9 @@
+@startuml
+!pragma layout elk
+scale 2
+title T
+sprite Netw jar:archimate/network
+class Foo {
+<$Netw> x
+}
+@enduml

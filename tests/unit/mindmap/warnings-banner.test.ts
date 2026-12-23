@@ -9,7 +9,7 @@
  *   preprocessing warnings with the pragma's (TitledDiagram.java:325-335).
  * - Banner: `DiagramChromeFactory#addWarnings` draws `WarningBannerBlock`
  *   ABOVE the raw text block (DiagramChromeFactory.java:128,176-266),
- *   inside the export's `UGraphicHandwritten` (TextBlockExporter.java:173-175).
+ *   inside the export's `UGraphicHandwritten` (TextBlockExporter.java:284-286).
  * - Scaled body: the whole chromed document is drawn through ONE `UGraphic`
  *   carrying `option.scale` (TextBlockExporter.java:159-176), so every body
  *   `textLength` is rounded once, after the scale.

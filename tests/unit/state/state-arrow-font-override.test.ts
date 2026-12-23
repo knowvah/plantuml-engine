@@ -12,7 +12,6 @@ import { layoutState } from '../../../src/diagrams/state/layout.js';
 import { renderState } from '../../../src/diagrams/state/renderer.js';
 import { assembleSvg } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { computeReservedLabelBox } from '../../../src/core/edge-label-box.js';
 import { resolveArrowLabelFont } from '../../../src/core/arrow-label-font.js';
 import { parseStyleBlock } from '../../../src/core/skinparam.js';
 import { applyStyleMap } from '../../../src/core/style-map-theme.js';
@@ -44,16 +43,11 @@ describe('state engine — <style> arrow { FontSize 20 } reaches both the DOT bo
     expect(resolveArrowLabelFont(theme).size).toBe(20);
   });
 
-  it('the DOT box the core driver lays out reserves the SAME box computeReservedLabelBox gives the resolved font', () => {
-    const measurer = new DeterministicMeasurer();
-    const [pass] = captureStatePasses(SOURCE, measurer);
+  it('the DOT box the core driver lays out is the jar box of the size-20 label', () => {
+    const [pass] = captureStatePasses(SOURCE, new DeterministicMeasurer());
     const attrs = pass!.edges.find((e) => e.attributes?.label === 'trigger')!.attributes!;
-    const expectedBox = computeReservedLabelBox('trigger', resolveArrowLabelFont(theme), measurer, false);
-    expect([attrs.labelWidth, attrs.labelHeight]).toEqual([expectedBox.reservedWidth, expectedBox.reservedHeight]);
-    // Sanity: strictly larger than the 13pt default box -- proves the
-    // override actually moved the measurement, not just agreement-by-luck.
-    const defaultBox = computeReservedLabelBox('trigger', resolveArrowLabelFont(defaultTheme), measurer, false);
-    expect(attrs.labelHeight).toBeGreaterThan(defaultBox.reservedHeight);
+    // The jar's `svek-1.dot`: `WIDTH="58" HEIGHT="22"` (13pt would give a height of 15).
+    expect([attrs.labelWidth, attrs.labelHeight]).toEqual([58, 22]);
   });
 
   it('the SVG <text> (renderState -> core SvekEdge) draws the label at the SAME resolved size, from the SAME geometry the DOT box test used', () => {

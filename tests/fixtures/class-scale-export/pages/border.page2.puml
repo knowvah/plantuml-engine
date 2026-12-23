@@ -1,0 +1,9 @@
+@startuml
+'
+'
+'
+'
+skinparam diagramBorderThickness 3
+scale 2
+class B
+@enduml

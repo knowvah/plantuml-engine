@@ -157,3 +157,19 @@ describe('formatShiftedCoordinates', () => {
     expect(formatShiftedCoordinates(body)).toBe(`${def}<polygon points="1,2.5 3.123,4"/><path d="M0.333,1 L2,2.001"/>`);
   });
 });
+
+/** `SvgGraphics#format` (`klimt/drawing/svg/SvgGraphics.java:540-542`) takes a number, so text is never edited. */
+describe('the passes edit attributes only', () => {
+  it('keeps shiftFragmentBody and formatShiftedCoordinates out of text', () => {
+    expect(shiftFragmentBody('<text x="1" y="2">x="3" d="M1,1"</text>', 10, 10)).toBe(
+      '<text x="11" y="12">x="3" d="M1,1"</text>',
+    );
+    expect(formatShiftedCoordinates('<text x="1.00001">x="1.00001"</text>')).toBe('<text x="1">x="1.00001"</text>');
+  });
+
+  it('reads no attribute inside the value of another', () => {
+    const link = '<a title=" onmouseover=alert(1) x=" xlink:title="d=" x="1.00001">';
+    expect(shiftFragmentBody(link, 10, 10)).toBe(link.replace('x="1.00001"', 'x="11.00001"'));
+    expect(formatShiftedCoordinates(link)).toBe(link.replace('1.00001', '1'));
+  });
+});

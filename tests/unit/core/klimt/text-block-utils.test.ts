@@ -232,10 +232,6 @@ describe('TextBlockUtils.getMinMax (ported, klimt/geom/limitfinder mission T1)',
 });
 
 describe('TextBlockUtils throw-stubs (genuinely unported subsystems)', () => {
-  it('bordered throws (requires TextBlockBordered + HColor)', () => {
-    expect(() => TextBlockUtils.bordered()).toThrow(/TextBlockBordered/);
-  });
-
   it('addBackcolor throws (requires HColor)', () => {
     expect(() => TextBlockUtils.addBackcolor()).toThrow(/HColor/);
   });

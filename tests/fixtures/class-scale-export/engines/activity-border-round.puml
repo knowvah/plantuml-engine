@@ -1,0 +1,10 @@
+@startuml
+skinparam diagramBorderColor green
+skinparam roundCorner 20
+start
+:one;
+if (x?) then (y)
+:two;
+endif
+stop
+@enduml

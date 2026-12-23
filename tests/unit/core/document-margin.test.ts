@@ -7,10 +7,12 @@ import { describe, expect, it } from 'vitest';
 import {
   applyDocumentMargin,
   documentMarginOf,
+  exportedDimensionOf,
   removeDocumentMargin,
   SEQUENCE_DOCUMENT_MARGIN,
 } from '../../../src/core/document-margin.js';
 import { applyExportedChrome } from '../../../src/core/annotations/chrome-export.js';
+import { finalizeSequenceBody } from '../../../src/core/assemble-svg-sequence.js';
 import { createAnnotations } from '../../../src/core/annotations/index.js';
 import { FixedMeasurer } from '../../../src/core/measurer.js';
 import type { RenderFragment } from '../../../src/core/dispatcher.js';
@@ -50,6 +52,25 @@ describe('documentMarginOf', () => {
 describe('documentMarginOf -- svek family (lgm-T1c)', () => {
   it.each(['CLASS', 'STATE', 'DESCRIPTION'])('%s is a CucaDiagram (0, 5, 5, 0)', (diagramType) => {
     expect(documentMarginOf({ ...SEQUENCE_FRAGMENT, diagramType })).toEqual({ top: 0, right: 5, bottom: 5, left: 0 });
+  });
+});
+
+/** `calculateFinalDimension` (`core/TextBlockExporter.java:310-314`). */
+describe('exportedDimensionOf', () => {
+  it('is what chrome set', () => {
+    const exportedDimension = { width: 200, height: 100 };
+    expect(exportedDimensionOf({ ...SEQUENCE_FRAGMENT, exportedDimension })).toBe(exportedDimension);
+  });
+
+  it('is the declared block plus the margin without chrome', () => {
+    expect(exportedDimensionOf(SEQUENCE_FRAGMENT)).toEqual({ width: 60, height: 40 });
+    expect(exportedDimensionOf({ ...SEQUENCE_FRAGMENT, diagramType: 'CLASS' })).toEqual({ width: 55, height: 35 });
+  });
+
+  it('is undefined for a producer that declares neither, which sequence may not be', () => {
+    const { preChromeWidth: _w, preChromeHeight: _h, ...undeclared } = SEQUENCE_FRAGMENT;
+    expect(exportedDimensionOf(undeclared)).toBeUndefined();
+    expect(() => finalizeSequenceBody(undeclared)).toThrow('declares neither exportedDimension nor its block');
   });
 });
 

@@ -1,0 +1,4 @@
+@startuml
+scale 2
+class "<:wrench:> wrench"
+@enduml

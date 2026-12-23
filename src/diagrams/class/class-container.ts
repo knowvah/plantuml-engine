@@ -19,8 +19,7 @@
  * plain containers. The general (reopen-safe) collapse for plain
  * `package`/`namespace` instead runs ONCE on the fully-parsed AST, at the
  * layout-input boundary — see `collapseEmptyNamespacesFinal`
- * (class-namespace.ts), called from `layout.ts` alongside
- * `exportVisibility` — mirroring upstream's real timing:
+ * (class-namespace.ts), called from `layout.ts` — mirroring upstream's real timing:
  * `GraphvizImageBuilder#printGroups` (svek/GraphvizImageBuilder.java:406-419)
  * mutes an empty `GroupType.PACKAGE` to `LeafType.EMPTY_PACKAGE` at
  * DOT-export time, on the complete diagram model, not per-block-close.

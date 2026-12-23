@@ -18,6 +18,7 @@ import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseClass } from './parse-helper.js';
+import { linkView, tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(...lines: string[]): ClassDiagramAST {
   const block: UmlSource = { lines, type: 'class' };
@@ -57,7 +58,7 @@ describe('attached notes: the dashed link through addLink', () => {
     expect(link.getLength()).toBe(length);
     expect(link.isHorizontalSolitary()).toBe(solitary);
     // A = 1, the GMN phantom = 2, the note = 3, its link = 4 (`fezugi-39-fujo327`).
-    expect(ast.notes[0]!.creationIndex).toBe(3);
+    expect(tickOfRecord(ast.notes[0])).toBe(3);
     expect(link.getUid()).toBe('lnk4');
   });
 });
@@ -75,7 +76,7 @@ describe('member tips: one TIPS leaf per host and side', () => {
     expect(links[0]!.getType().isInvisible()).toBe(true);
     expect([...tipsLeaf.getTips().keys()]).toEqual(['m()', 'n()']);
     // A = 1, the TIPS leaf = 2, its link = 3; the second tip ticks nothing (`sanusa-54-keda128`).
-    expect(ast.notes.map((n) => n.tipGroupPhantomIndex)).toEqual([2, undefined]);
+    expect(ast.notes.map((n) => tickOfRecord(n))).toEqual([2, undefined]);
     expect(links[0]!.getUid()).toBe('lnk3');
   });
 
@@ -106,7 +107,7 @@ describe('notes on links and constraints on the core links', () => {
     const note = linksOf(ast, 'A')[0]!.getNote();
     expect(note?.getDisplay().asList()).toEqual(['x']);
     expect(note?.getPosition()).toBe(Position.BOTTOM);
-    expect(ast.relationships[0]!.linkNote).toBe('x');
+    expect(linkView(ast.relationships[0]!).note).toBe('x');
   });
 
   it("`note on link` after a tip lands on the tip's invisible link, which has no record (getLastLink skips NOTE only)", () => {
@@ -115,17 +116,16 @@ describe('notes on links and constraints on the core links', () => {
       ...['class A {', 'm()', '}', 'class B', 'A --> B', 'note right of A::m()', 'tip', 'end note'],
       'note on link: x',
     );
-    expect(ast.relationships[0]!.linkNote).toBeUndefined();
-    expect(withNote.relationships[0]!.linkNote).toBeUndefined();
+    expect(linkView(ast.relationships[0]!).note).toBeUndefined();
+    expect(linkView(withNote.relationships[0]!).note).toBeUndefined();
     expect(linksOf(withNote, 'A').map((l) => l.getNote() !== undefined)).toEqual([false, true]);
   });
 
-  it('`constraint on links` sets one constraint on the two last links and their records', () => {
+  it('`constraint on links` sets one constraint on the two last links', () => {
     const ast = parse('A --> B', 'A --> C', 'constraint on links: c');
     const [l1, l2] = linksOf(ast, 'A');
     expect(l1!.getLinkConstraint()).toBe(l2!.getLinkConstraint());
     expect(l1!.getLinkConstraint()).not.toBeUndefined();
-    expect(ast.relationships.map((r) => r.linkConstraint?.text)).toEqual(['c', 'c']);
   });
 });
 
@@ -134,7 +134,7 @@ describe('checkFinalError on the model', () => {
     const ast = parse('!pragma useIntermediatePackages false', 'class a.b.C');
     const a = ast.namespaces.find((n) => n.id === 'a')!;
     expect(a.entity?.isPacked()).toBe(true);
-    expect(ast.namespaces.map((n) => [n.id, n.display, n.packed === true, n.creationIndex])).toEqual([
+    expect(ast.namespaces.map((n) => [n.id, n.display, n.packed === true, tickOfRecord(n)])).toEqual([
       ['a', 'a', true, 2],
       ['a.b', 'a.b', false, 3],
     ]);

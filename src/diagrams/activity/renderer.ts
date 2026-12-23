@@ -34,6 +34,7 @@ import { SVG_CANVAS_CEIL, activityDocumentMargin } from './activity-layout-const
 import { withActivityMeasurer } from './activity-string-bounder.js';
 import { withActivityDrawExtent } from './activity-draw-extent.js';
 import { withDeferredFormat } from '../../core/svg-format.js';
+import { diagramBorderOf } from '../../core/diagram-border.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -430,6 +431,7 @@ export function renderActivity(geo: ActivityGeometry, skinTheme: Theme): RenderF
     // common case, mirroring `preserveAspectRatio` below.
     ...(theme.colors.backgroundGradient !== undefined ? { backgroundGradient: theme.colors.backgroundGradient } : {}),
     diagramType: DIAGRAM_TYPE_ACTIVITY,
+    ...diagramBorderOf(theme),
     // `SvgGraphics#manageShadow`: the one shadow filter, once a shadowed box is drawn (`activity-shadow.ts`).
     ...(anyShadowed(geo.nodes, theme) ? { extraDefs: activityShadowFilterDef() } : {}),
     // lad-T2a: `TextBlockExporter.java:306-307` -- `skinparam lengthAdjust`; spread

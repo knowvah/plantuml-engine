@@ -182,6 +182,10 @@ export interface RenderFragment {
    * `undefined` for every other engine (unread, harmless) and for class
    * diagrams with no such skinparam.
    */
+  // The comments on this field and the next two are published in `dist/*.d.ts`, so they stand until a change to it is
+  // due. What holds now: class, state, sequence, description and activity set all three
+  // (`core/diagram-border.ts#diagramBorderOf`), and the border is drawn around the chrome too
+  // (`TextBlockExporter.java:282, 326-343`).
   diagramBorderColor?: string;
   /** Sequence: `maybeDrawBorder`'s stroke thickness (`TextBlockExporter.java:221-223`; unset = 1). */
   diagramBorderThickness?: number;
@@ -267,17 +271,15 @@ export interface RenderFragment {
    * (`core/annotations/body-ink.ts`). Set by `diagrams/mindmap/index.ts`.
    */
   frameInk?: InkBox;
-  // Code review: the doc below names sequence as the only producer of a fold. Activity and class produce one too, for
-  // `core/assemble-svg-activity.ts#finalizeActivityFragment` and `core/assemble-svg.ts#finalizeClassFragment`. The doc stays
-  // for d.ts byte identity (csq D4). Revisit with #312/#313.
   /**
-   * sdd3-T8g, INTERNAL (not re-exported by `src/index.ts`): the sequence page graphic's own `ensureVisible` fold --
+   * sdd3-T8g, INTERNAL (not re-exported by `src/index.ts`): the page graphic's own `ensureVisible` fold --
    * `SvgGraphics#maxX`/`maxY`, a running maximum over every drawn primitive seeded with the document dimension
    * (`SvgGraphics.java:129-135,142-143`) -- in the coordinates of `body`. A shift of `body` (`coord-shift.ts
    * #shiftFragmentBody`: the warning banner, the margin removal and re-application, chrome) shifts these by the same
    * amount, as `UGraphic#apply(UTranslate)` moves every coordinate `ensureVisible` later sees.
-   * `core/assemble-svg-sequence.ts#finalizeSequenceFragment` canvases `max(seed composed from chrome and margin,
-   * fold)`. Absent: the producer has no fold (every engine but sequence).
+   * `core/assemble-svg-sequence.ts#finalizeSequenceFragment`, `core/assemble-svg-activity.ts
+   * #finalizeActivityFragment` and `core/assemble-svg.ts#finalizeClassFragment` canvas `max(seed composed from chrome
+   * and margin, fold)`. Absent: the producer has no fold (every engine but sequence, activity and class).
    */
   drawnMaxX?: number;
   drawnMaxY?: number;

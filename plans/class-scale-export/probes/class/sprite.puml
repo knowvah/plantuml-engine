@@ -1,0 +1,5 @@
+@startuml
+scale 2
+!include <bootstrap/bootstrap>
+class "<$bi-globe> globe" as G
+@enduml

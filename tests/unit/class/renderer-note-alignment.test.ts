@@ -14,11 +14,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { renderNote } from '../../../src/diagrams/class/renderer-note.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
+import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 import type { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlignment.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
 import { preprocess } from '../../../src/core/preprocessor.js';
 
@@ -27,6 +26,7 @@ const LEFT_X = 6;
 
 function note(lineWidths: number[]): NoteGeo {
   return {
+    uid: 'ent0001',
     id: '__note_0',
     kind: 'note',
     x: 0,
@@ -35,14 +35,13 @@ function note(lineWidths: number[]): NoteGeo {
     height: 70,
     lines: lineWidths.map((_, i) => `l${String(i)}`),
     lineWidths,
-    connector: [],
   };
 }
 
-function themed(horizontalAlignment: HorizontalAlignment | undefined): ReturnType<typeof scaleClassTheme> {
+function themed(horizontalAlignment: HorizontalAlignment | undefined): Theme {
   const noteBucket = horizontalAlignment === undefined ? {} : { horizontalAlignment };
   const base: Theme = { ...defaultTheme, colors: { ...defaultTheme.colors, elements: { note: noteBucket } } };
-  return scaleClassTheme(base, 1);
+  return base;
 }
 
 function textXs(svg: string): number[] {

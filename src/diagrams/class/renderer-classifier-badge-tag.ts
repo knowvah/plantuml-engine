@@ -16,10 +16,9 @@ import {
 } from '../../core/klimt/color/background-relative-color.js';
 import { stereotypeLabelFontColor } from './renderer-classifier-row-font-color.js';
 import type { ClassifierGeo } from './layout.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import { noGradient, type Paint } from '../../core/paint.js';
 import { styledPaint } from './class-image-style.js';
-import { scaleDashArrayString } from './class-scale-geo-row.js';
 import { rect, text, ellipse, path, image } from '../../core/svg.js';
 import {
   resolveBadgeFill,
@@ -32,6 +31,7 @@ import {
 } from './class-badge.js';
 import { spriteHrefOver, type SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
 import { classifierRowBack } from './class-sprite-back.js';
+import { SIMPLE_STROKE_WIDTH } from './class-paint.js';
 
 /**
  * The kind badge in the header: a filled `<ellipse>` (radius {@link
@@ -63,12 +63,9 @@ import { classifierRowBack } from './class-sprite-back.js';
  * `geo.height` is the correct value in every case that reaches this
  * fallback, not a new formula.
  */
-/** cdd-T29 R2: `BADGE_RADIUS` (`class-badge.ts`) is a render-time
- *  pixel-literal constant, scaled here like every other local literal this
- *  round's audit found (D4/journal row 175) -- split out purely to keep
- *  {@link renderBadge}'s own NLOC under this project's cap. */
-function scaledBadgeRadius(theme: ScaledTheme): number {
-  return resolveBadgeRadius(circledCharacterFontSize(theme), theme.colors.graph.circledCharacterRadius) * theme.scaleK;
+/** The badge radius as the draw resolves it (`class-badge.ts#resolveBadgeRadius`). */
+function drawnBadgeRadius(theme: Theme): number {
+  return resolveBadgeRadius(circledCharacterFontSize(theme), theme.colors.graph.circledCharacterRadius);
 }
 
 /**
@@ -81,7 +78,7 @@ function scaledBadgeRadius(theme: ScaledTheme): number {
  * draw path skipped it (cdd4-T7b: `!theme aws-orange`'s `defaultFontSize 12`,
  * mizupo-59-zala765, drew radius 11 in a box sized for 10).
  */
-function circledCharacterFontSize(theme: ScaledTheme): number | undefined {
+function circledCharacterFontSize(theme: Theme): number | undefined {
   return theme.colors.graph.circledCharacterFontSize ?? theme.defaultFontSize;
 }
 
@@ -89,7 +86,7 @@ function circledCharacterFontSize(theme: ScaledTheme): number | undefined {
  * The circled character's three colours: the stereotype's own `(C,#colour)` for the fill, else the `SPOT_*` style by leaf
  * type (`EntityImageClassHeader.java:184-194`). The flat expressions answer for a hand-built geometry.
  */
-function spotPaints(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint; border: Paint; glyph: string } {
+function spotPaints(geo: ClassifierGeo, theme: Theme): { fill: Paint; border: Paint; glyph: string } {
   const styled = geo.classStyles?.styleSpot;
   const g = theme.colors.graph;
   const sname = spotSnameForKind(geo.kind);
@@ -107,7 +104,7 @@ function spotPaints(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint; bord
   };
 }
 
-export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
+export function renderBadge(geo: ClassifierGeo, theme: Theme): string {
   const headerH = geo.dividerYs[0] ?? geo.height;
   const nameRowIndex = (geo.headerRowCount ?? 1) - 1;
   // G2 N38: resolved from theme (formula or explicit override) -- see
@@ -115,8 +112,8 @@ export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
   // the SAME value `buildHeaderRow` used to compute `badgeIndent`
   // whenever that field is present (the common case); only reached for
   // hand-built test geometries that bypass the real layout pipeline.
-  const badgeRadius = scaledBadgeRadius(theme);
-  const badgeIndent = geo.rows[nameRowIndex]?.badgeIndent ?? BADGE_LEFT_MARGIN * theme.scaleK + badgeRadius;
+  const badgeRadius = drawnBadgeRadius(theme);
+  const badgeIndent = geo.rows[nameRowIndex]?.badgeIndent ?? BADGE_LEFT_MARGIN + badgeRadius;
   const badgeX = geo.x + badgeIndent;
   const badgeY = geo.y + headerH / 2;
   const spot = spotPaints(geo, theme);
@@ -129,7 +126,7 @@ export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
       // badge-bearing fixture's `ellipse/@stroke-width` from matching jar).
       fill: spot.fill,
       stroke: spot.border,
-      'stroke-width': theme.scaleK,
+      'stroke-width': SIMPLE_STROKE_WIDTH,
     }) +
     // `style.value(PName.FontColor)` on the spot style signature -- black in
     // every non-monochrome theme sampled (`plans/g2-class-svg/ledger.md`
@@ -154,7 +151,6 @@ export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
         theme.colors.graph.circledCharacterFontFamily,
         theme.colors.graph.circledCharacterFontBold,
         theme.colors.graph.circledCharacterFontItalic,
-        theme.scaleK,
       ),
       { fill: spot.glyph },
     )
@@ -192,18 +188,18 @@ export function renderBadge(geo: ClassifierGeo, theme: ScaledTheme): string {
  * already bakes in `h1 + BADGE_LEFT_MARGIN + badgeRadius` using the SAME
  * `h1` (computed from the sprite's own `circleWidth`, `class-layout-
  * header-geo.ts#computeStereoBlockGeo`'s `badgeSpriteBox` branch) --
- * subtracting the identically-scaled char-badge radius back out recovers
- * `(h1 + BADGE_LEFT_MARGIN) * k` without a second layout-side field.
+ * subtracting the char-badge radius back out recovers
+ * `h1 + BADGE_LEFT_MARGIN` without a second layout-side field.
  */
 export function renderBadgeSpriteImage(
   geo: ClassifierGeo,
   sprite: { href: string; width: number; height: number; readonly tint?: SpriteTint },
-  theme: ScaledTheme,
+  theme: Theme,
 ): string {
   const headerH = geo.dividerYs[0] ?? geo.height;
   const nameRowIndex = (geo.headerRowCount ?? 1) - 1;
-  const badgeRadius = scaledBadgeRadius(theme);
-  const badgeIndent = geo.rows[nameRowIndex]?.badgeIndent ?? BADGE_LEFT_MARGIN * theme.scaleK + badgeRadius;
+  const badgeRadius = drawnBadgeRadius(theme);
+  const badgeIndent = geo.rows[nameRowIndex]?.badgeIndent ?? BADGE_LEFT_MARGIN + badgeRadius;
   const spriteX = geo.x + badgeIndent - badgeRadius;
   const spriteY = geo.y + (headerH - sprite.height) / 2;
   // unwind2-S7: `EntityImageClassHeader` draws the sprite on `ugHeader`
@@ -246,9 +242,13 @@ export function renderBadgeSpriteImage(
  */
 const GENERIC_TAG_BACKGROUND = '#FFFFFF';
 
+/** `new UStroke(2, 2, 1)` (`klimt/shape/TextBlockGeneric.java:68`). */
+const GENERIC_TAG_STROKE_WIDTH = 1;
+const GENERIC_TAG_DASHES = '2,2';
+
 /** T11 (cdd3, Q-4): {@link renderGenericTag}'s fill/border cascade -- split
  *  out purely to keep that function's own NLOC under this project's cap. */
-function genericTagPaint(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint; stroke: Paint } {
+function genericTagPaint(geo: ClassifierGeo, theme: Theme): { fill: Paint; stroke: Paint } {
   const styled = geo.classStyles?.styleGeneric;
   const g = theme.colors.graph;
   const fill = elementGradient(theme, CLASS_GENERIC_BUCKET, 'background') ?? genericTagFlatFill(g);
@@ -261,7 +261,7 @@ function genericTagPaint(geo: ClassifierGeo, theme: ScaledTheme): { fill: Paint;
 }
 
 /** {@link genericTagPaint}'s fill below the gradient bucket: the `<style>` cascade, an explicit `classBackgroundColor`, white. */
-function genericTagFlatFill(g: ScaledTheme['colors']['graph']): Paint {
+function genericTagFlatFill(g: Theme['colors']['graph']): Paint {
   const explicitClassBackground = g.classBackgroundExplicit === true ? g.classBackground : undefined;
   return g.genericCascadeBackground ?? explicitClassBackground ?? GENERIC_TAG_BACKGROUND;
 }
@@ -269,15 +269,15 @@ function genericTagFlatFill(g: ScaledTheme['colors']['graph']): Paint {
 export function renderGenericTag(
   geo: ClassifierGeo,
   tag: NonNullable<ClassifierGeo['genericTag']>,
-  theme: ScaledTheme,
+  theme: Theme,
 ): string {
   const { fill, stroke } = genericTagPaint(geo, theme);
   return (
     rect(geo.x + tag.rectX, geo.y + tag.rectY, tag.rectWidth, tag.rectHeight, {
       fill,
       stroke,
-      strokeWidth: theme.scaleK,
-      strokeDasharray: scaleDashArrayString('2,2', theme.scaleK),
+      strokeWidth: GENERIC_TAG_STROKE_WIDTH,
+      strokeDasharray: GENERIC_TAG_DASHES,
     }) +
     // CDD T6FU: one `<text>` per `Display.getWithNewlines` line
     // (`EntityImageClassHeader.java:146`), each pre-placed and pre-measured

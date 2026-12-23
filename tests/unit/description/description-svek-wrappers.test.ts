@@ -1,6 +1,6 @@
 /**
  * T3 (description-svek-wrappers): the plain-family protection nesting and
- * title TABLE `buildDotClusters` hands the layout builder and the DOT emitter,
+ * title TABLE core hands the layout builder and the DOT emitter,
  * pinned against cached jar DOT.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotString.java:91-155

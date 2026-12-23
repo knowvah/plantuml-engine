@@ -13,10 +13,9 @@ import { renderRowAtoms } from '../../../src/diagrams/class/renderer-classifier-
 import type { FontConfiguration } from '../../../src/core/klimt/shape/UText.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 
 const measurer = new FormulaMeasurer();
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 const FONT12: FontConfiguration = { family: 'sans-serif', size: 12, color: null, styles: new Set() };
 const ROW_Y = 100;
 
@@ -69,10 +68,9 @@ describe('renderRowAtoms — ""monospaced"" creole run + defaultMonospacedFontNa
   });
 
   test('with defaultMonospacedFontName set, the REAL font name is emitted instead', () => {
-    const themeWithMonospacedFont = scaleClassTheme(
-      deepMergeTheme(defaultTheme, { colors: { graph: { monospacedFontName: 'Forte' } } }),
-      1,
-    );
+    const themeWithMonospacedFont = deepMergeTheme(defaultTheme, {
+      colors: { graph: { monospacedFontName: 'Forte' } },
+    });
     const atoms = buildMemberAtoms('""Test""', FONT12);
     const build = resolveMemberAtoms(atoms, FONT12, measurer);
     const svg = renderRowAtoms(build.atoms, 0, ROW_Y, themeWithMonospacedFont);
@@ -81,10 +79,9 @@ describe('renderRowAtoms — ""monospaced"" creole run + defaultMonospacedFontNa
   });
 
   test('a plain (non-monospaced) run is unaffected by defaultMonospacedFontName', () => {
-    const themeWithMonospacedFont = scaleClassTheme(
-      deepMergeTheme(defaultTheme, { colors: { graph: { monospacedFontName: 'Forte' } } }),
-      1,
-    );
+    const themeWithMonospacedFont = deepMergeTheme(defaultTheme, {
+      colors: { graph: { monospacedFontName: 'Forte' } },
+    });
     const atoms = buildMemberAtoms('Test', FONT12);
     const build = resolveMemberAtoms(atoms, FONT12, measurer);
     const svg = renderRowAtoms(build.atoms, 0, ROW_Y, themeWithMonospacedFont);

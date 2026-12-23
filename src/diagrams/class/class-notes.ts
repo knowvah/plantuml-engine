@@ -97,8 +97,7 @@ export type PendingNote =
        * upstream commands with separate merge behavior — verified against
        * the oracle (zepeki-75-pifo352: a bare `note left` and an explicit
        * `note left of test::member`, same host+side, do NOT merge into one
-       * svek node, unlike two explicit `of` notes on the same side — see
-       * note-layout.ts's `groupNotes`).
+       * svek node, unlike two explicit `of` notes on the same side).
        */
       implicitTarget: boolean;
       position: NotePosition;
@@ -164,8 +163,10 @@ export function finalizePendingNote(state: ParseState, note: PendingNote): strin
   // whitespace survive (the lines are the RAW source lines, see
   // handlePendingNoteLine).
   const text = removeEmptyColumns(note.textLines).join('\n');
+  const display = BlocLines.fromArray(text.split('\n')).toDisplay();
   if (note.kind === 'attached') {
     return addNoteOn(state, note.target, note.position, text, {
+      display,
       implicitTarget: note.implicitTarget,
       color: note.color,
       stereotype: note.stereotype,
@@ -173,7 +174,7 @@ export function finalizePendingNote(state: ParseState, note: PendingNote): strin
     });
   }
   if (note.kind === 'link') {
-    applyNoteOnLink(state, note.position, BlocLines.fromArray(text.split('\n')).toDisplay(), text, note.color);
+    applyNoteOnLink(state, note.position, display, note.color);
     return undefined;
   }
   return addFreeNote(state, note.alias, text, { color: note.color, stereotype: note.stereotype });
@@ -221,10 +222,8 @@ export function handlePendingNoteLine(state: ParseState, line: string): boolean 
 export {
   NOTE_ON_LINK_RE,
   NOTE_ON_LINK_MULTI_RE,
-  parseNoteOnLinkColors,
   resolveLinkNotePosition,
   applyNoteOnLink,
   CONSTRAINT_ON_LINKS_RE,
   applyConstraintOnLinks,
 } from './class-note-on-link.js';
-export type { NoteOnLinkColors } from './class-note-on-link.js';

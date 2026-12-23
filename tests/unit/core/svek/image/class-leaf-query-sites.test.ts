@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import { Stereostyles } from '../../../../../src/core/abel/Stereostyles.js';
 import { Stereotype } from '../../../../../src/core/stereo/Stereotype.js';
-import type { PName } from '../../../../../src/core/style/PName.js';
 import type { Style } from '../../../../../src/core/style/Style.js';
 import * as AssociationPointStyle from '../../../../../src/core/svek/image/EntityImageAssociationPointStyle.js';
 import * as AssociationStyle from '../../../../../src/core/svek/image/EntityImageAssociationStyle.js';
@@ -18,7 +17,6 @@ import * as ObjectStyle from '../../../../../src/core/svek/image/EntityImageObje
 import * as PortStyle from '../../../../../src/core/svek/image/EntityImagePortStyle.js';
 import * as State2Style from '../../../../../src/core/svek/image/EntityImageState2Style.js';
 import * as KalStyle from '../../../../../src/core/svek/KalStyle.js';
-import { getArrowStyle, getCardinalityStyle } from '../../../../../src/core/svek/SvekEdgeStyle.js';
 import { read, styled } from '../../../../helpers/merged-style.js';
 
 const FOO = Stereostyles.build('<<<foo>>>');
@@ -72,27 +70,8 @@ describe('the other leaves (T5)', () => {
   });
 });
 
-describe('links, branches and sdlreceive states (T16)', () => {
-  const builder = styled(
-    'arrow { LineColor red; FontSize 9; cardinality { FontSize 7 } }',
-    'classDiagram { arrow { LineStyle 3 } }',
-    'activityDiagram { activity { diamond { LineColor gold } } }',
-    'state { LineColor navy }',
-    '.t { LineThickness 3 }',
-  );
-
-  it('a link reads the arrow of its diagram with its stereotype, a quantifier the cardinality below it', () => {
-    const arrow = getArrowStyle(builder, 'classDiagram', T);
-    expect(['LineColor', 'FontSize', 'LineStyle', 'LineThickness'].map((name) => read(arrow, name as PName))).toEqual([
-      'red',
-      '9',
-      '3',
-      '3',
-    ]);
-    expect(read(getArrowStyle(builder, 'classDiagram', undefined), 'LineThickness')).toBe('1.0');
-    expect(read(getArrowStyle(builder, 'stateDiagram', T), 'LineStyle')).toBe('');
-    expect(read(getCardinalityStyle(builder, 'classDiagram', T), 'FontSize')).toBe('7');
-  });
+describe('branches and sdlreceive states (T16)', () => {
+  const builder = styled('activityDiagram { activity { diamond { LineColor gold } } }', 'state { LineColor navy }');
 
   it("a branch reads the activity diamond in every diagram, an sdlreceive state its diagram's state", () => {
     expect(read(BranchStyle.getStyle(builder), 'LineColor')).toBe('gold');

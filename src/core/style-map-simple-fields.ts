@@ -1,7 +1,7 @@
 /**
  * Single-selector → single-or-few `Theme.colors.graph` field mappings
- * (actor / usecase / class / interface / enum / statediagram / activitybar /
- * package). Table-ized from `applyStyleMap`'s original sequential if-chain
+ * (actor / usecase / class / interface / enum / activitybar / package).
+ * Table-ized from `applyStyleMap`'s original sequential if-chain
  * (relocated verbatim from `style-map-theme.ts`, not refactored — see
  * .agent-notes) to keep that module under the project's 500-line cap.
  * {@link computeSimpleSelectorOverrides} iterates {@link
@@ -56,32 +56,6 @@ const SIMPLE_SELECTOR_MAPPINGS: readonly SimpleSelectorMapping[] = [
     apply: (props, override) => {
       const bg = props.get('backgroundcolor');
       if (bg !== undefined) override.enumBackground = bg;
-    },
-  },
-  // mission G4 S16: `<style> stateDiagram { arrow { LineColor HeadColor
-  // } } }` -- selector "statediagram.arrow" (`theme.ts
-  // #stateArrowLineColor`'s own doc comment for the full derivation and
-  // jar evidence).
-  {
-    selector: 'statediagram.arrow',
-    apply: (props, override) => {
-      const lc = props.get('linecolor');
-      if (lc !== undefined) override.stateArrowLineColor = lc;
-      const hc = props.get('headcolor');
-      if (hc !== undefined) override.stateArrowHeadColor = hc;
-    },
-  },
-  // mission G6 T4: `<style> stateDiagram { RoundCorner N } }` -- the bare
-  // (un-nested) "statediagram" selector's own RoundCorner declaration, see
-  // `theme.ts#stateCascadeRoundCorner`'s own doc comment for the full
-  // derivation and jar evidence (`decede-10-buvu414`).
-  {
-    selector: 'statediagram',
-    apply: (props, override) => {
-      const rc = props.get('roundcorner');
-      if (rc === undefined) return;
-      const parsed = Number.parseFloat(rc);
-      if (Number.isFinite(parsed)) override.stateCascadeRoundCorner = parsed;
     },
   },
   // mission G4 S16: `<style> activityBar { .fork { BackGroundColor }

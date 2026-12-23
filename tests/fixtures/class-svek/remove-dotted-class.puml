@@ -1,0 +1,5 @@
+@startuml
+class p.x
+class B
+remove p.x
+@enduml

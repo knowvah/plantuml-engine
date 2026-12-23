@@ -43,8 +43,8 @@ import { toSvekDot, wrapperLevels, type WrapperLevels } from '../../src/core/sve
 const GOLDENS_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../oracle/goldens');
 
 /** One corpus root to sweep — `oracle/goldens/state` (the original scope)
- *  and `oracle/goldens/class` (T4: the class engine now wires the same two
- *  `DotInputCluster` fields, `class-dot-graph.ts#buildDotClusters`). */
+ *  and `oracle/goldens/class` (T4: the class engine wires the same two
+ *  `DotInputCluster` fields). */
 interface GoldenCorpus {
   label: string;
   dir: string;

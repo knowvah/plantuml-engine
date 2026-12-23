@@ -17,13 +17,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Classifier } from '../../../src/diagrams/class/ast.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
-import type { DotInputGraph, DotInputNode } from '../../../src/core/graph-layout.js';
+import type { DotInputNode } from '../../../src/core/graph-layout.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -42,18 +41,8 @@ function classifier(ast: ReturnType<typeof parseClass>, id: string): Classifier 
 }
 
 /** Layout the AST and return the captured DOT input graph's nodes. */
-function captureNodes(ast: ReturnType<typeof parseClass>): DotInputNode[] {
-  let captured: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: g }) => {
-    captured = g;
-  });
-  try {
-    layoutClass(ast, defaultTheme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  if (captured === undefined) throw new Error('Expected a captured layout graph');
-  return captured.nodes;
+function captureNodes(ast: ReturnType<typeof parseClass>): readonly DotInputNode[] {
+  return classGraphOf(ast, defaultTheme, measurer).nodes;
 }
 
 // ---------------------------------------------------------------------------
@@ -104,9 +93,9 @@ describe('mix_ prefix descriptive leaves — DOT shape', () => {
   it('mix_usecase renders shape=ellipse; mix_actor keeps the default rect', () => {
     const ast = parse('class foo1\nmix_usecase foo2\nmix_actor foo3\nfoo1 -- foo2');
     const nodes = captureNodes(ast);
-    expect(nodes.find((n) => n.id === 'foo1')?.shape).toBeUndefined(); // default rect
+    expect(nodes.find((n) => n.id === 'foo1')?.shape).toBe('rect');
     expect(nodes.find((n) => n.id === 'foo2')?.shape).toBe('ellipse');
-    expect(nodes.find((n) => n.id === 'foo3')?.shape).toBeUndefined(); // default rect
+    expect(nodes.find((n) => n.id === 'foo3')?.shape).toBe('rect');
   });
 
   it('sizes mix_usecase/mix_actor via the USymbol formulas, not the generic box', () => {

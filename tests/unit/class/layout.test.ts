@@ -5,17 +5,22 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { layoutClass, classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { classifierLeaves, noteLeaves, type ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import type { RelationshipType } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { LOLLIPOP_SIZE } from '../../../src/diagrams/class/class-lollipop.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
-import { withClassModel } from '../../helpers/class-model.js';
+import { parseClassLines } from '../../helpers/class-parse.js';
+import {
+  asParsed,
+  classGraphOf,
+  layoutAst as layoutClass,
+  solvedLinks,
+  type WrittenAST,
+} from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -37,8 +42,8 @@ function overlaps(
   return aX < bX + bW && aX + aW > bX && aY < bY + bH && aY + aH > bY;
 }
 
-/** Build a minimal ClassDiagramAST with no relationships or namespaces. */
-function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
+/** Build a minimal WrittenAST with no relationships or namespaces. */
+function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   return {
     classifiers: [],
     relationships: [],
@@ -65,7 +70,7 @@ describe('layoutClass — empty AST', () => {
 
   it('returns empty edges array', () => {
     const result = layoutClass(makeAST(), defaultTheme, measurer);
-    expect(result.edges).toEqual([]);
+    expect(solvedLinks(result)).toEqual([]);
   });
 
   it('returns empty namespaces array', () => {
@@ -106,7 +111,7 @@ describe('layoutClass — empty AST', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — graph-attr parity (ADR-6)', () => {
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       { id: 'A', display: 'A', kind: 'class', typeParams: [], members: [] },
       { id: 'B', display: 'B', kind: 'class', typeParams: [], members: [] },
@@ -115,24 +120,16 @@ describe('layoutClass — graph-attr parity (ADR-6)', () => {
   });
 
   it('feeds nodeSep=35 and rankSep=60 into the DOT input graph', () => {
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
+    const captured = classGraphOf(ast, defaultTheme, measurer);
     expect(captured).toBeDefined();
     // 35/72 = 0.486111in, 60/72 = 0.833333in — the oracle svek defaults.
-    expect(captured!.nodeSep).toBe(35);
-    expect(captured!.rankSep).toBe(60);
+    expect(captured.nodeSep).toBe(35);
+    expect(captured.rankSep).toBe(60);
   });
 });
 
 describe('layoutClass — edge label attributes (labelOk)', () => {
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       { id: 'A', display: 'A', kind: 'class', typeParams: [], members: [] },
       { id: 'B', display: 'B', kind: 'class', typeParams: [], members: [] },
@@ -143,16 +140,8 @@ describe('layoutClass — edge label attributes (labelOk)', () => {
   });
 
   it('emits label + tail/head label sizes from label and multiplicities', () => {
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    const attrs = captured!.edges[0]!.attributes!;
+    const captured = classGraphOf(ast, defaultTheme, measurer);
+    const attrs = captured.edges[0]!.attributes!;
     expect(attrs.label).toBe('uses');
     expect(attrs.labelWidth).toBeGreaterThan(0);
     expect(attrs.tailLabelWidth).toBeGreaterThan(0); // fromMultiplicity '1'
@@ -161,17 +150,9 @@ describe('layoutClass — edge label attributes (labelOk)', () => {
 });
 
 describe('layoutClass — qualifier/port nodes render as plaintext (shapeOk)', () => {
-  function captureNodes(ast: ClassDiagramAST) {
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    return captured!.nodes;
+  function captureNodes(ast: WrittenAST) {
+    const captured = classGraphOf(ast, defaultTheme, measurer);
+    return captured.nodes;
   }
 
   it('a qualified-association target is a plaintext shield (not a port)', () => {
@@ -194,7 +175,7 @@ describe('layoutClass — qualifier/port nodes render as plaintext (shapeOk)', (
     // `Link.getEntityPort` discriminates on the TARGET leaf's OWN
     // `EntityPosition.usePortP()` (`abel/Link.java:227-231`); a class-family
     // `::member` target is EntityPosition.NORMAL and takes the md5 row-port
-    // suffix instead (`class-port-rows.ts#classPortRows`/`edgePortAttrs`),
+    // suffix instead (`class-port-rows.ts#classPorts`),
     // never ":P". `B` declares no members, so its election elects nothing --
     // ADR-4 still flips the shape because `m` was DECLARED as a port name,
     // independent of whether any row won it (`bicabi-42-coto932`'s
@@ -222,7 +203,7 @@ describe('layoutClass — qualifier/port nodes render as plaintext (shapeOk)', (
       ],
       relationships: [],
     });
-    expect(captureNodes(ast).find((n) => n.id === 'A')?.shape).toBeUndefined();
+    expect(captureNodes(ast).find((n) => n.id === 'A')?.shape).toBe('rect');
   });
 
   it('an association classifier (<> name) renders as a diamond', () => {
@@ -243,7 +224,7 @@ describe('layoutClass — qualifier/port nodes render as plaintext (shapeOk)', (
 // layoutClass -- reproduces T0's jar-verified oracle table
 // (plans/si17-class-row-ports/decision-journal.md) through the REAL
 // measured pipeline (defaultTheme + FormulaMeasurer), not just the pure
-// `classPortRows` function T1's own tests already cover
+// `classPorts` function T1's own tests already cover
 // (tests/unit/class/class-port-rows.test.ts).
 // ---------------------------------------------------------------------------
 
@@ -254,17 +235,9 @@ describe('layoutClass — class ::member port rows wired end-to-end (T2, SI17)',
   // T0 oracle: a single-line member row at default font.
   const ROW_HEIGHT = 14;
 
-  function captureGraph(ast: ClassDiagramAST): DotInputGraph {
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    return captured!;
+  function captureGraph(ast: WrittenAST): DotInputGraph {
+    const captured = classGraphOf(ast, defaultTheme, measurer);
+    return captured;
   }
 
   it('dekaba-54-fafi485: one elected member -> band at headerHeight+margin (36/14)', () => {
@@ -336,7 +309,7 @@ describe('layoutClass — class ::member port rows wired end-to-end (T2, SI17)',
 
   it('bicabi-42-coto932 control: a declared port name with zero declared members -> [] bands, still plaintext', () => {
     // No `class Gtk { }` body at all -- portShortNames.size > 0 (ADR-4) still
-    // flips the shape, but classPortRows has no compartments to elect from.
+    // flips the shape, but classPorts has no compartments to elect from.
     const ast = makeAST({
       classifiers: [
         { id: 'MainWindow', display: 'MainWindow', kind: 'class', typeParams: [], members: [] },
@@ -356,15 +329,10 @@ describe('layoutClass — class ::member port rows wired end-to-end (T2, SI17)',
   });
 
   it('a genuine PORTIN leaf target still gets the ":P" compass shield (isPort), unaffected by ADR-2', () => {
-    const ast = makeAST({
-      classifiers: [
-        { id: 'A', display: 'A', kind: 'class', typeParams: [], members: [] },
-        { id: 'Entry', display: 'Entry', kind: 'descriptive', usymbol: 'portin', typeParams: [], members: [] },
-      ],
-      relationships: [{ from: 'A', to: 'Entry', type: 'association', toPort: 'x' }],
-    });
-    const g = captureGraph(ast);
-    const entry = g.nodes.find((n) => n.id === 'Entry');
+    const g = captureGraph(
+      parseClassLines('allowmixing', 'component X {', 'portin Entry', '}', 'class A', 'A --> Entry'),
+    );
+    const entry = g.nodes.find((n) => n.id === 'X.Entry');
     expect(entry?.shape).toBe('plaintext');
     expect(entry?.isPort).toBe(true);
     expect(entry?.portRows).toBeUndefined();
@@ -374,7 +342,7 @@ describe('layoutClass — class ::member port rows wired end-to-end (T2, SI17)',
 describe('layoutClass — package used as a relationship endpoint (zaent anchor)', () => {
   // package P { class C } ; P --> X  →  no P node; a point anchor in P's cluster;
   // the edge routes P→anchor.
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       { id: 'P', display: 'P', kind: 'class', typeParams: [], members: [] },
       { id: 'C', display: 'C', kind: 'class', typeParams: [], members: [], namespace: 'P' },
@@ -385,16 +353,7 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
   });
 
   function capture() {
-    let g: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: x }) => {
-      g = x;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    return g!;
+    return classGraphOf(ast, defaultTheme, measurer);
   }
 
   it('suppresses the package node and adds a point anchor routed by the edge', () => {
@@ -415,7 +374,7 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
   it("folds the anchor's own dot position into the namespace footprint (N18)", () => {
     const result = layoutClass(ast, defaultTheme, measurer);
     const nsGeo = result.namespaces.find((n) => n.id === 'P');
-    const cGeo = classifierLeaves(result.leaves).find((c) => c.id === 'C');
+    const cGeo = classifierLeaves(result.leaves).find((c) => c.id === 'P.C');
     expect(nsGeo).toBeDefined();
     expect(cGeo).toBeDefined();
     const topPad = nsGeo!.htitle + 13;
@@ -431,7 +390,7 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — 3 classes with 2 relationships', () => {
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       {
         id: 'Animal',
@@ -476,9 +435,9 @@ describe('layoutClass — 3 classes with 2 relationships', () => {
     }
   });
 
-  it('returns 2 EdgeGeo entries', () => {
+  it('solves 2 links', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.edges).toHaveLength(2);
+    expect(solvedLinks(result)).toHaveLength(2);
   });
 
   it('totalWidth is positive', () => {
@@ -497,7 +456,7 @@ describe('layoutClass — 3 classes with 2 relationships', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — two unrelated classes do not overlap', () => {
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       {
         id: 'Foo',
@@ -530,7 +489,7 @@ describe('layoutClass — two unrelated classes do not overlap', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — class with 5 members', () => {
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       {
         id: 'Rich',
@@ -566,7 +525,7 @@ describe('layoutClass — class with 5 members', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — namespace containing 2 classes', () => {
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       {
         id: 'Alpha',
@@ -626,27 +585,19 @@ describe('layoutClass — namespace containing 2 classes', () => {
 
 describe('layoutClass — DotInputGraph.clusters (B1)', () => {
   it('emits no clusters field when the AST has no namespaces', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [
         { id: 'Solo', display: 'Solo', kind: 'class', typeParams: [], members: [] },
         // second classifier keeps the diagram off the T5 degenerate path
         { id: 'Duo', display: 'Duo', kind: 'class', typeParams: [], members: [] },
       ],
     });
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    expect(captured!.clusters).toBeUndefined();
+    const captured = classGraphOf(ast, defaultTheme, measurer);
+    expect(captured.clusters).toBeUndefined();
   });
 
   it('emits one DotInputCluster per namespace, with the namespace member ids', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [
         { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
         { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
@@ -654,23 +605,15 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
       ],
       namespaces: [{ id: 'NS', display: 'MyNamespace', classifiers: ['Alpha', 'Beta'] }],
     });
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    expect(captured!.clusters).toHaveLength(1);
-    const cluster = captured!.clusters![0]!;
-    expect(cluster.nodeIds).toEqual(['Alpha', 'Beta']);
-    expect(cluster.label).toBe('MyNamespace');
+    const captured = classGraphOf(ast, defaultTheme, measurer);
+    expect(captured.clusters).toHaveLength(1);
+    const cluster = captured.clusters![0]!;
+    expect(cluster.nodeIds).toEqual(['NS.Alpha', 'NS.Beta']);
+    expect(cluster.label).toBe('[MyNamespace]');
   });
 
   it('assigns each cluster id matching /^cluster[0-9]+$/ (the oracle comparator parseClusters regex — not ns.id verbatim)', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [
         { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'p1' },
         { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [], namespace: 'p2' },
@@ -680,44 +623,28 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
         { id: 'p2', display: 'p2', classifiers: ['Beta'] },
       ],
     });
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    expect(captured!.clusters).toHaveLength(2);
-    for (const cluster of captured!.clusters!) {
+    const captured = classGraphOf(ast, defaultTheme, measurer);
+    expect(captured.clusters).toHaveLength(2);
+    for (const cluster of captured.clusters!) {
       expect(cluster.id).toMatch(/^cluster\d+$/);
     }
     // ids must be distinct (one per namespace) — no accidental collision.
-    const ids = captured!.clusters!.map((c) => c.id);
+    const ids = captured.clusters!.map((c) => c.id);
     expect(new Set(ids).size).toBe(2);
   });
 
   it('does not add or remove structural nodes when clusters are populated', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [
         { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
         { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [] },
       ],
       namespaces: [{ id: 'NS', display: 'NS', classifiers: ['Alpha'] }],
     });
-    let captured: DotInputGraph | undefined;
-    setLayoutInputObserver(({ graph: g }) => {
-      captured = g;
-    });
-    try {
-      layoutClass(ast, defaultTheme, measurer);
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
+    const captured = classGraphOf(ast, defaultTheme, measurer);
     // Same node set as the classifier list — clusters group existing nodes,
     // they never introduce anchor/placeholder nodes for class diagrams.
-    expect(captured!.nodes.map((n) => n.id).sort()).toEqual(['Alpha', 'Beta']);
+    expect(captured.nodes.map((n) => n.id).sort()).toEqual(['Beta', 'NS.Alpha']);
   });
 });
 
@@ -726,7 +653,7 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — Foo <|-- Bar (extension relationship)', () => {
-  const ast: ClassDiagramAST = makeAST({
+  const ast: WrittenAST = makeAST({
     classifiers: [
       { id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [] },
       { id: 'Bar', display: 'Bar', kind: 'class', typeParams: [], members: [] },
@@ -734,20 +661,20 @@ describe('layoutClass — Foo <|-- Bar (extension relationship)', () => {
     relationships: [{ from: 'Bar', to: 'Foo', type: 'extension' }],
   });
 
-  it('targetDecor is "triangle"', () => {
+  it('the head is EXTENDS', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.edges).toHaveLength(1);
-    expect(result.edges[0]!.targetDecor).toBe('triangle');
+    expect(solvedLinks(result)).toHaveLength(1);
+    expect(solvedLinks(result)[0]!.input.headDecor).toBe('EXTENDS');
   });
 
-  it('sourceDecor is "none"', () => {
+  it('the tail is bare', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.edges[0]!.sourceDecor).toBe('none');
+    expect(solvedLinks(result)[0]!.input.tailDecor).toBeUndefined();
   });
 
   it('dashed is false', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.edges[0]!.dashed).toBe(false);
+    expect(solvedLinks(result)[0]!.dashed).toBe(false);
   });
 });
 
@@ -756,7 +683,7 @@ describe('layoutClass — Foo <|-- Bar (extension relationship)', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — edge decoration per relationship type', () => {
-  function makeRelAST(type: RelationshipType): ClassDiagramAST {
+  function makeRelAST(type: RelationshipType): WrittenAST {
     return makeAST({
       classifiers: [
         { id: 'A', display: 'A', kind: 'class', typeParams: [], members: [] },
@@ -766,41 +693,41 @@ describe('layoutClass — edge decoration per relationship type', () => {
     });
   }
 
-  it('implementation: targetDecor=triangle, dashed=true', () => {
+  it('implementation: head EXTENDS, dashed=true', () => {
     const result = layoutClass(makeRelAST('implementation'), defaultTheme, measurer);
-    expect(result.edges[0]!.targetDecor).toBe('triangle');
-    expect(result.edges[0]!.dashed).toBe(true);
+    expect(solvedLinks(result)[0]!.input.headDecor).toBe('EXTENDS');
+    expect(solvedLinks(result)[0]!.dashed).toBe(true);
   });
 
-  it('composition: sourceDecor=filledDiamond, dashed=false', () => {
+  it('composition: tail COMPOSITION, dashed=false', () => {
     const result = layoutClass(makeRelAST('composition'), defaultTheme, measurer);
-    expect(result.edges[0]!.sourceDecor).toBe('filledDiamond');
-    expect(result.edges[0]!.dashed).toBe(false);
+    expect(solvedLinks(result)[0]!.input.tailDecor).toBe('COMPOSITION');
+    expect(solvedLinks(result)[0]!.dashed).toBe(false);
   });
 
-  it('aggregation: sourceDecor=diamond, dashed=false', () => {
+  it('aggregation: tail AGGREGATION, dashed=false', () => {
     const result = layoutClass(makeRelAST('aggregation'), defaultTheme, measurer);
-    expect(result.edges[0]!.sourceDecor).toBe('diamond');
-    expect(result.edges[0]!.dashed).toBe(false);
+    expect(solvedLinks(result)[0]!.input.tailDecor).toBe('AGGREGATION');
+    expect(solvedLinks(result)[0]!.dashed).toBe(false);
   });
 
-  it('dependency: targetDecor=open, dashed=true', () => {
+  it('dependency: head >, dashed=true', () => {
     const result = layoutClass(makeRelAST('dependency'), defaultTheme, measurer);
-    expect(result.edges[0]!.targetDecor).toBe('open');
-    expect(result.edges[0]!.dashed).toBe(true);
+    expect(solvedLinks(result)[0]!.input.headDecor).toBe('>');
+    expect(solvedLinks(result)[0]!.dashed).toBe(true);
   });
 
-  it('association: targetDecor=open, dashed=false', () => {
+  it('association: head >, dashed=false', () => {
     const result = layoutClass(makeRelAST('association'), defaultTheme, measurer);
-    expect(result.edges[0]!.targetDecor).toBe('open');
-    expect(result.edges[0]!.dashed).toBe(false);
+    expect(solvedLinks(result)[0]!.input.headDecor).toBe('>');
+    expect(solvedLinks(result)[0]!.dashed).toBe(false);
   });
 
-  it('usage: targetDecor=none, sourceDecor=none, dashed=true', () => {
+  it('usage: both ends bare, dashed=true', () => {
     const result = layoutClass(makeRelAST('usage'), defaultTheme, measurer);
-    expect(result.edges[0]!.targetDecor).toBe('none');
-    expect(result.edges[0]!.sourceDecor).toBe('none');
-    expect(result.edges[0]!.dashed).toBe(true);
+    expect(solvedLinks(result)[0]!.input.headDecor).toBeUndefined();
+    expect(solvedLinks(result)[0]!.input.tailDecor).toBeUndefined();
+    expect(solvedLinks(result)[0]!.dashed).toBe(true);
   });
 });
 
@@ -808,7 +735,7 @@ describe('layoutClass — edge decoration per relationship type', () => {
 // G2 N8: per-relationship `dashed` override + `invis` edge suppression
 // ---------------------------------------------------------------------------
 
-describe('layoutClass — Relationship.dashed override (G2 N8)', () => {
+describe('layoutClass — a line body independent of the type (G2 N8)', () => {
   it(
     'an explicit `dashed: true` override wins over the type-derived ' + '(association -> dashed=false) default',
     () => {
@@ -820,7 +747,7 @@ describe('layoutClass — Relationship.dashed override (G2 N8)', () => {
         relationships: [{ from: 'A', to: 'B', type: 'association', dashed: true }],
       });
       const result = layoutClass(ast, defaultTheme, measurer);
-      expect(result.edges[0]!.dashed).toBe(true);
+      expect(solvedLinks(result)[0]!.dashed).toBe(true);
     },
   );
 
@@ -833,14 +760,14 @@ describe('layoutClass — Relationship.dashed override (G2 N8)', () => {
       relationships: [{ from: 'A', to: 'B', type: 'usage', dashed: false }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.edges[0]!.dashed).toBe(false);
+    expect(solvedLinks(result)[0]!.dashed).toBe(false);
   });
 });
 
 describe('layoutClass — invis relationship suppression (G2 N8)', () => {
   it(
-    'an `invis: true` relationship produces NO EdgeGeo at all (jar never ' +
-      'draws it, SvekEdge#drawU/#solveLine both early-return)',
+    'an `invis: true` relationship is solved and never drawn (`SvekEdge.java:884-885`: ' +
+      'its box still moves the page)',
     () => {
       const ast = makeAST({
         classifiers: [
@@ -854,9 +781,10 @@ describe('layoutClass — invis relationship suppression (G2 N8)', () => {
         ],
       });
       const result = layoutClass(ast, defaultTheme, measurer);
-      expect(result.edges).toHaveLength(1);
-      expect(result.edges[0]!.from).toBe('A');
-      expect(result.edges[0]!.to).toBe('B');
+      expect(solvedLinks(result).map(({ from, to, hidden }) => [from, to, hidden])).toEqual([
+        ['A', 'B', false],
+        ['B', 'C', true],
+      ]);
     },
   );
 });
@@ -939,11 +867,13 @@ describe('layoutClass — classifier kind field and header italic', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — lollipop display-label row (G2 N20)', () => {
+  const lollipopOf = (line: string): ClassifierGeo =>
+    classifierLeaves(layoutClass(parseClassLines('class A', line), defaultTheme, measurer).leaves).find(
+      (c) => c.kind === 'lollipop',
+    )!;
+
   it('keeps one row with the display text, and the ink of the block drawn under the circle', () => {
-    const ast = makeAST({
-      classifiers: [{ id: '__lol0', display: 'Foo', kind: 'lollipop', typeParams: [], members: [] }],
-    });
-    const geo = classifierLeaves(layoutClass(ast, defaultTheme, measurer).leaves)[0]!;
+    const geo = lollipopOf('Foo ()- A');
     expect(geo.rows).toEqual([{ text: 'Foo', y: 0, indent: 0 }]);
     expect(geo.dividerYs).toEqual([]);
 
@@ -956,21 +886,7 @@ describe('layoutClass — lollipop display-label row (G2 N20)', () => {
     'the half-circle lollipopKind measures the SAME label row as the ' +
       'full circle (label geometry is independent of the socket shape)',
     () => {
-      const full = layoutClass(
-        makeAST({ classifiers: [{ id: '__lol0', display: 'Bar', kind: 'lollipop', typeParams: [], members: [] }] }),
-        defaultTheme,
-        measurer,
-      );
-      const half = layoutClass(
-        makeAST({
-          classifiers: [
-            { id: '__lol0', display: 'Bar', kind: 'lollipop', lollipopKind: 'half', typeParams: [], members: [] },
-          ],
-        }),
-        defaultTheme,
-        measurer,
-      );
-      expect(classifierLeaves(half.leaves)[0]!.symbolInk).toEqual(classifierLeaves(full.leaves)[0]!.symbolInk);
+      expect(lollipopOf('Bar ))- A').symbolInk).toEqual(lollipopOf('Bar ()- A').symbolInk);
     },
   );
 });
@@ -1076,7 +992,7 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
     const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
     const textWidth = measurer.measure('symmetric', fontSpec).width;
     // memberAreaWidth = textWidth + 0 (no icon reserve) + 12 (6px margin each side)
@@ -1098,7 +1014,7 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
     const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
     const textWidth = measurer.measure('longestone', fontSpec).width;
     // memberAreaWidth = maxRowTextWidth + 14 (icon reserve, once) + 12 (margin)
@@ -1120,7 +1036,7 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
     const rows = classifierLeaves(result.leaves)[0]!.rows;
     // rows[0] is the header; rows[1]/rows[2] are the two field members.
     expect(rows[1]!.indent).toBe(20); // marked: ROW_TEXT_LEFT_MARGIN(6) + ROW_ICON_ZONE_WIDTH(14)
@@ -1329,15 +1245,15 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
           kind: 'class',
           typeParams: [],
           members: [
-            { visibility: '+', name: 'x', isStatic: false, isAbstract: false, visibilityExplicit: true },
+            { visibility: '+', name: 'width', isStatic: false, isAbstract: false, visibilityExplicit: true },
             { visibility: '+', name: 'runlonger', params: [], isStatic: false, isAbstract: false },
           ],
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
     const rows = classifierLeaves(result.leaves)[0]!.rows;
-    // rows[0]=header, rows[1]=field 'x' (its own section has an icon -> wide
+    // rows[0]=header, rows[1]=field 'width' (its own section has an icon -> wide
     // indent), rows[2]=method 'runlonger()' (its own section has NO icon).
     expect(rows[1]!.indent).toBe(20);
     expect(rows[2]!.indent).toBe(6);
@@ -1554,8 +1470,8 @@ describe('layoutClass — method member formatting', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — edge with label', () => {
-  it('EdgeGeo.label.text matches the relationship label', () => {
-    const ast: ClassDiagramAST = makeAST({
+  it('the label of the solved link matches the relationship label', () => {
+    const ast: WrittenAST = makeAST({
       classifiers: [
         { id: 'X', display: 'X', kind: 'class', typeParams: [], members: [] },
         { id: 'Y', display: 'Y', kind: 'class', typeParams: [], members: [] },
@@ -1563,9 +1479,9 @@ describe('layoutClass — edge with label', () => {
       relationships: [{ from: 'X', to: 'Y', type: 'association', label: 'uses' }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.edges).toHaveLength(1);
+    expect(solvedLinks(result)).toHaveLength(1);
     // verify text is set
-    expect(result.edges[0]!.label?.text).toBe('uses');
+    expect(solvedLinks(result)[0]!.label).toBe('uses');
   });
 });
 
@@ -1607,9 +1523,9 @@ describe('layoutClass — hierarchical layout direction', () => {
   ];
 
   it('parent-first source (`Animal <|-- Dog`, `class Dog extends Animal`) ranks the parent above', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: twoClasses,
-      relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', parentIsLinkEntity1: true }],
+      relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', reversed: true }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
     const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
@@ -1618,9 +1534,9 @@ describe('layoutClass — hierarchical layout direction', () => {
   });
 
   it('child-first source (`Dog --|> Animal`) ranks the CHILD above, as the jar does', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: twoClasses,
-      relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', parentIsLinkEntity1: false }],
+      relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', reversed: false }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
     const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
@@ -1629,12 +1545,12 @@ describe('layoutClass — hierarchical layout direction', () => {
   });
 
   it('a child-first realization (`Dog ..|> Pet`) ranks the interface BELOW', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [
         { id: 'Dog', display: 'Dog', kind: 'class', typeParams: [], members: [] },
         { id: 'Pet', display: 'Pet', kind: 'interface', typeParams: [], members: [] },
       ],
-      relationships: [{ from: 'Dog', to: 'Pet', type: 'implementation', parentIsLinkEntity1: false }],
+      relationships: [{ from: 'Dog', to: 'Pet', type: 'implementation', reversed: false }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
     const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
@@ -1648,9 +1564,9 @@ describe('layoutClass — hierarchical layout direction', () => {
   // (`CommandLinkClass.java:362-363`, whose `getDirection` at `:517-527`
   // strips `<`/`>`/`|`/`*` before classifying), so `A <-- B` is emitted
   // `A -> B` and ranks A above B. This port normalizes `from`/`to` by the
-  // arrowhead instead; `dotEdgeReversed` restores upstream's order.
+  // arrowhead instead; the core link keeps upstream's order.
   it('a left-headed association (`Animal <-- Dog`) ranks the ARROWHEAD end above', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: twoClasses,
       // `<--` normalizes to from=Dog/to=Animal here, but upstream's Link is
       // (cl1=Animal, cl2=Dog) — unreversed, because `<--` reduces to `--`.
@@ -1659,7 +1575,7 @@ describe('layoutClass — hierarchical layout direction', () => {
           from: 'Dog',
           to: 'Animal',
           type: 'association',
-          dotEdgeReversed: true,
+          reversed: true,
         },
       ],
     });
@@ -1681,14 +1597,14 @@ describe('layoutClass — hierarchical layout direction', () => {
       { id: 'net.sourceforge.Animal', display: 'Animal', kind: 'class' as const, typeParams: [], members: [] },
       { id: 'net.sourceforge.Dog', display: 'Dog', kind: 'class' as const, typeParams: [], members: [] },
     ];
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: nsClasses,
       relationships: [
         {
           from: 'net.sourceforge.Dog',
           to: 'net.sourceforge.Animal',
           type: 'association',
-          dotEdgeReversed: true,
+          reversed: true,
         },
       ],
     });
@@ -1699,7 +1615,7 @@ describe('layoutClass — hierarchical layout direction', () => {
   });
 
   it('a right-headed association (`Animal --> Dog`) keeps source order', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: twoClasses,
       relationships: [
         {
@@ -1708,20 +1624,6 @@ describe('layoutClass — hierarchical layout direction', () => {
           type: 'association',
         },
       ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
-    expect(animal.y).toBeLessThan(dog.y);
-  });
-
-  // The fallback path: relationships built outside the arrow grammar (inline
-  // `extends`, magma chaining, note connectors) carry no `dotEdgeReversed`, so the
-  // pre-B6 `parentIsLinkEntity1` rule still governs them unchanged.
-  it('falls back to parentIsLinkEntity1 when dotEdgeReversed is absent', () => {
-    const ast: ClassDiagramAST = makeAST({
-      classifiers: twoClasses,
-      relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', parentIsLinkEntity1: true }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
     const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
@@ -1747,7 +1649,7 @@ describe('layoutClass — hide/show directives', () => {
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide members']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide members']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(0);
   });
 
@@ -1767,7 +1669,7 @@ describe('layoutClass — hide/show directives', () => {
     });
     const heightWith = classifierLeaves(layoutClass(astWithMembers, defaultTheme, measurer).leaves)[0]!.height;
     const heightHidden = classifierLeaves(
-      layoutClass(withClassModel(astHideMembers, ['hide members']), defaultTheme, measurer).leaves,
+      layoutClass(asParsed(astHideMembers, ['hide members']), defaultTheme, measurer).leaves,
     )[0]!.height;
     expect(heightHidden).toBeLessThan(heightWith);
   });
@@ -1776,7 +1678,7 @@ describe('layoutClass — hide/show directives', () => {
     const ast = makeAST({
       classifiers: [{ id: 'Empty', display: 'Empty', kind: 'class', typeParams: [], members: [] }],
     });
-    const result = layoutClass(withClassModel(ast, ['hide empty members']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide empty members']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(0);
   });
 
@@ -1792,7 +1694,7 @@ describe('layoutClass — hide/show directives', () => {
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide empty members']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide empty members']), defaultTheme, measurer);
     // G2 N10 (corrects an unverified N3-era claim): `hide empty members`
     // expands to a PER-COMPARTMENT hide (CommandHideShowByGender.java:
     // 267-279's `emptyMembers` special case) -- `x` (no params) is a field,
@@ -1815,7 +1717,7 @@ describe('layoutClass — hide/show directives', () => {
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide empty members']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide empty members']), defaultTheme, measurer);
     // Symmetric case: fields empty (suppressed), methods non-empty (kept).
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
   });
@@ -1832,7 +1734,7 @@ describe('layoutClass — hide/show directives', () => {
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide empty fields']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide empty fields']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
   });
 
@@ -1848,7 +1750,7 @@ describe('layoutClass — hide/show directives', () => {
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide empty methods']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide empty methods']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
   });
 
@@ -1867,7 +1769,7 @@ describe('layoutClass — hide/show directives', () => {
         },
       ],
     });
-    const result = layoutClass(withClassModel(ast, ['hide empty fields']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide empty fields']), defaultTheme, measurer);
     // Neither compartment is empty — both stay, both dividers drawn.
     expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(2);
   });
@@ -1886,7 +1788,7 @@ describe('layoutClass — hide/show directives', () => {
     const ast = makeAST({
       classifiers: [{ id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [] }],
     });
-    const result = layoutClass(withClassModel(ast, ['hide circle']), defaultTheme, measurer);
+    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.hideCircle).toBe(true);
   });
 
@@ -1925,7 +1827,7 @@ describe('layoutClass — hide/show directives', () => {
 
 describe('layoutClass — note on entity', () => {
   it('produces a NoteGeo with text lines, resolved via the general opalisable mechanism (G2/N14)', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [{ id: 'A', display: 'A', kind: 'class', typeParams: [], members: [] }],
       notes: [{ id: '__note_0', target: 'A', position: 'right', text: 'hi\nthere' }],
     });
@@ -1941,7 +1843,6 @@ describe('layoutClass — note on entity', () => {
     // branch) -- merged into `opale`, not a separate `connector` line (see
     // plans/g2-class-svg/ledger.md N13/N14).
     expect(note.opale).toBeDefined();
-    expect(note.connector).toEqual([]);
   });
 });
 // ---------------------------------------------------------------------------
@@ -1950,7 +1851,7 @@ describe('layoutClass — note on entity', () => {
 
 describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () => {
   it('resolves via the opalisable mechanism and suppresses the connecting edge (isOpalisable, exactly one connection)', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [{ id: 'Bar', display: 'Bar', kind: 'class', typeParams: [], members: [] }],
       notes: [{ id: 'N1', text: 'A note' }],
       relationships: [{ from: 'N1', to: 'Bar', type: 'dependency' }],
@@ -1960,18 +1861,15 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
     const note = noteLeaves(result.leaves)[0]!;
     expect(note.id).toBe('N1');
     expect(note.opale).toBeDefined();
-    expect(note.connector).toEqual([]);
     // The relationship draws NO separate `<g class="link">` -- merged into
     // the note's own outline (`SvekEdge#drawU`'s `if (opale) return;`) --
-    // but stays IN `result.edges` (not removed) so `renderer-uid.ts` still
-    // counts its `creationIndex` slot in the dense-renumbering merge
-    // (`EdgeGeo.consumedByOpaleNote`'s own doc comment).
-    expect(result.edges).toHaveLength(1);
-    expect(result.edges[0]!.consumedByOpaleNote).toBe(true);
+    // but stays one of the pass's solved lines.
+    expect(solvedLinks(result)).toHaveLength(1);
+    expect(solvedLinks(result)[0]!.opale).toBe(true);
   });
 
   it('keeps the ordinary edge draw when the note has TWO connections (isOpalisable requires exactly one)', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [
         { id: 'Bar', display: 'Bar', kind: 'class', typeParams: [], members: [] },
         { id: 'Baz', display: 'Baz', kind: 'class', typeParams: [], members: [] },
@@ -1986,18 +1884,18 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
     const note = noteLeaves(result.leaves)[0]!;
     expect(note.opale).toBeUndefined();
     // Both relationships still draw as ordinary edges.
-    expect(result.edges).toHaveLength(2);
+    expect(solvedLinks(result)).toHaveLength(2);
   });
 
   it('keeps the ordinary edge draw when a freestanding note has NO connection at all', () => {
-    const ast: ClassDiagramAST = makeAST({
+    const ast: WrittenAST = makeAST({
       classifiers: [{ id: 'Bar', display: 'Bar', kind: 'class', typeParams: [], members: [] }],
       notes: [{ id: 'N1', text: 'A note' }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
     const note = noteLeaves(result.leaves)[0]!;
     expect(note.opale).toBeUndefined();
-    expect(result.edges).toEqual([]);
+    expect(solvedLinks(result)).toEqual([]);
   });
 });
 
@@ -2033,14 +1931,10 @@ describe('layoutClass — global hide fields/methods compartment suppression (A5
     const rowsOnly = makeAST({
       classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, privateMethod] }],
     });
-    const a = classifierLeaves(
-      layoutClass(withClassModel(withGlobal, ['hide methods']), defaultTheme, measurer).leaves,
-    )[0]!;
-    const b = classifierLeaves(
-      layoutClass(withClassModel(withFlag, ['hide C methods']), defaultTheme, measurer).leaves,
-    )[0]!;
+    const a = classifierLeaves(layoutClass(asParsed(withGlobal, ['hide methods']), defaultTheme, measurer).leaves)[0]!;
+    const b = classifierLeaves(layoutClass(asParsed(withFlag, ['hide C methods']), defaultTheme, measurer).leaves)[0]!;
     const c = classifierLeaves(
-      layoutClass(withClassModel(rowsOnly, ['hide private methods']), defaultTheme, measurer).leaves,
+      layoutClass(asParsed(rowsOnly, ['hide private methods']), defaultTheme, measurer).leaves,
     )[0]!;
     expect(a.height).toBe(b.height);
     expect(a.height).toBeLessThan(c.height);
@@ -2062,9 +1956,9 @@ describe('layoutClass — global hide fields/methods compartment suppression (A5
       classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [] }],
     });
     const a = classifierLeaves(
-      layoutClass(withClassModel(bothHidden, ['hide fields', 'hide methods']), defaultTheme, measurer).leaves,
+      layoutClass(asParsed(bothHidden, ['hide fields', 'hide methods']), defaultTheme, measurer).leaves,
     )[0]!;
-    const b = classifierLeaves(layoutClass(withClassModel(bare, ['hide members']), defaultTheme, measurer).leaves)[0]!;
+    const b = classifierLeaves(layoutClass(asParsed(bare, ['hide members']), defaultTheme, measurer).leaves)[0]!;
     expect(a.height).toBe(b.height);
   });
 
@@ -2076,7 +1970,7 @@ describe('layoutClass — global hide fields/methods compartment suppression (A5
       classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [field, method] }],
     });
     const a = classifierLeaves(
-      layoutClass(withClassModel(ast, ['hide methods', 'show methods']), defaultTheme, measurer).leaves,
+      layoutClass(asParsed(ast, ['hide methods', 'show methods']), defaultTheme, measurer).leaves,
     )[0]!;
     const b = classifierLeaves(layoutClass(plain, defaultTheme, measurer).leaves)[0]!;
     expect(a.height).toBe(b.height);

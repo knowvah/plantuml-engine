@@ -1,0 +1,31 @@
+@startuml
+<style>
+document {
+  legend {
+    BackgroundColor yellow
+    LineColor red
+    LineThickness 2
+    RoundCorner 0
+    Padding 8
+    Margin 3 6 9 12
+    FontColor blue
+    HorizontalAlignment center
+    MaximumWidth 80
+  }
+}
+</style>
+-package pack1 {
+legend
+This legend is long enough to wrap
+end legend
+class foo2
+}
+#package pack2 <<st>> {
+legend
+<back:pink>x</back> and --y--
+----
+z
+end legend
+class foo3
+}
+@enduml

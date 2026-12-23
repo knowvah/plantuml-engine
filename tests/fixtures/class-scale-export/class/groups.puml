@@ -1,0 +1,18 @@
+@startuml
+scale 1.5
+title T
+package "a pkg" <<Node>> #lightblue {
+  class A {
+    -a : int
+    #b()
+  }
+  note "a note" as N
+}
+package empty {
+}
+namespace n <<Frame>> {
+  interface I
+}
+skinparam classAttributeIconSize 8
+A --> I
+@enduml

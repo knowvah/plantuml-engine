@@ -165,11 +165,11 @@ describe('class edge <path id> — the decor/direction matrix (G2 N9)', () => {
 });
 
 describe('class-arrow-grammar — id/decor matrix building blocks (G2 N9)', () => {
-  it('ArrowInfo.upOrLeft is true only for an explicit -left-/-up- direction word', () => {
-    expect(resolveArrow('-->')?.upOrLeft).toBe(false);
-    expect(resolveArrow('<--')?.upOrLeft).toBe(false);
-    expect(resolveArrow('+-l->')?.upOrLeft).toBe(true);
-    expect(resolveArrow('-u->')?.upOrLeft).toBe(true);
+  it('swapDirection XORs the arrowhead side with an explicit -left-/-up- direction word', () => {
+    expect(resolveArrow('-->')?.swapDirection).toBe(false);
+    expect(resolveArrow('<--')?.swapDirection).toBe(true);
+    expect(resolveArrow('-u->')?.swapDirection).toBe(true);
+    expect(resolveArrow('<-u-')?.swapDirection).toBe(false);
   });
 });
 

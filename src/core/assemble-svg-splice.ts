@@ -26,7 +26,7 @@ export const CONTENT_G_OPEN_RE = new RegExp('^<g(?:\\s[^>]*)?>');
 export function spliceAsFirstChild(body: string, child: string): string {
   const openTag = CONTENT_G_OPEN_RE.exec(body)?.[0];
   if (openTag === undefined) {
-    throw new Error('finalizeClassBody: fragment body is not wrapped in an outer <g> element');
+    throw new Error('spliceAsFirstChild: fragment body is not wrapped in an outer <g> element');
   }
   return openTag + child + body.slice(openTag.length);
 }

@@ -30,7 +30,7 @@ const PLAIN_DOUBLE_MIN = 1e-3;
 const PLAIN_DOUBLE_MAX = 1e7;
 
 /** `FloatingPointLiteral` minus the hex form. @see java.lang.Double#valueOf(String) */
-const DECIMAL_FLOAT = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?$/;
+const DECIMAL_FLOAT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?$/;
 /** `HexFloatingPointLiteral`: the `p` exponent is required. @see java.lang.Double#valueOf(String) */
 const HEX_FLOAT = /^([+-]?)0[xX](?:([0-9a-fA-F]+)\.?([0-9a-fA-F]*)|\.([0-9a-fA-F]+))[pP]([+-]?\d+)[fFdD]?$/;
 /** Exactly these spellings, case-sensitive, with no type suffix. */

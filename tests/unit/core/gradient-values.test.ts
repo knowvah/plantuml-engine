@@ -37,7 +37,6 @@ import {
 import { packageBorderColor } from '../../../src/diagrams/class/class-package-style.js';
 import { resolveElementHeaderBackground } from '../../../src/diagrams/class/renderer-classifier-colors.js';
 import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
-import type { ScaledTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { stateBucketColor, stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
 import { renderSync } from '../../../src/index.js';
 
@@ -266,7 +265,7 @@ describe('class readers', () => {
   });
 
   it('parses an inline note colour (EntityImageNote.java:103-106)', () => {
-    expect(resolveNoteBackground('#0A0-00A', defaultTheme as ScaledTheme)).toEqual({
+    expect(resolveNoteBackground('#0A0-00A', defaultTheme)).toEqual({
       color1: '#0A0',
       color2: '00A',
       policy: '-',

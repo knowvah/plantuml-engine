@@ -122,7 +122,7 @@ export interface Classifier {
    * classifier IS an empty `package`/`namespace`/descriptive container muted
    * to a leaf — upstream's `g.muteToType(LeafType.EMPTY_PACKAGE)`
    * (`svek/GraphvizImageBuilder.java:408-422`). It stays a GROUP for
-   * document/draw order (`class-leaf-order.ts#collapsedGroupRankMap`: it
+   * document/draw order (it
    * prints at its slot among its parent's child groups, never among the
    * parent's leaves). Needed because `kind`/`usymbol` alone cannot tell a
    * collapsed `package X <<Database>> {}` (usymbol stamped from the
@@ -166,20 +166,6 @@ export interface Classifier {
    */
   jsonValue?: JsonNode;
   /**
-   * G2 N2 (mechanism 3, entity/cluster/link `<g>` wrapping + uid assignment):
-   * parse-time creation order, mirroring upstream `CucaDiagram#cpt1`'s
-   * shared `AtomicInteger` (`getUniqueSequenceValue()`) -- stamped once, at
-   * the single classifier-creation chokepoint (`class-ensure-classifier.ts#ensureClassifier`),
-   * for BOTH an explicit declaration (`class Foo`) and an auto-created
-   * relationship-endpoint reference. Absent for a classifier built by hand
-   * (most unit tests) or reached via a relationship-creation code path this
-   * iteration did not wire (`class-map-commands.ts`/`class-declaration-
-   * parser.ts`/`class-lollipop.ts`/`class-assoc-entities.ts` -- see
-   * `class/renderer-uid.ts`'s doc comment for the exact/fallback gate this
-   * feeds and `plans/g2-class-svg/ledger.md` N2 for the named remainder).
-   */
-  creationIndex?: number;
-  /**
    * cmc D4: the core entity this record projects; absent only on a hand-built AST. Retired with the projection
    * (#301/#303).
    */
@@ -200,90 +186,6 @@ export interface Classifier {
   portStyle?: Style;
   /** The merged style of a lollipop, an association's diamond or its point (`class-shape-leaf.ts`). */
   shapeStyle?: ShapeLeafStyle;
-  /** cdd-T3 (A1 SB3): standalone rank of the DOUBLE-couple `apoint` NAME tick, which upstream burns two ranks
-   *  BEFORE the point entity (`objectdiagram/AbstractClassOrObjectDiagram.java:120-129`) -- so {@link phantomSlot}'s
-   *  "rank at `creationIndex - 1`" encoding cannot express it. Single couples (`:226-231`) keep `phantomSlot`. */
-  apointNameCreationIndex?: number;
-  /**
-   * G2 N19: true when this classifier's `creationIndex` was preceded by a
-   * discarded phantom counter slot -- mirrors `ClassNote.phantomSlot`'s
-   * doc comment (G2 N15) exactly: jar's shared `cpt1` counter burns TWO
-   * consecutive slots per single-coupled assoc-circle/lollipop entity (one
-   * for the `apointN`/`<name>lolN` entity name's embedded value, one for the entity's own
-   * uid), with no other creation event in between. `renderer-uid.ts` folds
-   * the discarded slot into the SAME dense-renumbering merge as a note's
-   * `phantomSlot` (a `type: 'phantom'` `Ranked` entry at `creationIndex -
-   * 1`, consuming a rank without writing any uid map).
-   */
-  phantomSlot?: true;
-  /**
-   * G2 N19: for `kind: 'assoc-circle'` only -- true when this classifier's
-   * OWN `creationIndex` slot must ALSO consume a numbering rank without
-   * ever writing a `classifierUid` map entry, because
-   * `EntityImageAssociationPoint#drawU` never wraps its `<ellipse>` in a
-   * `<g id="...">` at all (a bare shape, no group/comment/uid -- unlike
-   * `EntityImageLollipopInterface#drawU`, which DOES emit `<g class=
-   * "entity" id="ent%04d">` via `UGroupType.DATA_UID`). Distinct from
-   * {@link phantomSlot} (the PRECEDING name-slot burn, which ALSO never
-   * writes a uid): both consume a rank, this flag names which of the
-   * classifier's own two burns is the invisible one. Absent (falsy) for
-   * `kind: 'lollipop'`, which gets a normal, rendered `classifierUid`
-   * entry at `creationIndex`.
-   */
-  noUidSlot?: true;
-  /**
-   * G2 N19: for `kind: 'assoc-circle'` only -- the `creationIndex` of an
-   * explicit A-B association this circle SUBSUMED and removed
-   * (`class-assoc-entities.ts#projectHalves`). Jar's shared
-   * counter already advanced past that relationship's OWN real `Link()`
-   * construction when first parsed; `Association#createNew`'s
-   * `removeLink(existingLink)` (no NEW `Link()` call) does not un-burn
-   * that slot. `renderer-uid.ts` injects a phantom Ranked entry at this
-   * value (see `SubsumedLink.creationIndex`'s doc comment). Absent when
-   * the couple's A-B pair had no explicit association to subsume.
-   */
-  subsumedLinkCreationIndex?: number;
-  /** E3-16: subsumed link was itself inverted — see `SubsumedLink.phantomSlot`. */
-  subsumedLinkPhantomSlot?: true;
-  /**
-   * G2 N20: for `kind: 'assoc-circle'` only, on the OLDER (PRIOR) circle of
-   * a repeat-coupled pair -- the class-edge's own creationIndex value
-   * BEFORE `Association#createInSecond`'s conditional inversion
-   * (`other.pointToAssocied = other.pointToAssocied.getInv()`,
-   * `AbstractClassOrObjectDiagram.java:326-330`, fires only when the prior
-   * circle's class edge currently points circle->C, i.e. a "leading"-form
-   * first coupling). `getInv()` constructs a BRAND NEW `Link` object (a
-   * fresh `getUniqueSequence("lnk")` burn) -- the edge's rendered `<g
-   * class="link" id="lnkN">` uid must reflect that NEW, later burn (already
-   * overwritten onto the SAME `Relationship.creationIndex` in place by
-   * `class-assoc-entities.ts#reinvert`), while this field
-   * preserves the ORPHANED old rank so `renderer-uid.ts` still consumes it
-   * as a phantom (the gap it left in jar's real counter must not be
-   * silently collapsed by dense re-numbering -- same principle as {@link
-   * subsumedLinkCreationIndex}, just for an edge's own re-burn rather than
-   * a removed link). Absent when the inversion never fires (a "trailing"-
-   * form first coupling already points C->circle, matching createInSecond's
-   * own always-circle-to-C target -- no swap needed, no extra burn).
-   */
-  invertedClassEdgeOldCreationIndex?: number;
-  /**
-   * G2 N20: for `kind: 'assoc-circle'` only, on the NEWER (SECOND) circle
-   * of a repeat-coupled pair -- `Association#createInSecond`'s FINAL burn,
-   * an invisible sibling link connecting the prior circle to this one
-   * (`AbstractClassOrObjectDiagram.java:335-339`, `new Link(...,
-   * NONE/NONE, ...); lnode.setInvis(true); addLink(lnode);`). The
-   * corresponding `Relationship` (pushed with `invis: true`,
-   * `class-assoc-entities.ts#projectAssociation`) is filtered OUT of
-   * `geo.edges` entirely at layout time (`buildEdgeGeos`'s `if (rel.invis)
-   * continue` -- a load-bearing invariant `note-freestanding.ts` also
-   * depends on, so it cannot carry its own `creationIndex` through the
-   * normal edge-numbering path) -- this classifier-level field is the ONLY
-   * way its real jar rank reaches `renderer-uid.ts`'s dense re-numbering,
-   * the SAME "standalone phantom rank on a classifier" shape {@link
-   * subsumedLinkCreationIndex} already established. Absent for a
-   * single (non-repeat) coupling, which never emits this sibling link.
-   */
-  repeatCoupleInvisLinkCreationIndex?: number;
   /**
    * G2 N42: the classifier's raw, UNPARSED multi-line body source, one
    * entry per physical source line INSIDE the `{ ... }` body, in
@@ -329,10 +231,7 @@ export interface Classifier {
    * replacement edges (`entity1ToPoint`/`pointToEntity2`,
    * `AbstractClassOrObjectDiagram.java:264-273`) are built from a fresh
    * `LinkArg` that names no port of its own — this field is that surviving
-   * record. Read by `class-port-rows.ts#classPortShortNamesById` ALONGSIDE
-   * (not instead of) its live `ast.relationships` scan, so an ordinary
-   * still-connected `Class::member` edge keeps registering the same way it
-   * always did. Absent for every classifier with no subsumed-port history.
+   * record; core's `Entity#addPortShortName` holds the live ones. Absent for every classifier with no subsumed-port history.
    */
   portShortNames?: Set<string>;
 }

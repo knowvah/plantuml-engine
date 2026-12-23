@@ -56,7 +56,7 @@ const ZERO: readonly string[] = [
   // 2026-11-25 cuts push-forward: the same `styleTitle` reads reach `circle`/`()` (`LeafType.CIRCLE` ->
   // `USymbols.INTERFACE`, `Entity.java:420-421`), hexagon/queue/stack, a business actor's
   // `ACTOR_BUSINESS_TITLE` (`EntityImageDescription.java:142-143`), the ELK adapter (`class-elk-adapter.ts`
-  // `buildUSymbolEntityParams`) and `scale 2` (the stroke scales with `theme.scaleK`).
+  // `buildUSymbolEntityParams`) and `scale 2` (the stroke scales with the rest).
   'circle',
   'hexagon-queue-stack',
   'actor-business-style',

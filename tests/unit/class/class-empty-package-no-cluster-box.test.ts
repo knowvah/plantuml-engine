@@ -2,25 +2,17 @@
  * T6 proof obligation (`plans/namespace-cluster-box/decisions.md#3`): an
  * empty `package`/`namespace` must never reach the CLUSTER box-drawing path
  * (`renderNamespace` / `renderNamespaceFolder` / `renderNamespaceRect`,
- * fed by `buildNamespaceGeos`'s `NamespaceGeo[]`). It must instead be
+ * fed by `class-svek-read.ts`'s `NamespaceGeo[]`). It must instead be
  * collapsed by `collapseEmptyNamespacesFinal` (`class-namespace.ts`) into a
  * `kind: 'descriptive'`, `usymbol: undefined` leaf classifier
- * (`isCollapsedGroup`, `class-magma.ts`) that draws through the SEPARATE
+ * (`Classifier.collapsedGroup`) that draws through the SEPARATE
  * `renderEmptyPackageLeaf` -> `renderEmptyPackageIcon` path
  * (`renderer.ts`/`class-namespace-shape.ts`), with its own
  * `measureEmptyPackageLeafDim` footprint — never `NAMESPACE_SIDE_PADDING`/
  * `NAMESPACE_TOP_EXTRA` (retired this task as dead code: nothing read them
- * for geometry after T5's `buildNamespaceGeos` rewrite).
+ * for geometry after T5's rewrite).
  *
- * This is provable mechanically: `nonEmptyNamespaceIds`
- * (`class-dot-graph.ts`) keeps exactly the namespaces that are non-empty OR
- * an ancestor of one — the SAME criterion `collapseEmptyNamespace`'s own
- * "no direct classifiers AND no live child namespace" test collapses on
- * (`class-namespace.ts`'s own doc comment). So every namespace surviving
- * `collapseEmptyNamespacesFinal` is guaranteed a `clusterIdByNs` entry, and
- * every namespace that does NOT survive was already turned into a leaf
- * classifier before `buildNamespaceGeos` ever runs. The two outcomes are
- * exhaustive and disjoint.
+ * Core mutes the group itself (`GraphvizImageBuilder#printGroups`), so it lays out no cluster for it.
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
@@ -28,7 +20,8 @@ import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layou
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { renderFixture } from '../../helpers/render.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { renderSync } from '../../../src/index.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -68,7 +61,7 @@ describe('T6: an empty package never draws a cluster box with no cluster', () =>
     expect(emptyLeaf).toBeDefined();
     expect(emptyLeaf!.folderTab).toBeDefined();
     // Never appears as a NamespaceGeo -- that would mean it reached the
-    // cluster box-drawing path (`buildNamespaceGeos`/`renderNamespace`).
+    // cluster box-drawing path (`renderNamespace`).
     expect(geo.namespaces.some((n) => n.id === 'Empty')).toBe(false);
   });
 
@@ -80,7 +73,7 @@ describe('T6: an empty package never draws a cluster box with no cluster', () =>
 });
 
 describe('T6: byte-level render proof -- Empty draws the small leaf icon, not a cluster', () => {
-  const svg = renderFixture(`@startuml\n${SOURCE}\n@enduml`);
+  const svg = renderSync(`@startuml\n${SOURCE}\n@enduml`, { measurer: new DeterministicMeasurer() });
 
   it('draws exactly one <g class="cluster"> element (Full only)', () => {
     expect(svg.match(/<g class="cluster"/g)).toHaveLength(1);
@@ -97,19 +90,13 @@ describe('T6: byte-level render proof -- Empty draws the small leaf icon, not a 
       // :226-227,416-418), so graphviz places it LEFT. Jar-verified via
       // scripts/oracle-render.sh on this exact source: svek-1.dot sh0011 =
       // Empty (width 0.828299), sh0012 = B; in.svg `<text x="10" ...>Empty`.
-      // cdd3-T31 (E1-2): every y is +2.056 -- the `Full` title's
-      // `LimitFinder#drawText` ink (`LimitFinder.java:217-224`, `baseline -
-      // (h - 1.5)`) is now walked, and this helper's `FixedMeasurer(8, 16)`
-      // measures a 16px-tall text for a 14pt font, so that ink reaches
-      // 16 - 1.5 - 12.444 = 2.056 above the frame (a real measurer's h = 14
-      // keeps it inside).
       expect(svg).toContain(
-        'd="M8.5,39.056 L49.5,39.056 A3.75,3.75 0 0 1 52,41.556 L59,61.056 L63.5,61.056 A2.5,2.5 0 0 1 66,63.556 ' +
-          'L66,88.556 A2.5,2.5 0 0 1 63.5,91.056 L8.5,91.056 A2.5,2.5 0 0 1 6,88.556 L6,41.556 A2.5,2.5 0 0 1 8.5,39.056" ' +
+        'd="M8.5,39 L49.138,39 A3.75,3.75 0 0 1 51.638,41.5 L58.638,59 L63.138,59 A2.5,2.5 0 0 1 65.638,61.5 ' +
+          'L65.638,84.5 A2.5,2.5 0 0 1 63.138,87 L8.5,87 A2.5,2.5 0 0 1 6,84.5 L6,41.5 A2.5,2.5 0 0 1 8.5,39" ' +
           'fill="#F1F1F1" stroke="#181818" stroke-width="0.5"',
       );
       expect(svg).toContain(
-        '<text x="10" y="51.5" font-size="14" font-weight="700" fill="#000" textLength="40">Empty</text>',
+        '<text x="10" y="51.889" font-size="14" font-weight="700" fill="#000" textLength="39.638">Empty</text>',
       );
     },
   );
@@ -117,7 +104,7 @@ describe('T6: byte-level render proof -- Empty draws the small leaf icon, not a 
   it('the Empty leaf path is NOT nested inside a <g class="cluster"> wrapper', () => {
     const clusterOpen = svg.indexOf('<g class="cluster"');
     const clusterClose = svg.indexOf('</g>', clusterOpen);
-    const emptyPathIdx = svg.indexOf('63.5,91.056 L8.5,91.056');
+    const emptyPathIdx = svg.indexOf('63.138,87 L8.5,87');
     expect(emptyPathIdx).toBeGreaterThan(clusterClose);
   });
 });

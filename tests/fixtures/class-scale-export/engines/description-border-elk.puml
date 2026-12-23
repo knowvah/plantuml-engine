@@ -1,0 +1,7 @@
+@startuml
+!pragma layout elk
+skinparam diagramBorderColor red
+component A
+component B
+A --> B
+@enduml

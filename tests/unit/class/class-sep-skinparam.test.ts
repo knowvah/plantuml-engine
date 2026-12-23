@@ -10,15 +10,13 @@
 import { describe, it, expect } from 'vitest';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
+import { asParsed, classGraphOf, type WrittenAST } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
-const ast: ClassDiagramAST = {
+const ast: WrittenAST = {
   classifiers: [
     { id: 'A', display: 'A', kind: 'class', typeParams: [], members: [] },
     { id: 'B', display: 'B', kind: 'class', typeParams: [], members: [] },
@@ -28,19 +26,9 @@ const ast: ClassDiagramAST = {
   notes: [],
 };
 
-/** Run layoutClass with the given theme, returning the captured DotInputGraph. */
-function captureDotGraph(theme: typeof defaultTheme): DotInputGraph {
-  let captured: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: g }) => {
-    captured = g;
-  });
-  try {
-    layoutClass(ast, theme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  expect(captured).toBeDefined();
-  return captured!;
+/** The graph the two classes are laid out as, after `skinparams`. */
+function captureDotGraph(...skinparams: string[]): DotInputGraph {
+  return classGraphOf(asParsed(ast, skinparams), defaultTheme, measurer);
 }
 
 // ---------------------------------------------------------------------------
@@ -104,32 +92,18 @@ describe('resolveSkinparam — nodesep/ranksep', () => {
 });
 
 // ---------------------------------------------------------------------------
-// class-dot-graph — theme.nodeSep/rankSep wired into the DOT input graph
+// the skinparams reach the DOT input graph
 // ---------------------------------------------------------------------------
 
 describe('class DOT graph — nodesep/ranksep override (ADR-6)', () => {
   it('replaces the default nodesep/ranksep outright when set above the default', () => {
-    const { theme } = resolveSkinparam(
-      new Map([
-        ['nodesep', '100'],
-        ['ranksep', '100'],
-      ]),
-      defaultTheme,
-    );
-    const g = captureDotGraph(theme);
+    const g = captureDotGraph('skinparam nodesep 100', 'skinparam ranksep 100');
     expect(g.nodeSep).toBe(100);
     expect(g.rankSep).toBe(100);
   });
 
   it('replaces the default nodesep/ranksep outright when BELOW the default — no clamp', () => {
-    const { theme } = resolveSkinparam(
-      new Map([
-        ['nodesep', '10'],
-        ['ranksep', '10'],
-      ]),
-      defaultTheme,
-    );
-    const g = captureDotGraph(theme);
+    const g = captureDotGraph('skinparam nodesep 10', 'skinparam ranksep 10');
     // 35px/60px are the engine's min-clamped defaults; an explicit skinparam
     // value must win unconditionally, even below that floor.
     expect(g.nodeSep).toBe(10);
@@ -137,20 +111,13 @@ describe('class DOT graph — nodesep/ranksep override (ADR-6)', () => {
   });
 
   it('keeps the current byte-identical defaults (35/60) when unset', () => {
-    const g = captureDotGraph(defaultTheme);
+    const g = captureDotGraph();
     expect(g.nodeSep).toBe(35);
     expect(g.rankSep).toBe(60);
   });
 
   it('treats a zero skinparam value as unset — falls back to the default', () => {
-    const { theme } = resolveSkinparam(
-      new Map([
-        ['nodesep', '0'],
-        ['ranksep', '0'],
-      ]),
-      defaultTheme,
-    );
-    const g = captureDotGraph(theme);
+    const g = captureDotGraph('skinparam nodesep 0', 'skinparam ranksep 0');
     expect(g.nodeSep).toBe(35);
     expect(g.rankSep).toBe(60);
   });

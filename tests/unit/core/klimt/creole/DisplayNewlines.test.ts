@@ -204,7 +204,7 @@ describe('splitDisplayLines (G2 item 43 / T1 shared adapter)', () => {
     expect(splitDisplayLines('abc\\')).toEqual({ lines: ['abc\\'], align: 'center' });
   });
 
-  // T1: unlike the retired `core/edge-label-box.ts#splitCreoleLines`, a REAL
+  // T1: a REAL
   // newline character is NOT a break -- matches Java exactly
   // (`Display.java:262-346` only breaks on the literal two-char `\n` token
   // or a BLOCK_E1 sentinel; a raw `\n` char falls through to the default

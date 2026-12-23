@@ -10,15 +10,11 @@ import type { Point2D } from '../../klimt/UTranslate.js';
  * upstream builds by constructing a shape at the local origin, then
  * calling `UPolygon#rotate(theta)` (klimt/shape/UPolygon.java) or
  * `XPoint2D#transform(...)` per point, then translating to the real
- * contact point. Neither `UPolygon.rotate()` nor `UPath.rotate()` is
- * ported in this codebase's klimt layer (see `UPolygon.ts`/`UPath.ts`
- * deferred-members notes — both require the unported `XAffineTransform`
- * class), so every extremity class here computes each already-rotated
+ * contact point. Every extremity class here computes each already-rotated
  * point via this helper and builds its `UPolygon`/`UPath` from the final
- * coordinates directly, rather than calling a `.rotate()` mutator.
- * Mathematically identical to upstream's build-then-rotate-then-
- * translate sequence — just applied per-point instead of via a shared
- * shape mutator that does not exist on this port's shapes.
+ * coordinates directly, rather than calling a `.rotate()` mutator. The
+ * points are upstream's; a polygon's bounds are not, for
+ * `UPolygon#rotate` keeps those of the unrotated points.
  *
  * NOT used by `ExtremityExtendsLike.ts`: that class's private static
  * `Point.rotate` upstream uses a DIFFERENT sign convention (`st =

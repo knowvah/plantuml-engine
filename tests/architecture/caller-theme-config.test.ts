@@ -44,7 +44,6 @@ const OPTION_READERS: Readonly<Record<string, string>> = {
   'src/core/include-resolver.ts': 'walks the config lines for the includes they need',
   'src/core/internal-render-options.ts': 'drops the option for a nested `{{ }}` render (EmbeddedDiagram.java:89-103)',
   [BUILD_THEME]: 'merges the fields no declaration can express',
-  'src/diagrams/class/class-geo-builders.ts': 'the built `Theme` in that module`s own options, not a render option',
 };
 
 /** `source` with comments removed. */

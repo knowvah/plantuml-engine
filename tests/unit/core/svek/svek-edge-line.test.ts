@@ -12,6 +12,8 @@ import { describe, it, expect } from 'vitest';
 import { Bibliotekon } from '../../../../src/core/svek/Bibliotekon.js';
 import { SvekEdgeLine } from '../../../../src/core/svek/svek-edge-line.js';
 import { createSvekEdgeInput } from '../../../../src/core/svek/svek-edge-input.js';
+import { drawEdges, edgeInputsOf } from '../../../../src/core/svek/svek-result-edges.js';
+import { renderDrawableToFragment } from '../../../../src/core/klimt/document-shell-fragment.js';
 import { buildEdgeTexts } from '../../../../src/core/svek/svek-edge-texts.js';
 import { ClusterLayout } from '../../../../src/core/svek/cluster-layout.js';
 import { MeasurerStringBounder } from '../../../../src/core/measurer-bounder.js';
@@ -68,10 +70,17 @@ function passOf(diagram: ActivityDiagram) {
 
 type Pass = ReturnType<typeof passOf>;
 
+type PlacedNode = Pass['nodes'][number];
+
+/** Creates each node where the pass solved it: `solveLine` orients a line by its nodes' centres (SvekEdge.java:693-707). */
+function placeNodes(bib: Bibliotekon, nodes: readonly PlacedNode[]): void {
+  for (const n of nodes) bib.createNode(n.entity, n.image, SB).moveDelta(n.x, n.y);
+}
+
 /** A fresh registry of one root pass: a node per placed leaf, in the pass's order. */
 function registry(diagram: ActivityDiagram, geometry: Pass): Bibliotekon {
   const bib = new Bibliotekon(diagram.getLinks());
-  for (const n of geometry.nodes) bib.createNode(n.entity, n.image, SB);
+  placeNodes(bib, geometry.nodes);
   return bib;
 }
 
@@ -104,6 +113,7 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
           ...ctx,
           nodes: geometry.nodes,
           nodeMagnetOf: () => undefined,
+          nodeAreaOf: () => undefined,
           magnetOf: () => new MagneticBorderNone(),
         };
         for (const edge of geometry.edges) {
@@ -151,6 +161,7 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
         ...ctx,
         nodes: [],
         nodeMagnetOf: () => undefined,
+        nodeAreaOf: () => undefined,
         magnetOf: () => new MagneticBorderNone(),
       }),
     ).toThrow(/not solved/);
@@ -188,6 +199,36 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
     const raw = layoutGraph(geometry.dot).edges.find((e) => e.id === edge.id)!;
     line.solveLine(raw);
     expect(line.getSolved()!.points).toEqual(edge.points);
+  });
+
+  it('a line graphviz lost stays unsolved and is not drawn (SvekEdge.java:675-681, 890-893)', () => {
+    const diagram = parseThroughPreprocessor('@startuml\n(*) --> A\nA --> B\n@enduml\n');
+    const geometry = passOf(diagram);
+    const bib = registry(diagram, geometry);
+    const ctx = {
+      diagramType: 'ACTIVITY' as const,
+      skinParam: diagram.getSkinParam(),
+      stringBounder: SB,
+      measurer: MEASURER,
+    };
+    const [lost, kept] = geometry.edges.map((e) => new SvekEdgeLine(e.id, e.link, ctx, bib));
+    bib.addLine(lost!);
+    bib.addLine(kept!);
+    const raw = layoutGraph(geometry.dot).edges;
+    lost!.solveLine({ ...raw.find((e) => e.id === lost!.id)!, points: [] });
+    kept!.solveLine(raw.find((e) => e.id === kept!.id)!);
+    const inputs = edgeInputsOf(bib, ctx);
+    expect([...inputs.keys()]).toEqual([kept]);
+    expect([lost!.getSolved(), lost!.getStartContactPoint(), lost!.getEndContactPoint()]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    const { body } = renderDrawableToFragment(
+      { drawU: (ug) => drawEdges(ug, bib, inputs, 0) },
+      { uid: 'lost-line', width: 1000, height: 1000, measurer: MEASURER },
+    );
+    expect(body.match(/<g class="link"/g)).toHaveLength(1);
   });
 
   it('a group end with no opened cluster is an IllegalArgumentException', () => {
@@ -228,10 +269,11 @@ describe('core SvekEdge construction on a Chen pass', () => {
       ...ctx,
       nodes: pass.nodes,
       nodeMagnetOf: () => undefined,
+      nodeAreaOf: () => undefined,
       magnetOf: () => new MagneticBorderNone(),
     };
     const bib = new Bibliotekon(diagram.getLinks());
-    for (const n of pass.nodes) bib.createNode(n.entity, n.image, SB);
+    placeNodes(bib, pass.nodes);
     const shields = pass.edges.map(({ link, line: driven }) => {
       const texts = buildEdgeTexts(link, ctx, NO_GUIDE);
       expect(texts.labelDim).toEqual(driven.texts.labelDim);

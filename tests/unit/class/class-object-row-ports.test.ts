@@ -23,37 +23,24 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { renderSync } from '../../../src/index.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph, DotInputNode } from '../../../src/core/graph-layout.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
-import { classPortShortNamesById } from '../../../src/diagrams/class/class-port-rows.js';
-import { shieldedClassifierIds } from '../../../src/diagrams/class/class-shield-helpers.js';
-import type { ClassDiagramAST, Classifier, ClassifierKind } from '../../../src/diagrams/class/ast.js';
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { captureGraphs } from '../../helpers/capture-graphs.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
+import { parseClassLines } from '../../helpers/class-parse.js';
 
-const measurer = new DeterministicMeasurer();
+const graphOf = (lines: readonly string[]): DotInputGraph => classGraphOf(parseClassLines(...lines));
 
-function captureAll(puml: string): DotInputGraph[] {
-  const captured: DotInputGraph[] = [];
-  setLayoutInputObserver(({ graph: g }) => captured.push(g));
-  try {
-    renderSync(puml, { measurer });
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return captured;
-}
-
-function nodeById(graphs: DotInputGraph[], id: string): DotInputNode {
-  const node = graphs.flatMap((g) => g.nodes).find((n) => n.id === id);
+function nodeById(graph: DotInputGraph, id: string): DotInputNode {
+  const node = graph.nodes.find((n) => n.id === id);
   expect(node, `expected a dot node for ${id}`).toBeDefined();
   return node!;
 }
 
 /** `oracle/goldens/object/rozuxo-44-fudi093/input.puml`, verbatim. */
 const ROZUXO = [
-  '@startuml',
   'object CC {',
   ' UK',
   ' USA',
@@ -67,8 +54,7 @@ const ROZUXO = [
   '}',
   '',
   'CC::USA --> users::3',
-  '@enduml',
-].join('\n');
+];
 
 /** The oracle's own `PORT=` ids, spelled as the md5 encoder produces them
  *  (`svek/Ports.java:53-55`): `pf75d91cdd36b85cc4a8dfeca4f24fa14` for `USA`
@@ -79,81 +65,32 @@ const PORT_3 = Ports.encodePortNameToId('3');
 /** T0's plain-object band frame, reproduced by the oracle rows below. */
 const ROW_HEIGHT = 14;
 
-function classifier(id: string, kind: ClassifierKind): Classifier {
-  return { id, display: id, kind, typeParams: [], members: [] };
-}
-
-function astWith(kind: ClassifierKind): ClassDiagramAST {
-  return {
-    classifiers: [classifier('Foo', kind), classifier('Bar', 'class')],
-    relationships: [{ from: 'Foo', to: 'Bar', type: 'association', fromPort: 'USA' }],
-    namespaces: [],
-    notes: [],
-  };
-}
-
 describe('SI20 T2 — object member-row port bands (rozuxo-44-fudi093)', () => {
   it('flips both object endpoints to shape=plaintext carrying the oracle bands', () => {
-    const graphs = captureAll(ROZUXO);
+    const graph = graphOf(ROZUXO);
 
     // Oracle sh0006: rows 36 / 14(PORT=pf75d91…) / 18 -> band at 36.
-    expect(nodeById(graphs, 'CC').shape).toBe('plaintext');
-    expect(nodeById(graphs, 'CC').portRows).toEqual([{ id: PORT_USA, position: 36, height: ROW_HEIGHT }]);
+    expect(nodeById(graph, 'CC').shape).toBe('plaintext');
+    expect(nodeById(graph, 'CC').portRows).toEqual([{ id: PORT_USA, position: 36, height: ROW_HEIGHT }]);
     // Oracle sh0007: rows 50 / 14(PORT=peccbc87…) / 4 -> band at 50.
-    expect(nodeById(graphs, 'users').shape).toBe('plaintext');
-    expect(nodeById(graphs, 'users').portRows).toEqual([{ id: PORT_3, position: 50, height: ROW_HEIGHT }]);
+    expect(nodeById(graph, 'users').shape).toBe('plaintext');
+    expect(nodeById(graph, 'users').portRows).toEqual([{ id: PORT_3, position: 50, height: ROW_HEIGHT }]);
   });
 
   it('retires the `:P` compass shield on both endpoints (ADR-5)', () => {
-    const graphs = captureAll(ROZUXO);
+    const graph = graphOf(ROZUXO);
 
-    expect(nodeById(graphs, 'CC').isPort).toBeUndefined();
-    expect(nodeById(graphs, 'users').isPort).toBeUndefined();
+    expect(nodeById(graph, 'CC').isPort).toBeUndefined();
+    expect(nodeById(graph, 'users').isPort).toBeUndefined();
   });
 
   it('names both member ports on the edge (`sh0006:pf75d91…->sh0007:peccbc87…`)', () => {
-    const edges = captureAll(ROZUXO).flatMap((g) => g.edges);
+    const edges = graphOf(ROZUXO).edges;
     const edge = edges.find((e) => e.from === 'CC' && e.to === 'users');
 
     expect(edge, 'expected the CC -> users edge').toBeDefined();
     expect(edge!.attributes!.tailport).toBe(PORT_USA);
     expect(edge!.attributes!.headport).toBe(PORT_3);
-  });
-});
-
-describe('SI20 T2 — classPortShortNamesById covers object leaves', () => {
-  it("collects an object leaf's declared `::member` port names", () => {
-    expect(classPortShortNamesById(astWith('object')).get('Foo')).toEqual(new Set(['USA']));
-  });
-
-  it('still collects a class-family leaf (SI17, unchanged)', () => {
-    expect(classPortShortNamesById(astWith('class')).get('Foo')).toEqual(new Set(['USA']));
-  });
-
-  it("ADR-4: still EXCLUDES map, whose bands are mapPortRows' own flat-sizer concern", () => {
-    expect(classPortShortNamesById(astWith('map')).has('Foo')).toBe(false);
-    expect(classPortShortNamesById(astWith('json')).has('Foo')).toBe(false);
-  });
-});
-
-describe('SI20 T2 — memberPortIsP narrows to object ONLY (ADR-5)', () => {
-  it('an object `::member` target is no longer a `:P` port', () => {
-    expect(shieldedClassifierIds(astWith('object')).get('Foo')).toEqual({
-      isPort: false,
-      hasQualifier: false,
-    });
-  });
-
-  it('a `portin`/`portout`/`port` leaf (kind `descriptive`) KEEPS `:P`', () => {
-    expect(shieldedClassifierIds(astWith('descriptive')).get('Foo')).toEqual({
-      isPort: true,
-      hasQualifier: false,
-    });
-  });
-
-  it('map and json marking is untouched (ADR-4)', () => {
-    expect(shieldedClassifierIds(astWith('map')).get('Foo')!.isPort).toBe(true);
-    expect(shieldedClassifierIds(astWith('json')).get('Foo')!.isPort).toBe(true);
   });
 });
 
@@ -183,7 +120,6 @@ describe('SI20 T2 — the object election text is formatObjectMemberText (ADR-2)
   // reconstructor leaves member 1 (50, declared first) holding the band and
   // the right one hands it to member 2.
   const TAB_CONTROL = [
-    '@startuml',
     'object O {',
     ' xbary',
     ' zzz\\tbar',
@@ -194,11 +130,10 @@ describe('SI20 T2 — the object election text is formatObjectMemberText (ADR-2)
     '}',
     '',
     'O::bar --> P::target',
-    '@enduml',
-  ].join('\n');
+  ];
 
   it('elects the tab-separated member (row 2), not the substring member (row 1)', () => {
-    const rows = nodeById(captureAll(TAB_CONTROL), 'O').portRows;
+    const rows = nodeById(graphOf(TAB_CONTROL), 'O').portRows;
 
     // Row 1 top = H(18) + margin(4) = 22; row 2 top = 22 + 14.
     expect(rows).toEqual([{ id: Ports.encodePortNameToId('bar'), position: 36, height: ROW_HEIGHT }]);
@@ -218,15 +153,18 @@ describe('SI20 T2 — the object election text is formatObjectMemberText (ADR-2)
  * `PORT=` rows disappear.
  */
 describe('SI20 T2 — skinparam minClassWidth suppresses every object band', () => {
-  const MIN_WIDTH = ['@startuml', 'skinparam minClassWidth 300', ROZUXO.slice('@startuml\n'.length)].join('\n');
-
   it('emits NO member band, while keeping the shape flip and both edge ports', () => {
-    const graphs = captureAll(MIN_WIDTH);
+    // A generic skinparam reaches the theme through the whole pipeline only, so the nodes are read in source order.
+    const source = ['@startuml', 'skinparam minClassWidth 300', ...ROZUXO, '@enduml'].join('\n');
+    const [graph] = captureGraphs(() => {
+      renderSync(source, { measurer: new DeterministicMeasurer() });
+    });
 
-    expect(nodeById(graphs, 'CC').shape).toBe('plaintext');
-    expect(nodeById(graphs, 'CC').portRows).toEqual([]);
-    expect(nodeById(graphs, 'users').portRows).toEqual([]);
-    const edge = graphs.flatMap((g) => g.edges).find((e) => e.from === 'CC' && e.to === 'users');
+    expect(graph!.nodes.map((n) => [n.shape, n.portRows])).toEqual([
+      ['plaintext', []],
+      ['plaintext', []],
+    ]);
+    const [edge] = graph!.edges;
     expect(edge!.attributes!.tailport).toBe(PORT_USA);
     expect(edge!.attributes!.headport).toBe(PORT_3);
   });
@@ -250,21 +188,11 @@ describe('SI20 T2 — skinparam minClassWidth suppresses every object band', () 
  * either direction moves one of these numbers.
  */
 describe('SI20 review -- suppressed vs empty-but-shown reaches the DOT node', () => {
-  const SHOWN_EMPTY = [
-    '@startuml',
-    'object Shown {',
-    '}',
-    'object Peer {',
-    ' x',
-    '}',
-    'Shown --> Peer',
-    '@enduml',
-  ].join('\n');
+  const SHOWN_EMPTY = ['object Shown {', '}', 'object Peer {', ' x', '}', 'Shown --> Peer'];
   // cmc T8: `hide Hidden members` follows the declaration -- written first, the
   // jar errors (CommandHideShowByGender: "No such element") and so
   // do we (oracle /tmp/cmc-t8p/si20).
   const SUPPRESSED = [
-    '@startuml',
     'object Hidden {',
     ' alpha',
     '}',
@@ -273,25 +201,24 @@ describe('SI20 review -- suppressed vs empty-but-shown reaches the DOT node', ()
     '}',
     'hide Hidden members',
     'Hidden --> Peer',
-    '@enduml',
-  ].join('\n');
+  ];
 
   it('reserves TextBlockEmpty(10,16) for an empty-but-SHOWN field list', () => {
-    expect(nodeById(captureAll(SHOWN_EMPTY), 'Shown').height).toBe(34);
+    expect(nodeById(graphOf(SHOWN_EMPTY), 'Shown').height).toBe(34);
   });
 
   it('reserves NOTHING below the header for a SUPPRESSED field list', () => {
-    expect(nodeById(captureAll(SUPPRESSED), 'Hidden').height).toBe(18);
+    expect(nodeById(graphOf(SUPPRESSED), 'Hidden').height).toBe(18);
   });
 
   it("suppresses only the named object, leaving its peer's body intact", () => {
     // Guards the control itself: if `hide Hidden members` were diagram-wide,
     // Peer would also collapse and the comparison above would prove nothing.
-    expect(nodeById(captureAll(SUPPRESSED), 'Peer').height).toBe(40);
+    expect(nodeById(graphOf(SUPPRESSED), 'Peer').height).toBe(40);
   });
 
   it('emits no port rows for either state -- neither declares a port name', () => {
-    expect(nodeById(captureAll(SHOWN_EMPTY), 'Shown').portRows ?? []).toEqual([]);
-    expect(nodeById(captureAll(SUPPRESSED), 'Hidden').portRows ?? []).toEqual([]);
+    expect(nodeById(graphOf(SHOWN_EMPTY), 'Shown').portRows ?? []).toEqual([]);
+    expect(nodeById(graphOf(SUPPRESSED), 'Hidden').portRows ?? []).toEqual([]);
   });
 });

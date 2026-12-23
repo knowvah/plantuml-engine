@@ -9,9 +9,7 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClassifierGeo } from './layout.js';
 import { BADGE_LEFT_MARGIN, NAME_LEFT_MARGIN } from './class-badge.js';
 import { CLASS_STEREOTYPE_FONT_SIZE } from './class-stereotype.js';
-// T1: the ONE `Display#getWithNewlines` port -- replaces this file's own
-// `splitEdgeLabelLines` import, see `class-edge-label-lines.ts`'s own doc
-// comment.
+// The one `Display#getWithNewlines` port.
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
 import { headerLineTops, headerLineY } from './class-header-line-stacking.js';
@@ -117,8 +115,7 @@ export function computeHeaderInfo(classifier: Classifier, genericDisplayOld?: bo
  * `i * fontSpec.size` term is `0`, `badgeIndent` still lands on the (only)
  * row.
  *
- * Per-line horizontal placement mirrors `class-geo-builders.ts
- * #multiLineLabelAnchor`'s own generalization of a single-line indent
+ * Per-line horizontal placement generalizes a single-line indent
  * formula to a block `maxWidth` (item 43, N63) -- jar-verified against
  * `dofima-22-kofe334`'s golden SVG (`ledger.md` N64): the block's own left
  * edge is the UNCHANGED `indent` formula below (using `headerTextWidth` =
@@ -383,8 +380,7 @@ export interface GenericTagGeo {
   /** CDD T6FU: one entry per `Display.getWithNewlines` line
    *  (`EntityImageClassHeader.java:146`), each already placed and measured
    *  -- `HorizontalAlignment.CENTER` on the widest line, one
-   *  `atomTextLineHeight` apart. Mirrors `EdgeGeo.labelLines`'s existing
-   *  multi-line convention (`class-geo-types.ts:328-334`). A single-line
+   *  `atomTextLineHeight` apart. A single-line
    *  clause yields exactly one entry at `textX`/`textY`, so the rendered
    *  output is byte-identical to the pre-T6FU single-`<text>` form. */
   lines: ReadonlyArray<{ text: string; x: number; y: number; width: number }>;

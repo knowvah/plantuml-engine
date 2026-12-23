@@ -67,7 +67,7 @@ describe('magic-arrow main label (M4 cause D)', () => {
 
 /**
  * M2/T3: `note on link` reserves the MERGED box (`SvekEdge.java:307-326`). The note is an `EntityImageNoteLink`
- * (`ComponentRoseNote`), so it is `pure + 31` wide and `pure + 20` tall (`core/rose-note-dim.ts`).
+ * (`ComponentRoseNote`), so it is `pure + 31` wide and `pure + 20` tall (`EntityImageNoteLink.ts`).
  */
 describe('note on link (merged label box)', () => {
   it('reserves the note box alone when the link has no label', () => {

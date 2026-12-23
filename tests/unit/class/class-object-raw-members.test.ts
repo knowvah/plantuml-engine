@@ -14,11 +14,12 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { parseObjectField } from '../../../src/diagrams/class/class-object-commands.js';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -181,7 +182,7 @@ describe('measureObjectClassifier — raw member rows size the box (nukera-08-di
   const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14
 
   it('sizes p1 to the oracle dims exactly (1.857118in x 1.138889in @ 72dpi = 133.7125 x 82.0 px)', () => {
-    const ast: ClassDiagramAST = {
+    const ast: WrittenAST = {
       classifiers: [
         findClassifier(
           [

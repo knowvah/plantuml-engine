@@ -1,0 +1,7 @@
+@startuml
+scale 2
+skinparam groupInheritance 2
+class A
+A <|-- B
+A <|-- C
+@enduml

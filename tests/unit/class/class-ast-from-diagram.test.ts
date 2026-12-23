@@ -8,15 +8,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
-import { classAstFromDiagram, stampPhantomGroups } from '../../../src/diagrams/class/class-ast-from-diagram.js';
+import { classAstFromDiagram, sweepPhantomGroups } from '../../../src/diagrams/class/class-ast-from-diagram.js';
 import { openNamespaceBlock } from '../../../src/diagrams/class/class-group-entities.js';
 import { addAttachedNote, addFreeNote, addMemberTip } from '../../../src/diagrams/class/class-note-entities.js';
 import { parseClass } from './parse-helper.js';
 import { addClassLeaf, newClassState } from '../../helpers/class-model.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 /** An empty base AST, as the projection receives it from the parser. */
 function baseAst(): ClassDiagramAST {
-  return { classifiers: [], relationships: [], namespaces: [], notes: [] };
+  return newClassState().ast;
 }
 
 describe('classAstFromDiagram on a built model', () => {
@@ -65,7 +66,7 @@ describe('classAstFromDiagram on a built model', () => {
     state.diagram.fileMember(state.diagram.getCurrentGroup().getQuark(), 'a.b.X');
     const ast = classAstFromDiagram(state.diagram, baseAst());
     expect(
-      ast.namespaces.map((n) => [n.id, n.parentId, n.creationIndex, n.display, n.quarkName, n.classifiers]),
+      ast.namespaces.map((n) => [n.id, n.parentId, tickOfRecord(n), n.display, n.quarkName, n.classifiers]),
     ).toEqual([
       ['a', undefined, 1, 'a', 'a', []],
       ['a.b', 'a', 2, 'bee', 'b', ['a.b.X']],
@@ -85,7 +86,7 @@ describe('classAstFromDiagram on a built model', () => {
     expect(ast.classifiers.map((c) => [c.id, c.collapsedGroup])).toEqual([['p', true]]);
   });
 
-  it('stamps the note leaf tick as creationIndex and a tip leader TIPS tick as tipGroupPhantomIndex', () => {
+  it('stamps the tick of the NOTE leaf, or of the TIPS leaf of a first tip, as creationIndex', () => {
     const state = newClassState();
     const host = addClassLeaf(state, 'A');
     addAttachedNote(state, host, 'right', 'n', { implicitTarget: false });
@@ -93,10 +94,10 @@ describe('classAstFromDiagram on a built model', () => {
     addMemberTip(state, { host, hostRaw: 'A', port: 'n()' }, 'left', 't2', { implicitTarget: false });
     const ast = classAstFromDiagram(state.diagram, baseAst());
     // A = 1; GMN = 2, note = 3, note link = 4; TIPS = 5, tip link = 6.
-    expect(ast.notes.map((n) => [n.id, n.creationIndex, n.tipGroupPhantomIndex])).toEqual([
-      ['__note_0', 3, undefined],
-      ['__note_1', undefined, 5],
-      ['__note_2', undefined, undefined],
+    expect(ast.notes.map((n) => [n.id, tickOfRecord(n)])).toEqual([
+      ['__note_0', 3],
+      ['__note_1', 5],
+      ['__note_2', undefined],
     ]);
   });
 });
@@ -136,11 +137,11 @@ describe('classAstFromDiagram on parsed sources', () => {
       lines: ['package a {', 'package b {', 'class X', '}', 'class Y', '}'],
       type: 'class',
     });
-    expect(ast.namespaces.map((n) => [n.id, n.parentId, n.creationIndex, n.classifiers])).toEqual([
+    expect(ast.namespaces.map((n) => [n.id, n.parentId, tickOfRecord(n), n.classifiers])).toEqual([
       ['a', undefined, 1, ['a.Y']],
       ['a.b', 'a', 2, ['a.b.X']],
     ]);
-    expect(ast.classifiers.map((c) => [c.id, c.creationIndex])).toEqual([
+    expect(ast.classifiers.map((c) => [c.id, tickOfRecord(c)])).toEqual([
       ['a.b.X', 3],
       ['a.Y', 4],
     ]);
@@ -148,11 +149,11 @@ describe('classAstFromDiagram on parsed sources', () => {
 
   it('numbers the parent groups of a dotted class name as its creation builds them', () => {
     const ast = parseClass({ lines: ['class a.b.C', 'class a.D'], type: 'class' });
-    expect(ast.namespaces.map((n) => [n.id, n.parentId, n.creationIndex, n.display])).toEqual([
+    expect(ast.namespaces.map((n) => [n.id, n.parentId, tickOfRecord(n), n.display])).toEqual([
       ['a', undefined, 2, 'a'],
       ['a.b', 'a', 3, 'b'],
     ]);
-    expect(ast.classifiers.map((c) => [c.id, c.creationIndex])).toEqual([
+    expect(ast.classifiers.map((c) => [c.id, tickOfRecord(c)])).toEqual([
       ['a.b.C', 1],
       ['a.D', 4],
     ]);
@@ -183,18 +184,18 @@ describe('classAstFromDiagram on parsed sources', () => {
   });
 });
 
-describe('stampPhantomGroups', () => {
+describe('sweepPhantomGroups', () => {
   it('numbers each phantom record with the group the closing sweep builds for its quark', () => {
     const state = newClassState();
     addFreeNote(state, 'a.b.N', 't', {});
     const ast = classAstFromDiagram(state.diagram, baseAst());
-    expect(ast.namespaces.map((n) => [n.id, n.creationIndex])).toEqual([
+    expect(ast.namespaces.map((n) => [n.id, tickOfRecord(n)])).toEqual([
       ['a', undefined],
       ['a.b', undefined],
     ]);
-    stampPhantomGroups(state.diagram, ast);
+    sweepPhantomGroups(state.diagram);
     // The note = 1; the sweep builds a = 2, then a.b = 3.
-    expect(ast.namespaces.map((n) => [n.id, n.creationIndex])).toEqual([
+    expect(ast.namespaces.map((n) => [n.id, tickOfRecord(n)])).toEqual([
       ['a', 2],
       ['a.b', 3],
     ]);
@@ -205,7 +206,7 @@ describe('stampPhantomGroups', () => {
     const state = newClassState();
     openNamespaceBlock(state, 'p', 'p');
     const ast = classAstFromDiagram(state.diagram, baseAst());
-    stampPhantomGroups(state.diagram, ast);
-    expect(ast.namespaces.map((n) => [n.id, n.creationIndex])).toEqual([['p', 1]]);
+    sweepPhantomGroups(state.diagram);
+    expect(ast.namespaces.map((n) => [n.id, tickOfRecord(n)])).toEqual([['p', 1]]);
   });
 });

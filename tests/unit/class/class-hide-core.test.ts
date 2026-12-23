@@ -10,8 +10,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
-import { hiddenClassIds } from '../../../src/diagrams/class/class-visibility.js';
-import { drawnOf } from '../../helpers/class-model.js';
+import { drawnOf, hiddenClassIds } from '../../helpers/class-model.js';
 import { parseClass } from './parse-helper.js';
 
 const FORK_PIN = join(__dirname, '../../architecture/cuca-fork-pin.json');

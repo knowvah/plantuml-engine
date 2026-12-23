@@ -27,23 +27,19 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
-import { hiddenClassIds, removedClassIds, withoutRemoved } from '../../../src/diagrams/class/class-visibility.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { hiddenClassIds, removedClassIds } from '../../helpers/class-model.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { classGraphOf, layoutAst as layoutClass, solvedLinks } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
 // cmc T8: the core answers through the records' entities (`class-visibility.ts`).
 const computeRemovedIds = removedClassIds;
 const computeHiddenIds = hiddenClassIds;
-function filterRemovedEntities(ast: ClassDiagramAST): ClassDiagramAST {
-  return withoutRemoved(ast, removedClassIds(ast));
-}
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -57,16 +53,8 @@ function parse(source: string): ReturnType<typeof parseClass> {
 /** Capture the DotInputGraph handed to the layout engine for `source`. */
 function captureDotGraph(source: string): DotInputGraph {
   const ast = parse(source);
-  let g: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: x }) => {
-    g = x;
-  });
-  try {
-    layoutClass(ast, defaultTheme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return g!;
+  const g = classGraphOf(ast, defaultTheme, measurer);
+  return g;
 }
 
 const nodeIds = (g: DotInputGraph): string[] => g.nodes.map((n) => n.id).sort();
@@ -192,17 +180,11 @@ describe('computeRemovedIds semantics', () => {
   });
 });
 
-describe('filterRemovedEntities at the layout boundary', () => {
-  it('returns the same object when no remove directives exist', () => {
-    const ast = parse('class A');
-    expect(filterRemovedEntities(ast)).toBe(ast);
-  });
-
+describe('removed entities at the layout boundary', () => {
   it('drops removed classifiers and any relationship touching them', () => {
-    const ast = parse(['class A', 'class B', 'A -- B', 'remove B'].join('\n'));
-    const f = filterRemovedEntities(ast);
-    expect(f.classifiers.map((c) => c.id)).toEqual(['A']);
-    expect(f.relationships).toHaveLength(0);
+    const geo = layoutClass(parse(['class A', 'class B', 'A -- B', 'remove B'].join('\n')), defaultTheme, measurer);
+    expect(classifierLeaves(geo.leaves).map((c) => c.id)).toEqual(['A']);
+    expect(solvedLinks(geo)).toEqual([]);
   });
 
   it('DOT graph excludes removed entities (remove * / restore $tag1 -> one node)', () => {

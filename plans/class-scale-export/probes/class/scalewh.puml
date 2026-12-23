@@ -1,0 +1,7 @@
+@startuml
+scale 300*200
+title T
+class A
+class B
+A->B
+@enduml

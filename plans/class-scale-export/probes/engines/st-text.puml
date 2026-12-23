@@ -1,0 +1,5 @@
+@startuml
+scale 2
+title x="3"
+state A : y="4"
+@enduml

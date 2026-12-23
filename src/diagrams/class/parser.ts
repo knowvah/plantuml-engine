@@ -40,9 +40,9 @@ import { executeStyleBefore } from '../../core/style/parse-style.js';
 
 import type { ParseState } from './class-parse-state.js';
 import { continueMultilineElement, tryOpenMultilineElement } from './class-multiline-element.js';
-import { beginPage, finishPage, pageDiagramFactory } from './class-page-finish.js';
+import { beginPage, finishPage, type UnboundAST, pageDiagramFactory } from './class-page-finish.js';
 import { namespaceRecordOf } from './class-parse-entities.js';
-import { currentRefusedAt, pendingBodyRecord } from './class-parse-state.js';
+import { advanceTo, currentRefusedAt, pendingBodyRecord } from './class-parse-state.js';
 export type { ParseState };
 
 /**
@@ -52,7 +52,7 @@ export type { ParseState };
  * doc comment), threaded into every page's `SpriteRegistry` so `sprite $N
  * jar:<path>` resolves the SAME way on page 2+ of a `newpage` document.
  */
-function makeDefaultAST(internal?: InternalSpriteStore, emoji?: InternalEmojiStore): ClassDiagramAST {
+function makeDefaultAST(internal?: InternalSpriteStore, emoji?: InternalEmojiStore): UnboundAST {
   return {
     classifiers: [],
     relationships: [],
@@ -75,10 +75,11 @@ function makeDefaultAST(internal?: InternalSpriteStore, emoji?: InternalEmojiSto
  */
 export function startNewPage(state: ParseState): void {
   state.pages.push(finishPage(state));
-  const page = state.newPage(state.currentLine);
+  const ast = makeDefaultAST(state.internalSprites, state.internalEmoji);
+  const page = state.newPage(state.currentLine, ast.sprites);
   state.diagram = page.diagram;
   state.styleDispatch = page.styleDispatch;
-  state.ast = beginPage(state.diagram, makeDefaultAST(state.internalSprites, state.internalEmoji));
+  state.ast = beginPage(state.diagram, ast);
   if (state.currentLine !== undefined) state.ast.pageStart = state.currentLine;
   state.pendingBodyId = null;
   state.pendingJsonLines = [];
@@ -290,9 +291,10 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
   const internalSprites = options?.assetStore === undefined ? undefined : internalSpriteStoreFrom(options.assetStore);
   const internalEmoji = options?.assetStore === undefined ? undefined : internalEmojiStoreFrom(options.assetStore);
   const newPage = pageDiagramFactory(block);
-  const { diagram, styleDispatch } = newPage();
+  const ast = makeDefaultAST(internalSprites, internalEmoji);
+  const { diagram, styleDispatch } = newPage(undefined, ast.sprites);
   const state: ParseState = {
-    ast: beginPage(diagram, makeDefaultAST(internalSprites, internalEmoji)),
+    ast: beginPage(diagram, ast),
     diagram,
     newPage,
     styleDispatch,
@@ -330,10 +332,9 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
   const lines = merged.lines;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    // G2 N9: current line's 0-indexed source position, for the
-    // relationship-dispatch command's `Relationship.sourceLine` stamp --
-    // see `ParseState.currentLine`'s doc comment.
-    state.currentLine = merged.positions[i];
+    // G2 N9: the current line's 0-indexed source position -- see
+    // `ParseState.currentLine`'s doc comment.
+    advanceTo(state, merged.positions[i]);
     state.currentTrace = merged.traces[i];
     // G2 N42: see `ParseState.currentRawLine`'s own doc comment.
     state.currentRawLine = merged.rawLines[i];

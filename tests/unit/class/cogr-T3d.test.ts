@@ -19,7 +19,7 @@ describe('[[url label]] on a link label (cogr T3d)', () => {
   it('draws the label text inside an anchor, hyperlink-coloured and underlined', () => {
     expect(svg).toContain('href="http://google.com"');
     expect(svg).toMatch(
-      /<a [^>]*><text [^>]*fill="#00F" text-decoration="underline" textLength="20\.881">test<\/text><\/a>/,
+      /<a [^>]*><text [^>]*fill="#00F" font-size="13" textLength="20\.881" text-decoration="underline">test<\/text><\/a>/,
     );
   });
 

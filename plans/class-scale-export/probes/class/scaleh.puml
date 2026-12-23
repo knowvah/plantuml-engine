@@ -1,0 +1,7 @@
+@startuml
+scale 300 height
+legend
+L
+endlegend
+class A
+@enduml

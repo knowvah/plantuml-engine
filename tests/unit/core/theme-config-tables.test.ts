@@ -38,11 +38,11 @@ const HELD_ONLY: readonly string[] = [
   'colors.graph.enumBackground',
   'colors.graph.packageBorderThickness',
   'colors.graph.activityBarColorByStereo',
+  'colors.graph.stateMessageAlignment',
   'colors.graph.circledCharacterFontSize',
   'colors.graph.circledCharacterFontFamily',
   'colors.graph.circledCharacterFontBold',
   'colors.graph.monospacedFontName',
-  'colors.graph.diagramBorderThickness',
   'colors.graph.diagramBorderRoundCorner',
   'colors.graph.iconPrivateColor',
   'colors.graph.iconPrivateBackgroundColor',
@@ -51,8 +51,14 @@ const HELD_ONLY: readonly string[] = [
   'colors.graph.iconProtectedColor',
   'colors.graph.iconProtectedBackgroundColor',
   'colors.graph.classStereotypeFontItalic',
-  'colors.graph.stateMessageAlignment',
 ];
+
+/** The cardinality fields with no colour to look for, by the line they print. */
+const CARDINALITY_FACES = {
+  cardinalityFontSize: '<style> arrow { cardinality { FontSize 17 } } </style>',
+  cardinalityFontFamily: '<style> arrow { cardinality { FontName Courier } } </style>',
+  cardinalityFontStyle: '<style> arrow { cardinality { FontStyle bold } } </style>',
+};
 
 /** The pairs of `table`, each with the two entries it is listed under. */
 function pairsOf(table: FieldTable): readonly (readonly [string, readonly unknown[]])[] {
@@ -122,7 +128,13 @@ describe('each mapped field is held, drawn or pinned', () => {
 
   it('Theme', () => {
     // #404: the sequence layout never sees `skinparam footbox`.
-    expect(unprovenOf(PROBES.root, drawAll)).toEqual({ footbox: 'skinparam footbox hide' });
+    // The cardinality faces reach the drawing through the link's own style merge (`GraphvizImageBuilder.java:274-276`),
+    // so no built theme holds them; the next test draws them.
+    expect(unprovenOf(PROBES.root, drawAll)).toEqual({ footbox: 'skinparam footbox hide', ...CARDINALITY_FACES });
+  });
+
+  it.each(Object.entries(CARDINALITY_FACES))('Theme.%s changes a drawing', (_name, line) => {
+    expect(changesADrawing([line])).toBe(true);
   });
 
   it('Theme.colors', () => {
@@ -167,8 +179,6 @@ describe('each mapped field is held, drawn or pinned', () => {
 
   it('Theme.colors.graph', () => {
     expect(unprovenOf(PROBES.graph, drawAll)).toEqual({
-      'colors.graph.descriptionArrowTagCascade.foo.thickness':
-        '<style> componentDiagram { arrow { .foo { LineThickness 17 } } } </style>',
       'colors.graph.classCascadeFontSize': '<style> classDiagram { class { FontSize 17 } } </style>',
       'colors.graph.classCascadeFontBold': '<style> classDiagram { class { FontStyle bold } } </style>',
       'colors.graph.classCascadeFontItalic': '<style> classDiagram { class { FontStyle italic } } </style>',
@@ -193,15 +203,6 @@ describe('each mapped field is held, drawn or pinned', () => {
         '<style> classDiagram { class { .foo { FontStyle italic } } } </style>',
       'colors.graph.arrowTagCascade.foo.thickness':
         '<style> classDiagram { arrow { .foo { LineThickness 17 } } } </style>',
-      'colors.graph.stateArrowLineThickness': '<style> stateDiagram { arrow { LineThickness 17 } } </style>',
-      'colors.graph.stateArrowTagCascade.foo.thickness':
-        '<style> stateDiagram { arrow { .foo { LineThickness 17 } } } </style>',
-      'colors.graph.stateCircleStartLineThickness':
-        '<style> stateDiagram { circle { start { LineThickness 17 } } } </style>',
-      'colors.graph.stateCircleEndLineThickness':
-        '<style> stateDiagram { circle { end { LineThickness 17 } } } </style>',
-      'colors.graph.stateNameHorizontalAlignment':
-        '<style> stateDiagram { state { name { HorizontalAlignment right } } } </style>',
       'colors.graph.json.headerBackground':
         '<style> jsonDiagram, yamlDiagram { node { header { BackGroundColor #123456 } } } </style>',
       'colors.graph.json.headerFontBold':

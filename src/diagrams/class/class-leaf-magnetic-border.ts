@@ -1,57 +1,28 @@
 /**
- * class-leaf-magnetic-border.ts -- the LEAF arm of `SvekEdge#drawU`'s
- * magnetic force.
- *
- * `SvekEdge.java:922-926,933-937`: for an end whose entity is a node
- * (`getSvekNode1()/2() != null`) the force is
- * `getSvekNode*().getMagneticBorder().getForceAt(stringBounder, point.move(dx, dy))`,
- * and `SvekNode.java:486-492` asks the node's image after
- * `position.move(-minX, -minY)`. The only image answering a real border is
- * `EntityImageDescription.java:362-366` for `ShapeType.FOLDER`
- * (`asSmall.getMagneticBorder()` -> `USymbolFolder.java:185-209`, the title
- * tab); `IEntityImageUtils.java:103` and `EntityImageDegenerated.java:95-101`
- * only translate it, and every other image inherits `MagneticBorderNone`.
- * So a `package`/`folder` description leaf pushes an end that lands right of
- * its tab down by the tab height.
- *
- * The cluster arm is `class-shield-helpers.ts#applyClusterMagneticBorders`;
- * a leaf rect is the same `ClipRect` shape, so it rides the same function.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:922-941
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekNode.java:486-492
+ * The magnetic border of a folder-shaped leaf: the title tab of `USymbolFolder` pushes a line that lands right of it
+ * down by its height. Every other class image has none. Core `SvekNode#getMagneticBorder` reads it.
  */
 import { EntityImageDescription } from '../../core/svek/image/EntityImageDescription.js';
-import { MagneticBorderNone } from '../../core/klimt/geom/MagneticBorderNone.js';
-import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
-import type { StringMeasurer } from '../../core/measurer.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
-import type { ClassifierGeo } from './class-geo-types.js';
-import type { ScaledTheme } from './class-scale-geo.js';
-import type { ClipRect } from './class-shield-helpers.js';
-import { buildUSymbolEntityParams, usesClassUSymbolEntity } from './renderer-usymbol-entity.js';
+import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
+import type { Theme } from '../../core/theme.js';
+import type { Classifier } from './ast.js';
+import { classifierGeoAt } from './class-geo-builders.js';
+import type { MeasuredClassifier } from './class-layout-helpers.js';
+import { buildUSymbolEntityParams } from './renderer-usymbol-entity.js';
 
-/** The leaf's top-left (`SvekNode#minX/minY`) is its classifier box origin. */
-export function leafMagneticRects(
-  leaves: readonly ClassifierGeo[],
-  theme: ScaledTheme,
-  measurer: StringMeasurer,
-  sprites: SpriteRegistry | undefined,
-): ReadonlyMap<string, ClipRect> {
-  const bounder = new MeasurerStringBounder(measurer);
-  const rects = new Map<string, ClipRect>();
-  for (const leaf of leaves) {
-    if (!usesClassUSymbolEntity(leaf)) continue;
-    const border = new EntityImageDescription(buildUSymbolEntityParams(leaf, theme, sprites)).getMagneticBorder();
-    if (border instanceof MagneticBorderNone) continue;
-    rects.set(leaf.id, {
-      x: leaf.x,
-      y: leaf.y,
-      width: leaf.width,
-      height: leaf.height,
-      magneticBorder: {
-        getForceAt: (position) => border.getForceAt({ x: position.x - leaf.x, y: position.y - leaf.y }, bounder),
-      },
-    });
-  }
-  return rects;
+/**
+ * The magnetic border of a folder-shaped leaf, in its own frame, for the core driver (csd T11): the border of the image
+ * the renderer draws.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDescription.java:408-413
+ */
+export function leafMagneticBorder(
+  classifier: Classifier,
+  measured: MeasuredClassifier,
+  looks: { readonly theme: Theme; readonly sprites: SpriteRegistry | undefined },
+): MagneticBorder {
+  const { theme } = looks;
+  const box = { x: 0, y: 0, width: measured.width, height: measured.height };
+  const geo = classifierGeoAt(classifier, measured, box, { uid: '', hidden: false, protectedLeaf: false, theme });
+  return new EntityImageDescription(buildUSymbolEntityParams(geo, theme, looks.sprites)).getMagneticBorder();
 }

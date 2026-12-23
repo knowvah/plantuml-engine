@@ -1,0 +1,4 @@
+@startuml
+skinparam pathHoverColor transparent
+class A
+@enduml

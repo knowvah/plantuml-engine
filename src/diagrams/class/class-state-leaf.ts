@@ -10,9 +10,7 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
 import { getStyle as getState2Style } from '../../core/svek/image/EntityImageState2Style.js';
 import { getStyleState } from '../../core/svek/image/EntityImageStateCommon.js';
-import { withDeferredFormat } from '../../core/svg-format.js';
 import type { Theme } from '../../core/theme.js';
-import { scaleActivityBody } from '../../core/TextBlockExporter.js';
 import { isSdlReceive } from '../state/sdl-receive.js';
 import { stateShadowFilterUrl } from '../state/state-shadow.js';
 import { renderNormal, renderSdlReceive } from '../state/renderer-box.js';
@@ -21,7 +19,6 @@ import type { StateNodeGeo } from '../state/state-geo-types.js';
 import { buildStateGeoTextFields, measureState, type StateGeoTextFields } from '../state/state-sizing.js';
 import type { Classifier } from './ast.js';
 import { splitStereotypeLabels } from './class-stereotype.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import { classShadowFilterUrl } from './class-shadow.js';
 import { diagramBuilderOf } from './class-style-builders.js';
 import { formatMemberText, type MeasuredClassifier } from './class-layout-helpers.js';
@@ -69,28 +66,23 @@ export function stateLeafDrawsNoGroup(fields: StateGeoTextFields): boolean {
 }
 
 /**
- * The state engine's draw of a leaf this engine laid out. It reads a document that scales once at export
- * (`withDeferredFormat`), so a class document's scale goes through that same pass, on this one fragment. Its style is
+ * The state engine's draw of a leaf this engine laid out. Its style is
  * `EntityImageStateCommon`'s (`STYLE`), never the class diagram's.
  */
-export function renderStateLeaf(geo: ClassifierGeo, fields: StateGeoTextFields, theme: ScaledTheme): string {
-  const k = theme.scaleK;
-  const unscaled: Theme = { ...theme, fontSize: theme.fontSize / k };
+export function renderStateLeaf(geo: ClassifierGeo, fields: StateGeoTextFields, theme: Theme): string {
   const node: StateNodeGeo = {
     id: geo.id,
     kind: 'normal',
     display: fields.headerLines?.map((line) => line.text).join('\n') ?? geo.id,
-    x: geo.x / k,
-    y: geo.y / k,
-    width: geo.width / k,
-    height: geo.height / k,
+    x: geo.x,
+    y: geo.y,
+    width: geo.width,
+    height: geo.height,
     children: [],
     ...fields,
-    ...(geo.shadowing !== undefined ? { shadowing: geo.shadowing / k } : {}),
+    ...(geo.shadowing !== undefined ? { shadowing: geo.shadowing } : {}),
   };
-  const draw = (): string =>
-    stateLeafDrawsNoGroup(fields) ? renderSdlReceive(node, unscaled) : renderNormal(node, unscaled);
-  const body = k === 1 ? draw() : scaleActivityBody(withDeferredFormat(true, draw), k);
+  const body = stateLeafDrawsNoGroup(fields) ? renderSdlReceive(node, theme) : renderNormal(node, theme);
   return body.replaceAll(stateShadowFilterUrl(), classShadowFilterUrl());
 }
 

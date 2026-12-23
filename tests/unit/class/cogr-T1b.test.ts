@@ -10,13 +10,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Classifier } from '../../../src/diagrams/class/ast.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
-import type { DotInputGraph, DotInputNode } from '../../../src/core/graph-layout.js';
+import type { DotInputNode } from '../../../src/core/graph-layout.js';
 
 /** fosufo-93-kozi113's own source (TYPE0, quote-terminated). */
 const FOSUFO = ['usecase foo as "this', 'is &#8734; long"', 'usecase foo2 as "this', 'is <U+221E> long"'];
@@ -31,18 +30,8 @@ function classifier(ast: ReturnType<typeof parseClass>, id: string): Classifier 
   return c;
 }
 
-function captureNodes(ast: ReturnType<typeof parseClass>): DotInputNode[] {
-  let captured: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: g }) => {
-    captured = g;
-  });
-  try {
-    layoutClass(ast, defaultTheme, new FormulaMeasurer());
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  if (captured === undefined) throw new Error('Expected a captured layout graph');
-  return captured.nodes;
+function captureNodes(ast: ReturnType<typeof parseClass>): readonly DotInputNode[] {
+  return classGraphOf(ast, defaultTheme, new FormulaMeasurer()).nodes;
 }
 
 describe('cogr T1b: multiline usecase is LeafType.USECASE', () => {
@@ -72,6 +61,6 @@ describe('cogr T1b: multiline usecase is LeafType.USECASE', () => {
   it('any other keyword stays a descriptive leaf carrying its keyword', () => {
     const ast = parse(['rectangle foo as "a', 'b"', 'rectangle bar as "c', 'd"']);
     expect(classifier(ast, 'foo')).toMatchObject({ kind: 'descriptive', usymbol: 'rectangle' });
-    expect(captureNodes(ast).map((n) => n.shape)).toEqual([undefined, undefined]);
+    expect(captureNodes(ast).map((n) => n.shape)).toEqual(['rect', 'rect']);
   });
 });

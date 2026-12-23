@@ -15,6 +15,7 @@ import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../../src/diagrams/class/ast.js';
 import type { Visibility } from '../../../src/diagrams/class/class-member-ast.js';
+import type { UnboundAST } from '../../../src/diagrams/class/class-page-finish.js';
 import { memberShown, shownRawBodyLines } from '../../../src/diagrams/class/class-visibility.js';
 import { drawnOf, withClassModel } from '../../helpers/class-model.js';
 
@@ -61,7 +62,7 @@ function field(visibility: Visibility, name: string, explicit = true): Member {
 }
 
 function modelled(members: Member[], lines: string[], rawBodyLines?: string[]): Classifier {
-  const ast: ClassDiagramAST = {
+  const ast: UnboundAST = {
     classifiers: [
       { id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members, ...(rawBodyLines ? { rawBodyLines } : {}) },
     ],

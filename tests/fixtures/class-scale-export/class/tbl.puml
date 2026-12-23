@@ -1,0 +1,13 @@
+@startuml
+scale 1.5
+title T
+class A {
+|= a |= b |
+| 1 | 2 |
+....
+|_ x
+|_ y
+* bullet
+** two
+}
+@enduml

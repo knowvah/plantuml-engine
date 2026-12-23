@@ -277,7 +277,7 @@ function buildEnhancedBodyResult(
  * cdd2-T11 (Q-1): how to lay a measured box out again on a wider FINAL
  * width -- the SAME inputs, plus {@link MeasureGenericClassifierOptions
  * .widthFloor}. Keyed by the very object `measureGenericClassifier`
- * returned, because the width floors (`class-dot-width-floors.ts`) receive
+ * returned, because the width floor (`class-leaf-image.ts`) receives
  * only that object and mutate it in place for every later reader.
  */
 const REMEASURE_AT = new WeakMap<MeasuredClassifier, (widthFloor: number) => MeasuredClassifier>();
@@ -438,7 +438,7 @@ function buildNormalClassifierResult(
     );
   }
   // T2 (SI17), publish-only: surface the ALREADY-COMPUTED headerRowHeight +
-  // per-compartment FlatMemberRows for `class-port-rows.ts#classPortRows`'
+  // per-compartment FlatMemberRows for `class-port-rows.ts#classPorts`'
   // caller -- see `MeasuredClassifier.portMemberSections`'s own doc comment.
   // No new measurement; `suppress.fields`/`.methods` gate exactly like
   // `fieldsH`/`methodsH` above (a suppressed compartment is OMITTED, not an

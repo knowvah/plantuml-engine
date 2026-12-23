@@ -427,8 +427,7 @@ export function computeStateDocumentDims(
   // Empty diagram (no ink at all): stay {0, 0} rather than applying the
   // margin to nothing, which would yield 6x6. The pre-refactor code got this
   // from an early `return {width: 0, height: 0}` before the margin
-  // arithmetic; sharing the recipe made the guard explicit, and
-  // `class/layout-ink-extent.ts#computeClassDocumentDims` states the reason:
+  // arithmetic; sharing the recipe made the guard explicit:
   // a `{0, 0}` raw is the "no ink walked" sentinel, indistinguishable in
   // VALUE from 1x1 ink at the origin, and only the former skips the margin.
   if (raw.width === 0 && raw.height === 0) return raw;
@@ -445,8 +444,7 @@ export interface StateInkShift {
  * minMax.getMinY())` — the uniform translate applied to every state/
  * transition position (post-layout, pre-render) so the diagram's own ink
  * extent's top-left corner lands at `(JAR_INK_MARGIN, JAR_INK_MARGIN)`.
- * Mirrors `class/layout-ink-extent.ts#computeClassInkShift`'s identical
- * mechanism. Returns `{dx: 0, dy: 0}` for an empty diagram.
+ * Returns `{dx: 0, dy: 0}` for an empty diagram.
  */
 export function computeStateInkShift(states: readonly StateNodeGeo[], lines: InkLines): StateInkShift {
   return svekInkShift(buildInkBox(states, lines));

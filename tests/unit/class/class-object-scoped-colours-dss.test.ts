@@ -215,7 +215,7 @@ describe('readers, with the bucket values in hand', () => {
   });
 });
 
-describe('document Margin (TextBlockExporter.java:173,199-203,510-516; CucaDiagram.java:741-745)', () => {
+describe('document Margin (TextBlockExporter.java:284,310-314,510-516; CucaDiagram.java:741-745)', () => {
   it.each([
     'class__x-margin-root',
     'class__x-margin-document',

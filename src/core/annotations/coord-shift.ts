@@ -41,7 +41,7 @@
  */
 
 import type { RenderFragment } from '../dispatcher.js';
-import { attrs } from '../svg.js';
+import { editAttributes } from '../serialized-markup.js';
 import { mapOutsideInlineDefs } from '../svg-defs.js';
 import { DEFAULT_SVG_DECIMALS, fmt } from '../svg-format.js';
 
@@ -152,7 +152,15 @@ function shiftTransform(value: string, dx: number, dy: number): string {
   return value;
 }
 
-const SHIFTABLE_ATTR_RE = /\b(x|y|cx|cy|x1|y1|x2|y2|points|d|transform)="([^"]*)"/g;
+/** The attribute moved by `(dx, dy)`, or `undefined` for one that holds no position. */
+function shiftAttr(name: string, value: string, dx: number, dy: number): string | undefined {
+  if (X_ATTRS.has(name)) return shiftNumberToken(value, dx);
+  if (Y_ATTRS.has(name)) return shiftNumberToken(value, dy);
+  if (name === 'points') return shiftPoints(value, dx, dy);
+  if (name === 'd') return shiftPathD(value, dx, dy);
+  if (name === 'transform') return shiftTransform(value, dx, dy);
+  return undefined;
+}
 
 /**
  * Bakes a (dx,dy) translation into every coordinate-bearing attribute of an
@@ -169,13 +177,7 @@ export function shiftFragmentBody(body: string, dx: number, dy: number): string 
   // as a PRE-EXISTING `x1="NaN"` (from `Number('0%')`) on any class diagram
   // combining a gradient fill with chrome.
   return mapOutsideInlineDefs(body, (segment) =>
-    segment.replace(SHIFTABLE_ATTR_RE, (match, name: string, value: string) => {
-      if (X_ATTRS.has(name)) return attrs([[name, shiftNumberToken(value, dx)]]).trimStart();
-      if (Y_ATTRS.has(name)) return attrs([[name, shiftNumberToken(value, dy)]]).trimStart();
-      if (name === 'points') return attrs([['points', shiftPoints(value, dx, dy)]]).trimStart();
-      if (name === 'd') return attrs([['d', shiftPathD(value, dx, dy)]]).trimStart();
-      return attrs([['transform', shiftTransform(value, dx, dy)]]).trimStart();
-    }),
+    editAttributes(segment, (name, value) => shiftAttr(name, value, dx, dy)),
   );
 }
 
@@ -198,7 +200,7 @@ export function shiftedFold(
  *  #format` ever prints (`SvgOption.decimal`, 3). */
 const OVER_PRECISE_RE = new RegExp(`-?\\d+\\.\\d{${DEFAULT_SVG_DECIMALS + 1},}(?:[eE][-+]?\\d+)?`, 'g');
 
-const POSITION_ATTR_RE = /\b(x|y|cx|cy|x1|y1|x2|y2|points|d)="([^"]*)"/g;
+const POSITION_ATTRS = new Set([...X_ATTRS, ...Y_ATTRS, 'points', 'd']);
 
 /**
  * isw-T2b-ca: the deferred half of the eager translate above. Upstream
@@ -214,9 +216,9 @@ const POSITION_ATTR_RE = /\b(x|y|cx|cy|x1|y1|x2|y2|points|d)="([^"]*)"/g;
  */
 export function formatShiftedCoordinates(body: string): string {
   return mapOutsideInlineDefs(body, (segment) =>
-    segment.replace(POSITION_ATTR_RE, (match, name: string, value: string) => {
-      const formatted = value.replace(OVER_PRECISE_RE, (token) => fmt(Number(token)));
-      return formatted === value ? match : attrs([[name, formatted]]).trimStart();
+    editAttributes(segment, (name, value) => {
+      if (!POSITION_ATTRS.has(name)) return undefined;
+      return value.replace(OVER_PRECISE_RE, (token) => fmt(Number(token)));
     }),
   );
 }

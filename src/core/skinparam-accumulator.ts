@@ -137,10 +137,6 @@ export interface SkinparamAccumulator {
   classBorder: Paint | undefined;
   classBorderThickness: number | undefined;
   classBorderThicknessByStereo: Record<string, number> | undefined;
-  /** gtc T3: `skinparam arrow<<tag>> { Color X;line.Bold() }` -- see `skinparam-arrow-stereo.ts`. */
-  descriptionArrowTagCascade: Record<string, { color?: string; thickness?: number; fontColor?: string }> | undefined;
-  /** stdd T2a: the same `skinparam arrow<<tag>>` writes, as a state link reads them. */
-  stateArrowTagCascade: Record<string, { color?: string; thickness?: number; fontColor?: string }> | undefined;
   /** stdd T2c: `skinparam stateMessageAlignment` -- see `theme-graph-colors-a.ts#stateMessageAlignment`. */
   stateMessageAlignment: HorizontalAlignment | undefined;
   /** CDD T6FU: `skinparam classBackgroundColor<<stereo>>` (and the nested
@@ -189,12 +185,8 @@ export interface SkinparamAccumulator {
    *  `skinparam classFontColor<<Stereo>> #X` -- see
    *  `theme-graph-colors-a.ts#classFontColorByStereo`. */
   classFontColorByStereo: Record<string, string> | undefined;
-  stateBorderColorByStereo: Record<string, string> | undefined;
-  stateBackgroundColorByStereo: Record<string, string> | undefined;
   /** stdd T3d: `ActivityBarColor<<stereo>>` (`skinparam-stereo-keys.ts`). */
   activityBarColorByStereo: Record<string, string> | undefined;
-  stateFontColorByStereo: Record<string, string> | undefined;
-  stateFontSizeByStereo: Record<string, number> | undefined;
   arrowThickness: number | undefined;
   arrowFontSize: number | undefined;
   /** D3 (T2): sibling of {@link arrowFontSize} -- see
@@ -363,8 +355,6 @@ const SCALAR_FIELD_NAMES = [
   'classBorder',
   'classBorderThickness',
   'classBorderThicknessByStereo',
-  'descriptionArrowTagCascade',
-  'stateArrowTagCascade',
   'stateMessageAlignment',
   'classBackgroundColorByStereo',
   'classBorderColorByStereo',
@@ -378,11 +368,7 @@ const SCALAR_FIELD_NAMES = [
   'classAttributeFontColor',
   'classAttributeFontSizeByStereo',
   'classFontSizeByStereo',
-  'stateBorderColorByStereo',
-  'stateBackgroundColorByStereo',
   'activityBarColorByStereo',
-  'stateFontColorByStereo',
-  'stateFontSizeByStereo',
   'arrowThickness',
   'arrowFontSize',
   'arrowFontFamily',

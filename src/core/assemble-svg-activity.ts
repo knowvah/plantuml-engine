@@ -13,6 +13,7 @@ import { group, rect } from './svg.js';
 import { paintToSvg } from './paint.js';
 import { resolveColorToSvgHex } from './klimt/color/HColorSet.js';
 import { CONTENT_G_OPEN_RE } from './klimt/document-shell.js';
+import { diagramBorderRect } from './diagram-border.js';
 import { exportTo } from './TextBlockExporter.js';
 
 /** The default (unset) diagram background -- `theme.ts`'s own
@@ -139,11 +140,12 @@ export function finalizeActivityFragment(drawn: RenderFragment): RenderFragment 
     fragment.background === undefined
       ? fragment
       : { ...fragment, background: resolveColorToSvgHex(fragment.background) };
-  const backgroundRect = activityBackgroundRect(canonical);
+  // The constructor's paint, then `maybeDrawBorder` (`TextBlockExporter.java:282`).
+  const before = activityBackgroundRect(canonical) + diagramBorderRect(canonical, canonical.exportedDimension);
   const body =
     fragment.bodyWrapped === true
-      ? spliceIntoActivityContentGroup(fragment.body, backgroundRect)
-      : group(backgroundRect + fragment.body);
+      ? spliceIntoActivityContentGroup(fragment.body, before)
+      : group(before + fragment.body);
   // add4-T3b (ACT-SCALE): `computeScaleFactor` (`TextBlockExporter.java:
   // 204-208`). The activity layer already resolved the spec's strategy
   // against `calculateFinalDimension()` (`layout/document-margin.ts

@@ -1,76 +1,66 @@
-import { describe, it, expect } from 'vitest';
-import { buildClassMagmaEdges } from '../../../src/diagrams/class/class-magma.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+/**
+ * The invisible links that arrange a page's unlinked leaves in a square, as class's DOT holds them:
+ * `ClassDiagram#checkFinalError` runs `applySingleStrategy`, which puts each group's standalone leaves
+ * (`CucaDiagram.java:679-706`, `isStandaloneForArgo`) in one `Magma`, and `Magma#putInSquare` links three or more.
+ */
+import { describe, expect, it } from 'vitest';
 
-function ast(partial: Partial<ClassDiagramAST>): ClassDiagramAST {
-  return {
-    classifiers: [],
-    relationships: [],
-    namespaces: [],
-    notes: [],
-    ...partial,
-  };
+import { parseClassLines } from '../../helpers/class-parse.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
+
+/** The invisible edges of the page, as `from->to:minlen`. */
+function magmaOf(...lines: string[]): string[] {
+  return classGraphOf(parseClassLines(...lines))
+    .edges.filter((e) => e.attributes?.invis === true)
+    .map((e) => `${e.from}->${e.to}:${e.attributes?.minLen}`);
 }
-const leaf = (id: string) => ({ id, display: id, kind: 'class', typeParams: [], members: [] }) as never;
 
-describe('buildClassMagmaEdges — standalone-leaf invisible chaining', () => {
-  it('chains 6 disconnected leaves into a 2×3 grid (5 invisible edges)', () => {
-    const a = ast({
-      classifiers: ['A', 'B', 'C', 'D', 'E', 'F'].map(leaf),
-    });
-    const edges = buildClassMagmaEdges(a, new Map());
-    // computeBranch(6)=3 → rows [A,B,C],[D,E,F]; within-row leftRight (minLen 0),
-    // row-head topDown A→D (minLen 1).
-    expect(edges).toHaveLength(5);
-    const key = (e: (typeof edges)[number]) => `${e.from}->${e.to}:${e.attributes!.minLen}`;
-    expect(edges.map(key).sort()).toEqual(['A->B:0', 'A->D:1', 'B->C:0', 'D->E:0', 'E->F:0'].sort());
-    expect(edges.every((e) => e.attributes!.invis === true)).toBe(true);
+const classes = (...ids: string[]): string[] => ids.map((id) => `class ${id}`);
+
+describe('class magma: standalone leaves in a square', () => {
+  it('chains 6 unlinked leaves into a 2 x 3 grid', () => {
+    const edges = magmaOf(...classes('A', 'B', 'C', 'D', 'E', 'F'));
+    expect(edges.sort()).toEqual(['A->B:0', 'A->D:1', 'B->C:0', 'D->E:0', 'E->F:0']);
   });
 
-  it('does not chain when fewer than 3 leaves are standalone', () => {
-    const a = ast({ classifiers: ['A', 'B'].map(leaf) });
-    expect(buildClassMagmaEdges(a, new Map())).toHaveLength(0);
+  it('does not chain fewer than 3', () => {
+    expect(magmaOf(...classes('A', 'B'))).toEqual([]);
   });
 
-  it('excludes leaves touched by a relationship', () => {
-    const a = ast({
-      classifiers: ['A', 'B', 'C', 'D'].map(leaf),
-      relationships: [{ from: 'A', to: 'B', type: 'association' } as never],
-    });
-    // A and B are touched → only C, D standalone → < 3 → no edges
-    expect(buildClassMagmaEdges(a, new Map())).toHaveLength(0);
+  it('leaves out what a relationship touches', () => {
+    expect(magmaOf(...classes('A', 'B', 'C', 'D'), 'A --> B')).toEqual([]);
   });
 
-  // gatula-10-bifu561: `package foo {}` / `namespace bar {}` / `class qux {}`.
-  // Upstream computes magma (applySingleStrategy, CucaDiagram.java:679-706)
-  // over `Entity.leafs()`, which explicitly excludes isGroup()==true children
-  // (abel/Entity.java:649-655) — package/namespace entities are still groups
-  // at that point. The empty→leaf-classifier mute (LeafType.EMPTY_PACKAGE)
-  // happens later, at DOT-export time (GraphvizImageBuilder#printGroups),
-  // strictly AFTER applySingleStrategy already ran. Our port instead computes
-  // magma from an AST where `foo`/`bar` have already been collapsed
-  // (class-namespace.ts#collapseEmptyNamespace) into `kind: 'descriptive'`
-  // classifiers with NO `usymbol` — the one shape only that collapse
-  // produces (every genuinely-declared descriptive leaf/container always
-  // carries a usymbol) — so buildClassMagmaEdges must recognize and exclude
-  // that shape itself, otherwise 3 unrelated top-level entities (one real
-  // class + two collapsed empty containers) wrongly clear the >=3 standalone
-  // threshold and get square-chained, while the oracle emits zero magma
-  // edges here.
-  const collapsedGroup = (id: string) =>
-    ({ id, display: id, kind: 'descriptive', typeParams: [], members: [] }) as never;
-
-  it('excludes collapsed-empty-namespace classifiers even though only 1 true leaf remains', () => {
-    const a = ast({
-      classifiers: [collapsedGroup('foo'), collapsedGroup('bar'), leaf('qux')],
-    });
-    expect(buildClassMagmaEdges(a, new Map())).toHaveLength(0);
+  it('never counts an empty package: it is muted to a leaf only after the links were made (gatula-10-bifu561)', () => {
+    expect(magmaOf('package foo {', '}', 'namespace bar {', '}', 'class qux')).toEqual([]);
   });
 
-  it('still chains a genuine descriptive leaf (has a usymbol) among 3 standalones', () => {
-    const database = (id: string) =>
-      ({ id, display: id, kind: 'descriptive', usymbol: 'database', typeParams: [], members: [] }) as never;
-    const a = ast({ classifiers: ['foo', 'bar', 'qux'].map(database) });
-    expect(buildClassMagmaEdges(a, new Map())).toHaveLength(2);
+  it('chains descriptive leaves too', () => {
+    expect(magmaOf('allowmixing', 'database foo', 'database bar', 'database qux')).toEqual([
+      'foo->bar:0',
+      'foo->qux:1',
+    ]);
+  });
+});
+
+describe('class magma: a note is a leaf, and its link is a link', () => {
+  it('leaves out a class with a note, so 2 remain', () => {
+    expect(magmaOf(...classes('A', 'B', 'C'), 'note right of A : x')).toEqual([]);
+  });
+
+  it('chains the 3 others when one of 4 has a note', () => {
+    expect(magmaOf(...classes('A', 'B', 'C', 'D'), 'note right of A : x')).toEqual(['B->C:0', 'B->D:1']);
+  });
+
+  it('chains a floating note as any other leaf', () => {
+    expect(magmaOf(...classes('A', 'B', 'C'), 'note "x" as N1')).toEqual(['A->B:0', 'A->C:1', 'C->N1:0']);
+  });
+
+  it('two floating notes and one class are three (nuxoni-26-xala894)', () => {
+    expect(magmaOf('class MyClass', 'note "x" as Note1', 'note "y" as Note2')).toHaveLength(2);
+  });
+
+  it('counts per group: 2 classes in a package, one with a note, stay unlinked', () => {
+    expect(magmaOf('package ns1 {', 'class A', 'class B', 'note right of A : x', '}')).toEqual([]);
   });
 });

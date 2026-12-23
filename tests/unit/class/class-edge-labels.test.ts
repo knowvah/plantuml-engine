@@ -14,21 +14,17 @@
  *   whole line.
  */
 import { describe, it, expect } from 'vitest';
-import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
-import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
-import type { DotInputGraph } from '../../../src/core/graph-layout.js';
-import { edgeLabelAttrs } from '../../../src/diagrams/class/class-layout-edge-labels.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { Relationship } from '../../../src/diagrams/class/class-relationship-ast.js';
-import { deepMergeTheme } from '../../../src/core/theme.js';
+import { asParsed, classGraphOf, type WrittenAST } from '../../helpers/class-solved.js';
+import { renderSync } from '../../../src/index.js';
 
 const measurer = new FormulaMeasurer();
+const oracleMeasurer = new DeterministicMeasurer();
 
-function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
+function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   return {
     classifiers: [
       { id: 'A', display: 'A', kind: 'class', typeParams: [], members: [] },
@@ -41,17 +37,18 @@ function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
   };
 }
 
-function captureGraph(ast: ClassDiagramAST, theme = defaultTheme): DotInputGraph {
-  let captured: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: g }) => {
-    captured = g;
-  });
-  try {
-    layoutClass(ast, theme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  return captured!;
+/** The label box the DOT reserves for the one link `label` sits on. */
+function reserved(label: string, theme = defaultTheme): readonly (number | undefined)[] {
+  const ast = makeAST({ relationships: [{ from: 'A', to: 'B', type: 'association', label }] });
+  const { labelWidth, labelHeight } = classGraphOf(ast, theme, oracleMeasurer).edges[0]!.attributes!;
+  return [labelWidth, labelHeight];
+}
+
+/** The `<text>` elements of the one link `label` sits on, as written. */
+function drawnTexts(label: string): string[] {
+  const svg = renderSync(`@startuml\nclass A\nclass B\nA --> B : ${label}\n@enduml`, { measurer: oracleMeasurer });
+  const link = svg.slice(svg.indexOf('class="link"'));
+  return [...link.matchAll(/<text [^>]*font-size="(\d+)"[^>]*>([^<]*)</g)].map((m) => `${m[1]!}:${m[2]!}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -63,8 +60,9 @@ describe('G13 — linetype ortho edge label (bujedi-30-cize673, jakapi-64-tine25
     relationships: [{ from: 'A', to: 'B', type: 'composition', label: 'toC' }],
   });
 
-  it('emits xlabel (not label) when theme.linetype is ortho', () => {
-    const attrs = captureGraph(ast, { ...defaultTheme, linetype: 'ortho' }).edges[0]!.attributes!;
+  it('emits xlabel (not label) under linetype ortho', () => {
+    const attrs = classGraphOf(asParsed(ast, ['skinparam linetype ortho']), defaultTheme, measurer).edges[0]!
+      .attributes!;
     expect(attrs.label).toBeUndefined();
     expect(attrs.xlabel).toBe('toC');
     expect(attrs.xlabelWidth).toBeGreaterThan(0);
@@ -72,7 +70,7 @@ describe('G13 — linetype ortho edge label (bujedi-30-cize673, jakapi-64-tine25
   });
 
   it('still emits label (not xlabel) without linetype ortho — regression guard', () => {
-    const attrs = captureGraph(ast).edges[0]!.attributes!;
+    const attrs = classGraphOf(ast, defaultTheme, measurer).edges[0]!.attributes!;
     expect(attrs.label).toBe('toC');
     expect(attrs.xlabel).toBeUndefined();
   });
@@ -81,7 +79,8 @@ describe('G13 — linetype ortho edge label (bujedi-30-cize673, jakapi-64-tine25
     const withMult = makeAST({
       relationships: [{ from: 'A', to: 'B', type: 'composition', fromMultiplicity: '1', toMultiplicity: '*' }],
     });
-    const attrs = captureGraph(withMult, { ...defaultTheme, linetype: 'ortho' }).edges[0]!.attributes!;
+    const attrs = classGraphOf(asParsed(withMult, ['skinparam linetype ortho']), defaultTheme, measurer).edges[0]!
+      .attributes!;
     expect(attrs.tailLabelWidth).toBeGreaterThan(0);
     expect(attrs.headLabelWidth).toBeGreaterThan(0);
     expect(attrs.xlabel).toBeUndefined();
@@ -94,11 +93,9 @@ describe('G13 — linetype ortho edge label (bujedi-30-cize673, jakapi-64-tine25
 
 describe('G14 — role-name "/" multiplicity toggle (mugobo-34-fede498, nenexe-35-zere033)', () => {
   it('parses a quoted cardinality followed by a bare role on both ends', () => {
-    const r = parseRelationshipLine('User "owner which is very long"/1 -- "0..n"/items Item');
-    expect(r).toMatchObject({
-      from: 'User',
-      to: 'Item',
-      type: 'association',
+    const { rel, view } = parsedLink('User "owner which is very long"/1 -- "0..n"/items Item');
+    expect(rel).toMatchObject({ from: 'User', to: 'Item', type: 'association' });
+    expect(view).toMatchObject({
       fromMultiplicity: 'owner which is very long',
       toMultiplicity: '0..n',
       fromRole: '1',
@@ -107,10 +104,9 @@ describe('G14 — role-name "/" multiplicity toggle (mugobo-34-fede498, nenexe-3
   });
 
   it('parses a quoted cardinality followed by a quoted role on both ends', () => {
-    const r = parseRelationshipLine('User "owner"/"1" -- "0..n"/"items" Item');
-    expect(r).toMatchObject({
-      from: 'User',
-      to: 'Item',
+    const { rel, view } = parsedLink('User "owner"/"1" -- "0..n"/"items" Item');
+    expect(rel).toMatchObject({ from: 'User', to: 'Item' });
+    expect(view).toMatchObject({
       fromMultiplicity: 'owner',
       toMultiplicity: '0..n',
       fromRole: '1',
@@ -119,9 +115,9 @@ describe('G14 — role-name "/" multiplicity toggle (mugobo-34-fede498, nenexe-3
   });
 
   it('does not drop the relationship when only a role (no cardinality) is given', () => {
-    const r = parseRelationshipLine('User "1" -- Item');
-    expect(r).not.toBeNull();
-    expect(r).toMatchObject({ from: 'User', to: 'Item', fromMultiplicity: '1' });
+    const { rel, view } = parsedLink('User "1" -- Item');
+    expect(rel).toMatchObject({ from: 'User', to: 'Item' });
+    expect(view.fromMultiplicity).toBe('1');
   });
 });
 
@@ -131,13 +127,15 @@ describe('G14 — role-name "/" multiplicity toggle (mugobo-34-fede498, nenexe-3
 
 describe('G15 — [[url]] on a relationship (fitini-85-kupo803, kutazo-40-texe886)', () => {
   it('parses a relationship carrying a URL before the label', () => {
-    const r = parseRelationshipLine('a1 --> a2 [[http://www.google.com]] : foo');
-    expect(r).toMatchObject({ from: 'a1', to: 'a2', type: 'association', label: 'foo' });
+    const { rel, view } = parsedLink('a1 --> a2 [[http://www.google.com]] : foo');
+    expect(rel).toMatchObject({ from: 'a1', to: 'a2', type: 'association' });
+    expect(view.label).toBe('foo');
   });
 
   it('parses a composition relationship carrying a URL before the label', () => {
-    const r = parseRelationshipLine('Car *-- Wheel [[http://plantuml.com]] : has some');
-    expect(r).toMatchObject({ from: 'Car', to: 'Wheel', type: 'composition', label: 'has some' });
+    const { rel, view } = parsedLink('Car *-- Wheel [[http://plantuml.com]] : has some');
+    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel', type: 'composition' });
+    expect(view.label).toBe('has some');
   });
 });
 
@@ -147,8 +145,9 @@ describe('G15 — [[url]] on a relationship (fitini-85-kupo803, kutazo-40-texe88
 
 describe('G16 — <<stereotype>> on a relationship arrow (zapibo-38-kope984, style-stereotype-on-arrow-4)', () => {
   it('parses a relationship carrying a stereotype before the label', () => {
-    const r = parseRelationshipLine('n0 -> n1 <<mystyle>> : label');
-    expect(r).toMatchObject({ from: 'n0', to: 'n1', type: 'association', length: 1, label: 'label' });
+    const { rel, view } = parsedLink('n0 -> n1 <<mystyle>> : label');
+    expect(rel).toMatchObject({ from: 'n0', to: 'n1', type: 'association', length: 1 });
+    expect(view.label).toBe('label');
   });
 });
 
@@ -161,194 +160,82 @@ describe('G16 — <<stereotype>> on a relationship arrow (zapibo-38-kope984, sty
 // ---------------------------------------------------------------------------
 
 describe('M4 cause C — guillemet rewrite (xopuku-46-nefa571, tebore-53-tese080, tedeba-19-lisi250)', () => {
-  const oracleMeasurer = new DeterministicMeasurer();
-  const font = { family: 'SansSerif', size: 13 };
-
-  function stereotypeRel(label: string): Relationship {
-    return { from: 'A', to: 'B', type: 'association', label };
-  }
-
   it.each([
     ['<<delegate>>', 66],
     ['<<create>>', 52],
     ['<<alias>>', 43],
     ['<<implement>>', 76],
   ])('%s reserves width %i at font 13', (label, expectedWidth) => {
-    const attrs = edgeLabelAttrs(stereotypeRel(label), font, font, oracleMeasurer);
-    // `edgeLabelAttrs` itself leaves `labelWidth` fractional; the DOT
-    // emitter truncates at write time (`svek-dot-emit-labels.ts#trunc`,
-    // `SvekEdge.java:505-506`), so this mirrors that final step rather than
-    // asserting a floor `edgeLabelAttrs` never performs.
-    expect(Math.trunc(attrs.labelWidth!)).toBe(expectedWidth);
+    expect(reserved(label)[0]).toBe(expectedWidth);
   });
 
   it('rewrites a MID-STRING <<x>> run, not only one at position 0', () => {
-    const label = 'see <<delegate>> now';
-    const attrs = edgeLabelAttrs(stereotypeRel(label), font, font, oracleMeasurer);
-    // `applyGuillemet`'s own unit tests (edge-label-box.test.ts) prove the
-    // rewrite in isolation; this proves the class engine actually calls it
-    // on a label whose `<<x>>` is NOT at position 0 -- computed via the
-    // SAME measurer + margin arithmetic `edgeLabelAttrs` itself uses, not a
-    // hardcoded pixel count (no corpus oracle covers this synthetic label).
-    const expectedWidth = Math.trunc(oracleMeasurer.measure('see «delegate» now', font).width + 2 * 1);
-    expect(Math.trunc(attrs.labelWidth!)).toBe(expectedWidth);
+    expect(reserved('see <<delegate>> now')).toEqual(reserved('see «delegate» now'));
+    expect(drawnTexts('see <<delegate>> now')).toEqual(['13:see «delegate» now']);
   });
 });
 
 // ---------------------------------------------------------------------------
-// fix(label-size-tag-height) -- magic-arrow branch resolves a leading
-// <size:N> tag (xamule-03-jeda376: `Book - Foo : <size:30>to Foo >`).
-// Jar oracle (test-results/dot-cache/class/xamule-03-jeda376/svek-1.dot):
-// WIDTH="99" HEIGHT="32" (re-captured under oracle seam #4 v2; was 91 while a
-// space measured 0). Arithmetic: "to Foo" at size 30 now carries its 8.25
-// space: 84.9375x30; arrow block stays at the BASE font, 13x13
-// (`TextBlockArrow2.calculateDimension`, `klimt/shape/TextBlockArrow2.java
-// :57,87`); mergeLR sums width/maxes height = 97.9375x30; + 2*marginLabel(1)
-// = 99.9375x32; width floors to 99 (`SvekEdge.java:504-507`).
+// fix(label-size-tag-height) and cdd-T25 -- a magic-arrow label resolves a
+// leading <size:N> tag (xamule-03-jeda376: `Book - Foo : <size:30>to Foo >`),
+// in the DOT and in the ink. Jar DOT: WIDTH="99" HEIGHT="32": "to Foo" at size
+// 30 is 84.9375x30, the arrow block stays at the base font, 13x13
+// (`klimt/shape/TextBlockArrow2.java:57,87`), and `marginLabel` adds 2.
 // ---------------------------------------------------------------------------
 
-describe('fix(label-size-tag-height) — magic-arrow <size:N> (xamule-03-jeda376)', () => {
-  const oracleMeasurer = new DeterministicMeasurer();
-  const font = { family: 'sans-serif', size: 13 };
-
-  function magicRel(label: string): Relationship {
-    return { from: 'Book', to: 'Foo', type: 'association', label };
-  }
-
+describe('magic-arrow <size:N> (xamule-03-jeda376)', () => {
   it('<size:30>to Foo > reserves the oracle box 99x32', () => {
-    const attrs = edgeLabelAttrs(magicRel('<size:30>to Foo >'), font, font, oracleMeasurer);
-    expect(Math.floor(attrs.labelWidth!)).toBe(99);
-    expect(Math.floor(attrs.labelHeight!)).toBe(32);
+    expect(reserved('<size:30>to Foo >')).toEqual([99, 32]);
   });
 
-  it('FAILS against pre-fix (tag counted as glyphs, arrow block always base size)', () => {
-    // Pre-fix: `measure('<size:30>to Foo', 13).width + 13` (no strip, no
-    // size resolution) landed ~104.7 wide, not 91.
-    const preFixWidth = oracleMeasurer.measure('<size:30>to Foo', font).width + font.size;
-    const attrs = edgeLabelAttrs(magicRel('<size:30>to Foo >'), font, font, oracleMeasurer);
-    expect(attrs.labelWidth).not.toBeCloseTo(preFixWidth, 1);
+  it('a bare magic-arrow token takes no label margin (`Book -- Foo1 : >`: 13x13)', () => {
+    expect(reserved('>')).toEqual([13, 13]);
   });
 
-  it('a bare magic-arrow token with no size tag is unaffected — regression guard', () => {
-    // `Book -- Foo1 : >` (svek-1.dot WIDTH="13" HEIGHT="13") — bare token
-    // skips marginLabel entirely (`withLabelMargin`'s bare-arrow check).
-    const attrs = edgeLabelAttrs(magicRel('>'), font, font, oracleMeasurer);
-    expect(attrs.labelWidth).toBe(13);
-    expect(attrs.labelHeight).toBe(13);
+  it('a text-bearing magic-arrow label with no size tag takes the text, the arrow and the margin', () => {
+    const textWidth = oracleMeasurer.measure('toFoo', { family: 'SansSerif', size: 13 }).width;
+    expect(reserved('toFoo >')).toEqual([Math.trunc(13 + textWidth + 2), 15]);
   });
 
-  it('a text-bearing magic-arrow label with no size tag still strips creole markup — regression guard', () => {
-    const attrs = edgeLabelAttrs(magicRel('toFoo >'), font, font, oracleMeasurer);
-    const textWidth = oracleMeasurer.measure('toFoo', font).width;
-    expect(attrs.labelWidth).toBeCloseTo(font.size + textWidth + 2 * 1, 6);
+  it('draws the resolved text and size, not the literal tag', () => {
+    expect(drawnTexts('<size:30>to Foo >')).toEqual(['30:to Foo']);
+    expect(drawnTexts('toFoo >')).toEqual(['13:toFoo']);
+    expect(drawnTexts('>')).toEqual([]);
   });
 });
 
 // ---------------------------------------------------------------------------
-// cdd-T25: the RENDER (ink) half of the same mechanism -- the DOT-box side
-// above was already correct (`computeMeasuredLabelAttrs`); `attachMagicArrow`
-// (`class-edge-label-attach.ts`) drew the LITERAL `<size:30>to Foo` tag at
-// the base 13pt font instead of resolving it, same as the measured box does.
+// SI25 D2/D3 -- every guide line of a label sits at the resolved arrow font
 // ---------------------------------------------------------------------------
 
-describe('fix(cdd-T25) — magic-arrow <size:N> renders resolved text+size (xamule-03-jeda376)', () => {
-  const oracleMeasurer = new DeterministicMeasurer();
-
-  it('draws "to Foo" at font-size 30, not the literal <size:30> tag', () => {
-    const rel: Relationship = { from: 'A', to: 'B', type: 'association', label: '<size:30>to Foo >' };
-    const geo = layoutClass(makeAST({ relationships: [rel] }), defaultTheme, oracleMeasurer);
-    const label = geo.edges[0]!.label!;
-    expect(label.text).toBe('to Foo');
-    expect(label.fontSize).toBe(30);
-  });
-
-  it('a magic-arrow label with no size tag carries no fontSize override — regression guard', () => {
-    const rel: Relationship = { from: 'A', to: 'B', type: 'association', label: 'toFoo >' };
-    const geo = layoutClass(makeAST({ relationships: [rel] }), defaultTheme, oracleMeasurer);
-    const label = geo.edges[0]!.label!;
-    expect(label.text).toBe('toFoo');
-    expect(label.fontSize).toBeUndefined();
-  });
-
-  it('a bare magic-arrow token (no text) is unaffected — regression guard', () => {
-    const rel: Relationship = { from: 'A', to: 'B', type: 'association', label: '>' };
-    const geo = layoutClass(makeAST({ relationships: [rel] }), defaultTheme, oracleMeasurer);
-    expect(geo.edges[0]!.label).toBeUndefined();
-    expect(geo.edges[0]!.arrowGlyph).toBeDefined();
+describe('SI25 — a guide-line label takes the resolved arrow font (D2/D3)', () => {
+  it('at the default arrow font (13) each of the 4 lines is one glyph slot high and wide', () => {
+    const size = 13;
+    const font = { family: 'SansSerif', size };
+    const widest = Math.max(...['ab', 'cd', 'ef', 'gh'].map((t) => oracleMeasurer.measure(t, font).width));
+    expect(reserved('ab >\\ncd <\\n< ef\\n> gh')).toEqual([Math.trunc(size + widest + 2), 4 * size + 2]);
   });
 });
 
 // ---------------------------------------------------------------------------
-// SI25 D2/D3 -- the DOT reservation and the ink share one font and one walk
+// fix(label-size-tag-height) -- `<U+XXXX>` escapes decode to their glyph in
+// the DOT and in the ink. Jar DOT (class/nagega-30-poso418): `«typedef»`
+// reserves 59x15, `«alias»` 43x15.
 // ---------------------------------------------------------------------------
 
-describe('SI25 — guide-line label: DOT box and geo ink agree at the resolved arrow font (D2/D3)', () => {
-  const oracleMeasurer = new DeterministicMeasurer();
-  const guideRel: Relationship = { from: 'A', to: 'B', type: 'association', label: 'ab >\\ncd <\\n< ef\\n> gh' };
-
-  it.each([13, 20])(
-    'at arrow FontSize %i the reserved box width is the geo merged block width + 2*marginLabel',
-    (size) => {
-      const theme = deepMergeTheme(defaultTheme, { colors: { graph: { arrowFontSize: size } } });
-      const font = { family: theme.fontFamily, size };
-      // The DOT side: `edgeLabelAttrs` measures via `computeGuideLinesBox`
-      // (`class-layout-edge-labels.ts`) then adds `2 * marginLabel` (1 each side).
-      const attrs = edgeLabelAttrs(guideRel, font, { family: theme.fontFamily, size: 13 }, oracleMeasurer);
-      // The ink side: `buildEdgeGeos` -> `guideLinesAnchor` over `splitGuideLines`.
-      const geo = layoutClass(makeAST({ relationships: [guideRel] }), theme, oracleMeasurer);
-      const lines = geo.edges[0]!.labelLines!;
-      expect(lines).toHaveLength(4);
-      const merged = Math.max(...lines.map((l) => l.x + l.width)) - Math.min(...lines.map((l) => l.x - size));
-      expect(attrs.labelWidth!).toBeCloseTo(merged + 2, 6);
-      expect(attrs.labelHeight!).toBeCloseTo(4 * size + 2, 6);
-      // Every line carries a glyph whose slot is `size` wide (text = left + size).
-      for (const l of lines) expect(l.glyph).toBeDefined();
-    },
-  );
-});
-
-// ---------------------------------------------------------------------------
-// fix(label-size-tag-height) -- `<U+XXXX>` unicode escapes on a relationship
-// label decode to their literal glyph, both in the DOT reservation
-// (`edgeLabelAttrs`) and in the drawn ink (`buildEdgeGeos`/`attachEdgeLabel`).
-// Jar oracle (class/nagega-30-poso418, `!define L_GUILLEMET U+00AB` /
-// `R_GUILLEMET U+00BB`, `assocStereotype(x)` -> `<L_GUILLEMET>x<R_GUILLEMET>`):
-// `«typedef»` reserves 59x15, `«alias»` reserves 43x15 -- read off this
-// repo's own `WidthTableMeasurer` at size 13: "«typedef»" = 57.0375,
-// floor(57.0375 + 2*1) = 59; "«alias»" = 41.275, floor(41.275 + 2*1) = 43.
-// ---------------------------------------------------------------------------
-
-describe('fix(label-size-tag-height) — <U+XXXX> escape decode (nagega-30-poso418)', () => {
-  const oracleMeasurer = new DeterministicMeasurer();
-  const font = { family: 'sans-serif', size: 13 };
-
-  function escapeRel(label: string): Relationship {
-    return { from: 'A', to: 'B', type: 'association', label };
-  }
-
-  it('<U+00AB>typedef<U+00BB> reserves the oracle box 59x15', () => {
-    const attrs = edgeLabelAttrs(escapeRel('<U+00AB>typedef<U+00BB>'), font, font, oracleMeasurer);
-    expect(Math.floor(attrs.labelWidth!)).toBe(59);
-    expect(Math.floor(attrs.labelHeight!)).toBe(15);
-  });
-
-  it('<U+00AB>alias<U+00BB> reserves the oracle box 43x15', () => {
-    const attrs = edgeLabelAttrs(escapeRel('<U+00AB>alias<U+00BB>'), font, font, oracleMeasurer);
-    expect(Math.floor(attrs.labelWidth!)).toBe(43);
-    expect(Math.floor(attrs.labelHeight!)).toBe(15);
+describe('<U+XXXX> escape decode (nagega-30-poso418)', () => {
+  it.each([
+    ['<U+00AB>typedef<U+00BB>', [59, 15]],
+    ['<U+00AB>alias<U+00BB>', [43, 15]],
+  ])('%s reserves the oracle box', (label, box) => {
+    expect(reserved(label)).toEqual(box);
   });
 
   it('draws the decoded glyph, not the literal escape text', () => {
-    const theme = deepMergeTheme(defaultTheme, {});
-    const geo = layoutClass(makeAST({ relationships: [escapeRel('<U+00AB>typedef<U+00BB>')] }), theme, oracleMeasurer);
-    expect(geo.edges[0]!.label!.text).toBe('«typedef»');
+    expect(drawnTexts('<U+00AB>typedef<U+00BB>')).toEqual(['13:«typedef»']);
   });
 
   it('a magic-arrow label with a trailing escape decodes its remaining text too', () => {
-    const attrs = edgeLabelAttrs(escapeRel('<U+00AB>typedef<U+00BB> >'), font, font, oracleMeasurer);
-    const textWidth = oracleMeasurer.measure('«typedef»', font).width;
-    // Text-bearing magic-arrow labels still take the normal `2 * marginLabel`
-    // (only a BARE `<`/`>` token skips it — `withLabelMargin`'s own doc comment).
-    expect(attrs.labelWidth).toBeCloseTo(font.size + textWidth + 2, 6);
+    expect(drawnTexts('<U+00AB>typedef<U+00BB> >')).toEqual(['13:«typedef»']);
   });
 });

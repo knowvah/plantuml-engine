@@ -1,0 +1,8 @@
+@startuml
+scale 2
+skinparam pathHoverColor red
+title T
+class A
+class B
+A-->B
+@enduml

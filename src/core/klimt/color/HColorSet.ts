@@ -267,6 +267,20 @@ export function parseConditionalColor(raw: string): ConditionalColorSpec | undef
 }
 
 /**
+ * `value`, with each half of a `?light:dark:transparent` spec that is no colour replaced by white. Upstream accepts the
+ * spec on its third colour alone (`HColorSet.java:104-106`) and holds a null colour for such a half, so its text never
+ * reaches a drawing; this port stores the token, and its text would. Any other token is returned as it is.
+ */
+export function withParsableHalves(value: string): string {
+  const spec = value.startsWith('#') ? value.slice(1) : value;
+  if (!spec.startsWith('?')) return value;
+  const halves = spec.slice(1).split(':');
+  if (halves.every((half) => parseSimpleColor(half) !== undefined)) return value;
+  const mark = value.slice(0, value.indexOf('?') + 1);
+  return mark + halves.map((half) => (parseSimpleColor(half) === undefined ? WHITE_COLOR_TOKEN : half)).join(':');
+}
+
+/**
  * YIQ grayscale darkness test, matching `tim/builtin/color-utils.ts#isDark`'s
  * own formula exactly (`HColorSimple#isDark` -- both port the SAME upstream
  * method, kept as two small local copies rather than a shared import across
@@ -402,7 +416,7 @@ export const WHITE_COLOR_TOKEN = '#FFFFFF';
  * {@link WHITE_COLOR_TOKEN}.
  */
 export function colorOrWhite(token: string): string {
-  return HColorSet.instance().getColorOrNull(token) === undefined ? WHITE_COLOR_TOKEN : token;
+  return HColorSet.instance().getColorOrNull(token) === undefined ? WHITE_COLOR_TOKEN : withParsableHalves(token);
 }
 
 /** `ValueImpl.asColor`'s two keywords (`ValueImpl.java:94-98`), read before `getColorOrWhite`. */

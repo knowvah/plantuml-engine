@@ -1,8 +1,7 @@
 /**
  * Mission G4 S8, mechanism 19 (transition `path/@d` routing): every state
  * `DotInputGraph` construction site must set `manualArrowheads: true`, the
- * SAME flag `class/class-dot-graph.ts` already carries (G2 N29) and
- * `description/layout.ts` already carries (I9). Jar's own svek-DOT emitter
+ * flag core's `DotStringFactory#createDotString` sets for every engine. Jar's own svek-DOT emitter
  * unconditionally writes `arrowtail=none,arrowhead=none` on EVERY edge line
  * (`svek-dot-emit.ts`, corpus-wide) because state (mission G4 S1 mechanism
  * 3, matching class's G2 N1) draws its arrowhead as an inline `<polygon>`

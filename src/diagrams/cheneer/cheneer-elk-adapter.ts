@@ -17,7 +17,6 @@ import type { Entity } from '../../core/abel/Entity.js';
 import type { GroupType } from '../../core/abel/GroupType.js';
 import type { LeafType } from '../../core/abel/LeafType.js';
 import type { Link } from '../../core/abel/Link.js';
-import type { ColorType } from '../../core/abel/ColorType.js';
 import type { LinkType } from '../../core/decoration/LinkType.js';
 import type { USymbol } from '../../core/decoration/symbol/USymbol.js';
 import type {
@@ -27,6 +26,7 @@ import type {
   ElkColors,
   ElkDiagramAdapter,
 } from '../../core/elk/ElkDiagramAdapter.js';
+import { elkColorsOf } from '../../core/elk/elk-colors.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import type { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
@@ -45,7 +45,7 @@ import { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { StyleQuery } from '../../core/style/StyleQuery.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
-import { createLabelBlock, elkLabelFontOf, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
+import { createLabelBlock, elkLabelFontOf, MARGIN_LABEL, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
 import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
 
 /** `CucaDiagram#getRootGroup()`'s id: no leaf uid is empty. */
@@ -54,22 +54,6 @@ const ROOT_GROUP = '';
 const LINK_ID_PREFIX = 'link';
 /** `MyElkEdge#getStyle`'s `SName.classDiagram` (`MyElkDrawing.java:202`), not the diagram's own style name. @see MyElkEdge.java:140-145 */
 const ELK_EDGE_STYLE_NAME = 'classDiagram';
-/** `marginLabel`: `CucaDiagramFileMakerElk.java:192` (never `6`, whatever the endpoints). */
-const MARGIN_LABEL = 1;
-
-/** `Colors` of a link, as `MyElkEdge` reads them: `HColor` as the light paint, `undefined` as `null`. */
-function elkColorsOf(link: Link): ElkColors {
-  const colors = link.getColors();
-  return {
-    getColor(key1: ColorType, key2?: ColorType): Paint | null {
-      const color = colors.getColor(key1, key2);
-      return color === undefined ? null : lightPaintOf(color);
-    },
-    getSpecificLineStroke(): UStroke | null {
-      return colors.getSpecificLineStroke() ?? null;
-    },
-  };
-}
 
 /** Thrown by every member only `MyElkCluster` reads: a Chen diagram has no group. */
 function noGroup(member: string): never {
@@ -323,7 +307,7 @@ export class ChenEerElkAdapter implements ElkDiagramAdapter {
 
   /** `Link#getColors()`: never null upstream. @see MyElkEdge.java:161-162 */
   getLinkColors(linkId: string): ElkColors | null {
-    return elkColorsOf(this.link(linkId));
+    return elkColorsOf(this.link(linkId).getColors());
   }
 
   /** Dead behind {@link getLinkColors}, which is never null (`MyElkEdge.java:164`). */

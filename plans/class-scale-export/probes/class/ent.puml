@@ -1,0 +1,8 @@
+@startuml
+scale 2
+title a < b > c
+class A {
++f(a<b> x="1")
+}
+note right : d="M1,2" > r="3"
+@enduml

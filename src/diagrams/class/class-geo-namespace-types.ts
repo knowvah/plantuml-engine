@@ -5,10 +5,9 @@
  *
  * cdd-T12 added three CARRY-ONLY fields (`usymbol`/`color`/`url`) -- verbatim
  * copies of the same-named `Namespace` AST fields T11 landed, taken in
- * `class-geo-builders.ts#namespaceGeoFromBox` so the render phase reads one
+ * `class-geo-builders.ts#namespaceGeoAt` so the render phase reads one
  * geo object instead of re-reaching into the AST (the same "copy at the
- * builder, keep render AST-free" convention `label`/`creationIndex` already
- * follow).
+ * builder, keep render AST-free" convention `label` already follows).
  */
 import type { UrlInfo } from './class-url.js';
 import type { DeclarationColors } from './class-declaration-extractors.js';
@@ -45,9 +44,10 @@ export interface NamespaceGeo {
   /** cdd6-T3d: the icon glyph's top, local to the title block's top
    *  (`class-namespace-title-table.ts#namespaceFolderTitle`), UNSCALED. */
   visibilityIconDy?: number;
-  /** G2 N2 (mechanism 3): parse-time creation order, copied unchanged from
-   *  `Namespace.creationIndex`. */
-  creationIndex?: number;
+  /** The group's own uid. */
+  uid: string;
+  /** The page the group is on (`ClassGeometry.passes`'s index); absent for the first. */
+  page?: number;
   /** G2 N60 (item 42): which klimt shape `Cluster#drawU` draws this
    *  namespace's outline as -- determines its `LimitFinder` ink rule
    *  (`layout-ink-extent.ts#addNamespaceInk`'s own doc comment carries the
@@ -62,7 +62,7 @@ export interface NamespaceGeo {
    *  x-padding. `'rect'`: `skinparam packageStyle rect` (`USymbolRectangle`
    *  draws a plain `URectangle`) -- needs the classic `-1` min/max inset,
    *  NOT the polygon hack. Computed once at layout time
-   *  (`class-geo-builders.ts#buildNamespaceGeos`) from `theme.packageStyle`/
+   *  (`class-geo-builders.ts#namespaceGeoAt`) from `theme.packageStyle`/
    *  `theme.strictUml`, mirroring `wtitle`/`htitle`'s own "resolve once,
    *  keep render/ink-extent theme-agnostic" precedent.
    *
@@ -97,15 +97,15 @@ export interface NamespaceGeo {
   /** cdd-T12 (diagnosis A2b E4): the header's own `[[url]]`, copied from
    *  `Namespace.url`. Consumed by `renderer-group.ts#wrapCluster`, which
    *  opens the `<a>` INSIDE the `<g class="cluster">` and before the
-   *  decoration (`Cluster.java:337-341,379-382`). */
+   *  decoration (`Cluster.java:329-339`). */
   url?: UrlInfo;
   /**
    * cdd-T31 (A2b E5 defect b, round 2): true when `hide <entity|$tag|
-   * <<stereotype>>|*>` (core `CucaDiagram#isHidden` via
-   * `class-visibility.ts#hiddenClassIds`, nested groups inheriting) matched this
+   * <<stereotype>>|*>` (core `CucaDiagram#isHidden` on the group's entity,
+   * nested groups inheriting) matched this
    * namespace — the renderer skips its ENTIRE cluster (border, title,
    * decoration), matching `Cluster#drawU`'s own early return
-   * (`svek/Cluster.java:298-300`, `if (group.isHidden()) return;`). DOT
+   * (`svek/Cluster.java:312-313`, `if (group.isHidden()) return;`). DOT
    * layout/uid numbering is unaffected (mirrors `ClassifierGeo.hidden`'s
    * own doc comment): `Cluster#printCluster1`/`printCluster2`
    * (svek/Cluster.java:515,550) carry NO `isHidden` check at all, so the

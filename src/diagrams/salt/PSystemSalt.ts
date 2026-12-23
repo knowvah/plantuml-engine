@@ -98,7 +98,7 @@ function expandsNewline(s: string): string[] {
  *  surrounding `<= ' '` chars trimmed, optional sign, `NaN`, `Infinity`, or
  *  digits with an optional fraction/exponent and `f`/`d` suffix. The
  *  hexadecimal form is not ported. */
-const JAVA_DOUBLE = /^[+-]?(?:NaN|Infinity|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?)$/;
+const JAVA_DOUBLE = /^[+-]?(?:NaN|Infinity|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?)$/;
 
 function parseDouble(text: string): number {
   const s = javaTrim(text); // `FloatingDecimal` trims with `String#trim`: U+00A0 stays.

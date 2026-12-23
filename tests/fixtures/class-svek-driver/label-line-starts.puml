@@ -1,0 +1,10 @@
+@startuml
+class A
+class B
+class C
+class D
+A --> B : * star
+B --> C : # hash
+C --> D : ----
+A --> D : |= a | b |
+@enduml

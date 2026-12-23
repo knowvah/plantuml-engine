@@ -33,7 +33,7 @@
  * Every producer field these finalize functions read (`documentBackgroundRect`,
  * `diagramBorderColor`, `preChromeWidth`/`preChromeHeight`, `bodyWrapped`,
  * `background`) is already generic on `RenderFragment`; the math needed
- * (`core/TextBlockExporter.ts#applyCucaDocumentMargin`, `core/atmp/
+ * (`core/diagram-border.ts`, `core/document-margin.ts`, `core/atmp/
  * CucaDiagram.ts`'s margin constants, `core/svg-format.ts#shortenColor` +
  * `core/klimt/color/HColorSet.ts#resolveColorToSvgHex`) was already core,
  * imported by the per-engine shell files only for historical reasons.
@@ -41,7 +41,7 @@
 import { printedDiagramTypeOf } from './printed-diagram-type.js';
 import { formatShiftedCoordinates } from './annotations/coord-shift.js';
 import type { AssembledSvg, RenderFragment } from './dispatcher.js';
-import { svgRoot, group, rect } from './svg.js';
+import { svgRoot, group } from './svg.js';
 import { spliceAsFirstChild, spliceIntoContentGroup } from './assemble-svg-splice.js';
 import { finalizeSequenceFragment } from './assemble-svg-sequence.js';
 import { finalizeActivityFragment } from './assemble-svg-activity.js';
@@ -51,8 +51,9 @@ import { applySeededDefIds } from './svg-defs-seeded.js';
 import { seedOf } from './klimt/drawing/svg/svg-seed.js';
 import { resolveDocumentColors } from './klimt/color/background-relative-color.js';
 import { assembleDocumentShell } from './klimt/document-shell.js';
-import { applyCucaDocumentMargin, exportTo, finalizeTitledDiagramFragment } from './TextBlockExporter.js';
-import { CUCA_DOCUMENT_MARGIN, documentMarginOf, type DocumentMargin } from './document-margin.js';
+import { exportTo, finalizeTitledDiagramFragment } from './TextBlockExporter.js';
+import { diagramBorderRect } from './diagram-border.js';
+import { exportedDimensionOf } from './document-margin.js';
 
 /** `TextBlockExporter.Builder`'s `backcolor` initializer. */
 const EXPORTER_WHITE = '#FFFFFF';
@@ -97,104 +98,38 @@ const DIAGRAM_TYPE_CHEN_EER = 'CHEN_EER';
 // class finalize (formerly class/renderer-shell.ts#assembleClassShell)
 // ---------------------------------------------------------------------------
 
-/** `UStroke.simple()`'s default thickness -- jar's `TextBlockExporter
- *  #maybeDrawBorder` falls back to this whenever `LineParam.diagramBorder`
- *  has no explicit override, which is every corpus fixture found so far
- *  (`theme.ts#diagramBorderColor`'s own doc comment). */
-const DIAGRAM_BORDER_THICKNESS = 1;
-
-/** `CucaDiagram`-family margined dims minus the border stroke thickness --
- *  jar's `TextBlockExporter#maybeDrawBorder` draws the border rect at the
- *  PRE-`ensureVisible`-floor margined dims (`core/TextBlockExporter.java:
- *  227-228`), NOT what {@link applyCucaDocumentMargin} returns (which also
- *  applies the truncating `ensureVisible` quirk) -- `x`/`y` are always
- *  `(0,0)`, the border is the OUTERMOST draw, at no prior translate.
- *  Jar-verified byte-exact against `vinujo-78-kapo329` (`rawWidth=109.7875`
- *  -> rect width `113.7875`; `rawHeight=62` -> rect height `66`). */
-function computeBorderRectDims(rawDims: { width: number; height: number }, thickness: number, margin: DocumentMargin) {
-  return {
-    width: rawDims.width + margin.left + margin.right - thickness,
-    height: rawDims.height + margin.top + margin.bottom - thickness,
-  };
-}
-
 /**
- * G2 N66 (near-zero harvest, `vinujo-78-kapo329`): `fragment
- * .diagramBorderColor`'s whole-canvas `<rect fill="none">` border, spliced
- * in as the outer `<g>`'s FIRST child, BEFORE the diagram's own draw
- * (`TextBlockExporter#maybeDrawBorder`, `:170`) -- and then displaced to
- * second by the document background, which `SvgGraphics`' constructor
- * painted earlier still, inside `createUGraphic` (`:169`; dbp-T2a, see
- * {@link finalizeClassBody}).
+ * Finalizes a class fragment through the one `TextBlockExporter#exportTo` tail (`core/TextBlockExporter.java:171-178`):
+ * the 1x body `class/renderer.ts#renderClass` drew, and the chrome around it.
  *
- * Requires `fragment.width`/`fragment.height` (FINAL, post-chrome) to
- * exactly equal what {@link applyCucaDocumentMargin} computes from
- * `fragment.preChromeWidth`/`preChromeHeight` -- i.e., chrome did NOT
- * inflate the canvas beyond the class body's own bounds. A chrome-present
- * (title/caption/legend/header/footer) fixture combined with `skinparam
- * diagramBorderColor` has ZERO corpus reach (grepped the full 718-fixture
- * class corpus) and would need the CHROME-INCLUSIVE raw dims (not
- * currently threaded anywhere) to compute jar's exact PRE-floor border-rect
- * formula correctly -- rather than draw a possibly-wrong-sized rect, this
- * guard silently no-ops for that case.
+ * - one top-level content `<g>`: class has no `CompleteSvg` escape hatch, so this guarantees the shape for a body chrome
+ *   did not wrap;
+ * - the border first (`maybeDrawBorder`, `:282`), at the dimension before `ensureVisible` truncates it;
+ * - the canvas is `ensureVisible`'s running maximum: the document's dimension, or a point drawn past it
+ *   (`RenderFragment.drawnMaxX/Y`, `SvgGraphics.java:135-141`);
+ * - then all of it at `scale * dpi / 96`;
+ * - the background is `SvgGraphics`' constructor paint (`SvgGraphics.java:183-199`), so it precedes the border, at the
+ *   exported size (`:864-867`). A gradient always paints, whatever `documentBackgroundRect` says; the solid input is the
+ *   producer's already colour-mapped one (`class/renderer-document.ts#beginClassDocument`).
  */
-function diagramBorderRect(fragment: RenderFragment): string {
-  const colorHex = fragment.diagramBorderColor;
-  if (colorHex === undefined) return '';
-  if (fragment.preChromeWidth === undefined || fragment.preChromeHeight === undefined) return '';
-  const rawDims = { width: fragment.preChromeWidth, height: fragment.preChromeHeight };
-  // dss T3b: the margin the exporter applied (`TextBlockExporter.java:510-516`): a style `Margin`, else the cuca default.
-  const margin = documentMarginOf(fragment) ?? CUCA_DOCUMENT_MARGIN;
-  const expectedFinal = applyCucaDocumentMargin(rawDims, margin);
-  if (expectedFinal.width !== fragment.width || expectedFinal.height !== fragment.height) return '';
-  const rectDims = computeBorderRectDims(rawDims, DIAGRAM_BORDER_THICKNESS, margin);
-  return rect(0, 0, rectDims.width, rectDims.height, {
-    fill: 'none',
-    stroke: colorHex,
-    strokeWidth: DIAGRAM_BORDER_THICKNESS,
-  });
-}
-
-/**
- * `class/renderer.ts#renderClass`'s per-diagram body finalization: exactly
- * one top-level content `<g>` (part B of G2 N1, mechanism 2 -- class has no
- * `CompleteSvg` escape hatch, so this is the ONE place that must guarantee
- * the shape for both the annotated and unannotated case), then N66's border
- * rect, then N48's document background spliced AHEAD of it.
- *
- * dbp-T2a: the background is `SvgGraphics`' constructor paint
- * (`SvgGraphics.java:176-192`, `assemble-svg-backcolor.ts#backcolorMarkup`),
- * which runs inside `createUGraphic` BEFORE `maybeDrawBorder`
- * (`core/TextBlockExporter.java:169-171`) -- so the background rect is the
- * first child and the border the second (jar render of `skinparam
- * backgroundColor #EEEEEE` + `diagramBorderColor red`: `fill="#EEE"` rect, then
- * the `fill="none"` border). A gradient always paints (def + `url(#…)` rect,
- * `:178-183`) whatever `documentBackgroundRect` says; otherwise the solid input
- * is the producer's already colour-mapped `documentBackgroundRect`
- * (`class/renderer-document.ts#beginClassDocument`), sized to the final canvas
- * untruncated, as before.
- */
-function finalizeClassBody(fragment: RenderFragment, canvas: { width: number; height: number }): string {
-  const body = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);
-  const border = diagramBorderRect(fragment);
-  const withBorder = border === '' ? body : spliceAsFirstChild(body, border);
-  const background = backcolorMarkup(
-    fragment.documentBackgroundRect,
-    fragment.backgroundGradient,
-    canvas.width,
-    canvas.height,
-  );
-  return background === '' ? withBorder : spliceAsFirstChild(withBorder, background);
-}
-
-/** The canvas is `ensureVisible`'s running maximum: the document's dimension, or a point drawn past it (`RenderFragment
- *  .drawnMaxX/Y`, `SvgGraphics.java:135-141`). */
 function finalizeClassFragment(fragment: RenderFragment): RenderFragment {
-  const canvas = {
+  const exportedDimension = exportedDimensionOf(fragment);
+  const carrier = {
+    ...fragment,
+    ...(exportedDimension === undefined ? {} : { exportedDimension }),
     width: Math.max(fragment.width, Math.trunc(fragment.drawnMaxX ?? 0)),
     height: Math.max(fragment.height, Math.trunc(fragment.drawnMaxY ?? 0)),
   };
-  return { ...fragment, ...canvas, body: finalizeClassBody(fragment, canvas) };
+  const body = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);
+  const border = diagramBorderRect(fragment, exportedDimension);
+  const exported = exportTo(carrier, border === '' ? body : spliceAsFirstChild(body, border));
+  const background = backcolorMarkup(
+    fragment.documentBackgroundRect,
+    fragment.backgroundGradient,
+    exported.width,
+    exported.height,
+  );
+  return background === '' ? exported : { ...exported, body: spliceAsFirstChild(exported.body, background) };
 }
 
 // ---------------------------------------------------------------------------
@@ -205,10 +140,11 @@ function finalizeClassFragment(fragment: RenderFragment): RenderFragment {
  * mission G4 S5 / dbp-T2a: the content-level document background, the FIRST
  * child of the content `<g>`, on top of the root `style="...background:...;"`
  * `assembleDocumentShell` already handles -- `SvgGraphics`' constructor paint
- * (`SvgGraphics.java:176-192`, `assemble-svg-backcolor.ts#backcolorMarkup`):
+ * (`SvgGraphics.java:183-199`, `assemble-svg-backcolor.ts#backcolorMarkup`):
  * a gradient always, a plain colour unless `#00000000`/`#000000`/`#FFFFFF`
- * (`:187-191`; `tests/fixtures/document-background/state-black.svg` draws no
- * rect). Sized to the truncated canvas, as before. The constructor runs before
+ * (`:193-198`; `tests/fixtures/document-background/state-black.svg` draws no
+ * rect). Sized to the exported canvas, `format(maxX)` by `format(maxY)`
+ * (`SvgGraphics.java:864-867`). The constructor runs before
  * any draw, chrome included (`TextBlockExporter.java:169-177`), so a
  * chrome-wrapped (`bodyWrapped`) body gets the rect spliced ahead of its title
  * too (jar render of a titled state with `skinparam backgroundColor #EEEEEE`:
@@ -222,32 +158,20 @@ function finalizeClassFragment(fragment: RenderFragment): RenderFragment {
  * the body back untouched and this is dss T3f's `finalizeStateBody` byte for byte.
  */
 function finalizeStateFragment(fragment: RenderFragment): RenderFragment {
-  const border = diagramBorderRect(fragment);
-  const content =
-    fragment.bodyWrapped === true ? spliceIntoContentGroup(fragment.body, border) : group(border + fragment.body);
-  // `calculateFinalDimension` (`:198-203`) is the svek block plus the margin, before `ensureVisible`'s bump
+  // `calculateFinalDimension` (`:310-314`) is the svek block plus the margin, before `ensureVisible`'s bump
   // (`SvgGraphics.java:129-135`): the layout folded the margin (`layout.ts#applyStateDocumentMargin`) and kept
   // the block as `preChromeWidth`/`preChromeHeight`; the chromed path already set `exportedDimension`.
-  const margin = documentMarginOf(fragment);
-  const carrier =
-    fragment.exportedDimension === undefined &&
-    fragment.preChromeWidth !== undefined &&
-    fragment.preChromeHeight !== undefined &&
-    margin !== undefined
-      ? {
-          ...fragment,
-          exportedDimension: {
-            width: fragment.preChromeWidth + margin.left + margin.right,
-            height: fragment.preChromeHeight + margin.top + margin.bottom,
-          },
-        }
-      : fragment;
+  const exportedDimension = exportedDimensionOf(fragment);
+  const border = diagramBorderRect(fragment, exportedDimension);
+  const content =
+    fragment.bodyWrapped === true ? spliceIntoContentGroup(fragment.body, border) : group(border + fragment.body);
+  const carrier = exportedDimension === undefined ? fragment : { ...fragment, exportedDimension };
   const exported = exportTo(carrier, content);
   const backgroundRect = backcolorMarkup(
     fragment.background,
     fragment.backgroundGradient,
-    Math.trunc(exported.width),
-    Math.trunc(exported.height),
+    exported.width,
+    exported.height,
   );
   return { ...exported, body: spliceIntoContentGroup(exported.body, backgroundRect) };
 }
@@ -284,7 +208,7 @@ function finalizeStateFragment(fragment: RenderFragment): RenderFragment {
  * A fragment with neither falls through unchanged, as before.
  */
 function finalizeDescriptionFragment(fragment: RenderFragment): RenderFragment {
-  // dbp-T2a: `SvgGraphics`' constructor paint (`SvgGraphics.java:176-192`). The klimt port already painted it
+  // dbp-T2a: `SvgGraphics`' constructor paint (`SvgGraphics.java:183-199`). The klimt port already painted it
   // (`svg-graphics-core.ts#setupBackcolor`, gradient included: its def rides `extraDefs`), and
   // `description/renderer.ts#splitLeadingBackgroundRect` lifted the rect's fill -- a colour or `url(#…)` -- into
   // `documentBackgroundRect`, re-spliced here at the final size. A `backgroundGradient` is painted only when no
@@ -297,7 +221,9 @@ function finalizeDescriptionFragment(fragment: RenderFragment): RenderFragment {
   );
   // A warning banner with no other chrome reaches here unwrapped: the shared root `<g>` (`SvgGraphics.java:155-158`).
   const wrapped = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);
-  const body = background === '' ? wrapped : spliceAsFirstChild(wrapped, background);
+  // The constructor's paint, then `maybeDrawBorder` (`TextBlockExporter.java:282`).
+  const before = background + diagramBorderRect(fragment, exportedDimensionOf(fragment));
+  const body = before === '' ? wrapped : spliceAsFirstChild(wrapped, before);
   // `TextBlockExporter#exportTo` (`:159-177`): `computeScaleFactor` reads the chrome-and-margin dimension before
   // `ensureVisible` (`:204-208`); the tail is shared with every other engine.
   return exportTo(fragment, body);
@@ -309,7 +235,7 @@ function finalizeDescriptionFragment(fragment: RenderFragment): RenderFragment {
  * unwrapped body gets a bare `<g>` for the document shell to decorate (`withRootGroupAttributes`);
  * a `bodyWrapped` body already carries it and passes through. A titled files diagram lifted its klimt
  * background rect (`documentBackgroundRect`): `SvgGraphics`' constructor paints it at the exported canvas,
- * the content's first child (`SvgGraphics.java:176-192`, `UgDiagram.java:174-178`).
+ * the content's first child (`SvgGraphics.java:183-199`, `UgDiagram.java:174-178`).
  */
 function finalizeGenericRootFragment(fragment: RenderFragment): RenderFragment {
   const body = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);

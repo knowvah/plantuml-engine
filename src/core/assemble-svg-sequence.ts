@@ -8,7 +8,8 @@ import type { RenderFragment } from './dispatcher.js';
 import { group, rect } from './svg.js';
 import { spliceIntoContentGroup } from './assemble-svg-splice.js';
 import { paintToSvg } from './paint.js';
-import { documentMarginOf } from './document-margin.js';
+import { diagramBorderRect } from './diagram-border.js';
+import { exportedDimensionOf, type ExportedDimension } from './document-margin.js';
 import { exportTo } from './TextBlockExporter.js';
 
 /** The default (unset) diagram background -- jar's own `TextBlockExporter
@@ -77,54 +78,15 @@ function sequenceBackgroundRect(fragment: RenderFragment): string {
   );
 }
 
-/** `UStroke.simple()` (`klimt/UStroke.java:75-77`, thickness 1.0), the stroke `maybeDrawBorder`
- *  falls back to when `LineParam.diagramBorder` has no thickness
- *  (`core/TextBlockExporter.java:221-223`). */
-const SEQUENCE_DIAGRAM_BORDER_THICKNESS = 1;
-
-/** `DriverRectangleSvg.java:78`: `svgRectangle(..., rx / 2, ry / 2, ...)`. */
-const SVG_ROUND_CORNER_DIVISOR = 2;
-
 /**
- * `TextBlockExporter#calculateFinalDimension` (`:198-203`): the chrome-composed
- * block plus the document margin, before `ensureVisible`. Chrome sets it
- * (`document-margin.ts#applyDocumentMargin`); without chrome it is the
- * declared margin-less block plus that margin (`SequenceDiagram.java:629-633`).
- * `renderer.ts` always declares the margin-less block (it draws at scale 1;
- * the factor is the exporter's, `TextBlockExporter.ts#exportTo`), so a
- * sequence fragment without either is a broken invariant.
+ * `TextBlockExporter#calculateFinalDimension` (`core/TextBlockExporter.java:310-314`). `renderer.ts` always declares the
+ * margin-less block, so a sequence fragment without one is a broken invariant.
  */
-function sequenceExportedDimension(fragment: RenderFragment): { readonly width: number; readonly height: number } {
-  if (fragment.exportedDimension !== undefined) return fragment.exportedDimension;
-  const margin = documentMarginOf(fragment);
-  if (margin === undefined || fragment.preChromeWidth === undefined || fragment.preChromeHeight === undefined)
+function sequenceExportedDimension(fragment: RenderFragment): ExportedDimension {
+  const dimension = exportedDimensionOf(fragment);
+  if (dimension === undefined)
     throw new Error('finalizeSequenceFragment: sequence fragment declares neither exportedDimension nor its block');
-  return {
-    width: fragment.preChromeWidth + margin.left + margin.right,
-    height: fragment.preChromeHeight + margin.top + margin.bottom,
-  };
-}
-
-/**
- * `TextBlockExporter#maybeDrawBorder` (`:214-231`), called right after
- * `createUGraphic` and before the margin translate (`:168-170`):
- * `URectangle.build(dim.w - t, dim.h - t)` at the origin, in
- * `diagramBorderColor`. Drawn after the constructor's background rect and
- * before the diagram, chrome included.
- */
-function sequenceBorderRect(fragment: RenderFragment): string {
-  if (fragment.diagramBorderColor === undefined) return '';
-  const dim = sequenceExportedDimension(fragment);
-  const t = fragment.diagramBorderThickness ?? SEQUENCE_DIAGRAM_BORDER_THICKNESS;
-  // `URectangle#rounded(c)` (`:227-228`); `DriverRectangleSvg.java:78` halves it
-  // on emission, and a zero radius emits no rx/ry.
-  const corner = (fragment.diagramBorderRoundCorner ?? 0) / SVG_ROUND_CORNER_DIVISOR;
-  return rect(0, 0, dim.width - t, dim.height - t, {
-    fill: 'none',
-    stroke: fragment.diagramBorderColor,
-    strokeWidth: t,
-    ...(corner > 0 ? { rx: corner, ry: corner } : {}),
-  });
+  return dimension;
 }
 
 /**
@@ -145,7 +107,8 @@ function sequenceBorderRect(fragment: RenderFragment): string {
  * `<g class="header">`/`<g class="title">` behind a 0,0 background rect).
  */
 export function finalizeSequenceBody(fragment: RenderFragment): string {
-  const documentChrome = sequenceBackgroundRect(fragment) + sequenceBorderRect(fragment);
+  const documentChrome =
+    sequenceBackgroundRect(fragment) + diagramBorderRect(fragment, sequenceExportedDimension(fragment));
   return fragment.bodyWrapped === true
     ? spliceIntoContentGroup(fragment.body, documentChrome)
     : group(documentChrome + fragment.body);

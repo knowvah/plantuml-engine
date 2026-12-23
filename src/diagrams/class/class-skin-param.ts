@@ -11,10 +11,9 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:583-585
  */
 import type { ClassOrObjectSkinParam } from '../../core/objectdiagram/AbstractClassOrObjectDiagram.js';
-import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../../core/edge-label-box.js';
 import { createSkinparamAccumulator } from '../../core/skinparam-accumulator.js';
 import { applyNormalKey } from '../../core/skinparam-key-handlers.js';
-import type { CucaSkinParamSource } from '../../core/skin/CucaSkinParam.js';
+import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT, type CucaSkinParamSource } from '../../core/skin/CucaSkinParam.js';
 import { DescriptionSkinParam } from '../description/description-skin-param.js';
 
 /** The skinparam key whose handler sets the icon size (`skinparam-key-handlers-table-a.ts`). */

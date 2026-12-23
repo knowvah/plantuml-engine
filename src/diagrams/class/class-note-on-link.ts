@@ -63,83 +63,15 @@ export const NOTE_ON_LINK_RE = new RegExp(
  * `note [pos] on|of link [#color]` (CommandFactoryNoteOnLink, multi-line
  * form) — same target/position rule as {@link NOTE_ON_LINK_RE}, opens a
  * block closed by `end note` (no bracket variant upstream). Anchored at `$`
- * with no colon so it never overlaps the single-line form. T10: previously
- * unbuilt -- a `note on link` block (no trailing `: text`) matched no
- * command at all, so `Relationship.linkNote` was never populated for the
- * block form (`lozego-15-coci435`'s `note on link #aqua/aliceblue` /
- * `<$test>Note on rel` / `end note`).
+ * with no colon so it never overlaps the single-line form
+ * (`lozego-15-coci435`'s `note on link #aqua/aliceblue` / `<$test>Note on rel`
+ * / `end note`).
  * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnLink.java:93-102
  */
 export const NOTE_ON_LINK_MULTI_RE = new RegExp(
   String.raw`^note\s+(left|right|top|bottom)?\s*(?:on|of)\s+link` + NOTE_ON_LINK_COLOR + String.raw`\s*$`,
   'i',
 );
-
-/** {@link parseNoteOnLinkColors}'s result — the two slots `ComponentRoseNote`'s
- *  `symbolContext` reads (`Style.java:270-282`). */
-export interface NoteOnLinkColors {
-  readonly back?: string;
-  readonly line?: string;
-}
-
-/**
- * cdd2-T19c: `Colors.java:96-124`'s tokenizer (the constructor
- * `ColorParser.getColor` calls, `ColorParser.java:58-67`), scoped to the
- * two slots a note-on-link's own paint actually reads. `CommandFactoryNoteOnLink
- * .java:217-218` builds `colors = color().getColor(arg, ...)` (`color()` =
- * `ColorParser.simpleColor(ColorType.BACK)`, `:106-108`) and hands it to
- * `CucaNote.build`; `EntityImageNoteLink` -> `Rose#createComponentNote` ->
- * `ComponentRoseNote` reads it back via `Style#getSymbolContext(set, colors)`
- * (`style/Style.java:270-282`): `colors.getColor(BACK)` for the fill,
- * `colors.getColor(LINE)` for the outline stroke — both paths fall back to
- * the NOTE style's own default when the slot is unset. A `text:`/`header:`
- * sub-token is tokenized here too (so it does not leak into BACK/LINE, e.g.
- * `line.dotted:blue` keying LINE via `ColorType.getType`'s first-`.`
- * truncation, `ColorType.java:41-47`) but its VALUE is dropped: upstream
- * itself never applies it, because `ComponentRoseNote`'s text draws through
- * the no-`colors` `getFontConfiguration()` overload
- * (`skin/AbstractComponent.java:129-130` -> `Style.java:255-257`, `colors ==
- * null`) — jar-verified against `nuvake-96-gofe203`, whose `text:white`/
- * `text:purple` sub-tokens draw plain `#000` note body text. A bare
- * `line.dashed`/`.dotted`/`.bold` DASH-STYLE token (no colon) is excluded by
- * the same `contains(".")` guard Java uses (`:100-103`) — it sets
- * `Colors#lineStyle`, a separate mechanism this port's `UStroke` has no dash
- * -array plumbing for yet; no fixture in this corpus needs it.
- * @see ~/git/plantuml/.../klimt/color/Colors.java:96-124
- */
-/**
- * One `keyword:value` (or bare-color) token from a note-on-link color spec,
- * mutating `state.back`/`state.line` in place — split out of
- * {@link parseNoteOnLinkColors} to stay under the function NLOC cap; pure
- * extraction of that function's own loop body, no behavior change.
- */
-function applyColorToken(token: string, state: { back?: string; line?: string }): void {
-  const x = token.indexOf(':');
-  if (x === -1) {
-    if (!token.includes('.')) state.back = token;
-    return;
-  }
-  const name = token.slice(0, x);
-  const value = token.slice(x + 1);
-  const dot = name.indexOf('.');
-  const type = dot === -1 ? name : name.slice(0, dot);
-  if (type === 'back') state.back = value;
-  else if (type === 'line') state.line = value;
-  // `text`/`header`/`shadowing` intentionally dropped -- see doc comment.
-}
-
-export function parseNoteOnLinkColors(spec: string | undefined): NoteOnLinkColors {
-  if (spec === undefined) return {};
-  const data = spec.toLowerCase().replaceAll('#', '');
-  const state: { back?: string; line?: string } = {};
-  for (const token of data.split(';')) {
-    if (token !== '') applyColorToken(token, state); // `StringTokenizer` yields no empty token
-  }
-  return {
-    ...(state.back !== undefined ? { back: state.back } : {}),
-    ...(state.line !== undefined ? { line: state.line } : {}),
-  };
-}
 
 /** Parse an optional `left|right|top|bottom` capture, defaulting to BOTTOM
  *  (`CommandFactoryNoteOnLink.java:203`, `abel/CucaNote.java:76-78`) --
@@ -150,7 +82,7 @@ export function resolveLinkNotePosition(raw: string | undefined): NotePosition {
 }
 
 /** `color().getColor(arg, set)`, neutral where the set knows no colour (class notes keep the 2026-11-04 ruling). */
-function noteColorsOf(spec: string | undefined): Colors {
+export function noteColorsOf(spec: string | undefined): Colors {
   if (spec === undefined) return Colors.empty();
   try {
     return Colors.parse(spec, HColorSet.instance(), ColorType.BACK);
@@ -162,48 +94,25 @@ function noteColorsOf(spec: string | undefined): Colors {
 
 /**
  * `note [pos] on link`: `getLastLink()` (the last link with no NOTE end; refused `No link defined` without one), then
- * `link.addNote(CucaNote.build(display, position, colors))`. The record bound to that link takes the text, position
- * and paint the renderer reads (cmc D6); a link with no record (a tip's invisible link) draws nothing, as in the jar.
- *
- * cdd2-T19c: the paint comes from {@link parseNoteOnLinkColors} (`linkNoteBack`/`linkNoteLine`).
+ * `link.addNote(CucaNote.build(display, position, colors))`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnLink.java:194-221
  */
-export function applyNoteOnLink(
-  state: ParseState,
-  position: NotePosition,
-  display: Display,
-  text: string,
-  colorSpec?: string,
-): void {
+export function applyNoteOnLink(state: ParseState, position: NotePosition, display: Display, colorSpec?: string): void {
   const link = state.diagram.getLastLink();
   if (link === undefined) {
     refuseExecution(state, 'No link defined');
     return;
   }
   link.addNote(CucaNote.build(display, fromString(position), noteColorsOf(colorSpec)));
-  const last = state.diagram.relationshipOf(link);
-  if (last === undefined) return;
-  last.linkNote = text.trim();
-  last.linkNotePosition = position;
-  const colors = parseNoteOnLinkColors(colorSpec);
-  if (colors.back !== undefined) last.linkNoteBack = colors.back;
-  if (colors.line !== undefined) last.linkNoteLine = colors.line;
 }
 
-/** `constraint on links [#color] : text` — upstream CommandConstraintOnLinks
- *  (command/note/CommandConstraintOnLinks.java) marks the TWO most-recent
- *  links whose endpoints are not NOTE leaves with a LinkConstraint
- *  (CucaDiagram#constraintOnLinks via getTwoLastLinks, CucaDiagram.java:660,
- *  712). svek then emits a fixed 10x10 label spot on each constrained edge
- *  carrying no note/label text (SvekEdge.java:430; CONSTRAINT_SPOT at :122)
- *  plus the constraint's own TEXT, drawn post-layout
- *  (SvekEdge.java:993-1011's `linkConstraint.drawMe`). Group 1 is the display text
- *  (T5/M9 — previously captured then discarded at the call site). */
+/** `constraint on links [#color] : text` — upstream `CommandConstraintOnLinks`: group 1 is the display text, handed
+ *  to `CucaDiagram#constraintOnLinks` for the two most recent links with no NOTE end
+ *  (`net/atmp/CucaDiagram.java:702-715,754-759`). */
 export const CONSTRAINT_ON_LINKS_RE = /^constraint\s*on\s+links\s*(?:#\w+\s*)?:\s*(.*)$/i;
 
 /**
- * `getTwoLastLinks()` (refused `Cannot put constraint on two last links` without two), then `constraintOnLinks`;
- * the two links' records share the constraint text layout reads (cmc D6).
+ * `getTwoLastLinks()` (refused `Cannot put constraint on two last links` without two), then `constraintOnLinks`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandConstraintOnLinks.java:92-100
  */
 export function applyConstraintOnLinks(state: ParseState, text: string): void {
@@ -213,11 +122,5 @@ export function applyConstraintOnLinks(state: ParseState, text: string): void {
     refuseExecution(state, 'Cannot put constraint on two last links');
     return;
   }
-  const [link1, link2] = links;
-  d.constraintOnLinks(link1, link2, BlocLines.getWithNewlines(text).toDisplay());
-  const constraint = { text: text.trim() };
-  for (const link of links) {
-    const record = d.relationshipOf(link);
-    if (record !== undefined) record.linkConstraint = constraint;
-  }
+  d.constraintOnLinks(links[0], links[1], BlocLines.getWithNewlines(text).toDisplay());
 }

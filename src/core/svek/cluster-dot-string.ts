@@ -298,14 +298,14 @@ function printEntryExit(
 
 /**
  * Under kermor, the special points the lines name with no declaration: graphviz's implicit default nodes, in line
- * order (`ClusterDotStringKermor#printInternal` never declares one, its `empty()` is called nowhere).
+ * order. A `:port` after the name is the edge's, never part of the node's (`ClusterDotStringKermor#printInternal` never declares one, its `empty()` is called nowhere).
  * @see ClusterDotStringKermor.java:69-165, 190-196
  */
 function implicitSpecialPoints(lines: readonly SvekEdgeLine[]): DotInputNode[] {
   const ids = new Set(
     lines.flatMap((line) => [
-      ...(line.ltail === undefined ? [] : [line.startUid]),
-      ...(line.lhead === undefined ? [] : [line.endUid]),
+      ...(line.ltail === undefined ? [] : [line.dotStart.id]),
+      ...(line.lhead === undefined ? [] : [line.dotEnd.id]),
     ]),
   );
   return [...ids].map((id) => ({ id, width: 0, height: 0, implicit: true as const }));

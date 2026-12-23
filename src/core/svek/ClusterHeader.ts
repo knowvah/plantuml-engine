@@ -2,9 +2,7 @@
  * `ClusterHeader` — the title block of a group and the `(int)` size of the title table the DOT reserves for it
  * (`ClusterDotString` writes `getTitleAndAttributeWidth()` by `getTitleAndAttributeHeight() - 5`).
  *
- * Port notes (laep T2b): the legend (`DecorateEntityImage`) and the visibility modifier
- * are branches no legacy activity group reaches (a partition has none of them), and throw
- * `unported:` rather than answer a guess. The group's diagram type is read from the skin param by upstream; here the
+ * Port notes: the group's diagram type is read from the skin param by upstream; here the
  * caller passes the style name, and the STATE stereotype suppression reads the group's diagram type.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:56-215
@@ -14,13 +12,18 @@ import { GroupType } from '../abel/GroupType.js';
 import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { PortionShower } from '../cucadiagram/PortionShower.js';
 import { makeAtomImageResolverFor } from '../creole-atoms-image-resolver.js';
+import { ColorMapper, toSvgPaint } from '../klimt/color/ColorMapper.js';
 import { Display } from '../klimt/creole/Display.js';
 import type { FontConfiguration } from '../klimt/shape/UText.js';
 import { bridgeFontConfiguration } from '../klimt/font/FontConfigurationBridge.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
+import { VerticalAlignment } from '../klimt/geom/VerticalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
+import type { Paint } from '../paint.js';
+import type { ColorParam } from '../skin/ColorParam.js';
+import type { VisibilityModifier } from '../skin/VisibilityModifier.js';
 import { spriteDimsLookupFor } from '../sprite-commands.js';
 import type { SName } from '../style/SName.js';
 import { usymbolSNames } from '../style/usymbol-snames.js';
@@ -30,10 +33,13 @@ import type { StyleQuery } from '../style/StyleQuery.js';
 import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
 import { buildStereo, resolveStereotypeSprite } from './image/EntityImageDescriptionDelegates.js';
 import { Cluster } from './Cluster.js';
+import { DecorateEntityImage } from './DecorateEntityImage.js';
+import { create as createLegend } from './EntityImageLegend.js';
+import { roseHtmlColor } from './rose-html-color.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
 
 /** What a group's header reads off `g.getSkinParam()`. */
-export type ClusterHeaderSkinParam = LeafImageSkinParam & Pick<SvekSkinParam, 'getSprites'>;
+export type ClusterHeaderSkinParam = LeafImageSkinParam & Pick<SvekSkinParam, 'getSprites' | 'classAttributeIconSize'>;
 
 /** @see ClusterHeader.java:58-59 */
 export interface ClusterHeaderResult {
@@ -107,18 +113,31 @@ function titleFontOf(styleName: SName, g: Entity, skinParam: LeafImageSkinParam)
 
 /** `getTitleBlock`: `label.create9(fontConfiguration, alignment, g.getSkinParam(), style.wrapWidth())` -- upstream
  *  927f7531ddf wraps the title at the title style's `MaximumWidth`. @see ClusterHeader.java:116-143 */
-function getTitleBlock(styleName: SName, g: Entity, skinParam: LeafImageSkinParam): TextBlock {
+function getTitleBlock(styleName: SName, g: Entity, skinParam: ClusterHeaderSkinParam): TextBlock {
   const label = g.getDisplay();
   const style = getStyle(styleName, g, skinParam);
   const fontConfiguration = titleFontOf(styleName, g, skinParam);
   const alignment = style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT;
-  if (g.getVisibilityModifier() !== undefined) throw new Error('unported: ClusterHeader visibility modifier');
-
-  return label.create9(
+  const result = label.create9(
     { fontConfiguration, spriteContainer: skinParam, atomOps: skinParam.atomOps },
     alignment,
     style.wrapWidth(),
   );
+  const modifier = g.getVisibilityModifier();
+  if (modifier === undefined) return result;
+
+  return TextBlockUtils.mergeLR(visibilityBlock(modifier, skinParam), result, VerticalAlignment.CENTER);
+}
+
+/** The icon left of the title, 4 above it. @see ClusterHeader.java:133-138 */
+function visibilityBlock(modifier: VisibilityModifier, skinParam: ClusterHeaderSkinParam): TextBlock {
+  const paint = (param: ColorParam): Paint =>
+    toSvgPaint(roseHtmlColor(skinParam, undefined, param), ColorMapper.IDENTITY);
+  const background = modifier.getBackground();
+  // `CommandPackage` reads the character as a method's, whose modifiers all have a background (VisibilityModifier.java:63-67).
+  const back = background === null ? null : paint(background);
+  const uBlock = modifier.getUBlock(skinParam.classAttributeIconSize(), paint(modifier.getForeground()), back, false);
+  return TextBlockUtils.withMargin(uBlock, 0, 0, 4, 0);
 }
 
 /** The labels `getStereoBlockWithoutLegend` draws, none when the block is empty. @see ClusterHeader.java:183-208 */
@@ -162,16 +181,34 @@ function getSpriteBlock(
   return buildStereo([], fontConfiguration, makeAtomImageResolverFor(sprites)(fontConfiguration), sprite);
 }
 
-/** `getStereoBlockWithoutLegend`. @see ClusterHeader.java:182-220 */
+/** The stereotype with the group's legend above or below it. @see ClusterHeader.java:171-180 */
 function getStereoBlock(
   styleName: SName,
   g: Entity,
   skinParam: ClusterHeaderSkinParam,
   portionShower: PortionShower,
 ): TextBlock {
+  const stereo = getStereoBlockWithoutLegend(styleName, g, skinParam, portionShower);
   const legend = g.getLegend();
-  if (legend !== undefined && !legend.isNull()) throw new Error('unported: ClusterHeader legend');
+  if (legend === undefined || legend.isNull()) return stereo;
 
+  const legendBlock = createLegend(legend.getDisplay(), styleName, skinParam);
+  return DecorateEntityImage.add(
+    null,
+    legendBlock,
+    stereo,
+    legend.getHorizontalAlignment(),
+    legend.getVerticalAlignment(),
+  );
+}
+
+/** @see ClusterHeader.java:182-220 */
+function getStereoBlockWithoutLegend(
+  styleName: SName,
+  g: Entity,
+  skinParam: ClusterHeaderSkinParam,
+  portionShower: PortionShower,
+): TextBlock {
   const sprite = getSpriteBlock(g, skinParam, titleFontOf(styleName, g, skinParam));
   if (sprite !== undefined) return sprite;
 

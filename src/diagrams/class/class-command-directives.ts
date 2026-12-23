@@ -4,16 +4,48 @@
  * lines, rankdir, skinparam/allowmixing no-ops, `scale` (cdd-T29: captured
  * into `ClassDiagramAST.scale`, no longer a no-op -- see D4,
  * `plans/class-divergence-drive/decisions.md`), `set separator`,
- * `!pragma useIntermediatePackages`, `newpage`, `hide`/`show`, and
+ * `!pragma`, `newpage`, `hide`/`show`, and
  * `remove`/`restore`. Split out of class-commands.ts to stay under the
  * line cap; order preserved (spread first in COMMANDS).
  */
 import { runRemoveRestoreCommand } from './class-hide-commands.js';
+import { CommandControl } from '../../core/command/CommandControl.js';
+import { CommandPragma } from '../../core/command/CommandPragma.js';
+import { CommandRankDir } from '../../core/command/CommandRankDir.js';
+import { ParserPass } from '../../core/command/ParserPass.js';
+import { StringLocated } from '../../core/tim/StringLocated.js';
+import { Rankdir } from '../../core/klimt/geom/Rankdir.js';
 import { RE_ASSUME_TRANSPARENT } from '../../core/assume-transparent.js';
+import type { ClassDiagram } from './ClassDiagram.js';
 import type { Command } from './class-command-types.js';
+import { commandLocation, refuseExecution, refuseSyntax, type ParseState } from './class-parse-state.js';
 import { executeHideShow } from './class-hideshow-dispatch.js';
 import { startNewPage } from './parser.js';
 import { matchScaleCommand } from '../../core/scale-command.js';
+
+const PRAGMA = new CommandPragma<ClassDiagram>();
+
+/**
+ * Runs core's `CommandPragma` on the line: it defines the pragma on the core diagram, whose readers (`checkFinalError`,
+ * the svek driver) ask it, and picks the engine of the whole document (`CucaDiagram.java:478-481`), which the
+ * projection reads into `ClassDiagramAST.layoutEngine`.
+ */
+function executePragma(state: ParseState, line: string): void {
+  const located = new StringLocated(line, commandLocation(state));
+  const result = PRAGMA.execute(state.diagram, located, ParserPass.ONE);
+  if (!result.isOk()) refuseExecution(state, result.getError());
+}
+
+const RANK_DIR = new CommandRankDir();
+
+/** Runs core's `CommandRankDir` on the line, and gives its answer to `ast.rankdir`, which class's own layout reads. */
+function executeRankDir(state: ParseState, line: string): void {
+  const located = new StringLocated(line, commandLocation(state));
+  if (RANK_DIR.isValid(located) !== CommandControl.OK) return refuseSyntax(state);
+  RANK_DIR.execute(state.diagram, located, ParserPass.ONE);
+  if (state.diagram.getSkinParam().getRankdir() === Rankdir.LEFT_TO_RIGHT) state.ast.rankdir = 'LR';
+  else delete state.ast.rankdir;
+}
 
 /**
  * Order matters: patterns are tested top-to-bottom; first match wins.
@@ -27,20 +59,11 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     },
   },
 
-  // 1b. `left to right direction` → rankdir LR (upstream CommandRankDir).
-  //     `top to bottom direction` is a no-op (TB is the default). Both must
-  //     precede the skinparam/title ignore so they are consumed here.
+  // 1b. `left to right direction` / `top to bottom direction` (core `CommandRankDir`): each sets the skin param's
+  //     rankdir, so the last one wins. Precedes the skinparam/title ignore so it is consumed here.
   {
-    pattern: /^left\s+to\s+right\s+direction\b/i,
-    execute(state) {
-      state.ast.rankdir = 'LR';
-    },
-  },
-  {
-    pattern: /^top\s+to\s+bottom\s+direction\b/i,
-    execute() {
-      /* no-op — TB default */
-    },
+    pattern: /^(?:left\s+to\s+right|top\s+to\s+bottom)\s+direction\b/i,
+    execute: (state, match) => executeRankDir(state, match.input),
   },
 
   // 2. Ignore: skinparam lines (`skinparam dpi` is T30's scope, not this
@@ -113,78 +136,13 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     },
   },
 
-  // 2c. `!pragma useIntermediatePackages false` — read at end of parse by
-  //     `packSomePackage` (core, via `ClassDiagram#checkFinalError`, ClassDiagram.java:84-85).
-  {
-    pattern: /^!pragma\s+useintermediatepackages\s+(true|false)\s*$/i,
-    execute(state, match) {
-      // CommandPragma: `system.getPragma().define(name, value)`, read by `ClassDiagram#checkFinalError`.
-      state.diagram.getPragma().define('useintermediatepackages', match[1]!);
-    },
-  },
-
-  // 2c-ter-pre. `!pragma layout smetana` (T3c, D8 `smetana-pragma-ignored`)
-  //     -- `CommandPragma#executeArg` (case-insensitive on both NAME and
-  //     VALUE) calls `system.setUseSmetana(true)` for this ONE name/value
-  //     pair, which `CucaDiagram#getCucaDiagramFileMaker` later reads
-  //     (`net/atmp/CucaDiagram.java:480-481`) to swap the WHOLE document
-  //     onto `CucaDiagramFileMakerSmetana`/`SmetanaEdge`. Set on the diagram
-  //     (cmc T10; the projection reads `isUseElk`/`isUseSmetana` into
-  //     `ClassDiagramAST.layoutEngine`) BEFORE the
-  //     general `!pragma` no-op below so a real value survives -- same
-  //     precedent as `useIntermediatePackages` above. `!pragma layout elk`/
-  //     `vizjs`/anything else still falls through to the general no-op
-  //     (T14's "recognised, no modeled effect" posture); `elk` has its own
-  //     rule below (cdd8 T1b).
-  //     @see ~/git/plantuml/.../command/CommandPragma.java:104-117
-  {
-    pattern: /^!pragma\s+layout\s+smetana\s*$/i,
-    execute(state) {
-      state.diagram.setUseSmetana(true);
-    },
-  },
-
-  // 2c-ter-elk. `!pragma layout elk` (cdd8 T1b) -- `CommandPragma#executeArg`
-  //     calls `system.setUseElk(true)` (CommandPragma.java:128-129, same
-  //     case-insensitive NAME/VALUE match), which `CucaDiagram#
-  //     getCucaDiagramFileMaker` reads first (CucaDiagram.java:478-479) to
-  //     swap in `CucaDiagramFileMakerElk`. Set on the diagram (cmc T10).
-  {
-    pattern: /^!pragma\s+layout\s+elk\s*$/i,
-    execute(state) {
-      state.diagram.setUseElk(true);
-    },
-  },
-
-  // 2c-bis. `!pragma NAME [VALUE]` general form (CommandPragma) — registered
-  //     on EVERY factory via CommonCommands.addCommonCommands2 ->
-  //     addCommonCommands1 (ClassDiagramFactory.java:169). T14
-  //     (dispatch-by-parse-attempt): corpus fixtures using `!pragma
-  //     svek_trace on` / `!pragma layout elk` / `!pragma
-  //     defaultLabeldistance 2.1` / `!pragma useNewPackage` / `!pragma teoz
-  //     true` / `!pragma backToLegacyPackage` newly refused once
-  //     unrecognised lines stopped being silently dropped -- upstream
-  //     accepts every one of these (a real, universally-registered Command),
-  //     so this port must too. Tried AFTER the specific
-  //     `useIntermediatePackages` rule above so a `true`/`false` value still
-  //     gets that rule's real effect; every other name (and any
-  //     `useIntermediatePackages` value that ISN'T literally true/false)
-  //     falls through to here. No-op body: `executeArg`'s only non-storage
-  //     side effects (svgsize, `layout smetana/elk/vizjs` engine selection)
-  //     have no representation in `ClassDiagramAST` -- same as
-  //     core `CommandPragma` (T8, dobexo-69-zeki749).
-  //     `graphviz_dot` is excluded: upstream's `executeArg` returns an
-  //     EXECUTION_ERROR for it (CommandPragma.java:118-120), so any fixture
-  //     using it is a jar error page too and never reaches this port's
-  //     refusal-coverage bucket (jarRendered: false, excluded by
-  //     construction).
-  //     @see ~/git/plantuml/.../command/CommandPragma.java:60-69,101-134
+  // 2c. `!pragma NAME [VALUE]` (CommandPragma), registered on EVERY factory via CommonCommands.addCommonCommands2 ->
+  //     addCommonCommands1 (ClassDiagramFactory.java:169): {@link executePragma}.
+  //     @see ~/git/plantuml/.../command/CommandPragma.java:60-69,101-140
   //     @see ~/git/plantuml/.../command/CommonCommands.java:63
   {
-    pattern: /^!pragma\s+[A-Za-z_][A-Za-z_0-9]*(?:\s+.*)?$/,
-    execute() {
-      /* ignored -- see rule 2c-bis's doc comment */
-    },
+    pattern: /^!pragma\s+([A-Za-z_][A-Za-z_0-9]*)(?:\s+(.*))?$/i,
+    execute: (state, match) => executePragma(state, match.input),
   },
 
   // 2c-ter. `rotate` (CommandRotate) / `!assume transparent (dark|light)`
@@ -259,7 +217,7 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   },
 
   // 3b. remove/restore (`CommandRemoveRestore`, cmc T8): `CucaDiagram#removeOrRestore` on the diagram; the export
-  //     skips what `isRemoved()` answers (`class-visibility.ts#exportVisibility`).
+  //     skips what `isRemoved()` answers (`Entity#isRemoved`).
   //     @see ~/git/plantuml/.../classdiagram/command/CommandRemoveRestore.java:55-90
   {
     pattern: /^(remove|restore)\s+(\S.*)$/i,

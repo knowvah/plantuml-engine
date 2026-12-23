@@ -120,13 +120,12 @@ function resliceStateRegions(
  * port's layout frame + `DotLayoutResult.originShift`). The chrome then
  * frames the `LimitFinder` ink of that body (`BigFrame.java:77-91`) and moves
  * it by `computeDelta` (`:332-337`), both from {@link StateGeometry
- * .frameInk}. Class mirrors this in `class/layout-ink-extent.ts
- * #mainframePlacement`.
+ * .frameInk}.
  */
 function applyMainframePlacement(geo: StateGeometry, margin?: DocumentMargin): StateGeometry {
   const m = geo.originShift ?? { x: 0, y: 0 };
   // `frameInk` is the frame's own coordinates; the exporter's `(left, top)`
-  // translate (`TextBlockExporter.java:173`) sits outside the chrome.
+  // translate (`TextBlockExporter.java:284`) sits outside the chrome.
   const ink = computeStateInkBox(
     geo.states.map((n) => shiftStateNode(n, m.x, m.y)),
     inkLinesOf(geo, m.x, m.y),
@@ -154,7 +153,7 @@ function applyMainframePlacement(geo: StateGeometry, margin?: DocumentMargin): S
  * style's `Margin` when it has one (`margin`, `Theme.diagramMargin`), else
  * `CucaDiagram#getDefaultMargins()` (`CucaDiagram.java:741-745`), which is
  * `undefined` here. The exporter translates the whole drawing by `(left, top)`
- * (`TextBlockExporter.java:173`), so every position moves too.
+ * (`TextBlockExporter.java:284`), so every position moves too.
  */
 function applyStateDocumentMargin(geo: StateGeometry, framed: boolean, margin?: DocumentMargin): StateGeometry {
   if (framed) return applyMainframePlacement(geo, margin);

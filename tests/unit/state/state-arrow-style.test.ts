@@ -93,11 +93,10 @@ describe('transitionLabelFont', () => {
     expect(font.color).toBe('#000000');
   });
 
-  it("takes the leaf's own arrow tag over the arrow colour, with no entity", () => {
+  it('takes the arrow bucket colour for a leaf with no entity', () => {
     const theme = deepMergeTheme(defaultTheme, {
-      colors: { graph: { stateArrowTagCascade: { tag: { fontColor: '#00FF00' } } } },
+      colors: { elements: { arrow: { font: '#00FF00' } } },
     });
-    expect(transitionLabelFont({ stereotype: 'tag' }, theme).color).toBe('#00FF00');
-    expect(transitionLabelFont({ stereotype: 'other' }, theme).color).toBe('#000000');
+    expect(transitionLabelFont({}, theme).color).toBe('#00FF00');
   });
 });

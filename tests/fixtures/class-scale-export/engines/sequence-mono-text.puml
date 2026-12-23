@@ -1,0 +1,4 @@
+@startuml
+skinparam monochrome true
+Bob -> Alice : fill="#FF0000" stroke:#FF0000
+@enduml

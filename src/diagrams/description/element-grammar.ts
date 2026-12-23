@@ -200,7 +200,7 @@ export function removeMatching(what: string, nodesById: Map<string, DescriptiveN
  * form does). Exact match only, same scope line as `removeMatching`'s
  * stereotype branch (no `*` wildcard inside the pattern, no composite
  * multi-label match). A lazy per-link marker (`DescriptiveLink.removed`),
- * filtered out only at DOT-edge build time (`layout.ts#buildDotEdges`) — an
+ * filtered out only at DOT-edge build time (`Link#isRemoved`) — an
  * untagged sibling link between the same two endpoints is unaffected.
  */
 export function removeMatchingLinks(what: string, links: readonly DescriptiveLink[], removed = true): void {

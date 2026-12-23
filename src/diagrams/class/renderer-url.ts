@@ -3,7 +3,7 @@
  * `<a>`-wrap render decision. Split out of `renderer.ts` (already over the
  * project's 500-line file cap — CLAUDE.md's own engineering-constraints
  * note: "new code goes in its own modules") — mirrors the existing
- * `renderer-arrowhead.ts`/`renderer-group.ts`/`renderer-note.ts` split
+ * `renderer-group.ts`/`renderer-note.ts` split
  * precedent for a renderer sub-concern.
  *
  * A classifier's own `[[url]]` wraps its content in `<a>` runs

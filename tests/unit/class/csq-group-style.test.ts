@@ -8,7 +8,7 @@ import { skinParamFont } from '../../../src/core/skin/SkinParamFont.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { clusterLooks, namespaceLooks, scaleGroupLooks } from '../../../src/diagrams/class/class-group-looks.js';
+import { clusterLooks, namespaceLooks } from '../../../src/diagrams/class/class-group-looks.js';
 import { annotateGroupStyles } from '../../../src/diagrams/class/class-group-style.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
 import {
@@ -92,16 +92,6 @@ describe('the resolved looks of a group', () => {
   it('strictuml squares a cluster (Cluster.java:371-372)', () => {
     expect(clusterLooks({ tags: [] }, { ...defaultTheme, strictUml: true }, undefined).roundCorner).toBe(0);
     expect(clusterLooks({ tags: [] }, defaultTheme, undefined).roundCorner).toBe(5);
-  });
-
-  it('scaling multiplies each length once and no colour', () => {
-    const looks = clusterLooks({ tags: [], color: '#AABBCC' }, defaultTheme, undefined);
-    const scaled = scaleGroupLooks(looks, 2);
-    expect(scaled.stroke.getThickness()).toBe(3);
-    expect(scaled.roundCorner).toBe(10);
-    expect(scaled.title.font.size).toBe(28);
-    expect(scaled.back).toBe('#AABBCC');
-    expect(scaleGroupLooks(looks, 1)).toBe(looks);
   });
 });
 

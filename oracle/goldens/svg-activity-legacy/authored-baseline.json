@@ -1092,11 +1092,11 @@
       "type": "activity",
       "slug": "pragma-smetana",
       "status": "baseline",
-      "weightedScore": 62,
-      "diffCount": 16,
-      "reason": "library-forced: dot-engine instead of Smetana (CLAUDE.md ruling 2026-08-09, DIVERGENCES.md \"!pragma layout smetana\")",
-      "measuredAt": "2026-11-24",
-      "measuredAgainstCommit": "b0c671c45"
+      "weightedScore": 48,
+      "diffCount": 48,
+      "reason": "library-forced: dot-engine instead of Smetana (CLAUDE.md ruling 2026-08-09, DIVERGENCES.md \"!pragma layout smetana\"). Its links draw through core SmetanaEdge since class-svek-driver, so every shape pairs with the jar's and each coordinate counts: 48 diffs of weight 1, where 16 diffs weighed 62",
+      "measuredAt": "2026-12-22",
+      "measuredAgainstCommit": "c4f9be4a6"
     },
     {
       "type": "activity",

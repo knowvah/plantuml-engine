@@ -1,0 +1,6 @@
+@startuml
+scale 1.5
+class A
+class B
+A "1" -[#red,dashed]-> "*" B : the label
+@enduml

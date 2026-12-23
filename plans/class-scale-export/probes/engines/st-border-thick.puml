@@ -1,0 +1,4 @@
+@startuml
+skinparam diagramBorderThickness 3
+[*] --> A
+@enduml

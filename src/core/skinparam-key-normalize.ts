@@ -10,7 +10,7 @@
  * "sequenceArrowColor", and "arrowColor" all normalise to "arrowcolor".
  */
 
-import { parseSimpleColor, parseConditionalColor } from './klimt/color/HColorSet.js';
+import { parseSimpleColor, parseConditionalColor, withParsableHalves } from './klimt/color/HColorSet.js';
 import { noGradient, parseColor } from './paint.js';
 
 /** `HColors.WHITE`: what `HColorSet#getColorOrWhite` (java:58-63) returns
@@ -59,10 +59,12 @@ export function isColorSpec(value: string): boolean {
  * A gradient (`HColorSet.java:109-116`) collapses to its FIRST colour, whatever its separator: this is the flat field's
  * one value, and `HColor#toSvg` on an `HColorGradient` prints `color1` (`HColor.java:74-79`, `HColorGradient.java:103-105`;
  * `HColors#noGradient`, `HColors.java:139-146`). A reader that can draw the gradient reads the {@link Paint} instead.
+ *
+ * A `?light:dark` conditional stays a token, with no text in it but colours (`HColorSet.ts#withParsableHalves`).
  */
 export function resolveColor(value: string): string {
   if (!isColorSpec(value)) return UNPARSEABLE_COLOR;
-  return noGradient(parseColor(value));
+  return noGradient(parseColor(withParsableHalves(value)));
 }
 
 /**

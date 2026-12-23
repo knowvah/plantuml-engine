@@ -11,8 +11,9 @@ import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { DOCUMENT_START } from '../../core/preprocessor-first-page.js';
 import { pageStyleDispatch } from '../../core/style/parse-style.js';
 import type { StyleDispatch } from '../../core/style/style-dispatch.js';
+import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import type { ClassDiagramAST } from './ast.js';
-import { classAstFromDiagram, stampPhantomGroups } from './class-ast-from-diagram.js';
+import { classAstFromDiagram, sweepPhantomGroups } from './class-ast-from-diagram.js';
 import { applyStereotypeHideShow } from './class-stereotype.js';
 import { copyFinalErrorToRecords } from './class-final-error.js';
 import type { ParseState } from './class-parse-state.js';
@@ -24,24 +25,32 @@ export interface ClassPage {
   readonly styleDispatch: StyleDispatch;
 }
 
+/** Opens the page that starts at `start`, whose skin param reads `sprites`: the registry its `sprite` lines fill. */
+export type ClassPageFactory = (start?: number, sprites?: SpriteRegistry) => ClassPage;
+
 /**
  * The page factory for one block. Each page's `ClassSkinParam` reads its own page's style dispatch, so
  * `classAttributeIconSize` and `style strictuml` reach the core readers (`class-link-entities.ts`'s `LinkArg.build`,
  * `class-lollipop.ts`) as `SkinParam` answers them upstream, and `getCurrentStyleBuilder()` answers the builder the
- * parse has muted so far. `start` is where the page opens: the document's start, or its `newpage` line
+ * parse has muted so far, and `getSprite` the sprites the page's `sprite` lines define. `start` is where the page opens: the document's start, or its `newpage` line
  * (`CommandNewpage.java:80-88`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:583-585,1007-1009
  */
-export function pageDiagramFactory(block: UmlSource): (start?: number) => ClassPage {
-  return (start = DOCUMENT_START) => {
+export function pageDiagramFactory(block: UmlSource): ClassPageFactory {
+  return (start = DOCUMENT_START, sprites = createSpriteRegistry()) => {
     const styleDispatch = pageStyleDispatch(block, start);
-    return { diagram: createClassDiagram(block, new PreprocessingArtifact(), undefined, styleDispatch), styleDispatch };
+    const diagram = createClassDiagram(block, new PreprocessingArtifact(), undefined, styleDispatch, sprites);
+    return { diagram, styleDispatch };
   };
 }
 
-/** Starts `ast` as the page's parse-time AST over `diagram`'s record lists (`ClassDiagram#shareRecordsWith`). */
-export function beginPage(diagram: ClassDiagram, ast: ClassDiagramAST): ClassDiagramAST {
+/** A page's empty AST before its diagram exists: the diagram is built over the AST's sprites. */
+export type UnboundAST = Omit<ClassDiagramAST, 'diagram'>;
+
+/** Binds `unbound` to `diagram` as the page's parse-time AST over `diagram`'s record lists (`ClassDiagram#shareRecordsWith`). */
+export function beginPage(diagram: ClassDiagram, unbound: UnboundAST): ClassDiagramAST {
+  const ast = { ...unbound, diagram };
   diagram.shareRecordsWith(ast);
   return ast;
 }
@@ -52,7 +61,7 @@ export function finishPage(state: ParseState): ClassDiagramAST {
   diagram.checkFinalError();
   const ast = classAstFromDiagram(diagram, state.ast);
   copyFinalErrorToRecords(diagram);
-  stampPhantomGroups(diagram, ast);
+  sweepPhantomGroups(diagram);
   applyStereotypeHideShow(ast);
   return ast;
 }

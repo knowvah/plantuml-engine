@@ -22,7 +22,7 @@ import type { EdgeTexts } from './svek-edge-texts.js';
 import { labelPlainText } from './svek-edge-texts.js';
 
 /** `CONSTRAINT_SPOT`: the label table of a link with a `LinkConstraint` and no label. @see SvekEdge.java:122 */
-const CONSTRAINT_SPOT = { width: 10, height: 10 } as const;
+export const CONSTRAINT_SPOT = { width: 10, height: 10 } as const;
 
 type Attributes = NonNullable<DotInputEdge['attributes']>;
 

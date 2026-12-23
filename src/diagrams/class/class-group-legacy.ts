@@ -11,11 +11,8 @@ import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
 import type { LineStyleDash } from '../../core/style-line-style.js';
 import type { Theme } from '../../core/theme.js';
-import { resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
-import type { Namespace } from './ast.js';
 import type { GroupLooks, GroupSubject } from './class-group-looks.js';
 import type { GroupTitle } from './class-group-title.js';
-import { styledNumber } from './class-image-style.js';
 import { BLACK } from './class-paint.js';
 import {
   byStereo,
@@ -47,7 +44,7 @@ export const PACKAGE_STROKE_WIDTH = 1.5;
 const EMPTY_PACKAGE_STROKE_WIDTH = 0.5;
 /** `FontParam.PACKAGE_STEREOTYPE` (`klimt/font/FontParam.java:70`): 14pt italic. */
 const PACKAGE_STEREOTYPE_FONT_SIZE = 14;
-/** The class engine read no cluster's floor off the theme but a port frontier's ({@link frontierFloor}). */
+/** A legacy group reads no minimum width off the theme. */
 const LEGACY_MINIMUM_WIDTH = 0;
 const BOLD: ReadonlySet<FontStyle> = new Set([FontStyle.BOLD]);
 const ITALIC: ReadonlySet<FontStyle> = new Set([FontStyle.ITALIC]);
@@ -187,10 +184,4 @@ export function legacyEmptyPackageLooks(tags: readonly string[], theme: Theme): 
       styles: ITALIC,
     },
   };
-}
-
-/** A port frontier's title floor: the cluster style's `MinimumWidth` (`Cluster.java:273-276`). */
-export function frontierFloor(ns: Namespace, theme: Theme): number {
-  const legacy = resolveElementMinimumWidth(theme, ns.usymbol ?? PACKAGE_SYMBOL) ?? 0;
-  return Math.ceil(styledNumber(ns.groupStyles?.cluster, 'MinimumWidth', legacy));
 }

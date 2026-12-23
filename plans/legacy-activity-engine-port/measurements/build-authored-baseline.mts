@@ -19,7 +19,9 @@ const ERROR_REASON = 'jar error page and we error: conformant by the 2026-10-10 
  * `pragma-elk*` and `elk-*` rows to 0 (#158). */
 const OPEN_ROWS: Readonly<Record<string, string>> = {
   'pragma-smetana':
-    'library-forced: dot-engine instead of Smetana (CLAUDE.md ruling 2026-08-09, DIVERGENCES.md "!pragma layout smetana")',
+    'library-forced: dot-engine instead of Smetana (CLAUDE.md ruling 2026-08-09, DIVERGENCES.md "!pragma layout ' +
+    'smetana"). Its links draw through core SmetanaEdge since class-svek-driver, so every shape pairs with the ' +
+    "jar's and each coordinate counts: 48 diffs of weight 1, where 16 diffs weighed 62",
 };
 
 const [commit, ...flags] = process.argv.slice(2);

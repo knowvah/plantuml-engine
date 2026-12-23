@@ -37,7 +37,7 @@ import { urlCapable } from '../../annotations/blocks-creole-atoms.js';
 import { manageGuillemet, type GuillemetPair } from '../../text/Guillemet.js';
 import { drawLatexAtom, latexAtomDimension } from '../../math/latex-atom.js';
 import { emojiBoxDim } from '../../klimt/creole/atom/AtomEmoji.js';
-import { drawEmojiAtom } from './EntityImageDescriptionEmoji.js';
+import { drawEmojiAtom, UNTINTED_GLYPH_COLOR } from './EntityImageDescriptionEmoji.js';
 import { spriteHrefOver } from '../../klimt/sprite/sprite-tint.js';
 import {
   type LineMetrics,
@@ -177,7 +177,7 @@ function drawAtoms(
     // resolver carries the emoji store (eea D1), else A2s R2i's platform-glyph run. x-advance stays the DECLARED
     // 36*factor box (`AtomEmoji.java:57-60`, ADR-2), never the glyph's own measure.
     if (atom.kind === 'emoji') {
-      drawEmojiAtom(ug.apply(new UTranslate(x, top)), atom, resolveAtomImage?.emojiArtwork);
+      drawEmojiAtom(ug.apply(new UTranslate(x, top)), atom, resolveAtomImage?.emojiArtwork, UNTINTED_GLYPH_COLOR);
       x += emojiBoxDim(atom.factor).width;
       continue;
     }

@@ -171,7 +171,7 @@ function svgGraphic(geo: FilesGeometry, pass: DrawPass): UGraphicSvg {
 function drawFragment(geo: FilesGeometry, pass: DrawPass): RenderFragment {
   const backcolor = toSvgPaint(backColorOf(geo.diagram, geo.theme), ColorMapper.IDENTITY);
   const ug = svgGraphic(geo, pass);
-  // TextBlockExporter.java:173-176: translate by the margin, THEN wrap when handwritten (an extension here).
+  // TextBlockExporter.java:284-286: translate by the margin, THEN wrap when handwritten (an extension here).
   const translated = ug.apply(pass.translate);
   pass.textBlock.drawU(geo.handwritten ? new UGraphicHandwritten(translated) : translated);
   const svg = ug.getSvgString();

@@ -1,7 +1,7 @@
 /**
  * Unit tests for `class-body-enhanced-ports.ts` -- CDD B7FU-R2 item (a)
  * (coordinator, journal row 161): the enhanced-body half of the
- * `::member` port-election seam. `enhancedBodyPortRows` reproduces
+ * `::member` port-election seam. `enhancedBodyPorts` reproduces
  * `MethodsOrFieldsArea#getPorts`'s election (java:194-211) over ALREADY-
  * absolute `{text, top, height}` triples; `buildPortMembers`/
  * `translatePortMembers` reproduce the accumulate-then-shift shape
@@ -18,9 +18,10 @@ import { describe, it, expect } from 'vitest';
 import {
   buildPortMembers,
   translatePortMembers,
-  enhancedBodyPortRows,
+  enhancedBodyPorts,
   type EnhancedPortMemberInput,
 } from '../../../src/diagrams/class/class-body-enhanced-ports.js';
+import { portRowsOf } from '../../helpers/port-rows.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
 import type { Member } from '../../../src/diagrams/class/ast.js';
 import type { MemberRowBuild } from '../../../src/diagrams/class/class-member-creole.js';
@@ -89,7 +90,7 @@ describe('translatePortMembers', () => {
   });
 });
 
-describe('enhancedBodyPortRows', () => {
+describe('enhancedBodyPorts', () => {
   // juxora-90-fisu720's own shape: `FlatBar { **Bar (Model)** / prop /
   // prop2 / prop3 / prop3.1 / prop4 :( / -- }`, edge `FlatWorks::prop3 -r->
   // FlatBar::prop` -- ONE declared port short name, "prop", which must
@@ -106,20 +107,20 @@ describe('enhancedBodyPortRows', () => {
   ];
 
   it('elects the whole-word "prop" row (top 46/height 14), not "prop3"/"prop3.1" (bare contains, lower score)', () => {
-    const result = enhancedBodyPortRows(juxoraFlatBarRows, ['prop']);
+    const result = portRowsOf(enhancedBodyPorts(juxoraFlatBarRows, ['prop']));
     expect(result).toEqual([{ id: Ports.encodePortNameToId('prop'), position: 46, height: 14 }]);
   });
 
   it('returns [] when portShortNames is empty (ADR-4: shape flip is on declared-name count, not election)', () => {
-    expect(enhancedBodyPortRows(juxoraFlatBarRows, [])).toEqual([]);
+    expect(portRowsOf(enhancedBodyPorts(juxoraFlatBarRows, []))).toEqual([]);
   });
 
   it('returns [] when no row matches any declared short name', () => {
-    expect(enhancedBodyPortRows(juxoraFlatBarRows, ['nonexistent'])).toEqual([]);
+    expect(portRowsOf(enhancedBodyPorts(juxoraFlatBarRows, ['nonexistent']))).toEqual([]);
   });
 
   it('elects multiple declared names independently, sorted ascending by position (Ports#getAllPortGeometry)', () => {
-    const result = enhancedBodyPortRows(juxoraFlatBarRows, ['prop2', 'prop']);
+    const result = portRowsOf(enhancedBodyPorts(juxoraFlatBarRows, ['prop2', 'prop']));
     expect(result).toEqual([
       { id: Ports.encodePortNameToId('prop'), position: 46, height: 14 },
       { id: Ports.encodePortNameToId('prop2'), position: 60, height: 14 },

@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { linkView } from '../../helpers/class-link-view.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
 
 const NO_LINK_DEFINED = 'No link defined';
@@ -30,6 +31,6 @@ describe('class: note on link before any link', () => {
   it('still attaches the note when a link precedes it', () => {
     const result = parse(['A --> B', 'note on link: ok']);
     expect((result as ParseRefusal).refused).toBeUndefined();
-    expect((result as ClassDiagramAST).relationships[0]?.linkNote).toBe('ok');
+    expect(linkView((result as ClassDiagramAST).relationships[0]!).note).toBe('ok');
   });
 });

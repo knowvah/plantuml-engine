@@ -7,9 +7,8 @@
  * unlike class/state's D1 duplication (which is about NOT sharing across
  * diagram TYPES), this is sharing within state's own two DOT-building paths.
  *
- * Mirrors class engine's `../class/note-layout.ts` (same upstream svek
- * mechanism — `EntityImageNote`/`Cluster` note handling has no diagram-type
- * branch) with two state-specific additions:
+ * Upstream's `EntityImageNote`/`Cluster` note handling has no diagram-type
+ * branch. Two things state adds to it here:
  *  (1) placement is PER SCOPE (`StateNote.scopeId`) — a state diagram's
  *      notes route into whichever svek pass owns their declaring scope,
  *      unlike class's single flat pass.
@@ -34,7 +33,6 @@ import type { DotInputNode } from '../../core/graph-layout.js';
 import type { FontConfiguration, FontStyle } from '../../core/klimt/shape/UText.js';
 import { buildNoteBody } from '../../core/svek/image/leaf-sizing.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
-import { type PureNoteTextDim } from '../../core/svek/image/EntityImageNoteLink.js';
 // SI30 T5: the SAME per-run size/dy/tab-stop conversion the header/body
 // path uses -- one core-vs-state-local seam, not a second one for notes
 // (`state-sizing-creole.ts#toStyledLine`'s own doc comment).
@@ -140,7 +138,7 @@ export function measureNotePureText(
   measurer: StringMeasurer,
   sprites?: SpriteRegistry,
   fontSize: number = NOTE_FONT_SIZE,
-): PureNoteTextDim {
+): { width: number; height: number } {
   const font: FontConfiguration = { family: fontFamily, size: fontSize, color: null, styles: NOTE_FONT_STYLES };
   // unwind2-S11: `skinParam.getSprite` sizes a `<$sprite>` atom
   // (`StripeSimple.java:229`).
@@ -211,9 +209,8 @@ function rotateForRankdir(position: NotePosition, rankdir: 'TB' | 'LR'): NotePos
   return ROTATE[position];
 }
 
-/** Edge direction + minlen per (rotated) note position — Svek note-on-entity,
- *  identical table to class engine's `note-layout.ts#NOTE_EDGE` (verified
- *  against the oracle on fatupo-62-bemu777/xodazu-26-cube992/gedude-95-
+/** Edge direction + minlen per (rotated) note position — Svek note-on-entity
+ *  (verified against the oracle on fatupo-62-bemu777/xodazu-26-cube992/gedude-95-
  *  subi666: right/left/bottom all match exactly). */
 const NOTE_EDGE: Record<NotePosition, { fromNote: boolean; minLen: number }> = {
   left: { fromNote: true, minLen: 0 },

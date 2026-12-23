@@ -1,0 +1,7 @@
+@startuml
+!pragma layout elk
+scale 2
+class A
+class B
+A --> B : x
+@enduml

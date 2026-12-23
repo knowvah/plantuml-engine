@@ -1,0 +1,14 @@
+@startuml
+!pragma EDGE_CORNER_RADIUS 10
+skinparam linetype ortho
+class A
+class B
+class C
+class D
+A --> B
+A --> C
+A --> D
+B --|> D : label
+C "1" *-- "2" D
+B -> C
+@enduml

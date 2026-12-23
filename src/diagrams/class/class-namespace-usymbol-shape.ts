@@ -35,7 +35,6 @@
 import { clusterGeoLooks, type GroupLooks } from './class-group-looks.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import type { NamespaceGeo } from './class-geo-namespace-types.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
@@ -203,8 +202,7 @@ export function namespaceUSymbolInk(
   };
 }
 
-/** A drawn USymbol group: its markup, and the canvas the draw needs (`SvgGraphics#ensureVisible`) at the document's
- *  scale. */
+/** A drawn USymbol group: its markup, and the canvas the draw needs (`SvgGraphics#ensureVisible`). */
 export interface DrawnNamespaceUSymbol {
   readonly svg: string;
   readonly canvas: { readonly width: number; readonly height: number };
@@ -212,7 +210,7 @@ export interface DrawnNamespaceUSymbol {
 
 export function renderNamespaceUSymbol(
   geo: NamespaceGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   measurer: StringMeasurer,
 ): DrawnNamespaceUSymbol | undefined {
   const drawn = namespaceUSymbolFragment(geo, theme, measurer);
@@ -233,22 +231,15 @@ function onDocumentShadow({ body, extraDefs = '', shadowId }: DrawableFragment):
 
 function namespaceUSymbolFragment(
   geo: NamespaceGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   measurer: StringMeasurer,
 ): { readonly fragment: DrawableFragment; readonly splice: (body: string) => string } | undefined {
   const symbol = resolveNamespaceUSymbol(geo, theme);
   if (symbol === undefined) return undefined;
 
-  // ugs T1b (#149): `SvgGraphics#format` multiplies every emitted number by the document scale
-  // (`SvgGraphics.java:467-474`), and upstream draws the cluster in layout units through that scaled `UGraphic`, so
-  // every literal inside `USymbol#asBig` scales too (`USymbolRectangle.java:133`'s `2 + dimStereo`,
-  // `USymbolDatabase.java:157-161`'s `2 + 20`). The geo reaching here is pre-scaled (`class-scale-geo.ts`): undo it and
-  // let `scale: k` do the multiplying, as the leaf does (`renderer-usymbol-entity.ts#renderClassUSymbolEntity`).
-  const k = theme.scaleK;
-  const drawn = k === 1 ? geo : unscaleNamespaceForDrawing(geo, k);
   const looks = clusterGeoLooks(geo, theme);
-  const header = clusterHeaderStereoTextBlock(geo.clusterHeaderStereo, k);
-  const decoration = buildDecoration(drawn, symbol, looks, header.block);
+  const header = clusterHeaderStereoTextBlock(geo.clusterHeaderStereo);
+  const decoration = buildDecoration(geo, symbol, looks, header.block);
   const fragment = renderDrawableToFragment(
     { drawU: (ug) => drawDecoration(decoration, ug, looks) },
     {
@@ -257,14 +248,7 @@ function namespaceUSymbolFragment(
       height: 0,
       measurer,
       uid: geo.id,
-      ...(k === 1 ? {} : { scale: k }),
     },
   );
   return { fragment, splice: (body) => header.splice(body) };
-}
-
-/** The group's box in layout units: `class-scale-geo.ts#scaleNamespaceGeo` undone, for a draw that `SvgOption.scale`
- *  multiplies (`SvgGraphics.java:467-474`). Its looks are never scaled. */
-function unscaleNamespaceForDrawing(geo: NamespaceGeo, k: number): NamespaceGeo {
-  return { ...geo, x: geo.x / k, y: geo.y / k, width: geo.width / k, height: geo.height / k };
 }

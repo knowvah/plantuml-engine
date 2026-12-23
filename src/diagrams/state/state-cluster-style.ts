@@ -49,7 +49,6 @@ import { resolveBareOrBackColor } from '../../core/color-override.js';
 import {
   colorsOrStyle,
   DEFAULT_TEXT,
-  hyperlinkOf,
   roundCornerOf,
   SKIN_ROUND_CORNER,
   strokeOf,
@@ -174,10 +173,7 @@ function zoneTexts(
   const description = getStyleStateDescription(stereotype, builder);
   return {
     name: zoneText(name, theme, textFill(name, autonom ? undefined : entity.getColors())),
-    description: {
-      ...zoneText(description, theme, textFill(description, undefined)),
-      hyperlink: hyperlinkOf(description, theme, 'description'),
-    },
+    description: zoneText(description, theme, textFill(description, undefined)),
     alignment: alignmentOf(name),
   };
 }
@@ -219,7 +215,7 @@ export function clusterFonts(
 
 function descriptionOpts(style: StateClusterStyle | undefined, theme: Theme): StateCreoleOpts {
   return {
-    ...stateCreoleOpts(theme, false, 'description'),
+    ...stateCreoleOpts(theme, false),
     ...(style === undefined ? {} : { hyperlink: style.description.hyperlink }),
   };
 }

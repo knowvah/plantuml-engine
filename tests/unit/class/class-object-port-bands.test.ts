@@ -1,9 +1,7 @@
 /**
  * SI20 T1 — publish-only: `MeasuredClassifier.portMemberSections` for
  * `object` leaves, populated from `class-object-sizing.ts
- * #buildFieldBasedObjectGeo`. Inert by construction — nothing reads this
- * field for an object leaf until T2 wires object into
- * `classPortShortNamesById` (`class-port-rows.ts`); see
+ * #buildFieldBasedObjectGeo`. Read by `class-port-rows.ts#classFamilyPorts`; see
  * plans/si20-object-row-ports/batch-2/T1-publish-port-bands.md and
  * ../decision-journal.md's T0 entry (`headerHeight` = T0's resolved `H` =
  * `title.height`, NOT `H + margin`).

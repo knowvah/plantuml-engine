@@ -32,7 +32,7 @@ import {
   buildClusterHeaderStereo,
   visibleNamespaceStereotypeLabels,
 } from '../../../src/diagrams/class/class-cluster-header.js';
-import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { titleTableOf } from '../../helpers/class-solved.js';
 import {
   getHTitle,
   getTitleBaselineOffset,
@@ -41,7 +41,6 @@ import {
   renderNamespaceRect,
 } from '../../../src/diagrams/class/class-namespace-shape.js';
 import { renderNamespaceUSymbol } from '../../../src/diagrams/class/class-namespace-usymbol-shape.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import type { NamespaceGeo } from '../../../src/diagrams/class/layout.js';
 import { titleOf } from '../../helpers/class-group-looks.js';
 
@@ -143,9 +142,9 @@ describe('ClusterHeader#getStereoBlock dimensions', () => {
     const h = buildClusterHeaderStereo(ns(ast, 'pack1'), ast, defaultTheme, measurer)!;
     // Jar box x=83.61 w=268 draws the block at 4 + (268-252.7)/2 = 11.65
     // (USymbolFolder#asBig), so the rect's local x is 107.26-83.61-11.65 = 12.
-    expect(h.body).toContain('<rect x="12" y="12" width="227.7" height="38"');
+    expect(h.draw()).toContain('<rect x="12" y="12" width="227.7" height="38"');
     // «st»: x (252.7-26.425)/2 = 113.1375; baseline 63 + 14 - descent.
-    const st = /<text x="([\d.]+)" y="([\d.]+)"[^>]*font-style="italic"[^>]*>«st»<\/text>/.exec(h.body);
+    const st = /<text x="([\d.]+)" y="([\d.]+)"[^>]*font-style="italic"[^>]*>«st»<\/text>/.exec(h.draw());
     expect(Number(st?.[1])).toBeCloseTo(113.1375, 4);
     expect(Number(st?.[2])).toBeCloseTo(73.889, 6);
   });
@@ -157,46 +156,34 @@ describe('ClusterHeader#getStereoBlock dimensions', () => {
 });
 
 describe('ClusterHeader title table (ClusterHeader.java:78-94) -> svek-1.dot', () => {
-  const ast = parse(XENERE);
+  const LEGEND_OF_2 = ['legend', 'This is the legend for the package2', 'end legend', 'class foo3', '}'];
 
   it('pack1: WIDTH 252, HEIGHT 86', () => {
-    const header = buildClusterHeaderStereo(ns(ast, 'pack1'), ast, defaultTheme, measurer);
-    const dims = namespaceTitleTableDimsFor({ display: 'pack1' }, defaultTheme, measurer, header);
-    expect(Math.floor(dims.width)).toBe(252);
-    expect(dims.height).toBe(86);
+    expect(titleTableOf(XENERE, defaultTheme, measurer)).toEqual({ width: 252, height: 86 });
   });
 
   it('pack2 (rectangle <<ddd>>): WIDTH 252, HEIGHT 72', () => {
-    const header = buildClusterHeaderStereo(ns(ast, 'pack2'), ast, defaultTheme, measurer);
-    const dims = namespaceTitleTableDimsFor({ display: 'pack2', usymbol: 'rectangle' }, defaultTheme, measurer, header);
-    expect(Math.floor(dims.width)).toBe(252);
-    expect(dims.height).toBe(72);
+    const lines = ['allowmixing', 'rectangle pack2 <<ddd>> {', ...LEGEND_OF_2];
+    expect(titleTableOf(lines, defaultTheme, measurer)).toEqual({ width: 252, height: 72 });
   });
 
   it('sijoba pack2 (no stereotype): WIDTH 252, HEIGHT 58', () => {
-    const sij = parse([
-      'package pack2 {',
-      'legend',
-      'This is the legend for the package2',
-      'end legend',
-      'class foo3',
-      '}',
-    ]);
-    const header = buildClusterHeaderStereo(ns(sij, 'pack2'), sij, defaultTheme, measurer);
-    const dims = namespaceTitleTableDimsFor({ display: 'pack2' }, defaultTheme, measurer, header);
-    expect(Math.floor(dims.width)).toBe(252);
-    expect(dims.height).toBe(58);
+    expect(titleTableOf(['package pack2 {', ...LEGEND_OF_2], defaultTheme, measurer)).toEqual({
+      width: 252,
+      height: 58,
+    });
   });
 });
 
 describe('draw sites place the header block (USymbolFolder / USymbolRectangle #asBig)', () => {
   const ast = parse(XENERE);
-  const theme = scaleClassTheme(defaultTheme, 1);
+  const theme = defaultTheme;
 
   function geoFor(id: string, box: { x: number; y: number; width: number; height: number }): NamespaceGeo {
     const n = ns(ast, id);
     const header = buildClusterHeaderStereo(n, ast, defaultTheme, measurer);
     return {
+      uid: 'ent0001',
       id,
       ...box,
       label: n.display,
@@ -265,9 +252,9 @@ describe('sprite stereotype on a cluster (ClusterHeader.java:199-201)', () => {
     const header = buildClusterHeaderStereo(ns(ast, 'P'), ast, defaultTheme, measurer);
     expect(header?.width).toBe(4);
     expect(header?.height).toBe(4);
-    expect(header?.body).toMatch(/^<image [^>]*width="4" height="4"[^>]*x="0" y="0"|^<image /u);
-    expect(header?.body).toContain('data:image/png;base64,');
-    expect(header?.body).not.toContain('«');
+    expect(header?.draw()).toMatch(/^<image [^>]*width="4" height="4"[^>]*x="0" y="0"|^<image /u);
+    expect(header?.draw()).toContain('data:image/png;base64,');
+    expect(header?.draw()).not.toContain('«');
   });
 
   it('honours the stereotype sprite scale (<<$box{scale=2}>>)', () => {
@@ -280,7 +267,7 @@ describe('sprite stereotype on a cluster (ClusterHeader.java:199-201)', () => {
   it('falls back to the «label» block when the sprite name is unknown', () => {
     const ast = parse(['package P <<$nope>> {', 'class Y', '}']);
     const header = buildClusterHeaderStereo(ns(ast, 'P'), ast, defaultTheme, measurer);
-    expect(header?.body).toContain('«$nope»');
+    expect(header?.draw()).toContain('«$nope»');
   });
 });
 

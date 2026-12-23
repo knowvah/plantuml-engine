@@ -1,0 +1,9 @@
+@startuml
+skinparam diagramBorderThickness 3
+start
+:one;
+if (x?) then (y)
+:two;
+endif
+stop
+@enduml

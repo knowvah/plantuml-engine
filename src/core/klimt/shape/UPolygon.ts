@@ -1,6 +1,7 @@
 import type { UShape } from '../UShape.js';
 import type { Point2D } from '../UTranslate.js';
 import { MinMax } from '../geom/MinMax.js';
+import { XAffineTransform } from '../UGraphicWithScale.js';
 
 /**
  * UPolygon — an ordered vertex list, the shape `DriverPolygonSvg.java`
@@ -29,8 +30,6 @@ import { MinMax } from '../geom/MinMax.js';
  * - `checkMiddleContactForSpecificTriangle(center)` — a one-off
  *   triangle-arrowhead helper used elsewhere in svek/arrow layout, not
  *   by the SVG driver.
- * - `rotate(theta)` / `affine(rotate)` — require `XAffineTransform`,
- *   out of scope for this task's geometry surface.
  * - `getMinMax()` / `getWidth()` / `getHeight()` — the running min/max
  *   bounds tracker's remaining surface (used by layout code, not the
  *   driver or `LimitFinder`).
@@ -87,6 +86,16 @@ export class UPolygon implements UShape {
     const result = new UPolygon();
     for (const pt of this.all) result.addPoint(pt.x + dx, pt.y + dy);
     return result;
+  }
+
+  /**
+   * In place. The bounds stay those of the points as they were added: `affine` replaces the points and leaves `minmax`
+   * alone, and `LimitFinder` measures by it. @see UPolygon.java:112-122
+   */
+  rotate(theta: number): void {
+    if (theta === 0) return;
+    const rotate = XAffineTransform.getRotateInstance(theta);
+    this.all.forEach((pt, i) => (this.all[i] = rotate.transform(pt)));
   }
 
   getPointArray(x: number, y: number): number[] {

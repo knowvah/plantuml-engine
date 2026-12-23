@@ -1,0 +1,7 @@
+@startuml
+package p {
+  class x $t
+}
+class A
+remove $t
+@enduml

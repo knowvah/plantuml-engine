@@ -1,0 +1,8 @@
+@startuml
+scale 0.7
+title T
+class "<b>bold</b> <size:20>big</size> <back:yellow>bk</back>" as A {
+<u>u</u> <s>s</s> <color:red>r</color>
+<img:http://none/x.png>
+}
+@enduml

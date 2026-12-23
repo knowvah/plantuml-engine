@@ -24,7 +24,7 @@
  * `src/index.ts` does: `renderJson` declares its margin-less block
  * (`RenderFragment.preChromeWidth`/`preChromeHeight`/`documentMargin`), so the
  * margin is removed, the title composed around the block and the margin
- * re-applied (`UgDiagram.java:124-128`, `TextBlockExporter.java:173,199-203`).
+ * re-applied (`UgDiagram.java:124-128`, `TextBlockExporter.java:284,310-314`).
  */
 import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';
 import type { PreprocessOptions } from '../../../src/core/preprocessor.js';

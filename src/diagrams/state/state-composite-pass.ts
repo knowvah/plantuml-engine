@@ -140,20 +140,19 @@ const STATE_DEFAULT_ROUND_CORNER = 25;
  * (`.../style/DarkString.java:50-58`), priority being the monotonic load
  * counter -- so every user-authored `state`/`stateDiagram`/`root`/`element`
  * BackGroundColor declaration, loaded after the skin file, beats the skin's
- * `body { transparent }` default and reaches the south cap. That is exactly
- * the tier stack `state-render-colors.ts#resolveStateFillBucketed` already
- * models, read here for "did ANY tier resolve" rather than for a value:
+ * `body { transparent }` default and reaches the south cap. The merged `body`
+ * style holds all of these (`state-cluster-style.ts`'s `southFill`), read here
+ * for "did ANY declaration resolve" rather than for a value:
  *   1. `#color`/`#back:color` inline (`Colors#getColor(ColorType.BACK)`),
  *   2. `skinparam stateBackgroundColor<<stereo>>` (jar signature `{state}` +
- *      stereotype -- `.../style/FromSkinparamToStyle.java:204,395-407`),
- *   3. the bare `state`-element bucket (`skinparam stateBackgroundColor`,
- *      `<style> state { BackGroundColor }`, and the `<style> stateDiagram {
- *      BackgroundColor }` cascade alias),
+ *      stereotype -- `.../style/FromSkinparamToStyle.java:215,409-422`),
+ *   3. the bare `state` one (`skinparam stateBackgroundColor`, `<style> state {
+ *      BackGroundColor }`) and `<style> stateDiagram { BackgroundColor }`,
  *   4. the universal `skin <name>`/`<style> root {}`/`<style> element {}`
  *      cascade (`rose.skin:13`'s `root { BackGroundColor #FEFECE }` reaches
  *      the body query because rose.skin declares NO `state.body` bucket at
  *      all, and `TitledDiagram#loadSkin:167` REPLACES the style builder).
- * A tier that resolves to an explicitly transparent color still leaves the
+ * A declaration that resolves to an explicitly transparent color still leaves the
  * cap undrawn, which `isTransparentColor` (`HColorSimple#isTransparent`)
  * decides.
  */

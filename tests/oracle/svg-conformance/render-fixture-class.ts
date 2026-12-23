@@ -80,9 +80,7 @@ type FixtureClassOptions = PreprocessOptions & ParseOptions;
  * `layoutClass` through its EXISTING single-page branch -- no new
  * production code, matching what the doc comment already promised. */
 /** cdd-T6: {@link renderFixtureClass}'s parse+theme+layout half, exposed so
- *  a unit test can assert on the GEOMETRY (`EdgeGeo.visibilityIcon`,
- *  `.quantifierLines`, `.noteBox`, `.constraint` — fields the SVG does not
- *  yet carry) through the exact same `<style>`/skinparam resolution the
+ *  a unit test can assert on the GEOMETRY through the exact same `<style>`/skinparam resolution the
  *  conformance harness renders with. Extracted verbatim; `renderFixtureClass`
  *  now calls it, so the two cannot drift. */
 export function layoutFixtureClass(

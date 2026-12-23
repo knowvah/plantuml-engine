@@ -17,6 +17,10 @@ import { XDimension2D } from '../../../../../src/core/klimt/geom/XDimension2D.js
 import { LineBreakStrategy } from '../../../../../src/core/klimt/LineBreakStrategy.js';
 import type { AtomOps } from '../../../../../src/core/klimt/creole/Sea.js';
 import type { SheetBuilder, DisplayLike } from '../../../../../src/core/klimt/creole/SheetBuilder.js';
+import { Specificity } from '../../../../../src/core/style/Specificity.js';
+import { ValueImpl } from '../../../../../src/core/style/ValueImpl.js';
+import { ValueNull } from '../../../../../src/core/style/ValueNull.js';
+import type { Value } from '../../../../../src/core/style/Value.js';
 import type { ISkinSimple } from '../../../../../src/core/style/ISkinSimple.js';
 import type { StringBounder } from '../../../../../src/core/klimt/font/StringBounder.js';
 import type { FontConfiguration } from '../../../../../src/core/klimt/shape/UText.js';
@@ -281,15 +285,30 @@ describe('Display construction / list surface', () => {
   });
 });
 
-describe('Display.withoutStereotypeIfNeeded / hasUrl -- cited, thrown seams', () => {
-  it('withoutStereotypeIfNeeded on Display.NULL returns Display.NULL without needing the Style subsystem', () => {
-    expect(Display.NULL.withoutStereotypeIfNeeded({})).toBe(Display.NULL);
+describe('Display.withoutStereotypeIfNeeded (Display.java:128-138)', () => {
+  const styleWith = (show: Value): { value: () => Value } => ({ value: () => show });
+
+  it('answers Display.NULL and an unset or true ShowStereotype with the same display', () => {
+    const display = Display.create('x');
+    expect(
+      Display.NULL.withoutStereotypeIfNeeded(styleWith(ValueImpl.of('false', undefined, Specificity.atOrder(0)))),
+    ).toBe(Display.NULL);
+    expect(display.withoutStereotypeIfNeeded(styleWith(ValueNull.NULL))).toBe(display);
+    expect(display.withoutStereotypeIfNeeded(styleWith(ValueImpl.of('true', undefined, Specificity.atOrder(0))))).toBe(
+      display,
+    );
   });
 
-  it('withoutStereotypeIfNeeded on a real Display throws, citing the missing Style subsystem', () => {
-    expect(() => Display.create('x').withoutStereotypeIfNeeded({})).toThrow(/Style/);
+  it('answers ShowStereotype false with the same lines and the flag off', () => {
+    const hidden = Display.create('x', 'y').withoutStereotypeIfNeeded(
+      styleWith(ValueImpl.of('false', undefined, Specificity.atOrder(0))),
+    );
+    expect(hidden.showStereotype).toBe(false);
+    expect(hidden.asList()).toEqual(['x', 'y']);
   });
+});
 
+describe('Display.hasUrl -- cited, thrown seam', () => {
   it('hasUrl throws, citing the missing url/UrlBuilder subsystem', () => {
     expect(() => Display.create('x').hasUrl()).toThrow(/UrlBuilder/);
   });

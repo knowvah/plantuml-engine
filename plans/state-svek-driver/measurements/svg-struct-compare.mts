@@ -38,7 +38,6 @@ import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import { fixtureIncludeStore } from '../../../tests/helpers/fixture-include-store.js';
 import { buildEmojiAssetsStore } from '../../../tests/helpers/emoji-assets-store.js';
 import { buildSpriteAssetsStore } from '../../../tests/helpers/sprite-assets-store.js';
-import { buildUtilityAssetsStore } from '../../../tests/helpers/utility-assets-store.js';
 import { remoteImageFixtureStore } from '../../../tests/oracle/svg-conformance/remote-image-fixtures.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -55,7 +54,7 @@ const ENGINE_OF_PLUGIN: Record<string, string> = {
 };
 const ENGINES = Object.values(ENGINE_OF_PLUGIN);
 
-const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore(), buildUtilityAssetsStore());
+const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 const routingStore = combineAssetStores(assetStore, remoteImageFixtureStore());
 
 type Kind = 'golden' | 'cache' | 'fixture';

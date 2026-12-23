@@ -16,6 +16,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -104,8 +105,8 @@ describe('implicit package uid ticks are deferred past their leaf (cdd-T1)', () 
   it('xakatu-11-tapu041: the leaf takes slot 1, its 4 implicit packages 2..5', () => {
     const ast = parse('class javax.sound.sampled.AudioFormat.Encoding');
     const leaf = ast.classifiers.find((c) => c.id === 'javax.sound.sampled.AudioFormat.Encoding')!;
-    expect(leaf.creationIndex).toBe(1);
-    expect(ast.namespaces.map((n) => [n.id, n.creationIndex])).toEqual([
+    expect(tickOfRecord(leaf)).toBe(1);
+    expect(ast.namespaces.map((n) => [n.id, tickOfRecord(n)])).toEqual([
       ['javax', 2],
       ['javax.sound', 3],
       ['javax.sound.sampled', 4],
@@ -120,7 +121,7 @@ describe('implicit package uid ticks are deferred past their leaf (cdd-T1)', () 
       class Customer.Implementation.Namespace.Person
     `);
     const index = (id: string): number | undefined =>
-      ast.classifiers.find((c) => c.id === id)?.creationIndex ?? ast.namespaces.find((n) => n.id === id)?.creationIndex;
+      tickOfRecord([...ast.classifiers, ...ast.namespaces].find((record) => record.id === id));
     expect(index('My.Namespace.Person')).toBe(1);
     expect(index('My')).toBe(2);
     expect(index('My.Namespace')).toBe(3);
@@ -138,8 +139,8 @@ describe('implicit package uid ticks are deferred past their leaf (cdd-T1)', () 
       }
     `);
     const leaf = ast.classifiers.find((c) => c.id === 'org.junit.jupiter.engine.AbstractJupisterTestEngineTests')!;
-    expect(leaf.creationIndex).toBe(2);
-    expect(ast.namespaces.map((n) => [n.id, n.creationIndex])).toEqual([
+    expect(tickOfRecord(leaf)).toBe(2);
+    expect(ast.namespaces.map((n) => [n.id, tickOfRecord(n)])).toEqual([
       ['org', 3],
       ['org.junit', 4],
       ['org.junit.jupiter', 5],

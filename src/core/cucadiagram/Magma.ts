@@ -12,10 +12,7 @@ import type { SquareLinker } from './SquareLinker.js';
  * square grid of invisible links so graphviz packs them compactly.
  * Built and consumed by `CucaDiagram#applySingleStrategy`.
  *
- * SI1/T10 closure pull — full port (10/10 members). NOTE: an
- * engine-facing adaptation of this feature already exists in
- * `src/core/magma.ts` (dot-id based, jar-verified) — that seam stays;
- * this is the faithful abel-model version (journaled).
+ * SI1/T10 closure pull — full port (10/10 members).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/Magma.java:47
  */

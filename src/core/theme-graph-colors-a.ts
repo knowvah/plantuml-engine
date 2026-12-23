@@ -18,33 +18,30 @@ export interface ThemeGraphColorsA {
   interfaceBackground: string;
   enumBackground: string;
   actorStroke: string;
-  // Code review: the names this JSDoc gives to `class-namespace-shape.ts` moved: the defaults and the empty package's
-  // paints are in `class-package-style.ts` and `class-group-legacy.ts` (csq T11). Revisit if the d.ts byte-identity constraint
-  // (csq D4) is lifted (#312/#313).
   /** CDD T18b: optional, not `string` -- `defaultTheme` (theme.ts)
    *  deliberately omits these two so a genuinely unstyled theme reads
    *  `undefined`. Each `...package_,group`-signature consumer (the
    *  populated-namespace cluster, `Cluster.java:285-296`) supplies its
-   *  OWN unstyled default via `?? <default>` --
-   *  `class-namespace-shape.ts#PACKAGE_CLUSTER_BACKGROUND_DEFAULT`/
-   *  `PACKAGE_CLUSTER_BORDER_DEFAULT`, `renderer-cluster.ts:133`. The
+   *  OWN unstyled default: class in `class-package-style.ts
+   *  #namespaceColorFill`/`#packageBorderColor`, description in
+   *  `renderer-cluster.ts#clusterBackground`. The
    *  collapsed-EMPTY-package leaf's `...package_,title` signature
    *  (`EntityImageEmptyPackage.java:87-88`, no `group` ancestor) reads
    *  the SAME field ONLY as a mid-tier override -- above its own
    *  `theme.colors.border`/`classBackground` default, below `<style>
-   *  package {}` (`class-namespace-shape.ts#emptyPackagePaint`) -- jar-
+   *  package {}` (`class-group-legacy.ts#legacyEmptyPackageLooks`) -- jar-
    *  verified `cocube-46-tusu692` (`packageBorderColor blue` recolours
    *  the leaf) vs `gatula-10-bifu561` (unstyled leaf stays #181818). */
   packageBackground?: string;
   packageBorder?: string;
   /** G2 N18: `skinparam packageBorderThickness N` / `skinparam
    *  package { BorderThickness N }` -- the folder-tab outline's own
-   *  stroke width (jar default 1.5, `class-namespace-shape.ts
+   *  stroke width (jar default 1.5, `class-group-legacy.ts
    *  #PACKAGE_STROKE_WIDTH`). NOTE: the title's own FontSize/FontColor
    *  overrides are NOT dedicated fields here -- class reads the
    *  generic `colors.elements.package.{fontSize,font}` bucket instead
    *  (shared with description's package/folder USymbol rendering, see
-   *  `class-namespace-shape.ts#titleFont`'s doc comment). */
+   *  `class-package-style.ts#packageTitleFontSize`/`#packageTitleFontColor`). */
   packageBorderThickness?: number;
   /** G2 N51: `skinparam classBorderColor #X` / `skinparam class {
    *  BorderColor #X }` -- the classifier box's own bare (non-`<style>`,
@@ -71,39 +68,21 @@ export interface ThemeGraphColorsA {
    *  (`classBorderThickness .5`, matches the pre-existing default
    *  coincidentally -- already zero-diff before this field existed). */
   classBorderThickness?: number;
-  // Code review: `resolveClassTagCascadeEntry`, named here and at `classBorderColorByStereo`, is deleted; a caller's
-  // `classTagCascade` is read by `class-tag-legacy.ts` (csq T15). Revisit if the d.ts byte-identity constraint
-  // (csq D4) is lifted (#312/#313).
   /** G2 N51: `skinparam classBorderThickness<<stereo>> N` --
    *  `SkinParam#getThickness(LineParam, Stereotype)` (`SkinParam.java
    *  :904-938`): a STEREOTYPE-QUALIFIED skinparam key, resolved by
    *  DIRECT VALUE LOOKUP (`param.name() + "thickness" +
    *  stereotype.getLabel(...)`), NOT via the `<style>`/StyleSignature
-   *  cascade `classTagCascade`/`resolveClassTagCascadeEntry` model for
+   *  cascade `classTagCascade` (`class-tag-legacy.ts`) models for
    *  `.tagname` sub-selectors -- a genuinely separate mechanism that
    *  happens to share the `<<stereotype>>` suffix syntax. Keyed by the
-   *  LOWERCASED stereotype label (matching `resolveClassTagCascadeEntry`'s
-   *  own case-insensitive comparison against `geo.stereotypeLabels`).
+   *  LOWERCASED stereotype label, which `renderer-classifier-colors.ts
+   *  #classStyleLineThickness` looks up with each of `geo.stereotypeLabels`.
    *  Wins over the plain `classBorderThickness` above when the
    *  classifier's OWN stereotype matches a key here -- jar-verified
    *  `ragona-89-fadi984` (`class A <<stereo>>` renders stroke-width 5,
    *  `class B` with no stereotype stays at the 0.5 default). */
   classBorderThicknessByStereo?: Readonly<Record<string, number>>;
-  /** G4 S9: `skinparam StateBorderColor<<stereo>> #X` --
-   *  `SkinParam#getColor(ColorParam, Stereotype)`: a STEREOTYPE-
-   *  QUALIFIED skinparam key, resolved by DIRECT VALUE LOOKUP (mirrors
-   *  `classBorderThicknessByStereo`'s identical mechanism/doc comment
-   *  above, applied to a state box's own border COLOR instead of class's
-   *  border THICKNESS). Keyed by the LOWERCASED stereotype label
-   *  (`core/skinparam.ts#STATE_BORDER_COLOR_STEREO_RE`, matching a
-   *  state's own `StateNodeGeo.stereotype`, lowercased at lookup time).
-   *  Read by `state-render-colors.ts#resolveStateBorder` as the fallback
-   *  tier BELOW `theme.colors.border`'s own default -- jar-verified
-   *  `semala-31-joji042` (`skinparam StateBorderColor<<meblue>> blue`,
-   *  `state a<<meblue>>` renders `stroke="#0000FF"` on both its own
-   *  outline `rect` and divider `line`; its plain (non-stereotyped)
-   *  children keep the `#181818` default). */
-  stateBorderColorByStereo?: Readonly<Record<string, string>>;
   /** cdd2-T8 (S-3): `skinparam class { BorderColor<<X>> #C }` /
    *  `skinparam classBorderColor<<X>> #C` -- the SAME "stereotype
    *  re-signed style" mechanism {@link classBackgroundColorByStereo}
@@ -124,7 +103,7 @@ export interface ThemeGraphColorsA {
    *  lookup time (`renderer-classifier-colors.ts#resolveClassBorderByStereo`).
    *  Consulted at the SAME precedence slot as {@link
    *  classBackgroundColorByStereo}: after the `.tagname` cascade
-   *  (`resolveClassTagCascadeEntry`), before the plain `classCascadeBorder
+   *  (`class-tag-legacy.ts#legacyTagEntry`), before the plain `classCascadeBorder
    *  ?? classBorder ?? theme.colors.border` default chain -- an inline
    *  `##linecolor` still wins outright (`classBorder`'s own first tier).
    *  Jar-verified `gabejo-44-juki791`.
@@ -147,71 +126,9 @@ export interface ThemeGraphColorsA {
    *  any `.tagname` FontColor cascade entry. Jar-verified `gabejo-44-juki791`.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/FromSkinparamToStyle.java:187,292-302,396-408 */
   classFontColorByStereo?: Readonly<Record<string, string>>;
-  /**
-   * mission G4 S15: `skinparam stateBackgroundColor<<stereo>> #X` /
-   * `skinparam stateFontColor<<stereo>> #X` -- the SAME direct-value-
-   * lookup mechanism as {@link stateBorderColorByStereo} above, applied
-   * to a state box's own FILL / text color instead of its border. The
-   * SIBLING field for the box's own text SIZE, `stateFontSize<<X>>`, is
-   * `stateFontSizeByStereo` below (mission G4 S16 -- S9/S14/S15's own
-   * "three fields load-bearing together" queue note is now resolved:
-   * all three are landed, just via two separate Theme fields since
-   * FontSize is also a layout-time concern the other two are not).
-   * Keyed by the LOWERCASED stereotype label (`core/skinparam.ts
-   * #STATE_BACKGROUND_COLOR_STEREO_RE`/`#STATE_FONT_COLOR_STEREO_RE`).
-   * Read by `state-render-colors.ts#resolveStateFillBucketed`/
-   * `#resolveStateFontColor` as a fallback tier BELOW the `#color`
-   * inline override and ABOVE the bare `state`-element `<style>`
-   * bucket (mission G4 S10's own `resolveStateBucketBackground`).
-   */
-  stateBackgroundColorByStereo?: Readonly<Record<string, string>>;
-  stateFontColorByStereo?: Readonly<Record<string, string>>;
   /** stdd T3d: `skinparam ActivityBarColor<<stereo>>` -- `EntityImageSynchroBar.java:81-84`'s `activityBar`
-   *  signature `withTOBECHANGED(stereotype)`; keyed by the lowercased stereotype like its siblings. */
+   *  signature `withTOBECHANGED(stereotype)`; keyed by the lowercased stereotype. */
   activityBarColorByStereo?: Readonly<Record<string, string>>;
-  /**
-   * mission G4 S16: `skinparam stateFontSize<<stereo>> N` -- the SAME
-   * direct-value-lookup mechanism as {@link stateBorderColorByStereo}
-   * above, applied to a state box's own label TEXT SIZE. Unlike its two
-   * color siblings, this field is a LAYOUT-time concern too, not just a
-   * render-time swap: `state-render-colors.ts#resolveStateFontSize`
-   * reads it during MEASUREMENT (feeds `StringMeasurer` and therefore
-   * the box's own DOT node width/height) as well as at render time (the
-   * `<text font-size="...">` attribute and the header/body line-step
-   * formula, `renderer-box.ts`). Keyed by the LOWERCASED stereotype
-   * label (`core/skinparam.ts#STATE_FONT_SIZE_STEREO_RE`), same
-   * lookup key shape as `stateBackgroundColorByStereo`/
-   * `stateFontColorByStereo` above. Jar-verified `laferu-31-tice836`
-   * (`skinparam stateFontSize<<Foo>> 30`, `state state1 <<Foo>>` ->
-   * `font-size="30"`, box widened/heightened to fit the larger glyph).
-   */
-  stateFontSizeByStereo?: Readonly<Record<string, number>>;
-  /**
-   * mission G4 S16: `<style> stateDiagram { arrow { LineColor
-   * HeadColor } } }` -- selector `statediagram.arrow`
-   * (`style-map-theme.ts#applyStyleMap`, the ONLY merge point for any
-   * diagram-type-specific `<style>` selector -- S14/S15's own
-   * "WRITE-SET BLOCKED" finding, resolved by this iteration's explicit
-   * write-set grant). LineColor overrides the transition PATH's own
-   * stroke (raw, unresolved -- resolved via `resolveColorToSvgHex` at
-   * consumption time, mirroring every other `graphOverride` color
-   * field's convention). Read by `state-render-colors.ts
-   * #resolveStateArrowLineColor` as a fallback tier BELOW
-   * `theme.colors.arrow`'s own default. Jar-verified
-   * `nanozi-96-foda024` (`LineColor blue` -> `path stroke="#0000FF"`).
-   */
-  // Code review: no state module reads this or `stateArrowHeadColor` (ctc T7). Revisit if the d.ts may move (#313).
-  stateArrowLineColor?: string;
-  /**
-   * mission G4 S16: the SAME `statediagram.arrow` selector's HeadColor
-   * declaration -- overrides the arrowhead `<polygon>`'s OWN fill AND
-   * stroke (BOTH, jar-verified `nanozi-96-foda024`: `polygon
-   * fill="#FF0000" stroke="#FF0000"` -- a single color feeds both
-   * attributes, unlike `stateArrowLineColor` above, which only ever
-   * feeds the path's stroke). Read by `state-render-colors.ts
-   * #resolveStateArrowHeadColor`.
-   */
-  stateArrowHeadColor?: string;
   /** stdd T2c: `skinparam stateMessageAlignment`, `getMessageTextAlignment` (`SvekEdge.java:376-381`,
    *  `SkinParam.java:671-723`): the state link label's line alignment; `defaultTextAlignment`
    *  (`elements.root.horizontalAlignment`) below it, CENTER below that. */
@@ -224,8 +141,7 @@ export interface ThemeGraphColorsA {
    * DEDICATED field (not `theme.colors.background`, which the
    * document/canvas-background cascade already claims with a
    * DIFFERENT precedence rule). RAW (unresolved) -- resolved via
-   * `resolveColorToSvgHex` at consumption time, mirroring
-   * `stateArrowLineColor`'s own convention. Read by `state-render-
+   * `resolveColorToSvgHex` at consumption time. Read by `state-render-
    * colors.ts#resolveStateFillBucketed` as a fallback tier BELOW the
    * `state`-element bucket and ABOVE each shape's own hardcoded
    * default. State is this field's first consumer (D3: other diagram
@@ -233,28 +149,6 @@ export interface ThemeGraphColorsA {
    * sample outside the state family exercises `skin <name>` today).
    */
   rootElementBackground?: string;
-  /**
-   * mission G6 T4: `<style> stateDiagram { RoundCorner N } }` -- the
-   * bare "statediagram" selector's own RoundCorner declaration, RAW
-   * (unhalved) per `classCascadeRoundCorner`'s own storage convention
-   * above -- `rx`/`ry` = value/2 at consumption time
-   * (`state-render-colors.ts#resolveStateBoxRadius`). Populated directly
-   * from the bare `"statediagram"` StyleMap key
-   * (`style-map-theme.ts#applyStyleMap`, mirroring `stateArrowLineColor`'s
-   * own injection point but reading the UN-nested selector, since
-   * RoundCorner has no established nested `state {}`/`arrow {}`
-   * sub-selector reach of its own in this port). Applies uniformly to
-   * EVERY state-diagram box shape (leaf, composite/cluster outline, AND
-   * the composite header's own half-rounded arc) -- jar's compound
-   * StyleSignature reaches all of them from one bare selector (mission
-   * G6 T4 diagnosis, `decede-10-buvu414`: `RoundCorner 2` -> `rx="1"`
-   * on all 8 entities; a targeted probe confirms the halving formula
-   * generally, `RoundCorner 10` -> `rx="5"`). Absent = the pre-existing
-   * hardcoded `STATE_BOX_RX` (12.5, i.e. the jar default `RoundCorner
-   * 25`) -- zero behavior change for every state diagram with no
-   * `<style>` RoundCorner override.
-   */
-  stateCascadeRoundCorner?: number;
   /**
    * mission G4 S16: `<style> activityBar { .fork { BackGroundColor }
    * .join { BackGroundColor } } }` -- selector `activitybar..fork`/
@@ -454,14 +348,13 @@ export interface ThemeGraphColorsA {
    *  FontColor (upstream `EntityImageClass.getStyleSignature() =
    *  {root,element,classDiagram,class_}`, a pure SName-subset test --
    *  see `style-map-element.ts#resolveStyleCascade`'s own doc comment).
-   *  Pre-resolved to an SVG-ready hex string at Theme-build time
-   *  (`style-map-theme.ts#applyStyleMap`), matching the existing
-   *  inline-`#color`-override precedent -- unlike the PRE-EXISTING,
-   *  narrower `classBackground` above (bare `class {}` selector only,
-   *  RAW/unresolved), `classCascadeBackground` additionally covers the
-   *  `classDiagram`/`root` ancestor layer and nested `classDiagram
-   *  .class {}`, and always wins when set (a strict superset of what
-   *  `classBackground` could ever populate from the SAME StyleMap).
+   *  A document's `<style>` reaches a class through its merged style
+   *  (`class-image-style.ts`), and a caller's value becomes a config
+   *  line (`theme-config-graph.ts`), so only a theme built by hand
+   *  carries the background and the border, as SVG-ready hex; there
+   *  `classCascadeBackground` wins over `classBackground` above. The two
+   *  font colours are also set by `skinparam classAttributeFontColor`/
+   *  `classFontColor` (`skinparam-theme-builder.ts`).
    *  `classCascadeFontColor` is the member-row/box-level FontColor
    *  cascade; `classCascadeHeaderFontColor` additionally allows a MORE
    *  specific nested `... { header { FontColor } } }` override to win
@@ -488,21 +381,22 @@ export interface ThemeGraphColorsA {
    *  set -- zero behavior change for every fixture that never uses one.
    *  Jar-verified `fumalu-64-vude116`. */
   classCascadeHeaderBackground?: string;
-  // Code review: `CLASS_SNAMES` is now in `style-map-cascade-color.ts`, and only a hand-built theme sets this field and
-  // the class cascade fields below it (csq T15). Revisit if the d.ts may move (csq D4, #312/#313).
   /** cdd-T15 (A2a/M1, D6): the `class.qualified` style block's three paints
    *  (`svek/Kal.java:93-97`'s `{root,element,classDiagram,class_,qualified}`
    *  signature; `drawU` reads BackGroundColor + LineColor at `:138-139` and
-   *  the font — FontColor included — at `:99`). A strict superset of
-   *  `CLASS_SNAMES`, so a bare `class { BackgroundColor X }` already
-   *  satisfies it (`style-map-element.ts#resolveStyleCascade`'s subset
-   *  match) and a nested `class { qualified { ... } }` wins over it —
+   *  the font — FontColor included — at `:99`). A strict superset of the
+   *  class signature (`style-map-cascade-color.ts#CLASS_SNAMES`), so a
+   *  bare `class { BackgroundColor X }` already satisfies it
+   *  (`style-map-element.ts#resolveStyleCascade`'s subset match) and a
+   *  nested `class { qualified { ... } }` wins over it —
    *  jar-verified `camuna-58-veca254`/`nafiki-56-jixu680`, whose boxes
    *  render `#008000` on a diagram whose `class {}` sets `yellow`, with
    *  `ivory` (`#FFFFF0`) text. Unset ⇒ the qualifier box falls back to the
    *  class box's own resolved paints, which is what the Style system's own
    *  inheritance does with no override (`baneru-00-kuro607`: `#F1F1F1`
-   *  fill, `#181818` stroke, `#000` text). */
+   *  fill, `#181818` stroke, `#000` text). Only a theme built by hand
+   *  carries them, as {@link classCascadeBackground} does; read by
+   *  `class-link-legacy.ts#legacyQualifierLook`. */
   classCascadeQualifiedBackground?: string;
   classCascadeQualifiedBorder?: string;
   classCascadeQualifiedFontColor?: string;
@@ -511,16 +405,16 @@ export interface ThemeGraphColorsA {
    *  .MaximumWidth`) resolved against the SAME two style signatures the
    *  FontColor pair above already models: `classCascadeMaximumWidth`
    *  is `EntityImageClass.getStyleSignature()` (`{root,element,
-   *  classDiagram,class_}`, `CLASS_SNAMES`) -- feeds a member/field ROW's
+   *  classDiagram,class_}`) -- feeds a member/field ROW's
    *  own word-wrap (`MethodsOrFieldsArea#createTextBlock`,
    *  java:255-256/264-265). `classCascadeHeaderMaximumWidth` is
-   *  `EntityImageClassHeader.getStyleSignature()` (adds `header`,
-   *  `HEADER_SNAMES`) -- feeds the classifier NAME's own word-wrap
+   *  `EntityImageClassHeader.getStyleSignature()` (adds `header`)
+   *  -- feeds the classifier NAME's own word-wrap
    *  (`EntityImageClassHeader.java:108`). A bare `class { MaximumWidth
    *  N }` selector (this mission's own 2 named reach fixtures,
    *  `nufini-44-jofo787`/`nucite-98-kuga991`) sets BOTH fields to the
-   *  SAME value (`HEADER_SNAMES` is a strict superset of
-   *  `CLASS_SNAMES`, so the identical cascade lookup matches under
+   *  SAME value (the header signature is a strict superset of
+   *  the class one, so the identical cascade lookup matches under
    *  either signature) -- a `... { header { MaximumWidth N } } }`
    *  override (unsampled in this mission's corpus) would diverge them,
    *  matching the FontColor pair's own precedent exactly. Absent = 0 =
@@ -533,10 +427,10 @@ export interface ThemeGraphColorsA {
   classCascadeHeaderMaximumWidth?: number;
   /** A2s A9: `<style> classDiagram { class { header { FontSize N } } }` --
    *  `EntityImageClassHeader.java:80-82` resolves the header style signature
-   *  (`HEADER_SNAMES`) and builds the name's FontConfiguration from it
-   *  (`:100`); a header-scoped FontSize therefore sizes the classifier NAME
+   *  (`{root,element,classDiagram,class_,header}`) and builds the name's
+   *  FontConfiguration from it (`:100`); a header-scoped FontSize therefore sizes the classifier NAME
    *  independently of `classFontSize` (momaku-69-duxe918: `o1` header at
    *  20pt, delta = w('o1'@20) - w('o1'@14) = 6.675px jar-exact). Consumed by
-   *  `class-layout-helpers.ts#resolveHeaderFont`. */
+   *  `class-layout-fonts.ts#resolveHeaderFont`. */
   classCascadeHeaderFontSize?: number;
 }

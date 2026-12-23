@@ -10,7 +10,7 @@ import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { measureEmptyPackageLeafDim } from '../../../src/diagrams/class/class-empty-package.js';
-import { namespaceTitleTableDimsFor } from '../../../src/diagrams/class/class-namespace-title-table.js';
+import { titleTableOf } from '../../helpers/class-solved.js';
 import { namespaceTitleLines } from '../../../src/diagrams/class/class-namespace-title-runs.js';
 import { titleOf } from '../../helpers/class-group-looks.js';
 import { annotateGroupStyles } from '../../../src/diagrams/class/class-group-style.js';
@@ -78,7 +78,7 @@ describe('927f7531ddf: a package cluster title wraps at MaximumWidth', () => {
 
   it('sizes the DOT title table on the wrapped block: WIDTH="77" HEIGHT="65"', () => {
     const measurer = new DeterministicMeasurer();
-    const dims = namespaceTitleTableDimsFor(styledNamespace(), defaultTheme, measurer);
+    const dims = titleTableOf([...STYLE, `package "${TITLE}" as P1 {`, 'class A', '}'], defaultTheme, measurer);
     // `000 111 222` = 3 * 23.362 + 2 * 3.85 is the widest stripe; 5 stripes * 14 - 5.
     expect(Math.floor(dims.width)).toBe(77);
     expect(dims.height).toBe(65);

@@ -1,0 +1,4 @@
+@startuml
+skinparam dpi 150
+class "<:wrench:> wrench"
+@enduml

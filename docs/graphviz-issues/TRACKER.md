@@ -597,8 +597,8 @@ either diagnosed as correct-by-oracle, or reclassified as our work.
 - [x] 25-edge-label-published-when-unplaced.md  <!-- CONSUMED 2026-09-26 via dot-engine 1.6.1 (cdd4 T0d): delasa class-conformant with no plantuml-ts change; the consumer half is verified by cdd4 T11. FIXED 2026-09-26 on
         dot-engine branch fix/plantuml-tracker-issues (5932a793), NOT YET PUBLISHED. getLayout() now applies the
         same `set` gate to the centre label as to tail/head/xlabel; delasa's 3
-        labels read back absent. Consumer half (class-edge-geo.ts skipping an
-        absent label) still to do here. FILED 2026-09-25
+        labels read back absent. Consumer half: DONE. Core `SvekEdge` owns every
+        class edge label since 2026-12-22 (class-svek-driver, #336); class-edge-geo.ts is gone. FILED 2026-09-25
         (cdd3-T6, from E3-12). `class/delasa-80-jusu462` (3 edges): real
         graphviz leaves some centre edge labels unplaced
         (`ED_label(e)->set` false, `lp="0,8"` sentinel, no `<text>` drawn),

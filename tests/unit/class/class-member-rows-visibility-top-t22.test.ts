@@ -16,9 +16,8 @@ import type { Member } from '../../../src/diagrams/class/ast.js';
 import type { MemberRowBuild } from '../../../src/diagrams/class/class-member-creole.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 const BASELINE_OFFSET = 14 - 14 / 4.5;
 const CTX: SectionRowContext = {
   baselineOffset: BASELINE_OFFSET,
@@ -52,6 +51,7 @@ describe('buildSectionRows — visibility block top (cdd3-T22)', () => {
 
   it('a 22-tall row centres the icon 4 px lower than a 14-tall row ((22 - 14) / 2)', () => {
     const geo = (rows: ClassifierGeo['rows']): ClassifierGeo => ({
+      uid: 'ent0001',
       id: 'A',
       kind: 'class',
       x: 0,

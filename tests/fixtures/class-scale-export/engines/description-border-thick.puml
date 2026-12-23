@@ -1,0 +1,8 @@
+@startuml
+skinparam diagramBorderColor blue
+skinparam diagramBorderThickness 5
+skinparam backgroundColor #EEE
+component A
+component B
+A --> B
+@enduml

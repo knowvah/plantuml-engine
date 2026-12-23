@@ -152,10 +152,8 @@ export function namespaceTitleRuns(
  *    caught the regression when this used `nominalFontSize` instead).
  *  - `nominalFontSize` — the line's tallest run's own DECLARED font size
  *    (`run.font.size`), the figure `ClusterHeader.java:78`'s
- *    `(stereoLines+titleLines)*fontSize` formula and this port's PRE-
- *    EXISTING `namespaceTitleTableDimsFor` single-line call both used (`font.
- *    size`, never a measured pixel height) — `namespaceTitleTableDimsFor`
- *    reads THIS field, never `fontSize`. */
+ *    `(stereoLines+titleLines)*fontSize` formula uses (`font.
+ *    size`, never a measured pixel height). */
 export interface NamespaceTitleLine {
   readonly runs: readonly NamespaceTitleRun[];
   readonly width: number;
@@ -237,8 +235,7 @@ export function namespaceTitleWidth(measurer: StringMeasurer, title: GroupTitle,
  *  `mergeTB(stereo, title)` vertical STACK (`XDimension2D.java:94-98`,
  *  sum-not-max) applied to `title` alone. Jar-verified `daxeno-00-kasu166`:
  *  18 (line 1) + 14 (line 2) = 32 -> `computeTitleTableHeight(32, 0, 0,
- *  N/A)` = 32-5=27, +15 (USymbolDatabase's own `suppHeightBecauseOfShape`,
- *  `class-namespace-title-table.ts#titleSupp`) = 42, matching the cached
+ *  N/A)` = 32-5=27, +15 (USymbolDatabase's own `suppHeightBecauseOfShape`) = 42, matching the cached
  *  oracle `svek-1.dot`'s `HEIGHT="42"` exactly. Reduces to the pre-existing
  *  single-line `dim.height` (one line, `fontSize` unchanged) for an
  *  escape-free label. */

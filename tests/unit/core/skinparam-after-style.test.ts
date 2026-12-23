@@ -11,7 +11,8 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { preprocess } from '../../../src/core/preprocessor.js';
 import { activityBoxStyleAtOf } from '../../../src/core/activity-box-style.js';
 import { noteRoundCornerOf } from '../../../src/core/note-style-facts.js';
-import { supersededCascadeFields } from '../../../src/core/skinparam-supersedes-cascade.js';
+import { withoutSupersededCascades } from '../../../src/core/skinparam-supersedes-cascade.js';
+import { deepMergeTheme, defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { renderSync } from '../../../src/index.js';
 import { opaleRoundedCorner } from '../../../src/core/svek/image/opale-rounded-path.js';
 
@@ -29,6 +30,12 @@ function themeWithLate(style: string, late: string, type: DiagramType) {
 function nameFontSizeOf(declarations: string): string | undefined {
   const svg = renderSync(`@startuml\n${declarations}class Foo\n@enduml\n`, { measurer: new DeterministicMeasurer() });
   return /<text [^>]*font-size="(\d+)"[^>]*>Foo</.exec(svg)?.[1];
+}
+
+/** The `<rect>` of a state's box under a `<style>` block and a later skinparam. */
+function stateBoxOf(style: string, late: string): string | undefined {
+  const source = `@startuml\n<style>\n${style}\n</style>\n${late}\nstate Foo\n@enduml\n`;
+  return /<rect [^>]*>/.exec(renderSync(source, { measurer: new DeterministicMeasurer() }))?.[0];
 }
 
 describe('skinparam after <style>', () => {
@@ -66,19 +73,23 @@ describe('a late skinparam supersedes the cascade value of its own property', ()
   });
 
   it('state: stateBorderThickness 2 after state { LineThickness 3 } (jar stroke-width 2)', () => {
+    expect(stateBoxOf('state { LineThickness 3 }', 'skinparam stateBorderThickness 2')).toContain('stroke-width="2"');
     const theme = themeWithLate('state { LineThickness 3 }', 'skinparam stateBorderThickness 2', 'state');
-    expect(theme.colors.graph.stateLineThickness).toBeUndefined();
     expect(theme.colors.elements?.['state']?.lineThickness).toBe(2);
   });
 
   it('state: roundCorner 8 after state { RoundCorner 20 } reaches the state boxes (jar rx 4)', () => {
-    const theme = themeWithLate('state { RoundCorner 20 }', 'skinparam roundCorner 8', 'state');
-    expect(theme.colors.graph.stateRoundCorner).toBe(8);
+    expect(stateBoxOf('state { RoundCorner 20 }', 'skinparam roundCorner 8')).toContain('rx="4" ry="4"');
   });
 
-  it('names only the keys FromSkinparamToStyle converts to those signatures', () => {
-    expect([...supersededCascadeFields(['stateBorderThickness<<x>>', 'classFontSize'])]).toEqual([]);
-    expect([...supersededCascadeFields(['stateBorderThickness'])]).toEqual(['stateLineThickness']);
+  it('drops the class corner for a plain roundCorner only', () => {
+    const themeOfGraph = (graph: Partial<Theme['colors']['graph']>): Theme =>
+      deepMergeTheme(defaultTheme, { colors: { graph } });
+    const theme = themeOfGraph({ classCascadeRoundCorner: 20 });
+    const others = ['roundCorner<<x>>', 'classFontSize', 'stateBorderThickness'];
+    expect(withoutSupersededCascades(theme, others)).toBe(theme);
+    expect(withoutSupersededCascades(defaultTheme, ['roundCorner'])).toBe(defaultTheme);
+    expect(withoutSupersededCascades(theme, ['roundCorner'])).toEqual(themeOfGraph({}));
   });
 });
 

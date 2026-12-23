@@ -15,9 +15,7 @@
 
 import type { Classifier } from './ast.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-// T1: the ONE `Display#getWithNewlines` port -- replaces this file's own
-// `splitEdgeLabelLines` import, see `class-edge-label-lines.ts`'s own doc
-// comment.
+// The one `Display#getWithNewlines` port.
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
 import { hasBadge, badgeBoxHeight, badgeBoxWidth, NAME_MARGIN_TOTAL, computeHeaderSlack } from './class-badge.js';
@@ -125,9 +123,8 @@ export function computeHeaderNameGeo(
   const memberRowHeight = atomTextLineHeight(fontSpec.size);
   const header = computeHeaderInfo(classifier, genericDisplayOld);
   // G2 N26: `class Foo << (F,orange) >>`'s badge-customization override --
-  // computed once here so BOTH `buildClassifierGeos` and
-  // `degenerateSingleClassifier` (class-geo-builders.ts) can copy it
-  // straight off the SAME `MeasuredClassifier`.
+  // computed here so `classifierGeoAt` (class-geo-builders.ts) can copy it
+  // straight off the `MeasuredClassifier`.
   const { badgeCharField, badgeColorField } = buildBadgeCharFields(classifier);
   const { headerLines, headerAlign } = splitHeaderLines(header.headerText);
   const {

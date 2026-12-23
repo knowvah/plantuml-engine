@@ -15,8 +15,7 @@ import { XRectangle2D } from './XRectangle2D.js';
  * `moveAwayFrom` is the reason this class exists here:
  * `SvekEdge#manageCollision` (svek/SvekEdge.java:1205-1216) feeds every
  * port label through it, and that is what places multiplicity labels
- * clear of the nodes they sit beside. See
- * `class-edge-geo.ts#manageCollision` for the caller.
+ * clear of the nodes they sit beside.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/geom/PositionableUtils.java
  */

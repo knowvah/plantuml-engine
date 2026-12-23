@@ -1,0 +1,5 @@
+@startuml
+!pragma kermor true
+class p.x
+p::f --> q
+@enduml

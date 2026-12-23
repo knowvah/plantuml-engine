@@ -191,7 +191,7 @@ describe('layoutJson', () => {
     expect(geo.error).toBe('Your data does not sound like JSON data');
     // jff-T2b: the block, not the document -- `TextBlockUtils.withMargin(result,
     // 5, 2)` (`JsonDiagram.java:120`) around the message, drawn at the block
-    // origin; the exporter adds the margin (`TextBlockExporter.java:173,198-203`).
+    // origin; the exporter adds the margin (`TextBlockExporter.java:284,310-314`).
     const textWidth = measurer.measure(geo.error ?? '', { family: 'monospace', size: 14 }).width;
     expect(geo.width).toBe(textWidth + 2 * 5);
     expect(geo.height).toBe(measurer.measure(geo.error ?? '', { family: 'monospace', size: 14 }).height + 2 * 2);

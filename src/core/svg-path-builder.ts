@@ -54,42 +54,6 @@ export function arcTo(x: number, y: number, radius: number, largeArcFlag: 0 | 1,
 }
 
 /**
- * A whole polyline/spline `d` string from an ordered point list — the shape
- * every edge renderer needs.
- *
- * A point count of `3n + 1` (and at least 4) is a cubic Bezier spline, the
- * form graphviz emits for a routed edge: the first point is the start and
- * each following triple is (control, control, end). Anything else is a
- * plain polyline, which is what a degenerate 2-point secant or a
- * hand-constructed test path produces.
- *
- * Shared because `class/renderer-edge.ts#buildPathData` and the former
- * `state/state-renderer-transitions.ts#buildPathD` (retired by #334) were byte-identical
- * copies of this function, and both carried the same unformatted-coordinate
- * defect. Upstream has one path-emission seam (`DotPath`/`UPath` fed to
- * `SvgGraphics#svgPath`), not one per diagram type.
- *
- * @see ~/git/plantuml/.../klimt/geom/DotPath.java
- */
-export function splinePathD(points: ReadonlyArray<{ readonly x: number; readonly y: number }>): string {
-  if (points.length === 0) return '';
-  const [first, ...rest] = points;
-  if (first === undefined) return '';
-  const start = moveTo(first.x, first.y);
-
-  const isBezierSpline = points.length >= 4 && (points.length - 1) % 3 === 0;
-  if (isBezierSpline) {
-    const segments: string[] = [];
-    for (let i = 1; i < points.length; i += 3) {
-      segments.push(cubicTo(points[i]!, points[i + 1]!, points[i + 2]!));
-    }
-    return [start, ...segments].join(' ');
-  }
-
-  return [start, ...rest.map((p) => lineTo(p.x, p.y))].join(' ');
-}
-
-/**
  * A rectangle whose TOP two corners are rounded and whose bottom edge is
  * square — the classifier/state header box. Not expressible as
  * `<rect rx>` (that rounds all four), which is why the jar emits a

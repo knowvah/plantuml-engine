@@ -45,7 +45,7 @@ import { drawWithAtomUrl } from './EntityImageDescriptionTextBlock.js';
 import { measuringFont } from './EntityImageDescriptionTextMeasure.js';
 import { asAtomOpenIconic, type AtomOpenIconic } from '../../klimt/creole/atom/AtomOpenIconic.js';
 import { emojiSquareDim, emojiStartingAltitude } from '../../klimt/creole/atom/AtomEmoji.js';
-import { drawEmojiAtom, type EmojiArtworkResolver } from './EntityImageDescriptionEmoji.js';
+import { drawEmojiAtom, UNTINTED_GLYPH_COLOR, type EmojiArtworkResolver } from './EntityImageDescriptionEmoji.js';
 import type {
   EntityImageDescriptionLabels,
   EntityImageDescriptionPaint,
@@ -123,11 +123,8 @@ import { drawResolvedInline, type ResolvedAtomImageWithRaster } from './EntityIm
  * `Theme` nor a per-symbol resolver to do it itself) -- `leaf-sizing-
  * entity.ts#sizingPaint` now does, mirroring `opts.lineThickness`'s
  * existing `stroke` thread. `renderer-usymbol-entity.ts#buildUSymbolEntityParams`
- * (the class engine's DRAW-time construction) needs the identical one-line
- * addition -- `defaultThickness: (resolveElementLineThickness(theme,
- * symbolKeyword) ?? ENTITY_STROKE_WIDTH) * theme.scaleK`, mirroring its own
- * `paint.stroke` line immediately above -- but that file is outside this
- * task's write-set; reported as a residual rather than edited.
+ * (the class engine's DRAW-time construction) passes the same value on its own
+ * `paint`.
  */
 const ROOT_LINE_THICKNESS = 1.0;
 
@@ -281,7 +278,7 @@ export function descAtomOps(
       // runs changes LAYOUT, not just looks: `Footprint` collects the points
       // actually drawn, so a use-case ellipse fits the glyph.
       if (atom.kind === 'emoji') {
-        drawEmojiAtom(ug, atom, resolveEmojiArtwork);
+        drawEmojiAtom(ug, atom, resolveEmojiArtwork, UNTINTED_GLYPH_COLOR);
         return;
       }
       // `AtomSpace#drawU` is empty.

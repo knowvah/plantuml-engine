@@ -13,6 +13,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const block: UmlSource = { lines: source.split('\n'), type: 'class' };
@@ -28,8 +29,8 @@ describe('two-phase link endpoint creation (CommandLinkClass.java:320-333)', () 
   it('xumofu-43-fode658: creation ticks follow resolve-both-then-create', () => {
     const ast = parse(XUMOFU);
     const ticks = new Map<string, number | undefined>([
-      ...ast.classifiers.map((c) => [c.id, c.creationIndex] as const),
-      ...ast.namespaces.map((n) => [n.id, n.creationIndex] as const),
+      ...ast.classifiers.map((c) => [c.id, tickOfRecord(c)] as const),
+      ...ast.namespaces.map((n) => [n.id, tickOfRecord(n)] as const),
     ]);
     expect(Object.fromEntries(ticks)).toEqual({
       // Line 1: Object's ctor (1), its sweep numbers java/java.lang (2,3)
@@ -47,7 +48,7 @@ describe('two-phase link endpoint creation (CommandLinkClass.java:320-333)', () 
       'net.sourceforge': 10,
       'net.sourceforge.plantuml': 11,
     });
-    expect(ast.relationships.map((r) => r.creationIndex)).toEqual([7, 12]);
+    expect(ast.relationships.map((r) => tickOfRecord(r))).toEqual([7, 12]);
     // Member lists are not duplicated by the early (quark) registration.
     expect(ast.namespaces.find((n) => n.id === 'classic.collections')!.classifiers).toEqual([
       'classic.collections.ArrayList',
@@ -82,7 +83,7 @@ describe('two-phase link endpoint creation (CommandLinkClass.java:320-333)', () 
 
   it('a self-link on a new name creates one leaf', () => {
     const ast = parse('Foo -- Foo');
-    expect(ast.classifiers.map((c) => [c.id, c.creationIndex])).toEqual([['Foo', 1]]);
-    expect(ast.relationships.map((r) => r.creationIndex)).toEqual([2]);
+    expect(ast.classifiers.map((c) => [c.id, tickOfRecord(c)])).toEqual([['Foo', 1]]);
+    expect(ast.relationships.map((r) => tickOfRecord(r))).toEqual([2]);
   });
 });

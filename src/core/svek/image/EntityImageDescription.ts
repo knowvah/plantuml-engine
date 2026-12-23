@@ -131,7 +131,7 @@ import {
   requireGroups,
 } from './EntityImageDescriptionDelegates.js';
 
-export { ShapeType, Margins, resolveDescriptionUSymbol, type HexagonPolygon };
+export { ShapeType, Margins, resolveDescriptionUSymbol, resolveShapeType, type HexagonPolygon };
 /** The constructor's style part (dsq D3), split out for the 500-line cap. @see EntityImageDescription.java:111-157 */
 export {
   getDescriptionStyles,

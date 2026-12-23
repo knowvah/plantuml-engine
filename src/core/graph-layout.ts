@@ -19,13 +19,6 @@ import {
   type EdgeIndex,
   type ClusterIndex,
 } from './graph-layout-build.js';
-// T6 (edge-label-box-backlog): the ONE owner of the cardinality-font
-// constant, re-exported at this chokepoint so `class-layout-edge-labels.ts`
-// can import it from core instead of holding its own duplicate literal —
-// see that module's own `CARDINALITY_FONT_SIZE` doc comment for why core
-// itself cannot import the class-local copy (`core/` -> `diagrams/class/`
-// is the wrong layering direction; the reverse, done here, is not).
-export { CARDINALITY_FONT_SIZE } from './graph-layout-build.js';
 import type { DotInputEdge, DotInputGraph, DotLayoutResult } from './graph-layout.types.js';
 
 // Imported for its side effect: pins @knowvah/dot-engine's text measurer.
@@ -175,7 +168,7 @@ function toEdgeEntry(ge: LayoutSnapshot['edges'][number], id: string, inp: DotIn
   // G20b (docs/graphviz-issues/16, SI31 T1): `xlabel` maps onto the SAME
   // `labelX`/`labelY` fields as `label`, not a new field -- for an
   // ortho/polyline-routed edge the xlabel IS the transition's label
-  // (`moveLabelToXlabel` deletes `label` when it sets `xlabel`), so the two
+  // (`SvekEdge.java:456-465` writes one or the other), so the two
   // are mutually exclusive per edge and `assignLabelPos`'s early return on
   // `undefined` makes the order here safe either way.
   assignLabelPos(entry, ge.xlabel, 'labelX', 'labelY');
@@ -253,11 +246,7 @@ function engineFrame(g: Graph, matched: MatchedEdges): Pick<DotLayoutResult, 'en
  *  convention `getLayout()` returns it in. Converting centre -> corner or
  *  baseline is deliberately NOT this seam's job — `graph-layout-result
  *  .types.ts`'s own doc comment on `clusters[].label` says so explicitly.
- *  No consumer reads this yet: `class-geo-builders.ts#namespaceGeoFromBox`
- *  (the field's original motivating consumer) investigated it and its own
- *  doc comment records why it deliberately does not — the value published
- *  here is unaffected either way, this seam only republishes what
- *  `getLayout()` reports. */
+ *  This seam only republishes what `getLayout()` reports. */
 function mapClusters(snap: LayoutSnapshot, idx: ClusterIndex): OutClusters | undefined {
   if (idx.idByName.size === 0) return undefined;
   const out: OutClusters = [];

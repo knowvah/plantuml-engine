@@ -8,7 +8,6 @@
 import type { ClassifierGeo } from './layout.js';
 import { ROW_TEXT_LEFT_MARGIN } from './layout.js';
 import type { Theme } from '../../core/theme.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import { text, decorationLines } from '../../core/svg.js';
 import { textRenderDecorations } from '../../core/klimt/drawing/svg/driver-text-svg-decorations.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
@@ -72,15 +71,8 @@ import { atomsOverBack, classifierRowBack } from './class-sprite-back.js';
  * the icon's own `descent` term differed by `(18-14)/4.5 == 1.1111` against
  * `xabije-20-xusi569`'s `AttributeFontSize 18`).
  */
-export function attributeFontSize(theme: ScaledTheme): number {
-  // cdd-B8FU: the two override tiers are UNSCALED skinparam/`<style>`
-  // values (unlike `theme.fontSize`, already scaled by T29's
-  // `scaleClassTheme`) -- materialized the same way `edgeStrokeWidth`'s
-  // fallback tiers are (`renderer-edge.ts#resolveStrokeAndArrowheads`,
-  // T29 round 2), so the icon-centering math below stays consistent whichever
-  // tier wins.
-  const override = theme.colors.graph.classCascadeFontSize ?? theme.colors.graph.classAttributeFontSize;
-  return override !== undefined ? override * theme.scaleK : theme.fontSize;
+export function attributeFontSize(theme: Theme): number {
+  return theme.colors.graph.classCascadeFontSize ?? theme.colors.graph.classAttributeFontSize ?? theme.fontSize;
 }
 
 /**
@@ -109,7 +101,7 @@ export function attributeFontSize(theme: ScaledTheme): number {
 export function wrappedVisibilityIconOriginY(
   geo: ClassifierGeo,
   row: ClassifierGeo['rows'][number],
-  theme: ScaledTheme,
+  theme: Theme,
 ): number {
   const fromTop = rowIconTopOriginY(geo.y + row.y, row, theme);
   if (fromTop !== undefined) return fromTop;
@@ -118,18 +110,14 @@ export function wrappedVisibilityIconOriginY(
   return visibilityIconOriginY(geo.y + row.y + (blockHeight - fontSize) / 2, fontSize, theme);
 }
 
-export function renderRow(geo: ClassifierGeo, row: ClassifierGeo['rows'][number], theme: ScaledTheme): string {
+export function renderRow(geo: ClassifierGeo, row: ClassifierGeo['rows'][number], theme: Theme): string {
   const icon =
     row.visibilityIcon !== undefined
       ? renderMemberVisibilityIcon(
           row.visibilityIcon,
           row.visibilityIsField === true,
           {
-            // cdd3-T34 (E1-8): `ROW_TEXT_LEFT_MARGIN` is a render-time
-            // numeral (like `VisibilityModifier`'s own local offsets --
-            // see `class-visibility-icon.ts#drawSquare`'s doc comment),
-            // scaled by `theme.scaleK` the same way `geo.x` already is.
-            x: geo.x + ROW_TEXT_LEFT_MARGIN * theme.scaleK,
+            x: geo.x + ROW_TEXT_LEFT_MARGIN,
             y: wrappedVisibilityIconOriginY(geo, row, theme),
           },
           { theme, styles: geo.memberIconStyles },
@@ -141,7 +129,7 @@ export function renderRow(geo: ClassifierGeo, row: ClassifierGeo['rows'][number]
 /** The colour a row's text draws in ({@link renderRowText}'s own flags). */
 function rowFontColor(
   geo: ClassifierGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   isHeader: boolean,
   isStereotypeRow: boolean,
 ): ReturnType<typeof classifierCascadeFontColor> {
@@ -190,7 +178,7 @@ function rowFontColor(
 function renderAtomRow(
   geo: ClassifierGeo,
   row: ClassifierGeo['rows'][number] & { readonly atoms: readonly MemberRenderAtom[] },
-  theme: ScaledTheme,
+  theme: Theme,
   isHeader: boolean,
   fontColor: ReturnType<typeof rowFontColor>,
 ): string {
@@ -211,7 +199,7 @@ function renderAtomRow(
 export function renderRowText(
   geo: ClassifierGeo,
   row: ClassifierGeo['rows'][number],
-  theme: ScaledTheme,
+  theme: Theme,
   // G2 N36: true for the header/name row(s) only (`buildHeaderPrimitive`'s
   // own call) -- selects the WIDER `classCascadeHeaderFontColor` signature
   // (which additionally allows a nested `... { header { FontColor } } }`
@@ -328,7 +316,7 @@ function renderTextRowAtom(
   atom: Extract<MemberRenderAtom, { kind: 'text' }>,
   x: number,
   y: number,
-  theme: ScaledTheme,
+  theme: Theme,
   fallbackFontColor: string,
 ): string {
   const deco = textRenderDecorations(atom.font, getFont(atom.font).size);
@@ -371,7 +359,7 @@ export function renderRowAtoms(
   atoms: readonly MemberRenderAtom[],
   startX: number,
   y: number,
-  theme: ScaledTheme,
+  theme: Theme,
   // G2 N36: the SAME `classCascade(Header)FontColor ?? '#000000'` fallback
   // `renderRowText` computes for its plain-text path -- an atom's OWN
   // creole-resolved color (`atom.font.color`, a `<color>text</color>` run
@@ -401,7 +389,7 @@ export function renderRowAtoms(
       // patterns gated `if (mode == CreoleMode.FULL)`). Handled anyway so the
       // atom union stays exhaustive here, using this file's own
       // line-bottom-minus-height convention rather than the note renderer's.
-      out += renderBulletAtom(atom, x, y + theme.fontSize / 4.5 - theme.fontSize, theme.fontSize, theme.scaleK);
+      out += renderBulletAtom(atom, x, y + theme.fontSize / 4.5 - theme.fontSize, theme.fontSize);
       x += atom.width;
       continue;
     }

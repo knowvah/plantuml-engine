@@ -8,10 +8,8 @@
  * `}}` (`EmbeddedDiagram.java:97-115`). `SheetBlock1#initMap` then stacks the stripes (`SheetBlock1.java:115-171`).
  *
  * This module is the engine-neutral half of that: the walk ({@link splitEdgeLabelEmbeds}), the atom
- * ({@link edgeLabelEmbedAtom}) and the stacking arithmetic ({@link stackEdgeLabelStripes}). Each engine keeps its own
- * text-run measure and draw, so a label with no embed line never reaches this module (D2). It lives in core because
- * `tests/architecture/layering.test.ts` rule 2 keeps state, description and legacy activity from importing class's
- * `class-edge-label-embed.ts`.
+ * ({@link edgeLabelEmbedAtom}) and the stacking arithmetic ({@link stackEdgeLabelStripes}). Its caller keeps its own
+ * text-run measure and draw, so a label with no embed line never reaches this module (D2).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/creole/legacy/CreoleParser.java:142-170
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/EmbeddedDiagram.java:97-152

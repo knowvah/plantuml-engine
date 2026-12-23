@@ -122,8 +122,8 @@ function resolveHeaderAtoms(
  * `CommandCreoleBuilder.ts`'s OTHER map), wrapping via `Fission#getSplitted`
  * over the line's OWN already-built creole atoms -- NOT a raw-string pre-
  * wrap followed by per-line re-atomization (the former approach, `class-
- * layout-header-geo.ts#splitAndWrapHeaderLines`'s retired `wrapPlainTextLine`
- * call, treated a `**bold**`-marked run as opaque characters for width
+ * layout-header-geo.ts#splitAndWrapHeaderLines`'s retired plain-text wrap,
+ * treated a `**bold**`-marked run as opaque characters for width
  * purposes and collapsed each wrapped line back to ONE flat text atom,
  * losing the per-word/per-space `<text>` decomposition the jar's `Fission`
  * always produces once `maxWidth>0` -- `nucite-98-kuga991`/`nufini-44-

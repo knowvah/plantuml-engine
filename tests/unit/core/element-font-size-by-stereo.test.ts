@@ -133,13 +133,9 @@ describe('skinparam front-end — <sname>FontSize<<label>>', () => {
     expect(unknown).toEqual([]);
   });
 
-  it('does NOT swallow statefontsize<<X>>, which has its own graph-level slot', () => {
-    // `^(\w+)fontsize<<(.+)>>$` matches `statefontsize<<foo>>` with
-    // `sname=state`, and `state` IS in ELEMENT_BUCKET_SNAMES — so this matcher
-    // has to run after the whole STEREO_KEY_MATCHERS table, not before it.
+  it('takes statefontsize<<X>> like any other element (#313: state has no slot of its own)', () => {
     const { theme, unknown } = resolveSkinparam(new Map([['statefontsize<<foo>>', '30']]), defaultTheme);
-    expect(theme.colors.graph.stateFontSizeByStereo).toEqual({ foo: 30 });
-    expect(theme.colors.elements?.['state']).toBeUndefined();
+    expect(theme.colors.elements?.['state']).toEqual({ fontSizeByStereo: { foo: 30 } });
     expect(unknown).toEqual([]);
   });
 
@@ -246,7 +242,7 @@ A <|-- B
       setLayoutInputObserver(undefined);
     }
     const nodes = graphs.flatMap((g) => g.nodes);
-    expect(nodes.map((n) => n.id)).toEqual(['A', 'B']);
+    expect(nodes.map((n) => n.id)).toEqual(['ent0001', 'ent0002']);
     for (const n of nodes) {
       expect(n.width).toBeCloseTo(ORACLE_IN.tabaxaNode.width * DOT_PX_PER_INCH, PX_DIGITS);
       expect(n.height).toBeCloseTo(ORACLE_IN.tabaxaNode.height * DOT_PX_PER_INCH, PX_DIGITS);

@@ -1,0 +1,5 @@
+@startuml
+skinparam diagramBorderThickness 1000
+title T
+Bob -> Alice : hi
+@enduml

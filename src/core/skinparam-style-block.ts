@@ -62,52 +62,39 @@ function normalizeStyleInput(raw: string): string {
   );
 }
 
+/** The selector {@link applyStateDiagramCascadeAliases} fills. */
+const STATE_DIAGRAM_CASCADE_TARGET = 'statediagram.state';
 /**
- * Alias-target mapping for {@link applyStateDiagramCascadeAliases}: each
- * entry is `[targetSelector, [[sourceKey, destKey], ...]]`. "LineColor" is
- * aliased under TWO different destination keys because its two consumers
- * expect different property names: `collectElementStyleBuckets` reads
- * "bordercolor" (mirroring the flat `<sname>BorderColor` skinparam suffix
- * convention, `matchElementColorKey`), while `applyStyleMap`'s
- * `statediagram.arrow` reader reads "linecolor" (the raw upstream style
- * property name, as the class engine's identical arrow selector is keyed).
+ * Its `[sourceKey, destKey]` pairs. "LineColor" is renamed because
+ * `collectElementStyleBuckets` reads "bordercolor" (mirroring the flat
+ * `<sname>BorderColor` skinparam suffix convention, `matchElementColorKey`).
  */
-const STATE_DIAGRAM_CASCADE_TARGETS: ReadonlyArray<
-  readonly [target: string, mapping: ReadonlyArray<readonly [srcKey: string, destKey: string]>]
-> = [
-  [
-    'statediagram.state',
-    [
-      ['backgroundcolor', 'backgroundcolor'],
-      ['linecolor', 'bordercolor'],
-      ['fontcolor', 'fontcolor'],
-    ],
-  ],
-  ['statediagram.arrow', [['linecolor', 'linecolor']]],
+const STATE_DIAGRAM_CASCADE_KEYS: ReadonlyArray<readonly [srcKey: string, destKey: string]> = [
+  ['backgroundcolor', 'backgroundcolor'],
+  ['linecolor', 'bordercolor'],
+  ['fontcolor', 'fontcolor'],
 ];
 
 /**
  * Mutates `result` in place: propagates the bare "statediagram" selector's
- * cascadable properties (see {@link STATE_DIAGRAM_CASCADE_TARGETS}) into the
- * "statediagram.state"/"statediagram.arrow" entries, WITHOUT overwriting a
- * property either target already declares explicitly (`dest.has(destKey)`
- * guard below) — see {@link parseStyleBlock}'s own call-site doc comment for
- * the full mechanism and jar evidence.
+ * cascadable properties (see {@link STATE_DIAGRAM_CASCADE_KEYS}) into the
+ * "statediagram.state" entry, WITHOUT overwriting a property the target
+ * already declares explicitly (`dest.has(destKey)` guard below) — see
+ * {@link parseStyleBlock}'s own call-site doc comment for the full mechanism
+ * and jar evidence.
  */
 function applyStateDiagramCascadeAliases(result: StyleMap): void {
   const bare = result.get('statediagram');
   if (bare === undefined) return;
-  for (const [target, mapping] of STATE_DIAGRAM_CASCADE_TARGETS) {
-    for (const [srcKey, destKey] of mapping) {
-      const value = bare.get(srcKey);
-      if (value === undefined) continue;
-      let dest = result.get(target);
-      if (dest === undefined) {
-        dest = new Map<string, string>();
-        result.set(target, dest);
-      }
-      if (!dest.has(destKey)) dest.set(destKey, value);
+  for (const [srcKey, destKey] of STATE_DIAGRAM_CASCADE_KEYS) {
+    const value = bare.get(srcKey);
+    if (value === undefined) continue;
+    let dest = result.get(STATE_DIAGRAM_CASCADE_TARGET);
+    if (dest === undefined) {
+      dest = new Map<string, string>();
+      result.set(STATE_DIAGRAM_CASCADE_TARGET, dest);
     }
+    if (!dest.has(destKey)) dest.set(destKey, value);
   }
 }
 
@@ -289,17 +276,17 @@ export function parseStyleBlock(raw: string): StyleMap {
   // reach ONLY the element bucket, never the edge (verified against the jar
   // oracle directly -- see the T4 diagnosis artifact).
   //
-  // Alias the bare "statediagram" declarations into the two selector keys
-  // the REST of the style machinery already reads directly and unmodified:
+  // Alias the bare "statediagram" declarations into the selector key the
+  // REST of the style machinery already reads directly and unmodified:
   // "statediagram.state" (the generic per-element bucket,
   // `style-map-element.ts#collectElementStyleBuckets`'s own
-  // `<diagramType>.<bucket>` nesting rule) and "statediagram.arrow"
-  // (`style-map-theme.ts#applyStyleMap`'s pre-existing `stateArrowLineColor`
-  // reader, mission G4 S16). A property is only ALIASED when the target
-  // selector does not already declare it explicitly — a real, more-specific
-  // `state { ... }`/`arrow { ... }` sub-block (or a same-named selector from
-  // a SEPARATE `<style>` block merged later) always wins, matching upstream's
-  // more-specific-overrides-less-specific cascade rule.
+  // `<diagramType>.<bucket>` nesting rule). A transition reads its own merged
+  // style (`svek/svek-result-edges.ts#edgeInputsOf`), so it needs no alias.
+  // A property is only ALIASED when the target selector does not already
+  // declare it explicitly — a real, more-specific `state { ... }` sub-block
+  // (or a same-named selector from a SEPARATE `<style>` block merged later)
+  // always wins, matching upstream's more-specific-overrides-less-specific
+  // cascade rule.
   applyStateDiagramCascadeAliases(result);
 
   return result;

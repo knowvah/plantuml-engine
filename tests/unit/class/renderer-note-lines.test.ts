@@ -15,20 +15,20 @@ import { renderNote, renderPlainNote, renderTipNote } from '../../../src/diagram
 import { renderNoteRowExtra } from '../../../src/diagrams/class/renderer-note-lines.js';
 import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { scaleClassTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 const measurer = new DeterministicMeasurer();
-const theme = scaleClassTheme(defaultTheme, 1);
+const theme = defaultTheme;
 const NOTE_BASELINE_OFFSET = 13 - 13 / 4.5; // theme default note font size 13
 
 /** Builds a full `NoteGeo` at the given absolute origin from a real
- *  `measureNote` result — the same field set `note-layout-tip.ts#plainNoteGeo`
+ *  `measureNote` result — the same field set `note-geo.ts#noteGeoAt`
  *  copies, so this exercises the SAME data this task threads through
  *  production, not a hand-fitted literal. */
 function geoAt(text: string, x: number, y: number): NoteGeo {
   const m = measureNote(text, defaultTheme, measurer);
   return {
+    uid: 'ent0001',
     id: 'n',
     kind: 'note',
     x,
@@ -41,7 +41,6 @@ function geoAt(text: string, x: number, y: number): NoteGeo {
     lineHeights: m.lineHeights,
     lineDividers: m.lineDividers,
     lineTables: m.lineTables,
-    connector: [],
   };
 }
 

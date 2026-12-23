@@ -4,6 +4,9 @@
  * `import { ..., type ParseState } from './parser.js'` site is unchanged.
  */
 
+import type { Entity } from '../../core/abel/Entity.js';
+import type { LineLocation } from '../../core/tim/LineLocation.js';
+import { LineLocationImpl } from '../../core/tim/LineLocationImpl.js';
 import { refuse, syntaxErrorMessageOf, type ParseRefusal, type RefusedLine } from '../../core/parse-refusal.js';
 import type { LineTrace } from './class-line-merge.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
@@ -11,7 +14,7 @@ import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { PendingNote } from './class-notes.js';
 import type { StyleDispatch } from '../../core/style/style-dispatch.js';
-import type { ClassPage } from './class-page-finish.js';
+import type { ClassPageFactory } from './class-page-finish.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 
 export interface ParseState {
@@ -23,7 +26,7 @@ export interface ParseState {
    */
   diagram: ClassDiagram;
   /** Builds the next page's diagram (`newpage`, `CommandNewpage.java:77-88`): the block's source, a fresh model. */
-  newPage: (start?: number) => ClassPage;
+  newPage: ClassPageFactory;
   /** The page's declarations not yet executed (`core/style/parse-style.ts`, csq T2). */
   styleDispatch: StyleDispatch;
   /**
@@ -131,13 +134,14 @@ export interface ParseState {
    * tracking -- see `preprocessor.ts#PreprocessorResult.linePositions`'s
    * doc comment). `undefined` when the block carries no position data
    * (a hand-built literal `UmlSource` fixture) or the line was merged by
-   * `mergeStandaloneBraces` from a position-less source. Read by the
-   * relationship-dispatch command (`class-commands.ts`) to stamp
-   * `Relationship.sourceLine`; not consulted by any other command this
-   * iteration (narrowly scoped to the edge `<path codeLine="...">`
-   * mechanism -- see `ast.ts#Relationship.sourceLine`'s doc comment).
+   * `mergeStandaloneBraces` from a position-less source. Read by
+   * {@link commandLocation}, whose answer the core entities and links keep
+   * as their `getLocation()`, by the style commands that run before a line,
+   * and by a refusal's line number.
    */
   currentLine?: number | undefined;
+  /** The first line of the multi-line command whose body is being read (`BlocLines.java:406-410`), else undefined. */
+  blockStart?: number | undefined;
   /** Where the current line stands in the block's source, for a refusal at it ({@link currentRefusedAt}). */
   currentTrace?: LineTrace | undefined;
   /**
@@ -174,6 +178,8 @@ export interface ParseState {
  *  multi-line descriptive-leaf block — see `class-multiline-element.ts`. */
 export interface PendingMultilineElement {
   classifierId: string;
+  /** The entity this block creates, whose display is the body the close gathers (`CommandCreateElementMultilines.java:200-214`). */
+  readonly created?: Entity;
   terminator: 'quote' | 'bracket';
   lines: string[];
   /** The opener's colour is unknown: the refusal lands on the closing line. */
@@ -207,6 +213,29 @@ export function recordById(state: ParseState, id: string): Classifier | undefine
 export function currentRefusedAt(state: ParseState, kind: 'syntax' | 'execution'): RefusedLine {
   const trace = state.currentTrace;
   return { line: state.currentLine ?? 0, traceIndex: kind === 'syntax' ? trace?.first : trace?.last };
+}
+
+/** The location description of a source string. @see LineLocation.getDescription */
+const LOCATION_DESCRIPTION = 'string';
+
+/**
+ * Moves the parse to the source position `line`. A line inside an open body keeps the position of the line that opened
+ * it, as the block's command runs once, on all its lines.
+ */
+export function advanceTo(state: ParseState, line: number | undefined): void {
+  const open =
+    state.pendingNote !== null || state.pendingBodyId !== null || state.pendingMultilineElement !== undefined;
+  state.blockStart = open ? (state.blockStart ?? state.currentLine) : undefined;
+  state.currentLine = line;
+}
+
+/**
+ * The running command's `LineLocation`, which it hands to what it creates (`CommandLinkClass.java:363`): its line, or
+ * its first line when it spans several (`lines.getLocation()`, `CommandFactoryNoteOnEntity.java:262`).
+ */
+export function commandLocation(state: ParseState): LineLocation | undefined {
+  const line = state.blockStart ?? state.currentLine;
+  return line === undefined ? undefined : new LineLocationImpl(LOCATION_DESCRIPTION, undefined, line);
 }
 
 /**

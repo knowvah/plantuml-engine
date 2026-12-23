@@ -25,18 +25,25 @@ import type { ResolvedColor } from '../klimt/color/HColorSet.js';
 import { HColorSimple } from '../klimt/color/HColorSimple.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
+import { XPoint2D } from '../klimt/geom/XPoint2D.js';
 import { PositionableImpl } from '../klimt/geom/PositionableImpl.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
+import { parseJavaDouble } from '../klimt/sprite/sax/sax-gradient.js';
+import type { Point2D } from '../klimt/UTranslate.js';
 import type { UStroke } from '../klimt/UStroke.js';
+import { PragmaKey } from '../skin/PragmaKey.js';
 import type { Paint } from '../paint.js';
 import type { Style } from '../style/Style.js';
 import { ValueNull } from '../style/ValueNull.js';
 import type { ClusterLayout } from './cluster-layout.js';
+import { getClosestSide } from './extremity/closest-side.js';
 import type { MiddleDecor } from './extremity/MiddleCircleDecor.js';
+import type { Side } from './extremity/Side.js';
 import { manageCollision } from './quantifier-collision.js';
 import { skinParamHtmlColor } from './rose-html-color.js';
+import type { RectangleArea } from './FrontierCalculator.js';
 import type { SvekEdgeEndText, SvekEdgeInput } from './SvekEdge.js';
-import { labelTableOf } from './svek-edge-dot-line.js';
+import { CONSTRAINT_SPOT, labelTableOf } from './svek-edge-dot-line.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { SolvedLine } from './svek-edge-solve.js';
 import { arrowSignature, styleBuilderOf } from './svek-edge-texts.js';
@@ -55,6 +62,8 @@ export interface SvekEdgeInputContext {
   readonly diagramType: DiagramType;
   readonly skinParam: SvekSkinParam;
   readonly stringBounder: StringBounder;
+  /** `DotStringFactory#getOriginShift`; absent is none. */
+  readonly originShift?: Point2D | undefined;
   /** Every node box, in `Bibliotekon#allNodes` order: `manageCollision` pushes the quantifiers clear of them. */
   readonly nodes: readonly {
     readonly x: number;
@@ -64,8 +73,12 @@ export interface SvekEdgeInputContext {
   }[];
   /** `getSvekNode1/2().getMagneticBorder()`, in the frame of the solved points; `undefined` for an end with no node. */
   readonly nodeMagnetOf: (entity: Entity) => MagneticBorder | undefined;
+  /** `getSvekNode1/2().getRectangleArea()` as it stands when asked; `undefined` for an end with no node. */
+  readonly nodeAreaOf: (entity: Entity) => RectangleArea | undefined;
   /** `getSvekCluster1/2().getMagneticBorder()` of a cluster end, in the frame of the solved points. */
   readonly magnetOf: (cluster: ClusterLayout) => MagneticBorder;
+  /** {@link cornerRadiusOf} the pass's skin param, read once: the pragma's text is the user's. */
+  readonly cornerRadius?: number | undefined;
 }
 
 /** `getDefaultStyleDefinition(stereotype).getMergedStyle(builder)`. @see SvekEdge.java:816-821 */
@@ -85,7 +98,7 @@ function isResolvedColor(color: object): color is ResolvedColor {
  * the driver maps it (`HColor#toSvg(mapper)`), so a colour with a `@media dark` partner reaches `DARK_MODE` intact
  * (`ColorMapper.java:68-73`) and a reversing mapper is applied once.
  */
-function paintOf(color: object | string): HColorOrPaint {
+export function paintOf(color: object | string): HColorOrPaint {
   return typeof color === 'object' && isResolvedColor(color) ? HColorSimple.create(color) : asDrawable(color);
 }
 
@@ -134,6 +147,27 @@ function strokeOf(link: Link, style: Style, defaultThickness: UStroke | null): U
 function decorToken(decor: LinkDecor, arrow: string): string | undefined {
   if (decor === LinkDecor.NONE) return undefined;
   return decor === LinkDecor.ARROW ? arrow : decor;
+}
+
+/** `nodeContact.getRectangleArea().getClosestSide(center)`, before the qualifier box moves the centre.
+ *  @see SvekEdge.java:571-573 */
+function sideOf(area: RectangleArea | undefined, center: { readonly x: number; readonly y: number }): Side | undefined {
+  if (area === undefined) return undefined;
+  const { minX, minY, maxX, maxY } = area;
+  return getClosestSide({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, center);
+}
+
+/** The side of its node each end touches, and what the qualifier boxes add. @see SvekEdge.java:563-591, 1377-1380 */
+function contactFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
+  const { link, kal1, kal2 } = line;
+  const tailSide = sideOf(ctx.nodeAreaOf(link.getEntity1()), solved.points[0]!);
+  const headSide = sideOf(ctx.nodeAreaOf(link.getEntity2()), solved.points.at(-1)!);
+  return {
+    ...(tailSide === undefined ? {} : { tailSide }),
+    ...(headSide === undefined ? {} : { headSide }),
+    ...(kal1 === undefined ? {} : { kal1, startMoves: line.getStartMoves() }),
+    ...(kal2 === undefined ? {} : { kal2, startMoves: line.getStartMoves() }),
+  };
 }
 
 function decorFields(link: Link): Partial<SvekEdgeInput> {
@@ -225,7 +259,28 @@ function endText(
   return { block, x: placed.getX(), y: placed.getY() };
 }
 
-/** Both quantifiers (`if` conditions are the second one), else the roles. @see SvekEdge.java:330-340 */
+/**
+ * What the drawing half needs to place a role beside its quantifier: the two role blocks, and the areas of the link's
+ * two nodes in the coordinates of the path (`node.getRectangleArea().move(-dx, -dy)`), read when the line is drawn.
+ * An end with a role and no quantifier draws the role as its label ({@link quantifierFields}).
+ * @see SvekEdge.java:1012-1035, 1091-1098
+ */
+function roleFields(line: SvekEdgeLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
+  const { link, texts } = line;
+  const tail = texts.startTailText === undefined ? undefined : texts.startTailRoleText;
+  const head = texts.endHeadText === undefined ? undefined : texts.endHeadRoleText;
+  if (tail === undefined && head === undefined) return {};
+  const nodeAreas = (): RectangleArea[] => {
+    const { x, y } = line.getDelta();
+    return [link.getEntity1(), link.getEntity2()]
+      .map((entity) => ctx.nodeAreaOf(entity))
+      .filter((area) => area !== undefined)
+      .map((a) => ({ minX: a.minX - x, minY: a.minY - y, maxX: a.maxX - x, maxY: a.maxY - y }));
+  };
+  return { roles: { ...(tail === undefined ? {} : { tail }), ...(head === undefined ? {} : { head }), nodeAreas } };
+}
+
+/** Both quantifiers (`if` conditions are the second one), else the roles. @see SvekEdge.java:1005-1035 */
 function quantifierFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
   const { texts } = line;
   const tailBlock = texts.startTailText ?? texts.startTailRoleText;
@@ -261,6 +316,50 @@ function labelFields(line: SvekEdgeLine, solved: SolvedLine): Partial<SvekEdgeIn
   };
 }
 
+/**
+ * The constraint this link shares with another, at the corner of the link's label table (`CONSTRAINT_SPOT` when it has
+ * no label). @see SvekEdge.java:1045-1064
+ */
+function constraintFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeInputContext): Partial<SvekEdgeInput> {
+  const { link, texts } = line;
+  const linkConstraint = link.getLinkConstraint();
+  if (linkConstraint === undefined || solved.labelX === undefined || solved.labelY === undefined) return {};
+  const table = labelTableOf(texts.labelDim ?? CONSTRAINT_SPOT, texts);
+  return {
+    constraint: {
+      corner: { x: solved.labelX - table.width / 2, y: solved.labelY - table.height / 2 },
+      originShift: ctx.originShift ?? { x: 0, y: 0 },
+      moved: () => line.isMoved(),
+      setPosition: (pt) => linkConstraint.setPosition(link, new XPoint2D(pt.x, pt.y)),
+      drawMe: (ug) => linkConstraint.drawMe(ug, ctx.skinParam),
+    },
+  };
+}
+
+/** A value that is no number, or none above 0, rounds nothing. @see SvekEdge.java:961-971 */
+export function cornerRadiusOf(skinParam: SvekSkinParam): number | undefined {
+  const cornerRadius = parseJavaDouble(skinParam.getPragma().getValue(PragmaKey.EDGE_CORNER_RADIUS) ?? '');
+  return cornerRadius !== undefined && cornerRadius > 0 ? cornerRadius : undefined;
+}
+
+/** What names the link: its uid, its ends, its place in the source, its url and its comment. */
+function identityFields(link: Link) {
+  const sourceLine = link.getLocation()?.getPosition();
+  const url = link.getUrl();
+  const codeLine = link.getCodeLine();
+  return {
+    uid: link.getUid(),
+    from: link.getEntity1().getName(),
+    to: link.getEntity2().getName(),
+    fromUid: link.getEntity1().getUid(),
+    toUid: link.getEntity2().getUid(),
+    ...(sourceLine === undefined ? {} : { sourceLine }),
+    ...(codeLine === undefined ? {} : { codeLine }),
+    ...(url === undefined ? {} : { url: { url: url.getUrl(), tooltip: url.getTooltip() } }),
+    linkComment: { comment: link.commentForSvg().getComment(), id: link.idCommentForSvg() },
+  };
+}
+
 /** The input of `SvekEdge.ts` for a solved `line`. */
 export function createSvekEdgeInput(line: SvekEdgeLine, ctx: SvekEdgeInputContext): SvekEdgeInput {
   const solved = line.getSolved();
@@ -270,27 +369,22 @@ export function createSvekEdgeInput(line: SvekEdgeLine, ctx: SvekEdgeInputContex
   const style = arrowStyleOf(link, ctx.diagramType);
   const { color, headColor } = colorsOf(link, style, skinParam);
   const backgroundColor = lightPaintOf(skinParam.getBackgroundColor());
-  const sourceLine = link.getLocation()?.getPosition();
-  const url = link.getUrl();
   return {
-    uid: link.getUid(),
+    ...identityFields(link),
     points: solved.points,
-    from: link.getEntity1().getName(),
-    to: link.getEntity2().getName(),
-    fromUid: link.getEntity1().getUid(),
-    toUid: link.getEntity2().getUid(),
-    ...(sourceLine === undefined ? {} : { sourceLine }),
-    ...(url === undefined ? {} : { url: { url: url.getUrl(), tooltip: url.getTooltip() } }),
     stroke: strokeOf(link, style, skinParam.getThickness('arrow')),
     color,
     headColor,
     backgroundColor,
     ...decorFields(link),
-    linkComment: { comment: link.commentForSvg().getComment(), id: link.idCommentForSvg() },
+    ...contactFields(line, solved, ctx),
     ...middleDecorFields(link, skinParam, backgroundColor),
     ...supplementaryFields(link),
     ...magnetFields(line, ctx),
     ...quantifierFields(line, solved, ctx),
+    ...roleFields(line, ctx),
     ...labelFields(line, solved),
+    ...constraintFields(line, solved, ctx),
+    ...(ctx.cornerRadius === undefined ? {} : { cornerRadius: ctx.cornerRadius }),
   };
 }

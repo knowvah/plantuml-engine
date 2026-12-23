@@ -109,7 +109,7 @@ export function cellWrapWidth(classifier: Classifier, kind: ObjectKind, theme: T
  * `class-port-rows.ts`: a class leaf reaches `BodyEnhanced1` only through
  * `BodierLikeClassOrObject#getBody`'s `isLikeClass() && isBodyEnhanced()`
  * branch (`cucadiagram/BodierLikeClassOrObject.java:215-221`), never through
- * the plain `asBlockMemberImpl` composition `classPortRows` models — and this
+ * the plain `asBlockMemberImpl` composition `classPorts` models — and this
  * engine publishes no `portMemberSections` for an enhanced body at all.
  */
 export function objectBodyReportsPorts(classifier: Classifier, theme: Theme): boolean {

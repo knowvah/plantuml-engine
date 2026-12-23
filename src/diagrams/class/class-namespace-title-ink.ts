@@ -15,8 +15,7 @@
  * Positions mirror the draw sites' own placement exactly, through the same
  * {@link namespaceTitleLines}/{@link namespaceTitleLineBaselines} pair
  * `renderNamespaceTitleAuto` draws with, in coordinates LOCAL to the group's
- * own `(x, y)` and unscaled (computed at layout time, before
- * `scaleClassGeometry`).
+ * own `(x, y)`.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/LimitFinder.java:217-224
  */
@@ -164,7 +163,7 @@ export function rectTitlePlacement(
   alignment: { readonly block: HorizontalAlignment; readonly line: HorizontalAlignment },
 ): TitleInkPlacement {
   const blockWidth = box.wtitle - (MARGIN_TITLE_X1 + MARGIN_TITLE_X2);
-  const blockX = rectTitleX(box.width, blockWidth, alignment.block, 1);
+  const blockX = rectTitleX(box.width, blockWidth, alignment.block);
   return {
     singleX: blockX,
     singleBaseline: stereoHeight + box.baselineOffset,

@@ -129,22 +129,13 @@ function clamp(v: number, lo: number, hi: number): number {
  * renders identically to a straight line per the SVG spec, but the emitted
  * PATH TEXT differs (`A0,0...` vs `L...`), and this mission's conformance
  * bar is byte/structural, not merely visual.
- *
- * `k` (cdd3-T34, E1-8, default 1 -- every pre-existing caller, including
- * the state engine's, is unscaled): `box`/`connector` are already in
- * SCALED coordinates (the class engine scales the whole `NoteGeo`,
- * `class-scale-geo-note.ts#scaleNoteGeo`, including `opale.pp1`/`pp2`),
- * but `cornersize`/`delta` are RAW upstream constants drawn inside ONE
- * ambient scale-wrapped `UGraphic` (`TextBlockExporter.java:205-208`), so
- * they must scale too -- same rationale as `class-visibility-icon.ts
- * #drawSquare`'s identical fix.
  * @see ~/git/plantuml/.../svek/image/Opale.java#getPolygonLeft
  */
-export function opalePolygonLeft(box: OpaleBox, connector: OpaleConnector, k = 1): string {
+export function opalePolygonLeft(box: OpaleBox, connector: OpaleConnector): string {
   const { origin, width, height } = box;
   const { pp1, pp2 } = connector;
-  const delta = OPALE_DELTA * k;
-  const c = OPALE_CORNERSIZE * k;
+  const delta = OPALE_DELTA;
+  const c = OPALE_CORNERSIZE;
   const y1 = clamp(pp1.y - delta, 0, height - 2 * delta);
   const ox = origin.x;
   const oy = origin.y;
@@ -170,15 +161,14 @@ export function opalePolygonLeft(box: OpaleBox, connector: OpaleConnector, k = 1
  * Zigzag-notch outline, notch cut into the RIGHT edge (`direction ===
  * 'right'`, upstream `Direction.RIGHT`) -- byte-exact port of
  * `Opale.java#getPolygonRight`, same `roundCorner === 0` semantics as
- * {@link opalePolygonLeft}. `k` -- see {@link opalePolygonLeft}'s own doc
- * comment.
+ * {@link opalePolygonLeft}.
  * @see ~/git/plantuml/.../svek/image/Opale.java#getPolygonRight
  */
-export function opalePolygonRight(box: OpaleBox, connector: OpaleConnector, k = 1): string {
+export function opalePolygonRight(box: OpaleBox, connector: OpaleConnector): string {
   const { origin, width, height } = box;
   const { pp1, pp2 } = connector;
-  const delta = OPALE_DELTA * k;
-  const c = OPALE_CORNERSIZE * k;
+  const delta = OPALE_DELTA;
+  const c = OPALE_CORNERSIZE;
   const y1 = clamp(pp1.y - delta, c, height - 2 * delta);
   const ox = origin.x;
   const oy = origin.y;
@@ -201,11 +191,10 @@ export function opalePolygonRight(box: OpaleBox, connector: OpaleConnector, k = 
 /**
  * The folded-corner triangle drawn OVER the outline, always, regardless of
  * notch direction -- `Opale.java#getCorner`, `roundCorner` fixed at 0.
- * `k` -- see {@link opalePolygonLeft}'s own doc comment.
  * @see ~/git/plantuml/.../svek/image/Opale.java#getCorner
  */
-export function opaleCorner(origin: OpalePoint, width: number, k = 1): string {
-  const c = OPALE_CORNERSIZE * k;
+export function opaleCorner(origin: OpalePoint, width: number): string {
+  const c = OPALE_CORNERSIZE;
   const ox = origin.x;
   const oy = origin.y;
   return [
@@ -221,15 +210,14 @@ export function opaleCorner(origin: OpalePoint, width: number, k = 1): string {
  * upstream `Direction.UP`) -- byte-exact port of `Opale.java#getPolygonUp`
  * with `roundCorner` fixed at 0. Used ONLY by the general opalisable-note
  * mechanism (G2/N14) -- a member-tip note's grammar never reaches this
- * direction, see this module's own doc comment. `k` -- see
- * {@link opalePolygonLeft}'s own doc comment.
+ * direction, see this module's own doc comment.
  * @see ~/git/plantuml/.../svek/image/Opale.java#getPolygonUp
  */
-export function opalePolygonUp(box: OpaleBox, connector: OpaleConnector, k = 1): string {
+export function opalePolygonUp(box: OpaleBox, connector: OpaleConnector): string {
   const { origin, width, height } = box;
   const { pp1, pp2 } = connector;
-  const delta = OPALE_DELTA * k;
-  const c = OPALE_CORNERSIZE * k;
+  const delta = OPALE_DELTA;
+  const c = OPALE_CORNERSIZE;
   const x1 = clamp(pp1.x - delta, 0, width - c);
   const ox = origin.x;
   const oy = origin.y;
@@ -253,15 +241,14 @@ export function opalePolygonUp(box: OpaleBox, connector: OpaleConnector, k = 1):
  * Zigzag-notch outline, notch cut into the BOTTOM edge (`direction ===
  * 'down'`, upstream `Direction.DOWN`) -- byte-exact port of
  * `Opale.java#getPolygonDown`, same `roundCorner === 0` semantics as
- * {@link opalePolygonUp}. `k` -- see {@link opalePolygonLeft}'s own doc
- * comment.
+ * {@link opalePolygonUp}.
  * @see ~/git/plantuml/.../svek/image/Opale.java#getPolygonDown
  */
-export function opalePolygonDown(box: OpaleBox, connector: OpaleConnector, k = 1): string {
+export function opalePolygonDown(box: OpaleBox, connector: OpaleConnector): string {
   const { origin, width, height } = box;
   const { pp1, pp2 } = connector;
-  const delta = OPALE_DELTA * k;
-  const c = OPALE_CORNERSIZE * k;
+  const delta = OPALE_DELTA;
+  const c = OPALE_CORNERSIZE;
   const x1 = clamp(pp1.x - delta, 0, width);
   const ox = origin.x;
   const oy = origin.y;
@@ -371,13 +358,13 @@ export function resolveOpaleConnector(
  * box). Scope note: intended ONLY for a SINGLE-member group with a real
  * 2+-point connector -- whether upstream ever merges multiple non-tip
  * `note <pos> of X` statements onto one opalisable svek node (the way it
- * merges member-tips, `note-layout.ts#NoteGroup`'s own doc comment) is
+ * merges member-tips) is
  * unverified against any fixture in this mission's corpus; the caller
  * narrows to singleton groups to avoid inventing untested multi-member
  * Opale-stacking behavior. `note`/`m`/`points` are kept as plain structural
  * types (not `ClassNote`/`NoteMeasurement` by name) and the return type is
  * `import type`-only `NoteGeo` -- both erased at compile time
- * (`verbatimModuleSyntax`), so this module can build a `note-layout.ts`
+ * (`verbatimModuleSyntax`), so this module can build that
  * shape without a runtime import cycle (that module already imports FROM
  * this one).
  */

@@ -24,10 +24,9 @@ import {
   resolveGlobalBackground,
   resolveGlobalBorder,
 } from './style-map-element.js';
-import { computeCardinalityFontOverride, computeArrowFontOverride } from './style-map-arrow-font.js';
+import { computeArrowFontOverride } from './style-map-arrow-font.js';
 import { computeNoteOverrides } from './style-map-note.js';
 import { computeRoundCornerOverride } from './style-map-round-corner.js';
-import { computeStateBoxOverrides } from './style-map-state-box.js';
 import { computeSimpleSelectorOverrides } from './style-map-simple-fields.js';
 
 type GraphColors = Theme['colors']['graph'];
@@ -36,14 +35,13 @@ type GraphColors = Theme['colors']['graph'];
  * Every `Theme.colors.graph` override reachable from `styleMap` alone
  * (i.e. everything except the document/elements/shadowing/border extras
  * handled by {@link computeStyleMapExtras}): the simple single-selector
- * table, the shared corner (`style-map-round-corner.ts`), the state box's
- * and the class note's values (`style-map-state-box.ts`, `style-map-note.ts`), the arrow font, and the bare root/element
+ * table, the shared corner (`style-map-round-corner.ts`), the class note's
+ * values (`style-map-note.ts`), the arrow font, and the bare root/element
  * BackgroundColor cascade (D3).
  */
 function computeGraphOverride(styleMap: StyleMap, base: Theme): Partial<GraphColors> {
   const graphOverride: Partial<GraphColors> = { ...computeSimpleSelectorOverrides(styleMap) };
   Object.assign(graphOverride, computeRoundCornerOverride(styleMap));
-  Object.assign(graphOverride, computeStateBoxOverrides(styleMap));
   // `skinparam wrapWidth` seeds the note's wrap width; a <style> MaximumWidth still wins.
   Object.assign(graphOverride, computeNoteOverrides(styleMap, base.wrapWidth));
   // D3/D4 (T2 + T6): `<style> arrow { FontName/FontSize/FontStyle }` cascade
@@ -82,16 +80,6 @@ interface StyleMapExtras {
   readonly rootElementBorderRaw: string | undefined;
   /** The bare `root`/`element` BackgroundColor, RAW. */
   readonly rootElementBackgroundRaw: string | undefined;
-  /** T14/D3: `computeCardinalityFontOverride`'s result -- the ONLY two
-   *  `StyleMap`-derived fields that live at the TOP of `Theme` rather than
-   *  under `colors.graph` (`theme.ts:21-22`), so they ride the partial's
-   *  own top level in {@link buildStyleMapPartialTheme} instead of
-   *  `graphOverride`. Empty (`{}`) for a StyleMap that never touches
-   *  `arrow`/`arrow.cardinality` -- the caller keeps `base`'s own value via
-   *  `deepMergeTheme`'s `partial[key] ?? base[key]` (`theme.ts:491`), which
-   *  is how the "fallthrough through arrow, not a literal" behavior this
-   *  task requires falls out for free. */
-  readonly cardinalityFont: ReturnType<typeof computeCardinalityFontOverride>;
 }
 
 /**
@@ -114,8 +102,6 @@ function computeStyleMapExtras(styleMap: StyleMap, base: Theme, diagramType: Dia
     shadowing: resolveGlobalShadowing(styleMap),
     rootElementBorderRaw: resolveGlobalBorder(styleMap),
     rootElementBackgroundRaw: resolveGlobalBackground(styleMap),
-    // SI26 D5: `cardinalityFontColor` rides the same top-level fold.
-    cardinalityFont: computeCardinalityFontOverride(styleMap, [], base.colors.background),
   };
 }
 
@@ -128,8 +114,7 @@ function styleMapHasNoOverrides(graphOverride: Partial<GraphColors>, extras: Sty
     !extras.hasNoteTagCascade &&
     !extras.hasShowStereotypeByTag &&
     extras.shadowing === undefined &&
-    extras.rootElementBorderRaw === undefined &&
-    Object.keys(extras.cardinalityFont).length === 0
+    extras.rootElementBorderRaw === undefined
   );
 }
 
@@ -141,10 +126,6 @@ function buildStyleMapPartialTheme(
 ): Partial<Theme> {
   return {
     ...(extras.shadowing !== undefined ? { shadowing: extras.shadowing } : {}),
-    // T14/D3: top-level fold -- see StyleMapExtras#cardinalityFont's own
-    // doc comment for why this rides the partial's top level rather than
-    // graphOverride.
-    ...extras.cardinalityFont,
     colors: {
       ...base.colors,
       ...(extras.rootElementBorderRaw !== undefined ? { border: resolveColor(extras.rootElementBorderRaw) } : {}),

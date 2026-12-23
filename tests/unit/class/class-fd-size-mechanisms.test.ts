@@ -21,16 +21,11 @@ import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
-import type { Classifier, ClassifierKind, ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
-import { measureClassifier, type MeasuredClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
+import type { Classifier, ClassifierKind } from '../../../src/diagrams/class/ast.js';
+import { measureClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
 import { tryMeasureDescriptionLeaf } from '../../../src/diagrams/class/class-layout-generic-classifier.js';
-import { parseClass } from './parse-helper.js';
-import {
-  buildDotGraph,
-  applySameClassWidthFloor,
-  type ThemeGroupInheritance,
-  type ThemeSameClassWidth,
-} from '../../../src/diagrams/class/class-dot-graph.js';
+import { parseClassLines } from '../../helpers/class-parse.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
 
 const measurer = new DeterministicMeasurer();
 const SUPPRESS = { fields: false, methods: false };
@@ -193,34 +188,26 @@ describe('A9 — elements.class.headerFontSize overrides the header font size', 
 // B7 — sameClassWidth cross-class floor
 // ---------------------------------------------------------------------------
 
+/** The node sizes of the page `lines` write. */
+function nodesOf(...lines: string[]): ReadonlyMap<string, readonly [width: number, height: number]> {
+  const { nodes } = classGraphOf(parseClassLines(...lines), defaultTheme, measurer);
+  return new Map(nodes.map((n) => [n.id, [n.width, n.height]]));
+}
+
 describe('B7 — sameClassWidth floors every like-class width to the max', () => {
-  function measuredMapFor(classifiers: readonly Classifier[]): Map<string, MeasuredClassifier> {
-    const map = new Map<string, MeasuredClassifier>();
-    for (const c of classifiers) map.set(c.id, measureClassifier(c, defaultTheme, measurer, SUPPRESS));
-    return map;
-  }
+  const PAGE = ['allowmixing', 'class a', 'class thisisverylong', 'state s'];
 
   it('floors the narrow class to the widest like-class width (dorafa-63-soba922: both 1.623264in)', () => {
-    const cs = [classifier('a', 'class'), classifier('thisisverylong', 'class')];
-    const map = measuredMapFor(cs);
-    const wide = map.get('thisisverylong')!.width;
-    const theme = { ...defaultTheme, sameClassWidth: true } as Theme & ThemeSameClassWidth;
-    applySameClassWidthFloor(cs, map, theme);
-    expect(map.get('a')!.width).toBe(wide);
+    const nodes = nodesOf(...PAGE, 'skinparam sameClassWidth true');
     // dorafa-63 jar: both nodes 1.623264in = 116.875px.
-    expect(wide).toBeCloseTo(116.875, 3);
+    expect(nodes.get('thisisverylong')![0]).toBeCloseTo(116.875, 3);
+    expect(nodes.get('a')![0]).toBe(nodes.get('thisisverylong')![0]);
   });
 
   it('is a no-op without the skinparam, and never touches non-like-class kinds', () => {
-    const cs = [classifier('a', 'class'), classifier('thisisverylong', 'class'), classifier('s', 'state')];
-    const map = measuredMapFor(cs);
-    const before = map.get('a')!.width;
-    applySameClassWidthFloor(cs, map, defaultTheme);
-    expect(map.get('a')!.width).toBe(before);
-    const theme = { ...defaultTheme, sameClassWidth: true } as Theme & ThemeSameClassWidth;
-    const stateBefore = map.get('s')!.width;
-    applySameClassWidthFloor(cs, map, theme);
-    expect(map.get('s')!.width).toBe(stateBefore);
+    const plain = nodesOf(...PAGE);
+    expect(plain.get('a')![0]).toBeLessThan(plain.get('thisisverylong')![0]);
+    expect(nodesOf(...PAGE, 'skinparam sameClassWidth true').get('s')).toEqual(plain.get('s'));
   });
 });
 
@@ -229,54 +216,29 @@ describe('B7 — sameClassWidth floors every like-class width to the max', () =>
 // ---------------------------------------------------------------------------
 
 describe('A10/B3 — groupInheritance shared-tail parent gets +40px on both dims', () => {
-  // The sametail count reads each record's core link (`DotData.java:122-162`, cmc T10), so these pages are parsed.
-  function parsedAst(...lines: string[]): ClassDiagramAST {
-    return parseClass({ lines, type: 'class' });
-  }
-
-  function layoutNodes(ast: ClassDiagramAST, theme: Theme) {
-    const map = new Map<string, MeasuredClassifier>();
-    for (const c of ast.classifiers) map.set(c.id, measureClassifier(c, theme, measurer, SUPPRESS));
-    const { dotGraph } = buildDotGraph(ast, map, theme, measurer);
-    return { map, nodes: new Map(dotGraph.nodes.map((n) => [n.id, n])) };
-  }
-
-  const A3_AST = parsedAst('class A3', 'class B3', 'class C3', 'class D3', 'A3 <|-- B3', 'A3 <|-- C3', 'A3 <|-- D3');
+  const PAGE = ['class A3', 'class B3', 'class C3', 'class D3', 'A3 <|-- B3', 'A3 <|-- C3', 'A3 <|-- D3'];
+  const limit = (n: number): string => `skinparam groupInheritance ${n}`;
 
   it('inflates the shared tail by exactly 2*20px on BOTH dims when count >= limit (mefike-75: +0.555555in)', () => {
-    const theme = { ...defaultTheme, groupInheritance: 3 } as Theme & ThemeGroupInheritance;
-    const { map, nodes } = layoutNodes(A3_AST, theme);
-    expect(nodes.get('A3')!.width).toBeCloseTo(map.get('A3')!.width + 40, 6);
-    expect(nodes.get('A3')!.height).toBeCloseTo(map.get('A3')!.height + 40, 6);
-    // Children stay un-inflated.
-    expect(nodes.get('B3')!.width).toBeCloseTo(map.get('B3')!.width, 6);
+    const plain = nodesOf(...PAGE);
+    const grouped = nodesOf(...PAGE, limit(3));
+    const [width, height] = plain.get('A3')!;
+    expect(grouped.get('A3')).toEqual([width + 40, height + 40]);
+    expect(grouped.get('B3')).toEqual(plain.get('B3'));
   });
 
-  it('does nothing below the limit, and the limit is unset/<=1 -> never fires (SkinParam.java:1041-1044)', () => {
-    const under = { ...defaultTheme, groupInheritance: 4 } as Theme & ThemeGroupInheritance;
-    expect(layoutNodes(A3_AST, under).nodes.get('A3')!.width).toBeCloseTo(
-      layoutNodes(A3_AST, defaultTheme).map.get('A3')!.width,
-      6,
-    );
-    const degenerate = { ...defaultTheme, groupInheritance: 1 } as Theme & ThemeGroupInheritance;
-    expect(layoutNodes(A3_AST, degenerate).nodes.get('A3')!.width).toBeCloseTo(
-      layoutNodes(A3_AST, defaultTheme).map.get('A3')!.width,
-      6,
-    );
+  it.each([4, 1])('does nothing at limit %i: below the count, or no limit (SkinParam.java:1041-1044)', (n) => {
+    expect(nodesOf(...PAGE, limit(n))).toEqual(nodesOf(...PAGE));
   });
 
   it('duplicate extends-links each count (zuduxu-90: two `class B extends A` at limit 2 protect A)', () => {
-    const ast = parsedAst('class A', 'class B', 'A <|-- B', 'A <|-- B');
-    const theme = { ...defaultTheme, groupInheritance: 2 } as Theme & ThemeGroupInheritance;
-    const { map, nodes } = layoutNodes(ast, theme);
-    expect(nodes.get('A')!.width).toBeCloseTo(map.get('A')!.width + 40, 6);
+    const page = ['class A', 'class B', 'A <|-- B', 'A <|-- B'];
+    const [width, height] = nodesOf(...page).get('A')!;
+    expect(nodesOf(...page, limit(2)).get('A')).toEqual([width + 40, height + 40]);
   });
 
   it('ignores links whose entity1-side decor is not the triangle (upstream: `B --|> A` never counts)', () => {
-    const ast = parsedAst('class A', 'class B', 'B --|> A', 'B --|> A');
-    const theme = { ...defaultTheme, groupInheritance: 2 } as Theme & ThemeGroupInheritance;
-    const { map, nodes } = layoutNodes(ast, theme);
-    expect(nodes.get('A')!.width).toBeCloseTo(map.get('A')!.width, 6);
-    expect(nodes.get('B')!.width).toBeCloseTo(map.get('B')!.width, 6);
+    const page = ['class A', 'class B', 'B --|> A', 'B --|> A'];
+    expect(nodesOf(...page, limit(2))).toEqual(nodesOf(...page));
   });
 });

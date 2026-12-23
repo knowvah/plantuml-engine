@@ -138,8 +138,7 @@ export const URL_BRACKET_RE = /\[\[[^\]]*\]\]/;
  * rule directly to the already-parsed `url.url` string is equivalent:
  * `applyTopUrl` only inspects the url string's own prefix, never the raw
  * bracket syntax that produced it. `layout.ts#layoutSinglePage` is the
- * sole caller, once `theme.topurl` is available (mirrors `resolveScaleFactor`'s
- * own "call site, not a stored field" convention).
+ * sole caller, once `theme.topurl` is available.
  *
  * Scoped to classifiers only, matching this file's own documented scope
  * ("CLASSIFIER-level urls only") — namespace/note/member/relationship urls

@@ -37,6 +37,7 @@
  * skinparam).
  */
 
+import { editAttributes } from '../../serialized-markup.js';
 import { shortenColor } from '../../svg-format.js';
 import type { RgbTriple } from './ColorTrieNode.js';
 import { rgbToHsluv, hsluvToRgb } from './HUSLColorConverter.js';
@@ -158,21 +159,14 @@ export function colorMapperOf(theme: {
   return (hex) => mapHexChannels(hex, (c) => getReverse(order, c));
 }
 
-/** Matches every `fill`/`stroke`/`stop-color` color VALUE this port's class
- *  renderer ever emits, in both syntaxes it uses: the bare SVG attribute
- *  form (`fill="#RRGGBB"`) and the inline `style="..."` CSS-property form
- *  (`style="stroke:#RRGGBB;..."`, `stroke: #RRGGBB !important` in the
- *  `pathHoverColor` `<style>` block, `fragment-color-mapper.test.ts`'s own
- *  "space after colon" case) -- captures the property-name-plus-delimiter
- *  prefix in group 1 (echoed back verbatim) so only the hex VALUE is
- *  rewritten. Scoped to these three property names specifically (not a bare
- *  `#[0-9A-Fa-f]{6,8}` scan) so it can never touch a non-color hex-shaped
- *  substring incidentally present elsewhere in the markup (this port's own
- *  id/class-name conventions -- `ent0001`, `lnk3`, arrow marker ids -- never
- *  collide with this pattern, but scoping to known color properties is the
- *  defensive choice regardless). */
-const COLOR_PROPERTY_RE =
-  /((?:fill|stroke|stop-color)(?:="|:\s*))#([0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?|[0-9A-Fa-f]{3}(?![0-9A-Fa-f]))(?!"\s+fill-opacity="0"[\s/>])/g;
+/** The attributes whose value is a colour. */
+const COLOR_ATTRS = new Set(['fill', 'stroke', 'stop-color']);
+const HEX_COLOR = '#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})';
+const COLOR_VALUE_RE = new RegExp(`^${HEX_COLOR}$`);
+/** A colour declaration of a `style` attribute: the property and its delimiter, echoed back, then the colour. */
+const COLOR_DECLARATION_RE = new RegExp(`((?:fill|stroke|stop-color):\\s*)(${HEX_COLOR})(?![0-9A-Fa-f])`, 'g');
+/** `fillMe`'s transparent fill, which upstream never maps (`HColor.java:74-76`). */
+const TRANSPARENT_FILL_RE = /^\s+fill-opacity="0"/;
 
 /**
  * The root background through the same mapper as the fragment: `SvgGraphics.java:181-182`
@@ -186,9 +180,12 @@ export function mapDocumentBackground(background: string, mapper: HexColorMapper
 
 /**
  * The single post-processing choke point: run once, over the WHOLE assembled
- * class-diagram SVG fragment, right before `renderClass` returns it. No
- * mapper (neither `monochrome` nor a recognised `reversecolor`) is a strict
- * no-op -- zero risk to any fixture that doesn't opt in.
+ * SVG fragment, right before its engine returns it. No mapper (neither
+ * `monochrome` nor a recognised `reversecolor`) is a strict no-op -- zero risk
+ * to any fixture that doesn't opt in.
+ *
+ * Only colour attributes and the colour declarations of a `style` are read: a shape's driver maps its paint
+ * (`DriverRectangleSvg.java:90-104`), and no driver maps a text or a tooltip.
  */
 export function applyColorMapperToFragment(svg: string, mapper: HexColorMapper | undefined): string {
   if (mapper === undefined) return svg;
@@ -197,8 +194,12 @@ export function applyColorMapperToFragment(svg: string, mapper: HexColorMapper |
   // `resolvedBackground`, a value the renderer then COMPARES. Shortening
   // that one flipped a background-rect decision and changed the root
   // `style="background:"` the jar emits in full 6-digit form.
-  return svg.replace(COLOR_PROPERTY_RE, (_full, prefix: string, hex: string) => {
-    return `${prefix}${shortenColor(mapper(`#${hex}`))}`;
+  const mapped = (hex: string): string => shortenColor(mapper(hex));
+  return editAttributes(svg, (name, value, next) => {
+    if (name === 'style')
+      return value.replace(COLOR_DECLARATION_RE, (_full, prefix: string, hex: string) => prefix + mapped(hex));
+    if (!COLOR_ATTRS.has(name) || !COLOR_VALUE_RE.test(value) || TRANSPARENT_FILL_RE.test(next)) return undefined;
+    return mapped(value);
   });
 }
 

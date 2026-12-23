@@ -50,7 +50,7 @@ function javaTrim(text: string): string {
 }
 
 /** `Double.parseDouble`'s decimal grammar (`FloatingDecimal.readJavaFormatString`, hex floats aside). */
-const JAVA_DOUBLE = /^[+-]?(?:NaN|Infinity|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?)$/;
+const JAVA_DOUBLE = /^[+-]?(?:NaN|Infinity|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?)$/;
 
 /** `Double.parseDouble`, `undefined` where Java throws `NumberFormatException`. */
 function tryParseDouble(text: string): number | undefined {

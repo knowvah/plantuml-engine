@@ -3,7 +3,7 @@
  * `CommandLinkElement.java` (`net.sourceforge.plantuml.descdiagram.command`),
  * `LinkDecor.java` (`net.sourceforge.plantuml.decoration`), and
  * `StringUtils.getQueueDirection` (`net.sourceforge.plantuml`). The label and quantifier texts are `Labels`'s
- * (`link-labels.ts`), read once and shared by the record and the core link.
+ * (`src/core/descdiagram/command/Labels.ts`), read once and shared by the record and the core link.
  *
  * Split out of parse-helpers.ts so both files stay under 500 lines.
  * `classifyEndpointShape`/`EndpointShape` were further split out to
@@ -21,7 +21,7 @@ import type { DescriptiveLink, DescriptiveLinkStyle } from './ast.js';
 import { extractLinkStereotype } from './parse-helpers.js';
 import { parseLinkColors } from './link-colors.js';
 import { colorOrWhite } from '../../core/klimt/color/HColorSet.js';
-import { Labels } from './link-labels.js';
+import { Labels } from '../../core/descdiagram/command/Labels.js';
 
 import { LINK_LINE_RE, TAIL_TO_HEAD_TOKEN, HEAD_TO_TAIL_TOKEN, type LinkGroups } from './link-grammar-regex.js';
 export { LINK_LINE_RE };

@@ -22,9 +22,7 @@
  *     (`SvekEdge.java:434-441`, `dotSplines == DotSplines.ORTHO` branch) —
  *     completely independent of note-on-link; pavuzo-79-zodu430 has NO
  *     `note on link` at all, its `Idle --> Configuring : EvConfig` plain
- *     transition label is what gets rerouted. Ported from the class engine's
- *     PRE-EXISTING `moveLabelToXlabel` (class-dot-graph.ts) — same upstream
- *     citation, small enough to close in the same iteration as (1).
+ *     transition label is what gets rerouted.
  *
  * Mirrors state-dot-flat.test.ts / state-composites-dot.test.ts's capture
  * harness (`setLayoutInputObserver` + `compareStructural`).
@@ -77,7 +75,7 @@ function captureAll(puml: string): DotInputGraph[] {
  *  off on all four fixtures (jar `104x33` vs ours `105x30` on fotigo; `48x33`
  *  vs `43x30` on tumaba) — a mergeLR/mergeTB sizing gap carried by
  *  `oracle/goldens/state/label-size-backlog.json`. T9 closes that gap
- *  (`computeMergedLabelBox`), so the exclusion is gone: a wrong box was never
+ *  (now the label merge of core `svek-edge-texts.ts`), so the exclusion is gone: a wrong box was never
  *  "equal", and now it doesn't need to be excused as one. */
 function expectAllPassesEqual(slug: string): void {
   const files = svekFiles(slug);

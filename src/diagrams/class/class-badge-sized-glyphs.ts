@@ -202,7 +202,7 @@ const BADGE_GLYPH_C_BY_FONT_SIZE: Partial<Record<number, SizedGlyph>> = {
  * `SkinParam.java:450-455`). That golden is drawn at `skinparam dpi 100`, a
  * uniform `dpi / 96` scale (`TextBlockExporter.java:208`), so every captured
  * number is the golden's divided by 100/96 -- the size-12 outline itself,
- * which `badgeGlyphPath`'s `k` re-scales. Checked on its 'A' (ent0001): the
+ * which the export scales again. Checked on its 'A' (ent0001): the
  * descaled offsets from its center match the befasi 'A' below to 0.001.
  */
 const BADGE_GLYPH_OTHER_LETTERS_BY_FONT_SIZE: Partial<Record<string, Partial<Record<number, SizedGlyph>>>> = {

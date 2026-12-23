@@ -1,0 +1,12 @@
+@startuml
+title T
+scale 1.5
+skinparam diagramBorderColor red
+skinparam backgroundColor #EEE
+start
+:one;
+if (x?) then (y)
+:two;
+endif
+stop
+@enduml

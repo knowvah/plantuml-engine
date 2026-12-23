@@ -25,6 +25,7 @@ import { parseClass } from '../class/parse-helper.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { linkView } from '../../helpers/class-link-view.js';
 
 function src(lines: string[]): UmlSource {
   return { lines, type: 'class' };
@@ -140,7 +141,7 @@ describe('parseClass (object diagram) — relationships', () => {
     expect(rel.from).toBe('Alice');
     expect(rel.to).toBe('Bob');
     expect(rel.type).toBe('association');
-    expect(rel.label).toBe('knows');
+    expect(linkView(rel).label).toBe('knows');
   });
 
   it('auto-creates classifiers referenced only in relationships', () => {
@@ -164,8 +165,8 @@ describe('parseClass (object diagram) — relationships', () => {
   it('parses multiplicity labels', () => {
     const ast = parseClass(src(['Alice "1" --> "*" Bob']));
     const rel = ast.relationships[0]!;
-    expect(rel.fromMultiplicity).toBe('1');
-    expect(rel.toMultiplicity).toBe('*');
+    expect(linkView(rel).fromMultiplicity).toBe('1');
+    expect(linkView(rel).toMultiplicity).toBe('*');
   });
 
   it('parses relationship with quoted identifier (stripQuotes true branch)', () => {

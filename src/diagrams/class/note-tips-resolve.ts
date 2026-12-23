@@ -5,7 +5,7 @@
  * (this port's `LimitFinder` -- a dropped tip contributes no ink, exactly as
  * upstream's early `return` draws nothing into the limit finder) and
  * `renderer.ts` (the SVG pass). Nothing here runs during the geo build:
- * mission `note-leaf-model` D3 moved this out of `mapNoteGeos`, which used
+ * mission `note-leaf-model` D3 moved this out of the geo build, which used
  * to need every classifier's position + row text BEFORE a note geo could
  * exist -- upstream has no such phase, `GeneralImageBuilder#
  * createEntityImageBlock` hands `EntityImageTips` the `bibliotekon`
@@ -27,7 +27,7 @@
  *    height)` -- {@link tipAnchor}; `height += dim.height + ySpacing`.
  *    The running `height` term is exactly this tip's own stacked `y` minus
  *    the group's top, which the geo build already folded into `NoteGeo.y`
- *    (`note-layout-tip.ts#mapGroupNoteGeos` advances by `height +
+ *    (`note-geo.ts#tipGeosAt` advances by `height +
  *    OPALE_Y_SPACING` per tip), so `positionMe.y + height == note.y`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTips.java#drawU
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:219-220
@@ -177,9 +177,7 @@ function resolveGroup(members: readonly NoteGeo[], host: ClassifierAnchor, out: 
  * every `::member` line a tip inside it, drawn in insertion order. This port
  * keeps one geo per tip, so the group is recovered here by (`target`,
  * `position`) in ARRAY order, which is the same stacking order
- * `note-layout-groups.ts#groupNotes` laid them out in (that module's own
- * `mergeKey`, minus the `implicitTarget` exclusion a `::member` note can
- * never trigger -- it always carries an explicit `of`).
+ * `note-geo.ts#tipGeosAt` laid them out in.
  */
 /** Recover upstream's one-`TIPS`-entity-per-(host, side) grouping from the
  *  flat geo array -- see {@link resolveTips}'s own doc comment. */

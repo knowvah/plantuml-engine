@@ -1,0 +1,9 @@
+@startuml
+'
+'
+'
+'
+'
+skinparam dpi 200
+class C
+@enduml

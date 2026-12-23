@@ -15,7 +15,7 @@ import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
 import type { OpaleDirection, OpalePoint } from '../../core/svek/image/Opale.js';
-import type { DescriptionSvekLines } from './description-svek-lines.js';
+import type { SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { MyElkDrawing } from '../../core/elk/MyElkDrawing.js';
 
 /** The ELK maker's drawing (`MyElkDrawing.java:88-352`), see `DescriptionGeometry.elk`. */
@@ -88,7 +88,7 @@ export interface DescriptionNodeGeo {
   portLabelAbove?: boolean;
   /** `Entity#isHidden()`: laid out and measured, not drawn (`SvekResult.java:82-91`, `Cluster.java:300-302`). */
   hidden?: true;
-  /** A note's connector, when core folded its one link into it (`renderer-note-opale.ts#opalesOf`).
+  /** A note's connector, when core folded its one link into it (`core/svek/solved-opales.ts#opalesOf`).
    *  @see ~/git/plantuml/.../svek/image/EntityImageNote.java:207-243 */
   opale?: { direction: OpaleDirection; pp1: OpalePoint; pp2: OpalePoint };
 }
@@ -123,7 +123,7 @@ export interface DescriptionGeometry {
   degenerate?: true;
   nodes: DescriptionNodeGeo[];
   /** The solved svek pass, whose lines core draws. Absent for a degenerate leaf and for the ELK maker. */
-  lines?: DescriptionSvekLines;
+  lines?: SolvedSvekPass;
   /**
    * cdd8 T3b: present iff `!pragma layout elk` took the ELK maker
    * (`CucaDiagram.java:478-479`). The laid-out `MyElkDrawing` (`MyElkDrawing

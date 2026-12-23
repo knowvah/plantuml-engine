@@ -1,0 +1,7 @@
+@startuml
+skinparam monochrome true
+class A {
+fill="#FF0000"
+stroke:#FF0000
+}
+@enduml

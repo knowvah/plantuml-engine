@@ -1,5 +1,5 @@
 /**
- * class-namespace-ink-shape.ts -- `buildNamespaceGeos`'s per-namespace
+ * class-namespace-ink-shape.ts -- `namespaceGeoAt`'s per-namespace
  * `LimitFinder` ink-rule selection, moved verbatim out of
  * `class-geo-builders.ts` (cdd7-T2a file-cap move; no behaviour change).
  */

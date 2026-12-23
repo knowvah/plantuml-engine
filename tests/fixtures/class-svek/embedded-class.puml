@@ -1,0 +1,11 @@
+@startuml
+class A {
+  {{
+  class Inner1
+  class Inner2
+  Inner1 --> Inner2 : in
+  }}
+}
+class B
+A --> B : out
+@enduml

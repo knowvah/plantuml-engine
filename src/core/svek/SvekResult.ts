@@ -51,6 +51,7 @@ import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { PassVisitor } from './SvekNode.js';
 import { drawEdges, edgeInputsOf } from './svek-result-edges.js';
 import { buildCluster } from './svek-result-cluster.js';
+import { drawUntranslated } from './svek-result-untranslated.js';
 import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
 
 /** `SvekResult#calculateDimension`'s `.delta(15, 15)` padding. */
@@ -132,13 +133,13 @@ function inkOf(minMax: MinMax): InkExtent {
 
 /**
  * SvekResult: the text block a solved svek pass draws. `drawU` is upstream's sequence (every cluster not packed,
- * every node image at its corner, `computeKal`, every line); `calculateDimension` measures that drawing's ink once and
+ * every node image at its corner, then `computeKal` and every line, `svek-result-edges.ts#drawEdges`); `calculateDimension` measures that drawing's ink once and
  * moves every node, line and cluster in place by `moveDelta(6 - minX, 6 - minY)`, answering the ink plus 15.
  *
  * Port-only: positions are the svek frame less `originShift`. Off swimlanes the ink shift cancels it; under swimlanes
  * (`useSwimlanes`) everything is drawn `originShift` further, since the lane lines start at the svek frame's y = 0
  * (`Cluster#drawSwinLinesState`), and a swimlane only takes the x of `moveDelta` (`Cluster.java:129-136, 438-446`). A
- * hidden node is skipped where upstream applies `UHidden.HIDDEN`; `Untranslated` images have no port.
+ * hidden node is skipped where upstream applies `UHidden.HIDDEN`.
  *
  * Mutable by contract, as upstream: `calculateDimension` moves the factory's `Bibliotekon` once.
  *
@@ -202,6 +203,9 @@ export class SvekResult implements IEntityImage {
     const bibliotekon = this.clusterManager.getBibliotekon();
     const diagramType = this.dotData.geDiagramType();
     const { skinParam, stringBounder } = this.seams;
+    // Before the images draw: a line tells a half lollipop which way it opens.
+    const originShift = this.clusterManager.getOriginShift();
+    this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder, originShift });
     const origin = this.origin();
     const ugO = ug.apply(origin);
     const clusterUg = this.swimlanes() ? ug.apply(UTranslate.dx(origin.getDx())) : ugO;
@@ -213,12 +217,11 @@ export class SvekResult implements IEntityImage {
     }
 
     for (const node of bibliotekon.allNodes()) {
-      if (respectHidden && node.isHidden()) continue;
-      node.getImage().drawU(ugO.apply(new UTranslate(node.getMinX(), node.getMinY())));
+      if (!respectHidden || !node.isHidden())
+        node.getImage().drawU(ugO.apply(new UTranslate(node.getMinX(), node.getMinY())));
+      drawUntranslated(ugO, node, { diagramType, skinParam });
     }
 
-    this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder });
-    this.computeKal();
     drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection(), respectHidden);
   }
 
@@ -244,14 +247,6 @@ export class SvekResult implements IEntityImage {
   private frameCorrection(): number {
     if (this.minMax === undefined || this.swimlanes()) return 0;
     return this.clusterManager.getOriginShift()?.x ?? 0;
-  }
-
-  // Code review: computeKal skips SvekEdge#computeKal (SvekEdge.java:1100-1109)
-  // because SvekEdgeLine's constructor throws on Kal (svek-edge-line.ts:70-71),
-  // so no line has a kal to translate. Revisit if Kal support is ported.
-  /** @see SvekResult.java:103-108 */
-  private computeKal(): void {
-    for (const node of this.clusterManager.getBibliotekon().allNodes()) node.fixOverlap();
   }
 
   /** The document style's background. @see SvekResult.java:117-121 */

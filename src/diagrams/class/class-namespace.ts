@@ -62,6 +62,17 @@ function copyMutedEntityFields(ns: Namespace, classifier: Classifier): void {
 }
 
 /**
+ * `Entity#isEmpty` (`abel/Entity.java:677-684`): no child but removed ones, the test core mutes a group by
+ * (`GraphvizImageBuilder.java:468-470`).
+ * The records keep what `remove` took and a member note the entity tree holds elsewhere, so they answer only for a
+ * hand-built AST, which has no entity.
+ */
+function isEmptyGroup(ns: Namespace, namespaces: readonly Namespace[]): boolean {
+  if (ns.entity !== undefined) return ns.entity.isEmpty();
+  return ns.classifiers.length === 0 && !namespaces.some((n) => n.parentId === ns.id);
+}
+
+/**
  * Collapse a namespace/package into a plain rect leaf classifier when it is
  * empty, mirroring upstream `CommandNamespaceEmpty`/`CommandPackageEmpty`'s
  * `gotoGroup` + immediate `endGroup()` pair. Two callers, both immediate
@@ -97,27 +108,19 @@ export function collapseEmptyNamespace(
   nsId: string,
 ): Namespace[] {
   const ns = namespaces.find((n) => n.id === nsId);
-  const hasChildNamespace = namespaces.some((n) => n.parentId === nsId);
-  if (ns === undefined || ns.classifiers.length > 0 || hasChildNamespace) return namespaces;
+  if (ns === undefined || !isEmptyGroup(ns, namespaces)) return namespaces;
   const remaining = namespaces.filter((n) => n.id !== nsId);
   const parentId = ns.parentId ?? null;
   // ccb D3: `Entity#muteToType` keeps the group's own entity, so the leaf keeps the group quark's name.
   const classifier = makeClassifier(nsId, 'descriptive', ns.display, parentId, ns.quarkName ?? nsId);
-  // leaf-draw-order option (b): mark the mute so `class-leaf-order.ts` can
-  // keep this leaf at its GROUP slot even when `closeContainer` later stamps
+  // leaf-draw-order option (b): mark the mute, which
+  // keeps this leaf at its GROUP slot even when `closeContainer` later stamps
   // a `usymbol` on it (a `<<Database>>` package, daxeno-00-kasu166) -- see
   // `Classifier.collapsedGroup`'s own doc comment.
   classifier.collapsedGroup = true;
-  // G2 N33: without this, the synthesized classifier's DRAW-ORDER position
-  // (both uid numbering, `renderer-uid.ts`, and the plain array-iteration
-  // order `renderer.ts`'s classifier loop pushes children in) defaults to
-  // wherever `classifiers.push` below lands it -- END of the array,
-  // regardless of the namespace's own SOURCE position -- rather than its
-  // real creation order. Jar draws an empty package/namespace's folder icon
-  // at its OWN source position among sibling classifiers (jar-verified
-  // `xitobu-41-lame230`: `package package {}` before `class foo` in source
-  // draws the folder icon FIRST).
-  if (ns.creationIndex !== undefined) classifier.creationIndex = ns.creationIndex;
+  // The record's place at the END of the array orders nothing: leaves draw in core node order (`Bibliotekon#allNodes`,
+  // `class-svek-read.ts#readLeaves`), where the muted entity stands at its group slot (`xitobu-41-lame230`: the folder
+  // of `package package {}` before `class foo`).
   copyMutedEntityFields(ns, classifier);
   classifierIndex.set(nsId, classifiers.length);
   classifiers.push(classifier);
@@ -132,11 +135,9 @@ export function collapseEmptyNamespace(
  * no live child namespace) once, on the fully-parsed + remove-filtered AST —
  * the reopen-safe counterpart of `collapseEmptyNamespace`'s parse-time
  * collapse. Mirrors upstream `GraphvizImageBuilder#printGroups`
- * (svek/GraphvizImageBuilder.java:406-419), which mutes ANY still-empty
+ * (svek/GraphvizImageBuilder.java:460-475), which mutes ANY still-empty
  * `GroupType.PACKAGE` to `LeafType.EMPTY_PACKAGE` at DOT-export time, on the
- * COMPLETE diagram model — not per-block-close. `layout.ts` calls it before
- * `exportVisibility` (class-visibility.ts), which drops the removed records
- * and mutes the core groups (cmc T8).
+ * COMPLETE diagram model — not per-block-close. `layout.ts` calls it.
  *
  * A namespace closed empty at parse time but later reopened with real
  * content (`namespace f1 {}` … `namespace f1.function { class Fox }`) is
@@ -159,9 +160,8 @@ export function collapseEmptyNamespacesFinal(ast: ClassDiagramAST): ClassDiagram
   const classifiers = [...ast.classifiers];
   const classifierIndex = new Map(classifiers.map((c, i) => [c.id, i] as const));
   for (;;) {
-    const emptyLeaf = namespaces.find(
-      (ns) => ns.classifiers.length === 0 && !namespaces.some((n) => n.parentId === ns.id),
-    );
+    const current = namespaces;
+    const emptyLeaf = current.find((ns) => isEmptyGroup(ns, current));
     if (emptyLeaf === undefined) break;
     namespaces = collapseEmptyNamespace(namespaces, classifierIndex, classifiers, emptyLeaf.id);
   }
@@ -172,4 +172,3 @@ export function collapseEmptyNamespacesFinal(ast: ClassDiagramAST): ClassDiagram
 // The generic-clause grammar lives in a sibling module (line cap); re-exported so `from './class-namespace.js'` is
 // unchanged.
 export { splitTopLevelCommas, GENERIC_BODY_PATTERN, GENERIC_CLAUSE_RE } from './class-namespace-resolve.js';
-export { packedGroupRanksField } from './class-final-error.js';

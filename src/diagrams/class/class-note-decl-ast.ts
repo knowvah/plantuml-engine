@@ -4,7 +4,6 @@
  */
 
 import type { Entity } from '../../core/abel/Entity.js';
-import type { Link } from '../../core/abel/Link.js';
 import type { UrlInfo } from './class-url.js';
 
 export type NotePosition = 'left' | 'right' | 'top' | 'bottom';
@@ -34,22 +33,10 @@ export interface ClassNote {
    * (`target`); this is metadata only. Notes anchored to a specific member
    * lay out with an invisible connector (svek routes member-anchored notes
    * as a layout-only constraint, unlike a plain classifier note's visible
-   * connector) — see note-layout.ts's `buildNoteGraphParts`.
+   * connector).
    * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java
    */
   targetPort?: string;
-  /**
-   * True when `target` came from falling back to the last-created entity —
-   * a bare `note <pos>` with no `of <Entity>` clause at all — rather than an
-   * explicit `of` reference. `CommandFactoryNote` (bare) and
-   * `CommandFactoryNoteOnEntity` (`of`) are separate upstream commands with
-   * different merge behavior: only explicit-`of` notes on the same
-   * (host, side) merge into one svek node (verified: zepeki-75-pifo352 — a
-   * bare `note left` and an explicit `note left of test::member`, same host
-   * and side, stay TWO separate oracle nodes). See note-layout.ts's
-   * `groupNotes`.
-   */
-  implicitTarget?: true;
   position?: NotePosition;
   /** Note body (may contain newlines for multi-line notes). */
   text: string;
@@ -82,7 +69,7 @@ export interface ClassNote {
    * Enclosing namespace id, if the note was declared inside a `package`/
    * namespace block — mirrors `Classifier.namespace`. A note's DOT node id
    * (`id` above) is registered bare into `Namespace.classifiers` (same as any
-   * other member), which is the sole source `buildDotClusters` uses for
+   * other member), which is the record of its
    * cluster membership; upstream has no separate field since notes and
    * classifiers are both leaves in the same Quark tree. Set from the
    * diagram's current group when the note's command runs
@@ -112,37 +99,6 @@ export interface ClassNote {
    */
   url?: UrlInfo;
   /**
-   * G2 N15: parse-time creation order, mirroring {@link Classifier
-   * .creationIndex}'s shared-counter scheme -- but a note consumes a
-   * DIFFERENT number of counter increments depending on which upstream
-   * command created it:
-   *  - `note <pos> [of <Entity>]` (attached, `targetPort` undefined --
-   *    `CommandFactoryNoteOnEntity`) ALWAYS calls `diagram.getUniqueSequence
-   *    ("GMN")` (a phantom quark-code slot, never visible as an `entN` id)
-   *    BEFORE its own `reallyCreateLeaf` -> `Entity` ctor consumes the REAL
-   *    slot this field stores -- two counter increments per note, jar-
-   *    verified against `fezugi-39-fujo327` (`ent0002` expected `ent0003`,
-   *    the class `a` alone consumes slot 1, the note's phantom GMN consumes
-   *    slot 2, the note's own uid is slot 3).
-   *  - `note "text" as N1` (freestanding -- `CommandFactoryNote`) has no GMN
-   *    call at all; only the `Entity` ctor's own slot is consumed (one
-   *    increment).
-   *  - `note <pos> of Class::member` (member-tip, `targetPort` defined --
-   *    `CommandFactoryTipOnEntity`) ALSO has no GMN call, but MERGES: only
-   *    the group's FIRST tip (per host+position) creates a real `Entity`
-   *    (`if (tips == null) { tips = reallyCreateLeaf(...); }`), later
-   *    members of the same group reuse it and consume NOTHING. Left
-   *    `undefined` for tip notes: the group leader's TIPS tick is
-   *    {@link tipGroupPhantomIndex}.
-   *  cmc T7: projected from the record's entity (`class-ast-from-diagram.ts
-   *  #withEntityTick`), the uid tick of `abel/Entity.java:173`.
-   * @see ~/git/plantuml/.../command/note/CommandFactoryNoteOnEntity.java:327
-   * @see ~/git/plantuml/.../command/note/CommandFactoryNote.java:197
-   * @see ~/git/plantuml/.../command/note/CommandFactoryTipOnEntity.java:218-220
-   * @see ~/git/plantuml/.../abel/Entity.java:173
-   */
-  creationIndex?: number;
-  /**
    * cmc D4: the core entity this record projects; absent only on a hand-built AST. Retired with the projection
    * (#301/#303).
    */
@@ -152,57 +108,4 @@ export interface ClassNote {
    * own; this is the shared `TIPS` leaf it was put on (`putTip`, `CommandFactoryTipOnEntity.java:212-232`).
    */
   tipsEntity?: Entity;
-  /**
-   * G2 N15: true when this note's `creationIndex` was preceded by a
-   * discarded phantom "GMN" counter slot (see {@link creationIndex}'s doc
-   * comment) -- `renderer-uid.ts#assignExact`'s dense re-numbering must
-   * NOT collapse that gap the way it collapses a genuinely absent geo item
-   * (e.g. `ensureClassifier`'s package-endpoint phantom stub, that
-   * function's own module doc comment): the GMN slot corresponds to no
-   * drawn entity at all, so it must still consume a numbering RANK without
-   * being written to any uid map, keeping `creationIndex - 1` a real gap
-   * in the final `ent%04d` sequence (jar-verified: `fezugi-39-fujo327`'s
-   * note is `ent0003`, with `ent0002` never assigned to anything).
-   */
-  phantomSlot?: true;
-  /**
-   * cmc T10: the dashed core link an attached note added (`CommandFactoryNoteOnEntity.java:356-374`), whose
-   * `isHidden()` layout carries onto the note's connector (`note-hidden.ts#markHiddenNotes`).
-   */
-  link?: Link;
-  /**
-   * G2 N53: the ENTITY rank consumed by a member-tip note's GROUP LEADER --
-   * the first `note <pos> of Class::member` for a given (target, position)
-   * pair, in real parse order. `CommandFactoryTipOnEntity`'s `identTip`
-   * Quark dedup (`if (tips == null) { tips = reallyCreateLeaf(...); ...
-   * addLink(link); }`) creates exactly ONE real `Entity` (the TIPS leaf --
-   * one `cpt1` tick, this field's value) immediately followed by ONE
-   * invisible `Link` connecting it to the host (a SECOND, consecutive
-   * `cpt1` tick, `tipGroupPhantomIndex + 1`) -- every LATER member of the
-   * same (target, position) group reuses the already-created leaf via
-   * `tips.putTip(member, display)`, consuming NO further ranks. Neither the
-   * TIPS entity nor its invisible link is ever drawn with a `<g id=...>`
-   * wrapper (`EntityImageTips#drawU` has no id-bearing group; this port's
-   * `renderTipNote` mirrors that -- no `noteUid` map entry is ever read for
-   * a tip note's own rendering), so BOTH ranks are PHANTOM from `renderer-
-   * uid.ts#assignExact`'s point of view -- consumed to keep every LATER
-   * classifier/edge/note's dense numbering in sync with jar, never written
-   * to any uid map. `undefined` for every note except a tip group's leader
-   * (plain notes, freestanding notes, and every non-leader tip both leave
-   * this unset -- the pre-existing fallback numbering, unchanged for them).
-   * jar-verified: `dozugo-00-jado141` (User::username's lone tip -- ent0002/
-   * lnk3 both silently consumed before Role's real ent0004, User--Role's
-   * real lnk5 -- confirmed via `svek-1.dot`'s `sh0007` invisible node/edge
-   * pair sitting between User=sh0006 and Role=sh0008), `sanusa-54-
-   * keda128` (TWO notes on WInstallationRecord::reportedVersion and
-   * ::reported, SAME host+position -- jar's oracle SVG draws only ONE
-   * `id="ent0001"` total, for the classifier itself, confirming the second
-   * note reuses the group leader's already-created entity+link with no
-   * additional rank burn).
-   * cmc T7: projected from the TIPS entity's uid (`class-ast-from-diagram.ts
-   * #withEntityTick`).
-   * @see ~/git/plantuml/.../command/note/CommandFactoryTipOnEntity.java:214-231
-   * @see ~/git/plantuml/.../abel/Entity.java:173
-   */
-  tipGroupPhantomIndex?: number;
 }

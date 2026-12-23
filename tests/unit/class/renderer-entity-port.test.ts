@@ -14,7 +14,6 @@ import {
   entityPortDisplay,
 } from '../../../src/diagrams/class/renderer-entity-port.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/class-geo-types.js';
-import type { ScaledTheme } from '../../../src/diagrams/class/class-scale-geo.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 
 const measurer = new DeterministicMeasurer();
@@ -22,6 +21,7 @@ const BONACO = '@startuml\nallowmixing\n\nPackage Pa {\n    portin Pi\n    compo
 
 function port(overrides: Partial<ClassifierGeo> = {}): ClassifierGeo {
   return {
+    uid: 'ent0001',
     id: 'Pa.Pi',
     kind: 'descriptive',
     x: 18,
@@ -35,12 +35,10 @@ function port(overrides: Partial<ClassifierGeo> = {}): ClassifierGeo {
   };
 }
 
-const THEME: ScaledTheme = { ...defaultTheme, scaleK: 1 };
-
 describe('renderClassEntityPort (EntityImagePort#drawU)', () => {
   it('draws the desc above the symbol when upPosition()', () => {
     // textLength 12.512: bonaco in.svg, re-captured (the measurer float32-rounds 12.5125).
-    const { body } = renderClassEntityPort(port({ entityPortUp: true }), THEME, measurer, 'ent0002');
+    const { body } = renderClassEntityPort(port({ entityPortUp: true }), defaultTheme, measurer, 'ent0002');
     expect(body).toContain('<text x="17.744" y="18.5" fill="#000" font-size="14" textLength="12.512">Pi</text>');
     expect(body).toContain(
       '<rect x="18" y="33.611" width="12" height="12" fill="#F1F1F1" style="stroke:#181818;stroke-width:1.5;"/>',
@@ -51,20 +49,14 @@ describe('renderClassEntityPort (EntityImagePort#drawU)', () => {
   });
 
   it('draws the desc below the symbol otherwise (y = +2*RADIUS)', () => {
-    const { body } = renderClassEntityPort(port(), THEME, measurer, 'ent0002');
+    const { body } = renderClassEntityPort(port(), defaultTheme, measurer, 'ent0002');
     // text top 33.611 + 12 = 45.611, baseline + ascent 10.889 = 56.5
     expect(body).toContain('y="56.5"');
   });
 
   it('fills with the entity BACK colour over the style default', () => {
-    const { body } = renderClassEntityPort(port({ color: '#red' }), THEME, measurer, 'ent0002');
+    const { body } = renderClassEntityPort(port({ color: '#red' }), defaultTheme, measurer, 'ent0002');
     expect(body).toContain('fill="#F00"');
-  });
-
-  it('scales the symbol and stroke with scaleK', () => {
-    const { body } = renderClassEntityPort(port(), { ...THEME, scaleK: 2 }, measurer, 'ent0002');
-    expect(body).toContain('width="24" height="24"');
-    expect(body).toContain('stroke-width:3;');
   });
 });
 

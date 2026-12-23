@@ -12,7 +12,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Entity.java:760-773
  */
 import type { Entity } from '../../core/abel/Entity.js';
-import type { Link } from '../../core/abel/Link.js';
 import { checkedStyleBuilder } from '../../core/style/checked-style-builder.js';
 import type { SName } from '../../core/style/SName.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
@@ -36,11 +35,6 @@ export function diagramBuilderOf(node: EntityRecord): StyleBuilder | undefined {
   return node.entity === undefined
     ? undefined
     : checkedStyleBuilder(node.entity.getSkinParam().getCurrentStyleBuilder());
-}
-
-/** `link.getStyleBuilder()`. @see Link.java:93,130 */
-export function linkBuilderOf(rel: { readonly link?: Link }): StyleBuilder | undefined {
-  return rel.link === undefined ? undefined : checkedStyleBuilder(rel.link.getStyleBuilder());
 }
 
 /**

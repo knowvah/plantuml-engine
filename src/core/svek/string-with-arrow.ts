@@ -7,7 +7,6 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/StringWithArrow.java:51-129
  */
 import { LinkArrow, mute } from '../abel/LinkArrow.js';
-import { parseMagicArrowLabel } from '../edge-label-box.js';
 import { Display } from '../klimt/creole/Display.js';
 import type { CreoleRenderContext } from '../klimt/creole/DisplayCreole.js';
 import { hasSeveralGuideLinesOfString } from '../klimt/creole/DisplayNewlines.js';
@@ -16,12 +15,34 @@ import { VerticalAlignment } from '../klimt/geom/VerticalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockArrow2 } from '../klimt/shape/TextBlockArrow2.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
+import type { Pragma } from '../skin/Pragma.js';
+import { trin } from '../string-utils-trim.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../url/Url.js';
 import type { GuideLine } from './GuideLine.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
 
 /** The one-argument format of `eventuallyRemoveStartingAndEndingDoubleQuote` here: double quotes only. */
 const DOUBLE_QUOTE = '"';
+
+/** What {@link parseMagicArrowLabel} takes off a label; a bare `<` or `>` leaves no text. */
+interface MagicArrowLabel {
+  readonly text: string | undefined;
+  readonly direction: 'forward' | 'backward';
+}
+
+/**
+ * The arrow token of a one-line label, in upstream's own check order; `undefined` for a label that has none
+ * (`linkArrow = NONE_OR_SEVERAL`). @see StringWithArrow.java:68-89
+ */
+function parseMagicArrowLabel(label: string): MagicArrowLabel | undefined {
+  if (label === '<') return { text: undefined, direction: 'backward' };
+  if (label === '>') return { text: undefined, direction: 'forward' };
+  if (label.startsWith('< ')) return { text: trin(label.slice(2)), direction: 'backward' };
+  if (label.startsWith('> ')) return { text: trin(label.slice(2)), direction: 'forward' };
+  if (label.endsWith(' >')) return { text: trin(label.slice(0, -2)), direction: 'forward' };
+  if (label.endsWith(' <')) return { text: trin(label.slice(0, -2)), direction: 'backward' };
+  return undefined;
+}
 
 /** @see StringWithArrow.java:51-129 */
 export class StringWithArrow {
@@ -53,6 +74,11 @@ export class StringWithArrow {
   getLinkArrow(): LinkArrow {
     return this.linkArrow;
   }
+
+  /** `Display.getWithNewlines(pragma, label)`; no label is `Display.NULL`. @see StringWithArrow.java:101-103 */
+  getDisplay(pragma: Pragma): Display {
+    return Display.getWithNewlines(pragma, this.label ?? null);
+  }
 }
 
 /** The glyph left of `label`, centred on it. @see StringWithArrow.java:105-108 */
@@ -79,9 +105,7 @@ export function addSeveralMagicArrows(
   let result: TextBlock = TextBlockUtils.EMPTY_TEXT_BLOCK;
   for (const cs of label) {
     const tmp = new StringWithArrow(String(cs));
-    const text = tmp.getLabel();
-    const display = text === undefined ? Display.NULL : Display.getWithNewlines(skinParam.getPragma(), text);
-    let block = display.create9(ctx, alignment, skinParam.maxMessageSize());
+    let block = tmp.getDisplay(skinParam.getPragma()).create9(ctx, alignment, skinParam.maxMessageSize());
     if (tmp.getLinkArrow() !== LinkArrow.NONE_OR_SEVERAL)
       block = addMagicArrow(block, mute(tmp.getLinkArrow(), guide), ctx.fontConfiguration);
 

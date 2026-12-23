@@ -1,0 +1,12 @@
+@startuml
+skinparam groupInheritance 2
+<style>
+arrow {
+  LineColor red-blue
+}
+</style>
+class A
+A <|-- B
+A <|-- C
+A --> D
+@enduml

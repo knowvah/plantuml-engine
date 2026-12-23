@@ -36,6 +36,8 @@ import {
 } from '../../../helpers/legacy-activity-dot.js';
 
 const SB = new MeasurerStringBounder(MEASURER);
+/** `activityDiagram { arrow { FontSize 11 } }` of the default skin (`plantuml.skin:398-399`). */
+const ROLE_FONT = { family: 'sans-serif', size: 11 };
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/activity-legacy');
 
 /** A root pass over `diagram`, as `CucaDiagramFileMakerSvek#getTextBlock` sets it up (T8 ports that maker). */
@@ -104,7 +106,7 @@ describe('GraphvizImageBuilder over every legacy activity golden', () => {
         if (graph === undefined) continue;
 
         const lines = bib.allLines();
-        // `isLayoutComplete`'s reading: every node and every visible line is in the graph (beside the special points).
+        // Every node and every visible line is in the graph (beside the special points).
         const ids = new Set([...graph.nodes.map((n) => n.id), ...graph.edges.map((e) => e.id)]);
         expect(
           bib.allNodes().filter((n) => !ids.has(n.getUid())),
@@ -209,12 +211,17 @@ describe('GraphvizImageBuilder, the rest of its surface', () => {
     expect(builder.getWarningOrError(Number.MAX_SAFE_INTEGER)).toBe('');
   });
 
-  it('a link with a role reaches reserveRoomForRoles, which no consumer of this driver has yet', () => {
+  it('a link with a role keeps room for it around that end only (SvekEdge.java:367-386)', () => {
     const diagram = parseThroughPreprocessor('@startuml\n(*) --> A\n@enduml\n');
     const links = orderedLinksOf(diagram);
     const withRole = Object.create(links[0]!, { getRole1: { value: () => 'r' } }) as Link;
     const { builder } = builderOf(diagram, [withRole], diagram.leafs());
-    expect(() => builder.buildImage(SB, [])).toThrow(/unported: SvekEdge#reserveRoomForRoles/);
+    builder.buildImage(SB, []);
+    const [one, two] = [withRole.getEntity1().getMargins(), withRole.getEntity2().getMargins()];
+    // `ceil(width) + 2` on the left and on the right.
+    const room = Math.ceil(MEASURER.measure('r', ROLE_FONT).width) + 2;
+    expect([one.getX1(), one.getX2(), one.getY1(), one.getY2()]).toEqual([room, room, 0, 0]);
+    expect(two.isZero()).toBe(true);
   });
 
   it('an inner activity is printed as a cluster; a concurrent state prints nothing', () => {

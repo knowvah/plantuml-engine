@@ -8,27 +8,15 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 
 const measurer = new FormulaMeasurer();
 
 function captureDotGraph(lines: string[]): DotInputGraph {
-  const ast = parseClass({ lines, type: 'class' });
-  let g: DotInputGraph | undefined;
-  setLayoutInputObserver(({ graph: x }) => {
-    g = x;
-  });
-  try {
-    layoutClass(ast, defaultTheme, measurer);
-  } finally {
-    setLayoutInputObserver(undefined);
-  }
-  if (g === undefined) throw new Error('no layout input captured');
-  return g;
+  return classGraphOf(parseClass({ lines, type: 'class' }), defaultTheme, measurer);
 }
 
 describe('cluster nodeIds order: leaves before muted empty child packages', () => {
@@ -41,13 +29,13 @@ describe('cluster nodeIds order: leaves before muted empty child packages', () =
       'component [abc-service]',
       '}',
     ]);
-    const abc = graph.clusters?.find((c) => c.label === 'P');
+    const abc = graph.clusters?.find((c) => c.label === '[P]');
     expect(abc?.nodeIds).toEqual(['abc.abc-service', 'abc.def', 'abc.ghj']);
   });
 
   it('keeps plain leaves in source order and muted packages in child-group order', () => {
     const graph = captureDotGraph(['package p {', 'package e2 { }', 'class A', 'package e1 { }', 'class B', '}']);
-    const p = graph.clusters?.find((c) => c.label === 'p');
+    const p = graph.clusters?.find((c) => c.label === '[p]');
     expect(p?.nodeIds).toEqual(['p.A', 'p.B', 'p.e2', 'p.e1']);
   });
 });

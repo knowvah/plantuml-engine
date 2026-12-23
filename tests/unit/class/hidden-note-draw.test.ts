@@ -9,11 +9,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { markHiddenNotes } from '../../../src/diagrams/class/note-hidden.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
 import { renderSync } from '../../../src/index.js';
 import { svgComments } from '../../oracle/svg-conformance/svg-comments.js';
-import { parseClass } from './parse-helper.js';
 
 function render(lines: readonly string[]): string {
   return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
@@ -82,30 +79,5 @@ describe('hnh T2a: a note on a hidden class draws nothing', () => {
     expect(svg).toContain('>m()<');
     expect(svg).not.toContain('>a tip<');
     expect(svgComments(svg)).toEqual(['class A', 'class B', 'link A to B']);
-  });
-});
-
-describe('markHiddenNotes', () => {
-  const geo = (id: string, kind: NoteGeo['kind']): NoteGeo => ({ id, kind }) as NoteGeo;
-
-  it('marks a hidden note and a hidden tip, and leaves a visible note and tip unchanged', () => {
-    const notes = [geo('N1', 'note'), geo('N2', 'note'), geo('T1', 'tips'), geo('T2', 'tips')];
-    const marked = markHiddenNotes(notes, new Set(['N1', 'T1']));
-    expect(marked.map((n) => [n.id, n.hidden])).toEqual([
-      ['N1', true],
-      ['N2', undefined],
-      ['T1', true],
-      ['T2', undefined],
-    ]);
-    expect(marked[1]).toBe(notes[1]);
-  });
-
-  it('marks the connector hidden from the record core link (Link#isHidden: either end hidden)', () => {
-    const ast = parseClass({ lines: ['class A', 'class B', 'note right of B : n', 'hide B'], type: 'class' });
-    const record = ast.notes[0]!;
-    const marked = markHiddenNotes([geo(record.id, 'note')], new Set(), ast.notes);
-    expect(record.link?.isHidden()).toBe(true);
-    expect(marked[0]!.connectorHidden).toBe(true);
-    expect(marked[0]!.hidden).toBeUndefined();
   });
 });

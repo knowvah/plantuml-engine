@@ -193,6 +193,14 @@ describe('applyActivityScale / applyActivityChrome scale', () => {
     expect(applyActivityScale(fragment, input({}))).toBe(fragment);
   });
 
+  it('hands the raw exported dimension to a bordered fragment, scaled or not', () => {
+    const fragment = { ...makeActivityFragment(100, 50), diagramBorderColor: '#FF0000' };
+    const dimension = { width: 120, height: 70 };
+    expect(applyActivityScale(fragment, input({}))).toEqual({ ...fragment, exportedDimension: dimension });
+    const scaled = applyActivityScale(fragment, input({ scale: { kind: 'simple', factor: 2 } })) as RenderFragment;
+    expect(scaled.exportedDimension).toEqual(dimension);
+  });
+
   it('leaves a non-activity fragment untouched', () => {
     const fragment: RenderFragment = { body: BODY_MARKER, width: 10, height: 10, diagramType: 'CLASS' };
     expect(applyActivityScale(fragment, input({ scale: { kind: 'simple', factor: 2 } }))).toBe(fragment);

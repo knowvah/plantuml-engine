@@ -37,7 +37,7 @@ export const DPI_PARAM = 'dpi ';
 const DPI_UNIT = 96;
 
 /** Java's `FloatingDecimal` grammar for decimal strings, after its leading/trailing whitespace trim. */
-const JAVA_FLOAT = /^[+-]?(?:NaN|Infinity|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)[fFdD]?$/;
+const JAVA_FLOAT = /^[+-]?(?:NaN|Infinity|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)[fFdD]?$/;
 
 /**
  * `Float.parseFloat(value)`, `undefined` where it throws (`Logme.error(e)`,

@@ -11,15 +11,18 @@
 import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import { fromString, withRankdir, type Position } from '../../core/abel/Position.js';
-import { Rankdir } from '../../core/klimt/geom/Rankdir.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import type { ClassNote, NotePosition } from './ast.js';
 import { parentOf } from './ClassDiagram.js';
 import type { UrlInfo } from './class-url.js';
 import { fileUnder, groupIdOfQuark, idOfQuark, parentIdOfQuark, recordIdOf } from './class-parse-entities.js';
-import { refuseExecution, type ParseState } from './class-parse-state.js';
+import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
 import { existingEntityOf } from './class-ensure-classifier.js';
+import { NoteColorParam } from '../../core/skin/ColorParam.js';
+import { PragmaKey } from '../../core/skin/PragmaKey.js';
+import { Stereotype } from '../../core/stereo/Stereotype.js';
+import { noteColorsOf } from './class-note-on-link.js';
 import { newNoteLink, newTipLink } from './class-link-entities.js';
 import { splitEndpointPort, stripQuotes } from './class-relationship-parser.js';
 
@@ -29,6 +32,8 @@ export interface NoteDecorations {
   readonly color?: string | undefined;
   readonly stereotype?: string | undefined;
   readonly url?: UrlInfo | undefined;
+  /** A block note's display, one element per line; a one-line note's text is split at its `\n`. */
+  readonly display?: Display | undefined;
 }
 
 /** The decorations a free note carries onto its record. */
@@ -50,7 +55,6 @@ function attachedRecord(
   return {
     id: `__note_${d.getNoteRecords().length}`,
     target: recordIdOf(d, host) ?? idOfQuark(host.getQuark()),
-    ...(deco.implicitTarget ? { implicitTarget: true } : {}),
     position,
     text,
     ...(namespace !== null ? { namespace } : {}),
@@ -62,7 +66,7 @@ function attachedRecord(
 
 /** `Position.valueOf(pos).withRankdir(getRankdir())`: `left to right direction` turns every side a quarter. */
 function rotated(state: ParseState, position: NotePosition): Position {
-  return withRankdir(fromString(position), state.ast.rankdir === 'LR' ? Rankdir.LEFT_TO_RIGHT : Rankdir.TOP_TO_BOTTOM);
+  return withRankdir(fromString(position), state.diagram.getSkinParam().getRankdir());
 }
 
 /**
@@ -80,9 +84,29 @@ function bindAndFile(
 }
 
 /**
+ * Under `!pragma kermor`, a note on a group is `cl1.addNote(display, position, colors)`: no leaf and no link. `Entity`
+ * keeps it at TOP and BOTTOM only, and the cluster draws the first of each.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:325-340
+ */
+function addGroupNote(state: ParseState, group: Entity, at: Position, display: Display, deco: NoteDecorations): void {
+  const written = noteColorsOf(deco.color);
+  const { noteBackground, noteBorder } = NoteColorParam;
+  const skinParam = state.diagram.getSkinParam();
+  const colors =
+    deco.stereotype === undefined
+      ? written
+      : written.applyStereotypeForNote(
+          Stereotype.build(`<<${deco.stereotype}>>`, true),
+          skinParam,
+          noteBackground,
+          noteBorder,
+        );
+  group.addNote(display, at, colors);
+}
+
+/**
  * `note <pos> of X`: one phantom `getUniqueSequence("GMN")` tick, the `NOTE` leaf on that quark in the current group,
- * then the dashed `Link` to the host. The link is built and added; its tick stays a `phantomSlot` rank because the
- * record, not the link, draws the connector (D6).
+ * then the dashed `Link` to the host.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:339-375
  */
 export function addAttachedNote(
@@ -91,22 +115,19 @@ export function addAttachedNote(
   position: NotePosition,
   text: string,
   deco: NoteDecorations,
-): string {
+): string | undefined {
   const d = state.diagram;
+  const at = rotated(state, position);
+  const display = deco.display ?? Display.getWithNewlines(d.getPragma(), text);
+  if (d.getPragma().isTrue(PragmaKey.KERMOR) && host.isGroup()) {
+    addGroupNote(state, host, at, display, deco);
+    return undefined;
+  }
   const record = attachedRecord(state, host, position, text, deco);
   const quark = d.quarkInContext(true, d.getUniqueSequence('GMN'));
-  const note = d.reallyCreateLeaf(
-    undefined,
-    quark,
-    Display.getWithNewlines(d.getPragma(), text),
-    LeafType.NOTE,
-    undefined,
-  );
-  // The dashed link goes through `addLink`; its uid tick stays a phantom rank, as the record draws the connector (D6).
-  const link = newNoteLink(d, host, note, rotated(state, position));
+  const note = d.reallyCreateLeaf(commandLocation(state), quark, display, LeafType.NOTE, undefined);
+  const link = newNoteLink(state, host, note, at);
   d.addLink(link);
-  record.link = link;
-  record.phantomSlot = true;
   bindAndFile(state, note, record);
   return record.id;
 }
@@ -149,13 +170,13 @@ function tipsOf(
     return found;
   }
   const tips = d.reallyCreateLeaf(
-    undefined,
+    commandLocation(state),
     identTip,
     Display.getWithNewlines(d.getPragma(), ''),
     LeafType.TIPS,
     undefined,
   );
-  d.addLink(newTipLink(d, tip.host, tips, side));
+  d.addLink(newTipLink(state, tip.host, tips, side));
   bindAndFile(state, tips, record);
   return tips;
 }
@@ -178,7 +199,7 @@ export function addFreeNote(
     return undefined;
   }
   const note = d.reallyCreateLeaf(
-    undefined,
+    commandLocation(state),
     quark,
     Display.getWithNewlines(d.getPragma(), text),
     LeafType.NOTE,

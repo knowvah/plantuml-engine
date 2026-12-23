@@ -12,8 +12,6 @@
  *   is unreachable.
  * - `getDefaultStyleDefinitionArrow`/`getStyleArrowCardinality` (`:116-130`) are `svek-edge-texts.ts#arrowSignature`/
  *   `cardinalityFontOf`, where `SvekEdgeLine` reads its fonts (sdc T5).
- * - `skinParam.sameClassWidth()` (`:378-382`) sizes `EntityImageClass`, which `createEntityImageBlockInternal` does
- *   not build: the class step owns it.
  *
  * Mutable by contract, as upstream: `buildImage` fills the factory's `Bibliotekon`, mutes an empty package to
  * `EMPTY_PACKAGE`, and folds an opalisable note onto its one link.
@@ -22,7 +20,7 @@
  */
 import type { Entity } from '../abel/Entity.js';
 import { GroupType } from '../abel/GroupType.js';
-import { LeafType } from '../abel/LeafType.js';
+import { isLikeClass, LeafType } from '../abel/LeafType.js';
 import type { Link } from '../abel/Link.js';
 import type { DotData } from '../dot/DotData.js';
 import { USymbolHexagon } from '../decoration/symbol/USymbolHexagon.js';
@@ -36,7 +34,7 @@ import type { DotMode } from './DotMode.js';
 import type { DotStringFactory } from './DotStringFactory.js';
 import { EntityImageDegenerated } from './EntityImageDegenerated.js';
 import { EntityImageSimpleEmpty } from './EntityImageSimpleEmpty.js';
-import { createEntityImageBlockInternal, type LegacyLeafImage } from './GeneralImageBuilder.js';
+import { createEntityImageBlockInternal, protectedImageOf, type LegacyLeafImage } from './GeneralImageBuilder.js';
 import { foldOpaleNote, isOpalisable } from './graphviz-image-builder-opale.js';
 import type { IEntityImage } from '../abel/IEntityImage.js';
 import { InnerActivity } from './InnerActivity.js';
@@ -44,7 +42,7 @@ import { InnerStateAutonom } from './InnerStateAutonom.js';
 import { EntityImageState } from './image/EntityImageState.js';
 import { SvekEdgeLine } from './svek-edge-line.js';
 import type { LeafImageOf, MinMaxOf } from './svek-driver-seams.js';
-import type { EdgeTextContext } from './svek-edge-texts.js';
+import { reserveRoomForRoles, type EdgeTextContext } from './svek-edge-texts.js';
 import type { SvekNodeImage } from './SvekNode.js';
 import { SvekResult, type InkWalk } from './SvekResult.js';
 import { UnportedError } from './UnportedError.js';
@@ -122,19 +120,12 @@ export class GraphvizImageBuilder {
     this.printEntities(stringBounder, this.getUnpackagedEntities());
     for (const link of this.dotData.getLinks())
       if (!link.isRemoved() && (link.getRole1() !== undefined || link.getRole2() !== undefined))
-        throw new UnportedError('SvekEdge#reserveRoomForRoles', 'RoleLabels#create, SvekEdge.java:367-384');
+        reserveRoomForRoles(link, this.edgeContext);
 
     for (const link of this.dotData.getLinks()) if (!link.isRemoved()) this.addLine(link);
 
-    // On some graphs with nested clusters graphviz drops edges; the jar retries once with newrank=true (`:279-293`).
-    let result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings, { svekFrame: this.svekFrame });
-    // The seam places every edge whose two ends are nodes of the graph, so the retry is reached only by an edge naming
-    // an unknown node; it then throws 'unported: newrank' (DotStringFactory#createDotString). Revisit when newrank is
-    // ported.
-    if (!this.dotStringFactory.isLayoutComplete(result)) {
-      this.dotStringFactory.setNewrank(true);
-      result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings, { svekFrame: this.svekFrame });
-    }
+    // `layoutGraph` runs the one `newrank=true` retry (`:327-337`) and answers what the second layout holds.
+    const result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings, { svekFrame: this.svekFrame });
     this.dotStringFactory.solve(result);
     const { skinParam, stringBounder: edgeBounder } = this.edgeContext;
     const svekResult = new SvekResult(this.dotData, this.dotStringFactory, {
@@ -154,12 +145,13 @@ export class GraphvizImageBuilder {
       return new EntityImageSimpleEmpty(this.edgeContext.skinParam.getBackgroundColor());
 
     if (dotData.isDegeneratedWithFewEntities(1) && dotData.geDiagramType() !== UpstreamDiagramType.STATE) {
+      // `isDegeneratedWithFewEntities(1)` counted exactly one leaf.
       const single = dotData.getLeafs()[0]!;
       // A leaf always has a parent container (the root at least).
       const group = single.getParentContainer()!;
       if (group.isRoot() && !(single.getUSymbol() instanceof USymbolHexagon)) {
         // Port-only (dsd D2): the engine's own image first, as `printEntityInternal` asks it.
-        const tmp = this.leafImageOf?.(single) ?? this.createEntityImageBlock(single);
+        const tmp = this.leafImage(single);
         return new EntityImageDegenerated(tmp);
       }
     }
@@ -203,7 +195,7 @@ export class GraphvizImageBuilder {
   private printEntity(stringBounder: StringBounder, ent: Entity): void {
     if (ent.isRemoved()) throw new IllegalStateException(ent.toString());
 
-    const image = this.printEntityInternal(ent);
+    const image = this.printEntityInternal(stringBounder, ent);
     const node = this.dotStringFactory.getBibliotekon().createNode(ent, image, stringBounder);
     this.clusterManager.addNode(node);
   }
@@ -214,11 +206,15 @@ export class GraphvizImageBuilder {
    *
    * Port-only (ssd D2): with no override, the engine's `leafImageOf` answers before core `GeneralImageBuilder`.
    */
-  private printEntityInternal(ent: Entity): SvekNodeImage {
+  private printEntityInternal(stringBounder: StringBounder, ent: Entity): SvekNodeImage {
     if (ent.isRemoved()) throw new IllegalStateException(ent.toString());
 
     const override = ent.getSvekImage();
-    if (override === undefined) return this.leafImageOf?.(ent) ?? this.createEntityImageBlock(ent);
+    if (override === undefined) {
+      const { skinParam } = this.edgeContext;
+      if (skinParam.sameClassWidth?.() === true) skinParam.setParamSameClassWidth?.(this.getMaxWidth(stringBounder));
+      return protectedImageOf(ent, this.leafImage(ent), this.dotStringFactory.getBibliotekon());
+    }
 
     if (isOverrideImage(override)) return override;
 
@@ -226,7 +222,25 @@ export class GraphvizImageBuilder {
     throw new UnportedError(`an svek image override that no ported group maker builds, on ${ent.getName()}`);
   }
 
-  /** `GeneralImageBuilder.createEntityImageBlock(ent, ..., bibliotekon, ...)`. @see GraphvizImageBuilder.java:396-399 */
+  private leafImage(ent: Entity): SvekNodeImage {
+    return this.leafImageOf?.(ent) ?? this.createEntityImageBlock(ent);
+  }
+
+  /**
+   * The widest class of the pass, by the images the print builds. `getLeafType()!`: `getLeafs` holds no group.
+   * @see GraphvizImageBuilder.java:436-449
+   */
+  private getMaxWidth(stringBounder: StringBounder): number {
+    let result = 0;
+    for (const ent of this.dotData.getLeafs()) {
+      if (!isLikeClass(ent.getLeafType()!)) continue;
+
+      result = Math.max(result, this.leafImage(ent).calculateDimension(stringBounder).getWidth());
+    }
+    return result;
+  }
+
+  /** `GeneralImageBuilder.createEntityImageBlock(ent, ..., bibliotekon, ...)`. @see GraphvizImageBuilder.java:429-431 */
   private createEntityImageBlock(ent: Entity): LegacyLeafImage {
     return createEntityImageBlockInternal(
       ent,

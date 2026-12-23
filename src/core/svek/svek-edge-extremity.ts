@@ -1,4 +1,4 @@
-import type { Point2D } from '../klimt/UTranslate.js';
+import { UTranslate, type Point2D } from '../klimt/UTranslate.js';
 import type { Paint } from '../paint.js';
 import type { Extremity } from './extremity/Extremity.js';
 import { buildExtremityFactory, isFillDecor, lookupDecors1, lookupDecors2 } from './extremity/link-decor.js';
@@ -22,47 +22,31 @@ import type { Side } from './extremity/Side.js';
  * pattern).
  *
  * cdd3-T33 (C-11): `side` is now an explicit optional parameter, forwarded
- * unchanged to `factory.createUDrawable` — the class engine's own adapter
- * (`class/renderer-arrowhead.ts`) resolves it from the contact classifier's
- * rect via `getClosestSide` (`extremity/closest-side.ts`) and passes it
- * through; every other reachable call site (`SvekEdge.ts`'s
- * `placeTailExtremity`/`placeHeadExtremity`; state's former
- * `renderer-arrowhead.ts`, retired by #334) omits it and keeps the pre-existing `null` behavior — see
- * `ExtremityCrowfoot.ts`'s doc comment for why `null` was previously
- * unconditional.
+ * unchanged to `factory.createUDrawable`; `SvekEdge.ts` hands over the side `svek-edge-input.ts` read from
+ * the solved nodes (csd T4), `null` for an end with no node.
  *
- * NOT ported: the `kal`/`translateForKal` parameter (see
- * `Extremity.ts`'s doc comment — Kal is not part of this port; every
- * call site behaves as `kal == null`, i.e. `translateForKal =
- * UTranslate.none()`, which is why it does not appear as a parameter
- * here at all rather than as an always-identity one).
+ * The `kal` parameter stays with the caller (`SvekEdge.ts`'s constructor): it
+ * hands over the centre already on the far side of the qualifier box and
+ * composes the box's translate with `trim`.
  */
 export interface PlacedExtremity {
   readonly drawable: Extremity;
   readonly isFill: boolean;
-  readonly trim: Point2D;
+  readonly trim: UTranslate;
 }
 
-function decorTrim(angle: number, decorationLength: number): Point2D {
+function decorTrim(angle: number, decorationLength: number): UTranslate {
   const theta = angle - Math.PI;
-  return { x: decorationLength * Math.cos(theta), y: decorationLength * Math.sin(theta) };
+  return new UTranslate(decorationLength * Math.cos(theta), decorationLength * Math.sin(theta));
 }
 
-/**
- * Exported (G2 N1, additive -- no existing call site changed) so a second
- * caller (`class/renderer-arrowhead.ts`) can place an extremity directly
- * from an ALREADY-RESOLVED {@link LinkDecorName}, skipping the raw-token
- * round trip `placeTailExtremity`/`placeHeadExtremity` perform via
- * `lookupDecors1`/`lookupDecors2` -- the class engine's own `LinkDecor`
- * union (`class/ast.ts`) already carries a resolved decor, not a raw
- * matched-substring token, so there is no token to look up.
- */
-export function place(
+/** Places the extremity of a resolved {@link LinkDecorName}. */
+function place(
   name: LinkDecorName,
   point: Point2D,
   angle: number,
   backgroundColor: Paint,
-  side: Side | null = null,
+  side: Side | null,
 ): PlacedExtremity {
   const factory = buildExtremityFactory(name, backgroundColor);
   const drawable = factory.createUDrawable(point, angle, side);
@@ -76,9 +60,10 @@ export function placeTailExtremity(
   point: Point2D,
   angle: number,
   backgroundColor: Paint,
+  side?: Side,
 ): PlacedExtremity | undefined {
   const name = lookupDecors1(token);
-  return name === undefined ? undefined : place(name, point, angle, backgroundColor);
+  return name === undefined ? undefined : place(name, point, angle, backgroundColor, side ?? null);
 }
 
 /** Head-side (near the last point / `to`) — upstream's `head2`,
@@ -88,7 +73,8 @@ export function placeHeadExtremity(
   point: Point2D,
   angle: number,
   backgroundColor: Paint,
+  side?: Side,
 ): PlacedExtremity | undefined {
   const name = lookupDecors2(token);
-  return name === undefined ? undefined : place(name, point, angle, backgroundColor);
+  return name === undefined ? undefined : place(name, point, angle, backgroundColor, side ?? null);
 }

@@ -228,9 +228,14 @@ describe('assembleSvg — CLASS diagramBorderColor splice (G2 N66)', () => {
     expect(rootGroupChildren(svg)).toMatch(/^<rect [^>]*fill="#EEE"[^>]*\/><rect [^>]*fill="none"/);
   });
 
-  it('still no-ops when chrome inflated the canvas past the class body', () => {
-    const svg = assembleSvg(chromedClassFragment({ diagramBorderColor: '#FF0000', height: FINAL_DIMS.height + 30 }));
-    expect(svg).not.toContain('fill="none"');
+  it('sizes it from the chrome-composed dimension, not from the class body (TextBlockExporter.java:310-314, 338-339)', () => {
+    // The jar's `class/border-title.puml`: a 60.3625 x 87 document, titled.
+    const svg = assembleSvg(
+      chromedClassFragment({ diagramBorderColor: '#FF0000', exportedDimension: { width: 60.3625, height: 87 } }),
+    );
+    expect(rootGroupChildren(svg)).toBe(
+      '<rect x="0" y="0" width="59.363" height="86" fill="none" stroke="#F00" stroke-width="1"/>' + INNER,
+    );
   });
 });
 

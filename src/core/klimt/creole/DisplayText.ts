@@ -1,8 +1,7 @@
 /**
  * DisplayText — `Display`'s "same metadata, new content" list-manipulation
  * family (`add*`/`with*`/`replace*`/`underlined*`/`splitMultiline`/...)
- * plus its two subsystem-blocked seams (`withoutStereotypeIfNeeded`,
- * `hasUrl`). Split out of `Display.ts` to stay under this project's
+ * plus its subsystem-blocked seam (`hasUrl`). Split out of `Display.ts` to stay under this project's
  * per-file size cap (`Display.ts`'s own module doc comment). Every
  * function here is called by exactly one thin one-line delegator method
  * on the `Display` class itself, so `display.replace(...)`, `display

@@ -11,12 +11,6 @@
  * module's existing importers are unaffected.
  */
 
-import type { NoteGeo } from './note-layout.js';
-import type { UrlInfo } from './ast.js';
-import type { MemberRenderAtom } from './class-member-creole.js';
-import type { NoteDividerDraw, NoteTableDraw } from './note-layout-measure-rows.js';
-import { resolveOpaleConnector } from '../../core/svek/image/Opale.js';
-
 export {
   opalePolygonLeft,
   opalePolygonRight,
@@ -30,72 +24,6 @@ export {
   type OpaleConnector,
   type OpaleDirection,
 } from '../../core/svek/image/Opale.js';
-export function buildOpaleNoteGeo(
-  note: {
-    id: string;
-    target?: string;
-    creationIndex?: number;
-    phantomSlot?: true;
-    color?: string;
-    stereotype?: string;
-    url?: UrlInfo;
-  },
-  // G2 N55: `lineAtoms` added, threading `NoteGeo.lineAtoms`'s own doc
-  // comment through this note-shape builder too (the general-opalisable
-  // branch of `mapGroupNoteGeos`'s singleton-group dispatch) -- kept as a
-  // plain structural field (not `NoteMeasurement` by name) per this
-  // function's own pre-existing "erased at compile time" import-cycle note
-  // below. cdd-T10 wiring fix: `lineDividers`/`lineTables` added the SAME
-  // way -- this was the ONE `NoteGeo` constructor of the three
-  // (`note-layout-tip.ts`'s other two, `tipNoteGeo`/`plainNoteGeo`, already
-  // carried them) that silently dropped both fields, since its own local
-  // `m` parameter type is narrower than `NoteMeasurement` and never listed
-  // them -- every OPALISED note (the common case for a single-link,
-  // non-strict-uml note: `singletonNoteGeo` tries this builder FIRST) lost
-  // its divider/table draw metadata before it ever reached the renderer.
-  // Jar-verified: `sodizo-26-salo123`/`jovigo-38-tuni063` are BOTH
-  // opalised (their golden `<path>` outlines carry the zigzag notch, not a
-  // separate connector), which is why wiring `renderNoteRowExtra` into
-  // `renderNoteText` alone did not move either fixture.
-  m: {
-    width: number;
-    height: number;
-    lines: string[];
-    lineWidths: number[];
-    lineAtoms: readonly (readonly MemberRenderAtom[])[];
-    lineHeights: readonly number[];
-    lineDividers?: readonly (NoteDividerDraw | undefined)[];
-    lineTables?: readonly (NoteTableDraw | undefined)[];
-  },
-  origin: { x: number; y: number },
-  points: ReadonlyArray<{ x: number; y: number }>,
-): NoteGeo | undefined {
-  const resolved = resolveOpaleConnector({ width: m.width, height: m.height }, origin, points);
-  if (resolved === undefined) return undefined;
-  return {
-    id: note.id,
-    kind: 'note',
-    x: origin.x,
-    y: origin.y,
-    width: m.width,
-    height: m.height,
-    lines: m.lines,
-    lineWidths: m.lineWidths,
-    lineAtoms: m.lineAtoms,
-    lineHeights: m.lineHeights,
-    ...(m.lineDividers !== undefined ? { lineDividers: m.lineDividers } : {}),
-    ...(m.lineTables !== undefined ? { lineTables: m.lineTables } : {}),
-    connector: [],
-    opale: resolved,
-    ...(note.target !== undefined ? { target: note.target } : {}),
-    ...(note.creationIndex !== undefined ? { creationIndex: note.creationIndex } : {}),
-    ...(note.phantomSlot !== undefined ? { phantomSlot: note.phantomSlot } : {}),
-    ...(note.color !== undefined ? { color: note.color } : {}),
-    ...(note.stereotype !== undefined ? { stereotype: note.stereotype } : {}),
-    ...(note.url !== undefined ? { url: note.url } : {}),
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Fuzzy member-line matcher (BodierAbstract#getBestMatch/matchScore)
 // ---------------------------------------------------------------------------
@@ -149,8 +77,8 @@ export function matchScore(fullString: string, candidate: string): number {
 /**
  * Best-scoring row whose text contains `candidate` as a literal substring,
  * or `undefined` when no row matches at all -- `getBestMatch` returning
- * `null`, which makes `EntityImageTips#drawU` abort (this iteration's
- * `mapNoteGeos` marks the note `dropped` instead of throwing, matching this
+ * `null`, which makes `EntityImageTips#drawU` abort (this port's
+ * `note-tips-resolve.ts` marks the note `dropped` instead of throwing, matching this
  * port's established "unresolvable note command is a silent no-op" posture,
  * `class-notes.ts#finalizePendingNote`'s own doc comment).
  * @see ~/git/plantuml/.../cucadiagram/BodierAbstract.java#getBestMatch

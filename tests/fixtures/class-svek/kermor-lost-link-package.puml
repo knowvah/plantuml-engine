@@ -1,0 +1,8 @@
+@startuml
+!pragma kermor true
+package p {
+  class x
+}
+class q
+p::f --> q
+@enduml

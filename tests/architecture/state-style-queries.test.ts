@@ -6,8 +6,8 @@
  *
  * - `src/core/style-cascade-state.ts` does not exist and nothing imports it;
  * - no `src/diagrams/state` file reads a `STATE_*_BUCKET` other than the two note buckets (D1, #304), a `state*ByStereo`
- *   map or a `graph.state*` field, except the entity-less fallbacks a hand-built record draws through (D1, #308) and
- *   the skinparams with no style.
+ *   map or a `graph.state*` field, except the bucket fallbacks a hand-built record draws through (D1) and the one
+ *   skinparam with no style, `stateMessageAlignment`: #313 deleted every other `state*` field.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,7 +33,6 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
   'state-box-style.ts': 'leaf box: the hand-built fallback (fallbackBoxStyle)',
   'state-cluster-style.ts': 'composite: the hand-built fallback (fallbackClusterStyle)',
   'state-arrow-style.ts': 'transition label leaf: the font of a leaf with no entity',
-  'state-creole-opts.ts': 'hyperlink styles: the description stroke (`Entity.java:623`) and the hand-built fallback',
   'state-label-style.ts': 'stateMessageAlignment is a raw skinparam read (SkinParam#getHorizontalAlignment), no style',
 };
 
@@ -100,19 +99,14 @@ describe('state style queries (ssq)', () => {
     const read = themeReadsOf(
       [
         "const a = stateBucketPaint(theme, STATE_NAME_BUCKET, 'font');",
-        'const b = theme.colors.graph.stateBorderColorByStereo;',
-        'const c = theme.colors.graph.stateLineThickness;',
+        'const b = theme.colors.graph.stateNewColorByStereo;',
+        'const c = theme.colors.graph.stateNewField;',
         "const d = stateBucketPaint(theme, STATE_BUCKET, 'border');",
         "const e = stateBucketPaint(theme, STATE_NOTE_BUCKET, 'border');",
-        '// STATE_BODY_BUCKET graph.stateRoundCorner',
-        '/** stateFontColorByStereo */',
+        '// STATE_BODY_BUCKET graph.stateNewField',
+        '/** stateNewColorByStereo */',
       ].join('\n'),
     );
-    expect(read).toEqual([
-      'STATE_NAME_BUCKET',
-      'graph.stateBorderColorByStereo',
-      'graph.stateLineThickness',
-      'STATE_BUCKET',
-    ]);
+    expect(read).toEqual(['STATE_NAME_BUCKET', 'graph.stateNewColorByStereo', 'graph.stateNewField', 'STATE_BUCKET']);
   });
 });

@@ -51,10 +51,8 @@ import {
   resolveStateBorder,
   resolveStateFillBucketed,
   resolveStateFontColor,
-  resolveStateFontSize,
   stateFontFamily,
-  stateLineThickness,
-  stateRoundCornerOf,
+  stateBucketLineThickness,
 } from './state-render-colors.js';
 import { stateCreoleOpts, stateHyperlinkStyle, type StateCreoleOpts } from './state-creole-opts.js';
 import type { FontSpec } from '../../core/measurer.js';
@@ -140,16 +138,14 @@ export function zoneFont(text: StateZoneText): FontSpec {
 }
 
 /**
- * A zone's hyperlink look. The description's stroke is the legacy `useUnderlineForHyperlink`
- * (`FontConfiguration.create(skinParam, style)`, `Entity.java:623`), not the style's thickness.
+ * A merged style's hyperlink look, the same for every text: `Style#getFontConfiguration` (`Style.java:276-293`) for a
+ * name and a transition label, `FontConfiguration.create(skinParam, style)` (`FontConfiguration.java:212-222`) for a
+ * description (`Entity.java:626`). Both take the colour and the underline from the style.
  */
-export function hyperlinkOf(style: Style, theme: Theme, zone: 'name' | 'description'): CreoleHyperlinkStyle {
+export function hyperlinkOf(style: Style): CreoleHyperlinkStyle {
   return {
     color: noGradient(styleColor(style, 'HyperLinkColor')),
-    underlineThickness:
-      zone === 'name'
-        ? style.value('HyperlinkUnderlineThickness').asDouble()
-        : stateHyperlinkStyle(theme, zone).underlineThickness,
+    underlineThickness: style.value('HyperlinkUnderlineThickness').asDouble(),
   };
 }
 
@@ -158,7 +154,7 @@ export function zoneText(style: Style, theme: Theme, fill: string): StateZoneTex
     fill,
     fontSize: style.getUFont().getSize(),
     fontFamily: familyOf(style, theme),
-    hyperlink: hyperlinkOf(style, theme, 'name'),
+    hyperlink: hyperlinkOf(style),
     ...faceOf(style),
   };
 }
@@ -207,10 +203,7 @@ function leafBoxStyle(entity: Entity, theme: Theme, hideEmpty: boolean): StateBo
     ...(zones === undefined ? {} : { zones }),
     ...shadowingOf(style),
     name: zoneText(name, theme, textFill(name, colors)),
-    description: {
-      ...zoneText(description, theme, textFill(description, undefined)),
-      hyperlink: hyperlinkOf(description, theme, 'description'),
-    },
+    description: zoneText(description, theme, textFill(description, undefined)),
   };
 }
 
@@ -281,7 +274,7 @@ export function zoneContexts(
   const of = (zone: 'name' | 'description', text: StateZoneText | undefined): StateZoneContext => ({
     font: text === undefined ? legacyFont : zoneFont(text),
     opts: {
-      ...stateCreoleOpts(theme, zone === 'name' ? wrap : true, zone),
+      ...stateCreoleOpts(theme, zone === 'name' ? wrap : true),
       ...(text === undefined ? {} : { hyperlink: text.hyperlink }),
     },
   });
@@ -292,21 +285,21 @@ export function zoneContexts(
 export type LegacyBoxNode = Pick<StateNodeGeo, 'stereotype' | 'stateColors' | 'color' | 'emptyDescription'>;
 
 /** The pre-ssq zone back colours of a bucket-styled leaf: `undefined` when equal (a gradient never is). */
-function legacyZones(node: LegacyBoxNode, theme: Theme): StateBoxZones | undefined {
-  const stereo: Pick<State, 'stereotype'> = node.stereotype === undefined ? {} : { stereotype: node.stereotype };
-  const north = resolveStateFillBucketed(stereo, theme, STATE_DEFAULT_BACKGROUND, STATE_NAME_BUCKET);
-  const south = resolveStateFillBucketed(stereo, theme, STATE_DEFAULT_BACKGROUND, STATE_DESCRIPTION_BUCKET);
+function legacyZones(theme: Theme): StateBoxZones | undefined {
+  const north = resolveStateFillBucketed({}, theme, STATE_DEFAULT_BACKGROUND, STATE_NAME_BUCKET);
+  const south = resolveStateFillBucketed({}, theme, STATE_DEFAULT_BACKGROUND, STATE_DESCRIPTION_BUCKET);
   return typeof north === 'string' && north === south ? undefined : { north, south };
 }
 
 /**
- * What a geometry with no entity draws a leaf box with: only a hand-built record has none, and it keeps the pre-ssq
- * reader exactly (ssq D1): the per-diagram theme buckets, `*ByStereo` maps and graph fields, then the skin default.
+ * What a geometry with no entity draws a leaf box with: the per-diagram theme buckets, then the skin default. Only a
+ * hand-built record has none (ssq D1).
  */
 export function fallbackBoxStyle(node: LegacyBoxNode, theme: Theme): StateBoxStyle {
   const sdl = isSdlReceive(node);
   const own = node.stateColors?.lineStroke;
-  const fontSize = resolveStateFontSize(node, theme, stateNameFontSizeOf(theme));
+  const fontSize = stateNameFontSizeOf(theme);
+  const hyperlink = stateHyperlinkStyle(theme);
   const zoneText = (zone: 'name' | 'description'): StateZoneText => ({
     // `EntityImageStateEmptyDescription` and the sdl frame drew the plain colour before ssq.
     fill: noGradient(
@@ -323,15 +316,15 @@ export function fallbackBoxStyle(node: LegacyBoxNode, theme: Theme): StateBoxSty
     ),
     fontSize,
     fontFamily: stateFontFamily(theme),
-    hyperlink: stateHyperlinkStyle(theme, zone),
+    hyperlink,
   });
-  const zones = sdl ? undefined : legacyZones(node, theme);
+  const zones = sdl ? undefined : legacyZones(theme);
   return {
     fill: resolveStateFillBucketed(node, theme, STATE_DEFAULT_BACKGROUND),
     border: resolveStateBorder(node, theme),
-    strokeWidth: own?.thickness ?? stateLineThickness(theme),
+    strokeWidth: own?.thickness ?? stateBucketLineThickness(theme),
     ...(own?.dash === undefined ? {} : { strokeDasharray: `${own.dash[0]},${own.dash[1]}` }),
-    roundCorner: stateRoundCornerOf(theme) ?? SKIN_ROUND_CORNER,
+    roundCorner: SKIN_ROUND_CORNER,
     ...(zones === undefined ? {} : { zones }),
     name: zoneText('name'),
     description: zoneText('description'),

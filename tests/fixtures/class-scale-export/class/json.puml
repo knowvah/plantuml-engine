@@ -1,0 +1,14 @@
+@startuml
+scale 1.5
+title T
+json J {
+"a":1,
+"b":[1,2]
+}
+map M {
+a => b
+}
+object O {
+x = 1
+}
+@enduml

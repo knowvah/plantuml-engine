@@ -141,9 +141,9 @@ describe('assembleSvg — STATE document background (SvgGraphics.java:176-192)',
     expect(rootStyle(svg)).toBe(`width:${String(W)}px;height:${String(H)}px;`);
   });
 
-  it('truncates the rect to the integer canvas, as before', () => {
+  it('sizes the rect as the root is, untruncated (format(maxX), SvgGraphics.java:864-867)', () => {
     const svg = assembleSvg(fragment('STATE', { width: 72.9, height: 260.4, backgroundGradient: RED_BLUE }));
-    expect(rootGroupChildren(svg)).toBe(gradientRect(gradientId(svg), W, H) + INNER);
+    expect(rootGroupChildren(svg)).toBe(gradientRect(gradientId(svg), 72.9, 260.4) + INNER);
   });
 
   it('black: no rect, root background:#000000 kept (state-black)', () => {
@@ -205,7 +205,7 @@ describe('assembleSvg — CLASS document background (SvgGraphics.java:176-192)',
     // fill="none" style="stroke:#F00;stroke-width:1;"/>`.
     const svg = assembleSvg({
       body: ROOT_GROUP_OPEN + INNER + '</g>',
-      // `applyCucaDocumentMargin(60 x 40)` -- the border guard's own precondition (`diagramBorderRect`).
+      // `applyCucaDocumentMargin(60 x 40)` -- the block the border is sized from (`exportedDimensionOf`).
       width: 66,
       height: 46,
       preChromeWidth: 60,

@@ -14,7 +14,7 @@ import { PreprocessingArtifact } from '../../src/core/tim/PreprocessingArtifact.
 import { EntityPortion } from '../../src/core/abel/EntityPortion.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../src/diagrams/class/ast.js';
 import { createClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
-import { beginPage, pageDiagramFactory } from '../../src/diagrams/class/class-page-finish.js';
+import { beginPage, pageDiagramFactory, type UnboundAST } from '../../src/diagrams/class/class-page-finish.js';
 import { runHideShowCommand, runRemoveRestoreCommand } from '../../src/diagrams/class/class-hide-commands.js';
 import { leafTypeOfKind, newClassifierRecord } from '../../src/diagrams/class/class-parse-entities.js';
 import type { ParseState } from '../../src/diagrams/class/class-parse-state.js';
@@ -32,7 +32,7 @@ function bodyLine(member: Member): string {
 }
 
 /** Builds the core model for `ast`, runs `lines` on it and binds it; see the module comment. */
-export function withClassModel(ast: ClassDiagramAST, lines: readonly string[] = []): ClassDiagramAST {
+export function withClassModel(ast: UnboundAST, lines: readonly string[] = []): ClassDiagramAST {
   const d = createClassDiagram(EMPTY_SOURCE, new PreprocessingArtifact());
   for (const c of ast.classifiers) {
     const quark = d.quarkInContext(true, c.id);
@@ -43,7 +43,7 @@ export function withClassModel(ast: ClassDiagramAST, lines: readonly string[] = 
   }
   const state = { diagram: d } as unknown as ParseState;
   for (const line of lines) if (!runHideShowCommand(state, line)) runRemoveRestoreCommand(state, line);
-  return ast;
+  return { ...ast, diagram: d };
 }
 
 /** What a classifier draws of its portions, from core: each compartment's member names, `null` when suppressed. */
@@ -92,4 +92,26 @@ export function addClassLeaf(state: ParseState, name: string): Entity {
   );
   d.bindClassifier(entity, newClassifierRecord(quark, 'class', name));
   return entity;
+}
+
+type Answer = (entity: Entity) => boolean;
+
+/** The ids of `ast`'s records whose entity answers `answer`. */
+function idsAnswering(ast: ClassDiagramAST, answer: Answer): Set<string> {
+  const records = [
+    ...ast.namespaces.map((ns) => [ns.id, ns.entity] as const),
+    ...ast.classifiers.map((c) => [c.id, c.entity] as const),
+    ...ast.notes.map((n) => [n.id, n.entity ?? n.tipsEntity] as const),
+  ];
+  return new Set(records.filter(([, e]) => e !== undefined && answer(e)).map(([id]) => id));
+}
+
+/** The records core hides (`Entity#isHidden`). */
+export function hiddenClassIds(ast: ClassDiagramAST): Set<string> {
+  return idsAnswering(ast, (e) => e.isHidden());
+}
+
+/** The records core removes (`Entity#isRemoved`). */
+export function removedClassIds(ast: ClassDiagramAST): Set<string> {
+  return idsAnswering(ast, (e) => e.isRemoved());
 }

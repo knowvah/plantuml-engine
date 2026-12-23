@@ -1,0 +1,13 @@
+@startuml
+scale 1.5
+class A {
+# one
+# two
+..
+* three
+}
+note right of A
+# one
+# two
+end note
+@enduml

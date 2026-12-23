@@ -1,0 +1,8 @@
+@startuml
+title A title that is wider than the block
+skinparam diagramBorderColor red
+skinparam diagramBorderThickness 2
+component A
+component B
+A --> B
+@enduml

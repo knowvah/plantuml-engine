@@ -20,6 +20,7 @@ import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 import { getStyleName } from '../diagram-type-style-name.js';
 import { ShapeType } from '../ShapeType.js';
+import { UnportedError } from '../UnportedError.js';
 
 /** `H`, the shallow history's letter. @see EntityImagePseudoState.java:67-69 */
 export const HISTORY_TEXT = 'H';
@@ -89,7 +90,7 @@ export class EntityImagePseudoState {
 
   /** @see EntityImagePseudoState.java:109-132 */
   drawU(): never {
-    throw new Error('unported: EntityImagePseudoState.drawU (renderer-pseudostate.ts draws it until #303)');
+    throw new UnportedError('EntityImagePseudoState.drawU, which renderer-pseudostate.ts draws', '#303');
   }
 
   /** @see EntityImagePseudoState.java:134-136 */

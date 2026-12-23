@@ -21,7 +21,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { hiddenClassIds as computeHiddenIds } from '../../../src/diagrams/class/class-visibility.js';
+import { hiddenClassIds as computeHiddenIds } from '../../helpers/class-model.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {

@@ -22,8 +22,7 @@ import { ValueColor } from './ValueColor.js';
 
 /**
  * `style.value(name).asColor(set)`, as this renderer's `Paint`; `undefined` where the style has no colour value.
- * Shared: class (`class-description-looks.ts`, `renderer-edge.ts`) and description read it, so a change here moves
- * both engines.
+ * Shared: class (`class-description-looks.ts`) and description read it, so a change here moves both engines.
  */
 export function stylePaint(style: Style | undefined, name: PName): Paint | undefined {
   if (style === undefined) return undefined;

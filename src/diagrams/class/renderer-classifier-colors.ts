@@ -7,7 +7,6 @@
 
 import type { ClassifierGeo } from './layout.js';
 import type { Theme } from '../../core/theme.js';
-import type { ScaledTheme } from './class-scale-geo.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { noGradient } from '../../core/paint.js';
 import type { Paint } from '../../core/paint.js';
@@ -380,18 +379,8 @@ export function classBorderLine(geo: ClassifierGeo, theme: Theme): string {
  * above).
  */
 export const CLASS_BORDER_STROKE_WIDTH_DEFAULT = 0.5;
-/**
- * cdd-T29 round 2 (D4/journal row 175): jar's `format()` scales EVERY
- * emitted numeric at serialization (`SvgGraphics.java:466-472,557`),
- * `stroke-width` included -- this port computes the resolved thickness
- * fresh at render time (no `ClassGeometry` field carries it, unlike
- * `EdgeGeo.strokeWidth`'s own optional override), so `theme.scaleK` is the
- * only remaining seam: multiplied uniformly across all three return paths
- * (inline override, per-stereotype, and the `classBorderThickness`
- * skinparam/`0.5` default) since upstream scales the resolved value
- * regardless of which tier produced it.
- */
-export function classBorderStrokeWidth(geo: ClassifierGeo, theme: ScaledTheme): number {
+/** The box's stroke width: the inline line style's, else the per-stereotype, `classBorderThickness` or default one. */
+export function classBorderStrokeWidth(geo: ClassifierGeo, theme: Theme): number {
   // CDD T20 (M1): `Style#getStroke(Colors)` -- `colors.getSpecificLineStroke()`
   // (`Colors.java:138-142`) wins OUTRIGHT over BOTH the stereo and bare
   // theme thickness tiers below when an inline `line.dashed`/`line.dotted`/
@@ -400,8 +389,8 @@ export function classBorderStrokeWidth(geo: ClassifierGeo, theme: ScaledTheme): 
   // .getColors())` returns `stroke` wholesale, no merge with `LineThickness`).
   // An object, map or json takes `style.getStroke()` alone (`EntityImageObject.java:189`, `EntityImageMap.java:188`).
   const lineStyle = isObjectKind(geo.kind) ? undefined : parseDeclarationColors(geo.color).lineStyle;
-  if (lineStyle !== undefined) return strokeForStyle(lineStyle).getThickness() * theme.scaleK;
-  return classStyleLineThickness(geo, theme) * theme.scaleK;
+  if (lineStyle !== undefined) return strokeForStyle(lineStyle).getThickness();
+  return classStyleLineThickness(geo, theme);
 }
 
 /**

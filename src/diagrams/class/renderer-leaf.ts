@@ -11,23 +11,15 @@
  * #createEntityImageBlock`'s leaf-type switch; see the per-branch comments.
  */
 import { renderStateLeaf, stateLeafDrawsNoGroup } from './class-state-leaf.js';
-import type { ClassifierGeo, EdgeGeo } from './layout.js';
-import type { ClassLeafGeo } from './class-geo-types.js';
+import type { ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
 import { isNoteGeo } from './class-geo-types.js';
-import { renderOneNote, type NoteRenderContext, type NoteConnector } from './renderer-note-dispatch.js';
-import type { ScaledTheme } from './class-scale-geo.js';
-import type { ClassUidPlan } from './renderer-uid.js';
+import { renderOneNote, type NoteTips } from './renderer-note-dispatch.js';
+import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { renderUSymbolIcon } from '../../core/usymbol-shapes.js';
 import { renderEmptyPackageLeaf } from './renderer-empty-package-leaf.js';
-import {
-  entityImageCommentKind,
-  entityCommentName,
-  hiddenEntityMarkup,
-  wrapEntity,
-  renderGroupInheritanceNeighborhood,
-} from './renderer-group.js';
+import { entityImageCommentKind, entityCommentName, hiddenEntityMarkup, wrapEntity } from './renderer-group.js';
 import {
   renderAssocPoint,
   renderAssociationLeaf,
@@ -44,14 +36,14 @@ import type { DrawableFragment } from '../../core/klimt/document-shell.js';
  *  enough). Returns undefined when this classifier has no icon to draw (the
  *  normal box path below applies) or the icon renderer declines. Split out of
  *  renderClassifier purely to keep that function's own NLOC/CCN under cap. */
-function tryRenderUSymbol(geo: ClassifierGeo, theme: ScaledTheme): string | undefined {
+function tryRenderUSymbol(geo: ClassifierGeo, theme: Theme): string | undefined {
   const usymbol = geo.kind === 'usecase' ? 'usecase' : geo.usymbol;
   if (usymbol === undefined) return undefined;
   const display = geo.rows[0]?.text ?? geo.id;
   return renderUSymbolIcon(usymbol, { ...geo, display }, theme);
 }
 
-function renderClassifier(geo: ClassifierGeo, theme: ScaledTheme): string {
+function renderClassifier(geo: ClassifierGeo, theme: Theme): string {
   if (geo.stateLeaf !== undefined) return renderStateLeaf(geo, geo.stateLeaf, theme);
   const icon = tryRenderUSymbol(geo, theme);
   if (icon !== undefined) return icon;
@@ -60,22 +52,19 @@ function renderClassifier(geo: ClassifierGeo, theme: ScaledTheme): string {
 
 /** What one leaf's draw reads besides the leaf itself. */
 export interface ClassLeafRenderContext {
-  readonly theme: ScaledTheme;
-  readonly uidPlan: ClassUidPlan;
-  readonly noteCtx: NoteRenderContext;
+  readonly theme: Theme;
+  readonly tips: NoteTips;
   readonly measurer: StringMeasurer | undefined;
   readonly sprites: SpriteRegistry | undefined;
-  /** `renderGroupInheritanceNeighborhood`'s edge list (cdd-T16). */
-  readonly edges: readonly EdgeGeo[];
+  /** What core draws around a protected leaf, right after it (`SvekResult.java:87-88`). */
+  readonly around?: (leaf: ClassifierGeo) => DrawableFragment | undefined;
 }
 
-/** Where one leaf's draw writes: the body markup in draw order, the note
- *  connectors deferred to the edge phase (cdd-T9), and the klimt fragments
- *  whose defs and `ensureVisible` extents the document merges (SI14 T4). */
+/** Where one leaf's draw writes: the body markup in draw order, and the klimt fragments whose defs and
+ *  `ensureVisible` extents the document merges (SI14 T4). */
 export interface ClassLeafSink {
   readonly children: string[];
-  readonly noteConnectors: NoteConnector[];
-  readonly usymbolEntityFragments: DrawableFragment[];
+  readonly fragments: DrawableFragment[];
 }
 
 /**
@@ -83,12 +72,12 @@ export interface ClassLeafSink {
  * sibling (`EntityImageLollipopInterface.java:113-133`).
  */
 function renderLollipopLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
-  const lollipopUid = ctx.uidPlan.classifierUid.get(classifier.id) ?? '';
-  const circle = renderLollipopCircle(classifier, ctx.theme, ctx.edges);
+  const lollipopUid = classifier.uid;
+  const circle = renderLollipopCircle(classifier, ctx.theme);
   sink.children.push(wrapEntity(entityCommentName(classifier, 'class'), lollipopUid, classifier.id, false, circle));
   if (ctx.measurer === undefined) return;
   const label = renderLollipopLabel(classifier, ctx.theme, ctx.measurer, ctx.sprites);
-  sink.usymbolEntityFragments.push(label);
+  sink.fragments.push(label);
   sink.children.push(label.body);
 }
 
@@ -106,11 +95,11 @@ function renderLollipopLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderConte
 function tryRenderEntityFragment(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): boolean {
   const port = isClassEntityPort(classifier); // cdd7-T2a: before DESCRIPTION, GeneralImageBuilder.java:122-127
   if (!(port || usesClassUSymbolEntity(classifier)) || ctx.measurer === undefined) return false;
-  const entityUid = ctx.uidPlan.classifierUid.get(classifier.id) ?? '';
+  const entityUid = classifier.uid;
   const fragment = port
     ? renderClassEntityPort(classifier, ctx.theme, ctx.measurer, entityUid)
     : renderClassUSymbolEntity(classifier, ctx.theme, ctx.measurer, ctx.sprites, entityUid);
-  sink.usymbolEntityFragments.push(fragment);
+  sink.fragments.push(fragment);
   sink.children.push(fragment.body);
   return true;
 }
@@ -134,7 +123,7 @@ function renderClassifierLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderCon
     return;
   }
   if (classifier.kind === 'association') {
-    sink.children.push(renderAssociationLeaf(classifier, theme, ctx.uidPlan.classifierUid.get(classifier.id))); // cdd-T34
+    sink.children.push(renderAssociationLeaf(classifier, theme, classifier.uid)); // cdd-T34
     return;
   }
   // G2 N33: a collapsed-empty package/namespace draws its folder-tab icon
@@ -152,36 +141,28 @@ function renderClassifierLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderCon
     return;
   }
   if (tryRenderEntityFragment(classifier, ctx, sink)) return;
-  const uid = ctx.uidPlan.classifierUid.get(classifier.id) ?? '';
+  const uid = classifier.uid;
   // ccb D1: only an `EntityImageClass` leaf comments here (`GeneralImageBuilder.java:107-242`); an object, map, json or
   // state leaf draws the same wrapped body with no comment.
   const withComment = entityImageCommentKind(classifier) === 'class';
-  sink.children.push(
-    wrapEntity(
-      entityCommentName(classifier, 'class'),
-      uid,
-      classifier.id,
-      withComment,
-      renderClassifier(classifier, theme),
-    ),
-  );
-  // cdd-T16 (M7/E11, flagged write-set extension, SvekResult.java:82-89):
-  sink.children.push(...renderGroupInheritanceNeighborhood(classifier, ctx.edges, theme));
+  const drawn = renderClassifier(classifier, theme);
+  sink.children.push(wrapEntity(entityCommentName(classifier, 'class'), uid, classifier.id, withComment, drawn));
 }
 
-/**
- * Draws one leaf (classifier OR note/tips) into `sink`, as `renderClass`'s
- * leaf loop does for each `geo.leaves` entry. D5 (hnh T2a, #204): a `NOTE`
- * draws under its own hidden flag, which it takes from its single-link host
- * (`net/atmp/CucaDiagram.java:778-794`); a `TIPS` leaf draws whatever its
- * host's flag (`:836-837`). See `renderOneNote`'s own doc comment.
- */
+/** A protected leaf's surroundings are core's (`EntityImageProtected#drawUntranslated`), and never hidden with it. */
+function drawAround(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
+  const around = classifier.protectedBorder === undefined ? undefined : ctx.around?.(classifier);
+  if (around === undefined) return;
+  sink.fragments.push(around);
+  sink.children.push(around.body);
+}
+
+/** Draws one leaf into `sink`, as `SvekResult#drawU`'s node loop does. */
 export function renderClassLeaf(leaf: ClassLeafGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
   if (isNoteGeo(leaf)) {
-    const drawn = renderOneNote(leaf, ctx.noteCtx, ctx.theme);
-    sink.children.push(...drawn.entity);
-    if (drawn.connector !== undefined) sink.noteConnectors.push(drawn.connector);
+    sink.children.push(renderOneNote(leaf, ctx.tips, ctx.theme));
     return;
   }
   renderClassifierLeaf(leaf, ctx, sink);
+  drawAround(leaf, ctx, sink);
 }

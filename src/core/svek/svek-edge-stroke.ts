@@ -23,7 +23,7 @@ import { UStroke } from '../klimt/UStroke.js';
  */
 
 /** `LinkStyle`'s four drawn styles. */
-export type SvekLinkStyle = 'solid' | 'dashed' | 'dotted' | 'bold';
+type SvekLinkStyle = 'solid' | 'dashed' | 'dotted' | 'bold';
 
 const STROKE_BY_STYLE: Record<SvekLinkStyle, UStroke> = {
   dashed: new UStroke(7, 7, 1),

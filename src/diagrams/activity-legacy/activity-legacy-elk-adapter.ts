@@ -17,8 +17,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/CucaDiagramFileMakerElk.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/MyElkDrawing.java
  */
-import type { ColorType } from '../../core/abel/ColorType.js';
-import type { Colors } from '../../core/abel/Colors.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import type { GroupType } from '../../core/abel/GroupType.js';
 import type { LeafType } from '../../core/abel/LeafType.js';
@@ -33,6 +31,7 @@ import type {
   ElkColors,
   ElkDiagramAdapter,
 } from '../../core/elk/ElkDiagramAdapter.js';
+import { elkColorsOf } from '../../core/elk/elk-colors.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import type { CreoleRenderContext } from '../../core/klimt/creole/DisplayCreole.js';
 import { Display } from '../../core/klimt/creole/Display.js';
@@ -55,7 +54,7 @@ import { NO_POLYGONS, type NodePolygons } from '../../core/svek/image/EntityImag
 import { EntityImageNoteLink } from '../../core/svek/image/EntityImageNoteLink.js';
 import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
-import { arrowSignature, elkLabelFontOf, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
+import { arrowSignature, elkLabelFontOf, MARGIN_LABEL, styleBuilderOf } from '../../core/svek/svek-edge-texts.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
 import {
   elkClusterBackColor,
@@ -72,23 +71,8 @@ import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
 const ROOT_GROUP = '';
 /** The link id prefix. */
 const LINK_ID_PREFIX = 'link';
-/** `marginLabel`: `CucaDiagramFileMakerElk.java:182`, `:192` (never `6`, whatever the endpoints). */
-const MARGIN_LABEL = 1;
 /** `DiagramType.ACTIVITY.getStyleName()`: `MyElkEdge#getStyle` reads the diagram's own style name. @see MyElkEdge.java:140-144 */
 const STYLE_NAME = 'activityDiagram';
-
-/** `Colors` as the ELK path reads them: `HColor` as the light paint, `undefined` as `null`. */
-function elkColorsOf(colors: Colors): ElkColors {
-  return {
-    getColor(key1: ColorType, key2?: ColorType): Paint | null {
-      const color = colors.getColor(key1, key2);
-      return color === undefined ? null : lightPaintOf(color);
-    },
-    getSpecificLineStroke(): UStroke | null {
-      return colors.getSpecificLineStroke() ?? null;
-    },
-  };
-}
 
 /**
  * `ElkDiagramAdapter` for a legacy activity diagram.

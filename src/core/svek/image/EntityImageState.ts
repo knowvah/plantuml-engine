@@ -33,6 +33,7 @@ import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import { getStyleState, getStyleStateDescription, getStyleStateName, STYLE } from './EntityImageStateCommon.js';
 import { applyBack, applyFore, asPaintColor, entityGroup, inGroup } from './leaf-image-support.js';
+import { UnportedError } from '../UnportedError.js';
 
 /** @see EntityImageState.java:58-59 */
 export const MIN_WIDTH = 50;
@@ -79,7 +80,7 @@ export class EntityImageState extends AbstractEntityImage implements IEntityImag
   constructor(entity: Entity, skinParam: LeafImageSkinParam) {
     super(entity, skinParam);
     const stereotype = entity.getStereotype();
-    if (stereotype?.isWithOOSymbol() === true) throw new Error('unported: EntityImageState OO symbol');
+    if (stereotype?.isWithOOSymbol() === true) throw new UnportedError('EntityImageState OO symbol', '#303');
 
     const builder = skinParam.getCurrentStyleBuilder();
     const set = skinParam.getIHtmlColorSet();
@@ -153,7 +154,7 @@ export class EntityImageState extends AbstractEntityImage implements IEntityImag
     const yLine = ENTITY_IMAGE_MARGIN + dimName.getHeight() + ENTITY_IMAGE_MARGIN_LINE;
     const north = this.styleName.value('BackGroundColor').asColor(set);
     const south = this.styleDescription.value('BackGroundColor').asColor(set);
-    if (!sameColor(north, south)) throw new Error('unported: EntityImageState RoundedContainer');
+    if (!sameColor(north, south)) throw new UnportedError('EntityImageState RoundedContainer', '#303');
 
     ug.draw(this.getShape(dimTotal));
     ug.apply(UTranslate.dy(yLine)).draw(ULine.hline(dimTotal.getWidth()));

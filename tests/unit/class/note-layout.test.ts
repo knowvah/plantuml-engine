@@ -1,50 +1,39 @@
 import { describe, it, expect } from 'vitest';
-import { buildNoteGraphParts, mapNoteGeos } from '../../../src/diagrams/class/note-layout.js';
+import { noteGeoAt, tipGeosAt, tipMetricsOf } from '../../../src/diagrams/class/note-geo.js';
+import { measureNote, type NoteMeasurement } from '../../../src/diagrams/class/note-layout-measure.js';
+import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { resolveTips } from '../../../src/diagrams/class/note-tips-resolve.js';
-import { clusterMagneticBorder, type ClipRect } from '../../../src/diagrams/class/class-shield-helpers.js';
-import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import { FormulaMeasurer } from '../../../src/core/measurer.js';
+import { defaultTheme, deepMergeTheme, type Theme } from '../../../src/core/theme.js';
+import { FormulaMeasurer, type StringMeasurer } from '../../../src/core/measurer.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { ClassNote, NotePosition } from '../../../src/diagrams/class/ast.js';
+import type { ClassNote } from '../../../src/diagrams/class/ast.js';
 import type { MemberRenderAtom } from '../../../src/diagrams/class/class-member-creole.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 
 const measurer = new FormulaMeasurer();
-const note = (position: NotePosition): ClassNote => ({
-  id: '__note_0',
-  target: 'A',
-  position,
-  text: 'hello',
-});
+/** Where the solved node of these notes lies. */
+const CORNER = { x: 200, y: 50 };
+const PLACEMENT = { uid: 'ent0002', hidden: false };
 
-const noAnchors = new Map<string, string>();
+/** Each note's measure, by id. */
+function measuredNotes(
+  notes: readonly ClassNote[],
+  theme: Theme = defaultTheme,
+  by: StringMeasurer = measurer,
+): Map<string, NoteMeasurement> {
+  return new Map(notes.map((n) => [n.id, measureNote(n.text, theme, by)]));
+}
 
-describe('buildNoteGraphParts — seam node + connector edge', () => {
-  it('emits one sized note node and one connector edge', () => {
-    const { nodes, edges, measurements } = buildNoteGraphParts([note('left')], defaultTheme, measurer, noAnchors);
-    expect(nodes).toHaveLength(1);
-    expect(nodes[0]!.id).toBe('__note_0');
-    expect(nodes[0]!.width).toBeGreaterThan(0);
-    expect(nodes[0]!.height).toBeGreaterThan(0);
-    expect(edges).toHaveLength(1);
-    expect(edges[0]!.id).toBe('__noteedge___note_0');
-    expect(measurements.get('__note_0')?.lines).toEqual(['hello']);
-  });
+/** The tips of one `TIPS` leaf at `CORNER`, in note order. */
+function tipsAt(notes: readonly ClassNote[]): NoteGeo[] {
+  const tips = notes.map((n) => ({ note: n, measure: measureNote(n.text, defaultTheme, measurer) }));
+  return tipGeosAt(tips, CORNER, PLACEMENT, tipMetricsOf(defaultTheme, measurer));
+}
 
-  it('directs the edge and sets minLen per position (Svek note-on-entity)', () => {
-    const dir = (p: NotePosition) => {
-      const e = buildNoteGraphParts([note(p)], defaultTheme, measurer, noAnchors).edges[0]!;
-      return { from: e.from, to: e.to, minLen: e.attributes?.minLen };
-    };
-    expect(dir('left')).toEqual({ from: '__note_0', to: 'A', minLen: 0 });
-    expect(dir('right')).toEqual({ from: 'A', to: '__note_0', minLen: 0 });
-    expect(dir('top')).toEqual({ from: '__note_0', to: 'A', minLen: 1 });
-    expect(dir('bottom')).toEqual({ from: 'A', to: '__note_0', minLen: 1 });
-  });
-
+describe('measureNote — the text of a note', () => {
   it('splits multi-line note text into render lines', () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: 'l1\nl2\nl3' };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     expect(measurements.get('__note_0')?.lines).toEqual(['l1', 'l2', 'l3']);
   });
 
@@ -58,7 +47,7 @@ describe('buildNoteGraphParts — seam node + connector edge', () => {
       position: 'top',
       text: 'dd if=/tmp/zImage <U+005C>',
     };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lines).toEqual(['dd if=/tmp/zImage \\']);
     const fontSpec = { family: defaultTheme.fontFamily, size: 13 };
@@ -76,7 +65,7 @@ describe('buildNoteGraphParts — seam node + connector edge', () => {
       position: 'top',
       text: 'a longer line one\nshort\nmid line',
     };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     const fontSpec = { family: defaultTheme.fontFamily, size: 13 };
     // T8: layout arithmetic is unrounded (ADR-1) -- rounding happens once,
@@ -102,7 +91,7 @@ describe('buildNoteGraphParts — seam node + connector edge', () => {
       colors: { ...defaultTheme.colors, elements: { note: { fontSize: 10 } } },
     };
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: 'l1\nl2' };
-    const { measurements } = buildNoteGraphParts([n], theme, measurer, noAnchors);
+    const measurements = measuredNotes([n], theme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.height).toBe(2 * 10 + 5 * 2);
     const fontSpec = { family: theme.fontFamily, size: 10 };
@@ -111,7 +100,7 @@ describe('buildNoteGraphParts — seam node + connector edge', () => {
 
   it('falls back to the hardcoded default 13 when no note fontSize override is set', () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: 'l1\nl2' };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     expect(measurements.get('__note_0')?.height).toBe(2 * 13 + 5 * 2);
   });
 });
@@ -122,10 +111,10 @@ describe('buildNoteGraphParts — seam node + connector edge', () => {
 // identity for plain (no-markup) text (this mission's own HARD BOUNDARY,
 // verified against a DIRECT measurer call, not just "the old test still
 // passes") and the jar-verified `tenobo-24-liga464` bold-run split.
-describe('buildNoteGraphParts — note-creole-markup cutover (G2 N55)', () => {
+describe('measureNote — note-creole-markup cutover (G2 N55)', () => {
   it('measurement identity: a plain no-markup line produces exactly one atom with the untouched text', () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: 'plain note text' };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lineAtoms).toHaveLength(1);
     expect(m.lineAtoms[0]).toHaveLength(1);
@@ -139,7 +128,7 @@ describe('buildNoteGraphParts — note-creole-markup cutover (G2 N55)', () => {
       position: 'top',
       text: 'a longer line one\nshort\nmid line',
     };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     const fontSpec = { family: defaultTheme.fontFamily, size: 13 };
     for (const [i, ln] of m.lines.entries()) {
@@ -153,7 +142,7 @@ describe('buildNoteGraphParts — note-creole-markup cutover (G2 N55)', () => {
   // N44/N47/N48/N53/N54's own survey.
   it('splits a **bold** run out of the line into its own BOLD atom (jar: tenobo-24-liga464)', () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'left', text: 'Yet **another**' };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lineAtoms[0]).toHaveLength(2);
     expect(m.lineAtoms[0]![0]).toMatchObject({ kind: 'text', text: 'Yet ' });
@@ -168,7 +157,7 @@ describe('buildNoteGraphParts — note-creole-markup cutover (G2 N55)', () => {
   // reuse that also picks up color/size/font commands for free).
   it("resolves a <color:#hex> command into the atom's own font.color override", () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'right', text: '<color:#red>warning</color> plain' };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     const colored = m.lineAtoms[0]!.find(
       (a): a is Extract<MemberRenderAtom, { kind: 'text' }> => a.kind === 'text' && a.text === 'warning',
@@ -183,7 +172,7 @@ describe('buildNoteGraphParts — note-creole-markup cutover (G2 N55)', () => {
 
   it("an empty line (blank paragraph break inside a note) still measures via the shared engine's own single-space-atom fallback (jar: StripeSimple#getAtoms)", () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: 'para one\n\npara two' };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lines).toEqual(['para one', '', 'para two']);
     const blank = m.lineAtoms[1]![0] as Extract<MemberRenderAtom, { kind: 'text' }>;
@@ -211,7 +200,7 @@ describe('buildNoteGraphParts — note-creole-markup cutover (G2 N55)', () => {
   });
 });
 
-describe('mapNoteGeos — member-tip (`::member`) note connector resolution (G2/N13)', () => {
+describe('tipGeosAt — member-tip (`::member`) note connector resolution (G2/N13)', () => {
   // Host classifier "A" with two member rows (skipping the header row,
   // index 0) -- mirrors `ClassifierGeo.rows`' shape (header first, then
   // fields/methods in declaration order).
@@ -238,36 +227,18 @@ describe('mapNoteGeos — member-tip (`::member`) note connector resolution (G2/
     text: 'hi',
   });
 
-  function layoutResultFor(noteId: string, noteX: number, noteY: number, w: number, h: number) {
-    return {
-      nodes: [{ id: noteId, x: noteX, y: noteY, width: w, height: h }],
-      edges: [],
-      width: 0,
-      height: 0,
-    };
-  }
-
   it('resolves a matched member-tip note: direction, pp1 fixed at (0, height/2), pp2 from the row anchor', () => {
     const notes = [tipNote('__note_0', 'member1')];
-    const { measurements, groups } = buildNoteGraphParts(notes, defaultTheme, measurer, noAnchors);
-    const result = layoutResultFor(
-      '__note_0',
-      200,
-      50,
-      measurements.get('__note_0')!.width,
-      measurements.get('__note_0')!.height,
-    );
-    const geos = mapNoteGeos(notes, result, { measurements, groups }, { theme: defaultTheme, measurer });
+    const geos = tipsAt(notes);
 
     expect(geos).toHaveLength(1);
     const geo = geos[0]!;
     // note-leaf-model T2: a resolved tip is upstream's `LeafType.TIPS` leaf
     // (`EntityImageTips`, GeneralImageBuilder.java:219-220).
     expect(geo.kind).toBe('tips');
-    expect(geo.connector).toEqual([]);
     // note-leaf-model T3 (D3): the geo carries only the draw-time INPUTS --
     // the member text, the declared side and the two baked font metrics --
-    // never a resolved notch. `mapNoteGeos` read no classifier to build it.
+    // never a resolved notch. `tipGeosAt` reads no classifier to build it.
     expect(geo.target).toBe('A');
     expect(geo.tipRequest?.member).toBe('member1');
     expect(geo.tipRequest?.position).toBe('right');
@@ -289,15 +260,7 @@ describe('mapNoteGeos — member-tip (`::member`) note connector resolution (G2/
 
   it('drops a member-tip note whose ::member target matches no host row', () => {
     const notes = [tipNote('__note_0', 'typo')];
-    const { measurements, groups } = buildNoteGraphParts(notes, defaultTheme, measurer, noAnchors);
-    const result = layoutResultFor(
-      '__note_0',
-      200,
-      50,
-      measurements.get('__note_0')!.width,
-      measurements.get('__note_0')!.height,
-    );
-    const geos = mapNoteGeos(notes, result, { measurements, groups }, { theme: defaultTheme, measurer });
+    const geos = tipsAt(notes);
 
     expect(geos).toHaveLength(1);
     // note-leaf-model T2: dropping is `EntityImageTips#drawU`'s own early
@@ -312,26 +275,14 @@ describe('mapNoteGeos — member-tip (`::member`) note connector resolution (G2/
     // EntityImageTips" and draw no tip. Before note-leaf-model D3 this port
     // fell through to an opalised plain box here.
     const notes = [tipNote('__note_0', 'member1')];
-    const { measurements, groups } = buildNoteGraphParts(notes, defaultTheme, measurer, noAnchors);
-    const result = layoutResultFor(
-      '__note_0',
-      200,
-      50,
-      measurements.get('__note_0')!.width,
-      measurements.get('__note_0')!.height,
-    );
-    const geos = mapNoteGeos(notes, result, { measurements, groups }, { theme: defaultTheme, measurer });
+    const geos = tipsAt(notes);
     expect(geos[0]!.kind).toBe('tips');
     expect(resolveTips(geos, []).get('__note_0')).toBe('dropped');
   });
 
   it('aborts every LATER member in a merged group once one fails to match (EntityImageTips#drawU mid-loop early return)', () => {
     const notes = [tipNote('__note_0', 'typo'), tipNote('__note_1', 'member1')];
-    const { measurements, groups } = buildNoteGraphParts(notes, defaultTheme, measurer, noAnchors);
-    const grp = groups[0]!;
-    expect(grp.memberIndices).toEqual([0, 1]); // merged: same host + side
-    const result = layoutResultFor(grp.id, 200, 50, 999, 999);
-    const geos = mapNoteGeos(notes, result, { measurements, groups }, { theme: defaultTheme, measurer });
+    const geos = tipsAt(notes);
 
     expect(geos).toHaveLength(2);
     const tips = resolveTips(geos, [host]);
@@ -342,12 +293,8 @@ describe('mapNoteGeos — member-tip (`::member`) note connector resolution (G2/
 
   it('stacks each tip at its OWN individual width, not the shared group max (jar: tenobo-24-liga464)', () => {
     const notes = [tipNote('__note_0', 'member1'), tipNote('__note_1', 'memberB')];
-    const { measurements, groups } = buildNoteGraphParts(notes, defaultTheme, measurer, noAnchors);
-    const grp = groups[0]!;
-    const groupW = Math.max(...grp.memberIndices.map((i) => measurements.get(notes[i]!.id)!.width));
-    const groupH = grp.memberIndices.reduce((s, i) => s + measurements.get(notes[i]!.id)!.height, 0);
-    const result = layoutResultFor(grp.id, 200, 50, groupW, groupH);
-    const geos = mapNoteGeos(notes, result, { measurements, groups }, { theme: defaultTheme, measurer });
+    const measurements = measuredNotes(notes);
+    const geos = tipsAt(notes);
 
     expect(geos).toHaveLength(2);
     const tips = resolveTips(geos, [host]);
@@ -370,216 +317,16 @@ describe('mapNoteGeos — member-tip (`::member`) note connector resolution (G2/
     // down by height+10, so pp2.y shifts by 14 - (height + 10).
     expect(t1.pp2.y - t0.pp2.y).toBeCloseTo(60.8889 - 46.8889 - (geos[0]!.height + 10), 6);
   });
+});
 
-  it('a non-member (plain) note on the same host+side never resolves as a tip', () => {
+describe('noteGeoAt — a plain note', () => {
+  it('takes the node corner, its own measure and its placement, and never resolves as a tip', () => {
     const plain: ClassNote = { id: '__note_0', target: 'A', position: 'right', text: 'hi' };
-    const { measurements, groups } = buildNoteGraphParts([plain], defaultTheme, measurer, noAnchors);
-    const result = {
-      nodes: [
-        {
-          id: '__note_0',
-          x: 200,
-          y: 50,
-          width: measurements.get('__note_0')!.width,
-          height: measurements.get('__note_0')!.height,
-        },
-      ],
-      edges: [
-        {
-          id: '__noteedge___note_0',
-          points: [
-            { x: 150, y: 50 },
-            { x: 200, y: 50 },
-          ],
-        },
-      ],
-      width: 0,
-      height: 0,
-    };
-    const geos = mapNoteGeos([plain], result, { measurements, groups }, { theme: defaultTheme, measurer });
-
-    expect(geos).toHaveLength(1);
-    expect(geos[0]!.tipRequest).toBeUndefined();
-    expect(resolveTips(geos, [host]).size).toBe(0);
-    // G2/N14: a single-member group with a real 2+-point connector resolves
-    // as a general opalisable note (EntityImageNote.java's opaleLine branch)
-    // -- NOT the old plain-fold-box + separate-dashed-line shape (that path
-    // was NEVER jar-verified, see plans/g2-class-svg/ledger.md N13's own
-    // diagnosis). `connector` is now empty -- the merged Opale outline
-    // replaces it, no separate line draws.
-    expect(geos[0]!.connector).toEqual([]);
-    expect(geos[0]!.opale).toBeDefined();
-    // note-leaf-model T2: opalisable-or-not is a DRAW-time branch inside
-    // `EntityImageNote#drawU`; the leaf is `LeafType.NOTE` either way
-    // (GeneralImageBuilder.java:118-119).
-    expect(geos[0]!.kind).toBe('note');
-  });
-});
-
-describe('groupNotes/buildNoteGraphParts — opalisable (cdd-T9, E6 mechanism b)', () => {
-  it('a note targeting a KNOWN GROUP id (present in anchors) is not opalisable', () => {
-    const n: ClassNote = { id: '__note_0', target: 'pkg', position: 'top', text: 'hi' };
-    const anchors = new Map([['pkg', 'zaent-pkg']]);
-    const { groups } = buildNoteGraphParts([n], defaultTheme, measurer, anchors);
-    expect(groups[0]!.opalisable).toBe(false);
-  });
-
-  it('a note targeting an ordinary classifier (absent from anchors) stays opalisable', () => {
-    const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: 'hi' };
-    const { groups } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
-    expect(groups[0]!.opalisable).toBe(true);
-  });
-
-  it('a freestanding note (no target) stays opalisable', () => {
-    const n: ClassNote = { id: '__note_0', text: 'hi' };
-    const { groups } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
-    expect(groups[0]!.opalisable).toBe(true);
-  });
-});
-
-describe(
-  'mapNoteGeos — group-target opalise guard (cdd-T9, E6 mechanism b, ' +
-    'GraphvizImageBuilder.java:245-259/Bibliotekon.java:120-122)',
-  () => {
-    it('never opalises when the target is a known group, even with a resolvable connector and non-strict theme', () => {
-      const plain: ClassNote = { id: '__note_0', target: 'pkg', position: 'top', text: 'hi' };
-      const anchors = new Map([['pkg', 'zaent-pkg']]);
-      const { measurements, groups } = buildNoteGraphParts([plain], defaultTheme, measurer, anchors);
-      expect(groups[0]!.opalisable).toBe(false);
-      const result = {
-        nodes: [
-          {
-            id: '__note_0',
-            x: 200,
-            y: 50,
-            width: measurements.get('__note_0')!.width,
-            height: measurements.get('__note_0')!.height,
-          },
-        ],
-        edges: [
-          {
-            id: '__noteedge___note_0',
-            points: [
-              { x: 150, y: 50 },
-              { x: 200, y: 50 },
-            ],
-          },
-        ],
-        width: 0,
-        height: 0,
-      };
-      const geos = mapNoteGeos([plain], result, { measurements, groups }, { theme: defaultTheme, measurer });
-
-      expect(geos).toHaveLength(1);
-      // The SAME connector points resolve to `opale` for a classifier
-      // target (see 'a non-member (plain) note...' above) -- for a GROUP
-      // target they must NOT: `Bibliotekon#getNode` returns null for a
-      // package/namespace (never registered via `createNode`), so
-      // `GraphvizImageBuilder#buildImage`'s `if (other != null)` guard
-      // skips `line.setOpale(true)` and the note stays a plain box with a
-      // real connector.
-      expect(geos[0]!.opale).toBeUndefined();
-      expect(geos[0]!.kind).toBe('note');
-      expect(geos[0]!.connector).toEqual([
-        { x: 150, y: 50 },
-        { x: 200, y: 50 },
-      ]);
-    });
-  },
-);
-
-// cdd2-T19a: a note connector's end on a package cluster gets the SAME
-// magnetic-border force a class-edge cluster end does (`SvekEdge.java:
-// 927-941`) — the note link is a `SvekEdge` too (`CommandFactoryNoteOnEntity
-// .java:342`). The raw (pre-clip) end point (230, 205) sits INSIDE the
-// cluster rect — the same reason `dot` routes a cluster-anchored edge to a
-// point strictly inside the cluster box in the first place
-// (`Cluster#getSpecialPointId`) — so `groupConnectorPoints` selects it as
-// the force end via raw containment (see that function's own doc comment).
-describe('mapNoteGeos — note connector cluster magnetic border (cdd2-T19a, SvekEdge.java:927-941)', () => {
-  it('applies the package magnetic force to a note connector ending on a package cluster', () => {
-    const plain: ClassNote = { id: '__note_0', target: 'pkg', position: 'top', text: 'hi' };
-    const anchors = new Map([['pkg', 'zaent-pkg']]);
-    const { measurements, groups } = buildNoteGraphParts([plain], defaultTheme, measurer, anchors);
-    const endPoint = { x: 230, y: 205 };
-    const result = {
-      nodes: [
-        {
-          id: '__note_0',
-          x: 200,
-          y: 50,
-          width: measurements.get('__note_0')!.width,
-          height: measurements.get('__note_0')!.height,
-        },
-      ],
-      edges: [{ id: '__noteedge___note_0', points: [{ x: 300, y: 100 }, endPoint] }],
-      width: 0,
-      height: 0,
-    };
-    const ns = { x: 100, y: 200, width: 150, height: 100, label: 'pkg' };
-    const border = clusterMagneticBorder(ns, undefined, defaultTheme, measurer)!;
-    const clusterRects = new Map<string, ClipRect>([
-      ['pkg', { x: ns.x, y: ns.y, width: ns.width, height: ns.height, magneticBorder: border }],
-    ]);
-    const geos = mapNoteGeos(
-      [plain],
-      result,
-      { measurements, groups },
-      { theme: defaultTheme, measurer },
-      { clusterRects },
-    );
-
-    const expectedDy = border.getForceAt(endPoint).getDy();
-    expect(expectedDy).toBeGreaterThan(0);
-    expect(geos[0]!.connector.at(-1)!.x).toBeCloseTo(230, 9);
-    expect(geos[0]!.connector.at(-1)!.y).toBeCloseTo(205 + expectedDy, 9);
-  });
-
-  // Regression for the bug this task's own probe found (jar-verified
-  // `pecabi-95-demu756`): the note's own connector start (300, 100) also
-  // sits in the force's geometric band (`getForceAt` is nonzero there too,
-  // asserted below) -- passing `group.target` unconditionally to BOTH ends
-  // (the clip's own safe trick) would wrongly push this already-correct
-  // point. Only RAW containment in the cluster rect may select an end.
-  it('leaves the note-side start point untouched even though it geometrically satisfies the same ramp force', () => {
-    const plain: ClassNote = { id: '__note_0', target: 'pkg', position: 'top', text: 'hi' };
-    const anchors = new Map([['pkg', 'zaent-pkg']]);
-    const { measurements, groups } = buildNoteGraphParts([plain], defaultTheme, measurer, anchors);
-    const startPoint = { x: 300, y: 100 };
-    const endPoint = { x: 230, y: 205 };
-    const result = {
-      nodes: [
-        {
-          id: '__note_0',
-          x: 200,
-          y: 50,
-          width: measurements.get('__note_0')!.width,
-          height: measurements.get('__note_0')!.height,
-        },
-      ],
-      edges: [{ id: '__noteedge___note_0', points: [startPoint, endPoint] }],
-      width: 0,
-      height: 0,
-    };
-    const ns = { x: 100, y: 200, width: 150, height: 100, label: 'pkg' };
-    const border = clusterMagneticBorder(ns, undefined, defaultTheme, measurer)!;
-    expect(border.getForceAt(startPoint).getDy()).toBeGreaterThan(0);
-    const clusterRects = new Map<string, ClipRect>([
-      ['pkg', { x: ns.x, y: ns.y, width: ns.width, height: ns.height, magneticBorder: border }],
-    ]);
-    const geos = mapNoteGeos(
-      [plain],
-      result,
-      { measurements, groups },
-      { theme: defaultTheme, measurer },
-      { clusterRects },
-    );
-
-    // The start (outside the rect) is untouched; the end (inside the rect,
-    // the actual cluster anchor) DID move -- proving the force logic ran at
-    // all, not merely that nothing moved.
-    expect(geos[0]!.connector[0]).toEqual(startPoint);
-    expect(geos[0]!.connector.at(-1)!.y).not.toBeCloseTo(endPoint.y, 6);
+    const measure = measureNote(plain.text, defaultTheme, measurer);
+    const geo = noteGeoAt(plain, measure, CORNER, { ...PLACEMENT, hidden: true });
+    expect(geo).toMatchObject({ kind: 'note', ...CORNER, width: measure.width, height: measure.height });
+    expect([geo.uid, geo.hidden, geo.target, geo.tipRequest]).toEqual(['ent0002', true, 'A', undefined]);
+    expect(resolveTips([geo], []).size).toBe(0);
   });
 });
 
@@ -587,14 +334,14 @@ describe('mapNoteGeos — note connector cluster magnetic border (cdd2-T19a, Sve
 // on that line (`Math.max(font.size, 10)`), NOT a flat `NOTE_FONT_SIZE` --
 // jar-verified against `fogexa-30-zupo141`/`vicuro-37-tese143` (both share
 // the IDENTICAL 3-line note body: line 1 mixes a `<size:18>` run into an
-// otherwise-13pt line, lines 2-3 stay flat 13pt). See `note-layout.ts
+// otherwise-13pt line, lines 2-3 stay flat 13pt). See `note-layout-measure.ts
 // #noteLineHeight`'s own doc comment for the jar `Sea`/`Position` derivation.
-describe('buildNoteGraphParts — per-line height (G2 N56, jar: fogexa-30-zupo141)', () => {
+describe('measureNote — per-line height (G2 N56, jar: fogexa-30-zupo141)', () => {
   const noteText = 'In java, <size:18>every</size> <u>class</u>\n<b>extends</b>\n<i>this</i> one.';
 
   it("a line mixing a <size:18> run into 13pt text measures at the TALLER run's own height", () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: noteText };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lines).toHaveLength(3);
     expect(m.lineHeights).toEqual([18, 13, 13]);
@@ -602,14 +349,14 @@ describe('buildNoteGraphParts — per-line height (G2 N56, jar: fogexa-30-zupo14
 
   it("box height sums each line's OWN height, not lines.length * flat fontSize (jar: 54 = 18+13+13+2*5)", () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: noteText };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.height).toBe(18 + 13 + 13 + 5 * 2);
   });
 
   it('a note with no font-size override measures every line at the flat resolved fontSize (regression guard)', () => {
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'top', text: 'l1\nl2\nl3' };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lineHeights).toEqual([13, 13, 13]);
     expect(m.height).toBe(3 * 13 + 5 * 2);
@@ -621,10 +368,10 @@ describe('buildNoteGraphParts — per-line height (G2 N56, jar: fogexa-30-zupo14
 // N } }` / `element { MaximumWidth N } }` word-wrap -- reuses item 35's own
 // `buildWrappedMemberRows` (Fission) per already-`\n`-split note line, the
 // SAME "one wrap-per-split-line, then flatten" shape N65's header path
-// (`wrapPlainTextLine`) established. See `note-layout.ts#measureNote`'s own
+// established. See `note-layout-measure.ts#measureNote`'s own
 // doc comment and `theme.ts#noteCascadeMaximumWidth`.
 // ---------------------------------------------------------------------------
-describe('buildNoteGraphParts — item 35-note, MaximumWidth word-wrap (G2 N66)', () => {
+describe('measureNote — item 35-note, MaximumWidth word-wrap (G2 N66)', () => {
   it('noteCascadeMaximumWidth unset (0) leaves a long line on one row (zero behavior change)', () => {
     const n: ClassNote = {
       id: '__note_0',
@@ -632,7 +379,7 @@ describe('buildNoteGraphParts — item 35-note, MaximumWidth word-wrap (G2 N66)'
       position: 'left',
       text: 'this is a very long long long long long description for note',
     };
-    const { measurements } = buildNoteGraphParts([n], defaultTheme, measurer, noAnchors);
+    const measurements = measuredNotes([n], defaultTheme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lines).toHaveLength(1);
     expect(m.lines[0]).toBe(n.text);
@@ -646,7 +393,7 @@ describe('buildNoteGraphParts — item 35-note, MaximumWidth word-wrap (G2 N66)'
       position: 'left',
       text: 'this is a very long long long long long description for note',
     };
-    const { measurements } = buildNoteGraphParts([n], theme, measurer, noAnchors);
+    const measurements = measuredNotes([n], theme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lines.length).toBeGreaterThan(1);
     for (const w of m.lineWidths) expect(w).toBeLessThanOrEqual(100);
@@ -663,7 +410,7 @@ describe('buildNoteGraphParts — item 35-note, MaximumWidth word-wrap (G2 N66)'
         position: 'left',
         text: 'alpha beta gamma delta\nepsilon',
       };
-      const { measurements } = buildNoteGraphParts([n], theme, measurer, noAnchors);
+      const measurements = measuredNotes([n], theme, measurer);
       const m = measurements.get('__note_0')!;
       // "epsilon" alone never merges onto the SAME row as any "alpha beta..."
       // word, even though it would easily fit within 40 -- the source '\n'
@@ -678,7 +425,7 @@ describe('buildNoteGraphParts — item 35-note, MaximumWidth word-wrap (G2 N66)'
     const theme = deepMergeTheme(defaultTheme, { colors: { graph: { noteCascadeMaximumWidth: 60 } } });
     const text = 'alpha beta gamma delta epsilon zeta eta theta';
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'left', text };
-    const { measurements } = buildNoteGraphParts([n], theme, measurer, noAnchors);
+    const measurements = measuredNotes([n], theme, measurer);
     const m = measurements.get('__note_0')!;
     expect(m.lines.join(' ').replace(/\s+/g, ' ')).toBe(text);
   });
@@ -687,7 +434,7 @@ describe('buildNoteGraphParts — item 35-note, MaximumWidth word-wrap (G2 N66)'
     const theme = deepMergeTheme(defaultTheme, { colors: { graph: { noteCascadeMaximumWidth: 150 } } });
     const text = 'Long Long Long Long Long Long Long Long Long **Method**';
     const n: ClassNote = { id: '__note_0', target: 'A', position: 'left', text };
-    const { measurements } = buildNoteGraphParts([n], theme, measurer, noAnchors);
+    const measurements = measuredNotes([n], theme, measurer);
     const m = measurements.get('__note_0')!;
     const lastLineAtoms = m.lineAtoms[m.lineAtoms.length - 1]!;
     const boldAtom = lastLineAtoms.find(
@@ -716,7 +463,7 @@ describe('buildNoteGraphParts — item 35-note, MaximumWidth word-wrap (G2 N66)'
         position: 'left',
         text: 'this is a very long long long long long description for note',
       };
-      const { measurements } = buildNoteGraphParts([n], theme, det, noAnchors);
+      const measurements = measuredNotes([n], theme, det);
       const m = measurements.get('__note_0')!;
       expect(m.lines).toHaveLength(5);
       expect(m.width).toBeCloseTo(102.575, 3);

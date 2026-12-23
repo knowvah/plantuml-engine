@@ -9,6 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import { REL_DISPATCH_RE } from '../../../src/diagrams/class/class-relationship-parser.js';
 import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 
 describe('relationship qualifier spacing (CommandLinkClass.java:120-126, 145-151)', () => {
   it('refuses `-down[hidden]-> Describe` (no space before the bracket)', () => {
@@ -26,9 +27,9 @@ describe('relationship qualifier spacing (CommandLinkClass.java:120-126, 145-151
   });
 
   it('accepts a spaced first qualifier after a quoted cardinality shape', () => {
-    const r = parseRelationshipLine('A [q] "1" -- B')!;
-    expect(r.fromQualifier).toBe('q');
-    expect(r.fromMultiplicity).toBe('1');
+    const { rel, view } = parsedLink('A [q] "1" -- B');
+    expect(rel.fromQualifier).toBe('q');
+    expect(view.fromMultiplicity).toBe('1');
   });
 
   it('accepts a spaced second qualifier', () => {

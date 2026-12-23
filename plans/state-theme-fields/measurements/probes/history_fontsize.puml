@@ -1,0 +1,6 @@
+@startuml
+skinparam stateFontSize<<history>> 30
+state H <<history>>
+state A
+A --> H
+@enduml

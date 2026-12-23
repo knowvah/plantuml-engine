@@ -1,65 +1,30 @@
 /**
- * Class diagram layout engine.
+ * Class diagram layout: the page's records measured, the core diagram laid out through the core svek driver
+ * (`class-svek-pass.ts`), and the solved pass read back as the geometry class's renderer draws.
  *
- * Synchronous: ClassDiagramAST + Theme + StringMeasurer → ClassGeometry
- * via the dot layout engine.
- *
- * Architecture decisions:
- *   D3 — Calls layout() from the shared dot engine.
- *   D4 — Nodes are pre-measured; dot only routes and positions.
- *   D5 — Namespaces are flattened into the root graph (D5 refers to
- *         ranking only now — see buildDotClusters); namespace bounds are
- *         derived from classifier positions after layout.
- *
- * No DOM, no SVG. All I/O is plain data.
- *
- * Classifier sizing/measurement is implemented in ./class-layout-helpers.ts
- * (split out to keep every function under the project's per-function
- * complexity/size caps; this file re-exports `formatMemberText` from there).
- * G2/N11: the pure ClassifierGeo/NamespaceGeo/EdgeGeo builders + the
- * degenerate single-classifier skip are implemented in
- * ./class-geo-builders.ts (same split rationale, no behavior change --
- * moved verbatim to keep THIS file under the 500-line file-size cap after
- * adding the ink-shift mechanism below).
- * mission skin-file-loading: the public geometry types themselves
- * (ClassifierGeo/EdgeGeo/NamespaceGeo/ClassGeometry) moved to
- * ./class-geo-types.ts (re-exported below, same split rationale) to keep
- * this file under the 500-line cap after adding shadow support.
+ * No DOM, no SVG. Sizing is in `class-layout-helpers.ts`, the geometry types in `class-geo-types.ts`.
  */
 
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import { layoutGraph as layout } from '../../core/graph-layout.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
-import { exportVisibility, portionShown } from './class-visibility.js';
 import { EntityPortion } from '../../core/abel/EntityPortion.js';
-import { collapseEmptyNamespacesFinal, packedGroupRanksField } from './class-namespace.js';
-import { mapNoteGeos, type NoteGeo } from './note-layout.js';
-import { markHiddenNotes } from './note-hidden.js';
-import { findFreestandingNoteConnectors } from './note-freestanding.js';
+import { EntityImageDegenerated } from '../../core/svek/EntityImageDegenerated.js';
+import { EntityImageSimpleEmpty } from '../../core/svek/EntityImageSimpleEmpty.js';
+import { portionShown } from './class-visibility.js';
+import { collapseEmptyNamespacesFinal } from './class-namespace.js';
 import { measureClassifier, type MeasuredClassifier } from './class-layout-helpers.js';
 import { measureCircleInterface } from './class-layout-leaf-shapes.js';
-import { buildDotGraph, inNodeMapOrder } from './class-dot-graph.js';
-import { computeLeafDrawOrder } from './class-leaf-order.js';
-// cdd4-T10: `assembleShiftedGeometry` moved to `layout-ink-extent.ts` (500-line cap, pure move).
-import { assembleShiftedGeometry, applyClassDocumentMargin, classDocumentMargin } from './layout-ink-extent.js';
-import { iconSizeOf } from './class-visibility-icon.js';
+import { ClassLeafImages } from './class-leaf-image.js';
+import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
+import { shiftLeafGeo, shiftNamespaceGeo } from './class-layout-shift.js';
 import { applyTopUrlToClassifiers } from './class-url.js';
-import { resolveClassScaleFactor } from './class-layout-scale-resolve.js';
-import { scaleClassGeometry } from './class-scale-geo.js';
-import { clusterClipRect } from './class-shield-helpers.js';
-import { leafMagneticRects } from './class-leaf-magnetic-border.js';
-import { stampHexagonLeaves } from './class-hexagon-leaf.js';
-import { scaleClassTheme } from './class-scale-geo.js';
-import {
-  buildClassifierGeos,
-  buildNamespaceGeos,
-  buildEdgeGeos,
-  degenerateSingleClassifier,
-} from './class-geo-builders.js';
-import type { ClassGeometry, ClassLeafGeo } from './class-geo-types.js';
-import { tabStopMeasurer } from '../../core/klimt/creole/legacy/AtomText.js';
+import { degeneratePageGeometry, emptyPageGeometry } from './class-geo-builders-degenerate.js';
+import type { ClassGeometry } from './class-geo-types.js';
+import type { ClassSvekPass } from './class-svek-lines.js';
+import { layoutClassPass, type ClassPassInput, type PlacedPass } from './class-svek-pass.js';
+import { layoutMultiPage } from './class-layout-multipage.js';
 
 export { formatMemberText, ROW_TEXT_LEFT_MARGIN } from './class-layout-helpers.js';
 export {
@@ -68,27 +33,15 @@ export {
   classifierLeaves,
   noteLeaves,
   type ClassifierGeo,
-  type EdgeGeo,
   type NamespaceGeo,
   type ClassGeometry,
   type JsonBodyItem,
   type ClassLeafGeo,
 } from './class-geo-types.js';
 
-/**
- * `GraphvizImageBuilder.EntityImageSimpleEmpty#calculateDimension`
- * (`svek/GraphvizImageBuilder.java:168-169`): "return new XDimension2D(10,
- * 10);" -- the fixed ink footprint of an empty class diagram (0 groups, 0
- * links, 0 leafs), reserved even when nothing is drawn.
- */
-const EMPTY_DIAGRAM_SIMPLE_EMPTY_SIZE = 10;
+export { layoutMultiPage };
+export { classPageAst, classPageCount, sliceClassGeometryPage } from './class-layout-multipage.js';
 
-// ---------------------------------------------------------------------------
-// Directive resolution helpers
-// ---------------------------------------------------------------------------
-
-/** cdd-T22 (E8): `circle` sizes via `class-layout-leaf-shapes.ts
- *  #measureCircleInterface`, not the generic box. */
 function measureLeaf(
   classifier: Classifier,
   theme: Theme,
@@ -121,273 +74,67 @@ export function preMeasureClassifiers(
   return measuredMap;
 }
 
-/**
- * T4 (mission leaf-draw-order, D3): reorders `leaves` (built by
- * `assembleShiftedGeometry` in the old classifiers-then-notes concatenation
- * order) into jar's real leaf draw order -- `computeLeafDrawOrder`'s id
- * list, T2's pure fold of the AST. A geo id with no matching order entry is
- * a T2 bug (the id list must cover every classifier/note id that reached
- * geometry) -- thrown rather than silently appended, per this task's own
- * contract.
- */
-function orderLeaves(leaves: readonly ClassLeafGeo[], order: readonly string[]): ClassLeafGeo[] {
-  const rank = new Map(order.map((id, i) => [id, i]));
-  for (const leaf of leaves) {
-    if (!rank.has(leaf.id)) {
-      throw new Error(`computeLeafDrawOrder: leaf "${leaf.id}" is missing from the draw order (T2 bug)`);
-    }
-  }
-  return [...leaves].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+/** The page's records as they are drawn: an empty group is a leaf by now, and `skinparam topurl` is known here only. */
+export function drawnPage(ast: ClassDiagramAST, theme: Theme): ClassDiagramAST {
+  const page = collapseEmptyNamespacesFinal(ast);
+  const classifiers = applyTopUrlToClassifiers(page.classifiers, theme.topurl);
+  return classifiers === page.classifiers ? page : { ...page, classifiers: [...classifiers] };
 }
 
-// ---------------------------------------------------------------------------
-// Single-page layout (internal)
-// ---------------------------------------------------------------------------
-
-/**
- * Lay out a single class diagram page using the dot layout engine
- * (synchronous). Called once per page by `layoutClass` when `ast.pages` is
- * present (T7); called directly for the common single-page case.
- *
- * Nodes are pre-measured (D4); the dot engine handles routing and positioning.
- * Namespaces are flattened into the root graph (D5); their bounding boxes are
- * computed from classifier positions after layout.
- *
- * @param ast      - Parsed class diagram AST (one page's worth of content).
- * @param theme    - Visual theme for font metrics and sizing.
- * @param measurer - Text measurement implementation.
- * @returns        Pixel geometry for all classifiers, edges, and namespaces.
- */
-// cdd-T29: exported so `class-layout-multipage.ts` (split out of this file)
-// can call it -- see that module's own doc comment.
-export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassGeometry {
-  // Empty diagram (isDegeneratedWithFewEntities(0): 0 groups, 0 links, 0
-  // leafs — leafs includes notes, so a lone freestanding note must NOT hit
-  // this shortcut or it would be silently dropped) --
-  // `GraphvizImageBuilder.buildImage:211-212` returns a 10x10
-  // `EntityImageSimpleEmpty` (`GraphvizImageBuilder.java:168-169`
-  // "public XDimension2D calculateDimension(...) { return new
-  // XDimension2D(10, 10); }"), NOT a 0x0 body -- an empty class diagram
-  // (only title/footer/legend, or truly nothing) still reserves a 10x10
-  // ink box that the document margin/`ensureVisible` truncation (`layout-
-  // ink-extent.ts#applyClassDocumentMargin`) and any chrome center
-  // against, exactly like `degenerateSingleClassifier`'s own `rawWidth`/
-  // `rawHeight` (`class-geo-builders.ts`, G2 N48). `rawWidth`/`rawHeight`
-  // are the PRE-margin 10x10 so a titled/legend'd no-entity diagram's
-  // chrome centers against the same raw value the main DOT-driven and
-  // degenerate paths already do.
-  if (
-    ast.namespaces.length === 0 &&
-    ast.relationships.length === 0 &&
-    ast.classifiers.length === 0 &&
-    ast.notes.length === 0
-  ) {
-    const rawDims = { width: EMPTY_DIAGRAM_SIMPLE_EMPTY_SIZE, height: EMPTY_DIAGRAM_SIMPLE_EMPTY_SIZE };
-    const margin = classDocumentMargin(theme);
-    const totalDims = applyClassDocumentMargin(rawDims, margin);
-    return {
-      totalWidth: totalDims.width,
-      totalHeight: totalDims.height,
-      rawWidth: rawDims.width,
-      rawHeight: rawDims.height,
-      ...(margin === undefined ? {} : { documentMargin: margin }),
-      leaves: [],
-      edges: [],
-      namespaces: [],
-    };
-  }
-
-  // Collapse any namespace left empty by parsing into a flat leaf classifier
-  // (reopen-safe counterpart of the parse-time collapse — see
-  // class-namespace.ts#collapseEmptyNamespacesFinal). Before measuring.
-  const collapsedAst = collapseEmptyNamespacesFinal(ast);
-
-  // cdd-T34 (E14 `topurl`): `theme.topurl` is only resolved HERE, at
-  // layout, not at parse time (`class-url.ts#applyTopUrlToClassifiers`'s
-  // own doc comment). `collapseEmptyNamespacesFinal` may return the INPUT
-  // `ast` unchanged (`===`) -- never mutate `collapsedAst.classifiers` in
-  // place, or an unshared no-op `ast` would corrupt the caller's own
-  // object. A no-op (`===`) when no `skinparam topurl` was declared, so
-  // this allocates nothing for the common case.
-  const urledClassifiers = applyTopUrlToClassifiers(collapsedAst.classifiers, theme.topurl);
-  const pageAst =
-    urledClassifiers === collapsedAst.classifiers
-      ? collapsedAst
-      : { ...collapsedAst, classifiers: [...urledClassifiers] };
-
-  // Pre-measure all classifiers (the hide/show directive fold is per
-  // classifier inside — last applicable writer wins per target, A2s R2g)
-  const measuredMap = preMeasureClassifiers(pageAst, theme, measurer);
-
-  // Degenerate diagram (0-1 entities, no relationships) — skip graphviz
-  // entirely, mirroring GraphvizImageBuilder.buildImage:211-223. Checked on
-  // the RAW ast: upstream's isDegeneratedWithFewEntities counts getLeafs()/
-  // getLinks() UNFILTERED, so removed entities still count here (a graph
-  // reduced to one node by `remove` still runs graphviz — pijode-83).
-  // cdd5-T4a (degenerate-check-after-group-mute): the GROUP count is ALSO
-  // read pre-collapse -- `ast.namespaces.length`, NOT `pageAst.namespaces
-  // .length`. `entityFactory.groups().size()` (`dot/DotData.java:69-70`) is
-  // read BEFORE the empty-package mute-to-leaf, which upstream defers to
-  // DOT export time (`svek/GraphvizImageBuilder.java:416-418`); this port's
-  // `collapseEmptyNamespacesFinal` runs the equivalent mute at LAYOUT time
-  // (above, before measurement), so `pageAst.namespaces` already excludes
-  // an empty package by the time this check would otherwise see it. When
-  // `ast.namespaces.length === 0` (nothing to collapse) `pageAst === ast`
-  // (its own doc comment), so this changes nothing for every fixture
-  // outside this exact case (jar-verified conformant: `baleco-37-lili752`
-  // `package foo1 {`, `catigu-77-keje426` `package test {}`, `daroli-95-
-  // remo515` nested `together {}`).
-  const degenerate = degenerateSingleClassifier(pageAst, measuredMap, ast.namespaces.length, theme, measurer);
-  if (degenerate !== undefined) return degenerate;
-
-  // cmc T8: the export's `isRemoved()` skips (GraphvizImageBuilder printEntities:350, printGroups:413, link:230), the
-  // ranks the removed rows had burned, then the empty-package mute and `isHidden()` (`class-visibility.ts`).
-  const { effAst, removedRanks, hiddenIds } = exportVisibility(pageAst);
-
-  // Build dot graph (classifiers + notes flattened into root graph, D5)
-  const { dotGraph, swappedEdges, noteParts, anchors, clusterIdByNs, kals, sametailByRelIndex, protectedIds } =
-    buildDotGraph(effAst, measuredMap, theme, measurer);
-
-  const result = layout(dotGraph);
-
-  // Build position map from dot layout result
-  const posMap = new Map(result.nodes.map((n) => [n.id, n]));
-  const classifiers = buildClassifierGeos(effAst, measuredMap, posMap, { hiddenIds, theme, protectedIds });
-  // cdd8 T1e: `DotStringFactory.java:414-420` polygon + its `LimitFinder` ink;
-  // Smetana never calls `SvekNode#setPolygon`, so its hexagon draws no outline.
-  if (effAst.layoutEngine !== 'smetana')
-    stampHexagonLeaves(classifiers, scaleClassTheme(theme, 1), measurer, effAst.sprites);
-  // T5 (namespace-cluster-box): read the namespace box from the real
-  // graphviz cluster polygon (`result.clusters`), not a member-bbox walk --
-  // see `class-geo-builders.ts#buildNamespaceGeos`'s own doc comment.
-  const namespaces = buildNamespaceGeos(effAst, {
-    theme,
-    measurer,
-    clusters: result.clusters,
-    clusterIdByNs,
-    hiddenIds,
-    leaves: classifiers, // cdd7-T2a: port frontier + EntityImagePort (class-geo-builders-port.ts)
-  });
-  // cdd-T13 (M1): the real graphviz cluster box for every cluster-anchored
-  // edge endpoint -- `NamespaceGeo.x/y/width/height` is `box` VERBATIM
-  // (`Cluster#setPosition`, `class-geo-builders.ts#namespaceGeoFromBox`'s
-  // own doc comment), the SAME pre-shift frame `result.edges[].points` and
-  // the note connector's raw points are in (`core/graph-layout.ts
-  // #shiftToOrigin` shifts nodes/edges/clusters together, BEFORE this
-  // file's own `assembleShiftedGeometry` runs). Keyed by namespace id, the
-  // SAME key `anchors` uses -- see `class-shield-helpers.ts
-  // #clipClusterEdgeEnds`'s own doc comment.
-  // cdd2-T12 (CLIP-1a): plus `Cluster#getMagneticBorder` (`class-shield-helpers.ts`).
-  const clusterRects = new Map(namespaces.map((ns) => [ns.id, clusterClipRect(ns, theme, measurer)]));
-  const { edges, svek } = buildEdgeGeos(
-    effAst,
-    inNodeMapOrder(result, dotGraph), // cdd3-T16: `Bibliotekon#allNodes`
-    swappedEdges,
-    {
-      // unwind2-S3: link-label lines are `AtomText` runs -- tab-stop widths.
-      measurer: tabStopMeasurer(measurer),
-      fontFamily: theme.fontFamily,
-      // cdd-T6 (A2a/M2): the SAME `skinparam classAttributeIconSize`
-      // `class-layout-edge-labels.ts` reserved the label box with.
-      classAttributeIconSize: theme.classAttributeIconSize,
-      // cdd-T6 (A2a/M5, M9): the SAME theme+sprite pair `class-dot-graph.ts`
-      // sized a `note on link`-merged label box with.
-      noteCtx: { theme, ...(effAst.sprites !== undefined ? { sprites: effAst.sprites } : {}) },
-      // cdd-T15 (A2a/M1, D6): the SAME `Kal` list `class-dot-graph.ts`
-      // sized the node shield margins with -- see `EdgeGeoTextContext.kals`.
-      kals,
-      // cdd-T16 (M7): the SAME grouped-tail map `class-dot-graph.ts`
-      // emitted the `sametail` DOT attribute from -- see
-      // `EdgeGeoTextContext.sametailByRelIndex`.
-      sametailByRelIndex,
-      // cdd-T16b (E11): every protected leaf's classifier id -- see
-      // `EdgeGeoTextContext.protectedIds`.
-      protectedIds,
-      // lgm-T1e (`SvekEdge.java:922-926`): the leaf arm of the magnetic force.
-      leafMagnetic: leafMagneticRects(classifiers, scaleClassTheme(theme, 1), measurer, effAst.sprites),
-    },
-    posMap,
-    anchors,
-    clusterRects,
-    theme,
-  );
-  // Mission note-leaf-model D3: `mapNoteGeos` reads NO classifier -- a
-  // member-tip (`::member`) note's notch is resolved inside the draw passes
-  // (`note-tips-resolve.ts`, as `EntityImageTips#drawU` does), so notes no
-  // longer have to be built after classifiers; the order below is kept
-  // only until Batch 3 folds the two arrays into one collection. G2/N16
-  // Kind B: a freestanding note's ONE real relationship connector (if any)
-  // feeds the SAME Opale mechanism `mapGroupNoteGeos` already tries for an
-  // attached single-link note (Kind C) -- `findFreestandingNoteConnectors`'s
-  // own doc comment. `visibleEdges` drops whichever candidate edge actually
-  // resolved via Opale (`n.opale !== undefined`) -- jar draws NO separate
-  // `<g class="link">` for an opalisable note's connector at all
-  // (`SvekEdge#drawU`'s `if (opale) return;`); a candidate that FAILED to
-  // resolve (degenerate spline) keeps its ordinary edge draw, the same
-  // safe fallback `buildOpaleNoteGeo ?? plainNoteGeo` already applies.
-  // cdd5-T3c: `effAst.namespaces` excludes a package/namespace endpoint from
-  // opalisability -- see `note-freestanding.ts#findUniqueTouching`'s doc
-  // comment.
-  const freestandingConnectors = findFreestandingNoteConnectors(effAst.notes, edges, effAst.namespaces);
-  // cdd-T13 (M1): a `note <pos> of <package>` connector is upstream's OWN
-  // ordinary `Link` (`CommandFactoryNoteOnEntity.java:342`), so its
-  // `SvekEdge` gets the SAME `:671-672` clip -- threaded into `mapNoteGeos`
-  // (write-set extension, flagged, precedent rows 18/29/36/39: T9b's own
-  // row 39 names this exact residual as T13's). Freestanding notes need no
-  // extra wiring here: their connector is `edges[]` itself
-  // (`findFreestandingNoteConnectors`, above), already clipped by
-  // `buildEdgeGeos`.
-  // hnh T2a (#204): a note's hidden flag, from the SAME `hiddenIds` the classifiers read (`note-hidden.ts`).
-  const notes: NoteGeo[] = markHiddenNotes(
-    mapNoteGeos(effAst.notes, result, noteParts, { theme, measurer }, { freestandingConnectors, clusterRects }),
-    hiddenIds,
-    effAst.notes,
-  );
-  const opaleNoteIds = new Set(notes.filter((n) => n.opale !== undefined).map((n) => n.id));
-  const consumedEdgeIds = new Set(
-    [...freestandingConnectors.entries()].filter(([noteId]) => opaleNoteIds.has(noteId)).map(([, edge]) => edge.id),
-  );
-  // NOT filtered out of `edges` -- `EdgeGeo.consumedByOpaleNote`'s own doc
-  // comment: `renderer-uid.ts` still needs every edge's `creationIndex`
-  // slot counted in the dense-renumbering merge, even one that never draws.
-  const markedEdges = edges.map((e) => (consumedEdgeIds.has(e.id) ? { ...e, consumedByOpaleNote: true as const } : e));
-
-  const assembled = assembleShiftedGeometry(classifiers, namespaces, markedEdges, notes, {
-    iconSize: iconSizeOf(theme),
-    margin: classDocumentMargin(theme),
-    svek, // cdd4-T10: `SvekResult#drawU`'s pass-0 state (`class-svek-pass0.ts`)
-    // cdd6 T3b: no `moveDelta` under a mainframe (`layout-ink-extent.ts#mainframePlacement`).
-    mainframe: ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame),
-  });
-  // T4 (D3): `leaves` built by `assembleShiftedGeometry` in concatenation
-  // order -- reorder into jar's real draw order here, over the SAME
-  // `effAst` the dot graph/geo builders above already read.
+function linePass(placed: PlacedPass, input: ClassPassInput, shift: ClassSvekPass['shift']): ClassSvekPass {
+  const { pass, restore } = placed;
+  const { diagram, measurer } = input;
   return {
-    ...assembled,
-    ...(removedRanks.length > 0 ? { removedRanks } : {}),
-    ...packedGroupRanksField(effAst),
-    leaves: orderLeaves(assembled.leaves, computeLeafDrawOrder(effAst)),
+    ...pass,
+    measurer,
+    untranslated: { diagramType: diagram.getDiagramType(), skinParam: diagram.getSkinParam() },
+    nodeOfUid: new Map([...pass.entityOf].map(([node, entity]) => [entity.getUid(), node])),
+    shift,
+    pageY: 0,
+    restore,
   };
-  // #lizard forgives -- linear orchestration (empty-diagram guard,
-  // namespace-collapse, hide/show resolution, pre-measure, degenerate skip,
-  // dot-graph build+layout, geo builders, final assembly), each step ALREADY
-  // its own named helper (`class-geo-builders.ts`/`class-layout-helpers.ts`/
-  // `class-visibility.ts`) -- one extra assembly-call line over the NLOC cap
-  // after G2/N11's `assembleShiftedGeometry` split; not reducible further
-  // without a step count no upstream boundary justifies.
 }
 
-// cdd-T29: `layoutMultiPage`/`NEWPAGE_GAP` moved to `class-layout-
-// multipage.ts` when this task's scale-wiring lines pushed the file back
-// over the 500-line hook cap (pre-authorised split, same precedent as
-// `class-layout-shift.ts`'s earlier move from this same file) --
-// `layoutSinglePage` below is exported so that file can call it; a pure
-// move otherwise, re-exported so no consumer's import path changed.
-import { layoutMultiPage } from './class-layout-multipage.js';
-export { layoutMultiPage };
-// cdd-T34: same re-export precedent, one line each, for the `newpage`
-// pagination trio `class/index.ts#classPlugin` wires onto `PaginatedPlugin`.
-export { classPageAst, classPageCount, sliceClassGeometryPage } from './class-layout-multipage.js';
+function solvedGeometry(placed: PlacedPass, input: ClassPassInput): ClassGeometry {
+  const margin = classDocumentMargin(input.theme);
+  const { block, leaves, namespaces } = placed;
+  // The exporter translates by the style's margin (`TextBlockExporter.java:284`); under a mainframe the chrome does.
+  const inside = input.mainframe ? undefined : margin;
+  const dx = placed.shift.dx + (inside?.left ?? 0);
+  const dy = placed.shift.dy + (inside?.top ?? 0);
+  return {
+    ...documentDimsFields(block, margin),
+    ...documentMarginField(inside),
+    leaves: leaves.map((leaf) => shiftLeafGeo(leaf, dx, dy)),
+    namespaces: namespaces.map((ns) => shiftNamespaceGeo(ns, dx, dy)),
+    passes: [linePass(placed, input, { dx, dy })],
+  };
+}
+
+/** One page at 1x, with its own `scale ...` directive for the exporter. */
+export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassGeometry {
+  return { ...pageGeometry(ast, theme, measurer), ...scaleField(ast) };
+}
+
+/** A solved pass, or the image core draws without one. */
+function pageGeometry(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassGeometry {
+  const page = drawnPage(ast, theme);
+  const { diagram } = ast;
+  const measured = preMeasureClassifiers(page, theme, measurer);
+  const images = new ClassLeafImages({ ast: page, theme, measurer, measured });
+  const mainframe = ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame);
+  const input = { ast: page, diagram, images, theme, measurer, mainframe };
+  const placed = layoutClassPass(input);
+  if (placed instanceof EntityImageSimpleEmpty) return emptyPageGeometry(theme);
+  // Core answers this image for a page of exactly one leaf (`GraphvizImageBuilder.java:229-237`).
+  if (placed instanceof EntityImageDegenerated) return degeneratePageGeometry(diagram.leafs()[0]!, images, theme);
+  return solvedGeometry(placed, input);
+}
+
+/** The page's `scale ...` directive, for the exporter to resolve (`UgDiagram#getExporter` hands `getScale()` on). */
+export function scaleField(ast: ClassDiagramAST): Pick<ClassGeometry, 'scale'> {
+  return ast.scale === undefined ? {} : { scale: ast.scale };
+}
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -400,16 +147,20 @@ export { classPageAst, classPageCount, sliceClassGeometryPage } from './class-la
  * page is laid out independently via `layoutSinglePage` and stacked
  * vertically (`layoutMultiPage`); otherwise laid out directly.
  *
- * cdd-T29 (D4): `scale ...` is resolved AFTER layout, from the diagram's
- * OWN final dimension — matches `UgDiagram.java:138` (`core/scale-command
- * .ts`'s module doc, D4; `resolveClassScaleFactor`'s doc comment for the
- * fractional-vs-truncated basis, cdd3-T34).
+ * The geometry is at 1x, whatever `scale` or `dpi` say: the exporter multiplies the composed document once
+ * (`core/TextBlockExporter.java:171-178`), so the directive rides along unresolved ({@link scaleField}).
  *
- * @param ast      - Parsed class diagram AST.
- * @param theme    - Visual theme for font metrics and sizing.
+ * Two style sources: `skinTheme` styles the classifiers, clusters and notes laid out here; the links, and the notes core
+ * draws, take their styles from `ast.diagram`'s own skin params. A theme edited after the parse restyles the first only,
+ * so a caller's theme goes in as config lines before it.
+ *
+ * Lays `ast.diagram` out once: the qualifier boxes stay on its entities (`Kal`), so parse again to lay out again.
+ *
+ * @param ast       - Parsed class diagram AST, not laid out before.
+ * @param skinTheme - Visual theme for font metrics and sizing.
  * @param measurer - Text measurement implementation.
  * @param laterPageThemes - The theme of each page after the first; `theme` where one is absent.
- * @returns        Pixel geometry for all classifiers, edges, and namespaces.
+ * @returns        Pixel geometry of the leaves and namespaces, and the solved passes core draws the lines from.
  */
 export function layoutClass(
   ast: ClassDiagramAST,
@@ -421,12 +172,7 @@ export function layoutClass(
   // through its skin param (`StripeSimple.java:229`), `Theme#sprites` here.
   const withSprites = (t: Theme): Theme => (ast.sprites === undefined ? t : { ...t, sprites: ast.sprites });
   const theme = withSprites(skinTheme);
-  const geo =
-    ast.pages !== undefined
-      ? layoutMultiPage(ast.pages, [theme, ...laterPageThemes.map(withSprites)], measurer)
-      : layoutSinglePage(ast, theme, measurer);
-  // cdd-T30/cdd3-T34 (C-10): `theme.dpi` default 96 (`Theme.dpi`'s doc
-  // comment); `resolveClassScaleFactor`'s own doc comment for the basis.
-  const k = resolveClassScaleFactor(geo, ast.scale, theme.dpi);
-  return scaleClassGeometry(geo, k, theme.fontSize);
+  return ast.pages !== undefined
+    ? layoutMultiPage(ast.pages, [theme, ...laterPageThemes.map(withSprites)], measurer)
+    : layoutSinglePage(ast, theme, measurer);
 }

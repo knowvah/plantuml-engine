@@ -266,7 +266,7 @@ export function coreVisibleLabels(
  * cmc T10). Runs unconditionally so `measureGenericClassifier` always has a populated,
  * order-preserving label list to read.
  */
-export function applyStereotypeHideShow(ast: ClassDiagramAST): void {
+export function applyStereotypeHideShow(ast: Pick<ClassDiagramAST, 'classifiers'>): void {
   for (const classifier of ast.classifiers) {
     if (classifier.stereotype === undefined) continue;
     const labels = splitStereotypeLabels(classifier.stereotype);

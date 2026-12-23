@@ -18,9 +18,9 @@ import type { StateGeoTextFields } from '../state/state-sizing.js';
 import type { EmptyPackageLeafDim } from './class-namespace-shape.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
 import type { ClassifierRowGeo } from './class-geo-row-types.js';
-import type { ElkDiagramAdapter } from '../../core/elk/ElkDiagramAdapter.js';
+// Type-only import cycle with class-elk-adapter.ts, erased at build. Revisit if either side becomes a value import.
+import type { ClassElkAdapter } from './class-elk-adapter.js';
 import type { ElkMakerResult } from '../../core/elk/CucaDiagramFileMakerElk.js';
-import type { ClassUidPlanInput } from './renderer-uid.js';
 
 export type { ClassifierRowGeo } from './class-geo-row-types.js';
 
@@ -29,18 +29,6 @@ export { isNoteGeo, isClassifierGeo, classifierLeaves, noteLeaves, type ClassLea
 import type { JsonBodyItem } from './class-geo-json-types.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
 import type { Point2D } from '../../core/klimt/UTranslate.js';
-// cdd-T6: re-exported so `class-geo-types.ts` stays the one import site for
-// class geometry types (see `class-geo-edge-extras.ts`'s own doc comment).
-export type {
-  EdgeConstraintGeo,
-  EdgeNoteBoxGeo,
-  EdgeNoteLine,
-  QuantifierLineGeo,
-  QuantifierLinesGeo,
-  RoleLinesGeo,
-  SametailGeo,
-  VisibilityIconGeo,
-} from './class-geo-edge-extras.js';
 
 export interface ClassifierGeo {
   id: string;
@@ -58,27 +46,25 @@ export interface ClassifierGeo {
   hideCircle?: boolean; // suppress the circle badge (hide circle directive)
   /**
    * G2 N7: true when `hide <entity|$tag|<<stereotype>>|*|@unlinked>`
-   * (core `CucaDiagram#isHidden`, read by `class-visibility.ts#hiddenClassIds`) matched this classifier — the
+   * (core `Entity#isHidden`) matched this classifier — the
    * renderer skips ALL drawn content for it, but layout/uid numbering runs
    * exactly as if it were visible (matches jar: the entity keeps its svek
-   * node/creationIndex slot, only its `<g class="entity">` disappears).
+   * node and its uid, only its `<g class="entity">` disappears).
    */
   hidden?: boolean;
-  /** cdd-B10FU (`pijiju-95-xexi872`): the `EntityImageProtected` border
-   *  (`svek/EntityImageProtected.java:76-83`) this classifier was padded
-   *  by (`class-dot-graph.ts#protectedPad`). `x`/`y`/`width`/`height`
-   *  stay the OUTER (padded/DOT-node) box, still needed by
-   *  `renderer-group.ts#renderGroupInheritanceNeighborhood`; the visible
-   *  content draws at the INNER box this field derives (`UTranslate
-   *  (border, border)`). */
+  /** cdd-B10FU (`pijiju-95-xexi872`): the border core's `EntityImageProtected`
+   *  put around this classifier (`svek/EntityImageProtected.java:76-83`).
+   *  `x`/`y`/`width`/`height` are the OUTER laid-out box, which lines attach
+   *  to; the renderer and the ink walk draw the INNER box, inset by this
+   *  border (`class-protected-box.ts`). */
   protectedBorder?: number;
   usymbol?: string; // for kind 'descriptive': the keyword whose USymbol icon renders
-  /**
-   * G2 N2 (mechanism 3): parse-time creation order, copied unchanged from
-   * `Classifier.creationIndex` (`ast.ts`'s doc comment) — feeds
-   * `renderer-uid.ts#buildClassUidPlan`'s exact/fallback gate.
-   */
-  creationIndex?: number;
+  /** The leaf's own uid (`Entity#getUid`). */
+  uid: string;
+  /** The page the leaf is on (`ClassGeometry.passes`'s index); absent for the first. */
+  page?: number;
+  /** A half lollipop's opening, in radians: the angle its line reported (`EntityImageLollipopInterface#addImpact`). */
+  lollipopImpact?: number;
   /**
    * G2 N15 (README item #7): copied unchanged from `Classifier.url`
    * (`ast.ts`'s doc comment) — feeds `renderer.ts`'s `<a>`-wrap emission.
@@ -86,33 +72,6 @@ export interface ClassifierGeo {
   url?: UrlInfo;
   /** ccb D3: copied unchanged from `Classifier.quarkName` -- the name every entity comment prints. */
   quarkName?: string;
-  /** G2 N19: copied unchanged from `Classifier.phantomSlot` (`ast.ts`'s doc
-   *  comment) — feeds `renderer-uid.ts#buildClassUidPlan`'s phantom-rank
-   *  bookkeeping. */
-  phantomSlot?: true;
-  /** G2 N19: copied unchanged from `Classifier.noUidSlot` (`ast.ts`'s doc
-   *  comment) — feeds `renderer-uid.ts#buildClassUidPlan`'s
-   *  never-write-a-classifierUid rule for `kind: 'assoc-circle'`. */
-  noUidSlot?: true;
-  /** G2 N19: copied unchanged from `Classifier.subsumedLinkCreationIndex`
-   *  (`ast.ts`'s doc comment) — feeds `renderer-uid.ts#buildClassUidPlan`'s
-   *  subsumed-explicit-association phantom-rank bookkeeping. */
-  subsumedLinkCreationIndex?: number;
-  /** E3-16: copied unchanged from `Classifier.subsumedLinkPhantomSlot`
-   *  (`ast.ts`'s doc comment) — feeds `renderer-uid.ts`'s extra-phantom-
-   *  rank injection for a subsumed link that was itself inverted. */
-  subsumedLinkPhantomSlot?: true;
-  apointNameCreationIndex?: number; // cdd-T3: copied from `Classifier.apointNameCreationIndex` (`ast.ts` doc).
-  /** G2 N20: copied unchanged from `Classifier
-   *  .invertedClassEdgeOldCreationIndex` (`ast.ts`'s doc comment) — feeds
-   *  `renderer-uid.ts#buildClassUidPlan`'s repeat-coupling phantom-rank
-   *  bookkeeping. */
-  invertedClassEdgeOldCreationIndex?: number;
-  /** G2 N20: copied unchanged from `Classifier
-   *  .repeatCoupleInvisLinkCreationIndex` (`ast.ts`'s doc comment) — feeds
-   *  `renderer-uid.ts#buildClassUidPlan`'s repeat-coupling phantom-rank
-   *  bookkeeping. */
-  repeatCoupleInvisLinkCreationIndex?: number;
   /** G2 N24: copied unchanged from `MeasuredClassifier.headerRowCount`
    *  (`class-layout-helpers.ts`'s doc comment) — feeds
    *  `renderer-classifier-box.ts#buildHeaderPrimitive`/`#buildBodyPrimitives`'s
@@ -266,55 +225,36 @@ export interface ClassifierGeo {
    *  shifted every shape in the document by that much
    *  (`.agent-notes/class-ink-shared-offset-groups.md` item (b)). */
   symbolInk?: LeafSymbolInk;
+  /** `EntityImagePort#upPosition` of a port leaf: its label above the square (`class-geo-builders-port.ts`). */
+  entityPortUp?: boolean;
 
   /** cdd8 T1e: `SvekNode#getPolygon` for a `ShapeType.HEXAGON` leaf, in the
    *  node's own frame (`DotStringFactory.java:414-420`), drawn by
    *  `EntityImageDescription#drawHexagon`. Set by `class-hexagon-leaf.ts
-   *  #stampHexagonLeaves`; absent for every other leaf. */
+   *  #stampHexagonInk`; absent for every other leaf. */
   hexagonPolygon?: readonly Point2D[];
 }
 
-// cdd7 T2b: `EdgeGeo` moved to `class-geo-edge-types.ts` (500-line cap) --
-// a pure move, re-exported so no consumer's import path changed.
-export type { EdgeGeo } from './class-geo-edge-types.js';
-
-// cdd-T6: `NamespaceGeo` moved to `class-geo-namespace-types.ts` when the
-// four new `EdgeGeo` fields pushed this file past the 500-line hook cap
-// (pre-authorised split re-export) -- a pure move, re-exported below.
 export type { NamespaceGeo } from './class-geo-namespace-types.js';
-/** cdd-T15: re-exported alongside the other `EdgeGeo` member shapes. */
-export type { EdgeKalBoxes } from './class-geo-edge-extras.js';
-export type { KalBox } from './class-kal.js';
-
-// cdd-T17: `ClassGeometry` moved to `class-geo-geometry-types.ts` when
-// `EdgeGeo.roleLines` pushed this file back over the 500-line hook cap
-// (pre-authorised split re-export, same precedent as `NamespaceGeo`/
-// `JsonBodyItem` below) -- a pure move, re-exported so no consumer's import
-// path changed.
 export type { ClassGeometry, ClassPageBoundary } from './class-geo-geometry-types.js';
 
 /**
- * cdd8 T3a: a `!pragma layout elk` class diagram's layout -- what
- * `CucaDiagramFileMakerElk#getTextBlock` (`CucaDiagramFileMakerElk.java:477-499`)
- * hands `new MyElkDrawing(...)`, plus what the class drawing of each node needs.
+ * cdd8 T3a: a `!pragma layout elk` class diagram's layout: what the ELK maker's `getTextBlock` hands its drawing
+ * (`elk/CucaDiagramFileMakerElk.java:477-499`).
  *
- * - `adapter`: the {@link ElkDiagramAdapter} the maker read
- *   (`class-elk-adapter.ts`); its `drawLeaf` answers the maker's `LimitFinder`
- *   pass only, the renderer substitutes the SVG draw.
+ * - `adapter`: the adapter the maker read, whose leaf draw answers the maker's `LimitFinder` pass; the renderer draws
+ *   through its `drawnBy`.
  * - `result`: the maker's three ordered maps and `minMax`.
- * - `leafGeos`: each node's leaf geometry with its corner at (0, 0); a node is
- *   drawn translated to its ELK corner (`MyElkDrawing.java:131-142`).
- * - `uidPlanInput`: the entity / link numbering input (`renderer-uid.ts`).
+ * - `leafGeos`: each node's leaf with its corner at (0, 0).
  */
 export interface ClassElkGeometry {
-  readonly adapter: ElkDiagramAdapter;
+  readonly adapter: ClassElkAdapter;
   readonly result: ElkMakerResult;
-  readonly leafGeos: ReadonlyMap<string, ClassifierGeo>;
-  readonly uidPlanInput: ClassUidPlanInput;
+  readonly leafGeos: readonly ClassifierGeo[];
 }
 
-// cdd-T6: `JsonBodyItem` moved to `class-geo-json-types.ts` when the four
-// new `EdgeGeo` fields pushed this file past the 500-line hook cap
+// cdd-T6: `JsonBodyItem` moved to `class-geo-json-types.ts` when four
+// new fields pushed this file past the 500-line hook cap
 // (pre-authorised split re-export) -- a pure move, re-exported below so no
 // consumer's import path changed.
 export type { JsonBodyItem } from './class-geo-json-types.js';

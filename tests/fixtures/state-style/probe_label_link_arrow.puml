@@ -1,0 +1,8 @@
+@startuml
+skinparam stateDiagramEdgeLabelStyle node
+<style>
+arrow { HyperLinkColor red }
+</style>
+[*] --> A
+A --> B : hi [[http://x.y z]]
+@enduml

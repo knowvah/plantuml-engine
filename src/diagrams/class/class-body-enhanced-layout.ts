@@ -96,7 +96,7 @@ export interface EnhancedLayoutCtx {
  *  carrying a centered title label that splits the line in two (`class-
  *  body-enhanced.ts#BlockSeparatorSpec`'s own doc comment for `char`'s
  *  render-time meaning, resolved by `separatorStrokeWidth` below). */
-export interface EnhancedDividerPart {
+interface EnhancedDividerPart {
   readonly kind: 'divider';
   readonly y: number;
   /** `undefined` = the `'_'` sentinel's class-style LineThickness, resolved
@@ -141,7 +141,7 @@ export interface EnhancedRowsPart {
   readonly portMembers?: readonly EnhancedPortMemberInput[];
 }
 
-export interface EnhancedTreePart {
+interface EnhancedTreePart {
   readonly kind: 'tree';
   readonly rows: ClassifierGeo['rows'];
   readonly connectors: readonly TreeConnector[];

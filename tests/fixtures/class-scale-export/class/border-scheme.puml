@@ -1,0 +1,4 @@
+@startuml
+skinparam diagramBorderColor ?red:blue
+class A
+@enduml

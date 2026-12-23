@@ -6,10 +6,7 @@
  * class-commands.ts to stay under the line cap; order preserved (spread
  * third in COMMANDS, right after the container group).
  */
-import type { Link } from '../../core/abel/Link.js';
-import type { LineLocation } from '../../core/tim/LineLocation.js';
-import { LineLocationImpl } from '../../core/tim/LineLocationImpl.js';
-import { addBodyLine, BAD_COLOR, colorAccepted } from './class-entity-attributes.js';
+import { addBodyLine, BAD_COLOR, withAcceptedColor } from './class-entity-attributes.js';
 import { applyMemberToMapOrJson } from './class-map-commands.js';
 import { executeLollipop, LOLLIPOP_RE } from './class-lollipop.js';
 import { parseMemberLine } from './class-member-parser.js';
@@ -19,20 +16,11 @@ import { addClassLink, classLinkShapeOf, newClassLink } from './class-link-entit
 import type { Command } from './class-command-types.js';
 import { ensureClassifier } from './parser.js';
 import { resolveEndpointPair } from './class-ensure-classifier.js';
-import { refuseExecution, refuseSyntax, type ParseState } from './class-parse-state.js';
+import { commandLocation, refuseExecution, refuseSyntax } from './class-parse-state.js';
 
 /**
  * Order matters: patterns are tested top-to-bottom; first match wins.
  */
-/** The location description of a source string. @see LineLocation.getDescription */
-const LOCATION_DESCRIPTION = 'string';
-
-/** The running command's `LineLocation` (`link.setCodeLine(location)`, `CommandLinkClass.java:381`). */
-function commandLocation(state: ParseState): LineLocation | undefined {
-  const line = state.currentLine;
-  return line === undefined ? undefined : new LineLocationImpl(LOCATION_DESCRIPTION, undefined, line);
-}
-
 export const RELATIONSHIP_COMMANDS: readonly Command[] = [
   // 6-pre. Standalone member (dotted ids allowed) — BEFORE relationship
   //    dispatch: CommandAddMethod runs before CommandLinkClass upstream; a
@@ -105,16 +93,14 @@ export const RELATIONSHIP_COMMANDS: readonly Command[] = [
       if (pair === undefined) return;
       if (swapped) [rel.to, rel.from] = pair.ids;
       else [rel.from, rel.to] = pair.ids;
-      // G2 N9: `<path codeLine="...">` -- see ast.ts#Relationship.sourceLine's doc comment.
-      if (state.currentLine !== undefined) rel.sourceLine = state.currentLine;
       // cmc T5: the core link in `executeArg`'s order (`:343-381`), then `addLink` (`:385-391`). A left/up link is
       // its `getInv()`, whose uid is the record's tick; a dropped `single` duplicate keeps its ticks burnt.
-      let link: Link | undefined;
       const args = { ...shape, ...written, location: commandLocation(state) };
-      if (!colorAccepted(() => (link = newClassLink(state.diagram, rel, pair.entities, args)))) {
+      const link = withAcceptedColor(() => newClassLink(state.diagram, rel, pair.entities, args));
+      if (link === undefined) {
         return refuseExecution(state, BAD_COLOR.getError(), BAD_COLOR.getScore()); // `SingleLineCommand2.java:178-180`
       }
-      if (!addClassLink(state.diagram, rel, link!, shape.inverted)) return;
+      if (!addClassLink(state.diagram, rel, link)) return;
       state.ast.relationships.push(rel);
     },
   },

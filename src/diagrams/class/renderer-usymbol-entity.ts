@@ -26,7 +26,7 @@
  * @see plans/si14-usymbol-measurement-sharing/decisions.md (ADR-1, ADR-2)
  */
 import type { ClassifierGeo } from './class-geo-types.js';
-import type { ScaledTheme } from './class-scale-geo.js';
+import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { spriteDimsLookupFor, type SpriteRegistry } from '../../core/sprite-commands.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
@@ -114,7 +114,7 @@ function stereotypeSpriteLabel(
 
 export function buildUSymbolEntityParams(
   classifier: ClassifierGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   sprites: SpriteRegistry | undefined,
 ): EntityImageDescriptionParams {
   const symbolKeyword = resolveSymbolKeyword(classifier);
@@ -179,7 +179,7 @@ export function buildUSymbolEntityParams(
     // `drawHexagon` draws `bibliotekon.getNode(entity).getPolygon()`, the
     // points `DotStringFactory.java:414-420` read back off graphviz for a
     // `ShapeType.HEXAGON` node -- stamped on the geo by `class-hexagon-leaf.ts
-    // #stampHexagonLeaves`. `null` (upstream's own `hexagon != null` miss) only
+    // #stampHexagonInk`. `null` (upstream's own `hexagon != null` miss) only
     // for a leaf with no stored polygon, i.e. never a HEXAGON shape.
     hexagonPolygon: classifier.hexagonPolygon === undefined ? null : new UPolygon(classifier.hexagonPolygon),
   };
@@ -282,55 +282,27 @@ export function usesClassUSymbolEntity(classifier: ClassifierGeo): boolean {
  *
  * `uid` doubles as both the entity's own `data-uid`/`id` attribute value
  * AND the fragment's id-namespace seed (`RenderDrawableToFragmentOptions
- * .uid`'s own doc comment) — the SAME uid `renderClass`'s classifier loop
- * already assigns via `uidPlan.classifierUid`, so reusing it here needs no
- * new uniqueness scheme.
+ * .uid`'s own doc comment) — the core entity's own
+ * `getUid`, so reusing it here needs no new uniqueness scheme.
  */
 export function renderClassUSymbolEntity(
   classifier: ClassifierGeo,
-  theme: ScaledTheme,
+  theme: Theme,
   measurer: StringMeasurer,
   sprites: SpriteRegistry | undefined,
   uid: string,
 ): DrawableFragment {
-  // `scale` multiplies every numeric on its way to text (`SvgGraphics.java:466-472`), so the entity is built and
-  // drawn in the unscaled units layout used and `SvgOption.scale` does the multiplying. The geometry reaching here is
-  // already scaled; building from it left every literal inside the symbol (`USymbolNode`'s 10 corner,
-  // `+4` heading size) unscaled (gazizi-80-fula677).
-  const k = theme.scaleK;
-  const unscaled = k === 1 ? { classifier, theme } : unscaleForDrawing(classifier, theme, k);
-  const params = buildUSymbolEntityParams(unscaled.classifier, unscaled.theme, sprites);
+  const params = buildUSymbolEntityParams(classifier, theme, sprites);
   const image = new EntityImageDescription({ ...params, entity: { ...params.entity, uid } });
   const drawable: UDrawable = {
     drawU(ug: UGraphic): void {
-      image.drawU(ug.apply(new UTranslate(unscaled.classifier.x, unscaled.classifier.y)));
+      image.drawU(ug.apply(new UTranslate(classifier.x, classifier.y)));
     },
   };
   return renderDrawableToFragment(drawable, {
-    width: unscaled.classifier.x + unscaled.classifier.width,
-    height: unscaled.classifier.y + unscaled.classifier.height,
+    width: classifier.x + classifier.width,
+    height: classifier.y + classifier.height,
     measurer,
     uid,
-    ...(k === 1 ? {} : { scale: k }),
   });
-}
-
-/** The leaf and theme in layout units: {@link scaleClassTheme}/{@link scaleClassifierGeo} undone. */
-function unscaleForDrawing(
-  classifier: ClassifierGeo,
-  theme: ScaledTheme,
-  k: number,
-): { classifier: ClassifierGeo; theme: ScaledTheme } {
-  const hexagon = classifier.hexagonPolygon?.map((p) => ({ x: p.x / k, y: p.y / k }));
-  return {
-    classifier: {
-      ...classifier,
-      x: classifier.x / k,
-      y: classifier.y / k,
-      width: classifier.width / k,
-      height: classifier.height / k,
-      ...(hexagon === undefined ? {} : { hexagonPolygon: hexagon }),
-    },
-    theme: { ...theme, fontSize: theme.fontSize / k, scaleK: 1 },
-  };
 }

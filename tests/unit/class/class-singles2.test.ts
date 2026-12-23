@@ -8,7 +8,10 @@ import { describe, it, expect } from 'vitest';
 import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import { parseClassifierDecl } from '../../../src/diagrams/class/class-declaration-parser.js';
 import { parseClass } from './parse-helper.js';
-import { edgeLabelAttrs } from '../../../src/diagrams/class/class-layout-helpers.js';
+import { classGraphOf } from '../../helpers/class-solved.js';
+import { parseClassLines } from '../../helpers/class-parse.js';
+import { linkOf, parsedLink } from '../../helpers/class-link-view.js';
+import { LinkConstraint } from '../../../src/core/cucadiagram/LinkConstraint.js';
 
 describe('vegubu-29-bomu147: CommandLinkClass getInv() on up/left direction words', () => {
   // CommandLinkClass.executeArg: `if (dir == Direction.LEFT || dir == Direction.UP)
@@ -102,57 +105,37 @@ describe('tilipa-86-suxi130: quoted multiplicities inside the free-text label', 
   // firstLabel / middle label / secondLabel → taillabel/label/headlabel.
 
   it('"1" contains "0..*" decomposes into both multiplicities + middle label', () => {
-    const r = parseRelationshipLine('FleetVehicle *- Car : "1" contains "0..*"');
-    expect(r).toMatchObject({
-      from: 'FleetVehicle',
-      to: 'Car',
-      type: 'composition',
-      fromMultiplicity: '1',
-      toMultiplicity: '0..*',
-      label: 'contains',
-    });
+    const { rel, view } = parsedLink('FleetVehicle *- Car : "1" contains "0..*"');
+    expect(rel).toMatchObject({ from: 'FleetVehicle', to: 'Car', type: 'composition' });
+    expect(view).toMatchObject({ fromMultiplicity: '1', toMultiplicity: '0..*', label: 'contains' });
   });
 
   it('first-only form: "1" has', () => {
-    const r = parseRelationshipLine('Car o- Wheel : "1" has');
-    expect(r).toMatchObject({
-      from: 'Car',
-      to: 'Wheel',
-      type: 'aggregation',
-      fromMultiplicity: '1',
-      label: 'has',
-    });
-    expect(r!.toMultiplicity).toBeUndefined();
+    const { rel, view } = parsedLink('Car o- Wheel : "1" has');
+    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel', type: 'aggregation' });
+    expect(view).toMatchObject({ fromMultiplicity: '1', label: 'has' });
+    expect(view.toMultiplicity).toBeUndefined();
   });
 
   it('second-only form: has "4"', () => {
-    const r = parseRelationshipLine('Car o- Wheel : has "4"');
-    expect(r).toMatchObject({
-      from: 'Car',
-      to: 'Wheel',
-      type: 'aggregation',
-      toMultiplicity: '4',
-      label: 'has',
-    });
-    expect(r!.fromMultiplicity).toBeUndefined();
+    const { rel, view } = parsedLink('Car o- Wheel : has "4"');
+    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel', type: 'aggregation' });
+    expect(view).toMatchObject({ toMultiplicity: '4', label: 'has' });
+    expect(view.fromMultiplicity).toBeUndefined();
   });
 
   it('explicit endpoint quantifiers suppress decomposition (firstLabel != null guard), but the unconditional Labels#init fallthrough (line 102) still strips the label\'s own outer quote pair — jar-verified against pucazu-91-paxe635\'s golden `a" is "b` text (item 46)', () => {
-    const r = parseRelationshipLine('A "1" -- "1" B : "x" mid "y"');
-    expect(r).toMatchObject({
-      from: 'A',
-      to: 'B',
-      fromMultiplicity: '1',
-      toMultiplicity: '1',
-      label: 'x" mid "y',
-    });
+    const { rel, view } = parsedLink('A "1" -- "1" B : "x" mid "y"');
+    expect(rel).toMatchObject({ from: 'A', to: 'B' });
+    expect(view).toMatchObject({ fromMultiplicity: '1', toMultiplicity: '1', label: 'x" mid "y' });
   });
 
   it('plain label without embedded quotes stays whole', () => {
-    const r = parseRelationshipLine('A -- B : contains');
-    expect(r).toMatchObject({ from: 'A', to: 'B', label: 'contains' });
-    expect(r!.fromMultiplicity).toBeUndefined();
-    expect(r!.toMultiplicity).toBeUndefined();
+    const { rel, view } = parsedLink('A -- B : contains');
+    expect(rel).toMatchObject({ from: 'A', to: 'B' });
+    expect(view).toMatchObject({ label: 'contains' });
+    expect(view.fromMultiplicity).toBeUndefined();
+    expect(view.toMultiplicity).toBeUndefined();
   });
 });
 
@@ -165,18 +148,21 @@ describe('item 46 (N63/N64): plain-label quote-stripping gap — class-relations
   // begico-70-guva302's real relationship line and golden SVG text).
 
   it('a single fully-quoted label with an internal \\l escape has its outer quotes stripped (begico-70-guva302)', () => {
-    const r = parseRelationshipLine('research .. correlations #Green : "Baird\\lTools vs Goals"');
-    expect(r).toMatchObject({ from: 'research', to: 'correlations', label: 'Baird\\lTools vs Goals' });
+    const { rel, view } = parsedLink('research .. correlations #Green : "Baird\\lTools vs Goals"');
+    expect(rel).toMatchObject({ from: 'research', to: 'correlations' });
+    expect(view.label).toBe('Baird\nTools vs Goals');
   });
 
   it('a quoted label with no embedded multiplicity pattern strips its outer quotes', () => {
-    const r = parseRelationshipLine('A -- B : "just a quoted label"');
-    expect(r).toMatchObject({ from: 'A', to: 'B', label: 'just a quoted label' });
+    const { rel, view } = parsedLink('A -- B : "just a quoted label"');
+    expect(rel).toMatchObject({ from: 'A', to: 'B' });
+    expect(view).toMatchObject({ label: 'just a quoted label' });
   });
 
   it('an unquoted label is unaffected (stripQuotes is a no-op without a matching quote pair)', () => {
-    const r = parseRelationshipLine('A -- B : unquoted label');
-    expect(r).toMatchObject({ from: 'A', to: 'B', label: 'unquoted label' });
+    const { rel, view } = parsedLink('A -- B : unquoted label');
+    expect(rel).toMatchObject({ from: 'A', to: 'B' });
+    expect(view).toMatchObject({ label: 'unquoted label' });
   });
 });
 
@@ -205,32 +191,19 @@ describe('gujigi-63-roki030: constraint on links marks the two last links', () =
       c -- a
       constraint on links : enten/eller
     `);
-    expect(ast.relationships.map((r) => r.linkConstraint !== undefined)).toEqual([false, true, true]);
-    // T5/M9: the display text is now captured, not just the boolean trigger.
-    expect(ast.relationships[1]!.linkConstraint).toEqual({ text: 'enten/eller' });
-    expect(ast.relationships[2]!.linkConstraint).toEqual({ text: 'enten/eller' });
+    const [first, second, third] = ast.relationships.map((r) => linkOf(r).getLinkConstraint());
+    expect(first).toBeUndefined();
+    expect(second).toBeInstanceOf(LinkConstraint);
+    expect(third).toBe(second);
   });
 
   it('constrained labeled edge keeps its label; unlabeled one gets the 10x10 spot', () => {
-    const ast = parse(`
-      class arkiv
-      class arkivdel
-      arkiv "1" o-- "1..*" arkivdel
-      arkiv "0..*" o- "1.*" arkiv : underarkiv
-      constraint on links : enten/eller
-    `);
-    const measurer = {
-      measure: (s: string) => ({ width: s.length * 7, height: 14 }),
-      getDescent: () => 3,
-    };
-    const font = { family: 'sans', size: 14 };
-    const [plain, selfLoop] = ast.relationships;
-    const plainAttrs = edgeLabelAttrs(plain!, font, font, measurer);
-    expect(plainAttrs.label).toBe('');
-    expect(plainAttrs.labelWidth).toBe(10);
-    expect(plainAttrs.labelHeight).toBe(10);
-    const loopAttrs = edgeLabelAttrs(selfLoop!, font, font, measurer);
-    expect(loopAttrs.label).toBe('underarkiv');
+    const links = ['class arkiv', 'class arkivdel', 'arkiv "1" o-- "1..*" arkivdel', 'arkiv "0..*" o- "1.*" arkiv : u'];
+    const reserved = (...lines: string[]): (readonly (number | undefined)[])[] =>
+      classGraphOf(parseClassLines(...lines)).edges.map((e) => [e.attributes?.labelWidth, e.attributes?.labelHeight]);
+    const [, labelled] = reserved(...links);
+    expect(labelled![0]).toBeGreaterThan(0);
+    expect(reserved(...links, 'constraint on links : enten/eller')).toEqual([[10, 10], labelled]);
   });
 
   it('fewer than two links refuses, as the jar does (CommandConstraintOnLinks.java:94-96)', () => {

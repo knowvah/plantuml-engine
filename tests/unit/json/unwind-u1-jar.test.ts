@@ -86,7 +86,7 @@ describe('unwind-U1 — json family matches the jar', () => {
     // Title fixtures included: `renderJson` declares the margin-less block so
     // chrome composes around it (`UgDiagram.java:124-128`, `DiagramChromeFactory
     // .java:363-376`) and the exporter re-applies the margin
-    // (`TextBlockExporter.java:173,199-203`) -- T2a.
+    // (`TextBlockExporter.java:284,310-314`) -- T2a.
     expect(paths.filter((p) => !allowed.includes(p))).toEqual([]);
   });
 

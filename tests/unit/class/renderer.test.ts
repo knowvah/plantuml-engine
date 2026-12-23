@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { renderClass } from '../../../src/diagrams/class/renderer.js';
 import { assembleSvg } from '../../../src/index.js';
-import type { ClassGeometry, ClassifierGeo, EdgeGeo, NamespaceGeo } from '../../../src/diagrams/class/layout.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout.js';
+import type { ClassGeometry, ClassifierGeo, NamespaceGeo } from '../../../src/diagrams/class/layout.js';
+import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme, darkTheme, deepMergeTheme } from '../../../src/core/theme.js';
 // CDD T18: `classBackground` is a `Paint` since D8; these assertions are
 // about its FLAT default value (`HColors#noGradient`, `core/paint.ts`).
 import { noGradient } from '../../../src/core/paint.js';
-import { shortenColor } from '../../../src/core/svg-format.js';
 import { visibilityIconOriginY } from '../../../src/diagrams/class/class-visibility-icon.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
@@ -21,6 +20,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
  */
 function makeClassifierGeo(id: string, headerText: string, overrides?: Partial<ClassifierGeo>): ClassifierGeo {
   return {
+    uid: 'ent0001',
     id,
     kind: 'class',
     x: 10,
@@ -33,24 +33,9 @@ function makeClassifierGeo(id: string, headerText: string, overrides?: Partial<C
   };
 }
 
-function makeEdgeGeo(overrides?: Partial<EdgeGeo>): EdgeGeo {
-  return {
-    id: 'edge-0',
-    points: [
-      { x: 70, y: 70 },
-      { x: 70, y: 140 },
-    ],
-    targetDecor: 'none',
-    sourceDecor: 'none',
-    dashed: false,
-    from: 'A',
-    to: 'B',
-    ...overrides,
-  };
-}
-
 function makeNamespaceGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
   return {
+    uid: 'ent0001',
     id: 'com.example',
     x: 5,
     y: 5,
@@ -77,7 +62,6 @@ interface MinimalGeoOverrides {
   rawHeight?: number;
   classifiers?: ClassifierGeo[];
   notes?: NoteGeo[];
-  edges?: EdgeGeo[];
   namespaces?: NamespaceGeo[];
   measurer?: NonNullable<ClassGeometry['measurer']>;
 }
@@ -87,7 +71,6 @@ function makeMinimalGeo(overrides?: MinimalGeoOverrides): ClassGeometry {
   return {
     totalWidth: 300,
     totalHeight: 200,
-    edges: [],
     namespaces: [],
     ...rest,
     leaves: [...classifiers, ...notes],
@@ -185,24 +168,6 @@ describe('renderClass — hidden classifiers (G2 N7, hide <entity>)', () => {
     expect(svg).toContain('>Visible<');
     const rectCount = (svg.match(/<rect/g) ?? []).length;
     expect(rectCount).toBe(1);
-  });
-
-  it('suppresses an edge when either endpoint is hidden (abel/Link.java#isHidden, lafama-65-zoci799)', () => {
-    const geo = makeMinimalGeo({
-      classifiers: [makeClassifierGeo('Foo2', 'Foo2'), makeClassifierGeo('Foo3', 'Foo3', { x: 150, hidden: true })],
-      edges: [makeEdgeGeo({ from: 'Foo2', to: 'Foo3' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).not.toContain('class="link"');
-  });
-
-  it('still draws an edge between two visible classifiers', () => {
-    const geo = makeMinimalGeo({
-      classifiers: [makeClassifierGeo('A', 'A'), makeClassifierGeo('B', 'B', { x: 150 })],
-      edges: [makeEdgeGeo({ from: 'A', to: 'B' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('class="link"');
   });
 });
 
@@ -479,6 +444,7 @@ describe('renderClass — member rows', () => {
 // numbers exactly).
 function makeCapitalCityMapGeo(): ClassifierGeo {
   return {
+    uid: 'ent0001',
     id: 'CapitalCity',
     kind: 'map',
     x: 7,
@@ -533,6 +499,7 @@ describe('renderClass — map row dividers (G3/O3, TextBlockMap#drawU)', () => {
 
   it('skips the vertical divider for a linked (Point) row (empty value text, upstream never draws that cell)', () => {
     const pointGeo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'm',
       kind: 'map',
       x: 0,
@@ -559,6 +526,7 @@ describe('renderClass — json row dividers (G3/O3, same TextBlockCucaJSon conve
     // bepafe-03-teda035's json "A" entity: box x=209,width=143.025, header
     // divider at absolute y=25 (relative 18) -- jar-verified golden value.
     const jsonGeo: ClassifierGeo = {
+      uid: 'ent0001',
       id: 'A',
       kind: 'json',
       x: 209,
@@ -1006,615 +974,6 @@ describe('renderClass — visibility icon Y-centers on classAttributeFontSize, n
 });
 
 // ---------------------------------------------------------------------------
-// AC3:
-
-// ---------------------------------------------------------------------------
-// AC3: edge with targetDecor=triangle references arrow-extension marker
-// ---------------------------------------------------------------------------
-
-describe('renderClass — edges', () => {
-  // G2 N1 (mechanism 2 part C): jar's class-diagram corpus contains ZERO
-  // <marker>/markerEnd -- arrowheads are drawn as inline <polygon>/<path>
-  // shapes (`renderer-arrowhead.ts#buildEdgeArrowheads`), matching
-  // description's own architecture. These tests assert the inline shape +
-  // correct fill (hollow vs filled per `IS_FILL` in `link-decor.ts`), not
-  // a marker-def reference.
-  it('draws an inline hollow triangle for targetDecor=triangle (EXTENDS)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ targetDecor: 'triangle' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<polygon');
-    expect(svg).toContain('fill="none"');
-    expect(svg).not.toContain('marker-end');
-  });
-
-  it('draws an inline filled arrow for targetDecor=open (ARROW/dependency)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ targetDecor: 'open' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<polygon');
-    expect(svg).toContain(`fill="${noGradient(defaultTheme.colors.arrow)}"`);
-    expect(svg).not.toContain('marker-end');
-  });
-
-  it('draws an inline filled diamond for sourceDecor=filledDiamond (COMPOSITION)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ sourceDecor: 'filledDiamond' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<polygon');
-    expect(svg).toContain(`fill="${noGradient(defaultTheme.colors.arrow)}"`);
-    expect(svg).not.toContain('marker-start');
-  });
-
-  it('draws an inline hollow diamond for sourceDecor=diamond (AGGREGATION)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ sourceDecor: 'diamond' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<polygon');
-    expect(svg).toContain('fill="none"');
-    expect(svg).not.toContain('marker-start');
-  });
-
-  // G2 N28: PLUS/SQUARE/CROWFOOT/PARENTHESIS -- the D6-deferred glyph
-  // decorations, wired onto the ALREADY-BUILT `core/svek/extremity`
-  // factories (reused unchanged from description's edge renderer).
-  it('draws an inline square for sourceDecor=square (SQUARE)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ sourceDecor: 'square' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<rect');
-    expect(svg).toContain('fill="#FFF"');
-    expect(svg).not.toContain('marker-start');
-  });
-
-  it('draws an inline plus for targetDecor=plus (PLUS)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ targetDecor: 'plus' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<ellipse');
-    expect(svg).toContain('<line');
-    expect(svg).not.toContain('marker-end');
-  });
-
-  it('draws an inline parenthesis arc for targetDecor=parenthesis (PARENTHESIS)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ targetDecor: 'parenthesis' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<path');
-    expect(svg).not.toContain('marker-end');
-  });
-
-  it('draws an inline crowfoot for sourceDecor=crowfoot (CROWFOOT)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ sourceDecor: 'crowfoot' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<line');
-    expect(svg).not.toContain('marker-start');
-  });
-
-  it(
-    'draws the full crow-foot IE-notation family (circleLine/doubleLine/' +
-      'circleCrowfoot/lineCrowfoot) without erroring',
-    () => {
-      for (const decor of ['circleLine', 'doubleLine', 'circleCrowfoot', 'lineCrowfoot'] as const) {
-        const geo = makeMinimalGeo({
-          edges: [makeEdgeGeo({ sourceDecor: decor, targetDecor: decor })],
-        });
-        const svg = assembleSvg(renderClass(geo, defaultTheme));
-        expect(svg).toContain('<g class="link"');
-        expect(svg).not.toContain('marker-start');
-        expect(svg).not.toContain('marker-end');
-      }
-    },
-  );
-
-  // G2 N28: the connecting <path> must stop at the decor's outer edge
-  // (`renderer-arrowhead.ts#applyDecorTrim`, `SvekEdge#drawU`'s
-  // `dotPath.moveStartPoint`/`.moveEndPoint` counterpart) instead of running
-  // underneath the marker at the raw, untrimmed layout point -- jar-verified
-  // necessary against `zerofa-77-caro506` (mission ledger N28).
-  it('shortens the path start point away from a tail decor (SQUARE)', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          sourceDecor: 'square',
-          linkSvgId: 'A-backto-B',
-          points: [
-            { x: 70, y: 70 },
-            { x: 70, y: 90 },
-            { x: 70, y: 120 },
-            { x: 70, y: 140 },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    // The path is found by the core link's `idCommentForSvg()` the geo carries (cmc T10).
-    const pathMatch = /<path d="([^"]+)"[^>]*id="A-backto-B"/.exec(svg);
-    expect(pathMatch).not.toBeNull();
-    // The raw layout start point is (70,70); SQUARE's decorationLength (5)
-    // moves the path's own M-command start point away from it, straight
-    // down the vertical edge (M70,75 -- jar-verified delta against
-    // `zerofa-77-caro506`'s own SQUARE-decorated edge).
-    expect(pathMatch![1]).not.toContain('M70,70');
-    expect(pathMatch![1]).toContain('M70,75');
-  });
-
-  it('does not trim the path when neither end carries a decor', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo()],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('M70,70');
-  });
-
-  it(
-    'emits stroke-dasharray for dashed edges (G2 N8: jar uses "7,7", not ' +
-      '"5 5" -- corpus-surveyed, 383/388 sampled dashed class-diagram edges)',
-    () => {
-      const geo = makeMinimalGeo({
-        edges: [makeEdgeGeo({ dashed: true })],
-      });
-      const svg = assembleSvg(renderClass(geo, defaultTheme));
-      expect(svg).toContain('stroke-dasharray="7,7"');
-    },
-  );
-
-  it('does not emit stroke-dasharray for solid edges', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ dashed: false })],
-    });
-    // Only the edge path should lack stroke-dasharray; the SVG may still not
-    // contain the pattern if no other element emits it.
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    // The path element for this edge should not have a stroke-dasharray
-    const pathMatch = /<path[^/]*\/>/.exec(svg);
-    expect(pathMatch?.[0]).not.toContain('stroke-dasharray');
-  });
-
-  it("renders edge label text with jar's real arrow-block styling (G2 N62)", () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          label: { text: 'uses', x: 70, y: 105, width: 26.325 },
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    // G2 N62: `plantuml.skin`'s `arrow { FontSize 13 }` block, inherited
-    // `FontColor black` -- the SAME formula tailLabel/headLabel already
-    // use (`class-geo-builders.ts#attachEdgeLabel`'s doc comment), NOT
-    // the pre-N62 placeholder (`theme.colors.graph.edgeLabel`/
-    // `fontSize-2`/`text-anchor`/`dominant-baseline`).
-    expect(svg).toContain('<text x="70" y="105" font-size="13" fill="#000" textLength="26.325">uses</text>');
-  });
-
-  it(
-    'renders one <text> per line for a multi-line edge label (G2 item 43), ' +
-      'omitting the single-line geo.label path entirely',
-    () => {
-      const geo = makeMinimalGeo({
-        edges: [
-          makeEdgeGeo({
-            labelLines: [
-              { text: 'this is', x: 44, y: 100, width: 29.6563 },
-              { text: 'on several', x: 31, y: 113, width: 56.3875 },
-              { text: 'lines', x: 46, y: 126, width: 26.8125 },
-            ],
-          }),
-        ],
-      });
-      const svg = assembleSvg(renderClass(geo, defaultTheme));
-      expect(svg).toContain('<text x="44" y="100" font-size="13" fill="#000" textLength="29.656">this is</text>');
-      expect(svg).toContain('<text x="31" y="113" font-size="13" fill="#000" textLength="56.388">on several</text>');
-      expect(svg).toContain('<text x="46" y="126" font-size="13" fill="#000" textLength="26.813">lines</text>');
-    },
-  );
-
-  it(
-    'renders the magic-arrow glyph as a 3-point (+closing) filled ' + 'triangle before the label text (G2 item 44)',
-    () => {
-      const geo = makeMinimalGeo({
-        edges: [
-          makeEdgeGeo({
-            arrowGlyph: {
-              points: [
-                { x: 75.68, y: 20.5 },
-                { x: 66.6349, y: 17.5611 },
-                { x: 66.6349, y: 23.4389 },
-              ],
-            },
-            label: { text: 'ok', x: 79.68, y: 24.1111, width: 13.7313 },
-          }),
-        ],
-      });
-      const svg = assembleSvg(renderClass(geo, defaultTheme));
-      expect(svg).toContain(
-        '<polygon points="75.68,20.5,66.635,17.561,66.635,23.439,75.68,20.5" ' +
-          'fill="#000" stroke="#000" stroke-width="1" stroke-linejoin="miter" stroke-miterlimit="10"/>',
-      );
-      // Element order: glyph polygon BEFORE the label text, matching jar's
-      // real golden SVG (`lojepe-37-liri985`).
-      expect(svg.indexOf('<polygon points="75.68')).toBeLessThan(svg.indexOf('>ok<'));
-    },
-  );
-
-  // T3 (`plans/arrow-label-font-colour/decisions.md` D2/D3/D5/D6, oracle
-  // experiment "a"): the main label/glyph fill is `resolveArrowLabelFont
-  // (theme).color`; the tail/head cardinality fill is
-  // `resolveCardinalityFontColor(theme)`, which inherits the label colour
-  // absent its own override (D5). `shortenColor` (never hand-typed) is
-  // the SAME rule-2 shortening `core/svg.ts#formatAttrValue` applies to
-  // every `fill`/`stroke` -- `#FF0000`/`#0000FF` both have equal
-  // channel-byte pairs and so shorten too, exactly like `#000000` -> `#000`.
-  it('threads an `arrowFontColor` override into the label, glyph, and ' + 'cardinality fills alike (D2/D3/D5)', () => {
-    const theme = {
-      ...defaultTheme,
-      colors: {
-        ...defaultTheme.colors,
-        graph: { ...defaultTheme.colors.graph, arrowFontColor: '#FF0000' },
-      },
-    };
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          label: { text: 'uses', x: 70, y: 105, width: 26.325 },
-          arrowGlyph: {
-            points: [
-              { x: 75.68, y: 20.5 },
-              { x: 66.6349, y: 17.5611 },
-              { x: 66.6349, y: 23.4389 },
-            ],
-          },
-          tailLabel: { text: '1', x: 60, y: 65, width: 7 },
-          headLabel: { text: '*', x: 60, y: 145, width: 7 },
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, theme));
-    const expectedFill = shortenColor('#FF0000');
-    expect(svg).toContain(`fill="${expectedFill}" textLength="26.325">uses</text>`);
-    expect(svg).toContain(`fill="${expectedFill}" stroke="${expectedFill}"`);
-    expect(svg).toContain(`fill="${expectedFill}">1</text>`);
-    expect(svg).toContain(`fill="${expectedFill}">*</text>`);
-  });
-
-  it(
-    '`cardinalityFontColor` overrides ONLY the tail/head fills, leaving ' +
-      'the main label at the arrow-font colour (D5/D6)',
-    () => {
-      const theme = {
-        ...defaultTheme,
-        colors: {
-          ...defaultTheme.colors,
-          graph: { ...defaultTheme.colors.graph, arrowFontColor: '#FF0000' },
-        },
-        cardinalityFontColor: '#0000FF',
-      };
-      const geo = makeMinimalGeo({
-        edges: [
-          makeEdgeGeo({
-            label: { text: 'uses', x: 70, y: 105, width: 26.325 },
-            tailLabel: { text: '1', x: 60, y: 65, width: 7 },
-            headLabel: { text: '*', x: 60, y: 145, width: 7 },
-          }),
-        ],
-      });
-      const svg = assembleSvg(renderClass(geo, theme));
-      const expectedLabelFill = shortenColor('#FF0000');
-      const expectedCardinalityFill = shortenColor('#0000FF');
-      expect(svg).toContain(`fill="${expectedLabelFill}" textLength="26.325">uses</text>`);
-      expect(svg).toContain(`fill="${expectedCardinalityFill}">1</text>`);
-      expect(svg).toContain(`fill="${expectedCardinalityFill}">*</text>`);
-    },
-  );
-
-  it('pins the default arrow-font colour to `#000000` (D3) -- NEVER ' + '`theme.colors.text`', () => {
-    // `theme.colors.text` is root FontColor black too (`plantuml.skin:9`), so
-    // a distinct value keeps this discriminating: the arrow never reads it.
-    const theme = { ...defaultTheme, colors: { ...defaultTheme.colors, text: '#123456' } };
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          label: { text: 'uses', x: 70, y: 105, width: 26.325 },
-          arrowGlyph: {
-            points: [
-              { x: 75.68, y: 20.5 },
-              { x: 66.6349, y: 17.5611 },
-              { x: 66.6349, y: 23.4389 },
-            ],
-          },
-          tailLabel: { text: '1', x: 60, y: 65, width: 7 },
-          headLabel: { text: '*', x: 60, y: 145, width: 7 },
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, theme));
-    const expectedFill = shortenColor('#000000');
-    expect(svg).toContain(`fill="${expectedFill}" textLength="26.325">uses</text>`);
-    expect(svg).toContain(`fill="${expectedFill}" stroke="${expectedFill}"`);
-    expect(svg).toContain(`fill="${expectedFill}">1</text>`);
-    expect(svg).toContain(`fill="${expectedFill}">*</text>`);
-  });
-
-  it('draws one glyph <polygon> per guide line, each BEFORE its own <text> (SI25 D1)', () => {
-    // Geo shape as T2's `guideLinesAnchor` produces it for gobuco-16-ruke239
-    // (`A -> B : ab >\\ncd <\\n< ef\\n> gh`); the points here are jar's own
-    // four `<polygon>`s from that fixture's oracle SVG.
-    const tri = (tip: [number, number], a: [number, number], b: [number, number]) => ({
-      points: [
-        { x: tip[0], y: tip[1] },
-        { x: a[0], y: a[1] },
-        { x: b[0], y: b[1] },
-      ],
-    });
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          labelLines: [
-            {
-              text: 'ab',
-              x: 79.68,
-              y: 17.5,
-              width: 14.4625,
-              glyph: tri([76.68, 13.889], [67.635, 10.95], [67.635, 16.828]),
-            },
-            {
-              text: 'cd',
-              x: 80.046,
-              y: 30.5,
-              width: 13.7313,
-              glyph: tri([67.046, 26.889], [76.091, 29.828], [76.091, 23.95]),
-            },
-            {
-              text: 'ef',
-              x: 81.508,
-              y: 43.5,
-              width: 10.8063,
-              glyph: tri([68.508, 39.889], [77.553, 42.828], [77.553, 36.95]),
-            },
-            {
-              text: 'gh',
-              x: 79.68,
-              y: 56.5,
-              width: 14.4625,
-              glyph: tri([76.68, 52.889], [67.635, 49.95], [67.635, 55.828]),
-            },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    const glyphAttrs = 'fill="#000" stroke="#000" stroke-width="1" stroke-linejoin="miter" stroke-miterlimit="10"/>';
-    const polygons = [
-      '<polygon points="76.68,13.889,67.635,10.95,67.635,16.828,76.68,13.889" ' + glyphAttrs,
-      '<polygon points="67.046,26.889,76.091,29.828,76.091,23.95,67.046,26.889" ' + glyphAttrs,
-      '<polygon points="68.508,39.889,77.553,42.828,77.553,36.95,68.508,39.889" ' + glyphAttrs,
-      '<polygon points="76.68,52.889,67.635,49.95,67.635,55.828,76.68,52.889" ' + glyphAttrs,
-    ];
-    for (const p of polygons) expect(svg).toContain(p);
-    // Same attribute set as the whole-label glyph (one emitter), and jar's
-    // interleaved order: polygon, text, polygon, text... per line
-    // (`TextBlockHorizontal#drawU`, `mergeLR(arrow, label)` arrow first).
-    const idx = (needle: string): number => svg.indexOf(needle);
-    expect(idx(polygons[0]!)).toBeLessThan(idx('>ab<'));
-    expect(idx('>ab<')).toBeLessThan(idx(polygons[1]!));
-    expect(idx(polygons[1]!)).toBeLessThan(idx('>cd<'));
-    expect(idx('>cd<')).toBeLessThan(idx(polygons[2]!));
-    expect(idx(polygons[2]!)).toBeLessThan(idx('>ef<'));
-    expect(idx('>ef<')).toBeLessThan(idx(polygons[3]!));
-    expect(idx(polygons[3]!)).toBeLessThan(idx('>gh<'));
-    expect((svg.match(/<polygon points="7[67]\.|<polygon points="6[78]\./g) ?? []).length).toBe(4);
-  });
-
-  it('a bare-token guide line draws its glyph and NO empty <text> (mergeLR b2==EMPTY arm)', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          labelLines: [
-            {
-              text: '',
-              x: 79.68,
-              y: 17.5,
-              width: 0,
-              glyph: {
-                points: [
-                  { x: 76.68, y: 13.889 },
-                  { x: 67.635, y: 10.95 },
-                  { x: 67.635, y: 16.828 },
-                ],
-              },
-            },
-            { text: 'cd', x: 80.046, y: 30.5, width: 13.7313 },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<polygon points="76.68,13.889,');
-    expect(svg).not.toContain('textLength="0"');
-    expect(svg).toContain('>cd</text>');
-  });
-
-  it('a multi-line label with NO glyph renders exactly as before (no <polygon> at all)', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          labelLines: [
-            { text: 'this is', x: 44, y: 100, width: 29.6563 },
-            { text: 'lines', x: 46, y: 126, width: 26.8125 },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).not.toContain('stroke-linejoin="miter"');
-    expect(svg).toContain('<text x="44" y="100" font-size="13" fill="#000" textLength="29.656">this is</text>');
-  });
-
-  it('does not emit a <path> when points array is empty', () => {
-    // An edge with no points produces no <path>
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ points: [] })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).not.toContain('<path');
-  });
-
-  // G2 N5: `EdgeGeo.points` is a well-formed `1 + 3*n` cubic-bezier spline
-  // for every real dot-layout edge (N2 ledger) -- jar draws it as a genuine
-  // SVG bezier chain (`M x,y C x1,y1 x2,y2 x,y [C ...]`), not a polyline
-  // through the control points.
-  it('draws a single cubic bezier segment (4 points = 1+3*1) as M...C..., not a polyline', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          points: [
-            { x: 70, y: 70 },
-            { x: 70, y: 90 },
-            { x: 70, y: 110 },
-            { x: 70, y: 140 },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<path d="M70,70 C70,90 70,110 70,140"');
-    expect(svg).not.toContain('L70');
-  });
-
-  it('draws multiple chained C commands for a multi-segment spline (7 points = 1+3*2)', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          points: [
-            { x: 0, y: 0 },
-            { x: 10, y: 10 },
-            { x: 20, y: 20 },
-            { x: 30, y: 30 },
-            { x: 40, y: 40 },
-            { x: 50, y: 50 },
-            { x: 60, y: 60 },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<path d="M0,0 C10,10 20,20 30,30 C40,40 50,50 60,60"');
-  });
-
-  it('falls back to a straight L segment for a non-bezier (2-point) point list', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          points: [
-            { x: 70, y: 70 },
-            { x: 70, y: 140 },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<path d="M70,70 L70,140"');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// cdd-T7: url wrap, hidden skip, quantifier lines (renderer.ts wiring)
-// ---------------------------------------------------------------------------
-
-describe('renderClass — edges — cdd-T7 (A2a/M3, M12, M10)', () => {
-  it('wraps the WHOLE link group body in one <a> when the relationship carries a url (A2a/M3)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ targetDecor: 'open', url: { url: 'http://x', tooltip: '', label: '' } })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    const groupBody = svg.split('<g class="link"')[1]!;
-    const inner = groupBody.slice(groupBody.indexOf('>') + 1, groupBody.indexOf('</g>'));
-    expect(inner.startsWith('<a')).toBe(true);
-    expect(inner.endsWith('</a>')).toBe(true);
-    expect(svg).toContain('href="http://x"');
-  });
-
-  it('draws no <g class="link"> at all for a hidden relationship (A2a/M12)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ hidden: true })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).not.toContain('<g class="link"');
-  });
-
-  it('still draws a non-hidden edge alongside a hidden one', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({ id: 'edge-0', hidden: true }),
-        makeEdgeGeo({ id: 'edge-1', from: 'A', to: 'B', targetDecor: 'open' }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect((svg.match(/<g class="link"/g) ?? []).length).toBe(1);
-  });
-
-  it('draws one <text> per quantifierLines entry instead of the single tailLabel/headLabel anchor', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          tailLabel: { text: 'customer\\n1', x: 999, y: 999, width: 999 },
-          quantifierLines: [
-            [
-              { text: 'customer', x: 10, y: 20, width: 41.063 },
-              { text: '1', x: 27.75, y: 30, width: 5.563 },
-            ],
-            [],
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('>customer<');
-    expect(svg).toContain('x="10"');
-    expect(svg).toContain('x="27.75"');
-    expect(svg).not.toContain('customer\\n1');
-  });
-
-  it('falls back to tailLabel/headLabel when quantifierLines is absent (hand-built geo)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ tailLabel: { text: '1..*', x: 10, y: 20, width: 30 } })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('>1..*<');
-  });
-
-  it('draws the arc+ellipse mid-decor for a middleDecor edge (A5/M4, cenubi-27-xova754)', () => {
-    const geo = makeMinimalGeo({
-      edges: [
-        makeEdgeGeo({
-          middleDecor: 'circleCircled1',
-          points: [
-            { x: 36.60625, y: 55.262155107495204 },
-            { x: 36.60625, y: 72.93564206156157 },
-            { x: 36.60625, y: 97.13201753483915 },
-            { x: 36.60625, y: 114.7921337783734 },
-          ],
-        }),
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('A10,10');
-    expect(svg).toContain('<ellipse');
-    expect(svg).toContain('rx="6"');
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Namespace boxes
 // ---------------------------------------------------------------------------
 
@@ -1845,8 +1204,7 @@ describe('renderClass — non-default background (G2 N4)', () => {
 
 // ---------------------------------------------------------------------------
 // G2 N66 (near-zero harvest, `vinujo-78-kapo329`): `skinparam
-// diagramBorderColor` -- see `renderer-shell.ts#diagramBorderRect`'s
-// own doc comment for the full mechanism + chrome-scope guard.
+// diagramBorderColor` -- `core/diagram-border.ts`.
 // ---------------------------------------------------------------------------
 describe('renderClass — diagramBorderColor (G2 N66)', () => {
   it(
@@ -1876,33 +1234,27 @@ describe('renderClass — diagramBorderColor (G2 N66)', () => {
     expect(svg).not.toContain('fill="none" stroke=');
   });
 
-  it('does NOT draw the border when rawWidth/rawHeight are unset (chrome-scope guard, no signal to verify against)', () => {
+  it('does NOT draw the border when rawWidth/rawHeight are unset (no block to size it from)', () => {
     const theme = deepMergeTheme(defaultTheme, { colors: { graph: { diagramBorderColor: 'black' } } });
     const geo = makeMinimalGeo({ totalWidth: 115, totalHeight: 68 });
     const svg = assembleSvg(renderClass(geo, theme));
     expect(svg).not.toContain('fill="none" stroke=');
   });
 
-  it(
-    'does NOT draw the border when totalWidth/Height diverge from the raw-derived expectation ' +
-      "(simulated chrome inflation -- declared out of this item's verified scope)",
-    () => {
-      const theme = deepMergeTheme(defaultTheme, { colors: { graph: { diagramBorderColor: 'black' } } });
-      // rawWidth/rawHeight say the class body alone would margin/floor to
-      // 115x68, but totalWidth/Height claim a LARGER canvas (as chrome
-      // inflating the canvas would) -- the guard must decline to draw.
-      const geo = makeMinimalGeo({ totalWidth: 200, totalHeight: 150, rawWidth: 109.7875, rawHeight: 62 });
-      const svg = assembleSvg(renderClass(geo, theme));
-      expect(svg).not.toContain('fill="none" stroke=');
-    },
-  );
+  it('sizes the border from the raw block, whatever canvas the ink asked for (TextBlockExporter.java:310-314)', () => {
+    const theme = deepMergeTheme(defaultTheme, { colors: { graph: { diagramBorderColor: 'black' } } });
+    const geo = makeMinimalGeo({ totalWidth: 200, totalHeight: 150, rawWidth: 109.7875, rawHeight: 62 });
+    const svg = assembleSvg(renderClass(geo, theme));
+    expect(svg).toContain('<rect x="0" y="0" width="113.788" height="66" fill="none" stroke="#000" stroke-width="1"/>');
+  });
 });
 
 describe('renderClass — notes', () => {
-  it('draws a folded note box (fill #FEFFDD), text, and a dashed connector', () => {
+  it('draws a folded note box (fill #FEFFDD), and text', () => {
     const geo = makeMinimalGeo({
       notes: [
         {
+          uid: 'ent0001',
           id: '__note_0',
           kind: 'note',
           x: 20,
@@ -1911,10 +1263,6 @@ describe('renderClass — notes', () => {
           height: 40,
           lines: ['hello', 'world'],
           lineWidths: [30, 30],
-          connector: [
-            { x: 100, y: 50 },
-            { x: 140, y: 50 },
-          ],
         },
       ],
     });
@@ -1925,11 +1273,6 @@ describe('renderClass — notes', () => {
     expect(svg).toContain('#FEFFDD');
     expect(svg).toContain('hello');
     expect(svg).toContain('world');
-    // cdd-T9b: the connector is an ordinary dashed LINK style (stroke-width
-    // 1, '7,7'), never the note's own box style (0.5, '4 4') --
-    // `renderer-note-connector.ts#renderNoteConnectorPath`.
-    expect(svg).toMatch(/stroke-dasharray="7,7"/);
-    expect(svg).not.toMatch(/stroke-dasharray="4 4"/);
   });
 
   it('G2/N13: a dropped member-tip note (unresolved ::member) draws NOTHING at all', () => {
@@ -1946,6 +1289,7 @@ describe('renderClass — notes', () => {
       ],
       notes: [
         {
+          uid: 'ent0001',
           id: '__note_0',
           kind: 'tips',
           x: 20,
@@ -1954,7 +1298,6 @@ describe('renderClass — notes', () => {
           height: 40,
           lines: ['error'],
           lineWidths: [30],
-          connector: [],
           target: 'A',
           tipRequest: { member: 'typo', position: 'right', baselineOffset: 10, rowHeight: 13 },
         },
@@ -1969,6 +1312,7 @@ describe('renderClass — notes', () => {
     const geo = makeMinimalGeo({
       notes: [
         {
+          uid: 'ent0001',
           id: '__note_0',
           kind: 'note',
           x: 20,
@@ -1977,7 +1321,6 @@ describe('renderClass — notes', () => {
           height: 40,
           lines: ['a longer line', 'x'],
           lineWidths: [72.5, 6.125],
-          connector: [],
         },
       ],
     });
@@ -2003,6 +1346,7 @@ describe('renderClass — notes', () => {
       ],
       notes: [
         {
+          uid: 'ent0001',
           id: '__note_0',
           kind: 'tips',
           x: 20,
@@ -2011,7 +1355,6 @@ describe('renderClass — notes', () => {
           height: 40,
           lines: ['hi'],
           lineWidths: [10],
-          connector: [],
           target: 'A',
           tipRequest: { member: 'member', position: 'left', baselineOffset: 10, rowHeight: 13 },
         },
@@ -2029,116 +1372,10 @@ describe('renderClass — notes', () => {
   });
 });
 
-describe('renderClass — note connector as its own link group (cdd-T9/T9b, E6 mechanism a)', () => {
-  // A note ABOVE its host (`note top of dummy`), connector routed from the
-  // note's own bottom edge (225,29) down to the host's top edge (70,10) --
-  // `noteIsConnectorSource` (`renderer-note-connector.ts`) reads this as
-  // note-first (LEFT/TOP order), matching jar's real fogexa-30-zupo141.
-  const topNote: NoteGeo = {
-    id: 'GMN2',
-    kind: 'note',
-    x: 200,
-    y: 6,
-    width: 50,
-    height: 23,
-    lines: ['bar'],
-    lineWidths: [20],
-    connector: [
-      { x: 225, y: 29 },
-      { x: 70, y: 10 },
-    ],
-    target: 'dummy',
-  };
-
-  it(
-    'draws a plain note\'s dashed connector as a SEPARATE <g class="link">, ' +
-      "not folded into the note's own entity group, styled as an ORDINARY " +
-      'dashed edge (cdd-T9b: strokeWidth 1, "7,7" -- never the note box\'s ' +
-      '0.5/"4 4")',
-    () => {
-      const geo = makeMinimalGeo({
-        classifiers: [makeClassifierGeo('dummy', 'dummy')],
-        notes: [topNote],
-      });
-      const svg = assembleSvg(renderClass(geo, defaultTheme));
-
-      const entityStart = svg.indexOf('data-qualified-name="GMN2"');
-      expect(entityStart).toBeGreaterThan(-1);
-      const entityGroupEnd = svg.indexOf('</g>', entityStart);
-      // `renderer-note.ts:354-363` (pre-T9) pushed the connector INTO the
-      // note's own `parts` array -- mechanism (a) moves it out. The note's
-      // own entity group must carry no dashed path.
-      expect(svg.slice(entityStart, entityGroupEnd)).not.toContain('stroke-dasharray');
-
-      // The connector is a SIBLING `<g class="link">`, drawn in the edges
-      // phase (AFTER the note's own entity group closes).
-      expect(svg).toContain('<g class="link"');
-      expect(svg).toMatch(/stroke-dasharray="7,7"/);
-      expect(svg).not.toMatch(/stroke-dasharray="4 4"/);
-      const linkStart = svg.indexOf('<g class="link"');
-      expect(linkStart).toBeGreaterThan(entityGroupEnd);
-    },
-  );
-
-  it(
-    'the connector <path> carries the jar id shape (bare ent1-ent2, ' +
-      'Link.java:106-113) and the group the jar comment shape ' +
-      '(<!--link FROM to TO-->) in note-first (TOP) order',
-    () => {
-      const geo = makeMinimalGeo({
-        classifiers: [makeClassifierGeo('dummy', 'dummy')],
-        notes: [topNote],
-      });
-      const svg = assembleSvg(renderClass(geo, defaultTheme));
-      // `Link#commentForSvg`/`idCommentForSvg` shape (`renderer-group.ts
-      // #wrapLink`, `renderer-note-connector.ts#renderNoteConnectorLink`)
-      // -- TOP order is note-then-host (jar: `<!--link GMN3 to
-      // oft_openflow_types-->`, `pecabi-95-demu756`).
-      expect(svg).toContain('<!--link GMN2 to dummy-->');
-      expect(svg).toContain('id="GMN2-dummy"');
-    },
-  );
-
-  it("the connector group's data-entity-1/2 mirror the note-first order with each side's OWN entity uid", () => {
-    const geo = makeMinimalGeo({
-      classifiers: [makeClassifierGeo('dummy', 'dummy')],
-      notes: [topNote],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    const linkStart = svg.indexOf('<g class="link"');
-    const linkTagEnd = svg.indexOf('>', linkStart);
-    const linkTag = svg.slice(linkStart, linkTagEnd);
-    // Fallback numbering here (no creationIndex on the hand-built note): the
-    // note gets ent0002 (after dummy's ent0001), matching `resolveEntityUid`.
-    expect(linkTag).toContain('data-entity-1="ent0002"');
-    expect(linkTag).toContain('data-entity-2="ent0001"');
-  });
-
-  it('a note with NO connector (freestanding, no target) draws no extra link group', () => {
-    const geo = makeMinimalGeo({
-      notes: [
-        {
-          id: '__note_0',
-          kind: 'note',
-          x: 20,
-          y: 30,
-          width: 80,
-          height: 40,
-          lines: ['hi'],
-          lineWidths: [10],
-          connector: [],
-        },
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).not.toContain('<g class="link"');
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Mission leaf-draw-order T4: full parse->layout->render pipeline, exercising
-// `computeLeafDrawOrder` (T2) + `layout.ts#orderLeaves` (T4), not a
-// hand-built `ClassGeometry` (those bypass `layoutClass`/`orderLeaves`
+// core's `Bibliotekon#allNodes` order, not a
+// hand-built `ClassGeometry` (those bypass `layoutClass`
 // entirely and stay in concatenation order -- see `class-leaf-fold-render
 // .test.ts`'s own T3 doc comment).
 // ---------------------------------------------------------------------------
@@ -2173,39 +1410,6 @@ describe('renderClass — leaf draw order (mission leaf-draw-order T4)', () => {
       expect(order).toEqual(['P', 'P.A', 'P.N', 'X', 'Y', '__note_1']);
     },
   );
-});
-
-// ---------------------------------------------------------------------------
-// Edge markers + per-element color (T8 / D4, D6)
-// ---------------------------------------------------------------------------
-describe('renderClass — edge markers (T8/D6)', () => {
-  it('a plain association (no decor) renders with no markerEnd/markerStart (AC1)', () => {
-    const geo = makeMinimalGeo({
-      edges: [makeEdgeGeo({ targetDecor: 'none', sourceDecor: 'none' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).not.toContain('marker-end');
-    expect(svg).not.toContain('marker-start');
-    // G2 N1: no decor on either side draws no extremity shape either.
-    expect(svg).not.toContain('<polygon');
-  });
-
-  // G2 N1: SUPERSEDES the pre-N1 "keeps its marker" assertion -- class
-  // arrowheads are inline shapes now (mechanism 2 part C), never
-  // <marker>/markerEnd/markerStart references (jar's own architecture,
-  // `plans/g2-class-svg/ledger.md` N0 mechanism 2).
-  it('a decorated link draws an inline extremity shape, never a marker ref (AC2)', () => {
-    const tri = assembleSvg(
-      renderClass(makeMinimalGeo({ edges: [makeEdgeGeo({ targetDecor: 'triangle' })] }), defaultTheme),
-    );
-    expect(tri).not.toContain('marker-end');
-    expect(tri).toContain('<polygon');
-    const comp = assembleSvg(
-      renderClass(makeMinimalGeo({ edges: [makeEdgeGeo({ sourceDecor: 'filledDiamond' })] }), defaultTheme),
-    );
-    expect(comp).not.toContain('marker-start');
-    expect(comp).toContain('<polygon');
-  });
 });
 
 describe('renderClass — descriptive classifier per-element color (T8/D4)', () => {

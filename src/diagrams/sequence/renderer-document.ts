@@ -8,6 +8,7 @@ import { colorMapperOf, mapDocumentBackground } from '../../core/klimt/color/fra
 import type { SequenceGeometry } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
+import { diagramBorderOf } from '../../core/diagram-border.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { SEQUENCE_DOCUMENT_MARGIN, calculateMargin, type DocumentMargin } from '../../core/document-margin.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
@@ -131,8 +132,7 @@ export function exporterMarginFields(
  *    gradient and paints the canvas with it, and leaves the root style
  *    without `background:`;
  *  - `diagramBorderColor` -- `maybeDrawBorder` (`core/TextBlockExporter.java
- *    :214-231`), resolved to its SVG hex here as class does
- *    (`class/renderer-document.ts:147-154`).
+ *    :326-343`), read by `core/diagram-border.ts#diagramBorderOf`.
  * Each is omitted, not `undefined`, when unset (`exactOptionalPropertyTypes`).
  */
 export function documentChromeOf(
@@ -151,31 +151,5 @@ export function documentChromeOf(
     background: mapDocumentBackground(resolveColorToSvgHex(theme.colors.background), colorMapperOf(theme)),
     ...(backgroundGradient === undefined ? {} : { backgroundGradient }),
     ...diagramBorderOf(theme),
-  };
-}
-
-/** `HColors.BLACK`, `maybeDrawBorder`'s colour when only a thickness is set
- *  (`core/TextBlockExporter.java:228`). */
-const DIAGRAM_BORDER_DEFAULT_COLOR = '#000000';
-
-/**
- * `maybeDrawBorder` (`core/TextBlockExporter.java:214-231`): the border is
- * drawn when `diagramBorderColor` OR a `diagramBorderThickness` is set (a
- * thickness alone draws it in black); the corner is `CornerParam
- * .diagramBorder`, falling back to the plain `roundCorner`
- * (`SkinParam.java:891-904`, stored as `classCascadeRoundCorner`).
- */
-function diagramBorderOf(
-  theme: Theme,
-): Pick<RenderFragment, 'diagramBorderColor' | 'diagramBorderThickness' | 'diagramBorderRoundCorner'> {
-  const { diagramBorderColor, diagramBorderThickness, diagramBorderRoundCorner, classCascadeRoundCorner } =
-    theme.colors.graph;
-  if (diagramBorderColor === undefined && diagramBorderThickness === undefined) return {};
-  const corner = diagramBorderRoundCorner ?? classCascadeRoundCorner;
-  return {
-    diagramBorderColor:
-      diagramBorderColor === undefined ? DIAGRAM_BORDER_DEFAULT_COLOR : resolveColorToSvgHex(diagramBorderColor),
-    ...(diagramBorderThickness === undefined ? {} : { diagramBorderThickness }),
-    ...(corner === undefined ? {} : { diagramBorderRoundCorner: corner }),
   };
 }

@@ -100,8 +100,8 @@ export function renderStateTextLines(
   xForLine: (ln: StateTextLine) => number,
   startY: number,
   theme: Theme,
-  // mission G4 S15: `skinparam stateFontColor<<X>>` -- see
-  // `state-render-colors.ts#resolveStateFontColor`'s own doc comment.
+  // The zone's text colour, `skinparam stateFontColor<<X>>` included
+  // (`state-box-style.ts#StateZoneText`).
   // Defaults to jar's own hardcoded `#000000` label-text default (every
   // pre-S15 call site's unchanged behavior).
   opts: {
@@ -117,8 +117,6 @@ export function renderStateTextLines(
     readonly tableRuleStroke?: TableRuleStroke;
   } = {},
 ): string {
-  // mission G4 S16: `skinparam stateFontSize<<X>>` -- see
-  // `state-render-colors.ts#resolveStateFontSize`'s own doc comment.
   const fontSize = opts.fontSize ?? stateNameFontSizeOf(theme);
   const fontFamily = opts.fontFamily ?? stateFontFamily(theme);
   const style = {

@@ -18,18 +18,18 @@ import {
   resolveVisibleStereotypeLabels,
   resolveStyleStereotypeTags,
 } from '../../../src/diagrams/class/class-stereotype.js';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
 import { parseClass } from './parse-helper.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { withClassModel } from '../../helpers/class-model.js';
+import { asParsed, layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
-function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
+function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   return {
     classifiers: [],
     relationships: [],
@@ -448,7 +448,7 @@ describe('layoutClass — stereotype row', () => {
       const ast = makeAST({
         classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [], stereotype: 'Test' }],
       });
-      const result = layoutClass(withClassModel(ast, ['hide members']), defaultTheme, measurer);
+      const result = layoutClass(asParsed(ast, ['hide members']), defaultTheme, measurer);
       const geo = classifierLeaves(result.leaves)[0]!;
       const nameH = measurer.measure('C', { family: defaultTheme.fontFamily, size: defaultTheme.fontSize }).height;
       const expectedHeaderRowHeight = Math.max(32, CLASS_STEREOTYPE_FONT_SIZE + nameH + 10);
@@ -489,7 +489,7 @@ describe('layoutClass — item 45, multi-line classifier display-name header', (
           },
         ],
       });
-      const result = layoutClass(withClassModel(ast, ['hide members', 'hide circle']), defaultTheme, detMeasurer);
+      const result = layoutClass(asParsed(ast, ['hide members', 'hide circle']), defaultTheme, detMeasurer);
       const geo = classifierLeaves(result.leaves)[0]!;
       expect(geo.headerRowCount).toBe(2);
       expect(geo.rows).toHaveLength(2);
@@ -544,7 +544,7 @@ describe('layoutClass — item 45, multi-line classifier display-name header', (
           },
         ],
       });
-      const result = layoutClass(withClassModel(ast, ['hide members', 'hide circle']), defaultTheme, detMeasurer);
+      const result = layoutClass(asParsed(ast, ['hide members', 'hide circle']), defaultTheme, detMeasurer);
       const geo = classifierLeaves(result.leaves)[0]!;
       expect(geo.rows[0]!.indent).toBe(geo.rows[1]!.indent);
     },
@@ -817,7 +817,7 @@ describe('layoutClass — generic type-parameter tag box end-to-end (G2 N32)', (
 
 // ---------------------------------------------------------------------------
 // G2 N65 item 35: `<style> class { MaximumWidth N } }` header word-wrap --
-// `wrapPlainTextLine` (Fission, `class-layout-helpers.ts`) applied to each
+// `Fission` applied to each
 // already-`\\n`/`\\l`/`\\r`-split header line. Jar-verified BYTE-EXACT
 // box dims against `nucite-98-kuga991`'s own `C1` classifier (`class "Long
 // Long Long Long Long Long Long Long Long Long **class**" as C1`,

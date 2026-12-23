@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T23:26:14.961Z",
+  "generatedAt": "2026-12-23T01:34:14.896Z",
   "fixtures": [
     {
       "slug": "bajotu-30-soku184",
@@ -2607,11 +2607,7 @@
       "slug": "lecelo-92-loma110",
       "type": "class",
       "dotEqual": true,
-      "layoutEqual": false,
-      "layoutFirstDiff": {
-        "component": "edgePos",
-        "detail": "page 1: jar 2 vs ours 1; sorted[0] jar 125.11,164.25 136.59,164.25 148.08,164.25 159.56,164.25 vs ours 83.106,138.04 83.106,120.87 83.106,97.828 83.106,78.41"
-      },
+      "layoutEqual": true,
       "verdict": "conformant"
     },
     {

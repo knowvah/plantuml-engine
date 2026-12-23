@@ -35,16 +35,10 @@ describe('stateBucketColor', () => {
 });
 
 describe('zone tiers', () => {
-  it('fill: zone bucket above state bucket, below the stereotype tier', () => {
-    const theme = deepMergeTheme(
-      withElements({ 'state.name': { background: '#AAAAAA' }, state: { background: '#00FF00' } }),
-      {
-        colors: { graph: { stateBackgroundColorByStereo: { x: '#FF0000' } } },
-      },
-    );
+  it('fill: zone bucket above state bucket', () => {
+    const theme = withElements({ 'state.name': { background: '#AAAAAA' }, state: { background: '#00FF00' } });
     expect(resolveStateFillBucketed({}, theme, '#F1F1F1', 'state.name')).toBe('#AAAAAA');
     expect(resolveStateFillBucketed({}, theme, '#F1F1F1')).toBe('#00FF00');
-    expect(resolveStateFillBucketed({ stereotype: 'X' }, theme, '#F1F1F1', 'state.name')).toBe('#FF0000');
   });
   it('font: zone bucket above state bucket', () => {
     const theme = withElements({ 'state.description': { font: '#222222' }, state: { font: '#333333' } });

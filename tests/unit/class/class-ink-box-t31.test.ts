@@ -22,8 +22,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { computeClassRawInkDims } from '../../../src/diagrams/class/layout-ink-extent.js';
-import type { ClassifierGeo, EdgeGeo } from '../../../src/diagrams/class/layout.js';
 
 function svgDims(lines: readonly string[]): string {
   const svg = renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
@@ -120,32 +118,6 @@ describe('B-3 — drawn quantifier lines, not the raw quantifier (SvekEdge.java:
     expect(
       svgDims(['class Transaction ', 'class ActorRole', 'Transaction "1 initiating" --> "~* initiators" ActorRole']),
     ).toBe('138pxx178px');
-  });
-
-  it('bounds each QuantifierLineGeo, ignoring the unsplit headLabel anchor', () => {
-    const box: ClassifierGeo = {
-      id: 'C',
-      kind: 'class',
-      x: 100,
-      y: 100,
-      width: 40,
-      height: 40,
-      dividerYs: [],
-      rows: [],
-    };
-    const edge: EdgeGeo = {
-      id: 'e',
-      from: 'C',
-      to: 'C',
-      points: [{ x: 120, y: 140 }],
-      // A phantom raw-string anchor far to the left: must contribute nothing.
-      headLabel: { text: '~* x', x: 0, y: 0, width: 50 },
-      quantifierLines: [[], [{ text: '* x', x: 90, y: 160, width: 20 }]],
-    } as unknown as EdgeGeo; // hand-built literal: only the fields the ink walk reads
-    const dims = computeClassRawInkDims([box], [], [edge], []);
-    // minX = the drawn line's x 90 (the phantom anchor at 0 is ignored);
-    // maxX = the class box's 140; minY 99 (box y - 1); maxY 160 + 1.5.
-    expect(dims).toEqual({ width: 50 + 15, height: 62.5 + 15 });
   });
 });
 

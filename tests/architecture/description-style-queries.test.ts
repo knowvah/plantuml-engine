@@ -5,10 +5,8 @@
  * per-diagram cascade that used to feed the description renderer is gone. This keeps it from coming back:
  *
  * - `src/core/style-cascade-description.ts` does not exist and nothing imports it;
- * - `descriptionCascadeArrowColor` stays declared (D4), and only `theme-config-graph.ts` reads it: a caller's value
- *   becomes a config line before any style is read (#312);
  * - only the listed description modules call the theme's style helpers (`theme-element-resolve.ts`,
- *   `usymbol-resolve.ts`, `arrow-label-font.ts`), read an `elements[...]` bucket or `descriptionArrowTagCascade`: the
+ *   `usymbol-resolve.ts`, `arrow-label-font.ts`) or read an `elements[...]` bucket: the
  *   entity-less fallback (D2), skinparam-only settings, the notes D1 leaves to #304, and the residuals
  *   the decision journal names. The list may only shrink.
  */
@@ -18,19 +16,14 @@ import { describe, expect, it } from 'vitest';
 
 const DESCRIPTION_DIR = 'src/diagrams/description';
 const DELETED_CASCADE = 'src/core/style-cascade-description.ts';
-const RETIRED_FIELD = /\bdescriptionCascadeArrowColor\b/;
-/** The field's declaration, kept with its JSDoc so `dist/*.d.ts` does not move (D4). */
-const FIELD_DECLARATION_FILE = 'src/core/theme-graph-colors-c.ts';
-/** Its one reader: the config line a caller's value becomes, written before any style is read (#312). */
-const FIELD_READER_FILE = 'src/core/theme-config-graph.ts';
 
-/** One theme style read: a style helper call, an element bucket (bracket or dot access), or the arrow tag cascade. */
+/** One theme style read: a style helper call or an element bucket (bracket or dot access). */
 const THEME_READ = new RegExp(
   [
     String.raw`\b(?:resolveElementPaint|stereotypePaint|stereotypeFontColor|resolveElementFontSize|resolveElementShadowing`,
     String.raw`|resolveElementLineThickness|resolveElementMinimumWidth|resolveElementRoundCorner|resolveClusterTitleAlignment`,
     String.raw`|elementGradient|textFont|stereotypeTextFont|resolveArrowLabelFont|resolveCardinalityFont`,
-    String.raw`|descriptionArrowTagCascade)\b|\belements\??\.(?:\[|[A-Za-z_$])|\belements\[`,
+    String.raw`)\b|\belements\??\.(?:\[|[A-Za-z_$])|\belements\[`,
   ].join(''),
   'g',
 );
@@ -92,14 +85,6 @@ describe('description style queries (dsq)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('only the config line writer reads descriptionCascadeArrowColor (it stays declared)', () => {
-    const readers = filesUnder('src')
-      .filter((path) => path !== FIELD_DECLARATION_FILE)
-      .filter((path) => RETIRED_FIELD.test(stripNonCode(readFileSync(path, 'utf8'))));
-    expect(readers).toEqual([FIELD_READER_FILE]);
-    expect(readFileSync(FIELD_DECLARATION_FILE, 'utf8')).toMatch(RETIRED_FIELD);
-  });
-
   it('only the listed modules read the theme style tiers', () => {
     const offenders = descriptionFiles()
       .filter((name) => !(name in THEME_READERS))
@@ -123,25 +108,18 @@ describe('description style queries (dsq)', () => {
     expect(idle).toEqual([]);
   });
 
-  it('the detector sees a helper call, a bucket and the tag cascade, and skips comments and imports', () => {
+  it('the detector sees a helper call and a bucket, and skips comments and imports', () => {
     const reads = themeReadsOf(
       [
         "import { resolveElementPaint } from '../../core/theme.js';",
         "const a = resolveElementPaint(theme, 'component', 'border', []);",
         'const b = theme.colors.elements?.[node.symbol]?.font;',
-        'const c = theme.colors.graph.descriptionArrowTagCascade;',
         'const d = theme.colors.elements.component;',
         `const u = 'http://x'; const e = textFont(theme, 'port');`,
         '// textFont(theme, symbol)',
         '/** stereotypeFontColor elements?.[x] */',
       ].join('\n'),
     );
-    expect(reads).toEqual([
-      'resolveElementPaint',
-      'elements?.[',
-      'descriptionArrowTagCascade',
-      'elements.c',
-      'textFont',
-    ]);
+    expect(reads).toEqual(['resolveElementPaint', 'elements?.[', 'elements.c', 'textFont']);
   });
 });

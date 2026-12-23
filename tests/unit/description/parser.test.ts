@@ -1668,7 +1668,7 @@ describe('parseDescription — embedded qualifier labels (Labels.init)', () => {
 
   // I4c mechanism (link-label quote retention): a label that is itself ONE
   // whole quoted string (no embedded qualifiers) matches none of the three
-  // patterns of `link-labels.ts`, so it fell through unchanged (quotes
+  // patterns of `Labels.ts`, so it fell through unchanged (quotes
   // retained) -- component/xenusu-76-sabi405, xusuxe-62-guba767. `Labels.java:102`
   // ends on `eventuallyRemoveStartingAndEndingDoubleQuote(labelLink, "\"")`.
   it('a whole-quoted label with no embedded qualifiers has its quotes stripped -- xenusu-76-sabi405', () => {

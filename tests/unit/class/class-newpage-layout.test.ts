@@ -24,7 +24,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  layoutClass,
   classifierLeaves,
   classPageAst,
   classPageCount,
@@ -33,7 +32,7 @@ import {
 import { renderClass, renderClassPage } from '../../../src/diagrams/class/renderer.js';
 import { classPlugin } from '../../../src/diagrams/class/index.js';
 import { assembleSvg, renderSync } from '../../../src/index.js';
-import type { ClassDiagramAST, Classifier, Relationship } from '../../../src/diagrams/class/ast.js';
+import type { Classifier, Relationship } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
@@ -42,10 +41,11 @@ import { renderFixture } from '../../helpers/render.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { asParsed, layoutAst as layoutClass, solvedLinks, type WrittenAST } from '../../helpers/class-solved.js';
 
 const measurer = new FormulaMeasurer();
 
-function makeAST(overrides?: Partial<ClassDiagramAST>): ClassDiagramAST {
+function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   return {
     classifiers: [],
     relationships: [],
@@ -60,7 +60,7 @@ function makeClassifier(id: string, overrides?: Partial<Classifier>): Classifier
 }
 
 /** Run layoutClass while counting how many DOT graphs the layout engine sees. */
-function layoutAndCount(ast: ClassDiagramAST): { geo: ReturnType<typeof layoutClass>; captured: number } {
+function layoutAndCount(ast: WrittenAST): { geo: ReturnType<typeof layoutClass>; captured: number } {
   let captured = 0;
   const graphs: DotInputGraph[] = [];
   setLayoutInputObserver(({ graph: g }) => {
@@ -82,86 +82,8 @@ function layoutAndCount(ast: ClassDiagramAST): { geo: ReturnType<typeof layoutCl
 describe('layoutClass / renderClass -- single page unaffected by T7', () => {
   it('renders byte-identical SVG for a non-newpage source (G2 N1 shell/inline-arrowhead cutover)', () => {
     const svg = renderFixture('@startuml\nclass Foo\nclass Bar\nFoo --> Bar\n@enduml\n');
-    // G2 N1 (mechanism 2, "SVG root shell"): re-captured after the
-    // shell-assembly + single-wrapping-`<g>` + inline-polygon-arrowhead
-    // cutover (`renderer-shell.ts#assembleClassShell`,
-    // `renderer-arrowhead.ts#buildEdgeArrowheads`) -- see
-    // `plans/g2-class-svg/ledger.md` N1. Any diff here now is a
-    // regression on THAT cutover, not the pre-existing single-page path
-    // this test originally guarded (T7).
-    // G2 N2 (mechanism 3): re-captured after the per-element `<g
-    // class="entity"/"link">` uid-wrapping cutover (`renderer-uid.ts`/
-    // `renderer-group.ts`) -- see `plans/g2-class-svg/ledger.md` N2.
-    // G2 N3: re-captured after the EntityImageClass box-chrome fidelity
-    // pass (rx/ry rounding, badge ellipse+vector-glyph, badge-before-name
-    // draw order, always-two-compartment dividers, no 100px width floor)
-    // -- see `plans/g2-class-svg/ledger.md` N3.
-    // G2 N4: re-captured after badgeFill's per-kind spot-color fix
-    // (class badge fill #4472B8 -> #ADD1B2, jar-verified) -- see
-    // `plans/g2-class-svg/ledger.md` N4.
-    // G2 N4 (2nd pass): re-captured after the member/header text-rendering
-    // fidelity pass (plain baseline y, left-anchored x, textLength/
-    // lengthAdjust, #000000 fill) -- see `plans/g2-class-svg/ledger.md` N4.
-    // G2 N4 (3rd pass): re-captured after strokeWidth->stroke-width (ellipse
-    // attribute-name bug) + text-anchor omission (was 'start', jar omits
-    // entirely) + textLength Java-%.4f rounding -- see
-    // `plans/g2-class-svg/ledger.md` N4.
-    // G2 N4 (4th pass): re-captured after the <tspan> removal (jar never
-    // wraps single-run text) + divider-line stroke-width 0.5 -- see
-    // `plans/g2-class-svg/ledger.md` N4.
-    // G2 N5: re-captured after the document-dimension ink-extent formula
-    // (`layout-ink-extent.ts#computeClassDocumentDims`, replacing the raw
-    // dot-layout `result.width`/`result.height`, 68x168 -> 78x178) and the
-    // edge `<path>` cubic-bezier rewrite (`buildPathData`, straight `L`
-    // segments -> `C` commands through the SAME `1+3*n` spline points,
-    // matching jar's own `DotPath` emission byte-for-byte) -- see
-    // `plans/g2-class-svg/ledger.md` N5.
-    // G2 N8: re-captured after edge `stroke-width` 1.5 -> 1 (corpus-surveyed,
-    // 504/510 sampled `<g class="link">` edges carry `stroke-width:1`;
-    // discovered while jar-verifying the `(A,B)` association-class-couple
-    // fixture's own edges, `bosiki-11-xaza958`) -- see
-    // `plans/g2-class-svg/ledger.md` N8.
-    // G2 N9: re-captured after edge `<path id="..." codeLine="...">` --
-    // `Link#idCommentForSvg()`'s decor/direction matrix + parse-time
-    // `Relationship.sourceLine` -- see `plans/g2-class-svg/ledger.md` N9.
-    // G2 N11: re-captured after the ink-shift mechanism
-    // (`layout-ink-extent.ts#computeClassInkShift`, `SvekResult
-    // #calculateDimension`'s own `moveDelta(6 - minMax.getMinX(), 6 -
-    // minMax.getMinY())` side effect) -- canvas dims UNCHANGED (78x178,
-    // already jar-correct since N5), every element position shifts by the
-    // uniform `(+7,+7)` this fixture's own raw ink extent requires (a bare
-    // rect sitting at the graph's raw origin has ink-min-corner `(-1,-1)`,
-    // so `dx=dy=6-(-1)=7`) -- see `plans/g2-class-svg/ledger.md` N11.
-    // G2 N28: re-captured after `renderer-arrowhead.ts#applyDecorTrim` --
-    // the connecting `<path>` now stops 5px short of the target ARROW
-    // polygon's own tip (`SvekEdge#drawU`'s `dotPath.moveEndPoint` render-
-    // side counterpart, previously unported/unverified for EVERY decor
-    // kind, not just this iteration's new SQUARE/PLUS/PARENTHESIS/CROWFOOT
-    // shapes -- see `plans/g2-class-svg/ledger.md` N28). Directly
-    // jar-verified against a live `oracle/dist/plantuml-oracle.jar -tsvg`
-    // run of this exact `Foo --> Bar` source: the real jar's own
-    // `<path>`/`<polygon>` pair carries the IDENTICAL 5px gap (path end
-    // y=109.79, polygon tip y=114.79). Only the path's LAST two `C`
-    // control points move (matching `applyDecorTrim`'s "shift the final
-    // bezier's own end point AND its adjacent control point" rule); the
-    // polygon itself is unmoved (extremities draw at the RAW, untrimmed
-    // anchor point, matching jar).
-    // G2 N29: re-captured after `class-dot-graph.ts#buildDotGraph` started
-    // forwarding `manualArrowheads: true` to the layout seam -- class
-    // ALREADY drew every arrowhead as an inline extremity polygon (N1), but
-    // never told `graph-layout.ts#addEdges` so, so @knowvah/dot-engine reserved its
-    // *default* ~10-11px arrow-length spline-clip gap on every edge (jar's
-    // own svek DOT sets `arrowtail=none,arrowhead=none` unconditionally on
-    // every edge line -- confirmed corpus-wide). N28's comment above
-    // (path end y=109.79, polygon tip y=114.79) was ALREADY the correct
-    // live-jar-verified value -- this assertion's baked-in string
-    // (98.33/103.33) was simply never updated to match it, a pre-existing
-    // comment/assertion mismatch this fix now closes. Re-verified against
-    // a fresh live jar run of this exact source: root cause + jar evidence
-    // in `plans/g2-class-svg/ledger.md` N29.
-    // cdd3-T-D3: the spline is now read at graphviz's 2-dp `-Tsvg`
-    // precision (DotStringFactory.java:388-396), so it IS the jar's
-    // 109.79/114.79 quoted above, not 109.792.
+    // The path ends 5px short of the arrow's tip, as the jar's does for this source (its `<path>` ends at 109.79, its
+    // polygon's tip is 114.79). The link is core's `SvekEdge#drawU` since csd T13.
     expect(svg).toBe(
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" data-diagram-type="CLASS" style="width:78px;height:178px;background:#FFFFFF;" width="78px" height="178px" viewBox="0 0 78 178" zoomAndPan="magnify" preserveAspectRatio="none" contentStyleType="text/css">' +
         '<?plantuml $version$?><defs/><g font-family="sans-serif" lengthAdjust="spacing">' +
@@ -181,8 +103,8 @@ describe('layoutClass / renderClass -- single page unaffected by T7', () => {
         '<line x1="8" y1="147" x2="62" y2="147" stroke="#181818" stroke-width="0.5"/>' +
         '<line x1="8" y1="155" x2="62" y2="155" stroke="#181818" stroke-width="0.5"/>' +
         '</g>' +
-        '<!--link Foo to Bar--><g class="link" data-entity-1="ent0001" data-entity-2="ent0002" id="lnk3" data-link-type="dependency">' +
-        '<path d="M35,55.26 C35,72.94 35,92.13 35,109.79" fill="none" stroke="#181818" stroke-width="1" id="Foo-to-Bar" codeLine="3"/>' +
+        '<!--link Foo to Bar--><g class="link" data-entity-1="ent0001" data-entity-2="ent0002" id="lnk3" data-source-line="3" data-link-type="dependency">' +
+        '<path d="M35,55.26 C35,72.94 35,92.13 35,109.79" style="stroke:#181818;stroke-width:1;" fill="none" id="Foo-to-Bar" codeLine="3"/>' +
         '<polygon points="35,114.79,39,105.79,35,109.79,31,105.79,35,114.79" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>' +
         '</g>' +
         '</g></svg>',
@@ -220,16 +142,16 @@ describe('layoutClass -- multi-page (T7)', () => {
     const { geo, captured } = layoutAndCount(page1);
     expect(captured).toBe(2);
     expect(classifierLeaves(geo.leaves).map((c) => c.id)).toEqual(['A', 'B', 'C', 'D']);
-    expect(geo.edges).toHaveLength(2);
+    expect(solvedLinks(geo)).toHaveLength(2);
   });
 
   it('stacks page 2 below page 1 with NEWPAGE_GAP (20px) between them', () => {
-    const makePage1 = (): ClassDiagramAST =>
+    const makePage1 = (): WrittenAST =>
       makeAST({
         classifiers: [makeClassifier('A'), makeClassifier('B')],
         relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
       });
-    const makePage2 = (): ClassDiagramAST =>
+    const makePage2 = (): WrittenAST =>
       makeAST({
         classifiers: [makeClassifier('C'), makeClassifier('D')],
         relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
@@ -413,8 +335,8 @@ describe('G2 N28: renderFixtureClass compares against page 1 only', () => {
 // ---------------------------------------------------------------------------
 
 describe('classPlugin -- PaginatedPlugin trio (cdd-T34)', () => {
-  const page1 = () => makeAST({ classifiers: [makeClassifier('A'), makeClassifier('B')] }) satisfies ClassDiagramAST;
-  const page2 = () => makeAST({ classifiers: [makeClassifier('C')] }) satisfies ClassDiagramAST;
+  const page1 = () => makeAST({ classifiers: [makeClassifier('A'), makeClassifier('B')] }) satisfies WrittenAST;
+  const page2 = () => makeAST({ classifiers: [makeClassifier('C')] }) satisfies WrittenAST;
 
   it('getNbPages reports 1 for a single-page geometry (no pageBoundaries)', () => {
     const geo = layoutClass(page1(), defaultTheme, measurer);
@@ -452,8 +374,8 @@ describe('classPlugin -- PaginatedPlugin trio (cdd-T34)', () => {
   });
 
   it('classPageAst(ast, 0) returns the top-level ast itself; classPageAst(ast, 1) returns page 2', () => {
-    const ast = page1();
-    const p2 = page2();
+    const ast = asParsed(page1());
+    const p2 = asParsed(page2());
     ast.pages = [ast, p2];
     expect(classPageAst(ast, 0)).toBe(ast);
     expect(classPageAst(ast, 1)).toBe(p2);

@@ -1,7 +1,9 @@
+import { NoteLinkStrategy } from '../../../src/core/abel/NoteLinkStrategy.js';
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Relationship } from '../../../src/diagrams/class/ast.js';
+import { linkOf, linkView, tickOfRecord } from '../../helpers/class-link-view.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -55,8 +57,8 @@ describe('association-class couple: subsumed-edge length transfer', () => {
       const bEdge = findRel(ast, circleId!, station.id);
       expect(aEdge.length).toBe(1); // transferred from the single-dash subsumed edge
       expect(bEdge.length).toBe(1);
-      expect(aEdge.fromMultiplicity).toBe('0..*');
-      expect(bEdge.toMultiplicity).toBe('0..*');
+      expect(linkView(aEdge).fromMultiplicity).toBe('0..*');
+      expect(linkView(bEdge).toMultiplicity).toBe('0..*');
 
       // Trailing form `StationCrossing . (Station, Station)` -> C -> circle.
       const cEdge = findRel(ast, crossing.id, circleId!);
@@ -222,9 +224,9 @@ describe('association-class couple: subsumed-edge length transfer', () => {
         ast.relationships.some((r) => r.from === cid && r.to === correlations.id),
       )!;
       const researchToThatCircle = findRel(ast, research.id, circleToCorrelations);
-      expect(researchToThatCircle.label).toBe('Baird');
+      expect(linkView(researchToThatCircle).label).toBe('Baird');
       // The circle->correlations edge itself carries no label (LinkArg.noDisplay).
-      expect(findRel(ast, circleToCorrelations, correlations.id).label).toBeUndefined();
+      expect(linkView(findRel(ast, circleToCorrelations, correlations.id)).label).toBeUndefined();
 
       // (research, experiments)'s composition IS the existing link and gets
       // subsumed (no separate direct research<->experiments edge remains).
@@ -268,10 +270,10 @@ describe('association-class couple: E3-17 entity-circle orientation follows the 
     // jar: entity1real (B) -> circle carries the label + decor; circle -> A
     // (entity2real) is bare.
     const bEdge = findRel(ast, b.id, circleId!);
-    expect(bEdge.label).toBe('lbl');
-    expect(bEdge.sourceDecor).toBe('open');
+    expect(linkView(bEdge).label).toBe('lbl');
+    expect(linkView(bEdge).sourceDecor).toBe('ARROW');
     const aEdge = findRel(ast, circleId!, a.id);
-    expect(aEdge.label).toBeUndefined();
+    expect(linkView(aEdge).label).toBeUndefined();
     // No A->circle or circle->B edge exists -- the couple did NOT use the
     // syntax order.
     expect(ast.relationships.some((r) => r.from === a.id && r.to === circleId)).toBe(false);
@@ -286,8 +288,7 @@ describe('association-class couple: E3-17 entity-circle orientation follows the 
  * two couples, not a fixed 'association'. A bare `.` resolves through the
  * same `resolveArrow` every relationship arrow uses to `usage`
  * (`class-arrow-grammar.ts#resolveType`'s `!dashed` false / no-arrow-head
- * branch), which is `EDGE_DECORATION_MAP.usage = {sourceDecor:'none',
- * targetDecor:'none', dashed:true}` -- upstream's `LinkDecor.NONE`/`NONE`
+ * branch), no decor and a dashed body -- upstream's `LinkDecor.NONE`/`NONE`
  * plus the `.` token's dashed body.
  */
 describe('S-2 (cdd2-T7) — double-couple join type follows the parsed arrow token', () => {
@@ -325,13 +326,13 @@ describe('association-class couple: note-on-link split', () => {
       const aEdge = findRel(ast, a.id, circleId!);
       const bEdge = findRel(ast, circleId!, b.id);
       // `NoteLinkStrategy.NORMAL` (SvekEdge.java:280-281): a REAL note, not a
-      // plain label, so it sizes via `computeMergedLabelBox`'s roseNoteDim,
+      // plain label, so it sizes via core `EntityImageNoteLink`,
       // unhalved (`tunelu-64-xica833`'s oracle: 253x33 on the A-edge alone).
-      expect(aEdge.linkNote).toBe('hello world');
-      expect(aEdge.label).toBeUndefined();
-      expect(aEdge.linkNoteHalfWidth).toBeUndefined();
-      expect(bEdge.linkNote).toBeUndefined();
-      expect(bEdge.label).toBeUndefined();
+      expect(linkView(aEdge).note).toBe('hello world');
+      expect(linkView(aEdge).label).toBeUndefined();
+      expect(aEdge.link!.getNote()!.getStrategy()).toBe(NoteLinkStrategy.NORMAL);
+      expect(linkView(bEdge).note).toBeUndefined();
+      expect(linkView(bEdge).label).toBeUndefined();
     },
   );
 
@@ -356,12 +357,12 @@ describe('association-class couple: note-on-link split', () => {
       // (SvekEdge.java:282-284): BOTH circle edges carry the SAME note text
       // and BOTH halve their reservation (`vonago-16-zime449`'s oracle: 126x33
       // on each edge, from the same 253.788-wide note+label merge).
-      expect(aEdge.linkNote).toBe('hello world');
-      expect(aEdge.linkNoteHalfWidth).toBe(true);
-      expect(bEdge.linkNote).toBe('hello world');
-      expect(bEdge.linkNoteHalfWidth).toBe(true);
-      expect(aEdge.label).toBeUndefined();
-      expect(bEdge.label).toBeUndefined();
+      expect(linkView(aEdge).note).toBe('hello world');
+      expect(aEdge.link!.getNote()!.getStrategy()).toBe(NoteLinkStrategy.HALF_PRINTED_FULL);
+      expect(linkView(bEdge).note).toBe('hello world');
+      expect(bEdge.link!.getNote()!.getStrategy()).toBe(NoteLinkStrategy.HALF_NOT_PRINTED);
+      expect(linkView(aEdge).label).toBeUndefined();
+      expect(linkView(bEdge).label).toBeUndefined();
     },
   );
 
@@ -393,9 +394,9 @@ describe('association-class couple: render-layer decor/dashing (G2 N8)', () => {
       const [circleId] = circleIds(ast);
       // Trailing form "C .. (A,B)" -> C -> circle.
       const classEdge = findRel(ast, r1.id, circleId!);
-      expect(classEdge.sourceDecor).toBe('none');
-      expect(classEdge.targetDecor).toBe('none');
-      expect(classEdge.dashed).toBe(true); // ".." has no arrowhead but IS dashed
+      expect(linkView(classEdge).sourceDecor).toBe('NONE');
+      expect(linkView(classEdge).targetDecor).toBe('NONE');
+      expect(linkView(classEdge).dashed).toBe(true); // ".." has no arrowhead but IS dashed
     },
   );
 
@@ -415,12 +416,12 @@ describe('association-class couple: render-layer decor/dashing (G2 N8)', () => {
       const [circleId] = circleIds(ast);
       const aEdge = findRel(ast, a.id, circleId!);
       const bEdge = findRel(ast, circleId!, b.id);
-      expect(aEdge.sourceDecor).toBe('none');
-      expect(aEdge.targetDecor).toBe('none');
-      expect(aEdge.dashed).toBe(false);
-      expect(bEdge.sourceDecor).toBe('none');
-      expect(bEdge.targetDecor).toBe('none');
-      expect(bEdge.dashed).toBe(false);
+      expect(linkView(aEdge).sourceDecor).toBe('NONE');
+      expect(linkView(aEdge).targetDecor).toBe('NONE');
+      expect(linkView(aEdge).dashed).toBe(false);
+      expect(linkView(bEdge).sourceDecor).toBe('NONE');
+      expect(linkView(bEdge).targetDecor).toBe('NONE');
+      expect(linkView(bEdge).dashed).toBe(false);
     },
   );
 
@@ -445,11 +446,13 @@ describe('association-class couple: render-layer decor/dashing (G2 N8)', () => {
       // Leading form "(A,B) .. R2" -> circle -> R2 (mode 1, ALSO forced by
       // forceCircleToClass for a repeat coupling).
       const classEdge = findRel(ast, newCircle, r2.id);
-      expect(classEdge.sourceDecor).toBe('none');
-      expect(classEdge.targetDecor).toBe('none');
-      expect(classEdge.dashed).toBe(true);
+      expect(linkView(classEdge).sourceDecor).toBe('NONE');
+      expect(linkView(classEdge).targetDecor).toBe('NONE');
+      expect(linkView(classEdge).dashed).toBe(true);
 
-      const invisEdge = ast.relationships.find((r) => r.invis === true && r.from === circles[0] && r.to === newCircle);
+      const invisEdge = ast.relationships.find(
+        (r) => linkOf(r).isInvis() && r.from === circles[0] && r.to === newCircle,
+      );
       expect(invisEdge).toBeDefined();
     },
   );
@@ -472,10 +475,10 @@ describe('association-class couple: render-layer decor/dashing (G2 N8)', () => {
       const bEdge = findRel(ast, circleId!, bar.id);
       // "Foo --> Bar": the open arrowhead sits at Bar's OWN end (bSideDecor),
       // none at Foo's own end (aSideDecor), in the original subsumed link.
-      expect(aEdge.sourceDecor).toBe('none'); // Foo's own end: aSideDecor
-      expect(aEdge.targetDecor).toBe('none'); // circle end: ALWAYS none
-      expect(bEdge.sourceDecor).toBe('none'); // circle end: ALWAYS none
-      expect(bEdge.targetDecor).toBe('open'); // Bar's own end: bSideDecor
+      expect(linkView(aEdge).sourceDecor).toBe('NONE'); // Foo's own end: aSideDecor
+      expect(linkView(aEdge).targetDecor).toBe('NONE'); // circle end: ALWAYS none
+      expect(linkView(bEdge).sourceDecor).toBe('NONE'); // circle end: ALWAYS none
+      expect(linkView(bEdge).targetDecor).toBe('ARROW'); // Bar's own end: bSideDecor
     },
   );
 
@@ -497,10 +500,10 @@ describe('association-class couple: render-layer decor/dashing (G2 N8)', () => {
       const bEdge = findRel(ast, circleId!, bar.id);
       // "Foo <-- Bar" parses to {from: Bar, to: Foo, targetDecor: 'open'} --
       // the arrowhead sits at Foo's OWN end (aSideDecor), none at Bar's.
-      expect(aEdge.sourceDecor).toBe('open'); // Foo's own end: aSideDecor
-      expect(aEdge.targetDecor).toBe('none'); // circle end: ALWAYS none
-      expect(bEdge.sourceDecor).toBe('none'); // circle end: ALWAYS none
-      expect(bEdge.targetDecor).toBe('none'); // Bar's own end: bSideDecor
+      expect(linkView(aEdge).sourceDecor).toBe('ARROW'); // Foo's own end: aSideDecor
+      expect(linkView(aEdge).targetDecor).toBe('NONE'); // circle end: ALWAYS none
+      expect(linkView(bEdge).sourceDecor).toBe('NONE'); // circle end: ALWAYS none
+      expect(linkView(bEdge).targetDecor).toBe('NONE'); // Bar's own end: bSideDecor
     },
   );
 
@@ -517,9 +520,9 @@ describe('association-class couple: render-layer decor/dashing (G2 N8)', () => {
       const r1 = ast.classifiers.find((c) => c.display === 'R1')!;
       const [circleId] = circleIds(ast);
       const classEdge = findRel(ast, r1.id, circleId!);
-      expect(classEdge.targetDecor).toBe('open'); // '>' head lands on the circle end
-      expect(classEdge.sourceDecor).toBe('none');
-      expect(classEdge.dashed).toBe(false); // solid body, no '.' char
+      expect(linkView(classEdge).targetDecor).toBe('ARROW'); // '>' head lands on the circle end
+      expect(linkView(classEdge).sourceDecor).toBe('NONE');
+      expect(linkView(classEdge).dashed).toBe(false); // solid body, no '.' char
     },
   );
 });
@@ -582,17 +585,14 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       const c = ast.classifiers.find((c) => c.display === 'C')!;
       const circle = ast.classifiers.find((c) => c.kind === 'assoc-circle')!;
 
-      expect(a.creationIndex).toBe(1);
-      expect(b.creationIndex).toBe(2);
-      expect(c.creationIndex).toBe(3);
+      expect(tickOfRecord(a)).toBe(1);
+      expect(tickOfRecord(b)).toBe(2);
+      expect(tickOfRecord(c)).toBe(3);
 
       // Association ctor: name-slot burn (4) then the circle's own (never
       // rendered) uid burn (5).
       expect(circle.entity?.getName()).toBe('apoint4');
-      expect(circle.creationIndex).toBe(5);
-      expect(circle.phantomSlot).toBe(true);
-      expect(circle.noUidSlot).toBe(true);
-      expect(circle.subsumedLinkCreationIndex).toBeUndefined();
+      expect(tickOfRecord(circle)).toBe(5);
 
       const aEdge = findRel(ast, a.id, circle.id);
       const bEdge = findRel(ast, circle.id, b.id);
@@ -600,10 +600,9 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       // createNew's own synthetic default `existingLink` (no prior A-B
       // association to subsume) burns ONE more phantom slot (6) before
       // entity1ToPoint (7).
-      expect(aEdge.phantomSlot).toBe(true);
-      expect(aEdge.creationIndex).toBe(7);
-      expect(bEdge.creationIndex).toBe(8);
-      expect(classEdge.creationIndex).toBe(9);
+      expect(tickOfRecord(aEdge)).toBe(7);
+      expect(tickOfRecord(bEdge)).toBe(8);
+      expect(tickOfRecord(classEdge)).toBe(9);
     },
   );
 
@@ -622,16 +621,15 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       const enrollment = ast.classifiers.find((c) => c.display === 'Enrollment')!;
       const circle = ast.classifiers.find((c) => c.kind === 'assoc-circle')!;
 
-      expect(student.creationIndex).toBe(1);
-      expect(course.creationIndex).toBe(2);
+      expect(tickOfRecord(student)).toBe(1);
+      expect(tickOfRecord(course)).toBe(2);
       // The (removed) explicit `Student -- Course` association burned rank 3
       // before Enrollment (auto-created by the couple's OWN `ensure(c)`,
       // resolved BEFORE the circle) took rank 4.
-      expect(enrollment.creationIndex).toBe(4);
+      expect(tickOfRecord(enrollment)).toBe(4);
 
       expect(circle.entity?.getName()).toBe('apoint5');
-      expect(circle.creationIndex).toBe(6);
-      expect(circle.subsumedLinkCreationIndex).toBe(3);
+      expect(tickOfRecord(circle)).toBe(6);
 
       const aEdge = findRel(ast, student.id, circle.id);
       const bEdge = findRel(ast, circle.id, course.id);
@@ -639,10 +637,9 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       // No default-link phantom this time (an explicit association WAS
       // subsumed) -- entity1ToPoint burns the VERY NEXT rank after the
       // circle's own uid slot.
-      expect(aEdge.phantomSlot).toBeUndefined();
-      expect(aEdge.creationIndex).toBe(7);
-      expect(bEdge.creationIndex).toBe(8);
-      expect(classEdge.creationIndex).toBe(9);
+      expect(tickOfRecord(aEdge)).toBe(7);
+      expect(tickOfRecord(bEdge)).toBe(8);
+      expect(tickOfRecord(classEdge)).toBe(9);
     },
   );
 
@@ -668,37 +665,32 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       // to the SECOND circle created on an already-coupled pair) -- it gets
       // stamped like any other single coupling. R1=1,R2=2,A=3,B=4.
       expect(circles[0]!.entity?.getName()).toBe('apoint5');
-      expect(circles[0]!.creationIndex).toBe(6);
+      expect(tickOfRecord(circles[0])).toBe(6);
       // aEdge/bEdge: phantom(7), aEdge(8), bEdge(9); classEdge (R1->circle,
       // C->circle default for trailing form) burns 10.
       const aEdge1 = findRel(ast, ast.classifiers.find((c) => c.display === 'A')!.id, circles[0]!.id);
       const bEdge1 = findRel(ast, circles[0]!.id, ast.classifiers.find((c) => c.display === 'B')!.id);
       const classEdge1 = findRel(ast, ast.classifiers.find((c) => c.display === 'R1')!.id, circles[0]!.id);
-      expect(aEdge1.creationIndex).toBe(8);
-      expect(bEdge1.creationIndex).toBe(9);
-      expect(classEdge1.creationIndex).toBe(10);
-      expect(circles[0]!.invertedClassEdgeOldCreationIndex).toBeUndefined();
+      expect(tickOfRecord(aEdge1)).toBe(8);
+      expect(tickOfRecord(bEdge1)).toBe(9);
+      expect(tickOfRecord(classEdge1)).toBe(10);
 
       // The SECOND (repeat) circle now DOES get stamped -- G2 N20's landed
       // mechanism (`createInSecond`'s own ctor+phantom+aEdge+bEdge burns,
       // identical shape to a non-repeat coupling).
       expect(circles[1]!.entity?.getName()).toBe('apoint11');
-      expect(circles[1]!.creationIndex).toBe(12);
-      expect(circles[1]!.phantomSlot).toBe(true);
-      expect(circles[1]!.noUidSlot).toBe(true);
+      expect(tickOfRecord(circles[1])).toBe(12);
       const aEdge2 = findRel(ast, ast.classifiers.find((c) => c.display === 'A')!.id, circles[1]!.id);
       const bEdge2 = findRel(ast, circles[1]!.id, ast.classifiers.find((c) => c.display === 'B')!.id);
       // phantom(13), aEdge(14), bEdge(15) -- createInSecond's OWN default-link
       // phantom is ALWAYS burned (existingLink is always null by this point).
-      expect(aEdge2.phantomSlot).toBe(true);
-      expect(aEdge2.creationIndex).toBe(14);
-      expect(bEdge2.creationIndex).toBe(15);
+      expect(tickOfRecord(aEdge2)).toBe(14);
+      expect(tickOfRecord(bEdge2)).toBe(15);
       // No conditional getInv() burn here (R1's class edge already points
       // C->circle, not circle->C) -- classEdge burns the VERY NEXT rank (16),
       // then the invisible sibling link burns LAST (17).
       const classEdge2 = findRel(ast, circles[1]!.id, ast.classifiers.find((c) => c.display === 'R2')!.id);
-      expect(classEdge2.creationIndex).toBe(16);
-      expect(circles[1]!.repeatCoupleInvisLinkCreationIndex).toBe(17);
+      expect(tickOfRecord(classEdge2)).toBe(16);
     },
   );
 
@@ -722,31 +714,28 @@ describe('association-class couple: G2 N19 synthetic-id naming (single coupling)
       expect(circles).toHaveLength(2);
 
       // R1=1, R2=2, A=3, B=4 (auto-created), the A-B relationship=5.
-      expect(circles[0]!.creationIndex).toBe(7);
+      expect(tickOfRecord(circles[0])).toBe(7);
       expect(circles[0]!.entity?.getName()).toBe('apoint6');
-      expect(circles[0]!.subsumedLinkCreationIndex).toBe(5);
 
       // The first coupling was LEADING ("(A,B) .. R1") -> its OWN class edge
       // originally pointed circle->R1 -- the exact precondition for the
       // SECOND coupling's conditional inversion to fire.
       const classEdge1 = findRel(ast, r1.id, circles[0]!.id);
-      expect(classEdge1.creationIndex).toBe(16); // re-stamped, not the original 10
-      expect(circles[0]!.invertedClassEdgeOldCreationIndex).toBe(10);
+      expect(tickOfRecord(classEdge1)).toBe(16); // re-stamped, not the original 10
 
-      expect(circles[1]!.creationIndex).toBe(12);
+      expect(tickOfRecord(circles[1])).toBe(12);
       expect(circles[1]!.entity?.getName()).toBe('apoint11');
       const aEdge2 = findRel(ast, ast.classifiers.find((c) => c.display === 'A')!.id, circles[1]!.id);
       const bEdge2 = findRel(ast, circles[1]!.id, ast.classifiers.find((c) => c.display === 'B')!.id);
-      expect(aEdge2.creationIndex).toBe(14);
-      expect(bEdge2.creationIndex).toBe(15);
+      expect(tickOfRecord(aEdge2)).toBe(14);
+      expect(tickOfRecord(bEdge2)).toBe(15);
       const classEdge2 = findRel(ast, circles[1]!.id, r2.id);
-      expect(classEdge2.creationIndex).toBe(17);
-      expect(circles[1]!.repeatCoupleInvisLinkCreationIndex).toBe(18);
+      expect(tickOfRecord(classEdge2)).toBe(17);
 
       // Draw-order: the inverted classEdge1 is SPLICED to right after
       // aEdge2/bEdge2 (jar's real removeLink+addLink reordering) -- NOT its
       // original position right after aEdge1/bEdge1.
-      const order = ast.relationships.filter((r) => r.invis !== true).map((r) => `${r.from}->${r.to}`);
+      const order = ast.relationships.filter((r) => !linkOf(r).isInvis()).map((r) => `${r.from}->${r.to}`);
       expect(order.indexOf(`${r1.id}->${circles[0]!.id}`)).toBeGreaterThan(
         order.indexOf(`${circles[1]!.id}->${bEdge2.to}`),
       );
@@ -781,21 +770,9 @@ describe('double association-class couple: shared-counter burns (cdd-T3 SB3)', (
     const circle0 = ast.classifiers.find((c) => c.id === c0)!;
     const circle1 = ast.classifiers.find((c) => c.id === c1)!;
     // A0=1, B1=2, C2=3, A0*--B1=lnk4, A0*--C2=lnk5.
-    expect(circle0).toMatchObject({
-      apointNameCreationIndex: 6,
-      creationIndex: 8,
-      noUidSlot: true,
-    });
-    expect(circle1).toMatchObject({
-      apointNameCreationIndex: 7,
-      creationIndex: 9,
-      noUidSlot: true,
-    });
-    // `phantomSlot` (a rank at `creationIndex - 1`) cannot express a name
-    // tick two ranks below the entity -- it must stay unset on this path.
+    expect(tickOfRecord(circle0)).toBe(8);
+    expect(tickOfRecord(circle1)).toBe(9);
     expect([circle0.entity?.getName(), circle1.entity?.getName()]).toEqual(['apoint6', 'apoint7']);
-    expect(circle0.phantomSlot).toBeUndefined();
-    expect(circle1.phantomSlot).toBeUndefined();
   });
 
   it('stamps the four insertPointBetween links then the joining link', () => {
@@ -808,11 +785,11 @@ describe('double association-class couple: shared-counter burns (cdd-T3 SB3)', (
       (A0, B1) . (A0, C2)
     `);
     const [c0, c1] = circleIds(ast);
-    expect(findRel(ast, 'A0', c0!).creationIndex).toBe(10);
-    expect(findRel(ast, c0!, 'B1').creationIndex).toBe(11);
-    expect(findRel(ast, 'A0', c1!).creationIndex).toBe(12);
-    expect(findRel(ast, c1!, 'C2').creationIndex).toBe(13);
-    expect(findRel(ast, c0!, c1!).creationIndex).toBe(14);
+    expect(tickOfRecord(findRel(ast, 'A0', c0!))).toBe(10);
+    expect(tickOfRecord(findRel(ast, c0!, 'B1'))).toBe(11);
+    expect(tickOfRecord(findRel(ast, 'A0', c1!))).toBe(12);
+    expect(tickOfRecord(findRel(ast, c1!, 'C2'))).toBe(13);
+    expect(tickOfRecord(findRel(ast, c0!, c1!))).toBe(14);
   });
 
   it(
@@ -830,11 +807,11 @@ describe('double association-class couple: shared-counter burns (cdd-T3 SB3)', (
       // A0=1, B1=2, C2=3; names 4/5; entities 6/7.
       // couple 1: phantom 8, A0->c0 = 9, c0->B1 = 10.
       // couple 2: phantom 11, A0->c1 = 12, c1->C2 = 13. join = 14.
-      expect(findRel(ast, 'A0', c0!)).toMatchObject({ creationIndex: 9, phantomSlot: true });
-      expect(findRel(ast, c0!, 'B1').creationIndex).toBe(10);
-      expect(findRel(ast, 'A0', c1!)).toMatchObject({ creationIndex: 12, phantomSlot: true });
-      expect(findRel(ast, c1!, 'C2').creationIndex).toBe(13);
-      expect(findRel(ast, c0!, c1!).creationIndex).toBe(14);
+      expect(tickOfRecord(findRel(ast, 'A0', c0!))).toBe(9);
+      expect(tickOfRecord(findRel(ast, c0!, 'B1'))).toBe(10);
+      expect(tickOfRecord(findRel(ast, 'A0', c1!))).toBe(12);
+      expect(tickOfRecord(findRel(ast, c1!, 'C2'))).toBe(13);
+      expect(tickOfRecord(findRel(ast, c0!, c1!))).toBe(14);
     },
   );
 });

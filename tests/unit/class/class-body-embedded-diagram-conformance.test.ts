@@ -198,7 +198,7 @@ describe('blocked on out-of-write-set wiring — see .agent-notes/cdd-B7FU-R2.md
       "port's deterministic oracle-render environment, EmbeddedDiagram.java:126-152, while drawU's SEPARATE " +
       'isSvg branch (java:169-176) always succeeds and draws the real image -- class-body-enhanced-embeds.ts ' +
       '#renderEmbed\'s own "sizing/drawing asymmetry" doc comment), but the outer canvas is still sized from ' +
-      "the classifier's DECLARED box (class-geo-builders.ts/layout.ts#computeClassDocumentDims -> class-ink-" +
+      "the classifier's DECLARED box (class-geo-builders.ts/layout-ink-extent.ts#applyClassDocumentMargin -> class-ink-" +
       'box.ts#buildInkBox -> class-ink-shapes.ts#addRectInk), which has no ink rule for an embed drawn past ' +
       "that box -- jar's own canvas is exactly (rightmost/bottommost embed ink pixel) + 1 " +
       '(zikabo: image x=13,width=67 -> 80, canvas width 81; gadufu: image y=75,height=107 -> 182, canvas ' +

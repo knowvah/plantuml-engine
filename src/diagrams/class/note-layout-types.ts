@@ -1,8 +1,7 @@
 /**
  * Shared types for the note-on-entity layout module family
- * (`note-layout.ts` + siblings). Split out as a dependency-free leaf so
- * `note-layout-measure.ts`, `note-layout-groups.ts`, and `note-layout-tip.ts`
- * can each import the shapes they need without creating an import cycle.
+ * (`note-geo.ts` + siblings). Split out as a dependency-free leaf so
+ * they can each import the shapes they need without creating an import cycle.
  */
 import type { UrlInfo, NotePosition } from './ast.js';
 import type { OpalePoint, OpaleDirection } from './note-opale.js';
@@ -38,34 +37,15 @@ export type NoteLeafType = 'note' | 'tips';
 
 export interface NoteGeo {
   id: string;
-  /**
-   * Which upstream image class draws this note — see {@link NoteLeafType}.
-   * Set by EVERY producer to the leaf type upstream's COMMAND created:
-   * `note-layout-tip.ts#tipNoteGeo` -> `'tips'` (a `::member` note in a
-   * member-tip group, `CommandFactoryTipOnEntity`), `plainNoteGeo` and
-   * `note-opale.ts#buildOpaleNoteGeo` -> `'note'` (opalisable-or-not is a
-   * draw-time branch inside `EntityImageNote#drawU`, same leaf). The two
-   * draw passes dispatch on it exactly as `GeneralImageBuilder` does; a
-   * `'tips'` leaf whose host is not a drawn classifier draws nothing
-   * (`EntityImageTips#drawU`'s "Error1"/"Error2" return, `note-tips-
-   * resolve.ts`) -- before mission `note-leaf-model` D3 this port instead
-   * fell through to an opalised plain box for that case (0 corpus fixtures,
-   * jar-verified 2026-08-15 that upstream draws no tip there).
-   */
+  /** Which upstream image class draws this note, by its entity's leaf type — see {@link NoteLeafType}. A `'tips'` leaf
+   *  whose host is not a drawn classifier draws nothing (`note-tips-resolve.ts`). */
   kind: NoteLeafType;
-  /**
-   * hnh T2a (#204): the `NOTE` or `TIPS` leaf's own hidden flag, `CucaDiagram#isHidden`
-   * (`net/atmp/CucaDiagram.java:778-794`): a note's single-link host's flag, or
-   * the leaf's own `hide`/`show` fold (always, for a `TIPS` leaf, `:836-837`; #277).
-   * Set by `note-hidden.ts#markHiddenNotes`. A hidden note keeps its node, layout
-   * and uid, and draws through `UHidden` (`svek/SvekResult.java:82-90`): nothing.
-   */
+  /** The leaf's own uid (`Entity#getUid`). */
+  uid: string;
+  /** The page the note is on (`ClassGeometry.passes`'s index); absent for the first. */
+  page?: number;
+  /** `Entity#isHidden`: the note keeps its node, layout and uid, and draws nothing (`SvekResult.java:82-90`). */
   hidden?: true;
-  /**
-   * cmc T10: the attached note's core link is hidden (`Link#isHidden`, `abel/Link.java:458-459`: the link's own flag
-   * or either end hidden). Set by `note-hidden.ts#markHiddenNotes`; the connector then writes only its comment.
-   */
-  connectorHidden?: true;
   x: number;
   y: number;
   width: number;
@@ -96,7 +76,7 @@ export interface NoteGeo {
    * `ClassifierGeo.rows[].atoms`'s own "always set at layout time" contract,
    * `class-member-rows.ts`) -- optional ONLY so a hand-built `NoteGeo`
    * literal (test fixtures that construct one directly, bypassing
-   * `note-layout.ts`) can omit it and fall back to the pre-cutover plain-line
+   * `note-geo.ts`) can omit it and fall back to the pre-cutover plain-line
    * rendering path (`renderer-note.ts#renderNoteText`'s own fallback
    * branch), matching `ClassifierGeo.rows[].atoms`'s identical optional-
    * with-fallback precedent (`renderer-classifier-box.ts#renderRowText`).
@@ -125,7 +105,7 @@ export interface NoteGeo {
    *  where the `<line>` belongs). ALWAYS populated by `measureNote`,
    *  optional only for the same hand-built-`NoteGeo`-test-literal reason
    *  `lineAtoms`/`lineHeights` are (this field's own producer,
-   *  `note-layout-tip.ts`, copies `NoteMeasurement.lineDividers` verbatim).
+   *  `note-geo.ts`, copies `NoteMeasurement.lineDividers` verbatim).
    *  Consumed by `renderer-note-lines.ts` (new this task) -- NOT by
    *  `renderer-note.ts` (T8's file, read-only for this task). */
   lineDividers?: readonly (NoteDividerDraw | undefined)[];
@@ -136,11 +116,6 @@ export interface NoteGeo {
    *  test literal" contract as `lineDividers` above; same
    *  `renderer-note-lines.ts`-only consumer. */
   lineTables?: readonly (NoteTableDraw | undefined)[];
-  /** Routed connector points from the note to its host classifier. Empty
-   *  for a `'tips'` leaf (G2/N13 — the connector is a notch merged into the
-   *  note's own outline instead, resolved at draw time from `tipRequest`
-   *  below) and for a resolved opalisable `'note'` (`opale` below). */
-  connector: Array<{ x: number; y: number }>;
   /**
    * `ClassNote.target` copied verbatim -- the `of <Entity>` host id (a
    * classifier OR a package/namespace id; NOT the `::member` suffix, which
@@ -177,29 +152,9 @@ export interface NoteGeo {
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTips.java#drawU
    */
   tipRequest?: TipRequest;
-  /**
-   * G2/N14: present only for a RESOLVED general "opalisable" note (a
-   * single-link `note <pos> of X`, NOT a member-tip — `EntityImageNote
-   * .java`'s `opaleLine` branch). Same zigzag-notch mechanism as `tip`
-   * above, but ALL FOUR directions are reachable (`getOpaleStrategy`,
-   * geometry-driven, not derived from the note's own declared position
-   * keyword) and `pp1`/`pp2` come from the routed DOT connector spline
-   * instead of a fixed member-row anchor.
-   */
+  /** Set on a note core folded its one link into (`core/svek/solved-opales.ts`), in the note's own frame: the outline
+   *  points at the link's far end (`EntityImageNote.java:237-260`). */
   opale?: { direction: OpaleDirection; pp1: OpalePoint; pp2: OpalePoint };
-  /**
-   * G2 N15: copied from `ClassNote.creationIndex` (that field's own doc
-   * comment covers the phantom-GMN-slot derivation) — `undefined` for a
-   * member-tip note (unchanged fallback numbering).
-   */
-  creationIndex?: number;
-  /** cdd3-T14 (C-14): the connector's `getLinks()` slot, copied from
-   *  `NoteGroup.linkSlot` onto the geo that carries the group's connector;
-   *  `renderer.ts` draws the connector ahead of relationship `linkSlot`. */
-  linkSlot?: number;
-  /** G2 N15: copied from `ClassNote.phantomSlot` — see that field's doc
-   *  comment (`renderer-uid.ts#assignExact` consumes it). */
-  phantomSlot?: true;
   /** G2 N34: copied from `ClassNote.color` — see that field's doc comment
    *  (`renderer-note.ts#resolveNoteBackground` consumes it). */
   color?: string;
@@ -211,13 +166,6 @@ export interface NoteGeo {
    *  rendered inner SVG in a single `<a xlink:href>` via `svg.ts#linkWrap`
    *  when set. Absent for a note with no `[[url]]`. */
   url?: UrlInfo;
-  /**
-   * G2 N53: copied from `ClassNote.tipGroupPhantomIndex` -- see that
-   * field's doc comment (ast.ts) and `renderer-uid.ts#assignExact` (which
-   * consumes it as TWO phantom ranks). `undefined` for every note except a
-   * member-tip group's leader.
-   */
-  tipGroupPhantomIndex?: number;
 }
 
 /**

@@ -7,8 +7,9 @@
 import { describe, it, expect } from 'vitest';
 
 import { parseDeclarationColors } from '../../../src/diagrams/class/class-declaration-extractors.js';
-import { parseRelColors } from '../../../src/diagrams/class/class-relationship-colors.js';
-import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
+import { ColorType } from '../../../src/core/abel/ColorType.js';
+import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
+import { parsedLink } from '../../helpers/class-link-view.js';
 import { resolveBareOrBackColor } from '../../../src/core/color-override.js';
 
 describe('class declaration name:value parts (M2)', () => {
@@ -34,31 +35,18 @@ describe('class declaration name:value parts (M2)', () => {
 });
 
 describe('class link trailing colour (M2 + grammar)', () => {
-  it('#line:red is one colour capture and no label', () => {
-    const r = parseRelationshipLine('A --> B #line:red');
-    expect(r).toMatchObject({ from: 'A', to: 'B', colorOverride: '#red' });
-    expect(r?.label).toBeUndefined();
-  });
-
-  it('#line:zzblue leaves the line unset and draws no label', () => {
-    const r = parseRelationshipLine('A --> B #line:zzblue');
-    expect(r).toMatchObject({ from: 'A', to: 'B' });
-    expect(r?.colorOverride).toBeUndefined();
-    expect(r?.label).toBeUndefined();
-  });
-
-  it('a colour then a label still parses both', () => {
-    expect(parseRelationshipLine('A --> B #red;text:blue : hello')).toMatchObject({
-      colorOverride: '#red',
-      labelTextColor: '#blue',
-      label: 'hello',
-    });
-  });
-
-  it('parseRelColors: a null part claims its key', () => {
-    expect(parseRelColors('#line:zzblue')).toEqual({});
-    expect(parseRelColors('#red;line:zzblue')).toEqual({});
-    expect(parseRelColors('#line:red;text:zzblue')).toEqual({ line: '#red' });
-    expect(parseRelColors('#line:zzblue;arrow:red')).toEqual({ line: '#red' });
+  it.each([
+    ['#line:red', 'red', undefined, undefined],
+    ['#line:zzblue', undefined, undefined, undefined],
+    ['#red;text:blue : hello', 'red', 'blue', 'hello'],
+    ['#red;line:zzblue', undefined, undefined, undefined],
+    ['#line:red;text:zzblue', 'red', undefined, undefined],
+  ] as const)('%s: line %s, text %s, label %s', (tail, line, text, label) => {
+    const { link, view } = parsedLink(`A --> B ${tail}`);
+    const colors = link.getColors();
+    const color = (name: string | undefined): unknown => name && HColorSet.instance().getColor(name);
+    expect(colors.getColor(ColorType.ARROW, ColorType.LINE)).toEqual(color(line));
+    expect(colors.getColor(ColorType.TEXT)).toEqual(color(text));
+    expect(view.label).toBe(label);
   });
 });

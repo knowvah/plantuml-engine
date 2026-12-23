@@ -139,35 +139,6 @@ describe('applyStyleMap -- per-signature element-bucket merge (F4-e / M1)', () =
 });
 
 /**
- * T14/D3: `applyStyleMap`'s fold of `computeCardinalityFontOverride`
- * (`style-map-arrow-font.ts`, T1) into `theme.cardinalityFontSize`/
- * `cardinalityFontFamily` -- the top-level Theme scalars T1 built but never
- * wired to a StyleMap. `camuna-58-veca254`'s own `<style>` block is used
- * verbatim (not synthesized), per this project's "prefer upstream fixtures"
- * convention.
- */
-describe('applyStyleMap -- cardinality font fold (T14, D3)', () => {
-  it("camuna-58-veca254's arrow { cardinality { FontSize 10 } } resolves theme.cardinalityFontSize to 10", () => {
-    const styleMap = parseStyleBlock('arrow {\n  FontSize 14\n  cardinality {\n    FontSize 10\n  }\n}');
-    const theme = applyStyleMap(styleMap, defaultTheme, 'description');
-    expect(theme.cardinalityFontSize).toBe(10);
-  });
-
-  it('a <style> block setting only arrow { FontSize 14 } (no cardinality block) falls through to 14 -- through arrow, not the skin default', () => {
-    const styleMap = parseStyleBlock('arrow {\n  FontSize 14\n}');
-    const theme = applyStyleMap(styleMap, defaultTheme, 'description');
-    expect(theme.cardinalityFontSize).toBe(14);
-  });
-
-  it('a StyleMap that never touches arrow leaves the base Theme cardinality font unchanged -- no fixture moves', () => {
-    const styleMap = parseStyleBlock('class {\n  BackgroundColor yellow\n}');
-    const theme = applyStyleMap(styleMap, defaultTheme, 'description');
-    expect(theme.cardinalityFontSize).toBe(defaultTheme.cardinalityFontSize);
-    expect(theme.cardinalityFontFamily).toBe(defaultTheme.cardinalityFontFamily);
-  });
-});
-
-/**
  * T2/T6/D3/D4: `applyStyleMap`'s fold of `computeArrowFontOverride`
  * (`style-map-arrow-font.ts`) into `theme.colors.graph.arrowFontFamily`/
  * `arrowFontSize`/`arrowFontStyle`. T2 deliberately excluded `arrowFontSize`
@@ -205,18 +176,16 @@ describe('applyStyleMap -- arrow-label font fold (T2, T6, D3, D4)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// SI26 T2 (D4/D5): the `<style>` FontColor path into
-// `colors.graph.arrowFontColor` (graph override) and `theme
-// .cardinalityFontColor` (top-level fold). Oracle experiment ids refer to
+// SI26 T2 (D4): the `<style>` FontColor path into
+// `colors.graph.arrowFontColor` (graph override). Oracle experiment ids refer to
 // `plans/arrow-label-font-colour/decisions.md`; `parseStyleBlock` keeps
 // declaration order, so `resolveStyleCascade`'s last-declared-wins walk
 // (`StyleIndex#computeMergedStyle`) reproduces i/k/l/m unchanged.
 // ---------------------------------------------------------------------------
-describe('applyStyleMap -- arrow / arrow.cardinality FontColor fold (SI26 T2)', () => {
-  it('f/e: arrow { FontColor blue } -> arrowFontColor #0000FF; cardinalityFontColor #0000FF (superset match)', () => {
+describe('applyStyleMap -- arrow FontColor fold (SI26 T2)', () => {
+  it('f/e: arrow { FontColor blue } -> arrowFontColor #0000FF', () => {
     const theme = applyStyleMap(parseStyleBlock('arrow {\n  FontColor blue\n}'), defaultTheme, 'description');
     expect(theme.colors.graph.arrowFontColor).toBe('#0000FF');
-    expect(theme.cardinalityFontColor).toBe('#0000FF');
   });
 
   it('i/k: root { FontColor red } arrow { FontColor green } -> #008000; reversed -> #FF0000', () => {
@@ -233,19 +202,17 @@ describe('applyStyleMap -- arrow / arrow.cardinality FontColor fold (SI26 T2)', 
     expect(applyStyleMap(parseStyleBlock(ml), defaultTheme, 'description').colors.graph.arrowFontColor).toBe('#008000');
   });
 
-  it("camuna-58-veca254's block: arrowFontColor #0000FF AND cardinalityFontColor #FF0000", () => {
+  it("camuna-58-veca254's block: arrowFontColor #0000FF, not the cardinality's red", () => {
     const styleMap = parseStyleBlock(
       'arrow {\n  FontColor Blue\n  FontSize 14\n  FontStyle bold\n  cardinality {\n  \tFontColor red\n\tFontSize 10\n\tFontStyle italic\n  }\n}',
     );
     const theme = applyStyleMap(styleMap, defaultTheme, 'description');
     expect(theme.colors.graph.arrowFontColor).toBe('#0000FF');
-    expect(theme.cardinalityFontColor).toBe('#FF0000');
   });
 
-  it('a StyleMap with no arrow declarations leaves both fields absent and returns the base Theme unchanged', () => {
+  it('a StyleMap with no arrow declarations leaves the field absent and returns the base Theme unchanged', () => {
     const theme = applyStyleMap(parseStyleBlock('class {\n  BackgroundColor yellow\n}'), defaultTheme, 'description');
     expect(theme.colors.graph.arrowFontColor).toBeUndefined();
-    expect(theme.cardinalityFontColor).toBeUndefined();
     expect(applyStyleMap(parseStyleBlock(''), defaultTheme, 'description')).toBe(defaultTheme);
   });
 });

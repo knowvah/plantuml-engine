@@ -1,0 +1,19 @@
+@startuml
+<style>
+stateDiagram {
+  state {
+    name {
+      HyperLinkColor red
+      HyperlinkUnderlineThickness 0
+    }
+    description { HyperLinkColor green }
+  }
+}
+</style>
+state "n [[http://x.y z]]" as L
+L : d [[http://x.y w]]
+state "c [[http://x.y z]]" as C {
+  state K
+}
+C : e [[http://x.y w]]
+@enduml

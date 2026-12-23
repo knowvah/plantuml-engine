@@ -91,6 +91,22 @@ export function documentMarginOf(fragment: RenderFragment): DocumentMargin | und
   return fragment.diagramType === undefined ? undefined : DOCUMENT_MARGIN_BY_DIAGRAM_TYPE[fragment.diagramType];
 }
 
+/** `TextBlockExporter#calculateFinalDimension`'s answer. */
+export type ExportedDimension = NonNullable<RenderFragment['exportedDimension']>;
+
+/**
+ * `TextBlockExporter#calculateFinalDimension` (`core/TextBlockExporter.java:310-314`): the chrome-composed block plus the
+ * margin, before `ensureVisible` truncates it. Chrome sets it ({@link applyDocumentMargin}); without chrome it is the
+ * declared margin-less block plus that margin. `undefined` when the producer declares neither.
+ */
+export function exportedDimensionOf(fragment: RenderFragment): ExportedDimension | undefined {
+  if (fragment.exportedDimension !== undefined) return fragment.exportedDimension;
+  const { preChromeWidth: width, preChromeHeight: height } = fragment;
+  const margin = documentMarginOf(fragment);
+  if (width === undefined || height === undefined || margin === undefined) return undefined;
+  return { width: width + margin.left + margin.right, height: height + margin.top + margin.bottom };
+}
+
 /**
  * `TextBlockExporter.Builder#calculateMargin` (`core/TextBlockExporter.java
  * :510-516`): the merged `{root, document}` style's `Margin` when it has one

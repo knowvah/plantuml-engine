@@ -12,19 +12,17 @@ import type { PName } from '../../../src/core/style/PName.js';
 import type { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { annotateStyles } from '../../../src/diagrams/class/class-style-annotate.js';
-import {
-  diagramBuilderOf,
-  entityBuilderOf,
-  linkBuilderOf,
-  pageBuilderOf,
-} from '../../../src/diagrams/class/class-style-builders.js';
+import { diagramBuilderOf, entityBuilderOf, pageBuilderOf } from '../../../src/diagrams/class/class-style-builders.js';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
+import type { Relationship } from '../../../src/diagrams/class/ast.js';
 import { classifierOf, classSourceOf, parseClassLines } from '../../helpers/class-parse.js';
 
 const RED = ['<style>', 'class { BackGroundColor red }', '</style>'];
 const SKIN_FILL = '#f1f1f1';
 const SKIN_ARROW = '#181818';
 const ARROW = StyleQueries.ARROW.add('classDiagram');
+
+const linkBuilder = (r: Relationship): StyleBuilder => r.link!.getStyleBuilder() as StyleBuilder;
 
 function read(builder: StyleBuilder | undefined, query: StyleQuery, pname: PName): string | undefined {
   return builder?.getMergedStyle(query)?.value(pname).asString() ?? undefined;
@@ -47,13 +45,13 @@ describe('the class parse executes its declarations in source order', () => {
 
   it('a link keeps the builder at its line even with a later skinparam, unlike an entity', () => {
     const ast = parseClassLines('A --> B', 'skinparam arrowColor green', 'B --> C');
-    expect(ast.relationships.map((r) => read(linkBuilderOf(r), ARROW, 'LineColor'))).toEqual([SKIN_ARROW, 'green']);
+    expect(ast.relationships.map((r) => read(linkBuilder(r), ARROW, 'LineColor'))).toEqual([SKIN_ARROW, 'green']);
     expect(read(entityBuilderOf(classifierOf(ast, 'A')), ARROW, 'LineColor')).toBe('green');
   });
 
   it('a key assigned twice executes twice, each at its own line', () => {
     const ast = parseClassLines('skinparam arrowColor red', 'A --> B', 'skinparam arrowColor blue', 'B --> C');
-    expect(ast.relationships.map((r) => read(linkBuilderOf(r), ARROW, 'LineColor'))).toEqual(['red', 'blue']);
+    expect(ast.relationships.map((r) => read(linkBuilder(r), ARROW, 'LineColor'))).toEqual(['red', 'blue']);
   });
 
   it('a <style> block after the last line still reaches the diagram builder', () => {
@@ -90,7 +88,7 @@ describe('newpage', () => {
 
 describe('a hand-built AST', () => {
   it('has no core object, so no builder answers', () => {
-    expect([entityBuilderOf({}), diagramBuilderOf({}), linkBuilderOf({})]).toEqual([undefined, undefined, undefined]);
+    expect([entityBuilderOf({}), diagramBuilderOf({})]).toEqual([undefined, undefined]);
     expect(pageBuilderOf({ classifiers: [], namespaces: [] })).toBeUndefined();
   });
 

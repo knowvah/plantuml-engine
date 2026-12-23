@@ -23,9 +23,7 @@ import type { DiagramCtx, PassAccumulator } from './state-composite-pass-types.j
 import type { NoteSpec } from './state-note-layout.js';
 
 /** `cluster0`, `cluster1`, … — matches the DOT-parity comparator's
- *  `^cluster\d+$` regex (tests/oracle/svek-dot.ts's `parseClusters`), same
- *  numeric-suffix convention as class-dot-graph.ts/description/layout.ts's
- *  cluster id generators (not `s.id`-derived — several composites can share
+ *  `^cluster\d+$` regex (tests/oracle/svek-dot.ts's `parseClusters`) (not `s.id`-derived — several composites can share
  *  a display name across nesting scopes). */
 let clusterCounter = 0;
 /** Exported for `state-composite-cluster.ts`'s `resolveClusterComposite`

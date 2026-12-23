@@ -35,6 +35,7 @@ import { PackageStyle, type PackageStyleName } from '../PackageStyle.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import { asPaintColor } from './leaf-image-support.js';
+import { UnportedError } from '../UnportedError.js';
 
 /** The skin-param reads beyond {@link LeafImageSkinParam}: `packageStyle()`, `packageTitleAlignment`, `stereotypeAlignment`. */
 export interface EmptyPackageSkinParam extends LeafImageSkinParam {
@@ -121,14 +122,14 @@ function requireNoStereotypeOrLegend(
   skinParam: EmptyPackageSkinParam,
   portionShower: PortionShower,
 ): void {
-  if (entity.getLegend() !== undefined) throw new Error('unported: EntityImageLegend on an empty package');
+  if (entity.getLegend() !== undefined) throw new UnportedError('EntityImageLegend on an empty package', '#303');
   const stereotype = entity.getStereotype();
   if (
     stereotype !== undefined &&
     stereotype.getLabels(skinParam.guillemet()).length > 0 &&
     portionShower.showPortion(EntityPortion.STEREOTYPE, entity)
   )
-    throw new Error('unported: the PACKAGE_STEREOTYPE block of EntityImageEmptyPackage');
+    throw new UnportedError('the PACKAGE_STEREOTYPE block of EntityImageEmptyPackage', '#303');
 }
 
 /** @see EntityImageEmptyPackage.java:70 */

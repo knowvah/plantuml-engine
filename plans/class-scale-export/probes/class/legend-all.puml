@@ -1,0 +1,19 @@
+@startuml
+scale 1.5
+title T
+header H
+footer F
+caption C
+legend
+L
+endlegend
+class A {
++int x
+-foo()
+}
+note right of A : hi
+package P {
+class B
+}
+A --> B : uses
+@enduml

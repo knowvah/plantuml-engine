@@ -18,7 +18,7 @@
  *   constructor runs `ensureVisible(minDim)` (`SvgGraphics.java:142-143`,
  *   `maxX = (int)(x + 1)`, `:129-135`) and paints the back colour
  *   (`:176-192`, `paintBackcolor` `:207-212`) as the root `<g>`'s first
- *   child, at (0,0), BEFORE the margin translate (`TextBlockExporter.java:173`);
+ *   child, at (0,0), BEFORE the margin translate (`TextBlockExporter.java:284`);
  * - the block is drawn translated by (left, top) (`:173`, `:177`), every
  *   number `format`-ed times the scale (`SvgGraphics.java:468-475`);
  * - `finalizeRootAttributes` writes the root and the back-colour rect as
@@ -85,12 +85,12 @@ function backgroundRects(svg: string): string[] {
 
 describe('assembleSvg -- json exportMargin arm: dimension, factor, canvas', () => {
   it('scale 2 + same(10): canvas trunc(W + 20 + 1) x 2, body shifted (10,10) then x2', () => {
-    // dim = (50.5 + 20, 30.25 + 20) = (70.5, 50.25)       TextBlockExporter.java:199-203
+    // dim = (50.5 + 20, 30.25 + 20) = (70.5, 50.25)       TextBlockExporter.java:310-314
     // factor = ScaleSimple 2 (ScaleSimple.java:46-48), clamp (ScaleProtected.java:42-51),
     //          x 96/96 (TextBlockExporter.java:205-209)  = 2
     // maxX = (int)(70.5 + 1) = 71, maxY = (int)(50.25 + 1) = 51   SvgGraphics.java:129-135
     // root = format(maxX) = 142, format(maxY) = 102                SvgGraphics.java:810-811
-    // text x = (1 + 10) * 2 = 22, y = (2 + 10) * 2 = 24            TextBlockExporter.java:173
+    // text x = (1 + 10) * 2 = 22, y = (2 + 10) * 2 = 24            TextBlockExporter.java:284
     const svg = assembleSvg(rawBlock({ scaleSpec: SCALE_2 }));
     expect(rootSize(svg)).toEqual({ width: '142px', height: '102px' });
     expect(svg).toContain('viewBox="0 0 142 102"');

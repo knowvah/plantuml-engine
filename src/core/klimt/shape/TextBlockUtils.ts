@@ -47,14 +47,13 @@ function isTextBlock(value: TextBlock | XDimension2D): value is TextBlock {
  * Stubbed-to-throw (genuinely unported subsystem, per this task's
  * charter — "a method that drags in a genuinely unported subsystem may
  * throw with a clear message + doc note"):
- * - `bordered` — needs `TextBlockBordered` (not ported) + `HColor` (the
- *   whole color-model subsystem; this port uses `Paint`, a structurally
- *   different substitute with no `HColor#isTransparent()`/`bg()`
- *   equivalent at this seam). No caller in this task's write-set.
- * - `addBackcolor` — needs `HColor` (see `bordered` above); this port's
+ * - `addBackcolor` — needs `HColor`; this port's
  *   `TextBlock` interface (T3) also carries no `getBackcolor()` member
  *   at all, so the wrapper this method builds could never be consumed
  *   by any TS caller even if `HColor` existed.
+ *
+ * `bordered` is `new TextBlockBordered(...)` at its one caller (`EntityImageLegend.ts`): that block tests for a
+ * `SheetBlock2`, which imports this file.
  */
 export const TextBlockUtils = {
   EMPTY_TEXT_BLOCK: undefined as unknown as TextBlock,
@@ -116,10 +115,6 @@ export const TextBlockUtils = {
     const limitFinder = LimitFinder.create(stringBounder, initToZero);
     tb.drawU(limitFinder);
     return limitFinder.getMinMax();
-  },
-
-  bordered(): never {
-    throw new Error('TextBlockUtils.bordered: not ported — requires TextBlockBordered + HColor, neither ported');
   },
 
   addBackcolor(): never {

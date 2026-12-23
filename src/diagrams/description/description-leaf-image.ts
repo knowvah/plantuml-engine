@@ -26,11 +26,9 @@ import {
   hasSomeHorizontalLinkDoubleDecorated,
   hasSomeHorizontalLinkVisible,
   isThereADoubleLink,
+  linkInfosOf,
 } from '../../core/svek/image/EntityImageDescriptionLinkScan.js';
-import {
-  EntityImageDescription,
-  type EntityImageDescriptionLinkInfo,
-} from '../../core/svek/image/EntityImageDescription.js';
+import { EntityImageDescription } from '../../core/svek/image/EntityImageDescription.js';
 import { Margins } from '../../core/svek/image/EntityImageDescriptionSupport.js';
 import { EntityImageMap } from '../../core/svek/image/EntityImageMap.js';
 import { transitionLabelImageOf } from './description-node-geo.js';
@@ -112,20 +110,6 @@ export class DescriptionLeafImage implements SvekNodeImage {
       throw new UnsupportedOperationException(`a port label width on the non-port leaf ${this.entity.getName()}`);
     return this.answer.portLabelWidth();
   }
-}
-
-/** The links `contains(leaf)` selects, as `EntityImageDescription`'s three scans read them (`:261-289`). */
-function linkInfosOf(leaf: Entity): EntityImageDescriptionLinkInfo[] {
-  return leaf
-    .getDiagram()
-    .getLinks()
-    .filter((link) => link.contains(leaf))
-    .map((link) => ({
-      otherEntityId: link.getOther(leaf).getUid(),
-      length: link.getLength(),
-      isInvis: link.isInvis(),
-      isDoubleDecorated: link.getType().isDoubleDecorated(),
-    }));
 }
 
 /** `getShield`'s three early returns. @see EntityImageDescription.java:237-247 */

@@ -1,0 +1,16 @@
+@startuml
+scale 1.5
+allow_mixing
+title T
+state "a state" as S
+state R <<sdlreceive>>
+hexagon H
+usecase "a use" as U
+() L
+class A
+S --> A
+R --> A
+H --> A
+L -- A
+U --> A
+@enduml

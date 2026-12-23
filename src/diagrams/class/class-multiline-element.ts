@@ -37,13 +37,16 @@ import {
   extractNodeStereotype,
 } from '../description/parse-helpers.js';
 import type { Entity } from '../../core/abel/Entity.js';
+import type { USymbol } from '../../core/decoration/symbol/USymbol.js';
+import { fromString } from '../../core/decoration/symbol/USymbols.js';
+import { BlocLines } from '../../core/utils/BlocLines.js';
+import { boundEntityOf, leafAt, quarkAt } from './class-ensure-classifier.js';
 import { STEREOTYPE_RUN_RE } from '../../core/element-open-pattern.js';
 import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import { addUrl, classColorsOf, classStereotypeOf, colorAccepted, refuseBadColor } from './class-entity-attributes.js';
 import { parseUrlBracket, URL_BRACKET_RE } from './class-url.js';
 import { scanEmbeddedElementBlock } from './class-embedded-block.js';
-import { ensureClassifier, type ParseState } from './parser.js';
-import { recordById, type PendingMultilineElement } from './class-parse-state.js';
+import { recordById, type ParseState, type PendingMultilineElement } from './class-parse-state.js';
 
 /**
  * TYPE keywords this port's rule 7 (`class-command-declarations.ts`'s
@@ -73,6 +76,20 @@ import { recordById, type PendingMultilineElement } from './class-parse-state.js
 const NATIVE_DECL_KEYWORDS = new Set(['interface']);
 
 /**
+ * In the shared alternation, not in `CommandCreateElementFull.ALL_TYPES` (`:78`): the class factory has no archimate
+ * command, so `archimate x [` is the description engine's alone, and a syntax error beside a class.
+ */
+const DESCRIPTION_ONLY_KEYWORDS = new Set(['archimate']);
+
+/** True when `usymbol` opens a multi-line element block in a class diagram. */
+function opensBlock(usymbol: string): boolean {
+  return !NATIVE_DECL_KEYWORDS.has(usymbol) && !DESCRIPTION_ONLY_KEYWORDS.has(usymbol);
+}
+
+/** The block's record, and its entity when the block creates it: an entity that exists keeps its display (`CommandCreateElementMultilines.java:212-214`). */
+type MultilineLeaf = Pick<PendingMultilineElement, 'classifierId' | 'created'>;
+
+/**
  * The leaf an opener creates: `usecase` is `LeafType.USECASE` and `usecase/`
  * is `LeafType.USECASE_BUSINESS`; every other keyword is a
  * `LeafType.DESCRIPTION` with that USymbol. Kinds follow the single-line
@@ -85,12 +102,29 @@ const NATIVE_DECL_KEYWORDS = new Set(['interface']);
  *   "if (symbol.equalsIgnoreCase("usecase")) { type = LeafType.USECASE; ...
  *   } else if (symbol.equalsIgnoreCase("usecase/")) { type = LeafType.USECASE_BUSINESS;"
  */
-function ensureMultilineLeaf(state: ParseState, code: string, usymbol: string): string {
-  if (usymbol === 'usecase') return ensureClassifier(state, code, 'usecase', code).id;
-  const kind = usymbol === 'usecase/' ? 'usecase' : 'descriptive';
-  const classifier = ensureClassifier(state, code, kind, code);
-  classifier.usymbol = usymbol;
-  return classifier.id;
+function ensureMultilineLeaf(state: ParseState, code: string, usymbol: string): MultilineLeaf {
+  const quark = quarkAt(state, code, false); // `quarkInContext(true, cleanId(idShort))`, `:211`
+  const isNew = quark.getData() === undefined;
+  const kind = usymbol.startsWith('usecase') ? 'usecase' : 'descriptive';
+  const symbol = kind === 'descriptive' ? multilineSymbolOf(state, usymbol) : undefined;
+  const classifier = leafAt(state, quark, code, { kind, display: code, usymbol });
+  if (usymbol !== 'usecase') classifier.usymbol = usymbol;
+  if (!isNew) return { classifierId: classifier.id };
+  const created = boundEntityOf(classifier);
+  if (symbol !== undefined) created.setUSymbol(symbol);
+  return { classifierId: classifier.id, created };
+}
+
+/**
+ * The `fromString` of four arguments, which knows `circle` where the single-line command's (`leafAt`) does not. None is
+ * `if (usymbol == null) throw new IllegalStateException();`: `port`, `portin` and `portout`.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandCreateElementMultilines.java:190-193
+ */
+function multilineSymbolOf(state: ParseState, usymbol: string): USymbol {
+  const skin = state.diagram.getSkinParam();
+  const symbol = fromString(usymbol, skin.actorStyle(), skin.componentStyle(), skin.packageStyle());
+  if (symbol === null) throw new Error(`IllegalStateException: no USymbol for ${usymbol}`);
+  return symbol;
 }
 
 /**
@@ -192,6 +226,7 @@ function pushBodyLine(pending: PendingMultilineElement, raw: string): void {
 function finishBlock(state: ParseState, pending: PendingMultilineElement): void {
   const classifier = recordById(state, pending.classifierId);
   if (classifier !== undefined) classifier.display = pending.lines.join('\n');
+  pending.created?.setDisplay(BlocLines.fromArray(pending.lines).toDisplay());
   state.pendingMultilineElement = undefined;
   if (pending.badColor) refuseBadColor(state, false);
 }
@@ -239,11 +274,11 @@ function tryType1(state: ParseState, line: string): boolean {
   const open = ELEMENT_MULTILINE_OPEN_RE.exec(line);
   if (open === null) return false;
   const usymbol = open[1]!.toLowerCase();
-  if (NATIVE_DECL_KEYWORDS.has(usymbol)) return false;
+  if (!opensBlock(usymbol)) return false;
   const code = open[2]!;
-  const classifierId = ensureMultilineLeaf(state, code, usymbol);
-  const badColor = !applyDecorations(state, classifierId, open[3]!);
-  const pending: PendingMultilineElement = { classifierId, terminator: 'bracket', lines: [], badColor };
+  const leaf = ensureMultilineLeaf(state, code, usymbol);
+  const badColor = !applyDecorations(state, leaf.classifierId, open[3]!);
+  const pending: PendingMultilineElement = { ...leaf, terminator: 'bracket', lines: [], badColor };
   state.pendingMultilineElement = pending;
   const desc = open[4]!;
   const closes = /\]\s*$/.test(desc);
@@ -263,16 +298,16 @@ function tryType0(state: ParseState, lines: readonly string[], i: number, line: 
   const open = ELEMENT_MULTILINE_OPEN_TYPE0_RE.exec(line);
   if (open === null) return false;
   const usymbol = open[1]!.toLowerCase();
-  if (NATIVE_DECL_KEYWORDS.has(usymbol)) return false;
+  if (!opensBlock(usymbol)) return false;
   let closerFound = false;
   for (let j = i + 1; j < lines.length && !closerFound; j++) {
     closerFound = ELEMENT_MULTILINE_END0_RE.test(lines[j]!.trim());
   }
   if (!closerFound) return false;
   const code = open[2]!;
-  const classifierId = ensureMultilineLeaf(state, code, usymbol);
-  const badColor = !applyDecorations(state, classifierId, open[3]!);
-  const pending: PendingMultilineElement = { classifierId, terminator: 'quote', lines: [], badColor };
+  const leaf = ensureMultilineLeaf(state, code, usymbol);
+  const badColor = !applyDecorations(state, leaf.classifierId, open[3]!);
+  const pending: PendingMultilineElement = { ...leaf, terminator: 'quote', lines: [], badColor };
   state.pendingMultilineElement = pending;
   pushEdgeText(pending, open[4]!);
   return true;

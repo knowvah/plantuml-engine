@@ -298,8 +298,8 @@ export const defaultTheme: Theme = {
       // unset -- the EMPTY-package leaf's signature has no `group` in it
       // (`EntityImageEmptyPackage.java:87-88` vs `Cluster.java:285-296`)
       // and must NOT inherit the cluster's baked default. Each `...group`
-      // consumer supplies its own default via `?? <default>` --
-      // `class-namespace-shape.ts`, `renderer-cluster.ts:133`.
+      // consumer supplies its own default --
+      // `class-package-style.ts`, `renderer-cluster.ts`.
       edgeLabel: '#444444',
       actorFill: 'none',
       usecaseFill: '#FFFFFF',

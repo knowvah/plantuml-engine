@@ -155,6 +155,11 @@ const ZERO: readonly string[] = [
   // 2026-12-07 ssd T9 (#275): a flat state link is drawn by core `SvekEdge`, whose comment names the note entity as the
   // jar does (`GMN7`, `Link.java:117-119`).
   'hnh-state-two-notes',
+  // 2026-12-22 csd T14 (#270): core's `isOpalisable` and `onlyOneLink` choose a class note's outline
+  // (`GraphvizImageBuilder.java:132,367`), counting its links to other notes and to groups.
+  'hnh-hidden-link-remove',
+  'hnh-note-to-note',
+  'hnh-note-to-note-visible',
 ];
 
 interface OpenRow {
@@ -173,15 +178,7 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     maxComments: 0,
     reason: 'ruling 2026-08-09: Smetana geometry only (dot-engine, not Smetana)',
   },
-  // 2026-11-23 hnh T1: class side findings. The opale choice drops note-to-note and group links before it counts
-  // (#270); `!pragma layout elk` refuses notes in class diagrams (#271).
-  'hnh-hidden-link-remove': { maxDiffs: 2, maxComments: 1, reason: '#270: the opale choice skips note-to-note links' },
-  'hnh-note-to-note': { maxDiffs: 2, maxComments: 1, reason: '#270: the opale choice skips note-to-note links' },
-  'hnh-note-to-note-visible': {
-    maxDiffs: 95,
-    maxComments: 1,
-    reason: '#270: the opale choice skips note-to-note links',
-  },
+  // 2026-11-23 hnh T1: `!pragma layout elk` refuses notes in class diagrams (#271).
   'hnh-elk-hide-host': { maxDiffs: 6, maxComments: 2, reason: '#271: class ELK refuses notes' },
 };
 

@@ -12,11 +12,7 @@ import {
   registerNestedDiagramRenderers,
   type EmbeddedRenderer,
 } from '../../../src/diagrams/class/class-nested-diagram-renderer.js';
-import { computeMeasuredLabelAttrs } from '../../../src/diagrams/class/class-edge-label-measure.js';
 import { setLayoutInputObserver, type LayoutInputEvent } from '../../../src/core/graph-layout.js';
-
-/** The class arrow label font: `SansSerif` 13 (`skin/plantuml.skin`). */
-const FONT = { family: 'SansSerif', size: 13 };
 
 describe('ele T3a: a single-line `{{` class edge label', () => {
   const measurer = new DeterministicMeasurer();
@@ -28,11 +24,6 @@ describe('ele T3a: a single-line `{{` class edge label', () => {
   afterEach(() => {
     setLayoutInputObserver(undefined);
     if (saved !== undefined) registerNestedDiagramRenderers((src) => renderSync(src, { measurer }));
-  });
-
-  it('measures the Welcome page of the empty embed, not the text `{{`', () => {
-    const attrs = computeMeasuredLabelAttrs('{{', FONT, measurer);
-    expect([attrs.labelWidth, attrs.labelHeight]).toEqual([532, 227]);
   });
 
   it('reserves the jar DOT table 534x229 for class-open', () => {
