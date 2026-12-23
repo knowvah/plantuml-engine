@@ -136,10 +136,11 @@ behavioral `class` → `class`; `static final` → module-level `UPPER_SNAKE`;
 `Result` return. Prefer immutable where the Java builds-then-reads; mirror
 in-place mutation where it mutates, and document the contract.
 
-## Quality gates — all four before any commit lands on main
+## Quality gates — all five before any commit lands on main
 
 `npm test` (vitest + 90/90/90 coverage) · `npm run typecheck` (both tsconfigs)
-· `npm run lint` · `npm run build`
+· `npm run lint` · `npm run build` · `npm run test:e2e` (Playwright, under a
+minute; user ruling 2026-12-22)
 
 Before opening a PR or pushing to one, also `npm run codeql` (user ruling
 2026-11-16; Code Quality added 2026-11-18): GitHub's code scanning and Code
