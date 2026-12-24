@@ -7,7 +7,7 @@ import { DeterministicMeasurer } from '../../../../src/core/measurer-determinist
 import type { InternalEmojiStore } from '../../../../src/core/internal-emoji-store.js';
 import { createSpriteRegistry } from '../../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../../src/core/style/mindmap-style-builder.js';
-import { SkinParam } from '../../../../src/diagrams/gantt/gantt-skin-param.js';
+import { SkinParam } from '../../../../src/core/skin/SkinParam.js';
 import { RealUtils } from '../../../../src/core/real/RealUtils.js';
 import { Pragma } from '../../../../src/core/skin/Pragma.js';
 import { StyleBuilder } from '../../../../src/core/style/StyleBuilder.js';

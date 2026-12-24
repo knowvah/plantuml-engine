@@ -76,6 +76,7 @@ import { isDrawableAtom } from '../creole-atoms-drawable.js';
 import type { UStroke } from '../klimt/UStroke.js';
 import { drawEmojiAtom } from '../svek/image/EntityImageDescriptionEmoji.js';
 import type { EmojiArtworkResolver } from '../svek/image/EntityImageDescriptionEmoji.js';
+import { UntintedHidingEmojiStore } from '../internal-emoji-store.js';
 import type { SpriteRegistry } from '../sprite-commands.js';
 import { FontStyle, type FontConfiguration } from '../klimt/shape/UText.js';
 import { atomTextStartingAltitude } from '../klimt/creole/legacy/AtomText.js';
@@ -165,7 +166,8 @@ export function chromeFontConfiguration(style: AnnotationBoxStyle, hyperlinkColo
  * `AtomOpenIconic` — answers all three. `ambientStroke` is the `UStroke` the
  * caller's `ug` holds where the block is drawn, which a sprite shape with no
  * `stroke-width` of its own keeps (`makeAtomImageResolverFor`'s D3 seam). `untintedGlyph` fills an emoji's platform
- * glyph when the atom has no colour; without it such a glyph is not drawn (`drawEmojiAtom`). */
+ * glyph when the atom has no colour; without it, or when the store hides it (`UntintedHidingEmojiStore`),
+ * such a glyph is not drawn (`drawEmojiAtom`). */
 export function chromeAtomOps(
   sprites: SpriteRegistry | undefined,
   baseFont: FontConfiguration,
@@ -178,6 +180,7 @@ export function chromeAtomOps(
   const emojiStore = sprites?.emoji;
   const emojiArtwork: EmojiArtworkResolver | undefined =
     emojiStore === undefined ? undefined : (unicode) => emojiStore.get(unicode);
+  const untinted = emojiStore instanceof UntintedHidingEmojiStore ? undefined : untintedGlyph;
   const polymorphic = (a: CreoleAtom): CreoleAtom | Atom => asAtomOpenIconic(a, baseFont) ?? a;
   const ops: AtomOps = {
     // A `<$name>` no registry holds adds no atom (`StripeSimple.java:228-236`), so a line of nothing else is one space.
@@ -205,7 +208,7 @@ export function chromeAtomOps(
         return;
       }
       if (atom.kind === 'vertical') return drawVerticalTexts(atom.lines, ops, ug);
-      if (atom.kind === 'emoji') return drawEmojiAtom(ug, atom, emojiArtwork, untintedGlyph);
+      if (atom.kind === 'emoji') return drawEmojiAtom(ug, atom, emojiArtwork, untinted);
       drawAtom(atom, ug, resolverFor(fontOfAtom(atom, baseFont)));
     },
   };

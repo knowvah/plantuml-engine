@@ -6,7 +6,7 @@
  */
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 export interface TextBlockable {
   /** @see TextBlockable.java:44 */

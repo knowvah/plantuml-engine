@@ -1,0 +1,11 @@
+@startchen
+skinparam backgroundColor ?#112233:#445566
+entity A {
+}
+entity B {
+}
+relationship R {
+}
+R -1- A
+R -N- B
+@endchen

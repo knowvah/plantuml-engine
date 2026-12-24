@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `activity-legacy-skin-param.ts` is gone. Core's `SkinParam#getBackgroundColor` reads `skinParamHtmlColor`, so the difference named here is closed.
+
 ## Observation: activity-legacy getBackgroundColor still reads getColorOrNull
 - **Context**: Fixing the state-svek-driver review: `StateSkinParam#getBackgroundColor` now reads
   `skinParamHtmlColor(this, COLOR_PARAM_BACKGROUND)` (`rose-html-color.ts`), mirroring `SkinParam.java:333-341, 390-415`.

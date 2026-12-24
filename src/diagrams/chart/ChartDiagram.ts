@@ -53,7 +53,7 @@ import { hasCoordinatePairs, resolveCartesian } from './chart-resolve.js';
 import { checkAutomaticRanges } from './chart-ranges.js';
 import { GridMode, LegendPosition, Orientation, StackMode } from './chart-modes.js';
 import { ChartRenderer } from './ChartRenderer.js';
-import type { SkinParam } from './chart-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 export { GridMode, LegendPosition, Orientation, StackMode } from './chart-modes.js';
 export { Kind, type RadialAxisSettings } from './chart-polar.js';

@@ -9,7 +9,7 @@ import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { FEntry } from './ast.js';
 import type { FilesIcons } from './files-icons.js';
 import { BOX_MARGIN, CONNECTOR_GAP, FilesRow, INDENT, ROW_SPACING } from './files-row.js';
-import type { SkinParam } from './files-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** One walk of the tree: measuring (no graphic) or drawing, and the widest right edge met. */
 interface Pass {

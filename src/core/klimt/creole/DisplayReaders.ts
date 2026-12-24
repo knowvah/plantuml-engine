@@ -62,13 +62,12 @@ export function contentWidth(display: Display): number {
 }
 
 /** `cacheKey()` -- not an upstream member, see `Display.ts`'s own module
- *  doc comment / `SheetBuilder.ts`'s documented contract. */
+ *  doc comment / `SheetBuilder.ts`'s documented contract. Encoded as JSON, so
+ *  two displays share a key only when their lines are equal one by one, as
+ *  `displayData.equals` compares them (`Display.java:114-116`). */
 export function cacheKeyOf(display: Display): string {
   if (display.isNull) return ' NULL';
-  return display
-    .asList()
-    .map((e) => (isStereotype(e) ? `S:${e.toString()}` : `s:${String(e)}`))
-    .join(' ');
+  return JSON.stringify(display.asList().map((e) => (isStereotype(e) ? `S:${e.toString()}` : `s:${String(e)}`)));
 }
 
 /** `DisplayLike`'s `Iterable<DisplayLine>` surface -- see `Display.ts`'s

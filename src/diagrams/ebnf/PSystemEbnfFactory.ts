@@ -32,7 +32,7 @@ import { CommandCommentMultilines } from './CommandCommentMultilines.js';
 import { CommandCommentMultilines2 } from './CommandCommentMultilines2.js';
 import { CommandEBnfSingleLine } from './CommandEBnfSingleLine.js';
 import { addCommonCommands1, type DispatchOutcome } from './ebnf-common-commands.js';
-import { SkinParam } from './ebnf-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import {
   createStyleDispatch,
   executeDeclarationsBefore,

@@ -106,6 +106,12 @@ describe('Display.cacheKey() -- value-equality contract (SheetBuilder.ts, faithf
     expect(a.cacheKey()).not.toBe(b.cacheKey());
   });
 
+  it('two lines and one line that spells the same text differ (Display.java:114-116)', () => {
+    expect(Display.create('a', 'b').cacheKey()).toBe('["s:a","s:b"]');
+    expect(Display.create('a s:b').cacheKey()).toBe('["s:a s:b"]');
+    expect(Display.create('a","s:b').cacheKey()).not.toBe(Display.create('a', 'b').cacheKey());
+  });
+
   it('Display.NULL has one reserved sentinel key, distinct from any real content', () => {
     expect(Display.NULL.cacheKey()).toBe(' NULL');
     expect(Display.create('NULL').cacheKey()).not.toBe(Display.NULL.cacheKey());

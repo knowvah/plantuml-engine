@@ -1,5 +1,7 @@
 # wrp-T5: issue comments left unposted
 
+> **Superseded (2026-12-23, #350):** `wire-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 `gh issue comment` was denied on 2026-11-11 (auto-mode classifier, external system writes). Post these two by hand.
 `gh issue create` succeeded for the follow-on, #168. The second comment carries #136's "Blocked by #168" line (D8).
 

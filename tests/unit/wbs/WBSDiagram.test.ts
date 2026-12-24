@@ -43,7 +43,7 @@ import type { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
 import { NoStyleAvailableException } from '../../../src/core/style/StyleLoader.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
-import { SkinParam } from '../../../src/diagrams/wbs/wbs-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { WBSDiagram } from '../../../src/diagrams/wbs/WBSDiagram.js';
 import type { WElement } from '../../../src/diagrams/wbs/WElement.js';
 import { stringBounder, svgGraphic } from '../mindmap/helpers/mindmap-skin.js';

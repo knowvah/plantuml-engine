@@ -13,7 +13,7 @@ import { createSpriteRegistry } from '../../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../../src/core/style/mindmap-style-builder.js';
 import { PreprocessingArtifact } from '../../../../src/core/tim/PreprocessingArtifact.js';
 import { GanttDiagram } from '../../../../src/diagrams/gantt/GanttDiagram.js';
-import { SkinParam } from '../../../../src/diagrams/gantt/gantt-skin-param.js';
+import { SkinParam } from '../../../../src/core/skin/SkinParam.js';
 
 const measurer = new DeterministicMeasurer();
 

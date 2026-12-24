@@ -58,7 +58,7 @@ import { CommandTimeAxisUnit } from './command/CommandTimeAxisUnit.js';
 import { CommandTimeMessage } from './command/CommandTimeMessage.js';
 import { CommandUseDateFormat } from './command/CommandUseDateFormat.js';
 import { TimingDiagram } from './TimingDiagram.js';
-import { SkinParam } from './timing-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { addCommonCommands1, type DispatchOutcome } from './timing-common-commands.js';
 import {
   createStyleDispatch,

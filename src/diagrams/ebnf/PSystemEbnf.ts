@@ -27,7 +27,7 @@ import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { BlocLines } from '../../core/utils/BlocLines.js';
 import { FloatingNote } from '../activity/ftile/vcompact/FloatingNote.js';
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { EbnfEngine, ebnfStyleOf } from './EbnfEngine.js';
 import { EbnfExpression } from './EbnfExpression.js';
 import type { TextBlockable } from './TextBlockable.js';

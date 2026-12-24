@@ -19,7 +19,7 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { URectangle } from '../../core/klimt/shape/URectangle.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import type { SkinParam } from './board-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** @see CardBox.java:69 */
 const CARD_WIDTH = 150;

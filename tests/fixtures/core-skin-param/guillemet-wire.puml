@@ -1,0 +1,6 @@
+@startwire
+skinparam guillemet false
+* a [100x100]
+* b [100x100]
+a --> b : a <<b>> c
+@endwire

@@ -33,7 +33,7 @@ import { Pragma } from '../../../src/core/skin/Pragma.js';
 import type { Style } from '../../../src/core/style/Style.js';
 import { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
-import type { SkinParam } from '../../../src/diagrams/mindmap/mindmap-skin-param.js';
+import type { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { ITFLeaf } from '../../../src/diagrams/wbs/ITFLeaf.js';
 import type { WElementSlice } from '../../../src/diagrams/wbs/WBSTextBlock.js';
 import { parseMindMap, stringBounder, svgGraphic } from '../mindmap/helpers/mindmap-skin.js';

@@ -82,7 +82,7 @@ export function blackBlueTrueChanged(font: UFont, color: HColor): FontConfigurat
  * block name (`[\w]+`) cannot hold one. @see WBlock.java:240, FontConfiguration.java:229-232
  */
 export function createFontConfiguration(font: UFont, color: HColor, hyperlinkColor: HColor): FontConfiguration {
-  return bridgeFontConfiguration(AbelFontConfiguration.create(font, color, hyperlinkColor, null as unknown as UStroke));
+  return bridgeFontConfiguration(AbelFontConfiguration.create(font, color, hyperlinkColor, null));
 }
 
 /** `display.create(fontConfiguration, HorizontalAlignment.LEFT, skinParam)`. @see Display.java:614-617 */

@@ -17,7 +17,6 @@ import type { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { SpriteContainerEmpty } from '../../core/klimt/sprite/SpriteContainerEmpty.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
-import type { UStroke } from '../../core/klimt/UStroke.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { UgSimpleDiagram } from '../../core/UgSimpleDiagram.js';
@@ -63,9 +62,7 @@ export class PSystemDefinition extends UgSimpleDiagram {
    */
   private buildTextBlock(): TextBlock {
     const font = UFontFactory.sansSerif(DEFINITION_FONT_SIZE);
-    const fc = bridgeFontConfiguration(
-      FontConfiguration.create(font, HColors.BLACK, HColors.BLACK, null as unknown as UStroke),
-    );
+    const fc = bridgeFontConfiguration(FontConfiguration.create(font, HColors.BLACK, HColors.BLACK, null));
     const spriteContainer = new SpriteContainerEmpty();
     return Display.getWithNewlines(Pragma.createEmpty(), this.startLine).create(
       { fontConfiguration: fc, spriteContainer, atomOps: spriteContainer.atomOps(fc) },

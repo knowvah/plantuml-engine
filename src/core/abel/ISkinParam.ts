@@ -63,6 +63,9 @@ export const FontParam = {
 } as const;
 export type FontParam = (typeof FontParam)[keyof typeof FontParam];
 
+/** The Java's `FontParam... param`: at least one, as every body reads `param[0]` (SkinParam.java:461-575). */
+export type FontParams = readonly [FontParam, ...FontParam[]];
+
 /**
  * ISkinParam — consumed slice of `style/ISkinParam.java` (which
  * upstream extends `ISkinSimple`; the extension is deferred until a
@@ -75,17 +78,17 @@ export type FontParam = (typeof FontParam)[keyof typeof FontParam];
 export interface ISkinParam {
   /** Varargs `FontParam... param` preserved as a rest parameter.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/ISkinParam.java (getFontHtmlColor) */
-  getFontHtmlColor(stereotype: Stereotype | undefined, ...param: FontParam[]): HColor;
+  getFontHtmlColor(stereotype: Stereotype | undefined, ...param: FontParams): HColor;
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/ISkinParam.java (getFont) */
-  getFont(stereotype: Stereotype | undefined, inGroup: boolean, ...fontParam: FontParam[]): UFont;
+  getFont(stereotype: Stereotype | undefined, inGroup: boolean, ...fontParam: FontParams): UFont;
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/ISkinParam.java (getHyperlinkColor) */
   getHyperlinkColor(): HColor;
 
-  /** Returns the hyperlink underline stroke (upstream return type `UStroke`).
+  /** The hyperlink underline stroke, `null` for no underline (SkinParam.java:1077-1081).
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/ISkinParam.java (useUnderlineForHyperlink) */
-  useUnderlineForHyperlink(): UStroke;
+  useUnderlineForHyperlink(): UStroke | null;
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/ISkinParam.java (getTabSize) */
   getTabSize(): number;

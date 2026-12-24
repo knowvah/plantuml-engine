@@ -6,6 +6,7 @@
  * two z-index passes, `getDefaultMargins()` and the `document` background.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { FontParam } from '../../../src/core/abel/ISkinParam.js';
 import { ClockwiseTopRightBottomLeft } from '../../../src/core/klimt/geom/ClockwiseTopRightBottomLeft.js';
 import { buildMindmapStyleBuilder } from '../../../src/core/style/mindmap-style-builder.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
@@ -168,8 +169,8 @@ describe('PSystemSalt — TitledDiagram members', () => {
   it('the SkinParam members salt never reaches throw rather than guess', () => {
     const skinParam = salt([]).getSkinParam();
     const calls: (() => unknown)[] = [
-      () => skinParam.getFontHtmlColor(undefined),
-      () => skinParam.getFont(undefined, false),
+      () => skinParam.getFontHtmlColor(undefined, FontParam.STATE),
+      () => skinParam.getFont(undefined, false, FontParam.STATE),
       () => skinParam.getHyperlinkColor(),
       () => skinParam.useUnderlineForHyperlink(),
       () => skinParam.getTabSize(),

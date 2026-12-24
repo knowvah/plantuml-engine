@@ -13,7 +13,7 @@ import { Colors } from '../../../src/core/abel/Colors.js';
 import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { createStyleDispatch } from '../../../src/core/style/style-dispatch.js';
-import { CucaSkinParam } from '../../../src/core/skin/CucaSkinParam.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { descriptionSourceOf } from '../../helpers/description-parse.js';
 
@@ -22,14 +22,14 @@ const { noteBackground, noteBorder } = NoteColorParam;
 const RED = { color: { r: 255, g: 0, b: 0 } };
 const BLUE = { color: { r: 0, g: 0, b: 255 } };
 
-const skinOf = (entries: readonly (readonly [string, string])[]): CucaSkinParam =>
-  new CucaSkinParam({
+const skinOf = (entries: readonly (readonly [string, string])[]): SkinParam =>
+  new SkinParam({
     style: createStyleDispatch({}).style,
     skinparam: new Map(entries),
     sprites: createSpriteRegistry(),
   });
 
-describe('CucaSkinParam note colours', () => {
+describe('SkinParam note colours', () => {
   it('reads the stereotyped key first, then the plain one, then nothing', () => {
     const skin = skinOf([
       ['noteBackgroundColor<<foo>>', 'red'],

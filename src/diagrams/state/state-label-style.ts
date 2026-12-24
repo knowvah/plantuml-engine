@@ -10,7 +10,7 @@ import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
-import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../../core/skin/CucaSkinParam.js';
+import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT } from '../../core/skin/SkinParam.js';
 import { stateCreoleBlock, type StateStyledTextLine } from './state-sizing-creole.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import {

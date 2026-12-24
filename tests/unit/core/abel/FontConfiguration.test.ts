@@ -21,6 +21,12 @@ describe('FontConfiguration (consumed slice)', () => {
     expect(fc.getTabSize()).toBe(4);
   });
 
+  it('keeps a null underline stroke: `hyperlinkUnderline false` (SkinParam.java:1077-1081)', () => {
+    const fc = FontConfiguration.create({ f: 1 }, { c: 1 }, { c: 2 }, null);
+    expect(fc.getHyperlinkUnderlineStroke()).toBeNull();
+    expect(fc.getTabSize()).toBe(8);
+  });
+
   it('create (skinParam, style) is ADR-2 deferred (throws)', () => {
     const skinParam = new MockSkinParam();
     const style = { getHorizontalAlignment: () => 'LEFT' as const };
@@ -38,8 +44,7 @@ describe('FontConfiguration (consumed slice)', () => {
     const hyperlink = fc.getHyperlinkColor() as HColorSimple;
     expect(hyperlink.asPaint()).toBe('#0000FF');
     expect(hyperlink.darkSchemeTheme()).toBe(hyperlink);
-    expect(fc.getHyperlinkUnderlineStroke().getThickness()).toBe(1);
-    expect(fc.getHyperlinkUnderlineStroke().getDasharraySvg()).toBeUndefined();
+    expect(fc.getHyperlinkUnderlineStroke()).toEqual(UStroke.simple());
     expect(fc.getTabSize()).toBe(8);
   });
 });

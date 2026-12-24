@@ -1,0 +1,5 @@
+@startebnf
+skinparam guillemet false
+(* a <<b>> c *)
+x = "a" ;
+@endebnf

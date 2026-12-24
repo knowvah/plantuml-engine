@@ -4,16 +4,26 @@
  * the colour. No `<style>` rule is read. A value no line names is absent, and the caller takes the `FontParam`'s own
  * default.
  *
- * Upstream: `skin/SkinParam.java:453-565` (`getFontSize`, `getFontFamily`, `getFontHtmlColor`, `getFontFace`),
- * `klimt/font/FontConfiguration.java#create`.
+ * {@link fontOf} and {@link fontColorOf} are `SkinParam#getFont` and `#getFontHtmlColor`, which take it.
+ *
+ * Upstream: `skin/SkinParam.java:461-575` (`getFontSize`, `getFontFamily`, `getFontHtmlColor`, `getFontFace`,
+ * `getFont`), `klimt/font/FontConfiguration.java#create`, `klimt/font/FontParam.java`.
  */
+import { FontParam, type FontParams } from '../abel/ISkinParam.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../url/Url.js';
 import { colorOrWhite, resolveColorToSvgHex } from '../klimt/color/HColorSet.js';
 import { ARROW_LABEL_FONT_SIZE } from '../klimt/font/FontParam.js';
-import { FontStyle, type FontConfiguration } from '../klimt/shape/UText.js';
+import { UFontFace, type UFont } from '../klimt/font/UFont.js';
+import { UFontFactory } from '../klimt/font/UFontFactory.js';
+import { FontStyle, type FontConfiguration, type FontFace } from '../klimt/shape/UText.js';
 import { GUILLEMET_DOUBLE_COMPARATOR } from '../stereo/StereotypeDecoration.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
 import { javaParseInt } from '../style/ValueImpl.js';
+
+/** What the lookup reads of a skin param. */
+interface ValueSource {
+  getValue(key: string): string | null;
+}
 
 export interface SkinParamFont {
   readonly size?: number;
@@ -38,18 +48,25 @@ function stylesOf(value: string): ReadonlySet<FontStyle> {
   return styles;
 }
 
-/** @param param the `FontParam`'s name, as `getValue` cleans it: `PACKAGE_STEREOTYPE` is `packagestereotype`. */
+/**
+ * Each tier takes the first of `params` that has a value (`getFirstValueNonNullWithSuffix`, SkinParam.java:527-535), so
+ * a size that is not digits falls to the next tier, not to the next param (`:461-478`).
+ * @param params the `FontParam`'s name, as `getValue` cleans it: `PACKAGE_STEREOTYPE` is `packagestereotype`.
+ */
 export function skinParamFont(
-  skinParam: { getValue(key: string): string | null },
-  param: string,
+  skinParam: ValueSource,
+  params: string | readonly string[],
   stereotype: Stereotype | undefined,
 ): SkinParamFont {
+  const names = typeof params === 'string' ? [params] : params;
   const label = stereotype === undefined ? undefined : String(stereotype.getLabel(GUILLEMET_DOUBLE_COMPARATOR) ?? null);
+  const firstOf = (suffix: string): string | null =>
+    names.map((name) => skinParam.getValue(`${name}${suffix}`)).find((value) => value !== null) ?? null;
   /** Each tier in order; `accept` is the size's own `isDigits`. */
   const first = (suffix: string, accept: (value: string) => boolean = () => true): string | undefined => {
-    const keys = [`${param}${suffix}`, `default${suffix}`];
-    if (label !== undefined) keys.unshift(`${param}${suffix}${label}`);
-    return keys.map((key) => skinParam.getValue(key)).find((value) => value !== null && accept(value)) ?? undefined;
+    const tiers = [firstOf(suffix), skinParam.getValue(`default${suffix}`)];
+    if (label !== undefined) tiers.unshift(firstOf(`${suffix}${label}`));
+    return tiers.find((value) => value !== null && accept(value)) ?? undefined;
   };
   const size = first('fontsize', (value) => DIGITS_RE.test(value));
   const family = first('fontname');
@@ -73,7 +90,7 @@ const ARROW_COLOR = '#000000';
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/klimt/font/FontConfiguration.java:202-206
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:325-331, 1077-1081
  */
-export function arrowFontConfiguration(skinParam: { getValue(key: string): string | null }): FontConfiguration {
+export function arrowFontConfiguration(skinParam: ValueSource): FontConfiguration {
   const own = skinParamFont(skinParam, 'arrow', undefined);
   const hyperlink = skinParam.getValue('hyperlinkcolor');
   return {
@@ -84,4 +101,42 @@ export function arrowFontConfiguration(skinParam: { getValue(key: string): strin
     ...(hyperlink === null ? {} : { hyperlinkColor: skinParamColorHex(hyperlink) }),
     ...(skinParam.getValue('hyperlinkunderline')?.toLowerCase() === 'false' ? { hyperlinkUnderlineStroke: null } : {}),
   };
+}
+
+/** `FontParamConstant`. @see FontParam.java:46-47 */
+const DEFAULT_FAMILY = 'SansSerif';
+const DEFAULT_COLOR = 'black';
+
+/** `getDefaultSize` of the three `FontParam` values the port has. @see FontParam.java:51, 69, 101, 159-167 */
+const DEFAULT_SIZE: Readonly<Record<FontParam, number>> = { TIMING: 12, PACKAGE: 14, STATE: 14 };
+
+/** All three declare a normal face, but `PACKAGE`, and any title but `STATE`'s, is bold. @see FontParam.java:169-177 */
+function defaultFontFace(param: FontParam, inPackageTitle: boolean): FontFace {
+  if (param === FontParam.STATE) return UFontFace.normal();
+  return inPackageTitle || param === FontParam.PACKAGE ? UFontFace.bold() : UFontFace.normal();
+}
+
+/** The face of a `fontstyle` value. @see SkinParam.java:552-562 */
+function faceOf(styles: ReadonlySet<FontStyle>): FontFace {
+  if (styles.has(FontStyle.BOLD)) return styles.has(FontStyle.ITALIC) ? UFontFace.boldItalic() : UFontFace.bold();
+  return styles.has(FontStyle.ITALIC) ? UFontFace.italic() : UFontFace.normal();
+}
+
+/** `getFont`: what the lines name, else the defaults of the first of `params`. @see SkinParam.java:565-574 */
+export function fontOf(
+  skinParam: ValueSource,
+  stereotype: Stereotype | undefined,
+  inPackageTitle: boolean,
+  params: FontParams,
+): UFont {
+  const own = skinParamFont(skinParam, params, stereotype);
+  const face = own.styles === undefined ? defaultFontFace(params[0], inPackageTitle) : faceOf(own.styles);
+  return UFontFactory.build(own.family ?? DEFAULT_FAMILY, face, own.size ?? DEFAULT_SIZE[params[0]]);
+}
+
+// Code review: fontColorOf resolves size too, so an over-int fontsize throws from a colour-only read. Revisit if a
+// caller reads a FontParam colour without its font.
+/** `getFontHtmlColor`'s value, before `getColorOrWhite`. @see SkinParam.java:503-525 */
+export function fontColorOf(skinParam: ValueSource, stereotype: Stereotype | undefined, params: FontParams): string {
+  return skinParamFont(skinParam, params, stereotype).color ?? DEFAULT_COLOR;
 }

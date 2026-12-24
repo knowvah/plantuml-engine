@@ -19,7 +19,7 @@ import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { LineLocation } from '../../core/tim/LineLocation.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import type { ActivityLegacySkinParam } from './activity-legacy-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { ConditionalContext } from './ConditionalContext.js';
 
 /** `getAutoBranch`'s prefix. @see ActivityDiagram.java:67-69 */
@@ -45,7 +45,7 @@ export class ActivityDiagram extends CucaDiagram {
   private lastEntityBrancheConsulted: Entity | undefined = undefined;
   private currentContext: ConditionalContext | undefined = undefined;
 
-  private readonly skinParam: ActivityLegacySkinParam;
+  private readonly skinParam: SkinParam;
   /** `TitledDiagram`'s title/caption/legend/header/footer/mainframe, read by the chrome step. */
   readonly annotations: DiagramAnnotations = createAnnotations();
   /** `CommandScale*`'s target (`UmlDiagram#setScale`). */
@@ -60,14 +60,14 @@ export class ActivityDiagram extends CucaDiagram {
     source: UmlSource,
     previous: Previous | undefined,
     preprocessing: PreprocessingArtifact,
-    skinParam: ActivityLegacySkinParam,
+    skinParam: SkinParam,
   ) {
     super(source, 'ACTIVITY', previous, preprocessing);
     this.skinParam = skinParam;
     this.setNamespaceSeparator(undefined);
   }
 
-  override getSkinParam(): ActivityLegacySkinParam {
+  override getSkinParam(): SkinParam {
     return this.skinParam;
   }
 

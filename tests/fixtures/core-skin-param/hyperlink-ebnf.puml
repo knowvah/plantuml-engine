@@ -1,0 +1,5 @@
+@startebnf
+skinparam hyperlinkUnderline false
+(* see [[http://x.y z]] *)
+x = "a" ;
+@endebnf

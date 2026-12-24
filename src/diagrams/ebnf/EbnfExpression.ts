@@ -23,7 +23,7 @@ import type { Style } from '../../core/style/Style.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { CharInspector } from '../../core/utils/CharInspector.js';
 import { FloatingNote } from '../activity/ftile/vcompact/FloatingNote.js';
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { EbnfEngine, ebnfStyleOf } from './EbnfEngine.js';
 import { ETileEmpty } from './ETileEmpty.js';
 import { ETileWithCircles } from './ETileWithCircles.js';

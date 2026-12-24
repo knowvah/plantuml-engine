@@ -1,0 +1,6 @@
+@startchart
+h-axis "a\n<$nosuch>\nb" [Q1, Q2]
+v-axis "V" 0 --> 10
+bar "a\n<$nosuch>\nb" [3, 5]
+legend right
+@endchart

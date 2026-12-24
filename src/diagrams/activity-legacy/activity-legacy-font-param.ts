@@ -18,7 +18,7 @@ import { UFontFace } from '../../core/klimt/font/UFont.js';
 import { UFontFactory } from '../../core/klimt/font/UFontFactory.js';
 import type { FontConfiguration, FontFace } from '../../core/klimt/shape/UText.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
-import type { ActivityLegacySkinParam } from './activity-legacy-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** `FontParam.ARROW.name()`, the prefix of every `getFirstValueNonNullWithSuffix` key. @see SkinParam.java:527-535 */
 const ARROW = 'ARROW';
@@ -33,7 +33,7 @@ const DEFAULT_TAB_SIZE = 8;
 const DIGITS = /^\d+$/;
 
 /** `getFirstValueNonNullWithSuffix(suffix, ARROW)`. @see SkinParam.java:527-535 */
-function arrowValue(skinParam: ActivityLegacySkinParam, suffix: string): string | null {
+function arrowValue(skinParam: SkinParam, suffix: string): string | null {
   return skinParam.getValue(ARROW + suffix);
 }
 
@@ -43,7 +43,7 @@ function unquote(value: string): string {
 }
 
 /** `getFontSize(null, ARROW)`. @see SkinParam.java:461-478 */
-function getFontSize(skinParam: ActivityLegacySkinParam): number {
+function getFontSize(skinParam: SkinParam): number {
   let value = arrowValue(skinParam, 'fontsize');
   if (value === null || !DIGITS.test(value)) value = skinParam.getValue('defaultfontsize');
   if (value === null || !DIGITS.test(value)) return ARROW_ACTIVITY_DEFAULT_SIZE;
@@ -51,13 +51,13 @@ function getFontSize(skinParam: ActivityLegacySkinParam): number {
 }
 
 /** `getFontFamily(null, ARROW)`: `ARROW` is not `CIRCLED_CHARACTER`, so `defaultfontname` applies. @see SkinParam.java:480-501 */
-function getFontFamily(skinParam: ActivityLegacySkinParam): string {
+function getFontFamily(skinParam: SkinParam): string {
   const value = arrowValue(skinParam, 'fontname') ?? skinParam.getValue('defaultfontname');
   return value === null ? DEFAULT_FAMILY : unquote(value);
 }
 
 /** `getFontFace(null, false, ARROW)`: `ARROW`'s default face is normal. @see SkinParam.java:537-563, FontParam.java:169-177 */
-function getFontFace(skinParam: ActivityLegacySkinParam): FontFace {
+function getFontFace(skinParam: SkinParam): FontFace {
   const value = arrowValue(skinParam, 'fontstyle') ?? skinParam.getValue('defaultfontstyle');
   if (value === null) return UFontFace.normal();
   const lower = value.toLowerCase();
@@ -70,25 +70,27 @@ function getFontFace(skinParam: ActivityLegacySkinParam): FontFace {
 }
 
 /** `getFontHtmlColor(null, ARROW)`. @see SkinParam.java:504-525 */
-function getFontHtmlColor(skinParam: ActivityLegacySkinParam): HColor {
+function getFontHtmlColor(skinParam: SkinParam): HColor {
   const value = arrowValue(skinParam, 'fontcolor') ?? skinParam.getValue('defaultfontcolor') ?? DEFAULT_COLOR;
   return skinParam.getIHtmlColorSet().getColorOrWhite(value);
 }
 
+// Code review: this file re-implements SkinParam's hyperlink and tab-size members, and answers blue for an unknown
+// hyperlinkcolor where SkinParam answers white. Revisit when the ARROW FontParam is ported to core.
 /** `getHyperlinkColor()`: `ColorParam.hyperlink`, else blue. @see SkinParam.java:325-331 */
-function getHyperlinkColor(skinParam: ActivityLegacySkinParam): HColor {
+function getHyperlinkColor(skinParam: SkinParam): HColor {
   const value = skinParam.getValue('hyperlinkcolor');
   const result = value === null ? undefined : skinParam.getIHtmlColorSet().getColorOrNull(value);
   return result ?? HColors.BLUE;
 }
 
 /** `useUnderlineForHyperlink()`. @see SkinParam.java:1077-1081 */
-function useUnderlineForHyperlink(skinParam: ActivityLegacySkinParam): UStroke | null {
+function useUnderlineForHyperlink(skinParam: SkinParam): UStroke | null {
   return skinParam.getValue('hyperlinkunderline')?.toLowerCase() === 'false' ? null : UStroke.simple();
 }
 
 /** `getTabSize()`. @see SkinParam.java:1116-1118 */
-function getTabSize(skinParam: ActivityLegacySkinParam): number {
+function getTabSize(skinParam: SkinParam): number {
   const value = skinParam.getValue('tabsize');
   return value !== null && DIGITS.test(value) ? Number.parseInt(value, 10) : DEFAULT_TAB_SIZE;
 }
@@ -97,18 +99,15 @@ function getTabSize(skinParam: ActivityLegacySkinParam): number {
  * `FontConfiguration.create(skinParam, FontParam.ARROW, null)`, as the creole layer reads it.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/font/FontConfiguration.java:202-206
  */
-export function arrowFontConfiguration(skinParam: ActivityLegacySkinParam): FontConfiguration {
+export function arrowFontConfiguration(skinParam: SkinParam): FontConfiguration {
   const font = UFontFactory.build(getFontFamily(skinParam), getFontFace(skinParam), getFontSize(skinParam));
-  const underline = useUnderlineForHyperlink(skinParam);
-  const bridged = bridgeFontConfiguration(
+  return bridgeFontConfiguration(
     StyleFontConfiguration.create(
       font,
       getFontHtmlColor(skinParam),
       getHyperlinkColor(skinParam),
-      underline ?? UStroke.simple(),
+      useUnderlineForHyperlink(skinParam),
       getTabSize(skinParam),
     ),
   );
-  // The abel `FontConfiguration` port types the stroke non-null; upstream's is null when the underline is off.
-  return underline === null ? { ...bridged, hyperlinkUnderlineStroke: null } : bridged;
 }

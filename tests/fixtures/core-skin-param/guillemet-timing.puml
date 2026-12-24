@@ -1,0 +1,8 @@
+@startuml
+skinparam guillemet none
+robust "a <<b>> c" as W
+@0
+W is Idle
+@100
+W is Busy
+@enduml

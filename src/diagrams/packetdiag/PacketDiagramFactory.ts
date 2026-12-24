@@ -31,7 +31,7 @@ import { StyleParsingException } from '../../core/style/parser/StyleParsingExcep
 import { trin } from '../../core/string-utils-trim.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { PacketDiagram } from './PacketDiagram.js';
-import { SkinParam } from './packet-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { applyColWidth, COL_WIDTH_RE } from './command/CommandColWidth.js';
 import { applyNodeHeight, NODE_HEIGHT_RE } from './command/CommandNodeHeight.js';
 import { applyNumRange, NUM_RANGE_RE } from './command/CommandNumRange.js';

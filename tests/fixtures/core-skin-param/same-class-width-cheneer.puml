@@ -1,0 +1,13 @@
+@startchen
+skinparam sameClassWidth true
+skinparam swimlanes true
+entity A {
+ k <<key>>
+}
+entity LongName {
+}
+relationship R {
+}
+R -1- A
+R -N- LongName
+@endchen

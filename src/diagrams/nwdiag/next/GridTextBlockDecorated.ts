@@ -11,7 +11,7 @@ import { UTranslate } from '../../../core/klimt/UTranslate.js';
 import type { Network } from '../core/Network.js';
 import type { NwGroup } from '../core/NwGroup.js';
 import { back, fore, nwdiagStyle } from '../nwdiag-klimt.js';
-import type { SkinParam } from '../nwdiag-skin-param.js';
+import type { SkinParam } from '../../../core/skin/SkinParam.js';
 import { GridTextBlockSimple } from './GridTextBlockSimple.js';
 import type { NServerDraw } from './NServerDraw.js';
 

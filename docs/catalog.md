@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2876 modules · 9317 exported names.
+2862 modules · 9287 exported names.
 
 ## `src/`
 
@@ -95,7 +95,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `include-resolver-timeout.ts` | `withIncludeTimeout` | Bounding one include fetch by time -- the port of upstream's `Future#get(SecurityUtils.getSecurityProfile().getTimeout(), MILLISECONDS)` around every URL read (`security/SURL.java:357-358`, :402, :438). |
 | `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore`, `StoreOf`, `blockIncludeStores` | The ASYNC half of the include seam. |
 | `include-targets.ts` | `isComputed`, `Target`, `TextScan`, `scanText`, `networkUrlOf`, `isRelative` | What a text names, for the include prefetch walk (`include-prefetch-walk.ts`): the files that it includes, the archives that it imports, and whether a target leaves the page ({@link networkUrlOf}). |
-| `internal-emoji-store.ts` | `INTERNAL_EMOJI_ASSET_PREFIX`, `internalEmojiAssetKey`, `InternalEmojiStore`, `EmojiArtworkResolver`, `emojiArtworkResolverFor`, `internalEmojiStoreFrom` | The Twemoji artwork half of `<:name:>` emoji rendering. |
+| `internal-emoji-store.ts` | `INTERNAL_EMOJI_ASSET_PREFIX`, `internalEmojiAssetKey`, `InternalEmojiStore`, `UntintedHidingEmojiStore`, `EmojiArtworkResolver`, `emojiArtworkResolverFor`, `internalEmojiStoreFrom` | The Twemoji artwork half of `<:name:>` emoji rendering. |
 | `internal-render-options.ts` | `InternalRenderOptions`, `isJarCompatibleStyleInput`, `withJarCompatibleStyleInput`, `clockOfOptions`, `sourceDescriptionOf`, `nestedRenderOptions`, `withClock`, `randomOfOptions`, `withRandom`, `injectedSeamsOf` |  |
 | `internal-sprite-store.ts` | `INTERNAL_SPRITE_ASSET_PREFIX`, `internalSpriteAssetKey`, `InternalSpriteStore`, `readPng`, `internalSpriteStoreFrom`, `matchJarSpriteLine` | `SpriteImage.fromInternal` (java `klimt/sprite/SpriteImage.java:100-128`) — the jar-internal `/sprites/**` bundle, ported onto ADR-2's synchronous asset channel (`plans/s1l-tail-fix/decisions.md`). |
 | `java-hash-set.ts` | `javaDoubleHashCode`, `javaHashSetOrder` | java-hash-set.ts — the iteration order of a `java.util.HashSet` built by successive `add` calls, for code upstream iterates straight out of a `HashSet` (e.g. |
@@ -272,7 +272,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `GroupType.ts` | `GroupType` | GroupType — the 8-value group-entity kind selector of the abel model: which kind of container a group Entity is (package, state region, activity partition, ...). |
 | `Hideable.ts` | `Hideable` | Hideable — implemented by anything a `hide` command can hide. |
 | `IEntityImage.ts` | `IEntityImage` | IEntityImage — ADR-2 consumed-interface stub for `svek/IEntityImage.java` (the rendered-block contract every svek leaf image implements). |
-| `ISkinParam.ts` | `UFont`, `StyleBuilder`, `Style`, `FontParam`, `ISkinParam`, `ISkinParamWithSimple` |  |
+| `ISkinParam.ts` | `UFont`, `StyleBuilder`, `Style`, `FontParam`, `FontParams`, `ISkinParam`, `ISkinParamWithSimple` |  |
 | `Kal.ts` | `Kal` |  |
 | `LeafType.ts` | `LeafType`, `getLeafType`, `isLikeClass`, `toHtml` | LeafType — the 51-value leaf-entity kind selector of the abel model: which kind of leaf a `Quark`'s Entity is (class-family, usecase, activity, state, Chen-ER, ports, ...). |
 | `LineConfigurable.ts` | `LineConfigurable` |  |
@@ -702,6 +702,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `DisplayText.ts` | `replaceBackslashT`, `replace`, `manageGuillemet`, `withPage`, `removeEndingStereotype`, `getEndingStereotype`, `underlined`, `underlinedName`, `addAll`, `addFirst`, `appendFirstLine`, `add`, `addGeneric`, `splitMultiline`, `toTooltipText`, `hasSeveralGuideLines` | DisplayText — `Display`'s "same metadata, new content" list-manipulation family (`add*`/`with*`/`replace*`/`underlined*`/`splitMultiline`/...) plus its subsystem-blocked seam (`hasUrl`). |
 | `Emoji.ts` | `EmojiEntry`, `getAll`, `retrieveEmoji`, `emojiCharacter` | Emoji — the `<:name:>` creole emoji name registry. |
 | `Fission.ts` | `NeutronType`, `getSplitted` | Fission — word-wrap. |
+| `lazy-atom-ops.ts` | `lazyAtomOps` | PORT-ONLY (ADR-9): the `AtomOps` the creole sheets of one skin param share, built on first use. |
 | `Parser.ts` | `MONOSPACED`, `isLatexStart`, `isLatexEnd`, `isCodeStart`, `isCodeEnd`, `isTreeStart`, `getScale`, `getColor` | Parser — small static line-classification helpers `CreoleParser` (T9a) needs to dispatch a raw display line to the code/latex/tree/table branches, plus two pure `<style>`-attribute readers unrelated to that dispatch but part of the same ups |
 | `Position.ts` | `Position` |  |
 | `Sea.ts` | `AtomOps`, `Sea` |  |
@@ -928,7 +929,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `CommandListSprite.ts` | `CommandListSprite` | `CommandListSprite`: `listsprite` or `listsprites` alone on the line. |
 | `listsprite-common-commands.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `ListSpriteDiagramFactory#initCommandsList` registers it (first): the title commands, `addCommonCommands2`, the scale commands and the hides. |
 | `listsprite-export.ts` | `calculateBackColor`, `muteColorMapper`, `calculateMargin`, `renderListSprite` | `ListSpriteDiagram`'s export: `TextBlockExporter`'s export of `ListSpriteDiagram#getTextBlock` on the klimt substrate, regex's (`regex/index.ts`) with the `HELP` root type and the `activityDiagram` style name (lsp D1, D8). |
-| `listsprite-skin-param.ts` | `SkinParam`, `SkinParamSource` | `ListSpriteDiagram`'s `SkinParam`: `TitledDiagram`'s `SkinParam.create(...)` (TitledDiagram.java:107), the slice the sprite page and its export read — the sprites, the colour set, the current style builder, `handwritten`, `monochrome`/`mode |
 | `ListSpriteDiagram.ts` | `ListSpriteDiagram` | `ListSpriteDiagram`: the `@startsprites` page (or an `@startuml` block every earlier factory refused), a `TitledDiagram` typed `HELP` — upstream borrows the help type, so the root says `data-diagram-type="HELP"` (lsp D8). |
 | `ListSpriteDiagramFactory.ts` | `ListSpriteStores`, `initCommandsList`, `parseListSprite`, `ListSpriteGeometry`, `listSpritePlugin` | `ListSpriteDiagramFactory`: `CommonCommands.addCommonCommands1`, `addCommonCommands2` and `addCommonScaleCommands` (the last two add nothing the first did not, `listsprite-common-commands.ts`), then `CommandListSprite`, and `PSystemCommandF |
 | `png-encoder.ts` | `RGBA_BYTES_PER_PIXEL`, `crc32`, `encodePng`, `toBase64`, `toBase64DataUri` | Deterministic PNG writer, browser-safe, synchronous: the byte stream the jar's `javax.imageio` PNG writer produces for a sprite raster. |
@@ -1236,12 +1236,12 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `ActorStickMan.ts` | `ActorStickMan` |  |
 | `ActorStyle.ts` | `ActorStyle`, `actorStyleGetTextBlock` |  |
 | `ColorParam.ts` | `ColorParam`, `ActivityColorParam`, `NoteColorParam` |  |
-| `CucaSkinParam.ts` | `CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT`, `CucaSkinParamSource`, `CucaSkinParam` | `CucaSkinParam`: the slice of upstream's `skin/SkinParam.java` a `CucaDiagram` reaches through `TitledDiagram#getSkinParam()`, from the parse (the `topurl` read) through the core svek driver (`SvekSkinParam`: `GraphvizImageBuilder`, `DotStr |
 | `Pragma.ts` | `Pragma` | Pragma — the resolved `!pragma <key> <value>` table for one diagram, plus the `WarningHandler` capability every pragma-aware command shares. |
 | `PragmaKey.ts` | `PragmaKey`, `pragmaKeyDefaultValue`, `pragmaKeyLazyFrom` | PragmaKey — the fixed set of `!pragma <key> <value>` keys `Pragma` stores. |
+| `SkinParam.ts` | `CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT`, `SkinParamSource`, `SkinParam` | `SkinParam`: the one port of upstream's `skin/SkinParam.java` for a diagram with a source, which `TitledDiagram#getSkinParam()` answers. |
 | `SkinParamColors.ts` | `SkinParamColors` |  |
 | `SkinParamDelegator.ts` | `SkinParamDelegator` |  |
-| `SkinParamFont.ts` | `SkinParamFont`, `skinParamColorHex`, `skinParamFont`, `arrowFontConfiguration` | The font a legacy `FontParam` is given by `skinparam` lines (`FontConfiguration.create(skinParam, param, stereotype)`): `<param>fontsize<<label>>`, then `<param>fontsize`, then `defaultfontsize`, and the same for the name, the style and the |
+| `SkinParamFont.ts` | `SkinParamFont`, `skinParamColorHex`, `skinParamFont`, `arrowFontConfiguration`, `fontOf`, `fontColorOf` | The font a legacy `FontParam` is given by `skinparam` lines (`FontConfiguration.create(skinParam, param, stereotype)`): `<param>fontsize<<label>>`, then `<param>fontsize`, then `defaultfontsize`, and the same for the name, the style and the |
 | `SkinParamFresh.ts` | `SkinParamClasspath`, `OptionStore`, `SkinParamFresh` | A fresh `SkinParam`: `SkinParam.create(md5map, pathSystem, type, Pragma.createEmpty(), option)` for a diagram whose source no command can reach -- `PSystemCreole#getTextBlock` (java:83-84) and `Help`, whose factory has only the five `help` |
 | `SkinParamUtils.ts` | `LegacyColorSkin`, `getColor` | `SkinParamUtils.getColor`: the legacy `ColorParam` read, through `Rose#getHtmlColor` -- the first param the skin answers, else the first param's default. |
 | `VisibilityModifier.ts` | `ColorParam`, `SName`, `VisibilityModifier` |  |
@@ -1913,7 +1913,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `activity-legacy-elk-adapter.ts` | `ActivityLegacyElkAdapter` | `ElkDiagramAdapter` over the legacy activity engine (lae D1, #158). |
 | `activity-legacy-elk-cluster.ts` | `elkClusterHeader`, `elkClusterStyle`, `elkClusterStyleForMagneticBorder`, `elkClusterBackColor`, `elkPackageTitleAlignment` | The cluster half of {@link ActivityLegacyElkAdapter} (lae T2b): what `MyElkCluster` and the maker's group walk read off a legacy activity group. |
 | `activity-legacy-font-param.ts` | `arrowFontConfiguration` | `FontConfiguration.create(skinParam, FontParam.ARROW, null)` for the legacy activity engine: the skin-parameter font (not the style one) the ELK maker gives a link's quantifier and role (`CucaDiagramFileMakerElk.java:257`, `:272`). |
-| `activity-legacy-skin-param.ts` | `SkinParamSource`, `SkinParam`, `ActivityLegacySkinParam` | The legacy activity engine's `SkinParam` -- the slice of upstream's `skin/SkinParam.java` an `ActivityDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, the rank di |
 | `ActivityDiagram.ts` | `ActivityDiagram` | `ActivityDiagram`: the legacy (`(*) --> "act"`) activity diagram, a `CucaDiagram` drawn through svek. |
 | `ActivityDiagramFactory.ts` | `CommandInput`, `LegacyCommand`, `initCommandsList`, `createEmptyDiagram`, `parseActivityLegacy` | `ActivityDiagramFactory`: the legacy activity diagram's command list, in upstream's order, and `PSystemCommandFactory#createSystem`'s per-line loop over it. |
 | `common-commands-1.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `ActivityDiagramFactory` registers it (second, after `UBrexCommandFootboxIgnored`): the title commands, `addCommonCommands2`, the scale commands and the hides. |
@@ -2110,7 +2109,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `Activity.ts` | `Activity` | Activity — one column group of a board: its root card (stage 0) and the releases under it, placed on a grid of `PostIt` cells. |
 | `BArray.ts` | `BArray` | BArray — the cards of one activity, keyed by `"x;stage"` in a default `HashMap<String, BNode>`. |
 | `BNode.ts` | `AtomicInteger`, `BNode` | BNode — one card of a board activity: its label, its stage (the number of `+` that introduced it, 0 for the activity's root) and the column `x` that `computeX` assigns. |
-| `board-skin-param.ts` | `SkinParamSource`, `SkinParam` | The board engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `BoardDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine' |
 | `BoardDiagram.ts` | `BoardDiagram` | BoardDiagram — one `@startboard` block: the activities side by side, each a grid of cards, with a dashed separator under every stage row. |
 | `BoardDiagramFactory.ts` | `parseBoard` | `BoardDiagramFactory`: `CommonCommands.addCommonCommands1` first, then `CommandBoardPlus`, then `checkFinalError`. |
 | `CardBox.ts` | `CardBox` | CardBox — one board card: a fixed 150×70 shadowed rectangle, black on light gray, and its label as a creole sheet at `(3, 3)`. |
@@ -2176,7 +2174,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `chart-polar.ts` | `Kind`, `ChartKind`, `kindOf`, `keywordOf`, `isPolar`, `checkKeys`, `errorOnePie`, `RadialAxisSettings`, `PolarAxes`, `checkFinalPie` | `ChartDiagram`'s pie and radar side (e8ef39dd55c): the kind a keyword belongs to and the check that keeps the kinds apart, the radar's categories, values and radial scale, and the checks on pie values and radar keys. |
 | `chart-ranges.ts` | `TOO_LARGE`, `AutomaticRangeState`, `checkAutomaticRanges` | `ChartDiagram.checkFinalError`'s range checks (3a4d96cb3, plantuml/plantuml#3030): an automatic range is fitted to the values (`ChartAxis#withNiceRange`), and values near the limits of a double can make it infinite (a stack of 1e308 + 1e308 |
 | `chart-resolve.ts` | `ValueAxisContext`, `getValueAxis`, `keyCategories`, `getCategories`, `alignKeys`, `getHAxis`, `getPlottedSeries`, `hasCoordinatePairs`, `CartesianSource`, `resolveCartesian` | `ChartDiagram`'s resolution of a cartesian chart once every line is parsed: the fitted value axes, the categories, the keyed values aligned on them, the numeric h-axis of coordinate pairs and the values spread over an h-axis range. |
-| `chart-skin-param.ts` | `SkinParamSource`, `SkinParam` | The chart engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `ChartDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine' |
 | `ChartAnnotation.ts` | `ChartAnnotation` | ChartAnnotation — text at a data coordinate, with an optional arrow. |
 | `ChartAxis.ts` | `LabelPosition`, `ChartTick`, `isInfinite`, `ChartAxis` | ChartAxis — one numeric axis: title, range, autoscale, custom ticks, tick spacing and label position. |
 | `ChartDiagram.ts` | `GridMode`, `LegendPosition`, `Orientation`, `StackMode`, `Kind`, `RadialAxisSettings`, `ChartDiagram` | ChartDiagram — one `@startchart` block: the axes, the series and the plot annotations the commands fill. |
@@ -2230,7 +2227,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `cheneer-elk-adapter.ts` | `ChenEerElkAdapter` | `ElkDiagramAdapter` over the Chen engine (ceep T3d). |
-| `cheneer-skin-param.ts` | `SkinParamSource`, `SkinParam`, `ChenEerSkinParam` | The Chen EER engine's `SkinParam` -- the slice of upstream's `skin/SkinParam.java` a `ChenEerDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, the rank direction ` |
 | `cheneer-style-dispatch.ts` | `StyleDispatch`, `createStyleDispatch`, `executeDeclarationsBefore`, `positionOf` | The `skinparam`/`<style>` commands the preprocessor pulled out of the source, executed where they occur. |
 | `ChenEerDiagram.ts` | `ChenEerDiagram` | `ChenEerDiagram`: the Chen entity-relationship diagram (`@startchen`), a `CucaDiagram` drawn through svek. |
 | `ChenEerDiagramFactory.ts` | `CommandInput`, `ChenCommand`, `initCommandsList`, `createEmptyDiagram`, `parseChen` | `ChenEerDiagramFactory`: the Chen diagram's command list, in upstream's order, and `PSystemCommandFactory#createSystem`'s per-line loop over it. |
@@ -2423,7 +2419,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-relationship-parser.ts` | `CLASS_ID`, `stripQuotes`, `splitEndpointPort`, `REL_DISPATCH_RE`, `WrittenLinkArgs`, `parseRelationshipWithArrow` | Relationship (arrow) line parsing for PlantUML class diagrams. |
 | `class-shadow.ts` | `CLASS_SHADOW_FILTER_ID`, `buildClassShadowFilterDef`, `classShadowFilterUrl` | class-shadow.ts — mission skin-file-loading (deferred D3 item, CLASS- scoped): the `<filter>` def markup for a class diagram's drop shadow, as a plain STRING (class's own renderer emits SVG strings directly, not via klimt's `XmlNode`-based |
 | `class-shape-leaf.ts` | `ShapeLeafStyle`, `isBranchLeaf`, `isShapeLeaf`, `annotateShapeLeafStyles`, `shapePaint`, `shapeShadowing`, `lollipopFont`, `lollipopDesc`, `drawLollipopDesc` | What a class diagram's three shape leaves are measured and drawn with (csq T13): the interface lollipop, the diamond of an association (`<> X`, and `diamond X`, a branch) and the point of an association class. |
-| `class-skin-param.ts` | `ClassSkinParam` | The skin param `ClassDiagram` and its commands read (cmc D3): description's skin param (the cuca skin param plus the three symbol styles `CommandCreateElementFull2` and `CommandPackageWithUSymbol` read through `USymbols`), plus `classAttrib |
+| `class-skin-param.ts` | `ClassSkinParam` | The skin param `ClassDiagram` and its commands read (cmc D3): description's skin param (core's `SkinParam` plus the three symbol styles `CommandCreateElementFull2` and `CommandPackageWithUSymbol` read through `USymbols`), plus `classAttribu |
 | `class-sprite-back.ts` | `classifierRowBack`, `atomsOverBack` | class-sprite-back.ts — the `Back` a classifier's text is drawn on, so a creole `<$sprite>` atom tints from it as upstream does at draw time (`SpriteMonochrome.java:215-217`, `ug.getParam().getBackcolor()`; unwind2-S7). |
 | `class-state-leaf.ts` | `measureStateLeaf`, `stateLeafDrawsNoGroup`, `renderStateLeaf`, `annotateStateLeafStyles` | A `state` leaf in a class document (`allow_mixing`). |
 | `class-stereotype-command.ts` | `STEREOTYPE_STATEMENT_RE`, `applyStereotypeStatement` | The standalone `<Name> <<stereotype>>` statement — sets the stereotype of an ALREADY-DECLARED classifier (upstream `CommandStereotype`, G2 N24). |
@@ -2538,7 +2534,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `description-node-geo.ts` | `NodeGeoContext`, `nodeGeoContext`, `descriptionSkinParamOf`, `transitionLabelImageOf`, `nodeGeoOf` | One drawn entity of a description layout as the `DescriptionNodeGeo` description's renderer draws (dsd D3): the identity core gave it (uid, name, qualified name), its box, and what the parse recorded about its looks. |
 | `description-node-style.ts` | `shouldUseNodeStyle`, `isNodeStyleLink`, `createLabelNode`, `NodeLinks`, `nodeLinks`, `nodeLinkRecord` | A link label drawn as a node (#236): `skinparam componentDiagramEdgeLabelStyle node` and the `node` / `nonode` arrow-style keywords. |
 | `description-packed-groups.ts` | `hoistPackedGroups` | cmde D4: the projection of the groups `AbstractEntityDiagram#packSomePackage` packed (`!pragma useIntermediatePackages false`, run by `DescriptionDiagram#checkFinalError`). |
-| `description-skin-param.ts` | `DescriptionSymbolStyles`, `DescriptionSkinParam` | The skin param `DescriptionDiagram`, its commands and the core svek driver read (cmde D3, dsd T8): the cuca one state uses (`StateDiagram.ts#createStateDiagram`), plus the three symbol-style members upstream's `ISkinParam` declares and the |
+| `description-skin-param.ts` | `DescriptionSymbolStyles`, `DescriptionSkinParam` | The skin param `DescriptionDiagram`, its commands and the core svek driver read (cmde D3, dsd T8): core's `SkinParam`, which state uses as it is, plus the three symbol-style members upstream's `ISkinParam` declares and the description comma |
 | `description-svek-pass.ts` | `SvekPassInput`, `SvekPass`, `layoutSvekPass` | dsd T12 (D3, D4): description laid out through the core svek maker. |
 | `description-svek-read.ts` | `readNodes` | The solved svek pass read back as the tree description's renderer draws (dsd D3): every opened cluster and every node of the `Bibliotekon`, each where core holds it when this is called. |
 | `DescriptionDiagram.ts` | `DescriptionDiagram`, `createDescriptionDiagram` | `DescriptionDiagram`: the description diagram (component, use case, deployment, archimate, C4), an `AbstractEntityDiagram` whose commands build its model through core's quark namespace, entity factory, group stack and link list (cmde D2). |
@@ -2608,7 +2604,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `CornerCurved.ts` | `CornerCurved` | `CornerCurved`: a quarter-turn of the track as one cubic, optionally with an arrow on its vertical end. |
 | `ebnf-common-commands.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `PSystemEbnfFactory#initCommandsList` registers it (first): the title commands, `addCommonCommands2`, the scale commands and the hides. |
 | `ebnf-klimt.ts` | `paintOf`, `fore`, `back` | PORT-ONLY: the `HColor` → paint casts the EBNF tiles need where Java applies a colour straight to a `UGraphic` (`ug.apply(color)`, `ug.apply(color.bg())`). |
-| `ebnf-skin-param.ts` | `SkinParamSource`, `SkinParam` | The EBNF engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `PSystemEbnf` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine's |
 | `ebnf-style-dispatch.ts` | `StyleDispatch`, `createStyleDispatch`, `executeDeclarationsBefore`, `positionOf` | The `skinparam`/`<style>` commands the preprocessor pulled out of the source, executed where they occur. |
 | `EbnfEngine.ts` | `ebnfStyleOf`, `EbnfEngine` | `EbnfEngine`: replays a rule's postfix queue on a stack of tiles. |
 | `EbnfExpression.ts` | `EbnfExpression` | `EbnfExpression`: one rule — tokenised from a `CharInspector` at construction, drawn as the bold name over its railroad (`withMargin(main, 0, 0, 10, 15)`), with the comments written before and after the name as notes. |
@@ -2666,7 +2661,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `files-icons.ts` | `DEFAULT_FOLDER`, `DEFAULT_FILE`, `toCreole`, `FilesIcons` |  |
 | `files-parser.ts` | `normalize`, `FilesParser` |  |
 | `files-row.ts` | `INDENT`, `ROW_SPACING`, `CONNECTOR_GAP`, `BOX_MARGIN`, `FilesRow` |  |
-| `files-skin-param.ts` | `SkinParamSource`, `SkinParam` | The files engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `FilesDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine' |
 | `files-style-input.ts` | `filesStyleInput` |  |
 | `flabel.ts` | `isColor`, `FLabel` |  |
 | `index.ts` | `FilesGeometry`, `calculateBackColor`, `calculateMargin`, `renderFiles`, `filesPlugin` | Files diagram plugin -- `FilesDiagramFactory` (parse), then `TextBlockExporter`'s export of `FilesDiagram#getTextBlock` (the `FilesListing`, FilesDiagram.java:107-110) on the klimt substrate: canvas = the listing's `calculateDimension` plus |
@@ -2700,7 +2694,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `Completion.ts` | `Completion` | Completion — a task completion percentage. |
 | `DaysAsDates.ts` | `DaysAsDates` |  |
 | `DayStatus.ts` | `DayStatus` | DayStatus — as-const object + type (memberless Java enum). |
-| `gantt-skin-param.ts` | `SkinParamSource`, `SkinParam` | The gantt engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `GanttDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine' |
 | `GanttArrow.ts` | `GanttArrow` |  |
 | `GanttConstraint.ts` | `GanttConstraint` |  |
 | `GanttConstraintMode.ts` | `GanttConstraintMode` | GanttConstraintMode — as-const object + type (memberless Java enum). |
@@ -3026,7 +3019,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `Idea.ts` | `IdeaContent`, `IdeaDecoration`, `Idea` |  |
 | `IdeaShape.ts` | `IdeaShape`, `fromDesc` | IdeaShape — whether a mindmap node draws a box around its label, no box at all ("boxless"), or a pseudo shape. |
 | `index.ts` | `MindMapGeometry`, `calculateMargin`, `renderMindMap`, `mindmapPlugin` | Mindmap diagram plugin — `MindMapDiagramFactory` (parse, with the style engine built from the block's own skin/skinparam/`<style>` sources, D2), then `TextBlockExporter`'s export of `MindMapDiagram#getTextBlock` on the klimt substrate (D3): |
-| `mindmap-skin-param.ts` | `SkinParamSource`, `SkinParam` | The mindmap engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `MindMapDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, the real style engine' |
 | `MindMap.ts` | `MindMapSkinParam`, `MindMap` |  |
 | `MindMapDiagram.ts` | `MindMapDiagram` |  |
 | `MindMapDiagramFactory.ts` | `createMindMapDiagram` |  |
@@ -3051,7 +3043,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `index.ts` | `NwdiagGeometry`, `calculateBackColor`, `muteColorMapper`, `calculateMargin`, `renderNwdiag`, `nwdiagPlugin` | Nwdiag plugin — `NwDiagramFactory` (parse), then `TextBlockExporter`'s export of `NwDiagram#getTextBlock` on the klimt substrate: canvas = the text block's `calculateDimension` (NwDiagram.java:334-340) plus `calculateMargin` (`none()` by de |
 | `nwdiag-command-text.ts` | `SP0`, `concat`, `group` | The regex leaves the nwdiag commands share. |
 | `nwdiag-klimt.ts` | `NwdiagSName`, `nwdiagStyle`, `fore`, `back`, `paintOf`, `symbolContextOf`, `SpriteSeam`, `createDisplay` | PORT-ONLY — the three klimt seams every nwdiag class crosses, kept in one place so each ported method reads as its Java line does: - `skinParam.getCurrentStyleBuilder().getMergedStyle(StyleQueries.NWDIAG.add(sname))` (`NServer.java:153-155` |
-| `nwdiag-skin-param.ts` | `SkinParamSource`, `SkinParam` | The nwdiag engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `NwDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine's |
 | `NwDiagram.ts` | `NwDiagram` | NwDiagram — one `@startnwdiag` block: networks (one stage each), servers joined to them, groups of servers, and the stack of open `network`/`group` blocks the commands push and pop. |
 | `NwDiagramFactory.ts` | `parseNwdiag` | `NwDiagramFactory`: `CommonCommands.addCommonCommands1` first, then the nwdiag commands and `CommandFootboxIgnored` in `initCommandsList` order, then `finalizeDiagram`'s `makeDiagramReady`. |
 | `VerticalLine.ts` | `VerticalLine` | VerticalLine — a vertical `UPath` from `y1` to `y2` at x = 0, broken by an arc around each `skip` ordinate (a network bus crossing it). |
@@ -3096,7 +3087,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `index.ts` | `PacketGeometry`, `calculateBackColor`, `muteColorMapper`, `calculateMargin`, `renderPacket`, `packetdiagPlugin` | Packet diagram plugin — `PacketDiagramFactory` (parse), then `TextBlockExporter`'s export of `PacketDiagram#getTextBlock` on the klimt substrate: canvas = the text block's `calculateDimension` (PacketDiagram.java:151-180) plus `calculateMar |
-| `packet-skin-param.ts` | `SkinParamSource`, `SkinParam` | The packet engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `PacketDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engin |
 | `PacketBlock.ts` | `OpenSides`, `PacketBlock` | PacketBlock — one drawn field of a packet row: `width` bit columns by `height` bit rows, its label centred inside. |
 | `PacketDiagram.ts` | `DEFAULT_COL_WIDTH`, `ScaleDirection`, `PacketItem`, `PacketDiagram` | PacketDiagram — one `@startpacketdiag` block: the fields in declaration order, laid out by `build()` into rows of `colWidth` bits, and drawn as one `TextBlock`: the bit scale across the top, then the block grid row by row. |
 | `PacketDiagramFactory.ts` | `parsePacket` | `PacketDiagramFactory`: `CommonCommands.addCommonCommands1` first, then the packet commands in `initCommandsList` order, then `checkFinalError` (which runs `build()`). |
@@ -3126,7 +3116,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `PSystemRegex.ts` | `PSystemRegex`, `parseBracedMin`, `parseBracedMax`, `isBracedMaxUnbounded` | `PSystemRegex`: one `@startregex` block. |
 | `PSystemRegexFactory.ts` | `initCommandsList`, `parseRegex` | `PSystemRegexFactory`: `CommonCommands.addCommonCommands1` first, then `CommandRegexfSingleLine`, and `PSystemCommandFactory#createSystem`'s per-line loop over them. |
 | `regex-common-commands.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `PSystemRegexFactory#initCommandsList` registers it (first): the title commands, `addCommonCommands2`, the scale commands and the hides. |
-| `regex-skin-param.ts` | `SkinParam`, `SkinParamSource`, `tileStyleBuilder` | The regex engine's `SkinParam`, and the style its tiles freeze in `PSystemRegex`'s constructor. |
+| `regex-skin-param.ts` | `tileStyleBuilder` | The style the regex engine's tiles freeze in `PSystemRegex`'s constructor. |
 | `regex-style-dispatch.ts` | `StyleDispatch`, `createStyleDispatch`, `executeDeclarationsBefore`, `positionOf` | The `skinparam`/`<style>` commands the preprocessor pulled out of the source, executed where they occur. |
 | `RegexExpression.ts` | `parse`, `RegexExpression` | `RegexExpression`: the regex tokenizer. |
 | `RegexParsingException.ts` | `RegexParsingException` | `RegexParsingException`: a checked exception in Java, a named `Error` here so `PSystemRegex#addBlocLines` can tell it from any other throw (an `Error parsing: …` result rather than `ProtectedCommand`'s message). |
@@ -3468,9 +3458,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `TimeTick.ts` | `TimeTick` |  |
 | `timing-common-commands.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `TimingDiagramFactory#initCommandsList` registers it (first): the title commands, `addCommonCommands2`, the scale commands and the hides. |
 | `timing-diagram-layout.ts` | `getUTranslateForPlayer`, `getUTranslateForPlayerFrame`, `getPart1MaxWidth`, `getBreakBackColor`, `drawMessages` | PORT-ONLY -- the player-stacking arithmetic of `TimingDiagram` (`getUTranslateForPlayer`, `getUTranslateForPlayerFrame`, `getPart1MaxWidth`), `drawMessages` and `getBreakBackColor` as functions over the players in declaration order, so `Tim |
-| `timing-font-param.ts` | `FONT_PARAM_TIMING`, `timingFont`, `timingFontHtmlColor` | `SkinParam#getFont` / `#getFontHtmlColor` for the one legacy `FontParam` timing reaches, `FontParam.TIMING` (`Highlight#getCaption`, Highlight.java:99-100), with no stereotype. |
 | `timing-klimt.ts` | `TimingSkinParam`, `timingStyle`, `timingStyleFrom`, `timingStyleStereotyped`, `drawable`, `fore`, `timingFontParamConfiguration`, `specificColorOf`, `back`, `fontConfigurationOf`, `createDisplayWith`, `createDisplay` | PORT-ONLY -- the klimt seams a timing class crosses, in one place so each ported method reads as its Java line does (as `nwdiag-klimt.ts` does for nwdiag; copied, not imported, per timing-engine-port D2): - `skinParam.getCurrentStyleBuilder |
-| `timing-skin-param.ts` | `SkinParamSource`, `SkinParam` | The timing engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `TimingDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engin |
 | `timing-style-dispatch.ts` | `StyleDispatch`, `createStyleDispatch`, `executeDeclarationsBefore`, `positionOf` | The `skinparam`/`<style>` commands the preprocessor pulled out of the source, executed where they occur. |
 | `TimingChrome.ts` | `UmlSource`, `TimingChrome` | PORT-ONLY. |
 | `TimingDiagram.ts` | `TimingDiagram` |  |
@@ -3572,7 +3560,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `ITF.ts` | `ITF`, `getMainBoxWidthDefault` |  |
 | `ITFComposed.ts` | `ITFComposed` |  |
 | `ITFLeaf.ts` | `ITFLeaf` |  |
-| `wbs-skin-param.ts` | `SkinParamSource`, `SkinParam` | The wbs engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `WBSDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine's CU |
 | `WBSDiagram.ts` | `patternStereotype`, `WBSIdeaLabel`, `WBSIdeaContent`, `WBSDiagram` | WBSDiagram — one `@startwbs` block: the WBS tree (its single root and the last node added), the org-mode "smart level" scanner, the coded nodes the `->` links name, and the links themselves. |
 | `WBSDiagramFactory.ts` | `parseWbs` |  |
 | `WBSLink.ts` | `WElementGeometry`, `WBSLink` |  |
@@ -3596,7 +3583,6 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `WBlock.ts` | `WBlock` | `WBlock`: a named rectangle holding child blocks and printed lines, laid out at a cursor. |
 | `wire-common-commands.ts` | `DispatchOutcome`, `JAVA_INDENT`, `hasUnicodeFold`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `WireDiagramFactory#initCommandsList` registers it (first): the title commands, `addCommonCommands2`, the scale commands and the hides. |
 | `wire-klimt.ts` | `WireSkinParam`, `getBlack`, `getWhite`, `fore`, `back`, `blackBlueTrueChanged`, `createFontConfiguration`, `createLeft`, `PathPoint`, `polygon` | PORT-ONLY: the klimt seams every wire class crosses, in one place so each ported method reads as its Java line does (as `nwdiag-klimt.ts` and `timing-klimt.ts` do; a copy, not an import, per wrp D2): - `ug.apply(color)` / `ug.apply(color.bg |
-| `wire-skin-param.ts` | `SkinParamSource`, `SkinParam` | The wire engine's `SkinParam` — the slice of upstream's `skin/SkinParam.java` a `WireDiagram` reaches through `TitledDiagram#getSkinParam()`: the `ISkinSimple` members the creole sheets read, `getIHtmlColorSet`, and the real style engine's |
 | `wire-style-dispatch.ts` | `StyleDispatch`, `createStyleDispatch`, `executeDeclarationsBefore`, `positionOf` | The `skinparam`/`<style>` commands the preprocessor pulled out of the source, executed where they occur. |
 | `WireDiagram.ts` | `WireLinkArgs`, `WireDiagram` | `WireDiagram`: one `@startwire` block, a tree of `WBlock`s plus the spots and links drawn over it. |
 | `WireDiagramFactory.ts` | `initCommandsList`, `parseWire` | `WireDiagramFactory`: `CommonCommands.addCommonCommands1` first, then the seven wire commands in upstream order (order decides: `CommandNewColumn` is `-+`), and `PSystemCommandFactory#createSystem`'s per-line loop over them. |

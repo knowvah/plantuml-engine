@@ -12,7 +12,6 @@ import { Fore } from '../../core/klimt/Fore.js';
 import { ULine } from '../../core/klimt/shape/ULine.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
-import type { UStroke } from '../../core/klimt/UStroke.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { ActivityColorParam } from '../../core/skin/ColorParam.js';
 import { getColor } from '../../core/skin/SkinParamUtils.js';
@@ -134,9 +133,7 @@ export class BpmElement extends AbstractConnectorPuzzle {
    */
   private endBlock(skinParam: BpmSkinParam): TextBlock {
     const font = UFontFactory.serif(END_FONT_SIZE);
-    const fc = bridgeFontConfiguration(
-      FontConfiguration.create(font, HColors.RED, HColors.RED, null as unknown as UStroke),
-    );
+    const fc = bridgeFontConfiguration(FontConfiguration.create(font, HColors.RED, HColors.RED, null));
     const ctx = { fontConfiguration: fc, spriteContainer: skinParam, atomOps: skinParam.atomOps(fc) };
     if (Display.isNull(this.display))
       return Display.getWithNewlines(skinParam.getPragma(), this.type).create(ctx, HorizontalAlignment.LEFT);

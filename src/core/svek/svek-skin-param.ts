@@ -1,8 +1,8 @@
 /**
  * The skin-param surface the core svek driver reads (`ISkinParam` upstream): the leaf images' slice plus the members
  * `SvekEdge`, `DotStringFactory` and `GraphvizImageBuilder` read. Port-only: core `ISkinParam` is a slice that lacks
- * these members, and widening it breaks every existing double (the `ISkinParamWithSimple` precedent); the engines'
- * skin params (`ActivityLegacySkinParam`, `ChenEerSkinParam`) satisfy it.
+ * these members, and widening it breaks every existing double (the `ISkinParamWithSimple` precedent); core's
+ * `SkinParam` satisfies it.
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/style/ISkinParam.java
  */
@@ -32,11 +32,11 @@ export interface SvekSkinParam extends LeafImageSkinParam {
   getDotSplines(): 'polyline' | 'ortho' | undefined;
   /** The sprites a label's creole reads (`ISkinSimple#getSprite`). */
   getSprites(): SpriteRegistry;
-  /** `skinparam sameClassWidth`; absent on a skin param whose diagram has no class. @see SkinParam.java:1037-1039 */
+  /** `skinparam sameClassWidth`; absent on a test double without it. @see SkinParam.java:1037-1039 */
   sameClassWidth?(): boolean;
   /** The width every class image is widened to; the driver sets it before each is built. @see SkinParam.java:1294-1297 */
   setParamSameClassWidth?(width: number): void;
-  /** `skinparam swimlanes`; absent on a skin param with no swimlanes (Chen). @see SkinParam.java:850-859 */
+  /** `skinparam swimlanes`; absent on a test double without it. @see SkinParam.java:877-879 */
   swimlanes?(): boolean;
 }
 

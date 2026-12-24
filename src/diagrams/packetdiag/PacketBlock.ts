@@ -22,7 +22,7 @@ import { UStroke } from '../../core/klimt/UStroke.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Style } from '../../core/style/Style.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
-import type { SkinParam } from './packet-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** The space above and below the label. @see PacketBlock.java:256 */
 const V_MARGIN = 10;

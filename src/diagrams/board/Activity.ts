@@ -10,7 +10,7 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { BArray } from './BArray.js';
 import { BNode } from './BNode.js';
 import type { BoardDiagram } from './BoardDiagram.js';
-import type { SkinParam } from './board-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { CardBox } from './CardBox.js';
 import { PostIt } from './PostIt.js';
 

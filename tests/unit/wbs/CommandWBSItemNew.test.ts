@@ -15,7 +15,7 @@ import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-bu
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import { WBS_ITEM_NEW_RE_0, WBS_ITEM_NEW_RE_1, applyWbsItemNew } from '../../../src/diagrams/wbs/CommandWBSItemNew.js';
-import { SkinParam } from '../../../src/diagrams/wbs/wbs-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { WBSDiagram } from '../../../src/diagrams/wbs/WBSDiagram.js';
 
 afterEach(() => {

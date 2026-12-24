@@ -1,0 +1,4 @@
+@startuml
+(*) --> "a\nXX\nb"
+--> (*)
+@enduml

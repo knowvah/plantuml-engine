@@ -20,7 +20,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Style } from '../../core/style/Style.js';
 import { VerticalLine } from '../nwdiag/VerticalLine.js';
-import type { SkinParam } from './packet-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 

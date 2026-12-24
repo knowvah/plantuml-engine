@@ -1,0 +1,14 @@
+@startmindmap
+sprite $s [4x4/16] {
+FFFF
+F00F
+F00F
+FFFF
+}
+<style>
+mindmapDiagram { node { FontColor red } }
+</style>
+* root
+**:|= h | <$s> |
+| x | <$s> |;
+@endmindmap

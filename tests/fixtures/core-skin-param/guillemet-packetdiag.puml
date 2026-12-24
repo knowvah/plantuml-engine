@@ -1,0 +1,6 @@
+@startpacketdiag
+skinparam guillemet false
+packetdiag {
+ 0-15: a <<b>> c
+}
+@endpacketdiag

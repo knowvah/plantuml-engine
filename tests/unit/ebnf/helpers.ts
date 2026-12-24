@@ -10,7 +10,7 @@ import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-builder.js';
 import type { Style } from '../../../src/core/style/Style.js';
-import { SkinParam } from '../../../src/diagrams/ebnf/ebnf-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { ETile } from '../../../src/diagrams/ebnf/ETile.js';
 import { ETileBox } from '../../../src/diagrams/ebnf/ETileBox.js';
 import type { Symbol } from '../../../src/diagrams/ebnf/Symbol.js';

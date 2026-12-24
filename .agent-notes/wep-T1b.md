@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `wbs-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 ## Observation: Style#applyStrokeAndLineColor is not ported
 - **Context**: porting `WBSTextBlock#drawLine` (WBSTextBlock.java:93-100)
 - **Finding**: `src/core/style/Style.ts` lists `applyStrokeAndLineColor` (Style.java:372-381) under "Not ported"; no other module in `src/` provides it. `drawLine` and `getStyleUsed` were held back (stop 10) rather than re-implemented in wbs.

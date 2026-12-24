@@ -34,7 +34,7 @@ import { GridTextBlockDecorated, NETWORK_THIN } from './next/GridTextBlockDecora
 import { NPlayField } from './next/NPlayField.js';
 import { NServerDraw } from './next/NServerDraw.js';
 import { nwdiagStyle } from './nwdiag-klimt.js';
-import type { SkinParam } from './nwdiag-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /**
  * `\s*(\w+)\s*=\s*("([^"]*)"|[^\s,]+)`, found repeatedly (`Matcher.find`).

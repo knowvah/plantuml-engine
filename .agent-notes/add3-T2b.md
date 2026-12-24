@@ -1,5 +1,7 @@
 # add3-T2b — action text through the core creole sheet; embedded `{{ }}`
 
+> **Superseded (2026-12-23, #350):** `mindmap-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 ## Pass 3 (coordinator instruction: resolve STRIPE 8-vs-10, D5 Sheet spike, EMBED)
 
 ### Commits (this pass)

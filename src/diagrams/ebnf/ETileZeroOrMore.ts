@@ -3,7 +3,7 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/ebnf/ETileZeroOrMore.java:40-46
  */
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import type { ETile } from './ETile.js';
 import { ETileOneOrMore } from './ETileOneOrMore.js';
 import { ETileOptional2 } from './ETileOptional2.js';

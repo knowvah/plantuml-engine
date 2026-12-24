@@ -36,7 +36,7 @@ import { applyNwDiagInit, NWDIAG_INIT_RE } from './CommandNwDiagInit.js';
 import { applyProperty, PROPERTY_RE } from './CommandProperty.js';
 import { concat, SP0 } from './nwdiag-command-text.js';
 import { NwDiagram } from './NwDiagram.js';
-import { SkinParam } from './nwdiag-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { skinParamWarning } from '../../core/skinparam-warnings.js';
 
 /** `@startnwdiag`/`@endnwdiag`, tolerated in a hand-built source (the wbs factory's `START_END_RE`). */

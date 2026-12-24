@@ -1,0 +1,8 @@
+@startgantt
+[T] lasts 5 days
+note bottom
+a
+<$nosuch>
+b
+end note
+@endgantt

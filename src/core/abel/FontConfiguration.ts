@@ -41,7 +41,7 @@ export class FontConfiguration {
     private readonly font: UFont,
     private readonly color: HColor,
     private readonly hyperlinkColor: HColor,
-    private readonly hyperlinkUnderlineStroke: UStroke,
+    private readonly hyperlinkUnderlineStroke: UStroke | null,
     private readonly tabSize: number,
   ) {}
 
@@ -55,36 +55,30 @@ export class FontConfiguration {
     font: UFont,
     color: HColor,
     hyperlinkColor: HColor,
-    hyperlinkUnderlineStroke: UStroke,
+    hyperlinkUnderlineStroke: UStroke | null,
   ): FontConfiguration;
   static create(
     font: UFont,
     color: HColor,
     hyperlinkColor: HColor,
-    hyperlinkUnderlineStroke: UStroke,
+    hyperlinkUnderlineStroke: UStroke | null,
     tabSize: number,
   ): FontConfiguration;
   static create(
     a: UFont | ISkinParam,
     b: HColor | Style,
     hyperlinkColor?: HColor,
-    hyperlinkUnderlineStroke?: UStroke,
+    hyperlinkUnderlineStroke?: UStroke | null,
     tabSize?: number,
   ): FontConfiguration {
-    if (hyperlinkColor === undefined) {
+    if (hyperlinkColor === undefined || hyperlinkUnderlineStroke === undefined) {
       void a;
       void b;
       throw new Error(
         'deferred per SI1/ADR-2: FontConfiguration.create(ISkinParam, Style) needs the style value-resolution machinery (style/Style#value, PName) not yet ported',
       );
     }
-    return new FontConfiguration(
-      a,
-      b,
-      hyperlinkColor,
-      hyperlinkUnderlineStroke as UStroke,
-      tabSize ?? DEFAULT_TAB_SIZE,
-    );
+    return new FontConfiguration(a, b, hyperlinkColor, hyperlinkUnderlineStroke, tabSize ?? DEFAULT_TAB_SIZE);
   }
 
   /**
@@ -118,8 +112,9 @@ export class FontConfiguration {
     return this.hyperlinkColor;
   }
 
-  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/font/FontConfiguration.java (getHyperlinkUnderlineStroke) */
-  getHyperlinkUnderlineStroke(): UStroke {
+  /** `null` is no underline.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/font/FontConfiguration.java:398 (getUnderlineStroke) */
+  getHyperlinkUnderlineStroke(): UStroke | null {
     return this.hyperlinkUnderlineStroke;
   }
 

@@ -8,7 +8,7 @@ import type { HColorSimple } from '../../../../src/core/klimt/color/HColorSimple
 import { Pragma } from '../../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../../src/core/style/mindmap-style-builder.js';
-import { SkinParam } from '../../../../src/diagrams/timing/timing-skin-param.js';
+import { SkinParam } from '../../../../src/core/skin/SkinParam.js';
 
 /** `styleText` without its `<style>` / `</style>` lines: `CommandStyleMultilinesCSS`'s `lines.subExtract(1, 1)` (java:88). */
 function styleBody(styleText: string): string {

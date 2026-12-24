@@ -20,7 +20,7 @@ import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { PacketBlock } from './PacketBlock.js';
 import { PacketIndicator } from './PacketIndicator.js';
-import type { SkinParam } from './packet-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** Bits per row when no `colwidth` is given. @see PacketDiagram.java:84 */
 export const DEFAULT_COL_WIDTH = 16;

@@ -1,0 +1,4 @@
+@startuml
+(*) --> "a\n<$nosuch>\nb"
+--> (*)
+@enduml

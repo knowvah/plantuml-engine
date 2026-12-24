@@ -23,7 +23,7 @@ import type { LineLocation } from '../../core/tim/LineLocation.js';
 import { LineLocationImpl } from '../../core/tim/LineLocationImpl.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { StringLocated } from '../../core/tim/StringLocated.js';
-import { ChenEerSkinParam } from './cheneer-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { ChenEerDiagram } from './ChenEerDiagram.js';
 import { addCommonCommands1, type DispatchOutcome } from './common-commands-1.js';
 import { CommandAssociate } from './command/CommandAssociate.js';
@@ -102,7 +102,7 @@ export function createEmptyDiagram(
   source: UmlSource,
   previous: Previous | undefined,
   preprocessing: PreprocessingArtifact,
-  skinParam: ChenEerSkinParam,
+  skinParam: SkinParam,
 ): ChenEerDiagram {
   return new ChenEerDiagram(source, previous, preprocessing, skinParam);
 }
@@ -177,7 +177,7 @@ export function parseChen(
   emoji?: InternalEmojiStore,
 ): ChenEerDiagram | ParseRefusal {
   const dispatch = createStyleDispatch(source);
-  const skinParam = new ChenEerSkinParam({
+  const skinParam = new SkinParam({
     style: dispatch.style,
     skinparam: dispatch.skinparam,
     sprites: createSpriteRegistry(undefined, emoji),

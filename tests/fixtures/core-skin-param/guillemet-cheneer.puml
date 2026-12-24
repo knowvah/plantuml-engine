@@ -1,0 +1,5 @@
+@startchen
+skinparam guillemet false
+entity "a <<b>> c" as A {
+}
+@endchen

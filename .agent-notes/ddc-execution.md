@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `files-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 ## Observation: the json edge list is post-order, nodes pre-order
 - **Context**: ddc T1a, 16 json/yaml rows `diverged` on `path/@d` only.
 - **Finding**: `SmetanaForJson.manageOneNode` adds the node (`:133`) before its child loop but recurses (`:139`) BEFORE `createEdge`/`edges.add` (`:140-141`); `drawMe` draws edges in that list order. dot-engine preserves input edge order, so building `dotInput.edges` by the same recursion is the whole fix (`layout.ts#buildJsonDotEdges`).

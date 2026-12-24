@@ -1,0 +1,8 @@
+@startnwdiag
+skinparam guillemet false
+nwdiag {
+ network n {
+  web [description = "a <<b>> c"];
+ }
+}
+@endnwdiag

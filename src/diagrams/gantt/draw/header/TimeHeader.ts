@@ -28,7 +28,7 @@ import type { TimeBoundsData } from '../../data/TimeBoundsData.js';
 import type { TimeScaleConfigData } from '../../data/TimeScaleConfigData.js';
 import type { TimelineStyleData } from '../../data/TimelineStyleData.js';
 import type { WeekConfigData } from '../../data/WeekConfigData.js';
-import { SkinParam } from '../../gantt-skin-param.js';
+import { SkinParam } from '../../../../core/skin/SkinParam.js';
 import { TimePoint } from '../../time/TimePoint.js';
 import type { TimePointFormat } from '../../time/TimePointFormat.js';
 import type { TimeScale } from '../../timescale/TimeScale.js';
@@ -83,8 +83,8 @@ export function createLeftTextBlock(
 }
 
 /**
- * The Twemoji artwork store a gantt `SkinParam` carries in its sprite registry (`parseGantt` puts it
- * there); `undefined` for any other skin param (no artwork wired).
+ * The Twemoji artwork store core's `SkinParam` carries in its sprite registry (`parseGantt` puts it there);
+ * `undefined` for any other `ISkinParam` implementation (no artwork wired).
  */
 export function emojiStoreOf(skinParam: ISkinParam): InternalEmojiStore | undefined {
   return skinParam instanceof SkinParam ? skinParam.getSprites().emoji : undefined;

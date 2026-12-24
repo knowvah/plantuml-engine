@@ -49,6 +49,19 @@ export interface InternalEmojiStore {
   get(unicode: string): string | undefined;
 }
 
+/**
+ * PORT-ONLY: a store whose missing artwork leaves an untinted emoji undrawn, where every other store (or none) leaves the
+ * platform glyph. A tinted one still draws the glyph in its tint. A class, not a member of {@link InternalEmojiStore},
+ * because that interface is in the published types.
+ */
+export class UntintedHidingEmojiStore implements InternalEmojiStore {
+  constructor(private readonly store: InternalEmojiStore | undefined) {}
+
+  get(unicode: string): string | undefined {
+    return this.store?.get(unicode);
+  }
+}
+
 /** The bare lookup `EntityImageDescriptionParams.emojiArtwork` and
  *  `BoxSizingOpts.emojiArtwork` both take. */
 export type EmojiArtworkResolver = (unicode: string) => string | undefined;

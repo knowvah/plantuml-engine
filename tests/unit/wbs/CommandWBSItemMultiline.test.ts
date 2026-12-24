@@ -25,7 +25,7 @@ import {
   WBS_MULTILINE_OLD_START_RE,
 } from '../../../src/diagrams/wbs/CommandWBSItemMultilineOld.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
-import { SkinParam } from '../../../src/diagrams/wbs/wbs-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { WBSDiagram } from '../../../src/diagrams/wbs/WBSDiagram.js';
 
 function diagram(): WBSDiagram {

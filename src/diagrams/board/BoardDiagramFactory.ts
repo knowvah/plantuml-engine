@@ -27,7 +27,7 @@ import { StyleParsingException } from '../../core/style/parser/StyleParsingExcep
 import { trin } from '../../core/string-utils-trim.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { BoardDiagram } from './BoardDiagram.js';
-import { SkinParam } from './board-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { applyBoardPlus, BOARD_PLUS_RE } from './command/CommandBoardPlus.js';
 import { skinParamWarning } from '../../core/skinparam-warnings.js';
 

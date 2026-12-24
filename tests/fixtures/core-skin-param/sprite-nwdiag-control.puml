@@ -1,0 +1,7 @@
+@startnwdiag
+nwdiag {
+ network n {
+  web [description = "a\nXX\nb"];
+ }
+}
+@endnwdiag

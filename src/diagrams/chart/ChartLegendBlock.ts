@@ -13,7 +13,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { HColor } from '../../core/style/Value.js';
 import { LegendPosition } from './chart-modes.js';
-import type { SkinParam } from './chart-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import {
   back,
   displayBlock,

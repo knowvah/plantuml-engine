@@ -13,6 +13,8 @@ import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifa
 import type { PSystemEbnf } from '../../../src/diagrams/ebnf/PSystemEbnf.js';
 import { parseEbnf } from '../../../src/diagrams/ebnf/PSystemEbnfFactory.js';
 import { body, BOUNDER, ebnfSkinParam, newGraphic } from './helpers.js';
+import { UStroke } from '../../../src/core/klimt/UStroke.js';
+import { expectSkinParamDefaults } from '../../helpers/skin-param-defaults.js';
 
 // `'ebnf'` joins `block-extractor.ts#DiagramType` at T4a.
 const sourceOf = (lines: readonly string[], extra: Partial<UmlSource> = {}): UmlSource =>
@@ -142,7 +144,7 @@ describe('PSystemEbnf#getTextBlock (PSystemEbnf.java:96-112)', () => {
   });
 });
 
-describe('the EBNF SkinParam (a copy of files-skin-param.ts)', () => {
+describe('SkinParam as the EBNF engine reads it', () => {
   const skin = (skinparam: Record<string, string>) => ebnfSkinParam(skinparam);
 
   it('getDefaultTextAlignment answers the skinparam, else the default (SkinParam.java:731-738)', () => {
@@ -153,7 +155,8 @@ describe('the EBNF SkinParam (a copy of files-skin-param.ts)', () => {
   });
 
   it('useUnderlineForHyperlink, getPadding, getDpi, getTabSize, getMonospacedFamily, getlengthAdjust', () => {
-    expect(skin({}).useUnderlineForHyperlink().getThickness()).toBe(1);
+    expect(skin({}).useUnderlineForHyperlink()).toEqual(UStroke.simple());
+    expect(skin({ hyperlinkUnderline: 'false' }).useUnderlineForHyperlink()).toBeNull();
     expect([skin({}).getPadding().getLeft(), skin({ padding: '3' }).getPadding().getLeft()]).toEqual([0, 3]);
     expect([skin({}).getDpi(), skin({}).getTabSize(), skin({}).getMonospacedFamily()]).toEqual([96, 8, 'monospaced']);
     expect([skin({ dpi: '300' }).getDpi(), skin({ dpi: '0' }).getDpi(), skin({ tabSize: '4' }).getTabSize()]).toEqual([
@@ -175,11 +178,7 @@ describe('the EBNF SkinParam (a copy of files-skin-param.ts)', () => {
     expect(param.guillemet()).toEqual({ start: '«', end: '»' });
   });
 
-  it('answers `unported` for the members the EBNF path never reaches', () => {
-    const param = skin({});
-    expect(() => param.getFontHtmlColor(undefined)).toThrow('unported: SkinParam#getFontHtmlColor');
-    expect(() => param.getFont(undefined, false)).toThrow('unported: SkinParam#getFont');
-    expect(() => param.getHyperlinkColor()).toThrow('unported: SkinParam#getHyperlinkColor');
-    expect(() => param.strictUmlStyle()).toThrow('unported: SkinParam#strictUmlStyle');
+  it('answers the members the EBNF path does not reach as the Java does', () => {
+    expectSkinParamDefaults(skin({}));
   });
 });

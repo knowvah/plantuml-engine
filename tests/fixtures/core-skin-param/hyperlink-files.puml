@@ -1,0 +1,7 @@
+@startfiles
+skinparam hyperlinkUnderline false
+/a.txt
+<note>
+see [[http://x.y z]]
+</note>
+@endfiles

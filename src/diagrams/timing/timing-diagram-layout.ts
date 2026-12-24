@@ -12,7 +12,7 @@ import type { HColor } from '../../core/style/Value.js';
 import { TimeArrow } from './graphic/TimeArrow.js';
 import type { Player } from './Player.js';
 import type { TimeMessage } from './TimeMessage.js';
-import type { SkinParam } from './timing-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /**
  * Throws `IllegalArgumentException` for a player not in the map (java:270, D7). The commented-out

@@ -27,7 +27,7 @@ import { applyWbsItemNew, WBS_ITEM_NEW_RE_0, WBS_ITEM_NEW_RE_1 } from './Command
 import { applyWbsItemOld, WBS_ITEM_OLD_RE_0, WBS_ITEM_OLD_RE_1 } from './CommandWBSItemOld.js';
 import { applyWbsLink, WBS_LINK_RE } from './CommandWBSLink.js';
 import { WBSDiagram } from './WBSDiagram.js';
-import { SkinParam } from './wbs-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { skinParamWarning } from '../../core/skinparam-warnings.js';
 
 /** `@startwbs`/`@endwbs` — tolerated defensively in a hand-built source
@@ -249,6 +249,8 @@ function executeCommands(diagram: WBSDiagram, source: UmlSource, dispatch: Style
  */
 export function parseWbs(source: UmlSource, preprocessing: PreprocessingArtifact): WBSDiagram | ParseRefusal {
   const dispatch = createStyleDispatch(source);
+  // Code review: this factory never receives options.assetStore, so emoji draw as the platform glyph even when artwork was
+  // supplied. Revisit when the emoji store is threaded through this plugin's parse().
   const skinParam = new SkinParam({
     style: dispatch.style,
     skinparam: dispatch.skinparam,

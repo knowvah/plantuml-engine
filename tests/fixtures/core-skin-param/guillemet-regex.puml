@@ -1,0 +1,5 @@
+@startregex
+skinparam guillemet false
+title a <<b>> c
+ab+
+@endregex

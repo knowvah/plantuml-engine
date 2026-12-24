@@ -14,7 +14,7 @@ import { UTranslate } from '../../../core/klimt/UTranslate.js';
 import type { HColor } from '../../../core/style/Value.js';
 import { NBox } from '../next/NBox.js';
 import { createDisplay, nwdiagStyle, paintOf } from '../nwdiag-klimt.js';
-import type { SkinParam } from '../nwdiag-skin-param.js';
+import type { SkinParam } from '../../../core/skin/SkinParam.js';
 import type { NServer } from './NServer.js';
 import type { NStackable } from './NStackable.js';
 

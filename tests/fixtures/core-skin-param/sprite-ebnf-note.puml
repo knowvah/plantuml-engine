@@ -1,0 +1,4 @@
+@startebnf
+(* a\n<$nosuch>\nb *)
+x = "a" ;
+@endebnf

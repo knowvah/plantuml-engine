@@ -1,0 +1,5 @@
+@startboard
+skinparam guillemet false
+T1
++a <<b>> c
+@endboard

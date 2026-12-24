@@ -26,7 +26,7 @@ import { WeekConfigData } from './data/WeekConfigData.js';
 import type { WeeklyHeaderStrategy } from './draw/WeeklyHeaderStrategy.js';
 import type { GanttStyle } from './GanttStyle.js';
 import { GanttTaskTableColumn } from './GanttTaskTableColumn.js';
-import type { SkinParam } from './gantt-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import type { PiecewiseConstant } from './ngm/math/PiecewiseConstant.js';
 import { TimePoint } from './time/TimePoint.js';
 import { WeekNumberStrategy } from './time/WeekNumberStrategy.js';

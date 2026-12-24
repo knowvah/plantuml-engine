@@ -17,7 +17,7 @@ import { TimeAxisStategy } from '../../../src/diagrams/timing/TimeAxisStategy.js
 import type { TimeTick } from '../../../src/diagrams/timing/TimeTick.js';
 import { TimingDiagram } from '../../../src/diagrams/timing/TimingDiagram.js';
 import { TimingFormat } from '../../../src/diagrams/timing/TimingFormat.js';
-import type { SkinParam } from '../../../src/diagrams/timing/timing-skin-param.js';
+import type { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { stringBounder, svgGraphic } from '../mindmap/helpers/mindmap-skin.js';
 import { CONCISE_BASIC_BODY, ROBUST_BASIC_BODY } from './helpers/oracle.js';
 import { svgElements, tick, timingSkinParam } from './helpers/timing.js';

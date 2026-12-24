@@ -1,0 +1,7 @@
+@startgantt
+skinparam guillemet false
+[T] lasts 5 days
+note bottom
+a <<b>> c
+end note
+@endgantt

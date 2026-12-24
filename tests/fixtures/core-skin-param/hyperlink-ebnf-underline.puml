@@ -1,0 +1,5 @@
+@startebnf
+skinparam hyperlinkUnderline false
+(* a __under__ note [[http://x.y z]] *)
+x = "a" ;
+@endebnf

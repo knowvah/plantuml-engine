@@ -1,0 +1,7 @@
+@startuml
+robust "a\n<$nosuch>\nb" as W
+@0
+W is Idle
+@100
+W is Busy
+@enduml

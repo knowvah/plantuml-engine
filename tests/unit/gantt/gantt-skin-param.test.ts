@@ -1,8 +1,6 @@
 /**
- * The gantt engine's `SkinParam` slice (skin/SkinParam.java), mirroring `src/diagrams/wbs/wbs-skin-param.ts`.
- * Behaviour is the wbs slice's (same upstream lines); the gantt-specific facts are that the style builder it hands
- * `GanttTaskTable`'s `currentStyleBuilder` is a real `StyleBuilder` and that the unreached members name the gantt
- * engine.
+ * Core's `SkinParam` (skin/SkinParam.java) as the gantt engine reads it: the style builder it hands
+ * `GanttTaskTable`'s `currentStyleBuilder` is a real `StyleBuilder`.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
@@ -23,7 +21,8 @@ import { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
 import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { GUILLEMET_DEFAULT } from '../../../src/core/text/Guillemet.js';
 import { currentStyleBuilder } from '../../../src/diagrams/gantt/GanttTaskTable.js';
-import { SkinParam } from '../../../src/diagrams/gantt/gantt-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
+import { expectSkinParamDefaults } from '../../helpers/skin-param-defaults.js';
 
 function skinParam(skinparam: ReadonlyMap<string, string> = new Map()): SkinParam {
   return new SkinParam({
@@ -105,15 +104,8 @@ describe('gantt SkinParam', () => {
     expect(skin.sheet(font, HorizontalAlignment.LEFT, CreoleMode.FULL)).toBeInstanceOf(CreoleParser);
   });
 
-  it.each([
-    ['getFontHtmlColor', (s: SkinParam) => s.getFontHtmlColor(undefined)],
-    ['getFont', (s: SkinParam) => s.getFont(undefined, false)],
-    ['getHyperlinkColor', (s: SkinParam) => s.getHyperlinkColor()],
-    ['useUnderlineForHyperlink', (s: SkinParam) => s.useUnderlineForHyperlink()],
-    ['getDefaultTextAlignment', (s: SkinParam) => s.getDefaultTextAlignment(HorizontalAlignment.LEFT)],
-    ['strictUmlStyle', (s: SkinParam) => s.strictUmlStyle()],
-  ])('%s is not reached by the gantt engine and throws', (name, call) => {
-    expect(() => call(skinParam())).toThrow(`unported: SkinParam#${name} is not reached by the gantt engine`);
+  it('answers the members the gantt engine does not reach as the Java does', () => {
+    expectSkinParamDefaults(skinParam());
   });
 
   it.each([
@@ -161,7 +153,7 @@ describe('gantt SkinParam', () => {
         pragma: Pragma.createEmpty(),
       });
       expect(() => skin.atomOps.getStartingAltitude(atom as never, bounder)).toThrow(
-        'gantt: the style builder has no root style',
+        'SkinParam: the style builder has no root style',
       );
     });
   });

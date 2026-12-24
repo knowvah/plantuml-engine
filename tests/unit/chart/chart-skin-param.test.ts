@@ -1,6 +1,5 @@
 /**
- * The chart engine's `SkinParam` slice (skin/SkinParam.java), mirroring
- * `src/diagrams/wbs/wbs-skin-param.ts` (cep D2).
+ * Core's `SkinParam` (skin/SkinParam.java) as the chart engine reads it.
  */
 import { describe, expect, it } from 'vitest';
 import type { FontStyle } from '../../../src/core/klimt/shape/UText.js';
@@ -10,6 +9,7 @@ import { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlig
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { GUILLEMET_DEFAULT } from '../../../src/core/text/Guillemet.js';
 import { chartSkinParam } from './helpers/chart-diagram.js';
+import { expectSkinParamDefaults } from '../../helpers/skin-param-defaults.js';
 
 const param = (entries: Record<string, string> = {}) => chartSkinParam(new Map(Object.entries(entries)));
 
@@ -53,15 +53,8 @@ describe('chart SkinParam', () => {
     expect(p.getValue('k')).toBe('v');
   });
 
-  it('throws unported on members the chart path never reaches', () => {
-    const p = param();
-    const message = /is not reached by the chart engine/;
-    expect(() => p.getFontHtmlColor(undefined)).toThrow(message);
-    expect(() => p.getFont(undefined, false)).toThrow(message);
-    expect(() => p.getHyperlinkColor()).toThrow(message);
-    expect(() => p.useUnderlineForHyperlink()).toThrow(message);
-    expect(() => p.getDefaultTextAlignment(HorizontalAlignment.LEFT)).toThrow(message);
-    expect(() => p.strictUmlStyle()).toThrow(message);
+  it('answers the members the chart path does not reach as the Java does', () => {
+    expectSkinParamDefaults(param());
   });
 
   it('builds a creole sheet over the skin', () => {

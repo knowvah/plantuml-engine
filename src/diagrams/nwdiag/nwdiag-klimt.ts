@@ -22,7 +22,7 @@ import { SymbolContext } from '../../core/decoration/symbol/SymbolContext.js';
 import type { Style } from '../../core/style/Style.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
 import type { HColor } from '../../core/style/Value.js';
-import type { SkinParam } from './nwdiag-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 

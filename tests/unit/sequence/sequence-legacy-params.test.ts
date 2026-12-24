@@ -4,7 +4,7 @@
  * each skinparam's own line (T1e), read through `getValue` (`:323-340`, with
  * its never-cleared `cacheKeyValue`) and `getHtmlColor` (`:371-396`,
  * `getParamName` `:424-432`, `HColorSet#getColorOrWhite` `HColorSet.java:58-63`).
- * Precedent: `src/diagrams/wbs/wbs-skin-param.ts:92-136`.
+ * Precedent: core's `src/core/skin/SkinParam.ts`.
  */
 import { describe, expect, it } from 'vitest';
 import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';

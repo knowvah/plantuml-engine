@@ -1,10 +1,13 @@
 /**
- * `CucaSkinParam` as a state diagram answers it: its background lookup and the members no engine reaches yet.
+ * `SkinParam` as a state diagram answers it: its background lookup, and its font and hyperlink members.
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:333-341, 390-415
  */
 import { describe, expect, it } from 'vitest';
 import type { HColor } from '../../../src/core/abel/Colors.js';
+import { FontParam } from '../../../src/core/abel/ISkinParam.js';
 import { HColorSimple } from '../../../src/core/klimt/color/HColorSimple.js';
+import { UFontFace } from '../../../src/core/klimt/font/UFont.js';
+import { UStroke } from '../../../src/core/klimt/UStroke.js';
 import { parseStyledState } from '../../helpers/state-style-source.js';
 
 /** The background `SkinParam#getBackgroundColor` answers for a diagram with `skinparam` line `line`. */
@@ -19,7 +22,7 @@ function skinParamOf() {
   return parseStyledState('@startuml\nstate A\n@enduml').diagram!.getSkinParam();
 }
 
-describe('CucaSkinParam#getBackgroundColor (SkinParam.java:333-341, 390-415)', () => {
+describe('SkinParam#getBackgroundColor (SkinParam.java:333-341, 390-415)', () => {
   it('reads backgroundColor through getColorOrWhite', () => {
     expect(backgroundOf('skinparam backgroundColor #112233')).toBe('#112233');
   });
@@ -42,13 +45,24 @@ describe('CucaSkinParam#getBackgroundColor (SkinParam.java:333-341, 390-415)', (
   });
 });
 
-describe('CucaSkinParam members no engine reaches yet', () => {
-  it.each([
-    ['getFontHtmlColor', () => skinParamOf().getFontHtmlColor(undefined)],
-    ['getFont', () => skinParamOf().getFont(undefined, false)],
-    ['getHyperlinkColor', () => skinParamOf().getHyperlinkColor()],
-    ['useUnderlineForHyperlink', () => skinParamOf().useUnderlineForHyperlink()],
-  ])('%s throws an unported error naming the member', (member, call) => {
-    expect(call).toThrow(`unported: SkinParam#${member} is not reached by a cuca engine yet`);
+describe('SkinParam font and hyperlink members (SkinParam.java:325-331, 461-575, 1077-1081)', () => {
+  const PARAMS = [FontParam.STATE, FontParam.PACKAGE] as const;
+
+  it('getFontHtmlColor is black', () => {
+    expect((skinParamOf().getFontHtmlColor(undefined, ...PARAMS) as HColorSimple).asString()).toBe('#000000');
+  });
+
+  it("getFont is STATE's SansSerif 14, normal even in a title (FontParam.java:101, 169-171)", () => {
+    const font = skinParamOf().getFont(undefined, true, ...PARAMS);
+    expect([font.getFontStack().getFullDefinition(), font.getSize()]).toEqual(['SansSerif', 14]);
+    expect(font.getFontFace()).toEqual(UFontFace.normal());
+  });
+
+  it('getHyperlinkColor is blue', () => {
+    expect((skinParamOf().getHyperlinkColor() as HColorSimple).asString()).toBe('#0000FF');
+  });
+
+  it('useUnderlineForHyperlink is the simple stroke', () => {
+    expect(skinParamOf().useUnderlineForHyperlink()).toEqual(UStroke.simple());
   });
 });

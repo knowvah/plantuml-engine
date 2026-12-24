@@ -1,0 +1,4 @@
+@startebnf
+title a\nXX\nb
+x = "a" ;
+@endebnf

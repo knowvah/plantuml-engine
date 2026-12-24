@@ -13,12 +13,12 @@
  * read (`options`, `getHtmlColor`, `getDefaultTextAlignment`) answer
  * `SkinParam`'s no-value result.
  *
- * The `ISkinParam` members no reader of these diagrams reaches throw, as
- * the engines' own `SkinParam` copies do (`wire-skin-param.ts`).
+ * The `ISkinParam` members no reader of these diagrams reaches throw. An
+ * engine with a source reads `SkinParam.ts`, which answers them all.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java
  */
-import type { FontParam, ISkinParamWithSimple, UFont } from '../abel/ISkinParam.js';
+import type { FontParams, ISkinParamWithSimple, UFont } from '../abel/ISkinParam.js';
 import type { HColor } from '../abel/Colors.js';
 import { chromeAtomOps } from '../annotations/blocks-creole.js';
 import type { NestedDiagramRenderer } from '../EmbeddedDiagram.js';
@@ -229,11 +229,11 @@ export class SkinParamFresh implements ISkinParamWithSimple, LegacyColorSkin {
     return chromeAtomOps(this.sprites, fontConfiguration);
   }
 
-  getFontHtmlColor(_stereotype: Stereotype | undefined, ..._param: FontParam[]): HColor {
+  getFontHtmlColor(_stereotype: Stereotype | undefined, ..._param: FontParams): HColor {
     return unported('getFontHtmlColor');
   }
 
-  getFont(_stereotype: Stereotype | undefined, _inGroup: boolean, ..._fontParam: FontParam[]): UFont {
+  getFont(_stereotype: Stereotype | undefined, _inGroup: boolean, ..._fontParam: FontParams): UFont {
     return unported('getFont');
   }
 
@@ -241,7 +241,7 @@ export class SkinParamFresh implements ISkinParamWithSimple, LegacyColorSkin {
     return unported('getHyperlinkColor');
   }
 
-  useUnderlineForHyperlink(): UStroke {
+  useUnderlineForHyperlink(): UStroke | null {
     return unported('useUnderlineForHyperlink');
   }
 

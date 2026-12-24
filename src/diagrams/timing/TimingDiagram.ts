@@ -38,7 +38,7 @@ import { TimingFormat } from './TimingFormat.js';
 import { TimingRuler } from './TimingRuler.js';
 import { back, fore } from './timing-klimt.js';
 import * as layout from './timing-diagram-layout.js';
-import type { SkinParam } from './timing-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** `withMargin(result, 10, 10)`, java:113 */
 const DIAGRAM_MARGIN = 10;

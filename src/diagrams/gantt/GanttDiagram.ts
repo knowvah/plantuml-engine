@@ -25,7 +25,7 @@ import { TimeHeaderFactory } from './draw/header/TimeHeaderFactory.js';
 import { GanttConstraint } from './GanttConstraint.js';
 import { GanttDiagramConfig } from './GanttDiagramConfig.js';
 import { GanttDiagramMainBlock } from './GanttDiagramMainBlock.js';
-import type { SkinParam } from './gantt-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { CenterBorderColor } from './lang/CenterBorderColor.js';
 import type { PiecewiseConstant } from './ngm/math/PiecewiseConstant.js';
 import { ImpossibleSolvingException } from './solver/ImpossibleSolvingException.js';

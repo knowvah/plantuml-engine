@@ -1,0 +1,4 @@
+@startchen
+entity "a\n<$nosuch>\nb" as E {
+}
+@endchen

@@ -1,0 +1,7 @@
+@startchart
+skinparam guillemet false
+h-axis "a <<b>> c" [Q1, Q2]
+v-axis "V" 0 --> 10
+bar "a <<b>> c" [3, 5]
+legend right
+@endchart

@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `wire-skin-param.ts` is gone. Core's `SkinParam#sheet` caches for the engines that read `src/core/skin/SkinParam.ts`; sequence, activity and salt still build a parser per call.
+
 ## Observation: a `print` table's geometry is frozen on the AWT bounder
 - **Context**: wrp T3c, `tests/fixtures/wire/cov-print-table`.
 - **Finding**: `SkinParam#sheet` (`SkinParam.java:1291-1303`) caches a `CreoleParser` and `CreoleParser#createSheet` (`:129-139`) a `Sheet` per `Display`, so `AtomTable#initMap` memoizes the bounder that measured first. In wire that is `FileFormat.PNG`'s AWT bounder. Only `wire-skin-param.ts` ports the cache.

@@ -44,7 +44,7 @@ carrying a `@see` to its Java origin and keeping the Java name.
 | `time/` | `TimePoint`, `TimePointFormat`, `DayOfWeekUtils`, `MonthUtils`, `WeekNumberStrategy`, `Instant` |
 | `ngm/`, `ngm/math/` | the effort/allocation model: `NGMAllocation`, `Load`, `Fraction`, `Segment`, `PiecewiseConstant*`, `LoadIntegrator` |
 | `solver/` | `Solver`, `ImpossibleSolvingException` |
-| `index.ts`, `gantt-skin-param.ts` | the plugin and the gantt slice of `skin/SkinParam.java` (not upstream files; see Seams) |
+| `index.ts` | the plugin (not an upstream file; see Seams); `skin/SkinParam.java` is core's `skin/SkinParam.ts` since #350 |
 
 Two things the old brief got wrong. The real solver is not a short worklist
 over a constraint network: task dates come from the `real` constraint package
@@ -105,8 +105,8 @@ at the chain's end.
   `PSystemBuilder.java:183` order (D7); `ParseOptions.clock` carries the clock
   into the factory; `{{gantt}}` re-enters the registry through
   `EmbeddedDiagram.ts:292`; document shell `diagramType 'GANTT'` (D4,
-  `assemble-svg.ts:342`). `gantt-skin-param.ts` carries the members of
-  `skin/SkinParam.java` the gantt package reaches, as wbs does (journal row 53).
+  `assemble-svg.ts:342`). Core's `src/core/skin/SkinParam.ts` is the
+  `skin/SkinParam.java` it reads, since #350; it had its own copy before (journal row 53).
 
 ## Watch-outs
 

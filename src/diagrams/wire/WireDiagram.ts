@@ -27,7 +27,7 @@ import { WBlock } from './WBlock.js';
 import { WLinkHorizontal } from './WLinkHorizontal.js';
 import type { WLinkType } from './WLinkType.js';
 import { WLinkVertical } from './WLinkVertical.js';
-import type { SkinParam } from './wire-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** `vlink`/`hlink`'s eight Java arguments under their Java names (wrp D11). */
 export interface WireLinkArgs {

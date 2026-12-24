@@ -16,7 +16,7 @@ import { BLOCK_E1_NEWLINE } from '../../../core/tim/builtin/jaws-constants.js';
 import { NBar } from '../next/NBar.js';
 import { NServerDraw } from '../next/NServerDraw.js';
 import { createDisplay, nwdiagStyle, symbolContextOf, type NwdiagSName } from '../nwdiag-klimt.js';
-import type { SkinParam } from '../nwdiag-skin-param.js';
+import type { SkinParam } from '../../../core/skin/SkinParam.js';
 import type { Network } from './Network.js';
 
 /** `toTextBlock`'s separator, which becomes a line break. @see NServer.java:148 */

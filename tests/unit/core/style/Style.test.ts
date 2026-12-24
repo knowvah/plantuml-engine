@@ -313,10 +313,16 @@ describe('Style — getters equal the jar (stereo snippet ideas)', () => {
     const fc = stereoIdea('r ').getFontConfiguration(SET);
     expect(colorString(fc.getColor())).toBe('[r=0,g=255,b=0,a=255] α=255');
     expect(colorString(fc.getHyperlinkColor())).toBe('WITHDARK [r=0,g=0,b=255,a=255] α=255');
-    const u = fc.getHyperlinkUnderlineStroke();
+    const u = fc.getHyperlinkUnderlineStroke()!;
     expect([u.getDashVisible(), u.getDashSpace(), u.getThickness()]).toEqual([0, 0, 1]);
     expect(fc.getTabSize()).toBe(8);
     expect((fc.getFont() as UFont).getSize()).toBe(14);
+  });
+
+  it('getHyperlinkUnderlineStroke is the stroke getFontConfiguration passes on (Style.java:291-293)', () => {
+    const style = stereoIdea('r ');
+    expect(style.getHyperlinkUnderlineStroke()).toEqual(UStroke.withThickness(1));
+    expect(style.getFontConfiguration(SET).getHyperlinkUnderlineStroke()).toEqual(UStroke.withThickness(1));
   });
 
   it('getFontConfiguration with Colors: a TEXT colour replaces FontColor', () => {
