@@ -27,7 +27,7 @@ import type { UmlSource } from '../../core/TitledDiagram.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { IdeaShape } from '../mindmap/IdeaShape.js';
 import { Fork } from './Fork.js';
-import type { SkinParam } from './wbs-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { WBSLink } from './WBSLink.js';
 import { WElement, type WElementDecoration } from './WElement.js';
 import { asDrawable } from '../../core/klimt/color/background-relative-color.js';

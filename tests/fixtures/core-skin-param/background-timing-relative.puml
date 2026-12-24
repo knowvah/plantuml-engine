@@ -1,0 +1,8 @@
+@startuml
+skinparam backgroundColor ?#112233:#445566
+robust "w" as W
+@0
+W is Idle
+@100
+W is Busy
+@enduml

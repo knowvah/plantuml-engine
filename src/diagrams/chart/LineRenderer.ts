@@ -17,7 +17,7 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { ChartAxis } from './ChartAxis.js';
 import type { ChartSeries, ChartValue } from './ChartSeries.js';
-import type { SkinParam } from './chart-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { back, drawLabel, fore, plotY } from './ChartStyles.js';
 
 /** The area top line's stroke. @see AreaRenderer.java:140 */

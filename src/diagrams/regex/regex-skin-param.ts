@@ -1,12 +1,7 @@
 /**
- * The regex engine's `SkinParam`, and the style its tiles freeze in `PSystemRegex`'s constructor.
+ * The style the regex engine's tiles freeze in `PSystemRegex`'s constructor.
  *
- * **The class is ebnf's**, re-exported: every tile `PSystemRegex.java` builds (`ETileBox`, `ETileRegexGroup`,
- * `ETileZeroOrMore`, …) takes `ebnf-skin-param.ts#SkinParam` by its nominal class type, and a copy with private
- * fields would not be assignable to it. Upstream hands both engines the same `skin/SkinParam`, so one port of the
- * slice serves both (rep D2, amended in the journal).
- *
- * **The tile style** is upstream's constructor order (rep D3): `new StyleExtractor(source.iterator2())`, then
+ * It is upstream's constructor order (rep D3): `new StyleExtractor(source.iterator2())`, then
  * `applyStyles(skinParam)` — the default skin, the `skin` line and every `<style>` block, theme's included — and
  * only then `ETile.getStyleQuery()` merged. No `skinparam` command has run yet, so none reaches a
  * tile; the document still reads the full builder later (`TitledDiagram#calculateBackColor`).
@@ -16,8 +11,6 @@
 import type { UmlSource } from '../../core/block-extractor.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import { applyStyles } from '../json/StyleExtractor.js';
-
-export { SkinParam, type SkinParamSource } from '../ebnf/ebnf-skin-param.js';
 
 /**
  * The builder `PSystemRegex`'s constructor reads: `applyStyles` over the source's `skin` and `<style>` blocks. Its

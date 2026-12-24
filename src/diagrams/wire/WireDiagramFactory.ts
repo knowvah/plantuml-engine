@@ -34,7 +34,7 @@ import { CommandSpot } from './CommandSpot.js';
 import { CommandWLink } from './CommandWLink.js';
 import { WireDiagram } from './WireDiagram.js';
 import { addCommonCommands1, type DispatchOutcome } from './wire-common-commands.js';
-import { SkinParam } from './wire-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import {
   createStyleDispatch,
   executeDeclarationsBefore,

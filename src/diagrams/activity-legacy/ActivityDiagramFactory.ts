@@ -40,7 +40,7 @@ import { UBrexCommandEndif } from './command/UBrexCommandEndif.js';
 import { UBrexCommandEndPartition } from './command/UBrexCommandEndPartition.js';
 import { UBrexCommandIf } from './command/UBrexCommandIf.js';
 import { UBrexCommandPartition } from './command/UBrexCommandPartition.js';
-import { ActivityLegacySkinParam } from './activity-legacy-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { addCommonCommands1, type DispatchOutcome } from './common-commands-1.js';
 import {
   createStyleDispatch,
@@ -170,7 +170,7 @@ export function createEmptyDiagram(
   source: UmlSource,
   previous: Previous | undefined,
   preprocessing: PreprocessingArtifact,
-  skinParam: ActivityLegacySkinParam,
+  skinParam: SkinParam,
 ): ActivityDiagram {
   return new ActivityDiagram(source, previous, preprocessing, skinParam);
 }
@@ -240,7 +240,7 @@ export function parseActivityLegacy(
   emoji?: InternalEmojiStore,
 ): ActivityDiagram | ParseRefusal {
   const dispatch = createStyleDispatch(source);
-  const skinParam = new ActivityLegacySkinParam({
+  const skinParam = new SkinParam({
     style: dispatch.style,
     skinparam: dispatch.skinparam,
     sprites: createSpriteRegistry(undefined, emoji),

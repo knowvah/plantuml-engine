@@ -1,0 +1,4 @@
+@startebnf
+(* a\nXX\nb *)
+x = "a" ;
+@endebnf

@@ -12,7 +12,7 @@ import { XDimension2D } from '../../../core/klimt/geom/XDimension2D.js';
 import { TextBlockMemoized } from '../../../core/klimt/shape/TextBlockMemoized.js';
 import type { UGraphic } from '../../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../../core/klimt/UTranslate.js';
-import type { SkinParam } from '../nwdiag-skin-param.js';
+import type { SkinParam } from '../../../core/skin/SkinParam.js';
 import { NwArray } from './NwArray.js';
 import type { NServerDraw } from './NServerDraw.js';
 

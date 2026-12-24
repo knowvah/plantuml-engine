@@ -11,7 +11,7 @@ import type { ScaleSpec } from '../../core/scale-command.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import { TitledDiagram, type UmlSource } from '../../core/TitledDiagram.js';
 import { OptionKey } from '../../core/tim/EaterOption.js';
-import type { SkinParam } from './timing-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 export type { UmlSource };
 

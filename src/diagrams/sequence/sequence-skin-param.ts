@@ -81,7 +81,7 @@ const WHITE_TOKEN = '#FFFFFF';
  * cleared, so the FIRST read of a key fixes its answer for the rest of the
  * diagram (jar-verified: a `sequenceGroupBodyBackgroundColor` after the first
  * group, or a second one, reaches no later group). Precedent:
- * `wbs-skin-param.ts:92-136`.
+ * `core/skin/SkinParam.ts#getValue`, which keeps no such cache.
  */
 export class SequenceLegacyParams {
   /** @see SkinParam.java:205 */

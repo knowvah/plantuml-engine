@@ -19,14 +19,14 @@ import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
 import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
-import type { ChenEerSkinParam } from './cheneer-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** @see ChenEerDiagram.java:46 */
 export class ChenEerDiagram extends AbstractEntityDiagram {
   /** @see ChenEerDiagram.java:52 */
   private readonly ownerStack: Entity[] = [];
 
-  private readonly skinParam: ChenEerSkinParam;
+  private readonly skinParam: SkinParam;
   /** `TitledDiagram`'s title/caption/legend/header/footer/mainframe, read by the chrome step. */
   readonly annotations: DiagramAnnotations = createAnnotations();
   /** `CommandScale*`'s target (`UmlDiagram#setScale`). */
@@ -41,13 +41,13 @@ export class ChenEerDiagram extends AbstractEntityDiagram {
     source: UmlSource,
     previous: Previous | undefined,
     preprocessing: PreprocessingArtifact,
-    skinParam: ChenEerSkinParam,
+    skinParam: SkinParam,
   ) {
     super(source, 'CHEN_EER', previous, preprocessing);
     this.skinParam = skinParam;
   }
 
-  override getSkinParam(): ChenEerSkinParam {
+  override getSkinParam(): SkinParam {
     return this.skinParam;
   }
 

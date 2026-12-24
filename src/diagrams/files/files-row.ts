@@ -27,7 +27,7 @@ import type { Style } from '../../core/style/Style.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { Opale } from '../../core/svek/image/Opale.js';
 import type { FEntry } from './ast.js';
-import type { SkinParam } from './files-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import type { FilesIcons } from './files-icons.js';
 import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 
@@ -175,7 +175,7 @@ export class FilesRow extends TextBlockMemoized {
       style.getUFont(),
       style.value('FontColor').asColor(colorSet),
       style.value('HyperLinkColor').asColor(colorSet),
-      skinParam.useUnderlineForHyperlink(),
+      style.getHyperlinkUnderlineStroke(),
       skinParam.getTabSize(),
     );
     const borderColor = style.value('LineColor').asColor(colorSet);

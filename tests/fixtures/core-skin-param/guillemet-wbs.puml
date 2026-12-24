@@ -1,0 +1,5 @@
+@startwbs
+skinparam guillemet false
+* root
+** a <<b>> c
+@endwbs

@@ -16,8 +16,7 @@
  * size hack, `MONOSPACED` family, tabsize 8, dpi 96). `chromeAtomOps`
  * (`core/annotations/blocks-creole.ts`) is the shared, generic `AtomOps`
  * every engine's Sheet already uses (sprites/images/emoji/plain text) --
- * reused directly, matching mindmap's own `SkinParam` precedent
- * (`mindmap-skin-param.ts`).
+ * reused directly, as core's `SkinParam#sheet` does.
  *
  * `klimtStringBounder` replicates `UGraphicSvg.ts#getStringBounder()`'s
  * own closure rather than building a throwaway `UGraphicSvg` just to

@@ -1,17 +1,17 @@
 /**
- * The board engine's `SkinParam` slice: `setParam`/`getValue` through
+ * Core's `SkinParam` as the board engine reads it: `setParam`/`getValue` through
  * `cleanForKey`, the numeric getters' defaults, the sprite registry, and the
- * members the board path never reaches, which throw rather than guess.
+ * members the board path does not reach.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java
  */
 import { describe, expect, it } from 'vitest';
-import { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlignment.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-builder.js';
-import { SkinParam } from '../../../src/diagrams/board/board-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { parseBoard } from '../../../src/diagrams/board/BoardDiagramFactory.js';
 import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifact.js';
+import { expectSkinParamDefaults } from '../../helpers/skin-param-defaults.js';
 
 function skinParamOf(entries: readonly (readonly [string, string])[]): SkinParam {
   return new SkinParam({
@@ -76,14 +76,7 @@ describe('board SkinParam values', () => {
 });
 
 describe('board SkinParam unreached members', () => {
-  it.each([
-    ['getFontHtmlColor', (s: SkinParam) => s.getFontHtmlColor(undefined)],
-    ['getFont', (s: SkinParam) => s.getFont(undefined, false)],
-    ['getHyperlinkColor', (s: SkinParam) => s.getHyperlinkColor()],
-    ['useUnderlineForHyperlink', (s: SkinParam) => s.useUnderlineForHyperlink()],
-    ['getDefaultTextAlignment', (s: SkinParam) => s.getDefaultTextAlignment(HorizontalAlignment.LEFT)],
-    ['strictUmlStyle', (s: SkinParam) => s.strictUmlStyle()],
-  ] as const)('%s throws unported', (member, call) => {
-    expect(() => call(skinParamOf([]))).toThrow(`unported: SkinParam#${member} is not reached by the board engine`);
+  it('answer as the Java does', () => {
+    expectSkinParamDefaults(skinParamOf([]));
   });
 });

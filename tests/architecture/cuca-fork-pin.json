@@ -1505,10 +1505,6 @@
       "upstream": "CommonCommands"
     },
     {
-      "file": "src/diagrams/wire/wire-skin-param.ts",
-      "upstream": "FontConfiguration"
-    },
-    {
       "file": "src/diagrams/wire/wire-style-dispatch.ts",
       "upstream": "CommonCommands"
     },

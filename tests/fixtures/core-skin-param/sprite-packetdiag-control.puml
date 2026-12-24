@@ -1,0 +1,6 @@
+@startpacketdiag
+packetdiag {
+ 0-15: a\nXX\nb
+ 16-31: B
+}
+@endpacketdiag

@@ -14,7 +14,7 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { AtomImageResolver } from '../../core/creole-atoms.js';
 import type { Paint } from '../../core/paint.js';
-import type { CucaSkinParam } from '../../core/skin/CucaSkinParam.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { styleFont } from '../../core/style/style-reads.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { Style } from '../../core/style/Style.js';
@@ -55,9 +55,9 @@ export function isShapeLeaf(leaf: Pick<Classifier, 'kind'>): boolean {
  *  (`EntityImageLollipopInterface.java:101-107`). */
 function lollipopCastsShadow(leaf: Classifier, entity: Entity): boolean {
   if (leaf.lollipopKind === 'half') return false;
-  // `ISkinParam` leaves `shadowing` out; a class diagram's skin param is always the cuca one. Revisit this unchecked
-  // cast if a lollipop entity can come from a diagram with another `ISkinParam`.
-  return (entity.getSkinParam() as CucaSkinParam).shadowing(entity.getStereotype());
+  // `ISkinParam` leaves `shadowing` out; a class diagram's skin param is always core's `SkinParam`. Revisit this
+  // unchecked cast if a lollipop entity can come from a diagram with another `ISkinParam`.
+  return (entity.getSkinParam() as SkinParam).shadowing(entity.getStereotype());
 }
 
 function shapeStyleOf(leaf: Classifier, entity: Entity, builder: StyleBuilder): ShapeLeafStyle | undefined {

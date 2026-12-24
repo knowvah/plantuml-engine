@@ -20,7 +20,7 @@ const LENGTH_ADJUST_BY_LOWER_NAME: ReadonlyMap<string, RootLengthAdjust> = new M
 /** `SkinParam#getlengthAdjust` over one raw value: the three names
  *  `equalsIgnoreCase` (`SkinParam.java:1258-1269`), anything else `undefined`
  *  (= `LengthAdjust.defaultValue()`, SPACING). Shared by the theme table below
- *  and the mindmap/wbs/salt SkinParam ports (lad D1). */
+ *  and the core and salt SkinParam ports (lad D1). */
 export function lengthAdjustOfName(value: string): RootLengthAdjust | undefined {
   return LENGTH_ADJUST_BY_LOWER_NAME.get(value.toLowerCase());
 }

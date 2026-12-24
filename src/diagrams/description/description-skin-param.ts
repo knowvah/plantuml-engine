@@ -1,7 +1,6 @@
 /**
- * The skin param `DescriptionDiagram`, its commands and the core svek driver read (cmde D3, dsd T8): the cuca one state
- * uses (`StateDiagram.ts#createStateDiagram`), plus the three symbol-style members upstream's `ISkinParam` declares and
- * the
+ * The skin param `DescriptionDiagram`, its commands and the core svek driver read (cmde D3, dsd T8): core's
+ * `SkinParam`, which state uses as it is, plus the three symbol-style members upstream's `ISkinParam` declares and the
  * description commands call while they execute: `actorStyle()` (`DescriptionDiagram.java:73,84`,
  * `USymbols.fromString`), `componentStyle()` (`CommandCreateElementFull.java:282,303`) and `packageStyle()`
  * (`CommandPackageWithUSymbol.java:202`).
@@ -11,7 +10,7 @@
  * calls (`usymbol-resolve.ts#resolveActorStyle`, `mapComponentStyle`, `resolvePackageStyle`), so the model reads the
  * value layout reads: one per diagram, the key's last assignment (D3; upstream reads the value current at the line).
  *
- * Core `ISkinParam` is not widened (D3): wire, board, chart and the skin-param classes implement it.
+ * Core `ISkinParam` is not widened (D3): `SkinParamFresh`, `SkinParamDelegator` and salt's implement it too.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:839-861,1251-1261
  */
@@ -24,7 +23,7 @@ import {
 } from '../../core/decoration/symbol/usymbol-resolve.js';
 import { createSkinparamAccumulator } from '../../core/skinparam-accumulator.js';
 import { applyNormalKey } from '../../core/skinparam-key-handlers.js';
-import { CucaSkinParam, type CucaSkinParamSource } from '../../core/skin/CucaSkinParam.js';
+import { SkinParam, type SkinParamSource } from '../../core/skin/SkinParam.js';
 
 /** The skinparam keys whose handlers set the three symbol styles (`skinparam-key-handlers-table-a.ts`). */
 const SYMBOL_STYLE_KEYS: readonly string[] = ['actorstyle', 'componentstyle', 'packagestyle'];
@@ -39,12 +38,12 @@ export interface DescriptionSymbolStyles extends SkinParamSymbolStyles {
  * `mapComponentStyle(theme.componentStyle)` does not either, and the model must read what layout reads (D3).
  * @see SkinParam.java:839-846 (`packageStyle`), :1251-1261 (`actorStyle`), :849-861 (`componentStyle`)
  */
-export class DescriptionSkinParam extends CucaSkinParam implements DescriptionSymbolStyles {
+export class DescriptionSkinParam extends SkinParam implements DescriptionSymbolStyles {
   private readonly actor: ActorStyle;
   private readonly component: ComponentStyle;
   private readonly packageStyleValue: PackageStyle;
 
-  constructor(source: CucaSkinParamSource) {
+  constructor(source: SkinParamSource) {
     super(source);
     const acc = createSkinparamAccumulator();
     for (const key of SYMBOL_STYLE_KEYS) {

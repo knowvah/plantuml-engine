@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `timing-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 ## Observation: Player/AbstractStatePlayer reference classes owned by T2b and T2c
 - **Context**: T2a, `Player#panels` returns `Panels` and `AbstractStatePlayer#createConstraint` builds a `TimeConstraint`.
 - **Finding**: neither class exists until T2c/T2b, so T2a committed placeholders (`graphic/Panels.ts` with the abstract

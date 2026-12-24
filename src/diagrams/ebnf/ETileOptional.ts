@@ -18,7 +18,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { FloatingNote } from '../activity/ftile/vcompact/FloatingNote.js';
 import { CornerCurved } from './CornerCurved.js';
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { ETile } from './ETile.js';
 import { ETileAlternation } from './ETileAlternation.js';
 

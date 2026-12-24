@@ -44,7 +44,7 @@ import { CommandTaskCompleteDefault } from './command/CommandTaskCompleteDefault
 import { CommandWeekNumberStrategy } from './command/CommandWeekNumberStrategy.js';
 import { NaturalGanttCommand } from './command/NaturalGanttCommand.js';
 import { GanttDiagram } from './GanttDiagram.js';
-import { SkinParam } from './gantt-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { SubjectDayAsDate } from './lang/SubjectDayAsDate.js';
 import { SubjectDayOfWeek } from './lang/SubjectDayOfWeek.js';
 import { SubjectDaysAsDates } from './lang/SubjectDaysAsDates.js';

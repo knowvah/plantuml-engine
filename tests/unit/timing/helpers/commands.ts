@@ -32,7 +32,7 @@ import { CommandConcise } from '../../../../src/diagrams/timing/command/CommandC
 import { CommandRectangle } from '../../../../src/diagrams/timing/command/CommandRectangle.js';
 import { CommandRobust } from '../../../../src/diagrams/timing/command/CommandRobust.js';
 import { TimingDiagram } from '../../../../src/diagrams/timing/TimingDiagram.js';
-import type { SkinParam } from '../../../../src/diagrams/timing/timing-skin-param.js';
+import type { SkinParam } from '../../../../src/core/skin/SkinParam.js';
 import { stringBounder, svgGraphic } from '../../mindmap/helpers/mindmap-skin.js';
 import { svgElements, timingSkinParam } from './timing.js';
 

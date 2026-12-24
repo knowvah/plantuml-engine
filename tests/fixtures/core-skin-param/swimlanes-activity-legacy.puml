@@ -1,0 +1,5 @@
+@startuml
+skinparam guillemet false
+skinparam swimlanes true
+(*) --> [a <<b>> c] "x"
+@enduml

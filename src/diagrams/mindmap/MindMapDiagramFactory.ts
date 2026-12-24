@@ -28,7 +28,7 @@ import { applyMindMapOrgmode, ORGMODE_RE } from './CommandMindMapOrgmode.js';
 import { applyMindMapPlus, PLUS_RE } from './CommandMindMapPlus.js';
 import { applyMindMapRoot, ROOT_RE } from './CommandMindMapRoot.js';
 import { MindMapDiagram } from './MindMapDiagram.js';
-import { SkinParam } from './mindmap-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { skinParamWarning } from '../../core/skinparam-warnings.js';
 
 /** `@startmindmap`/`@endmindmap` — `UmlSource.lines` is documented as
@@ -214,6 +214,8 @@ function positionOf(source: UmlSource, i: number): number {
  */
 export function createMindMapDiagram(source: UmlSource): MindMapDiagram | ParseRefusal {
   const dispatch = createStyleDispatch(source);
+  // Code review: this factory never receives options.assetStore, so emoji draw as the platform glyph even when artwork was
+  // supplied. Revisit when the emoji store is threaded through this plugin's parse().
   const skinParam = new SkinParam({
     style: dispatch.style,
     skinparam: dispatch.skinparam,

@@ -1,0 +1,10 @@
+@startuml
+skinparam hyperlinkUnderline false
+skinparam timingFontSize 20
+robust "w" as W
+@0
+W is Idle
+@100
+W is Busy
+highlight 20 to 60 #Gold;line:DimGrey : see [[http://x.y z]]
+@enduml

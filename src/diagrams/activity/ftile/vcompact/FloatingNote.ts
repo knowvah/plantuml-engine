@@ -41,7 +41,7 @@ import { asDrawable } from '../../../../core/klimt/color/background-relative-col
 /** The `ISkinParam` members `FloatingNote`'s constructor reads, plus the port's `atomOps` seam. */
 export type FloatingNoteSkinParam = Pick<
   ISkinParamWithSimple,
-  'getIHtmlColorSet' | 'useUnderlineForHyperlink' | 'getTabSize' | 'sheet' | 'getDefaultTextAlignment' | 'getPadding'
+  'getIHtmlColorSet' | 'getTabSize' | 'sheet' | 'getDefaultTextAlignment' | 'getPadding'
 > & { readonly atomOps: AtomOps; getCurrentStyleBuilder(): StyleBuilder };
 
 /** `HColor` → `Opale`'s paint: an `HColorSimple` or a gradient (the cast `files/layout.ts#paintOf` makes). */
@@ -64,12 +64,13 @@ export class FloatingNote implements Stencil, TextBlock {
     const style = mergedStyleOf(StyleQueries.NOTE.add(sname), skinParam);
     const wrapWidth = style.wrapWidth();
     const colorSet = skinParam.getIHtmlColorSet();
-    // FontConfiguration.create(skinParam, style) (FontConfiguration.java:209-220)
+    // FontConfiguration.create(skinParam, style): the underline is the style's, not the skin param's
+    // (FontConfiguration.java:212-222).
     const fc = FontConfiguration.create(
       style.getUFont(),
       style.value('FontColor').asColor(colorSet),
       style.value('HyperLinkColor').asColor(colorSet),
-      skinParam.useUnderlineForHyperlink(),
+      style.getHyperlinkUnderlineStroke(),
       skinParam.getTabSize(),
     );
     const noteBackgroundColor = style.value('BackGroundColor').asColor(colorSet);

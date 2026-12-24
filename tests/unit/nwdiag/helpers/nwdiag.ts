@@ -4,7 +4,7 @@ import { createSpriteRegistry } from '../../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../../src/core/style/mindmap-style-builder.js';
 import { Network } from '../../../../src/diagrams/nwdiag/core/Network.js';
 import type { NPlayField } from '../../../../src/diagrams/nwdiag/next/NPlayField.js';
-import { SkinParam } from '../../../../src/diagrams/nwdiag/nwdiag-skin-param.js';
+import { SkinParam } from '../../../../src/core/skin/SkinParam.js';
 
 export function nwdiagSkinParam(): SkinParam {
   return new SkinParam({

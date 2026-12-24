@@ -1,0 +1,4 @@
+@startebnf
+title a\n<$nosuch>\nb
+x = "a" ;
+@endebnf

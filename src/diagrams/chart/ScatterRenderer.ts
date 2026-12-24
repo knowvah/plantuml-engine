@@ -14,7 +14,7 @@ import type { Style } from '../../core/style/Style.js';
 import type { HColor } from '../../core/style/Value.js';
 import type { ChartAxis } from './ChartAxis.js';
 import { MarkerShape, type ChartSeries } from './ChartSeries.js';
-import type { SkinParam } from './chart-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { asNullable, back, drawLabel, fore, getScatterStyleQuery, mergedStyle, plotY } from './ChartStyles.js';
 
 /** @see ScatterRenderer.java:115 */

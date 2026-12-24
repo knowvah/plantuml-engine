@@ -1,5 +1,5 @@
 import type { HColor as AbelHColor } from '../../core/abel/Colors.js';
-import type { FontParam, ISkinParam, UFont } from '../../core/abel/ISkinParam.js';
+import type { FontParams, ISkinParam, UFont } from '../../core/abel/ISkinParam.js';
 import { createAnnotations, type DiagramAnnotations } from '../../core/annotations/index.js';
 import type { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
@@ -179,10 +179,10 @@ export class SaltSkinParam implements ISkinParam {
     return this.source.styleBuilder;
   }
 
-  getFontHtmlColor(_stereotype: Stereotype | undefined, ..._param: FontParam[]): AbelHColor {
+  getFontHtmlColor(_stereotype: Stereotype | undefined, ..._param: FontParams): AbelHColor {
     return unported('getFontHtmlColor');
   }
-  getFont(_stereotype: Stereotype | undefined, _inGroup: boolean, ..._fontParam: FontParam[]): UFont {
+  getFont(_stereotype: Stereotype | undefined, _inGroup: boolean, ..._fontParam: FontParams): UFont {
     return unported('getFont');
   }
   getHyperlinkColor(): AbelHColor {

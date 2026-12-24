@@ -14,7 +14,7 @@ import type { Style } from '../../core/style/Style.js';
 import type { HColor } from '../../core/style/Value.js';
 import { ChartLegendBlock } from './ChartLegendBlock.js';
 import { LegendPosition } from './chart-modes.js';
-import type { SkinParam } from './chart-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import {
   asNullable,
   back,

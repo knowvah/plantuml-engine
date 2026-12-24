@@ -1,6 +1,6 @@
 import type { Colors, HColor } from '../abel/Colors.js';
 import { ColorType } from '../abel/ColorType.js';
-import type { FontParam, ISkinParamWithSimple } from '../abel/ISkinParam.js';
+import type { FontParams, ISkinParamWithSimple } from '../abel/ISkinParam.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
 import { SkinParamDelegator } from './SkinParamDelegator.js';
 
@@ -39,7 +39,7 @@ export class SkinParamColors extends SkinParamDelegator {
   }
 
   /** The `Colors` TEXT colour, else the wrapped answer. @see SkinParamColors.java:72-79 */
-  override getFontHtmlColor(stereotype: Stereotype | undefined, ...param: FontParam[]): HColor {
+  override getFontHtmlColor(stereotype: Stereotype | undefined, ...param: FontParams): HColor {
     const value = this.colors.getColor(ColorType.TEXT);
     if (value === undefined) return super.getFontHtmlColor(stereotype, ...param);
 

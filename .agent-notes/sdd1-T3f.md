@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `wbs-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 ## Observation: a new sequence geo kind needs geo.ts, not geo-frame.ts
 - **Context**: sdd1 T3f, putting each `else` into the geo event stream.
 - **Finding**: the `EventGeo` union is declared in `src/diagrams/sequence/geo.ts`

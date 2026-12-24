@@ -36,7 +36,7 @@ import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import type { Style } from '../../../src/core/style/Style.js';
 import { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
-import type { SkinParam } from '../../../src/diagrams/mindmap/mindmap-skin-param.js';
+import type { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import type { ITF } from '../../../src/diagrams/wbs/ITF.js';
 import { ITFComposed } from '../../../src/diagrams/wbs/ITFComposed.js';
 import { ITFLeaf } from '../../../src/diagrams/wbs/ITFLeaf.js';

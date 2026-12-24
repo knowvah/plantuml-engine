@@ -1,0 +1,5 @@
+@startuml
+skinparam backgroundColor nosuchcolour
+(*) --> "a"
+"a" -->[lbl] (*)
+@enduml

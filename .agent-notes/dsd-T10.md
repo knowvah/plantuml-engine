@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** every copy of `lazyAtomOps` is gone. `src/core/klimt/creole/lazy-atom-ops.ts` is the only one, and all thirteen engines match the jar.
+
 ## Observation: thirteen skin params drop `AtomOps.isDrawable`
 - **Context**: comparing a cluster title `QRM\n<$nosuch>` between core and the jar (`unknown/vomaka-65-nalo536`).
 - **Finding**: upstream adds no atom for a sprite no registry holds (`StripeSimple.java:228-236`), so a line of nothing

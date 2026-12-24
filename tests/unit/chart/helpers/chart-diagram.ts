@@ -4,7 +4,7 @@ import { Pragma } from '../../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../../src/core/style/mindmap-style-builder.js';
 import { PreprocessingArtifact } from '../../../../src/core/tim/PreprocessingArtifact.js';
-import { SkinParam } from '../../../../src/diagrams/chart/chart-skin-param.js';
+import { SkinParam } from '../../../../src/core/skin/SkinParam.js';
 import { ChartDiagram } from '../../../../src/diagrams/chart/ChartDiagram.js';
 
 export function chartSkinParam(skinparam: ReadonlyMap<string, string> = new Map()): SkinParam {

@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `timing-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 ## Observation: the ruler's TreeSet<Long> dedupes the added zero
 - **Context**: porting `TimingRuler#roundValues` (TimingRuler.java:286-304).
 - **Finding**: `result.add(0L)` on a `TreeSet<Long>` that already holds 0 is a no-op, so ticks -10, 0, 20 label `-10, 0, 20`

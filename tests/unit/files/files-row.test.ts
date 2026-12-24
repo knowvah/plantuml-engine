@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseFiles } from '../../../src/diagrams/files/parser.js';
-import { SkinParam } from '../../../src/diagrams/files/files-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { FilesIcons } from '../../../src/diagrams/files/files-icons.js';
 import { BOX_MARGIN, CONNECTOR_GAP, FilesRow, INDENT, ROW_SPACING } from '../../../src/diagrams/files/files-row.js';
 import { Opale } from '../../../src/core/svek/image/Opale.js';
@@ -19,6 +19,8 @@ import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-builder.js';
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { UStroke } from '../../../src/core/klimt/UStroke.js';
+import { expectSkinParamDefaults } from '../../helpers/skin-param-defaults.js';
 
 const BOUNDER = new MeasurerStringBounder(new DeterministicMeasurer());
 const EMOJI = { assetStore: buildEmojiAssetsStore() };
@@ -110,8 +112,9 @@ describe('SkinParam members FEntry#createOpale reads (FEntry.java:171-180)', () 
     );
   });
 
-  it('useUnderlineForHyperlink is the simple stroke (SkinParam.java:1057-1061)', () => {
-    expect(skin({}).useUnderlineForHyperlink().getThickness()).toBe(1);
+  it('useUnderlineForHyperlink is the simple stroke, null for `false` (SkinParam.java:1077-1081)', () => {
+    expect(skin({}).useUnderlineForHyperlink()).toEqual(UStroke.simple());
+    expect(skin({ hyperlinkUnderline: 'false' }).useUnderlineForHyperlink()).toBeNull();
   });
 
   it('getPadding is the skinparam`s, else none (SkinParam.java:1147-1164)', () => {
@@ -147,11 +150,7 @@ describe('SkinParam members FEntry#createOpale reads (FEntry.java:171-180)', () 
     expect(param.guillemet()).toEqual({ start: '\u00AB', end: '\u00BB' });
   });
 
-  it('answers `unported` for the members the files path never reaches', () => {
-    const param = skin({});
-    expect(() => param.getFontHtmlColor(undefined)).toThrow('unported: SkinParam#getFontHtmlColor');
-    expect(() => param.getFont(undefined, false)).toThrow('unported: SkinParam#getFont');
-    expect(() => param.getHyperlinkColor()).toThrow('unported: SkinParam#getHyperlinkColor');
-    expect(() => param.strictUmlStyle()).toThrow('unported: SkinParam#strictUmlStyle');
+  it('answers the members the files path does not reach as the Java does', () => {
+    expectSkinParamDefaults(skin({}));
   });
 });

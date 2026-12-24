@@ -14,7 +14,7 @@ import type { StringBounder } from '../../../src/core/klimt/font/StringBounder.j
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-builder.js';
-import { SkinParam } from '../../../src/diagrams/wire/wire-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 
 export const measurer = new DeterministicMeasurer();
 export const stringBounder = new MeasurerStringBounder(measurer);

@@ -1,4 +1,4 @@
-import type { FontParam, ISkinParamWithSimple, StyleBuilder, UFont } from '../abel/ISkinParam.js';
+import type { FontParams, ISkinParamWithSimple, StyleBuilder, UFont } from '../abel/ISkinParam.js';
 import type { HColor } from '../abel/Colors.js';
 import type { HColorSet } from '../klimt/color/HColorSet.js';
 import type { CreoleMode } from '../klimt/creole/CreoleMode.js';
@@ -41,12 +41,12 @@ export class SkinParamDelegator implements ISkinParamWithSimple {
   }
 
   /** Forwards `false`, not `inPackageTitle` — upstream's own body. @see SkinParamDelegator.java:97-99 */
-  getFont(stereotype: Stereotype | undefined, _inPackageTitle: boolean, ...fontParam: FontParam[]): UFont {
+  getFont(stereotype: Stereotype | undefined, _inPackageTitle: boolean, ...fontParam: FontParams): UFont {
     return this.skinParam.getFont(stereotype, false, ...fontParam);
   }
 
   /** @see SkinParamDelegator.java:102-104 */
-  getFontHtmlColor(stereotype: Stereotype | undefined, ...param: FontParam[]): HColor {
+  getFontHtmlColor(stereotype: Stereotype | undefined, ...param: FontParams): HColor {
     return this.skinParam.getFontHtmlColor(stereotype, ...param);
   }
 
@@ -76,7 +76,7 @@ export class SkinParamDelegator implements ISkinParamWithSimple {
   }
 
   /** @see SkinParamDelegator.java:238-240 */
-  useUnderlineForHyperlink(): UStroke {
+  useUnderlineForHyperlink(): UStroke | null {
     return this.skinParam.useUnderlineForHyperlink();
   }
 

@@ -1,0 +1,10 @@
+@startwbs
+<style>
+wbsDiagram { node { FontColor red
+FontSize 24 } }
+</style>
+* root
+**:a
+|_ <&key> k
+|_ y;
+@endwbs

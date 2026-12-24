@@ -7,7 +7,7 @@
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { BNode } from './BNode.js';
-import type { SkinParam } from './board-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { CardBox } from './CardBox.js';
 
 /** @see PostIt.java:53 */

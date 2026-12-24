@@ -19,7 +19,7 @@ import type { UmlSource } from '../../core/TitledDiagram.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { IdeaContent } from './Idea.js';
 import { MindMap } from './MindMap.js';
-import type { SkinParam } from './mindmap-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 
 /** `getTextBlock`'s extra width. @see MindMapDiagram.java:100 (`width + 10`) */
 const TEXT_BLOCK_EXTRA_WIDTH = 10;

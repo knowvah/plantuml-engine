@@ -1,5 +1,5 @@
 /**
- * The skin param `ClassDiagram` and its commands read (cmc D3): description's skin param (the cuca skin param plus
+ * The skin param `ClassDiagram` and its commands read (cmc D3): description's skin param (core's `SkinParam` plus
  * the three symbol styles `CommandCreateElementFull2` and `CommandPackageWithUSymbol` read through `USymbols`), plus
  * `classAttributeIconSize()`, which `AbstractClassOrObjectDiagram#insertBetween` reads (`:74,78`), and
  * `strictUmlStyle()`, which `CucaDiagram#showPortion` reads (`CucaDiagram.java:585-587`).
@@ -13,7 +13,7 @@
 import type { ClassOrObjectSkinParam } from '../../core/objectdiagram/AbstractClassOrObjectDiagram.js';
 import { createSkinparamAccumulator } from '../../core/skinparam-accumulator.js';
 import { applyNormalKey } from '../../core/skinparam-key-handlers.js';
-import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT, type CucaSkinParamSource } from '../../core/skin/CucaSkinParam.js';
+import { CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT, type SkinParamSource } from '../../core/skin/SkinParam.js';
 import { DescriptionSkinParam } from '../description/description-skin-param.js';
 
 /** The skinparam key whose handler sets the icon size (`skinparam-key-handlers-table-a.ts`). */
@@ -27,7 +27,7 @@ export class ClassSkinParam extends DescriptionSkinParam implements ClassOrObjec
   private readonly iconSize: number;
   private readonly strictUml: boolean;
 
-  constructor(source: CucaSkinParamSource) {
+  constructor(source: SkinParamSource) {
     super(source);
     const acc = createSkinparamAccumulator();
     const value = source.skinparam.get(CLASS_ATTRIBUTE_ICON_SIZE_KEY);

@@ -17,7 +17,7 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { Style } from '../../core/style/Style.js';
 import type { HColor } from '../../core/style/Value.js';
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { ETile } from './ETile.js';
 import { ETileAlternation } from './ETileAlternation.js';
 import { ETileBox } from './ETileBox.js';

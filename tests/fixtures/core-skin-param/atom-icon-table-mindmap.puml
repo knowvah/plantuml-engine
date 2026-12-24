@@ -1,0 +1,9 @@
+@startmindmap
+<style>
+mindmapDiagram { node { FontColor red
+FontSize 24 } }
+</style>
+* root
+**:|= h | <&key> |
+| x | <&key> |;
+@endmindmap

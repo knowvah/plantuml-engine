@@ -26,7 +26,7 @@ import type { TextBlock } from '../shape/TextBlock.js';
 import { TextBlockUtils } from '../shape/TextBlockUtils.js';
 import type { UGraphic } from '../UGraphic.js';
 import { UTranslate } from '../UTranslate.js';
-import type { SkinParam } from './listsprite-skin-param.js';
+import type { SkinParam } from '../../skin/SkinParam.js';
 import { asTextBlock } from './sprite-text-block.js';
 
 /** `UFontFactory.sansSerif(14)`, the name's font. @see ListSpriteDiagram.java:85 */

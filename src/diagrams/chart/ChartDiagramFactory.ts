@@ -32,7 +32,7 @@ import { trin } from '../../core/string-utils-trim.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { skinParamWarning } from '../../core/skinparam-warnings.js';
 import { ChartDiagram } from './ChartDiagram.js';
-import { SkinParam } from './chart-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { applyChartAnnotation, CHART_ANNOTATION_RE } from './command/CommandChartAnnotation.js';
 import { applyChartAAxis, CHART_A_AXIS_RE } from './command/CommandChartAAxis.js';
 import { applyChartArea, CHART_AREA_RE } from './command/CommandChartArea.js';
@@ -310,6 +310,8 @@ function executeCommands(diagram: ChartDiagram, source: UmlSource, dispatch: Sty
  */
 export function parseChart(source: UmlSource, preprocessing: PreprocessingArtifact): ChartDiagram | ParseRefusal {
   const dispatch = createStyleDispatch(source);
+  // Code review: this factory never receives options.assetStore, so emoji draw as the platform glyph even when artwork was
+  // supplied. Revisit when the emoji store is threaded through this plugin's parse().
   const skinParam = new SkinParam({
     style: dispatch.style,
     skinparam: dispatch.skinparam,

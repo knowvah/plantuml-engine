@@ -7,6 +7,8 @@ import { describe, it, expect } from 'vitest';
 import { parseFiles } from '../../../src/diagrams/files/parser.js';
 import { FEntry, FilesType } from '../../../src/diagrams/files/ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 
 function makeSource(lines: string[], styleSource?: UmlSource['styleSource']): UmlSource {
@@ -25,6 +27,11 @@ function shapeOf(entry: FEntry): Shape {
 
 function treeOf(lines: string[]): readonly Shape[] {
   return shapeOf(parseFiles(makeSource(['@startfiles', ...lines, '@endfiles'])).root).children;
+}
+
+/** The fill of every platform glyph of `:sunglasses:` in `svg`. */
+function glyphFills(svg: string): string[] {
+  return [...svg.matchAll(/<text[^>]*?fill="([^"]*)"[^>]*>(?:&#128526;|\u{1F60E})/gu)].map((m) => m[1]!);
 }
 
 const leaf = (entry: string): Shape => ({ entry, children: [] });
@@ -192,7 +199,21 @@ describe('parseFiles -- style and sprites', () => {
   it('takes the Twemoji artwork from options.assetStore (the json parser`s channel)', () => {
     const withStore = parseFiles(makeSource(['/a']), { assetStore: buildEmojiAssetsStore() });
     expect(withStore.sprites?.emoji?.get('1f4c2')).toContain('<path');
-    expect(parseFiles(makeSource(['/a'])).sprites?.emoji).toBeUndefined();
+    expect(withStore.sprites?.emoji?.get('nosuchcode')).toBeUndefined();
+    expect(parseFiles(makeSource(['/a'])).sprites?.emoji?.get('1f4c2')).toBeUndefined();
+  });
+
+  it.each([
+    ['no store', undefined],
+    ['a store without the artwork', { get: () => undefined, has: () => false }],
+  ])('with %s an untinted emoji draws nothing and a tinted one its glyph (#412)', (_name, assetStore) => {
+    const draw = (line: string): string =>
+      renderSync(`@startfiles\n/a\n<note>\n${line}\n</note>\n@endfiles\n`, {
+        measurer: new DeterministicMeasurer(),
+        ...(assetStore === undefined ? {} : { assetStore }),
+      });
+    expect(glyphFills(draw('<:sunglasses:>'))).toEqual([]);
+    expect(glyphFills(draw('<#red:sunglasses:>'))).toEqual(['#F00']);
   });
 
   it('describes itself as upstream does (FilesDiagram.java:103-105)', () => {

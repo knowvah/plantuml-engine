@@ -1,0 +1,7 @@
+@startuml
+skinparam sameClassWidth true
+skinparam swimlanes true
+(*) --> "a long label"
+"a long label" --> [x] b
+b --> (*)
+@enduml

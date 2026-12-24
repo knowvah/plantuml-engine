@@ -315,8 +315,16 @@ export class Style {
     const font = this.getUFont();
     const color = (colors === undefined ? undefined : colorsGet(colors, ColorType.TEXT)) ?? this.fontColor(set);
     const hyperlinkColor = this.value('HyperLinkColor').asColor(set);
-    const stroke = this.getStrokeOf('HyperlinkUnderlineThickness', 'HyperlinkUnderlineStyle');
-    return FontConfiguration.create(font, color, hyperlinkColor, stroke);
+    return FontConfiguration.create(font, color, hyperlinkColor, this.getHyperlinkUnderlineStroke());
+  }
+
+  /**
+   * The stroke that underlines a hyperlink. `skinparam hyperlinkUnderline false` is converted to a thickness of 0, never
+   * to `null`, and every text driver skips an underline that thin.
+   * @see Style.java:286-293
+   */
+  getHyperlinkUnderlineStroke(): UStroke {
+    return this.getStrokeOf('HyperlinkUnderlineThickness', 'HyperlinkUnderlineStyle');
   }
 
   private fontColor(set: HColorSet): HColor {

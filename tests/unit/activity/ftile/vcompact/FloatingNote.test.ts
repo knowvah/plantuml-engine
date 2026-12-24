@@ -12,7 +12,7 @@ import { Pragma } from '../../../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../../../src/core/style/mindmap-style-builder.js';
 import { FloatingNote } from '../../../../../src/diagrams/activity/ftile/vcompact/FloatingNote.js';
-import { SkinParam } from '../../../../../src/diagrams/ebnf/ebnf-skin-param.js';
+import { SkinParam } from '../../../../../src/core/skin/SkinParam.js';
 
 const measurer = new DeterministicMeasurer();
 const BOUNDER = new MeasurerStringBounder(measurer);

@@ -11,7 +11,7 @@ import { type FontConfiguration, UText } from '../../core/klimt/shape/UText.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Style } from '../../core/style/Style.js';
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { ETile } from './ETile.js';
 
 /** @see ETileNot.java:50 */

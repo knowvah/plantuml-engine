@@ -1,0 +1,5 @@
+@startwire
+* a [100x100]
+* b [100x100]
+a --> b : a\n<$nosuch>\nb
+@endwire

@@ -1,0 +1,6 @@
+@startwbs
+* root
+**:a
+<$nosuch>
+b;
+@endwbs

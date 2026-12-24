@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `timing-font-param.ts` and `timing-skin-param.ts` are gone. Core's `SkinParam.ts` and `SkinParamFont.ts` have the logic.
+
 ## Observation: TimeMessage ignores dotted and bold
 - **Context**: porting `TimeMessage` and `TimeArrow` against probe cov-message-dotted.
 - **Finding**: `TimeMessage#getUStroke` (TimeMessage.java:70-76) answers the `arrow` style stroke only, and `TimeArrow#drawU`

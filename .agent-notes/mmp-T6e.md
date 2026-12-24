@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `mindmap-skin-param.ts` is gone. It and the other copies are core's `src/core/skin/SkinParam.ts`, which names the engines that read it.
+
 ## Observation: the preprocessor right-trims every line; upstream mindmap keeps trailing spaces
 - **Context**: kijaru-67-buco967 (`  ** **$index** `) — jar draws `1` bold then a separate `<text> </text>`.
 - **Finding**: `CommandMindMapOrgmode.java:55` calls `super(false, ...)` → `SingleLineCommand2.doTrim=false`

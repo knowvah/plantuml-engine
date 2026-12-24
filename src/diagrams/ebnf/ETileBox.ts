@@ -25,7 +25,7 @@ import type { Style } from '../../core/style/Style.js';
 import { OptionKey } from '../../core/tim/EaterOption.js';
 import { getLocalizedValue } from '../../core/utils/I18n.js';
 import { FloatingNote } from '../activity/ftile/vcompact/FloatingNote.js';
-import type { SkinParam } from './ebnf-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { back, fore } from './ebnf-klimt.js';
 import { ETile } from './ETile.js';
 import { Symbol } from './Symbol.js';

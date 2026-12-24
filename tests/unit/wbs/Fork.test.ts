@@ -27,7 +27,7 @@ import { TextBlockMemoized } from '../../../src/core/klimt/shape/TextBlockMemoiz
 import { UTranslate } from '../../../src/core/klimt/UTranslate.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
-import type { SkinParam } from '../../../src/diagrams/mindmap/mindmap-skin-param.js';
+import type { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { Fork } from '../../../src/diagrams/wbs/Fork.js';
 import { WElement } from '../../../src/diagrams/wbs/WElement.js';
 import { parseMindMap, stringBounder, svgGraphic } from '../mindmap/helpers/mindmap-skin.js';

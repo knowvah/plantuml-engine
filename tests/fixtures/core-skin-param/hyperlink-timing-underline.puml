@@ -1,0 +1,13 @@
+@startuml
+skinparam hyperlinkUnderline false
+robust "a __name__" as W
+concise "b" as B
+@0
+W is Idle
+B is On
+@100
+W is Busy : a __caption__
+W -> B : a __message__
+B is Off
+note top of W : a __note__ [[http://x.y z]]
+@enduml

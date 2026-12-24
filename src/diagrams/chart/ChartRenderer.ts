@@ -14,7 +14,7 @@ import type { HColor } from '../../core/style/Value.js';
 import { AreaRenderer } from './AreaRenderer.js';
 import { BarRenderer, type BarSlice } from './BarRenderer.js';
 import type { CartesianChart } from './CartesianChart.js';
-import type { SkinParam } from './chart-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { LegendPosition, Orientation, StackMode } from './chart-modes.js';
 import { StackLayout } from './StackLayout.js';
 import {

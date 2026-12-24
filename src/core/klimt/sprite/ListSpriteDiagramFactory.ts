@@ -36,7 +36,7 @@ import { CommandListSprite } from './CommandListSprite.js';
 import { ListSpriteDiagram } from './ListSpriteDiagram.js';
 import { addCommonCommands1, type DispatchOutcome } from './listsprite-common-commands.js';
 import { renderListSprite } from './listsprite-export.js';
-import { SkinParam } from './listsprite-skin-param.js';
+import { SkinParam } from '../../skin/SkinParam.js';
 import {
   createStyleDispatch,
   executeDeclarationsBefore,

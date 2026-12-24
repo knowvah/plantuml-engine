@@ -23,7 +23,7 @@ import { TitledDiagram, type UmlSource } from '../../core/TitledDiagram.js';
 import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { Activity } from './Activity.js';
-import type { SkinParam } from './board-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { PostIt } from './PostIt.js';
 
 /** `minMax.getDimension().delta(10, 10)`. @see BoardDiagram.java:81 */

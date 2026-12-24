@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** `timing-skin-param.ts` and `ebnf-skin-param.ts` are gone. Core's `SkinParam.ts` answers `null` for `hyperlinkUnderline false`, so the difference named here is closed.
+
 ## Observation: TimingDiagram takes the date-format zone as a constructor argument
 - **Context**: porting `useDateFormat` (TimingDiagram.java:411-419), D4.
 - **Finding**: `new SimpleDateFormat` formats in the JVM default zone; the port's `TimingDiagram` constructor takes a

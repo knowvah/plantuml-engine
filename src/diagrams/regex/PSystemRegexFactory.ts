@@ -28,7 +28,7 @@ import { skinParamWarning } from '../../core/skinparam-warnings.js';
 import { CommandRegexfSingleLine } from './CommandRegexfSingleLine.js';
 import { PSystemRegex } from './PSystemRegex.js';
 import { addCommonCommands1, type DispatchOutcome } from './regex-common-commands.js';
-import { SkinParam } from './regex-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import {
   createStyleDispatch,
   executeDeclarationsBefore,

@@ -1,0 +1,6 @@
+@startmindmap
+* root
+**:a
+b;
+** a s:b
+@endmindmap

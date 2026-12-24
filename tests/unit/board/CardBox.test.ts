@@ -8,7 +8,7 @@ import { Display } from '../../../src/core/klimt/creole/Display.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { createMindmapSkinParam } from '../../../src/core/style/mindmap-style-builder.js';
-import { SkinParam } from '../../../src/diagrams/board/board-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { CardBox } from '../../../src/diagrams/board/CardBox.js';
 import { PostIt } from '../../../src/diagrams/board/PostIt.js';
 import { BNode } from '../../../src/diagrams/board/BNode.js';

@@ -22,7 +22,6 @@ import { LineBreakStrategy } from '../../core/klimt/LineBreakStrategy.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import type { UStroke } from '../../core/klimt/UStroke.js';
 import { isLongValued, javaFormatE, javaFormatF, javaFormatLong } from '../../core/java-number-format.js';
 import { MergeStrategy } from '../../core/style/MergeStrategy.js';
 import type { Style } from '../../core/style/Style.js';
@@ -33,7 +32,7 @@ import type { ChartAnnotation } from './ChartAnnotation.js';
 import type { ChartAxis, LabelPosition } from './ChartAxis.js';
 import type { GridMode, LegendPosition, Orientation, StackMode } from './chart-modes.js';
 import type { ChartSeries } from './ChartSeries.js';
-import type { SkinParam } from './chart-skin-param.js';
+import type { SkinParam } from '../../core/skin/SkinParam.js';
 import { asDrawable } from '../../core/klimt/color/background-relative-color.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 
@@ -284,12 +283,12 @@ export function displayBlock(
 }
 
 /**
- * `FontConfiguration.create(font, color, color, null)`: a null underline stroke,
- * which the port's constructor types out, stands for no hyperlink underline.
+ * `FontConfiguration.create(font, color, color, null)`: a null underline stroke
+ * stands for no hyperlink underline.
  * @see ChartRenderer.java:640, klimt/font/FontConfiguration.java:335-340
  */
 export function plainFontConfiguration(font: UFont, color: HColor): StyleFontConfiguration {
-  return AbelFontConfiguration.create(font, color, color, null as unknown as UStroke);
+  return AbelFontConfiguration.create(font, color, color, null);
 }
 
 /**

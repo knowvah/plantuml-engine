@@ -1,0 +1,8 @@
+@startgantt
+[T] lasts 5 days
+note bottom
+a
+XX
+b
+end note
+@endgantt

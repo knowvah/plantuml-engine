@@ -1,7 +1,5 @@
 /**
- * The wbs engine's `SkinParam` slice (skin/SkinParam.java), mirroring
- * `src/diagrams/mindmap/mindmap-skin-param.ts` without the rankdir (WBS
- * has no direction command, D12).
+ * Core's `SkinParam` (skin/SkinParam.java) as the wbs engine reads it.
  *
  * Jar values: `test-results/dot-cache/wbs/xuzuda-76-bunu077/in.svg`, the
  * root `<&flag>Debian` is `<rect x="53.45" y="20" width="68.1"
@@ -14,6 +12,7 @@ import { CreoleMode } from '../../../src/core/klimt/creole/CreoleMode.js';
 import { Display } from '../../../src/core/klimt/creole/Display.js';
 import { CreoleParser } from '../../../src/core/klimt/creole/legacy/CreoleParser.js';
 import { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlignment.js';
+import { Rankdir } from '../../../src/core/klimt/geom/Rankdir.js';
 import { bridgeFontConfiguration } from '../../../src/core/klimt/font/FontConfigurationBridge.js';
 import { Pragma } from '../../../src/core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../../src/core/sprite-registry.js';
@@ -22,8 +21,9 @@ import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import { GUILLEMET_DEFAULT } from '../../../src/core/text/Guillemet.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import { ITFLeaf } from '../../../src/diagrams/wbs/ITFLeaf.js';
-import { SkinParam } from '../../../src/diagrams/wbs/wbs-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { WElement } from '../../../src/diagrams/wbs/WElement.js';
+import { expectSkinParamDefaults } from '../../helpers/skin-param-defaults.js';
 import { stringBounder, svgGraphic } from '../mindmap/helpers/mindmap-skin.js';
 
 function skinParam(skinparam: ReadonlyMap<string, string> = new Map()): SkinParam {
@@ -93,8 +93,8 @@ describe('wbs SkinParam', () => {
     expect(skin.getCurrentStyleBuilder()).toBe(style.getCurrentStyleBuilder());
   });
 
-  it('has no rankdir (WBS has no direction command, D12)', () => {
-    expect('getRankdir' in skinParam()).toBe(false);
+  it('keeps the default rankdir: WBS has no direction command (D12, SkinParam.java:206, 1041-1044)', () => {
+    expect(skinParam().getRankdir()).toBe(Rankdir.TOP_TO_BOTTOM);
   });
 
   it('builds a CreoleParser sheet', () => {
@@ -104,15 +104,8 @@ describe('wbs SkinParam', () => {
     expect(skin.sheet(font, HorizontalAlignment.LEFT, CreoleMode.FULL)).toBeInstanceOf(CreoleParser);
   });
 
-  it.each([
-    ['getFontHtmlColor', (s: SkinParam) => s.getFontHtmlColor(undefined)],
-    ['getFont', (s: SkinParam) => s.getFont(undefined, false)],
-    ['getHyperlinkColor', (s: SkinParam) => s.getHyperlinkColor()],
-    ['useUnderlineForHyperlink', (s: SkinParam) => s.useUnderlineForHyperlink()],
-    ['getDefaultTextAlignment', (s: SkinParam) => s.getDefaultTextAlignment(HorizontalAlignment.LEFT)],
-    ['strictUmlStyle', (s: SkinParam) => s.strictUmlStyle()],
-  ])('%s is not reached by the wbs engine and throws', (name, call) => {
-    expect(() => call(skinParam())).toThrow(`unported: SkinParam#${name} is not reached by the wbs engine`);
+  it('answers the members wbs does not reach as the Java does', () => {
+    expectSkinParamDefaults(skinParam());
   });
 
   it('atomOps draws an OpenIconic atom where the jar does (xuzuda-76-bunu077 root)', () => {

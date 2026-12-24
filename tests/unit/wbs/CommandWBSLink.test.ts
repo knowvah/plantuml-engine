@@ -12,7 +12,7 @@ import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifa
 import { StringLocated } from '../../../src/core/tim/StringLocated.js';
 import { IdeaShape } from '../../../src/diagrams/mindmap/IdeaShape.js';
 import { applyWbsLink, WBS_LINK_RE } from '../../../src/diagrams/wbs/CommandWBSLink.js';
-import { SkinParam } from '../../../src/diagrams/wbs/wbs-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 import { WBSDiagram } from '../../../src/diagrams/wbs/WBSDiagram.js';
 
 function diagram(): WBSDiagram {

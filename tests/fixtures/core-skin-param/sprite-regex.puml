@@ -1,0 +1,4 @@
+@startregex
+title a\n<$nosuch>\nb
+ab+
+@endregex

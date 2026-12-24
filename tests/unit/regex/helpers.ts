@@ -6,7 +6,7 @@ import { PreprocessingArtifact } from '../../../src/core/tim/PreprocessingArtifa
 import { BlocLines } from '../../../src/core/utils/BlocLines.js';
 import { createStyleDispatch, executeDeclarationsBefore } from '../../../src/diagrams/ebnf/ebnf-style-dispatch.js';
 import { PSystemRegex } from '../../../src/diagrams/regex/PSystemRegex.js';
-import { SkinParam } from '../../../src/diagrams/regex/regex-skin-param.js';
+import { SkinParam } from '../../../src/core/skin/SkinParam.js';
 
 /** The style sources of a hand-built source. */
 export interface StyleInput {

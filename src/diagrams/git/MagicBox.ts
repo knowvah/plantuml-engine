@@ -63,9 +63,7 @@ export class MagicBox {
   private textBlock(display: Display, size: number, bold: boolean, family: 'monospace' | 'sansSerif'): TextBlock {
     const base = family === 'monospace' ? UFontFactory.monospace(size) : UFontFactory.sansSerif(size);
     const font = bold ? base.withFontFace(UFontFace.bold()) : base;
-    const fc = bridgeFontConfiguration(
-      FontConfiguration.create(font, this.fontColor, this.fontColor, null as unknown as UStroke),
-    );
+    const fc = bridgeFontConfiguration(FontConfiguration.create(font, this.fontColor, this.fontColor, null));
     return display.create(
       { fontConfiguration: fc, spriteContainer: this.skinParam, atomOps: this.skinParam.atomOps(fc) },
       HorizontalAlignment.CENTER,

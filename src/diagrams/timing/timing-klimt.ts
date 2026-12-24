@@ -6,8 +6,8 @@
  * - `ug.apply(color)`: the style layer's `HColor` is an `HColorSimple`/`HColorGradient`;
  * - `display.create(FontConfiguration.create(skinParam, style), alignment, skinParam)` (`Display.java:614-617`).
  *
- * `TimingSkinParam` is the slice of upstream's `ISkinParam` a ruler reaches; `timing-skin-param.ts` (T3a) is
- * its implementation.
+ * `TimingSkinParam` is the slice of upstream's `ISkinParam` a ruler reaches; core's `SkinParam` is its
+ * implementation.
  */
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { HColor } from '../../core/style/Value.js';
@@ -15,10 +15,9 @@ import type { Display } from '../../core/klimt/creole/Display.js';
 import type { AtomOps } from '../../core/klimt/creole/Sea.js';
 import { FontConfiguration as AbelFontConfiguration } from '../../core/abel/FontConfiguration.js';
 import { Back } from '../../core/klimt/Back.js';
-import type { FontParam, UFont } from '../../core/abel/ISkinParam.js';
+import { FontParam, type FontParams, type UFont } from '../../core/abel/ISkinParam.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
-import { FONT_PARAM_TIMING } from './timing-font-param.js';
 import { bridgeFontConfiguration } from '../../core/klimt/font/FontConfigurationBridge.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import { HColors } from '../../core/klimt/color/HColors.js';
@@ -44,13 +43,13 @@ export interface TimingSkinParam extends ISkinSimple {
   getPragma(): Pragma;
   /**
    * `ISkinParam#getFont(stereotype, false, FontParam.TIMING)` and `getFontHtmlColor(stereotype, FontParam.TIMING)`
-   * (`FontConfiguration.java:203-207`): `timing-font-param.ts` has the logic; the only `FontParam` timing reads.
+   * (`FontConfiguration.java:203-207`): the only `FontParam` timing reads.
    */
-  getFont(stereotype: Stereotype | undefined, inPackageTitle: boolean, ...fontParam: FontParam[]): UFont;
-  getFontHtmlColor(stereotype: Stereotype | undefined, ...fontParam: FontParam[]): HColor;
-  /** `ISkinParam#getHyperlinkColor` and `#useUnderlineForHyperlink` (`SkinParam.java:305-311,1057-1061`). */
+  getFont(stereotype: Stereotype | undefined, inPackageTitle: boolean, ...fontParam: FontParams): UFont;
+  getFontHtmlColor(stereotype: Stereotype | undefined, ...fontParam: FontParams): HColor;
+  /** `ISkinParam#getHyperlinkColor` and `#useUnderlineForHyperlink` (`SkinParam.java:325-331, 1077-1081`). */
   getHyperlinkColor(): HColor;
-  useUnderlineForHyperlink(): UStroke;
+  useUnderlineForHyperlink(): UStroke | null;
   /** `SkinParam#getDefaultTextAlignment` (`SkinParam.java:731-738`): `TimingNote#createOpale` reads it. */
   getDefaultTextAlignment(defaultValue: HorizontalAlignment): HorizontalAlignment;
 }
@@ -104,8 +103,8 @@ export function fore(color: HColor): Fore {
 export function timingFontParamConfiguration(skinParam: TimingSkinParam): FontConfiguration {
   return bridgeFontConfiguration(
     AbelFontConfiguration.create(
-      skinParam.getFont(undefined, false, FONT_PARAM_TIMING),
-      skinParam.getFontHtmlColor(undefined, FONT_PARAM_TIMING),
+      skinParam.getFont(undefined, false, FontParam.TIMING),
+      skinParam.getFontHtmlColor(undefined, FontParam.TIMING),
       skinParam.getHyperlinkColor(),
       skinParam.useUnderlineForHyperlink(),
       skinParam.getTabSize(),
@@ -136,8 +135,8 @@ export function back(color: HColor): Back {
 }
 
 /**
- * `FontConfiguration.create(skinParam, style)` (`FontConfiguration.java:209-222`): the style's font and colours,
- * with the hyperlink underline and tab size taken from the skin param rather than the style.
+ * `FontConfiguration.create(skinParam, style)` (`FontConfiguration.java:212-222`): the style's font, colours and
+ * hyperlink underline, with the skin param's tab size. Only the `FontParam` overload reads the skin param's underline.
  */
 export function fontConfigurationOf(skinParam: TimingSkinParam, style: Style): FontConfiguration {
   const colorSet = skinParam.getIHtmlColorSet();
@@ -146,7 +145,7 @@ export function fontConfigurationOf(skinParam: TimingSkinParam, style: Style): F
       style.getUFont(),
       style.value('FontColor').asColor(colorSet),
       style.value('HyperLinkColor').asColor(colorSet),
-      skinParam.useUnderlineForHyperlink(),
+      style.getHyperlinkUnderlineStroke(),
       skinParam.getTabSize(),
     ),
   );

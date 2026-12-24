@@ -371,7 +371,7 @@ The last four `PSystemBuilder` factories are known types. **Welcome** (java:133)
 
 **What remains (follow-ons, none blocks #134):**
 
-1. **Hoist the copied command-factory plumbing** (lsp D1): `src/core/klimt/sprite/{listsprite-common-commands,listsprite-style-dispatch}.ts` are copies of regex's, and `listsprite-skin-param.ts` re-exports ebnf's `SkinParam` (a layering allowlist entry). `CommonCommands`/`SkinParam` belong in `src/core/`; the same follow-on as ceep 1.
+1. **Hoist the copied command-factory plumbing** (lsp D1): `src/core/klimt/sprite/listsprite-common-commands.ts` is a copy of regex's. `CommonCommands` belongs in `src/core/` (`SkinParam` moved there with #350); the same follow-on as ceep 1.
 2. **`CommandSpriteBase64` in every engine**: `CommonCommands.java:79` registers it for every command factory, but only sequence and listsprite call `matchSpriteBase64Command`; 22 other dispatchers refuse a `data:image/png;base64,` sprite line (`.agent-notes/lsp-T2c.md`). An undecodable payload is also consumed silently where the jar errors (`CommandSpriteBase64.java:90`).
 3. **`scripts/parity-dashboard.ts#D7_FOOTNOTE_MEMBERS`** still names `SPRITES` (and `HELP`, `BPM`, `CREOLE`, `MATH`, `LATEX`, `DEFINITION`, `FLOW`, which have engines too); `tests/unit/scripts/parity-dashboard.test.ts:323-340` pins the list, so the footnote needs its own edit with the test.
 4. **Stale `diagram-type-set.ts` doc comment**: its "no engine for" list (`:23-25`) names engines that now exist.
@@ -382,7 +382,7 @@ The last four `PSystemBuilder` factories are known types. **Welcome** (java:133)
 
 **What remains (follow-ons, none blocks #133):**
 
-1. **Hoist the duplicated cuca-engine plumbing** (ceep D2): `src/diagrams/cheneer/{cheneer-skin-param,common-commands-1,cheneer-style-dispatch}.ts` are copies of activity-legacy's; `CommonCommands`/`SkinParam` belong in `src/core/`. A refactor touching an engine with 124 pinned rows, so its own mission.
+1. **Hoist the duplicated cuca-engine plumbing** (ceep D2): `src/diagrams/cheneer/{common-commands-1,cheneer-style-dispatch}.ts` are copies of activity-legacy's; `CommonCommands` belongs in `src/core/` (`SkinParam` moved there with #350). A refactor touching an engine with 124 pinned rows, so its own mission.
 2. **`!pragma ratio`/`aspect` in the other svek engines**: only Chen's DOT build reads `getDotStringSkek`'s two lines (`net/atmp/CucaDiagram.java:405-412`); class, description, state, object and activity-legacy never pass them (`.agent-notes/ceep-T3c.md`). Author a fixture per engine and spread the same attributes.
 3. **`Style#getStroke(Colors)`** (`Style.java:322-328`) is inlined in `src/core/svek/image/EntityImageChenSupport.ts`; hoist it onto `Style.ts` when a second caller appears.
 4. **ELK arrow style under a diagram-name `<style>` rule**: `MyElkDrawing.java:202` styles the line from `classDiagram` while the label uses the diagram's own name (`.agent-notes/ceep-T3d.md`); no fixture exercises an `activityDiagram { arrow {...} }` rule under ELK.
@@ -436,7 +436,7 @@ The five factories no plugin registered (`PSystemDefinitionFactory`, `PSystemMat
 
 1. ~~**A `{{ }}` in a state note** (`cov-embedded-state-note`, and timing's `cov-embedded-state`): #168, a state-engine gap, not a wire defect.~~ Done by #168 (sne, 2026-11-17).
 2. **Bold on the creole atom path never reaches `jarMeasurer`** (`.agent-notes/wrp-T3.md`): every production bold creole run measures plain, because `FontSpec.weight` is what `JarMeasurer` reads and the atom path passes `styles`. The deterministic survey cannot see it, and wire's `print` translates locally. A shared fix is unpinned work.
-3. **`SkinParam#sheet`'s parser cache** (`SkinParam.java:1291-1303`) is ported only in `wire-skin-param.ts`; other engines' skin params build a parser per call, which differs only where one bounder measures and another draws.
+3. **`SkinParam#sheet`'s parser cache** (`SkinParam.java:1304-1323`) is core's since #350 (csp, 2026-12-23), for the sixteen engines on `src/core/skin/SkinParam.ts`. Sequence (`sequence-creole-sheet.ts`), activity (`activity-creole-sheet.ts`, `activity-text-sheet.ts`) and salt (`SaltDictionary.ts`) still build a parser per call, which differs only where one bounder measures and another draws.
 
 ## timing-engine-port (tep) — DONE 2026-11-10 (one commit on `feature/parity-queue`, #127; per-task history on the local tag `timing-engine-port/pre-squash`)
 

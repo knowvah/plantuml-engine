@@ -5,7 +5,11 @@ import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.j
 import { VerticalAlignment } from '../../core/klimt/geom/VerticalAlignment.js';
 import type { DiagramAnnotations } from '../../core/annotations/index.js';
 import type { ParseOptions } from '../../core/dispatcher.js';
-import { internalEmojiStoreFrom } from '../../core/internal-emoji-store.js';
+import {
+  UntintedHidingEmojiStore,
+  internalEmojiStoreFrom,
+  type InternalEmojiStore,
+} from '../../core/internal-emoji-store.js';
 import { internalSpriteStoreFrom } from '../../core/internal-sprite-store.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 import { createSpriteRegistry } from '../../core/sprite-registry.js';
@@ -20,7 +24,7 @@ import { extractStyle, upstreamSourceLines } from '../json/StyleExtractor.js';
 import { TitledDiagram } from '../../core/TitledDiagram.js';
 import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { FilesDiagramAST } from './ast.js';
-import { SkinParam } from './files-skin-param.js';
+import { SkinParam } from '../../core/skin/SkinParam.js';
 import { hasStyleDirective, isExtended, isHandwrittenRequested, styleDirectivesOf } from './files-extensions.js';
 import { FilesParser } from './files-parser.js';
 import { FilesListing } from './renderer.js';
@@ -49,6 +53,16 @@ function jarStyleSource(styleSource: NonNullable<ExtractedSource['styleSource']>
   };
 }
 
+// Code review: files draws no icon without emoji artwork, unlike the platform glyph in DIVERGENCES.md "Emoji shorthand".
+// Revisit if #412 is ruled.
+/**
+ * PORT-ONLY: an icon with no artwork draws nothing and keeps its room, where core's `SkinParam` draws the platform
+ * glyph. A tinted emoji draws the glyph in its tint, as everywhere. Nine pins in `tests/fixtures/extensions/` hold it.
+ */
+function withoutPlatformGlyph(store: InternalEmojiStore | undefined): InternalEmojiStore {
+  return new UntintedHidingEmojiStore(store);
+}
+
 /**
  * The sprite registry of one render: the jar-resident sprite bundle and the
  * Twemoji artwork both come from `options.assetStore` (ADR-2), the way the
@@ -56,8 +70,8 @@ function jarStyleSource(styleSource: NonNullable<ExtractedSource['styleSource']>
  */
 function spriteRegistryFor(options: ParseOptions | undefined): SpriteRegistry {
   const store = options?.assetStore;
-  if (store === undefined) return createSpriteRegistry();
-  return createSpriteRegistry(internalSpriteStoreFrom(store), internalEmojiStoreFrom(store));
+  if (store === undefined) return createSpriteRegistry(undefined, withoutPlatformGlyph(undefined));
+  return createSpriteRegistry(internalSpriteStoreFrom(store), withoutPlatformGlyph(internalEmojiStoreFrom(store)));
 }
 
 /**

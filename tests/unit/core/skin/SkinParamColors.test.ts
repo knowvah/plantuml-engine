@@ -3,7 +3,7 @@ import { SkinParamColors } from '../../../../src/core/skin/SkinParamColors.js';
 import { SkinParamDelegator } from '../../../../src/core/skin/SkinParamDelegator.js';
 import { Colors } from '../../../../src/core/abel/Colors.js';
 import { ColorType } from '../../../../src/core/abel/ColorType.js';
-import type { ISkinParamWithSimple } from '../../../../src/core/abel/ISkinParam.js';
+import { FontParam, type ISkinParamWithSimple } from '../../../../src/core/abel/ISkinParam.js';
 import { HColorSet } from '../../../../src/core/klimt/color/HColorSet.js';
 import { CreoleMode } from '../../../../src/core/klimt/creole/CreoleMode.js';
 import { HorizontalAlignment } from '../../../../src/core/klimt/geom/HorizontalAlignment.js';
@@ -77,9 +77,9 @@ describe('SkinParamColors (skin/SkinParamColors.java)', () => {
 
   it('getFontHtmlColor: the TEXT colour when set, else the wrapped answer (java:72-79)', () => {
     const withText = new SkinParamColors(wrapped([], []), Colors.empty().add(ColorType.TEXT, RED));
-    expect(withText.getFontHtmlColor(undefined)).toBe(RED);
+    expect(withText.getFontHtmlColor(undefined, FontParam.STATE)).toBe(RED);
     const withoutText = new SkinParamColors(wrapped([], []), Colors.empty().add(ColorType.BACK, RED));
-    expect(withoutText.getFontHtmlColor(undefined)).toBe(BLUE);
+    expect(withoutText.getFontHtmlColor(undefined, FontParam.STATE)).toBe(BLUE);
   });
 });
 
@@ -90,7 +90,7 @@ describe('SkinParamDelegator (skin/SkinParamDelegator.java) — delegation', () 
 
   it('forwards ISkinParam members', () => {
     expect(p.getHyperlinkColor()).toBe(RED);
-    expect(p.getFont(undefined, false)).toBe(UFONT);
+    expect(p.getFont(undefined, false, FontParam.STATE)).toBe(UFONT);
     expect(p.useUnderlineForHyperlink()).toBe(STROKE);
     expect(p.getCurrentStyleBuilder()).toBe(STYLE_BUILDER);
     expect(p.getDefaultTextAlignment(HorizontalAlignment.LEFT)).toBe(HorizontalAlignment.RIGHT);
@@ -136,7 +136,7 @@ describe('SkinParamDelegator.getFont forwards inPackageTitle = false (java:97-99
         return UFONT;
       },
     });
-    expect(p.getFont(undefined, true)).toBe(UFONT);
+    expect(p.getFont(undefined, true, FontParam.STATE)).toBe(UFONT);
     expect(seen).toEqual([false]);
   });
 });

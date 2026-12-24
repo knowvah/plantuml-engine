@@ -1,3 +1,5 @@
+> **Superseded (2026-12-23, #350):** the name `CucaSkinParam` is gone. The class is core's `SkinParam`; the finding holds.
+
 ## Observation: a class AST built by hand has no skin params in core
 - **Context**: rewriting class unit tests against the core classes.
 - **Finding**: the core skin param (`CucaSkinParam`) reads the diagram the parser built. A `skinparam` or `<style>` line
