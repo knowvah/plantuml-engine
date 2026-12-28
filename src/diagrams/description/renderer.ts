@@ -134,6 +134,8 @@ const INTERACTIVE_BASE_FILENAME = 'default';
 export interface DescriptionPicture {
   /** The options `UGraphicSvg.build` takes; a backend for another format reads its colours from them. */
   readonly option: SvgOption;
+  /** The size of the page before `scale`: `option.minDim`. */
+  readonly dims: { readonly width: number; readonly height: number };
   /** Draws the border and the body into `ug`, a backend at the origin of the page. */
   draw(ug: UGraphic): void;
 }
@@ -179,6 +181,7 @@ export function descriptionPicture(geo: DescriptionGeometry, theme: Theme): Desc
   });
   return {
     option,
+    dims,
     draw(ug: UGraphic): void {
       // A chromed document draws its border after the chrome (`assemble-svg.ts#finalizeDescriptionFragment`).
       if (geo.chromed !== true) drawDiagramBorder(ug, theme, dims);

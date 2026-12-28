@@ -6,6 +6,7 @@ import type { Point2D } from '../klimt/UTranslate.js';
 import { HColorSimple } from '../klimt/color/HColorSimple.js';
 import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 import { UTranslate } from '../klimt/UTranslate.js';
+import { markLinkPart } from '../klimt/drawing/link-part.js';
 import { UComment } from '../klimt/shape/UComment.js';
 import { UGroup, UGroupType } from '../klimt/shape/UGroup.js';
 import { Fore } from '../klimt/Fore.js';
@@ -228,12 +229,18 @@ export class SvekEdge implements UDrawable {
     const simple = ug.apply(new Fore(this.input.color)).apply(new Back('none')).apply(UStroke.simple());
     const { todraw, force1, force2 } = this.displayedPath(ug.getStringBounder());
     todraw.setCommentAndCodeLine(this.uniq(this.ids, this.idCommentForSvg()), this.input.codeLine ?? null);
+    // Port-only, as each `markLinkPart` below: the xdot output keeps a link's parts apart (ADR-004, decision 7).
+    markLinkPart(ug, 'line');
     lined.draw(todraw);
 
+    markLinkPart(ug, 'tail');
     this.drawExtremity(lined.apply(force1), this.tailExtremity, stroke.onlyThickness());
+    markLinkPart(ug, 'head');
     this.drawExtremity(lined.apply(force2), this.headExtremity, stroke.onlyThickness());
+    markLinkPart(ug, 'line');
     this.drawSupplementary(lined, todraw);
     this.drawTexts(simple);
+    markLinkPart(ug, 'line');
     this.drawMiddle(simple);
 
     if (this.input.url !== undefined) groupable.closeUrl?.();
@@ -258,11 +265,14 @@ export class SvekEdge implements UDrawable {
 
   /** The label, then each end's quantifier and role. @see SvekEdge.java:1002-1031 */
   protected drawTexts(ug: UGraphic): void {
+    markLinkPart(ug, 'label');
     this.drawLabel(ug);
     const { tailQuantifier, headQuantifier, roles } = this.input;
     const ends = [this.dotPath.getStartPoint(), this.dotPath.getEndPoint()] as const;
+    markLinkPart(ug, 'tailLabel');
     this.drawEndText(ug, tailQuantifier);
     this.drawRoleLabel(ug, roles?.tail, tailQuantifier, ends);
+    markLinkPart(ug, 'headLabel');
     this.drawEndText(ug, headQuantifier);
     this.drawRoleLabel(ug, roles?.head, headQuantifier, [ends[1], ends[0]]);
   }

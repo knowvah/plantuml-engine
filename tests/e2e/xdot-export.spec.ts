@@ -1,0 +1,60 @@
+import { test, expect } from '@playwright/test';
+import type * as Library from '../../src/index.js';
+
+/** The library as the demo's dev server serves it: the alias of `demo/vite.config.ts`, by Vite's `/@id/` prefix. */
+const LIBRARY_URL = '/@id/@knowvah/plantuml-engine';
+
+const SOURCE = `@startuml
+actor U
+package web {
+  component fe
+  database db
+}
+U --> fe : uses
+fe --> db
+@enduml`;
+
+interface InPage {
+  readonly sync: unknown;
+  readonly async: unknown;
+  readonly posted: unknown;
+  readonly unsupported: unknown;
+  readonly broken: unknown;
+}
+
+test.describe('xdot export in a browser', () => {
+  test('renderXdotSync and renderXdot give the same graph, and the result crosses a message channel', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const inPage = await page.evaluate(
+      async ({ url, source }): Promise<InPage> => {
+        const library = (await import(/* @vite-ignore */ url)) as typeof Library;
+        const sync = library.renderXdotSync(source);
+        const channel = new MessageChannel();
+        const posted = new Promise<unknown>((resolve) => (channel.port2.onmessage = (event) => resolve(event.data)));
+        channel.port1.postMessage(sync);
+        return {
+          sync,
+          async: await library.renderXdot(source),
+          posted: await posted,
+          unsupported: library.renderXdotSync('@startuml\nAlice -> Bob\n@enduml'),
+          broken: library.renderXdotSync('@startuml\nrectangle A\nthis is wrong\n@enduml'),
+        };
+      },
+      { url: LIBRARY_URL, source: SOURCE },
+    );
+
+    expect(inPage.sync).toMatchObject({ kind: 'graph', nodes: 3, edges: 2 });
+    const { xdot } = inPage.sync as { xdot: string };
+    expect(xdot.startsWith('digraph {\n  graph [bb="0,0,')).toBe(true);
+    for (const name of ['"U"', '"web.fe"', '"web.db"']) expect(xdot).toContain(`\n  ${name} [shape="box", pos="`);
+    expect(xdot).toContain('\n  "U" -> "web.fe" [pos="');
+    expect(xdot).toMatch(/_ldraw_="[^"]* -uses "/);
+
+    expect(inPage.async).toEqual(inPage.sync);
+    expect(inPage.posted).toEqual(inPage.sync);
+    expect(inPage.unsupported).toEqual({ kind: 'unsupported', diagramType: 'sequence' });
+    expect(inPage.broken).toEqual({ kind: 'error', reason: 'source', message: 'Syntax Error?', line: 3 });
+  });
+});

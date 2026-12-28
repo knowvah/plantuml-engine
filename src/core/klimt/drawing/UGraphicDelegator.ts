@@ -1,3 +1,4 @@
+import { markLinkPart, type LinkPart } from './link-part.js';
 import type { UChange } from '../UChange.js';
 import type { UShape } from '../UShape.js';
 import type { UGraphic } from '../UGraphic.js';
@@ -105,6 +106,11 @@ export abstract class UGraphicDelegator implements UGraphic {
   closeGroup(): void {
     const target = this.ug as Partial<{ closeGroup(): void }>;
     target.closeGroup?.();
+  }
+
+  /** Port-only (ADR-004, decision 7): a decorator forwards the part of a link to a graphic that keeps parts apart. */
+  linkPart(part: LinkPart): void {
+    markLinkPart(this.ug, part);
   }
 
   protected getUg(): UGraphic {

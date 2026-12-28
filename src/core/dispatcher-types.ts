@@ -19,6 +19,7 @@ import type { ScaleSpec } from './scale-command.js';
 import type { PreprocessorResult } from './preprocessor.js';
 import type { Clock } from './clock.js';
 import type { SecurityProfile } from './security/SecurityProfile.js';
+import type { XdotPicture } from './xdot-export/xdot-picture.js';
 
 /**
  * The per-render inputs a plugin's `parse()` may need beyond the source
@@ -325,6 +326,15 @@ export interface PaginatedPlugin<AST = unknown, Geo = unknown> {
 }
 
 /**
+ * A plugin whose diagrams can be written as xdot (ADR-004, decision 1). Port-only: upstream has no xdot output.
+ * A plugin without the method is `unsupported`, which is known before layout.
+ */
+export interface XdotPlugin<Geo = unknown> {
+  /** The laid-out diagram as a drawing with the boxes and names of its elements. Builds no SVG. */
+  xdotPicture(geo: Geo, theme: Theme, measurer: StringMeasurer): XdotPicture;
+}
+
+/**
  * The upstream `PSystemFactory` base a plugin's `parse` mirrors. The bases
  * differ in one way core must know before dispatch: who tests an empty source.
  * `PSystemCommandFactory#createSystem` answers it with `buildEmptyError`
@@ -349,7 +359,8 @@ export type PSystemFactoryBase =
  * A plugin that performs layout synchronously.
  * Discriminated from AsyncPlugin by the presence of `layoutSync`.
  */
-export interface SyncPlugin<AST = unknown, Geo = unknown> extends Partial<PaginatedPlugin<AST, Geo>> {
+export interface SyncPlugin<AST = unknown, Geo = unknown>
+  extends Partial<PaginatedPlugin<AST, Geo>>, Partial<XdotPlugin<Geo>> {
   readonly type: DiagramType;
   /** The upstream factory base `parse` mirrors; absent = `PSystemCommandFactory`. See {@link PSystemFactoryBase}. */
   readonly factoryBase?: PSystemFactoryBase;
@@ -395,7 +406,8 @@ export interface SyncPlugin<AST = unknown, Geo = unknown> extends Partial<Pagina
  * Discriminated from SyncPlugin by the absence of `layoutSync` and the
  * presence of `layout`.
  */
-export interface AsyncPlugin<AST = unknown, Geo = unknown> extends Partial<PaginatedPlugin<AST, Geo>> {
+export interface AsyncPlugin<AST = unknown, Geo = unknown>
+  extends Partial<PaginatedPlugin<AST, Geo>>, Partial<XdotPlugin<Geo>> {
   readonly type: DiagramType;
   /** See {@link SyncPlugin.factoryBase}. */
   readonly factoryBase?: PSystemFactoryBase;

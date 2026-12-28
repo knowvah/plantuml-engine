@@ -6,6 +6,8 @@ nothing else in `src/` is reachable from the built package.
 
 - **Rendering functions** — `renderSync`, `renderPagesSync`, `render`,
   `renderPages`, `renderAll`
+- **xdot output** — `renderXdotSync`, `renderXdot`, and the `XdotResult`
+  type
 - **Options** — the `RenderOptions` type
 - **Assembly** — `assembleSvg`
 - **Include resolution** — `prepareIncludeStore`, its error classes, and
@@ -91,6 +93,115 @@ itself rejects its whole call on the first failing target — `renderAll`
 scopes that call to one block at a time to get this per-block isolation;
 `render()`/`renderPages()` call it on the whole document because they only
 ever consume the first block anyway.)
+
+## xdot output
+
+SVG is a picture. A tool that lets a reader search a diagram, read an
+element's details or focus on one node needs the graph too. These functions
+return the laid-out diagram as
+[xdot](https://graphviz.org/docs/outputs/canon/#xdot): DOT text with
+positions and drawing steps, as `dot -Txdot` writes a graph. A viewer of
+xdot files needs no layout engine to show it, and what it draws is what the
+SVG shows.
+
+Upstream PlantUML has no such output. Component, deployment and use case
+diagrams are supported; every other diagram type reports `unsupported`.
+
+### `renderXdotSync`
+
+```ts
+function renderXdotSync(source: string, options?: RenderOptions): XdotResult;
+```
+
+The first `@start*` block of `source` as xdot. It takes the options of
+`renderSync` and resolves includes, themes and skinparams exactly as
+`renderSync` does: the two share one pipeline up to the drawing. The diagram
+is parsed and laid out once, and no SVG is built. Like `renderSync` it cannot
+fetch, so an `!include` needs `options.includeStore`.
+
+```ts
+import { renderXdotSync } from '@knowvah/plantuml-engine';
+
+const result = renderXdotSync(`@startuml
+actor User
+package web {
+  component frontend
+  database db
+}
+User --> frontend : uses
+frontend --> db
+@enduml`);
+
+if (result.kind === 'graph') {
+  console.log(result.nodes, result.edges); // 3 2
+  await writeFile('diagram.xdot', result.xdot);
+}
+```
+
+`result.xdot` begins:
+
+```dot
+digraph {
+  graph [bb="0,0,…", xdotversion="1.7", _draw_="…"];
+  "User" [shape="box", pos="…", width="…", height="…", _draw_="…", _ldraw_="…"];
+  "web.frontend" [shape="box", pos="…", …];
+  "web.db" [shape="box", pos="…", …];
+  "User" -> "web.frontend" [pos="…", _draw_="…", _hdraw_="…", _ldraw_="…"];
+  "web.frontend" -> "web.db" [pos="…", _draw_="…", _hdraw_="…"];
+}
+```
+
+- A **node** is named by its path in the namespace tree, joined with `.`:
+  `frontend` inside package `web` is `web.frontend`.
+- `pos`, `width`, `height` and `bb` are as `dot -Txdot` writes them: points,
+  y up, sizes in inches. One PlantUML pixel is one point.
+- The `_draw_` family draws what the SVG draws. An edge keeps its line
+  (`_draw_`), its arrowheads (`_hdraw_`, `_tdraw_`) and its labels
+  (`_ldraw_`, `_hldraw_`, `_tldraw_`) apart, as Graphviz does.
+- A package and a link that ends at a package are drawn on the page (the
+  graph's own `_draw_`) for now; they become clusters and edges in a later
+  release.
+
+### `renderXdot`
+
+```ts
+function renderXdot(source: string, options?: RenderOptions): Promise<XdotResult>;
+```
+
+The async sibling, as `render` is to `renderSync`: it fetches the block's
+`!include`s first.
+
+### `XdotResult`
+
+```ts
+type XdotResult =
+  | { kind: 'graph'; xdot: string; nodes: number; edges: number }
+  | { kind: 'unsupported'; diagramType: DiagramType }
+  | { kind: 'error'; reason: 'source' | 'include' | 'internal'; message: string; line?: number };
+```
+
+Neither function throws for a bad source. The result says what there is:
+
+| `kind` | Meaning | What a caller can do |
+|---|---|---|
+| `graph` | `xdot` is the text; `nodes` and `edges` count what it holds | open or save it |
+| `unsupported` | `diagramType` is not drawn as a graph (a sequence diagram, say). Known before layout, so it is quick | show the SVG of `render` instead |
+| `error` | `reason` is `source` (the author's text; `line` counts from 1 when it is known), `include` (an include did not resolve) or `internal` (a fault of this library) | show `message`, or the error page of `render` |
+
+A result is plain data. It survives `structuredClone` and `JSON.stringify`,
+so it can be posted from a worker or sent to another process:
+
+```ts
+// worker.ts
+import { renderXdot } from '@knowvah/plantuml-engine';
+
+self.onmessage = async (event: MessageEvent<string>) => {
+  self.postMessage(await renderXdot(event.data));
+};
+```
+
+A large diagram is slow in layout, not in the export, and a layout cannot be
+cancelled. To cancel, run the call in a worker and end the worker.
 
 ## `RenderOptions`
 

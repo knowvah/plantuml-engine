@@ -21,7 +21,9 @@ import {
 } from '../../../../../helpers/xdot-marks.js';
 import type { UGraphicXdot } from '../../../../../../src/core/klimt/drawing/xdot/u-graphic-xdot.js';
 import type { XdotLayer } from '../../../../../../src/core/klimt/drawing/xdot/xdot-graphics.js';
-import { renderSync } from '../../../../../../src/index.js';
+import { renderSync, renderXdotSync } from '../../../../../../src/index.js';
+import { writtenOps } from '../../../../../helpers/xdot-export.js';
+import { readBack } from '../../../../../helpers/xdot-graph.js';
 
 const FIXTURES = join(process.cwd(), 'tests', 'fixtures');
 
@@ -321,6 +323,50 @@ describe('authored description diagrams drawn as xdot', () => {
     expect(markDifferences(svgMarks(svg), xdotMarks(xdot.getLayers()))).toEqual([]);
     expect(lossesOf(xdot)).toEqual(losses);
     expect(svgPageBackground(svg)).toEqual(background);
+  });
+});
+
+describe('description fixtures through renderXdotSync', () => {
+  /** The steps of every drawing of a written graph, by letter, and its texts. */
+  function written(xdot: string): { shapes: Record<string, number>; texts: string[] } {
+    const graph = readBack(xdot);
+    const holders = [
+      graph.graph,
+      ...graph.nodes.map((node) => node.attributes),
+      ...graph.edges.map((edge) => edge.attributes),
+    ];
+    const drawings = holders.flatMap((attributes) =>
+      Object.entries(attributes).filter(([key]) => /^_\w*draw_$/.test(key)),
+    );
+    const ops = drawings.flatMap(([, value]) => writtenOps(value));
+    const shapes: Record<string, number> = {};
+    for (const { op } of ops) if (/[EePpLBb]/.test(op)) shapes[op.toUpperCase()] = (shapes[op.toUpperCase()] ?? 0) + 1;
+    return { shapes, texts: ops.filter(({ op }) => op === 'T').map(({ text }) => text!) };
+  }
+
+  const LETTER = { ellipse: 'E', polygon: 'P', polyline: 'L', bezier: 'B' } as const;
+
+  it.each(COMPARED)('%s: the text holds every shape and every text of the SVG', (name) => {
+    const source = sourceOf(name);
+    const result = renderXdotSync(source);
+    if (result.kind !== 'graph') throw new Error(`no graph: ${JSON.stringify(result)}`);
+    const captured = captureDescription(source);
+    const svg = svgMarks(directSvg(captured));
+    const layers = replayedXdot(captured, recordPicture(captured)).getLayers();
+
+    const { shapes, texts } = written(result.xdot);
+    const expected: Record<string, number> = {};
+    for (const step of layers.flatMap((layer) => layer.steps)) {
+      if (step.op !== 'text' && step.op !== 'image') expected[LETTER[step.op]] = (expected[LETTER[step.op]] ?? 0) + 1;
+    }
+    // The page background is no drawing call: the export draws it, where the SVG states one.
+    if (/^S [^P]*P 4 0 /.test(readBack(result.xdot).graph['_draw_'] ?? '')) expected['P'] = (expected['P'] ?? 0) + 1;
+    expect(shapes).toEqual(expected);
+    const inSvg = svg.flatMap((mark) => (mark.kind === 'text' ? [mark.text] : []));
+    expect([...texts].sort()).toEqual([...inSvg].sort());
+
+    const graph = readBack(result.xdot);
+    expect([graph.nodes.length, graph.edges.length]).toEqual([result.nodes, result.edges]);
   });
 });
 

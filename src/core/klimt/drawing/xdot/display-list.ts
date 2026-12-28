@@ -14,6 +14,7 @@ import type { UStroke } from '../../UStroke.js';
 import { UTranslate } from '../../UTranslate.js';
 import type { HColorOrPaint } from '../../color/ColorMapper.js';
 import type { UGroup } from '../../shape/UGroup.js';
+import { markLinkPart, type LinkPart } from '../link-part.js';
 
 /** A link, as `UGraphicSvg#startUrl` takes it. */
 export interface DisplayUrl {
@@ -39,7 +40,8 @@ export type DisplayEntry =
   | { readonly op: 'startGroup'; readonly group: UGroup }
   | { readonly op: 'closeGroup' }
   | { readonly op: 'startUrl'; readonly url: DisplayUrl }
-  | { readonly op: 'closeUrl' };
+  | { readonly op: 'closeUrl' }
+  | { readonly op: 'linkPart'; readonly part: LinkPart };
 
 export type DisplayList = readonly DisplayEntry[];
 
@@ -68,6 +70,7 @@ export function replay(list: DisplayList, ug: UGraphic): void {
     else if (entry.op === 'startGroup') structured.startGroup?.(entry.group);
     else if (entry.op === 'closeGroup') structured.closeGroup?.();
     else if (entry.op === 'startUrl') structured.startUrl?.(entry.url);
+    else if (entry.op === 'linkPart') markLinkPart(ug, entry.part);
     else structured.closeUrl?.();
   }
 }

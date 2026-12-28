@@ -565,6 +565,38 @@ byte-comparing or snapshotting this library's SVG must re-baseline. See
 
 Filed 2026-08-13 as accepted/permanent: the jar parses `dot -Tsvg` text (`svek/DotStringFactory.java:370-437`, `SvekEdge.java:618-637`), which prints every coordinate through `gvprintdouble` (`%.02f`, `lib/gvc/gvdevice.c:513-528`). cdd3-T-D3 (2026-09-26) ported that read at the one seam (`src/core/graph-layout-svek-read.ts`, defaulted for every caller at `graph-layout.ts#layoutGraph`): ties-to-even 2-dp rounding, the `|v| < 0.005` zero band, `YDelta(fullHeight)`, node/cluster/edge/label reads; lgm-T0b added the cluster-title read. Nothing is library-forced: fed the jar's own `svek-N.dot` (1698 cached dots), `@knowvah/dot-engine`'s `-Tsvg` text carries the same read values as real `dot -Tsvg` 16.1.0 on all but 11, which differ in the engine's edge routing, not in printing (filed as `docs/graphviz-issues/28-35`). `bipudo-23-xavu432` and three exact-tie fixtures (`tests/fixtures/lgm-T0b/`) render with 0 diffs.
 
+### xdot output — a format upstream does not have (addition, ADR-004)
+
+**Category: limitation (upstream has no such output; the port adds one).**
+
+**Upstream.** PlantUML writes pictures (`FileFormat`: PNG, SVG, PDF, EPS, TikZ, text). None of them is a graph a
+tool can search or walk, and `-tdot`-like output of the laid-out diagram does not exist.
+
+**This port.** `renderXdotSync` and `renderXdot` (`src/index.ts`) return the laid-out diagram as
+[xdot](https://graphviz.org/docs/outputs/canon/#xdot): DOT text with positions and drawing steps, as `dot -Txdot`
+writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions and measurements:
+`planning/adr/ADR-004-xdot-output.md` (epic #415). Guide: `docs-site/guide/api.md`, "xdot output".
+
+- **The SVG does not change.** The functions are separate from `render` and `renderSync`, and build no SVG. The
+  steps come from the drawing calls the SVG is drawn with: a second `UGraphic` backend
+  (`src/core/klimt/drawing/xdot/`) records them, as upstream's `UGraphicDebug` records
+  (`TextBlockExporter.java:349-390`). No second renderer, and no SVG-to-xdot converter.
+- **Port-only calls inside mirrored code.** `SvekEdge#drawU` and `#drawTexts` (`src/core/svek/SvekEdge.ts`) call
+  `markLinkPart` before the line, each arrowhead and each label of a link (ADR-004, decision 7), so that the
+  export can keep them apart as Graphviz does (`_draw_`, `_hdraw_`, `_tdraw_`, `_ldraw_`, `_hldraw_`,
+  `_tldraw_`). `UGraphicDelegator#linkPart` forwards the call through a decorator. `UGraphicSvg` has no such
+  method, so the call does nothing there. Upstream's methods have no counterpart (`SvekEdge.java:908-1070`).
+- **Port-only plugin method.** An engine supports xdot through the optional `xdotPicture`
+  (`src/core/dispatcher-types.ts`). Description has it; every other engine reports `unsupported`.
+- **What xdot cannot say** is lost or approximated: a shadow, a dash pattern other than dashed and dotted, a
+  gradient on a line, a slanted gradient on a box that is not square, a wavy underline, a text's back colour,
+  rotated text, a font weight that is neither regular nor bold. The backend counts each (`XdotLoss`,
+  `src/core/klimt/drawing/xdot/xdot-graphics.ts`).
+- **Not yet written** (open stories of #415): a package as a cluster and a link that ends at one (#423; both are
+  drawn on the page until then), images and sprites (#425; such a diagram is an `error`), the page parts around
+  the body (#431), one graph per page and block (#432), `!pragma layout elk` (not decided), and class and state
+  diagrams (#428, #429).
+
 ## Preprocessor (TIM)
 
 Recorded 2026-07-13 with mission SI5a, which replaced the flat line-loop

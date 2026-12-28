@@ -8,6 +8,7 @@
  * `klimt/drawing/svg/svg-graphics-core.ts` (`setFillColor`, `setStrokeColor`, `setStrokeWidth`, `fillMe`,
  * `styleMe`) and `svg-graphics-elements.ts` (one method for each element).
  */
+import type { LinkPart } from '../link-part.js';
 import type { UGroupType } from '../../shape/UGroup.js';
 import { resolveColorToSvgHex } from '../../color/HColorSet.js';
 import { xdotNumber } from '../../../xdot/xdot-text.js';
@@ -23,6 +24,17 @@ export interface XdotLayer {
   /** What `UGroup#asMap` gave for the group; undefined for the page. */
   readonly group: ReadonlyMap<UGroupType, string> | undefined;
   readonly steps: XdotStep[];
+  /**
+   * Where each part of a link starts in `steps`, in drawing order (ADR-004, decision 7). Empty for a layer
+   * that is no link, and for a link that was drawn without naming its parts: all of it is then the line.
+   */
+  readonly parts: XdotLinkPartStart[];
+}
+
+/** The steps from `from` on, up to the next start, are `part`. */
+export interface XdotLinkPartStart {
+  readonly part: LinkPart;
+  readonly from: number;
 }
 
 /** What the SVG shows and xdot has no way to state. */
@@ -107,8 +119,14 @@ export class XdotGraphics {
   startGroup(group: ReadonlyMap<UGroupType, string>): void {
     this.depth++;
     if (this.depth > 1) return;
-    this.current = { group, steps: [] };
+    this.current = { group, steps: [], parts: [] };
     this.layers.push(this.current);
+  }
+
+  /** Outside a group there is no link to have parts. */
+  linkPart(part: LinkPart): void {
+    if (this.depth > 0 && this.current !== undefined)
+      this.current.parts.push({ part, from: this.current.steps.length });
   }
 
   closeGroup(): void {
@@ -287,7 +305,7 @@ export class XdotGraphics {
   /** A shape outside every group belongs to the page. */
   private emit(step: XdotStep): void {
     if (this.current === undefined) {
-      this.current = { group: undefined, steps: [] };
+      this.current = { group: undefined, steps: [], parts: [] };
       this.layers.push(this.current);
     }
     this.current.steps.push(step);

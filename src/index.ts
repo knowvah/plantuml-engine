@@ -2,28 +2,23 @@ import { buildBlockUml, configuredBlocksOf, isBlockEmpty, readBlockUmls } from '
 import { withRemoteImages } from './core/remote-image-prefetch.js';
 import { inlineRemoteImageLines } from './core/remote-image-store.js';
 import type { BlockUml, BlockUmlOk, ConfiguredBlock } from './core/BlockUmlBuilder.js';
-import { registry, type AssembledSvg, type DiagramPlugin } from './core/dispatcher.js';
+import { registry, type AssembledSvg } from './core/dispatcher.js';
+import { applyAnnotationChrome } from './annotation-chrome.js';
+import type { BlockOutput, PageContext } from './core/block-output.js';
+import { XDOT_OUTPUT } from './core/xdot-export/xdot-output.js';
+import type { XdotResult } from './core/xdot-export/xdot-result.js';
 import { commandCutsOf } from './core/style-command.js';
 import { buildTheme } from './core/build-theme.js';
 import { callerConfigOf } from './core/theme-config.js';
 import { laterPage, laterPageStarts } from './core/later-pages.js';
 import { firstPageOf } from './core/preprocessor-first-page.js';
-import { applyChrome, isEmpty as isAnnotationsEmpty } from './core/annotations/index.js';
-import { applyExportedChrome } from './core/annotations/chrome-export.js';
-import type { DiagramAnnotations } from './core/annotations/index.js';
-import { resolveAnnotationStyles } from './core/annotations/style.js';
-import { unwrapKlimtSvg } from './diagrams/description/renderer.js';
-import { applyActivityChrome, applyActivityScale } from './diagrams/activity/layout/document-margin.js';
 import { registerNestedDiagramRenderers } from './diagrams/class/class-nested-diagram-renderer.js';
 import { registerPlugins } from './registered-plugins.js';
-import type { Theme } from './core/theme.js';
-import type { StyleMap } from './core/skinparam.js';
-import type { StringMeasurer } from './core/measurer.js';
-import type { DiagramType, UmlSource } from './core/block-extractor.js';
+import type { UmlSource } from './core/block-extractor.js';
 import { umlSourceOfBlock } from './core/uml-source-of-block.js';
 import { blockIncludeStores, prepareIncludeStore, type StoreOf } from './core/include-resolver.js';
-import { surfaceSpriteWarnings, type SpriteRegistry } from './core/sprite-commands.js';
-import type { PreprocessOptions, PreprocessorResult } from './core/preprocessor.js';
+import { surfaceSpriteWarnings } from './core/sprite-commands.js';
+import type { PreprocessOptions } from './core/preprocessor.js';
 import { inheritingRenderFn, takePendingPrevious, withPrevious } from './core/nested-previous.js';
 import {
   blockErrorSvg,
@@ -93,6 +88,9 @@ export {
 export { spriteSplitStdlib, SpriteNotBundledError, type SpriteSplitManifest } from './core/sprite-split-stdlib.js';
 // ADR-2 (plans/s1l-tail-fix/decisions.md): the sync-fillable asset seam F4-a/F4-b both consume via options.assetStore.
 export { combineAssetStores, type AssetPayload, type AssetStore } from './core/asset-store.js';
+// ADR-004: the xdot output, beside each SVG function. `DiagramType` is what an `unsupported` result names.
+export type { XdotResult, XdotErrorReason } from './core/xdot-export/xdot-result.js';
+export type { DiagramType } from './core/block-extractor.js';
 
 // Upstream's factory order (`PSystemBuilder.java:133-200`); the registrations,
 // their order rationale and each one's Java line live in `registered-plugins.ts`.
@@ -100,116 +98,6 @@ registerPlugins(registry);
 
 /** The engines whose `newpage` is `CommandNewpage`: a fresh diagram, which keeps none of the declarations before it. */
 const FRESH_PAGE_PLUGINS: ReadonlySet<string> = new Set(['description', 'class']);
-
-/**
- * Structural annotations getter (decisions.md D3). `ast` is `unknown` here
- * -- the registry erases each plugin's own AST type param -- but it is
- * always THIS pipeline's own trusted `plugin.parse()` output, never
- * external input, so a structural `in` narrowing is the right tool, not a
- * validation boundary (see `security.md`: boundary validation applies to
- * data crossing INTO the process, not between our own typed stages).
- *
- * Every engine's AST carries `annotations?: DiagramAnnotations`, and reading the
- * field generically gives json/dot their caption/legend/header/footer chrome for
- * free while leaving their bespoke title bands untouched.
- */
-function annotationsOf(ast: unknown): DiagramAnnotations | undefined {
-  if (typeof ast !== 'object' || ast === null) return undefined;
-  if ('annotations' in ast) {
-    const value = (ast as { annotations?: DiagramAnnotations }).annotations;
-    if (value !== undefined) return value;
-  }
-  return undefined;
-}
-
-/**
- * T7 -- apply annotation chrome (decisions.md D1-D9) between `plugin.render`
- * and `assembleSvg`. Skips entirely -- returning `fragment` unchanged, so
- * D5 byte-stability holds for every annotation-free diagram -- when the AST
- * carries no (or empty) annotations.
- *
- * `RenderFragment` producers (every engine but description) go straight
- * through the shared `applyChrome`. The description (klimt) engine always
- * returns a `CompleteSvg` (D2's escape hatch -- klimt has no
- * fragment-without-document emission mode, see `unwrapKlimtSvg`'s doc
- * comment); its `completeSvg` is unwrapped into a `RenderFragment`, run
- * through the SAME `applyChrome`, and reassembled via the SAME
- * `assembleSvg` every other engine uses -- no third chrome implementation.
- * Any OTHER `CompleteSvg` producer (a renderer's own inline error document) is
- * left untouched: chrome has no sensible placement on a diagnostic box with no
- * diagram context.
- */
-/** The diagram's own `SpriteRegistry`, read off the AST exactly as
- *  `core/sprite-registry.ts#surfaceSpriteWarnings` reads it (`'sprites' in
- *  ast`) — every engine that parses `sprite` commands stores it there, and
- *  an engine that does not simply has none. */
-function spritesOf(ast: unknown): SpriteRegistry | undefined {
-  if (typeof ast !== 'object' || ast === null || !('sprites' in ast)) return undefined;
-  return (ast as { sprites?: SpriteRegistry }).sprites;
-}
-
-function applyAnnotationChrome(
-  fragment: AssembledSvg,
-  ast: unknown,
-  theme: Theme,
-  styleMap: StyleMap,
-  preprocessed: PreprocessorResult,
-  measurer: StringMeasurer,
-  pluginType: DiagramType,
-): AssembledSvg {
-  const annotations = annotationsOf(ast);
-  if (annotations === undefined || isAnnotationsEmpty(annotations)) return applyActivityScale(fragment, { ast, theme });
-
-  const styles = resolveAnnotationStyles(theme, preprocessed, styleMap);
-  // cdd-T28 (decision journal row 103): chrome text is real creole now, so a `<$sprite>`/`<img:…>` in a
-  // title/legend/header/footer/caption has to resolve against the diagram's OWN sprite registry -- the same
-  // `ast.sprites` field `sprite-registry.ts#surfaceSpriteWarnings` reads off every engine's AST (see `spritesOf`).
-  // Without it the atom measures 0 wide and `UEmpty`'s `width == 0` guard rejects the resulting empty cell
-  // (`sequence/nereka-67-deco609`).
-  const sprites = spritesOf(ast);
-
-  if (!('completeSvg' in fragment)) {
-    // T3j (journal row 36): activity's document margin (`same(10)`) is
-    // symmetric, unlike class's `(0,5,5,0)` -- its own near corner moves
-    // too, so it needs a dedicated shift+pad composition, not just the pad
-    // below. See `document-margin.ts#applyActivityChrome`'s own doc comment.
-    if (fragment.diagramType === 'ACTIVITY' && fragment.preChromeWidth !== undefined) {
-      return applyActivityChrome(fragment, annotations, styles, measurer, { ast, theme, sprites });
-    }
-    // lgm-T1a: `UgDiagram#getExporter`'s order -- chrome around the producer's
-    // margin-less block, the document margin (and `ensureVisible`) after --
-    // is `applyExportedChrome`'s, for class (G2 N46) and sequence alike. A
-    // fragment that declares no such block is chromed as handed over.
-    return applyExportedChrome(fragment, annotations, styles, measurer, sprites);
-  }
-
-  if (pluginType !== 'description') return fragment;
-
-  const unwrapped = unwrapKlimtSvg(fragment.completeSvg, theme.colors.background);
-  // #lizard forgives -- pre-existing violation (23 NLOC/7 PARAM vs. this
-  // repo's 30/5 caps; 7 params, not NLOC, is the actual trip -- unrelated
-  // to skin-reddress-variants, just no longer shielded by file size.
-  return { completeSvg: assembleSvg(applyChrome(unwrapped, annotations, styles, measurer, sprites)) };
-}
-
-/**
- * Everything one diagram block's pages need in order to be chromed and
- * assembled. Grouped so {@link assemblePages} stays inside this repo's
- * parameter budget -- `applyAnnotationChrome` already spends seven.
- */
-interface PageContext {
-  readonly plugin: DiagramPlugin;
-  readonly theme: Theme;
-  readonly styleMap: StyleMap;
-  readonly preprocessed: PreprocessorResult;
-  readonly measurer: StringMeasurer;
-  /** The diagram's `UmlSource#seed()` -- every `<linearGradient>`/`<filter>`
-   *  id in the assembled document is minted from it (`svg-defs.ts
-   *  #applySeededDefIds`, `SvgGraphics.java:160-162`). */
-  readonly seed: bigint;
-  /** The pages after the first, each with its own theme (`later-pages.ts`); empty where they share this one's. */
-  readonly laterPages: readonly Pick<PageContext, 'theme' | 'styleMap' | 'preprocessed'>[];
-}
 
 function assembleOnePage(ctx: PageContext, fragment: AssembledSvg, ast: unknown): string {
   const chromed = applyAnnotationChrome(
@@ -257,6 +145,17 @@ function assemblePagesUnscoped(ctx: PageContext, geo: unknown, ast: unknown): st
 function assemblePages(ctx: PageContext, geo: unknown, ast: unknown, options?: RenderOptions): string[] {
   return withAllowJavascriptInLink(options?.allowJavascriptInLink === true, () => assemblePagesUnscoped(ctx, geo, ast));
 }
+
+/** The SVG side of the block pipeline: every page of a block, and an error page where there is no diagram. */
+const SVG_PAGES: BlockOutput<string[]> = {
+  noValidStart: (unclosedDiagramType, options) => [noValidStartSvg(unclosedDiagramType, options)],
+  sourceError: (source, err, options) => [errorSvg(source, err, options)],
+  preprocessorError: (failure, options) => [preprocessorErrorSvg(failure, options)],
+  empty: (block, options) => [emptySvg(block, options)],
+  refuse: () => undefined,
+  drawn: assemblePages,
+  blockError: (block, err, options) => [blockErrorSvg(block, err, options)],
+};
 
 /** {@link prepareBlock}'s result: the page context every page of the block
  *  shares, plus the AST that {@link prepareBlock}'s caller feeds to layout. */
@@ -328,6 +227,11 @@ function prepareBlock(block: BlockUmlOk, source: UmlSource, options: RenderOptio
  * {@link renderSync} is this function's first element.
  */
 export function renderPagesSync(source: string, options?: RenderOptions): string[] {
+  return firstBlockSync(source, options, SVG_PAGES);
+}
+
+/** The first block of `source` as `out` makes it, with the sync layout. */
+function firstBlockSync<T>(source: string, options: RenderOptions | undefined, out: BlockOutput<T>): T {
   try {
     const config = callerConfigOf(options);
     // renderSync cannot fetch. With no store there is nothing to resolve an
@@ -341,10 +245,9 @@ export function renderPagesSync(source: string, options?: RenderOptions): string
       );
     }
     const seams = { config, includeStore: options?.includeStore, sourceDescription: sourceDescriptionOf(options) };
-    const block = firstBlockOf(source, options, seams);
-    return typeof block === 'string' ? [block] : renderBlockPagesSync(block, options);
+    return firstBlockOf(source, options, seams, out, (block) => blockSync(block, options, out));
   } catch (err) {
-    return [errorSvg(source, err, options)];
+    return out.sourceError(source, err, options);
   }
 }
 
@@ -352,13 +255,15 @@ function withPageThemes(services: LayoutServices, ctx: PageContext): LayoutServi
   return { ...services, laterPageThemes: ctx.laterPages.map((page) => page.theme) };
 }
 
-/** {@link renderBlockPages}, with the sync layout. */
-function renderBlockPagesSync(block: BlockUml, options?: RenderOptions): string[] {
-  if (!block.ok) return [preprocessorErrorSvg(block.failure, options)];
-  if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return [emptySvg(block, options)];
+/** {@link blockAsync}, with the sync layout. */
+function blockSync<T>(block: BlockUml, options: RenderOptions | undefined, out: BlockOutput<T>): T {
+  if (!block.ok) return out.preprocessorError(block.failure, options);
+  if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return out.empty(block, options);
 
   try {
     const { ctx, ast } = prepareBlock(block, umlSourceOfBlock(block), options);
+    const refused = out.refuse(ctx.plugin, ast);
+    if (refused !== undefined) return refused;
     if (!('layoutSync' in ctx.plugin))
       throw new Error('renderSync() is not supported for this diagram type — use render()');
 
@@ -368,9 +273,9 @@ function renderBlockPagesSync(block: BlockUml, options?: RenderOptions): string[
       ctx.measurer,
       withPageThemes(layoutServicesSync(ctx.plugin, ast, options, ctx.preprocessed), ctx),
     );
-    return assemblePages(ctx, geo, ast, options);
+    return out.drawn(ctx, geo, ast, options);
   } catch (err) {
-    return [blockErrorSvg(block, err, options)];
+    return out.blockError(block, err, options);
   }
 }
 
@@ -385,17 +290,8 @@ export function renderSync(source: string, options?: RenderOptions): string {
 /** Page 1 of the first diagram in `source`, its `!include`s fetched: the async
  *  {@link renderSync}. No closed block draws the no-valid-start image. */
 export async function render(source: string, options?: RenderOptions): Promise<string> {
-  try {
-    // Code review: prepareIncludeStore walks the WHOLE source, lines outside any block too, before readBlockUmls,
-    // so `!include nosuch.puml` + `hello there` draws a "Failed to fetch" error page; the jar's string API draws
-    // the no-valid-start image (blocks=0, measured 2026-12-15). D2's raw-split gap. Revisit if that gap is ported.
-    const config = callerConfigOf(options);
-    const includeStore = await prepareIncludeStore(source, options);
-    const block = firstBlockOf(source, options, { config, includeStore });
-    return typeof block === 'string' ? block : await renderBlock(block, options);
-  } catch (err) {
-    return errorSvg(source, err, options);
-  }
+  // Non-empty on every path, error paths included.
+  return (await renderPages(source, options))[0]!;
 }
 
 /**
@@ -404,14 +300,37 @@ export async function render(source: string, options?: RenderOptions): Promise<s
  * `!include` directives to fetch.
  */
 export async function renderPages(source: string, options?: RenderOptions): Promise<string[]> {
+  return firstBlockAsync(source, options, SVG_PAGES);
+}
+
+/** The first block of `source` as `out` makes it, its `!include`s fetched. */
+async function firstBlockAsync<T>(source: string, options: RenderOptions | undefined, out: BlockOutput<T>): Promise<T> {
   try {
+    // Code review: prepareIncludeStore walks the WHOLE source, lines outside any block too, before readBlockUmls,
+    // so `!include nosuch.puml` + `hello there` draws a "Failed to fetch" error page; the jar's string API draws
+    // the no-valid-start image (blocks=0, measured 2026-12-15). D2's raw-split gap. Revisit if that gap is ported.
     const config = callerConfigOf(options);
     const includeStore = await prepareIncludeStore(source, options);
-    const block = firstBlockOf(source, options, { config, includeStore });
-    return typeof block === 'string' ? [block] : await renderBlockPages(block, options);
+    return await firstBlockOf(source, options, { config, includeStore }, out, (block) =>
+      blockAsync(block, options, out),
+    );
   } catch (err) {
-    return [errorSvg(source, err, options)];
+    return out.sourceError(source, err, options);
   }
+}
+
+/**
+ * The first diagram in `source` as xdot: DOT text with positions and drawing steps, as `dot -Txdot` writes a
+ * graph (ADR-004). It takes the options of {@link renderSync} and resolves includes, themes and sprites as it
+ * does, and builds no SVG. It never throws for a bad source: the result says what there is.
+ */
+export function renderXdotSync(source: string, options?: RenderOptions): XdotResult {
+  return firstBlockSync(source, options, XDOT_OUTPUT);
+}
+
+/** The async {@link renderXdotSync}, its `!include`s fetched: what {@link render} is to {@link renderSync}. */
+export async function renderXdot(source: string, options?: RenderOptions): Promise<XdotResult> {
+  return firstBlockAsync(source, options, XDOT_OUTPUT);
 }
 
 /**
@@ -440,15 +359,22 @@ export async function renderAll(source: string, options?: RenderOptions): Promis
   }
 }
 
-/** The first block of `source`, or (an SVG string) the string API's no-valid-start image when no block closed:
+/** What `run` makes of the first block of `source`, or the string API's no-valid-start image when no block closed:
  *  `if (blocks.size() == 0) noValidStartFound(...)` (`SourceStringReader.java:174-177`). */
-function firstBlockOf(source: string, options: RenderOptions | undefined, seams: PreprocessOptions): BlockUml | string {
+function firstBlockOf<T, R extends T | Promise<T>>(
+  source: string,
+  options: RenderOptions | undefined,
+  seams: PreprocessOptions,
+  out: BlockOutput<T>,
+  run: (block: BlockUml) => R,
+): R | T {
   const read = readBlockUmls(source, {
     filename: options?.filename,
     ...injectedSeamsOf(options),
     ...seams,
   });
-  return read.blocks[0] ?? noValidStartSvg(read.unclosedDiagramType, options);
+  const block = read.blocks[0];
+  return block === undefined ? out.noValidStart(read.unclosedDiagramType, options) : run(block);
 }
 
 /** The includes and an error page are read off the block as written, as in {@link render}: without a theme's lines. */
@@ -475,15 +401,22 @@ async function renderBlock(block: BlockUml, options?: RenderOptions): Promise<st
 
 /** {@link renderBlock}, but every page — see {@link renderPagesSync} for what
  *  a "page" is and why only the sequence engine produces more than one. */
-async function renderBlockPages(block: BlockUml, options?: RenderOptions): Promise<string[]> {
-  if (!block.ok) return [preprocessorErrorSvg(block.failure, options)];
-  if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return [emptySvg(block, options)];
+function renderBlockPages(block: BlockUml, options?: RenderOptions): Promise<string[]> {
+  return blockAsync(block, options, SVG_PAGES);
+}
+
+/** One block as `out` makes it: prepared and laid out once, whatever the output. */
+async function blockAsync<T>(block: BlockUml, options: RenderOptions | undefined, out: BlockOutput<T>): Promise<T> {
+  if (!block.ok) return out.preprocessorError(block.failure, options);
+  if (isBlockEmpty(block) && registry.isEmptyDescription(umlSourceOfBlock(block))) return out.empty(block, options);
 
   const umlSource = umlSourceOfBlock(block);
   try {
     // The only await of the remote-image path: the sync pipeline below just reads the store it returns.
     const withImages = await withRemoteImages(umlSource.lines.join('\n'), options);
     const { ctx, ast } = prepareBlock(block, umlSource, withImages);
+    const refused = out.refuse(ctx.plugin, ast);
+    if (refused !== undefined) return refused;
     const geo =
       'layoutSync' in ctx.plugin
         ? ctx.plugin.layoutSync(
@@ -493,8 +426,8 @@ async function renderBlockPages(block: BlockUml, options?: RenderOptions): Promi
             withPageThemes(await layoutServices(ctx.plugin, ast, withImages, ctx.preprocessed), ctx),
           )
         : await ctx.plugin.layout(ast, ctx.theme, ctx.measurer);
-    return assemblePages(ctx, geo, ast, withImages);
+    return out.drawn(ctx, geo, ast, withImages);
   } catch (err) {
-    return [blockErrorSvg(block, err, options)];
+    return out.blockError(block, err, options);
   }
 }

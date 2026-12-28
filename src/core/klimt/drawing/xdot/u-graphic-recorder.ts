@@ -6,6 +6,7 @@
  * Upstream PlantUML has no such backend.
  * @see ./display-list.ts
  */
+import type { LinkPart } from '../link-part.js';
 import { ColorMapper } from '../../color/ColorMapper.js';
 import { AbstractCommonUGraphic } from '../../AbstractCommonUGraphic.js';
 import type { UShape } from '../../UShape.js';
@@ -70,6 +71,11 @@ export class UGraphicRecorder extends AbstractCommonUGraphic {
 
   closeUrl(): void {
     this.entries.push({ op: 'closeUrl' });
+  }
+
+  /** The part of a link that the next shapes are (ADR-004, decision 7). */
+  linkPart(part: LinkPart): void {
+    this.entries.push({ op: 'linkPart', part });
   }
 
   override getStringBounder(): StringBounder {

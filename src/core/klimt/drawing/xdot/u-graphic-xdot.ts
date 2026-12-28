@@ -7,6 +7,7 @@
  * `UImage` and `UImageSvg` have no driver yet (#425).
  * @see ../svg/u-graphic-svg.ts
  */
+import type { LinkPart } from '../link-part.js';
 import { ColorMapper } from '../../color/ColorMapper.js';
 import { AbstractCommonUGraphic } from '../../AbstractCommonUGraphic.js';
 import type { ShapeConstructor, UDriver } from '../../AbstractCommonUGraphic.js';
@@ -94,6 +95,11 @@ export class UGraphicXdot extends AbstractCommonUGraphic {
 
   closeGroup(): void {
     this.xdot.closeGroup();
+  }
+
+  /** The shapes up to the next call, or to the end of the link's group, are `part` of the link. */
+  linkPart(part: LinkPart): void {
+    this.xdot.linkPart(part);
   }
 
   override getStringBounder(): StringBounder {

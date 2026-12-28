@@ -5,6 +5,8 @@ import type { UGraphic } from '../../../../../../src/core/klimt/UGraphic.js';
 import { UStroke } from '../../../../../../src/core/klimt/UStroke.js';
 import { UTranslate } from '../../../../../../src/core/klimt/UTranslate.js';
 import { ColorMapper } from '../../../../../../src/core/klimt/color/ColorMapper.js';
+import { UGraphicHandwritten } from '../../../../../../src/core/klimt/drawing/hand/UGraphicHandwritten.js';
+import { markLinkPart } from '../../../../../../src/core/klimt/drawing/link-part.js';
 import { basicSvgOption } from '../../../../../../src/core/klimt/drawing/svg/svg-graphics.js';
 import { UGraphicSvg } from '../../../../../../src/core/klimt/drawing/svg/u-graphic-svg.js';
 import { replay, type DisplayList } from '../../../../../../src/core/klimt/drawing/xdot/display-list.js';
@@ -47,6 +49,21 @@ function drawing(root: UGraphic): void {
   at.apply(new Fore('#000000')).apply(new Back('#FF0000')).draw(URectangle.build(15, 10).rounded(4));
   at.apply(new UTranslate(2, 9)).draw(UText.build('Hello', fontOf(['BOLD'])));
   ug.closeUrl?.();
+  ug.closeGroup();
+}
+
+/** A link as `SvekEdge#drawU` draws one: a shape before its group, then its line, its head and its label. */
+function linkDrawing(root: UGraphic): void {
+  const ug = root as Linked;
+  markLinkPart(ug, 'label');
+  ug.apply(new Fore('#000000')).draw(new ULine(5, 0));
+  ug.startGroup(GROUP);
+  markLinkPart(ug, 'line');
+  ug.apply(new Fore('#000000')).draw(new ULine(30, 0));
+  markLinkPart(ug, 'head');
+  ug.apply(new Fore('#000000')).apply(new Back('#000000')).draw(URectangle.build(4, 4));
+  markLinkPart(ug, 'label');
+  ug.apply(new UTranslate(2, 9)).draw(UText.build('uses', fontOf()));
   ug.closeGroup();
 }
 
@@ -141,6 +158,38 @@ describe('replay', () => {
     expect(replayed.getLayers().map((layer) => layer.group?.get(UGroupType.DATA_UID))).toEqual([undefined, 'ent1']);
     expect(stepsOf(replayed).map((step) => step.op)).toEqual(['polyline', 'bezier', 'text']);
     expect(stepsOf(replayed)[1]).toMatchObject({ fill: RED, pen: { color: BLACK } });
+  });
+
+  it('makes no link-part call on the SVG backend, which has none: its document does not change', () => {
+    const direct = newSvg();
+    linkDrawing(direct);
+    const recorder = newRecorder();
+    linkDrawing(recorder);
+    const replayed = newSvg();
+    replay(recorder.getDisplayList(), replayed);
+    expect(recorder.getDisplayList().filter((entry) => entry.op === 'linkPart')).toEqual([
+      { op: 'linkPart', part: 'label' },
+      { op: 'linkPart', part: 'line' },
+      { op: 'linkPart', part: 'head' },
+      { op: 'linkPart', part: 'label' },
+    ]);
+    expect(replayed.getSvgString()).toBe(direct.getSvgString());
+  });
+
+  it('tells the xdot backend where each part of a link starts, through a decorator too', () => {
+    const recorder = newRecorder();
+    linkDrawing(new UGraphicHandwritten(recorder));
+    const replayed = newXdotGraphic();
+    replay(recorder.getDisplayList(), replayed);
+    const [before, link] = replayed.getLayers();
+    // A part named outside a group belongs to no link.
+    expect(before).toMatchObject({ group: undefined, parts: [] });
+    expect(link!.parts).toEqual([
+      { part: 'line', from: 0 },
+      { part: 'head', from: 1 },
+      { part: 'label', from: 2 },
+    ]);
+    expect(link!.steps.map((step) => step.op)).toEqual(['polyline', 'polygon', 'text']);
   });
 
   it('makes no group call on a backend that has no groups', () => {

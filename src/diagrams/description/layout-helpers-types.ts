@@ -34,6 +34,8 @@ export interface DescriptionNodeGeo {
   name: string;
   /** `Entity#getQuark().getQualifiedName()`: `data-qualified-name`. */
   qualifiedName: string;
+  /** `Entity#getQuark().toStringPoint()`: the path in the namespace tree, which names the element in xdot (ADR-004). */
+  path: string;
   /** Upstream USymbol shape — drives render dispatch in T6. */
   symbol: USymbol;
   display: string;
