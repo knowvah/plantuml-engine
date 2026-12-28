@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routeOf } from '../../../../src/core/xdot-export/xdot-route.js';
+import { fromTailToHead, routeOf } from '../../../../src/core/xdot-export/xdot-route.js';
 import { curve } from '../../../helpers/xdot-export.js';
 import { THIN_PEN, xdotText } from '../../../helpers/xdot-graph.js';
 
@@ -42,5 +42,18 @@ describe('routeOf', () => {
   it('is empty when the line has no curve', () => {
     expect(routeOf([xdotText('x')], A, B)).toEqual([]);
     expect(routeOf([], A, B)).toEqual([]);
+  });
+});
+
+describe('fromTailToHead', () => {
+  const PATH = [10, 100, 10, 70, 10, 40, 10, 10];
+
+  it('turns points that start at the head, whole points and not single numbers', () => {
+    expect(fromTailToHead(PATH, A, B)).toEqual([10, 10, 10, 40, 10, 70, 10, 100]);
+  });
+
+  it('keeps points that start at the tail, and those that tell nothing', () => {
+    expect(fromTailToHead(PATH, B, A)).toBe(PATH);
+    expect(fromTailToHead(PATH, A, A)).toBe(PATH);
   });
 });

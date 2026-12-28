@@ -18,7 +18,9 @@ import {
   renderDescription,
   type DescriptionPicture,
 } from '../../src/diagrams/description/renderer.js';
-import { renderSync } from '../../src/index.js';
+import { renderSync, renderXdotSync, type RenderOptions } from '../../src/index.js';
+import { XDOT_OUTPUT, pagePictureOf } from '../../src/core/xdot-export/xdot-output.js';
+import type { XdotPicture } from '../../src/core/xdot-export/xdot-picture.js';
 import { VERSION_PLACEHOLDER } from '../../src/core/klimt/document-shell.js';
 
 export interface CapturedDescription {
@@ -75,5 +77,36 @@ export function replayedXdot(captured: CapturedDescription, list: DisplayList): 
   const { picture, measurer } = captured;
   const ug = UGraphicXdot.build(picture.option, driverBounderFor(measurer), measurer);
   replay(list, ug);
+  return ug;
+}
+
+/** A whole page as the xdot export draws it: the picture inside its page parts (#431). */
+export interface CapturedPage {
+  readonly picture: XdotPicture;
+  readonly measurer: StringMeasurer;
+}
+
+/** The page that `renderXdotSync` draws for `source`. Throws when the source is not drawn. */
+export function capturePage(source: string, options?: RenderOptions): CapturedPage {
+  const drawn = vi.spyOn(XDOT_OUTPUT, 'drawn');
+  let call: Parameters<typeof XDOT_OUTPUT.drawn> | undefined;
+  try {
+    renderXdotSync(source, options);
+    call = drawn.mock.calls[0];
+  } finally {
+    drawn.mockRestore();
+  }
+  if (call === undefined) throw new Error('the xdot export did not draw this source');
+  const [ctx, geo, ast] = call;
+  return { picture: pagePictureOf(ctx, geo, ast), measurer: ctx.measurer };
+}
+
+/** The xdot backend after the page was drawn on it, through the recorder as the export draws it. */
+export function pageXdot({ picture, measurer }: CapturedPage): UGraphicXdot {
+  const bounder = driverBounderFor(measurer);
+  const recorder = UGraphicRecorder.build(picture.option, bounder, measurer);
+  picture.draw(recorder);
+  const ug = UGraphicXdot.build(picture.option, bounder, measurer);
+  replay(recorder.getDisplayList(), ug);
   return ug;
 }

@@ -26,6 +26,13 @@
  */
 
 import { rect, path } from '../../svg.js';
+import type { Paint } from '../../paint.js';
+import { Back } from '../Back.js';
+import { Fore } from '../Fore.js';
+import type { UGraphic } from '../UGraphic.js';
+import { UStroke } from '../UStroke.js';
+import { UPath } from './UPath.js';
+import { URectangle } from './URectangle.js';
 
 /** Plain width/height — mirrors `chrome.ts`'s own local `Dim`. */
 export interface Dim {
@@ -59,6 +66,10 @@ export interface BigFrameStyle {
   /** `symbolContext`'s `UStroke` dash (`Style#getStroke`): `dashVisible,
    *  dashSpace` as the SVG `stroke-dasharray`, absent for a solid stroke. */
   readonly dashArray?: string;
+  /** For {@link BigFrameLayout.draw}: the paint that `fillColor` names when that is a `url(#…)` reference. */
+  readonly fillPaint?: Paint;
+  /** For {@link BigFrameLayout.draw}: the two numbers of `dashArray`. */
+  readonly dash?: { readonly dashVisible: number; readonly dashSpace: number };
 }
 
 /**
@@ -96,6 +107,8 @@ export interface BigFrameLayout {
    *  `UGraphic`, so both of that method's branches produce identical SVG
    *  output here). */
   readonly body: string;
+  /** What `body` holds, as the drawing calls of `BigFrame#drawU` (java:95-124): the xdot export writes no SVG. */
+  draw(ug: UGraphic): void;
 }
 
 /** `BigFrame#getYpos` (java:65-70). */
@@ -164,11 +177,38 @@ function frameRect(width: number, height: number, style: BigFrameStyle): string 
  *  drawn with the border colour and NO fill (`ug.apply(HColors.none()
  *  .bg())`). */
 function titleCutoutPath(width: number, dimTitle: Dim, style: BigFrameStyle): string {
+  const commands = titleCutoutPoints(width, dimTitle).map(([x, y], index) => (index === 0 ? 'M' : 'L') + `${x},${y}`);
+  const d = commands.join(' ');
+  return path(d, { stroke: style.lineColor, strokeWidth: style.lineThickness, ...dashAttrs(style) });
+}
+
+type Point = readonly [number, number];
+
+/** The four points of the cutout line: `line.moveTo` and its three `lineTo` (java:116-122). */
+function titleCutoutPoints(width: number, dimTitle: Dim): readonly [Point, Point, Point, Point] {
   const textWidth = dimTitle.width === 0 ? width / 3 : dimTitle.width + 10;
   const cornerSize = dimTitle.width === 0 ? 7 : 10;
   const cutoutHeight = titleCutoutHeight(dimTitle);
-  const d = `M${textWidth},0 L${textWidth},${cutoutHeight - cornerSize} L${textWidth - cornerSize},${cutoutHeight} L0,${cutoutHeight}`;
-  return path(d, { stroke: style.lineColor, strokeWidth: style.lineThickness, ...dashAttrs(style) });
+  return [
+    [textWidth, 0],
+    [textWidth, cutoutHeight - cornerSize],
+    [textWidth - cornerSize, cutoutHeight],
+    [0, cutoutHeight],
+  ];
+}
+
+/** {@link frameRect} and {@link titleCutoutPath} as drawing calls, under the same stroke and paints. */
+function drawFrame(ug: UGraphic, frame: Dim, dimTitle: Dim, style: BigFrameStyle): void {
+  const { dashVisible, dashSpace } = style.dash ?? { dashVisible: 0, dashSpace: 0 };
+  const stroked = ug.apply(new Fore(style.lineColor)).apply(new UStroke(dashVisible, dashSpace, style.lineThickness));
+  const rectangle = URectangle.build(frame.width, frame.height).rounded(style.roundCorner);
+  stroked.apply(new Back(style.fillPaint ?? style.fillColor)).draw(rectangle);
+
+  const [start, ...rest] = titleCutoutPoints(frame.width, dimTitle);
+  const line = UPath.none();
+  line.moveTo(...start);
+  for (const point of rest) line.lineTo(...point);
+  stroked.apply(new Back('none')).draw(line);
 }
 
 export function buildBigFrame(dimTitle: Dim, originalDim: Dim, style: BigFrameStyle): BigFrameLayout {
@@ -182,5 +222,6 @@ export function buildBigFrame(dimTitle: Dim, originalDim: Dim, style: BigFrameSt
     originalX: padding.left,
     originalY: padding.top,
     body: frameRect(width, height, style) + titleCutoutPath(width, dimTitle, style),
+    draw: (ug) => drawFrame(ug, { width, height }, dimTitle, style),
   };
 }

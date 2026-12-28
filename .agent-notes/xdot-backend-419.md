@@ -116,3 +116,34 @@ next xdot task (#420 export API, #423 packages, #425 images) depends on.
 - **Impact**: Anything that follows the interpreter per top-level line must read the debug list, not hook
   `executeOneLineSafe` alone.
 - **Confidence**: High
+
+## Observation: page parts in our SVG are mapped and drawn differently from the jar in three cases
+- **Context**: #431, comparing the xdot page parts with our SVG and with the jar (oracle renders, 2026-12-27).
+- **Finding**: Our SVG composes page parts as text and maps three colours of each style beforehand
+  (`annotations/style.ts#resolveAnnotationStyles`), where the jar draws them through the document's one
+  `UGraphic` (`TextBlockExporter.java:282-288`). Seen differences, with `skinparam monochrome reverse`:
+  a mainframe's fill is `#FFF` in ours and `#000` in the jar (its fallback, the document background, is not
+  mapped); `<color:red>` inside a title stays `#F00` in ours and is `#B3B3B3` in the jar. With
+  `!option handwritten true`, the jar draws a legend's box by hand (a `<polygon>`), ours writes a `<rect>`.
+- **Impact**: The xdot draws page parts through the mapper, so it has the jar's colours in the first two
+  cases and differs from our SVG there. It follows our SVG in the third. A fix of the SVG should keep both in
+  step: `chrome.ts#chromeDrawing` is the drawn form of the same composition.
+- **Confidence**: High
+
+## Observation: stale upstream line numbers in the chrome composition comments
+- **Context**: #431, checking citations before repeating them.
+- **Finding**: `annotations/chrome-export.ts` cites `UgDiagram.java:124-128` and `TextBlockExporter.java:159-203`
+  for the chrome and margin order; in the current upstream tree that code is at `UgDiagram.java:184-198` and
+  `TextBlockExporter.java:165-178`, `:282-288`. `annotations/style.ts` cites `TextBlockExporter.java:172-177`
+  for the mapper; `description/index.ts` cites `DiagramChromeFactory.java:128` for `addWarnings`, now `:126`.
+- **Impact**: Read the Java at the method name, not at the cited line, in these files.
+- **Confidence**: High
+
+## Observation: description element boxes are in the frame of the layout, not of the page
+- **Context**: #431; a `document { Margin 30 }` style moved the drawing and not the xdot node boxes (#420).
+- **Finding**: `DescriptionNodeGeo.x/y` and `SvekEdgeLine#getDotPath()` are in the layout's frame.
+  `descriptionPicture#draw` draws that frame at the document margin (`CucaDiagram` default: left 0, top 0, so
+  the offset is invisible by default), below a warning banner if there is one, and inside the page parts.
+- **Impact**: Anything that joins layout boxes to the drawing adds that offset
+  (`description-xdot.ts#PageOffset`, `xdot-page.ts`).
+- **Confidence**: High

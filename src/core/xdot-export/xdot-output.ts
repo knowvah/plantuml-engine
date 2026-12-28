@@ -6,7 +6,9 @@
  *
  * Upstream PlantUML has no such output.
  */
-import type { BlockOutput } from '../block-output.js';
+import { annotationsOf, spritesOf } from '../annotations/of-ast.js';
+import { resolveAnnotationStyles } from '../annotations/style.js';
+import type { BlockOutput, PageContext } from '../block-output.js';
 import type { BlockUmlOk } from '../BlockUmlBuilder.js';
 import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { DiagramPlugin } from '../dispatcher-types.js';
@@ -25,6 +27,7 @@ import type { PreprocessorFailure } from '../preprocessor.js';
 import { writeXdot } from '../xdot/xdot-writer.js';
 import type { XdotGraph } from '../xdot/xdot-types.js';
 import { buildXdotGraph, elementNodeCount } from './xdot-graph.js';
+import { withPageParts } from './xdot-page.js';
 import type { XdotPicture } from './xdot-picture.js';
 import { isIncludeError, messageOf, xdotError, xdotErrorOf, type XdotResult } from './xdot-result.js';
 
@@ -119,6 +122,21 @@ function blockError(block: BlockUmlOk, err: unknown): XdotResult {
   return xdotErrorOf(err, block);
 }
 
+/**
+ * The picture of the page of a laid-out block: the engine's, inside the page parts where it left any to draw
+ * (#431).
+ */
+export function pagePictureOf(ctx: PageContext, geo: unknown, ast: unknown): XdotPicture {
+  const { theme, measurer } = ctx;
+  // `refuse` let the block through, so the plugin has the method.
+  const picture = ctx.plugin.xdotPicture!(geo, theme, measurer);
+  if (picture.block === undefined) return picture;
+  // The page parts are drawn through the picture's colour mapper, so their styles are not mapped beforehand.
+  const styles = resolveAnnotationStyles(theme, ctx.preprocessed, ctx.styleMap, 'asStyled');
+  const parts = { annotations: annotationsOf(ast), styles, sprites: spritesOf(ast), theme, measurer };
+  return withPageParts(picture, picture.block, parts);
+}
+
 export const XDOT_OUTPUT: BlockOutput<XdotResult> = {
   // The line is that of the `@start` whose `@end` is missing.
   noValidStart: ({ unclosedDiagramType, unclosedPosition }) =>
@@ -128,7 +146,6 @@ export const XDOT_OUTPUT: BlockOutput<XdotResult> = {
   preprocessorError,
   empty: () => graphResult(EMPTY_GRAPH),
   refuse,
-  // `refuse` let the block through, so the plugin has the method.
-  drawn: (ctx, geo) => xdotOf(ctx.plugin.xdotPicture!(geo, ctx.theme, ctx.measurer), ctx.measurer),
+  drawn: (ctx, geo, ast) => xdotOf(pagePictureOf(ctx, geo, ast), ctx.measurer),
   blockError,
 };

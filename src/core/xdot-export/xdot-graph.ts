@@ -7,6 +7,8 @@
  *   nodes of what it holds (#423). One that holds nothing that is drawn is a leaf.
  * - A link is an **edge**. The edges are in the order of the source, and each link is its own edge, so
  *   parallel links stay apart (#422). Its parts go to the attributes Graphviz has for them (decision 7).
+ * - A **note** is a node, and its connector an edge (#431). Where the note draws the connector as part of its
+ *   own outline, the edge has the route and no drawing.
  * - A link that ends at a container ends at the container's **anchor** (decision 3): a node inside the cluster
  *   that has the container's name and no drawing. The edge says `lhead` or `ltail`, and the graph `compound`.
  * - Everything else is drawn on the **page**: what is in no group, and a link with an end that is not drawn.
@@ -20,7 +22,7 @@ import { UGroupType } from '../klimt/shape/UGroup.js';
 import { escString } from '../xdot/xdot-text.js';
 import type { XdotAttributes, XdotCluster, XdotEdge, XdotGraph, XdotNode, XdotStep } from '../xdot/xdot-types.js';
 import type { XdotElement, XdotLink } from './xdot-picture.js';
-import { routeOf } from './xdot-route.js';
+import { fromTailToHead, routeOf } from './xdot-route.js';
 
 /** What {@link buildXdotGraph} reads. */
 export interface XdotGraphInput {
@@ -65,6 +67,14 @@ const PART_DRAWING = {
 } as const satisfies Record<LinkPart, keyof XdotEdge>;
 
 type EdgeDrawings = Record<(typeof PART_DRAWING)[LinkPart], XdotStep[]>;
+const NO_DRAWINGS = (): EdgeDrawings => ({
+  draw: [],
+  headDraw: [],
+  tailDraw: [],
+  label: [],
+  headLabel: [],
+  tailLabel: [],
+});
 
 /** An element while its layers are still being read. */
 interface Draft {
@@ -137,7 +147,7 @@ function clusterNameOf({ name }: Draft): string {
 
 /** Each step of a link's layer, under the part that was named last before it; the line until one is named. */
 function drawingsOf(layer: XdotLayer): EdgeDrawings {
-  const drawings: EdgeDrawings = { draw: [], headDraw: [], tailDraw: [], label: [], headLabel: [], tailLabel: [] };
+  const drawings = NO_DRAWINGS();
   let part: LinkPart = 'line';
   let next = 0;
   layer.steps.forEach((step, index) => {
@@ -172,6 +182,17 @@ function edgeOf(layer: XdotLayer, link: XdotLink | undefined, drafts: Drafts): X
   const route = routeOf(drawings.draw, tail.element, head.element);
   const attributes = { ...link.attributes, ...clusterEnd('ltail', tail), ...clusterEnd('lhead', head) };
   return { tail: tail.name, head: head.name, route, attributes, ...drawings };
+}
+
+/**
+ * The edge of a link that its note draws: the route, and nothing to draw. Undefined unless both ends are drawn.
+ */
+function connectorEdgeOf({ attributes, connector }: XdotLink, drafts: Drafts): XdotEdge | undefined {
+  const tail = drafts.elements.get(connector?.tail ?? '');
+  const head = drafts.elements.get(connector?.head ?? '');
+  if (connector === undefined || tail === undefined || head === undefined) return undefined;
+  const route = fromTailToHead(connector.points, tail.element, head.element);
+  return { tail: tail.name, head: head.name, route, attributes, ...NO_DRAWINGS() };
 }
 
 /** Files the steps of `layer` under its element or its edge. False when it is neither: it is drawn on the page. */
@@ -215,7 +236,7 @@ export function buildXdotGraph(input: XdotGraphInput): XdotGraph {
   const drafts: Drafts = { elements: draftsOf(input.elements), links, edges: new Map(), anchored: new Set() };
   const page: XdotStep[] = [];
   for (const layer of input.layers) if (!fileLayer(layer, drafts)) page.push(...layer.steps);
-  const edges = input.links.flatMap(({ uid }) => drafts.edges.get(uid) ?? []);
+  const edges = input.links.flatMap((link) => drafts.edges.get(link.uid) ?? connectorEdgeOf(link, drafts) ?? []);
   const compound = drafts.anchored.size > 0 ? COMPOUND_ATTRIBUTES : {};
   // Each image once, as an attribute of the graph, whatever draws it and however often.
   const attributes = { ...compound, ...Object.fromEntries(input.images) };

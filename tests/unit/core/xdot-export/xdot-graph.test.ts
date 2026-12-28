@@ -189,6 +189,52 @@ describe('buildXdotGraph: edges', () => {
   });
 });
 
+describe('buildXdotGraph: a link that its note draws', () => {
+  const a = element('a', { x: 0, y: 0, attributes: { label: 'A' } });
+  const note = element('n', { x: 60, y: 0, attributes: { type: 'note' } });
+  const attributes = { type: 'association', dir: 'none' };
+  const NO_DRAWING = { draw: [], headDraw: [], tailDraw: [], label: [], headLabel: [], tailLabel: [] };
+
+  it('makes an edge with the route and no drawing, from the tail to the head', () => {
+    // The layout solved the path from the note to the element; the link goes from the element to the note.
+    const connector = { tail: 'a', head: 'n', points: [60, 5, 50, 5, 30, 5, 20, 5] };
+    const layers = [elementLayer('a', [shape(1)]), elementLayer('n', [shape(2)])];
+    const graph = graphOf({ layers, elements: [a, note], links: [{ uid: 'lnk1', attributes, connector }] });
+    expect(graph.edges).toEqual([
+      { tail: 'a', head: 'n', route: [20, 5, 30, 5, 50, 5, 60, 5], attributes, ...NO_DRAWING },
+    ]);
+    // The shapes of the note, its connector among them, stay with the note.
+    expect(graph.nodes.map((node) => node.draw)).toEqual([[shape(1)], [shape(2)]]);
+  });
+
+  it('keeps its place among the links of the source', () => {
+    const connector = { tail: 'n', head: 'a', points: [60, 5, 50, 5, 30, 5, 20, 5] };
+    const drawn = linkLayer('a', 'n', [['line', [curve(10, 5, 70, 5)]]]);
+    const links = [
+      { uid: 'first', attributes: { line: '1' }, connector },
+      { uid: 'lnk_a_n', attributes: { line: '2' } },
+    ];
+    const graph = graphOf({ layers: [drawn], elements: [a, note], links });
+    expect(graph.edges.map((edge) => [edge.tail, edge.head, edge.attributes['line']])).toEqual([
+      ['n', 'a', '1'],
+      ['a', 'n', '2'],
+    ]);
+  });
+
+  it('makes no edge when an end is not drawn, and takes the drawing of a link that has one', () => {
+    const hidden = { tail: 'a', head: 'gone', points: [0, 0, 1, 1, 2, 2, 3, 3] };
+    expect(
+      graphOf({ layers: [], elements: [a, note], links: [{ uid: 'l', attributes, connector: hidden }] }).edges,
+    ).toEqual([]);
+    const drawn = linkLayer('a', 'n', [['line', [curve(10, 5, 70, 5)]]]);
+    const connector = { tail: 'a', head: 'n', points: [0, 0, 1, 1, 2, 2, 3, 3] };
+    const links = [{ uid: 'lnk_a_n', attributes, connector }];
+    expect(graphOf({ layers: [drawn], elements: [a, note], links }).edges[0]!.route).toEqual([
+      10, 5, 10, 5, 70, 5, 70, 5,
+    ]);
+  });
+});
+
 describe('buildXdotGraph: clusters', () => {
   const BOX = { x: 10, y: 20, width: 60, height: 30 };
 

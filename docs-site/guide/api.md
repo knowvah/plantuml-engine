@@ -187,6 +187,36 @@ digraph {
   the graph around it, so without that a package would show the stereotype of
   the package it is in.
 
+#### Notes
+
+A **note** is a node. Its `type` is `note` and its `label` is its text, so a
+search finds it. A note that the source names (`note "…" as N`) has that
+name; any other has one the engine makes (`GMN<n>`), which stays the same
+only while the source does.
+
+The line between a note and its element is an edge, with `type` and `line`
+as any link has. Where the SVG draws that line as part of the note's own
+outline (a note with one link), the edge has its route in `pos` and no
+`_draw_`: the node of the note draws it.
+
+A note on a link (`note on link`) is drawn with the link, in the edge's
+`_ldraw_`. It is no node and has no edge of its own.
+
+#### Title, legend and other page parts
+
+Title, header, footer, caption, legend and mainframe are drawn on the page:
+their steps are in the `_draw_` of the graph, where the SVG has them. They
+are no nodes, and a search does not find their text. The diagram stands
+inside them, so `pos` of every node and edge counts from the corner of the
+whole page, and `bb` is the whole page: everything drawn is inside it.
+
+- A style of the page (`document { Margin … }`), a border of the diagram and
+  a warning banner are drawn the same way.
+- `scale` and `skinparam dpi` change nothing. The xdot is the diagram at its
+  own size; a viewer zooms.
+- A theme, `skinparam monochrome` and the handwritten style show as in the
+  SVG, in the diagram and in the page parts.
+
 #### Images
 
 A sprite or an `<img>` that the SVG holds as an `<image>` is an xdot `I`

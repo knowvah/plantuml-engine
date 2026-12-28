@@ -58,7 +58,7 @@
 import type { Gradient } from '../paint.js';
 import type { Theme } from '../theme.js';
 import type { StyleMap } from '../skinparam.js';
-import { colorMapperOf } from '../klimt/color/fragment-color-mapper.js';
+import { colorMapperOf, type HexColorMapper } from '../klimt/color/fragment-color-mapper.js';
 import { resolveColorToSvgHex } from '../klimt/color/HColorSet.js';
 import { ANNOTATION_ELEMENTS } from './annotation-style-types.js';
 import type { AnnotationBoxStyle, AnnotationElement, ResolvedAnnotationStyles } from './annotation-style-types.js';
@@ -121,6 +121,7 @@ export function resolveAnnotationStyles(
   theme: Theme,
   declarations: ReadonlyMap<string, string> | StyleSkinparamSource,
   styleMap: StyleMap,
+  colors: 'mapped' | 'asStyled' = 'mapped',
 ): ResolvedAnnotationStyles {
   const ctx: ResolveContext = {
     skinBased: 'styles' in declarations && skinRunsOf(declarations).length > 0,
@@ -132,16 +133,10 @@ export function resolveAnnotationStyles(
   };
   const result = {} as Record<AnnotationElement, AnnotationBoxStyle>;
   // The exporter draws the chrome through the same `ColorMapper` as the block (`TextBlockExporter.java:172-177`).
-  const mapper = colorMapperOf(theme);
-  const mapped = (style: AnnotationBoxStyle): AnnotationBoxStyle =>
-    mapper === undefined
-      ? style
-      : {
-          ...style,
-          fontColor: mapper(resolveColorToSvgHex(style.fontColor)),
-          backgroundColor: style.backgroundColor === null ? null : mapper(resolveColorToSvgHex(style.backgroundColor)),
-          lineColor: style.lineColor === null ? null : mapper(resolveColorToSvgHex(style.lineColor)),
-        };
+  // `asStyled` is for a caller that draws the chrome through that mapper itself, as upstream does: the xdot
+  // export (`core/xdot-export/xdot-page.ts`). Mapping here as well would map twice.
+  const mapper = colors === 'mapped' ? colorMapperOf(theme) : undefined;
+  const mapped = (style: AnnotationBoxStyle): AnnotationBoxStyle => mappedStyle(style, mapper);
   for (const element of ANNOTATION_ELEMENTS) result[element] = mapped(resolveElement(element, ctx, undefined));
   // wep-T5b: one legend per style name, resolved on first use (upstream
   // memoizes `getMergedStyle` per query, StyleBuilder.java:134-136).
@@ -156,6 +151,17 @@ export function resolveAnnotationStyles(
     return legend;
   };
   return { ...result, legendFor };
+}
+
+/** A style with its three colours passed through `mapper`, or as it is without one. */
+function mappedStyle(style: AnnotationBoxStyle, mapper: HexColorMapper | undefined): AnnotationBoxStyle {
+  if (mapper === undefined) return style;
+  return {
+    ...style,
+    fontColor: mapper(resolveColorToSvgHex(style.fontColor)),
+    backgroundColor: style.backgroundColor === null ? null : mapper(resolveColorToSvgHex(style.backgroundColor)),
+    lineColor: style.lineColor === null ? null : mapper(resolveColorToSvgHex(style.lineColor)),
+  };
 }
 
 /** What every element's resolution reads, computed once per call. */

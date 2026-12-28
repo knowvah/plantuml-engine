@@ -8,6 +8,7 @@ import {
   applyDocumentMargin,
   documentMarginOf,
   exportedDimensionOf,
+  marginedDimension,
   removeDocumentMargin,
   SEQUENCE_DOCUMENT_MARGIN,
 } from '../../../src/core/document-margin.js';
@@ -93,5 +94,12 @@ describe('applyExportedChrome', () => {
   it('returns the very same fragment when the diagram carries no annotation chrome', () => {
     const result = applyExportedChrome(SEQUENCE_FRAGMENT, createAnnotations(), {} as never, new FixedMeasurer(10, 12));
     expect(result).toBe(SEQUENCE_FRAGMENT);
+  });
+});
+
+describe('marginedDimension (TextBlockExporter#calculateFinalDimension)', () => {
+  it('adds the margin of each side, and rounds nothing', () => {
+    const margin = { top: 1.5, right: 2, bottom: 3, left: 4.25 };
+    expect(marginedDimension({ width: 100.1, height: 50 }, margin)).toEqual({ width: 106.35, height: 54.5 });
   });
 });

@@ -5,7 +5,7 @@
  */
 import { applyChrome, isEmpty as isAnnotationsEmpty } from './core/annotations/index.js';
 import { applyExportedChrome } from './core/annotations/chrome-export.js';
-import type { DiagramAnnotations } from './core/annotations/index.js';
+import { annotationsOf, spritesOf } from './core/annotations/of-ast.js';
 import { resolveAnnotationStyles } from './core/annotations/style.js';
 import { assembleSvg } from './core/assemble-svg.js';
 import type { DiagramType } from './core/block-extractor.js';
@@ -13,31 +13,9 @@ import type { AssembledSvg } from './core/dispatcher.js';
 import type { StringMeasurer } from './core/measurer.js';
 import type { PreprocessorResult } from './core/preprocessor.js';
 import type { StyleMap } from './core/skinparam.js';
-import type { SpriteRegistry } from './core/sprite-commands.js';
 import type { Theme } from './core/theme.js';
 import { applyActivityChrome, applyActivityScale } from './diagrams/activity/layout/document-margin.js';
 import { unwrapKlimtSvg } from './diagrams/description/renderer.js';
-
-/**
- * Structural annotations getter (decisions.md D3). `ast` is `unknown` here
- * -- the registry erases each plugin's own AST type param -- but it is
- * always THIS pipeline's own trusted `plugin.parse()` output, never
- * external input, so a structural `in` narrowing is the right tool, not a
- * validation boundary (see `security.md`: boundary validation applies to
- * data crossing INTO the process, not between our own typed stages).
- *
- * Every engine's AST carries `annotations?: DiagramAnnotations`, and reading the
- * field generically gives json/dot their caption/legend/header/footer chrome for
- * free while leaving their bespoke title bands untouched.
- */
-function annotationsOf(ast: unknown): DiagramAnnotations | undefined {
-  if (typeof ast !== 'object' || ast === null) return undefined;
-  if ('annotations' in ast) {
-    const value = (ast as { annotations?: DiagramAnnotations }).annotations;
-    if (value !== undefined) return value;
-  }
-  return undefined;
-}
 
 /**
  * T7 -- apply annotation chrome (decisions.md D1-D9) between `plugin.render`
@@ -56,15 +34,6 @@ function annotationsOf(ast: unknown): DiagramAnnotations | undefined {
  * left untouched: chrome has no sensible placement on a diagnostic box with no
  * diagram context.
  */
-/** The diagram's own `SpriteRegistry`, read off the AST exactly as
- *  `core/sprite-registry.ts#surfaceSpriteWarnings` reads it (`'sprites' in
- *  ast`) — every engine that parses `sprite` commands stores it there, and
- *  an engine that does not simply has none. */
-function spritesOf(ast: unknown): SpriteRegistry | undefined {
-  if (typeof ast !== 'object' || ast === null || !('sprites' in ast)) return undefined;
-  return (ast as { sprites?: SpriteRegistry }).sprites;
-}
-
 export function applyAnnotationChrome(
   fragment: AssembledSvg,
   ast: unknown,

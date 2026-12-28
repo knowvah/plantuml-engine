@@ -228,8 +228,15 @@ function hex(color: string, opacity?: string | null): string {
   return `${long}${alpha.toString(16).padStart(2, '0')}`.toLowerCase();
 }
 
+/** What states a stroke. `SvgGraphics` writes it in `style`; the page parts are written as text, with attributes. */
+const STROKE_ATTRIBUTES = ['stroke', 'stroke-width', 'stroke-dasharray'] as const;
+
 function styleOf(element: Element): Map<string, string> {
   const style = new Map<string, string>();
+  for (const name of STROKE_ATTRIBUTES) {
+    const value = element.getAttribute(name);
+    if (value !== null) style.set(name, value);
+  }
   for (const part of (element.getAttribute('style') ?? '').split(';')) {
     const colon = part.indexOf(':');
     if (colon > 0) style.set(part.slice(0, colon), part.slice(colon + 1));
@@ -405,7 +412,9 @@ function bodyOf(svg: string): Element {
  */
 function backgroundOf(body: Element): Element | undefined {
   const first = Array.from(body.childNodes).find((child) => child.nodeType === 1) as Element | undefined;
-  if (first?.tagName !== 'rect' || first.getAttribute('style') !== 'stroke:none;') return undefined;
+  // `stroke="none"` is how the shell writes it around page parts (`assemble-svg.ts#backcolorMarkup`).
+  const unstroked = first?.getAttribute('style') === 'stroke:none;' || first?.getAttribute('stroke') === 'none';
+  if (first?.tagName !== 'rect' || !unstroked) return undefined;
   const viewBox = (body.parentNode as unknown as Element).getAttribute('viewBox');
   const placed = ['x', 'y', 'width', 'height'].map((name) => first.getAttribute(name)).join(' ');
   return placed === viewBox ? first : undefined;

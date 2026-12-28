@@ -632,9 +632,26 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   line of an include or a procedure), `BlockUmlBuilderResult.unclosedPosition` (the `@start` with no `@end`),
   and `Target.line` in the include prefetch (`prefetchForRender`, whose failure is a value with the line of the
   source that leads to the missing file; `prepareIncludeStore` rejects with the same error as before).
-- **Not yet written** (open stories of #415): the page
-  parts around the body (#431), one graph per page and block (#432), `!pragma layout elk` (not decided), and
-  class and state diagrams (#428, #429).
+- **Page parts and notes** (#431; `src/core/xdot-export/xdot-page.ts`). Title, header, footer, caption, legend
+  and mainframe are steps of the graph's `_draw_`, in the order and at the places of the SVG's composition
+  (`UgDiagram.java:184-198`: `DiagramChromeFactory.create` around the block, then the exporter's margin and
+  `maybeDrawBorder`, `TextBlockExporter.java:282-288`). Our SVG composes them as text, so each composition step
+  now also carries a port-only `draw` with the same sizes and places (`AnnotationBlock.draw`,
+  `chrome.ts#chromeDrawing`, `BigFrameLayout.draw`, `skinparam-warnings.ts#warningBannerOver`); the SVG text is
+  built from the same values and its bytes are as before. An engine that leaves its page parts to the export
+  hands over the block they go around (`XdotPicture.block`). `scale` and `dpi` are not applied.
+  - The page parts are drawn through the diagram's `ColorMapper`, as upstream draws them
+    (`TextBlockExporter.java:176-178`), with styles that are not mapped beforehand
+    (`resolveAnnotationStyles(…, 'asStyled')`). Under `skinparam monochrome reverse` the xdot therefore has
+    the jar's colours where our SVG does not: a mainframe's fill (jar `#000`, our SVG `#FFF`) and a colour
+    stated inside a title (jar `#B3B3B3` for `<color:red>`, our SVG `#F00`).
+  - A handwritten diagram's page parts are straight in the xdot, as in our SVG. The jar draws them by hand
+    too (`TextBlockExporter.java:285-288`).
+  - A note is a node, and its connector an edge. A note with one link draws the connector as part of its own
+    outline (`EntityImageNote.java:237-265`) and the link draws nothing (`SvekEdge.java:884-885`); the edge
+    then has the solved path as its route and no drawing (`XdotLink.connector`).
+- **Not yet written** (open stories of #415): one graph per page and block (#432), `!pragma layout elk` (not
+  decided), and class and state diagrams (#428, #429).
 
 ## Preprocessor (TIM)
 

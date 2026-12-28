@@ -76,6 +76,8 @@ import { shiftedFold, shiftFragmentBody } from './coord-shift.js';
 import { addMainframe, nonNullDisplay, type ChromeTextContext, type FramedOriginal } from './chrome-mainframe.js';
 import { inkOfBody, type InkBox } from './body-ink.js';
 import { withDeferredFormat } from '../svg-format.js';
+import type { UGraphic } from '../klimt/UGraphic.js';
+import { UTranslate } from '../klimt/UTranslate.js';
 
 /** T2's `resolveAnnotationStyles` return shape, re-exported under the name
  *  T4's interface contract (`plans/g0b-annotations/batch-2/T4-chrome-core.md`)
@@ -89,7 +91,7 @@ export type AnnotationStyles = Record<AnnotationElement, AnnotationBoxStyle> & {
 
 /** What the chrome slots read besides the styles: the text context, and the
  *  fragment's `diagramType` the legend's style signature needs. */
-interface ChromeSlotContext extends ChromeTextContext {
+export interface ChromeSlotContext extends ChromeTextContext {
   readonly diagramType?: string | undefined;
 }
 
@@ -138,6 +140,33 @@ interface TextSlot {
  *
  * @see ~/git/plantuml/.../svek/DecorateEntityImage.java:103-167
  */
+/** A block and where `DecorateEntityImage#drawU` puts it (java:138-165). */
+interface Placed {
+  readonly block: Pick<AnnotationBlock, 'body' | 'draw'>;
+  readonly x: number;
+  readonly y: number;
+  /** The class of the group a text is written in; the image is in none. */
+  readonly className?: string;
+}
+
+/** A text slot at height `y`, aligned inside the whole (`getTextX`); nothing for a slot that is not there. */
+function placedText(text: TextSlot | null, dimTotal: Dim, y: number): Placed[] {
+  if (text === null) return [];
+  const { block, halign, className } = text;
+  return [{ block, x: getTextX(block, dimTotal, halign), y, className }];
+}
+
+/** The SVG of a placed block: its body moved to its place, a text inside the group of its class. */
+function placedBody({ block, x, y, className }: Placed): string {
+  const moved = shiftFragmentBody(block.body, x, y);
+  return className === undefined ? moved : group(moved, { class: className });
+}
+
+/** The drawn form of a composition: each block at its place, in the order the SVG writes them. */
+function drawPlaced(ug: UGraphic, placed: readonly Placed[]): void {
+  for (const { block, x, y } of placed) block.draw?.(ug.apply(new UTranslate(x, y)));
+}
+
 function decorateEntityImage(
   original: AnnotationBlock,
   text1: TextSlot | null,
@@ -152,16 +181,12 @@ function decorateEntityImage(
   const yText2 = yImage + original.height;
   const xImage = (dimTotal.width - original.width) / 2;
 
-  const parts: string[] = [];
-  if (text1 !== null) {
-    const xText1 = getTextX(dim1, dimTotal, text1.halign);
-    parts.push(group(shiftFragmentBody(text1.block.body, xText1, 0), { class: text1.className }));
-  }
-  parts.push(shiftFragmentBody(original.body, xImage, yImage));
-  if (text2 !== null) {
-    const xText2 = getTextX(dim2, dimTotal, text2.halign);
-    parts.push(group(shiftFragmentBody(text2.block.body, xText2, yText2), { class: text2.className }));
-  }
+  // The text above, the image, the text below: the order `drawU` draws them in (java:150-164).
+  const placed: Placed[] = [
+    ...placedText(text1, dimTotal, 0),
+    { block: original, x: xImage, y: yImage },
+    ...placedText(text2, dimTotal, yText2),
+  ];
 
   // cdd-T28: a chrome text block can now mint its own `<defs>` entries
   // (klimt lifts a `<back:color>` text-background `filter` out of the
@@ -173,10 +198,11 @@ function decorateEntityImage(
   // def twice.
   const extraDefs = mergeFragmentDefs([original, text1?.block ?? {}, text2?.block ?? {}]);
   const composed = {
-    body: parts.join(''),
+    body: placed.map(placedBody).join(''),
     width: dimTotal.width,
     height: dimTotal.height,
     ...shiftedFold(original, xImage, yImage),
+    draw: (ug: UGraphic) => drawPlaced(ug, placed),
   };
   return extraDefs === undefined ? composed : { ...composed, extraDefs };
 }
@@ -363,6 +389,60 @@ export function applyChrome(
   );
 }
 
+/**
+ * The steps of `DiagramChromeFactory.create` around a block (java:126-133): the mainframe, then the slots.
+ * Undefined when no step decorated it.
+ */
+function chromedBlock(
+  initial: FramedOriginal,
+  annotations: DiagramAnnotations,
+  styles: AnnotationStyles,
+  ctx: ChromeSlotContext,
+): AnnotationBlock | undefined {
+  const mainframeDecorated = !isDisplayPositionedNull(annotations.mainFrame);
+  const framed = mainframeDecorated ? addMainframe(initial, annotations.mainFrame, styles.mainframe, ctx) : initial;
+  const { block, decorated } = applyChromeSlots(framed, annotations, styles, ctx);
+  return decorated || mainframeDecorated ? block : undefined;
+}
+
+/** A block that is drawn and never written as SVG: what the xdot export (ADR-004) puts its page parts around. */
+export interface DrawnBlock {
+  readonly width: number;
+  readonly height: number;
+  /** Draws the block with its corner at the graphic's origin. */
+  readonly draw: (ug: UGraphic) => void;
+  /** The ink a mainframe is sized from, where the block's dimension is not it (`FramedOriginal.ink`). */
+  readonly ink?: InkBox;
+}
+
+/** A block with its page parts, and where they left the corner of the block they are around. */
+export interface ChromedDrawing extends DrawnBlock {
+  readonly originalX: number;
+  readonly originalY: number;
+}
+
+/**
+ * The page parts of {@link applyChrome} around a block that is drawn: the same steps, sizes and places, as
+ * drawing calls. Port-only, for the xdot export, which has the diagram as a drawing and no SVG of it.
+ */
+export function chromeDrawing(
+  original: DrawnBlock,
+  annotations: DiagramAnnotations,
+  styles: AnnotationStyles,
+  ctx: ChromeSlotContext,
+): ChromedDrawing {
+  // Every step moves the fold of its original with it (`shiftedFold`). The corner is tracked as that point.
+  const initial: FramedOriginal = { body: '', ...original, drawnMaxX: 0, drawnMaxY: 0 };
+  const block = chromedBlock(initial, annotations, styles, ctx) ?? initial;
+  return {
+    width: block.width,
+    height: block.height,
+    draw: (ug) => block.draw?.(ug),
+    originalX: block.drawnMaxX ?? 0,
+    originalY: block.drawnMaxY ?? 0,
+  };
+}
+
 function composeChrome(
   fragment: RenderFragment,
   annotations: DiagramAnnotations,
@@ -393,11 +473,8 @@ function composeChrome(
   // to pre-T34 behavior for a mainframe-free diagram (none — `isEmpty()`
   // already required at least one non-null annotation to reach this line).
   const ctx: ChromeSlotContext = { measurer, sprites, diagramType: fragment.diagramType };
-  const mainframeDecorated = !isDisplayPositionedNull(annotations.mainFrame);
-  const framed = mainframeDecorated ? addMainframe(initial, annotations.mainFrame, styles.mainframe, ctx) : initial;
-  const { block, decorated } = applyChromeSlots(framed, annotations, styles, ctx);
-
-  if (!decorated && !mainframeDecorated) return fragment;
+  const block = chromedBlock(initial, annotations, styles, ctx);
+  if (block === undefined) return fragment;
 
   // Spread `fragment` first so `background`/`extraDefs` are inherited
   // exactly as present-or-absent (exactOptionalPropertyTypes forbids

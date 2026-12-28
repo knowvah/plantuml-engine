@@ -4,6 +4,8 @@
  *
  * Upstream PlantUML has no such output.
  */
+import type { InkBox } from '../annotations/body-ink.js';
+import type { DocumentMargin } from '../document-margin.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import type { XdotGraphicOption } from '../klimt/drawing/xdot/u-graphic-xdot.js';
 import type { XdotAttributes } from './xdot-attributes.js';
@@ -30,12 +32,42 @@ export interface XdotElement {
   readonly children: readonly XdotElement[];
 }
 
+/**
+ * A link that its note draws. The outline of a note with one link reaches the other end
+ * (`EntityImageNote#drawOpale`, `EntityImageNote.java:237-265`), and the link has no line of its own
+ * (`SvekEdge#drawU` returns at once, `SvekEdge.java:884-885`). The edge is written from this (#431).
+ */
+export interface XdotConnector {
+  /** The uid of the element at each end. */
+  readonly tail: string;
+  readonly head: string;
+  /** The path the layout solved between them, as a curve of `3n + 1` points in the frame of the drawing. */
+  readonly points: readonly number[];
+}
+
 /** One link of the diagram. */
 export interface XdotLink {
   /** The `DATA_UID` of the group that the link is drawn in. */
   readonly uid: string;
   /** What a reader can ask of the link (`xdot-attributes.ts`). */
   readonly attributes: XdotAttributes;
+  /** Present for a link that is drawn as part of its note, and in no group of its own. */
+  readonly connector?: XdotConnector;
+}
+
+/**
+ * The diagram without the margin of its page: what the page parts go around (`RenderFragment.preChromeWidth`,
+ * `core/annotations/chrome-export.ts`).
+ */
+export interface XdotBlock {
+  readonly width: number;
+  readonly height: number;
+  /** The margin the picture drew the block inside: its corner is at `margin.left`, `margin.top`. */
+  readonly margin: DocumentMargin;
+  /** The type a legend's style is read for (`RenderFragment.diagramType`). */
+  readonly diagramType: string;
+  /** The ink a mainframe is sized from, where the block's dimension is not it (`RenderFragment.frameInk`). */
+  readonly ink?: InkBox;
 }
 
 /** A laid-out diagram, ready to be drawn into any backend. */
@@ -51,4 +83,10 @@ export interface XdotPicture {
   readonly elements: readonly XdotElement[];
   /** Every link, in the order of the source. One that is not drawn (a hidden one) may be among them. */
   readonly links: readonly XdotLink[];
+  /**
+   * Present when the page has parts that the engine leaves to its caller (`xdot-page.ts`): title, header,
+   * footer, caption, legend and mainframe, and the border of the page, which goes around them. `draw` then
+   * draws no border.
+   */
+  readonly block?: XdotBlock;
 }

@@ -65,6 +65,8 @@ export interface WrittenOp {
   readonly op: string;
   /** Empty for a step with points. */
   readonly numbers: readonly number[];
+  /** The coordinates of a step with points: x and y in turn, y up. */
+  readonly points?: readonly number[];
   readonly text?: string;
 }
 
@@ -104,8 +106,8 @@ export function writtenOps(drawing: string): WrittenOp[] {
   while (at < drawing.length) {
     const op = word();
     if (WITH_POINTS.has(op)) {
-      for (let n = Number(word()) * 2; n > 0; n--) word();
-      ops.push({ op, numbers: [] });
+      const points = Array.from({ length: Number(word()) * 2 }, () => Number(word()));
+      ops.push({ op, numbers: [], points });
       continue;
     }
     const count = NUMBERS_BEFORE[op];

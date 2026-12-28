@@ -46,7 +46,11 @@ function curveOf(line: readonly XdotStep[]): readonly number[] | undefined {
  */
 export function routeOf(line: readonly XdotStep[], tail: RouteEnd, head: RouteEnd): readonly number[] {
   const points = curveOf(line);
-  if (points === undefined) return [];
+  return points === undefined ? [] : fromTailToHead(points, tail, head);
+}
+
+/** A curve from the tail to the head: turned when its start is nearer the head and its end nearer the tail. */
+export function fromTailToHead(points: readonly number[], tail: RouteEnd, head: RouteEnd): readonly number[] {
   const [x0, y0, x1, y1] = [points[0]!, points[1]!, points.at(-2)!, points.at(-1)!];
   const asDrawn = squaredDistance(x0, y0, tail) + squaredDistance(x1, y1, head);
   const turned = squaredDistance(x0, y0, head) + squaredDistance(x1, y1, tail);
