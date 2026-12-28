@@ -194,7 +194,7 @@ export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: Extrac
   const { memberSpecs, pseudoSpecs } = pushLocalNodesInCreationOrder(
     acc,
     s.children,
-    (c: State) => resolveMember(c, acc, childCtx, undefined),
+    (c: State) => resolveMember(c, acc, childCtx),
     { id: s.id, transitions: s.transitions, anchors: ctx },
   );
   const noteSpecs = addScopeNotes(s.id, childCtx, acc);

@@ -19,7 +19,7 @@ import type { StateNoteStripes } from './state-note-stripes.js';
 import type { StateCreoleBlock } from './state-sizing-creole.js';
 import type { StatePseudoStyle } from './state-pseudo-style.js';
 import type { StateBoxStyle } from './state-box-style.js';
-import type { StateClusterStyle, StateFrameStyle } from './state-cluster-style.js';
+import type { StateClusterStyle } from './state-cluster-style.js';
 
 /** One measured text line (`state-sizing.ts#measureTextLines`/
  *  `measureBodyTextLines`) — `width` is the line's own measured advance
@@ -118,8 +118,6 @@ export interface StateNodeGeo {
   /** ssq T8 (#244): a composite's paints and zone fonts off its own merged styles (`state-cluster-style.ts`); absent
    *  for a leaf and a hand-built geometry. */
   clusterStyle?: StateClusterStyle;
-  /** ssq T8: a `frame X { }` group's paints (`state-cluster-style.ts#frameStyleOf`); absent for a hand-built geometry. */
-  frameStyle?: StateFrameStyle;
   /**
    * mission G4 S6, mechanism 13: for a CONCURRENT-region-owning composite
    * ONLY (`state X { region1 -- region2 -- ... }`) -- the SAME content as
@@ -244,33 +242,16 @@ export interface StateNodeGeo {
     readonly pp2: { readonly x: number; readonly y: number };
   };
   /**
-   * G5 C3, mechanism 16 shape half: present ONLY on a genuine
-   * `'cluster'`-classified composite this iteration's eligibility gate
-   * covered (single-line title, default font-size, no border-point
-   * children -- `state-composite-cluster.ts#resolveClusterComposite`'s own
-   * doc comment) -- the jar-verified header-to-divider height
-   * (`CLUSTER_HEADER_HEIGHT`, that same module). `renderer-composite-
-   * box.ts#renderComposite` dispatches to `renderClusterMeasured` (the
-   * REAL `ClusterDotString`/`ClusterHeader` shape -- filled top+bottom
-   * half-rounded body, ONE divider, no action zone) whenever this is set,
-   * instead of `renderCompositeMeasured` (the `InnerStateAutonom` shape,
-   * transparent body below the header) or the pre-mechanism-16 dashed-rect
-   * fallback. `undefined` for every other node kind, and for a 'cluster'
-   * composite this iteration's gate excluded (falls back to the
-   * pre-existing dashed-rect shape unchanged).
+   * Set on a composite its pass draws as a cluster (`state-composite-cluster.ts#resolveClusterComposite`): the name
+   * zone's height, `nameHeight` of `Cluster#drawUState` (`Cluster.java:522`). Core draws the cluster
+   * (`core/svek/cluster-draw-state.ts`, #302); this marks the node as one for the pass order and the ink extent
+   * (`renderer.ts#isSvekCluster`, `layout-ink-extent.ts`). `undefined` for every other node, an autonom composite
+   * included.
    */
   clusterHeaderHeight?: number;
-  /** stdd T1d: a `GroupType.PACKAGE` cluster; its title is `package { title { FontStyle bold } }`
-   *  (`ClusterHeader.java:161-162`, `plantuml.skin:72-76`). */
-  packageTitle?: true;
   /** stdd T6c: a group with a `USymbol` (`frame X {`, `State.container`) skips `drawUState` and draws
-   *  `ClusterDecoration` with `USymbols.FRAME` (`Cluster.java:353-374`) -- `renderer-frame-cluster.ts`. */
+   *  `ClusterDecoration` with `USymbols.FRAME` (`Cluster.java:375-398`), one rectangle for the ink extent. */
   usymbol?: 'frame';
-  /** G5 C3: title baseline vertical margin for the cluster shape above --
-   *  plain clusters: the title table's min Y relative
-   *  to the cluster top (`state-composite-geo.ts#clusterTitleBaselineMargin`,
-   *  `Cluster.java:274`/`:497`); border-point family: `Cluster.java:435`. Always set together with `clusterHeaderHeight`. */
-  clusterTitleBaselineMargin?: number;
   /**
    * mission skin-file-loading Batch 2 (D3's rendering half, STATE-scoped):
    * the shadow this node's own box draws WITH, off its own merged style
@@ -343,8 +324,8 @@ export interface StateSeparatorGeo {
 export interface StateGeometry {
   totalWidth: number;
   totalHeight: number;
-  /** stdd T6c: the layout's measurer, for the one shape the renderer draws through a `UGraphic` at render
-   *  time (`renderer-frame-cluster.ts`'s `ClusterDecoration`, whose title is a `TextBlock`). */
+  /** The layout's measurer, for what the renderer draws through a `UGraphic` at render time: each pass's clusters,
+   *  lines and notes (`state-svek-lines.ts`). */
   measurer?: StringMeasurer;
   /** stdd T4a -- `StateDiagramAST.scale`, for the fragment's `scaleSpec`. */
   scale?: ScaleSpec;

@@ -6,33 +6,27 @@
  *   `getStyleStateName(...).getFontConfiguration(colorSet)` with no `Colors` (`InnerStateAutonom.java:76,92-93`), the
  *   outline `getStyleState` (`:77,80-81,99-104`), the zone back colours the entity's BACK colour else the
  *   `name`/`description`/`body` zones (`:106-118`);
- * - `Cluster#drawUState` (a group a link crosses): the title is `ClusterHeader`'s `STATEDIAG_STATE_NAME` style with the
- *   entity's `Colors` (`ClusterHeader.java:135-146,174-185`), the corner radius and shadowing come from the group style
- *   `Cluster.getDefaultStyleDefinition('stateDiagram', ...)` = `STATEDIAG_STATE_GROUP` with the stereotype
- *   (`Cluster.java:288-298,387-393`, `:311-325`), the border, stroke and zone back colours as the autonom's
- *   (`Cluster.java:450-484`);
+ * - `Cluster#drawUState` (a group a link crosses) is drawn by core (`core/svek/cluster-draw-state.ts`, #302). What is
+ *   left of it here measures the title and description for the ink extent (`layout-ink-extent.ts`): the title is
+ *   `ClusterHeader`'s `STATEDIAG_STATE_NAME` style with the entity's `Colors` (`ClusterHeader.java:135-146,174-185`),
+ *   the shadow the group style's (`Cluster.java:288-298,387-393`). It goes when the pass's ink is core's walk (#303);
  * - the description of both is `Entity#getStateDescription` over `getStyleStateDescription`, with no `Colors`
  *   (`Entity.java:614-625`);
- * - a `frame X { }` group is drawn by `Cluster#drawU` through `ClusterDecoration` (`Cluster.java:353-376`) over the group
- *   style, and titled by `ClusterHeader` with `composite.title` plus the symbol's names.
+ * - a `frame X { }` group is drawn by core too (`ClusterDecoration`); only its shadow is read here ({@link frameShadowOf}).
  *
  * The entity's own `Colors` come first where upstream applies them, then the style's value.
  *
- * Not ported: `ClusterHeader`'s drawing (#302), `Cluster`/`InnerStateAutonom` themselves; the queries are core's
- * `EntityImageStateCommon` statics and `Cluster.getDefaultStyleDefinition`.
+ * Not ported: `InnerStateAutonom` as the autonom's image (#303); the queries are core's `EntityImageStateCommon`
+ * statics and `Cluster.getDefaultStyleDefinition`.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/InnerStateAutonom.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java
  */
 import { ColorType } from '../../core/abel/ColorType.js';
 import type { Entity } from '../../core/abel/Entity.js';
-import { bridgeFontConfiguration } from '../../core/klimt/font/FontConfigurationBridge.js';
-import { HColorSet } from '../../core/klimt/color/HColorSet.js';
-import { FontStyle, type FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import { isTransparentColor, noGradient, type Paint } from '../../core/paint.js';
+import { isTransparentColor, type Paint } from '../../core/paint.js';
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Style } from '../../core/style/Style.js';
 import { Cluster } from '../../core/svek/Cluster.js';
 import { getStyle as getClusterHeaderStyle } from '../../core/svek/ClusterHeader.js';
@@ -99,22 +93,6 @@ export interface StateClusterStyle {
   /** `getStyleState()`'s for an autonom (`InnerStateAutonom.java:92`), the group style's for a cluster (`Cluster.java:363`). */
   readonly shadowing?: number;
 }
-
-/** What a `frame X { }` draws with (`Cluster#drawU`, `ClusterDecoration#drawU`). */
-export interface StateFrameStyle {
-  readonly border: Paint;
-  readonly roundCorner: number;
-  /** `Cluster.getStrokeInternal`: the group's own stroke, else the style's (`Cluster.java:402-407`). */
-  readonly stroke: UStroke;
-  /** The frame's back colour: the entity's BACK colour, else the style's (`group { BackGroundColor transparent }`). */
-  readonly fill: Paint;
-  readonly title: FontConfiguration;
-  /** The group style's (`Cluster.java:363,403`), as `StateClusterStyle.shadowing`. */
-  readonly shadowing?: number;
-  readonly alignment: StateClusterAlignment;
-}
-
-const colorSet = (): HColorSet => HColorSet.instance();
 
 function alignmentOf(style: Style): StateClusterAlignment {
   return (style.getHorizontalAlignment()?.toLowerCase() ?? 'center') as StateClusterAlignment;
@@ -250,25 +228,9 @@ export function clusterTextLines(
   };
 }
 
-/**
- * A `frame X { }` group's paints (`Cluster.java:353-376`): the group style's border, round corner and stroke, the
- * entity's BACK colour else the style's, and `ClusterHeader`'s `composite.title` font over the entity's `Colors`.
- */
-export function frameStyleOf(state: State): StateFrameStyle | undefined {
-  const { entity } = state;
-  if (entity === undefined) return undefined;
-  const colors = entity.getColors();
-  const style = groupStyle(entity);
-  const title = titleStyle(entity);
-  return {
-    border: colorsOrStyle(style, 'LineColor', ColorType.LINE, colors),
-    roundCorner: roundCornerOf(style),
-    stroke: style.getStroke(colors),
-    ...shadowingOf(style),
-    fill: colorsOrStyle(style, 'BackGroundColor', ColorType.BACK, colors),
-    title: bridgeFontConfiguration(title.getFontConfiguration(colorSet(), colors)),
-    alignment: alignmentOf(title),
-  };
+/** A `frame X { }` group's shadow: its group style's, which `Cluster#drawU` hands the decoration (`Cluster.java:363`). */
+export function frameShadowOf(state: State): { shadowing?: number } | undefined {
+  return state.entity === undefined ? undefined : shadowingOf(groupStyle(state.entity));
 }
 
 /**
@@ -320,27 +282,3 @@ export function fallbackClusterStyle(node: StateNodeGeo, theme: Theme): StateClu
     separator: stateBucketPaint(theme, STATE_BUCKET, 'border') ?? theme.colors.border,
   };
 }
-
-/** What a hand-built geometry draws a frame with: the skin's group defaults (`plantuml.skin:102-103,277-288`). */
-export function fallbackFrameStyle(node: StateNodeGeo, theme: Theme): StateFrameStyle {
-  const own = node.stateColors?.lineStroke;
-  return {
-    border: node.stateColors?.lineColor ?? theme.colors.border,
-    roundCorner: SKIN_ROUND_CORNER,
-    stroke:
-      own === undefined
-        ? UStroke.withThickness(STATE_BORDER_STROKE_WIDTH)
-        : new UStroke(own.dash?.[0] ?? 0, own.dash?.[1] ?? 0, own.thickness),
-    fill: TRANSPARENT_BACK,
-    title: {
-      family: stateFontFamily(theme),
-      size: theme.fontSize,
-      color: node.stateColors?.textColor === undefined ? DEFAULT_TEXT : noGradient(node.stateColors.textColor),
-      styles: new Set([FontStyle.BOLD]),
-    },
-    alignment: 'center',
-  };
-}
-
-/** `group { BackGroundColor transparent }`: the frame's rectangle takes no fill (`fill="none"`). */
-const TRANSPARENT_BACK = 'transparent';

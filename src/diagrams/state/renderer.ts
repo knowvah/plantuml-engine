@@ -30,11 +30,10 @@ import type { StateRegionGeo, StateUrl } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
 import { fallbackClusterStyle } from './state-cluster-style.js';
-import type { StringMeasurer } from '../../core/measurer.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
 import { isExportScaled } from '../../core/scale-command.js';
-import { escapeComment, withDeferredFormat } from '../../core/svg-format.js';
+import { withDeferredFormat } from '../../core/svg-format.js';
 import { line, linkWrap } from '../../core/svg.js';
 import { diagramBorderOf } from '../../core/diagram-border.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
@@ -47,7 +46,7 @@ const DIAGRAM_TYPE_STATE = 'STATE';
 
 import { buildStateUidPlan } from './renderer-uid.js';
 import type { StateUidPlan } from './renderer-uid.js';
-import { wrapEntity, wrapCluster, wrapStartEntity, wrapEndEntity } from './renderer-group.js';
+import { wrapEntity, wrapStartEntity, wrapEndEntity } from './renderer-group.js';
 import {
   renderInitial,
   renderFinal,
@@ -67,7 +66,7 @@ import { noteStyleFactsOf } from '../../core/note-style-facts.js';
 import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
 import { IllegalStateException } from '../../core/real/AbstractReal.js';
 import { renderMap } from './renderer-map.js';
-import { drawClusterKermorNotes, drawFlatLines, type FlatSvekLines, type FragmentPaint } from './state-svek-lines.js';
+import { drawFlatLines, drawPassCluster, type FlatSvekLines, type FragmentPaint } from './state-svek-lines.js';
 
 // ---------------------------------------------------------------------------
 // Node shape renderers
@@ -92,9 +91,9 @@ function renderJson(node: StateNodeGeo, theme: Theme): string {
 
 /** One node's own shape markup — children NOT recursed (see {@link
  *  renderComposite}'s doc comment, renderer-composite-box.ts). */
-function renderShape(node: StateNodeGeo, theme: Theme, measurer?: StringMeasurer): string {
+function renderShape(node: StateNodeGeo, theme: Theme): string {
   if (node.children.length > 0) {
-    return renderComposite(node, theme, measurer);
+    return renderComposite(node, theme);
   }
   // G9/T7: a border point is a DIFFERENT image class upstream
   // (`EntityImageStateBorder`, chosen in `GeneralImageBuilder
@@ -273,13 +272,10 @@ function drawOrderOf(nodes: readonly StateNodeGeo[], lines: FlatSvekLines): Pass
   };
 }
 
-/** `Cluster#drawU`'s comment before the cluster group, unless the group's name starts with `##` (`Cluster.java:313-315`
- *  at the pin). */
-function clusterComment(fullName: string): string {
-  // Code review: escapeComment does not strip U+0000, so a NUL in a cluster name yields an ill-formed XML comment
-  // (jar-identical). Revisit if SVG output is ever consumed by a strict XML parser or a finalizer that strips illegal
-  // XML chars is added.
-  return fullName.startsWith('##') ? '' : '<!--cluster ' + escapeComment(fullName) + '-->';
+/** A group still a group and not packed: the clusters `SvekResult#drawU` draws (`SvekResult.java:71-73`). */
+function isDrawnCluster(cluster: ClusterLayout): boolean {
+  const group = cluster.getGroup();
+  return !group.isPacked() && group.isGroup();
 }
 
 /**
@@ -294,19 +290,15 @@ function renderSvekResult(nodes: readonly StateNodeGeo[], ctx: StateRenderCtx, s
     if (nodes.length > 0) throw new IllegalStateException('a state pass drawn without its core pass');
     return '';
   }
-  const { theme, uidPlan } = ctx;
   // Code review: renderState omits every line and kermor note when StateGeometry.measurer is undefined; layoutState
   // always sets it. Revisit if a caller other than layoutState builds a StateGeometry.
   const order = drawOrderOf(nodes, svekLines);
   // stdd T5a: a hidden node draws through `UHidden` (`SvekResult.java:85`): nothing, uid kept.
   const clusters = order.clusters
-    .filter(({ geo }) => geo.hidden !== true)
-    .map(
-      ({ geo: c, cluster }) =>
-        // `Cluster#drawU`: the kermor notes, the comment, then the group (`Cluster.java:300-315` at the pin).
-        (ctx.paint === undefined ? '' : drawClusterKermorNotes(svekLines, cluster, ctx.paint)) +
-        clusterComment(cluster.getGroup().getName()) +
-        wrapCluster(c.id, uidPlan.nodeUid.get(c.id) ?? '', renderShapeLinked(c, theme, ctx.activeUrl, ctx.paint)),
+    .filter(({ geo, cluster }) => geo.hidden !== true && isDrawnCluster(cluster))
+    // `Cluster#drawU`, by core: the kermor notes, the comment, then the group (`Cluster.java:312-351`).
+    .map(({ cluster }) =>
+      ctx.paint === undefined ? '' : drawPassCluster(svekLines, cluster, ctx.paint, ctx.activeUrl),
     )
     .join('');
   const nodeMarkup = order.nodes.map((n) => renderNodeWrapped(n, ctx)).join('');
@@ -331,7 +323,7 @@ function renderShapeLinked(
 ): string {
   const url = node.url ?? activeUrl;
   if (node.kind === 'map') return renderMap(node, url, paint);
-  return linked(renderShape(node, theme, paint?.measurer), url);
+  return linked(renderShape(node, theme), url);
 }
 
 /** `markup` under the open url, if there is one. */

@@ -178,7 +178,7 @@ class CorePassLines {
   constructor(
     private readonly measurer: StringMeasurer,
     private readonly edgeCtx: Parameters<typeof edgeInputsOf>[1],
-    private readonly pass: Pick<FlatSvekLines, 'names' | 'noteSkinParam'>,
+    private readonly pass: Pick<FlatSvekLines, 'names' | 'skinParam'>,
   ) {}
 
   /** `result`'s lines as they stand when called (`PassLinesOf`). */
@@ -350,7 +350,7 @@ function compositeReadOf(diagram: StateDiagram, ast: StateDiagramAST, measurer: 
   const lines = new CorePassLines(
     measurer,
     { diagramType: UpstreamDiagramType.STATE, skinParam, stringBounder: seams.stringBounder },
-    { names, noteSkinParam: skinParam },
+    { names, skinParam },
   );
   const regions = regionsOf(diagram, states, rootOwnerOf(ast));
   const read: CompositeRead = { names, states, regions, lines, stringBounder: seams.stringBounder, current: undefined };

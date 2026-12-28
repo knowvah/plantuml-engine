@@ -4,7 +4,7 @@
  * named by their own ids, and draws no lines (no `inputs`).
  */
 import type { Bibliotekon } from '../../src/core/svek/Bibliotekon.js';
-import type { LeafImageSkinParam } from '../../src/core/svek/image/AbstractEntityImage.js';
+import type { SvekSkinParam } from '../../src/core/svek/svek-skin-param.js';
 import type { StateGeometry, StateNodeGeo } from '../../src/diagrams/state/state-geo-types.js';
 import type { FlatSvekLines } from '../../src/diagrams/state/state-svek-lines.js';
 
@@ -18,7 +18,7 @@ function membersOf(nodes: readonly StateNodeGeo[]): StateNodeGeo[] {
 function stubPass(nodes: readonly StateNodeGeo[]): FlatSvekLines {
   const members = membersOf(nodes);
   const uidOf = (n: StateNodeGeo) => ({ getUid: () => n.id });
-  // The casts stay: `FlatSvekLines` takes the concrete `Bibliotekon` class and `LeafImageSkinParam`, and the stand-in
+  // The casts stay: `FlatSvekLines` takes the concrete `Bibliotekon` class and `SvekSkinParam`, and the stand-in
   // answers only what `drawOrderOf` reads; narrowing the consumers' types would change `src/`.
   const bibliotekon = {
     allCluster: () =>
@@ -32,7 +32,7 @@ function stubPass(nodes: readonly StateNodeGeo[]): FlatSvekLines {
   return {
     bibliotekon,
     names: new Map(members.map((n) => [n.id, n.id])),
-    noteSkinParam: {} as LeafImageSkinParam,
+    skinParam: {} as SvekSkinParam,
     inputs: new Map(),
     ink: undefined,
     dx: 0,

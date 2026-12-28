@@ -456,48 +456,23 @@ describe('renderState — composite state', () => {
     expect(result).not.toContain('class="cluster"');
   });
 
-  // G6 T3 / D3: `node.clusterHeaderHeight !== undefined` is the existing
-  // 'cluster'-classified-and-eligible gate `renderer-composite-box.ts
-  // #renderComposite` already dispatches its real jar-native shape on
-  // (G5 C3) -- the SAME gate now selects `class="cluster"` over
-  // `class="entity"` for the composite's own wrap, jar-verified
-  // `gojuja-90-pune699`'s `A`, `decede-10-buvu414`'s `E`.
-  describe('cluster-classified composite (node.clusterHeaderHeight set)', () => {
-    function makeCluster(): StateNodeGeo {
-      return makeNode({
-        id: 'E',
-        kind: 'normal',
-        display: 'E',
-        x: 0,
-        y: 0,
-        width: 200,
-        height: 150,
-        children: [
-          makeNode({ id: 'F', kind: 'normal', display: 'F', x: 10, y: 40, width: 50, height: 30 }),
-          makeNode({ id: '__init_E', kind: 'initial', display: '', x: 10, y: 10, width: 20, height: 20 }),
-        ],
-        headerLines: [{ text: 'E', width: 20 }],
-        clusterHeaderHeight: 9,
-      });
-    }
+  // #302: a composite a link crosses is a `Cluster` of its pass, drawn by core `Cluster#drawU` inside the
+  // `class="cluster"` group `SvekResult#drawAll` opens for it (`SvekResult.java:71-79`, `Cluster.java:327-329`).
+  // The pass draws every cluster before any node (`SvekResult.java:71-90`), so the members follow it as siblings.
+  describe('a composite its pass draws as a cluster', () => {
+    const SOURCE = '@startuml\nstate E {\n  state F\n  [*] --> F\n}\nG --> F\n@enduml';
+    const result = renderSync(SOURCE, { measurer: new DeterministicMeasurer() });
 
     it('wraps the composite\'s own shape in class="cluster", not "entity"', () => {
-      const geo = makeGeo({ states: [makeCluster()] });
-      const result = assembleSvg(renderState(geo, defaultTheme));
       expect(result).toContain('<g class="cluster" data-qualified-name="E" id="');
       expect(result).not.toContain('<g class="entity" data-qualified-name="E" ');
     });
 
-    it('renders cluster children as flat siblings (G5 C3), each keeping its own normal wrap class', () => {
-      const geo = makeGeo({ states: [makeCluster()] });
-      const result = assembleSvg(renderState(geo, defaultTheme));
-      // The cluster's own <g> must CLOSE before the sibling children open --
-      // proof they are not nested inside it (renderer.ts
-      // #renderClusterSiblingMarkup's own doc comment).
+    it("draws the cluster's members after it as siblings, each in its own group", () => {
       const clusterOpen = result.indexOf('<g class="cluster" data-qualified-name="E"');
       const clusterClose = result.indexOf('</g>', clusterOpen);
       const childFOpen = result.indexOf('<g class="entity" data-qualified-name="F"');
-      const childInitOpen = result.indexOf('<g class="start_entity" data-qualified-name="__init_E"');
+      const childInitOpen = result.indexOf('<g class="start_entity"');
       expect(clusterOpen).toBeGreaterThanOrEqual(0);
       expect(clusterClose).toBeGreaterThan(clusterOpen);
       expect(childFOpen).toBeGreaterThan(clusterClose);

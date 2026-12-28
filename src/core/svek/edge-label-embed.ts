@@ -60,7 +60,7 @@ export function splitEdgeLabelEmbeds(lines: readonly string[]): readonly EdgeLab
 }
 
 /** A renderer for when none is registered: its throw takes `EmbeddedDiagram`'s catch arm, 42x42 and logged
- *  (`EmbeddedDiagram.java:148-152`), as `state-composite-description-block.ts#nestedRenderer` does. */
+ *  (`EmbeddedDiagram.java:148-152`). */
 const UNREGISTERED_RENDERER: NestedDiagramRenderer = {
   render(): TextBlock {
     throw new Error('edge label: no nested-diagram renderer is registered');

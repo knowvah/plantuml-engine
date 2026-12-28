@@ -5,9 +5,9 @@
  * `getSNames()` is `package_` (`Cluster.java:451-457`).
  *
  * Port-only: `group.getColors().mute(skinParam)`'s muted builder is the diagram's; the group's own LINE and BACK colours
- * reach `Cluster#drawU` as overrides. `printGroup` prints `PACKAGE` and `STATE` groups; state draws its clusters itself
- * (ssd D3) and reads only `getMagneticBorder` here, which is `MagneticBorderNone` for a group with no `USymbol` that is
- * not a `PACKAGE` (`Cluster.java:889-892`).
+ * reach `Cluster#drawU` as overrides. `printGroup` prints `PACKAGE` and `STATE` groups; a state diagram's group with no
+ * `USymbol` draws through `drawUState` (`cluster-draw-state.ts`, #302), and its magnetic border is `MagneticBorderNone`
+ * as for any group with no `USymbol` that is not a `PACKAGE` (`Cluster.java:889-892`).
  *
  * Moved from `activity-legacy/renderer-cluster.ts` (sdc T8).
  *
@@ -18,12 +18,14 @@ import { ColorType } from '../abel/ColorType.js';
 import type { Entity } from '../abel/Entity.js';
 import { GroupType } from '../abel/GroupType.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
+import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 import { HorizontalAlignment, horizontalAlignmentFromString } from '../klimt/geom/HorizontalAlignment.js';
 import { UTranslate } from '../klimt/UTranslate.js';
 import type { Style } from '../style/Style.js';
-import { StyleQueries } from '../style/StyleQueries.js';
 import { Cluster, type ClusterGroupInfo, type ClusterStyleDefaults } from './Cluster.js';
+import { clusterStateInfoOf } from './cluster-draw-state.js';
+import { getStyle as getClusterHeaderStyle } from './ClusterHeader.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import { getStyleName } from './diagram-type-style-name.js';
 import { PackageStyle, type PackageStyleName } from './PackageStyle.js';
@@ -42,11 +44,15 @@ function paintOf(color: object | undefined): HColorOrPaint | null {
   return color === undefined ? null : asDrawable(color);
 }
 
-/** `Cluster#getStyle`. @see Cluster.java:441-448 */
+/** `Cluster#getStyle`. @see Cluster.java:387-392 */
 function clusterStyleOf(group: Entity, diagramType: DiagramType, skinParam: SvekSkinParam): Style {
-  const style = skinParam
-    .getCurrentStyleBuilder()
-    .getMergedStyle(StyleQueries.PACKAGE_GROUP.add(getStyleName(diagramType)).withStereotype(group.getStereotype()));
+  const style = Cluster.getStyle(
+    skinParam.getCurrentStyleBuilder(),
+    getStyleName(diagramType),
+    group.getUSymbol(),
+    group.getGroupType(),
+    group.getStereotype(),
+  );
   if (style === undefined) throw new NullPointerException('NullPointerException: no group style merged');
   return style;
 }
@@ -102,7 +108,7 @@ export function buildCluster(cluster: ClusterLayout, diagramType: DiagramType, s
     {
       title: header.title,
       stereo: header.stereo,
-      titleHorizontalAlignment: style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT,
+      titleHorizontalAlignment: titleAlignmentOf(group, diagramType, skinParam, style),
     },
     {
       position: new UTranslate(box.x, box.y),
@@ -111,8 +117,39 @@ export function buildCluster(cluster: ClusterLayout, diagramType: DiagramType, s
       ...swimlaneTitle(cluster, useSwimlanes(diagramType, skinParam)),
     },
     styleDefaultsOf(style, skinParam),
-    symbolOptionsOf(group, skinParam),
+    { ...symbolOptionsOf(group, skinParam), ...stateOptionsOf(cluster, diagramType, skinParam) },
   );
+}
+
+/**
+ * The title's alignment. A state group's is `clusterHeader.getTitleHorizontalAlignment()`, its title style's
+ * (`ClusterHeader.java:167-169`, read by `drawUState` at `Cluster.java:530`).
+ *
+ * Port-only: every other group keeps the group style's alignment, as before #302's state step; the title style's is
+ * upstream's for them too, and moves with their engines (#302, description and class steps).
+ */
+function titleAlignmentOf(
+  group: Entity,
+  diagramType: DiagramType,
+  skinParam: SvekSkinParam,
+  groupStyle: Style,
+): HorizontalAlignment {
+  const style = isStateFrame(group, diagramType)
+    ? getClusterHeaderStyle(getStyleName(diagramType), group, skinParam)
+    : groupStyle;
+  return style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT;
+}
+
+/** `isState && group.getUSymbol() == null`: the group `drawUState` draws. @see Cluster.java:373-376 */
+function isStateFrame(group: Entity, diagramType: DiagramType): boolean {
+  return diagramType === UpstreamDiagramType.STATE && group.getUSymbol() === undefined;
+}
+
+/** `drawUState`'s inputs for a state diagram's group with no symbol; nothing for any other group. */
+function stateOptionsOf(cluster: ClusterLayout, diagramType: DiagramType, skinParam: SvekSkinParam) {
+  const group = cluster.getGroup();
+  if (!isStateFrame(group, diagramType)) return {};
+  return { state: clusterStateInfoOf(group, cluster.getTitlePosition()?.y, skinParam) };
 }
 
 /** The group's symbol, package style and stereotype alignment, as `Cluster`'s constructor reads them. */

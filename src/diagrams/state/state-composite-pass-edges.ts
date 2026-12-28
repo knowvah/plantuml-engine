@@ -18,7 +18,6 @@
  * builds the pass's edges (#334).
  */
 
-import type { DotInputCluster } from '../../core/graph-layout.js';
 import type { DiagramCtx, PassAccumulator } from './state-composite-pass-types.js';
 import type { NoteSpec } from './state-note-layout.js';
 
@@ -43,22 +42,12 @@ export function resetClusterCounter(): void {
   clusterCounter = 0;
 }
 
-/** Push scope `scopeId`'s note DOT nodes into `acc` -- and, for a cluster's
- *  own scope, into `cluster.nodeIds` too (mirrors `addLocalPseudoNodes`'s
- *  pattern for the same reason: a note declared inside a non-autonom
- *  composite's scope is a member of that cluster's subgraph). Returns their
- *  specs for the caller's own GeoSpec list (dss T3f: a note is a leaf of its
- *  pass, `GroupMakerState.java:125-133`, drawn by `SvekResult.java:82-90`);
- *  empty for a scope with no notes. */
-export function addScopeNotes(
-  scopeId: string,
-  ctx: DiagramCtx,
-  acc: PassAccumulator,
-  cluster?: DotInputCluster,
-): readonly NoteSpec[] {
+/** Push scope `scopeId`'s note DOT nodes into `acc`. Returns their specs for the caller's own GeoSpec list (dss T3f: a
+ *  note is a leaf of its pass, `GroupMakerState.java:125-133`, drawn by `SvekResult.java:82-90`); empty for a scope
+ *  with no notes. */
+export function addScopeNotes(scopeId: string, ctx: DiagramCtx, acc: PassAccumulator): readonly NoteSpec[] {
   const parts = ctx.noteParts.get(scopeId);
   if (parts === undefined) return [];
   acc.nodes.push(...parts.nodes);
-  if (cluster !== undefined) for (const n of parts.nodes) cluster.nodeIds.push(n.id);
   return parts.specs;
 }

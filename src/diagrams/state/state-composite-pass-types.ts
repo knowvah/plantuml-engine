@@ -23,14 +23,14 @@ import type { AnchorPseudoStyles } from './state-pseudo-style.js';
 import type { PassLinesOf } from './state-svek-lines.js';
 import type { InkBox } from './layout-ink-transition.js';
 import type { StateColors } from './state-colors.js';
-import type { StateClusterStyle, StateFrameStyle } from './state-cluster-style.js';
+import type { StateClusterStyle } from './state-cluster-style.js';
 import type { JsonLeafLayout } from './state-json-layout.js';
 import type { StateCreoleBlock } from './state-sizing-creole.js';
 import type { StateUrl } from './state-geo-types.js';
 import type { LabelStyle } from './state-label-style.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { DotLayoutResult, DotInputNode, DotInputEdge, DotInputCluster } from '../../core/graph-layout.js';
+import type { DotLayoutResult, DotInputNode, DotInputEdge } from '../../core/graph-layout.js';
 import type { AutonomOffset } from './state-composite-sizing.js';
 import type { ClassifyResult } from './state-composite-classify.js';
 import type { ConcurrentRegionPassResult } from './state-composite-concurrent.js';
@@ -41,7 +41,6 @@ import type { Box } from './state-composite-frontier.js';
 export interface PassAccumulator {
   nodes: DotInputNode[];
   edges: DotInputEdge[];
-  clusters: DotInputCluster[];
   /** dss T3f: the note connectors attached to THIS pass
    *  (`state-note-layout.ts#sweepOrphanNoteEdges`); absent until one is. */
   noteLinks?: NoteEdgeCandidate[];
@@ -255,12 +254,10 @@ export type GeoSpec =
       creationIndex?: number;
       /** stdd T3a -- `Cluster.java:452-456,480-484` reads the group's `Colors`. */
       stateColors?: StateColors;
-      /** ssq T8 -- see `StateNodeGeo.clusterStyle` and `frameStyle`. */
+      /** ssq T8 -- see `StateNodeGeo.clusterStyle`. */
       clusterStyle?: StateClusterStyle;
-      frameStyle?: StateFrameStyle;
-      /** stdd T1d: a `GroupType.PACKAGE` group (`State.autoPhantom`), whose title
-       *  `ClusterHeader.java:161-162` styles `package { title }` -- bold. */
-      packageTitle?: true;
+      /** A `frame X { }` group's shadow, its group style's (`Cluster.java:363`); a frame has no `clusterStyle`. */
+      frameShadow?: { readonly shadowing?: number };
       /** stdd T6c -- see `StateNodeGeo.usymbol`: `frame X {` draws through `ClusterDecoration`. */
       usymbol?: 'frame';
       /** `Cluster#drawU` draws nothing for a hidden group (`Cluster.java:311-313`). See `StateNodeGeo.hidden`. */
@@ -291,19 +288,12 @@ export type GeoSpec =
       stereotype?: string;
       /** stdd T3c: `Cluster.java:489-490` `nameHeight` = the title block's height + `MARGIN`.
        *  `state-composite-geo.ts#materializeCluster` reads the pass's real `DotLayoutResult.clusters`
-       *  bbox and renders the jar-native cluster shape (`renderer-composite-box.ts
-       *  #renderClusterMeasured`) when this is set, instead of the `boundingBox(children)`
-       *  approximation + dashed-rect fallback. */
+       *  bbox when this is set, instead of the `boundingBox(children)` approximation. */
       clusterHeaderHeight?: number;
-      /** G5 C3: title baseline vertical margin for the border-point
-       *  family ONLY (`BORDER_POINT_TITLE_BASELINE_MARGIN`); plain clusters
-       *  read graphviz's title table instead (gtc T8). */
-      titleBaselineMargin?: number;
       /** G7 T14b (`plans/g6-cluster-geometry/batch-4/withlabel-derivation.md`
        *  §2c/§5, `Cluster#manageEntryExitPoint`): direct border-point
        *  (entry/exit-point) member ids -- `state-composite-cluster.ts
-       *  #resolveClusterComposite`'s own `borderPointMemberIds` local, the
-       *  SAME set `applyBorderPointRanks` partitions into `cluster.portRanks`.
+       *  #resolveClusterComposite`'s own `borderPointMemberIds` local.
        *  `state-composite-geo.ts#materializeCluster` uses this to split its
        *  own already-materialized `children` into `frontierCalculator`'s
        *  `insides` (every OTHER child -- normal members, nested clusters) and

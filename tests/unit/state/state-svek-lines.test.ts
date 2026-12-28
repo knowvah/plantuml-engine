@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { layoutState } from '../../../src/diagrams/state/layout.js';
 import {
-  drawClusterKermorNotes,
   drawFlatLines,
+  drawPassCluster,
   flatLinesInk,
   flatLinesOf,
   shiftFlatLines,
@@ -76,19 +76,42 @@ describe('state svek lines', () => {
     expect(linked).toContain(`href="${URL.url}"`);
   });
 
-  it('drawClusterKermorNotes draws nothing for a cluster without kermor notes', () => {
+  it('drawPassCluster draws the cluster through core: its comment, its group and the rounded container', () => {
     const lines = rootLines(COMPOSITE);
-    const clusters = lines.bibliotekon.allCluster();
-    expect(clusters.length).toBeGreaterThan(0);
-    for (const cluster of clusters) expect(drawClusterKermorNotes(lines, cluster, paint())).toBe('');
+    const [cluster] = lines.bibliotekon.allCluster();
+    const drawn = drawPassCluster(lines, cluster!, paint());
+    expect(drawn.startsWith('<!--cluster P--><g class="cluster" data-qualified-name="P" id="ent')).toBe(true);
+    expect(drawn).toContain(' rx="12.5" ry="12.5"/>');
+    expect(drawn).toMatch(/<text [^>]*>P<\/text><\/g>$/);
+    expect(drawn).not.toContain('<a ');
   });
 
-  it('drawClusterKermorNotes draws a kermor cluster note where the pass is drawn', () => {
+  it('drawPassCluster draws where the pass is drawn', () => {
+    const lines = rootLines(COMPOSITE);
+    const [cluster] = lines.bibliotekon.allCluster();
+    const xOf = (svg: string): number => Number(/<text[^>]* x="([\d.]+)"/.exec(svg)![1]);
+    const yOf = (svg: string): number => Number(/<text[^>]* y="([\d.]+)"/.exec(svg)![1]);
+    const drawn = drawPassCluster(lines, cluster!, paint());
+    const moved = drawPassCluster(shiftFlatLines(lines, DX, DY), cluster!, paint());
+    expect(xOf(moved) - xOf(drawn)).toBeCloseTo(DX, 6);
+    expect(yOf(moved) - yOf(drawn)).toBeCloseTo(DY, 6);
+  });
+
+  it('drawPassCluster wraps the cluster in the open link when one is given', () => {
+    const lines = rootLines(COMPOSITE);
+    const [cluster] = lines.bibliotekon.allCluster();
+    const linked = drawPassCluster(lines, cluster!, paint(), URL);
+    expect(linked).toContain(`href="${URL.url}"`);
+    expect(linked).toContain('<g class="cluster" data-qualified-name="P"');
+  });
+
+  it('drawPassCluster draws a kermor cluster note before the cluster, where the pass is drawn', () => {
     const lines = rootLines(KERMOR);
     const [cluster] = lines.bibliotekon.allCluster();
-    const drawn = drawClusterKermorNotes(lines, cluster!, paint());
-    const moved = drawClusterKermorNotes(shiftFlatLines(lines, DX, 0), cluster!, paint());
+    const drawn = drawPassCluster(lines, cluster!, paint());
+    const moved = drawPassCluster(shiftFlatLines(lines, DX, 0), cluster!, paint());
     expect(drawn).toContain('>above</text>');
+    expect(drawn.indexOf('>above</text>')).toBeLessThan(drawn.indexOf('<!--cluster P-->'));
     const xOf = (svg: string): number => Number(/<text[^>]* x="([\d.]+)"/.exec(svg)![1]);
     expect(xOf(moved) - xOf(drawn)).toBeCloseTo(DX, 6);
   });

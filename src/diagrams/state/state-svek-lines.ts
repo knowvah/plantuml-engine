@@ -25,7 +25,9 @@ import type { SvekEdgeLine } from '../../core/svek/svek-edge-line.js';
 import { drawEdges } from '../../core/svek/svek-result-edges.js';
 import { drawKermorNotes } from '../../core/svek/cluster-kermor-notes.js';
 import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
-import type { LeafImageSkinParam } from '../../core/svek/image/AbstractEntityImage.js';
+import type { SvekSkinParam } from '../../core/svek/svek-skin-param.js';
+import { buildCluster } from '../../core/svek/svek-result-cluster.js';
+import { DiagramType as UpstreamDiagramType } from '../../core/diagram-type-set.js';
 import { driverBounderFor, runInkWalkDrawn } from '../../core/klimt/drawing/ink-walk.js';
 import type { InkBox } from './layout-ink-transition.js';
 import { type DocumentShadow, onDocumentShadow } from './state-shadow.js';
@@ -42,8 +44,9 @@ export interface FlatSvekLines {
   /** Each entity uid of the diagram, by the state id the geometry keys it by, read before the driver mutes a group
    *  into a leaf (`state-svek-composite.ts#entityNamesOf`): the pass's nodes and clusters in state ids. */
   readonly names: ReadonlyMap<string, string>;
-  /** The diagram's skin param, which a kermor cluster note is built with (`cluster-kermor-notes.ts`). */
-  readonly noteSkinParam: LeafImageSkinParam;
+  /** The diagram's skin param, which a cluster and its kermor notes are built with (`svek-result-cluster.ts`,
+   *  `cluster-kermor-notes.ts`). */
+  readonly skinParam: SvekSkinParam;
   readonly inputs: ReadonlyMap<SvekEdgeLine, SvekEdgeInput>;
   /** The lines' `LimitFinder` ink in the svek frame, `undefined` when they draw nothing ({@link flatLinesOf}). */
   readonly ink: InkBox | undefined;
@@ -65,13 +68,13 @@ export function flatLinesOf(
   bibliotekon: Bibliotekon,
   inputs: ReadonlyMap<SvekEdgeLine, SvekEdgeInput>,
   measurer: StringMeasurer,
-  pass: Pick<FlatSvekLines, 'names' | 'noteSkinParam'>,
+  pass: Pick<FlatSvekLines, 'names' | 'skinParam'>,
   frameCorrection = 0,
 ): FlatSvekLines {
   const walked = runInkWalkDrawn(
     (ug) => {
       // `SvekResult#calculateDimension` walks `drawU`: each cluster's kermor notes, then the lines (`:70-100`).
-      for (const cluster of bibliotekon.allCluster()) drawKermorNotes(ug, cluster, pass.noteSkinParam);
+      for (const cluster of bibliotekon.allCluster()) drawKermorNotes(ug, cluster, pass.skinParam);
       drawEdges(ug, bibliotekon, inputs, frameCorrection, false);
     },
     driverBounderFor(measurer),
@@ -153,13 +156,26 @@ export function drawFlatLines(lines: FlatSvekLines, paint: FragmentPaint, active
   return passFragmentMarkup(drawable, paint);
 }
 
-/** `cluster`'s kermor notes where the pass is drawn, as `Cluster#drawU` draws them before its comment
- *  (`cluster-kermor-notes.ts`); empty without one. */
-export function drawClusterKermorNotes(lines: FlatSvekLines, cluster: ClusterLayout, paint: FragmentPaint): string {
-  if (cluster.getNoteTopPosition() === undefined && cluster.getNoteBottomPosition() === undefined) return '';
+/**
+ * One cluster of a pass where the pass is drawn, as `Cluster#drawU` draws it: its kermor notes, its comment, then its
+ * group with the frame and the header (`Cluster.java:312-351`), under the enclosing entity's open link. Core builds the
+ * cluster from the solved `ClusterLayout` (`svek-result-cluster.ts#buildCluster`), as `SvekResult#drawU` does.
+ */
+export function drawPassCluster(
+  lines: FlatSvekLines,
+  cluster: ClusterLayout,
+  paint: FragmentPaint,
+  activeUrl?: ActiveUrl,
+): string {
   const drawable = {
-    drawU: (ug: UGraphic): void =>
-      drawKermorNotes(ug.apply(new UTranslate(lines.dx, lines.dy)), cluster, lines.noteSkinParam),
+    drawU: (ug: UGraphic): void => {
+      const moved = ug.apply(new UTranslate(lines.dx, lines.dy));
+      drawKermorNotes(moved, cluster, lines.skinParam);
+      const withUrl = ug as UGraphicWithUrl<ActiveUrl>;
+      if (activeUrl !== undefined) withUrl.startUrl?.(activeUrl);
+      buildCluster(cluster, UpstreamDiagramType.STATE, lines.skinParam).drawU(moved);
+      if (activeUrl !== undefined) withUrl.closeUrl?.();
+    },
   };
   return passFragmentMarkup(drawable, paint);
 }

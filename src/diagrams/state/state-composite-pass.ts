@@ -91,7 +91,6 @@ export function newAccumulator(labelStyle?: LabelStyle, theme?: Theme): PassAccu
   return {
     nodes: [],
     edges: [],
-    clusters: [],
     clusterIds: new Map(),
     ...(labelStyle !== undefined ? { labelStyle } : {}),
     ...(theme !== undefined ? { theme } : {}),
@@ -180,17 +179,12 @@ function resolvesSouthCapInk(s: State, theme: Theme, style: StateClusterStyle | 
  *  sets it `false`, keeping the transparent-south path byte-identical. */
 function withSouthCapInk(spec: GeoSpec, s: State, theme: Theme): GeoSpec {
   if (spec.kind === 'state' || spec.kind === 'note') return spec;
-  if (spec.kind === 'cluster' && spec.frameStyle !== undefined) return spec;
+  if (spec.kind === 'cluster' && spec.frameShadow !== undefined) return spec;
   if (!resolvesSouthCapInk(s, theme, spec.clusterStyle)) return spec;
   return { ...spec, southCapInk: true };
 }
 
-export function resolveMember(
-  s: State,
-  acc: PassAccumulator,
-  ctx: DiagramCtx,
-  parentClusterId: string | undefined,
-): GeoSpec {
+export function resolveMember(s: State, acc: PassAccumulator, ctx: DiagramCtx): GeoSpec {
   // `hasLocalContent`, not bare children.length -- mission A4 Phase L
   // iter 5, its doc (state-composite-detect.ts) has the full mechanism
   // (GroupMakerState.getImage()'s countChildren()==0 leaf fallback).
@@ -228,7 +222,7 @@ export function resolveMember(
     // `ctx.theme` are in scope. See `StateNodeGeo.southCapInk`'s doc comment.
     return withSouthCapInk(spec, s, ctx.theme);
   }
-  return withSouthCapInk(resolveClusterComposite(s, acc, ctx, parentClusterId), s, ctx.theme);
+  return withSouthCapInk(resolveClusterComposite(s, acc, ctx), s, ctx.theme);
 }
 
 /** The pass's layout: the core pass that laid this graph out, in state ids (`DiagramCtx.layoutPass`, ssd T10). */
@@ -292,7 +286,7 @@ export function buildTopLevelPass(
   runInCreationOrder([
     ...ast.states.map((s) => ({
       ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
-      run: () => specById.set(s.id, resolveMember(s, acc, ctx, undefined)),
+      run: () => specById.set(s.id, resolveMember(s, acc, ctx)),
     })),
     ...regionLeafItems(rootOwnerOf(ast), acc, ctx, (spec) => regionSpecs.push(spec)),
     ...pseudoNodeItems('', rootPassTransitions(ast), acc, ctx, (spec) => pseudoSpecs.push(spec)),

@@ -335,7 +335,7 @@ function buildConcurrentBranchAcc(
   const { memberSpecs, pseudoSpecs } = pushLocalNodesInCreationOrder(
     acc,
     states,
-    (c: State) => resolveMember(c, acc, childCtx, undefined),
+    (c: State) => resolveMember(c, acc, childCtx),
     { id: scopeId, transitions, anchors: ctx },
   );
   const noteSpecs = addScopeNotes(noteScopeId, childCtx, acc);

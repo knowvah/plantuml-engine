@@ -1313,20 +1313,8 @@
       "upstream": "GroupMakerState"
     },
     {
-      "file": "src/diagrams/state/state-composite-description-block.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-description-block.ts",
-      "upstream": "Entity"
-    },
-    {
       "file": "src/diagrams/state/state-composite-detect.ts",
       "upstream": "GroupMakerState"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-header.ts",
-      "upstream": "ClusterHeader"
     },
     {
       "file": "src/diagrams/state/state-composite-pass.ts",

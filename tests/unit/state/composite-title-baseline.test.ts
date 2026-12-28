@@ -5,8 +5,7 @@
  * A plain composite takes it from graphviz's own cluster label, which
  * `DotStringFactory` hands to `Cluster#setTitlePosition` — jar-verified at
  * `y + 4 + textAscent` (`decede-10-buvu414`'s `E`, `bajelo-54-dixe684`'s
- * `Track_FSM.Run`, plus a 98-sample corpus probe, all recorded on
- * `CLUSTER_TITLE_BASELINE_MARGIN`).
+ * `Track_FSM.Run`, plus a 98-sample corpus probe).
  *
  * A composite whose title moved onto its `${id}ee` subgraph never gets one:
  * `Cluster#manageEntryExitPoint` computes it as `rectangleArea.getMinY() +
@@ -14,59 +13,34 @@
  * `drawUState` draws the title block's top there (`:496-498`). Hence 15.8889
  * against 14.8889 for the same font.
  *
- * G7 T14b measured that split and deliberately deferred it; this pins it.
- * `temuxi-28-cega322`'s four composite titles were the last shapes in that
- * fixture not matching jar, and neither the census nor the positional-error
- * metric can see them — a `childCount` recursion stop truncates first — so
- * this test is the gate.
+ * Both positions are core's since #302 (`ClusterLayout#setTitlePosition`, `#manageEntryExitPoint`, drawn by
+ * `cluster-draw-state.ts#drawUState`); the values below are the jar's for these two sources, rendered with
+ * `scripts/oracle-render.sh`.
  */
 import { describe, it, expect } from 'vitest';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
-import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
-import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { withStateModel } from '../../helpers/state-model.js';
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
-const measurer = new FormulaMeasurer();
+/** `state C { … }` with a link crossing its boundary, so `C` is a cluster of the root pass and not its own image. */
+const PLAIN = '@startuml\nstate C {\n  state m\n  state n\n  m --> n\n}\nX --> m\n@enduml';
+/** {@link PLAIN} with one member an entry point, which moves the title onto the `ee` subgraph. */
+const WITH_PIN = '@startuml\nstate C {\n  state pin <<entryPoint>>\n  state m\n  m --> pin\n}\nX --> m\n@enduml';
 
-function state(id: string, overrides: Partial<State> = {}): State {
-  return { id, display: id, kind: 'normal', children: [], concurrentRegions: [], transitions: [], ...overrides };
-}
-
-/** `state C { … }` with `withPin` deciding whether one child is a border
- *  point, which is the whole difference between the two upstream paths. The
- *  plain case needs an edge crossing C's boundary, or C resolves as its own
- *  layout pass and takes the autonom title rule instead of a cluster's. */
-function diagram(withPin: boolean): StateDiagramAST {
-  const inner = withPin ? [state('pin', { stereotype: 'entrypoint' }), state('m')] : [state('m'), state('n')];
-  // cms T9: with its core model (`Entity#getEntityPosition`, `#isAutarkic` read the entities).
-  return withStateModel({
-    states: [state('C', { children: inner }), state('X')],
-    transitions: [
-      { from: 'm', to: withPin ? 'pin' : 'n' },
-      { from: 'X', to: 'm' },
-    ],
-  });
-}
-
-function findComposite(nodes: readonly StateNodeGeo[]): StateNodeGeo | undefined {
-  for (const n of nodes) {
-    if (n.id === 'C') return n;
-    const hit = findComposite(n.children);
-    if (hit !== undefined) return hit;
-  }
-  return undefined;
+/** The title's baseline below the top of the cluster's outline. */
+function titleOffset(source: string): number {
+  const svg = renderSync(source, { measurer: new DeterministicMeasurer() });
+  const cluster = /<g class="cluster" data-qualified-name="C"[^>]*>(.*?)<\/g>/s.exec(svg)![1]!;
+  const boxY = Number(/<rect x="[\d.]+" y="([\d.]+)"[^>]* rx="12.5"/.exec(cluster)![1]);
+  const textY = Number(/<text x="[\d.]+" y="([\d.]+)"[^>]*>C<\/text>/.exec(cluster)![1]);
+  return textY - boxY;
 }
 
 describe('composite title baseline — the border-point family sits 1px lower', () => {
-  it('gives a border-point composite `IEntityImage.MARGIN`', () => {
-    const c = findComposite(layoutState(diagram(true), defaultTheme, measurer).states)!;
-    expect(c.clusterTitleBaselineMargin).toBe(5);
+  it('gives a border-point composite `IEntityImage.MARGIN` plus the ascent', () => {
+    expect(titleOffset(WITH_PIN)).toBeCloseTo(15.889, 3);
   });
 
-  it('leaves a plain composite on the ClusterHeader path`s own 4', () => {
-    const c = findComposite(layoutState(diagram(false), defaultTheme, measurer).states)!;
-    expect(c.clusterTitleBaselineMargin).toBe(4);
+  it('leaves a plain composite on the title table graphviz placed: 4 plus the ascent', () => {
+    expect(titleOffset(PLAIN)).toBeCloseTo(14.889, 3);
   });
 });

@@ -2,9 +2,8 @@
  * cms T10: the state engine stays on the core cuca model (#299, state step).
  *
  * - No `src/diagrams/state` file is an engine-local copy of `CucaDiagram`, `Entity`, `Link`, `Quark`, `HideOrShow`,
- *   `Plasma` or `EntityFactory` in the fork pin (`cuca-fork-pin.json`, the re-mirror fitness function). One entry is
- *   allowed, named with its owner: the composite description block's `Entity#getStateDescription`, which waits on
- *   `ClusterHeader` (#302, the cluster umbrella).
+ *   `Plasma` or `EntityFactory` in the fork pin (`cuca-fork-pin.json`, the re-mirror fitness function). The one entry
+ *   once allowed, the composite description block's `Entity#getStateDescription`, went with #302's state step.
  * - No state file declares its own scope stack, by-name index or hide fold again: it exports none of the retired
  *   helpers' names.
  */
@@ -25,17 +24,14 @@ const MODEL_CLASSES: ReadonlySet<string> = new Set([
   'Plasma',
   'EntityFactory',
 ]);
-/** The one state model copy left, and the umbrella that retires it (#302). */
-const ALLOWED = new Set(['src/diagrams/state/state-composite-description-block.ts Entity']);
 /** The retired helpers whose return would mean a second state model (cms README "Done when"). */
 const RETIRED_EXPORTS = ['makeScope', 'resolveOrCreateDottedPath', 'globalByName', 'markHidden'];
 
-/** The state forks of the model layer a pin lists, minus the allowed one. */
+/** The state forks of the model layer a pin lists. */
 export function stateModelForks(forks: readonly CucaFork[]): string[] {
   return forks
     .filter((f) => f.file.startsWith(STATE_DIR) && MODEL_CLASSES.has(f.upstream))
-    .map((f) => `${f.file} ${f.upstream}`)
-    .filter((key) => !ALLOWED.has(key));
+    .map((f) => `${f.file} ${f.upstream}`);
 }
 
 function pin(): CucaFork[] {
