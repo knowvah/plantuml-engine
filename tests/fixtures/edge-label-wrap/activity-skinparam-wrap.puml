@@ -1,0 +1,5 @@
+@startuml
+skinparam wrapWidth 60
+(*) --> "A"
+"A" --> [one two three four five six] "B"
+@enduml
