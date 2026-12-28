@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2862 modules · 9287 exported names.
+2866 modules · 9319 exported names.
 
 ## `src/`
 
@@ -1839,6 +1839,15 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `Warning.ts` | `Warning` | Warning — an immutable, possibly multi-line diagnostic message with value equality (two `Warning`s built from the same lines are equal), matching upstream's `equals`/`hashCode` override. |
 | `WarningHandler.ts` | `WarningHandler` |  |
+
+## `src/core/xdot/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `xdot-steps.ts` | `writeSteps` | Drawing steps as xdot text: the value of one `_draw_` attribute (ADR-004, #418). |
+| `xdot-text.ts` | `XdotValueError`, `finite`, `xdotNumber`, `xdotInches`, `utf8Length`, `xdotCounted`, `dotString`, `dotKey`, `flippedPoints`, `flippedY` | The lexical layer of the xdot writer (ADR-004, #418): numbers, counted strings and DOT strings. |
+| `xdot-types.ts` | `XDOT_FONT_FLAG`, `XdotGradientStop`, `XdotLinearGradient`, `XdotPaint`, `XdotLineStyle`, `XdotPen`, `XdotEllipseStep`, `XdotPolygonStep`, `XdotPolylineStep`, `XdotBezierStep`, `XdotFont`, `XdotTextAlign`, `XdotTextStep`, `XdotImageStep`, `XdotStep`, `XdotAttributes`, `XdotNode`, `XdotCluster`, `XdotEdge`, `XdotGraph` | The plain data the xdot writer turns into text (ADR-004, #418). |
+| `xdot-writer.ts` | `writeXdot` | The xdot writer: plain data in, xdot text out (ADR-004, #418). |
 
 ## `src/diagrams/activity/`
 
