@@ -71,7 +71,7 @@ export interface TextOptions {
  * sequence. Idempotent for already-CSS values (e.g. the default
  * `sans-serif` theme family falls through unchanged).
  */
-function getSvgFamily(fullDefinition: string): string {
+export function getSvgFamily(fullDefinition: string): string {
   switch (fullDefinition) {
     case 'Serif':
       return 'serif';
@@ -82,6 +82,23 @@ function getSvgFamily(fullDefinition: string): string {
     default:
       return fullDefinition.split('"').join("'");
   }
+}
+
+/**
+ * The family and the text that `SvgGraphics#text` writes for a run (`SvgGraphics.java:739-750`), without the
+ * writing: a pure function, so that the xdot backend names the same family and draws the same characters.
+ */
+export function svgTextFamily(fontFamily: string, text: string): { readonly family: string; readonly text: string } {
+  // Upstream: UFont.getFamily(SVG) runs getSvgFamily before SvgGraphics.text
+  // sees the family (logical Java name -> CSS generic). See getSvgFamily.
+  const svgFamily = getSvgFamily(fontFamily);
+  const family = svgFamily.toLowerCase() === 'monospaced' ? 'monospace' : svgFamily;
+  const lower = family.toLowerCase();
+  // Upstream: text.replace(' ', (char) 160) — regular spaces become
+  // U+00A0 (non-breaking space) for monospace/courier fonts.
+  // http://plantuml.sourceforge.net/qa/?qa=5432/svg-monospace-output-has-wrong-font-family
+  if (lower === 'monospace' || lower === 'courier') return { family, text: text.split(' ').join('\u00A0') };
+  return { family, text };
 }
 
 /** See the module doc comment above for the `svgRectangle` param collapse. */
@@ -253,24 +270,15 @@ export class SvgGraphicsElements extends SvgGraphicsShadow {
     }
   }
 
-  // http://plantuml.sourceforge.net/qa/?qa=5432/svg-monospace-output-has-wrong-font-family
   private applyTextFontFamily(elt: XmlNode, fontFamily: string | null, text: string): string {
     if (fontFamily === null) return text;
-    // Upstream: UFont.getFamily(SVG) runs getSvgFamily before SvgGraphics.text
-    // sees the family (logical Java name -> CSS generic). See getSvgFamily.
-    const svgFamily = getSvgFamily(fontFamily);
-    if (svgFamily.toLowerCase() === 'roboto') this.addRoboto();
-
-    const resolvedFamily = svgFamily.toLowerCase() === 'monospaced' ? 'monospace' : svgFamily;
-    const lower = resolvedFamily.toLowerCase();
+    const resolved = svgTextFamily(fontFamily, text);
+    const lower = resolved.family.toLowerCase();
+    if (lower === 'roboto') this.addRoboto();
     // font-family is inherited from the root <g> ("sans-serif"); only emit
     // it per-<text> when it differs (case-insensitive).
-    if (lower !== 'sans-serif') elt.setAttribute('font-family', resolvedFamily);
-
-    // Upstream: text.replace(' ', (char) 160) — regular spaces become
-    // U+00A0 (non-breaking space) for monospace/courier fonts.
-    if (lower === 'monospace' || lower === 'courier') return text.split(' ').join(' ');
-    return text;
+    if (lower !== 'sans-serif') elt.setAttribute('font-family', resolved.family);
+    return resolved.text;
   }
 
   svgPath(x: number, y: number, path: UPath, deltaShadow: number): void {

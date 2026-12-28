@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2866 modules · 9319 exported names.
+2881 modules · 9383 exported names.
 
 ## `src/`
 
@@ -805,29 +805,49 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `driver-centered-character-svg.ts` | `DriverCenteredCharacterSvg` | driver-centered-character-svg.ts — the `UCenteredCharacter` → SVG `<path>` driver: one glyph outline, filled with the current foreground colour. |
-| `driver-dot-path-svg.ts` | `DriverDotPathSvg` | driver-dot-path-svg.ts — the `DotPath` → SVG `<path>` driver (svek edge splines). |
-| `driver-ellipse-svg.ts` | `DriverEllipseSvg` | driver-ellipse-svg.ts — the `UEllipse` → SVG `<ellipse>` (full ellipse) or `<path>` (elliptical arc) driver. |
+| `driver-centered-character-svg.ts` | `outlineCommands`, `centeredCharacterOutline`, `DriverCenteredCharacterSvg` | driver-centered-character-svg.ts — the `UCenteredCharacter` → SVG `<path>` driver: one glyph outline, filled with the current foreground colour. |
+| `driver-dot-path-svg.ts` | `isTransparentPaint`, `DriverDotPathSvg` | driver-dot-path-svg.ts — the `DotPath` → SVG `<path>` driver (svek edge splines). |
+| `driver-ellipse-svg.ts` | `EllipseGeometry`, `DriverEllipseSvg`, `arcEndpoints` | driver-ellipse-svg.ts — the `UEllipse` → SVG `<ellipse>` (full ellipse) or `<path>` (elliptical arc) driver. |
 | `driver-image-svg-svg.ts` | `DriverImageSvgSvg` | driver-image-svg-svg.ts — `UImageSvg` → SVG `<image>` with an inlined, base64-encoded SVG document (`DriverImageSvgSvg`). |
 | `driver-image-svg.ts` | `DriverImageSvg` | driver-image-svg.ts — the `UImage` → SVG `<image>` driver (SI5b+E2r T7, D7). |
 | `driver-line-svg.ts` | `DriverLineSvg` | driver-line-svg.ts — the `ULine` → SVG `<line>` driver. |
-| `driver-path-svg.ts` | `DriverPathSvg` | driver-path-svg.ts — the `UPath` → SVG `<path>` driver. |
-| `driver-pixel-svg.ts` | `DriverPixelSvg` | driver-pixel-svg.ts — the `UPixel` → SVG `<rect>` driver. |
+| `driver-path-svg.ts` | `paintsEqual`, `DriverPathSvg` | driver-path-svg.ts — the `UPath` → SVG `<path>` driver. |
+| `driver-pixel-svg.ts` | `PIXEL_SIZE`, `DriverPixelSvg` | driver-pixel-svg.ts — the `UPixel` → SVG `<rect>` driver. |
 | `driver-polygon-svg.ts` | `DriverPolygonSvg` | driver-polygon-svg.ts — the `UPolygon` → SVG `<polygon>` driver. |
 | `driver-rectangle-svg.ts` | `DriverRectangleSvg` | driver-rectangle-svg.ts — the `URectangle` → SVG `<rect>` driver. |
 | `driver-svg-stubs.ts` | `DriverImagePng`, `DriverTextAsPathSvg` | driver-svg-stubs.ts — D3′ throwing stubs for the SVG driver family members this task defers. |
 | `driver-text-svg-decorations.ts` | `ExtraLine`, `TextRenderDecorations`, `fontWeightOf`, `fontStyleOf`, `extraLineStrokeWidth`, `drawsUnderline`, `textRenderDecorations` | driver-text-svg-decorations.ts — the pure, emitter-independent half of `DriverTextSvg#draw`: every decision that method makes about a text run's `font-weight`, `font-style`, `text-decoration`, extended-colour decoration LINES and BACKCOLOR |
-| `driver-text-svg.ts` | `StringBounder`, `DriverTextSvg` | driver-text-svg.ts — the `UText` → SVG `<text>` driver. |
+| `driver-text-svg.ts` | `StringBounder`, `PreparedText`, `prepareText`, `DriverTextSvg`, `backGradientPatch` | driver-text-svg.ts — the `UText` → SVG `<text>` driver. |
 | `svg-graphics-core.ts` | `LengthAdjust`, `TransparentFillBehavior`, `basicSvgOption`, `SvgOption`, `seedOf`, `SvgGraphicsCore` | svg-graphics-core.ts — SvgGraphics's document-lifecycle layer: the options shape, low-level number formatting, fill/stroke state, and gradient-def registration needed by the constructor itself. |
-| `svg-graphics-elements.ts` | `TextOptions`, `RectangleGeometry`, `SvgGraphicsElements` | svg-graphics-elements.ts — the shape-drawing methods: every `svg*`-prefixed element-creation call plus the legacy `newpath`/`moveto`/…/`fill` path-builder API. |
+| `svg-graphics-elements.ts` | `TextOptions`, `getSvgFamily`, `svgTextFamily`, `RectangleGeometry`, `SvgGraphicsElements` | svg-graphics-elements.ts — the shape-drawing methods: every `svg*`-prefixed element-creation call plus the legacy `newpath`/`moveto`/…/`fill` path-builder API. |
 | `svg-graphics-shadow.ts` | `SvgGraphicsShadow` | svg-graphics-shadow.ts — the `<filter>` def machinery for drop shadows and text-backcolor filters. |
 | `svg-graphics.ts` | `SvgOption`, `basicSvgOption`, `LengthAdjust`, `TransparentFillBehavior`, `TextOptions`, `RectangleGeometry`, `META_HEADER`, `getMetadataHex`, `SvgGraphics`, `UGroupType`, `XmlNode` | svg-graphics.ts — the single upstream-named `SvgGraphics` entry point. |
 | `svg-interactive-assets.ts` | `interactiveCss`, `interactiveJs` | The `/svg/*.min.css` and `/svg/*.min.js` resources `SvgGraphics#getData` reads for `!pragma svginteractive true` (`SvgGraphics.java:214-225,254-263,276-286`), byte for byte, which a browser-safe library cannot read off a classpath. |
-| `svg-linear-gradient.ts` | `NumberFormat`, `buildLinearGradientKey`, `createLinearGradientElement`, `appendLinearGradientStops` | svg-linear-gradient.ts -- the multi-stop half of `SvgGraphics#createSvgGradient`. |
+| `svg-linear-gradient.ts` | `NumberFormat`, `stopXColor`, `toHexRGB`, `buildLinearGradientKey`, `createLinearGradientElement`, `appendLinearGradientStops` | svg-linear-gradient.ts -- the multi-stop half of `SvgGraphics#createSvgGradient`. |
 | `svg-option.ts` | `LengthAdjust`, `lengthAdjustOverride`, `TransparentFillBehavior`, `SvgOption`, `basicSvgOption` | svg-option.ts -- the `SvgOption` shape and the two small enums it carries. |
 | `svg-seed.ts` | `getSeed`, `seedOf`, `gradientVector` | UmlSource seed hashing (seedOf/getSeed) + gradient-vector policy for the SVG emitter. |
-| `u-graphic-svg.ts` | `UGraphicSvg` | u-graphic-svg.ts — `UGraphicSvg`, the concrete SVG backend that wires every `Driver*Svg` from this task into `AbstractCommonUGraphic`'s driver registry and owns the shared `SvgGraphics` document. |
+| `u-graphic-svg.ts` | `UGraphicSvg`, `textDriverBounderOf`, `stringBounderOf` | u-graphic-svg.ts — `UGraphicSvg`, the concrete SVG backend that wires every `Driver*Svg` from this task into `AbstractCommonUGraphic`'s driver registry and owns the shared `SvgGraphics` document. |
 | `xml-writer.ts` | `XmlContent`, `XmlWriter`, `XmlLeaf`, `XmlNode`, `XmlDocument` | xml-writer.ts — the dependency-free XML/SVG node stack `SvgGraphics` builds its document out of: a streaming text writer (`XmlWriter`) plus a small eager DOM (`XmlDocument`/`XmlNode`/`XmlLeaf`/`XmlContent`). |
+
+## `src/core/klimt/drawing/xdot/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `display-list.ts` | `DisplayUrl`, `DisplayDraw`, `DisplayEntry`, `DisplayList`, `replay` | The display list (ADR-004 decision 6, #419): every call a drawing makes on its backend, in order, with the stroke, the colours and the position each shape was drawn with. |
+| `driver-centered-character-xdot.ts` | `glyphOutlines`, `DriverCenteredCharacterXdot` | xdot driver for `UCenteredCharacter` (ADR-004, #419): the letter in the circle of a class, drawn as its outline and filled. |
+| `driver-ellipse-xdot.ts` | `DriverEllipseXdot` | xdot driver for `UEllipse` (ADR-004, #419): a whole ellipse, or the arc that `start` and `extend` cut from it. |
+| `driver-line-xdot.ts` | `applyLineColor`, `DriverLineXdot` | xdot driver for `ULine` (ADR-004, #419). |
+| `driver-path-xdot.ts` | `outlinesOf`, `DriverPathXdot`, `DriverDotPathXdot` | xdot drivers for `UPath` and `DotPath` (ADR-004, #419). |
+| `driver-pixel-xdot.ts` | `DriverPixelXdot` | xdot driver for `UPixel` (ADR-004, #419): a square half a unit wide. |
+| `driver-polygon-xdot.ts` | `DriverPolygonXdot` | xdot driver for `UPolygon` (ADR-004, #419). |
+| `driver-rectangle-xdot.ts` | `DriverRectangleXdot` | xdot driver for `URectangle` (ADR-004, #419), and the fill and stroke rules every area driver shares. |
+| `driver-text-xdot.ts` | `fontFlags`, `DriverTextXdot` | xdot driver for `UText` (ADR-004, #419): one run of text on its baseline, with the width that was measured for it. |
+| `u-graphic-recorder.ts` | `UGraphicRecorder` | The recording backend (ADR-004 decision 6, #419): a `UGraphic` that draws nothing and keeps the calls made on it as a display list. |
+| `u-graphic-xdot.ts` | `XdotGraphicOption`, `UGraphicXdot` | The xdot backend (ADR-004, #419): a `UGraphic` that turns the shapes drawn into it into xdot drawing steps, one layer for each entity, cluster and link, and for the page. |
+| `xdot-geometry.ts` | `CubicChain`, `Box`, `EndpointArc`, `lineTo`, `quadTo`, `arcTo`, `roundedRectangle`, `chainBounds`, `closed`, `joinOutlines` | Geometry for the xdot backend (ADR-004, #419). |
+| `xdot-graphics.ts` | `XdotLayer`, `XdotLossKind`, `XdotLoss`, `XdotTextRun`, `XdotGraphics` | The xdot drawing device (ADR-004, #419): what `SvgGraphics` is to the SVG backend. |
+| `xdot-outline.ts` | `Outline`, `cornersOf`, `OutlineBuilder` | Outlines for the xdot backend (ADR-004, #419): the sub-paths of a `UPath` or of a glyph, each one a chain of cubic curves. |
+| `xdot-paint.ts` | `XDOT_TRANSPARENT`, `xdotColor`, `XdotGradientFill`, `twoColorGradient`, `linearGradient`, `placeGradient`, `slants` | Paint for the xdot backend (ADR-004, #419): colours as hex, and the two gradients of the SVG backend as the one linear gradient xdot has. |
 
 ## `src/core/klimt/font/`
 
@@ -2581,7 +2601,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `renderer-hidden-graphic.ts` | `UGraphicHidden` | cmde T9 (#272): what a hidden leaf writes. |
 | `renderer-note-opale.ts` | `NOTE_STROKE_WIDTH`, `NotePaints`, `drawNoteShape` | renderer-note-opale.ts — T1e (opale note port): draws a `symbol === 'note'` leaf's Opale fold-outline + corner triangle instead of a plain box, when `DescriptionNodeGeo.opale` resolved (core `opalesOf`, off the solved pass, as class's own n |
 | `renderer-note.ts` | `drawNote` | renderer-note.ts -- `EntityImageNote#drawU` for a description `note` leaf, split out of `renderer-entity.ts` (at the 500-line cap). |
-| `renderer.ts` | `degenerateBlockDims`, `renderDescription`, `unwrapKlimtSvg` | The klimt-backed renderer of the description (component, use case, deployment) engine (T17): a laid-out body drawn into a real `UGraphicSvg` document. |
+| `renderer.ts` | `degenerateBlockDims`, `DescriptionPicture`, `descriptionPicture`, `renderDescription`, `unwrapKlimtSvg` | The klimt-backed renderer of the description (component, use case, deployment) engine (T17): a laid-out body drawn into a real `UGraphicSvg` document. |
 
 ## `src/diagrams/donors/`
 

@@ -219,14 +219,7 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
   /** `DriverTextSvg.java:126-127` reads `dim.getHeight()` off the real bounder:
    *  the width stays the driver bounder's, the height is the measurer's. */
   private textDriverBounder(): DriverStringBounder {
-    const driverBounder = this.stringBounder;
-    const measurer = this.measurer;
-    return {
-      calculateDimension(font, text) {
-        const width = driverBounder.calculateDimension(font, text).width;
-        return measurer === undefined ? { width } : { width, height: measurer.measure(text, font).height };
-      },
-    };
+    return textDriverBounderOf(this.stringBounder, this.measurer);
   }
 
   private register(): void {
@@ -354,28 +347,7 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
    * preserving those tests' behavior byte-for-byte.
    */
   getStringBounder(): StringBounder {
-    const driverBounder = this.stringBounder;
-    const measurer = this.measurer;
-    return {
-      calculateDimension(font, text) {
-        // `font` is passed straight through to `measurer.measure` (not
-        // reconstructed as a stripped `{family,size}` literal): callers
-        // reaching this through `TextBlock#calculateDimension`
-        // (`EntityImageDescriptionSupport.ts#buildTextBlock`) pass the
-        // FULL `FontConfiguration` (weight/style included), and
-        // `jarMeasurer` genuinely needs `weight` to pick its bold advance
-        // table (D12/T4) — see `renderer.ts#driverBounderFor`'s identical
-        // fix and doc comment for the width side of this same concern.
-        const width = driverBounder.calculateDimension(font, text).width;
-        const height = measurer !== undefined ? measurer.measure(text, font).height : 0;
-        return new XDimension2D(width, height);
-      },
-      getDescent(font, text) {
-        return measurer !== undefined ? measurer.getDescent(font, text) : font.size / 4.5;
-      },
-      // `FileFormat.java:185-193`: the deterministic render's SVG bounder answers SVG_DETERMINISTIC (pbs T2c).
-      getFileFormat: () => svgFileFormatOf(measurer),
-    };
+    return stringBounderOf(this.stringBounder, this.measurer);
   }
 
   /** Upstream: `writeToStream(OutputStream, String metadata, int dpi)`,
@@ -391,4 +363,47 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
   getUsedShadowId(): string | undefined {
     return this.svg.getUsedShadowId();
   }
+}
+
+/**
+ * The bounder the text driver measures with: the driver seam's width, and the measurer's height when there
+ * is a measurer. A function, so that the xdot backend (`drawing/xdot/u-graphic-xdot.ts`) measures the same.
+ */
+export function textDriverBounderOf(
+  driverBounder: DriverStringBounder,
+  measurer: StringMeasurer | undefined,
+): DriverStringBounder {
+  return {
+    calculateDimension(font, text) {
+      const width = driverBounder.calculateDimension(font, text).width;
+      return measurer === undefined ? { width } : { width, height: measurer.measure(text, font).height };
+    },
+  };
+}
+
+/** What `UGraphicSvg#getStringBounder` answers. A function, so that the xdot backends answer the same. */
+export function stringBounderOf(
+  driverBounder: DriverStringBounder,
+  measurer: StringMeasurer | undefined,
+): StringBounder {
+  return {
+    calculateDimension(font, text) {
+      // `font` is passed straight through to `measurer.measure` (not
+      // reconstructed as a stripped `{family,size}` literal): callers
+      // reaching this through `TextBlock#calculateDimension`
+      // (`EntityImageDescriptionSupport.ts#buildTextBlock`) pass the
+      // FULL `FontConfiguration` (weight/style included), and
+      // `jarMeasurer` genuinely needs `weight` to pick its bold advance
+      // table (D12/T4) — see `renderer.ts#driverBounderFor`'s identical
+      // fix and doc comment for the width side of this same concern.
+      const width = driverBounder.calculateDimension(font, text).width;
+      const height = measurer !== undefined ? measurer.measure(text, font).height : 0;
+      return new XDimension2D(width, height);
+    },
+    getDescent(font, text) {
+      return measurer !== undefined ? measurer.getDescent(font, text) : font.size / 4.5;
+    },
+    // `FileFormat.java:185-193`: the deterministic render's SVG bounder answers SVG_DETERMINISTIC (pbs T2c).
+    getFileFormat: () => svgFileFormatOf(measurer),
+  };
 }

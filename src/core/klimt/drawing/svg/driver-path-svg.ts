@@ -47,7 +47,7 @@ function sameXColor(a: string, b: string): boolean {
   return left instanceof HColorSimple && right instanceof HColorSimple && left.equals(right);
 }
 
-function paintsEqual(a: HColorOrPaint, b: HColorOrPaint): boolean {
+export function paintsEqual(a: HColorOrPaint, b: HColorOrPaint): boolean {
   if (a instanceof HColorSimple && b instanceof HColorSimple) return a.equals(b);
   // The port seeds colour/back with the string 'none' (AbstractCommonUGraphic.ts)
   // where upstream seeds `HColors.none()` (AbstractCommonUGraphic.java:61-62),

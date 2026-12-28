@@ -22,7 +22,7 @@ import type { RenderFragment } from '../../core/dispatcher.js';
 import type { Theme } from '../../core/theme.js';
 import { DEGENERATED_DELTA } from '../../core/svek/EntityImageDegenerated.js';
 import type { DescriptionGeometry } from './layout.js';
-import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
+import { basicSvgOption, type SvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
 import { lengthAdjustOverride } from '../../core/klimt/drawing/svg/svg-option.js';
 import { UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -127,19 +127,23 @@ function elkBody(
 const INTERACTIVE_BASE_FILENAME = 'default';
 
 /**
- * Renders a geometry of {@link layoutDescription} into an SVG document. Every gradient and shadow id is seeded from
- * `geo.seed`.
+ * A description diagram ready to be drawn, before any backend exists: the options of its document, and the
+ * drawing itself. Port-only seam (upstream builds the backend and draws in one method,
+ * `TextBlockExporter#exportTo`), so that the SVG backend and the xdot backends (ADR-004) draw the same picture.
  */
-export function renderDescription(
-  geo: DescriptionGeometry,
-  theme: Theme,
-  measurer: StringMeasurer = jarMeasurer,
-): string {
+export interface DescriptionPicture {
+  /** The options `UGraphicSvg.build` takes; a backend for another format reads its colours from them. */
+  readonly option: SvgOption;
+  /** Draws the border and the body into `ug`, a backend at the origin of the page. */
+  draw(ug: UGraphic): void;
+}
+
+/** The picture of a geometry of {@link layoutDescription}. */
+export function descriptionPicture(geo: DescriptionGeometry, theme: Theme): DescriptionPicture {
   const margin = calculateMargin(theme, CUCA_DOCUMENT_MARGIN);
   const body = geo.elk === undefined ? svekBody(geo, theme, margin) : elkBody(geo.elk, geo, margin);
   const { dims } = body;
   const { width, height } = dims;
-  const driverBounder = driverBounderFor(measurer);
 
   // Mission G1 I-scale: `geo.scale` (the `scale ...` directive, if any) is
   // resolved against the UNSCALED document dims above -- mirrors
@@ -173,15 +177,37 @@ export function renderDescription(
     // unset keeps `basicSvgOption`'s SPACING default (D4).
     ...lengthAdjustOverride(theme.lengthAdjust),
   });
-  const ug = UGraphicSvg.build(geo.seed ?? 0n, option, VERSION_PLACEHOLDER, driverBounder, measurer);
+  return {
+    option,
+    draw(ug: UGraphic): void {
+      // A chromed document draws its border after the chrome (`assemble-svg.ts#finalizeDescriptionFragment`).
+      if (geo.chromed !== true) drawDiagramBorder(ug, theme, dims);
+      // `TextBlockExporter#exportTo`: `ug.apply(new UTranslate(margin.getLeft(), margin.getTop()))`.
+      const translated = ug.apply(new UTranslate(margin.left, margin.top));
+      // `if (isHandwritten) ug = new UGraphicHandwritten(ug)` (`TextBlockExporter.java:284-286`); the ink walk above is not.
+      body.draw(theme.handwritten === true ? new UGraphicHandwritten(translated) : translated);
+    },
+  };
+}
 
-  // A chromed document draws its border after the chrome (`assemble-svg.ts#finalizeDescriptionFragment`).
-  if (geo.chromed !== true) drawDiagramBorder(ug, theme, dims);
-  // `TextBlockExporter#exportTo`: `ug.apply(new UTranslate(margin.getLeft(), margin.getTop()))`.
-  const translated = ug.apply(new UTranslate(margin.left, margin.top));
-  // `if (isHandwritten) ug = new UGraphicHandwritten(ug)` (`TextBlockExporter.java:284-286`); the ink walk above is not.
-  body.draw(theme.handwritten === true ? new UGraphicHandwritten(translated) : translated);
-
+/**
+ * Renders a geometry of {@link layoutDescription} into an SVG document. Every gradient and shadow id is seeded from
+ * `geo.seed`.
+ */
+export function renderDescription(
+  geo: DescriptionGeometry,
+  theme: Theme,
+  measurer: StringMeasurer = jarMeasurer,
+): string {
+  const picture = descriptionPicture(geo, theme);
+  const ug = UGraphicSvg.build(
+    geo.seed ?? 0n,
+    picture.option,
+    VERSION_PLACEHOLDER,
+    driverBounderFor(measurer),
+    measurer,
+  );
+  picture.draw(ug);
   return ug.getSvgString();
 }
 

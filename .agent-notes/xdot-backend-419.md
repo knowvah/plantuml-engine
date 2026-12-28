@@ -1,0 +1,49 @@
+# xdot-backend-419: what the xdot backend found in the SVG backend
+
+Found while writing `src/core/klimt/drawing/xdot/` (#419, ADR-004). Each is a fact about existing code that the
+next xdot task (#420 export API, #423 packages, #425 images) depends on.
+
+## Observation: a `UPath` never holds a quadratic curve or a close from its own methods
+- **Context**: Writing the xdot path driver against `SvgGraphics#renderPathSegment`.
+- **Finding**: `UPath#quadTo` stores a cubic segment whose two control points are the quadratic control point
+  (`src/core/klimt/shape/UPath.ts`, as `UPath.java#quadTo`), and `UPath#closePath` is empty (`UPath.java#closePath`).
+  `SEG_QUADTO` and `SEG_CLOSE` reach a backend only through `UPath#add`. The SVG writes nothing for `SEG_CLOSE`, so a
+  path is closed only if its last line returns to its start.
+- **Impact**: A filled `UPath` is usually an open outline. SVG fills it as closed and strokes only what was drawn; the
+  xdot backend keeps that (`XdotGraphics#outline`), so do not "close" outlines when lowering.
+- **Confidence**: High
+
+## Observation: the `<g>` of a group does not carry every key of the group
+- **Context**: Naming an xdot layer and its SVG `<g>` alike in the comparison (`tests/helpers/xdot-marks.ts`).
+- **Finding**: `XmlDocument#applyGroupAttribute` (`src/core/klimt/drawing/svg/xml-writer.ts`) renames and drops keys:
+  an entity group `{CLASS, ID: entity_A, DATA_ENTITY: A, DATA_QUALIFIED_NAME, DATA_UID: ent0002}` is written as
+  `<g class="entity" data-qualified-name="Pk.A" id="ent0002">`. An `XdotLayer#group` holds the full `UGroup#asMap()`.
+- **Impact**: Join layers to entities, clusters and links on the map (`DATA_UID`, `DATA_ENTITY_1_UID`,
+  `DATA_ENTITY_2_UID`), not on what the SVG shows.
+- **Confidence**: High
+
+## Observation: clusters and the entities inside them are sibling groups
+- **Context**: Deciding that the outermost open group owns a shape.
+- **Finding**: In description diagrams a package's group holds only its frame and title; each entity inside it opens
+  its own group after the package's group is closed. Groups nest only inside one element (an entity's parts).
+- **Impact**: A layer never mixes two elements. Nesting of packages comes from the model, not from the drawing (#423).
+- **Confidence**: High (92 fixtures and 6 authored diagrams in `description-xdot.test.ts`)
+
+## Observation: five `description-packagestyle` fixtures report a failed decoration on the console
+- **Context**: Running fixtures through three backends in one test.
+- **Finding**: `agent`, `artifact`, `component1`, `component2` and `storage` in `tests/fixtures/description-packagestyle/`
+  make `Cluster#drawU` log `Cluster.drawU: decoration failed` (`src/core/svek/Cluster.ts:425`,
+  `ClusterDecoration.getTextBlock: no USymbol resolved`) twice per plain `renderSync`, and draw the package without it.
+  This is the existing SVG path, not the xdot backend.
+- **Impact**: A test that draws these fixtures sees `console.error`; `description-xdot.test.ts` expects exactly this
+  report and fails on any other.
+- **Confidence**: High
+
+## Observation: the SVG device keeps its paint between shapes
+- **Context**: `DriverPixelSvg` sets a stroke and no fill.
+- **Finding**: `SvgGraphics` starts with fill `black`, stroke `black`, width 1 and keeps each until a driver sets it
+  again, so a pixel is filled with what the shape before it was filled with. `styleMe` writes no `style` at all when
+  the width prints as `0`, which leaves the SVG default, no stroke.
+- **Impact**: A backend that must show what the SVG shows needs the same state; `XdotGraphics` has it. Drivers cannot
+  be reasoned about one shape at a time.
+- **Confidence**: High
