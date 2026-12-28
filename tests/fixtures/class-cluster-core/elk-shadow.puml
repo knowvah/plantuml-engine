@@ -1,0 +1,7 @@
+@startuml
+!pragma layout elk
+skinparam shadowing true
+package P {
+  class A
+}
+@enduml

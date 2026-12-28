@@ -24,6 +24,6 @@ describe('empty-package leaf BorderStyle dash', () => {
     const svg = renderSync(SOURCE, { measurer: new FormulaMeasurer() });
     const tags = svg.match(/<(path|line) [^>]*>/g) ?? [];
     expect(tags).toHaveLength(2);
-    for (const tag of tags) expect(tag).toContain('stroke-width="0.5" stroke-dasharray="7,7"');
+    for (const tag of tags) expect(tag).toContain('stroke-width:0.5;stroke-dasharray:7,7;');
   });
 });

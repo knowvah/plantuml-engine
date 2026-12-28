@@ -12,7 +12,6 @@ import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { Warning } from '../../core/warning/Warning.js';
 import type { ClassElkGeometry } from './class-geo-types.js';
 import type { ClassSvekPass } from './class-svek-lines.js';
-import type { NamespaceGeo } from './class-geo-namespace-types.js';
 import type { ClassLeafGeo } from './class-leaf-geo.js';
 import type { JsonBodyItem } from './class-geo-json-types.js';
 
@@ -45,7 +44,6 @@ export interface ClassGeometry {
    * core draws without a layout has none; an ELK diagram has no list at all.
    */
   passes?: readonly (ClassSvekPass | undefined)[];
-  namespaces: NamespaceGeo[];
   /** Single leaf collection, replacing `classifiers`/`notes` (T3) -- see `class-leaf-geo.ts`'s doc comment for jar mechanism + draw-order. */
   leaves: ClassLeafGeo[];
   /**

@@ -1,0 +1,11 @@
+@startuml
+sprite $s [4x4/16] {
+FFFF
+F00F
+F00F
+FFFF
+}
+class C
+package P <<$s>> {
+}
+@enduml

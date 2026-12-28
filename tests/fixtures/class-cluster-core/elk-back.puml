@@ -1,0 +1,7 @@
+@startuml
+!pragma layout elk
+skinparam packageBackgroundColor #ABCDEF
+package P {
+  class A
+}
+@enduml

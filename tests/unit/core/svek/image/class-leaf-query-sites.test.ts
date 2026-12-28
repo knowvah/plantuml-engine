@@ -11,7 +11,6 @@ import type { Style } from '../../../../../src/core/style/Style.js';
 import * as AssociationPointStyle from '../../../../../src/core/svek/image/EntityImageAssociationPointStyle.js';
 import * as AssociationStyle from '../../../../../src/core/svek/image/EntityImageAssociationStyle.js';
 import * as BranchStyle from '../../../../../src/core/svek/image/EntityImageBranchStyle.js';
-import { getEmptyPackageStyle } from '../../../../../src/core/svek/image/EntityImageEmptyPackage.js';
 import * as LollipopStyle from '../../../../../src/core/svek/image/EntityImageLollipopInterfaceStyle.js';
 import * as ObjectStyle from '../../../../../src/core/svek/image/EntityImageObjectStyle.js';
 import * as PortStyle from '../../../../../src/core/svek/image/EntityImagePortStyle.js';
@@ -49,7 +48,6 @@ describe('the other leaves (T5)', () => {
     'arrow { LineColor purple }',
     'port { LineColor orange }',
     'class { qualified { FontColor gold } }',
-    'package { title { RoundCorner 9 } }',
     '.t { LineThickness 3 }',
     '.foo { BackGroundColor pink }',
   );
@@ -62,11 +60,9 @@ describe('the other leaves (T5)', () => {
     expect(row(AssociationStyle.getStyle(builder, 'classDiagram'))).toEqual(['green', '0.5']);
   });
 
-  it('a qualifier reads class.qualified with the stereostyles, an empty package its title style', () => {
+  it('a qualifier reads class.qualified with the stereostyles', () => {
     const kal = KalStyle.getStyle(builder, T, FOO);
     expect([read(kal, 'FontColor'), read(kal, 'BackGroundColor')]).toEqual(['gold', 'pink']);
-    const empty = getEmptyPackageStyle(builder, 'classDiagram', T);
-    expect([read(empty, 'RoundCorner'), read(empty, 'LineThickness')]).toEqual(['9', '3']);
   });
 });
 

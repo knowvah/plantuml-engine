@@ -32,7 +32,7 @@ const SB = new MeasurerStringBounder(MEASURER);
 function leavesOf(lines: readonly string[], theme = defaultTheme) {
   const ast = collapseEmptyNamespacesFinal(parseClassLines(...lines));
   const measured = preMeasureClassifiers(ast, theme, MEASURER);
-  const leaves = new ClassLeafImages({ ast, theme, measurer: MEASURER, measured });
+  const leaves = new ClassLeafImages({ ast, theme, measurer: MEASURER, measured, portionShower: ast.diagram });
   return { ast, measured, leaves, diagram: ast.diagram };
 }
 

@@ -28,7 +28,7 @@ describe('empty package leaf back colour (EntityImageEmptyPackage.java:97-112)',
 
   it('rojoxi-79-vimu822: the empty-package icon and the cluster are both filled #DDD', () => {
     const svg = renderSync(`@startuml\n${ROJOXI}\n@enduml`, { measurer: new DeterministicMeasurer() });
-    const fills = [...svg.matchAll(/<path d="[^"]*" fill="([^"]*)"/g)].map((m) => m[1]);
+    const fills = [...svg.matchAll(/<path d="[^"]*"[^>]*? fill="([^"]*)"/g)].map((m) => m[1]);
     // Cluster outline, then the empty-package leaf (edges' own paths follow).
     expect(fills.slice(0, 2)).toEqual(['#DDD', '#DDD']);
   });

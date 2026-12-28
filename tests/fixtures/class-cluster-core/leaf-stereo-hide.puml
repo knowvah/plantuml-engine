@@ -1,0 +1,6 @@
+@startuml
+class C
+package P <<Foo>> {
+}
+hide stereotype
+@enduml

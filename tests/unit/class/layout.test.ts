@@ -4,6 +4,7 @@
  * layoutClass is synchronous — no async setup required.
  */
 
+import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves, noteLeaves, type ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import type { RelationshipType } from '../../../src/diagrams/class/ast.js';
@@ -75,7 +76,7 @@ describe('layoutClass — empty AST', () => {
 
   it('returns empty namespaces array', () => {
     const result = layoutClass(makeAST(), defaultTheme, measurer);
-    expect(result.namespaces).toEqual([]);
+    expect(classClusters(result)).toEqual([]);
   });
 
   // T3a (empty-diagram-simple-empty-body, diagnosis/S4-style.md): upstream
@@ -372,16 +373,14 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
   // above the classifier -- the namespace footprint must enclose it, not
   // just `ns.classifiers` (ledger.md N17/N18's 41px vs 33px pair).
   it("folds the anchor's own dot position into the namespace footprint (N18)", () => {
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const nsGeo = result.namespaces.find((n) => n.id === 'P');
-    const cGeo = classifierLeaves(result.leaves).find((c) => c.id === 'P.C');
-    expect(nsGeo).toBeDefined();
-    expect(cGeo).toBeDefined();
-    const topPad = nsGeo!.htitle + 13;
-    // Without the anchor folded in, the footprint top would be exactly
-    // `classifier.y - topPad` -- the anchor sitting above it must push the
-    // computed top strictly higher (smaller y) than that naive value.
-    expect(nsGeo!.y).toBeLessThan(cGeo!.y - topPad + 0.001);
+    /** How far the cluster's top is above its classifier. */
+    const headroom = (of: WrittenAST): number => {
+      const result = layoutClass(of, defaultTheme, measurer);
+      const cluster = classClusters(result).find((n) => n.id === 'P')!;
+      return classifierLeaves(result.leaves).find((c) => c.id === 'P.C')!.y - cluster.y;
+    };
+    // The anchor sits a rank above the classifier, so the cluster reaches higher than it does with no anchor.
+    expect(headroom(ast)).toBeGreaterThan(headroom({ ...ast, relationships: [] }));
   });
 });
 
@@ -547,26 +546,21 @@ describe('layoutClass — namespace containing 2 classes', () => {
     namespaces: [{ id: 'NS', display: 'MyNamespace', classifiers: ['Alpha', 'Beta'] }],
   });
 
-  it('returns 1 NamespaceGeo', () => {
+  it('returns 1 cluster', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.namespaces).toHaveLength(1);
+    expect(classClusters(result)).toHaveLength(1);
   });
 
-  it('NamespaceGeo has positive dimensions', () => {
+  it('the cluster has positive dimensions', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    const ns = result.namespaces[0]!;
+    const ns = classClusters(result)[0]!;
     expect(ns.width).toBeGreaterThan(0);
     expect(ns.height).toBeGreaterThan(0);
   });
 
-  it('NamespaceGeo label matches display name', () => {
+  it('both ClassifierGeo positions are inside the cluster bounds', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.namespaces[0]!.label).toBe('MyNamespace');
-  });
-
-  it('both ClassifierGeo positions are inside NamespaceGeo bounds', () => {
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const ns = result.namespaces[0]!;
+    const ns = classClusters(result)[0]!;
     expect(classifierLeaves(result.leaves)).toHaveLength(2);
 
     for (const cls of classifierLeaves(result.leaves)) {

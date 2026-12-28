@@ -3,6 +3,7 @@
  * (`net/atmp/CucaDiagram.java:240, 325-343`), and what never draws still ticks it: a `GMN` note name, an association
  * point, a lollipop name, an inverted or a removed link.
  */
+import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
@@ -15,7 +16,7 @@ import { solvedLinks } from '../../helpers/class-solved.js';
 function uidsOf(...lines: string[]): Record<string, string | undefined> {
   const geo = layoutClass(parseClassLines(...lines), defaultTheme, new DeterministicMeasurer());
   const uids: Record<string, string | undefined> = {};
-  for (const { id, uid } of [...geo.namespaces, ...geo.leaves]) uids[id] = uid;
+  for (const { id, uid } of [...classClusters(geo), ...geo.leaves]) uids[id] = uid;
   for (const { from, to, uid } of solvedLinks(geo)) uids[`${from}>${to}`] = uid;
   return uids;
 }

@@ -57,16 +57,6 @@ describe('package visibility modifier', () => {
     expect(foo?.titleTableHeight).toBe(ICON_H - 5);
   });
 
-  it('widens the folder tab and centres the title on the merged block', () => {
-    const plainGeo = layout(['package foo {', 'class alice', '}']).geo.namespaces[0]!;
-    const geo = layout(TOPAVE).geo.namespaces.find((n) => n.id === 'foo')!;
-    expect(geo.wtitle).toBeCloseTo(plainGeo.wtitle + ICON_W, 6);
-    expect(geo.htitle).toBe(ICON_H + 6);
-    const textH = plainGeo.htitle - 6;
-    expect(geo.baselineOffset).toBeCloseTo(plainGeo.baselineOffset + (ICON_H - textH) / 2, 6);
-    expect(geo.visibilityBlock).toEqual({ modifier: '-', width: ICON_W, height: ICON_H });
-  });
-
   it('draws the METHOD icon left of the title', () => {
     const svg = renderSync(['@startuml', ...TOPAVE, '@enduml'].join('\n'), { measurer });
     const fooCluster = /<g class="cluster" data-qualified-name="foo".*?<\/text><\/g>/s.exec(svg)?.[0] ?? '';

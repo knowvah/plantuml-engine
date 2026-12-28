@@ -1,11 +1,10 @@
 /**
- * The `<g class="entity">` and `<g class="cluster">` wrappers, with their comments, that class's string renderer puts
- * around the leaves and clusters it still draws itself (#302, #303). Core draws the lines with their own.
+ * The `<g class="entity">` wrapper, with its comment, that class's string renderer puts around the leaves it still
+ * draws itself (#303). Core draws the clusters and the lines with their own.
  *
  * `data-source-line` is not written: the SVG comparison strips every `data-*` attribute.
  */
-import { group, linkWrap } from '../../core/svg.js';
-import type { UrlInfo } from './class-url.js';
+import { group } from '../../core/svg.js';
 import { escapeComment } from '../../core/svg-format.js';
 import { isClassEntityPort } from './renderer-entity-port.js';
 import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
@@ -40,9 +39,9 @@ const DESCRIPTION_KINDS: ReadonlySet<ClassifierGeo['kind']> = new Set<Classifier
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:107-242
  */
 export function entityImageCommentKind(
-  classifier: Pick<ClassifierGeo, 'kind' | 'usymbol' | 'folderTab'>,
+  classifier: Pick<ClassifierGeo, 'kind' | 'usymbol' | 'coreLeaf'>,
 ): 'class' | 'entity' | undefined {
-  if (classifier.folderTab !== undefined) return undefined;
+  if (classifier.coreLeaf !== undefined) return undefined;
   if (LIKE_CLASS_KINDS.has(classifier.kind)) return 'class';
   if (!DESCRIPTION_KINDS.has(classifier.kind) || isClassEntityPort(classifier)) return undefined;
   return 'entity';
@@ -70,7 +69,7 @@ export function entityCommentName(
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractUGraphic.java:199-217
  */
 export function hiddenEntityMarkup(
-  classifier: Pick<ClassifierGeo, 'id' | 'kind' | 'usymbol' | 'folderTab' | 'quarkName'>,
+  classifier: Pick<ClassifierGeo, 'id' | 'kind' | 'usymbol' | 'coreLeaf' | 'quarkName'>,
 ): string {
   const kind = entityImageCommentKind(classifier);
   if (kind === undefined) return '';
@@ -96,28 +95,4 @@ export function wrapEntity(
   const comment = withComment ? '<!--class ' + escapeComment(name) + '-->' : '';
   // SI-saea T3a/D2: raw -- `group()`'s `attrsFromRecord` now escapes.
   return comment + group(inner, { class: 'entity', 'data-qualified-name': qualifiedName, id: uid });
-}
-
-/** Wraps a namespace's rendered body in the jar's `<g class="cluster"
- *  data-qualified-name="..." id="...">` group, preceded by `<!--cluster
- *  NAME-->` (upstream `Cluster#drawU`, `svek/Cluster.java` — same
- *  synthetic-`##`-name comment skip `core/svek/Cluster.ts#drawU` already
- *  ports, reproduced here for the class-local plain-string path).
- *
- *  cdd-T12 (diagnosis A2b E4): a `package X [[url]] {` header's own url is
- *  opened INSIDE the cluster group and BEFORE the decoration --
- *  `svek/Cluster.java:337-341` (`ug.startGroup(uGroup); final Url url =
- *  group.getUrl99(); if (url != null) ug.startUrl(url);`), closed in the
- *  `finally` at `:379-382` (`if (url != null) ug.closeUrl();
- *  ug.closeGroup();`). So the jar's cluster has exactly ONE child, an
- *  `<a>`, holding the outline/line/title — not the three bare children this
- *  port emitted. Reuses `core/svg.ts#linkWrap`, the same `<a>`-emitter the
- *  classifier path already goes through (`renderer-url.ts
- *  #wrapClassifierBody`). */
-export function wrapCluster(name: string, uid: string, qualifiedName: string, inner: string, url?: UrlInfo): string {
-  // SI-saea T3c/D8: `escapeComment` defangs `--`, see {@link wrapEntity}.
-  const comment = name.startsWith('##') ? '' : '<!--cluster ' + escapeComment(name) + '-->';
-  const body = url !== undefined ? linkWrap(inner, url) : inner;
-  // SI-saea T3a/D2: raw -- `group()`'s `attrsFromRecord` now escapes.
-  return comment + group(body, { class: 'cluster', 'data-qualified-name': qualifiedName, id: uid });
 }

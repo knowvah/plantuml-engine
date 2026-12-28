@@ -1,0 +1,9 @@
+@startuml
+skinparam packageBorderThickness<<Thin>> 0.5
+package P <<Thin>> {
+  class A
+}
+package Q {
+  class B
+}
+@enduml

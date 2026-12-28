@@ -35,9 +35,8 @@ import { legacyTagEntry } from './class-tag-legacy.js';
 import { measureJsonClassifier } from './class-json-sizing.js';
 import { measureStateLeaf } from './class-state-leaf.js';
 import type { StateGeoTextFields } from '../state/state-sizing.js';
-import { measureEmptyPackageLeafDim, type EmptyPackageLeafDim } from './class-namespace-shape.js';
 import { resolveBadgeRadius } from './class-badge.js';
-import { resolveStyleStereotypeTags, resolveVisibleStereotypeLabels, type GenericTagGeo } from './class-stereotype.js';
+import { resolveStyleStereotypeTags, type GenericTagGeo } from './class-stereotype.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
 import { ROW_TEXT_LEFT_MARGIN, isMethodMember, type FlatMemberRows } from './class-member-rows.js';
@@ -183,12 +182,9 @@ export interface MeasuredClassifier {
    *  `class-stereotype.ts#buildGenericTagGeo`'s doc comment. Omitted for
    *  every classifier with no `typeParams` (zero behavior change). */
   genericTag?: GenericTagGeo;
-  /** G2 N33: present only for a collapsed-empty `package`/`namespace` leaf
-   *  (`Classifier.collapsedGroup`) -- see
-   *  `class-namespace-shape.ts#measureEmptyPackageLeafDim`'s doc comment.
-   *  `renderer.ts` reads this to draw the folder-tab icon UNWRAPPED instead
-   *  of the generic classifier box. */
-  folderTab?: EmptyPackageLeafDim;
+  /** A collapsed-empty `package`/`namespace` leaf (`Classifier.collapsedGroup`): core's `EntityImageEmptyPackage`
+   *  sizes and draws it (`class-leaf-image.ts`), so the box here is empty. */
+  emptyPackage?: true;
   /** G2 N42: present only for a classifier whose body triggers upstream's
    *  "enhanced body" render strategy (`class-body-enhanced.ts
    *  #isEnhancedBody`) -- a `--`/`==`/`..`/`__` block separator or a `|_`
@@ -302,36 +298,10 @@ function tryMeasureNonGenericClassifier(
   suppress: MemberSuppression,
   sprites: SpriteRegistry | undefined,
 ): MeasuredClassifier | undefined {
-  // G2 N33: a collapsed-empty `package`/`namespace` draws its OWN small
-  // folder-tab icon (`EntityImageEmptyPackage`), never the generic
-  // name+members box -- must be checked before every other branch below
-  // since `isCollapsedGroup` classifiers carry `kind: 'descriptive'` with
-  // no `usymbol` (would otherwise fall through to the generic box).
-  // A2s F-D mechanism A8: the leaf's `<<stereotype>>` block merges into the
-  // dim (EntityImageEmptyPackage.java:126-145) -- labels currently reach
-  // this classifier only for hand-built ASTs; the parser drops a package's
-  // stereotype before collapse (plumbing gap, see the F-D report).
-  if (isCollapsedGroup(classifier)) {
-    const dim = measureEmptyPackageLeafDim(
-      measurer,
-      theme,
-      classifier.display,
-      resolveVisibleStereotypeLabels(classifier),
-      // cdd6-T3d (bijufi): the group legend is the stereo block (java:121-124).
-      { legend: classifier.legend, leaf: classifier, tags: resolveStyleStereotypeTags(classifier) },
-    );
-    // `rows[0].text` carries the label for `renderer.ts#renderEmptyPackageLeaf`
-    // (mirrors `tryRenderUSymbol`'s identical `rows[0]?.text ?? id` convention)
-    // -- no `y`/`indent` meaning here since this leaf never draws through the
-    // generic `renderRow` path.
-    return {
-      width: dim.width,
-      height: dim.height,
-      dividerYs: [],
-      rows: [{ text: classifier.display, y: 0, indent: 0 }],
-      folderTab: dim,
-    };
-  }
+  // G2 N33: a collapsed-empty `package`/`namespace` is core's `EntityImageEmptyPackage`, never the generic
+  // name+members box -- checked before every other branch below, since an `isCollapsedGroup` classifier carries
+  // `kind: 'descriptive'` with no `usymbol` and would fall through to the generic box. Core's image sizes it.
+  if (isCollapsedGroup(classifier)) return { width: 0, height: 0, dividerYs: [], rows: [], emptyPackage: true };
   // object/map/json leaves are NOT the generic name+members box — each has
   // its own upstream-faithful formula (EntityImageObject / EntityImageMap /
   // EntityImageJson + TextBlockMap / TextBlockCucaJSon). Objects have no

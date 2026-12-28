@@ -36,7 +36,7 @@ function inkLeafDrawer(theme: Theme): ClassElkLeafDrawer {
   const inkOptions = { iconSize: iconSizeOf(theme) };
   return (leaf, ug, corner) => {
     if (!(ug instanceof LimitFinder)) throw new Error('class ELK: the layout adapter draws into a LimitFinder only');
-    const box = buildInkBox([shiftClassifierGeo(leaf, corner.x, corner.y)], [], [], inkOptions);
+    const box = buildInkBox([shiftClassifierGeo(leaf, corner.x, corner.y)], [], inkOptions);
     ug.apply(new UTranslate(box.minX, box.minY)).draw(new UEmpty(box.maxX - box.minX, box.maxY - box.minY));
   };
 }
@@ -58,6 +58,7 @@ export function layoutClassElk(
     theme,
     measurer,
     measured: preMeasureClassifiers(page, theme, measurer),
+    portionShower: diagram,
   });
   const stringBounder = new MeasurerStringBounder(measurer);
   const adapter = new ClassElkAdapter({ ast: page, diagram, images, theme, stringBounder }, inkLeafDrawer(theme));
@@ -71,7 +72,6 @@ export function layoutClassElk(
     ...documentMarginField(margin),
     ...scaleField(ast),
     leaves: [],
-    namespaces: [],
     elk: { adapter, result, leafGeos: adapter.leafGeos() },
   };
 }

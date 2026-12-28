@@ -57,7 +57,7 @@ describe('entityImageCommentKind (D1, GeneralImageBuilder.java:107-242)', () => 
 
   it('a collapsed empty package is EntityImageEmptyPackage: no comment', () => {
     expect(
-      entityImageCommentKind(leaf('class', { folderTab: {} as NonNullable<ClassifierGeo['folderTab']> })),
+      entityImageCommentKind(leaf('class', { coreLeaf: {} as NonNullable<ClassifierGeo['coreLeaf']> })),
     ).toBeUndefined();
   });
 });

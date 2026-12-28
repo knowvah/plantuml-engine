@@ -254,14 +254,6 @@
     },
     {
       "file": "src/diagrams/class/ast.ts",
-      "upstream": "Cluster"
-    },
-    {
-      "file": "src/diagrams/class/ast.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/ast.ts",
       "upstream": "CommandPragma"
     },
     {
@@ -357,14 +349,6 @@
       "upstream": "LeafType"
     },
     {
-      "file": "src/diagrams/class/class-cluster-header.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-cluster-header.ts",
-      "upstream": "DecorateEntityImage"
-    },
-    {
       "file": "src/diagrams/class/class-command-directives.ts",
       "upstream": "CommandMinwidth"
     },
@@ -417,24 +401,8 @@
       "upstream": "CommandCreateElementFull"
     },
     {
-      "file": "src/diagrams/class/class-elk-usymbol-cluster.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-elk-usymbol-cluster.ts",
-      "upstream": "MyElkCluster"
-    },
-    {
       "file": "src/diagrams/class/class-embedded-block.ts",
       "upstream": "PSystemCommandFactory"
-    },
-    {
-      "file": "src/diagrams/class/class-empty-package.ts",
-      "upstream": "ClusterDecoration"
-    },
-    {
-      "file": "src/diagrams/class/class-empty-package.ts",
-      "upstream": "EntityImageEmptyPackage"
     },
     {
       "file": "src/diagrams/class/class-ensure-classifier.ts",
@@ -557,34 +525,6 @@
       "upstream": "MethodsOrFieldsArea"
     },
     {
-      "file": "src/diagrams/class/class-namespace-colors.ts",
-      "upstream": "Cluster"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-colors.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-shape.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-title-table.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-title-wrap.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace-title-wrap.ts",
-      "upstream": "EntityImageEmptyPackage"
-    },
-    {
-      "file": "src/diagrams/class/class-namespace.ts",
-      "upstream": "EntityImageEmptyPackage"
-    },
-    {
       "file": "src/diagrams/class/class-nested-diagram-renderer.ts",
       "upstream": "MethodsOrFieldsArea"
     },
@@ -673,18 +613,6 @@
       "upstream": "EntityImageMap"
     },
     {
-      "file": "src/diagrams/class/class-package-style.ts",
-      "upstream": "Cluster"
-    },
-    {
-      "file": "src/diagrams/class/class-package-style.ts",
-      "upstream": "ClusterHeader"
-    },
-    {
-      "file": "src/diagrams/class/class-package-style.ts",
-      "upstream": "EntityImageEmptyPackage"
-    },
-    {
       "file": "src/diagrams/class/class-parse-state.ts",
       "upstream": "CommandFactoryNote"
     },
@@ -763,10 +691,6 @@
     {
       "file": "src/diagrams/class/renderer-classifier-colors.ts",
       "upstream": "EntityImageMap"
-    },
-    {
-      "file": "src/diagrams/class/renderer-empty-package-leaf.ts",
-      "upstream": "EntityImageEmptyPackage"
     },
     {
       "file": "src/diagrams/class/renderer-group.ts",

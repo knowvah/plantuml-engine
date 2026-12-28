@@ -3,13 +3,16 @@
  * (a partition that holds nothing is muted to `LeafType.EMPTY_PACKAGE`, `GraphvizImageBuilder.java:416-418`). No `<g>`
  * wraps it, as in the jar.
  *
- * Port-only: the stereotype block (`FontConfiguration.create(skinParam, FontParam.PACKAGE_STEREOTYPE, stereotype)`)
- * and the legend (`EntityImageLegend`) are not ported; an entity that would draw either throws `unported:`.
  * `getSkinParam().packageStyle()` and the two alignments are read through {@link EmptyPackageSkinParam}.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageEmptyPackage.java:70-193
  */
 import type { Entity } from '../../abel/Entity.js';
+import { FontConfiguration } from '../../abel/FontConfiguration.js';
+import { FontParam } from '../../abel/ISkinParam.js';
+import { Display } from '../../klimt/creole/Display.js';
+import { GUILLEMET_DOUBLE_COMPARATOR } from '../../stereo/StereotypeDecoration.js';
+import { create as createLegend } from '../EntityImageLegend.js';
 import { EntityPortion } from '../../abel/EntityPortion.js';
 import type { PortionShower } from '../../cucadiagram/PortionShower.js';
 import type { HColorOrPaint } from '../../klimt/color/ColorMapper.js';
@@ -25,32 +28,28 @@ import type { UStroke } from '../../klimt/UStroke.js';
 import { ColorType } from '../../abel/ColorType.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { SName } from '../../style/SName.js';
-import type { StyleBuilder } from '../../style/StyleBuilder.js';
-import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 import type { Url } from '../../url/Url.js';
 import { ClusterDecoration } from '../ClusterDecoration.js';
-import { PackageStyle, type PackageStyleName } from '../PackageStyle.js';
+import { PackageStyle, packageStyleFromString, type PackageStyleName } from '../PackageStyle.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import { asPaintColor } from './leaf-image-support.js';
-import { UnportedError } from '../UnportedError.js';
 
 /** The skin-param reads beyond {@link LeafImageSkinParam}: `packageStyle()`, `packageTitleAlignment`, `stereotypeAlignment`. */
 export interface EmptyPackageSkinParam extends LeafImageSkinParam {
   getValue(key: string): string | null;
 }
 
-/** @see EntityImageEmptyPackage.java:78 */
+/** @see EntityImageEmptyPackage.java:73 */
 const MARGIN = 10;
+/** The stereotype block's side margin, `withMargin(..., 1, 0)`. @see EntityImageEmptyPackage.java:131-133 */
+const STEREO_MARGIN_X = 1;
 
-/** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
-
-/** `SkinParam#packageStyle`: `packageStyle`, else FOLDER. @see SkinParam.java:819-826 */
+/** `SkinParam#packageStyle`: `PackageStyle.fromString(packageStyle)`, else FOLDER. @see SkinParam.java:840-847 */
 function packageStyleOf(skinParam: EmptyPackageSkinParam): PackageStyleName {
-  const value = skinParam.getValue('packagestyle')?.trim().toUpperCase();
-  return Object.values(PackageStyle).find((name) => name === value) ?? PackageStyle.FOLDER;
+  return packageStyleFromString(skinParam.getValue('packagestyle')?.trim()) ?? PackageStyle.FOLDER;
 }
 
 /** `getHorizontalAlignment(AlignmentParam.packageTitleAlignment, null, false, null)`: the value, else CENTER. @see SkinParam.java:716-727, AlignmentParam.java:44 */
@@ -68,15 +67,6 @@ function emptyPackageQuery(styleName: SName): StyleQuery {
   return StyleQueries.PACKAGE_TITLE.add(styleName);
 }
 
-/** `getStyle()` for a caller with no entity image (class, csq T11), on the diagram's builder. @see EntityImageEmptyPackage.java:90-92 */
-export function getEmptyPackageStyle(
-  builder: StyleBuilder,
-  styleName: SName,
-  stereotype: Stereotype | undefined,
-): Style | undefined {
-  return builder.getMergedStyle(emptyPackageQuery(styleName).withStereotype(stereotype));
-}
-
 /** What the constructor reads off the merged style. */
 interface PackageLook {
   readonly borderColor: HColorOrPaint;
@@ -86,6 +76,8 @@ interface PackageLook {
   readonly diagonalCorner: number;
   readonly back: HColorOrPaint;
   readonly desc: TextBlock;
+  /** `style.getHorizontalAlignment()`, which the stereotype block is laid out with too. */
+  readonly titleAlignment: HorizontalAlignment;
 }
 
 /** `getStyle()` then `style.eventuallyOverride(colors)`, and the colours, stroke and title built from it. @see EntityImageEmptyPackage.java:98-120 */
@@ -104,6 +96,7 @@ function readLook(entity: Entity, skinParam: EmptyPackageSkinParam, query: Style
     roundCorner: style.value('RoundCorner').asDouble(),
     diagonalCorner: style.value('DiagonalCorner').asDouble(),
     back: asPaintColor(colors.getColor(ColorType.BACK) ?? style.value('BackGroundColor').asColor(set)),
+    titleAlignment: alignment,
     // f29aa9bd058: `create9(..., style.wrapWidth())`, the title wraps at the style's `MaximumWidth`
     // (`EntityImageEmptyPackage.java:118-119`).
     desc: entity
@@ -116,20 +109,50 @@ function readLook(entity: Entity, skinParam: EmptyPackageSkinParam, query: Style
   };
 }
 
-/** The legend and stereotype blocks of `EntityImageEmptyPackage.java:134-142` are not ported. */
-function requireNoStereotypeOrLegend(
+/** `FontConfiguration.create(skinParam, fontParam, stereotype)`. @see FontConfiguration.java:202-206, SkinParamUtils.java:49-55 */
+function fontConfigurationOf(
+  skinParam: EmptyPackageSkinParam,
+  fontParam: FontParam,
+  stereotype: Stereotype,
+): FontConfiguration {
+  return FontConfiguration.create(
+    skinParam.getFont(stereotype, false, fontParam),
+    skinParam.getFontHtmlColor(stereotype, fontParam),
+    skinParam.getHyperlinkColor(),
+    skinParam.useUnderlineForHyperlink(),
+    skinParam.getTabSize(),
+  );
+}
+
+/**
+ * The block under the title: the group's legend, else its stereotype labels in `FontParam.PACKAGE_STEREOTYPE`'s font
+ * (the `skinparam` lines alone, no `<style>` rule), else nothing.
+ * @see EntityImageEmptyPackage.java:121-134
+ */
+function stereoBlockOf(
   entity: Entity,
   skinParam: EmptyPackageSkinParam,
   portionShower: PortionShower,
-): void {
-  if (entity.getLegend() !== undefined) throw new UnportedError('EntityImageLegend on an empty package', '#303');
+  look: Pick<PackageLook, 'titleAlignment'> & { readonly styleName: SName },
+): TextBlock {
+  const legend = entity.getLegend();
+  if (legend !== undefined) return createLegend(legend.getDisplay(), look.styleName, skinParam);
   const stereotype = entity.getStereotype();
   if (
-    stereotype !== undefined &&
-    stereotype.getLabels(skinParam.guillemet()).length > 0 &&
-    portionShower.showPortion(EntityPortion.STEREOTYPE, entity)
+    stereotype === undefined ||
+    stereotype.getLabel(GUILLEMET_DOUBLE_COMPARATOR) === undefined ||
+    !portionShower.showPortion(EntityPortion.STEREOTYPE, entity)
   )
-    throw new UnportedError('the PACKAGE_STEREOTYPE block of EntityImageEmptyPackage', '#303');
+    return TextBlockUtils.empty(0, 0);
+  const fontConfiguration = bridgeFontConfiguration(
+    fontConfigurationOf(skinParam, FontParam.PACKAGE_STEREOTYPE, stereotype),
+  );
+  const block = Display.create(stereotype.getLabels(skinParam.guillemet())).create(
+    { fontConfiguration, spriteContainer: skinParam, atomOps: skinParam.atomOps },
+    look.titleAlignment,
+  );
+  // `TextBlockUtils.withMargin(block, 1, 0)`: 1 on the left and the right, 0 above and below (`TextBlockUtils.java:64-69`).
+  return TextBlockUtils.withMargin(block, STEREO_MARGIN_X, STEREO_MARGIN_X, 0, 0);
 }
 
 /** @see EntityImageEmptyPackage.java:70 */
@@ -165,8 +188,10 @@ export class EntityImageEmptyPackage extends AbstractEntityImage {
     this.back = look.back;
     this.desc = look.desc;
 
-    requireNoStereotypeOrLegend(entity, skinParam, portionShower);
-    this.stereoBlock = TextBlockUtils.empty(0, 0);
+    this.stereoBlock = stereoBlockOf(entity, skinParam, portionShower, {
+      titleAlignment: look.titleAlignment,
+      styleName: this.getStyleName(),
+    });
 
     this.packageStyle = packageStyleOf(skinParam);
     this.titleAlignment = packageTitleAlignmentOf(skinParam);

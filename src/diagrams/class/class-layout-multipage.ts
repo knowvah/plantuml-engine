@@ -4,8 +4,8 @@
 import type { ClassDiagramAST } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { ClassGeometry, ClassLeafGeo, ClassPageBoundary, NamespaceGeo } from './class-geo-types.js';
-import { shiftLeafGeo, shiftNamespaceGeo } from './class-layout-shift.js';
+import type { ClassGeometry, ClassLeafGeo, ClassPageBoundary } from './class-geo-types.js';
+import { shiftLeafGeo } from './class-layout-shift.js';
 import type { ClassSvekPass } from './class-svek-lines.js';
 import { layoutSinglePage } from './layout.js';
 
@@ -50,7 +50,6 @@ export function layoutMultiPage(
   measurer: StringMeasurer,
 ): ClassGeometry {
   const leaves: ClassLeafGeo[] = [];
-  const namespaces: NamespaceGeo[] = [];
   const passes: (ClassSvekPass | undefined)[] = [];
   const pageBoundaries: ClassPageBoundary[] = [];
   let maxWidth = 0;
@@ -60,13 +59,12 @@ export function layoutMultiPage(
     const geo = layoutSinglePage(page, themes[i] ?? themes[0], measurer);
     pageBoundaries.push({ y, width: geo.totalWidth, height: geo.totalHeight, exported: exportedBy(geo) });
     leaves.push(...geo.leaves.map((leaf) => onPage(shiftLeafGeo(leaf, 0, y), i)));
-    namespaces.push(...geo.namespaces.map((ns) => onPage(shiftNamespaceGeo(ns, 0, y), i)));
     const pass = geo.passes?.[0];
     passes.push(pass === undefined ? undefined : { ...pass, pageY: y });
     maxWidth = Math.max(maxWidth, geo.totalWidth);
     bottom = y + geo.totalHeight;
   });
-  return { totalWidth: maxWidth, totalHeight: bottom, leaves, namespaces, passes, pageBoundaries };
+  return { totalWidth: maxWidth, totalHeight: bottom, leaves, passes, pageBoundaries };
 }
 
 /**
@@ -90,7 +88,6 @@ export function sliceClassGeometryPage(geo: ClassGeometry, pageIndex: number): C
     // if layoutMultiPage ever sets rawWidth, rawHeight, documentMargin or scale at top level.
     ...exported,
     leaves: geo.leaves.filter(drawn).map((leaf) => shiftLeafGeo(leaf, 0, -y)),
-    namespaces: geo.namespaces.filter(drawn).map((ns) => shiftNamespaceGeo(ns, 0, -y)),
     ...(geo.passes === undefined
       ? {}
       : {

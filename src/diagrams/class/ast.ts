@@ -13,13 +13,11 @@ import type { Entity } from '../../core/abel/Entity.js';
 import type { Member, Visibility } from './class-member-ast.js';
 export type { Member, Visibility };
 import type { UrlInfo } from './class-url.js';
-import type { DeclarationColors } from './class-declaration-extractors.js';
 export type { UrlInfo };
 
 import type { RefusedLine } from '../../core/parse-refusal.js';
-import type { DiagramAnnotations, DisplayPositioned } from '../../core/annotations/index.js';
+import type { DiagramAnnotations } from '../../core/annotations/index.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
-import type { EmptyPackageStyles, GroupStyles } from './class-group-style.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { Warning } from '../../core/warning/Warning.js';
 
@@ -104,10 +102,6 @@ export interface Namespace {
    * comment prints it (`svek/Cluster.java:309-311`), and so does the leaf a collapsed group mutes to.
    */
   quarkName?: string;
-  /** The merged styles the drawn cluster reads (`class-group-style.ts`); absent with no core entity. */
-  groupStyles?: GroupStyles;
-  /** What `EntityImageEmptyPackage` reads, for a namespace that collapses to a leaf (`class-group-style.ts`). */
-  emptyPackageStyles?: EmptyPackageStyles;
   /** Classifier ids contained within this namespace. */
   classifiers: string[];
   /**
@@ -178,16 +172,6 @@ export interface Namespace {
    */
   color?: string;
   /**
-   * cogr T2a: the `line:`/`text:`/`line.<style>` halves of the same inline
-   * colour spec, the part {@link Namespace.color} drops. Cluster drawing reads
-   * `group.getColors().getColor(ColorType.LINE)` for the border and
-   * `getSpecificLineStroke()` for the stroke, and the title's
-   * `style.getFontConfiguration(set, g.getColors())` reads `ColorType.TEXT`.
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:317-318,347
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterHeader.java:122-123
-   */
-  colors?: DeclarationColors;
-  /**
    * cogr T2c: the RAW inline colour spec, kept so a group muted to a leaf can hand the whole `Colors` to the leaf
    * (`Entity#muteToType` keeps the SAME entity and its `Colors`, `GraphvizImageBuilder.java:416-418`);
    * {@link Classifier.color} stores the raw spec by the same convention.
@@ -226,16 +210,6 @@ export interface Namespace {
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotString.java:83-88
    */
   packed?: true;
-  /**
-   * cdd2-T19b: the group's OWN legend -- a `legend ... end legend` (or
-   * single-line `legend text`) written inside this container's body.
-   * Upstream `AbstractClassOrObjectDiagram#setLegend` routes it to
-   * `currentGroup.setLegend(legend)` whenever the current group is not the
-   * root (`objectdiagram/AbstractClassOrObjectDiagram.java:353-363`,
-   * `abel/Entity.java:101,551-557`); `ClusterHeader#getStereoBlock` draws it
-   * in the cluster header (`class-cluster-header.ts`). Absent == no legend.
-   */
-  legend?: DisplayPositioned;
 }
 
 /**

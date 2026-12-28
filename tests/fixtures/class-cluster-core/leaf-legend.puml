@@ -1,0 +1,8 @@
+@startuml
+class C
+package P {
+  legend
+  hello
+  endlegend
+}
+@enduml

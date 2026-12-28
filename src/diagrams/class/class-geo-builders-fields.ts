@@ -54,10 +54,10 @@ export function protectedBorderField(classifier: Classifier, protectedLeaf: bool
 /**
  * True for every classifier kind that reaches `renderer-classifier-box.ts#renderClassifierBox`'s bordered rect, by
  * `renderer-leaf.ts`'s own dispatch order: `EntityImageClass`/`Object`/`Map`/`Json` share the `setDeltaShadow` on that
- * rect. A shape leaf casts its own ({@link shapeShadowing}); a folder tab carries its shadow on its looks.
+ * rect. A shape leaf casts its own ({@link shapeShadowing}); core draws an empty package's.
  */
 function drawsBorderedBox(classifier: Classifier, measured: MeasuredClassifier): boolean {
-  return measured.folderTab === undefined && classifier.kind !== 'usecase' && classifier.usymbol === undefined;
+  return measured.emptyPackage !== true && classifier.kind !== 'usecase' && classifier.usymbol === undefined;
 }
 
 /** `rect.setDeltaShadow(style.getShadowing())` (`EntityImageObject.java:188`); every unstyled box, the theme's. */

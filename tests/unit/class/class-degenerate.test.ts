@@ -6,6 +6,7 @@
  * groups, zero links, and 0 or 1 leaf entities. This mirrors core
  * `GraphvizImageBuilder.ts#degenerated` in `layoutClass` (`class-geo-builders-degenerate.ts`).
  */
+import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
 import type { Classifier, Namespace, Relationship, ClassNote } from '../../../src/diagrams/class/ast.js';
@@ -64,7 +65,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     expect(geo.totalWidth).toBeGreaterThan(0);
     expect(geo.totalHeight).toBeGreaterThan(0);
     expect(solvedLinks(geo)).toHaveLength(0);
-    expect(geo.namespaces).toHaveLength(0);
+    expect(classClusters(geo)).toHaveLength(0);
     expect(noteLeaves(geo.leaves)).toHaveLength(0);
   });
 

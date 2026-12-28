@@ -1,0 +1,7 @@
+@startuml
+skinparam packageTitleAlignment right
+skinparam stereotypeAlignment left
+class C
+package "Long package P" <<Foo>> {
+}
+@enduml

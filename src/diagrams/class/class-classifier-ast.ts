@@ -13,11 +13,9 @@ import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
 import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { EmptyPackageStyles } from './class-group-style.js';
 import type { Style } from '../../core/style/Style.js';
 import type { ShapeLeafStyle } from './class-shape-leaf.js';
 import type { ClassDescriptionStyles } from './class-description-style.js';
-import type { DisplayPositioned } from '../../core/annotations/index.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
 // cdd7 T2b: `ClassifierKind` moved to `class-classifier-kind.ts` (500-line
@@ -57,8 +55,6 @@ export interface Classifier {
   typeParamsRawText?: string;
   members: Member[];
   stereotype?: string;
-  /** What `EntityImageEmptyPackage` reads, of a collapsed group (`class-group-style.ts`). */
-  emptyPackageStyles?: EmptyPackageStyles;
   /**
    * G2 N24: the classifier's stereotype, split into individual labels and
    * filtered through `hide|show [<<pattern>>] stereotype(s)` directives
@@ -131,13 +127,6 @@ export interface Classifier {
    * fixture `daxeno-00-kasu166`. Never set by any declaration path.
    */
   collapsedGroup?: true;
-  /**
-   * cdd6-T3d (bijufi-98-xafa015): a collapsed group's OWN legend
-   * (`Namespace.legend`, copied by `class-namespace.ts#collapseEmptyNamespace`
-   * -- the mute keeps the SAME entity). `EntityImageEmptyPackage` draws it as
-   * the leaf's stereo block (`EntityImageEmptyPackage.java:121-124`).
-   */
-  legend?: DisplayPositioned;
   /**
    * For `kind: 'lollipop'` only — `'half'` (required interface / socket, a
    * half-circle notch) vs `'full'` (provided interface, a full circle), from

@@ -1,0 +1,8 @@
+@startuml
+!pragma layout elk
+package P <<Frame>> {
+  class A
+}
+class C
+A --> C
+@enduml

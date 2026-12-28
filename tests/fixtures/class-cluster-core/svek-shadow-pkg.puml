@@ -1,0 +1,7 @@
+@startuml
+skinparam shadowing true
+package P {
+  class A
+  class B
+}
+@enduml

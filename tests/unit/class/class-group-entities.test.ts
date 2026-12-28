@@ -151,14 +151,12 @@ describe('collapseIfEmpty', () => {
       colorSpec: '#red',
       color: '#blue',
       url: { url: 'u' },
-      legend: 'L',
     });
     const classifier = collapseIfEmpty(state, group);
     expect(classifier).toMatchObject({
       stereotype: '<<s>>',
       color: '#red',
       url: { url: 'u' },
-      legend: 'L',
     });
   });
 

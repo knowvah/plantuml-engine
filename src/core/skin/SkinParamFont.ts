@@ -107,13 +107,26 @@ export function arrowFontConfiguration(skinParam: ValueSource): FontConfiguratio
 const DEFAULT_FAMILY = 'SansSerif';
 const DEFAULT_COLOR = 'black';
 
-/** `getDefaultSize` of the three `FontParam` values the port has. @see FontParam.java:51, 69, 101, 159-167 */
-const DEFAULT_SIZE: Readonly<Record<FontParam, number>> = { TIMING: 12, PACKAGE: 14, STATE: 14 };
+/** `getDefaultSize` of the `FontParam` values the port has. @see FontParam.java:51, 69-70, 101, 159-167 */
+const DEFAULT_SIZE: Readonly<Record<FontParam, number>> = {
+  TIMING: 12,
+  PACKAGE: 14,
+  PACKAGE_STEREOTYPE: 14,
+  STATE: 14,
+};
 
-/** All three declare a normal face, but `PACKAGE`, and any title but `STATE`'s, is bold. @see FontParam.java:169-177 */
+/** Each value's declared `defaultFace`. @see FontParam.java:51, 69-70, 101 */
+const DEFAULT_FACE: Readonly<Record<FontParam, FontFace>> = {
+  TIMING: UFontFace.normal(),
+  PACKAGE: UFontFace.normal(),
+  PACKAGE_STEREOTYPE: UFontFace.italic(),
+  STATE: UFontFace.normal(),
+};
+
+/** The declared face, but `PACKAGE`, and any title but `STATE`'s, is bold. @see FontParam.java:169-177 */
 function defaultFontFace(param: FontParam, inPackageTitle: boolean): FontFace {
-  if (param === FontParam.STATE) return UFontFace.normal();
-  return inPackageTitle || param === FontParam.PACKAGE ? UFontFace.bold() : UFontFace.normal();
+  if (param === FontParam.STATE) return DEFAULT_FACE[param];
+  return inPackageTitle || param === FontParam.PACKAGE ? UFontFace.bold() : DEFAULT_FACE[param];
 }
 
 /** The face of a `fontstyle` value. @see SkinParam.java:552-562 */

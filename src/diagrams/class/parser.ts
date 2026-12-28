@@ -41,7 +41,6 @@ import { executeStyleBefore } from '../../core/style/parse-style.js';
 import type { ParseState } from './class-parse-state.js';
 import { continueMultilineElement, tryOpenMultilineElement } from './class-multiline-element.js';
 import { beginPage, finishPage, type UnboundAST, pageDiagramFactory } from './class-page-finish.js';
-import { namespaceRecordOf } from './class-parse-entities.js';
 import { advanceTo, currentRefusedAt, pendingBodyRecord } from './class-parse-state.js';
 export type { ParseState };
 
@@ -425,8 +424,8 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
  * legend untouched; only a root-level legend reaches `TitledDiagram
  * #setLegend`. The shared annotation matcher always writes the AST's diagram
  * slot, so the legend it just stored is handed to core `diagram.setLegend`,
- * which routes it; a group's legend is then copied onto its Namespace record
- * and the diagram slot restored to `before`.
+ * which routes it onto the group's entity, where core's cluster header and empty-package image read it
+ * (`ClusterHeader.java:173-178`, `EntityImageEmptyPackage.java:121-124`); the diagram slot is restored to `before`.
  */
 function routeGroupLegend(state: ParseState, before: DisplayPositioned): void {
   const annotations = state.ast.annotations!;
@@ -441,7 +440,6 @@ function routeGroupLegend(state: ParseState, before: DisplayPositioned): void {
   );
   state.diagram.setLegend(routed);
   if (state.diagram.getLegend() === routed) return; // the root: the diagram's own legend
-  namespaceRecordOf(state.diagram, state.diagram.getCurrentGroup()).legend = legend;
   annotations.legend = before;
 }
 

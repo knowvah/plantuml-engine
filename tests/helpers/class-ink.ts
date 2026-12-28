@@ -1,26 +1,22 @@
 /**
- * The document a set of class leaves, clusters and notes makes without a line: class's own ink (`class-ink-box.ts`)
+ * The document a set of class leaves and notes makes without a line: class's own ink (`class-ink-box.ts`)
  * through core's frame (`SvekResult.java:128-133`, `delta(15, 15)` and a move to 6) and the cuca margin. The lines' ink
  * is core's walk, which a solved page tests.
  */
 import { MinMax } from '../../src/core/klimt/geom/MinMax.js';
 import { svekDimension, type InkExtent } from '../../src/core/svek/SvekResult.js';
 import { buildInkBox } from '../../src/diagrams/class/class-ink-box.js';
-import type { ClassifierGeo, NamespaceGeo } from '../../src/diagrams/class/layout.js';
+import type { ClassifierGeo } from '../../src/diagrams/class/layout.js';
 import { applyClassDocumentMargin, type ClassDocumentDims } from '../../src/diagrams/class/layout-ink-extent.js';
 import type { NoteGeo } from '../../src/diagrams/class/note-layout-types.js';
 
 /** Where `SvekResult#calculateDimension` moves the ink's minimum corner to. */
 const INK_MARGIN = 6;
 
-type Leaves = readonly [
-  classifiers: readonly ClassifierGeo[],
-  namespaces?: readonly NamespaceGeo[],
-  notes?: readonly NoteGeo[],
-];
+type Leaves = readonly [classifiers: readonly ClassifierGeo[], notes?: readonly NoteGeo[]];
 
-function inkOf([classifiers, namespaces = [], notes = []]: Leaves): InkExtent {
-  const box = buildInkBox(classifiers, namespaces, notes);
+function inkOf([classifiers, notes = []]: Leaves): InkExtent {
+  const box = buildInkBox(classifiers, notes);
   if (Number.isFinite(box.minX)) return box;
   const empty = MinMax.getEmpty(true);
   return { minX: empty.getMinX(), minY: empty.getMinY(), maxX: empty.getMaxX(), maxY: empty.getMaxY() };

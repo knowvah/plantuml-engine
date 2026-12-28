@@ -1,0 +1,6 @@
+@startuml
+skinparam packageStyle component1
+package P {
+  class A
+}
+@enduml

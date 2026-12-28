@@ -1,4 +1,17 @@
 /**
+ * A leaf core draws itself, at its corner (`SvekResult.java:81-86`): an empty package (#302). #303 moves the other
+ * leaves onto one.
+ */
+export interface ClassCoreLeaf {
+  readonly image: UDrawable;
+  /** The image's own size, which no class sizer measures. */
+  readonly width: number;
+  readonly height: number;
+  /** The document's back colour, which a background-relative colour of the image resolves against. */
+  readonly backcolor: HColorOrPaint;
+}
+
+/**
  * Public geometry types for the class-diagram layout engine. Split out of
  * ./layout.ts (which re-exports them) to keep layout.ts under the
  * project's 500-line cap — mirrors `state/state-geo-types.ts`'s split.
@@ -15,7 +28,8 @@ import type { Style } from '../../core/style/Style.js';
 import type { ShapeLeafStyle } from './class-shape-leaf.js';
 import type { ClassDescriptionStyles } from './class-description-style.js';
 import type { StateGeoTextFields } from '../state/state-sizing.js';
-import type { EmptyPackageLeafDim } from './class-namespace-shape.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
+import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
 import type { ClassifierRowGeo } from './class-geo-row-types.js';
 // Type-only import cycle with class-elk-adapter.ts, erased at build. Revisit if either side becomes a value import.
@@ -102,11 +116,8 @@ export interface ClassifierGeo {
    *  classifier-box.ts#renderGenericTag`. Omitted for every classifier with
    *  no `typeParams`. */
   genericTag?: GenericTagGeo;
-  /** G2 N33: copied unchanged from `MeasuredClassifier.folderTab`
-   *  (`class-layout-helpers.ts`'s doc comment) -- feeds `renderer.ts`'s
-   *  unwrapped folder-icon render dispatch for a collapsed-empty
-   *  `package`/`namespace` leaf. */
-  folderTab?: EmptyPackageLeafDim;
+  /** A collapsed-empty `package`/`namespace` leaf: core's `EntityImageEmptyPackage` draws it, unwrapped. */
+  coreLeaf?: ClassCoreLeaf;
   /** G2 N42: copied unchanged from `MeasuredClassifier.enhancedBody`
    *  (`class-layout-helpers.ts`'s doc comment) -- feeds `renderer-
    *  classifier-box.ts#buildBodyPrimitives`'s enhanced-body dispatch
@@ -235,7 +246,6 @@ export interface ClassifierGeo {
   hexagonPolygon?: readonly Point2D[];
 }
 
-export type { NamespaceGeo } from './class-geo-namespace-types.js';
 export type { ClassGeometry, ClassPageBoundary } from './class-geo-geometry-types.js';
 
 /**

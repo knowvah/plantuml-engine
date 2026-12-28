@@ -17,7 +17,7 @@ import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColorSet, resolveColorToSvgHex, toSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { applyColorMapperToFragment, colorMapperOf } from '../../core/klimt/color/fragment-color-mapper.js';
-import type { DrawnCanvas } from './class-group-extent.js';
+import type { DrawnCanvas } from './class-diamond-extent.js';
 import { buildClassShadowFilterDef } from './class-shadow.js';
 
 /** `net.sourceforge.plantuml.core.DiagramType#CLASS` -- verified against
@@ -80,7 +80,7 @@ function pathHoverDef(theme: Theme, colorMapper: ClassDocument['colorMapper']): 
 /** The `deltaShadow` a leaf is drawn with. */
 function leafShadowing(leaf: ClassGeometry['leaves'][number], theme: Theme): number {
   if (isNoteGeo(leaf)) return resolveElementShadowing(theme, 'note');
-  return leaf.folderTab?.looks?.shadowing ?? leaf.shadowing ?? 0;
+  return leaf.shadowing ?? 0;
 }
 
 /** One shared shadow filter def per diagram (`class-shadow.ts
@@ -89,8 +89,7 @@ function hasAnyShadow(geo: ClassGeometry, theme: Theme): boolean {
   if ((theme.shadowing ?? 0) > 0) return true;
   // The ELK drawing keeps its leaves apart (`class-elk-layout.ts`).
   const leaves = [...geo.leaves, ...(geo.elk?.leafGeos ?? [])];
-  if (leaves.some((leaf) => leafShadowing(leaf, theme) > 0)) return true;
-  return geo.namespaces.some((n) => (n.looks?.shadowing ?? 0) > 0);
+  return leaves.some((leaf) => leafShadowing(leaf, theme) > 0);
 }
 
 /**

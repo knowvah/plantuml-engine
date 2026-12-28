@@ -11,14 +11,16 @@
  * #createEntityImageBlock`'s leaf-type switch; see the per-branch comments.
  */
 import { renderStateLeaf, stateLeafDrawsNoGroup } from './class-state-leaf.js';
-import type { ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
+import type { ClassCoreLeaf, ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
 import { isNoteGeo } from './class-geo-types.js';
 import { renderOneNote, type NoteTips } from './renderer-note-dispatch.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { renderUSymbolIcon } from '../../core/usymbol-shapes.js';
-import { renderEmptyPackageLeaf } from './renderer-empty-package-leaf.js';
+import { renderDrawableToFragment } from '../../core/klimt/document-shell.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { entityImageCommentKind, entityCommentName, hiddenEntityMarkup, wrapEntity } from './renderer-group.js';
 import {
   renderAssocPoint,
@@ -104,6 +106,24 @@ function tryRenderEntityFragment(classifier: ClassifierGeo, ctx: ClassLeafRender
   return true;
 }
 
+/**
+ * A leaf core draws: its image at the leaf's corner (`SvekResult.java:81-86`), in the document's number format. False
+ * for any other leaf. A collapsed-empty package is one (`EntityImageEmptyPackage`), drawn UNWRAPPED: no
+ * `<g class="entity">`, no id, no comment (jar `gatula-10-bifu561`).
+ */
+function tryRenderCoreLeaf(leaf: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): boolean {
+  if (leaf.coreLeaf === undefined) return false;
+  if (ctx.measurer === undefined) return true;
+  const { image, backcolor }: ClassCoreLeaf = leaf.coreLeaf;
+  const drawU = (ug: UGraphic): void => image.drawU(ug.apply(new UTranslate(leaf.x, leaf.y)));
+  // No room of its own: the document's size comes from the geometry, and the fragment only widens it.
+  const options = { width: 0, height: 0, measurer: ctx.measurer, uid: `class-leaf-${leaf.uid}`, backcolor };
+  const fragment = renderDrawableToFragment({ drawU }, options);
+  sink.fragments.push(fragment);
+  sink.children.push(fragment.body);
+  return true;
+}
+
 /** One classifier leaf, `renderClass`'s classifier branch. */
 function renderClassifierLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
   const theme = ctx.theme;
@@ -126,16 +146,7 @@ function renderClassifierLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderCon
     sink.children.push(renderAssociationLeaf(classifier, theme, classifier.uid)); // cdd-T34
     return;
   }
-  // G2 N33: a collapsed-empty package/namespace draws its folder-tab icon
-  // UNWRAPPED -- no `<g class="entity">`, no id, no `<!--class ...-->`
-  // comment (jar-verified `gatula-10-bifu561`: `package foo {}`/
-  // `namespace bar {}` emit bare `<path>`/`<line>`/`<text>` siblings,
-  // identical to `renderAssocPoint`'s own established unwrapped
-  // precedent above) -- see `renderEmptyPackageLeaf`'s doc comment.
-  if (classifier.folderTab !== undefined) {
-    sink.children.push(renderEmptyPackageLeaf(classifier, theme, ctx.measurer));
-    return;
-  }
+  if (tryRenderCoreLeaf(classifier, ctx, sink)) return;
   if (classifier.kind === 'lollipop') {
     renderLollipopLeaf(classifier, ctx, sink);
     return;

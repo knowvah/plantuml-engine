@@ -4,10 +4,9 @@
  * cap). Shared margin/ink constants are exported here (single owner).
  */
 
-import type { ClassifierGeo, NamespaceGeo } from './class-geo-types.js';
+import type { ClassifierGeo } from './class-geo-types.js';
 import type { NoteGeo } from './note-layout-types.js';
 import { addNoteInk } from './class-ink-note.js';
-import { addNamespaceInk, addEmptyPackageInk } from './class-ink-namespace.js';
 import { ROW_TEXT_LEFT_MARGIN } from './class-member-rows.js';
 import { VISIBILITY_ICON_SIZE } from './class-visibility-icon.js';
 import type { InkBox } from './class-ink-shapes.js';
@@ -180,10 +179,7 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
   // directly, so one substitution here covers all of them.
   const border = outerC.protectedBorder;
   const c: ClassifierGeo = border !== undefined ? { ...outerC, ...protectedInnerBox(outerC, border) } : outerC;
-  if (c.folderTab !== undefined) {
-    addEmptyPackageInk(box, c, c.folderTab);
-    return;
-  }
+  if (c.coreLeaf !== undefined) return; // core's ink walk draws it (`class-svek-pass.ts`, `class-elk-adapter.ts`)
   if (addShapeLeafInk(box, c)) return;
   addClassifierBoxInk(box, c);
   addVisibilityIconInk(box, c, iconSize);
@@ -224,19 +220,17 @@ interface InkBoxOptions {
 }
 
 /**
- * The extent of what class draws itself: one `LimitFinder`-shaped pass over its clusters and leaves. Core walks the
- * lines (`class-svek-pass.ts`).
+ * The extent of what class draws itself: one `LimitFinder`-shaped pass over its leaves. Core walks the clusters and
+ * the lines (`class-svek-pass.ts`).
  */
 export function buildInkBox(
   classifiers: readonly ClassifierGeo[],
-  namespaces: readonly NamespaceGeo[],
   notes: readonly NoteGeo[],
   options: InkBoxOptions = {},
 ): InkBox {
   const iconSize = options.iconSize ?? VISIBILITY_ICON_SIZE;
   const box = newInkBox();
   for (const c of classifiers) addClassifierInk(box, c, iconSize);
-  for (const n of namespaces) addNamespaceInk(box, n);
   addNoteInk(box, notes, classifiers);
   return box;
 }

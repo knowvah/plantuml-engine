@@ -49,7 +49,6 @@ describe('ClassGeometry.leaves fold — byte-identical render (T3)', () => {
       totalWidth: 260,
       totalHeight: 100,
       leaves: [classifier, note],
-      namespaces: [],
     };
 
     const svg = assembleSvg(renderClass(geo, defaultTheme));

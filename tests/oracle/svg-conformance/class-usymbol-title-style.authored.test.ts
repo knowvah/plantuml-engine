@@ -66,14 +66,13 @@ const ZERO: readonly string[] = [
   // (`EntityImageDescription.java:192-202`; `class-stereotype.ts#leafStereotypeSizing`), as the generic leaf did.
   'stereo',
   'title-stereo',
+  // 2026-12-28 #302 step 3: an empty `package P { }` with no usymbol is core `EntityImageEmptyPackage`
+  // (`GeneralImageBuilder.java:201-204`), which reads `PACKAGE_TITLE` (`EntityImageEmptyPackage.java:87-107`; #297).
+  'empty-package',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
 const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-11-25 cuts push-forward: an empty `package P { }` with no usymbol is `EntityImageEmptyPackage`
-  // (`GeneralImageBuilder.java:206-210`), not `EntityImageDescription`: `PACKAGE_TITLE` on the diagram's last builder
-  // (`EntityImageEmptyPackage.java:87-107`). Ours strokes it from flat tiers (`class-empty-package.ts`).
-  'empty-package': { maxDiffs: 4, reason: '#297: class empty package reads no `title` style' },
   // 2026-11-25 cuts T2 push-forward: `deltaShadow` is `styleTitle.getShadowing()` (`EntityImageDescription.java:167`),
   // so the component casts its shadow; the canvas still omits it (`leaf-sizing-entity.ts:187`).
   'title-shadow': { maxDiffs: 4, reason: '#260' },

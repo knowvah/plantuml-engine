@@ -1,0 +1,10 @@
+@startuml
+<style>
+package {
+  LineColor red
+}
+</style>
+package P {
+  class A
+}
+@enduml

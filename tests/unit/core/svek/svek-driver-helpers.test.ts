@@ -60,6 +60,11 @@ describe('packageStyleOf (SkinParam.java:819-826)', () => {
     expect(packageStyleOf(skinParamWith('nonsense'))).toBe('FOLDER');
     expect(packageStyleOf(skinParamWith(null))).toBe('FOLDER');
   });
+
+  it('reads `rect` as RECTANGLE (PackageStyle.java:62-64)', () => {
+    expect(packageStyleOf(skinParamWith('rect'))).toBe('RECTANGLE');
+    expect(packageStyleOf(skinParamWith('Rect'))).toBe('RECTANGLE');
+  });
 });
 
 describe('clusterIdOf and printClusters (ClusterDotString.java:79-170)', () => {

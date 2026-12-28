@@ -82,12 +82,10 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
   'renderer-classifier-dash.ts': 'object dash: a hand-built AST (D2)',
   // The other leaves.
   'class-description-legacy.ts': `description leaves: ${HAND_BUILT}`,
+  'class-package-style.ts': `description leaf titles and stereotypes: ${HAND_BUILT}`,
   'class-description-looks.ts': "the description leaf sizer's box floor, as description's own (#324)",
   'class-port-style.ts': `port font: ${HAND_BUILT}`,
   'renderer-entity-port.ts': `port paints: ${HAND_BUILT}`,
-  // Groups.
-  'class-group-legacy.ts': `packages: ${HAND_BUILT}`,
-  'class-package-style.ts': `package titles and stereotypes: ${HAND_BUILT}`,
   // Other issues' elements.
   'class-elk-links.ts': ELK,
   'note-layout-measure.ts': NOTE,
@@ -101,7 +99,7 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
  * How many modules {@link THEME_READERS} lists. Lower it when a module leaves the list; raising it needs a decision
  * journal entry naming the new reader, so the list cannot grow by a one-line edit to it alone.
  */
-const THEME_READER_CEILING = 28;
+const THEME_READER_CEILING = 27;
 
 /**
  * `source` with comments and import statements removed, so a doc comment or an import is not a read. Printed from the

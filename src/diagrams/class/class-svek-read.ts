@@ -1,25 +1,23 @@
 /**
  * The solved svek pass read back as the geometry class's renderer draws (csd T12, D3): a leaf for every node, in
- * `Bibliotekon#allNodes` order, and a namespace for every drawn cluster, in `allCluster` order, each where core holds
- * it when this is called. `SvekResult#calculateDimension` moves the pass between its ink walk and the draw
+ * `Bibliotekon#allNodes` order, each where core holds it when this is called. Core draws the clusters itself (#302). `SvekResult#calculateDimension` moves the pass between its ink walk and the draw
  * (`SvekResult.java:69-135`), so the layout reads twice.
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import { IllegalStateException } from '../../core/real/AbstractReal.js';
 import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
 import { EntityImageProtected } from '../../core/svek/EntityImageProtected.js';
 import { opalesOf, type NoteOpale } from '../../core/svek/solved-opales.js';
-import { clusterBox, drawnClusters, type ClusterBox, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
+import { clusterBox, type ClusterBox, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { SvekNode } from '../../core/svek/SvekNode.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
-import { classifierGeoAt, namespaceGeoAt } from './class-geo-builders.js';
+import { classifierGeoAt } from './class-geo-builders.js';
 import { stampEntityPort } from './class-geo-builders-port.js';
-import type { ClassifierGeo, ClassLeafGeo, NamespaceGeo } from './class-geo-types.js';
+import type { ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
 import { stampHexagonInk } from './class-hexagon-leaf.js';
 import type { ClassLeafImages } from './class-leaf-image.js';
 import { isClassEntityPort } from './renderer-entity-port.js';
@@ -69,6 +67,7 @@ function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier,
     hidden: node.isHidden(),
     protectedLeaf: node.getImage() instanceof EntityImageProtected,
     theme: ctx.theme,
+    coreLeaf: ctx.images.coreLeafOf(entity),
   });
   stampSolved(geo, node, entity, read);
   return geo;
@@ -92,13 +91,4 @@ export function readLeaves(pass: ReadPass, ctx: ClassReadContext, stringBounder:
   const read = { ctx, bibliotekon: pass.bibliotekon, opales: opalesOf(pass.bibliotekon, stringBounder) };
   // `indexPass` refused a node with no entity (`solved-svek-pass.ts`).
   return pass.bibliotekon.allNodes().flatMap((node) => leavesOf(node, pass.entityOf.get(node)!, read));
-}
-
-export function readNamespaces({ bibliotekon }: ReadPass, ctx: ClassReadContext): NamespaceGeo[] {
-  return drawnClusters(bibliotekon).map((cluster) => {
-    const group = cluster.getGroup();
-    const record = ctx.diagram.namespaceOrClaimPhantom(group);
-    if (record === undefined) throw new IllegalStateException(`the cluster ${group.getName()} has no AST record`);
-    return namespaceGeoAt(record, clusterBox(cluster), ctx, { uid: group.getUid(), hidden: group.isHidden() });
-  });
 }

@@ -13,6 +13,7 @@
  * i.e. the frontier (23,22)-(159,148) moved by the canvas delta
  * (-17.005,+17.611).
  */
+import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { stampEntityPort } from '../../../src/diagrams/class/class-geo-builders-port.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/class-geo-types.js';
@@ -73,7 +74,7 @@ describe('stampEntityPort (EntityImagePort#upPosition)', () => {
 describe('bonaco layout: port on the cluster border (jar-final coordinates)', () => {
   const geo = layoutClass(parseClass({ lines: BONACO, type: 'class' }), defaultTheme, measurer);
   it('places the cluster, the port and C where the jar draws them', () => {
-    const pa = geo.namespaces.find((n) => n.id === 'Pa')!;
+    const pa = classClusters(geo).find((n) => n.id === 'Pa')!;
     expect(pa.x).toBeCloseTo(6, 2);
     expect(pa.y).toBeCloseTo(39.611, 3);
     expect(pa.width).toBeCloseTo(134, 3);
@@ -96,8 +97,8 @@ describe('nested package beside a port', () => {
   const lines = ['allowmixing', 'package Pa {', 'portout Po', 'package Q {', 'class X', '}', '}'];
   const geo = layoutClass(parseClass({ lines, type: 'class' }), defaultTheme, measurer);
   it('keeps the child cluster inside the frontier and puts the border on the port centre', () => {
-    const pa = geo.namespaces.find((n) => n.id === 'Pa')!;
-    const q = geo.namespaces.find((n) => n.id === 'Pa.Q')!;
+    const pa = classClusters(geo).find((n) => n.id === 'Pa')!;
+    const q = classClusters(geo).find((n) => n.id === 'Pa.Q')!;
     const po = geo.leaves.find((l) => l.id === 'Pa.Po') as ClassifierGeo;
     // PORTOUT ranks `sink`: the port sits below Q, so the frontier's maxY is
     // the port centre (touchMaxY) and the label goes below (not upPosition).

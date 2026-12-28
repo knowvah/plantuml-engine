@@ -28,16 +28,14 @@ import { clusterStateInfoOf } from './cluster-draw-state.js';
 import { getStyle as getClusterHeaderStyle } from './ClusterHeader.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import { getStyleName } from './diagram-type-style-name.js';
-import { PackageStyle, type PackageStyleName } from './PackageStyle.js';
+import { PackageStyle, packageStyleFromString, type PackageStyleName } from './PackageStyle.js';
 import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
 import { UnportedError } from './UnportedError.js';
 import { IllegalStateException, NullPointerException } from '../real/AbstractReal.js';
 
-/** `skinParam.packageStyle()`: `packageStyle`, else FOLDER. @see SkinParam.java:819-826 */
-export function packageStyleOf(skinParam: SvekSkinParam): PackageStyleName {
-  const value = skinParam.getValue('packagestyle')?.trim().toUpperCase();
-  const known = Object.values(PackageStyle).find((name) => name === value);
-  return known ?? PackageStyle.FOLDER;
+/** `skinParam.packageStyle()`: `PackageStyle.fromString(packageStyle)`, else FOLDER. @see SkinParam.java:840-847 */
+export function packageStyleOf(skinParam: Pick<SvekSkinParam, 'getValue'>): PackageStyleName {
+  return packageStyleFromString(skinParam.getValue('packagestyle')?.trim()) ?? PackageStyle.FOLDER;
 }
 
 function paintOf(color: object | undefined): HColorOrPaint | null {

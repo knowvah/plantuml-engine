@@ -12,7 +12,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { classBlockDims, classDocumentDims, classInkShift } from '../../helpers/class-ink.js';
-import type { ClassifierGeo, NamespaceGeo } from '../../../src/diagrams/class/layout.js';
+import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 
 function makeClassifierGeo(overrides?: Partial<ClassifierGeo>): ClassifierGeo {
@@ -76,146 +76,6 @@ describe('classDocumentDims', () => {
     expect(dims.width).toBe(71);
   });
 
-  it('a namespace cluster contributes its own bbox with NO `-1` inset (UPath ink rule)', () => {
-    const namespaces: NamespaceGeo[] = [
-      {
-        uid: 'ent0001',
-        id: 'ns',
-        x: 6,
-        y: 6,
-        width: 117.15,
-        height: 113,
-        label: 'p1',
-        wtitle: 25,
-        htitle: 20,
-        baselineOffset: 12.8889,
-      },
-    ];
-    const dims = classDocumentDims([], namespaces);
-    // Ink span: x in [6, 123.15], y in [6, 119] (no -1 quirk for UPath).
-    // width = (117.15)+15+5+1 floored = 138.15 -> 138;
-    // height = (113)+15+5+1 floored = 134.
-    expect(dims.width).toBe(138);
-    expect(dims.height).toBe(134);
-  });
-
-  it(
-    'item 42 (G2 N60): inkShape "polygon" (strictuml FOLDER) pads x by ' +
-      'HACK_X_FOR_POLYGON=10 on both sides, y unpadded -- jar-verified against ' +
-      "jinibe-02-tebi269's real LimitFinder walk (raw cluster bbox [16,64] -> " +
-      'ink [6,74])',
-    () => {
-      const namespaces: NamespaceGeo[] = [
-        {
-          uid: 'ent0001',
-          id: 'a',
-          x: 16,
-          y: 16,
-          width: 48,
-          height: 89,
-          label: 'a',
-          wtitle: 25,
-          htitle: 10,
-          baselineOffset: 12.8889,
-          inkShape: 'polygon',
-        },
-      ];
-      const { inkShape: _polyInkShape, ...plainNsPoly } = namespaces[0]!;
-      const polygon = classDocumentDims([], namespaces);
-      const plain = classDocumentDims([], [plainNsPoly]);
-      // Ink span with the hack: x in [6, 74] vs the plain-UPath rule's [16, 64]
-      // -- exactly 20px (2*HACK_X_FOR_POLYGON) wider, y unaffected.
-      expect(polygon.width).toBe(plain.width + 20);
-      expect(polygon.height).toBe(plain.height);
-    },
-  );
-
-  it(
-    'item 42 (G2 N60): inkShape "rect" (skinparam packageStyle rect) uses ' +
-      'the classic URectangle ink rule (-1 on BOTH corners: [x-1,x+w-1]) -- ' +
-      'the SAME width/height as the plain UPath rule ([x,x+w], since both are ' +
-      'w-wide), but SHIFTED 1px left/up -- jar-verified against mucuxi-36-' +
-      "beku683's real LimitFinder walk (raw cluster bbox [16,64] -> ink " +
-      '[15,63])',
-    () => {
-      const namespaces: NamespaceGeo[] = [
-        {
-          uid: 'ent0001',
-          id: 'a',
-          x: 16,
-          y: 16,
-          width: 48,
-          height: 89,
-          label: 'a',
-          wtitle: 25,
-          htitle: 10,
-          baselineOffset: 12.8889,
-          inkShape: 'rect',
-        },
-      ];
-      const { inkShape: _rectInkShape, ...plainNs } = namespaces[0]!;
-      const rectDims = classDocumentDims([], namespaces);
-      const plainDims = classDocumentDims([], [plainNs]);
-      // A namespace-only diagram: the ink SPAN width/height (max-min) is
-      // identical between the two rules (both exactly `width`/`height` wide),
-      // so the FINAL canvas dimension is unaffected in isolation -- the rule
-      // only matters once ANOTHER element's own ink could dominate a corner,
-      // or via the absolute ink-shift position (`classInkShift` below).
-      expect(rectDims).toEqual(plainDims);
-
-      const rectShift = classInkShift([], namespaces);
-      const plainShift = classInkShift([], [plainNs]);
-      // rect's ink-min corner is 1px further out (x-1,y-1 vs x,y), so the
-      // uniform shift needed to land it at JAR_INK_MARGIN is 1px smaller in
-      // magnitude on both axes -- jar-verified: mucuxi's real shift is -9
-      // (raw minX 15 -> 6), jinibe/plain's is -10 (raw minX 16 -> 6).
-      expect(rectShift.dx).toBe(plainShift.dx + 1);
-      expect(rectShift.dy).toBe(plainShift.dy + 1);
-    },
-  );
-
-  it(
-    "cdd2-T7b (R-8): usymbol 'stack' adds the invisible inner URectangle's " +
-      'own ink (USymbolStack.java:64-65, LimitFinder#drawRectangle.java:' +
-      '184-188 asymmetric -1/-1 min inset) ON TOP OF the outer notched ' +
-      'UPath outline (plain bbox) -- the union is 1px TALLER at the top ' +
-      "than the plain rule alone (min-Y only; the outer path's un-inset " +
-      "max corner and the rect's own -1-inset max corner tie on X/max-Y) " +
-      "-- jar-verified lojiga-09-meka859 (svg/@height 258, this port's " +
-      'pre-fix plain rule undershot it to 257)',
-    () => {
-      const namespaces: NamespaceGeo[] = [
-        {
-          uid: 'ent0001',
-          id: 'a',
-          x: 6,
-          y: 6,
-          width: 221,
-          height: 236.000048,
-          label: 'a',
-          wtitle: 25,
-          htitle: 20,
-          baselineOffset: 12.8889,
-          usymbol: 'stack',
-        },
-      ];
-      const { usymbol: _stackUsymbol, ...plainNs } = namespaces[0]!;
-      const stackDims = classDocumentDims([], namespaces);
-      const plainDims = classDocumentDims([], [plainNs]);
-      expect(stackDims).toEqual({ width: 242, height: 258 });
-      expect(plainDims).toEqual({ width: 242, height: 257 });
-      expect(stackDims.width).toBe(plainDims.width);
-      expect(stackDims.height).toBe(plainDims.height + 1);
-
-      const stackShift = classInkShift([], namespaces);
-      const plainShift = classInkShift([], [plainNs]);
-      // The rect's min-Y (y-1) is 1px SMALLER than the plain rule's (y), so
-      // 1px MORE positive shift is needed to land it at JAR_INK_MARGIN.
-      expect(stackShift.dx).toBe(plainShift.dx);
-      expect(stackShift.dy).toBe(plainShift.dy + 1);
-    },
-  );
-
   it('notes contribute PLAIN ink (no x-hack) -- Opale.java draws a UPath, not a UPolygon (G2/N14)', () => {
     // G2/N14 CORRECTION: `Opale.java#drawU` draws its outline via `UPath`
     // (every `getPolygonNormal`/`Left`/`Right`/`Up`/`Down` branch), never a
@@ -226,7 +86,7 @@ describe('classDocumentDims', () => {
     const notes: NoteGeo[] = [
       { uid: 'ent0001', id: 'n0', kind: 'note', x: 0, y: 0, width: 50, height: 30, lines: ['hi'], lineWidths: [] },
     ];
-    const dims = classDocumentDims([], [], notes);
+    const dims = classDocumentDims([], notes);
     // Ink span (unpadded): [0,50] x [0,30].
     // width = 50+15+5+1 floored = 71; height = 30+15+5+1 floored = 51.
     expect(dims.width).toBe(71);
@@ -263,7 +123,7 @@ describe('classDocumentDims', () => {
         tipRequest: { member: 'typo', position: 'right', baselineOffset: 10, rowHeight: 13 },
       },
     ];
-    const dims = classDocumentDims([host], [], notes);
+    const dims = classDocumentDims([host], notes);
     // The 500x500 note box adds nothing: dims are those of the host alone.
     expect(dims).toEqual(classDocumentDims([host]));
     expect(dims.width).toBeLessThan(500);
@@ -738,27 +598,6 @@ describe('classInkShift', () => {
     const classifiers = [makeClassifierGeo({ id: 'foo1', x: 0, y: 0 }), makeClassifierGeo({ id: 'foo2', x: 94, y: 0 })];
     const shift = classInkShift(classifiers);
     expect(shift).toEqual({ dx: 7, dy: 7 });
-  });
-
-  it('a namespace-only diagram shifts by 6 minus its own raw (un-inset) corner (UPath ink rule)', () => {
-    // UPath ink has NO -1 inset (addPlainInk), so the raw ink-min corner
-    // IS the namespace's own (x,y) -- shift = (6 - x, 6 - y) directly.
-    const namespaces: NamespaceGeo[] = [
-      {
-        uid: 'ent0001',
-        id: 'ns',
-        x: 3,
-        y: 2,
-        width: 100,
-        height: 80,
-        label: 'p1',
-        wtitle: 25,
-        htitle: 20,
-        baselineOffset: 12.8889,
-      },
-    ];
-    const shift = classInkShift([], namespaces);
-    expect(shift).toEqual({ dx: 3, dy: 4 });
   });
 
   it('composes with classDocumentDims to reproduce jar-verified absolute rect positions (jalexi-21-xoje231)', () => {

@@ -23,9 +23,13 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { Margins, resolveShapeType } from '../../core/svek/image/EntityImageDescription.js';
 import { descriptionLeafUSymbol } from '../../core/decoration/symbol/usymbol-resolve.js';
+import { EntityImageEmptyPackage } from '../../core/svek/image/EntityImageEmptyPackage.js';
 import { EntityImageNoteSized } from '../../core/svek/image/EntityImageNoteSized.js';
+import type { PortionShower } from '../../core/cucadiagram/PortionShower.js';
+import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
 import { Ports } from '../../core/svek/Ports.js';
 import { ShapeType } from '../../core/svek/ShapeType.js';
+import { paintOf } from '../../core/svek/svek-edge-input.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import { UnportedError } from '../../core/svek/UnportedError.js';
 import { linkInfosOf } from '../../core/svek/image/EntityImageDescriptionLinkScan.js';
@@ -34,6 +38,7 @@ import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import { Direction } from '../../core/abel/Direction.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST, Classifier, ClassNote } from './ast.js';
+import type { ClassCoreLeaf } from './class-geo-types.js';
 import type { ClassSkinParam } from './class-skin-param.js';
 import { leafMagneticBorder } from './class-leaf-magnetic-border.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
@@ -61,6 +66,8 @@ export interface ClassLeafContext {
   readonly measurer: StringMeasurer;
   /** Every classifier's measured box; a like-class one is widened in place when core asks its size. */
   readonly measured: ReadonlyMap<string, MeasuredClassifier>;
+  /** The diagram, which says what portions of an entity show. */
+  readonly portionShower: PortionShower;
 }
 
 /** What one leaf answers the driver. */
@@ -199,6 +206,15 @@ export class ClassLeafImages {
     return image instanceof ClassLeafImage ? image.getImpact() : undefined;
   }
 
+  /** What core draws of `ent` itself; none for a leaf class's renderer draws. */
+  coreLeafOf(ent: Entity): ClassCoreLeaf | undefined {
+    const image = this.images.get(ent);
+    if (!(image instanceof EntityImageEmptyPackage)) return undefined;
+    const dim = image.calculateDimension(new MeasurerStringBounder(this.ctx.measurer));
+    const backcolor = paintOf(skinParamOf(ent).getBackgroundColor());
+    return { image, width: dim.getWidth(), height: dim.getHeight(), backcolor };
+  }
+
   /** The record of a leaf that is no note. */
   classifierOf(ent: Entity): Classifier | undefined {
     return this.classifiers.get(ent);
@@ -246,6 +262,9 @@ export class ClassLeafImages {
       return new EntityImageNoteSized(ent, skinParamOf(ent), this.noteMeasure(notes[0]!));
     const classifier = this.classifiers.get(ent);
     if (classifier === undefined) throw new IllegalStateException(`class leaf ${ent.getName()} has no AST record`);
+    // A symbol-less empty package is core's own image (`GeneralImageBuilder.java:201-204`).
+    if (leafType === LeafType.EMPTY_PACKAGE && ent.getUSymbol() === undefined)
+      return new EntityImageEmptyPackage(ent, skinParamOf(ent), this.ctx.portionShower);
     return new ClassLeafImage(ent, this.answer(ent, classifier));
   }
 
@@ -303,7 +322,7 @@ export class ClassLeafImages {
     };
   }
 
-  /** `EntityImageDescription`, `EntityImagePort` or `EntityImageEmptyPackage`. */
+  /** `EntityImageDescription` or `EntityImagePort`. */
   private descriptionAnswer(ent: Entity, classifier: Classifier, measured: MeasuredClassifier): LeafAnswer {
     const { theme, ast } = this.ctx;
     const size = (): MeasuredClassifier => measured;

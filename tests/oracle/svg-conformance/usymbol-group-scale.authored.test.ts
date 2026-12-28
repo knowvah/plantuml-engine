@@ -66,15 +66,15 @@ const ZERO: readonly string[] = [
   'scale-sprite-stereo',
   'scale-0p5-node',
   'scale-rect-style',
+  // 2026-12-28 #302 step 3: class groups are drawn by core `Cluster#drawU`, so `<<Group>>` and `<<Partition>>` are the
+  // frame `Cluster.java:352-405` draws (#196) and a USymbol group's title takes `packageFontSize` (#197).
+  'scale-group',
+  'scale-partition',
+  'package-fontsize',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
-const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-11-16 ugs T2: unchanged by T1b/T1c and the same at `scale 1` (D3), filed.
-  'scale-group': { maxDiffs: 84, reason: '#196: a <<Group>> package draws a folder, not USymbolFrame' },
-  'scale-partition': { maxDiffs: 84, reason: '#196: a <<Partition>> package draws a folder, not USymbolFrame' },
-  'package-fontsize': { maxDiffs: 101, reason: "#197: packageFontSize reaches a USymbol group's title" },
-};
+const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {};
 
 function rowsOnDisk(): string[] {
   return readdirSync(FIXTURES)

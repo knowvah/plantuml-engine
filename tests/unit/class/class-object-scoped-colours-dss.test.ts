@@ -12,7 +12,6 @@ import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { advanceBodyEmbed } from '../../../src/diagrams/class/class-line-merge.js';
 import { parseMemberLine } from '../../../src/diagrams/class/class-member-parser.js';
 import type { ParseState } from '../../../src/diagrams/class/class-parse-state.js';
-import { namespaceColorFill, packageBorderColor } from '../../../src/diagrams/class/class-package-style.js';
 import {
   classScopedColor,
   objectDefaultBackground,
@@ -156,23 +155,6 @@ describe('readers, with the bucket values in hand', () => {
   const withElements = (elements: NonNullable<Theme['colors']['elements']>): Theme => ({
     ...defaultTheme,
     colors: { ...defaultTheme.colors, elements },
-  });
-
-  it('namespaceColorFill: the inline colour, then group.<symbol>, then packageBackground', () => {
-    const theme = withElements({
-      'group.folder': { background: '#112233' },
-      'group.package': { background: '#445566' },
-    });
-    expect(namespaceColorFill('#AABBCC', theme, 'folder')).toBe('#AABBCC');
-    expect(namespaceColorFill(undefined, theme, 'folder')).toBe('#112233');
-    expect(namespaceColorFill(undefined, theme)).toBe('#445566');
-    expect(namespaceColorFill(undefined, withElements({}), 'folder')).toBe('none');
-  });
-
-  it('packageBorderColor: group.<symbol> over the flat package border, a stereotype tier above both', () => {
-    const theme = withElements({ 'group.package': { border: '#654321' } });
-    expect(packageBorderColor(theme, [], '#000000')).toBe('#654321');
-    expect(packageBorderColor(theme, [], '#000000', 'folder')).toBe('#000000');
   });
 
   it('objectDefaultBackground: the skin default unless a class-signed value sits in classBackground', () => {

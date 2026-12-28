@@ -1,0 +1,7 @@
+@startuml
+!pragma layout elk
+skinparam style strictuml
+package P {
+  class A
+}
+@enduml

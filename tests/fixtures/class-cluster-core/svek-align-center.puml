@@ -1,0 +1,12 @@
+@startuml
+<style>
+package {
+  title {
+    HorizontalAlignment center
+  }
+}
+</style>
+package "short\nmuch longer line here" {
+  class A
+}
+@enduml

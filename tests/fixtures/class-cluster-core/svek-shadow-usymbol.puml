@@ -1,0 +1,9 @@
+@startuml
+skinparam shadowing true
+package P <<Node>> {
+  class A
+}
+package Q <<Frame>> {
+  class B
+}
+@enduml

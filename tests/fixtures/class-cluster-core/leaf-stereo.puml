@@ -1,0 +1,5 @@
+@startuml
+class C
+package P <<Foo>> {
+}
+@enduml

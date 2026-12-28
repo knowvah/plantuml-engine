@@ -8,7 +8,6 @@
 import type { Namespace } from './ast.js';
 import { parseUrlBracket } from './class-url.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
-import { parseDeclarationColors } from './class-declaration-extractors.js';
 
 /**
  * T11 (diagnosis A2b E4): thread a namespace header's captured `[[url]]`
@@ -38,7 +37,4 @@ export function setNamespaceColor(ns: Namespace, colorSpec: string | undefined):
   const color = resolveBareOrBackColor(colorSpec);
   if (color !== undefined) ns.color = color;
   if (colorSpec !== undefined) ns.colorSpec = colorSpec;
-  // cogr T2a: the rest of the same `Colors` map (`line:`, `text:`, `line.<style>`).
-  const colors = parseDeclarationColors(colorSpec);
-  if (Object.keys(colors).length > 0) ns.colors = colors;
 }

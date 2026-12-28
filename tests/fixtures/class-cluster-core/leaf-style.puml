@@ -1,0 +1,13 @@
+@startuml
+<style>
+package {
+  LineColor red
+  LineThickness 3
+  FontColor blue
+  RoundCorner 15
+}
+</style>
+class C
+package P <<Foo>> {
+}
+@enduml

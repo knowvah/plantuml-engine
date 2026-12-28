@@ -23,7 +23,6 @@ export function emptyPageGeometry(theme: Theme): ClassGeometry {
     ...documentDimsFields({ width: SIMPLE_EMPTY_SIZE, height: SIMPLE_EMPTY_SIZE }, margin),
     ...documentMarginField(margin),
     leaves: [],
-    namespaces: [],
   };
 }
 
@@ -39,16 +38,18 @@ function cornerOf(margin: DocumentMargin | undefined): Corner {
 
 function leafGeometry(leaf: ClassLeafGeo, margin: DocumentMargin | undefined): ClassGeometry {
   const block = { width: leaf.width + DEGENERATED_DELTA * 2, height: leaf.height + DEGENERATED_DELTA * 2 };
-  return { ...documentDimsFields(block, margin), ...documentMarginField(margin), leaves: [leaf], namespaces: [] };
+  return { ...documentDimsFields(block, margin), ...documentMarginField(margin), leaves: [leaf] };
 }
 
 function classifierPage(ent: Entity, classifier: Classifier, images: ClassLeafImages, theme: Theme): ClassGeometry {
   const margin = classDocumentMargin(theme);
   const measured = images.measuredOf(classifier);
   const corner = cornerOf(margin);
-  const box = { ...corner, width: measured.width, height: measured.height };
+  const coreLeaf = images.coreLeafOf(ent);
+  const { width, height } = coreLeaf ?? measured;
+  const box = { ...corner, width, height };
   // `EntityImageDegenerated` draws the image itself, hidden or not, and never the border around a protected one.
-  const placement = { uid: ent.getUid(), hidden: false, protectedLeaf: false, theme };
+  const placement = { uid: ent.getUid(), hidden: false, protectedLeaf: false, theme, coreLeaf };
   const page = leafGeometry(classifierGeoAt(classifier, measured, box, placement), margin);
   const visible = degenerateEnsureVisibleInk(measured);
   if (visible === undefined) return page;

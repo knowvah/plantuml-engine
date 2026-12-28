@@ -1,0 +1,6 @@
+@startuml
+skinparam packageStyle folder
+package P {
+  class A
+}
+@enduml

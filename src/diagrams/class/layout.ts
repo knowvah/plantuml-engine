@@ -18,7 +18,7 @@ import { measureClassifier, type MeasuredClassifier } from './class-layout-helpe
 import { measureCircleInterface } from './class-layout-leaf-shapes.js';
 import { ClassLeafImages } from './class-leaf-image.js';
 import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
-import { shiftLeafGeo, shiftNamespaceGeo } from './class-layout-shift.js';
+import { shiftLeafGeo } from './class-layout-shift.js';
 import { applyTopUrlToClassifiers } from './class-url.js';
 import { degeneratePageGeometry, emptyPageGeometry } from './class-geo-builders-degenerate.js';
 import type { ClassGeometry } from './class-geo-types.js';
@@ -33,7 +33,6 @@ export {
   classifierLeaves,
   noteLeaves,
   type ClassifierGeo,
-  type NamespaceGeo,
   type ClassGeometry,
   type JsonBodyItem,
   type ClassLeafGeo,
@@ -97,7 +96,7 @@ function linePass(placed: PlacedPass, input: ClassPassInput, shift: ClassSvekPas
 
 function solvedGeometry(placed: PlacedPass, input: ClassPassInput): ClassGeometry {
   const margin = classDocumentMargin(input.theme);
-  const { block, leaves, namespaces } = placed;
+  const { block, leaves } = placed;
   // The exporter translates by the style's margin (`TextBlockExporter.java:284`); under a mainframe the chrome does.
   const inside = input.mainframe ? undefined : margin;
   const dx = placed.shift.dx + (inside?.left ?? 0);
@@ -106,7 +105,6 @@ function solvedGeometry(placed: PlacedPass, input: ClassPassInput): ClassGeometr
     ...documentDimsFields(block, margin),
     ...documentMarginField(inside),
     leaves: leaves.map((leaf) => shiftLeafGeo(leaf, dx, dy)),
-    namespaces: namespaces.map((ns) => shiftNamespaceGeo(ns, dx, dy)),
     passes: [linePass(placed, input, { dx, dy })],
   };
 }
@@ -121,7 +119,7 @@ function pageGeometry(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasur
   const page = drawnPage(ast, theme);
   const { diagram } = ast;
   const measured = preMeasureClassifiers(page, theme, measurer);
-  const images = new ClassLeafImages({ ast: page, theme, measurer, measured });
+  const images = new ClassLeafImages({ ast: page, theme, measurer, measured, portionShower: diagram });
   const mainframe = ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame);
   const input = { ast: page, diagram, images, theme, measurer, mainframe };
   const placed = layoutClassPass(input);

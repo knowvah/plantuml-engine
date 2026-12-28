@@ -145,8 +145,12 @@ describe('group2846 nonreg against the jar', () => {
     expect(diffsAgainstJar('dollar_sign_code')).toEqual([]);
   });
 
-  it('draws bug.puml and correct_code.puml identically (the #2846 regression)', () => {
-    expect(render('bug')).toBe(render('correct_code'));
+  it('draws bug.puml and correct_code.puml alike, each as the jar does (the #2846 regression)', () => {
+    expect(diffsAgainstJar('bug')).toEqual([]);
+    expect(diffsAgainstJar('correct_code')).toEqual([]);
+    // The two sources differ by one blank line, so the drawings do in their `data-source-line` values alone.
+    const unlined = (slug: string): string => render(slug).replace(/ data-source-line="\d+"/g, '');
+    expect(unlined('bug')).toBe(unlined('correct_code'));
     expect(render('bug')).toContain('data-qualified-name="uid"');
   });
 });

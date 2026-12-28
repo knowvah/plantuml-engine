@@ -10,7 +10,6 @@ import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST } from './ast.js';
 import { annotateDescriptionStyles } from './class-description-style.js';
 import { annotatePortStyles } from './class-port-style.js';
-import { annotateGroupStyles } from './class-group-style.js';
 import { annotateMemberIconStyles } from './class-member-icon-style.js';
 import { annotateObjectStyles } from './class-object-style.js';
 import { annotateShapeLeafStyles } from './class-shape-leaf.js';
@@ -24,7 +23,6 @@ function annotatePage(page: ClassDiagramAST, theme: Theme, services: Services): 
   // A hand-built AST has no core object: its styles come from the document's last builder, as before csq.
   const builder = pageBuilderOf(page) ?? services?.styleBuilder?.();
   if (builder === undefined) return;
-  annotateGroupStyles(page);
   annotateClassImageStyles(page.classifiers);
   annotateMemberIconStyles(page.classifiers);
   annotateObjectStyles(page.classifiers, builder);

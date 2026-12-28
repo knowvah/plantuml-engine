@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderClass } from '../../../src/diagrams/class/renderer.js';
-import { assembleSvg } from '../../../src/index.js';
-import type { ClassGeometry, ClassifierGeo, NamespaceGeo } from '../../../src/diagrams/class/layout.js';
+import { assembleSvg, renderSync } from '../../../src/index.js';
+import type { ClassGeometry, ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme, darkTheme, deepMergeTheme } from '../../../src/core/theme.js';
 // CDD T18: `classBackground` is a `Paint` since D8; these assertions are
@@ -33,24 +33,6 @@ function makeClassifierGeo(id: string, headerText: string, overrides?: Partial<C
   };
 }
 
-function makeNamespaceGeo(overrides?: Partial<NamespaceGeo>): NamespaceGeo {
-  return {
-    uid: 'ent0001',
-    id: 'com.example',
-    x: 5,
-    y: 5,
-    width: 200,
-    height: 150,
-    label: 'com.example',
-    // G2 N17: jar-verified defaults at the diagram default font size (14) --
-    // wtitle for an 11-char label, htitle/baselineOffset font-size-only.
-    wtitle: 87,
-    htitle: 20,
-    baselineOffset: 12.8889,
-    ...overrides,
-  };
-}
-
 /** T3: `ClassGeometry.leaves` replaces `classifiers`/`notes` -- callers keep
  *  passing those two (mechanical migration, no assertion changes); this
  *  helper folds them into `leaves` (today's `[...classifiers, ...notes]`
@@ -62,7 +44,6 @@ interface MinimalGeoOverrides {
   rawHeight?: number;
   classifiers?: ClassifierGeo[];
   notes?: NoteGeo[];
-  namespaces?: NamespaceGeo[];
   measurer?: NonNullable<ClassGeometry['measurer']>;
 }
 
@@ -71,7 +52,6 @@ function makeMinimalGeo(overrides?: MinimalGeoOverrides): ClassGeometry {
   return {
     totalWidth: 300,
     totalHeight: 200,
-    namespaces: [],
     ...rest,
     leaves: [...classifiers, ...notes],
   };
@@ -978,42 +958,26 @@ describe('renderClass — visibility icon Y-centers on classAttributeFontSize, n
 // ---------------------------------------------------------------------------
 
 describe('renderClass — namespaces', () => {
-  // G2 N17: was a plain dashed <rect> -- jar draws USymbolFolder's
-  // tab-notch outline (a <path> + <line> rule + bold <text>), never a
-  // <rect>. See class-namespace-shape.ts for the jar-verified geometry.
+  // Core `Cluster#drawU` draws them (#302): `USymbolFolder`'s tab-notch outline, a <path>, the tab's <line> and the
+  // bold title, never a <rect>. Jar values: `tests/fixtures/class-cluster-core/svek-ps-folder.svg`.
+  const svg = renderSync('@startuml\npackage P {\n  class A\n}\n@enduml', { measurer: new DeterministicMeasurer() });
+  const cluster = /<g class="cluster".*?<\/g>/s.exec(svg)?.[0] ?? '';
+
   it('emits a folder-tab <path> outline for each namespace, not a <rect>', () => {
-    const geo = makeMinimalGeo({
-      namespaces: [makeNamespaceGeo()],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<path d="M7.5,5');
-    expect(svg).not.toContain('<rect x="5" y="5" width="200" height="150"');
+    expect(cluster).toContain('<path d="M8.5,6 L18.863,6');
+    expect(cluster).not.toContain('<rect');
   });
 
-  it('emits the tab hline at the namespace box top offset by htitle', () => {
-    const geo = makeMinimalGeo({
-      namespaces: [makeNamespaceGeo({ x: 5, y: 5, htitle: 20 })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('<line x1="5" y1="25"');
+  it('emits the tab line under the title', () => {
+    expect(cluster).toContain('<line x1="6" y1="26" x2="28.363" y2="26"');
   });
 
-  it('emits the namespace label as bold text, not theme.colors.text', () => {
-    const geo = makeMinimalGeo({
-      namespaces: [makeNamespaceGeo({ label: 'com.example' })],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('com.example');
-    expect(svg).toContain('font-weight="700"');
+  it('emits the namespace label as bold text', () => {
+    expect(cluster).toMatch(/<text [^>]*font-weight="700"[^>]*>P<\/text>/);
   });
 
-  it('uses the jar-verified #000000 default packageBorder color', () => {
-    const geo = makeMinimalGeo({
-      namespaces: [makeNamespaceGeo()],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('stroke="#000"');
-    expect(svg).toContain('stroke-width="1.5"');
+  it('strokes it with the default black 1.5 border', () => {
+    expect(cluster.match(/style="stroke:#000;stroke-width:1.5;"/g)).toHaveLength(2);
   });
 });
 

@@ -8,9 +8,6 @@ import { skinParamFont } from '../../../src/core/skin/SkinParamFont.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { clusterLooks, namespaceLooks } from '../../../src/diagrams/class/class-group-looks.js';
-import { annotateGroupStyles } from '../../../src/diagrams/class/class-group-style.js';
-import { parseClassLines } from '../../helpers/class-parse.js';
 import {
   jarSvg as jar,
   partialTheme,
@@ -31,7 +28,7 @@ const filters = (svg: string): number => [...svg.matchAll(/<filter /g)].length;
 describe('groups read their own styles', () => {
   it('p_package_tag: a tag paints the folder, its title and its stereotype, with the shadow filter', () => {
     const p = cluster(render('p_package_tag'), 'p');
-    expect(p).toMatch(/<path [^>]*fill="#FFC0CB" stroke="#00F" stroke-width="3" filter="url\(#\w+\)"/);
+    expect(p).toMatch(/<path [^>]*style="stroke:#00F;stroke-width:3;" fill="#FFC0CB" filter="url\(#\w+\)"/);
     expect([...p.matchAll(/<text [^>]*fill="([^"]*)"/g)].map((m) => m[1])).toEqual(['#008000', '#008000']);
   });
 
@@ -55,8 +52,8 @@ describe('groups read their own styles', () => {
   });
 
   it('p_pkg_stereo_font: an empty package takes its stereotype font from skinparam lines', () => {
-    expect(render('p_pkg_stereo_font')).toMatch(
-      /<text x="21" y="93\.556" font-size="20" font-style="italic" fill="#F00"/,
+    expect(render('p_pkg_stereo_font')).toContain(
+      '<text x="21" y="93.556" fill="#F00" font-size="20" textLength="27.75" font-style="italic">«t»',
     );
   });
 
@@ -65,33 +62,8 @@ describe('groups read their own styles', () => {
     const own = renderSource(uml('package q {', '}', 'class A'), {
       theme: { colors: { ...defaultTheme.colors, border: '#123456' } },
     });
-    expect(svg).toContain('stroke="#00F" stroke-width="3"');
-    expect(own).toContain('stroke="#123456" stroke-width="0.5"');
-  });
-});
-
-describe('the resolved looks of a group', () => {
-  it('the symbol an opener names is the entity`s, so a node reads `group.node` and a package `package`', () => {
-    const ast = parseClassLines(
-      'package p {',
-      'class A',
-      '}',
-      'node n {',
-      'class B',
-      '}',
-      'package c <<Cloud>> {',
-      'class C',
-      '}',
-    );
-    annotateGroupStyles(ast);
-    const looks = ast.namespaces.map((ns) => namespaceLooks(ns, defaultTheme));
-    expect(looks.map((l) => l.stroke.getThickness())).toEqual([1.5, 1, 1]);
-    expect(ast.namespaces.map((ns) => ns.entity?.getUSymbol()?.getSNames())).toEqual([undefined, ['node'], ['cloud']]);
-  });
-
-  it('strictuml squares a cluster (Cluster.java:371-372)', () => {
-    expect(clusterLooks({ tags: [] }, { ...defaultTheme, strictUml: true }, undefined).roundCorner).toBe(0);
-    expect(clusterLooks({ tags: [] }, defaultTheme, undefined).roundCorner).toBe(5);
+    expect(svg).toContain('style="stroke:#00F;stroke-width:3;" fill="#FFC0CB"');
+    expect(own).toContain('style="stroke:#123456;stroke-width:0.5;" fill="#F1F1F1"');
   });
 });
 
@@ -155,12 +127,17 @@ describe('the stereotype of an empty package (`EntityImageEmptyPackage.java:131`
     );
   });
 
-  it('the skinparam one wins over a caller`s, which fills in where the document has none (#312)', () => {
+  // A caller theme is config lines (#312): its `package.stereotypeFont` is the rule `package { stereotype { FontColor } }`
+  // (`theme-config-elements.ts`), and this font is `FontParam.PACKAGE_STEREOTYPE`'s, read from `skinparam` lines alone
+  // (`FontConfiguration.java:202-206`). So the rule colours a drawn cluster's stereotype and not an empty package's.
+  it('reads no `<style>` rule, a caller theme`s included (#312)', () => {
     const own = { colors: { elements: { package: { stereotypeFont: '#123456' } } } };
     const fill = (skinparam: string): string | undefined =>
       rawAttr(stereoOf(renderSource(doc(skinparam), partialTheme(own))), 'fill');
     expect(fill('skinparam packageStereotypeFontColor red')).toBe('#F00');
-    expect(fill("' none")).toBe('#123456');
+    expect(fill("' none")).toBe('#000');
+    const filled = renderSource(uml('package q <<t>> {', 'class A', '}'), partialTheme(own));
+    expect(rawAttr(stereoOf(filled), 'fill')).toBe('#123456');
   });
 });
 

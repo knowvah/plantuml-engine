@@ -1,0 +1,8 @@
+@startuml
+package P <<Foo>> {
+  class A
+  legend
+  hi
+  endlegend
+}
+@enduml

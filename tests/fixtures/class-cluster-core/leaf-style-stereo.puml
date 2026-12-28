@@ -1,0 +1,15 @@
+@startuml
+<style>
+package {
+  stereotype {
+    FontColor #123456
+  }
+}
+</style>
+package q <<t>> {
+}
+class A
+package r <<t>> {
+  class B
+}
+@enduml

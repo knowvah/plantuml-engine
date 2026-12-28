@@ -34,7 +34,6 @@ import {
   resolveBadgeFill,
   resolveBadgeGlyphColor,
 } from '../../../src/diagrams/class/class-badge.js';
-import { packageBorderColor } from '../../../src/diagrams/class/class-package-style.js';
 import { resolveElementHeaderBackground } from '../../../src/diagrams/class/renderer-classifier-colors.js';
 import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
 import { stateBucketColor, stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
@@ -242,14 +241,6 @@ describe('class readers', () => {
     expect(resolveBadgeBorder('#181818', GRADIENT)).toEqual(GRADIENT);
     expect(resolveBadgeGlyphColor(GRADIENT)).toBe('#00AA00');
     expect(resolveBadgeBorder('#181818', 'red')).toBe('#FF0000');
-  });
-
-  it('keeps a frame border whole (Cluster.java:317-320)', () => {
-    expect(packageBorderColor(withElements({ package: { border: GRADIENT } }), [], '#000000')).toEqual(GRADIENT);
-    expect(packageBorderColor(withElements({ 'group.package': { border: GRADIENT } }), [], '#000000')).toEqual(
-      GRADIENT,
-    );
-    expect(packageBorderColor(defaultTheme, [], '#000000')).toBe('#000000');
   });
 
   it('keeps a header back whole', () => {
