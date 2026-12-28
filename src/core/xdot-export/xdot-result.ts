@@ -5,7 +5,8 @@
  * Upstream PlantUML has no such output.
  */
 import type { DiagramType } from '../block-extractor.js';
-import { DiagramRefusal } from '../error/error-diagrams.js';
+import type { BlockUmlOk } from '../BlockUmlBuilder.js';
+import { DiagramRefusal, refusedLineOf } from '../error/error-diagrams.js';
 import {
   CircularIncludeError,
   CorsIncludeError,
@@ -13,6 +14,7 @@ import {
   IncludeResolveError,
 } from '../include-resolver-errors.js';
 import { IncludeError } from '../tim/IncludeStore.js';
+import { callerPositionOf } from '../tim/TopLineLocation.js';
 
 /** Why there is no graph: the author's source, an include that did not resolve, or a fault of this library. */
 export type XdotErrorReason = 'source' | 'include' | 'internal';
@@ -35,7 +37,10 @@ export type XdotResult =
       readonly kind: 'error';
       readonly reason: XdotErrorReason;
       readonly message: string;
-      /** The line of the source, counted from 1, when it is known. */
+      /**
+       * The line of the caller's source, counted from 1, when it is known. For a fault in an included file, in
+       * a theme or in the body of a procedure, it is the line of the source that includes it or calls it.
+       */
       readonly line?: number;
     };
 
@@ -51,8 +56,9 @@ const INCLUDE_ERRORS = [
   IncludeError,
 ] as const;
 
-export function xdotError(reason: XdotErrorReason, message: string, line?: number): XdotError {
-  return { kind: 'error', reason, message, ...(line === undefined ? {} : { line }) };
+/** An error at `position`, a line of the source counted from 0, when it is known. */
+export function xdotError(reason: XdotErrorReason, message: string, position?: number): XdotError {
+  return { kind: 'error', reason, message, ...(position === undefined ? {} : { line: position + 1 }) };
 }
 
 /** Whether `err` says that an include did not resolve. */
@@ -60,10 +66,25 @@ export function isIncludeError(err: unknown): boolean {
   return INCLUDE_ERRORS.some((kind) => err instanceof kind);
 }
 
-/** The error result of something that was thrown. */
-export function xdotErrorOf(err: unknown): XdotError {
-  // `RefusedLine#line` counts from 0.
-  if (err instanceof DiagramRefusal) return xdotError('source', err.message, err.at && err.at.line + 1);
-  const message = err instanceof Error ? err.message : String(err);
-  return xdotError(isIncludeError(err) ? 'include' : 'internal', message);
+/** What something that was thrown says. */
+export function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * Where a refusal stands in the caller's source. `RefusedLine#line` is the line the refused command starts on,
+ * in the text that holds it; for a command that an include or a procedure added, the line that called for it
+ * is the one in the source.
+ */
+function refusedPosition(block: BlockUmlOk, refusal: DiagramRefusal): number | undefined {
+  if (refusal.at === undefined) return undefined;
+  return callerPositionOf(refusedLineOf(block, refusal)) ?? refusal.at.line;
+}
+
+/** The error result of something that was thrown while `block` was parsed, laid out or drawn. */
+export function xdotErrorOf(err: unknown, block?: BlockUmlOk): XdotError {
+  if (err instanceof DiagramRefusal) {
+    return xdotError('source', err.message, block === undefined ? err.at?.line : refusedPosition(block, err));
+  }
+  return xdotError(isIncludeError(err) ? 'include' : 'internal', messageOf(err));
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readBlockUmls } from '../../../../src/core/BlockUmlBuilder.js';
 import { DiagramRefusal } from '../../../../src/core/error/error-diagrams.js';
 import { IncludeResolveError } from '../../../../src/core/include-resolver-errors.js';
 import { Back } from '../../../../src/core/klimt/Back.js';
@@ -74,6 +75,25 @@ describe('xdotErrorOf', () => {
       message: 'x is not a function',
     });
     expect(xdotErrorOf('thrown text')).toEqual({ kind: 'error', reason: 'internal', message: 'thrown text' });
+  });
+});
+
+describe('XDOT_OUTPUT: a refusal of a block', () => {
+  const [block] = readBlockUmls('@startuml\nrectangle A\nrectangle B\n@enduml').blocks;
+  if (block?.ok !== true) throw new Error('the block does not preprocess');
+
+  it('has no line when the refusal names none', () => {
+    const refusal = new DiagramRefusal('No diagram', undefined, undefined);
+    expect(XDOT_OUTPUT.blockError(block, refusal, undefined)).toEqual({
+      kind: 'error',
+      reason: 'source',
+      message: 'No diagram',
+    });
+  });
+
+  it('is on the line that the refusal names, for a line of the source itself', () => {
+    const refusal = new DiagramRefusal('Syntax Error?', { line: 2, traceIndex: 2 }, 'description');
+    expect(XDOT_OUTPUT.blockError(block, refusal, undefined)).toMatchObject({ reason: 'source', line: 3 });
   });
 });
 

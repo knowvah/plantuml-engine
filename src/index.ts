@@ -16,7 +16,7 @@ import { registerNestedDiagramRenderers } from './diagrams/class/class-nested-di
 import { registerPlugins } from './registered-plugins.js';
 import type { UmlSource } from './core/block-extractor.js';
 import { umlSourceOfBlock } from './core/uml-source-of-block.js';
-import { blockIncludeStores, prepareIncludeStore, type StoreOf } from './core/include-resolver.js';
+import { blockIncludeStores, prefetchForRender, type StoreOf } from './core/include-resolver.js';
 import { surfaceSpriteWarnings } from './core/sprite-commands.js';
 import type { PreprocessOptions } from './core/preprocessor.js';
 import { inheritingRenderFn, takePendingPrevious, withPrevious } from './core/nested-previous.js';
@@ -148,8 +148,9 @@ function assemblePages(ctx: PageContext, geo: unknown, ast: unknown, options?: R
 
 /** The SVG side of the block pipeline: every page of a block, and an error page where there is no diagram. */
 const SVG_PAGES: BlockOutput<string[]> = {
-  noValidStart: (unclosedDiagramType, options) => [noValidStartSvg(unclosedDiagramType, options)],
+  noValidStart: (unclosed, options) => [noValidStartSvg(unclosed.unclosedDiagramType, options)],
   sourceError: (source, err, options) => [errorSvg(source, err, options)],
+  includeError: (source, failure, options) => [errorSvg(source, failure.error, options)],
   preprocessorError: (failure, options) => [preprocessorErrorSvg(failure, options)],
   empty: (block, options) => [emptySvg(block, options)],
   refuse: () => undefined,
@@ -238,11 +239,13 @@ function firstBlockSync<T>(source: string, options: RenderOptions | undefined, o
     // !include against, so say so here rather than let the interpreter raise a
     // per-path IncludeNotFoundError the caller cannot act on. With a store, the
     // interpreter resolves includes exactly as render() does.
-    if (options?.includeStore === undefined && /^!include\s/m.test(source)) {
-      throw new Error(
+    const include = options?.includeStore === undefined ? /^!include\s/m.exec(source) : null;
+    if (include !== null) {
+      const error = new Error(
         '!include directives are not supported in renderSync without options.includeStore — ' +
           'use render(), or prefetch the includes and pass options.includeStore',
       );
+      return out.includeError(source, { error, line: source.slice(0, include.index).split('\n').length - 1 }, options);
     }
     const seams = { config, includeStore: options?.includeStore, sourceDescription: sourceDescriptionOf(options) };
     return firstBlockOf(source, options, seams, out, (block) => blockSync(block, options, out));
@@ -310,8 +313,9 @@ async function firstBlockAsync<T>(source: string, options: RenderOptions | undef
     // so `!include nosuch.puml` + `hello there` draws a "Failed to fetch" error page; the jar's string API draws
     // the no-valid-start image (blocks=0, measured 2026-12-15). D2's raw-split gap. Revisit if that gap is ported.
     const config = callerConfigOf(options);
-    const includeStore = await prepareIncludeStore(source, options);
-    return await firstBlockOf(source, options, { config, includeStore }, out, (block) =>
+    const fetched = await prefetchForRender(source, options);
+    if (!fetched.ok) return out.includeError(source, fetched, options);
+    return await firstBlockOf(source, options, { config, includeStore: fetched.store }, out, (block) =>
       blockAsync(block, options, out),
     );
   } catch (err) {
@@ -374,7 +378,7 @@ function firstBlockOf<T, R extends T | Promise<T>>(
     ...seams,
   });
   const block = read.blocks[0];
-  return block === undefined ? out.noValidStart(read.unclosedDiagramType, options) : run(block);
+  return block === undefined ? out.noValidStart(read, options) : run(block);
 }
 
 /** The includes and an error page are read off the block as written, as in {@link render}: without a theme's lines. */

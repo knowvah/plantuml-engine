@@ -20,11 +20,18 @@ export class TopLineLocation extends LineLocationImpl {
   // Private fields, so that the location still equals a plain one with the same three values.
   readonly #readLocation: LineLocation;
   readonly #topLinePosition: number;
+  readonly #isTopLine: boolean;
 
-  constructor(location: LineLocation, topLinePosition: number) {
+  constructor(location: LineLocation, topLinePosition: number, isTopLine: boolean) {
     super(location.getDescription(), location.getParent(), location.getPosition());
     this.#readLocation = location;
     this.#topLinePosition = topLinePosition;
+    this.#isTopLine = isTopLine;
+  }
+
+  /** Whether the line is the top line itself, a line of the caller's document, and not one that it called for. */
+  isTopLine(): boolean {
+    return this.#isTopLine;
   }
 
   /** The object the line was read at. What is kept by that object is found through it ({@link readLocationOf}). */
@@ -49,14 +56,31 @@ export function topLinePositionOf(line: StringLocated | undefined): number | und
   return location instanceof TopLineLocation ? location.getTopLinePosition() : undefined;
 }
 
+/**
+ * The position of the top line that called for `line`: undefined for a top line itself, which stands in the
+ * caller's document at its own position, and for a line the interpreter did not add.
+ */
+export function callerPositionOf(line: StringLocated | undefined): number | undefined {
+  const location = line?.getLocation();
+  return location instanceof TopLineLocation && !location.isTopLine() ? location.getTopLinePosition() : undefined;
+}
+
 /** Follows the top line while the interpreter runs. */
 export class TopLineTracker {
   private depth = 0;
   private topLine: LineLocation | undefined;
+  private failedDepth: number | undefined;
+
+  /** `trace` is the interpreter's debug list: whoever runs a line adds it there first (`TContext.java:266`). */
+  constructor(private readonly trace: readonly StringLocated[]) {}
 
   /** An `executeLines` call starts. */
   enter(): void {
+    // A nested call is started by the last line that was run at the top. A code iterator runs an assignment or
+    // a condition without `running`, so the trace is what says which line that is.
+    if (this.depth === 1) this.topLine = this.trace.at(-1)?.getLocation() ?? this.topLine;
     this.depth++;
+    this.failedDepth = undefined;
   }
 
   /** An `executeLines` call ends, by returning or by throwing. */
@@ -64,15 +88,29 @@ export class TopLineTracker {
     this.depth--;
   }
 
+  /** An `executeLines` call is ending by throwing. The innermost one says so first. */
+  failed(): void {
+    this.failedDepth ??= this.depth;
+  }
+
   /** `line` is about to be run. */
   running(line: StringLocated): void {
     if (this.depth === 1) this.topLine = line.getLocation();
+    this.failedDepth = undefined;
   }
 
   /** `line` as it goes into the result: at a {@link TopLineLocation}, when both locations are known. */
   located(line: StringLocated): StringLocated {
     const location = line.getLocation();
     if (location === undefined || this.topLine === undefined) return line;
-    return line.withLocation(new TopLineLocation(location, this.topLine.getPosition()));
+    return line.withLocation(new TopLineLocation(location, this.topLine.getPosition(), location === this.topLine));
+  }
+
+  /**
+   * After a failure: the position, from 0, of the top line that called for the line that failed. Undefined when
+   * a top line failed itself: it is the last line of the trace, at its own position.
+   */
+  getCallerPosition(): number | undefined {
+    return this.failedDepth !== undefined && this.failedDepth > 1 ? this.topLine?.getPosition() : undefined;
   }
 }

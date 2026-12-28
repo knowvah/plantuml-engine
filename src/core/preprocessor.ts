@@ -323,6 +323,11 @@ export interface PreprocessorFailure {
   readonly data: readonly StringLocated[];
   /** The original thrown error, so `preprocess()` can rethrow it unchanged. */
   readonly cause: unknown;
+  /**
+   * Port-only (#427): the position, from 0, of the document line that called for the line that failed, when the
+   * failure is in an included file, a theme or the body of a procedure (`tim/TopLineLocation.ts`).
+   */
+  readonly callerPosition?: number | undefined;
 }
 
 export type PreprocessOutcome =
@@ -439,7 +444,8 @@ export function preprocessLinesOrError(
     context.executeLines(memory, input, undefined, false);
   } catch (e) {
     const trace = markLastLine(context.getDebug(), messageOf(e));
-    return { ok: false, failure: { input, trace, data: failureDataOf(context, e, trace), cause: e } };
+    const callerPosition = context.topLines.getCallerPosition();
+    return { ok: false, failure: { input, trace, data: failureDataOf(context, e, trace), cause: e, callerPosition } };
   }
 
   return { ok: true, result: resultOf(context) };

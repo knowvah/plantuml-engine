@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LineLocationImpl } from '../../../../src/core/tim/LineLocationImpl.js';
 import { StringLocated } from '../../../../src/core/tim/StringLocated.js';
 import {
+  callerPositionOf,
   readLocationOf,
   TopLineLocation,
   topLinePositionOf,
@@ -19,7 +20,7 @@ function lineAt(position: number, text = 'x'): StringLocated {
 }
 
 describe('TopLineLocation', () => {
-  const location = new TopLineLocation(READ_AT, 4);
+  const location = new TopLineLocation(READ_AT, 4, false);
 
   it('is the location the line was read at, for every reader of a location', () => {
     expect([location.getDescription(), location.getPosition(), location.getParent()]).toEqual([
@@ -46,9 +47,76 @@ describe('TopLineLocation', () => {
   });
 });
 
+describe('callerPositionOf', () => {
+  it('is the top line of a line that an include or a procedure added', () => {
+    expect(callerPositionOf(new StringLocated('x', new TopLineLocation(READ_AT, 4, false)))).toBe(4);
+  });
+
+  it('is undefined for a top line itself, and for a line that the interpreter did not add', () => {
+    const top = new TopLineLocation(INCLUDE_LINE, 4, true);
+    expect(top.isTopLine()).toBe(true);
+    expect(callerPositionOf(new StringLocated('x', top))).toBeUndefined();
+    expect(callerPositionOf(new StringLocated('x', READ_AT))).toBeUndefined();
+    expect(callerPositionOf(undefined)).toBeUndefined();
+  });
+});
+
 describe('TopLineTracker', () => {
+  it('says which lines of the result are top lines themselves', () => {
+    const tracker = new TopLineTracker([]);
+    const top = lineAt(2);
+    tracker.enter();
+    tracker.running(top);
+    expect(callerPositionOf(tracker.located(new StringLocated('as written', top.getLocation())))).toBeUndefined();
+    expect(callerPositionOf(tracker.located(new StringLocated('added', READ_AT)))).toBe(2);
+  });
+
+  it('after a failure, gives the top line that called for the line that failed', () => {
+    const trace: StringLocated[] = [];
+    const tracker = new TopLineTracker(trace);
+    expect(tracker.getCallerPosition()).toBeUndefined();
+    tracker.enter();
+    trace.push(lineAt(1));
+    tracker.running(lineAt(1));
+    // A code iterator runs line 3, an assignment, without `running`: the trace says that it is the top line.
+    trace.push(lineAt(3));
+    tracker.enter();
+    trace.push(new StringLocated('in a function', READ_AT));
+    tracker.failed();
+    tracker.leave();
+    tracker.failed();
+    tracker.leave();
+    expect(tracker.getCallerPosition()).toBe(3);
+  });
+
+  it('after a failure of a top line, gives nothing: the line is in the document at its own position', () => {
+    const trace: StringLocated[] = [];
+    const tracker = new TopLineTracker(trace);
+    tracker.enter();
+    trace.push(lineAt(1));
+    tracker.running(lineAt(1));
+    trace.push(lineAt(2));
+    tracker.failed();
+    tracker.leave();
+    expect(tracker.getCallerPosition()).toBeUndefined();
+  });
+
+  it('forgets a failure that the interpreter went on after', () => {
+    const trace: StringLocated[] = [lineAt(1)];
+    const tracker = new TopLineTracker(trace);
+    tracker.enter();
+    tracker.running(lineAt(1));
+    tracker.enter();
+    tracker.failed();
+    tracker.leave();
+    tracker.running(lineAt(2));
+    tracker.failed();
+    tracker.leave();
+    expect(tracker.getCallerPosition()).toBeUndefined();
+  });
+
   it('follows the line that the outermost call runs, not those of a nested call', () => {
-    const tracker = new TopLineTracker();
+    const tracker = new TopLineTracker([]);
     tracker.enter();
     tracker.running(lineAt(2));
     expect(topLinePositionOf(tracker.located(lineAt(2)))).toBe(2);
@@ -62,7 +130,7 @@ describe('TopLineTracker', () => {
   });
 
   it('keeps the text, the type and the error of the line it places', () => {
-    const tracker = new TopLineTracker();
+    const tracker = new TopLineTracker([]);
     tracker.enter();
     tracker.running(lineAt(5));
     const placed = tracker.located(new StringLocated('!foo', READ_AT, 'PLAIN', 'bad'));
@@ -71,7 +139,7 @@ describe('TopLineTracker', () => {
   });
 
   it('leaves a line as it is when it has no location, or when no line was run yet', () => {
-    const tracker = new TopLineTracker();
+    const tracker = new TopLineTracker([]);
     const early = lineAt(1);
     expect(tracker.located(early)).toBe(early);
     tracker.enter();

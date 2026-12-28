@@ -11,6 +11,7 @@ import {
   CircularIncludeError,
   IncludeResolveError,
   MapIncludeStore,
+  prefetchForRender,
   prepareIncludeStore,
 } from '../../src/core/include-resolver.js';
 import { renderSync } from '../../src/index.js';
@@ -41,6 +42,55 @@ async function walk(
     (error: unknown) => ({ asked, store: undefined, error }),
   );
 }
+
+describe('prefetchForRender: the failure as a value, with its line (#427)', () => {
+  const SERVED: Readonly<Record<string, string>> = {
+    'ok.iuml': 'rectangle ok',
+    'outer.iuml': 'rectangle outer\n!include inner/missing.iuml',
+  };
+  const fetcher = async (target: string): Promise<string> =>
+    SERVED[target] ?? Promise.reject(new Error(`404 ${target}`));
+
+  it('gives the store when every include is read', async () => {
+    const fetched = await prefetchForRender('@startuml\n!include ok.iuml\n@enduml', { fetcher });
+    expect(fetched.ok && fetched.store.get('ok.iuml')).toBe('rectangle ok');
+  });
+
+  it('gives what the fetcher rejected with, and the line of the source that names the file', async () => {
+    const source = 'intro\n@startuml\n!include ok.iuml\n\n!include gone.iuml\n@enduml';
+    const fetched = await prefetchForRender(source, { fetcher });
+    expect(fetched).toMatchObject({ ok: false, line: 4 });
+    expect(!fetched.ok && fetched.error).toEqual(new Error('404 gone.iuml'));
+  });
+
+  it('gives the line of the source for a file that an included file names', async () => {
+    const fetched = await prefetchForRender('@startuml\nrectangle a\n!include outer.iuml\n@enduml', { fetcher });
+    expect(fetched).toMatchObject({ ok: false, line: 2 });
+    expect(!fetched.ok && fetched.error).toEqual(new Error('404 inner/missing.iuml'));
+  });
+
+  it('counts the lines of the source, not those of the theme of the caller above it', async () => {
+    const options = { fetcher, theme: { handwritten: true } };
+    const fetched = await prefetchForRender('@startuml\n!include gone.iuml\n@enduml', options);
+    expect(fetched).toMatchObject({ ok: false, line: 1 });
+  });
+
+  it('never rejects: a source that is not a string is a failure with no line', async () => {
+    const fetched = await prefetchForRender(null as unknown as string, { fetcher });
+    expect(fetched.ok).toBe(false);
+    expect(fetched).not.toHaveProperty('line');
+    expect(!fetched.ok && fetched.error).toBeInstanceOf(TypeError);
+  });
+
+  it('is what prepareIncludeStore rejects with: the same error', async () => {
+    const source = '@startuml\n!include gone.iuml\n@enduml';
+    const failure = new Error('refused');
+    const refusing = { fetcher: () => Promise.reject(failure) };
+    const fetched = await prefetchForRender(source, refusing);
+    expect(!fetched.ok && fetched.error).toBe(failure);
+    await expect(prepareIncludeStore(source, refusing)).rejects.toBe(failure);
+  });
+});
 
 describe('a relative target takes the folder of its text', () => {
   it('asks for each file once, by its path from the diagram', async () => {

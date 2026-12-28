@@ -623,6 +623,15 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   (`src/core/klimt/drawing/svg/driver-image-svg.ts`, `driver-image-svg-svg.ts`), the second at scale 1 since
   xdot is not scaled. An image whose `href` is not `data:` is left out and counted (`image-source`): no drawing
   of this port makes one, and the file must hold no URL or path.
+- **Results** (#427; `src/core/xdot-export/xdot-output.ts`, `xdot-result.ts`). Where the SVG functions draw an
+  error page or the Welcome page, the xdot functions return a value. The Welcome page
+  (`PSystemWelcomeFactory.java:49-56`) and *Empty description* are an empty graph; a `@startdot` block is
+  `unsupported` whatever it holds, also where `PSystemDotFactory` refuses it. The `line` of an error is a line
+  of the caller's source. To know it, four port-only values are kept, and none changes what the SVG functions
+  draw: `TopLineLocation#isTopLine` and `PreprocessorFailure.callerPosition` (which document line called for a
+  line of an include or a procedure), `BlockUmlBuilderResult.unclosedPosition` (the `@start` with no `@end`),
+  and `Target.line` in the include prefetch (`prefetchForRender`, whose failure is a value with the line of the
+  source that leads to the missing file; `prepareIncludeStore` rejects with the same error as before).
 - **Not yet written** (open stories of #415): the page
   parts around the body (#431), one graph per page and block (#432), `!pragma layout elk` (not decided), and
   class and state diagrams (#428, #429).

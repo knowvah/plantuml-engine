@@ -151,8 +151,22 @@ const folderId = (folder: NFolder): string => `${folder.kind}:${folder.path}`;
 const fileId = (file: InputFile): string => file.identity ?? file.keys[0];
 const placesOf = ({ folders }: Walk, paths: PathSystem): number => paths.importCount + folders.size;
 
-/** Fetch into `store` every file that `source` names, transitively. Rejects with the first failure in document order. */
-export async function walkIncludes(source: string, store: BackedIncludeStore, sources: WalkSources): Promise<void> {
+/** A file that the diagram needs and that no place served. */
+export interface IncludeMiss {
+  readonly error: unknown;
+  /** The line of the source, from 0, whose target led to the file: the file may be named some texts below it. */
+  readonly line: number;
+}
+
+/**
+ * Fetch into `store` every file that `source` names, transitively.
+ * @returns the first failure in document order, if there is one.
+ */
+export async function walkIncludes(
+  source: string,
+  store: BackedIncludeStore,
+  sources: WalkSources,
+): Promise<IncludeMiss | undefined> {
   const walk: Walk = {
     ...sources,
     base: sources.base ?? EMPTY_INCLUDE_STORE,
@@ -169,17 +183,20 @@ export async function walkIncludes(source: string, store: BackedIncludeStore, so
   };
   const paths = new PathSystem();
   const root: TextPlace = { paths, callers: [], visited: new Set(), chain: [], mode: 'strict', order: [] };
-  const misses = await retryMisses(walk, paths, await walkLevels(walk, visitsOf(walk, source, root)));
+  const named = visitsOf(walk, source, root);
+  const misses = await retryMisses(walk, paths, await walkLevels(walk, named));
   const reported = misses.find(
     (miss) => modeOf(miss.target, miss.from) === 'strict' && !isLeftToInterpreter(walk, miss),
   );
-  if (reported !== undefined) throw reported.error;
+  // `order` starts with the index, in `named`, of the target that led to the miss.
+  if (reported !== undefined) return { error: reported.error, line: named[reported.order[0]!]!.target.line };
   // sjc D4: the bundles `%load_json` names, after the includes, whose texts may name more.
   // on-call: if a JSON-driven stdlib `all.puml` (office, awslib14, material7.4.47, azure) draws a
   // "Cannot resolve !include <bundle/...>" page under a registry alone, its computed includes are not
   // prefetched (#374); supply the bundle through `options.includeStore` (`withStdlib`). Runbook:
   // DIVERGENCES.md, the `%load_json` prefetch limit.
   if (walk.registry !== undefined) store.recordJsonBundles(await jsonBundlesFor(walk.registry, walk.jsonNames));
+  return undefined;
 }
 
 /**

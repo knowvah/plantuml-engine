@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2893 modules · 9435 exported names.
+2893 modules · 9443 exported names.
 
 ## `src/`
 
@@ -44,7 +44,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `available-font-family-names.ts` | `availableFontFamilyNames` | `GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()`: the JVM host's font families. |
 | `backed-include-store.ts` | `BackedIncludeStore` | The store the async include prefetch fills and `render()` hands to the interpreter (`include-resolver.ts`, `startPrefetchWalk`). |
 | `block-extractor.ts` | `DiagramType`, `UmlSource`, `finalizeBlock`, `upstreamTypeOf`, `extractBlocks` | Block extractor: types a block's PREPROCESSED content, from the @start<type> keyword suffix or -- for plain @startuml -- by probing the first 20 non-empty content lines. |
-| `block-output.ts` | `PageContext`, `BlockOutput` | What one diagram block becomes. |
+| `block-output.ts` | `PageContext`, `UnclosedBlock`, `BlockOutput` | What one diagram block becomes. |
 | `BlockUmlBuilder.ts` | `RawBlock`, `BlockUmlOk`, `BlockUmlErr`, `BlockUml`, `BlockUmlBuilderResult`, `readBlockUmls`, `buildBlockUmls`, `rawBlocksOf`, `ConfiguredBlock`, `configuredBlocksOf`, `getYamlHeader`, `buildBlockUml`, `isBlockEmpty` | `BlockUmlBuilder` -- the document -> blocks stage, and the reason it runs BEFORE the preprocessor. |
 | `build-theme.ts` | `ResolvedThemeAndStyles`, `buildTheme` | Theme resolution -- extracted out of `src/index.ts` (this repo's `check-complexity.py` 500-line file cap; a MECHANICAL move, no behavior change). |
 | `clock.ts` | `Clock`, `DEFAULT_CLOCK`, `renderClock`, `zoneOffsetSeconds`, `localEpochDay` | The one injected clock (gantt-engine-port D3a): TIM `%now` / `%date` and gantt's `today` read it, never the ambient wall clock. |
@@ -91,11 +91,11 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `graph-layout.types.ts` | `DotInputNodeShape`, `DotInputPortRow`, `DotInputNode`, `DotInputEdge`, `DotInputCluster`, `DotInputTogether`, `DotInputGraph`, `DotLayoutResult` |  |
 | `hyperlink-font.ts` | `HyperlinkSpec`, `resolveHyperlinkSpec`, `hyperlinkFontFields` | The two hyperlink fields `FontConfiguration.create(skinParam, style, colors)` reads off the merged style (`FontConfiguration.java:212-217`): `PName.HyperLinkColor` and `Style#getHyperlinkUnderlineStroke`. |
 | `image-provider.ts` | `ImageFetchResult`, `ImageProvider` | Injectable fetch seam for remote images (`<img:http(s)://…>`, `<img src=…>`). |
-| `include-prefetch-walk.ts` | `WalkSources`, `walkIncludes` | The walk that fills the {@link IncludeStore} before the synchronous interpreter runs (`include-resolver.ts`). |
+| `include-prefetch-walk.ts` | `WalkSources`, `IncludeMiss`, `walkIncludes` | The walk that fills the {@link IncludeStore} before the synchronous interpreter runs (`include-resolver.ts`). |
 | `include-resolver-errors.ts` | `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `blockedUrlError`, `includeTimeoutError`, `noFileError`, `tooDeepError`, `tooManyFilesError`, `CircularIncludeError` | The include seam's error types, split out of `include-resolver.ts` (which sits at the repo's 500-line cap) and re-exported from it unchanged. |
 | `include-resolver-node.ts` | `ReadFileFn`, `RealpathFn`, `makeNodeFsFetcher` |  |
 | `include-resolver-timeout.ts` | `withIncludeTimeout` | Bounding one include fetch by time -- the port of upstream's `Future#get(SecurityUtils.getSecurityProfile().getTimeout(), MILLISECONDS)` around every URL read (`security/SURL.java:357-358`, :402, :438). |
-| `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore`, `StoreOf`, `blockIncludeStores` | The ASYNC half of the include seam. |
+| `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore`, `IncludeFailure`, `RenderPrefetch`, `prefetchForRender`, `StoreOf`, `blockIncludeStores` | The ASYNC half of the include seam. |
 | `include-targets.ts` | `isComputed`, `Target`, `TextScan`, `scanText`, `networkUrlOf`, `isRelative` | What a text names, for the include prefetch walk (`include-prefetch-walk.ts`): the files that it includes, the archives that it imports, and whether a target leaves the page ({@link networkUrlOf}). |
 | `internal-emoji-store.ts` | `INTERNAL_EMOJI_ASSET_PREFIX`, `internalEmojiAssetKey`, `InternalEmojiStore`, `UntintedHidingEmojiStore`, `EmojiArtworkResolver`, `emojiArtworkResolverFor`, `internalEmojiStoreFrom` | The Twemoji artwork half of `<:name:>` emoji rendering. |
 | `internal-render-options.ts` | `InternalRenderOptions`, `isJarCompatibleStyleInput`, `withJarCompatibleStyleInput`, `clockOfOptions`, `sourceDescriptionOf`, `nestedRenderOptions`, `withClock`, `randomOfOptions`, `withRandom`, `injectedSeamsOf` |  |
@@ -600,7 +600,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `arecibo-image.ts` | `ARECIBO_IMAGE` | The Arecibo message -- the `arecibo` image of upstream's `src/main/resources/net/sourceforge/plantuml/error/messages.yaml`, which `MessageRenderer.java#render` draws. |
 | `error-block.ts` | `Sink`, `ErrorBlock`, `mergeTB`, `mergeLR`, `drawImage`, `imageBlock`, `withMargin`, `renderErrorBlock` | The `TextBlock` composition the error, Welcome and Unsupported pages are built from — unwind2-S8. |
-| `error-diagrams.ts` | `preprocessorErrorSvg`, `DiagramRefusal`, `blockErrorSvg`, `errorSvg`, `getNoValidStartMessage`, `noValidStartSvg`, `emptySvg` | Error diagrams — upstream's `BlockUml#getDiagram`. |
+| `error-diagrams.ts` | `preprocessorErrorSvg`, `DiagramRefusal`, `blockErrorSvg`, `refusedLineOf`, `errorSvg`, `getNoValidStartMessage`, `noValidStartSvg`, `emptySvg` | Error diagrams — upstream's `BlockUml#getDiagram`. |
 | `error-page-exact.ts` | `errorPageBlock` | Exact `PSystemError` page geometry (C-17) — split out of `error-renderer.ts` (500-line complexity hook). |
 | `error-renderer.ts` | `setErrorPageObserver`, `renderPSystemError`, `renderPSystemUnsupported`, `renderPSystemWelcome` | Draws a `PSystemError` (and the black-on-white Welcome / Unsupported pages) to SVG. |
 | `error-text.ts` | `BLACK`, `RED`, `MY_GREEN`, `SANS`, `SIZE_12`, `SIZE_14`, `ERROR_PAGE_MARGIN`, `BAND_PAD_X`, `BAND_PAD_TOP`, `BAND_PAD_BOTTOM`, `HEADER_PAD_RIGHT`, `HEADER_PAD_BOTTOM`, `Run`, `parseCreoleSubset`, `drawRun` | The text primitives the error, Welcome and Unsupported pages share: the `HColors` and `GraphicStrings` font constants, the margins of `PSystemError#getGraphicalFormatted`, the Creole subset the Welcome and Unsupported strings use, and the o |
@@ -1626,7 +1626,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `TMemoryGlobal.ts` | `TMemoryGlobal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryGlobal.java |
 | `TMemoryLocal.ts` | `TMemoryLocal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryLocal.java |
 | `TMode.ts` | `TMode` | Empty marker class, ported verbatim. |
-| `TopLineLocation.ts` | `TopLineLocation`, `readLocationOf`, `topLinePositionOf`, `TopLineTracker` | Port-only (#422, #427): which line of the caller's document made a line of the interpreter's result. |
+| `TopLineLocation.ts` | `TopLineLocation`, `readLocationOf`, `topLinePositionOf`, `callerPositionOf`, `TopLineTracker` | Port-only (#422, #427): which line of the caller's document made a line of the interpreter's result. |
 | `Trie.ts` | `Trie` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/Trie.java |
 | `TrieImpl.ts` | `TrieImpl` | A character trie used to find the longest declared variable/function name starting at a given position in a source line (`$` sigils and all) -- the "longest match" lookup that lets `!$foo` and `!$foobar` coexist without one shadowing the ot |
 | `TVariableScope.ts` | `TVariableScope`, `lazzyParse` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TVariableScope.java |
@@ -1882,7 +1882,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
 | `xdot-output.ts` | `xdotOf`, `XDOT_OUTPUT` | The xdot side of the block pipeline (ADR-004): what `renderXdotSync` and `renderXdot` make of one block. |
 | `xdot-picture.ts` | `XdotElement`, `XdotLink`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
-| `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |
+| `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `messageOf`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |
 | `xdot-route.ts` | `RouteEnd`, `routeOf` | The route of an edge, read from the line a link is drawn with (ADR-004): what the writer states as `pos`. |
 
 ## `src/diagrams/activity/`

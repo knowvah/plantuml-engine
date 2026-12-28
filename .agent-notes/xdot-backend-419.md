@@ -95,3 +95,24 @@ next xdot task (#420 export API, #423 packages, #425 images) depends on.
   diagram probed reached it. The jar was not checked for this source.
 - **Impact**: `DriverImageSvgXdot` is covered by unit tests only.
 - **Confidence**: Medium
+
+## Observation: a description diagram whose only element is hidden or removed differs from the jar
+- **Context**: Testing empty results for #427, against the oracle jar (`scripts/oracle-render.sh`).
+- **Finding**: `@startuml` / `rectangle A` / `hide A` / `@enduml`: the jar draws A (its `<rect>` and text); this
+  port draws a 49x56 page with the `<!--entity A-->` comment and nothing else. The same source with
+  `remove A`: the jar draws its crash page (`java.lang.IllegalStateException`); this port draws A. With a
+  second element (`rectangle B`, `A --> B`, `hide A` or `remove A`) the two agree. The Java was not read.
+- **Impact**: Two conformance deltas of the description SVG, for a parity mission. The xdot output follows this
+  port's drawing, so `hide A` alone gives a graph with no nodes.
+- **Confidence**: High (measured; mechanism not established)
+
+## Observation: the interpreter's code iterators run top-level lines without `executeOneLineSafe`
+- **Context**: Finding the document line of a preprocessor error for #427.
+- **Finding**: An assignment, a condition and a loop header are consumed inside `CodeIterator*#peek`, which adds
+  the line to the debug list and evaluates it there (`CodeIteratorAffectation.ts:59-63`). `executeOneLineSafe`
+  never sees such a line. A function called from an assignment runs a nested `executeLines`, so "the line the
+  outermost call is running" is the last line of the debug list at that moment, not the last line that
+  `executeOneLineSafe` ran. `TopLineTracker#enter` reads it there.
+- **Impact**: Anything that follows the interpreter per top-level line must read the debug list, not hook
+  `executeOneLineSafe` alone.
+- **Confidence**: High

@@ -87,7 +87,7 @@ export class TContext implements TContextInterface {
   private readonly resultList: StringLocated[] = [];
   private readonly debug: StringLocated[] = [];
   /** Port-only: which line of the document each result line comes from (`TopLineLocation.ts`). */
-  private readonly topLines = new TopLineTracker();
+  readonly topLines = new TopLineTracker(this.debug);
 
   readonly functionsSet = new FunctionsSet();
 
@@ -191,6 +191,7 @@ export class TContext implements TContextInterface {
       }
       return undefined;
     } catch (e) {
+      this.topLines.failed();
       // TContext.java:259-261
       throw e instanceof EaterException ? this.python.withPythonHint(e) : e;
     } finally {

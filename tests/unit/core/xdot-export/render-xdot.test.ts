@@ -242,16 +242,9 @@ describe('an xdot result', () => {
     });
   });
 
-  it('reports a fault of the library as internal, and an include that cannot be opened as an include', async () => {
-    vi.spyOn(descriptionPlugin, 'layoutSync').mockImplementation(() => {
-      throw new Error('layout broke');
-    });
-    const internal = { kind: 'error', reason: 'internal', message: 'layout broke' };
-    expect(renderXdotSync(SAMPLE)).toEqual(internal);
-    expect(await renderXdot(SAMPLE)).toEqual(internal);
-
+  it('reports an include that cannot be opened as an include', async () => {
     const missing = await renderXdot('@startuml\n!include <nosuch/lib>\nrectangle A\n@enduml');
-    expect(missing).toMatchObject({ kind: 'error', reason: 'include' });
+    expect(missing).toMatchObject({ kind: 'error', reason: 'include', line: 2 });
   });
 
   it('is a graph with nothing in it for a block that holds no line', () => {

@@ -125,8 +125,7 @@ function refusedIndex(source: readonly StringLocated[], refusalLine: number | un
 export function blockErrorSvg(block: BlockUmlOk, err: unknown, options?: RenderOptions): string {
   // Code review: the page lists preprocessed lines, so a value read through the `%getenv` seam shows in it even when no
   // diagram would draw it. Revisit if a host feeds that seam secrets and shows error pages to others.
-  const noiseFree = err instanceof DiagramRefusal && err.at?.noiseFree === true;
-  return sourceErrorSvg(noiseFree ? withoutInitialNoise(block.sourceLines) : block.sourceLines, err, options);
+  return sourceErrorSvg(errorSourceOf(block, err), err, options);
 }
 
 /** The `UmlSource` a factory that starts with `removeInitialNoise` hands its error. */
@@ -134,11 +133,28 @@ function withoutInitialNoise(source: readonly StringLocated[]): readonly StringL
   return removeInitialNoise(source.map((s) => s.getString())).map(({ k }) => source[k]!);
 }
 
-function sourceErrorSvg(source: readonly StringLocated[], err: unknown, options: RenderOptions | undefined): string {
-  const refusal = err instanceof DiagramRefusal ? err : undefined;
+/** The `UmlSource` that `err` is reported against. */
+function errorSourceOf(block: BlockUmlOk, err: unknown): readonly StringLocated[] {
+  const noiseFree = err instanceof DiagramRefusal && err.at?.noiseFree === true;
+  return noiseFree ? withoutInitialNoise(block.sourceLines) : block.sourceLines;
+}
+
+/** Where the trace of a failure ends in `source`: the last line that the refused command read. */
+function traceEndOf(source: readonly StringLocated[], refusal: DiagramRefusal | undefined): number {
   // Code review: the trace index is trusted as an index into `source`, with no bounds or frame check. Revisit if a
   // refusal is placed by anything but `refusedAt`, `finalRefusedAt`, `noiseFreeAt` or `upstreamRefusedAt`.
-  const at = refusal?.at?.traceIndex ?? refusedIndex(source, refusal?.at?.line);
+  return refusal?.at?.traceIndex ?? refusedIndex(source, refusal?.at?.line);
+}
+
+/** The last line of `block` that a refused command read: the line the error page ends on. Port-only (#427). */
+export function refusedLineOf(block: BlockUmlOk, refusal: DiagramRefusal): StringLocated | undefined {
+  const source = errorSourceOf(block, refusal);
+  return source[traceEndOf(source, refusal)];
+}
+
+function sourceErrorSvg(source: readonly StringLocated[], err: unknown, options: RenderOptions | undefined): string {
+  const refusal = err instanceof DiagramRefusal ? err : undefined;
+  const at = traceEndOf(source, refusal);
   const error = new ErrorUml('EXECUTION_ERROR', errorMessage(err), 0, source[at], refusal?.assumedDiagramType);
   const system =
     source.length === 0

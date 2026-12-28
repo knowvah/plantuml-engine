@@ -5,8 +5,9 @@
  *
  * Port-only seam: upstream picks the output inside `Diagram#exportDiagram`, by `FileFormat`.
  */
-import type { BlockUmlOk } from './BlockUmlBuilder.js';
+import type { BlockUmlBuilderResult, BlockUmlOk } from './BlockUmlBuilder.js';
 import type { DiagramPlugin } from './dispatcher-types.js';
+import type { IncludeFailure } from './include-resolver.js';
 import type { StringMeasurer } from './measurer.js';
 import type { PreprocessorFailure, PreprocessorResult } from './preprocessor.js';
 import type { RenderOptions } from './render-options.js';
@@ -32,12 +33,17 @@ export interface PageContext {
   readonly laterPages: readonly Pick<PageContext, 'theme' | 'styleMap' | 'preprocessed'>[];
 }
 
+/** The block that the source ended in, if it ended in one. */
+export type UnclosedBlock = Pick<BlockUmlBuilderResult, 'unclosedDiagramType' | 'unclosedPosition'>;
+
 /** The steps of the block pipeline that depend on the output. `T` is what a caller gets for one block. */
 export interface BlockOutput<T> {
   /** The source has no closed `@start…@end` block. */
-  noValidStart(unclosedDiagramType: string | undefined, options: RenderOptions | undefined): T;
-  /** A failure before any block exists to attribute it to, such as an include that cannot be fetched. */
+  noValidStart(unclosed: UnclosedBlock, options: RenderOptions | undefined): T;
+  /** A failure before any block exists to attribute it to, such as a source that is not a string. */
   sourceError(source: string, err: unknown, options: RenderOptions | undefined): T;
+  /** An include could not be read before any block was: not fetched, or `renderSync` was given no store. */
+  includeError(source: string, failure: IncludeFailure, options: RenderOptions | undefined): T;
   /** The preprocessor failed on the block. */
   preprocessorError(failure: PreprocessorFailure, options: RenderOptions | undefined): T;
   /** The block holds no line. */

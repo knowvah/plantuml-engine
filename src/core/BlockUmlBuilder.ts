@@ -144,6 +144,8 @@ export interface BlockUmlBuilderResult {
   readonly blocks: readonly BlockUml[];
   /** `null` upstream -> `undefined`: no block was left open at EOF. Case kept (`UML` in `@startUML`). */
   readonly unclosedDiagramType: string | undefined;
+  /** Port-only (#427): the position, from 0, of the `@start` line of that block. */
+  readonly unclosedPosition: number | undefined;
 }
 
 /**
@@ -159,6 +161,7 @@ export function readBlockUmls(source: string, options?: PreprocessOptions): Bloc
   return {
     blocks: split.blocks.map((raw) => buildBlockUml(raw, options)),
     unclosedDiagramType: split.unclosedDiagramType,
+    unclosedPosition: split.unclosedPosition,
   };
 }
 
@@ -235,6 +238,7 @@ function unclosedDiagramTypeOf(current: readonly StringLocated[] | undefined): s
 interface RawSplit {
   readonly blocks: readonly RawBlock[];
   readonly unclosedDiagramType: string | undefined;
+  readonly unclosedPosition: number | undefined;
 }
 
 /**
@@ -294,7 +298,9 @@ function splitRawBlocks(lines: readonly StringLocated[]): RawSplit {
   // #lizard forgives(cyclomatic_complexity) -- pre-existing CCN 13: upstream's one reader loop, not split
   // (CLAUDE.md "Do not refactor while porting"). Kept at the function's end, where a later nested closure
   // cannot reset it (.agent-notes/N16-lizard-forgive-nested-closures.md).
-  return { blocks, unclosedDiagramType: unclosedDiagramTypeOf(current) };
+  const unclosedDiagramType = unclosedDiagramTypeOf(current);
+  const unclosedPosition = unclosedDiagramType === undefined ? undefined : current?.[0]?.getLocation()?.getPosition();
+  return { blocks, unclosedDiagramType, unclosedPosition };
 }
 
 /** `---`, exactly (no trim). @see ReadLineWithYamlHeader.java:90-92 */

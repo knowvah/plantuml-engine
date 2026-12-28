@@ -7,8 +7,12 @@
  * Upstream PlantUML has no such output.
  */
 import type { BlockOutput } from '../block-output.js';
+import type { BlockUmlOk } from '../BlockUmlBuilder.js';
+import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { DiagramPlugin } from '../dispatcher-types.js';
 import { getNoValidStartMessage } from '../error/error-diagrams.js';
+import { PSystemWelcome } from '../error/PSystemWelcome.js';
+import type { IncludeFailure } from '../include-resolver.js';
 import { Back } from '../klimt/Back.js';
 import { Fore } from '../klimt/Fore.js';
 import { driverBounderFor } from '../klimt/drawing/ink-walk.js';
@@ -22,7 +26,7 @@ import { writeXdot } from '../xdot/xdot-writer.js';
 import type { XdotGraph } from '../xdot/xdot-types.js';
 import { buildXdotGraph, elementNodeCount } from './xdot-graph.js';
 import type { XdotPicture } from './xdot-picture.js';
-import { isIncludeError, xdotError, xdotErrorOf, type XdotResult } from './xdot-result.js';
+import { isIncludeError, messageOf, xdotError, xdotErrorOf, type XdotResult } from './xdot-result.js';
 
 /** A block with no line: a graph with nothing in it. */
 const EMPTY_GRAPH: XdotGraph = {
@@ -70,9 +74,22 @@ export function xdotOf(picture: XdotPicture, measurer: StringMeasurer): XdotResu
  */
 function preprocessorError(failure: PreprocessorFailure): XdotResult {
   const last = failure.trace.at(-1);
-  const position = last?.getLocation()?.getPosition();
+  // The last line may be one of an included file, or of the body of a procedure: the document line that called
+  // for it is the one in the caller's source.
+  const position = failure.callerPosition ?? last?.getLocation()?.getPosition();
   const reason = isIncludeError(failure.cause) ? 'include' : 'source';
-  return xdotError(reason, last?.getPreprocessorError() ?? '', position === undefined ? undefined : position + 1);
+  return xdotError(reason, last?.getPreprocessorError() ?? '', position);
+}
+
+/** The includes are read before any block is, so a failure there says nothing else of the source. */
+function includeError(source: string, failure: IncludeFailure): XdotResult {
+  // A source that is not a string fails there first, and is no fault of an include.
+  if (typeof source !== 'string') return xdotErrorOf(failure.error);
+  return xdotError('include', messageOf(failure.error), failure.line);
+}
+
+function unsupported(diagramType: DiagramPlugin['type']): XdotResult {
+  return { kind: 'unsupported', diagramType };
 }
 
 /**
@@ -84,13 +101,34 @@ function isUnsupported(plugin: DiagramPlugin, ast: unknown): boolean {
   return 'requiresElk' in plugin && plugin.requiresElk?.(ast) === true;
 }
 
+/**
+ * What a block is, once its plugin is known and before it is laid out. The Welcome page is what the jar draws
+ * for a block with no line (`PSystemWelcomeFactory.java:49-56`): the author drew nothing, so it is an empty graph.
+ */
+function refuse(plugin: DiagramPlugin, ast: unknown): XdotResult | undefined {
+  if (ast instanceof PSystemWelcome) return graphResult(EMPTY_GRAPH);
+  return isUnsupported(plugin, ast) ? unsupported(plugin.type) : undefined;
+}
+
+/**
+ * `@startdot` holds the author's own DOT, which a caller can open as it is. So such a block is unsupported
+ * whatever it holds, also where this library would refuse it: no header line, or nothing at all.
+ */
+function blockError(block: BlockUmlOk, err: unknown): XdotResult {
+  if (block.source.types?.has(UpstreamDiagramType.DOT) === true) return unsupported('dot');
+  return xdotErrorOf(err, block);
+}
+
 export const XDOT_OUTPUT: BlockOutput<XdotResult> = {
-  noValidStart: (unclosedDiagramType) => xdotError('source', getNoValidStartMessage(unclosedDiagramType)),
+  // The line is that of the `@start` whose `@end` is missing.
+  noValidStart: ({ unclosedDiagramType, unclosedPosition }) =>
+    xdotError('source', getNoValidStartMessage(unclosedDiagramType), unclosedPosition),
   sourceError: (_source, err) => xdotErrorOf(err),
+  includeError,
   preprocessorError,
   empty: () => graphResult(EMPTY_GRAPH),
-  refuse: (plugin, ast) => (isUnsupported(plugin, ast) ? { kind: 'unsupported', diagramType: plugin.type } : undefined),
+  refuse,
   // `refuse` let the block through, so the plugin has the method.
   drawn: (ctx, geo) => xdotOf(ctx.plugin.xdotPicture!(geo, ctx.theme, ctx.measurer), ctx.measurer),
-  blockError: (_block, err) => xdotErrorOf(err),
+  blockError,
 };

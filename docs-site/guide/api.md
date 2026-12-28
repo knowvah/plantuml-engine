@@ -259,7 +259,32 @@ Neither function throws for a bad source. The result says what there is:
 |---|---|---|
 | `graph` | `xdot` is the text; `nodes` counts the elements written as nodes (a package is a cluster, and its helper node is not counted) and `edges` the links | open or save it |
 | `unsupported` | `diagramType` is not drawn as a graph (a sequence diagram, say). Known before layout, so it is quick | show the SVG of `render` instead |
-| `error` | `reason` is `source` (the author's text; `line` counts from 1 when it is known), `include` (an include did not resolve) or `internal` (a fault of this library) | show `message`, or the error page of `render` |
+| `error` | `reason` is `source` (the author's text), `include` (an include could not be read) or `internal` (a fault of this library, or a source that is not a string) | show `message`, at `line` when there is one, or the error page of `render` |
+
+The cases at the edges:
+
+- **An empty diagram is a graph with no nodes**, not an error: a block with
+  no line, or with only blank lines, comments or variables.
+- **`@startdot` is `unsupported`**, with `diagramType: 'dot'`, whatever the
+  block holds. It is the author's own DOT, which a viewer can open as it is.
+- **A start word that no engine takes** (`@startditaa`) is `unsupported`
+  with `diagramType: 'unknown'`.
+- **A syntax error is an `error`** for every diagram type, also one that is
+  not drawn as a graph.
+
+`line` counts from 1 in the source that was passed in, the text before the
+block included. It is always a line of that source:
+
+| The fault is | `line` is |
+|---|---|
+| on a line of the source | that line; the one that the error page of `render` names |
+| in an included file, at any depth | the line of the source with the `!include` |
+| in a theme | the line with the `!theme` |
+| in the body of a procedure or a function | the line that calls it |
+| in the body of a `!while` or `!foreach` | the line of the body |
+| an include that cannot be read | the line with the `!include`, or the one that leads to it |
+| a block with no `@end` line | the line with the `@start` |
+| no `@start` line at all, or a fault of the library | absent |
 
 A result is plain data. It survives `structuredClone` and `JSON.stringify`,
 so it can be posted from a worker or sent to another process:
