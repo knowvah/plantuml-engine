@@ -588,6 +588,21 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   method, so the call does nothing there. Upstream's methods have no counterpart (`SvekEdge.java:908-1070`).
 - **Port-only plugin method.** An engine supports xdot through the optional `xdotPicture`
   (`src/core/dispatcher-types.ts`). Description has it; every other engine reports `unsupported`.
+- **Attributes** (#422; `src/core/xdot-export/xdot-attributes.ts`, the list in the guide). Names are ADR-004's,
+  decision 5: Graphviz's own where the meaning is Graphviz's (`label`, `taillabel`, `headlabel`, `dir`, `URL`,
+  `tooltip`, `color`, `fillcolor`, `fontcolor`), otherwise the author's term (`type`, `alias`, `stereotype`,
+  `package`, `line`); a test holds the second list against Graphviz's attribute table
+  (`~/git/graphviz/doc/schema/attributes.xml`). `label` is the text of the atoms of the sheet that is drawn,
+  not the source text. A colour is hex. A text value is written as Graphviz's `escString`.
+- **Port-only source lines.** The jar gives an entity and a link a `LineLocation`
+  (`CommandCreateElementFull.java:328`, `CommandLinkElement.java:351`), which is where the text of the line
+  stands: for what a procedure of an included file adds, a line of that file. `line` must be a line of the
+  caller's source, so the interpreter also records which line of the document it is running at the top
+  (`src/core/tim/TopLineLocation.ts`, `TContext#executeLines`). A result line stands at a `TopLineLocation`,
+  which every reader of a `LineLocation` sees as the location upstream gives. `UmlSource.topLinePositions`
+  carries the positions to the parser, and the description records keep them (`DescriptiveNode.line`,
+  `DescriptiveLink.line`). The description SVG is not changed by it: this port's description entities still
+  have no `LineLocation`, so its SVG has no `data-source-line`, as before.
 - **What xdot cannot say** is lost or approximated: a shadow, a dash pattern other than dashed and dotted, a
   gradient on a line, a slanted gradient on a box that is not square, a wavy underline, a text's back colour,
   rotated text, a font weight that is neither regular nor bold. The backend counts each (`XdotLoss`,

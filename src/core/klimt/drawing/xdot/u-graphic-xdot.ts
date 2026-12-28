@@ -42,6 +42,11 @@ import { XdotGraphics, type XdotLayer, type XdotLoss } from './xdot-graphics.js'
 /** The part of the SVG options that decides colours: the backends must resolve them alike. */
 export type XdotGraphicOption = Pick<SvgOption, 'backcolor' | 'outerBackcolor' | 'colorMapper'>;
 
+/** The colour mapper a drawing is made with: the option's, or none (`SvgOption.java:68`). */
+export function colorMapperOf(option: XdotGraphicOption): ColorMapper {
+  return option.colorMapper ?? ColorMapper.IDENTITY;
+}
+
 function asShapeCtor<S extends UShape>(ctor: { readonly name: string }): ShapeConstructor<S> {
   return ctor as unknown as ShapeConstructor<S>;
 }
@@ -62,7 +67,7 @@ export class UGraphicXdot extends AbstractCommonUGraphic {
   /** The arguments of `UGraphicSvg.build` that a drawing depends on, so that both draw the same. */
   static build(option: XdotGraphicOption, stringBounder: DriverStringBounder, measurer?: StringMeasurer): UGraphicXdot {
     const result = new UGraphicXdot(new XdotGraphics(), stringBounder, measurer);
-    result.basicCopy(option.backcolor ?? option.outerBackcolor, option.colorMapper ?? ColorMapper.IDENTITY);
+    result.basicCopy(option.backcolor ?? option.outerBackcolor, colorMapperOf(option));
     return result;
   }
 

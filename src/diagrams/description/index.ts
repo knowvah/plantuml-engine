@@ -29,7 +29,8 @@ import {
   CUCA_DOCUMENT_MARGIN_TOP,
 } from '../../core/atmp/CucaDiagram.js';
 import { degenerateBlockDims, descriptionPicture, renderDescription, unwrapKlimtSvg } from './renderer.js';
-import { xdotElementsOf } from './description-xdot.js';
+import { xdotElementsOf, xdotLinksOf } from './description-xdot.js';
+import { colorMapperOf } from '../../core/klimt/drawing/xdot/u-graphic-xdot.js';
 import { isEmpty } from '../../core/annotations/index.js';
 import { isExportScaled } from '../../core/scale-command.js';
 import { withDeferredFormat } from '../../core/svg-format.js';
@@ -222,9 +223,11 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
 
   // ADR-004, decision 1: the body as the SVG draws it, and the boxes of the layout. The page parts around the
   // body (title, legend, ...) are #431's, and `scale` changes nothing in xdot: a viewer zooms.
-  xdotPicture(geo, theme) {
+  xdotPicture(geo, theme, measurer) {
     const picture = descriptionPicture(geo, theme);
     const { option, dims } = picture;
-    return { ...dims, option, draw: (ug) => picture.draw(ug), elements: xdotElementsOf(geo.nodes) };
+    const drawing = { mapper: colorMapperOf(option), measurer };
+    const elements = xdotElementsOf(geo, drawing);
+    return { ...dims, option, draw: (ug) => picture.draw(ug), elements, links: xdotLinksOf(geo, drawing) };
   },
 };

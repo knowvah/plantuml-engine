@@ -3,6 +3,7 @@
  */
 
 import type { Warning } from '../../core/warning/Warning.js';
+import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import type { EntitySizing } from '../../core/svek/image/LeafSizingSubject.js';
 import type { DescriptionEntityStyle } from './description-entity-style.js';
 import type { DescriptionLeafType, StereotypeSpriteRef } from './ast.js';
@@ -124,6 +125,12 @@ export interface DescriptionGeometry {
    */
   degenerate?: true;
   nodes: DescriptionNodeGeo[];
+  /**
+   * The parsed diagram the layout ran on, carried as `seed` is: the xdot output reads what a reader can ask of
+   * an element from it (`description-xdot.ts`, #422). No layout math and no SVG drawing reads it. Absent only
+   * on a geometry that is built by hand.
+   */
+  diagram?: DescriptionDiagram;
   /** The solved svek pass, whose lines core draws. Absent for a degenerate leaf and for the ELK maker. */
   lines?: SolvedSvekPass;
   /**

@@ -67,6 +67,16 @@ export function xdotCounted(text: string): string {
 }
 
 /**
+ * Text as Graphviz's `escString`, the type of `label`, `tooltip` and `URL`. There a backslash starts an escape:
+ * `\n`, `\l` and `\r` end a line, `\N` and its like stand for a name, and `\\` is one backslash
+ * (`~/git/graphviz/lib/common/labels.c:78-89`, `:276-282`). So a backslash is written twice and a line break as
+ * `\n`. A text in this form never {@link losesBackslash}, so DOT can hold any text.
+ */
+export function escString(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
+}
+
+/**
  * True if DOT would not read `text` back from a quoted string. Its scanner takes backslashes in pairs, then
  * reads `\"` as a quote and drops a backslash before a line feed
  * (`~/git/graphviz/lib/cgraph/scan.l:137-142`). So a run of an odd number of backslashes cannot stand before

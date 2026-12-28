@@ -114,6 +114,7 @@ function bind(state: ParseState, entity: Entity, node: DescriptiveNode, scope: E
   state.diagram.bindNode(entity, node, scope);
   node.entity = entity;
   node.creationIndex = tickOf(entity);
+  node.line = state.line;
   node.styleGeneration = state.styleGeneration;
 }
 

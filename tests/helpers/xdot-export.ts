@@ -2,13 +2,13 @@
 import type { LinkPart } from '../../src/core/klimt/drawing/link-part.js';
 import type { XdotLayer } from '../../src/core/klimt/drawing/xdot/xdot-graphics.js';
 import { UGroupType } from '../../src/core/klimt/shape/UGroup.js';
-import type { XdotElement } from '../../src/core/xdot-export/xdot-picture.js';
+import type { XdotElement, XdotLink } from '../../src/core/xdot-export/xdot-picture.js';
 import type { XdotBezierStep, XdotPolygonStep, XdotStep } from '../../src/core/xdot/xdot-types.js';
 import { THIN_PEN } from './xdot-graph.js';
 
 /** A leaf 20 wide and 10 high whose path is its uid, or a container of `children`. */
 export function element(uid: string, over: Partial<XdotElement> = {}): XdotElement {
-  return { uid, path: uid, x: 0, y: 0, width: 20, height: 10, children: [], ...over };
+  return { uid, path: uid, x: 0, y: 0, width: 20, height: 10, order: 0, attributes: {}, children: [], ...over };
 }
 
 /** A triangle, told from another by where it starts. */
@@ -31,10 +31,24 @@ export function elementLayer(uid: string, steps: XdotStep[]): XdotLayer {
   return { group: new Map([[UGroupType.DATA_UID, uid]]), steps, parts: [] };
 }
 
-/** The layer of a link from `tail` to `head`: `parts` names the part of each run of steps, in order. */
-export function linkLayer(tail: string, head: string, parts: readonly (readonly [LinkPart, XdotStep[]])[]): XdotLayer {
+/** A link of the diagram for every link layer, in drawing order, without attributes. */
+export function linksOf(layers: readonly XdotLayer[]): XdotLink[] {
+  const drawn = layers.filter((layer) => layer.group?.has(UGroupType.DATA_ENTITY_1_UID) === true);
+  return drawn.map((layer) => ({ uid: layer.group!.get(UGroupType.DATA_UID)!, attributes: {} }));
+}
+
+/**
+ * The layer of a link from `tail` to `head`: `parts` names the part of each run of steps, in order. Its uid is
+ * `uid`, or made of its ends.
+ */
+export function linkLayer(
+  tail: string,
+  head: string,
+  parts: readonly (readonly [LinkPart, XdotStep[]])[],
+  uid = `lnk_${tail}_${head}`,
+): XdotLayer {
   const group = new Map([
-    [UGroupType.DATA_UID, `lnk_${tail}_${head}`],
+    [UGroupType.DATA_UID, uid],
     [UGroupType.DATA_ENTITY_1_UID, tail],
     [UGroupType.DATA_ENTITY_2_UID, head],
   ]);
@@ -98,4 +112,12 @@ export function writtenOps(drawing: string): WrittenOp[] {
     ops.push(WITHOUT_STRING.has(op) ? { op } : { op, text: counted() });
   }
   return ops;
+}
+
+/** The attributes that draw or place: the `_draw_` family, the position and size, and the hint for the outline. */
+const DRAWN_ATTRIBUTE = /^(?:_\w+_|pos|width|height|shape)$/;
+
+/** What a reader can ask of a node or an edge (#422): its attributes without those that draw or place it. */
+export function askedOf(attributes: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(attributes).filter(([name]) => !DRAWN_ATTRIBUTE.test(name)));
 }

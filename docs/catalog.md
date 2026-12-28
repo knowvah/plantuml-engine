@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2889 modules · 9409 exported names.
+2891 modules · 9426 exported names.
 
 ## `src/`
 
@@ -846,7 +846,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `driver-rectangle-xdot.ts` | `DriverRectangleXdot` | xdot driver for `URectangle` (ADR-004, #419), and the fill and stroke rules every area driver shares. |
 | `driver-text-xdot.ts` | `fontFlags`, `DriverTextXdot` | xdot driver for `UText` (ADR-004, #419): one run of text on its baseline, with the width that was measured for it. |
 | `u-graphic-recorder.ts` | `UGraphicRecorder` | The recording backend (ADR-004 decision 6, #419): a `UGraphic` that draws nothing and keeps the calls made on it as a display list. |
-| `u-graphic-xdot.ts` | `XdotGraphicOption`, `UGraphicXdot` | The xdot backend (ADR-004, #419): a `UGraphic` that turns the shapes drawn into it into xdot drawing steps, one layer for each entity, cluster and link, and for the page. |
+| `u-graphic-xdot.ts` | `XdotGraphicOption`, `colorMapperOf`, `UGraphicXdot` | The xdot backend (ADR-004, #419): a `UGraphic` that turns the shapes drawn into it into xdot drawing steps, one layer for each entity, cluster and link, and for the page. |
 | `xdot-geometry.ts` | `CubicChain`, `Box`, `EndpointArc`, `lineTo`, `quadTo`, `arcTo`, `roundedRectangle`, `chainBounds`, `closed`, `joinOutlines` | Geometry for the xdot backend (ADR-004, #419). |
 | `xdot-graphics.ts` | `XdotLayer`, `XdotLinkPartStart`, `XdotLossKind`, `XdotLoss`, `XdotTextRun`, `XdotGraphics` | The xdot drawing device (ADR-004, #419): what `SvgGraphics` is to the SVG backend. |
 | `xdot-outline.ts` | `Outline`, `cornersOf`, `OutlineBuilder` | Outlines for the xdot backend (ADR-004, #419): the sub-paths of a `UPath` or of a glyph, each one a chain of cubic curves. |
@@ -1625,6 +1625,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `TMemoryGlobal.ts` | `TMemoryGlobal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryGlobal.java |
 | `TMemoryLocal.ts` | `TMemoryLocal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryLocal.java |
 | `TMode.ts` | `TMode` | Empty marker class, ported verbatim. |
+| `TopLineLocation.ts` | `TopLineLocation`, `readLocationOf`, `topLinePositionOf`, `TopLineTracker` | Port-only (#422, #427): which line of the caller's document made a line of the interpreter's result. |
 | `Trie.ts` | `Trie` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/Trie.java |
 | `TrieImpl.ts` | `TrieImpl` | A character trie used to find the longest declared variable/function name starting at a given position in a source line (`$` sigils and all) -- the "longest match" lookup that lets `!$foo` and `!$foobar` coexist without one shadowing the ot |
 | `TVariableScope.ts` | `TVariableScope`, `lazzyParse` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TVariableScope.java |
@@ -1868,7 +1869,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `xdot-steps.ts` | `writeSteps` | Drawing steps as xdot text: the value of one `_draw_` attribute (ADR-004, #418). |
-| `xdot-text.ts` | `XdotValueError`, `finite`, `xdotNumber`, `xdotInches`, `utf8Length`, `xdotCounted`, `dotString`, `dotKey`, `flippedPoints`, `flippedY` | The lexical layer of the xdot writer (ADR-004, #418): numbers, counted strings and DOT strings. |
+| `xdot-text.ts` | `XdotValueError`, `finite`, `xdotNumber`, `xdotInches`, `utf8Length`, `xdotCounted`, `escString`, `dotString`, `dotKey`, `flippedPoints`, `flippedY` | The lexical layer of the xdot writer (ADR-004, #418): numbers, counted strings and DOT strings. |
 | `xdot-types.ts` | `XDOT_FONT_FLAG`, `XdotGradientStop`, `XdotLinearGradient`, `XdotPaint`, `XdotLineStyle`, `XdotPen`, `XdotEllipseStep`, `XdotPolygonStep`, `XdotPolylineStep`, `XdotBezierStep`, `XdotFont`, `XdotTextAlign`, `XdotTextStep`, `XdotImageStep`, `XdotStep`, `XdotAttributes`, `XdotNode`, `XdotCluster`, `XdotEdge`, `XdotGraph` | The plain data the xdot writer turns into text (ADR-004, #418). |
 | `xdot-writer.ts` | `writeXdot` | The xdot writer: plain data in, xdot text out (ADR-004, #418). |
 
@@ -1876,9 +1877,10 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
+| `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `TextSkin`, `AttributeContext`, `plainText`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
 | `xdot-graph.ts` | `XdotGraphInput`, `buildXdotGraph` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
 | `xdot-output.ts` | `xdotOf`, `XDOT_OUTPUT` | The xdot side of the block pipeline (ADR-004): what `renderXdotSync` and `renderXdot` make of one block. |
-| `xdot-picture.ts` | `XdotElement`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
+| `xdot-picture.ts` | `XdotElement`, `XdotLink`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
 | `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |
 
 ## `src/diagrams/activity/`
@@ -2578,7 +2580,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `description-skin-param.ts` | `DescriptionSymbolStyles`, `DescriptionSkinParam` | The skin param `DescriptionDiagram`, its commands and the core svek driver read (cmde D3, dsd T8): core's `SkinParam`, which state uses as it is, plus the three symbol-style members upstream's `ISkinParam` declares and the description comma |
 | `description-svek-pass.ts` | `SvekPassInput`, `SvekPass`, `layoutSvekPass` | dsd T12 (D3, D4): description laid out through the core svek maker. |
 | `description-svek-read.ts` | `readNodes` | The solved svek pass read back as the tree description's renderer draws (dsd D3): every opened cluster and every node of the `Bibliotekon`, each where core holds it when this is called. |
-| `description-xdot.ts` | `xdotElementsOf` | What description hands the xdot export of its layout (ADR-004, decision 1): the boxes and names of its elements. |
+| `description-xdot.ts` | `XdotDrawingContext`, `xdotElementsOf`, `xdotLinksOf` | What description hands the xdot export of its layout (ADR-004, decision 1): the boxes and names of its elements, its links in the order of the source, and what a reader can ask of each (#422). |
 | `DescriptionDiagram.ts` | `DescriptionDiagram`, `createDescriptionDiagram` | `DescriptionDiagram`: the description diagram (component, use case, deployment, archimate, C4), an `AbstractEntityDiagram` whose commands build its model through core's quark namespace, entity factory, group stack and link list (cmde D2). |
 | `element-embedded-block.ts` | `EmbeddedElementBlock`, `scanEmbeddedElementBlock` | `PSystemCommandFactory#addOneSingleLineManageEmbedded2` (`:288-307`) for `CommandCreateElementMultilines`' TYPE1 element body (`parser.ts`'s `continueElementBlock`): while an open element block is accumulating body lines, a line that OPENS |
 | `element-grammar-nosymbol.ts` | `RE_BARE_AS_DECORATED`, `BareAsDecorated`, `parseBareAsDecorated`, `RE_BARE_QUOTED_DECL`, `RE_BARE_DECORATED_DECL`, `RE_CODE_AS_QUOTED_DISPLAY`, `CodeAsQuotedDisplay`, `parseCodeAsQuotedDisplay` | `CommandCreateElementFull`'s declaration alternatives with the leading SYMBOL keyword OMITTED (`getRegexConcat:84`, `(?:(ALL_TYPES\|\(\))[%s]+)?` — the group is optional). |

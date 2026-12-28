@@ -3,8 +3,9 @@
  * the layout. The result is what the writer (`core/xdot/xdot-writer.ts`) turns into text.
  *
  * - A leaf is a **node**, named by its path (decision 2). Its shapes are the layer of its group.
- * - A link between two leaves is an **edge**, in drawing order, so parallel links stay apart. Its parts go to
- *   the attributes Graphviz has for them (decision 7).
+ * - A link between two leaves is an **edge**. The edges are in the order of the source, and each link is its
+ *   own edge, so parallel links stay apart (#422). Its parts go to the attributes Graphviz has for them
+ *   (decision 7).
  * - Everything else is drawn on the **page**: what is in no group, the box and title of a container, and a
  *   link that ends at a container. #423 makes those clusters and edges.
  *
@@ -14,8 +15,9 @@ import type { LinkPart } from '../klimt/drawing/link-part.js';
 import { lineTo } from '../klimt/drawing/xdot/xdot-geometry.js';
 import type { XdotLayer } from '../klimt/drawing/xdot/xdot-graphics.js';
 import { UGroupType } from '../klimt/shape/UGroup.js';
+import { escString } from '../xdot/xdot-text.js';
 import type { XdotEdge, XdotGraph, XdotNode, XdotStep } from '../xdot/xdot-types.js';
-import type { XdotElement } from './xdot-picture.js';
+import type { XdotElement, XdotLink } from './xdot-picture.js';
 
 /** What {@link buildXdotGraph} reads. */
 export interface XdotGraphInput {
@@ -25,6 +27,8 @@ export interface XdotGraphInput {
   /** In drawing order. */
   readonly layers: readonly XdotLayer[];
   readonly elements: readonly XdotElement[];
+  /** In the order of the source. */
+  readonly links: readonly XdotLink[];
 }
 
 /**
@@ -58,19 +62,26 @@ function leavesOf(elements: readonly XdotElement[]): XdotElement[] {
 }
 
 /**
- * A node for each leaf, by uid. DOT merges two nodes of one name, so the later of two leaves with one path
- * gets `#2`, then `#3` (decision 2).
+ * The name of each leaf, by uid. DOT merges two nodes of one name, so of the leaves with one path the one made
+ * second gets `#2`, the third `#3` (decision 2). The first keeps the path, whatever is drawn before it.
  */
-function draftsOf(elements: readonly XdotElement[]): Map<string, NodeDraft> {
+function namesOf(leaves: readonly XdotElement[]): Map<string, string> {
   const taken = new Map<string, number>();
-  const drafts = new Map<string, NodeDraft>();
-  for (const element of leavesOf(elements)) {
-    const count = (taken.get(element.path) ?? 0) + 1;
-    taken.set(element.path, count);
-    const name = count === 1 ? element.path : `${element.path}#${count}`;
-    drafts.set(element.uid, { name, element, steps: [] });
+  const names = new Map<string, string>();
+  for (const { uid, path } of [...leaves].sort((a, b) => a.order - b.order)) {
+    const count = (taken.get(path) ?? 0) + 1;
+    taken.set(path, count);
+    // A backslash is doubled, as in every text the export writes: DOT cannot hold one before a quote or the end.
+    names.set(uid, escString(count === 1 ? path : `${path}#${count}`));
   }
-  return drafts;
+  return names;
+}
+
+/** A node for each leaf, by uid, in the order of the tree. */
+function draftsOf(elements: readonly XdotElement[]): Map<string, NodeDraft> {
+  const leaves = leavesOf(elements);
+  const names = namesOf(leaves);
+  return new Map(leaves.map((element) => [element.uid, { name: names.get(element.uid)!, element, steps: [] }]));
 }
 
 /**
@@ -82,7 +93,8 @@ function nodeOf({ name, element, steps }: NodeDraft): XdotNode {
   const split = firstText === -1 ? steps.length : firstText;
   const { x, y, width, height } = element;
   const box = { x, y, width, height };
-  return { name, ...box, attributes: NODE_ATTRIBUTES, draw: steps.slice(0, split), label: steps.slice(split) };
+  const attributes = { ...element.attributes, ...NODE_ATTRIBUTES };
+  return { name, ...box, attributes, draw: steps.slice(0, split), label: steps.slice(split) };
 }
 
 /** Each step of a link's layer, under the part that was named last before it; the line until one is named. */
@@ -130,29 +142,45 @@ function routeOf(line: readonly XdotStep[], tail: XdotElement, head: XdotElement
   return turned < asDrawn ? reversed(points) : points;
 }
 
-/** The edge of a link's layer, undefined unless both of its ends are nodes. */
-function edgeOf(layer: XdotLayer, drafts: ReadonlyMap<string, NodeDraft>): XdotEdge | undefined {
-  const tail = drafts.get(layer.group?.get(UGroupType.DATA_ENTITY_1_UID) ?? '');
-  const head = drafts.get(layer.group?.get(UGroupType.DATA_ENTITY_2_UID) ?? '');
-  if (tail === undefined || head === undefined) return undefined;
+/** What a layer is read with. */
+interface Drafts {
+  readonly nodes: ReadonlyMap<string, NodeDraft>;
+  readonly links: ReadonlyMap<string, XdotLink>;
+  /** The edge of each link that is drawn between two nodes, by the link's uid. */
+  readonly edges: Map<string, XdotEdge>;
+}
+
+/** The edge of a link's layer, undefined unless it is a link of the diagram and both of its ends are nodes. */
+function edgeOf(layer: XdotLayer, link: XdotLink | undefined, nodes: Drafts['nodes']): XdotEdge | undefined {
+  const tail = nodes.get(layer.group?.get(UGroupType.DATA_ENTITY_1_UID) ?? '');
+  const head = nodes.get(layer.group?.get(UGroupType.DATA_ENTITY_2_UID) ?? '');
+  if (link === undefined || tail === undefined || head === undefined) return undefined;
   const drawings = drawingsOf(layer);
   const route = routeOf(drawings.draw, tail.element, head.element);
-  return { tail: tail.name, head: head.name, route, attributes: {}, ...drawings };
+  return { tail: tail.name, head: head.name, route, attributes: link.attributes, ...drawings };
+}
+
+/** Files the steps of `layer` under its node or its edge. False when it is neither: it is drawn on the page. */
+function fileLayer(layer: XdotLayer, drafts: Drafts): boolean {
+  const uid = layer.group?.get(UGroupType.DATA_UID) ?? '';
+  const node = drafts.nodes.get(uid);
+  if (node !== undefined) {
+    node.steps.push(...layer.steps);
+    return true;
+  }
+  const edge = edgeOf(layer, drafts.links.get(uid), drafts.nodes);
+  if (edge !== undefined) drafts.edges.set(uid, edge);
+  return edge !== undefined;
 }
 
 /** The graph of a drawing. */
 export function buildXdotGraph(input: XdotGraphInput): XdotGraph {
-  const drafts = draftsOf(input.elements);
+  const links = new Map(input.links.map((link) => [link.uid, link]));
+  const drafts: Drafts = { nodes: draftsOf(input.elements), links, edges: new Map() };
   const page: XdotStep[] = [];
-  const edges: XdotEdge[] = [];
-  for (const layer of input.layers) {
-    const node = drafts.get(layer.group?.get(UGroupType.DATA_UID) ?? '');
-    const edge = node === undefined ? edgeOf(layer, drafts) : undefined;
-    if (node !== undefined) node.steps.push(...layer.steps);
-    else if (edge !== undefined) edges.push(edge);
-    else page.push(...layer.steps);
-  }
-  const nodes = [...drafts.values()].map(nodeOf);
+  for (const layer of input.layers) if (!fileLayer(layer, drafts)) page.push(...layer.steps);
+  const nodes = [...drafts.nodes.values()].map(nodeOf);
+  const edges = input.links.flatMap(({ uid }) => drafts.edges.get(uid) ?? []);
   const { width, height } = input;
   return { width, height, attributes: {}, draw: page, label: [], clusters: [], nodes, edges };
 }

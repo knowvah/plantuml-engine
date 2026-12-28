@@ -23,6 +23,7 @@ function picture(over: Partial<XdotPicture> = {}): XdotPicture {
     option: { backcolor: undefined, colorMapper: ColorMapper.IDENTITY },
     draw: (ug: UGraphic) => ug.apply(new Fore('#000000')).apply(new Back('#000000')).draw(URectangle.build(10, 5)),
     elements: [],
+    links: [],
     ...over,
   };
 }

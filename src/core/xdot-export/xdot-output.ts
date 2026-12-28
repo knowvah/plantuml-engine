@@ -59,8 +59,8 @@ export function xdotOf(picture: XdotPicture, measurer: StringMeasurer): XdotResu
   const xdot = UGraphicXdot.build(picture.option, bounder, measurer);
   drawBackground(xdot, picture);
   replay(recorder.getDisplayList(), xdot);
-  const { width, height, elements } = picture;
-  return graphResult(buildXdotGraph({ width, height, layers: xdot.getLayers(), elements }));
+  const { width, height, elements, links } = picture;
+  return graphResult(buildXdotGraph({ width, height, layers: xdot.getLayers(), elements, links }));
 }
 
 /**

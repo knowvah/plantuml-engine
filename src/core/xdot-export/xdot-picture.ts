@@ -6,6 +6,7 @@
  */
 import type { UGraphic } from '../klimt/UGraphic.js';
 import type { XdotGraphicOption } from '../klimt/drawing/xdot/u-graphic-xdot.js';
+import type { XdotAttributes } from './xdot-attributes.js';
 
 /** One element of the layout: a leaf, or a container with the elements inside it. */
 export interface XdotElement {
@@ -18,8 +19,20 @@ export interface XdotElement {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /** When the element was made, among the elements of the diagram: the earlier of two has the smaller number. */
+  readonly order: number;
+  /** What a reader can ask of the element (`xdot-attributes.ts`). */
+  readonly attributes: XdotAttributes;
   /** Empty for a leaf. */
   readonly children: readonly XdotElement[];
+}
+
+/** One link of the diagram. */
+export interface XdotLink {
+  /** The `DATA_UID` of the group that the link is drawn in. */
+  readonly uid: string;
+  /** What a reader can ask of the link (`xdot-attributes.ts`). */
+  readonly attributes: XdotAttributes;
 }
 
 /** A laid-out diagram, ready to be drawn into any backend. */
@@ -33,4 +46,6 @@ export interface XdotPicture {
   draw(ug: UGraphic): void;
   /** Every element that is drawn, outermost first; one that is hidden is left out. */
   readonly elements: readonly XdotElement[];
+  /** Every link, in the order of the source. One that is not drawn (a hidden one) may be among them. */
+  readonly links: readonly XdotLink[];
 }

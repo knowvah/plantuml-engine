@@ -125,11 +125,11 @@ import { renderXdotSync } from '@knowvah/plantuml-engine';
 const result = renderXdotSync(`@startuml
 actor User
 package web {
-  component frontend
+  component frontend <<spa>> #LightBlue
   database db
 }
 User --> frontend : uses
-frontend --> db
+frontend "1" --> "many" db
 @enduml`);
 
 if (result.kind === 'graph') {
@@ -138,21 +138,26 @@ if (result.kind === 'graph') {
 }
 ```
 
-`result.xdot` begins:
+`result.xdot` is, with `…` for the positions and the drawing steps:
 
 ```dot
 digraph {
-  graph [bb="0,0,…", xdotversion="1.7", _draw_="…"];
-  "User" [shape="box", pos="…", width="…", height="…", _draw_="…", _ldraw_="…"];
-  "web.frontend" [shape="box", pos="…", …];
-  "web.db" [shape="box", pos="…", …];
-  "User" -> "web.frontend" [pos="…", _draw_="…", _hdraw_="…", _ldraw_="…"];
-  "web.frontend" -> "web.db" [pos="…", _draw_="…", _hdraw_="…"];
+  graph [bb="…", xdotversion="1.7", _draw_="…"];
+  "User" [label="User", type="actor", alias="User", line="2", shape="box", pos="…", width="…", height="…", _draw_="…", _ldraw_="…"];
+  "web.frontend" [label="frontend", type="component", alias="frontend", stereotype="spa", package="web", line="4", fillcolor="#add8e6", shape="box", pos="…", …];
+  "web.db" [label="db", type="database", alias="db", package="web", line="5", shape="box", pos="…", …];
+  "User" -> "web.frontend" [label="uses", type="dependency", line="7", pos="…", _draw_="…", _hdraw_="…", _ldraw_="…"];
+  "web.frontend" -> "web.db" [taillabel="1", headlabel="many", type="dependency", line="8", pos="…", …];
 }
 ```
 
 - A **node** is named by its path in the namespace tree, joined with `.`:
-  `frontend` inside package `web` is `web.frontend`.
+  `frontend` inside package `web` is `web.frontend`. The name does not change
+  when other lines of the source are edited. Two elements with one path are
+  told apart by `#2`, `#3` in the order the source makes them.
+- An **edge** runs from the element the source names first to the one it
+  names second. Edges are written in source order, so parallel links between
+  the same two elements stay apart and in order.
 - `pos`, `width`, `height` and `bb` are as `dot -Txdot` writes them: points,
   y up, sizes in inches. One PlantUML pixel is one point.
 - The `_draw_` family draws what the SVG draws. An edge keeps its line
@@ -161,6 +166,30 @@ digraph {
 - A package and a link that ends at a package are drawn on the page (the
   graph's own `_draw_`) for now; they become clusters and edges in a later
   release.
+
+#### Attributes
+
+An attribute is written only when it has a value.
+
+| Attribute | On | Value |
+| --- | --- | --- |
+| `label` | node, edge | the text as it is drawn, without the Creole markup; the formatted text is in the drawing |
+| `taillabel`, `headlabel` | edge | the text at the first and at the second element |
+| `type` | node | the keyword the element was declared with: `component`, `actor`, `database`, … |
+| `type` | edge | the kind of link, as the SVG's `data-link-type`: `dependency`, `association`, `extension`, … |
+| `alias` | node | the name the source uses for the element |
+| `stereotype` | node | the stereotypes without `<<` `>>`, separated by a space |
+| `package` | node | the path of the package that holds the element |
+| `dir` | edge | `back` when the arrowhead is at the first element, `both` for one at each end, `none` for no arrowhead; not written for an arrowhead at the second element |
+| `URL`, `tooltip` | node, edge | the link of `[[…]]` and its tooltip |
+| `line` | node, edge | the line of `source` that made it, from 1. For what an `!include` or a procedure adds, the line of the `!include` or of the call |
+| `fillcolor`, `fontcolor` | node | the back and the text colour the source gives, as `#rrggbb` or `#rrggbbaa`, never as a name |
+| `color` | node, edge | the line colour the source gives, in the same form |
+
+A text value follows Graphviz's
+[`escString`](https://graphviz.org/docs/attr-types/escString/): a line break
+is written `\n` and a backslash `\\`. `shape` and `style` are hints for a
+viewer that draws no `_draw_`; they are not part of this list and can change.
 
 ### `renderXdot`
 

@@ -53,6 +53,7 @@ import { IncludeExecutor } from './IncludeExecutor.js';
 import { IncludeError } from './IncludeStore.js';
 import { PreprocessingArtifact } from './PreprocessingArtifact.js';
 import { StringLocated, type LineLocation, type TLineType } from './StringLocated.js';
+import { TopLineTracker } from './TopLineLocation.js';
 import { ThemeExecutor, type ThemeMetadata } from './ThemeExecutor.js';
 import type { TContext as TContextInterface, TFunction, TPreprocessingArtifact } from './TFunction.js';
 import { TContextPython } from './TContextPython.js';
@@ -85,6 +86,8 @@ const ONLY_WHITESPACE_NON_EMPTY = /^\s+$/u;
 export class TContext implements TContextInterface {
   private readonly resultList: StringLocated[] = [];
   private readonly debug: StringLocated[] = [];
+  /** Port-only: which line of the document each result line comes from (`TopLineLocation.ts`). */
+  private readonly topLines = new TopLineTracker();
 
   readonly functionsSet = new FunctionsSet();
 
@@ -119,7 +122,7 @@ export class TContext implements TContextInterface {
       },
       debug: this.debug,
       addToResultList: (line) => {
-        this.resultList.push(line);
+        this.resultList.push(this.topLines.located(line));
       },
       getXargs: () => this.getXargs(),
       themeMetadataAsStrings: () => this.themeExecutor.getThemeMetadataAsStrings(),
@@ -167,6 +170,7 @@ export class TContext implements TContextInterface {
     ftype: TFunctionType | undefined,
     modeSpecial: boolean,
   ): TValue | undefined {
+    this.topLines.enter();
     try {
       // upstream: `buildCodeIterator(memory, body, ftype)` iterates `collapsePython(body, ftype)` (TContext.java:224-226)
       // @see `iterator/buildCodeIterator.ts` -- the chain, and why its order matters.
@@ -189,6 +193,8 @@ export class TContext implements TContextInterface {
     } catch (e) {
       // TContext.java:259-261
       throw e instanceof EaterException ? this.python.withPythonHint(e) : e;
+    } finally {
+      this.topLines.leave();
     }
   }
 
@@ -211,6 +217,7 @@ export class TContext implements TContextInterface {
   ): TValue | undefined {
     try {
       this.debug.push(s);
+      this.topLines.running(s);
       return this.executeOneLineNotSafe(memory, s, ftype, modeSpecial);
     } catch (e) {
       if (e instanceof EaterException) throw e;

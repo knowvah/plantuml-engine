@@ -84,6 +84,7 @@ function makeInitialState(
     pendingNote: undefined,
     pages: [],
     executionError: undefined,
+    line: 0,
     linePositions: block.linePositions,
     traceIndexes: block.traceIndexes,
   };
@@ -453,6 +454,7 @@ export function parseDescription(
     }
     const styleRefusal = styleBeforeLine(state, i);
     if (styleRefusal !== null) return styleRefusal;
+    state.line = block.topLinePositions?.[i] ?? refusedAt(state, i).line;
     const result = processLine(state, lines, i);
     if (result === false) break;
     if (typeof result !== 'number') return result;

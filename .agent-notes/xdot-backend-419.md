@@ -47,3 +47,33 @@ next xdot task (#420 export API, #423 packages, #425 images) depends on.
 - **Impact**: A backend that must show what the SVG shows needs the same state; `XdotGraphics` has it. Drivers cannot
   be reasoned about one shape at a time.
 - **Confidence**: High
+
+## Observation: description entities and links have no LineLocation
+- **Context**: Writing the `line` attribute of the xdot output (#422).
+- **Finding**: The jar passes the command's `LineLocation` to `reallyCreateLeaf` and to `new Link`
+  (`CommandCreateElementFull.java:328`, `CommandLinkElement.java:351`), and writes it as `data-source-line` in
+  the SVG. This port's description engine passes `undefined` (`parse-state-entities.ts`, `link-entities.ts`),
+  so its SVG has no `data-source-line`. The conformance normalizer drops `data-*`, so no gate sees it. Passing
+  a location to `Link` would add the attribute through `svek-edge-input.ts` and change SVG bytes.
+- **Impact**: A fix is a conformance change to the description SVG, with its own PR. The xdot output reads
+  `DescriptiveNode.line` / `DescriptiveLink.line` instead, which a fix can replace.
+- **Confidence**: High
+
+## Observation: a result line's LineLocation is where its text stands, not what called it
+- **Context**: Source lines for elements that a procedure of an included file adds (#422).
+- **Finding**: For `!include lib.puml` then `Box(a)`, the result line `rectangle a` has the location of the
+  procedure's body line in `lib.puml` (parent: the `!include` line). Nothing upstream records the calling
+  line. `UmlSource.linePositions` has the same meaning. `src/core/tim/TopLineLocation.ts` adds the line the
+  outermost `executeLines` is running; `stdlib-sprite-compile.ts` keys a `WeakMap` on location objects and
+  must look through `readLocationOf`.
+- **Impact**: Anything that maps a result line back to the author's document must use
+  `UmlSource.topLinePositions`. Any new identity-keyed map on `LineLocation` must use `readLocationOf`.
+- **Confidence**: High
+
+## Observation: entity.getDisplay() is not always the text the description entity image draws
+- **Context**: The `label` attribute of a node (#422).
+- **Finding**: The description entity image draws `Display.create(node.display.split('\n'))`; the core
+  `Entity` holds `Display.getWithNewlines(...)`. They differ for a text with escaped backslashes
+  (`C:\\new\\table\\`).
+- **Impact**: Read the drawn text from the description record, not from the entity.
+- **Confidence**: High

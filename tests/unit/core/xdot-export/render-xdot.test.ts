@@ -4,9 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MapIncludeStore } from '../../../../src/core/tim/IncludeStore.js';
 import { descriptionPlugin } from '../../../../src/diagrams/description/index.js';
-import { xdotElementsOf } from '../../../../src/diagrams/description/description-xdot.js';
 import { render, renderSync, renderXdot, renderXdotSync, type XdotResult } from '../../../../src/index.js';
-import { descriptionNodeGeo } from '../../../helpers/description-geo.js';
 import { readBack, type ReadBack } from '../../../helpers/xdot-graph.js';
 
 const SAMPLE = `@startuml
@@ -31,6 +29,13 @@ function graphOf(result: XdotResult): Graph {
 
 function read(source: string, options?: Parameters<typeof renderXdotSync>[1]): ReadBack {
   return readBack(graphOf(renderXdotSync(source, options)).xdot);
+}
+
+/** The drawing attributes of an edge, sorted. */
+function drawingsOf(edge: ReadBack['edges'][number]): string[] {
+  return Object.keys(edge.attributes)
+    .filter((name) => /^_\w+_$/.test(name))
+    .sort();
 }
 
 afterEach(() => {
@@ -62,6 +67,10 @@ describe('renderXdotSync: a description diagram', () => {
       {
         name: 'A',
         attributes: {
+          label: 'A',
+          type: 'rectangle',
+          alias: 'A',
+          line: '2',
           shape: 'box',
           pos: '21.83,30.244',
           width: '0.41193',
@@ -80,20 +89,13 @@ describe('renderXdotSync: a description diagram', () => {
   it('keeps the parts of a link apart: its line, its head and its three labels', () => {
     const [labelled, plain] = read(SAMPLE).edges;
     // The link bends around the package, so its line has more than one curve.
-    expect(Object.keys(labelled!.attributes).sort()).toEqual([
-      '_draw_',
-      '_hdraw_',
-      '_hldraw_',
-      '_ldraw_',
-      '_tldraw_',
-      'pos',
-    ]);
+    expect(drawingsOf(labelled!)).toEqual(['_draw_', '_hdraw_', '_hldraw_', '_ldraw_', '_tldraw_']);
     expect(labelled!.attributes['_ldraw_']).toContain('-uses ');
     expect(labelled!.attributes['_tldraw_']).toContain('-1 ');
     expect(labelled!.attributes['_hldraw_']).toContain('-many ');
     expect(labelled!.attributes['_draw_']).toMatch(/ c 7 -#181818 B \d+ [\d. ]+ $/);
     expect(labelled!.attributes['_hdraw_']).toMatch(/ P 5 [\d. ]+ $/);
-    expect(Object.keys(plain!.attributes).sort()).toEqual(['_draw_', '_hdraw_', 'pos']);
+    expect(drawingsOf(plain!)).toEqual(['_draw_', '_hdraw_']);
   });
 
   it('writes the route of an edge from its tail to its head', () => {
@@ -116,7 +118,7 @@ describe('renderXdotSync: a description diagram', () => {
 
   it('keeps the parts of a link apart in a handwritten diagram too', () => {
     const graph = read('@startuml\nskinparam handwritten true\nrectangle A\nrectangle B\nA --> B : uses\n@enduml');
-    expect(Object.keys(graph.edges[0]!.attributes).sort()).toEqual(['_draw_', '_hdraw_', '_ldraw_', 'pos']);
+    expect(drawingsOf(graph.edges[0]!)).toEqual(['_draw_', '_hdraw_', '_ldraw_']);
   });
 
   it('leaves out an element that is hidden, with the links that end at it', () => {
@@ -248,26 +250,5 @@ describe('an xdot result', () => {
     const result = graphOf(renderXdotSync('@startuml\n\n@enduml'));
     expect(result).toMatchObject({ nodes: 0, edges: 0 });
     expect(readBack(result.xdot)).toMatchObject({ graph: { bb: '0,0,0,0' }, nodes: [], edges: [] });
-  });
-});
-
-describe('xdotElementsOf', () => {
-  it('gives each element its uid, its path and its box, and leaves out a hidden one with what is inside it', () => {
-    const inside = descriptionNodeGeo({ id: 'fe', uid: 'ent0002', path: 'web.fe', x: 5, y: 6 });
-    const nodes = [
-      descriptionNodeGeo({ id: 'web', uid: 'ent0001', path: 'web', width: 200, height: 90, children: [inside] }),
-      descriptionNodeGeo({ id: 'gone', uid: 'ent0003', hidden: true, children: [descriptionNodeGeo({ id: 'in' })] }),
-    ];
-    expect(xdotElementsOf(nodes)).toEqual([
-      {
-        uid: 'ent0001',
-        path: 'web',
-        x: 0,
-        y: 0,
-        width: 200,
-        height: 90,
-        children: [{ uid: 'ent0002', path: 'web.fe', x: 5, y: 6, width: 100, height: 40, children: [] }],
-      },
-    ]);
   });
 });

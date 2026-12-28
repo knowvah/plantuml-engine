@@ -3,6 +3,7 @@ import {
   XdotValueError,
   dotKey,
   dotString,
+  escString,
   xdotCounted,
   xdotInches,
   xdotNumber,
@@ -68,6 +69,23 @@ describe('xdotCounted', () => {
 
   it('leaves a quote and a line feed alone: they belong to the DOT string around the steps', () => {
     expect(xdotCounted('a"b\nc')).toBe('5 -a"b\nc');
+  });
+});
+
+describe('escString', () => {
+  it.each([
+    ['plain text', 'plain text'],
+    ['one\ntwo\r\nthree', 'one\\ntwo\\nthree'],
+    ['C:\\new', 'C:\\\\new'],
+    ['ends in a backslash\\', 'ends in a backslash\\\\'],
+    ['a "quote"', 'a "quote"'],
+  ])('writes %j as %j', (text, written) => {
+    expect(escString(text)).toBe(written);
+  });
+
+  it('gives a text that DOT can hold, whatever the text', () => {
+    for (const text of ['\\', 'a\\"b', 'a\\\nb', '\\\\\\']) expect(() => dotString(escString(text))).not.toThrow();
+    expect(dotString(escString('a\\"b'))).toBe('"a\\\\\\"b"');
   });
 });
 
