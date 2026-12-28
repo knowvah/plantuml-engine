@@ -299,7 +299,7 @@ export const defaultTheme: Theme = {
       // (`EntityImageEmptyPackage.java:87-88` vs `Cluster.java:285-296`)
       // and must NOT inherit the cluster's baked default. Each `...group`
       // consumer supplies its own default --
-      // `class-package-style.ts`, `renderer-cluster.ts`.
+      // `class-package-style.ts`; description's is core `Cluster#getBackColor` (#302).
       edgeLabel: '#444444',
       actorFill: 'none',
       usecaseFill: '#FFFFFF',

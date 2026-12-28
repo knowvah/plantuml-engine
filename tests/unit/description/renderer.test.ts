@@ -20,6 +20,7 @@ import { ActorStyle } from '../../../src/core/skin/ActorStyle.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 import { descriptionAst } from './parse-description-ast.js';
+import { renderSync } from '../../../src/index.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { withDescriptionModel } from '../../helpers/description-model.js';
 
@@ -790,18 +791,9 @@ describe('renderDescription — per-element FontSize override (G1 I4b)', () => {
     expect(stereoText).toContain('font-size="18"');
   });
 
-  it('a container title/stereotype use the per-sname override the same way as a leaf entity (xagino-11-vazo768)', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { package: { fontSize: 40 } } } });
-    const child = makeDNode({ id: 'c1', symbol: 'component', display: 'Inner' });
-    const container = makeDNode({
-      id: 'pkg',
-      symbol: 'package',
-      display: 'Config',
-      width: 200,
-      height: 150,
-      children: [child],
-    });
-    const svg = renderLaidOut(makeGeo({ nodes: [container] }), theme);
+  it('a container title reads `packageFontSize` (xagino-11-vazo768)', () => {
+    // Core reads the title style (`ClusterHeader.java:121-123`); the jar draws this source the same.
+    const svg = renderSync('@startuml\nskinparam packageFontSize 40\npackage Config {\n  component Inner\n}\n@enduml');
     const titleText = svg.match(/<text[^>]*>Config<\/text>/)?.[0];
     expect(titleText).toContain('font-size="40"');
   });
@@ -889,7 +881,7 @@ describe('renderDescription — note/port fallback', () => {
 
 // ---------------------------------------------------------------------------
 // Container (cluster) rendering — T12 finding: packages/folders draw SOLID
-// by default (renderer-cluster.ts's ClusterStyleDefaults.strokeDefault has
+// by default (core `Cluster#drawU`'s stroke, `Cluster.java:324-331`, has
 // no dasharray; the pre-T17 renderer-helpers.ts dashed-by-default behavior
 // dies with that file's deletion — see this task's mission report).
 // ---------------------------------------------------------------------------
@@ -1024,8 +1016,8 @@ describe('renderDescription — container (cluster) title/stereotype font (G1 I2
   });
 
   // G1 I5b: ClusterHeader.java:197-207 (`Display.create(visibleStereotypes)`)
-  // stacks ALL tags, same as the leaf-entity path -- renderer-cluster.ts's
-  // buildHeader previously built a single-line TextBlock straight off
+  // stacks ALL tags, same as the leaf-entity path -- the engine's own
+  // header builder (retired by #302) previously built a single-line TextBlock straight off
   // `node.stereotype`, dropping every tag past the first.
   it('draws one guillemet <text> per stereotype tag on a container title', () => {
     const child = makeDNode({ id: 'c1', symbol: 'component', display: 'Inner' });
@@ -1202,7 +1194,7 @@ describe('renderDescription — edges', () => {
 
 // ---------------------------------------------------------------------------
 // Per-element Paint resolution (T7 / D4) — carried through unchanged from
-// renderer-entity.ts/renderer-cluster.ts's shared resolveElementPaint calls.
+// renderer-entity.ts's resolveElementPaint calls; a cluster's paint is core `Cluster#drawU`'s (#302).
 // ---------------------------------------------------------------------------
 
 describe('renderDescription — per-element Paint (T7)', () => {
@@ -1231,17 +1223,17 @@ describe('renderDescription — per-element Paint (T7)', () => {
     expect(svg).toContain(defaultTheme.colors.nodeBackground);
   });
 
-  it("a container honors its own USymbol bucket's background (gtc-T2: Cluster.java:285-296,701-710)", () => {
-    const child = makeDNode({ id: 'c1', symbol: 'component', display: 'Inner' });
-    const over = makeDNode({ id: 'pkg', symbol: 'package', display: 'P', width: 200, height: 120, children: [child] });
-    const overridden = renderLaidOut(makeGeo({ nodes: [over] }), withElements({ package: { background: '#ABCDEF' } }));
-    expect(overridden).toContain('fill="#ABCDEF"');
+  it("a container honors its own symbol's background (gtc-T2: Cluster.java:288-298,703-715)", () => {
+    const svg = renderSync(
+      '@startuml\nskinparam packageBackgroundColor #ABCDEF\npackage P {\n  component Inner\n}\n@enduml',
+    );
+    expect(/<g class="cluster"[^>]*><path [^>]*fill="#ABCDEF"/.test(svg)).toBe(true);
   });
 });
 
 // ---------------------------------------------------------------------------
 // Cluster border/stroke/roundCorner defaults per USymbol (G1 I7) --
-// `renderer-cluster.ts#buildStyleDefaults` branches folder-styled
+// the skin (`plantuml.skin`, read by `Cluster#getStyle`) branches folder-styled
 // (`package`/`folder`) vs every other container USymbol. Pins the
 // jar-verified values directly so a future edit can't silently collapse
 // the branch back to one hardcoded constant (component/catari-10-xiza828,
@@ -1490,7 +1482,7 @@ describe('unwrapKlimtSvg — diagramType marker (G1 I1, T8)', () => {
 // shadow. `resolveElementShadowing(theme, node.symbol) > 0` -> a klimt
 // `deltaShadow`/`shadowing` value threaded into `EntityImageDescription`/
 // `Cluster` (both already draw the shadow given a nonzero value — see
-// `renderer-entity.ts`/`renderer-cluster.ts`'s own doc comments). Jar-
+// `renderer-entity.ts`'s own doc comments and `Cluster.java:321-322`). Jar-
 // verified malado-53-noso561 (`skinparam databaseShadowing true`).
 // ---------------------------------------------------------------------------
 describe('renderDescription — entity/cluster shadow (deferred D3 item)', () => {
@@ -1531,26 +1523,11 @@ describe('renderDescription — entity/cluster shadow (deferred D3 item)', () =>
     },
   );
 
-  it('a container (cluster) node with a shadowed USymbol bucket draws the filter attr on its box', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { elements: { package: { shadowing: 3 } } },
-    });
-    const geo = makeGeo({
-      nodes: [
-        makeDNode({
-          id: 'pkg1',
-          symbol: 'package',
-          display: 'pkg1',
-          x: 5,
-          y: 5,
-          width: 150,
-          height: 100,
-          children: [makeDNode({ id: 'n1', symbol: 'component', x: 20, y: 30 })],
-        }),
-      ],
-    });
-    const svg = renderLaidOut(geo, theme);
-    expect(svg).toContain('filter="url(#');
+  it('a container (cluster) whose symbol style has a shadow draws the filter attr on its box', () => {
+    const svg = renderSync(
+      '@startuml\n<style>\npackage {\n  Shadowing 3\n}\n</style>\npackage pkg1 {\n  component n1\n}\n@enduml',
+    );
+    expect(/<g class="cluster"[^>]*><path [^>]*filter="url\(#/.test(svg)).toBe(true);
   });
 });
 

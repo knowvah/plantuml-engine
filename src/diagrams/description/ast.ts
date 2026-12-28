@@ -32,8 +32,6 @@ export type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
 export type DescriptionLeafType = 'json' | 'map' | 'domain' | 'requirement' | 'transitionLabel';
 
 export interface DescriptiveNode {
-  /** A `\\l` or `\\r` in a group's display beats its title alignment (`Display.java:648-649`, `ClusterHeader.java:117-119`). */
-  naturalAlignment?: 'left' | 'right';
   id: string;
   display: string;
   /**

@@ -108,7 +108,7 @@ export function buildCluster(cluster: ClusterLayout, diagramType: DiagramType, s
     {
       title: header.title,
       stereo: header.stereo,
-      titleHorizontalAlignment: titleAlignmentOf(group, diagramType, skinParam, style),
+      titleHorizontalAlignment: titleAlignmentOf(group, diagramType, skinParam),
     },
     {
       position: new UTranslate(box.x, box.y),
@@ -121,22 +121,9 @@ export function buildCluster(cluster: ClusterLayout, diagramType: DiagramType, s
   );
 }
 
-/**
- * The title's alignment. A state group's is `clusterHeader.getTitleHorizontalAlignment()`, its title style's
- * (`ClusterHeader.java:167-169`, read by `drawUState` at `Cluster.java:530`).
- *
- * Port-only: every other group keeps the group style's alignment, as before #302's state step; the title style's is
- * upstream's for them too, and moves with their engines (#302, description and class steps).
- */
-function titleAlignmentOf(
-  group: Entity,
-  diagramType: DiagramType,
-  skinParam: SvekSkinParam,
-  groupStyle: Style,
-): HorizontalAlignment {
-  const style = isStateFrame(group, diagramType)
-    ? getClusterHeaderStyle(getStyleName(diagramType), group, skinParam)
-    : groupStyle;
+/** `clusterHeader.getTitleHorizontalAlignment()`: the title style's alignment. @see Cluster.java:401, ClusterHeader.java:167-169 */
+function titleAlignmentOf(group: Entity, diagramType: DiagramType, skinParam: SvekSkinParam): HorizontalAlignment {
+  const style = getClusterHeaderStyle(getStyleName(diagramType), group, skinParam);
   return style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT;
 }
 

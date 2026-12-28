@@ -24,7 +24,7 @@ export interface ThemeGraphColorsA {
    *  populated-namespace cluster, `Cluster.java:285-296`) supplies its
    *  OWN unstyled default: class in `class-package-style.ts
    *  #namespaceColorFill`/`#packageBorderColor`, description in
-   *  `renderer-cluster.ts#clusterBackground`. The
+   *  core `Cluster#getBackColor` (`svek/Cluster.ts`, #302). The
    *  collapsed-EMPTY-package leaf's `...package_,title` signature
    *  (`EntityImageEmptyPackage.java:87-88`, no `group` ancestor) reads
    *  the SAME field ONLY as a mid-tier override -- above its own

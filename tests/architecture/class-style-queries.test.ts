@@ -39,7 +39,7 @@ const DELETED_IMPORT = new RegExp(String.raw`(?:from|import\()\s*['"][^'"]*/(?:$
 const THEME_READ = new RegExp(
   [
     String.raw`\b(?:resolveElement(?:Paint|FontSize|Shadowing|LineThickness|MinimumWidth|MaximumWidth|RoundCorner)`,
-    String.raw`|stereotype(?:Paint|FontColor|LineThickness|RoundCorner|TextFont)|resolveClusterTitleAlignment`,
+    String.raw`|stereotype(?:Paint|FontColor|LineThickness|RoundCorner|TextFont)`,
     String.raw`|elementGradient|textFont|resolveArrowLabelFont|resolveCardinalityFont(?:Color)?|\w+ByStereo)\b`,
     // A property read, not a local name: the fallback modules' own `classifierCascadeFontColor` is a function.
     String.raw`|(?<=\.)\w*Cascade\w*`,

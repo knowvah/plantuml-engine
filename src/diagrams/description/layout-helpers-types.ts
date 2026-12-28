@@ -53,12 +53,8 @@ export interface DescriptionNodeGeo {
   image?: TextBlock;
   /** `DescriptiveNode.jsonValue`, for the json image. */
   jsonValue?: JsonNode;
-  /** `DescriptiveNode.groupType`: the cluster has no `USymbol` (`renderer-cluster.ts#buildCluster`). */
-  groupType?: 'domain' | 'requirement';
   /** `DescriptiveNode.mapBodier`, for the map image. */
   mapBodier?: BodierMap;
-  /** `DescriptiveNode.naturalAlignment`. */
-  naturalAlignment?: 'left' | 'right';
   /** `DescriptiveNode.entitySizing`, so the renderer draws the wrap and floor the sizer measured. */
   entitySizing?: EntitySizing;
   /** G1 I5b: ALL stereotype tags, in source order (see

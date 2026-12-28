@@ -50,7 +50,9 @@ function addTags(entity: Entity, node: DescriptiveNode): void {
   for (const tag of node.tags ?? []) entity.addStereotag(new Stereotag(tag));
 }
 
-function addUrl(state: ParseState, entity: Entity, node: DescriptiveNode): void {
+/** `entity.addUrl(new UrlBuilder(topurl, STRICT).getUrl(...))` for the node's raw `[[…]]` token: a declaration's, or the
+ *  one a `url of X is` line gives (`command-table-directives.ts`). */
+export function addUrl(state: ParseState, entity: Entity, node: DescriptiveNode): void {
   if (node.url === undefined) return;
   const url = new UrlBuilder(state.diagram.getSkinParam().getValue('topurl') ?? null, UrlMode.STRICT).getUrl(node.url);
   if (url !== null) entity.addUrl(url);

@@ -1,20 +1,13 @@
 /**
- * The merged styles `EntityImageDescription` and `Cluster` read for one entity (D2 of description-divergence-drive):
+ * The merged styles `EntityImageDescription` reads for one entity (D2 of description-divergence-drive):
  * the values the flat `theme.colors.elements` tiers have no surface for, per stereotype and per symbol. The sizer and
  * the renderer read the one result this stores on the node.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDescription.java:142-160
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:288-298,387-392
  */
 import { descriptionLeafUSymbol } from '../../core/decoration/symbol/usymbol-resolve.js';
+import type { USymbol } from '../../core/decoration/symbol/USymbol.js';
 import { ARCHIMATE } from '../../core/decoration/symbol/USymbols.js';
-import { Stereostyles } from '../../core/abel/Stereostyles.js';
-import { Cluster } from '../../core/svek/Cluster.js';
-import {
-  getStereoStyle as getClusterHeaderStereoStyle,
-  getStyle as getClusterHeaderStyle,
-  type ClusterHeaderGroup,
-} from '../../core/svek/ClusterHeader.js';
 import { getDescriptionStyles } from '../../core/svek/image/EntityImageDescription.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
@@ -46,7 +39,8 @@ export { linkStylesOf, styleFont, stylePaint };
 /** `DiagramType#getStyleName` for a description diagram. @see core/DiagramType.java:250-251 */
 const STYLE_NAME: SName = 'componentDiagram';
 
-/** The styles one entity reads; a `group` also has `cluster`. Absent wherever the builder has no answer. */
+/** The styles one entity reads. Absent wherever the builder has no answer. A group's own cluster styles are core's,
+ *  read where the cluster is built (`core/svek/svek-result-cluster.ts`, #302). */
 export interface DescriptionEntityStyle {
   /** `styleTitle`, EntityImageDescription.java:152-153. */
   readonly title?: Style;
@@ -54,14 +48,8 @@ export interface DescriptionEntityStyle {
   readonly body?: Style;
   /** `styleStereo`, EntityImageDescription.java:155-157. */
   readonly stereo?: Style;
-  /** `Cluster#getStyle`, Cluster.java:387-392. */
-  readonly cluster?: Style;
   /** `EntityImageNote#getStyleQuery`, EntityImageNote.java:187-190. */
   readonly note?: Style;
-  /** `ClusterHeader#getStyle`, ClusterHeader.java:145-150: the title. */
-  readonly clusterTitle?: Style;
-  /** `ClusterHeader.java:226-228`: the group's stereotype labels. */
-  readonly clusterStereo?: Style;
   /** `EntityImageJson#getStyle`, `root.element.objectDiagram.json` (`EntityImageJson.java:138-146`). */
   readonly json?: Style;
   /** `EntityImageJson#getStyleHeader` (`EntityImageJson.java:148-151`). */
@@ -91,59 +79,12 @@ function stereotypeOf(node: Pick<DescriptiveNode, 'entity' | 'stereotype'>): Ste
 }
 
 /**
- * The group parts the core queries read (`ClusterHeader.ts#ClusterHeaderGroup`): the entity itself, or for a node with
- * no entity (a hand-built test AST) its record's keyword symbol and labels (dsq D2).
+ * The symbol `EntityImageDescription` queries with (`EntityImageDescription.java:142-147`): the entity's, or for a node
+ * with no entity (a hand-built test AST) its record's keyword symbol (dsq D2).
  */
-function groupOf(node: DescriptiveNode, theme: Theme): ClusterHeaderGroup {
-  const entity = node.entity;
-  // A leaf's `getGroupType` throws (`EntityBase.java#checkGroup`). The port stores the group styles on every node, as
-  // before dsq, so a leaf answers no group type.
-  if (entity !== undefined)
-    return entity.isGroup()
-      ? entity
-      : {
-          getGroupType: () => undefined,
-          getUSymbol: () => entity.getUSymbol(),
-          getStereotype: () => entity.getStereotype(),
-          getStereostyles: () => entity.getStereostyles(),
-        };
-  // A `domain`/`requirement` group has no symbol (`CommandCreateDomain.java`): `Cluster#getStyle` reads PACKAGE's.
-  const symbol =
-    node.groupType !== undefined
-      ? undefined
-      : node.archimate === true
-        ? ARCHIMATE
-        : descriptionLeafUSymbol(node.symbol, theme);
-  const stereotype = stereotypeOf(node);
-  return {
-    getGroupType: () => undefined,
-    getUSymbol: () => symbol,
-    getStereotype: () => stereotype,
-    getStereostyles: () => Stereostyles.NONE,
-  };
-}
-
-/**
- * A group's styles: `Cluster#getStyle` (`Cluster.java:387-392`, `USymbols.PACKAGE` for a group with no symbol, as a
- * `domain`/`requirement` group), `ClusterHeader#getStyle` (`ClusterHeader.java:145-165`) and its stereotype style
- * (`ClusterHeader.java:209-213`).
- */
-function clusterStyles(builder: StyleBuilder, group: ClusterHeaderGroup): DescriptionEntityStyle {
-  const skinParam = { getCurrentStyleBuilder: (): StyleBuilder => builder };
-  const clusterQuery = Cluster.getStyleQuery(
-    STYLE_NAME,
-    group.getUSymbol(),
-    group.getGroupType(),
-    group.getStereotype(),
-  );
-  const cluster = builder.getMergedStyle(clusterQuery);
-  const clusterTitle = getClusterHeaderStyle(STYLE_NAME, group, skinParam);
-  const clusterStereo = getClusterHeaderStereoStyle(STYLE_NAME, group, skinParam);
-  return {
-    ...(cluster === undefined ? {} : { cluster }),
-    clusterTitle,
-    clusterStereo,
-  };
+function symbolOf(node: DescriptiveNode, theme: Theme): USymbol | undefined {
+  if (node.entity !== undefined) return node.entity.getUSymbol();
+  return node.archimate === true ? ARCHIMATE : descriptionLeafUSymbol(node.symbol, theme);
 }
 
 /**
@@ -202,35 +143,29 @@ function portOrNoteStyle(builder: StyleBuilder, node: DescriptiveNode): Descript
 
 /**
  * `EntityImageDescription`'s styles (`EntityImageDescription.java:142-157`, through core
- * `EntityImageDescriptionStyle.ts`) on `builder` (the entity's), and the group's (`clusterStyles`) on `diagramBuilder`:
- * `Cluster#getStyle` and `ClusterHeader` read `skinParam.getCurrentStyleBuilder()` (`Cluster.java:389`,
- * `ClusterHeader.java:143,209`), the diagram's last builder.
+ * `EntityImageDescriptionStyle.ts`) on `builder` (the entity's). A group with no symbol has none: its cluster is
+ * core's.
  */
 export function descriptionEntityStyle(
   builder: StyleBuilder,
   node: DescriptiveNode,
   theme: Theme,
-  diagramBuilder: StyleBuilder = builder,
 ): DescriptionEntityStyle {
   if (node.leafType !== undefined) return leafTypeStyle(builder, node);
   const own = portOrNoteStyle(builder, node);
   if (own !== undefined) return own;
-  const group = groupOf(node, theme);
-  if (node.groupType !== undefined) return clusterStyles(diagramBuilder, group);
-  const symbol = group.getUSymbol();
+  // A `domain`/`requirement` group has no symbol (`CommandCreateDomain.java`), so no `EntityImageDescription` style.
+  if (node.groupType !== undefined) return {};
+  const symbol = symbolOf(node, theme);
   if (symbol === undefined) return {};
   const { styleTitle, styleStereo, style } = getDescriptionStyles(
     builder,
     STYLE_NAME,
     symbol,
-    group.getStereotype(),
+    stereotypeOf(node),
     node.entity?.getColors(),
   );
   return {
-    // Code review: clusterStyles runs for every non-group leaf with a USymbol, and the core getters throw
-    // NullPointerException if the builder merges nothing. Revisit if a StyleBuilder that can return undefined for the
-    // cluster-header queries (an empty or non-default skin) is ever passed to descriptionEntityStyle.
-    ...clusterStyles(diagramBuilder, group),
     ...(styleTitle === undefined ? {} : { title: styleTitle }),
     ...(style === undefined ? {} : { body: style }),
     ...(styleStereo === undefined ? {} : { stereo: styleStereo }),
@@ -319,12 +254,7 @@ export function annotateEntityStyles(
     // reusing one AST across layouts would leave stale styles. Revisit if an AST is ever laid out more than once
     // (different themes or a cached parse).
     if (builder === undefined) continue;
-    const entity = node.entity;
-    const diagramBuilder =
-      (entity === undefined ? undefined : checkedStyleBuilder(entity.getSkinParam().getCurrentStyleBuilder())) ??
-      builderAt(undefined) ??
-      builder;
-    const style = descriptionEntityStyle(builder, node, theme, diagramBuilder);
+    const style = descriptionEntityStyle(builder, node, theme);
     node.entityStyle = style;
     node.entitySizing = entitySizing(style);
   }

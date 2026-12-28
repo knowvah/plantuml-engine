@@ -15,7 +15,7 @@
  *
  * REUSE, not re-port: every `USymbol#asBig` in that dispatch is already
  * ported under `src/core/decoration/symbol/` and already exercised by the
- * description engine's own cluster path (`description/renderer-cluster.ts`
+ * description engine's own cluster path (`core/svek/svek-result-cluster.ts`
  * -> `core/svek/Cluster.ts` -> `core/svek/ClusterDecoration.ts`). This
  * module assembles the SAME `ClusterDecoration` from a `NamespaceGeo` and
  * unwraps the klimt draw through `core/klimt/document-shell.ts

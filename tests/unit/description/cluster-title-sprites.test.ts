@@ -1,5 +1,5 @@
 /**
- * The title tables core writes, and `buildHeader`, for the group headers whose label block is NOT the plain
+ * The title tables core writes, and core's `ClusterHeader`, for the group headers whose label block is NOT the plain
  * guillemet text: a sprite stereotype (`ClusterHeader.java:187-188`), a sprite inside the title
  * (`ClusterHeader.java:117-119`, `Display#create`) and a stereotype whose label carries a creole tag
  * (`StereotypeDecoration.java:185-196` + `Guillemet.java:76`). Every expected `{ width, height }` is the
@@ -16,7 +16,6 @@ import { astOrThrow } from '../../helpers/parse-ast.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
 import { internalSpriteStoreFrom } from '../../../src/core/internal-sprite-store.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
-import { buildHeader } from '../../../src/diagrams/description/renderer-cluster.js';
 import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 import type { DescriptionDiagramAST } from '../../../src/diagrams/description/ast.js';
 import { titleTablesOf } from '../../helpers/description-layout.js';
@@ -53,8 +52,8 @@ describe('sprite stereotype replaces the stereotype text block (ClusterHeader.ja
 
   it('the drawn header block IS the sprite block: stereo height is the sprite height, not a text line', () => {
     const ast = parsed(ARCHIMATE_NESTED);
-    const node = layoutDescription(ast, defaultTheme, measurer).nodes[0]!;
-    const header = buildHeader(node, defaultTheme, { sprites: ast.sprites });
+    const [cluster] = layoutDescription(ast, defaultTheme, measurer).lines!.bibliotekon.allCluster();
+    const header = cluster!.getClusterHeader();
     const dim = header.stereo.calculateDimension(new MeasurerStringBounder(measurer));
     expect({ w: dim.getWidth(), h: dim.getHeight() }).toEqual({ w: 20, h: 20 }); // jar TABLE height 34 = 20 (sprite) + 14 (bold title line);
   });

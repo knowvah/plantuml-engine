@@ -85,7 +85,7 @@ class InkPass {
     const edgeCtx = { diagramType: diagram.getDiagramType(), skinParam, stringBounder: this.stringBounder };
     const inputs = edgeInputsOf(bibliotekon, edgeCtx);
     const index = indexPass(bibliotekon, geoContext.records.keys());
-    const lines = { bibliotekon, inputs, noteSkinParam: skinParam, ...index };
+    const lines = { bibliotekon, inputs, skinParam, diagramType: diagram.getDiagramType(), ...index };
     const nodes = readNodes(lines, geoContext, this.stringBounder);
     const body = { nodes, lines, theme, sprites: ast.sprites };
     const minMax = runInkWalk((ug: UGraphic) => drawBody(ug, body, false), driverBounderFor(measurer), measurer);

@@ -89,7 +89,6 @@ function lookFields(record: DescriptiveNode, ctx: NodeGeoContext): Partial<Descr
     ...(url === undefined ? {} : { url }),
     ...(record.color === undefined ? {} : { color: record.color }),
     ...(record.entityStyle === undefined ? {} : { entityStyle: record.entityStyle }),
-    ...(record.naturalAlignment === undefined ? {} : { naturalAlignment: record.naturalAlignment }),
     ...(record.entitySizing === undefined ? {} : { entitySizing: record.entitySizing }),
   };
 }
@@ -144,6 +143,5 @@ export function nodeGeoOf(
   if (children === undefined) Object.assign(geo, leafFields(record));
   if (record.leafType === 'transitionLabel') geo.image = transitionLabelImageOf(entity);
   if (record.declaredAsGroup === true) geo.declaredAsGroup = true;
-  if (children !== undefined && record.groupType !== undefined) geo.groupType = record.groupType;
   return geo;
 }

@@ -57,12 +57,13 @@ const ZERO: readonly string[] = [
   // quantifiers take the block the DOT measured (`SvekEdge.java:286-299,328-340`).
   'class-edge-emoji',
   'class-quantifier-emoji',
+  // 2026-12-28 #302 (#200): a description group is drawn by core `Cluster#drawU` from the header core built
+  // (`ClusterHeader.java:113-128`), whose title reads the diagram's skin param, so the emoji atom draws its artwork.
+  'desc-cluster-title-emoji',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
 const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-11-16 eea T2: unchanged by T1b-T1d, its `XX` control 0 (D3), filed. It does not go through `SvekEdge`'s label.
-  'desc-cluster-title-emoji': { maxDiffs: 39, reason: '#200: a group title draws the glyph and moves the tab' },
   // 2026-11-16 eea T1b/T2: a note body goes through `buildDesc`/`descAtomOps`, not `buildTextBlock`, and gets no emoji
   // artwork (`leaf-sizing.ts#buildNoteBody`); the `XX` control of each is 0, filed.
   'desc-note-emoji': { maxDiffs: 9, reason: '#202: buildNoteBody passes descAtomOps no emoji artwork' },

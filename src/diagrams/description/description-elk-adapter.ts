@@ -4,8 +4,9 @@
  * Upstream's ELK maker is cuca-level (`CucaDiagram.java:478-479`), so a component / deployment / use-case / C4 diagram
  * with `!pragma layout elk` takes `CucaDiagramFileMakerElk` exactly like a class diagram does. Each member is the Java
  * call it names, answered from the parsed `DescriptionDiagram`. Until #303 a leaf is sized by description's own images
- * (`description-leaf-image.ts`, the svek driver's `leafImageOf`) and drawn by its renderer (`renderer-entity.ts`), as
- * is the cluster chrome (`renderer-cluster.ts`). Which maker runs stays an engine branch (#305).
+ * (`description-leaf-image.ts`, the svek driver's `leafImageOf`) and drawn by its renderer (`renderer-entity.ts`). The
+ * cluster header and styles are core's (`core/elk/my-elk-cluster-reads.ts`, #302). Which maker runs stays an engine
+ * branch (#305).
  *
  * Identity: an entity is named by its uid, the root group by {@link ROOT_GROUP}; a link by `description-elk-links.ts`.
  *
@@ -26,6 +27,12 @@ import type {
   ElkColors,
   ElkDiagramAdapter,
 } from '../../core/elk/ElkDiagramAdapter.js';
+import {
+  elkClusterBackColor,
+  elkClusterHeader,
+  elkClusterStyle,
+  elkClusterStyleForMagneticBorder,
+} from '../../core/elk/my-elk-cluster-reads.js';
 import { MyElkDrawing, newMyElkDrawing } from '../../core/elk/MyElkDrawing.js';
 import { driverBounderFor, klimtStringBounderFor } from '../../core/klimt/drawing/ink-walk.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
@@ -34,19 +41,16 @@ import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
 import { MagneticBorderNone } from '../../core/klimt/geom/MagneticBorderNone.js';
 import type { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import type { XPoint2D } from '../../core/klimt/geom/XPoint2D.js';
-import { TextBlockUtils } from '../../core/klimt/shape/TextBlockUtils.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
 import { EntityImageDescription } from '../../core/svek/image/EntityImageDescription.js';
 import { PackageStyle, type PackageStyleName } from '../../core/svek/PackageStyle.js';
-import type { Theme } from '../../core/theme.js';
 import { DescriptionElkLinks, type DescriptionElkInput } from './description-elk-links.js';
 import { descriptionLeafImageOf } from './description-leaf-image.js';
 import { diagramOf } from './layout.js';
 import { nodeGeoContext, nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
 import type { Bbox, DescriptionElkDrawing, DescriptionNodeGeo } from './layout-helpers-types.js';
-import { buildHeader, buildStyleDefaults } from './renderer-cluster.js';
 import { buildEntityParams, drawEntity } from './renderer-entity.js';
 
 /** `GroupType.ROOT`'s group: `CucaDiagram#getRootGroup()` (`CucaDiagramFileMakerElk.java:301`, `:488`). */
@@ -64,14 +68,6 @@ const NO_COLORS: ElkColors = {
     return null;
   },
 };
-
-/**
- * `style.getHorizontalAlignment()` of the cluster title (`ClusterHeader.java:121`): the root tier, `left` unless
- * `skinparam defaultTextAlignment` set it (`FromSkinparamToStyle.java:155`, `plantuml.skin:11`).
- */
-function rootTextAlignment(theme: Theme): HorizontalAlignment {
-  return theme.colors.elements?.['root']?.horizontalAlignment ?? HorizontalAlignment.LEFT;
-}
 
 /**
  * `ElkDiagramAdapter` for a description diagram. The diagram's phantom groups are built first, as
@@ -180,7 +176,7 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
     return null;
   }
 
-  /** `renderer-cluster.ts#buildCluster` passes no colour overrides either. */
+  /** No colour overrides: `MyElkCluster` reads the group's style (`MyElkCluster.java:93-99`). */
   getEntityColors(_entityId: string): ElkColors {
     return NO_COLORS;
   }
@@ -215,46 +211,19 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
   // --- ClusterHeader + cluster style ---------------------------------------------
 
   getClusterHeader(groupId: string, stringBounder: StringBounder): ElkClusterHeader {
-    const geo = this.nodeGeo(groupId);
-    const header = buildHeader(geo, this.input.theme, {
-      sprites: this.input.ast.sprites,
-      alignment: rootTextAlignment(this.input.theme),
-    });
-    const stereoAndTitle = TextBlockUtils.mergeTB(header.stereo, header.title, header.titleHorizontalAlignment);
-    const dimLabel = stereoAndTitle.calculateDimension(stringBounder);
-    const uSymbol = this.getUSymbol(groupId);
-    // ClusterHeader.java:81-95: the (int) cast, and no height at all for an empty label.
-    const height =
-      dimLabel.getWidth() > 0
-        ? Math.trunc(dimLabel.getHeight() + (uSymbol === null ? 0 : uSymbol.suppHeightBecauseOfShape()))
-        : 0;
-    return { getTitleAndAttributeHeight: () => height, getTitle: () => header.title, getStereo: () => header.stereo };
+    return elkClusterHeader(this.diagram, this.entity(groupId), stringBounder);
   }
 
-  /** `MyElkCluster#drawU` (MyElkCluster.java:92-96,99-101): the style is merged WITHOUT `withStereotype(stereotype)`,
-   *  so the drawn ELK cluster never reads a stereotype-scoped colour (unlike `Cluster#getStyle`, Cluster.java:364). */
   getClusterStyle(groupId: string): ElkClusterStyle {
-    return this.clusterStyle(groupId, []);
+    return elkClusterStyle(this.diagram, this.entity(groupId));
   }
 
-  /** `MyElkCluster#getMagneticBorder` (MyElkCluster.java:147-149) DOES sign the group stereotype. */
-  getClusterStyleForMagneticBorder(groupId: string, _uSymbol: UpstreamUSymbol): ElkClusterStyle {
-    const geo = this.nodeGeo(groupId);
-    return this.clusterStyle(groupId, geo.styleStereotype ?? geo.stereotype ?? []);
-  }
-
-  private clusterStyle(groupId: string, stereotypes: readonly string[]): ElkClusterStyle {
-    const defaults = buildStyleDefaults(this.input.theme, this.nodeGeo(groupId).symbol, stereotypes);
-    return {
-      shadowing: defaults.shadowing,
-      stroke: defaults.strokeDefault,
-      roundCorner: defaults.roundCorner,
-      lineColor: defaults.lineColorDefault,
-    };
+  getClusterStyleForMagneticBorder(groupId: string, uSymbol: UpstreamUSymbol): ElkClusterStyle {
+    return elkClusterStyleForMagneticBorder(this.diagram, this.entity(groupId), uSymbol);
   }
 
   getClusterBackColor(groupId: string): Paint {
-    return buildStyleDefaults(this.input.theme, this.nodeGeo(groupId).symbol).backGroundColorDefault!; // always set there
+    return elkClusterBackColor(this.diagram, this.entity(groupId));
   }
 
   // --- Skin parameters ---------------------------------------------------------

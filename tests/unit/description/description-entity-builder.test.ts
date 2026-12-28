@@ -4,6 +4,7 @@
  * (`CommandSkinParam.java:110`). A link reads its own (`CommandLinkElement.java:351`). Jar values: `pofali-42-vule505`
  * and `tests/fixtures/ddd-T2d/skinparam-last-wins.puml` (`ddd-t2d-positional-style.test.ts`).
  */
+import { Cluster } from '../../../src/core/svek/Cluster.js';
 import { describe, expect, it } from 'vitest';
 
 import { Stereotype } from '../../../src/core/stereo/Stereotype.js';
@@ -83,7 +84,8 @@ describe('dsq T1: the entity builder', () => {
     const generations: (number | undefined)[] = [];
     annotateEntityStyles([bare], (generation) => (generations.push(generation), last), defaultTheme);
     expect({ generations, fill: fill(bare) }).toEqual({
-      generations: [bare.styleGeneration, undefined],
+      // One read: the group styles that read the diagram's last builder are core's now (#302).
+      generations: [bare.styleGeneration],
       fill: PALEGREEN,
     });
   });
@@ -173,17 +175,15 @@ describe('dsq D2: an entity-less node reads its record (groupOf)', () => {
     return { bare, last: entity?.getCurrentStyleBuilder() as StyleBuilder };
   }
 
-  function clusterLine(n: DescriptiveNode): string | null | undefined {
-    return n.entityStyle?.cluster?.value('LineColor').asString();
-  }
-
-  it("a group's record symbol picks its cluster style; a domain/requirement group reads PACKAGE's", () => {
-    const { bare: rectangle, last } = bareOf('R');
-    annotateEntityStyles([rectangle], () => last, defaultTheme);
-    const { bare: domain } = bareOf('R');
-    domain.groupType = 'domain';
-    annotateEntityStyles([domain], () => last, defaultTheme);
-    expect([clusterLine(rectangle), clusterLine(domain)]).toEqual(['blue', 'red']);
+  // The cluster's own style is core's, read off the entity where the cluster is built (#302).
+  it("a group's symbol picks its cluster style; one with no symbol reads PACKAGE's (Cluster.java:407-412)", () => {
+    const { entity } = node(parse(...GROUPS), 'R');
+    const last = entity?.getCurrentStyleBuilder() as StyleBuilder;
+    const line = (symbol: ReturnType<NonNullable<typeof entity>['getUSymbol']>): string | null | undefined =>
+      Cluster.getStyle(last, 'componentDiagram', symbol, entity?.getGroupType(), undefined)
+        ?.value('LineColor')
+        .asString();
+    expect([line(entity?.getUSymbol()), line(undefined)]).toEqual(['blue', 'red']);
   });
 
   it("an entity-less leaf reads its keyword's symbol, an archimate one ARCHIMATE's", () => {

@@ -76,7 +76,7 @@ describe('defaultTheme', () => {
   // `Cluster.java:285-296`). Each `...group`-signature draw site now
   // supplies 'none'/'#000000' itself:
   // `class-namespace-shape.ts#PACKAGE_CLUSTER_BACKGROUND_DEFAULT`/
-  // `PACKAGE_CLUSTER_BORDER_DEFAULT`, `renderer-cluster.ts:133`.
+  // `PACKAGE_CLUSTER_BORDER_DEFAULT`, core `Cluster#getBackColor`.
   it('graph.packageBackground is undefined on an unstyled theme', () => {
     expect(defaultTheme.colors.graph.packageBackground).toBeUndefined();
   });

@@ -83,7 +83,13 @@ class InkPass {
     const skinParam = diagram.getSkinParam();
     const ctx = { diagramType: diagram.getDiagramType(), skinParam, stringBounder: this.stringBounder };
     const inputs = edgeInputsOf(bibliotekon, ctx);
-    const pass = { bibliotekon, inputs, noteSkinParam: skinParam, ...indexPass(bibliotekon, images.entities()) };
+    const pass = {
+      bibliotekon,
+      inputs,
+      skinParam,
+      diagramType: diagram.getDiagramType(),
+      ...indexPass(bibliotekon, images.entities()),
+    };
     const minMax = this.engineInk(pass, this.coreInk(pass));
     this.walked = { pass, minMax };
     return minMax;

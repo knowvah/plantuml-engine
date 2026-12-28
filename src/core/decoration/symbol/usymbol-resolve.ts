@@ -3,7 +3,7 @@
  * draw paths (SI27 T2: moved from `diagrams/description/renderer-symbol.ts`
  * — upstream keeps this ONE place, `Entity#getUSymbol`, for every factory;
  * the class engine's `renderer-usymbol-entity.ts` and the description
- * engine's `renderer-entity.ts`/`renderer-cluster.ts`/`leaf-sizing-entity.ts`/
+ * engine's `renderer-entity.ts`/`leaf-sizing-entity.ts`/
  * `leaf-sizing-text.ts` all resolve their `USymbol` and text paint through
  * these same helpers — upstream's `Entity#getUSymbol` and font-color
  * defaults are shared across every draw path too (a group entity, a leaf
@@ -190,14 +190,14 @@ export function paintTextColor(paint: Paint): string | null {
  * (the default) rather than a smaller size (G1 I2 finding: a prior
  * `theme.fontSize - 2` convention here was NOT faithful to the jar, which
  * draws stereotype text at the SAME size as its host entity's title, just
- * italic — see `renderer-entity.ts`/`renderer-cluster.ts`'s stereotype
+ * italic — see `renderer-entity.ts`'s stereotype
  * font construction).
  *
  * `styles` (default none): callers pass `FontStyle.ITALIC` for stereotype
  * text (`FontParam.*_STEREOTYPE`'s `UFontFace.italic()`) or
  * `FontStyle.BOLD` for a cluster/group title (`FontParam.PACKAGE`'s
  * `getDefaultFontFace`, `inPackageTitle=true` — see
- * `renderer-cluster.ts#buildHeader`'s own doc comment).
+ * `ClusterHeader.java:121-128`).
  *
  * `role` (default 'title'): selects which per-element size override
  * `resolveElementFontSize` (`theme.ts`, G1 I4b) consults —

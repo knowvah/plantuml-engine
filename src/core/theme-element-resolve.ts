@@ -9,7 +9,6 @@ import type { Theme } from './theme.js';
 import type { Gradient, Paint } from './paint.js';
 import type { ElementColors } from './theme-graph-colors.js';
 import { resolveColorToSvgHex } from './klimt/color/HColorSet.js';
-import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
 
 /**
  * The pseudo-bucket holding a `<style> .tag { ... }` selector that names no
@@ -291,20 +290,6 @@ export function resolveElementMinimumWidth(theme: Theme, sname: string): number 
  */
 export function resolveElementMaximumWidth(theme: Theme, sname: string): number | undefined {
   return theme.colors.elements?.[sname]?.maximumWidth ?? theme.wrapWidth;
-}
-
-/**
- * `ClusterHeader.java:121`: a group title's `style.getHorizontalAlignment()` over the signature
- * `{root, element, <diagram>, uSymbol.getSNames(), composite, title}` (`:151-163`). Declarations compete by parse
- * order (`DarkString#mergeWith`, the skin loads first), so a user declaration beats `plantuml.skin:93-99`'s
- * `element { composite,package { title { HorizontalAlignment center } } }`: the container's own
- * `<style> <sname> { HorizontalAlignment X }` bucket, then the root bucket (`skinparam defaultTextAlignment X`,
- * `FromSkinparamToStyle.java:155`). Probed against the jar: `defaultTextAlignment right` right-aligns a
- * `rectangle` title. With neither, the skin's CENTER.
- */
-export function resolveClusterTitleAlignment(theme: Theme, sname: string): HorizontalAlignment {
-  const elements = theme.colors.elements;
-  return elements?.[sname]?.horizontalAlignment ?? elements?.root?.horizontalAlignment ?? HorizontalAlignment.CENTER;
 }
 
 /**

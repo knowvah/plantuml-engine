@@ -30,13 +30,3 @@
 - **Impact**: #303 retires the `minMaxOf` seam; the cluster half of `StateNodeGeo` and `clusterTextOf`
   (`state-composite-cluster.ts`) go with it. Check the five copied fields for readers then.
 - **Confidence**: Medium (the five fields were not traced)
-
-## Observation: non-state groups keep the group style's title alignment in `buildCluster`
-- **Context**: `svek-result-cluster.ts#titleAlignmentOf`.
-- **Finding**: Upstream's `clusterHeader.getTitleHorizontalAlignment()` is the title style's alignment for every
-  diagram (`ClusterHeader.java:75-99`). `buildCluster` reads it that way for a state group with no `USymbol` only;
-  the other callers (legacy activity, description's core pass) keep the group style's alignment they were conformant
-  with.
-- **Impact**: #302 steps 2 and 3 (description, class) should move their groups to the title style and drop the
-  branch, with their own surveys.
-- **Confidence**: High

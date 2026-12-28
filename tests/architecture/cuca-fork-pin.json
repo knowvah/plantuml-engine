@@ -17,18 +17,6 @@
       "upstream": "MyElkEdge"
     },
     {
-      "file": "src/diagrams/activity-legacy/activity-legacy-elk-cluster.ts",
-      "upstream": "Cluster"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/activity-legacy-elk-cluster.ts",
-      "upstream": "CucaDiagramFileMakerElk"
-    },
-    {
-      "file": "src/diagrams/activity-legacy/activity-legacy-elk-cluster.ts",
-      "upstream": "MyElkCluster"
-    },
-    {
       "file": "src/diagrams/activity-legacy/ActivityDiagramFactory.ts",
       "upstream": "PSystemCommandFactory"
     },

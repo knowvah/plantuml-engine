@@ -38,6 +38,22 @@ describe('url statement (CommandUrl)', () => {
     expect(find(ast.nodes, 'component1')?.url).toBeUndefined();
   });
 
+  // `entity.addUrl(url)` (`CommandUrl.java:104`): the model's entity holds the link, which core's `Cluster#drawU`
+  // reads for a group (`group.getUrl99()`, `Cluster.java:338-342`).
+  it('puts the url on the model entity, for a group and for a leaf', () => {
+    const ast = descriptionAst(
+      parse('node Foo {\n [component1]\n}\n[B]\nurl for Foo is [[http://www.google.com]]\nurl of B is [[http://b]]'),
+    );
+    expect(find(ast.nodes, 'Foo')?.entity?.getUrl99()?.getUrl()).toBe('http://www.google.com');
+    expect(find(ast.nodes, 'B')?.entity?.getUrl99()?.getUrl()).toBe('http://b');
+    expect(find(ast.nodes, 'component1')?.entity?.getUrl99()).toBeUndefined();
+  });
+
+  it('replaces an inline url on the model entity too', () => {
+    const ast = descriptionAst(parse('[A] [[http://old]]\nurl of A is [[http://new]]'));
+    expect(find(ast.nodes, 'A')?.entity?.getUrl99()?.getUrl()).toBe('http://new');
+  });
+
   it('replaces an inline url (addUrl)', () => {
     const ast = descriptionAst(parse('[A] [[http://old]]\nurl of A is [[http://new]]'));
     expect(find(ast.nodes, 'A')?.url).toBe('[[http://new]]');

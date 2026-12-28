@@ -62,7 +62,7 @@ import {
   elkClusterStyle,
   elkClusterStyleForMagneticBorder,
   elkPackageTitleAlignment,
-} from './activity-legacy-elk-cluster.js';
+} from '../../core/elk/my-elk-cluster-reads.js';
 import { arrowFontConfiguration } from './activity-legacy-font-param.js';
 import { packageStyleOf } from '../../core/svek/svek-result-cluster.js';
 import { lightPaintOf } from '../../core/svek/svek-edge-input.js';
@@ -244,7 +244,7 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
     return elkPackageTitleAlignment(this.diagram);
   }
 
-  /** `skinParam.getStereotypeAlignment()`, as the svek cluster reads it (`renderer-cluster.ts#buildCluster`). @see SkinParam.java:741-748 */
+  /** `skinParam.getStereotypeAlignment()`, as the svek cluster reads it (`svek-result-cluster.ts#buildCluster`). @see SkinParam.java:741-748 */
   getStereotypeAlignment(): HorizontalAlignment {
     return (
       horizontalAlignmentFromString(this.diagram.getSkinParam().getValue('stereotypealignment')) ??
