@@ -84,17 +84,16 @@ export function escString(text: string): string {
  */
 function losesBackslash(text: string): boolean {
   let run = 0;
-  for (let index = 0; index <= text.length; index++) {
-    const character = text[index];
+  for (const character of text) {
     if (character === '\\') {
       run++;
       continue;
     }
-    const closes = character === undefined || character === '"' || character === '\n';
-    if (closes && run % 2 === 1) return true;
+    if ((character === '"' || character === '\n') && run % 2 === 1) return true;
     run = 0;
   }
-  return false;
+  // The end of the text closes a run too.
+  return run % 2 === 1;
 }
 
 /**
@@ -113,6 +112,8 @@ export function dotString(text: string): string {
         'double the backslash that stands before a quote, a line feed or the end',
     );
   }
+  // Only the quote is escaped, as in graphviz's writer (`~/git/graphviz/lib/cgraph/write.c:136-137`): the
+  // scanner keeps both backslashes of a pair (`scan.l:139`), so doubling one here would change the text.
   return `"${text.replace(/"/g, '\\"')}"`;
 }
 
