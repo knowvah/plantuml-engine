@@ -607,10 +607,19 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   gradient on a line, a slanted gradient on a box that is not square, a wavy underline, a text's back colour,
   rotated text, a font weight that is neither regular nor bold. The backend counts each (`XdotLoss`,
   `src/core/klimt/drawing/xdot/xdot-graphics.ts`).
-- **Not yet written** (open stories of #415): a package as a cluster and a link that ends at one (#423; both are
-  drawn on the page until then), images and sprites (#425; such a diagram is an `error`), the page parts around
-  the body (#431), one graph per page and block (#432), `!pragma layout elk` (not decided), and class and state
-  diagrams (#428, #429).
+- **Containers** (#423; `src/core/xdot-export/xdot-graph.ts`). A container is `subgraph "cluster_<name>"` with
+  its box, title and the attributes of a node; one that holds nothing drawn is a node, as svek draws it as a
+  leaf. A link that ends at a container ends at an anchor (ADR-004, decision 3): a node of the container's name
+  inside its cluster, with `shape="none"`, `style="invis"`, `label=""` and no drawing, as svek itself lays such
+  a link out to a point node (`za<uid>`, `Cluster.ts:157-166`). The edge has `lhead` or `ltail`, the graph
+  `compound`. The anchor is in the text only; `nodes` of the result does not count it. A viewer that lists
+  `style=invis` nodes shows it under the container's name (work for dot-plugins).
+- **Emptied attributes in nested clusters.** DOT gives a subgraph the attributes of the graph around it
+  (`~/git/graphviz/lib/cgraph/attr.c:112-116`), so the writer states an attribute empty in a cluster where a
+  cluster around it has it and it has not, as graphviz's writer does (`write.c:272-280`).
+- **Not yet written** (open stories of #415): images and sprites (#425; such a diagram is an `error`), the page
+  parts around the body (#431), one graph per page and block (#432), `!pragma layout elk` (not decided), and
+  class and state diagrams (#428, #429).
 
 ## Preprocessor (TIM)
 

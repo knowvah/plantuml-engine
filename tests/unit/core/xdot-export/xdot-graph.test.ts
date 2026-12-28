@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildXdotGraph, type XdotGraphInput } from '../../../../src/core/xdot-export/xdot-graph.js';
-import type { XdotGraph } from '../../../../src/core/xdot/xdot-types.js';
+import {
+  ANCHOR_ATTRIBUTES,
+  buildXdotGraph,
+  elementNodeCount,
+  type XdotGraphInput,
+} from '../../../../src/core/xdot-export/xdot-graph.js';
+import type { XdotCluster, XdotGraph } from '../../../../src/core/xdot/xdot-types.js';
+import type { ReadBackTree } from '../../../helpers/xdot-graph.js';
 import { curve, element, elementLayer, linkLayer, linksOf, pageLayer, shape } from '../../../helpers/xdot-export.js';
 import { THIN_PEN, xdotText } from '../../../helpers/xdot-graph.js';
 
@@ -11,12 +17,20 @@ function graphOf(input: Omit<XdotGraphInput, 'width' | 'height' | 'links'> & Par
   return buildXdotGraph({ ...PAGE, links: linksOf(input.layers), ...input });
 }
 
+/** The names of the nodes and the clusters of a graph, nested as they are. */
+function namesOf({ clusters, nodes }: Pick<XdotCluster, 'clusters' | 'nodes'>): ReadBackTree {
+  return {
+    nodes: nodes.map((node) => node.name),
+    clusters: Object.fromEntries(clusters.map((cluster) => [cluster.name, namesOf(cluster)])),
+  };
+}
+
 describe('buildXdotGraph: nodes', () => {
   it('makes a node of each leaf, named by its path, with its box and the shapes of its group', () => {
     const fe = element('ent2', { path: 'web.fe', x: 5, y: 6, width: 30, height: 12 });
     const elements = [element('ent1', { path: 'web', width: 50, height: 40, children: [fe] })];
     const graph = graphOf({ layers: [elementLayer('ent2', [shape(1), shape(2)])], elements });
-    expect(graph.nodes).toEqual([
+    expect(graph.clusters[0]!.nodes).toEqual([
       {
         name: 'web.fe',
         x: 5,
@@ -28,7 +42,7 @@ describe('buildXdotGraph: nodes', () => {
         label: [],
       },
     ]);
-    expect(graph).toMatchObject({ ...PAGE, attributes: {}, label: [], clusters: [], edges: [] });
+    expect(graph).toMatchObject({ ...PAGE, attributes: {}, label: [], nodes: [], edges: [] });
   });
 
   it('puts the steps from the first text on in the label, so that the order of drawing stays', () => {
@@ -46,16 +60,23 @@ describe('buildXdotGraph: nodes', () => {
     ]);
   });
 
-  it('lists the leaves depth first, and renames those of one path that were made later', () => {
-    const inner = element('c2', { path: 'p.q', children: [element('n3', { path: 'x', order: 1 })] });
+  it('renames the elements of one path that were made later, a container with the leaves', () => {
+    const inner = element('c2', { path: 'p.q', order: 5, children: [element('n3', { path: 'x', order: 1 })] });
     const elements = [
       element('n1', { path: 'x', order: 7 }),
-      element('c1', { path: 'p', children: [element('n2', { path: 'x', order: 4 }), inner] }),
+      element('c1', { path: 'p', order: 3, children: [element('n2', { path: 'x', order: 4 }), inner] }),
       element('n4', { path: 'y', order: 2 }),
+      element('c3', { path: 'x', order: 6, children: [element('n5', { path: 'p.q', order: 8 })] }),
     ];
     const graph = graphOf({ layers: [], elements });
     // n3 was made first, so it keeps the path wherever it is drawn.
-    expect(graph.nodes.map((node) => node.name)).toEqual(['x#3', 'x#2', 'x', 'y']);
+    expect(namesOf(graph)).toEqual({
+      nodes: ['x#4', 'y'],
+      clusters: {
+        cluster_p: { nodes: ['x#2'], clusters: { 'cluster_p.q': { nodes: ['x'], clusters: {} } } },
+        'cluster_x#3': { nodes: ['p.q#2'], clusters: {} },
+      },
+    });
   });
 
   it('writes the attributes of a leaf before the hint for its outline', () => {
@@ -166,22 +187,118 @@ describe('buildXdotGraph: edges', () => {
   });
 });
 
+describe('buildXdotGraph: clusters', () => {
+  const BOX = { x: 10, y: 20, width: 60, height: 30 };
+
+  it('makes a cluster of a container: its box, its attributes, its shapes and from the first text on its label', () => {
+    const attributes = { label: 'Web', type: 'package' };
+    const elements = [element('box', { path: 'web', ...BOX, attributes, children: [element('a')] })];
+    const graph = graphOf({ layers: [elementLayer('box', [shape(1), xdotText('Web'), shape(2)])], elements });
+    expect(graph.clusters).toEqual([
+      {
+        name: 'cluster_web',
+        ...BOX,
+        // No hint for an outline: a cluster has its box.
+        attributes,
+        draw: [shape(1)],
+        label: [xdotText('Web'), shape(2)],
+        clusters: [],
+        nodes: [expect.objectContaining({ name: 'a' })],
+      },
+    ]);
+    expect(graph.draw).toEqual([]);
+    expect(graph.attributes).toEqual({});
+  });
+
+  it('nests clusters and nodes as the elements are nested, in the order of the tree', () => {
+    const deep = element('c2', { path: 'p.q', children: [element('n2'), element('n3')] });
+    const elements = [element('n0'), element('c1', { path: 'p', children: [element('n1'), deep] }), element('n4')];
+    expect(namesOf(graphOf({ layers: [], elements }))).toEqual({
+      nodes: ['n0', 'n4'],
+      clusters: { cluster_p: { nodes: ['n1'], clusters: { 'cluster_p.q': { nodes: ['n2', 'n3'], clusters: {} } } } },
+    });
+  });
+
+  it('ends a link to a container at its anchor: a point of its name in its cluster, before what it holds', () => {
+    const elements = [element('box', { path: 'web', ...BOX, children: [element('a')] }), element('b')];
+    const layers = [
+      linkLayer('b', 'box', [['line', [curve(1, 1, 10, 25)]]]),
+      linkLayer('box', 'a', [['line', [curve(10, 30, 5, 5)]]]),
+      linkLayer('b', 'box', [['line', []]], 'second'),
+    ];
+    const graph = graphOf({ layers, elements });
+    expect(graph.attributes).toEqual({ compound: 'true' });
+    expect(graph.clusters[0]!.nodes).toEqual([
+      { name: 'web', x: 40, y: 35, width: 0, height: 0, attributes: ANCHOR_ATTRIBUTES, draw: [], label: [] },
+      expect.objectContaining({ name: 'a' }),
+    ]);
+    expect(ANCHOR_ATTRIBUTES).toEqual({ shape: 'none', style: 'invis', label: '' });
+    expect(graph.edges.map(({ tail, head, attributes }) => [tail, head, attributes])).toEqual([
+      ['b', 'web', { lhead: 'cluster_web' }],
+      ['web', 'a', { ltail: 'cluster_web' }],
+      ['b', 'web', { lhead: 'cluster_web' }],
+    ]);
+  });
+
+  it('writes lhead and ltail after the attributes of the link, and both for a link between two containers', () => {
+    const elements = [
+      element('c1', { path: 'p', children: [element('a')] }),
+      element('c2', { path: 'q#', children: [element('b')] }),
+    ];
+    const layers = [linkLayer('c1', 'c2', [['line', []]], 'l1'), linkLayer('c2', 'c2', [['line', []]], 'l2')];
+    const links = [
+      { uid: 'l1', attributes: { label: 'x', line: '4' } },
+      { uid: 'l2', attributes: {} },
+    ];
+    const graph = graphOf({ layers, elements, links });
+    expect(graph.edges.map((edge) => Object.entries(edge.attributes))).toEqual([
+      [
+        ['label', 'x'],
+        ['line', '4'],
+        ['ltail', 'cluster_p'],
+        ['lhead', 'cluster_q#'],
+      ],
+      [
+        ['ltail', 'cluster_q#'],
+        ['lhead', 'cluster_q#'],
+      ],
+    ]);
+    expect(namesOf(graph).clusters).toEqual({
+      cluster_p: { nodes: ['p', 'a'], clusters: {} },
+      'cluster_q#': { nodes: ['q#', 'b'], clusters: {} },
+    });
+  });
+
+  it('counts the nodes that are elements, at any depth: an anchor is none', () => {
+    const deep = element('c2', { path: 'p.q', children: [element('n2'), element('n3')] });
+    const elements = [element('n0'), element('c1', { path: 'p', children: [element('n1'), deep] })];
+    const layers = [linkLayer('n0', 'c1', [['line', []]]), linkLayer('n0', 'c2', [['line', []]])];
+    const graph = graphOf({ layers, elements });
+    expect(namesOf(graph).clusters['cluster_p']!.nodes).toEqual(['p', 'n1']);
+    expect(elementNodeCount(graph)).toBe(4);
+    expect(elementNodeCount(graphOf({ layers: [], elements: [] }))).toBe(0);
+  });
+});
+
 describe('buildXdotGraph: the page', () => {
-  it('draws on the page what is in no group, a container, and a link that ends at one, in drawing order', () => {
+  it('draws on the page what is in no group and a link with an end that is not drawn, in drawing order', () => {
     const elements = [element('box', { children: [element('a')] }), element('b')];
     const layers = [
       pageLayer([shape(0)]),
       elementLayer('box', [shape(1), xdotText('box')]),
       elementLayer('a', [shape(2)]),
-      linkLayer('b', 'box', [['line', [curve(1, 1, 5, 5)]]]),
       linkLayer('nowhere', 'b', [['line', [shape(4)]]]),
+      linkLayer('box', 'nowhere', [['line', [shape(7)]]]),
       pageLayer([shape(5)]),
       linkLayer('a', 'b', [['line', [shape(6)]]], 'not a link of the diagram'),
     ];
     const graph = graphOf({ layers, elements, links: linksOf(layers.slice(0, -1)) });
-    expect(graph.draw).toEqual([shape(0), shape(1), xdotText('box'), curve(1, 1, 5, 5), shape(4), shape(5), shape(6)]);
-    expect(graph.nodes.map((node) => node.name)).toEqual(['a', 'b']);
+    expect(graph.draw).toEqual([shape(0), shape(4), shape(7), shape(5), shape(6)]);
+    expect(graph.nodes.map((node) => node.name)).toEqual(['b']);
     expect(graph.edges).toEqual([]);
+    // A link that is not drawn as an edge asks for no anchor.
+    expect(graph.clusters[0]!.nodes.map((node) => node.name)).toEqual(['a']);
+    expect(graph.attributes).toEqual({});
   });
 
   it('loses no step: each one is on the page, in a node or in an edge', () => {

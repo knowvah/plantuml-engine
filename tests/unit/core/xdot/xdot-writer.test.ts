@@ -163,6 +163,24 @@ describe('writeXdot: a round trip through dot-engine', () => {
     expect(read.nodes[0]!.attributes['_ldraw_']).toContain('T 10 80 -1 30 5 -a\\\\b"c ');
   });
 
+  it('empties in a cluster each attribute that a cluster around it states and it does not', () => {
+    const deep = xdotCluster('cluster_a.b.c', { attributes: { label: 'C', stereotype: 'own' } });
+    const middle = xdotCluster('cluster_a.b', { attributes: { type: 'package' }, clusters: [deep] });
+    const outer = xdotCluster('cluster_a', { attributes: { label: 'A', stereotype: 'layer' }, clusters: [middle] });
+    const beside = xdotCluster('cluster_z', { attributes: { alias: 'z' } });
+    const text = writeXdot(xdotGraph({ attributes: { compound: 'true' }, clusters: [outer, beside] }));
+
+    // A subgraph takes over what the graph around it states: without the empty value, `a.b` would read as
+    // labelled `A` by Graphviz. The page's attributes are for the whole graph, and are not emptied.
+    expect(text).toContain('graph [type="package", label="", stereotype="", bb=');
+    expect(text).toContain('graph [label="C", stereotype="own", type="", bb=');
+    expect(text).toContain('graph [alias="z", bb=');
+    const attributes = Object.fromEntries(readBack(text).subgraphs.map(({ name, attributes: own }) => [name, own]));
+    expect(attributes['cluster_a.b']).toMatchObject({ type: 'package', label: '', stereotype: '' });
+    expect(attributes['cluster_a.b.c']).toMatchObject({ label: 'C', stereotype: 'own', type: '' });
+    expect(Object.keys(attributes['cluster_z']!).sort()).toEqual(['_draw_', '_ldraw_', 'alias', 'bb']);
+  });
+
   it('gives back the graph, the clusters with their nesting, the nodes and the edges', () => {
     const inner = xdotCluster('cluster_web.edge', {
       x: 20,
@@ -198,6 +216,16 @@ describe('writeXdot: a round trip through dot-engine', () => {
     });
 
     expect(readBack(writeXdot(graph))).toEqual({
+      tree: {
+        nodes: ['u'],
+        clusters: {
+          cluster_web: {
+            nodes: ['web'],
+            clusters: { 'cluster_web.edge': { nodes: ['web.edge.cdn'], clusters: {} } },
+          },
+          cluster_data: { nodes: [], clusters: {} },
+        },
+      },
       graph: {
         compound: 'true',
         pad: '0',

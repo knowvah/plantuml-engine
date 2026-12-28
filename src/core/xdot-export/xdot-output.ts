@@ -20,7 +20,7 @@ import type { StringMeasurer } from '../measurer.js';
 import type { PreprocessorFailure } from '../preprocessor.js';
 import { writeXdot } from '../xdot/xdot-writer.js';
 import type { XdotGraph } from '../xdot/xdot-types.js';
-import { buildXdotGraph } from './xdot-graph.js';
+import { buildXdotGraph, elementNodeCount } from './xdot-graph.js';
 import type { XdotPicture } from './xdot-picture.js';
 import { isIncludeError, xdotError, xdotErrorOf, type XdotResult } from './xdot-result.js';
 
@@ -37,7 +37,7 @@ const EMPTY_GRAPH: XdotGraph = {
 };
 
 function graphResult(graph: XdotGraph): XdotResult {
-  return { kind: 'graph', xdot: writeXdot(graph), nodes: graph.nodes.length, edges: graph.edges.length };
+  return { kind: 'graph', xdot: writeXdot(graph), nodes: elementNodeCount(graph), edges: graph.edges.length };
 }
 
 /**

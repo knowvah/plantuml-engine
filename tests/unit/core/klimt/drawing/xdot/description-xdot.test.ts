@@ -332,6 +332,7 @@ describe('description fixtures through renderXdotSync', () => {
     const graph = readBack(xdot);
     const holders = [
       graph.graph,
+      ...graph.subgraphs.map((subgraph) => subgraph.attributes),
       ...graph.nodes.map((node) => node.attributes),
       ...graph.edges.map((edge) => edge.attributes),
     ];
@@ -366,7 +367,9 @@ describe('description fixtures through renderXdotSync', () => {
     expect([...texts].sort()).toEqual([...inSvg].sort());
 
     const graph = readBack(result.xdot);
-    expect([graph.nodes.length, graph.edges.length]).toEqual([result.nodes, result.edges]);
+    // An anchor is a node of the text and no element of the diagram.
+    const elements = graph.nodes.filter((node) => node.attributes['style'] !== 'invis');
+    expect([elements.length, graph.edges.length]).toEqual([result.nodes, result.edges]);
   });
 });
 

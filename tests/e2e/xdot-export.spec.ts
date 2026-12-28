@@ -50,10 +50,13 @@ test.describe('xdot export in a browser', () => {
     expect(xdot.startsWith('digraph {\n  graph [bb="0,0,')).toBe(true);
     expect(xdot).toContain('\n  "U" [label="U", type="actor", alias="U", line="2", shape="box", pos="');
     expect(xdot).toContain(
-      '\n  "web.fe" [label="fe", type="component", alias="fe", package="web", line="4", shape="box", pos="',
+      '\n  subgraph "cluster_web" {\n    graph [label="web", type="package", alias="web", line="3", bb="',
     );
     expect(xdot).toContain(
-      '\n  "web.db" [label="db", type="database", alias="db", package="web", line="5", shape="box", pos="',
+      '\n    "web.fe" [label="fe", type="component", alias="fe", package="web", line="4", shape="box", pos="',
+    );
+    expect(xdot).toContain(
+      '\n    "web.db" [label="db", type="database", alias="db", package="web", line="5", shape="box", pos="',
     );
     expect(xdot).toContain('\n  "U" -> "web.fe" [label="uses", type="dependency", line="7", pos="');
     expect(xdot).toMatch(/_ldraw_="[^"]* -uses "/);

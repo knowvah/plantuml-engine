@@ -111,7 +111,7 @@ describe('a diagram with aliases, stereotypes, nested packages, parallel links a
   });
 
   it('writes the attributes of a node before those that draw it', () => {
-    const names = Object.keys(graph.nodes[0]!.attributes);
+    const names = Object.keys(graph.nodes.find((node) => node.name === 'U')!.attributes);
     expect(names).toEqual([
       'label',
       'type',

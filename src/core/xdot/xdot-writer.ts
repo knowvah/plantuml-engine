@@ -76,22 +76,44 @@ function nodeLine(node: XdotNode, pageHeight: number, indent: string): string {
   });
 }
 
+/** Where the lines of a cluster go, and what the cluster takes over. */
+interface ClusterPlace {
+  readonly indent: string;
+  readonly lines: string[];
+  /** The names of the attributes that the clusters around this one state. */
+  readonly inherited: ReadonlySet<string>;
+}
+
+/** An empty value for each attribute a cluster would take over and does not state. */
+function emptied(cluster: XdotCluster, inherited: ReadonlySet<string>): Record<string, string> {
+  const missing = [...inherited].filter((key) => !Object.hasOwn(cluster.attributes, key));
+  return Object.fromEntries(missing.map((key) => [key, '']));
+}
+
 /**
- * A cluster always states `_draw_` and `_ldraw_`, as graphviz does. A subgraph takes the attributes of the
- * graph around it, so without its own it would have the page's drawing.
+ * A subgraph takes the attributes of the graph around it: its dictionary views its parent's, and it starts
+ * with the values in force there (`~/git/graphviz/lib/cgraph/attr.c:112-116`, `:176-181`). So a cluster always
+ * states `_draw_` and `_ldraw_`, as graphviz does, or it would have the page's drawing; and an attribute that
+ * a cluster around it states and it does not is written empty, or the stereotype of a package would be that of
+ * each package inside it. graphviz's own writer writes an empty value in that case too
+ * (`~/git/graphviz/lib/cgraph/write.c:272-280`). The page's attributes are meant for the whole graph and are
+ * not emptied.
  */
-function clusterLines(cluster: XdotCluster, pageHeight: number, indent: string, lines: string[]): void {
+function clusterLines(cluster: XdotCluster, pageHeight: number, place: ClusterPlace): void {
+  const { indent, lines, inherited } = place;
   const inner = indent + INDENT;
   const [open, own] = within(`cluster ${JSON.stringify(cluster.name)}`, () => {
     const attributes = {
       ...cluster.attributes,
+      ...emptied(cluster, inherited),
       bb: boundingBox(cluster, pageHeight),
       ...drawn({ _draw_: cluster.draw, _ldraw_: cluster.label }, pageHeight, true),
     };
     return [`${indent}subgraph ${dotString(cluster.name)} {`, `${inner}graph ${attributeList(attributes)};`];
   });
   lines.push(open, own);
-  for (const child of cluster.clusters) clusterLines(child, pageHeight, inner, lines);
+  const inside = { indent: inner, lines, inherited: new Set([...inherited, ...Object.keys(cluster.attributes)]) };
+  for (const child of cluster.clusters) clusterLines(child, pageHeight, inside);
   for (const node of cluster.nodes) lines.push(nodeLine(node, pageHeight, inner));
   lines.push(`${indent}}`);
 }
@@ -141,7 +163,8 @@ function graphLine(graph: XdotGraph): string {
  */
 export function writeXdot(graph: XdotGraph): string {
   const lines = ['digraph {', graphLine(graph)];
-  for (const cluster of graph.clusters) clusterLines(cluster, graph.height, INDENT, lines);
+  const top = { indent: INDENT, lines, inherited: new Set<string>() };
+  for (const cluster of graph.clusters) clusterLines(cluster, graph.height, top);
   for (const node of graph.nodes) lines.push(nodeLine(node, graph.height, INDENT));
   for (const edge of graph.edges) lines.push(edgeLine(edge, graph.height));
   lines.push('}', '');

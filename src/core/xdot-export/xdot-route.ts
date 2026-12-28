@@ -1,0 +1,54 @@
+/**
+ * The route of an edge, read from the line a link is drawn with (ADR-004): what the writer states as `pos`.
+ * Upstream PlantUML has no such output.
+ */
+import { lineTo } from '../klimt/drawing/xdot/xdot-geometry.js';
+import type { XdotStep } from '../xdot/xdot-types.js';
+
+/** A box in the frame of the drawing. */
+export interface RouteEnd {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * How far a point is from a box, squared; 0 inside it. A link that ends at a container ends at its border,
+ * which can be far from its centre and near the centre of another element, so the centre is no measure.
+ */
+function squaredDistance(x: number, y: number, box: RouteEnd): number {
+  const dx = Math.max(box.x - x, 0, x - box.x - box.width);
+  const dy = Math.max(box.y - y, 0, y - box.y - box.height);
+  return dx * dx + dy * dy;
+}
+
+/** The points of a spline in the other direction. */
+function reversed(points: readonly number[]): number[] {
+  const result: number[] = [];
+  for (let i = points.length - 2; i >= 0; i -= 2) result.push(points[i]!, points[i + 1]!);
+  return result;
+}
+
+/** The first open line of a link, as a curve of `3n + 1` points: a handwritten link is drawn as straight lines. */
+function curveOf(line: readonly XdotStep[]): readonly number[] | undefined {
+  const drawn = line.find((step) => step.op === 'bezier' || step.op === 'polyline');
+  if (drawn === undefined || drawn.op === 'bezier') return drawn?.points;
+  const chain = drawn.points.slice(0, 2);
+  for (let i = 2; i < drawn.points.length; i += 2) lineTo(chain, drawn.points[i]!, drawn.points[i + 1]!);
+  return chain;
+}
+
+/**
+ * The route of an edge: the first curve of its line, from the tail to the head as Graphviz writes `pos`. A link
+ * is drawn from whichever end the layout started at, so the curve is turned when its start is nearer the head
+ * and its end nearer the tail.
+ */
+export function routeOf(line: readonly XdotStep[], tail: RouteEnd, head: RouteEnd): readonly number[] {
+  const points = curveOf(line);
+  if (points === undefined) return [];
+  const [x0, y0, x1, y1] = [points[0]!, points[1]!, points.at(-2)!, points.at(-1)!];
+  const asDrawn = squaredDistance(x0, y0, tail) + squaredDistance(x1, y1, head);
+  const turned = squaredDistance(x0, y0, head) + squaredDistance(x1, y1, tail);
+  return turned < asDrawn ? reversed(points) : points;
+}

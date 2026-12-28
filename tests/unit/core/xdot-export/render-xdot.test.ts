@@ -43,17 +43,25 @@ afterEach(() => {
 });
 
 describe('renderXdotSync: a description diagram', () => {
-  it('writes each leaf as a node named by its path, and each link between leaves as an edge', () => {
+  it('writes each leaf as a node named by its path, each package as a cluster, and each link as an edge', () => {
     const result = graphOf(renderXdotSync(SAMPLE));
-    expect(result).toMatchObject({ nodes: 3, edges: 2 });
+    expect(result).toMatchObject({ nodes: 3, edges: 3 });
     const graph = readBack(result.xdot);
-    expect(graph.nodes.map((node) => node.name)).toEqual(['U', 'web.fe', 'web.inner.db']);
+    // `web` is the anchor of the package that a link ends at (ADR-004, decision 3).
+    expect(graph.tree).toEqual({
+      nodes: ['U'],
+      clusters: {
+        cluster_web: {
+          nodes: ['web', 'web.fe'],
+          clusters: { 'cluster_web.inner': { nodes: ['web.inner.db'], clusters: {} } },
+        },
+      },
+    });
     expect(graph.edges.map((edge) => [edge.tail, edge.head])).toEqual([
       ['U', 'web.fe'],
       ['web.fe', 'web.inner.db'],
+      ['U', 'web'],
     ]);
-    // Clusters are #423's: until then a package is drawn on the page.
-    expect(graph.subgraphs).toEqual([]);
   });
 
   it('writes the smallest diagram exactly: the page with its background, the box of the node and its two drawings', () => {
@@ -107,13 +115,13 @@ describe('renderXdotSync: a description diagram', () => {
     expect(yOf(up!.attributes['pos']!, 0)).toBeLessThan(yOf(up!.attributes['pos']!, -1));
   });
 
-  it('draws on the page what is not a node or an edge yet: a package, and a link that ends at one', () => {
+  it('draws a package in its cluster and a link that ends at one in its edge: the page keeps its background', () => {
     const graph = read(SAMPLE);
-    const page = graph.graph['_draw_']!;
-    expect(page).toContain('-web ');
-    expect(page).toContain('-inner ');
-    expect(page).toContain('-enters ');
-    expect(page).not.toContain('-uses ');
+    const titles = Object.fromEntries(graph.subgraphs.map(({ name, attributes }) => [name, attributes['_ldraw_']]));
+    expect(titles['cluster_web']).toContain('-web ');
+    expect(titles['cluster_web.inner']).toContain('-inner ');
+    expect(graph.edges[2]!.attributes['_ldraw_']).toContain('-enters ');
+    expect(graph.graph['_draw_']).toMatch(/^S [^P]*P 4 [\d. ]+$/);
   });
 
   it('keeps the parts of a link apart in a handwritten diagram too', () => {

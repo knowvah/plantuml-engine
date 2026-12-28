@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2891 modules · 9426 exported names.
+2892 modules · 9430 exported names.
 
 ## `src/`
 
@@ -1878,10 +1878,11 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `TextSkin`, `AttributeContext`, `plainText`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
-| `xdot-graph.ts` | `XdotGraphInput`, `buildXdotGraph` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
+| `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
 | `xdot-output.ts` | `xdotOf`, `XDOT_OUTPUT` | The xdot side of the block pipeline (ADR-004): what `renderXdotSync` and `renderXdot` make of one block. |
 | `xdot-picture.ts` | `XdotElement`, `XdotLink`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
 | `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |
+| `xdot-route.ts` | `RouteEnd`, `routeOf` | The route of an edge, read from the line a link is drawn with (ADR-004): what the writer states as `pos`. |
 
 ## `src/diagrams/activity/`
 

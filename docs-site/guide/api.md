@@ -143,9 +143,12 @@ if (result.kind === 'graph') {
 ```dot
 digraph {
   graph [bb="…", xdotversion="1.7", _draw_="…"];
+  subgraph "cluster_web" {
+    graph [label="web", type="package", alias="web", line="3", bb="…", _draw_="…", _ldraw_="…"];
+    "web.frontend" [label="frontend", type="component", alias="frontend", stereotype="spa", package="web", line="4", fillcolor="#add8e6", shape="box", pos="…", …];
+    "web.db" [label="db", type="database", alias="db", package="web", line="5", shape="box", pos="…", …];
+  }
   "User" [label="User", type="actor", alias="User", line="2", shape="box", pos="…", width="…", height="…", _draw_="…", _ldraw_="…"];
-  "web.frontend" [label="frontend", type="component", alias="frontend", stereotype="spa", package="web", line="4", fillcolor="#add8e6", shape="box", pos="…", …];
-  "web.db" [label="db", type="database", alias="db", package="web", line="5", shape="box", pos="…", …];
   "User" -> "web.frontend" [label="uses", type="dependency", line="7", pos="…", _draw_="…", _hdraw_="…", _ldraw_="…"];
   "web.frontend" -> "web.db" [taillabel="1", headlabel="many", type="dependency", line="8", pos="…", …];
 }
@@ -163,9 +166,26 @@ digraph {
 - The `_draw_` family draws what the SVG draws. An edge keeps its line
   (`_draw_`), its arrowheads (`_hdraw_`, `_tdraw_`) and its labels
   (`_ldraw_`, `_hldraw_`, `_tldraw_`) apart, as Graphviz does.
-- A package and a link that ends at a package are drawn on the page (the
-  graph's own `_draw_`) for now; they become clusters and edges in a later
-  release.
+- A **package**, or any other element that holds elements, is a cluster:
+  `subgraph "cluster_<name>"`, around the clusters and nodes of what it
+  holds, with its box in `_draw_`, its title in `_ldraw_` and the attributes
+  a node has. A package that holds nothing is drawn as a leaf and is a node.
+- A **link that ends at a package** is an edge to a node that has the name
+  of the package, stands inside its cluster and draws nothing
+  (`style="invis"`, `label=""`). The edge names the cluster in `lhead` or
+  `ltail`, and the graph has `compound="true"`, as Graphviz users write such
+  an edge:
+
+  ```dot
+  subgraph "cluster_web" { "web" [shape="none", style="invis", label="", pos="…", width="0", height="0"]; … }
+  "User" -> "web" [lhead="cluster_web", pos="…", _draw_="…"];
+  ```
+
+  A package gets this node only when a link ends at it.
+- Inside a cluster, an attribute that a cluster around it has and it has not
+  is written empty (`stereotype=""`). DOT gives a subgraph the attributes of
+  the graph around it, so without that a package would show the stereotype of
+  the package it is in.
 
 #### Attributes
 
@@ -213,7 +233,7 @@ Neither function throws for a bad source. The result says what there is:
 
 | `kind` | Meaning | What a caller can do |
 |---|---|---|
-| `graph` | `xdot` is the text; `nodes` and `edges` count what it holds | open or save it |
+| `graph` | `xdot` is the text; `nodes` counts the elements written as nodes (a package is a cluster, and its helper node is not counted) and `edges` the links | open or save it |
 | `unsupported` | `diagramType` is not drawn as a graph (a sequence diagram, say). Known before layout, so it is quick | show the SVG of `render` instead |
 | `error` | `reason` is `source` (the author's text; `line` counts from 1 when it is known), `include` (an include did not resolve) or `internal` (a fault of this library) | show `message`, or the error page of `render` |
 

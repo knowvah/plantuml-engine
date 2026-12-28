@@ -8,7 +8,10 @@ import type { UGraphic } from '../klimt/UGraphic.js';
 import type { XdotGraphicOption } from '../klimt/drawing/xdot/u-graphic-xdot.js';
 import type { XdotAttributes } from './xdot-attributes.js';
 
-/** One element of the layout: a leaf, or a container with the elements inside it. */
+/**
+ * One element of the layout: a leaf, or a container with the elements inside it. A leaf is written as a node
+ * and a container as a cluster (`xdot-graph.ts`).
+ */
 export interface XdotElement {
   /** The `DATA_UID` of the group that the element's shapes are drawn in: it joins the drawing to this box. */
   readonly uid: string;
