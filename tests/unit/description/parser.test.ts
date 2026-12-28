@@ -12,6 +12,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { renderSync } from '../../../src/index.js';
+import { PNG_DATA_URI } from '../../helpers/sample-images.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { measureLeafNode } from '../../../src/core/svek/image/leaf-sizing.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
@@ -2179,6 +2181,20 @@ describe('parseDescription — sprite blocks consumed whole', () => {
     const refusal = parseRefusal('sprite $foo [16x16/16] AAAA\ncomponent c');
     expect(refusal.kind).toBe('syntax');
     expect(refusal.line).toBe(0);
+  });
+
+  it('accepts a sprite given as a base64 PNG, a common command as the block form', () => {
+    // `CommandSpriteBase64` is in `CommonCommands#addCommonCommands2` (`CommonCommands.java:76`), which every
+    // factory calls; the jar draws this diagram with an `<image>` 17 wide and high.
+    const source = [`sprite $png ${PNG_DATA_URI}`, 'rectangle "png <$png>" as c'];
+    expect(parse(source.join('\n')).nodes.map((n) => n.id)).toEqual(['c']);
+    const svg = renderSync(['@startuml', ...source, '@enduml'].join('\n'));
+    expect(svg).toMatch(/<image width="17" height="17" [^>]*xlink:href="data:image\/png;base64,/);
+  });
+
+  it('consumes a base64 sprite that is no PNG, and draws the diagram without it', () => {
+    const ast = parse(['sprite $bad data:image/png;base64,AAAA', 'rectangle r'].join('\n'));
+    expect(ast.nodes.map((n) => n.id)).toEqual(['r']);
   });
 
   it('container braces still work after a sprite block', () => {

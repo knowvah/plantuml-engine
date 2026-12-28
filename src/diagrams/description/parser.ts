@@ -16,6 +16,7 @@
 import type { UmlSource } from '../../core/block-extractor.js';
 import { matchAnnotationCommand } from '../../core/annotations/index.js';
 import { matchSpriteCommand } from '../../core/sprite-commands.js';
+import { matchSpriteBase64Command } from '../../core/sprite-command-base64.js';
 import type { InternalSpriteStore } from '../../core/internal-sprite-store.js';
 import type { InternalEmojiStore } from '../../core/internal-emoji-store.js';
 import { KEYWORD_TO_SYMBOL } from '../../core/descriptive-keywords.js';
@@ -343,6 +344,10 @@ function dispatchCommand(state: ParseState, lines: readonly string[], i: number,
   // matcher's own D3 note-safety guarantee).
   const spriteMatch = matchSpriteCommand(lines, i, state.ast.sprites!);
   if (spriteMatch !== null) return spriteMatch.consumed;
+
+  // `sprite $name data:image/png;base64,...`: a common command as the forms above (`CommonCommands.java:76`).
+  const base64Match = matchSpriteBase64Command(lines, i, state.ast.sprites!);
+  if (base64Match !== null) return base64Match.consumed;
 
   for (const cmd of COMMANDS) {
     const match = cmd.pattern.exec(line);
