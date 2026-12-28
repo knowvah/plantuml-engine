@@ -330,8 +330,11 @@ export interface PaginatedPlugin<AST = unknown, Geo = unknown> {
  * A plugin without the method is `unsupported`, which is known before layout.
  */
 export interface XdotPlugin<Geo = unknown> {
-  /** The laid-out diagram as a drawing with the boxes and names of its elements. Builds no SVG. */
-  xdotPicture(geo: Geo, theme: Theme, measurer: StringMeasurer): XdotPicture;
+  /**
+   * The laid-out diagram as a drawing with the boxes and names of its elements. Builds no SVG. `pageIndex` is
+   * the page to draw, for an engine that draws pages ({@link PaginatedPlugin}); it is not given otherwise.
+   */
+  xdotPicture(geo: Geo, theme: Theme, measurer: StringMeasurer, pageIndex?: number): XdotPicture;
 }
 
 /**

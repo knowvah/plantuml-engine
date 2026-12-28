@@ -33,6 +33,35 @@ export interface PageContext {
   readonly laterPages: readonly Pick<PageContext, 'theme' | 'styleMap' | 'preprocessed'>[];
 }
 
+/** One page of a laid-out block. */
+export interface BlockPage {
+  /** The block's context, with the page's own theme where it has one. */
+  readonly ctx: PageContext;
+  /** The AST the page's title, legend and other parts are read from. */
+  readonly ast: unknown;
+  /** The page's number from 0 for an engine that draws pages, and none for one that draws a single image. */
+  readonly index: number | undefined;
+}
+
+/**
+ * The pages of a laid-out block, in order: one per image of the engine.
+ *
+ * Upstream's exporter loops `for (int num = 0; num < getNbPages(); num++)` and calls `getTextBlock(num, …)`;
+ * `TitledDiagram#addChrome(index, …)` then substitutes the page's own title for `index > 0`
+ * (`TitledDiagram.java:469-476`). An engine that declares no `getNbPages` is a single page with the diagram's
+ * own AST. The SVG and the xdot functions both draw these pages, so they give the same ones.
+ */
+export function pagesOf(ctx: PageContext, geo: unknown, ast: unknown): BlockPage[] {
+  const { plugin } = ctx;
+  const count = plugin.getNbPages?.(geo) ?? 1;
+  if (count <= 1 || plugin.renderPage === undefined) return [{ ctx, ast, index: undefined }];
+  return Array.from({ length: count }, (_, index) => ({
+    ctx: { ...ctx, ...ctx.laterPages[index - 1] },
+    ast: plugin.pageAst?.(ast, index) ?? ast,
+    index,
+  }));
+}
+
 /** The block that the source ended in, if it ended in one. */
 export type UnclosedBlock = Pick<BlockUmlBuilderResult, 'unclosedDiagramType' | 'unclosedPosition'>;
 
@@ -54,4 +83,24 @@ export interface BlockOutput<T> {
   drawn(ctx: PageContext, geo: unknown, ast: unknown, options: RenderOptions | undefined): T;
   /** A failure after preprocessing: parse, layout or drawing. */
   blockError(block: BlockUmlOk, err: unknown, options: RenderOptions | undefined): T;
+}
+
+/**
+ * `out` for a caller that takes a list for each block: the pages of `drawn` where the block is laid out, and
+ * the one value of `out` everywhere else.
+ */
+export function withPages<T>(out: BlockOutput<T>, drawn: BlockOutput<T[]>['drawn']): BlockOutput<T[]> {
+  return {
+    noValidStart: (unclosed, options) => [out.noValidStart(unclosed, options)],
+    sourceError: (source, err, options) => [out.sourceError(source, err, options)],
+    includeError: (source, failure, options) => [out.includeError(source, failure, options)],
+    preprocessorError: (failure, options) => [out.preprocessorError(failure, options)],
+    empty: (block, options) => [out.empty(block, options)],
+    refuse: (plugin, ast) => {
+      const refused = out.refuse(plugin, ast);
+      return refused === undefined ? undefined : [refused];
+    },
+    drawn,
+    blockError: (block, err, options) => [out.blockError(block, err, options)],
+  };
 }

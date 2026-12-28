@@ -4,8 +4,8 @@ import { inlineRemoteImageLines } from './core/remote-image-store.js';
 import type { BlockUml, BlockUmlOk, ConfiguredBlock } from './core/BlockUmlBuilder.js';
 import { registry, type AssembledSvg } from './core/dispatcher.js';
 import { applyAnnotationChrome } from './annotation-chrome.js';
-import type { BlockOutput, PageContext } from './core/block-output.js';
-import { XDOT_OUTPUT } from './core/xdot-export/xdot-output.js';
+import { pagesOf, type BlockOutput, type PageContext } from './core/block-output.js';
+import { XDOT_OUTPUT, XDOT_PAGES } from './core/xdot-export/xdot-output.js';
 import type { XdotResult } from './core/xdot-export/xdot-result.js';
 import { commandCutsOf } from './core/style-command.js';
 import { buildTheme } from './core/build-theme.js';
@@ -16,7 +16,7 @@ import { registerNestedDiagramRenderers } from './diagrams/class/class-nested-di
 import { registerPlugins } from './registered-plugins.js';
 import type { UmlSource } from './core/block-extractor.js';
 import { umlSourceOfBlock } from './core/uml-source-of-block.js';
-import { blockIncludeStores, prefetchForRender, type StoreOf } from './core/include-resolver.js';
+import { blockPrefetches, prefetchForRender, type IncludeFailure, type PrefetchOf } from './core/include-resolver.js';
 import { surfaceSpriteWarnings } from './core/sprite-commands.js';
 import type { PreprocessOptions } from './core/preprocessor.js';
 import { inheritingRenderFn, takePendingPrevious, withPrevious } from './core/nested-previous.js';
@@ -114,30 +114,23 @@ function assembleOnePage(ctx: PageContext, fragment: AssembledSvg, ast: unknown)
 }
 
 /**
- * Every image this one geometry produces, in page order.
+ * Every image this one geometry produces, in page order ({@link pagesOf}).
  *
- * Upstream's exporter loops `for (int num = 0; num < getNbPages(); num++)`
- * and calls `getTextBlock(num, …)`; `TitledDiagram#addChrome(index, …)` then
- * substitutes the page's own title for `index > 0`. Both halves are here.
- *
- * An engine that declares no `getNbPages` -- every engine but sequence --
+ * An engine that declares no `getNbPages` -- every engine but sequence and class --
  * takes the single-page path, which is byte-for-byte what this function did
  * before pagination existed: `plugin.render(geo, theme)` and the diagram's
  * own AST.
  */
 function assemblePagesUnscoped(ctx: PageContext, geo: unknown, ast: unknown): string[] {
-  const { plugin } = ctx;
-  const count = plugin.getNbPages?.(geo) ?? 1;
-  if (count <= 1 || plugin.renderPage === undefined)
-    return [assembleOnePage(ctx, plugin.render(geo, ctx.theme, ctx.measurer), ast)];
-
-  const pages: string[] = [];
-  for (let index = 0; index < count; index++) {
-    const page = { ...ctx, ...ctx.laterPages[index - 1] };
-    const fragment = plugin.renderPage(geo, page.theme, index, ctx.measurer);
-    pages.push(assembleOnePage(page, fragment, plugin.pageAst?.(ast, index) ?? ast));
-  }
-  return pages;
+  const { plugin, measurer } = ctx;
+  return pagesOf(ctx, geo, ast).map((page) => {
+    const { theme } = page.ctx;
+    const fragment =
+      page.index === undefined
+        ? plugin.render(geo, theme, measurer)
+        : plugin.renderPage!(geo, theme, page.index, measurer);
+    return assembleOnePage(page.ctx, fragment, page.ast);
+  });
 }
 
 /** {@link assemblePagesUnscoped} with the caller's `allowJavascriptInLink`
@@ -167,7 +160,7 @@ interface PreparedBlock {
 
 /**
  * The prepare sequence shared by {@link renderPagesSync} and
- * {@link renderBlockPages} before they diverge on sync-vs-async layout and
+ * {@link blockAsync} before they diverge on sync-vs-async layout and
  * error wrapping: resolve its diagram plugin (the parse happens HERE: upstream
  * picks a factory by attempting the parse, and D0 forbids a second parse
  * path; a failing `skin` line cuts it, unwind2-S8, and so does a failing `<style>` sheet, smc T1b), build the theme from the
@@ -338,6 +331,28 @@ export async function renderXdot(source: string, options?: RenderOptions): Promi
 }
 
 /**
+ * Every page of the first diagram in `source` as xdot, in page order: the pages of {@link renderPagesSync}.
+ * A diagram that gives no graph is one result. {@link renderXdotSync} is this function's first element.
+ */
+export function renderXdotPagesSync(source: string, options?: RenderOptions): XdotResult[] {
+  return firstBlockSync(source, options, XDOT_PAGES);
+}
+
+/** The async {@link renderXdotPagesSync}, its `!include`s fetched: the pages of {@link renderPages}. */
+export async function renderXdotPages(source: string, options?: RenderOptions): Promise<XdotResult[]> {
+  return firstBlockAsync(source, options, XDOT_PAGES);
+}
+
+/**
+ * Every `@start…@end` block in `source` as xdot, each on its own: the blocks of {@link renderAll}, in order,
+ * with the first page of each. A block that fails is an `error` result and the other blocks are not lost. A
+ * source with no closed block returns `[]`.
+ */
+export async function renderXdotAll(source: string, options?: RenderOptions): Promise<XdotResult[]> {
+  return everyBlock(source, options, XDOT_OUTPUT);
+}
+
+/**
  * Every `@startuml` BLOCK in `source`, rendered independently.
  *
  * {@link prepareIncludeStore} walks whatever text it is given for
@@ -351,15 +366,21 @@ export async function renderXdot(source: string, options?: RenderOptions): Promi
  * A source with no closed block returns `[]`: no upstream every-block API draws the no-valid-start image.
  */
 export async function renderAll(source: string, options?: RenderOptions): Promise<string[]> {
+  // Non-empty on every path, error paths included.
+  return (await everyBlock(source, options, SVG_PAGES)).map((pages) => pages[0]!);
+}
+
+/** Every block of `source` as `out` makes it, each with its own includes. */
+async function everyBlock<T>(source: string, options: RenderOptions | undefined, out: BlockOutput<T>): Promise<T[]> {
   // This outer catch is for a document-level failure, before any block exists to attribute it to (a non-string
-  // `source`): `renderRawBlock` catches its own block's.
+  // `source`): `rawBlockAsync` catches its own block's.
   try {
     const blocks = configuredBlocksOf(source, () => callerConfigOf(options));
     if (blocks.length === 0) callerConfigOf(options); // no block reports what is refused
-    const storeOf = blockIncludeStores(options);
-    return await Promise.all(blocks.map((block) => renderRawBlock(block, storeOf, options)));
+    const prefetchOf = blockPrefetches(options);
+    return await Promise.all(blocks.map((block) => rawBlockAsync(block, prefetchOf, options, out)));
   } catch (err) {
-    return [errorSvg(source, err, options)];
+    return [out.sourceError(source, err, options)];
   }
 }
 
@@ -381,32 +402,34 @@ function firstBlockOf<T, R extends T | Promise<T>>(
   return block === undefined ? out.noValidStart(read, options) : run(block);
 }
 
-/** The includes and an error page are read off the block as written, as in {@link render}: without a theme's lines. */
-async function renderRawBlock(block: ConfiguredBlock, storeOf: StoreOf, options?: RenderOptions): Promise<string> {
+/**
+ * One block of several, end to end. Every block carries its OWN theme: `!theme`, `skinparam` and `<style>` live
+ * inside the `@start...@end` pair, and upstream scopes them to it (each `BlockUml` runs its own `TimLoader`).
+ * The includes and an error are read off the block as written, as in {@link render}: without a theme's lines.
+ */
+async function rawBlockAsync<T>(
+  block: ConfiguredBlock,
+  prefetchOf: PrefetchOf,
+  options: RenderOptions | undefined,
+  out: BlockOutput<T>,
+): Promise<T> {
   const text = block.written.lines.map((s) => s.getString()).join('\n');
   try {
     const configured = block.configured();
-    const includeStore = await storeOf(text);
-    return await renderBlock(buildBlockUml(configured, { includeStore, ...injectedSeamsOf(options) }), options);
+    const fetched = await prefetchOf(text);
+    if (!fetched.ok) return out.includeError(text, inSourceOf(block, fetched), options);
+    const seams = { includeStore: fetched.store, ...injectedSeamsOf(options) };
+    return await blockAsync(buildBlockUml(configured, seams), options, out);
   } catch (err) {
-    return errorSvg(text, err, options);
+    return out.sourceError(text, err, options);
   }
 }
 
-/**
- * One block, end to end. Every block carries its OWN theme now: `!theme`,
- * `skinparam` and `<style>` live inside the `@start...@end` pair, and upstream
- * scopes them to it (each `BlockUml` runs its own `TimLoader`).
- */
-async function renderBlock(block: BlockUml, options?: RenderOptions): Promise<string> {
-  // Non-empty on every path, error paths included.
-  return (await renderBlockPages(block, options))[0]!;
-}
-
-/** {@link renderBlock}, but every page — see {@link renderPagesSync} for what
- *  a "page" is and why only the sequence engine produces more than one. */
-function renderBlockPages(block: BlockUml, options?: RenderOptions): Promise<string[]> {
-  return blockAsync(block, options, SVG_PAGES);
+/** An include failure of one block, with its line counted in the source that holds the block. */
+function inSourceOf(block: ConfiguredBlock, failure: IncludeFailure): IncludeFailure {
+  const start = block.written.lines[0]?.getLocation()?.getPosition();
+  if (failure.line === undefined || start === undefined) return { error: failure.error };
+  return { error: failure.error, line: start + failure.line };
 }
 
 /** One block as `out` makes it: prepared and laid out once, whatever the output. */

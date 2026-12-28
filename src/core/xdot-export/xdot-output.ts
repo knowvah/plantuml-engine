@@ -1,5 +1,5 @@
 /**
- * The xdot side of the block pipeline (ADR-004): what `renderXdotSync` and `renderXdot` make of one block.
+ * The xdot side of the block pipeline (ADR-004): what the `renderXdot…` functions make of one block.
  *
  * The drawing is recorded once as a display list, and the list is lowered to xdot steps (decision 6). No SVG
  * is built: `plugin.render` is never called.
@@ -8,7 +8,7 @@
  */
 import { annotationsOf, spritesOf } from '../annotations/of-ast.js';
 import { resolveAnnotationStyles } from '../annotations/style.js';
-import type { BlockOutput, PageContext } from '../block-output.js';
+import { pagesOf, withPages, type BlockOutput, type PageContext } from '../block-output.js';
 import type { BlockUmlOk } from '../BlockUmlBuilder.js';
 import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
 import type { DiagramPlugin } from '../dispatcher-types.js';
@@ -123,13 +123,13 @@ function blockError(block: BlockUmlOk, err: unknown): XdotResult {
 }
 
 /**
- * The picture of the page of a laid-out block: the engine's, inside the page parts where it left any to draw
- * (#431).
+ * The picture of a page of a laid-out block: the engine's, inside the page parts where it left any to draw
+ * (#431). `ctx` and `ast` are the page's own, and `pageIndex` its number where the engine draws pages.
  */
-export function pagePictureOf(ctx: PageContext, geo: unknown, ast: unknown): XdotPicture {
+export function pagePictureOf(ctx: PageContext, geo: unknown, ast: unknown, pageIndex?: number): XdotPicture {
   const { theme, measurer } = ctx;
   // `refuse` let the block through, so the plugin has the method.
-  const picture = ctx.plugin.xdotPicture!(geo, theme, measurer);
+  const picture = ctx.plugin.xdotPicture!(geo, theme, measurer, pageIndex);
   if (picture.block === undefined) return picture;
   // The page parts are drawn through the picture's colour mapper, so their styles are not mapped beforehand.
   const styles = resolveAnnotationStyles(theme, ctx.preprocessed, ctx.styleMap, 'asStyled');
@@ -149,3 +149,11 @@ export const XDOT_OUTPUT: BlockOutput<XdotResult> = {
   drawn: (ctx, geo, ast) => xdotOf(pagePictureOf(ctx, geo, ast), ctx.measurer),
   blockError,
 };
+
+/**
+ * Every page of a block (#432): the pages of the SVG functions, each as a graph. A block that gives no graph
+ * (an error, or a diagram type that is not supported) is one result.
+ */
+export const XDOT_PAGES: BlockOutput<XdotResult[]> = withPages(XDOT_OUTPUT, (ctx, geo, ast) =>
+  pagesOf(ctx, geo, ast).map((page) => xdotOf(pagePictureOf(page.ctx, geo, page.ast, page.index), ctx.measurer)),
+);

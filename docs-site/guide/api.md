@@ -6,8 +6,8 @@ nothing else in `src/` is reachable from the built package.
 
 - **Rendering functions** — `renderSync`, `renderPagesSync`, `render`,
   `renderPages`, `renderAll`
-- **xdot output** — `renderXdotSync`, `renderXdot`, and the `XdotResult`
-  type
+- **xdot output** — `renderXdotSync`, `renderXdot`, `renderXdotPagesSync`,
+  `renderXdotPages`, `renderXdotAll`, and the `XdotResult` type
 - **Options** — the `RenderOptions` type
 - **Assembly** — `assembleSvg`
 - **Include resolution** — `prepareIncludeStore`, its error classes, and
@@ -274,6 +274,49 @@ function renderXdot(source: string, options?: RenderOptions): Promise<XdotResult
 The async sibling, as `render` is to `renderSync`: it fetches the block's
 `!include`s first.
 
+### `renderXdotPagesSync` and `renderXdotPages`
+
+```ts
+function renderXdotPagesSync(source: string, options?: RenderOptions): XdotResult[];
+function renderXdotPages(source: string, options?: RenderOptions): Promise<XdotResult[]>;
+```
+
+Every page of the first block, in page order: the pages that
+`renderPagesSync` and `renderPages` return for the same source, each as a
+graph. `renderXdotSync` is the first element.
+
+- A block that gives no graph is one result, whatever its pages are: an
+  `error`, or `unsupported` for a diagram type that is not drawn as a graph.
+  A sequence diagram with two `newpage` lines is three SVGs and one
+  `unsupported` result.
+- A component, deployment or use case diagram is one page. `newpage` in one
+  starts a new diagram, of which PlantUML draws the first only, and so do
+  the SVG functions and these.
+
+### `renderXdotAll`
+
+```ts
+function renderXdotAll(source: string, options?: RenderOptions): Promise<XdotResult[]>;
+```
+
+Every `@start…@end` block of `source`, in order: the blocks that `renderAll`
+returns, each as the result `renderXdot` gives for it, with its first page.
+
+- Each block is read on its own, with its own includes, theme and styles. A
+  block that fails is an `error` result at its place, and the other blocks
+  are not lost.
+- `line` counts in the whole source, in an `error` and in the `line`
+  attributes of a graph.
+- A source with no closed block gives `[]`, as `renderAll` does.
+
+```ts
+const results = await renderXdotAll(await readFile('diagrams.puml', 'utf8'));
+results.forEach((result, index) => {
+  if (result.kind === 'graph') console.log(index, result.nodes, result.edges);
+  else if (result.kind === 'error') console.error(index, result.line, result.message);
+});
+```
+
 ### `XdotResult`
 
 ```ts
@@ -283,7 +326,7 @@ type XdotResult =
   | { kind: 'error'; reason: 'source' | 'include' | 'internal'; message: string; line?: number };
 ```
 
-Neither function throws for a bad source. The result says what there is:
+No xdot function throws for a bad source. The result says what there is:
 
 | `kind` | Meaning | What a caller can do |
 |---|---|---|
@@ -309,7 +352,7 @@ block included. It is always a line of that source:
 |---|---|
 | on a line of the source | that line; the one that the error page of `render` names |
 | in an included file, at any depth | the line of the source with the `!include` |
-| in a theme | the line with the `!theme` |
+| in a theme | the line with the `!theme`; for the theme of `options.theme`, the `@start` line |
 | in the body of a procedure or a function | the line that calls it |
 | in the body of a `!while` or `!foreach` | the line of the body |
 | an include that cannot be read | the line with the `!include`, or the one that leads to it |

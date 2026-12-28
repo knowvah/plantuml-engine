@@ -9,14 +9,14 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2895 modules · 9459 exported names.
+2895 modules · 9466 exported names.
 
 ## `src/`
 
 | Module | Exports | Purpose |
 |---|---|---|
 | `annotation-chrome.ts` | `applyAnnotationChrome` | Annotation chrome (title, legend, caption, header, footer) for one assembled page: the step between `plugin.render` and `assembleSvg`. |
-| `index.ts` | `RenderOptions`, `ImageProvider`, `ImageFetchResult`, `assembleSvg`, `loadElk`, `ElkBackend`, `stdlibStore`, `withStdlib`, `BundleData`, `StdlibStore`, `themeStore`, `withThemes`, `PackagedTheme`, `ThemePackage`, `ThemeStore`, `ThemeOverride`, `stdlibRegistry`, `StdlibChunkLoadError`, `StdlibRegistry`, `prepareIncludeStore`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `StdlibNotBundledError`, `IncludeWarmupOptions`, `SecurityProfile`, `remoteStdlib`, `StdlibResourceFetchError`, `StdlibRemoteManifest`, `RemoteBundle`, `spriteSplitStdlib`, `SpriteNotBundledError`, `SpriteSplitManifest`, `combineAssetStores`, `AssetPayload`, `AssetStore`, `XdotResult`, `XdotErrorReason`, `DiagramType`, `renderPagesSync`, `renderSync`, `render`, `renderPages`, `renderXdotSync`, `renderXdot`, `renderAll` |  |
+| `index.ts` | `RenderOptions`, `ImageProvider`, `ImageFetchResult`, `assembleSvg`, `loadElk`, `ElkBackend`, `stdlibStore`, `withStdlib`, `BundleData`, `StdlibStore`, `themeStore`, `withThemes`, `PackagedTheme`, `ThemePackage`, `ThemeStore`, `ThemeOverride`, `stdlibRegistry`, `StdlibChunkLoadError`, `StdlibRegistry`, `prepareIncludeStore`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `StdlibNotBundledError`, `IncludeWarmupOptions`, `SecurityProfile`, `remoteStdlib`, `StdlibResourceFetchError`, `StdlibRemoteManifest`, `RemoteBundle`, `spriteSplitStdlib`, `SpriteNotBundledError`, `SpriteSplitManifest`, `combineAssetStores`, `AssetPayload`, `AssetStore`, `XdotResult`, `XdotErrorReason`, `DiagramType`, `renderPagesSync`, `renderSync`, `render`, `renderPages`, `renderXdotSync`, `renderXdot`, `renderXdotPagesSync`, `renderXdotPages`, `renderXdotAll`, `renderAll` |  |
 | `registered-plugins.ts` | `PluginRegistrar`, `registerPlugins` | The composition root's registrations, in upstream's factory order: the `factories.add(...)` run of `PSystemBuilder`'s constructor. |
 
 ## `src/core/`
@@ -44,7 +44,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `available-font-family-names.ts` | `availableFontFamilyNames` | `GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()`: the JVM host's font families. |
 | `backed-include-store.ts` | `BackedIncludeStore` | The store the async include prefetch fills and `render()` hands to the interpreter (`include-resolver.ts`, `startPrefetchWalk`). |
 | `block-extractor.ts` | `DiagramType`, `UmlSource`, `finalizeBlock`, `upstreamTypeOf`, `extractBlocks` | Block extractor: types a block's PREPROCESSED content, from the @start<type> keyword suffix or -- for plain @startuml -- by probing the first 20 non-empty content lines. |
-| `block-output.ts` | `PageContext`, `UnclosedBlock`, `BlockOutput` | What one diagram block becomes. |
+| `block-output.ts` | `PageContext`, `BlockPage`, `pagesOf`, `UnclosedBlock`, `BlockOutput`, `withPages` | What one diagram block becomes. |
 | `BlockUmlBuilder.ts` | `RawBlock`, `BlockUmlOk`, `BlockUmlErr`, `BlockUml`, `BlockUmlBuilderResult`, `readBlockUmls`, `buildBlockUmls`, `rawBlocksOf`, `ConfiguredBlock`, `configuredBlocksOf`, `getYamlHeader`, `buildBlockUml`, `isBlockEmpty` | `BlockUmlBuilder` -- the document -> blocks stage, and the reason it runs BEFORE the preprocessor. |
 | `build-theme.ts` | `ResolvedThemeAndStyles`, `buildTheme` | Theme resolution -- extracted out of `src/index.ts` (this repo's `check-complexity.py` 500-line file cap; a MECHANICAL move, no behavior change). |
 | `clock.ts` | `Clock`, `DEFAULT_CLOCK`, `renderClock`, `zoneOffsetSeconds`, `localEpochDay` | The one injected clock (gantt-engine-port D3a): TIM `%now` / `%date` and gantt's `today` read it, never the ambient wall clock. |
@@ -95,7 +95,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `include-resolver-errors.ts` | `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `blockedUrlError`, `includeTimeoutError`, `noFileError`, `tooDeepError`, `tooManyFilesError`, `CircularIncludeError` | The include seam's error types, split out of `include-resolver.ts` (which sits at the repo's 500-line cap) and re-exported from it unchanged. |
 | `include-resolver-node.ts` | `ReadFileFn`, `RealpathFn`, `makeNodeFsFetcher` |  |
 | `include-resolver-timeout.ts` | `withIncludeTimeout` | Bounding one include fetch by time -- the port of upstream's `Future#get(SecurityUtils.getSecurityProfile().getTimeout(), MILLISECONDS)` around every URL read (`security/SURL.java:357-358`, :402, :438). |
-| `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore`, `IncludeFailure`, `RenderPrefetch`, `prefetchForRender`, `StoreOf`, `blockIncludeStores` | The ASYNC half of the include seam. |
+| `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore`, `IncludeFailure`, `RenderPrefetch`, `prefetchForRender`, `PrefetchOf`, `blockPrefetches` | The ASYNC half of the include seam. |
 | `include-targets.ts` | `isComputed`, `Target`, `TextScan`, `scanText`, `networkUrlOf`, `isRelative` | What a text names, for the include prefetch walk (`include-prefetch-walk.ts`): the files that it includes, the archives that it imports, and whether a target leaves the page ({@link networkUrlOf}). |
 | `internal-emoji-store.ts` | `INTERNAL_EMOJI_ASSET_PREFIX`, `internalEmojiAssetKey`, `InternalEmojiStore`, `UntintedHidingEmojiStore`, `EmojiArtworkResolver`, `emojiArtworkResolverFor`, `internalEmojiStoreFrom` | The Twemoji artwork half of `<:name:>` emoji rendering. |
 | `internal-render-options.ts` | `InternalRenderOptions`, `isJarCompatibleStyleInput`, `withJarCompatibleStyleInput`, `clockOfOptions`, `sourceDescriptionOf`, `nestedRenderOptions`, `withClock`, `randomOfOptions`, `withRandom`, `injectedSeamsOf` |  |
@@ -1881,7 +1881,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `TextSkin`, `AttributeContext`, `plainText`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
 | `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
-| `xdot-output.ts` | `xdotOf`, `pagePictureOf`, `XDOT_OUTPUT` | The xdot side of the block pipeline (ADR-004): what `renderXdotSync` and `renderXdot` make of one block. |
+| `xdot-output.ts` | `xdotOf`, `pagePictureOf`, `XDOT_OUTPUT`, `XDOT_PAGES` | The xdot side of the block pipeline (ADR-004): what the `renderXdot…` functions make of one block. |
 | `xdot-page.ts` | `PageParts`, `withPageParts` | The page parts of an xdot picture (#431): title, header, footer, caption, legend and mainframe around the diagram, then the margin and the border of the page. |
 | `xdot-picture.ts` | `XdotElement`, `XdotConnector`, `XdotLink`, `XdotBlock`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
 | `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `messageOf`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |

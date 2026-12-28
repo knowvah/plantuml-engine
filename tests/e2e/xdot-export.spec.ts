@@ -20,12 +20,13 @@ interface InPage {
   readonly posted: unknown;
   readonly unsupported: unknown;
   readonly broken: unknown;
+  readonly pages: unknown;
+  readonly asyncPages: unknown;
+  readonly blocks: readonly { readonly kind: string }[];
 }
 
 test.describe('xdot export in a browser', () => {
-  test('renderXdotSync and renderXdot give the same graph, and the result crosses a message channel', async ({
-    page,
-  }) => {
+  test('the xdot functions give the same graph, and a result crosses a message channel', async ({ page }) => {
     await page.goto('/');
     const inPage = await page.evaluate(
       async ({ url, source }): Promise<InPage> => {
@@ -40,6 +41,9 @@ test.describe('xdot export in a browser', () => {
           posted: await posted,
           unsupported: library.renderXdotSync('@startuml\nAlice -> Bob\n@enduml'),
           broken: library.renderXdotSync('@startuml\nrectangle A\nthis is wrong\n@enduml'),
+          pages: library.renderXdotPagesSync(source),
+          asyncPages: await library.renderXdotPages(source),
+          blocks: await library.renderXdotAll(`${source}\n@startuml\nthis is wrong\n@enduml\n${source}`),
         };
       },
       { url: LIBRARY_URL, source: SOURCE },
@@ -65,5 +69,10 @@ test.describe('xdot export in a browser', () => {
     expect(inPage.posted).toEqual(inPage.sync);
     expect(inPage.unsupported).toEqual({ kind: 'unsupported', diagramType: 'sequence' });
     expect(inPage.broken).toEqual({ kind: 'error', reason: 'source', message: 'Syntax Error?', line: 3 });
+    expect(inPage.pages).toEqual([inPage.sync]);
+    expect(inPage.asyncPages).toEqual([inPage.sync]);
+    expect(inPage.blocks.map((block) => block.kind)).toEqual(['graph', 'error', 'graph']);
+    expect(inPage.blocks[0]).toEqual(inPage.sync);
+    expect(inPage.blocks[1]).toEqual({ kind: 'error', reason: 'source', message: 'Syntax Error?', line: 11 });
   });
 });

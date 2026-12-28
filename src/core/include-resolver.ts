@@ -384,19 +384,21 @@ function lineCountOf(lines: readonly string[]): number {
   return lines.length === 0 ? 0 : lines.join('\n').split('\n').length;
 }
 
-/** The store of one block's source. */
-export type StoreOf = (source: string) => Promise<IncludeStore>;
+/** The store of one block's source, or why it has none. It never rejects. */
+export type PrefetchOf = (source: string) => Promise<RenderPrefetch>;
 
 /**
- * {@link prepareIncludeStore} for each block of one source. What the caller's theme names is walked once, when the first
- * block asks, and is the base of every block's own walk; when it fails, each block fails with it.
+ * {@link prefetchForRender} for each block of one source. What the caller's theme names is walked once, when the first
+ * block asks, and is the base of every block's own walk; when it fails, each block fails with it. A failure's
+ * line is a line of the block's source.
  */
-export function blockIncludeStores(options: RenderOptions | undefined): StoreOf {
+export function blockPrefetches(options: RenderOptions | undefined): PrefetchOf {
   const { theme, ...own } = options ?? {};
-  if (configLinesOf(theme).length === 0) return (source) => prepareIncludeStore(source, own);
-  let themed: Promise<IncludeStore> | undefined;
+  if (configLinesOf(theme).length === 0) return (source) => prefetchForRender(source, own);
+  let themed: Promise<RenderPrefetch> | undefined;
   return async (source) => {
-    themed ??= prepareIncludeStore('', options);
-    return prepareIncludeStore(source, { ...own, includeStore: await themed });
+    themed ??= prefetchForRender('', options);
+    const base = await themed;
+    return base.ok ? prefetchForRender(source, { ...own, includeStore: base.store }) : base;
   };
 }

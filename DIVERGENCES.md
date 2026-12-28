@@ -572,7 +572,8 @@ Filed 2026-08-13 as accepted/permanent: the jar parses `dot -Tsvg` text (`svek/D
 **Upstream.** PlantUML writes pictures (`FileFormat`: PNG, SVG, PDF, EPS, TikZ, text). None of them is a graph a
 tool can search or walk, and `-tdot`-like output of the laid-out diagram does not exist.
 
-**This port.** `renderXdotSync` and `renderXdot` (`src/index.ts`) return the laid-out diagram as
+**This port.** `renderXdotSync` and `renderXdot`, and `renderXdotPagesSync`, `renderXdotPages` and
+`renderXdotAll` for pages and blocks (`src/index.ts`), return the laid-out diagram as
 [xdot](https://graphviz.org/docs/outputs/canon/#xdot): DOT text with positions and drawing steps, as `dot -Txdot`
 writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions and measurements:
 `planning/adr/ADR-004-xdot-output.md` (epic #415). Guide: `docs-site/guide/api.md`, "xdot output".
@@ -650,8 +651,15 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   - A note is a node, and its connector an edge. A note with one link draws the connector as part of its own
     outline (`EntityImageNote.java:237-265`) and the link draws nothing (`SvekEdge.java:884-885`); the edge
     then has the solved path as its route and no drawing (`XdotLink.connector`).
-- **Not yet written** (open stories of #415): one graph per page and block (#432), `!pragma layout elk` (not
-  decided), and class and state diagrams (#428, #429).
+- **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
+  loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
+  and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
+  A block with no graph is one result. A description diagram with `newpage` is one page, as in the jar:
+  `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
+  export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
+  fourth argument of `xdotPicture`; none of the engines with xdot draws pages yet.
+- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided), and class and state
+  diagrams (#428, #429).
 
 ## Preprocessor (TIM)
 
