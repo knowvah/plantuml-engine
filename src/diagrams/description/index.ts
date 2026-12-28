@@ -29,6 +29,7 @@ import {
   CUCA_DOCUMENT_MARGIN_TOP,
 } from '../../core/atmp/CucaDiagram.js';
 import { degenerateBlockDims, renderDescription, unwrapKlimtSvg } from './renderer.js';
+import { descriptionXdotPicture } from './description-xdot.js';
 import { isEmpty } from '../../core/annotations/index.js';
 import { isExportScaled } from '../../core/scale-command.js';
 import { withDeferredFormat } from '../../core/svg-format.js';
@@ -218,4 +219,7 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
           theme.handwritten === true,
         );
   },
+
+  // ADR-004, decision 1 (`description-xdot.ts`).
+  xdotPicture: descriptionXdotPicture,
 };

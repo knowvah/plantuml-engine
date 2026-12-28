@@ -34,6 +34,7 @@ function makeDNode(overrides?: Partial<DescriptionNodeGeo>): DescriptionNodeGeo 
     uid: 'ent0001',
     name: id,
     qualifiedName: id,
+    path: id,
     symbol: 'component',
     display: 'MyNode',
     x: 10,

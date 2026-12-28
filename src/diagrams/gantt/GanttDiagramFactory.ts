@@ -80,7 +80,7 @@ const NAMESPACE_SEPARATOR =
 /**
  * What `parseGantt` hands the plugin: the diagram plus the two `TitledDiagram`/`UmlDiagram` members the common
  * commands fill (title/caption/legend/header/footer/mainframe, and `scale`) that `GanttDiagram` does not carry in
- * this port. `annotations` is the field `src/index.ts#annotationsOf` reads off an AST.
+ * this port. `annotations` is the field `core/annotations/of-ast.ts#annotationsOf` reads off an AST.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/UmlDiagram.java
  */

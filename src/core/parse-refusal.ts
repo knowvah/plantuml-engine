@@ -220,7 +220,7 @@ export function mergeRefusals(rs: readonly ParseRefusal[]): ParseRefusal {
  * The registry erases each plugin's AST type parameter to `unknown`, so at the
  * pipeline's call sites `AST | ParseRefusal` collapses to `unknown` and a
  * plain discriminant check does not typecheck. This is the same structural
- * `in` narrowing `src/index.ts#annotationsOf` uses, and for the same reason:
+ * `in` narrowing `core/annotations/of-ast.ts#annotationsOf` uses, and for the same reason:
  * the value is THIS pipeline's own trusted `parse()` output, not external
  * input, so it is a stage boundary rather than a validation boundary.
  *

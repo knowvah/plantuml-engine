@@ -6,6 +6,8 @@ nothing else in `src/` is reachable from the built package.
 
 - **Rendering functions** — `renderSync`, `renderPagesSync`, `render`,
   `renderPages`, `renderAll`
+- **xdot output** — `renderXdotSync`, `renderXdot`, `renderXdotPagesSync`,
+  `renderXdotPages`, `renderXdotAll`, and the `XdotResult` type
 - **Options** — the `RenderOptions` type
 - **Assembly** — `assembleSvg`
 - **Include resolution** — `prepareIncludeStore`, its error classes, and
@@ -91,6 +93,286 @@ itself rejects its whole call on the first failing target — `renderAll`
 scopes that call to one block at a time to get this per-block isolation;
 `render()`/`renderPages()` call it on the whole document because they only
 ever consume the first block anyway.)
+
+## xdot output
+
+SVG is a picture. A tool that lets a reader search a diagram, read an
+element's details or focus on one node needs the graph too. These functions
+return the laid-out diagram as
+[xdot](https://graphviz.org/docs/outputs/canon/#xdot): DOT text with
+positions and drawing steps, as `dot -Txdot` writes a graph. A viewer of
+xdot files needs no layout engine to show it, and what it draws is what the
+SVG shows.
+
+Upstream PlantUML has no such output. Component, deployment and use case
+diagrams are supported; every other diagram type reports `unsupported`.
+
+### `renderXdotSync`
+
+```ts
+function renderXdotSync(source: string, options?: RenderOptions): XdotResult;
+```
+
+The first `@start*` block of `source` as xdot. It takes the options of
+`renderSync` and resolves includes, themes and skinparams exactly as
+`renderSync` does: the two share one pipeline up to the drawing. The diagram
+is parsed and laid out once, and no SVG is built. Like `renderSync` it cannot
+fetch, so an `!include` needs `options.includeStore`.
+
+```ts
+import { renderXdotSync } from '@knowvah/plantuml-engine';
+
+const result = renderXdotSync(`@startuml
+actor User
+package web {
+  component frontend <<spa>> #LightBlue
+  database db
+}
+User --> frontend : uses
+frontend "1" --> "many" db
+@enduml`);
+
+if (result.kind === 'graph') {
+  console.log(result.nodes, result.edges); // 3 2
+  await writeFile('diagram.xdot', result.xdot);
+}
+```
+
+`result.xdot` is, with `…` for the positions and the drawing steps:
+
+```dot
+digraph {
+  graph [bb="…", xdotversion="1.7", _draw_="…"];
+  subgraph "cluster_web" {
+    graph [label="web", type="package", alias="web", line="3", bb="…", _draw_="…", _ldraw_="…"];
+    "web.frontend" [label="frontend", type="component", alias="frontend", stereotype="spa", package="web", line="4", fillcolor="#add8e6", shape="box", pos="…", …];
+    "web.db" [label="db", type="database", alias="db", package="web", line="5", shape="box", pos="…", …];
+  }
+  "User" [label="User", type="actor", alias="User", line="2", shape="box", pos="…", width="…", height="…", _draw_="…", _ldraw_="…"];
+  "User" -> "web.frontend" [label="uses", type="dependency", line="7", pos="…", _draw_="…", _hdraw_="…", _ldraw_="…"];
+  "web.frontend" -> "web.db" [taillabel="1", headlabel="many", type="dependency", line="8", pos="…", …];
+}
+```
+
+- A **node** is named by its path in the namespace tree, joined with `.`:
+  `frontend` inside package `web` is `web.frontend`. The name does not change
+  when other lines of the source are edited. Two elements with one path are
+  told apart by `#2`, `#3` in the order the source makes them.
+- An **edge** runs from the element the source names first to the one it
+  names second. Edges are written in source order, so parallel links between
+  the same two elements stay apart and in order.
+- `pos`, `width`, `height` and `bb` are as `dot -Txdot` writes them: points,
+  y up, sizes in inches. One PlantUML pixel is one point.
+- The `_draw_` family draws what the SVG draws. An edge keeps its line
+  (`_draw_`), its arrowheads (`_hdraw_`, `_tdraw_`) and its labels
+  (`_ldraw_`, `_hldraw_`, `_tldraw_`) apart, as Graphviz does.
+- A **package**, or any other element that holds elements, is a cluster:
+  `subgraph "cluster_<name>"`, around the clusters and nodes of what it
+  holds, with its box in `_draw_`, its title in `_ldraw_` and the attributes
+  a node has. A package that holds nothing is drawn as a leaf and is a node.
+- A **link that ends at a package** is an edge to a node that has the name
+  of the package, stands inside its cluster and draws nothing
+  (`style="invis"`, `label=""`). The edge names the cluster in `lhead` or
+  `ltail`, and the graph has `compound="true"`, as Graphviz users write such
+  an edge:
+
+  ```dot
+  subgraph "cluster_web" { "web" [shape="none", style="invis", label="", pos="…", width="0", height="0"]; … }
+  "User" -> "web" [lhead="cluster_web", pos="…", _draw_="…"];
+  ```
+
+  A package gets this node only when a link ends at it.
+- Inside a cluster, an attribute that a cluster around it has and it has not
+  is written empty (`stereotype=""`). DOT gives a subgraph the attributes of
+  the graph around it, so without that a package would show the stereotype of
+  the package it is in.
+
+#### Notes
+
+A **note** is a node. Its `type` is `note` and its `label` is its text, so a
+search finds it. A note that the source names (`note "…" as N`) has that
+name; any other has one the engine makes (`GMN<n>`), which stays the same
+only while the source does.
+
+The line between a note and its element is an edge, with `type` and `line`
+as any link has. Where the SVG draws that line as part of the note's own
+outline (a note with one link), the edge has its route in `pos` and no
+`_draw_`: the node of the note draws it.
+
+A note on a link (`note on link`) is drawn with the link, in the edge's
+`_ldraw_`. It is no node and has no edge of its own.
+
+#### Title, legend and other page parts
+
+Title, header, footer, caption, legend and mainframe are drawn on the page:
+their steps are in the `_draw_` of the graph, where the SVG has them. They
+are no nodes, and a search does not find their text. The diagram stands
+inside them, so `pos` of every node and edge counts from the corner of the
+whole page, and `bb` is the whole page: everything drawn is inside it.
+
+- A style of the page (`document { Margin … }`), a border of the diagram and
+  a warning banner are drawn the same way.
+- `scale` and `skinparam dpi` change nothing. The xdot is the diagram at its
+  own size; a viewer zooms.
+- A theme, `skinparam monochrome` and the handwritten style show as in the
+  SVG, in the diagram and in the page parts.
+
+#### Images
+
+A sprite or an `<img>` that the SVG holds as an `<image>` is an xdot `I`
+step: `I x y w h n -name`, with `x`, `y` the lower left corner and `w`, `h`
+the size the image is drawn at, which need not be the size of its raster. The
+step does not hold the image. `name` is an attribute of the graph,
+`_image_<n>_`, whose value is the image as a `data:` URI:
+
+```dot
+graph [_image_0_="data:image/png;base64,…", bb="…", xdotversion="1.7", _draw_="…"];
+"api" [_ldraw_="… I 40 120 48 48 9 -_image_0_ "];
+```
+
+- `n` counts from 0 in the order the images are first drawn. Two images are
+  one when their data is the same text, so a sprite drawn 200 times in one
+  colour is stored once (an 18 kB file where the data in every step would
+  make it 97 kB), and the same sprite in two tints twice.
+- The media type is that of the SVG's `<image>`: `image/png` for a sprite and
+  a PNG, `image/svg+xml` for an SVG document.
+- The file never holds a URL or a path. An `<img>` the SVG does not show (a
+  URL, a file, data that does not decode) is the text the SVG draws in its
+  place, such as `(Cannot decode: https://…)`.
+- An SVG sprite is drawn as its shapes, as in the SVG, and is no image.
+
+#### Attributes
+
+An attribute is written only when it has a value.
+
+| Attribute | On | Value |
+| --- | --- | --- |
+| `label` | node, edge | the text as it is drawn, without the Creole markup; the formatted text is in the drawing |
+| `taillabel`, `headlabel` | edge | the text at the first and at the second element |
+| `type` | node | the keyword the element was declared with: `component`, `actor`, `database`, … |
+| `type` | edge | the kind of link, as the SVG's `data-link-type`: `dependency`, `association`, `extension`, … |
+| `alias` | node | the name the source uses for the element |
+| `stereotype` | node | the stereotypes without `<<` `>>`, separated by a space |
+| `package` | node | the path of the package that holds the element |
+| `dir` | edge | `back` when the arrowhead is at the first element, `both` for one at each end, `none` for no arrowhead; not written for an arrowhead at the second element |
+| `URL`, `tooltip` | node, edge | the link of `[[…]]` and its tooltip |
+| `line` | node, edge | the line of `source` that made it, from 1. For what an `!include` or a procedure adds, the line of the `!include` or of the call |
+| `fillcolor`, `fontcolor` | node | the back and the text colour the source gives, as `#rrggbb` or `#rrggbbaa`, never as a name |
+| `color` | node, edge | the line colour the source gives, in the same form |
+
+A text value follows Graphviz's
+[`escString`](https://graphviz.org/docs/attr-types/escString/): a line break
+is written `\n` and a backslash `\\`. `shape` and `style` are hints for a
+viewer that draws no `_draw_`; they are not part of this list and can change.
+
+### `renderXdot`
+
+```ts
+function renderXdot(source: string, options?: RenderOptions): Promise<XdotResult>;
+```
+
+The async sibling, as `render` is to `renderSync`: it fetches the block's
+`!include`s first.
+
+### `renderXdotPagesSync` and `renderXdotPages`
+
+```ts
+function renderXdotPagesSync(source: string, options?: RenderOptions): XdotResult[];
+function renderXdotPages(source: string, options?: RenderOptions): Promise<XdotResult[]>;
+```
+
+Every page of the first block, in page order: the pages that
+`renderPagesSync` and `renderPages` return for the same source, each as a
+graph. `renderXdotSync` is the first element.
+
+- A block that gives no graph is one result, whatever its pages are: an
+  `error`, or `unsupported` for a diagram type that is not drawn as a graph.
+  A sequence diagram with two `newpage` lines is three SVGs and one
+  `unsupported` result.
+- A component, deployment or use case diagram is one page. `newpage` in one
+  starts a new diagram, of which PlantUML draws the first only, and so do
+  the SVG functions and these.
+
+### `renderXdotAll`
+
+```ts
+function renderXdotAll(source: string, options?: RenderOptions): Promise<XdotResult[]>;
+```
+
+Every `@start…@end` block of `source`, in order: the blocks that `renderAll`
+returns, each as the result `renderXdot` gives for it, with its first page.
+
+- Each block is read on its own, with its own includes, theme and styles. A
+  block that fails is an `error` result at its place, and the other blocks
+  are not lost.
+- `line` counts in the whole source, in an `error` and in the `line`
+  attributes of a graph.
+- A source with no closed block gives `[]`, as `renderAll` does.
+
+```ts
+const results = await renderXdotAll(await readFile('diagrams.puml', 'utf8'));
+results.forEach((result, index) => {
+  if (result.kind === 'graph') console.log(index, result.nodes, result.edges);
+  else if (result.kind === 'error') console.error(index, result.line, result.message);
+});
+```
+
+### `XdotResult`
+
+```ts
+type XdotResult =
+  | { kind: 'graph'; xdot: string; nodes: number; edges: number }
+  | { kind: 'unsupported'; diagramType: DiagramType }
+  | { kind: 'error'; reason: 'source' | 'include' | 'internal'; message: string; line?: number };
+```
+
+No xdot function throws for a bad source. The result says what there is:
+
+| `kind` | Meaning | What a caller can do |
+|---|---|---|
+| `graph` | `xdot` is the text; `nodes` counts the elements written as nodes (a package is a cluster, and its helper node is not counted) and `edges` the links | open or save it |
+| `unsupported` | `diagramType` is not drawn as a graph (a sequence diagram, say). Known before layout, so it is quick | show the SVG of `render` instead |
+| `error` | `reason` is `source` (the author's text), `include` (an include could not be read) or `internal` (a fault of this library, or a source that is not a string) | show `message`, at `line` when there is one, or the error page of `render` |
+
+The cases at the edges:
+
+- **An empty diagram is a graph with no nodes**, not an error: a block with
+  no line, or with only blank lines, comments or variables.
+- **`@startdot` is `unsupported`**, with `diagramType: 'dot'`, whatever the
+  block holds. It is the author's own DOT, which a viewer can open as it is.
+- **A start word that no engine takes** (`@startditaa`) is `unsupported`
+  with `diagramType: 'unknown'`.
+- **A syntax error is an `error`** for every diagram type, also one that is
+  not drawn as a graph.
+
+`line` counts from 1 in the source that was passed in, the text before the
+block included. It is always a line of that source:
+
+| The fault is | `line` is |
+|---|---|
+| on a line of the source | that line; the one that the error page of `render` names |
+| in an included file, at any depth | the line of the source with the `!include` |
+| in a theme | the line with the `!theme`; for the theme of `options.theme`, the `@start` line |
+| in the body of a procedure or a function | the line that calls it |
+| in the body of a `!while` or `!foreach` | the line of the body |
+| an include that cannot be read | the line with the `!include`, or the one that leads to it |
+| a block with no `@end` line | the line with the `@start` |
+| no `@start` line at all, or a fault of the library | absent |
+
+A result is plain data. It survives `structuredClone` and `JSON.stringify`,
+so it can be posted from a worker or sent to another process:
+
+```ts
+// worker.ts
+import { renderXdot } from '@knowvah/plantuml-engine';
+
+self.onmessage = async (event: MessageEvent<string>) => {
+  self.postMessage(await renderXdot(event.data));
+};
+```
+
+A large diagram is slow in layout, not in the export, and a layout cannot be
+cancelled. To cancel, run the call in a worker and end the worker.
 
 ## `RenderOptions`
 

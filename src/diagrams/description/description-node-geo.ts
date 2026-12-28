@@ -132,6 +132,7 @@ export function nodeGeoOf(
     uid: entity.getUid(),
     name: entity.getName(),
     qualifiedName: entity.getQuark().getQualifiedName(),
+    path: entity.getQuark().toStringPoint(),
     symbol: record?.symbol ?? 'package',
     display: record?.display ?? entity.getName(),
     ...box,

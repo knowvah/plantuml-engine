@@ -156,6 +156,7 @@ export function addDescriptionLink(state: ParseState, record: DescriptiveLink, l
   if (d.getLinks().length === before) return;
   record.link = link;
   record.creationIndex = tickOf(link);
+  record.line = state.line;
   if (styled) record.styleGeneration = state.styleGeneration;
   d.bindLink(link, record);
   state.ast.links.push(record);

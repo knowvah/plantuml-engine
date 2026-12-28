@@ -21,6 +21,11 @@ export type DescriptiveLinkStyle = 'solid' | 'dashed' | 'dotted' | 'bold';
 export interface DescriptiveLink {
   from: string;
   to: string;
+  /**
+   * The line of the caller's document that made the link, from 0 (`ParseState.line`). The xdot output reads it
+   * (#422). Port-only: upstream gives the link the line's `LineLocation` (`CommandLinkElement.java:351`).
+   */
+  line?: number;
   label?: string;
   /** Stripped from <<...>> either PRE-colon (`A --> B<<tag>>`, attached
    *  directly to an endpoint token -- style-selector/`remove` input ONLY,

@@ -21,8 +21,11 @@ import { applyPackageStyle } from './layout-package-style.js';
 export type { DescriptionNodeGeo, DescriptionGeometry } from './layout-helpers-types.js';
 
 /** What every geometry carries over from the AST. */
-function carriedFields(ast: DescriptionDiagramAST): Pick<DescriptionGeometry, 'seed' | 'sprites' | 'scale'> {
+function carriedFields(
+  ast: DescriptionDiagramAST,
+): Pick<DescriptionGeometry, 'diagram' | 'seed' | 'sprites' | 'scale'> {
   return {
+    ...(ast.diagram !== undefined ? { diagram: ast.diagram } : {}),
     ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
     ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
     ...(ast.scale !== undefined ? { scale: ast.scale } : {}),

@@ -139,6 +139,8 @@ export interface ChromeTextBlock {
   readonly extraDefs?: string;
   readonly width: number;
   readonly height: number;
+  /** Draws what `body` holds into another backend, with its origin at the graphic's: the xdot export (ADR-004). */
+  draw(ug: UGraphic): void;
 }
 
 /** `Style#getFontConfiguration` (java:356) reduced to this port's
@@ -367,7 +369,6 @@ export function buildChromeTextBlock(
   // it off the `UText` rather than off the graphic's foreground.
   const drawable: UDrawable = { drawU: (ug: UGraphic) => toDraw.drawU(ug.apply(new Fore(paint.color))) };
   const fragment = renderDrawableToFragment(drawable, { width, height, measurer, uid: paint.uid });
-  return fragment.extraDefs === undefined
-    ? { body: fragment.body, width, height }
-    : { body: fragment.body, extraDefs: fragment.extraDefs, width, height };
+  const drawn = { body: fragment.body, width, height, draw: (ug: UGraphic) => drawable.drawU(ug) };
+  return fragment.extraDefs === undefined ? drawn : { ...drawn, extraDefs: fragment.extraDefs };
 }

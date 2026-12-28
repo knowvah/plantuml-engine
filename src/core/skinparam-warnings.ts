@@ -26,6 +26,8 @@ import type { PreprocessorResult } from './preprocessor.js';
 import type { RenderFragment } from './dispatcher.js';
 import type { DocumentMargin } from './document-margin.js';
 import { WarningBannerBlock } from './annotations/WarningBannerBlock.js';
+import type { DrawnBlock } from './annotations/chrome.js';
+import type { StringBounder } from './klimt/font/StringBounder.js';
 import { shiftedFold, shiftFragmentBody } from './annotations/coord-shift.js';
 import { ColorMapper } from './klimt/color/ColorMapper.js';
 import { UGraphicHandwritten } from './klimt/drawing/hand/UGraphicHandwritten.js';
@@ -184,5 +186,30 @@ export function withWarningBanner(
       fragment.height - canvasSide(rawH, margin.top, margin.bottom) + canvasSide(stackH, margin.top, margin.bottom),
     preChromeWidth: stackW,
     preChromeHeight: stackH,
+  };
+}
+
+/**
+ * A block under its warning banner, as drawing calls: what {@link withWarningBanner} writes into a fragment.
+ * The banner is at the block's corner and as wide as the wider of the two; the block is `originalY` below. For
+ * the xdot export (ADR-004), which has the diagram as a drawing.
+ */
+export function warningBannerOver(
+  block: DrawnBlock,
+  warnings: readonly Warning[],
+  stringBounder: StringBounder,
+  handwritten: boolean,
+): DrawnBlock & { readonly originalY: number } {
+  const banner = new WarningBannerBlock(warnings, ColorMapper.IDENTITY);
+  const dim = banner.calculateDimension(stringBounder);
+  const width = Math.max(dim.getWidth(), block.width);
+  return {
+    width,
+    height: dim.getHeight() + block.height,
+    originalY: dim.getHeight(),
+    draw(ug: UGraphic): void {
+      banner.drawU(handwritten ? new UGraphicHandwritten(ug) : ug, width);
+      block.draw(ug.apply(UTranslate.dy(dim.getHeight())));
+    },
   };
 }

@@ -34,9 +34,15 @@ export class DriverImageSvg implements UDriver<UImage> {
     // value (D9 Amendment 1). A rasterless `UImage` (e.g. the latex/KaTeX
     // path) has no raster dims, so it emits its declared dims unrounded,
     // byte-identical to pre-change output.
-    const raster = image.getRasterWidth() !== undefined && image.getRasterHeight() !== undefined;
-    const width = raster ? Math.round(image.getWidth()) : image.getWidth();
-    const height = raster ? Math.round(image.getHeight()) : image.getHeight();
+    const { width, height } = drawnImageSize(image);
     this.svg.svgImageDataUri(x, y, width, height, image.getHref());
   }
+}
+
+/** The size an image is drawn at: its declared size, rounded when a raster backs it (see `draw` above). */
+export function drawnImageSize(image: UImage): { width: number; height: number } {
+  const raster = image.getRasterWidth() !== undefined && image.getRasterHeight() !== undefined;
+  const width = raster ? Math.round(image.getWidth()) : image.getWidth();
+  const height = raster ? Math.round(image.getHeight()) : image.getHeight();
+  return { width, height };
 }

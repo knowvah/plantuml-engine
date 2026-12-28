@@ -131,6 +131,17 @@ export function removeDocumentMargin(fragment: RenderFragment, margin: DocumentM
   };
 }
 
+/** `TextBlockExporter#calculateFinalDimension` (`:310-314`): a block's dimension plus the exporter margin. */
+export function marginedDimension(
+  block: { readonly width: number; readonly height: number },
+  margin: DocumentMargin,
+): ExportedDimension {
+  return {
+    width: block.width + margin.left + margin.right,
+    height: block.height + margin.top + margin.bottom,
+  };
+}
+
 /**
  * `TextBlockExporter#exportTo`/`#calculateFinalDimension` + `SvgGraphics
  * #ensureVisible`: translate the chrome-composed body by `(left, top)` and
@@ -141,10 +152,7 @@ export function applyDocumentMargin(fragment: RenderFragment, margin: DocumentMa
     ...fragment,
     body: shiftFragmentBody(fragment.body, margin.left, margin.top),
     ...shiftedFold(fragment, margin.left, margin.top),
-    exportedDimension: {
-      width: fragment.width + margin.left + margin.right,
-      height: fragment.height + margin.top + margin.bottom,
-    },
+    exportedDimension: marginedDimension(fragment, margin),
     width: Math.floor(fragment.width + margin.left + margin.right + ENSURE_VISIBLE_DELTA),
     height: Math.floor(fragment.height + margin.top + margin.bottom + ENSURE_VISIBLE_DELTA),
   };

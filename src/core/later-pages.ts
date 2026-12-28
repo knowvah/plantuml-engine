@@ -9,7 +9,7 @@
 import { DOCUMENT_START, pageAfter } from './preprocessor-first-page.js';
 import type { PreprocessorResult, SkinparamAssignment } from './preprocessor.js';
 
-/** What an AST with pages of its own answers; read structurally, as `index.ts#annotationsOf` reads the chrome. */
+/** What an AST with pages of its own answers; read structurally, as `annotations/of-ast.ts#annotationsOf` reads the chrome. */
 interface PagedAst {
   readonly pages?: readonly { readonly pageStart?: number }[];
 }

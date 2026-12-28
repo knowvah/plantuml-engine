@@ -36,6 +36,11 @@ export interface DescriptiveNode {
   naturalAlignment?: 'left' | 'right';
   id: string;
   display: string;
+  /**
+   * The line of the caller's document that made the entity, from 0 (`ParseState.line`). The xdot output reads it
+   * (#422). Port-only: upstream gives the entity the line's `LineLocation` (`CommandCreateElementFull.java:328`).
+   */
+  line?: number;
   /** Upstream `USymbol` shape — drives both layout sizing and render dispatch. */
   symbol: USymbol;
   /** Nested children — non-empty only for container symbols. */

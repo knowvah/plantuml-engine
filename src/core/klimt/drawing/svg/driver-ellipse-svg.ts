@@ -24,7 +24,7 @@ const DEG_TO_RAD = Math.PI / 180;
 
 /** Center + radii grouping for `drawArc` below, kept under this port's
  * per-function param budget. */
-interface EllipseGeometry {
+export interface EllipseGeometry {
   readonly cx: number;
   readonly cy: number;
   readonly rx: number;
@@ -63,12 +63,24 @@ export class DriverEllipseSvg implements UDriver<UEllipse> {
   // is identical in both branches modulo swapped operands, matching
   // upstream.
   private drawArc(geo: EllipseGeometry, start: number, extend: number): void {
-    const angleA = extend > 0 ? start : start + extend;
-    const angleB = extend > 0 ? start + extend : start;
-    const x1 = geo.cx + Math.sin(angleA * DEG_TO_RAD) * geo.rx;
-    const y1 = geo.cy + Math.cos(angleA * DEG_TO_RAD) * geo.ry;
-    const x2 = geo.cx + Math.sin(angleB * DEG_TO_RAD) * geo.rx;
-    const y2 = geo.cy + Math.cos(angleB * DEG_TO_RAD) * geo.ry;
-    this.svg.svgArcEllipse(geo.rx, geo.ry, x1, y1, x2, y2);
+    this.svg.svgArcEllipse(geo.rx, geo.ry, ...arcEndpoints(geo, start, extend));
   }
+}
+
+/**
+ * Where the arc of `drawArc` starts and ends: `x1, y1, x2, y2` (`DriverEllipseSvg.java:83-99`). `start` already
+ * holds the 90 degrees that `draw` adds. Exported for the xdot backend, which draws the same arc.
+ */
+export function arcEndpoints(
+  geo: EllipseGeometry,
+  start: number,
+  extend: number,
+): [x1: number, y1: number, x2: number, y2: number] {
+  const angleA = extend > 0 ? start : start + extend;
+  const angleB = extend > 0 ? start + extend : start;
+  const x1 = geo.cx + Math.sin(angleA * DEG_TO_RAD) * geo.rx;
+  const y1 = geo.cy + Math.cos(angleA * DEG_TO_RAD) * geo.ry;
+  const x2 = geo.cx + Math.sin(angleB * DEG_TO_RAD) * geo.rx;
+  const y2 = geo.cy + Math.cos(angleB * DEG_TO_RAD) * geo.ry;
+  return [x1, y1, x2, y2];
 }

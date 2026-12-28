@@ -505,3 +505,31 @@ describe('resolveAnnotationStyles -- documentBackgroundGradient (T2f)', () => {
     expect(styles.title.documentBackground).toBe('#FFFFFF');
   });
 });
+
+describe('resolveAnnotationStyles -- colours as styled, for a drawing that maps them itself', () => {
+  const reversed = { ...defaultTheme, monochrome: 'reverse' as const };
+  const styleMap = parseStyleBlock('legend {\n BackgroundColor red\n LineColor blue\n FontColor green\n}');
+
+  it('maps the three colours of a style through the theme by default', () => {
+    const { legend, title } = resolveAnnotationStyles(reversed, new Map(), styleMap);
+    // `255 - (r * 299 + g * 587 + b * 114) / 1000` in whole numbers (`ColorUtils.java:55-57`, `:72-75`):
+    // red 255 - 76, blue 255 - 29, green (#008000) 255 - 75.
+    expect([legend.backgroundColor, legend.lineColor, legend.fontColor]).toEqual(['#B3B3B3', '#E2E2E2', '#B4B4B4']);
+    expect(title.backgroundColor).toBeNull();
+  });
+
+  it('leaves them as the style states them when asked to', () => {
+    const { legend, title } = resolveAnnotationStyles(reversed, new Map(), styleMap, 'asStyled');
+    expect([legend.backgroundColor, legend.lineColor, legend.fontColor]).toEqual(['red', 'blue', 'green']);
+    expect(title.backgroundColor).toBeNull();
+  });
+
+  it('is the same either way on a theme that maps nothing', () => {
+    expect(resolveAnnotationStyles(defaultTheme, new Map(), styleMap, 'asStyled').legend).toEqual({
+      ...resolveAnnotationStyles(defaultTheme, new Map(), styleMap).legend,
+      backgroundColor: 'red',
+      lineColor: 'blue',
+      fontColor: 'green',
+    });
+  });
+});

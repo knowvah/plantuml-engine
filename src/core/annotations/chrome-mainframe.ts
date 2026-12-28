@@ -15,6 +15,8 @@ import type { DisplayPositioned } from './model.js';
 import type { StringMeasurer } from '../measurer.js';
 import type { SpriteRegistry } from '../sprite-commands.js';
 import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
+import type { UGraphic } from '../klimt/UGraphic.js';
+import { UTranslate } from '../klimt/UTranslate.js';
 import { buildChromeTextBlock } from './blocks-creole.js';
 import { mergeFragmentDefs } from '../klimt/document-shell.js';
 import { shiftedFold, shiftFragmentBody } from './coord-shift.js';
@@ -192,6 +194,7 @@ function mainframeBack(style: AnnotationBoxStyle): { readonly fill: string; read
 }
 
 function bigFrameStyleOf(style: AnnotationBoxStyle, fillColor: string): BigFrameStyle {
+  const gradient = mainframeBackGradient(style);
   return {
     fillColor,
     lineColor: style.lineColor ?? '#181818',
@@ -199,6 +202,8 @@ function bigFrameStyleOf(style: AnnotationBoxStyle, fillColor: string): BigFrame
     roundCorner: style.roundCorner,
     padding: style.padding,
     ...dashArrayOf(style),
+    ...(gradient === undefined ? {} : { fillPaint: gradient }),
+    ...(style.lineStyle === undefined ? {} : { dash: style.lineStyle }),
   };
 }
 
@@ -228,12 +233,18 @@ function buildFramedBlock(
     shiftFragmentBody(original.body, layout.originalX + delta.dx, layout.originalY + delta.dy),
   ];
   const extraDefs = mergeFragmentDefs([original, titleBlock]);
+  const draw = (ug: UGraphic): void => {
+    layout.draw(ug);
+    titleBlock.draw(ug.apply(new UTranslate(3, 1)));
+    original.draw?.(ug.apply(new UTranslate(layout.originalX + delta.dx, layout.originalY + delta.dy)));
+  };
   return {
     body: parts.join(''),
     width: layout.width,
     height: layout.height,
     ...shiftedFold(original, layout.originalX + delta.dx, layout.originalY + delta.dy),
     ...(extraDefs === undefined ? {} : { extraDefs }),
+    draw,
   };
 }
 
@@ -259,5 +270,6 @@ export function addMainframe(
     height: style.margin.top + framed.height + style.margin.bottom,
     ...shiftedFold(framed, style.margin.left, style.margin.top),
     ...(framed.extraDefs === undefined ? {} : { extraDefs: framed.extraDefs }),
+    draw: (ug) => framed.draw?.(ug.apply(new UTranslate(style.margin.left, style.margin.top))),
   };
 }

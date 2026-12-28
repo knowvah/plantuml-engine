@@ -104,10 +104,12 @@ export interface Target {
   readonly inBody: boolean;
   /** Holds a parameter of the procedure or function around it, so its call decides what it names. */
   readonly takesParameter: boolean;
+  /** The line of its text that names it, from 0. */
+  readonly line: number;
 }
 
 /** What one line says of a target; {@link scanText} adds what the lines around it say. */
-type LineTarget = Omit<Target, 'inBody' | 'takesParameter'>;
+type LineTarget = Omit<Target, 'inBody' | 'takesParameter' | 'line'>;
 
 /** What one text names, in document order. */
 export interface TextScan {
@@ -151,7 +153,7 @@ export function scanText(source: string, store: IncludeStore): TextScan {
   const imports: string[] = [];
   const names: string[] = [];
   let body = NO_BODY;
-  for (const rawLine of source.split('\n')) {
+  for (const [index, rawLine] of source.split('\n').entries()) {
     if (!rawLine.includes('!')) continue;
 
     const line = rawLine.trimEnd();
@@ -162,7 +164,12 @@ export function scanText(source: string, store: IncludeStore): TextScan {
     if (imported !== undefined) imports.push(imported);
     const target = targetOf(line, store);
     if (target !== undefined)
-      targets.push({ ...target, inBody: body.inBody, takesParameter: hasWord(target.url, body.parameters) });
+      targets.push({
+        ...target,
+        inBody: body.inBody,
+        takesParameter: hasWord(target.url, body.parameters),
+        line: index,
+      });
   }
   return { targets, imports, names };
 }

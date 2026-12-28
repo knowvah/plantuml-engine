@@ -57,6 +57,7 @@ function newState(ast: DescriptionDiagramAST): ParseState {
     diagram: newDiagram(),
     newDiagram,
     pendingNote: undefined,
+    line: 0,
     pages: [],
     executionError: undefined,
   };

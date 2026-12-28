@@ -9,13 +9,14 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2862 modules · 9287 exported names.
+2895 modules · 9466 exported names.
 
 ## `src/`
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `index.ts` | `RenderOptions`, `ImageProvider`, `ImageFetchResult`, `assembleSvg`, `loadElk`, `ElkBackend`, `stdlibStore`, `withStdlib`, `BundleData`, `StdlibStore`, `themeStore`, `withThemes`, `PackagedTheme`, `ThemePackage`, `ThemeStore`, `ThemeOverride`, `stdlibRegistry`, `StdlibChunkLoadError`, `StdlibRegistry`, `prepareIncludeStore`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `StdlibNotBundledError`, `IncludeWarmupOptions`, `SecurityProfile`, `remoteStdlib`, `StdlibResourceFetchError`, `StdlibRemoteManifest`, `RemoteBundle`, `spriteSplitStdlib`, `SpriteNotBundledError`, `SpriteSplitManifest`, `combineAssetStores`, `AssetPayload`, `AssetStore`, `renderPagesSync`, `renderSync`, `render`, `renderPages`, `renderAll` |  |
+| `annotation-chrome.ts` | `applyAnnotationChrome` | Annotation chrome (title, legend, caption, header, footer) for one assembled page: the step between `plugin.render` and `assembleSvg`. |
+| `index.ts` | `RenderOptions`, `ImageProvider`, `ImageFetchResult`, `assembleSvg`, `loadElk`, `ElkBackend`, `stdlibStore`, `withStdlib`, `BundleData`, `StdlibStore`, `themeStore`, `withThemes`, `PackagedTheme`, `ThemePackage`, `ThemeStore`, `ThemeOverride`, `stdlibRegistry`, `StdlibChunkLoadError`, `StdlibRegistry`, `prepareIncludeStore`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `StdlibNotBundledError`, `IncludeWarmupOptions`, `SecurityProfile`, `remoteStdlib`, `StdlibResourceFetchError`, `StdlibRemoteManifest`, `RemoteBundle`, `spriteSplitStdlib`, `SpriteNotBundledError`, `SpriteSplitManifest`, `combineAssetStores`, `AssetPayload`, `AssetStore`, `XdotResult`, `XdotErrorReason`, `DiagramType`, `renderPagesSync`, `renderSync`, `render`, `renderPages`, `renderXdotSync`, `renderXdot`, `renderXdotPagesSync`, `renderXdotPages`, `renderXdotAll`, `renderAll` |  |
 | `registered-plugins.ts` | `PluginRegistrar`, `registerPlugins` | The composition root's registrations, in upstream's factory order: the `factories.add(...)` run of `PSystemBuilder`'s constructor. |
 
 ## `src/core/`
@@ -43,6 +44,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `available-font-family-names.ts` | `availableFontFamilyNames` | `GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()`: the JVM host's font families. |
 | `backed-include-store.ts` | `BackedIncludeStore` | The store the async include prefetch fills and `render()` hands to the interpreter (`include-resolver.ts`, `startPrefetchWalk`). |
 | `block-extractor.ts` | `DiagramType`, `UmlSource`, `finalizeBlock`, `upstreamTypeOf`, `extractBlocks` | Block extractor: types a block's PREPROCESSED content, from the @start<type> keyword suffix or -- for plain @startuml -- by probing the first 20 non-empty content lines. |
+| `block-output.ts` | `PageContext`, `BlockPage`, `pagesOf`, `UnclosedBlock`, `BlockOutput`, `withPages` | What one diagram block becomes. |
 | `BlockUmlBuilder.ts` | `RawBlock`, `BlockUmlOk`, `BlockUmlErr`, `BlockUml`, `BlockUmlBuilderResult`, `readBlockUmls`, `buildBlockUmls`, `rawBlocksOf`, `ConfiguredBlock`, `configuredBlocksOf`, `getYamlHeader`, `buildBlockUml`, `isBlockEmpty` | `BlockUmlBuilder` -- the document -> blocks stage, and the reason it runs BEFORE the preprocessor. |
 | `build-theme.ts` | `ResolvedThemeAndStyles`, `buildTheme` | Theme resolution -- extracted out of `src/index.ts` (this repo's `check-complexity.py` 500-line file cap; a MECHANICAL move, no behavior change). |
 | `clock.ts` | `Clock`, `DEFAULT_CLOCK`, `renderClock`, `zoneOffsetSeconds`, `localEpochDay` | The one injected clock (gantt-engine-port D3a): TIM `%now` / `%date` and gantt's `today` read it, never the ambient wall clock. |
@@ -62,10 +64,10 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `diagram-border.ts` | `diagramBorderOf`, `diagramBorderRect`, `drawDiagramBorder` | diagram-border.ts -- `TextBlockExporter#maybeDrawBorder` (`core/TextBlockExporter.java:326-343`): the rectangle around the exported document, chrome and margin included. |
 | `diagram-type-set.ts` | `DiagramType`, `humanReadableName`, `findStartTypes` | Faithful port of `net.sourceforge.plantuml.core.DiagramType`'s start-tag candidate set — `findStartTypes` only. |
 | `DirectOsDiagram.ts` | `DirectOsDiagram`, `DirectOsGeometry` | `DirectOsDiagram`: a diagram that writes its own bytes to the output stream instead of exporting a klimt `TextBlock` (`@startmath`, `@startlatex`). |
-| `dispatcher-types.ts` | `ParseOptions`, `RenderFragment`, `CompleteSvg`, `AssembledSvg`, `PaginatedPlugin`, `PSystemFactoryBase`, `SyncPlugin`, `AsyncPlugin`, `DiagramPlugin` | The plugin contract and the fragment shapes the dispatcher resolves to: `ParseOptions`, `RenderFragment`, `CompleteSvg`, `AssembledSvg`, `PaginatedPlugin`, `SyncPlugin`, `AsyncPlugin`, `DiagramPlugin`. |
+| `dispatcher-types.ts` | `ParseOptions`, `RenderFragment`, `CompleteSvg`, `AssembledSvg`, `PaginatedPlugin`, `XdotPlugin`, `PSystemFactoryBase`, `SyncPlugin`, `AsyncPlugin`, `DiagramPlugin` | The plugin contract and the fragment shapes the dispatcher resolves to: `ParseOptions`, `RenderFragment`, `CompleteSvg`, `AssembledSvg`, `PaginatedPlugin`, `SyncPlugin`, `AsyncPlugin`, `DiagramPlugin`. |
 | `dispatcher.ts` | `ParseOptions`, `RenderFragment`, `CompleteSvg`, `AssembledSvg`, `PaginatedPlugin`, `SyncPlugin`, `AsyncPlugin`, `DiagramPlugin`, `PSystemFactoryBase`, `parseRefusalOf`, `Resolution`, `DiagramRegistry`, `registry` | Dispatcher: holds a registry of DiagramPlugin instances and resolves which one owns a given UmlSource **by attempting the parse**, exactly as upstream does (`PSystemBuilder#createPSystem`, `:257-283`). |
 | `document-back-color.ts` | `DocumentBackColor`, `styleNameOf`, `currentStyleBuilderOf`, `documentStyleBuilder`, `defaultFontStyleBuilder`, `isDark`, `documentBackColor` | The document background through the style engine (dss T1a, D1, D3, D4, D6): upstream's one read, `TitledDiagram#calculateBackColor`, over the ported `StyleBuilder`: StyleQuery.of3(SName.root, SName.document, getDiagramType().getStyleName()) |
-| `document-margin.ts` | `DocumentMargin`, `SEQUENCE_DOCUMENT_MARGIN`, `CUCA_DOCUMENT_MARGIN`, `documentMarginOf`, `ExportedDimension`, `exportedDimensionOf`, `calculateMargin`, `removeDocumentMargin`, `applyDocumentMargin` | document-margin.ts -- lgm-T1a: `TextBlockExporter`'s outer document margin, applied to a fragment AFTER `DiagramChromeFactory.create` composed its chrome (title/legend/caption/header/footer/mainframe), as upstream does. |
+| `document-margin.ts` | `DocumentMargin`, `SEQUENCE_DOCUMENT_MARGIN`, `CUCA_DOCUMENT_MARGIN`, `documentMarginOf`, `ExportedDimension`, `exportedDimensionOf`, `calculateMargin`, `removeDocumentMargin`, `marginedDimension`, `applyDocumentMargin` | document-margin.ts -- lgm-T1a: `TextBlockExporter`'s outer document margin, applied to a fragment AFTER `DiagramChromeFactory.create` composed its chrome (title/legend/caption/header/footer/mainframe), as upstream does. |
 | `document-positions.ts` | `documentPositions` |  |
 | `dot-engine-measurer.ts` | _(none)_ | The single install point for `@knowvah/dot-engine`'s text measurer. |
 | `dot-engine-messages.ts` | `withEngineMessagesDropped`, `withEngineMessagesCollected` | Keeps `@knowvah/dot-engine`'s graphviz messages off the host's console. |
@@ -89,11 +91,11 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `graph-layout.types.ts` | `DotInputNodeShape`, `DotInputPortRow`, `DotInputNode`, `DotInputEdge`, `DotInputCluster`, `DotInputTogether`, `DotInputGraph`, `DotLayoutResult` |  |
 | `hyperlink-font.ts` | `HyperlinkSpec`, `resolveHyperlinkSpec`, `hyperlinkFontFields` | The two hyperlink fields `FontConfiguration.create(skinParam, style, colors)` reads off the merged style (`FontConfiguration.java:212-217`): `PName.HyperLinkColor` and `Style#getHyperlinkUnderlineStroke`. |
 | `image-provider.ts` | `ImageFetchResult`, `ImageProvider` | Injectable fetch seam for remote images (`<img:http(s)://…>`, `<img src=…>`). |
-| `include-prefetch-walk.ts` | `WalkSources`, `walkIncludes` | The walk that fills the {@link IncludeStore} before the synchronous interpreter runs (`include-resolver.ts`). |
+| `include-prefetch-walk.ts` | `WalkSources`, `IncludeMiss`, `walkIncludes` | The walk that fills the {@link IncludeStore} before the synchronous interpreter runs (`include-resolver.ts`). |
 | `include-resolver-errors.ts` | `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `blockedUrlError`, `includeTimeoutError`, `noFileError`, `tooDeepError`, `tooManyFilesError`, `CircularIncludeError` | The include seam's error types, split out of `include-resolver.ts` (which sits at the repo's 500-line cap) and re-exported from it unchanged. |
 | `include-resolver-node.ts` | `ReadFileFn`, `RealpathFn`, `makeNodeFsFetcher` |  |
 | `include-resolver-timeout.ts` | `withIncludeTimeout` | Bounding one include fetch by time -- the port of upstream's `Future#get(SecurityUtils.getSecurityProfile().getTimeout(), MILLISECONDS)` around every URL read (`security/SURL.java:357-358`, :402, :438). |
-| `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore`, `StoreOf`, `blockIncludeStores` | The ASYNC half of the include seam. |
+| `include-resolver.ts` | `MapIncludeStore`, `IncludeNotFoundError`, `StdlibNotBundledError`, `EMPTY_INCLUDE_STORE`, `IncludeStore`, `IncludeFetcher`, `CspIncludeError`, `CorsIncludeError`, `IncludeResolveError`, `CircularIncludeError`, `fetchInclude`, `prefetchIncludes`, `IncludeWarmupOptions`, `prepareIncludeStore`, `IncludeFailure`, `RenderPrefetch`, `prefetchForRender`, `PrefetchOf`, `blockPrefetches` | The ASYNC half of the include seam. |
 | `include-targets.ts` | `isComputed`, `Target`, `TextScan`, `scanText`, `networkUrlOf`, `isRelative` | What a text names, for the include prefetch walk (`include-prefetch-walk.ts`): the files that it includes, the archives that it imports, and whether a target leaves the page ({@link networkUrlOf}). |
 | `internal-emoji-store.ts` | `INTERNAL_EMOJI_ASSET_PREFIX`, `internalEmojiAssetKey`, `InternalEmojiStore`, `UntintedHidingEmojiStore`, `EmojiArtworkResolver`, `emojiArtworkResolverFor`, `internalEmojiStoreFrom` | The Twemoji artwork half of `<:name:>` emoji rendering. |
 | `internal-render-options.ts` | `InternalRenderOptions`, `isJarCompatibleStyleInput`, `withJarCompatibleStyleInput`, `clockOfOptions`, `sourceDescriptionOf`, `nestedRenderOptions`, `withClock`, `randomOfOptions`, `withRandom`, `injectedSeamsOf` |  |
@@ -153,7 +155,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `skinparam-supersedes-cascade.ts` | `withoutSupersededCascades` | A skinparam that executes after a `<style>` block wins its property by storage order. |
 | `skinparam-theme-builder.ts` | `buildThemePartial` | Builds a `Partial<Theme>` from a populated {@link SkinparamAccumulator} — only the keys that were actually seen during key processing are set. |
 | `skinparam-types.ts` | `SkinparamResult`, `StyleMap` | Shared public types for the skinparam resolution pipeline. |
-| `skinparam-warnings.ts` | `skinParamWarning`, `addUniqueWarning`, `SkinparamWarningSource`, `skinParamWarnings`, `uniqueWarnings`, `withWarningBanner` | The shared warning channel and banner of the engines that draw one (activity, sequence), lifted out of `diagrams/activity/activity-warnings.ts` (sdd2-T7e) so a second engine does not copy it. |
+| `skinparam-warnings.ts` | `skinParamWarning`, `addUniqueWarning`, `SkinparamWarningSource`, `skinParamWarnings`, `uniqueWarnings`, `withWarningBanner`, `warningBannerOver` | The shared warning channel and banner of the engines that draw one (activity, sequence), lifted out of `diagrams/activity/activity-warnings.ts` (sdd2-T7e) so a second engine does not copy it. |
 | `skinparam.ts` | `SkinparamResult`, `StyleMap`, `resolveColor`, `ELEMENT_BUCKET_SNAMES`, `parseStyleBlock`, `resolveSkinparam` | Skinparam resolution pipeline for plantuml-engine. |
 | `skins-builtin-rose-1.ts` | `ROSE_SKIN_PART1` | `rose` built-in `<style>`-grammar skin, part 1 of 2 -- skin-file-loading mission Batch 4 split, purely to keep every module under this project's 500-line-per-file limit (`rose.skin` alone is ~550 lines verbatim, by far the largest of the fi |
 | `skins-builtin-rose-2.ts` | `ROSE_SKIN_PART2` | `rose` built-in `<style>`-grammar skin, part 2 of 2 -- see {@link ROSE_SKIN_PART1}'s doc comment for why this split exists and how the two halves recombine. |
@@ -307,11 +309,12 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `body-ink.ts` | `InkBox`, `inkOfBody` | body-ink.ts -- lgm-T1a: `TextBlockUtils.getMinMax(original, sb, false)` (the `LimitFinder` draw pass `DiagramChromeFactory.decorateWithFrame` and `BigFrame` size the mainframe from) over an ALREADY-SERIALIZED fragment body. |
 | `chrome-export.ts` | `applyExportedChrome` | chrome-export.ts -- lgm-T1a: `UgDiagram#getExporter`'s order, once, for every fragment whose producer splits the document margin from the block. |
 | `chrome-mainframe.ts` | `ChromeTextContext`, `FramedOriginal`, `nonNullDisplay`, `addMainframe` | chrome-mainframe.ts — `DiagramChromeFactory.decorateWithFrame` (cdd-T34), split out of `chrome.ts` (cdd6 T2f, 500-line file cap) — a pure move, not a refactor: every function below is verbatim from that file, along with the shared {@link Ch |
-| `chrome.ts` | `AnnotationStyles`, `mergeTB`, `getTextX`, `applyChrome` | chrome.ts — mission G0b / T4: `DiagramChromeFactory.create`'s warnings-less half (mainframe → legend → title → caption → header/footer, header/footer outermost — decisions.md D1/D9) plus `DecorateEntityImage`'s vertical-stack composition ma |
+| `chrome.ts` | `AnnotationStyles`, `ChromeSlotContext`, `mergeTB`, `getTextX`, `applyChrome`, `DrawnBlock`, `ChromedDrawing`, `chromeDrawing` | chrome.ts — mission G0b / T4: `DiagramChromeFactory.create`'s warnings-less half (mainframe → legend → title → caption → header/footer, header/footer outermost — decisions.md D1/D9) plus `DecorateEntityImage`'s vertical-stack composition ma |
 | `commands.ts` | `removeEmptyColumns`, `matchAnnotationCommand` | `matchAnnotationCommand` — the line-oriented matcher parsers call at their own command-dispatch position (decisions.md D3: extraction inside each parser, never a textual pre-pass, so a `title`-shaped line inside a `note ... |
 | `coord-shift.ts` | `shiftFragmentBody`, `shiftedFold`, `formatShiftedCoordinates` | coord-shift.ts — mission G1d: the eager-arithmetic equivalent of upstream's `UGraphic.apply(new UTranslate(dx, dy))` coordinate-context threading (`klimt/UGraphic.java`/`UTranslate.java`, already ported at `src/core/klimt/UTranslate.ts` and |
 | `index.ts` | `DisplayPositioned`, `DiagramAnnotations`, `createAnnotations`, `horizontalAlignmentFromString`, `horizontalAlignmentFromStringOrDefault`, `isDisplayPositionedNull`, `isEmpty`, `noneDisplayPositioned`, `setCaption`, `setLegend`, `setMainFrame`, `setTitle`, `singleDisplayPositioned`, `updateFooter`, `updateHeader`, `verticalAlignmentFromString`, `withDisplay`, `withHorizontalAlignment`, `withLocation`, `matchAnnotationCommand`, `buildAnnotationBlock`, `AnnotationStyles`, `applyChrome`, `getTextX`, `mergeTB` | Public surface of the annotation model + command matcher (mission G0b). |
 | `model.ts` | `DisplayPositioned`, `noneDisplayPositioned`, `singleDisplayPositioned`, `isDisplayPositionedNull`, `withDisplay`, `withHorizontalAlignment`, `withLocation`, `horizontalAlignmentFromString`, `horizontalAlignmentFromStringOrDefault`, `verticalAlignmentFromString`, `DiagramAnnotations`, `createAnnotations`, `isEmpty`, `setTitle`, `setCaption`, `setLegend`, `setMainFrame`, `updateHeader`, `updateFooter` | DisplayPositioned + DiagramAnnotations — the shared chrome model ported from upstream `TitledDiagram`'s title/caption/legend/header/footer/ mainFrame fields. |
+| `of-ast.ts` | `annotationsOf`, `spritesOf` | What the page parts of a diagram are read from, off any engine's AST: its annotations and its sprites. |
 | `style.ts` | `BoxSides`, `AnnotationBoxStyle`, `AnnotationElement`, `LegendStyleFor`, `ResolvedAnnotationStyles`, `expandGrayShorthand`, `parseClockwise`, `resolveAnnotationStyles`, `getStyleName` | Annotation chrome style resolution. |
 | `WarningBannerBlock.ts` | `WarningBannerBlock`, `addWarnings` | `DiagramChromeFactory#addWarnings` and its `WarningBannerBlock` — the yellow banner `DiagramChromeFactory.create` draws ABOVE the raw text block (its first step, before the mainframe/legend/title/caption/header/footer `chrome.ts` composes), |
 
@@ -598,7 +601,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `arecibo-image.ts` | `ARECIBO_IMAGE` | The Arecibo message -- the `arecibo` image of upstream's `src/main/resources/net/sourceforge/plantuml/error/messages.yaml`, which `MessageRenderer.java#render` draws. |
 | `error-block.ts` | `Sink`, `ErrorBlock`, `mergeTB`, `mergeLR`, `drawImage`, `imageBlock`, `withMargin`, `renderErrorBlock` | The `TextBlock` composition the error, Welcome and Unsupported pages are built from — unwind2-S8. |
-| `error-diagrams.ts` | `preprocessorErrorSvg`, `DiagramRefusal`, `blockErrorSvg`, `errorSvg`, `getNoValidStartMessage`, `noValidStartSvg`, `emptySvg` | Error diagrams — upstream's `BlockUml#getDiagram`. |
+| `error-diagrams.ts` | `preprocessorErrorSvg`, `DiagramRefusal`, `blockErrorSvg`, `refusedLineOf`, `errorSvg`, `getNoValidStartMessage`, `noValidStartSvg`, `emptySvg` | Error diagrams — upstream's `BlockUml#getDiagram`. |
 | `error-page-exact.ts` | `errorPageBlock` | Exact `PSystemError` page geometry (C-17) — split out of `error-renderer.ts` (500-line complexity hook). |
 | `error-renderer.ts` | `setErrorPageObserver`, `renderPSystemError`, `renderPSystemUnsupported`, `renderPSystemWelcome` | Draws a `PSystemError` (and the black-on-white Welcome / Unsupported pages) to SVG. |
 | `error-text.ts` | `BLACK`, `RED`, `MY_GREEN`, `SANS`, `SIZE_12`, `SIZE_14`, `ERROR_PAGE_MARGIN`, `BAND_PAD_X`, `BAND_PAD_TOP`, `BAND_PAD_BOTTOM`, `HEADER_PAD_RIGHT`, `HEADER_PAD_BOTTOM`, `Run`, `parseCreoleSubset`, `drawRun` | The text primitives the error, Welcome and Unsupported pages share: the `HColors` and `GraphicStrings` font constants, the margins of `PSystemError#getGraphicalFormatted`, the Creole subset the Welcome and Unsupported strings use, and the o |
@@ -782,6 +785,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `AbstractUGraphicHorizontalLine.ts` | `AbstractUGraphicHorizontalLine` |  |
 | `ink-walk.ts` | `klimtStringBounderFor`, `runInkWalk`, `runInkWalkDrawn`, `driverBounderFor` | The `LimitFinder` ink walk every svek engine's `SvekResult#calculateDimension` runs (`TextBlockUtils.getMinMax`, klimt/shape/TextBlockUtils.java), with the string-bounder adapters the real draw pass uses. |
 | `LimitFinder.ts` | `LimitFinder` |  |
+| `link-part.ts` | `LinkPart`, `LinkPartSink`, `markLinkPart` | The parts of a link's drawing (ADR-004, decision 7). |
 | `UGraphicDelegator.ts` | `UGraphicDelegator` |  |
 | `UGraphicNo.ts` | `UGraphicNo` |  |
 | `UGraphicStencil.ts` | `UGraphicStencil` |  |
@@ -805,29 +809,50 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `driver-centered-character-svg.ts` | `DriverCenteredCharacterSvg` | driver-centered-character-svg.ts — the `UCenteredCharacter` → SVG `<path>` driver: one glyph outline, filled with the current foreground colour. |
-| `driver-dot-path-svg.ts` | `DriverDotPathSvg` | driver-dot-path-svg.ts — the `DotPath` → SVG `<path>` driver (svek edge splines). |
-| `driver-ellipse-svg.ts` | `DriverEllipseSvg` | driver-ellipse-svg.ts — the `UEllipse` → SVG `<ellipse>` (full ellipse) or `<path>` (elliptical arc) driver. |
-| `driver-image-svg-svg.ts` | `DriverImageSvgSvg` | driver-image-svg-svg.ts — `UImageSvg` → SVG `<image>` with an inlined, base64-encoded SVG document (`DriverImageSvgSvg`). |
-| `driver-image-svg.ts` | `DriverImageSvg` | driver-image-svg.ts — the `UImage` → SVG `<image>` driver (SI5b+E2r T7, D7). |
+| `driver-centered-character-svg.ts` | `outlineCommands`, `centeredCharacterOutline`, `DriverCenteredCharacterSvg` | driver-centered-character-svg.ts — the `UCenteredCharacter` → SVG `<path>` driver: one glyph outline, filled with the current foreground colour. |
+| `driver-dot-path-svg.ts` | `isTransparentPaint`, `DriverDotPathSvg` | driver-dot-path-svg.ts — the `DotPath` → SVG `<path>` driver (svek edge splines). |
+| `driver-ellipse-svg.ts` | `EllipseGeometry`, `DriverEllipseSvg`, `arcEndpoints` | driver-ellipse-svg.ts — the `UEllipse` → SVG `<ellipse>` (full ellipse) or `<path>` (elliptical arc) driver. |
+| `driver-image-svg-svg.ts` | `SvgImageOption`, `svgImageHref`, `DriverImageSvgSvg` | driver-image-svg-svg.ts — `UImageSvg` → SVG `<image>` with an inlined, base64-encoded SVG document (`DriverImageSvgSvg`). |
+| `driver-image-svg.ts` | `DriverImageSvg`, `drawnImageSize` | driver-image-svg.ts — the `UImage` → SVG `<image>` driver (SI5b+E2r T7, D7). |
 | `driver-line-svg.ts` | `DriverLineSvg` | driver-line-svg.ts — the `ULine` → SVG `<line>` driver. |
-| `driver-path-svg.ts` | `DriverPathSvg` | driver-path-svg.ts — the `UPath` → SVG `<path>` driver. |
-| `driver-pixel-svg.ts` | `DriverPixelSvg` | driver-pixel-svg.ts — the `UPixel` → SVG `<rect>` driver. |
+| `driver-path-svg.ts` | `paintsEqual`, `DriverPathSvg` | driver-path-svg.ts — the `UPath` → SVG `<path>` driver. |
+| `driver-pixel-svg.ts` | `PIXEL_SIZE`, `DriverPixelSvg` | driver-pixel-svg.ts — the `UPixel` → SVG `<rect>` driver. |
 | `driver-polygon-svg.ts` | `DriverPolygonSvg` | driver-polygon-svg.ts — the `UPolygon` → SVG `<polygon>` driver. |
 | `driver-rectangle-svg.ts` | `DriverRectangleSvg` | driver-rectangle-svg.ts — the `URectangle` → SVG `<rect>` driver. |
 | `driver-svg-stubs.ts` | `DriverImagePng`, `DriverTextAsPathSvg` | driver-svg-stubs.ts — D3′ throwing stubs for the SVG driver family members this task defers. |
 | `driver-text-svg-decorations.ts` | `ExtraLine`, `TextRenderDecorations`, `fontWeightOf`, `fontStyleOf`, `extraLineStrokeWidth`, `drawsUnderline`, `textRenderDecorations` | driver-text-svg-decorations.ts — the pure, emitter-independent half of `DriverTextSvg#draw`: every decision that method makes about a text run's `font-weight`, `font-style`, `text-decoration`, extended-colour decoration LINES and BACKCOLOR |
-| `driver-text-svg.ts` | `StringBounder`, `DriverTextSvg` | driver-text-svg.ts — the `UText` → SVG `<text>` driver. |
+| `driver-text-svg.ts` | `StringBounder`, `PreparedText`, `prepareText`, `DriverTextSvg`, `backGradientPatch` | driver-text-svg.ts — the `UText` → SVG `<text>` driver. |
 | `svg-graphics-core.ts` | `LengthAdjust`, `TransparentFillBehavior`, `basicSvgOption`, `SvgOption`, `seedOf`, `SvgGraphicsCore` | svg-graphics-core.ts — SvgGraphics's document-lifecycle layer: the options shape, low-level number formatting, fill/stroke state, and gradient-def registration needed by the constructor itself. |
-| `svg-graphics-elements.ts` | `TextOptions`, `RectangleGeometry`, `SvgGraphicsElements` | svg-graphics-elements.ts — the shape-drawing methods: every `svg*`-prefixed element-creation call plus the legacy `newpath`/`moveto`/…/`fill` path-builder API. |
+| `svg-graphics-elements.ts` | `TextOptions`, `getSvgFamily`, `svgTextFamily`, `RectangleGeometry`, `SvgGraphicsElements` | svg-graphics-elements.ts — the shape-drawing methods: every `svg*`-prefixed element-creation call plus the legacy `newpath`/`moveto`/…/`fill` path-builder API. |
 | `svg-graphics-shadow.ts` | `SvgGraphicsShadow` | svg-graphics-shadow.ts — the `<filter>` def machinery for drop shadows and text-backcolor filters. |
 | `svg-graphics.ts` | `SvgOption`, `basicSvgOption`, `LengthAdjust`, `TransparentFillBehavior`, `TextOptions`, `RectangleGeometry`, `META_HEADER`, `getMetadataHex`, `SvgGraphics`, `UGroupType`, `XmlNode` | svg-graphics.ts — the single upstream-named `SvgGraphics` entry point. |
 | `svg-interactive-assets.ts` | `interactiveCss`, `interactiveJs` | The `/svg/*.min.css` and `/svg/*.min.js` resources `SvgGraphics#getData` reads for `!pragma svginteractive true` (`SvgGraphics.java:214-225,254-263,276-286`), byte for byte, which a browser-safe library cannot read off a classpath. |
-| `svg-linear-gradient.ts` | `NumberFormat`, `buildLinearGradientKey`, `createLinearGradientElement`, `appendLinearGradientStops` | svg-linear-gradient.ts -- the multi-stop half of `SvgGraphics#createSvgGradient`. |
+| `svg-linear-gradient.ts` | `NumberFormat`, `stopXColor`, `toHexRGB`, `buildLinearGradientKey`, `createLinearGradientElement`, `appendLinearGradientStops` | svg-linear-gradient.ts -- the multi-stop half of `SvgGraphics#createSvgGradient`. |
 | `svg-option.ts` | `LengthAdjust`, `lengthAdjustOverride`, `TransparentFillBehavior`, `SvgOption`, `basicSvgOption` | svg-option.ts -- the `SvgOption` shape and the two small enums it carries. |
 | `svg-seed.ts` | `getSeed`, `seedOf`, `gradientVector` | UmlSource seed hashing (seedOf/getSeed) + gradient-vector policy for the SVG emitter. |
-| `u-graphic-svg.ts` | `UGraphicSvg` | u-graphic-svg.ts — `UGraphicSvg`, the concrete SVG backend that wires every `Driver*Svg` from this task into `AbstractCommonUGraphic`'s driver registry and owns the shared `SvgGraphics` document. |
+| `u-graphic-svg.ts` | `UGraphicSvg`, `textDriverBounderOf`, `stringBounderOf` | u-graphic-svg.ts — `UGraphicSvg`, the concrete SVG backend that wires every `Driver*Svg` from this task into `AbstractCommonUGraphic`'s driver registry and owns the shared `SvgGraphics` document. |
 | `xml-writer.ts` | `XmlContent`, `XmlWriter`, `XmlLeaf`, `XmlNode`, `XmlDocument` | xml-writer.ts — the dependency-free XML/SVG node stack `SvgGraphics` builds its document out of: a streaming text writer (`XmlWriter`) plus a small eager DOM (`XmlDocument`/`XmlNode`/`XmlLeaf`/`XmlContent`). |
+
+## `src/core/klimt/drawing/xdot/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `display-list.ts` | `DisplayUrl`, `DisplayDraw`, `DisplayEntry`, `DisplayList`, `replay` | The display list (ADR-004 decision 6, #419): every call a drawing makes on its backend, in order, with the stroke, the colours and the position each shape was drawn with. |
+| `driver-centered-character-xdot.ts` | `glyphOutlines`, `DriverCenteredCharacterXdot` | xdot driver for `UCenteredCharacter` (ADR-004, #419): the letter in the circle of a class, drawn as its outline and filled. |
+| `driver-ellipse-xdot.ts` | `DriverEllipseXdot` | xdot driver for `UEllipse` (ADR-004, #419): a whole ellipse, or the arc that `start` and `extend` cut from it. |
+| `driver-image-xdot.ts` | `DriverImageXdot`, `DriverImageSvgXdot` | xdot drivers for `UImage` and `UImageSvg` (ADR-004 decision 4, #425): an `I` step in the box of the SVG's `<image>`, for the data that element holds. |
+| `driver-line-xdot.ts` | `applyLineColor`, `DriverLineXdot` | xdot driver for `ULine` (ADR-004, #419). |
+| `driver-path-xdot.ts` | `outlinesOf`, `DriverPathXdot`, `DriverDotPathXdot` | xdot drivers for `UPath` and `DotPath` (ADR-004, #419). |
+| `driver-pixel-xdot.ts` | `DriverPixelXdot` | xdot driver for `UPixel` (ADR-004, #419): a square half a unit wide. |
+| `driver-polygon-xdot.ts` | `DriverPolygonXdot` | xdot driver for `UPolygon` (ADR-004, #419). |
+| `driver-rectangle-xdot.ts` | `DriverRectangleXdot` | xdot driver for `URectangle` (ADR-004, #419), and the fill and stroke rules every area driver shares. |
+| `driver-text-xdot.ts` | `fontFlags`, `DriverTextXdot` | xdot driver for `UText` (ADR-004, #419): one run of text on its baseline, with the width that was measured for it. |
+| `u-graphic-recorder.ts` | `UGraphicRecorder` | The recording backend (ADR-004 decision 6, #419): a `UGraphic` that draws nothing and keeps the calls made on it as a display list. |
+| `u-graphic-xdot.ts` | `XdotGraphicOption`, `colorMapperOf`, `UGraphicXdot` | The xdot backend (ADR-004, #419): a `UGraphic` that turns the shapes drawn into it into xdot drawing steps, one layer for each entity, cluster and link, and for the page. |
+| `xdot-geometry.ts` | `CubicChain`, `Box`, `EndpointArc`, `lineTo`, `quadTo`, `arcTo`, `roundedRectangle`, `chainBounds`, `closed`, `joinOutlines` | Geometry for the xdot backend (ADR-004, #419). |
+| `xdot-graphics.ts` | `XdotLayer`, `XdotLinkPartStart`, `XdotLossKind`, `XdotLoss`, `XdotTextRun`, `XdotGraphics` | The xdot drawing device (ADR-004, #419): what `SvgGraphics` is to the SVG backend. |
+| `xdot-outline.ts` | `Outline`, `cornersOf`, `OutlineBuilder` | Outlines for the xdot backend (ADR-004, #419): the sub-paths of a `UPath` or of a glyph, each one a chain of cubic curves. |
+| `xdot-paint.ts` | `XDOT_TRANSPARENT`, `xdotColor`, `XdotGradientFill`, `twoColorGradient`, `linearGradient`, `placeGradient`, `slants` | Paint for the xdot backend (ADR-004, #419): colours as hex, and the two gradients of the SVG backend as the one linear gradient xdot has. |
 
 ## `src/core/klimt/font/`
 
@@ -1602,6 +1627,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `TMemoryGlobal.ts` | `TMemoryGlobal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryGlobal.java |
 | `TMemoryLocal.ts` | `TMemoryLocal` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TMemoryLocal.java |
 | `TMode.ts` | `TMode` | Empty marker class, ported verbatim. |
+| `TopLineLocation.ts` | `TopLineLocation`, `readLocationOf`, `topLinePositionOf`, `callerPositionOf`, `TopLineTracker` | Port-only (#422, #427): which line of the caller's document made a line of the interpreter's result. |
 | `Trie.ts` | `Trie` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/Trie.java |
 | `TrieImpl.ts` | `TrieImpl` | A character trie used to find the longest declared variable/function name starting at a given position in a source line (`$` sigils and all) -- the "longest match" lookup that lets `!$foo` and `!$foobar` coexist without one shadowing the ot |
 | `TVariableScope.ts` | `TVariableScope`, `lazzyParse` | @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/tim/TVariableScope.java |
@@ -1839,6 +1865,27 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `Warning.ts` | `Warning` | Warning — an immutable, possibly multi-line diagnostic message with value equality (two `Warning`s built from the same lines are equal), matching upstream's `equals`/`hashCode` override. |
 | `WarningHandler.ts` | `WarningHandler` |  |
+
+## `src/core/xdot/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `xdot-steps.ts` | `writeSteps` | Drawing steps as xdot text: the value of one `_draw_` attribute (ADR-004, #418). |
+| `xdot-text.ts` | `XdotValueError`, `finite`, `xdotNumber`, `xdotInches`, `utf8Length`, `xdotCounted`, `escString`, `dotString`, `dotKey`, `flippedPoints`, `flippedY` | The lexical layer of the xdot writer (ADR-004, #418): numbers, counted strings and DOT strings. |
+| `xdot-types.ts` | `XDOT_FONT_FLAG`, `XdotGradientStop`, `XdotLinearGradient`, `XdotPaint`, `XdotLineStyle`, `XdotPen`, `XdotEllipseStep`, `XdotPolygonStep`, `XdotPolylineStep`, `XdotBezierStep`, `XdotFont`, `XdotTextAlign`, `XdotTextStep`, `XdotImageStep`, `XdotStep`, `XdotAttributes`, `XdotNode`, `XdotCluster`, `XdotEdge`, `XdotGraph` | The plain data the xdot writer turns into text (ADR-004, #418). |
+| `xdot-writer.ts` | `writeXdot` | The xdot writer: plain data in, xdot text out (ADR-004, #418). |
+
+## `src/core/xdot-export/`
+
+| Module | Exports | Purpose |
+|---|---|---|
+| `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `TextSkin`, `AttributeContext`, `plainText`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
+| `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
+| `xdot-output.ts` | `xdotOf`, `pagePictureOf`, `XDOT_OUTPUT`, `XDOT_PAGES` | The xdot side of the block pipeline (ADR-004): what the `renderXdot…` functions make of one block. |
+| `xdot-page.ts` | `PageParts`, `withPageParts` | The page parts of an xdot picture (#431): title, header, footer, caption, legend and mainframe around the diagram, then the margin and the border of the page. |
+| `xdot-picture.ts` | `XdotElement`, `XdotConnector`, `XdotLink`, `XdotBlock`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
+| `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `messageOf`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |
+| `xdot-route.ts` | `RouteEnd`, `routeOf`, `fromTailToHead` | The route of an edge, read from the line a link is drawn with (ADR-004): what the writer states as `pos`. |
 
 ## `src/diagrams/activity/`
 
@@ -2537,6 +2584,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `description-skin-param.ts` | `DescriptionSymbolStyles`, `DescriptionSkinParam` | The skin param `DescriptionDiagram`, its commands and the core svek driver read (cmde D3, dsd T8): core's `SkinParam`, which state uses as it is, plus the three symbol-style members upstream's `ISkinParam` declares and the description comma |
 | `description-svek-pass.ts` | `SvekPassInput`, `SvekPass`, `layoutSvekPass` | dsd T12 (D3, D4): description laid out through the core svek maker. |
 | `description-svek-read.ts` | `readNodes` | The solved svek pass read back as the tree description's renderer draws (dsd D3): every opened cluster and every node of the `Bibliotekon`, each where core holds it when this is called. |
+| `description-xdot.ts` | `XdotDrawingContext`, `PageOffset`, `xdotElementsOf`, `xdotLinksOf`, `descriptionXdotPicture` | What description hands the xdot export of its layout (ADR-004, decision 1): the boxes and names of its elements, its links in the order of the source, and what a reader can ask of each (#422). |
 | `DescriptionDiagram.ts` | `DescriptionDiagram`, `createDescriptionDiagram` | `DescriptionDiagram`: the description diagram (component, use case, deployment, archimate, C4), an `AbstractEntityDiagram` whose commands build its model through core's quark namespace, entity factory, group stack and link list (cmde D2). |
 | `element-embedded-block.ts` | `EmbeddedElementBlock`, `scanEmbeddedElementBlock` | `PSystemCommandFactory#addOneSingleLineManageEmbedded2` (`:288-307`) for `CommandCreateElementMultilines`' TYPE1 element body (`parser.ts`'s `continueElementBlock`): while an open element block is accumulating body lines, a line that OPENS |
 | `element-grammar-nosymbol.ts` | `RE_BARE_AS_DECORATED`, `BareAsDecorated`, `parseBareAsDecorated`, `RE_BARE_QUOTED_DECL`, `RE_BARE_DECORATED_DECL`, `RE_CODE_AS_QUOTED_DISPLAY`, `CodeAsQuotedDisplay`, `parseCodeAsQuotedDisplay` | `CommandCreateElementFull`'s declaration alternatives with the leading SYMBOL keyword OMITTED (`getRegexConcat:84`, `(?:(ALL_TYPES\|\(\))[%s]+)?` — the group is optional). |
@@ -2572,7 +2620,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `renderer-hidden-graphic.ts` | `UGraphicHidden` | cmde T9 (#272): what a hidden leaf writes. |
 | `renderer-note-opale.ts` | `NOTE_STROKE_WIDTH`, `NotePaints`, `drawNoteShape` | renderer-note-opale.ts — T1e (opale note port): draws a `symbol === 'note'` leaf's Opale fold-outline + corner triangle instead of a plain box, when `DescriptionNodeGeo.opale` resolved (core `opalesOf`, off the solved pass, as class's own n |
 | `renderer-note.ts` | `drawNote` | renderer-note.ts -- `EntityImageNote#drawU` for a description `note` leaf, split out of `renderer-entity.ts` (at the 500-line cap). |
-| `renderer.ts` | `degenerateBlockDims`, `renderDescription`, `unwrapKlimtSvg` | The klimt-backed renderer of the description (component, use case, deployment) engine (T17): a laid-out body drawn into a real `UGraphicSvg` document. |
+| `renderer.ts` | `degenerateBlockDims`, `DescriptionPicture`, `descriptionPicture`, `renderDescription`, `unwrapKlimtSvg` | The klimt-backed renderer of the description (component, use case, deployment) engine (T17): a laid-out body drawn into a real `UGraphicSvg` document. |
 
 ## `src/diagrams/donors/`
 

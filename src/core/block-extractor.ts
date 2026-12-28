@@ -91,6 +91,13 @@ export interface UmlSource {
    *  refused line exactly where positions repeat (a procedure, a loop, an include). Absent as {@link linePositions}. */
   readonly traceIndexes?: readonly number[];
   /**
+   * Parallel to {@link lines}: the position, from 0, of the line of the caller's document that made each line
+   * (`tim/TopLineLocation.ts`): the line itself, the `!include` that brought it in, or the call of the procedure
+   * that added it. {@link linePositions} cannot say that: it counts inside the resource the text stands in.
+   * Port-only, for the xdot output (#422, #427); absent as {@link linePositions}.
+   */
+  readonly topLinePositions?: readonly (number | undefined)[];
+  /**
    * G2 N39: parallel to {@link rawStyles} -- see `preprocessor.ts
    * #PreprocessorResult.stylePositions`'s doc comment. Absent for a
    * hand-built literal fixture, same fallback contract as

@@ -51,7 +51,7 @@ import type { StdlibRegistry } from './tim/StdlibRegistry.js';
 import { DEFAULT_SECURITY_PROFILE, getTimeout, type SecurityProfile } from './security/SecurityProfile.js';
 import { isFetchOk } from './security/fetch-gate.js';
 import { withIncludeTimeout } from './include-resolver-timeout.js';
-import { walkIncludes, type WalkSources } from './include-prefetch-walk.js';
+import { walkIncludes, type IncludeMiss, type WalkSources } from './include-prefetch-walk.js';
 import { networkUrlOf } from './include-targets.js';
 import type { RenderOptions } from './render-options.js';
 import { configLinesOf } from './theme-config.js';
@@ -224,13 +224,22 @@ function fetchTarget({ fetcher, profile, allowlist }: FetchConfig, url: string):
 /** Shared by {@link prefetchIncludes} and {@link prepareIncludeStore} so
  *  ADR-5b's `extraSpriteNames` (and the security options) reach the walk
  *  without adding a parameter to `prefetchIncludes`'s public signature. */
-async function startPrefetchWalk(
-  source: string,
-  config: FetchConfig & Omit<WalkSources, 'request'>,
-): Promise<IncludeStore> {
-  const store = new BackedIncludeStore(config.base);
-  await walkIncludes(source, store, { ...config, request: (url) => fetchTarget(config, url) });
+async function startPrefetchWalk(source: string, config: WalkConfig): Promise<IncludeStore> {
+  const { store, miss } = await walkToStore(source, config);
+  if (miss !== undefined) throw miss.error;
   return store;
+}
+
+type WalkConfig = FetchConfig & Omit<WalkSources, 'request'>;
+
+/** The store that a walk of `source` fills, and the first file that the diagram needs and no place served. */
+async function walkToStore(
+  source: string,
+  config: WalkConfig,
+): Promise<{ store: IncludeStore; miss: IncludeMiss | undefined }> {
+  const store = new BackedIncludeStore(config.base);
+  const miss = await walkIncludes(source, store, { ...config, request: (url) => fetchTarget(config, url) });
+  return { store, miss };
 }
 
 /**
@@ -316,13 +325,50 @@ export interface IncludeWarmupOptions {
  * `CircularIncludeError` (the `!include` chain loops — break it in the source).
  */
 export async function prepareIncludeStore(source: string, options?: IncludeWarmupOptions): Promise<IncludeStore> {
+  const fetched = await prefetchForRender(source, options);
+  if (!fetched.ok) throw fetched.error;
+  return fetched.store;
+}
+
+/** An include that could not be read before the diagram was. */
+export interface IncludeFailure {
+  /** What the fetcher, or the walk, rejected with. */
+  readonly error: unknown;
+  /** The line of the source, from 0, that names the include, or that names the text that does. */
+  readonly line?: number | undefined;
+}
+
+/** What {@link prefetchForRender} resolves to. */
+export type RenderPrefetch =
+  { readonly ok: true; readonly store: IncludeStore } | ({ readonly ok: false } & IncludeFailure);
+
+/**
+ * {@link prepareIncludeStore} with its failure as a value, so that a caller learns which line of `source` it
+ * comes from (#427). It never rejects.
+ */
+export async function prefetchForRender(source: string, options?: IncludeWarmupOptions): Promise<RenderPrefetch> {
+  try {
+    const { store, miss, configLines } = await walkForRender(source, options);
+    if (miss === undefined) return { ok: true, store };
+    // A miss above the source is one of the caller's theme, which stands on no line of the source.
+    const line = miss.line - configLines;
+    return { ok: false, error: miss.error, ...(line < 0 ? {} : { line }) };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+async function walkForRender(
+  source: string,
+  options: IncludeWarmupOptions | undefined,
+): Promise<{ store: IncludeStore; miss: IncludeMiss | undefined; configLines: number }> {
   const profile = options?.securityProfile ?? DEFAULT_SECURITY_PROFILE;
   // A render's caller theme may be `!theme <name>` (#312): its target is walked as if written at the top of the source.
   // `IncludeWarmupOptions` is published without `theme`, so a caller passes the `RenderOptions` that holds it.
   const { theme } = (options ?? {}) as Pick<RenderOptions, 'theme'>;
   const config = configLinesOf(theme);
   const walked = config.length === 0 ? source : [...config, source].join('\n');
-  return startPrefetchWalk(walked, {
+  const walk = await walkToStore(walked, {
     base: options?.includeStore,
     fetcher: options?.fetcher ?? ((url: string) => fetchInclude(url, getTimeout(profile))),
     registry: options?.stdlibRegistry,
@@ -330,21 +376,29 @@ export async function prepareIncludeStore(source: string, options?: IncludeWarmu
     profile,
     allowlist: options?.urlAllowlist ?? [],
   });
+  return { ...walk, configLines: lineCountOf(config) };
 }
 
-/** The store of one block's source. */
-export type StoreOf = (source: string) => Promise<IncludeStore>;
+/** How many lines `lines` are, once joined: one of them may hold several. */
+function lineCountOf(lines: readonly string[]): number {
+  return lines.length === 0 ? 0 : lines.join('\n').split('\n').length;
+}
+
+/** The store of one block's source, or why it has none. It never rejects. */
+export type PrefetchOf = (source: string) => Promise<RenderPrefetch>;
 
 /**
- * {@link prepareIncludeStore} for each block of one source. What the caller's theme names is walked once, when the first
- * block asks, and is the base of every block's own walk; when it fails, each block fails with it.
+ * {@link prefetchForRender} for each block of one source. What the caller's theme names is walked once, when the first
+ * block asks, and is the base of every block's own walk; when it fails, each block fails with it. A failure's
+ * line is a line of the block's source.
  */
-export function blockIncludeStores(options: RenderOptions | undefined): StoreOf {
+export function blockPrefetches(options: RenderOptions | undefined): PrefetchOf {
   const { theme, ...own } = options ?? {};
-  if (configLinesOf(theme).length === 0) return (source) => prepareIncludeStore(source, own);
-  let themed: Promise<IncludeStore> | undefined;
+  if (configLinesOf(theme).length === 0) return (source) => prefetchForRender(source, own);
+  let themed: Promise<RenderPrefetch> | undefined;
   return async (source) => {
-    themed ??= prepareIncludeStore('', options);
-    return prepareIncludeStore(source, { ...own, includeStore: await themed });
+    themed ??= prefetchForRender('', options);
+    const base = await themed;
+    return base.ok ? prefetchForRender(source, { ...own, includeStore: base.store }) : base;
   };
 }

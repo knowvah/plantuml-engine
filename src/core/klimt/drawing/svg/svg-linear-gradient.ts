@@ -29,14 +29,14 @@ const OPAQUE_BLACK: ResolvedColor = { r: 0, g: 0, b: 0, a: MAX_ALPHA };
 export type NumberFormat = (value: number) => string;
 
 /** `stop.getColor().toColor(mapper)` over the port's `Paint` seam (a gradient stop collapses to its first colour). */
-function stopXColor(color: Paint, mapper: ColorMapper): ResolvedColor {
+export function stopXColor(color: Paint, mapper: ColorMapper): ResolvedColor {
   const solid = typeof color === 'string' ? color : color.color1;
   const resolved = parseSimpleColor(solid);
   return resolved === undefined ? OPAQUE_BLACK : mapper.fromColorSimple(HColorSimple.create(resolved));
 }
 
 /** `XColor.toHexRGBColor(color.getRGB())`: `#RRGGBB`, uppercase, alpha dropped. */
-function toHexRGB(c: ResolvedColor): string {
+export function toHexRGB(c: ResolvedColor): string {
   const rgb = (c.r << TWO_BYTES_BITS) | (c.g << BYTE_BITS) | c.b;
   return '#' + rgb.toString(16).padStart(HEX_RGB_DIGITS, '0').toUpperCase();
 }

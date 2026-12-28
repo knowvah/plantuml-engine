@@ -565,6 +565,102 @@ byte-comparing or snapshotting this library's SVG must re-baseline. See
 
 Filed 2026-08-13 as accepted/permanent: the jar parses `dot -Tsvg` text (`svek/DotStringFactory.java:370-437`, `SvekEdge.java:618-637`), which prints every coordinate through `gvprintdouble` (`%.02f`, `lib/gvc/gvdevice.c:513-528`). cdd3-T-D3 (2026-09-26) ported that read at the one seam (`src/core/graph-layout-svek-read.ts`, defaulted for every caller at `graph-layout.ts#layoutGraph`): ties-to-even 2-dp rounding, the `|v| < 0.005` zero band, `YDelta(fullHeight)`, node/cluster/edge/label reads; lgm-T0b added the cluster-title read. Nothing is library-forced: fed the jar's own `svek-N.dot` (1698 cached dots), `@knowvah/dot-engine`'s `-Tsvg` text carries the same read values as real `dot -Tsvg` 16.1.0 on all but 11, which differ in the engine's edge routing, not in printing (filed as `docs/graphviz-issues/28-35`). `bipudo-23-xavu432` and three exact-tie fixtures (`tests/fixtures/lgm-T0b/`) render with 0 diffs.
 
+### xdot output — a format upstream does not have (addition, ADR-004)
+
+**Category: limitation (upstream has no such output; the port adds one).**
+
+**Upstream.** PlantUML writes pictures (`FileFormat`: PNG, SVG, PDF, EPS, TikZ, text). None of them is a graph a
+tool can search or walk, and `-tdot`-like output of the laid-out diagram does not exist.
+
+**This port.** `renderXdotSync` and `renderXdot`, and `renderXdotPagesSync`, `renderXdotPages` and
+`renderXdotAll` for pages and blocks (`src/index.ts`), return the laid-out diagram as
+[xdot](https://graphviz.org/docs/outputs/canon/#xdot): DOT text with positions and drawing steps, as `dot -Txdot`
+writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions and measurements:
+`planning/adr/ADR-004-xdot-output.md` (epic #415). Guide: `docs-site/guide/api.md`, "xdot output".
+
+- **The SVG does not change.** The functions are separate from `render` and `renderSync`, and build no SVG. The
+  steps come from the drawing calls the SVG is drawn with: a second `UGraphic` backend
+  (`src/core/klimt/drawing/xdot/`) records them, as upstream's `UGraphicDebug` records
+  (`TextBlockExporter.java:349-390`). No second renderer, and no SVG-to-xdot converter.
+- **Port-only calls inside mirrored code.** `SvekEdge#drawU` and `#drawTexts` (`src/core/svek/SvekEdge.ts`) call
+  `markLinkPart` before the line, each arrowhead and each label of a link (ADR-004, decision 7), so that the
+  export can keep them apart as Graphviz does (`_draw_`, `_hdraw_`, `_tdraw_`, `_ldraw_`, `_hldraw_`,
+  `_tldraw_`). `UGraphicDelegator#linkPart` forwards the call through a decorator. `UGraphicSvg` has no such
+  method, so the call does nothing there. Upstream's methods have no counterpart (`SvekEdge.java:908-1070`).
+- **Port-only plugin method.** An engine supports xdot through the optional `xdotPicture`
+  (`src/core/dispatcher-types.ts`). Description has it; every other engine reports `unsupported`.
+- **Attributes** (#422; `src/core/xdot-export/xdot-attributes.ts`, the list in the guide). Names are ADR-004's,
+  decision 5: Graphviz's own where the meaning is Graphviz's (`label`, `taillabel`, `headlabel`, `dir`, `URL`,
+  `tooltip`, `color`, `fillcolor`, `fontcolor`), otherwise the author's term (`type`, `alias`, `stereotype`,
+  `package`, `line`); a test holds the second list against Graphviz's attribute table
+  (`~/git/graphviz/doc/schema/attributes.xml`). `label` is the text of the atoms of the sheet that is drawn,
+  not the source text. A colour is hex. A text value is written as Graphviz's `escString`.
+- **Port-only source lines.** The jar gives an entity and a link a `LineLocation`
+  (`CommandCreateElementFull.java:328`, `CommandLinkElement.java:351`), which is where the text of the line
+  stands: for what a procedure of an included file adds, a line of that file. `line` must be a line of the
+  caller's source, so the interpreter also records which line of the document it is running at the top
+  (`src/core/tim/TopLineLocation.ts`, `TContext#executeLines`). A result line stands at a `TopLineLocation`,
+  which every reader of a `LineLocation` sees as the location upstream gives. `UmlSource.topLinePositions`
+  carries the positions to the parser, and the description records keep them (`DescriptiveNode.line`,
+  `DescriptiveLink.line`). The description SVG is not changed by it: this port's description entities still
+  have no `LineLocation`, so its SVG has no `data-source-line`, as before.
+- **What xdot cannot say** is lost or approximated: a shadow, a dash pattern other than dashed and dotted, a
+  gradient on a line, a slanted gradient on a box that is not square, a wavy underline, a text's back colour,
+  rotated text, a font weight that is neither regular nor bold. The backend counts each (`XdotLoss`,
+  `src/core/klimt/drawing/xdot/xdot-graphics.ts`).
+- **Containers** (#423; `src/core/xdot-export/xdot-graph.ts`). A container is `subgraph "cluster_<name>"` with
+  its box, title and the attributes of a node; one that holds nothing drawn is a node, as svek draws it as a
+  leaf. A link that ends at a container ends at an anchor (ADR-004, decision 3): a node of the container's name
+  inside its cluster, with `shape="none"`, `style="invis"`, `label=""` and no drawing, as svek itself lays such
+  a link out to a point node (`za<uid>`, `Cluster.ts:157-166`). The edge has `lhead` or `ltail`, the graph
+  `compound`. The anchor is in the text only; `nodes` of the result does not count it. A viewer that lists
+  `style=invis` nodes shows it under the container's name (work for dot-plugins).
+- **Emptied attributes in nested clusters.** DOT gives a subgraph the attributes of the graph around it
+  (`~/git/graphviz/lib/cgraph/attr.c:112-116`), so the writer states an attribute empty in a cluster where a
+  cluster around it has it and it has not, as graphviz's writer does (`write.c:272-280`).
+- **Images** (#425; ADR-004, decision 4). `UImage` and `UImageSvg` are `I` steps that name a graph attribute
+  `_image_<n>_`, a `data:` URI kept once per distinct data. The box and the data are those of the SVG's
+  `<image>`: the xdot drivers call the SVG drivers' own `drawnImageSize` and `svgImageHref`
+  (`src/core/klimt/drawing/svg/driver-image-svg.ts`, `driver-image-svg-svg.ts`), the second at scale 1 since
+  xdot is not scaled. An image whose `href` is not `data:` is left out and counted (`image-source`): no drawing
+  of this port makes one, and the file must hold no URL or path.
+- **Results** (#427; `src/core/xdot-export/xdot-output.ts`, `xdot-result.ts`). Where the SVG functions draw an
+  error page or the Welcome page, the xdot functions return a value. The Welcome page
+  (`PSystemWelcomeFactory.java:49-56`) and *Empty description* are an empty graph; a `@startdot` block is
+  `unsupported` whatever it holds, also where `PSystemDotFactory` refuses it. The `line` of an error is a line
+  of the caller's source. To know it, four port-only values are kept, and none changes what the SVG functions
+  draw: `TopLineLocation#isTopLine` and `PreprocessorFailure.callerPosition` (which document line called for a
+  line of an include or a procedure), `BlockUmlBuilderResult.unclosedPosition` (the `@start` with no `@end`),
+  and `Target.line` in the include prefetch (`prefetchForRender`, whose failure is a value with the line of the
+  source that leads to the missing file; `prepareIncludeStore` rejects with the same error as before).
+- **Page parts and notes** (#431; `src/core/xdot-export/xdot-page.ts`). Title, header, footer, caption, legend
+  and mainframe are steps of the graph's `_draw_`, in the order and at the places of the SVG's composition
+  (`UgDiagram.java:184-198`: `DiagramChromeFactory.create` around the block, then the exporter's margin and
+  `maybeDrawBorder`, `TextBlockExporter.java:282-288`). Our SVG composes them as text, so each composition step
+  now also carries a port-only `draw` with the same sizes and places (`AnnotationBlock.draw`,
+  `chrome.ts#chromeDrawing`, `BigFrameLayout.draw`, `skinparam-warnings.ts#warningBannerOver`); the SVG text is
+  built from the same values and its bytes are as before. An engine that leaves its page parts to the export
+  hands over the block they go around (`XdotPicture.block`). `scale` and `dpi` are not applied.
+  - The page parts are drawn through the diagram's `ColorMapper`, as upstream draws them
+    (`TextBlockExporter.java:176-178`), with styles that are not mapped beforehand
+    (`resolveAnnotationStyles(…, 'asStyled')`). Under `skinparam monochrome reverse` the xdot therefore has
+    the jar's colours where our SVG does not: a mainframe's fill (jar `#000`, our SVG `#FFF`) and a colour
+    stated inside a title (jar `#B3B3B3` for `<color:red>`, our SVG `#F00`).
+  - A handwritten diagram's page parts are straight in the xdot, as in our SVG. The jar draws them by hand
+    too (`TextBlockExporter.java:285-288`).
+  - A note is a node, and its connector an edge. A note with one link draws the connector as part of its own
+    outline (`EntityImageNote.java:237-265`) and the link draws nothing (`SvekEdge.java:884-885`); the edge
+    then has the solved path as its route and no drawing (`XdotLink.connector`).
+- **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
+  loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
+  and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
+  A block with no graph is one result. A description diagram with `newpage` is one page, as in the jar:
+  `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
+  export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
+  fourth argument of `xdotPicture`; none of the engines with xdot draws pages yet.
+- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided), and class and state
+  diagrams (#428, #429).
+
 ## Preprocessor (TIM)
 
 Recorded 2026-07-13 with mission SI5a, which replaced the flat line-loop

@@ -53,6 +53,12 @@ import { resolveColorPaint } from '../skinparam-key-handlers.js';
 import { shiftFragmentBody } from './coord-shift.js';
 import type { BoxStyle } from '../svg.js';
 import { resolveColorToSvgHex } from '../klimt/color/HColorSet.js';
+import { Back } from '../klimt/Back.js';
+import { Fore } from '../klimt/Fore.js';
+import type { UGraphic } from '../klimt/UGraphic.js';
+import { UStroke } from '../klimt/UStroke.js';
+import { UTranslate } from '../klimt/UTranslate.js';
+import { URectangle } from '../klimt/shape/URectangle.js';
 
 /** The fragment shape {@link buildAnnotationBlock} returns — width/height
  *  are the block's OWN reported dimension (post padding/border/+1/margin),
@@ -73,6 +79,12 @@ export interface AnnotationBlock {
    *  original's own, shifted by wherever the composition placed it. Absent for a block that carries none. */
   readonly drawnMaxX?: number;
   readonly drawnMaxY?: number;
+  /**
+   * Draws what `body` holds into another backend, with its origin at the graphic's: the xdot export (ADR-004),
+   * which writes no SVG. Port-only: upstream's chrome is a `TextBlock` and has no other form. Every block built
+   * here has it; a fragment that an engine wrote as SVG has none.
+   */
+  readonly draw?: (ug: UGraphic) => void;
 }
 
 /** `TextBlockBordered#calculateDimension` reports `width + 1, height + 1`
@@ -204,10 +216,39 @@ function buildBorderRect(style: AnnotationBoxStyle, textWidth: number, textHeigh
   // `root { LineColor … }` and `document { title { LineThickness 0 } }` — the
   // shape every bundled theme uses — draws a border the jar does not
   // (`yaml/tadari-70-nare798`, whose `<g class=\"title\">` holds ONE child).
+  if (!hasBorderRect(style)) return '';
+  return rect(0, 0, textWidth, textHeight, borderBoxStyle(style));
+}
+
+/** Whether {@link buildBorderRect} writes its rectangle: `TextBlockBordered#drawU`'s test (java:128-136). */
+function hasBorderRect(style: AnnotationBoxStyle): boolean {
   const noBorder = style.lineThickness === 0;
   const effectiveLineColor = noBorder ? null : style.lineColor;
-  if (resolveBoxPaint(style) === 'none' && effectiveLineColor === null) return '';
-  return rect(0, 0, textWidth, textHeight, borderBoxStyle(style));
+  return resolveBoxPaint(style) !== 'none' || effectiveLineColor !== null;
+}
+
+/** What {@link buildAnnotationBlock} draws, and where: the box, and the text inside its padding. */
+interface BorderedText {
+  readonly style: AnnotationBoxStyle;
+  readonly text: Pick<AnnotationBlock, 'draw'>;
+  readonly textWidth: number;
+  readonly textHeight: number;
+}
+
+/**
+ * The body of {@link buildAnnotationBlock} as drawing calls: the rectangle of {@link buildBorderRect} with the
+ * same paint, stroke and corner, then the text, both inside the margin.
+ */
+function drawBorderedText(ug: UGraphic, { style, text, textWidth, textHeight }: BorderedText): void {
+  const bordered = ug.apply(new UTranslate(style.margin.left, style.margin.top));
+  if (hasBorderRect(style)) {
+    bordered
+      .apply(new Back(resolveBoxPaint(style)))
+      .apply(new Fore(style.lineColor ?? 'none'))
+      .apply(UStroke.withThickness(style.lineThickness))
+      .draw(URectangle.build(textWidth, textHeight).rounded(style.roundCorner));
+  }
+  text.draw?.(bordered.apply(new UTranslate(style.padding.left, style.padding.top)));
 }
 
 // ---------------------------------------------------------------------------
@@ -286,8 +327,7 @@ export function buildAnnotationBlock(
   // `<g>` after this returns); a nested transform here would double-shift
   // when chrome.ts later bakes its OWN (xText,yText) offset on top.
   const body = shiftFragmentBody(borderedBody, style.margin.left, style.margin.top);
-
-  return textBlock.extraDefs === undefined
-    ? { body, width, height }
-    : { body, extraDefs: textBlock.extraDefs, width, height };
+  const text = { style, text: textBlock, textWidth, textHeight };
+  const block = { body, width, height, draw: (ug: UGraphic) => drawBorderedText(ug, text) };
+  return textBlock.extraDefs === undefined ? block : { ...block, extraDefs: textBlock.extraDefs };
 }

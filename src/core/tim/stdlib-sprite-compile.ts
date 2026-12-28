@@ -24,6 +24,7 @@
  */
 
 import type { LineLocation } from './LineLocation.js';
+import { readLocationOf } from './TopLineLocation.js';
 import { splitStdlibPath } from './stdlib-path.js';
 import { StringLocated } from './StringLocated.js';
 
@@ -179,7 +180,8 @@ export function foldStdlibSprites(lines: readonly StringLocated[]): TracedLines 
   let joining = false;
   for (const line of lines) {
     const location = line.getLocation();
-    const mark = location === undefined ? undefined : SPRITE_MARKS.get(location);
+    // A result line stands at a `TopLineLocation`; the mark is on the object the line was read at.
+    const mark = location === undefined ? undefined : SPRITE_MARKS.get(readLocationOf(location));
     const head = data.at(-1);
     if (mark?.shape === 'continuation' && head !== undefined) {
       if (joining) data[data.length - 1] = withText(head, head.getString() + line.getString().trim());

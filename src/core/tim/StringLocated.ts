@@ -140,6 +140,11 @@ export class StringLocated {
     return new StringLocated(this.s, this.location, this.type, preprocessorError);
   }
 
+  /** Port-only: the same line at `location`, which says more than the one it has (`TopLineLocation.ts`). */
+  withLocation(location: LineLocation): StringLocated {
+    return new StringLocated(this.s, location, this.type, this.preprocessorError);
+  }
+
   /** @see ~/git/plantuml/.../text/StringLocated.java#getPreprocessorError */
   getPreprocessorError(): string | undefined {
     return this.preprocessorError;

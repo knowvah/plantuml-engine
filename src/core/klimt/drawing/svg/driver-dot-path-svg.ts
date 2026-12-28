@@ -34,7 +34,7 @@ import type { SvgGraphics } from './svg-graphics.js';
 import { DriverRectangleSvg } from './driver-rectangle-svg.js';
 
 // See the module doc comment above for the isTransparent() adaptation.
-function isTransparentPaint(p: HColorOrPaint): boolean {
+export function isTransparentPaint(p: HColorOrPaint): boolean {
   if (p instanceof HColorSimple) return p.isTransparent();
   return p === 'none' || p === 'transparent' || p === '#00000000';
 }

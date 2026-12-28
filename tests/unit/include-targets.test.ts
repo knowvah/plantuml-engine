@@ -52,6 +52,14 @@ describe('scanText', () => {
     expect(scan(line).names).toEqual([]);
   });
 
+  it('knows the line of each target, from 0, whatever stands between them', () => {
+    const { targets } = scan('@startuml', '!include a.iuml', '', "' !include no.iuml", 'rectangle x', '!theme zz');
+    expect(targets.map(({ url, line }) => [url, line])).toEqual([
+      ['a.iuml', 1],
+      [ZZ_THEME_FILE, 5],
+    ]);
+  });
+
   it('knows a target by its parameter, inside the body only', () => {
     const { targets } = scan(
       '!unquoted procedure INC(file, $ext = "iuml")',

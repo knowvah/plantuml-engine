@@ -46,15 +46,38 @@ const WIND_NON_ZERO = 1;
 /** One `d`-string command: letter, then its coordinate numbers. */
 const SEGMENT_RE = new RegExp('([MLQZ])([^MLQZ]*)', 'g');
 
+/** The commands of a glyph outline string, each with its numbers. Shared with the xdot backend. */
+export function outlineCommands(d: string): { readonly code: string; readonly n: readonly number[] }[] {
+  return [...d.matchAll(SEGMENT_RE)].map(([, code, args]) => ({
+    code: code!,
+    n: (args ?? '')
+      .split(/[\s,]+/)
+      .filter((t) => t !== '')
+      .map(Number),
+  }));
+}
+
+/**
+ * The outline `DriverCenteredCharacterSvg#draw` fills for a character centred on `x, y`, undefined when no
+ * outline was captured for it (`DriverCenteredCharacterSvg.java:57-82`). Shared with the xdot backend.
+ */
+export function centeredCharacterOutline(
+  characterCircled: UCenteredCharacter,
+  x: number,
+  y: number,
+): string | undefined {
+  const font = characterCircled.getFont();
+  // `BoxedCharacter`'s `UFontFactory.byDefault(8)` (sansSerif plain 12) has its own captures (decisions D4).
+  return isBoxedCharacterFont(font)
+    ? boxedGlyphPath(characterCircled.getChar(), x, y)
+    : spotGlyphPath(characterCircled.getChar(), font.getSize(), x, y);
+}
+
 /** Replays a `spotGlyphPath` string through `svg`'s path builder — the
  *  `PathIterator` loop of `SvgGraphics#drawPathIterator` (java:946-964). */
 function replayOutline(svg: SvgGraphics, d: string): void {
   svg.newpath();
-  for (const [, code, args] of d.matchAll(SEGMENT_RE)) {
-    const n = (args ?? '')
-      .split(/[\s,]+/)
-      .filter((t) => t !== '')
-      .map(Number);
+  for (const { code, n } of outlineCommands(d)) {
     if (code === 'M') svg.moveto(n[0]!, n[1]!);
     else if (code === 'L') svg.lineto(n[0]!, n[1]!);
     else if (code === 'Q') svg.quadto(n[0]!, n[1]!, n[2]!, n[3]!);
@@ -75,11 +98,7 @@ export class DriverCenteredCharacterSvg implements UDriver<UCenteredCharacter> {
     // (`HColorGradient#toColor` = `color1.toColor(mapper)`, HColorGradient.java:103-104).
     const textColor = noGradient(toSvgPaint(param.getColor(), mapper));
     this.svg.setFillColor(textColor); // java:79
-    const font = characterCircled.getFont();
-    // `BoxedCharacter`'s `UFontFactory.byDefault(8)` (sansSerif plain 12) has its own captures (decisions D4).
-    const outline = isBoxedCharacterFont(font)
-      ? boxedGlyphPath(characterCircled.getChar(), x, y)
-      : spotGlyphPath(characterCircled.getChar(), font.getSize(), x, y);
+    const outline = centeredCharacterOutline(characterCircled, x, y);
     if (outline !== undefined) replayOutline(this.svg, outline); // java:81
   }
 }

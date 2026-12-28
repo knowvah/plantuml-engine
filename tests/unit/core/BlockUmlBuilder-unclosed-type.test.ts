@@ -51,6 +51,13 @@ describe('BlockUmlBuilder -- unclosedDiagramType', () => {
     expect(result.unclosedDiagramType).toBeUndefined();
   });
 
+  it('knows the line of the open @start, from 0, and none when no block is open (port-only, #427)', () => {
+    expect(readBlockUmls('@startuml\nA -> B\n').unclosedPosition).toBe(0);
+    expect(readBlockUmls('intro\n\n@startuml\nA -> B\n@enduml\n@startjson\n{}\n').unclosedPosition).toBe(5);
+    expect(readBlockUmls('@startuml\nA -> B\n@enduml\n').unclosedPosition).toBeUndefined();
+    expect(readBlockUmls('hello there\n').unclosedPosition).toBeUndefined();
+  });
+
   it('names a trailing open block after a closed one, which still draws', () => {
     const result = readBlockUmls('@startuml\nA -> B\n@enduml\n@startuml\nB -> C\n');
     expect(result.blocks).toHaveLength(1);

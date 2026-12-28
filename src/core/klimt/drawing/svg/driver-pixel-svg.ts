@@ -23,7 +23,7 @@ import type { UPixel } from '../../shape/UPixel.js';
 import type { SvgGraphics } from './svg-graphics.js';
 
 /** The pixel's side and stroke width. @see DriverPixelSvg.java:54,56 */
-const PIXEL_SIZE = 0.5;
+export const PIXEL_SIZE = 0.5;
 
 /** Upstream: `DriverPixelSvg`. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/DriverPixelSvg.java:44-58 */
 export class DriverPixelSvg implements UDriver<UPixel> {
