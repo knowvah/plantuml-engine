@@ -75,7 +75,7 @@ const NOT_COMPARED: Readonly<Record<string, keyof typeof REASONS>> = {
   'usecase-title-style/skin-title-allowmixing.puml': 'classDiagram',
 };
 
-/** The one fixture that draws an image: it must fail, not lose the image (#425 adds the driver). */
+/** The one fixture that draws an image (#425). */
 const DRAWS_AN_IMAGE = 'description-svek-driver/dsd-embedded-class.puml';
 
 /** The description fixtures of a folder that is mostly other diagrams: text with and without a stated length. */
@@ -92,7 +92,7 @@ const ALL = [
   ),
   ...LENGTH_ADJUST,
 ];
-const COMPARED = ALL.filter((name) => !(name in NOT_COMPARED) && name !== DRAWS_AN_IMAGE);
+const COMPARED = ALL.filter((name) => !(name in NOT_COMPARED));
 
 const sourceOf = (name: string): string => readFileSync(join(FIXTURES, name), 'utf8');
 
@@ -112,8 +112,8 @@ afterAll(() => {
 });
 
 describe('description fixtures drawn as xdot', () => {
-  it('compares 92 fixtures, and every fixture left out is one the test names', () => {
-    expect(COMPARED).toHaveLength(92);
+  it('compares 93 fixtures, and every fixture left out is one the test names', () => {
+    expect(COMPARED).toHaveLength(93);
     expect(Object.keys(NOT_COMPARED).filter((name) => !ALL.includes(name))).toEqual([]);
   });
 
@@ -133,15 +133,17 @@ describe('description fixtures drawn as xdot', () => {
       const xdot = replayedXdot(captured, list);
       const marks = svgMarks(svg);
       expect(marks.length).toBeGreaterThan(0);
-      expect(markDifferences(marks, xdotMarks(xdot.getLayers()))).toEqual([]);
+      expect(markDifferences(marks, xdotMarks(xdot.getLayers(), xdot.getImages()))).toEqual([]);
     },
   );
 
-  it('fails on a diagram that draws an image, and does not draw it without the image', () => {
+  it('draws the image of a diagram that has one where the SVG has it, with the data the SVG holds', () => {
     const captured = captureDescription(sourceOf(DRAWS_AN_IMAGE));
-    const list = recordPicture(captured);
-    expect(replayedSvg(captured, list)).toBe(directSvg(captured));
-    expect(() => replayedXdot(captured, list)).toThrow('No driver registered for shape UImage');
+    const xdot = replayedXdot(captured, recordPicture(captured));
+    const images = svgMarks(directSvg(captured)).filter((mark) => mark.kind === 'image');
+    expect(images).toHaveLength(1);
+    expect(xdotMarks(xdot.getLayers(), xdot.getImages()).filter((mark) => mark.kind === 'image')).toEqual(images);
+    expect([...xdot.getImages().keys()]).toEqual(['_image_0_']);
   });
 });
 
@@ -384,9 +386,9 @@ describe('what the fixtures cover', () => {
     layers = drawn.flatMap(({ xdot }) => [...xdot.getLayers()]);
   });
 
-  it('every kind of step but the image', () => {
+  it('every kind of step', () => {
     const ops = new Set(layers.flatMap((layer) => layer.steps.map((step) => step.op)));
-    expect([...ops].sort()).toEqual(['bezier', 'ellipse', 'polygon', 'polyline', 'text']);
+    expect([...ops].sort()).toEqual(['bezier', 'ellipse', 'image', 'polygon', 'polyline', 'text']);
   });
 
   it('entities, clusters, links and shapes on the page', () => {

@@ -60,9 +60,11 @@ export function linkLayer(
   return layer;
 }
 
-/** One step of a written drawing: its letter, and the string of a step that has one. */
+/** One step of a written drawing: its letter, the numbers before its string, and the string if it has one. */
 export interface WrittenOp {
   readonly op: string;
+  /** Empty for a step with points. */
+  readonly numbers: readonly number[];
   readonly text?: string;
 }
 
@@ -103,13 +105,13 @@ export function writtenOps(drawing: string): WrittenOp[] {
     const op = word();
     if (WITH_POINTS.has(op)) {
       for (let n = Number(word()) * 2; n > 0; n--) word();
-      ops.push({ op });
+      ops.push({ op, numbers: [] });
       continue;
     }
-    const numbers = NUMBERS_BEFORE[op];
-    if (numbers === undefined) throw new Error(`not an xdot step: ${op} at ${at} of ${drawing}`);
-    for (let n = 0; n < numbers; n++) word();
-    ops.push(WITHOUT_STRING.has(op) ? { op } : { op, text: counted() });
+    const count = NUMBERS_BEFORE[op];
+    if (count === undefined) throw new Error(`not an xdot step: ${op} at ${at} of ${drawing}`);
+    const numbers = Array.from({ length: count }, () => Number(word()));
+    ops.push(WITHOUT_STRING.has(op) ? { op, numbers } : { op, numbers, text: counted() });
   }
   return ops;
 }

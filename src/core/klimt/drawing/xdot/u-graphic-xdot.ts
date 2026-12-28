@@ -18,6 +18,8 @@ import { UCenteredCharacter } from '../../shape/UCenteredCharacter.js';
 import { UComment } from '../../shape/UComment.js';
 import { UEllipse } from '../../shape/UEllipse.js';
 import { UEmpty } from '../../shape/UEmpty.js';
+import { UImage } from '../../shape/UImage.js';
+import { UImageSvg } from '../../shape/UImageSvg.js';
 import type { UGroup } from '../../shape/UGroup.js';
 import { ULine } from '../../shape/ULine.js';
 import { UPath } from '../../shape/UPath.js';
@@ -31,6 +33,7 @@ import type { SvgOption } from '../svg/svg-graphics.js';
 import { stringBounderOf, textDriverBounderOf } from '../svg/u-graphic-svg.js';
 import { DriverCenteredCharacterXdot } from './driver-centered-character-xdot.js';
 import { DriverEllipseXdot } from './driver-ellipse-xdot.js';
+import { DriverImageSvgXdot, DriverImageXdot } from './driver-image-xdot.js';
 import { DriverLineXdot } from './driver-line-xdot.js';
 import { DriverDotPathXdot, DriverPathXdot } from './driver-path-xdot.js';
 import { DriverPixelXdot } from './driver-pixel-xdot.js';
@@ -89,6 +92,8 @@ export class UGraphicXdot extends AbstractCommonUGraphic {
     const textBounder = textDriverBounderOf(this.stringBounder, this.measurer);
     this.registerDriver(asShapeCtor<UText>(UText), new DriverTextXdot(xdot, textBounder));
     this.registerDriver(UCenteredCharacter, new DriverCenteredCharacterXdot(xdot));
+    this.registerDriver(asShapeCtor<UImage>(UImage), new DriverImageXdot(xdot));
+    this.registerDriver(asShapeCtor<UImageSvg>(UImageSvg), new DriverImageSvgXdot(xdot));
     this.registerDriver(UComment, DRAWS_NOTHING);
     this.registerDriver(UEmpty, DRAWS_NOTHING);
   }
@@ -114,6 +119,11 @@ export class UGraphicXdot extends AbstractCommonUGraphic {
   /** The steps drawn so far, in drawing order: one layer for each outermost group and for each stretch of the page. */
   getLayers(): readonly XdotLayer[] {
     return this.xdot.getLayers();
+  }
+
+  /** The data of each image that a step names, by that name, in the order of first use (ADR-004, decision 4). */
+  getImages(): ReadonlyMap<string, string> {
+    return this.xdot.getImages();
   }
 
   /** What the SVG of the same drawing shows and these steps do not. */

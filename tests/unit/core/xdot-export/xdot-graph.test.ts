@@ -13,8 +13,10 @@ import { THIN_PEN, xdotText } from '../../../helpers/xdot-graph.js';
 const PAGE = { width: 100, height: 60 };
 
 /** The graph of a drawing whose link layers are the links of the diagram, in drawing order, unless `links` says. */
-function graphOf(input: Omit<XdotGraphInput, 'width' | 'height' | 'links'> & Partial<XdotGraphInput>): XdotGraph {
-  return buildXdotGraph({ ...PAGE, links: linksOf(input.layers), ...input });
+function graphOf(
+  input: Omit<XdotGraphInput, 'width' | 'height' | 'links' | 'images'> & Partial<XdotGraphInput>,
+): XdotGraph {
+  return buildXdotGraph({ ...PAGE, links: linksOf(input.layers), images: new Map(), ...input });
 }
 
 /** The names of the nodes and the clusters of a graph, nested as they are. */
@@ -277,6 +279,21 @@ describe('buildXdotGraph: clusters', () => {
     expect(namesOf(graph).clusters['cluster_p']!.nodes).toEqual(['p', 'n1']);
     expect(elementNodeCount(graph)).toBe(4);
     expect(elementNodeCount(graphOf({ layers: [], elements: [] }))).toBe(0);
+  });
+});
+
+describe('buildXdotGraph: images', () => {
+  it('holds each image as an attribute of the graph, after compound, in the order of first use', () => {
+    const images = new Map([
+      ['_image_0_', 'data:image/png;base64,AAAA'],
+      ['_image_1_', 'data:image/svg+xml;base64,BBBB'],
+    ]);
+    const elements = [element('box', { path: 'web', children: [element('a')] }), element('b')];
+    const linked = graphOf({ layers: [linkLayer('b', 'box', [['line', []]])], elements, images });
+    expect(Object.entries(linked.attributes)).toEqual([['compound', 'true'], ...images]);
+    expect(graphOf({ layers: [], elements, images }).attributes).toEqual(Object.fromEntries(images));
+    // The data is on the graph alone.
+    expect(linked.clusters[0]!.attributes).toEqual({});
   });
 });
 

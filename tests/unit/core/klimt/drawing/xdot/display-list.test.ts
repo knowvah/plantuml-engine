@@ -12,7 +12,7 @@ import { UGraphicSvg } from '../../../../../../src/core/klimt/drawing/svg/u-grap
 import { replay, type DisplayList } from '../../../../../../src/core/klimt/drawing/xdot/display-list.js';
 import { UGraphicRecorder } from '../../../../../../src/core/klimt/drawing/xdot/u-graphic-recorder.js';
 import { UGroup, UGroupType } from '../../../../../../src/core/klimt/shape/UGroup.js';
-import { UImage } from '../../../../../../src/core/klimt/shape/UImage.js';
+import type { UShape } from '../../../../../../src/core/klimt/UShape.js';
 import { ULine } from '../../../../../../src/core/klimt/shape/ULine.js';
 import { URectangle } from '../../../../../../src/core/klimt/shape/URectangle.js';
 import { UText } from '../../../../../../src/core/klimt/shape/UText.js';
@@ -95,12 +95,13 @@ describe('UGraphicRecorder', () => {
   });
 
   it('keeps a shape that no backend can draw: what can be drawn is for the backend that replays', () => {
+    class UStar implements UShape {}
     const recorder = newRecorder();
-    const image = UImage.build(10, 10, 'data:image/png;base64,AAAA');
-    recorder.draw(image);
+    const star = new UStar();
+    recorder.draw(star);
     expect(recorder.getDisplayList()).toHaveLength(1);
-    expect(recorder.getDisplayList()[0]).toHaveProperty('shape', image);
-    expect(() => replay(recorder.getDisplayList(), newXdotGraphic())).toThrow('No driver registered for shape UImage');
+    expect(recorder.getDisplayList()[0]).toHaveProperty('shape', star);
+    expect(() => replay(recorder.getDisplayList(), newXdotGraphic())).toThrow('No driver registered for shape UStar');
   });
 
   it('answers what a drawing asks as the SVG backend built from the same options', () => {

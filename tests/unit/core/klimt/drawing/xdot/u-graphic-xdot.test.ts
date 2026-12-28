@@ -15,6 +15,9 @@ import { UEllipse } from '../../../../../../src/core/klimt/shape/UEllipse.js';
 import { UEmpty } from '../../../../../../src/core/klimt/shape/UEmpty.js';
 import { UGroup, UGroupType } from '../../../../../../src/core/klimt/shape/UGroup.js';
 import { UImage } from '../../../../../../src/core/klimt/shape/UImage.js';
+import { UImageSvg } from '../../../../../../src/core/klimt/shape/UImageSvg.js';
+import { svgImageHref } from '../../../../../../src/core/klimt/drawing/svg/driver-image-svg-svg.js';
+import { DEFAULT_SVG_DECIMALS } from '../../../../../../src/core/svg-format.js';
 import { ULine } from '../../../../../../src/core/klimt/shape/ULine.js';
 import { UPath, USegmentType } from '../../../../../../src/core/klimt/shape/UPath.js';
 import { UPixel } from '../../../../../../src/core/klimt/shape/UPixel.js';
@@ -25,6 +28,7 @@ import type { LinearGradientPaint } from '../../../../../../src/core/paint.js';
 import { XDOT_FONT_FLAG } from '../../../../../../src/core/xdot/xdot-types.js';
 import { drawOnBoth, fontOf, newXdotGraphic, stepsOf, STUB_BOUNDER } from '../../../../../helpers/xdot-drawing.js';
 import { BLACK, BLUE, RED, WHITE } from '../../../../../helpers/xdot-graph.js';
+import { SVG_DOCUMENT } from '../../../../../helpers/sample-images.js';
 
 const BLACK_PEN = { color: BLACK, width: 1, style: 'solid' } as const;
 const NO_PEN = { color: XDOT_TRANSPARENT, width: 1, style: 'solid' } as const;
@@ -606,19 +610,70 @@ describe('UCenteredCharacter', () => {
   });
 });
 
+describe('images (ADR-004, decision 4)', () => {
+  const PNG = 'data:image/png;base64,AAAA';
+  const OTHER = 'data:image/png;base64,BBBB';
+  const at = (ug: UGraphic, x: number, y: number): UGraphic => ug.apply(new UTranslate(x, y));
+
+  it('draws an image as a step in its box that names its data', () => {
+    const ug = newXdotGraphic();
+    at(ug, 5, 7).draw(UImage.build(10.4, 20.6, PNG));
+    expect(stepsOf(ug)).toEqual([{ op: 'image', x: 5, y: 7, width: 10.4, height: 20.6, name: '_image_0_' }]);
+    expect([...ug.getImages()]).toEqual([['_image_0_', PNG]]);
+  });
+
+  it('gives the drawn size as the SVG does: rounded when a raster backs the image', () => {
+    const ug = newXdotGraphic();
+    ug.draw(UImage.build(6.5, 3.9, PNG, { rasterWidth: 2, rasterHeight: 1 }));
+    expect(stepsOf(ug)).toEqual([{ op: 'image', x: 0, y: 0, width: 7, height: 4, name: '_image_0_' }]);
+  });
+
+  it('keeps one image once, and numbers the others in the order of first use', () => {
+    const ug = newXdotGraphic();
+    at(ug, 1, 0).draw(UImage.build(10, 10, PNG));
+    at(ug, 2, 0).draw(UImage.build(10, 10, OTHER));
+    at(ug, 3, 0).draw(UImage.build(30, 30, PNG));
+    expect(stepsOf(ug).map((step) => (step.op === 'image' ? [step.x, step.width, step.name] : []))).toEqual([
+      [1, 10, '_image_0_'],
+      [2, 10, '_image_1_'],
+      [3, 30, '_image_0_'],
+    ]);
+    expect([...ug.getImages()]).toEqual([
+      ['_image_0_', PNG],
+      ['_image_1_', OTHER],
+    ]);
+  });
+
+  it('draws an SVG image as the document the SVG backend embeds, in the size of the shape', () => {
+    const image = new UImageSvg(SVG_DOCUMENT, 1);
+    const ug = newXdotGraphic();
+    at(ug, 3, 4).draw(image);
+    expect(stepsOf(ug)).toEqual([
+      { op: 'image', x: 3, y: 4, width: image.getWidth(), height: image.getHeight(), name: '_image_0_' },
+    ]);
+    const data = ug.getImages().get('_image_0_')!;
+    expect(data).toBe(svgImageHref(image, { scale: 1, decimal: DEFAULT_SVG_DECIMALS }));
+    const document = Buffer.from(data.replace('data:image/svg+xml;base64,', ''), 'base64').toString('utf8');
+    expect(document.startsWith('<svg height="10" width="10" xmlns="http://www.w3.org/2000/svg" >')).toBe(true);
+    expect(document).toContain('<rect width="10" height="10" fill="blue"/>');
+  });
+
+  it('leaves out an image that is not given as data, and counts it: a file holds no URL and no path', () => {
+    const ug = newXdotGraphic();
+    ug.draw(UImage.build(10, 10, 'https://example.org/x.png'));
+    ug.draw(UImage.build(10, 10, '/tmp/x.png'));
+    expect(stepsOf(ug)).toEqual([]);
+    expect(ug.getImages().size).toBe(0);
+    expect(ug.getLosses()).toEqual([{ kind: 'image-source', detail: 'not a data: URI', count: 2 }]);
+  });
+});
+
 describe('shapes that draw nothing, and shapes with no driver', () => {
   it('UComment and UEmpty draw nothing', () => {
     const ug = newXdotGraphic();
     ug.draw(new UComment('a note in the SVG file'));
     ug.draw(new UEmpty(10, 10));
     expect(ug.getLayers()).toEqual([]);
-  });
-
-  it('an image fails until it has a driver (#425)', () => {
-    const ug = newXdotGraphic();
-    expect(() => ug.draw(UImage.build(10, 10, 'data:image/png;base64,AAAA'))).toThrow(
-      'No driver registered for shape UImage',
-    );
   });
 
   it('a shape nobody knows fails, and nothing is drawn in its place', () => {

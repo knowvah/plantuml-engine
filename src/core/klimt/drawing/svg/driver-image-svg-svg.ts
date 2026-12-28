@@ -53,7 +53,7 @@ function replaceFirstLiteral(text: string, search: string, replacement: string):
  *
  * @see SvgGraphics.java:1037-1050
  */
-function manageScale(image: UImageSvg, option: SvgOption): string {
+function manageScale(image: UImageSvg, option: SvgImageOption): string {
   const svgScale = image.getScale();
   let svg = image.getSvg(false);
   if (svgScale * option.scale === 1) return svg;
@@ -74,7 +74,7 @@ function manageScale(image: UImageSvg, option: SvgOption): string {
  *
  * @see SvgGraphics.java:1015-1026
  */
-function svgImageDocument(image: UImageSvg, option: SvgOption): string {
+function svgImageDocument(image: UImageSvg, option: SvgImageOption): string {
   const svg = manageScale(image, option);
   const height = Math.trunc(image.getHeight() * option.scale);
   const width = Math.trunc(image.getWidth() * option.scale);
@@ -84,6 +84,14 @@ function svgImageDocument(image: UImageSvg, option: SvgOption): string {
 }
 
 /** `UImageSvg` → `<image>` carrying the SVG as a base64 data URI. */
+/** What decides the document: the scale of the output and how many decimals its numbers have. */
+export type SvgImageOption = Pick<SvgOption, 'scale' | 'decimal'>;
+
+/** The `xlink:href` of the `<image>`: the document of `image`, base64 encoded (`SvgGraphics.java:1088-1089`). */
+export function svgImageHref(image: UImageSvg, option: SvgImageOption): string {
+  return DATA_URI_PREFIX + toBase64(new TextEncoder().encode(svgImageDocument(image, option)));
+}
+
 export class DriverImageSvgSvg implements UDriver<UImageSvg> {
   constructor(
     private readonly svg: SvgGraphics,
@@ -94,7 +102,6 @@ export class DriverImageSvgSvg implements UDriver<UImageSvg> {
   draw(image: UImageSvg, param: UParam): void {
     const x = param.getTranslate().getDx();
     const y = param.getTranslate().getDy();
-    const href = DATA_URI_PREFIX + toBase64(new TextEncoder().encode(svgImageDocument(image, this.option)));
-    this.svg.svgImageDataUri(x, y, image.getWidth(), image.getHeight(), href);
+    this.svg.svgImageDataUri(x, y, image.getWidth(), image.getHeight(), svgImageHref(image, this.option));
   }
 }

@@ -60,7 +60,8 @@ export function xdotOf(picture: XdotPicture, measurer: StringMeasurer): XdotResu
   drawBackground(xdot, picture);
   replay(recorder.getDisplayList(), xdot);
   const { width, height, elements, links } = picture;
-  return graphResult(buildXdotGraph({ width, height, layers: xdot.getLayers(), elements, links }));
+  const [layers, images] = [xdot.getLayers(), xdot.getImages()];
+  return graphResult(buildXdotGraph({ width, height, layers, images, elements, links }));
 }
 
 /**

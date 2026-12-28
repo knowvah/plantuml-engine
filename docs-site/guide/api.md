@@ -187,6 +187,30 @@ digraph {
   the graph around it, so without that a package would show the stereotype of
   the package it is in.
 
+#### Images
+
+A sprite or an `<img>` that the SVG holds as an `<image>` is an xdot `I`
+step: `I x y w h n -name`, with `x`, `y` the lower left corner and `w`, `h`
+the size the image is drawn at, which need not be the size of its raster. The
+step does not hold the image. `name` is an attribute of the graph,
+`_image_<n>_`, whose value is the image as a `data:` URI:
+
+```dot
+graph [_image_0_="data:image/png;base64,…", bb="…", xdotversion="1.7", _draw_="…"];
+"api" [_ldraw_="… I 40 120 48 48 9 -_image_0_ "];
+```
+
+- `n` counts from 0 in the order the images are first drawn. Two images are
+  one when their data is the same text, so a sprite drawn 200 times in one
+  colour is stored once (an 18 kB file where the data in every step would
+  make it 97 kB), and the same sprite in two tints twice.
+- The media type is that of the SVG's `<image>`: `image/png` for a sprite and
+  a PNG, `image/svg+xml` for an SVG document.
+- The file never holds a URL or a path. An `<img>` the SVG does not show (a
+  URL, a file, data that does not decode) is the text the SVG draws in its
+  place, such as `(Cannot decode: https://…)`.
+- An SVG sprite is drawn as its shapes, as in the SVG, and is no image.
+
 #### Attributes
 
 An attribute is written only when it has a value.

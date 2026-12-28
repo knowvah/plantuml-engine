@@ -47,6 +47,16 @@ export type Mark =
       readonly flags: number;
       /** Undefined when the SVG states no `textLength`. */
       readonly width: number | undefined;
+    }
+  | {
+      readonly kind: 'image';
+      readonly owner: string;
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+      /** The `data:` URI of the image. */
+      readonly data: string;
     };
 
 const SAMPLES = 64;
@@ -360,6 +370,12 @@ function signature(attributes: readonly (readonly [string, string])[]): string {
     .join(' ');
 }
 
+function imageMark(element: Element, owner: string): Mark {
+  const number = (name: string): number => Number(element.getAttribute(name));
+  const [x, y, width, height] = [number('x'), number('y'), number('width'), number('height')];
+  return { kind: 'image', owner, x, y, width, height, data: element.getAttribute('xlink:href') ?? '' };
+}
+
 function walk(element: Element, owner: string | undefined, marks: Mark[]): void {
   for (const child of Array.from(element.childNodes)) {
     if (child.nodeType !== 1) continue;
@@ -369,6 +385,7 @@ function walk(element: Element, owner: string | undefined, marks: Mark[]): void 
       walk(node, owner ?? own, marks);
     } else if (node.tagName === 'a') walk(node, owner, marks);
     else if (node.tagName === 'text') marks.push(...textMark(node, owner ?? PAGE));
+    else if (node.tagName === 'image') marks.push(imageMark(node, owner ?? PAGE));
     else if (node.tagName !== 'title') marks.push(...shapeMarks(node, owner ?? PAGE));
   }
 }
@@ -423,8 +440,11 @@ function stepRing(step: Exclude<XdotStep, { op: 'text' } | { op: 'image' }>): {
   return { ring: chainRing(step.points), fill: step.fill };
 }
 
-function stepMarks(step: XdotStep, owner: string): Mark[] {
-  if (step.op === 'image') throw new Error('the comparison does not know image steps');
+function stepMarks(step: XdotStep, owner: string, images: ReadonlyMap<string, string>): Mark[] {
+  if (step.op === 'image') {
+    const { x, y, width, height } = step;
+    return [{ kind: 'image', owner, x, y, width, height, data: images.get(step.name) ?? `no image ${step.name}` }];
+  }
   if (step.op === 'text') {
     const { family, size, flags } = step.font;
     return [
@@ -469,11 +489,11 @@ function groupSignature(group: NonNullable<XdotLayer['group']>): string {
   return signature(Array.from(parsed.attributes).map((a) => [a.name, a.value] as const));
 }
 
-/** The marks of the layers of `UGraphicXdot`. */
-export function xdotMarks(layers: readonly XdotLayer[]): Mark[] {
+/** The marks of the layers of `UGraphicXdot`; `images` is the data of each image that a step names. */
+export function xdotMarks(layers: readonly XdotLayer[], images: ReadonlyMap<string, string> = new Map()): Mark[] {
   return layers.flatMap((layer) => {
     const owner = layer.group === undefined ? PAGE : groupSignature(layer.group);
-    return layer.steps.flatMap((step) => stepMarks(step, owner));
+    return layer.steps.flatMap((step) => stepMarks(step, owner, images));
   });
 }
 
@@ -512,7 +532,11 @@ function sameMark(svg: Mark, xdot: Mark): boolean {
       font && width && svg.text === xdot.text && svg.color === xdot.color && at(svg.x, xdot.x) && at(svg.y, xdot.y)
     );
   }
-  if (svg.kind === 'text' || xdot.kind === 'text') return false;
+  if (svg.kind === 'image' && xdot.kind === 'image') {
+    const box = at(svg.x, xdot.x) && at(svg.y, xdot.y) && at(svg.width, xdot.width) && at(svg.height, xdot.height);
+    return box && svg.data === xdot.data;
+  }
+  if (svg.kind === 'text' || xdot.kind === 'text' || svg.kind === 'image' || xdot.kind === 'image') return false;
   const measure = svg.box.every((value, i) => Math.abs(value - xdot.box[i]!) <= BOX) && sameSize(svg.size, xdot.size);
   if (svg.kind === 'fill' && xdot.kind === 'fill') return measure && samePaint(svg.paint, xdot.paint);
   if (svg.kind === 'stroke' && xdot.kind === 'stroke') {

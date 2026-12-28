@@ -77,3 +77,21 @@ next xdot task (#420 export API, #423 packages, #425 images) depends on.
   (`C:\\new\\table\\`).
 - **Impact**: Read the drawn text from the description record, not from the entity.
 - **Confidence**: High
+
+## Observation: a PNG sprite in a description label is laid out 3px wider than the jar
+- **Context**: Probing a base64 PNG sprite in a description diagram for #425, against the oracle jar.
+- **Finding**: For `sprite $png data:image/png;base64,<16x16>` and `rectangle "png <$png>" as c` above a second
+  rectangle with a link, the jar's SVG is 84x151 with the `<image>` at x=44.212, y=17; this port's is 87x153 with
+  it at x=47.659, y=17.334. Both draw the image 17 wide and high. Until #425 the description parser refused the
+  sprite line, so no fixture covers it.
+- **Impact**: A conformance delta in sprite placement inside a description label, for a parity mission. The
+  xdot output follows this port's SVG.
+- **Confidence**: High (one diagram measured)
+
+## Observation: an `<image>` inside an SVG sprite is not drawn in a description label
+- **Context**: Looking for a description diagram that draws a `UImageSvg` (#425).
+- **Finding**: `sprite vec <svg ...><circle .../><image href="data:image/png;base64,..." .../></svg>` draws the
+  circle and no image in a description label. `sax-text-image-use.ts` builds the `UImageSvg`; no description
+  diagram probed reached it. The jar was not checked for this source.
+- **Impact**: `DriverImageSvgXdot` is covered by unit tests only.
+- **Confidence**: Medium

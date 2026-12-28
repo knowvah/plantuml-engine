@@ -617,7 +617,13 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
 - **Emptied attributes in nested clusters.** DOT gives a subgraph the attributes of the graph around it
   (`~/git/graphviz/lib/cgraph/attr.c:112-116`), so the writer states an attribute empty in a cluster where a
   cluster around it has it and it has not, as graphviz's writer does (`write.c:272-280`).
-- **Not yet written** (open stories of #415): images and sprites (#425; such a diagram is an `error`), the page
+- **Images** (#425; ADR-004, decision 4). `UImage` and `UImageSvg` are `I` steps that name a graph attribute
+  `_image_<n>_`, a `data:` URI kept once per distinct data. The box and the data are those of the SVG's
+  `<image>`: the xdot drivers call the SVG drivers' own `drawnImageSize` and `svgImageHref`
+  (`src/core/klimt/drawing/svg/driver-image-svg.ts`, `driver-image-svg-svg.ts`), the second at scale 1 since
+  xdot is not scaled. An image whose `href` is not `data:` is left out and counted (`image-source`): no drawing
+  of this port makes one, and the file must hold no URL or path.
+- **Not yet written** (open stories of #415): the page
   parts around the body (#431), one graph per page and block (#432), `!pragma layout elk` (not decided), and
   class and state diagrams (#428, #429).
 

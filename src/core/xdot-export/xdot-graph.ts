@@ -10,6 +10,7 @@
  * - A link that ends at a container ends at the container's **anchor** (decision 3): a node inside the cluster
  *   that has the container's name and no drawing. The edge says `lhead` or `ltail`, and the graph `compound`.
  * - Everything else is drawn on the **page**: what is in no group, and a link with an end that is not drawn.
+ * - An **image** is an attribute of the graph, `_image_<n>_`, that the steps drawing it name (decision 4).
  *
  * Upstream PlantUML has no such output.
  */
@@ -28,6 +29,8 @@ export interface XdotGraphInput {
   readonly height: number;
   /** In drawing order. */
   readonly layers: readonly XdotLayer[];
+  /** The data of each image that a step names, by that name (decision 4). */
+  readonly images: ReadonlyMap<string, string>;
   readonly elements: readonly XdotElement[];
   /** In the order of the source. */
   readonly links: readonly XdotLink[];
@@ -213,7 +216,9 @@ export function buildXdotGraph(input: XdotGraphInput): XdotGraph {
   const page: XdotStep[] = [];
   for (const layer of input.layers) if (!fileLayer(layer, drafts)) page.push(...layer.steps);
   const edges = input.links.flatMap(({ uid }) => drafts.edges.get(uid) ?? []);
-  const attributes = drafts.anchored.size > 0 ? COMPOUND_ATTRIBUTES : {};
+  const compound = drafts.anchored.size > 0 ? COMPOUND_ATTRIBUTES : {};
+  // Each image once, as an attribute of the graph, whatever draws it and however often.
+  const attributes = { ...compound, ...Object.fromEntries(input.images) };
   const { width, height } = input;
   return { width, height, attributes, draw: page, label: [], ...contentOf(input.elements, drafts), edges };
 }

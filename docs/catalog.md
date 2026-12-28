@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2892 modules · 9430 exported names.
+2893 modules · 9435 exported names.
 
 ## `src/`
 
@@ -811,8 +811,8 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `driver-centered-character-svg.ts` | `outlineCommands`, `centeredCharacterOutline`, `DriverCenteredCharacterSvg` | driver-centered-character-svg.ts — the `UCenteredCharacter` → SVG `<path>` driver: one glyph outline, filled with the current foreground colour. |
 | `driver-dot-path-svg.ts` | `isTransparentPaint`, `DriverDotPathSvg` | driver-dot-path-svg.ts — the `DotPath` → SVG `<path>` driver (svek edge splines). |
 | `driver-ellipse-svg.ts` | `EllipseGeometry`, `DriverEllipseSvg`, `arcEndpoints` | driver-ellipse-svg.ts — the `UEllipse` → SVG `<ellipse>` (full ellipse) or `<path>` (elliptical arc) driver. |
-| `driver-image-svg-svg.ts` | `DriverImageSvgSvg` | driver-image-svg-svg.ts — `UImageSvg` → SVG `<image>` with an inlined, base64-encoded SVG document (`DriverImageSvgSvg`). |
-| `driver-image-svg.ts` | `DriverImageSvg` | driver-image-svg.ts — the `UImage` → SVG `<image>` driver (SI5b+E2r T7, D7). |
+| `driver-image-svg-svg.ts` | `SvgImageOption`, `svgImageHref`, `DriverImageSvgSvg` | driver-image-svg-svg.ts — `UImageSvg` → SVG `<image>` with an inlined, base64-encoded SVG document (`DriverImageSvgSvg`). |
+| `driver-image-svg.ts` | `DriverImageSvg`, `drawnImageSize` | driver-image-svg.ts — the `UImage` → SVG `<image>` driver (SI5b+E2r T7, D7). |
 | `driver-line-svg.ts` | `DriverLineSvg` | driver-line-svg.ts — the `ULine` → SVG `<line>` driver. |
 | `driver-path-svg.ts` | `paintsEqual`, `DriverPathSvg` | driver-path-svg.ts — the `UPath` → SVG `<path>` driver. |
 | `driver-pixel-svg.ts` | `PIXEL_SIZE`, `DriverPixelSvg` | driver-pixel-svg.ts — the `UPixel` → SVG `<rect>` driver. |
@@ -839,6 +839,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `display-list.ts` | `DisplayUrl`, `DisplayDraw`, `DisplayEntry`, `DisplayList`, `replay` | The display list (ADR-004 decision 6, #419): every call a drawing makes on its backend, in order, with the stroke, the colours and the position each shape was drawn with. |
 | `driver-centered-character-xdot.ts` | `glyphOutlines`, `DriverCenteredCharacterXdot` | xdot driver for `UCenteredCharacter` (ADR-004, #419): the letter in the circle of a class, drawn as its outline and filled. |
 | `driver-ellipse-xdot.ts` | `DriverEllipseXdot` | xdot driver for `UEllipse` (ADR-004, #419): a whole ellipse, or the arc that `start` and `extend` cut from it. |
+| `driver-image-xdot.ts` | `DriverImageXdot`, `DriverImageSvgXdot` | xdot drivers for `UImage` and `UImageSvg` (ADR-004 decision 4, #425): an `I` step in the box of the SVG's `<image>`, for the data that element holds. |
 | `driver-line-xdot.ts` | `applyLineColor`, `DriverLineXdot` | xdot driver for `ULine` (ADR-004, #419). |
 | `driver-path-xdot.ts` | `outlinesOf`, `DriverPathXdot`, `DriverDotPathXdot` | xdot drivers for `UPath` and `DotPath` (ADR-004, #419). |
 | `driver-pixel-xdot.ts` | `DriverPixelXdot` | xdot driver for `UPixel` (ADR-004, #419): a square half a unit wide. |

@@ -43,6 +43,7 @@ export type XdotLossKind =
   | 'dash-pattern'
   | 'font-weight'
   | 'gradient-angle'
+  | 'image-source'
   | 'shadow'
   | 'stroke-gradient'
   | 'text-attributes'
@@ -62,6 +63,12 @@ export interface XdotLoss {
 export type XdotTextRun = Omit<XdotTextStep, 'op' | 'color' | 'align'>;
 
 const NONE = 'none';
+
+/** How the data of an image is given. */
+const DATA_URI_SCHEME = 'data:';
+
+/** An image is the graph attribute `_image_<n>_` (ADR-004, decision 4). */
+const IMAGE_NAME_PREFIX = '_image_';
 /** The pen of a shape that is filled and not stroked: xdot draws every outline, so this one draws nothing. */
 const NO_PEN: XdotPen = { color: XDOT_TRANSPARENT, width: 1, style: 'solid' };
 /** An outline has a start and at least one curve: 2 + 6 numbers. */
@@ -76,6 +83,8 @@ export class XdotGraphics {
 
   private readonly layers: XdotLayer[] = [];
   private readonly losses = new Map<string, XdotLoss>();
+  /** The name of each image, by its data. */
+  private readonly imageNames = new Map<string, string>();
   private current: XdotLayer | undefined;
   private depth = 0;
 
@@ -150,6 +159,31 @@ export class XdotGraphics {
     const known = this.losses.get(key);
     if (known === undefined) this.losses.set(key, { kind, detail, count: 1 });
     else known.count++;
+  }
+
+  // -- images ----------------------------------------------------------------------------------------------
+
+  /**
+   * An image in `box` (ADR-004, decision 4). The step names the image; its data is kept once, under a name that
+   * counts from 0 in the order of first use. Two images are the same when their data is the same text.
+   * A file holds no URL and no path, so an image that is not given as data is left out and counted as lost.
+   */
+  image(box: Box, href: string): void {
+    if (!href.startsWith(DATA_URI_SCHEME)) {
+      this.loss('image-source', 'not a data: URI');
+      return;
+    }
+    let name = this.imageNames.get(href);
+    if (name === undefined) {
+      name = `${IMAGE_NAME_PREFIX}${this.imageNames.size}_`;
+      this.imageNames.set(href, name);
+    }
+    this.emit({ op: 'image', ...box, name });
+  }
+
+  /** The data of each image that a step names, by that name, in the order of first use. */
+  getImages(): ReadonlyMap<string, string> {
+    return new Map([...this.imageNames].map(([href, name]) => [name, href]));
   }
 
   // -- shapes, as SvgGraphicsElements ----------------------------------------------------------------------
