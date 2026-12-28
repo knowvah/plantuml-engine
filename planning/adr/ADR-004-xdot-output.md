@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-27). Waits for the maintainer's acceptance on #417. Parent epic: #415.
+Accepted (2026-12-27) by the maintainer. Prototype: #417. Parent epic: #415.
 
 ## Context
 
