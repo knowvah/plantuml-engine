@@ -155,7 +155,10 @@ describe('GraphvizImageBuilder#buildImage', () => {
     const image = builder.buildImage(SB, []);
     expect(image).toBeInstanceOf(EntityImageDegenerated);
     // `orig.calculateDimension(...).delta(delta * 2, delta * 2)`, delta 7 (EntityImageDegenerated.java:49, 66-69).
-    const leafImage = createEntityImageBlockInternal(a, diagram.getSkinParam(), new Bibliotekon([]), diagram);
+    const leafImage = createEntityImageBlockInternal(a, diagram.getSkinParam(), new Bibliotekon([]), {
+      isHideEmptyDescriptionForState: diagram.isHideEmptyDescriptionForState(),
+      portionShower: diagram,
+    });
     expect((image as EntityImageDegenerated).calculateDimension(SB).getWidth()).toBe(
       leafImage.calculateDimension(SB).getWidth() + 14,
     );

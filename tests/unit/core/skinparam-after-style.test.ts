@@ -73,7 +73,7 @@ describe('a late skinparam supersedes the cascade value of its own property', ()
   });
 
   it('state: stateBorderThickness 2 after state { LineThickness 3 } (jar stroke-width 2)', () => {
-    expect(stateBoxOf('state { LineThickness 3 }', 'skinparam stateBorderThickness 2')).toContain('stroke-width="2"');
+    expect(stateBoxOf('state { LineThickness 3 }', 'skinparam stateBorderThickness 2')).toContain('stroke-width:2;');
     const theme = themeWithLate('state { LineThickness 3 }', 'skinparam stateBorderThickness 2', 'state');
     expect(theme.colors.elements?.['state']?.lineThickness).toBe(2);
   });

@@ -21,6 +21,11 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
 import type { SvekEdgeInput } from '../../core/svek/SvekEdge.js';
+import type { SvekNode, SvekNodeImage } from '../../core/svek/SvekNode.js';
+import { AbstractEntityImage } from '../../core/svek/image/AbstractEntityImage.js';
+import { EntityImageJson } from '../../core/svek/image/EntityImageJson.js';
+import { EntityImageMap } from '../../core/svek/image/EntityImageMap.js';
+import { EntityImageNoteSized } from '../../core/svek/image/EntityImageNoteSized.js';
 import type { SvekEdgeLine } from '../../core/svek/svek-edge-line.js';
 import { drawEdges } from '../../core/svek/svek-result-edges.js';
 import { drawKermorNotes } from '../../core/svek/cluster-kermor-notes.js';
@@ -36,8 +41,9 @@ import { type DocumentShadow, onDocumentShadow } from './state-shadow.js';
  * The solved flat pass's lines, and the move from the svek frame to the drawn one.
  *
  * Port-only coupling: the geometry carries the live core pass (`Bibliotekon`, the `SvekEdgeInput`s, the clusters'
- * `ClusterLayout`), because core draws the lines at render (D3) while state's renderer still draws the leaves and
- * clusters. It goes when #302/#303 move those into core and the whole pass draws through `SvekResult#drawU`.
+ * `ClusterLayout`). Core draws each cluster (#302), each leaf image (#303) and each line (D3), but state's renderer
+ * still walks the pass, because it draws the notes (#304) and the composites' own boxes (`InnerStateAutonom`,
+ * `ConcurrentStates`) itself. It goes when those move and the whole pass draws through `SvekResult#drawU`.
  */
 export interface FlatSvekLines {
   readonly bibliotekon: Bibliotekon;
@@ -60,6 +66,24 @@ export interface FlatSvekLines {
 }
 
 /**
+ * A leaf image core built and draws (`GeneralImageBuilder.java:104-242`): not a note, which state still draws (#304),
+ * and not a group's override image (`InnerStateAutonom`, `ConcurrentStates`, a region's `SvekResult`).
+ */
+export function isCoreLeafImage(image: SvekNodeImage): boolean {
+  if (image instanceof EntityImageNoteSized) return false;
+  return image instanceof AbstractEntityImage || image instanceof EntityImageMap || image instanceof EntityImageJson;
+}
+
+/** The leaves core draws, each at its corner, as core `SvekResult#drawU`'s node loop draws them (`SvekResult.java:81-86`);
+ *  a note and a composite stay state's until the whole pass draws through it (module comment). */
+function drawCoreLeaves(ug: UGraphic, bibliotekon: Bibliotekon): void {
+  for (const node of bibliotekon.allNodes()) {
+    const image = node.getImage();
+    if (isCoreLeafImage(image)) image.drawU(ug.apply(new UTranslate(node.getMinX(), node.getMinY())));
+  }
+}
+
+/**
  * The lines of a solved pass, with their ink: the `LimitFinder` walk of `SvekResult#calculateDimension` over the line
  * loop, a hidden line measured whole (`LimitFinder.java:79`): `SvekResult.java:126-135`, walked by core.
  * @see src/core/klimt/drawing/ink-walk.ts (`runInkWalkDrawn`)
@@ -73,8 +97,10 @@ export function flatLinesOf(
 ): FlatSvekLines {
   const walked = runInkWalkDrawn(
     (ug) => {
-      // `SvekResult#calculateDimension` walks `drawU`: each cluster's kermor notes, then the lines (`:70-100`).
+      // `SvekResult#calculateDimension` walks `drawU`: each cluster's kermor notes, the nodes, then the lines
+      // (`:70-100`). A hidden node is measured whole (`LimitFinder.java:79`).
       for (const cluster of bibliotekon.allCluster()) drawKermorNotes(ug, cluster, pass.skinParam);
+      drawCoreLeaves(ug, bibliotekon);
       drawEdges(ug, bibliotekon, inputs, frameCorrection, false);
     },
     driverBounderFor(measurer),
@@ -119,14 +145,18 @@ const FLAT_LINES_UID = 'state-flat-lines';
 export interface FragmentPaint {
   readonly measurer: StringMeasurer;
   readonly shadow: DocumentShadow;
+  /** The furthest point a fragment made visible (`SvgGraphics#ensureVisible`), which the document grows to. */
+  readonly canvas: { width: number; height: number };
 }
 
 /**
  * `drawable` rendered as a fragment of the pass: one `SvgGraphics` numbers the gradients upstream; the fragment's
  * own ride inline under content ids, for the document pass to lift and number (`svg-defs.ts#withContentGradientIds`).
  */
-export function passFragmentMarkup(drawable: UDrawable, { measurer, shadow }: FragmentPaint): string {
+function passFragmentMarkup(drawable: UDrawable, { measurer, shadow, canvas }: FragmentPaint): string {
   const fragment = renderDrawableToFragment(drawable, { uid: FLAT_LINES_UID, width: 0, height: 0, measurer });
+  canvas.width = Math.max(canvas.width, fragment.width);
+  canvas.height = Math.max(canvas.height, fragment.height);
   const shadowed = onDocumentShadow(fragment, shadow);
   const lifted = withContentGradientIds(shadowed.defs, shadowed.body);
   return lifted.defs + lifted.body;
@@ -150,6 +180,38 @@ export function drawFlatLines(lines: FlatSvekLines, paint: FragmentPaint, active
         lines.inputs,
         lines.frameCorrection ?? 0,
       );
+      if (activeUrl !== undefined) withUrl.closeUrl?.();
+    },
+  };
+  return passFragmentMarkup(drawable, paint);
+}
+
+/**
+ * One node of a pass where the pass is drawn: its image at the node's corner (`SvekResult.java:81-86`), under the
+ * enclosing entity's open link.
+ */
+export function drawPassNode(
+  lines: FlatSvekLines,
+  node: SvekNode,
+  paint: FragmentPaint,
+  activeUrl?: ActiveUrl,
+): string {
+  const corner = { x: lines.dx + node.getMinX(), y: lines.dy + node.getMinY() };
+  return drawLeafImage(node.getImage(), corner, paint, activeUrl);
+}
+
+/** A leaf image at `corner`, under the enclosing entity's open link. */
+export function drawLeafImage(
+  image: SvekNodeImage,
+  corner: { readonly x: number; readonly y: number },
+  paint: FragmentPaint,
+  activeUrl?: ActiveUrl,
+): string {
+  const drawable = {
+    drawU: (ug: UGraphic): void => {
+      const withUrl = ug as UGraphicWithUrl<ActiveUrl>;
+      if (activeUrl !== undefined) withUrl.startUrl?.(activeUrl);
+      image.drawU(ug.apply(new UTranslate(corner.x, corner.y)));
       if (activeUrl !== undefined) withUrl.closeUrl?.();
     },
   };

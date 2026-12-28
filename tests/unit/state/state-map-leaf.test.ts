@@ -15,12 +15,10 @@ import { CommandEndState } from '../../../src/diagrams/state/command/CommandEndS
 import { CommandLinkState } from '../../../src/diagrams/state/command/CommandLinkState.js';
 import { layoutState } from '../../../src/diagrams/state/layout.js';
 import { renderState } from '../../../src/diagrams/state/renderer.js';
-import { addMapInk, mapLeafContent, measureMapState, renderMap } from '../../../src/diagrams/state/renderer-map.js';
 import { stateAstFromDiagram } from '../../../src/diagrams/state/state-ast-from-diagram.js';
-import { makeState, stateRecordOf } from '../../../src/diagrams/state/state-records.js';
 import type { StateGeometry, StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import type { StateDiagram } from '../../../src/diagrams/state/StateDiagram.js';
-import { diagramWith, entityOf, OK, runBlock, runLine } from '../../helpers/state-commands.js';
+import { diagramWith, OK, runBlock, runLine } from '../../helpers/state-commands.js';
 
 const ROWS = ['a => b', 'c => d', '}'];
 const measurer = new DeterministicMeasurer();
@@ -88,11 +86,6 @@ describe('a map leaf', () => {
     expect([x, y, width, height]).toEqual([19, 43, 35.575, 54]);
   });
 
-  it('keeps the ink of its last rule, which ends on the box edge', () => {
-    const { ink } = nodeOf(laidOut(withMap(diagramWith(['A']))).states, 'M').mapContent!;
-    expect([ink.minX, ink.minY, Math.round(ink.maxX * 1000) / 1000, ink.maxY]).toEqual([-1, -1, 35.575, 54]);
-  });
-
   it('draws the title, each row and its rules', () => {
     const markup = drawn(laidOut(withMap(diagramWith(['A']))));
     expect(markup).toContain(
@@ -121,57 +114,5 @@ describe('a map leaf', () => {
     const geo = laidOut(withMap(diagramWith(), 'map M {', ['k => ', '}']));
     const cells = [...drawn(geo).matchAll(/<text[^>]*>([^<]*)<\/text>/gu)].map((m) => m[1]);
     expect(cells).toEqual(['M', 'k', '\u00a0']);
-  });
-});
-
-describe('what the state renderer asks of a map leaf', () => {
-  const FRAME = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
-  const paint = () => ({ measurer, shadow: { used: false } });
-  const mapNode = () => nodeOf(laidOut(withMap(diagramWith(['A']))).states, 'M');
-
-  it('draws it with or without a link of its own', () => {
-    const plain = renderMap(mapNode(), undefined, paint());
-    const linked = renderMap(mapNode(), { url: 'http://a.com/x', tooltip: 'tip' }, paint());
-    expect(plain).toContain('<rect x="101.5" y="7" width="35.575" height="54"');
-    expect(plain).not.toContain('<a ');
-    expect(linked).toContain('href="http://a.com/x"');
-    expect(linked).toContain('<rect x="101.5" y="7" width="35.575" height="54"');
-  });
-
-  it('draws nothing on a geometry made without a measurer', () => {
-    expect(renderMap(mapNode(), undefined, undefined)).toBe('');
-  });
-
-  it('adds its ink where the node stands', () => {
-    const node = mapNode();
-    const box = { ...FRAME };
-    addMapInk(box, node);
-    expect(box).toEqual({
-      minX: 0,
-      minY: 0,
-      maxX: node.x + node.mapContent!.ink.maxX,
-      maxY: node.y + node.mapContent!.ink.maxY,
-    });
-  });
-
-  it('measures a map of no rows by its title', () => {
-    const diagram = withMap(diagramWith(), 'map M {', ['}']);
-    const state = stateRecordOf(diagram.records, entityOf(diagram, 'M'));
-    const { width, height, shapeType } = measureMapState(state, defaultTheme, measurer);
-    const { ink } = mapLeafContent(state, defaultTheme, measurer);
-    expect(shapeType).toBe('RECTANGLE_HTML_FOR_PORTS');
-    expect([width, height].map((v) => Math.round(v * 1000) / 1000)).toEqual([25.637, 18]);
-    expect([ink.minX, ink.minY, Math.round(ink.maxX * 1000) / 1000, ink.maxY]).toEqual([-1, -1, 24.637, 18]);
-  });
-
-  it('names the map that came without its entity or its image', () => {
-    const bare = makeState('M', 'M', 'map');
-    const noEntity = new Error('The map M has no entity to draw');
-    expect(() => measureMapState(bare, defaultTheme, measurer)).toThrow(noEntity);
-    expect(() => mapLeafContent(bare, defaultTheme, measurer)).toThrow(noEntity);
-    const { mapContent: _image, ...node } = mapNode();
-    const noImage = new Error('The map M was laid out without its image');
-    expect(() => renderMap(node, undefined, paint())).toThrow(noImage);
-    expect(() => addMapInk({ ...FRAME }, node)).toThrow(noImage);
   });
 });

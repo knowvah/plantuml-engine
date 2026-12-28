@@ -87,11 +87,6 @@ export function stateShadowFilterUrl(): string {
   return `url(#${STATE_SHADOW_FILTER_ID})`;
 }
 
-/** The `filter` of a shape whose node casts a shadow (`setDeltaShadow`), as an attribute to spread. */
-export function stateShadowAttrs(node: { readonly shadowing?: number }): { filter?: string } {
-  return (node.shadowing ?? 0) > 0 ? { filter: stateShadowFilterUrl() } : {};
-}
-
 /** Whether a core-drawn fragment of the document has put a shape on the document's filter ({@link onDocumentShadow}). */
 export interface DocumentShadow {
   used: boolean;

@@ -36,8 +36,8 @@ const widths = (svg: string): Record<string, number> => {
 describe('stdd T3b: LineThickness from the state and circle styles', () => {
   it('masofa-52: `stateDiagram { start, end { LineThickness 2.5 } }` reaches both circles', () => {
     const svg = render('masofa-52-puli433');
-    expect(svg.match(/<g class="start_entity"[^>]*><ellipse [^>]*stroke-width="2.5"/)).not.toBeNull();
-    expect(svg.match(/<g class="end_entity"[^>]*><ellipse [^>]*stroke-width="2.5"/)).not.toBeNull();
+    expect(svg.match(/<g class="start_entity"[^>]*><ellipse [^>]*stroke-width:2.5;/)).not.toBeNull();
+    expect(svg.match(/<g class="end_entity"[^>]*><ellipse [^>]*stroke-width:2.5;/)).not.toBeNull();
     expect(widths(svg)['2.5']).toBe(2);
   });
 
@@ -47,20 +47,20 @@ describe('stdd T3b: LineThickness from the state and circle styles', () => {
 
   it('taluke-81: `LineThickness 5` on start, state and end', () => {
     const svg = render('taluke-81-noxa842');
-    expect(svg.match(/<g class="entity"[^>]*><rect [^>]*stroke-width="5"/)).not.toBeNull();
-    expect(svg.match(/<line [^>]*stroke-width="5"/)).not.toBeNull();
+    expect(svg.match(/<g class="entity"[^>]*><rect [^>]*stroke-width:5;/)).not.toBeNull();
+    expect(svg.match(/<line [^>]*stroke-width:5;/)).not.toBeNull();
     expect(widths(svg)['5']).toBe(4);
     expect(widths(svg)['0.5']).toBeUndefined();
   });
 
   it('sugico-41: `!theme plain` puts `root { LineThickness 1 }` after the skin, so a box draws 1', () => {
     const svg = render('sugico-41-vase848');
-    expect(svg.match(/<g class="entity"[^>]*><rect [^>]*stroke-width="1"/)).not.toBeNull();
+    expect(svg.match(/<g class="entity"[^>]*><rect [^>]*stroke-width:1;/)).not.toBeNull();
     expect(widths(svg)['0.5']).toBeUndefined();
   });
 
   it('the default theme keeps the skin element thickness 0.5 on a box', () => {
     const svg = render('jotini-12-fuba072');
-    expect(svg.match(/data-qualified-name="s1"[^>]*><rect [^>]*stroke-width="0.5"/)).not.toBeNull();
+    expect(svg.match(/data-qualified-name="s1"[^>]*><rect [^>]*stroke-width:0.5;/)).not.toBeNull();
   });
 });

@@ -10,7 +10,6 @@
  * (every node, hidden ones through `UHidden`) and `GeneralImageBuilder
  * #createEntityImageBlock`'s leaf-type switch; see the per-branch comments.
  */
-import { renderStateLeaf, stateLeafDrawsNoGroup } from './class-state-leaf.js';
 import type { ClassCoreLeaf, ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
 import { isNoteGeo } from './class-geo-types.js';
 import { renderOneNote, type NoteTips } from './renderer-note-dispatch.js';
@@ -46,7 +45,6 @@ function tryRenderUSymbol(geo: ClassifierGeo, theme: Theme): string | undefined 
 }
 
 function renderClassifier(geo: ClassifierGeo, theme: Theme): string {
-  if (geo.stateLeaf !== undefined) return renderStateLeaf(geo, geo.stateLeaf, theme);
   const icon = tryRenderUSymbol(geo, theme);
   if (icon !== undefined) return icon;
   return renderClassifierBox(geo, theme);
@@ -129,10 +127,6 @@ function renderClassifierLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderCon
   const theme = ctx.theme;
   if (classifier.hidden === true) {
     sink.children.push(hiddenEntityMarkup(classifier)); // ccb D2
-    return;
-  }
-  if (classifier.stateLeaf !== undefined && stateLeafDrawsNoGroup(classifier.stateLeaf)) {
-    sink.children.push(renderStateLeaf(classifier, classifier.stateLeaf, theme));
     return;
   }
   // G2 N8: an association-class-couple "point" entity draws unwrapped --

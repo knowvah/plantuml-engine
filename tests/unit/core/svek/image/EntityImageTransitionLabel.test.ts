@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ShapeType } from '../../../../../src/core/svek/ShapeType.js';
 import {
-  drawTransitionLabel,
   EntityImageTransitionLabel,
-  transitionLabelDimension,
   TRANSITION_LABEL_MARGIN,
   TRANSITION_LABEL_ROUND_CORNER,
   TRANSITION_LABEL_SHAPE_TYPE,
@@ -14,6 +12,7 @@ import { Display } from '../../../../../src/core/klimt/creole/Display.js';
 import { DeterministicMeasurer } from '../../../../../src/core/measurer-deterministic.js';
 import { MeasurerStringBounder } from '../../../../../src/core/measurer-bounder.js';
 import { createEntityImageBlockInternal } from '../../../../../src/core/svek/GeneralImageBuilder.js';
+import { renderDrawableToFragment } from '../../../../../src/core/klimt/document-shell-fragment.js';
 import { parseDescriptionLines } from '../../../../helpers/description-parse.js';
 
 /** The label leaf of `A -[node]-> B : <label>` and its image, as the driver asks for it. */
@@ -23,7 +22,10 @@ function labelImage(style: string[], label: string, edit?: (leaf: { setDisplay(d
   edit?.(leaf);
   const skinParam = diagram.getSkinParam() as unknown as Parameters<typeof createEntityImageBlockInternal>[1];
   const unused = undefined as never;
-  return createEntityImageBlockInternal(leaf, skinParam, unused, unused);
+  return createEntityImageBlockInternal(leaf, skinParam, unused, {
+    isHideEmptyDescriptionForState: false,
+    portionShower: unused,
+  });
 }
 
 const SB = new MeasurerStringBounder(new DeterministicMeasurer());
@@ -34,27 +36,10 @@ function sizeOf(image: { calculateDimension(sb: typeof SB): { getWidth(): number
 
 // EntityImageTransitionLabel.java:59 (MARGIN 4), :89-98 (dimension), :117-133 (drawU), :135-138 (RECTANGLE).
 describe('EntityImageTransitionLabel', () => {
-  it('is the text block plus 4 on every side: go at 13 is 22.4625 x 21 (snl-issue jar)', () => {
-    expect(TRANSITION_LABEL_MARGIN).toBe(4);
-    expect(transitionLabelDimension({ width: 14.4625, height: 13 })).toEqual({ width: 22.4625, height: 21 });
-  });
-
   it('is a plain DOT rectangle, rounded 5 when drawn', () => {
+    expect(TRANSITION_LABEL_MARGIN).toBe(4);
     expect(TRANSITION_LABEL_SHAPE_TYPE).toBe(ShapeType.RECTANGLE);
     expect(TRANSITION_LABEL_ROUND_CORNER).toBe(5);
-  });
-
-  it('draws an unfilled, unstroked frame, then the text at the centred offset, with no group', () => {
-    const calls: [number, number][] = [];
-    const svg = drawTransitionLabel(20.77, 117, { width: 14.4625, height: 13 }, (left, top) => {
-      calls.push([left, top]);
-      return '<text/>';
-    });
-    expect(svg).toBe(
-      '<rect x="20.77" y="117" width="22.463" height="21" fill="none" stroke="none" rx="2.5" ry="2.5"/><text/>',
-    );
-    expect(calls).toEqual([[24.77, 121]]);
-    expect(svg).not.toContain('<g');
   });
 });
 
@@ -66,6 +51,17 @@ describe('EntityImageTransitionLabel, the image of a description label entity', 
     const [width, height] = sizeOf(image);
     expect(width).toBeCloseTo(22.4625, 4);
     expect(height).toBe(21);
+  });
+
+  // `EntityImageTransitionLabel.java:117-133`: an unfilled, unstroked frame rounded 5, then the text 4 in, no group.
+  it('draws its frame, then the text at the margin', () => {
+    const drawable = labelImage([], 'go');
+    const measurer = new DeterministicMeasurer();
+    const { body } = renderDrawableToFragment(drawable, { uid: 'label', width: 0, height: 0, measurer });
+    expect(body).toBe(
+      '<rect x="0" y="0" width="22.462" height="21" fill="none" style="stroke:none;" rx="2.5" ry="2.5"/>' +
+        '<text x="4" y="14.111" fill="#000" font-size="13" textLength="14.462">go</text>',
+    );
   });
 
   it("reads the state diagram's arrow style, whatever the diagram (:70)", () => {

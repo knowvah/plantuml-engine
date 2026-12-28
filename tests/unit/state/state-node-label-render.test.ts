@@ -24,7 +24,7 @@ describe('snl T4: the label leaf', () => {
 
   it('draws the jar frame and centred text, outside any entity group', () => {
     expect(svg).toContain(
-      '<rect x="20.77" y="117" width="22.462" height="21" fill="none" stroke="none" rx="2.5" ry="2.5"/>',
+      '<rect x="20.77" y="117" width="22.462" height="21" fill="none" style="stroke:none;" rx="2.5" ry="2.5"/>',
     );
     expect(svg).toMatch(/<text x="24\.77" y="131\.111"[^>]*>go<\/text>/);
     expect(svg.match(/<g class="entity"/g)).toHaveLength(2);

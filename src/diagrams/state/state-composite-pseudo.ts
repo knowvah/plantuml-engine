@@ -133,7 +133,7 @@ export function runInCreationOrder(items: readonly CreationOrdered[]): void {
 }
 
 /** What a `[*]` circle's spec takes from the diagram: its creation tick and its style. */
-type AnchorCtx = Pick<DiagramCtx, 'pseudoCreationIndex' | 'anchorStyles'>;
+type AnchorCtx = Pick<DiagramCtx, 'pseudoCreationIndex'>;
 
 /** The scope's `[*]` pseudostates as {@link CreationOrdered} items: each pushes its node and hands its
  *  spec to `onSpec` when run. */
@@ -152,14 +152,13 @@ export function pseudoNodeItems(
     return {
       ...(ci !== undefined ? { creationIndex: ci } : {}),
       run: () => {
-        acc.nodes.push({ id, width: size, height: size, shape: 'circle' });
+        acc.nodes.push({ id });
         onSpec({
           kind: 'state',
           id,
           stateKind,
           display: '',
           ...(ci !== undefined ? { creationIndex: ci } : {}),
-          ...(anchors.anchorStyles === undefined ? {} : { pseudoStyle: anchors.anchorStyles[stateKind] }),
         });
       },
     };

@@ -27,7 +27,6 @@ import type { StereotypeFontValues } from './class-stereotype-style.js';
 import type { Style } from '../../core/style/Style.js';
 import type { ShapeLeafStyle } from './class-shape-leaf.js';
 import type { ClassDescriptionStyles } from './class-description-style.js';
-import type { StateGeoTextFields } from '../state/state-sizing.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
@@ -131,8 +130,6 @@ export interface ClassifierGeo {
    *  #buildBodyPrimitives` draws INSTEAD OF the `dividerYs`/`rows` Y-sort
    *  merge for one. */
   jsonBody?: readonly JsonBodyItem[];
-  /** odd T3c: a `state` leaf draws through the state engine (`class-state-leaf.ts`). */
-  stateLeaf?: StateGeoTextFields;
   /** odd T2c: the higher of the stereotype's and the name's `LimitFinder` text tops, off the box's `y`. */
   headerInkTop?: number;
   /** odd T2b: `dimTitle.getHeight()` of an `object`/`map`/`json` box, which sizes its header split. */

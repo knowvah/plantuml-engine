@@ -1,0 +1,19 @@
+@startuml
+<style>
+stateDiagram {
+  state {
+    LineColor red
+    BackgroundColor yellow
+    FontColor blue
+    FontSize 10
+  }
+}
+</style>
+state Outer {
+  state "entry here" as in1 <<entryPoint>> #lightgreen
+  state out1 <<exitPoint>>
+  state Inner
+  in1 --> Inner
+  Inner --> out1
+}
+@enduml

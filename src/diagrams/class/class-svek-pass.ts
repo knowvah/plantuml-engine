@@ -31,17 +31,15 @@ import { edgeInputsOf } from '../../core/svek/svek-result-edges.js';
 import { drawUntranslated } from '../../core/svek/svek-result-untranslated.js';
 import { SvekResult, svekDimension, type InkExtent } from '../../core/svek/SvekResult.js';
 import type { SvekNode } from '../../core/svek/SvekNode.js';
-import { EntityImageEmptyPackage } from '../../core/svek/image/EntityImageEmptyPackage.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { classifierLeaves, noteLeaves, type ClassLeafGeo } from './class-geo-types.js';
 import { buildInkBox } from './class-ink-box.js';
 import { readLeaves, type ClassReadContext } from './class-svek-read.js';
 import { iconSizeOf } from './class-visibility-icon.js';
 
-/** The node's own image, where core draws it (`SvekResult.java:81-86`): an empty package (#302). */
+/** The node's own image at its corner (`SvekResult.java:81-86`). */
 function drawCoreLeaf(ug: UGraphic, node: SvekNode): void {
-  const image = node.getImage();
-  if (image instanceof EntityImageEmptyPackage) image.drawU(ug.apply(new UTranslate(node.getMinX(), node.getMinY())));
+  node.getImage().drawU(ug.apply(new UTranslate(node.getMinX(), node.getMinY())));
 }
 
 export interface ClassPassInput extends ClassReadContext {
@@ -106,12 +104,13 @@ class InkPass {
   /** What core draws: the clusters (a hidden one draws nothing, `Cluster.java:312-313`), what surrounds a protected
    *  leaf and the lines. `respectHidden` false: `LimitFinder` counts a hidden shape (`LimitFinder.java:79`). */
   private coreInk(pass: SolvedSvekPass): MinMax | undefined {
-    const { diagram, measurer } = this.input;
+    const { diagram, measurer, images } = this.input;
     const ctx = { diagramType: diagram.getDiagramType(), skinParam: diagram.getSkinParam() };
     const draw = (ug: UGraphic): void => {
       for (const cluster of drawnClusters(pass.bibliotekon)) drawCluster(ug, pass, cluster);
       for (const node of pass.bibliotekon.allNodes()) {
-        drawCoreLeaf(ug, node);
+        // Core draws the images it built: an empty package (#302), a state leaf (#303).
+        if (images.isCoreImage(node.getImage())) drawCoreLeaf(ug, node);
         drawUntranslated(ug, node, ctx);
       }
       drawLines(ug, pass, false);

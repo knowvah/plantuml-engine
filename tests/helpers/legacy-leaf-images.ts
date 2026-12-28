@@ -4,6 +4,8 @@
  */
 import { readFileSync } from 'node:fs';
 import type { Entity } from '../../src/core/abel/Entity.js';
+import { PortionShower } from '../../src/core/cucadiagram/PortionShower.js';
+import type { ImageBuilderContext } from '../../src/core/svek/GeneralImageBuilder.js';
 import { parseRefusalOf } from '../../src/core/parse-refusal.js';
 import type { UmlSource } from '../../src/core/block-extractor.js';
 import { basicSvgOption } from '../../src/core/klimt/drawing/svg/svg-graphics-core.js';
@@ -94,3 +96,9 @@ export function oracleBody(svgPath: string): string {
   const start = svg.indexOf('<g font-family');
   return svg.slice(svg.indexOf('>', start) + 1);
 }
+
+/** The dispatch context of a diagram that shows every portion and hides no empty description. */
+export const ALL_PORTIONS: ImageBuilderContext = {
+  isHideEmptyDescriptionForState: false,
+  portionShower: PortionShower.ALL,
+};

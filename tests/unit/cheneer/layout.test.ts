@@ -66,7 +66,10 @@ describe('layoutChen: a diagram with one leaf and no link', () => {
     // `orig.calculateDimension(...).delta(delta * 2, delta * 2)`, delta 7 (EntityImageDegenerated.java:49, 66-69).
     const sb = new MeasurerStringBounder(measurer);
     const leaf = diagram.leafs()[0]!;
-    const orig = createEntityImageBlockInternal(leaf, diagram.getSkinParam(), new Bibliotekon([]), diagram);
+    const orig = createEntityImageBlockInternal(leaf, diagram.getSkinParam(), new Bibliotekon([]), {
+      isHideEmptyDescriptionForState: diagram.isHideEmptyDescriptionForState(),
+      portionShower: diagram,
+    });
     expect(block.calculateDimension(sb).getWidth()).toBe(orig.calculateDimension(sb).getWidth() + 14);
     expect(block.calculateDimension(sb).getHeight()).toBe(orig.calculateDimension(sb).getHeight() + 14);
   });

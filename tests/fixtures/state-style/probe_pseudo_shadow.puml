@@ -1,0 +1,17 @@
+@startuml
+skinparam shadowing true
+state c <<choice>>
+state f <<fork>>
+state j <<join>>
+state e <<end>>
+state s <<start>>
+state H <<history>>
+state DH <<history*>>
+[*] --> c
+c --> f
+f --> j
+j --> e
+s --> H
+H --> DH
+DH --> [*]
+@enduml

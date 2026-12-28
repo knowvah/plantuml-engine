@@ -12,6 +12,7 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/AbstractEntityImage.java:46-100
  */
+import type { HColor } from '../../abel/Colors.js';
 import type { Entity } from '../../abel/Entity.js';
 import type { Rankdir } from '../../klimt/geom/Rankdir.js';
 import { TextBlockMemoized } from '../../klimt/shape/TextBlockMemoized.js';
@@ -31,6 +32,8 @@ export interface LeafImageSkinParam extends ISkinParamWithSimple {
   readonly atomOps: AtomOps;
   /** @see SkinParam.java:1022-1024 */
   getRankdir(): Rankdir;
+  /** The document's background. @see SkinParam.java:334-342 */
+  getBackgroundColor(): HColor;
   /** @see SkinParam.java:1031-1047 */
   useOctagonForActivity(stereotype: Stereotype | undefined): boolean;
 }

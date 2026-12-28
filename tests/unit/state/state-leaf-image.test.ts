@@ -1,9 +1,9 @@
 /**
- * ssd T3, T8: state's leaf images for the core driver (D2). Over each flat state golden, every leaf the adapter answers
- * is the node the core pass writes into the DOT (width, height, shape), keyed by entity uid; the jar's sizes are the
- * state DOT-parity gate's (`tests/oracle/state-dot-parity.test.ts`). The pseudostate shapes core images equal answer
- * `undefined`; a note is a core `EntityImageNote` (the opale fold's class); a port leaf is a `RECTANGLE_PORT` whose
- * label width gives `SvekNode`'s pad; `drawU` is #303's.
+ * ssd T3, T8, #303: state's answer on the core driver's leaf-image seam (D2). Core builds every leaf image but a note's;
+ * over each flat state golden, every leaf the seam answers is the node the core pass writes into the DOT (width, height,
+ * shape), keyed by entity uid; the jar's sizes are the state DOT-parity gate's (`tests/oracle/state-dot-parity.test.ts`).
+ * A note is a core `EntityImageNote` (the opale fold's class); a port leaf is core's `RECTANGLE_PORT`, whose label width
+ * gives `SvekNode`'s pad.
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,9 @@ import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../../src/core/graph-layout.js';
 import { captureStateLayout } from '../../helpers/state-layout-capture.js';
 import { EntityImageNoteSized } from '../../../src/core/svek/image/EntityImageNoteSized.js';
-import { StateLeafImage, stateLeafImageOf } from '../../../src/diagrams/state/state-leaf-image.js';
+import { EntityImageStateBorder } from '../../../src/core/svek/image/EntityImageStateBorder.js';
+import { layoutState } from '../../../src/diagrams/state/layout.js';
+import { stateLeafImageOf } from '../../../src/diagrams/state/state-leaf-image.js';
 import { parseStyledState } from '../../helpers/state-style-source.js';
 
 const MEASURER = new DeterministicMeasurer();
@@ -88,38 +90,30 @@ describe('stateLeafImageOf over the flat state goldens', () => {
 });
 
 describe('stateLeafImageOf routing', () => {
-  it('lets core image the pseudostate shapes, and adapts states and notes', () => {
+  it('answers a note, and leaves every other leaf to core', () => {
     const ast = parseStyledState(
       '@startuml\n[*] --> A\nstate c <<choice>>\nstate f <<fork>>\nA --> c\nc --> f\nf --> [*]\nnote left of A : hi\n@enduml',
     );
     const imageOf = adapterOf(ast);
     const byType = new Map(ast.diagram!.leafs().map((e) => [e.getLeafType(), imageOf(e)]));
-    expect(byType.get(LeafType.CIRCLE_START)).toBeUndefined();
-    expect(byType.get(LeafType.CIRCLE_END)).toBeUndefined();
-    expect(byType.get(LeafType.STATE_CHOICE)).toBeUndefined();
-    expect(byType.get(LeafType.STATE_FORK_JOIN)).toBeUndefined();
-    expect(byType.get(LeafType.STATE)).toBeInstanceOf(StateLeafImage);
+    const cores = [LeafType.CIRCLE_START, LeafType.CIRCLE_END, LeafType.STATE_CHOICE, LeafType.STATE_FORK_JOIN];
+    expect([...cores, LeafType.STATE].map((type) => [byType.has(type), byType.get(type)])).toEqual(
+      [...cores, LeafType.STATE].map(() => [true, undefined]),
+    );
     const note = byType.get(LeafType.NOTE)!;
     expect(note).toBeInstanceOf(EntityImageNoteSized);
     expect(note).toBeInstanceOf(EntityImageNote);
-    expect(() => byType.get(LeafType.STATE)!.drawU(undefined as never)).toThrow(
-      'unported: state leaf drawU of A (STATE) (#303)',
-    );
   });
 
-  it('answers a wide entry point as a RECTANGLE_PORT whose label width is the pad plus 40', () => {
-    const ast = parseStyledState('@startuml\nstate S {\n  state averyveryverylongname <<entryPoint>>\n}\n@enduml');
-    const entry = ast.states[0]!.children[0]!;
-    const image = adapterOf(ast)(entry.entity!)!;
+  // `EntityImageStateBorder.java`, `AbstractEntityImageBorder.java`: the leaf core builds for an entry point.
+  it('core answers a wide entry point as a RECTANGLE_PORT whose label width is its name`s', () => {
+    const cap = captureStateLayout('@startuml\nstate S {\n  state averyveryverylongname <<entryPoint>>\n}\n@enduml')!;
+    const geo = layoutState(cap.ast, cap.theme, MEASURER);
+    const images = geo.flatLines!.bibliotekon.allNodes().map((node) => node.getImage());
+    const image = images.find((candidate) => candidate instanceof EntityImageStateBorder)!;
     expect(image.getShapeType()).toBe(ShapeType.RECTANGLE_PORT);
     const label = MEASURER.measure('averyveryverylongname', { family: defaultTheme.fontFamily, size: 14 }).width;
-    expect(image.getMaxWidthFromLabelForEntryExit!(SB)).toBeCloseTo(label, 9);
+    expect(image.getMaxWidthFromLabelForEntryExit(SB)).toBeCloseTo(label, 9);
     expect([image.calculateDimension(SB).getWidth(), image.calculateDimension(SB).getHeight()]).toEqual([12, 12]);
-  });
-
-  it('refuses a state leaf it has no AST record for, rather than let core image it', () => {
-    const ast = parseStyledState('@startuml\nA --> B\n@enduml');
-    const other = parseStyledState('@startuml\nC --> D\n@enduml');
-    expect(() => adapterOf(ast)(other.diagram!.leafs()[0]!)).toThrow('state leaf C has no AST record');
   });
 });

@@ -13,7 +13,6 @@ import { annotatePortStyles } from './class-port-style.js';
 import { annotateMemberIconStyles } from './class-member-icon-style.js';
 import { annotateObjectStyles } from './class-object-style.js';
 import { annotateShapeLeafStyles } from './class-shape-leaf.js';
-import { annotateStateLeafStyles } from './class-state-leaf.js';
 import { annotateStereotypeFonts } from './class-stereotype-style.js';
 import { pageBuilderOf } from './class-style-builders.js';
 
@@ -27,7 +26,6 @@ function annotatePage(page: ClassDiagramAST, theme: Theme, services: Services): 
   annotateMemberIconStyles(page.classifiers);
   annotateObjectStyles(page.classifiers, builder);
   annotateStereotypeFonts(page.classifiers, builder);
-  annotateStateLeafStyles(page.classifiers);
   annotateDescriptionStyles(page.classifiers, theme);
   annotatePortStyles(page.classifiers);
   annotateShapeLeafStyles(page.classifiers);

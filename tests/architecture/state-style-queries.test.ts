@@ -28,11 +28,8 @@ const THEME_READ = /\bSTATE(?:_[A-Z]+)*_BUCKET\b|\bstate\w*ByStereo\b|\bgraph\.s
  * the test; a file listed that no longer reads it fails too, so the list only shrinks.
  */
 export const THEME_READERS: Readonly<Record<string, string>> = {
-  'state-bucket-colors.ts': 'defines the bucket keys the fallbacks read',
-  'state-render-colors.ts': 'the pre-ssq resolvers: the entity-less fallback',
-  'state-box-style.ts': 'leaf box: the hand-built fallback (fallbackBoxStyle)',
+  'state-bucket-colors.ts': 'defines the bucket keys the composite fallback and the notes read',
   'state-cluster-style.ts': 'composite: the hand-built fallback (fallbackClusterStyle)',
-  'state-arrow-style.ts': 'transition label leaf: the font of a leaf with no entity',
   'state-label-style.ts': 'stateMessageAlignment is a raw skinparam read (SkinParam#getHorizontalAlignment), no style',
 };
 

@@ -1,6 +1,6 @@
 /**
- * Unit tests for renderer-box.ts's `renderNormal` -- mission G4 S16's
- * `stateFontSize<<X>>` render-time threading (the font-size attribute,
+ * A plain state's box, drawn by core `EntityImageState` -- mission G4 S16's
+ * `stateFontSize<<X>>` threading (the font-size attribute,
  * ascent, and header/body line-step formula all switch to the
  * stereotype-resolved size, not the theme default).
  *
@@ -13,33 +13,16 @@
  * @see plans/g4-state-svg/ledger.md (S16)
  */
 import { describe, it, expect } from 'vitest';
-import { renderNormal } from '../../../src/diagrams/state/renderer-box.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-
-function makeNode(overrides: Partial<StateNodeGeo> = {}): StateNodeGeo {
-  return {
-    id: 'state1',
-    display: 'state1',
-    kind: 'normal',
-    x: 7,
-    y: 7,
-    width: 101.5625,
-    height: 50,
-    children: [],
-    headerLines: [{ text: 'state1', width: 81.5625 }],
-    ...overrides,
-  };
-}
 
 /** The state source's SVG through the real pipeline (parse, entity styles, layout, render). */
 function render(...lines: string[]): string {
   return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
 }
 
-describe('renderNormal — stateFontSize<<X>> (mission G4 S16, ssq T7: the name zone style)', () => {
+describe('a plain state — stateFontSize<<X>> (mission G4 S16, ssq T7: the name zone style)', () => {
   const OVERRIDE = 'skinparam stateFontSize<<Foo>> 30';
 
   it('renders the header text at the theme default font-size with no override', () => {
@@ -67,23 +50,6 @@ describe('renderNormal — stateFontSize<<X>> (mission G4 S16, ssq T7: the name 
   });
 });
 
-describe('renderNormal — shadow (mission skin-file-loading Batch 2)', () => {
-  it('emits filter="url(#stateShadow)" on the box rect when node.shadowing > 0', () => {
-    const svg = renderNormal(makeNode({ shadowing: 4 }), defaultTheme);
-    expect(svg).toContain('filter="url(#stateShadow)"');
-  });
-
-  it('emits NO filter attribute when node.shadowing is absent', () => {
-    const svg = renderNormal(makeNode(), defaultTheme);
-    expect(svg).not.toContain('filter=');
-  });
-
-  it('emits NO filter attribute when node.shadowing is explicitly 0', () => {
-    const svg = renderNormal(makeNode({ shadowing: 0 }), defaultTheme);
-    expect(svg).not.toContain('filter=');
-  });
-});
-
 /**
  * dss T3c: `EntityImageState.java:131-153` -- a leaf whose `name` and `description` zones
  * differ is drawn by `RoundedContainer` (`RoundedContainer.java:76-95`): a north path, a south
@@ -92,7 +58,7 @@ describe('renderNormal — shadow (mission skin-file-loading Batch 2)', () => {
  * leaf `A`: two paths (`#AAA`, `#BBB`), `rect fill="none"`, two identical `<line>`s, name text
  * `#111`, description text `#222`.
  */
-describe('renderNormal -- name/description zones (dss T3c, ssq T7)', () => {
+describe('a plain state -- name/description zones (dss T3c, ssq T7)', () => {
   const zoneStyle = (name: string, description: string): string[] => [
     '<style>',
     'stateDiagram {',

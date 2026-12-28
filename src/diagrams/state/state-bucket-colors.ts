@@ -31,12 +31,6 @@ export type StateBucketRole = 'background' | 'border' | 'font';
 export const STATE_NOTE_BUCKET = 'note';
 /** `ConcurrentStates.java:115-116`, `EntityImageState2.java:80-83`, `EntityImageStateCommon.java:61-62`. */
 export const STATE_BUCKET = 'state';
-/** `SvekEdge.java:817-819`. */
-export const STATE_ARROW_BUCKET = 'arrow';
-/** `EntityImageStateCommon.getStyleStateName` (`EntityImageStateCommon.java:75-78`). */
-export const STATE_NAME_BUCKET = 'state.name';
-/** `EntityImageStateCommon.getStyleStateDescription` (`EntityImageStateCommon.java:80-82`). */
-export const STATE_DESCRIPTION_BUCKET = 'state.description';
 
 /**
  * What a bucket holds for `role`, a solid resolved to its SVG colour and a gradient whole

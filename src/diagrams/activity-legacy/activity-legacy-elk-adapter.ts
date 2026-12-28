@@ -50,7 +50,7 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
 import { createEntityImageBlockInternal, type LegacyLeafImage } from '../../core/svek/GeneralImageBuilder.js';
-import { NO_POLYGONS, type NodePolygons } from '../../core/svek/image/EntityImageActivity.js';
+import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
 import { EntityImageNoteLink } from '../../core/svek/image/EntityImageNoteLink.js';
 import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { StyleQueries } from '../../core/style/StyleQueries.js';
@@ -83,13 +83,6 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
   private readonly entities = new Map<string, Entity>();
   private readonly images = new Map<string, LegacyLeafImage>();
   private readonly links = new Map<string, Link>();
-  /**
-   * `getBibliotekon()` as the octagon image reads it: the maker creates a `SvekNode` per leaf (`:380`) that this path
-   * never solves, so `getPolygon()` is always null and the octagon draws normal.
-   * @see CucaDiagramFileMakerElk.java:380
-   */
-  private readonly polygons: NodePolygons = NO_POLYGONS;
-
   constructor(
     private readonly diagram: ActivityDiagram,
     private readonly stringBounder: StringBounder,
@@ -122,7 +115,10 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
 
     let image = this.images.get(id);
     if (image === undefined) {
-      image = createEntityImageBlockInternal(entity, this.diagram.getSkinParam(), this.polygons, this.diagram);
+      image = createEntityImageBlockInternal(entity, this.diagram.getSkinParam(), NO_POLYGONS, {
+        isHideEmptyDescriptionForState: this.diagram.isHideEmptyDescriptionForState(),
+        portionShower: this.diagram,
+      });
       this.images.set(id, image);
     }
     return image;

@@ -169,7 +169,7 @@ export interface StateStyledTextLine extends StateTextLine {
 
 /** A whole creole text block: `width` = widest line, `height` = summed line
  *  heights (`XDimension2D#mergeTB`'s own max-width/sum-height contract). */
-export interface StateCreoleBlock {
+interface StateCreoleBlock {
   /** A `<<transition>>` label's font (`state-transition-label-node.ts`), read again when the block is drawn. */
   readonly font?: ArrowLabelFont;
   readonly width: number;

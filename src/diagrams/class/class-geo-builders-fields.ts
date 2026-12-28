@@ -29,7 +29,6 @@ export function inkBodyFields(m: MeasuredClassifier): Partial<ClassifierGeo> {
     ...(m.emptyFieldPlaceholder === true ? { emptyFieldPlaceholder: true as const } : {}),
     ...(m.bodyInkWidth !== undefined ? { bodyInkWidth: m.bodyInkWidth } : {}),
     ...(m.titleHeight !== undefined ? { titleHeight: m.titleHeight } : {}),
-    ...(m.stateLeaf !== undefined ? { stateLeaf: m.stateLeaf } : {}),
     ...(m.headerInkTop !== undefined ? { headerInkTop: m.headerInkTop } : {}),
     ...(m.bodyInkHeight !== undefined ? { bodyInkHeight: m.bodyInkHeight } : {}),
     ...(m.symbolInk !== undefined ? { symbolInk: m.symbolInk } : {}),
@@ -69,7 +68,7 @@ export function shadowingField(
   if (isShapeLeaf(classifier)) return shapeShadowing(classifier);
   // `shadow = getStyle().getShadowing()` (`EntityImageClass.java:197`): the merged class style.
   const legacy = theme.shadowing;
-  const own = classifier.stateShadowing ?? objectShadowing(classifier, theme, legacy);
+  const own = objectShadowing(classifier, theme, legacy);
   const shadowing = own ?? styledShadowing(classifier.classStyles?.style, legacy);
   return shadowing !== undefined && shadowing > 0 && drawsBorderedBox(classifier, measured) ? { shadowing } : {};
 }

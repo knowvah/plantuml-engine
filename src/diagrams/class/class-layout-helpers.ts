@@ -33,8 +33,6 @@ import { measureObjectClassifier } from './class-object-sizing.js';
 import { measureMapClassifier } from './class-map-sizing.js';
 import { legacyTagEntry } from './class-tag-legacy.js';
 import { measureJsonClassifier } from './class-json-sizing.js';
-import { measureStateLeaf } from './class-state-leaf.js';
-import type { StateGeoTextFields } from '../state/state-sizing.js';
 import { resolveBadgeRadius } from './class-badge.js';
 import { resolveStyleStereotypeTags, type GenericTagGeo } from './class-stereotype.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
@@ -201,8 +199,6 @@ export interface MeasuredClassifier {
    *  `dividerYs[0]`), but the LINES are drawn from this, not from
    *  `dividerYs`. */
   jsonBody?: readonly JsonBodyItem[];
-  /** odd T3c: see `ClassifierGeo.stateLeaf`. */
-  stateLeaf?: StateGeoTextFields;
   /** odd T2c: see `ClassifierGeo.headerInkTop`. */
   headerInkTop?: number;
   /** odd T2b: see `ClassifierGeo.titleHeight`. */
@@ -308,7 +304,8 @@ function tryMeasureNonGenericClassifier(
   // methods compartment concept (`BodierLikeClassOrObject#getFieldsToDisplay`
   // routes EVERY object member into "fields" regardless of method-like
   // syntax) — only `suppress.fields` is meaningful for them.
-  if (classifier.kind === 'state') return measureStateLeaf(classifier, theme, measurer);
+  // A `state` leaf is core's image (`class-leaf-image.ts#stateImage`), which sizes it.
+  if (classifier.kind === 'state') return { width: 0, height: 0, dividerYs: [], rows: [] };
   if (classifier.kind === 'object')
     return measureObjectClassifier(classifier, theme, measurer, suppress.fields, sprites);
   if (classifier.kind === 'map') return measureMapClassifier(classifier, theme, measurer);

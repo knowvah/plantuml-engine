@@ -27,6 +27,7 @@
   and `inkOverflow` off `StateNodeGeo`, because the pass's ink is still state's geometry walk (the `minMaxOf` seam in
   `svek-driver-seams.ts`). `bodyLines`, `color`, `url`, `stereotype` and `stateColors` are still copied onto a
   cluster's geometry by `state-composite-geo.ts#materializeCluster` and were not traced to a reader for a cluster.
-- **Impact**: #303 retires the `minMaxOf` seam; the cluster half of `StateNodeGeo` and `clusterTextOf`
-  (`state-composite-cluster.ts`) go with it. Check the five copied fields for readers then.
+- **Impact**: Superseded 2026-12-28: #303 step 1 moved the leaves only. The `minMaxOf` seam, the cluster half of
+  `StateNodeGeo` and `clusterTextOf` (`state-composite-cluster.ts`) go when the state pass draws through core
+  `SvekResult#drawU`, after #304's state notes (`remirror-303-state-images.md`). Check the five copied fields then.
 - **Confidence**: Medium (the five fields were not traced)

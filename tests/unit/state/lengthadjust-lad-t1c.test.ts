@@ -18,7 +18,9 @@ const rootG = (svg: string): string => /<g[^>]*>/.exec(svg.slice(svg.indexOf('<d
 
 // sha256 of the pre-change render of the unset diagram (D4: byte-identical). Re-pinned at ssd T9: core `SvekEdge`
 // writes the line's stroke as the jar's `style` and the label's `fill` before `font-size`; every value is unchanged.
-const UNSET_SHA256 = '5bb06d23b63df790033db99fa1489184354a8aeb28d7018d1cf9dddc10462e5b';
+// Re-pinned at #303: core's leaf images write each box the same way, and its group's `data-source-line`; the harness
+// compares the two renders at 0 diffs.
+const UNSET_SHA256 = '282e042b47f42ebef0a140664bb04a71299a7dd614520aa2ba885f0eda2c7d23';
 /** `SvekEdge#drawU`'s `data-source-line` on the only link. */
 const LINK_SOURCE_LINE = / data-source-line="3"/gu;
 

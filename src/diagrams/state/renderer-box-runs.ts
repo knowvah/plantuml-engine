@@ -100,7 +100,7 @@ function bulletMarkup(bullet: CreoleRunBullet, x: number, lineTop: number, fill:
  * The weight and slant a run is drawn with (`DriverTextSvg.java:91-109`): a bold run takes at least 700, any other the
  * face's own weight when it is not the normal one; italic comes from either.
  */
-export function faceAttrs(
+function faceAttrs(
   face: FontFace = NORMAL_FONT_FACE,
   run: { readonly bold: boolean; readonly italic: boolean } = { bold: false, italic: false },
 ): { fontWeight?: `${number}`; fontStyle?: 'italic' } {

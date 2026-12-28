@@ -259,7 +259,7 @@ export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: Extrac
     height: wrapper.height,
     localStates: localSpecs,
     localPositions: shiftedResult,
-    ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer),
+    ...buildStateGeoTextFields(s),
     ...clusterGeoFields(s, clusterStyle, ctx.theme, ctx.measurer),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
   };

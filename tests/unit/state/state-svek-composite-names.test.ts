@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Entity } from '../../../src/core/abel/Entity.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import type { SvekNodeImage } from '../../../src/core/svek/SvekNode.js';
 import { layoutState } from '../../../src/diagrams/state/layout.js';
 import type { StateGeometry, StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import { entityNamesOf, withCompositeLines } from '../../../src/diagrams/state/state-svek-composite.js';
@@ -100,6 +101,7 @@ describe('withCompositeLines', () => {
       root,
       byNode: new Map([['P', ownP]]),
       byRegion: new Map([['Q', regions]]),
+      regionImages: new Map(),
     });
     expect(out.flatLines).toBe(root);
     expect(nodeById(out.states, 'P')!.svekLines).toBe(ownP);
@@ -110,7 +112,26 @@ describe('withCompositeLines', () => {
 
   it('keeps the geometry its own root lines without a root pass', () => {
     const geo = geometry();
-    const out = withCompositeLines(geo, { root: undefined, byNode: new Map(), byRegion: new Map() });
+    const out = withCompositeLines(geo, {
+      root: undefined,
+      byNode: new Map(),
+      byRegion: new Map(),
+      regionImages: new Map(),
+    });
     expect(out.flatLines).toBe(geo.flatLines);
+  });
+
+  // `GroupMakerState.java:113-114`: a region of no leaf is given a plain `EntityImageState`, which its node draws.
+  it('gives a childless region the image core made for its group', () => {
+    const geo = geometry();
+    const image = { label: 'image' } as unknown as SvekNodeImage;
+    const out = withCompositeLines(geo, {
+      root: undefined,
+      byNode: new Map(),
+      byRegion: new Map(),
+      regionImages: new Map([['B', image]]),
+    });
+    expect(nodeById(out.states, 'B')!.leafImage).toBe(image);
+    expect(nodeById(out.states, 'A')!.leafImage).toBeUndefined();
   });
 });

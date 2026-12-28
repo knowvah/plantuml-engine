@@ -242,12 +242,10 @@ export class GraphvizImageBuilder {
 
   /** `GeneralImageBuilder.createEntityImageBlock(ent, ..., bibliotekon, ...)`. @see GraphvizImageBuilder.java:429-431 */
   private createEntityImageBlock(ent: Entity): LegacyLeafImage {
-    return createEntityImageBlockInternal(
-      ent,
-      this.edgeContext.skinParam,
-      this.dotStringFactory.getBibliotekon(),
-      this.dotData.getPortionShower(),
-    );
+    return createEntityImageBlockInternal(ent, this.edgeContext.skinParam, this.dotStringFactory.getBibliotekon(), {
+      isHideEmptyDescriptionForState: this.dotData.isHideEmptyDescriptionForState(),
+      portionShower: this.dotData.getPortionShower(),
+    });
   }
 
   /** @see GraphvizImageBuilder.java:419-426 */

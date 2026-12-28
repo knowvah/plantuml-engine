@@ -1,0 +1,7 @@
+@startuml
+state A <<O-O>>
+state B <<O-O>>
+B : entry / go
+B : exit / stop
+A --> B
+@enduml

@@ -97,11 +97,22 @@ describe('state leaves', () => {
 
   it('p_state_leaf_style: a state reads stateDiagram, a sdlreceive frame the class diagram', () => {
     const svg = render('p_state_leaf_style');
-    // The state engine writes its stroke as attributes; the jar's `style` holds the same values.
-    const names = ['width', 'height', 'fill', 'stroke', 'stroke-width', 'rx'];
-    expect(attrs(entity(svg, 'S'), 'rect', ...names)).toEqual(['50', '50', '#FFC0CB', '#F00', '2', '2.5']);
-    expect(attrs(entity(svg, 'T'), 'rect', ...names)).toEqual(['50', '50', '#90EE90', '#F00', '2', '2.5']);
-    expect(svg).toContain(`${SDL_FRAME}stroke="#00F" stroke-width="0.5" rx="2.5" ry="2.5"/>`);
+    const names = ['width', 'height', 'fill', 'style', 'rx'];
+    expect(attrs(entity(svg, 'S'), 'rect', ...names)).toEqual([
+      '50',
+      '50',
+      '#FFC0CB',
+      'stroke:#F00;stroke-width:2;',
+      '2.5',
+    ]);
+    expect(attrs(entity(svg, 'T'), 'rect', ...names)).toEqual([
+      '50',
+      '50',
+      '#90EE90',
+      'stroke:#F00;stroke-width:2;',
+      '2.5',
+    ]);
+    expect(svg).toContain(`${SDL_FRAME}style="stroke:#00F;stroke-width:0.5;" rx="2.5" ry="2.5"/>`);
     expect(svg).toContain('viewBox="0 0 249 181"');
   });
 

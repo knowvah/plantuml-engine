@@ -16,7 +16,6 @@
  */
 
 import type { DotLayoutResult } from '../../core/graph-layout.js';
-import { isSdlReceive } from './sdl-receive.js';
 import type { GeoSpec, PassAccumulator } from './state-composite-pass.js';
 import { materializeNoteSpec, type NoteEdgePosMap } from './renderer-note.js';
 import type { StateNodeGeo, StateGeometry, StateRegionGeo } from './state-geo-types.js';
@@ -171,25 +170,16 @@ function materializeAutonom(
  * not-yet-corrected rectangles, so its ink box can reach above anything drawn
  * (jar's ink minimum lands at `rawTop - 1`).
  *
- * G9/T7: `EntityImageStateBorder#upPosition` (`:70-77`) -- a border point draws
- * its name label ABOVE its symbol when the symbol's TOP edge is above the
- * vertical centre of the parent cluster's FINAL rectangle. Upstream reads
- * `parent.getRectangleArea()` at draw time; that rectangle is the drawn box,
- * which only exists here, so the answer is recorded on each border-point
- * child now (see `StateNodeGeo.borderPointLabelAbove`).
+ * A border point's label side is core's: `EntityImageStateBorder` reads its parent cluster's rectangle as it draws.
  */
 function borderPointBox(
   spec: Extract<GeoSpec, { kind: 'cluster' }>,
-  children: readonly StateNodeGeo[],
   real: Box,
 ): { box: Box; inkOverflow: StateNodeGeo['inkOverflow'] } | undefined {
   const rects = spec.solveAcc?.drawnClusters?.get(spec.clusterId!);
   if (rects === undefined) return undefined;
   const at = (b: Box): Box => ({ ...b, x: b.x + real.x - rects.solved.x, y: b.y + real.y - rects.solved.y });
   const [box, ink] = [at(rects.drawn), at(rects.ink)];
-  const centerY = box.y + box.height / 2;
-  const borderSet = new Set(spec.borderPointMemberIds);
-  for (const c of children) if (borderSet.has(c.id)) c.borderPointLabelAbove = c.y < centerY;
   const overflow = {
     top: Math.max(0, box.y - ink.y),
     left: Math.max(0, box.x - ink.x),
@@ -230,7 +220,7 @@ function materializeCluster(
     // every other cluster (the pre-T14b path) keeps using `real` directly,
     // byte-identical to before this task.
     const hasBorderPoints = spec.borderPointMemberIds !== undefined && spec.borderPointMemberIds.length > 0;
-    const corrected = hasBorderPoints ? borderPointBox(spec, children, real) : undefined;
+    const corrected = hasBorderPoints ? borderPointBox(spec, real) : undefined;
     const box = corrected?.box ?? real;
     const inkOverflow = corrected?.inkOverflow;
     return {
@@ -302,32 +292,6 @@ function shadowingField(style: { shadowing?: number } | undefined, diagramShadow
   return shadowing > 0 ? { shadowing } : {};
 }
 
-/** A leaf's shadow, off its own image's style: a box, a pseudo-state or a json grid. Core draws a map and its shadow. */
-function leafShadowing(
-  spec: Pick<StateNodeGeo, 'boxStyle' | 'pseudoStyle' | 'jsonLayout'> & {
-    stateKind: StateNodeGeo['kind'];
-    stereotype?: string;
-  },
-  diagramShadowing: number,
-): { shadowing?: number } {
-  const style = spec.boxStyle ?? spec.pseudoStyle ?? spec.jsonLayout;
-  if (style !== undefined) return shadowingField(style, 0);
-  return spec.stateKind === 'normal' && !isSdlReceive(spec) ? shadowingField(undefined, diagramShadowing) : {};
-}
-
-/** A leaf spec's kind content (`state-leaf-content.ts`): the json grid or the transition-label block, when present. */
-function leafContentOf(
-  spec: Pick<StateNodeGeo, 'jsonLayout' | 'mapContent' | 'transitionLabel' | 'pseudoStyle' | 'boxStyle'>,
-): Partial<StateNodeGeo> {
-  return {
-    ...(spec.jsonLayout !== undefined ? { jsonLayout: spec.jsonLayout } : {}),
-    ...(spec.mapContent !== undefined ? { mapContent: spec.mapContent } : {}),
-    ...(spec.transitionLabel !== undefined ? { transitionLabel: spec.transitionLabel } : {}),
-    ...(spec.pseudoStyle !== undefined ? { pseudoStyle: spec.pseudoStyle } : {}),
-    ...(spec.boxStyle !== undefined ? { boxStyle: spec.boxStyle } : {}),
-  };
-}
-
 export function materializeSpecs(
   specs: readonly GeoSpec[],
   posMap: PosMap,
@@ -356,21 +320,9 @@ export function materializeSpecs(
         width: pos.width,
         height: pos.height,
         children: [],
-        ...(spec.headerLines !== undefined ? { headerLines: spec.headerLines } : {}),
-        ...(spec.bodyLines !== undefined ? { bodyLines: spec.bodyLines } : {}),
-        ...(spec.color !== undefined ? { color: spec.color } : {}),
-        ...(spec.url !== undefined ? { url: spec.url } : {}),
-        ...leafContentOf(spec),
-        ...(spec.stateColors !== undefined ? { stateColors: spec.stateColors } : {}),
-        ...(spec.stereotype !== undefined ? { stereotype: spec.stereotype } : {}),
-        // G9/T7: a border point's label height, for the ink band its label
-        // occupies outside the symbol (`StateNodeGeo.borderPointLabelHeight`).
-        ...(spec.borderPointLabelHeight !== undefined ? { borderPointLabelHeight: spec.borderPointLabelHeight } : {}),
-        // stdd T6c: `EntityImageStateEmptyDescription` opens no group (`renderer.ts#wrapClassFor`).
-        ...(spec.emptyDescription === true ? { emptyDescription: true as const } : {}),
+        // Core builds and draws the image (`GeneralImageBuilder#createEntityImageBlockInternal`, #303).
+        coreLeaf: true,
         ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
-        ...(spec.southCapInk === true ? { southCapInk: true } : {}),
-        ...leafShadowing(spec, shadowing),
       });
     } else {
       const g =

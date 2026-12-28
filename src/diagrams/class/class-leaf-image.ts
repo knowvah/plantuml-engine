@@ -23,6 +23,8 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { Margins, resolveShapeType } from '../../core/svek/image/EntityImageDescription.js';
 import { descriptionLeafUSymbol } from '../../core/decoration/symbol/usymbol-resolve.js';
+import { createEntityImageBlockInternal } from '../../core/svek/GeneralImageBuilder.js';
+import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
 import { EntityImageEmptyPackage } from '../../core/svek/image/EntityImageEmptyPackage.js';
 import { EntityImageNoteSized } from '../../core/svek/image/EntityImageNoteSized.js';
 import type { PortionShower } from '../../core/cucadiagram/PortionShower.js';
@@ -187,6 +189,8 @@ export class ClassLeafImages {
   private readonly notes = new Map<Entity, ClassNote[]>();
   private readonly noteMeasures = new Map<string, NoteMeasurement>();
   private readonly images = new Map<Entity, SvekNodeImage>();
+  /** The images core built and draws. */
+  private readonly coreImages = new Set<SvekNodeImage>();
 
   constructor(private readonly ctx: ClassLeafContext) {
     for (const c of ctx.ast.classifiers) if (c.entity !== undefined) this.classifiers.set(c.entity, c);
@@ -209,10 +213,15 @@ export class ClassLeafImages {
   /** What core draws of `ent` itself; none for a leaf class's renderer draws. */
   coreLeafOf(ent: Entity): ClassCoreLeaf | undefined {
     const image = this.images.get(ent);
-    if (!(image instanceof EntityImageEmptyPackage)) return undefined;
+    if (image === undefined || !this.coreImages.has(image)) return undefined;
     const dim = image.calculateDimension(new MeasurerStringBounder(this.ctx.measurer));
     const backcolor = paintOf(skinParamOf(ent).getBackgroundColor());
     return { image, width: dim.getWidth(), height: dim.getHeight(), backcolor };
+  }
+
+  /** Whether core built `image`, and so draws it. */
+  isCoreImage(image: SvekNodeImage): boolean {
+    return this.coreImages.has(image);
   }
 
   /** The record of a leaf that is no note. */
@@ -264,8 +273,25 @@ export class ClassLeafImages {
     if (classifier === undefined) throw new IllegalStateException(`class leaf ${ent.getName()} has no AST record`);
     // A symbol-less empty package is core's own image (`GeneralImageBuilder.java:201-204`).
     if (leafType === LeafType.EMPTY_PACKAGE && ent.getUSymbol() === undefined)
-      return new EntityImageEmptyPackage(ent, skinParamOf(ent), this.ctx.portionShower);
+      return this.core(new EntityImageEmptyPackage(ent, skinParamOf(ent), this.ctx.portionShower));
+    if (leafType === LeafType.STATE) return this.core(this.stateImage(ent));
     return new ClassLeafImage(ent, this.answer(ent, classifier));
+  }
+
+  private core<T extends SvekNodeImage>(image: T): T {
+    this.coreImages.add(image);
+    return image;
+  }
+
+  /**
+   * A `state` leaf of a mixed document (`CommandCreateElementFull2.java:239-241`) is core's own image, by the one
+   * dispatch (`GeneralImageBuilder.java:130-143`). Its position is always NORMAL here, so the arm reads no node.
+   */
+  private stateImage(ent: Entity): SvekNodeImage {
+    return createEntityImageBlockInternal(ent, skinParamOf(ent), NO_POLYGONS, {
+      isHideEmptyDescriptionForState: ent.getDiagram().isHideEmptyDescriptionForState(),
+      portionShower: this.ctx.portionShower,
+    });
   }
 
   /** `EntityImageTips#calculateDimensionSlow`: the tips stacked, each with its `ySpacing`. @see EntityImageTips.java:119-130 */
@@ -296,8 +322,6 @@ export class ClassLeafImages {
         return { size: () => ({ width: ASSOC_POINT_SIZE, height: ASSOC_POINT_SIZE }), shapeType: ShapeType.CIRCLE };
       case LeafType.ASSOCIATION:
         return { size, shapeType: ShapeType.DIAMOND };
-      case LeafType.STATE:
-        return { size, shapeType: ShapeType.ROUND_RECTANGLE };
       default:
         return this.descriptionAnswer(ent, classifier, measured);
     }

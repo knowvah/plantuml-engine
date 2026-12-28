@@ -43,7 +43,10 @@ export interface NodePolygons {
  * A registry whose every node has no polygon: what the ELK maker's leaf images read, since it creates a `SvekNode` per
  * leaf that its path never solves (the octagon draws normal). @see CucaDiagramFileMakerElk.java:380
  */
-export const NO_POLYGONS: NodePolygons = { getNode: () => ({ getPolygon: () => undefined }) };
+export const NO_POLYGONS = {
+  getNode: () => ({ getPolygon: () => undefined, getMinY: () => 0 }),
+  getCluster: () => undefined,
+};
 
 /** `CORNER`. @see EntityImageActivity.java:66 */
 export const CORNER = 25;

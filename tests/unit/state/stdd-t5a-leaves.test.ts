@@ -49,9 +49,11 @@ describe('stdd T5a: hidden entities, skins, json leaves, table notes', () => {
   it('maruju-55: a json leaf draws its name and key/value grid', () => {
     const svg = render('maruju-55-soko478');
     expect(svg).toContain(
-      '<rect x="221" y="38.5" width="74.425" height="36" fill="#F1F1F1" stroke="#181818" stroke-width="0.5" rx="2.5" ry="2.5"/>',
+      '<rect x="221" y="38.5" width="74.425" height="36" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;" rx="2.5" ry="2.5"/>',
     );
-    expect(svg).toContain('<line x1="258.212" y1="56.5" x2="258.212" y2="74.5" stroke="#181818" stroke-width="1"/>');
+    expect(svg).toContain(
+      '<line x1="258.212" y1="56.5" x2="258.212" y2="74.5" style="stroke:#181818;stroke-width:1;"/>',
+    );
     expect(diffs('maruju-55-soko478')).toEqual([]);
   });
 

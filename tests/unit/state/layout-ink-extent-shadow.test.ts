@@ -11,7 +11,10 @@
  * rule, so one set of hand-derived expected values (below) exercises it
  * from both call sites.
  *
- * Hand-derivation for a single `x=0,y=0,w=100,h=50` leaf (see
+ * Since #303 a leaf's ink is core's (its image is walked by the pass's `LimitFinder`), so `addStateBoxInk` is the
+ * rule of a composite's own box; a hand-built record without `coreLeaf` takes it, which is what these cases build.
+ *
+ * Hand-derivation for a single `x=0,y=0,w=100,h=50` box (see
  * `layout-ink-extent.ts#addStateBoxInk`'s own doc comment for the rule):
  *   shadow=0: minX=-1,minY=-1,maxX=max(100,99)=100,maxY=49
  *   shadow=4: maxX=max(100,100-1+8=107)=107, maxY=max(49,49+8=57)=57
@@ -24,6 +27,8 @@ import { describe, it, expect } from 'vitest';
 import { computeStateDocumentDims, computeSvekResultGeometry } from '../../../src/diagrams/state/layout-ink-extent.js';
 import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
 import { NO_LINES } from '../../helpers/state-model.js';
+import { renderSync } from '../../../src/index.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 /** `headerLines` is REQUIRED for this derivation to hold: it is what makes
  *  `renderer-box.ts#renderNormal` draw the divider `<line>` whose uninset
@@ -115,47 +120,30 @@ describe('addStateBoxInk shadow reservation — composite (children.length > 0) 
 });
 
 /**
- * The DIVIDER-LINE precondition on `addStateBoxInk`'s uninset max-X.
+ * Upstream draws two separate shapes for a described leaf state and `LimitFinder` walks BOTH: the outline `URectangle`
+ * (`drawRectangle` — `addPoint(x + w - 1, ...)`) and the divider `ULine` (`drawULine` — `addPoint(x + dx, ...)`, no
+ * `-1`), so the line's uninset right edge dominates the rect's inset one. A box that draws NO divider contributes only
+ * the rect's corner. Both leaves are core images since #303, walked by the pass's own `LimitFinder`
+ * (`state-svek-lines.ts#flatLinesOf`), so the rule is read off the canvas of a rendered source; each canvas is the
+ * jar's for that source.
  *
- * Upstream draws two separate shapes for a described leaf state and
- * `LimitFinder` walks BOTH: the outline `URectangle` (`drawRectangle` —
- * `addPoint(x + w - 1, ...)`) and the divider `ULine` (`drawULine` —
- * `addPoint(x + dx, ...)`, no `-1`), so the line's uninset right edge
- * dominates the rect's inset one. A box that draws NO divider contributes
- * only the rect's corner.
- *
- * Jar-verified in BOTH directions on real corpus fixtures:
- *   - `jocela-05-niba392` — divider present, `<line x2="65.0625">` equals the
- *     rect's own `x+width` exactly; needs `x + w` (0 diffs).
- *   - `bilare-19-fufe539` — `hide empty description` routes every state to
- *     `EntityImageStateEmptyDescription.drawU` ("rect ONLY, no divider"), and
- *     the jar's own SVG contains ZERO `<line>` elements; needs `x + w - 1`,
- *     which yields the jar's document width 361 exactly (was 362).
+ * Jar-verified on corpus fixtures as well: `jocela-05-niba392` (divider present, `<line x2="65.0625">` equals the
+ * rect's own `x+width`) and `bilare-19-fufe539` (`hide empty description` routes every state to
+ * `EntityImageStateEmptyDescription.drawU`, no `<line>` at all; document width 361).
  */
-describe('addStateBoxInk divider-line precondition on the uninset max-X', () => {
-  const base = {
-    id: 's1',
-    kind: 'normal' as const,
-    display: 's1',
-    x: 0,
-    y: 0,
-    width: 100,
-    height: 50,
-    children: [],
-    transitions: [],
-  };
+describe('a leaf box`s divider line reaches one past its outline', () => {
+  const viewBox = (...lines: string[]): string | undefined =>
+    / viewBox="([^"]*)"/.exec(
+      renderSync(['@startuml', ...lines, 'state S', '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() }),
+    )?.[1];
 
-  it('uses the uninset x+w when the box draws a divider (headerLines present)', () => {
-    const withDivider: StateNodeGeo = { ...base, headerLines: [{ text: 's1', width: 20 }] };
-    expect(computeStateDocumentDims([withDivider], NO_LINES)).toEqual({ width: 122, height: 71 });
+  it('uses the uninset x+w when the box draws a divider', () => {
+    // box [7, 57] x [7, 57]: the line ends at 57, + 15.
+    expect(viewBox()).toBe('0 0 72 71');
   });
 
   it('uses the rect-inset x+w-1 for an empty-description box (no divider drawn)', () => {
-    const empty: StateNodeGeo = { ...base, headerLines: [{ text: 's1', width: 20 }], emptyDescription: true };
-    expect(computeStateDocumentDims([empty], NO_LINES)).toEqual({ width: 121, height: 71 });
-  });
-
-  it('uses the rect-inset x+w-1 for an unmeasured box (fallback renderer, no divider)', () => {
-    expect(computeStateDocumentDims([{ ...base }], NO_LINES)).toEqual({ width: 121, height: 71 });
+    // box [7, 57] x [7, 47]: the rectangle ends at 56, + 15.
+    expect(viewBox('hide empty description')).toBe('0 0 71 61');
   });
 });

@@ -24,7 +24,6 @@ import {
   colorMapperOf,
   mapDocumentBackground,
 } from '../../core/klimt/color/fragment-color-mapper.js';
-import { isSdlReceive } from './sdl-receive.js';
 import type { StateGeometry, StateNodeGeo } from './layout.js';
 import type { StateRegionGeo, StateUrl } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
@@ -46,150 +45,35 @@ const DIAGRAM_TYPE_STATE = 'STATE';
 
 import { buildStateUidPlan } from './renderer-uid.js';
 import type { StateUidPlan } from './renderer-uid.js';
-import { wrapEntity, wrapStartEntity, wrapEndEntity } from './renderer-group.js';
-import {
-  renderInitial,
-  renderFinal,
-  renderForkJoin,
-  renderChoiceJunction,
-  renderHistory,
-} from './renderer-pseudostate.js';
-import { renderNormal, renderSdlReceive } from './renderer-box.js';
-import { renderJsonLeaf } from './renderer-json.js';
-import { renderTransitionLabel } from './state-transition-label-node.js';
-import { renderBorderPoint } from './renderer-border-point.js';
-import {} from './state-render-colors.js';
+import { wrapEntity } from './renderer-group.js';
 import { renderComposite } from './renderer-composite-box.js';
 import { renderStateNote } from './renderer-note.js';
 import { buildStateShadowFilterDef } from './state-shadow.js';
 import { noteStyleFactsOf } from '../../core/note-style-facts.js';
 import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
 import { IllegalStateException } from '../../core/real/AbstractReal.js';
-import { renderMap } from './renderer-map.js';
-import { drawFlatLines, drawPassCluster, type FlatSvekLines, type FragmentPaint } from './state-svek-lines.js';
+import {
+  drawFlatLines,
+  drawPassCluster,
+  drawLeafImage,
+  drawPassNode,
+  isCoreLeafImage,
+  type FlatSvekLines,
+  type FragmentPaint,
+} from './state-svek-lines.js';
+import type { SvekNode } from '../../core/svek/SvekNode.js';
 
 // ---------------------------------------------------------------------------
 // Node shape renderers
 // ---------------------------------------------------------------------------
 
 /**
- * `kind:'json'` leaf (mission A4 Phase L iter 20) — a plain labeled box,
- * the closest visual analog available today (`renderer-box.ts#renderNormal`
- * -- reused verbatim; a `kind:'json'` node's `headerLines` is never
- * populated at layout time, so it always takes that function's own
- * unmeasured-fallback path, UNCHANGED behavior pre/post mission G4 S2).
- * Faithful `shape=plaintext` TABLE content (member rows, matching class
- * engine's own json rendering) is deferred to future visual-fidelity work
- * — this renderer has no row-drawing infrastructure at all yet. Mirrors
- * the syncBar case's own documented no-dedicated-renderer-yet gap below.
+ * The shape of a node state still draws: a note (#304), or a composite's own box (`InnerStateAutonom`,
+ * `ConcurrentStates`), children not recursed (`renderer-composite-box.ts#renderComposite`). Every leaf's image is
+ * core's (`renderPassNode`, #303).
  */
-function renderJson(node: StateNodeGeo, theme: Theme): string {
-  // stdd T5a: `EntityImageJson#drawU` (`renderer-json.ts`) once the layout measured the grid.
-  if (node.jsonLayout !== undefined) return renderJsonLeaf(node, theme, node.jsonLayout);
-  return renderNormal(node, theme);
-}
-
-/** One node's own shape markup — children NOT recursed (see {@link
- *  renderComposite}'s doc comment, renderer-composite-box.ts). */
 function renderShape(node: StateNodeGeo, theme: Theme): string {
-  if (node.children.length > 0) {
-    return renderComposite(node, theme);
-  }
-  // G9/T7: a border point is a DIFFERENT image class upstream
-  // (`EntityImageStateBorder`, chosen in `GeneralImageBuilder
-  // #createEntityImageBlock`), not a state box — its `<<stereotype>>` never
-  // changes `StateKind`, so the switch below cannot see it. See
-  // `StateNodeGeo.borderPointLabelAbove`, which is set only for these nodes.
-  if (node.borderPointLabelAbove !== undefined) return renderBorderPoint(node, theme);
-
-  switch (node.kind) {
-    case 'initial':
-    case 'junction':
-      return renderInitial(node, theme);
-    case 'final':
-      return renderFinal(node, theme);
-    case 'fork':
-    case 'join':
-    // syncBar (T2 addition, `=name=` transition endpoints -- see
-    // ast.ts's StateKind) has no dedicated renderer yet: reuses the
-    // fork/join bar shape, the closest visual analog -- upstream itself
-    // renders synchronization bars and fork/join with the same bar shape.
-    case 'syncBar':
-      return renderForkJoin(node, theme);
-    case 'choice':
-      return renderChoiceJunction(node, theme);
-    case 'history':
-    case 'deepHistory':
-      return renderHistory(node, theme);
-    case 'normal':
-      // mission G4 S14: `<<sdlreceive>>` (EntityImageState2) is a
-      // DIFFERENT shape from the regular EntityImageState box -- see
-      // `renderSdlReceive`'s own doc comment (renderer-box.ts).
-      return isSdlReceive(node) ? renderSdlReceive(node, theme) : renderNormal(node, theme);
-    case 'json':
-      return renderJson(node, theme);
-    case 'transitionLabel':
-      return renderTransitionLabel(node, theme);
-    case 'map': // {@link renderShapeLinked} draws it: its image opens the link and the group itself.
-      return '';
-    case 'note':
-      return renderStateNote(node, theme);
-    // #lizard forgives -- faithful one-branch-per-StateKind dispatch; each
-    // case is a single delegating return, not real decision complexity.
-  }
-}
-
-/**
- * mission G4 S1 mechanism 2: the `<g class="entity"|"start_entity"|
- * "end_entity">` wrap dispatch, jar-verified against `moleco-69-sida106`
- * (start_entity/entity), `cekolo-21-gini183` (every pseudostate stereotype
- * in one fixture -- choice wraps `entity`; fork/join bars and history/
- * deepHistory pseudostates draw UNWRAPPED, no `<g>` at all).
- *
- * Composite states (`children.length > 0`) always wrap `entity` here -- see
- * `renderer-group.ts`'s own "NOT MODELED" doc-comment note for the
- * jar-verified `entity`-vs-`cluster` (autonom vs non-autonom) split this
- * simplification does not yet capture.
- *
- * mission G4 S5: `node.emptyDescription === true` (the
- * `EntityImageStateEmptyDescription` shape, `renderer-box.ts
- * #renderEmptyDescription`'s own doc comment) draws UNWRAPPED too --
- * jar-verified `gopumi-11-pise779`'s own `S1` (bare `<rect>`+`<text>`
- * siblings, no `<g>` at all, matching fork/join/history/deepHistory's
- * existing unwrapped precedent above).
- */
-function wrapClassFor(node: StateNodeGeo): 'entity' | 'start_entity' | 'end_entity' | undefined {
-  if (node.children.length > 0) return 'entity';
-  if (node.emptyDescription === true) return undefined;
-  // stdd T1b: `EntityImageStateBorder#drawU` (`EntityImageStateBorder.java:79-104`)
-  // opens no group, unlike `EntityImageState.java:117`.
-  if (node.borderPointLabelAbove !== undefined) return undefined;
-  // mission G4 S14: `<<sdlreceive>>` (EntityImageState2) draws UNWRAPPED --
-  // see `renderSdlReceive`'s own doc comment (renderer-box.ts).
-  if (node.kind === 'normal' && isSdlReceive(node)) return undefined;
-  switch (node.kind) {
-    case 'initial':
-    case 'junction':
-      return 'start_entity';
-    case 'final':
-      return 'end_entity';
-    case 'fork':
-    case 'join':
-    case 'syncBar':
-    case 'history':
-    case 'deepHistory':
-    // snl T4: `EntityImageTransitionLabel#drawU` opens no group (`EntityImageTransitionLabel.java:117-133`).
-    case 'transitionLabel':
-    // clst T10: `EntityImageMap#drawU` opens its own group (`EntityImageMap.java:191-197`).
-    case 'map':
-      return undefined;
-    case 'choice':
-    case 'normal':
-    case 'json':
-    case 'note':
-      return 'entity';
-    // #lizard forgives -- faithful one-branch-per-StateKind dispatch.
-  }
+  return node.kind === 'note' ? renderStateNote(node, theme) : renderComposite(node, theme);
 }
 
 /** Renders one node (recursing into composite children) with its jar
@@ -255,7 +139,7 @@ function passNodesById(
 /** One pass's clusters and nodes in `SvekResult#drawU` order, each with the state geometry that draws it. */
 interface PassDrawOrder {
   readonly clusters: readonly { readonly geo: StateNodeGeo; readonly cluster: ClusterLayout }[];
-  readonly nodes: readonly StateNodeGeo[];
+  readonly nodes: readonly { readonly geo: StateNodeGeo; readonly node: SvekNode }[];
 }
 
 /** The pass's `Bibliotekon#allCluster` and `#allNodes` (`svek/Bibliotekon.java:52-120,166-184`) as state's nodes. */
@@ -268,7 +152,7 @@ function drawOrderOf(nodes: readonly StateNodeGeo[], lines: FlatSvekLines): Pass
   };
   return {
     clusters: lines.bibliotekon.allCluster().map((cluster) => ({ geo: geoOf(cluster.getGroup().getUid()), cluster })),
-    nodes: lines.bibliotekon.allNodes().map((n) => geoOf(n.getUid())),
+    nodes: lines.bibliotekon.allNodes().map((node) => ({ geo: geoOf(node.getUid()), node })),
   };
 }
 
@@ -301,7 +185,7 @@ function renderSvekResult(nodes: readonly StateNodeGeo[], ctx: StateRenderCtx, s
       ctx.paint === undefined ? '' : drawPassCluster(svekLines, cluster, ctx.paint, ctx.activeUrl),
     )
     .join('');
-  const nodeMarkup = order.nodes.map((n) => renderNodeWrapped(n, ctx)).join('');
+  const nodeMarkup = order.nodes.map(({ geo, node }) => renderPassNode(geo, node, svekLines, ctx)).join('');
   // ssd T10: the pass's lines, drawn by core `SvekEdge` (`SvekResult.java:91-100`).
   const lines = ctx.paint === undefined ? '' : drawFlatLines(svekLines, ctx.paint, ctx.activeUrl);
   return clusters + nodeMarkup + lines;
@@ -315,15 +199,8 @@ function renderSvekResult(nodes: readonly StateNodeGeo[], ctx: StateRenderCtx, s
  *  (`EntityImageState.java:118-120`, `InnerStateAutonom.java:141-142`, `Cluster.java:338-342`); a nested
  *  group closes the link first (`SvgGraphics#startGroup`, `closeTopActiveLinkIfNeeded`), so the children
  *  follow the `<a>` as siblings. */
-function renderShapeLinked(
-  node: StateNodeGeo,
-  theme: Theme,
-  activeUrl: StateUrl | undefined,
-  paint?: FragmentPaint,
-): string {
-  const url = node.url ?? activeUrl;
-  if (node.kind === 'map') return renderMap(node, url, paint);
-  return linked(renderShape(node, theme), url);
+function renderShapeLinked(node: StateNodeGeo, theme: Theme, activeUrl: StateUrl | undefined): string {
+  return linked(renderShape(node, theme), node.url ?? activeUrl);
 }
 
 /** `markup` under the open url, if there is one. */
@@ -335,9 +212,15 @@ function separatorOf(node: StateNodeGeo, theme: Theme): Paint {
   return (node.clusterStyle ?? fallbackClusterStyle(node, theme)).separator;
 }
 
+/** A region with nothing in it: its `EntityImageState`, where the stack puts it (`ConcurrentStates.java:122-133`). */
+function renderChildlessRegion(geo: StateNodeGeo, ctx: StateRenderCtx): string {
+  if (geo.leafImage === undefined || ctx.paint === undefined || geo.hidden === true) return '';
+  return drawLeafImage(geo.leafImage, geo, ctx.paint, ctx.activeUrl);
+}
+
 /** A region: its svek result, or the plain box of one with nothing in it (`GroupMakerState.java:113-117`). */
 function renderRegion(region: StateRegionGeo, ctx: StateRenderCtx): string {
-  if (region.svekLines === undefined) return region.children.map((c) => renderNodeWrapped(c, ctx)).join('');
+  if (region.svekLines === undefined) return region.children.map((c) => renderChildlessRegion(c, ctx)).join('');
   return renderSvekResult(region.children, ctx, region.svekLines);
 }
 
@@ -356,23 +239,29 @@ function renderInnerContent(node: StateNodeGeo, ctx: StateRenderCtx): string {
   return blocks.join('');
 }
 
+/** One node of a pass (`SvekResult.java:81-86`): its core image, or state's own drawing of a note or a composite. */
+function renderPassNode(geo: StateNodeGeo, node: SvekNode, lines: FlatSvekLines, ctx: StateRenderCtx): string {
+  if (!isCoreLeafImage(node.getImage())) return renderNodeWrapped(geo, ctx);
+  // A hidden node draws through `UHidden` (`SvekResult.java:85`): nothing. Nor does a geometry without a measurer,
+  // as for its lines.
+  if (ctx.paint === undefined || geo.hidden === true) return '';
+  // The image opens its own link (`EntityImageState.java:117-118`); the enclosing entity's stays open around it.
+  return drawPassNode(lines, node, ctx.paint, ctx.activeUrl);
+}
+
 function renderNodeWrapped(node: StateNodeGeo, outer: StateRenderCtx): string {
   if (node.hidden === true) return '';
   // stdd T6a: a region leaf's image is the raw `SvekResult` (`GroupMakerState.java:116-117`); its `drawU`
   // paints clusters, nodes and lines with no group and no box of its own (`SvekResult.java:69-95`).
   if (node.regionLeaf === true) return renderSvekResult(node.children, outer, node.svekLines);
-  const ownShape = renderShapeLinked(node, outer.theme, outer.activeUrl, outer.paint);
+  const ownShape = renderShapeLinked(node, outer.theme, outer.activeUrl);
   // The inner result (`InnerStateAutonom.java:149`, `ConcurrentStates.java:122-133`) draws while this
   // entity's url is open (`InnerStateAutonom.java:141-157`); a cluster closes it first (`Cluster.java:380`).
   const url = node.url ?? outer.activeUrl;
   const ctx: StateRenderCtx = url === undefined ? outer : { ...outer, activeUrl: url };
   const inner = ownShape + renderInnerContent(node, ctx);
-  const wrapClass = wrapClassFor(node);
-  if (wrapClass === undefined) return inner;
-  const uid = ctx.uidPlan.nodeUid.get(node.id) ?? '';
-  if (wrapClass === 'start_entity') return wrapStartEntity(node.id, uid, inner);
-  if (wrapClass === 'end_entity') return wrapEndEntity(node.id, uid, inner);
-  return wrapEntity(node.id, uid, inner);
+  // A note and an autonom composite each open `<g class="entity">` (`renderer-group.ts`).
+  return wrapEntity(node.id, ctx.uidPlan.nodeUid.get(node.id) ?? '', inner);
 }
 
 /** A `note` node anywhere in the tree: notes sit in their owner's `children` as in the top-level array. */
@@ -386,28 +275,16 @@ function hasShadow(nodes: readonly StateNodeGeo[]): boolean {
 }
 
 /**
- * The canvas `SvgGraphics#svgPolygon` makes visible past each shadowed choice (`SvgGraphics.java:135-142,710-712`):
- * twice its shadow beyond its points. `LimitFinder` gives a polygon no shadow, so the ink walk does not count it.
- */
-function choiceCanvas(nodes: readonly StateNodeGeo[]): { width: number; height: number } {
-  let [width, height] = [0, 0];
-  for (const node of nodes) {
-    const beyond = node.kind === 'choice' && node.shadowing !== undefined ? 2 * node.shadowing : undefined;
-    const inner = choiceCanvas(node.children);
-    width = Math.max(width, inner.width, beyond === undefined ? 0 : Math.trunc(node.x + node.width + beyond + 1));
-    height = Math.max(height, inner.height, beyond === undefined ? 0 : Math.trunc(node.y + node.height + beyond + 1));
-  }
-  return { width, height };
-}
-
-/**
  * Render a state diagram geometry into an SVG string.
  */
 export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragment & SvgDimensionStyleFlag {
   // unwind2-S11: the layout's `sprite` map (`layoutState`).
   const theme = geo.sprites === undefined ? skinTheme : { ...skinTheme, sprites: geo.sprites };
   const uidPlan = buildStateUidPlan(geo);
-  const paint = geo.measurer === undefined ? undefined : { measurer: geo.measurer, shadow: { used: false } };
+  const paint =
+    geo.measurer === undefined
+      ? undefined
+      : { measurer: geo.measurer, shadow: { used: false }, canvas: { width: 0, height: 0 } };
 
   // stdd T4a: a scaled document is formatted ONCE by the export's scale pass, as `SvgGraphics#format` multiplies
   // then rounds (`SvgGraphics.java:468-475`, `TextBlockExporter.java:165-177`); see `withDeferredFormat`.
@@ -428,7 +305,9 @@ export function renderState(geo: StateGeometry, skinTheme: Theme): RenderFragmen
   // shape's shadow is its own style's; a note's is `note-style-facts.ts`'s.
   const noteShadowed = (noteStyleFactsOf(theme)?.shadowing ?? 0) > 0 && hasNote(geo.states);
   const shadowed = noteShadowed || hasShadow(geo.states) || paint?.shadow.used === true;
-  const canvas = choiceCanvas(geo.states);
+  // What a core-drawn shape made visible past the block (`SvgGraphics#ensureVisible`): a shadowed choice's polygon,
+  // which `LimitFinder` gives no shadow (`SvgGraphics.java:135-142,710-712`).
+  const canvas = paint?.canvas ?? { width: 0, height: 0 };
   const extraDefs = shadowed ? buildStateShadowFilterDef() : undefined;
   // smc-T3b: `TitledDiagram#muteColorMapper` maps EVERY drawn colour (`TitledDiagram.java:292-313`),
   // the root background too (`SvgGraphics.java:181-182`); one choke point, as class and activity.

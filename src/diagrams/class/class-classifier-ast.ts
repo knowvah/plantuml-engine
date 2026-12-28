@@ -159,8 +159,6 @@ export interface Classifier {
    * (#301/#303).
    */
   entity?: Entity;
-  /** odd T3c: a `state` leaf's merged shadow (`class-state-leaf.ts`). */
-  stateShadowing?: number;
   /** csq T6: a class-like leaf's merged `EntityImageClass` styles (`class-image-style.ts`). */
   classStyles?: ClassImageStyles;
   /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */

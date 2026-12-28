@@ -1,43 +1,26 @@
+/**
+ * `renderState`'s document shell on a geometry of no states, and what a state diagram draws for each leaf kind. A leaf
+ * is drawn by its core image (`GeneralImageBuilder#createEntityImageBlock`), which only layout builds, so the leaf
+ * cases render a source; each expected run is the jar's for that source (`scripts/oracle-render.sh`).
+ */
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { describe, it, expect } from 'vitest';
 import { renderState } from '../../../src/diagrams/state/renderer.js';
 import { assembleSvg } from '../../../src/index.js';
-import type { StateGeometry, StateNodeGeo } from '../../../src/diagrams/state/layout.js';
-import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import { withStubPasses } from '../../helpers/state-stub-passes.js';
-
-// ---------------------------------------------------------------------------
-// Geometry factories — construct geometry manually, no ELK involved
-// ---------------------------------------------------------------------------
-
-function makeNode(overrides: Partial<StateNodeGeo> & Pick<StateNodeGeo, 'kind'>): StateNodeGeo {
-  return {
-    id: 'node1',
-    display: 'NodeLabel',
-    x: 10,
-    y: 20,
-    width: 80,
-    height: 40,
-    children: [],
-    ...overrides,
-  };
-}
+import type { StateGeometry } from '../../../src/diagrams/state/layout.js';
+import { defaultTheme } from '../../../src/core/theme.js';
 
 function makeGeo(overrides: Partial<StateGeometry> = {}): StateGeometry {
-  return withStubPasses({
-    totalWidth: 300,
-    totalHeight: 200,
-    states: [],
-    ...overrides,
-  });
+  return { totalWidth: 300, totalHeight: 200, states: [], ...overrides };
 }
 
-/**
- * Return the SVG content after the closing </defs> tag.
- * svgRoot always emits a <defs> block first; markers inside it (including
- * the lost/found circle markers) must be excluded from shape-level counts.
- */
+/** The drawn SVG of a state source. */
+function render(...lines: string[]): string {
+  return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
+}
+
+/** The markup after `</defs>`: the arrowhead markers hold shapes of their own. */
 function contentAfterDefs(svg: string): string {
   const idx = svg.indexOf('</defs>');
   return idx === -1 ? svg : svg.slice(idx + '</defs>'.length);
@@ -77,321 +60,130 @@ describe('renderState — minimal geometry', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Initial pseudostate (AC #1)
+// Pseudo-states: `CircleStart`, `CircleEnd`, `EntityImageSynchroBar`, `EntityImageBranch`, `EntityImagePseudoState`
 // ---------------------------------------------------------------------------
 
-describe('renderState — initial node', () => {
-  // mission G4 S2 (mechanism 5): jar draws initial as an <ellipse>, never
-  // <circle> -- and its default fill/stroke is CircleStart.java's own
-  // #222222, independent of theme.colors.border (renderer-pseudostate.ts's
-  // own PSEUDO_ANCHOR_COLOR doc comment, jar-verified gefefe-91-xoge233).
-  it('contains an <ellipse> with the CircleStart default fill (AC #1)', () => {
-    const node = makeNode({ kind: 'initial', width: 20, height: 20 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    const content = contentAfterDefs(result);
-    expect(content).toContain('<ellipse');
-    expect(content).toContain('fill="#222"');
-  });
-
-  it('circle cx/cy is centred on the node bounding box', () => {
-    const node = makeNode({ kind: 'initial', x: 50, y: 60, width: 20, height: 20 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('cx="60"');
-    expect(result).toContain('cy="70"');
+describe('a start circle', () => {
+  // `CircleStart.java:52`: a 20 px circle in its own #222222, whatever the border colour.
+  it('is one <ellipse> centred on its node, in a start_entity group', () => {
+    const content = contentAfterDefs(render('state s <<start>>'));
+    expect(content).toContain(
+      '<g class="start_entity" data-qualified-name="s" id="ent0001" data-source-line="1">' +
+        '<ellipse cx="16" cy="16" rx="10" ry="10" fill="#222" style="stroke:#222;stroke-width:1;"/></g>',
+    );
+    expect(content.match(/<ellipse/g)).toHaveLength(1);
   });
 });
 
-// ---------------------------------------------------------------------------
-// Final pseudostate (AC #2)
-// ---------------------------------------------------------------------------
-
-describe('renderState — final node', () => {
-  // mission G4 S2: jar draws final as two <ellipse> elements (CircleEnd.java),
-  // never <circle> -- jar-verified bajelo-54-dixe684.
-  it('contains exactly two <ellipse> elements in diagram content — bullseye (AC #2)', () => {
-    const node = makeNode({ kind: 'final', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    // Count only ellipses in diagram content, not inside the <defs> markers
-    const content = contentAfterDefs(result);
-    const ellipseCount = (content.match(/<ellipse/g) ?? []).length;
-    expect(ellipseCount).toBe(2);
-  });
-
-  it('outer ellipse has fill="none" and inner has the CircleEnd default fill', () => {
-    const node = makeNode({ kind: 'final', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    const content = contentAfterDefs(result);
-    expect(content).toContain('fill="none"');
-    expect(content).toContain('fill="#222"');
-  });
-
-  it('outer ellipse uses the CircleEnd default stroke (#222222, independent of theme.colors.border)', () => {
-    const node = makeNode({ kind: 'final', x: 0, y: 0, width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('stroke="#222"');
+describe('an end circle', () => {
+  // `CircleEnd.java`: a ring and a dot, both stroked #222222 (bajelo-54-dixe684).
+  it('is a ring and a dot in an end_entity group', () => {
+    const content = contentAfterDefs(render('state e <<end>>'));
+    expect(content).toContain(
+      '<g class="end_entity" data-qualified-name="e" id="ent0001" data-source-line="1">' +
+        '<ellipse cx="17" cy="17" rx="11" ry="11" fill="none" style="stroke:#222;stroke-width:1;"/>' +
+        '<ellipse cx="17" cy="17" rx="6" ry="6" fill="#222" style="stroke:#222;stroke-width:1;"/></g>',
+    );
+    expect(content.match(/<ellipse/g)).toHaveLength(2);
   });
 });
 
-// ---------------------------------------------------------------------------
-// Fork / join pseudostate (AC #3)
-// ---------------------------------------------------------------------------
-
-describe('renderState — fork node', () => {
-  // mission G4 S2: jar's EntityImageSynchroBar default fill is #555555,
-  // independent of theme.colors.border -- jar-verified cekolo-21-gini183.
-  it('contains a <rect> with the EntityImageSynchroBar default fill (AC #3)', () => {
-    const node = makeNode({ kind: 'fork', width: 60, height: 8 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    // At least one rect with the bar's default fill (may also have the
-    // background rect)
-    expect(result).toContain('fill="#555"');
-  });
-
-  it('join renders the same thin filled bar', () => {
-    const node = makeNode({ kind: 'join', width: 60, height: 8 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('fill="#555"');
+describe('a fork and a join', () => {
+  // `EntityImageSynchroBar`: an 80x8 bar in its own #555555, in no group (cekolo-21-gini183).
+  it('are bars of the same shape, outside any entity group', () => {
+    const content = contentAfterDefs(render('state f <<fork>>', 'state j <<join>>'));
+    expect(content).toContain('<rect x="7" y="7" width="80" height="8" fill="#555" style="stroke:none;"/>');
+    expect(content).toContain('<rect x="122" y="7" width="80" height="8" fill="#555" style="stroke:none;"/>');
+    expect(content).not.toContain('<g class="entity"');
   });
 });
 
-// mission G4 S16: <style> activityBar { .fork {...} .join {...} } } --
-// jar-verified koguvo-74-kubo455: fork bar fill="#008000", join bar
-// fill="#FFA500".
-describe('renderState — fork/join activityBar style (mission G4 S16, ssq T6)', () => {
+// mission G4 S16: <style> activityBar { .fork {...} .join {...} } } -- jar-verified koguvo-74-kubo455: fork bar
+// fill="#008000", join bar fill="#FFA500".
+describe('fork/join activityBar style (mission G4 S16, ssq T6)', () => {
   // ssq T6: `EntityImageSynchroBar.java:77-87` merges `ACTIVITYDIAG_ACTIVITYBAR` with the entity's stereotype, so the
   // `.fork`/`.join` selectors reach the bar through the parse (koguvo-74-kubo455's source).
   const style =
     '<style>\nactivityBar {\n.fork { BackGroundColor: green; }\n.join { BackGroundColor: orange; }\n}\n</style>';
-  const render = (...lines: string[]): string =>
-    renderSync(['@startuml', style, ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
 
   it('applies the .fork style to a fork bar', () => {
-    expect(render('state f <<fork>>')).toContain('fill="#008000"');
+    expect(render(style, 'state f <<fork>>')).toContain('fill="#008000"');
   });
 
   it('applies the .join style to a join bar', () => {
-    expect(render('state j <<join>>')).toContain('fill="#FFA500"');
+    expect(render(style, 'state j <<join>>')).toContain('fill="#FFA500"');
+  });
+});
+
+describe('a choice', () => {
+  // mission G4 S8 (kilato-12-laso661): `EntityImageBranch` closes the diamond by repeating its first point last.
+  it('is a closed diamond of five points', () => {
+    const m = /<polygon points="([^"]*)" fill="#F1F1F1"/.exec(contentAfterDefs(render('state c <<choice>>')));
+    expect(m?.[1]).toBe('28,6,40,18,28,30,16,18,28,6');
+  });
+});
+
+describe('history and deep history', () => {
+  // mission G4 S2: the circle takes a plain state's fill and border (cekolo-21-gini183).
+  const content = contentAfterDefs(render('state P {', '  state C', '  [H] --> C', '  C --> [H*]', '}'));
+
+  it('draws H in a circle of the state colours', () => {
+    expect(content).toContain(
+      '<ellipse cx="44" cy="53" rx="11" ry="11" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;"/>' +
+        '<text x="38.925" y="56.889" fill="#000" font-size="14">H</text>',
+    );
   });
 
-  it('applies neither to a concurrent-state separator bar (different upstream construct)', () => {
-    const node = makeNode({ kind: 'syncBar', width: 60, height: 8 });
-    expect(assembleSvg(renderState(makeGeo({ states: [node] }), defaultTheme))).toContain('fill="#555"');
+  it('draws H* the same way', () => {
+    expect(content).toContain(
+      '<ellipse cx="44" cy="197" rx="11" ry="11" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;"/>' +
+        '<text x="36.213" y="200.889" fill="#000" font-size="14" textLength="15.575">H*</text>',
+    );
+  });
+
+  it('a diagram of no history draws neither', () => {
+    const plain = contentAfterDefs(render('state Active'));
+    expect(plain).not.toContain('>H<');
+    expect(plain).not.toContain('>H*<');
+    expect(plain).not.toContain('<ellipse');
   });
 });
 
 // ---------------------------------------------------------------------------
-// Normal state (AC #8)
+// A plain state: `EntityImageState`
 // ---------------------------------------------------------------------------
 
-describe('renderState — normal state', () => {
-  // mission G4 S2: jar's leaf-state box rx/ry is 12.5 (EntityImageState.java),
-  // not 8 -- jar-verified jocela-05-niba392/votoki-67-gufa610.
-  it('SVG contains rounded rect with rx attribute (AC #8)', () => {
-    const node = makeNode({ kind: 'normal', display: 'Active' });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('rx="12.5"');
-  });
-
-  it('SVG contains the display label text', () => {
-    const node = makeNode({ kind: 'normal', display: 'Running' });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('Running');
-  });
-
-  it('text is centred horizontally inside the node', () => {
-    const node = makeNode({ kind: 'normal', x: 0, y: 0, width: 100, height: 40, display: 'Idle' });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('text-anchor="middle"');
+describe('a plain state', () => {
+  // mission G4 S2: the box corner is 12.5 (`EntityImageState.java`, jocela-05-niba392/votoki-67-gufa610).
+  it('is a rounded box, its divider and its name', () => {
+    expect(render('state Active')).toContain(
+      '<g class="entity" data-qualified-name="Active" id="ent0001" data-source-line="1">' +
+        '<rect x="7" y="7" width="58.15" height="50" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;" rx="12.5" ry="12.5"/>' +
+        '<line x1="7" y1="31" x2="65.15" y2="31" style="stroke:#181818;stroke-width:0.5;"/>' +
+        '<text x="17" y="22.889" fill="#000" font-size="14" textLength="38.15">Active</text></g>',
+    );
   });
 });
 
 // ---------------------------------------------------------------------------
-// EntityImageStateEmptyDescription (mission G4 S5): `hide empty description`
-// + a leaf state with no body lines -- jar-verified `gopumi-11-pise779`'s
-// own `S1` (`hide empty description`, `S1 --> S2`, no `S1 :` body line):
-// box x=25.86 y=86 w=50 h=40, text x=42.285 y=109.8889 -- NO divider <line>,
-// and the entity is NOT wrapped in a <g> at all (bare rect+text siblings).
+// EntityImageStateEmptyDescription (mission G4 S5): `hide empty description` + a leaf state of no body
+// (gopumi-11-pise779's `S1`): no divider, a name centred both ways, and no group around it.
 // ---------------------------------------------------------------------------
 
-describe('renderState — EntityImageStateEmptyDescription (hide empty description, no body)', () => {
-  it('draws NO divider <line> for the empty-description shape', () => {
-    const node = makeNode({
-      kind: 'normal',
-      display: 'S1',
-      x: 25.86,
-      y: 86,
-      width: 50,
-      height: 40,
-      headerLines: [{ text: 'S1', width: 17.15 }],
-      emptyDescription: true,
-    });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).not.toContain('<line');
+describe('EntityImageStateEmptyDescription (hide empty description, no body)', () => {
+  const content = contentAfterDefs(render('hide empty description', 'state S1', 'state S2', 'S1 --> S2', 'S2 : body'));
+
+  it('draws the box and its centred name as bare siblings, with no divider and no group', () => {
+    expect(content).toContain(
+      '<rect x="7.18" y="7" width="50" height="40" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;" rx="12.5" ry="12.5"/>' +
+        '<text x="23.605" y="30.889" fill="#000" font-size="14" textLength="17.15">S1</text>',
+    );
+    expect(content).not.toContain('data-qualified-name="S1"');
   });
 
-  it('centers the label text horizontally AND vertically (not the regular header-line offset)', () => {
-    const node = makeNode({
-      kind: 'normal',
-      display: 'S1',
-      x: 25.86,
-      y: 86,
-      width: 50,
-      height: 40,
-      headerLines: [{ text: 'S1', width: 17.15 }],
-      emptyDescription: true,
-    });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    // jar-verified gopumi-11-pise779: x=42.285 y=109.8889 (jar's own
-    // rounded display precision; our renderer emits full float precision --
-    // compareSvg's numeric tolerance, not string equality, is the real
-    // conformance bar, see tests/oracle/svg-conformance/compare.ts).
-    expect(result).toContain('x="42.285"');
-    expect(result).toContain('y="109.889"');
-  });
-
-  it('does NOT wrap the entity in a <g> at all -- bare rect+text siblings', () => {
-    const node = makeNode({
-      kind: 'normal',
-      display: 'S1',
-      id: 'S1',
-      headerLines: [{ text: 'S1', width: 17.15 }],
-      emptyDescription: true,
-    });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).not.toContain('data-qualified-name="S1"');
-  });
-
-  it('a regular normal state (no emptyDescription flag) is UNCHANGED -- still wrapped, still has a divider', () => {
-    const node = makeNode({
-      kind: 'normal',
-      display: 'S2',
-      id: 'S2',
-      headerLines: [{ text: 'S2', width: 17.15 }],
-      bodyLines: [],
-    });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('data-qualified-name="S2"');
-    expect(result).toContain('<line');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Choice pseudostate
-// ---------------------------------------------------------------------------
-
-describe('renderState — choice node', () => {
-  it('contains a <polygon> (diamond) element', () => {
-    const node = makeNode({ kind: 'choice', width: 20, height: 20 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('<polygon');
-  });
-
-  // mission G4 S8 (kilato-12-laso661): jar's EntityImageBranch closes the
-  // diamond polygon by repeating its first point last (5 pairs for a
-  // 4-sided diamond) -- a bare 4-point list was a real conformance diff
-  // (svg/.../polygon[1]/@points had 4 tokens vs jar's 5).
-  it('closes the diamond polygon by repeating the first point last', () => {
-    const node = makeNode({ kind: 'choice', width: 20, height: 20, x: 100, y: 100 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    const m = /<polygon points="([^"]*)"/.exec(result);
-    expect(m, 'expected a <polygon points="..."> for the choice diamond').not.toBeNull();
-    const pairs = m![1]!.split(' ').filter((s) => s.length > 0);
-    expect(pairs).toHaveLength(5);
-    expect(pairs[0]).toBe(pairs[4]);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// History / deepHistory pseudostate
-// ---------------------------------------------------------------------------
-
-describe('renderState — history node', () => {
-  it('renders ellipse for history node', () => {
-    const node = makeNode({ kind: 'history', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('<ellipse');
-  });
-
-  it('history label is "H"', () => {
-    const node = makeNode({ kind: 'history', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('>H<');
-  });
-
-  it('deepHistory label is "H*"', () => {
-    const node = makeNode({ kind: 'deepHistory', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('>H*<');
-  });
-
-  // mission G4 S2: jar's history/deepHistory ellipse shares the SAME
-  // fill/border/stroke-width as a plain leaf box (#F1F1F1/border/0.5), NOT
-  // an unfilled outline -- jar-verified cekolo-21-gini183 (`state-render-
-  // colors.ts`'s own module doc comment explains why).
-  it('history ellipse has the plain leaf-box default fill (#F1F1F1)', () => {
-    const node = makeNode({ kind: 'history', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    const content = contentAfterDefs(result);
-    expect(content).toContain('fill="#F1F1F1"');
-  });
-
-  it('history ellipse has a stroke attribute', () => {
-    const node = makeNode({ kind: 'history', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain(`stroke="${defaultTheme.colors.border}"`);
-  });
-
-  it('deepHistory ellipse has the plain leaf-box default fill (#F1F1F1)', () => {
-    const node = makeNode({ kind: 'deepHistory', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    const content = contentAfterDefs(result);
-    expect(content).toContain('fill="#F1F1F1"');
-  });
-
-  it('history text is centered (text-anchor=middle)', () => {
-    const node = makeNode({ kind: 'history', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('text-anchor="middle"');
-  });
-
-  it('deepHistory text is centered (text-anchor=middle)', () => {
-    const node = makeNode({ kind: 'deepHistory', width: 24, height: 24 });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('text-anchor="middle"');
-  });
-
-  it('diagram with no history nodes produces output identical to before (no regression)', () => {
-    const node = makeNode({ kind: 'normal', display: 'Active' });
-    const geo = makeGeo({ states: [node] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    // No history-related elements should appear
-    expect(result).not.toContain('>H<');
-    expect(result).not.toContain('>H*<');
-    expect(result).not.toContain('<ellipse');
+  it('leaves a state with a body its group and its divider', () => {
+    expect(content).toContain('<g class="entity" data-qualified-name="S2" id="ent0002" data-source-line="3">');
+    expect(content).toContain('<line x1="7" y1="131" x2="57.362" y2="131" style="stroke:#181818;stroke-width:0.5;"/>');
   });
 });
 
@@ -399,60 +191,17 @@ describe('renderState — history node', () => {
 // Composite state
 // ---------------------------------------------------------------------------
 
-describe('renderState — composite state', () => {
-  it('renders dashed outer rect for composite state', () => {
-    const child = makeNode({ id: 'child', kind: 'normal', display: 'Child', x: 20, y: 50, width: 60, height: 30 });
-    const parent = makeNode({
-      id: 'parent',
-      kind: 'normal',
-      display: 'Parent',
-      x: 0,
-      y: 0,
-      width: 200,
-      height: 150,
-      children: [child],
-    });
-    const geo = makeGeo({ states: [parent] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('stroke-dasharray="6,3"');
-  });
-
-  it('renders child nodes inside composite', () => {
-    const child = makeNode({ id: 'child', kind: 'normal', display: 'Inner', x: 20, y: 50, width: 60, height: 30 });
-    const parent = makeNode({
-      id: 'parent',
-      kind: 'normal',
-      display: 'Outer',
-      x: 0,
-      y: 0,
-      width: 200,
-      height: 150,
-      children: [child],
-    });
-    const geo = makeGeo({ states: [parent] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('Inner');
-  });
-
-  // G6 T3: an ordinary ('autonom'-classified, no `clusterHeaderHeight`)
-  // composite's own wrap stays `class="entity"` -- unaffected by the new
-  // `class="cluster"` dispatch below (D3, plans/g6-cluster-geometry/
-  // decisions.md).
-  it('wraps an ordinary composite in class="entity" (autonom, unaffected by G6 T3)', () => {
-    const child = makeNode({ id: 'child', kind: 'normal', display: 'Child', x: 20, y: 50, width: 60, height: 30 });
-    const parent = makeNode({
-      id: 'parent',
-      kind: 'normal',
-      display: 'Parent',
-      x: 0,
-      y: 0,
-      width: 200,
-      height: 150,
-      children: [child],
-    });
-    const geo = makeGeo({ states: [parent] });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('<g class="entity" data-qualified-name="parent"');
+describe('a composite state', () => {
+  // G6 T3: a composite no link crosses is an autonom (`InnerStateAutonom`): its own `class="entity"` group, and its
+  // inner result drawn inside it.
+  it('wraps its box and its inner result in class="entity"', () => {
+    const result = render('state Parent {', '  state Child', '}');
+    const parent = result.indexOf('<g class="entity" data-qualified-name="Parent" id="ent0001">');
+    const child = result.indexOf('<g class="entity" data-qualified-name="Parent.Child" id="ent0002"');
+    expect(parent).toBeGreaterThanOrEqual(0);
+    expect(child).toBeGreaterThan(parent);
+    expect(result).toContain('<rect x="7" y="7" width="88.025" height="99" fill="none" ');
+    expect(result).toContain('textLength="32.025">Child</text>');
     expect(result).not.toContain('class="cluster"');
   });
 
@@ -460,8 +209,7 @@ describe('renderState — composite state', () => {
   // `class="cluster"` group `SvekResult#drawAll` opens for it (`SvekResult.java:71-79`, `Cluster.java:327-329`).
   // The pass draws every cluster before any node (`SvekResult.java:71-90`), so the members follow it as siblings.
   describe('a composite its pass draws as a cluster', () => {
-    const SOURCE = '@startuml\nstate E {\n  state F\n  [*] --> F\n}\nG --> F\n@enduml';
-    const result = renderSync(SOURCE, { measurer: new DeterministicMeasurer() });
+    const result = render('state E {', '  state F', '  [*] --> F', '}', 'G --> F');
 
     it('wraps the composite\'s own shape in class="cluster", not "entity"', () => {
       expect(result).toContain('<g class="cluster" data-qualified-name="E" id="');
@@ -471,8 +219,9 @@ describe('renderState — composite state', () => {
     it("draws the cluster's members after it as siblings, each in its own group", () => {
       const clusterOpen = result.indexOf('<g class="cluster" data-qualified-name="E"');
       const clusterClose = result.indexOf('</g>', clusterOpen);
-      const childFOpen = result.indexOf('<g class="entity" data-qualified-name="F"');
-      const childInitOpen = result.indexOf('<g class="start_entity"');
+      // The jar names a member by its path: `E.F`, and the composite's start circle `E..start.E`.
+      const childFOpen = result.indexOf('<g class="entity" data-qualified-name="E.F"');
+      const childInitOpen = result.indexOf('<g class="start_entity" data-qualified-name="E..start.E"');
       expect(clusterOpen).toBeGreaterThanOrEqual(0);
       expect(clusterClose).toBeGreaterThan(clusterOpen);
       expect(childFOpen).toBeGreaterThan(clusterClose);
@@ -482,48 +231,23 @@ describe('renderState — composite state', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Transitions
-// ---------------------------------------------------------------------------
-
-describe('statePlugin.accepts', () => {});
-
-// ---------------------------------------------------------------------------
 // Shadow filter def (mission skin-file-loading Batch 2)
 // ---------------------------------------------------------------------------
 
-describe('renderState — shadow filter extraDefs', () => {
-  it('emits the shared <filter> def when theme.shadowing > 0', () => {
-    const geo = makeGeo({
-      totalWidth: 200,
-      totalHeight: 100,
-      states: [makeNode({ kind: 'normal', headerLines: [{ text: 'A', width: 10 }], shadowing: 4 })],
-    });
-    const theme = deepMergeTheme(defaultTheme, { shadowing: 4 });
-    const result = assembleSvg(renderState(geo, theme));
-    expect(result).toContain('<filter id="stateShadow"');
-    expect(result).toContain('filter="url(#stateShadow)"');
+describe('the shadow filter', () => {
+  it('is defined once and named by the box when shadowing is on', () => {
+    const result = render('skinparam shadowing true', 'state A');
+    const id = /<filter id="([^"]+)"/.exec(result)?.[1];
+    expect(id).toBeDefined();
+    expect(result.match(/<filter /g)).toHaveLength(1);
+    expect(result).toContain(`style="stroke:#181818;stroke-width:0.5;" filter="url(#${id})" rx="12.5" ry="12.5"/>`);
+    expect(result).toContain('<feOffset result="blurOut3" in="blurOut2" dx="4" dy="4"/>');
   });
 
-  it('emits NO <filter> def when theme.shadowing is absent (byte-identical to pre-Batch-2 output)', () => {
-    const geo = makeGeo({
-      totalWidth: 200,
-      totalHeight: 100,
-      states: [makeNode({ kind: 'normal', headerLines: [{ text: 'A', width: 10 }] })],
-    });
-    const result = assembleSvg(renderState(geo, defaultTheme));
+  it.each([[[]], [['skinparam shadowing false']]])('is absent without shadowing (%j)', (skin) => {
+    const result = render(...skin, 'state A');
     expect(result).not.toContain('<filter');
     expect(result).not.toContain('filter=');
-  });
-
-  it('emits NO <filter> def when theme.shadowing is explicitly 0', () => {
-    const geo = makeGeo({
-      totalWidth: 200,
-      totalHeight: 100,
-      states: [makeNode({ kind: 'normal', headerLines: [{ text: 'A', width: 10 }] })],
-    });
-    const theme = deepMergeTheme(defaultTheme, { shadowing: 0 });
-    const result = assembleSvg(renderState(geo, theme));
-    expect(result).not.toContain('<filter');
   });
 });
 

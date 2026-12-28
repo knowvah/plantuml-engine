@@ -1,0 +1,7 @@
+@startuml
+state A <<sdlreceive>>
+state "Wait for\nsignal" as B <<sdlreceive>> #lightblue
+state C
+A --> B
+B --> C
+@enduml

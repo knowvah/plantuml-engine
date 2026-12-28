@@ -121,32 +121,6 @@ describe('layoutState — single standalone state', () => {
 });
 
 // ---------------------------------------------------------------------------
-// G4 S9: stereotype threading (StateBorderColor<<X>> cascade prerequisite)
-// ---------------------------------------------------------------------------
-
-describe('layoutState — state stereotype threading', () => {
-  it('threads State.stereotype onto the flat-pipeline StateNodeGeo', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('a', { stereotype: 'meblue' })],
-      transitions: [],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const state = result.states.find((s) => s.id === 'a');
-    expect(state?.stereotype).toBe('meblue');
-  });
-
-  it('leaves stereotype undefined for a state with no <<tag>>', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('a')],
-      transitions: [],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const state = result.states.find((s) => s.id === 'a');
-    expect(state?.stereotype).toBeUndefined();
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Acceptance criterion 1: [*] → A → B → [*] layered top-to-bottom
 // ---------------------------------------------------------------------------
 

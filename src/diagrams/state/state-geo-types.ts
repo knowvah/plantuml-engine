@@ -6,9 +6,8 @@
  */
 
 import type { StateKind } from './ast.js';
-import type { MapLeafContent } from './renderer-map.js';
 import type { FlatSvekLines } from './state-svek-lines.js';
-import type { JsonLeafLayout } from './state-json-layout.js';
+import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { StateColors } from './state-colors.js';
@@ -16,9 +15,6 @@ import type { DocumentMargin } from '../../core/document-margin.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
 import type { StateNoteStripes } from './state-note-stripes.js';
-import type { StateCreoleBlock } from './state-sizing-creole.js';
-import type { StatePseudoStyle } from './state-pseudo-style.js';
-import type { StateBoxStyle } from './state-box-style.js';
 import type { StateClusterStyle } from './state-cluster-style.js';
 
 /** One measured text line (`state-sizing.ts#measureTextLines`/
@@ -42,12 +38,6 @@ export interface StateNodeGeo {
   display: string;
   /** stdd T3d -- see {@link StateUrl}. */
   url?: StateUrl;
-  /** stdd T5a: a `kind:'json'` leaf's parsed value (`State.jsonValue`), drawn by `renderer-json.ts`: its measured grid (`state-json-layout.ts`). */
-  jsonLayout?: JsonLeafLayout;
-  /** snl T4: a `kind:'transitionLabel'` leaf's measured text block (`state-transition-label-node.ts`). */
-  transitionLabel?: StateCreoleBlock;
-  /** clst T10: a `kind:'map'` leaf's image (`renderer-map.ts`). */
-  mapContent?: MapLeafContent;
   /** stdd T5a: `Entity#isHidden` (`Entity.java:429-441`): laid out and uid-numbered, drawn through
    *  `UHidden` (`SvekResult.java:85`), which emits nothing. */
   hidden?: true;
@@ -59,6 +49,12 @@ export interface StateNodeGeo {
   width: number;
   height: number;
   children: StateNodeGeo[];
+  /** A leaf whose image core built and draws (`GeneralImageBuilder.java:104-242`, or `GroupMakerState.java:113-114`
+   *  for a childless group): the renderer and the ink walk go through the pass's node (#303). */
+  coreLeaf?: true;
+  /** The image of a core leaf that is no node of a pass: a childless region stacked in a `ConcurrentStates`, drawn
+   *  where the stack puts it (`GroupMakerState.java:113-114`, `ConcurrentStates.java:122-133`). */
+  leafImage?: SvekNodeImage;
   /**
    * ssd T10: the lines of the pass this composite draws inside (`InnerStateAutonom`), drawn by core `SvekEdge` as
    * siblings of `children` inside this node's own `<g>` (`SvekResult.java:91-100`; bajelo-54-dixe684).
@@ -83,21 +79,6 @@ export interface StateNodeGeo {
    *  for a `kind:'normal'` leaf box — same rationale as {@link headerLines}.
    *  `undefined`/empty when the state has no description lines. */
   bodyLines?: readonly StateTextLine[];
-  /**
-   * mission G4 S5: `true` iff this leaf `kind:'normal'` state takes jar's
-   * `EntityImageStateEmptyDescription` shape (`hide empty description` +
-   * zero body lines, `GeneralImageBuilder#createEntityImageBlockInternal`'s
-   * `isHideEmptyDescriptionForState && leaf.getBodier().getRawBody().size()
-   * == 0` gate) rather than the regular `EntityImageState` box: NO divider
-   * `<line>`, the label CENTERED both horizontally AND vertically (not the
-   * regular header-line offset), and NOT wrapped in a `<g>` at all
-   * (`renderer.ts#wrapClassFor`'s existing "unwrapped" precedent for fork/
-   * join/history/deepHistory). `undefined` (the pre-S5, still-correct
-   * default) for every other case, including a composite's own title
-   * (composites never take this branch upstream — `LeafType.STATE`'s own
-   * dispatch is LEAF-only). jar-verified `gopumi-11-pise779`'s `S1`.
-   */
-  emptyDescription?: true;
   /** mission G4 S2: `State.color`'s raw `#color`/`#back:color;...` inline
    *  override, threaded through unresolved (same raw-string convention as
    *  `ClassifierGeo.color`) — resolved to a hex fill at RENDER time via
@@ -109,12 +90,6 @@ export interface StateNodeGeo {
   /** stdd T3a: the `Colors` a state or group carries (`CommandCreateState.java:216-228`): its LINE
    *  colour, specific line stroke and TEXT colour, read before the style (`state-colors.ts`). */
   stateColors?: StateColors;
-  /** ssq T6 (#238): a pseudo-state's paints off its own image's merged style and the entity's colours
-   *  (`state-pseudo-style.ts`); absent for a normal state and a hand-built geometry. */
-  pseudoStyle?: StatePseudoStyle;
-  /** ssq T7 (#244): a leaf box's paints and fonts off its own images' merged styles (`state-box-style.ts`); absent for
-   *  every other kind and a hand-built geometry. */
-  boxStyle?: StateBoxStyle;
   /** ssq T8 (#244): a composite's paints and zone fonts off its own merged styles (`state-cluster-style.ts`); absent
    *  for a leaf and a hand-built geometry. */
   clusterStyle?: StateClusterStyle;
@@ -167,33 +142,6 @@ export interface StateNodeGeo {
    * `undefined` for a state with no `<<tag>>`.
    */
   stereotype?: string;
-  /**
-   * G9/T7: which side of its own 12x12 symbol a BORDER POINT
-   * (`<<entrypoint>>`/`<<exitpoint>>`/`<<inputPin>>`/`<<outputPin>>`) draws
-   * its name label on — `EntityImageStateBorder#upPosition`
-   * (`svek/image/EntityImageStateBorder.java:70-77`): `true` when the
-   * symbol's TOP edge is above the vertical centre of the parent cluster's
-   * final drawn rectangle, `false` otherwise. Upstream evaluates this at DRAW
-   * time from `parent.getRectangleArea()`; that rectangle is the same
-   * frontier-corrected box `state-composite-geo.ts#materializeCluster`
-   * computes, so this port decides it there and carries the answer.
-   *
-   * Present ONLY on a border point, so it doubles as the marker that selects
-   * `renderer-border-point.ts` over the ordinary state-box renderer — the
-   * dispatch upstream makes by instantiating a different image class
-   * entirely (`GeneralImageBuilder#createEntityImageBlock`).
-   */
-  borderPointLabelAbove?: boolean;
-  /**
-   * G9/T7: the height of that same border point's name label — `desc
-   * .calculateDimension().height` in `EntityImageStateBorder#drawU`, which is
-   * `lines * fontSize` under this port's own `measureTextLines` convention.
-   * Recorded at measurement time (`state-sizing.ts#buildStateGeoTextFields`,
-   * the only place the resolved font size is known) because
-   * `layout-ink-extent.ts` needs it to reserve the band the label occupies
-   * OUTSIDE the symbol, and that module is deliberately theme-free.
-   */
-  borderPointLabelHeight?: number;
   /**
    * G9/T8: how far this composite's INK extends beyond its DRAWN box, per
    * side — see `state-composite-geo.ts#borderPointInkOverflow` for the

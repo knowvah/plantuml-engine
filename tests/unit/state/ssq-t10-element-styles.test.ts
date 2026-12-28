@@ -33,12 +33,12 @@ describe('border point style', () => {
   const svg = render([...STATE_STYLE, 'state S {', '  state e <<entryPoint>>', '  state x', '}']);
 
   it('draws the circle with the style outline and back colour', () => {
-    expect(svg).toMatch(/<ellipse [^>]*fill="#0F0"[^>]*stroke="#F00"[^>]*stroke-width="1.5"/);
+    expect(svg).toMatch(/<ellipse [^>]*fill="#0F0"[^>]*stroke:#F00;[^>]*stroke-width:1.5;/);
   });
 
   it('lets the entity colour win the back colour but not the outline', () => {
     const own = render([...STATE_STYLE, 'state S {', '  state e <<entryPoint>> #Blue', '  state x', '}']);
-    expect(own).toMatch(/<ellipse [^>]*fill="#00F"[^>]*stroke="#F00"/);
+    expect(own).toMatch(/<ellipse [^>]*fill="#00F"[^>]*stroke:#F00;/);
   });
 });
 

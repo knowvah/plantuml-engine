@@ -49,18 +49,6 @@ export function wrapEntity(qualifiedName: string, uid: string, inner: string): s
   return group(inner, { class: 'entity', 'data-qualified-name': qualifiedName, id: uid });
 }
 
-/** Wraps an `initial` pseudostate in the jar's `<g class="start_entity"
- *  data-qualified-name="..." id="...">` group. */
-export function wrapStartEntity(qualifiedName: string, uid: string, inner: string): string {
-  return group(inner, { class: 'start_entity', 'data-qualified-name': qualifiedName, id: uid });
-}
-
-/** Wraps a `final` pseudostate in the jar's `<g class="end_entity"
- *  data-qualified-name="..." id="...">` group. */
-export function wrapEndEntity(qualifiedName: string, uid: string, inner: string): string {
-  return group(inner, { class: 'end_entity', 'data-qualified-name': qualifiedName, id: uid });
-}
-
 /** Parameter bundle for {@link wrapLink} — collapsed from 4 positional args
  *  into one object to stay inside this project's per-function param-count
  *  budget. */

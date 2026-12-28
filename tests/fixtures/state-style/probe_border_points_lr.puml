@@ -1,0 +1,16 @@
+@startuml
+left to right direction
+state Outer {
+  state in1 <<entryPoint>>
+  state out1 <<exitPoint>>
+  state expIn <<expansionInput>>
+  state expOut <<expansionOutput>>
+  state Inner
+  in1 --> Inner
+  expIn --> Inner
+  Inner --> out1
+  Inner --> expOut
+}
+[*] --> in1
+out1 --> [*]
+@enduml
