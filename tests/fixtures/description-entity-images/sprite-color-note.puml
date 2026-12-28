@@ -1,0 +1,5 @@
+@startuml
+sprite $sq <svg width="20" height="20" viewBox="0 0 20 20"><path d="M2 2H18V18H2Z"/></svg>
+rectangle R
+note right of R : <color:red><$sq></color> note
+@enduml

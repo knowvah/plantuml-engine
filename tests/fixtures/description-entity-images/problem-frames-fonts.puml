@@ -1,0 +1,15 @@
+@startuml
+skinparam defaultFontSize 16
+skinparam designedDomainFontColor red
+skinparam machineFontSize 20
+domain "Mach" as P1 <<Machine>>
+domain "Des" as P2 <<Designed>>
+domain "Lex" as P3 <<Lexical>>
+domain "Cau" as P4 <<Causal>>
+domain "Bid" as P5 <<Biddable>>
+domain "Other" as P0 <<Other>>
+requirement "Need" as R <<FR>>
+P1 -- P2
+P3 -- P4
+P5 -- R
+@enduml

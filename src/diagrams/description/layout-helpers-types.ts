@@ -4,13 +4,10 @@
 
 import type { Warning } from '../../core/warning/Warning.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
-import type { EntitySizing } from '../../core/svek/image/LeafSizingSubject.js';
 import type { DescriptionEntityStyle } from './description-entity-style.js';
-import type { DescriptionLeafType, StereotypeSpriteRef } from './ast.js';
-import type { JsonNode } from '../../core/command/JsonNode.js';
-import type { BodierMap } from '../../core/cucadiagram/BodierMap.js';
+import type { DescriptionLeafType } from './ast.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
-import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
+import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -45,18 +42,12 @@ export interface DescriptionNodeGeo {
   width: number;
   height: number;
   children: DescriptionNodeGeo[];
-  /** `DescriptiveNode.entityStyle`, for the renderer. */
+  /** `DescriptiveNode.entityStyle`, a note's style for its renderer. */
   entityStyle?: DescriptionEntityStyle;
-  /** `DescriptiveNode.leafType`: the renderer draws this leaf's own image (`description-entity-image.ts`). */
+  /** `DescriptiveNode.leafType`, which names the element's type in xdot (`description-xdot.ts`). */
   leafType?: DescriptionLeafType;
-  /** The core image that draws this leaf whole (a node-style link's label). */
-  image?: TextBlock;
-  /** `DescriptiveNode.jsonValue`, for the json image. */
-  jsonValue?: JsonNode;
-  /** `DescriptiveNode.mapBodier`, for the map image. */
-  mapBodier?: BodierMap;
-  /** `DescriptiveNode.entitySizing`, so the renderer draws the wrap and floor the sizer measured. */
-  entitySizing?: EntitySizing;
+  /** The leaf's own image, which core built and which draws it (`SvekResult.java:82-91`). A note has none (#304). */
+  image?: UDrawable;
   /** G1 I5b: ALL stereotype tags, in source order (see
    *  `DescriptiveNode.stereotype`'s doc comment). */
   stereotype?: readonly string[];
@@ -66,10 +57,6 @@ export interface DescriptionNodeGeo {
    *  `portionShower.getVisibleStereotypeLabels(entity)` (`:193`). Renderers resolve style keys from
    *  `styleStereotype ?? stereotype`; `stereotype` stays the printed list. */
   styleStereotype?: readonly string[];
-  /** The `<<$name>>` sprite half of that same run, copied straight through
-   *  from `DescriptiveNode.stereotypeSprite` so the renderer can resolve the
-   *  SAME sprite the sizer measured (`planning/sizer-renderer-parity.md`). */
-  stereotypeSprite?: StereotypeSpriteRef;
   /** Resolved inline `[[url{tooltip}]]` (`Entity#getUrl99`), built once at the layout seam from
    *  `DescriptiveNode.url` with `UrlBuilder(topurl, STRICT)`; a plain object because `Url` keeps private fields.
    *  Set on leaves AND containers (`EntityImageDescription.java:139`; cluster headers consume it later). */
@@ -80,11 +67,6 @@ export interface DescriptionNodeGeo {
    *  upstream `Colors`, klimt/color/Colors.java — see that parser's own
    *  doc comment for the token grammar and what is/isn't ported). */
   color?: string;
-  /** `DescriptiveNode.declaredAsGroup`: a braced container, which an empty one stays (`GraphvizImageBuilder.java:425-427`
-   *  mutes it to an `EMPTY_PACKAGE` leaf). */
-  declaredAsGroup?: true;
-  /** `EntityImagePort#upPosition()` (`EntityImagePort.java:76-82`), on a port only: its label is drawn above. */
-  portLabelAbove?: boolean;
   /** `Entity#isHidden()`: laid out and measured, not drawn (`SvekResult.java:82-91`, `Cluster.java:300-302`). */
   hidden?: true;
   /** A note's connector, when core folded its one link into it (`core/svek/solved-opales.ts#opalesOf`).

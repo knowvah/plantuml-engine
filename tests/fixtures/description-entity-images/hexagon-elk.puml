@@ -1,0 +1,6 @@
+@startuml
+!pragma layout elk
+hexagon H
+rectangle R
+H --> R
+@enduml

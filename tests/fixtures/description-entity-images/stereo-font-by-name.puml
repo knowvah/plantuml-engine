@@ -1,0 +1,7 @@
+@startuml
+skinparam rectangleStereotypeFontSize 9
+skinparam rectangleStereotypeFontSize<<boundary>> 6
+rectangle A <<boundary>>
+rectangle B <<other>>
+component C <<boundary>>
+@enduml

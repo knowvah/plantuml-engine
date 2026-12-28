@@ -1,0 +1,10 @@
+@startuml
+<style>
+port { BackGroundColor palegreen }
+.s { BackGroundColor pink }
+</style>
+component C {
+  port p1 <<s>>
+  port p2
+}
+@enduml

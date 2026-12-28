@@ -13,7 +13,6 @@ import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../../src/core/graph-layout.js';
 import { toSvekDot } from '../../../src/core/svek-dot-emit.js';
-import { hexagonPolygonPoints } from '../../../src/core/svek/hexagon-polygon.js';
 
 /** `test-results/dot-cache/unknown/xagomi-49-caki729/in.puml`. */
 const XAGOMI = '@startuml\nhexagon h [\nmore\nand\nmore\ncombinatorial\n]\n@enduml\n';
@@ -59,17 +58,5 @@ describe('class hexagon leaf (cdd8 T1e)', () => {
     const entity = /<g class="entity"[^>]*>(.*?)<\/g>/s.exec(svg)?.[1] ?? '';
     expect(entity.startsWith('<text x=')).toBe(true);
     expect(entity).not.toContain('<polygon');
-  });
-
-  it('hexagonPolygonPoints: shapes.c regular-hexagon vertices, node-local, closed', () => {
-    expect(hexagonPolygonPoints(166.6, 66)).toEqual([
-      { x: 166.6, y: 33 },
-      { x: 124.95, y: 0 },
-      { x: 41.65, y: 0 },
-      { x: 0, y: 33 },
-      { x: 41.65, y: 66 },
-      { x: 124.95, y: 66 },
-      { x: 166.6, y: 33 },
-    ]);
   });
 });

@@ -163,7 +163,7 @@ function atomDimension(
     const dim = glyph.calculateDimension(stringBounder);
     return { width: dim.getWidth(), height: dim.getHeight() };
   }
-  return resolveAtomImage?.(atom.atom, () => stringBounder) ?? { width: 0, height: 0 };
+  return resolveAtomImage?.(atom.atom, () => stringBounder, atom.ambientFont) ?? { width: 0, height: 0 };
 }
 
 /**
@@ -214,7 +214,7 @@ export function measureSingleAtomWidth(
   if (atom.kind === 'space') return atom.width;
   if (atom.kind === 'bullet') return bulletDimension(atom.order).width;
   if (atom.kind === 'vertical') return measureAtomsWidthHeight(stringBounder, [atom], resolveAtomImage).width;
-  const resolved = resolveAtomImage?.(atom.atom, () => stringBounder);
+  const resolved = resolveAtomImage?.(atom.atom, () => stringBounder, atom.ambientFont);
   return resolved === undefined ? 0 : resolved.width;
 }
 

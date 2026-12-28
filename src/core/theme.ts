@@ -99,8 +99,8 @@ export interface Theme extends ThemeRootFields {
    *  1218`'s `actorStyle()`: case-insensitive `getValue("actorstyle")`,
    *  `"awesome"` → `ActorStyle.AWESOME`, `"hollow"` → `ActorStyle.HOLLOW`,
    *  anything else (including absent/unrecognized) → `ActorStyle.STICKMAN`.
-   *  Consumed by both the leaf RENDERER (`renderer-entity.ts#buildEntityParams`)
-   *  and the SIZER (`leaf-sizing.ts#buildSizingEntityParams`, threaded via
+   *  Consumed by both the leaf RENDERER (class's `renderer-usymbol-entity.ts`; description's image reads the skin
+   *  param itself, `entity-image-description-of.ts`) and the SIZER (`leaf-sizing.ts#buildSizingEntityParams`, threaded via
    *  `ClassifyCtx.actorStyle`/`BoxSizingOpts.actorStyle`) — the single shared
    *  read this field exists to provide (T7, description-leaf-sizing-audit:
    *  before this field existed, both call sites independently hardcoded

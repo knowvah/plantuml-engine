@@ -358,7 +358,7 @@ export function activityRoundCorner(theme: Theme, sname: ActivitySName): number 
     // `skinparam roundCorner N` is `root { RoundCorner N }` (`FromSkinparamToStyle.java:164`), folded into the builder
     // as it executes (`SkinParam.java:227-234`), later than the skin's `activity { RoundCorner 25 }`
     // (`plantuml.skin:362`), so it wins by counter; the theme stores it in `classCascadeRoundCorner`
-    // (`resolveElementRoundCorner`, `theme-element-resolve.ts`).
+    // (`skinparam-key-handlers`).
     theme.colors.graph.classCascadeRoundCorner ??
     ROUND_CORNER_DEFAULTS[sname]
   );

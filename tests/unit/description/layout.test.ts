@@ -28,6 +28,7 @@ import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { descriptionAst } from './parse-description-ast.js';
 import { graphOf, layOut } from '../../helpers/description-layout.js';
+import { parseDescriptionLines } from '../../helpers/description-parse.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -101,6 +102,11 @@ function dashed(from: string, to: string, stereotype?: string, label?: string, l
 
 function makeAst(nodes: DescriptiveNode[], links: DescriptiveLink[]): DescriptionDiagramAST {
   return { nodes, links };
+}
+
+/** `lines` parsed and laid out, for what a leaf image reads off its diagram and skin param. */
+function layOutLines(...lines: string[]): ReturnType<typeof layOut> {
+  return layOut(parseDescriptionLines(...lines), defaultTheme, new FormulaMeasurer());
 }
 
 /** True when two axis-aligned rectangles overlap. */
@@ -900,15 +906,9 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
   });
 
   it('filtering feeds sizing too: a fully-hidden stereotype block does not widen the box beyond the label (leaf-sizing consistency)', () => {
-    const withRule = node('c', 'component', 'c', [], ['a-very-long-stereotype-name-indeed']);
-    const bare = comp('c', 'c');
-    const astHidden: DescriptionDiagramAST = {
-      ...makeAst([withRule], []),
-      stereotypeVisibilityRules: [{ show: false }],
-    };
-    const astBare = makeAst([bare], []);
-    const hiddenGeo = layOut(astHidden, defaultTheme, measurer);
-    const bareGeo = layOut(astBare, defaultTheme, measurer);
+    // The image reads the hide rule off its diagram (`PortionShower`), so the source carries it.
+    const hiddenGeo = layOutLines('hide stereotype', 'component c <<a-very-long-stereotype-name-indeed>>');
+    const bareGeo = layOutLines('component c');
     expect(hiddenGeo.nodes[0]!.width).toBeCloseTo(bareGeo.nodes[0]!.width, 5);
     expect(hiddenGeo.nodes[0]!.height).toBeCloseTo(bareGeo.nodes[0]!.height, 5);
   });
@@ -1155,38 +1155,6 @@ describe('layoutDescription — nested containers', () => {
     const edge = geo.edges.find((e) => e.from === 'u' && e.to === 'uc1');
     expect(edge).toBeDefined();
     expect(edge!.points.length).toBeGreaterThanOrEqual(2);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Port label position (G1 I5 write-set expansion — EntityImagePort
-// .upPosition(), svek/image/EntityImagePort.java:76-80)
-// ---------------------------------------------------------------------------
-
-describe('layoutDescription — port label position (portLabelAbove)', () => {
-  it("matches EntityImagePort.upPosition(): true iff a port's top edge sits above its parent cluster's vertical center", () => {
-    const parent = container('parent', 'component', [
-      node('p1', 'port', 'p1'),
-      node('p2', 'port', 'p2'),
-      node('p3', 'port', 'p3'),
-    ]);
-    const ast = makeAst([comp('hub'), parent], [solid('hub', 'p1'), solid('hub', 'p2'), solid('hub', 'p3')]);
-    const geo = layOut(ast, defaultTheme, measurer);
-    const parentGeo = geo.nodes.find((n) => n.id === 'parent')!;
-    const centerY = parentGeo.y + parentGeo.height / 2;
-
-    expect(parentGeo.children).toHaveLength(3);
-    for (const child of parentGeo.children) {
-      expect(child.portLabelAbove).toBe(child.y < centerY);
-    }
-  });
-
-  it('a non-port child of the same container never gets portLabelAbove set', () => {
-    const parent = container('parent', 'component', [node('p1', 'port', 'p1'), comp('leaf1')]);
-    const geo = layOut(makeAst([parent], []), defaultTheme, measurer);
-    const parentGeo = geo.nodes.find((n) => n.id === 'parent')!;
-    const leaf = parentGeo.children.find((c) => c.id === 'leaf1')!;
-    expect(leaf.portLabelAbove).toBeUndefined();
   });
 });
 
@@ -1931,13 +1899,15 @@ describe('layoutDescription — magma standalone chaining', () => {
 // ===========================================================================
 
 describe('layoutDescription — fixCircleLabelOverlapping shield', () => {
-  const theme = { ...defaultTheme, fixCircleLabelOverlapping: true };
   it('interface with a horizontal visible link stays plaintext when set', () => {
-    const ast = makeAst(
-      [iface('I'), comp('A')],
-      [{ from: 'I', to: 'A', style: 'solid', arrowHead: 'none', length: 1 }],
+    // `EntityImageDescription.java:124-134` reads the skin param, so the source carries it.
+    const ast = parseDescriptionLines(
+      'skinparam fixCircleLabelOverlapping true',
+      'interface I',
+      'component A',
+      'I - A',
     );
-    expect(graphOf(ast, theme, measurer)!.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
+    expect(graphOf(ast, defaultTheme, measurer)!.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
   });
 
   it('without the skinparam the same link suppresses the shield (rect)', () => {
@@ -1993,7 +1963,10 @@ describe('layoutDescription — scale directive passthrough', () => {
     const scaledAst: DescriptionDiagramAST = { ...ast, scale: { kind: 'simple', factor: 2 } };
     const unscaled = layOut(ast, defaultTheme, measurer);
     const scaled = layOut(scaledAst, defaultTheme, measurer);
-    expect(scaled.nodes).toEqual(unscaled.nodes);
+    // Each layout builds its own leaf images, so the boxes are compared, not the image objects.
+    const boxes = (geo: typeof scaled): unknown[] =>
+      geo.nodes.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }));
+    expect(boxes(scaled)).toEqual(boxes(unscaled));
     expect(scaled.edges.map((e) => e.points)).toEqual(unscaled.edges.map((e) => e.points));
     expect(scaled.totalWidth).toBe(unscaled.totalWidth);
     expect(scaled.totalHeight).toBe(unscaled.totalHeight);

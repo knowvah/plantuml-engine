@@ -1,0 +1,10 @@
+@startuml
+skinparam shadowing true
+skinparam actorStyle awesome
+actor A
+actor/ B
+usecase U
+component C
+A --> U
+B --> C
+@enduml

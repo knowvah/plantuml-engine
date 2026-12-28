@@ -1,0 +1,8 @@
+@startuml
+component "x\ny" as X
+rectangle "left\lline two long" as R
+node "right\rline two long" as N
+usecase "u\nv" as U
+X --> R
+N --> U
+@enduml

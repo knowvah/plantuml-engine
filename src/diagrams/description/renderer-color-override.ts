@@ -7,7 +7,6 @@
 import type { Paint } from '../../core/paint.js';
 import { colorOrNeutral, HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { parseColor } from '../../core/paint.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
 
 /** Per-entity inline color/style override (`#orange;line:blue`,
  *  `#line.dashed`) — mirrors upstream `Colors` (klimt/color/Colors.java)
@@ -42,8 +41,28 @@ export interface ColorOverride {
   lineStyle?: 'dashed' | 'dotted' | 'bold';
 }
 
+/** The `line.<style>` a colour string names, in `Colors.java`'s own order. */
+function lineStyleOf(data: string): ColorOverride['lineStyle'] {
+  if (data.includes('line.dashed')) return 'dashed';
+  if (data.includes('line.dotted')) return 'dotted';
+  if (data.includes('line.bold')) return 'bold';
+  return undefined;
+}
+
+/** One `key:value` token of a colour string, onto `result`. */
+function applyKeyedToken(result: ColorOverride, name: string, value: string): void {
+  const dotIdx = name.indexOf('.');
+  const key = dotIdx === -1 ? name : name.slice(0, dotIdx);
+  if (key !== 'line' && key !== 'text' && key !== 'back') return;
+  // `map.put(key, set.getColorOrNull(value))` (`Colors.java:111-113`): a null still claims the key, so an
+  // unparseable value clears an earlier one and the default draws (ucol T3b).
+  if (HColorSet.instance().getColorOrNull(value) === undefined) delete result[key];
+  else if (key === 'back') result.back = parseColor(value);
+  else result[key] = value;
+}
+
 export function parseColorOverride(raw: string): ColorOverride {
-  const data = raw.toLowerCase().replace(/#/g, '');
+  const data = raw.toLowerCase().replaceAll('#', '');
   const result: ColorOverride = {};
   for (const token of data.split(';')) {
     if (token.length === 0) continue;
@@ -59,30 +78,9 @@ export function parseColorOverride(raw: string): ColorOverride {
       if (!token.includes('.')) result.back = parseColor(colorOrNeutral(token));
       continue;
     }
-    const name = token.slice(0, colonIdx);
-    const value = token.slice(colonIdx + 1);
-    const dotIdx = name.indexOf('.');
-    const key = dotIdx === -1 ? name : name.slice(0, dotIdx);
-    if (key !== 'line' && key !== 'text' && key !== 'back') continue;
-    // `map.put(key, set.getColorOrNull(value))` (`Colors.java:111-113`): a null still claims the key, so an
-    // unparseable value clears an earlier one and the default draws (ucol T3b).
-    if (HColorSet.instance().getColorOrNull(value) === undefined) delete result[key];
-    else if (key === 'back') result.back = parseColor(value);
-    else result[key] = value;
+    applyKeyedToken(result, token.slice(0, colonIdx), token.slice(colonIdx + 1));
   }
-  if (data.includes('line.dashed')) result.lineStyle = 'dashed';
-  else if (data.includes('line.dotted')) result.lineStyle = 'dotted';
-  else if (data.includes('line.bold')) result.lineStyle = 'bold';
+  const lineStyle = lineStyleOf(data);
+  if (lineStyle !== undefined) result.lineStyle = lineStyle;
   return result;
-}
-
-/** `LinkStyle.getStroke3()` (decoration/LinkStyle.java:97-107) — the three fixed dash patterns upstream uses for
- *  `line.dashed`/`.dotted`/`.bold`, all with `nonZeroThickness()` = 1 (no thickness override syntax reaches element
- *  declarations). `undefined` when there is no inline line style: `Colors#getSpecificLineStroke()` is then null and the
- *  style's own stroke stands. */
-export function lineStyleStroke(lineStyle: ColorOverride['lineStyle']): UStroke | undefined {
-  if (lineStyle === 'dashed') return new UStroke(7, 7, 1);
-  if (lineStyle === 'dotted') return new UStroke(1, 3, 1);
-  if (lineStyle === 'bold') return UStroke.withThickness(2);
-  return undefined;
 }

@@ -1,7 +1,6 @@
 /**
- * What every leaf of one description layout is sized with: the theme reads the sizers (`leaf-sizing.ts`,
- * `description-entity-image.ts`) take in place of upstream's `Style` and `ISkinParam` lookups. Port-only, until #303
- * moves the leaf images into core.
+ * What every note of one description layout is sized with: the theme reads the sizer (`leaf-sizing.ts`) takes in place
+ * of upstream's `Style` and `ISkinParam` lookups. Port-only, until #304 moves the note image into core.
  */
 import type { SpriteDimsLookup } from '../../core/creole-atoms.js';
 import { emojiArtworkResolverFor, type EmojiArtworkResolver } from '../../core/internal-emoji-store.js';
@@ -16,15 +15,12 @@ import {
   type Theme,
 } from '../../core/theme.js';
 import type { DescriptionDiagramAST } from './ast.js';
-import { leafImageEnv, type LeafImageEnv } from './description-entity-image.js';
 
 export interface LeafSizingCtx {
   /** `skinparam componentStyle` — gates the UML2 component corner icon. */
   readonly componentStyle: ComponentStyle | undefined;
   /** `skinparam actorStyle` / `Theme.actorStyle` (T7, description-leaf-
-   *  sizing-audit) — threaded into `BoxSizingOpts.actorStyle` so the SIZER
-   *  reads the SAME value the RENDERER does (`renderer-entity.ts
-   *  #buildEntityParams`); see that field's own doc comment. */
+   *  sizing-audit) — threaded into `BoxSizingOpts.actorStyle`; see that field's own doc comment. */
   readonly actorStyle: ActorStyle | undefined;
   /** Per-element leaf-box content-width floor resolver: cascades a scoped
    *  `<style> <sname> { MinimumWidth N }` over the global `skinparam
@@ -46,8 +42,6 @@ export interface LeafSizingCtx {
   readonly wrapWidth: number;
   /** `skinparam guillemet` pair for DISPLAY text (`manageGuillemet`), S1L-f. */
   readonly guillemet: GuillemetPair;
-  /** The theme reads a `leafType` leaf's image takes (`description-entity-image.ts#leafImageEnv`). */
-  readonly leafImageEnv: LeafImageEnv;
   /** SI5b+E2r T7 seam (c): bridges `ast.sprites` (T4's `SpriteRegistry`) to
    *  T6's `SpriteDimsLookup` (seam (b), `sprite-commands.ts
    *  #spriteDimsLookupFor`) — consulted by `measureLeafNode` (D9) so a
@@ -81,7 +75,6 @@ export function leafSizingCtx(ast: Pick<DescriptionDiagramAST, 'sprites'>, theme
       start: theme.colors.graph.guillemetStart ?? GUILLEMET_DEFAULT.start,
       end: theme.colors.graph.guillemetEnd ?? GUILLEMET_DEFAULT.end,
     },
-    leafImageEnv: leafImageEnv(theme),
     sprites: ast.sprites === undefined ? undefined : spriteDimsLookupFor(ast.sprites),
     // Separate from `sprites`: `spriteDimsLookupFor` keeps the dims only and drops the registry's emoji store.
     emojiArtwork: emojiArtworkResolverFor(ast.sprites?.emoji),

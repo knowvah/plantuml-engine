@@ -19,7 +19,7 @@ import type { UGraphic } from '../klimt/UGraphic.js';
 import { UTranslate } from '../klimt/UTranslate.js';
 import { buildTextBlock } from '../svek/image/EntityImageDescriptionTextBlock.js';
 import { ShapeType } from '../svek/ShapeType.js';
-import { nameAndStereotypeDimension, type DescdiagramBoxParams } from './descdiagram-common.js';
+import { DescdiagramEntityImage, nameAndStereotypeDimension, type DescdiagramBoxParams } from './descdiagram-common.js';
 
 /** `withMargin(..., 2, 2)` on the name. @see EntityImageMachine.java:69-72 */
 const MACHINE_NAME_MARGIN = 2;
@@ -31,15 +31,16 @@ const MACHINE_TITLE_DX = 5;
 const MACHINE_EXTRA_WIDTH = 10;
 
 /** @see EntityImageMachine.java:64 */
-export class EntityImageMachine {
+export class EntityImageMachine extends DescdiagramEntityImage {
   private readonly name: TextBlock;
   private readonly stereo: TextBlock | undefined;
 
   /** @see EntityImageMachine.java:69-84 */
   constructor(private readonly p: DescdiagramBoxParams) {
+    super(p.isHidden);
     const n = MACHINE_NAME_MARGIN;
     this.name = TextBlockUtils.withMargin(
-      buildTextBlock(p.display, p.nameFont, HorizontalAlignment.CENTER),
+      buildTextBlock(p.display, p.nameFont, HorizontalAlignment.CENTER, undefined, 0, p.guillemet),
       n,
       n,
       n,
@@ -48,7 +49,14 @@ export class EntityImageMachine {
     this.stereo =
       p.stereoLabels === undefined
         ? undefined
-        : buildTextBlock(p.stereoLabels.join('\n'), p.stereoFont, HorizontalAlignment.CENTER);
+        : buildTextBlock(
+            p.stereoLabels.join('\n'),
+            p.stereoFont,
+            HorizontalAlignment.CENTER,
+            undefined,
+            0,
+            p.guillemet,
+          );
   }
 
   /** @see EntityImageMachine.java:95-97 */

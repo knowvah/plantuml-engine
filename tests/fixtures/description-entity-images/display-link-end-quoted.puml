@@ -1,0 +1,5 @@
+@startuml
+"quoted\nname" --> [b]
+interface "multi\nline" as M
+M --> [b]
+@enduml

@@ -417,6 +417,10 @@
       "upstream": "AbstractEntityDiagram"
     },
     {
+      "file": "src/diagrams/class/class-geo-builders-port.ts",
+      "upstream": "EntityImagePort"
+    },
+    {
       "file": "src/diagrams/class/class-geo-json-types.ts",
       "upstream": "TextBlockCucaJSon"
     },
@@ -459,6 +463,10 @@
     {
       "file": "src/diagrams/class/class-leaf-image.ts",
       "upstream": "AbstractEntityImageBorder"
+    },
+    {
+      "file": "src/diagrams/class/class-leaf-image.ts",
+      "upstream": "EntityImagePort"
     },
     {
       "file": "src/diagrams/class/class-line-merge.ts",
@@ -697,6 +705,10 @@
       "upstream": "AbstractEntityImageBorder"
     },
     {
+      "file": "src/diagrams/class/renderer-entity-port.ts",
+      "upstream": "EntityImagePort"
+    },
+    {
       "file": "src/diagrams/class/renderer-group.ts",
       "upstream": "GeneralImageBuilder"
     },
@@ -765,8 +777,8 @@
       "upstream": "CommandExecutionResult"
     },
     {
-      "file": "src/diagrams/description/description-entity-image.ts",
-      "upstream": "GeneralImageBuilder"
+      "file": "src/diagrams/description/description-entity-style.ts",
+      "upstream": "EntityImageNote"
     },
     {
       "file": "src/diagrams/description/description-packed-groups.ts",

@@ -1,0 +1,9 @@
+@startuml
+<style>
+actor { Shadowing 4 }
+usecase { Shadowing 3 }
+</style>
+actor A
+usecase U
+A --> U
+@enduml

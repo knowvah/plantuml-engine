@@ -8,9 +8,8 @@
  * ellipse's own stored centre, `TextBlockInEllipse.java`), not the fixed
  * `cy + 2.6667` constant those two hand-rolled shapes used.
  *
- * Mirrors `description/renderer-entity.ts#buildEntityParams` field-for-
- * field, sourced from `ClassifierGeo` instead of `DescriptionNodeGeo` —
- * a parallel assembly of the SAME upstream params, not a call to it (this
+ * Sourced from `ClassifierGeo` — an assembly of the upstream params core's
+ * `entity-image-description-of.ts` reads off an `Entity` (class moves onto it in #303 step 3; this
  * engine's own `class-layout-leaf-shapes.ts#measureUsecaseOrActor`
  * already established this "route through the description engine's
  * faithful primitives, keep the composition class-local" split for
@@ -184,9 +183,7 @@ export function buildUSymbolEntityParams(
     hexagonPolygon: classifier.hexagonPolygon === undefined ? null : new UPolygon(classifier.hexagonPolygon),
   };
 }
-// #lizard forgives -- straight-line params-object assembly plus one ternary,
-// mirrors renderer-entity.ts#buildEntityParams's identical shape/length for
-// the same reason.
+// #lizard forgives -- straight-line params-object assembly plus one ternary.
 
 /** Whether a class-diagram leaf routes through {@link renderClassUSymbolEntity}
  *  rather than the generic classifier box -- usecase/`descriptive`+actor

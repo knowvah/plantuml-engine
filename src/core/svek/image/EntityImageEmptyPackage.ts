@@ -8,7 +8,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageEmptyPackage.java:70-193
  */
 import type { Entity } from '../../abel/Entity.js';
-import { FontConfiguration } from '../../abel/FontConfiguration.js';
 import { FontParam } from '../../abel/ISkinParam.js';
 import { Display } from '../../klimt/creole/Display.js';
 import { GUILLEMET_DOUBLE_COMPARATOR } from '../../stereo/StereotypeDecoration.js';
@@ -26,7 +25,6 @@ import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import type { UStroke } from '../../klimt/UStroke.js';
 import { ColorType } from '../../abel/ColorType.js';
-import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { SName } from '../../style/SName.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
@@ -35,7 +33,7 @@ import { ClusterDecoration } from '../ClusterDecoration.js';
 import { PackageStyle, packageStyleFromString, type PackageStyleName } from '../PackageStyle.js';
 import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
-import { asPaintColor } from './leaf-image-support.js';
+import { asPaintColor, fontParamConfigurationOf } from './leaf-image-support.js';
 
 /** The skin-param reads beyond {@link LeafImageSkinParam}: `packageStyle()`, `packageTitleAlignment`, `stereotypeAlignment`. */
 export interface EmptyPackageSkinParam extends LeafImageSkinParam {
@@ -109,21 +107,6 @@ function readLook(entity: Entity, skinParam: EmptyPackageSkinParam, query: Style
   };
 }
 
-/** `FontConfiguration.create(skinParam, fontParam, stereotype)`. @see FontConfiguration.java:202-206, SkinParamUtils.java:49-55 */
-function fontConfigurationOf(
-  skinParam: EmptyPackageSkinParam,
-  fontParam: FontParam,
-  stereotype: Stereotype,
-): FontConfiguration {
-  return FontConfiguration.create(
-    skinParam.getFont(stereotype, false, fontParam),
-    skinParam.getFontHtmlColor(stereotype, fontParam),
-    skinParam.getHyperlinkColor(),
-    skinParam.useUnderlineForHyperlink(),
-    skinParam.getTabSize(),
-  );
-}
-
 /**
  * The block under the title: the group's legend, else its stereotype labels in `FontParam.PACKAGE_STEREOTYPE`'s font
  * (the `skinparam` lines alone, no `<style>` rule), else nothing.
@@ -145,7 +128,7 @@ function stereoBlockOf(
   )
     return TextBlockUtils.empty(0, 0);
   const fontConfiguration = bridgeFontConfiguration(
-    fontConfigurationOf(skinParam, FontParam.PACKAGE_STEREOTYPE, stereotype),
+    fontParamConfigurationOf(skinParam, FontParam.PACKAGE_STEREOTYPE, stereotype),
   );
   const block = Display.create(stereotype.getLabels(skinParam.guillemet())).create(
     { fontConfiguration, spriteContainer: skinParam, atomOps: skinParam.atomOps },

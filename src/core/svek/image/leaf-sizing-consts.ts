@@ -27,8 +27,7 @@ export interface BoxSizingOpts {
   readonly emojiArtwork?: ((unicode: string) => string | undefined) | undefined;
   componentStyle?: ComponentStyle | undefined;
   /** `skinparam actorStyle` / `Theme.actorStyle` (T7, description-leaf-
-   *  sizing-audit) — the SAME field the RENDERER reads
-   *  (`renderer-entity.ts#buildEntityParams`) so an `actor`/`actor-business`
+   *  sizing-audit) — the SAME field the RENDERER reads, so an `actor`/`actor-business`
    *  leaf's stickman/awesome/hollow drawing sizes to match what gets drawn.
    *  Absent = upstream's own default, `ActorStyle.STICKMAN`. */
   actorStyle?: ActorStyle | undefined;
@@ -68,9 +67,7 @@ export interface BoxSizingOpts {
    *  size, which is current behavior (S1L-tail G4). */
   stereotypeFontSize?: number | undefined;
   /** Per-element `LineThickness` override (`<style> <sname> { LineThickness
-   *  N }`), resolved by `resolveElementLineThickness` — the SAME call
-   *  `renderer-entity.ts#buildEntityParams` already makes for its own
-   *  `paint.stroke`. Size-affecting on the `USymbolSimpleAbstract` family,
+   *  N }`), resolved by `resolveElementLineThickness` — the value the renderer strokes with. Size-affecting on the `USymbolSimpleAbstract` family,
    *  whose drawings fold `+ 2×thickness` into `getPreferredWidth/Height`
    *  (`ActorAwesome.ts:113-119`, jar-proven in
    *  `planning/sizer-renderer-parity.md`'s `LineThickness` GAP row). Absent =

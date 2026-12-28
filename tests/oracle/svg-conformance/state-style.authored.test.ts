@@ -121,6 +121,11 @@ const ZERO: readonly string[] = [
   'probe_empty_regions',
   // SvekResult.java:85: a hidden leaf draws through `UHidden`.
   'probe_hidden_leaves',
+  // 2026-12-28 (#259, #303): the start and end circles take the style's shadow (`CircleStart.java:90-92`,
+  // `CircleEnd.java:83-85`): upstream's `BundledSkinTest` rose state, `skinparam shadowing true`, a `<style>` Shadowing.
+  'm259_rose_state',
+  'm259_shadow_skinparam',
+  'm259_shadow_style',
 ];
 
 /** Row -> the diff count it may not exceed, and the mechanism that holds it. */

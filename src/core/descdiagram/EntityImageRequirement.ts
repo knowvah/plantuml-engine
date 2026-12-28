@@ -31,6 +31,7 @@ import { descAtomOps } from '../svek/image/EntityImageDescriptionDelegates.js';
 import { buildCreate2Name } from '../svek/image/EntityImageDescriptionName.js';
 import type { GuillemetPair } from '../text/Guillemet.js';
 import { ShapeType } from '../svek/ShapeType.js';
+import { DescdiagramEntityImage } from './descdiagram-common.js';
 
 /** `getStyleQuery()` = `StyleQueries.COMPONENTDIAG_REQUIREMENT`. @see EntityImageRequirement.java:97-100 */
 export const REQUIREMENT_STYLE_SIGNATURE = StyleQueries.COMPONENTDIAG_REQUIREMENT;
@@ -59,6 +60,8 @@ export interface EntityImageRequirementParams {
   readonly backColor: HColorOrPaint;
   /** `getThickness(LineParam.requirementBorder, stereo)`; `undefined` takes the dashed default (`:107-114`). */
   readonly stroke?: UStroke | undefined;
+  /** `AbstractEntityImage#isHidden`: the entity's (`AbstractEntityImage.java:63-66`). Absent: shown. */
+  readonly isHidden?: (() => boolean) | undefined;
 }
 
 /** @see EntityImageRequirement.java:151-209 */
@@ -104,11 +107,12 @@ class MyUGraphicEllipse extends AbstractUGraphicHorizontalLine {
 }
 
 /** @see EntityImageRequirement.java:71 */
-export class EntityImageRequirement {
+export class EntityImageRequirement extends DescdiagramEntityImage {
   private readonly desc: TextBlock;
 
   /** @see EntityImageRequirement.java:77-95 */
   constructor(private readonly p: EntityImageRequirementParams) {
+    super(p.isHidden);
     // `BodyFactory.create2(...)` is `new BodyEnhanced1(...)` (`BodyFactory.java:74-77`), whose body margins the ellipse
     // is fitted around; `buildCreate2Name` is description's `create2` for a display (`EntityImageDescriptionName.ts`).
     const minimumWidth = p.style.value('MinimumWidth').asDouble();
@@ -118,7 +122,8 @@ export class EntityImageRequirement {
     if (p.stereoLabel === undefined) {
       this.desc = tmp;
     } else {
-      const stereo = buildTextBlock(p.stereoLabel, p.stereoFont, HorizontalAlignment.CENTER);
+      // The label's creole reads the same skin param the label was cut with (`:86-90`).
+      const stereo = buildTextBlock(p.stereoLabel, p.stereoFont, HorizontalAlignment.CENTER, undefined, 0, p.guillemet);
       this.desc = TextBlockUtils.mergeTB(stereo, tmp, HorizontalAlignment.CENTER);
     }
   }

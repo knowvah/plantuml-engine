@@ -73,7 +73,7 @@ function atomImageOf(
   resolveAtomImage: AtomImageResolver | undefined,
   stringBounder: StringBounderSupplier,
 ): ResolvedAtomImageWithRaster | undefined {
-  return atom.kind === 'inline' ? resolveAtomImage?.(atom.atom, stringBounder) : undefined;
+  return atom.kind === 'inline' ? resolveAtomImage?.(atom.atom, stringBounder, atom.ambientFont) : undefined;
 }
 
 /** SI15 T1's local widening of `AtomImageResolver`'s `image` variant with

@@ -5,8 +5,8 @@
  * its image. Each shape's exact attributes are its own module's tests (`entity-image-description.test.ts`,
  * `cluster.test.ts`, `svek-edge.test.ts`) and the jar goldens.
  *
- * A leaf is drawn from a hand-placed geometry. A container or a link is drawn from the solved svek pass (dsd T13), so
- * those tests lay their diagram out first (`renderLaidOut`).
+ * A leaf is drawn by the image core built for its entity (#303), and a container or a link from the solved svek pass
+ * (dsd T13), so a test lays its diagram out first (`renderLaidOut`): the boxes are the layout's, not the spec's.
  */
 
 import { noGradient } from '../../../src/core/paint.js';
@@ -15,8 +15,7 @@ import { renderDescription, unwrapKlimtSvg } from '../../../src/diagrams/descrip
 import type { DescriptionGeometry, DescriptionNodeGeo } from '../../../src/diagrams/description/layout.js';
 import type { DescriptiveLink, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 import type { Theme } from '../../../src/core/theme.js';
-import { defaultTheme, darkTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import { ActorStyle } from '../../../src/core/skin/ActorStyle.js';
+import { defaultTheme, darkTheme } from '../../../src/core/theme.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 import { descriptionAst } from './parse-description-ast.js';
@@ -50,6 +49,8 @@ function makeDNode(overrides?: Partial<DescriptionNodeGeo>): DescriptionNodeGeo 
 /** A geometry, plus the links {@link renderLaidOut} gives the diagram it lays out. */
 interface DiagramSpec extends DescriptionGeometry {
   links?: DescriptiveLink[];
+  /** Ids of the nodes written with braces: an empty one stays a group (`DescriptiveNode.declaredAsGroup`). */
+  braced?: readonly string[];
 }
 
 function makeGeo(overrides?: Partial<DiagramSpec>): DiagramSpec {
@@ -72,16 +73,16 @@ function twoNodeGeo(link?: Partial<DescriptiveLink>): DiagramSpec {
 }
 
 /** The record the parser would have made for `node`. */
-function recordOf(node: DescriptionNodeGeo): DescriptiveNode {
-  const { id, display, symbol, stereotype, color, declaredAsGroup } = node;
+function recordOf(node: DescriptionNodeGeo, braced: readonly string[]): DescriptiveNode {
+  const { id, display, symbol, stereotype, color } = node;
   return {
     id,
     display,
     symbol,
-    children: node.children.map(recordOf),
+    children: node.children.map((child) => recordOf(child, braced)),
     ...(stereotype === undefined ? {} : { stereotype }),
     ...(color === undefined ? {} : { color }),
-    ...(declaredAsGroup === undefined ? {} : { declaredAsGroup }),
+    ...(braced.includes(id) ? { declaredAsGroup: true as const } : {}),
   };
 }
 
@@ -92,11 +93,23 @@ function hiddenIds(nodes: readonly DescriptionNodeGeo[]): string[] {
 /** `spec`'s nodes and links as a diagram, laid out and drawn. Their boxes come from the layout, not from `spec`. */
 function renderLaidOut(spec: DiagramSpec, theme: Theme): string {
   const ast = withDescriptionModel({
-    nodes: spec.nodes.map(recordOf),
+    nodes: spec.nodes.map((node) => recordOf(node, spec.braced ?? [])),
     links: spec.links ?? [],
     hideShowRules: hiddenIds(spec.nodes).map((what) => ({ what, show: false })),
+    ...(spec.seed === undefined ? {} : { seed: spec.seed }),
+    ...(spec.scale === undefined ? {} : { scale: spec.scale }),
+    ...(spec.sprites === undefined ? {} : { sprites: spec.sprites }),
   });
   return renderDescription(layoutDescription(ast, theme, new FormulaMeasurer()), theme);
+}
+
+/** `lines` as a description diagram's source, drawn as `renderSync` draws it. */
+function renderSource(...lines: string[]): string {
+  const svg = renderSync(['@startuml', ...lines, '@enduml'].join('\n'));
+  // A lone `actor` or `database` is a sequence participant: such a source needs a description-only element.
+  if (!svg.includes('data-diagram-type="DESCRIPTION"'))
+    throw new Error(`not a description diagram: ${lines.join(' / ')}`);
+  return svg;
 }
 
 // ---------------------------------------------------------------------------
@@ -150,15 +163,15 @@ describe('renderDescription — SVG document preamble', () => {
   });
 
   it('an unseeded geometry (geo.seed undefined) still renders deterministically (defaults to 0n)', () => {
-    const svg1 = renderDescription(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
-    const svg2 = renderDescription(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
+    const svg1 = renderLaidOut(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
+    const svg2 = renderLaidOut(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
     expect(svg1).toBe(svg2);
   });
 
   it('a seeded geometry threads the seed into SvgGraphics (id prefixes stay stable across calls)', () => {
     const geo = makeGeo({ nodes: [makeDNode()], seed: 123456789n });
-    const svg1 = renderDescription(geo, defaultTheme);
-    const svg2 = renderDescription(geo, defaultTheme);
+    const svg1 = renderLaidOut(geo, defaultTheme);
+    const svg2 = renderLaidOut(geo, defaultTheme);
     expect(svg1).toBe(svg2);
   });
 });
@@ -209,11 +222,8 @@ describe('renderDescription — scale directive (G1 I-scale)', () => {
   });
 
   it('scale multiplies every drawn primitive, not just the root dims (font-size doubles on a real leaf)', () => {
-    const unscaled = renderDescription(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
-    const scaled = renderDescription(
-      makeGeo({ nodes: [makeDNode()], scale: { kind: 'simple', factor: 2 } }),
-      defaultTheme,
-    );
+    const unscaled = renderLaidOut(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
+    const scaled = renderLaidOut(makeGeo({ nodes: [makeDNode()], scale: { kind: 'simple', factor: 2 } }), defaultTheme);
     const unscaledFontSize = /font-size="([0-9.]+)"/.exec(unscaled)?.[1];
     const scaledFontSize = /font-size="([0-9.]+)"/.exec(scaled)?.[1];
     expect(unscaledFontSize).toBeDefined();
@@ -271,7 +281,7 @@ describe('renderDescription — skinparam dpi (cdd-T30)', () => {
 
 describe('renderDescription — uid assignment', () => {
   it('assigns ent0001 to a single leaf node', () => {
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ id: 'n1' })] }), defaultTheme);
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode({ id: 'n1' })] }), defaultTheme);
     expect(svg).toContain('id="ent0001"');
   });
 
@@ -407,15 +417,9 @@ describe('renderDescription — draw order', () => {
   // is still registered as part of `printGroups`' OWN group-sibling
   // iteration (BEFORE any true top-level leaf), never among true leaves.
   it('an explicitly-declared EMPTY group draws before a top-level leaf declared earlier in source', () => {
-    const emptyGroup = makeDNode({
-      id: 'pkg',
-      symbol: 'package',
-      display: 'Pkg',
-      children: [],
-      declaredAsGroup: true,
-    });
+    const emptyGroup = makeDNode({ id: 'pkg', symbol: 'package', display: 'Pkg', children: [] });
     const leaf = makeDNode({ id: 'n2', symbol: 'component', display: 'Leaf', x: 220 });
-    const svg = renderLaidOut(makeGeo({ nodes: [leaf, emptyGroup] }), defaultTheme);
+    const svg = renderLaidOut(makeGeo({ nodes: [leaf, emptyGroup], braced: ['pkg'] }), defaultTheme);
     const groupIdx = svg.indexOf('data-qualified-name="pkg"');
     const leafIdx = svg.indexOf('data-qualified-name="n2"');
     expect(groupIdx).toBeGreaterThanOrEqual(0);
@@ -518,7 +522,7 @@ describe('renderDescription — hidden leaf/cluster/edge suppression (G1 I-hides
 
 describe('renderDescription — node symbol dispatch', () => {
   it('component node renders a <rect> with its label', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'OrderService' })] }),
       defaultTheme,
     );
@@ -527,7 +531,7 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it('interface node renders an <ellipse> with its label', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'interface', display: 'IPayment' })] }),
       defaultTheme,
     );
@@ -536,7 +540,7 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it('actor node renders an <ellipse> head (rx===ry, the driver always emits <ellipse>) and a <path> body', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'actor', display: 'AdminUser', width: 50, height: 70 })] }),
       defaultTheme,
     );
@@ -546,7 +550,7 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it('actor-business node renders an extra diagonal <line>', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'actor-business', display: 'Manager', width: 50, height: 70 })] }),
       defaultTheme,
     );
@@ -556,7 +560,7 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it('usecase node renders an <ellipse> with its label', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'usecase', display: 'Login', width: 120, height: 40 })] }),
       defaultTheme,
     );
@@ -565,7 +569,7 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it('usecase-business node renders an <ellipse> and a diagonal <line>', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'usecase-business', display: 'Pay', width: 120, height: 40 })] }),
       defaultTheme,
     );
@@ -575,7 +579,7 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it('database node renders a cylinder <path> with its label', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'database', display: 'PostgreSQL' })] }),
       defaultTheme,
     );
@@ -584,7 +588,7 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it('rectangle node renders a <rect> with its label', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'rectangle', display: 'System' })] }),
       defaultTheme,
     );
@@ -593,57 +597,33 @@ describe('renderDescription — node symbol dispatch', () => {
   });
 
   it("hexagon node does not throw and renders its label (EntityImageDescriptionParams.hexagonPolygon: null — no outline computed yet, a pre-existing T14 gap outside this task's write-set)", () => {
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'hexagon', display: 'MyHex' })] }),
-      defaultTheme,
-    );
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode({ symbol: 'hexagon', display: 'MyHex' })] }), defaultTheme);
     expect(svg.trimStart()).toMatch(/^<svg/);
     expect(svg).toContain('MyHex');
   });
 });
 
 // ---------------------------------------------------------------------------
-// T7 (description-leaf-sizing-audit) -- `skinparam actorStyle` now reaches
-// the renderer via `Theme.actorStyle`/`resolveActorStyle` (was hardcoded to
-// STICKMAN). Each style draws a head <ellipse> of a distinct radius
-// (STICKMAN headDiam=16 -> rx=8, AWESOME headDiam=32 -> rx=16, HOLLOW
-// headDiam=9 -> rx=4.5), the cheapest render-visible fingerprint of which
-// class actually drew.
+// `skinparam actorStyle` picks the actor's symbol (`SkinParam.java:1190-1199`, `USymbols.java:139-151`). Each style
+// draws a head <ellipse> of a distinct radius (STICKMAN headDiam=16 -> rx=8, AWESOME headDiam=32 -> rx=16, HOLLOW
+// headDiam=9 -> rx=4.5), the cheapest render-visible fingerprint of which class drew.
 // ---------------------------------------------------------------------------
 
-describe('renderDescription — actor node reads Theme.actorStyle (T7)', () => {
+describe('renderDescription — an actor reads skinparam actorStyle', () => {
   it('unset actorStyle draws ActorStickMan (head rx="8")', () => {
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'actor', display: 'Foo', width: 50, height: 70 })] }),
-      defaultTheme,
-    );
-    expect(svg).toContain('rx="8"');
+    expect(renderSource('actor Foo', 'usecase U')).toContain('rx="8"');
   });
 
-  it('actorStyle AWESOME draws ActorAwesome (head rx="16")', () => {
-    const theme = deepMergeTheme(defaultTheme, { actorStyle: ActorStyle.AWESOME });
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'actor', display: 'Foo', width: 55, height: 75 })] }),
-      theme,
-    );
-    expect(svg).toContain('rx="16"');
+  it('actorStyle awesome draws ActorAwesome (head rx="16")', () => {
+    expect(renderSource('skinparam actorStyle awesome', 'actor Foo', 'usecase U')).toContain('rx="16"');
   });
 
-  it('actorStyle HOLLOW draws ActorHollow (head rx="4.5")', () => {
-    const theme = deepMergeTheme(defaultTheme, { actorStyle: ActorStyle.HOLLOW });
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'actor', display: 'Foo', width: 26, height: 33 })] }),
-      theme,
-    );
-    expect(svg).toContain('rx="4.5"');
+  it('actorStyle hollow draws ActorHollow (head rx="4.5")', () => {
+    expect(renderSource('skinparam actorStyle hollow', 'actor Foo', 'usecase U')).toContain('rx="4.5"');
   });
 
-  it('actor-business ignores actorStyle -- always draws ActorStickMan (head rx="8"), never AWESOME/HOLLOW', () => {
-    const theme = deepMergeTheme(defaultTheme, { actorStyle: ActorStyle.AWESOME });
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'actor-business', display: 'Foo', width: 50, height: 70 })] }),
-      theme,
-    );
+  it('a business actor ignores actorStyle: always ActorStickMan (head rx="8"), never awesome or hollow', () => {
+    const svg = renderSource('skinparam actorStyle awesome', 'actor/ Foo', 'usecase U');
     expect(svg).toContain('rx="8"');
     expect(svg).not.toContain('rx="16"');
   });
@@ -658,7 +638,7 @@ describe('renderDescription — actor node reads Theme.actorStyle (T7)', () => {
 
 describe('renderDescription — leaf entity stereotype font (G1 I2)', () => {
   it('a leaf entity stereotype renders italic, at the SAME font-size as the title (not smaller)', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'node', display: 'BB', stereotype: ['shared lib'] })] }),
       defaultTheme,
     );
@@ -668,7 +648,7 @@ describe('renderDescription — leaf entity stereotype font (G1 I2)', () => {
   });
 
   it('a leaf entity title itself carries no font-style (only the stereotype is italic)', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'node', display: 'BB', stereotype: ['shared lib'] })] }),
       defaultTheme,
     );
@@ -688,7 +668,7 @@ describe('renderDescription — leaf entity stereotype font (G1 I2)', () => {
 
 describe('renderDescription — multi-stereotype leaf entity (G1 I5b)', () => {
   it('draws one guillemet <text> per stereotype tag, in source order', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C', stereotype: ['1', '2', '3'] })] }),
       defaultTheme,
     );
@@ -699,7 +679,7 @@ describe('renderDescription — multi-stereotype leaf entity (G1 I5b)', () => {
   });
 
   it('a single-tag stereotype is unaffected (backward-compatible with the pre-I5b shape)', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C', stereotype: ['solo'] })] }),
       defaultTheme,
     );
@@ -707,7 +687,7 @@ describe('renderDescription — multi-stereotype leaf entity (G1 I5b)', () => {
   });
 
   it('a node with no stereotype draws no guillemet text at all', () => {
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C' })] }), defaultTheme);
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C' })] }), defaultTheme);
     expect(svg).not.toContain('«');
   });
 });
@@ -726,22 +706,19 @@ describe('renderDescription — multi-stereotype leaf entity (G1 I5b)', () => {
 // ---------------------------------------------------------------------------
 
 describe('renderDescription — transparent-color elision (G1 I5d)', () => {
-  it('a "FontColor transparent" element style override draws no <text> at all', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { component: { font: 'transparent' } } } });
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'Elided' })] }), theme);
+  it('a "FontColor transparent" element style draws no <text> at all', () => {
+    const svg = renderSource('skinparam componentFontColor transparent', 'component Elided');
     expect(svg).not.toContain('<text');
-    expect(svg).not.toContain('Elided');
+    expect(svg).not.toContain('>Elided<');
   });
 
-  it('an explicit 8-digit zero-alpha hex ("#00000000") font override elides text the same way', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { component: { font: '#00000000' } } } });
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'Elided' })] }), theme);
+  it('an explicit 8-digit zero-alpha hex ("#00000000") font colour elides text the same way', () => {
+    const svg = renderSource('skinparam componentFontColor #00000000', 'component Elided');
     expect(svg).not.toContain('<text');
   });
 
-  it('an ORDINARY font color override is unaffected (only fully-transparent values elide)', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { component: { font: '#FF0000' } } } });
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'Visible' })] }), theme);
+  it('an ordinary font colour is unaffected (only fully-transparent values elide)', () => {
+    const svg = renderSource('skinparam componentFontColor #FF0000', 'component Visible');
     const titleText = svg.match(/<text[^>]*>Visible<\/text>/)?.[0];
     expect(titleText).toContain('fill="#F00"');
   });
@@ -755,38 +732,28 @@ describe('renderDescription — transparent-color elision (G1 I5d)', () => {
 // ---------------------------------------------------------------------------
 
 describe('renderDescription — per-element FontSize override (G1 I4b)', () => {
-  it('a leaf entity title uses its own <sname>FontSize override, not theme.fontSize (cukafa-49-fona812)', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { component: { fontSize: 18 } } } });
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'Comp' })] }), theme);
+  it('a leaf entity title uses its own <sname>FontSize, not the default (cukafa-49-fona812)', () => {
+    const svg = renderSource('skinparam componentFontSize 18', 'component Comp');
     const titleText = svg.match(/<text[^>]*>Comp<\/text>/)?.[0];
     expect(titleText).toContain('font-size="18"');
   });
 
-  it("a leaf entity of a DIFFERENT sname is unaffected by another sname's FontSize override", () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { component: { fontSize: 18 } } } });
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'node', display: 'NodeX' })] }), theme);
+  it("a leaf entity of a different sname is unaffected by another sname's FontSize", () => {
+    const svg = renderSource('skinparam componentFontSize 18', 'node NodeX');
     const titleText = svg.match(/<text[^>]*>NodeX<\/text>/)?.[0];
     expect(titleText).toContain(`font-size="${defaultTheme.fontSize}"`);
   });
 
-  it('a leaf entity stereotype uses its own <sname>StereotypeFontSize override, independent of the title (mavicu-17-mago821)', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { node: { stereotypeFontSize: 20 } } } });
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'node', display: 'N1', stereotype: ['foo'] })] }),
-      theme,
-    );
+  it('a leaf entity stereotype uses its own <sname>StereotypeFontSize, independent of the title (mavicu-17-mago821)', () => {
+    const svg = renderSource('skinparam nodeStereotypeFontSize 20', 'node N1 <<foo>>');
     const titleText = svg.match(/<text[^>]*>N1<\/text>/)?.[0];
     const stereoText = svg.match(/<text[^>]*>«foo»<\/text>/)?.[0];
     expect(stereoText).toContain('font-size="20"');
     expect(titleText).toContain(`font-size="${defaultTheme.fontSize}"`);
   });
 
-  it('a stereotype falls back to the plain FontSize override when no StereotypeFontSize is set (CSS-cascade, not independently jar-verified)', () => {
-    const theme = deepMergeTheme(defaultTheme, { colors: { elements: { component: { fontSize: 18 } } } });
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C1', stereotype: ['bar'] })] }),
-      theme,
-    );
+  it('a stereotype takes the plain FontSize when no StereotypeFontSize is set (jar-checked 2026-12-28)', () => {
+    const svg = renderSource('skinparam componentFontSize 18', 'component C1 <<bar>>');
     const stereoText = svg.match(/<text[^>]*>«bar»<\/text>/)?.[0];
     expect(stereoText).toContain('font-size="18"');
   });
@@ -800,22 +767,31 @@ describe('renderDescription — per-element FontSize override (G1 I4b)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// note / port fallback (no upstream USymbol mapping — renderer-entity.ts's
-// local klimt-primitive fallback)
+// A note (`renderer-note.ts`, until #304) and a port (core `EntityImagePort`).
 // ---------------------------------------------------------------------------
 
-describe('renderDescription — note/port fallback', () => {
+describe('renderDescription — note and port', () => {
+  /** The port's own `<g>` in a component holding one inner component the port links to. */
+  const portGroup = (svg: string, name: string): string =>
+    new RegExp(`<g class="entity" data-qualified-name="C\\.${name}"[^>]*>(.*?)</g>`, 's').exec(svg)?.[1] ?? '';
+  const WITH_PORTS = [
+    'component C {',
+    '  portin p1',
+    '  portout p2',
+    '  component Inner',
+    '}',
+    'p1 --> Inner',
+    'Inner --> p2',
+  ];
+
   it('note renders a box filled with theme.colors.noteBackground', () => {
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'note', display: 'my note' })] }),
-      defaultTheme,
-    );
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode({ symbol: 'note', display: 'my note' })] }), defaultTheme);
     expect(svg).toContain(`fill="${defaultTheme.colors.noteBackground}"`);
     expect(svg).toContain('my note');
   });
 
   it('multi-line note body renders one <text> per line', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'note', display: 'line one\nline two' })] }),
       defaultTheme,
     );
@@ -824,58 +800,38 @@ describe('renderDescription — note/port fallback', () => {
     expect((svg.match(/<text/g) ?? []).length).toBe(2);
   });
 
-  it('port renders a small box filled with theme.colors.nodeBackground, bordered with theme.colors.border at 1.5 stroke width (G1 I5: EntityImagePort.java:99-137 -- backcolor/bordercolor resolve through resolveElementPaint, not both hardcoded to theme.colors.border)', () => {
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'port', display: 'P', width: 20, height: 20 })] }),
-      defaultTheme,
-    );
-    const rect = svg.match(/<rect[^>]*width="20"[^>]*\/>/)?.[0];
+  it('a port is a 12x12 box in the style colours at 1.5 (EntityImagePort.java:83-87, 119-131)', () => {
+    const rect = /<rect[^>]*\/>/.exec(portGroup(renderSource(...WITH_PORTS), 'p1'))?.[0];
+    expect(rect).toContain('width="12" height="12"');
     expect(rect).toContain(`fill="${defaultTheme.colors.nodeBackground}"`);
     expect(rect).toContain(`stroke:${defaultTheme.colors.border}`);
     expect(rect).toContain('stroke-width:1.5');
   });
 
-  it('port draws its display text as a label, BEFORE the box in draw order (jar-verified child order: <text> then <rect>)', () => {
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'port', display: 'p1', width: 12, height: 12 })] }),
-      defaultTheme,
-    );
-    expect(svg).toContain('>p1<');
-    const textIdx = svg.indexOf('<text');
-    const rectIdx = svg.indexOf('<rect');
-    expect(textIdx).toBeGreaterThan(-1);
-    expect(rectIdx).toBeGreaterThan(-1);
-    expect(textIdx).toBeLessThan(rectIdx);
+  it('a port draws its label before its box (EntityImagePort.java:117, 133)', () => {
+    const group = portGroup(renderSource(...WITH_PORTS), 'p1');
+    expect(group).toContain('>p1<');
+    expect(group.indexOf('<text')).toBeGreaterThan(-1);
+    expect(group.indexOf('<text')).toBeLessThan(group.indexOf('<rect'));
   });
 
-  it('port label position flips above/below the box via node.portLabelAbove (EntityImagePort.upPosition())', () => {
-    const above = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'port', display: 'p1', width: 12, height: 12, portLabelAbove: true })] }),
-      defaultTheme,
-    );
-    const below = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'port', display: 'p1', width: 12, height: 12, portLabelAbove: false })] }),
-      defaultTheme,
-    );
-    const aboveY = Number(above.match(/<text[^>]*\by="(-?[\d.]+)"/)?.[1]);
-    const belowY = Number(below.match(/<text[^>]*\by="(-?[\d.]+)"/)?.[1]);
-    expect(aboveY).toBeLessThan(0);
-    expect(belowY).toBeGreaterThan(0);
+  it("a port's label is above it in the upper half of its parent, else below (EntityImagePort#upPosition)", () => {
+    const svg = renderSource(...WITH_PORTS);
+    const yOf = (group: string, tag: string): number =>
+      Number(new RegExp(`<${tag}[^>]*\\by="(-?[\\d.]+)"`).exec(group)?.[1]);
+    const top = portGroup(svg, 'p1');
+    const bottom = portGroup(svg, 'p2');
+    expect(yOf(top, 'text')).toBeLessThan(yOf(top, 'rect'));
+    expect(yOf(bottom, 'text')).toBeGreaterThan(yOf(bottom, 'rect') + 12);
   });
 
-  it('note and port both use the shared entity <g> wrapper WITHOUT a leading comment (upstream EntityImageNote.java:196-202 / EntityImagePort.java:110-116 never draw one -- only EntityImageDescription.java:295 does; see DecorateEntityImage.ts#decorateEntityDrawing doc, G1 I0)', () => {
-    const svg = renderDescription(
-      makeGeo({
-        nodes: [
-          makeDNode({ id: 'note1', symbol: 'note', display: 'N' }),
-          makeDNode({ id: 'port1', symbol: 'port', display: 'P', x: 10, y: 100, width: 20, height: 20 }),
-        ],
-      }),
-      defaultTheme,
-    );
-    expect(svg).not.toContain('<!--entity');
-    expect(svg).toContain('<g class="entity" data-qualified-name="note1" id="ent0001">');
-    expect(svg).toContain('<g class="entity" data-qualified-name="port1" id="ent0001">');
+  it('a note and a port open the entity <g> with no comment before it (EntityImageNote.java:196-202, EntityImagePort.java:110-116)', () => {
+    const svg = renderSource(...WITH_PORTS, 'note "N" as note1');
+    const before = (marker: string): string => svg.slice(0, svg.indexOf(marker)).slice(-12);
+    expect(before('<g class="entity" data-qualified-name="note1"')).not.toContain('-->');
+    expect(before('<g class="entity" data-qualified-name="C.p1"')).not.toContain('-->');
+    // `EntityImageDescription#drawU` does write one (`EntityImageDescription.java:322`).
+    expect(svg).toContain('<!--entity Inner-->');
   });
 });
 
@@ -947,7 +903,7 @@ describe('renderDescription — container (cluster) rendering', () => {
   });
 
   it('a cloud with no children (empty container) draws as a leaf entity, not a cluster', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'cloud', display: 'AWS', children: [] })] }),
       defaultTheme,
     );
@@ -989,10 +945,7 @@ describe('renderDescription — container (cluster) title/stereotype font (G1 I2
   });
 
   it('a leaf entity title is NEVER bold (only container/group titles are)', () => {
-    const svg = renderDescription(
-      makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'Leaf' })] }),
-      defaultTheme,
-    );
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'Leaf' })] }), defaultTheme);
     const titleText = svg.match(/<text[^>]*>Leaf<\/text>/)?.[0];
     expect(titleText).not.toContain('font-weight');
   });
@@ -1198,28 +1151,18 @@ describe('renderDescription — edges', () => {
 // ---------------------------------------------------------------------------
 
 describe('renderDescription — per-element Paint (T7)', () => {
-  const withElements = (elements: NonNullable<(typeof defaultTheme)['colors']['elements']>): typeof defaultTheme => ({
-    ...defaultTheme,
-    colors: { ...defaultTheme.colors, elements },
-  });
-
   it('database gradient skinparam renders a url() gradient fill, not the class color (AC1)', () => {
-    const theme = withElements({
-      database: { background: { color1: '#c3d8f4', color2: '#6192d1', policy: '\\' } },
-    });
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'database', display: 'DB' })] }), theme);
+    const svg = renderSource('skinparam databaseBackgroundColor #c3d8f4\\6192d1', 'database DB', 'component C');
     expect(svg).toContain('<linearGradient');
     expect(svg).toMatch(/fill="url\(#g[0-9a-z]+\)"/);
   });
 
-  it('component border resolves from its own element bucket (AC3)', () => {
-    const theme = withElements({ component: { border: '#FF00FF' } });
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C' })] }), theme);
-    expect(svg).toContain('stroke:#F0F;');
+  it('component border resolves from its own element style (AC3)', () => {
+    expect(renderSource('skinparam componentBorderColor #FF00FF', 'component C')).toContain('stroke:#F0F;');
   });
 
   it('a descriptive element with no override falls back to the root default background (AC2)', () => {
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C' })] }), defaultTheme);
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'C' })] }), defaultTheme);
     expect(svg).toContain(defaultTheme.colors.nodeBackground);
   });
 
@@ -1325,7 +1268,7 @@ describe('renderDescription -- folder cluster roundCorner (G1 I10)', () => {
 
 describe('renderDescription — per-entity inline color override (T19)', () => {
   it('#line.dashed sets a dashed stroke with thickness 1, no color change', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'usecase', display: 'c', color: '#line.dashed' })] }),
       defaultTheme,
     );
@@ -1334,7 +1277,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
   });
 
   it('#line.dotted sets a dotted (1,3) stroke with thickness 1', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'c', color: '#line.dotted' })] }),
       defaultTheme,
     );
@@ -1343,7 +1286,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
   });
 
   it('#line.bold sets a solid stroke with thickness 2, no dasharray', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'c', color: '#line.bold' })] }),
       defaultTheme,
     );
@@ -1352,7 +1295,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
   });
 
   it('bare #orange overrides the background fill only', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'c', color: '#orange' })] }),
       defaultTheme,
     );
@@ -1366,7 +1309,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
     // parsed string (`renderer-entity.ts#parseColorOverride`'s `result.back
     // = token` never called `paint.ts#parseColor`), so no `<linearGradient>`
     // def was ever emitted -- `svg/defs[childCount]` diffed 0 vs jar's 1.
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'c', color: '#red|green' })] }),
       defaultTheme,
     );
@@ -1375,7 +1318,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
   });
 
   it('#orange;line:blue overrides background and border independently', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'usecase', display: 'c', color: '#orange;line:blue' })] }),
       defaultTheme,
     );
@@ -1385,7 +1328,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
   });
 
   it('text:color overrides the label font color', () => {
-    const svg = renderDescription(
+    const svg = renderLaidOut(
       makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'c', color: '#text:coral' })] }),
       defaultTheme,
     );
@@ -1394,7 +1337,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
   });
 
   it('a node with no color override uses the default entity stroke (0.5)', () => {
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'c' })] }), defaultTheme);
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode({ symbol: 'component', display: 'c' })] }), defaultTheme);
     expect(svg).not.toContain('stroke-dasharray');
     expect(svg).toContain('stroke-width:0.5;');
   });
@@ -1407,7 +1350,7 @@ describe('renderDescription — per-entity inline color override (T19)', () => {
 
 describe('unwrapKlimtSvg — diagramType marker (G1 I1, T8)', () => {
   it('sets diagramType: DESCRIPTION unconditionally (every call site is already annotated-only)', () => {
-    const svg = renderDescription(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
+    const svg = renderLaidOut(makeGeo({ nodes: [makeDNode()] }), defaultTheme);
     const fragment = unwrapKlimtSvg(svg, defaultTheme.colors.background);
     expect(fragment.diagramType).toBe('DESCRIPTION');
   });
@@ -1486,42 +1429,24 @@ describe('unwrapKlimtSvg — diagramType marker (G1 I1, T8)', () => {
 // verified malado-53-noso561 (`skinparam databaseShadowing true`).
 // ---------------------------------------------------------------------------
 describe('renderDescription — entity/cluster shadow (deferred D3 item)', () => {
-  it('a leaf entity with a per-sname shadowing override draws the shared filter + filter attr', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { elements: { database: { shadowing: 3 } } },
-    });
-    const geo = makeGeo({ nodes: [makeDNode({ symbol: 'database' })] });
-    const svg = renderDescription(geo, theme);
+  it('a leaf entity whose sname has a shadow draws the shared filter + filter attr', () => {
+    const svg = renderSource('skinparam databaseShadowing true', 'database D', 'component C');
     expect(svg).toContain('<filter');
     expect(svg).toContain('feGaussianBlur');
     expect(svg).toContain('filter="url(#');
   });
 
   it('emits no filter at all when no element/diagram shadowing is set (byte-identical bar)', () => {
-    const geo = makeGeo({ nodes: [makeDNode({ symbol: 'database' })] });
-    const svg = renderDescription(geo, defaultTheme);
+    const svg = renderSource('database D', 'component C');
     expect(svg).not.toContain('<filter');
     expect(svg).not.toContain('filter="url(');
   });
 
-  it(
-    'a sibling sname with no bucket override draws no shadow even when another sname has one ' +
-      '(malado-53-noso561: actor false, database true)',
-    () => {
-      const theme = deepMergeTheme(defaultTheme, {
-        colors: { elements: { database: { shadowing: 3 }, actor: { shadowing: 0 } } },
-      });
-      const geo = makeGeo({
-        nodes: [
-          makeDNode({ id: 'n1', symbol: 'database', x: 10, y: 10 }),
-          makeDNode({ id: 'n2', symbol: 'actor', x: 150, y: 10 }),
-        ],
-      });
-      const svg = renderDescription(geo, theme);
-      // Exactly one shadowed shape -> exactly one filter reference.
-      expect(svg.match(/filter="url\(#/g)?.length).toBe(1);
-    },
-  );
+  it('a sibling sname with no shadow draws none when another sname has one (malado-53-noso561: actor false, database true)', () => {
+    const svg = renderSource('skinparam databaseShadowing true', 'database D', 'actor A', 'component C');
+    // Exactly one shadowed shape -> exactly one filter reference.
+    expect(svg.match(/filter="url\(#/g)?.length).toBe(1);
+  });
 
   it('a container (cluster) whose symbol style has a shadow draws the filter attr on its box', () => {
     const svg = renderSync(

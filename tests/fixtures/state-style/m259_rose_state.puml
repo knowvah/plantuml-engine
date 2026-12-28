@@ -1,0 +1,5 @@
+@startuml
+skin rose
+[*] --> S1
+S1 --> [*]
+@enduml

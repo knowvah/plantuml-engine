@@ -1,0 +1,13 @@
+@startuml
+skinparam portBackgroundColor #ABCDEF
+skinparam portBorderColor #FF0000
+component C {
+  port p1 #yellow;line:blue
+  port p2
+  portout p3 <<s>>
+  component Inner
+}
+p1 --> Inner
+p2 --> Inner
+Inner --> p3
+@enduml

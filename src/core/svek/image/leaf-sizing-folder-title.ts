@@ -125,7 +125,7 @@ function titleAtomOps(resolveAtomImage: AtomImageResolver | undefined): AtomOps 
       const dim = verticalTextsDimension(atom.lines, ops, stringBounder);
       return { width: dim.getWidth(), height: dim.getHeight() };
     }
-    const resolved = resolveAtomImage?.(atom.atom, () => stringBounder);
+    const resolved = resolveAtomImage?.(atom.atom, () => stringBounder, atom.ambientFont);
     return resolved === undefined ? { width: 0, height: 0 } : resolved;
   }
   const ops: AtomOps = {

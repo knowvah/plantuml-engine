@@ -1,0 +1,7 @@
+@startuml
+skinparam shadowing true
+skinparam actorStyle hollow
+actor A
+usecase (Long use case\nname) as U
+A --> U
+@enduml

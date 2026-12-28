@@ -1,15 +1,18 @@
 /**
  * `GeneralImageBuilder#createEntityImageBlockInternal`: upstream's one dispatch from a leaf to its image, in upstream's
- * order. Ported arms: `NOTE`, `ACTIVITY`, `STATE` (border point, empty description, `<<sdlreceive>>`, plain),
- * `CIRCLE_START`/`JUNCTION`, `CIRCLE_END`, `BRANCH`/`STATE_CHOICE`, `SYNCHRO_BAR`/`STATE_FORK_JOIN`, `EMPTY_PACKAGE`
- * without a symbol, `MAP`, `JSON`, `PSEUDO_STATE`, `STATE_TRANSITION_LABEL`, `DEEP_HISTORY` and the four Chen EER leaves. Every other
- * arm (`isLikeClass`, `PORTIN`/`PORTOUT`, lollipops, `CIRCLE`, `DESCRIPTION`, `USECASE`, `OBJECT`,
- * `ARC_CIRCLE`, `POINT_FOR_ASSOCIATION`, `TIPS`, `DOMAIN`…) belongs to an engine that still builds its own images
- * (`LeafImageOf`); each throws, naming the owner, rather than answer a guess.
+ * order. Ported arms: `NOTE`, `ACTIVITY`, `PORTIN`/`PORTOUT`, `STATE` (border point, empty description,
+ * `<<sdlreceive>>`, plain), `CIRCLE_START`/`JUNCTION`, `CIRCLE_END`, `BRANCH`/`STATE_CHOICE`, `CIRCLE`, `DESCRIPTION`,
+ * `USECASE`, `USECASE_BUSINESS`, `MAP`, `JSON`, `SYNCHRO_BAR`/`STATE_FORK_JOIN`, `EMPTY_PACKAGE`, `PSEUDO_STATE`,
+ * `STATE_TRANSITION_LABEL`, `DEEP_HISTORY`, the four Chen EER leaves and the `DOMAIN`/`REQUIREMENT` chain. Every other
+ * arm (`isLikeClass`, lollipops, `OBJECT`, `ARC_CIRCLE`, `POINT_FOR_ASSOCIATION`, `ASSOCIATION`, `TIPS`) belongs to an
+ * engine that still builds its own images (`LeafImageOf`); each throws, naming the owner, rather than answer a guess.
  *
- * Entry point name kept; `graphvizVersion` and `links` are read only by the arms not ported, so they are not carried.
+ * Entry point name kept. `graphvizVersion` is not carried, and `links` is read off the leaf's own diagram
+ * (`entity-image-description-of.ts`). The `DESCRIPTION` arm's two interface "eye" images sit behind
+ * `GlobalConfig.USE_INTERFACE_EYE1`/`2`, both `false` (`GlobalConfig.java`), so that arm always answers
+ * `EntityImageDescription`.
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:104-242
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:104-262
  */
 import type { Entity } from '../abel/Entity.js';
 import { isLikeClass, LeafType } from '../abel/LeafType.js';
@@ -36,6 +39,10 @@ import { EntityImageState2, SDL_RECEIVE_LABEL } from './image/EntityImageState2.
 import { EntityImageStateBorder } from './image/EntityImageStateBorder.js';
 import { EntityImageStateEmptyDescription } from './image/EntityImageStateEmptyDescription.js';
 import { type EntityImageJson, entityImageJsonOf } from './image/EntityImageJson.js';
+import type { EntityImageDescription } from './image/EntityImageDescription.js';
+import { entityImageDescriptionOf, type DescriptionImageSkinParam } from './image/entity-image-description-of.js';
+import { EntityImagePort } from './image/EntityImagePort.js';
+import { problemFramesImageOf, type ProblemFramesImage } from '../descdiagram/problem-frames-image-of.js';
 import { type EntityImageMap, entityImageMapOf } from './image/EntityImageMap.js';
 import { EntityImageNote } from './image/EntityImageNote.js';
 import type { InnerActivity } from './InnerActivity.js';
@@ -64,6 +71,9 @@ export type LegacyLeafImage =
   | EntityImagePseudoState
   | EntityImageMap
   | EntityImageJson
+  | EntityImageDescription
+  | EntityImagePort
+  | ProblemFramesImage
   /** Also an empty inner activity's image, stored by `Entity#overrideImage` (`GroupMakerActivity.java:113-114`). */
   | EntityImageState
   /** An autarkic group's image, stored by `Entity#overrideImage` (`GroupMakerActivity`), never built here. */
@@ -83,6 +93,9 @@ export function protectedImageOf(leaf: Entity, image: SvekNodeImage, bibliotekon
   if (neighborhood === undefined) return image;
   return new EntityImageProtected(image, PROTECTED_BORDER, neighborhood, bibliotekon);
 }
+
+/** The skin param the dispatch hands its images: the leaf images' own, and the sprites a description's creole reads. */
+export type ImageBuilderSkinParam = EmptyPackageSkinParam & DescriptionImageSkinParam;
 
 /** The slice of `Bibliotekon` the images read: a node's polygon and corner, and the cluster of a group. */
 export interface ImageBibliotekon extends NodePolygons, NodeCorners {
@@ -117,10 +130,25 @@ function createStateImage(
   return new EntityImageState(leaf, skinParam);
 }
 
-/** @see GeneralImageBuilder.java:104-242 */
+/** The `PORTIN`/`PORTOUT` arm: the port on its parent's cluster. @see GeneralImageBuilder.java:123-127 */
+function createPortImage(leaf: Entity, skinParam: ImageBuilderSkinParam, bibliotekon: ImageBibliotekon) {
+  const parentContainer = leaf.getParentContainer();
+  const parent = parentContainer === undefined ? undefined : bibliotekon.getCluster(parentContainer);
+  return new EntityImagePort(leaf, parent, bibliotekon, skinParam);
+}
+
+/** The leaf types `EntityImageDescription` draws whatever their symbol. @see GeneralImageBuilder.java:162-180 */
+const DESCRIPTION_LEAF_TYPES: ReadonlySet<LeafType | undefined> = new Set([
+  LeafType.CIRCLE,
+  LeafType.DESCRIPTION,
+  LeafType.USECASE,
+  LeafType.USECASE_BUSINESS,
+]);
+
+/** @see GeneralImageBuilder.java:104-262 */
 export function createEntityImageBlockInternal(
   leaf: Entity,
-  skinParam: EmptyPackageSkinParam,
+  skinParam: ImageBuilderSkinParam,
   bibliotekon: ImageBibliotekon,
   context: ImageBuilderContext,
 ): LegacyLeafImage {
@@ -131,6 +159,9 @@ export function createEntityImageBlockInternal(
   if (leafType === LeafType.NOTE) return new EntityImageNote(leaf, skinParam);
 
   if (leafType === LeafType.ACTIVITY) return new EntityImageActivity(leaf, skinParam, bibliotekon);
+
+  if (leafType === LeafType.PORTIN || leafType === LeafType.PORTOUT)
+    return createPortImage(leaf, skinParam, bibliotekon);
 
   if (leafType === LeafType.STATE)
     return createStateImage(leaf, skinParam, bibliotekon, context.isHideEmptyDescriptionForState);
@@ -143,6 +174,9 @@ export function createEntityImageBlockInternal(
 
   if (leafType === LeafType.BRANCH || leafType === LeafType.STATE_CHOICE) return new EntityImageBranch(leaf, skinParam);
 
+  if (DESCRIPTION_LEAF_TYPES.has(leafType))
+    return entityImageDescriptionOf(leaf, skinParam, portionShower, bibliotekon);
+
   // GeneralImageBuilder.java:188-192
   if (leafType === LeafType.MAP) return entityImageMapOf(leaf, skinParam, portionShower);
 
@@ -152,8 +186,9 @@ export function createEntityImageBlockInternal(
     return new EntityImageSynchroBar(leaf, skinParam);
 
   if (leafType === LeafType.EMPTY_PACKAGE) {
-    // `leaf.getUSymbol() != null` builds an `EntityImageDescription` (GeneralImageBuilder.java:201-203): not ported.
-    if (leaf.getUSymbol() !== undefined) throw new UnportedError('EntityImageDescription for an empty package', '#303');
+    // GeneralImageBuilder.java:201-206
+    if (leaf.getUSymbol() !== undefined) return entityImageDescriptionOf(leaf, skinParam, portionShower, bibliotekon);
+
     return new EntityImageEmptyPackage(leaf, skinParam, portionShower);
   }
 
@@ -172,6 +207,9 @@ export function createEntityImageBlockInternal(
   if (leafType === LeafType.CHEN_ATTRIBUTE) return new EntityImageChenAttribute(leaf, skinParam);
 
   if (leafType === LeafType.CHEN_CIRCLE) return new EntityImageChenCircle(leaf, skinParam);
+
+  // The `DOMAIN`/`REQUIREMENT` chain, whose own `else` is the `UnsupportedOperationException` (:242-262).
+  if (leafType === LeafType.DOMAIN || leafType === LeafType.REQUIREMENT) return problemFramesImageOf(leaf, skinParam);
 
   // #lizard forgives -- upstream's one dispatch over the leaf types, branch for branch; do-not-refactor-while-porting.
   throw new UnportedError(`GeneralImageBuilder has no image for leaf type ${String(leafType)}`, '#303');

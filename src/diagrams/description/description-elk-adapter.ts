@@ -3,10 +3,9 @@
  *
  * Upstream's ELK maker is cuca-level (`CucaDiagram.java:478-479`), so a component / deployment / use-case / C4 diagram
  * with `!pragma layout elk` takes `CucaDiagramFileMakerElk` exactly like a class diagram does. Each member is the Java
- * call it names, answered from the parsed `DescriptionDiagram`. Until #303 a leaf is sized by description's own images
- * (`description-leaf-image.ts`, the svek driver's `leafImageOf`) and drawn by its renderer (`renderer-entity.ts`). The
- * cluster header and styles are core's (`core/elk/my-elk-cluster-reads.ts`, #302). Which maker runs stays an engine
- * branch (#305).
+ * call it names, answered from the parsed `DescriptionDiagram`. A leaf's image is core's (`GeneralImageBuilder`, #303);
+ * a note is still sized by `description-leaf-image.ts` and drawn by `renderer-note.ts` (#304). The cluster header and
+ * styles are core's (`core/elk/my-elk-cluster-reads.ts`, #302). Which maker runs stays an engine branch (#305).
  *
  * Identity: an entity is named by its uid, the root group by {@link ROOT_GROUP}; a link by `description-elk-links.ts`.
  *
@@ -44,14 +43,17 @@ import type { XPoint2D } from '../../core/klimt/geom/XPoint2D.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import type { Paint } from '../../core/paint.js';
-import { EntityImageDescription } from '../../core/svek/image/EntityImageDescription.js';
+import { createEntityImageBlockInternal } from '../../core/svek/GeneralImageBuilder.js';
+import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
+import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
+import type { LeafImageOf } from '../../core/svek/svek-driver-seams.js';
 import { PackageStyle, type PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { DescriptionElkLinks, type DescriptionElkInput } from './description-elk-links.js';
 import { descriptionLeafImageOf } from './description-leaf-image.js';
 import { diagramOf } from './layout.js';
 import { nodeGeoContext, nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
 import type { Bbox, DescriptionElkDrawing, DescriptionNodeGeo } from './layout-helpers-types.js';
-import { buildEntityParams, drawEntity } from './renderer-entity.js';
+import { drawEntity } from './renderer-entity.js';
 
 /** `GroupType.ROOT`'s group: `CucaDiagram#getRootGroup()` (`CucaDiagramFileMakerElk.java:301`, `:488`). */
 export const ROOT_GROUP = '';
@@ -78,7 +80,9 @@ const NO_COLORS: ElkColors = {
 export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDiagramAdapter {
   private readonly entities = new Map<string, Entity>();
   private readonly stringBounder: StringBounder;
-  private readonly imageOf: ReturnType<typeof descriptionLeafImageOf>;
+  private readonly noteImageOf: LeafImageOf;
+  /** `printEntityInternal`'s image of each leaf, built once. */
+  private readonly images = new Map<string, SvekNodeImage>();
   /** The geo of each entity before it is placed, and the size of each leaf: neither depends on the box. */
   private readonly unplacedGeos = new Map<string, DescriptionNodeGeo>();
   private readonly leafSizes = new Map<string, XDimension2D>();
@@ -92,7 +96,7 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
     this.entities.set(ROOT_GROUP, diagram.getRootGroup());
     for (const entity of [...diagram.leafs(), ...diagram.groups()]) this.entities.set(entity.getUid(), entity);
     this.stringBounder = klimtStringBounderFor(driverBounderFor(measurer), measurer);
-    this.imageOf = descriptionLeafImageOf(ast, theme, measurer);
+    this.noteImageOf = descriptionLeafImageOf(ast, theme, measurer);
     this.geoContext = nodeGeoContext(ast, theme.topurl);
   }
 
@@ -104,6 +108,25 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
     const found = this.entities.get(entityId);
     if (found === undefined) throw new Error(`DescriptionElkAdapter: unknown entity ${entityId}`);
     return found;
+  }
+
+  /**
+   * `printEntityInternal(ent)`: `getSvekImage()` is always null here. The maker's own `Bibliotekon` holds no solved
+   * node, so no image reads a polygon or a corner off it. @see CucaDiagramFileMakerElk.java:462-475
+   */
+  private imageOf(entityId: string): SvekNodeImage {
+    let image = this.images.get(entityId);
+    if (image === undefined) {
+      const entity = this.entity(entityId);
+      image =
+        this.noteImageOf(entity) ??
+        createEntityImageBlockInternal(entity, this.diagram.getSkinParam(), NO_POLYGONS, {
+          isHideEmptyDescriptionForState: this.diagram.isHideEmptyDescriptionForState(),
+          portionShower: this.diagram,
+        });
+      this.images.set(entityId, image);
+    }
+    return image;
   }
 
   private idsOf(entities: Iterable<Entity>): readonly string[] {
@@ -158,6 +181,7 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
     this.entity(groupId).muteToType(newType);
     this.unplacedGeos.delete(groupId);
     this.leafSizes.delete(groupId);
+    this.images.delete(groupId);
   }
 
   groupLeafs(groupId: string): readonly string[] {
@@ -185,11 +209,10 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
 
   /** Measured once per leaf, with the bounder the maker and the drawing share; another bounder measures afresh. */
   calculateDimension(entityId: string, stringBounder: StringBounder): XDimension2D {
-    if (stringBounder !== this.stringBounder)
-      return this.imageOf(this.entity(entityId)).calculateDimension(stringBounder);
+    if (stringBounder !== this.stringBounder) return this.imageOf(entityId).calculateDimension(stringBounder);
     let size = this.leafSizes.get(entityId);
     if (size === undefined) {
-      size = this.imageOf(this.entity(entityId)).calculateDimension(stringBounder);
+      size = this.imageOf(entityId).calculateDimension(stringBounder);
       this.leafSizes.set(entityId, size);
     }
     return size;
@@ -198,14 +221,13 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
   drawLeaf(entityId: string, ug: UGraphic, corner: XPoint2D): void {
     const dim = this.calculateDimension(entityId, this.stringBounder);
     const box = { x: corner.x, y: corner.y, width: dim.getWidth(), height: dim.getHeight() };
-    drawEntity(ug, this.nodeGeo(entityId, box), this.input.theme, this.input.ast.sprites);
+    const geo = this.nodeGeo(entityId, box);
+    drawEntity(ug, geo.symbol === 'note' ? geo : { ...geo, image: this.imageOf(entityId) }, this.input.theme);
   }
 
+  /** `TextBlock#getMagneticBorder`, none for an image with no such member. */
   getMagneticBorder(entityId: string): MagneticBorder {
-    const geo = this.nodeGeo(entityId);
-    if (geo.symbol === 'note' || geo.symbol === 'port') return new MagneticBorderNone();
-    const params = buildEntityParams(geo, this.input.theme, this.input.ast.sprites);
-    return new EntityImageDescription(params).getMagneticBorder();
+    return this.imageOf(entityId).getMagneticBorder?.() ?? new MagneticBorderNone();
   }
 
   // --- ClusterHeader + cluster style ---------------------------------------------

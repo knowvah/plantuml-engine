@@ -1,0 +1,9 @@
+@startuml
+component C {
+  portin p1
+  portout p2
+  component Inner
+}
+p1 --> Inner
+Inner --> p2
+@enduml

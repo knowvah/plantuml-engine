@@ -37,6 +37,7 @@
  * `resolveInlineLinks` (parse-helpers.ts) for `[[url label]]`.
  */
 
+import type { FontConfiguration } from './klimt/shape/UText.js';
 import { parsePngIhdrFromDataUri } from './klimt/sprite/png-ihdr.js';
 import { cannotDecodeText, decodeSvgDataImage, isSvgDataImage, stripImgSrc } from './creole-atoms-img.js';
 import { scanOpenIconSpans, matchOpenIconAt } from './creole-atoms-openicon.js';
@@ -214,6 +215,12 @@ export type AtomImageResolver = AtomImageResolverFn & { readonly emojiArtwork?: 
 type AtomImageResolverFn = (
   atom: InlineAtomToken,
   stringBounder?: StringBounderSupplier,
+  /**
+   * The stripe's font where the atom stands in its line, which a sprite takes its scale and its colour from
+   * (`CommandCreoleSprite.java:79-81`: `stripe.getActualFontConfiguration()`; `StripeSimple.java:227-232`:
+   * `fontConfiguration.getColor()`). Absent for an atom with no line (a stereotype's sprite): the block's own font.
+   */
+  ambientFont?: FontConfiguration,
 ) =>
   | {
       readonly kind: 'image';

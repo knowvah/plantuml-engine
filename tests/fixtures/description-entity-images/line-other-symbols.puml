@@ -1,0 +1,10 @@
+@startuml
+component C #line.bold
+usecase U #line.dashed
+database D #line.bold
+interface I #line.bold
+person P #line.bold
+C --> U
+D --> I
+I --> P
+@enduml

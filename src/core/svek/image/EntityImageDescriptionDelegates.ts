@@ -223,7 +223,7 @@ export function descAtomOps(
       const dim = verticalTextsDimension(atom.lines, ops, stringBounder);
       return { width: dim.getWidth(), height: dim.getHeight() };
     }
-    const resolved = resolveAtomImage?.(atom.atom, () => stringBounder);
+    const resolved = resolveAtomImage?.(atom.atom, () => stringBounder, atom.ambientFont);
     return resolved === undefined ? { width: 0, height: 0 } : resolved;
   }
   const ops: AtomOps = {
@@ -285,8 +285,10 @@ export function descAtomOps(
       if (atom.kind === 'space') return;
       // stdd T6d: a `Bullet` never reaches this sheet (the flat seam alone builds it); `renderer-box-runs.ts` draws it.
       if (atom.kind === 'bullet') return;
-      const resolved: ResolvedAtomImageWithRaster | undefined = resolveAtomImage?.(atom.atom, () =>
-        ug.getStringBounder(),
+      const resolved: ResolvedAtomImageWithRaster | undefined = resolveAtomImage?.(
+        atom.atom,
+        () => ug.getStringBounder(),
+        atom.ambientFont,
       );
       if (resolved === undefined) return;
       // `AtomSprite.java:73-80`, `AtomImg.java:246-254`: one `<a>` per atom.
@@ -385,7 +387,7 @@ export function buildDesc(
  * conversion both producers call, so the sizer
  * (`leaf-sizing-entity.ts#buildSizingEntityParams`, holding a
  * `SpriteDimsLookup`) and the renderer
- * (`renderer-entity.ts#buildEntityParams`, holding a `SpriteRegistry`
+ * (class's `renderer-usymbol-entity.ts`, holding a `SpriteRegistry`
  * narrowed through `spriteDimsLookupFor`) cannot resolve the same name to
  * two different boxes. `planning/sizer-renderer-parity.md` exists because
  * that is exactly how this bug class recurs.

@@ -10,7 +10,6 @@
  */
 
 import type { Warning } from '../../core/warning/Warning.js';
-import type { EntitySizing } from '../../core/svek/image/LeafSizingSubject.js';
 import type { DescriptionEntityStyle } from './description-entity-style.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
 import type { DiagramAnnotations } from '../../core/annotations/index.js';
@@ -123,10 +122,8 @@ export interface DescriptiveNode {
   mapBodier?: BodierMap;
   /** `<style>` blocks executed before this entity's line (`Entity.java:165,755-768`). */
   styleGeneration?: number;
-  /** The merged styles this entity reads, set at layout start (`description-entity-style.ts`). */
+  /** A note's merged style, set at layout start (`description-entity-style.ts`). */
   entityStyle?: DescriptionEntityStyle;
-  /** The sizer's narrowed read of {@link entityStyle}. */
-  entitySizing?: EntitySizing;
   /** Raw inline `[[url]]` token as written, brackets included (e.g.
    *  `[[http://x{tip}]]`). The layout/render seam builds the Url with the
    *  theme's topurl (`CommandCreateElementFull.java:333-337`). */

@@ -359,10 +359,11 @@ describe('createEntityImageBlockInternal (GeneralImageBuilder.java:104-189)', ()
   it('refuses a leaf type outside the legacy set, naming the type', () => {
     const noted = parseLegacy('@startuml\n(*) --> A\nnote right: n\n@enduml');
     const note = noted.leafs().find((e) => e.getLeafType() === 'NOTE')!;
-    note.muteToType(LeafType.CIRCLE);
+    // A lollipop is class's (`GeneralImageBuilder.java:159-160`), unported until class moves (#303 step 3).
+    note.muteToType(LeafType.LOLLIPOP_FULL);
 
     expect(() => createEntityImageBlockInternal(note, noted.getSkinParam(), NO_POLYGONS, ALL_PORTIONS)).toThrow(
-      'unported: GeneralImageBuilder has no image for leaf type CIRCLE (#303)',
+      'unported: GeneralImageBuilder has no image for leaf type LOLLIPOP_FULL (#303)',
     );
   });
 });

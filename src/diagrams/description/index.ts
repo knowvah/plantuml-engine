@@ -153,7 +153,7 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
     // dsq T5 (D2): an entity and a link read the builders the parse left on them, dark-tagged under `skinparam mode
     // dark` (`parse-style.ts`); the layout thunk is only the entity-less fallback.
     const builderAt = services?.styleBuilder ?? NO_STYLE_BUILDER;
-    annotateEntityStyles(ast.nodes, builderAt, theme);
+    annotateEntityStyles(ast.nodes, builderAt);
     annotateLinkStyles(ast.links, builderAt);
     // `DiagramChromeFactory#addWarnings` is the first chrome step (`DiagramChromeFactory.java:128`).
     const warnings = ast.warnings === undefined ? {} : { warnings: ast.warnings };

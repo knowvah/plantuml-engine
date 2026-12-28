@@ -1,0 +1,6 @@
+@startuml
+skinparam databaseShadowing true
+database D
+actor A
+component C
+@enduml

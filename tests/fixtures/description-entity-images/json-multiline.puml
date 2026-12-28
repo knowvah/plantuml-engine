@@ -1,0 +1,8 @@
+@startuml
+component A
+json J {
+  "name": "x",
+  "list": [1, 2]
+}
+A --> J
+@enduml

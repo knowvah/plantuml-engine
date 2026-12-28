@@ -1,15 +1,20 @@
 /**
- * dsd T11 (D2): what description's leaf images answer the core svek driver: the size of description's own sizer, and
- * the shape, shield, ports and port label width `SvekNode` writes the DOT node from.
+ * What a description leaf's image answers the core svek driver: the shape, shield, ports and port label width
+ * `SvekNode` writes the DOT node from. Description's seam answers a note only (#304); core `GeneralImageBuilder` builds
+ * every other leaf's image (#303), as the driver does when the seam answers nothing.
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekNode.java:132-165
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:104-262
  */
 import { describe, expect, it } from 'vitest';
 import type { Entity } from '../../../src/core/abel/Entity.js';
 import { MagneticBorderNone } from '../../../src/core/klimt/geom/MagneticBorderNone.js';
-import { UnsupportedOperationException } from '../../../src/core/real/AbstractReal.js';
 import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { createEntityImageBlockInternal } from '../../../src/core/svek/GeneralImageBuilder.js';
+import { NO_POLYGONS } from '../../../src/core/svek/image/EntityImageActivity.js';
+import { EntityImageDescription } from '../../../src/core/svek/image/EntityImageDescription.js';
 import { EntityImageNoteSized } from '../../../src/core/svek/image/EntityImageNoteSized.js';
+import { EntityImagePort } from '../../../src/core/svek/image/EntityImagePort.js';
 import { Margins } from '../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
 import { ShapeType } from '../../../src/core/svek/ShapeType.js';
@@ -17,18 +22,32 @@ import type { SvekNodeImage } from '../../../src/core/svek/SvekNode.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { annotateEntityStyles } from '../../../src/diagrams/description/description-entity-style.js';
 import { descriptionLeafImageOf } from '../../../src/diagrams/description/description-leaf-image.js';
+import type { DescriptionDiagram } from '../../../src/diagrams/description/DescriptionDiagram.js';
 import { parseDescriptionLines } from '../../helpers/description-parse.js';
 
 const MEASURER = new DeterministicMeasurer();
 const SB = new MeasurerStringBounder(MEASURER);
 
-/** The image of the leaf named `name`, and its entity. */
-function imageOf(name: string, lines: string[], theme = defaultTheme): { image: SvekNodeImage; entity: Entity } {
+/** The seam's answer for the leaf named `name`, and its entity. */
+function seamOf(name: string, lines: string[]): { seam: SvekNodeImage | undefined; entity: Entity } {
   const ast = parseDescriptionLines(...lines);
-  annotateEntityStyles(ast.nodes, () => undefined, theme);
+  annotateEntityStyles(ast.nodes, () => undefined);
   const diagram = ast.nodes.find((n) => n.entity !== undefined)!.entity!.getDiagram();
   const entity = diagram.leafs().find((e) => e.getName() === name)!;
-  return { image: descriptionLeafImageOf(ast, theme, MEASURER)(entity), entity };
+  return { seam: descriptionLeafImageOf(ast, defaultTheme, MEASURER)(entity), entity };
+}
+
+/** The image of the leaf named `name` as `GraphvizImageBuilder#leafImage` takes it: the seam's, else core's. */
+function imageOf(name: string, lines: string[]): { image: SvekNodeImage; entity: Entity } {
+  const { seam, entity } = seamOf(name, lines);
+  const diagram = entity.getDiagram() as DescriptionDiagram;
+  const image =
+    seam ??
+    createEntityImageBlockInternal(entity, diagram.getSkinParam(), NO_POLYGONS, {
+      isHideEmptyDescriptionForState: diagram.isHideEmptyDescriptionForState(),
+      portionShower: diagram,
+    });
+  return { image, entity };
 }
 
 describe('the shape of a leaf (EntityImageDescription.java:124-134)', () => {
@@ -44,8 +63,8 @@ describe('the shape of a leaf (EntityImageDescription.java:124-134)', () => {
   });
 
   it('is RECTANGLE_WITH_CIRCLE_INSIDE for an interface under fixCircleLabelOverlapping', () => {
-    const theme = { ...defaultTheme, fixCircleLabelOverlapping: true };
-    expect(imageOf('A', ['interface A'], theme).image.getShapeType()).toBe(ShapeType.RECTANGLE_WITH_CIRCLE_INSIDE);
+    const lines = ['skinparam fixCircleLabelOverlapping true', 'interface A'];
+    expect(imageOf('A', lines).image.getShapeType()).toBe(ShapeType.RECTANGLE_WITH_CIRCLE_INSIDE);
   });
 });
 
@@ -82,6 +101,7 @@ describe('the other leaves', () => {
 
   it("answers a port its marker's size and its label's width", () => {
     const { image } = imageOf('p1', ['node N {', 'portin p1', 'component C', '}']);
+    expect(image).toBeInstanceOf(EntityImagePort);
     const dim = image.calculateDimension(SB);
     const label = MEASURER.measure('p1', { family: defaultTheme.fontFamily, size: 14 }).width;
     expect([image.getShapeType(), dim.getWidth(), dim.getHeight()]).toEqual([ShapeType.RECTANGLE_PORT, 12, 12]);
@@ -94,17 +114,14 @@ describe('the other leaves', () => {
     expect(imageOf(note.entity!.getName(), lines).image).toBeInstanceOf(EntityImageNoteSized);
   });
 
-  it('draws nothing itself, and refuses a port label width on a leaf that is no port', () => {
-    const { image } = imageOf('A', ['component A']);
-    expect(() => image.drawU(undefined as never)).toThrow('unported: description leaf drawU (#303)');
-    expect(() => image.getMaxWidthFromLabelForEntryExit!(SB)).toThrow(UnsupportedOperationException);
-    expect(() => image.getMaxWidthFromLabelForEntryExit!(SB)).toThrow('a port label width on the non-port leaf A');
+  it('answers nothing for any leaf but a note: core builds its image', () => {
+    const lines = ['component A', 'node N {', 'portin p1', '}', 'map M {', 'one => 1', '}', 'json J {', '"a": 1', '}'];
+    for (const name of ['A', 'p1', 'M', 'J']) expect(seamOf(name, lines).seam).toBeUndefined();
+    expect(imageOf('A', lines).image).toBeInstanceOf(EntityImageDescription);
   });
 
-  it('builds a folder border once per leaf, whatever asks for it and however often (SvekNode, SvekEdge)', () => {
-    const { image } = imageOf('A', ['folder A']);
-    const border = image.getMagneticBorder!();
-    expect(image.getMagneticBorder!()).toBe(border);
-    expect(border).not.toBeInstanceOf(MagneticBorderNone);
+  it('answers a folder its own border, and any other symbol none (EntityImageDescription#getMagneticBorder)', () => {
+    expect(imageOf('A', ['folder A']).image.getMagneticBorder!()).not.toBeInstanceOf(MagneticBorderNone);
+    expect(imageOf('A', ['component A']).image.getMagneticBorder!()).toBeInstanceOf(MagneticBorderNone);
   });
 });

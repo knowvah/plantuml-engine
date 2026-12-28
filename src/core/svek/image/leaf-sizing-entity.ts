@@ -20,7 +20,6 @@ import { MeasurerStringBounder } from '../../measurer-bounder.js';
 import { LimitFinder } from '../../klimt/drawing/LimitFinder.js';
 import {
   EntityImageDescription,
-  type Margins,
   type EntityImageDescriptionParams,
   type EntityImageDescriptionStereotypeSprite,
 } from './EntityImageDescription.js';
@@ -83,7 +82,9 @@ const SIZING_PLACEHOLDER_COLOR = '#000000';
 export function sizingAtomImageResolverFor(
   sprites: SpriteDimsLookup | undefined,
 ): (font: FontConfiguration) => AtomImageResolver {
-  return (font) => (atom, stringBounder) => {
+  return (blockFont) => (atom, stringBounder, ambientFont) => {
+    // The font where the atom stands in its line (`CommandCreoleSprite.java:79-81`), as the render-time resolver.
+    const font = ambientFont ?? blockFont;
     const dims = measureInlineAtom(atom, sprites, font.size);
     if (atom.kind === 'sprite') {
       const reg = sprites?.get(atom.name);
@@ -149,8 +150,8 @@ function sizingFontConfig(fontSpec: FontSpec, size: number): FontConfiguration {
  * jar: `skinparam defaultTextAlignment right` right-aligns a usecase too.
  *
  * The ONE implementation for the sizing construction (which does not yet receive the overrides -- no
- * `BoxSizingOpts` producer threads them; only the default cascade is sized) and the draw-time
- * `renderer-entity.ts#buildEntityParams`, which passes the theme's `own`/`root` buckets.
+ * `BoxSizingOpts` producer threads them; only the default cascade is sized). Description's own image reads the style
+ * (`entity-image-description-of.ts`), so no draw-time caller passes the `own`/`root` buckets any more.
  *
  * T2b (ink-walk-reuses-draw, D5): the SIZING construction hardcoded CENTER unconditionally before the
  * symbol-scoped cascade; `unknown/gubeca-19-lemu434`'s `file` leaf (LEFT at draw, wrongly CENTER at
@@ -208,9 +209,8 @@ function sizingPaint(
 
 /**
  * Assembles `EntityImageDescriptionParams` for ONE leaf, from exactly what
- * `BoxSizingOpts`/`LeafSizingSubject` already carry — mirrors
- * `renderer-entity.ts#buildEntityParams`'s field-for-field shape (a parallel
- * assembly of the SAME params, not a call to it).
+ * `BoxSizingOpts`/`LeafSizingSubject` already carry — a parallel assembly of the params class's
+ * `renderer-usymbol-entity.ts#buildUSymbolEntityParams` draws with, not a call to it.
  *
  * Deliberately NOT threaded (verified draw-only, or out of write-set):
  * `forecolor`/`backcolor` (`SIZING_PLACEHOLDER_COLOR`), `roundCorner`/
@@ -360,21 +360,6 @@ export function measureEntityLeaf(
 
   const baselineWidth = minWidthFloorBaseline(node, fontSpec, ctx, bounder);
   return { width: Math.max(width, minContentW + baselineWidth), height };
-}
-
-/**
- * cdd3-T28 (E3-22): the `hideText` shield margins `SvekNode#shield()`
- * (svek/SvekNode.java:220-227) reads at DOT-node-build time from
- * `EntityImageDescription#getShield` (`EntityImageDescription.java:239-262`),
- * built from the SAME sizing-time instance {@link measureEntityLeaf} sizes.
- * `links` is empty: the caller has already applied `getShield`'s three link
- * guards (`description-leaf-image.ts`), so only
- * the `hideText` guard and the dimension math remain to run here.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDescription.java:239-262
- */
-export function measureEntityLeafShield(node: LeafSizingSubject, fontSpec: FontSpec, ctx: EntityLeafCtx): Margins {
-  const bounder = new MeasurerStringBounder(ctx.measurer);
-  return new EntityImageDescription(buildSizingEntityParams(node, fontSpec, ctx)).getShield(bounder);
 }
 
 /**

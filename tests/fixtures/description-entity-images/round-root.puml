@@ -1,0 +1,6 @@
+@startuml
+skinparam roundCorner 10
+component C
+rectangle R
+card K
+@enduml

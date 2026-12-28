@@ -1,0 +1,6 @@
+@startuml
+skinparam roundCorner 10
+skinparam componentRoundCorner 0
+component C
+rectangle R
+@enduml

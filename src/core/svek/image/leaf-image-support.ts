@@ -8,6 +8,9 @@
 import type { Colors } from '../../abel/Colors.js';
 import { ColorType } from '../../abel/ColorType.js';
 import type { Entity } from '../../abel/Entity.js';
+import { FontConfiguration } from '../../abel/FontConfiguration.js';
+import type { FontParam, ISkinParam } from '../../abel/ISkinParam.js';
+import type { Stereotype } from '../../stereo/Stereotype.js';
 import { Back } from '../../klimt/Back.js';
 import { Fore } from '../../klimt/Fore.js';
 import type { HColorOrPaint } from '../../klimt/color/ColorMapper.js';
@@ -110,4 +113,19 @@ export function inGroup(ug: UGraphic, group: UGroup, draw: () => void): void {
   grouped.startGroup(group);
   draw();
   grouped.closeGroup();
+}
+
+/** `FontConfiguration.create(skinParam, fontParam, stereotype)`. @see FontConfiguration.java:202-206, SkinParamUtils.java:49-55 */
+export function fontParamConfigurationOf(
+  skinParam: ISkinParam,
+  fontParam: FontParam,
+  stereotype: Stereotype | undefined,
+): FontConfiguration {
+  return FontConfiguration.create(
+    skinParam.getFont(stereotype, false, fontParam),
+    skinParam.getFontHtmlColor(stereotype, fontParam),
+    skinParam.getHyperlinkColor(),
+    skinParam.useUnderlineForHyperlink(),
+    skinParam.getTabSize(),
+  );
 }

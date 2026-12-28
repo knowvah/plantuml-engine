@@ -1,0 +1,30 @@
+@startuml
+<style>
+note { BackGroundColor pink }
+port { BackGroundColor pink }
+card { BackGroundColor pink }
+json { BackGroundColor pink }
+map { BackGroundColor pink }
+requirement { BackGroundColor pink }
+</style>
+note "n" as N
+card c
+component C {
+  port p
+}
+json J {
+  "a": 1
+}
+map M {
+  k => v
+}
+requirement "Need" as R
+<style>
+note { BackGroundColor palegreen }
+port { BackGroundColor palegreen }
+card { BackGroundColor palegreen }
+json { BackGroundColor palegreen }
+map { BackGroundColor palegreen }
+requirement { BackGroundColor palegreen }
+</style>
+@enduml

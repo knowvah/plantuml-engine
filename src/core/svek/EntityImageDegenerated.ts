@@ -25,6 +25,14 @@ export class EntityImageDegenerated implements TextBlock {
     this.orig = orig;
   }
 
+  /**
+   * Port-only: the wrapped image, which description's renderer draws at `delta` itself while a note's image cannot
+   * draw (#304). No upstream member: `drawU` is the only reader there.
+   */
+  getOrig(): TextBlock {
+    return this.orig;
+  }
+
   /** `orig.calculateDimension(stringBounder).delta(delta * 2, delta * 2)`. @see EntityImageDegenerated.java:66-69 */
   calculateDimension(stringBounder: StringBounder): XDimension2D {
     const dim = this.orig.calculateDimension(stringBounder);

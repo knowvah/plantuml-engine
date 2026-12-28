@@ -1,0 +1,4 @@
+@startuml
+sprite $sq <svg width="20" height="20" viewBox="0 0 20 20"><path d="M2 2H18V18H2Z"/></svg>
+rectangle "<size:26><$sq></size> big <color:green><size:8><$sq></size></color>" as R
+@enduml

@@ -1,0 +1,4 @@
+@startuml
+skinparam componentFontSize 18
+component C1 <<bar>>
+@enduml

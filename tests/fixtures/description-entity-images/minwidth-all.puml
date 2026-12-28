@@ -1,0 +1,6 @@
+@startuml
+skinparam minClassWidth 120
+component a
+rectangle b
+usecase u
+@enduml

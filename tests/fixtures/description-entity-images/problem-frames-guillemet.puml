@@ -1,0 +1,12 @@
+@startuml
+skinparam machineStereotypeFontColor blue
+skinparam requirementStereotypeFontSize 18
+skinparam designedDomainStereotypeFontName monospaced
+skinparam guillemet false
+domain "Mach" as P1 <<Machine>>
+domain "Des" as P2 <<Designed>>
+domain "Lex" as P3 <<Lexical>>
+requirement "Need" as R <<FR>>
+P1 -- P2
+P3 -- R
+@enduml

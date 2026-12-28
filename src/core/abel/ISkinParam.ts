@@ -62,6 +62,12 @@ export const FontParam = {
   PACKAGE_STEREOTYPE: 'PACKAGE_STEREOTYPE',
   /** `FontParam.TIMING` (FontParam.java:49): timing-engine-port's `Highlight#getCaption`. */
   TIMING: 'TIMING',
+  /** The Problem Frames images' fonts (FontParam.java:134-141); `EntityImageDomain` reads the designed domain's. */
+  DESIGNED_DOMAIN: 'DESIGNED_DOMAIN',
+  DESIGNED_DOMAIN_STEREOTYPE: 'DESIGNED_DOMAIN_STEREOTYPE',
+  MACHINE: 'MACHINE',
+  MACHINE_STEREOTYPE: 'MACHINE_STEREOTYPE',
+  REQUIREMENT_STEREOTYPE: 'REQUIREMENT_STEREOTYPE',
 } as const;
 export type FontParam = (typeof FontParam)[keyof typeof FontParam];
 

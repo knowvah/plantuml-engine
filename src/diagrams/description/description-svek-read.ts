@@ -4,6 +4,7 @@
  * between its ink walk and the draw (`SvekResult.java:69-135`), so the layout reads twice.
  */
 import type { Entity } from '../../core/abel/Entity.js';
+import { LeafType } from '../../core/abel/LeafType.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
 import type { DescriptionNodeGeo } from './layout-helpers-types.js';
@@ -28,14 +29,6 @@ function parentOf(entity: Entity, clusters: ReadonlyMap<Entity, DescriptionNodeG
   return undefined;
 }
 
-/**
- * `EntityImagePort#upPosition`: the port's top edge above its cluster's centre puts its label above.
- * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImagePort.java:76-82
- */
-function placePortLabel(port: DescriptionNodeGeo, cluster: DescriptionNodeGeo): void {
-  port.portLabelAbove = port.y < cluster.y + cluster.height / 2;
-}
-
 /** Every node of the pass as a geo leaf. */
 function placedNodes(pass: ReadPass, ctx: NodeGeoContext, sb: StringBounder): Placed[] {
   const { bibliotekon, entityOf } = pass;
@@ -44,6 +37,8 @@ function placedNodes(pass: ReadPass, ctx: NodeGeoContext, sb: StringBounder): Pl
     const entity = entityOf.get(node)!;
     const box = { x: node.getMinX(), y: node.getMinY(), width: node.getWidth(), height: node.getHeight() };
     const geo = nodeGeoOf(entity, box, ctx);
+    // `node.getImage()` draws the leaf (`SvekResult.java:87`); a note is still the renderer's (#304).
+    if (entity.getLeafType() !== LeafType.NOTE) geo.image = node.getImage();
     const opale = opales.get(entity);
     return { entity, geo: opale === undefined ? geo : { ...geo, opale } };
   });
@@ -69,7 +64,6 @@ export function readNodes(pass: ReadPass, ctx: NodeGeoContext, stringBounder: St
       continue;
     }
     parent.children.push(geo);
-    if (geo.symbol === 'port') placePortLabel(geo, parent);
   }
   return roots;
 }

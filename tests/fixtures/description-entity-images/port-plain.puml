@@ -1,0 +1,7 @@
+@startuml
+component C {
+  port "multi\nline" as p1
+  component Inner
+}
+p1 --> Inner
+@enduml

@@ -38,7 +38,7 @@ import type { USymbol } from '../../descriptive-keywords.js';
  * `STICKMAN` when unset — upstream's own default.
  *
  * T7 (description-leaf-sizing-audit): the ONE shared accessor both the
- * RENDERER (`resolveSymbol` below, `renderer-entity.ts#buildEntityParams`)
+ * RENDERER (`resolveSymbol` below)
  * and the SIZER (`leaf-sizing.ts#buildSizingEntityParams`) call — before
  * this function existed, both independently hardcoded `ActorStyle
  * .STICKMAN`, silently ignoring `skinparam actorStyle awesome|hollow`
@@ -207,8 +207,8 @@ export function paintTextColor(paint: Paint): string | null {
  * then to `theme.fontSize + sizeDelta`). Callers building stereotype text
  * pass `role: 'stereotype'` alongside `FontStyle.ITALIC`.
  *
- * > The per-stereotype-NAME size tier is delivered by {@link stereotypeTextFont} (codd T6-D), which takes the
-> entity's labels; `textFont`'s `'stereotype'` role resolves the un-labelled tiers only.
+ * > `textFont`'s `'stereotype'` role resolves the un-labelled tiers only; the per-stereotype-NAME size tier is the
+ * > style's, read by `EntityImageDescription` (`entity-image-description-of.ts`).
  */
 export function textFont(
   theme: Theme,
@@ -222,29 +222,6 @@ export function textFont(
     symbol,
     styles,
     resolveElementFontSize(theme, symbol, role) ?? theme.fontSize + sizeDelta,
-  );
-}
-
-/**
- * The stereotype font of one entity/group, WITH its labels: the per-stereotype-NAME FontSize tier
- * (`skinparam <sname>StereotypeFontSize<<bar>> N` / `<style> <sname> { stereotype { .bar { FontSize N } } }`,
- * `resolveElementFontSize`'s `stereotypes` argument) that {@link textFont} cannot reach, since it has no access to
- * the labels. `EntityImageDescription.java:155-157` / `ClusterHeader.java:208-213` build the stereotype style
- * `forStereotypeItself(stereotype)`, so the draw side must size it the way the sizer already does
- * (`leaf-sizing-entity.ts`); otherwise the DOT box and the drawn `«x»` disagree (`loroto-06-fano471`,
- * `toxine-81-xofo986`, `unknown/golamo-46-lume529`).
- */
-export function stereotypeTextFont(
-  theme: Theme,
-  symbol: string,
-  labels: readonly string[],
-  styles: ReadonlySet<FontStyle>,
-): FontConfiguration {
-  return fontConfigurationFor(
-    theme,
-    symbol,
-    styles,
-    resolveElementFontSize(theme, symbol, 'stereotype', labels) ?? theme.fontSize,
   );
 }
 

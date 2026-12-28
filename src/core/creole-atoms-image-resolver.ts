@@ -484,7 +484,7 @@ export function makeAtomImageResolverFor(
   // eea D1: the registry's emoji store rides on every resolver (`Emoji.retrieve`, `Emoji.java:111-118`).
   const emojiArtwork = emojiArtworkResolverFor(registry?.emoji);
   return (font: FontConfiguration): AtomImageResolver => {
-    const resolve = (atom: InlineAtomToken, stringBounder?: StringBounderSupplier): ResolvedAtomImage => {
+    const resolve: AtomImageResolver = (atom, stringBounder, ambientFont) => {
       if (atom.kind === 'img') return resolveImgAtom(atom);
       // G2 N41: OpenIconic glyphs have zero description/usecase corpus
       // reach (class-only per the G2 N40 survey) -- undefined here matches
@@ -492,7 +492,8 @@ export function makeAtomImageResolverFor(
       // than guessing an unverified description-side render path.
       if (atom.kind === 'openiconic') return undefined;
       if (registry === undefined || spriteDims === undefined) return undefined;
-      return overBack(resolveSpriteAtom(atom, registry, spriteDims, font, ambientStroke, stringBounder), backColor);
+      const here = ambientFont ?? font; // the stripe's font where the sprite stands: `AtomImageResolver`'s doc
+      return overBack(resolveSpriteAtom(atom, registry, spriteDims, here, ambientStroke, stringBounder), backColor);
     };
     return emojiArtwork === undefined ? resolve : Object.assign(resolve, { emojiArtwork });
   };
