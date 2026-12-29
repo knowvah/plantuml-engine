@@ -10,6 +10,7 @@ import { DeterministicMeasurer } from '../../../../src/core/measurer-determinist
 import { renderSync } from '../../../../src/index.js';
 
 const PRAGMA = '!pragma layout smetana';
+const DESCRIPTION = ['hexagon h [', 'more', 'and', ']', 'component C', 'C --> h'];
 const CLASS = ['allowmixing', 'class C', 'hexagon "Hex\\nagon" as h', 'C --> h'];
 
 /** The `<polygon>` count of `body`, with and without the pragma. */
@@ -19,7 +20,10 @@ function polygons(body: readonly string[], pragma: boolean): number {
 }
 
 describe('a hexagon leaf under !pragma layout smetana', () => {
-  it.each([['class', CLASS]])('%s: the outline is drawn by the svek maker only', (_engine, body) => {
+  it.each([
+    ['description', DESCRIPTION],
+    ['class', CLASS],
+  ])('%s: the outline is drawn by the svek maker only', (_engine, body) => {
     expect([polygons(body, false), polygons(body, true)]).toEqual([2, 1]);
   });
 });

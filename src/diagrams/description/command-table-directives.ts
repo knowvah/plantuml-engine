@@ -197,10 +197,13 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   },
 
   // 2e0b. `!pragma layout smetana`: laid out with dot-engine (ruling 2026-08-09), drawn in Smetana's node order.
+  //       `system.setUseSmetana(true)` (CommandPragma.java:126-127) is what the core pass reads to draw as
+  //       `CucaDiagramFileMakerSmetana` does: a `SmetanaEdge` per link, no node polygon.
   {
     pattern: /^!pragma\s+layout\s+smetana\s*$/i,
     execute(state) {
       definePragma(state, 'layout', 'smetana');
+      state.diagram.setUseSmetana(true);
       state.ast.smetanaDrawOrder = true;
     },
   },
