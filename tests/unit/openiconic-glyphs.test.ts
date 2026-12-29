@@ -88,7 +88,7 @@ describe('scanLineForAtoms / matchAtomAt -- <&glyph> recognition', () => {
     const scan = scanLineForAtoms('<#00FF00&key{color=red}>');
     // `forcedColor` stores the prefix WITHOUT its leading '#' -- matches
     // `buildSpriteSpan`'s identical `forcedPrefix.slice(1)` convention;
-    // `resolveColorToSvgHex` (class-member-creole.ts) accepts bare hex too.
+    // `resolveColorToSvgHex` accepts bare hex too.
     expect(scan.atoms).toEqual([{ kind: 'openiconic', name: 'key', scale: 1, forcedColor: '00FF00' }]);
   });
 

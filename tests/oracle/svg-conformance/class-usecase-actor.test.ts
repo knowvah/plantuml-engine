@@ -20,8 +20,8 @@
  *      class conformance was low corpus-wide (`0/718 -> 29/718`), so a
  *      brand-new fixture landing zero-diff was not assumable. SI14/SI15 then
  *      closed every ellipse/image/text family, leaving one shared 1px
- *      width/viewBox gap; the usecase-ellipse ink fix (2026-08-06,
- *      `class-ink-box.ts#addEllipseInk`) closed that. **All three are now
+ *      width/viewBox gap; the usecase-ellipse ink fix (2026-08-06)
+ *      closed that. **All three are now
  *      zero-diff**, and their pins above are empty arrays.
  *   2. ADR-4 also recorded them as structurally INELIGIBLE for
  *      `oracle/goldens/svg-class/ratchet.json`, because that manifest's
@@ -117,8 +117,8 @@ describe('class-allowmixing-usecase-mix (allowmixing + usecase + class)', () => 
   });
 
   /**
-   * SI14 T4: the actor now draws via `EntityImageDescription.drawU`
-   * (`renderer-usymbol-entity.ts`), not the hand-rolled `renderActorIcon`
+   * SI14 T4: the actor now draws via `EntityImageDescription.drawU`,
+   * not the hand-rolled `renderActorIcon`
    * string path -- every actor-specific diff this fixture pinned pre-T4
    * (ellipse/text stroke, fill, lengthAdjust, text-anchor, textLength, and
    * the two centring-formula diffs on x/y) is now ZERO. The two survivors
@@ -130,7 +130,7 @@ describe('class-allowmixing-usecase-mix (allowmixing + usecase + class)', () => 
    * CLOSED 2026-08-06 (usecase-ellipse ink): that last 1px was this
    * diagram's own usecase leaf being ink-walked as a RECT (`x + w`) instead
    * of the `<ellipse>` it actually draws (`LimitFinder#drawEllipse` --
-   * `x + w - 1`). See `class-ink-box.ts#addEllipseInk`. **ZERO diffs.**
+   * `x + w - 1`). **ZERO diffs.**
    */
   it('is byte-exact against the jar golden (usecase-ellipse ink closed the last 1px)', () => {
     const golden = readGolden(slug);
@@ -224,7 +224,7 @@ describe('class-usecase-inline-sprite (usecase display with an inline <$sprite> 
    * `Math.round(width)`/`Math.round(height)` whenever the `UImage` carries
    * raster dims (2.1538/3.2308 -> 2/3, matching the jar exactly), the same
    * rule commit `1406e139` gave the class engine's OWN emission site
-   * (`renderer-classifier-rows.ts`) -- jar-verified for `<img>` atoms too
+   * -- jar-verified for `<img>` atoms too
    * (`class-usecase-inline-img`, this file, below): 6.5x3.9 -> 7x4,
    * confirming round-half-up over floor.
    *
@@ -246,7 +246,7 @@ describe('class-usecase-inline-sprite (usecase display with an inline <$sprite> 
    *
    * CLOSED 2026-08-06 (usecase-ellipse ink): the surviving 1px was the
    * usecase leaf being ink-walked as a RECT rather than the `<ellipse>` it
-   * draws -- see `class-ink-box.ts#addEllipseInk`. **ZERO diffs.**
+   * draws. **ZERO diffs.**
    */
   it('draws the sprite atom and is byte-exact against the jar golden', () => {
     const golden = readGolden(slug);
@@ -293,8 +293,8 @@ describe('class-usecase-inline-img (usecase display with an inline <img:...> ato
    * survives (shrank 4 -> 1 with the corrected, smaller ellipse).
    *
    * CLOSED 2026-08-06 (usecase-ellipse ink): that last 1px was the usecase
-   * leaf being ink-walked as a RECT rather than the `<ellipse>` it draws --
-   * see `class-ink-box.ts#addEllipseInk`. **ZERO diffs.**
+   * leaf being ink-walked as a RECT rather than the `<ellipse>` it draws.
+   * **ZERO diffs.**
    */
   it('is byte-exact against the jar golden (image/@width and @height clear)', () => {
     const golden = readGolden(slug);

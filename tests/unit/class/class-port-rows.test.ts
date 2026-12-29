@@ -1,5 +1,5 @@
 /**
- * Unit tests for `class-port-rows.ts#classPorts` (T1, SI17) -- the
+ * Unit tests for `classPorts` (T1, SI17) -- the
  * ADR-1 "block tree" producer of a class leaf's port bands. NOT wired to
  * any caller in this task; these tests exercise the pure function directly,
  * reproducing T0's jar-verified oracle table

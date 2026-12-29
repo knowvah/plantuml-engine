@@ -38,7 +38,7 @@ import { entityView, leafId, noteView } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
-// cmc T8: the core answers through the records' entities (`class-visibility.ts`).
+// cmc T8: the core answers through the records' entities.
 const computeRemovedIds = removedClassIds;
 const computeHiddenIds = hiddenClassIds;
 

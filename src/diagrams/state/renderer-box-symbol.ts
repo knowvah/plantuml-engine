@@ -41,8 +41,7 @@ export function renderOOSymbol(
   const x = right - (4 * OO_SMALL_RADIUS + OO_SMALL_LINE + OO_SMALL_MARGIN_X);
   const y = bottom - (2 * OO_SMALL_RADIUS + OO_SMALL_MARGIN_Y);
   // `ellipse`'s own paint bag is keyed by the HYPHENATED SVG attribute name
-  // (unlike `rect`/`line`'s camelCase `TextStyle`) -- see
-  // `renderer-border-point.ts`'s identical note.
+  // (unlike `rect`/`line`'s camelCase `TextStyle`).
   const paint = { fill, stroke, 'stroke-width': strokeWidth };
   const cy = y + OO_SMALL_RADIUS;
   return (

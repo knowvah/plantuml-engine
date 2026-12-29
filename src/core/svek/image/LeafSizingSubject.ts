@@ -18,20 +18,17 @@
  *
  * Read sites (2026-08-17, walked across all seven family files):
  * - `id`: `leaf-sizing-entity.ts#buildSizingEntityParams` (`entity.name`/
- *   `.qualifiedName`), `leaf-sizing-folder.ts#measureFolderLeaf` (the shown
- *   title's code text, and the `showTitle && display === id`
- *   label-suppression test).
+ *   `.qualifiedName`).
  * - `display`: every per-symbol case in `leaf-sizing.ts#measureLeafNode`,
  *   `leaf-sizing-entity.ts#buildSizingEntityParams` (`labels.codeName`/
- *   `.displayText`), `leaf-sizing-folder.ts#measureFolderLeaf`,
+ *   `.displayText`),
  *   the entity image.
  * - `symbol`: the `measureLeafNode` dispatch switch,
  *   `leaf-sizing-entity.ts#buildSizingEntityParams` (`symbol.keyword`),
- *   `leaf-sizing-folder.ts#measureFolderLeaf` (margin/tab-family lookup),
  *   `USymbol` box geometry.
  * - `stereotype`: `leaf-sizing.ts#measureLeafNode`'s `<latex>`-usecase
  *   branch, `leaf-sizing-entity.ts#buildSizingEntityParams`
- *   (`labels.stereotypeLabels`), `leaf-sizing-folder.ts#folderStereoBlock`,
+ *   (`labels.stereotypeLabels`),
  *   the entity image.
  * - `stereotypeSprite`: `leaf-sizing-entity.ts#spriteLabel`, which hands it
  *   straight to `resolveStereotypeSprite`

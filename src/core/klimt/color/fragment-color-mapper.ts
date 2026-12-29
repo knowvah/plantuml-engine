@@ -8,21 +8,16 @@
  * Jar's `TitledDiagram.java#muteColorMapper` swaps in `ColorMapper.MONOCHROME`/
  * `MONOCHROME_REVERSE` (`klimt/color/ColorMapper.java:80-91`) for the ENTIRE
  * diagram's `UGraphic`, so EVERY drawn color -- resolved-hex, raw literal
- * (`badgeFill`'s hardcoded `spot<Kind>` table), stroke, fill, gradient stop --
+ * stroke, fill, gradient stop --
  * passes through `ColorUtils#getGrayScaleColor`/`getGrayScaleColorReverse`
  * (`klimt/color/ColorUtils.java:67-74`) as the LAST step before a shape is
  * drawn, uniformly, regardless of where the color's own value came from.
  *
- * Class has no such single terminal draw call (`renderer.ts`'s own "class
- * draws plain SVG strings, never `UGraphic`" precedent) -- every renderer
- * file (`class-badge.ts`, `class-namespace-shape.ts`, `renderer-classifier-
- * box.ts`, `renderer-note.ts`, `class-member-creole.ts`, `renderer.ts`
- * itself) independently interpolates its own already-computed color into a
- * template string, and (jar-verified, `pofabe-33-kizo628`'s badge ellipse)
- * some of those colors are raw hex LITERALS that never touch `klimt/color/
- * HColorSet.ts#resolveColorToSvgHex` at all (`class-badge.ts#badgeFill`'s
- * `spot<Kind>` table returns `'#ADD1B2'` etc. directly) -- so threading a
- * `monochrome` parameter through `resolveColorToSvgHex`'s ~16 call sites
+ * An engine that joins plain SVG strings has no such single terminal draw
+ * call, and (jar-verified, `pofabe-33-kizo628`'s badge ellipse) some drawn
+ * colors are raw hex LITERALS that never touch `klimt/color/
+ * HColorSet.ts#resolveColorToSvgHex` at all -- so threading a
+ * `monochrome` parameter through `resolveColorToSvgHex`'s call sites
  * would MISS those literal-return paths and produce an incorrect, partial
  * feature.
  *

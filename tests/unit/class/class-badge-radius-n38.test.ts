@@ -12,8 +12,8 @@
  * ```
  * Jar-verified byte-exact against 12/12 class-corpus samples spanning
  * `circledCharacterFontSize` 13-30 and both the formula and explicit-
- * override paths — see `class-badge.ts#resolveBadgeRadius`'s own doc
- * comment and `plans/g2-class-svg/ledger.md` N38 for the full derivation.
+ * override paths — see `plans/g2-class-svg/ledger.md` N38 for the full
+ * derivation.
  */
 import { describe, it, expect } from 'vitest';
 import { resolveBadgeRadius, DEFAULT_CIRCLED_CHARACTER_FONT_SIZE } from '../../../src/core/stereotype-decoration.js';

@@ -75,9 +75,8 @@ import { DEFAULT_TAB_SIZE, type StateCreoleOpts } from './state-creole-opts.js';
  * `color` is present ONLY when the creole actually set one — a run whose
  * resolved color is the seam's own `JAR_DEFAULT_TEXT_COLOR` default reports
  * none, so the caller's `skinparam StateFontColor<<X>>`/`<style>` cascade
- * still wins (the SAME precedence `class/renderer-classifier-rows.ts
- * #renderRowAtoms` documents: "an atom's OWN creole-resolved color still
- * wins when set; this only replaces the innermost hardcoded default").
+ * still wins: an atom's OWN creole-resolved color wins when set; this only
+ * replaces the innermost hardcoded default.
  */
 export interface StateTextRun {
   readonly text: string;
@@ -170,7 +169,7 @@ export interface StateStyledTextLine extends StateTextLine {
 /** A whole creole text block: `width` = widest line, `height` = summed line
  *  heights (`XDimension2D#mergeTB`'s own max-width/sum-height contract). */
 interface StateCreoleBlock {
-  /** A `<<transition>>` label's font (`state-transition-label-node.ts`), read again when the block is drawn. */
+  /** A `<<transition>>` label's font, read again when the block is drawn. */
   readonly font?: ArrowLabelFont;
   readonly width: number;
   readonly height: number;

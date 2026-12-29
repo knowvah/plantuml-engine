@@ -164,9 +164,8 @@ export function withDeferredFormat<T>(defer: boolean, emit: () => T): T {
  *
  * Shared rather than redefined per module: upstream reaches SVG through a
  * single `SvgGraphics.format(double)`, so one formatting entry point here
- * is the faithful shape. Three byte-identical private copies of this
- * function had accumulated (`svg.ts`, `svg-shapes.ts`,
- * `class-visibility-icon.ts`) before it was hoisted.
+ * is the faithful shape. Byte-identical private copies of this
+ * function had accumulated before it was hoisted.
  *
  * @see .../klimt/drawing/svg/SvgGraphics.java#format
  */

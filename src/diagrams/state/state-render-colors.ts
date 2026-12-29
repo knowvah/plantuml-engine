@@ -50,9 +50,9 @@ export function stateFontFamily(theme: Pick<Theme, 'colors' | 'fontFamily'>): st
 }
 
 /**
- * `fontSize - fontSize/4.5` — the SAME content-independent ascent-from-
- * line-top formula the class engine uses (`class-layout-helpers.ts`'s
- * `fontSpec.size - measurer.getDescent(fontSpec, '')`), reproduced
+ * `fontSize - fontSize/4.5` — the content-independent ascent-from-
+ * line-top formula (`fontSpec.size - measurer.getDescent(fontSpec, '')`),
+ * reproduced
  * arithmetically here since the renderer has no `StringMeasurer` of its own
  * — every measurer in this codebase returns a content-independent descent
  * (`core/measurer.ts`'s own `getDescent` implementations all ignore their

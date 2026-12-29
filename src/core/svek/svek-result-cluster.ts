@@ -9,8 +9,6 @@
  * `USymbol` draws through `drawUState` (`cluster-draw-state.ts`, #302), and its magnetic border is `MagneticBorderNone`
  * as for any group with no `USymbol` that is not a `PACKAGE` (`Cluster.java:889-892`).
  *
- * Moved from `activity-legacy/renderer-cluster.ts` (sdc T8).
- *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/Cluster.java:298-372, 438-457, 683-712
  */
 import { asDrawable } from '../klimt/color/background-relative-color.js';

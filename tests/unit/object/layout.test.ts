@@ -2,7 +2,7 @@
  * Object-diagram layout behavior, ported to exercise the class engine
  * directly (object-dot-sync mission T5 — the standalone object plugin is
  * deleted; `layoutClass` already renders `kind: 'object'` classifiers
- * faithfully, per class-object-map-sizing.ts / T4). All source fixtures here
+ * faithfully, per T4). All source fixtures here
  * use forms the class engine actually accepts (bare declaration, quoted
  * alias, multi-line `{ ... }` body) — see parser.test.ts for the two
  * plugin-era forms (inline single-line body, unquoted `as` alias) that were

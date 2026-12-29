@@ -48,8 +48,7 @@ interface UrlCapable {
 const MARGIN_X = 1;
 
 /** Upstream's `HColor` for a `null` font colour has no port; black is the
- *  jar's `FontColor` default (the class-member precedent,
- *  `class-member-atom-resolve.ts`). */
+ *  jar's `FontColor` default. */
 const DEFAULT_COLOR = '#000000';
 
 /** One op of `SvgPath#toUPath(factorx, factory)` (SvgPath.java:146-186). */

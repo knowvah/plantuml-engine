@@ -43,9 +43,7 @@ export function drawResolvedInline(ug: UGraphic, resolved: NonNullable<ResolvedA
   // do NOT -- `EntityImageDescription` (whose `desc`/`stereo` TextBlocks
   // call `descAtomOps`, hence this `drawU`) is constructed ONLY in
   // `src/diagrams/description/{leaf-sizing.ts,renderer-entity.ts}`
-  // (grep-verified), and class diagrams' OWN sprite pipeline
-  // (`class-member-creole.ts`) calls only `getSpriteMonochrome`, never
-  // `getSpriteSvg` -- zero reach into an SVG-sprite `drawable` result.
+  // (grep-verified).
   // The REAL affected path is narrower and more central: the
   // DESCRIPTION engine's own MAIN entity label (`buildDesc` ->
   // `BodyFactory.create3` -> here), a DIFFERENT draw site from

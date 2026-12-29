@@ -21,9 +21,9 @@
  * pinned directly instead of a whole-document compare.
  *
  * cdd-B8FU (`.agent-notes/cdd-B8FU.md`): `ziparo-17-joku307`'s
- * `class-visibility-icon.ts`/`renderer-note.ts` literals and
+ * visibility-icon/note literals and
  * `kicuna-39-riki626`'s middle decor/
- * `class-namespace-shape.ts` package-tab literals (all named residuals in
+ * package-tab literals (all named residuals in
  * `.agent-notes/cdd-T30.md`) are scaled at the export -- their
  * `@stroke-width` structural diffs are zero (see each fixture's own test
  * below). Both fixtures still carry sub-pixel NUMERIC residuals outside
@@ -158,7 +158,7 @@ describe.skipIf(!existsSync(fixtureDir('kicuna-39-riki626')))(
       const ours = render(markup);
       const { diffs } = compareSvg(ours, oracle, 'deterministic');
       // cdd-B8FU: was a NAMED residual (T30's own unscaled MIDDLE_STROKE_WIDTH
-      // 1.5); class-namespace-shape.ts's package-tab literals were the OTHER
+      // 1.5); the package-tab literals were the OTHER
       // half of this fixture's structural count (`package A { class B {} }`).
       const structuralStrokeDiffs = diffs.filter((d) => d.delta === undefined && d.path.endsWith('@stroke-width'));
       expect(structuralStrokeDiffs).toHaveLength(0);

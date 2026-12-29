@@ -35,7 +35,7 @@ export function makeClassifier(
 function copyMutedEntityFields(ns: Namespace, classifier: Classifier): void {
   // cdd3-T10 (S-11): and its url (`Entity#addUrl`, `CommandPackageWithUSymbol.java:212`).
   if (ns.url !== undefined) classifier.url = ns.url;
-  // cmc T8: and the entity itself, whose hidden and removed answers the leaf reads (`class-visibility.ts`).
+  // cmc T8: and the entity itself, whose hidden and removed answers the leaf reads.
   if (ns.entity !== undefined) classifier.entity = ns.entity;
 }
 

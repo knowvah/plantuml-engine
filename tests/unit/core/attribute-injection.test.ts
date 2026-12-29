@@ -404,9 +404,8 @@ describe('attribute injection probe matrix (audit-table.md, one probe per path)'
   //
   // `classFontName` was audited as reaching the separate klimt path
   // (`svg-graphics-elements.ts:83`); measured directly, class diagrams draw
-  // text through the same `core/svg.js#text` string path as `defaultFontName`
-  // (`src/diagrams/class/class-namespace-shape.ts:41` imports `text` from
-  // `../../core/svg.js`), so both skinparams close through this one seam.
+  // text through the same `core/svg.js#text` string path as `defaultFontName`,
+  // so both skinparams close through this one seam.
   // The klimt path (`svg-graphics-elements.ts:83`) was checked separately:
   // its value is set via `XmlNode#setAttribute` and serialized by
   // `XmlWriter#attribute` (`xml-writer.ts:87`), which already calls

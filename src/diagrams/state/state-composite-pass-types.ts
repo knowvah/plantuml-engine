@@ -49,7 +49,7 @@ export interface PassAccumulator {
   noteLinks?: NoteEdgeCandidate[];
   /** stdd T2c: `labelStyleOf(theme)`, the label block's alignment, wrap width and icon size. */
   labelStyle?: LabelStyle;
-  /** ssq T9: the theme the pass's transitions read their arrow look and label font with (`state-arrow-style.ts`). */
+  /** ssq T9: the theme the pass's transitions read their arrow look and label font with. */
   theme?: Theme;
   /** ssd T10a: each cluster's DOT id by its composite's state id, for the core pass's read-back. */
   clusterIds: Map<string, string>;

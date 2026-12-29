@@ -6,8 +6,7 @@
  * collapsed by `collapseEmptyNamespacesFinal` (`class-namespace.ts`) into a
  * `kind: 'descriptive'`, `usymbol: undefined` leaf classifier
  * (`Classifier.collapsedGroup`) that draws through the SEPARATE
- * `renderEmptyPackageLeaf` -> `renderEmptyPackageIcon` path
- * (`renderer.ts`/`class-namespace-shape.ts`), with its own
+ * `renderEmptyPackageLeaf` -> `renderEmptyPackageIcon` path, with its own
  * `measureEmptyPackageLeafDim` footprint — never `NAMESPACE_SIDE_PADDING`/
  * `NAMESPACE_TOP_EXTRA` (retired this task as dead code: nothing read them
  * for geometry after T5's rewrite).

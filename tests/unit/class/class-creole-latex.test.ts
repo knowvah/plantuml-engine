@@ -4,7 +4,7 @@
  * and `#calculateDimensionSlow` is that same image's box
  * (`AtomMath.java:64-71`).
  *
- * TDD: written before `class-member-atom-resolve.ts` grew `resolveLatexAtom`.
+ * TDD: written before the class engine resolved a `'latex'` atom.
  * Registering `CommandCreoleMath` (`CommandCreoleBuilder.java:111`) turned
  * `<math>expr</math>` into a `'latex'` atom in every family; the class engine
  * sized that atom at zero and drew nothing for it, so a formula that used to

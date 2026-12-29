@@ -18,7 +18,7 @@
  *
  * STARTS SEEDED (O0, unlike class's N0): the harness stand-up iteration
  * itself diagnosed and fixed a `headerRows()` centering/baseline/
- * textLength mechanism (`class-object-map-sizing.ts`, shared by object/
+ * textLength mechanism (shared by object/
  * map/json) before writing this file, so O0 seeds 5 fixtures directly
  * rather than starting empty — see `oracle/goldens/svg-object/README.md`
  * "Current state" for the full mechanism citation. AC1/AC2/AC3 below still

@@ -1,13 +1,6 @@
 /**
  * Member-row/compartment sizing helpers for the generic class/interface/
- * enum/annotation classifier box (`class-layout-helpers.ts#
- * measureGenericClassifier`).
- *
- * Split out of `class-layout-helpers.ts` purely to keep that file under the
- * project's 500-line cap (G2 N14 — the file was already at the cap before
- * this iteration's icon-zone-reservation fix grew it further; this is a
- * pure move, no behavior change, mirrors the existing `class-geo-
- * builders.ts` split precedent).
+ * enum/annotation classifier box.
  */
 
 import type { Classifier } from './ast.js';

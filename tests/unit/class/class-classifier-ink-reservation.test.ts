@@ -1,6 +1,6 @@
 /**
  * cdd2-T17 (Q-11) — the `UEmpty` reservations `LimitFinder` sees inside an
- * `EntityImageClass` (`src/diagrams/class/class-classifier-ink-reservation.ts`).
+ * `EntityImageClass`.
  *
  * Canvas expectations are the jar's, read off each fixture's cached `in.svg`
  * (`test-results/dot-cache/class/<slug>/in.svg`); markup is inlined.

@@ -5,7 +5,7 @@
  * members`/`hide empty members` targets and from the entity-selector
  * `hide <name>`/`hide $tag` form (G2 N7). cmc T8: the command runs on the core
  * diagram (`class-hide-commands.ts`) and layout asks the entity's
- * `getHides()` set through `class-visibility.ts`; these tests read that answer.
+ * `getHides()` set; these tests read that answer.
  *
  * @see ~/git/plantuml/.../classdiagram/command/CommandHideShowByVisibility.java
  * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#hideOrShowVisibilityModifier

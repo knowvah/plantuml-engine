@@ -7,14 +7,9 @@
  *         codeDisplay, getSkinParam(), stereotype, entity, styleTitle);
  * ```
  *
- * One construction, two `AtomOps` flavours: the folder-family sizer
- * (`leaf-sizing-folder-title.ts#measureShownFolderTitle`, SI1 T12) passes
- * sizing-only ops; the drawing path (`EntityImageDescription`'s own ctor,
- * cdd3-T28 E3-14) passes the draw-capable `descAtomOps`. Moved here from
- * `leaf-sizing-folder-title.ts` (cdd3-T28) so both share it — the input
- * construction and every traced default are unchanged; see that module's
- * doc comment ("Input construction — the ADR-9 seam surfaces") for each
- * value's provenance.
+ * One construction, two `AtomOps` flavours: a caller that only measures
+ * passes sizing-only ops; the drawing path (`EntityImageDescription`'s own
+ * ctor, cdd3-T28 E3-14) passes the draw-capable `descAtomOps`.
  *
  * `USymbolFolder` is the only `asSmall` that reads its `title` argument
  * (`USymbolFolder.java:177-183`, drawn at `UTranslate(4, 3)` when

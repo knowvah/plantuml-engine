@@ -141,8 +141,7 @@ describe('renderClass() on an object diagram geometry', () => {
 // OWN StyleSignature upstream (`EntityImageObject`/`Map`/`Json#getStyleSignature`
 // -- `SName.object`/`map`/`json`, all under `objectDiagram`), independent of
 // class's `SName.class_` -- unlike class/interface/enum (which upstream
-// coincidentally SHARE one StyleSignature, `renderer-classifier-box.ts
-// #classifierFill`'s own doc comment), so object/map/json must NOT inherit
+// coincidentally SHARE one StyleSignature), so object/map/json must NOT inherit
 // class's `classBackgroundColor`/`<style> class {}` cascade. Reuses the
 // generic per-element `ELEMENT_BUCKET_SNAMES` bucket (`skinparam.ts`) the
 // SAME mechanism `note`/`spotClass` already ride (D1/D4) -- `object`/`map`/

@@ -64,17 +64,15 @@ export const ELEMENT_BUCKET_SNAMES = new Set([
   // bucket mechanism, for FREE) AND the legacy flat `stereotype<X>
   // BackgroundColor`/`stereotype<X>BorderColor` skinparam form (X in
   // A/C/E/I/N -- `matchStereotypeSpotColorKey` below translates the letter
-  // to the SAME sname). Originally scoped to the 5 badge kinds this port's
-  // `class-badge.ts#badgeFill` surveyed first (class/abstract/interface/
-  // enum/annotation).
+  // to the SAME sname). Originally scoped to the 5 badge kinds
+  // class/abstract/interface/enum/annotation.
   'spotclass',
   'spotabstractclass',
   'spotinterface',
   'spotenum',
   'spotannotation',
   // cdd5-T3e (badge-leaftype-spot-unported, `diagnosis/S1-text.md`): the
-  // remaining `SName.spot<Kind>` members (`style/SName.java:174-187`), now
-  // that `class-badge.ts#leafTypeSpotFill`/`leafTypeSpotSname` survey the
+  // remaining `SName.spot<Kind>` members (`style/SName.java:174-187`), for the
   // `ClassifierKind` members reaching each (dataclass/struct/exception/
   // metaclass/stereotype/record/protocol). No legacy `stereotype<X>` letter
   // exists for any of these seven (`matchStereotypeSpotColorKey`'s own A/C/
@@ -99,8 +97,7 @@ export const ELEMENT_BUCKET_SNAMES = new Set([
   // upstream (`EntityImageObject`/`Map`/`Json#getStyleQuery` --
   // `SName.object`/`map`/`json`, all under `SName.objectDiagram`),
   // independent of class's `SName.class_` -- UNLIKE class/interface/enum,
-  // which upstream coincidentally share ONE StyleQuery
-  // (`renderer-classifier-box.ts#classifierFill`'s own doc comment). Reused
+  // which upstream coincidentally share ONE StyleQuery. Reused
   // for FREE via this same generic per-element bucket for the PLAIN
   // `skinparam {object,map,json}BackgroundColor` form (jar-verified against
   // majake-62-pero492: `skinparam objectBackgroundColor red` tints every

@@ -123,7 +123,7 @@ describe('class USymbol leaf corners follow <sname>RoundCorner/DiagonalCorner<<l
   // The octagon is a `UPath` (`URectangle#diagonalCorner`), whose ink
   // `LimitFinder` bounds exactly, where a `URectangle`'s ink starts 1px
   // up-left; the class engine's leaf-ink model still reserves rect ink for it
-  // (`class-layout-description-leaf-ink.ts`, a reported residual), so the
+  // (a reported residual), so the
   // document sits 1px right of the jar's. The SHAPE is asserted here.
   it('draws the <<box8>> leaf as the diagonal-corner octagon', () => {
     expect(pathOffsets(leafOf(renderSync(OCTAGON, { measurer }), 'D'))).toEqual(

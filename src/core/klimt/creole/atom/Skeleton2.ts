@@ -26,15 +26,6 @@
  * that package boundary for one class; the upstream path is preserved via
  * the `@see` below for anyone who later builds `salt/`.
  *
- * Independent cross-check: `src/diagrams/class/class-body-tree.ts`
- * (`xStartForLevel`/`xEndForLevel`/`motherOrSisterMidY`/
- * `computeTreeConnectors`) re-derived this SAME algorithm as free functions
- * over its own row model, jar-verified byte-exact (G2 N42). Both encode the
- * identical `sizeX = 8` step and the identical backward-scan stop condition
- * (first entry whose level equals the current level, OR the current level
- * minus one) — see this task's own report for the side-by-side formula
- * table.
- *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/salt/element/Skeleton2.java
  */
 import { UTranslate } from '../../UTranslate.js';

@@ -1,7 +1,7 @@
 /**
  * renderer-usymbol-entity-residuals-cdd6.test.ts — cdd6 batch-2 residual
  * round (journal rows 39, 40, 46): three producer gaps in the CLASS engine's
- * `EntityImageDescription` params builder (`renderer-usymbol-entity.ts`) that
+ * `EntityImageDescription` params builder that
  * T2a, T2f and T2b each diagnosed but could not reach from their write-sets.
  *
  * 1. The leaf's stereotype labels were hard-coded `[]`, so a USymbol

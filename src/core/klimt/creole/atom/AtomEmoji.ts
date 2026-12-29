@@ -83,9 +83,7 @@ export function emojiFactor(scale: number, fontSize: number): number {
 /** The width/line-height an emoji atom contributes to its line: the
  *  `36*factor` box for width/x-advance, `39*factor` vertically (box plus
  *  the below-baseline hang -- see module doc comment). The single shared
- *  sizing helper for BOTH consumers (class member/header rows via
- *  `class-member-atom-resolve.ts`, description labels via
- *  `core/svek/image/EntityImageDescription*`). */
+ *  sizing helper for every consumer. */
 export function emojiBoxDim(factor: number): { width: number; height: number } {
   return { width: EMOJI_BOX_FACTOR * factor, height: EMOJI_LINE_HEIGHT_FACTOR * factor };
 }

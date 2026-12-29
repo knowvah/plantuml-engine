@@ -36,8 +36,7 @@
  * through the REAL creole `Sheet`/`Stripe` pipeline — `CreoleHorizontalLine
  * .java:81-89`/`:73-79`). Below, `bareOrLiteral` still tags this shape
  * `LITERAL` (unchanged runtime `type`, so `StripeSimple.ts#buildLineAtoms`
- * and the class-member creole call site that also switches on `.type`
- * — `class-member-creole.ts`, not in `cdd5/T5a`'s write-set — keeps their existing, pre-existing "render the
+ * keeps its existing "render the
  * dots literally" behavior verbatim). What's NEW (T5a, `creole-titled-
  * horizontal-line-literal`, `unknown/pavozu-43-tone454`): the captured
  * title text and its delimiter style are now ALSO carried on the `LITERAL`

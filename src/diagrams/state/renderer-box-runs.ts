@@ -15,8 +15,7 @@ import type { Paint } from '../../core/paint.js';
 
 /** `FontStyle` set -> the SVG `text-decoration` attribute value -- mirrors
  *  `core/klimt/drawing/svg/driver-text-svg.ts#textDecorationOf` (same
- *  keywords, same join order), duplicated for the same reason
- *  `class/renderer-classifier-rows.ts#memberAtomDecoration` documents: the
+ *  keywords, same join order), duplicated because the
  *  state renderer has no `UDriver`/`UGraphic` seam to share one from. */
 function runDecoration(run: StateTextRun): string | undefined {
   const parts: string[] = [];
@@ -74,8 +73,7 @@ interface RunStyle {
  * One creole line's styled runs, left to right, x-advancing by each run's
  * OWN measured width -- the SAME per-`<text>`-element sequence the jar
  * emits (`AtomText#drawU` once per atom; jar-verified `xasoka-58-temi462`
- * and `papifi-44-caxo706`). A `[[url]]` run wraps in its own `<a href>`
- * (`class/renderer-classifier-rows.ts#renderRowAtoms`'s identical rule).
+ * and `papifi-44-caxo706`). A `[[url]]` run wraps in its own `<a href>`.
  * `run.color` is set only when the creole resolved one, so the caller's
  * `StateFontColor` cascade still supplies the default.
  *

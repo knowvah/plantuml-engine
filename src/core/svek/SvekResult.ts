@@ -20,9 +20,8 @@
  * description and state engines are all reading the SAME two numbers off
  * the SAME method. They previously each declared their own copy — four
  * declarations of two constants — and the drift that predicts had already
- * started: `state/layout-ink-extent.ts` cross-referenced "class's own
- * `layout-ink-extent.ts#JAR_INK_MARGIN`", a file that does not exist (the
- * class copy lived in `class-ink-box.ts`).
+ * started: `state/layout-ink-extent.ts` cross-referenced a class file that
+ * did not exist.
  *
  * **Why these are shared and `HACK_X_FOR_POLYGON` is not.** The ink modules
  * carry a stated klimt-free-module convention that duplicates

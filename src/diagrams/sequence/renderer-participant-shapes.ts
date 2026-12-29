@@ -121,10 +121,7 @@ function labelAmbientOf(theme: PageTheme): RunAmbient {
  *
  *   1. The circled-character and sprite BADGE forms
  *      (`<< ($sprite, #color) Name >>`, `StereotypeDecoration#buildComplex`).
- *      `class-stereotype.ts` already models them, but it sits in the CLASS
- *      engine; sharing it means lifting the helper into `core/` the way SI27
- *      lifted the creole atom seam, not reaching across the boundary from
- *      here. A badge renders as its plain label text until then.
+ *      A badge renders as its plain label text here.
  * `ShowStereotype false` IS honoured, upstream of here: the layout resolves
  * it (`sequence-layout-participants.ts#visibleStereotype`) and simply leaves
  * `geo.stereotype` unset, so this function needs no style knowledge.

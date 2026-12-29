@@ -7,13 +7,11 @@
  *
  * Upstream: klimt/drawing/svg/DriverTextSvg.java:93-180 plus its nested
  * `ExtraLines` class (java:60-76). Split out of `driver-text-svg.ts` so the
- * SAME decisions serve this port's TWO text-emission paths without a second
- * port of the rules: the klimt driver (`driver-text-svg.ts`, used by
- * description and by every chrome block since cdd-T28) and class's own
- * pure-string renderers (`diagrams/class/renderer-classifier-rows.ts`,
- * `renderer-note.ts`), which have no `UDriver`/`UGraphic` seam to hang a
- * shared driver off of and had each grown their own partial copy of the
- * `text-decoration` rule (each file's own doc comment says so).
+ * SAME decisions serve every text-emission path of this port without a
+ * second port of the rules: the klimt driver (`driver-text-svg.ts`), the
+ * xdot driver (`driver-text-xdot.ts`) and the callers that build text
+ * primitives with no `UDriver`/`UGraphic` seam (`svg-shapes.ts`, the
+ * sequence engine).
  *
  * Everything here is a pure function of a `FontConfiguration` (+ the drawn
  * font size, which is `fontConfiguration.getFont().getSize2D()` upstream) —

@@ -176,7 +176,7 @@ describe('layoutClass — qualifier/port nodes render as plaintext (shapeOk)', (
     // `Link.getEntityPort` discriminates on the TARGET leaf's OWN
     // `EntityPosition.usePortP()` (`abel/Link.java:227-231`); a class-family
     // `::member` target is EntityPosition.NORMAL and takes the md5 row-port
-    // suffix instead (`class-port-rows.ts#classPorts`),
+    // suffix instead (`classPorts`),
     // never ":P". `B` declares no members, so its election elects nothing --
     // ADR-4 still flips the shape because `m` was DECLARED as a port name,
     // independent of whether any row won it (`bicabi-42-coto932`'s
@@ -895,7 +895,7 @@ describe('layoutClass — minimum node width', () => {
   // upstream (`PName.MinimumWidth`/`getParamSameClassWidth()` both default
   // 0) -- the pre-fix flat `Math.max(100, ...)` clamp was a made-up
   // divergence, not a ported behavior; width is now the badge+name box
-  // formula (`class-badge.ts`'s doc comment), which for a single letter
+  // formula, which for a single letter
   // with a badge is well under 100px.
   it('a single-character class is NOT floored to 100px (matches upstream: no MinimumWidth default)', () => {
     const ast = makeAST({

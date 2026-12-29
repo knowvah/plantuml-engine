@@ -51,7 +51,7 @@ export const CIRCLE_END_SIZE = 22;
 // Render-time text metrics (mission G4 S2, mechanism 5)
 // ---------------------------------------------------------------------------
 //
-// The renderer (renderer-box.ts/renderer-pseudostate.ts) has no
+// The renderer (renderer-box.ts) has no
 // `StringMeasurer` of its own (a pure-function, DOM-free design constraint —
 // see StateNodeGeo.headerLines's own doc comment) — per-line measured widths
 // for jar's exact `textLength="..."` centering must be computed HERE, once,
@@ -79,9 +79,7 @@ export function measureTextLines(
  * character for the row rather than drawing a zero-width empty `<text>`;
  * `textLength="3.85"`, content U+00A0 NBSP, NOT a plain U+0020 space --
  * confirmed byte-for-byte against the fixture's raw UTF-8, `\xc2\xa0` --
- * SAME NBSP-substitution convention the class engine's own creole atom
- * renderer already documents, `renderer-classifier-box.ts#renderRowAtoms`'s
- * `atom.renderText`/`renderWidth` doc comment, `DriverTextSvg.java`'s
+ * the NBSP substitution of `DriverTextSvg.java`'s
  * whitespace-only-run branch). This is a render-time cosmetic substitution
  * only — it does NOT affect `hasBody`/box-height decisions elsewhere
  * (state-sizing.ts's own `measureNormalState`, which counts ARRAY entries,

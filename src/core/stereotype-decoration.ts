@@ -44,8 +44,7 @@ export function wrapGuillemet(label: string, guillemet: GuillemetPair = DEFAULT_
  * stereotype text rows; `NamedStereotype`/`PlainCircleStereotype`, both
  * `<<(...)[,] Stereotype>>`, draw exactly one row reading `«Stereotype»`
  * regardless of the comma). The custom badge letter/color override itself
- * (`CHAR`/`COLOR` -- `class-badge.ts#badgeFill`/`badgeLetter`'s existing
- * kind-only dispatch) is a SEPARATE, unbuilt mechanism, out of this
+ * (`CHAR`/`COLOR`) is a SEPARATE mechanism, out of this
  * function's scope -- this only prevents the paren-decoration syntax
  * itself from being drawn as garbage literal text.
  */
@@ -220,7 +219,7 @@ export function parseCircledCharDecoration(stereotype: string | undefined): Circ
  *  null)`, Stereotype.java:108-117 -- NOT font-relative) wrapped in the
  *  SAME `withMargin(4, 0, 5, 5)` every circled-character badge gets
  *  (EntityImageClassHeader.java:158-159); the dims lookup itself lives with
- *  the caller (`class-layout-header-geo.ts`), which has the registry. */
+ *  the caller, which has the registry. */
 export interface CircledSpriteDecoration {
   name: string;
   scale: number;

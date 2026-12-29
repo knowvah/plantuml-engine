@@ -2,7 +2,7 @@
  * Class diagram layout: the page's records measured, the core diagram laid out through the core svek driver
  * (`class-svek-pass.ts`), and the solved pass read back as the geometry class's renderer draws.
  *
- * No DOM, no SVG. Sizing is in `class-layout-helpers.ts`, the geometry types in `class-geo-types.ts`.
+ * No DOM, no SVG. The geometry types are in `class-geo-types.ts`.
  */
 
 import type { ClassDiagramAST } from './ast.js';

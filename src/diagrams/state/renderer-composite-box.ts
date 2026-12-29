@@ -19,9 +19,8 @@
  * header path, action-zone bg (if any), outline, divider 1, divider 2 (if
  * any), title text, action text (if any):
  *   1. HEADER background — a half-rounded-top `<path>` (`URectangle
- *      .halfRounded(25)`'s own arc+line sequence, r=12.5 — the SAME math
- *      class's own `renderer-classifier-box.ts#headerBackgroundPath`
- *      already ports, reproduced locally here per this codebase's
+ *      .halfRounded(25)`'s own arc+line sequence, r=12.5,
+ *      reproduced locally here per this codebase's
  *      established klimt-free-module convention, `layout-ink-extent.ts`'s
  *      own doc comment), spanning the box's own top edge down to
  *      `headerHeight` (= `MARGIN + headerLines.length*fontSize +
@@ -94,9 +93,8 @@ import {
 } from '../../core/svek/IEntityImage.js';
 
 /** `URectangle.halfRounded(roundCorner=25)`'s own arc+line sequence
- *  (r=`STATE_BOX_RX`), reproduced as a local string-builder — the SAME math
- *  `renderer-classifier-box.ts#headerBackgroundPath` already ports for
- *  class, but WITHOUT a stroke attribute (jar-verified: the composite
+ *  (r=`STATE_BOX_RX`), reproduced as a local string-builder,
+ *  WITHOUT a stroke attribute (jar-verified: the composite
  *  header `<path>` carries only `fill`, never `stroke`/`stroke-width`). */
 function compositeHeaderPath(
   x0: number,

@@ -7,8 +7,7 @@
  * Jar oracle (`test-results/dot-cache/class/diseka-11-gozu390/in.svg`):
  * `<text x="40.681" y="22.889" fill="#888" font-size="14"
  * textLength="79.363" font-weight="700">Enumeration</text>`. Before this
- * task, `<plain>` was unregistered (`class-layout-header-creole.ts
- * #buildHeaderLine` treated the whole `<plain>Enumeration</plain>` run as
+ * task, `<plain>` was unregistered (the whole `<plain>Enumeration</plain>` run was
  * ONE literal-text atom) — the rendered text was the literal tag string at
  * `textLength` 175.438 (the tag characters measured as glyphs).
  *

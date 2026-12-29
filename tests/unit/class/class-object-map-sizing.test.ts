@@ -1,12 +1,11 @@
 /**
  * Sizing/DOT/render tests for `kind:'object'` and `kind:'map'` classifiers
- * (object-dot-sync mission, T4 — class-object-map-sizing.ts).
+ * (object-dot-sync mission, T4).
  *
  * Dimension assertions use WidthTableMeasurer (= DeterministicMeasurer),
  * matching the oracle svek DOT dumps under test-results/dot-cache/object/,
  * which are captured with `-DPLANTUML_DETERMINISTIC_TEXT=true`
- * (scripts/dot-sync-report.ts). Fixtures cross-checked (see
- * class-object-map-sizing.ts's module doc for the worked numbers):
+ * (scripts/dot-sync-report.ts). Fixtures cross-checked:
  *   - beleso-08-ruca459  — 2 plain objects, no stereo/fields
  *   - figeze-77-fozi735  — object with 2 fields, no stereo
  *   - majake-62-pero492  — object with/without 1 stereotype + 1 field
@@ -132,9 +131,7 @@ describe('measureMapClassifier — 3-row map, no stereotype (bepafe-03-teda035)'
 // headerRows — name/stereo row CENTERING + baseline-Y + textLength (G3/O0
 // fix). Jar-verified against dot-cache/object's niloru-34-nuve651
 // ("Foo", no stereo), majake-62-pero492's foo3 (<<azerty>> + field), and
-// bepafe-03-teda035's map CapitalCity (no stereo) -- see
-// class-object-map-sizing.ts#headerRows's own doc comment for the full
-// PlacementStrategyY1Y2 citation. Pre-O0, every header row drew flush-left
+// bepafe-03-teda035's map CapitalCity (no stereo). Pre-O0, every header row drew flush-left
 // (indent 0) with no textLength/lengthAdjust at all.
 // ---------------------------------------------------------------------------
 
@@ -144,8 +141,7 @@ describe('headerRows — object with stereotype (majake-62-pero492: foo3 <<azert
 
 // G3/O2: multi-stacked stereotypes (`object X <<Bar>> <<Foo>>`) -- upstream
 // draws ONE guillemet-wrapped `<text>` PER label, stacked (`Stereotype
-// #getLabels()`), the SAME shape `class-stereotype.ts#buildStereoRows`
-// already ports for CLASS -- object's own `headerRows` previously only
+// #getLabels()`), as for CLASS -- object's own `headerRows` previously only
 // ever wrapped+drew the classifier's raw (comma/greedy-regex-collided)
 // stereotype BLOB as ONE line. Jar-verified fafozi-27-reja300's node2
 // (`object "Object1" as node2 <<Bar>> <<Foo>>`, no fields/braces): TWO

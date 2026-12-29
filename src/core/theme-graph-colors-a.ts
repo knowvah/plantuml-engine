@@ -28,15 +28,14 @@ export interface ThemeGraphColorsA {
    *  (`EntityImageEmptyPackage.java:87-88`, no `group` ancestor) reads
    *  the SAME field ONLY as a mid-tier override -- above its own
    *  `theme.colors.border`/`classBackground` default, below `<style>
-   *  package {}` (`class-group-legacy.ts#legacyEmptyPackageLooks`) -- jar-
+   *  package {}` -- jar-
    *  verified `cocube-46-tusu692` (`packageBorderColor blue` recolours
    *  the leaf) vs `gatula-10-bifu561` (unstyled leaf stays #181818). */
   packageBackground?: string;
   packageBorder?: string;
   /** G2 N18: `skinparam packageBorderThickness N` / `skinparam
    *  package { BorderThickness N }` -- the folder-tab outline's own
-   *  stroke width (jar default 1.5, `class-group-legacy.ts
-   *  #PACKAGE_STROKE_WIDTH`). NOTE: the title's own FontSize/FontColor
+   *  stroke width (jar default 1.5). NOTE: the title's own FontSize/FontColor
    *  overrides are NOT dedicated fields here -- class reads the
    *  generic `colors.elements.package.{fontSize,font}` bucket instead
    *  (shared with description's package/folder USymbol rendering). */
@@ -45,8 +44,7 @@ export interface ThemeGraphColorsA {
    *  BorderColor #X }` -- the classifier box's own bare (non-`<style>`,
    *  non-tag) LineColor override (`FromSkinparamToStyle.java:183`:
    *  `element.class_` LineColor -- the SAME StyleSignature
-   *  `classCascadeBorder` above models for `<style>` blocks). Read by
-   *  `renderer-classifier-box.ts#classBorder` as the fallback tier
+   *  `classCascadeBorder` above models for `<style>` blocks). The fallback tier
    *  BELOW the `.tagname`/`classCascadeBorder` cascade and ABOVE the
    *  plain `theme.colors.border` default -- mirrors the PRE-EXISTING
    *  `classBackground`/`classCascadeBackground` two-tier precedent
@@ -59,8 +57,7 @@ export interface ThemeGraphColorsA {
    *  BorderThickness N }` -- the classifier box outline's + divider
    *  lines' own stroke-width override (`FromSkinparamToStyle.java:195`:
    *  `element.class_` LineThickness), jar default `0.5`
-   *  (`renderer-classifier-box.ts`'s own pre-existing hardcoded
-   *  literal). Read by `renderer-classifier-box.ts#classBorderStrokeWidth`
+   *  -- the tier
    *  BELOW the per-stereotype `classBorderThicknessByStereo` bucket and
    *  ABOVE the `0.5` default -- jar-verified `vaxeku-10-peko225`
    *  (`classBorderThickness .5`, matches the pre-existing default
@@ -71,11 +68,10 @@ export interface ThemeGraphColorsA {
    *  :904-938`): a STEREOTYPE-QUALIFIED skinparam key, resolved by
    *  DIRECT VALUE LOOKUP (`param.name() + "thickness" +
    *  stereotype.getLabel(...)`), NOT via the `<style>`/StyleSignature
-   *  cascade `classTagCascade` (`class-tag-legacy.ts`) models for
+   *  cascade `classTagCascade` models for
    *  `.tagname` sub-selectors -- a genuinely separate mechanism that
    *  happens to share the `<<stereotype>>` suffix syntax. Keyed by the
-   *  LOWERCASED stereotype label, which `renderer-classifier-colors.ts
-   *  #classStyleLineThickness` looks up with each of `geo.stereotypeLabels`.
+   *  LOWERCASED stereotype label.
    *  Wins over the plain `classBorderThickness` above when the
    *  classifier's OWN stereotype matches a key here -- jar-verified
    *  `ragona-89-fadi984` (`class A <<stereo>>` renders stroke-width 5,
@@ -98,10 +94,10 @@ export interface ThemeGraphColorsA {
    *  stereotype label (`core/skinparam-stereo-keys.ts
    *  #CLASS_BORDER_COLOR_STEREO_RE`), matching a classifier's own
    *  `ClassifierGeo.stereotypeLabels` cleaned via `cleanStereotypeToken` at
-   *  lookup time (`renderer-classifier-colors.ts#resolveClassBorderByStereo`).
+   *  lookup time.
    *  Consulted at the SAME precedence slot as {@link
    *  classBackgroundColorByStereo}: after the `.tagname` cascade
-   *  (`class-tag-legacy.ts#legacyTagEntry`), before the plain `classCascadeBorder
+   *  and before the plain `classCascadeBorder
    *  ?? classBorder ?? theme.colors.border` default chain -- an inline
    *  `##linecolor` still wins outright (`classBorder`'s own first tier).
    *  Jar-verified `gabejo-44-juki791`.
@@ -117,7 +113,7 @@ export interface ThemeGraphColorsA {
    *  RAW, resolved through `resolveColorToSvgHex` at the consumer (plain
    *  `string`, no gradient support -- matches every other FontColor
    *  cascade field's convention). Keyed by the LOWERCASED stereotype
-   *  label, read by `renderer-classifier-rows.ts` for the NAME row's text
+   *  label, for the NAME row's text
    *  colour, consulted at the SAME precedence slot as {@link
    *  classBorderColorByStereo}: wins over `classCascadeHeaderFontColor ??
    *  classCascadeFontColor` (the plain `<style>` cascade tier), loses to
@@ -156,8 +152,7 @@ export interface ThemeGraphColorsA {
    * selector (shared with the activity-diagram engine, which this port
    * has not built) -- but state's OWN fork/join synchro-bars
    * (`EntityImageSynchroBar`) reuse the SAME selector name upstream, so
-   * this field is consumed entirely within `src/diagrams/state/`
-   * (`renderer-pseudostate.ts#renderForkJoin`), not a real
+   * this field is consumed entirely within `src/diagrams/state/`, not a real
    * cross-engine dependency. Read as a fallback tier BELOW the `#color`
    * inline override and ABOVE the hardcoded `SYNCHRO_BAR_COLOR` default
    * -- `syncBar` (T2's `=name=` construct, a DIFFERENT upstream
@@ -182,7 +177,7 @@ export interface ThemeGraphColorsA {
    *  -- BOLD edges still hardcode thickness 2 regardless, per that
    *  function's existing doc comment). Read by
    *  `class-geo-builders.ts#buildStrokeOverride` as the fallback
-   *  passed to the SAME `svek-edge-stroke.ts#strokeForStyle` formula
+   *  passed to the SAME stroke formula
    *  the bracket-override path already uses -- jar-verified
    *  `jezepa-12-padu194`/`vufuko-05-lapu034`. */
   arrowThickness?: number;
@@ -246,7 +241,7 @@ export interface ThemeGraphColorsA {
    *  VALUE lookup, not the `<style>`/`.tagname` cascade -- mirrors
    *  `classBorderThicknessByStereo` above (same key shape, same
    *  LOWERCASED-stereotype-label keying, `skinparam-stereo-keys.ts`).
-   *  Read by `class-layout-fonts.ts#resolveAttributeFont`; the header
+   *  The header
    *  font CASCADES from the resolved attribute size exactly as for the
    *  plain value (jar-verified R2c probes ps/p1 ≡ ps/p4 for the matching
    *  class; ps/p1's non-stereotyped class ≡ ps/p3's -- untouched). */
@@ -271,7 +266,7 @@ export interface ThemeGraphColorsA {
    *  up via its own `withTOBECHANGED(stereotype)` merge, so a matching
    *  stereotype WINS over the plain `classFontSize`.
    *
-   *  Read by `class-layout-fonts.ts#resolveHeaderFont`. Jar-verified
+   *  Jar-verified
    *  `tabaxa-70-pomu341`: `class { FontSize 16, <<Foo1>> { FontSize 8 } }`
    *  draws the stereotyped `A` and the plain `B` at the SAME 0.997917x0.861111in
    *  — A's header shrinks to 8 by exactly the height its stereotype row adds. */
@@ -303,8 +298,7 @@ export interface ThemeGraphColorsA {
    *  only correct by coincidence for the enum single-compartment case,
    *  where `MethodsOrFieldsArea` folds header+members into one region).
    *  Unset (the overwhelmingly common case) falls back to
-   *  `classAttributeFont*` first, then `theme.fontFamily`/`fontSize` --
-   *  see `class-layout-helpers.ts#measureClassifier`'s cascade. */
+   *  `classAttributeFont*` first, then `theme.fontFamily`/`fontSize`. */
   classFontSize?: number;
   classFontFamily?: string;
   classFontBold?: boolean;
@@ -331,10 +325,7 @@ export interface ThemeGraphColorsA {
    *  only, no FontStyle: renders `font-style="italic"`) vs `datugo-88-
    *  sote552` (FontStyle bold: renders `font-weight="700"`, NO
    *  `font-style` attribute at all -- an explicit override REPLACES the
-   *  default face, it does not add to it). See `class-stereotype.ts
-   *  #CLASS_STEREOTYPE_FONT_SIZE`'s own doc comment for the consuming
-   *  side (`measureStereoLabelWidths`/`stereoBlockDim`/`buildStereoRows`/
-   *  `measureGenericTagDim`/`buildGenericTagGeo`). */
+   *  default face, it does not add to it). */
   classStereotypeFontSize?: number;
   classStereotypeFontFamily?: string;
   classStereotypeFontBold?: boolean;
@@ -347,7 +338,7 @@ export interface ThemeGraphColorsA {
    *  {root,element,classDiagram,class_}`, a pure SName-subset test --
    *  see `style-map-element.ts#resolveStyleCascade`'s own doc comment).
    *  A document's `<style>` reaches a class through its merged style
-   *  (`class-image-style.ts`), and a caller's value becomes a config
+   *  and a caller's value becomes a config
    *  line (`theme-config-graph.ts`), so only a theme built by hand
    *  carries the background and the border, as SVG-ready hex; there
    *  `classCascadeBackground` wins over `classBackground` above. The two
@@ -356,8 +347,7 @@ export interface ThemeGraphColorsA {
    *  `classCascadeFontColor` is the member-row/box-level FontColor
    *  cascade; `classCascadeHeaderFontColor` additionally allows a MORE
    *  specific nested `... { header { FontColor } } }` override to win
-   *  for the header row alone (`class-badge.ts`/`renderer-classifier-
-   *  box.ts#renderRowText`'s own doc comment, jar-verified `bikuka-40-
+   *  for the header row alone (jar-verified `bikuka-40-
    *  pezi068`/`cilaba-36-zogi212`/`momaku-69-duxe918`). */
   classCascadeBackground?: string;
   classCascadeBorder?: string;
@@ -369,8 +359,7 @@ export interface ThemeGraphColorsA {
    *  `EntityImageClass.java:204-208`'s `getStyleHeader().value
    *  (PName.BackGroundColor)`, feeding `headerBackcolor` alongside the
    *  legacy skinparam-only `classHeaderBackground` (`theme-graph-colors-b
-   *  .ts`), which `renderer-classifier-header-split.ts#resolveClassHeaderFill`
-   *  now checks first (an explicit `<style>` block outranks the
+   *  .ts`); this field wins (an explicit `<style>` block outranks the
    *  skinparam-bridged value -- the SAME `classCascadeHeaderFontColor`/
    *  FromSkinparamToStyle-bridge-is-lowest-priority precedent,
    *  `skinparam-theme-builder.ts:102-110`'s own doc comment). Pre-resolved
@@ -428,7 +417,6 @@ export interface ThemeGraphColorsA {
    *  (`{root,element,classDiagram,class_,header}`) and builds the name's
    *  FontConfiguration from it (`:100`); a header-scoped FontSize therefore sizes the classifier NAME
    *  independently of `classFontSize` (momaku-69-duxe918: `o1` header at
-   *  20pt, delta = w('o1'@20) - w('o1'@14) = 6.675px jar-exact). Consumed by
-   *  `class-layout-fonts.ts#resolveHeaderFont`. */
+   *  20pt, delta = w('o1'@20) - w('o1'@14) = 6.675px jar-exact). */
   classCascadeHeaderFontSize?: number;
 }

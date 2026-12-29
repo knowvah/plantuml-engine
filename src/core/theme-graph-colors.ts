@@ -75,7 +75,7 @@ export interface ElementColors {
    *  SNAMES` gating at the parse site (`style-map-element.ts#collect
    *  ElementStyleBuckets`). `headerBackground` draws a SEPARATE half-
    *  rounded rect over ONLY the title/header area
-   *  (`renderer-classifier-box.ts#buildHeaderPrimitive`) whenever it
+   *  whenever it
    *  differs from the bare bucket's own `background` -- mirrors jar's own
    *  `headerBackcolor != null && !backcolor.equals(headerBackcolor)` gate
    *  (`EntityImageObject.java:199`). `headerFont`/`headerFontSize` win over

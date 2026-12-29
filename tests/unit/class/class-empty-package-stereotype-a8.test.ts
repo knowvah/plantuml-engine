@@ -2,7 +2,7 @@
  * A2s F-G mechanism A8: a `package P <<Stereo>> { }` header's stereotype
  * must survive the collapse of the (still-empty) package into an
  * `EntityImageEmptyPackage` rect leaf, so the leaf's stereo block widens
- * the node (`class-namespace-shape.ts#measureEmptyPackageLeafDim`, already
+ * the node (already
  * jar-exact for dojanu-92-vizo468 p3: 85.7875x48px = 1.191493x0.666667in).
  *
  * Upstream chain:

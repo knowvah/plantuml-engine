@@ -71,7 +71,7 @@ export type ClassifierKind =
    * rendering as `class`/`entity`/`protocol`. T14 deliberately left these
    * unported ("needs its own captured badge-glyph outline"); reopened here
    * since `badgeFill`/`badgeLetter`'s existing default/unsurveyed-kind
-   * fallback (`class-badge.ts`, same as `entity`/`circle`/`object`) already
+   * fallback (same as `entity`/`circle`/`object`) already
    * renders them — not a new gap. D12 supersedes T14's size deferral.
    * @see ~/git/plantuml/.../abel/LeafType.java:48,88-91
    */

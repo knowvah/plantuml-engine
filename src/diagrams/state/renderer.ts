@@ -13,7 +13,7 @@
  * `layout-ink-extent.ts`, mechanism 4) — see `plans/g4-state-svg/
  * ledger.md` S1 for the full jar-verified mechanism writeups. mission G4
  * S2 adds the simple-state box + pseudostate content fidelity (mechanism
- * 5, `renderer-box.ts`/`renderer-pseudostate.ts`); mission G4 S3 adds the
+ * 5, `renderer-box.ts`); mission G4 S3 adds the
  * composite box's own real 3-4-layer shape (mechanism 6,
  * `renderer-composite-box.ts`), replacing the pre-S3 dashed-rect
  * approximation for autonom composites.

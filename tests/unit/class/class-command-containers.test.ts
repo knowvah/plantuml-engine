@@ -99,7 +99,7 @@ describe('cdd2-T7b (R-8) — Namespace.usymbol for a DIRECT container keyword', 
   // `state.descriptiveContainers` map (read by `closeContainer` for the
   // EMPTY->leaf collapse only) -- a NON-empty container's `Namespace.usymbol`
   // stayed `undefined`, so `NamespaceGeo.usymbol` never reached the render
-  // dispatch (`class-namespace-usymbol-shape.ts#renderNamespaceUSymbol`),
+  // dispatch,
   // which fell through to the generic folder-tab outline instead of
   // `USymbolStack#asBig`'s own chrome. `CommandPackageWithUSymbol.java:
   // 197-198`'s `diagram.gotoGroup(..., GroupType.PACKAGE, usymbol)` stamps

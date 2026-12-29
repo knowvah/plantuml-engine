@@ -311,9 +311,8 @@ export interface DotInputEdge {
      * that fires in this port. Before dot-engine 1.6.0 these three fields
      * were declared here but dead on the layout path — `getLayout()`
      * published no `xlabel` position for anything to read, so every ortho
-     * transition's inline label fell through to the former
-     * `state-transition-label.ts#perpendicularOffsetLabel` (retired by
-     * #334), the spline-midpoint heuristic that fallback existed for.
+     * transition's inline label fell through to the spline-midpoint
+     * heuristic that fallback existed for (retired by #334).
      */
     xlabel?: string;
     xlabelWidth?: number;

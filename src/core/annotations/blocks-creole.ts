@@ -36,10 +36,9 @@
  * ## Why a local `AtomOps`/`ISkinSimple` rather than an imported one
  *
  * `descAtomOps`/`buildLocalSkinSimple` (`EntityImageDescriptionDelegates
- * .ts`) and `titleAtomOps`/`buildTitleSkinParam` (`leaf-sizing-folder-
- * title.ts`) are both module-private; this is the codebase's established
+ * .ts`) are module-private; this is the codebase's established
  * shape — one capability bundle per call path, scoped to exactly the atom
- * kinds that path can reach (`creole-sea-line.ts#seaOpsFor` is a third).
+ * kinds that path can reach (`creole-sea-line.ts#seaOpsFor` is another).
  * Chrome's own bundle is the narrowest of the three: it has no
  * `SpriteRegistry` and no emoji-artwork channel at the seam
  * (`buildAnnotationBlock`'s four-parameter contract), so a `<$sprite>`/

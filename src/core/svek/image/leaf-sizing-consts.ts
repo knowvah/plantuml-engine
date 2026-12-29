@@ -1,9 +1,8 @@
 /**
  * Shared constants + context types for description leaf sizing.
  *
- * Split out of `leaf-sizing.ts` (S1L-f part 2b) so it and
- * `leaf-sizing-folder.ts` can both depend on the per-USymbol tables without
- * importing each other — the geometry lives with the sizing rule that uses
+ * Split out of `leaf-sizing.ts` (S1L-f part 2b): the geometry lives with
+ * the sizing rule that uses
  * it, the numbers live here.
  */
 
@@ -110,9 +109,8 @@ export const USECASE_ALPHA_MAX = 0.8;
  * relative to today's `ACTOR_STICKMAN_WIDTH`/`ACTOR_STICKMAN_HEIGHT`
  * constants below (both of which already assume this exact default, per
  * their own doc comments: "default thickness 0.5"). No per-element
- * `LineThickness`/`Shadowing` override reaches the sizer yet (that
- * plumbing lives in description's `leaf-sizing-ctx.ts#LeafSizingCtx`, built
- * from `Theme`); this constant is the DEFAULT-only half of
+ * `LineThickness`/`Shadowing` override reaches the sizer; this constant
+ * is the DEFAULT-only half of
  * that gap, closing the common case without the override case.
  */
 export const DEFAULT_SIZING_STROKE_THICKNESS = 0.5;
@@ -145,9 +143,8 @@ export const PORT_SIZE = 12;
 // SI1 T12 (ADR-4): `FOLDER_SHOWN_TITLE_EXTRA_WIDTH = 12` (the shown folder
 // title's measured-but-untraced extra width) is DELETED — the mechanism is
 // `BodyEnhanced1`'s separator-free `decorate` margin (`getMarginX()=6` both
-// sides, BodyEnhancedAbstract.java:107-109), and the title now measures
-// through the faithful `BodyFactory.create2`→`BodyEnhanced1` route in
-// `leaf-sizing-folder-title.ts`.
+// sides, BodyEnhancedAbstract.java:107-109), and the title measures
+// through the faithful `BodyFactory.create2`→`BodyEnhanced1` route.
 
 /** Fixed square a `hideText` leaf (interface/circle) occupies:
  *  `CircleInterface2.calculateDimension` = `radius * 2 + 2 * margin` with

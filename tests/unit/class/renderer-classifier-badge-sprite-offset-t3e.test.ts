@@ -3,8 +3,7 @@
  * `class Foo <<($sprite[,color])>>`'s sprite badge was pinned at a FIXED
  * `(geo.x + 4, geo.y + 5)` offset -- `HeaderLayout#drawU`'s own asymmetric
  * `h1`/`yCircle` slack terms (`HeaderLayout.java:93-100`) were never
- * applied to it, only to the char-badge ellipse
- * (`renderer-classifier-badge-tag.ts#renderBadge`). The fixed offset was
+ * applied to it, only to the char-badge ellipse. The fixed offset was
  * the `h1 === 0` special case only -- wrong whenever the box is wider than
  * its header content (a wide member row/body widens the box past the
  * badge+name header alone).
@@ -90,8 +89,7 @@ describe('tivezu-91-bevu722 — sprite badge offset (h1 > 0, arithmetic-exact)',
     // jar-scraped (tivezu-91-bevu722/in.svg, re-captured under oracle seam #4
     // v2; was x=12.475 while a space was 0 wide): `<image width="28"
     // height="10" x="15.94" y="14" .../>`. yCircle = 2 -- see this file's
-    // own header doc comment / `renderer-classifier-badge-tag.ts
-    // #renderBadgeSpriteImage`'s derivation.
+    // own header doc comment.
     expect(badge.width).toBe('28');
     expect(badge.height).toBe('10');
     expect(badge.x).toBe('15.94');

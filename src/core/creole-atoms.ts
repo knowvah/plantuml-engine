@@ -286,7 +286,7 @@ export const IMG_PATTERN_SOURCE = '<img[\\s:]+([^>{}]+)(\\{scale=[0-9.]+\\})?>';
 
 /** `SpriteUtils.SPRITE_NAME` (java :45) -- THE sprite-name char class
  *  (`[-\p{L}0-9_/]+`), single source of truth under src/ (si11b ADR-4 /
- *  AC4; R2i: also feeds `class-stereotype.ts`'s `<<($sprite)>>` grammar). */
+ *  AC4; R2i: also feeds the `<<($sprite)>>` stereotype grammar). */
 export const SPRITE_NAME_PATTERN_SOURCE = '[-\\p{L}0-9_/]+';
 
 /** Splitter.spritePattern, java :74. Groups: 1 forced-color prefix (incl.

@@ -147,7 +147,7 @@ describe('parseMemberLine — G2 N43 paren-bearing "type" falls to raw fallback'
 // presence only (`hasOwnUrl: true`, url content discarded); N16 PARSES the
 // bracket into a real `UrlInfo` (`ownUrl`) so two DIFFERENT member rows on
 // the SAME classifier can carry two DIFFERENT urls -- the render-side
-// per-primitive `<a>`-run splitting (`renderer-url.ts`) needs the actual
+// per-primitive `<a>`-run splitting needs the actual
 // value, not just a boolean, to decide which consecutive primitives share
 // one `<a>` run.
 // ---------------------------------------------------------------------------

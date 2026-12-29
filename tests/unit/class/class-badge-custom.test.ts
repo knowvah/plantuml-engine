@@ -1,8 +1,8 @@
 /**
  * G2 N26 — `class Foo << (F,orange) >>` badge-customization CHAR/COLOR
  * override (upstream `StereotypeDecoration#buildComplex`) — N24 already
- * strips the `(CHAR[,COLOR])` prefix from the visible stereotype TEXT
- * (`class-stereotype.ts#stripCircledCharDecoration`); this is the badge
+ * strips the `(CHAR[,COLOR])` prefix from the visible stereotype TEXT;
+ * this is the badge
  * itself: the ellipse fill color and (where the char happens to be one of
  * the 17 jar-captured glyphs, T21) the vector letter.
  *

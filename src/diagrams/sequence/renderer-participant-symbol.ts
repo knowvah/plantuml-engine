@@ -67,8 +67,6 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/rose/Rose.java#createComponentParticipant
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/rose/ComponentRoseDatabase.java
- * @see src/diagrams/class/renderer-usymbol-entity.ts — the same "faithful
- *      primitives, engine-local composition" split (SI14 ADR-1/ADR-2)
  */
 
 import type { ParticipantType } from './ast.js';

@@ -167,7 +167,7 @@ describe('SI20 T2 — skinparam minClassWidth suppresses every object band', () 
  * The two heights are not arbitrary: 18 is the header alone, T0's resolved
  * `H` for a plain object (`plans/si20-object-row-ports/decision-journal.md`),
  * and 34 is that header plus exactly the 16 of
- * `class-object-fields.ts#OBJECT_EMPTY_FIELDS`. Collapsing the states in
+ * `OBJECT_EMPTY_FIELDS`. Collapsing the states in
  * either direction moves one of these numbers.
  */
 describe('SI20 review -- suppressed vs empty-but-shown reaches the DOT node', () => {

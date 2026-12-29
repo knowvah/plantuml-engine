@@ -1,12 +1,8 @@
 /**
  * Shared `<path>` `d`-string segment builder — the plain-string counterpart
- * to `UPath` (`core/klimt/shape/UPath.ts`) for this port's several
- * class-diagram renderers that draw markup as plain strings rather than
- * through a `UGraphic`/`SvgGraphics` (`class-namespace-shape.ts`'s own
- * header doc comment: "class draws plain SVG strings... never through a
- * `UGraphic`"). Before T7b these callers (`class-namespace-shape.ts`,
- * `renderer-note.ts`, `note-opale.ts`) hand-interpolated raw numbers into
- * `M`/`L`/`A`/`C` segments, bypassing every formatting rule in
+ * to `UPath` (`core/klimt/shape/UPath.ts`) for a renderer that draws
+ * markup as plain strings rather than through a `UGraphic`/`SvgGraphics`,
+ * so its segments pass through the formatting rules in
  * `svg-format.ts` (ADR-1..3, `plans/svg-output-size-reduction/decisions.md`).
  *
  * Mirrors `UPath`'s ROLE — every coordinate is formatted through
@@ -41,9 +37,7 @@ export function lineTo(x: number, y: number): string {
 /**
  * `A` — elliptical arc, the same-radius (`rx === ry`) form every current
  * caller needs (`UPath#arcTo`'s own 4-arg `(pt, radius, largeArcFlag,
- * sweepFlag)` overload; `xAxisRotation` is always literal `0` for both
- * callers — `class-namespace-shape.ts`'s quarter-circle tab corners and
- * `note-opale.ts`'s zero-radius `roundCorner=0` degenerate arcs). Extend
+ * sweepFlag)` overload; `xAxisRotation` is always literal `0`). Extend
  * with a full `rx !== ry`/non-zero-rotation overload if a future caller
  * needs one — no current site does.
  */
@@ -59,8 +53,7 @@ export function arcTo(x: number, y: number, radius: number, largeArcFlag: 0 | 1,
  * `<rect rx>` (that rounds all four), which is why the jar emits a
  * `<path>` here and why this port does too.
  *
- * Shared because `class/renderer-classifier-box.ts` and
- * `state/renderer-composite-box.ts` built byte-identical copies of it.
+ * Used by `state/renderer-composite-box.ts`.
  */
 export function roundedTopRectD(x0: number, y0: number, x1: number, y1: number, r: number): string {
   return [

@@ -38,10 +38,6 @@ import { parseUrlBracket } from './class-url.js';
 import { ensureClassifier, type ParseState } from './parser.js';
 import { boundEntityOf, leafAt, quarkAt } from './class-ensure-classifier.js';
 import { HColorSet, refusesAsBareColor } from '../../core/klimt/color/HColorSet.js';
-// The canonical `' = '` spelling is shared with `class-object-sizing.ts
-// #formatObjectMemberText`, the other half of the round-trip; it lives in the
-// leaf `class-object-display.ts` because this module is in an import cycle
-// with `parser.ts`. See that constant's own doc comment.
 import { refuseExecution } from './class-parse-state.js';
 
 // ---------------------------------------------------------------------------
@@ -85,12 +81,8 @@ const STEREO = '(?:\\s*<<(.+?)>>)?';
 /**
  * `UrlBuilder.OPTIONAL`.
  *
- * B20/M19: now CAPTURED, not discarded. The old comment here ("`Classifier`
- * has no `url` field") went stale at G2 N15, which added `Classifier.url`
- * and threaded it all the way to `ClassifierGeo.url` and the renderer's
- * `<a>`-run merge (`renderer-url.ts#wrapClassifierBody`, which already
- * defaults every primitive to `geo.url`). The class-declaration path was
- * wired up then (`class-declaration-parser.ts:228`); the object path kept
+ * B20/M19: CAPTURED, not discarded. The class-declaration path was
+ * wired up first (`class-declaration-parser.ts:228`); the object path kept
  * discarding, so `object … [[url]]` rendered with no `<a>` at all while
  * `class … [[url]]` worked. Upstream draws no distinction: both go through
  * `getEntityImage`'s `if (url != null) ug.startUrl(url)` wrapper
@@ -147,10 +139,7 @@ interface ObjectMatch {
 /** B20/M19: parse and apply a declaration's `[[url]]` bracket. Upstream
  *  wraps the WHOLE entity image in it (`EntityImageObject.java:186-187`,
  *  `:211-212` — `ug.startUrl(url)` / `ug.closeUrl()` around the rect, header
- *  and body), which this port reaches by setting `Classifier.url`: the geo
- *  builder copies it to `ClassifierGeo.url` and
- *  `renderer-url.ts#wrapClassifierBody` already defaults every primitive's
- *  effective url to it, merging the body into ONE `<a>` run. Malformed
+ *  and body), which this port reaches by setting `Classifier.url`. Malformed
  *  brackets yield `undefined` from `parseUrlBracket` (mirroring
  *  `UrlBuilder#getUrl` returning null) and are left unset. */
 function applyObjectUrl(classifier: Classifier, raw: string | undefined): void {

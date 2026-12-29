@@ -1,6 +1,6 @@
 /**
  * G2 N24: the classifier header stereotype row(s) mechanism --
- * `class-stereotype.ts` (label splitting/measurement/positioning) plus the
+ * label splitting/measurement/positioning, plus the
  * `hide|show [<<pattern>>] stereotype(s)` directive that filters which
  * labels are visible.
  */

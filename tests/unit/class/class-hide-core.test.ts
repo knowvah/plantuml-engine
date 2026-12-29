@@ -1,6 +1,6 @@
 /**
  * cmc T8 acceptance: hide/show/remove/restore run on the core diagram (`class-hide-commands.ts`) and layout reads its
- * answers (`class-visibility.ts`).
+ * answers.
  *
  * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:585-595 (showPortion)
  * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:778-794,835-850 (isHidden, isNoteWithSingleLinkAttachedTo)

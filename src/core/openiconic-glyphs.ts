@@ -15,9 +15,9 @@
  * Scope (F1-c, S1L tail-fix G11): the FULL upstream OpenIconic resource set --
  * every `*.svg` under `src/main/resources/openiconic/` (223 icons; the
  * directory's only other entry, `all.txt`, is not an icon) -- captured
- * verbatim from plantuml's own resource SVGs (not scraped from jar output,
- * unlike `class-badge.ts`'s badge-letter precedent: OpenIconic ships its
- * literal source, no reverse-engineering needed). An unrecognized name
+ * verbatim from plantuml's own resource SVGs (not scraped from jar output:
+ * OpenIconic ships its literal source, no reverse-engineering needed). An
+ * unrecognized name
  * (there are none left in upstream's own set, but a caller can still pass an
  * arbitrary string) resolves to `undefined` throughout this module, matching
  * `OpenIconic.retrieve`'s own null-on-missing-resource behavior

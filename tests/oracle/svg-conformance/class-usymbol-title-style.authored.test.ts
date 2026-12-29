@@ -63,7 +63,7 @@ const ZERO: readonly string[] = [
   'elk',
   'scale',
   // 2026-11-25 cuts T4 push-forward: the usecase/actor sizer measures the `stereo` block the draw adds
-  // (`EntityImageDescription.java:192-202`; `class-stereotype.ts#leafStereotypeSizing`), as the generic leaf did.
+  // (`EntityImageDescription.java:192-202`), as the generic leaf did.
   'stereo',
   'title-stereo',
   // 2026-12-28 #302 step 3: an empty `package P { }` with no usymbol is core `EntityImageEmptyPackage`

@@ -6,11 +6,9 @@
  *
  * Mechanism (diagnosis `A2b-entity-groups.md` E10, `.agent-notes/
  * cdd-T23.md`): `buildBodyPrimitives`'s enhanced-body branch
- * (`renderer-classifier-box.ts`) used to collapse the WHOLE body into ONE
+ * used to collapse the WHOLE body into ONE
  * opaque string tagged with the classifier's OWN fallback url, discarding
- * every member row's OWN `[[[url]]]` (`class-body-enhanced-layout.ts:201`
- * already threads `m.ownUrl` onto each row — it was just never read by the
- * render side). Upstream draws each enhanced-body "rows" block via `new
+ * every member row's OWN `[[[url]]]`. Upstream draws each enhanced-body "rows" block via `new
  * MethodsOrFieldsArea(display, ...)` (`BodyEnhanced1.java:186-190`), the
  * SAME class the classic (non-enhanced) path uses — its `TextBlockTracer`
  * (`MethodsOrFieldsArea.java:305-323`) opens/closes each member atom's OWN

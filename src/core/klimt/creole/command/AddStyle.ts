@@ -24,7 +24,7 @@
  * font face" distinct from `styles` (its own doc comment: DRIVER-side
  * concerns are deferred), so clearing `styles` is the full observable
  * effect here — a header/member row's OWN base bold/italic (its `styles`
- * seed, `class-member-creole.ts#memberBaseFont`) is a REGULAR style entry
+ * seed) is a REGULAR style entry
  * in this flat model, not a separate face, so `<plain>` correctly drops
  * it too (matching this port's own architecture, not a fitted shortcut).
  *

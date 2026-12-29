@@ -75,7 +75,7 @@ const SIZING_PLACEHOLDER_COLOR = '#000000';
  * used the full declared box for every monochrome-sprite label whose
  * extremal corner happened to be size-sensitive.
  *
- * Exported (SI1 T12) for `leaf-sizing-folder-title.ts`'s
+ * Exported (SI1 T12) for the
  * `create2`→`BodyEnhanced1` title route — the SAME sizing resolver, one
  * construction, so a sprite/img atom in a `package` title sizes exactly
  * like one in any other routed leaf. */
@@ -403,7 +403,7 @@ export interface LeafSymbolInk {
  * Upstream has ONE ink concept — walk what was drawn — and jar's extent for
  * an actor is the union of the drawn `UEllipse` head, the `UPath` body and
  * the label `UText`. This port reconstructs ink analytically per shape
- * instead (`class/class-ink-box.ts#addClassifierInk`), and its box rule's
+ * instead, and its box rule's
  * `(x - 1, y - 1)` corner is 1.5 above an actor's real drawn head, whose top
  * sits at `y + 0.5` — measured on `cacoma-43-poxu615`, where every shape in
  * the document is uniformly 1.5 off jar's as a result.

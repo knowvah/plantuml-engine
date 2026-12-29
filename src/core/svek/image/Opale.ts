@@ -11,11 +11,7 @@
  * private final       int marginY     = 5;    // :58
  * ```
  *
- * All four are ported. `marginX2` was initially left out on the grounds that
- * nothing declared it twice — an error: `class/note-layout-measure.ts` and
- * `state/state-note-layout.ts` each had one. Found by the inventory harness
- * on a later pass, which is the argument for running it after every batch
- * rather than only before.
+ * All four are ported.
  *
  * Readers: the class and state engines, which each drew notes from their
  * own copies of these numbers. Description sizes notes through
@@ -49,11 +45,7 @@ export const OPALE_MARGIN_Y = 5;
 // ---------------------------------------------------------------------------
 // Opale outline/corner geometry
 //
-// Moved verbatim from `diagrams/class/note-opale.ts`, which is where this
-// port of `Opale.java` had been living. Nothing about it was class-specific
-// — the state engine already consumed it, by importing across an engine
-// boundary (`from '../class/note-opale.js'`), which is the coupling that
-// made the misplacement visible. Upstream keeps this geometry in
+// Upstream keeps this geometry in
 // `svek/image/Opale.java`, one class used by every cuca diagram type via
 // `GeneralImageBuilder`, so this module is where it belongs.
 //

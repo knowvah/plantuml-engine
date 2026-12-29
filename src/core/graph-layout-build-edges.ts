@@ -169,9 +169,7 @@ function addEdgeBatch(b: GvGraphBuilder, input: DotInputGraph, idx: EdgeIndex, e
     // own plain, note-free labels, the former `state-composite-edge-label.ts
     // #edgeLabelAttrs`, retired by #334) gets a REAL jar-faithful `<TABLE FIXEDSIZE="TRUE"
     // WIDTH=".." HEIGHT="..">` label reservation instead of the plain-text
-    // `label` attr below — the SAME margin+floor box `state-transition-
-    // label.ts#attachTransitionLabel` independently recomputes for the draw
-    // anchor (D3's "one mechanism, two consumers" shape). Every other caller
+    // `label` attr below. Every other caller
     // (class, component, usecase, the flat state pipeline, a state
     // transition with an attached `note on link`) doesn't set these two
     // fields, so its plain-text path below is byte-for-byte unchanged.

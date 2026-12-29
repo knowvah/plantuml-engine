@@ -67,7 +67,7 @@ const TRAILING_URL_RE = /\s*(\[{3}[^\]]*\]{3})\s*$/;
  * alternative fails), untouched, brackets included -- upstream does NOT
  * strip a shape it does not recognize as its own url syntax. That text
  * then reaches the SAME shared creole engine every member row goes through
- * (`class-member-creole.ts#buildMemberAtoms` -> `StripeSimple.ts`'s
+ * (`StripeSimple.ts`'s
  * `[[url]]` inline-link atom, `klimt/creole/legacy/StripeSimple.java:224-
  * 226`), which recognizes ordinary `[[...]]` as an inline hyperlink -- the
  * PREVIOUS version of this function stripped a double-bracket suffix from
@@ -180,7 +180,7 @@ function stripVisibility(line: string): { line: string; visibility: Visibility; 
  *  decomposes a method into name/params/type at all -- `this.display` is
  *  the verbatim source text (post tag/url/modifier/visibility strip, pre-
  *  guillemet), trimmed at the ENDS only (`StringUtils.trin`, no internal
- *  whitespace normalisation). `formatMemberText` (`class-layout-helpers.ts`)
+ *  whitespace normalisation). `formatMemberText`
  *  previously rebuilt the text from `params.join(', ')`, which collapses
  *  `__construct( FOORepositoryInterface )`'s internal padding to
  *  `__construct(FOORepositoryInterface)` -- `rawDisplay` (already the

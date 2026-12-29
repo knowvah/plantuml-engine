@@ -1,6 +1,5 @@
 /**
- * cdd3-T31 — four ink-box terms the class walk was missing
- * (`src/diagrams/class/class-ink-box.ts#buildInkBox`):
+ * cdd3-T31 — four ink-box terms the class walk was missing:
  *
  * - E1-2 = E2-8: a namespace title `UText` is walked by `LimitFinder#drawText`
  *   (`klimt/drawing/LimitFinder.java:217-224`, `y -= dim.getHeight() - 1.5`)
