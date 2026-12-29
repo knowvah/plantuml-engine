@@ -1,0 +1,4 @@
+@startuml
+scale 1.3
+(*) --> "First"
+@enduml

@@ -35,11 +35,10 @@ describe('renderState — explicit background rect for non-default background', 
   });
 
   it('draws an explicit content <rect> matching jar exactly for a non-default background', () => {
-    // jar-verified format (dapuko-98-zuzo096): x=0 y=0, full document width/height, fill = the resolved background,
-    // `stroke:none;stroke-width:1;` -- written here as a `stroke` attribute, which the conformance comparator's
-    // style-vs-attribute equivalence (`tests/oracle/svg-conformance/normalize.ts`) reads the same.
+    // The jar's bytes for this source (`scripts/oracle-render.sh`): x=0 y=0, the document's width and height, the
+    // resolved background as `fill`, and `style="stroke:none;"`.
     expect(render('skinparam BackgroundColor gray')).toContain(
-      '<rect x="0" y="0" width="72" height="71" fill="#808080" stroke="none"/>',
+      '<rect x="0" y="0" width="72" height="71" fill="#808080" style="stroke:none;"/>',
     );
   });
 

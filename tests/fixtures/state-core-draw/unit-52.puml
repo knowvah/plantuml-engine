@@ -1,0 +1,7 @@
+@startuml
+state P {
+  state A
+}
+B --> A
+P : entry / go()
+@enduml

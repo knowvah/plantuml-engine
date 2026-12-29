@@ -13,7 +13,6 @@ import { ConcurrentStates, separatorFromChar, Separator } from '../../../../src/
 import { Margins } from '../../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { ShapeType } from '../../../../src/core/svek/ShapeType.js';
 import type { SvekNodeImage } from '../../../../src/core/svek/SvekNode.js';
-import { stackConcurrentRegions } from '../../../../src/diagrams/state/state-composite-sizing.js';
 import { record, type RecordedEvent } from '../../../helpers/recording-ugraphic.js';
 import { captureStateLayout } from '../../../helpers/state-layout-capture.js';
 
@@ -47,20 +46,6 @@ function concurrent(sep: string): ConcurrentStates {
 }
 
 describe('ConcurrentStates', () => {
-  it('stacks `--` regions as stackConcurrentRegions HORIZONTAL does', () => {
-    const want = stackConcurrentRegions(REGIONS, 'HORIZONTAL');
-    const dim = concurrent('-').calculateDimension(SB);
-    expect([dim.getWidth(), dim.getHeight()]).toEqual([want.width, want.height]);
-    expect([want.width, want.height]).toEqual([47.5, 123.25]);
-  });
-
-  it('lays `||` regions side by side as stackConcurrentRegions VERTICAL does', () => {
-    const want = stackConcurrentRegions(REGIONS, 'VERTICAL');
-    const dim = concurrent('|').calculateDimension(SB);
-    expect([dim.getWidth(), dim.getHeight()]).toEqual([want.width, want.height]);
-    expect([want.width, want.height]).toEqual([120.5, 52.25]);
-  });
-
   it('draws a dashed separator after every region but the last, spanning the whole plus DASH', () => {
     const log = record(MEASURER, (ug) => concurrent('-').drawU(ug));
     const seps = log.filter(isDraw).filter((e) => e.draw.startsWith('ULine'));

@@ -1,0 +1,6 @@
+@startuml
+state P #red;line:blue;line.bold {
+  state A
+}
+B --> A
+@enduml

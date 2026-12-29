@@ -53,7 +53,7 @@ export const chenPlugin: SyncPlugin<ChenEerDiagram, ChenLayout> = {
     return { textBlock: layoutChen(ast, measurer, services?.elk), diagram: ast, measurer };
   },
 
-  render(layout) {
-    return exportTitledTextBlock(layout, CHEN_EER_ROUTE);
+  render(layout, theme) {
+    return exportTitledTextBlock(layout, CHEN_EER_ROUTE, theme);
   },
 };

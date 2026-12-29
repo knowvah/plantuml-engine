@@ -1,0 +1,10 @@
+@startuml
+mainframe Frame
+title T
+state C {
+  state d <<entrypoint>>
+  state e
+  d --> e
+}
+[*] --> d
+@enduml

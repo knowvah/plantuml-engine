@@ -135,12 +135,10 @@ export interface ThemeGraphColorsA {
    * DEDICATED field (not `theme.colors.background`, which the
    * document/canvas-background cascade already claims with a
    * DIFFERENT precedence rule). RAW (unresolved) -- resolved via
-   * `resolveColorToSvgHex` at consumption time. Read by `state-render-
-   * colors.ts#resolveStateFillBucketed` as a fallback tier BELOW the
-   * `state`-element bucket and ABOVE each shape's own hardcoded
-   * default. State is this field's first consumer (D3: other diagram
-   * types are a later increment, when a fixture needs it -- no corpus
-   * sample outside the state family exercises `skin <name>` today).
+   * `resolveColorToSvgHex` at consumption time. Read as a fallback
+   * tier BELOW an element's own bucket and ABOVE each shape's own
+   * hardcoded default (`theme-element-resolve.ts`,
+   * `activity-circle-style.ts`).
    */
   rootElementBackground?: string;
   /**

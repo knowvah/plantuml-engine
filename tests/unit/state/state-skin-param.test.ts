@@ -16,8 +16,6 @@ import { StyleQueries } from '../../../src/core/style/StyleQueries.js';
 import type { StyleQuery } from '../../../src/core/style/StyleQuery.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
-import { hcolorToPaint } from '../../../src/diagrams/state/state-colors.js';
-import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
 
 const FIXTURE_DIR = join(__dirname, '..', '..', 'fixtures', 'state-style');
 
@@ -105,14 +103,6 @@ function fixtureSources(): Record<string, string> {
 }
 
 describe('state skin param holds the document builder (ssq T1, D2)', () => {
-  it('answers a <style> state BackGroundColor through a projected entity', () => {
-    const ast = parsed(blockOf(INLINE_SOURCES.style!).source);
-    const style = builderOf(ast).getMergedStyle(StyleQueries.STATEDIAG_STATE);
-
-    expect(style?.value('BackGroundColor').asString()).toBe('gold');
-    expect(hcolorToPaint(style!.value('BackGroundColor').asColor(HColorSet.instance()))).toBe('#FFD700');
-  });
-
   it('builds one builder per parse, shared by every entity of that parse', () => {
     const one = parsed(blockOf('@startuml\nstate A\nstate B\n@enduml').source);
     const two = parsed(blockOf('@startuml\nstate A\n@enduml').source);

@@ -7,8 +7,8 @@
  * string measurer the bounder wraps travels with it (no core svek class reads it directly).
  *
  * Two more port-only seams carry an engine's own images until core holds them, each with its retiring issue:
- * {@link LeafImageOf} (ssd D2, retired by #303) and {@link MinMaxOf} (ssd D4, retired by #302/#303). State,
- * description and class supply them (`tests/architecture/svek-driver.test.ts` pins it).
+ * {@link LeafImageOf} (ssd D2, retired by #303) and {@link MinMaxOf} (ssd D4, retired by #302/#303). Description
+ * and class supply them (`tests/architecture/svek-driver.test.ts` pins it).
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/CucaDiagramFileMakerSvek.java:63-64
  */
@@ -51,8 +51,8 @@ export interface SvekDriverSeams {
   readonly minMaxOf?: MinMaxOf;
   /**
    * Port-only: the solved pass stays in the jar's svek frame. Absent, positions are that frame less `originShift`
-   * (`graph-layout.ts#shiftToOrigin`), which an engine that reads the layout result itself still expects (state's
-   * composites); the subtraction rounds, and a document width the jar truncates can then lose a pixel.
+   * (`graph-layout.ts#shiftToOrigin`); the subtraction rounds, and a document width the jar truncates can then lose a
+   * pixel. Every engine on the driver sets it (`tests/architecture/svek-driver.test.ts`).
    */
   readonly svekFrame?: boolean;
 }

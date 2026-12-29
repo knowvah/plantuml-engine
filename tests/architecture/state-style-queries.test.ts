@@ -24,10 +24,7 @@ const THEME_READ = /\bSTATE(?:_[A-Z]+)*_BUCKET\b|\bstate\w*ByStereo\b|\bgraph\.s
  * Every file allowed to read the per-diagram state theme, each with why. A file not listed here that reads it fails
  * the test; a file listed that no longer reads it fails too, so the list only shrinks.
  */
-export const THEME_READERS: Readonly<Record<string, string>> = {
-  'state-bucket-colors.ts': 'defines the bucket keys the composite fallback reads',
-  'state-cluster-style.ts': 'composite: the hand-built fallback (fallbackClusterStyle)',
-};
+export const THEME_READERS: Readonly<Record<string, string>> = {};
 
 /** `source` with block and line comments removed, so a doc comment naming a field is not a read. */
 export function stripComments(source: string): string {

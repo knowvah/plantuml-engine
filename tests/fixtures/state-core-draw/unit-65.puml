@@ -1,0 +1,6 @@
+@startuml
+state a
+state z
+note right of z : text
+remove @unlinked
+@enduml

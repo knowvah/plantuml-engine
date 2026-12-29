@@ -129,8 +129,7 @@ export interface DotLayoutResult {
    *  the input graph carried no `clusters` (mirrors `DotInputGraph.clusters`
    *  itself being optional) — additive, no existing consumer reads this yet.
    *  Replaces the entity-vs-cluster wrap APPROXIMATION named in G4 §S1/S3/S6
-   *  ("mechanism 16") and `state-composite-geo.ts#materializeCluster`'s own
-   *  fixed-`BOX_PAD` bounding box.
+   *  ("mechanism 16").
    *
    *  T7 (`plans/namespace-cluster-box/`, docs/graphviz-issues/14's RESOLVED
    *  note): `label` is the cluster title's placed position + measured size,

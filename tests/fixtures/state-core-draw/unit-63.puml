@@ -1,0 +1,6 @@
+@startuml
+state a
+a --> b
+remove a
+remove @unlinked
+@enduml

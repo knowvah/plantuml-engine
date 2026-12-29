@@ -7,8 +7,7 @@
  * string union per project convention (`src/core/skin/ActorStyle.ts`);
  * methods become free functions.
  *
- * SI1/T2 (batch 1); ADR-1 — the base's own faithful abel version
- * (the state engine's `state-entity-position.ts` is untouched).
+ * SI1/T2 (batch 1); ADR-1 — the base's own faithful abel version.
  *
  * `drawSymbol(UGraphic, Rankdir)` (:82-118), `getDimension(Rankdir)` (:120-128) and `getShapeType()` (:143-151)
  * are ported (ssd T13, #303).

@@ -1,0 +1,11 @@
+@startuml
+state S {
+  state A
+  state in1 <<entryPoint>>
+  state out1 <<exitPoint>>
+  in1 --> A
+  A --> out1
+}
+[*] --> in1
+out1 --> [*]
+@enduml

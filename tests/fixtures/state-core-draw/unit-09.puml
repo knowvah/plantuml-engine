@@ -1,0 +1,6 @@
+@startuml
+frame P {
+  state A
+}
+B --> A
+@enduml

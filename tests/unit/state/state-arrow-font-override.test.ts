@@ -8,8 +8,8 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { layoutState } from '../../../src/diagrams/state/layout.js';
-import { renderState } from '../../../src/diagrams/state/renderer.js';
+import { layoutState } from '../../helpers/state-layout-capture.js';
+import { renderState } from '../../helpers/state-layout-capture.js';
 import { assembleSvg } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { resolveArrowLabelFont } from '../../../src/core/arrow-label-font.js';

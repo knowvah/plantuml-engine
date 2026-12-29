@@ -1,0 +1,5 @@
+@startuml
+state F <<choice>>
+state G
+remove <<choice>>
+@enduml

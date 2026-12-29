@@ -7,10 +7,7 @@
  * from `src/diagrams/description/` unchanged — the SI27 shared-seam
  * pattern. Upstream calls `simulateCompound` from `SvekEdge#solveLine`
  * (`SvekEdge.java:671-672`), which is `CucaDiagram`-family machinery every
- * svek engine shares, so the port belongs in `src/core/` too: the state
- * engine's composite-anchor transitions need the same clip
- * (`state/layout-ink-extent.ts`), and `tests/architecture/layering.test.ts`
- * Rule 2 forbids state importing it from description. There is exactly ONE
+ * svek engine shares, so the port belongs in `src/core/` too. There is exactly ONE
  * port of `simulateCompound` in this repo and this is it — copying it is
  * forbidden (CLAUDE.md, D9). It was originally split out of description's
  * `layout-helpers.ts` to keep that file within this project's 500-line cap
@@ -23,9 +20,8 @@
  * sits *inside* the cluster — `ClusterDotString.java:149`,
  * `Cluster#getSpecialPointId`). The two exported functions here are the
  * `tail` (`clipSplineStart`) and `head` (`clipSplineEnd`) branches of that
- * one method, kept separate because this port's callers
- * (core's `svek-edge-line.ts`, state's
- * `layout-ink-extent.ts#addTransitionInk`) apply them independently.
+ * one method, kept separate because this port's caller
+ * (`svek/svek-edge-solve.ts`) applies each under its own condition.
  *
  * The point array they operate on is the flat graphviz-spline shape
  * `SvekEdgeInput.points` carry: a start anchor

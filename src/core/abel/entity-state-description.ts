@@ -3,9 +3,10 @@
  * lines in the `{root, element, stateDiagram, state, description}` style, created with `Display#create`
  * (`LineBreakStrategy.NONE`, `CreoleMode.FULL`). No body line is upstream's `new TextBlockEmpty()`, a 0x0 block.
  *
- * `FontConfiguration.create(skinParam, style)` (`FontConfiguration.java:208-219`) is the style's font, colour and
- * hyperlink colour (as `Style#getFontConfiguration` reads them) with the skin param's hyperlink underline
- * (`SkinParam.java:1077-1081`) in place of the style's.
+ * `FontConfiguration.create(skinParam, style)` (`FontConfiguration.java:208-221`) is the style's font, colour,
+ * hyperlink colour and hyperlink underline, as `Style#getFontConfiguration` reads them: the underline is the style's
+ * and not `skinParam.useUnderlineForHyperlink()` (`:214-217`, upstream 9529bad5339), the skinparam being converted
+ * into the style (`FromSkinparamToStyle.ts`).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/abel/Entity.java:614-633
  */
@@ -15,7 +16,6 @@ import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../klimt/shape/TextBlockUtils.js';
 import type { FontConfiguration } from '../klimt/shape/UText.js';
-import { UStroke } from '../klimt/UStroke.js';
 import type { Style } from '../style/Style.js';
 import type { LeafImageSkinParam } from '../svek/image/AbstractEntityImage.js';
 import { getStyleStateDescription } from '../svek/image/EntityImageStateCommon.js';
@@ -27,17 +27,9 @@ export interface StateDescriptionOwner {
   getBodier(): { getRawBody(): readonly string[] };
 }
 
-/** `SkinParam#useUnderlineForHyperlink`. @see SkinParam.java:1077-1081 */
-function useUnderlineForHyperlink(skinParam: LeafImageSkinParam): UStroke | null {
-  return skinParam.getValue('hyperlinkunderline')?.toLowerCase() === 'false' ? null : UStroke.simple();
-}
-
-/** `FontConfiguration.create(skinParam, style)`. @see FontConfiguration.java:208-219 */
+/** `FontConfiguration.create(skinParam, style)`. @see FontConfiguration.java:208-221 */
 export function fontConfigurationOf(skinParam: LeafImageSkinParam, style: Style): FontConfiguration {
-  return {
-    ...bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet())),
-    hyperlinkUnderlineStroke: useUnderlineForHyperlink(skinParam),
-  };
+  return bridgeFontConfiguration(style.getFontConfiguration(skinParam.getIHtmlColorSet()));
 }
 
 /** @see abel/Entity.java:614-633 */

@@ -6,14 +6,6 @@
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { describe, it, expect } from 'vitest';
-import { renderState } from '../../../src/diagrams/state/renderer.js';
-import { assembleSvg } from '../../../src/index.js';
-import type { StateGeometry } from '../../../src/diagrams/state/layout.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-
-function makeGeo(overrides: Partial<StateGeometry> = {}): StateGeometry {
-  return { totalWidth: 300, totalHeight: 200, states: [], ...overrides };
-}
 
 /** The drawn SVG of a state source. */
 function render(...lines: string[]): string {
@@ -25,39 +17,6 @@ function contentAfterDefs(svg: string): string {
   const idx = svg.indexOf('</defs>');
   return idx === -1 ? svg : svg.slice(idx + '</defs>'.length);
 }
-
-// ---------------------------------------------------------------------------
-// Minimal geometry (AC #7)
-// ---------------------------------------------------------------------------
-
-describe('renderState — minimal geometry', () => {
-  it('result starts with <svg (AC #7)', () => {
-    const geo = makeGeo();
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result.startsWith('<svg')).toBe(true);
-  });
-
-  it('embeds width and height from geometry in svg root (mission G4 S1: px-suffixed, CucaDiagram shell)', () => {
-    const geo = makeGeo({ totalWidth: 400, totalHeight: 250 });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('width="400px"');
-    expect(result).toContain('height="250px"');
-  });
-
-  it('embeds background via the root style attribute, not a full-canvas <rect> (mission G4 S1 mechanism 1: jar draws no background rect for state)', () => {
-    const geo = makeGeo({ totalWidth: 300, totalHeight: 200 });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain(`background:${defaultTheme.colors.background};`);
-    expect(result).not.toContain('<rect width="300" height="200"');
-  });
-
-  it('carries the CucaDiagram-family root shell (mission G4 S1 mechanism 1)', () => {
-    const geo = makeGeo({ totalWidth: 300, totalHeight: 200 });
-    const result = assembleSvg(renderState(geo, defaultTheme));
-    expect(result).toContain('data-diagram-type="STATE"');
-    expect(result).toContain('zoomAndPan="magnify"');
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Pseudo-states: `CircleStart`, `CircleEnd`, `EntityImageSynchroBar`, `EntityImageBranch`, `EntityImagePseudoState`
@@ -196,7 +155,7 @@ describe('a composite state', () => {
   // inner result drawn inside it.
   it('wraps its box and its inner result in class="entity"', () => {
     const result = render('state Parent {', '  state Child', '}');
-    const parent = result.indexOf('<g class="entity" data-qualified-name="Parent" id="ent0001">');
+    const parent = result.indexOf('<g class="entity" data-qualified-name="Parent" id="ent0001" data-source-line="1">');
     const child = result.indexOf('<g class="entity" data-qualified-name="Parent.Child" id="ent0002"');
     expect(parent).toBeGreaterThanOrEqual(0);
     expect(child).toBeGreaterThan(parent);
@@ -248,26 +207,5 @@ describe('the shadow filter', () => {
     const result = render(...skin, 'state A');
     expect(result).not.toContain('<filter');
     expect(result).not.toContain('filter=');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// dbp-T2b: the document gradient reaches the fragment, as sequence/activity do
-// (`sequence/renderer-document.ts#documentChromeOf`); the jar paints it in
-// `SvgGraphics`' constructor (`SvgGraphics.java:178-183`).
-// ---------------------------------------------------------------------------
-
-describe('renderState — document gradient (dbp-T2b)', () => {
-  const GRADIENT = { color1: 'red', color2: 'blue', policy: '/' } as const;
-
-  it('carries theme.colors.backgroundGradient on the fragment', () => {
-    const theme = { ...defaultTheme, colors: { ...defaultTheme.colors, backgroundGradient: GRADIENT } };
-    expect(renderState(makeGeo(), theme).backgroundGradient).toEqual(GRADIENT);
-  });
-
-  it('leaves a solid background without the field (omitted, not undefined)', () => {
-    const fragment = renderState(makeGeo(), defaultTheme);
-    expect('backgroundGradient' in fragment).toBe(false);
-    expect(fragment.background).toBe('#FFFFFF');
   });
 });

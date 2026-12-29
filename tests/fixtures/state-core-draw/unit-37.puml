@@ -1,0 +1,6 @@
+@startuml
+state A
+state B
+remove A
+restore A
+@enduml

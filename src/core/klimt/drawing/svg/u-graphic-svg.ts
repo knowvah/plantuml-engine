@@ -372,6 +372,11 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
     return this.svg.createXml();
   }
 
+  /** Port-only: `SvgGraphicsCore#getScaledCanvas`, read after {@link getSvgString}. */
+  getScaledCanvas(): { width: number; height: number } {
+    return this.svg.getScaledCanvas();
+  }
+
   /** Port-only: `SvgGraphicsShadow#getUsedShadowId`, for a document drawn in fragments. */
   getUsedShadowId(): string | undefined {
     return this.svg.getUsedShadowId();

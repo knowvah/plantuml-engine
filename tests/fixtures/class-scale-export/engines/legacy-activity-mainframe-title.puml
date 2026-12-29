@@ -1,0 +1,8 @@
+@startuml
+mainframe Frame
+title T
+skinparam diagramBorderColor red
+(*) --> "First"
+"First" -->[go] "Second"
+"Second" --> (*)
+@enduml

@@ -10,12 +10,14 @@ import { withJarCompatibleStyleInput } from '../../src/core/internal-render-opti
 import { DeterministicMeasurer } from '../../src/core/measurer-deterministic.js';
 import type { StringMeasurer } from '../../src/core/measurer.js';
 import type { Theme } from '../../src/core/theme.js';
-import type { StateGeometry, StateNodeGeo } from '../../src/diagrams/state/state-geo-types.js';
-import type { FlatSvekLines } from '../../src/diagrams/state/state-svek-lines.js';
-import type { StateDiagramAST } from '../../src/diagrams/state/ast.js';
+import type { Entity } from '../../src/core/abel/Entity.js';
+import { LeafType } from '../../src/core/abel/LeafType.js';
+import { getSpecialPointId } from '../../src/core/svek/Cluster.js';
+import { SvekResult } from '../../src/core/svek/SvekResult.js';
+import type { State, StateDiagramAST } from '../../src/diagrams/state/ast.js';
 import type { StateDiagram } from '../../src/diagrams/state/StateDiagram.js';
-import { statePlugin } from '../../src/diagrams/state/index.js';
-import { entityNamesOf } from '../../src/diagrams/state/state-svek-composite.js';
+import { layoutState as layoutStateOf, statePlugin, type StateLayout } from '../../src/diagrams/state/index.js';
+import { scopeIdOf } from '../../src/diagrams/state/state-scopes.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../src/core/graph-layout.js';
 import { graphRenamed } from './dot-graph-names.js';
 import { fixtureIncludeStore } from './fixture-include-store.js';
@@ -60,6 +62,68 @@ export function captureStateLayout(source: string, runLayout = false): StateLayo
     plugin.layoutSync = orig;
   }
   return captured;
+}
+
+/** The id the tests name root's `[*]` start by. */
+export const INITIAL_ID = '__initial__';
+/** The id the tests name root's `[*]` end by. */
+export const FINAL_ID = '__final__';
+
+/** The id the tests name a group's special point by. */
+export function zaentId(compositeId: string): string {
+  return `__zaent_${compositeId}`;
+}
+
+/** The ids the tests name the `[*]` circles of one scope by. */
+export function scopedPseudoIds(scopeId: string): { initialId: string; finalId: string } {
+  return scopeId === ''
+    ? { initialId: INITIAL_ID, finalId: FINAL_ID }
+    : { initialId: `__init_${scopeId}`, finalId: `__final_${scopeId}` };
+}
+
+const PSEUDO_KIND: Partial<Record<LeafType, 'initialId' | 'finalId'>> = {
+  [LeafType.CIRCLE_START]: 'initialId',
+  [LeafType.CIRCLE_END]: 'finalId',
+};
+
+/** A `[*]` leaf's scoped pseudo id, or undefined for any other leaf. */
+function pseudoIdOf(e: Entity): string | undefined {
+  const leafType = e.getLeafType();
+  const kind = leafType === undefined ? undefined : PSEUDO_KIND[leafType];
+  return kind === undefined ? undefined : scopedPseudoIds(scopeIdOf(e.getParentContainer()!))[kind];
+}
+
+/** The names one non-root entity contributes: a group's node and special point, or a `[*]` leaf's pseudo id. */
+function addEntityNames(names: Map<string, string>, e: Entity): void {
+  if (e.isGroup()) {
+    names.set(e.getUid(), scopeIdOf(e));
+    names.set(getSpecialPointId(e), zaentId(scopeIdOf(e)));
+    return;
+  }
+  const pseudoId = pseudoIdOf(e);
+  if (pseudoId !== undefined) names.set(e.getUid(), pseudoId);
+}
+
+/** Every state record, depth first: a state, then its children, then its concurrent regions' states. */
+function allStates(states: readonly State[]): State[] {
+  return states.flatMap((s) => [s, ...allStates(s.children), ...s.concurrentRegions.flatMap(allStates)]);
+}
+
+/**
+ * Each DOT id a core pass can name, by the readable id the tests assert on: a state's or a note's AST id, a group's
+ * scope id, `__zaent_<scope>` for its special point and `__init_<scope>`/`__final_<scope>` for a `[*]` circle. Read
+ * before the driver runs, which rewrites the diagram.
+ */
+export function entityNamesOf(diagram: StateDiagram, ast: StateDiagramAST): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const quark of diagram.quarks()) {
+    const e = quark.getData();
+    if (e !== undefined && !e.isRoot()) addEntityNames(names, e);
+  }
+  const top = ast.rootRegions === undefined ? ast.states : [...ast.states, ...ast.rootRegions.flat()];
+  for (const s of allStates(top)) if (s.entity !== undefined) names.set(s.entity.getUid(), s.id);
+  for (const n of ast.notes ?? []) if (n.entity !== undefined) names.set(n.entity.getUid(), n.id);
+  return names;
 }
 
 /** The parsed diagram an AST from `parseState` carries. */
@@ -115,24 +179,30 @@ export interface CoreLineFacts {
   readonly hidden: boolean;
 }
 
-/** The root pass's lines as core `SvekEdge` draws them (`StateGeometry.flatLines`), in `Bibliotekon#allLines` order. */
-export function rootLinesOf(geo: StateGeometry): CoreLineFacts[] {
-  return linesOf(geo.flatLines);
+/** The root pass's lines as core `SvekEdge` draws them, in `Bibliotekon#allLines` order. */
+export function rootLinesOf(layout: StateLayout): CoreLineFacts[] {
+  if (!(layout.textBlock instanceof SvekResult)) throw new Error('a state layout whose text block is no SvekResult');
+  return layout.textBlock
+    .getDotStringFactory()
+    .getBibliotekon()
+    .allLines()
+    .map((line) => {
+      const link = line.getLink();
+      return {
+        uid: link.getUid(),
+        from: link.getEntity1().getName(),
+        to: link.getEntity2().getName(),
+        hidden: link.isHidden(),
+      };
+    });
 }
 
-/** A nested pass's lines, hung on the node that draws them (`StateNodeGeo.svekLines`). */
-export function nodeLinesOf(node: StateNodeGeo): CoreLineFacts[] {
-  return linesOf(node.svekLines);
+/** The plugin's layout with the theme a test already holds: the maker's text block for `ast`. */
+export function layoutState(ast: StateDiagramAST, _theme: Theme, measurer: StringMeasurer): StateLayout {
+  return layoutStateOf(ast, measurer);
 }
 
-function linesOf(lines: FlatSvekLines | undefined): CoreLineFacts[] {
-  return (lines?.bibliotekon.allLines() ?? []).map((line) => {
-    const link = line.getLink();
-    return {
-      uid: link.getUid(),
-      from: link.getEntity1().getName(),
-      to: link.getEntity2().getName(),
-      hidden: link.isHidden(),
-    };
-  });
+/** The plugin's render of a layout: core's export of the text block. */
+export function renderState(layout: StateLayout, theme: Theme): ReturnType<typeof statePlugin.render> {
+  return statePlugin.render(layout, theme);
 }

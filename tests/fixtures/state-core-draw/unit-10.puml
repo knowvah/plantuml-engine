@@ -1,0 +1,4 @@
+@startuml
+mainframe M
+state A
+@enduml

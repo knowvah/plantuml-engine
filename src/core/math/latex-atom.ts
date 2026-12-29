@@ -11,7 +11,6 @@ import type { StringBounder } from '../klimt/font/StringBounder.js';
 import { FontStack } from '../klimt/font/FontStack.js';
 import { MARGIN, SIZE_14 } from '../klimt/shape/GraphicStrings.js';
 import { renderLatexAsImage } from '../latex.js';
-import { text } from '../svg-shapes-text.js';
 import { UImage } from '../klimt/shape/UImage.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import { drawRollback, rollbackDimension } from './ScientificEquationSafe.js';
@@ -56,21 +55,6 @@ export function rollbackLayout(formula: string, stringBounder: StringBounder): R
     fontSize: SIZE_14,
     fontFamily: FontStack.build(FontStack.MONOSPACE).getSvgFamily(),
   };
-}
-
-/** `GraphicStrings.TEXTCOLOR`'s light colour, black (GraphicStrings.java:68). */
-const ROLLBACK_TEXT_COLOR = '#000000';
-
-/** A rolled-back formula drawn by a string-built renderer: its source in monospace, `top` being the atom box's top
- *  (`AtomMath#drawU` -> `ScientificEquationSafe#drawU`, ScientificEquationSafe.java:124-128). */
-export function rollbackSvgText(layout: RollbackLayout, x: number, top: number): string {
-  return text(x + layout.dx, top + layout.baseline, layout.text, {
-    fill: ROLLBACK_TEXT_COLOR,
-    fontFamily: layout.fontFamily,
-    fontSize: layout.fontSize,
-    lengthAdjust: 'spacing',
-    textLength: layout.textWidth,
-  });
 }
 
 /**

@@ -74,10 +74,7 @@ export interface CreoleTextRun {
    *  `CommandCreoleUrl.ts#resolveUrlAndTooltip` parses `{tooltip}` and
    *  defaults it to the url when absent, matching upstream's
    *  `resolveLabel` exactly. Consumed by `activity-renderer-text.ts
-   *  #drawCreoleUrlLine` (T2c); `state/renderer-box.ts#renderStateRuns`
-   *  (a different engine, outside this task's write-set) still passes
-   *  `run.url` as its own `tooltip` arg and is therefore UNCHANGED by
-   *  this field's mere existence. */
+   *  #drawCreoleUrlLine` (T2c). */
   readonly tooltip?: string;
   /** The run's EFFECTIVE font size — `getFont(atom.font).size`
    *  (`FontConfiguration.java:98-104`), i.e. already muted by 3 for a

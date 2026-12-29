@@ -285,10 +285,8 @@ export class DotStringFactory {
   }
 
   /**
-   * The layout `solve` read: upstream's `SvgResult`, which it parses and drops (`:393-492`). Port-only, for an engine
-   * that still reads geometry the solved objects do not hold: state's composite read-back
-   * (`state-svek-pass-read.ts#renamePass`) re-reads each pass for its own builders. Retired by #302/#303, when state's
-   * clusters and leaves draw through core. `undefined` before `solve`.
+   * The layout `solve` read: upstream's `SvgResult`, which it parses and drops (`:393-492`). Port-only: what a DOT
+   * test reads of the pass. `undefined` before `solve`.
    */
   getLayoutResult(): DotLayoutResult | undefined {
     return this.layoutResult;

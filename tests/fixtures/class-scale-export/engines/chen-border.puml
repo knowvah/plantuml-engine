@@ -1,0 +1,12 @@
+@startchen
+skinparam diagramBorderColor red
+entity DIRECTOR {
+  Number <<key>>
+}
+entity CUSTOMER {
+}
+relationship RENTED_TO {
+}
+RENTED_TO -1- CUSTOMER
+RENTED_TO -N- DIRECTOR
+@endchen

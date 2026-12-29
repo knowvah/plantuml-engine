@@ -1,0 +1,8 @@
+@startuml
+state Parent {
+state Child1 $tagX
+state Child2
+Child1 --> Child2
+}
+remove $tagX
+@enduml

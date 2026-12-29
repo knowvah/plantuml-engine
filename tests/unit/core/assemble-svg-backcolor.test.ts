@@ -131,54 +131,6 @@ describe('assembleSvg — JSON family document gradient (SvgGraphics.java:178-18
 });
 
 // ---------------------------------------------------------------------------
-// state
-// ---------------------------------------------------------------------------
-
-describe('assembleSvg — STATE document background (SvgGraphics.java:176-192)', () => {
-  it('a gradient: one def + one url rect as the first child, no root background (state-gradient)', () => {
-    const svg = assembleSvg(fragment('STATE', { background: 'red/blue', backgroundGradient: RED_BLUE }));
-    expect(rootGroupChildren(svg)).toBe(gradientRect(gradientId(svg), W, H) + INNER);
-    expect(rootStyle(svg)).toBe(`width:${String(W)}px;height:${String(H)}px;`);
-  });
-
-  it('sizes the rect as the root is, untruncated (format(maxX), SvgGraphics.java:864-867)', () => {
-    const svg = assembleSvg(fragment('STATE', { width: 72.9, height: 260.4, backgroundGradient: RED_BLUE }));
-    expect(rootGroupChildren(svg)).toBe(gradientRect(gradientId(svg), 72.9, 260.4) + INNER);
-  });
-
-  it('black: no rect, root background:#000000 kept (state-black)', () => {
-    const svg = assembleSvg(fragment('STATE', { background: BLACK }));
-    expect(rootGroupChildren(svg)).toBe(INNER);
-    expect(rootStyle(svg)).toContain('background:#000000;');
-  });
-
-  it('transparent (#00000000): no rect and no root background (SvgGraphics.java:187-189,805-806)', () => {
-    const svg = assembleSvg(fragment('STATE', { background: '#00000000' }));
-    expect(rootGroupChildren(svg)).toBe(INNER);
-    expect(rootStyle(svg)).toBe(`width:${String(W)}px;height:${String(H)}px;`);
-  });
-
-  it('white: no rect, as before', () => {
-    const svg = assembleSvg(fragment('STATE', { background: '#FFFFFF' }));
-    expect(rootGroupChildren(svg)).toBe(INNER);
-  });
-
-  it('a chrome-wrapped body still gets the gradient rect ahead of the title (the constructor paints before any draw)', () => {
-    const svg = assembleSvg(wrapped('STATE', { backgroundGradient: RED_BLUE }));
-    expect(rootGroupChildren(svg)).toBe(gradientRect(gradientId(svg), W, H) + TITLE + INNER);
-  });
-
-  it('a chrome-wrapped body gets the solid rect ahead of the title too (jar: titled state, #EEEEEE)', () => {
-    // Jar render (`scripts/oracle-render.sh`) of `skinparam backgroundColor #EEEEEE` + `title Hello` + one
-    // state: `<g …><rect x="0" y="0" width="72" height="185" fill="#EEE" style="stroke:none;"/><g class="title"`.
-    const svg = assembleSvg(wrapped('STATE', { background: '#EEEEEE' }));
-    expect(rootGroupChildren(svg)).toBe(
-      `<rect x="0" y="0" width="${String(W)}" height="${String(H)}" fill="#EEE" stroke="none"/>` + TITLE + INNER,
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
 // class
 // ---------------------------------------------------------------------------
 

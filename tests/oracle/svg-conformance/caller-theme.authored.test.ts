@@ -69,6 +69,8 @@ const ZERO: readonly string[] = [
   'state.monochrome',
   // #304: core `EntityImageNote` sizes the note from its style (`EntityImageNote.java:100-110`)
   'state.partial',
+  // #436: core's export draws state through `UGraphicHandwritten` (`TextBlockExporter.java:285-287`)
+  'state.sketchy',
   'activity.dark',
   'activity.monochrome',
   'activity.partial',
@@ -113,7 +115,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   // #304: the note is core's (`EntityImageNote.java:100-110`); what is left is the handwritten mode.
   'class.sketchy': { maxDiffs: 18, written: 18, reason: '#402 (handwritten)' },
   'object.sketchy': { maxDiffs: 11, written: 11, reason: '#402 (handwritten)' },
-  'state.sketchy': { maxDiffs: 24, written: 24, reason: '#402 (handwritten)' },
   'activity.sketchy': { maxDiffs: 33, written: 33, reason: '#402 (handwritten)' },
   'mindmap.sketchy': { maxDiffs: 7, written: 7, reason: '#402 (handwritten)' },
   'mindmap.dark': { maxDiffs: 17, written: 17, reason: '#403 (mode dark)' },

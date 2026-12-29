@@ -32,8 +32,4 @@ describe('renderFixtureState — assetStore forwarding (D6, cdd6-T1c)', () => {
     expect(svg).not.toMatch(BLANK_TITLE);
     expect(svg).toMatch(/<g class="title"><path/);
   });
-
-  it('throws a named error when the markup holds no diagram block', () => {
-    expect(() => renderFixtureState('not a diagram', new DeterministicMeasurer())).toThrow(/no diagram block found/);
-  });
 });

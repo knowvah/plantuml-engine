@@ -1,0 +1,7 @@
+@startuml
+state C {
+  P --> Q
+  --
+  R --> S
+}
+@enduml

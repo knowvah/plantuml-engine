@@ -27,8 +27,7 @@ import { describe, it, expect } from 'vitest';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
-import { computeRemovedIds, filterRemovedEntities } from '../../../src/diagrams/state/state-directives.js';
+import { layoutState } from '../../helpers/state-layout-capture.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
@@ -111,94 +110,12 @@ describe('$tag parsing on state declarations', () => {
   });
 });
 
-describe('remove/restore directive parsing', () => {
-  it('keeps directives in source order', () => {
-    const states = ['state A', 'state B $z'];
-    expect([...computeRemovedIds(parse([...states, 'remove *', 'restore $z'].join('\n')))]).toEqual(['A']);
-    expect([...computeRemovedIds(parse([...states, 'restore $z', 'remove *'].join('\n')))]).toEqual(['A', 'B']);
-  });
-});
-
-describe('computeRemovedIds semantics', () => {
-  it('remove $tag removes exactly the tagged states', () => {
-    const ast = parse(['state A $v', 'state B', 'remove $v'].join('\n'));
-    expect([...computeRemovedIds(ast)]).toEqual(['A']);
-  });
-
-  it('remove * removes everything; restore $tag revives only the tagged (last writer wins)', () => {
-    const ast = parse(['state A $tagA', 'state B $tagB', 'remove *', 'restore $tagA'].join('\n'));
-    expect([...computeRemovedIds(ast)]).toEqual(['B']);
-  });
-
-  it('restore after remove of the same name is a no-op pair', () => {
-    const ast = parse(['state A', 'state B', 'remove A', 'restore A'].join('\n'));
-    expect(computeRemovedIds(ast).size).toBe(0);
-  });
-
-  it('<<stereotype>> matches by stereotype label', () => {
-    const ast = parse(['state F <<choice>>', 'state G', 'remove <<choice>>'].join('\n'));
-    expect([...computeRemovedIds(ast)]).toEqual(['F']);
-  });
-
-  it('remove @unlinked purges only states with no incident transition', () => {
-    const ast = parse(['state a', 'state z', 'a --> b', 'remove @unlinked'].join('\n'));
-    expect([...computeRemovedIds(ast)].sort()).toEqual(['z']);
-  });
-
-  it('@unlinked treats links to (non-@unlinked-)removed entities as absent', () => {
-    // b's only transition goes to a, which `remove a` removes -- so b is unlinked.
-    const ast = parse(['state a', 'a --> b', 'remove a', 'remove @unlinked'].join('\n'));
-    expect([...computeRemovedIds(ast)].sort()).toEqual(['a', 'b']);
-  });
-
-  it('reaches into nested composites (tags on a child inside state Parent { })', () => {
-    const ast = parse(['state Parent {', 'state Child1 $tagX', 'state Child2', '}', 'remove $tagX'].join('\n'));
-    expect([...computeRemovedIds(ast)]).toEqual(['Child1']);
-  });
-
-  it('a note attached to a state counts as a visible link for @unlinked', () => {
-    // z has no transition but IS the target of a note -- @unlinked must NOT
-    // purge it (collectVisibleLinks includes note-target connectors).
-    const ast = parse(['state a', 'state z', 'note right of z : text', 'remove @unlinked'].join('\n'));
-    expect([...computeRemovedIds(ast)]).toEqual(['a']);
-  });
-});
-
 describe('filterRemovedEntities at the layout boundary', () => {
-  it('returns the same object when no remove directives exist', () => {
-    const ast = parse('state A');
-    expect(filterRemovedEntities(ast)).toBe(ast);
-  });
-
-  it('drops a removed top-level state and any transition touching it', () => {
-    const ast = parse(['state A', 'state B', 'A --> B', 'remove B'].join('\n'));
-    const f = filterRemovedEntities(ast);
-    expect(f.states.map((s) => s.id)).toEqual(['A']);
-    expect(f.transitions).toHaveLength(0);
-  });
-
-  it('recursively prunes a removed NESTED child and its inner-scope transition', () => {
-    const ast = parse(
-      ['state Parent {', 'state Child1 $tagX', 'state Child2', 'Child1 --> Child2', '}', 'remove $tagX'].join('\n'),
-    );
-    const f = filterRemovedEntities(ast);
-    const parent = f.states.find((s) => s.id === 'Parent')!;
-    expect(parent.children.map((c) => c.id)).toEqual(['Child2']);
-    expect(parent.transitions).toHaveLength(0);
-  });
-
   it('DOT graph excludes the removed state and its transition (xoravu-40-gebe122 shape)', () => {
     const source = ['state "A" as a $tagA {', '}', 'state "B" as b $tagB {', '}', 'remove $tagA'].join('\n');
     const g = captureDotGraph(source);
     // ssd T8: the flat pass is core's, whose DOT names each node by its entity uid.
     const b = parse(source).states.find((s) => s.id === 'b')!;
     expect(nodeIds(g)).toEqual([b.entity!.getUid()]);
-  });
-
-  it('drops a note whose target state was removed', () => {
-    const ast = parse(['state a $tagA', 'note right of a : text', 'remove $tagA'].join('\n'));
-    const f = filterRemovedEntities(ast);
-    expect(f.states).toHaveLength(0);
-    expect(f.notes ?? []).toHaveLength(0);
   });
 });

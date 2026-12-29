@@ -56,19 +56,6 @@ export function getStyleState(stereotype: Stereotype | undefined, styleBuilder: 
   return merged(styleBuilder, STYLE.withStereotype(stereotype));
 }
 
-/** @see EntityImageStateCommon.java:104-106 */
-export function getStyleStateBody(stereotype: Stereotype | undefined, styleBuilder: StyleBuilder): Style {
-  return merged(styleBuilder, STYLE.add('body').withStereotype(stereotype));
-}
-
-/**
- * The protected instance `getStyleStateDescription()`, for the state engine's own drawing until it retires (#303).
- * @see EntityImageStateCommon.java:113-116
- */
-export function getStyleStateDescriptionOfImage(stereotype: Stereotype | undefined, styleBuilder: StyleBuilder): Style {
-  return merged(styleBuilder, STYLE.add('name').withStereotype(stereotype));
-}
-
 /** @see EntityImageStateCommon.java:61 */
 export abstract class EntityImageStateCommon extends AbstractEntityImage {
   /** @see EntityImageStateCommon.java:65-68 */

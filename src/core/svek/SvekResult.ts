@@ -20,8 +20,7 @@
  * description and state engines are all reading the SAME two numbers off
  * the SAME method. They previously each declared their own copy — four
  * declarations of two constants — and the drift that predicts had already
- * started: `state/layout-ink-extent.ts` cross-referenced a class file that
- * did not exist.
+ * started.
  *
  * **Why these are shared and `HACK_X_FOR_POLYGON` is not.** The ink modules
  * carry a stated klimt-free-module convention that duplicates
@@ -50,7 +49,9 @@ import type { SvekEdgeInput } from './SvekEdge.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { PassVisitor } from './SvekNode.js';
 import { drawEdges, edgeInputsOf } from './svek-result-edges.js';
+import { drawKermorNotes } from './cluster-kermor-notes.js';
 import { buildCluster } from './svek-result-cluster.js';
+import type { ClusterLayout } from './cluster-layout.js';
 import { drawUntranslated } from './svek-result-untranslated.js';
 import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
 
@@ -194,6 +195,21 @@ export class SvekResult implements IEntityImage {
     this.drawAll(ug);
   }
 
+  /** `Cluster#drawU` for one cluster of this pass. @see Cluster.java:311-351 */
+  private drawCluster(cluster: ClusterLayout, ug: UGraphic): void {
+    const group = cluster.getGroup();
+    const { skinParam } = this.seams;
+    // Its kermor notes first, ahead of the comment and the group (Cluster.java:315-320).
+    drawKermorNotes(ug, cluster, skinParam);
+    // A group that became a leaf after it was printed: `Cluster#getStyle` throws in `drawU`'s `try`, so the frame and
+    // its header are not drawn (Cluster.java:341-344, 407-413, Entity.java:358-372).
+    if (!group.isGroup()) return;
+    // The frame is refitted onto its border points on every walk, the ink walk's included, unless the group is hidden
+    // (Cluster.java:312-313, 342). The drawn half is built from the box that refit leaves.
+    if (!group.isHidden()) cluster.fitToEntryExitPoints(ug.getStringBounder());
+    buildCluster(cluster, this.dotData.geDiagramType(), skinParam).drawU(ug);
+  }
+
   /**
    * `drawU`. A hidden node or line is drawn through `UHidden.HIDDEN` (`SvekResult.java:84,97`), which the
    * `LimitFinder` of the ink walk takes and still measures (`LimitFinder.java:79`).
@@ -209,15 +225,7 @@ export class SvekResult implements IEntityImage {
     const ugO = ug.apply(origin);
     const clusterUg = this.swimlanes() ? ug.apply(UTranslate.dx(origin.getDx())) : ugO;
     for (const cluster of bibliotekon.allCluster()) {
-      const group = cluster.getGroup();
-      // A group that became a leaf after it was printed: `Cluster#getStyle` throws in `drawU`'s `try`, so the frame and
-      // its header are not drawn (Cluster.java:341-344, 407-413, Entity.java:358-372).
-      if (!group.isPacked() && group.isGroup()) {
-        // `Cluster#drawU` refits the frame onto its border points on every walk, the ink walk's included, unless the
-        // group is hidden (Cluster.java:312-313, 342). The drawn half is built from the box that refit leaves.
-        if (!group.isHidden()) cluster.fitToEntryExitPoints(ug.getStringBounder());
-        buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
-      }
+      if (!cluster.getGroup().isPacked()) this.drawCluster(cluster, clusterUg);
     }
 
     for (const node of bibliotekon.allNodes()) {

@@ -1,0 +1,4 @@
+@startuml
+state A <<S>> #pink
+state A #red
+@enduml

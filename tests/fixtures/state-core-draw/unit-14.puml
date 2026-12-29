@@ -1,0 +1,3 @@
+@startuml
+state A $t1<<S>> [[http://x]] #pink;line:blue;line.dashed
+@enduml

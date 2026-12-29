@@ -239,7 +239,7 @@ interface ClusterHandles {
  * label), `${outerName}i` (the SAME `borderPointAncestorWrap` boolean that
  * gates `a`, wrapping `ee`'s own non-port content —
  * `ClusterDotString.java:151-152`) — see `plans/g6-cluster-geometry/batch-4/
- * withlabel-derivation.md` §2c/§5 and `state-composite-frontier.ts` for the
+ * withlabel-derivation.md` §2c/§5 and `svek/FrontierCalculator.ts` for the
  * post-layout box correction this nesting's `initial` bbox feeds.
  *
  * Returns the `ClusterIndex` (G5 C2) so `layoutGraph()` can re-key the
@@ -419,7 +419,7 @@ export function addClusters(b: GvGraphBuilder, input: DotInputGraph): ClusterInd
     }
     // G7 T14b: must run BEFORE the `innerMarginLevels === undefined` check
     // below: a border-point cluster always has `innerMarginLevels === undefined`
-    // (`state-composite-cluster.ts`'s own guard), so without this early
+    // (`svek/cluster-dot-string.ts` sets it for no border-point cluster), so without this early
     // branch it would silently fall into the flat `main.addNode` loop,
     // losing the rank/`ee`/`i` structure entirely.
     if (c.portRanksLabelOnEe === true) {

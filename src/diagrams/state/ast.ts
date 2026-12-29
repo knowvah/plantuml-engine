@@ -1,5 +1,9 @@
 /**
  * AST type definitions for PlantUML state diagrams.
+ *
+ * Since #436 the layout reads one member, {@link StateDiagramAST.diagram}: the core svek driver lays out and draws the
+ * parsed `StateDiagram` itself. The rest is the projection of that diagram (`state-ast-from-diagram.ts`) the parser
+ * tests assert on.
  */
 
 // ---------------------------------------------------------------------------
@@ -7,7 +11,7 @@
 // core/command/JsonNode.ts (mission shared-seam-extraction D7).
 // ---------------------------------------------------------------------------
 
-import type { StateUrl } from './state-geo-types.js';
+import type { StateUrl } from './state-url.js';
 import type { Separator } from '../../core/svek/ConcurrentStates.js';
 import type { StateDiagram } from './StateDiagram.js';
 import type { Entity } from '../../core/abel/Entity.js';
@@ -94,7 +98,7 @@ export interface State {
    *  (`StateDiagram#concurrentState` -> `gotoGroup` -> `new Entity`, `StateDiagram.java:197-211`).
    *  `Entity#leafs()` walks a composite's quark children in that order (`Entity.java:649-657`), so a
    *  region that became a leaf (`overrideImage`, `Entity.java:395-405`) is sorted among its siblings
-   *  by this tick in the cluster's DOT (`state-composite-cluster.ts#resolveLeafsInCreationOrder`). */
+   *  by this tick in the cluster's DOT. */
   concurrentRegionCreationIndexes?: readonly number[];
   /** Orientation of the `--`/`||` line(s) that produced `concurrentRegions`
    *  (undefined until one is seen). Last-write-wins, mirroring upstream
@@ -148,7 +152,7 @@ export interface State {
    * `$tag` names attached via a state declaration (`state Foo $a $b`, or
    * `state "A" as a $tagA { }` on a composite opener) — upstream
    * `Entity#stereotags()` (`Set<Stereotag>`). Consulted by `remove`/
-   * `restore $tag` directives (state-directives.ts#computeRemovedIds) —
+   * `restore $tag` directives (`CucaDiagram#removeOrRestore`) —
    * mirrors the class engine's `Classifier.tags` precedent exactly (the
    * SAME shared `CommandCreateClassMultilines#addTags`/`Stereotag`/
    * `HideOrShow` machinery upstream, reused verbatim by the state factory).
@@ -168,14 +172,8 @@ export interface State {
    * uid, so in the order the factory's passes walk the source: PASS ONE
    * (declarations, nested source order), then PASS TWO/THREE (transitions +
    * their own newly-auto-created endpoints, transition source order). A `remove`d state still gets a
-   * REAL `creationIndex` here (stamped during parsing, before
-   * `state-directives.ts#filterRemovedEntities` excludes it from the
-   * layout-input AST) -- its raw tick is simply never attached to any
-   * surviving `StateNodeGeo`, which is what lets downstream numbering
-   * (`renderer-uid.ts`) use RAW `creationIndex` values directly (no dense
-   * re-packing) and still reproduce jar's real id GAP at that slot.
-   * `undefined` for every hand-built AST literal predating this mission
-   * (unit-test fixtures, `renderer-uid.ts`'s own dense-fallback path).
+   * REAL `creationIndex` here (stamped during parsing), so the jar's id GAP at that slot is the tick's own.
+   * `undefined` for every hand-built AST literal predating this mission (unit-test fixtures).
    * cms T3: projected from the entity's uid, the core `CucaDiagram#cpt1` tick its constructor took
    * (`Entity.java:173`).
    * @see plans/g4-state-svg/ledger.md (S7)
@@ -282,9 +280,7 @@ export interface StateDiagramAST {
    * (state-scopes.ts) -- `scopeId` is the SAME string
    * `scopeIdOf`/`concurrentRegionScopeId` already produce (top level `''`,
    * a composite's own `id`, or a concurrent region's `concurrentRegionScopeId`
-   * form), matching the scope-id convention `state-composite-pass.ts
-   * #scopedPseudoIds`/`addLocalPseudoNodes` already use at layout time so
-   * both sides agree on the same key without re-deriving it independently.
+   * form).
    * Filled by the projection, from the start and end leaves (`state-ast-from-diagram.ts`).
    * `undefined` for every hand-built AST literal predating this mission.
    * @see ~/git/plantuml/.../statediagram/StateDiagram.java#getStart
@@ -294,8 +290,8 @@ export interface StateDiagramAST {
   pseudoCreationIndex?: ReadonlyMap<string, number>;
   /**
    * ssd T3: the finished core diagram the AST was projected from (`parseState`), which the core svek driver lays out
-   * (`CucaDiagramFileMakerSvek#getTextBlock`). `undefined` for a hand-built AST, which `layout.ts#layoutState` lays
-   * out only when it is empty.
+   * (`CucaDiagramFileMakerSvek#getTextBlock`). `undefined` for a hand-built AST, which `index.ts#layoutState`
+   * refuses.
    */
   diagram?: StateDiagram;
 }

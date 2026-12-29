@@ -85,7 +85,7 @@ export function setOrDelete<K extends 'color' | 'lineColor' | 'stereotype'>(
  * `Stereogroup#getLeafType`'s answer as this port's `StateKind`: upstream reads the FIRST `<<label>>` of the group,
  * lower-cased, against `choice`/`fork`/`join`/`start`/`junction`/`end`/`history`/`history*`; anything else keeps
  * `LeafType.STATE` (our `'normal'`). `<<entrypoint>>`/`<<exitpoint>>` stay normal: the independent `EntityPosition`
- * axis (`./state-entity-position.ts`) classifies them. ssq T4: read through the core `Stereogroup`, so the port's
+ * axis (`core/abel/EntityPosition.ts`) classifies them. ssq T4: read through the core `Stereogroup`, so the port's
  * former `deephistory` key is gone (the jar draws `state x <<deepHistory>>` as a plain state, probe
  * `probe_deephistory_label`).
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/stereo/Stereogroup.java:115-139

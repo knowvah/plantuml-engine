@@ -53,7 +53,7 @@ export const activityLegacyPlugin: SyncPlugin<ActivityDiagram, ActivityLegacyLay
     return { textBlock: layoutActivityLegacy(ast, measurer, services?.elk), diagram: ast, measurer };
   },
 
-  render(layout) {
-    return exportTitledTextBlock(layout, ACTIVITY_LEGACY_ROUTE);
+  render(layout, theme) {
+    return exportTitledTextBlock(layout, ACTIVITY_LEGACY_ROUTE, theme);
   },
 };

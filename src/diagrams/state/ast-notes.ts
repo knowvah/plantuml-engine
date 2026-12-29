@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import type { Entity } from '../../core/abel/Entity.js';
-import type { StateUrl } from './state-geo-types.js';
+import type { StateUrl } from './state-url.js';
 
 export type NotePosition = 'left' | 'right' | 'top' | 'bottom';
 
@@ -32,9 +32,8 @@ export interface StateNote {
    * mission A4 Phase L iter 9. Mirrors upstream's leaf placement: a note is
    * `diagram.reallyCreateLeaf`d under `quarkInContext(...)`, which resolves
    * relative to `getCurrentGroup()` -- the SAME "current parsing scope"
-   * convention `FlatLink.scopeId` (state-composite-detect.ts) already uses
-   * for `'[*]'` pseudostates. Drives which svek pass
-   * (state-composite-pass.ts) the note's own DOT node is emitted into.
+   * a `'[*]'` pseudostate takes. The group is the svek pass the note's
+   * own DOT node is emitted into.
    * Made by core `CommandFactoryNoteOnEntity` (`CommandFactoryNoteOnEntity.java:342-344`).
    * Made by core `CommandFactoryNote` (`CommandFactoryNote.java:206-212`).
    */

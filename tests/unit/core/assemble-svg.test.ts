@@ -248,30 +248,6 @@ describe('assembleSvg — CLASS: a lost <g> wrapper cannot fail quietly', () => 
 });
 
 // ---------------------------------------------------------------------------
-// STATE finalize (formerly assembleStateShell) — the chrome-present branch
-// tests/unit/state/renderer-shell.test.ts does not cover, since it only
-// exercises the no-chrome path via renderState directly.
-// ---------------------------------------------------------------------------
-
-describe('assembleSvg — STATE background rect spliced once chrome has wrapped', () => {
-  it('draws the background rect first for a bodyWrapped (chrome-present) fragment (dbp-T2a)', () => {
-    // `SvgGraphics.java:176-192` paints before any draw, chrome included (jar render of a titled state with
-    // `skinparam backgroundColor #EEEEEE`: the rect precedes `<g class="title">`).
-    const svg = assembleSvg({
-      body: ROOT_GROUP_OPEN + INNER + '</g>',
-      width: 100,
-      height: 80,
-      background: '#808080',
-      bodyWrapped: true,
-      diagramType: 'STATE',
-    });
-    expect(rootGroupChildren(svg)).toBe(
-      '<rect x="0" y="0" width="100" height="80" fill="#808080" stroke="none"/>' + INNER,
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
 // JSON/YAML/HCL finalize (formerly assembleJsonShell) — no prior dedicated
 // unit test existed; this is new, direct coverage of the moved logic.
 // ---------------------------------------------------------------------------
@@ -503,23 +479,6 @@ describe('assembleSvg — AC5: the other diagram types are byte-unchanged', () =
         ROOT_GROUP_OPEN +
         '<rect x="0" y="0" width="66" height="46" fill="#EEE" stroke="none"/>' +
         '<rect x="0" y="0" width="64" height="44" fill="none" stroke="#F00" stroke-width="1"/>' +
-        INNER +
-        '</g></svg>',
-    );
-  });
-
-  it('STATE (non-default background, unwrapped body)', () => {
-    const svg = assembleSvg({
-      body: INNER,
-      width: 100,
-      height: 80,
-      background: '#808080',
-      diagramType: 'STATE',
-    });
-    expect(svg).toBe(
-      pinnedPrologue('STATE', 100, 80, 'width:100px;height:80px;background:#808080;') +
-        ROOT_GROUP_OPEN +
-        '<rect x="0" y="0" width="100" height="80" fill="#808080" stroke="none"/>' +
         INNER +
         '</g></svg>',
     );

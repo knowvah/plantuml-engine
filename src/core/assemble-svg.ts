@@ -42,7 +42,7 @@ import { printedDiagramTypeOf } from './printed-diagram-type.js';
 import { formatShiftedCoordinates } from './annotations/coord-shift.js';
 import type { AssembledSvg, RenderFragment } from './dispatcher.js';
 import { svgRoot, group } from './svg.js';
-import { spliceAsFirstChild, spliceIntoContentGroup } from './assemble-svg-splice.js';
+import { spliceAsFirstChild } from './assemble-svg-splice.js';
 import { finalizeSequenceFragment } from './assemble-svg-sequence.js';
 import { finalizeActivityFragment } from './assemble-svg-activity.js';
 import { finalizeJsonFragment } from './assemble-svg-json.js';
@@ -130,50 +130,6 @@ function finalizeClassFragment(fragment: RenderFragment): RenderFragment {
     exported.height,
   );
   return background === '' ? exported : { ...exported, body: spliceAsFirstChild(exported.body, background) };
-}
-
-// ---------------------------------------------------------------------------
-// state finalize (formerly state/renderer-shell.ts#assembleStateShell)
-// ---------------------------------------------------------------------------
-
-/**
- * mission G4 S5 / dbp-T2a: the content-level document background, the FIRST
- * child of the content `<g>`, on top of the root `style="...background:...;"`
- * `assembleDocumentShell` already handles -- `SvgGraphics`' constructor paint
- * (`SvgGraphics.java:183-199`, `assemble-svg-backcolor.ts#backcolorMarkup`):
- * a gradient always, a plain colour unless `#00000000`/`#000000`/`#FFFFFF`
- * (`:193-198`; `tests/fixtures/document-background/state-black.svg` draws no
- * rect). Sized to the exported canvas, `format(maxX)` by `format(maxY)`
- * (`SvgGraphics.java:864-867`). The constructor runs before
- * any draw, chrome included (`TextBlockExporter.java:169-177`), so a
- * chrome-wrapped (`bodyWrapped`) body gets the rect spliced ahead of its title
- * too (jar render of a titled state with `skinparam backgroundColor #EEEEEE`:
- * `<rect … fill="#EEE"/>` precedes `<g class="title">`); the former
- * chrome-present carve-out recorded only that the sampled corpus lacked the case.
- */
-/**
- * stdd T4a: `TextBlockExporter#exportTo` (`TextBlockExporter.java:160-177`) for state: the scale resolves over
- * the chrome-and-margin dimension and the body (border included, `maybeDrawBorder`, `:171`) is drawn at it;
- * the constructor's paint is at the exported canvas (`SvgGraphics.java:808-811`). Unscaled, `exportTo` hands
- * the body back untouched and this is dss T3f's `finalizeStateBody` byte for byte.
- */
-function finalizeStateFragment(fragment: RenderFragment): RenderFragment {
-  // `calculateFinalDimension` (`:310-314`) is the svek block plus the margin, before `ensureVisible`'s bump
-  // (`SvgGraphics.java:129-135`): the layout folded the margin (`layout.ts#applyStateDocumentMargin`) and kept
-  // the block as `preChromeWidth`/`preChromeHeight`; the chromed path already set `exportedDimension`.
-  const exportedDimension = exportedDimensionOf(fragment);
-  const border = diagramBorderRect(fragment, exportedDimension);
-  const content =
-    fragment.bodyWrapped === true ? spliceIntoContentGroup(fragment.body, border) : group(border + fragment.body);
-  const carrier = exportedDimension === undefined ? fragment : { ...fragment, exportedDimension };
-  const exported = exportTo(carrier, content);
-  const backgroundRect = backcolorMarkup(
-    fragment.background,
-    fragment.backgroundGradient,
-    exported.width,
-    exported.height,
-  );
-  return { ...exported, body: spliceIntoContentGroup(exported.body, backgroundRect) };
 }
 
 // ---------------------------------------------------------------------------
@@ -268,8 +224,6 @@ function finalizeShellFragment(fragment: RenderFragment): RenderFragment {
       return finalizeClassFragment(fragment);
     case DIAGRAM_TYPE_DESCRIPTION:
       return finalizeDescriptionFragment(fragment);
-    case DIAGRAM_TYPE_STATE:
-      return finalizeStateFragment(fragment);
     case DIAGRAM_TYPE_SEQUENCE:
       return finalizeSequenceFragment(fragment);
     case DIAGRAM_TYPE_ACTIVITY:
@@ -278,6 +232,7 @@ function finalizeShellFragment(fragment: RenderFragment): RenderFragment {
     case DIAGRAM_TYPE_YAML:
     case DIAGRAM_TYPE_HCL:
       return finalizeJsonFragment(fragment);
+    case DIAGRAM_TYPE_STATE:
     case DIAGRAM_TYPE_MINDMAP:
     case DIAGRAM_TYPE_SALT:
     case DIAGRAM_TYPE_WBS:

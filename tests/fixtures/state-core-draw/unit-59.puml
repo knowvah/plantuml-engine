@@ -1,0 +1,6 @@
+@startuml
+state S
+note left of S : n1
+note right of S : n2
+note top of S : n3
+@enduml

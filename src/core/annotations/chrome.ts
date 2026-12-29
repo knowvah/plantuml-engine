@@ -353,8 +353,8 @@ function applyChromeSlots(
  * inkOfBody}). Not listed, on purpose: CLASS (its producer already hands over
  * BigFrame's `ww`/`hh`, `klimt/shape/big-frame.ts`); STATE and DESCRIPTION
  * (a `SvekResult` framed by `decorateWithFrame` is drawn UN-normalized --
- * `SvekResult.java:130-135` never runs -- while this port's body is the
- * `moveDelta`'d one, so its ink is not the jar's; see `DIVERGENCES.md`).
+ * `SvekResult.java:130-135` never runs -- and their producers hand over the
+ * ink of that block as `RenderFragment.frameInk`).
  */
 const FRAME_INK_FROM_BODY: ReadonlySet<string> = new Set(['SEQUENCE', 'ACTIVITY']);
 

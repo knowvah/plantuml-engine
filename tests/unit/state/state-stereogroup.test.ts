@@ -6,11 +6,8 @@
  * (`getLeafType`, java:113-138).
  */
 import { describe, expect, it } from 'vitest';
-import { ColorType } from '../../../src/core/abel/ColorType.js';
-import { LeafType } from '../../../src/core/abel/LeafType.js';
 import type { State, StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
-import { hcolorToPaint } from '../../../src/diagrams/state/state-colors.js';
 import { stateView } from '../../helpers/state-view.js';
 
 function parse(...lines: string[]): StateDiagramAST {
@@ -36,11 +33,6 @@ function findOrUndefined(states: readonly State[], id: string): State | undefine
   }
 }
 
-function colorOf(state: State, type: ColorType): string | undefined {
-  const color = state.entity!.getColors().getColor(type);
-  return color === undefined ? undefined : (hcolorToPaint(color) as string);
-}
-
 describe('state commands build a Stereogroup (ssq T4)', () => {
   it('takes several groups on a leaf, labels in source order', () => {
     const a = find(parse('state A <<foo>> <<bar>>').states, 'A');
@@ -55,34 +47,6 @@ describe('state commands build a Stereogroup (ssq T4)', () => {
     const c = find(parse('state C <<one>><<two>> {', 'state D', '}').states, 'C');
 
     expect(c.entity!.getStereotype()?.getMultipleLabels()).toEqual(['one', 'two']);
-  });
-
-  it('merges a history state inline colours and keeps its pseudo kind', () => {
-    const h = find(parse('state h1 <<history>> #gold;line:red;text:blue').states, 'h1');
-
-    expect(h.kind).toBe('history');
-    expect(h.entity!.getLeafType()).toBe(LeafType.PSEUDO_STATE);
-    expect(colorOf(h, ColorType.BACK)).toBe('#FFD700');
-    expect(colorOf(h, ColorType.LINE)).toBe('#FF0000');
-    expect(colorOf(h, ColorType.TEXT)).toBe('#0000FF');
-  });
-
-  it('merges each group colour after the command colours (#back, ##line, ###text)', () => {
-    const hi = find(parse('state hi <<history>> <<#gold>> <<##[dotted]blue>> <<###red>>').states, 'hi');
-
-    expect(hi.kind).toBe('history');
-    expect(colorOf(hi, ColorType.BACK)).toBe('#FFD700');
-    expect(colorOf(hi, ColorType.LINE)).toBe('#0000FF');
-    expect(colorOf(hi, ColorType.TEXT)).toBe('#FF0000');
-    expect(hi.entity!.getColors().getLineStyle()).toMatchObject({ type: 'DOTTED' });
-  });
-
-  it('reads the leaf type from the first label only', () => {
-    const states = parse('state c <<choice>> <<#gold;line:red>>', 'state x <<foo>> <<choice>>').states;
-
-    expect(find(states, 'c').kind).toBe('choice');
-    expect(colorOf(find(states, 'c'), ColorType.BACK)).toBe('#FFD700');
-    expect(find(states, 'x').kind).toBe('normal');
   });
 
   it('keeps fork and join apart on the shared STATE_FORK_JOIN leaf type', () => {

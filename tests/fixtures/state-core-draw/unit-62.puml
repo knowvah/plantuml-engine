@@ -1,0 +1,5 @@
+@startuml
+state a $tagA
+note right of a : text
+remove $tagA
+@enduml

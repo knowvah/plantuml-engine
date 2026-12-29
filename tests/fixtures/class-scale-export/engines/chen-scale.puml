@@ -1,0 +1,6 @@
+@startchen
+scale 1.3
+entity A {
+  a
+}
+@endchen

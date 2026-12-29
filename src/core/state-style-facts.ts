@@ -45,11 +45,6 @@ export function withStateNameFont(theme: Theme, pre: PreprocessorResult): Theme 
   }
 }
 
-/** The state name's merged `FontSize`; `theme.fontSize` for a hand-built theme or an unparsable `<style>` block. */
-export function stateNameFontSizeOf(theme: Pick<Theme, 'fontSize'>): number {
-  return (theme as ThemeWithStateNameFont)[STATE_NAME_FONT_SIZE_KEY] ?? theme.fontSize;
-}
-
 /** `theme` with `shadowing` read off the merged state style, unchanged when a `<style>` block does not parse. */
 export function withStateShadowing(theme: Theme, pre: PreprocessorResult): Theme {
   try {

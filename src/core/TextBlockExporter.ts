@@ -46,6 +46,7 @@ import {
 import { shiftFragmentBody } from './annotations/coord-shift.js';
 import { backcolorMarkup } from './assemble-svg-backcolor.js';
 import { spliceIntoContentGroup } from './assemble-svg-splice.js';
+import { diagramBorderRect } from './diagram-border.js';
 import type { RenderFragment } from './dispatcher.js';
 import type { ClockwiseTopRightBottomLeft } from './klimt/geom/ClockwiseTopRightBottomLeft.js';
 import { editAttributes } from './serialized-markup.js';
@@ -297,6 +298,12 @@ function scaleBodyText(fragment: RenderFragment, text: string, factor: number): 
   return fragment.numbersDeferred === true ? scaleActivityBody(text, factor) : scaleFragmentBody(text, factor);
 }
 
+/** A chromed body before its margin, and the border markup that stands at the origin of the margined document. */
+interface MarginedBody {
+  readonly body: string;
+  readonly border: string;
+}
+
 /**
  * The margin-shifted, scaled chromed body of a producer that handed chrome its
  * RAW text block ({@link RenderFragment.exportMargin}). With a
@@ -311,11 +318,15 @@ function scaleBodyText(fragment: RenderFragment, text: string, factor: number): 
  */
 function scaleMarginedBody(
   fragment: RenderFragment,
-  body: string,
+  marginedBody: MarginedBody,
   margin: ClockwiseTopRightBottomLeft,
   factor: number,
 ): { body: string; drawn: Extent | undefined } {
-  const shifted = shiftFragmentBody(body, margin.getLeft(), margin.getTop());
+  // `maybeDrawBorder` draws at the origin, before the margin's translate (TextBlockExporter.java:282-284).
+  const shifted = spliceIntoContentGroup(
+    shiftFragmentBody(marginedBody.body, margin.getLeft(), margin.getTop()),
+    marginedBody.border,
+  );
   if (fragment.drawBodyAt === undefined) return { body: scaleBodyText(fragment, shifted, factor), drawn: undefined };
   const anchor = BODY_ANCHOR_RE.exec(shifted);
   if (anchor === null) throw new Error('exportTo: drawBodyAt set but the body anchor is missing');
@@ -409,12 +420,12 @@ function exportExtents(fragment: RenderFragment): { dim: Extent; canvas: Extent 
  * A margin-baked producer at factor 1 with a formatted body is left as
  * handed over: nothing multiplies, so nothing is re-rounded.
  */
-export function exportTo(fragment: RenderFragment, body: string): RenderFragment {
+export function exportTo(fragment: RenderFragment, body: string, border = ''): RenderFragment {
   const { dim, canvas } = exportExtents(fragment);
   const factor = resolveScaleFactor(fragment.scaleSpec, dim.width, dim.height, fragment.dpi);
   const margin = fragment.exportMargin;
   if (margin === undefined && factor === 1 && fragment.numbersDeferred !== true) return { ...fragment, body };
-  const margined = margin === undefined ? undefined : scaleMarginedBody(fragment, body, margin, factor);
+  const margined = margin === undefined ? undefined : scaleMarginedBody(fragment, { body, border }, margin, factor);
   // The canvas is `max(minDim + 1, every drawn primitive's extent + 1)`: the constructor's
   // `ensureVisible(minDim)` (`SvgGraphics.java:143`) and `svgLine`'s (`:620-621`) share `maxX`/`maxY`
   // (`:129-135`), so ink drawn past the dimension floors the canvas.
@@ -463,7 +474,10 @@ export function finalizeTitledDiagramFragment(fragment: RenderFragment): RenderF
           ...fragment,
           drawBodyAt: (scale: number, dx: number, dy: number) => liftBackgroundRect(drawBodyAt(scale, dx, dy)),
         };
-  const exported = exportTo(carrier, fragment.body);
+  // `maybeDrawBorder(ug, dim)` (`:282`, `:326-343`): around the chrome and the margin, at the dimension before
+  // `ensureVisible`.
+  const border = diagramBorderRect(fragment, exportExtents(fragment).dim);
+  const exported = exportTo(carrier, fragment.body, border);
   // dbp-T2e (D7): the constructor's paint, at the exported canvas -- `format(maxX)` x `format(maxY)` are the root's
   // own `width`/`height` (`SvgGraphics.java:808-811,819-821`), as `assemble-svg-json.ts#exportJsonTextBlock` does.
   const background = backcolorMarkup(fragment.background, fragment.backgroundGradient, exported.width, exported.height);

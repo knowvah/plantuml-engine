@@ -14,8 +14,8 @@
  * (`leaf-sizing-text.ts`):
  *
  * - Physical-line splitting: a literal `display.split('\n')`, matching every
- *   sibling call site in this port (`leaf-sizing-text.ts#lineCount`,
- *   `state-note-layout.ts:87`) — NOT `klimt/creole/DisplayNewlines.ts
+ *   sibling call site in this port (`leaf-sizing-text.ts#lineCount`)
+ *   — NOT `klimt/creole/DisplayNewlines.ts
  *   #splitDisplayLines` (`Display#getWithNewlines`, `Display.java:262-346`):
  *   that function splits on the two-character ESCAPE sequence `\n`
  *   (backslash then `n`) and the Jaws sentinel chars, not a literal 0x0A

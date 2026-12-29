@@ -274,13 +274,6 @@ function extractIdAttribute(element: string): string | undefined {
   return /\bid="([^"]*)"/.exec(element)?.[1];
 }
 
-/** `extraDefs` without the top-level def whose id is `id`. */
-export function withoutDef(extraDefs: string, id: string): string {
-  return splitTopLevelElements(extraDefs)
-    .filter((element) => extractIdAttribute(element) !== id)
-    .join('');
-}
-
 /**
  * Merges the `extraDefs` of N {@link DrawableFragment}s (or any object
  * carrying an optional `extraDefs` string) into one `<defs>` payload with

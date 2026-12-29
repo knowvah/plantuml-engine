@@ -1,0 +1,7 @@
+@startuml
+X --> C
+state C {
+a --> b
+}
+hide C
+@enduml

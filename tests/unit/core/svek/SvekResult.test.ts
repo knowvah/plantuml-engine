@@ -96,3 +96,41 @@ describe('SvekResult#drawU, a cluster with a border point', () => {
     expect(fit.mock.contexts.filter((cluster) => cluster === c)).toHaveLength(2);
   });
 });
+
+/**
+ * `Cluster#drawU` draws its group's kermor notes first (`svek/Cluster.java:315-320`), so they are ink of the pass:
+ * `calculateDimension`'s `moveDelta` (`SvekResult.java:128-133`) brings the note, not the frame, to (6, 6).
+ */
+describe('SvekResult#drawU, a group note under !pragma kermor', () => {
+  /** `tests/fixtures/state/kermor-note-top.puml`. */
+  const KERMOR_NOTE = [
+    '@startuml',
+    '!pragma kermor true',
+    'state P {',
+    '  state A',
+    '}',
+    'A --> B',
+    'note top of P : on the group',
+    '@enduml',
+  ].join('\n');
+
+  it('moves the pass by the ink of the note, as the jar does', () => {
+    const cap = captureStateLayout(KERMOR_NOTE)!;
+    const seams = svekDriverSeamsOf(cap.measurer);
+    const block = new CucaDiagramFileMakerSvek(cap.ast.diagram!).getTextBlock(seams);
+    block.calculateDimension(seams.stringBounder);
+    if (!(block instanceof SvekResult)) throw new Error('the diagram has no svek pass');
+    const p = block
+      .getDotStringFactory()
+      .getBibliotekon()
+      .allCluster()
+      .find((c) => c.getGroup().getName() === 'P')!;
+    // Jar (`kermor-note-top.svg`): the note's outline starts at `M6,6` and `<rect x="19" y="54" width="66"
+    // height="83" .../>` is the frame under `<!--cluster P-->`.
+    const box = p.getRectangleArea()!;
+    expect(box.x).toBeCloseTo(19, 3);
+    expect(box.y).toBeCloseTo(54, 3);
+    expect(box.width).toBeCloseTo(66, 3);
+    expect(box.height).toBeCloseTo(83, 3);
+  });
+});

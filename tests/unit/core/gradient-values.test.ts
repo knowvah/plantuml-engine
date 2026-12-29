@@ -28,7 +28,6 @@ import { defaultEdgeLook } from '../../../src/diagrams/activity/activity-edge-lo
 import { activityBoxLine, inlineBack } from '../../../src/diagrams/activity/activity-scoped-colors.js';
 import { swimlaneHeaderBackground } from '../../../src/diagrams/activity/activity-style-defaults-swimlane.js';
 import { stereogroupBackColor } from '../../../src/diagrams/activity/dispatch-stereogroup.js';
-import { stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
 import { renderSync } from '../../../src/index.js';
 
 const TOKEN = '#0A0-#00A';
@@ -156,12 +155,6 @@ describe('the flat field and the gradient bucket', () => {
 });
 
 describe('state readers', () => {
-  it('stateBucketPaint keeps a gradient and resolves a solid colour', () => {
-    const theme = withElements({ state: { border: GRADIENT, background: 'red' } });
-    expect(stateBucketPaint(theme, 'state', 'border')).toEqual(GRADIENT);
-    expect(stateBucketPaint(theme, 'state', 'background')).toBe('#FF0000');
-  });
-
   it('two gradients are never equal: HColorGradient has no equals (EntityImageState.java:141)', () => {
     const svg = render(
       `@startuml\n<style>\nstateDiagram {\n  name {\n    BackGroundColor ${TOKEN}\n  }\n  description {\n    BackGroundColor ${TOKEN}\n  }\n}\n</style>\nstate A\nA : d1\n@enduml`,

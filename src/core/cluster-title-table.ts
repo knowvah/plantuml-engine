@@ -34,8 +34,7 @@
  * `mergeTB(stereo, title)` stacking math cited above is jar-general
  * (`ClusterHeader.java:78-81`'s `getStereoBlock`), but G7 T11 found the
  * caller-supplied VALUE is diagram-type-specific -- for state diagrams
- * specifically, `state-composite-cluster.ts`'s own call site hardcodes both
- * to 0 (verified: `GroupMakerState.java:145` hardcodes `PortionShower.ALL`,
+ * specifically, both are 0 (verified: `GroupMakerState.java:145` hardcodes `PortionShower.ALL`,
  * whose `getVisibleStereotypeLabels` unconditionally returns
  * `Collections.emptyList()`, `PortionShower.java:51-53`, so
  * `ClusterHeader`'s stereo `TextBlock` is always empty for this diagram
@@ -45,8 +44,7 @@
  * oracle's `cluster15ee` `HEIGHT="28"` by +14). These two PARAMETERS stay
  * general (not hardcoded INSIDE this function) for any future diagram type
  * that passes a stereotype-showing `PortionShower` to its own `ClusterHeader`
- * construction -- see `state-composite-cluster.ts`'s own call-site doc
- * comment for the full citation.
+ * construction.
  */
 const CLUSTER_HEADER_MARGIN = 5;
 
@@ -82,7 +80,7 @@ function titleAndAttributeHeight(
  * of this reuse). Fed to BOTH `DotInputCluster.labelHeight` (unconditional,
  * every cluster with a title — matches jar's unconditional `ClusterHeader`
  * construction) and `titleTableHeight` (gated by `titleTableEligible`, the
- * port's own FIXEDSIZE-table real-layout subset — state-composite-cluster.ts).
+ * port's own FIXEDSIZE-table real-layout subset).
  * Reduces to the pre-G6-T7 pinned constant `9` exactly for the plain
  * single-line-no-attribute case (`titleLines=1, stereoLines=0, attrLines=0,
  * fontSize=14`): `(0+1)*14 - 5 = 9`.

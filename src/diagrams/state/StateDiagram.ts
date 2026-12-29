@@ -26,6 +26,7 @@ import { SkinParam } from '../../core/skin/SkinParam.js';
 import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
+import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { LineLocation } from '../../core/tim/LineLocation.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import { type StateRecords, createStateRecords } from './state-records.js';
@@ -78,6 +79,15 @@ export class StateDiagram extends AbstractEntityDiagram {
 
   override getSkinParam(): SkinParam {
     return this.skinParam;
+  }
+
+  /**
+   * `skinParam.handwritten()`, else `!option handwritten` through the artifact.
+   * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:113-118
+   */
+  isHandwritten(): boolean {
+    if (this.skinParam.getValue('handwritten')?.toLowerCase() === 'true') return true;
+    return this.preprocessing.getOptions().get(OptionKey.HANDWRITTEN)?.toLowerCase() === 'true';
   }
 
   /** @see StateDiagram.java:65-68 */

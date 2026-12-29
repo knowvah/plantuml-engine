@@ -4,11 +4,9 @@
  * cluster carries `<<entrypoint>>`/`<<exitpoint>>` (port) members alongside
  * or instead of normal-position members. Every cuca-family cluster (svek/
  * `Cluster.java`, used by description/component/usecase AND state diagrams)
- * routes through this ONE calculator; this file is that ONE shared port —
- * previously duplicated as `diagrams/description/frontier-calculator.ts` and
- * `diagrams/state/state-composite-frontier.ts` (mission shared-seam-
- * extraction T5; D1 — shared code lives in `core/`, never in one engine for
- * another to import).
+ * routes through this ONE calculator; this file is that ONE shared port
+ * (D1 — shared code lives in `core/`, never in one engine for another to
+ * import).
  *
  * Upstream splits a cluster's member `SvekNode`s into `insides` (normal-
  * position entities — full `RectangleArea` merged into the boundary) vs
