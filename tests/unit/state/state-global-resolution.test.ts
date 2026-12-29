@@ -37,6 +37,7 @@ import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
+import { stateView, transitionView } from '../../helpers/state-view.js';
 
 function parse(source: string): StateDiagramAST {
   const lines = source
@@ -90,7 +91,8 @@ describe('global state-name resolution -- quarkInContext/firstWithName port', ()
     // this test is about scope/resolution mechanics, not id-numbering, so
     // assert the pre-existing fields only (objectContaining), not the exact
     // parse-time tick.
-    expect(notShooting?.transitions).toEqual([expect.objectContaining({ from: 'Idle', to: 'Configuring', length: 2 })]);
+    expect(notShooting?.transitions).toEqual([expect.objectContaining({ from: 'Idle', to: 'Configuring' })]);
+    expect(notShooting?.transitions?.map((t) => transitionView(t).length)).toEqual([2]);
   });
 
   it('a transition inside one composite binds to a same-named entity declared LATER, nested inside a DIFFERENT top-level composite (bemena-23-zebu249 shape, forward reference -- requires the two-pass parser)', () => {
@@ -121,7 +123,8 @@ describe('global state-name resolution -- quarkInContext/firstWithName port', ()
     expect(ast.states.filter((s) => s.id === 'Run')).toHaveLength(1);
     const run = findState(ast, 'Run');
     expect(run?.children.map((c) => c.id)).toEqual(['A', 'B']);
-    expect(ast.transitions).toEqual([expect.objectContaining({ from: 'Run', to: 'Stop', length: 2 })]);
+    expect(ast.transitions).toEqual([expect.objectContaining({ from: 'Run', to: 'Stop' })]);
+    expect(ast.transitions?.map((t) => transitionView(t).length)).toEqual([2]);
   });
 
   it('a forward-referenced state later declared NESTED inside a sibling composite resolves to one entity, placed where it was actually declared (bajelo-54-dixe684 shape, verbatim: Stop --> Chg_Sector precedes state Run { state Chg_Sector })', () => {
@@ -188,7 +191,8 @@ describe('global state-name resolution -- quarkInContext/firstWithName port', ()
     expect(ast.states.filter((s) => s.id === 'Foo')).toHaveLength(1);
     const foo = findState(ast, 'Foo');
     expect(foo?.children.map((c) => c.id)).toEqual(['Bar']);
-    expect(foo?.transitions).toEqual([expect.objectContaining({ from: 'Foo', to: 'Bar', length: 2 })]);
+    expect(foo?.transitions).toEqual([expect.objectContaining({ from: 'Foo', to: 'Bar' })]);
+    expect(foo?.transitions?.map((t) => transitionView(t).length)).toEqual([2]);
   });
 
   it('a DOTTED composite-block-open id genuinely splits hierarchically -- "S" (phantom ancestor) containing "I" (the real composite), and the self-loop converges onto "I" itself rather than creating a nested duplicate (upstream compares the quark\'s LOCAL segment name, not the full dotted code -- tuvugi-94-gapi519 shape, mission A4 Phase L iter 10)', () => {
@@ -211,13 +215,14 @@ describe('global state-name resolution -- quarkInContext/firstWithName port', ()
     `);
 
     const outer = findState(ast, 'S');
-    expect(outer?.autoPhantom).toBe(true);
+    expect(stateView(outer)?.autoPhantom).toBe(true);
     expect(outer?.children.map((c) => c.id)).toEqual(['I']);
 
     const inner = outer?.children[0];
-    expect(inner?.autoPhantom).toBeUndefined();
+    expect(stateView(inner)?.autoPhantom).toBeUndefined();
     expect(inner?.children).toEqual([]);
-    expect(inner?.transitions).toEqual([expect.objectContaining({ from: 'I', to: 'I', length: 2 })]);
+    expect(inner?.transitions).toEqual([expect.objectContaining({ from: 'I', to: 'I' })]);
+    expect(inner?.transitions?.map((t) => transitionView(t).length)).toEqual([2]);
   });
 
   it('[*] stays scope-local in every composite and never becomes a global State node', () => {
@@ -325,6 +330,5 @@ describe('two-pass parsing -- ParserPass ONE/TWO port', () => {
 
     expect(ast.notes).toHaveLength(1);
     expect(ast.notes?.[0]?.target).toBe('Alpha');
-    expect(ast.notes?.[0]?.implicitTarget).toBe(true);
   });
 });

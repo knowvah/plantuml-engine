@@ -14,7 +14,7 @@
  *   whole line.
  */
 import { describe, it, expect } from 'vitest';
-import { parsedLink } from '../../helpers/class-link-view.js';
+import { linkView, parsedLink } from '../../helpers/class-link-view.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
@@ -94,7 +94,8 @@ describe('G13 — linetype ortho edge label (bujedi-30-cize673, jakapi-64-tine25
 describe('G14 — role-name "/" multiplicity toggle (mugobo-34-fede498, nenexe-35-zere033)', () => {
   it('parses a quoted cardinality followed by a bare role on both ends', () => {
     const { rel, view } = parsedLink('User "owner which is very long"/1 -- "0..n"/items Item');
-    expect(rel).toMatchObject({ from: 'User', to: 'Item', type: 'association' });
+    expect(rel).toMatchObject({ from: 'User', to: 'Item' });
+    expect(linkView(rel)).toMatchObject({ type: 'association' });
     expect(view).toMatchObject({
       fromMultiplicity: 'owner which is very long',
       toMultiplicity: '0..n',
@@ -128,13 +129,15 @@ describe('G14 — role-name "/" multiplicity toggle (mugobo-34-fede498, nenexe-3
 describe('G15 — [[url]] on a relationship (fitini-85-kupo803, kutazo-40-texe886)', () => {
   it('parses a relationship carrying a URL before the label', () => {
     const { rel, view } = parsedLink('a1 --> a2 [[http://www.google.com]] : foo');
-    expect(rel).toMatchObject({ from: 'a1', to: 'a2', type: 'association' });
+    expect(rel).toMatchObject({ from: 'a1', to: 'a2' });
+    expect(linkView(rel)).toMatchObject({ type: 'association' });
     expect(view.label).toBe('foo');
   });
 
   it('parses a composition relationship carrying a URL before the label', () => {
     const { rel, view } = parsedLink('Car *-- Wheel [[http://plantuml.com]] : has some');
-    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel', type: 'composition' });
+    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel' });
+    expect(linkView(rel)).toMatchObject({ type: 'composition' });
     expect(view.label).toBe('has some');
   });
 });
@@ -146,7 +149,8 @@ describe('G15 — [[url]] on a relationship (fitini-85-kupo803, kutazo-40-texe88
 describe('G16 — <<stereotype>> on a relationship arrow (zapibo-38-kope984, style-stereotype-on-arrow-4)', () => {
   it('parses a relationship carrying a stereotype before the label', () => {
     const { rel, view } = parsedLink('n0 -> n1 <<mystyle>> : label');
-    expect(rel).toMatchObject({ from: 'n0', to: 'n1', type: 'association', length: 1 });
+    expect(rel).toMatchObject({ from: 'n0', to: 'n1', length: 1 });
+    expect(linkView(rel)).toMatchObject({ type: 'association' });
     expect(view.label).toBe('label');
   });
 });

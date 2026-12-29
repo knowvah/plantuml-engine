@@ -11,6 +11,7 @@ import { LeafType } from '../../../src/core/abel/LeafType.js';
 import type { State, StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { hcolorToPaint } from '../../../src/diagrams/state/state-colors.js';
+import { stateView } from '../../helpers/state-view.js';
 
 function parse(...lines: string[]): StateDiagramAST {
   const result = parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
@@ -45,7 +46,7 @@ describe('state commands build a Stereogroup (ssq T4)', () => {
     const a = find(parse('state A <<foo>> <<bar>>').states, 'A');
 
     expect(a.entity!.getStereotype()?.getMultipleLabels()).toEqual(['foo', 'bar']);
-    expect(a.stereogroup).toBe('<<foo>> <<bar>>');
+    expect(stateView(a).stereogroup).toBe('<<foo>> <<bar>>');
     expect(a.stereotype).toBe('foo');
     expect(a.kind).toBe('normal');
   });

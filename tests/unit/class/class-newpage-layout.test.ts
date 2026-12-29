@@ -32,7 +32,6 @@ import {
 import { renderClass, renderClassPage } from '../../../src/diagrams/class/renderer.js';
 import { classPlugin } from '../../../src/diagrams/class/index.js';
 import { assembleSvg, renderSync } from '../../../src/index.js';
-import type { Classifier, Relationship } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
@@ -41,7 +40,15 @@ import { renderFixture } from '../../helpers/render.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { asParsed, layoutAst as layoutClass, solvedLinks, type WrittenAST } from '../../helpers/class-solved.js';
+import {
+  asParsed,
+  layoutAst as layoutClass,
+  solvedLinks,
+  type WrittenAST,
+  type WrittenClassifier,
+  type WrittenRelationship,
+} from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -55,7 +62,7 @@ function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   };
 }
 
-function makeClassifier(id: string, overrides?: Partial<Classifier>): Classifier {
+function makeClassifier(id: string, overrides?: Partial<WrittenClassifier>): WrittenClassifier {
   return { id, display: id, kind: 'class', typeParams: [], members: [], ...overrides };
 }
 
@@ -122,7 +129,7 @@ describe('layoutClass / renderClass -- single page unaffected by T7', () => {
   it('layoutClass ignores an absent `pages` field (dispatches to the single-page path)', () => {
     const ast = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     expect(ast.pages).toBeUndefined();
     const { geo, captured } = layoutAndCount(ast);
@@ -139,17 +146,17 @@ describe('layoutClass -- multi-page (T7)', () => {
   it('two non-degenerate pages -- one graph capture per page, in page order', () => {
     const page1 = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     const page2 = makeAST({
       classifiers: [makeClassifier('C'), makeClassifier('D')],
-      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
     });
     page1.pages = [page1, page2];
 
     const { geo, captured } = layoutAndCount(page1);
     expect(captured).toBe(2);
-    expect(classifierLeaves(geo.leaves).map((c) => c.id)).toEqual(['A', 'B', 'C', 'D']);
+    expect(classifierLeaves(geo.leaves).map((c) => leafId(c))).toEqual(['A', 'B', 'C', 'D']);
     expect(solvedLinks(geo)).toHaveLength(2);
   });
 
@@ -157,12 +164,12 @@ describe('layoutClass -- multi-page (T7)', () => {
     const makePage1 = (): WrittenAST =>
       makeAST({
         classifiers: [makeClassifier('A'), makeClassifier('B')],
-        relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+        relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
       });
     const makePage2 = (): WrittenAST =>
       makeAST({
         classifiers: [makeClassifier('C'), makeClassifier('D')],
-        relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+        relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
       });
 
     // Lay out each page alone (no `pages` field) to learn its standalone
@@ -175,7 +182,7 @@ describe('layoutClass -- multi-page (T7)', () => {
     multiPage1.pages = [multiPage1, makePage2()];
     const combined = layoutClass(multiPage1, defaultTheme, measurer);
 
-    const page2Classifiers = classifierLeaves(combined.leaves).filter((c) => c.id === 'C' || c.id === 'D');
+    const page2Classifiers = classifierLeaves(combined.leaves).filter((c) => leafId(c) === 'C' || leafId(c) === 'D');
     const minPage2Y = Math.min(...page2Classifiers.map((c) => c.y));
     // The whole page-2 block starts at solo1.totalHeight + 20 (NEWPAGE_GAP),
     // plus page 2's own internal top-of-content offset.
@@ -187,15 +194,15 @@ describe('layoutClass -- multi-page (T7)', () => {
     const page1 = makeAST({ classifiers: [makeClassifier('Lonely')] }); // degenerate: 1 leaf, no links/groups
     const page2 = makeAST({
       classifiers: [makeClassifier('C'), makeClassifier('D')],
-      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
     });
     page1.pages = [page1, page2];
 
     const { geo, captured } = layoutAndCount(page1);
     expect(captured).toBe(1); // only page 2 reaches graphviz
     expect(classifierLeaves(geo.leaves)).toHaveLength(3);
-    const lonely = classifierLeaves(geo.leaves).find((c) => c.id === 'Lonely')!;
-    const page2First = classifierLeaves(geo.leaves).filter((c) => c.id === 'C' || c.id === 'D');
+    const lonely = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'Lonely')!;
+    const page2First = classifierLeaves(geo.leaves).filter((c) => leafId(c) === 'C' || leafId(c) === 'D');
     expect(Math.min(...page2First.map((c) => c.y))).toBeGreaterThan(lonely.y + lonely.height);
   });
 
@@ -213,11 +220,11 @@ describe('layoutClass -- multi-page (T7)', () => {
   it('renderClass renders all pages into one stacked SVG', () => {
     const page1 = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     const page2 = makeAST({
       classifiers: [makeClassifier('C'), makeClassifier('D')],
-      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
     });
     page1.pages = [page1, page2];
 

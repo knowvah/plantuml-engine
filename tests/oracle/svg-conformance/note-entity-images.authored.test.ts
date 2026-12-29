@@ -121,6 +121,10 @@ const ZERO: readonly string[] = [
   'class-mono',
   'class-url', // only the block form keeps its link (`CommandFactoryNoteOnEntity.java:202`, `:256-262`)
   'class-tags',
+  'class-tags-remove',
+  'class-tags-remove-block',
+  'class-tags-hide',
+  'class-tags-restore',
   // class: where the note stands and what it is linked to
   'class-positions',
   'class-lr',

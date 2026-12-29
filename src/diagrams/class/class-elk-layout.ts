@@ -47,6 +47,6 @@ export function layoutClassElk(
     ...scaleField(ast),
     leaves: [],
     measurer,
-    elk: { adapter, result, leafGeos: adapter.leafGeos() },
+    elk: { adapter, result },
   };
 }

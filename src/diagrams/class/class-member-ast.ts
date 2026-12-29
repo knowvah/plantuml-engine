@@ -8,7 +8,6 @@
  * symbols so callers can still `import type { Member, Visibility } from
  * './ast.js'`.
  */
-import type { UrlInfo } from './class-url.js';
 
 /**
  * `'*'` is `VisibilityModifier.IE_MANDATORY` — a fifth visibility char (in
@@ -19,32 +18,14 @@ import type { UrlInfo } from './class-url.js';
 export type Visibility = '+' | '-' | '#' | '~' | '*';
 
 export interface Member {
-  visibility: Visibility;
   name: string;
   /** Return type (methods) or field type (attributes). */
   type?: string;
-  /**
-   * G2 N31: the EXACT raw text between the name (or method's closing `)`)
-   * and {@link type} -- upstream stores each member line close to
-   * verbatim (`cucadiagram/Member.java`'s raw `CharSequence` constructor,
-   * see `class-layout-helpers.ts#formatMemberText`'s own doc comment for
-   * why this port reconstructs from name/type instead of doing the same),
-   * so a non-canonical spacing (`name : Type`, `name:Type`) must survive
-   * the round-trip rather than being silently normalized to `': '`
-   * (jar-verified: `sasito-46-padu855`'s `+counter : string` renders with
-   * the space before the colon PRESERVED). Absent (falls back to the
-   * canonical `': '`) whenever the source used exactly that spacing --
-   * zero behavior change for the overwhelmingly common case.
-   * @see ~/git/plantuml/.../cucadiagram/Member.java (constructor)
-   */
-  typeSeparator?: string;
   /**
    * Defined means this is a method; undefined means this is an attribute.
    * An empty array means a method with no parameters.
    */
   params?: string[];
-  isStatic: boolean;
-  isAbstract: boolean;
   /**
    * A2s R2f (pasova-33-toze386): the `{method}`/`{field}` documentation tag
    * FORCES this member's compartment bucket, overriding the paren scan —
@@ -73,29 +54,4 @@ export interface Member {
    * @see ~/git/plantuml/.../cucadiagram/BodierLikeClassOrObject.java#addFieldOrMethod
    */
   rawDisplay?: string;
-  /**
-   * True when the member's line carried a leading visibility character (`VisibilityModifier.isVisibilityCharacter`),
-   * stripped into {@link visibility}; false when `visibility` is the default `'+'`. Core's `Member` reads the
-   * character from the line itself, and draws no icon for a member that wrote none (`jobuco-44-zife032`'s bare `Bar`).
-   */
-  visibilityExplicit?: boolean;
-  /**
-   * G2 N16: this member's OWN parsed `[[url]]`/`[[[url]]]` link suffix
-   * (`class-member-parser.ts#parseMemberLine` strips it from the display
-   * text AND parses its bracket content via `class-url.ts#parseUrlBracket`
-   * -- N15 only detected PRESENCE via a boolean `hasOwnUrl`; N16 extends
-   * that to the full parsed value, since two DIFFERENT member rows on the
-   * SAME classifier can carry two DIFFERENT urls, and the render-side
-   * per-primitive `<a>`-run splitting (`renderer-url.ts`) needs the actual
-   * value to decide which consecutive primitives share one `<a>` run, not
-   * just whether a row has "some" url). Member-level url syntax is
-   * ALWAYS triple-bracket per upstream (`Member.java`'s `URL` pattern
-   * wraps `UrlBuilder`'s own `[[...]]` grammar in one more `[...]` layer);
-   * a double-bracket suffix is still STRIPPED from the display text (kept
-   * detectable) but parses to `undefined` here -- read ONLY by
-   * `renderer.ts`'s classifier-level `<a>`-wrap decision, to avoid emitting
-   * an incorrect single whole-box wrap when a member row would really need
-   * its OWN url instead of falling back to the classifier's.
-   */
-  ownUrl?: UrlInfo;
 }

@@ -26,7 +26,7 @@ import { trin } from '../../core/string-utils-trim.js';
  *  `false`-valued key -- pre-existing member-literal equality assertions
  *  written before this field existed keep passing. */
 function withVisibilityFlag(member: Omit<Member, 'visibilityExplicit'>, explicit: boolean): Member {
-  return explicit ? { ...member, visibilityExplicit: true } : member;
+  return explicit ? { ...member } : member;
 }
 
 /** T5b (fepoko-61-fona364, jixipo-21-mefu703, zivenu-37-nace681): matches
@@ -35,17 +35,6 @@ function withVisibilityFlag(member: Omit<Member, 'visibilityExplicit'>, explicit
  *  NOT match here at all (previously `\[{2,3}...\]{2,3}`, which matched
  *  both and stripped both). */
 const TRAILING_URL_RE = /\s*(\[{3}[^\]]*\]{3})\s*$/;
-
-/** G2 N31: `undefined` capture-group-2 (bare name, no type at all) maps to
- *  `{}` (no field -- `formatMemberText` has nothing to separate); the
- *  CANONICAL `': '` spacing also maps to `{}` (zero behavior change for
- *  the overwhelmingly common case, see `Member.typeSeparator`'s doc
- *  comment); anything else round-trips verbatim. */
-const CANONICAL_TYPE_SEPARATOR = ': ';
-function typeSeparatorField(rawSeparator: string | undefined): { typeSeparator?: string } {
-  if (rawSeparator === undefined || rawSeparator === CANONICAL_TYPE_SEPARATOR) return {};
-  return { typeSeparator: rawSeparator };
-}
 
 /**
  * G2 N16: strips a trailing `[[[url]]]` (optionally `{label}`-suffixed)
@@ -183,13 +172,6 @@ function stripVisibility(line: string): { line: string; visibility: Visibility; 
   return { line, visibility: '+', visibilityExplicit: false };
 }
 
-interface MemberBase {
-  visibility: Visibility;
-  isStatic: boolean;
-  isAbstract: boolean;
-  ownUrl: UrlInfo | undefined;
-}
-
 /** Method form: `name(params): ReturnType` or `name(params)` -- split out of
  *  `parseMemberLine` for the same CCN-budget reason as {@link
  *  stripModifiers}. `params`/`type`/`name` stay for CLASSIFICATION only
@@ -209,7 +191,7 @@ interface MemberBase {
  * @see ~/git/plantuml/.../cucadiagram/Member.java:133-137 (display = trin(manageGuillemet(displayClean.substring(1))))
  * @see ~/git/plantuml/.../StringUtils.java:505-521 (trin -- ends only, not `String#trim`)
  */
-function tryParseMethod(line: string, base: MemberBase): Omit<Member, 'visibilityExplicit'> | undefined {
+function tryParseMethod(line: string): Omit<Member, 'visibilityExplicit'> | undefined {
   const methodMatch = /^(\w+)\(([^)]*)\)(?:(\s*:\s*)(\S+))?$/.exec(line);
   if (methodMatch === null) return undefined;
   const name = methodMatch[1]!;
@@ -223,22 +205,17 @@ function tryParseMethod(line: string, base: MemberBase): Omit<Member, 'visibilit
           .map((p) => p.trim())
           .filter((p) => p !== '');
   return {
-    visibility: base.visibility,
     name,
-    isStatic: base.isStatic,
-    isAbstract: base.isAbstract,
     params,
     rawDisplay: line,
     ...(returnType !== undefined ? { type: returnType } : {}),
-    ...typeSeparatorField(methodMatch[3]),
-    ...(base.ownUrl !== undefined ? { ownUrl: base.ownUrl } : {}),
   };
 }
 
 /** Attribute form: `name: Type` or bare `name` -- split out of
  *  `parseMemberLine` for the same CCN-budget reason as {@link
  *  stripModifiers}; pure move, no behavior change. */
-function tryParseAttribute(line: string, base: MemberBase): Omit<Member, 'visibilityExplicit'> | undefined {
+function tryParseAttribute(line: string): Omit<Member, 'visibilityExplicit'> | undefined {
   // G2 N43 (juxora-90-fisu720's `FlatWorks`, jar-verified): the TYPE capture
   // excludes `(`/`)` -- upstream's real field/method split is `isMethod(s)`
   // (`BodierLikeClassOrObject.java`), a PARE-CONTAINMENT scan over the whole
@@ -262,13 +239,8 @@ function tryParseAttribute(line: string, base: MemberBase): Omit<Member, 'visibi
   const name = attrMatch[1]!;
   const fieldType = attrMatch[3];
   return {
-    visibility: base.visibility,
     name,
-    isStatic: base.isStatic,
-    isAbstract: base.isAbstract,
     ...(fieldType !== undefined ? { type: fieldType } : {}),
-    ...typeSeparatorField(attrMatch[2]),
-    ...(base.ownUrl !== undefined ? { ownUrl: base.ownUrl } : {}),
   };
 }
 
@@ -289,14 +261,10 @@ function tryParseAttribute(line: string, base: MemberBase): Omit<Member, 'visibi
  * @see ~/git/plantuml/.../cucadiagram/Member.java (constructor)
  * @see ~/git/plantuml/.../cucadiagram/BodierLikeClassOrObject.java#addFieldOrMethod
  */
-function rawDisplayFallback(line: string, base: MemberBase): Omit<Member, 'visibilityExplicit'> {
+function rawDisplayFallback(line: string): Omit<Member, 'visibilityExplicit'> {
   return {
-    visibility: base.visibility,
     name: line,
     rawDisplay: line,
-    isStatic: base.isStatic,
-    isAbstract: base.isAbstract,
-    ...(base.ownUrl !== undefined ? { ownUrl: base.ownUrl } : {}),
   };
 }
 
@@ -316,17 +284,16 @@ export function parseMemberLine(rawLine: string): Member | null {
   // leading-only) missed every non-leading tag.
   const forcedBucket = detectForcedBucket(trimmed);
   const afterTags = trimmed.replace(REMOVE_TAG_PATTERN, '');
-  const { line: afterUrl, ownUrl } = stripUrlSuffix(afterTags);
-  const { line: afterModifiers, isStatic, isAbstract } = stripModifiers(afterUrl);
+  const { line: afterUrl } = stripUrlSuffix(afterTags);
+  const { line: afterModifiers } = stripModifiers(afterUrl);
   // Member.java:130-131 -- a display emptied by tag/modifier removal still
   // renders as ONE blank row (" "), never dropped (`trimmed` was non-empty
   // here, so an empty `afterModifiers` means tags/urls consumed everything).
   const blankFallback = afterModifiers === '' ? ' ' : afterModifiers;
-  const { line, visibility, visibilityExplicit } = stripVisibility(blankFallback);
+  const { line, visibilityExplicit } = stripVisibility(blankFallback);
   if (line === '') return null;
 
-  const base: MemberBase = { visibility, isStatic, isAbstract, ownUrl };
-  const shape = tryParseMethod(line, base) ?? tryParseAttribute(line, base) ?? rawDisplayFallback(line, base);
+  const shape = tryParseMethod(line) ?? tryParseAttribute(line) ?? rawDisplayFallback(line);
   // A2s R2f: `forcedBucket` attached only when a tag was present (missing
   // key for the untagged common case -- same `toEqual` compatibility
   // rationale as `withVisibilityFlag`'s own doc comment).

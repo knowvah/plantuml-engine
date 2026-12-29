@@ -4,9 +4,11 @@
  */
 import type { Entity } from '../../src/core/abel/Entity.js';
 import type { Link } from '../../src/core/abel/Link.js';
-import type { LinkDecor } from '../../src/core/decoration/LinkDecor.js';
+import { LinkDecor, isExtendsLike } from '../../src/core/decoration/LinkDecor.js';
+import type { LinkType } from '../../src/core/decoration/LinkType.js';
 import type { LinkMiddleDecor } from '../../src/core/decoration/LinkMiddleDecor.js';
 import type { Relationship } from '../../src/diagrams/class/ast.js';
+import type { RelationshipType } from './class-solved.js';
 import { recordIdOf, tickOf } from '../../src/diagrams/class/class-parse-entities.js';
 import type { ClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
 import { parseClassLines } from './class-parse.js';
@@ -24,6 +26,8 @@ export function tickOfRecord(record: { entity?: Entity; link?: Link } | undefine
 }
 
 export interface LinkView {
+  /** The link's decors and line style, in the helpers' arrow vocabulary ({@link RelationshipType}). */
+  readonly type: RelationshipType;
   readonly label: string | undefined;
   readonly note: string | undefined;
   readonly fromMultiplicity: string | undefined;
@@ -51,8 +55,21 @@ const textOf = (lines: Iterable<unknown>): string | undefined => {
   return text === '' ? undefined : text;
 };
 
+function typeOf(type: LinkType): RelationshipType {
+  const decors = [type.getDecor1(), type.getDecor2()];
+  const dashed = !type.getStyle().isNormal();
+  if (decors.some(isExtendsLike)) return dashed ? 'implementation' : 'extension';
+  if (decors.includes(LinkDecor.COMPOSITION)) return 'composition';
+  if (decors.includes(LinkDecor.AGGREGATION)) return 'aggregation';
+  if (!dashed) return 'association';
+  return decors.includes(LinkDecor.ARROW) || decors.includes(LinkDecor.ARROW_TRIANGLE) ? 'dependency' : 'usage';
+}
+
 /** The core link of `rel`, each two-sided field on the end the record names. */
-export function linkView(rel: Relationship): LinkView {
+export function linkView(rel: Relationship): LinkView;
+export function linkView(rel: Relationship | null | undefined): LinkView | undefined;
+export function linkView(rel: Relationship | null | undefined): LinkView | undefined {
+  if (rel === null || rel === undefined) return undefined;
   const link = linkOf(rel);
   const type = link.getType();
   const reversed = isReversed(link, rel);
@@ -61,6 +78,7 @@ export function linkView(rel: Relationship): LinkView {
   const [fromRole, toRole] = sided(link.getRole1(), link.getRole2());
   const [sourceDecor, targetDecor] = sided(type.getDecor2(), type.getDecor1());
   return {
+    type: typeOf(type),
     label: textOf(link.getLabel()),
     note: textOf(link.getNote()?.getDisplay() ?? []),
     fromMultiplicity,

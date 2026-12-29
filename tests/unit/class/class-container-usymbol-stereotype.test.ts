@@ -17,6 +17,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Classifier } from '../../../src/diagrams/class/ast.js';
+import { entityView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -37,14 +38,14 @@ describe('R2h — gated USymbol package stereotype selects the shape', () => {
     const c = leaf(ast, 'db');
     expect(c).toBeDefined();
     expect(c!.kind).toBe('descriptive');
-    expect(c!.usymbol).toBe('database');
+    expect(entityView(c!).usymbol).toBe('database');
     // The stereotype was CONSUMED as the shape — never displayed.
-    expect(c!.stereotype).toBeUndefined();
+    expect(entityView(c!).stereotype).toBeUndefined();
   });
 
   it('maps the registry name case-insensitively (<<cloud>>)', () => {
     const ast = parse('package "c" <<cloud>> {\n}\nclass foo');
-    expect(leaf(ast, 'c')!.usymbol).toBe('cloud');
+    expect(entityView(leaf(ast, 'c')!).usymbol).toBe('cloud');
   });
 
   it('a registry name with no port keyword (<<Group>>) stays dropped', () => {
@@ -56,7 +57,7 @@ describe('R2h — gated USymbol package stereotype selects the shape', () => {
     expect(leaf(ast, 'g')).toBeUndefined();
     const ns = ast.namespaces.find((n) => n.id === 'g');
     expect(ns).toBeDefined();
-    expect(ns!.stereotype).toBeUndefined();
+    expect(entityView(ns!).stereotype).toBeUndefined();
   });
 
   it('a non-USymbol stereotype (<<Foo>>) is still displayed, not a shape', () => {
@@ -64,7 +65,7 @@ describe('R2h — gated USymbol package stereotype selects the shape', () => {
     expect(leaf(ast, 'p')).toBeUndefined();
     const ns = ast.namespaces.find((n) => n.id === 'p');
     expect(ns).toBeDefined();
-    expect(ns!.stereotype).toBe('Foo');
+    expect(entityView(ns!).stereotype).toBe('Foo');
   });
 
   it('a NON-empty <<Database>> package keeps its namespace cluster', () => {

@@ -11,6 +11,7 @@ import { extractBlocks } from '../../../src/core/block-extractor.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
+import { noteText } from '../../helpers/state-view.js';
 
 const SYNTAX_ERROR = 'Syntax Error?';
 
@@ -53,16 +54,16 @@ describe('sne T2b: the state note reader keeps an embedded block whole', () => {
   it('keeps an `end note` inside a closed embed as note body (embed-endnote.svg)', () => {
     const ast = parse(['state S1', 'note right of S1', '{{', 'class X', 'end note', '}}', 'end note']);
     expect(refusedAt(ast)).toBeUndefined();
-    expect((ast as StateDiagramAST).notes!.map((n) => n.text)).toEqual(['{{\nclass X\nend note\n}}']);
+    expect((ast as StateDiagramAST).notes!.map((n) => noteText(n))).toEqual(['{{\nclass X\nend note\n}}']);
   });
 
   it('keeps a blank line inside an embed in the note body', () => {
     const ast = parse(['state S1', 'note right of S1', '{{', 'class X', '', 'class Y', '}}', 'end note']);
-    expect((ast as StateDiagramAST).notes!.map((n) => n.text)).toEqual(['{{\nclass X\n\nclass Y\n}}']);
+    expect((ast as StateDiagramAST).notes!.map((n) => noteText(n))).toEqual(['{{\nclass X\n\nclass Y\n}}']);
   });
 
   it('leaves an embed-free note as it was', () => {
     const ast = parse(['state S1', 'note right of S1', 'a', 'b', 'end note']);
-    expect((ast as StateDiagramAST).notes!.map((n) => n.text)).toEqual(['a\nb']);
+    expect((ast as StateDiagramAST).notes!.map((n) => noteText(n))).toEqual(['a\nb']);
   });
 });

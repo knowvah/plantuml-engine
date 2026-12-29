@@ -19,6 +19,7 @@ import { rootLinesOf } from '../../helpers/state-layout-capture.js';
 import { linkNoteText } from '../../helpers/state-model.js';
 import { noteNotches, type NotchSide } from '../../helpers/svg-note-notch.js';
 import { renderSync } from '../../../src/index.js';
+import { noteText, transitionView } from '../../helpers/state-view.js';
 
 function block(...lines: string[]): UmlSource {
   return { lines, type: 'state' };
@@ -49,7 +50,7 @@ describe('parser passes (`StateDiagramFactory.java:97-105`)', () => {
     // lnk4, GMN5, note ent6.
     const parsed = ast('state B', 'note left of B : k', 'C --> D');
     expect(parsed.notes?.[0]?.creationIndex).toBe(6);
-    expect(parsed.transitions[0]?.creationIndex).toBe(4);
+    expect(transitionView(parsed.transitions[0])?.creationIndex).toBe(4);
   });
 
   it('skips the note Link ctor tick before the next note (`Link.java:135`)', () => {
@@ -108,7 +109,7 @@ describe('note target refusal (`CucaDiagram.java:266-274`)', () => {
 describe('note body lines (`BlocLines#removeEmptyColumns`, `BlocLines.java:234-263`)', () => {
   it('strips only the common columns, keeps blank lines and trailing spaces', () => {
     const parsed = ast('state B', 'note as N', '  aaa  ', '', '    bbb', 'end note');
-    expect(parsed.notes?.[0]?.text).toBe('aaa  \n\n  bbb');
+    expect(noteText(parsed.notes?.[0])).toBe('aaa  \n\n  bbb');
   });
 
   it('applies to a link note, keeping its relative indent', () => {
@@ -125,7 +126,6 @@ describe('note body lines (`BlocLines#removeEmptyColumns`, `BlocLines.java:234-2
 describe('classification reads note links (`Entity.java:706-708`)', () => {
   const scoped = (scopeId: string, target?: string): StateNote => ({
     id: 'n',
-    text: 'k',
     scopeId,
     ...(target !== undefined ? { target, position: 'left' as const } : {}),
   });

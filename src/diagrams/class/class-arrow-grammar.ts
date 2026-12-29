@@ -1,5 +1,5 @@
 /**
- * Arrow-token type, direction and length resolution for PlantUML class-diagram
+ * Arrow-token direction and length resolution for PlantUML class-diagram
  * relationships.
  *
  * Split out of class-relationship-parser.ts (500-line cap). `ARROW_DIR`/
@@ -8,17 +8,14 @@
  * here (this file has no dependency the other way). The drawn decors, line
  * style and colour are the core link's (`class-link-type.ts`).
  */
-
-import type { RelationshipType } from './ast.js';
 import { LINE_STYLE } from '../../core/link-style-regex.js';
 
 /**
- * Direction and type info for a parsed arrow.
+ * Direction info for a parsed arrow.
  * `swapDirection = true` means the left operand is semantically `to`
  * and the right operand is `from` (i.e. the arrow points left).
  */
 export interface ArrowInfo {
-  type: RelationshipType;
   swapDirection: boolean;
 }
 
@@ -152,10 +149,9 @@ type DecorKind =
 // getting their own — this port doesn't otherwise distinguish which exact
 // LinkDecor enum member produced 'extends' (D6: DOT parity, not the rendered
 // marker shape). SQUARE decors1/2("#") and CIRCLE_CROWFOOT decors1("}o")/
-// decors2("o{") don't participate in resolveType's significance order at all
-// (upstream: no describeRelation/isExtendsLike special case for either), so
-// they get their own kinds that simply fall through to the default arm,
-// exactly like 'notNavigable'/'plus' today.
+// decors2("o{") are no direction kind (upstream: no describeRelation/isExtendsLike
+// special case for either), so they get their own kinds, exactly like
+// 'notNavigable'/'plus' today.
 const HEAD1_KIND: Record<string, DecorKind> = {
   '': 'none',
   '<|': 'extends',
@@ -220,21 +216,6 @@ function isDirectionKind(kind: DecorKind): boolean {
 }
 
 /**
- * Relationship type from the two decor kinds plus whether the body is
- * dashed, by upstream's significance order (CommandLinkClass#describeRelation):
- * a triangle wins over composition, which wins over aggregation, which wins
- * over a plain arrowhead/no decor at all (association/dependency/usage,
- * split by dashed body + whether an arrowhead is present anywhere).
- */
-function resolveType(kind1: DecorKind, kind2: DecorKind, dashed: boolean): RelationshipType {
-  if (kind1 === 'extends' || kind2 === 'extends') return dashed ? 'implementation' : 'extension';
-  if (kind1 === 'composition' || kind2 === 'composition') return 'composition';
-  if (kind1 === 'aggregation' || kind2 === 'aggregation') return 'aggregation';
-  if (!dashed) return 'association';
-  return kind1 === 'arrow' || kind2 === 'arrow' ? 'dependency' : 'usage';
-}
-
-/**
  * Whether the arrow's orientation word is LEFT or UP. CommandLinkClass calls
  * `link = link.getInv()` whenever `getDirection(arg)` is LEFT or UP
  * (CommandLinkClass.java:363-364) — independent of, and applied in addition
@@ -251,7 +232,7 @@ function isUpOrLeftDirection(rawArrow: string): boolean {
 }
 
 /**
- * Resolve a raw arrow token to semantic type + direction by composing the
+ * Resolve a raw arrow token to its direction by composing the
  * two independent head decors (mirrors CommandLinkClass's
  * ARROW_HEAD1/ARROW_HEAD2 → LinkDecor.lookupDecors1/2 → LinkType), rather
  * than a flat table of enumerated head1+head2 combinations.
@@ -269,11 +250,10 @@ export function resolveArrow(rawArrow: string): ArrowInfo | null {
     // still applies regardless of type — it is computed from ARROW_DIRECTION
     // alone, not from any decor. Regex built from a string so the `{`/`}` do
     // not confuse the complexity checker.
-    if (CROWS_FOOT_RE.test(rawArrow)) return { type: 'association', swapDirection: upOrLeft };
+    if (CROWS_FOOT_RE.test(rawArrow)) return { swapDirection: upOrLeft };
     return null;
   }
-  const type = resolveType(kind1, kind2, canonical.includes('.'));
   const decorSwap = isDirectionKind(kind1) && !isDirectionKind(kind2);
   const swapDirection = decorSwap !== upOrLeft;
-  return { type, swapDirection };
+  return { swapDirection };
 }

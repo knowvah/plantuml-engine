@@ -12,20 +12,21 @@ import { Display } from '../../src/core/klimt/creole/Display.js';
 import { PreprocessingArtifact } from '../../src/core/tim/PreprocessingArtifact.js';
 import { EntityPortion } from '../../src/core/abel/EntityPortion.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../src/diagrams/class/ast.js';
+import type { WrittenMember, WrittenUnboundAST } from './class-solved.js';
+import { coreMembers } from './class-view.js';
 import { createClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
-import { beginPage, pageDiagramFactory, type UnboundAST } from '../../src/diagrams/class/class-page-finish.js';
+import { beginPage, pageDiagramFactory } from '../../src/diagrams/class/class-page-finish.js';
 import { runHideShowCommand, runRemoveRestoreCommand } from '../../src/diagrams/class/class-hide-commands.js';
 import { leafTypeOf, newClassifierRecord } from '../../src/diagrams/class/class-parse-entities.js';
 import type { ParseState } from '../../src/diagrams/class/class-parse-state.js';
 import { isMethodMember } from '../../src/diagrams/class/class-member-rows.js';
-import { VISIBILITY_PROBE_SUFFIX } from '../../src/diagrams/class/class-entity-attributes.js';
 import { LeafType, isLikeClass } from '../../src/core/abel/LeafType.js';
-import { VisibilityModifier } from '../../src/core/skin/VisibilityModifier.js';
+import type { VisibilityModifier } from '../../src/core/skin/VisibilityModifier.js';
 
 const EMPTY_SOURCE: UmlSource = { lines: [], type: 'class' };
 
 /** The body line a member was parsed from, close enough for `isMethod` and the visibility character. */
-function bodyLine(member: Member): string {
+function bodyLine(member: WrittenMember): string {
   const visibility = member.visibilityExplicit === true ? member.visibility : '';
   const params = member.params === undefined ? '' : `(${member.params.join(', ')})`;
   const type = member.type === undefined ? '' : ` : ${member.type}`;
@@ -33,7 +34,7 @@ function bodyLine(member: Member): string {
 }
 
 /** Builds the core model for `ast`, runs `lines` on it and binds it; see the module comment. */
-export function withClassModel(ast: UnboundAST, lines: readonly string[] = []): ClassDiagramAST {
+export function withClassModel(ast: WrittenUnboundAST, lines: readonly string[] = []): ClassDiagramAST {
   const d = createClassDiagram(EMPTY_SOURCE, new PreprocessingArtifact());
   for (const c of ast.classifiers) {
     const quark = d.quarkInContext(true, c.id);
@@ -74,10 +75,10 @@ export function shownMembers(c: Classifier): Member[] {
   const hidden = hasMemberBodier(c)
     ? c.entity!.getDiagram().getHidesVisibilityModifier()
     : new Set<VisibilityModifier>();
+  if (hidden.size === 0) return [...c.members];
+  const core = coreMembers(c);
   return c.members.filter((m) => {
-    if (m.visibilityExplicit !== true) return true;
-    const probe = `${m.visibility}${VISIBILITY_PROBE_SUFFIX}`;
-    const modifier = VisibilityModifier.getVisibilityModifier(probe, !isMethodMember(m));
+    const modifier = core.get(m)?.member.getVisibilityModifier() ?? null;
     return modifier === null || !hidden.has(modifier);
   });
 }

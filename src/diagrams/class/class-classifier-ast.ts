@@ -9,7 +9,6 @@ import type { Member, Visibility } from './class-member-ast.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { UrlInfo } from './class-url.js';
 import type { MapRow } from './ast.js';
-import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
 // cdd7 T2b: `ClassifierKind` moved to `class-classifier-kind.ts` (500-line
 // cap) -- a pure move, re-exported so no consumer's import path changed.
@@ -28,48 +27,7 @@ export interface Classifier {
    * made (`class-namespace.ts#makeClassifier`); every `<!--class …-->`/`<!--entity …-->` comment prints it.
    */
   quarkName?: string;
-  /** Generic type parameters, e.g. ['T', 'U']. */
-  typeParams: string[];
-  /**
-   * G2 N49: the VERBATIM source text captured between `<`/`>` for a
-   * `typeParams`-carrying declaration (e.g. "K,V", no re-split/rejoin) --
-   * upstream never decomposes the generic clause at all
-   * (`CommandCreateClass.java:139`'s `generic` is a single raw regex-
-   * captured group, `entity.setGeneric(generic)` stores it unchanged), so a
-   * source clause with no space after a comma (`<K,V>`) renders literally
-   * "K,V", not the "K, V" `typeParams.join(', ')` alone would produce
-   * (jar-verified `camuna-58-veca254`: `<Long,Customer>` -> tag text
-   * "Long,Customer"). Present whenever `typeParams.length > 0` for a
-   * real-parsed classifier; absent only for hand-built AST literals (unit
-   * tests) that construct `typeParams` directly without going through
-   * `class-declaration-parser.ts` -- `class-stereotype.ts#measureGenericTagDim`/
-   * `buildGenericTagGeo` fall back to `typeParams.join(', ')` in that case.
-   */
-  typeParamsRawText?: string;
   members: Member[];
-  stereotype?: string;
-  /**
-   * cdd7 T2b (dezobu-62-vuzu421): the sprite half of the `<<$name{scale}>>`
-   * run (`Stereotype#getSprite`, `stereo/Stereotype.java:108-117`) -- a
-   * resolving sprite REPLACES a USymbol leaf's stereotype block
-   * (`EntityImageDescription.java:192-194`). Resolved at size/draw time.
-   */
-  stereotypeSprite?: LeafSizingStereotypeSprite;
-  /**
-   * G2 N31: the trailing background/border-color spec off a classifier
-   * declaration (`class-declaration-parser.ts#extractDecorations`'s own doc
-   * comment for the full grammar -- bare `#colorname`, compound
-   * `#part:color;...`, or a `##[style]colorname` LINECOLOR, space-joined
-   * when both are present). Consumed by `class-geo-builders.ts` ->
-   * `layout.ts#ClassifierGeo.color` -> `renderer-classifier-box.ts
-   * #classifierFill`'s bare/`back:`-component background override; the
-   * LINECOLOR (`##...`) and non-`back` compound parts (`text:`/`line:`/
-   * `shadowing`) are parsed here but not yet consumed by any render-side
-   * field -- named remainder, not this iteration's scope.
-   * @see ~/git/plantuml/.../klimt/color/ColorParser.java:43-46 (simpleColor(BACK))
-   */
-  color?: string;
-  namespace?: string;
   /**
    * G2 N15 (README item #7): the classifier's own `[[url]]` link -- either
    * from an inline `class Foo [[url]]` declaration suffix, or a later
@@ -90,25 +48,6 @@ export interface Classifier {
    *  @see ~/git/plantuml/.../classdiagram/command/CommandCreateClass.java:215
    *  @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:265 */
   visibilityModifier?: Visibility;
-  /**
-   * For `kind: 'descriptive'`, the source keyword (`database`, `node`, …) — the
-   * upstream USymbol. Preserved for rendering; does not affect DOT structure.
-   */
-  usymbol?: string;
-  /**
-   * Set (to `true`) ONLY by `class-namespace.ts#collapseEmptyNamespace`: this
-   * classifier IS an empty `package`/`namespace`/descriptive container muted
-   * to a leaf — upstream's `g.muteToType(LeafType.EMPTY_PACKAGE)`
-   * (`svek/GraphvizImageBuilder.java:408-422`). It stays a GROUP for
-   * document/draw order (it
-   * prints at its slot among its parent's child groups, never among the
-   * parent's leaves). Needed because `kind`/`usymbol` alone cannot tell a
-   * collapsed `package X <<Database>> {}` (usymbol stamped from the
-   * stereotype, `class-container.ts#closeContainer`) from a declared
-   * `database X` leaf (`class-declaration-parser.ts` TYPE_MAP) — jar
-   * fixture `daxeno-00-kasu166`. Never set by any declaration path.
-   */
-  collapsedGroup?: true;
   /**
    * For `kind: 'map'` only — the table rows collected from the body
    * (`key => value` / `key *-> dest`), in source order. Absent (not `[]`)

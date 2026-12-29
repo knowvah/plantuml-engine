@@ -154,10 +154,10 @@ describe('readers, with the bucket values in hand', () => {
     expect(state.pendingBodyEmbedDepth).toBe(0);
   });
 
-  it('parseMemberLine: +x is not explicit, +xx is', () => {
-    expect(parseMemberLine('+x')?.visibilityExplicit).toBeUndefined();
-    expect(parseMemberLine('+xx')?.visibilityExplicit).toBe(true);
-    expect(parseMemberLine('**bold**')?.visibilityExplicit).toBeUndefined();
+  it('parseMemberLine: +x keeps its plus as text, +xx loses it as a visibility', () => {
+    expect(parseMemberLine('+x')?.name).toBe('+x');
+    expect(parseMemberLine('+xx')?.name).toBe('xx');
+    expect(parseMemberLine('**bold**')?.name).toBe('**bold**');
   });
 });
 

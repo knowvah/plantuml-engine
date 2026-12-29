@@ -33,7 +33,6 @@ export {
 } from './class-leaf-geo.js';
 
 export interface ClassifierGeo {
-  id: string;
   kind: ClassifierKind;
   x: number;
   y: number;
@@ -43,14 +42,10 @@ export interface ClassifierGeo {
   hidden?: boolean;
   /** The clear border of `EntityImageProtected` around the leaf, which the box includes (`GeneralImageBuilder.java:114`). */
   protectedBorder?: number;
-  /** For kind 'descriptive': the keyword of its USymbol. */
-  usymbol?: string;
   /** The entity's uid (`ent0002`). */
   uid: string;
   /** The page the leaf is drawn on, in a multi-page document. */
   page?: number;
-  /** The entity's quark name, when it differs from `id`. */
-  quarkName?: string;
   /** What core draws of the leaf: its image, and what class reads of it. */
   coreLeaf: ClassCoreLeaf;
 }
@@ -69,5 +64,4 @@ export type { ClassGeometry, ClassPageBoundary } from './class-geo-geometry-type
 export interface ClassElkGeometry {
   readonly adapter: ClassElkAdapter;
   readonly result: ElkMakerResult;
-  readonly leafGeos: readonly ClassifierGeo[];
 }

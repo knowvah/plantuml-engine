@@ -10,6 +10,7 @@ import { parseAst } from '../../helpers/parse-ast.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, Transition } from '../../../src/diagrams/state/ast.js';
+import { transitionView } from '../../helpers/state-view.js';
 
 function parse(source: string): StateDiagramAST {
   const lines = source
@@ -38,7 +39,7 @@ describe('reverse arrow transitions (A <-- B)', () => {
   it('reverse arrow with a label', () => {
     const ast = parse('Active <-- [*] : start');
     const t = findTransition(ast, '[*]', 'Active');
-    expect(t?.label).toBe('start');
+    expect(transitionView(t)?.label).toBe('start');
   });
 
   it('reverse arrow auto-creates both endpoint states', () => {
@@ -92,20 +93,20 @@ describe('transition decorations — cross-start and circle-end', () => {
   it('A x--> B sets crossStart=true', () => {
     const ast = parse('A x--> B');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.crossStart).toBe(true);
+    expect(transitionView(t)?.crossStart).toBe(true);
   });
 
   it('A -->o B sets circleEnd=true', () => {
     const ast = parse('A -->o B');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.circleEnd).toBe(true);
+    expect(transitionView(t)?.circleEnd).toBe(true);
   });
 
   it('a plain --> has neither decoration', () => {
     const ast = parse('A --> B');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.crossStart).toBeUndefined();
-    expect(t?.circleEnd).toBeUndefined();
+    expect(transitionView(t)?.crossStart).toBeUndefined();
+    expect(transitionView(t)?.circleEnd).toBeUndefined();
   });
 });
 
@@ -114,16 +115,16 @@ describe('transition decorations — cross-start and circle-end', () => {
 // ---------------------------------------------------------------------------
 
 describe('transition [style] bracket', () => {
-  it('A -[dotted]-> B captures arrowStyle="dotted"', () => {
+  it('A -[dotted]-> B dots the link (`WithLinkType#applyStyle`)', () => {
     const ast = parse('A -[dotted]-> B');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.arrowStyle).toBe('dotted');
+    expect(transitionView(t)?.lineStyle).toBe('DOTTED(null)');
   });
 
-  it('A -[#red]-> B captures a color arrowStyle', () => {
+  it('A -[#red]-> B colours the link', () => {
     const ast = parse('A -[#red]-> B');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.arrowStyle).toBe('#red');
+    expect(transitionView(t)?.lineColor).toBe('#FF0000');
   });
 });
 
@@ -135,14 +136,14 @@ describe('transition stereotype', () => {
   it('A --> B <<sync>> captures stereotype="sync"', () => {
     const ast = parse('A --> B <<sync>>');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.stereotype).toBe('sync');
+    expect(transitionView(t)?.stereotype).toBe('sync');
   });
 
   it('stereotype and label can combine', () => {
     const ast = parse('A --> B <<sync>> : go');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.stereotype).toBe('sync');
-    expect(t?.label).toBe('go');
+    expect(transitionView(t)?.stereotype).toBe('sync');
+    expect(transitionView(t)?.label).toBe('go');
   });
 });
 
@@ -153,12 +154,12 @@ describe('transition stereotype', () => {
 describe('transition arrow length', () => {
   it('plain --> has length=2', () => {
     const ast = parse('A --> B');
-    expect(findTransition(ast, 'A', 'B')?.length).toBe(2);
+    expect(transitionView(findTransition(ast, 'A', 'B'))?.length).toBe(2);
   });
 
   it('a longer arrow ---> has length=3', () => {
     const ast = parse('A ---> B');
-    expect(findTransition(ast, 'A', 'B')?.length).toBe(3);
+    expect(transitionView(findTransition(ast, 'A', 'B'))?.length).toBe(3);
   });
 
   // CommandLinkStateCommon#executeArg: `if (dir == LEFT || dir == RIGHT)
@@ -170,22 +171,22 @@ describe('transition arrow length', () => {
   // dash count (only LEFT/RIGHT are special-cased upstream).
   it('a -left-> arrow forces length=1 despite its two written dashes', () => {
     const ast = parse('A -left-> B');
-    expect(findTransition(ast, 'A', 'B')?.length).toBe(1);
+    expect(transitionView(findTransition(ast, 'A', 'B'))?.length).toBe(1);
   });
 
   it('a -right-> arrow forces length=1 despite its two written dashes', () => {
     const ast = parse('A -right-> B');
-    expect(findTransition(ast, 'A', 'B')?.length).toBe(1);
+    expect(transitionView(findTransition(ast, 'A', 'B'))?.length).toBe(1);
   });
 
   it('a -up-> arrow keeps its raw dash count (not LEFT/RIGHT)', () => {
     const ast = parse('A -up-> B');
-    expect(findTransition(ast, 'A', 'B')?.length).toBe(2);
+    expect(transitionView(findTransition(ast, 'A', 'B'))?.length).toBe(2);
   });
 
   it('a -down-> arrow keeps its raw dash count (not LEFT/RIGHT)', () => {
     const ast = parse('A -down-> B');
-    expect(findTransition(ast, 'A', 'B')?.length).toBe(2);
+    expect(transitionView(findTransition(ast, 'A', 'B'))?.length).toBe(2);
   });
 
   // Reverse arrows default to direction='left' with no explicit word
@@ -194,7 +195,7 @@ describe('transition arrow length', () => {
   // forced to length=1.
   it('a bare reverse arrow (defaults direction=left) forces length=1', () => {
     const ast = parse('A <-- B');
-    expect(findTransition(ast, 'B', 'A')?.length).toBe(1);
+    expect(transitionView(findTransition(ast, 'B', 'A'))?.length).toBe(1);
   });
 });
 

@@ -19,6 +19,7 @@ import { parseClass } from './parse-helper.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { noteView } from '../../helpers/class-view.js';
 
 function linesOf(source: string): string[] {
   return source
@@ -41,18 +42,14 @@ describe('note on entity — optional `of` clause resolves to lastEntity', () =>
   it('(a) single-line note with no `of` attaches to the last created classifier', () => {
     const ast = parse('class A\nnote bottom: hi');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({ target: 'A', position: 'bottom', text: 'hi' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'A', position: 'bottom', text: 'hi' });
     expect(ast.classifiers).toHaveLength(1);
   });
 
   it('(b) multi-line note with no `of` attaches to the last created classifier', () => {
     const ast = parse('class A\nnote right\nline one\nline two\nend note');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({
-      target: 'A',
-      position: 'right',
-      text: 'line one\nline two',
-    });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'A', position: 'right', text: 'line one\nline two' });
   });
 
   it(
@@ -74,7 +71,7 @@ describe('note on entity — optional `of` clause resolves to lastEntity', () =>
   it('(d) two classes then a bare note attaches to the SECOND (most recently created)', () => {
     const ast = parse('class A\nclass B\nnote top: hi');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({ target: 'B', position: 'top', text: 'hi' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'B', position: 'top', text: 'hi' });
   });
 
   it('(e) note-after-note: a bare note attaches to the PREVIOUS note, not the class', () => {
@@ -83,22 +80,22 @@ describe('note on entity — optional `of` clause resolves to lastEntity', () =>
     // note, lastEntity is that note, and a following bare note attaches to it.
     const ast = parse('class A\nnote left of A: first\nnote bottom: second');
     expect(ast.notes).toHaveLength(2);
-    expect(ast.notes[0]).toMatchObject({ target: 'A', position: 'left', text: 'first' });
-    expect(ast.notes[1]!.position).toBe('bottom');
-    expect(ast.notes[1]!.text).toBe('second');
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'A', position: 'left', text: 'first' });
+    expect(noteView(ast.notes[1]!).position).toBe('bottom');
+    expect(noteView(ast.notes[1]!).text).toBe('second');
     // Second note's target is the FIRST note's generated id, not "A".
-    expect(ast.notes[1]!.target).toBe(ast.notes[0]!.id);
+    expect(noteView(ast.notes[1]!).target).toBe(ast.notes[0]!.id);
   });
 
   it('(f) existing `note left of X: text` (explicit target) is unchanged', () => {
     const ast = parse('class Alice\nnote left of Alice : hello');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({ target: 'Alice', position: 'left', text: 'hello' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'Alice', position: 'left', text: 'hello' });
   });
 
   it('an explicit target still wins even when a different entity was created most recently', () => {
     const ast = parse('class A\nclass B\nnote top of A: hi');
-    expect(ast.notes[0]).toMatchObject({ target: 'A', position: 'top', text: 'hi' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'A', position: 'top', text: 'hi' });
   });
 
   it('re-declaring an existing classifier still updates lastEntity (unconditional setLastEntity)', () => {
@@ -124,11 +121,11 @@ describe('note on entity — optional `of` clause resolves to lastEntity', () =>
     expect(ast.classifiers).toHaveLength(2);
     expect(ast.notes).toHaveLength(2);
     // First note (bare) attaches to Item, the last entity created before it.
-    expect(ast.notes[0]).toMatchObject({ target: 'Item', position: 'bottom', text: '1' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'Item', position: 'bottom', text: '1' });
     // Second note (bare) attaches to the re-declared Inventory (lastEntity was
     // reset to it by the second `class Inventory {}`, even though that
     // declaration reused the existing Mall.Inventory quark) — NOT to the
     // first note.
-    expect(ast.notes[1]).toMatchObject({ target: 'Inventory', position: 'right', text: '2' });
+    expect(noteView(ast.notes[1])).toMatchObject({ target: 'Inventory', position: 'right', text: '2' });
   });
 });

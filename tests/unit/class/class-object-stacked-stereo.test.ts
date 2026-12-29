@@ -16,6 +16,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { entityView, mapEntries } from '../../helpers/class-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const lines = source
@@ -34,19 +35,19 @@ describe('stacked stereotypes on object/map declarations', () => {
       { id: 'node2', kind: 'object' },
     ]);
     // Same one-blob capture as the class path (composed-greedy upstream behavior).
-    expect(ast.classifiers[1]!.stereotype).toBe('Bar>> <<Foo');
+    expect(entityView(ast.classifiers[1]!).stereotype).toBe('Bar>><<Foo');
   });
 
   it('single stereotype on object still captures cleanly with trailing color', () => {
     const ast = parse('object F <<s>> #pink');
-    expect(ast.classifiers[0]!.stereotype).toBe('s');
-    expect(ast.classifiers[0]!.color).toContain('#pink');
+    expect(entityView(ast.classifiers[0]!).stereotype).toBe('s');
+    expect(entityView(ast.classifiers[0]!).color).toBe('#FFC0CB');
   });
 
   it('stacked stereotypes on a map opener', () => {
     const ast = parse('map M <<A>> <<B>> {\nk => v\n}');
     expect(ast.classifiers[0]!.kind).toBe('map');
-    expect(ast.classifiers[0]!.stereotype).toBe('A>> <<B');
-    expect(ast.classifiers[0]!.rows).toEqual([{ key: 'k', value: 'v' }]);
+    expect(entityView(ast.classifiers[0]!).stereotype).toBe('A>><<B');
+    expect(mapEntries(ast.classifiers[0]!)).toEqual([['k', 'v']]);
   });
 });

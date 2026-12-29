@@ -180,7 +180,12 @@ export function finalizePendingNote(state: ParseState, note: PendingNote): strin
     applyNoteOnLink(state, note.position, display, note.color);
     return undefined;
   }
-  return addFreeNote(state, note.alias, text, { color: note.color, stereotype: note.stereotype, display });
+  return addFreeNote(state, note.alias, text, {
+    color: note.color,
+    stereotype: note.stereotype,
+    display,
+    tags: state.pendingNoteTags,
+  });
 }
 
 /**
@@ -200,14 +205,7 @@ export function handlePendingNoteLine(state: ParseState, line: string): boolean 
       state.pendingNote = null;
       return true;
     }
-    const id = finalizePendingNote(state, state.pendingNote);
-    if (id !== undefined) {
-      // Attach `$tag`s captured on the opener (multi-line freestanding note).
-      if (state.pendingNoteTags.length > 0) {
-        const note = state.ast.notes.find((n) => n.id === id);
-        if (note !== undefined) note.tags = state.pendingNoteTags;
-      }
-    }
+    finalizePendingNote(state, state.pendingNote);
     state.pendingNote = null;
     state.pendingNoteTags = [];
   } else {

@@ -2,17 +2,7 @@
  * Class-diagram Relationship AST types. Split out of `ast.ts` (line cap);
  * re-exported from `ast.ts` for existing import sites.
  */
-
 import type { Link } from '../../core/abel/Link.js';
-
-export type RelationshipType =
-  | 'extension' // <|--
-  | 'implementation' // <|..
-  | 'composition' // *--
-  | 'aggregation' // o--
-  | 'dependency' // ..>
-  | 'association' // -->
-  | 'usage'; // ..
 
 /**
  * A relationship line's record: what the commands read back between parsing the line and building its core
@@ -26,7 +16,6 @@ export interface Relationship {
   link?: Link;
   from: string;
   to: string;
-  type: RelationshipType;
   /** Port/member name from `Class::member` endpoint syntax (`Link#setPortMembers`). */
   fromPort?: string;
   toPort?: string;

@@ -12,6 +12,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClassifierDecl } from '../../../src/diagrams/class/class-declaration-parser.js';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { noteView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -111,6 +112,6 @@ describe('murotu-83-cebo380 end to end', () => {
     const ids = ast.classifiers.map((c) => c.id).sort();
     expect(ids).toEqual(['abstract', 'annotation', 'class', 'interface']);
     expect(ast.notes).toHaveLength(3);
-    expect(ast.notes.map((n) => n.target)).toEqual(['annotation', 'class', 'interface']);
+    expect(ast.notes.map((n) => noteView(n).target)).toEqual(['annotation', 'class', 'interface']);
   });
 });

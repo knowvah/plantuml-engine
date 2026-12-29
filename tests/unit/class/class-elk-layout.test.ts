@@ -18,6 +18,7 @@ import { renderSync } from '../../../src/index.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { idsByUid } from '../../helpers/class-solved.js';
 import { parseClass } from './parse-helper.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const DOT_CACHE = join(__dirname, '../../../test-results/dot-cache/class');
 const ELK_PRAGMA_LINE = '!pragma layout elk';
@@ -65,7 +66,7 @@ describe('class ELK leaf size (CucaDiagramFileMakerElk.java:375-378)', () => {
     );
     for (const c of svek) {
       const dim = elkGeo.adapter.calculateDimension(c.uid, bounder);
-      expect([c.id, dim.getWidth(), dim.getHeight()]).toEqual([c.id, c.width, c.height]);
+      expect([leafId(c), dim.getWidth(), dim.getHeight()]).toEqual([leafId(c), c.width, c.height]);
     }
   });
 });

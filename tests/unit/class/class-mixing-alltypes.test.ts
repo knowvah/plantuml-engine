@@ -19,6 +19,8 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Classifier } from '../../../src/diagrams/class/ast.js';
+import { entityView } from '../../helpers/class-view.js';
+import { LeafType } from '../../../src/core/abel/LeafType.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -77,13 +79,13 @@ describe('ALL_TYPES mixing block — descriptive leaves (gapisu shape)', () => {
   });
 
   it.each([
-    ['actor', 'actor'],
+    ['actor', 'actor_stickman'],
     ['agent', 'agent'],
     ['artifact', 'artifact'],
     ['boundary', 'boundary'],
     ['card', 'card'],
     ['cloud', 'cloud'],
-    ['component', 'component'],
+    ['component', 'component2'],
     ['control', 'control'],
     ['database', 'database'],
     ['file', 'file'],
@@ -96,7 +98,8 @@ describe('ALL_TYPES mixing block — descriptive leaves (gapisu shape)', () => {
     ['rectangle', 'rectangle'],
     ['storage', 'storage'],
   ])('%s -> kind descriptive, usymbol %s', (id, usymbol) => {
-    expect(classifier(ast, id)).toMatchObject({ kind: 'descriptive', usymbol });
+    expect(classifier(ast, id).kind).toBe('descriptive');
+    expect(entityView(classifier(ast, id)).usymbol).toBe(usymbol);
   });
 
   it('usecase -> kind usecase (the only ellipse)', () => {
@@ -137,21 +140,22 @@ describe('entity/interface/circle — native routing unaffected', () => {
     const ast = parse('allow_mixing\nentity entity');
     const c = classifier(ast, 'entity');
     expect(c.kind).toBe('entity');
-    expect(c.usymbol).toBeUndefined();
+    expect(entityView(c).usymbol).toBeUndefined();
   });
 
   it('circle circle stays kind circle (not descriptive)', () => {
     const ast = parse('allow_mixing\ncircle circle');
     const c = classifier(ast, 'circle');
     expect(c.kind).toBe('circle');
-    expect(c.usymbol).toBeUndefined();
+    // `Entity.java:408-419`: a CIRCLE leaf answers with the interface symbol.
+    expect(entityView(c).usymbol).toBe('interface');
   });
 
   it('interface interface stays kind interface (not descriptive)', () => {
     const ast = parse('allow_mixing\ninterface interface');
     const c = classifier(ast, 'interface');
     expect(c.kind).toBe('interface');
-    expect(c.usymbol).toBeUndefined();
+    expect(entityView(c).usymbol).toBeUndefined();
   });
 });
 
@@ -164,10 +168,8 @@ describe('entity/interface/circle — native routing unaffected', () => {
 describe('package — bare leaf form vs container form', () => {
   it('bare `package package` (no body) is a descriptive leaf', () => {
     const ast = parse('allow_mixing\npackage package');
-    expect(classifier(ast, 'package')).toMatchObject({
-      kind: 'descriptive',
-      usymbol: 'package',
-    });
+    expect(classifier(ast, 'package')).toMatchObject({ kind: 'descriptive' });
+    expect(entityView(classifier(ast, 'package'))).toMatchObject({ usymbol: 'package' });
   });
 
   it('`package X { }` (with body) still opens a container, not a leaf', () => {
@@ -191,16 +193,18 @@ describe('business variants and ports — acceptance', () => {
     expect(classifier(ast, 'Foo').kind).toBe('usecase');
   });
 
-  it('actor/ business variant parses as kind descriptive, usymbol actor/', () => {
+  it('actor/ business variant parses as kind descriptive, the business stickman', () => {
     const ast = parse('allow_mixing\nactor/ Foo');
-    expect(classifier(ast, 'Foo')).toMatchObject({ kind: 'descriptive', usymbol: 'actor/' });
+    expect(classifier(ast, 'Foo')).toMatchObject({ kind: 'descriptive' });
+    expect(entityView(classifier(ast, 'Foo'))).toMatchObject({ usymbol: 'actor_stickman_business' });
   });
 
   it.each(['port', 'portin', 'portout'])(
     '%s Foo parses as a descriptive leaf (documented divergence: plain rect, not the fixed 12x12 cluster-border shape)',
     (kw) => {
       const ast = parse(`allow_mixing\n${kw} Foo`);
-      expect(classifier(ast, 'Foo')).toMatchObject({ kind: 'descriptive', usymbol: kw });
+      expect(classifier(ast, 'Foo')).toMatchObject({ kind: 'descriptive' });
+      expect(classifier(ast, 'Foo').entity?.getLeafType()).toBe(kw === 'portout' ? LeafType.PORTOUT : LeafType.PORTIN);
     },
   );
 });

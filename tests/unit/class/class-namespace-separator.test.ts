@@ -51,6 +51,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { entityView } from '../../helpers/class-view.js';
+import { linkView } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -72,15 +74,15 @@ describe('extends clause under a custom (multi-char) separator (fokudo-49-xiki23
     const ids = ast.classifiers.map((c) => c.id).sort();
     expect(ids).toEqual(['App\\\\Http\\\\Controllers\\\\Controller', 'CustomController']);
     const child = ast.classifiers.find((c) => c.id === 'CustomController')!;
-    expect(child.namespace).toBeUndefined();
+    expect(entityView(child).namespace).toBeUndefined();
     const parent = ast.classifiers.find((c) => c.id !== 'CustomController')!;
-    expect(parent.namespace).toBe('App\\\\Http\\\\Controllers');
+    expect(entityView(parent).namespace).toBe('App\\\\Http\\\\Controllers');
     expect(ast.relationships).toHaveLength(1);
     expect(ast.relationships[0]).toMatchObject({
       from: 'CustomController',
       to: 'App\\\\Http\\\\Controllers\\\\Controller',
-      type: 'extension',
     });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
   });
 });
 
@@ -177,7 +179,7 @@ describe('standalone member with a dotted target, ordered before relationships (
     expect(ast.relationships[0]).toMatchObject({
       from: 'Customer.Implementation.Namespace.Person',
       to: 'My.Namespace.Person',
-      type: 'extension',
     });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
   });
 });

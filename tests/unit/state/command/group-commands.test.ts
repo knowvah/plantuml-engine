@@ -78,8 +78,6 @@ describe('CommandCreatePackageState', () => {
       id: 'S',
       display: 's s',
       kind: 'normal',
-      explicitComposite: true,
-      stereogroup: '<<b>>',
       color: '#red',
       lineColor: '##[dashed]green',
     });
@@ -107,7 +105,7 @@ describe('CommandCreatePackage2', () => {
       FRAME,
       ['G g'],
     ]);
-    expect(recordOf(diagram, 'G')).toMatchObject({ display: 'G g', explicitComposite: true });
+    expect(recordOf(diagram, 'G')).toMatchObject({ display: 'G g' });
     run(diagram, [close]);
     expect(diagram.getCurrentGroup().isRoot()).toBe(true);
   });

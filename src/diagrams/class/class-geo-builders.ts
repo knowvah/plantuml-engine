@@ -27,14 +27,11 @@ export function classifierGeoAt(
 ): ClassifierGeo {
   const { coreLeaf } = placement;
   return {
-    id: classifier.id,
     uid: placement.uid,
     kind: classifier.kind,
     ...box,
     ...protectedBorderField(classifier, placement.protectedLeaf),
     ...(placement.hidden ? { hidden: true } : {}),
-    ...(classifier.usymbol !== undefined ? { usymbol: classifier.usymbol } : {}),
-    ...(classifier.quarkName !== undefined ? { quarkName: classifier.quarkName } : {}),
     coreLeaf,
   };
 }
@@ -51,6 +48,6 @@ export interface NotePlacement {
 
 /** A note or tips leaf on the box core laid it out at. */
 export function noteGeoAt(box: ClusterBox, placement: NotePlacement): NoteGeo {
-  const { id, kind, uid, hidden, coreLeaf } = placement;
-  return { id, uid, kind, ...box, ...(hidden ? { hidden: true } : {}), coreLeaf };
+  const { kind, uid, hidden, coreLeaf } = placement;
+  return { uid, kind, ...box, ...(hidden ? { hidden: true } : {}), coreLeaf };
 }

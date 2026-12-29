@@ -19,6 +19,7 @@ import { generateTransitionNodeId } from '../../../../src/diagrams/state/command
 import { CommandLinkStateReverse } from '../../../../src/diagrams/state/command/CommandLinkStateReverse.js';
 import type { StateDiagram } from '../../../../src/diagrams/state/StateDiagram.js';
 import { diagramWith, entityOf, OK, runLine } from '../../../helpers/state-commands.js';
+import { hexOf } from '../../../helpers/colour-hex.js';
 
 const NODE_STYLE = { stateDiagramEdgeLabelStyle: 'node' };
 
@@ -39,7 +40,7 @@ function endsOf(l: Link): [string, string] {
 
 function recordsOf(diagram: StateDiagram): object[] {
   return diagram.getLinks().map((l) => {
-    const { link: _link, creationIndex: _tick, ...written } = diagram.records.transitionOf.get(l)!;
+    const { link: _link, ...written } = diagram.records.transitionOf.get(l)!;
     return written;
   });
 }
@@ -69,7 +70,7 @@ describe('a direct link', () => {
     expect(others).toEqual([]);
     expect([endsOf(l!), String(l!.getLabel()), l!.getLength()]).toEqual([['A', 'B'], '[go]', 2]);
     expect([l!.getType().getDecor1(), l!.getType().getDecor2()]).toEqual([LinkDecor.ARROW, LinkDecor.NONE]);
-    expect(recordsOf(diagram)).toEqual([{ from: 'A', to: 'B', length: 2, label: 'go' }]);
+    expect(recordsOf(diagram)).toEqual([{ from: 'A', to: 'B' }]);
   });
 
   it.each([
@@ -82,7 +83,7 @@ describe('a direct link', () => {
     const diagram = link(line);
     const l = diagram.getLinks()[0]!;
     expect([endsOf(l), l.getLength()]).toEqual([ends, length]);
-    expect(recordsOf(diagram)).toMatchObject([{ direction, length }]);
+    expect(recordsOf(diagram)).toMatchObject([{ direction }]);
   });
 
   it('reads the decorations, the style and the stereotype', () => {
@@ -93,26 +94,14 @@ describe('a direct link', () => {
       LinkDecor.CIRCLE_CROSS,
     ]);
     expect(l.getStereotype()!.getLabel(GUILLEMET_DOUBLE_COMPARATOR)).toBe('<<s>>');
-    expect(recordsOf(diagram)).toEqual([
-      {
-        from: 'A',
-        to: 'B',
-        length: 2,
-        crossStart: true,
-        circleEnd: true,
-        arrowStyle: 'bold',
-        stereotype: 's',
-        guard: 'ok',
-        action: 'act',
-        label: '[ok] / act',
-      },
-    ]);
+    expect([l.getType().getStyle().toString(), String(l.getLabel())]).toEqual(['BOLD(null)', '[[ok] / act]']);
+    expect(recordsOf(diagram)).toEqual([{ from: 'A', to: 'B' }]);
   });
 
   it('records no link the diagram did not keep', () => {
     const diagram = link('A -[single]-> B : one');
     link('A -[single]-> B : two', diagram);
-    expect(recordsOf(diagram)).toMatchObject([{ label: 'one' }]);
+    expect(diagram.getLinks().map((l) => String(l.getLabel()))).toEqual(['[one]']);
   });
 });
 
@@ -187,8 +176,8 @@ describe('a node-style label', () => {
       [2, 10],
     ]);
     expect(recordsOf(diagram)).toEqual([
-      { from: 'A', to: id, decorsNone: true, length: 2 },
-      { from: id, to: 'B', length: 2 },
+      { from: 'A', to: id },
+      { from: id, to: 'B' },
     ]);
   });
 
@@ -199,9 +188,10 @@ describe('a node-style label', () => {
       [id, 'A'],
       ['B', id],
     ]);
+    expect(diagram.getLinks().map((l) => hexOf(l.getSpecificColor()))).toEqual(['#FF0000', '#FF0000']);
     expect(recordsOf(diagram)).toEqual([
-      { from: 'A', to: id, decorsNone: true, length: 2, direction: 'up', arrowStyle: '#red' },
-      { from: id, to: 'B', length: 2, direction: 'up', arrowStyle: '#red', crossStart: true },
+      { from: 'A', to: id, direction: 'up' },
+      { from: id, to: 'B', direction: 'up' },
     ]);
   });
 

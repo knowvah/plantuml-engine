@@ -12,9 +12,8 @@
  * Upstream (core, reached through `ClassDiagram`): ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:461-464
  */
 import type { Entity } from '../../core/abel/Entity.js';
-import type { Together } from '../../core/abel/Together.js';
 import type { Quark } from '../../core/plasma/Quark.js';
-import type { ClassDiagramAST, ClassTogether, Namespace, Relationship } from './ast.js';
+import type { ClassDiagramAST, Namespace, Relationship } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 import { groupIdOfQuark, namespaceRecordOf, parentIdOfQuark } from './class-parse-entities.js';
 
@@ -49,35 +48,6 @@ function namespacesOf(diagram: ClassDiagram): Namespace[] {
   return result;
 }
 
-/** Adds `id` to `together`'s block once. */
-function join(blocks: readonly Together[], result: ClassTogether[], together: Together | undefined, id: string): void {
-  if (together === undefined) return;
-  const block = result[blocks.indexOf(together)];
-  if (block !== undefined && !block.members.includes(id)) block.members.push(id);
-}
-
-/**
- * The `together` blocks, in opening order. Members are the groups opened under a block, then the leaves, then the
- * notes, each in bind order: the entity's `getTogether()` (core sets it at creation), or for a synthetic record the
- * block current when it was added.
- */
-function togethersOf(diagram: ClassDiagram): ClassTogether[] {
-  const blocks = diagram.getTogetherBlocks();
-  const idOf = (t: Together): string => `t${blocks.indexOf(t)}`;
-  const result = blocks.map((t): ClassTogether => {
-    const parent = t.getParent();
-    return { id: idOf(t), members: [], ...(parent !== undefined ? { parentId: idOf(parent) } : {}) };
-  });
-  for (const group of diagram.boundGroups())
-    join(blocks, result, group.getTogether(), groupIdOfQuark(group.getQuark()));
-  for (const record of diagram.getClassifierRecords()) {
-    const together = record.entity?.getTogether();
-    join(blocks, result, together, record.id);
-  }
-  for (const note of diagram.getNoteRecords()) join(blocks, result, note.entity?.getTogether(), note.id);
-  return result;
-}
-
 /**
  * The relationship records in `getLinks()` order: each link's bound record; a link with none (a note's, a tip's, a
  * magma link) projects nothing (cmc T7; on every snapshot input this equals the parse-time list).
@@ -108,7 +78,6 @@ export function classAstFromDiagram(diagram: ClassDiagram, base: ClassDiagramAST
   base.notes = [...diagram.getNoteRecords()];
   const engine = layoutEngineOf(diagram);
   if (engine !== undefined) base.layoutEngine = engine;
-  if (diagram.getTogetherBlocks().length > 0) base.togethers = togethersOf(diagram);
   return base;
 }
 

@@ -73,8 +73,6 @@ function adapt(state: ParseState): JsonCommandHost<Classifier> {
         return undefined;
       }
       const classifier = leafAt(state, quark, rawId, { kind: 'json', display: rawDisplay });
-      if (stereotype !== undefined) classifier.stereotype = stereotype;
-      if (color !== undefined) classifier.color = color;
       // cmc T6: `executeArg0`'s stereotype and background (`CommandCreateJson.java:210-225`). `getColor` throws on an
       // unknown name as on a `name:value` capture; the class commands refuse both, as the jar does (cmde journal 21).
       const entity = boundEntityOf(classifier);

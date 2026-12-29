@@ -10,8 +10,9 @@ import { parseClassifierDecl } from '../../../src/diagrams/class/class-declarati
 import { parseClass } from './parse-helper.js';
 import { classGraphOf } from '../../helpers/class-solved.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
-import { linkOf, parsedLink } from '../../helpers/class-link-view.js';
+import { linkOf, linkView, parsedLink } from '../../helpers/class-link-view.js';
 import { LinkConstraint } from '../../../src/core/cucadiagram/LinkConstraint.js';
+import { entityView } from '../../helpers/class-view.js';
 
 describe('vegubu-29-bomu147: CommandLinkClass getInv() on up/left direction words', () => {
   // CommandLinkClass.executeArg: `if (dir == Direction.LEFT || dir == Direction.UP)
@@ -24,52 +25,62 @@ describe('vegubu-29-bomu147: CommandLinkClass getInv() on up/left direction word
 
   it('composition + up swaps (decorSwap=false, dirSwap=true): A *-u- B', () => {
     const r = parseRelationshipLine('A *-u- B');
-    expect(r).toMatchObject({ from: 'B', to: 'A', type: 'composition' });
+    expect(r).toMatchObject({ from: 'B', to: 'A' });
+    expect(linkView(r)).toMatchObject({ type: 'composition' });
   });
 
   it('composition + down does not swap (both false): A *-d- B', () => {
     const r = parseRelationshipLine('A *-d- B');
-    expect(r).toMatchObject({ from: 'A', to: 'B', type: 'composition' });
+    expect(r).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(r)).toMatchObject({ type: 'composition' });
   });
 
   it('composition + left swaps (decorSwap=false, dirSwap=true): A *-l- B', () => {
     const r = parseRelationshipLine('A *-l- B');
-    expect(r).toMatchObject({ from: 'B', to: 'A', type: 'composition' });
+    expect(r).toMatchObject({ from: 'B', to: 'A' });
+    expect(linkView(r)).toMatchObject({ type: 'composition' });
   });
 
   it('composition + right does not swap (both false): A *-r- B', () => {
     const r = parseRelationshipLine('A *-r- B');
-    expect(r).toMatchObject({ from: 'A', to: 'B', type: 'composition' });
+    expect(r).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(r)).toMatchObject({ type: 'composition' });
   });
 
   it('undecorated + up swaps: A -u- B', () => {
     const r = parseRelationshipLine('A -u- B');
-    expect(r).toMatchObject({ from: 'B', to: 'A', type: 'association' });
+    expect(r).toMatchObject({ from: 'B', to: 'A' });
+    expect(linkView(r)).toMatchObject({ type: 'association' });
   });
 
   it('undecorated + down does not swap: A -d- B', () => {
     const r = parseRelationshipLine('A -d- B');
-    expect(r).toMatchObject({ from: 'A', to: 'B', type: 'association' });
+    expect(r).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(r)).toMatchObject({ type: 'association' });
   });
 
   it('arrowhead-left + up direction CANCEL (decorSwap=true XOR dirSwap=true => false): A <-u- B', () => {
     const r = parseRelationshipLine('A <-u- B');
-    expect(r).toMatchObject({ from: 'A', to: 'B', type: 'association' });
+    expect(r).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(r)).toMatchObject({ type: 'association' });
   });
 
   it('arrowhead-right + up direction COMPOSE (decorSwap=false XOR dirSwap=true => true): A -u-> B', () => {
     const r = parseRelationshipLine('A -u-> B');
-    expect(r).toMatchObject({ from: 'B', to: 'A', type: 'association' });
+    expect(r).toMatchObject({ from: 'B', to: 'A' });
+    expect(linkView(r)).toMatchObject({ type: 'association' });
   });
 
   it('arrowhead-left + down direction COMPOSE (decorSwap=true XOR dirSwap=false => true): A <-d- B', () => {
     const r = parseRelationshipLine('A <-d- B');
-    expect(r).toMatchObject({ from: 'B', to: 'A', type: 'association' });
+    expect(r).toMatchObject({ from: 'B', to: 'A' });
+    expect(linkView(r)).toMatchObject({ type: 'association' });
   });
 
   it('arrowhead-right + down direction do not swap (both false): A -d-> B', () => {
     const r = parseRelationshipLine('A -d-> B');
-    expect(r).toMatchObject({ from: 'A', to: 'B', type: 'association' });
+    expect(r).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(r)).toMatchObject({ type: 'association' });
   });
 });
 
@@ -106,20 +117,23 @@ describe('tilipa-86-suxi130: quoted multiplicities inside the free-text label', 
 
   it('"1" contains "0..*" decomposes into both multiplicities + middle label', () => {
     const { rel, view } = parsedLink('FleetVehicle *- Car : "1" contains "0..*"');
-    expect(rel).toMatchObject({ from: 'FleetVehicle', to: 'Car', type: 'composition' });
+    expect(rel).toMatchObject({ from: 'FleetVehicle', to: 'Car' });
+    expect(linkView(rel)).toMatchObject({ type: 'composition' });
     expect(view).toMatchObject({ fromMultiplicity: '1', toMultiplicity: '0..*', label: 'contains' });
   });
 
   it('first-only form: "1" has', () => {
     const { rel, view } = parsedLink('Car o- Wheel : "1" has');
-    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel', type: 'aggregation' });
+    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel' });
+    expect(linkView(rel)).toMatchObject({ type: 'aggregation' });
     expect(view).toMatchObject({ fromMultiplicity: '1', label: 'has' });
     expect(view.toMultiplicity).toBeUndefined();
   });
 
   it('second-only form: has "4"', () => {
     const { rel, view } = parsedLink('Car o- Wheel : has "4"');
-    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel', type: 'aggregation' });
+    expect(rel).toMatchObject({ from: 'Car', to: 'Wheel' });
+    expect(linkView(rel)).toMatchObject({ type: 'aggregation' });
     expect(view).toMatchObject({ toMultiplicity: '4', label: 'has' });
     expect(view.fromMultiplicity).toBeUndefined();
   });
@@ -276,6 +290,6 @@ describe('nadono-22-gidu983: together { } block scoping', () => {
     expect(n!.classifiers).toEqual(['N.X']);
     const y = ast.classifiers.find((c) => c.id === 'Y');
     expect(y).toBeDefined();
-    expect(y!.namespace).toBeUndefined();
+    expect(entityView(y!).namespace).toBeUndefined();
   });
 });

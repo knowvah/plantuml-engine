@@ -16,6 +16,7 @@ import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { extractBlocks } from '../../../src/core/block-extractor.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { drawnOf } from '../../helpers/class-model.js';
+import { noteView } from '../../helpers/class-view.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -92,13 +93,13 @@ describe('newpage — two pages', () => {
     expect(page1.relationships).toHaveLength(1);
     expect(page1.relationships[0]).toMatchObject({ from: 'A', to: 'C' });
     expect(page1.notes).toHaveLength(1);
-    expect(page1.notes[0]).toMatchObject({ target: 'C', text: 'hello' });
+    expect(noteView(page1.notes[0])).toMatchObject({ target: 'C', text: 'hello' });
 
     expect(page2.classifiers.map((c) => c.id)).toEqual(['B', 'D']);
     expect(page2.relationships).toHaveLength(1);
     expect(page2.relationships[0]).toMatchObject({ from: 'B', to: 'D' });
     expect(page2.notes).toHaveLength(1);
-    expect(page2.notes[0]).toMatchObject({ target: 'D', text: 'world' });
+    expect(noteView(page2.notes[0])).toMatchObject({ target: 'D', text: 'world' });
   });
 
   it('keeps namespaces page-local', () => {

@@ -9,7 +9,6 @@
  */
 import { classStereotypeOf } from './class-entity-attributes.js';
 import { quarkAt } from './class-ensure-classifier.js';
-import { recordOfEntity } from './class-parse-entities.js';
 import type { ParseState } from './parser.js';
 import { refuseExecution } from './class-parse-state.js';
 
@@ -39,7 +38,6 @@ export function applyStereotypeStatement(state: ParseState, rawName: string, bra
     refuseExecution(state, `No such class ${quark.getName()}`);
     return;
   }
-  recordOfEntity(state.diagram, entity).stereotype = bracket.slice(2, -2);
   // cmc T6: `entity.setStereotype(Stereotype.build(stereotype, ...))` (`CommandStereotype.java:80-82`).
   entity.setStereotype(classStereotypeOf(bracket));
 }

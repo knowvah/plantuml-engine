@@ -11,12 +11,14 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
 import { solvedLinks } from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 /** Every uid of the page: namespaces, then leaves, then links in link order. */
 function uidsOf(...lines: string[]): Record<string, string | undefined> {
   const geo = layoutClass(parseClassLines(...lines), defaultTheme, new DeterministicMeasurer());
   const uids: Record<string, string | undefined> = {};
-  for (const { id, uid } of [...classClusters(geo), ...geo.leaves]) uids[id] = uid;
+  for (const { id, uid } of classClusters(geo)) uids[id] = uid;
+  for (const leaf of geo.leaves) uids[leafId(leaf)] = leaf.uid;
   for (const { from, to, uid } of solvedLinks(geo)) uids[`${from}>${to}`] = uid;
   return uids;
 }

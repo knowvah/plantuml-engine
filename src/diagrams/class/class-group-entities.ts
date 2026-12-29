@@ -107,9 +107,6 @@ export function setGroupSymbol(state: ParseState, name: string): void {
  * empty symbol container is (`GeneralImageBuilder.java:206-208`). A plain empty package's image reads the entity.
  */
 function copyGroupFields(ns: Namespace, classifier: Classifier): void {
-  if (ns.stereotype !== undefined) classifier.stereotype = ns.stereotype;
-  if (ns.colorSpec !== undefined) classifier.color = ns.colorSpec;
-  else if (ns.color !== undefined) classifier.color = ns.color;
   if (ns.url !== undefined) classifier.url = ns.url;
 }
 
@@ -124,7 +121,6 @@ export function collapseIfEmpty(state: ParseState, group: Entity): Classifier | 
   const classifier = newClassifierRecord(quark, 'descriptive', ns.display);
   classifier.id = ns.id;
   classifier.quarkName = ns.quarkName ?? ns.id;
-  classifier.collapsedGroup = true;
   copyGroupFields(ns, classifier);
   state.diagram.bindClassifier(group, classifier);
   state.diagram.fileMember(parentOf(quark), ns.id);

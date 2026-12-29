@@ -13,7 +13,7 @@ import { noGradient } from '../../../src/core/paint.js';
 import { describe, it, expect } from 'vitest';
 import { renderDescription, unwrapKlimtSvg } from '../../../src/diagrams/description/renderer.js';
 import type { DescriptionGeometry, DescriptionNodeGeo } from '../../../src/diagrams/description/layout.js';
-import type { DescriptiveLink, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
+import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 import type { Theme } from '../../../src/core/theme.js';
 import { defaultTheme, darkTheme } from '../../../src/core/theme.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
@@ -21,7 +21,7 @@ import { layoutDescription } from '../../../src/diagrams/description/layout.js';
 import { descriptionAst } from './parse-description-ast.js';
 import { renderSync } from '../../../src/index.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { withDescriptionModel } from '../../helpers/description-model.js';
+import { withDescriptionModel, type WrittenLink } from '../../helpers/description-model.js';
 
 // ---------------------------------------------------------------------------
 // Geometry builder helpers
@@ -48,7 +48,7 @@ function makeDNode(overrides?: Partial<DescriptionNodeGeo>): DescriptionNodeGeo 
 
 /** A geometry, plus the links {@link renderLaidOut} gives the diagram it lays out. */
 interface DiagramSpec extends DescriptionGeometry {
-  links?: DescriptiveLink[];
+  links?: WrittenLink[];
   /** Ids of the nodes written with braces: an empty one stays a group (`DescriptiveNode.declaredAsGroup`). */
   braced?: readonly string[];
 }
@@ -58,11 +58,11 @@ function makeGeo(overrides?: Partial<DiagramSpec>): DiagramSpec {
   return { totalWidth: 200, totalHeight: 200, preChromeWidth: 15, preChromeHeight: 15, nodes: [], ...overrides };
 }
 
-function makeLink(overrides?: Partial<DescriptiveLink>): DescriptiveLink {
+function makeLink(overrides?: Partial<WrittenLink>): WrittenLink {
   return { from: 'n1', to: 'n2', style: 'solid', arrowHead: 'open', length: 2, ...overrides };
 }
 
-function twoNodeGeo(link?: Partial<DescriptiveLink>): DiagramSpec {
+function twoNodeGeo(link?: Partial<WrittenLink>): DiagramSpec {
   return makeGeo({
     nodes: [
       makeDNode({ id: 'n1', symbol: 'usecase', display: 'A' }),

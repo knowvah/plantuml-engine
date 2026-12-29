@@ -29,6 +29,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { ClassDiagramAST, Namespace } from '../../../src/diagrams/class/ast.js';
 import { titleTableOf } from '../../helpers/class-solved.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const XENERE = [
   'class foo1',
@@ -91,7 +92,7 @@ describe('per-group legend routing (AbstractClassOrObjectDiagram.java:353-363)',
 
 describe('displayed stereotype of a direct-keyword container (CommandPackageWithUSymbol.java:204-206)', () => {
   it('stores rectangle pack2 <<ddd>> as a displayed stereotype', () => {
-    expect(ns(parse(XENERE), 'pack2').stereotype).toBe('ddd');
+    expect(entityView(ns(parse(XENERE), 'pack2')).stereotype).toBe('ddd');
   });
 });
 

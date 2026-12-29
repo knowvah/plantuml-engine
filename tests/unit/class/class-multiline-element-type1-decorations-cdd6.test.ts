@@ -11,6 +11,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { entityView } from '../../helpers/class-view.js';
 
 function parseRaw(source: string): ClassDiagramAST {
   const block: UmlSource = { lines: source.split('\n'), type: 'class' };
@@ -24,8 +25,8 @@ function classifier(ast: ClassDiagramAST, id: string) {
 describe('TYPE1 multi-line element decorations (dezobu-62-vuzu421)', () => {
   it('takes the #color before the opening bracket', () => {
     const ast = parseRaw(['rectangle A <<s>> #Motivation [', 'x', ']'].join('\n'));
-    expect(classifier(ast, 'A')?.color).toBe('#Motivation');
-    expect(classifier(ast, 'A')?.stereotype).toBe('s');
+    expect(entityView(classifier(ast, 'A'))?.color).toBe('#CCCCFF');
+    expect(entityView(classifier(ast, 'A'))?.stereotype).toBe('s');
   });
 
   it('keeps quote/paren/colon-wrapped body lines verbatim', () => {

@@ -8,6 +8,7 @@ import { ACTOR_STICKMAN, INTERFACE, USECASE } from '../../../src/core/decoration
 import type { DescriptionDiagramAST, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { descriptionAst } from './parse-description-ast.js';
+import { linkView, nodeView } from '../../helpers/description-view.js';
 
 function parse(lines: readonly string[]): DescriptionDiagramAST {
   return descriptionAst(parseDescription({ lines, type: 'description' }));
@@ -23,8 +24,8 @@ describe('links through the diagram', () => {
   it('drops a single duplicate in core addLink; the dropped link still burns its tick', () => {
     // A 1, B 2, lnk3 kept, lnk4 constructed and dropped (CucaDiagram.java:896-901), C 5.
     const ast = parse(['A -[single]-> B', 'A -[single]-> B', '[C]']);
-    expect(ast.links.map((l) => l.creationIndex)).toEqual([3]);
-    expect(node(ast, 'C').creationIndex).toBe(5);
+    expect(ast.links.map((l) => linkView(l).creationIndex)).toEqual([3]);
+    expect(nodeView(node(ast, 'C')).creationIndex).toBe(5);
     const diagram = node(ast, 'A').entity!.getDiagram();
     expect(diagram.getLinks()).toEqual([ast.links[0]!.link]);
   });
@@ -55,14 +56,19 @@ describe('links through the diagram', () => {
     const ast = parse(['package P {', '}', 'package Q {', '}', 'P --> Q']);
     const link = ast.links[0]!.link!;
     expect([link.getEntity1(), link.getEntity2()]).toEqual([node(ast, 'P').entity, node(ast, 'Q').entity]);
-    expect(ast.links[0]!.creationIndex).toBe(3);
+    expect(linkView(ast.links[0]!).creationIndex).toBe(3);
   });
 
   it('inverts a left link: two ticks, the kept one drawn from the second end', () => {
     // a 1, b 2, lnk3 constructed, getInv() lnk4 (Link.java getInv).
     const ast = parse(['a <-left- b']);
     const record = ast.links[0]!;
-    expect([record.from, record.to, record.creationIndex, record.inverted]).toEqual(['b', 'a', 4, true]);
+    expect([record.from, record.to, linkView(record).creationIndex, linkView(record).inverted]).toEqual([
+      'b',
+      'a',
+      4,
+      true,
+    ]);
     expect(record.link!.isInverted()).toBe(true);
     expect(record.link!.getEntity1()).toBe(node(ast, 'b').entity);
   });
@@ -71,6 +77,6 @@ describe('links through the diagram', () => {
     const ast = parse(['[T]', 'map M {', 'k *-> T', '}']);
     const link = ast.links[0]!.link!;
     expect([link.getEntity1(), link.getEntity2()]).toEqual([node(ast, 'M').entity, node(ast, 'T').entity]);
-    expect(ast.links[0]!.creationIndex).toBe(3);
+    expect(linkView(ast.links[0]!).creationIndex).toBe(3);
   });
 });

@@ -220,7 +220,7 @@ function bodyMemberOf(state: ParseState, classifier: Classifier, line: string): 
   // filtering. `parseMemberLine('')` returns null, so build the
   // placeholder here.
   // @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:303-307
-  return { visibility: '+', name: '', isStatic: false, isAbstract: false };
+  return { name: '' };
 }
 
 /** Dispatch a line to the first matching command. Returns whether a

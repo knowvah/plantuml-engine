@@ -10,7 +10,6 @@
 import type { StateUrl } from './state-geo-types.js';
 import type { Separator } from '../../core/svek/ConcurrentStates.js';
 import type { StateDiagram } from './StateDiagram.js';
-import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Link } from '../../core/abel/Link.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
@@ -70,17 +69,6 @@ export type StateKind =
 // ---------------------------------------------------------------------------
 
 /**
- * Represents a UML history pseudostate — either shallow `[H]` or deep `[H*]`.
- * These are represented in the parsed AST as State nodes with kind='history'
- * or kind='deepHistory'. This interface documents the discriminated shape.
- */
-export interface HistoryPseudostate {
-  kind: 'history';
-  id: string;
-  depth: 'shallow' | 'deep';
-}
-
-/**
  * `--`/`||` separator orientation: core `ConcurrentStates`' `Separator`. `HORIZONTAL` (`--`, a horizontal LINE)
  * stacks regions top-to-bottom; `VERTICAL` (`||`, a vertical LINE) side by side.
  * @see ~/git/plantuml/.../svek/ConcurrentStates.java:62-100
@@ -134,10 +122,6 @@ export interface State {
   /** The first `<<label>>` of {@link stereogroup}, as written (inner text, untrimmed). Read by the helpers that have
    *  not moved onto `entity.getStereotype()` yet (ssq T5-T9). */
   stereotype?: string;
-  /** ssq T4 (#243): the whole written `<<a>> <<b>>` group (`Stereogroup.optionalStereogroup`,
-   *  `Stereogroup.java:76-79`); the entity's stereotype and inner colours are built from it
-   *  (`CommandCreateState.java:194,230`). */
-  stereogroup?: string;
   /**
    * Body/description lines added via `State : text` (either inline on the
    * `state X : text` declaration, or as a standalone line referencing an
@@ -160,35 +144,6 @@ export interface State {
    * @see ~/git/plantuml/.../statediagram/command/CommandCreatePackage2.java
    */
   container?: 'frame';
-  /** stdd T6c: declared with a `{ }`/`begin` block (`state X {`, `frame X {`), a GROUP upstream even when
-   *  empty: `GroupMakerState#getImage` gives a childless group a plain `EntityImageState`
-   *  (`GroupMakerState.java:113-114`), while a childless LEAF under `hide empty description` is
-   *  `EntityImageStateEmptyDescription` (`GeneralImageBuilder.java:135-136`) -- bitaxo-18's `state A` against
-   *  `state B {}`. Read through `state-sizing.ts#hidesEmptyDescription`. */
-  explicitComposite?: true;
-  /**
-   * `true` when this composite exists ONLY as an auto-created, never
-   * explicitly declared, ANCESTOR segment of a dotted id opened as a
-   * composite/frame BLOCK (`state S.I { ... }` auto-creates phantom
-   * ancestor `S`) -- mission A4 Phase L iter 10. Mirrors upstream
-   * `GroupType.PACKAGE`, materialized once at end-of-parse by
-   * `eventuallyBuildPhantomGroups` for any quark still lacking Entity data:
-   * `Entity.isAutarkic`'s very first line unconditionally disqualifies a
-   * PACKAGE-type group from autonom, regardless of link topology
-   * (`abel/Entity.java:691-692`). A LEAF-style dotted declare (`state A.X`,
-   * no `{ }`) instead promotes its ancestors EAGERLY via upstream
-   * `ensureParentState` (`StateDiagram.java:268-280`) to ordinary
-   * `GroupType.STATE` (autonom-eligible, no flag) -- so this is set ONLY by
-   * the composite/frame block-opener path, and is CLEARED the moment a
-   * later leaf-style declare passes through the same ancestor (mirrors
-   * `ensureParentState`'s own eager-promotion check, which stops walking up
-   * as soon as it finds a quark that already has Entity data -- so any
-   * still-phantom ancestor a LATER leaf declare reaches gets promoted for
-   * good).
-   * cms T3: projected from the entity, a `GroupType.PACKAGE` group core `CucaDiagram#eventuallyBuildPhantomGroups`
-   * made at export (`state-ast-from-diagram.ts`); `Entity#isAutarkic` refuses it (`Entity.java:691-692`).
-   */
-  autoPhantom?: true;
   /**
    * `$tag` names attached via a state declaration (`state Foo $a $b`, or
    * `state "A" as a $tagA { }` on a composite opener) — upstream
@@ -202,20 +157,6 @@ export interface State {
    * @see ~/git/plantuml/.../statediagram/command/CommandCreatePackageState.java (TAGS1/TAGS2)
    */
   tags?: string[];
-  /**
-   * For `kind: 'json'` only — the parsed JSON value (`CommandCreateJson`'s
-   * `BodierJSon#setJson`). Absent when the json body failed to parse (a
-   * `json Name {}` with no/malformed data — mirrors upstream leaving the
-   * leaf entity created but never calling `setJson`; see
-   * state-json-sizing.ts's empty-object fallback for how sizing represents
-   * that state) or for a `kind: 'json'` state created only as an
-   * auto-referenced endpoint that a real `json` declaration never reached
-   * (should not occur in practice — `json` leaves have no forward-reference
-   * grammar, unlike `state`).
-   * Made by core `CommandCreateJson`.
-   * @see {@link JsonNode}
-   */
-  jsonValue?: JsonNode;
   /**
    * mission G4 S7 (mechanism 10, id-numbering creation-index gap): the
    * parse-time tick this state's uid slot was assigned, drawn from a SINGLE
@@ -259,14 +200,6 @@ export interface Transition {
   from: string;
   /** State id; '[*]' for initial/final pseudostates. */
   to: string;
-  guard?: string;
-  action?: string;
-  /**
-   * Free-form label — set when there is a label that does not parse into
-   * distinct guard/action parts (or when guard + action are both present,
-   * this holds the raw label text).
-   */
-  label?: string;
   /**
    * Forced routing direction from an abbreviated arrow body
    * (`-right->`, `-r->`, …). Absent when the transition uses a plain `-->`.
@@ -275,46 +208,6 @@ export interface Transition {
    * @see ~/git/plantuml/.../statediagram/command/CommandLinkStateCommon.java#getDirection
    */
   direction?: TransitionDirection;
-  /** True for an `x-->`-style arrow (circled cross at the start). */
-  crossStart?: boolean;
-  /** True for a `-->o`-style arrow (circle decoration at the end). */
-  circleEnd?: boolean;
-  /**
-   * Raw contents of the `-[style]->` bracket, e.g. `'dotted'`, `'bold'`,
-   * `'#red'`. `node` / `nonode` are decided in the command, as upstream's
-   * `shouldUseNodeStyle` does (`CommandLinkStateCommon.java:190-196`): a node-style
-   * transition is two links through a `'transitionLabel'` leaf, each carrying the
-   * style with `node` filtered out (`CommandLinkStateCommon.ts`).
-   * @see ~/git/plantuml/.../descdiagram/command/CommandLinkElement.java#LINE_STYLE
-   */
-  arrowStyle?: string;
-  /**
-   * snl: `LinkType(LinkDecor.NONE, LinkDecor.NONE)`, the first link of a node-style transition (source to label
-   * leaf, `CommandLinkStateCommon.java:341`); every other transition is `ARROW`-headed.
-   */
-  decorsNone?: true;
-  /** `<<stereotype>>` written on the transition itself. */
-  stereotype?: string;
-  /**
-   * Total dash-count of the arrow body (`-->` = 2, `--->` = 3, …) — upstream
-   * uses this as the graphviz `minlen` driver for the transition edge.
-   * @see ~/git/plantuml/.../statediagram/command/CommandLinkStateCommon.java#executeArg
-   *      (`LinkArg.build(label, length, ...)`)
-   */
-  length?: number;
-  /**
-   * mission G4 S7 (mechanism 10, id-numbering creation-index gap): the
-   * parse-time tick this transition's `lnkN` uid slot was assigned --
-   * the core `Link`'s own ctor tick (`Link.java:135`,
-   * `getUniqueSequence("lnk")`), which always fires AFTER
-   * `CommandLinkStateCommon#getEntity` has resolved or created both
-   * endpoints. See {@link State.creationIndex}'s doc for the full shared-
-   * counter mechanism and why RAW values (no dense re-packing) are correct.
-   * `undefined` for every hand-built AST literal predating this mission.
-   * @see ~/git/plantuml/.../abel/Link.java:135
-   * @see plans/g4-state-svg/ledger.md (S7)
-   */
-  creationIndex?: number;
   /**
    * cms D3: the core link this record belongs to, so a downstream helper calls the `Link`
    * method (`isInverted`, ...) instead of recomputing it. Absent on a note-alias transition (cms T8) and on
@@ -406,9 +299,6 @@ export interface StateDiagramAST {
    * @see plans/g4-state-svg/ledger.md (S7)
    */
   pseudoCreationIndex?: ReadonlyMap<string, number>;
-  /** ssq T6: the document builder at the end of the parse (`entity.getSkinParam().getCurrentStyleBuilder()`), which
-   *  the `[*]` circles the layout synthesises read their style from. `undefined` for a hand-built AST. */
-  styleBuilder?: StyleBuilder;
   /**
    * mission G4 S14 (CONC-region bare-name global numbering): maps this
    * port's own internal, owner-local `concurrentRegionScopeId` key (e.g.

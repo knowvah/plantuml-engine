@@ -15,6 +15,7 @@ import { mapLinkOf } from '../../../src/diagrams/description/command-map.js';
 import type { DescriptionDiagramAST } from '../../../src/diagrams/description/ast.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 import { renderFixtureSurveyStyle } from '../../oracle/svg-conformance/render-fixture.js';
+import { linkView } from '../../helpers/description-view.js';
 
 const AUTHORED = 'oracle/goldens/svg-description/component';
 const TOLERANCE_CLASS = 'deterministic';
@@ -72,7 +73,8 @@ describe('CommandCreateMap in description', () => {
 
   it('a *-> row links to an existing entity, with length linkStr.length() - 2', () => {
     const tree = ast('component C', 'map M {', 'k *--> C', '}');
-    expect(tree.links).toEqual([expect.objectContaining({ from: 'M', to: 'C', length: 2, arrowHead: 'open' })]);
+    expect(tree.links).toEqual([expect.objectContaining({ from: 'M', to: 'C', length: 2 })]);
+    expect(tree.links.map((l) => linkView(l).arrowHead)).toEqual(['open']);
     expect([...tree.links[0]!.link!.getEntity1().getPortShortNames()]).toEqual(['k']);
   });
 

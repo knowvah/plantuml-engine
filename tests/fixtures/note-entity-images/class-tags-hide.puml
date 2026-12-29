@@ -1,0 +1,6 @@
+@startuml
+class A
+note "free" as N1 $z <<s>> #pink
+note "kept" as N2
+hide $z
+@enduml

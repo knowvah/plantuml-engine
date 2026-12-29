@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
+import { transitionView } from '../../helpers/state-view.js';
 
 function parseLines(...lines: string[]): ReturnType<typeof parseState> {
   return parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
@@ -30,7 +31,7 @@ describe('state transitions through core Link (cms T4)', () => {
     );
 
     expect(ast.transitions.map((t) => t.link?.getUid())).toEqual(['lnk3', 'lnk5', 'lnk8', 'lnk11', 'lnk13']);
-    expect(ast.transitions.map((t) => t.creationIndex)).toEqual([3, 5, 8, 11, 13]);
+    expect(ast.transitions.map((t) => transitionView(t).creationIndex)).toEqual([3, 5, 8, 11, 13]);
     expect(ast.transitions.map((t) => t.link?.isInverted())).toEqual([false, false, true, true, false]);
     expect(ast.transitions[2]!.link?.getEntity1().getName()).toBe('b');
   });
@@ -38,7 +39,7 @@ describe('state transitions through core Link (cms T4)', () => {
   it('keeps one -[single]-> link and still burns the dropped constructor tick', () => {
     const ast = parse('A -[single]-> B', 'A -[single]-> B', 'A --> C');
 
-    expect(ast.transitions.map((t) => [t.from, t.to, t.creationIndex])).toEqual([
+    expect(ast.transitions.map((t) => [t.from, t.to, transitionView(t).creationIndex])).toEqual([
       ['A', 'B', 3],
       ['A', 'C', 6],
     ]);

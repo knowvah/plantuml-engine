@@ -16,6 +16,8 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
+import { entityView } from '../../helpers/class-view.js';
+import { linkView } from '../../helpers/class-link-view.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -54,7 +56,7 @@ describe('object declaration — bare and aliased forms', () => {
     const c = firstClassifier('object "Display" as F1 <<stereo>>');
     expect(c.id).toBe('F1');
     expect(c.display).toBe('Display');
-    expect(c.stereotype).toBe('stereo');
+    expect(entityView(c).stereotype).toBe('stereo');
     expect(c.kind).toBe('object');
   });
 
@@ -67,7 +69,7 @@ describe('object declaration — bare and aliased forms', () => {
 
   it('captures a trailing background color', () => {
     const c = firstClassifier('object foo #lightblue');
-    expect(c.color).toBe('#lightblue');
+    expect(entityView(c).color).toBe('#ADD8E6');
     expect(c.id).toBe('foo');
   });
 });
@@ -92,11 +94,8 @@ describe('object declaration — relationship endpoint named "Object"', () => {
   it('parses "Object <|-- Foo" as a class relationship, not an object declaration', () => {
     const ast = parse('Object <|-- Foo');
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]).toMatchObject({
-      from: 'Foo',
-      to: 'Object',
-      type: 'extension',
-    });
+    expect(ast.relationships[0]).toMatchObject({ from: 'Foo', to: 'Object' });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
     // Auto-created relationship endpoints default to kind "class", never "object".
     const objectEndpoint = ast.classifiers.find((c) => c.id === 'Object');
     expect(objectEndpoint?.kind).toBe('class');
@@ -113,7 +112,7 @@ describe('object declaration — inside a package', () => {
     const c = ast.classifiers.find((cl) => cl.id === 'P.foo');
     expect(c).toBeDefined();
     expect(c!.kind).toBe('object');
-    expect(c!.namespace).toBe('P');
+    expect(entityView(c!).namespace).toBe('P');
     const ns = ast.namespaces.find((n) => n.id === 'P');
     expect(ns?.classifiers).toContain('P.foo');
   });

@@ -16,6 +16,7 @@ import { parseClass } from './parse-helper.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { entityView, noteView } from '../../helpers/class-view.js';
 
 function classifier(ast: ReturnType<typeof parseClass>, id: string) {
   const c = ast.classifiers.find((x) => x.id === id);
@@ -71,7 +72,7 @@ describe('T3 M2 -- classifier declaration TYPE keyword gaps', () => {
     const ast = parse('dataclass AngleData <<lombok>> {\n- aimingPitch : double\n}');
     const c = classifier(ast, 'AngleData');
     expect(c.kind).toBe('dataclass');
-    expect(c.stereotype).toBe('lombok');
+    expect(entityView(c).stereotype).toBe('lombok');
   });
 
   it('accepts diamond, reusing the association-diamond kind (gegosa-79-mini423)', () => {
@@ -97,7 +98,7 @@ describe('T3 M4 -- Unicode standalone-member shorthand', () => {
 
   it('accepts a Unicode note target (muvici-42-dumo371, note right of 春)', () => {
     const ast = parse('class 春\nnote right of 春\nhello\nend note');
-    expect(ast.notes.some((n) => n.target === '春')).toBe(true);
+    expect(ast.notes.some((n) => noteView(n).target === '春')).toBe(true);
   });
 });
 
@@ -134,7 +135,7 @@ describe('T4 Mechanism A -- CommandCreateElementMultilines TYPE0/TYPE1', () => {
     const ast = parse('rectangle myalias as "\nline one\nline two"');
     const c = classifier(ast, 'myalias');
     expect(c.kind).toBe('descriptive');
-    expect(c.usymbol).toBe('rectangle');
+    expect(entityView(c).usymbol).toBe('rectangle');
     expect(c.display).toBe('line one\nline two');
   });
 
@@ -149,7 +150,7 @@ describe('T4 Mechanism A -- CommandCreateElementMultilines TYPE0/TYPE1', () => {
     const ast = parse('entity ABC [\ndetails1\ndetails2\n]');
     const c = classifier(ast, 'ABC');
     expect(c.kind).toBe('descriptive');
-    expect(c.usymbol).toBe('entity');
+    expect(entityView(c).usymbol).toBe('entity_domain');
   });
 });
 

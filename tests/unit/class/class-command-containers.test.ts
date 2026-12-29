@@ -8,6 +8,7 @@ import { parseStyleBlock } from '../../../src/core/skinparam.js';
 import { resolveStyleCascade } from '../../../src/core/style-map-element.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Namespace } from '../../../src/diagrams/class/ast.js';
+import { entityView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -53,19 +54,19 @@ describe('T11 — Namespace.url', () => {
 describe('T11 — Namespace.color', () => {
   it('captures a package inline #DDD background onto Namespace.color (M3)', () => {
     const ast = parse('package foo #DDD {\nclass Bar\n}');
-    expect(namespace(ast, 'foo')?.color).toBe('#DDD');
+    expect(entityView(namespace(ast, 'foo'))?.color).toBe('#DDDDDD');
   });
 
   // cmc T6: a namespace hands its colour to `getColor` whole (`CommandNamespace.java:126-128`), which refuses a
   // compound spec (jar: "No such color"); a package parses it (`CommandPackage.java:208-209`, jar draws).
   it('captures a package #back:blue compound spec, resolved to its back half', () => {
     const ast = parse('package foo #back:blue;text:red {\nclass Bar\n}');
-    expect(namespace(ast, 'foo')?.color).toBe('blue');
+    expect(entityView(namespace(ast, 'foo'))?.color).toBe('#0000FF');
   });
 
   it('leaves Namespace.color undefined when no colour is written', () => {
     const ast = parse('package plain {\nclass Qux\n}');
-    expect(namespace(ast, 'plain')?.color).toBeUndefined();
+    expect(entityView(namespace(ast, 'plain'))?.color).toBeUndefined();
   });
 });
 
@@ -73,21 +74,21 @@ describe('T11 — Namespace.usymbol', () => {
   it('surfaces a gated <<Node>> stereotype onto a NON-empty package Namespace', () => {
     const ast = parse('package foo <<Node>> {\nclass Bar\n}');
     const ns = namespace(ast, 'foo');
-    expect(ns?.usymbol).toBe('node');
+    expect(entityView(ns)?.usymbol).toBe('node');
     // A8: consumed as the shape, never displayed.
-    expect(ns?.stereotype).toBeUndefined();
+    expect(entityView(ns)?.stereotype).toBeUndefined();
   });
 
   it('surfaces <<Database>> the same way (case-insensitive registry match)', () => {
     const ast = parse('package "db2" <<Database>> {\nclass inner\n}');
-    expect(namespace(ast, 'db2')?.usymbol).toBe('database');
+    expect(entityView(namespace(ast, 'db2'))?.usymbol).toBe('database');
   });
 
   it('leaves Namespace.usymbol undefined for a non-USymbol stereotype', () => {
     const ast = parse('package foo <<Custom>> {\nclass Bar\n}');
     const ns = namespace(ast, 'foo');
-    expect(ns?.usymbol).toBeUndefined();
-    expect(ns?.stereotype).toBe('Custom');
+    expect(entityView(ns)?.usymbol).toBeUndefined();
+    expect(entityView(ns)?.stereotype).toBe('Custom');
   });
 });
 
@@ -107,7 +108,7 @@ describe('cdd2-T7b (R-8) — Namespace.usymbol for a DIRECT container keyword', 
   it('surfaces "stack" onto a NON-empty direct-keyword container (lojiga-09-meka859)', () => {
     const ast = parse('stack a as a {\nclass foo1\nclass foo3\nclass foo2\n}');
     const ns = namespace(ast, 'a');
-    expect(ns?.usymbol).toBe('stack');
+    expect(entityView(ns)?.usymbol).toBe('stack');
     expect(ns?.classifiers.length).toBeGreaterThan(0);
   });
 
@@ -121,7 +122,7 @@ describe('cdd2-T7b (R-8) — Namespace.usymbol for a DIRECT container keyword', 
     expect(namespace(ast, 'a')).toBeUndefined();
     const leaf = ast.classifiers.find((c) => c.id === 'a');
     expect(leaf?.kind).toBe('descriptive');
-    expect(leaf?.usymbol).toBe('stack');
+    expect(entityView(leaf)?.usymbol).toBe('stack');
   });
 
   it('surfaces "rectangle"/"component" the same way -- unconditional, no per-keyword special case', () => {
@@ -134,9 +135,9 @@ describe('cdd2-T7b (R-8) — Namespace.usymbol for a DIRECT container keyword', 
     // `plans/class-divergence-drive-2/.agent-notes/cdd2-T7b.md` (mission
     // D4: a rise is acceptable once its mechanism is stated).
     const ast = parse('rectangle r as r {\nclass inner\n}');
-    expect(namespace(ast, 'r')?.usymbol).toBe('rectangle');
+    expect(entityView(namespace(ast, 'r'))?.usymbol).toBe('rectangle');
     const ast2 = parse('component c as c {\nclass inner\n}');
-    expect(namespace(ast2, 'c')?.usymbol).toBe('component');
+    expect(entityView(namespace(ast2, 'c'))?.usymbol).toBe('component2');
   });
 });
 
@@ -147,8 +148,8 @@ describe('T11 — url/color/usymbol together on one package header', () => {
     const ast = parse('package foo <<Node>> [[http://x]] #DDD {\nclass Bar\n}');
     const ns = namespace(ast, 'foo');
     expect(ns?.url?.url).toBe('http://x');
-    expect(ns?.color).toBe('#DDD');
-    expect(ns?.usymbol).toBe('node');
+    expect(entityView(ns)?.color).toBe('#DDDDDD');
+    expect(entityView(ns)?.usymbol).toBe('node');
   });
 });
 
@@ -216,6 +217,6 @@ describe('cdd3-T10 (S-11) — descriptive container url/colour (CommandPackageWi
 
   it('captures a BACK colour onto Namespace.color (color() = simpleColor(BACK), :132-134)', () => {
     const ast = parse('node n #pink {\nclass inner\n}');
-    expect(namespace(ast, 'n')?.color).toBe('#pink');
+    expect(entityView(namespace(ast, 'n'))?.color).toBe('#FFC0CB');
   });
 });

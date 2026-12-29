@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { StateDiagramFactory } from '../../../src/diagrams/state/StateDiagramFactory.js';
 import { StringLocated } from '../../../src/core/tim/StringLocated.js';
+import { noteBackColor } from '../../helpers/state-view.js';
 
 /** Long enough that a quadratic match takes seconds; linear matching takes about a millisecond. */
 const LONG_BLANK_TAIL = 200_000;
@@ -25,8 +26,8 @@ function claimed(...lines: string[]): boolean {
 function noteOf(opener: string, closer: string): object {
   const ast = parseState({ type: 'state', lines: ['state A', 'state "a b"', opener, 'x', closer] });
   if ('refused' in ast) throw new Error(ast.message);
-  const { target, position, color, link } = ast.notes![0]!;
-  return { target, position, color, link };
+  const { target, position, link } = ast.notes![0]!;
+  return { target, position, color: noteBackColor(ast.notes![0]), link };
 }
 
 describe('the multi-line note opener', () => {
@@ -34,7 +35,7 @@ describe('the multi-line note opener', () => {
     expect(noteOf('note left of A #red [[http://x]] {  ', '}')).toEqual({
       target: 'A',
       position: 'left',
-      color: '#red',
+      color: '#FF0000',
       link: { url: 'http://x', tooltip: 'http://x' },
     });
   });

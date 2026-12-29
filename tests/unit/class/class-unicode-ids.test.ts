@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { linkView } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const lines = source
@@ -49,7 +50,7 @@ describe('unicode relationship endpoints (CommandLinkClass %pLN)', () => {
   it('still parses plain-ASCII dotted endpoints (regression guard)', () => {
     const ast = parse('class a.B\nclass C\na.B <|-- C');
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.type).toBe('extension');
+    expect(linkView(ast.relationships[0]!).type).toBe('extension');
   });
 
   it('unicode endpoint with member port suffix', () => {

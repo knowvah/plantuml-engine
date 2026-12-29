@@ -38,10 +38,7 @@ export function createStateRecords(): StateRecords {
 }
 
 /** The attributes a record may start with. */
-type StateAttributes = Pick<
-  State,
-  'color' | 'lineColor' | 'stereotype' | 'stereogroup' | 'container' | 'autoPhantom' | 'tags'
->;
+type StateAttributes = Pick<State, 'color' | 'lineColor' | 'stereotype' | 'container' | 'tags'>;
 
 export function makeState(id: string, display: string, kind: StateKind, attributes?: StateAttributes): State {
   return { id, display, kind, children: [], concurrentRegions: [], transitions: [], ...attributes };
@@ -75,7 +72,7 @@ export function stateRecordOf(records: StateRecords, entity: Entity, kind: State
 }
 
 /** `record[key] = value`, or no such key when the command wrote none. */
-export function setOrDelete<K extends 'color' | 'lineColor' | 'stereogroup' | 'stereotype'>(
+export function setOrDelete<K extends 'color' | 'lineColor' | 'stereotype'>(
   record: State,
   key: K,
   value: string | undefined,

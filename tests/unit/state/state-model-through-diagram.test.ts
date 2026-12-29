@@ -8,6 +8,7 @@ import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { stateView } from '../../helpers/state-view.js';
 
 function parse(...lines: string[]): StateDiagramAST {
   const result = parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
@@ -38,7 +39,7 @@ describe('state model through StateDiagram (cms T3)', () => {
     const ast = parse('state P.Q {', 'state R', '}');
 
     const p = ast.states[0]!;
-    expect([p.id, p.autoPhantom, p.creationIndex]).toEqual(['P', true, 3]);
+    expect([p.id, stateView(p).autoPhantom, p.creationIndex]).toEqual(['P', true, 3]);
     expect(p.children.map((s) => [s.id, s.creationIndex])).toEqual([['Q', 1]]);
     expect(p.children[0]!.children.map((s) => s.id)).toEqual(['R']);
   });

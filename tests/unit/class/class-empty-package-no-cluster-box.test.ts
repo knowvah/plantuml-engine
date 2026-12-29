@@ -24,6 +24,7 @@ import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderSync } from '../../../src/index.js';
+import { leafId } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -59,7 +60,7 @@ describe('T6: an empty package never draws a cluster box with no cluster', () =>
 
   it('Empty becomes a leaf classifier core draws, at the size of its `EntityImageEmptyPackage`', () => {
     const geo = layoutClass(parse(SOURCE), defaultTheme, measurer);
-    const emptyLeaf = classifierLeaves(geo.leaves).find((c) => c.id === 'Empty');
+    const emptyLeaf = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'Empty');
     expect(emptyLeaf).toBeDefined();
     const { coreLeaf } = emptyLeaf!;
     expect(coreLeaf?.image).toBeInstanceOf(EntityImageEmptyPackage);
@@ -71,7 +72,7 @@ describe('T6: an empty package never draws a cluster box with no cluster', () =>
   it('Full gets a cluster box, is not also a leaf classifier', () => {
     const geo = layoutClass(parse(SOURCE), defaultTheme, measurer);
     expect(classClusters(geo).some((n) => n.id === 'Full')).toBe(true);
-    expect(classifierLeaves(geo.leaves).some((c) => c.id === 'Full')).toBe(false);
+    expect(classifierLeaves(geo.leaves).some((c) => leafId(c) === 'Full')).toBe(false);
   });
 });
 

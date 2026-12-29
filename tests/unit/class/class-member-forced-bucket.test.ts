@@ -18,7 +18,6 @@ describe('parseMemberLine — {method}/{field} forced bucket (pasova-33-toze386)
     expect(m).not.toBeNull();
     expect(m!.name).toBe('foo');
     expect(m!.forcedBucket).toBe('method');
-    expect(m!.visibility).toBe('-');
   });
 
   it('records forcedBucket=field for a paren-carrying {field}-tagged line', () => {

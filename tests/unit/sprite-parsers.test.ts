@@ -38,6 +38,8 @@ import { parseJson } from '../../src/diagrams/json/parser.js';
 import { parseDot } from '../../src/diagrams/dot/parser.js';
 import { parseChartAst } from './chart/parse-chart-ast.js';
 import { sequenceSource } from '../helpers/sequence-source.js';
+import { noteText } from '../helpers/state-view.js';
+import { noteView } from '../helpers/class-view.js';
 
 // T4-T11 widened every command-loop engine's parser to `AST | ParseRefusal`
 // (D1). This file drives SIX of those engines directly, so it cannot use any
@@ -201,7 +203,7 @@ describe('sprite matcher never steals a line from an open multiline note (D3)', 
     const ast = parseClass(block);
     expect(getSprite(ast.sprites!, 'X')).toBeUndefined();
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]!.text).toContain('sprite $X {');
+    expect(noteView(ast.notes[0]!).text).toContain('sprite $X {');
   });
 
   it('state: `note left of A` containing a `sprite $X {` line keeps it as note text', () => {
@@ -212,7 +214,7 @@ describe('sprite matcher never steals a line from an open multiline note (D3)', 
     const ast = parseState(block);
     expect(getSprite(ast.sprites!, 'X')).toBeUndefined();
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes![0]!.text).toContain('sprite $X {');
+    expect(noteText(ast.notes![0])).toContain('sprite $X {');
   });
 
   it('description: `note left of c1` containing a `sprite $X {` line keeps it as note text', () => {

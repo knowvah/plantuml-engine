@@ -23,6 +23,7 @@ import type { Classifier } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputNode } from '../../../src/core/graph-layout.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -60,13 +61,15 @@ describe('mix_ prefix descriptive leaves — parsing', () => {
     const ast = parse('mix_actor Foo');
     const c = classifier(ast, 'Foo');
     expect(c.kind).toBe('descriptive');
-    expect(c.usymbol).toBe('actor');
+    expect(entityView(c).usymbol).toBe('actor_stickman');
   });
 
   it('generalizes to other descriptive leaves (mix_component, mix_rectangle)', () => {
     const ast = parse('mix_component Foo\nmix_rectangle Bar');
-    expect(classifier(ast, 'Foo')).toMatchObject({ kind: 'descriptive', usymbol: 'component' });
-    expect(classifier(ast, 'Bar')).toMatchObject({ kind: 'descriptive', usymbol: 'rectangle' });
+    expect(classifier(ast, 'Foo')).toMatchObject({ kind: 'descriptive' });
+    expect(entityView(classifier(ast, 'Foo'))).toMatchObject({ usymbol: 'component2' });
+    expect(classifier(ast, 'Bar')).toMatchObject({ kind: 'descriptive' });
+    expect(entityView(classifier(ast, 'Bar'))).toMatchObject({ usymbol: 'rectangle' });
   });
 
   it('the full cezaka-60-jado323 fixture: all three classifiers present', () => {
@@ -74,7 +77,8 @@ describe('mix_ prefix descriptive leaves — parsing', () => {
     expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['foo1', 'foo2', 'foo3']);
     expect(classifier(ast, 'foo1').kind).toBe('class');
     expect(classifier(ast, 'foo2').kind).toBe('usecase');
-    expect(classifier(ast, 'foo3')).toMatchObject({ kind: 'descriptive', usymbol: 'actor' });
+    expect(classifier(ast, 'foo3')).toMatchObject({ kind: 'descriptive' });
+    expect(entityView(classifier(ast, 'foo3'))).toMatchObject({ usymbol: 'actor_stickman' });
   });
 
   it('a relationship to a mix_ prefixed entity resolves to its declared id', () => {

@@ -176,12 +176,8 @@ export const NOTE_COMMANDS: readonly Command[] = [
       // text/alias/tags) -- COLOR shifted from match[4] to match[5].
       // CommandFactoryNote.java:124 -- `Display.getWithNewlines(.., arg.get("DISPLAY", 0))`, no trim: the
       // first line keeps its leading whitespace (cogr T4g).
-      const id = addFreeNote(state, match[2]!, match[1]!, { color: match[5], stereotype: match[4] });
       const tags = parseTagTokens(match[3] ?? '');
-      if (id !== undefined && tags.length > 0) {
-        const note = state.diagram.getNoteRecords().find((n) => n.id === id);
-        if (note !== undefined) note.tags = tags;
-      }
+      addFreeNote(state, match[2]!, match[1]!, { color: match[5], stereotype: match[4], tags });
     },
   },
 ];

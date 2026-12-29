@@ -15,7 +15,7 @@ import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../../src/diagrams/class/ast.js';
 import type { Visibility } from '../../../src/diagrams/class/class-member-ast.js';
-import type { UnboundAST } from '../../../src/diagrams/class/class-page-finish.js';
+import type { WrittenMember, WrittenUnboundAST } from '../../helpers/class-solved.js';
 import { drawnOf, shownMembers, withClassModel } from '../../helpers/class-model.js';
 
 function parse(source: string): ClassDiagramAST {
@@ -61,12 +61,12 @@ function hiddenDummy(...commands: string[]): string[] {
   return c.members.filter((m) => !memberShown(c, m)).map((m) => m.name);
 }
 
-function field(visibility: Visibility, name: string, explicit = true): Member {
+function field(visibility: Visibility, name: string, explicit = true): WrittenMember {
   return { visibility, name, isStatic: false, isAbstract: false, ...(explicit ? { visibilityExplicit: true } : {}) };
 }
 
-function modelled(members: Member[], lines: string[], rawBodyLines?: string[]): Classifier {
-  const ast: UnboundAST = {
+function modelled(members: WrittenMember[], lines: string[], rawBodyLines?: string[]): Classifier {
+  const ast: WrittenUnboundAST = {
     classifiers: [
       { id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members, ...(rawBodyLines ? { rawBodyLines } : {}) },
     ],
@@ -122,9 +122,9 @@ describe('CommandHideShowByVisibility words', () => {
 
 describe('member visibility hides on the core model', () => {
   it('hides only the matching (visibility, field) members', () => {
-    const c = modelled([field('+', 'a'), field('-', 'b')], ['hide private fields']);
-    expect(memberShown(c, c.members[0]!)).toBe(true); // public 'a' untouched
-    expect(memberShown(c, c.members[1]!)).toBe(false); // private 'b' hidden
+    const c = modelled([field('+', 'aa'), field('-', 'bb')], ['hide private fields']);
+    expect(memberShown(c, c.members[0]!)).toBe(true); // public 'aa' untouched
+    expect(memberShown(c, c.members[1]!)).toBe(false); // private 'bb' hidden
   });
 
   it('never hides a member with no explicit visibility char (implicit "+")', () => {
@@ -141,7 +141,7 @@ describe('member visibility hides on the core model', () => {
   });
 
   it('a later "show" removes an earlier "hide" for the same (visibility, portion)', () => {
-    const c = modelled([field('-', 'b')], ['hide private fields', 'show private fields']);
+    const c = modelled([field('-', 'bb')], ['hide private fields', 'show private fields']);
     expect(memberShown(c, c.members[0]!)).toBe(true);
   });
 });

@@ -19,6 +19,7 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { noteView } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -50,7 +51,8 @@ describe('note-in-package cluster membership', () => {
     // cdd5-T5d: the alias is group-qualified like a classifier's id
     // (`quarkInContext(false, …)`, CommandFactoryNote.java:192).
     const note = ast.notes.find((n) => n.id === 'p.N');
-    expect(note).toMatchObject({ id: 'p.N', namespace: 'p' });
+    expect(note).toMatchObject({ id: 'p.N' });
+    expect(noteView(note)).toMatchObject({ namespace: 'p' });
 
     const cluster = clusterByLabel(graph, 'p');
     expect(cluster).toBeDefined();
@@ -61,7 +63,7 @@ describe('note-in-package cluster membership', () => {
   it('(b) a note outside any package stays top-level (unchanged)', () => {
     const { ast, graph } = captureDotGraph(['class A', 'note as N', 'hi', 'end note'].join('\n'));
     const note = ast.notes.find((n) => n.id === 'N');
-    expect(note?.namespace).toBeUndefined();
+    expect(noteView(note)?.namespace).toBeUndefined();
     // No cluster references N — the note node has no package membership.
     for (const cluster of graph.clusters ?? []) {
       expect(cluster.nodeIds).not.toContain('N');
@@ -82,7 +84,7 @@ describe('note-in-package cluster membership', () => {
       ].join('\n'),
     );
     const note = ast.notes.find((n) => n.id === 'outer.inner.N');
-    expect(note?.namespace).toBe('outer.inner');
+    expect(noteView(note)?.namespace).toBe('outer.inner');
 
     const innerCluster = clusterByLabel(graph, 'inner');
     const outerCluster = clusterByLabel(graph, 'outer');
@@ -96,7 +98,7 @@ describe('note-in-package cluster membership', () => {
     const { ast, graph } = captureDotGraph(['package p {', '  class A', '  note left of A: x', '}'].join('\n'));
     const note = ast.notes[0];
     // cdd5-T3c: qualified host, per CommandFactoryNoteOnEntity.java:303.
-    expect(note).toMatchObject({ target: 'p.A', position: 'left', text: 'x', namespace: 'p' });
+    expect(noteView(note)).toMatchObject({ target: 'p.A', position: 'left', text: 'x', namespace: 'p' });
 
     const cluster = clusterByLabel(graph, 'p');
     expect(cluster).toBeDefined();
@@ -109,7 +111,7 @@ describe('note-in-package cluster membership', () => {
       ['package p {', '  class A', '  note left of A', '  hi', '  end note', '}'].join('\n'),
     );
     const note = ast.notes[0];
-    expect(note).toMatchObject({ target: 'p.A', position: 'left', namespace: 'p' });
+    expect(noteView(note)).toMatchObject({ target: 'p.A', position: 'left', namespace: 'p' });
 
     const cluster = clusterByLabel(graph, 'p');
     expect(cluster!.nodeIds).toContain(note!.id);

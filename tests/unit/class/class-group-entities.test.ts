@@ -11,6 +11,7 @@ import { collapseIfEmpty, isEmptyGroup, openNamespaceBlock } from '../../../src/
 import { tickOf } from '../../../src/diagrams/class/class-parse-entities.js';
 import { addClassLeaf, newClassState } from '../../helpers/class-model.js';
 import { parseClass } from './parse-helper.js';
+import { entityView } from '../../helpers/class-view.js';
 
 describe('openNamespaceBlock', () => {
   it('opens a fresh package: record id, display, quark name, current group', () => {
@@ -122,7 +123,6 @@ describe('collapseIfEmpty', () => {
       display: 'Pretty',
       kind: 'descriptive',
       quarkName: 'p',
-      collapsedGroup: true,
       members: [],
     });
     expect(classifier?.entity).toBe(group);
@@ -138,34 +138,17 @@ describe('collapseIfEmpty', () => {
     const inner = state.diagram.getCurrentGroup();
     state.diagram.endGroup();
     const classifier = collapseIfEmpty(state, inner);
-    expect(classifier).toMatchObject({ id: 'a.b', namespace: 'a', collapsedGroup: true });
+    expect(classifier).toMatchObject({ id: 'a.b' });
+    expect(entityView(classifier)).toMatchObject({ namespace: 'a' });
     expect(state.diagram.membersOf(outer.getQuark())).toEqual(['a.b']);
   });
 
-  it('carries the group fields onto the leaf record', () => {
+  it('carries the group url onto the leaf record', () => {
     const state = newClassState();
     const ns = openNamespaceBlock(state, 'p', 'p');
     const group = state.diagram.getCurrentGroup();
-    Object.assign(ns ?? {}, {
-      stereotype: '<<s>>',
-      colorSpec: '#red',
-      color: '#blue',
-      url: { url: 'u' },
-    });
-    const classifier = collapseIfEmpty(state, group);
-    expect(classifier).toMatchObject({
-      stereotype: '<<s>>',
-      color: '#red',
-      url: { url: 'u' },
-    });
-  });
-
-  it('falls back to the plain color when no colorSpec is set', () => {
-    const state = newClassState();
-    const ns = openNamespaceBlock(state, 'p', 'p');
-    const group = state.diagram.getCurrentGroup();
-    Object.assign(ns ?? {}, { color: '#blue' });
-    expect(collapseIfEmpty(state, group)?.color).toBe('#blue');
+    Object.assign(ns ?? {}, { url: { url: 'u' } });
+    expect(collapseIfEmpty(state, group)).toMatchObject({ id: 'p', url: { url: 'u' } });
   });
 
   it('returns undefined for a group with members, and when called a second time', () => {

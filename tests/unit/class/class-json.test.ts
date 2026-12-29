@@ -28,6 +28,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const measurer = new DeterministicMeasurer();
 const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
@@ -169,8 +170,8 @@ describe('json header — display/code order, stereotype, color', () => {
 
   it('captures <<stereotype>> and #color', () => {
     const c = findClassifier('json J4 <<s>> #pink {\n"a": 1\n}', 'J4');
-    expect(c.stereotype).toBe('s');
-    expect(c.color).toBe('#pink');
+    expect(entityView(c).stereotype).toBe('s');
+    expect(entityView(c).color).toBe('#FFC0CB');
   });
 });
 

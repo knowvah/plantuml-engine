@@ -25,16 +25,7 @@ export interface StateNote {
   id: string;
   /** Host state id the note is attached to (attached notes only). */
   target?: string;
-  /**
-   * True when `target` came from falling back to the last-created state
-   * rather than an explicit `of <State>` clause — mirrors the
-   * `CommandFactoryNote`(bare)/`CommandFactoryNoteOnEntity`(`of`) split in
-   * the class engine's note handling (see class ast.ts's `ClassNote`).
-   */
-  implicitTarget?: true;
   position?: NotePosition;
-  /** Note body (may contain newlines for multi-line notes). */
-  text: string;
   /**
    * The composite scope active when the `note` command was parsed (`''` at
    * the diagram's top level, else the owning composite's `State.id`) --
@@ -55,11 +46,6 @@ export interface StateNote {
    * (`CommandFactoryNote`) takes its alias as its quark name, one tick. `undefined` only on a hand-built test literal.
    */
   creationIndex?: number;
-  /**
-   * The note's raw `#color` / `#back:color;...` token as written. Core's `EntityImageNote` reads the entity's own
-   * `Colors` (`EntityImageNote.java:102-105`, `:122-123`), so nothing draws from this field.
-   */
-  color?: string;
   /** The note's url (`State.link`). */
   link?: StateUrl;
   /** cms T8: the note's NOTE leaf. Optional: hand-built test ASTs carry none. */

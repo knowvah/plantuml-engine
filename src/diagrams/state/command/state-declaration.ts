@@ -101,10 +101,9 @@ export function recordAttributes(record: State, arg: RegexResult): void {
   setOrDelete(record, 'lineColor', lineColorText(arg));
 }
 
-/** PORT-ONLY (D4): the stereogroup `setStereotype` replaced, as written. */
+/** PORT-ONLY (D4): the first label of the stereogroup `setStereotype` replaced. */
 export function recordStereogroup(record: State, arg: RegexResult): void {
   const group = arg.get(STEREOGROUP_KEY, 0);
-  setOrDelete(record, 'stereogroup', group);
   setOrDelete(record, 'stereotype', group === undefined ? undefined : FIRST_LABEL.exec(group)?.[1]);
 }
 
@@ -141,7 +140,6 @@ export function groupOpening(): IRegex {
 export function recordGroup(records: StateRecords, group: Entity): State {
   const record = stateRecordOf(records, group);
   record.kind = 'normal';
-  record.explicitComposite = true;
   return record;
 }
 

@@ -250,10 +250,6 @@
     },
     {
       "file": "src/diagrams/class/ast.ts",
-      "upstream": "BodierMap"
-    },
-    {
-      "file": "src/diagrams/class/ast.ts",
       "upstream": "CommandPragma"
     },
     {
@@ -457,14 +453,6 @@
       "upstream": "CommandFactoryNoteOnLink"
     },
     {
-      "file": "src/diagrams/class/class-note-decl-ast.ts",
-      "upstream": "CommandFactoryNote"
-    },
-    {
-      "file": "src/diagrams/class/class-note-decl-ast.ts",
-      "upstream": "CommandFactoryNoteOnEntity"
-    },
-    {
       "file": "src/diagrams/class/class-note-entities.ts",
       "upstream": "CommandFactoryNote"
     },
@@ -493,10 +481,6 @@
       "upstream": "NameAndCodeParser"
     },
     {
-      "file": "src/diagrams/class/class-object-display.ts",
-      "upstream": "Member"
-    },
-    {
       "file": "src/diagrams/class/class-parse-state.ts",
       "upstream": "CommandFactoryNote"
     },
@@ -523,10 +507,6 @@
     {
       "file": "src/diagrams/crash/CrashDiagramFactory.ts",
       "upstream": "PSystemCommandFactory"
-    },
-    {
-      "file": "src/diagrams/description/ast.ts",
-      "upstream": "CommandNamespaceSeparator"
     },
     {
       "file": "src/diagrams/description/command-entity-image-block.ts",

@@ -19,7 +19,8 @@ const SOURCE = ['package P {', 'legend', 'P legend', 'end legend', '}'];
 describe('empty-package leaf legend', () => {
   it('collapses a group that holds only a legend to a leaf', () => {
     const ast = collapseEmptyNamespacesFinal(parseClass({ lines: SOURCE, type: 'class' }));
-    expect(ast.classifiers.find((c) => c.id === 'P')?.collapsedGroup).toBe(true);
+    expect(ast.classifiers.find((c) => c.id === 'P')?.kind).toBe('descriptive');
+    expect(ast.namespaces).toEqual([]);
   });
 
   it('routes the legend through core setLegend: onto the group entity, the diagram legend untouched', () => {

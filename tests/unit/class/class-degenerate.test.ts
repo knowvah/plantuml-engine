@@ -9,13 +9,21 @@
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
-import type { Classifier, Namespace, Relationship, ClassNote } from '../../../src/diagrams/class/ast.js';
+import type { Namespace } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { renderFixture } from '../../helpers/render.js';
-import { layoutAst as layoutClass, solvedLinks, type WrittenAST } from '../../helpers/class-solved.js';
+import {
+  layoutAst as layoutClass,
+  solvedLinks,
+  type WrittenAST,
+  type WrittenClassifier,
+  type WrittenNote,
+  type WrittenRelationship,
+} from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -29,7 +37,7 @@ function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   };
 }
 
-function makeClassifier(id: string, overrides?: Partial<Classifier>): Classifier {
+function makeClassifier(id: string, overrides?: Partial<WrittenClassifier>): WrittenClassifier {
   return { id, display: id, kind: 'class', typeParams: [], members: [], ...overrides };
 }
 
@@ -55,7 +63,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(0);
     expect(classifierLeaves(geo.leaves)).toHaveLength(1);
-    expect(classifierLeaves(geo.leaves)[0]?.id).toBe('A');
+    expect(leafId(classifierLeaves(geo.leaves)[0]!)).toBe('A');
     // G2 N3: the degenerate single-classifier box is no longer drawn flush
     // at the canvas origin -- `EntityImageDegenerated.java`'s own `delta =
     // 7` translate (jar-verified, `plans/g2-class-svg/ledger.md` N3) is now
@@ -72,7 +80,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
   it('two classifiers + one relationship -- exactly 1 graph (unchanged)', () => {
     const ast = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
@@ -81,7 +89,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
   });
 
   it('one classifier + a note attached to it -- NOT degenerate (notes count as leafs upstream)', () => {
-    const note: ClassNote = { id: '__note_0', target: 'A', position: 'right', text: 'hi' };
+    const note: WrittenNote = { id: '__note_0', target: 'A', position: 'right', text: 'hi' };
     const ast = makeAST({ classifiers: [makeClassifier('A')], notes: [note] });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
@@ -90,7 +98,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
   });
 
   it('one classifier + a floating (unattached) note -- NOT degenerate', () => {
-    const note: ClassNote = { id: 'N1', text: 'floating' };
+    const note: WrittenNote = { id: 'N1', text: 'floating' };
     const ast = makeAST({ classifiers: [makeClassifier('A')], notes: [note] });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
@@ -120,7 +128,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     // through EntityImageNote, wrapped in the SAME EntityImageDegenerated
     // (delta=7) translate as a single classifier -- see
     // `class-geo-builders-degenerate.ts`.
-    const note: ClassNote = { id: 'N1', text: 'alone' };
+    const note: WrittenNote = { id: 'N1', text: 'alone' };
     const ast = makeAST({ notes: [note] });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(0);

@@ -7,6 +7,7 @@ import { LeafType } from '../../../src/core/abel/LeafType.js';
 import { BodierJSon } from '../../../src/core/cucadiagram/BodierJSon.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
+import { stateView } from '../../helpers/state-view.js';
 
 function parseLines(...lines: string[]): ReturnType<typeof parseState> {
   return parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
@@ -40,7 +41,10 @@ describe('state bodier and json leaves (cms T7b)', () => {
     expect(j.entity!.getLeafType()).toBe(LeafType.JSON);
     expect(j.entity!.getParentContainer()).toBe(c!.entity);
     expect(j.entity!.getBodier()).toBeInstanceOf(BodierJSon);
-    expect(j.jsonValue).toEqual({ kind: 'object', entries: [{ key: 'a', value: { kind: 'scalar', value: 1 } }] });
+    expect(stateView(j).jsonValue).toEqual({
+      kind: 'object',
+      entries: [{ key: 'a', value: { kind: 'scalar', value: 1 } }],
+    });
   });
 
   it('refuses a json name an entity already holds ("JSON already exists")', () => {

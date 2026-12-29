@@ -5,7 +5,7 @@
  * parser.ts under the repo's 500-line-per-file cap.
  */
 
-import type { Classifier, ClassifierKind, Relationship, RelationshipType, Visibility } from './ast.js';
+import type { Classifier, ClassifierKind, Relationship, Visibility } from './ast.js';
 import { addClassLink, newExtendsLink } from './class-link-entities.js';
 import {
   DESCRIPTIVE_LEAF_KEYWORDS,
@@ -20,7 +20,6 @@ import { entityAt, leafAt, quarkAt, quarkFor } from './class-ensure-classifier.j
 import { leafTypeOf, usymbolOf } from './class-parse-entities.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../../core/url/Url.js';
 import { extractBody, extractDecorations, extractInheritance, parseIdDisplay } from './class-declaration-extractors.js';
-import { extractNodeStereotype } from '../description/parse-helpers.js';
 import { applyDeclAttributes } from './class-entity-attributes.js';
 import { refuseExecution } from './class-parse-state.js';
 
@@ -272,7 +271,7 @@ function parseDeclIdDisplay(kind: ClassifierKind, rest: string): ReturnType<type
 export interface InheritanceParent {
   id: string;
   kind: ClassifierKind;
-  relType: RelationshipType;
+  relType: 'extension' | 'implementation';
 }
 
 /**
@@ -382,18 +381,6 @@ export function refusedClassCommand(state: ParseState, decl: ClassCommandDecl, l
  *  split out of {@link applyClassifierDecl} purely for its CCN cap (pure
  *  move, no behaviour change). */
 function copyDeclDecorations(classifier: Classifier, decl: ClassifierDecl): void {
-  if (decl.usymbol !== undefined) classifier.usymbol = decl.usymbol;
-  if (decl.typeParams.length > 0) classifier.typeParams = decl.typeParams;
-  if (decl.typeParamsRawText !== undefined) classifier.typeParamsRawText = decl.typeParamsRawText;
-  if (decl.stereotype !== undefined) {
-    classifier.stereotype = decl.stereotype;
-    // cdd7 T2b: the sprite half of the run (`Stereotype#getSprite`,
-    // `Stereotype.java:108-117`); `decl.stereotype` is the text between the
-    // outer `<<`/`>>` (`extractDecorations`), so re-wrapping restores the run.
-    const sprite = extractNodeStereotype(`<<${decl.stereotype}>>`)?.sprite;
-    if (sprite !== undefined) classifier.stereotypeSprite = sprite;
-  }
-  if (decl.color !== undefined) classifier.color = decl.color;
   if (decl.url !== undefined) classifier.url = decl.url;
 }
 
@@ -467,7 +454,7 @@ function applyInheritanceClauses(
     const p = leafAt(state, quark, parent.id, { kind: parent.kind });
     const parentEntity = entityAt(quark);
     // The parent resolves or is created before the link, so its uid precedes the link's.
-    const rel: Relationship = { from: child.id, to: p.id, type: parent.relType };
+    const rel: Relationship = { from: child.id, to: p.id };
     // cmc T5: the core link `manageExtends` builds (`CommandCreateClassMultilines.java:362-370`), its ends parent first.
     const link = newExtendsLink(state, parentEntity, childEntity, parent.relType === 'implementation');
     if (addClassLink(state.diagram, rel, link)) state.ast.relationships.push(rel);

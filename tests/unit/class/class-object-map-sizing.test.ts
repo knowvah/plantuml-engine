@@ -18,20 +18,24 @@
 
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
-import type { Classifier } from '../../../src/diagrams/class/ast.js';
-import { MAP_POINT_SENTINEL } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { classGraphOf, layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
+import {
+  classGraphOf,
+  layoutAst as layoutClass,
+  MAP_POINT_SENTINEL,
+  type WrittenAST,
+  type WrittenClassifier,
+} from '../../helpers/class-solved.js';
 
 const measurer = new DeterministicMeasurer();
 const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
 
-function makeAST(classifiers: Classifier[], relationships: WrittenAST['relationships'] = []): WrittenAST {
+function makeAST(classifiers: WrittenClassifier[], relationships: WrittenAST['relationships'] = []): WrittenAST {
   return { classifiers, relationships, namespaces: [], notes: [] };
 }
 
-function objectClassifier(id: string, display: string, overrides?: Partial<Classifier>): Classifier {
+function objectClassifier(id: string, display: string, overrides?: Partial<WrittenClassifier>): WrittenClassifier {
   return { id, display, kind: 'object', typeParams: [], members: [], ...overrides };
 }
 
@@ -76,7 +80,9 @@ describe('measureObjectClassifier — 4 explicit-visibility field rows (nukera-0
 // ---------------------------------------------------------------------------
 
 describe('measureObjectClassifier — stereotype + field (majake-62-pero492)', () => {
-  const dummyMember: Classifier['members'] = [{ visibility: '+', name: 'dummy', isStatic: false, isAbstract: false }];
+  const dummyMember: WrittenClassifier['members'] = [
+    { visibility: '+', name: 'dummy', isStatic: false, isAbstract: false },
+  ];
 
   it('foo1 (no stereo, 1 field "dummy") sizes to 0.803472in x 0.555556in', () => {
     const ast = makeAST([objectClassifier('foo1', 'foo1', { members: dummyMember })]);

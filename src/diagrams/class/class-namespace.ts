@@ -23,9 +23,7 @@ export function makeClassifier(
     display: display ?? id,
     kind,
     quarkName,
-    typeParams: [],
     members: [],
-    ...(nsId !== null ? { namespace: nsId } : {}),
   };
 }
 
@@ -35,12 +33,6 @@ export function makeClassifier(
  * (`GeneralImageBuilder.java:206-208`); a plain empty package's image is core's, which reads the entity.
  */
 function copyMutedEntityFields(ns: Namespace, classifier: Classifier): void {
-  // A2s F-G mechanism A8: the group's stereotype survives the mute.
-  if (ns.stereotype !== undefined) classifier.stereotype = ns.stereotype;
-  // cdd3-T9 S-12, cogr T2c: likewise the entity's own colours, as the WHOLE spec, so `line:`/`text:`/`line.<style>`
-  // reach the leaf's draw.
-  if (ns.colorSpec !== undefined) classifier.color = ns.colorSpec;
-  else if (ns.color !== undefined) classifier.color = ns.color;
   // cdd3-T10 (S-11): and its url (`Entity#addUrl`, `CommandPackageWithUSymbol.java:212`).
   if (ns.url !== undefined) classifier.url = ns.url;
   // cmc T8: and the entity itself, whose hidden and removed answers the leaf reads (`class-visibility.ts`).
@@ -99,11 +91,6 @@ export function collapseEmptyNamespace(
   const parentId = ns.parentId ?? null;
   // ccb D3: `Entity#muteToType` keeps the group's own entity, so the leaf keeps the group quark's name.
   const classifier = makeClassifier(nsId, 'descriptive', ns.display, parentId, ns.quarkName ?? nsId);
-  // leaf-draw-order option (b): mark the mute, which
-  // keeps this leaf at its GROUP slot even when `closeContainer` later stamps
-  // a `usymbol` on it (a `<<Database>>` package, daxeno-00-kasu166) -- see
-  // `Classifier.collapsedGroup`'s own doc comment.
-  classifier.collapsedGroup = true;
   // The record's place at the END of the array orders nothing: leaves draw in core node order (`Bibliotekon#allNodes`,
   // `class-svek-read.ts#readLeaves`), where the muted entity stands at its group slot (`xitobu-41-lame230`: the folder
   // of `package package {}` before `class foo`).

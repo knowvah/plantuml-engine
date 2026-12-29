@@ -11,6 +11,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { noteView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -35,18 +36,10 @@ describe('brace-terminated note on entity: `note <pos> [of X] {` … `}`', () =>
       }
     `);
     expect(ast.notes).toHaveLength(2);
-    expect(ast.notes[0]).toMatchObject({
-      position: 'left',
-      target: 'Example',
-      text: 'this is a note',
-    });
+    expect(noteView(ast.notes[0])).toMatchObject({ position: 'left', target: 'Example', text: 'this is a note' });
     // No explicit `of <Entity>` on the brace note: it attaches to lastEntity,
     // which the preceding `Example *-- Data` relationship moved to `Data`.
-    expect(ast.notes[1]).toMatchObject({
-      position: 'right',
-      target: 'Data',
-      text: 'this is a right note',
-    });
+    expect(noteView(ast.notes[1])).toMatchObject({ position: 'right', target: 'Data', text: 'this is a right note' });
   });
 
   it('parses `note <pos> of <Entity> {` with an explicit target', () => {
@@ -59,11 +52,7 @@ describe('brace-terminated note on entity: `note <pos> [of X] {` … `}`', () =>
       }
     `);
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({
-      position: 'top',
-      target: 'Bar',
-      text: 'line one\nline two',
-    });
+    expect(noteView(ast.notes[0])).toMatchObject({ position: 'top', target: 'Bar', text: 'line one\nline two' });
   });
 
   it('a lone `}` closes the brace note without leaking into namespace-close handling', () => {
@@ -81,7 +70,7 @@ describe('brace-terminated note on entity: `note <pos> [of X] {` … `}`', () =>
     expect(ast.notes).toHaveLength(1);
     // cdd5-T3c: the host id is namespace-qualified, as upstream's
     // `quarkInContext(true, idShort)` resolves it (CommandFactoryNoteOnEntity.java:303).
-    expect(ast.notes[0]).toMatchObject({ target: 'ns.Inside', text: 'body text', namespace: 'ns' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'ns.Inside', text: 'body text', namespace: 'ns' });
     expect(ast.classifiers.find((c) => c.display === 'Inside')).toBeDefined();
   });
 
@@ -93,6 +82,6 @@ describe('brace-terminated note on entity: `note <pos> [of X] {` … `}`', () =>
       end note
     `);
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({ target: 'Foo', text: 'classic form' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'Foo', text: 'classic form' });
   });
 });

@@ -16,6 +16,7 @@ import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { tickOfRecord } from '../../helpers/class-link-view.js';
+import { noteView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -75,7 +76,7 @@ describe('note creation-index / phantom-slot threading (G2 N15)', () => {
     () => {
       // ocb T2 (#223): the multi-line body; the jar refuses `class a { int i }` (`CommandCreateClass.java:117-119`).
       const ast = parse('class a {\nint i\n}\nnote right of a::i\ntip\nend note');
-      expect(ast.notes[0]!.targetPort).toBe('i');
+      expect(noteView(ast.notes[0]!).ports).toEqual(['i']);
       expect(tickOfRecord(ast.notes[0])).toBe(2);
     },
   );

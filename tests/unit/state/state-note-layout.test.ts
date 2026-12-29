@@ -12,13 +12,13 @@ import { describe, it, expect } from 'vitest';
 import type { StateNote } from '../../../src/diagrams/state/ast.js';
 import { buildNoteGraphPartsByScope, sweepOrphanNoteEdges } from '../../../src/diagrams/state/state-note-layout.js';
 
-function note(overrides: Partial<StateNote> & Pick<StateNote, 'id' | 'text' | 'scopeId'>): StateNote {
+function note(overrides: Partial<StateNote> & Pick<StateNote, 'id' | 'scopeId'>): StateNote {
   return overrides;
 }
 
 describe('buildNoteGraphPartsByScope — LR rotation', () => {
   it('rotates right->bottom under left to right direction (minlen stays 1, not 0)', () => {
-    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'right', text: 'hi', scopeId: '' })];
+    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'right', scopeId: '' })];
     const parts = buildNoteGraphPartsByScope(notes, 'LR').get('')!;
     expect(parts.candidates).toHaveLength(1);
     // right -> bottom under LR: fromNote=false, minLen=1 (bottom's row, not right's).
@@ -26,13 +26,13 @@ describe('buildNoteGraphPartsByScope — LR rotation', () => {
   });
 
   it('rotates left->top under left to right direction (fromNote stays true, minlen becomes 1)', () => {
-    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'left', text: 'hi', scopeId: '' })];
+    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'left', scopeId: '' })];
     const parts = buildNoteGraphPartsByScope(notes, 'LR').get('')!;
     expect(parts.candidates[0]).toMatchObject({ fromNote: true, minLen: 1 });
   });
 
   it('TB (default) leaves right/left minlen at 0 — no rotation', () => {
-    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'right', text: 'hi', scopeId: '' })];
+    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'right', scopeId: '' })];
     const parts = buildNoteGraphPartsByScope(notes, 'TB').get('')!;
     expect(parts.candidates[0]).toMatchObject({ fromNote: false, minLen: 0 });
   });
@@ -41,8 +41,8 @@ describe('buildNoteGraphPartsByScope — LR rotation', () => {
 describe('buildNoteGraphPartsByScope — one node and one link per note', () => {
   it('two notes on the same side of the same host stay two nodes (jar: `CommandFactoryNoteOnEntity.java:328-360`)', () => {
     const notes: StateNote[] = [
-      note({ id: '__note_0', target: 'X', position: 'right', text: 'first', scopeId: '' }),
-      note({ id: '__note_1', target: 'X', position: 'right', text: 'second', scopeId: '' }),
+      note({ id: '__note_0', target: 'X', position: 'right', scopeId: '' }),
+      note({ id: '__note_1', target: 'X', position: 'right', scopeId: '' }),
     ];
     const parts = buildNoteGraphPartsByScope(notes, 'TB').get('')!;
     expect(parts.nodes.map((n) => n.id)).toEqual(['__note_0', '__note_1']);
@@ -51,8 +51,8 @@ describe('buildNoteGraphPartsByScope — one node and one link per note', () => 
 
   it('notes in different declaring scopes land in their own scope', () => {
     const notes: StateNote[] = [
-      note({ id: '__note_0', target: 'X', position: 'right', text: 'outer', scopeId: '' }),
-      note({ id: '__note_1', target: 'X', position: 'right', text: 'inner', scopeId: 'Composite' }),
+      note({ id: '__note_0', target: 'X', position: 'right', scopeId: '' }),
+      note({ id: '__note_1', target: 'X', position: 'right', scopeId: 'Composite' }),
     ];
     const byScope = buildNoteGraphPartsByScope(notes, 'TB');
     expect(byScope.get('')!.nodes).toHaveLength(1);
@@ -62,9 +62,7 @@ describe('buildNoteGraphPartsByScope — one node and one link per note', () => 
 
 describe('sweepOrphanNoteEdges — opportunistic per-pass attach', () => {
   it('drops a candidate whose host resolves to a node absent from EVERY pass', () => {
-    const notes: StateNote[] = [
-      note({ id: '__note_0', target: 'GhostHost', position: 'right', text: 'x', scopeId: '' }),
-    ];
+    const notes: StateNote[] = [note({ id: '__note_0', target: 'GhostHost', position: 'right', scopeId: '' })];
     const parts = buildNoteGraphPartsByScope(notes, 'TB').get('')!;
     const acc = { nodes: [{ id: '__note_0' }], edges: [] as { id: string; from: string; to: string }[] };
     const consumed = new Set<(typeof parts.candidates)[number]>();
@@ -74,7 +72,7 @@ describe('sweepOrphanNoteEdges — opportunistic per-pass attach', () => {
   });
 
   it('a candidate already consumed at an earlier pass is skipped on a later sweep', () => {
-    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'right', text: 'x', scopeId: '' })];
+    const notes: StateNote[] = [note({ id: '__note_0', target: 'X', position: 'right', scopeId: '' })];
     const parts = buildNoteGraphPartsByScope(notes, 'TB').get('')!;
     const acc = { nodes: [{ id: '__note_0' }, { id: 'X' }], edges: [] as { id: string; from: string; to: string }[] };
     const consumed = new Set<(typeof parts.candidates)[number]>();

@@ -15,7 +15,7 @@ import { fromString } from '../../core/decoration/symbol/USymbols.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { MAGIC_SEPARATOR } from '../../core/plasma/Plasma.js';
 import type { Quark } from '../../core/plasma/Quark.js';
-import type { ClassNote, Classifier, ClassifierKind, Namespace } from './ast.js';
+import type { Classifier, ClassifierKind, Namespace } from './ast.js';
 import { parentOf, type ClassDiagram } from './ClassDiagram.js';
 import { BRANCH_KEYWORD } from './class-like-kinds.js';
 import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
@@ -120,15 +120,12 @@ export function usymbolOf(diagram: ClassDiagram, keyword: string | undefined): U
 
 /** A fresh record for a leaf of `kind` at `quark` (the fields `makeClassifier` always set). */
 export function newClassifierRecord(quark: Quark<Entity>, kind: ClassifierKind, display: string): Classifier {
-  const nsId = parentIdOfQuark(quark);
   return {
     id: idOfQuark(quark),
     display,
     kind,
     quarkName: quark.getName(),
-    typeParams: [],
     members: [],
-    ...(nsId !== null ? { namespace: nsId } : {}),
   };
 }
 
@@ -186,12 +183,4 @@ export function fileUnder(diagram: ClassDiagram, group: Quark<Entity>, id: strin
   if (group.isRoot()) return;
   const data = group.getData();
   if (data === undefined ? group.countChildren() > 0 : data.isGroup()) diagram.fileMember(group, id);
-}
-
-/** The record an entity is bound to: its leaf, note or group record (D6). */
-export function recordOfEntity(diagram: ClassDiagram, entity: Entity): Classifier | ClassNote | Namespace {
-  if (entity.isGroup()) return namespaceRecordOf(diagram, entity);
-  const record = diagram.classifierOf(entity) ?? diagram.noteOf(entity);
-  if (record === undefined) throw new Error(`IllegalStateException: no record for ${entity.getUid()}`);
-  return record;
 }

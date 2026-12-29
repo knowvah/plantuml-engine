@@ -12,11 +12,10 @@ import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import { fromString, withRankdir, type Position } from '../../core/abel/Position.js';
 import { Display } from '../../core/klimt/creole/Display.js';
-import type { Quark } from '../../core/plasma/Quark.js';
 import type { ClassNote, NotePosition } from './ast.js';
 import { parentOf } from './ClassDiagram.js';
 import type { UrlInfo } from './class-url.js';
-import { fileUnder, groupIdOfQuark, idOfQuark, parentIdOfQuark, recordIdOf } from './class-parse-entities.js';
+import { fileUnder, idOfQuark } from './class-parse-entities.js';
 import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
 import { existingEntityOf } from './class-ensure-classifier.js';
 import { addUrl, refuseBadColor, withAcceptedColor } from './class-entity-attributes.js';
@@ -25,6 +24,7 @@ import { ColorType } from '../../core/abel/ColorType.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { NoteColorParam } from '../../core/skin/ColorParam.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
+import { Stereotag } from '../../core/abel/Stereotag.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
 import { newNoteLink, newTipLink } from './class-link-entities.js';
 import { splitEndpointPort, stripQuotes } from './class-relationship-parser.js';
@@ -47,28 +47,13 @@ interface FreeNoteDecorations {
   readonly stereotype?: string | undefined;
   /** A block note's display, one element per line (`CommandFactoryNote.java:178-181`). */
   readonly display?: Display | undefined;
+  /** The `$tag` names written after the alias (`TAGS`, `CommandFactoryNote.java:89,107`). */
+  readonly tags?: readonly string[];
 }
 
-/** The fields every attached record sets, whatever its entity. */
-function attachedRecord(
-  state: ParseState,
-  host: Entity,
-  position: NotePosition,
-  text: string,
-  deco: NoteDecorations,
-): ClassNote {
-  const d = state.diagram;
-  const namespace = d.getCurrentGroup().getQuark().isRoot() ? null : groupIdOfQuark(d.getCurrentGroup().getQuark());
-  return {
-    id: `__note_${d.getNoteRecords().length}`,
-    target: recordIdOf(d, host) ?? idOfQuark(host.getQuark()),
-    position,
-    text,
-    ...(namespace !== null ? { namespace } : {}),
-    ...(deco.color !== undefined ? { color: deco.color } : {}),
-    ...(deco.stereotype !== undefined ? { stereotype: deco.stereotype } : {}),
-    ...(deco.url !== undefined ? { url: deco.url } : {}),
-  };
+/** An attached note's or tip's record: the next `__note_N` id. */
+function attachedRecord(state: ParseState): ClassNote {
+  return { id: `__note_${state.diagram.getNoteRecords().length}` };
 }
 
 /** `Position.valueOf(pos).withRankdir(getRankdir())`: `left to right direction` turns every side a quarter. */
@@ -131,7 +116,7 @@ export function addAttachedNote(
     host.addNote(display, at, colors);
     return undefined;
   }
-  const record = attachedRecord(state, host, position, text, deco);
+  const record = attachedRecord(state);
   const quark = d.quarkInContext(true, d.getUniqueSequence('GMN'));
   const note = d.reallyCreateLeaf(commandLocation(state), quark, display, LeafType.NOTE, undefined);
   // `CommandFactoryNoteOnEntity.java:345-350`
@@ -158,9 +143,8 @@ export function addMemberTip(
   deco: NoteDecorations,
 ): string {
   const d = state.diagram;
-  const record = attachedRecord(state, tip.host, position, text, deco);
+  const record = attachedRecord(state);
   const port = stripQuotes(tip.port);
-  record.targetPort = port;
   const tips = tipsOf(state, tip, rotated(state, position), record);
   // The colours and the stereotype travel with the tip, not its shared entity (`CommandFactoryTipOnEntity.java:253-259`).
   const { colors, stereotype } = noteDecorOf(state, deco);
@@ -239,21 +223,12 @@ function freeNote(state: ParseState, alias: string, text: string, deco: FreeNote
   if (deco.color !== undefined)
     note.setSpecificColorTOBEREMOVED(ColorType.BACK, HColorSet.instance().getColor(deco.color));
   if (deco.stereotype !== undefined) note.setStereotype(Stereotype.build(`<<${deco.stereotype}>>`, true));
-  const record = freeNoteRecord(quark, text, deco);
+  // `CommandCreateClassMultilines.addTags(entity, arg.get("TAGS", 0))`, `CommandFactoryNote.java:225`: a free note
+  // nothing links is removed or hidden by its own tag (`Entity.java:448-459`).
+  for (const tag of deco.tags ?? []) note.addStereotag(new Stereotag(tag));
+  const record: ClassNote = { id: idOfQuark(quark) };
   bindAndFile(state, note, record, parentOf(quark));
   return record.id;
-}
-
-/** A free note's record: the quark's id, its parent group's id, the colour and stereotype written. */
-function freeNoteRecord(quark: Quark<Entity>, text: string, deco: FreeNoteDecorations): ClassNote {
-  const nsId = parentIdOfQuark(quark);
-  return {
-    id: idOfQuark(quark),
-    text,
-    ...(nsId !== null ? { namespace: nsId } : {}),
-    ...(deco.color !== undefined ? { color: deco.color } : {}),
-    ...(deco.stereotype !== undefined ? { stereotype: deco.stereotype } : {}),
-  };
 }
 
 /**

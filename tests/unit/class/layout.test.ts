@@ -8,7 +8,6 @@ import { EntityImageNote } from '../../../src/core/svek/image/EntityImageNote.js
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
-import type { RelationshipType } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
@@ -19,8 +18,10 @@ import {
   classGraphOf,
   layoutAst as layoutClass,
   solvedLinks,
+  type RelationshipType,
   type WrittenAST,
 } from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -345,7 +346,7 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
   const ast: WrittenAST = makeAST({
     classifiers: [
       { id: 'P', display: 'P', kind: 'class', typeParams: [], members: [] },
-      { id: 'C', display: 'C', kind: 'class', typeParams: [], members: [], namespace: 'P' },
+      { id: 'C', display: 'C', kind: 'class', typeParams: [], members: [] },
       { id: 'X', display: 'X', kind: 'class', typeParams: [], members: [] },
     ],
     namespaces: [{ id: 'P', display: 'P', classifiers: ['C'] }],
@@ -376,7 +377,7 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
     const headroom = (of: WrittenAST): number => {
       const result = layoutClass(of, defaultTheme, measurer);
       const cluster = classClusters(result).find((n) => n.id === 'P')!;
-      return classifierLeaves(result.leaves).find((c) => c.id === 'P.C')!.y - cluster.y;
+      return classifierLeaves(result.leaves).find((c) => leafId(c) === 'P.C')!.y - cluster.y;
     };
     // The anchor sits a rank above the classifier, so the cluster reaches higher than it does with no anchor.
     expect(headroom(ast)).toBeGreaterThan(headroom({ ...ast, relationships: [] }));
@@ -526,7 +527,6 @@ describe('layoutClass — namespace containing 2 classes', () => {
         kind: 'class',
         typeParams: [],
         members: [],
-        namespace: 'NS',
       },
       {
         id: 'Beta',
@@ -534,7 +534,6 @@ describe('layoutClass — namespace containing 2 classes', () => {
         kind: 'class',
         typeParams: [],
         members: [],
-        namespace: 'NS',
       },
     ],
     namespaces: [{ id: 'NS', display: 'MyNamespace', classifiers: ['Alpha', 'Beta'] }],
@@ -587,8 +586,8 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
   it('emits one DotInputCluster per namespace, with the namespace member ids', () => {
     const ast: WrittenAST = makeAST({
       classifiers: [
-        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
-        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
+        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [] },
+        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [] },
         { id: 'Gamma', display: 'Gamma', kind: 'class', typeParams: [], members: [] },
       ],
       namespaces: [{ id: 'NS', display: 'MyNamespace', classifiers: ['Alpha', 'Beta'] }],
@@ -603,8 +602,8 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
   it('assigns each cluster id matching /^cluster[0-9]+$/ (the oracle comparator parseClusters regex — not ns.id verbatim)', () => {
     const ast: WrittenAST = makeAST({
       classifiers: [
-        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'p1' },
-        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [], namespace: 'p2' },
+        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [] },
+        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [] },
       ],
       namespaces: [
         { id: 'p1', display: 'p1', classifiers: ['Alpha'] },
@@ -624,7 +623,7 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
   it('does not add or remove structural nodes when clusters are populated', () => {
     const ast: WrittenAST = makeAST({
       classifiers: [
-        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
+        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [] },
         { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [] },
       ],
       namespaces: [{ id: 'NS', display: 'NS', classifiers: ['Alpha'] }],
@@ -930,8 +929,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', reversed: true }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 
@@ -941,8 +940,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', reversed: false }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(dog.y).toBeLessThan(animal.y);
   });
 
@@ -955,8 +954,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       relationships: [{ from: 'Dog', to: 'Pet', type: 'implementation', reversed: false }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
-    const pet = classifierLeaves(result.leaves).find((c) => c.id === 'Pet')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
+    const pet = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Pet')!;
     expect(dog.y).toBeLessThan(pet.y);
   });
 
@@ -982,8 +981,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 
@@ -1011,8 +1010,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'net.sourceforge.Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'net.sourceforge.Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'net.sourceforge.Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'net.sourceforge.Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 
@@ -1028,8 +1027,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 });
@@ -1103,7 +1102,7 @@ describe('layoutClass — note on entity', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
     expect(noteLeaves(result.leaves)).toHaveLength(1);
     const note = noteLeaves(result.leaves)[0]!;
-    expect(note.id).toBe('__note_0');
+    expect(leafId(note)).toBe('__note_0');
     // Two 13pt lines inside the note's margins (`EntityImageNote.java:139-150`).
     expect(note.coreLeaf.image).toBeInstanceOf(EntityImageNote);
     expect({ width: note.width, height: note.height }).toEqual({ width: note.coreLeaf.width, height: 36 });
@@ -1128,7 +1127,7 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
     const result = layoutClass(ast, defaultTheme, measurer);
     expect(noteLeaves(result.leaves)).toHaveLength(1);
     const note = noteLeaves(result.leaves)[0]!;
-    expect(note.id).toBe('N1');
+    expect(leafId(note)).toBe('N1');
     // The relationship draws NO separate `<g class="link">` -- merged into
     // the note's own outline (`SvekEdge#drawU`'s `if (opale) return;`) --
     // but stays one of the pass's solved lines.

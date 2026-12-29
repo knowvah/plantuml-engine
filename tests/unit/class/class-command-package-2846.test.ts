@@ -19,6 +19,8 @@ import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
+import { VisibilityModifier } from '../../../src/core/skin/VisibilityModifier.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const DIR = new URL('../../fixtures/class-2846/', import.meta.url);
 
@@ -112,7 +114,6 @@ describe('CommandPackage execution (CommandPackageTest.java:149-238)', () => {
     expect(currentGroup('+package uid as "Hello" {')).toMatchObject({
       id: 'uid',
       display: 'Hello',
-      visibilityModifier: '+',
     });
   });
 
@@ -120,14 +121,18 @@ describe('CommandPackage execution (CommandPackageTest.java:149-238)', () => {
     expect(currentGroup('+package "Hello" as uid {')).toMatchObject({
       id: 'uid',
       display: 'Hello',
-      visibilityModifier: '+',
     });
   });
 
   it('gives both orderings with visibility the same id, display and visibility', () => {
     const a = currentGroup('+package uid as "Hello" {');
     const b = currentGroup('+package "Hello" as uid {');
-    expect([a.id, a.display, a.visibilityModifier]).toEqual([b.id, b.display, b.visibilityModifier]);
+    expect([a.id, a.display, entityView(a).visibilityModifier]).toEqual([
+      b.id,
+      b.display,
+      entityView(b).visibilityModifier,
+    ]);
+    expect(entityView(a).visibilityModifier).toBe(VisibilityModifier.PUBLIC_METHOD);
   });
 
   it('executes a code with no display', () => {

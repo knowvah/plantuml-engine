@@ -19,10 +19,12 @@ import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { removedNodeIds } from '../../helpers/description-visibility.js';
 import { scopedKey } from '../../../src/diagrams/description/namespace-groups.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { LinkDecor } from '../../../src/core/decoration/LinkDecor.js';
 import type { DescriptionDiagramAST, DescriptiveLink, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 import { descriptionAst } from './parse-description-ast.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
+import { directivesOf, linkView, nodeView } from '../../helpers/description-view.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -464,8 +466,8 @@ describe('single-line package block', () => {
 describe('[A] --> [B] : label', () => {
   it('produces style=solid arrowHead=open with label', () => {
     const link = firstLink('[A] --> [B] : uses');
-    expect(link.style).toBe('solid');
-    expect(link.arrowHead).toBe('open');
+    expect(linkView(link).style).toBe('solid');
+    expect(linkView(link).arrowHead).toBe('open');
     expect(link.label).toBe('uses');
     expect(link.from).toBe('A');
     expect(link.to).toBe('B');
@@ -484,8 +486,8 @@ describe('[A] --> [B] : label', () => {
 describe('[A] ..> [B]', () => {
   it('produces style=dashed arrowHead=open', () => {
     const link = firstLink('[A] ..> [B]');
-    expect(link.style).toBe('dashed');
-    expect(link.arrowHead).toBe('open');
+    expect(linkView(link).style).toBe('dashed');
+    expect(linkView(link).arrowHead).toBe('open');
   });
 });
 
@@ -576,8 +578,8 @@ describe('parseDescription — reopening an already-declared container merges in
 describe('[A] -- [B]', () => {
   it('produces style=solid arrowHead=none', () => {
     const link = firstLink('[A] -- [B]');
-    expect(link.style).toBe('solid');
-    expect(link.arrowHead).toBe('none');
+    expect(linkView(link).style).toBe('solid');
+    expect(linkView(link).arrowHead).toBe('none');
   });
 });
 
@@ -588,21 +590,21 @@ describe('[A] -- [B]', () => {
 describe('link arrow variants', () => {
   it('[A] .. [B] produces dashed arrowHead=none', () => {
     const link = firstLink('[A] .. [B]');
-    expect(link.style).toBe('dashed');
-    expect(link.arrowHead).toBe('none');
+    expect(linkView(link).style).toBe('dashed');
+    expect(linkView(link).arrowHead).toBe('none');
   });
 
   it('[A] ->> [B] produces solid arrowHead=filled', () => {
     const link = firstLink('[A] ->> [B]');
-    expect(link.style).toBe('solid');
-    expect(link.arrowHead).toBe('filled');
+    expect(linkView(link).style).toBe('solid');
+    expect(linkView(link).arrowHead).toBe('filled');
   });
 
   it('() IFoo --> [Comp] resolves interface endpoint correctly', () => {
     const link = firstLink('() IFoo --> [Comp]');
     expect(link.from).toBe('IFoo');
     expect(link.to).toBe('Comp');
-    expect(link.style).toBe('solid');
+    expect(linkView(link).style).toBe('solid');
   });
 });
 
@@ -988,22 +990,21 @@ describe('links (use-case)', () => {
   it('LK-1: parses solid arrow -->', () => {
     const ast = parse('User --> (Login)');
     expect(ast.links).toHaveLength(1);
-    expect(ast.links[0]).toMatchObject({
-      from: 'User',
-      to: 'Login',
-      style: 'solid',
-    });
+    expect(ast.links[0]).toMatchObject({ from: 'User', to: 'Login' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'solid' });
   });
 
   it('LK-2: parses solid no-arrow line --', () => {
     const ast = parse('(A) -- (B)');
-    expect(ast.links[0]).toMatchObject({ from: 'A', to: 'B', style: 'solid' });
+    expect(ast.links[0]).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'solid' });
   });
 
   it('LK-3: parses dashed arrow ..> with <<include>> stereotype', () => {
     const ast = parse('(Login) ..> (Validate) : <<include>>');
     const link = ast.links[0];
-    expect(link).toMatchObject({ style: 'dashed', stereotype: 'include' });
+    expect(link).toMatchObject({ stereotype: 'include' });
+    expect(linkView(link)).toMatchObject({ style: 'dashed' });
     expect(link?.from).toBe('Login');
     expect(link?.to).toBe('Validate');
     expect(link?.label).toBeUndefined();
@@ -1011,22 +1012,26 @@ describe('links (use-case)', () => {
 
   it('LK-4: parses dashed arrow .. (no arrow head) with <<include>>', () => {
     const ast = parse('(Login) .. (Validate) : <<include>>');
-    expect(ast.links[0]).toMatchObject({ style: 'dashed', stereotype: 'include' });
+    expect(ast.links[0]).toMatchObject({ stereotype: 'include' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed' });
   });
 
   it('LK-5: parses dashed arrow .> with <<extend>> stereotype', () => {
     const ast = parse('(Feature) .> (Base) : <<extend>>');
-    expect(ast.links[0]).toMatchObject({ style: 'dashed', stereotype: 'extend' });
+    expect(ast.links[0]).toMatchObject({ stereotype: 'extend' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed' });
   });
 
   it('LK-6: parses custom stereotype', () => {
     const ast = parse('(A) ..> (B) : <<uses>>');
-    expect(ast.links[0]).toMatchObject({ stereotype: 'uses', style: 'dashed' });
+    expect(ast.links[0]).toMatchObject({ stereotype: 'uses' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed' });
   });
 
   it('LK-7: parses link with plain label (no stereotype)', () => {
     const ast = parse('User --> (Login) : click here');
-    expect(ast.links[0]).toMatchObject({ label: 'click here', style: 'solid' });
+    expect(ast.links[0]).toMatchObject({ label: 'click here' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'solid' });
     expect(ast.links[0]?.stereotype).toBeUndefined();
   });
 
@@ -1049,12 +1054,14 @@ describe('links (use-case)', () => {
 
   it('LK-11: resolves paren endpoint (UseCase) in link from side', () => {
     const ast = parse('(A) --> (B)');
-    expect(ast.links[0]).toMatchObject({ from: 'A', to: 'B', style: 'solid' });
+    expect(ast.links[0]).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'solid' });
   });
 
   it('LK-12: parses -> as solid link', () => {
     const ast = parse('User -> (Login)');
-    expect(ast.links[0]).toMatchObject({ style: 'solid', from: 'User', to: 'Login' });
+    expect(ast.links[0]).toMatchObject({ from: 'User', to: 'Login' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'solid' });
   });
 });
 
@@ -1102,20 +1109,21 @@ describe('link grammar — direction hints (StringUtils.getQueueDirection)', () 
   // into `tailDecor` silently loses the decor (`lookupDecors1('>')` misses).
   it('LG-5b: a -up-> b mirrors the head-side arrow token into the tail-side vocabulary, not verbatim', () => {
     const ast = parse('a -up-> b');
-    expect(ast.links[0]).toMatchObject({ tailDecor: '<' });
-    expect(ast.links[0]?.headDecor).toBeUndefined();
+    // `getInv()` swaps the decors with the ends: the arrow is decor 2 of the stored link (`LinkType#getInversed`).
+    expect([linkView(ast.links[0])?.decor1, linkView(ast.links[0])?.decor2]).toEqual([LinkDecor.NONE, LinkDecor.ARROW]);
   });
 
   it('LG-5c: a -left-> b<<v1.0>> (golati-24-xika861 shape) mirrors identically for -left-', () => {
     const ast = parse('a -left-> b');
-    expect(ast.links[0]).toMatchObject({ from: 'b', to: 'a', tailDecor: '<' });
-    expect(ast.links[0]?.headDecor).toBeUndefined();
+    expect(ast.links[0]).toMatchObject({ from: 'b', to: 'a' });
+    expect([linkView(ast.links[0])?.decor1, linkView(ast.links[0])?.decor2]).toEqual([LinkDecor.NONE, LinkDecor.ARROW]);
   });
 
-  it('LG-5d: inverted + non-inverted equivalent forms produce the SAME tailDecor token', () => {
+  it('LG-5d: inverted + non-inverted equivalent forms produce the SAME decors', () => {
     const invertedAst = parse('a -up-> b');
     const plainAst = parse('b <-- a');
-    expect(invertedAst.links[0]?.tailDecor).toBe(plainAst.links[0]?.tailDecor);
+    const decors = (ast: DescriptionDiagramAST) => [linkView(ast.links[0])?.decor1, linkView(ast.links[0])?.decor2];
+    expect(decors(invertedAst)).toEqual(decors(plainAst));
   });
 });
 
@@ -1123,26 +1131,16 @@ describe('link grammar — inline [style] brackets and hidden links', () => {
   it('LG-6: a -[#blue,dashed;#red]-> b : test — edge exists, label parsed', () => {
     const ast = parse('a -[#blue,dashed;#red]-> b : test');
     expect(ast.links).toHaveLength(1);
-    expect(ast.links[0]).toMatchObject({
-      from: 'a',
-      to: 'b',
-      label: 'test',
-      rawStyle: '#blue,dashed;#red',
-      // G1 I-linkstyle: segment 0 ('#blue,dashed') is fully applied --
-      // style overridden to 'dashed', color 'blue' -- segment 1 ('#red',
-      // upstream's supplementary-color index i=1) is NOT wired (no
-      // multi-color Rainbow in this port, see `DescriptiveLink
-      // .colorOverride`'s doc comment).
-      style: 'dashed',
-      colorOverride: 'blue',
-    });
-    expect(ast.links[0]?.thicknessOverride).toBeUndefined();
+    expect(ast.links[0]).toMatchObject({ from: 'a', to: 'b', label: 'test' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed', colorOverride: '#0000FF' });
+    expect(linkView(ast.links[0])?.thicknessOverride).toBeUndefined();
   });
 
   it('LG-7: net -[hidden]- eth1 — edge exists with hidden flag set', () => {
     const ast = parse('net -[hidden]- eth1');
     expect(ast.links).toHaveLength(1);
-    expect(ast.links[0]).toMatchObject({ from: 'net', to: 'eth1', hidden: true });
+    expect(ast.links[0]).toMatchObject({ from: 'net', to: 'eth1' });
+    expect(linkView(ast.links[0])).toMatchObject({ hidden: true });
   });
 });
 
@@ -1157,53 +1155,53 @@ describe('link grammar — inline [style] brackets and hidden links', () => {
 describe('link grammar — ARROW_STYLE render tokens (G1 I-linkstyle)', () => {
   it('a bracket dashed keyword overrides a plain (queue-solid) style — component/balopu-66-jagu236', () => {
     const ast = parse('foo -[dashed]-> bar2');
-    expect(ast.links[0]).toMatchObject({ style: 'dashed' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed' });
   });
 
   it('a bracket dotted keyword overrides a plain style — component/balopu-66-jagu236', () => {
     const ast = parse('foo -[dotted]-> bar3');
-    expect(ast.links[0]).toMatchObject({ style: 'dotted' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dotted' });
   });
 
   it('a bracket bold keyword overrides a plain style — component/balopu-66-jagu236', () => {
     const ast = parse('foo -[bold]left-> bar1');
-    expect(ast.links[0]).toMatchObject({ style: 'bold' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'bold' });
   });
 
   it('plain is a genuine upstream no-op — does not reset an already-dashed queue style (WithLinkType.java:153-154)', () => {
     const dashedQueue = parse('a ..[plain]..> b');
-    expect(dashedQueue.links[0]).toMatchObject({ style: 'dashed' });
+    expect(linkView(dashedQueue.links[0])).toMatchObject({ style: 'dashed' });
   });
 
   it('thickness=N is captured without changing the style category — component/tilexe-28-fiju280', () => {
     const ast = parse('foo -[thickness=8]-> bar4');
-    expect(ast.links[0]).toMatchObject({ style: 'solid', thicknessOverride: 8 });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'solid', thicknessOverride: 8 });
   });
 
   it('dashed,thickness=N combines in one bracket, in order — component/fuzula-86-temo881', () => {
     const ast = parse('c1 -[dashed,thickness=2]-> c3');
-    expect(ast.links[0]).toMatchObject({ style: 'dashed', thicknessOverride: 2 });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed', thicknessOverride: 2 });
   });
 
   it('a dashed/dotted/bold keyword AFTER thickness=N resets the thickness override (LinkType.java:115-129 fresh-LinkStyle semantics)', () => {
     const ast = parse('a -[thickness=8,dashed]-> b');
-    expect(ast.links[0]).toMatchObject({ style: 'dashed' });
-    expect(ast.links[0]?.thicknessOverride).toBeUndefined();
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed' });
+    expect(linkView(ast.links[0])?.thicknessOverride).toBeUndefined();
   });
 
   it('a #color token (segment 0) is captured with the leading # stripped — component/tujica-34-tire129', () => {
     const ast = parse('[ww] -[#red]-> [xx]');
-    expect(ast.links[0]).toMatchObject({ colorOverride: 'red' });
+    expect(linkView(ast.links[0])).toMatchObject({ colorOverride: '#FF0000' });
   });
 
   it('bold,#color combine in one bracket — component/dirofi-81-cuga514', () => {
     const ast = parse('A -[bold,#green]- "2 (bla)" F');
-    expect(ast.links[0]).toMatchObject({ style: 'bold', colorOverride: 'green' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'bold', colorOverride: '#008000' });
   });
 
   it('norank is still recorded only (layout-side, out of this iteration) — component/mifexu-61-tada457', () => {
     const ast = parse('B -[norank]- C');
-    expect(ast.links[0]).toMatchObject({ norank: true });
+    expect(ast.links[0]!.link!.isConstraint()).toBe(false);
   });
 });
 
@@ -1221,7 +1219,8 @@ describe('link grammar — single keyword (add-time dedup, not a render style)',
   it('LG-10: a -[single]-> b — parses with single=true, link kept (first of its pair)', () => {
     const ast = parse('a -[single]-> b');
     expect(ast.links).toHaveLength(1);
-    expect(ast.links[0]).toMatchObject({ from: 'a', to: 'b', single: true });
+    expect(ast.links[0]).toMatchObject({ from: 'a', to: 'b' });
+    expect(linkView(ast.links[0])).toMatchObject({ single: true });
   });
 
   it('LG-11: three identical single links between the same pair collapse to one', () => {
@@ -1250,7 +1249,7 @@ describe('link grammar — single keyword (add-time dedup, not a render style)',
     const ast = parse(['a --> b', 'a -[single]-> b'].join('\n'));
     expect(ast.links).toHaveLength(1);
     expect(ast.links[0]).toMatchObject({ from: 'a', to: 'b' });
-    expect(ast.links[0]!.single).toBeUndefined();
+    expect(linkView(ast.links[0]!).single).toBeUndefined();
   });
 
   it('LG-16: both endpoints are still auto-created even when the link itself is dropped', () => {
@@ -1269,7 +1268,8 @@ describe('link grammar — reversed arrow decor (<-)', () => {
 describe('link grammar — stereotype and qualifier labels', () => {
   it('LG-9: x ..> y : <<use>> parses dashed stereotype link', () => {
     const ast = parse('x ..> y : <<use>>');
-    expect(ast.links[0]).toMatchObject({ from: 'x', to: 'y', style: 'dashed', stereotype: 'use' });
+    expect(ast.links[0]).toMatchObject({ from: 'x', to: 'y', stereotype: 'use' });
+    expect(linkView(ast.links[0])).toMatchObject({ style: 'dashed' });
   });
 
   it('LG-10: a "1" --> "0..*" b : label carries first/second qualifier labels', () => {
@@ -1483,7 +1483,8 @@ describe('mixed diagram', () => {
     expect(ast.nodes).toHaveLength(5);
     expect(ast.nodes[4]).toMatchObject({ id: 'Validate', symbol: 'usecase' });
     expect(ast.links).toHaveLength(3);
-    expect(ast.links[2]).toMatchObject({ stereotype: 'include', style: 'dashed' });
+    expect(ast.links[2]).toMatchObject({ stereotype: 'include' });
+    expect(linkView(ast.links[2])).toMatchObject({ style: 'dashed' });
   });
 
   it('MX-2: node ids from paren and colon shorthands resolve consistently in links', () => {
@@ -1721,7 +1722,7 @@ describe('notes — on entity (CommandFactoryNoteOnEntity)', () => {
     expect(link.from).toBe('a');
     expect(link.to).toBe(note!.id);
     expect(link.length).toBe(1);
-    expect(link.style).toBe('dashed');
+    expect(linkView(link).style).toBe('dashed');
   });
 
   it('`note left of a: text` attaches a dashed link note->entity, length 1', () => {
@@ -1853,53 +1854,53 @@ describe('notes — on link (CommandFactoryNoteOnLink, parsed and dropped)', () 
   // `EntityImageNoteLink` in instead of concatenating text.
   it('single-line `note on link: text` sets linkNote, never label', () => {
     const ast = parse('component a\ncomponent b\na --> b\nnote on link: text');
-    expect(ast.links[0]!.linkNote).toBe('text');
+    expect(linkView(ast.links[0]!).linkNote).toBe('text');
     expect(ast.links[0]!.label).toBeUndefined();
   });
 
   it('keeps an existing link label untouched beside the note', () => {
     const ast = parse('component a\ncomponent b\na --> b : rel\nnote on link: text');
     expect(ast.links[0]!.label).toBe('rel');
-    expect(ast.links[0]!.linkNote).toBe('text');
+    expect(linkView(ast.links[0]!).linkNote).toBe('text');
   });
 
   // `CommandFactoryNoteOnLink#executeInternal`: `Position position =
   // Position.BOTTOM;` before the optional POSITION group overrides it.
   it('defaults the note position to bottom when the POSITION group is absent', () => {
     const ast = parse('component a\ncomponent b\na --> b\nnote on link: text');
-    expect(ast.links[0]!.linkNotePosition).toBe('bottom');
+    expect(linkView(ast.links[0]!).linkNotePosition).toBe('bottom');
   });
 
   it('captures an explicit position and a #color from a block opener', () => {
     const ast = parse('component a\ncomponent b\na --> b\nnote left on link #blue\ntext\nend note');
-    expect(ast.links[0]!.linkNotePosition).toBe('left');
-    expect(ast.links[0]!.linkNote).toBe('text');
+    expect(linkView(ast.links[0]!).linkNotePosition).toBe('left');
+    expect(linkView(ast.links[0]!).linkNote).toBe('text');
     expect(ast.links[0]!.label).toBeUndefined();
   });
 
   it('captures an explicit position on the single-line form', () => {
     const ast = parse('component a\ncomponent b\na --> b\nnote top of link #red: text');
-    expect(ast.links[0]!.linkNotePosition).toBe('top');
-    expect(ast.links[0]!.linkNote).toBe('text');
+    expect(linkView(ast.links[0]!).linkNotePosition).toBe('top');
+    expect(linkView(ast.links[0]!).linkNote).toBe('text');
   });
 
   it('joins a multi-line note body with newlines', () => {
     const ast = parse('component a\ncomponent b\na --> b\nnote on link\none\ntwo\nend note');
-    expect(ast.links[0]!.linkNote).toBe('one\ntwo');
+    expect(linkView(ast.links[0]!).linkNote).toBe('one\ntwo');
   });
 
   // `Link#addNote` is `this.note = note` (`abel/Link.java:332-334`) -- a
   // REPLACE, not an append: a second note on the same last link wins.
   it('a second note on the same link replaces the first, position included', () => {
     const ast = parse('component a\ncomponent b\na --> b\nnote on link: first\nnote left on link: second');
-    expect(ast.links[0]!.linkNote).toBe('second');
-    expect(ast.links[0]!.linkNotePosition).toBe('left');
+    expect(linkView(ast.links[0]!).linkNote).toBe('second');
+    expect(linkView(ast.links[0]!).linkNotePosition).toBe('left');
   });
 
   it('attaches to the LAST link only', () => {
     const ast = parse('component a\ncomponent b\na --> b\nb --> a\nnote on link: text');
-    expect(ast.links[0]!.linkNote).toBeUndefined();
-    expect(ast.links[1]!.linkNote).toBe('text');
+    expect(linkView(ast.links[0]!).linkNote).toBeUndefined();
+    expect(linkView(ast.links[1]!).linkNote).toBe('text');
   });
 
   it('refuses "No link defined" when no link has been declared yet', () => {
@@ -2518,12 +2519,7 @@ describe('parseDescription — I4c text-escape resolution', () => {
 // ===========================================================================
 
 describe('parseDescription — newpage', () => {
-  it('a source with no newpage has no pages field', () => {
-    const ast = parse('actor a\na --> (do)');
-    expect(ast.pages).toBeUndefined();
-  });
-
-  it('splits into one page per newpage boundary; the returned AST is page 0', () => {
+  it('ends the returned AST, page 0, at the newpage boundary', () => {
     const ast = parse(`
       actor a
       actor b
@@ -2533,14 +2529,11 @@ describe('parseDescription — newpage', () => {
       actor z
       z --> (zz)
     `);
-    expect(ast.pages).toHaveLength(2);
-    // The top-level AST IS page 0 (self-referential — see ast.ts doc comment).
-    expect(ast.pages![0]).toBe(ast);
     expect(ast.nodes.map((n) => n.id)).toEqual(['a', 'b', 'c', 'm', 'do']);
     expect(ast.links).toHaveLength(1);
   });
 
-  it('page 1 is a fully independent diagram — its own node/link/container state', () => {
+  it('page 0 takes nothing from the page after it', () => {
     const ast = parse(`
       actor a
       a --> (do)
@@ -2548,14 +2541,11 @@ describe('parseDescription — newpage', () => {
       actor z
       z --> (zz)
     `);
-    const page1 = ast.pages![1]!;
-    expect(page1.nodes.map((n) => n.id)).toEqual(['z', 'zz']);
-    expect(page1.links).toHaveLength(1);
-    // Page 0's own content is untouched by page 1's parsing (no leakage).
     expect(ast.nodes.map((n) => n.id)).toEqual(['a', 'do']);
+    expect(ast.links).toHaveLength(1);
   });
 
-  it('splits into N+1 pages for N newpage occurrences (chained newpages)', () => {
+  it('page 0 ends at the first of several newpages', () => {
     const ast = parse(`
       actor Alice
       Alice --> (Usecase)
@@ -2569,23 +2559,7 @@ describe('parseDescription — newpage', () => {
       actor Derek
       Derek --> (Usecase)
     `);
-    expect(ast.pages).toHaveLength(4);
-    expect(ast.pages!.map((p) => p.nodes[0]!.id)).toEqual(['Alice', 'Bob', 'Charline', 'Derek']);
-  });
-
-  it('each page resolves its own still-unknown mix independently (usecase-ish per page)', () => {
-    // Page 0 has an actor/usecase leaf (usecase-ish); page 1 has none, so its
-    // auto-created endpoint should mute to 'interface', not 'actor'.
-    const ast = parse(`
-      actor a
-      a --> (do)
-      newpage
-      [X] --> y
-    `);
-    const page1 = ast.pages![1]!;
-    const y = page1.nodes.find((n) => n.id === 'y');
-    expect(y).toBeDefined();
-    expect(y!.symbol).toBe('interface');
+    expect(ast.nodes.map((n) => n.id)).toEqual(['Alice', 'Usecase']);
   });
 
   it('a literal "newpage" inside a note body is note text, not a page break', () => {
@@ -2596,7 +2570,6 @@ describe('parseDescription — newpage', () => {
       end note
       a --> (do)
     `);
-    expect(ast.pages).toBeUndefined();
     expect(ast.nodes.map((n) => n.id)).toEqual(['a', 'GMN2', 'do']);
   });
 });
@@ -2613,7 +2586,7 @@ describe('`set separator` / `set namespaceseparator` (CommandNamespaceSeparator.
     const ast = parse(`
       component aaa.bbb.ccc
     `);
-    expect(ast.namespaceSeparator).toBeUndefined();
+    expect(directivesOf(ast).namespaceSeparator).toBeUndefined();
     expect(ast.nodes).toHaveLength(1);
     expect(ast.nodes[0]!.id).toBe('aaa.bbb.ccc');
     expect(ast.nodes[0]!.display).toBe('aaa.bbb.ccc');
@@ -2624,7 +2597,7 @@ describe('`set separator` / `set namespaceseparator` (CommandNamespaceSeparator.
       set separator .
       component aaa.bbb.ccc
     `);
-    expect(ast.namespaceSeparator).toBe('.');
+    expect(directivesOf(ast).namespaceSeparator).toBe('.');
   });
 
   it('`set namespaceseparator ::` is recorded on the AST (alternate spelling)', () => {
@@ -2632,16 +2605,16 @@ describe('`set separator` / `set namespaceseparator` (CommandNamespaceSeparator.
       set namespaceseparator ::
       component aaa
     `);
-    expect(ast.namespaceSeparator).toBe('::');
+    expect(directivesOf(ast).namespaceSeparator).toBe('::');
   });
 
-  it('`set separator none` records null (case-insensitive)', () => {
+  it('`set separator none` unsets it (case-insensitive)', () => {
     const ast = parse(`
       set separator .
       set separator NONE
       component aaa.bbb.ccc
     `);
-    expect(ast.namespaceSeparator).toBeNull();
+    expect(directivesOf(ast).namespaceSeparator).toBeUndefined();
   });
 
   it('`set separator null` also disables (CommandNamespaceSeparator.java:78)', () => {
@@ -2649,7 +2622,7 @@ describe('`set separator` / `set namespaceseparator` (CommandNamespaceSeparator.
       set separator null
       component aaa.bbb.ccc
     `);
-    expect(ast.namespaceSeparator).toBeNull();
+    expect(directivesOf(ast).namespaceSeparator).toBeUndefined();
   });
 
   it('a dotted declaration with no explicit alias defaults display to the leaf segment only (quark.getName())', () => {
@@ -2766,9 +2739,9 @@ describe('parseDescription — creationIndex (net.atmp.CucaDiagram#cpt1 shared c
 
   it('assigns sequential 1-based indices to nodes then their link, in declaration order', () => {
     const ast = parse('actor a\ncomponent b\na --> b');
-    expect(byId(ast, 'a').creationIndex).toBe(1);
-    expect(byId(ast, 'b').creationIndex).toBe(2);
-    expect(ast.links[0]?.creationIndex).toBe(3);
+    expect(nodeView(byId(ast, 'a')).creationIndex).toBe(1);
+    expect(nodeView(byId(ast, 'b')).creationIndex).toBe(2);
+    expect(linkView(ast.links[0])?.creationIndex).toBe(3);
   });
 
   it('interleaves a link-auto-created entity BETWEEN two explicit declarations (the true bug this iteration fixes)', () => {
@@ -2776,25 +2749,25 @@ describe('parseDescription — creationIndex (net.atmp.CucaDiagram#cpt1 shared c
     // itself(4)], D(5) — NOT "all nodes first, then all links" (which would
     // wrongly give D=4, link=5).
     const ast = parse('component A\ncomponent B\nA --> C\ncomponent D');
-    expect(byId(ast, 'A').creationIndex).toBe(1);
-    expect(byId(ast, 'B').creationIndex).toBe(2);
-    expect(byId(ast, 'C').creationIndex).toBe(3);
-    expect(ast.links[0]?.creationIndex).toBe(4);
-    expect(byId(ast, 'D').creationIndex).toBe(5);
+    expect(nodeView(byId(ast, 'A')).creationIndex).toBe(1);
+    expect(nodeView(byId(ast, 'B')).creationIndex).toBe(2);
+    expect(nodeView(byId(ast, 'C')).creationIndex).toBe(3);
+    expect(linkView(ast.links[0])?.creationIndex).toBe(4);
+    expect(nodeView(byId(ast, 'D')).creationIndex).toBe(5);
   });
 
   it('a LEFT/UP-inverted link burns TWO shared-counter values (Link#getInv() discards the pre-inversion Link)', () => {
     const ast = parse('component A\ncomponent B\nA -up-> B');
-    expect(byId(ast, 'A').creationIndex).toBe(1);
-    expect(byId(ast, 'B').creationIndex).toBe(2);
+    expect(nodeView(byId(ast, 'A')).creationIndex).toBe(1);
+    expect(nodeView(byId(ast, 'B')).creationIndex).toBe(2);
     // value 3 is burned by the discarded pre-inversion Link and never
     // appears anywhere in the AST — the surviving (inverted) link is 4.
-    expect(ast.links[0]?.creationIndex).toBe(4);
+    expect(linkView(ast.links[0])?.creationIndex).toBe(4);
   });
 
   it('a non-inverted (RIGHT/DOWN) link burns exactly one value', () => {
     const ast = parse('component A\ncomponent B\nA -right-> B');
-    expect(ast.links[0]?.creationIndex).toBe(3);
+    expect(linkView(ast.links[0])?.creationIndex).toBe(3);
   });
 
   it('endpoint auto-create uses RAW ent1-then-ent2 order even when the link direction is inverted', () => {
@@ -2803,8 +2776,8 @@ describe('parseDescription — creationIndex (net.atmp.CucaDiagram#cpt1 shared c
     // must get the LOWER creationIndex than ent2 (Y) regardless of which
     // one ends up as `link.from` after inversion.
     const ast = parse('X -left-> Y');
-    expect(byId(ast, 'X').creationIndex).toBe(1);
-    expect(byId(ast, 'Y').creationIndex).toBe(2);
+    expect(nodeView(byId(ast, 'X')).creationIndex).toBe(1);
+    expect(nodeView(byId(ast, 'Y')).creationIndex).toBe(2);
   });
 
   it('an anonymous container burns one extra value for its auto-generated quark name (CommandPackageWithUSymbol.java:178-180)', () => {
@@ -2813,30 +2786,29 @@ describe('parseDescription — creationIndex (net.atmp.CucaDiagram#cpt1 shared c
     // name; the container Entity itself gets 2, its child 3.
     const container = ast.nodes[0];
     if (container === undefined) throw new Error('expected a container node');
-    expect(container.creationIndex).toBe(2);
-    expect(byId(ast, 'c').creationIndex).toBe(3);
+    expect(nodeView(container).creationIndex).toBe(2);
+    expect(nodeView(byId(ast, 'c')).creationIndex).toBe(3);
   });
 
   it('a NAMED container does not burn the extra anonymous-name value', () => {
     const ast = parse('node N {\n [c]\n}');
-    expect(byId(ast, 'N').creationIndex).toBe(1);
-    expect(byId(ast, 'c').creationIndex).toBe(2);
+    expect(nodeView(byId(ast, 'N')).creationIndex).toBe(1);
+    expect(nodeView(byId(ast, 'c')).creationIndex).toBe(2);
   });
 
-  it('newpage resets the shared counter to 0 for the fresh page (NewpagedDiagram wraps a brand-new CucaDiagram)', () => {
+  it('newpage leaves the first page its own counter (NewpagedDiagram wraps a brand-new CucaDiagram)', () => {
     const ast = parse('component A\nnewpage\ncomponent B');
-    expect(ast.pages?.[0]?.nodes[0]?.creationIndex).toBe(1);
-    expect(ast.nodes[0]?.creationIndex).toBe(1);
+    expect(nodeView(ast.nodes[0])?.creationIndex).toBe(1);
   });
 
   it('a note-attachment link consumes its own shared-counter value (CommandFactoryNoteOnEntity.java:342-360)', () => {
     const ast = parse('[A]\nnote top of A\n  hello\nend note');
-    expect(byId(ast, 'A').creationIndex).toBe(1);
+    expect(nodeView(byId(ast, 'A')).creationIndex).toBe(1);
     // codd-T3: `getUniqueSequence("GMN")` (CommandFactoryNoteOnEntity.java:327)
     // burns value 2 before the note leaf (3) and its link (4).
     const note = flatNodes(ast.nodes).find((n) => n.symbol === 'note');
-    expect(note?.creationIndex).toBe(3);
-    expect(ast.links[0]?.creationIndex).toBe(4);
+    expect(nodeView(note)?.creationIndex).toBe(3);
+    expect(linkView(ast.links[0])?.creationIndex).toBe(4);
   });
 });
 
@@ -2847,14 +2819,14 @@ describe('parseDescription — creationIndex (net.atmp.CucaDiagram#cpt1 shared c
 describe('`hide|show <id|$tag|*|<<stereotype>>>` entity-visibility (CommandHideShow2.java)', () => {
   it('H-1: bare id -- ciboso-93-romi495 shape', () => {
     const ast = parse('[Component #1] as comp1\n[Component #2] as comp2\nhide comp2');
-    expect(ast.hideShowRules).toEqual([{ what: 'comp2', show: false }]);
+    expect(directivesOf(ast).hideShowRules).toEqual([{ what: 'comp2', show: false }]);
   });
 
   it('H-2: nested container id -- mavuxi-16-jafi782 shape, two rules recorded in order', () => {
     const ast = parse(
       ['component a { component a_sub }', 'component b { component b_sub }', 'hide a', 'hide b_sub'].join('\n'),
     );
-    expect(ast.hideShowRules).toEqual([
+    expect(directivesOf(ast).hideShowRules).toEqual([
       { what: 'a', show: false },
       { what: 'b_sub', show: false },
     ]);
@@ -2862,7 +2834,7 @@ describe('`hide|show <id|$tag|*|<<stereotype>>>` entity-visibility (CommandHideS
 
   it('H-3: `hide *` / `show $tag` -- tusugu-95-geju398 shape', () => {
     const ast = parse(['component comp1 $tag1 $tag2', 'hide *', 'show $tag2', 'show $tag1'].join('\n'));
-    expect(ast.hideShowRules).toEqual([
+    expect(directivesOf(ast).hideShowRules).toEqual([
       { what: '*', show: false },
       { what: '$tag2', show: true },
       { what: '$tag1', show: true },
@@ -2871,12 +2843,12 @@ describe('`hide|show <id|$tag|*|<<stereotype>>>` entity-visibility (CommandHideS
 
   it('H-4: `hide $tag1` -- sufedi-40-baki261 shape', () => {
     const ast = parse('component foo1 $tag1\nhide $tag1');
-    expect(ast.hideShowRules).toEqual([{ what: '$tag1', show: false }]);
+    expect(directivesOf(ast).hideShowRules).toEqual([{ what: '$tag1', show: false }]);
   });
 
   it('H-5: bare `hide <<label>>` (entity-level, no trailing "stereotype" keyword) is the ENTITY form, not the portion form', () => {
     const ast = parse('hide <<foo>>');
-    expect(ast.hideShowRules).toEqual([{ what: '<<foo>>', show: false }]);
+    expect(directivesOf(ast).hideShowRules).toEqual([{ what: '<<foo>>', show: false }]);
     expect(ast.stereotypeVisibilityRules).toBeUndefined();
   });
 });
@@ -2885,7 +2857,7 @@ describe('`hide|show [<<label>>] stereotype` per-label visibility (CommandHideSh
   it('H-6: `hide stereotype` -- favega-89-rado990 shape, gender=all (no pattern)', () => {
     const ast = parse('hide stereotype');
     expect(ast.stereotypeVisibilityRules).toEqual([{ show: false }]);
-    expect(ast.hideShowRules).toBeUndefined();
+    expect(directivesOf(ast).hideShowRules).toBeUndefined();
   });
 
   it('H-7: `hide stereotype` then `show <<shared lib>> stereotype` -- lufiba-62-dubi670 shape, multi-word label captured verbatim', () => {
@@ -2904,7 +2876,7 @@ describe('`hide|show [<<label>>] stereotype` per-label visibility (CommandHideSh
   it('H-9: `hide empty attributes` -- zanibo-14-sami874 shape, non-STEREOTYPE portion is a documented no-op', () => {
     const ast = parse('hide empty attributes\n[Tomcat] as APP');
     expect(ast.stereotypeVisibilityRules).toBeUndefined();
-    expect(ast.hideShowRules).toBeUndefined();
+    expect(directivesOf(ast).hideShowRules).toBeUndefined();
     expect(ast.nodes).toHaveLength(1);
   });
 
@@ -2912,7 +2884,7 @@ describe('`hide|show [<<label>>] stereotype` per-label visibility (CommandHideSh
     for (const line of ['hide members', 'hide fields', 'hide circle', 'show methods']) {
       const ast = parse(line);
       expect(ast.stereotypeVisibilityRules).toBeUndefined();
-      expect(ast.hideShowRules).toBeUndefined();
+      expect(directivesOf(ast).hideShowRules).toBeUndefined();
     }
   });
 });

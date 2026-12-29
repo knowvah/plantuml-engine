@@ -16,6 +16,7 @@ import { describe, it, expect } from 'vitest';
 
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { entityView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -40,9 +41,9 @@ describe('bare relation-endpoint reference reuses a unique existing entity', () 
     // Exactly one X (p.X); no root-level duplicate X was spawned.
     expect(ids).toEqual(['Y', 'p.X']);
     const px = ast.classifiers.find((c) => c.id === 'p.X')!;
-    expect(px.namespace).toBe('p');
+    expect(entityView(px).namespace).toBe('p');
     const y = ast.classifiers.find((c) => c.id === 'Y')!;
-    expect(y.namespace).toBeUndefined();
+    expect(entityView(y).namespace).toBeUndefined();
     expect(ast.relationships).toHaveLength(1);
     expect(ast.relationships[0]).toMatchObject({ from: 'p.X', to: 'Y' });
   });
@@ -74,7 +75,7 @@ describe('bare relation-endpoint reference reuses a unique existing entity', () 
     const ids = ast.classifiers.map((c) => c.id).sort();
     expect(ids).toEqual(['X', 'Y', 'p1.X', 'p2.X']);
     const rootX = ast.classifiers.find((c) => c.id === 'X')!;
-    expect(rootX.namespace).toBeUndefined();
+    expect(entityView(rootX).namespace).toBeUndefined();
     expect(ast.relationships[0]).toMatchObject({ from: 'Y', to: 'X' });
   });
 
@@ -93,8 +94,8 @@ describe('bare relation-endpoint reference reuses a unique existing entity', () 
     `);
     const ids = ast.classifiers.map((c) => c.id).sort();
     expect(ids).toEqual(['a.X', 'b.X']);
-    expect(ast.classifiers.find((c) => c.id === 'a.X')!.namespace).toBe('a');
-    expect(ast.classifiers.find((c) => c.id === 'b.X')!.namespace).toBe('b');
+    expect(entityView(ast.classifiers.find((c) => c.id === 'a.X')!).namespace).toBe('a');
+    expect(entityView(ast.classifiers.find((c) => c.id === 'b.X')!).namespace).toBe('b');
   });
 
   // cobumi-83-bapu892 style: `package "entities" { class Card ... package
@@ -111,8 +112,8 @@ describe('bare relation-endpoint reference reuses a unique existing entity', () 
     `);
     const ids = ast.classifiers.map((c) => c.id).sort();
     expect(ids).toEqual(['a.X', 'a.b.Y']);
-    expect(ast.classifiers.find((c) => c.id === 'a.X')!.namespace).toBe('a');
-    expect(ast.classifiers.find((c) => c.id === 'a.b.Y')!.namespace).toBe('a.b');
+    expect(entityView(ast.classifiers.find((c) => c.id === 'a.X')!).namespace).toBe('a');
+    expect(entityView(ast.classifiers.find((c) => c.id === 'a.b.Y')!).namespace).toBe('a.b');
     expect(ast.relationships[0]).toMatchObject({ from: 'a.X', to: 'a.b.Y' });
   });
 

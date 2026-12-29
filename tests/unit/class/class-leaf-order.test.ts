@@ -12,11 +12,12 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { defaultTheme } from '../../../src/core/theme.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
+import { leafId } from '../../helpers/class-view.js';
 
 /** The leaf ids of the page `source` writes, as drawn. */
 function drawOrder(source: string): string[] {
   const { leaves } = layoutClass(parseClassLines(...source.split('\n')), defaultTheme, new DeterministicMeasurer());
-  return leaves.map((leaf) => leaf.id);
+  return leaves.map((leaf) => leafId(leaf));
 }
 
 describe('the leaf draw order of a class page', () => {

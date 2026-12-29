@@ -193,8 +193,7 @@ export type LollipopOutcome = 'no-match' | 'ok' | { refusalMessage: string };
 /**
  * One `Name ()-- Existing` / `Existing --() Name` line, as `CommandLinkLollipop#executeArg` runs it: the `lol` suffix
  * tick, the existing side's quark (`quarkInContext(true, cleanId(...))`, "No class X" when it holds no entity), the
- * lollipop leaf, then the link. In the record `from`/`to` are the ENT1/ENT2 record ids and a dashed queue picks the
- * `usage` type.
+ * lollipop leaf, then the link. In the record `from`/`to` are the ENT1/ENT2 record ids.
  */
 export function executeLollipop(state: ParseState, line: string): LollipopOutcome {
   const m = LOLLIPOP_RE.exec(line);
@@ -214,7 +213,6 @@ export function executeLollipop(state: ParseState, line: string): LollipopOutcom
   const rel: Relationship = {
     from: lol.isLolThenEnt ? record.id : normalId,
     to: lol.isLolThenEnt ? normalId : record.id,
-    type: lol.dashes.includes('.') ? 'usage' : 'association',
     length: link.getLength(),
     ...(m[1] !== undefined ? { weight: Number(m[1]) } : {}),
   };

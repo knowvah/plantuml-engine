@@ -6,6 +6,7 @@ import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { linkView, tickOfRecord } from '../../helpers/class-link-view.js';
+import { noteView } from '../../helpers/class-view.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -214,13 +215,14 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     for (const rel of ast.relationships) expect(rel.length).toBe(2);
   });
 
-  it('a dotted body ("()..") produces a dashed (usage-typed) link', () => {
+  // `CommandLinkLollipop.java:300-301`: `getLinkType` answers `new LinkType(NONE, NONE)` whatever the queue is.
+  it('a dotted body ("()..") still makes a solid link', () => {
     const ast = parse(`
       class dummy
       toto1 ()..dummy
     `);
     const rel = ast.relationships[0]!;
-    expect(rel.type).toBe('usage');
+    expect(linkView(rel).type).toBe('association');
     expect(linkView(rel).sourceDecor).toBe('NONE');
     expect(linkView(rel).targetDecor).toBe('NONE');
   });
@@ -231,7 +233,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       toto1 ()-- dummy
     `);
     const rel = ast.relationships[0]!;
-    expect(rel.type).toBe('association');
+    expect(linkView(rel).type).toBe('association');
   });
 
   it('an @weight header sets Relationship.weight', () => {
@@ -362,6 +364,6 @@ describe('lollipop entities and links through ClassDiagram (cmc T5)', () => {
       note left : on the lollipop
     `);
     const lol = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-    expect(ast.notes[0]!.target).toBe(lol.id);
+    expect(noteView(ast.notes[0]!).target).toBe(lol.id);
   });
 });

@@ -113,9 +113,7 @@ export function quarkOf(state: ParseState, reuse: boolean, id: string): Quark<En
 function bind(state: ParseState, entity: Entity, node: DescriptiveNode, scope: Entity): void {
   state.diagram.bindNode(entity, node, scope);
   node.entity = entity;
-  node.creationIndex = tickOf(entity);
   node.line = state.line;
-  node.styleGeneration = state.styleGeneration;
 }
 
 /**

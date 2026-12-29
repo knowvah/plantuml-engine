@@ -30,7 +30,6 @@ import type { ParseState } from './parse-state.js';
 // Lizard 1.23.0 miscounts brace depth for $ inside /regex/ in function bodies.
 // ---------------------------------------------------------------------------
 
-const RE_SKINPARAM_LINETYPE = new RegExp('^skinparam\\s+linetype\\s+(ortho|polyline)\\b', 'i');
 /** `left to right direction` — CommandRankDir.java sets skinparam Rankdir=LR. */
 const RE_LEFT_TO_RIGHT_DIRECTION = /^left\s+to\s+right\s+direction\b/i;
 /** `top to bottom direction` — the default, so it only undoes a `left to right direction` above it. */
@@ -150,15 +149,6 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     },
   },
 
-  // 2b. skinparam linetype ortho|polyline — svek routes edge labels through
-  //     xlabel under ortho (SvekEdge.java:434-441). Must precede rule 3.
-  {
-    pattern: RE_SKINPARAM_LINETYPE,
-    execute(state, match) {
-      state.ast.linetype = match[1]!.toLowerCase() as 'ortho' | 'polyline';
-    },
-  },
-
   // 2c. `set separator <sep>` / `set namespaceseparator <sep>`
   //     (CommandNamespaceSeparator.java) — mirrored onto `state.ast` (not
   //     just `state`) so `layoutDescription` can read it; see
@@ -172,7 +162,6 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
       const value = match[1]!;
       const sep = /^(?:none|null)$/i.test(value) ? null : value;
       state.diagram.setNamespaceSeparator(sep ?? undefined);
-      state.ast.namespaceSeparator = sep;
     },
   },
 
@@ -314,11 +303,8 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     execute(state, match) {
       const show = match[1]!.toLowerCase() === 'show';
       const what = match[2]!.trim();
-      // CommandHideShow2.java: `diagram.hideOrShow2(what, show)`, evaluated lazily by `isHidden` (cmde T8). The
-      // AST keeps listing the rule, unread by layout, so the snapshot stays field-identical.
+      // CommandHideShow2.java: `diagram.hideOrShow2(what, show)`, evaluated lazily by `isHidden` (cmde T8).
       state.diagram.hideOrShow2(what, show);
-      state.ast.hideShowRules ??= [];
-      state.ast.hideShowRules.push({ what, show });
     },
   },
 

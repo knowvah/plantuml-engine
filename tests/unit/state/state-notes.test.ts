@@ -14,6 +14,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
 import { linkNoteText, linkNotePositionOf } from '../../helpers/state-model.js';
+import { noteBackColor, noteText } from '../../helpers/state-view.js';
 
 function parse(source: string): StateDiagramAST {
   const lines = source
@@ -40,14 +41,15 @@ describe('single-line attached note', () => {
   it('note left of A : text attaches to A with position=left', () => {
     const ast = parse('A --> B\nnote left of A : a note');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes?.[0]).toMatchObject({ target: 'A', position: 'left', text: 'a note' });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'A', position: 'left' });
+    expect(noteText(ast.notes?.[0])).toBe('a note');
   });
 
   it('note with no "of <State>" falls back to lastEntity', () => {
     // Pass THREE replays declarations only (`CucaDiagram.java:160-166`), so a
     // state only a link made is not `lastEntity`: `B` needs a declaration.
     const ast = parse('state B\nnote right : trailing note');
-    expect(ast.notes?.[0]).toMatchObject({ target: 'B', position: 'right', implicitTarget: true });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'B', position: 'right' });
   });
 
   it('a bare note with no lastEntity refuses "Nothing to note to" (T9b, was a silent drop)', () => {
@@ -61,9 +63,9 @@ describe('single-line attached note', () => {
     expect((result as ParseRefusal).message).toBe('Nothing to note to');
   });
 
-  it('explicit "of <State>" does not set implicitTarget', () => {
+  it('explicit "of <State>" targets the named state, not the last one', () => {
     const ast = parse('A --> B\nnote left of A : text');
-    expect(ast.notes?.[0]?.implicitTarget).toBeUndefined();
+    expect(ast.notes?.[0]?.target).toBe('A');
   });
 
   it('quoted note target', () => {
@@ -85,7 +87,8 @@ describe('multi-line attached note', () => {
         line two
       end note
     `);
-    expect(ast.notes?.[0]).toMatchObject({ target: 'B', position: 'right', text: 'line one\nline two' });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'B', position: 'right' });
+    expect(noteText(ast.notes?.[0])).toBe('line one\nline two');
   });
 
   it('note <pos> of <State> { ... } bracket form closes with a bare }', () => {
@@ -95,7 +98,8 @@ describe('multi-line attached note', () => {
         bracketed note
       }
     `);
-    expect(ast.notes?.[0]).toMatchObject({ target: 'A', text: 'bracketed note' });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'A' });
+    expect(noteText(ast.notes?.[0])).toBe('bracketed note');
   });
 
   it('a } inside a bracket-note block does not close an enclosing composite', () => {
@@ -109,7 +113,7 @@ describe('multi-line attached note', () => {
     `);
     const outer = ast.states.find((s) => s.id === 'Outer');
     expect(outer?.children.map((c) => c.id)).toEqual(['A', 'B']);
-    expect(ast.notes?.[0]?.text).toBe('inner note');
+    expect(noteText(ast.notes?.[0])).toBe('inner note');
   });
 });
 
@@ -122,7 +126,8 @@ describe('freestanding notes', () => {
     const ast = parse('note "hi there" as N1');
     // cms T8: the record also carries its NOTE leaf (`StateNote.entity`).
     const { entity, ...note } = ast.notes![0]!;
-    expect(note).toEqual({ id: 'N1', text: 'hi there', scopeId: '', creationIndex: 1 });
+    expect(note).toEqual({ id: 'N1', scopeId: '', creationIndex: 1 });
+    expect(noteText(ast.notes![0])).toBe('hi there');
     expect(entity?.getUid()).toBe('ent0001');
   });
 
@@ -133,7 +138,8 @@ describe('freestanding notes', () => {
         line
       end note
     `);
-    expect(ast.notes?.[0]).toMatchObject({ id: 'N2', text: 'multi\nline' });
+    expect(ast.notes?.[0]).toMatchObject({ id: 'N2' });
+    expect(noteText(ast.notes?.[0])).toBe('multi\nline');
   });
 
   it('a freestanding note has no target/position fields', () => {
@@ -151,7 +157,9 @@ describe('freestanding notes', () => {
 describe('note #color override', () => {
   it('single-line attached note captures a solid #color override', () => {
     const ast = parse('A --> B\nnote left of A #red : a note');
-    expect(ast.notes?.[0]).toMatchObject({ target: 'A', text: 'a note', color: '#red' });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'A' });
+    expect(noteText(ast.notes?.[0])).toBe('a note');
+    expect(noteBackColor(ast.notes?.[0])).toBe('#FF0000');
   });
 
   it('multi-line attached note (end note form) captures #color', () => {
@@ -161,7 +169,8 @@ describe('note #color override', () => {
         text
       end note
     `);
-    expect(ast.notes?.[0]).toMatchObject({ target: 'B', color: '#FF0000' });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'B' });
+    expect(noteBackColor(ast.notes?.[0])).toBe('#FF0000');
   });
 
   it('multi-line attached note (bracket form) captures #color', () => {
@@ -171,7 +180,8 @@ describe('note #color override', () => {
         bracketed
       }
     `);
-    expect(ast.notes?.[0]).toMatchObject({ target: 'A', color: '#blue' });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'A' });
+    expect(noteBackColor(ast.notes?.[0])).toBe('#0000FF');
   });
 
   it('multi-line freestanding note (note as X) captures #color', () => {
@@ -180,22 +190,25 @@ describe('note #color override', () => {
         text
       end note
     `);
-    expect(ast.notes?.[0]).toMatchObject({ id: 'N1', color: '#FFF' });
+    expect(ast.notes?.[0]).toMatchObject({ id: 'N1' });
+    expect(noteBackColor(ast.notes?.[0])).toBe('#FFFFFF');
   });
 
   it('single-line freestanding note (note "text" as X) captures #color', () => {
     const ast = parse('note "hi" as N1 #yellow');
-    expect(ast.notes?.[0]).toMatchObject({ id: 'N1', color: '#yellow' });
+    expect(ast.notes?.[0]?.id).toBe('N1');
+    expect(noteBackColor(ast.notes?.[0])).toBe('#FFFF00');
   });
 
   it('a note with no #color override has no color field', () => {
     const ast = parse('note "hi" as N1');
-    expect(ast.notes?.[0]?.color).toBeUndefined();
+    expect(noteBackColor(ast.notes?.[0])).toBeUndefined();
   });
 
   it('a #color override still parses correctly alongside a trailing <<stereotype>>', () => {
     const ast = parse('note "hi" as N1 <<important>> #red');
-    expect(ast.notes?.[0]).toMatchObject({ id: 'N1', color: '#red' });
+    expect(ast.notes?.[0]).toMatchObject({ id: 'N1' });
+    expect(noteBackColor(ast.notes?.[0])).toBe('#FF0000');
   });
 });
 
@@ -291,7 +304,7 @@ describe('multi-line note opener with no "of <State>" clause', () => {
         multi-line, no explicit target
       end note
     `);
-    expect(ast.notes?.[0]).toMatchObject({ target: 'B', implicitTarget: true });
+    expect(ast.notes?.[0]).toMatchObject({ target: 'B' });
   });
 });
 

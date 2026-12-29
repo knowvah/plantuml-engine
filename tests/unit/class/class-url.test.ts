@@ -134,7 +134,7 @@ describe('parseUrlBracket with topurl', () => {
 });
 
 function makeClassifier(id: string, url?: Classifier['url']): Classifier {
-  return { id, display: id, kind: 'class', typeParams: [], members: [], ...(url !== undefined ? { url } : {}) };
+  return { id, display: id, kind: 'class', members: [], ...(url !== undefined ? { url } : {}) };
 }
 
 describe('applyTopUrlToClassifiers', () => {

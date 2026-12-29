@@ -22,8 +22,6 @@ import type { ClassCoreLeaf, ClassifierGeo } from './class-geo-types.js';
  * `EntityImageTips`, `GeneralImageBuilder.java:119-120, 224-225`).
  */
 export interface NoteGeo {
-  /** The record id of the note, or of the first tip of a `TIPS` leaf. */
-  id: string;
   kind: 'note' | 'tips';
   x: number;
   y: number;

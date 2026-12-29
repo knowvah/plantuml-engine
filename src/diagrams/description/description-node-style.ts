@@ -130,7 +130,6 @@ export function nodeLinkRecord(
   delete half.stereotypeIsLinkLabel;
   delete half.firstLabel;
   delete half.secondLabel;
-  delete half[labelEnd === 'from' ? 'tailDecor' : 'headDecor'];
   const [firstLabel, secondLabel] = [link.getQuantifier1(), link.getQuantifier2()];
   if (firstLabel !== undefined) half.firstLabel = firstLabel;
   if (secondLabel !== undefined) half.secondLabel = secondLabel;

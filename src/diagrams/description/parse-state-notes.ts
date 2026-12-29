@@ -195,7 +195,7 @@ function attachNoteToEntity(
   const fromNote = ends.from === noteId;
   const link = newNoteLink(state, fromNote ? leaf : host, fromNote ? host : leaf, ends.length);
   // The note link's record never carried `styleGeneration` (layout reads the note's own); kept as it was.
-  addDescriptionLink(state, { ...ends, style: 'dashed', arrowHead: 'none' }, link, false);
+  addDescriptionLink(state, { ...ends }, link, false);
 }
 
 /** `Position.valueOf(POSITION)`, BOTTOM when absent (`CommandFactoryNoteOnLink.java:196-199`). */
@@ -231,7 +231,7 @@ interface NoteText {
  */
 function attachNoteToLastLink(
   state: ParseState,
-  { text, display }: NoteText,
+  { display }: NoteText,
   position: NotePosition | undefined,
   color: string | undefined,
 ): void {
@@ -246,8 +246,6 @@ function attachNoteToLastLink(
   last.addNote(CucaNote.build(display, noteLinkPosition(position), colors));
   const link = state.diagram.getLinkRecord(last);
   if (link === undefined) return;
-  link.linkNote = text;
-  link.linkNotePosition = position ?? 'bottom';
   // `Link#addNote` replaces the whole `CucaNote`, colours included.
   if (color === undefined) delete link.linkNoteColor;
   else link.linkNoteColor = color;

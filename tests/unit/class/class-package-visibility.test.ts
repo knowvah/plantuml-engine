@@ -15,6 +15,8 @@ import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { renderSync } from '../../../src/index.js';
 import { layoutAst as layoutClass, titleTableOf } from '../../helpers/class-solved.js';
+import { VisibilityModifier } from '../../../src/core/skin/VisibilityModifier.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 /** `classAttributeIconSize` default 10: block `size + 1` wide, `+ 4` top margin. */
@@ -38,11 +40,11 @@ function layout(lines: string[]) {
 const TOPAVE = ['- package foo {', '- class alice', '}', '+ package Dummy {', '+ class Bob {', '- field', '}', '}'];
 
 describe('package visibility modifier', () => {
-  it('stores the modifier on the namespace', () => {
+  it('stores the modifier on the group entity', () => {
     const { ast } = layout([...TOPAVE, 'package plain {', 'class C', '}']);
-    expect(ast.namespaces.map((n) => [n.id, n.visibilityModifier])).toEqual([
-      ['foo', '-'],
-      ['Dummy', '+'],
+    expect(ast.namespaces.map((n) => [n.id, entityView(n).visibilityModifier])).toEqual([
+      ['foo', VisibilityModifier.PRIVATE_METHOD],
+      ['Dummy', VisibilityModifier.PUBLIC_METHOD],
       ['plain', undefined],
     ]);
   });

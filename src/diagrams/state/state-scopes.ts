@@ -30,7 +30,6 @@ export function concurrentRegionScopeId(ownerId: string, regionNumber: number): 
 
 /** The prefixes of `StringUtils.getUid(prefix, cpt1)`: an entity's (`Entity.java:173`) and a link's (`Link.java:135`). */
 const ENTITY_UID_PREFIX = 'ent';
-const LINK_UID_PREFIX = 'lnk';
 
 /** The number in a uid (`StringUtils.java:444-446`): the `cpt1` tick its owner was made on. */
 function uidTick(uid: string, prefix: string): number {
@@ -42,11 +41,6 @@ function uidTick(uid: string, prefix: string): number {
 /** The creation tick of an entity; root has none. */
 export function entityTick(entity: Entity): number {
   return uidTick(entity.getUid(), ENTITY_UID_PREFIX);
-}
-
-/** The creation tick of a link. */
-export function linkTick(link: Link): number {
-  return uidTick(link.getUid(), LINK_UID_PREFIX);
 }
 
 /** The group `entity` is in. Root, which is in none, is a caller's error. */

@@ -34,7 +34,6 @@ import {
 } from './class-entity-attributes.js';
 import { DiagramRefusal } from '../../core/error/error-diagrams.js';
 import type { Classifier, MapRow, Relationship } from './ast.js';
-import { MAP_POINT_SENTINEL } from './ast.js';
 import type { ParseState } from './parser.js';
 import { currentRefusedAt } from './class-parse-state.js';
 import { refusedClassCommand } from './class-declaration-parser.js';
@@ -183,8 +182,6 @@ function applyMapOpen(state: ParseState, match: RegExpExecArray): void {
   }
 
   const classifier = leafAt(state, quark, rawCode, { kind: 'map', display: rawDisplay });
-  if (stereotype !== undefined) classifier.stereotype = stereotype;
-  if (color !== undefined) classifier.color = color;
   // cmc T6: `executeArg0`'s stereotype and colours on the entity (`CommandCreateMap.java:172-189`).
   if (!applyMapAttributes(boundEntityOf(classifier), stereotype, color)) return refuseBadColor(state, true);
   state.pendingBodyId = classifier.id;
@@ -213,8 +210,6 @@ function applyBareMapDecl(state: ParseState, match: RegExpExecArray): void {
   const entity = entityAt(quark);
   const decl = { id: rawCode, kind: 'map', opensBody: false } as const;
   if (refusedClassCommand(state, decl, { classifier, entity, existing })) return;
-  if (stereotype !== undefined) classifier.stereotype = stereotype;
-  if (color !== undefined) classifier.color = color;
   const written = { stereotype: stereotype === undefined ? undefined : `<<${stereotype}>>`, color, isStatic: false };
   if (!applyClassAttributes(state.diagram, entity, written)) refuseBadColor(state, false);
 }
@@ -254,11 +249,11 @@ const JSON_ADD_FIELD_ERROR = 'UnsupportedOperationException';
 function computeMapRow(line: string): MapRow | null {
   const eqIdx = line.indexOf('=>');
   if (eqIdx !== -1) {
-    return { key: line.slice(0, eqIdx).trim(), value: line.slice(eqIdx + 2).trim() };
+    return { key: line.slice(0, eqIdx).trim() };
   }
   const linked = LINKED_ENTRY_RE.exec(line);
   if (linked !== null) {
-    return { key: line.slice(0, linked.index).trim(), value: MAP_POINT_SENTINEL };
+    return { key: line.slice(0, linked.index).trim() };
   }
   return null;
 }
@@ -350,11 +345,9 @@ function linkMapRow(
     return false;
   }
   const destId = recordIdOf(state.diagram, entity2) ?? idOfQuark(entity2.getQuark());
-  row.linkedCode = destId;
   const rel: Relationship = {
     from: classifier.id,
-    to: destId,
-    type: 'association', // `new LinkType(LinkDecor.ARROW, LinkDecor.NONE)`
+    to: destId, // `new LinkType(LinkDecor.ARROW, LinkDecor.NONE)`
     fromPort: link.key,
     length: link.length,
   };

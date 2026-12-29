@@ -21,48 +21,8 @@ import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { Warning } from '../../core/warning/Warning.js';
 
-// ---------------------------------------------------------------------------
-// Map row types
-// ---------------------------------------------------------------------------
-
-/**
- * One `key => value` entry inside a `map Name { ... }` body
- * (`BodierMap`'s `Map<String, String>`). `key`/`value` mirror the raw
- * (trimmed) text either side of `=>` — upstream stores them without further
- * parsing (a map row's value is opaque display text, not a typed member).
- *
- * A row created from the linked-entry form (`key *-> dest`, no `=>`) has
- * `value` = {@link MAP_POINT_SENTINEL} and `linkedCode` set to the resolved
- * destination classifier's id.
- *
- * `''` used to double as that marker here. It cannot: `BodierMap
- * #addFieldOrMethod` trims the right-hand side of `=>` but never rejects an
- * empty result, so `key => ` stores a genuine `""` — a REAL cell that
- * `TextBlockMap` measures (2*5 margin), draws (as `StripeSimple`'s
- * empty-stripe `" "` fallback atom) and gives a column `vline`, while the
- * `"\0"` `Point` gets none of the three. Fixtures: fusopu-05-loxo960,
- * guzojo-14-muxa584, vimavu-26-civo110, satuco-50-vusa163.
- * @see ~/git/plantuml/.../cucadiagram/BodierMap.java
- */
-/**
- * The `MapRow.value` a `key *-> dest` linked row carries — upstream's own
- * literal (`map.put(s.substring(0, pos).trim(), "\0")`,
- * `cucadiagram/BodierMap.java:79`), which `TextBlockMap#getTextBlock`
- * short-circuits to a `TextBlockMap.Point` before any creole runs
- * (`cucadiagram/TextBlockMap.java:173-174`).
- */
-export const MAP_POINT_SENTINEL = '\0';
-
 export interface MapRow {
   key: string;
-  value: string;
-  /**
-   * Destination classifier id for a `key *-> dest` linked row — set
-   * alongside the {@link ClassDiagramAST.relationships} entry the same body
-   * line produces (class-map-commands.ts). Absent for a plain `key => value`
-   * row with no link token.
-   */
-  linkedCode?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,8 +44,8 @@ export type { JsonNode };
 
 import type { ClassifierKind, Classifier } from './class-classifier-ast.js';
 export type { ClassifierKind, Classifier };
-import type { RelationshipType, Relationship } from './class-relationship-ast.js';
-export type { RelationshipType, Relationship };
+import type { Relationship } from './class-relationship-ast.js';
+export type { Relationship };
 import type { NotePosition, ClassNote } from './class-note-decl-ast.js';
 export type { NotePosition, ClassNote };
 
@@ -116,28 +76,6 @@ export interface Namespace {
    */
   entity?: Entity;
   /**
-   * A2s F-G mechanism A8: the `<<stereotype>>` off a `package`/`namespace`
-   * header (inner text, `<<`/`>>` stripped -- same storage convention as
-   * {@link Classifier.stereotype}). Upstream stores it on the group entity
-   * (`p.setStereotype(Stereotype.build(stereotype))`,
-   * CommandPackage.java:190-191 / CommandNamespace.java:123-124 /
-   * CommandNamespace2.java:122-124); its only size-bearing consumer is the
-   * collapsed-EMPTY-package rect leaf (`EntityImageEmptyPackage.java:126-137`
-   * stereo block), threaded by `collapseEmptyNamespace`
-   * (class-namespace.ts) onto the synthesized classifier. A NON-empty
-   * package keeps it here unconsumed (cluster-title stereotype display is
-   * not wired -- out of A8 scope).
-   */
-  stereotype?: string;
-  /**
-   * cdd6-T3d (topave-65-ceso890): the header's leading visibility char
-   * (`CommandPackage.java:74,189-192`, `Entity#setVisibilityModifier`).
-   * `ClusterHeader#getTitleBlock` merges its icon block left of the title
-   * (`ClusterHeader.java:130-138`), widening the DOT title table and the
-   * folder tab. Absent == no modifier.
-   */
-  visibilityModifier?: Visibility;
-  /**
    * T11 (diagnosis A2b E4): the header's own `[[url]]` bracket --
    * upstream wraps the cluster's ENTIRE contents in an `<a>`
    * (`svek/Cluster.java:337-341`, `ug.startUrl(url)` before the
@@ -151,49 +89,6 @@ export interface Namespace {
    * @see ~/git/plantuml/.../command/CommandPackage.java:179-181
    */
   url?: UrlInfo;
-  /**
-   * T11 (diagnosis A3 M3): a `package "X" #COLOR {` / `namespace X
-   * #COLOR {` inline background override -- grammar-captured
-   * (`NAMESPACE_COMMANDS`' `NOTE_COLOR` group) but previously discarded
-   * entirely (no AST field existed to hold it). Resolved to its
-   * bare/`back:` half at PARSE time via
-   * `core/color-override.ts#resolveBareOrBackColor` (M1's classifier-path
-   * helper, reused verbatim) -- deliberately DIFFERENT storage convention
-   * from {@link Classifier.color} (which stores the RAW compound spec and
-   * defers resolution to render time): a namespace's fill only ever needs
-   * the background half, never the `line:`/`text:`/`line.bold` remainder
-   * `resolveBareOrBackColor`'s own doc comment names as unconsumed, so
-   * pre-resolving here keeps the render consumer (T12,
-   * `class-namespace-shape.ts`, ahead of the global
-   * `theme.colors.graph.packageBackground` fallback) to a single field
-   * read with no re-parsing.
-   * @see ~/git/plantuml/.../descdiagram/command/CommandPackage.java
-   *      (`entity.setColors(...)`, read back at draw time)
-   */
-  color?: string;
-  /**
-   * cogr T2c: the RAW inline colour spec, kept so a group muted to a leaf can hand the whole `Colors` to the leaf
-   * (`Entity#muteToType` keeps the SAME entity and its `Colors`, `GraphvizImageBuilder.java:416-418`);
-   * {@link Classifier.color} stores the raw spec by the same convention.
-   */
-  colorSpec?: string;
-  /**
-   * T11: the group's own USymbol keyword (same vocabulary
-   * {@link Classifier.usymbol} uses --
-   * `core/descriptive-keywords.ts#KEYWORD_TO_SYMBOL`'s key set), sourced
-   * from a header `<<stereotype>>` that names a USymbol registry entry
-   * (A2s F-G mechanism A8's `setNamespaceStereotype` GATED branch, e.g.
-   * `<<Node>>` -- `class-container.ts`). `state.descriptiveContainers`
-   * (ParseState, transient) remains the SOURCE OF TRUTH the EMPTY-collapse
-   * path (`closeContainer`) reads to stamp the synthesized Classifier's
-   * own `usymbol` when the group ends empty; this field is a COPY taken
-   * at the same call site (`setNamespaceStereotype`) for a namespace that
-   * stays a real, non-collapsed cluster, so a render consumer (T12) never
-   * needs to reach into ParseState internals to learn the group's shape.
-   * @see ~/git/plantuml/.../command/CommandPackage.java:178-191
-   * @see ~/git/plantuml/.../decoration/symbol/USymbols.java:60-95,98-120
-   */
-  usymbol?: string;
   /**
    * cdd-T31 (E5 defect b): `package NAME $tag {`'s `$tag` tokens
    * (`Stereotag.pattern()`, `CommandPackage.java:88-90`), set by
@@ -210,22 +105,6 @@ export interface Namespace {
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotString.java:83-88
    */
   packed?: true;
-}
-
-/**
- * cdd3-T18: one `together { }` block (`abel/Together.java:39-51`, opened by
- * `CucaDiagram#gotoTogether`, `atmp/CucaDiagram.java:339-341`).
- * `members` are the ids of the entities that carry it: leaves (classifiers,
- * notes) CREATED while it was the top of the stack
- * (`reallyCreateLeaf` -> `setTogether(currentTogether())`, `:232`), and
- * groups created by `gotoGroup` at that point (`:349-353`). Referencing an
- * existing entity inside the block does not join it (`sipigu-91-baku027`).
- */
-export interface ClassTogether {
-  id: string;
-  /** The enclosing together when this one opened directly inside it. */
-  parentId?: string;
-  members: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -266,8 +145,9 @@ export interface ClassDiagramAST {
    */
   pages?: ClassDiagramAST[];
   /**
-   * The document line of the `newpage` that opened this page, which places the declarations it owns
-   * (`core/later-pages.ts`). Absent on the first page and on a hand-built AST.
+   * The document line of the `newpage` that opened this page, which places the declarations it owns. Read
+   * structurally by `core/later-pages.ts#laterPageStarts`, which takes any engine's AST. Absent on the first page and
+   * on a hand-built AST.
    */
   pageStart?: number;
   /**
@@ -302,8 +182,6 @@ export interface ClassDiagramAST {
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandScale.java
    */
   scale?: ScaleSpec;
-  /** cdd3-T18: every `together { }` block, in opening order. Absent = none. */
-  togethers?: ClassTogether[];
   /**
    * T3c (D8, `smetana-pragma-ignored`): `!pragma layout smetana` --
    * upstream's `CommandPragma#executeArg` calls `system.setUseSmetana(true)`
