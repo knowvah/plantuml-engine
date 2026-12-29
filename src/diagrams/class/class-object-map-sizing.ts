@@ -1,21 +1,19 @@
 /**
- * `skinparam minClassWidth` floor — SHARED by object/map/json (`kind:'object'`
- * boxed leaves) in the class diagram layout engine (./layout.ts). The
+ * `skinparam minClassWidth` floor of an object box in the class diagram layout engine (./layout.ts). The
  * `kind:'object'`-SPECIFIC field/body sizing (the former bulk of this file)
  * now lives in the sibling ./class-object-sizing.ts (S1 — pure relocation to
  * keep both files under the repo's 500-line-per-file cap) and the header-row
- * math SHARED by object/map/json (`titleDimension`/`measureStereo`/
+ * math (`titleDimension`/`measureStereo`/
  * `headerRows`/`baselineOffsetFor`) lives in the sibling
  * ./class-object-map-header.ts (earlier split, same motivation). Both are
  * re-exported below so every existing `./class-object-map-sizing.js` import
- * site keeps working unchanged. `kind:'map'` sizing lives in the sibling
- * ./class-map-sizing.ts (G3/O1 split, same 500-line-cap motivation).
+ * site keeps working unchanged. A `map` and a `json` are core's images.
  */
 
 import type { Theme } from '../../core/theme.js';
-import { resolveElementMaximumWidth, resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
+import { resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
 import type { Classifier } from './ast.js';
-import { objectValue, objectWrapWidth, type ObjectImageStyles } from './class-object-value.js';
+import { objectValue, type ObjectImageStyles } from './class-object-value.js';
 import type { ObjectKind } from './object-kind-style.js';
 
 export type { Dim } from './class-object-map-header.js';
@@ -75,15 +73,6 @@ function objectMinimumWidth(kind: ObjectKind, styles: ObjectImageStyles | undefi
     root: resolveElementMinimumWidth(theme, kind) ?? 0,
   };
   return objectValue(styles?.style, flat, (style) => style.value('MinimumWidth').asDouble());
-}
-
-/** `style.wrapWidth()` of a map's or a json's cells (`BodierMap.java:104`, `BodierJSon.java:85`); 0 for none. */
-export function cellWrapWidth(classifier: Classifier, kind: ObjectKind, theme: Theme): number {
-  const flat = {
-    bucket: theme.colors.elements?.[kind]?.maximumWidth,
-    root: resolveElementMaximumWidth(theme, kind) ?? 0,
-  };
-  return objectWrapWidth(classifier.objectStyles?.style, flat);
 }
 
 /**

@@ -1,0 +1,13 @@
+@startuml
+<style>
+json {
+  MaximumWidth 150
+}
+</style>
+json J {
+  "key": "a rather long value that has to wrap over several lines here",
+  "s": "short one"
+}
+class B
+B --> J
+@enduml

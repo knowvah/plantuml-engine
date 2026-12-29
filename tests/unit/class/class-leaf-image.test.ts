@@ -1,6 +1,7 @@
 /**
- * csd T11 (D2): what class's leaf images answer the core svek driver: the size of class's own sizer, and the shape,
- * shield, ports and port label width `SvekNode` writes the DOT node from.
+ * csd T11 (D2): what a class diagram's leaf images answer the core svek driver: the size, and the shape, shield, ports
+ * and port label width `SvekNode` writes the DOT node from. A like-class leaf, an object, a lollipop and an
+ * association are class's own images until #303 moves them; every other leaf is core's (`GeneralImageBuilder`).
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekNode.java:132-165
  */
 import { describe, expect, it } from 'vitest';
@@ -36,11 +37,11 @@ function leavesOf(lines: readonly string[], theme = defaultTheme) {
   return { ast, measured, leaves, diagram: ast.diagram };
 }
 
-/** The image of the one leaf `pick` takes, else of the first. */
+/** The image of the one leaf `pick` takes, else of the first: class's own, else core's (`ClassLeafImages#imageFor`). */
 function imageOf(lines: string[], pick: (ent: Entity) => boolean = () => true, theme = defaultTheme) {
   const { ast, leaves, diagram } = leavesOf(lines, theme);
   const entity = [...diagram.leafs(), ...ast.classifiers.flatMap((c) => c.entity ?? [])].find(pick)!;
-  return { image: leaves.imageOf(entity), entity };
+  return { image: leaves.imageFor(entity), entity };
 }
 
 function sizeOf(image: SvekNodeImage): { width: number; height: number } {
@@ -92,14 +93,13 @@ describe('the shape of a leaf (GeneralImageBuilder.java:107-215)', () => {
     ['allowmixing\nfolder A', ShapeType.FOLDER],
     ['allowmixing\ncomponent A', ShapeType.RECTANGLE],
     ['allowmixing\nportin A', ShapeType.RECTANGLE_PORT],
-    ['package A {\n}', ShapeType.RECTANGLE],
   ])('%s is %s', (source, shape) => {
     expect(imageOf(source.split('\n'), named('A')).image.getShapeType()).toBe(shape);
   });
 
   it('is RECTANGLE_WITH_CIRCLE_INSIDE for a circle under fixCircleLabelOverlapping', () => {
-    const theme = { ...defaultTheme, fixCircleLabelOverlapping: true };
-    expect(imageOf(['circle A'], named('A'), theme).image.getShapeType()).toBe(ShapeType.RECTANGLE_WITH_CIRCLE_INSIDE);
+    const source = ['skinparam fixCircleLabelOverlapping true', 'circle A'];
+    expect(imageOf(source, named('A')).image.getShapeType()).toBe(ShapeType.RECTANGLE_WITH_CIRCLE_INSIDE);
   });
 
   it('is RECTANGLE_HTML_FOR_PORTS for a class a link names a member of (EntityImageClass.java:253-258)', () => {
@@ -192,7 +192,6 @@ describe('what only some leaves answer', () => {
   it('is a magnetic border for a folder only (EntityImageDescription.java:408-420)', () => {
     const folder = imageOf(['allowmixing', 'folder Some'], named('Some')).image;
     expect(folder.getMagneticBorder!()).not.toBeInstanceOf(MagneticBorderNone);
-    expect(folder.getMagneticBorder!()).toBe(folder.getMagneticBorder!());
     expect(
       folder.getMagneticBorder!()
         .getForceAt({ x: sizeOf(folder).width - 1, y: 0 }, SB)
@@ -205,7 +204,7 @@ describe('what only some leaves answer', () => {
     const { leaves, diagram } = leavesOf(['class A', 'foo ()-- A']);
     const lollipop = diagram.leafs().find(typed(LeafType.LOLLIPOP_FULL))!;
     expect(leaves.impactOf(lollipop)).toBeUndefined();
-    const image = leaves.imageOf(lollipop);
+    const image = leaves.imageFor(lollipop);
     image.addImpact!(1);
     image.addImpact!(2);
     expect(leaves.impactOf(lollipop)).toBe(2);

@@ -24,7 +24,7 @@ import { parseMemberLine } from './class-member-parser.js';
 import { parseObjectField } from './class-object-commands.js';
 import { applyMapBodyLine } from './class-map-commands.js';
 import { finalizeJsonBody } from '../../core/command/CommandCreateJson.js';
-import { isPendingJsonBodyComplete } from './class-json-commands.js';
+import { isPendingJsonBodyComplete, setBodierJson } from './class-json-commands.js';
 import { consumeRefusedBodyLine } from './class-body-refusal.js';
 import { dedentRawLines } from './class-body-enhanced.js';
 import { COMMANDS } from './class-commands.js';
@@ -103,6 +103,7 @@ function closeJsonBodyIfPending(state: ParseState): void {
   const classifier = pendingBodyRecord(state);
   if (classifier !== undefined && classifier.kind === 'json') {
     finalizeJsonBody(classifier, state.pendingJsonLines);
+    setBodierJson(classifier);
   }
   state.pendingJsonLines = [];
 }

@@ -1,0 +1,10 @@
+@startuml
+!pragma layout elk
+allowmixing
+class C
+component Comp
+usecase U
+C --> Comp
+C --> U
+hide Comp
+@enduml

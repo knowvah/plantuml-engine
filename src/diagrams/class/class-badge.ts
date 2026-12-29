@@ -148,13 +148,13 @@ export function computeHeaderSlack(
 }
 
 // ---------------------------------------------------------------------------
-// object/map/json never draw the kind badge -- upstream EntityImageObject,
-// EntityImageMap, and EntityImageJson have no circled-character affordance
-// at all (the header is just an optional stereotype line above the name).
+// An object never draws the kind badge -- upstream EntityImageObject has no
+// circled-character affordance at all (the header is just an optional
+// stereotype line above the name).
 // ---------------------------------------------------------------------------
 
 export function hasBadge(kind: ClassifierKind): boolean {
-  return kind !== 'object' && kind !== 'map' && kind !== 'json';
+  return kind !== 'object';
 }
 
 /**

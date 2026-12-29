@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { partialTheme, render, style, uml } from '../../helpers/class-style.js';
-import { rawTagsOf as tags, rawAttr as attr, rawAttrs as attrs } from '../../helpers/svg-tags.js';
+import { attrsOf, rawTagsOf as tags, rawAttr as attr, rawAttrs as attrs } from '../../helpers/svg-tags.js';
 
 describe('sizes', () => {
   it("p_object_header_ink: a large name's ink rises above its box and moves the drawing down", () => {
@@ -58,7 +58,8 @@ describe('colours', () => {
   it('p_map_inline_colors: a map takes its inline header, line and back colours, but no dash and no text colour', () => {
     const inline = '#back:pink;line:blue;header:red;line.dashed;text:green';
     const svg = render(uml(`map M ${inline} {`, ' a => b', '}'));
-    expect(attrs(tags(svg, 'rect')[0], 'fill', 'stroke', 'stroke-width', 'stroke-dasharray')).toEqual([
+    const box = attrsOf(tags(svg, 'rect')[0]!);
+    expect(['fill', 'stroke', 'stroke-width', 'stroke-dasharray'].map((name) => box[name])).toEqual([
       '#FFC0CB',
       '#00F',
       '0.5',

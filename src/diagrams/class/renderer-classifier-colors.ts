@@ -236,7 +236,7 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
   // deferred mechanism" was written before `babcfa94` landed the same shape
   // for FontSize, and is retired. (The GENERIC rewrite -- upstream needs no
   // per-key matcher at all -- remains tracked; see the ledger's M22 row.)
-  if (geo.kind === 'object' || geo.kind === 'map' || geo.kind === 'json') {
+  if (geo.kind === 'object') {
     const bucket = resolveElementBackground(theme, geo.kind, geo.stereotypeLabels);
     const flat = { bucket, root: objectDefaultBackground(theme) };
     return objectPaint(geo.objectStyles?.style, 'BackGroundColor', flat);
@@ -433,20 +433,3 @@ function themeClassLineThickness(geo: ClassifierGeo, theme: Theme): number {
 }
 
 export { classBorderStrokeDasharray, classDividerDasharray } from './renderer-classifier-dash.js';
-
-/**
- * G3/O3: `map`/`json` row dividers (`TextBlockMap#drawU`/
- * `TextBlockCucaJSon`'s `ULine.hline`/`vline`) draw on a UGraphic derived
- * from `UGraphicStencil.create(ug, this, stroke)` -- built from the OUTER
- * `ug`, taken BEFORE `EntityImageMap/Json#drawU` applies `ug.apply(stroke)`
- * for the box's own outline -- so these lines never inherit the
- * classifier's own border stroke width (`classBorderStrokeWidth` above,
- * which class/interface/enum's OWN body dividers correctly DO use --
- * `EntityImageClass`'s different draw path, proven exact since G2's
- * 292/718 census). Jar-verified: `stroke-width:1` on every sampled map/json
- * divider regardless of `skinparam classBorderThickness`. Also unlike
- * class/interface/enum's own dividers, map/json dividers span the FULL box
- * width (no 1px inset) -- see `buildBodyPrimitives`'s own doc comment.
- * @see ~/git/plantuml/.../svek/image/EntityImageMap.java#drawU (ug2 derivation)
- */
-export const MAP_JSON_DIVIDER_STROKE_WIDTH = 1;

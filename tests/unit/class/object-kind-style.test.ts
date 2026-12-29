@@ -52,7 +52,7 @@ describe('object-kind font resolution', () => {
   });
 
   it('body font falls back to the diagram default without a bucket', () => {
-    expect(resolveObjectBodyFont(themeWith({}), 'map', [])).toEqual({
+    expect(resolveObjectBodyFont(themeWith({}), 'object', [])).toEqual({
       family: 'sans-serif',
       size: 14,
       bold: false,

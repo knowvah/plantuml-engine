@@ -9,8 +9,6 @@ import { describe, it, expect } from 'vitest';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { usesClassUSymbolEntity } from '../../../src/diagrams/class/renderer-usymbol-entity.js';
-import type { ClassifierGeo } from '../../../src/diagrams/class/class-geo-types.js';
 
 const PUML = [
   '@startuml',
@@ -28,11 +26,6 @@ function entityGroup(svg: string, name: string): string {
 }
 
 describe('descriptive package leaf in a class diagram (cdd3-T28, E3-14)', () => {
-  it('routes a descriptive+package leaf through EntityImageDescription', () => {
-    const geo = { kind: 'descriptive', usymbol: 'package' } as Pick<ClassifierGeo, 'kind' | 'usymbol'>;
-    expect(usesClassUSymbolEntity(geo as ClassifierGeo)).toBe(true);
-  });
-
   it('draws the USymbolFolder tab path and bold title the jar draws (gujigi-63-roki030)', () => {
     const group = entityGroup(renderSync(PUML, { measurer: new DeterministicMeasurer() }), 'Elektronisk dokument');
     // jar (re-captured, oracle seam #4 v2): `<path d="M376.39,584.5 ... L549.678,..." fill="#F1F1F1"/>`,

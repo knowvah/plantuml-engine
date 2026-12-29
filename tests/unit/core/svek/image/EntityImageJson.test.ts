@@ -16,6 +16,7 @@ import { ShapeType } from '../../../../../src/core/svek/ShapeType.js';
 import { loadSkin } from '../../../../../src/core/style/StyleLoader.js';
 import { FontStyle } from '../../../../../src/core/klimt/shape/UText.js';
 import { drawnBody } from '../../../../helpers/chen-leaf-images.js';
+import { plainSkinParam } from '../../../../helpers/plain-skin-param.js';
 import { testStringBounder } from '../../../../helpers/legacy-leaf-images.js';
 
 const BUILDER = loadSkin('plantuml.skin');
@@ -27,6 +28,7 @@ const STEREO_FONT = {
   styles: new Set([FontStyle.ITALIC]),
   color: '#000000',
 } as unknown as EntityImageJsonParams['stereoFont'];
+const SKIN_PARAM = plainSkinParam();
 const ENTITY = { name: 'J', qualifiedName: 'J', uid: 'ent0002', location: { position: 2 } };
 
 /** `dei-json-top`'s body. */
@@ -41,6 +43,7 @@ function image(json: JsonNode | undefined, stereoLabels?: readonly string[]): En
     style: STYLE,
     styleHeader: STYLE_HEADER,
     stereoFont: STEREO_FONT,
+    skinParam: SKIN_PARAM,
   });
 }
 
@@ -141,6 +144,7 @@ describe('EntityImageJson stereotype, colours and stencil (EntityImageJson.java:
       style: STYLE,
       styleHeader: STYLE_HEADER,
       stereoFont: STEREO_FONT,
+      skinParam: SKIN_PARAM,
       backColor: '#FFFFFF',
       headerBackColor: '#FF0000',
     });
@@ -149,6 +153,26 @@ describe('EntityImageJson stereotype, colours and stencil (EntityImageJson.java:
     expect(svg).toContain(
       '<path d="M2.5,0 L33.075,0 A2.5,2.5 0 0 1 35.575,2.5 L35.575,18 L0,18 L0,2.5 A2.5,2.5 0 0 1 2.5,0" style="stroke:#181818;stroke-width:0.5;" fill="#F00"/>',
     );
+  });
+
+  it('draws the header over a gradient unless it is the very same colour object (:199, HColorSimple.java:84-89)', () => {
+    const gradient = (): EntityImageJsonParams['backColor'] => ({ color1: '#FF9900', color2: '#FFCC80', policy: '|' });
+    const headerPaths = (extra: Partial<EntityImageJsonParams>): number => {
+      const json = new EntityImageJson({
+        entity: ENTITY,
+        display: 'J',
+        stereoLabels: undefined,
+        json: GROUP,
+        style: STYLE,
+        styleHeader: STYLE_HEADER,
+        stereoFont: STEREO_FONT,
+        skinParam: SKIN_PARAM,
+        ...extra,
+      });
+      return (drawnBody(0, 0, (ug) => json.drawU(ug)).match(/<path /g) ?? []).length;
+    };
+    expect(headerPaths({ backColor: gradient(), headerBackColor: gradient() })).toBe(1);
+    expect(headerPaths({ backColor: gradient() })).toBe(0);
   });
 
   it('keeps one rect when only the back colour is given: the header takes it (:184-186)', () => {
@@ -160,6 +184,7 @@ describe('EntityImageJson stereotype, colours and stencil (EntityImageJson.java:
       style: STYLE,
       styleHeader: STYLE_HEADER,
       stereoFont: STEREO_FONT,
+      skinParam: SKIN_PARAM,
       backColor: '#ADD8E6',
     });
     const svg = drawnBody(0, 0, (ug) => backOnly.drawU(ug));

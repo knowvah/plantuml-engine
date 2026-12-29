@@ -107,7 +107,8 @@ describe('resolveBadgeGlyphColor (G2 N32)', () => {
 
 describe('hasBadge', () => {
   const badgeKinds: readonly ClassifierKind[] = ['class', 'abstract', 'interface', 'enum', 'annotation'];
-  const noBadgeKinds: readonly ClassifierKind[] = ['object', 'map', 'json'];
+  // A map and a json are core's images (`EntityImageMap`, `EntityImageJson`): class never asks for them.
+  const noBadgeKinds: readonly ClassifierKind[] = ['object'];
 
   it.each(badgeKinds)('is true for %s', (kind) => {
     expect(hasBadge(kind)).toBe(true);

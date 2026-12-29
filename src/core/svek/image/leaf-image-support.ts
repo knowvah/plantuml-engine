@@ -14,6 +14,7 @@ import type { Stereotype } from '../../stereo/Stereotype.js';
 import { Back } from '../../klimt/Back.js';
 import { Fore } from '../../klimt/Fore.js';
 import type { HColorOrPaint } from '../../klimt/color/ColorMapper.js';
+import { HColorSimple } from '../../klimt/color/HColorSimple.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UGroup, UGroupType } from '../../klimt/shape/UGroup.js';
 import type { HColorSet } from '../../klimt/color/HColorSet.js';
@@ -36,6 +37,24 @@ export function mergedStyleOf(query: StyleQuery, builder: StyleBuilder): Style {
 /** `ug.apply(HColor)`'s cast. A style colour is an `HColorSimple` or an `HColorGradient`. */
 export function asPaintColor(color: object): PaintColor {
   return asDrawable(color);
+}
+
+/** A simple colour's value, `undefined` for a gradient. */
+function simpleColorKey(color: HColorOrPaint): string | undefined {
+  if (typeof color === 'string') return color.toLowerCase();
+  return color instanceof HColorSimple ? color.asString().toLowerCase() : undefined;
+}
+
+/**
+ * `backcolor.equals(headerBackcolor)`, as the json and map images compare their two back colours. Only `HColorSimple`
+ * overrides `equals` (`HColorSimple.java:84-89`): two simple colours are equal by value, and any other colour (a
+ * gradient) is equal to itself alone, so two gradients read off two styles differ and the header is drawn.
+ * @see EntityImageMap.java:204, EntityImageJson.java:199
+ */
+export function hcolorEquals(a: HColorOrPaint, b: HColorOrPaint): boolean {
+  if (a === b) return true;
+  const key = simpleColorKey(a);
+  return key !== undefined && key === simpleColorKey(b);
 }
 
 /** `style.value(name).asColor(set)` as a paintable colour. */

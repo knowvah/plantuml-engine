@@ -5,20 +5,9 @@
  * 500-line cap (S1L-f part 2b). Self-contained: one exported entry point
  * (`measureFolderLeaf`) plus the three `mergeTB` block helpers it composes.
  *
- * T2b (ink-walk-reuses-draw, D5) added two things, both still scoped to
- * this ONE symbol family:
- * - {@link measureFolderLeafInk}: a folder/package-specific `LimitFinder`
- *   ink walk over the REAL `decoration/symbol/USymbolFolder.ts#asSmall`
- *   (the SAME class the draw path resolves this symbol to), fed
- *   declared-size stand-ins for title/label/stereo so its internally
- *   recomputed `mergeTB`/`getMargin` total matches THIS file's own
- *   `measureFolderLeaf` exactly -- `class-layout-description-leaf-ink.ts`'s
- *   own doc comment records why walking the GENERIC `EntityImageDescription`
- *   construction instead regressed `cepedu-19-namu934` (Δ32: a different
- *   box than `measureFolderLeaf` sized).
- * - {@link folderTextBlock}'s embed branch: a `{{ ... }}` label routes
- *   through the real `EmbeddedDiagram` machinery instead of being measured
- *   as literal text lines (`rojida-14-fuli428` mechanism 2).
+ * {@link folderTextBlock}'s embed branch: a `{{ ... }}` label routes
+ * through the real `EmbeddedDiagram` machinery instead of being measured
+ * as literal text lines (`rojida-14-fuli428` mechanism 2).
  */
 
 import type { FontConfiguration } from '../../klimt/shape/UText.js';
@@ -45,31 +34,7 @@ import {
 import { EmbeddedDiagram, getEmbeddedType } from '../../EmbeddedDiagram.js';
 import { descEmbeddedRenderer } from './EntityImageDescriptionEmbed.js';
 import { MeasurerStringBounder } from '../../measurer-bounder.js';
-import { LimitFinder } from '../../klimt/drawing/LimitFinder.js';
-import { USymbolFolder } from '../../decoration/symbol/USymbolFolder.js';
-import { SymbolContext } from '../../decoration/symbol/SymbolContext.js';
-import { UStroke } from '../../klimt/UStroke.js';
 import { HorizontalAlignment } from '../../klimt/geom/HorizontalAlignment.js';
-import { XDimension2D } from '../../klimt/geom/XDimension2D.js';
-import type { TextBlock } from '../../klimt/shape/TextBlock.js';
-import type { UGraphic } from '../../klimt/UGraphic.js';
-import type { LeafSymbolInk } from './leaf-sizing-entity.js';
-
-/**
- * `USymbolFolder`'s tab (`package`'s title) reads `SymbolContext
- * .getRoundCorner()` unconditionally, same as every OTHER descriptive
- * symbol (`renderer-usymbol-entity.ts#ELEMENT_ROUND_CORNER`, jar-verified
- * against `gujigi-63-roki030`'s `A2.5,2.5` tab arcs) -- duplicated rather
- * than imported (`renderer-usymbol-entity.ts` is a class-render file
- * outside this task's write-set; same "algorithm, not binding" precedent
- * `EmbeddedDiagram.ts`'s own `getEmbeddedType` duplication note documents).
- * Only the polygon-vs-path BRANCH (`roundCorner === 0`) matters for ink --
- * `USymbolFolder.ts#folderPath`'s arced bbox is `(0,0)-(width,height)`
- * regardless of the exact radius, so a `<style> package { RoundCorner 0 }`
- * override (no corpus row exercises one here) is the only value this
- * constant could ever get wrong.
- */
-const ELEMENT_ROUND_CORNER = 5.0;
 
 /**
  * `folder` / `package` leaf — `USymbolFolder(sname, showTitle)`, the one
@@ -262,82 +227,4 @@ function folderStereoBlock(
   if (tags === undefined || tags.length === 0) return [0, 0];
   const widest = Math.max(...tags.map((s) => measurer.measure(`«${s}»`, fontSpec).width));
   return [widest + STEREO_MARGIN, lineH * tags.length];
-}
-
-/**
- * A `TextBlock` stand-in that reports a FIXED, declared dimension and
- * draws nothing. `USymbolFolder.ts#asSmall`'s returned `drawU` only calls
- * `title.drawU`/`tb.drawU` (the merged stereo+label) for content strictly
- * INSIDE its own outer tab/border shape's `(0,0)-(width,height)` bbox
- * (`drawFolder`'s outline dominates by construction -- the title/label/
- * stereo positions `getMargin()` computes always sit within it) -- so
- * their OWN drawn ink never affects the symbol's overall extent, and a
- * declared-size stand-in is both sufficient and, cheaper: it recomputes
- * the SAME `calculateDimension()` `measureFolderLeaf` already derived,
- * instead of re-deriving through a second, independent creole/text
- * construction that risks disagreeing with it (the very drift
- * {@link measureFolderLeafInk}'s own doc comment traces `cepedu-19-namu934`'s
- * Δ32 regression to, one level up).
- */
-function declaredSizeBlock(width: number, height: number): TextBlock {
-  const dim = new XDimension2D(width, height);
-  return {
-    calculateDimension: () => dim,
-    drawU: (_ug: UGraphic) => undefined,
-  };
-}
-
-/**
- * The ink extent of a `folder`/`package` leaf: a `LimitFinder` walk over
- * the REAL `decoration/symbol/USymbolFolder.ts#asSmall` (the SAME class
- * `resolveUSymbol` resolves this symbol to for the actual draw), fed
- * {@link declaredSizeBlock} stand-ins sized by the SAME title/label/stereo
- * derivations {@link measureFolderLeaf} itself uses -- so `asSmall`'s own
- * internal `calculateDimension()` (`dimName.mergeTB(dimStereo, dimLabel)`
- * + `getMargin().addDimension(...)`) recomputes IDENTICALLY to
- * `measureFolderLeaf`'s hand-rolled formula, and the walked ink is bounded
- * by the SAME box the classifier was actually laid out at.
- *
- * `class-layout-description-leaf-ink.ts`'s own doc comment records WHY a
- * generic `EntityImageDescription`-based walk (`measureEntityLeafInk`,
- * every OTHER symbol's route) cannot be reused here instead: it measures
- * a DIFFERENT box than `measureFolderLeaf` sized (`cepedu-19-namu934`
- * widened 430 -> a Δ32 blowout when tried).
- *
- * `undefined` only when `USymbolFolder`'s own drawn shapes leave the
- * `LimitFinder`'s `MinMax` at its empty-infinity sentinel -- never true in
- * practice (`drawFolder` always draws an outline + a divider line).
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbolFolder.java:104-131
- */
-/** `USymbolFolder.ts#asSmall`'s returned `TextBlock`, built from {@link
- *  folderBlockDims}'s three {@link declaredSizeBlock} stand-ins -- split
- *  out of {@link measureFolderLeafInk} purely to keep that function under
- *  the project's per-function NLOC cap. */
-function folderAsSmallBlock(node: LeafSizingSubject, dims: ReturnType<typeof folderBlockDims>): TextBlock {
-  const usymbol = new USymbolFolder(node.symbol, dims.showTitle);
-  const ctx = new SymbolContext(null, null, UStroke.simple(), 0, ELEMENT_ROUND_CORNER, 0);
-  return usymbol.asSmall(
-    declaredSizeBlock(...dims.title),
-    declaredSizeBlock(...dims.label),
-    declaredSizeBlock(...dims.stereo),
-    ctx,
-    HorizontalAlignment.CENTER,
-  );
-}
-
-export function measureFolderLeafInk(
-  node: LeafSizingSubject,
-  fontSpec: FontSpec,
-  measurer: StringMeasurer,
-  opts: BoxSizingOpts | undefined,
-  sprites: SpriteDimsLookup | undefined,
-): LeafSymbolInk | undefined {
-  const dims = folderBlockDims(node, fontSpec, measurer, opts, sprites);
-  const block = folderAsSmallBlock(node, dims);
-  const finder = LimitFinder.create(new MeasurerStringBounder(measurer), false);
-  block.drawU(finder);
-  const minX = finder.getMinX();
-  if (!Number.isFinite(minX)) return undefined;
-  return { minX, minY: finder.getMinY(), maxX: finder.getMaxX(), maxY: finder.getMaxY() };
 }

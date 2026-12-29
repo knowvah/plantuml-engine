@@ -16,16 +16,9 @@
  */
 
 import type { Classifier } from './ast.js';
-import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import { spriteDimsLookupFor, type SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ClassifierGeo } from './layout.js';
 import type { MeasuredClassifier, MemberSuppression } from './class-layout-helpers.js';
-import { leafStereotypeSizing, resolveStyleStereotypeTags } from './class-stereotype.js';
-import { measureLeafNode } from '../../core/svek/image/leaf-sizing.js';
-import { descriptionLeafSymbolInk } from './class-layout-description-leaf-ink.js';
-import type { LeafSizingSubject } from '../../core/svek/image/LeafSizingSubject.js';
-import { KEYWORD_TO_SYMBOL } from '../../core/descriptive-keywords.js';
 import { annotateWrappedMembers, buildSectionRows } from './class-member-rows.js';
 import type { FlatMemberRows, SectionRowContext } from './class-member-rows.js';
 import {
@@ -41,85 +34,15 @@ import type { ClassFontSpecs } from './class-layout-generic-classifier-types.js'
 // change (see that file's own doc comment).
 import { computeMemberSectionsGeo, computeEnhancedBodyGeo } from './class-layout-generic-classifier-sections.js';
 import { genericClassifierInkFields } from './class-classifier-ink-reservation.js';
-import { descriptionLooks, descriptionSizing, descriptionSizingOpts } from './class-description-looks.js';
 // cdd2-T17: the ink-reservation model is split out of this file (500-line
 // cap) and re-exported from it.
 export { genericClassifierInkFields };
 
 export type { ClassFontSpecs };
 
-/**
- * A2s F-D mechanism A2: upstream routes EVERY `LeafType.DESCRIPTION` leaf
- * and every `LeafType.EMPTY_PACKAGE` leaf with `getUSymbol() != null` to
- * `EntityImageDescription` (GeneralImageBuilder.java:158-166 DESCRIPTION,
- * :200-202 EMPTY_PACKAGE-with-USymbol) -- never to `EntityImageClass`'s
- * generic name+members box. This port previously sized such leaves
- * (allowmixing `database`/`component`/`rectangle`/... and empty brace-groups
- * that kept their usymbol) as the generic box: jar delta e.g.
- * givofi-11-xumu978's `database dummy2` 1.022743x0.597222in vs our old
- * 1.189410x0.666667in. Routes through the SAME `measureLeafNode` entry the
- * description engine's leaf seam uses (`description-leaf-image.ts`),
- * with the SAME per-element opts resolution. Dispatched from
- * `class-layout-helpers.ts#tryMeasureNonGenericClassifier` (usecase/actor
- * keep their earlier `measureUsecaseOrActor` branch).
- *
- * Deliberate exclusions (named remainder, F-D report):
- * - a leaf with visible members: `measureLeafNode` sizes the display only;
- *   upstream folds the body block into `EntityImageDescription`'s desc.
- *
- * `package`/`folder` WERE excluded here (the F-D report's other named
- * remainder) while the description engine's folder-title path was
- * SI1-narrowed; SI1 T12 un-narrowed it (the shown title now measures
- * through the real `BodyFactory.create2`→`BodyEnhanced1` route,
- * `leaf-sizing-folder-title.ts`), so both now route like every other
- * description-shaped leaf -- closing gujigi-63-roki030 (`package
- * "Elektronisk dokument"`, jar 171.9375x37px, previously pinned at
- * 0.152778in).
- */
-export function tryMeasureDescriptionLeaf(
-  classifier: Classifier,
-  theme: Theme,
-  measurer: StringMeasurer,
-  sprites: SpriteRegistry | undefined,
-): MeasuredClassifier | undefined {
-  if (classifier.kind !== 'descriptive' || classifier.usymbol === undefined) return undefined;
-  const symbol = KEYWORD_TO_SYMBOL.get(classifier.usymbol);
-  if (symbol === undefined || symbol === 'actor') return undefined;
-  if (classifier.members.some((m) => memberShown(classifier, m))) return undefined;
-  const looks = descriptionLooks(classifier, resolveStyleStereotypeTags(classifier), theme);
-  const node = {
-    ...leafSizingSubjectOf(classifier, symbol),
-    entitySizing: descriptionSizing(looks),
-  };
-  const baseFont = { family: looks.fcTitle.family, size: looks.fcTitle.size };
-  const opts = descriptionSizingOpts(looks, symbol, theme);
-  const spriteDims = sprites !== undefined ? spriteDimsLookupFor(sprites) : undefined;
-  const dim = measureLeafNode(node, baseFont, measurer, opts, spriteDims);
-  const symbolInk = descriptionLeafSymbolInk(node, symbol, baseFont, { opts, sprites: spriteDims, measurer });
-  // Same single-row composition as `measureUsecaseOrActor` -- the renderer's
-  // `tryRenderUSymbol` path reads `rows[0].text` for the drawn label.
-  return {
-    width: dim.width,
-    height: dim.height,
-    dividerYs: [],
-    rows: [{ text: classifier.display, y: dim.height / 2, indent: 0, italic: false }],
-    ...(symbolInk !== undefined ? { symbolInk } : {}),
-  };
-}
-
-/** The `LeafSizingSubject` {@link tryMeasureDescriptionLeaf} sizes: visible
- *  stereotype labels plus (cdd7 T2b, dezobu-62-vuzu421) the `<<$name>>`
- *  sprite ref, which `EntityImageDescription.java:192-194` draws INSTEAD of
- *  the labels -- without it the box was one sprite height short (jar 96 vs
- *  76). Same fields `description/description-leaf-image.ts` hands `measureLeafNode`. */
-function leafSizingSubjectOf(classifier: Classifier, symbol: LeafSizingSubject['symbol']): LeafSizingSubject {
-  return { id: classifier.id, display: classifier.display, symbol, ...leafStereotypeSizing(classifier) };
-}
-
 // cdd7 T2b: `MeasureGenericClassifierOptions` moved to
 // `class-layout-generic-classifier-types.ts` (500-line cap) -- a pure move.
 import type { MeasureGenericClassifierOptions } from './class-layout-generic-classifier-types.js';
-import { memberShown } from './class-visibility.js';
 export type { MeasureGenericClassifierOptions };
 
 /** Every piece `measureGenericClassifier` needs to assemble its 3 possible

@@ -15,11 +15,10 @@ import { DEFAULT_SVG_DECIMALS, formatDecimal } from '../../core/svg-format.js';
 import { dashArrayOf, styledDash, styledNumber } from './class-image-style.js';
 import { ASSOC_POINT_SIZE, LOLLIPOP_SIZE } from './class-lollipop.js';
 import { classShadowFilterUrl } from './class-shadow.js';
-import { drawLollipopDesc, isBranchLeaf, lollipopDesc, lollipopFont, shapePaint } from './class-shape-leaf.js';
+import { drawLollipopDesc, lollipopDesc, lollipopFont, shapePaint } from './class-shape-leaf.js';
 import type { ClassifierGeo } from './class-geo-types.js';
 import { classifierFill, classBorderLine, classBorderStrokeWidth } from './renderer-classifier-colors.js';
 import { classifierCascadeFontColor } from './renderer-classifier-row-font-color.js';
-import { leafPortion, wrapEntity } from './renderer-group.js';
 
 /** `UStroke.simple()`: `EntityImageAssociationPoint#drawU` applies no stroke. */
 const ASSOC_POINT_STROKE_WIDTH = 1;
@@ -76,16 +75,6 @@ export function renderAssociationDiamond(geo: ClassifierGeo, theme: Theme): stri
     ...(dash === undefined ? {} : { strokeDasharray: dash }),
     ...shadowOf(geo),
   });
-}
-
-/**
- * The `kind: 'association'` leaf as drawn: `<> X` bare, `diamond X` inside the entity group `EntityImageBranch` opens
- * (`EntityImageBranch.java:87-94`), with no `<!--class-->` comment.
- */
-export function renderAssociationLeaf(geo: ClassifierGeo, theme: Theme, uid: string): string {
-  const diamond = renderAssociationDiamond(geo, theme);
-  if (!isBranchLeaf(geo)) return diamond;
-  return wrapEntity(leafPortion(geo.id), uid, geo.id, false, diamond);
 }
 
 /** Where the half circle starts, in degrees. No line reported an angle: Java's field default, 0.

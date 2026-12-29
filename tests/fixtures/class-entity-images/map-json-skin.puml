@@ -1,0 +1,16 @@
+@startuml
+skinparam mapBackgroundColor lightblue
+skinparam jsonBackgroundColor lightgreen
+skinparam objectBackgroundColor pink
+skinparam mapBorderColor navy
+skinparam jsonFontColor red
+object O
+map M {
+ k => v
+}
+json J {
+ "a": 1
+}
+O --> M
+M --> J
+@enduml

@@ -33,6 +33,7 @@ export function classifierGeoAt(
   placement: ClassifierPlacement,
 ): ClassifierGeo {
   const { uid, hidden, protectedLeaf, theme, coreLeaf } = placement;
+  if (coreLeaf !== undefined) return coreLeafGeoAt(classifier, box, placement, coreLeaf);
   const geo: ClassifierGeo = {
     id: classifier.id,
     uid,
@@ -45,11 +46,31 @@ export function classifierGeoAt(
     ...classifierDrawFields(classifier),
     ...(hidden ? { hidden: true } : {}),
     ...stereotypeLabelFields(classifier),
-    ...shadowingField(classifier, measured, theme),
-    ...(coreLeaf !== undefined ? { coreLeaf } : {}),
+    ...shadowingField(classifier, theme),
   };
   markHeaderSplitInk(geo, theme);
   return geo;
+}
+
+/** A leaf core draws: its identity and its box, and nothing of a record's own drawing. */
+function coreLeafGeoAt(
+  classifier: Classifier,
+  box: ClusterBox,
+  placement: ClassifierPlacement,
+  coreLeaf: ClassCoreLeaf,
+): ClassifierGeo {
+  return {
+    id: classifier.id,
+    uid: placement.uid,
+    kind: classifier.kind,
+    ...box,
+    dividerYs: [],
+    rows: [],
+    ...(placement.hidden ? { hidden: true } : {}),
+    ...(classifier.usymbol !== undefined ? { usymbol: classifier.usymbol } : {}),
+    ...(classifier.quarkName !== undefined ? { quarkName: classifier.quarkName } : {}),
+    coreLeaf,
+  };
 }
 
 /** The measured box's optional fields, in `ClassifierGeo` order (split out for the CCN cap). */
@@ -61,7 +82,6 @@ function measuredBoxFields(measured: MeasuredClassifier) {
     ...inkBodyFields(measured),
     ...(measured.genericTag !== undefined ? { genericTag: measured.genericTag } : {}),
     ...(measured.enhancedBody !== undefined ? { enhancedBody: measured.enhancedBody } : {}),
-    ...(measured.jsonBody !== undefined ? { jsonBody: measured.jsonBody } : {}),
   };
 }
 

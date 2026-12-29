@@ -5,11 +5,16 @@
  * takes the whole width.
  *
  * Each cell is `Display.getWithNewlines(pragma, s).create0(fc, LEFT, skinParam, wordWrap, CreoleMode.FULL, …)` margined
- * by 5,2 (`TextBlockMap.java:172-181`), built by `buildTextBlock`, this port's `create0` seam for leaf text.
+ * by 5,2 (`TextBlockMap.java:172-181`): the skin param's own creole sheet, so a cell holds whatever a creole sheet
+ * does, an embedded `{{ }}` diagram included.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/TextBlockMap.java:66-213
  */
+import { CreoleMode } from '../klimt/creole/CreoleMode.js';
 import { Display } from '../klimt/creole/Display.js';
+import type { AtomOps } from '../klimt/creole/Sea.js';
+import type { LineBreakStrategy } from '../klimt/LineBreakStrategy.js';
+import type { ISkinSimple } from '../style/ISkinSimple.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import { HorizontalAlignment } from '../klimt/geom/HorizontalAlignment.js';
 import { XDimension2D } from '../klimt/geom/XDimension2D.js';
@@ -23,10 +28,13 @@ import type { UGraphic } from '../klimt/UGraphic.js';
 import { UTranslate } from '../klimt/UTranslate.js';
 import { Back } from '../klimt/Back.js';
 import { Fore } from '../klimt/Fore.js';
-import { Pragma } from '../skin/Pragma.js';
 import { VisibilityModifier } from '../skin/VisibilityModifier.js';
 import { Ports } from '../svek/Ports.js';
-import { buildTextBlock } from '../svek/image/EntityImageDescriptionTextBlock.js';
+
+/** The `ISkinParam` a cell's `create0` builds its sheet with, and this port's creole atom capability (ADR-9). */
+export interface CellSkinParam extends ISkinSimple {
+  readonly atomOps: AtomOps;
+}
 
 /** `getTextBlock`'s `withMargin(result, 5, 2)`. @see TextBlockMap.java:179 */
 const MAP_CELL_MARGIN_X = 5;
@@ -74,10 +82,10 @@ export class TextBlockMap extends TextBlockMemoized {
   /** @see TextBlockMap.java:75-90 */
   constructor(
     private readonly fontConfiguration: FontConfiguration,
+    private readonly skinParam: CellSkinParam,
     map: ReadonlyMap<string, string>,
-    private readonly wordWrap: number,
+    private readonly wordWrap: LineBreakStrategy,
     private readonly horizontalAlignment: HorizontalAlignment,
-    private readonly pragma: Pragma = Pragma.createEmpty(),
   ) {
     super();
     for (const [entKey, value] of map) {
@@ -162,10 +170,13 @@ export class TextBlockMap extends TextBlockMemoized {
   /** @see TextBlockMap.java:172-181 */
   private getTextBlock(key: string): TextBlock {
     if (key === MAP_LINK_VALUE) return new Point(this.fontConfiguration.color);
-    const display = Display.getWithNewlines(this.pragma, key);
-    // An empty line is drawn as one space (`StripeSimple.java:124-125`); `buildTextBlock` takes '' as no text at all.
-    const text = Array.from(display, String).join('\n') || ' ';
-    const result = buildTextBlock(text, this.fontConfiguration, HorizontalAlignment.LEFT, undefined, this.wordWrap);
+    const display = Display.getWithNewlines(this.skinParam.getPragma(), key);
+    const result = display.create0(
+      { fontConfiguration: this.fontConfiguration, spriteContainer: this.skinParam, atomOps: this.skinParam.atomOps },
+      HorizontalAlignment.LEFT,
+      this.wordWrap,
+      CreoleMode.FULL,
+    );
     // Java's 3-arg `withMargin(tb, marginX, marginY)`, spelled out as this port's 5-arg form.
     return TextBlockUtils.withMargin(
       result,

@@ -1,0 +1,78 @@
+# #303 step 3a: class leaf images through core (2026-12-28)
+
+Step 3a moves every leaf of a class diagram that is not a like-class box, an object, a lollipop, an association or a
+tip: map, json, state, circle, usecase, description elements, ports, `diamond`, the empty package. Steps 3b and 3c
+(`EntityImageLollipopInterface`, `EntityImageAssociation`, `EntityImageAssociationPoint`, `EntityImageTips`, then
+`EntityImageObject` and `EntityImageClass`) are still owed under #303.
+
+## Observation: a caller's or a test's theme does not reach a core image
+- **Context**: unit tests that built a theme with `resolveSkinparam` and handed it to `layoutClass` stopped tinting a
+  map.
+- **Finding**: core's images read the entity's own style builder (`Entity.java:760-772`), which only the source's
+  `skinparam` / `<style>` lines and a caller's `RenderOptions.theme` (turned into config lines, #312) fill. A theme
+  handed straight to `layoutClass` is read by class's own boxes only.
+- **Impact**: a test of a core-drawn leaf writes its skinparams in the source and renders with `renderSync`.
+- **Confidence**: High
+
+## Observation: `skinparam jsonBackgroundColor` is not a skinparam of the jar
+- **Context**: a retired unit test expected a green json box.
+- **Finding**: `FromSkinparamToStyle.java:238` has `addMagic(SName.map)` and no line for `SName.json`; the jar leaves
+  the json box `#F1F1F1`. Class's own json drawing had honoured the key through the theme.
+- **Impact**: `src/core/skinparam-element-buckets.ts:114` still lists `json` as a bucket; nothing drawn reads it now.
+- **Confidence**: High
+
+## Observation: the degenerate page's geometry holds the box of a core leaf, not its ink
+- **Context**: a class diagram of one `circle A`.
+- **Finding**: `ClassGeometry.totalHeight` is 38 (the 18 px icon), and the document is the jar's 44 because the core
+  image's fragment widens it at the draw (`renderer-leaf.ts#tryRenderCoreLeaf`). Embedded and `newpage` pages of such
+  a leaf match the jar (`r303` probes `embed-lone-circle`, `newpage-lone`).
+- **Impact**: a reader of the geometry alone under-reports a lone core leaf whose label leaves its box. It goes away
+  when the class page is drawn by the core pass (step 3c).
+- **Confidence**: High
+
+## Observation: under `!pragma layout smetana` core kept the node polygon, and description never set the flag
+- **Context**: a hexagon in a class diagram under the pragma drew its outline once class stopped reading the node.
+- **Finding**: `SvekNode#setPolygon`'s only caller is `DotStringFactory.java:454`; `CucaDiagramFileMakerSmetana` stores
+  none. Core's `DotStringFactory#solveNodes` stored it whatever the maker; class hid that with its own
+  `layoutEngine === 'smetana'` test. Description's `!pragma layout smetana` rule never called `setUseSmetana(true)`
+  (`CommandPragma.java:126-127`), so its links were drawn as `SvekEdge` and its hexagons outlined.
+- **Impact**: both fixed. On `unknown/revezi-19-kuki251` the count against the jar rises 2352 to 3222 while the 132
+  path/polygon tag mismatches of its links go to 0: the links now pair with the jar's, and their Smetana geometry is
+  what is counted. State's parser was not checked for the same flag.
+- **Confidence**: High
+
+## Observation: class's parser reads `usecase (Long use case\nname) as U2` as one name
+- **Context**: authoring `usecase-in-class`.
+- **Finding**: under `allowmixing` the whole text becomes the name; the jar splits display and code
+  (`classdiagram/command/CommandCreateElementFull2.java:100-150`). 64 diffs before and after this step.
+- **Impact**: needs its own issue; the fixture uses the quoted form.
+- **Confidence**: High
+
+## Observation: two forms the jar rejects and ours draws
+- **Context**: authoring the fixtures.
+- **Finding**: `usecase "x" as U <<main>> #line.dashed` in a class diagram, and `json J #back:pink;line:blue {`, are
+  syntax errors in the jar (`[From ... (line N)]`); ours draws both. Unchanged by this step.
+- **Impact**: error-page divergence rows that need the maintainer's ruling (docs/svg-conformance.md).
+- **Confidence**: High
+
+## Observation: a lone `portin P` in a class diagram is 5 diffs from the jar
+- **Context**: probing degenerate pages of core leaves (`r303/p20/lone-port`).
+- **Finding**: 5 diffs before and after this step; not diagnosed.
+- **Impact**: open; needs a diagnosis of the degenerate page of an `EntityImagePort`.
+- **Confidence**: Medium
+
+## Observation: `BodierMap#getBody` and `BodierJSon#getBody` still throw "not yet ported"
+- **Context**: reading how core's `EntityImageMap` gets its `TextBlockMap`.
+- **Finding**: `src/core/cucadiagram/BodierMap.ts:84` and `BodierJSon.ts:59` throw, naming `TextBlockMap` /
+  `TextBlockCucaJSon` as not ported; both are, and the images build them directly where upstream calls
+  `entity.getBodier().getBody(...)` (`BodierMap.java:102-108`, `BodierJSon.java:83-87`).
+- **Impact**: a structural gap inside core; the messages are stale.
+- **Confidence**: High
+
+## Observation: issues this step answers beyond #303's members
+- **Context**: rebinding unit tests.
+- **Finding**: #405 (an actor's `MinimumWidth` widened the class canvas: jar `0 0 211 92`, ours was `0 0 284 92`) is 0
+  diffs now (`class-entity-images/actor-minwidth`); the `class-map-tab` fixture, pinned as an expected failure, is
+  conformant (`TextBlockMap.java:176-178`).
+- **Impact**: #405 can close on the fixture.
+- **Confidence**: High

@@ -13,7 +13,7 @@ import { ColorType } from '../../abel/ColorType.js';
 import type { Entity } from '../../abel/Entity.js';
 import { BodierMap } from '../../cucadiagram/BodierMap.js';
 import type { PortionShower } from '../../cucadiagram/PortionShower.js';
-import { TextBlockMap } from '../../cucadiagram/TextBlockMap.js';
+import { TextBlockMap, type CellSkinParam } from '../../cucadiagram/TextBlockMap.js';
 import { Back } from '../../klimt/Back.js';
 import type { HColorOrPaint } from '../../klimt/color/ColorMapper.js';
 import { HColorSet } from '../../klimt/color/HColorSet.js';
@@ -33,7 +33,6 @@ import type { FontConfiguration } from '../../klimt/shape/UText.js';
 import { URectangle } from '../../klimt/shape/URectangle.js';
 import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
-import type { Pragma } from '../../skin/Pragma.js';
 import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
@@ -46,7 +45,7 @@ import type { LeafImageSkinParam } from './AbstractEntityImage.js';
 import { Margins } from './EntityImageDescriptionSupport.js';
 import { entityDecorationOf, ownColorOf, stereoLabelsOf } from './leaf-entity-params.js';
 import { buildTextBlock } from './EntityImageDescriptionTextBlock.js';
-import { inGroup, mergedStyleOf, styleColor } from './leaf-image-support.js';
+import { hcolorEquals, inGroup, mergedStyleOf, styleColor } from './leaf-image-support.js';
 
 /** `withMargin(display.create(...), 2, 2)` on the name. @see EntityImageMap.java:97 */
 const MAP_NAME_MARGIN = 2;
@@ -82,7 +81,8 @@ export interface EntityImageMapParams {
   readonly lineColor?: HColorOrPaint | undefined;
   readonly backColor?: HColorOrPaint | undefined;
   readonly headerBackColor?: HColorOrPaint | undefined;
-  readonly pragma?: Pragma;
+  /** `getSkinParam()`, which `BodierMap#getBody` hands the entries (`BodierMap.java:106`). */
+  readonly skinParam: CellSkinParam;
   /** `entity.getUrl99()`: the link `drawU` opens before its group. */
   readonly url?: Url | undefined;
   /** `AbstractEntityImage#isHidden`: the entity's (`AbstractEntityImage.java:63-66`). Absent: shown. */
@@ -126,10 +126,10 @@ export class EntityImageMap implements Stencil {
     // `BodierMap#getBody`: `new TextBlockMap(fc, skinParam, map, style.wrapWidth(), style.getHorizontalAlignment())`.
     this.entries = new TextBlockMap(
       fontConfiguration,
+      p.skinParam,
       p.map,
-      p.style.wrapWidth().getMaxWidth(),
+      p.style.wrapWidth(),
       p.style.getHorizontalAlignment() ?? HorizontalAlignment.LEFT,
-      p.pragma,
     );
   }
 
@@ -176,7 +176,7 @@ export class EntityImageMap implements Stencil {
     startUrl(ug, p.url);
     inGroup(ug, group, () => {
       ug.apply(stroke).draw(rect);
-      if (colorKey(back) !== colorKey(headerBack)) {
+      if (!hcolorEquals(back, headerBack)) {
         const rect2 = URectangle.build(widthTotal, dimTitle.getHeight()).halfRounded(this.roundCorner);
         ug.apply(new Back(headerBack)).apply(stroke).draw(rect2);
       }
@@ -259,15 +259,8 @@ export function entityImageMapOf(
     ),
     backColor: ownColorOf(entity, ColorType.BACK),
     headerBackColor: ownColorOf(entity, ColorType.HEADER),
-    pragma: skinParam.getPragma(),
+    skinParam,
     url: entity.getUrl99(),
     isHidden: () => entity.isHidden(),
   });
-}
-
-/** `HColor#equals` over the two back colours `drawU` compares (`EntityImageMap.java:198`). */
-function colorKey(color: HColorOrPaint): string {
-  if (typeof color === 'string') return color.toLowerCase();
-  const withString = color as { asString?: () => string };
-  return withString.asString === undefined ? JSON.stringify(color) : withString.asString().toLowerCase();
 }

@@ -10,17 +10,14 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
 import { EntityImageProtected } from '../../core/svek/EntityImageProtected.js';
 import { opalesOf, type NoteOpale } from '../../core/svek/solved-opales.js';
-import { clusterBox, type ClusterBox, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
+import { type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { SvekNode } from '../../core/svek/SvekNode.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 import { classifierGeoAt } from './class-geo-builders.js';
-import { stampEntityPort } from './class-geo-builders-port.js';
 import type { ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
-import { stampHexagonInk } from './class-hexagon-leaf.js';
 import type { ClassLeafImages } from './class-leaf-image.js';
-import { isClassEntityPort } from './renderer-entity-port.js';
 import { noteGeoAt, tipGeosAt, tipMetricsOf } from './note-geo.js';
 
 /** What a page is read back with. */
@@ -42,23 +39,6 @@ interface LeafRead {
   readonly opales: ReadonlyMap<Entity, NoteOpale>;
 }
 
-/** The box of the cluster `entity` is in, none at the root (`GeneralImageBuilder.java:126`). */
-function parentBox(entity: Entity, bibliotekon: Bibliotekon): ClusterBox | undefined {
-  const cluster = bibliotekon.getCluster(entity.getParentContainer()!); // only the root has none
-  return cluster === undefined ? undefined : clusterBox(cluster);
-}
-
-/** What the renderer needs of a leaf that only the solved node knows. */
-function stampSolved(geo: ClassifierGeo, node: SvekNode, entity: Entity, { ctx, bibliotekon }: LeafRead): void {
-  const { theme, measurer, ast, images } = ctx;
-  const impact = images.impactOf(entity);
-  if (impact !== undefined) geo.lollipopImpact = impact;
-  if (isClassEntityPort(geo)) stampEntityPort(geo, parentBox(entity, bibliotekon), { theme, measurer });
-  // Smetana never calls `SvekNode#setPolygon`, so its hexagon draws no outline.
-  const polygon = ast.layoutEngine === 'smetana' ? undefined : node.getPolygon();
-  if (polygon !== undefined) stampHexagonInk(geo, polygon, theme, measurer, ast.sprites);
-}
-
 function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier, read: LeafRead): ClassifierGeo {
   const { ctx } = read;
   const box = { x: node.getMinX(), y: node.getMinY(), width: node.getWidth(), height: node.getHeight() };
@@ -67,9 +47,11 @@ function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier,
     hidden: node.isHidden(),
     protectedLeaf: node.getImage() instanceof EntityImageProtected,
     theme: ctx.theme,
-    coreLeaf: ctx.images.coreLeafOf(entity),
+    coreLeaf: ctx.images.coreLeafOf(entity, node.getImage()),
   });
-  stampSolved(geo, node, entity, read);
+  // The angle core reported on a lollipop, which class's renderer draws its half circle at.
+  const impact = ctx.images.impactOf(entity);
+  if (impact !== undefined) geo.lollipopImpact = impact;
   return geo;
 }
 

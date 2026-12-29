@@ -50,25 +50,12 @@ export function protectedBorderField(classifier: Classifier, protectedLeaf: bool
   return protectedLeaf && LIKE_CLASS_KINDS.has(classifier.kind) ? { protectedBorder: PROTECTED_BORDER } : {};
 }
 
-/**
- * True for every classifier kind that reaches `renderer-classifier-box.ts#renderClassifierBox`'s bordered rect, by
- * `renderer-leaf.ts`'s own dispatch order: `EntityImageClass`/`Object`/`Map`/`Json` share the `setDeltaShadow` on that
- * rect. A shape leaf casts its own ({@link shapeShadowing}); core draws an empty package's.
- */
-function drawsBorderedBox(classifier: Classifier, measured: MeasuredClassifier): boolean {
-  return measured.emptyPackage !== true && classifier.kind !== 'usecase' && classifier.usymbol === undefined;
-}
-
 /** `rect.setDeltaShadow(style.getShadowing())` (`EntityImageObject.java:188`); every unstyled box, the theme's. */
-export function shadowingField(
-  classifier: Classifier,
-  measured: MeasuredClassifier,
-  theme: Theme,
-): { shadowing?: number } {
+export function shadowingField(classifier: Classifier, theme: Theme): { shadowing?: number } {
   if (isShapeLeaf(classifier)) return shapeShadowing(classifier);
   // `shadow = getStyle().getShadowing()` (`EntityImageClass.java:197`): the merged class style.
   const legacy = theme.shadowing;
   const own = objectShadowing(classifier, theme, legacy);
   const shadowing = own ?? styledShadowing(classifier.classStyles?.style, legacy);
-  return shadowing !== undefined && shadowing > 0 && drawsBorderedBox(classifier, measured) ? { shadowing } : {};
+  return shadowing !== undefined && shadowing > 0 ? { shadowing } : {};
 }

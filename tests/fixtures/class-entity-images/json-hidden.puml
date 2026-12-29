@@ -1,0 +1,12 @@
+@startuml
+class A
+json J {
+ "a": 1
+}
+map M {
+ k => v
+}
+A --> J
+A --> M
+hide J
+@enduml

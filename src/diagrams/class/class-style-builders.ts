@@ -13,12 +13,8 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { checkedStyleBuilder } from '../../core/style/checked-style-builder.js';
-import type { SName } from '../../core/style/SName.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { ClassDiagramAST } from './ast.js';
-
-/** `DiagramType.CLASS#getStyleName()`, objects included (`DiagramType.java:241-245`; jar: `data-diagram-type="CLASS"`). */
-export const CLASS_STYLE_NAME: SName = 'classDiagram';
 
 /** A classifier or a namespace: the record of one core entity. */
 interface EntityRecord {

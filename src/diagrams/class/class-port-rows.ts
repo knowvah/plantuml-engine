@@ -14,7 +14,7 @@
  * jar-verified against the oracle DOT for `method3`, `__method1__`, `method2`,
  * `USA` and `3`.
  *
- * The `map`/`json` flat-sizer producers live in ./class-map-port-rows.ts (S-B, ADR-4).
+ * A `map`'s and a `json`'s bands are core's (`TextBlockMap#getPorts`, `TextBlockCucaJSon#getPorts`).
  */
 
 import type { ClassifierKind, Member } from './ast.js';

@@ -15,7 +15,7 @@ import { EntityImageSimpleEmpty } from '../../core/svek/EntityImageSimpleEmpty.j
 import { portionShown } from './class-visibility.js';
 import { collapseEmptyNamespacesFinal } from './class-namespace.js';
 import { measureClassifier, type MeasuredClassifier } from './class-layout-helpers.js';
-import { measureCircleInterface } from './class-layout-leaf-shapes.js';
+import { hasOwnImage } from './class-like-kinds.js';
 import { ClassLeafImages } from './class-leaf-image.js';
 import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
 import { shiftLeafGeo } from './class-layout-shift.js';
@@ -34,7 +34,6 @@ export {
   noteLeaves,
   type ClassifierGeo,
   type ClassGeometry,
-  type JsonBodyItem,
   type ClassLeafGeo,
 } from './class-geo-types.js';
 
@@ -48,7 +47,8 @@ function measureLeaf(
   suppress: { fields: boolean; methods: boolean },
   sprites: ClassDiagramAST['sprites'],
 ): MeasuredClassifier {
-  if (classifier.kind === 'circle') return measureCircleInterface(classifier, theme, measurer, sprites);
+  // Core's image sizes the leaf (`ClassLeafImages#coreLeafOf`): its record measures nothing.
+  if (!hasOwnImage(classifier)) return { width: 0, height: 0, dividerYs: [], rows: [] };
   return measureClassifier(classifier, theme, measurer, suppress, sprites);
 }
 
@@ -125,7 +125,8 @@ function pageGeometry(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasur
   const placed = layoutClassPass(input);
   if (placed instanceof EntityImageSimpleEmpty) return emptyPageGeometry(theme);
   // Core answers this image for a page of exactly one leaf (`GraphvizImageBuilder.java:229-237`).
-  if (placed instanceof EntityImageDegenerated) return degeneratePageGeometry(diagram.leafs()[0]!, images, theme);
+  if (placed instanceof EntityImageDegenerated)
+    return degeneratePageGeometry(diagram.leafs()[0]!, placed.getOrig(), { images, theme });
   return solvedGeometry(placed, input);
 }
 

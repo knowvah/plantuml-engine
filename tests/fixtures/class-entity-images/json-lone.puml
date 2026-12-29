@@ -1,0 +1,6 @@
+@startuml
+json J {
+  "a": 1,
+  "b": [1, 2]
+}
+@enduml

@@ -3,10 +3,9 @@
  * for the class diagram layout engine (./layout.ts). Split out of
  * ./class-object-map-sizing.ts (S1 — pure relocation, no logic change) to
  * keep both files under the repo's 500-line-per-file cap and every function
- * under the CCN/NLOC caps — same motivation as the earlier G3/O1
- * class-map-sizing.ts split and the header-math class-object-map-header.ts
+ * under the CCN/NLOC caps — same motivation as the header-math class-object-map-header.ts
  * split noted in that file's own module doc. `class-object-map-sizing.ts`
- * keeps the `floorAtMinimumWidth` helper (shared by object/map/json) and
+ * keeps the `floorAtMinimumWidth` helper and
  * the re-exports of the header-row math, so every existing
  * `./class-object-map-sizing.js` import site keeps working unchanged.
  *
@@ -39,9 +38,7 @@
  *     fixed per-block icon reserve (p1: 133.7125 x 82.0 px exact) AND
  *     (G3/O1) that the field-row baseline stride is exactly fontSize,
  *     independent of the icon reserve.
- * See this task's mission-brief return for the worked numbers. `map`'s own
- * verification fixtures (bepafe-03-teda035, diveje-52-xefe514) live in
- * ./class-map-sizing.ts's module doc.
+ * See this task's mission-brief return for the worked numbers.
  */
 
 import type { Classifier } from './ast.js';

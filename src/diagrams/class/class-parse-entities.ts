@@ -17,6 +17,7 @@ import { MAGIC_SEPARATOR } from '../../core/plasma/Plasma.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import type { ClassNote, Classifier, ClassifierKind, Namespace } from './ast.js';
 import { parentOf, type ClassDiagram } from './ClassDiagram.js';
+import { BRANCH_KEYWORD } from './class-like-kinds.js';
 import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
 
 /** The uid prefix, three letters in both forms: `"ent"` (`abel/Entity.java:173`) and `"lnk"` (`abel/Link.java:135`). */
@@ -92,16 +93,13 @@ const LEAF_TYPE_OF_KIND: Readonly<Record<ClassifierKind, LeafType>> = {
   lollipop: LeafType.LOLLIPOP_FULL,
 };
 
-/** @see LEAF_TYPE_OF_KIND */
-export function leafTypeOfKind(kind: ClassifierKind): LeafType {
-  return LEAF_TYPE_OF_KIND[kind];
-}
-
 /**
- * The keywords whose `LeafType` is not their kind's, and that carry no `USymbol`.
+ * The keywords whose `LeafType` is not their kind's, and that carry no `USymbol`. `diamond` is `LeafType.getLeafType`'s
+ * "DIAMOND" prefix (`abel/LeafType.java:76-77`), the leaf `EntityImageBranch` draws (`GeneralImageBuilder.java:156-157`).
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateElementFull2.java:240-256
  */
 const LEAF_TYPE_OF_KEYWORD: ReadonlyMap<string, LeafType> = new Map([
+  [BRANCH_KEYWORD, LeafType.STATE_CHOICE],
   ['port', LeafType.PORTIN],
   ['portin', LeafType.PORTIN],
   ['portout', LeafType.PORTOUT],
@@ -109,9 +107,9 @@ const LEAF_TYPE_OF_KEYWORD: ReadonlyMap<string, LeafType> = new Map([
 ]);
 
 /** The `LeafType` a creating command passes: its keyword's, else its kind's. */
-function leafTypeOf(creation: LeafCreation): LeafType {
+export function leafTypeOf(creation: Pick<LeafCreation, 'kind' | 'usymbol'>): LeafType {
   const ofKeyword = LEAF_TYPE_OF_KEYWORD.get(creation.usymbol?.toLowerCase() ?? '');
-  return ofKeyword ?? leafTypeOfKind(creation.kind);
+  return ofKeyword ?? LEAF_TYPE_OF_KIND[creation.kind];
 }
 
 /** A descriptive keyword's `USymbol` (`USymbols.fromString`, D3), undefined for every other kind. */

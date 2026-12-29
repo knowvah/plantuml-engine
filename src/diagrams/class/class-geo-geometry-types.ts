@@ -2,8 +2,7 @@
  * `ClassGeometry` -- split out of `class-geo-types.ts` (500-line hook cap,
  * cdd-T17: line cap). A pure move: the interface below
  * is unchanged, and `class-geo-types.ts` re-exports it so no consumer's
- * import path changed -- same precedent as that file's own `NamespaceGeo`/
- * `JsonBodyItem` splits.
+ * import path changed -- same precedent as that file's own `NamespaceGeo` split.
  */
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
@@ -13,7 +12,6 @@ import type { Warning } from '../../core/warning/Warning.js';
 import type { ClassElkGeometry } from './class-geo-types.js';
 import type { ClassSvekPass } from './class-svek-lines.js';
 import type { ClassLeafGeo } from './class-leaf-geo.js';
-import type { JsonBodyItem } from './class-geo-json-types.js';
 
 export interface ClassGeometry {
   /** The AST's skinparam warnings, drawn as a banner by the plugin (`class-warnings.ts`). */
@@ -119,9 +117,3 @@ export interface ClassPageBoundary {
    */
   readonly exported: Pick<ClassGeometry, 'rawWidth' | 'rawHeight' | 'documentMargin' | 'scale'>;
 }
-
-// cdd-T6: `JsonBodyItem` is re-exported alongside `ClassGeometry` purely
-// because both used to live in the same block of `class-geo-types.ts`
-// before this split -- see `class-geo-types.ts`'s own re-export of this
-// same name for the canonical import path every consumer uses.
-export type { JsonBodyItem };

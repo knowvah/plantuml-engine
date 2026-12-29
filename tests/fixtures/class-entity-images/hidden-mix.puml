@@ -1,0 +1,14 @@
+@startuml
+allowmixing
+class C
+component Comp
+usecase U
+json J {
+  "a": 1
+}
+C --> Comp
+C --> U
+C --> J
+hide Comp
+hide U
+@enduml

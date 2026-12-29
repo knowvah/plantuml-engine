@@ -1,18 +1,14 @@
 /**
- * Style resolution for the three object-diagram entity images --
- * `object` (`EntityImageObject`), `map` (`EntityImageMap`) and `json`
- * (`EntityImageJson`). Each reads ITS OWN style signature
- * `{root, element, objectDiagram, <sname>}` (`getStyleQuery()`, merged
- * with the entity stereotype) for the box and the member rows, and the
- * nested `{..., <sname>, header}` signature for the name row
- * (`getStyleHeader()`); neither involves the `class` SName.
+ * Style resolution for the object entity image, `object` (`EntityImageObject`). It reads ITS OWN style signature
+ * `{root, element, objectDiagram, object}` (`getStyleQuery()`, merged with the entity stereotype) for the box and the
+ * member rows, and the nested `{..., object, header}` signature for the name row (`getStyleHeader()`); neither
+ * involves the `class` SName. A `map` and a `json` are core's images (`EntityImageMap`, `EntityImageJson`).
  *
  * A leaf's own merged {@link Style} answers first; under it, and for
  * a hand-built classifier with none, stand the `<sname>` / `<sname>.header`
  * buckets `style-map-element.ts#collectElementStyleBuckets` fills.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageObject.java:93-134
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageMap.java:87-159
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java:241-253 (getUFont)
  */
 
@@ -24,12 +20,12 @@ import type { Theme } from '../../core/theme.js';
 import type { FontSpec } from '../../core/measurer.js';
 import type { ElementColors } from '../../core/theme.js';
 
-/** The kinds whose entity image owns an `objectDiagram` style signature. */
-export type ObjectKind = 'object' | 'map' | 'json';
+/** The kind whose entity image class draws with an `objectDiagram` style signature. */
+export type ObjectKind = 'object';
 
-/** True for `object` / `map` / `json`. */
+/** True for `object`. */
 export function isObjectKind(kind: string): kind is ObjectKind {
-  return kind === 'object' || kind === 'map' || kind === 'json';
+  return kind === 'object';
 }
 
 const familyOf = (style: Style): string => styleFont(style).family;
@@ -74,7 +70,7 @@ function stereoFontSize(bucket: ElementColors | undefined, tags: readonly string
 
 /**
  * The font of the member rows / cells: `getStyle().getFontConfiguration(..)`
- * (`EntityImageMap.java:106`, `MethodsOrFieldsArea.java:240`
+ * (`MethodsOrFieldsArea.java:240`
  * `FontConfiguration.create(skinParam, style, colors)`), i.e. the
  * `<sname>` style's FontName / FontSize / FontStyle over the diagram default.
  */

@@ -130,10 +130,10 @@ describe('a caller`s minimumWidth on a leaf is its style`s MinimumWidth (#312)',
   const viewBox = (source: string, options: RenderOptions): string | undefined =>
     / viewBox="([^"]*)"/.exec(renderSource(source, options))?.[1];
 
-  // The jar's boxes with `<name> { MinimumWidth 200 }` written; an actor's is 211 wide there (#405).
+  // The jar's boxes with `<name> { MinimumWidth 200 }` written (`class-entity-images/actor-minwidth` for the actor).
   it.each([
     ['usecase U', '0 0 174 70'],
-    ['actor U', '0 0 284 92'],
+    ['actor U', '0 0 211 92'],
     ['() U', '0 0 213 75'],
   ])('%s is widened by it', (leaf, box) => {
     const source = uml('allow_mixing', 'class A', leaf);

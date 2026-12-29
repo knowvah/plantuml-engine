@@ -22,9 +22,8 @@ export interface ThemeGraphColorsA {
    *  deliberately omits these two so a genuinely unstyled theme reads
    *  `undefined`. Each `...package_,group`-signature consumer (the
    *  populated-namespace cluster, `Cluster.java:285-296`) supplies its
-   *  OWN unstyled default: class in `class-package-style.ts
-   *  #namespaceColorFill`/`#packageBorderColor`, description in
-   *  core `Cluster#getBackColor` (`svek/Cluster.ts`, #302). The
+   *  OWN unstyled default: core `Cluster#getBackColor`
+   *  (`svek/Cluster.ts`, #302). The
    *  collapsed-EMPTY-package leaf's `...package_,title` signature
    *  (`EntityImageEmptyPackage.java:87-88`, no `group` ancestor) reads
    *  the SAME field ONLY as a mid-tier override -- above its own
@@ -40,8 +39,7 @@ export interface ThemeGraphColorsA {
    *  #PACKAGE_STROKE_WIDTH`). NOTE: the title's own FontSize/FontColor
    *  overrides are NOT dedicated fields here -- class reads the
    *  generic `colors.elements.package.{fontSize,font}` bucket instead
-   *  (shared with description's package/folder USymbol rendering, see
-   *  `class-package-style.ts#packageTitleFontSize`/`#packageTitleFontColor`). */
+   *  (shared with description's package/folder USymbol rendering). */
   packageBorderThickness?: number;
   /** G2 N51: `skinparam classBorderColor #X` / `skinparam class {
    *  BorderColor #X }` -- the classifier box's own bare (non-`<style>`,

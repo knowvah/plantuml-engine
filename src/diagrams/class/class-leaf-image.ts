@@ -13,19 +13,18 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';
-import { classUSymbolKeyword } from './class-description-style.js';
 import { UnsupportedOperationException, IllegalStateException } from '../../core/real/AbstractReal.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
 import { MagneticBorderNone } from '../../core/klimt/geom/MagneticBorderNone.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
+import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import { Margins, resolveShapeType } from '../../core/svek/image/EntityImageDescription.js';
-import { descriptionLeafUSymbol } from '../../core/decoration/symbol/usymbol-resolve.js';
+import { Margins } from '../../core/svek/image/EntityImageDescription.js';
 import { createEntityImageBlockInternal } from '../../core/svek/GeneralImageBuilder.js';
 import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
-import { EntityImageEmptyPackage } from '../../core/svek/image/EntityImageEmptyPackage.js';
+import { EntityImageProtected } from '../../core/svek/EntityImageProtected.js';
 import { EntityImageNoteSized } from '../../core/svek/image/EntityImageNoteSized.js';
 import type { PortionShower } from '../../core/cucadiagram/PortionShower.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
@@ -34,22 +33,15 @@ import { ShapeType } from '../../core/svek/ShapeType.js';
 import { paintOf } from '../../core/svek/svek-edge-input.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import { UnportedError } from '../../core/svek/UnportedError.js';
-import { linkInfosOf } from '../../core/svek/image/EntityImageDescriptionLinkScan.js';
-import { spriteDimsLookupFor } from '../../core/sprite-commands.js';
-import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import { Direction } from '../../core/abel/Direction.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST, Classifier, ClassNote } from './ast.js';
 import type { ClassCoreLeaf } from './class-geo-types.js';
 import type { ClassSkinParam } from './class-skin-param.js';
-import { leafMagneticBorder } from './class-leaf-magnetic-border.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
-import { measureCircleInterfaceShield } from './class-layout-leaf-shapes.js';
 import { widenMeasuredClassifier } from './class-layout-generic-classifier.js';
 import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import { classFamilyPorts } from './class-port-rows.js';
-import { mapPorts } from './class-map-port-rows.js';
-import { portFont } from './class-port-style.js';
 import { measureNote, type NoteMeasurement } from './note-layout-measure.js';
 import { OPALE_Y_SPACING } from './note-geo.js';
 import { ASSOC_POINT_SIZE, LOLLIPOP_SIZE } from './class-lollipop.js';
@@ -78,14 +70,12 @@ interface LeafAnswer {
   readonly shapeType: ShapeType;
   readonly shield?: () => Margins;
   readonly ports?: () => Ports;
-  readonly portLabelWidth?: () => number;
-  readonly magneticBorder?: () => MagneticBorder;
 }
 
 /** A class leaf's image for the driver: its measured size, no drawing (D2). */
 export class ClassLeafImage implements SvekNodeImage {
   private dim: XDimension2D | undefined;
-  private border: MagneticBorder | undefined;
+  private readonly border = new MagneticBorderNone();
   /** The last angle core reported, which class's renderer draws a half lollipop at. */
   private impact: number | undefined;
 
@@ -125,9 +115,8 @@ export class ClassLeafImage implements SvekNodeImage {
     return this.entity.isHidden();
   }
 
-  /** Built the first time an edge end asks and kept: every end and every draw asks. */
+  /** None: of the leaf images only a folder has one, and core builds it. @see EntityImageDescription.java:408-427 */
   getMagneticBorder(): MagneticBorder {
-    this.border ??= this.answer.magneticBorder?.() ?? new MagneticBorderNone();
     return this.border;
   }
 
@@ -137,9 +126,7 @@ export class ClassLeafImage implements SvekNodeImage {
 
   /** `EntityImagePort#getMaxWidthFromLabelForEntryExit`; no other image has one (`SvekNode.java:204`). */
   getMaxWidthFromLabelForEntryExit(_stringBounder: StringBounder): number {
-    if (this.answer.portLabelWidth === undefined)
-      throw new UnsupportedOperationException(`a port label width on the non-port leaf ${this.entity.getName()}`);
-    return this.answer.portLabelWidth();
+    throw new UnsupportedOperationException(`a port label width on the non-port leaf ${this.entity.getName()}`);
   }
 
   /** The last call wins. @see EntityImageLollipopInterface.java:138-140 */
@@ -175,34 +162,45 @@ function likeClassSize(ent: Entity, measured: MeasuredClassifier): MeasuredClass
   return measured;
 }
 
-/** The shape `EntityImageDescription` gives `classifier`. */
-function descriptionShape(classifier: Classifier, theme: Theme): ShapeType {
-  const symbol = descriptionLeafUSymbol(classUSymbolKeyword(classifier), theme);
-  return symbol === undefined
-    ? ShapeType.RECTANGLE
-    : resolveShapeType(symbol, theme.fixCircleLabelOverlapping === true);
-}
-
 /** The leaf images of one page. */
 export class ClassLeafImages {
   private readonly classifiers = new Map<Entity, Classifier>();
   private readonly notes = new Map<Entity, ClassNote[]>();
   private readonly noteMeasures = new Map<string, NoteMeasurement>();
   private readonly images = new Map<Entity, SvekNodeImage>();
-  /** The images core built and draws. */
-  private readonly coreImages = new Set<SvekNodeImage>();
 
   constructor(private readonly ctx: ClassLeafContext) {
     for (const c of ctx.ast.classifiers) if (c.entity !== undefined) this.classifiers.set(c.entity, c);
     for (const n of ctx.ast.notes) this.indexNote(n);
   }
 
-  /** The `leafImageOf` seam. */
-  readonly imageOf = (ent: Entity): SvekNodeImage => {
+  /**
+   * The `leafImageOf` seam: the image of a leaf class still sizes itself, none for every other leaf, which the driver
+   * builds with core's dispatch and its own registry (`GeneralImageBuilder.java:104-262`; a port reads its node and its
+   * parent cluster, a hexagon its polygon).
+   */
+  readonly imageOf = (ent: Entity): SvekNodeImage | undefined => {
     const image = this.build(ent);
-    this.images.set(ent, image);
+    if (image !== undefined) this.images.set(ent, image);
     return image;
   };
+
+  /**
+   * `ent`'s image for a maker with no svek registry (ELK, `CucaDiagramFileMakerElk.java:462-475`): the seam's, else
+   * core's over a registry whose nodes have no polygon. One per entity.
+   */
+  imageFor(ent: Entity): SvekNodeImage {
+    const known = this.images.get(ent);
+    if (known !== undefined) return known;
+    const image =
+      this.imageOf(ent) ??
+      createEntityImageBlockInternal(ent, skinParamOf(ent), NO_POLYGONS, {
+        isHideEmptyDescriptionForState: ent.getDiagram().isHideEmptyDescriptionForState(),
+        portionShower: this.ctx.portionShower,
+      });
+    this.images.set(ent, image);
+    return image;
+  }
 
   /** The angle core reported on `ent`'s image (`EntityImageLollipopInterface#addImpact`). */
   impactOf(ent: Entity): number | undefined {
@@ -210,18 +208,24 @@ export class ClassLeafImages {
     return image instanceof ClassLeafImage ? image.getImpact() : undefined;
   }
 
-  /** What core draws of `ent` itself; none for a leaf class's renderer draws. */
-  coreLeafOf(ent: Entity): ClassCoreLeaf | undefined {
-    const image = this.images.get(ent);
-    if (image === undefined || !this.coreImages.has(image)) return undefined;
+  /**
+   * What core draws of `ent` itself; none for a leaf class's renderer draws. `image` is the one the driver built
+   * (`SvekNode#getImage`), absent for a maker that asked {@link imageFor}.
+   */
+  coreLeafOf(ent: Entity, image: TextBlock | undefined = this.images.get(ent)): ClassCoreLeaf | undefined {
+    if (image === undefined || !this.isCoreImage(image)) return undefined;
     const dim = image.calculateDimension(new MeasurerStringBounder(this.ctx.measurer));
     const backcolor = paintOf(skinParamOf(ent).getBackgroundColor());
     return { image, width: dim.getWidth(), height: dim.getHeight(), backcolor };
   }
 
-  /** Whether core built `image`, and so draws it. */
-  isCoreImage(image: SvekNodeImage): boolean {
-    return this.coreImages.has(image);
+  /** Whether core built `image`, and so draws it: any image but class's own answers and what protects one. */
+  isCoreImage(image: TextBlock): boolean {
+    return !(
+      image instanceof ClassLeafImage ||
+      image instanceof EntityImageNoteSized ||
+      image instanceof EntityImageProtected
+    );
   }
 
   /** The record of a leaf that is no note. */
@@ -263,7 +267,7 @@ export class ClassLeafImages {
     else group.push(note);
   }
 
-  private build(ent: Entity): SvekNodeImage {
+  private build(ent: Entity): SvekNodeImage | undefined {
     const leafType = ent.getLeafType();
     const notes = this.notes.get(ent);
     if (leafType === LeafType.TIPS && notes !== undefined) return new ClassLeafImage(ent, this.tipsAnswer(notes));
@@ -271,27 +275,8 @@ export class ClassLeafImages {
       return new EntityImageNoteSized(ent, skinParamOf(ent), this.noteMeasure(notes[0]!));
     const classifier = this.classifiers.get(ent);
     if (classifier === undefined) throw new IllegalStateException(`class leaf ${ent.getName()} has no AST record`);
-    // A symbol-less empty package is core's own image (`GeneralImageBuilder.java:201-204`).
-    if (leafType === LeafType.EMPTY_PACKAGE && ent.getUSymbol() === undefined)
-      return this.core(new EntityImageEmptyPackage(ent, skinParamOf(ent), this.ctx.portionShower));
-    if (leafType === LeafType.STATE) return this.core(this.stateImage(ent));
-    return new ClassLeafImage(ent, this.answer(ent, classifier));
-  }
-
-  private core<T extends SvekNodeImage>(image: T): T {
-    this.coreImages.add(image);
-    return image;
-  }
-
-  /**
-   * A `state` leaf of a mixed document (`CommandCreateElementFull2.java:239-241`) is core's own image, by the one
-   * dispatch (`GeneralImageBuilder.java:130-143`). Its position is always NORMAL here, so the arm reads no node.
-   */
-  private stateImage(ent: Entity): SvekNodeImage {
-    return createEntityImageBlockInternal(ent, skinParamOf(ent), NO_POLYGONS, {
-      isHideEmptyDescriptionForState: ent.getDiagram().isHideEmptyDescriptionForState(),
-      portionShower: this.ctx.portionShower,
-    });
+    const answer = this.answer(ent, classifier);
+    return answer === undefined ? undefined : new ClassLeafImage(ent, answer);
   }
 
   /** `EntityImageTips#calculateDimensionSlow`: the tips stacked, each with its `ySpacing`. @see EntityImageTips.java:119-130 */
@@ -304,17 +289,15 @@ export class ClassLeafImages {
     return { size: () => size, shapeType: ShapeType.RECTANGLE };
   }
 
-  private answer(ent: Entity, classifier: Classifier): LeafAnswer {
-    const measured = this.measuredOf(classifier);
-    const size = (): MeasuredClassifier => measured;
-    if (LIKE_CLASS_KINDS.has(classifier.kind)) return this.likeClassAnswer(ent, classifier, measured);
+  /** What class sizes itself: a like-class leaf, an object, a lollipop and the two association leaves. */
+  private answer(ent: Entity, classifier: Classifier): LeafAnswer | undefined {
+    if (LIKE_CLASS_KINDS.has(classifier.kind)) {
+      return this.likeClassAnswer(ent, classifier, this.measuredOf(classifier));
+    }
+    const size = (): MeasuredClassifier => this.measuredOf(classifier);
     switch (ent.getLeafType()) {
       case LeafType.OBJECT:
-        return { size, ...this.rowPorts(ent, classifier, measured) };
-      case LeafType.MAP:
-        return { size, shapeType: ShapeType.RECTANGLE_HTML_FOR_PORTS, ports: () => mapPorts(classifier, measured) };
-      case LeafType.JSON:
-        return { size, shapeType: ShapeType.RECTANGLE_HTML_FOR_PORTS };
+        return { size, ...this.rowPorts(ent, classifier, this.measuredOf(classifier)) };
       case LeafType.LOLLIPOP_FULL:
       case LeafType.LOLLIPOP_HALF:
         return { size: () => ({ width: LOLLIPOP_SIZE, height: LOLLIPOP_SIZE }), shapeType: ShapeType.CIRCLE };
@@ -323,7 +306,7 @@ export class ClassLeafImages {
       case LeafType.ASSOCIATION:
         return { size, shapeType: ShapeType.DIAMOND };
       default:
-        return this.descriptionAnswer(ent, classifier, measured);
+        return undefined;
     }
   }
 
@@ -344,44 +327,5 @@ export class ClassLeafImages {
       shapeType: ShapeType.RECTANGLE_HTML_FOR_PORTS,
       ports: () => classFamilyPorts(measured, names, classifier.kind),
     };
-  }
-
-  /** `EntityImageDescription` or `EntityImagePort`. */
-  private descriptionAnswer(ent: Entity, classifier: Classifier, measured: MeasuredClassifier): LeafAnswer {
-    const { theme, ast } = this.ctx;
-    const size = (): MeasuredClassifier => measured;
-    switch (ent.getLeafType()) {
-      case LeafType.PORTIN:
-      case LeafType.PORTOUT:
-        return { size, shapeType: ShapeType.RECTANGLE_PORT, portLabelWidth: () => this.portLabelWidth(classifier) };
-      case LeafType.CIRCLE:
-        return {
-          size,
-          shapeType: descriptionShape(classifier, theme),
-          shield: () => this.circleShield(ent, classifier),
-        };
-      default: {
-        const shapeType = descriptionShape(classifier, theme);
-        if (shapeType !== ShapeType.FOLDER) return { size, shapeType };
-        const magneticBorder = (): MagneticBorder =>
-          leafMagneticBorder(classifier, measured, { theme, sprites: ast.sprites });
-        return { size, shapeType, magneticBorder };
-      }
-    }
-  }
-
-  /** `getDesc()`'s width at the port style's font. @see AbstractEntityImageBorder.java:78-82, EntityImagePort.java:90-94 */
-  private portLabelWidth(classifier: Classifier): number {
-    const { theme, measurer } = this.ctx;
-    const font = portFont(classifier, theme);
-    const { lines } = splitDisplayLines(classifier.display);
-    return Math.max(0, ...lines.map((l) => measurer.measure(l, font).width));
-  }
-
-  /** `EntityImageDescription#getShield` of an interface circle. @see EntityImageDescription.java:251-275 */
-  private circleShield(ent: Entity, classifier: Classifier): Margins {
-    const { theme, measurer, ast } = this.ctx;
-    const sprites = ast.sprites === undefined ? undefined : spriteDimsLookupFor(ast.sprites);
-    return measureCircleInterfaceShield(classifier, theme, measurer, sprites, linkInfosOf(ent));
   }
 }

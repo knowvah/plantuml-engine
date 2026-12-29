@@ -1,7 +1,7 @@
 /**
  * The font of a classifier's `<<stereotype>>` label (and, for classes, of the generic box that shares it): the
  * `stereotype` style of the leaf's own query, `forStereotypeItself(stereotype)` (upstream 53fba993513 for classes,
- * e7e3d8063b5 / #3013 for objects, maps and JSON). Before those commits the label read the legacy
+ * e7e3d8063b5 / #3013 for objects). Before those commits the label read the legacy
  * `FontParam.CLASS_STEREOTYPE` / `OBJECT_STEREOTYPE` skinparam chain (`legacy-stereotype-font.ts`), which no
  * `<style>` reached.
  *
@@ -11,8 +11,6 @@
  *
  * @see net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:83-87,133-147 (upstream a720bdd)
  * @see net/sourceforge/plantuml/svek/image/EntityImageObject.java:103-107,122-126 (upstream a720bdd)
- * @see net/sourceforge/plantuml/svek/image/EntityImageMap.java:101-105,136-140 (upstream a720bdd)
- * @see net/sourceforge/plantuml/svek/image/EntityImageJson.java:101-105,138-142 (upstream a720bdd)
  */
 import { noGradient, parseColor } from '../../core/paint.js';
 import { parseFontStyleFlags } from '../../core/skinparam-key-handlers-shared.js';
@@ -38,12 +36,12 @@ export interface StereotypeFontValues {
 
 /**
  * The skin's answer: `classDiagram { class { stereotype { FontSize 12 } } }` and its `objectDiagram`
- * `object`/`map`/`json` twins, `stereotype { FontStyle italic }`, `root { FontColor black }`.
+ * `object` twin, `stereotype { FontStyle italic }`, `root { FontColor black }`.
  * @see skin/plantuml.skin (upstream a720bdd), `stereotype` and `classDiagram`/`objectDiagram` blocks
  */
 export const STEREOTYPE_FONT_DEFAULTS = { size: 12, bold: false, italic: true, color: '#000000' } as const;
 
-/** The label's style on `builder`: the object images' own query, else `EntityImageClassHeader`'s. */
+/** The label's style on `builder`: the object image's own query, else `EntityImageClassHeader`'s. */
 function labelStyleOf(builder: StyleBuilder, kind: string, stereotype: Stereotype | undefined): Style | undefined {
   const styled = isObjectKind(kind)
     ? getObjectStyleStereotype(kind, builder, stereotype)
@@ -119,10 +117,8 @@ export function annotateStereotypeFonts(classifiers: readonly Classifier[], buil
 /** The merged-style answers a classifier's geometry carries to the renderer, by the name both give them. */
 const MERGED_STYLE_FIELDS = [
   'classStyles',
-  'descriptionStyles',
   'memberIconStyles',
   'objectStyles',
-  'portStyle',
   'shapeStyle',
   'stereotypeFont',
 ] as const;

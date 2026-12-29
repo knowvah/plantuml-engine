@@ -221,7 +221,7 @@ export interface ElementColors {
    * BOTH branches, in source order, so the plain object's last-write-wins
    * semantics reproduce that tie-break for free. Consulted ahead of
    * {@link stereotypeFontByStereo}/{@link fontByStereo} by
-   * `class-package-style.ts#elementStereoFontColor` only — the folder-family
+   * `theme-element-resolve.ts` only — the folder-family
    * empty-package leaf's stereotype colour is a DIFFERENT, non-Style-cascade
    * legacy lookup (`emptyPackageStereoFontColor`'s own doc comment) that
    * must keep reading {@link stereotypeFontByStereo} alone.

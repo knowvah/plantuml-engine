@@ -16,7 +16,7 @@ import type { ClassDiagramAST, Classifier, Member } from '../../src/diagrams/cla
 import { createClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
 import { beginPage, pageDiagramFactory, type UnboundAST } from '../../src/diagrams/class/class-page-finish.js';
 import { runHideShowCommand, runRemoveRestoreCommand } from '../../src/diagrams/class/class-hide-commands.js';
-import { leafTypeOfKind, newClassifierRecord } from '../../src/diagrams/class/class-parse-entities.js';
+import { leafTypeOf, newClassifierRecord } from '../../src/diagrams/class/class-parse-entities.js';
 import type { ParseState } from '../../src/diagrams/class/class-parse-state.js';
 import { isMethodMember } from '../../src/diagrams/class/class-member-rows.js';
 import { circleShown, portionShown, shownMembers, stereotypeShown } from '../../src/diagrams/class/class-visibility.js';
@@ -37,7 +37,7 @@ export function withClassModel(ast: UnboundAST, lines: readonly string[] = []): 
   for (const c of ast.classifiers) {
     const quark = d.quarkInContext(true, c.id);
     const display = Display.getWithNewlines(d.getPragma(), c.display);
-    const entity = d.reallyCreateLeaf(undefined, quark, display, leafTypeOfKind(c.kind), undefined);
+    const entity = d.reallyCreateLeaf(undefined, quark, display, leafTypeOf(c), undefined);
     for (const member of c.members) entity.getBodier().addFieldOrMethod(bodyLine(member));
     c.entity = entity;
   }

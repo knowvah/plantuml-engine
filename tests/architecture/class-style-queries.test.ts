@@ -69,23 +69,17 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
   'class-visibility-icon.ts': `member icons: ${HAND_BUILT}`,
   'renderer-classifier-badge-tag.ts': `spot and generic box: ${HAND_BUILT}`,
   'renderer-classifier-box.ts': `class corner: ${HAND_BUILT}`,
-  'renderer-classifier-colors.ts': `class, object, map and json paints: ${HAND_BUILT}`,
+  'renderer-classifier-colors.ts': `class and object paints: ${HAND_BUILT}`,
   'renderer-classifier-header-split.ts': `class header background: ${HAND_BUILT}`,
   'renderer-classifier-row-font-color.ts': `class and object text colours: ${HAND_BUILT}`,
   'renderer-classifier-rows.ts': 'a member row with no measured font: a hand-built geometry (D2)',
   'renderer-classifier-scoped-colors.ts': `class and object backgrounds: ${HAND_BUILT}`,
-  // Objects, maps and json.
+  // Objects.
   'class-object-header-split.ts': `object corner and header background: ${HAND_BUILT}`,
   'class-object-map-header.ts': 'object stereotype font: a hand-built AST (D2)',
   'class-object-map-sizing.ts': `object widths and shadow: ${HAND_BUILT}`,
   'object-kind-style.ts': `object fonts: ${HAND_BUILT}`,
   'renderer-classifier-dash.ts': 'object dash: a hand-built AST (D2)',
-  // The other leaves.
-  'class-description-legacy.ts': `description leaves: ${HAND_BUILT}`,
-  'class-package-style.ts': `description leaf titles and stereotypes: ${HAND_BUILT}`,
-  'class-description-looks.ts': "the description leaf sizer's box floor, as description's own (#324)",
-  'class-port-style.ts': `port font: ${HAND_BUILT}`,
-  'renderer-entity-port.ts': `port paints: ${HAND_BUILT}`,
   // Other issues' elements.
   'class-elk-links.ts': ELK,
   'note-layout-measure.ts': NOTE,
@@ -99,7 +93,7 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
  * How many modules {@link THEME_READERS} lists. Lower it when a module leaves the list; raising it needs a decision
  * journal entry naming the new reader, so the list cannot grow by a one-line edit to it alone.
  */
-const THEME_READER_CEILING = 27;
+const THEME_READER_CEILING = 22;
 
 /**
  * `source` with comments and import statements removed, so a doc comment or an import is not a read. Printed from the

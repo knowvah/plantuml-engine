@@ -1,0 +1,9 @@
+@startuml
+class C
+package P {
+}
+package "Named one" as Q <<Frame>> {
+}
+C --> P
+P --> Q
+@enduml

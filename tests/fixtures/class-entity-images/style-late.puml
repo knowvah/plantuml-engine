@@ -1,0 +1,14 @@
+@startuml
+allowmixing
+class K
+usecase U
+<style>
+title {
+  LineColor blue
+  LineThickness 3
+}
+</style>
+usecase V
+K --> U
+K --> V
+@enduml

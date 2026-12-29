@@ -2,8 +2,7 @@
  * creole-atoms-image-resolver.ts — SI5b+E2r T7 (moved from `diagrams/
  * description/render-atoms.ts` by SI27 T2 — upstream's `AtomSprite`/
  * `SvgNanoParser` decomposition is ONE shared place both the description
- * engine (`renderer-entity.ts`) and the class engine
- * (`class/renderer-usymbol-entity.ts`, its usecase/actor leaves) call
+ * engine and the class engine call
  * through `makeAtomImageResolverFor`): builds the `AtomImageResolver`
  * factory that turns creole `<img>`/`<$sprite>` atoms (T6, `core/creole-
  * atoms.ts`) into actual SVG `<image>` geometry at render time,

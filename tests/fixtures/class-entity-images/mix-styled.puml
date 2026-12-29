@@ -1,0 +1,17 @@
+@startuml
+allowmixing
+<style>
+usecase {
+  BackGroundColor lightblue
+  LineColor navy
+}
+database {
+  FontColor red
+}
+</style>
+class C
+usecase "Styled\ncase" as U <<main>>
+database "Store" as D #pink
+C --> U
+U --> D
+@enduml

@@ -17,7 +17,7 @@ import type { ParseState } from './parser.js';
 import { type UrlInfo } from './class-url.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import { entityAt, leafAt, quarkAt, quarkFor } from './class-ensure-classifier.js';
-import { leafTypeOfKind, usymbolOf } from './class-parse-entities.js';
+import { leafTypeOf, usymbolOf } from './class-parse-entities.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../../core/url/Url.js';
 import { extractBody, extractDecorations, extractInheritance, parseIdDisplay } from './class-declaration-extractors.js';
 import { extractNodeStereotype } from '../description/parse-helpers.js';
@@ -422,7 +422,7 @@ const BAD_NAME = 'Bad name';
  * matching `}`.
  */
 function refuseFailedMute(state: ParseState, decl: ClassCommandDecl, existing: Entity): boolean {
-  if (existing.muteToType(leafTypeOfKind(decl.kind), usymbolOf(state.diagram, decl.usymbol))) return false;
+  if (existing.muteToType(leafTypeOf(decl), usymbolOf(state.diagram, decl.usymbol))) return false;
   const message = decl.opensBody ? `Cannot create ${decl.id} because it already exists` : BAD_NAME;
   if (decl.opensBody) {
     state.pendingBodyRefusal = { message };

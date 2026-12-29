@@ -6,6 +6,7 @@ import type { Entity } from '../../core/abel/Entity.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import { DEGENERATED_DELTA } from '../../core/svek/EntityImageDegenerated.js';
 import { SIMPLE_EMPTY_SIZE } from '../../core/svek/EntityImageSimpleEmpty.js';
+import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
 import { classifierGeoAt } from './class-geo-builders.js';
@@ -41,11 +42,18 @@ function leafGeometry(leaf: ClassLeafGeo, margin: DocumentMargin | undefined): C
   return { ...documentDimsFields(block, margin), ...documentMarginField(margin), leaves: [leaf] };
 }
 
-function classifierPage(ent: Entity, classifier: Classifier, images: ClassLeafImages, theme: Theme): ClassGeometry {
+/** What a lone leaf's page is built from. */
+interface DegeneratePage {
+  readonly images: ClassLeafImages;
+  readonly theme: Theme;
+}
+
+function classifierPage(ent: Entity, classifier: Classifier, orig: TextBlock, page0: DegeneratePage): ClassGeometry {
+  const { images, theme } = page0;
   const margin = classDocumentMargin(theme);
   const measured = images.measuredOf(classifier);
   const corner = cornerOf(margin);
-  const coreLeaf = images.coreLeafOf(ent);
+  const coreLeaf = images.coreLeafOf(ent, orig);
   const { width, height } = coreLeaf ?? measured;
   const box = { ...corner, width, height };
   // `EntityImageDegenerated` draws the image itself, hidden or not, and never the border around a protected one.
@@ -60,10 +68,14 @@ function classifierPage(ent: Entity, classifier: Classifier, images: ClassLeafIm
   };
 }
 
-/** `EntityImageDegenerated`: `ent`, the page's one leaf, {@link DEGENERATED_DELTA} from every side. */
-export function degeneratePageGeometry(ent: Entity, images: ClassLeafImages, theme: Theme): ClassGeometry {
+/**
+ * `EntityImageDegenerated`: `ent`, the page's one leaf, {@link DEGENERATED_DELTA} from every side. `orig` is the image
+ * the driver wrapped (`EntityImageDegenerated#getOrig`), which core draws when core built it.
+ */
+export function degeneratePageGeometry(ent: Entity, orig: TextBlock, page: DegeneratePage): ClassGeometry {
+  const { images, theme } = page;
   const classifier = images.classifierOf(ent);
-  if (classifier !== undefined) return classifierPage(ent, classifier, images, theme);
+  if (classifier !== undefined) return classifierPage(ent, classifier, orig, page);
   const note = images.notesOf(ent)[0]!; // a leaf is one of the two
   const margin = classDocumentMargin(theme);
   const placement = { uid: ent.getUid(), hidden: false };

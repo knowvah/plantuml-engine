@@ -1,0 +1,10 @@
+@startuml
+allowmixing
+skinparam databaseBackgroundColor #AA1122
+skinparam classBackgroundColor #FEFECE
+class C
+database DB
+node N
+C --> DB
+DB --> N
+@enduml

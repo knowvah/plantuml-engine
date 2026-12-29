@@ -16,7 +16,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../../src/diagrams/class/ast.js';
 import type { Visibility } from '../../../src/diagrams/class/class-member-ast.js';
 import type { UnboundAST } from '../../../src/diagrams/class/class-page-finish.js';
-import { memberShown, shownRawBodyLines } from '../../../src/diagrams/class/class-visibility.js';
+import { shownMembers, shownRawBodyLines } from '../../../src/diagrams/class/class-visibility.js';
 import { drawnOf, withClassModel } from '../../helpers/class-model.js';
 
 function parse(source: string): ClassDiagramAST {
@@ -26,6 +26,11 @@ function parse(source: string): ClassDiagramAST {
     .filter((l) => l.length > 0);
   const block: UmlSource = { lines, type: 'class' };
   return parseClass(block);
+}
+
+/** Whether `member` survives the hides on its classifier (core answer). */
+function memberShown(c: Classifier, member: Member): boolean {
+  return shownMembers(c).includes(member);
 }
 
 /** Whether member `name` of the first classifier is hidden (core answer). */

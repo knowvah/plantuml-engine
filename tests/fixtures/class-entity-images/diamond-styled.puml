@@ -1,0 +1,14 @@
+@startuml
+<style>
+diamond {
+  BackGroundColor yellow
+  LineColor red
+  LineThickness 2
+}
+</style>
+class A
+diamond D
+diamond "Shown name" as E #pink
+A --> D
+D --> E
+@enduml

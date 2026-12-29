@@ -24,9 +24,7 @@ import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
 import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { Style } from '../../core/style/Style.js';
 import type { ShapeLeafStyle } from './class-shape-leaf.js';
-import type { ClassDescriptionStyles } from './class-description-style.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
@@ -39,9 +37,7 @@ export type { ClassifierRowGeo } from './class-geo-row-types.js';
 
 export { isNoteGeo, isClassifierGeo, classifierLeaves, noteLeaves, type ClassLeafGeo } from './class-leaf-geo.js';
 
-import type { JsonBodyItem } from './class-geo-json-types.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
-import type { Point2D } from '../../core/klimt/UTranslate.js';
 
 export interface ClassifierGeo {
   id: string;
@@ -124,12 +120,6 @@ export interface ClassifierGeo {
    *  classifier whose body does not trigger `class-body-enhanced.ts
    *  #isEnhancedBody`. */
   enhancedBody?: EnhancedBodyGeo;
-  /** M3(c): copied unchanged from `MeasuredClassifier.jsonBody`
-   *  (`class-layout-helpers.ts`'s doc comment) -- present only on a
-   *  `kind:'json'` leaf, and the thing `renderer-classifier-box.ts
-   *  #buildBodyPrimitives` draws INSTEAD OF the `dividerYs`/`rows` Y-sort
-   *  merge for one. */
-  jsonBody?: readonly JsonBodyItem[];
   /** odd T2c: the higher of the stereotype's and the name's `LimitFinder` text tops, off the box's `y`. */
   headerInkTop?: number;
   /** odd T2b: `dimTitle.getHeight()` of an `object`/`map`/`json` box, which sizes its header split. */
@@ -144,10 +134,6 @@ export interface ClassifierGeo {
   objectStyles?: ObjectImageStyles;
   /** Copied from `Classifier.stereotypeFont`: the stereotype label's `stereotype` style. */
   stereotypeFont?: StereotypeFontValues;
-  /** Copied from `Classifier.descriptionStyles`. */
-  descriptionStyles?: ClassDescriptionStyles;
-  /** Copied from `Classifier.portStyle`. */
-  portStyle?: Style;
   /** Copied from `Classifier.shapeStyle`. */
   shapeStyle?: ShapeLeafStyle;
   /** Copied from `Classifier.lollipopKind`. */
@@ -233,14 +219,6 @@ export interface ClassifierGeo {
    *  shifted every shape in the document by that much
    *  (`.agent-notes/class-ink-shared-offset-groups.md` item (b)). */
   symbolInk?: LeafSymbolInk;
-  /** `EntityImagePort#upPosition` of a port leaf: its label above the square (`class-geo-builders-port.ts`). */
-  entityPortUp?: boolean;
-
-  /** cdd8 T1e: `SvekNode#getPolygon` for a `ShapeType.HEXAGON` leaf, in the
-   *  node's own frame (`DotStringFactory.java:414-420`), drawn by
-   *  `EntityImageDescription#drawHexagon`. Set by `class-hexagon-leaf.ts
-   *  #stampHexagonInk`; absent for every other leaf. */
-  hexagonPolygon?: readonly Point2D[];
 }
 
 export type { ClassGeometry, ClassPageBoundary } from './class-geo-geometry-types.js';
@@ -259,9 +237,3 @@ export interface ClassElkGeometry {
   readonly result: ElkMakerResult;
   readonly leafGeos: readonly ClassifierGeo[];
 }
-
-// cdd-T6: `JsonBodyItem` moved to `class-geo-json-types.ts` when four
-// new fields pushed this file past the 500-line hook cap
-// (pre-authorised split re-export) -- a pure move, re-exported below so no
-// consumer's import path changed.
-export type { JsonBodyItem } from './class-geo-json-types.js';

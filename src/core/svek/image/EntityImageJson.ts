@@ -41,7 +41,7 @@ import { UGroup, UGroupType } from '../../klimt/shape/UGroup.js';
 import { URectangle } from '../../klimt/shape/URectangle.js';
 import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
-import type { Pragma } from '../../skin/Pragma.js';
+import type { CellSkinParam } from '../../cucadiagram/TextBlockMap.js';
 import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
@@ -54,7 +54,7 @@ import type { LeafImageSkinParam } from './AbstractEntityImage.js';
 import { Margins } from './EntityImageDescriptionSupport.js';
 import { entityDecorationOf, ownColorOf, stereoLabelsOf } from './leaf-entity-params.js';
 import { buildTextBlock } from './EntityImageDescriptionTextBlock.js';
-import { applyFore, inGroup, mergedStyleOf, styleColor } from './leaf-image-support.js';
+import { applyFore, hcolorEquals, inGroup, mergedStyleOf, styleColor } from './leaf-image-support.js';
 import { TextBlockCucaJSon } from './TextBlockCucaJSon.js';
 
 /** `EntityImageJson:97` — `withMargin(display.create(...), 2, 2)` on the title. */
@@ -93,7 +93,8 @@ export interface EntityImageJsonParams {
   /** `getEntity().getColors().getColor(ColorType.BACK / HEADER)` (`:160-162`). */
   readonly backColor?: HColorOrPaint | undefined;
   readonly headerBackColor?: HColorOrPaint | undefined;
-  readonly pragma?: Pragma;
+  /** `getSkinParam()`, which `BodierJSon#getBody` hands the entries (`BodierJSon.java:85`). */
+  readonly skinParam: CellSkinParam;
   /** `entity.getUrl99()`: the link `drawU` opens before its group. */
   readonly url?: Url | undefined;
   /** `AbstractEntityImage#isHidden`: the entity's (`AbstractEntityImage.java:63-66`). Absent: shown. */
@@ -138,7 +139,7 @@ export class EntityImageJson implements Stencil {
     this.entries =
       p.json === undefined
         ? undefined
-        : new TextBlockCucaJSon(fontConfiguration, p.json, p.style.wrapWidth().getMaxWidth(), p.pragma);
+        : new TextBlockCucaJSon(fontConfiguration, p.skinParam, p.json, p.style.wrapWidth());
   }
 
   /** @see EntityImageJson.java:123-136 */
@@ -192,7 +193,7 @@ export class EntityImageJson implements Stencil {
     if (p.url !== undefined) withUrl.startUrl?.(p.url);
     inGroup(ug, group, () => {
       ug.apply(stroke).draw(rect);
-      if (colorKey(back) !== colorKey(headerBack)) {
+      if (!hcolorEquals(back, headerBack)) {
         const rect2 = URectangle.build(widthTotal, dimTitle.getHeight()).halfRounded(this.roundCorner);
         ug.apply(new Back(headerBack)).apply(stroke).draw(rect2);
       }
@@ -287,15 +288,8 @@ export function entityImageJsonOf(
     ),
     backColor: ownColorOf(entity, ColorType.BACK),
     headerBackColor: ownColorOf(entity, ColorType.HEADER),
-    pragma: skinParam.getPragma(),
+    skinParam,
     url: entity.getUrl99(),
     isHidden: () => entity.isHidden(),
   });
-}
-
-/** `HColor#equals` over the two back colours `drawU` compares (`EntityImageJson.java:193`). */
-function colorKey(color: HColorOrPaint): string {
-  if (typeof color === 'string') return color.toLowerCase();
-  const withString = color as { asString?: () => string };
-  return withString.asString === undefined ? JSON.stringify(color) : withString.asString().toLowerCase();
 }

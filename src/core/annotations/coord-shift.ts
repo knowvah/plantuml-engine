@@ -66,8 +66,7 @@ const Y_ATTRS = new Set(['y', 'cy', 'y1', 'y2']);
 /** Path-data command letters this codebase ever emits — always absolute
  *  (uppercase), never the lowercase relative spelling (grep-verified: the
  *  ONE path serializer, `svg-graphics-elements.ts#renderPathSegment`, and
- *  every hand-built `d=` string, e.g. `core/svg.ts`'s note-fold icon,
- *  `usymbol-shapes.ts`'s database cylinder, `sequence/renderer.ts`'s
+ *  every hand-built `d=` string, e.g. `core/svg.ts`'s note-fold icon, `sequence/renderer.ts`'s
  *  lifeline cap — all emit M/L/Q/C/A/Z uppercase only). */
 const PATH_COMMAND_RE = /([MLCQAZ])([^MLCQAZ]*)/g;
 

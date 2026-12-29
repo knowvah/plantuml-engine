@@ -417,14 +417,6 @@
       "upstream": "AbstractEntityDiagram"
     },
     {
-      "file": "src/diagrams/class/class-geo-builders-port.ts",
-      "upstream": "EntityImagePort"
-    },
-    {
-      "file": "src/diagrams/class/class-geo-json-types.ts",
-      "upstream": "TextBlockCucaJSon"
-    },
-    {
       "file": "src/diagrams/class/class-hide-commands.ts",
       "upstream": "CommandHideShow2"
     },
@@ -441,32 +433,12 @@
       "upstream": "CommandRemoveRestore"
     },
     {
-      "file": "src/diagrams/class/class-ink-shapes.ts",
-      "upstream": "TextBlockCucaJSon"
-    },
-    {
       "file": "src/diagrams/class/class-json-commands.ts",
       "upstream": "CommandCreateJsonSingleLine"
     },
     {
-      "file": "src/diagrams/class/class-json-sizing.ts",
-      "upstream": "BodierJSon"
-    },
-    {
-      "file": "src/diagrams/class/class-json-sizing.ts",
-      "upstream": "TextBlockCucaJSon"
-    },
-    {
       "file": "src/diagrams/class/class-layout-generic-classifier-sections.ts",
       "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/class-leaf-image.ts",
-      "upstream": "AbstractEntityImageBorder"
-    },
-    {
-      "file": "src/diagrams/class/class-leaf-image.ts",
-      "upstream": "EntityImagePort"
     },
     {
       "file": "src/diagrams/class/class-line-merge.ts",
@@ -491,22 +463,6 @@
     {
       "file": "src/diagrams/class/class-map-commands.ts",
       "upstream": "CommandCreateMap"
-    },
-    {
-      "file": "src/diagrams/class/class-map-port-rows.ts",
-      "upstream": "TextBlockMap"
-    },
-    {
-      "file": "src/diagrams/class/class-map-sizing.ts",
-      "upstream": "BodierMap"
-    },
-    {
-      "file": "src/diagrams/class/class-map-sizing.ts",
-      "upstream": "EntityImageMap"
-    },
-    {
-      "file": "src/diagrams/class/class-map-sizing.ts",
-      "upstream": "TextBlockMap"
     },
     {
       "file": "src/diagrams/class/class-member-ast.ts",
@@ -617,28 +573,8 @@
       "upstream": "MethodsOrFieldsArea"
     },
     {
-      "file": "src/diagrams/class/class-object-style.ts",
-      "upstream": "EntityImageJson"
-    },
-    {
-      "file": "src/diagrams/class/class-object-style.ts",
-      "upstream": "EntityImageMap"
-    },
-    {
       "file": "src/diagrams/class/class-parse-state.ts",
       "upstream": "CommandFactoryNote"
-    },
-    {
-      "file": "src/diagrams/class/class-port-style.ts",
-      "upstream": "AbstractEntityImageBorder"
-    },
-    {
-      "file": "src/diagrams/class/class-stereotype-style.ts",
-      "upstream": "EntityImageJson"
-    },
-    {
-      "file": "src/diagrams/class/class-stereotype-style.ts",
-      "upstream": "EntityImageMap"
     },
     {
       "file": "src/diagrams/class/class-url-command.ts",
@@ -673,10 +609,6 @@
       "upstream": "GeneralImageBuilder"
     },
     {
-      "file": "src/diagrams/class/object-kind-style.ts",
-      "upstream": "EntityImageMap"
-    },
-    {
       "file": "src/diagrams/class/parser.ts",
       "upstream": "CommandCreateClassMultilines"
     },
@@ -695,22 +627,6 @@
     {
       "file": "src/diagrams/class/renderer-classifier-colors.ts",
       "upstream": "BodyEnhancedAbstract"
-    },
-    {
-      "file": "src/diagrams/class/renderer-classifier-colors.ts",
-      "upstream": "EntityImageMap"
-    },
-    {
-      "file": "src/diagrams/class/renderer-entity-port.ts",
-      "upstream": "AbstractEntityImageBorder"
-    },
-    {
-      "file": "src/diagrams/class/renderer-entity-port.ts",
-      "upstream": "EntityImagePort"
-    },
-    {
-      "file": "src/diagrams/class/renderer-group.ts",
-      "upstream": "GeneralImageBuilder"
     },
     {
       "file": "src/diagrams/class/renderer-note-stroke.ts",

@@ -1,5 +1,5 @@
 /**
- * `class-description-style.ts` (cuts #195, csq T10): a class diagram's description leaf reads `styleTitle`,
+ * A class diagram's description leaf is core's `EntityImageDescription` (cuts #195, csq T10): it reads `styleTitle`,
  * `{root, element, classDiagram, <symbol SNames>, title}` merged with its stereotype on the entity's own builder
  * (`EntityImageDescription.java:142-151`, `Entity.java:760-772`). Expected values from the jar oracles under
  * `tests/fixtures/class-usymbol-title-style/` and `tests/fixtures/usecase-title-style/skin-title-allowmixing.svg`.
@@ -7,74 +7,65 @@
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { stylePaint } from '../../../src/core/style/style-reads.js';
-import { ColorType } from '../../../src/core/abel/ColorType.js';
-import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import type { ClassDescriptionStyles } from '../../../src/diagrams/class/class-description-style.js';
-import { annotateStyles } from '../../../src/diagrams/class/class-style-annotate.js';
 import { renderSync } from '../../../src/index.js';
-import { classifierOf, parseClassLines } from '../../helpers/class-parse.js';
 
 /** `skinparam titleBorderColor red` / `titleBorderThickness 2` (`FromSkinparamToStyle.java:166-169`). */
 const TITLE_SKINPARAMS = 'skinparam titleBorderColor red\nskinparam titleBorderThickness 2';
 
-/** `red` as `stylePaint` answers it; the SVG writer shortens it to the oracle's `#F00`. */
-const RED = '#FF0000';
+/** `red` and `blue` as the SVG writer shortens them, the oracle's `#F00`. */
 const RED_SVG = '#F00';
+const BLUE_SVG = '#00F';
 
 /** The default stroke the jar keeps for a description leaf (`style-after.svg`). */
 const DEFAULT_LINE = '#181818';
 const DEFAULT_THICKNESS = 0.5;
 
-/** `body` parsed and annotated as the engine does, with the resolved styles of the classifier `id`. */
-function stylesOf(id: string, ...body: string[]): ClassDescriptionStyles | undefined {
-  const ast = parseClassLines('allowmixing', ...body);
-  annotateStyles(ast, defaultTheme, undefined);
-  return classifierOf(ast, id).descriptionStyles;
-}
-
 function render(source: string): string {
   return renderSync(source, { measurer: new DeterministicMeasurer() });
 }
 
-describe('annotateDescriptionStyles (EntityImageDescription.java:115-161)', () => {
-  it('a usecase takes the bare title skinparams: LineColor red, stroke 2', () => {
-    const style = stylesOf('U', ...TITLE_SKINPARAMS.split('\n'), 'usecase U')!.styleTitle;
-    expect(stylePaint(style, 'LineColor')).toBe(RED);
-    expect(style.getStroke().getThickness()).toBe(2);
-  });
+/** A class diagram of `class K` and `body`, mixing allowed. */
+function mixed(...body: string[]): string {
+  return render(['@startuml', 'allowmixing', ...body, '@enduml'].join('\n'));
+}
 
-  it('an actor and a component take them too (GeneralImageBuilder.java:162-180)', () => {
+/** The `style` attribute of a stroke. */
+function stroke(color: string, thickness: number): string {
+  return `style="stroke:${color};stroke-width:${thickness};"`;
+}
+
+describe('a description leaf reads styleTitle on its own builder (EntityImageDescription.java:115-161)', () => {
+  it('an actor, a component and a database take the bare title skinparams (GeneralImageBuilder.java:162-180)', () => {
     for (const usymbol of ['actor', 'component', 'database', 'actor/']) {
-      const style = stylesOf('D', ...TITLE_SKINPARAMS.split('\n'), `${usymbol} D`)!.styleTitle;
-      expect([usymbol, stylePaint(style, 'LineColor')]).toEqual([usymbol, RED]);
-      expect([usymbol, style.getStroke().getThickness()]).toEqual([usymbol, 2]);
+      const svg = mixed(TITLE_SKINPARAMS, 'class K', `${usymbol} D`);
+      expect([usymbol, svg.includes(stroke(RED_SVG, 2))]).toEqual([usymbol, true]);
     }
   });
 
   it('a <style> after the leaf does not reach it: the entity builder (Entity.java:760-772)', () => {
     const late = ['<style>', 'title {', 'LineColor blue', 'LineThickness 3', '}', '</style>'];
-    const after = stylesOf('U', 'usecase U', ...late)!.styleTitle;
-    expect(stylePaint(after, 'LineColor')).toBe(DEFAULT_LINE);
-    expect(after.getStroke().getThickness()).toBe(DEFAULT_THICKNESS);
-    const before = stylesOf('U', ...late, 'usecase U')!.styleTitle;
-    expect(stylePaint(before, 'LineColor')).toBe('#0000FF');
-    expect(before.getStroke().getThickness()).toBe(3);
+    const after = mixed('usecase U', ...late);
+    expect(after).toMatch(new RegExp(`<ellipse[^>]*${stroke(DEFAULT_LINE, DEFAULT_THICKNESS)}`));
+    const before = mixed(...late, 'usecase U');
+    expect(before).toMatch(new RegExp(`<ellipse[^>]*${stroke(BLUE_SVG, 3)}`));
   });
 
-  it('a class and an object carry no description styles', () => {
-    for (const line of ['class X', 'object X'])
-      expect(stylesOf('X', ...TITLE_SKINPARAMS.split('\n'), line)).toBeUndefined();
+  it('a class and an object keep their own stroke', () => {
+    for (const line of ['class X', 'object X']) {
+      const svg = mixed(TITLE_SKINPARAMS, line);
+      expect([line, svg.includes(stroke(RED_SVG, 2))]).toEqual([line, false]);
+      expect([line, svg.includes(`stroke="${DEFAULT_LINE}" stroke-width="${DEFAULT_THICKNESS}"`)]).toEqual([
+        line,
+        true,
+      ]);
+    }
   });
 
   it('a multi-line element carries its stereotype and colour (CommandCreateElementMultilines.java:213-235)', () => {
     const tag = ['<style>', '.hot {', 'FontColor blue', '}', '</style>'];
-    const ast = parseClassLines('allowmixing', ...tag, 'rectangle P <<hot>> #yellow [', 'one', ']');
-    annotateStyles(ast, defaultTheme, undefined);
-    const leaf = classifierOf(ast, 'P');
-    expect(stylePaint(leaf.descriptionStyles!.styleTitle, 'FontColor')).toBe('#0000FF');
-    expect(leaf.entity!.getColors().getColor(ColorType.BACK)).toEqual(HColorSet.instance().getColor('yellow'));
+    const svg = mixed(...tag, 'rectangle P <<hot>> #yellow [', 'one', ']');
+    expect(svg).toMatch(/<rect [^>]*fill="#FF0"/);
+    expect(svg).toMatch(new RegExp(`<text[^>]*fill="${BLUE_SVG}"[^>]*>one</text>`));
   });
 });
 

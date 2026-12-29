@@ -1,0 +1,10 @@
+@startuml
+<style>
+actor {
+MinimumWidth 200
+}
+</style>
+allow_mixing
+class A
+actor U
+@enduml

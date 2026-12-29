@@ -1,0 +1,13 @@
+@startuml
+<style>
+map {
+  BackGroundColor #FF9900|#FFCC80
+}
+</style>
+object O
+map M {
+  a => 1
+  b => 2
+}
+O --> M
+@enduml

@@ -272,8 +272,7 @@ export function parseShadowingValue(value: string): number | undefined {
  * concatenation: `database` + `border` + `thickness` -> `databaseborder
  * thickness`). Mirrors `matchElementShadowingKey`'s identical suffix-match
  * shape; consumed by `resolveElementLineThickness` (`theme-element-resolve
- * .ts`), the SAME reader `class/renderer-usymbol-entity.ts#buildUSymbol
- * EntityParams` already calls for its outer-box stroke.
+ * .ts`).
  */
 export function matchElementLineThicknessKey(key: string): { sname: string } | undefined {
   const suffix = 'borderthickness';

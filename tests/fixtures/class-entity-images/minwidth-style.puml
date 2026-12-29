@@ -1,0 +1,22 @@
+@startuml
+<style>
+object {
+  MinimumWidth 90
+}
+map {
+  MinimumWidth 110
+}
+json {
+  MinimumWidth 130
+}
+</style>
+object O
+map M {
+ k => v
+}
+json J {
+ "a": 1
+}
+O --> M
+M --> J
+@enduml

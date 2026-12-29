@@ -242,105 +242,6 @@ describe('measureMapClassifier — 3-row map, no stereotype (bepafe-03-teda035)'
     // titleHeight only: measure("Empty",14).width + 4 padding, height = 14+4=18
     expect(c.height).toBeCloseTo(18, 5);
   });
-
-  // G3/O1: data-row baseline+textLength+indent. jar's `TextBlockMap#drawU`
-  // (klimt/geom/HorizontalAlignment#getPosition) CENTERS each key within
-  // colA (`style.getHorizontalAlignment()` = CENTER, plantuml.skin's
-  // `map { HorizontalAlignment center }`) but draws the value FLUSH-LEFT at
-  // `colA + MAP_CELL_MARGIN_X` (the value TextBlock's own left-margined
-  // text, `TextBlockMap#getTextBlock`'s `HorizontalAlignment.LEFT`) --
-  // jar-verified against bepafe-03-teda035's CapitalCity: "UK" x=30.9875
-  // (centered, NOT flush at rect x+5), "London"/"Washington"/"Berlin" all
-  // x=79.4875 (flush at colA+5 regardless of each value's own width).
-  it(
-    "centers each row's key within colA, draws the value flush-left at colA+margin, " +
-      "and sets each cell's OWN textLength",
-    () => {
-      const ast = makeAST([
-        {
-          id: 'CapitalCity',
-          display: 'CapitalCity',
-          kind: 'map',
-          typeParams: [],
-          members: [],
-          rows: [
-            { key: 'UK', value: 'London' },
-            { key: 'USA', value: 'Washington' },
-            { key: 'Germany', value: 'Berlin' },
-          ],
-        },
-      ]);
-      const geo = layoutClass(ast, theme, measurer);
-      const c = classifierLeaves(geo.leaves)[0]!;
-      // rows[0] = header name; data rows start at index 1: UK key/value,
-      // USA key/value, Germany key/value.
-      const [ukKey, ukValue, usaKey, usaValue, deKey, deValue] = c.rows.slice(1);
-
-      // colA = 67.4875 (Germany's key cell, the widest) -- (colA - rawWidth)/2
-      expect(ukKey!.width).toBeCloseTo(19.5125, 3);
-      expect(ukKey!.indent).toBeCloseTo(23.9875, 3); // jar x=30.9875 - rect x=7
-      expect(usaKey!.width).toBeCloseTo(28.875, 3);
-      expect(usaKey!.indent).toBeCloseTo(19.3063, 3); // jar x=26.3063 - rect x=7
-      expect(deKey!.width).toBeCloseTo(57.4875, 3);
-      expect(deKey!.indent).toBeCloseTo(5, 3); // jar x=12 - rect x=7 (widest key)
-
-      // every value cell is flush-left at colA(67.4875) + MAP_CELL_MARGIN_X(5)
-      // = 72.4875, independent of its OWN width (London/Washington/Berlin all
-      // share the same x)
-      expect(ukValue!.width).toBeCloseTo(46.725, 3);
-      expect(ukValue!.indent).toBeCloseTo(72.4875, 3); // jar x=79.4875 - rect x=7
-      expect(usaValue!.width).toBeCloseTo(73.9375, 3);
-      expect(usaValue!.indent).toBeCloseTo(72.4875, 3);
-      expect(deValue!.width).toBeCloseTo(35.875, 3);
-      expect(deValue!.indent).toBeCloseTo(72.4875, 3);
-
-      // baseline: rowTop + MAP_CELL_MARGIN_Y(2) + baselineOffset(10.8889) --
-      // key and value share the same row baseline.
-      // row0 top = title.height(18); row1 top = 18+18=36; row2 top = 18+18+18=54
-      expect(ukKey!.y).toBeCloseTo(30.8889, 3); // jar y=73.8889 - rect y=43
-      expect(ukValue!.y).toBeCloseTo(30.8889, 3);
-      expect(usaKey!.y).toBeCloseTo(48.8889, 3); // jar y=91.8889 - rect y=43
-      expect(deKey!.y).toBeCloseTo(66.8889, 3); // jar y=109.8889 - rect y=43
-    },
-  );
-});
-
-// ---------------------------------------------------------------------------
-// map — diveje-52-xefe514: 1 linked (Point) row + 2 plain rows
-// ---------------------------------------------------------------------------
-
-describe('measureMapClassifier — linked (Point) row + 2 plain rows (diveje-52-xefe514)', () => {
-  it("centers the Point row's key within the FULL box width (not colA), and draws no value", () => {
-    const ast = makeAST([
-      objectClassifier('London', 'London'),
-      {
-        id: 'CapitalCity',
-        display: 'CapitalCity',
-        kind: 'map',
-        typeParams: [],
-        members: [],
-        rows: [
-          { key: 'UK', value: MAP_POINT_SENTINEL, linkedCode: 'London' },
-          { key: 'USA', value: 'Washington' },
-          { key: 'Germany', value: 'Berlin' },
-        ],
-      },
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[1]!;
-    expect(c.width).toBeCloseTo(151.425, 3);
-    const [ukKey, ukValue] = c.rows.slice(1);
-    // (boxWidth(151.425) - rawWidth(19.5125)) / 2 = 65.95625 -- jar x=72.9563
-    // minus rect x=7 -- centered against the FULL box width, NOT colA(67.4875)
-    // (TextBlockMap#drawU: `horizontalAlignment.getPosition(keyWidth, trueWidth)`
-    // for a Point row, vs `..., widthColA)` for a plain row).
-    expect(ukKey!.width).toBeCloseTo(19.5125, 3);
-    expect(ukKey!.indent).toBeCloseTo(65.9563, 3);
-    expect(ukKey!.y).toBeCloseTo(30.8889, 3); // jar y=37.8889 - rect y=7
-    // no value text/textLength for a Point row
-    expect(ukValue!.text).toBe('');
-    expect(ukValue!.width).toBeUndefined();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -441,36 +342,6 @@ describe('headerRows — object, multi-stacked stereotype (fafozi-27-reja300: no
     // stereoHeight(2*12=24) + OBJECT_NAME_PADDING(2) + baselineOffset(14) --
     // jar's text y=46.8889 minus rect y=10
     expect(nameRow.y).toBeCloseTo(36.8889, 3);
-  });
-});
-
-describe('headerRows — map, no stereotype (bepafe-03-teda035: CapitalCity)', () => {
-  it("centers the name row within the map's final (data-row-dominated) width", () => {
-    const ast = makeAST([
-      {
-        id: 'CapitalCity',
-        display: 'CapitalCity',
-        kind: 'map',
-        typeParams: [],
-        members: [],
-        rows: [
-          { key: 'UK', value: 'London' },
-          { key: 'USA', value: 'Washington' },
-          { key: 'Germany', value: 'Berlin' },
-        ],
-      },
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.width).toBeCloseTo(151.425, 3);
-    const nameRow = c.rows[0]!;
-    expect(nameRow.text).toBe('CapitalCity');
-    expect(nameRow.width).toBeCloseTo(67.8125, 3);
-    // (151.425 - 67.8125) / 2 = 41.80625 -- jar's text x=48.8063 minus rect x=7
-    expect(nameRow.indent).toBeCloseTo(41.80625, 3);
-    // MAP_NAME_MARGIN(2) + baselineOffset(14) -- jar's text y=55.8889 minus
-    // rect y=43
-    expect(nameRow.y).toBeCloseTo(12.8889, 3);
   });
 });
 
@@ -659,13 +530,6 @@ describe('measureObjectClassifier — skinparam style strictuml underline (jotag
     expect(c.rows).toHaveLength(1);
     expect(c.rows[0]!.underline).toBeUndefined();
   });
-
-  it('does NOT underline map/json headers even with strictuml (object-kind only)', () => {
-    const ast = makeAST([{ id: 'm', display: 'CapitalCity', kind: 'map', typeParams: [], members: [] }]);
-    const geo = layoutClass(ast, { ...theme, strictUml: true }, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.rows[0]!.underline).toBeUndefined();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -729,104 +593,5 @@ describe('measureObjectFields -- visibilityIsField always true (xuvesu-44-laru20
     const [publicRow, privateRow] = c.rows.slice(1);
     expect(publicRow!.visibilityIsField).toBe(true);
     expect(privateRow!.visibilityIsField).toBe(true);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// map — M3 (a)/(b): every key/value cell is built through `CreoleMode.FULL`,
-// and the per-row `ULine.vline` fires for EVERY non-`Point` value, empty
-// string included.
-//
-// Java: `cucadiagram/TextBlockMap.java:172-181` (`getTextBlock` short-
-// circuits ONLY the `"\0"` key to a `Point`, then builds every other cell as
-// `Display.getWithNewlines(...).create0(fontConfiguration, LEFT, skinParam,
-// wordWrap, CreoleMode.FULL, null, null)`) and `:144-152` (`if (value
-// instanceof Point)` is the ONLY branch that skips the value cell + its
-// `ULine.vline(heightOfRow)`). The `"\0"` sentinel itself is written by
-// `cucadiagram/BodierMap.java:79` (`map.put(..., "\0")` for a `key *-> dest`
-// linked row) -- an ordinary `key => ` row stores `""`, which is a real,
-// drawn cell.
-//
-// Oracle: test-results/dot-cache/object/fusopu-05-loxo960/in.svg (the
-// `Interface` entity, `map { __method1__ => void / method2 => }`).
-// ---------------------------------------------------------------------------
-
-describe('measureMapClassifier — creole cells + empty-value rows (fusopu-05-loxo960)', () => {
-  /** jar `<text ... textLength="54.425" text-decoration="underline">method1
-   *  </text>` -- the creole-stripped label, NOT the 11-char raw
-   *  `__method1__` (85.575px). */
-  const METHOD1_UNDERLINED_WIDTH = 54.425;
-  /** jar `<text ... textLength="25.725">void</text>`. */
-  const VOID_WIDTH = 25.725;
-  /** jar rect `width="100.15"` for the `Interface` entity. */
-  const INTERFACE_BOX_WIDTH = 100.15;
-  /** jar vline `x1="71.425"` minus rect `x="7"` -- colA, i.e. the widest key
-   *  cell (`method1`/`method2` 54.425 + 2*5 margin = 64.425)... plus nothing
-   *  else: 71.425 - 7 = 64.425. */
-  const INTERFACE_COL_A = 64.425;
-
-  function interfaceAst(): WrittenAST {
-    return makeAST([
-      {
-        id: 'Interface',
-        display: 'Interface',
-        kind: 'map',
-        typeParams: [],
-        members: [],
-        rows: [
-          { key: '__method1__', value: 'void' },
-          { key: 'method2', value: '' },
-        ],
-      },
-    ]);
-  }
-
-  it('strips `__…__` through CreoleMode.FULL and sizes colA from the stripped label', () => {
-    const c = classifierLeaves(layoutClass(interfaceAst(), theme, measurer).leaves)[0]!;
-    expect(c.width).toBeCloseTo(INTERFACE_BOX_WIDTH, 3);
-    const key1 = c.rows.slice(1)[0]!;
-    expect(key1.atoms).toBeDefined();
-    expect(key1.atoms!.map((a) => (a.kind === 'text' ? a.text : '')).join('')).toBe('method1');
-    expect(key1.atoms![0]!.width).toBeCloseTo(METHOD1_UNDERLINED_WIDTH, 3);
-  });
-
-  it('keeps an EMPTY value as a real (space) cell, not a Point', () => {
-    const c = classifierLeaves(layoutClass(interfaceAst(), theme, measurer).leaves)[0]!;
-    const [, value1, , value2] = c.rows.slice(1);
-    expect(value1!.atoms!.map((a) => (a.kind === 'text' ? a.text : '')).join('')).toBe('void');
-    expect(value1!.atoms![0]!.width).toBeCloseTo(VOID_WIDTH, 3);
-    // `method2 => ` -- `StripeSimple#getAtoms`'s empty-stripe fallback is one
-    // `" "` atom (StripeSimple.java:125-126), width 0, so colB stays 2*5.
-    expect(value2!.text).toBe(' ');
-    expect(value2!.indent).toBeCloseTo(INTERFACE_COL_A + 5, 3);
-  });
-
-  it('emits a column vline for an empty-value row and none for a Point row', () => {
-    const c = classifierLeaves(layoutClass(interfaceAst(), theme, measurer).leaves)[0]!;
-    // both rows are non-Point -> both value cells carry drawable atoms
-    const [, value1, , value2] = c.rows.slice(1);
-    expect(value1!.text).not.toBe('');
-    expect(value2!.text).not.toBe('');
-
-    const point = classifierLeaves(
-      layoutClass(
-        makeAST([
-          objectClassifier('London', 'London'),
-          {
-            id: 'M',
-            display: 'M',
-            kind: 'map',
-            typeParams: [],
-            members: [],
-            rows: [{ key: 'UK', value: '\0', linkedCode: 'London' }],
-          },
-        ]),
-        theme,
-        measurer,
-      ).leaves,
-    )[1]!;
-    const pointValue = point.rows.slice(1)[1]!;
-    expect(pointValue.text).toBe('');
-    expect(pointValue.atoms).toBeUndefined();
   });
 });

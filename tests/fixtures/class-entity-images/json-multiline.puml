@@ -1,0 +1,9 @@
+@startuml
+class A
+json J {
+  "name": "x",
+  "list": [1, 2, 3],
+  "inner": { "a": true, "b": null }
+}
+A --> J
+@enduml

@@ -79,14 +79,6 @@ function keeps(hidden: ReadonlySet<VisibilityModifier> | undefined, member: Memb
   return modifier === null || !hidden.has(modifier);
 }
 
-/**
- * Whether the bodier keeps the member: `hideVisibilityModifier.contains(m.getVisibilityModifier())` drops it
- * (`BodierLikeClassOrObject.java:150-168`); a member with no written character, or on a leaf without that bodier, stays.
- */
-export function memberShown(c: Classifier, member: Member): boolean {
-  return keeps(hiddenModifiers(c), member);
-}
-
 /** The members the bodier keeps, in written order. */
 export function shownMembers(c: Classifier): Member[] {
   const hidden = hiddenModifiers(c);

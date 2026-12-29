@@ -23,7 +23,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { registry } from '../../../src/core/dispatcher.js';
-import { assembleSvg } from '../../../src/index.js';
+import { assembleSvg, renderSync } from '../../../src/index.js';
 // The object engine IS the class parser (upstream: `ObjectDiagramFactory`
 // shares `AbstractClassOrObjectDiagram`). Route through the class engine's
 // narrowing seam, which throws naming the refusal rather than letting an
@@ -38,6 +38,11 @@ import { resolveSkinparam } from '../../../src/core/skinparam.js';
 
 const measurer = new FormulaMeasurer();
 const theme = defaultTheme;
+
+/** A whole source of `lines`. */
+function uml(...lines: string[]): string {
+  return ['@startuml', ...lines, '@enduml'].join('\n');
+}
 
 function src(lines: string[]): UmlSource {
   return { lines, type: 'class' };
@@ -168,19 +173,16 @@ describe('skinparam {object,map,json}BackgroundColor (G3/O1)', () => {
   });
 
   it("tints a map classifier's box fill independently of objectBackgroundColor", () => {
-    const { theme: t } = resolveSkinparam(new Map([['mapbackgroundcolor', 'blue']]), defaultTheme);
-    const ast = parseClass(src(['map M {', 'k => v', '}']));
-    const geo = layoutClass(ast, t, measurer);
-    const svg = assembleSvg(renderClass(geo, t));
+    // Core's `EntityImageMap` reads the diagram's own style builder, so the skinparam is written in the source.
+    const svg = renderSync(uml('skinparam mapBackgroundColor blue', 'map M {', 'k => v', '}'), { measurer });
     expect(svg).toContain('fill="#00F"');
   });
 
-  it("tints a json classifier's box fill independently of objectBackgroundColor", () => {
-    const { theme: t } = resolveSkinparam(new Map([['jsonbackgroundcolor', 'green']]), defaultTheme);
-    const ast = parseClass(src(['json J {', '"a": 1', '}']));
-    const geo = layoutClass(ast, t, measurer);
-    const svg = assembleSvg(renderClass(geo, t));
-    expect(svg).toContain('fill="#008000"');
+  it('leaves a json its skin fill: `jsonBackgroundColor` is no skinparam of the jar', () => {
+    // `FromSkinparamToStyle.java:238` has `addMagic(SName.map)` and no line for `SName.json`.
+    const svg = renderSync(uml('skinparam jsonBackgroundColor green', 'json J {', '"a": 1', '}'), { measurer });
+    expect(svg).not.toContain('fill="#008000"');
+    expect(svg).toMatch(/<rect [^>]*fill="#F1F1F1"/);
   });
 
   it("does NOT tint a plain class classifier (object/map/json buckets are independent of class's own cascade)", () => {

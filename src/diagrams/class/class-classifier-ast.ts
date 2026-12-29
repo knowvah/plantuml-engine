@@ -13,9 +13,7 @@ import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
 import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { Style } from '../../core/style/Style.js';
 import type { ShapeLeafStyle } from './class-shape-leaf.js';
-import type { ClassDescriptionStyles } from './class-description-style.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
 // cdd7 T2b: `ClassifierKind` moved to `class-classifier-kind.ts` (500-line
@@ -149,8 +147,7 @@ export interface Classifier {
    * then errors on invalid data WITHOUT calling `BodierJSon#setJson` — this
    * parser has no error-diagram machinery (see {@link MapRow}'s duplicate-
    * name doc for the same no-error-channel posture), so the leaf is kept and
-   * measured as an empty json object instead (class-json-sizing.ts's
-   * empty-node fallback).
+   * drawn as an empty json object instead (core `EntityImageJson`).
    * @see {@link JsonNode}
    */
   jsonValue?: JsonNode;
@@ -167,10 +164,6 @@ export interface Classifier {
   objectStyles?: ObjectImageStyles;
   /** The `<<stereotype>>` label's `stereotype` style (`class-stereotype-style.ts`, upstream 53fba993513/e7e3d8063b5). */
   stereotypeFont?: StereotypeFontValues;
-  /** A description leaf's merged styles (`class-description-style.ts`). */
-  descriptionStyles?: ClassDescriptionStyles;
-  /** A port leaf's merged style (`class-port-style.ts`). */
-  portStyle?: Style;
   /** The merged style of a lollipop, an association's diamond or its point (`class-shape-leaf.ts`). */
   shapeStyle?: ShapeLeafStyle;
   /**

@@ -10,10 +10,8 @@ import { Stereotype } from '../../../../../src/core/stereo/Stereotype.js';
 import type { Style } from '../../../../../src/core/style/Style.js';
 import * as AssociationPointStyle from '../../../../../src/core/svek/image/EntityImageAssociationPointStyle.js';
 import * as AssociationStyle from '../../../../../src/core/svek/image/EntityImageAssociationStyle.js';
-import * as BranchStyle from '../../../../../src/core/svek/image/EntityImageBranchStyle.js';
 import * as LollipopStyle from '../../../../../src/core/svek/image/EntityImageLollipopInterfaceStyle.js';
 import * as ObjectStyle from '../../../../../src/core/svek/image/EntityImageObjectStyle.js';
-import * as PortStyle from '../../../../../src/core/svek/image/EntityImagePortStyle.js';
 import * as State2Style from '../../../../../src/core/svek/image/EntityImageState2Style.js';
 import * as KalStyle from '../../../../../src/core/svek/KalStyle.js';
 import { read, styled } from '../../../../helpers/merged-style.js';
@@ -46,16 +44,14 @@ describe('the other leaves (T5)', () => {
     'circle { LineColor red }',
     'diamond { LineColor green }',
     'arrow { LineColor purple }',
-    'port { LineColor orange }',
     'class { qualified { FontColor gold } }',
     '.t { LineThickness 3 }',
     '.foo { BackGroundColor pink }',
   );
 
-  it('a lollipop, a port and an association dot take the stereotype, a diamond does not', () => {
+  it('a lollipop and an association dot take the stereotype, a diamond does not', () => {
     const row = (merged: Style | undefined): unknown[] => [read(merged, 'LineColor'), read(merged, 'LineThickness')];
     expect(row(LollipopStyle.getStyle(builder, 'classDiagram', T))).toEqual(['red', '3']);
-    expect(row(PortStyle.getStyle(builder, 'classDiagram', T))).toEqual(['orange', '3']);
     expect(row(AssociationPointStyle.getStyle(builder, T))).toEqual(['purple', '3']);
     expect(row(AssociationStyle.getStyle(builder, 'classDiagram'))).toEqual(['green', '0.5']);
   });
@@ -66,11 +62,10 @@ describe('the other leaves (T5)', () => {
   });
 });
 
-describe('branches and sdlreceive states (T16)', () => {
-  const builder = styled('activityDiagram { activity { diamond { LineColor gold } } }', 'state { LineColor navy }');
+describe('sdlreceive states (T16)', () => {
+  const builder = styled('state { LineColor navy }');
 
-  it("a branch reads the activity diamond in every diagram, an sdlreceive state its diagram's state", () => {
-    expect(read(BranchStyle.getStyle(builder), 'LineColor')).toBe('gold');
+  it("an sdlreceive state reads its diagram's state", () => {
     const state = State2Style.getStyle(builder, 'classDiagram');
     expect([read(state, 'LineColor'), read(state, 'LineThickness')]).toEqual(['navy', '0.5']);
   });

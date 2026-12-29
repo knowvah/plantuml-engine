@@ -2,8 +2,7 @@
  * usymbol-resolve.ts — shared symbol/style/font resolution for `USymbol`
  * draw paths (SI27 T2: moved from `diagrams/description/renderer-symbol.ts`
  * — upstream keeps this ONE place, `Entity#getUSymbol`, for every factory;
- * the class engine's `renderer-usymbol-entity.ts` and the description
- * engine's `renderer-entity.ts`/`leaf-sizing-entity.ts`/
+ * core's `leaf-sizing-entity.ts`/
  * `leaf-sizing-text.ts` all resolve their `USymbol` and text paint through
  * these same helpers — upstream's `Entity#getUSymbol` and font-color
  * defaults are shared across every draw path too (a group entity, a leaf
@@ -18,14 +17,7 @@ import { resolveElementFontSize } from '../../theme.js';
 import { isTransparentColor, type Paint } from '../../paint.js';
 import { FontStyle, type FontConfiguration } from '../../klimt/shape/UText.js';
 import { ActorStyle } from '../../skin/ActorStyle.js';
-import {
-  ACTOR_STICKMAN_BUSINESS,
-  ComponentStyle,
-  PackageStyle,
-  USECASE_BUSINESS,
-  fromString,
-  packageStyleToUSymbol,
-} from './USymbols.js';
+import { ComponentStyle, PackageStyle, packageStyleToUSymbol } from './USymbols.js';
 import { resolveDescriptionUSymbol } from '../../svek/image/EntityImageDescription.js';
 import type { USymbol as UpstreamUSymbol } from './USymbol.js';
 import type { USymbol } from '../../descriptive-keywords.js';
@@ -110,27 +102,6 @@ const PACKAGE_STYLE_BY_SETTING: Readonly<Record<PackageStyleSetting, PackageStyl
  *  (`SkinParam.java:820-826`): FOLDER when the skinparam is absent or unknown. */
 export function resolvePackageStyle(theme: Pick<Theme, 'packageStyle'>): PackageStyle {
   return PACKAGE_STYLE_BY_SETTING[theme.packageStyle ?? 'folder'];
-}
-
-/**
- * The `USymbol` an `EntityImageDescription` leaf draws for a record's keyword, for a node with no core entity to ask
- * (`Entity#getUSymbol`, `Entity.java:409-417`). Undefined where `USymbols.fromString` has no symbol.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbols.java#fromString
- */
-export function descriptionLeafUSymbol(symbol: USymbol, theme: Theme): UpstreamUSymbol | undefined {
-  // `Entity.java:410-411`: a business use case's leaf type answers `USECASE_BUSINESS`.
-  if (symbol === 'usecase-business') return USECASE_BUSINESS;
-  // `actor/` is `ACTOR_STICKMAN_BUSINESS` whatever the style (`USymbols.java`), whose name is `business` alone.
-  if (symbol === 'actor-business') return ACTOR_STICKMAN_BUSINESS;
-  return (
-    fromString(
-      upstreamKeyword(symbol),
-      resolveActorStyle(theme.actorStyle),
-      mapComponentStyle(theme.componentStyle),
-      resolvePackageStyle(theme),
-    ) ?? undefined
-  );
 }
 
 /** Resolves the `USymbol` for a description-diagram node/container symbol,
@@ -257,18 +228,4 @@ function fontConfigurationFor(
     styles: styleOverride(theme, symbol) ?? styles,
     ...(hyperlinkColor === undefined ? {} : { hyperlinkColor }),
   };
-}
-
-/** cdd3-T28 (E3-14): `EntityImageDescription`'s `styleTitle` FontStyle
- *  (`fcTitle`, `EntityImageDescription.java:172`) -- bold for a `package`
- *  leaf only: `plantuml.skin:72-76` `package { title { FontStyle bold } }`
- *  and `:94-99` `element { composite,package { title { FontStyle bold } } }`;
- *  every other description symbol inherits `root { FontStyle plain }`
- *  (`:11`). */
-const PACKAGE_TITLE_STYLES: ReadonlySet<FontStyle> = new Set([FontStyle.BOLD]);
-
-/** The `styles` argument for {@link textFont}'s TITLE font of a leaf drawn
- *  by `EntityImageDescription` -- see {@link PACKAGE_TITLE_STYLES}. */
-export function entityTitleStyles(symbol: string): ReadonlySet<FontStyle> {
-  return symbol === 'package' ? PACKAGE_TITLE_STYLES : EMPTY_STYLES;
 }

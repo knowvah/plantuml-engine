@@ -7,14 +7,14 @@
  * under the 500-line cap. No behavior differs from the original inline code
  * — this is a pure move.
  *
- * `kind:'object'`, `kind:'map'`, and `kind:'json'` leaves are measured by a
- * dedicated upstream-faithful formula (EntityImageObject / EntityImageMap /
- * EntityImageJson) in ./class-object-map-sizing.ts and ./class-json-sizing.ts,
- * dispatched from measureClassifier below — they no longer share the generic
- * name+members box formula in this file.
+ * A `kind:'object'` leaf is measured by a dedicated upstream-faithful formula
+ * (EntityImageObject) in ./class-object-map-sizing.ts, dispatched from
+ * measureClassifier below — it does not share the generic name+members box
+ * formula in this file. A `map`, a `json` and every description leaf are
+ * core's images and are not measured here (`class-like-kinds.ts#hasOwnImage`).
  *
  * The generic name+members box formula itself (`measureGenericClassifier`)
- * and the usecase/actor/lollipop USymbol leaves live in
+ * and the lollipop and association leaves live in
  * ./class-layout-generic-classifier.ts / ./class-layout-header-geo.ts /
  * ./class-layout-leaf-shapes.ts (same split rationale -- this file was
  * already at the 500-line cap; re-exported below so import sites are
@@ -25,22 +25,19 @@ import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
 import type { Classifier } from './ast.js';
 import { styledFontSpec, styledWrapWidth } from './class-image-fonts.js';
 import { styledNumber } from './class-image-style.js';
-import { isCollapsedGroup, LIKE_CLASS_KINDS } from './class-like-kinds.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClassifierGeo } from './layout.js';
 import { measureObjectClassifier } from './class-object-sizing.js';
-import { measureMapClassifier } from './class-map-sizing.js';
 import { legacyTagEntry } from './class-tag-legacy.js';
-import { measureJsonClassifier } from './class-json-sizing.js';
 import { resolveBadgeRadius } from './class-badge.js';
 import { resolveStyleStereotypeTags, type GenericTagGeo } from './class-stereotype.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { resolveElementMinimumWidth } from '../../core/theme-element-resolve.js';
 import { ROW_TEXT_LEFT_MARGIN, isMethodMember, type FlatMemberRows } from './class-member-rows.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
-import type { JsonBodyItem } from './class-geo-types.js';
-import { measureGenericClassifier, tryMeasureDescriptionLeaf } from './class-layout-generic-classifier.js';
+import { measureGenericClassifier } from './class-layout-generic-classifier.js';
 // R2j: the attribute/header/stereotype font + guillemet resolvers moved to
 // class-layout-fonts.ts (this file was at the 500-line cap) -- see that
 // module's own doc comment for the two R2j mechanism additions.
@@ -50,7 +47,7 @@ import {
   resolveGuillemetOption,
   resolveStereoFont,
 } from './class-layout-fonts.js';
-import { measureUsecaseOrActor, measureLollipop, measureAssociationDiamond } from './class-layout-leaf-shapes.js';
+import { measureLollipop, measureAssociationDiamond } from './class-layout-leaf-shapes.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
 // Re-exported for existing external consumers (layout.ts) -- G2/N14 moved the implementations to class-member-rows.ts
 // to keep this file under the 500-line cap; the public import path is unchanged.
@@ -118,15 +115,8 @@ export interface MeasuredClassifier {
   width: number;
   height: number;
   /** The DRAWN ink extent of a USymbol leaf's own shapes, in the leaf's own
-   *  frame (origin at its box top-left) — from a `LimitFinder` walk over the
-   *  same `EntityImageDescription` instance that sizes it
-   *  (`core/svek/image/leaf-sizing-entity.ts#measureEntityLeafInk`, used
-   *  directly by an `actor` leaf via `measureUsecaseOrActorLeafInk`
-   *  (`class-layout-leaf-shapes.ts#measureUsecaseOrActor`; usecase is
-   *  excluded there -- see that function's doc comment) and by a
-   *  `component`/`database` description leaf via
-   *  `class-layout-description-leaf-ink.ts#descriptionLeafSymbolInk`
-   *  (cdd2-T17/cdd3-T8, R-LEAF)). Read by `class-ink-box.ts
+   *  frame (origin at its box top-left): a lollipop's label
+   *  (`class-layout-leaf-shapes.ts#measureLollipop`). Read by `class-ink-box.ts
    *  #addClassifierInk` in place of `addRectInk`'s box rule. */
   symbolInk?: LeafSymbolInk;
   /** cdd6-T2c (D4): the DEGENERATE canvas's OWN `ensureVisible` extent for
@@ -180,9 +170,6 @@ export interface MeasuredClassifier {
    *  `class-stereotype.ts#buildGenericTagGeo`'s doc comment. Omitted for
    *  every classifier with no `typeParams` (zero behavior change). */
   genericTag?: GenericTagGeo;
-  /** A collapsed-empty `package`/`namespace` leaf (`Classifier.collapsedGroup`): core's `EntityImageEmptyPackage`
-   *  sizes and draws it (`class-leaf-image.ts`), so the box here is empty. */
-  emptyPackage?: true;
   /** G2 N42: present only for a classifier whose body triggers upstream's
    *  "enhanced body" render strategy (`class-body-enhanced.ts
    *  #isEnhancedBody`) -- a `--`/`==`/`..`/`__` block separator or a `|_`
@@ -192,13 +179,6 @@ export interface MeasuredClassifier {
    *  every other `MeasuredClassifier`, but left EMPTY-equivalent for an
    *  enhanced classifier -- `rows` carries only the header bundle). */
   enhancedBody?: EnhancedBodyGeo;
-  /** M3(c): present only for a `kind:'json'` leaf — the ordered
-   *  `TextBlockCucaJSon#drawU` operation list
-   *  (`class-json-sizing.ts#buildJsonItems`). `rows`/`dividerYs` stay
-   *  populated (the ink box and the header-background split both read
-   *  `dividerYs[0]`), but the LINES are drawn from this, not from
-   *  `dividerYs`. */
-  jsonBody?: readonly JsonBodyItem[];
   /** odd T2c: see `ClassifierGeo.headerInkTop`. */
   headerInkTop?: number;
   /** odd T2b: see `ClassifierGeo.titleHeight`. */
@@ -294,39 +274,10 @@ function tryMeasureNonGenericClassifier(
   suppress: MemberSuppression,
   sprites: SpriteRegistry | undefined,
 ): MeasuredClassifier | undefined {
-  // G2 N33: a collapsed-empty `package`/`namespace` is core's `EntityImageEmptyPackage`, never the generic
-  // name+members box -- checked before every other branch below, since an `isCollapsedGroup` classifier carries
-  // `kind: 'descriptive'` with no `usymbol` and would fall through to the generic box. Core's image sizes it.
-  if (isCollapsedGroup(classifier)) return { width: 0, height: 0, dividerYs: [], rows: [], emptyPackage: true };
-  // object/map/json leaves are NOT the generic name+members box — each has
-  // its own upstream-faithful formula (EntityImageObject / EntityImageMap /
-  // EntityImageJson + TextBlockMap / TextBlockCucaJSon). Objects have no
-  // methods compartment concept (`BodierLikeClassOrObject#getFieldsToDisplay`
-  // routes EVERY object member into "fields" regardless of method-like
-  // syntax) — only `suppress.fields` is meaningful for them.
-  // A `state` leaf is core's image (`class-leaf-image.ts#stateImage`), which sizes it.
-  if (classifier.kind === 'state') return { width: 0, height: 0, dividerYs: [], rows: [] };
+  // An object has no methods compartment (`BodierLikeClassOrObject#getFieldsToDisplay` routes every member into
+  // "fields"), so only `suppress.fields` is meaningful for it.
   if (classifier.kind === 'object')
     return measureObjectClassifier(classifier, theme, measurer, suppress.fields, sprites);
-  if (classifier.kind === 'map') return measureMapClassifier(classifier, theme, measurer);
-  if (classifier.kind === 'json') return measureJsonClassifier(classifier, theme, measurer);
-  // usecase (LeafType.USECASE) and the `actor` descriptive leaf are the two
-  // allowmixing kinds whose svek box is NOT the generic name+members rect —
-  // upstream sizes them via EntityImageDescription's USymbol-specific
-  // formula (ContainingEllipse / ActorStickMan+label), ported in the
-  // description engine's leaf-sizing.ts. Every other descriptive leaf
-  // (database/component/rectangle) keeps the generic box below unchanged.
-  if (classifier.kind === 'usecase' || (classifier.kind === 'descriptive' && classifier.usymbol === 'actor')) {
-    return measureUsecaseOrActor(classifier, theme, measurer, sprites);
-  }
-  // A2s F-D mechanism A2: every OTHER USymbol-bearing descriptive leaf
-  // (allowmixing `database`/`component`/`rectangle`/... and an empty
-  // brace-group that kept its usymbol) routes to the description engine's
-  // faithful EntityImageDescription sizing too -- see
-  // `tryMeasureDescriptionLeaf`'s own doc comment (class-layout-generic-
-  // classifier.ts) for the upstream cite and the deliberate exclusions.
-  const descLeaf = tryMeasureDescriptionLeaf(classifier, theme, measurer, sprites);
-  if (descLeaf !== undefined) return descLeaf;
   // G2 N20 lollipop / A2s R2h association diamond -- see each helper's doc.
   if (classifier.kind === 'lollipop') return measureLollipop(classifier, theme, measurer, sprites);
   if (classifier.kind === 'association') return measureAssociationDiamond();

@@ -12,7 +12,7 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { UImage } from '../../../src/core/klimt/shape/UImage.js';
 import { type RenderOptions } from '../../../src/index.js';
 import { render, style, uml } from '../../helpers/class-style.js';
-import { rawTagsOf as tags, rawAttrs as attrs } from '../../helpers/svg-tags.js';
+import { attrsOf, rawTagsOf as tags, rawAttrs as attrs } from '../../helpers/svg-tags.js';
 
 const documentSize = (svg: string): (string | undefined)[] => attrs(tags(svg, 'svg')[0], 'width', 'height');
 /** The ellipses of radius `r`: 5 is a lollipop, 2 an association point, 11 a spot. */
@@ -37,8 +37,9 @@ describe('shapes', () => {
     expect(attrs(circles(svg, 5)[0], ...paint)).toEqual(['#FEFECE', '#A80036', '1.5']);
     // The point fills with the arrow's `LineColor`.
     expect(attrs(circles(svg, 2)[0], ...paint)).toEqual(['#A80036', '#A80036', '1']);
-    // `<> X` is the class diagram's diamond, `diamond dd` the activity diagram's.
-    expect(tags(svg, 'polygon').map((tag) => attrs(tag, ...paint))).toEqual([
+    // `<> X` is the class diagram's diamond, `diamond dd` the activity diagram's (`EntityImageBranch`, whose stroke
+    // is written as a `style`, the jar's form).
+    expect(tags(svg, 'polygon').map((tag) => paint.map((name) => attrsOf(tag)[name]))).toEqual([
       ['#FEFECE', '#A80036', '1'],
       ['#FEFECE', '#A80036', '1.5'],
     ]);

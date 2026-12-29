@@ -13,7 +13,7 @@ import type { Theme } from '../../core/theme.js';
 import { drawCluster, drawLines, drawnClusters, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import { drawEntity } from './renderer-entity.js';
-import { UGraphicHidden } from './renderer-hidden-graphic.js';
+import { UGraphicHidden } from '../../core/klimt/drawing/UGraphicHidden.js';
 
 /** A laid-out body and what it is drawn with. */
 export interface DescriptionBody {

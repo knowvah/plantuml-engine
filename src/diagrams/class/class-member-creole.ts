@@ -255,7 +255,7 @@ export function resolveMemberAtoms(
   // OFF so `class-object-member-creole.ts#buildObjectMemberRows` (the ONE
   // other caller of this shared function that ALREADY re-tokenizes a
   // tab-bearing atom itself, with its own skinparam-tabSize-aware stop) and
-  // `class-map-sizing.ts`/`class-json-sizing.ts`/`note-layout-measure*.ts`
+  // `note-layout-measure*.ts`
   // (untouched by this mission) keep their exact pre-existing behavior.
   // `buildMemberRow`/`buildWrappedMemberRows` -- the CLASS engine's own two
   // entry points, which have no tab handling of their own -- opt in.

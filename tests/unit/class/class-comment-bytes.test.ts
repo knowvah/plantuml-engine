@@ -46,15 +46,6 @@ describe('entityImageCommentKind (D1, GeneralImageBuilder.java:107-242)', () => 
     },
   );
 
-  it.each(['usecase', 'circle'] as const)('a %s leaf is EntityImageDescription: entity', (kind) => {
-    expect(entityImageCommentKind(leaf(kind))).toBe('entity');
-  });
-
-  it('a descriptive leaf is EntityImageDescription, a port is EntityImagePort', () => {
-    expect(entityImageCommentKind(leaf('descriptive', { usymbol: 'node' }))).toBe('entity');
-    expect(entityImageCommentKind(leaf('descriptive', { usymbol: 'portin' }))).toBeUndefined();
-  });
-
   it('a collapsed empty package is EntityImageEmptyPackage: no comment', () => {
     expect(
       entityImageCommentKind(leaf('class', { coreLeaf: {} as NonNullable<ClassifierGeo['coreLeaf']> })),

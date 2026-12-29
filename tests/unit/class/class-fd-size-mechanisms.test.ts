@@ -2,9 +2,7 @@
  * A2s F-D — class record-node sizing mechanisms (batch 3, fix round 1).
  *
  * Covers, with jar-exact expected numbers (WidthTableMeasurer):
- * - A2: USymbol-bearing descriptive leaves route to the description engine's
- *   EntityImageDescription sizing (GeneralImageBuilder.java:158-166,
- *   :200-202) — givofi-11-xumu978 / cacoma-43-poxu615 / sijisi-94-ripu606.
+ * - A2 (description leaves) is core's now: `tests/fixtures/class-entity-images/` holds its jar-checked fixtures.
  * - A7: `skinparam minClassWidth` floors the like-class box width
  *   (EntityImageClass.java:104-106) — novaro-13-socu897.
  * - A9: `<style> classDiagram class header FontSize` overrides the header
@@ -23,7 +21,6 @@ import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 import type { Classifier, ClassifierKind } from '../../../src/diagrams/class/ast.js';
 import { measureClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
-import { tryMeasureDescriptionLeaf } from '../../../src/diagrams/class/class-layout-generic-classifier.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
 import { classGraphOf } from '../../helpers/class-solved.js';
 
@@ -33,76 +30,6 @@ const SUPPRESS = { fields: false, methods: false };
 function classifier(id: string, kind: ClassifierKind, usymbol?: string): Classifier {
   return { id, display: id, kind, typeParams: [], members: [], ...(usymbol !== undefined ? { usymbol } : {}) };
 }
-
-// ---------------------------------------------------------------------------
-// A2 — descriptive-leaf routing
-// ---------------------------------------------------------------------------
-
-describe('A2 — USymbol descriptive leaves route to EntityImageDescription sizing', () => {
-  it('database leaf matches the jar (givofi-11-xumu978: 1.022743x0.597222in = 73.6375x43px)', () => {
-    const m = measureClassifier(classifier('dummy2', 'descriptive', 'database'), defaultTheme, measurer, SUPPRESS);
-    expect(m.width).toBeCloseTo(73.6375, 3);
-    expect(m.height).toBeCloseTo(43, 3);
-  });
-
-  it('component leaf matches the jar (cacoma-43-poxu615: 1.138889x0.611111in = 82x44px)', () => {
-    const m = measureClassifier(classifier('comp3', 'descriptive', 'component'), defaultTheme, measurer, SUPPRESS);
-    expect(m.width).toBeCloseTo(82, 3);
-    expect(m.height).toBeCloseTo(44, 3);
-  });
-
-  it('rectangle leaf matches the jar (sijisi-94-ripu606 "foo3": 0.655729x0.472222in = 47.2125x34px)', () => {
-    const m = measureClassifier(classifier('foo3', 'descriptive', 'rectangle'), defaultTheme, measurer, SUPPRESS);
-    expect(m.width).toBeCloseTo(47.2125, 3);
-    expect(m.height).toBeCloseTo(34, 3);
-  });
-
-  it('keeps a single label row (renderer tryRenderUSymbol reads rows[0].text)', () => {
-    const m = measureClassifier(classifier('dummy2', 'descriptive', 'database'), defaultTheme, measurer, SUPPRESS);
-    expect(m.rows).toHaveLength(1);
-    expect(m.rows[0]!.text).toBe('dummy2');
-    expect(m.dividerYs).toEqual([]);
-  });
-
-  it('routes package/folder (SI1 T12 un-narrowing — gujigi-63-roki030 jar: 2.388021x0.513889in = 171.9375x37px)', () => {
-    const p = tryMeasureDescriptionLeaf(
-      classifier('Elektronisk dokument', 'descriptive', 'package'),
-      defaultTheme,
-      measurer,
-      undefined,
-    );
-    // title = create2/BodyEnhanced1 (129.9375 text + getMarginX()=6 both
-    // sides) + USymbolFolder margin [30, 23]; label slot empty (id==display,
-    // upstream's empty-desc package branch).
-    expect(p).toBeDefined();
-    expect(p!.width).toBeCloseTo(175.78751, 3);
-    expect(p!.height).toBeCloseTo(37, 3);
-    // folder fb jar probe (SI1 T12): fixed 40x15 tab floors a short label —
-    // 70x52px = max(40, 11.6375) + 30, 15 + 14 + 23.
-    const f = tryMeasureDescriptionLeaf(classifier('fb', 'descriptive', 'folder'), defaultTheme, measurer, undefined);
-    expect(f).toBeDefined();
-    expect(f!.width).toBeCloseTo(70, 3);
-    expect(f!.height).toBeCloseTo(52, 3);
-  });
-
-  it('does NOT route actor or member-bearing leaves', () => {
-    expect(
-      tryMeasureDescriptionLeaf(classifier('a', 'descriptive', 'actor'), defaultTheme, measurer, undefined),
-    ).toBeUndefined();
-    const withMember: Classifier = {
-      ...classifier('d', 'descriptive', 'database'),
-      members: [{ visibility: '+', name: 'x', isStatic: false, isAbstract: false }],
-    };
-    expect(tryMeasureDescriptionLeaf(withMember, defaultTheme, measurer, undefined)).toBeUndefined();
-  });
-
-  it('does NOT route non-descriptive kinds or usymbol-less descriptives', () => {
-    expect(tryMeasureDescriptionLeaf(classifier('c', 'class'), defaultTheme, measurer, undefined)).toBeUndefined();
-    expect(
-      tryMeasureDescriptionLeaf(classifier('g', 'descriptive'), defaultTheme, measurer, undefined),
-    ).toBeUndefined();
-  });
-});
 
 // ---------------------------------------------------------------------------
 // A7 — minClassWidth floor
@@ -121,30 +48,16 @@ describe('A7 — minClassWidth floors the like-class box width', () => {
     expect(m.width).toBeGreaterThan(70);
   });
 
-  it('does NOT floor non-like-class kinds sharing the generic formula (EntityImageClass only)', () => {
-    const m = measureClassifier(classifier('a', 'state'), themed, measurer, SUPPRESS);
-    expect(m.width).toBeLessThan(70);
-  });
-
   // B25/M27: `addConvert("MinClassWidth", PName.MinimumWidth)` passes NO SName
   // varargs (`style/FromSkinparamToStyle.java:241`, `addConvert` at `:414-422`),
   // so the empty style signature is a subset of every element's and the value
   // reaches all four boxed class-family images, not just EntityImageClass:
   // EntityImageObject.java:150-153, EntityImageMap.java:127-130 and
   // EntityImageJson.java:127-132 each floor their own `width` with
-  // character-identical arithmetic. The name is a historical misnomer.
+  // character-identical arithmetic. The name is a historical misnomer. A map and a json are core's images: the
+  // `minwidth` and `minwidth-style` fixtures of `tests/fixtures/class-entity-images/` hold their floors.
   it('floors an OBJECT box too (EntityImageObject.java:150-153)', () => {
     const m = measureClassifier(classifier('o1', 'object'), themed, measurer, SUPPRESS);
-    expect(m.width).toBe(70);
-  });
-
-  it('floors a MAP box too (EntityImageMap.java:127-130)', () => {
-    const m = measureClassifier(classifier('m1', 'map'), themed, measurer, SUPPRESS);
-    expect(m.width).toBe(70);
-  });
-
-  it('floors a JSON box too (EntityImageJson.java:127-132)', () => {
-    const m = measureClassifier(classifier('j1', 'json'), themed, measurer, SUPPRESS);
     expect(m.width).toBe(70);
   });
 
@@ -161,7 +74,7 @@ describe('A7 — minClassWidth floors the like-class box width', () => {
     });
     expect(measureClassifier(classifier('o1', 'object'), scoped, measurer, SUPPRESS).width).toBe(120);
     // A sibling kind with no scoped override still falls through to the global.
-    expect(measureClassifier(classifier('m1', 'map'), scoped, measurer, SUPPRESS).width).toBe(70);
+    expect(measureClassifier(classifier('c1', 'class'), scoped, measurer, SUPPRESS).width).toBe(70);
   });
 });
 

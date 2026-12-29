@@ -1,11 +1,9 @@
 /**
- * Header-row math (name + optional stereotype, stacked, centered) SHARED by
- * object/map/json (`kind:'object'`) leaves in the class diagram layout engine
+ * Header-row math (name + optional stereotype, stacked, centered) of an
+ * object leaf in the class diagram layout engine
  * (./layout.ts). Split out of ./class-object-map-sizing.ts (which now holds
  * only the `object`-specific field/body sizing) to keep both files under the
- * repo's 500-line-per-file cap and every function under the CCN/NLOC caps —
- * same motivation as the earlier G3/O1 class-map-sizing.ts split noted in
- * that file's own module doc.
+ * repo's 500-line-per-file cap and every function under the CCN/NLOC caps.
  *
  * Faithful port of the dimension math:
  *   @see ~/git/plantuml/.../svek/image/EntityImageObject.java
@@ -26,16 +24,8 @@
  *     independent of this file's header math (icon reserve doesn't perturb
  *     it) — see that file's own module doc for the field-row-specific
  *     fixtures (figeze-77-fozi735, nukera-08-dige359).
- * `map`'s own verification fixtures (bepafe-03-teda035, diveje-52-xefe514)
- * live in ./class-map-sizing.ts's module doc.
  *
- * `titleDimension`/`measureStereo`/`headerRows`/`baselineOffsetFor` are
- * exported — `object` (./class-object-map-sizing.ts), `map`
- * (./class-map-sizing.ts) and `json` (class-json-sizing.ts) share the SAME
- * header formula as EntityImageObject (name margin 2,2 + optional italic
- * stereotype line, both centered and stacked) and the SAME "ascent-from-
- * row-top" baseline convention for their OWN data rows, so all three reuse
- * these helpers rather than duplicating the math a second/third time.
+ * A `map` and a `json` are core's images (`EntityImageMap`, `EntityImageJson`).
  */
 
 import type { Classifier } from './ast.js';
@@ -170,8 +160,7 @@ export function wrapGuillemet(label: string): string {
  * StringMeasurer} implementation's `getDescent` is content-independent
  * (ignores its `text` argument — `core/measurer.ts`'s own doc comment), so
  * this is safe to compute ONCE per (fontFamily, fontSize) and reuse across
- * every row in a block, rather than re-deriving it per row. Exported for
- * ./class-map-sizing.ts's own data-row baseline (G3/O1).
+ * every row in a block, rather than re-deriving it per row.
  */
 export function baselineOffsetFor(fontSpec: FontSpec, measurer: StringMeasurer): number {
   return fontSpec.size - measurer.getDescent(fontSpec, '');
@@ -389,18 +378,12 @@ function buildStereoHeaderRows(
  * descent)` exactly, and the stereo row's `y` (when present) equals
  * `STEREO_FONT_SIZE - descent(12pt)` exactly.
  *
- * `nameMargin` is caller-supplied: an object's is its style's `Padding` (`EntityImageObject.java:99`), a map's and a json's
- * is upstream's literal `withMargin(name, 2, 2)` (`EntityImageMap.java:97`, {@link FIXED_NAME_MARGIN}).
+ * `nameMargin` is caller-supplied: an object's is its style's `Padding` (`EntityImageObject.java:99`), else
+ * {@link FIXED_NAME_MARGIN}.
  *
  * G3/O1 landed the SAME missing-`width`/wrong-baseline fix for object FIELD
- * rows (`class-object-fields.ts#measureObjectFields`), map DATA rows
- * (`class-map-sizing.ts#buildMapRowGeo`), and json entry rows
- * (`class-json-sizing.ts#buildJsonRows`) — a related but functionally
- * separate mechanism from this function's own header fix (different padding
- * constants, variable per-row heights for map/json, and — map-specific — a
- * CENTER-vs-LEFT alignment split between the key and value columns that
- * this header function's own single-column centering does not need). See
- * those functions' own doc comments for the per-mechanism formulas.
+ * rows (`class-object-fields.ts#measureObjectFields`), a separate mechanism
+ * from this function's own header fix.
  *
  * Does NOT thread a per-classifier `<style>`/`<<tag>>`-cascade FontSize
  * override (`skinparam object { FontSize }` / `<<tag>> { FontSize }`) --

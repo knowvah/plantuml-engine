@@ -1,0 +1,12 @@
+@startuml
+skinparam style strictuml
+object O
+map M {
+ k => v
+}
+json J {
+ "a": 1
+}
+O --> M
+M --> J
+@enduml

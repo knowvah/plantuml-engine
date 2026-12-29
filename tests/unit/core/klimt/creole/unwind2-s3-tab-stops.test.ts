@@ -120,11 +120,9 @@ describe('unwind2-S3: tabs in link labels', () => {
     expectConformant('usecase-link-tab');
   });
 
-  // OPEN, not a tab defect: a map cell never reaches `Display#getWithNewlines`
-  // (`cucadiagram/TextBlockMap.java:176`), so the `\t` escape is drawn as a
-  // literal backslash-t. `it.fails` turns red the day it is fixed -- move it
-  // up then.
-  it.fails('class-map-tab: the map cell does not decode the \\t escape yet', () => {
+  // A map cell is `Display.getWithNewlines(pragma, key)` (`cucadiagram/TextBlockMap.java:172-181`), so its `\t`
+  // escape is a tab stop.
+  it('class-map-tab: the map cell decodes the \\t escape', () => {
     expectConformant('class-map-tab');
   });
 

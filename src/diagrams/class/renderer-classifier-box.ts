@@ -20,11 +20,10 @@ import { styledNumber } from './class-image-style.js';
 import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import { isObjectKind } from './object-kind-style.js';
 import { roundedTopRectD } from '../../core/svg-path-builder.js';
-import type { ClassifierGeo, JsonBodyItem } from './layout.js';
+import type { ClassifierGeo } from './layout.js';
 import { ROW_TEXT_LEFT_MARGIN } from './layout.js';
 import type { Theme } from '../../core/theme.js';
 import { rect, line, path } from '../../core/svg.js';
-import { mapColumnDividerEntries } from './renderer-classifier-map-dividers.js';
 import { protectedInnerBox } from './class-protected-box.js';
 import { hasBadge } from './class-badge.js';
 import { renderBadge, renderGenericTag, renderBadgeSpriteImage } from './renderer-classifier-badge-tag.js';
@@ -42,7 +41,6 @@ import {
   classBorderStrokeWidth,
   classBorderStrokeDasharray,
   classDividerDasharray,
-  MAP_JSON_DIVIDER_STROKE_WIDTH,
 } from './renderer-classifier-colors.js';
 import { renderRow, renderRowText, wrappedVisibilityIconOriginY } from './renderer-classifier-rows.js';
 // CDD T20 (E1): see that module's own doc comment (500-line-cap split).
@@ -206,25 +204,10 @@ function buildHeaderPrimitive(geo: ClassifierGeo, theme: Theme): UrlTaggedPrimit
 }
 
 /**
- * One section-divider `<line>` -- split out of {@link buildBodyPrimitives}
- * purely to keep that function under the project's NLOC cap (pure
- * extraction, no behavior change). G3/O3: map/json use a DIFFERENT
- * drawing convention (full box width, fixed stroke-width 1, never
- * `classBorderStrokeWidth`/`classBorderStrokeDasharray` -- {@link
- * MAP_JSON_DIVIDER_STROKE_WIDTH}'s own doc comment: `TextBlockMap`/
- * `TextBlockCucaJSon` bypass the classifier's own border-stroke UGraphic
- * context entirely, so a `line.dashed`/`.bold` override never reaches
- * them either). CDD T20 (M1): class/interface/enum's OWN dividers DO draw
- * through that context, so they inherit it -- jar-verified `sosono-24-
- * vuro518`'s divider lines.
+ * One section-divider `<line>`, through the classifier's own border-stroke context: it inherits the border's width
+ * and dash (CDD T20 (M1), jar-verified `sosono-24-vuro518`'s divider lines).
  */
-function dividerLine(geo: ClassifierGeo, theme: Theme, divY: number, isMapOrJsonDivider: boolean): string {
-  if (isMapOrJsonDivider) {
-    return line(geo.x, geo.y + divY, geo.x + geo.width, geo.y + divY, {
-      stroke: classBorderLine(geo, theme),
-      strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH,
-    });
-  }
+function dividerLine(geo: ClassifierGeo, theme: Theme, divY: number): string {
   const dasharray = classDividerDasharray(geo, theme);
   return line(geo.x + 1, geo.y + divY, geo.x + geo.width - 1, geo.y + divY, {
     stroke: classBorderLine(geo, theme),
@@ -299,46 +282,7 @@ export function pushIconRowPrimitives(
 }
 
 /**
- * Builds the divider/member-row primitives in jar's real interleaved
- * top-to-bottom draw order (see `renderClassifierBox`'s own doc comment for
- * why a plain Y-sort reproduces it). Each divider's effective url is always
- * the classifier's own fallback (dividers never have an "own" url); each
- * member row's effective url is its OWN `[[[url]]]` when set, else the
- * SAME classifier fallback (G2 N16, generalizing N15's whole-box-only rule
- * -- `renderer-url.ts`'s own module doc comment).
- */
-/**
- * M3(c): draw a `json` leaf's entries area in `TextBlockCucaJSon#drawU`'s
- * OWN order — one primitive per {@link JsonBodyItem}, no Y-sort. Both line
- * kinds use the map/json divider convention
- * ({@link MAP_JSON_DIVIDER_STROKE_WIDTH}): full span, fixed stroke-width 1,
- * never `classBorderStrokeWidth` (`TextBlockCucaJSon` draws on a UGraphic
- * that never picked up the classifier's own border stroke).
- */
-function buildJsonBodyPrimitives(
-  geo: ClassifierGeo,
-  body: readonly JsonBodyItem[],
-  theme: Theme,
-): UrlTaggedPrimitive[] {
-  const stroke = { stroke: classBorderLine(geo, theme), strokeWidth: MAP_JSON_DIVIDER_STROKE_WIDTH };
-  return body.map((item) => {
-    if (item.kind === 'hline')
-      return {
-        url: geo.url,
-        body: line(geo.x + item.x, geo.y + item.y, geo.x + item.x + item.width, geo.y + item.y, stroke),
-      };
-    if (item.kind === 'vline')
-      return {
-        url: geo.url,
-        body: line(geo.x + item.x, geo.y + item.y, geo.x + item.x, geo.y + item.y + item.height, stroke),
-      };
-    return { url: item.row.url ?? geo.url, body: renderRowText(geo, item.row, theme) };
-  });
-}
-
-/**
- * One compartment's member rows (excluding the empty-text map linked-value
- * cell, `mapColumnDividerEntries`'s own doc comment) -- split out of
+ * One compartment's member rows -- split out of
  * {@link buildBodyPrimitives} purely to keep that function under the
  * project's CCN cap (pure extraction, no behavior change).
  */
@@ -352,7 +296,7 @@ function pushMemberRowPrimitives(
     if (row.text === '') continue;
     const effectiveUrl = row.url ?? geo.url;
     if (row.visibilityIcon === undefined) {
-      interleaved.push({ y: row.sortY ?? row.y, item: { url: effectiveUrl, body: renderRow(geo, row, theme) } });
+      interleaved.push({ y: row.y, item: { url: effectiveUrl, body: renderRow(geo, row, theme) } });
       continue;
     }
     // G2 N21/N40: an icon-bearing row draws as 2-or-3 primitives (icon,
@@ -362,6 +306,15 @@ function pushMemberRowPrimitives(
   }
 }
 
+/**
+ * Builds the divider/member-row primitives in jar's real interleaved
+ * top-to-bottom draw order (see `renderClassifierBox`'s own doc comment for
+ * why a plain Y-sort reproduces it). Each divider's effective url is always
+ * the classifier's own fallback (dividers never have an "own" url); each
+ * member row's effective url is its OWN `[[[url]]]` when set, else the
+ * SAME classifier fallback (G2 N16, generalizing N15's whole-box-only rule
+ * -- `renderer-url.ts`'s own module doc comment).
+ */
 function buildBodyPrimitives(geo: ClassifierGeo, theme: Theme): UrlTaggedPrimitive[] {
   // G2 N42: an enhanced body (`--`/`==`/`..`/`__` block separator or a
   // `|_` tree-list line) draws its OWN part list, in EXACT jar draw order
@@ -383,28 +336,12 @@ function buildBodyPrimitives(geo: ClassifierGeo, theme: Theme): UrlTaggedPrimiti
       classBorderLine(geo, theme),
     );
   }
-  // M3(c): a `json` leaf's entries area owns its own draw order
-  // (`TextBlockCucaJSon#drawU` is a pre-order traversal, not a Y-order) --
-  // same "return the part list verbatim" dispatch as `enhancedBody` above.
-  if (geo.jsonBody !== undefined) return buildJsonBodyPrimitives(geo, geo.jsonBody, theme);
   const memberRows = geo.rows.slice(geo.headerRowCount ?? 1);
-  // G3/O3: `map`/`json` horizontal row dividers use a DIFFERENT drawing
-  // convention from class/interface/enum's own body dividers -- full box
-  // width (no 1px inset) and a fixed stroke-width of 1 (never
-  // `classBorderStrokeWidth`) -- see `MAP_JSON_DIVIDER_STROKE_WIDTH`'s own
-  // doc comment for the upstream mechanism (`TextBlockMap`/
-  // `TextBlockCucaJSon` bypass the classifier's own border-stroke UGraphic
-  // context entirely).
-  const isMapOrJsonDivider = geo.kind === 'map' || geo.kind === 'json';
   const interleaved: Array<{ y: number; item: UrlTaggedPrimitive }> = geo.dividerYs.map((divY) => ({
     y: divY,
-    item: { url: geo.url, body: dividerLine(geo, theme, divY, isMapOrJsonDivider) },
+    item: { url: geo.url, body: dividerLine(geo, theme, divY) },
   }));
   pushMemberRowPrimitives(interleaved, geo, theme, memberRows);
-  // G3/O3: map's own vertical column dividers, merged into the SAME
-  // stable Y-sort (see mapColumnDividerEntries' own doc comment for why
-  // this reproduces jar's real per-row interleaved draw order).
-  interleaved.push(...mapColumnDividerEntries(geo, theme));
   interleaved.sort((a, b) => a.y - b.y);
   return interleaved.map((entry) => entry.item);
 }

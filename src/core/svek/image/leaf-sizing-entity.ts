@@ -209,8 +209,7 @@ function sizingPaint(
 
 /**
  * Assembles `EntityImageDescriptionParams` for ONE leaf, from exactly what
- * `BoxSizingOpts`/`LeafSizingSubject` already carry — a parallel assembly of the params class's
- * `renderer-usymbol-entity.ts#buildUSymbolEntityParams` draws with, not a call to it.
+ * `BoxSizingOpts`/`LeafSizingSubject` already carry.
  *
  * Deliberately NOT threaded (verified draw-only, or out of write-set):
  * `forecolor`/`backcolor` (`SIZING_PLACEHOLDER_COLOR`), `roundCorner`/

@@ -99,8 +99,7 @@ export interface Theme extends ThemeRootFields {
    *  1218`'s `actorStyle()`: case-insensitive `getValue("actorstyle")`,
    *  `"awesome"` → `ActorStyle.AWESOME`, `"hollow"` → `ActorStyle.HOLLOW`,
    *  anything else (including absent/unrecognized) → `ActorStyle.STICKMAN`.
-   *  Consumed by both the leaf RENDERER (class's `renderer-usymbol-entity.ts`; description's image reads the skin
-   *  param itself, `entity-image-description-of.ts`) and the SIZER (`leaf-sizing.ts#buildSizingEntityParams`, threaded via
+   *  Consumed by the SIZER; the leaf image reads the skin param itself (`entity-image-description-of.ts`). The SIZER: (`leaf-sizing.ts#buildSizingEntityParams`, threaded via
    *  `ClassifyCtx.actorStyle`/`BoxSizingOpts.actorStyle`) — the single shared
    *  read this field exists to provide (T7, description-leaf-sizing-audit:
    *  before this field existed, both call sites independently hardcoded
@@ -298,8 +297,7 @@ export const defaultTheme: Theme = {
       // unset -- the EMPTY-package leaf's signature has no `group` in it
       // (`EntityImageEmptyPackage.java:87-88` vs `Cluster.java:285-296`)
       // and must NOT inherit the cluster's baked default. Each `...group`
-      // consumer supplies its own default --
-      // `class-package-style.ts`; description's is core `Cluster#getBackColor` (#302).
+      // consumer supplies its own default: core `Cluster#getBackColor` (#302).
       edgeLabel: '#444444',
       actorFill: 'none',
       usecaseFill: '#FFFFFF',

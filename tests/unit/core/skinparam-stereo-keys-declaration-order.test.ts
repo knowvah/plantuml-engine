@@ -4,9 +4,7 @@
  *
  * Mechanism (jar-verified, `unknown/fepiko-26-vobi566`): both properties
  * register `PName.FontColor` Style entries whose signatures BOTH match the
- * stereotype-text render node ({@link
- * '../../../src/diagrams/class/class-package-style.js'.elementStereoFontColor}
- * consumes them) at the SAME `+DELTA_PRIORITY_FOR_STEREOTYPE` tier
+ * stereotype-text render node (`theme-element-resolve.ts` reads the merged tier) at the SAME `+DELTA_PRIORITY_FOR_STEREOTYPE` tier
  * (`FromSkinparamToStyle.java:283,396-408`: `addMagic` registers
  * `<sname>FontColor` on `{<sname>}` via `addConFont` and
  * `<sname>StereotypeFontColor` on `{stereotype, <sname>}`; `addStyle`
@@ -29,7 +27,6 @@ import { describe, it, expect } from 'vitest';
 
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { elementStereoFontColor } from '../../../src/diagrams/class/class-package-style.js';
 
 describe('applyGroupByStereo — FontColor/StereotypeFontColor declaration order', () => {
   it('StereotypeFontColor declared LAST wins (dojanu-92-shaped order)', () => {
@@ -64,7 +61,7 @@ describe('applyGroupByStereo — FontColor/StereotypeFontColor declaration order
     expect(onlyStereo.theme.colors.elements?.rectangle?.stereoTextFontByStereo).toEqual({ boundary: 'red' });
   });
 
-  it('end to end: elementStereoFontColor resolves fepiko’s reversed order to blue, not red', () => {
+  it('fepiko’s reversed order leaves blue in the merged tier, not red', () => {
     const { theme } = resolveSkinparam(
       new Map([
         ['rectanglestereotypefontcolor<<boundary>>', 'red'],
@@ -72,7 +69,7 @@ describe('applyGroupByStereo — FontColor/StereotypeFontColor declaration order
       ]),
       defaultTheme,
     );
-    expect(elementStereoFontColor(theme, 'rectangle', ['boundary'])).toBe('blue');
+    expect(theme.colors.elements?.rectangle?.stereoTextFontByStereo).toEqual({ boundary: 'blue' });
   });
 
   it('a stereotype the block never tagged falls through the merged tier untouched', () => {

@@ -6,7 +6,6 @@
  */
 import { group } from '../../core/svg.js';
 import { escapeComment } from '../../core/svg-format.js';
-import { isClassEntityPort } from './renderer-entity-port.js';
 import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import type { ClassifierGeo } from './class-geo-types.js';
 
@@ -14,37 +13,22 @@ import type { ClassifierGeo } from './class-geo-types.js';
  *  .from`/`.to`: a fixed `.` split, not the diagram's real separator. ccb
  *  D3: no entity comment reads it any more -- those print the quark name
  *  stamped at creation (`Classifier.quarkName`, {@link entityCommentName}).
- *  Still the fallback for a hand-built geo with no quark name, and a
- *  port's name (`renderer-entity-port.ts`). */
+ *  Still the fallback for a hand-built geo with no quark name. */
 export function leafPortion(id: string): string {
   const idx = id.lastIndexOf('.');
   return idx === -1 ? id : id.slice(idx + 1);
 }
 
 /** USymbol leaves `GeneralImageBuilder` draws as `EntityImageDescription` (`CIRCLE`, `DESCRIPTION`, `USECASE`). */
-const DESCRIPTION_KINDS: ReadonlySet<ClassifierGeo['kind']> = new Set<ClassifierGeo['kind']>([
-  'circle',
-  'descriptive',
-  'usecase',
-]);
-
 /**
- * ccb D1: the comment the upstream entity image of a leaf writes. `GeneralImageBuilder#createEntityImageBlockInternal`
- * picks the image per leaf type, and only two images write a `UComment`: `EntityImageClass#drawU` (`"class " +
- * getName()`, `EntityImageClass.java:142`) for every `isLikeClass` leaf (`GeneralImageBuilder.java:110-116`), and
- * `EntityImageDescription#drawU` (`"entity " + …`, `EntityImageDescription.java:295`) for `CIRCLE`, `DESCRIPTION` and
- * `USECASE` (`:154-174`). A port is `EntityImagePort` (`:122-127`), checked before them. `OBJECT`, `MAP`, `JSON`
- * (`:180-187`), `STATE` (`:131-145`), the lollipop (`:151-152`), the association point (`:195-196`), the association
- * (`:205-206`) and a USymbol-less `EMPTY_PACKAGE` (`:201-204`) draw images that write none.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:107-242
+ * ccb D1: the comment a leaf class draws itself writes: `EntityImageClass#drawU`'s `"class " + getName()`
+ * (`EntityImageClass.java:142`) for every `isLikeClass` leaf. An object, a lollipop, an association and its point write
+ * none (`EntityImageObject.java:165-221`, `EntityImageLollipopInterface.java:93-129`,
+ * `EntityImageAssociation.java:75-92`, `EntityImageAssociationPoint.java:76-88`); core writes its own images'.
  */
-export function entityImageCommentKind(
-  classifier: Pick<ClassifierGeo, 'kind' | 'usymbol' | 'coreLeaf'>,
-): 'class' | 'entity' | undefined {
+export function entityImageCommentKind(classifier: Pick<ClassifierGeo, 'kind' | 'coreLeaf'>): 'class' | undefined {
   if (classifier.coreLeaf !== undefined) return undefined;
-  if (LIKE_CLASS_KINDS.has(classifier.kind)) return 'class';
-  if (!DESCRIPTION_KINDS.has(classifier.kind) || isClassEntityPort(classifier)) return undefined;
-  return 'entity';
+  return LIKE_CLASS_KINDS.has(classifier.kind) ? 'class' : undefined;
 }
 
 /**
@@ -73,7 +57,7 @@ export function hiddenEntityMarkup(
 ): string {
   const kind = entityImageCommentKind(classifier);
   if (kind === undefined) return '';
-  // `EntityImageClass.java:142` and `EntityImageDescription.java:295`; the names are the ones the visible draws write.
+  // `EntityImageClass.java:142`; the name is the one the visible draw writes.
   return '<!--' + kind + ' ' + escapeComment(entityCommentName(classifier, kind)) + '-->';
 }
 

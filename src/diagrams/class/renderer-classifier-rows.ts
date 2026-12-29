@@ -12,7 +12,6 @@ import { text, decorationLines } from '../../core/svg.js';
 import { textRenderDecorations } from '../../core/klimt/drawing/svg/driver-text-svg-decorations.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import {} from '../../core/color-override.js';
-import {} from './class-map-sizing.js';
 import {} from './class-badge.js';
 import { renderMemberVisibilityIcon, visibilityIconOriginY, rowIconTopOriginY } from './class-visibility-icon.js';
 import {} from './renderer-url.js';

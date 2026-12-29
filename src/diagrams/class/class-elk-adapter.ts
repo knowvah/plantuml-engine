@@ -132,7 +132,7 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
     if (known !== undefined) return known;
     const entity = this.entity(entityId);
     const { images, theme, stringBounder } = this.model;
-    const image = images.imageOf(entity);
+    const image = images.imageFor(entity);
     const dim = image.calculateDimension(stringBounder);
     const classifier = images.classifierOf(entity)!; // only a note leaf has none, and `assertSupported` refused those
     const box = { x: 0, y: 0, width: dim.getWidth(), height: dim.getHeight() };

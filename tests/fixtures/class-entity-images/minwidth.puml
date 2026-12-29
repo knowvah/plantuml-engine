@@ -1,0 +1,14 @@
+@startuml
+skinparam minClassWidth 120
+class C
+object O
+map M {
+ k => v
+}
+json J {
+ "a": 1
+}
+C --> O
+O --> M
+M --> J
+@enduml

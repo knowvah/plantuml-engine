@@ -122,9 +122,7 @@ import { drawResolvedInline, type ResolvedAtomImageWithRaster } from './EntityIm
  * must resolve and pass `paint.defaultThickness` (this file has neither
  * `Theme` nor a per-symbol resolver to do it itself) -- `leaf-sizing-
  * entity.ts#sizingPaint` now does, mirroring `opts.lineThickness`'s
- * existing `stroke` thread. `renderer-usymbol-entity.ts#buildUSymbolEntityParams`
- * (the class engine's DRAW-time construction) passes the same value on its own
- * `paint`.
+ * existing `stroke` thread.
  */
 const ROOT_LINE_THICKNESS = 1.0;
 
@@ -387,7 +385,7 @@ export function buildDesc(
  * conversion both producers call, so the sizer
  * (`leaf-sizing-entity.ts#buildSizingEntityParams`, holding a
  * `SpriteDimsLookup`) and the renderer
- * (class's `renderer-usymbol-entity.ts`, holding a `SpriteRegistry`
+ * (holding a `SpriteRegistry`
  * narrowed through `spriteDimsLookupFor`) cannot resolve the same name to
  * two different boxes. `planning/sizer-renderer-parity.md` exists because
  * that is exactly how this bug class recurs.

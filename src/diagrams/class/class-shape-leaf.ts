@@ -1,10 +1,11 @@
 /**
  * What a class diagram's three shape leaves are measured and drawn with (csq T13): the interface lollipop, the diamond of
- * an association (`<> X`, and `diamond X`, a branch) and the point of an association class. Each merges one query on the
- * diagram's builder, stored on the leaf before layout, so the sizer, the ink walk and the renderer read one answer.
+ * an association (`<> X`) and the point of an association class. Each merges one query on the diagram's builder, stored
+ * on the leaf before layout, so the sizer, the ink walk and the renderer read one answer. A `diamond X` is none of
+ * them: core's `EntityImageBranch` draws it.
  *
  * Upstream: `svek/image/EntityImageLollipopInterface.java:69-98`, `svek/image/EntityImageAssociation.java:66-88`,
- * `svek/image/EntityImageAssociationPoint.java:67-81`, `svek/image/EntityImageBranch.java:60-86`.
+ * `svek/image/EntityImageAssociationPoint.java:67-81`.
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
@@ -21,12 +22,12 @@ import type { Style } from '../../core/style/Style.js';
 import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
 import { getStyle as getPointStyle } from '../../core/svek/image/EntityImageAssociationPointStyle.js';
 import { getStyle as getDiamondStyle } from '../../core/svek/image/EntityImageAssociationStyle.js';
-import { getStyle as getBranchStyle } from '../../core/svek/image/EntityImageBranchStyle.js';
 import { buildTextBlock } from '../../core/svek/image/EntityImageDescriptionTextBlock.js';
 import { getStyle as getLollipopStyle } from '../../core/svek/image/EntityImageLollipopInterfaceStyle.js';
 import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
 import { styledPaint } from './class-image-style.js';
+import { isBranchLeaf } from './class-like-kinds.js';
 import { LOLLIPOP_SIZE } from './class-lollipop.js';
 import { resolveGuillemetOption } from './class-layout-fonts.js';
 import { diagramBuilderOf } from './class-style-builders.js';
@@ -38,17 +39,11 @@ export interface ShapeLeafStyle {
   readonly castsShadow: boolean;
 }
 
-/** The keyword of a `diamond X` leaf, `LeafType.STATE_CHOICE` (`abel/LeafType.java:76-78`). */
-const BRANCH_KEYWORD = 'diamond';
-
-/** Whether the leaf is drawn by `EntityImageBranch`, not `EntityImageAssociation` (`GeneralImageBuilder.java:156,212`). */
-export function isBranchLeaf(leaf: Pick<Classifier, 'kind' | 'usymbol'>): boolean {
-  return leaf.kind === 'association' && leaf.usymbol === BRANCH_KEYWORD;
-}
-
-/** Whether one of the three images of this module draws the leaf. */
-export function isShapeLeaf(leaf: Pick<Classifier, 'kind'>): boolean {
-  return leaf.kind === 'lollipop' || leaf.kind === 'association' || leaf.kind === 'assoc-circle';
+/** Whether one of the three images of this module draws the leaf: not a `diamond X`, which is core's `EntityImageBranch`. */
+export function isShapeLeaf(leaf: Pick<Classifier, 'kind' | 'usymbol'>): boolean {
+  return (
+    (leaf.kind === 'lollipop' || leaf.kind === 'association' || leaf.kind === 'assoc-circle') && !isBranchLeaf(leaf)
+  );
 }
 
 /** `getEntity().getLeafType() != LOLLIPOP_HALF && getSkinParam().shadowing(stereotype)`
@@ -70,7 +65,7 @@ function shapeStyleOf(leaf: Classifier, entity: Entity, builder: StyleBuilder): 
     const styled = getPointStyle(builder, entity.getStereotype());
     return styled && { styled, castsShadow: false };
   }
-  const styled = isBranchLeaf(leaf) ? getBranchStyle(builder) : getDiamondStyle(builder, styleName);
+  const styled = getDiamondStyle(builder, styleName);
   return styled && { styled, castsShadow: true };
 }
 

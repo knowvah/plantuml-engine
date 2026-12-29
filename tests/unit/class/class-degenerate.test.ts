@@ -146,14 +146,8 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     expect(captured).toBe(1);
   });
 
-  it("single circle classifier -- canvas grows to the label's ensureVisible baseline, not LimitFinder ink (cdd6-T2c item 1)", () => {
-    // cdd5-T4a/cdd6-T2c degenerate-text-ensurevisible: SvgGraphics.java:
-    // 757-758,:129-133 -- a circle/`() "name"` interface's label is drawn
-    // BELOW its fixed 18x18 icon (measureCircleInterfaceInk); the degenerate
-    // path's box-only rawDims must widen/heighten to the label's real
-    // ensureVisible corner. `symbolInk.maxY` alone overshoots by
-    // LimitFinder's own text-height hack (LimitFinder.java:217, `y -=
-    // dim.getHeight() - 1.5`) -- jar-verified 44, not the un-corrected 46
+  it('single circle classifier -- the geometry holds the icon box, the drawing the label below it', () => {
+    // A circle/`() "name"` interface's label is drawn BELOW its fixed 18x18 icon
     // (`unknown/rupigu-89-xabo757`/`unknown/vabobu-24-temi990`).
     const ast = makeAST({ classifiers: [makeClassifier('A', { kind: 'circle' })] });
     const { geo, captured } = layoutAndCount(ast);
@@ -161,11 +155,10 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     const leaf = classifierLeaves(geo.leaves)[0]!;
     expect(leaf.x).toBe(7);
     expect(leaf.y).toBe(7);
-    // The 18x18 icon alone would total 7+18+13=38; the label drawn below it
-    // must push the canvas taller than that box-only figure, to the EXACT
-    // ensureVisible-corrected value, not the LimitFinder-ink-derived 46.
-    expect(geo.totalHeight).toBeGreaterThan(38);
-    expect(geo.totalHeight).toBe(44);
+    // The 18x18 icon alone totals 7+18+13=38, which is all the geometry holds: the circle is core's
+    // `EntityImageDescription`, whose drawing widens the document to the label below it. The jar's 44 is held by
+    // `tests/fixtures/class-entity-images/lone-circle`.
+    expect(geo.totalHeight).toBe(38);
   });
 
   it('single collapsed-empty usymbol container -- NOT degenerate (mechanism A: a group before its own parse-time leaf collapse, cdd6-T2c item 2A)', () => {

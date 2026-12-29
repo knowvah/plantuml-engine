@@ -19,7 +19,6 @@ import {
   addEllipseInk,
   addDiamondInk,
   addClassicRectInk,
-  addJsonBodyInk,
 } from './class-ink-shapes.js';
 import { protectedInnerBox } from './class-protected-box.js';
 export type { InkBox } from './class-ink-shapes.js';
@@ -52,12 +51,6 @@ function addClassifierBoxInk(box: InkBox, c: ClassifierGeo): void {
   // `LimitFinder#drawUPath` (`LimitFinder.java:164-167`) on the header split's `UPath`, no inset; its bottom is the title.
   if (c.headerPathInk === true) addPoint(box, c.x + c.width, c.y);
   if (c.headerInkTop !== undefined) addPoint(box, c.x, c.y + c.headerInkTop);
-  // T2b (json-canvas-width-1px): `kind: 'json'` dispatches per body shape
-  // -- see `addJsonBodyInk`'s own doc comment.
-  if (c.kind === 'json') {
-    addJsonBodyInk(box, c);
-    return;
-  }
   // B5/M6: `kind: 'object'` whose field list is empty but still SHOWN --
   // upstream's `TextBlockEmpty(10, 16)` placeholder branch.
   if (c.kind === 'object' && c.emptyFieldPlaceholder === true) {
@@ -121,16 +114,12 @@ function addVisibilityIconInk(box: InkBox, c: ClassifierGeo, iconSize: number): 
   addPoint(box, right + HACK_X_FOR_POLYGON, c.y);
 }
 
-/** The ink of a leaf that is no classifier box: an ellipse, a diamond or a
- *  USymbol's own shapes. `false` leaves the box rule to the caller. */
+/** The ink of a leaf that is no classifier box: an ellipse or a diamond. `false` leaves the box rule to the caller. */
 function addShapeLeafInk(box: InkBox, c: ClassifierGeo): boolean {
-  // A `usecase` leaf is drawn as a real `<ellipse>`, never as a classifier
-  // box -- see `addEllipseInk`'s own doc comment for the jar evidence.
-  // cdd2-T17 (R-1, `jixamu-89-ribo225`): an association point is the SAME
-  // bare ellipse -- `EntityImageAssociationPoint#drawU` draws only
-  // `UEllipse.build(SIZE, SIZE)` (`svek/image/EntityImageAssociationPoint
-  // .java:77-81`), no header/body composition and no `URectangle`.
-  if (c.kind === 'usecase' || c.kind === 'assoc-circle') {
+  // An association point is a bare ellipse: `EntityImageAssociationPoint#drawU` draws only `UEllipse.build(SIZE, SIZE)`
+  // (`svek/image/EntityImageAssociationPoint.java:76-81`), no header/body composition and no `URectangle`
+  // (cdd2-T17, `jixamu-89-ribo225`).
+  if (c.kind === 'assoc-circle') {
     addEllipseInk(box, c.x, c.y, c.width, c.height);
     return true;
   }
@@ -141,30 +130,9 @@ function addShapeLeafInk(box: InkBox, c: ClassifierGeo): boolean {
     addSymbolInk(box, c);
     return true;
   }
-  // `<> X` and `diamond X` are one `UPolygon` (`EntityImageAssociation.java:75-88`, `EntityImageBranch.java:70-96`).
+  // `<> X` is one `UPolygon` (`EntityImageAssociation.java:75-92`).
   if (c.kind === 'association') {
     addDiamondInk(box, c);
-    return true;
-  }
-  // A leaf DRAWN as a USymbol contributes the ink of its own shapes, not a
-  // box rule. Upstream has one ink concept — walk what was drawn — and jar's
-  // extent for an actor is the union of its `UEllipse` head, `UPath` body
-  // and label `UText`. `addRectInk`'s `(x - 1, y - 1)` corner sits 1.5 above
-  // the drawn head's real top of `y + 0.5`, which moved every shape in
-  // `cacoma-43-poxu615` by that much (`.agent-notes/class-ink-shared-offset
-  // -groups.md` item (b)).
-  //
-  // Placed AFTER the three branches above on purpose: `usecase` and
-  // `lollipop` already dispatch away from the box rule with jar-verified
-  // rules of their own, and this mission leaves their output byte-identical
-  // (decision D2). Only leaves that would otherwise have fallen through to
-  // the box rule reach here, so the change is additive by construction.
-  //
-  // The extent is measured at layout time, where the drawable and its
-  // font/sprite context already exist — SI14's "share the measurement
-  // OBJECT" shape. See `ClassifierGeo.symbolInk`.
-  if (c.symbolInk !== undefined) {
-    addSymbolInk(box, c);
     return true;
   }
   return false;

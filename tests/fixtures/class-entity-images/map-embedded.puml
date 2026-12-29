@@ -1,0 +1,8 @@
+@startuml
+map "Arrows legend" as arrows {
+  one => {{\nleft to right direction\nlabel " " as A\nlabel " " as B\nA --> B\n}}
+  two => plain
+}
+object O
+O --> arrows
+@enduml

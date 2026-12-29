@@ -1,0 +1,11 @@
+@startuml
+allowmixing
+class C
+component Comp
+map M {
+ k => v
+}
+C --> Comp
+C --> M
+remove Comp
+@enduml
